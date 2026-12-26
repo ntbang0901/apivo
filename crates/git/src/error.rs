@@ -76,6 +76,8 @@ impl Trouble {
             "could not read Username",
             "could not read Password",
             "Authentication failed",
+            "returned error: 401",
+            "returned error: 403",
             "Permission denied (publickey",
             "terminal prompts disabled",
         ]) {
@@ -200,5 +202,10 @@ mod tests {
             Trouble::Dirty
         );
         assert_eq!(of("git@x: Permission denied (publickey)."), Trouble::Auth);
+        // Server trả lời được mà không cho vào thì không phải lỗi mạng.
+        assert_eq!(
+            of("fatal: unable to access 'https://x/': The requested URL returned error: 403"),
+            Trouble::Auth
+        );
     }
 }
