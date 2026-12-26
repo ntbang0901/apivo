@@ -83,7 +83,6 @@ impl Db {
         Ok(connection.last_insert_rowid())
     }
 
-    /// Ghi cả loạt, đổi số đếm, và bỏ những lời gọi cũ quá giới hạn.
     /// Cổng mà lần chạy thật sự nghe, khác cổng trong file khi cổng đó bận.
     pub fn set_mock_run_port(&self, run: i64, port: u16) -> Result<(), DbError> {
         self.lock().execute(
@@ -93,6 +92,7 @@ impl Db {
         Ok(())
     }
 
+    /// Ghi cả loạt, đổi số đếm, và bỏ những lời gọi cũ quá giới hạn.
     pub fn add_mock_calls(
         &self,
         run: i64,
