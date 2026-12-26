@@ -23,7 +23,7 @@ import {
 } from '@codemirror/language';
 import { lintKeymap } from '@codemirror/lint';
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import { Annotation, Compartment, EditorState, type Extension } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
 import {
   drawSelection,
   dropCursor,
@@ -214,7 +214,6 @@ function base(latest: { current: Props }): Extension {
       latest.current.onChange?.(update.state.doc.toString());
     }),
     keymap.of([
-      ...closeBracketsKeymap,
       ...defaultKeymap,
       ...searchKeymap,
       ...historyKeymap,
@@ -227,14 +226,37 @@ function base(latest: { current: Props }): Extension {
 }
 
 function fromSettings(settings: EditorSettings): Extension {
-  const { indent, wordWrap, closeBrackets: close, lineNumbers: numbers } = settings;
+  const { indent, wordWrap, lineNumbers: numbers } = settings;
   return [
     indentUnit.of(indentOf(settings)),
     EditorState.tabSize.of(indent),
     wordWrap ? EditorView.lineWrapping : [],
     numbers ? lineNumbers() : [],
     foldGutter({ openText: '⌄', closedText: '›' }),
-    close ? closeBrackets() : [],
+    closing(settings),
+  ];
+}
+
+const QUOTES = ['"', "'", '`'];
+const BRACKETS = ['(', '[', '{'];
+
+/** Tự đóng ngoặc và tự đóng dấu nháy là hai cài đặt, còn thư viện chỉ có một. */
+function closing({ closeBrackets: brackets, closeQuotes: quotes }: EditorSettings): Extension {
+  if (!brackets && !quotes) return [];
+  const alone = [...(brackets ? [] : BRACKETS), ...(quotes ? [] : QUOTES)];
+  const typeAlone = EditorView.inputHandler.of((view, from, to, text) => {
+    const { state } = view;
+    const { main } = state.selection;
+    if (!alone.includes(text) || view.composing || from !== main.from || to !== main.to) {
+      return false;
+    }
+    view.dispatch(state.replaceSelection(text), { userEvent: 'input.type', scrollIntoView: true });
+    return true;
+  });
+  return [
+    alone.length > 0 ? typeAlone : [],
+    closeBrackets(),
+    Prec.high(keymap.of(closeBracketsKeymap)),
   ];
 }
 
