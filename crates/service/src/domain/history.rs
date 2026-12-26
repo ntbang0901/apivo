@@ -253,8 +253,14 @@ async fn remove(ctx: Ctx, params: HistoryIds) -> Result<(), ApiError> {
 }
 
 async fn restore(ctx: Ctx, params: HistoryIds) -> Result<(), ApiError> {
-    ctx.history(move |_, db, space| Ok(db.restore_history(space, &params.ids)?))
+    let restored = ctx
+        .history(move |_, db, space| Ok(db.restore_history(space, &params.ids)?))
         .await?;
+    if restored == 0 {
+        return Err(ApiError::not_found(
+            "các lần gửi này đã bị xóa hẳn, không đưa lại được nữa",
+        ));
+    }
     ctx.emit(AppEvent::HistoryChanged);
     Ok(())
 }

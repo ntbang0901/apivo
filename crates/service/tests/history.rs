@@ -264,7 +264,8 @@ async fn removing_can_be_undone() {
     );
     bench.call("history.remove", ids.clone()).await;
     let bench = bench.restart().await;
-    bench.call("history.restore", ids).await;
+    let error = bench.fails("history.restore", ids).await;
+    assert!(error.message.contains("xóa hẳn"), "{}", error.message);
     assert_eq!(bench.call("history.list", json!({})).await, json!([]));
 }
 

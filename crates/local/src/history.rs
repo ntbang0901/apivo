@@ -195,15 +195,18 @@ impl Db {
     /// Bỏ khỏi danh sách nhưng còn đưa lại được bằng [`Db::restore_history`], cho tới khi
     /// [`Db::purge_history`] xóa hẳn.
     pub fn remove_history(&self, workspace: &str, ids: &[i64]) -> Result<(), DbError> {
-        self.mark_history(workspace, ids, "removed_at = ?3", Some(now()))
+        self.mark_history(workspace, ids, "removed_at = ?3", Some(now()))?;
+        Ok(())
     }
 
-    pub fn restore_history(&self, workspace: &str, ids: &[i64]) -> Result<(), DbError> {
+    /// Trả về số dòng đã đưa lại. Dòng đã bị xóa hẳn thì không tính.
+    pub fn restore_history(&self, workspace: &str, ids: &[i64]) -> Result<usize, DbError> {
         self.mark_history(workspace, ids, "removed_at = ?3", None)
     }
 
     pub fn keep_history(&self, workspace: &str, ids: &[i64], kept: bool) -> Result<(), DbError> {
-        self.mark_history(workspace, ids, "kept = ?3", Some(kept.into()))
+        self.mark_history(workspace, ids, "kept = ?3", Some(kept.into()))?;
+        Ok(())
     }
 
     /// Bản nháp vừa được lưu vào cây dưới một ID mới; các lần gửi của nó đi theo.
@@ -221,15 +224,14 @@ impl Db {
         ids: &[i64],
         change: &str,
         value: Option<i64>,
-    ) -> Result<(), DbError> {
-        self.lock().execute(
+    ) -> Result<usize, DbError> {
+        Ok(self.lock().execute(
             &format!(
                 "UPDATE history SET {change}
                  WHERE workspace = ?1 AND id IN (SELECT value FROM json_each(?2))"
             ),
             params![workspace, serde_json::to_string(ids)?, value],
-        )?;
-        Ok(())
+        )?)
     }
 
     /// Xóa hẳn những dòng người dùng đã xóa trước `before`.
