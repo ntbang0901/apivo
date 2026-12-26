@@ -22,6 +22,34 @@ const text = (cell: unknown): string =>
       ? JSON.stringify(cell)
       : String(cell);
 
+type Choice = ColumnKind | 'auto';
+
+interface KindProps {
+  name: string;
+  kind: string;
+  forced: ColumnKind | undefined;
+  onForce: NonNullable<Props['onForce']>;
+}
+
+function KindSelect({ name, kind, forced, onForce }: KindProps) {
+  return (
+    <Select
+      label={t('Kiểu của cột {name}', { name })}
+      size="sm"
+      plain
+      value={forced ?? 'auto'}
+      onChange={(next: Choice) => onForce(name, next === 'auto' ? null : next)}
+      display={forced ? undefined : kindName(kind)}
+      options={[
+        { value: 'auto', label: t('Tự đoán') },
+        { value: 'text', label: kindName('text') },
+        { value: 'number', label: kindName('number') },
+        { value: 'boolean', label: kindName('boolean') },
+      ]}
+    />
+  );
+}
+
 /** Vài dòng đầu đúng như sẽ nạp, để thấy ngay cách đọc sai. */
 export function PreviewTable({ look, forced = {}, onForce, shown = SHOWN }: Props) {
   return (
@@ -33,20 +61,7 @@ export function PreviewTable({ look, forced = {}, onForce, shown = SHOWN }: Prop
               <th key={name}>
                 <span className={styles.column}>{name}</span>
                 {onForce && (
-                  <Select<ColumnKind | 'auto'>
-                    label={t('Kiểu của cột {name}', { name })}
-                    size="sm"
-                    plain
-                    value={forced[name] ?? 'auto'}
-                    onChange={(next) => onForce(name, next === 'auto' ? null : next)}
-                    display={forced[name] ? undefined : kindName(kind)}
-                    options={[
-                      { value: 'auto', label: t('Tự đoán') },
-                      { value: 'text', label: kindName('text') },
-                      { value: 'number', label: kindName('number') },
-                      { value: 'boolean', label: kindName('boolean') },
-                    ]}
-                  />
+                  <KindSelect name={name} kind={kind} forced={forced[name]} onForce={onForce} />
                 )}
               </th>
             ))}
