@@ -138,7 +138,7 @@ function listenForPaste(): () => void {
     // Một hộp nhỏ khác, như hộp hỏi đường dẫn, đang mở phía trên.
     const dialogs = document.querySelectorAll('[role="dialog"]');
     const isAbove = dialogs.length > 1 && !dialogs[0]?.contains(element);
-    if (!data || isAbove || (page !== 'input' && page !== 'preview')) return;
+    if (!data || isAbove || page === 'done') return;
     if (data.files.length) {
       event.preventDefault();
       void addFiles(data);
@@ -150,7 +150,7 @@ function listenForPaste(): () => void {
     if (isTyping || !text.trim()) return;
     if (page === 'input' && element.matches('[data-import-text]')) return;
     event.preventDefault();
-    if (page === 'input') useImport.setState({ text });
+    if (page !== 'preview') useImport.setState({ text });
     void addSources([{ type: 'text', text }]);
   };
   document.addEventListener('paste', paste);

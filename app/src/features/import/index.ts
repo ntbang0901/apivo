@@ -55,7 +55,9 @@ export const importing: Feature = {
       id: 'import',
       order: 10,
       // Hộp thoại khác đang mở thì người dùng phải trả lời nó trước.
-      accepts: () => useSession.getState().phase === 'open' && (isImportOpen() || !isDialogOpen()),
+      accepts: () =>
+        useSession.getState().phase === 'open' &&
+        (isImportOpen() ? !useImport.getState().applying : !isDialogOpen()),
       overlay: DropHint,
       take: takeFiles,
     },

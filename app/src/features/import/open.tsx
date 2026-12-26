@@ -15,6 +15,8 @@ export const openReview = (): void => openImport({ page: 'done' });
 
 /** Thả file vào bất cứ đâu: mở hộp nhập nếu chưa mở, rồi đọc luôn. */
 export function takeFiles(data: DataTransfer): void {
+  // Lần nhập trước đã xong thì đây là một lần nhập mới, không thêm vào lần cũ.
+  if (useImport.getState().page === 'done') begin();
   openImport();
   void addFiles(data);
 }

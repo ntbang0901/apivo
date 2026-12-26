@@ -58,6 +58,10 @@ export const english: Dictionary = {
   'Không đọc được': 'Cannot be read',
   'Chuyển từ app khác': 'Move from another app',
   'Quay lại': 'Back',
+  'Đây là một đường dẫn trên máy này. App sẽ đọc những gì ở đó để xem trước.':
+    'This is a path on this machine. The app will read what is there so you can preview it.',
+  Đọc: 'Read',
+  'Đã nhập nhưng chưa tải lại được cây': 'Imported, but the tree could not be reloaded',
   Nhập: 'Import',
   'Chuyển từ app khác…': 'Move from another app…',
   'Xem trước khi nhập': 'Preview import',

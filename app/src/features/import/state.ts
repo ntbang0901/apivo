@@ -12,11 +12,12 @@ import { call, errorMessage } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { runCommand } from '@/shell/registry';
+import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
 import { nodeOf, reloadTree } from '@/state/tree';
 import { toast, toastError } from '@/ui/toast';
 import { type Choice, choiceFor, describeDone, toApply } from './choices';
-import { sourcesFrom } from './sources';
+import { foldersOf, sourcesFrom } from './sources';
 
 export type Page = 'input' | 'migrate' | 'preview' | 'done';
 
@@ -32,6 +33,8 @@ interface ImportState {
   formats: FormatInfo[];
   /** Mọi thứ đã đưa vào từ lúc mở hộp, vì thả thêm file là thêm vào chứ không phải làm lại. */
   sources: ImportSource[];
+  /** Nguồn của lần đọc đang chạy, để thả thêm lúc này không làm mất chúng. */
+  pending: ImportSource[] | null;
   text: string;
   reading: boolean;
   applying: boolean;
@@ -48,6 +51,7 @@ const CLOSED: Omit<ImportState, 'formats' | 'finished'> = {
   id: null,
   page: 'input',
   sources: [],
+  pending: null,
   text: '',
   reading: false,
   applying: false,
@@ -66,6 +70,13 @@ const get = useImport.getState;
 /** Lần đọc mới nhất. Kết quả của lần cũ về sau thì bỏ. */
 let latest = 0;
 
+/** Bộ đếm số lần thôi đọc, để file còn đang mở dở thì không vào lần nhập sau. */
+let stops = 0;
+
+useSession.subscribe(({ workspace }, before) => {
+  if (workspace?.id !== before.workspace?.id) set({ finished: null });
+});
+
 export function begin(options: { place?: string; page?: Page } = {}): void {
   set({
     ...CLOSED,
@@ -82,49 +93,77 @@ export function begin(options: { place?: string; page?: Page } = {}): void {
 
 export function end(): void {
   const { id } = get();
-  latest += 1;
+  forget();
   set(CLOSED);
-  if (id) void call('import.close', { id });
+  discard(id);
+}
+
+function forget(): void {
+  latest += 1;
+  stops += 1;
+}
+
+/** Phần ruột không trả lời thì nó cũng không còn giữ bản kế hoạch nào. */
+function discard(id: string | null): void {
+  if (id) call('import.close', { id }).catch(() => {});
 }
 
 /** Thôi đọc. Đang xem trước thì những gì đã đọc vẫn còn. */
 export function stopReading(): void {
   const { id, plan } = get();
-  latest += 1;
-  set({ reading: false });
+  forget();
+  set({ reading: false, pending: null });
   // Đóng là bỏ luôn bản kế hoạch, nên chỉ đóng khi chưa có bản nào.
-  if (id && !plan) void call('import.close', { id });
+  if (!plan) discard(id);
 }
 
 /** Bỏ những gì đã đưa vào và quay lại bước đầu, giữ chữ đã gõ. */
 export function startOver(): void {
-  const { id, text, place, formats, finished } = get();
-  latest += 1;
-  set({ ...CLOSED, id, text, place, formats, finished });
-  if (id) void call('import.close', { id });
+  const { id, text, place } = get();
+  forget();
+  set({ ...CLOSED, id, text, place });
+  discard(id);
 }
 
 export async function addSources(added: ImportSource[]): Promise<void> {
-  const { id, page, sources: known, plan } = get();
-  if (!id || !added.length) return;
-  const sources = page === 'preview' && plan ? [...known, ...added] : added;
+  const { id, applying } = get();
+  if (!id || !added.length || applying) return;
+  const sources = [...before(added), ...added];
   const turn = ++latest;
-  set({ reading: true, problem: null });
+  set({ reading: true, pending: sources, problem: null });
   try {
     const next = await call('import.read', { id, sources });
     if (turn === latest) show(next, sources);
   } catch (error) {
     if (turn !== latest) return;
-    set({ reading: false });
+    set({ reading: false, pending: null });
     // Đang xem trước thì những gì đã đọc vẫn còn đó, chỉ phần vừa thêm là hỏng.
     if (get().page === 'preview') toastError(t('Chưa đọc được'), error);
     else set({ problem: { message: errorMessage(error), line: null, column: null } });
   }
 }
 
+/** Những gì đã đưa vào mà phần mới sẽ đứng cạnh. */
+function before(added: ImportSource[]): ImportSource[] {
+  const { page, sources, pending } = get();
+  if (page === 'preview') return pending ?? sources;
+  // Chữ trong ô nhập thay cho chữ cũ, còn file thì cộng thêm.
+  const isText = [...(pending ?? []), ...added].some(({ type }) => type === 'text');
+  return isText ? [] : (pending ?? []);
+}
+
 export async function addFiles(data: DataTransfer): Promise<void> {
-  const reading = sourcesFrom(data);
-  await attempt(t('Chưa đọc được'), async () => addSources(await reading));
+  const { pending, sources, page, applying } = get();
+  if (applying) return;
+  const known = pending ?? (page === 'preview' ? sources : []);
+  const opening = sourcesFrom(data, foldersOf(known));
+  const since = stops;
+  // Mở vài nghìn file mất vài giây, không báo gì thì tưởng là thả trượt.
+  set({ reading: true, problem: null });
+  const added = await attempt(t('Chưa đọc được'), () => opening);
+  if (since !== stops) return;
+  if (added?.length) await addSources(added);
+  else set({ reading: get().pending !== null });
 }
 
 function show(plan: ImportPlan, sources: ImportSource[]): void {
@@ -136,18 +175,20 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
     const message = ignoredCount
       ? t('Trong {count} file ở đây không có file nào nhập được', { count: ignoredCount })
       : t('Ở đây không có file nào');
-    set({ reading: false, problem: { message, line: null, column: null } });
+    set({ reading: false, pending: null, problem: { message, line: null, column: null } });
     return;
   }
   if (isText && files.length === 1 && first.error) {
-    set({ reading: false, problem: first.error });
+    set({ reading: false, pending: null, problem: first.error });
     return;
   }
-  const before = new Map(old?.files.map((file) => [file.id, file.name]));
+  // File trên đĩa có thể vừa đổi, lúc đó lựa chọn cũ không còn khớp với những gì bên trong.
+  const seen = new Map(old?.files.map((file) => [file.id, JSON.stringify(file)]));
   const kept = (file: ImportFile) =>
-    before.get(file.id) === file.name ? choices[file.id] : undefined;
+    seen.get(file.id) === JSON.stringify(file) ? choices[file.id] : undefined;
   set({
     reading: false,
+    pending: null,
     page: 'preview',
     plan,
     sources,
@@ -176,37 +217,60 @@ export function chooseAll(change: (file: ImportFile, choice: Choice) => Choice):
   }));
 }
 
+/** Các lần đọc lại chạy lần lượt, để phần ruột giữ đúng lựa chọn cuối cùng. */
+let rereading: Promise<unknown> = Promise.resolve();
+
 /** Đọc lại một file theo cách khác, ví dụ cách gom request thành folder. */
 export async function setOption(file: ImportFile, option: string, value: JsonValue): Promise<void> {
-  const { id, place } = get();
+  const { id } = get();
   if (!id) return;
   const options = { ...file.chosen, [option]: value };
-  await attempt(t('Chưa đọc lại được file'), async () => {
-    const next = await call('import.options', { id, file: file.id, options });
-    set(({ plan, choices }) => ({
-      plan: plan && { ...plan, files: plan.files.map((one) => (one.id === next.id ? next : one)) },
-      choices: {
-        ...choices,
-        [next.id]: { ...choiceFor(next, place), on: choices[next.id]?.on ?? !next.error },
-      },
-    }));
+  // Hiện ngay, để bật hai lựa chọn liền nhau thì cái sau không bỏ mất cái trước.
+  replaceFile({ ...file, chosen: options });
+  const isLatest = () => fileOf(file.id)?.chosen === options;
+  const turn = rereading.then(async () => {
+    if (!isLatest()) return null;
+    return attempt(t('Chưa đọc lại được file'), () =>
+      call('import.options', { id, file: file.id, options }),
+    );
   });
+  rereading = turn;
+  const next = await turn;
+  if (!isLatest()) return;
+  if (!next) return replaceFile(file);
+  replaceFile(next);
+  const old = get().choices[next.id];
+  const { place, group = t('Đã nhập'), on = !next.error } = old ?? { place: get().place };
+  const choice = { ...choiceFor(next, place), group, on };
+  set(({ choices }) => ({ choices: { ...choices, [next.id]: choice } }));
+}
+
+const fileOf = (id: string) => get().plan?.files.find((file) => file.id === id);
+
+function replaceFile(file: ImportFile): void {
+  set(({ plan }) => ({
+    plan: plan && { ...plan, files: plan.files.map((one) => (one.id === file.id ? file : one)) },
+  }));
 }
 
 /** Ghi vào workspace. Trả về `true` khi xong mà không có gì phải xem lại. */
 export async function applyImport(): Promise<boolean> {
-  const { id, plan, choices } = get();
-  if (!id || !plan) return false;
+  const { id, applying } = get();
+  if (!id || applying) return false;
   set({ applying: true });
+  await rereading;
+  const { plan, choices } = get();
   const done = await attempt(t('Chưa nhập được, workspace vẫn như cũ'), () =>
-    call('import.apply', { id, choices: toApply(plan.files, choices) }),
+    call('import.apply', { id, choices: toApply(plan?.files ?? [], choices) }),
   );
-  set({ applying: false });
-  if (!done) return false;
+  if (!done) {
+    set({ applying: false });
+    return false;
+  }
   const finished = { id, done };
   const isClean = done.notes.length === 0;
-  set(isClean ? { finished } : { finished, page: 'done' });
-  await reloadTree();
+  await attempt(t('Đã nhập nhưng chưa tải lại được cây'), reloadTree);
+  set({ applying: false, finished, ...(isClean ? {} : { page: 'done' }) });
   if (isClean) {
     toast(t('Đã nhập {what}', { what: describeDone(done) }), {
       kind: 'ok',

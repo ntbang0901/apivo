@@ -136,7 +136,9 @@ export function toApply(files: ImportFile[], choices: Record<string, Choice>): F
     const choice = choices[id];
     if (!choice?.on) return [];
     const { on: _, place, dotenv, ...rest } = choice;
-    const variables = dotenv?.variables.filter(({ name }) => name.trim());
+    const variables = dotenv?.variables
+      .map((one) => ({ ...one, name: one.name.trim() }))
+      .filter(({ name }) => name);
     return [
       {
         ...rest,

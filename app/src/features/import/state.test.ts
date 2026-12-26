@@ -1,7 +1,18 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { ImportDone, ImportPlan } from '@/engine/api';
+import { useSession } from '@/state/session';
 import { fakeEngine } from '../../../tests/engine';
-import { addSources, applyImport, begin, end, stopReading, useImport } from './state';
+import {
+  addFiles,
+  addSources,
+  applyImport,
+  begin,
+  choose,
+  end,
+  setOption,
+  stopReading,
+  useImport,
+} from './state';
 
 const planOf = (name: string): ImportPlan => ({
   files: [
@@ -33,6 +44,11 @@ const planOf = (name: string): ImportPlan => ({
   ignoredCount: 0,
 });
 const text = (value: string) => [{ type: 'text' as const, text: value }];
+
+const drop = (...names: string[]) =>
+  ({
+    items: names.map((name) => ({ kind: 'file', getAsFile: () => new File(['{}'], name) })),
+  }) as unknown as DataTransfer;
 
 beforeEach(end);
 
@@ -99,4 +115,84 @@ test('có chỗ cần xem lại thì ở lại để hiện danh sách', async (
   await addSources(text('một'));
   expect(await applyImport()).toBe(false);
   expect(useImport.getState()).toMatchObject({ page: 'done', finished: { done } });
+});
+
+test('thả thêm file khi lần trước còn đang đọc thì đủ cả hai lần', async () => {
+  const engine = fakeEngine({ 'import.formats': () => [], 'import.read': () => planOf('Đơn') });
+  begin();
+  const first = addFiles(drop('một.json'));
+  expect(useImport.getState().reading).toBe(true);
+  await Promise.all([first, addFiles(drop('hai.json'))]);
+  const last = engine.paramsOf('import.read').at(-1);
+  const names = last?.sources.map((source) => source.type === 'file' && source.name);
+  expect(names?.sort()).toEqual(['hai.json', 'một.json']);
+});
+
+test('đóng hộp lúc file còn đang mở dở thì chúng không vào lần nhập sau', async () => {
+  const engine = fakeEngine({ 'import.formats': () => [], 'import.read': () => planOf('Đơn') });
+  begin();
+  const dropping = addFiles(drop('một.json'));
+  end();
+  begin();
+  await dropping;
+  expect(engine.paramsOf('import.read')).toEqual([]);
+  expect(useImport.getState().reading).toBe(false);
+});
+
+test('thêm file thì giữ lựa chọn cũ, trừ file đã đổi nội dung', async () => {
+  let plan = planOf('Đơn');
+  fakeEngine({ 'import.formats': () => [], 'import.read': () => plan });
+  begin();
+  await addSources(text('một'));
+  choose('0', { collections: ['replace'] });
+  await addSources(text('hai'));
+  expect(useImport.getState().choices['0']?.collections).toEqual(['replace']);
+  const [file] = plan.files;
+  if (!file) throw new Error('thiếu file');
+  plan = { ...plan, files: [{ ...file, collections: [...file.collections, ...file.collections] }] };
+  await addSources(text('ba'));
+  expect(useImport.getState().choices['0']?.collections).toEqual(['add', 'add']);
+});
+
+test('đổi hai cách đọc liền nhau thì cả hai đều được dùng', async () => {
+  const engine = fakeEngine({
+    'import.formats': () => [],
+    'import.read': () => planOf('Đơn'),
+    'import.options': ({ options }) => ({ ...fileIn(planOf('Đơn')), chosen: options }),
+  });
+  const fileIn = (plan: ImportPlan | null) => {
+    const file = plan?.files[0];
+    if (!file) throw new Error('thiếu file');
+    return file;
+  };
+  begin();
+  await addSources(text('một'));
+  choose('0', { place: 'c', group: 'Riêng' });
+  const first = setOption(fileIn(useImport.getState().plan), 'a', true);
+  const second = setOption(fileIn(useImport.getState().plan), 'b', true);
+  await Promise.all([first, second]);
+  expect(fileIn(useImport.getState().plan).chosen).toEqual({ a: true, b: true });
+  expect(engine.paramsOf('import.options').at(-1)?.options).toEqual({ a: true, b: true });
+  expect(useImport.getState().choices['0']).toMatchObject({ place: 'c', group: 'Riêng' });
+});
+
+test('bấm Nhập hai lần liền nhau chỉ nhập một lần', async () => {
+  const engine = fakeEngine({
+    'import.formats': () => [],
+    'import.read': () => planOf('Đơn'),
+    'import.apply': () => ({ items: [], globals: 0, notes: [] }),
+    'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
+  });
+  begin();
+  await addSources(text('một'));
+  await Promise.all([applyImport(), applyImport()]);
+  expect(engine.paramsOf('import.apply')).toHaveLength(1);
+});
+
+test('sang workspace khác thì không còn mời xem lại lần nhập cũ', () => {
+  const done: ImportDone = { items: [], globals: 0, notes: [] };
+  useImport.setState({ finished: { id: 'a', done } });
+  useSession.setState({ workspace: { id: 'khác', name: 'Khác', path: '/khác', description: '' } });
+  expect(useImport.getState().finished).toBeNull();
+  useSession.setState({ workspace: null });
 });

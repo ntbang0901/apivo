@@ -7,7 +7,7 @@ import { Button } from '@/ui/Button';
 import styles from './InputStep.module.css';
 import { Problem } from './Problem';
 import { Reading } from './Reading';
-import { isAddress } from './sources';
+import { isAddress, isPath } from './sources';
 import { addSources, useImport } from './state';
 
 /** Chờ người dùng ngừng gõ rồi mới đọc. Dán thì đọc ngay. */
@@ -29,6 +29,8 @@ export function InputStep() {
   useEffect(() => () => clearTimeout(timer.current), []);
   const names = [...new Set(formats.map(({ name }) => name))];
   const target = nodeOf(place)?.name;
+  // Đọc cả một thư mục hay tải từ mạng thì chờ người dùng bảo, vì chữ gõ dở vẫn là một đường dẫn hợp lệ.
+  const waits = isAddress(text) || isPath(text);
   const takesCurl = formats.some(({ id }) => id === 'curl');
 
   const read = (value: string) => {
@@ -41,8 +43,8 @@ export function InputStep() {
     useImport.setState({ text: value, problem: null });
     clearTimeout(timer.current);
     if (inputType === 'insertFromPaste' || inputType === 'insertFromDrop') return read(value);
-    // Địa chỉ gõ dở vẫn là một địa chỉ, nên đợi người dùng bấm tải.
-    if (!isAddress(value)) timer.current = setTimeout(() => read(value), TYPING_DELAY);
+    if (!isAddress(value) && !isPath(value))
+      timer.current = setTimeout(() => read(value), TYPING_DELAY);
   };
 
   return (
@@ -81,7 +83,7 @@ export function InputStep() {
           onChange={type}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-            const wants = event.metaKey || event.ctrlKey || isAddress(text);
+            const wants = event.metaKey || event.ctrlKey || waits;
             if (!wants || event.shiftKey) return;
             event.preventDefault();
             read(text);
@@ -92,11 +94,15 @@ export function InputStep() {
         <Reading />
       ) : problem ? (
         <Problem problem={problem} />
-      ) : isAddress(text) ? (
+      ) : waits ? (
         <div className={styles.address}>
-          <span>{t('Đây là một địa chỉ. App sẽ tải nội dung ở đó về để xem trước.')}</span>
+          <span>
+            {isPath(text)
+              ? t('Đây là một đường dẫn trên máy này. App sẽ đọc những gì ở đó để xem trước.')
+              : t('Đây là một địa chỉ. App sẽ tải nội dung ở đó về để xem trước.')}
+          </span>
           <Button size="sm" shortcut="Enter" onClick={() => read(text)}>
-            {t('Tải về')}
+            {isPath(text) ? t('Đọc') : t('Tải về')}
           </Button>
         </div>
       ) : (
