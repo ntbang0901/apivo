@@ -126,31 +126,86 @@ pub fn hide_xml(variables: &mut Variables, text: &mut String) {
     }
 }
 
-/// Giá trị đủ riêng để thay ở mọi nơi mà không đụng nhầm chữ thường.
+/// Giá trị đủ riêng để thay ở chỗ khác mà không đụng nhầm chữ thường.
 fn is_distinct(value: &str) -> bool {
     value.len() >= 6 && !value.chars().all(|letter| letter.is_ascii_lowercase())
 }
 
+/// Một giá trị bí mật còn chép ở chỗ khác.
+struct Secret<'a> {
+    value: &'a str,
+    placeholder: String,
+    /// Chỉ gồm chữ cái, có thể trùng một tên trong script hay JSON.
+    is_word: bool,
+}
+
+impl Secret<'_> {
+    /// `None` khi không có chỗ nào phải thay. Giá trị chỉ gồm chữ thì chỉ thay chỗ nó đứng làm giá trị:
+    /// không phải một phần của từ, của đường dẫn, hay tên của trường.
+    fn replaced(&self, text: &str) -> Option<String> {
+        if !text.contains(self.value) {
+            return None;
+        }
+        if !self.is_word {
+            return Some(text.replace(self.value, &self.placeholder));
+        }
+        let part = |c: char| c.is_alphanumeric() || c == '_';
+        let mut out = String::new();
+        let mut copied = 0;
+        for (at, _) in text.match_indices(self.value) {
+            let before = text[..at].chars().next_back();
+            let after = &text[at + self.value.len()..];
+            let quoted_key = after
+                .strip_prefix(['"', '\''])
+                .is_some_and(|rest| rest.trim_start().starts_with(':'));
+            let is_name = before.is_some_and(|c| part(c) || matches!(c, '.' | '/' | '<'))
+                || after.starts_with(part)
+                || after.starts_with('=')
+                || quoted_key;
+            if !is_name {
+                out.push_str(&text[copied..at]);
+                out.push_str(&self.placeholder);
+                copied = at + self.value.len();
+            }
+        }
+        (copied > 0).then(|| out + &text[copied..])
+    }
+}
+
 /// Bí mật còn chép nguyên ở chỗ khác, như trong script hay mô tả, cũng thành tên biến.
 pub fn sweep(tree: &mut Tree, files: &mut [DataFile], variables: &Variables) {
-    let secrets: Vec<(&str, String)> = variables
+    // Chữ trùng tên một biến, như `accessToken`, là tên trường viết vào chỗ giá trị.
+    let is_name = |value: &str| {
+        variables.list.iter().any(|one| {
+            let before = one.name.strip_suffix(value);
+            before.is_some_and(|before| before.is_empty() || before.ends_with('_'))
+        })
+    };
+    let secrets: Vec<Secret> = variables
         .secrets
         .iter()
         .filter(|(value, _)| is_distinct(value))
-        .map(|(value, name)| (value.as_str(), format!("{{{{{name}}}}}")))
+        .map(|(value, name)| Secret {
+            value,
+            placeholder: format!("{{{{{name}}}}}"),
+            is_word: value.chars().all(|c| c.is_alphabetic() || c == '_'),
+        })
+        .filter(|secret| !(secret.is_word && is_name(secret.value)))
         .collect();
     if secrets.is_empty() {
         return;
     }
     sweep_tree(tree, &secrets);
     for file in files {
-        for (secret, name) in &secrets {
-            file.text = file.text.replace(secret, name);
+        for secret in &secrets {
+            if let Some(replaced) = secret.replaced(&file.text) {
+                file.text = replaced;
+            }
         }
     }
 }
 
-fn sweep_tree(tree: &mut Tree, secrets: &[(&str, String)]) {
+fn sweep_tree(tree: &mut Tree, secrets: &[Secret]) {
     let cleaned = match tree.doc.as_ref() {
         Doc::Request(doc) => scrub(&**doc, secrets).map(|doc| Doc::Request(Box::new(doc))),
         Doc::Folder(doc) => scrub(doc, secrets).map(Doc::Folder),
@@ -168,14 +223,14 @@ fn sweep_tree(tree: &mut Tree, secrets: &[(&str, String)]) {
 /// `None` khi không có gì phải thay. `variables` là nơi giữ chính giá trị bí mật nên để nguyên.
 fn scrub<T: serde::Serialize + serde::de::DeserializeOwned>(
     doc: &T,
-    secrets: &[(&str, String)],
+    secrets: &[Secret],
 ) -> Option<T> {
-    fn walk(value: &mut Value, secrets: &[(&str, String)], changed: &mut bool) {
+    fn walk(value: &mut Value, secrets: &[Secret], changed: &mut bool) {
         match value {
             Value::String(text) => {
-                for (secret, name) in secrets {
-                    if text.contains(secret) {
-                        *text = text.replace(secret, name);
+                for secret in secrets {
+                    if let Some(replaced) = secret.replaced(text) {
+                        *text = replaced;
                         *changed = true;
                     }
                 }
@@ -246,6 +301,43 @@ mod tests {
             "<a><wsse:Password Type=\"x\">{{Password}}</wsse:Password><Password/><token>{{t}}</token><b>p&amp;1</b></a>"
         );
         assert_eq!(count, 1);
+    }
+
+    /// Bộ test hay viết tên trường vào chỗ giá trị (`<token>accessToken</token>`). Thay chữ đó ở
+    /// mọi nơi là làm hỏng script, đường dẫn và khóa JSON.
+    #[test]
+    fn a_placeholder_word_does_not_rewrite_names_elsewhere() {
+        let mut variables = Variables::default();
+        variables.add("accessToken", "");
+        variables.secret("token", "accessToken");
+        variables.secret("password", "MậtKhẩu");
+        variables.secret("key", "k-91-xyz");
+        let script = "pm.variables.set(\"accessToken\", pm.response.json()?.accessToken);\n\
+                      const at = json.MậtKhẩu; const a = { \"MậtKhẩu\": 1, MậtKhẩuCũ: 'MậtKhẩu' };\n\
+                      send('k-91-xyz', 'xk-91-xyzx');";
+        let mut tree = Tree {
+            id: "a".into(),
+            doc: Arc::new(Doc::Request(Box::new(RequestDoc {
+                url: "http://a.test/MậtKhẩu/x?MậtKhẩu=1&p=MậtKhẩu".into(),
+                scripts: s1post_store::Scripts {
+                    before_request: script.into(),
+                    ..Default::default()
+                },
+                ..RequestDoc::default()
+            }))),
+            children: vec![],
+        };
+        sweep(&mut tree, &mut [], &variables);
+        let Doc::Request(doc) = tree.doc.as_ref() else {
+            panic!("phải là request");
+        };
+        assert_eq!(
+            doc.scripts.before_request,
+            "pm.variables.set(\"accessToken\", pm.response.json()?.accessToken);\n\
+             const at = json.MậtKhẩu; const a = { \"MậtKhẩu\": 1, MậtKhẩuCũ: '{{password}}' };\n\
+             send('{{key}}', 'x{{key}}x');"
+        );
+        assert_eq!(doc.url, "http://a.test/MậtKhẩu/x?MậtKhẩu=1&p={{password}}");
     }
 
     #[test]
