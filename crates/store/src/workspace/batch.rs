@@ -6,7 +6,10 @@ use std::{
     thread,
 };
 
-use super::{Entry, StoreError, Workspace, disk};
+use super::{
+    Entry, StoreError, Workspace,
+    disk::{self, Flush},
+};
 use crate::Doc;
 
 /// Nội dung mới của một phần tử.
@@ -18,7 +21,7 @@ pub struct Save {
     pub expected: Option<String>,
 }
 
-/// Mỗi file phải đợi đĩa ghi xong vài mili giây, nên ghi cùng lúc nhiều file.
+/// Mỗi file phải đợi ổ đĩa nhận xong, nên ghi cùng lúc nhiều file.
 const WRITERS: usize = 16;
 
 struct Job {
@@ -98,7 +101,7 @@ impl Workspace {
 
 /// Ghi sẵn nội dung mới ra file tạm. Đây là phần chậm và dễ hỏng nhất, như khi đĩa đầy.
 fn prepare(jobs: &[Job]) -> Result<Vec<PathBuf>, StoreError> {
-    let write = |job: &Job| disk::prepare(&job.entry.path, &job.text);
+    let write = |job: &Job| disk::prepare(&job.entry.path, &job.text, Flush::Later);
     let size = jobs.len().div_ceil(WRITERS).max(1);
     let results: Vec<Result<PathBuf, StoreError>> = thread::scope(|scope| {
         let workers: Vec<_> = jobs
@@ -118,7 +121,8 @@ fn prepare(jobs: &[Job]) -> Result<Vec<PathBuf>, StoreError> {
             Err(error) => problem = Some(error),
         }
     }
-    match problem {
+    let flushed = drafts.last().map_or(Ok(()), |last| disk::flush(last));
+    match problem.or(flushed.err()) {
         Some(error) => {
             discard(&drafts);
             Err(error)

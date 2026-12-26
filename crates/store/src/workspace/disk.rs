@@ -149,27 +149,54 @@ pub(super) fn draft(dir: &Path) -> PathBuf {
 
 /// Ghi ra file tạm rồi đổi tên, để mất điện giữa chừng không để lại file cụt.
 pub(super) fn write(path: &Path, text: &str) -> Result<(), StoreError> {
-    let draft = prepare(path, text)?;
+    let draft = prepare(path, text, Flush::Now)?;
     fs::rename(&draft, path).map_err(|source| {
         let _ = fs::remove_file(&draft);
         at(path)(source)
     })
 }
 
+/// Lúc nào thì chắc chắn chữ đã nằm trên đĩa, không còn trong bộ nhớ đệm của ổ.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Flush {
+    Now,
+    /// Ghi xong mọi file rồi gọi [`flush`] một lần. Trên macOS mỗi lần ép ổ đĩa xả bộ nhớ đệm mất chừng
+    /// 5 ms và không làm song song được, nên ép theo từng file thì vài nghìn file mất nửa phút.
+    Later,
+}
+
+/// Cờ `O_SYNC` của macOS: ghi thẳng tới ổ đĩa, nhưng chưa ép ổ xả bộ nhớ đệm.
+#[cfg(target_os = "macos")]
+const WRITE_THROUGH: i32 = 0x80;
+
+/// Ép ổ đĩa xả bộ nhớ đệm, trong đó có mọi file đã ghi với [`Flush::Later`].
+pub(super) fn flush(path: &Path) -> Result<(), StoreError> {
+    let file = fs::File::open(path).map_err(at(path))?;
+    file.sync_all().map_err(at(path))
+}
+
 /// Ghi nội dung mới ra một file tạm nằm cạnh `path`, chưa đụng tới `path`.
-pub(super) fn prepare(path: &Path, text: &str) -> Result<PathBuf, StoreError> {
+pub(super) fn prepare(path: &Path, text: &str, when: Flush) -> Result<PathBuf, StoreError> {
     let dir = path.parent().unwrap_or(Path::new("."));
     make_dir(dir)?;
     let draft = draft(dir);
     let save = || {
-        let mut file = fs::File::create(&draft)?;
+        let mut options = fs::File::options();
+        options.write(true).create(true).truncate(true);
+        #[cfg(target_os = "macos")]
+        if when == Flush::Later {
+            std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, WRITE_THROUGH);
+        }
+        let mut file = options.open(&draft)?;
         io::Write::write_all(&mut file, text.as_bytes())?;
         if let Ok(meta) = fs::metadata(path) {
             // File đang có quyền riêng thì giữ nguyên quyền đó.
             fs::set_permissions(&draft, meta.permissions())?;
             // Chỉ cần đợi đĩa ghi xong khi có nội dung cũ để mất. Đợi cả với file mới thì nhập một
             // collection lớn mất hàng chục giây.
-            file.sync_all()?;
+            if when == Flush::Now || cfg!(not(target_os = "macos")) {
+                file.sync_all()?;
+            }
         }
         Ok(())
     };
