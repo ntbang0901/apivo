@@ -7,6 +7,7 @@ import {
   useRef,
 } from 'react';
 import { isFresh, reached, type Target, useTarget } from '@/state/reveal';
+import { TextField } from '@/ui/TextField';
 
 /** Phần tử mà các ô nhập bên trong đang sửa. */
 export const ItemContext = createContext<string | null>(null);
@@ -71,12 +72,28 @@ export function useRevealText(
     if (focus) field.focus();
     field.setSelectionRange(from, to);
     field.scrollIntoView({ block: 'nearest' });
-    // WebKit không tự cuộn ngang tới đoạn vừa chọn.
-    const perLetter = field.scrollWidth / Math.max(1, field.value.length);
-    if (!field.value.includes('\n')) {
-      field.scrollLeft = Math.max(0, from * perLetter - field.clientWidth / 2);
-    }
+    scrollToLetter(field, from);
     flash(field);
+  });
+}
+
+/** WebKit không tự cuộn tới đoạn vừa chọn. Các ô này không tự ngắt dòng nên tính theo tỉ lệ là đủ. */
+function scrollToLetter(field: TextInput, at: number): void {
+  const lines = field.value.split('\n');
+  const before = field.value.slice(0, at).split('\n');
+  const longest = Math.max(1, ...lines.map(({ length }) => length));
+  const across = ((before.at(-1)?.length ?? 0) / longest) * field.scrollWidth;
+  const down = ((before.length - 0.5) / lines.length) * field.scrollHeight;
+  field.scrollLeft = Math.max(0, across - field.clientWidth / 2);
+  field.scrollTop = Math.max(0, down - field.clientHeight / 2);
+}
+
+/** Cuộn tới rồi nháy viền, cho chỗ không gõ chữ vào được như một nhãn hay một file. */
+export function useRevealMark(pointer: string, element: RefObject<HTMLElement | null>): void {
+  useReveal(pointer, () => {
+    if (!element.current) return;
+    element.current.scrollIntoView({ block: 'nearest' });
+    flash(element.current);
   });
 }
 
@@ -87,6 +104,16 @@ export function flash(element: Element): void {
     duration: FLASH,
     easing: 'ease-in',
   });
+}
+
+/** Ô nhập có nhãn mà kết quả tìm mở tới được. */
+export function PlacedTextField({
+  place,
+  ...rest
+}: ComponentProps<typeof TextField> & { place: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  useRevealText(place, input);
+  return <TextField ref={input} {...rest} />;
 }
 
 /** Ô nhập thường mà kết quả tìm mở tới được. */

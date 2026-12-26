@@ -55,6 +55,7 @@ export const english: Dictionary = {
   'Content-Type, dòng {row}': 'Content-Type, row {row}',
   'Bỏ file {name}': 'Remove file {name}',
   'Chưa chọn file': 'No file chosen',
+  'gửi với tên {name}': 'sent as {name}',
   'Chọn file để gửi': 'Choose files to send',
   'Body đã lưu': 'Saved bodies',
   'Đã đổi sang body {name}': 'Switched to body {name}',

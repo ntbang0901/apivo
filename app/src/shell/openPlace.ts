@@ -1,6 +1,6 @@
 import type { Kind } from '@/engine/api';
 import { docOf, openDoc } from '@/state/docs';
-import { reveal, type TextSpot } from '@/state/reveal';
+import { revealIn, type TextSpot } from '@/state/reveal';
 import { showSection } from '@/state/sections';
 import { useSettings } from '@/state/settings';
 import { openItem } from '@/state/tabs';
@@ -28,10 +28,11 @@ export function hasPlace(kind: Kind, pointer: string): boolean {
 export async function openPlace(id: string, spot: TextSpot, focus = true): Promise<void> {
   openItem(id, { preview: useSettings.getState().previewTabs });
   await openDoc(id);
-  const kind = docOf(id)?.doc.kind;
+  const doc = docOf(id)?.doc;
   // Không đọc được file thì tab đang hiện lý do.
-  if (!kind) return;
+  if (!doc) return;
+  const { kind } = doc;
   const section = sectionOf(kind, spot.pointer);
   if (section) showSection(kind === 'request' ? 'request' : 'group', id, section);
-  reveal({ id, focus, ...spot });
+  revealIn(doc, { id, focus, ...spot });
 }

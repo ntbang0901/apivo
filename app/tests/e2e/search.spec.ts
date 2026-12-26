@@ -1,4 +1,11 @@
-import { blankBody, blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import {
+  blankBody,
+  blankCollection,
+  blankEnvironment,
+  blankField,
+  blankPart,
+  blankRequest,
+} from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 import { fillSample } from './sample';
 
@@ -166,4 +173,94 @@ test('tìm trong một folder, mở từ menu của cây, đi trong danh sách b
 
   await page.getByRole('button', { name: 'Tìm trong cả workspace' }).click();
   await expect(page.getByText('Chỉ trong Sách')).toHaveCount(0);
+});
+
+test('mở đúng chỗ kể cả nhãn, file gửi kèm và dòng nằm sâu trong ô', async ({
+  openApp,
+  workspace: { add },
+}) => {
+  const lines = Array.from({ length: 60 }, (_, index) => `dòng ${index}`);
+  lines[50] = 'dòng 50 có khóa sâu';
+  const variable = blankField({ name: 'dài', value: lines.join('\n') });
+  await add({
+    kind: 'environment',
+    ...blankEnvironment('Máy tôi'),
+    description: 'server khóa thử',
+    variables: [{ ...variable, secret: false }],
+  });
+  const collection = await add({
+    kind: 'collection',
+    ...blankCollection('Kho'),
+    tags: ['khóa nhãn'],
+  });
+  const request = (name: string, body: Partial<ReturnType<typeof blankBody>>) =>
+    add(
+      { kind: 'request', ...blankRequest({ name, url: '/', body: { ...blankBody(), ...body } }) },
+      { parent: collection },
+    );
+  await request('Từ Windows', { type: 'json', text: '{\r\n"a": 1,\r\n"b": "khóa windows"\r\n}' });
+  await request('Gửi ảnh', {
+    type: 'multipart',
+    parts: [{ ...blankPart(), name: 'ảnh', type: 'file', files: ['ảnh/khóa tệp.png'] }],
+  });
+  const page = await openApp();
+  await page.keyboard.press('Meta+Shift+F');
+  const box = page.getByRole('textbox', { name: 'Chữ cần tìm' });
+  const open = async (text: string) => {
+    await box.fill(text);
+    await page.locator('mark').getByText(text, { exact: true }).click();
+  };
+  const isFlashing = (one: ReturnType<typeof page.locator>) =>
+    expect.poll(() => one.evaluate((element) => element.getAnimations().length)).toBeGreaterThan(0);
+
+  await open('khóa sâu');
+  const value = page.getByRole('combobox', { name: 'Giá trị, dòng 1' });
+  await expect(value).toBeFocused();
+  expect(await value.evaluate((field) => field.scrollTop)).toBeGreaterThan(500);
+  await open('khóa thử');
+  await expect(page.getByRole('textbox', { name: 'Mô tả', exact: true })).toBeFocused();
+  await open('khóa windows');
+  await expect(page.locator('.cm-editor.cm-focused')).toBeVisible();
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('khóa windows');
+  await open('khóa nhãn');
+  await isFlashing(page.getByText('khóa nhãn', { exact: true }).last());
+  await open('khóa tệp');
+  await isFlashing(page.getByTitle('ảnh/khóa tệp.png'));
+});
+
+test('thay hết chỉ bằng bàn phím, sửa tiếp rồi mới hoàn tác thì chữ mới còn nguyên', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { books, authors } = await fillOld(workspace, server.url);
+  const page = await openApp();
+  await page.keyboard.press('Meta+Shift+H');
+  await page.keyboard.type('/v1/authors');
+  await expect(page.getByText('2 chỗ trong 2 phần tử')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('/v2/authors');
+  await expect(page.getByRole('button', { name: 'Thay 2 chỗ' })).toBeEnabled();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('thay moi cho');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Đã thay 2 chỗ')).toBeVisible();
+
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('tac gia');
+  await page.keyboard.press('Enter');
+  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  await expect(address).toContainText('/v2/authors');
+  await address.click();
+  await page.keyboard.press('Meta+ArrowRight');
+  await page.keyboard.type('/moi');
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(page.getByText(/^Tác giả sẽ giữ nguyên như bây giờ/)).toBeVisible();
+  await page.getByRole('button', { name: 'Hoàn tác phần còn lại' }).click();
+  await expect(page.getByText('Đã hoàn tác lần thay')).toBeVisible();
+  await expect(address).toContainText('/v2/authors/moi');
+  await expect(page.getByText(/sửa ở ngoài app/)).toHaveCount(0);
+  const urlOf = async (id: string) => (await workspace.call('item.read', { id })).doc;
+  expect(await urlOf(authors)).toMatchObject({ url: `${server.url}/v2/authors` });
+  expect(JSON.stringify(await urlOf(books))).toContain('/v1/authors');
 });

@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
+import { useRevealMark } from '@/editor/place';
 import type { BodyDoc, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { Select } from '@/ui/Select';
@@ -13,13 +15,15 @@ interface Props {
 }
 
 export function GraphqlEditor({ id, body, change, variables }: Props) {
+  const heading = useRef<HTMLDivElement>(null);
+  useRevealMark('/body/operationName', heading);
   const names = operationNames(body.query);
   const chosen = body.operationName;
   const options = [...new Set([...names, ...(chosen ? [chosen] : [])])];
   return (
     <div className={styles.graphql}>
       <div className={styles.pane}>
-        <div className={styles.heading}>
+        <div ref={heading} className={styles.heading}>
           {t('Truy vấn')}
           {(names.length > 1 || chosen) && (
             <Select

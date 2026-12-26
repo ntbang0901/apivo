@@ -1,5 +1,6 @@
 import { File as FileIcon, FolderOpen, X } from 'lucide-react';
-import { PlacedInput } from '@/editor/place';
+import { useRef } from 'react';
+import { PlacedInput, useRevealMark } from '@/editor/place';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
 import { TableSection } from '@/editor/TableSection';
@@ -85,7 +86,7 @@ function Rows({ parts, onChange, variables }: Props) {
             </Cell>
             <Cell>
               {row.type === 'file' ? (
-                <Files part={row} onChange={change} />
+                <Files part={row} place={place} onChange={change} />
               ) : (
                 <VariableField
                   plain
@@ -130,23 +131,26 @@ function Rows({ parts, onChange, variables }: Props) {
   );
 }
 
-function Files({ part, onChange }: { part: PartDoc; onChange: (some: Partial<PartDoc>) => void }) {
+interface FilesProps {
+  part: PartDoc;
+  place: string;
+  onChange: (some: Partial<PartDoc>) => void;
+}
+
+function Files({ part, place, onChange }: FilesProps) {
   const pick = usePickFiles();
+  const sentAs = useRef<HTMLSpanElement>(null);
+  useRevealMark(`${place}/fileName`, sentAs);
   const { files } = part;
   return (
     <div className={styles.files}>
-      {files.map((file) => (
-        <span key={file} className={styles.file} title={file}>
-          <FileIcon size={12} aria-hidden />
-          <span className={styles.fileName}>{fileName(file)}</span>
-          <button
-            type="button"
-            aria-label={t('Bỏ file {name}', { name: fileName(file) })}
-            onClick={() => onChange({ files: files.filter((one) => one !== file) })}
-          >
-            <X size={11} aria-hidden />
-          </button>
-        </span>
+      {files.map((file, index) => (
+        <Chip
+          key={file}
+          file={file}
+          place={`${place}/files/${index}`}
+          onRemove={() => onChange({ files: files.filter((one) => one !== file) })}
+        />
       ))}
       <IconButton
         label={t('Chọn file…')}
@@ -158,6 +162,29 @@ function Files({ part, onChange }: { part: PartDoc; onChange: (some: Partial<Par
         }}
       />
       {!files.length && <span className={styles.empty}>{t('Chưa chọn file')}</span>}
+      {part.fileName && (
+        <span ref={sentAs} className={styles.empty}>
+          {t('gửi với tên {name}', { name: part.fileName })}
+        </span>
+      )}
     </div>
+  );
+}
+
+function Chip({ file, place, onRemove }: { file: string; place: string; onRemove: () => void }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useRevealMark(place, box);
+  return (
+    <span ref={box} className={styles.file} title={file}>
+      <FileIcon size={12} aria-hidden />
+      <span className={styles.fileName}>{fileName(file)}</span>
+      <button
+        type="button"
+        aria-label={t('Bỏ file {name}', { name: fileName(file) })}
+        onClick={onRemove}
+      >
+        <X size={11} aria-hidden />
+      </button>
+    </span>
   );
 }
