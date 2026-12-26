@@ -113,13 +113,10 @@ pub(super) async fn gather(
 
 fn chosen(repo: web::Repo, branch: Option<String>, folder: Option<String>) -> web::Repo {
     let typed = |text: Option<String>| text.map(|text| text.trim().to_owned());
+    // Chữ trống cũng là một lựa chọn: nhánh mặc định, hay cả repo.
     web::Repo {
-        branch: typed(branch)
-            .filter(|text| !text.is_empty())
-            .unwrap_or(repo.branch),
-        inside: typed(folder)
-            .filter(|text| !text.is_empty())
-            .unwrap_or(repo.inside),
+        branch: typed(branch).unwrap_or(repo.branch),
+        inside: typed(folder).unwrap_or(repo.inside),
         ..repo
     }
 }
@@ -314,5 +311,24 @@ pub(super) fn explain(error: &std::io::Error) -> String {
         }
         std::io::ErrorKind::PermissionDenied => "app chưa được phép đọc file này".into(),
         _ => format!("không đọc được: {error}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_the_user_typed_replaces_the_address_even_when_left_empty() {
+        let repo = |branch: &str, inside: &str| web::Repo {
+            url: "https://a.test/r.git".into(),
+            name: "r".into(),
+            branch: branch.into(),
+            inside: inside.into(),
+        };
+        let kept = chosen(repo("dev", "api"), None, None);
+        assert_eq!((kept.branch.as_str(), kept.inside.as_str()), ("dev", "api"));
+        let whole = chosen(repo("dev", "api"), Some(" ".into()), Some(String::new()));
+        assert_eq!((whole.branch.as_str(), whole.inside.as_str()), ("", ""));
     }
 }
