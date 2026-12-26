@@ -82,7 +82,7 @@ impl Level<'_> {
 }
 
 /// Request không có trong `order`, ví dụ mới thêm sau khi người dùng xếp, đứng ngay sau request vốn
-/// đứng trước nó trong cây. `order.ts` của giao diện phải cho cùng kết quả.
+/// đứng trước nó trong cây. `inOrder` của giao diện phải cho cùng kết quả.
 fn in_order(picks: Vec<Picked>, order: &[String]) -> Vec<Picked> {
     let place = |id: &str| order.iter().position(|known| known == id);
     let mut keyed = vec![];

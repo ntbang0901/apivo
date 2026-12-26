@@ -86,7 +86,7 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
             true => leg.picks.len() * iterations as usize,
             false => picks.iter().map(|pick| pick.items.len()).sum(),
         };
-        planned += laps as u32;
+        planned = u32::try_from(laps).map_or(u32::MAX, |laps| laps.saturating_add(planned));
         let first = items.len() as u32;
         items.extend(leg.picks.iter().map(|pick| RunItemInfo {
             id: Some(pick.id.clone()),
