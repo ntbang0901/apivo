@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Folder, FolderOpen, GripVertical, ListRestart, Shuffle, Tag } from 'lucide-react';
+import { Folder, FolderOpen, GripVertical, ListRestart, Shuffle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { RunConfig } from '@/engine/api';
 import { t } from '@/i18n';
@@ -7,20 +7,17 @@ import { openItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Badge, MethodLabel } from '@/ui/Labels';
-import { Menu, type MenuEntry } from '@/ui/Menu';
+import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
 import { List, stepTo } from '../List';
 import { changeConfig, useRunTab } from '../tab';
-import { type Candidate, candidatesIn, type Line, linesOf, moved, planOf } from './plan';
+import { type Candidate, candidatesIn, type Line, linesOf, moved, planOf, toggled } from './plan';
 import styles from './RequestList.module.css';
+import { TagsMenu } from './TagsMenu';
 import { useRowDrag } from './useRowDrag';
 
 const idsOf = (line: Line) => (line.type === 'group' ? line.ids : [line.candidate.node.id]);
-
-/** Bật hay tắt các mục này trong một danh sách ID. */
-const toggled = (list: string[], ids: string[], on: boolean) =>
-  on ? [...new Set([...list, ...ids])] : list.filter((id) => !ids.includes(id));
 
 const isBeside = (
   { together, togetherTags }: RunConfig,
@@ -212,51 +209,5 @@ function Request({ candidate: { node }, beside }: { candidate: Candidate; beside
         </span>
       ))}
     </>
-  );
-}
-
-function TagsMenu({ tab, candidates }: { tab: string; candidates: Candidate[] }) {
-  const { config } = useRunTab(tab);
-  const { tags, skipTags } = config;
-  const known = [...new Set([...candidates.flatMap((one) => one.tags), ...tags, ...skipTags])];
-  const chosen = [...tags, ...skipTags.map((tag) => `−${tag}`)];
-  const items = (): MenuEntry[] => {
-    const choices = (field: 'tags' | 'skipTags', other: 'tags' | 'skipTags') =>
-      known.map((tag) => ({
-        label: tag,
-        checked: config[field].includes(tag),
-        stay: true,
-        onSelect: () =>
-          changeConfig(tab, {
-            [field]: toggled(config[field], [tag], !config[field].includes(tag)),
-            [other]: toggled(config[other], [tag], false),
-          }),
-      }));
-    if (!known.length) {
-      return [
-        {
-          heading: t('Chưa có nhãn nào'),
-          detail: t('Thêm nhãn cho folder ở mục Tổng quan, cho request ở mục Tài liệu.'),
-        },
-      ];
-    }
-    return [
-      { heading: t('Chỉ chạy nhãn') },
-      ...choices('tags', 'skipTags'),
-      { heading: t('Bỏ qua nhãn') },
-      ...choices('skipTags', 'tags'),
-      chosen.length > 0 && '-',
-      chosen.length > 0 && {
-        label: t('Bỏ lọc theo nhãn'),
-        onSelect: () => changeConfig(tab, { tags: [], skipTags: [] }),
-      },
-    ];
-  };
-  return (
-    <Menu align="end" items={items}>
-      <Button size="sm" variant={chosen.length ? 'default' : 'ghost'} icon={Tag}>
-        {chosen.length ? chosen.join(', ') : t('Nhãn')}
-      </Button>
-    </Menu>
   );
 }

@@ -19,7 +19,7 @@ import { goToBad } from './result/look';
 import { type Loaded, useRuns } from './runs';
 import { Options } from './setup/Options';
 import { canRunAgain, runAgain, runNow, runTab, startRun, stopRun } from './start';
-import { changeTab, openSetup, stateOf, TYPE } from './tab';
+import { changeTab, openSetup, stateOf, TYPE, tabFor } from './tab';
 
 const LIST = 'runs';
 
@@ -142,7 +142,9 @@ export const runner: Feature = {
       run: () => {
         const open = activeRun();
         const targets = wantedTargets();
-        if (open)
+        // Đang chọn thứ khác trong cây thì phím này là để chạy thứ đó, không phải tab đang mở.
+        const wantsOther = isInTree() && targets.length > 0 && tabFor(targets) !== open?.tab;
+        if (open && !wantsOther)
           return stateOf(open.tab).view === 'setup'
             ? runTab(open.tab)
             : changeTab(open.tab, { view: 'setup' });

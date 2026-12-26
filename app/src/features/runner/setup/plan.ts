@@ -107,3 +107,7 @@ export function moved(all: string[], ids: string[], before: string | null): stri
   if (at < 0) return all;
   return [...rest.slice(0, at), ...all.filter((id) => ids.includes(id)), ...rest.slice(at)];
 }
+
+/** Thêm hay bỏ các mục này trong một danh sách. */
+export const toggled = (list: string[], items: string[], on: boolean) =>
+  on ? [...new Set([...list, ...items])] : list.filter((one) => !items.includes(one));

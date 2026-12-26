@@ -3,7 +3,7 @@ import type { RunConfig, RunEntry } from '@/engine/api';
 import { contributions, type RunWay } from '@/shell/registry';
 import { recall, remember, useMemory } from '@/state/memory';
 import { allTabs, goToTab, openTab, type TabData, tabKey, useTabs } from '@/state/tabs';
-import { nameOf, nodeOf } from '@/state/tree';
+import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
 import { blankConfig } from './config';
 import { closeRun, useRuns } from './runs';
 
@@ -29,7 +29,7 @@ export function resultOf(id: string): number | null {
 const keyOf = (id: string) => `run ${id}`;
 
 /** Chọn lại đúng những thứ đó thì vào đúng tab cũ, dù bấm theo thứ tự khác. */
-const tabFor = (targets: string[]) => targets.toSorted().join('+');
+export const tabFor = (targets: string[]) => targets.toSorted().join('+');
 
 function initialOf(id: string): RunState {
   const run = resultOf(id);
@@ -82,10 +82,13 @@ export function wayOf({ way }: RunState): RunWay | undefined {
   return ways.find(({ id }) => id === way) ?? ways[0];
 }
 
-/** Mở tab cấu hình cho những phần tử này. */
+/** Mở tab cấu hình cho những phần tử này. Collection nào đứng trước trong cây thì chạy trước. */
 export function openSetup(targets: string[]): string {
   const id = tabFor(targets);
-  changeTab(id, { view: 'setup' });
+  const { collections } = useTree.getState();
+  const place = (target: string) => collections.indexOf(pathTo(target)[0]?.id ?? '');
+  const ordered = targets.toSorted((a, b) => place(a) - place(b));
+  changeTab(id, { view: 'setup', targets: ordered });
   openTab({ type: TYPE, id });
   return id;
 }

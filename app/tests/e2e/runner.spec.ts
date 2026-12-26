@@ -265,3 +265,53 @@ test('sửa test rồi chạy lại với response cũ, không gửi lại reque
   await expect(page.getByText('Có 24 cuốn').last()).toBeVisible();
   expect(server.received).toHaveLength(1);
 });
+
+test('đổi thứ tự bằng phím và bằng cách kéo, chạy nhiều mục đang chọn, chạy ngay như lần trước', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const add = async (parent: string, ...names: string[]) => {
+    for (const name of names) {
+      const doc = blankRequest({ name, url: `${server.url}/${name}` });
+      await workspace.add({ kind: 'request', ...doc }, { parent });
+    }
+  };
+  const first = await workspace.add({ kind: 'collection', ...blankCollection('Một') });
+  const second = await workspace.add({ kind: 'collection', ...blankCollection('Hai') });
+  await add(first, 'a', 'b', 'c');
+  await add(second, 'd');
+  const paths = () => server.received.splice(0).map(({ path }) => path.slice(1));
+  const page = await openApp();
+
+  await openSetup(page, 'Một');
+  const list = page.getByRole('listbox', { name: 'Request sẽ chạy' });
+  await list.getByRole('option', { name: 'GET c' }).click();
+  await page.keyboard.press('Alt+ArrowUp');
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect(list.getByRole('option').first()).toHaveAccessibleName('GET c');
+  await list
+    .getByRole('option', { name: 'GET a' })
+    .dragTo(list.getByRole('option', { name: 'GET b' }), {
+      targetPosition: { x: 60, y: 24 },
+    });
+  await expect(list.getByRole('option').last()).toHaveAccessibleName('GET a');
+  await button(page, 'Chạy 3 request').click();
+  await ended(page);
+  expect(paths()).toEqual(['c', 'b', 'a']);
+
+  // Lần trước chạy theo thứ tự nào thì "Chạy ngay" theo đúng thứ tự đó.
+  await page.getByRole('treeitem', { name: 'Một' }).dblclick();
+  await button(page, 'Chạy').click({ modifiers: ['Alt'] });
+  await expect(page.getByText('3/3 request')).toBeVisible();
+  await expect.poll(() => server.received.length).toBe(3);
+  expect(paths()).toEqual(['c', 'b', 'a']);
+
+  await page.getByRole('treeitem', { name: 'Một' }).click();
+  await page.getByRole('treeitem', { name: 'Hai' }).click({ modifiers: ['Meta'] });
+  await page.keyboard.press('Meta+Shift+R');
+  await button(page, 'Chạy 4 request').click();
+  await ended(page);
+  // Collection đứng trước trong cây thì chạy trước, và chỗ vừa xếp lại khi chạy riêng Một không lẫn sang.
+  expect(paths()).toEqual(['a', 'b', 'c', 'd']);
+});
