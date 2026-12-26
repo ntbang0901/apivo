@@ -250,6 +250,67 @@ test('xuất một môi trường từ menu của nó, giá trị bí mật ở 
   ]);
 });
 
+test('xuất biến toàn cục từ menu rồi kéo file vào workspace khác để nhập lại', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
+  const { doc } = await workspace.call('item.read', { id: 'globals' });
+  if (doc.kind !== 'environment') throw new Error('biến toàn cục phải có dạng môi trường');
+  const variables = [
+    { name: 'vung', value: 'miền bắc 😀', description: '', secret: false, enabled: true },
+    { name: 'khoa', value: null, description: '', secret: true, enabled: true },
+  ];
+  await workspace.call('item.save', { id: 'globals', doc: { ...doc, variables } });
+  await workspace.call('variables.set', {
+    scope: 'globals',
+    name: 'khoa',
+    value: SECRET,
+    secret: true,
+  });
+  const page = await openApp();
+  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await page.getByRole('button', { name: 'Biến toàn cục', exact: true }).first().click({
+    button: 'right',
+  });
+  await page.getByRole('menuitem', { name: 'Xuất…' }).click();
+  const dialog = page.getByRole('dialog', { name: /^Xuất “/ });
+  await expect(dialog.getByText('Cửa hàng sách.postman_globals.json')).toBeVisible();
+  const file = target(bridge, 'toan-cuc.json');
+  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  await givePath(page, file);
+  await expect(dialog).toBeHidden();
+  const written = await readFile(file, 'utf8');
+  expect(written).not.toContain(SECRET);
+
+  const path = join(bridge.folder, 'noi-khac');
+  const { id } = await bridge.call('workspace.create', { path, name: 'Nơi khác' });
+  // Đường dẫn mở cửa sổ mới cho một workspace, như khi mở thêm cửa sổ.
+  await page.goto('about:blank');
+  await page.goto(`${bridge.url}&workspace=${encodeURIComponent(path)}`);
+  await expect(page.getByRole('button', { name: /Nơi khác/ }).first()).toBeVisible();
+  await dropFile(page, 'toan-cuc.postman_globals.json', written);
+  await page.getByRole('button', { name: /^Nhập/ }).click();
+  await expect
+    .poll(async () => JSON.stringify(await bridge.call('item.read', { id: 'globals' }, id)))
+    .toContain('miền bắc 😀');
+});
+
+async function dropFile(page: Page, name: string, content: string): Promise<void> {
+  const data = await page.evaluateHandle(
+    (file) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([file.content], file.name));
+      return transfer;
+    },
+    { name, content },
+  );
+  const place = page.locator('[role="tabpanel"], [role="tablist"]').first();
+  await place.dispatchEvent('dragover', { dataTransfer: data });
+  await expect(page.getByText('Thả vào đây để nhập')).toBeVisible();
+  await place.dispatchEvent('drop', { dataTransfer: data });
+}
+
 /** Nhập file vào một workspace trống rồi so số phần tử với workspace gốc. */
 async function expectSameCounts(bridge: Bridge, path: string, name: string): Promise<void> {
   const { id } = await bridge.call('workspace.create', {
