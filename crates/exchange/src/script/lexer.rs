@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Kind {
+pub(crate) enum Kind {
     Name,
     /// Chuỗi, số, biểu thức chính quy, và phần chữ của chuỗi mẫu.
     Literal,
@@ -12,7 +12,7 @@ pub(super) enum Kind {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct Token {
+pub(crate) struct Token {
     pub kind: Kind,
     pub at: Range<usize>,
     /// Đứng đầu dòng: JavaScript có thể tự hiểu là câu lệnh mới.
@@ -41,7 +41,7 @@ const BEFORE_REGEX: [&str; 12] = [
     "await",
 ];
 
-pub(super) fn tokens(source: &str) -> Vec<Token> {
+pub(crate) fn tokens(source: &str) -> Vec<Token> {
     Lexer {
         source,
         at: 0,

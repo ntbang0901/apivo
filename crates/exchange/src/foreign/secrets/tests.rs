@@ -1,0 +1,92 @@
+use s1post_testkit::{Reply, Server};
+use serde_json::json;
+
+use crate::testing::*;
+
+/// Chạy được trọn vẹn: server nhận đúng những gì file gốc viết.
+#[tokio::test(flavor = "multi_thread")]
+async fn secrets_inside_xml_graphql_and_scripts_leave_the_workspace_and_are_still_sent() {
+    let server = Server::start();
+    for path in ["/soap", "/gql", "/raw", "/js"] {
+        server.reply(path, Reply::json(&json!({ "ok": true })));
+    }
+    let base = server.url("");
+    let file = format!(
+        r#"### XML
+POST {base}/soap
+Content-Type: text/xml
+
+<Envelope><wsse:Password Type="x">mat-khau-xml-7731</wsse:Password><login token="tok-thuoc-tinh-88"/><key>abc</key></Envelope>
+
+### GraphQL
+GRAPHQL {base}/gql
+
+mutation {{ login(password: "mk-graphql-5521", user: "lan") {{ id }} }}
+
+### JSON
+POST {base}/raw
+Content-Type: application/json
+
+{{"query": "mutation {{ login(password: \"mk-trong-json-91\") {{ id }} }}"}}
+
+### Script
+< {{%
+  client.global.set("apiToken", "tok-trong-script-4410");
+  const password = 'mk-trong-script-2';
+  const header = "Bearer abcdef-123456-script";
+  request.variables.set("used", password + "|" + header + "|" + `khoa: tok-trong-script-4410`);
+%}}
+GET {base}/js
+X-Used: {{{{used}}}}
+X-Token: {{{{apiToken}}}}
+"#
+    );
+    let bundle = read("bi-mat.http", file.as_bytes()).unwrap();
+    let written = written(&bundle);
+    for secret in [
+        "mat-khau-xml-7731",
+        "tok-thuoc-tinh-88",
+        "mk-graphql-5521",
+        "mk-trong-json-91",
+        "tok-trong-script-4410",
+        "mk-trong-script-2",
+        "abcdef-123456-script",
+    ] {
+        assert!(!written.contains(secret), "{secret}: {written}");
+    }
+    assert!(written.contains("<key>abc</key>"), "{written}");
+    let results = run(&bundle, &server).await;
+    assert!(results.is_empty(), "{results:#?}");
+    let sent = server.requests();
+    let body = |index: usize| String::from_utf8_lossy(&sent[index].body).into_owned();
+    for (index, words) in [
+        (0, ">mat-khau-xml-7731</wsse:Password>"),
+        (0, "token=\"tok-thuoc-tinh-88\""),
+        (1, "mk-graphql-5521"),
+        (2, "mk-trong-json-91"),
+    ] {
+        assert!(body(index).contains(words), "{words}: {}", body(index));
+    }
+    assert_eq!(
+        sent[3].header("X-Used"),
+        Some("mk-trong-script-2|Bearer abcdef-123456-script|khoa: tok-trong-script-4410")
+    );
+    assert_eq!(sent[3].header("X-Token"), Some("tok-trong-script-4410"));
+}
+
+#[test]
+fn a_common_word_used_as_a_password_does_not_rewrite_the_code() {
+    let source = "meta {\n  name: A\n}\n\nget {\n  url: https://a.test/reset-password\n  auth: basic\n}\n\n\
+        auth:basic {\n  username: an\n  password: password\n}\n\n\
+        script:pre-request {\n  const password = \"della\";\n  const tokenKey = \"access_token\";\n}\n";
+    let bundle = read("a.bru", source.as_bytes()).unwrap();
+    let request = request(&bundle, "A");
+    assert_eq!(request.url, "https://a.test/reset-password");
+    let script = &request.scripts.before_request;
+    assert!(script.starts_with("const password = "), "{script}");
+    assert!(
+        script.contains("const tokenKey = \"access_token\";"),
+        "{script}"
+    );
+    assert!(!script.contains("della"), "{script}");
+}

@@ -1,16 +1,23 @@
 //! File của workspace có thể lên Git, còn traffic bắt được hay lệnh viết tay thì hay mang token thật.
 //! Giá trị bí mật chuyển thành biến bí mật của collection, chỗ cũ chỉ còn tên biến.
 
-use std::collections::{BTreeSet, HashMap};
+mod graphql;
+mod json;
+mod script;
+mod vault;
+mod xml;
 
-use s1post_store::{AuthDoc, Doc, ExampleDoc, Field, RequestDoc, Tree, VariableDoc};
+#[cfg(test)]
+mod tests;
+
+use s1post_store::{
+    AuthDoc, BodyDoc, BodyKind, Doc, ExampleDoc, Field, RequestDoc, Tree, VariableDoc,
+};
 use serde_json::Value;
 
+use self::vault::Vault;
 use super::{each_doc, each_text};
 use crate::{Bundle, looks_secret};
-
-/// Ngắn hơn mức này thì một giá trị dễ trùng với chữ bình thường, nên chỉ thay đúng ô chứa nó.
-const DISTINCT: usize = 8;
 
 /// Đứng thay một bí mật chỉ thấy trong response đã lưu, thứ không cần biến nào.
 const HIDDEN: &str = "[đã giấu]";
@@ -34,70 +41,18 @@ const SECRET_PARAMS: [&str; 12] = [
     "authKey",
 ];
 
-#[derive(Default)]
-struct Vault {
-    /// Giá trị và biến giữ nó.
-    known: Vec<(String, String)>,
-    taken: BTreeSet<String>,
-    added: Vec<(String, String)>,
-}
-
-impl Vault {
-    /// Chữ đứng thay `value`. `None` khi ô trống hoặc đã là `{{biến}}`.
-    fn keep(&mut self, value: &str, name: &str) -> Option<String> {
-        if value.trim().is_empty() || value.contains("{{") {
-            return None;
-        }
-        let found = self.known.iter().find(|(known, _)| known == value);
-        let name = match found {
-            Some((_, name)) => name.clone(),
-            None => {
-                let name = self.free(name);
-                self.known.push((value.to_owned(), name.clone()));
-                self.added.push((name.clone(), value.to_owned()));
-                name
-            }
-        };
-        Some(format!("{{{{{name}}}}}"))
-    }
-
-    fn free(&mut self, wanted: &str) -> String {
-        let numbered = (2..).map(|count| format!("{wanted}{count}"));
-        let mut names = std::iter::once(wanted.to_owned()).chain(numbered);
-        let name = names.find(|name| !self.taken.contains(name));
-        let name = name.unwrap_or_else(|| wanted.to_owned());
-        self.taken.insert(name.clone());
-        name
-    }
-
-    fn replace(&mut self, value: &mut String, name: &str) {
-        if let Some(new) = self.keep(value, name) {
-            *value = new;
-        }
-    }
-
-    /// Thay mọi chỗ còn lại đang chép nguyên một bí mật đã biết.
-    fn scrub(&self, text: &mut String) {
-        for (value, name) in &self.known {
-            if value.len() >= DISTINCT && text.contains(value.as_str()) {
-                *text = text.replace(value.as_str(), &format!("{{{{{name}}}}}"));
-            }
-        }
-    }
-}
-
 /// Giấu mọi bí mật của một collection. `environments` là những môi trường đọc cùng nguồn: giá trị bí
 /// mật của chúng cũng không được chép lại trong request.
 pub(crate) fn hide_secrets(tree: &mut Tree, bundle: &mut Bundle) {
     let mut vault = Vault::default();
     let secrets = |variables: &[VariableDoc], vault: &mut Vault| {
         for variable in variables {
-            vault.taken.insert(variable.name.clone());
+            vault.reserve(&variable.name);
             if let Some(Value::String(value)) = &variable.value
                 && variable.secret
                 && !value.is_empty()
             {
-                vault.known.push((value.clone(), variable.name.clone()));
+                vault.learn(value, &variable.name);
             }
         }
     };
@@ -107,38 +62,33 @@ pub(crate) fn hide_secrets(tree: &mut Tree, bundle: &mut Bundle) {
     for environment in &bundle.environments {
         secrets(&environment.variables, &mut vault);
     }
-    each_doc(tree, &mut |_, doc| match doc {
-        Doc::Collection(doc) => {
-            headers(&mut doc.headers, &mut vault);
-            auth(doc.auth.as_mut(), &mut vault);
+    each_doc(tree, &mut |_, doc| {
+        match doc {
+            Doc::Collection(doc) => {
+                headers(&mut doc.headers, &mut vault);
+                auth(doc.auth.as_mut(), &mut vault);
+            }
+            Doc::Folder(doc) => {
+                headers(&mut doc.headers, &mut vault);
+                auth(doc.auth.as_mut(), &mut vault);
+            }
+            Doc::Request(doc) => request(doc, &mut vault),
+            Doc::Environment(_) => {}
         }
-        Doc::Folder(doc) => {
-            headers(&mut doc.headers, &mut vault);
-            auth(doc.auth.as_mut(), &mut vault);
-        }
-        Doc::Request(doc) => request(doc, &mut vault),
-        Doc::Environment(_) => {}
+        scripts(doc, &mut vault);
     });
     each_doc(tree, &mut |_, doc| {
         let own_variables = matches!(doc, Doc::Collection(_));
         if !own_variables {
             each_text(doc, &mut |text| vault.scrub(text));
         }
+        // Script gặp lại sau khi đã biết mọi bí mật, kể cả những giá trị thấy ở phần tử đứng sau.
+        scripts(doc, &mut vault);
         match doc {
-            Doc::Collection(doc) => {
-                vault.scrub(&mut doc.description);
-                vault.scrub(&mut doc.scripts.before_request);
-                vault.scrub(&mut doc.scripts.after_response);
-            }
-            Doc::Folder(doc) => {
-                vault.scrub(&mut doc.description);
-                vault.scrub(&mut doc.scripts.before_request);
-                vault.scrub(&mut doc.scripts.after_response);
-            }
+            Doc::Collection(doc) => vault.scrub(&mut doc.description),
+            Doc::Folder(doc) => vault.scrub(&mut doc.description),
             Doc::Request(doc) => {
                 vault.scrub(&mut doc.description);
-                vault.scrub(&mut doc.scripts.before_request);
-                vault.scrub(&mut doc.scripts.after_response);
                 for example in &mut doc.examples {
                     scrub_example(example, &vault);
                 }
@@ -150,10 +100,11 @@ pub(crate) fn hide_secrets(tree: &mut Tree, bundle: &mut Bundle) {
 }
 
 fn add_to_collection(tree: &mut Tree, bundle: &mut Bundle, vault: Vault) {
-    if vault.added.is_empty() {
+    let added = vault.into_added();
+    if added.is_empty() {
         return;
     }
-    let names: Vec<&str> = vault.added.iter().map(|(name, _)| name.as_str()).collect();
+    let names: Vec<&str> = added.iter().map(|(name, _)| name.as_str()).collect();
     bundle.note(
         tree.doc.name(),
         format!(
@@ -165,7 +116,7 @@ fn add_to_collection(tree: &mut Tree, bundle: &mut Bundle, vault: Vault) {
     );
     if let Doc::Collection(doc) = std::sync::Arc::make_mut(&mut tree.doc) {
         doc.variables
-            .extend(vault.added.into_iter().map(|(name, value)| VariableDoc {
+            .extend(added.into_iter().map(|(name, value)| VariableDoc {
                 secret: true,
                 ..VariableDoc::new(name, value)
             }));
@@ -186,12 +137,7 @@ fn request(doc: &mut RequestDoc, vault: &mut Vault) {
                 vault.replace(&mut part.value, &variable_name(&part.name));
             }
         }
-        json_text(&mut body.text, &mut |key, value| {
-            vault.keep(value, &variable_name(key))
-        });
-        json_text(&mut body.variables, &mut |key, value| {
-            vault.keep(value, &variable_name(key))
-        });
+        body_text(body, vault);
     }
     for example in &mut doc.examples {
         if let Some(sent) = &mut example.request {
@@ -199,13 +145,35 @@ fn request(doc: &mut RequestDoc, vault: &mut Vault) {
             named(&mut sent.params, vault);
             named(&mut sent.body.form, vault);
             url_password(&mut sent.url, vault);
-            for text in [&mut sent.body.text, &mut sent.body.variables] {
-                json_text(text, &mut |key, value| {
-                    vault.keep(value, &variable_name(key))
-                });
-            }
+            body_text(&mut sent.body, vault);
         }
     }
+}
+
+/// Bí mật nằm trong chữ của body: JSON, XML, hay tham số viết thẳng trong câu GraphQL.
+fn body_text(body: &mut BodyDoc, vault: &mut Vault) {
+    for text in [&mut body.text, &mut body.variables] {
+        json::hide(text, &mut |key, value| {
+            vault.keep(value, &variable_name(key))
+        });
+        json::each_query(text, &mut |query| graphql::hide(query, vault));
+    }
+    if body.kind == BodyKind::GraphQl {
+        graphql::hide(&mut body.query, vault);
+    } else if body.kind != BodyKind::Json {
+        xml::hide(&mut body.text, vault);
+    }
+}
+
+fn scripts(doc: &mut Doc, vault: &mut Vault) {
+    let scripts = match doc {
+        Doc::Collection(doc) => &mut doc.scripts,
+        Doc::Folder(doc) => &mut doc.scripts,
+        Doc::Request(doc) => &mut doc.scripts,
+        Doc::Environment(_) => return,
+    };
+    script::hide(&mut scripts.before_request, vault);
+    script::hide(&mut scripts.after_response, vault);
 }
 
 /// Response là tài liệu để xem lại, nên bí mật trong đó chỉ cần che, không cần thành biến.
@@ -224,7 +192,7 @@ fn scrub_example(example: &mut ExampleDoc, vault: &Vault) {
     }
     if !response.base64 {
         vault.scrub(&mut response.body);
-        json_text(&mut response.body, &mut |_, _| Some(HIDDEN.to_owned()));
+        json::hide(&mut response.body, &mut |_, _| Some(HIDDEN.to_owned()));
     }
     if let Some(sent) = &mut example.request {
         vault.scrub(&mut sent.url);
@@ -352,99 +320,4 @@ fn variable_name(name: &str) -> String {
         }
     };
     name.chars().map(keep).collect()
-}
-
-/// Thay giá trị của mọi khóa có tên giống bí mật trong một đoạn JSON, không viết lại phần còn lại.
-fn json_text(text: &mut String, change: &mut dyn FnMut(&str, &str) -> Option<String>) {
-    // Dựng cả cây JSON của một body lớn chỉ để thấy không có gì thì quá chậm. Tên bí mật nào mà
-    // `looks_secret` nhận cũng chứa một trong những mảnh này.
-    const PIECES: [&str; 14] = [
-        "oken",
-        "OKEN",
-        "ecret",
-        "ECRET",
-        "ey",
-        "EY",
-        "ass",
-        "ASS",
-        "wd",
-        "WD",
-        "redential",
-        "REDENTIAL",
-        "wt",
-        "WT",
-    ];
-    let trimmed = text.trim_start();
-    if !trimmed.starts_with(['{', '[']) || !PIECES.iter().any(|piece| trimmed.contains(piece)) {
-        return;
-    }
-    let Ok(value) = serde_json::from_str::<Value>(trimmed) else {
-        return;
-    };
-    let mut found = vec![];
-    let mut stack = vec![&value];
-    while let Some(value) = stack.pop() {
-        match value {
-            Value::Object(map) => {
-                for (key, value) in map {
-                    match value {
-                        Value::String(secret) if looks_secret(key, "") => {
-                            found.push((key.clone(), secret.clone()));
-                        }
-                        _ => stack.push(value),
-                    }
-                }
-            }
-            Value::Array(list) => stack.extend(list),
-            _ => {}
-        }
-    }
-    let mut changes = HashMap::new();
-    for (key, secret) in found {
-        // `token_type: "Bearer"` có chữ `token` trong tên mà không phải bí mật. Mật khẩu thì ngắn vẫn là
-        // mật khẩu.
-        let is_password = ["pass", "pwd"]
-            .iter()
-            .any(|word| key.to_ascii_lowercase().contains(word));
-        if secret.is_empty() || secret.len() < DISTINCT && !is_password || secret.contains("{{") {
-            continue;
-        }
-        if let Some(new) = change(&key, &secret) {
-            changes.insert(secret, Value::String(new).to_string());
-        }
-    }
-    if !changes.is_empty() {
-        replace_strings(text, &changes);
-    }
-}
-
-/// Thay những chuỗi của một đoạn JSON đúng cú pháp theo giá trị sau khi giải mã, vì `\/` hay `\u…` làm
-/// chữ trong file khác với giá trị.
-fn replace_strings(text: &mut String, changes: &HashMap<String, String>) {
-    let bytes = text.as_bytes();
-    let mut out = String::with_capacity(text.len());
-    let (mut copied, mut at) = (0, 0);
-    while let Some(open) = text[at..].find('"').map(|found| at + found) {
-        let mut close = open + 1;
-        while close < bytes.len() && bytes[close] != b'"' {
-            close += if bytes[close] == b'\\' { 2 } else { 1 };
-        }
-        let Some(literal) = text.get(open..=close) else {
-            break;
-        };
-        let new = match literal.contains('\\') {
-            true => serde_json::from_str::<String>(literal)
-                .ok()
-                .and_then(|value| changes.get(&value)),
-            false => changes.get(&literal[1..literal.len() - 1]),
-        };
-        if let Some(new) = new {
-            out.push_str(&text[copied..open]);
-            out.push_str(new);
-            copied = close + 1;
-        }
-        at = close + 1;
-    }
-    out.push_str(&text[copied..]);
-    *text = out;
 }

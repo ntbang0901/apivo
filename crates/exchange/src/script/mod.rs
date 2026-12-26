@@ -7,6 +7,8 @@ mod rewrite;
 mod scope;
 mod tables;
 
+pub(crate) use lexer::{Kind, Token, tokens};
+
 use s1post_store::Scripts;
 
 use crate::Bundle;
