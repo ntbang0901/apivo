@@ -362,6 +362,7 @@ export const en: Dictionary = {
   '{path} chưa phải là workspace. App sẽ tạo file s1post.yaml trong đó.':
     '{path} is not a workspace yet. The app creates an s1post.yaml file there.',
   'Chưa mở được workspace': "Couldn't open the workspace",
+  'Đang mở {name}…': 'Opening {name}…',
   'Đã xóa workspace {name}': 'Deleted the workspace {name}',
   Chàm: 'Indigo',
   'Cam đất': 'Terracotta',

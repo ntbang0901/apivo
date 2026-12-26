@@ -21,9 +21,18 @@ export const useSession = create<{
   workspace: WorkspaceInfo | null;
   /** Thư mục của workspace đang mở không còn ở chỗ cũ. */
   lost: boolean;
+  /** Thư mục đang được mở. Workspace lớn hay ổ mạng thì mất vài giây. */
+  opening: string | null;
   /** Vì sao không mở được app hoặc workspace. */
   problem: string | null;
-}>(() => ({ phase: 'starting', app: null, workspace: null, lost: false, problem: null }));
+}>(() => ({
+  phase: 'starting',
+  app: null,
+  workspace: null,
+  lost: false,
+  opening: null,
+  problem: null,
+}));
 
 let listening = false;
 
@@ -69,6 +78,7 @@ export const openWorkspace = (path: string): Promise<boolean> =>
   inTurn(async () => {
     const { workspace, lost } = useSession.getState();
     if (workspace?.path === path && !lost) return true;
+    useSession.setState({ opening: path });
     try {
       await enter(await call('workspace.open', { path }));
       return true;
@@ -76,6 +86,8 @@ export const openWorkspace = (path: string): Promise<boolean> =>
       if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
       else await welcome(errorMessage(error));
       return false;
+    } finally {
+      useSession.setState({ opening: null });
     }
   });
 

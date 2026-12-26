@@ -5,6 +5,7 @@ import { useTabs } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
 import { Kbd } from '@/ui/Kbd';
 import { useDrawer, useSidebar, useSidePanel } from './areas';
+import { Opening } from './Opening';
 import { contributions, runCommand } from './registry';
 import { useShortcut } from './shortcuts';
 import styles from './TitleBar.module.css';
@@ -30,6 +31,7 @@ export function TitleBar() {
           onClick={() => runCommand('app.home')}
         />
         <WorkspaceSwitcher />
+        <Opening />
       </div>
       <SearchButton />
       <div className={styles.tools}>

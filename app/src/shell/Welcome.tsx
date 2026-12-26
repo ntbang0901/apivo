@@ -9,6 +9,7 @@ import { inUse, useKnown } from '@/state/workspaces';
 import { Button, IconButton } from '@/ui/Button';
 import { ContextMenu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
+import { Opening } from './Opening';
 import { PathText } from './PathText';
 import styles from './Welcome.module.css';
 import { WorkspaceMark } from './WorkspaceMark';
@@ -50,6 +51,7 @@ export function Welcome() {
             {t('Học thử')}
           </Button>
         </div>
+        <Opening />
         {list.length > 0 && <Listed title={t('Mở gần đây')} list={list} />}
         {archived.length > 0 && <Archived list={archived} />}
       </div>

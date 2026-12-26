@@ -94,6 +94,19 @@ test('bấm liền hai workspace thì ở lại cái bấm sau, không trộn d�
   expect(engine.calls.findLastIndex(({ workspace }) => workspace === '/a')).toBeLessThan(firstOfB);
 });
 
+test('đang mở thì cho biết là đang mở gì, xong hay hỏng đều thôi báo', async () => {
+  onDisk({ '/a': info('/a') });
+  const seen = new Set<string | null>();
+  const stop = useSession.subscribe((state) => seen.add(state.opening));
+  await openWorkspace('/a');
+  expect([...seen]).toContain('/a');
+  expect(now().opening).toBeNull();
+  await openWorkspace('/mat');
+  stop();
+  expect([...seen]).toContain('/mat');
+  expect(now().opening).toBeNull();
+});
+
 test('đọc workspace mới hỏng giữa chừng thì về màn hình chào, không để cửa sổ trắng', async () => {
   fakeEngine({
     'workspace.create': () => info('/a'),
