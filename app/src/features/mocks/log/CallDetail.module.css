@@ -1,5 +1,8 @@
 .detail {
   display: grid;
+  /* Khung cao cố định, không để các hàng bị ép rồi đè lên nhau. */
+  grid-auto-rows: max-content;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   align-content: start;
   min-width: 0;
@@ -35,18 +38,25 @@
   font-size: var(--text-sm);
 }
 
+.headers {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 0;
+}
+
 .headers div {
-  display: flex;
-  gap: 8px;
+  display: contents;
 }
 
 .headers dt {
-  flex: none;
   color: var(--text-3);
+  overflow-wrap: anywhere;
 }
 
 .headers dd {
   min-width: 0;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
@@ -64,6 +74,11 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-sm);
+}
+
+.why th:nth-child(2),
+.why td:nth-child(2) {
+  white-space: nowrap;
 }
 
 .why th,

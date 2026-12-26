@@ -26,7 +26,8 @@ const AUTO = '';
 
 export function Addresses({ id, doc, url, found }: Props) {
   const running = useRunningMock(id);
-  if (!found) return null;
+  // Lỗi của cả mock đã có dải báo ở trên, đừng mời thêm ví dụ vào collection không còn.
+  if (!found || (found.problem && !found.endpoints.length)) return null;
   if (!found.endpoints.length) {
     return (
       <EmptyState

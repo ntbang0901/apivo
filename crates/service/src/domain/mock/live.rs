@@ -248,9 +248,14 @@ pub(crate) async fn open(
         lan,
         token,
     };
-    let live = Live::start(plan, choice, options, Arc::new(recorder), mask.clone())
-        .await
-        .map_err(|error| refused(wanted, &error))?;
+    let live = match Live::start(plan, choice, options, Arc::new(recorder), mask.clone()).await {
+        Ok(live) => live,
+        Err(error) => {
+            ctx.db().finish_mock_run(run, "stopped")?;
+            return Err(refused(wanted, &error));
+        }
+    };
+    ctx.db().set_mock_run_port(run, live.port())?;
     Ok(Opened {
         written,
         live,

@@ -84,6 +84,15 @@ impl Db {
     }
 
     /// Ghi cả loạt, đổi số đếm, và bỏ những lời gọi cũ quá giới hạn.
+    /// Cổng mà lần chạy thật sự nghe, khác cổng trong file khi cổng đó bận.
+    pub fn set_mock_run_port(&self, run: i64, port: u16) -> Result<(), DbError> {
+        self.lock().execute(
+            "UPDATE mock_run SET port = ?2 WHERE id = ?1",
+            params![run, port],
+        )?;
+        Ok(())
+    }
+
     pub fn add_mock_calls(
         &self,
         run: i64,

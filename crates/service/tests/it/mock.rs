@@ -382,6 +382,8 @@ async fn a_busy_port_is_reported_and_closing_the_workspace_stops_the_mock() {
     assert_eq!(running["busy"]["port"], wanted);
     let port = running["port"].as_u64().unwrap();
     assert_ne!(port, u64::from(wanted));
+    let runs = shop.bench.call("mock.runs", json!({ "mock": mock })).await;
+    assert_eq!(runs[0]["port"], port);
     heard(&mut events, |event| matches!(event, AppEvent::MocksChanged)).await;
     http(port, "GET", "/orders/1", &[], "").await;
     heard(&mut events, |event| {

@@ -7,7 +7,7 @@ import { save } from '@/shell/saving';
 import { docOf } from '@/state/docs';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
-import { openItem, openNewRequest } from '@/state/tabs';
+import { activeItem, openItem, openNewRequest } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { copyText } from '@/ui/copy';
 import { toast } from '@/ui/toast';
@@ -63,7 +63,8 @@ export async function startMock(mock: string, lan = false): Promise<void> {
   if (!running) return;
   // Lần chạy mới thì xem nhật ký của nó.
   look(mock, { run: running.run, seq: null });
-  if (running.busy) {
+  // Trang mock đang mở đã có dải báo nói việc này.
+  if (running.busy && activeItem() !== mock) {
     const { port, holder } = running.busy;
     toast(
       holder

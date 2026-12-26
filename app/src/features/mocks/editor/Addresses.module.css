@@ -16,7 +16,15 @@
   display: flex;
   gap: 12px;
   min-width: 0;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
   text-align: left;
+}
+
+.path:hover {
+  background: var(--hover);
 }
 
 .path code,

@@ -81,11 +81,7 @@ function Base({
   const known = chosen && !mocks.includes(chosen.mock) ? [...mocks, chosen.mock] : mocks;
   return (
     <div className={styles.base}>
-      <Field
-        id={id}
-        label={base.name}
-        hint={t('{count} {count:request|requests}', { count: base.count })}
-      >
+      <Field id={id} label={base.name} hint={t('{count} request', { count: base.count })}>
         <Select
           id={id}
           label={base.name}

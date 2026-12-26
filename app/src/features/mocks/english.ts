@@ -1,6 +1,8 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Địa chỉ§nhiều': 'Addresses',
+  'Kịch bản§nhiều': 'Scenarios',
   'Dựng mock từ mọi lần gửi cùng ngày': 'Build a mock from all sends of that day',
   'Chưa có địa chỉ nào': 'No addresses yet',
   'Mở collection': 'Open the collection',
@@ -194,7 +196,6 @@ export const english: Dictionary = {
   'Địa chỉ nào chọn mock thì mock trả lời trong lần chạy này, server thật không được gọi.':
     'Addresses with a mock chosen are answered by the mock in this run; the real server is not called.',
   'Dựng mock từ collection này': 'Build a mock from this collection',
-  '{count} {count:request|requests}': '{count} {count:request|requests}',
   'Gửi thật': 'Send for real',
   'Mock {name}': 'Mock {name}',
   'Mặc định của mock': 'Mock default',

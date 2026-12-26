@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { call } from '@/engine/client';
 import { EditorHead } from '@/features/parts/EditorHead';
 import { useRefreshed } from '@/features/parts/useLoaded';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { save } from '@/shell/saving';
 import { editDoc, useDoc, useDocs } from '@/state/docs';
 import { useTree } from '@/state/tree';
@@ -60,8 +60,8 @@ export function MockEditor({ id }: { id: string }) {
     void save(id);
   };
   const sections: { id: MockSection; label: string; count?: number | undefined }[] = [
-    { id: 'addresses', label: t('Địa chỉ'), count: found?.endpoints.length },
-    { id: 'scenarios', label: t('Kịch bản'), count: doc.scenarios.length },
+    { id: 'addresses', label: t('Địa chỉ§nhiều'), count: found?.endpoints.length },
+    { id: 'scenarios', label: t('Kịch bản§nhiều'), count: doc.scenarios.length },
     { id: 'log', label: t('Log'), count: running?.counts.total || undefined },
     { id: 'runs', label: t('Các lần chạy') },
     { id: 'settings', label: t('Cài đặt') },
@@ -183,7 +183,7 @@ export function MockEditor({ id }: { id: string }) {
             />
           }
         >
-          {found.problem}
+          {sentence(found.problem)}
         </Banner>
       )}
       {found?.warnings.map((warning) => (

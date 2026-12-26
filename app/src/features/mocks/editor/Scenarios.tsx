@@ -48,7 +48,7 @@ export function Scenarios({ id, doc, found }: Props) {
   return (
     <div className={styles.layout}>
       <div className={styles.side}>
-        <ul aria-label={t('Kịch bản')}>
+        <ul aria-label={t('Kịch bản§nhiều')}>
           {doc.scenarios.map((one) => (
             <li key={one.name}>
               <button

@@ -1,11 +1,12 @@
 .layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 260px minmax(0, 1fr);
   min-height: 100%;
 }
 
 .side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   align-content: start;
   padding: 8px;
@@ -14,11 +15,15 @@
 
 .side ul,
 .pins ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 .item {
   display: flex;
+  border: none;
+  background: none;
   align-items: center;
   gap: 6px;
   width: 100%;
@@ -38,6 +43,7 @@
 
 .name {
   flex: 1;
+  min-width: 8ch;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
