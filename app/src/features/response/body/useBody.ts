@@ -111,10 +111,8 @@ export function useBody(wanted: Wanted): State {
         const { filter: _, ...unfiltered } = view;
         const isSame = old?.wanted.view.id === view.id;
         const isFiltered = xpath !== null || view.filter !== undefined;
-        const fallback =
-          isSame || !isFiltered
-            ? old
-            : await loadBody({ view: unfiltered, xpath: null }).catch(() => null);
+        const loadUnfiltered = () => loadBody({ view: unfiltered, xpath: null }).catch(() => null);
+        const fallback = isSame ? old : isFiltered ? await loadUnfiltered() : null;
         settle(fallback, problemOf(error));
       }
     };

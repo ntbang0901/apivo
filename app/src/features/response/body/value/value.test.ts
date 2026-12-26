@@ -31,6 +31,11 @@ describe('thêm bước kiểm tra', () => {
     expect(onlyKind).toBe(true);
     expect(code).not.toContain('rất bí mật');
     expect(code).toContain(".to.be.a('string')");
+    const inside = checkFor(['data'], '{"user": {"password" : "rất bí mật"}}');
+    expect(inside.onlyKind).toBe(true);
+    expect(inside.code).not.toContain('rất bí mật');
+    expect(checkFor(['credentials', 'value'], '"rất bí mật"').code).not.toContain('rất bí mật');
+    expect(checkFor(['data'], '{"title": "token"}').onlyKind).toBe(false);
     expect(checkFor(['list'], `[${'1,'.repeat(2000)}1]`).code).toContain(".to.be.an('array')");
   });
 
