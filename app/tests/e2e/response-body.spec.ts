@@ -197,7 +197,7 @@ test('mở link thành request mới: header chỉ đi theo khi người dùng m
   await expect(page.getByRole('checkbox', { name: /X-Client/ })).not.toBeChecked();
 });
 
-test('thêm bước kiểm tra từ một giá trị, chạy được ngay và hoàn tác được', async ({
+test('thêm dòng kiểm tra từ một giá trị, chạy được ngay và hoàn tác được', async ({
   openApp,
   server,
 }) => {
@@ -205,17 +205,17 @@ test('thêm bước kiểm tra từ một giá trị, chạy được ngay và h
   await get(page, `${server.url}/books`);
   await body(page).getByText('"id": 1001').getByText('1001').click();
   await page.getByRole('button', { name: 'Làm gì với chỗ này' }).click();
-  await menuItem(page, 'Thêm bước kiểm tra giá trị này').click();
-  const notice = page.getByText('Đã thêm bước kiểm tra vào script sau khi nhận');
-  await expect(notice).toBeVisible();
+  await menuItem(page, 'Kiểm tra giá trị này').click();
+  await expect(page.getByText('Đã thêm 1 dòng vào bảng Kiểm tra')).toBeVisible();
   await expect(page.getByRole('menu')).toHaveCount(0);
   await page.keyboard.press('Meta+Enter');
-  await page.getByRole('tab', { name: /^Kiểm tra/ }).click();
-  await expect(page.getByText('$.items[1].id')).toBeVisible();
+  const response = page.getByRole('tablist', { name: 'Các mục của response' });
+  await response.getByRole('tab', { name: /^Kiểm tra/ }).click();
+  await expect(page.getByText('$.items[1].id bằng 1001')).toBeVisible();
 
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
   await page.keyboard.press('Meta+Enter');
-  await expect(page.getByRole('tab', { name: 'Kiểm tra', exact: true })).toBeVisible();
+  await expect(response.getByRole('tab', { name: 'Kiểm tra', exact: true })).toBeVisible();
 });
 
 test('lưu ra file: body gốc, bản đang lọc và cả response kèm header', async ({
@@ -329,7 +329,8 @@ test('giá trị không có đường dẫn thì chép và lưu được, còn v
     for (const name of [
       'Chép đường dẫn',
       'Lọc theo đường dẫn này',
-      'Thêm bước kiểm tra giá trị này',
+      'Kiểm tra giá trị này',
+      'Kiểm tra trường này luôn có',
     ]) {
       await expect(menuItem(page, name)).toBeHidden();
     }
