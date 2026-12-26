@@ -470,3 +470,47 @@ async fn the_address_takes_what_the_collection_gives() {
     assert_eq!(skipped["report"]["state"], "skipped", "{skipped}");
     assert_eq!(server.requests().len(), 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_preview_and_questions_know_it_is_a_socket() {
+    let bench = Bench::new().await;
+    let headers = json!([{ "name": "connection", "value": "close" }]);
+    let mut target = with(doc("ws://may.example/{{?phong}}"), "headers", headers);
+    target["message"] = json!({ "text": "mã {{?otp}}" });
+    let asked = bench
+        .call("request.questions", json!({ "doc": target }))
+        .await;
+    let names: Vec<_> = asked
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| &one["name"])
+        .collect();
+    assert_eq!(names, ["phong", "otp"], "{asked}");
+
+    let preview = bench
+        .call("request.preview", json!({ "doc": target }))
+        .await;
+    let shown: Vec<_> = preview["headers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|header| {
+            format!(
+                "{}: {}",
+                header["name"].as_str().unwrap(),
+                header["value"].as_str().unwrap()
+            )
+        })
+        .collect();
+    assert!(shown.contains(&"Connection: Upgrade".into()), "{shown:?}");
+    assert!(shown.contains(&"Upgrade: websocket".into()), "{shown:?}");
+    assert!(
+        shown.contains(&"Sec-WebSocket-Version: 13".into()),
+        "{shown:?}"
+    );
+    assert!(
+        !shown.iter().any(|line| line.ends_with("close")),
+        "{shown:?}"
+    );
+}
