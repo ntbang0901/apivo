@@ -194,7 +194,10 @@ fn an_empty_subprotocol_list_leaves_the_typed_header_alone() {
         };
         doc.connection.protocols = protocols.iter().map(|one| (*one).into()).collect();
         let request = Doc::WebSocket(Box::new(doc)).as_request().unwrap();
-        let values = request.headers.into_iter().filter_map(|header| header.value);
+        let values = request
+            .headers
+            .into_iter()
+            .filter_map(|header| header.value);
         values.collect::<Vec<_>>()
     };
     assert_eq!(asked(&[]), ["gõ-tay"]);
