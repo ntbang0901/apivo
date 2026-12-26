@@ -8,6 +8,7 @@ import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { save } from './saving';
+import { kindOf } from './tabNames';
 
 const unsavedName = ({ type, id }: TabData) => {
   const open = type === 'item' ? docOf(id) : undefined;
@@ -16,6 +17,10 @@ const unsavedName = ({ type, id }: TabData) => {
 
 /** Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. */
 export async function closeTabs(tabs: TabData[]): Promise<boolean> {
+  for (const kind of new Set(tabs.map(kindOf))) {
+    const own = tabs.filter((tab) => kindOf(tab) === kind);
+    if (kind?.leave && !(await kind.leave(own))) return false;
+  }
   const unsaved = tabs.filter((tab) => unsavedName(tab) !== null);
   if (unsaved.length && useSettings.getState().confirmClose) {
     const names = unsaved.map((tab) => unsavedName(tab) ?? '');

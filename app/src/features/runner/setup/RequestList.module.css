@@ -1,0 +1,90 @@
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gap {
+  flex: 1;
+}
+
+.group {
+  font-weight: 600;
+}
+
+.inside {
+  padding-left: 32px;
+}
+
+.folder {
+  flex: none;
+  color: var(--text-3);
+}
+
+.off .name {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.grip {
+  flex: none;
+  color: var(--text-3);
+  opacity: 0;
+}
+
+[role='option']:hover > .grip {
+  opacity: 1;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag {
+  flex: none;
+  max-width: 100px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+}
+
+[data-drop]::before,
+[data-drop-end]::after {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  content: '';
+}
+
+[data-drop-end]::after {
+  position: sticky;
+  top: auto;
+  display: block;
+}
+
+@container (max-width: 560px) {
+  .tag {
+    display: none;
+  }
+}

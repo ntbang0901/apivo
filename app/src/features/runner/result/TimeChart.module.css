@@ -1,0 +1,41 @@
+.chart {
+  display: flex;
+  gap: 2px;
+  height: 84px;
+  margin: 0 0 20px;
+  padding: 0;
+  border-bottom: 1px solid var(--border-strong);
+  list-style: none;
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.column:hover {
+  background: var(--surface-2);
+}
+
+.bar {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+}
+
+.label {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.column:first-child .label {
+  right: auto;
+  left: 0;
+}

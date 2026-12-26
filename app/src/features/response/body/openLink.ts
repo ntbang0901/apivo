@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import { blankField } from '@/state/blank';
 import { docOf } from '@/state/docs';
 import { inheritedHeaders } from '@/state/inherited';
-import { useSends } from '@/state/send';
+import { requestOf, useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
 import { openNewRequest } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
@@ -21,13 +21,14 @@ const originOf = (url: string | undefined): string | null => {
 };
 
 /**
- * Mở link trong response của request `id` thành một request GET mới, cùng collection. Link sang máy
+ * Mở link trong response đang hiện dưới tên `key` thành một request GET mới, cùng collection. Link sang máy
  * chủ khác thì không được mang theo header hay cách xác thực nào, kể cả của collection.
  */
-export async function openLink(id: string, link: string): Promise<void> {
+export async function openLink(key: string, link: string): Promise<void> {
+  const id = requestOf(key);
   try {
     const parent = nodeOf(id)?.parent ?? docOf(id)?.parent ?? null;
-    const sent = useSends.getState().reports[id]?.hops[0]?.url;
+    const sent = useSends.getState().reports[key]?.hops[0]?.url;
     const isSameServer = originOf(link) === originOf(sent);
     const address = readUrl(link, { url: '', params: [], pathParams: [] });
     if (isSameServer) {

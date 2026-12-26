@@ -1,0 +1,91 @@
+.head {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+
+.words {
+  display: flex;
+  gap: 4px 14px;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.state {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.error {
+  color: var(--error);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.info {
+  color: var(--info);
+}
+
+.fact {
+  flex: none;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.now {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.bar > span {
+  flex-basis: 0;
+  min-width: 3px;
+}
+
+.passed {
+  background: var(--ok);
+}
+
+/* Vạch chéo để phân biệt với phần hỏng mà không cần nhìn màu. */
+.bar .error {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--error) 0 4px,
+    color-mix(in srgb, var(--error) 45%, var(--surface)) 4px 7px
+  );
+}
+
+.failed {
+  background: var(--error);
+}
+
+.skipped {
+  background: var(--text-3);
+}
+
+.rest {
+  background: var(--surface-3);
+}

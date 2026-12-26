@@ -1,4 +1,4 @@
-import { FlaskConical } from 'lucide-react';
+import { FlaskConical, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { TestState } from '@/engine/api';
 import { showScript } from '@/features/parts/scriptPlace';
@@ -11,6 +11,8 @@ import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
 import { SearchField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
+import { Tooltip } from '@/ui/Tooltip';
+import { retestNote, useRetest } from '../retest';
 import { ScriptError, TestRow } from './TestRow';
 import styles from './TestsSection.module.css';
 
@@ -75,6 +77,12 @@ export function TestsSection({ id }: { id: string }) {
             onChange={setQuery}
             className={styles.search}
           />
+          <Retest id={id} />
+        </div>
+      )}
+      {!tests.length && (
+        <div className={styles.tools}>
+          <Retest id={id} />
         </div>
       )}
       <ul className={styles.list}>
@@ -86,6 +94,18 @@ export function TestsSection({ id }: { id: string }) {
         <EmptyState title={t('Không có phép kiểm tra nào khớp')} />
       )}
     </div>
+  );
+}
+
+function Retest({ id }: { id: string }) {
+  const { can, busy, run } = useRetest(id);
+  if (!can) return null;
+  return (
+    <Tooltip content={retestNote()}>
+      <Button size="sm" icon={RotateCcw} busy={busy} onClick={run}>
+        {t('Chạy lại test')}
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -112,10 +132,13 @@ function Nothing({ id }: { id: string }) {
           <Button onClick={() => showScript(id, { ...script, line: null })}>
             {t('Mở Scripts')}
           </Button>
+          <Retest id={id} />
         </>
       }
     >
-      {t('Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại để xem kết quả.')}
+      {t(
+        'Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại hoặc bấm Chạy lại test để xem kết quả.',
+      )}
     </EmptyState>
   );
 }

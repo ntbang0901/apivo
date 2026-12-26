@@ -50,6 +50,8 @@ export interface TabKind {
   /** Tên bằng chữ, để tìm trong danh sách tab. */
   name?: (tab: TabData) => string;
   menu?: (tab: TabData) => MenuEntry[];
+  /** Hỏi trước khi những tab này đóng lại. Trả về `false` để giữ chúng. */
+  leave?: (tabs: TabData[]) => Promise<boolean>;
 }
 
 /** Khung bên phải nói thêm về thứ đang mở: code, tài liệu, thông tin. */
@@ -204,6 +206,13 @@ export interface PaletteFallback {
   run: (text: string) => unknown;
 }
 
+/** Phần thêm vào khung sửa hay khung chạy của thứ đang mở. Nhận ID của phần tử, hoặc của tab chạy. */
+export interface Extra {
+  id: string;
+  order: number;
+  component: ComponentType<{ id: string }>;
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -230,6 +239,10 @@ export interface Feature {
   creators?: Creator[];
   itemMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
+  /** Nút nằm cạnh các mục của khung sửa collection và folder. */
+  groupTools?: Extra[];
+  /** Phần đầu của cấu hình chạy collection, ví dụ chọn một cách chạy khác. */
+  runOptions?: Extra[];
   /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
   responseNotices?: ResponsePart[];
   /** Nút nằm cạnh trạng thái của response. */

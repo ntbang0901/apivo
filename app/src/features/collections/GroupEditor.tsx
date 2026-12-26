@@ -34,6 +34,9 @@ function Editor({ id, kind }: { id: string; kind: GroupKind }) {
         sections={sections}
         current={current.id}
         onChange={choose}
+        trailing={contributions('groupTools').map(({ id: tool, component: Tool }) => (
+          <Tool key={tool} id={id} />
+        ))}
       />
       <div className={styles.content}>
         <Current key={current.id} id={id} />

@@ -10,6 +10,7 @@ import { info } from './info';
 import { jump } from './jump';
 import { english } from './parts/english';
 import { request } from './request';
+import { runner } from './runner';
 import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
@@ -29,6 +30,7 @@ export const FEATURES: Feature[] = [
   templates,
   environments,
   history,
+  runner,
   search,
   cookies,
   importing,

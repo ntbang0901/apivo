@@ -1,10 +1,17 @@
 import { Filter, Search } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Command } from '@/shell/registry';
-import { activeItem } from '@/state/tabs';
+import { reportKey } from '@/state/send';
+import { useTabs } from '@/state/tabs';
 import { openTool, shownBodies } from './state';
 
-const shownBody = () => shownBodies.get(activeItem() ?? '');
+/** Tên của response trong tab đang mở, kể cả khi đó là một lần chạy collection. */
+function shownKey(): string {
+  const { active } = useTabs.getState();
+  return active ? reportKey(active) : '';
+}
+
+const shownBody = () => shownBodies.get(shownKey());
 const searchIn = (pane: HTMLElement) =>
   pane.querySelector<HTMLInputElement>('input[type="search"]');
 
@@ -28,9 +35,9 @@ export const bodyCommands: Command[] = [
     menu: ['request', 400],
     run: () => {
       const body = shownBody();
-      const id = activeItem();
+      const id = shownKey();
       // Bảng và danh sách sự kiện có sẵn ô tìm của mình.
-      if (body?.canFind && id) openTool(id, 'findOpen');
+      if (body?.canFind) openTool(id, 'findOpen');
       else if (body) searchIn(body.pane)?.focus();
     },
   },
@@ -42,8 +49,7 @@ export const bodyCommands: Command[] = [
     enabled: () => shownBody()?.canFilter ?? false,
     menu: ['request', 410],
     run: () => {
-      const id = activeItem();
-      if (id) openTool(id, 'filterOpen');
+      openTool(shownKey(), 'filterOpen');
     },
   },
 ];

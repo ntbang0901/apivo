@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import type { ConsoleBody, TrafficSource } from '@/engine/api';
 import { Masked } from '@/features/parts/Masked';
+import { readable } from '@/features/parts/readable';
 import { sentence, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
 import { MethodLabel, StatusBadge } from '@/ui/Labels';
 import { LongText } from '@/ui/LongText';
 import { ValueTree } from '@/ui/ValueTree';
 import styles from './EntryRow.module.css';
-import { readable } from './readable';
 
 /** Dài hơn chừng này ký tự thì gấp lại, để một dòng không đẩy mất cả màn hình. */
 const LONG = 600;

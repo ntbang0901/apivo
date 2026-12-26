@@ -1,0 +1,126 @@
+.list {
+  padding: 4px 0;
+  container-type: inline-size;
+}
+
+.lap {
+  font-weight: 600;
+}
+
+.folder {
+  padding-left: 9px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.folder:hover {
+  background: none;
+}
+
+.inside {
+  padding-left: 28px;
+}
+
+.selected,
+.selected:hover {
+  background: var(--accent-soft);
+}
+
+.arrow {
+  flex: none;
+  color: var(--text-3);
+  transition: transform var(--quick);
+}
+
+.open {
+  transform: rotate(90deg);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon {
+  flex: none;
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.error,
+.bad {
+  color: var(--error);
+}
+
+.plain,
+.fact {
+  color: var(--text-3);
+}
+
+.bad,
+.fact {
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.title {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.own {
+  flex: 0 1 auto;
+  min-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.problem {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--error);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+}
+
+.tests,
+.time,
+.size {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tests.error {
+  color: var(--error);
+}
+
+.time {
+  width: 54px;
+}
+
+.size {
+  width: 54px;
+}
+
+@container (max-width: 460px) {
+  .size,
+  .problem {
+    display: none;
+  }
+
+  .own {
+    flex: 1;
+  }
+}

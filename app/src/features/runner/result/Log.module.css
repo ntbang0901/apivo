@@ -1,0 +1,65 @@
+.log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.line {
+  display: flex;
+  gap: 6px;
+  min-height: 25px;
+  padding: 3px 12px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 19px;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 19px;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.value + .value {
+  margin-left: 1ch;
+}
+
+.sent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: center;
+}
+
+.about,
+.debug {
+  color: var(--text-3);
+}
+
+.info .icon {
+  color: var(--info);
+}
+
+.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.error {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.error .about {
+  color: inherit;
+}

@@ -1,7 +1,7 @@
 import type { ConsoleBody, ConsoleEntry, JsonValue } from '@/engine/api';
+import { readable } from '@/features/parts/readable';
 import { fold } from '@/search/match';
 import { equal } from '@/state/equal';
-import { readable } from './readable';
 
 export type Filter = 'all' | 'error' | 'warn' | 'log' | 'network';
 

@@ -3,6 +3,7 @@ import type { Compose, SendReport } from '@/engine/api';
 import { call, currentWorkspace } from '@/engine/client';
 import { keepApart } from './apart';
 import { docOf } from './docs';
+import type { TabData } from './tabs';
 import { activeEnvironment } from './variables';
 
 interface Sending {
@@ -77,6 +78,39 @@ export function showReport(id: string, report: SendReport): void {
   useSends.setState(({ reports }) => ({ reports: { ...reports, [id]: report } }));
 }
 
+/** Tên của kết quả đang hiện trong một tab. Với tab của request thì đó là ID của nó. */
+export const reportKey = ({ type, id }: TabData): string =>
+  type === 'item' ? id : `${type} ${id}`;
+
+/** Kết quả hiện ngoài khung soạn thì phải nhớ nó là của request nào. */
+const requests = new Map<string, string>();
+
+/** Request đã cho ra kết quả hiện dưới tên này. */
+export const requestOf = (key: string): string => requests.get(key) ?? key;
+
+/** Hiện một kết quả ở nơi khác, ví dụ trong một lần chạy collection. */
+export function showReportOf(key: string, request: string | null, report: SendReport): void {
+  requests.set(key, request ?? '');
+  showReport(key, report);
+}
+
+/** Chạy lại script sau khi nhận với response đang hiện. Request không được gửi lại. */
+export async function retestRequest(id: string): Promise<SendReport | null> {
+  const request = composeOf(id);
+  const before = useSends.getState().reports[id];
+  if (!request || !before) return null;
+  const workspace = currentWorkspace();
+  const report = await call('request.retest', { request, report: before });
+  // Trong lúc đợi, người dùng có thể đã gửi lại hoặc xem một lần gửi khác.
+  change(workspace, (sends) =>
+    sends.reports[id] === before
+      ? { ...sends, reports: { ...sends.reports, [id]: report } }
+      : sends,
+  );
+  return report;
+}
+
 export function clearReport(id: string): void {
+  requests.delete(id);
   useSends.setState(({ reports: { [id]: _, ...reports } }) => ({ reports }));
 }

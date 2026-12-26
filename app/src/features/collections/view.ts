@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { TreeNode } from '@/engine/api';
 import { recall, remember, useMemory } from '@/state/memory';
+import { setPicked } from '@/state/picked';
 import { useSession } from '@/state/session';
 import { useTabs } from '@/state/tabs';
 import { everythingIn, pathTo, useTree } from '@/state/tree';
@@ -38,6 +39,8 @@ const NOTHING: TreeViewState = {
 
 /** Dòng đang chọn, đang đổi tên và bộ lọc của cây. */
 export const useTreeView = create<TreeViewState>(() => NOTHING);
+
+useTreeView.subscribe(({ selected }) => setPicked(selected));
 
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id !== before.workspace?.id) useTreeView.setState(NOTHING);

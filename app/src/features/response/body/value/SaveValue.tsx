@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { t } from '@/i18n';
 import { docOf, keepValue } from '@/state/docs';
+import { requestOf } from '@/state/send';
 import { GLOBALS, nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
 import { activeEnvironment, useVariables } from '@/state/variables';
 import { Dialog } from '@/ui/Dialog';
@@ -13,7 +14,7 @@ import { soundsSecret } from './path';
 import styles from './value.module.css';
 
 interface Props {
-  /** Request đang xem response. */
+  /** Tên của response đang xem, xem `requestOf`. */
   id: string;
   name: string;
   value: string;
@@ -26,7 +27,8 @@ export async function saveToVariable(props: Props): Promise<void> {
 
 const PREVIEW = 300;
 
-function SaveValue({ id, name: initial, value, onClose }: Props & { onClose: () => void }) {
+function SaveValue({ id: key, name: initial, value, onClose }: Props & { onClose: () => void }) {
+  const id = requestOf(key);
   const place = nodeOf(id) ? id : (docOf(id)?.parent ?? null);
   const collection = place ? pathTo(place)[0] : undefined;
   const environments = useTree((state) => state.environments).filter((one) => one !== GLOBALS);
