@@ -7,7 +7,8 @@ interface Props {
   label: string;
   /** Nút mà thẻ này nói thêm về. */
   children: ReactElement;
-  content: ReactNode;
+  /** Dạng hàm nhận `close`, để nút trong thẻ đưa người dùng đi chỗ khác thì thẻ không che lại. */
+  content: ReactNode | ((close: () => void) => ReactNode);
 }
 
 /**
@@ -19,6 +20,10 @@ export function HoverCard({ label, children, content }: Props) {
   // Con trỏ tới nút vì vừa đóng thẻ hay vì đang bấm chuột thì không mở: lần đầu là mở lại thứ vừa
   // đóng, lần sau là chính cú bấm ấy đóng nó đi.
   const isQuiet = useRef(false);
+  const close = () => {
+    isQuiet.current = true;
+    setOpen(false);
+  };
   return (
     <Base.Root
       open={open}
@@ -46,7 +51,7 @@ export function HoverCard({ label, children, content }: Props) {
       <Base.Portal>
         <Base.Positioner side="bottom" align="end" sideOffset={6} className={styles.positioner}>
           <Base.Popup aria-label={label} initialFocus={false} className={styles.popup}>
-            {content}
+            {typeof content === 'function' ? content(close) : content}
           </Base.Popup>
         </Base.Positioner>
       </Base.Portal>

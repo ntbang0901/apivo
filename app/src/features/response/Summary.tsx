@@ -42,7 +42,10 @@ export function Summary({ id, onNetwork }: Props) {
   const { status, reason, size } = response;
   return (
     <div className={styles.summary}>
-      <HoverCard label={t('Mã trạng thái')} content={<StatusCard id={id} report={report} />}>
+      <HoverCard
+        label={t('Mã trạng thái')}
+        content={(close) => <StatusCard id={id} report={report} onLeave={close} />}
+      >
         <button type="button" className={styles.status}>
           <StatusBadge status={status} reason={reason} />
         </button>
@@ -57,7 +60,18 @@ export function Summary({ id, onNetwork }: Props) {
           {formatBytes(size)}
         </button>
       </HoverCard>
-      <HoverCard label={t('Kết nối')} content={<NetworkCard report={report} onMore={onNetwork} />}>
+      <HoverCard
+        label={t('Kết nối')}
+        content={(close) => (
+          <NetworkCard
+            report={report}
+            onMore={() => {
+              close();
+              onNetwork();
+            }}
+          />
+        )}
+      >
         <NetworkButton report={report} />
       </HoverCard>
       <More id={id} report={report} />
