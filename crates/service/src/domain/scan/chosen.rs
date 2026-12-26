@@ -15,6 +15,8 @@ pub(super) struct Secret {
     pub value: String,
     /// Tên gợi ý cho biến.
     pub hint: String,
+    /// Cách gọi giá trị này trong kết quả quét.
+    pub keys: Vec<String>,
 }
 
 fn hint(spot: &Spot) -> String {
@@ -44,6 +46,7 @@ pub(super) fn chosen(
     scanner: &Scanner,
     sources: &[Source],
     places: &[ScanSpotRef],
+    (salt, workspace): (&str, &str),
 ) -> Result<Vec<Secret>, ApiError> {
     let mut secrets: Vec<Secret> = vec![];
     let mut read: Vec<(String, Spot)> = vec![];
@@ -56,11 +59,17 @@ pub(super) fn chosen(
             }
         }
         let spot = ignore::at(&read, place)?;
-        if !secrets.iter().any(|secret| secret.value == spot.value()) {
-            secrets.push(Secret {
+        let key = spot.key(salt, workspace, &place.item);
+        match secrets
+            .iter_mut()
+            .find(|secret| secret.value == spot.value())
+        {
+            Some(secret) => secret.keys.push(key),
+            None => secrets.push(Secret {
                 value: spot.value().to_owned(),
                 hint: hint(spot),
-            });
+                keys: vec![key],
+            }),
         }
     }
     Ok(secrets)

@@ -20,6 +20,7 @@ use ts_rs::TS;
 
 pub use custom::{CustomPattern, PatternProblem};
 pub use ignore::{IGNORE_FILE, Ignored, Ignores, SHORT, hash, new_salt};
+pub use mask::mask_match;
 pub use rules::manage_page;
 pub use walk::{Piece, walk};
 

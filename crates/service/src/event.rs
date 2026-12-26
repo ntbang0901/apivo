@@ -113,6 +113,15 @@ pub enum AppEvent {
     },
     /// Mức xử lý, danh sách bỏ qua, mẫu riêng hay kết quả quét bí mật đã đổi.
     ScanChanged,
+    /// Đang quét bí mật.
+    ScanProgress {
+        job: String,
+        /// Số workspace đã quét xong.
+        done: u32,
+        total: u32,
+        /// Workspace đang quét.
+        workspace: String,
+    },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,
 }

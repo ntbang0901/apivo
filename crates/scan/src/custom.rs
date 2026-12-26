@@ -1,13 +1,17 @@
 //! Mẫu riêng của người dùng: một biểu thức chính quy có tên.
 
-use std::time::{Duration, Instant};
+use std::{
+    ops::Range,
+    time::{Duration, Instant},
+};
 
 use s1post_inspect::find::{Finder, Query};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::{Candidate, Confidence, rule::CUSTOM};
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct CustomPattern {
     pub id: String,
     pub name: String,
@@ -83,6 +87,13 @@ impl Compiled {
 }
 
 impl CustomPattern {
+    /// Những chỗ mẫu này khớp trong một đoạn chữ, để thử trước khi bật.
+    pub fn matches(&self, text: &str) -> Result<Vec<Range<usize>>, PatternProblem> {
+        let mut found = vec![];
+        Compiled::new(self)?.find(text, &mut found);
+        Ok(found.into_iter().map(|one| one.range).collect())
+    }
+
     /// Kiểm trước khi lưu: viết đúng, không quá rộng, không quá chậm.
     pub fn check(&self) -> Result<(), PatternProblem> {
         let compiled = Compiled::new(self)?;

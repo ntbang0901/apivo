@@ -3,8 +3,8 @@
 use std::{
     collections::{BTreeSet, HashMap},
     sync::{
-        Mutex, PoisonError,
-        atomic::{AtomicU64, Ordering},
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 
@@ -20,9 +20,34 @@ use crate::{ApiError, AppEvent, ctx::Ctx};
 pub(crate) struct ScanState {
     undos: Mutex<HashMap<String, Undo>>,
     next: AtomicU64,
+    /// Cờ dừng của những lần quét đang chạy.
+    jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
 impl ScanState {
+    pub(super) fn start(&self, job: &str) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        self.jobs().insert(job.to_owned(), flag.clone());
+        flag
+    }
+
+    pub(super) fn finish(&self, job: &str) {
+        self.jobs().remove(job);
+    }
+
+    /// `false` khi không còn lần chạy đó.
+    pub(super) fn stop(&self, job: &str) -> bool {
+        let flag = self.jobs().get(job).cloned();
+        flag.is_some_and(|flag| {
+            flag.store(true, Ordering::Relaxed);
+            true
+        })
+    }
+
+    fn jobs(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<AtomicBool>>> {
+        self.jobs.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     pub(super) fn keep_undo(&self, undo: Undo) -> String {
         let token = self.next.fetch_add(1, Ordering::Relaxed).to_string();
         self.undos().insert(token.clone(), undo);
@@ -46,6 +71,8 @@ pub(super) struct Undo {
     pub scopes: BTreeSet<String>,
     /// ID mục mới thêm vào két.
     pub vault: Option<String>,
+    /// Những giá trị vừa đánh dấu đã cất trong kết quả quét.
+    pub stored: Vec<String>,
 }
 
 impl Undo {
@@ -57,6 +84,7 @@ impl Undo {
             secrets: vec![],
             scopes: BTreeSet::new(),
             vault: None,
+            stored: vec![],
         }
     }
 }
@@ -87,6 +115,9 @@ impl ScanChange {
 
 #[derive(Deserialize, TS)]
 pub(super) struct UndoParams {
+    /// Thư mục của workspace đã cất, thiếu là workspace đang mở.
+    #[ts(optional)]
+    root: Option<String>,
     token: String,
     /// Bản đang sửa của mọi phần tử khác với file.
     drafts: Vec<ScanItem>,
@@ -101,6 +132,7 @@ pub(super) struct ScanUndone {
 
 /// Đưa về những phần tử chưa ai sửa thêm. Còn phần tử nào dùng tên biến thì giá trị đã cất được giữ.
 pub(super) async fn undo(ctx: Ctx, params: UndoParams) -> Result<ScanUndone, ApiError> {
+    let ctx = ctx.at(params.root).await?;
     let gone = || ApiError::refused("không còn hoàn tác được việc cất này");
     let space = ctx.space()?.id.clone();
     let undo = {
@@ -126,6 +158,7 @@ pub(super) async fn undo(ctx: Ctx, params: UndoParams) -> Result<ScanUndone, Api
             ctx.app.emit(None, AppEvent::VaultChanged);
         }
     }
+    ctx.db().set_scan_status(&undo.stored, "new", "")?;
     let scopes = undo.scopes.into_iter().collect();
     ctx.emit(AppEvent::ValuesChanged { scopes });
     ctx.emit(AppEvent::ScanChanged);

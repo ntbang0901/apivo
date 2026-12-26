@@ -62,11 +62,16 @@ pub(super) async fn ignore(ctx: Ctx, params: IgnoreParams) -> Result<(), ApiErro
     let root = ctx.space()?.root.clone();
     let mut ignores = read(&root)?;
     let reason = params.reason.unwrap_or_default();
+    let salt = ctx.scan_salt()?;
+    let workspace = ctx.space()?.id.clone();
+    let mut keys = vec![];
     for place in &params.places {
         let spot = at(&found, place)?;
         ignores.add(spot.value(), &spot.place(&place.item), &reason);
+        keys.push(spot.key(&salt, &workspace, &place.item));
     }
     write_atomically(&root.join(IGNORE_FILE), &ignores.to_text())?;
+    ctx.db().set_scan_ignored(&workspace, &keys, true)?;
     ctx.emit(AppEvent::ScanChanged);
     Ok(())
 }

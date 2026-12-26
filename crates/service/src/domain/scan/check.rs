@@ -4,7 +4,7 @@ use s1post_scan::Confidence;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{ScanItem, docs, ignore, spots};
+use super::{ScanItem, docs, ignore, page::ScanStatus, spots};
 use crate::{ApiError, ctx::Ctx};
 
 #[derive(Deserialize, TS)]
@@ -45,10 +45,27 @@ pub(super) async fn check(ctx: Ctx, params: CheckParams) -> Result<ScanCheck, Ap
         Ok(ignores) => (ignores, None),
         Err(error) => (Default::default(), Some(error.message)),
     };
+    // Đã chấp nhận hay đã thu hồi thì thôi nhắc khi đang soạn.
+    let handled: Vec<String> = ctx
+        .db()
+        .scan_values()?
+        .iter()
+        .filter(|row| {
+            matches!(
+                ScanStatus::of(row),
+                ScanStatus::Accepted | ScanStatus::Revoked
+            )
+        })
+        .map(|row| row.key.clone())
+        .collect();
+    let salt = ctx.scan_salt()?;
+    let workspace = ctx.space()?.id.clone();
     let mut findings = vec![];
     for (item, doc) in docs {
         for spot in spots::spots(&scanner, &doc)? {
-            if ignores.covers(spot.value(), &spot.place(&item)) {
+            if ignores.covers(spot.value(), &spot.place(&item))
+                || handled.contains(&spot.key(&salt, &workspace, &item))
+            {
                 continue;
             }
             findings.push(ScanFinding {

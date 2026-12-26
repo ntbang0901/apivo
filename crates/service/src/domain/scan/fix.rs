@@ -30,6 +30,9 @@ pub(super) enum MoveTarget {
 
 #[derive(Deserialize, TS)]
 pub(super) struct MoveParams {
+    /// Thư mục của workspace cần làm, thiếu là workspace đang mở.
+    #[ts(optional)]
+    root: Option<String>,
     /// Bản đang sửa của mọi phần tử khác với file.
     drafts: Vec<ScanItem>,
     places: Vec<ScanSpotRef>,
@@ -339,6 +342,7 @@ impl Move<'_> {
 }
 
 pub(super) async fn keep(ctx: Ctx, params: MoveParams) -> Result<ScanMoved, ApiError> {
+    let ctx = ctx.at(params.root.clone()).await?;
     let scanner = ctx.secret_scanner().await?;
     let key = match params.target {
         MoveTarget::Variable => None,
@@ -349,6 +353,7 @@ pub(super) async fn keep(ctx: Ctx, params: MoveParams) -> Result<ScanMoved, ApiE
             )
         })?),
     };
+    let salt = ctx.scan_salt()?;
     let inside = ctx.clone();
     let work = move |files: &mut Workspace| {
         files.reload()?;
@@ -360,10 +365,12 @@ pub(super) async fn keep(ctx: Ctx, params: MoveParams) -> Result<ScanMoved, ApiE
             &params.places,
             &params.target,
             key.as_ref(),
+            &salt,
         )
         .and_then(|work| work.finish(files)))
     };
     let (mut done, undo) = ctx.files(work).await??;
+    ctx.db().store_scan_values(&ctx.space()?.id, &undo.stored)?;
     let scopes: Vec<String> = undo.scopes.iter().cloned().collect();
     let used_vault = undo.vault.is_some();
     done.undo = ctx.app.scan().keep_undo(undo);
@@ -382,8 +389,9 @@ fn run<'a>(
     places: &[ScanSpotRef],
     target: &MoveTarget,
     key: Option<&Key>,
+    salt: &str,
 ) -> Result<Move<'a>, ApiError> {
-    let secrets = chosen(scanner, &sources, places)?;
+    let secrets = chosen(scanner, &sources, places, (salt, &ctx.space()?.id))?;
     if secrets.len() > 1 && matches!(target, MoveTarget::Vault { .. }) {
         return Err(ApiError::invalid(
             "mỗi mục trong két giữ một giá trị. Hãy cất từng giá trị một",
@@ -397,6 +405,7 @@ fn run<'a>(
         moved: vec![],
         left: BTreeSet::new(),
     };
+    work.undo.stored = secrets.iter().flat_map(|one| one.keys.clone()).collect();
     for secret in &secrets {
         match target {
             MoveTarget::Variable => work.keep_in_variable(secret)?,

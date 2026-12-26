@@ -318,3 +318,236 @@ async fn undo_leaves_what_was_edited_since_and_keeps_the_secret_it_needs() {
     assert_eq!(undone["changed"], json!([id]));
     assert_eq!(reveal(&bench, &group, "github_pat").await, key().as_str());
 }
+
+/// Workspace thứ hai trên cùng máy, có một collection.
+async fn second(bench: &Bench) -> (String, String, String) {
+    let path = bench.dir().join("kho-hai");
+    let params = json!({ "path": path, "name": "Kho hai" });
+    let info = bench
+        .app
+        .call(None, "workspace.create", params)
+        .await
+        .unwrap();
+    let id = info["id"].as_str().unwrap().to_owned();
+    let doc = json!({ "doc": { "kind": "collection", "name": "Phim" }, "place": {} });
+    let group = bench.app.call(Some(&id), "item.create", doc).await.unwrap();
+    let group = group["id"].as_str().unwrap().to_owned();
+    (id, path.display().to_string(), group)
+}
+
+async fn add_in(bench: &Bench, workspace: &str, parent: &str, doc: Value) -> String {
+    let params = json!({ "doc": doc, "place": { "parent": parent } });
+    let created = bench
+        .app
+        .call(Some(workspace), "item.create", params)
+        .await
+        .unwrap();
+    created["id"].as_str().unwrap().to_owned()
+}
+
+/// Mọi byte app giữ riêng trên máy này, trừ kho bí mật đã mã hóa: cơ sở dữ liệu và nhật ký.
+fn app_data(bench: &Bench) -> Vec<u8> {
+    let mut bytes = vec![];
+    let mut waiting = vec![bench.data_dir()];
+    while let Some(dir) = waiting.pop() {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                waiting.push(path);
+            } else {
+                bytes.extend(std::fs::read(path).unwrap());
+            }
+        }
+    }
+    bytes
+}
+
+fn holds(bytes: &[u8], text: &str) -> bool {
+    bytes
+        .windows(text.len())
+        .any(|window| window == text.as_bytes())
+}
+
+async fn run_scan(bench: &Bench) -> Value {
+    bench.call("scan.run", json!({ "job": "1" })).await
+}
+
+async fn values(bench: &Bench) -> Vec<Value> {
+    let report = bench.call("scan.list", json!({})).await;
+    assert!(!report.to_string().contains(&key()));
+    report["values"].as_array().unwrap().clone()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn every_workspace_is_scanned_and_values_are_grouped_without_being_stored() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let first = bench.add(Some(&group), with_key("Sách")).await;
+    let (other, root, films) = second(&bench).await;
+    add_in(&bench, &other, &films, with_key("Phim")).await;
+    // Bí mật của workspace này nằm trần ở workspace kia.
+    let env = json!({ "kind": "environment", "name": "Thật", "variables": [{ "name": "k", "secret": true }] });
+    let scope = bench.add(None, env).await;
+    let set = json!({ "scope": scope, "name": "k", "value": "mat-khau-rieng-9", "secret": true });
+    bench.call("variables.set", set).await;
+    let mut doc = request("Ghi", "https://a.vn");
+    doc["body"] = json!({ "kind": "text", "text": "mat-khau-rieng-9" });
+    add_in(&bench, &other, &films, doc).await;
+
+    let mut events = bench.app.events();
+    let summary = run_scan(&bench).await;
+    assert_eq!(summary["workspaces"], 2);
+    assert_eq!(summary["places"], 3);
+    assert_eq!(summary["failed"], json!([]));
+    crate::support::heard(&mut events, |event| {
+        matches!(
+            event,
+            s1post_service::AppEvent::ScanProgress { total: 2, .. }
+        )
+    })
+    .await;
+
+    let found = values(&bench).await;
+    assert_eq!(found.len(), 2, "{found:?}");
+    let github = found
+        .iter()
+        .find(|one| one["rule"] == "github-pat")
+        .unwrap();
+    assert_eq!(
+        (&github["places"], &github["status"]),
+        (&json!(2), &json!("new"))
+    );
+    assert_eq!(github["workspaces"].as_array().unwrap().len(), 2);
+    assert!(github["manage"].as_str().unwrap().contains("github.com"));
+    let places = bench
+        .call("scan.places", json!({ "key": github["key"] }))
+        .await;
+    let places = places.as_array().unwrap();
+    assert_eq!(places.len(), 2);
+    assert!(
+        places
+            .iter()
+            .any(|one| one["root"] == root.as_str() && one["workspaceName"] == "Kho hai")
+    );
+    assert!(
+        places
+            .iter()
+            .any(|one| one["item"] == first.as_str() && one["field"] == "Authorization")
+    );
+
+    let data = app_data(&bench);
+    assert!(
+        !holds(&data, &key()),
+        "giá trị không được nằm trong dữ liệu của app"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_value_marked_as_not_secret_is_written_to_every_workspace_and_can_be_reopened() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let first = bench.add(Some(&group), with_key("Sách")).await;
+    let (other, root, films) = second(&bench).await;
+    add_in(&bench, &other, &films, with_key("Phim")).await;
+    run_scan(&bench).await;
+    let key_of = values(&bench).await[0]["key"].clone();
+
+    let mark = json!({ "keys": [key_of], "status": "ignored", "reason": "khóa mẫu" });
+    bench.call("scan.mark", mark).await;
+    for folder in [bench.root(), root.clone().into()] {
+        let file = std::fs::read_to_string(folder.join(".s1post-scan")).unwrap();
+        assert!(
+            file.contains("khóa mẫu") && !file.contains(&key()),
+            "{file}"
+        );
+    }
+    assert_eq!(values(&bench).await[0]["status"], "ignored");
+    assert!(check(&bench, json!([{ "id": first }])).await.is_empty());
+    assert_eq!(run_scan(&bench).await["places"], 0);
+    assert_eq!(values(&bench).await[0]["status"], "ignored");
+
+    bench
+        .call("scan.mark", json!({ "keys": [key_of], "status": "new" }))
+        .await;
+    assert_eq!(values(&bench).await[0]["status"], "new");
+    assert_eq!(check(&bench, json!([{ "id": first }])).await.len(), 1);
+
+    // Đã chấp nhận thì thôi nhắc khi soạn, nhưng vẫn nằm trong danh sách.
+    bench
+        .call(
+            "scan.mark",
+            json!({ "keys": [key_of], "status": "accepted" }),
+        )
+        .await;
+    assert!(check(&bench, json!([{ "id": first }])).await.is_empty());
+    run_scan(&bench).await;
+    assert_eq!(values(&bench).await[0]["status"], "accepted");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_value_found_elsewhere_is_moved_in_its_own_workspace() {
+    let bench = Bench::new().await;
+    let (other, root, films) = second(&bench).await;
+    let id = add_in(&bench, &other, &films, with_key("Phim")).await;
+    run_scan(&bench).await;
+    let params = json!({
+        "root": root,
+        "drafts": [],
+        "places": [at(&id, "/headers/0/value", 6)],
+        "target": { "kind": "variable" },
+    });
+    let done = bench.call("scan.move", params).await;
+    assert_eq!(done["moved"][0]["name"], "github_pat");
+    assert_eq!(values(&bench).await[0]["status"], "stored");
+    let params = json!({ "root": root, "token": done["undo"], "drafts": [] });
+    bench.call("scan.undo", params).await;
+    assert_eq!(values(&bench).await[0]["status"], "new");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn own_patterns_are_tried_first_and_the_bad_ones_refused() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let mut doc = request("Nội bộ", "https://a.vn");
+    doc["body"] = json!({ "kind": "text", "text": "mã ACME-0a1b2c3d4e5f đây" });
+    let id = bench.add(Some(&group), doc).await;
+    let pattern =
+        json!({ "id": "", "name": "Khóa ACME", "regex": "ACME-[0-9a-f]{12}", "enabled": true });
+    let trial = bench
+        .call(
+            "scan.tryPattern",
+            json!({
+                "pattern": pattern,
+                "sample": "có 🔑 ACME-000000000000",
+                "roots": [bench.root(), "/không/có"],
+            }),
+        )
+        .await;
+    assert_eq!(trial["matches"], json!([{ "from": 6, "to": 23 }]));
+    assert_eq!(trial["workspaces"][0]["count"], 1);
+    assert!(!trial.to_string().contains("0a1b2c3d4e5f"));
+    assert!(trial["workspaces"][1]["problem"].is_string());
+    assert!(
+        check(&bench, json!([{ "id": id }])).await.is_empty(),
+        "chưa lưu thì chưa bật"
+    );
+
+    let saved = bench
+        .call("scan.savePattern", json!({ "pattern": pattern }))
+        .await;
+    let found = check(&bench, json!([{ "id": id }])).await;
+    assert_eq!(
+        (&found[0]["rule"], &found[0]["label"]),
+        (&json!("custom"), &json!("Khóa ACME"))
+    );
+    let mut broad = saved[0].clone();
+    broad["regex"] = json!("\\w+");
+    let error = bench
+        .fails("scan.savePattern", json!({ "pattern": broad }))
+        .await;
+    assert!(error.message.contains("khắp nơi"), "{}", error.message);
+    bench
+        .call("scan.removePattern", json!({ "id": saved[0]["id"] }))
+        .await;
+    assert_eq!(bench.call("scan.patterns", json!({})).await, json!([]));
+}

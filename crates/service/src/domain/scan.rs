@@ -7,6 +7,8 @@ mod check;
 mod chosen;
 mod fix;
 mod ignore;
+mod page;
+mod patterns;
 mod replace;
 mod settings;
 mod sources;
@@ -29,6 +31,15 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("scan.ignore", ignore::ignore),
         Route::new("scan.move", fix::keep),
         Route::new("scan.undo", undo::undo),
+        Route::new("scan.run", page::run),
+        Route::new("scan.stop", page::stop),
+        Route::new("scan.list", page::list),
+        Route::new("scan.places", page::places),
+        Route::new("scan.mark", page::mark),
+        Route::new("scan.patterns", patterns::list),
+        Route::new("scan.savePattern", patterns::add),
+        Route::new("scan.removePattern", patterns::remove),
+        Route::new("scan.tryPattern", patterns::check),
     ]
 }
 

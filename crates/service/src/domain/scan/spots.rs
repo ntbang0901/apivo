@@ -2,13 +2,16 @@
 
 use s1post_core::value_to_text;
 use s1post_runner::Redactor;
-use s1post_scan::{Context, CustomPattern, Finding, Scanner, walk};
+use s1post_scan::{Context, CustomPattern, Finding, SHORT, Scanner, hash, new_salt, walk};
 use s1post_store::{Doc, Workspace};
+use serde_json::Value;
 
 use crate::{ApiError, ctx::Ctx, values::Layer};
 
 /// Khóa trong kho trạng thái của những mẫu người dùng tự viết.
 pub(super) const PATTERNS: &str = "scanPatterns";
+/// Muối của máy này, để mã băm trong kết quả quét không đối chiếu được giữa hai máy.
+const SALT: &str = "scanSalt";
 
 pub(super) struct Spot {
     /// JSON pointer tới ô.
@@ -37,6 +40,15 @@ impl Spot {
     /// Chỗ đứng dùng để nhớ những giá trị quá ngắn để nhớ bằng mã băm.
     pub fn place(&self, item: &str) -> String {
         format!("{item}{}", self.pointer)
+    }
+
+    /// Cách gọi giá trị này trong kết quả quét của máy. Giá trị ngắn thì mỗi chỗ là một giá trị.
+    pub fn key(&self, salt: &str, workspace: &str, item: &str) -> String {
+        if self.value().chars().count() >= SHORT {
+            hash(salt, self.value())
+        } else {
+            format!("{workspace}/{}:{}", self.place(item), self.from())
+        }
     }
 }
 
@@ -91,10 +103,23 @@ impl Ctx {
     /// Bộ tìm của workspace đang mở: cùng danh sách tên nhạy cảm với bộ che, biết các giá trị đang
     /// nằm trong biến bí mật và két, và các mẫu người dùng tự viết.
     pub(super) async fn secret_scanner(&self) -> Result<Scanner, ApiError> {
+        self.secret_scanner_with(self.known_secrets().await?)
+    }
+
+    pub(super) fn secret_scanner_with(&self, known: Vec<String>) -> Result<Scanner, ApiError> {
         let names = Redactor::new();
         let scanner = Scanner::new(move |name| names.field(name, "?") != "?");
-        let patterns = self.custom_patterns()?;
-        Ok(scanner.known(self.known_secrets().await?).custom(&patterns))
+        Ok(scanner.known(known).custom(&self.custom_patterns()?))
+    }
+
+    pub(super) fn scan_salt(&self) -> Result<String, ApiError> {
+        if let Some(Value::String(salt)) = self.db().state("", SALT)? {
+            return Ok(salt);
+        }
+        let salt = new_salt();
+        self.db()
+            .set_state("", SALT, Some(&Value::from(salt.clone())))?;
+        Ok(salt)
     }
 
     pub(super) fn custom_patterns(&self) -> Result<Vec<CustomPattern>, ApiError> {
@@ -105,7 +130,7 @@ impl Ctx {
             .unwrap_or_default())
     }
 
-    async fn known_secrets(&self) -> Result<Vec<String>, ApiError> {
+    pub(super) async fn known_secrets(&self) -> Result<Vec<String>, ApiError> {
         let read = |files: &mut Workspace| {
             let ids = files.environments().iter().chain(files.collections());
             let layers = ids.filter_map(|id| Layer::read(files, id));
