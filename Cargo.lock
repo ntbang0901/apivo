@@ -3990,8 +3990,11 @@ dependencies = [
 name = "s1post-dynamic"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "iana-time-zone",
+ "openssl",
+ "percent-encoding",
  "rand",
  "regex",
  "serde_json",
