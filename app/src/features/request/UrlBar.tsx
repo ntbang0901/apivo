@@ -46,6 +46,11 @@ export function UrlBar({ id }: { id: string }) {
   );
 }
 
+/** Ô địa chỉ của khung đang dùng. */
+export function focusAddress(): void {
+  document.querySelector<HTMLElement>(`[data-tabset-active] .${styles.address} textarea`)?.focus();
+}
+
 export async function send(id: string): Promise<void> {
   try {
     await sendRequest(id);

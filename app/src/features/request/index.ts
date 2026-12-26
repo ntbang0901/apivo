@@ -1,4 +1,4 @@
-import { ArrowUpFromLine, Plus, Square, WandSparkles } from 'lucide-react';
+import { ArrowUpFromLine, Link, Plus, Square, WandSparkles } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { blankSettings } from '@/state/blank';
@@ -27,7 +27,7 @@ import {
   ScriptsSection,
   SettingsSection,
 } from './sections/simple';
-import { cancel, send } from './UrlBar';
+import { cancel, focusAddress, send } from './UrlBar';
 
 const activeRequest = () => {
   const id = activeItem();
@@ -68,6 +68,15 @@ export const request: Feature = {
         const id = activeRequest();
         if (id) void send(id);
       },
+    },
+    {
+      id: 'request.address',
+      title: () => t('Tới ô địa chỉ'),
+      shortcut: 'Mod+L',
+      icon: Link,
+      enabled: () => activeRequest() !== null,
+      menu: ['request', 120],
+      run: focusAddress,
     },
     {
       id: 'request.format',

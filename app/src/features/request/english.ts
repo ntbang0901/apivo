@@ -70,4 +70,5 @@ export const english: Dictionary = {
   'Vẫn gửi body': 'Send the body anyway',
   '{method} thường không có body, nên body này sẽ không được gửi.':
     "{method} usually has no body, so this body won't be sent.",
+  'Tới ô địa chỉ': 'Go to the address field',
 };
