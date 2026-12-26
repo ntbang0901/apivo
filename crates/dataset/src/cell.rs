@@ -37,6 +37,10 @@ impl Cell {
             Self::Null => String::new(),
             Self::Text(value) => value.clone(),
             Self::Int(value) => value.to_string(),
+            // Cột số có cả `10` lẫn `10.5` thì `10` vẫn hiện và xuất ra là `10`, không phải `10.0`.
+            Self::Real(value) if value.fract() == 0.0 && value.abs() <= SAFE as f64 => {
+                format!("{value:.0}")
+            }
             other => match other.to_json() {
                 Value::String(text) => text,
                 value => value.to_string(),

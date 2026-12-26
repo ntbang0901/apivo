@@ -271,8 +271,17 @@ pub fn page(
     }
     let rows = count(&connection)?;
     let filter = filter.to_lowercase();
-    let matches: Vec<String> = (0..columns.len())
-        .map(|at| format!("instr(fold(c{at}), ?1) > 0"))
+    // Lọc theo đúng chữ bảng đang hiện: cột đúng sai được giữ dạng 1, 0.
+    let matches: Vec<String> = (columns.iter().enumerate())
+        .map(|(at, column)| {
+            let shown = match column.kind.as_str() {
+                "boolean" => {
+                    format!("CASE c{at} WHEN 1 THEN 'true' WHEN 0 THEN 'false' ELSE c{at} END")
+                }
+                _ => format!("c{at}"),
+            };
+            format!("instr(fold({shown}), ?1) > 0")
+        })
         .collect();
     // Không lọc thì tham số vẫn phải có chỗ dùng.
     let wanted = if filter.is_empty() {

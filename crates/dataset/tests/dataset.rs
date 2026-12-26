@@ -9,8 +9,9 @@ use std::{
 
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_dataset::{
-    Cache, Cell, Files, Format, Generated, Query, ResultStore, RowReader, RowsOf, SAMPLE_CSV,
-    TroubleKind, ask, export, generate, look, page, shape, sql, view_rows,
+    Cache, Cell, Files, Format, Generated, Given, Query, ResultStore, RowReader, RowsOf,
+    SAMPLE_CSV, ScriptData, Shown, TroubleKind, ask, export, generate, look, page, shape, sql,
+    view_rows,
 };
 use s1post_runner::DataRows;
 use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc, ViewDoc};
@@ -504,4 +505,27 @@ fn a_spreadsheet_is_read_sheet_by_sheet() {
         bench.rows("SELECT hang FROM s JOIN hang ON hang.khach = s.\"mã\""),
         [["vàng"], ["bạc"]]
     );
+}
+
+#[test]
+fn a_filter_on_a_yes_no_column_matches_what_the_table_shows() {
+    let mut bench = Bench::new();
+    bench.add("k", "k.csv", "ten,hoat_dong\nAn,true\nBình,false\nChi,\n");
+    bench.run("SELECT * FROM k", &[]).unwrap();
+    let found = |filter: &str| -> Vec<String> {
+        let page = page(&bench.results.path("r"), 0, 10, None, filter).unwrap();
+        page.page
+            .iter()
+            .map(|(_, cells)| cells[0].to_text())
+            .collect()
+    };
+    assert_eq!(found("TRUE"), ["An"]);
+    assert_eq!(found("fals"), ["Bình"]);
+}
+
+#[test]
+fn a_whole_number_in_a_decimal_column_is_written_without_a_point() {
+    let mut bench = Bench::new();
+    bench.add("k", "k.csv", "gia\n10\n10.5\n-3\n");
+    assert_eq!(bench.rows("SELECT gia FROM k"), [["10"], ["10.5"], ["-3"]]);
 }
