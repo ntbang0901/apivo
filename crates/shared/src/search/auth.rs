@@ -154,16 +154,16 @@ fn is_left_over(kind: &str, name: &str) -> bool {
 }
 
 /// Ô đang hiện trong khung soạn và gõ chữ vào được.
-pub(super) fn is_typed(kind: &str, name: &str) -> bool {
+pub fn is_typed(kind: &str, name: &str) -> bool {
     !CHOICES.contains(&name) && !is_left_over(kind, name)
 }
 
 /// Bảng tham số thêm, mỗi dòng có `key` và `value`.
-pub(super) fn is_table(name: &str) -> bool {
+pub fn is_table(name: &str) -> bool {
     name.ends_with("RequestParams")
 }
 
-pub(super) fn is_secret(name: &str) -> bool {
+pub fn is_secret(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     let endings = [
         "token",

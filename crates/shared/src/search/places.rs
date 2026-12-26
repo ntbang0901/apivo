@@ -17,7 +17,7 @@ use super::auth;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "SearchPlace")]
-pub(crate) enum Place {
+pub enum Place {
     Name,
     Address,
     Params,
@@ -34,7 +34,7 @@ pub(crate) enum Place {
 
 /// Đường tới một ô trong tài liệu, viết ra thành JSON pointer.
 #[derive(Clone, Copy)]
-pub(crate) struct At<'a> {
+pub struct At<'a> {
     parent: Option<&'a At<'a>>,
     key: Key<'a>,
 }
@@ -90,7 +90,7 @@ impl<'a> At<'a> {
 }
 
 /// Một đoạn chữ tìm được.
-pub(crate) struct Piece<'a> {
+pub struct Piece<'a> {
     pub place: Place,
     pub at: At<'a>,
     /// Tên của những thứ chứa đoạn chữ này: ví dụ hay body đã lưu, rồi tới dòng trong bảng. Trống
@@ -101,13 +101,13 @@ pub(crate) struct Piece<'a> {
     pub secret: bool,
 }
 
-pub(crate) type Visit<'v> = &'v mut dyn FnMut(Piece<'_>);
+pub type Visit<'v> = &'v mut dyn FnMut(Piece<'_>);
 
-pub(crate) trait Searchable {
+pub trait Searchable {
     fn visit(&self, visit: Visit<'_>);
 }
 
-pub(crate) fn parts_of(doc: &Doc) -> &dyn Searchable {
+pub fn parts_of(doc: &Doc) -> &dyn Searchable {
     match doc {
         Doc::Collection(doc) => doc,
         Doc::Folder(doc) => doc,
@@ -279,7 +279,7 @@ impl Walk<'_, '_> {
 }
 
 /// Giá trị dưới dạng chữ, như người dùng thấy trong ô nhập.
-pub(super) fn value_text(value: &Value) -> Cow<'_, str> {
+pub fn value_text(value: &Value) -> Cow<'_, str> {
     match value {
         Value::Null => Cow::Borrowed(""),
         Value::String(text) => Cow::Borrowed(text),

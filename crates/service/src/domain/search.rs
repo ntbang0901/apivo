@@ -1,9 +1,7 @@
 //! Tìm và thay chữ trong cả workspace, trên bản người dùng đang sửa.
 
-mod auth;
 pub(crate) mod change;
 mod hit;
-pub(crate) mod places;
 mod problems;
 mod replace;
 mod scan;
@@ -20,6 +18,8 @@ use s1post_store::{Doc, Kind};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;
+
+pub(crate) use s1post_shared::search::places;
 
 use crate::{ApiError, ctx::Ctx, route::Route};
 use hit::SearchHit;
