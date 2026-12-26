@@ -353,3 +353,91 @@ async fn readyapi_environments_are_imported_and_drive_the_requests() {
     let sent = server.requests().pop().unwrap();
     assert_eq!((sent.target(), sent.text().as_str()), ("/that", "that"));
 }
+
+/// Nhập vào một collection có sẵn thì folder mới vẫn đủ cách chạy, và cách chạy trỏ đúng folder đó.
+#[tokio::test(flavor = "multi_thread")]
+async fn saved_runs_follow_a_project_imported_into_a_collection() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    for path in ["/một", "/hai"] {
+        server.reply(path, Reply::new(200));
+    }
+    let step = |name: &str, path: &str| {
+        format!(
+            r#"<con:testSuite name="Trùng"><con:testCase name="C"><con:testStep type="httprequest" name="{name}"><con:config method="GET">
+<con:endpoint>{}</con:endpoint></con:config></con:testStep></con:testCase></con:testSuite>"#,
+            server.url(path)
+        )
+    };
+    let project = format!(
+        r#"<con:soapui-project name="P" xmlns:con="http://eviware.com/soapui/config">
+<con:interface name="I" type="wsdl"><con:operation name="mẫu"><con:call name="1"><con:endpoint>{}</con:endpoint></con:call></con:operation></con:interface>
+{}{}</con:soapui-project>"#,
+        server.url("/mẫu"),
+        step("Một", "/một"),
+        step("Hai", "/hai"),
+    );
+    let path = write_file(&bench, "p.xml", &project);
+    let source = json!({ "type": "path", "path": path });
+    import(&bench, source.clone()).await;
+    let root = id_of(&bench, "P").await;
+    let saved = || async {
+        let item = bench.call("item.read", json!({ "id": root })).await;
+        item["doc"]["runs"].clone()
+    };
+    let first = saved().await;
+
+    let params = json!({ "id": "sau", "sources": [source] });
+    let plan = bench.call("import.read", params).await;
+    let choice = json!({ "file": plan["files"][0]["id"], "collections": ["add"], "place": root });
+    bench
+        .call("import.apply", json!({ "id": "sau", "choices": [choice] }))
+        .await;
+    let runs = saved().await;
+    assert_eq!(runs[1]["name"], "Chỉ test suite (P)", "{runs:#}");
+    for config in runs.as_array().unwrap() {
+        let before = server.requests().len();
+        run(
+            &bench,
+            json!({ "targets": config["items"], "config": config }),
+        )
+        .await;
+        let sent = server.requests();
+        let targets: Vec<&str> = sent[before..].iter().map(|one| one.target()).collect();
+        assert_eq!(targets, ["/m%E1%BB%99t", "/hai"], "{config:#}");
+    }
+
+    bench.call("import.undo", json!({ "id": "sau" })).await;
+    assert_eq!(saved().await, first);
+}
+
+/// Mật khẩu của project cũ không được lộ ra file, cơ sở dữ liệu trên máy hay thứ gửi cho giao diện.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_password_from_an_old_project_is_only_kept_encrypted() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    server.reply("/api/orders", Reply::new(201));
+    let project = SOAPUI.replace("http://shop.test:8088", &server.url(""));
+    let path = write_file(&bench, "shop.xml", &project);
+    let plan = import(&bench, json!({ "type": "path", "path": path })).await;
+    let plan = plan.to_string();
+    let collection = doc(&bench, "Cửa hàng 🛒").await.to_string();
+    fn read(dir: &std::path::Path, into: &mut Vec<u8>) {
+        for entry in fs::read_dir(dir).unwrap().flatten() {
+            match entry.path() {
+                path if path.is_dir() => read(&path, into),
+                path => into.extend(fs::read(path).unwrap_or_default()),
+            }
+        }
+    }
+    let mut kept = vec![];
+    read(&bench.data_dir(), &mut kept);
+    let secret = "Mật-khẩu-1";
+    assert!(!plan.contains(secret), "{plan}");
+    assert!(!collection.contains(secret), "{collection}");
+    assert!(
+        !kept
+            .windows(secret.len())
+            .any(|part| part == secret.as_bytes())
+    );
+}
