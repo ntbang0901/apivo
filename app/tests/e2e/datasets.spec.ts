@@ -598,3 +598,37 @@ test('đổi tên view từ danh sách bên trái, tên trùng thì không cho',
   await expect(part(page, 'toàn bộ kho')).toBeVisible();
   expect((await read(workspace, id)).doc.views.map((view) => view.name)).toEqual(['toàn bộ kho']);
 });
+
+test('chỉ dùng bàn phím vẫn viết được câu, lưu thành view và chép được từ bảng', async ({
+  openApp,
+  workspace,
+}) => {
+  await dataset(workspace, 'Kho', 'kho.csv', 'ma,ten\n1,Bút\n2,Thước\n');
+  const page = await openApp();
+  await page.evaluate(() => {
+    const texts: string[] = [];
+    Object.assign(window, { copied: texts });
+    navigator.clipboard.writeText = async (text) => void texts.push(text);
+  });
+  const copied = () => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+  await openDataset(page, 'Kho');
+  await button(page, 'Câu SQL mới').press('Enter');
+  await sql(page).pressSequentially('SELECT ma, ten FROM kho WHERE ma > 1');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(grid(page).getByRole('gridcell')).toHaveText(['2', 'Thước']);
+
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(dialog(page).getByRole('textbox')).toBeFocused();
+  await page.keyboard.type('từ hai');
+  await page.keyboard.press('Enter');
+  await expect(part(page, 'từ hai')).toBeVisible();
+
+  await grid(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ControlOrMeta+c');
+  await page.keyboard.press('ControlOrMeta+Shift+c');
+  await page.keyboard.press('ControlOrMeta+Alt+c');
+  await expect.poll(copied).toEqual(['Thước', '2\tThước', '{"ma":2,"ten":"Thước"}']);
+  await page.keyboard.press('Shift+F10');
+  await expect(page.getByRole('menuitem', { name: 'Chép ô này' })).toBeVisible();
+});

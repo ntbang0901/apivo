@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import type { DatasetDoc } from '@/engine/api';
+import { register } from '@/shell/registry';
 import { docOf } from '@/state/docs';
 import { fillMemory } from '@/state/memory';
 import { DialogHost } from '@/ui/dialogs';
@@ -18,6 +19,11 @@ const doc: DatasetDoc & { kind: 'dataset' } = {
   sources: [{ id: 's1', name: 'khach', kind: 'file', path: 'khach.csv' }],
   views: [{ id: 'v1', name: 'Huế', description: '', query: 'SELECT 1' }],
 };
+
+register({
+  id: 'test',
+  commands: [{ id: 'file.save', title: () => 'Lưu', shortcut: 'Mod+S', run: () => {} }],
+});
 
 function start() {
   const engine = fakeEngine();
@@ -53,6 +59,21 @@ test('câu chưa lưu được nhớ lại, và vẫn nằm trong danh sách khi
   await open('Câu chưa lưu');
 
   expect(await typed()).toBe('SELECT dở');
+});
+
+test('phím lưu ở câu chưa lưu thì hỏi tên view, ở view đã có thì là lưu dataset', async () => {
+  start();
+  act(() => writeDraft('d1', 'SELECT 2'));
+  act(() => pick('d1', { kind: 'draft' }));
+  (await editor()).focus();
+  await userEvent.keyboard('{Control>}s{/Control}');
+  expect(await screen.findByRole('dialog', { name: 'Lưu thành view mới' })).toBeInTheDocument();
+  await open('Hủy');
+
+  await open('Huế');
+  (await editor()).focus();
+  await userEvent.keyboard('{Control>}s{/Control}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
 test('bấm Viết SQL khi còn câu viết dở thì hỏi trước khi thay', async () => {

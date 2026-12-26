@@ -21,6 +21,7 @@ import { saveView } from './parts';
 import styles from './QueryPane.module.css';
 import { ResultTable } from './ResultTable';
 import { runQuery } from './run';
+import { useSaveKeys } from './saveKeys';
 import { countPlaceholders, offsetOf, sqlCompletions, type Table } from './sql';
 import { type Picked, runKey, useDatasets, useDraft, writeDraft } from './state';
 
@@ -144,8 +145,10 @@ export function QueryPane({ id, doc, part }: Props) {
     if (name) await saveView(id, name, sql, part);
   };
 
+  const saves = useSaveKeys(view ? null : () => void (sql.trim() && keep()), 'Mod+Enter');
+
   return (
-    <div className={styles.pane} data-own-keys="Mod+Enter">
+    <div className={styles.pane} {...saves}>
       <Group orientation="vertical">
         <Panel minSize={90} defaultSize="40%">
           <div className={styles.top}>

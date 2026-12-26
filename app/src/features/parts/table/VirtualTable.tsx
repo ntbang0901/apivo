@@ -11,6 +11,7 @@ import {
 } from 'react';
 import type { TableRow } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
+import { pressedKeys } from '@/shell/shortcuts';
 import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { ContextMenu } from '@/ui/Menu';
@@ -141,9 +142,15 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
     if (step) choose(row + (step[0] ?? 0), column + (step[1] ?? 0));
     else if (page) choose(row + page, column);
     else if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey) void openCell(row, column);
-    else if (event.key.toLowerCase() === 'c' && (event.metaKey || event.ctrlKey)) {
-      void (event.shiftKey ? copyRow(row) : copyCell(row, column));
-    } else return;
+    else {
+      const copy = {
+        'Mod+C': () => copyCell(row, column),
+        'Mod+Shift+C': () => copyRow(row),
+        'Mod+Alt+C': () => copyJson(row),
+      }[pressedKeys(event) ?? ''];
+      if (!copy) return;
+      void copy();
+    }
     event.preventDefault();
   };
   const gutter = 24 + String(info.rows).length * 8;
@@ -172,8 +179,11 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
       <ContextMenu
         items={(target) => {
           const cell = target.closest<HTMLElement>('[data-row]')?.dataset;
-          if (!cell) return [];
-          const [row, column] = [Number(cell.row), Number(cell.column)];
+          // Mở bằng bàn phím thì chỗ được chỉ là cả bảng, còn ô là ô đang chọn.
+          if (!cell && (target !== box.current || !count)) return [];
+          const { row, column } = cell
+            ? { row: Number(cell.row), column: Number(cell.column) }
+            : chosen;
           setChosen({ row, column });
           return [
             {
@@ -189,6 +199,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
             },
             source.json && {
               label: t('Chép cả dòng dạng JSON'),
+              shortcut: 'Mod+Alt+C',
               onSelect: () => void copyJson(row),
             },
             '-',

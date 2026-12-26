@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
-import { pressedKeys, useShortcut } from '@/shell/shortcuts';
+import { useShortcut } from '@/shell/shortcuts';
 import { keepApart } from '@/state/apart';
 import { forgetClosed } from '@/state/closedTabs';
 import { onEngine } from '@/state/events';
@@ -15,6 +15,7 @@ import { Button } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
+import { useSaveKeys } from './saveKeys';
 import styles from './yaml.module.css';
 
 export const TEXT_TAB = 'datasetText';
@@ -92,6 +93,7 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
     }
   };
   const saveKeys = useShortcut('file.save');
+  const keys = useSaveKeys(() => void save());
   const reload = async () => {
     if (!(await leaveYaml([{ type: TEXT_TAB, id }]))) return;
     setProblem(null);
@@ -99,16 +101,7 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: phím lưu có tác dụng ở mọi chỗ trong tab
-    <div
-      className={styles.text}
-      data-own-keys={saveKeys}
-      onKeyDown={(event) => {
-        if (!saveKeys || pressedKeys(event) !== saveKeys) return;
-        event.preventDefault();
-        void save();
-      }}
-    >
+    <div className={styles.text} {...keys}>
       <header className={styles.head}>
         <FileCode2 size={16} aria-hidden />
         <span className={styles.name}>{t('File của dataset')}</span>
