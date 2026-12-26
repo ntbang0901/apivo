@@ -78,7 +78,7 @@ impl Trouble {
             "Authentication failed",
             "returned error: 401",
             "returned error: 403",
-            "Permission denied (publickey",
+            "Permission denied (",
             "terminal prompts disabled",
         ]) {
             Self::Auth
@@ -114,6 +114,11 @@ impl Trouble {
             "unable to access",
             "Connection refused",
             "Connection timed out",
+            "Operation timed out",
+            "Network is unreachable",
+            "No route to host",
+            "Connection reset by",
+            "Connection closed by",
         ]) {
             Self::Network
         } else {
@@ -202,6 +207,12 @@ mod tests {
             Trouble::Dirty
         );
         assert_eq!(of("git@x: Permission denied (publickey)."), Trouble::Auth);
+        assert_eq!(
+            of(
+                "ssh: connect to host git.test port 22: Operation timed out\nfatal: Could not read from remote repository."
+            ),
+            Trouble::Network
+        );
         // Server trả lời được mà không cho vào thì không phải lỗi mạng.
         assert_eq!(
             of("fatal: unable to access 'https://x/': The requested URL returned error: 403"),
