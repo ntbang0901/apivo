@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::auth;
+
 /// Loại chỗ, cũng là thứ người dùng lọc theo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -189,8 +191,8 @@ impl Walk<'_, '_> {
         };
         let at = ROOT.key("auth");
         for (name, value) in &auth.params {
-            if !CHOICES.contains(&name.as_str()) {
-                self.param(at.key(name), name, value, is_secret(&auth.kind, name));
+            if auth::is_typed(&auth.kind, name) {
+                self.param(at.key(name), name, value, auth::is_secret(name));
             }
         }
     }
@@ -231,9 +233,6 @@ impl Walk<'_, '_> {
     }
 }
 
-/// Tham số chọn từ danh sách có sẵn. Người dùng không gõ chữ vào đó nên cũng không tìm hay thay.
-const CHOICES: [&str; 5] = ["in", "addTokenTo", "signatureMethod", "algorithm", "alg"];
-
 /// Giá trị dưới dạng chữ, như người dùng thấy trong ô nhập.
 pub(super) fn value_text(value: &Value) -> Cow<'_, str> {
     match value {
@@ -241,15 +240,6 @@ pub(super) fn value_text(value: &Value) -> Cow<'_, str> {
         Value::String(text) => Cow::Borrowed(text),
         value => Cow::Owned(value.to_string()),
     }
-}
-
-fn is_secret(kind: &str, name: &str) -> bool {
-    let name = name.to_ascii_lowercase();
-    let endings = ["token", "secret", "password", "key", "assertion", "code"];
-    // Tên của khóa trong API key và trong Hawk, EdgeGrid là phần công khai.
-    let public = ["key", "accesskey", "consumerkey", "queryparamkey"].contains(&name.as_str());
-    (kind == "apikey" && name == "value")
-        || (!public && endings.iter().any(|ending| name.ends_with(ending)))
 }
 
 /// Chỉ gồm `{{biến}}`, nên không lộ gì khi hiện ra.

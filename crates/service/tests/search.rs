@@ -179,6 +179,73 @@ async fn secret_values_never_leave_the_engine() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn what_an_earlier_auth_type_left_behind_is_not_a_result() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let mut doc = request("A", "/a");
+    doc["auth"] = json!({
+        "type": "bearer", "key": "X-Khoa", "value": "khoa-that-1", "username": "that-2",
+        "clientId": "that-3", "token": "{{that_4}}",
+    });
+    bench.add(Some(&shop), doc.clone()).await;
+    let result = find(&bench, "that", json!({})).await;
+    // Ô mà app chưa có chỗ hiện thì vẫn tìm, vì không phải do đổi kiểu mà ra.
+    assert_eq!(places(&result), ["A: /auth/clientId", "A: /auth/token"]);
+    assert!(!result.to_string().contains("khoa-that"), "{result}");
+    doc["auth"] = json!({ "type": "kieu-la", "value": "khoa-that-1" });
+    bench.add(Some(&shop), doc).await;
+    let result = find(&bench, "khoa-that", json!({})).await;
+    assert_eq!(result["items"][0]["hits"][0]["secret"], true);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_file_of_global_variables_has_no_name_to_replace() {
+    let bench = Bench::new().await;
+    let doc = json!({ "kind": "environment", "name": "globals", "variables": [{ "name": "global_url", "value": "/a" }] });
+    bench
+        .call("item.save", json!({ "id": "globals", "doc": doc }))
+        .await;
+    let result = find(&bench, "global", json!({})).await;
+    assert_eq!(places(&result), ["globals: /variables/0/name"]);
+    let params = replace_params(&result, "global", json!({}), "chung", json!([]));
+    assert_eq!(bench.call("search.replace", params).await["hits"], 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unreadable_files_are_named_instead_of_ignored() {
+    let bench = Bench::new().await;
+    let (_, folder, list) = shop(&bench).await;
+    let mut waiting = vec![bench.root()];
+    while let Some(path) = waiting.pop() {
+        if path.is_dir() {
+            waiting.extend(
+                std::fs::read_dir(path)
+                    .unwrap()
+                    .map(|one| one.unwrap().path()),
+            );
+        } else if path.ends_with("danh-sach.yaml") {
+            let text = std::fs::read_to_string(&path).unwrap();
+            std::fs::write(&path, text + "\n  : [").unwrap();
+        }
+    }
+    bench.call("workspace.reload", json!({})).await;
+    let result = find(&bench, "v1", json!({})).await;
+    assert_eq!(result["totalItems"], 1);
+    // File hỏng không đọc được ID nên phần tử mang ID theo đường dẫn.
+    let unread = result["unread"].as_array().unwrap();
+    assert_eq!(unread.len(), 1);
+    assert_ne!(unread[0], json!(list));
+    assert_eq!(
+        bench.node(unread[0].as_str().unwrap()).await["parent"],
+        json!(folder)
+    );
+    let environment = json!({ "filter": { "within": "khong-co" } });
+    assert_eq!(find(&bench, "v1", environment).await["unread"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn filters_narrow_the_search() {
     let bench = Bench::new().await;
     let (shop, folder, list) = shop(&bench).await;

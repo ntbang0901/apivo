@@ -1,5 +1,6 @@
 //! Tìm và thay chữ trong cả workspace, trên bản người dùng đang sửa.
 
+mod auth;
 mod change;
 mod hit;
 mod places;
