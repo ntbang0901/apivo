@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppInfo, Template, WorkspaceInfo } from '@/engine/api';
+import type { AppInfo, Look, Template, UpdateWorkspace, WorkspaceInfo } from '@/engine/api';
 import { call, enterWorkspace, errorMessage, listen } from '@/engine/client';
 import { t } from '@/i18n';
 import { toast, toastError } from '@/ui/toast';
@@ -116,9 +116,25 @@ async function refresh(): Promise<void> {
   const before = useSession.getState().workspace;
   if (!before) return;
   const workspace = await call('workspace.info');
+  show(workspace);
+}
+
+function show(workspace: WorkspaceInfo): void {
   if (useSession.getState().workspace?.id === workspace.id) {
     useSession.setState({ workspace, lost: false });
   }
+}
+
+/** Đổi cài đặt của workspace đang mở và hiện ngay, không đợi tin báo từ phần ruột. */
+export async function changeWorkspace(change: UpdateWorkspace): Promise<WorkspaceInfo> {
+  const workspace = await call('workspace.update', change);
+  show(workspace);
+  return workspace;
+}
+
+/** `shared` là ghi vào `s1post.yaml`, không thì chỉ máy này thấy màu đó. */
+export async function paintWorkspace(look: Look | null, shared: boolean): Promise<void> {
+  show(await call('workspace.setLook', { look, shared }));
 }
 
 /** Người dùng hay dời thư mục ở Finder rồi quay lại app. */

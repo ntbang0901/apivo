@@ -1,0 +1,88 @@
+import type { Dictionary } from '@/i18n';
+
+export const english: Dictionary = {
+  'Dung lượng': 'Size',
+  'Việc khác': 'More actions',
+  'Loại workspace': 'Kind of workspace',
+  'Tất cả': 'All',
+  'Có Git': 'In Git',
+  'Bỏ sao {name}': 'Unstar {name}',
+  'Gắn sao {name}': 'Star {name}',
+  'Mở {name}': 'Open {name}',
+  'Tìm lại…': 'Locate…',
+  'Ổ đĩa chưa trả lời': 'The disk is not responding',
+  '{count} file chưa commit': 'Uncommitted files: {count}',
+  'Đã commit hết': 'Everything committed',
+  'Chưa lưu trữ workspace nào': 'Nothing archived yet',
+  'Lưu trữ những workspace không còn dùng để các danh sách gọn lại. File không bị đụng tới.':
+    'Archive workspaces you no longer use to keep the lists short. Files are not touched.',
+  'Chưa có workspace nào nằm trong Git': 'No workspace is in Git yet',
+  'Lấy từ Git…': 'Clone from Git…',
+  'Workspace là một thư mục, nên để trong repo code là cả nhóm dùng chung được.':
+    'A workspace is a folder, so keeping it in a code repository shares it with the whole team.',
+  'Mọi workspace đều đã được lưu trữ': 'Every workspace is archived',
+  'Tạo workspace mới, hoặc mở lại một cái trong mục Đã lưu trữ.':
+    'Create a new workspace, or bring one back from Archived.',
+  'Cài đặt workspace': 'Workspace settings',
+  'Thay đổi được lưu ngay vào file s1post.yaml, trừ khi có ghi chú khác.':
+    'Changes are saved to s1post.yaml right away, unless noted otherwise.',
+  'Màu riêng': 'Own color',
+  'Workspace phải có tên.': 'A workspace needs a name.',
+  'Chuyển…': 'Move…',
+  'Môi trường mặc định': 'Default environment',
+  'Không chọn sẵn': 'None',
+  'Môi trường đã bị xóa': 'Deleted environment',
+  'Được chọn sẵn cho người mở workspace này lần đầu. Môi trường bạn đang dùng không đổi.':
+    'Preselected when someone opens this workspace for the first time. The one you are using now stays.',
+  'Chưa lưu được mô tả': "Couldn't save the description",
+  'Không dùng nữa': 'Done with it?',
+  'Xóa workspace…': 'Delete workspace…',
+  'Workspace này đang được lưu trữ nên không hiện trong các danh sách.':
+    'This workspace is archived, so the lists do not show it.',
+  'Lưu trữ chỉ ẩn workspace khỏi các danh sách, file còn nguyên và lấy lại được.':
+    'Archiving only hides the workspace from the lists. Files stay and you can bring it back.',
+  'Chưa đổi được màu': "Couldn't change the color",
+  'Phủ màu lên nền': 'Tint the background',
+  Không: 'None',
+  Nhẹ: 'Light',
+  Đậm: 'Strong',
+  'Ai thấy màu này': 'Who sees this color',
+  'Chỉ máy này': 'Only this computer',
+  'Mọi người mở workspace': 'Everyone who opens it',
+  'Workspace còn có màu chung trong s1post.yaml, máy này đang không dùng nó.':
+    'The workspace also has a shared color in s1post.yaml, which this computer is not using.',
+  'Dùng màu chung': 'Use the shared color',
+  'Màu của app': 'App color',
+  'Màu nhấn': 'Accent color',
+  'Chọn trong bảng màu': 'Pick from the color panel',
+  'Mã màu': 'Color code',
+  'Màu này gần với đỏ của lỗi và của môi trường chạy thật, nên dễ nhìn nhầm.':
+    'This color is close to the red used for errors and live environments, so it is easy to misread.',
+  'App chỉnh độ sáng của màu này cho từng nền để chữ luôn đọc được, như hai mẫu dưới.':
+    'The app adjusts how bright this color is on each background so text stays readable, as shown below.',
+  'Đang chọn': 'Selected',
+  'Liên kết': 'Link',
+  'Nền sáng': 'Light background',
+  'Nền tối': 'Dark background',
+  'Đã thêm {count} mục từ {name}': 'Added {count:item|items} from {name}',
+  'Chưa hoàn tác được': "Couldn't undo",
+  'Chọn thư mục của workspace': "Choose the workspace's folder",
+  'Thêm từ workspace khác': 'Add from another workspace',
+  'Thêm từ workspace khác…': 'Add from another workspace…',
+  'Từ workspace khác': 'From another workspace',
+  'Bản chép tách riêng với bản gốc. Giá trị bí mật và giá trị riêng của máy không đi theo.':
+    'Copies are separate from the originals. Secret values and values kept on this computer are not copied.',
+  'Thêm {count} mục': 'Add {count:item|items}',
+  Thêm: 'Add',
+  'Lấy từ workspace': 'Take from workspace',
+  'Thư mục khác…': 'Another folder…',
+  'Chưa có workspace nào khác': 'No other workspace yet',
+  'Chọn thư mục của một workspace trên máy này để lấy đồ từ đó.':
+    'Choose the folder of a workspace on this computer to take things from it.',
+  'Workspace này còn trống': 'This workspace is empty',
+  'Chưa có collection hay môi trường nào để lấy.': 'No collections or environments to take.',
+  'Xem bên trong {name}': 'Show what is in {name}',
+  'File bị hỏng nên chưa lấy được': "The file is broken, so it can't be taken yet",
+  '{count} request': '{count:request|requests}',
+  'và {count} mục nữa': 'and {count} more',
+};
