@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use crate::{
     Beside, Bundle, Chosen, Format, Source, Unreadable,
-    foreign::{self, field_of},
+    foreign::{self, field_of, list_of},
     text::{decode, top_keys},
     yaml::{self, top_value},
 };
@@ -57,6 +57,18 @@ impl Format for Bruno {
             BRU_ROOT => {
                 let config = foreign::json(source.bytes)?;
                 let name = field_of(&config, "name");
+                let has_certificates = !list_of(&config["clientCertificates"], "certs").is_empty();
+                for (found, what) in [
+                    (has_certificates, "chứng chỉ client"),
+                    (config["proxy"]["enabled"] == Value::Bool(true), "proxy"),
+                ] {
+                    if found {
+                        bundle.note(
+                            &name,
+                            format!("{what} của collection không được nhập, hãy đặt lại trong phần Cài đặt"),
+                        );
+                    }
+                }
                 build::collection(
                     &folder::bru(&name, beside, &mut bundle),
                     beside,

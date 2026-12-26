@@ -377,3 +377,43 @@ fn oauth_keeps_where_the_token_goes_and_says_what_it_drops() {
         );
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn folders_with_the_same_variable_each_keep_their_value() {
+    let server = Server::start();
+    let request = |name: &str| {
+        json!({ "name": name, "type": "http-request",
+            "request": { "method": "GET", "url": format!("{}/{name}/{{{{kho}}}}", server.url("")) } })
+    };
+    let folder = |name: &str, value: &str| {
+        json!({ "name": name, "type": "folder", "items": [request(name)], "root": { "request": {
+            "vars": { "req": [
+                { "name": "kho", "value": value, "enabled": true },
+                { "name": "cu", "value": "x", "enabled": false },
+            ] } } } })
+    };
+    let export = json!({ "version": "1", "name": "K",
+        "items": [folder("a", "mot"), folder("b", "hai"), request("c")] });
+    let bundle = read("k.json", export.to_string().as_bytes()).unwrap();
+    assert_eq!(run(&bundle, &server).await, Vec::<String>::new());
+    let mut sent: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|one| one.target().to_owned())
+        .collect();
+    sent.sort();
+    assert_eq!(sent, ["/a/mot", "/b/hai", "/c/mot"]);
+}
+
+#[test]
+fn certificates_and_proxy_of_the_collection_are_not_dropped_silently() {
+    let config = r#"{"version":"1","name":"K","proxy":{"enabled":true},"clientCertificates":{"certs":[{"domain":"a"}]}}"#;
+    let bundle = Files::new(&[("bruno.json", config)])
+        .read("bruno.json", "bruno.json")
+        .unwrap();
+    let notes = notes(&bundle).join("\n");
+    assert!(
+        notes.contains("chứng chỉ client") && notes.contains("proxy"),
+        "{notes}"
+    );
+}
