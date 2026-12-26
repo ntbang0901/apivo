@@ -71,23 +71,7 @@ impl Db {
         change.execute("DELETE FROM scan_place WHERE workspace = ?1", [workspace])?;
         for one in seen {
             upsert_value(&change, one, at)?;
-            let place = &one.place;
-            change.execute(
-                "INSERT OR REPLACE INTO scan_place
-                 (workspace, value, item, pointer, start, stop, name, field, ignored)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                params![
-                    workspace,
-                    one.value,
-                    place.item,
-                    place.pointer,
-                    place.start,
-                    place.stop,
-                    place.name,
-                    place.field,
-                    place.ignored
-                ],
-            )?;
+            insert_place(&change, workspace, &one.value, &one.place)?;
         }
         change.execute(
             "INSERT OR REPLACE INTO scan_run (workspace, at, items, places) VALUES (?1, ?2, ?3, ?4)",
@@ -203,19 +187,52 @@ impl Db {
         Ok(())
     }
 
-    /// Các giá trị vừa được cất khỏi workspace.
-    pub fn store_scan_values(&self, workspace: &str, values: &[String]) -> Result<(), DbError> {
+    /// Các giá trị vừa được cất khỏi workspace, trừ những chỗ `left` chưa thay được (phần tử và
+    /// địa chỉ ô). Trả về những chỗ đã bỏ, để hoàn tác thì đưa lại.
+    pub fn store_scan_values(
+        &self,
+        workspace: &str,
+        values: &[String],
+        left: &[(String, String)],
+    ) -> Result<Vec<(String, ScanPlaceRow)>, DbError> {
+        let mut taken = vec![];
+        for value in values {
+            let places = self.scan_places(value)?;
+            let gone = places.into_iter().filter(|place| {
+                place.workspace == workspace
+                    && !left
+                        .iter()
+                        .any(|(item, pointer)| *item == place.item && *pointer == place.pointer)
+            });
+            taken.extend(gone.map(|place| (value.clone(), place)));
+        }
         let mut connection = self.lock();
         let change = connection.transaction()?;
-        for value in values {
+        for (value, place) in &taken {
             change.execute(
-                "DELETE FROM scan_place WHERE workspace = ?1 AND value = ?2",
-                [workspace, value],
+                "DELETE FROM scan_place
+                 WHERE workspace = ?1 AND item = ?2 AND pointer = ?3 AND start = ?4",
+                params![workspace, place.item, place.pointer, place.start],
             )?;
             change.execute(
                 "UPDATE scan_value SET status = ?2 WHERE key = ?1
                  AND NOT EXISTS (SELECT 1 FROM scan_place WHERE value = ?1)",
                 [value, STORED],
+            )?;
+        }
+        change.commit()?;
+        Ok(taken)
+    }
+
+    /// Hoàn tác việc cất: các chỗ cũ lại đang viết giá trị.
+    pub fn restore_scan_places(&self, places: &[(String, ScanPlaceRow)]) -> Result<(), DbError> {
+        let mut connection = self.lock();
+        let change = connection.transaction()?;
+        for (value, place) in places {
+            insert_place(&change, &place.workspace, value, place)?;
+            change.execute(
+                "UPDATE scan_value SET status = ?2 WHERE key = ?1 AND status = ?3",
+                [value, NEW, STORED],
             )?;
         }
         change.commit()?;
@@ -234,6 +251,31 @@ impl Db {
         change.commit()?;
         Ok(())
     }
+}
+
+fn insert_place(
+    change: &Transaction<'_>,
+    workspace: &str,
+    value: &str,
+    place: &ScanPlaceRow,
+) -> Result<(), DbError> {
+    change.execute(
+        "INSERT OR REPLACE INTO scan_place
+         (workspace, value, item, pointer, start, stop, name, field, ignored)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        params![
+            workspace,
+            value,
+            place.item,
+            place.pointer,
+            place.start,
+            place.stop,
+            place.name,
+            place.field,
+            place.ignored
+        ],
+    )?;
+    Ok(())
 }
 
 fn upsert_value(change: &Transaction<'_>, seen: &ScanSeen, at: i64) -> Result<(), DbError> {

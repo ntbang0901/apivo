@@ -501,7 +501,11 @@ async fn a_value_found_elsewhere_is_moved_in_its_own_workspace() {
     assert_eq!(values(&bench).await[0]["status"], "stored");
     let params = json!({ "root": root, "token": done["undo"], "drafts": [] });
     bench.call("scan.undo", params).await;
-    assert_eq!(values(&bench).await[0]["status"], "new");
+    let back = values(&bench).await;
+    assert_eq!(
+        (&back[0]["status"], &back[0]["places"]),
+        (&json!("new"), &json!(1))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -550,4 +554,29 @@ async fn own_patterns_are_tried_first_and_the_bad_ones_refused() {
         .call("scan.removePattern", json!({ "id": saved[0]["id"] }))
         .await;
     assert_eq!(bench.call("scan.patterns", json!({})).await, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_value_still_written_somewhere_is_not_called_stored() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let mut doc = with_key("Sách");
+    doc["checks"] = json!([{ "check": "equals", "path": "a", "value": key() }]);
+    let id = bench.add(Some(&group), doc).await;
+    run_scan(&bench).await;
+    let params = json!({
+        "drafts": [],
+        "places": [at(&id, "/headers/0/value", 6)],
+        "target": { "kind": "variable" },
+    });
+    bench.call("scan.move", params).await;
+    let found = values(&bench).await;
+    assert_eq!(
+        (&found[0]["status"], &found[0]["places"]),
+        (&json!("new"), &json!(1))
+    );
+    let places = bench
+        .call("scan.places", json!({ "key": found[0]["key"] }))
+        .await;
+    assert_eq!(places[0]["pointer"], "/checks/0/value");
 }

@@ -8,6 +8,7 @@ use std::{
     },
 };
 
+use s1post_local::ScanPlaceRow;
 use s1post_store::{Doc, Save, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -71,8 +72,10 @@ pub(super) struct Undo {
     pub scopes: BTreeSet<String>,
     /// ID mục mới thêm vào két.
     pub vault: Option<String>,
-    /// Những giá trị vừa đánh dấu đã cất trong kết quả quét.
-    pub stored: Vec<String>,
+    /// Cách gọi những giá trị vừa cất trong kết quả quét.
+    pub keys: Vec<String>,
+    /// Những chỗ vừa bỏ khỏi kết quả quét.
+    pub places: Vec<(String, ScanPlaceRow)>,
 }
 
 impl Undo {
@@ -84,7 +87,8 @@ impl Undo {
             secrets: vec![],
             scopes: BTreeSet::new(),
             vault: None,
-            stored: vec![],
+            keys: vec![],
+            places: vec![],
         }
     }
 }
@@ -158,7 +162,9 @@ pub(super) async fn undo(ctx: Ctx, params: UndoParams) -> Result<ScanUndone, Api
             ctx.app.emit(None, AppEvent::VaultChanged);
         }
     }
-    ctx.db().set_scan_status(&undo.stored, "new", "")?;
+    let mut places = undo.places;
+    places.retain(|(_, place)| !done.changed.contains(&place.item));
+    ctx.db().restore_scan_places(&places)?;
     let scopes = undo.scopes.into_iter().collect();
     ctx.emit(AppEvent::ValuesChanged { scopes });
     ctx.emit(AppEvent::ScanChanged);

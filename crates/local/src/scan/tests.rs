@@ -36,18 +36,27 @@ fn a_value_is_grouped_across_workspaces_and_comes_back_when_seen_again() {
         (2, 2, "new")
     );
 
-    db.store_scan_values("một", &["a".into()]).unwrap();
+    db.store_scan_values("một", &["a".into()], &[]).unwrap();
     let still = db.scan_values().unwrap();
     assert_eq!(
         still.iter().find(|one| one.key == "a").unwrap().status,
         "new"
     );
-    db.store_scan_values("hai", &["a".into()]).unwrap();
+    let left = [("y".to_owned(), "/url".to_owned())];
+    db.store_scan_values("hai", &["a".into()], &left).unwrap();
+    let kept = db.scan_values().unwrap();
+    let a = kept.iter().find(|one| one.key == "a").unwrap();
+    assert_eq!((a.places, a.status.as_str()), (1, "new"));
+    let taken = db.store_scan_values("hai", &["a".into()], &[]).unwrap();
     let stored = db.scan_values().unwrap();
     assert_eq!(
         stored.iter().find(|one| one.key == "a").unwrap().status,
         "stored"
     );
+    db.restore_scan_places(&taken).unwrap();
+    let back = db.scan_values().unwrap();
+    let a = back.iter().find(|one| one.key == "a").unwrap();
+    assert_eq!((a.places, a.status.as_str()), (1, "new"));
 
     // Thấy lại thì là mới; giá trị chưa xử lý mà không còn đâu thì thôi nhắc.
     db.record_scan("một", 3, &[seen("a", "x")]).unwrap();

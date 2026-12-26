@@ -369,8 +369,15 @@ pub(super) async fn keep(ctx: Ctx, params: MoveParams) -> Result<ScanMoved, ApiE
         )
         .and_then(|work| work.finish(files)))
     };
-    let (mut done, undo) = ctx.files(work).await??;
-    ctx.db().store_scan_values(&ctx.space()?.id, &undo.stored)?;
+    let (mut done, mut undo) = ctx.files(work).await??;
+    let left: Vec<_> = done
+        .left
+        .iter()
+        .map(|one| (one.item.clone(), one.pointer.clone()))
+        .collect();
+    undo.places = ctx
+        .db()
+        .store_scan_values(&ctx.space()?.id, &undo.keys, &left)?;
     let scopes: Vec<String> = undo.scopes.iter().cloned().collect();
     let used_vault = undo.vault.is_some();
     done.undo = ctx.app.scan().keep_undo(undo);
@@ -405,7 +412,7 @@ fn run<'a>(
         moved: vec![],
         left: BTreeSet::new(),
     };
-    work.undo.stored = secrets.iter().flat_map(|one| one.keys.clone()).collect();
+    work.undo.keys = secrets.iter().flat_map(|one| one.keys.clone()).collect();
     for secret in &secrets {
         match target {
             MoveTarget::Variable => work.keep_in_variable(secret)?,
