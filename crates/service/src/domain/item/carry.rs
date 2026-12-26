@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use s1post_dynamic::expression::uses_of;
+use s1post_model::variable_names;
 use s1post_store::{Doc, StoreError, VariableDoc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -228,12 +230,16 @@ pub(super) async fn take_out(ctx: &Ctx, brought: Brought) -> Result<(), ApiError
 
 /// `text` là JSON, nên dấu nháy kép trong script đã thành `\"`.
 pub(super) fn mentions(text: &str, name: &str) -> bool {
-    !name.is_empty()
-        && [
-            format!("{{{{{name}}}}}"),
+    let quoted = || {
+        [
             format!("'{name}'"),
+            format!("`{name}`"),
             format!("\\\"{name}\\\""),
         ]
         .iter()
         .any(|form| text.contains(form.as_str()))
+    };
+    // Tên còn đứng được trong biểu thức, như `{{tên | upper}}` hay làm tham số của một hàm.
+    !name.is_empty()
+        && (variable_names(text).any(|token| !uses_of(token, name).is_empty()) || quoted())
 }

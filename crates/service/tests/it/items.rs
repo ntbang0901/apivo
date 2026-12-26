@@ -366,6 +366,29 @@ async fn moving_to_another_collection_names_the_variables_it_would_lose() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_variable_used_only_through_functions_is_not_left_behind() {
+    let bench = Bench::new().await;
+    let doc = json!({ "kind": "collection", "name": "Cửa hàng", "variables": [
+        { "name": "chu", "value": "a" },
+        { "name": "muoi", "value": "b" },
+        { "name": "thua", "value": "c" },
+    ]});
+    let shop = bench.add(None, doc).await;
+    let store = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let url =
+        "http://a.test/{{chu | upper}}?k={{$timestamp | hmacSha256(muoi)}}&t={{thua | la gi}}";
+    let id = bench.add(Some(&shop), request("Ký", url)).await;
+    let needs = bench
+        .call("item.needs", json!({ "ids": [id], "into": store }))
+        .await;
+    // `{{thua | la gi}}` không phải lời gọi hàm mà là một biến tên khác.
+    let left = json!([{ "name": "Cửa hàng", "variables": ["chu", "muoi"] }]);
+    assert_eq!(needs["variables"], left);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_move_can_bring_the_variables_along_and_be_undone() {
     let bench = Bench::new().await;
     let (shop, store, id) = shop_and_store(&bench).await;
