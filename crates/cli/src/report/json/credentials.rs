@@ -20,7 +20,7 @@ pub fn hide_credentials(value: &mut Value, masks: &Masks) {
                         for (kind, params) in auth {
                             // Kiểu apikey để khóa trong tham số tên là "value".
                             let is_key = kind == "apikey";
-                            hide_fields(params, |name, text| match name {
+                            hide_fields(params, masks, |name, text| match name {
                                 "value" if is_key => masks.named("key", text),
                                 "key" if is_key => masks.text(text),
                                 name => masks.named(name, text),
@@ -32,16 +32,17 @@ pub fn hide_credentials(value: &mut Value, masks: &Masks) {
                         if let Some(Value::String(raw)) = url.get_mut("raw") {
                             *raw = masks.url(raw);
                         }
-                        url.values_mut().for_each(|part| hide_fields(part, field));
+                        url.values_mut()
+                            .for_each(|part| hide_fields(part, masks, field));
                     }
                     ("raw", Value::String(raw)) => *raw = masks.body(raw),
                     ("graphql", Value::Object(graphql)) => {
                         graphql
                             .values_mut()
-                            .for_each(|part| hide_fields(part, field));
+                            .for_each(|part| hide_fields(part, masks, field));
                     }
                     ("header" | "urlencoded" | "formdata" | "variable" | "values", pairs) => {
-                        hide_fields(pairs, field);
+                        hide_fields(pairs, masks, field);
                     }
                     (_, value) => hide_credentials(value, masks),
                 }
@@ -59,12 +60,15 @@ fn drop_source(event: &mut Value) {
 }
 
 /// Các ô có tên, dạng `[{"key": tên, "value": giá trị}]` hoặc `{tên: giá trị}`.
-fn hide_fields(fields: &mut Value, hide: impl Fn(&str, &str) -> String) {
+fn hide_fields(fields: &mut Value, masks: &Masks, hide: impl Fn(&str, &str) -> String) {
     let hide = |name: &str, value: &mut Value| {
         let text = match value {
             Value::String(text) => text.clone(),
             Value::Number(number) => number.to_string(),
-            _ => return,
+            parts => {
+                *parts = masks.part(name, parts.take());
+                return;
+            }
         };
         let shown = hide(name, &text);
         if shown != text {
@@ -120,8 +124,14 @@ mod tests {
                 {"key": "pin", "value": 12}
             ]},
             "graphql": {"query": "q", "variables": {"password": "x", "n": 1}},
-            "values": [{"key": "tên lạ", "value": 12, "type": "secret"}]
-        }]});
+            "values": [
+                {"key": "tên lạ", "value": 12, "type": "secret"},
+                {"key": "user", "value": {"name": "an", "more": [{"password": "x", "pin": 12}]}},
+                {"key": "tokens", "value": {"a": "x", "b": ["y"]}}
+            ]
+        }, {"auth": {"type": "oauth2", "oauth2": [{"key": "tokenRequestParams", "value": [
+            {"key": "client_secret", "value": "x", "enabled": true}, {"key": "audience", "value": "y"}
+        ]}]}}]});
         hide_credentials(&mut value, &Masks::new(Redactor::new()));
         assert_eq!(
             value,
@@ -141,8 +151,14 @@ mod tests {
                     {"key": "pin", "value": "****"}
                 ]},
                 "graphql": {"query": "q", "variables": {"password": "****", "n": 1}},
-                "values": [{"key": "tên lạ", "value": "****", "type": "secret"}]
-            }]})
+                "values": [
+                    {"key": "tên lạ", "value": "****", "type": "secret"},
+                    {"key": "user", "value": {"name": "an", "more": [{"password": "****", "pin": "****"}]}},
+                    {"key": "tokens", "value": {"a": "****", "b": ["****"]}}
+                ]
+            }, {"auth": {"type": "oauth2", "oauth2": [{"key": "tokenRequestParams", "value": [
+                {"key": "client_secret", "value": "****", "enabled": true}, {"key": "audience", "value": "y"}
+            ]}]}}]})
         );
     }
 }

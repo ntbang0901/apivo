@@ -1,4 +1,5 @@
 mod fields;
+mod fragments;
 mod known;
 mod learn;
 mod names;
@@ -8,7 +9,8 @@ use std::{borrow::Cow, collections::HashSet};
 use serde_json::{Map, Value};
 
 use fields::{scheme_length, worth_hiding};
-use known::Known;
+use known::{Known, Trust};
+use learn::container;
 
 pub const MASK: &str = fields::MASKED;
 
@@ -26,6 +28,8 @@ pub struct Redactor {
     logins: HashSet<String>,
     /// Tên ô, viết thường, mà collection dùng để gửi khóa đăng nhập.
     names: HashSet<String>,
+    /// Các biến JSON đã đọc, để khỏi đọc lại sau mỗi script.
+    read: HashSet<u64>,
     off: bool,
 }
 
@@ -47,12 +51,21 @@ impl Redactor {
     }
 
     pub fn hide(&mut self, secret: &str) {
-        self.known.add(secret);
+        if self.known.is(secret) {
+            return;
+        }
+        match container(secret) {
+            Some(parts) => {
+                self.known.add(secret, Trust::WholeOnly);
+                self.learn_parts(&parts, true, false);
+            }
+            None => self.known.add(secret, Trust::Sure),
+        }
     }
 
     /// Nhớ giá trị nếu tên của nó cho thấy đó là bí mật, dành cho biến trong file `.env`.
     pub fn hide_named(&mut self, name: &str, value: &str) {
-        if names::is_key(name) {
+        if names::is_key(name) || fields::has_key_prefix(value) {
             self.hide(value);
         } else if let Some((login, _)) = value
             .split_once("://")
@@ -76,6 +89,11 @@ impl Redactor {
         }
     }
 
+    /// Chữ người dùng gõ nhầm chỗ có phải một khóa không.
+    pub fn looks_like_key(text: &str) -> bool {
+        fields::looks_like_key(text)
+    }
+
     /// Chữ bất kỳ để in ra: tên, câu lỗi, dòng console, URL.
     pub fn text<'a>(&self, text: &'a str) -> Cow<'a, str> {
         self.read(text, |_| vec![])
@@ -95,8 +113,13 @@ impl Redactor {
     /// Giá trị của một ô có tên: header, tham số trong URL, ô của form, biến.
     pub fn field(&self, name: &str, value: &str) -> String {
         if self.off || !self.is_secret(name) {
-            return self.text(value).into_owned();
+            self.text(value).into_owned()
+        } else {
+            self.secret_field(value)
         }
+    }
+
+    fn secret_field(&self, value: &str) -> String {
         let (scheme, secret) = value.split_at(scheme_length(value));
         if worth_hiding(secret) {
             format!("{scheme}{MASK}")
@@ -124,21 +147,60 @@ impl Redactor {
 
     /// Che trong mọi chuỗi. Tên khóa giữ nguyên vì chương trình khác tìm theo tên đó.
     pub fn value(&self, value: Value) -> Value {
+        self.walk(value, None)
+    }
+
+    /// Dữ liệu của người dùng nằm ở ô tên `name`. Khác với [`Redactor::value`], mọi ô bên trong có tên nhạy
+    /// cảm cũng bị che, dù sâu tới đâu.
+    pub fn part(&self, name: &str, value: Value) -> Value {
+        self.walk(value, Some(self.is_secret(name)))
+    }
+
+    /// `is_named` là giá trị này có nằm trong một ô có tên nhạy cảm không, `None` là không xét tên.
+    fn walk(&self, value: Value, is_named: Option<bool>) -> Value {
         match value {
+            _ if self.off => value,
+            Value::String(text) if is_named == Some(true) => self.secret_field(&text).into(),
             Value::String(text) => match self.text(&text) {
                 Cow::Borrowed(_) => Value::String(text),
                 Cow::Owned(shown) => Value::String(shown),
             },
-            Value::Array(items) => items.into_iter().map(|item| self.value(item)).collect(),
+            Value::Array(items) => {
+                let shown = items.into_iter().map(|item| self.walk(item, is_named));
+                shown.collect()
+            }
             Value::Object(fields) => {
-                let shown = fields
-                    .into_iter()
-                    .map(|(key, value)| (key, self.value(value)));
+                let named = is_named.map(|is_named| self.named_parts(&fields, is_named));
+                let shown = fields.into_iter().enumerate().map(|(index, (key, value))| {
+                    let is_named = named.as_ref().map(|named| named[index]);
+                    (key, self.walk(value, is_named))
+                });
                 Value::Object(shown.collect::<Map<_, _>>())
             }
-            Value::Number(number) if !self.off && self.known.is(&number.to_string()) => MASK.into(),
+            Value::Number(number)
+                if is_named == Some(true) || self.known.is(&number.to_string()) =>
+            {
+                MASK.into()
+            }
             other => other,
         }
+    }
+
+    /// Những ô nào của object là bí mật, theo đúng thứ tự các ô. Object kiểu `{"key": tên, "value": …}`
+    /// thì tên nằm ở ô thứ nhất và chỉ ô `value` đáng che.
+    fn named_parts(&self, fields: &Map<String, Value>, is_named: bool) -> Vec<bool> {
+        let name = ["key", "name"]
+            .iter()
+            .find_map(|key| fields.get(*key)?.as_str());
+        let pair = name.filter(|_| fields.contains_key("value")).map(|name| {
+            // Người dùng đã nói đây là bí mật thì che dù tên nó là gì.
+            self.is_secret(name) || fields.get("type").is_some_and(|kind| kind == "secret")
+        });
+        let judge = |key: &String| match pair {
+            Some(is_secret) => is_secret && key == "value",
+            None => is_named || self.is_secret(key),
+        };
+        fields.keys().map(judge).collect()
     }
 
     /// Dữ liệu không đọc được thành chữ có chứa bí mật đã biết không.
@@ -275,6 +337,78 @@ mod tests {
             redactor.value(json!({"a": ["x s3cr3t", 1, 48213377], "s3cr3t": null})),
             json!({"a": ["x ****", 1, "****"], "s3cr3t": null})
         );
+    }
+
+    #[test]
+    fn a_part_is_judged_by_the_names_inside() {
+        let mut redactor = knowing(&["s3cr3t"]);
+        let value = json!({
+            "user": "an s3cr3t", "password": "x", "more": [{"key": "Token", "value": 7}, {"pin": "{{pin}}"}]
+        });
+        let shown = json!({
+            "user": "an ****", "password": "****", "more": [{"key": "Token", "value": "****"}, {"pin": "{{pin}}"}]
+        });
+        assert_eq!(redactor.part("account", value.clone()), shown);
+        assert_eq!(
+            redactor.part("tokens", json!({"a": ["x"]})),
+            json!({"a": ["****"]})
+        );
+        redactor.off = true;
+        assert_eq!(redactor.part("account", value.clone()), value);
+    }
+
+    #[test]
+    fn secrets_inside_a_variable_are_learned() {
+        let object = json!({"user": "nguyễn-an-1", "pin": "Trong-object-1", "ttl": 3600,
+            "more": [{"key": "api_key", "value": "Trong-cặp-1"}]});
+        let secret = |value: Value| Variable {
+            kind: Some("secret".into()),
+            ..Variable::new("x", value)
+        };
+        for (variable, shown) in [
+            (
+                Variable::new("tài khoản", object.clone()),
+                "nguyễn-an-1 **** **** 3600",
+            ),
+            (
+                Variable::new("tài khoản", object.to_string()),
+                "nguyễn-an-1 **** **** 3600",
+            ),
+            (secret(object.clone()), "**** **** **** 3600"),
+            (secret(object.to_string().into()), "**** **** **** 3600"),
+            (
+                secret(json!(["nguyễn-an-1", "Trong-object-1", ["Trong-cặp-1"]])),
+                "**** **** **** 3600",
+            ),
+        ] {
+            let mut redactor = Redactor::new();
+            redactor.learn_variable(&variable);
+            assert_eq!(
+                redactor.text("nguyễn-an-1 Trong-object-1 Trong-cặp-1 3600"),
+                shown
+            );
+            // Tên ô trong object bí mật không phải là bí mật.
+            assert_eq!(
+                redactor.text(r#""pin":null, "more":["#),
+                r#""pin":null, "more":["#
+            );
+        }
+    }
+
+    #[test]
+    fn a_secret_is_known_without_the_spaces_around_it() {
+        let redactor = knowing(&["  dán thừa \n"]);
+        assert_eq!(redactor.text("[dán thừa] [  dán thừa \n]"), "[****] [****]");
+    }
+
+    #[test]
+    fn keys_of_well_known_services_are_recognised() {
+        let mut redactor = Redactor::new();
+        let known = "whsec_dữ-liệu-thử";
+        redactor.hide_named("lạ", known);
+        redactor.hide_named("cũng lạ", "sk_live_là gì");
+        assert_eq!(redactor.text(known), MASK);
+        assert_eq!(redactor.text("sk_live_là gì"), "sk_live_là gì");
     }
 
     #[test]
@@ -424,7 +558,9 @@ mod tests {
 
     #[test]
     fn a_long_text_is_read_only_once() {
-        let redactor = knowing(&["s3cr3t"]);
+        let long: String = (0..50_000).map(|n| n.to_string()).collect();
+        let long = format!("eyJhbGci{long}");
+        let redactor = knowing(&["s3cr3t", "sk-Zx1Cv2Bn3Mq4", &long]);
         let one = r#"{"token":"v","n":["<",'\\', s3cr3t]},"#;
         let started = std::time::Instant::now();
         let shown = redactor.body(&one.repeat(50_000));
@@ -441,6 +577,9 @@ mod tests {
             "%25",
             "&amp;",
             " ",
+            "eyJhbGci",
+            "sk-Zx1",
+            "sk-Zx1Cv2 ",
         ] {
             let text = piece.repeat(200_000);
             redactor.body(&text);

@@ -1,0 +1,274 @@
+//! Tìm những đoạn bị cắt ra từ một bí mật đã biết.
+//!
+//! Thư viện so sánh rút gọn chuỗi dài, câu lỗi JSON chỉ chép một đoạn quanh chỗ sai, còn script thì hay
+//! in vài ký tự đầu. Đoạn đó không khớp trọn giá trị nhưng vẫn lộ gần hết.
+
+use std::{collections::HashMap, ops::Range};
+
+use super::fields::jumps;
+
+/// Đoạn ngắn hơn thế này thì không tính, vì trùng với chữ thường quá nhiều.
+const SHORTEST: usize = 8;
+
+/// Nhớ mọi mẩu `GRAM` byte của bí mật thì chỉ cần tra chữ ở mỗi `STEP` byte: đoạn chung nào dài từ
+/// [`SHORTEST`] byte cũng chứa trọn một mẩu bắt đầu ở những vị trí đó.
+const GRAM: usize = 5;
+const STEP: usize = SHORTEST + 1 - GRAM;
+
+/// Phần đầu giống nhau của nhiều token (`eyJhbGci`) không cần tra hết. Chúng còn các mẩu khác.
+const MOST_HOLDERS: usize = 32;
+
+/// Token đoán theo tên mà nhiều hơn thế này là dữ liệu của server chứ không phải thứ dùng để đăng nhập.
+const MOST_GUESSED_GRAMS: usize = 200_000;
+
+/// Khóa dài nhất hay gặp là khóa riêng PEM, khoảng 3 KB.
+const LONGEST: usize = 8 * 1024;
+
+const SIEVE_BITS: u32 = 20;
+
+#[derive(Clone, Debug, Default)]
+pub(super) struct Fragments {
+    secrets: Vec<Secret>,
+    /// Mẩu, và những bí mật chứa nó kèm vị trí.
+    grams: HashMap<[u8; GRAM], Vec<(usize, usize)>>,
+    /// Loại nhanh gần hết các vị trí trong một body lớn mà không phải tra bảng trên.
+    sieve: Vec<u64>,
+    guessed: usize,
+}
+
+#[derive(Clone, Debug)]
+struct Secret {
+    text: String,
+    /// Một câu như "token không được để trống" cũng có thể nằm ở ô tên `token`. Từng đoạn của nó là chữ
+    /// thường.
+    may_be_prose: bool,
+}
+
+/// Một đoạn chung của chữ đang xét và một bí mật.
+struct Common<'a> {
+    secret: &'a Secret,
+    range: Range<usize>,
+}
+
+impl Fragments {
+    /// `is_sure` là người dùng đã nói đây là bí mật, không phải đoán theo tên ô.
+    pub fn add(&mut self, secret: &str, is_sure: bool) {
+        for text in pieces(secret) {
+            let text = &text[..text.floor_char_boundary(LONGEST)];
+            let is_full = !is_sure && self.guessed >= MOST_GUESSED_GRAMS;
+            if text.len() <= SHORTEST || is_full {
+                continue;
+            }
+            self.sieve.resize(1 << (SIEVE_BITS - 6), 0);
+            let holder = self.secrets.len();
+            for (at, gram) in text.as_bytes().windows(GRAM).enumerate() {
+                let Ok(gram) = <[u8; GRAM]>::try_from(gram) else {
+                    continue;
+                };
+                // Những dấu gạch của khóa PEM.
+                if gram.iter().all(|byte| *byte == gram[0]) {
+                    continue;
+                }
+                let (word, bit) = sieve_place(gram);
+                self.sieve[word] |= bit;
+                let holders = self.grams.entry(gram).or_default();
+                if holders.len() < MOST_HOLDERS {
+                    holders.push((holder, at));
+                }
+                self.guessed += usize::from(!is_sure);
+            }
+            self.secrets.push(Secret {
+                text: text.to_owned(),
+                may_be_prose: !is_sure && text.contains(char::is_whitespace),
+            });
+        }
+    }
+
+    /// `known` là những chỗ đã biết phải che, xếp theo thứ tự.
+    pub fn find(&self, text: &str, known: &[Range<usize>]) -> Vec<Range<usize>> {
+        let mut found = vec![];
+        if self.secrets.is_empty() {
+            return found;
+        }
+        let bytes = text.as_bytes();
+        let mut known = known.iter().peekable();
+        let mut at = 0;
+        while let Some(gram) = bytes.get(at..).and_then(|rest| rest.first_chunk::<GRAM>()) {
+            let (word, bit) = sieve_place(*gram);
+            if self.sieve[word] & bit == 0 {
+                at += STEP;
+                continue;
+            }
+            while known.next_if(|range| range.end <= at).is_some() {}
+            if let Some(range) = known.peek().filter(|range| range.start <= at) {
+                at = range.end;
+                continue;
+            }
+            let holders = self.grams.get(gram).into_iter().flatten();
+            let common = holders.map(|&(holder, from)| self.common(holder, from, text, at));
+            let telling = common.filter(|common| common.tells(text));
+            match telling.max_by_key(|common| common.range.len()) {
+                Some(common) => {
+                    at = common.range.end;
+                    found.push(common.range);
+                }
+                None => at += STEP,
+            }
+        }
+        found
+    }
+
+    /// Đoạn chung dài nhất chứa mẩu đang xét.
+    fn common(&self, holder: usize, from: usize, text: &str, at: usize) -> Common<'_> {
+        let secret = &self.secrets[holder];
+        let (all, own) = (text.as_bytes(), secret.text.as_bytes());
+        let is_same = |(a, b): &(&u8, &u8)| a == b;
+        let before = all[..at].iter().rev().zip(own[..from].iter().rev());
+        let after = all[at..].iter().zip(&own[from..]);
+        let start = at - before.take_while(is_same).count();
+        let end = at + after.take_while(is_same).count();
+        let start = text.ceil_char_boundary(start);
+        Common {
+            secret,
+            range: start..text.floor_char_boundary(end).max(start),
+        }
+    }
+}
+
+impl Common<'_> {
+    /// Đoạn này có thật là một mẩu của bí mật không, hay chỉ là một từ thông thường như "production"
+    /// trong `production-key-1`.
+    fn tells(&self, text: &str) -> bool {
+        let shown = &text[self.range.clone()];
+        let length = shown.chars().count();
+        if length < SHORTEST {
+            return false;
+        }
+        let jumps = jumps(shown);
+        if jumps * 4 >= length {
+            return true;
+        }
+        let is_cut =
+            text[self.range.end..].starts_with('…') || text[..self.range.start].ends_with('…');
+        if is_cut && (jumps > 0 || length >= 12) {
+            return true;
+        }
+        let has_digit = shown.contains(|c: char| c.is_ascii_digit());
+        if has_digit && shown.len() * 4 >= self.secret.text.len() * 3 {
+            return true;
+        }
+        length >= 16 && !self.secret.may_be_prose && has_variety(shown)
+    }
+}
+
+fn sieve_place(gram: [u8; GRAM]) -> (usize, u64) {
+    let [a, b, c, d, e] = gram.map(u64::from);
+    let key = a | b << 8 | c << 16 | d << 24 | e << 32;
+    let hash = key.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> (64 - SIEVE_BITS);
+    ((hash >> 6) as usize, 1 << (hash & 63))
+}
+
+/// Một hàng dấu gạch hay số 0 thì không nói lên gì.
+fn has_variety(text: &str) -> bool {
+    let mut seen = vec![];
+    text.chars().any(|c| {
+        if !seen.contains(&c) {
+            seen.push(c);
+        }
+        seen.len() >= 6
+    })
+}
+
+/// Bí mật là một URL thì chỉ những phần có thể chứa khóa mới đáng nhớ. Tên máy chủ còn nằm trong mọi
+/// URL khác.
+fn pieces(secret: &str) -> Vec<&str> {
+    let Some((_, rest)) = secret.split_once("://").filter(|(scheme, _)| {
+        scheme
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+    }) else {
+        return vec![secret];
+    };
+    let (authority, path) = rest.split_at(rest.find(['/', '?', '#']).unwrap_or(rest.len()));
+    let login = authority.rsplit_once('@').map_or("", |(login, _)| login);
+    let login = login.split(':');
+    login.chain(path.split(['/', '?', '&', '=', '#'])).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found<'a>(secrets: &[(&str, bool)], text: &'a str) -> Vec<&'a str> {
+        let mut fragments = Fragments::default();
+        for (secret, is_sure) in secrets {
+            fragments.add(secret, *is_sure);
+        }
+        let ranges = fragments.find(text, &[]);
+        ranges.into_iter().map(|range| &text[range]).collect()
+    }
+
+    const KEY: &str = "sk-Zx1Cv2Bn3Mq4We5Rt6Yu7Io8Pa9Sd0Fg1Hj2Kl3";
+
+    #[test]
+    fn a_piece_is_found_wherever_it_was_cut() {
+        for from in 0..KEY.len() - 12 {
+            for to in from + 12..=KEY.len() {
+                let piece = &KEY[from..to];
+                let text = format!("lỗi '{piece}…' ở đây");
+                assert_eq!(found(&[(KEY, false)], &text), [piece]);
+                assert_eq!(found(&[(KEY, false)], piece), [piece]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_piece_of_any_kind_of_key_is_found() {
+        for (secret, piece) in [
+            ("550e8400-e29b-41d4-a716-446655440000", "e29b-41d4-a716"),
+            ("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b", "84c7d659a2fe"),
+            ("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", "WY3DPEHPK3PX"),
+            ("4111222233334444", "111222233334444"),
+            ("ngựa-đúng-pin-kẹp-giấy", "úng-pin-kẹp-giấy"),
+            ("con ngựa đúng pin kẹp giấy", "ngựa đúng pin kẹp"),
+            ("https://hooks.test/T0/Zx1Cv2Bn3Mq4We5", "1Cv2Bn3Mq4W"),
+            ("postgres://an:Zx1Cv2Bn3Mq4@db.test/app", "x1Cv2Bn3Mq"),
+        ] {
+            assert_eq!(found(&[(secret, true)], &format!("<{piece}>")), [piece]);
+        }
+    }
+
+    #[test]
+    fn ordinary_text_is_left_alone() {
+        for (secret, text) in [
+            (KEY, "sk-Zx1C sk- 2Kl3"),
+            ("production-key-2024", "production key-2024 production…"),
+            ("password12", "sai password rồi, password…"),
+            ("nguyenvana2024", "nguyenvana@example.com"),
+            (
+                "https://db1.example.com:5432/v1/customers",
+                "https://db1.example.com:5432/v1/orders customers",
+            ),
+            (
+                "-----BEGIN CERTIFICATE-----",
+                "--------------------------------",
+            ),
+            ("GA1.2.1700000000", "1700000001 GA1.2.3"),
+        ] {
+            assert_eq!(found(&[(secret, true)], text), [""; 0], "{text}");
+        }
+        // Đoán theo tên ô thì có khi nhầm cả một câu.
+        let prose = [("The token field is required.", false)];
+        assert_eq!(found(&prose, "The user field is required."), [""; 0]);
+    }
+
+    #[test]
+    fn places_already_known_are_skipped() {
+        let mut fragments = Fragments::default();
+        fragments.add(KEY, true);
+        let text = format!("{KEY} {}", &KEY[..20]);
+        let known = 0..KEY.len();
+        let rest = KEY.len() + 1..text.len();
+        assert_eq!(fragments.find(&text, &[known]), [rest]);
+    }
+}

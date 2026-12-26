@@ -155,7 +155,7 @@ impl Suite {
 fn cases(report: &ItemReport, masks: &Masks) -> Vec<Case> {
     let problem = |tag, error: &ScriptError| Problem {
         tag,
-        kind: error.name.clone(),
+        kind: masks.text(&error.name),
         message: masks.text(&error.message),
         detail: masks.text(error.stack.as_deref().unwrap_or_default()),
     };

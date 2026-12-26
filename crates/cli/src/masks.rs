@@ -108,6 +108,10 @@ impl Masks {
         self.with(|redactor| redactor.value(value))
     }
 
+    pub fn part(&self, name: &str, value: Value) -> Value {
+        self.with(|redactor| redactor.part(name, value))
+    }
+
     /// Dữ liệu nhị phân thì không thay chữ được mà không làm hỏng nó, nên có bí mật là phải bỏ cả.
     pub fn allows(&self, bytes: &[u8]) -> bool {
         let allowed = !self.with(|redactor| redactor.is_in(bytes));
@@ -125,11 +129,17 @@ impl Masks {
 impl Listener for Masks {
     fn on(&self, event: &Event) {
         if let Event::Traffic { result, .. } = event {
+            let mut all = true;
             self.change(|redactor| {
-                hops(result)
-                    .into_iter()
-                    .for_each(|hop| redactor.learn_hop(hop));
+                for hop in hops(result) {
+                    all &= redactor.learn_hop(hop);
+                }
             });
+            if !all && !self.shows_all() {
+                self.warn(
+                    "có body chứa quá nhiều token nên chỉ nhớ 10.000 cái đầu, script in lại những cái sau thì không che được".to_owned(),
+                );
+            }
         }
     }
 

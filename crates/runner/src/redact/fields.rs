@@ -3,7 +3,7 @@
 //! Chữ có thể là body, URL, dòng console, câu lỗi, hay lẫn lộn các thứ đó, nên mọi cách đọc đều được
 //! thử trên cùng một đoạn.
 
-use std::{borrow::Cow, ops::Range};
+use std::{borrow::Cow, collections::HashMap, ops::Range};
 
 use percent_encoding::percent_decode_str;
 
@@ -11,6 +11,8 @@ pub(super) const MASKED: &str = "****";
 
 /// Tên dài hơn thế này thì không phải tên của một ô.
 const LONGEST_NAME: usize = 100;
+
+const MOST_NAMES: usize = 1000;
 
 const SCHEMES: [&str; 11] = [
     "Basic",
@@ -46,6 +48,45 @@ pub(super) fn worth_hiding(value: &str) -> bool {
 pub(super) fn looks_random(value: &str) -> bool {
     let has = |kind: fn(&char) -> bool| value.chars().any(|c| kind(&c));
     value.chars().count() >= 8 && has(char::is_ascii_digit) && has(|c| c.is_alphabetic())
+}
+
+/// Khóa của GitHub, GitLab, Stripe, Slack luôn mở đầu như thế này, nên nhận ra được dù ô tên gì.
+pub(super) fn has_key_prefix(value: &str) -> bool {
+    const PREFIXES: [&str; 14] = [
+        "ghp_",
+        "gho_",
+        "ghu_",
+        "ghs_",
+        "ghr_",
+        "github_pat_",
+        "glpat-",
+        "sk_live_",
+        "sk_test_",
+        "rk_live_",
+        "whsec_",
+        "xoxb-",
+        "xoxp-",
+        "xapp-",
+    ];
+    value.len() >= 16 && PREFIXES.iter().any(|prefix| value.starts_with(prefix))
+}
+
+/// Trông như một khóa chứ không phải một từ, một con số có đơn vị hay một địa chỉ.
+pub(super) fn looks_like_key(value: &str) -> bool {
+    let is_address = value.contains("://");
+    has_key_prefix(value) || looks_random(value) && !is_address && jumps(value) >= 3
+}
+
+/// Số lần chữ chuyển sang số, số sang chữ, chữ thường sang chữ hoa. Chuỗi ngẫu nhiên thì cứ hai ba ký tự
+/// lại đổi một lần.
+pub(super) fn jumps(text: &str) -> usize {
+    let next = text.chars().skip(1);
+    let changes = |(a, b): &(char, char)| {
+        a.is_alphabetic() && b.is_ascii_digit()
+            || a.is_ascii_digit() && b.is_alphabetic()
+            || a.is_lowercase() && b.is_uppercase()
+    };
+    text.chars().zip(next).filter(changes).count()
 }
 
 /// Phần đầu nên giữ lại, như "Bearer ", để còn biết đang dùng kiểu nào.
@@ -84,6 +125,7 @@ pub(super) fn in_text(text: &str, is_secret: IsSecret) -> Spots {
     let mut scan = Scan {
         text,
         is_secret,
+        judged: HashMap::new(),
         spots: vec![],
         entry: Entry::Empty,
     };
@@ -112,6 +154,8 @@ pub(super) fn in_text(text: &str, is_secret: IsSecret) -> Spots {
 struct Scan<'a> {
     text: &'a str,
     is_secret: IsSecret<'a>,
+    /// Body lớn lặp lại vài tên hàng vạn lần, mà tách một tên ra từng từ thì chậm.
+    judged: HashMap<&'a str, bool>,
     spots: Spots,
     entry: Entry,
 }
@@ -126,7 +170,19 @@ enum Entry {
 }
 
 /// Các hàm đọc trả về vị trí để đọc tiếp, `None` là đọc tiếp từ ký tự sau.
-impl Scan<'_> {
+impl<'a> Scan<'a> {
+    fn is_secret_name(&mut self, name: &'a str, decoded: &str) -> bool {
+        if let Some(known) = self.judged.get(name) {
+            return *known;
+        }
+        let found = (self.is_secret)(decoded);
+        // Có body mà mỗi tên là một mã khác nhau.
+        if self.judged.len() < MOST_NAMES {
+            self.judged.insert(name, found);
+        }
+        found
+    }
+
     fn hide(&mut self, range: Range<usize>) {
         let value = &self.text[range.clone()];
         let start = range.start + scheme_length(value);
@@ -145,7 +201,7 @@ impl Scan<'_> {
         let after = at + 1 + usize::from(is_equals && next == Some(b'>'));
         let name = name_before(self.text, at)?;
         let decoded = percent_decode_str(name.text).decode_utf8_lossy();
-        let mut hides = (self.is_secret)(&decoded);
+        let mut hides = self.is_secret_name(name.text, &decoded);
         let is_value = decoded.eq_ignore_ascii_case("value");
         hides |= is_value && matches!(self.entry, Entry::Secret);
         let start = after + self.text[after..].len() - self.text[after..].trim_start().len();
@@ -154,7 +210,10 @@ impl Scan<'_> {
                 self.entry = Entry::Value(value);
                 return None;
             }
-            if ["key", "name"].contains(&&*decoded.to_lowercase()) {
+            if ["key", "name"]
+                .iter()
+                .any(|key| decoded.eq_ignore_ascii_case(key))
+            {
                 let names_secret = (self.is_secret)(&self.text[value.clone()]);
                 match std::mem::replace(&mut self.entry, Entry::Empty) {
                     Entry::Value(range) if names_secret => self.hide(range),
