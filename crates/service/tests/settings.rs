@@ -74,6 +74,26 @@ async fn settings_travel_in_a_file_without_any_password() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn sizes_that_would_make_the_app_unusable_are_pulled_back() {
+    let bench = Bench::new().await;
+    let path = bench.data_dir().join("sua-tay.json");
+    let text = r#"{ "s1post": "settings", "version": 1, "settings": {
+        "zoom": 0, "editor": { "fontSize": 9000, "indent": 0 } } }"#;
+    std::fs::write(&path, text).unwrap();
+    let read = bench.call("settings.read", json!({ "path": path })).await;
+    assert_eq!(read["settings"]["zoom"], 60);
+    assert_eq!(read["settings"]["editor"]["fontSize"], 40);
+    assert_eq!(read["settings"]["editor"]["indent"], 1);
+
+    let mut settings = bench.call("settings.get", json!({})).await;
+    settings["zoom"] = json!(60000);
+    let set = json!({ "settings": settings });
+    bench.call("settings.set", set).await;
+    let saved = bench.call("settings.get", json!({})).await;
+    assert_eq!(saved["zoom"], 200);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_settings_file_from_elsewhere_gives_what_it_can() {
     let bench = Bench::new().await;
     let path = bench.data_dir().join("khac.json");

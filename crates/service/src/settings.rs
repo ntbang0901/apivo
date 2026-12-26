@@ -272,6 +272,10 @@ impl AppSettings {
         self.send = complete(self.send);
         self
     }
+        // File cài đặt sửa tay có thể mang số làm chữ bé tới mức không ai bấm lại được.
+        self.zoom = self.zoom.clamp(60, 200);
+        self.editor.font_size = self.editor.font_size.clamp(6, 40);
+        self.editor.indent = self.editor.indent.clamp(1, 8);
 
     pub(crate) fn save(&self, db: &Db) -> Result<(), ApiError> {
         Ok(db.set_state("", KEY, Some(&serde_json::to_value(self)?))?)
