@@ -171,3 +171,17 @@ fn formatting_keeps_every_placeholder() {
     }
     assert!(laid_out.lines().count() > 3);
 }
+
+#[test]
+fn renaming_to_a_word_sql_keeps_for_itself_quotes_it() {
+    for name in ["order", "select", "group", "Table", "values"] {
+        assert_eq!(
+            rename("SELECT a.id FROM a JOIN b ON b.id = a.id", "a", name),
+            format!("SELECT \"{name}\".id FROM \"{name}\" JOIN b ON b.id = \"{name}\".id"),
+        );
+    }
+    assert_eq!(
+        rename("SELECT * FROM a", "a", "khach_2"),
+        "SELECT * FROM khach_2"
+    );
+}

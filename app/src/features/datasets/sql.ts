@@ -54,9 +54,22 @@ export interface Table {
   columns: string[];
 }
 
-/** Tên viết được trong câu SQL: có dấu cách hay ký tự lạ thì phải bọc nháy. */
+/** Những từ SQLite không cho đứng trơn làm tên bảng hay cột. Phần ruột giữ một bản y hệt. */
+const RESERVED = new Set(
+  (
+    'add all alter and as autoincrement between case cast check collate commit constraint create ' +
+    'current_date current_time current_timestamp default deferrable delete distinct drop else ' +
+    'escape except exists foreign from group having in index insert intersect into is isnull join ' +
+    'limit not nothing notnull null on or order primary raise references returning select set ' +
+    'table then to transaction union unique update using values when where'
+  ).split(' '),
+);
+
+/** Tên viết được trong câu SQL: có dấu cách, ký tự lạ hay trùng từ khóa thì phải bọc nháy. */
 export const sqlName = (name: string): string =>
-  /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) ? name : `"${name.replaceAll('"', '""')}"`;
+  /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) && !RESERVED.has(name.toLowerCase())
+    ? name
+    : `"${name.replaceAll('"', '""')}"`;
 
 const mentions = (sql: string, name: string): boolean => {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -105,6 +118,6 @@ export function countPlaceholders(sql: string): number {
     /'(?:[^']|'')*'|"(?:[^"]|"")*"|\[[^\]]*\]|`[^`]*`|--[^\n]*|\/\*[\s\S]*?\*\/|\{\{[^{}]*\}\}/g,
     ' ',
   );
-  const numbered = [...bare.matchAll(/\$(\d+)/g)].map((found) => Number(found[1]));
+  const numbered = [...bare.matchAll(/[?$](\d+)/g)].map((found) => Number(found[1]));
   return numbered.length ? Math.max(...numbered) : (bare.match(/\?/g)?.length ?? 0);
 }

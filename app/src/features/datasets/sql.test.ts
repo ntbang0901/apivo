@@ -26,6 +26,20 @@ test('sau dấu chấm chỉ gợi ý cột của bảng đó', () => {
   expect(suggest('SELECT "đơn hàng".| FROM khach')).toEqual(['ma_don']);
 });
 
+test('tên trùng từ khóa SQL cũng phải bọc nháy, từ khác thì không', () => {
+  expect(sqlName('order')).toBe('"order"');
+  expect(sqlName('Group')).toBe('"Group"');
+  expect(sqlName('key')).toBe('key');
+  expect(sqlName('orders')).toBe('orders');
+});
+
+test('tham số đánh số dùng lại nhiều chỗ chỉ cần một ô', () => {
+  expect(countPlaceholders('SELECT ?1, ?1')).toBe(1);
+  expect(countPlaceholders('SELECT ?2 FROM a WHERE b = ?1')).toBe(2);
+  expect(countPlaceholders('SELECT $1, $1')).toBe(1);
+  expect(countPlaceholders('SELECT ?, ?')).toBe(2);
+});
+
 test('tên có dấu cách phải bọc nháy', () => {
   expect(sqlName('đơn hàng')).toBe('"đơn hàng"');
   expect(sqlName('khách_2')).toBe('khách_2');

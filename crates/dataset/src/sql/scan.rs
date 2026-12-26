@@ -216,6 +216,7 @@ pub fn rename(sql: &str, old: &str, new: &str) -> String {
         .chars()
         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
         && new.starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
+        && !super::reserved(new)
     {
         new.to_owned()
     } else {

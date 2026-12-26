@@ -246,7 +246,20 @@ impl Opened {
                 };
                 suggest(format!("không có cột {name}{place}"), name, columns)
             } else if let Some(name) = after("no such table: ") {
-                let mut trouble = suggest(format!("không có nguồn nào tên {name}"), &name, tables);
+                let lower = name.to_lowercase();
+                let written_wrong = query
+                    .dataset
+                    .sources
+                    .iter()
+                    .any(|source| source.name.to_lowercase() == lower);
+                let mut trouble = if written_wrong {
+                    Trouble::sql(format!(
+                        "tên nguồn không đặt trong nháy đơn, hãy viết {}",
+                        quote_name(&name)
+                    ))
+                } else {
+                    suggest(format!("không có nguồn nào tên {name}"), &name, tables)
+                };
                 trouble.at = find_word(query.typed, &name);
                 return trouble;
             } else if let Some(name) = after("no such function: ") {
@@ -261,7 +274,17 @@ impl Opened {
                 .strip_suffix(": syntax error")
                 .and_then(|head| head.strip_prefix("near "))
             {
-                Trouble::sql(format!("sai cú pháp gần {near}"))
+                let word = near.trim_matches('"').to_lowercase();
+                let mut named = tables.chain(columns);
+                if sql::reserved(&word) && named.any(|name| name.to_lowercase() == word) {
+                    let word = near.trim_matches('"');
+                    Trouble::sql(format!(
+                        "{word} là từ khóa của SQL, muốn gọi nguồn hay cột tên đó thì viết {}",
+                        quote_name(word)
+                    ))
+                } else {
+                    Trouble::sql(format!("sai cú pháp gần {near}"))
+                }
             } else {
                 Trouble::sql(format!("câu SQL không chạy được: {message}"))
             };

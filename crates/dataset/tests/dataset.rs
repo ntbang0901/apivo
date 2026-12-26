@@ -529,3 +529,20 @@ fn a_whole_number_in_a_decimal_column_is_written_without_a_point() {
     bench.add("k", "k.csv", "gia\n10\n10.5\n-3\n");
     assert_eq!(bench.rows("SELECT gia FROM k"), [["10"], ["10.5"], ["-3"]]);
 }
+
+#[test]
+fn a_keyword_used_as_a_name_is_told_to_be_quoted() {
+    let mut bench = Bench::new();
+    bench.add("order", "o.csv", "id,group\n1,a\n");
+    for (sql, word) in [
+        ("SELECT * FROM order", "order"),
+        ("SELECT id, group FROM \"order\"", "group"),
+    ] {
+        let said = bench.run(sql, &[]).unwrap_err().message;
+        assert!(said.contains(&format!("\"{word}\"")), "{sql}: {said}");
+        assert!(said.contains("từ khóa"), "{sql}: {said}");
+    }
+    let said = bench.run("SELECT * FROM 'order'", &[]).unwrap_err().message;
+    assert!(!said.contains("Có phải order"), "{said}");
+    assert!(said.contains("\"order\""), "{said}");
+}
