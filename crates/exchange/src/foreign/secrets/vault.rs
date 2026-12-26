@@ -8,7 +8,7 @@ const DISTINCT: usize = 8;
 
 #[derive(Default)]
 pub(super) struct Vault {
-    /// Giá trị và biến giữ nó.
+    /// Giá trị và biến giữ nó, dài đứng trước.
     known: Vec<(String, String)>,
     taken: BTreeSet<String>,
     added: Vec<(String, String)>,
@@ -20,7 +20,9 @@ impl Vault {
     }
 
     pub(super) fn learn(&mut self, value: &str, name: &str) {
-        self.known.push((value.to_owned(), name.to_owned()));
+        // Dài đứng trước: token nằm trong một token dài hơn mà thay trước thì phần đuôi còn lại trong file.
+        let at = self.known.partition_point(|(known, _)| known.len() >= value.len());
+        self.known.insert(at, (value.to_owned(), name.to_owned()));
     }
 
     pub(super) fn into_added(self) -> Vec<(String, String)> {

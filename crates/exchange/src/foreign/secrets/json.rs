@@ -1,50 +1,56 @@
-//! Thay giá trị trong một đoạn JSON mà không viết lại phần còn lại.
+//! Thay giá trị trong một đoạn JSON mà không viết lại phần còn lại. Đọc theo từng cặp `"khóa": giá trị`
+//! chứ không dựng cả cây, nên body bị cắt cụt, nhiều JSON nối nhau, dòng `data:` của SSE hay JSON nằm
+//! trong HTML vẫn được soi.
 
-use std::collections::HashMap;
+use std::{borrow::Cow, ops::Range};
 
 use serde_json::Value;
 
-use super::address::worth_masking;
+use super::address::{is_password, worth_masking};
+
+type Change<'a> = &'a mut dyn FnMut(&str, &str) -> Option<String>;
 
 /// Thay giá trị của mọi khóa có tên giống bí mật.
-pub(super) fn hide(text: &mut String, change: &mut dyn FnMut(&str, &str) -> Option<String>) {
-    let Some(value) = parse(text) else {
+pub(super) fn hide(text: &mut String, change: Change) {
+    if !may_hold_secrets(text) {
         return;
-    };
-    let mut changes = HashMap::new();
-    for (key, secret) in strings(&value) {
-        if !worth_masking(key, secret) {
-            continue;
-        }
-        if let Some(new) = change(key, secret) {
-            changes.insert(secret.to_owned(), Value::String(new).to_string());
-        }
     }
-    replace_strings(text, &changes);
+    each_value(text, &mut |key, value| {
+        let is_named = may_hold_secrets(key) && worth_masking(key, value.text());
+        match value {
+            Found::Text(secret) if is_named => change(key, secret),
+            // Số đứng dưới tên khác thường là mã hay thời hạn, không phải khóa.
+            Found::Number(secret) if is_named && is_password(key) => change(key, secret),
+            // Có API gói cả một JSON vào một chuỗi.
+            Found::Text(inner) if inner.contains("\":") => {
+                let mut new = inner.to_owned();
+                hide(&mut new, &mut *change);
+                (new != inner).then_some(new)
+            }
+            _ => None,
+        }
+    });
 }
 
 /// Cho sửa mọi câu GraphQL viết trong khóa `query`.
 pub(super) fn each_query(text: &mut String, change: &mut dyn FnMut(&mut String)) {
-    let Some(value) = parse(text) else {
+    if !may_hold_secrets(text) {
         return;
-    };
-    let mut changes = HashMap::new();
-    for (key, query) in strings(&value) {
+    }
+    each_value(text, &mut |key, value| {
+        let query = value.text();
         if key != "query" || !query.contains('(') {
-            continue;
+            return None;
         }
         let mut changed = query.to_owned();
         change(&mut changed);
-        if changed != query {
-            changes.insert(query.to_owned(), Value::String(changed).to_string());
-        }
-    }
-    replace_strings(text, &changes);
+        (changed != query).then_some(changed)
+    });
 }
 
-/// Dựng cả cây JSON của một body lớn chỉ để thấy không có gì thì quá chậm. Tên bí mật nào mà
-/// `looks_secret` nhận cũng chứa một trong những mảnh này.
-fn parse(text: &str) -> Option<Value> {
+/// Tên nào mà `looks_secret` nhận cũng chứa một trong những mảnh này. Soi từng khóa của một body lớn chỉ
+/// để thấy không có gì thì quá chậm.
+fn may_hold_secrets(text: &str) -> bool {
     const PIECES: [&str; 14] = [
         "oken",
         "OKEN",
@@ -61,64 +67,175 @@ fn parse(text: &str) -> Option<Value> {
         "wt",
         "WT",
     ];
-    let trimmed = text.trim_start();
-    if !trimmed.starts_with(['{', '[']) || !PIECES.iter().any(|piece| trimmed.contains(piece)) {
+    PIECES.iter().any(|piece| text.contains(piece))
+}
+
+enum Found<'a> {
+    Text(&'a str),
+    Number(&'a str),
+}
+
+impl<'a> Found<'a> {
+    fn text(&self) -> &'a str {
+        match self {
+            Self::Text(text) | Self::Number(text) => text,
+        }
+    }
+}
+
+/// Đi qua mọi cặp có giá trị là chuỗi hay số, theo thứ tự trong file. `change` nhận giá trị đã giải mã.
+fn each_value(text: &mut String, change: &mut dyn FnMut(&str, Found) -> Option<String>) {
+    let mut changes: Vec<(Range<usize>, String)> = vec![];
+    let mut at = 0;
+    while let Some(open) = text[at..].find('"').map(|found| at + found) {
+        let Some(key) = string_at(text, open).filter(|key| key.is_closed) else {
+            at = open + 1;
+            continue;
+        };
+        at = key.at.end;
+        let Some(start) = value_start(text, at) else {
+            continue;
+        };
+        at = start;
+        let key = decoded(&text[key.inside()]);
+        if let Some(value) = string_at(text, start) {
+            at = value.at.end;
+            let raw = &text[value.inside()];
+            if let Some(new) = change(&key, Found::Text(&decoded(raw))) {
+                let mut new = Value::String(new).to_string();
+                if !value.is_closed {
+                    new.pop();
+                }
+                changes.push((value.at, new));
+            }
+        } else if let Some(length) = number_length(&text[start..]) {
+            at = start + length;
+            if let Some(new) = change(&key, Found::Number(&text[start..at])) {
+                let is_variable = new.starts_with("{{");
+                let new = match is_variable {
+                    true => new,
+                    false => Value::String(new).to_string(),
+                };
+                changes.push((start..at, new));
+            }
+        }
+    }
+    for (range, new) in changes.into_iter().rev() {
+        text.replace_range(range, &new);
+    }
+}
+
+struct Literal {
+    /// Gồm cả hai dấu nháy.
+    at: Range<usize>,
+    is_closed: bool,
+}
+
+impl Literal {
+    fn inside(&self) -> Range<usize> {
+        self.at.start + 1..self.at.end - usize::from(self.is_closed)
+    }
+}
+
+/// Chuỗi mở ở `open`. `None` khi ở đó không phải dấu nháy, hoặc gặp chỗ xuống dòng: đó là dấu nháy lẻ của
+/// một đoạn chữ thường.
+fn string_at(text: &str, open: usize) -> Option<Literal> {
+    let bytes = text.as_bytes();
+    if bytes.get(open) != Some(&b'"') {
         return None;
     }
-    serde_json::from_str(trimmed).ok()
-}
-
-/// Mọi giá trị chuỗi kèm khóa của nó.
-fn strings(value: &Value) -> Vec<(&str, &str)> {
-    let mut found = vec![];
-    let mut stack = vec![value];
-    while let Some(value) = stack.pop() {
-        match value {
-            Value::Object(map) => {
-                for (key, value) in map {
-                    match value {
-                        Value::String(text) => found.push((key.as_str(), text.as_str())),
-                        _ => stack.push(value),
-                    }
-                }
+    let mut at = open + 1;
+    while at < bytes.len() {
+        match bytes[at] {
+            b'"' => {
+                return Some(Literal {
+                    at: open..at + 1,
+                    is_closed: true,
+                });
             }
-            Value::Array(list) => stack.extend(list),
-            _ => {}
+            b'\n' => return None,
+            b'\\' => at += 2,
+            _ => at += 1,
         }
     }
-    found
+    Some(Literal {
+        at: open..bytes.len(),
+        is_closed: false,
+    })
 }
 
-/// Thay những chuỗi của một đoạn JSON đúng cú pháp theo giá trị sau khi giải mã, vì `\/` hay `\u…` làm
-/// chữ trong file khác với giá trị.
-fn replace_strings(text: &mut String, changes: &HashMap<String, String>) {
-    if changes.is_empty() {
-        return;
+/// Chỗ giá trị bắt đầu khi sau `at` là dấu hai chấm.
+fn value_start(text: &str, at: usize) -> Option<usize> {
+    let rest = text[at..].trim_start().strip_prefix(':')?.trim_start();
+    Some(text.len() - rest.len())
+}
+
+fn number_length(text: &str) -> Option<usize> {
+    let end = text
+        .find(|c: char| !c.is_ascii_digit() && !"+-.eE".contains(c))
+        .unwrap_or(text.len());
+    text[..end].contains(|c: char| c.is_ascii_digit()).then_some(end)
+}
+
+/// Chữ thật của phần ruột một chuỗi, vì `\/` hay `\u…` làm chữ trong file khác với giá trị.
+fn decoded(raw: &str) -> Cow<'_, str> {
+    if !raw.contains('\\') {
+        return raw.into();
     }
-    let bytes = text.as_bytes();
-    let mut out = String::with_capacity(text.len());
-    let (mut copied, mut at) = (0, 0);
-    while let Some(open) = text[at..].find('"').map(|found| at + found) {
-        let mut close = open + 1;
-        while close < bytes.len() && bytes[close] != b'"' {
-            close += if bytes[close] == b'\\' { 2 } else { 1 };
-        }
-        let Some(literal) = text.get(open..=close) else {
-            break;
-        };
-        let new = match literal.contains('\\') {
-            true => serde_json::from_str::<String>(literal)
-                .ok()
-                .and_then(|value| changes.get(&value)),
-            false => changes.get(&literal[1..literal.len() - 1]),
-        };
-        if let Some(new) = new {
-            out.push_str(&text[copied..open]);
-            out.push_str(new);
-            copied = close + 1;
-        }
-        at = close + 1;
+    serde_json::from_str(&format!("\"{raw}\"")).map_or(raw.into(), Cow::Owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hidden(text: &str) -> String {
+        let mut text = text.to_owned();
+        hide(&mut text, &mut |_, _| Some("***".to_owned()));
+        text
     }
-    out.push_str(&text[copied..]);
-    *text = out;
+
+    #[test]
+    fn json_that_does_not_parse_as_one_value_is_still_searched() {
+        for (from, to) in [
+            (
+                r#"{"items":[1],"access_token":"abcd-1234","next":{"a":"#,
+                r#"{"items":[1],"access_token":"***","next":{"a":"#,
+            ),
+            (r#"{"access_token":"abcd-1234-bị-cắt"#, r#"{"access_token":"***"#),
+            (
+                "{\"token\": \"abcd-1234\"}\n{\"token\": \"efgh-5678\"}",
+                "{\"token\": \"***\"}\n{\"token\": \"***\"}",
+            ),
+            (
+                "event: \"lẻ\ndata: {\"token\":\"abcd-1234\"}",
+                "event: \"lẻ\ndata: {\"token\":\"***\"}",
+            ),
+            (
+                r#"<script>boot({"jwt" : "abcd-1234"})</script>"#,
+                r#"<script>boot({"jwt" : "***"})</script>"#,
+            ),
+            (
+                r#"{"body":"{\"password\":\"abc\",\"a\":1}"}"#,
+                r#"{"body":"{\"password\":\"***\",\"a\":1}"}"#,
+            ),
+        ] {
+            assert_eq!(hidden(from), to);
+        }
+    }
+
+    #[test]
+    fn only_the_value_changes_not_a_key_or_field_with_the_same_text() {
+        assert_eq!(
+            hidden(r#"{"password":"password","kind":"password","pass":123456,"token_id":123456789}"#),
+            r#"{"password":"***","kind":"password","pass":"***","token_id":123456789}"#
+        );
+    }
+
+    #[test]
+    fn broken_text_ends_without_trouble() {
+        for text in ["\"token\":", "\"token\":\"", "\"token\":\"\\", "\"token\":\"\\é", "\"", "\"\\"] {
+            hidden(text);
+        }
+    }
 }
