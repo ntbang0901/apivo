@@ -169,6 +169,7 @@ pub struct RunArgs {
         long,
         value_name = "GIÁ TRỊ",
         requires = "iteration_data_dataset",
+        allow_hyphen_values = true,
         help_heading = "Chạy gì"
     )]
     pub iteration_data_param: Vec<String>,

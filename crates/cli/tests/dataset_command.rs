@@ -188,6 +188,19 @@ fn views_are_saved_changed_run_and_removed() {
 }
 
 #[test]
+fn a_query_may_start_with_a_comment() {
+    let place = loaded();
+    let query = "-- đếm khách\nSELECT count(*) AS n FROM khach";
+    let asked = done(&place, &["query", "Khách", "-q", query]);
+    assert_eq!(asked["rows"], json!([[3]]));
+    done(&place, &["view", "create", "Khách", "Đếm", "-q", query]);
+    done(
+        &place,
+        &["view", "update", "Khách", "Đếm", "--query", query],
+    );
+}
+
+#[test]
 fn a_dataset_file_outside_a_workspace_keeps_paths_beside_itself() {
     let place = Place::new();
     put(

@@ -220,7 +220,13 @@ pub struct CreateViewArgs {
     )]
     pub name: Option<String>,
     /// Câu SQL
-    #[arg(short = 'q', long, value_name = "SQL", help_heading = "View")]
+    #[arg(
+        short = 'q',
+        long,
+        value_name = "SQL",
+        allow_hyphen_values = true,
+        help_heading = "View"
+    )]
     pub query: String,
     /// Lưu mà không thử câu với dữ liệu
     #[arg(long, help_heading = "View")]
@@ -235,7 +241,13 @@ pub struct UpdateViewArgs {
     #[arg(long, value_name = "TÊN", help_heading = "View")]
     pub name: Option<String>,
     /// Câu SQL mới
-    #[arg(short = 'q', long, value_name = "SQL", help_heading = "View")]
+    #[arg(
+        short = 'q',
+        long,
+        value_name = "SQL",
+        allow_hyphen_values = true,
+        help_heading = "View"
+    )]
     pub query: Option<String>,
     /// Lưu mà không thử câu với dữ liệu
     #[arg(long, help_heading = "View")]
@@ -276,7 +288,13 @@ pub struct QueryDatasetArgs {
     #[arg(value_name = "DATASET", help_heading = "Đối số")]
     pub dataset: String,
     /// Câu SQL, tên bảng là tên nguồn
-    #[arg(short = 'q', long, value_name = "SQL", help_heading = "Câu hỏi")]
+    #[arg(
+        short = 'q',
+        long,
+        value_name = "SQL",
+        allow_hyphen_values = true,
+        help_heading = "Câu hỏi"
+    )]
     pub query: String,
     #[command(flatten)]
     pub values: ParamArgs,

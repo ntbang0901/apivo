@@ -81,6 +81,22 @@ fn each_iteration_takes_one_row_of_the_view_and_the_end_is_handled_as_asked() {
 }
 
 #[test]
+fn a_parameter_may_start_with_a_dash() {
+    let place = workspace();
+    let flags = [
+        "--iteration-data-dataset",
+        "khách hàng",
+        "--iteration-data-view",
+        "Theo thành phố",
+        "--iteration-data-param",
+        "-5",
+    ];
+    let ran = place.s1post(&[&RUN[..], &flags].concat());
+    // Không dòng nào khớp thì không gửi gì, nhưng giá trị phải tới được view.
+    assert!(ran.err.contains("không trả về dòng nào"), "{ran:?}");
+}
+
+#[test]
 fn stop_runs_no_more_iterations_than_there_are_rows() {
     let place = workspace();
     let flags = [
