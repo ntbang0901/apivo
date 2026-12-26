@@ -1,34 +1,36 @@
+import clsx from 'clsx';
 import type { TimingsView } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
+import { phasesOf, slowestOf } from './phases';
 import styles from './Timeline.module.css';
 
+interface Props {
+  timings: TimingsView;
+  /** Kết nối đã mở từ trước nên không có các chặng đầu. */
+  reused?: boolean;
+}
+
 /** Mỗi chặng một dòng, thanh bắt đầu ở lúc chặng trước kết thúc. */
-export function Timeline({ timings }: { timings: TimingsView }) {
-  const { dns, tcp, tls, send, wait, download, total } = timings;
-  const phases = [
-    { name: t('Tìm địa chỉ (DNS)'), length: dns },
-    { name: t('Nối tới server (TCP)'), length: tcp },
-    { name: t('Bắt tay TLS'), length: tls },
-    { name: t('Gửi request'), length: send },
-    { name: t('Chờ server xử lý'), length: wait },
-    { name: t('Nhận response'), length: download },
-  ];
+export function Timeline({ timings, reused = false }: Props) {
+  const { total } = timings;
+  const phases = phasesOf(timings);
+  const slowest = slowestOf(phases);
   let at = 0;
   const share = (ms: number) => `${total ? (ms / total) * 100 : 0}%`;
   return (
     <div className={styles.timeline}>
-      {phases.map(({ name, length }) => {
-        if (length === null) return null;
+      {phases.map((phase) => {
+        const { id, name, ms } = phase;
         const left = at;
-        at += length;
+        at += ms;
         return (
-          <div key={name} className={styles.row}>
+          <div key={id} className={clsx(styles.row, phase === slowest && styles.slowest)}>
             <span className={styles.name}>{name}</span>
             <span className={styles.track} aria-hidden>
-              <span className={styles.bar} style={{ left: share(left), width: share(length) }} />
+              <span className={styles.bar} style={{ left: share(left), width: share(ms) }} />
             </span>
-            <span className={styles.length}>{formatMs(length)}</span>
+            <span className={styles.length}>{formatMs(ms)}</span>
           </div>
         );
       })}
@@ -37,6 +39,19 @@ export function Timeline({ timings }: { timings: TimingsView }) {
         <span />
         <span className={styles.length}>{formatMs(total)}</span>
       </div>
+      {slowest && phases.length > 1 && (
+        <p className={styles.note}>
+          {t('Lâu nhất: {phase}, {percent}% tổng thời gian.', {
+            phase: slowest.name,
+            percent: Math.min(100, Math.round((slowest.ms / total) * 100)),
+          })}
+        </p>
+      )}
+      {reused && (
+        <p className={styles.note}>
+          {t('Dùng lại kết nối đã mở, nên không phải tìm địa chỉ và bắt tay lại.')}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import type { ConsoleBody, ConsoleEntry, JsonValue } from '@/engine/api';
 import { fold } from '@/search/match';
+import { equal } from '@/state/equal';
+import { readable } from './readable';
 
 export type Filter = 'all' | 'error' | 'warn' | 'log' | 'network';
 
@@ -21,11 +23,11 @@ export const isError = ({ body }: ConsoleEntry) => kindsOf(body).includes('error
 
 const valueText = (value: JsonValue) => (typeof value === 'string' ? value : JSON.stringify(value));
 
-/** Nội dung của dòng ở dạng chữ, để tìm và để chép. */
+/** Nội dung của dòng ở dạng chữ, để tìm, để chép và để lưu. Bí mật luôn được che. */
 export function textOf({ body }: ConsoleEntry): string {
   switch (body.type) {
     case 'log':
-      return body.values.map(valueText).join(' ');
+      return (body.masked ?? body.values).flatMap(readable).map(valueText).join(' ');
     case 'warning':
       return body.text;
     case 'scriptError':
@@ -34,14 +36,57 @@ export function textOf({ body }: ConsoleEntry): string {
       return [body.test.name, body.test.message].filter(Boolean).join(': ');
     case 'traffic': {
       const last = body.hops.at(-1);
-      return [last?.method, last?.url, body.error?.message ?? last?.response?.status]
+      return [
+        last?.method,
+        last?.maskedUrl ?? last?.url,
+        body.error?.message ?? last?.response?.status,
+      ]
         .filter((part) => part !== undefined)
         .join(' ');
     }
   }
 }
 
+/** Tìm trong mấy nghìn dòng sau mỗi phím gõ thì không thể bỏ dấu lại từ đầu. */
+const folded = new WeakMap<ConsoleEntry, string>();
+
+function searchable(entry: ConsoleEntry): string {
+  const known = folded.get(entry);
+  if (known !== undefined) return known;
+  const text = fold(`${textOf(entry)} ${entry.name ?? ''}`);
+  folded.set(entry, text);
+  return text;
+}
+
 export function isShown(entry: ConsoleEntry, filter: Filter, query: string): boolean {
   if (filter !== 'all' && !kindsOf(entry.body).includes(filter)) return false;
-  return !query || fold(`${textOf(entry)} ${entry.name ?? ''}`).includes(fold(query));
+  return !query || searchable(entry).includes(fold(query));
 }
+
+export interface Line {
+  entry: ConsoleEntry;
+  /** Số lần dòng này lặp lại liền nhau. */
+  count: number;
+  lastAt: number;
+}
+
+/** Gộp những dòng y hệt đứng liền nhau. Mỗi lượt đi qua mạng vẫn là một dòng riêng. */
+export function linesOf(entries: ConsoleEntry[]): Line[] {
+  const lines: Line[] = [];
+  for (const entry of entries) {
+    const before = lines.at(-1);
+    if (before && isSame(before.entry, entry)) {
+      before.count += 1;
+      before.lastAt = entry.at;
+    } else {
+      lines.push({ entry, count: 1, lastAt: entry.at });
+    }
+  }
+  return lines;
+}
+
+const isSame = (one: ConsoleEntry, other: ConsoleEntry) =>
+  one.body.type !== 'traffic' &&
+  one.name === other.name &&
+  one.item === other.item &&
+  equal(one.body, other.body);

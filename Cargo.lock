@@ -4135,6 +4135,7 @@ dependencies = [
  "bytes",
  "notify",
  "notify-debouncer-full",
+ "openssl",
  "portable-pty",
  "s1post-cookies",
  "s1post-core",

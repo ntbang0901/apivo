@@ -19,7 +19,7 @@ export const console: Feature = {
     {
       id: 'view.console',
       title: () => t('Mở console'),
-      shortcut: 'Mod+Alt+C',
+      shortcut: 'Mod+Alt+J',
       icon: Terminal,
       menu: ['view', 230],
       run: () => showArea('drawer', recall('drawer', null) === 'console' ? null : 'console'),

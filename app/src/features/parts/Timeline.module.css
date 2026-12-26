@@ -43,6 +43,22 @@
   font-weight: 600;
 }
 
+.slowest .name,
+.slowest .length {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.slowest .bar {
+  background: var(--warn);
+}
+
+.note {
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
 @container (max-width: 420px) {
   .row,
   .total {

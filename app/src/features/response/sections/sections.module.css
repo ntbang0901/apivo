@@ -24,11 +24,22 @@
 }
 
 .table td {
-  max-width: 320px;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
   vertical-align: top;
+  white-space: nowrap;
+}
+
+/* Hẹp quá thì bảng cuộn ngang, chứ giá trị không vỡ thành từng chữ cái. */
+.table .long {
+  min-width: 140px;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.table .cookie {
+  min-width: 240px;
 }
 
 .table tr:hover td {
@@ -46,4 +57,38 @@
   flex-direction: column;
   min-height: 0;
   overflow: auto;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  flex: 1;
+  min-width: 120px;
+  max-width: 320px;
+}
+
+.note {
+  color: var(--text-3);
+}
+
+.cookie {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cookie button[aria-label] {
+  flex: none;
+  margin: -3px 0 -3px auto;
+  opacity: 0;
+}
+
+.table tr:hover .cookie button[aria-label],
+.cookie button[aria-label]:focus-visible {
+  opacity: 1;
 }

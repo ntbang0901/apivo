@@ -1,22 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
-import type { SendReport } from '@/engine/api';
+import type { ResponseView } from '@/engine/api';
 import { register } from '@/shell/registry';
 import { showReport } from '@/state/send';
+import { sendReport } from '../../../tests/report';
 import { Summary } from './Summary';
 
-const report = (id: string) =>
-  ({
-    id,
-    state: 'answered',
-    elapsed: 12,
-    response: { status: 200, reason: 'OK', size: 5 },
-  }) as SendReport;
+test('bấm việc nên làm trong thẻ trạng thái thì thẻ đóng lại', async () => {
+  const { response } = sendReport();
+  showReport('a', sendReport({ response: { ...(response as ResponseView), status: 404 } }));
+  render(<Summary id="a" onNetwork={() => {}} />);
+  await userEvent.click(screen.getByRole('button', { name: /404/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Mở Params' }));
+  await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
+});
 
 test('tính năng khác góp được mục vào menu của response', async () => {
   const keep = vi.fn();
-  showReport('a', report('lần 1'));
+  showReport('a', sendReport({ id: 'lần 1' }));
   register({
     id: 'thử',
     responseMenus: [

@@ -1,7 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
-  'Làm đẹp body': 'Format body',
+  'Làm đẹp phần đang soạn': 'Format what you are editing',
   'Hủy lần gửi đang chạy': 'Cancel the running send',
   Params: 'Params',
   Cookies: 'Cookies',
@@ -37,7 +37,6 @@ export const english: Dictionary = {
   'Form chỉ có chữ': 'Text-only form',
   'Chữ trơn': 'Plain text',
   'Cả file là body': 'The whole file is the body',
-  'Chưa làm đẹp được': "Couldn't format",
   'Đường dẫn file': 'File path',
   'Chọn file…': 'Choose a file…',
   'Nội dung file được gửi nguyên vẹn. Đường dẫn tương đối tính từ thư mục workspace.':
@@ -66,11 +65,21 @@ export const english: Dictionary = {
   'Lưu body đang soạn…': 'Save the current body…',
   'Ghi đè bằng body đang soạn': 'Overwrite with the current body',
   'Kiểu body': 'Body type',
-  'Làm đẹp': 'Format',
   'Request này không có body': 'This request has no body',
   'Chọn một kiểu ở góc trên để bắt đầu soạn.': 'Choose a type in the corner above to start.',
   'Nội dung body': 'Body content',
   'Vẫn gửi body': 'Send the body anyway',
   '{method} thường không có body, nên body này sẽ không được gửi.':
     "{method} usually has no body, so this body won't be sent.",
+  'Sửa cả {count} chỗ': 'Fix all {count}',
+  'Đổi thành ngoặc thẳng': 'Change to straight quotes',
+  'Bỏ dấu phẩy này': 'Remove this comma',
+  'JSON chỉ nhận ngoặc kép thẳng, đây là ngoặc cong.':
+    'JSON only accepts straight double quotes, these are curly.',
+  'JSON không nhận {what}.': "JSON doesn't accept {what}.",
+  'JSON có {count} chỗ hỏng: ngoặc cong, dấu phẩy thừa hoặc khoảng trắng lạ.':
+    'The JSON has {count} {count:problem|problems}: curly quotes, extra commas or unusual spaces.',
+  'Tới dòng {line}': 'Go to line {line}',
+  'Dấu phẩy thừa, ngay sau nó là dấu đóng ngoặc.':
+    'Extra comma, a closing bracket comes right after it.',
 };

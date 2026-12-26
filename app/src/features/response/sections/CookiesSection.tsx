@@ -1,6 +1,10 @@
-import { Cookie } from 'lucide-react';
+import clsx from 'clsx';
+import { Cookie, Copy } from 'lucide-react';
 import { formatDate, t } from '@/i18n';
 import { useSends } from '@/state/send';
+import { IconButton } from '@/ui/Button';
+import { copyText } from '@/ui/copy';
+import { LongText } from '@/ui/LongText';
 import { EmptyState } from '@/ui/Notice';
 import { cookiesFrom } from '../cookies';
 import styles from './sections.module.css';
@@ -40,19 +44,39 @@ export function CookiesSection({ id }: { id: string }) {
           </tr>
         </thead>
         <tbody className="selectable">
-          {cookies.map((cookie) => (
-            <tr key={`${cookie.name} ${cookie.domain} ${cookie.path}`}>
+          {cookies.map((cookie, index) => (
+            <tr key={index}>
               <td className="mono">
-                {cookie.name}
-                {cookie.refused && (
-                  <div className={styles.refused}>
-                    {t('Không được nhận: {why}', { why: cookie.refused })}
-                  </div>
-                )}
+                <div className={styles.long}>
+                  <LongText text={cookie.name} />
+                  {cookie.refused && (
+                    <div className={styles.refused}>
+                      {cookie.isUnsure
+                        ? t('Có cookie cùng tên không được nhận: {why}', { why: cookie.refused })
+                        : t('Không được nhận: {why}', { why: cookie.refused })}
+                    </div>
+                  )}
+                </div>
               </td>
-              <td className="mono">{cookie.value}</td>
+              <td className="mono">
+                <div className={clsx(styles.long, styles.cookie)}>
+                  <span>
+                    <LongText text={cookie.value} />
+                  </span>
+                  {cookie.value && (
+                    <IconButton
+                      label={t('Chép giá trị')}
+                      icon={Copy}
+                      size="sm"
+                      onClick={() => void copyText(cookie.value)}
+                    />
+                  )}
+                </div>
+              </td>
               <td>{cookie.domain}</td>
-              <td>{cookie.path}</td>
+              <td>
+                <LongText text={cookie.path} limit={60} />
+              </td>
               <td>{expiry(cookie.expiresAt)}</td>
               <td>{yes(cookie.httpOnly)}</td>
               <td>{yes(cookie.secure)}</td>

@@ -1,0 +1,11 @@
+.more {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: var(--text-sm) / 1.5 var(--font);
+}
+
+.more:hover {
+  text-decoration: underline;
+}

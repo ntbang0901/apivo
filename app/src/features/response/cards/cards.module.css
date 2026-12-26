@@ -1,0 +1,72 @@
+.advice {
+  color: var(--text-2);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hops {
+  display: grid;
+  gap: 4px;
+}
+
+.hop,
+.sum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sum {
+  justify-content: space-between;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.sizes {
+  border-collapse: collapse;
+}
+
+.sizes th {
+  padding: 3px 0;
+  color: var(--text-2);
+  font-weight: 400;
+  text-align: left;
+}
+
+.sizes thead th {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.sizes td,
+.sizes th + th {
+  padding: 3px 0 3px 20px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sizes tbody tr:last-child > * {
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}

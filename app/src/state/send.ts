@@ -16,6 +16,10 @@ export const useSends = create<{
   reports: Record<string, SendReport>;
 }>(() => ({ sending: {}, reports: {} }));
 
+/** Lần gửi nào là của tab nào. Request chưa lưu không có cách khác để tìm lại từ console. */
+const tabs = new Map<string, string>();
+export const tabOfSend = (send: string): string | undefined => tabs.get(send);
+
 /** Request đang soạn ở dạng phần ruột cần, kể cả khi chưa lưu. */
 export function composeOf(id: string): Compose | null {
   const open = docOf(id);
@@ -36,6 +40,7 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   // Bấm gửi lần nữa là bỏ lần đang chạy.
   await cancelSend(id);
   const send = crypto.randomUUID();
+  tabs.set(send, id);
   useSends.setState(({ sending }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
   }));

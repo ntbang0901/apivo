@@ -1,0 +1,89 @@
+import type { ReactNode } from 'react';
+import type { ConsoleBody, TrafficSource } from '@/engine/api';
+import { Masked } from '@/features/parts/Masked';
+import { sentence, t } from '@/i18n';
+import { formatMs } from '@/i18n/units';
+import { MethodLabel, StatusBadge } from '@/ui/Labels';
+import { LongText } from '@/ui/LongText';
+import { ValueTree } from '@/ui/ValueTree';
+import styles from './EntryRow.module.css';
+import { readable } from './readable';
+
+/** Dài hơn chừng này ký tự thì gấp lại, để một dòng không đẩy mất cả màn hình. */
+const LONG = 600;
+
+/** Nội dung chính của một dòng. */
+export function Message({ body }: { body: ConsoleBody }): ReactNode {
+  switch (body.type) {
+    case 'log':
+      return (
+        <Masked value={body.values} masked={body.masked}>
+          {(values) =>
+            values.flatMap(readable).map((value, index) => (
+              <span key={index} className={styles.value}>
+                <ValueTree value={value} bare />
+              </span>
+            ))
+          }
+        </Masked>
+      );
+    case 'warning':
+      return <LongText text={sentence(body.text)} limit={LONG} />;
+    case 'scriptError':
+      return (
+        <>
+          <span className={styles.about}>
+            {body.problem.phase === 'beforeRequest'
+              ? t('Script trước khi gửi của {owner}', { owner: body.problem.owner })
+              : t('Script sau khi nhận của {owner}', { owner: body.problem.owner })}
+          </span>{' '}
+          <LongText text={`${body.problem.name}: ${body.problem.message}`} limit={LONG} />
+        </>
+      );
+    case 'testFailed':
+      return (
+        <>
+          {body.test.name}
+          {body.test.message && (
+            <span className={styles.about}>
+              : <LongText text={body.test.message} limit={LONG} />
+            </span>
+          )}
+        </>
+      );
+    case 'traffic':
+      return <Traffic {...body} />;
+  }
+}
+
+function Traffic({ hops, error, source }: Extract<ConsoleBody, { type: 'traffic' }>) {
+  const last = hops.at(-1);
+  const total = hops.reduce((sum, { timings }) => sum + timings.total, 0);
+  return (
+    <span className={styles.traffic}>
+      {last && <MethodLabel method={last.method} />}
+      {last && (
+        <span className={styles.url}>
+          <Masked value={last.url} masked={last.maskedUrl}>
+            {(url) => <LongText text={url} limit={LONG} />}
+          </Masked>
+        </span>
+      )}
+      {last?.response && <StatusBadge status={last.response.status} />}
+      {error && <span className={styles.failure}>{sentence(error.message)}</span>}
+      {hops.length > 0 && <span className={styles.about}>{formatMs(total)}</span>}
+      {source !== 'request' && <span className={styles.about}>{sourceName(source)}</span>}
+      {hops.length > 1 && (
+        <span className={styles.about}>{t('{count} lượt', { count: hops.length })}</span>
+      )}
+    </span>
+  );
+}
+
+const sourceName = (source: TrafficSource) =>
+  ({
+    request: '',
+    login: t('để đăng nhập'),
+    script: t('do script gửi'),
+    nested: t('do script chạy một request khác'),
+  })[source];

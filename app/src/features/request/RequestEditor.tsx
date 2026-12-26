@@ -1,12 +1,16 @@
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
+import { urlFlaw } from '@/editor/flaws';
 import { layoutStorage } from '@/shell/areas';
+import { editDoc, useDoc } from '@/state/docs';
 import { useSettings } from '@/state/settings';
 import { Divider } from '@/ui/Divider';
+import { FlawNote } from '../parts/FlawNote';
 import { ResponsePane } from '../response/ResponsePane';
 import styles from './RequestEditor.module.css';
 import { RequestHeader } from './RequestHeader';
 import { RequestSections } from './RequestSections';
 import { UrlBar } from './UrlBar';
+import { readUrl, showUrl } from './url';
 
 /** Khung soạn một request, kèm response của nó. */
 export function RequestEditor({ id }: { id: string }) {
@@ -15,8 +19,18 @@ export function RequestEditor({ id }: { id: string }) {
     <div className={styles.editor}>
       <RequestHeader id={id} />
       <UrlBar id={id} />
+      <UrlFlaw id={id} />
       <Halves key={layout} id={id} across={layout === 'columns'} />
     </div>
+  );
+}
+
+function UrlFlaw({ id }: { id: string }) {
+  const doc = useDoc<'request'>(id);
+  const flaw = doc && urlFlaw(showUrl(doc));
+  if (!flaw) return null;
+  return (
+    <FlawNote flaw={flaw} onFix={(fixed) => editDoc<'request'>(id, (now) => readUrl(fixed, now))} />
   );
 }
 

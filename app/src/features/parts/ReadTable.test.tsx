@@ -28,6 +28,21 @@ describe('ReadRow', () => {
     expect(copy).toHaveBeenCalledWith('Bearer abc');
   });
 
+  it('giá trị rất dài thì gấp lại, chép vẫn đủ', async () => {
+    const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
+    const value = `${'a'.repeat(5000)}cuối`;
+    render(
+      <ReadTable>
+        <ReadRow name="Cookie" value={value} />
+      </ReadTable>,
+    );
+    expect(document.body).not.toHaveTextContent('cuối');
+    await userEvent.click(screen.getByRole('button', { name: 'Chép giá trị' }));
+    expect(copy).toHaveBeenCalledWith(value);
+    await userEvent.click(screen.getByRole('button', { name: /^Hiện hết/ }));
+    expect(document.body).toHaveTextContent('acuối');
+  });
+
   it('giá trị thường thì hiện luôn, không có nút che', () => {
     row(false);
     expect(screen.getByText('Bearer abc')).toBeVisible();

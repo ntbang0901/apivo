@@ -20,8 +20,10 @@ export const bodyKinds = (): KindInfo[] => [
   { value: 'file', label: t('File'), description: t('Cả file là body') },
 ];
 
-export const isText = (kind: BodyKind) =>
-  ['json', 'xml', 'html', 'javascript', 'text'].includes(kind);
+const TEXTS = ['json', 'xml', 'html', 'javascript', 'text'] as const;
+
+export const isText = (kind: BodyKind): kind is (typeof TEXTS)[number] =>
+  TEXTS.some((one) => one === kind);
 
 export function hasBody(body: BodyDoc): boolean {
   switch (body.type) {

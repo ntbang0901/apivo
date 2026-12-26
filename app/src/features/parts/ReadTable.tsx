@@ -1,12 +1,16 @@
 import clsx from 'clsx';
-import { Copy, Eye, EyeOff } from 'lucide-react';
+import { ClipboardCopy, Copy, Eye, EyeOff } from 'lucide-react';
 import { createContext, type ReactNode, use, useState } from 'react';
 import { useColumns } from '@/editor/columns';
 import { t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
+import { LongText } from '@/ui/LongText';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './ReadTable.module.css';
+
+/** Cookie hay token dài cả nghìn ký tự không được đẩy các dòng khác ra khỏi màn hình. */
+const LONG = 400;
 
 interface TableProps {
   title?: string | undefined;
@@ -40,12 +44,22 @@ interface RowProps {
   /** Che giá trị tới khi người dùng bấm xem, phòng khi đang chia sẻ màn hình. */
   secret?: boolean;
   note?: ReactNode;
+  /** Tên viết thành chữ. Có thì chép được cả dòng `tên: giá trị`. */
+  line?: string;
   dim?: boolean;
   /** Có thì dòng bật tắt được. */
   toggle?: { checked: boolean; label: string; onChange: (checked: boolean) => void };
 }
 
-export function ReadRow({ name, value, secret = false, note, dim = false, toggle }: RowProps) {
+export function ReadRow({
+  name,
+  value,
+  secret = false,
+  note,
+  line,
+  dim = false,
+  toggle,
+}: RowProps) {
   const bare = use(BareContext);
   const [shown, setShown] = useState(false);
   return (
@@ -55,7 +69,11 @@ export function ReadRow({ name, value, secret = false, note, dim = false, toggle
         <span className={clsx(styles.name, 'selectable')}>{name}</span>
         <span className={styles.value}>
           <span className={clsx(styles.text, 'selectable')}>
-            {secret && !shown ? <span className={styles.masked}>••••••••</span> : value}
+            {secret && !shown ? (
+              <span className={styles.masked}>••••••••</span>
+            ) : (
+              <LongText text={value} limit={LONG} />
+            )}
           </span>
           {secret && (
             <IconButton
@@ -69,6 +87,14 @@ export function ReadRow({ name, value, secret = false, note, dim = false, toggle
         {!bare && <span className={styles.note}>{note}</span>}
       </div>
       <span className={styles.copy}>
+        {line && (
+          <IconButton
+            label={t('Chép cả dòng')}
+            icon={ClipboardCopy}
+            size="sm"
+            onClick={() => void copyText(`${line}: ${value}`)}
+          />
+        )}
         {value && (
           <IconButton
             label={t('Chép giá trị')}

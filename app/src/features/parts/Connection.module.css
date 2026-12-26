@@ -1,0 +1,74 @@
+.facts {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-3);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.good,
+.bad,
+.warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.good svg {
+  color: var(--ok);
+}
+
+.bad {
+  color: var(--error);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.good svg,
+.bad svg,
+.warn svg {
+  flex: none;
+}
+
+.note {
+  color: var(--text-3);
+}
+
+.certificate {
+  margin-top: 4px;
+}
+
+.certificate summary {
+  color: var(--text-2);
+}
+
+.certificate summary svg {
+  margin-left: 6px;
+  color: var(--warn);
+  vertical-align: -2px;
+}
+
+.inside {
+  display: grid;
+  gap: 4px;
+  padding: 6px 0 6px 16px;
+}

@@ -4,7 +4,17 @@
   gap: 4px;
 }
 
-.number {
+.status {
+  padding: 1px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+}
+
+.number,
+.odd {
+  display: grid;
+  align-items: center;
   height: 22px;
   padding: 0 6px;
   border: 0;
@@ -15,18 +25,15 @@
   white-space: nowrap;
 }
 
-.number:hover {
+.odd {
+  color: var(--warn);
+}
+
+.number:hover,
+.odd:hover {
   background: var(--surface-2);
+}
+
+.number:hover {
   color: var(--text);
-}
-
-.sizes {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 2px 14px;
-}
-
-.sizes span:nth-child(even) {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }

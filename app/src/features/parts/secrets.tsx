@@ -1,9 +1,24 @@
 import { t } from '@/i18n';
+import { fold } from '@/search/match';
 import { keepValue } from '@/state/docs';
 import { nodeOf, pathTo } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
 import { ask } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
+
+/** Nơi hợp lý nhất để đặt biến mới: môi trường đang chọn, rồi collection đang soạn. */
+export function nearestScope(place: string | null): string {
+  const root = place ? pathTo(place)[0] : undefined;
+  return activeEnvironment() ?? (root?.kind === 'collection' ? root.id : 'globals');
+}
+
+export const scopeName = (scope: string): string => nodeOf(scope)?.name ?? t('biến toàn cục');
+
+const SECRET_WORDS = /token|secret|password|passwd|matkhau|apikey|accesskey|privatekey|credential/;
+
+/** Tên nghe như của một bí mật, dù viết kiểu `api_key`, `apiKey` hay `mật khẩu`. */
+export const soundsSecret = (name: string): boolean =>
+  SECRET_WORDS.test(fold(name).replace(/[^a-z0-9]/g, ''));
 
 interface Move {
   name: string;
@@ -17,11 +32,10 @@ interface Move {
  * vào chỗ cũ, hoặc `null` khi người dùng đổi ý.
  */
 export async function moveToSecret({ name, value, place }: Move): Promise<string | null> {
-  const collection = place ? pathTo(place)[0]?.id : undefined;
-  const scope = activeEnvironment() ?? collection ?? 'globals';
+  const scope = nearestScope(place);
   const chosen = await ask({
     title: t('Cất vào biến bí mật'),
-    label: t('Tên biến trong {scope}', { scope: nodeOf(scope)?.name ?? t('biến toàn cục') }),
+    label: t('Tên biến trong {scope}', { scope: scopeName(scope) }),
     initial: name,
     submitLabel: t('Cất'),
     check: (text) =>

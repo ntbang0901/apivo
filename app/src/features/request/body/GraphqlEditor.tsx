@@ -1,9 +1,14 @@
+import type { EditorView } from '@codemirror/view';
+import { useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import type { BodyDoc, VisibleVariable } from '@/engine/api';
+import { useFormatting } from '@/features/parts/formatting';
+import { FormatButton } from '@/features/parts/formatting/FormatButton';
 import { t } from '@/i18n';
 import { Select } from '@/ui/Select';
 import styles from './BodySection.module.css';
 import { operationNames } from './graphql';
+import { JsonFlawNote, useJsonFlaws } from './JsonFlawNote';
 
 interface Props {
   id: string;
@@ -13,6 +18,9 @@ interface Props {
 }
 
 export function GraphqlEditor({ id, body, change, variables }: Props) {
+  const variablesView = useRef<EditorView | null>(null);
+  const { extension, found } = useJsonFlaws();
+  useFormatting(id, variablesView, 'json');
   const names = operationNames(body.query);
   const chosen = body.operationName;
   const options = [...new Set([...names, ...(chosen ? [chosen] : [])])];
@@ -47,17 +55,23 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
         />
       </div>
       <div className={styles.pane}>
-        <div className={styles.heading}>{t('Biến của truy vấn')}</div>
+        <div className={styles.heading}>
+          {t('Biến của truy vấn')}
+          {body.variables.trim() && <FormatButton id={id} />}
+        </div>
         <CodeEditor
+          ref={variablesView}
           label={t('Biến của truy vấn')}
           value={body.variables}
           onChange={(text) => change({ variables: text })}
           language="json"
           variables={variables}
+          extensions={extension}
           stateKey={`${id} graphql variables`}
           placeholder={'{ "id": 1 }'}
           className={styles.code}
         />
+        <JsonFlawNote found={found} view={variablesView} />
       </div>
     </div>
   );

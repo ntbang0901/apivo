@@ -1,15 +1,18 @@
 //! Console: mọi thứ script in ra, mọi lượt đi ra mạng, mọi lời nhắc của engine.
 
-use std::{collections::VecDeque, sync::Mutex};
+use std::{collections::VecDeque, path::PathBuf, sync::Mutex};
 
 use s1post_local::now;
 use s1post_runner::{ItemInfo, Source};
 use s1post_script::LogLevel;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::request::report::{Failure, HopView, ScriptProblem, TestView};
+use super::request::{
+    Failure,
+    report::{HopView, ScriptProblem, TestView},
+};
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
@@ -18,12 +21,13 @@ use crate::{
 };
 
 /// Số dòng được giữ. Dòng cũ hơn bị bỏ để app chạy cả ngày không phình bộ nhớ.
-const KEEP: usize = 5000;
+pub(crate) const KEEP: usize = 5000;
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("console.list", list),
         Route::new("console.clear", clear),
+        Route::new("console.save", save),
     ]
 }
 
@@ -39,7 +43,7 @@ pub struct ConsoleEntry {
     pub body: ConsoleBody,
 }
 
-#[derive(Clone, Debug, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(
     tag = "type",
     rename_all = "camelCase",
@@ -49,6 +53,8 @@ pub enum ConsoleBody {
     Log {
         level: Level,
         values: Vec<Value>,
+        /// `values` sau khi che bí mật. `null` khi không có gì phải che.
+        masked: Option<Vec<Value>>,
     },
     Warning {
         text: String,
@@ -132,10 +138,15 @@ struct Lines {
 }
 
 impl Console {
-    pub fn write(&self, ctx: &Ctx, send: &str, item: Option<&ItemInfo>, body: ConsoleBody) {
-        let Some(space) = &ctx.space else {
-            return;
-        };
+    /// Trả về ID của dòng vừa ghi.
+    pub fn write(
+        &self,
+        ctx: &Ctx,
+        send: &str,
+        item: Option<&ItemInfo>,
+        body: ConsoleBody,
+    ) -> Option<u64> {
+        let space = ctx.space.as_ref()?;
         let entry = {
             let mut lines = lock(&self.0);
             lines.next += 1;
@@ -153,9 +164,31 @@ impl Console {
             }
             entry
         };
+        let id = entry.id;
         ctx.emit(AppEvent::Console {
             entries: vec![entry],
         });
+        Some(id)
+    }
+
+    /// Thay nội dung của các dòng đã ghi. `bodies` xếp theo ID tăng dần; dòng đã bị bỏ thì thôi.
+    pub fn rewrite(&self, ctx: &Ctx, bodies: Vec<(u64, ConsoleBody)>) {
+        let mut entries = vec![];
+        {
+            let mut lines = lock(&self.0);
+            for (id, body) in bodies {
+                if let Ok(place) = lines.list.binary_search_by_key(&id, |(_, entry)| entry.id) {
+                    let (_, entry) = &mut lines.list[place];
+                    if entry.body != body {
+                        entry.body = body;
+                        entries.push(entry.clone());
+                    }
+                }
+            }
+        }
+        if !entries.is_empty() {
+            ctx.emit(AppEvent::Console { entries });
+        }
     }
 }
 
@@ -172,4 +205,18 @@ async fn clear(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
         .list
         .retain(|(space, _)| space != id);
     Ok(())
+}
+
+#[derive(Deserialize, TS)]
+struct SaveConsole {
+    path: PathBuf,
+    /// Các dòng đang hiện, ở dạng chữ.
+    text: String,
+}
+
+async fn save(_: Ctx, params: SaveConsole) -> Result<(), ApiError> {
+    let SaveConsole { path, text } = params;
+    tokio::fs::write(&path, text)
+        .await
+        .map_err(|error| ApiError::refused(format!("không ghi được {}: {error}", path.display())))
 }

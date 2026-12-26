@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 import { blankField } from '@/state/blank';
 import { fieldsAsText, rowsFromPaste } from './bulk';
 import styles from './FieldTable.module.css';
+import type { Flaw } from './flaws';
 import { useRows } from './rows';
 import { Cell, Table, TableRow } from './Table';
 import { TableSection } from './TableSection';
@@ -18,11 +19,18 @@ interface Props {
   names?: readonly string[];
   /** Gợi ý khi gõ giá trị của một tên. */
   valuesFor?: (name: string) => readonly string[] | undefined;
+  /** Chỗ hỏng trong tên và trong giá trị của một dòng đang bật. */
+  flawsOf?: (row: Field) => RowFlaws;
   /** Tên cố định và không thêm bớt được, như các đoạn `:id` của URL. */
   fixed?: boolean;
   multiline?: boolean;
   /** Phần nằm cạnh tiêu đề của bảng. */
   tools?: ReactNode;
+}
+
+export interface RowFlaws {
+  name: Flaw | null;
+  value: Flaw | null;
 }
 
 const COLUMNS = () => [t('Tên'), t('Giá trị'), t('Mô tả')];
@@ -43,6 +51,7 @@ function Rows({
   variables,
   names,
   valuesFor,
+  flawsOf,
   fixed = false,
   multiline = false,
 }: Props) {
@@ -54,58 +63,63 @@ function Rows({
   });
   return (
     <Table label={label} columns={COLUMNS()} onMove={fixed ? undefined : move}>
-      {list.map(({ key, row, extra }, index) => (
-        <TableRow
-          key={key}
-          index={index}
-          extra={extra}
-          name={row.name}
-          enabled={fixed ? undefined : row.enabled}
-          onToggle={(enabled) => update(index, { enabled })}
-          onRemove={fixed ? undefined : () => remove(index)}
-        >
-          <Cell>
-            <VariableField
-              plain
-              label={t('Tên, dòng {row}', { row: index + 1 })}
-              value={row.name}
-              onChange={(name) => update(index, { name })}
-              variables={variables}
-              suggestions={names}
-              placeholder={extra ? t('Tên') : undefined}
-              readOnly={fixed}
-              dim={!row.enabled}
-              onPasteText={(text) => {
-                const pasted = row.name ? null : rowsFromPaste(text);
-                if (pasted) insert(index, pasted);
-                return pasted !== null;
-              }}
-            />
-          </Cell>
-          <Cell>
-            <VariableField
-              plain
-              label={t('Giá trị, dòng {row}', { row: index + 1 })}
-              value={row.value ?? ''}
-              onChange={(value) => update(index, { value })}
-              variables={variables}
-              suggestions={valuesFor?.(row.name)}
-              placeholder={extra ? t('Giá trị') : undefined}
-              multiline={multiline}
-              dim={!row.enabled}
-            />
-          </Cell>
-          <Cell>
-            <input
-              className={styles.description}
-              aria-label={t('Mô tả, dòng {row}', { row: index + 1 })}
-              value={row.description}
-              placeholder={extra ? t('Mô tả') : undefined}
-              onChange={(event) => update(index, { description: event.target.value })}
-            />
-          </Cell>
-        </TableRow>
-      ))}
+      {list.map(({ key, row, extra }, index) => {
+        const flaws = row.enabled ? flawsOf?.(row) : undefined;
+        return (
+          <TableRow
+            key={key}
+            index={index}
+            extra={extra}
+            name={row.name}
+            enabled={fixed ? undefined : row.enabled}
+            onToggle={(enabled) => update(index, { enabled })}
+            onRemove={fixed ? undefined : () => remove(index)}
+          >
+            <Cell>
+              <VariableField
+                plain
+                label={t('Tên, dòng {row}', { row: index + 1 })}
+                value={row.name}
+                onChange={(name) => update(index, { name })}
+                variables={variables}
+                suggestions={names}
+                flaw={flaws?.name}
+                placeholder={extra ? t('Tên') : undefined}
+                readOnly={fixed}
+                dim={!row.enabled}
+                onPasteText={(text) => {
+                  const pasted = row.name ? null : rowsFromPaste(text);
+                  if (pasted) insert(index, pasted);
+                  return pasted !== null;
+                }}
+              />
+            </Cell>
+            <Cell>
+              <VariableField
+                plain
+                label={t('Giá trị, dòng {row}', { row: index + 1 })}
+                value={row.value ?? ''}
+                onChange={(value) => update(index, { value })}
+                variables={variables}
+                suggestions={valuesFor?.(row.name)}
+                flaw={flaws?.value}
+                placeholder={extra ? t('Giá trị') : undefined}
+                multiline={multiline}
+                dim={!row.enabled}
+              />
+            </Cell>
+            <Cell>
+              <input
+                className={styles.description}
+                aria-label={t('Mô tả, dòng {row}', { row: index + 1 })}
+                value={row.description}
+                placeholder={extra ? t('Mô tả') : undefined}
+                onChange={(event) => update(index, { description: event.target.value })}
+              />
+            </Cell>
+          </TableRow>
+        );
+      })}
     </Table>
   );
 }

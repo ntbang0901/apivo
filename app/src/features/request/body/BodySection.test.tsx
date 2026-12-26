@@ -58,6 +58,16 @@ describe('BodySection', () => {
     expect(text()).toBe('{"a":}');
   });
 
+  it('JSON chép từ chat bị hỏng thì có lời nhắc và sửa hộ được bằng một nút', async () => {
+    open({ type: 'json', text: '{\n  “tên”: “Bưởi”,\n}' });
+    expect(await screen.findByText(/JSON có 3 chỗ hỏng/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Tới dòng 2' }));
+    expect(document.activeElement).toHaveClass('cm-content');
+    await userEvent.click(screen.getByRole('button', { name: 'Sửa hộ' }));
+    expect(text()).toBe('{\n  "tên": "Bưởi"\n}');
+    await vi.waitFor(() => expect(screen.queryByText(/chỗ hỏng/)).toBeNull());
+  });
+
   it('không mời làm đẹp thứ chưa làm đẹp được', () => {
     open({ type: 'text', text: 'chào' });
     expect(screen.queryByRole('button', { name: 'Làm đẹp' })).not.toBeInTheDocument();

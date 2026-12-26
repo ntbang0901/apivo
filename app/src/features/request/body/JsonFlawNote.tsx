@@ -1,0 +1,85 @@
+import type { Extension } from '@codemirror/state';
+import { EditorView, ViewPlugin } from '@codemirror/view';
+import { type RefObject, useMemo, useState } from 'react';
+import { formatNumber, t } from '@/i18n';
+import { Button } from '@/ui/Button';
+import { Banner } from '@/ui/Notice';
+import { fixAll, flawsIn, jsonLint } from './jsonFlaws';
+
+interface Found {
+  count: number;
+  line: number;
+  at: number;
+}
+
+const DELAY = 400;
+const NEAR = 200;
+
+function look({ state, hasFocus }: EditorView): Found | null {
+  const { head } = state.selection.main;
+  // Vừa gõ dấu phẩy và sắp gõ phần tử tiếp theo thì dấu đó chưa phải là thừa.
+  const isTyping = (comma: number) =>
+    hasFocus && comma <= head && head < comma + NEAR && !state.sliceDoc(comma, head).trim();
+  const flaws = flawsIn(state.doc).filter(({ kind, to }) => kind !== 'comma' || !isTyping(to));
+  const [first] = flaws;
+  if (!first) return null;
+  return { count: flaws.length, line: state.doc.lineAt(first.from).number, at: first.from };
+}
+
+const watch = (report: (found: Found | null) => void): Extension =>
+  ViewPlugin.define((view) => {
+    let timer = 0;
+    const later = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => report(look(view)), DELAY);
+    };
+    later();
+    return {
+      update: (update) => {
+        if (update.docChanged || update.selectionSet || update.focusChanged) later();
+      },
+      destroy: () => clearTimeout(timer),
+    };
+  });
+
+/** Phần thêm cho khung soạn JSON, và những gì nó vừa tìm thấy. */
+export function useJsonFlaws(): { extension: Extension; found: Found | null } {
+  const [found, setFound] = useState<Found | null>(null);
+  const extension = useMemo(() => [jsonLint, watch(setFound)], []);
+  return { extension, found };
+}
+
+interface Props {
+  found: Found | null;
+  view: RefObject<EditorView | null>;
+}
+
+/** Vạch đỏ dưới chữ chỉ người rê chuột mới đọc được, nên còn có dải này. */
+export function JsonFlawNote({ found, view }: Props) {
+  if (!found) return null;
+  const { count, line, at } = found;
+  const show = () => {
+    view.current?.dispatch({
+      selection: { anchor: at },
+      effects: EditorView.scrollIntoView(at, { y: 'center' }),
+    });
+    view.current?.focus();
+  };
+  return (
+    <Banner
+      kind="warn"
+      actions={
+        <>
+          <Button size="sm" onClick={show}>
+            {t('Tới dòng {line}', { line: formatNumber(line) })}
+          </Button>
+          <Button size="sm" onClick={() => view.current && fixAll(view.current)}>
+            {t('Sửa hộ')}
+          </Button>
+        </>
+      }
+    >
+      {t('JSON có {count} chỗ hỏng: ngoặc cong, dấu phẩy thừa hoặc khoảng trắng lạ.', { count })}
+    </Banner>
+  );
+}

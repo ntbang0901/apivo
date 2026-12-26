@@ -8,6 +8,7 @@ import { useSends } from '@/state/send';
 import { activeItem, openNewRequest } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { NO_AUTH } from '../parts/authKinds';
+import { canFormat, format } from '../parts/formatting';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
 import { english as responseEnglish } from '../response/english';
@@ -16,7 +17,6 @@ import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersS
 import { NetworkSection } from '../response/sections/NetworkSection';
 import { TestsSection, useTestMark } from '../response/sections/TestsSection';
 import { BodySection } from './body/BodySection';
-import { canFormat, formatBody } from './body/format';
 import { hasBody } from './body/kinds';
 import { english } from './english';
 import { RequestEditor } from './RequestEditor';
@@ -72,18 +72,12 @@ export const request: Feature = {
     },
     {
       id: 'request.format',
-      title: () => t('Làm đẹp body'),
+      title: () => t('Làm đẹp phần đang soạn'),
       shortcut: 'Mod+B',
       icon: WandSparkles,
-      enabled: () => {
-        const doc = docOf(activeRequest() ?? '')?.doc;
-        return doc?.kind === 'request' && canFormat(doc.body);
-      },
+      enabled: canFormat,
       menu: ['request', 200],
-      run: () => {
-        const id = activeRequest();
-        if (id) return formatBody(id);
-      },
+      run: () => format(),
     },
     {
       id: 'request.cancel',
