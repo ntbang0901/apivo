@@ -75,6 +75,61 @@ pub enum ManageCommand {
     /// Kiểm tra file của workspace trước khi commit hay gộp
     #[command(help_template = HELP, override_usage = "s1post lint [CHỖ] [TÙY CHỌN]", after_help = LINT_EXAMPLES)]
     Lint(Box<LintArgs>),
+    /// Tìm request, collection, folder, environment, spec và workspace
+    #[command(help_template = HELP, override_usage = "s1post search [CHỮ] [TÙY CHỌN]", after_help = SEARCH_EXAMPLES)]
+    Search(Box<SearchArgs>),
+}
+
+#[derive(Args, Debug)]
+pub struct SearchArgs {
+    /// Chữ cần tìm ở mọi chỗ, không phân biệt hoa thường và dấu
+    #[arg(value_name = "CHỮ", help_heading = "Đối số")]
+    pub text: Option<String>,
+    /// Chỉ tìm loại này. Dùng được nhiều lần
+    #[arg(long, value_name = "LOẠI", help_heading = "Lọc")]
+    pub kind: Vec<SearchKind>,
+    /// Chỉ request dùng method này
+    #[arg(long, value_name = "METHOD", help_heading = "Lọc")]
+    pub method: Option<String>,
+    /// Chỉ mục có nhãn này
+    #[arg(long, value_name = "NHÃN", help_heading = "Lọc")]
+    pub tag: Option<String>,
+    /// Chỉ tìm trong collection hay folder này
+    #[arg(long = "in", value_name = "NƠI", help_heading = "Lọc")]
+    pub within: Option<String>,
+    /// Biểu thức trên các trường kind, name, method, url, tag, auth, collection, path, variable
+    #[arg(long, value_name = "BIỂU THỨC", help_heading = "Lọc")]
+    pub filter: Option<String>,
+    /// Phân biệt hoa thường
+    #[arg(long, help_heading = "Lọc")]
+    pub case: bool,
+    /// Chữ cần tìm là biểu thức chính quy
+    #[arg(long, help_heading = "Lọc")]
+    pub regex: bool,
+    /// Tìm trong mọi workspace app đã mở trên máy này
+    #[arg(long, help_heading = "Lọc", conflicts_with = "within")]
+    pub all_workspaces: bool,
+    /// Số kết quả nhiều nhất được in
+    #[arg(
+        long,
+        value_name = "SỐ",
+        default_value_t = 50,
+        help_heading = "In kết quả"
+    )]
+    pub limit: usize,
+    #[command(flatten)]
+    pub common: Common,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchKind {
+    Request,
+    Collection,
+    Folder,
+    Environment,
+    Workspace,
+    Spec,
 }
 
 #[derive(Args, Debug)]
@@ -133,6 +188,7 @@ impl ManageCommand {
             | Self::Request { common, .. }
             | Self::Example { common, .. } => common,
             Self::Lint(args) => &args.common,
+            Self::Search(args) => &args.common,
         }
     }
 }
@@ -584,3 +640,10 @@ Ví dụ:
   s1post lint
   s1post lint 'Cửa hàng' --fix
   s1post lint --format github";
+
+const SEARCH_EXAMPLES: &str = "\
+Ví dụ:
+  s1post search đơn
+  s1post search /api/v1 --kind request --method POST
+  s1post search --filter 'method IN (PUT, PATCH) AND tag != cũ' --json
+  s1post search thanh-toan --all-workspaces";

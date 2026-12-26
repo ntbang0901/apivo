@@ -2,6 +2,7 @@
 
 mod change;
 mod example;
+mod filter;
 mod find;
 mod input;
 mod items;
@@ -9,6 +10,7 @@ mod lint;
 mod out;
 mod safe;
 mod scripts;
+mod search;
 mod space;
 mod trash;
 mod variables;
@@ -25,6 +27,7 @@ pub async fn run(command: ManageCommand) -> Result<u8> {
     let out = Out::new(&common);
     let chosen = common.workspace.as_deref();
     match command {
+        ManageCommand::Search(args) => search::run(&args, &out),
         ManageCommand::Lint(args) => {
             // Đường dẫn gõ vào có thể nằm trong workspace khác thư mục đang đứng.
             let space = space::open(chosen, args.place.as_deref())?;
