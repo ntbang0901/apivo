@@ -24,9 +24,9 @@ impl Attempt {
         let invalid = |error: OAuthError| ApiError::refused(error.to_string());
         let redirect = Redirect::read(config.redirect_uri.as_deref()).map_err(invalid)?;
         let door = match &redirect {
-            Redirect::Local { host, port, path } => {
-                Some((port::open(host, *port).await?, path.clone()))
-            }
+            Redirect::Local {
+                host, port, path, ..
+            } => Some((port::open(host, *port).await?, path.clone())),
             Redirect::Remote(_) => None,
         };
         let port = door.as_ref().map_or(0, |(door, _)| door.port);

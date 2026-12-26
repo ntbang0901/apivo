@@ -18,6 +18,8 @@ pub enum Redirect {
         host: String,
         port: Option<u16>,
         path: String,
+        /// Địa chỉ như người dùng ghi. Nhà cung cấp so từng ký tự với địa chỉ đã đăng ký.
+        typed: String,
     },
     /// Địa chỉ của nơi khác, app không nghe được.
     Remote(String),
@@ -33,6 +35,7 @@ impl Redirect {
                 host: "127.0.0.1".into(),
                 port: None,
                 path: Self::PATH.into(),
+                typed: format!("http://127.0.0.1{}", Self::PATH),
             });
         };
         // Ứng dụng di động dùng địa chỉ kiểu `app:/xong`, không phải http.
@@ -48,21 +51,38 @@ impl Redirect {
         }
         Ok(Self::Local {
             host: host.to_owned(),
-            port: url.port(),
+            // `url` coi :80 như không ghi cổng.
+            port: url
+                .port()
+                .or_else(|| uri[..authority_end(uri)].ends_with(":80").then_some(80)),
             path: url.path().to_owned(),
+            typed: uri.to_owned(),
         })
     }
 
     /// Địa chỉ gửi cho nhà cung cấp. `port` là cổng app đang nghe.
     pub fn uri(&self, port: u16) -> String {
         match self {
-            Self::Remote(uri) => uri.clone(),
-            Self::Local { host, path, .. } if host.contains(':') => {
-                format!("http://[{host}]:{port}{path}")
+            Self::Remote(typed)
+            | Self::Local {
+                port: Some(_),
+                typed,
+                ..
+            } => typed.clone(),
+            Self::Local { typed, .. } => {
+                let (front, rest) = typed.split_at(authority_end(typed));
+                format!("{front}:{port}{rest}")
             }
-            Self::Local { host, path, .. } => format!("http://{host}:{port}{path}"),
         }
     }
+}
+
+/// Chỗ hết phần `http://máy:cổng`.
+fn authority_end(uri: &str) -> usize {
+    let start = uri.find("://").map_or(0, |at| at + 3);
+    uri[start..]
+        .find(['/', '?', '#'])
+        .map_or(uri.len(), |at| start + at)
 }
 
 /// Một lần đăng nhập đang chờ. Mỗi lần có `state` và verifier riêng.
@@ -304,10 +324,22 @@ mod tests {
             Redirect::Local {
                 host: "localhost".into(),
                 port: Some(3000),
-                path: "/a/b".into()
+                path: "/a/b".into(),
+                typed: "http://localhost:3000/a/b".into(),
             }
         );
         assert_eq!(local(Some("http://[::1]/x")).uri(5), "http://[::1]:5/x");
+        for typed in [
+            "http://localhost:3000",
+            "http://localhost:3000/xong?app=a#b",
+            "http://LOCALHOST:80/xong",
+        ] {
+            assert_eq!(local(Some(typed)).uri(1), typed);
+        }
+        assert_eq!(
+            local(Some("http://localhost?app=a")).uri(5),
+            "http://localhost:5?app=a"
+        );
         for far in ["https://localhost:3000/", "https://a.vn/xong", "app:/xong"] {
             assert_eq!(local(Some(far)), Redirect::Remote(far.into()));
         }
