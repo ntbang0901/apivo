@@ -68,9 +68,6 @@ impl Known {
         // Hai dạng này có thể đứng sát một dấu làm việc gỡ mã hóa hiểu sai, nên so thêm y nguyên.
         self.exact.add(quoted[1..quoted.len() - 1].into());
         let percent = utf8_percent_encode(secret, NON_ALPHANUMERIC).to_string();
-        if trust != Trust::WholeOnly && secret.is_ascii() && percent != secret {
-            self.fragments.add(&percent, trust == Trust::Sure);
-        }
         self.exact.add(percent.into());
         let mut plain = vec![];
         let mut at = 0;

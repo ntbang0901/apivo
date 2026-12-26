@@ -5,6 +5,8 @@
 
 use std::{collections::HashMap, ops::Range};
 
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+
 use super::fields::jumps;
 
 /// Đoạn ngắn hơn thế này thì không tính, vì trùng với chữ thường quá nhiều.
@@ -55,35 +57,43 @@ struct Common<'a> {
 impl Fragments {
     /// `is_sure` là người dùng đã nói đây là bí mật, không phải đoán theo tên ô.
     pub fn add(&mut self, secret: &str, is_sure: bool) {
-        for text in pieces(secret) {
-            let text = &text[..text.floor_char_boundary(LONGEST)];
-            let is_full = !is_sure && self.guessed >= MOST_GUESSED_GRAMS;
-            if text.len() <= SHORTEST || is_full {
+        for piece in pieces(secret) {
+            self.add_piece(piece, is_sure, false);
+            let percent = utf8_percent_encode(piece, NON_ALPHANUMERIC).to_string();
+            if piece.is_ascii() && percent != piece {
+                self.add_piece(&percent, is_sure, true);
+            }
+        }
+    }
+
+    fn add_piece(&mut self, text: &str, is_sure: bool, is_encoded: bool) {
+        let text = &text[..text.floor_char_boundary(LONGEST)];
+        let is_full = !is_sure && self.guessed >= MOST_GUESSED_GRAMS;
+        if text.len() <= SHORTEST || is_full {
+            return;
+        }
+        self.sieve.resize(1 << (SIEVE_BITS - 6), 0);
+        let holder = self.secrets.len();
+        for (at, gram) in text.as_bytes().windows(GRAM).enumerate() {
+            let Ok(gram) = <[u8; GRAM]>::try_from(gram) else {
+                continue;
+            };
+            // Chỗ không có "%" thì dạng chưa mã hóa đã xét rồi. Phần còn lại là dấu gạch của khóa PEM.
+            if is_encoded && !gram.contains(&b'%') || gram.iter().all(|byte| *byte == gram[0]) {
                 continue;
             }
-            self.sieve.resize(1 << (SIEVE_BITS - 6), 0);
-            let holder = self.secrets.len();
-            for (at, gram) in text.as_bytes().windows(GRAM).enumerate() {
-                let Ok(gram) = <[u8; GRAM]>::try_from(gram) else {
-                    continue;
-                };
-                // Những dấu gạch của khóa PEM.
-                if gram.iter().all(|byte| *byte == gram[0]) {
-                    continue;
-                }
-                let (word, bit) = sieve_place(gram);
-                self.sieve[word] |= bit;
-                let holders = self.grams.entry(gram).or_default();
-                if holders.len() < MOST_HOLDERS {
-                    holders.push((holder, at));
-                }
-                self.guessed += usize::from(!is_sure);
+            let (word, bit) = sieve_place(gram);
+            self.sieve[word] |= bit;
+            let holders = self.grams.entry(gram).or_default();
+            if holders.len() < MOST_HOLDERS {
+                holders.push((holder, at));
             }
-            self.secrets.push(Secret {
-                text: text.to_owned(),
-                may_be_prose: !is_sure && text.contains(char::is_whitespace),
-            });
+            self.guessed += usize::from(!is_sure);
         }
+        self.secrets.push(Secret {
+            text: text.to_owned(),
+            may_be_prose: !is_sure && text.contains(char::is_whitespace),
+        });
     }
 
     /// `known` là những chỗ đã biết phải che, xếp theo thứ tự.
@@ -249,6 +259,7 @@ mod tests {
             ("con ngựa đúng pin kẹp giấy", "ngựa đúng pin kẹp"),
             ("https://hooks.test/T0/Zx1Cv2Bn3Mq4We5", "1Cv2Bn3Mq4W"),
             ("postgres://an:Zx1Cv2Bn3Mq4@db.test/app", "x1Cv2Bn3Mq"),
+            ("Zx1+Cv2/Bn3=Mq4/We5", "v2%2FBn3%3DMq4"),
         ] {
             assert_eq!(found(&[(secret, true)], &format!("<{piece}>")), [piece]);
         }
