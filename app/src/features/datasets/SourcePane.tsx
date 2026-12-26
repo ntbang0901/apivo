@@ -2,7 +2,7 @@ import { FileCode2, FileInput, RefreshCw, Settings2, Trash2 } from 'lucide-react
 import { useEffect } from 'react';
 import type { DatasetDoc, SourceDoc, SourceShape } from '@/engine/api';
 import { call } from '@/engine/client';
-import { formatNumber, t } from '@/i18n';
+import { formatNumber, sentence, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
@@ -144,7 +144,7 @@ export function SourcePane({ id, doc, source }: Props) {
             </>
           }
         >
-          {shape.message}
+          {sentence(shape.message ?? '')}
         </Banner>
       )}
       {usable && run && (

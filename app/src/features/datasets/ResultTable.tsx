@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { type ReactNode, useMemo } from 'react';
 import { call } from '@/engine/client';
-import { formatNumber, t } from '@/i18n';
+import { formatNumber, sentence, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
@@ -81,7 +81,7 @@ export function ResultTable({ runKey, run, name, meanwhile }: Props) {
       </div>
       {trouble && (
         <Banner kind={trouble.kind === 'stopped' ? 'info' : 'error'}>
-          {trouble.kind === 'stopped' ? t('Đã dừng câu đang chạy.') : trouble.message}
+          {trouble.kind === 'stopped' ? t('Đã dừng câu đang chạy.') : sentence(trouble.message)}
         </Banner>
       )}
       {!running && run.truncated && (

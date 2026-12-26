@@ -56,6 +56,10 @@
   text-align: left;
 }
 
+.name svg {
+  flex: none;
+}
+
 .name span,
 .name em {
   overflow: hidden;
@@ -64,7 +68,7 @@
 }
 
 .name[data-problem='true'] {
-  color: var(--danger);
+  color: var(--error);
 }
 
 .mark {

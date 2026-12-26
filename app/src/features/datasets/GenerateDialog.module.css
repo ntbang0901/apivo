@@ -7,6 +7,10 @@
   font-size: var(--text-sm);
 }
 
+.presets button[aria-pressed='true'] {
+  background: var(--surface-3);
+}
+
 .columns {
   display: flex;
   flex-direction: column;

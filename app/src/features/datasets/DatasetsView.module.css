@@ -60,6 +60,11 @@
   text-align: left;
 }
 
+.name svg,
+.parts button svg {
+  flex: none;
+}
+
 .name span,
 .parts button span {
   overflow: hidden;

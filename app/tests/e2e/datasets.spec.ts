@@ -125,7 +125,7 @@ test('kéo CSV windows-1258 vào, ghép với một sheet Excel, xếp, lọc r�
   await drop(page, 'sales.xlsx', [...(await readFile(SHEETS))]);
   await expect(dialog(page).getByRole('table')).toContainText('1500');
   await dialog(page).getByRole('button', { name: 'Thêm nguồn' }).click();
-  await expect(part(page, /sales/)).toBeVisible();
+  await expect(part(page, 'sales')).toBeVisible();
 
   await button(page, 'Câu SQL mới').click();
   await run(
@@ -306,7 +306,7 @@ test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều 
   await expect(grid(page)).toContainText('Thước kẻ');
 
   await rm(data);
-  await expect(page.getByText(/không thấy file datasets\/files\/kho\.csv/).first()).toBeVisible();
+  await expect(page.getByText(/không thấy file datasets\/files\/kho\.csv/i).first()).toBeVisible();
   await writeFile(data, 'ma,ten\n1,Cục tẩy\n');
   await expect(grid(page)).toContainText('Cục tẩy');
 
