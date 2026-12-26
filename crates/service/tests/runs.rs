@@ -453,11 +453,16 @@ async fn a_bad_data_file_is_refused_before_anything_is_sent() {
         .fails("run.data", json!({ "path": "không-có.csv" }))
         .await;
     assert!(
-        error.message.contains("không đọc được"),
+        error.message.contains("không thấy file không-có.csv"),
         "{}",
         error.message
     );
     assert!(server.requests().is_empty());
+
+    fs::write(bench.root().join("lệch.csv"), "a,b\n1,2\n3,4,5\n6\n").unwrap();
+    let data = bench.call("run.data", json!({ "path": "lệch.csv" })).await;
+    assert_eq!(data["uneven"], json!({ "first": 3, "count": 2 }));
+    assert_eq!(data["total"], 3);
 }
 
 #[tokio::test]

@@ -42,10 +42,15 @@
   white-space: nowrap;
 }
 
-.problem {
+.problem,
+.warning {
   color: var(--error);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
+}
+
+.warning {
+  color: var(--warn);
 }
 
 .more {

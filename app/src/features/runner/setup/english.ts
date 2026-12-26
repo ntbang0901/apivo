@@ -37,6 +37,8 @@ export const setupEnglish: Dictionary = {
   'File có {total} dòng, các vòng sau đó dùng lại dòng cuối.':
     'The file has {total} {total:row|rows}, later iterations reuse the last one.',
   '{rows} dòng, {columns} cột': '{rows} {rows:row|rows}, {columns} {columns:column|columns}',
+  '{count} dòng có số ô khác số cột, đầu tiên là dòng {first}. Ô thừa bị bỏ, ô thiếu thì không có biến.':
+    "{count} {count:line has|lines have} a different number of cells than the header, starting with line {first}. Extra cells are dropped, and missing cells don't become variables.",
   'Xem cả bảng': 'Show the whole table',
   '{path}, {count} dòng đầu trong {total} dòng': '{path}, first {count} of {total} rows',
   'Các dòng của file': 'Rows of the file',

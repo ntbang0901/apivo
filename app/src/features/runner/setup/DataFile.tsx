@@ -75,6 +75,14 @@ export function DataFile({ tab }: { tab: string }) {
             {sentence(problem)}
           </p>
         )}
+        {value?.uneven && (
+          <p role="status" className={styles.warning}>
+            {t(
+              '{count} dòng có số ô khác số cột, đầu tiên là dòng {first}. Ô thừa bị bỏ, ô thiếu thì không có biến.',
+              value.uneven,
+            )}
+          </p>
+        )}
         {value && <Preview data={value} />}
       </div>
       <NumberField

@@ -43,6 +43,27 @@ pub fn parse_rows(text: &[u8], format: RowFormat) -> Result<Vec<Scope>, ModelErr
     }
 }
 
+/// Số thứ tự của những dòng CSV có số ô khác số cột, thường vì một ô có dấu phẩy mà thiếu nháy.
+/// [`parse_rows`] vẫn đọc chúng như Newman: bỏ ô thừa, và không có biến cho ô thiếu.
+pub fn uneven_lines(text: &[u8]) -> Result<Vec<usize>, ModelError> {
+    let text = decode(text)?;
+    let mut lines = CsvReader {
+        rest: &text,
+        line: 1,
+    };
+    let width = lines.next_row()?.map_or(0, |header| header.len());
+    let mut uneven = vec![];
+    loop {
+        let line = lines.line;
+        let Some(cells) = lines.next_row()? else {
+            return Ok(uneven);
+        };
+        if cells.len() != width {
+            uneven.push(line);
+        }
+    }
+}
+
 fn read_json(value: &Value) -> Result<Vec<Scope>, ModelError> {
     let Value::Array(items) = value else {
         return Err(ModelError::Shape(

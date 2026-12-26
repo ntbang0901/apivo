@@ -65,8 +65,8 @@ export function Detail({ tab, loaded, row }: Props) {
           {status !== null && (
             <>
               <StatusBadge status={status} />
-              <span>{formatMs(elapsed)}</span>
-              <span>{formatBytes(size)}</span>
+              <span className={styles.time}>{formatMs(elapsed)}</span>
+              <span className={styles.size}>{formatBytes(size)}</span>
             </>
           )}
         </div>

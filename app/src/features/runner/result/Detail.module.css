@@ -2,7 +2,9 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
+  container-type: inline-size;
 }
 
 .head {
@@ -32,6 +34,19 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Danh sách bên cạnh đã có hai số này, còn tên và các nút thì không được mất. */
+@container (max-width: 520px) {
+  .size {
+    display: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .time {
+    display: none;
+  }
 }
 
 .content {

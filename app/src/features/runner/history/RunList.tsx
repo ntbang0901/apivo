@@ -49,7 +49,13 @@ export function RunList({ within }: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: như trên
   const rows = useMemo(() => arrange(all, wanted), [all, wanted, nodes]);
   if (!list) return <Waiting />;
-  if (!all.length) return <Nothing />;
+  if (!all.length) {
+    return (
+      <div className={styles.page}>
+        <Nothing />
+      </div>
+    );
+  }
 
   // Dòng đang bị lọc mất thì không được xóa theo.
   const chosen = rows.filter(({ id }) => picked.has(id)).map(({ id }) => id);
@@ -204,7 +210,7 @@ function Entry({ entry, today, inside }: EntryProps) {
           total: formatNumber(counts.planned),
         })}
       </span>
-      <span className={styles.number}>{formatMs(elapsed)}</span>
+      <span className={styles.number}>{state !== 'running' && formatMs(elapsed)}</span>
     </>
   );
 }

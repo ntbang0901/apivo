@@ -1540,7 +1540,11 @@ path: string, columns: Array<string>,
 /**
  * Những dòng đầu, mỗi ô một giá trị theo `columns`. `null` là dòng đó không có ô này.
  */
-rows: Array<Array<JsonValue | null>>, total: number, };
+rows: Array<Array<JsonValue | null>>, total: number, 
+/**
+ * Dòng CSV đầu tiên có số ô khác số cột, và có bao nhiêu dòng như vậy.
+ */
+uneven: UnevenLines | null, };
 
 /**
  * Một lần chạy trong danh sách.
@@ -2324,6 +2328,8 @@ export type TreeView = {
 collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
 
 export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, };
+
+export type UnevenLines = { first: number, count: number, };
 
 export type UpdateWorkspace = { 
 /**
