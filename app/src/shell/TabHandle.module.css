@@ -3,8 +3,9 @@
 }
 
 .pinned {
+  flex-shrink: 0;
   min-width: 0;
-  max-width: 132px;
+  max-width: 116px;
 }
 
 .about {

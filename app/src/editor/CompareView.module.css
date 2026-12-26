@@ -21,6 +21,11 @@
   padding: 6px 12px;
 }
 
+.sides,
+.sides :global(.cm-mergeView) {
+  display: grid;
+}
+
 .sides {
   flex: 1;
   min-height: 0;
@@ -31,17 +36,18 @@
   border-left: 1px solid var(--border);
 }
 
-.sides :global(.cm-merge-a .cm-changedLine) {
-  background: var(--error-soft);
+/* Hai bản ngang hàng nhau. Đỏ và xanh sẽ khiến người dùng tưởng một bên là sai. */
+.sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedLine) {
+  background: var(--accent-soft);
 }
 
-.sides :global(.cm-merge-b .cm-changedLine) {
-  background: var(--ok-soft);
+.sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedLineGutter) {
+  background: var(--accent);
 }
 
-.sides :global(.cm-changedText) {
+.sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedText) {
   border-radius: 2px;
-  background: color-mix(in srgb, var(--warn) 28%, transparent);
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 .sides :global(.cm-collapsedLines) {

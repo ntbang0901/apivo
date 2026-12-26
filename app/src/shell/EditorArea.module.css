@@ -23,10 +23,9 @@
   min-width: 0;
   height: 100%;
   overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.list::-webkit-scrollbar {
+.area:not(.wrap) .list::-webkit-scrollbar {
   display: none;
 }
 
@@ -38,7 +37,9 @@
 .wrap .list {
   flex-wrap: wrap;
   height: auto;
-  overflow: visible;
+  /* Quá ba hàng thì cuộn, không thì hàng tab lấn hết chỗ của request. */
+  max-height: 108px;
+  overflow: hidden auto;
 }
 
 .wrap .toolbar {
@@ -52,7 +53,7 @@
   flex: 0 1 auto;
   align-items: center;
   gap: 6px;
-  min-width: 92px;
+  min-width: 148px;
   max-width: 230px;
   height: 36px;
   padding: 0 4px 0 10px;

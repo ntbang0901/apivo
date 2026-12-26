@@ -11,6 +11,8 @@
 }
 
 .option {
+  --twin: none;
+
   display: flex;
   flex: 1;
   align-items: center;

@@ -52,8 +52,8 @@ export function ItemLabel({ tab }: { tab: TabData }) {
       {hasIcon && icon}
       <span className={styles.name}>
         {nameOf({ id, name: open ? shownName(open) : (node?.name ?? '') })}
-        {place && <span className={styles.place}>{place}</span>}
       </span>
+      {place && <span className={styles.place}>{place}</span>}
     </>
   );
 }
