@@ -314,12 +314,15 @@ interface MarkedProps {
   masked: boolean;
 }
 
+const OPEN_NAME = /\{\{[^{}]*$/;
+
 function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
   const anchor = caret === null ? null : <span ref={mark} key="caret" />;
-  const hide = (part: string, from: number) => {
+  const hide = (part: string, from: number, isTyped = false) => {
     if (!masked || !part) return part;
-    // Tên biến đang gõ dở chưa đóng ngoặc vẫn phải đọc được.
-    const open = part.indexOf('{{');
+    // Tên biến đang gõ ngay trước con trỏ thì phải đọc được. Lúc khác, hai ngoặc nhọn không đóng
+    // cũng chỉ là vài ký tự của mật khẩu.
+    const open = isTyped ? part.search(OPEN_NAME) : -1;
     const end = open < 0 ? part.length : open;
     return [
       <span key={`che ${from}`} className={styles.masked}>
@@ -345,7 +348,7 @@ function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
     }
     if (caret === null || caret < from || caret > from + part.length) return hide(part, from);
     const before = part.slice(0, caret - from);
-    return [hide(before, from), anchor, hide(part.slice(caret - from), caret)];
+    return [hide(before, from, true), anchor, hide(part.slice(caret - from), caret)];
   });
   return (
     <>

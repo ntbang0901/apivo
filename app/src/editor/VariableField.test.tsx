@@ -110,7 +110,30 @@ describe('ô nhập bí mật', () => {
     expect(shown('a{{host}}b')).toEqual(['a', 'b']);
   });
 
-  it('tên biến đang gõ dở thì chưa che', () => {
-    expect(shown('x {{ho')).toEqual(['x ']);
+  it('tên biến đang gõ dở thì chưa che, gõ xong đi chỗ khác mà chưa đóng ngoặc thì che', async () => {
+    function Secret() {
+      const [value, setValue] = useState('');
+      return (
+        <VariableField
+          label="Token"
+          value={value}
+          onChange={setValue}
+          variables={[host]}
+          masked
+        />
+      );
+    }
+    const { container } = render(<Secret />);
+    const masked = () =>
+      [...container.querySelectorAll('[class*="masked"]')].map((one) => one.textContent).join('|');
+    const field = screen.getByRole('combobox', { name: 'Token' });
+    await userEvent.type(field, 'x {{{{ho');
+    expect(masked()).toBe('x ');
+    await userEvent.click(document.body);
+    expect(masked()).toBe('x {{ho');
+  });
+
+  it('mật khẩu có hai ngoặc nhọn không đóng vẫn bị che', () => {
+    expect(shown('P{{ssw0rd')).toEqual(['P{{ssw0rd']);
   });
 });
