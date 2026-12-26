@@ -28,6 +28,8 @@ export function TextDialog({ title, text, onClose }: Props) {
   );
 }
 
+/** Xa hơn thế này thì JavaScript không viết ra được ngày. */
+const FURTHEST = 8.64e15;
 const WHEN: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium' };
 const TIMES: Record<string, () => string> = {
   iat: () => t('Cấp lúc'),
@@ -60,7 +62,8 @@ export function JwtDialog({
         {Object.entries(TIMES).map(([key, name]) => {
           const at = payload[key];
           return (
-            typeof at === 'number' && (
+            typeof at === 'number' &&
+            Math.abs(at * 1000) <= FURTHEST && (
               <div key={key} className={styles.time}>
                 <span>{name()}</span>
                 <span className="selectable">{formatDate(at * 1000, WHEN)}</span>
