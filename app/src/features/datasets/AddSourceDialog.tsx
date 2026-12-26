@@ -15,7 +15,6 @@ import { toastError } from '@/ui/toast';
 import styles from './AddSourceDialog.module.css';
 import {
   COPIED,
-  change,
   createDataset,
   freeSourceName,
   freeViewName,
@@ -23,6 +22,7 @@ import {
   openDataset,
 } from './actions';
 import { PreviewTable } from './PreviewTable';
+import { change } from './parts';
 import { inWorkspace } from './paths';
 import { ReadOptionFields } from './ReadOptionFields';
 import { sqlName } from './sql';
@@ -107,18 +107,15 @@ function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props)
         query: `SELECT * FROM ${sqlName(source.name)}`,
       });
       if (dataset) {
-        let part = source.id;
-        const added = await change(dataset, (doc) => {
-          const sources = [...doc.sources, source];
-          if (!stay) return { sources };
-          const all = t('Mọi dòng của {name}', { name: source.name });
-          const view = allRows(freeViewName(all, namesIn(doc)));
-          part = view.id;
-          return { sources, views: [...doc.views, view] };
-        });
+        const wanted = t('Mọi dòng của {name}', { name: source.name });
+        const view = stay ? allRows(freeViewName(wanted, [...taken, source.name])) : null;
+        const added = await change(dataset, ({ sources, views }) => ({
+          sources: [...sources, source],
+          views: view ? [...views, view] : views,
+        }));
         if (added) {
           if (!stay) openDataset(dataset, { kind: 'source', id: source.id });
-          close({ dataset, part });
+          close({ dataset, part: view?.id ?? source.id });
         }
         return;
       }

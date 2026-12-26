@@ -1,24 +1,25 @@
 import { FileCode2, FileInput, RefreshCw, Settings2, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { DatasetDoc, SourceDoc, SourceShape } from '@/engine/api';
-import { call, errorMessage } from '@/engine/client';
+import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
+import { confirm } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
-import { toastError } from '@/ui/toast';
 import { attempt } from '../parts/items';
-import { change, keptPath, pickDataFile, removePart, renamePart } from './actions';
+import { keptPath, pickDataFile } from './actions';
 import { EarlyRows } from './EarlyRows';
 import { readShape } from './follow';
 import { InlineName } from './InlineName';
+import { change, removePart, renamePart } from './parts';
 import { editReading } from './ReadDialog';
 import { ResultTable } from './ResultTable';
-import { runQuery } from './run';
+import { reloadSource, runQuery } from './run';
 import styles from './SourcePane.module.css';
 import { sqlName } from './sql';
-import { fillSource, pick, runKey, useDatasets, writeDraft } from './state';
+import { draftOf, pick, runKey, useDatasets, writeDraft } from './state';
 import { rowCount } from './words';
 
 interface Props {
@@ -27,13 +28,15 @@ interface Props {
   source: SourceDoc;
 }
 
+/** Câu mở đầu khi bấm "Viết SQL", để có ngay thứ chạy được mà sửa tiếp. */
+const starterOf = ({ name }: SourceDoc) => `SELECT * FROM ${sqlName(name)}\nLIMIT 100`;
+
 /** Thông tin và dữ liệu của một nguồn. */
 export function SourcePane({ id, doc, source }: Props) {
   const part = { kind: 'source' as const, id: source.id };
   const key = runKey(id, part);
   const run = useDatasets(({ runs }) => runs[key]);
   const shape = useDatasets(({ shapes }) => shapes[id]?.[source.id]);
-  const [reloading, setReloading] = useState(false);
   const read = JSON.stringify(source);
   const usable = shape === undefined || shape.status === 'ready' || shape.status === 'notLoaded';
   // biome-ignore lint/correctness/useExhaustiveDependencies: nạp lại khi cách đọc hay file đổi
@@ -44,18 +47,6 @@ export function SourcePane({ id, doc, source }: Props) {
     }
   }, [key, read, usable]);
 
-  const reload = async () => {
-    setReloading(true);
-    try {
-      const job = crypto.randomUUID();
-      fillSource(id, await call('dataset.load', { id, doc, source: source.id, fresh: true, job }));
-      await runQuery(id, key, { view: source.id }, [], read);
-    } catch (error) {
-      toastError(t('Chưa nạp lại được'), errorMessage(error));
-    } finally {
-      setReloading(false);
-    }
-  };
   const trust = async () => {
     const done = await attempt(t('Chưa cho đọc được'), () =>
       call('dataset.trust', { path: source.path }),
@@ -73,8 +64,19 @@ export function SourcePane({ id, doc, source }: Props) {
     }));
     await readShape(id);
   };
-  const query = () => {
-    writeDraft(id, `SELECT * FROM ${sqlName(source.name)}\nLIMIT 100`);
+  const query = async () => {
+    const typed = draftOf(id).trim();
+    const isTyped = typed && !doc.sources.some((one) => starterOf(one) === typed);
+    if (isTyped) {
+      const sure = await confirm({
+        title: t('Thay câu chưa lưu?'),
+        message: t('Câu SQL đang viết dở sẽ mất. Muốn giữ thì lưu nó thành view trước.'),
+        confirmLabel: t('Thay câu'),
+        danger: true,
+      });
+      if (!sure) return;
+    }
+    writeDraft(id, starterOf(source));
     pick(id, { kind: 'draft' });
   };
 
@@ -86,16 +88,26 @@ export function SourcePane({ id, doc, source }: Props) {
           value={source.name}
           onRename={(name) => void renamePart(id, 'source', source.id, name)}
         />
-        <Button size="sm" icon={FileCode2} onClick={query}>
+        <Button size="sm" icon={FileCode2} onClick={() => void query()}>
           {t('Viết SQL')}
         </Button>
-        <Button size="sm" icon={RefreshCw} busy={reloading} onClick={() => void reload()}>
+        <Button
+          size="sm"
+          icon={RefreshCw}
+          disabled={!usable || run?.running}
+          onClick={() => void reloadSource(id, source, read)}
+        >
           {t('Nạp lại')}
         </Button>
         <Button size="sm" icon={FileInput} onClick={() => void replace()}>
           {t('Thay file…')}
         </Button>
-        <Button size="sm" icon={Settings2} onClick={() => void editReading(id, source)}>
+        <Button
+          size="sm"
+          icon={Settings2}
+          disabled={shape?.status === 'untrusted'}
+          onClick={() => void editReading(id, source)}
+        >
           {t('Cách đọc…')}
         </Button>
         <Button size="sm" icon={Trash2} onClick={() => void removePart(id, 'source', source.id)}>

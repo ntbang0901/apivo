@@ -13,9 +13,10 @@ import { Select } from '@/ui/Select';
 import { Field, TextField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
 import styles from './AddSourceDialog.module.css';
-import { change, createDataset, freeSourceName, namesIn, openDataset } from './actions';
+import { createDataset, freeSourceName, namesIn, openDataset } from './actions';
 import { FORMATS, tellWritten } from './formats';
 import own from './GenerateDialog.module.css';
+import { change } from './parts';
 import { presets } from './presets';
 
 const MOST = 1_000_000;

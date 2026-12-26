@@ -107,7 +107,6 @@ export const english: Dictionary = {
   'Đã dừng câu đang chạy.': 'The query was stopped.',
   'Bảng chỉ giữ một triệu dòng đầu. Xuất ra file thì đủ.':
     'The table keeps only the first million rows. Exporting writes all of them.',
-  'Chưa nạp lại được': "Couldn't reload",
   'Chưa cho đọc được': "Couldn't allow the file",
   'Chưa thay được file': "Couldn't replace the file",
   'Thay file…': 'Replace file…',
@@ -152,5 +151,15 @@ export const english: Dictionary = {
   'Phần YAML vừa gõ chưa được ghi vào file.': "The YAML you typed hasn't been written to the file.",
   'Dataset đã xóa': 'Deleted dataset',
   'Đổi tên view': 'Rename view',
+  'Đổi tên nguồn': 'Rename source',
+  'Bỏ câu này': 'Discard this query',
+  'Đã bỏ câu chưa lưu': 'Discarded the unsaved query',
+  'Thay câu chưa lưu?': 'Replace the unsaved query?',
+  'Câu SQL đang viết dở sẽ mất. Muốn giữ thì lưu nó thành view trước.':
+    'The query you were writing will be lost. To keep it, save it as a view first.',
+  'Thay câu': 'Replace',
+  'Xóa dataset “{name}”?': 'Delete dataset “{name}”?',
+  'Những cách chạy này đang lấy dữ liệu từ nó: {runs}.':
+    'These saved runs read data from it: {runs}.',
   'Chép cả dòng dạng JSON': 'Copy row as JSON',
 };

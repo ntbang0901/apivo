@@ -13,20 +13,20 @@ import {
 import { useEffect } from 'react';
 import { t } from '@/i18n';
 import { SidebarFrame } from '@/shell/SidebarFrame';
-import { openDoc, useDocs } from '@/state/docs';
+import { docOf, openDoc } from '@/state/docs';
 import { useTabs } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { ContextMenu, Menu, type MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
-import { duplicateItems, removeItems, rename, revealFile } from '../parts/items';
-import { newFromFile, openDataset, useSample } from './actions';
+import { duplicateItems, rename, revealFile } from '../parts/items';
+import { addFile, newFromFile, openDataset, useSample } from './actions';
 import { askName } from './askName';
-import { addFile } from './DatasetEditor';
 import styles from './DatasetsView.module.css';
 import { readBroken } from './follow';
 import { openGenerate } from './GenerateDialog';
-import { useDatasets } from './state';
+import { removeDataset } from './parts';
+import { useDatasets, usePicked } from './state';
 import { openYaml } from './yaml';
 
 const ways = (): MenuEntry[] => [
@@ -93,7 +93,7 @@ function Row({ id }: { id: string }) {
       (shape) => shape.status !== 'ready' && shape.status !== 'notLoaded',
     ),
   );
-  const picked = useDatasets((state) => state.picked[id]);
+  const picked = usePicked(id);
   const lost = useDatasets((state) => state.lost[id]);
   if (!node) return null;
   const problem = node.problem?.message;
@@ -106,8 +106,7 @@ function Row({ id }: { id: string }) {
   const add = async () => {
     openDataset(id);
     await openDoc(id);
-    const doc = useDocs.getState().docs[id]?.doc;
-    if (doc?.kind === 'dataset') await addFile(id);
+    if (docOf(id)) await addFile(id);
   };
   const menu = (): MenuEntry[] => [
     { label: t('Mở'), onSelect: () => openDataset(id) },
@@ -118,7 +117,7 @@ function Row({ id }: { id: string }) {
     !problem && { label: t('Nhân bản'), onSelect: () => void duplicateItems([id]) },
     { label: t('Hiện file'), onSelect: () => void revealFile(id) },
     '-',
-    { label: t('Xóa'), danger: true, onSelect: () => void removeItems([id]) },
+    { label: t('Xóa'), danger: true, onSelect: () => void removeDataset(id) },
   ];
   return (
     <li>
@@ -166,10 +165,7 @@ function Row({ id }: { id: string }) {
               <button
                 type="button"
                 aria-current={
-                  active &&
-                  picked?.kind !== 'draft' &&
-                  picked !== undefined &&
-                  picked.id === part.id
+                  active && picked !== null && picked.kind !== 'draft' && picked.id === part.id
                 }
                 onClick={() => openDataset(id, { kind: part.kind, id: part.id })}
               >

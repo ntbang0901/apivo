@@ -1,0 +1,91 @@
+.list {
+  flex: none;
+  width: 200px;
+  overflow: auto;
+  padding: 4px;
+  border-right: 1px solid var(--border);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 0 8px;
+}
+
+.heading h3 {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.row[data-current='true'] {
+  background: var(--surface-3);
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 0 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.name span,
+.name em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name[data-problem='true'] {
+  color: var(--danger);
+}
+
+.mark {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--text-xs);
+}
+
+.more {
+  opacity: 0;
+}
+
+.row:hover .more,
+.row:focus-within .more,
+.row[data-current='true'] .more,
+.more[aria-expanded='true'] {
+  opacity: 1;
+}
+
+@container (width < 620px) {
+  .list {
+    width: 140px;
+  }
+}

@@ -12,7 +12,7 @@ import { exportResult } from './actions';
 import { FORMATS } from './formats';
 import styles from './ResultTable.module.css';
 import { cancelRun } from './run';
-import { markTruncated, type Run } from './state';
+import { markTruncated, type Run, rowsOf } from './state';
 
 const cellText = (value: unknown): string | null =>
   value === null ? null : typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -23,7 +23,7 @@ function sourceOf(key: string, result: string, columns: { name: string }[]): Tab
     key: result,
     load: async (from, count, order) => {
       const page = await call('dataset.rows', { result, from, count, ...order });
-      if (page.truncated) markTruncated(key);
+      if (page.truncated) markTruncated(key, result);
       return page;
     },
     row: async (index) => (await row(index)).map(cellText),
@@ -44,9 +44,11 @@ interface Props {
 }
 
 export function ResultTable({ runKey, run, name, meanwhile }: Props) {
-  const { result, columns, running, trouble, loading } = run;
+  const { running, trouble, loading } = run;
+  const shown = rowsOf(run);
+  const { result, columns } = shown ?? {};
   const source = useMemo(
-    () => result && sourceOf(runKey, result, columns),
+    () => result && columns && sourceOf(runKey, result, columns),
     [runKey, result, columns],
   );
   return (
@@ -71,7 +73,7 @@ export function ResultTable({ runKey, run, name, meanwhile }: Props) {
             </Button>
           </>
         ) : (
-          result &&
+          run.result &&
           run.elapsed !== undefined && (
             <span>{t('Chạy trong {ms} ms', { ms: formatNumber(Math.round(run.elapsed)) })}</span>
           )
@@ -90,7 +92,7 @@ export function ResultTable({ runKey, run, name, meanwhile }: Props) {
         <VirtualTable
           key={result}
           source={source}
-          grown={run.rows}
+          grown={shown?.rows ?? 0}
           tools={
             <Menu
               align="end"

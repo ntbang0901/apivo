@@ -10,17 +10,19 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { editDoc, useDocs } from '@/state/docs';
 import { useActiveEnvironment, useVariables } from '@/state/variables';
+import { VAULT } from '@/state/vault';
 import { Button } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { TextField } from '@/ui/TextField';
 import { attempt } from '../parts/items';
-import { freeViewName, namesIn, saveView } from './actions';
+import { freeViewName, namesIn } from './actions';
 import { askName } from './askName';
+import { saveView } from './parts';
 import styles from './QueryPane.module.css';
 import { ResultTable } from './ResultTable';
 import { runQuery } from './run';
 import { countPlaceholders, offsetOf, sqlCompletions, type Table } from './sql';
-import { type Picked, runKey, useDatasets, writeDraft } from './state';
+import { type Picked, runKey, useDatasets, useDraft, writeDraft } from './state';
 
 const CHECK_AFTER = 600;
 
@@ -33,8 +35,8 @@ interface Props {
 /** Ô SQL ở trên, kết quả ở dưới. */
 export function QueryPane({ id, doc, part }: Props) {
   const view = part.kind === 'view' ? doc.views.find((one) => one.id === part.id) : undefined;
-  const draft = useDatasets(({ drafts }) => drafts[id]);
-  const sql = view?.query ?? draft ?? '';
+  const draft = useDraft(id);
+  const sql = view?.query ?? draft;
   const key = runKey(id, part);
   const run = useDatasets(({ runs }) => runs[key]);
   const shapes = useDatasets(({ shapes }) => shapes[id]);
@@ -45,8 +47,12 @@ export function QueryPane({ id, doc, part }: Props) {
       : undefined;
   });
   const visible = useVariables(id);
-  // SQL chỉ thay biến, không thay tên dataset.
-  const variables = useMemo(() => visible.filter(({ origin }) => origin !== 'dataset'), [visible]);
+  // SQL chỉ thay biến, không thay tên dataset và không đọc thẳng từ két.
+  const variables = useMemo(
+    () =>
+      visible.filter(({ origin, name }) => origin !== 'dataset' && !name.startsWith(`${VAULT}:`)),
+    [visible],
+  );
   const environment = useActiveEnvironment();
   const [params, setParams] = useState<string[]>(run?.params ?? []);
   const wanted = useMemo(() => countPlaceholders(sql), [sql]);
@@ -135,7 +141,7 @@ export function QueryPane({ id, doc, part }: Props) {
   const keep = async () => {
     const taken = namesIn(doc);
     const name = await askName(t('Lưu thành view mới'), freeViewName(t('View mới'), taken), taken);
-    if (name) await saveView(id, name, sql);
+    if (name) await saveView(id, name, sql, part);
   };
 
   return (

@@ -1,9 +1,17 @@
 import { create } from 'zustand';
 import type { DatasetShape, DatasetTrouble, DatasetWhat, SourceShape } from '@/engine/api';
+import { recall, remember, useMemory } from '@/state/memory';
 
 /** Phần đang xem trong tab của một dataset. `draft` là câu SQL chưa thành view. */
 export type Picked =
   { kind: 'source'; id: string } | { kind: 'view'; id: string } | { kind: 'draft' };
+
+/** Những dòng đang đọc được. */
+interface Rows {
+  result: string;
+  columns: { name: string; kind: string }[];
+  rows: number;
+}
 
 export interface Run {
   job: string;
@@ -16,6 +24,8 @@ export interface Run {
   result?: string | undefined;
   columns: { name: string; kind: string }[];
   rows: number;
+  /** Kết quả của lần chạy trước, còn trên màn hình cho tới khi lần này có dòng đầu tiên. */
+  before?: Rows | undefined;
   elapsed?: number | undefined;
   trouble?: DatasetTrouble | undefined;
   /** Nguồn đang được nạp. */
@@ -25,8 +35,6 @@ export interface Run {
 }
 
 interface State {
-  picked: Record<string, Picked>;
-  drafts: Record<string, string>;
   /** Tình trạng từng nguồn của mỗi dataset đã xem. */
   shapes: Record<string, Record<string, SourceShape>>;
   /** Theo `runKey`. */
@@ -38,8 +46,6 @@ interface State {
 }
 
 export const useDatasets = create<State>(() => ({
-  picked: {},
-  drafts: {},
   shapes: {},
   runs: {},
   unfolded: {},
@@ -49,11 +55,25 @@ export const useDatasets = create<State>(() => ({
 export const runKey = (dataset: string, part: Picked): string =>
   `${dataset}/${part.kind === 'draft' ? 'draft' : part.id}`;
 
-export const pick = (dataset: string, part: Picked): void =>
-  useDatasets.setState(({ picked }) => ({ picked: { ...picked, [dataset]: part } }));
+const pickedKey = (dataset: string) => `dataset part ${dataset}`;
+const draftKey = (dataset: string) => `dataset sql ${dataset}`;
+
+export const usePicked = (dataset: string): Picked | null =>
+  useMemory<Picked | null>(pickedKey(dataset), null)[0];
+
+export const pick = (dataset: string, part: Picked): void => remember(pickedKey(dataset), part);
+
+/** Câu chưa thành view cũng là chữ người dùng gõ, nên tải lại app vẫn còn. */
+export const useDraft = (dataset: string): string => useMemory(draftKey(dataset), '')[0];
+
+export const draftOf = (dataset: string): string => recall(draftKey(dataset), '');
 
 export const writeDraft = (dataset: string, sql: string): void =>
-  useDatasets.setState(({ drafts }) => ({ drafts: { ...drafts, [dataset]: sql } }));
+  remember(draftKey(dataset), sql || null);
+
+/** Kết quả đang nằm trên màn hình, của lần này hoặc của lần trước. */
+export const rowsOf = ({ result, columns, rows, before }: Run): Rows | undefined =>
+  result ? { result, columns, rows } : before;
 
 /** Câu vừa thành view thì kết quả đang xem đi theo nó. */
 export function adoptRun(from: string, to: string, sql: string): void {
@@ -65,9 +85,9 @@ export function adoptRun(from: string, to: string, sql: string): void {
   useDatasets.setState({ runs: { ...others, [to]: run } });
 }
 
-export function markTruncated(key: string): void {
+export function markTruncated(key: string, result: string): void {
   const run = useDatasets.getState().runs[key];
-  if (!run || run.truncated) return;
+  if (run?.result !== result || run.truncated) return;
   useDatasets.setState(({ runs }) => ({ runs: { ...runs, [key]: { ...run, truncated: true } } }));
 }
 

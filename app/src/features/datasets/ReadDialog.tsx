@@ -7,8 +7,8 @@ import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import styles from './AddSourceDialog.module.css';
-import { change } from './actions';
 import { PreviewTable } from './PreviewTable';
+import { change } from './parts';
 import { ReadOptionFields } from './ReadOptionFields';
 
 /** Sửa cách đọc file của một nguồn đã có. */
