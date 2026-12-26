@@ -297,6 +297,54 @@ async fn xml_and_html_are_read_with_xpath_and_css() {
 }
 
 #[tokio::test]
+async fn an_expected_value_that_is_not_a_number_is_said_and_never_passes() {
+    let literal = vec![
+        (row("status", "", "equals", "2xx"), "không phải số"),
+        (row("status", "", "notEquals", "5xx"), "không phải số"),
+        (row("time", "", "less", "500ms"), "không phải số"),
+        (row("size", "", "between", "1..1KB"), "không phải số"),
+        (row("size", "", "between", "300..200"), "lớn hơn"),
+        (json_row("$.total", "greater", "nhiều"), "không phải số"),
+        (json_row("$.items", "length", "hai"), "không phải số"),
+    ];
+    for (one, wanted) in &literal {
+        let problem = describe_check(one, &[]).problem.unwrap_or_default();
+        assert!(problem.contains(wanted), "{one:?}: {problem}");
+    }
+    // Chữ trong ô của JSONPath không phải số thì vẫn là chuỗi để so.
+    assert_eq!(
+        describe_check(&json_row("$.ok", "equals", "nhiều"), &[]).problem,
+        None
+    );
+    assert_results(books(), literal).await;
+
+    // Biến thì lúc chạy mới biết.
+    let from_variable = row("status", "", "notEquals", "{{mã}}");
+    assert_eq!(describe_check(&from_variable, &[]).problem, None);
+    let server = Server::start();
+    server.reply("/x", books());
+    let collection = CollectionDoc {
+        name: "C".into(),
+        variables: vec![s1post_store::VariableDoc {
+            name: "mã".into(),
+            value: Some("5xx".into()),
+            ..Default::default()
+        }],
+        ..CollectionDoc::default()
+    };
+    let mut tree = Tree::leaf(Doc::Collection(collection));
+    tree.children = vec![Tree::leaf(Doc::Request(Box::new(request(
+        &server.url("/x"),
+        vec![from_variable],
+    ))))];
+    let got = run(&collection_to_model(&tree)).await;
+    assert!(
+        got.len() == 1 && got[0].starts_with("- ") && got[0].contains("5xx không phải số"),
+        "{got:#?}"
+    );
+}
+
+#[tokio::test]
 async fn a_schema_is_checked_and_says_what_is_wrong() {
     let schema =
         r#"{"type":"object","required":["total"],"properties":{"total":{"type":"number"}}}"#;

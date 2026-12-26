@@ -184,6 +184,12 @@ fn call(row: &CheckDoc, examples: &[ExampleDoc]) -> Result<String, Problem> {
         "length" => "hasLength",
         op => op,
     };
+    let counts = matches!(row.check.as_str(), "status" | "time" | "size")
+        || matches!(op, "greater" | "less" | "between" | "length");
+    let expected = |text: &str| match counts {
+        true => counted(text),
+        false => Ok(typed(text)),
+    };
     Ok(match op {
         "exists" | "notExists" | "empty" | "notEmpty" => format!("{name}({found})"),
         "between" => {
@@ -191,10 +197,39 @@ fn call(row: &CheckDoc, examples: &[ExampleDoc]) -> Result<String, Problem> {
                 .split_once("..")
                 .filter(|(from, to)| !from.trim().is_empty() && !to.trim().is_empty())
                 .ok_or(Problem::Unfinished("khoảng cần đủ hai đầu"))?;
-            format!("{name}({found}, {}, {})", typed(from), typed(to))
+            let ends = (expected(from)?, expected(to)?);
+            if let (Some(low), Some(high)) = (number(from), number(to))
+                && low > high
+            {
+                let why = format!("đầu khoảng {from} lớn hơn cuối khoảng {to}");
+                return Err(Problem::Broken(why));
+            }
+            format!("{name}({found}, {}, {})", ends.0, ends.1)
         }
-        _ => format!("{name}({found}, {})", typed(&value)),
+        _ => format!("{name}({found}, {})", expected(&value)?),
     })
+}
+
+/// Giá trị mong đợi của một phép so số. Chữ như `2xx` hay `500ms` thì phép so không bao giờ đúng, còn
+/// "khác" lại luôn đúng.
+fn counted(text: &str) -> Result<String, Problem> {
+    if text.contains("{{") {
+        return Ok(format!("numeric({})", typed(text)));
+    }
+    match number(text) {
+        Some(_) => Ok(quoted(text)),
+        None => Err(Problem::Broken(format!(
+            "giá trị mong đợi “{}” không phải số",
+            short(text)
+        ))),
+    }
+}
+
+/// Cùng những cách viết số mà `decimal` trong `runtime.js` nhận.
+fn number(text: &str) -> Option<f64> {
+    let text = text.trim();
+    let is_digits = text.chars().all(|c| "0123456789+-.eE".contains(c));
+    is_digits.then(|| text.parse().ok()).flatten()
 }
 
 /// Lời gọi lấy ra thứ được kiểm tra.

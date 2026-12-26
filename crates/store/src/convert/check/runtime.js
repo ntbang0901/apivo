@@ -234,6 +234,12 @@ function xpath(path, steps, attribute) {
   return { name: path, many: true, list };
 }
 
+// Chỉ gọi khi giá trị mong đợi lấy từ biến; chữ gõ thẳng đã được xem từ lúc sinh đoạn này.
+function numeric(want) {
+  if (decimal(want) === null) fail(`giá trị mong đợi ${want} không phải số`);
+  return want;
+}
+
 function present(found) {
   if (!found.list.length) fail(`không có ${found.name}`);
 }
