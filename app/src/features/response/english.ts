@@ -181,6 +181,7 @@ export const english: Dictionary = {
   'Dài {count} dòng': '{count} {count:line|lines}',
   'Xem đúng cỡ ảnh': 'Actual size',
   'Làm gì với chỗ này': 'Actions at the cursor',
+  'Không phát được nội dung này': "This content can't be played",
   'Bảng này chưa có dòng nào': 'This table has no rows',
   'Đã thêm bước kiểm tra vào script sau khi nhận': 'Test added to the post-response script',
   'Chỉ kiểm tra kiểu dữ liệu, vì giá trị quá dài hoặc trông như bí mật.':

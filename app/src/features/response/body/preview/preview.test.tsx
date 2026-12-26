@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import type { ContentKind, ViewInfo } from '@/engine/api';
 import { fakeEngine } from '../../../../../tests/engine';
 import { EventsView } from './EventsView';
 import { hasLongNumber, OpenedValue } from './OpenedValue';
+import { Preview } from './Preview';
 import { TableView } from './TableView';
 
 const view = { id: 'a', contentType: '', jsonFirst: false };
@@ -46,6 +48,17 @@ test('bảng và danh sách sự kiện đọc hỏng thì có nút thử lại'
     await userEvent.click(retry);
     expect(await screen.findByText(after)).toBeVisible();
     expect(screen.queryByRole('alert')).toBeNull();
+    unmount();
+  }
+});
+
+test('tiếng và phim không phát được thì nói rõ thay vì để trình phát trống', () => {
+  fakeEngine();
+  for (const kind of ['audio', 'video'] satisfies ContentKind[]) {
+    const info = { kind, charset: '', svg: false } as ViewInfo;
+    const { container, unmount } = render(<Preview view={view} info={info} />);
+    fireEvent.error(container.querySelector(kind) as HTMLElement);
+    expect(screen.getByText('Không phát được nội dung này')).toBeVisible();
     unmount();
   }
 });

@@ -2,8 +2,8 @@ import { Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import { useState } from 'react';
 import { formatNumber, t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
-import { EmptyState } from '@/ui/Notice';
 import styles from './Preview.module.css';
+import { Unreadable } from './Unreadable';
 
 const SMALLEST = 0.1;
 const LARGEST = 16;
@@ -13,13 +13,7 @@ export function ImageView({ url }: { url: string }) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [zoom, setZoom] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <EmptyState title={t('Không vẽ được ảnh này')}>
-        {t('File có thể đã hỏng, hoặc là định dạng mà máy này không đọc được.')}
-      </EmptyState>
-    );
-  }
+  if (failed) return <Unreadable title={t('Không vẽ được ảnh này')} />;
   const change = (factor: number) =>
     setZoom((old) => Math.min(LARGEST, Math.max(SMALLEST, (old ?? 1) * factor)));
   return (

@@ -66,8 +66,8 @@ export function TextPane(props: Props) {
   useLayoutEffect(() => {
     if (!box.current) return;
     const old = saved.get(text.key);
-    const first = old ? null : text.part(0);
-    poured.current = old?.poured ?? (typeof first === 'string' ? 1 : 0);
+    const first = old ? null : text.parts ? text.part(0) : '';
+    poured.current = old?.poured ?? (typeof first === 'string' && text.parts ? 1 : 0);
     const extensions = [
       // Bật xuống dòng sau khi đã dựng xong thì một dòng vài MB phải xếp lại từ đầu.
       viewerExtensions(label, reading(wrap, lineNumbers)),

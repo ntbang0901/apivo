@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ContentKind, ViewInfo, ViewOf } from '@/engine/api';
 import { responseUrl } from '@/engine/client';
 import { t } from '@/i18n';
@@ -5,6 +6,7 @@ import { EventsView } from './EventsView';
 import { ImageView } from './ImageView';
 import styles from './Preview.module.css';
 import { TableView } from './TableView';
+import { Unreadable } from './Unreadable';
 
 interface Props {
   view: ViewOf;
@@ -33,12 +35,15 @@ export function Preview({ view, info: { kind, charset, svg } }: Props) {
 }
 
 function Player({ kind, url }: { kind: ContentKind; url: string }) {
+  const [failed, setFailed] = useState(false);
+  const fail = () => setFailed(true);
+  if (failed) return <Unreadable title={t('Không phát được nội dung này')} />;
   return (
     <div className={styles.media}>
       {/* biome-ignore lint/a11y/useMediaCaption: nội dung từ server, không có phụ đề đi kèm */}
-      {kind === 'audio' && <audio src={url} controls />}
+      {kind === 'audio' && <audio src={url} controls onError={fail} />}
       {/* biome-ignore lint/a11y/useMediaCaption: nội dung từ server, không có phụ đề đi kèm */}
-      {kind === 'video' && <video src={url} controls className={styles.fit} />}
+      {kind === 'video' && <video src={url} controls className={styles.fit} onError={fail} />}
     </div>
   );
 }
