@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { blankBody, blankCollection, blankRequest } from '../../src/state/blank';
@@ -39,6 +39,29 @@ test('biến còn thiếu khai báo được ngay rồi gửi lại', async ({ o
   await page.getByRole('button', { name: 'Gửi lại' }).click();
   await expect.poll(() => server.received.at(-1)?.path).toBe(`/echo?ten=${encodeURI('Số đỏ')}`);
   await expect(button(page, 'Khai báo ten_sach')).toHaveCount(0);
+});
+
+test('token còn thiếu khai báo xong dùng được mà không nằm trong file nào', async ({
+  openApp,
+  server,
+  bridge,
+}) => {
+  const page = await openApp();
+  await sendNew(page, `${server.url}/echo?ma={{api_token}}`);
+  await button(page, 'Khai báo api_token').click();
+  await expect(page.getByRole('checkbox', { name: 'Giữ bí mật' })).toBeChecked();
+  await page.keyboard.insertText('gia-tri-rat-kin');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Gửi lại' }).click();
+  await expect.poll(() => server.received.at(-1)?.path).toBe('/echo?ma=gia-tri-rat-kin');
+
+  const names = await readdir(bridge.folder, { recursive: true, withFileTypes: true });
+  const files = names.filter((entry) => entry.isFile());
+  expect(files.length).toBeGreaterThan(0);
+  for (const { parentPath, name } of files) {
+    const text = await readFile(join(parentPath, name), 'latin1');
+    expect(text.includes('gia-tri-rat-kin'), name).toBe(false);
+  }
 });
 
 test('phép kiểm tra hỏng dẫn tới đúng dòng script, header tìm được', async ({

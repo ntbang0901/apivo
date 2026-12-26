@@ -115,6 +115,11 @@ export const english: Dictionary = {
   'Khai báo biến {name}': 'Set variable {name}',
   'Giá trị trong {scope}': 'Value in {scope}',
   'Khai báo': 'Set',
+  'Giữ bí mật': 'Keep secret',
+  'Giá trị nằm trong kho mã hóa của máy này, file workspace chỉ có tên biến.':
+    'The value goes to the encrypted store on this machine. Workspace files only get the name.',
+  'Giá trị chỉ lưu trên máy này, không vào file workspace.':
+    'The value stays on this machine and never goes into workspace files.',
   'Chưa khai báo được': "Couldn't set it",
   'Đã khai báo {{{name}}}': '{{{name}}} is set',
   'Header của bên nào': 'Which side',
@@ -127,6 +132,9 @@ export const english: Dictionary = {
   'Đã sao chép, giá trị bí mật vẫn được che': 'Copied, with secret values still hidden',
   'Có cookie cùng tên không được nhận: {why}': 'A cookie with this name was rejected: {why}',
   'Mong đợi': 'Expected',
+  'Xem cách sửa': 'See how to fix it',
+  'Request không có header nào': 'The request has no headers',
+  'lỗi script': 'script error',
   'Thực tế': 'Actual',
   'Chi tiết': 'Details',
   '{owner}, dòng {line}': '{owner}, line {line}',

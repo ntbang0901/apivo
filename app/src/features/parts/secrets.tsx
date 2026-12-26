@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { fold } from '@/search/match';
 import { keepValue } from '@/state/docs';
 import { nodeOf, pathTo } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
@@ -12,6 +13,12 @@ export function nearestScope(place: string | null): string {
 }
 
 export const scopeName = (scope: string): string => nodeOf(scope)?.name ?? t('biến toàn cục');
+
+const SECRET_WORDS = /token|secret|password|passwd|matkhau|apikey|accesskey|privatekey|credential/;
+
+/** Tên nghe như của một bí mật, dù viết kiểu `api_key`, `apiKey` hay `mật khẩu`. */
+export const soundsSecret = (name: string): boolean =>
+  SECRET_WORDS.test(fold(name).replace(/[^a-z0-9]/g, ''));
 
 interface Move {
   name: string;
