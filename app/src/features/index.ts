@@ -1,6 +1,7 @@
 import type { Feature } from '@/shell/registry';
 import { collections } from './collections';
 import { console } from './console';
+import { cookies } from './cookies';
 import { environments } from './environments';
 import { history } from './history';
 import { english } from './parts/english';
@@ -17,6 +18,7 @@ export const FEATURES: Feature[] = [
   collections,
   environments,
   history,
+  cookies,
   console,
   settings,
 ];

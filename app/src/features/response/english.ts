@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Mở kho cookie của {host}': 'Open the cookie jar for {host}',
   'Không có response': 'No response',
   'Chưa gửi': 'Not sent',
   'Đã bỏ qua': 'Skipped',
