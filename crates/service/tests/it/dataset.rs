@@ -392,6 +392,29 @@ async fn renaming_a_source_renames_it_in_the_views() {
     );
 }
 
+#[tokio::test]
+async fn a_preview_of_the_rows_of_a_run_hides_secrets() {
+    let bench = Bench::new().await;
+    let id = customers(&bench).await;
+    let environment = json!({
+        "kind": "environment", "name": "Thật",
+        "variables": [{ "name": "khoa", "secret": true }],
+    });
+    let environment = bench.add(None, environment).await;
+    let set = json!({ "scope": environment, "name": "khoa", "value": "kin-lam-9", "secret": true });
+    bench.call("variables.set", set).await;
+    let doc = json!({
+        "name": "Khách", "description": "", "sources": [],
+        "views": [{ "id": "v", "name": "v", "description": "", "query": "SELECT 'x-{{khoa}}' AS khoa" }],
+    });
+
+    let from = json!({ "dataset": id, "view": "v" });
+    let ask = json!({ "from": from, "doc": doc, "environment": environment });
+    let look = bench.call("dataset.preview", ask).await;
+
+    assert_eq!(look["rows"], json!([["x-****"]]));
+}
+
 /// View có thể đến từ workspace của người khác, và script của họ gửi được kết quả của nó đi.
 #[tokio::test]
 async fn a_view_cannot_read_the_environment_of_this_machine() {

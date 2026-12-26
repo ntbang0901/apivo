@@ -173,7 +173,8 @@ impl Opened {
             .collect();
         let interrupted = |error: rusqlite::Error| {
             if error.sqlite_error_code() != Some(ErrorCode::OperationInterrupted) {
-                return Trouble::sql(format!("câu SQL không chạy được: {error}"));
+                let message = query.bound.hide(error.to_string());
+                return Trouble::sql(format!("câu SQL không chạy được: {message}"));
             }
             if stop.load(Ordering::Relaxed) {
                 Trouble::stopped()
@@ -227,6 +228,7 @@ impl Opened {
             rusqlite::Error::SqliteFailure(_, Some(message)) => (message.clone(), None),
             other => (other.to_string(), None),
         };
+        let message = query.bound.hide(message);
         let columns = self
             .sources
             .iter()

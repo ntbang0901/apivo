@@ -4,7 +4,7 @@ use std::{path::Path, sync::Arc};
 
 use s1post_core::{Variable, value_in_request};
 use s1post_dataset::{Files, Known, RowsOf, view_rows};
-use s1post_runner::{Beyond, Rows};
+use s1post_runner::{Beyond, Redactor, Rows};
 use s1post_store::{DatasetDoc, RunRows};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -34,8 +34,11 @@ struct RunRowsPreview {
     total: u32,
 }
 
-/// Đúng những dòng một lần chạy sẽ nhận, kể cả câu báo khi view không cho dòng nào.
+/// Đúng những dòng một lần chạy sẽ nhận, kể cả câu báo khi view không cho dòng nào. Bí mật bị che, như
+/// ở kết quả của lần chạy.
 async fn preview(ctx: Ctx, params: PreviewRunRows) -> Result<RunRowsPreview, ApiError> {
+    let mut secrets = Redactor::new();
+    secrets.learn(&ctx.sql_variables(params.environment.clone()).await?);
     let rows = run_rows(&ctx, &params.from, params.doc, params.environment).await?;
     let total = rows.len();
     let mut columns = vec![];
@@ -45,7 +48,7 @@ async fn preview(ctx: Ctx, params: PreviewRunRows) -> Result<RunRowsPreview, Api
         if at == 0 {
             columns = row.values.iter().map(|cell| cell.key.clone()).collect();
         }
-        let text = |cell: &Variable| value_in_request(&cell.value);
+        let text = |cell: &Variable| secrets.known(&value_in_request(&cell.value)).into_owned();
         shown.push(row.values.iter().map(text).collect());
     }
     Ok(RunRowsPreview {

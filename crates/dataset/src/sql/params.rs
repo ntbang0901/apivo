@@ -8,9 +8,21 @@ pub struct Bound {
     pub params: Vec<Cell>,
     /// Từng khúc: (chỗ bắt đầu mới, dài mới, chỗ bắt đầu cũ, dài cũ), tính bằng byte.
     pieces: Vec<(usize, usize, usize, usize)>,
+    /// Những giá trị bí mật nằm trong câu hay trong tham số.
+    pub(crate) secrets: Vec<String>,
 }
 
 impl Bound {
+    /// Kết quả của câu mang giá trị bí mật thì không được ghi ra đĩa.
+    pub fn has_secret(&self) -> bool {
+        !self.secrets.is_empty()
+    }
+
+    /// SQLite chép nguyên tên cột hay tham số sai vào câu lỗi, mà chỗ đó có thể là một bí mật.
+    pub(crate) fn hide(&self, message: String) -> String {
+        (self.secrets.iter()).fold(message, |text, secret| text.replace(secret, "****"))
+    }
+
     /// Vị trí ký tự trong câu người dùng gõ, từ vị trí byte trong câu đã đổi.
     pub fn original(&self, at: usize, typed: &str) -> usize {
         let byte = self
@@ -113,6 +125,7 @@ fn filled(
         sql: String::new(),
         params: values.to_vec(),
         pieces: vec![],
+        secrets: vec![],
     };
     let mut seen = 0;
     for token in scan(sql, dialect) {

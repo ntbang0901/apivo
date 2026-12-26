@@ -1,18 +1,21 @@
 //! Giá trị của `{{tên}}` trong câu SQL và tham số của dataset. App và dòng lệnh dùng chung.
 
-use std::{cell::Cell as Flag, collections::HashMap};
+use std::{cell::RefCell, collections::HashMap};
 
 use s1post_core::{Scopes, value_in_request};
 use s1post_model::substitute;
 
-use crate::{Cell, cell_of_text, sql::Bound};
+use crate::{
+    Cell, Trouble, cell_of_text,
+    sql::{self, Bound, Dialect},
+};
 
 /// Những biến một câu dùng được: biến trong `scopes`, `{{env:TÊN}}`, rồi tới biến động.
 pub struct Known<'a> {
     scopes: &'a Scopes,
     named: Option<&'a HashMap<String, String>>,
-    /// Đã có ai hỏi tới `{{env:TÊN}}` chưa. Giá trị đó thường là mật khẩu.
-    asked_named: Flag<bool>,
+    /// Các giá trị `{{env:TÊN}}` đã đưa ra. Chúng thường là mật khẩu.
+    given: RefCell<Vec<String>>,
 }
 
 impl<'a> Known<'a> {
@@ -20,7 +23,7 @@ impl<'a> Known<'a> {
         Self {
             scopes,
             named: None,
-            asked_named: Flag::new(false),
+            given: RefCell::default(),
         }
     }
 
@@ -39,19 +42,13 @@ impl<'a> Known<'a> {
         }
         if let Some(name) = name.strip_prefix("env:") {
             let found = self.named?.get(name).cloned();
-            self.asked_named
-                .set(self.asked_named.get() || found.is_some());
+            self.given.borrow_mut().extend(found.clone());
             return found;
         }
         if name.starts_with('$') {
             return s1post_dynamic::generate(name);
         }
         None
-    }
-
-    /// Giá trị của biến, đã thay cả biến lồng trong nó.
-    pub fn value(&self, name: &str) -> Option<String> {
-        Some(self.fill(&self.lookup(name)?))
     }
 
     fn fill(&self, text: &str) -> String {
@@ -63,35 +60,43 @@ impl<'a> Known<'a> {
         cell_of_text(&self.fill(text))
     }
 
-    /// Câu đã ghép này có mang giá trị bí mật không. Kết quả của nó thì không được ghi ra đĩa.
-    pub fn put_secret_in(&self, bound: &Bound) -> bool {
-        self.asked_named.get() || carries_secret(self.scopes, bound)
+    /// Ghép giá trị vào câu, và nhớ những giá trị bí mật mà câu mang theo.
+    pub fn bind(&self, typed: &str, params: &[Cell]) -> Result<Bound, Trouble> {
+        let value = |name: &str| Some(self.fill(&self.lookup(name)?));
+        let bound = sql::bind(typed, params, &value, Dialect::Sqlite)?;
+        Ok(self.with_secrets(bound))
     }
-}
 
-/// Như [`Known::put_secret_in`] cho câu không thay biến, chỉ có tham số do script đưa.
-pub(crate) fn carries_secret(scopes: &Scopes, bound: &Bound) -> bool {
-    let params: Vec<String> = bound.params.iter().map(Cell::to_text).collect();
-    let all = [
-        &scopes.local,
-        &scopes.data,
-        &scopes.environment,
-        &scopes.collection,
-        &scopes.globals,
-    ];
-    (all.into_iter())
-        .flat_map(|scope| &scope.values)
-        .filter(|variable| variable.kind.as_deref() == Some("secret") && !variable.disabled)
-        .map(|variable| value_in_request(&variable.value))
-        .filter(|secret| !secret.is_empty())
-        .any(|secret| {
-            // Giá trị ghép vào giữa hai dấu nháy thì dấu nháy của nó được viết đôi.
-            let forms = [
-                secret.replace('\'', "''"),
-                secret.replace('"', "\"\""),
-                secret,
-            ];
-            forms.iter().any(|form| bound.sql.contains(form))
-                || params.iter().any(|param| param.contains(&forms[2]))
-        })
+    /// Như [`Known::bind`] cho câu viết trong script, nơi `{{x}}` không được thay.
+    pub fn bind_as_written(&self, typed: &str, params: &[Cell]) -> Result<Bound, Trouble> {
+        let bound = sql::bind_as_written(typed, params, Dialect::Sqlite)?;
+        Ok(self.with_secrets(bound))
+    }
+
+    fn with_secrets(&self, mut bound: Bound) -> Bound {
+        let params: Vec<String> = bound.params.iter().map(Cell::to_text).collect();
+        let all = [
+            &self.scopes.local,
+            &self.scopes.data,
+            &self.scopes.environment,
+            &self.scopes.collection,
+            &self.scopes.globals,
+        ];
+        let secrets = (all.into_iter())
+            .flat_map(|scope| &scope.values)
+            .filter(|variable| variable.kind.as_deref() == Some("secret") && !variable.disabled)
+            .map(|variable| value_in_request(&variable.value))
+            .chain(self.given.take())
+            .filter(|secret| !secret.is_empty())
+            .filter(|secret| {
+                // Giá trị ghép vào giữa hai dấu nháy thì dấu nháy của nó được viết đôi.
+                bound.sql.contains(&secret.replace('\'', "''"))
+                    || bound.sql.contains(&secret.replace('"', "\"\""))
+                    || bound.sql.contains(secret)
+                    || params.iter().any(|param| param.contains(secret))
+            })
+            .collect();
+        bound.secrets = secrets;
+        bound
+    }
 }

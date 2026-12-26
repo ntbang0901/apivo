@@ -11,8 +11,10 @@ use std::{
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_dataset::{
     Arranged, Cache, Cell, Files, Format, Generated, Given, Known, Order, Page, Query, ResultStore,
-    RowReader, RowsOf, SAMPLE_CSV, ScriptData, Shown, TroubleKind, ask, export, generate, look,
-    page, shape, sql, view_rows,
+    RowReader, RowsOf, SAMPLE_CSV, ScriptData, Shown, Trouble, TroubleKind, ask, export, generate,
+    look, page, shape,
+    sql::{self, Bound},
+    view_rows,
 };
 use s1post_runner::{DataRows, DatasetAsked, DatasetQuery, Datasets};
 use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc, ViewDoc};
@@ -53,17 +55,21 @@ impl Bench {
         });
     }
 
-    fn run(&self, sql: &str, params: &[Cell]) -> Result<(u64, bool), s1post_dataset::Trouble> {
+    fn run(&self, sql: &str, params: &[Cell]) -> Result<(u64, bool), Trouble> {
         let variable = |name: &str| (name == "city").then(|| "Huế".to_owned());
         let bound = sql::bind(sql, params, &variable, sql::Dialect::Sqlite)?;
+        self.ask(sql, &bound)
+    }
+
+    fn ask(&self, typed: &str, bound: &Bound) -> Result<(u64, bool), Trouble> {
         let query = Query {
             dataset: &self.dataset,
             files: Files {
                 root: self.home.path(),
                 outside: &|_| false,
             },
-            bound: &bound,
-            typed: sql,
+            bound,
+            typed,
             timeout: Duration::from_secs(20),
         };
         let stop = Arc::new(AtomicBool::new(false));
@@ -437,7 +443,7 @@ fn a_view_gives_one_data_row_per_line_for_a_run() {
     assert_eq!(first.get("diem"), Some(&9.into()));
 
     let none = view("100").unwrap_err();
-    assert_eq!(none.message, "view trên không trả về dòng nào");
+    assert_eq!(none.message, "view “trên” không trả về dòng nào");
 }
 
 /// Dữ liệu của một lần chạy nằm suốt cả lần chạy, nên câu mang bí mật không được thành file.
@@ -485,6 +491,30 @@ fn rows_of_a_view_asked_with_a_secret_stay_off_the_disk() {
         assert_eq!(rows.row(1).unwrap().get("khoa"), Some(&value.into()));
         let folder = bench.home.path().join("results");
         assert!(!folder.exists() || fs::read_dir(&folder).unwrap().next().is_none());
+    }
+}
+
+#[test]
+fn an_error_never_quotes_a_secret_put_into_the_statement() {
+    let mut bench = Bench::new();
+    bench.add("k", "k.csv", "ma,chu\n1,a\n");
+    let mut secret = Variable::new("khoa", "rat.kin-7");
+    secret.kind = Some("secret".into());
+    let scopes = Scopes {
+        environment: Scope {
+            values: vec![secret],
+            ..Scope::default()
+        },
+        ..Scopes::default()
+    };
+    for typed in [
+        "SELECT \"{{khoa}}\" FROM k",
+        "SELECT json_extract('{}', {{khoa}}) FROM k",
+    ] {
+        let bound = Known::new(&scopes).bind(typed, &[]).unwrap();
+        let error = bench.ask(typed, &bound).unwrap_err();
+        assert!(error.message.contains("****"), "{}", error.message);
+        assert!(!error.message.contains("kin-7"), "{}", error.message);
     }
 }
 

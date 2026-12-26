@@ -7,11 +7,7 @@ use s1post_runner::DataRows;
 use s1post_store::{DatasetDoc, new_id};
 use serde_json::Value;
 
-use crate::{
-    Cache, Cell, Files, Known, Query, ResultStore, RowReader, Trouble, ask,
-    sql::{self, Dialect},
-    view_sql,
-};
+use crate::{Cache, Cell, Files, Known, Query, ResultStore, RowReader, Trouble, ask, view_sql};
 
 /// Dòng nào cũng giữ, vì người dùng muốn chạy hết view.
 const EVERY: u64 = u32::MAX as u64;
@@ -51,7 +47,7 @@ pub fn view_rows(
 ) -> Result<ViewRows, Trouble> {
     let typed = view_sql(wanted.dataset, wanted.view)?;
     let params: Vec<Cell> = wanted.params.iter().map(|text| known.param(text)).collect();
-    let bound = sql::bind(&typed, &params, &|name| known.value(name), Dialect::Sqlite)?;
+    let bound = known.bind(&typed, &params)?;
     let query = Query {
         dataset: wanted.dataset,
         files,
@@ -60,7 +56,7 @@ pub fn view_rows(
         timeout: std::time::Duration::from_secs(60),
     };
     let id = new_id();
-    if known.put_secret_in(&bound) {
+    if bound.has_secret() {
         store.hold_in_memory(&id)?;
     }
     let mut writer = store.create(&id, EVERY, Box::new(|_| {}))?;
@@ -77,7 +73,7 @@ pub fn view_rows(
                 .map(|view| view.name.as_str());
             let name = name.unwrap_or(wanted.view);
             return Err(other.err().unwrap_or_else(|| {
-                Trouble::missing(format!("view {name} không trả về dòng nào"))
+                Trouble::missing(format!("view “{name}” không trả về dòng nào"))
             }));
         }
     };

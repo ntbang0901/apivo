@@ -201,7 +201,7 @@ pub(super) async fn answer(
     let scopes = variables(values).await?;
     let known = Known::new(&scopes);
     let params: Vec<Cell> = values.params.iter().map(|one| known.param(one)).collect();
-    let bound = sql::bind(typed, &params, &|name| known.value(name), Dialect::Sqlite)?;
+    let bound = known.bind(typed, &params)?;
     let query = Query {
         dataset: &found.doc,
         files: files(&found.root),
@@ -212,7 +212,7 @@ pub(super) async fn answer(
     // Giữ kết quả lại rồi mới in, để câu hỏng giữa chừng không để lại JSON cụt.
     let store = shelf.results();
     let id = new_id();
-    if known.put_secret_in(&bound) {
+    if bound.has_secret() {
         store.hold_in_memory(&id)?;
     }
     let mut writer = store.create(&id, u64::from(u32::MAX), Box::new(|_| {}))?;

@@ -18,8 +18,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     Cache, Cell, Files, Known, Query, ResultStore, RowReader, Trouble, ask, cell_of_json,
-    sql::{self, Bound, Dialect},
-    view_sql,
+    sql::Bound, view_sql,
 };
 
 /// Số dòng mỗi lần script lấy.
@@ -156,13 +155,11 @@ impl Inner {
                 source: Some(source),
                 ..
             } => return Err(direct(&shown.doc, source)),
-            DatasetAsked::Sql { .. } => sql::bind_as_written(typed, &params, Dialect::Sqlite)?,
-            DatasetAsked::View(_) => {
-                sql::bind(typed, &params, &|name| known.value(name), Dialect::Sqlite)?
-            }
+            DatasetAsked::Sql { .. } => known.bind_as_written(typed, &params)?,
+            DatasetAsked::View(_) => known.bind(typed, &params)?,
         };
         let file = new_id();
-        if known.put_secret_in(&bound) {
+        if bound.has_secret() {
             self.given.store.hold_in_memory(&file)?;
         }
         let answered = self

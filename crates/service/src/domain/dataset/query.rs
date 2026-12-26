@@ -150,16 +150,14 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
         }
     };
     let scopes = ctx.sql_variables(params.environment).await?;
-    let (bound, secret) = {
+    let bound = {
         let known = Known::new(&scopes);
         let param = |value: &Value| match value {
             Value::String(text) => known.param(text),
             other => cell_of_json(other),
         };
         let values: Vec<Cell> = params.params.iter().map(param).collect();
-        let bound = sql::bind(&typed, &values, &|name| known.value(name), Dialect::Sqlite)?;
-        let secret = known.put_secret_in(&bound);
-        (bound, secret)
+        known.bind(&typed, &values)?
     };
     let statement = Statement {
         doc,
@@ -172,7 +170,7 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
     let job = params.job;
     let stop = ctx.app.datasets().begin(&job);
     let store = ctx.app.datasets().results();
-    if secret {
+    if statement.bound.has_secret() {
         store.hold_in_memory(&result)?;
     }
     let kept = Kept::new(statement.clone());
@@ -314,13 +312,7 @@ async fn check(ctx: Ctx, params: CheckDatasetSql) -> Result<Option<DatasetTroubl
         Ok(wanted) => wanted,
         Err(trouble) => return Ok(Some(trouble.into())),
     };
-    let bound = sql::bind(
-        &typed,
-        &vec![Cell::Null; wanted],
-        &|name| Known::new(&scopes).value(name),
-        Dialect::Sqlite,
-    );
-    let bound = match bound {
+    let bound = match Known::new(&scopes).bind(&typed, &vec![Cell::Null; wanted]) {
         Ok(bound) => bound,
         Err(trouble) => return Ok(Some(trouble.into())),
     };
