@@ -4,6 +4,8 @@ import { call, errorMessage } from '@/engine/client';
 import { onEngine } from '@/state/events';
 
 const PAGE = 200;
+/** Nhịp đọc lại nhật ký của mock không báo tin được cho app. */
+const POLL = 1000;
 
 interface Calls {
   rows: CallRecord[];
@@ -19,9 +21,14 @@ interface Calls {
 
 /**
  * Nhật ký của một lần chạy, mới nhất đứng trước. Đang đọc dòng cũ (`holding`) thì dòng mới không chen
- * vào, để danh sách không trôi dưới tay.
+ * vào, để danh sách không trôi dưới tay. `polled` là lần chạy của chương trình khác, phải tự hỏi lại.
  */
-export function useCalls(run: number | null, filter: CallFilter, holding: boolean): Calls {
+export function useCalls(
+  run: number | null,
+  filter: CallFilter,
+  holding: boolean,
+  polled = false,
+): Calls {
   const [rows, setRows] = useState<CallRecord[]>([]);
   const [more, setMore] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -93,6 +100,12 @@ export function useCalls(run: number | null, filter: CallFilter, holding: boolea
       clearTimeout(timer);
     };
   }, [run, filter, read]);
+
+  useEffect(() => {
+    if (!polled || holding) return;
+    const timer = setInterval(() => void read(null), POLL);
+    return () => clearInterval(timer);
+  }, [polled, holding, read]);
 
   return {
     rows,

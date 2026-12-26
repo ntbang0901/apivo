@@ -8,7 +8,7 @@ import { formatDate, t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { Badge } from '@/ui/Labels';
 import { Banner, EmptyState } from '@/ui/Notice';
-import { look, showSection } from '../state';
+import { look, showSection, useRunningMock } from '../state';
 import { useVersion } from '../useVersion';
 import styles from './Runs.module.css';
 
@@ -18,7 +18,10 @@ const source = (run: MockRunView) =>
 
 export function Runs({ mock }: { mock: string }) {
   const version = useVersion('mocksChanged', 'resync');
-  const { value, problem } = useRefreshed(`${mock} ${version}`, () => call('mock.runs', { mock }));
+  const port = useRunningMock(mock)?.port;
+  const { value, problem } = useRefreshed(`${mock} ${version} ${port}`, () =>
+    call('mock.runs', { mock }),
+  );
   if (problem) return <Banner kind="error">{problem}</Banner>;
   if (!value) return null;
   if (!value.length) {

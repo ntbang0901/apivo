@@ -13,6 +13,7 @@ import { Banner } from '@/ui/Notice';
 import { SectionTabs } from '@/ui/SectionTabs';
 import { Select } from '@/ui/Select';
 import { Log } from '../log/Log';
+import { activeScenario } from '../scenarios';
 import {
   copyUrl,
   type MockSection,
@@ -46,8 +47,9 @@ export function MockEditor({ id }: { id: string }) {
   const run = useRef<HTMLDivElement>(null);
   if (!doc) return null;
   const url = running?.url ?? `http://localhost:${doc.port}`;
-  const scenario =
-    running?.scenario ?? doc.scenarios.find((one) => one.default)?.name ?? doc.scenarios[0]?.name;
+  // Chương trình khác chạy mock thì kịch bản và số đếm nằm ở đó, app không biết.
+  const isElsewhere = running?.run === null;
+  const scenario = activeScenario(doc, running?.scenario)?.name;
   const choose = (name: string) => {
     if (running) return void useScenario(id, name);
     editDoc<'mock'>(id, {
@@ -77,7 +79,7 @@ export function MockEditor({ id }: { id: string }) {
         label={t('Tên mock')}
         onRename={(name) => editDoc<'mock'>(id, { name })}
       >
-        {scenario !== undefined && doc.scenarios.length > 1 && (
+        {!isElsewhere && scenario !== undefined && doc.scenarios.length > 1 && (
           <Select
             size="sm"
             label={t('Kịch bản đang dùng')}
@@ -132,6 +134,13 @@ export function MockEditor({ id }: { id: string }) {
           }
         >
           {t('Có thay đổi chưa lưu, mock vẫn đang dùng bản đã lưu.')}
+        </Banner>
+      )}
+      {isElsewhere && (
+        <Banner kind="info">
+          {t(
+            'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh s1post mock run. Kịch bản đang dùng và số lần gọi xem ở đó.',
+          )}
         </Banner>
       )}
       {running?.busy && (

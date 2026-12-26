@@ -5,6 +5,7 @@ import type { CallRecord, MockDoc, MockEndpoints, MockRunning, SendReport } from
 import { blankCollection } from '@/state/blank';
 import { useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
+import { useSession } from '@/state/session';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { blankConfig } from '../runner/config';
@@ -249,6 +250,50 @@ describe('nhật ký đang xem dòng cũ', () => {
     view.rerender({ holding: false });
     await waitFor(() => expect(view.result.current.rows.map(({ seq }) => seq)).toEqual([2, 1]));
     expect(view.result.current.waiting).toBe(0);
+  });
+});
+
+describe('mock do chương trình khác chạy', () => {
+  const elsewhere: MockRunning = { ...running, run: null, scenario: '' };
+
+  it('cửa sổ được nhìn lại thì hỏi xem mock nào đang chạy', async () => {
+    const engine = fakeEngine({ 'mock.state': () => [elsewhere] });
+    useSession.setState({ workspace: { id: 'w' } as never });
+    fillWorld(withMock);
+    engine.calls.length = 0;
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await waitFor(() => expect(useMocks.getState().running).toEqual([elsewhere]));
+    expect(engine.paramsOf('mock.state')).toHaveLength(1);
+  });
+
+  it('trang mock không bịa số lần gọi, kịch bản và nút đổi kịch bản', async () => {
+    const endpoints = [address('GET', '/sach')];
+    fakeEngine({
+      'mock.endpoints': () => ({ endpoints, warnings: [], problem: null }) as MockEndpoints,
+    });
+    const doc = mockDoc('Kho giả', 'kho', 4512);
+    doc.scenarios.push({ name: 'cham', default: false, pins: {}, faults: { only: [] } });
+    fillWorld([collection, { id: 'gia', doc: { kind: 'mock', ...doc }, open: true }]);
+    useMocks.setState({ running: [elsewhere] });
+    render(<MockEditor id="gia" />);
+    await screen.findByRole('list', { name: 'Địa chỉ mock trả lời' });
+    expect(screen.getByText(/chương trình khác trên máy/)).toBeVisible();
+    expect(screen.queryByText(/\d+ lần gọi/)).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Kịch bản đang dùng' })).toBeNull();
+    act(() => useMocks.setState({ sections: { gia: 'scenarios' } }));
+    await userEvent.click(screen.getByRole('button', { name: /^cham/ }));
+    expect(screen.queryByRole('button', { name: 'Dùng ngay' })).toBeNull();
+  });
+
+  it('log của nó tự đọc lại vì không có tin báo về', async () => {
+    const written = [line(1)];
+    fakeEngine({ 'mock.calls': () => ({ rows: [...written], more: false }) });
+    const view = renderHook(() => useCalls(1, NO_FILTER, false, true));
+    await waitFor(() => expect(view.result.current.rows).toHaveLength(1));
+    written.unshift(line(2));
+    await waitFor(() => expect(view.result.current.rows.map(({ seq }) => seq)).toEqual([2, 1]), {
+      timeout: 3000,
+    });
   });
 });
 

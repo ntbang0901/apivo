@@ -86,7 +86,9 @@ export function Addresses({ id, doc, url, found }: Props) {
                 <code>{one.path}</code>
                 <span className={styles.name}>{one.name}</span>
               </button>
-              <span className={styles.count}>{running && t('{count} lần gọi', { count })}</span>
+              <span className={styles.count}>
+                {running && running.run !== null && t('{count} lần gọi', { count })}
+              </span>
               {one.examples.length ? (
                 <Select
                   size="sm"

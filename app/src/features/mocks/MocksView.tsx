@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Play, Plus, Server, Square, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { TreeNode } from '@/engine/api';
 import { rename } from '@/features/parts/items';
 import { t } from '@/i18n';
@@ -17,7 +17,7 @@ import { SearchField } from '@/ui/TextField';
 import styles from './MocksView.module.css';
 import { menuFor } from './menu';
 import { newMock } from './NewMock';
-import { startMock, stopMock, useMocks, useRunningMock } from './state';
+import { refresh, startMock, stopMock, useMocks, useRunningMock } from './state';
 
 /** Quá chừng này mới cần ô tìm. */
 const MANY = 10;
@@ -28,6 +28,8 @@ const open = (id: string, preview = false) =>
 export function MocksView() {
   const { mocks, nodes } = useTree();
   const [query, setQuery] = useState('');
+  // Mock chạy từ terminal ngay trong app thì cửa sổ không hề mất rồi lấy lại tiêu điểm.
+  useEffect(() => void refresh(), []);
   const shown = mocks
     .map((id) => nodes[id])
     .filter((node) => node !== undefined)

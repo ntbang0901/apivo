@@ -25,13 +25,19 @@ export function Log({ mock }: { mock: string }) {
   const looking = useMocks(({ looking }) => looking[mock]);
   const running = useRunningMock(mock);
   const version = useVersion('mocksChanged', 'resync');
-  const { value: runs } = useRefreshed(`${mock} ${version}`, () => call('mock.runs', { mock }));
+  // Mock của dòng lệnh bật hay tắt thì chỉ thấy qua cổng đang nghe.
+  const { value: runs } = useRefreshed(`${mock} ${version} ${running?.port}`, () =>
+    call('mock.runs', { mock }),
+  );
   const run = looking?.run ?? running?.run ?? runs?.[0]?.id ?? null;
   const [filter, setFilter] = useState<CallFilter>(NO_FILTER);
   const [isFiltering, setFiltering] = useState(false);
   const [isAway, setAway] = useState(false);
   const selected = looking?.seq ?? null;
-  const { rows, more, problem, isReady, waiting, older, latest } = useCalls(run, filter, isAway);
+  const shownRun = runs?.find((one) => one.id === run);
+  const isElsewhere = shownRun?.source === 'cli' && shownRun.state === 'running';
+  const calls = useCalls(run, filter, isAway, isElsewhere);
+  const { rows, more, problem, isReady, waiting, older, latest } = calls;
   const scroller = useRef<HTMLDivElement>(null);
   const list = useVirtualizer({
     count: rows.length,
@@ -84,7 +90,6 @@ export function Log({ mock }: { mock: string }) {
       </EmptyState>
     );
   }
-  const shownRun = runs?.find((one) => one.id === run);
   const dropped = running?.run === run ? running.counts.dropped : (shownRun?.counts.dropped ?? 0);
   return (
     <div className={styles.log}>

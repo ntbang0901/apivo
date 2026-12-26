@@ -104,6 +104,8 @@ export function openRequestTo(url: string, method = 'GET'): void {
 
 export const mockIds = (): string[] => useTree.getState().mocks;
 
+// Mock của dòng lệnh không báo tin gì cho app, nên hỏi lại khi cửa sổ được nhìn tới.
+window.addEventListener('focus', () => void refresh());
 onEngine('mocksChanged', () => void refresh());
 onEngine('resync', () => void refresh());
 onEngine('mockCalls', ({ run, counts }) => {

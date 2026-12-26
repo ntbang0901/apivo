@@ -20,7 +20,9 @@ interface Props {
 }
 
 export function Scenarios({ id, doc, found }: Props) {
-  const running = useRunningMock(id);
+  const live = useRunningMock(id);
+  // Mock của chương trình khác thì app không biết nó đang dùng kịch bản nào, cũng không đổi được.
+  const running = live?.run === null ? undefined : live;
   const inUse = activeScenario(doc, running?.scenario);
   const [wanted, choose] = useState<string | null>(null);
   const shown = doc.scenarios.find((one) => one.name === wanted) ?? inUse;
