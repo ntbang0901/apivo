@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, domain::trash, route::Route};
+use transfer::{LeftVariables, carry_values};
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = vec![
@@ -259,16 +260,26 @@ struct DuplicateItem {
     name: Option<String>,
 }
 
-async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Created, ApiError> {
-    ctx.files(move |files| {
-        let name = match params.name {
-            Some(name) => name,
-            None => copy_name(files, &params.id)?,
-        };
-        let id = files.duplicate(&params.id, &name)?;
-        Ok(Created { id })
-    })
-    .await
+#[derive(Serialize, TS)]
+struct Duplicated {
+    id: String,
+    /// Những bí mật mà bản sao chưa có giá trị.
+    secrets: Vec<LeftVariables>,
+}
+
+async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiError> {
+    let old = params.id.clone();
+    let id = ctx
+        .files(move |files| {
+            let name = match params.name {
+                Some(name) => name,
+                None => copy_name(files, &params.id)?,
+            };
+            files.duplicate(&params.id, &name)
+        })
+        .await?;
+    let secrets = carry_values(&ctx, &ctx, &[(old, id.clone())]).await?;
+    Ok(Duplicated { id, secrets })
 }
 
 /// "Tạo đơn (bản sao)", rồi "Tạo đơn (bản sao 2)".

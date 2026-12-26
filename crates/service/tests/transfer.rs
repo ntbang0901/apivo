@@ -262,6 +262,30 @@ async fn a_request_and_the_one_it_follows_stay_linked_when_moved_together() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_duplicated_environment_keeps_local_values_and_names_its_secrets() {
+    let bench = Bench::new().await;
+    let doc = json!({
+        "kind": "environment", "name": "Thật",
+        "variables": [{ "name": "goc", "value": "http://a.test" }, { "name": "khoa", "secret": true }],
+    });
+    let real = bench.add(None, doc).await;
+    for (name, value, secret) in [
+        ("khoa", "rat-kin", true),
+        ("goc", "http://rieng.test", false),
+    ] {
+        let set = json!({ "scope": real, "name": name, "value": value, "secret": secret });
+        bench.call("variables.set", set).await;
+    }
+    let done = bench.call("item.duplicate", json!({ "id": real })).await;
+    let left = json!([{ "name": "Thật", "variables": ["khoa"] }]);
+    assert_eq!(done["secrets"], left);
+    let local = json!({ "scope": done["id"] });
+    let local = bench.call("variables.local", local).await;
+    assert_eq!(local[0]["value"], "http://rieng.test");
+    assert_eq!(local.as_array().unwrap().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn nothing_moves_when_the_other_side_cannot_take_it() {
     let bench = Bench::new().await;
     let other = other(&bench).await;

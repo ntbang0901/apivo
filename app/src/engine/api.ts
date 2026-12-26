@@ -198,6 +198,12 @@ export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" 
 
 export type DuplicateItem = { id: string, name?: string, };
 
+export type Duplicated = { id: string, 
+/**
+ * Những bí mật mà bản sao chưa có giá trị.
+ */
+secrets: Array<LeftVariables>, };
+
 /**
  * Biến có sẵn, mỗi lần dùng là một giá trị mới, ví dụ `$guid`.
  */
@@ -1024,7 +1030,7 @@ export interface Api {
   'import.formats': { params: Nothing; result: Array<FormatInfo> };
   'item.copyTo': { params: Transfer; result: Transferred };
   'item.create': { params: CreateItem; result: Created };
-  'item.duplicate': { params: DuplicateItem; result: Created };
+  'item.duplicate': { params: DuplicateItem; result: Duplicated };
   'item.insert': { params: InsertTree; result: Created };
   'item.lineage': { params: ItemId; result: Array<ParentLevel> };
   'item.link': { params: MoveItems; result: CreatedItems };

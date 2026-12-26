@@ -149,6 +149,9 @@ export const english: Dictionary = {
   'Thêm nhãn': 'Add tag',
   'Chưa đổi được tên': "Couldn't rename it",
   'Chưa nhân bản được': "Couldn't duplicate it",
+  'Đã nhân bản {count} mục': 'Duplicated {count} {count:item|items}',
+  'Bản sao chưa có giá trị bí mật, hãy nhập lại: {names}.':
+    "Secret values don't come along with the copy. Enter them again: {names}.",
   'Chưa xóa được': "Couldn't delete it",
   'Đã chuyển “{name}” vào thùng rác': 'Moved “{name}” to the trash',
   'Đã chuyển {count} mục vào thùng rác': 'Moved {count} {count:item|items} to the trash',

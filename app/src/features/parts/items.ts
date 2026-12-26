@@ -30,9 +30,23 @@ export async function rename(id: string, name: string): Promise<void> {
 
 export async function duplicateItems(ids: string[]): Promise<string[]> {
   const copies: string[] = [];
+  const secrets: LeftVariables[] = [];
   await attempt(t('Chưa nhân bản được'), async () => {
-    for (const id of outermost(ids)) copies.push((await call('item.duplicate', { id })).id);
+    for (const id of outermost(ids)) {
+      const copy = await call('item.duplicate', { id });
+      copies.push(copy.id);
+      secrets.push(...copy.secrets);
+    }
   });
+  if (!copies.length) return copies;
+  const names = variableNames(secrets);
+  undoable(
+    t('Đã nhân bản {count} mục', { count: copies.length }),
+    () => attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids: copies })),
+    names
+      ? { description: t('Bản sao chưa có giá trị bí mật, hãy nhập lại: {names}.', { names }) }
+      : { quiet: true },
+  );
   return copies;
 }
 
