@@ -6,6 +6,7 @@ import { showReport, useSends } from '@/state/send';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { entryOf, reportOf, sentOf } from '../../../tests/history';
 import { fillWorld } from '../../../tests/world';
+import { removeSendOf } from './actions';
 import { useFeeds } from './feeds';
 import { openEntry } from './open';
 import { ownerOf } from './owners';
@@ -126,6 +127,19 @@ describe('xem lần gửi cũ', () => {
     expect(shownEntry(tab)).toBe(12);
     showReport(tab, reportOf('gui-moi', 19));
     expect(ownerOf(tab)).toBe(tab);
+  });
+
+  it('xóa lần đang xem thì sang lần ngay dưới, và không quay về nó được nữa', async () => {
+    showReport(SAVED, reportOf('vua-gui', 3));
+    await stepSend(SAVED, 1);
+    await stepSend(SAVED, -1);
+    history = history.filter(({ id }) => id !== 3);
+    await removeSendOf(SAVED, 3);
+    expect(shownEntry(SAVED)).toBe(2);
+    await showNewest(SAVED);
+    expect(shownEntry(SAVED)).toBe(2);
+    await removeSendOf(SAVED, 3);
+    expect(engine.paramsOf('history.remove')).toEqual([{ ids: [3] }]);
   });
 
   it('khôi phục request giữ tên trong file và bật cờ chưa lưu', async () => {

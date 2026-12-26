@@ -13,12 +13,13 @@ import { t } from '@/i18n';
 import type { MenuEntry } from '@/ui/Menu';
 import { keepSends, removeSends } from './actions';
 import { openEntry } from './open';
-import { resend } from './resend';
+import { resend, useResending } from './resend';
 import { askAndSave } from './SaveSends';
 
 export interface Work {
   label: string;
   icon: LucideIcon;
+  disabled?: boolean;
   onSelect: () => void;
 }
 
@@ -27,7 +28,13 @@ export function worksFor(entries: HistoryEntry[]) {
   const ids = entries.map(({ id }) => id);
   const kept = entries.every((entry) => entry.kept);
   return {
-    resend: { label: t('Gửi lại'), icon: RotateCw, onSelect: () => void resend(ids) },
+    resend: {
+      label: t('Gửi lại'),
+      icon: RotateCw,
+      // Mỗi lúc chỉ có một loạt gửi lại.
+      disabled: useResending.getState().now !== null,
+      onSelect: () => void resend(ids),
+    },
     save: {
       label: t('Lưu vào collection…'),
       icon: FolderDown,

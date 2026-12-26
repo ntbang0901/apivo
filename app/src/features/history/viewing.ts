@@ -77,6 +77,13 @@ export async function showNewest(id: string): Promise<void> {
   });
 }
 
+/** Lần gửi này vừa bị xóa, nên "Về bản mới nhất" không được đưa về nó nữa. */
+export function forgetSend(id: string, entry: number): void {
+  const viewing = useViewings.getState()[id];
+  if (viewing?.latest?.history === entry)
+    useViewings.setState({ [id]: { ...viewing, latest: null } });
+}
+
 /** Sang lần gửi cũ hơn (`1`) hoặc mới hơn (`-1`) của cùng request. */
 export async function stepSend(id: string, by: 1 | -1): Promise<void> {
   await attempt(t('Chưa mở được lần gửi này'), async () => {

@@ -12,14 +12,14 @@ import { t } from '@/i18n';
 import { useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
 import { useTabs } from '@/state/tabs';
-import { Button } from '@/ui/Button';
 import { ContextMenu, type MenuEntry } from '@/ui/Menu';
 import { useToday } from '../parts/days';
 import { HISTORY_DRAG } from '../parts/history';
 import { entriesOf, removeSends } from './actions';
 import { EntryRow } from './EntryRow';
-import { EVERYTHING, type Feed, readMore, refreshFeed } from './feeds';
+import { EVERYTHING, type Feed, readMore } from './feeds';
 import styles from './HistoryList.module.css';
+import { LoadProblem } from './LoadProblem';
 import { menuFor } from './menu';
 import { openEntry } from './open';
 import { heightOf, keyOf, rowsOf } from './rows';
@@ -179,14 +179,7 @@ export function HistoryList({ feed }: { feed: Feed }) {
           </div>
         </div>
       </ContextMenu>
-      {problem && (
-        <div role="alert" className={styles.failed}>
-          <span>{t('Chưa tải được lịch sử: {problem}', { problem })}</span>
-          <Button size="sm" onClick={() => void refreshFeed(EVERYTHING)}>
-            {t('Thử lại')}
-          </Button>
-        </div>
-      )}
+      {problem && <LoadProblem feed={EVERYTHING} problem={problem} />}
     </>
   );
 }

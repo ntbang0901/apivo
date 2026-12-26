@@ -4,6 +4,7 @@ import { type KeyboardEvent, useEffect } from 'react';
 import type { HistoryEntry } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
+import { useSidebar } from '@/shell/areas';
 import { useSends } from '@/state/send';
 import type { TabData } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
@@ -11,40 +12,46 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { timeOf, useToday } from '../parts/days';
 import { Waiting } from '../parts/Waiting';
-import { removeSends } from './actions';
+import { removeSendOf } from './actions';
 import { openFeed, readMore, refreshFeed, useFeeds } from './feeds';
 import { HistoryOff, useIsRecording } from './HistoryOff';
+import { LoadProblem } from './LoadProblem';
 import { worksFor } from './menu';
+import { useOwner } from './owners';
 import { rowsOf } from './rows';
+import { ResendingBar } from './SelectionBar';
 import { SendStatus, statusWords } from './SendStatus';
 import styles from './SendsPanel.module.css';
 import { showSendOrSay, stepSend } from './viewing';
 
 const optionId = (id: number) => `sent-${id}`;
 
-function menuFor(entry: HistoryEntry): MenuEntry[] {
+function menuFor(id: string, entry: HistoryEntry): MenuEntry[] {
   const { resend, save, keep, remove } = worksFor([entry]);
-  return [resend, save, keep, '-', { ...remove, shortcut: 'Delete', danger: true }];
+  const onSelect = () => void removeSendOf(id, entry.id);
+  return [resend, save, keep, '-', { ...remove, onSelect, shortcut: 'Delete', danger: true }];
 }
 
 /** Khung phải: mọi lần gửi của request đang mở. Chọn một lần thì khung response hiện lần đó. */
 export function SendsPanel({ tab: { id } }: { tab: TabData }) {
-  const feed = useFeeds((feeds) => feeds[id]);
+  const owner = useOwner(id);
+  const feed = useFeeds((feeds) => feeds[owner]);
   const shown = useSends((state) => state.reports[id]?.history ?? null);
   const isOn = useIsRecording();
   const now = useToday();
-  useEffect(() => void openFeed(id, { item: id }), [id]);
+  const [sidebar] = useSidebar();
+  useEffect(() => void openFeed(owner, { item: owner }), [owner]);
   useEffect(() => {
     if (shown !== null)
       document.getElementById(optionId(shown))?.scrollIntoView({ block: 'nearest' });
   }, [shown]);
 
   if (!feed) return null;
-  if (feed.problem) {
+  if (feed.problem && !feed.ready) {
     return (
       <EmptyState
         title={t('Chưa đọc được lịch sử')}
-        actions={<Button onClick={() => void refreshFeed(id)}>{t('Thử lại')}</Button>}
+        actions={<Button onClick={() => void refreshFeed(owner)}>{t('Thử lại')}</Button>}
       >
         <span className="selectable">{feed.problem}</span>
       </EmptyState>
@@ -64,8 +71,9 @@ export function SendsPanel({ tab: { id } }: { tab: TabData }) {
     const keys: Record<string, () => unknown> = {
       ArrowDown: () => stepSend(id, 1),
       ArrowUp: () => stepSend(id, -1),
-      Delete: () => shown !== null && removeSends([shown]),
-      Backspace: () => (event.metaKey || event.ctrlKey) && shown !== null && removeSends([shown]),
+      Delete: () => shown !== null && removeSendOf(id, shown),
+      Backspace: () =>
+        (event.metaKey || event.ctrlKey) && shown !== null && removeSendOf(id, shown),
     };
     const action = keys[event.key];
     if (!action) return;
@@ -74,50 +82,57 @@ export function SendsPanel({ tab: { id } }: { tab: TabData }) {
     void action();
   };
   return (
-    <div
-      role="listbox"
-      tabIndex={0}
-      aria-label={t('Các lần gửi của request này')}
-      aria-activedescendant={shown === null ? undefined : optionId(shown)}
-      className={styles.list}
-      onKeyDown={press}
-    >
-      {rowsOf(feed.entries, now).map(({ key, title, entry }) =>
-        entry ? (
-          <Row
-            key={key}
-            entry={entry}
-            isShown={entry.id === shown}
-            onOpen={() => void showSendOrSay(id, entry.id)}
-          />
-        ) : (
-          <div key={key} role="presentation" className={styles.day}>
-            {title}
-          </div>
-        ),
-      )}
-      {feed.more && (
-        <Button
-          size="sm"
-          variant="ghost"
-          busy={feed.busy}
-          className={styles.older}
-          onClick={() => void readMore(id)}
-        >
-          {t('Tải thêm lần gửi cũ hơn')}
-        </Button>
-      )}
-    </div>
+    <>
+      <div
+        role="listbox"
+        tabIndex={0}
+        aria-label={t('Các lần gửi của request này')}
+        aria-activedescendant={shown === null ? undefined : optionId(shown)}
+        className={styles.list}
+        onKeyDown={press}
+      >
+        {rowsOf(feed.entries, now).map(({ key, title, entry }) =>
+          entry ? (
+            <Row
+              key={key}
+              entry={entry}
+              isShown={entry.id === shown}
+              menu={() => menuFor(id, entry)}
+              onOpen={() => void showSendOrSay(id, entry.id)}
+            />
+          ) : (
+            <div key={key} role="presentation" className={styles.day}>
+              {title}
+            </div>
+          ),
+        )}
+        {feed.more && (
+          <Button
+            size="sm"
+            variant="ghost"
+            busy={feed.busy}
+            className={styles.older}
+            onClick={() => void readMore(owner)}
+          >
+            {t('Tải thêm lần gửi cũ hơn')}
+          </Button>
+        )}
+      </div>
+      {feed.problem && <LoadProblem feed={owner} problem={feed.problem} />}
+      {/* Mục Lịch sử đang mở thì đã có dòng này ở đó. */}
+      {sidebar !== 'history' && <ResendingBar />}
+    </>
   );
 }
 
 interface RowProps {
   entry: HistoryEntry;
   isShown: boolean;
+  menu: () => MenuEntry[];
   onOpen: () => void;
 }
 
-function Row({ entry, isShown, onOpen }: RowProps) {
+function Row({ entry, isShown, menu, onOpen }: RowProps) {
   const time = timeOf(entry.at);
   const elapsed = entry.elapsed === null ? '' : formatMs(entry.elapsed);
   const size = entry.size === null ? '' : formatBytes(entry.size);
@@ -141,7 +156,7 @@ function Row({ entry, isShown, onOpen }: RowProps) {
       <span className={styles.number}>{size}</span>
       <span className={styles.pin}>{entry.kept && <Pin size={11} aria-hidden />}</span>
       <span className={styles.more}>
-        <Menu align="end" items={() => menuFor(entry)}>
+        <Menu align="end" items={menu}>
           <IconButton
             label={t('Việc khác với lần gửi lúc {time}', { time })}
             icon={MoreHorizontal}

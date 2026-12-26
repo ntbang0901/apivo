@@ -4,7 +4,9 @@ import { t } from '@/i18n';
 import { toast } from '@/ui/toast';
 import { attempt } from '../parts/items';
 import { dropEntries, EVERYTHING, feedOf, useFeeds } from './feeds';
+import { ownerOf } from './owners';
 import { select, useHistoryView } from './view';
+import { forgetSend, shownEntry, showSendOrSay } from './viewing';
 
 /** Các dòng đang có trong bộ nhớ, dù nằm ở danh sách nào. */
 export function entriesOf(ids: Iterable<number>): HistoryEntry[] {
@@ -29,14 +31,14 @@ function moveCursorPast(ids: number[]): void {
   select(target ? [target.id] : []);
 }
 
-/** Không hỏi lại mà cho hoàn tác. */
-export async function removeSends(ids: number[]): Promise<void> {
-  if (!ids.length) return;
+/** Không hỏi lại mà cho hoàn tác. Trả về đã xóa được hay chưa. */
+export async function removeSends(ids: number[]): Promise<boolean> {
+  if (!ids.length) return false;
   const isDone = await attempt(t('Chưa xóa được'), async () => {
     await call('history.remove', { ids });
     return true;
   });
-  if (!isDone) return;
+  if (!isDone) return false;
   moveCursorPast(ids);
   dropEntries(ids);
   toast(t('Đã xóa {count} lần gửi khỏi lịch sử', { count: ids.length }), {
@@ -45,6 +47,19 @@ export async function removeSends(ids: number[]): Promise<void> {
       run: () => void attempt(t('Chưa hoàn tác được'), () => call('history.restore', { ids })),
     },
   });
+  return true;
+}
+
+/** Xóa một lần gửi của tab `id`. Đang xem nó thì sang lần ngay dưới, để xóa tiếp được bằng bàn phím. */
+export async function removeSendOf(id: string, entry: number): Promise<void> {
+  const entries = feedOf(ownerOf(id))?.entries ?? [];
+  const at = entries.findIndex((one) => one.id === entry);
+  if (at < 0) return;
+  const next = entries[at + 1] ?? entries[at - 1];
+  const wasShown = shownEntry(id) === entry;
+  if (!(await removeSends([entry]))) return;
+  if (wasShown && next) await showSendOrSay(id, next.id);
+  forgetSend(id, entry);
 }
 
 /** Lần gửi đã ghim không bị dọn đi khi lịch sử đầy, và còn lại khi xóa hết. */

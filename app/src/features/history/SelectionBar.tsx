@@ -5,7 +5,7 @@ import { Spinner } from '@/ui/Spinner';
 import { entriesOf } from './actions';
 import { useFeeds } from './feeds';
 import styles from './HistoryView.module.css';
-import { worksFor } from './menu';
+import { type Work, worksFor } from './menu';
 import { stopResending, useResending } from './resend';
 import { select, useHistoryView } from './view';
 
@@ -14,13 +14,21 @@ export function SelectionBar() {
   const selected = useHistoryView((state) => state.selected);
   // Ghim hay xóa ở nơi khác thì tên nút ở đây cũng phải đổi theo.
   useFeeds();
+  useResending();
   const entries = selected.size > 1 ? entriesOf(selected) : [];
   if (entries.length < 2) return null;
   return (
     <div role="toolbar" aria-label={t('Việc với các dòng đang chọn')} className={styles.bar}>
       <span className={styles.words}>{t('{count} dòng', { count: entries.length })}</span>
-      {Object.values(worksFor(entries)).map(({ label, icon, onSelect }) => (
-        <IconButton key={label} label={label} icon={icon} size="sm" onClick={onSelect} />
+      {Object.values<Work>(worksFor(entries)).map(({ label, icon, disabled, onSelect }) => (
+        <IconButton
+          key={label}
+          label={label}
+          icon={icon}
+          size="sm"
+          disabled={disabled}
+          onClick={onSelect}
+        />
       ))}
       <IconButton label={t('Bỏ chọn')} icon={X} size="sm" onClick={() => select([])} />
     </div>

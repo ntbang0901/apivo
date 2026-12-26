@@ -138,18 +138,3 @@
 .more:has([data-popup-open]) {
   display: block;
 }
-
-.failed {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 12px;
-  border-top: 1px solid var(--border);
-  color: var(--error);
-}
-
-.failed span {
-  flex: 1;
-  min-width: 0;
-}
