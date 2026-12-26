@@ -252,3 +252,68 @@ fn what_an_http_file_cannot_do_is_named() {
     says("r1", "script");
     says("r3", "./bia.png");
 }
+
+#[test]
+fn environments_and_globals_say_what_a_reader_will_not_understand() {
+    let export = Export {
+        environments: vec![Environment {
+            id: "e".into(),
+            doc: EnvironmentDoc {
+                name: "Thử".into(),
+                variables: vec![VariableDoc::new("khoa", "{{vault:Khóa}}")],
+                ..EnvironmentDoc::default()
+            },
+            chosen: true,
+        }],
+        globals: Some(EnvironmentDoc {
+            variables: vec![VariableDoc::new("ma", "{{?Mã}}")],
+            ..EnvironmentDoc::default()
+        }),
+        ..Export::default()
+    };
+    let output = write(&Http, &export, json!({}));
+    let said: Vec<(&str, bool)> = output
+        .omissions
+        .iter()
+        .map(|one| {
+            let named = one.text.contains("{{vault:Khóa}}") || one.text.contains("{{?Mã}}");
+            (one.item.as_str(), named)
+        })
+        .collect();
+    assert_eq!(said, [("e", true), ("globals", true)]);
+}
+
+#[test]
+fn a_name_that_an_at_line_cannot_hold_goes_to_the_environment_file() {
+    let doc = CollectionDoc {
+        name: "C".into(),
+        variables: vec![
+            VariableDoc::new("mã khách", "7"),
+            VariableDoc::new("a=b", "8"),
+            VariableDoc::new("thường", "9"),
+        ],
+        ..CollectionDoc::default()
+    };
+    let call = RequestDoc {
+        name: "Xem".into(),
+        url: "http://a.vn/{{mã khách}}".into(),
+        ..RequestDoc::default()
+    };
+    let export = Export {
+        collections: vec![collection("c", doc, vec![request("r", call)])],
+        ..Export::default()
+    };
+    let output = write(&Http, &export, json!({}));
+    let written = text(&output, "C.http");
+    assert!(written.starts_with("@thường = 9\n\n###"), "{written}");
+    // Khoảng trắng trong tên biến phải còn nguyên, còn ngoài ngoặc thì mã hóa vì nó cắt dòng request.
+    assert!(
+        written.contains("GET http://a.vn/{{mã khách}}\n"),
+        "{written}"
+    );
+    let public: Value = serde_json::from_str(&text(&output, PUBLIC)).unwrap();
+    assert_eq!(
+        public,
+        json!({ "default": { "mã khách": "7", "a=b": "8" } })
+    );
+}

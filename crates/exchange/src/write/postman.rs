@@ -90,10 +90,10 @@ impl Converted {
                 }
             })
             .collect();
-        let globals = export
-            .globals
-            .as_ref()
-            .map(|doc| scope(None, doc, ScopeFile::Globals));
+        let globals = export.globals.as_ref().map(|doc| {
+            omissions::of_globals(doc, &mut omissions);
+            scope(None, doc, ScopeFile::Globals)
+        });
         Self {
             collections,
             environments,

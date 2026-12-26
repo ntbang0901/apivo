@@ -275,6 +275,36 @@ fn what_postman_cannot_hold_is_named_item_by_item() {
 }
 
 #[test]
+fn what_environments_and_globals_use_of_ours_is_named_too() {
+    let export = Export {
+        environments: vec![Environment {
+            id: "e".into(),
+            doc: EnvironmentDoc {
+                name: "Thử".into(),
+                variables: vec![
+                    VariableDoc::new("khoa", "{{vault:Khóa Stripe}}"),
+                    VariableDoc::new("ma", "{{?Mã OTP}}"),
+                ],
+                ..EnvironmentDoc::default()
+            },
+            chosen: true,
+        }],
+        globals: Some(EnvironmentDoc {
+            variables: vec![VariableDoc {
+                secret: true,
+                ..VariableDoc::new("pin", "{{vault:Mã két}}")
+            }],
+            ..EnvironmentDoc::default()
+        }),
+        ..Export::default()
+    };
+    let output = write(&Collections, &export, json!({}));
+    says(&output, "e", "Khóa Stripe");
+    says(&output, "e", "{{?Mã OTP}}");
+    says(&output, "globals", "Mã két");
+}
+
+#[test]
 fn headers_of_saved_responses_keep_their_description() {
     let header = Field {
         description: "Máy chủ cho giữ bao lâu".into(),

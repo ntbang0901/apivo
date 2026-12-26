@@ -14,6 +14,11 @@ use crate::write::{Export, OutFile, environments::flattened};
 /// Môi trường dựng ra khi có biến cần ghi mà người dùng không chọn môi trường nào.
 const DEFAULT: &str = "default";
 
+/// Dòng `@tên = giá trị` không chứa được tên có khoảng trắng hay dấu `=`, và giá trị nhiều dòng.
+fn fits_a_line(name: &str, value: &str) -> bool {
+    !name.contains(|c: char| c.is_whitespace() || c == '=') && !value.contains(['\r', '\n'])
+}
+
 pub(super) struct Variables {
     /// Dòng `@` đầu file của từng collection.
     heads: Vec<String>,
@@ -72,8 +77,7 @@ impl Variables {
                 let (name, value) = (variable.key.clone(), value_to_text(&variable.value));
                 if variable.kind.as_deref() == Some("secret") {
                     secrets.insert(name, value.into());
-                } else if inline && !value.contains(['\r', '\n']) && !taken.contains(name.as_str())
-                {
+                } else if inline && fits_a_line(&name, &value) && !taken.contains(name.as_str()) {
                     head += &format!("@{name} = {value}\n");
                 } else {
                     shared.insert(name, value.into());

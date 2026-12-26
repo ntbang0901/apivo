@@ -1,6 +1,6 @@
 //! Những gì một file `.http` không làm được.
 
-use s1post_store::{Doc, RequestDoc, Scripts, Tree};
+use s1post_store::{Doc, EnvironmentDoc, RequestDoc, Scripts, Tree};
 use serde_json::Value;
 
 use crate::{
@@ -59,25 +59,40 @@ fn of_doc(doc: &Doc) -> Vec<String> {
             .into(),
         );
     }
+    texts.extend(strange_note(&serde_json::to_value(doc).unwrap_or_default()));
+    texts
+}
+
+/// Môi trường và biến toàn cục đi vào file env, nên cũng có thể chứa thứ trình đọc không hiểu.
+pub(super) fn of_scope(item: &str, doc: &EnvironmentDoc, found: &mut Vec<Omission>) {
     let value = serde_json::to_value(doc).unwrap_or_default();
-    let mut strange: Vec<String> = own_syntax(&value)
+    found.extend(strange_note(&value).map(|text| Omission {
+        item: item.to_owned(),
+        text,
+    }));
+}
+
+fn strange_note(value: &Value) -> Option<String> {
+    let mut strange: Vec<String> = own_syntax(value)
         .iter()
         .map(|name| format!("{{{{{name}}}}}"))
         .collect();
     let text = value.to_string();
-    let dynamic = s1post_model::variable_names(&text)
-        .filter(|name| name.starts_with('$') && !SHARED.contains(name))
+    // Mục trong két và biến có sẵn không phải biểu thức nên `own_syntax` không kể ra.
+    let ours = s1post_model::variable_names(&text)
+        .filter(|name| {
+            name.starts_with("vault:") || name.starts_with('$') && !SHARED.contains(name)
+        })
         .map(|name| format!("{{{{{name}}}}}"));
-    strange.extend(dynamic);
+    strange.extend(ours);
     strange.sort_unstable();
     strange.dedup();
-    if !strange.is_empty() {
-        texts.push(format!(
+    (!strange.is_empty()).then(|| {
+        format!(
             "trình đọc file .http có thể không hiểu {}",
             strange.join(", ")
-        ));
-    }
-    texts
+        )
+    })
 }
 
 fn of_request(doc: &RequestDoc, texts: &mut Vec<String>) {

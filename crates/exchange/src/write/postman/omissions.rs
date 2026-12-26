@@ -2,7 +2,7 @@
 
 use s1post_core::Auth;
 use s1post_oauth::missing_in_postman;
-use s1post_store::{AuthDoc, Doc, RequestDoc, Tree};
+use s1post_store::{AuthDoc, Doc, EnvironmentDoc, GLOBALS, RequestDoc, Tree, VariableDoc};
 use serde_json::{Map, Value};
 
 use super::adapt::vault_names;
@@ -40,11 +40,47 @@ pub(super) fn of_environment(
     if !doc.description.is_empty() {
         texts.push("mô tả của môi trường không đi theo".into());
     }
-    texts.extend(unknown_keys(&doc.extra));
+    texts.extend(of_scope(doc));
     found.extend(texts.into_iter().map(|text| Omission {
         item: environment.id.clone(),
         text,
     }));
+}
+
+pub(super) fn of_globals(doc: &EnvironmentDoc, found: &mut Vec<Omission>) {
+    found.extend(of_scope(doc).into_iter().map(|text| Omission {
+        item: GLOBALS.to_owned(),
+        text,
+    }));
+}
+
+/// Những gì nằm trong biến của một môi trường hay biến toàn cục.
+fn of_scope(doc: &EnvironmentDoc) -> Vec<String> {
+    let value = serde_json::to_value(doc).unwrap_or_default();
+    let mut texts = vec![];
+    texts.extend(syntax_note(&value));
+    texts.extend(pointer_note(&doc.variables));
+    texts.extend(vault_note(&value));
+    texts.extend(unknown_keys(&doc.extra));
+    texts
+}
+
+/// Biến bí mật trỏ vào két giữ nguyên tên và để trống, khác với `{{vault:…}}` viết giữa chữ.
+fn pointer_note(variables: &[VariableDoc]) -> Option<String> {
+    let pointers: Vec<String> = variables
+        .iter()
+        .filter(|variable| variable.secret)
+        .filter_map(|variable| {
+            let item = variable.vault_item()?;
+            Some(format!("{} (mục “{item}”)", variable.name))
+        })
+        .collect();
+    (!pointers.is_empty()).then(|| {
+        format!(
+            "biến trỏ vào két của s1post được để trống, hãy điền giá trị: {}",
+            pointers.join(", ")
+        )
+    })
 }
 
 fn of_doc(doc: &Doc) -> Vec<String> {
@@ -89,6 +125,9 @@ fn of_doc(doc: &Doc) -> Vec<String> {
     texts.extend(auth.as_ref().and_then(auth_note));
     let value = serde_json::to_value(doc).unwrap_or_default();
     texts.extend(syntax_note(&value));
+    if let Doc::Collection(doc) = doc {
+        texts.extend(pointer_note(&doc.variables));
+    }
     texts.extend(vault_note(&value));
     texts.extend(unknown_keys(extra));
     texts
@@ -141,7 +180,11 @@ fn syntax_note(doc: &Value) -> Option<String> {
 }
 
 fn vault_note(doc: &Value) -> Option<String> {
-    let names: Vec<String> = vault_names(doc).into_iter().collect();
+    let mut doc = doc.clone();
+    if let Some(variables) = doc.get_mut("variables").and_then(Value::as_array_mut) {
+        variables.retain(|variable| variable.get("secret") != Some(&Value::Bool(true)));
+    }
+    let names: Vec<String> = vault_names(&doc).into_iter().collect();
     (!names.is_empty()).then(|| {
         format!(
             "Postman không đọc được két của s1post: {} thành biến bí mật để trống, tên bắt đầu bằng \

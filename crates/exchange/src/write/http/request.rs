@@ -125,7 +125,21 @@ fn address(url: &UrlDef) -> String {
             *segment = value.to_owned();
         }
     }
-    one_line(&url.text()).replace(' ', "%20")
+    encode_spaces(&one_line(&url.text()))
+}
+
+/// Khoảng trắng nằm trong `{{ }}` là một phần của tên biến nên giữ nguyên.
+fn encode_spaces(url: &str) -> String {
+    let mut encoded = String::new();
+    let mut rest = url;
+    while let Some((before, after)) = rest.split_once("{{")
+        && let Some((name, after)) = after.split_once("}}")
+    {
+        encoded += &before.replace(' ', "%20");
+        encoded += &format!("{{{{{name}}}}}");
+        rest = after;
+    }
+    encoded + &rest.replace(' ', "%20")
 }
 
 fn authorize(auth: &Auth, headers: &mut Vec<(String, String)>, url: &mut String) {
