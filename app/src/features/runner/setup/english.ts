@@ -113,4 +113,12 @@ export const setupEnglish: Dictionary = {
   'Chưa dừng được': "Couldn't stop the run",
   'Nhiều vòng cùng lúc thì chỉ giữ biến của vòng cuối đã xong, và bấm Dừng giữa chừng thì không giữ gì của collection đang chạy.':
     'With several rounds together, only the last finished round keeps its variables, and pressing Stop keeps nothing from the collection still running.',
+  'Đặt câu trả lời vào biến môi trường trên máy chạy trước: {names}. Câu trả lời không nằm trong lệnh.':
+    'Set the answers in environment variables on the machine first: {names}. The answers are not part of the command.',
+  'Máy chạy cần két có các mục: {names}. Thêm bằng s1post secret create, mở bằng biến môi trường S1POST_VAULT_PASSWORD. Không muốn mang két theo thì đổi sang biến bí mật.':
+    'The machine needs a vault with these items: {names}. Add them with s1post secret create and unlock with the S1POST_VAULT_PASSWORD environment variable. To run without a vault, use secret variables instead.',
+  'Cờ --allow-vault-scripts cho mọi script trong lần chạy đọc két. Chỉ giữ nó khi bạn tin các script đó.':
+    '--allow-vault-scripts lets every script in the run read the vault. Keep it only if you trust those scripts.',
+  'Máy chạy cần profile AWS trong ~/.aws: {names}.':
+    'The machine needs these AWS profiles in ~/.aws: {names}.',
 };

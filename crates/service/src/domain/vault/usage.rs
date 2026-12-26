@@ -77,7 +77,7 @@ fn in_entry(entry: &Entry) -> Result<Vec<VaultUse>, StoreError> {
     Ok(found)
 }
 
-fn collect(value: &Value, names: &mut BTreeSet<String>) {
+pub(crate) fn collect(value: &Value, names: &mut BTreeSet<String>) {
     match value {
         Value::String(text) => {
             names.extend(references(text));

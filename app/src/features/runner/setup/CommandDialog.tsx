@@ -83,6 +83,26 @@ function gapText(gap: RunCommandGap): string {
           names: gap.variables.join(', '),
         },
       );
+    case 'questions':
+      return t(
+        'Đặt câu trả lời vào biến môi trường trên máy chạy trước: {names}. Câu trả lời không nằm trong lệnh.',
+        {
+          names: gap.variables.map((variable, at) => `${variable} (${gap.names[at]})`).join(', '),
+        },
+      );
+    case 'vault':
+      return t(
+        'Máy chạy cần két có các mục: {names}. Thêm bằng s1post secret create, mở bằng biến môi trường S1POST_VAULT_PASSWORD. Không muốn mang két theo thì đổi sang biến bí mật.',
+        { names: gap.names.join(', ') },
+      );
+    case 'vaultScripts':
+      return t(
+        'Cờ --allow-vault-scripts cho mọi script trong lần chạy đọc két. Chỉ giữ nó khi bạn tin các script đó.',
+      );
+    case 'aws':
+      return t('Máy chạy cần profile AWS trong ~/.aws: {names}.', {
+        names: gap.profiles.join(', '),
+      });
     case 'together':
       return t('Phần chạy cùng lúc trong một vòng chỉ có tác dụng khi lưu thành cách chạy có tên.');
     case 'split':

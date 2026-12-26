@@ -124,7 +124,7 @@ fn logins_needed(
 }
 
 /// Phần xác thực mà mỗi request thật sự dùng, theo ID.
-fn effective_auths<'a>(
+pub(crate) fn effective_auths<'a>(
     nodes: &'a [Node],
     inherited: Option<&'a Auth>,
     found: &mut HashMap<&'a str, Option<&'a Auth>>,

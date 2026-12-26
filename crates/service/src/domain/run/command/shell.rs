@@ -40,6 +40,12 @@ impl Line {
             .push(format!("--env-var {}=\"${holder}\"", quote(name)));
     }
 
+    /// Câu trả lời cũng nằm trong biến môi trường, không bao giờ nằm trong lệnh.
+    pub fn answer(&mut self, name: &str, holder: &str) {
+        self.parts
+            .push(format!("--answer {}=\"${holder}\"", quote(name)));
+    }
+
     pub fn finish(self) -> String {
         let parts: usize = self.parts.iter().map(|part| part.chars().count() + 1).sum();
         let is_long = self.start.chars().count() + parts > WIDTH;

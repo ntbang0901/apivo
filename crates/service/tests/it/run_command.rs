@@ -166,3 +166,54 @@ async fn what_the_command_line_cannot_see_is_said() {
     assert_eq!(gaps, ["secrets", "localValues", "split", "dataOutside"]);
     assert!(!command.contains("nam"), "{command}");
 }
+
+#[tokio::test]
+async fn what_another_machine_lacks_is_added_to_the_command_and_said() {
+    let bench = Bench::new().await;
+    let accounts = json!({ "kind": "collection", "name": "Tài khoản" });
+    let accounts = bench.add(None, accounts).await;
+    let mut login = request("Đăng nhập", "http://a.vn/vao");
+    login["headers"] = json!([
+        { "name": "X-Ma", "value": "{{?Mã OTP}}" },
+        { "name": "X-Kho", "value": "{{?Kho=HN}}" },
+        { "name": "X-Khoa", "value": "{{vault:khóa đăng nhập}}" },
+    ]);
+    let login = bench.add(Some(&accounts), login).await;
+    let orders = json!({ "kind": "collection", "name": "Đơn hàng" });
+    let orders = bench.add(None, orders).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["auth"] = json!({ "type": "loginRequest", "request": login, "path": "$.token" });
+    look["scripts"] = json!({ "afterResponse": "await pm.vault.get('khóa script')" });
+    bench.add(Some(&orders), look).await;
+    let mut upload = request("Tải lên", "http://a.vn/tai");
+    upload["auth"] = json!({ "type": "awsv4", "profile": "ci" });
+    bench.add(Some(&orders), upload).await;
+
+    let shown = bench
+        .call("run.command", json!({ "targets": [orders], "config": {} }))
+        .await;
+    let line = shown["command"].as_str().unwrap();
+    for part in [
+        "--answer 'Mã OTP'=\"$M__OTP\"",
+        "--allow-vault-scripts",
+        "--aws-profile ci",
+    ] {
+        assert!(line.contains(part), "{part}: {line}");
+    }
+    assert!(!line.contains("Kho="), "{line}");
+    let gaps = &shown["gaps"];
+    let gap = |kind: &str| {
+        let all = gaps.as_array().unwrap();
+        all.iter().find(|one| one["kind"] == kind).cloned()
+    };
+    assert_eq!(
+        gap("questions").unwrap(),
+        json!({ "kind": "questions", "names": ["Mã OTP"], "variables": ["M__OTP"] })
+    );
+    assert_eq!(
+        gap("vault").unwrap()["names"],
+        json!(["khóa script", "khóa đăng nhập"])
+    );
+    assert!(gap("vaultScripts").is_some(), "{gaps}");
+    assert_eq!(gap("aws").unwrap()["profiles"], json!(["ci"]));
+}
