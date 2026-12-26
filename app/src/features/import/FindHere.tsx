@@ -9,6 +9,7 @@ import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import styles from './FindHere.module.css';
+import { together } from './folders';
 import { addSources } from './state';
 
 /** Tìm dữ liệu app khác đang cất trên máy. Chỉ đọc khi người dùng bấm, và nói trước sẽ đọc đâu. */
@@ -34,7 +35,7 @@ export function FindHere({ app, name }: { app: OtherApp; name: string }) {
           : t('Chỉ đọc khi bạn bấm, và chỉ đọc trong:')}
       </p>
       <ul className={styles.folders}>
-        {where.value?.searched.map((folder) => (
+        {together(where.value?.searched ?? []).map((folder) => (
           <li key={folder}>
             <code>{folder}</code>
           </li>

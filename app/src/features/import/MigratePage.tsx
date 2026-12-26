@@ -1,4 +1,4 @@
-import { File } from 'lucide-react';
+import { File, FolderOpen } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { OtherApp } from '@/engine/api';
 import { t } from '@/i18n';
@@ -108,7 +108,7 @@ export function MigratePage() {
           </ul>
           <Button
             size="sm"
-            icon={File}
+            icon={folder ? FolderOpen : File}
             aria-label={
               folder ? t('Chọn thư mục của {name}', { name }) : t('Chọn file của {name}', { name })
             }
