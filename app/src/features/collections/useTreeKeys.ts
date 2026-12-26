@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { removeItems } from '@/features/parts/items';
 import { undoLast } from '@/features/parts/undo';
+import { openContextMenu } from '@/ui/Menu';
 import { duplicate, move } from './actions';
 import type { Chosen } from './chosen';
 import { copyItems, paste } from './clipboard';
@@ -82,13 +83,7 @@ export function useTreeKeys({ rows, at, choose, activate, isFiltering, nodes, or
     if (parent) select([parent.key]);
   };
   /** Mở menu của dòng hiện tại như khi bấm chuột phải vào nó. */
-  const openMenu = () => {
-    const line = document.getElementById(`tree-${row?.key}`);
-    if (!line) return;
-    const { left, bottom } = line.getBoundingClientRect();
-    const init = { bubbles: true, cancelable: true, clientX: left + 40, clientY: bottom };
-    line.dispatchEvent(new MouseEvent('contextmenu', init));
-  };
+  const openMenu = () => openContextMenu(document.getElementById(`tree-${row?.key}`));
   const items = () => (row?.type === 'item' ? choose(row).ids : []);
   const canRename = row?.type === 'item' || row?.type === 'draft' || row?.type === 'example';
 

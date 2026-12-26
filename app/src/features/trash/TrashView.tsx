@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TrashItem } from '@/engine/api';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
@@ -32,6 +32,11 @@ export function TrashView() {
   );
   const [picked, setPicked] = usePicked(shown);
   const chosen = shown.filter(({ id }) => picked.ids.includes(id));
+  // Danh sách hiện lại sau khi lọc thì con trỏ phải ở yên trong ô tìm.
+  const isJustOpened = useRef(true);
+  useEffect(() => {
+    if (items) isJustOpened.current = false;
+  }, [items]);
 
   if (problem) {
     return (
@@ -90,7 +95,12 @@ export function TrashView() {
       </div>
       {shown.length ? (
         <div className={styles.panes}>
-          <TrashList items={shown} picked={picked} onPick={setPicked} />
+          <TrashList
+            items={shown}
+            picked={picked}
+            onPick={setPicked}
+            takesFocus={isJustOpened.current}
+          />
           <TrashPreview items={chosen} />
         </div>
       ) : (

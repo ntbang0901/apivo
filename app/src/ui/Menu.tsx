@@ -67,6 +67,14 @@ interface ContextMenuProps {
   children: ReactElement;
 }
 
+/** Mở menu chuột phải của một dòng bằng phím. */
+export function openContextMenu(line: Element | null): void {
+  if (!line) return;
+  const { left, bottom } = line.getBoundingClientRect();
+  const init = { bubbles: true, cancelable: true, clientX: left + 40, clientY: bottom };
+  line.dispatchEvent(new window.MouseEvent('contextmenu', init));
+}
+
 export function ContextMenu({ items, children }: ContextMenuProps) {
   const [entries, setEntries] = useState<MenuEntry[]>([]);
   const prepare = useCallback(

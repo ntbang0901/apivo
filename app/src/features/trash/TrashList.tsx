@@ -5,7 +5,7 @@ import type { TrashItem } from '@/engine/api';
 import { standsAlone } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
-import { ContextMenu, type MenuEntry } from '@/ui/Menu';
+import { ContextMenu, type MenuEntry, openContextMenu } from '@/ui/Menu';
 import { purge, restore, restoreElsewhere } from './actions';
 import { type Picked, type PickMode, pick } from './pick';
 import styles from './TrashList.module.css';
@@ -19,14 +19,20 @@ interface Props {
   items: TrashItem[];
   picked: Picked;
   onPick: (picked: Picked) => void;
+  /** Nhận phím ngay khi hiện ra. */
+  takesFocus: boolean;
 }
 
 /** Collection đứng ngoài cùng còn folder thì không, nên không đưa chung vào một chỗ được. */
 export const canGoTogether = (items: TrashItem[]): boolean =>
   new Set(items.map(({ kind }) => standsAlone(kind))).size === 1;
 
-export function TrashList({ items, picked, onPick }: Props) {
+export function TrashList({ items, picked, onPick, takesFocus }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ lúc vừa hiện, sau đó con trỏ là của người dùng
+  useEffect(() => {
+    if (takesFocus) box.current?.focus();
+  }, []);
   const list = useVirtualizer({
     count: items.length,
     getScrollElement: () => box.current,
@@ -62,6 +68,7 @@ export function TrashList({ items, picked, onPick }: Props) {
     if (event.nativeEvent.isComposing || event.altKey) return;
     const mode = event.shiftKey ? 'range' : 'one';
     const isMod = event.metaKey || event.ctrlKey;
+    const openMenu = () => openContextMenu(document.getElementById(`trash-${picked.cursor}`));
     const actions: Record<string, () => unknown> = isMod
       ? {
           a: () => onPick({ ...picked, ids: order }),
@@ -76,6 +83,8 @@ export function TrashList({ items, picked, onPick }: Props) {
           End: () => go(order.length, mode),
           Enter: () => restore(chosen),
           Delete: () => purge(chosen),
+          ContextMenu: openMenu,
+          ...(event.shiftKey && { F10: openMenu }),
         };
     const action = actions[event.key];
     if (!action) return;

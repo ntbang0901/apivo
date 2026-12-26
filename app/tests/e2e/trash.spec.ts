@@ -86,3 +86,22 @@ test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở work
     expect.arrayContaining(['Lấy lại', 'Thêm sách']),
   );
 });
+test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openApp, workspace, server }) => {
+  const { login, books } = await fillSample(workspace, server.url);
+  await workspace.call('item.remove', { ids: [login] });
+  await workspace.call('item.remove', { ids: [books] });
+  const page = await openApp();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('mo thung rac');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('listbox', { name: 'Thùng rác' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Shift+F10');
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Đã khôi phục “Đăng nhập”')).toBeVisible();
+  const { nodes } = await workspace.call('workspace.tree', {});
+  expect(nodes[login]).toBeDefined();
+  expect(nodes[books]).toBeUndefined();
+});
