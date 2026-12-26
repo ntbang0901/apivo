@@ -92,7 +92,7 @@ function Review({ changes, skipped, close }: ReviewProps) {
         {changes.map(({ path, title, before, after }) => (
           <li key={path}>
             <span>{title}</span>
-            {after && (
+            {(before || after) && (
               <span className={styles.values}>
                 {before} <span aria-hidden>→</span> <span className="sr-only">{t('thành')}</span>
                 {after}

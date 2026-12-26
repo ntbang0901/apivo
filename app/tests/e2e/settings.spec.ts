@@ -83,7 +83,7 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
   await page.keyboard.press('Enter');
   const review = page.getByRole('dialog', { name: 'Nhập cài đặt' });
-  await expect(review.getByRole('listitem')).toHaveText(['Nền']);
+  await expect(review.getByRole('listitem')).toHaveText(['NềnTheo hệ thống → thànhTối']);
   await review.getByRole('button', { name: 'Nhập', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

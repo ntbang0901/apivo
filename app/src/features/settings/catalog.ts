@@ -1,4 +1,4 @@
-import type { AppSettings } from '@/engine/api';
+import type { AppSettings, ClientCertificate } from '@/engine/api';
 import { fieldOf } from '@/features/parts/SettingsEditor';
 import { SETTING_GROUPS } from '@/features/parts/sendSettings';
 import { formatNumber, t } from '@/i18n';
@@ -72,7 +72,7 @@ export function withValue(
 export interface Difference {
   path: string;
   title: string;
-  /** Trống khi giá trị không tự nói lên điều gì, ví dụ một danh sách chứng chỉ. */
+  /** Cả hai đều trống khi giá trị không tự nói lên điều gì, ví dụ một bộ phím. */
   before: string;
   after: string;
 }
@@ -87,12 +87,36 @@ export function differences(before: AppSettings, after: AppSettings): Difference
   return [...own, ...send].flatMap(([path, title]) => {
     const [old, next] = [valueAt(before, path), valueAt(after, path)];
     if (equal(old, next)) return [];
-    return { path, title, before: describe(old), after: describe(next) };
+    return { path, title, before: describe(path, old), after: describe(path, next) };
   });
 }
 
-function describe(value: unknown): string {
+/** Tên hiện trong trang cài đặt của những giá trị mà app gọi bằng một mã ngắn. */
+const NAMES: Partial<Record<string, Record<string, () => string>>> = {
+  theme: { system: () => t('Theo hệ thống'), light: () => t('Sáng'), dark: () => t('Tối') },
+  language: { system: () => t('Theo hệ thống'), vi: () => 'Tiếng Việt', en: () => 'English' },
+  requestLayout: {
+    rows: () => t('Bên dưới'),
+    columns: () => t('Bên phải'),
+    auto: () => t('Tùy bề ngang'),
+  },
+  'proxy.mode': {
+    system: () => t('Theo hệ thống'),
+    custom: () => t('Tự đặt'),
+    off: () => t('Không'),
+  },
+};
+
+function describe(path: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? t('Bật') : t('Tắt');
   if (typeof value === 'number') return formatNumber(value);
+  if (typeof value === 'string') return NAMES[path]?.[value]?.() ?? (value || t('Để trống'));
+  if (Array.isArray(value)) return value.map(nameOfEntry).join(', ') || t('Để trống');
   return '';
+}
+
+/** Chứng chỉ thì nói file nào, dùng cho địa chỉ nào. */
+function nameOfEntry(entry: string | ClientCertificate): string {
+  if (typeof entry === 'string') return entry;
+  return entry.host ? `${entry.cert} (${entry.host})` : entry.cert;
 }

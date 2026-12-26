@@ -7,6 +7,7 @@ export const english: Dictionary = {
   'Mọi request đi qua proxy đặt ở dưới.': 'Every request goes through the proxy below.',
   'Luôn nối thẳng tới server.': 'Always connects straight to the server.',
   'Theo hệ thống': 'System',
+  'Để trống': 'Empty',
   'Tự đặt': 'Custom',
   Không: 'Off',
   Loại: 'Type',

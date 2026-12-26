@@ -12,10 +12,10 @@ it('kể ra đúng những mục khác nhau, có giá trị trước và sau khi
     caFiles: ['/tmp/ca.pem'],
   });
   expect(differences(before, after)).toEqual([
-    { path: 'theme', title: 'Nền', before: '', after: '' },
+    { path: 'theme', title: 'Nền', before: 'Theo hệ thống', after: 'Tối' },
     { path: 'zoom', title: 'Cỡ giao diện', before: '100', after: '130' },
     { path: 'editor.vim', title: 'Dùng phím của Vim', before: 'Tắt', after: 'Bật' },
-    { path: 'caFiles', title: 'CA được tin thêm', before: '', after: '' },
+    { path: 'caFiles', title: 'CA được tin thêm', before: 'Để trống', after: '/tmp/ca.pem' },
     {
       path: 'send.verifyTls',
       title: 'Kiểm tra chứng chỉ của server',
@@ -24,6 +24,21 @@ it('kể ra đúng những mục khác nhau, có giá trị trước và sau khi
     },
   ]);
   expect(differences(before, appSettings())).toEqual([]);
+});
+
+it('cho thấy proxy và chứng chỉ mới là gì, vì chúng quyết định request đi đâu', () => {
+  const before = appSettings();
+  const after = appSettings({
+    proxy: { ...before.proxy, mode: 'custom', host: 'la.test', bypass: ['a.test', 'b.test'] },
+    certificates: [{ id: '1', host: 'https://b.test', cert: '/tmp/b.pem', key: '', enabled: true }],
+  });
+  const shown = differences(before, after).map(({ path, before, after }) => [path, before, after]);
+  expect(shown).toEqual([
+    ['proxy.mode', 'Theo hệ thống', 'Tự đặt'],
+    ['proxy.host', 'Để trống', 'la.test'],
+    ['proxy.bypass', 'Để trống', 'a.test, b.test'],
+    ['certificates', 'Để trống', '/tmp/b.pem (https://b.test)'],
+  ]);
 });
 
 it('mọi mục của cài đặt đều được kể khi khác', () => {
