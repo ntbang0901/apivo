@@ -23,7 +23,18 @@
     "auth": {
       "type": "bearer",
       "bearer": "{{token}}"
-    }
+    },
+    "options": {
+      "baseUrl": "{{base_url}}/"
+    },
+    "tests": [
+      {
+        "type": "res-code",
+        "custom": "",
+        "action": "<",
+        "value": "500"
+      }
+    ]
   },
   "requests": [
     {
@@ -98,10 +109,79 @@
           "custom": "",
           "action": "equal",
           "value": "{}"
+        },
+        {
+          "type": "res-body",
+          "custom": "",
+          "action": "isjson",
+          "value": "true"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.items[0].name",
+          "action": "istype",
+          "value": "string"
+        },
+        {
+          "type": "Content-Type",
+          "custom": "",
+          "action": "contains",
+          "value": "json"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "header.content-type",
+          "action": "setto",
+          "value": "{{kieu, local}}"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "text",
+          "action": "setto",
+          "value": "{{than}}"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "cookie.sid",
+          "action": "setto",
+          "value": "{{phien, global}}"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "var json = tc.response.json;\ntc.setVar(\"so_don\", json.items.length);"
         }
       ],
       "postReq": {
-        "inlineScripts": "tc.test('script', () => tc.response.json.items.length === 1);"
+        "inlineScripts": [
+          {
+            "script": [
+              "// chạy sau các dòng test",
+              "tc.test('script', () => tc.response.json.items.length === 1);"
+            ]
+          },
+          {
+            "script": [
+              "tc.test('đọc header', tc.response.getHeader('content-type').includes('json'));"
+            ]
+          }
+        ]
+      },
+      "preReq": {
+        "inlineScripts": [
+          {
+            "script": [
+              "tc.setVar('dau', 'có', 'local');"
+            ]
+          }
+        ],
+        "runRequests": [
+          {
+            "reqId": "r1",
+            "colId": "c1",
+            "triggerCondition": "run-var-empty",
+            "triggerValue": "{{token}}"
+          }
+        ]
       }
     },
     {
@@ -182,9 +262,30 @@
       "url": "https://a.test",
       "preReq": {
         "runRequests": [
-          "r1"
+          {
+            "reqId": "khac",
+            "colId": "c9",
+            "triggerCondition": "run-always",
+            "triggerValue": ""
+          }
         ]
       }
+    },
+    {
+      "colId": "c1",
+      "containerId": "",
+      "method": "GET",
+      "sortNum": 40000,
+      "headers": [
+        {
+          "name": "token",
+          "value": "khoa-phien-thunder-55"
+        }
+      ],
+      "params": [],
+      "_id": "r5",
+      "name": "Đường dẫn ngắn",
+      "url": "/health"
     },
     {
       "_id": "bad",

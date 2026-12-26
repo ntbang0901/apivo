@@ -40,11 +40,20 @@ fn an_exported_collection_keeps_folders_auth_and_bodies() {
             "Kho Thunder / Đăng nhập",
             "Kho Thunder / Tải lên",
             "Kho Thunder / Mất folder",
+            "Kho Thunder / Đường dẫn ngắn",
         ]
     );
     assert_eq!(
         collection_variables(&bundle),
-        ["password*=mat-khau-thunder-66"]
+        [
+            "password*=mat-khau-thunder-66",
+            "token*=khoa-phien-thunder-55"
+        ]
+    );
+    // Địa chỉ gốc của collection đứng trước địa chỉ viết tắt.
+    assert_eq!(
+        request(&bundle, "Đường dẫn ngắn").url,
+        "{{base_url}}/health"
     );
     let list = request(&bundle, "Danh sách");
     assert_eq!(list.url, "{{base_url}}/orders");
@@ -54,10 +63,25 @@ fn an_exported_collection_keeps_folders_auth_and_bodies() {
     let after = &list.scripts.after_response;
     for words in [
         "pm.test('res-code equal 200', () => pm.expect(String(pm.response.code)).to.equal('200'));",
-        "pm.environment.set('firstId', pm.response.json()?.items[0]?.id);",
+        "pm.environment.set('firstId', pm.response.json()?.items?.[0]?.id);",
         "thunderTest('script'",
+        "thunderTest('đọc header'",
+        "pm.test('res-body isjson true', () => pm.expect(() => JSON.parse(pm.response.text())).to.not.throw());",
+        "pm.expect(pm.response.json()?.items?.[0]?.name).to.be.a('string')",
+        "pm.expect(pm.response.headers.get('Content-Type')).to.include('json')",
+        "pm.collectionVariables.set('kieu', pm.response.headers.get('content-type'));",
+        "pm.environment.set('than', pm.response.text());",
+        "pm.globals.set('phien', pm.cookies.get('sid'));",
+        "pm.environment.set(\"so_don\", json.items.length);",
     ] {
         assert!(after.contains(words), "{words}: {after}");
+    }
+    let before = &list.scripts.before_request;
+    for words in [
+        "if (!pm.variables.get('token')) await pm.execution.runRequest(",
+        "pm.collectionVariables.set('dau', 'có');",
+    ] {
+        assert!(before.contains(words), "{words}: {before}");
     }
     let upload = request(&bundle, "Tải lên");
     assert_eq!(upload.path_params[0].value.as_deref(), Some("7"));
@@ -68,7 +92,7 @@ fn an_exported_collection_keeps_folders_auth_and_bodies() {
     for words in [
         "Đơn / Danh sách: còn biến {{#…}}",
         "Đơn / Danh sách: chưa chuyển được dòng test `json-schema",
-        "Mất folder: “chạy request khác trước khi gửi”",
+        "Mất folder: request được chạy trước khi gửi không nằm trong collection này",
         "Hỏng: request không có địa chỉ",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
@@ -96,7 +120,17 @@ fn the_thunder_tests_folder_joins_requests_to_their_collection() {
     let bundle = files
         .read("thunderCollection.json", "thunderCollection.json")
         .unwrap();
-    assert_eq!(places(&bundle), ["Trong repo", "Trong repo / Ping", "Rỗng"]);
+    assert_eq!(
+        places(&bundle),
+        [
+            "Trong repo",
+            "Trong repo / Ping",
+            "Rỗng",
+            "Thunder Client",
+            "Thunder Client / Lạc"
+        ]
+    );
+    assert!(notes(&bundle)[0].contains("1 request không thuộc collection nào"));
     let bundle = files
         .read("thunderEnvironment.json", "thunderEnvironment.json")
         .unwrap();
@@ -115,6 +149,73 @@ fn a_collection_file_of_the_data_folder_holds_its_own_requests() {
     assert_eq!(places(&bundle), ["Tách riêng", "Tách riêng / Ping"]);
 }
 
+#[test]
+fn scripts_written_the_way_the_extension_writes_them_are_never_dropped() {
+    let file = r#"{"client":"Thunder Client","collectionName":"C","folders":[],"requests":[
+        {"_id":"r1","name":"A","method":"GET","url":"https://a.test",
+         "preReq":{"inlineScripts":[{"script":["const a = 1;","tc.setVar('a', a);"]}],"scriptFiles":["x.js"]}}
+    ]}"#;
+    let bundle = read("x.json", file.as_bytes()).unwrap();
+    assert_eq!(
+        request(&bundle, "A").scripts.before_request,
+        "const a = 1;\npm.environment.set('a', a);"
+    );
+    let notes = notes(&bundle).join("\n");
+    assert!(notes.contains("scriptFiles"), "{notes}");
+}
+
+#[test]
+fn a_path_in_a_test_row_never_breaks_the_script() {
+    let row = |path: &str| json!({"type": "set-env-var", "custom": path, "action": "setto", "value": "{{v}}"});
+    let file = json!({"client": "Thunder Client", "collectionName": "C", "requests": [{
+        "name": "A", "url": "https://a.test",
+        "tests": [row("json."), row("json.data-id.0.name"), row("json[0]['a b']"), row("json.a..b")]
+    }]})
+    .to_string();
+    let bundle = read("x.json", file.as_bytes()).unwrap();
+    assert_eq!(
+        request(&bundle, "A").scripts.after_response,
+        "pm.environment.set('v', pm.response.json());\n\
+         pm.environment.set('v', pm.response.json()?.['data-id']?.[0]?.name);\n\
+         pm.environment.set('v', pm.response.json()?.[0]?.['a b']);"
+    );
+    assert!(
+        notes(&bundle)[0].contains("json.a..b"),
+        "{:?}",
+        notes(&bundle)
+    );
+}
+
+#[test]
+fn a_collection_saved_under_the_name_of_the_data_file_is_still_read() {
+    let bundle = read("thunderclient.json", COLLECTION.as_bytes()).unwrap();
+    assert_eq!(places(&bundle)[0], "Kho Thunder");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_run_before_another_one_is_still_run() {
+    let server = Server::start();
+    server.reply("/login", Reply::json(&json!({ "token": "phien-thunder" })));
+    server.reply(
+        "/orders",
+        Reply::json(&json!({ "items": [{ "id": 3, "name": "Cà phê" }] })),
+    );
+    let mut bundle = read("x.json", COLLECTION.as_bytes()).unwrap();
+    // Folder đứng trước, nên "Danh sách" được gửi khi chưa ai đăng nhập.
+    bundle.collections[0].children.truncate(2);
+    bundle.environments = read("e.json", ENVIRONMENT.as_bytes()).unwrap().environments;
+    run(&bundle, &server).await;
+    let paths: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|one| one.target().to_owned())
+        .collect();
+    assert!(
+        paths[0] == "/login" && paths[1].starts_with("/orders"),
+        "{paths:?}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_imported_tests_pass_against_a_server() {
     let server = Server::start();
@@ -125,6 +226,12 @@ async fn the_imported_tests_pass_against_a_server() {
     );
     let mut bundle = read("x.json", COLLECTION.as_bytes()).unwrap();
     bundle.collections[0].children.truncate(2);
+    // Cookie mà một dòng test đọc.
+    server.reply(
+        "/orders",
+        Reply::json(&json!({ "items": [{ "id": 3, "name": "Cà phê" }] }))
+            .header("Set-Cookie", "sid=abc; Path=/"),
+    );
     bundle.collections[0].children.reverse();
     bundle.environments = read("e.json", ENVIRONMENT.as_bytes()).unwrap().environments;
     let results = run(&bundle, &server).await;
@@ -132,7 +239,7 @@ async fn the_imported_tests_pass_against_a_server() {
         results.iter().all(|one| one.starts_with('+')),
         "{results:#?}"
     );
-    assert_eq!(results.len(), 6, "{results:#?}");
+    assert_eq!(results.len(), 12, "{results:#?}");
     let sent = &server.requests()[1];
     assert_eq!(sent.header("Authorization"), Some("Bearer phien-thunder"));
     assert_eq!(sent.header("X-Folder"), Some("có"));

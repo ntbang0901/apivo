@@ -1,29 +1,15 @@
 use s1post_store::{AuthDoc, BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc, Scripts};
 use serde_json::Value;
 
-use super::tests_table;
+use super::{
+    chain::{self, Ids},
+    tests_table,
+};
 use crate::{
     Bundle,
     foreign::{self, field_of, list_of, no_auth},
     script::{Dialect, translate_scripts},
 };
-
-/// Biến hệ thống `{{#guid}}` thành biến động cùng nghĩa.
-pub(super) fn variables_in(text: &str) -> String {
-    foreign::rewrite(text, "{{", "}}", &mut |inside| {
-        let name = match inside.trim() {
-            "#guid" => "$guid",
-            "#number" => "$randomInt",
-            "#email" => "$randomEmail",
-            "#bool" => "$randomBoolean",
-            "#name" => "$randomFullName",
-            "#date" => "$isoTimestamp | date('XSSS')",
-            "#dateISO" => "$isoTimestamp",
-            _ => return None,
-        };
-        Some(format!("{{{{{name}}}}}"))
-    })
-}
 
 /// Bảng `[{name, value, isDisabled}]`.
 pub(super) fn rows(value: &Value, key: &str) -> Vec<Field> {
@@ -39,9 +25,15 @@ pub(super) fn rows(value: &Value, key: &str) -> Vec<Field> {
         .collect()
 }
 
-pub(super) fn read(raw: &Value, at: &str, bundle: &mut Bundle) -> Option<RequestDoc> {
-    let url = raw.get("url")?.as_str()?;
-    let mut doc = foreign::request_to(&field_of(raw, "name"), &field_of(raw, "method"), url);
+pub(super) fn read(
+    raw: &Value,
+    base: &str,
+    ids: &Ids,
+    at: &str,
+    bundle: &mut Bundle,
+) -> Option<RequestDoc> {
+    let url = under(base, raw.get("url")?.as_str()?);
+    let mut doc = foreign::request_to(&field_of(raw, "name"), &field_of(raw, "method"), &url);
     let params = list_of(raw, "params");
     if !params.is_empty() {
         let (path, query): (Vec<&Value>, Vec<&Value>) = params
@@ -59,44 +51,108 @@ pub(super) fn read(raw: &Value, at: &str, bundle: &mut Bundle) -> Option<Request
     doc.description = field_of(raw, "docs");
     doc.auth = auth(&raw["auth"], at, bundle);
     doc.body = body(&raw["body"]);
-    doc.scripts = scripts(raw, at, bundle);
+    doc.scripts = scripts(raw, ids, false, at, bundle);
     tests_table::add(list_of(raw, "tests"), at, &mut doc.scripts, bundle);
     Some(doc)
 }
 
-/// Thunder Client đã đổi chỗ ghi script qua các đời, nên tìm ở mọi chỗ từng thấy.
-pub(super) fn scripts(value: &Value, at: &str, bundle: &mut Bundle) -> Scripts {
-    let code = |key: &str| {
-        let holder = &value[key];
-        match holder {
-            Value::String(text) => text.clone(),
-            _ => ["inlineScripts", "script"]
-                .iter()
-                .map(|name| match &holder[*name] {
-                    Value::Array(lines) => lines
-                        .iter()
-                        .map(foreign::text_of)
-                        .collect::<Vec<_>>()
-                        .join("\n"),
-                    value => foreign::text_of(value),
-                })
-                .find(|text| !text.is_empty())
-                .unwrap_or_default(),
-        }
-    };
-    let mut scripts = Scripts {
-        before_request: code("preReq"),
-        after_response: code("postReq"),
-    };
-    if !list_of(&value["preReq"], "runRequests").is_empty() {
-        bundle.note(
-            at,
-            "“chạy request khác trước khi gửi” chưa chuyển được, hãy dùng {{$response(…)}} hoặc \
-             pm.sendRequest",
-        );
+/// Địa chỉ viết tắt đứng sau "Base URL" trong cài đặt của collection.
+fn under(base: &str, url: &str) -> String {
+    let is_full = url.contains("://") || url.starts_with("{{");
+    if base.is_empty() || url.is_empty() || is_full {
+        return url.to_owned();
     }
+    format!(
+        "{}/{}",
+        base.trim_end_matches('/'),
+        url.trim_start_matches('/')
+    )
+}
+
+pub(super) fn scripts(
+    value: &Value,
+    ids: &Ids,
+    is_shared: bool,
+    at: &str,
+    bundle: &mut Bundle,
+) -> Scripts {
+    let mut scripts = Scripts {
+        before_request: code(&value["preReq"], at, bundle),
+        after_response: code(&value["postReq"], at, bundle),
+    };
     translate_scripts(&mut scripts, Dialect::Thunder, at, bundle);
+    // Thêm sau khi dịch: các lệnh này đã là của `pm`.
+    let calls = chain::lines(&value["preReq"], ids, is_shared, at, bundle);
+    if !calls.is_empty() {
+        let own = std::mem::take(&mut scripts.before_request);
+        let mut lines = calls.join("\n");
+        if !own.is_empty() {
+            lines.push('\n');
+            lines.push_str(&own);
+        }
+        scripts.before_request = lines;
+    }
     scripts
+}
+
+/// Script nằm ở `inlineScripts: [{ "script": ["dòng", …] }]`.
+fn code(holder: &Value, at: &str, bundle: &mut Bundle) -> String {
+    if let Value::String(text) = holder {
+        return text.clone();
+    }
+    let mut blocks = vec![];
+    for (key, value) in holder.as_object().into_iter().flatten() {
+        match key.as_str() {
+            "runRequests" => {}
+            "inlineScripts" | "script" => blocks.extend(blocks_of(value)),
+            key => {
+                let is_empty = value.as_array().is_some_and(Vec::is_empty)
+                    || value.as_str().is_some_and(str::is_empty)
+                    || value.is_null();
+                if !is_empty {
+                    bundle.note(
+                        at,
+                        format!("phần `{key}` của script chưa chuyển được, hãy chép bằng tay"),
+                    );
+                }
+            }
+        }
+    }
+    match &blocks[..] {
+        [] => String::new(),
+        [only] => only.clone(),
+        // Mỗi khối có phạm vi riêng, để hai khối cùng khai một tên không làm hỏng nhau.
+        many => many
+            .iter()
+            .map(|block| format!("{{\n{block}\n}}"))
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+fn blocks_of(value: &Value) -> Vec<String> {
+    let joined = |lines: &[Value]| {
+        let lines: Vec<String> = lines.iter().map(foreign::text_of).collect();
+        lines.join("\n").replace('\r', "")
+    };
+    let block = |one: &Value| match one {
+        Value::Object(map) => map
+            .get("script")
+            .map_or_else(String::new, |script| match script {
+                Value::Array(lines) => joined(lines),
+                other => foreign::text_of(other),
+            }),
+        other => foreign::text_of(other),
+    };
+    let blocks = match value {
+        Value::Array(list) if list.iter().any(Value::is_object) => list.iter().map(block).collect(),
+        Value::Array(lines) => vec![joined(lines)],
+        other => vec![block(other)],
+    };
+    blocks
+        .into_iter()
+        .filter(|text| !text.trim().is_empty())
+        .collect()
 }
 
 /// `None` là lấy của cấp cha.
@@ -162,6 +218,14 @@ pub(super) fn auth(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
                     ("username", get("username")),
                     ("password", get("password")),
                     ("headerPrefix", get("headerPrefix")),
+                    (
+                        "client_authentication",
+                        match get("clientAuth").as_str() {
+                            "in-body" => "body".to_owned(),
+                            "in-header" => "header".to_owned(),
+                            _ => String::new(),
+                        },
+                    ),
                     ("addTokenTo", "header".to_owned()),
                 ],
             )
