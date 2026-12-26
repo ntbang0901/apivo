@@ -23,6 +23,7 @@ mod run;
 #[cfg(test)]
 mod sample;
 mod saved;
+mod scan;
 mod secret;
 mod send;
 mod setup;
@@ -97,6 +98,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::Run(args) => run::run(*args, offset).await,
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
+            Command::Scan(args) => scan::scan(&args),
             Command::Secret { command } => secret::run(command).await,
         }
     });
