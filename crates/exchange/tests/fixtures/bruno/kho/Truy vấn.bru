@@ -1,0 +1,27 @@
+meta {
+  name: Truy vấn
+  type: graphql
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/graphql
+  body: graphql
+  auth: apikey
+}
+
+auth:apikey {
+  key: X-Api-Key
+  value: khoa-api-cua-kho-12
+  placement: header
+}
+
+body:graphql {
+  query {
+    stock
+  }
+}
+
+body:graphql:vars {
+  {"a": 1}
+}

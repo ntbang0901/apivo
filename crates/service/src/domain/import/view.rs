@@ -32,6 +32,8 @@ pub(super) struct ImportFile {
     format: Option<&'static str>,
     format_name: Option<&'static str>,
     error: Option<ImportError>,
+    /// Tên collection đã giữ mọi biến của file `.env` này.
+    covered_by: Option<String>,
     options: &'static [OptionSpec],
     #[ts(type = "Record<string, JsonValue>")]
     chosen: Map<String, Value>,
@@ -148,6 +150,7 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
         format: row.format.map(|format| format.id()),
         format_name: row.format.map(|format| format.name()),
         error,
+        covered_by: row.covered_by.clone(),
         options: row
             .format
             .map(|format| format.options())

@@ -48,6 +48,9 @@ export async function startBridge(kept?: string): Promise<Bridge> {
       env: {
         ...process.env,
         HOME: join(folder, 'nha'),
+        // Linux và Windows chỉ chỗ app cất cấu hình bằng biến riêng.
+        XDG_CONFIG_HOME: join(folder, 'nha/.config'),
+        APPDATA: join(folder, 'nha/AppData/Roaming'),
         S1POST_TRASH: join(folder, 'thung-rac'),
       },
     },

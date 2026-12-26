@@ -1,0 +1,53 @@
+meta {
+  name: Danh sách đơn
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/orders/:shop?page=1&q=cà phê
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 1
+  q: cà phê
+  ~limit: 10
+}
+
+params:path {
+  shop: hn
+}
+
+headers {
+  X-Key: {{process.env.API_SECRET}}
+}
+
+vars:post-response {
+  firstId: res.body.items[0].id
+}
+
+assert {
+  res.status: eq 200
+  res.body.items: isArray
+  res.body.items.length: gt 0
+  res.headers['content-type']: contains json
+  res.body.items[0].id: in 7, 8
+  res.body.items[0].name: startsWith Cà
+  res.body.items[0].name: matches /phê$/i
+  ~res.status: eq 500
+  res.body.nope: isUndefined
+}
+
+tests {
+  test("có đơn", function () {
+    expect(res.getBody().items[0].id).to.equal(7);
+    expect(bru.getVar("from_folder")).to.equal("có");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 5000
+}

@@ -3,7 +3,7 @@
 use std::{collections::BTreeSet, path::PathBuf, sync::Arc};
 
 use s1post_exchange::{Bundle, Chosen, DOTENV, Format, Source, Unreadable};
-use s1post_store::EnvironmentDoc;
+use s1post_store::{Doc, EnvironmentDoc, VariableDoc};
 use serde_json::{Map, Value};
 
 use super::{
@@ -28,6 +28,8 @@ pub(super) struct Row {
     pub format: Option<&'static dyn Format>,
     pub options: Map<String, Value>,
     pub outcome: Result<Bundle, Unreadable>,
+    /// File `.env` mà collection cạnh nó đã giữ mọi biến: tên collection đó.
+    pub covered_by: Option<String>,
     origin: Option<Origin>,
 }
 
@@ -72,6 +74,7 @@ impl Plan {
                     format: None,
                     options: Map::new(),
                     outcome: Err(Unreadable::new(message)),
+                    covered_by: None,
                     origin: None,
                 })),
                 Gathered::Set(set) => plan.read_set(index, &Arc::new(set), before, stop)?,
@@ -127,6 +130,7 @@ impl Plan {
         // Một file đứng trước có thể thuộc về file đứng sau, ví dụ request nằm cạnh file mô tả collection.
         found.retain(|(path, _)| !used.contains(path));
         ignored.retain(|path| !used.contains(path) && !is_known_leftover(path));
+        mark_covered(&mut found);
         self.rows
             .extend(found.into_iter().map(|(_, row)| Arc::new(row)));
         self.ignored.extend(ignored);
@@ -168,6 +172,40 @@ impl Plan {
     }
 }
 
+/// Bruno và file `.http` chép giá trị trong `.env` vào biến của collection, nên nhập thêm chính file đó
+/// thành môi trường là có hai bản của cùng một bí mật. File còn biến nào khác thì không đánh dấu.
+fn mark_covered(found: &mut [(String, Row)]) {
+    for index in 0..found.len() {
+        let (path, row) = &found[index];
+        if !row.is_dotenv() {
+            continue;
+        }
+        let Ok(env) = &row.outcome else { continue };
+        let variables: Vec<_> = env
+            .environments
+            .iter()
+            .flat_map(|one| &one.variables)
+            .collect();
+        let holder = found
+            .iter()
+            .filter(|(other, row)| base_of(other) == base_of(path) && !row.is_dotenv())
+            .filter_map(|(_, row)| row.outcome.as_ref().ok())
+            .flat_map(|bundle| &bundle.collections)
+            .find(|tree| match tree.doc.as_ref() {
+                Doc::Collection(doc) => variables.iter().all(|variable| {
+                    let holds = |known: &VariableDoc| {
+                        known.name == variable.name && known.value == variable.value
+                    };
+                    doc.variables.iter().any(holds)
+                }),
+                _ => false,
+            })
+            .filter(|_| !variables.is_empty())
+            .map(|tree| tree.doc.name().to_owned());
+        found[index].1.covered_by = holder;
+    }
+}
+
 fn gone() -> ApiError {
     ApiError::not_found("file này không còn trong lần nhập")
 }
@@ -197,6 +235,7 @@ fn read_file(
         format,
         options,
         outcome,
+        covered_by: None,
         origin,
     };
     let bytes = match set.read(path) {

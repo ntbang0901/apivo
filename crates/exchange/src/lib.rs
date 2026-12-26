@@ -3,18 +3,26 @@
 //! Crate này không mở file và không gọi mạng: nơi gọi đưa nội dung vào và tự đặt kết quả vào
 //! workspace.
 
+mod bruno;
 mod bundle;
 mod curl;
 mod dotenv;
+mod foreign;
 mod format;
+mod har;
+mod hoppscotch;
+mod http_file;
+mod insomnia;
 mod option;
 mod own;
 mod own_syntax;
 mod postman;
+mod script;
 pub mod snippet;
 #[cfg(test)]
 mod testing;
 mod text;
+mod thunder;
 mod yaml;
 
 pub use bundle::{Bundle, ENVIRONMENT_ID, Note};
@@ -30,6 +38,12 @@ pub fn formats() -> &'static [&'static dyn Format] {
     &[
         &own::Own,
         &postman::DataDump,
+        &har::Har,
+        &insomnia::Insomnia,
+        &bruno::Bruno,
+        &thunder::ThunderClient,
+        &hoppscotch::Hoppscotch,
+        &http_file::HttpFile,
         &postman::FolderCollection,
         &postman::PostmanCollection,
         &postman::PostmanScope,

@@ -1,0 +1,74 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: Kho v5
+meta:
+  id: wrk_v5
+  description: Bản v5
+collection:
+  - name: Folder sâu
+    meta:
+      id: fld_v5
+      sortKey: -2
+    headers:
+      - name: X-Kho
+        value: "{{ _.kho }}"
+    authentication:
+      type: apikey
+      key: X-Api-Key
+      value: "{{ _.khoa }}"
+    scripts:
+      afterResponse: insomnia.test('folder', () => {});
+    children:
+      - url: "{{ _.base_url }}/stock?big=9007199254740993"
+        name: Tồn kho
+        meta:
+          id: req_v5_1
+          sortKey: -1
+          description: Lấy tồn kho
+        method: GET
+        settings:
+          encodeUrl: false
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+        scripts:
+          preRequest: insomnia.variables.set('x', '1');
+        examples:
+          - name: Đủ hàng
+            meta:
+              id: exp_1
+            request:
+              method: GET
+              url: "{{ _.base_url }}/stock?ok=1"
+            response:
+              statusCode: 200
+              statusMessage: OK
+              headers:
+                - name: Content-Type
+                  value: application/json
+              body: '{"n": 3}'
+  - url: wss://kho.test/live
+    name: Trực tiếp
+    meta:
+      id: ws_1
+cookieJar:
+  name: Default Jar
+  cookies: []
+environments:
+  name: Base Environment
+  meta:
+    id: env_v5
+  data:
+    base_url: __BASE__
+    kho: hn
+    khoa: khoa-bi-mat-cua-kho-77
+  subEnvironments:
+    - name: Máy thật
+      meta:
+        id: env_v5_prod
+      data:
+        kho: sg
+        db_password: mat-khau-may-that-31
+      confidentialKeys:
+        - kho

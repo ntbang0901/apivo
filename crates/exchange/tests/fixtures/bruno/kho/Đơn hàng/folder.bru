@@ -1,0 +1,12 @@
+meta {
+  name: Đơn hàng
+  seq: 1
+}
+
+headers {
+  X-Folder: {{region}}
+}
+
+script:pre-request {
+  bru.setVar("from_folder", "có");
+}

@@ -221,6 +221,15 @@ impl Beside for Near<'_> {
         Ok(bytes)
     }
 
+    /// Không đánh dấu là đã dùng: file `.env` vẫn nhập được thành môi trường như trước.
+    fn dotenv(&self) -> io::Result<Vec<u8>> {
+        match (&self.set.place, self.base.as_str()) {
+            (Place::Web(_), _) => Err(io::ErrorKind::NotFound.into()),
+            (_, "") => self.set.read(".env"),
+            (_, base) => self.set.read(&format!("{base}/.env")),
+        }
+    }
+
     fn list(&self) -> Vec<String> {
         self.set.list(&self.base)
     }

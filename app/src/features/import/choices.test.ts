@@ -17,6 +17,7 @@ const file = (some: Partial<ImportFile>): ImportFile => ({
   environments: [],
   globals: [],
   notes: [],
+  coveredBy: null,
   ...some,
 });
 
@@ -40,6 +41,11 @@ test('đặt sẵn là nhập hết và không đụng vào thứ đang có', ()
   const choice = choiceFor(both, null);
   expect(choice).toMatchObject({ on: true, collections: ['add', 'add'], globals: 'skip' });
   expect(choiceFor(file({ error: { message: 'hỏng', line: 1, column: 1 } }), null).on).toBe(false);
+});
+
+test('file .env đã nằm trọn trong collection thì không đặt sẵn là nhập', () => {
+  expect(choiceFor({ ...dotenv, coveredBy: 'Kho' }, null).on).toBe(false);
+  expect(choiceFor(dotenv, null).on).toBe(true);
 });
 
 test('thay hết chỉ áp cho phần trùng mà người dùng chưa bỏ ra', () => {

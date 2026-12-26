@@ -1,0 +1,19 @@
+{
+  "client": "Thunder Client",
+  "environmentName": "Thử",
+  "variables": [
+    {
+      "name": "base_url",
+      "value": "__BASE__"
+    },
+    {
+      "name": "token",
+      "value": "",
+      "encrypted": true
+    },
+    {
+      "name": "db_password",
+      "value": "mat-khau-db-thunder-9"
+    }
+  ]
+}

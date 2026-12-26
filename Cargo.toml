@@ -97,3 +97,7 @@ opt-level = 3
 
 [profile.dev.package.tokio-tungstenite]
 opt-level = 3
+
+# Nhập một file HAR vài chục MB không tối ưu mất cả nửa phút.
+[profile.dev.package.s1post-exchange]
+opt-level = 2

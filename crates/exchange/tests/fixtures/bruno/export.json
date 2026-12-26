@@ -1,0 +1,128 @@
+{
+  "name": "Kho xuất",
+  "version": "1",
+  "items": [
+    {
+      "uid": "f1",
+      "type": "folder",
+      "name": "F",
+      "seq": 1,
+      "root": {
+        "request": {
+          "auth": {
+            "mode": "bearer",
+            "bearer": {
+              "token": "{{t}}"
+            }
+          },
+          "headers": [
+            {
+              "name": "X",
+              "value": "1",
+              "enabled": true
+            }
+          ]
+        }
+      },
+      "items": [
+        {
+          "uid": "r1",
+          "type": "http-request",
+          "name": "A",
+          "seq": 1,
+          "request": {
+            "url": "https://a.test/x?y=1",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "H",
+                "value": "v",
+                "enabled": false
+              }
+            ],
+            "params": [
+              {
+                "name": "y",
+                "value": "1",
+                "type": "query",
+                "enabled": true
+              }
+            ],
+            "body": {
+              "mode": "formUrlEncoded",
+              "formUrlEncoded": [
+                {
+                  "name": "a",
+                  "value": "b",
+                  "enabled": true
+                }
+              ]
+            },
+            "auth": {
+              "mode": "inherit"
+            },
+            "script": {
+              "req": "bru.setVar('a', 1);"
+            },
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "vars": {
+              "res": [
+                {
+                  "name": "id",
+                  "value": "res.body.id",
+                  "enabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "uid": "r2",
+          "type": "graphql-request",
+          "name": "G",
+          "seq": 2,
+          "request": {
+            "url": "https://a.test/g",
+            "method": "POST",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{ me }",
+                "variables": "{}"
+              }
+            },
+            "auth": {
+              "mode": "oauth2",
+              "oauth2": {
+                "grantType": "password",
+                "accessTokenUrl": "https://a.test/t",
+                "username": "u",
+                "password": "mat-khau-oauth-91",
+                "clientId": "c"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "name": "E",
+      "variables": [
+        {
+          "name": "t",
+          "value": "",
+          "enabled": true,
+          "secret": true
+        }
+      ]
+    }
+  ]
+}

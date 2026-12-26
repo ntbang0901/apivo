@@ -1,0 +1,20 @@
+headers {
+  X-Client: kho
+  ~X-Debug: 1
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+vars:pre-request {
+  region: vn
+}
+
+docs {
+  Tài liệu của kho.
+}

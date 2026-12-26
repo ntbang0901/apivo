@@ -1,0 +1,32 @@
+[
+  {
+    "v": 12,
+    "name": "GQL",
+    "folders": [],
+    "requests": [
+      {
+        "v": 10,
+        "name": "Me",
+        "url": "https://gql.test/graphql",
+        "headers": [
+          {
+            "key": "A",
+            "value": "1",
+            "active": true
+          }
+        ],
+        "query": "query { me }",
+        "variables": "{}",
+        "auth": {
+          "authType": "none",
+          "authActive": true
+        }
+      }
+    ],
+    "auth": {
+      "authType": "inherit",
+      "authActive": true
+    },
+    "headers": []
+  }
+]

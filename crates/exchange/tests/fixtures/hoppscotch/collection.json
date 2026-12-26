@@ -1,0 +1,262 @@
+[
+  {
+    "v": 12,
+    "name": "Cửa hàng Hopp",
+    "id": "c1",
+    "variables": [
+      {
+        "key": "host",
+        "initialValue": "__BASE__",
+        "currentValue": "",
+        "secret": false
+      }
+    ],
+    "headers": [
+      {
+        "key": "X-App",
+        "value": "hopp",
+        "active": true
+      }
+    ],
+    "auth": {
+      "authType": "bearer",
+      "authActive": true,
+      "token": "<<token>>"
+    },
+    "preRequestScript": "",
+    "testScript": "",
+    "description": "Bộ thử",
+    "folders": [
+      {
+        "v": 12,
+        "name": "Đơn",
+        "variables": [],
+        "headers": [],
+        "auth": {
+          "authType": "inherit",
+          "authActive": true
+        },
+        "preRequestScript": "pw.env.set('from_folder', 'có');",
+        "testScript": "",
+        "folders": [],
+        "requests": [
+          {
+            "v": "16",
+            "name": "Chi tiết",
+            "method": "GET",
+            "endpoint": "<<host>>/orders/<<orderId>>?v=<<ver>>",
+            "params": [
+              {
+                "key": "full",
+                "value": "1",
+                "active": true,
+                "description": "đủ"
+              },
+              {
+                "key": "off",
+                "value": "x",
+                "active": false
+              }
+            ],
+            "headers": [
+              {
+                "key": "X-Folder",
+                "value": "<<from_folder>>",
+                "active": true
+              },
+              {
+                "key": "X-Id",
+                "value": "<<$guid>>",
+                "active": true
+              }
+            ],
+            "preRequestScript": "",
+            "testScript": "export {};\npw.test('mã 200', () => {\n  pw.expect(pw.response.status).toBe(200);\n});\npw.test('tên', () => pw.expect(pw.response.body.name).toBe('Lan'));",
+            "auth": {
+              "authType": "inherit",
+              "authActive": true
+            },
+            "body": {
+              "contentType": null,
+              "body": null
+            },
+            "requestVariables": [
+              {
+                "key": "orderId",
+                "value": "42",
+                "active": true
+              },
+              {
+                "key": "ver",
+                "value": "2",
+                "active": true
+              }
+            ],
+            "responses": {
+              "Có đơn": {
+                "name": "Có đơn",
+                "code": 200,
+                "status": "OK",
+                "headers": [
+                  {
+                    "key": "content-type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": "{\"name\":\"Lan\"}",
+                "originalRequest": {
+                  "v": "6",
+                  "endpoint": "<<host>>/orders/1",
+                  "method": "GET",
+                  "params": [],
+                  "headers": []
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "requests": [
+      {
+        "v": "16",
+        "name": "Đăng nhập",
+        "method": "POST",
+        "endpoint": "<<host>>/login",
+        "params": [],
+        "headers": [],
+        "preRequestScript": "",
+        "testScript": "pw.env.set('token', pw.response.body.token);",
+        "auth": {
+          "authType": "none",
+          "authActive": true
+        },
+        "body": {
+          "contentType": "application/json",
+          "body": "{\"user\":\"lan\"}"
+        },
+        "requestVariables": [],
+        "responses": {}
+      },
+      {
+        "v": "16",
+        "name": "Form",
+        "method": "POST",
+        "endpoint": "<<host>>/form",
+        "params": [],
+        "headers": [],
+        "preRequestScript": "",
+        "testScript": "",
+        "auth": {
+          "authType": "basic",
+          "authActive": true,
+          "username": "lan",
+          "password": "mat-khau-hopp-thu-33"
+        },
+        "body": {
+          "contentType": "application/x-www-form-urlencoded",
+          "body": "a: 1\n#b: 2\nc: <<host>>: x"
+        },
+        "requestVariables": [],
+        "responses": {}
+      },
+      {
+        "v": "16",
+        "name": "Tải",
+        "method": "PUT",
+        "endpoint": "<<host>>/up",
+        "params": [],
+        "headers": [],
+        "preRequestScript": "",
+        "testScript": "",
+        "auth": {
+          "authType": "oauth-2",
+          "authActive": true,
+          "addTo": "HEADERS",
+          "grantTypeInfo": {
+            "grantType": "CLIENT_CREDENTIALS",
+            "authEndpoint": "",
+            "tokenEndpoint": "<<host>>/t",
+            "clientID": "app",
+            "clientSecret": "bi-mat-oauth-hopp-7",
+            "scopes": "a b",
+            "clientAuthentication": "IN_BODY",
+            "token": ""
+          }
+        },
+        "body": {
+          "contentType": "multipart/form-data",
+          "body": [
+            {
+              "key": "ghi chú",
+              "value": "xin chào",
+              "isFile": false,
+              "active": true
+            },
+            {
+              "key": "file",
+              "value": [
+                null
+              ],
+              "isFile": true,
+              "active": true
+            }
+          ]
+        },
+        "requestVariables": [],
+        "responses": {}
+      },
+      {
+        "v": "16",
+        "name": "Ký",
+        "method": "GET",
+        "endpoint": "<<host>>/aws",
+        "params": [],
+        "headers": [],
+        "preRequestScript": "",
+        "testScript": "",
+        "auth": {
+          "authType": "aws-signature",
+          "authActive": true,
+          "accessKey": "<<ak>>",
+          "secretKey": "<<sk>>",
+          "region": "ap",
+          "serviceName": "s3",
+          "addTo": "QUERY_PARAMS"
+        },
+        "body": {
+          "contentType": null,
+          "body": null
+        },
+        "requestVariables": [],
+        "responses": {}
+      },
+      {
+        "v": "16",
+        "name": "Tắt",
+        "method": "GET",
+        "endpoint": "<<host>>/x",
+        "params": [],
+        "headers": [],
+        "preRequestScript": "",
+        "testScript": "",
+        "auth": {
+          "authType": "api-key",
+          "authActive": false,
+          "key": "k",
+          "value": "v",
+          "addTo": "Headers"
+        },
+        "body": {
+          "contentType": null,
+          "body": null
+        },
+        "requestVariables": [],
+        "responses": {}
+      },
+      {
+        "name": "Không địa chỉ"
+      }
+    ]
+  }
+]

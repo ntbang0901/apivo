@@ -39,6 +39,7 @@ const planOf = (name: string): ImportPlan => ({
       environments: [],
       globals: [],
       notes: [],
+      coveredBy: null,
     },
   ],
   ignored: [],
@@ -249,4 +250,16 @@ test('sang workspace khác thì không còn mời xem lại lần nhập cũ', (
   useSession.setState({ workspace: opened('khác') });
   expect(useImport.getState().finished).toBeNull();
   useSession.setState({ workspace: null });
+});
+
+test('thư mục có cả .env lẫn collection thì mở collection trước', async () => {
+  const [api] = planOf('kho/bruno.json').files as [ImportFile];
+  const env = { ...api, id: 'env', name: 'kho/.env', format: 'dotenv', collections: [] };
+  fakeEngine({
+    'import.formats': () => [],
+    'import.read': () => ({ ...planOf(''), files: [env, api] }),
+  });
+  begin();
+  await addSources([{ type: 'path', path: '/kho' }]);
+  expect(useImport.getState().current).toBe(api.id);
 });
