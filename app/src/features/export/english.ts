@@ -30,6 +30,7 @@ export const english: Dictionary = {
   'Xuất kèm bí mật': 'Export with secrets',
   Xuất: 'Export',
   'Xuất những gì': 'What to export',
+  'Mục đang mở': 'The open item',
   'Toàn bộ dữ liệu': 'All data',
   'Định dạng': 'Format',
   'File sẽ có': 'Files to be written',

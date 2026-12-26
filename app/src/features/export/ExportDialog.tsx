@@ -48,7 +48,8 @@ export function ExportDialog({
     localValues,
     ...(chosen && { items: chosen }),
   };
-  const formats = useRefreshed('formats', () => call('export.formats')).value ?? [];
+  const known = useRefreshed(`formats ${attempt}`, () => call('export.formats')).value;
+  const formats = known ?? [{ id: format, options: [] }];
   const key = JSON.stringify([selection, attempt]);
   const plan = useRefreshed(key, async () => {
     // Chữ vừa gõ có thể còn đang chờ ghi.
@@ -83,11 +84,11 @@ export function ExportDialog({
 
   const first = nodeOf(items?.[0]);
   const name = first ? nameOf(first) : '';
-  const title = !items
+  const title = !chosen
     ? t('Xuất toàn bộ dữ liệu')
-    : items.length === 1
+    : chosen.length === 1
       ? t('Xuất “{name}”', { name })
-      : t('Xuất {count} mục', { count: items.length });
+      : t('Xuất {count} mục', { count: chosen.length });
 
   return (
     <Dialog
@@ -112,7 +113,8 @@ export function ExportDialog({
           label={t('Xuất những gì')}
           value={isWide ? 'all' : 'here'}
           options={[
-            { value: 'here', label: name },
+            // Không ghi tên ở đây: tên dài làm vỡ hàng nút, mà tiêu đề đã có tên rồi.
+            { value: 'here', label: t('Mục đang mở') },
             { value: 'all', label: t('Toàn bộ dữ liệu') },
           ]}
           onChange={(next) => setWide(next === 'all')}

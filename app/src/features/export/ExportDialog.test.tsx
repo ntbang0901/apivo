@@ -4,12 +4,13 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { ExportPlan } from '@/engine/api';
 import { addEnglish, setLanguage } from '@/i18n';
 import { platform } from '@/platform';
+import { blankCollection } from '@/state/blank';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { english } from './english';
-import { openExport } from './open';
+import { type ExportRequest, openExport } from './open';
 
 const plan = (change: Partial<ExportPlan> = {}): ExportPlan => ({
   files: [
@@ -35,19 +36,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function open(answers: Parameters<typeof fakeEngine>[0]) {
+function open(answers: Parameters<typeof fakeEngine>[0], request: ExportRequest = {}) {
   const engine = fakeEngine({
     'export.formats': () => [{ id: 'postman', options: [] }],
     ...answers,
   });
-  fillWorld([]);
+  fillWorld([{ id: 'c', doc: { kind: 'collection', ...blankCollection('Kho') } }]);
   render(
     <>
       <DialogHost />
       <ToastHost />
     </>,
   );
-  openExport({});
+  openExport(request);
   return engine;
 }
 
@@ -115,6 +116,31 @@ test('không đọc được thì nói vì sao và thử lại được', async 
   await userEvent.click(button('Thử lại'));
   expect(await screen.findByText('a.json')).toBeVisible();
   expect(button('Xuất')).toBeEnabled();
+});
+
+test('mất liên lạc ngay từ đầu thì thử lại lấy được cả danh sách định dạng', async () => {
+  let isLost = true;
+  const orLost = <T,>(value: T): T => {
+    if (isLost) throw new Error('không liên lạc được');
+    return value;
+  };
+  open({
+    'export.formats': () =>
+      orLost([
+        { id: 'postman', options: [] },
+        { id: 's1post', options: [] },
+      ]),
+    'export.plan': () => orLost(plan()),
+  });
+  const dialog = await latest();
+  await dialog.findByRole('alert');
+  const format = dialog.getByRole('combobox', { name: 'Định dạng' });
+  expect(format).toHaveTextContent('Postman v2.1');
+  isLost = false;
+  await userEvent.click(dialog.getByRole('button', { name: 'Thử lại' }));
+  await dialog.findByText('a.json');
+  await userEvent.click(format);
+  expect(await screen.findByRole('option', { name: 'ZIP của s1post' })).toBeVisible();
 });
 
 test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết file mới trông ra sao', async () => {
@@ -199,4 +225,15 @@ test('nhiều nơi có bí mật cùng tên thì nói rõ của nơi nào, và q
   secrets = [{ item: 'a', name: 'Kho', variables: many }];
   await userEvent.click(dialog.getByRole('checkbox', { name: 'Ghi cả giá trị bí mật' }));
   expect(await dialog.findByText(/khoa11 và 18 biến nữa/)).toHaveTextContent('30 giá trị bí mật');
+});
+
+test('chuyển sang xuất toàn bộ thì tên hộp thoại đổi theo', async () => {
+  const engine = open({ 'export.plan': () => plan() }, { items: ['c'], canWiden: true });
+  const dialog = await latest();
+  expect(dialog.getByRole('heading', { name: 'Xuất “Kho”' })).toBeVisible();
+  await userEvent.click(dialog.getByRole('radio', { name: 'Toàn bộ dữ liệu' }));
+  expect(dialog.getByRole('heading', { name: 'Xuất toàn bộ dữ liệu' })).toBeVisible();
+  await waitFor(() => expect(engine.paramsOf('export.plan').at(-1)).not.toHaveProperty('items'));
+  await userEvent.click(dialog.getByRole('radio', { name: 'Mục đang mở' }));
+  expect(dialog.getByRole('heading', { name: 'Xuất “Kho”' })).toBeVisible();
 });
