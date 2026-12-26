@@ -122,6 +122,16 @@ fn only_the_latest_runs_are_kept_and_a_running_one_is_never_dropped() {
 }
 
 #[test]
+fn an_old_result_just_opened_from_a_file_outlives_older_runs() {
+    let db = Db::in_memory().unwrap();
+    finished(&db, "A", 100);
+    finished(&db, "Từ file tháng trước", 1);
+    finished(&db, "B", 101);
+    assert_eq!(db.trim_runs("w", 2).unwrap(), 1);
+    assert_eq!(names(&db), ["B", "Từ file tháng trước"]);
+}
+
+#[test]
 fn erasing_a_workspace_takes_its_runs() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("a.db");

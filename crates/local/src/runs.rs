@@ -231,12 +231,13 @@ impl Db {
         Ok(())
     }
 
-    /// Chỉ giữ `keep` lần gần nhất.
+    /// Chỉ giữ `keep` lần ghi vào sau cùng. Không tính theo giờ chạy, vì file kết quả cũ vừa mở ra thì
+    /// người dùng đang cần.
     pub fn trim_runs(&self, workspace: &str, keep: u32) -> Result<usize, DbError> {
         Ok(self.lock().execute(
             "DELETE FROM run WHERE workspace = ?1 AND state <> 'running' AND id IN (
                  SELECT id FROM run WHERE workspace = ?1 AND removed_at IS NULL
-                 ORDER BY at DESC, id DESC LIMIT -1 OFFSET ?2)",
+                 ORDER BY id DESC LIMIT -1 OFFSET ?2)",
             params![workspace, keep],
         )?)
     }
