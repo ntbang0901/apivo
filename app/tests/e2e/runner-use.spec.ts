@@ -286,3 +286,25 @@ test('bấm Dừng, đóng chi tiết hay xóa thì con trỏ bàn phím vẫn �
   await expect(list.getByRole('option')).toHaveCount(1);
   await expect(list).toBeFocused();
 });
+
+test('mốc dưới biểu đồ thời gian nằm ở cuối khoảng của nó', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const id = await shop(workspace);
+  await put(workspace, id, 'Nhanh', `${server.url}/books`);
+  const page = await openApp();
+  await openSetup(page);
+  await button(page, 'Chạy 1 request').click();
+  const column = page
+    .getByRole('list', { name: 'Phân bố thời gian trả lời' })
+    .locator('li')
+    .first();
+  const [bar, mark] = await Promise.all([
+    column.boundingBox(),
+    column.getByText('50 ms').boundingBox(),
+  ]);
+  const end = (box: typeof bar) => (box ? box.x + box.width : 0);
+  expect(Math.abs(end(bar) - end(mark))).toBeLessThan(1);
+});

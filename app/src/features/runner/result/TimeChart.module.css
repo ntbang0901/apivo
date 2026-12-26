@@ -34,8 +34,3 @@
   font-size: var(--text-xs);
   white-space: nowrap;
 }
-
-.column:first-child .label {
-  right: auto;
-  left: 0;
-}
