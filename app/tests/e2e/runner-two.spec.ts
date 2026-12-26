@@ -2,6 +2,67 @@ import { blankConfig } from '../../src/features/runner/config';
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
+test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫn đủ dòng và giữ chỗ đang xem', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const run = await workspace.add({ kind: 'collection', ...blankCollection('Một') });
+  for (let at = 0; at < 80; at += 1) {
+    const request = blankRequest({ name: `R${at}`, url: `${server.url}/ok` });
+    await workspace.add({ kind: 'request', ...request }, { parent: run });
+  }
+  await workspace.add({ kind: 'collection', ...blankCollection('Hai') });
+  await workspace.add({ kind: 'collection', ...blankCollection('Ba') });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: 'Một', exact: true }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
+  const tab = page.getByRole('tab', { name: /Chạy Một/ });
+  await tab.dblclick();
+  await page.getByRole('button', { name: 'Chạy 80 request' }).click();
+  await expect(page.getByText('80/80 request')).toBeVisible();
+  const list = page.getByRole('listbox', { name: 'Kết quả từng request' });
+  /** Vị trí cuộn và số dòng đang thật sự nằm trong khung nhìn. */
+  const seen = () =>
+    list.evaluate((box) => {
+      const { top, bottom } = box.getBoundingClientRect();
+      const rows = [...box.querySelectorAll('[role=option]')].filter((row) => {
+        const place = row.getBoundingClientRect();
+        return place.bottom > top && place.top < bottom;
+      });
+      return { at: box.scrollTop, rows: rows.length };
+    });
+  const scrollDown = async () => {
+    await list.evaluate((box) => {
+      box.scrollTop = box.scrollHeight;
+    });
+    await expect(list.getByRole('option', { name: /R79/ })).toBeInViewport();
+  };
+  const full = { at: expect.any(Number), rows: expect.any(Number) };
+  const stillThere = async () => {
+    await expect.poll(async () => (await seen()).rows).toBeGreaterThan(5);
+    await expect.poll(async () => (await seen()).at).toBeGreaterThan(500);
+    expect(await seen()).toEqual(full);
+  };
+
+  // Hai khung bằng nhau, mỗi khung còn một tab để không khung nào biến mất khi chuyển.
+  await page.getByRole('treeitem', { name: 'Hai', exact: true }).dblclick();
+  await tab.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Tách sang phải' }).click();
+  await page.getByRole('treeitem', { name: 'Ba', exact: true }).dblclick();
+  await tab.click();
+  await scrollDown();
+
+  // Đang hiện: kéo sang khung kia.
+  await tab.dragTo(page.getByRole('tab', { name: 'Hai' }));
+  await stillThere();
+
+  // Đang ẩn sau tab khác lúc khung bị xếp lại.
+  await page.getByRole('tab', { name: 'Hai' }).click();
+  await tab.click();
+  await stillThere();
+});
+
 test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết quả không bao giờ trắng', async ({
   openApp,
   workspace,
@@ -63,6 +124,8 @@ test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết qu�
       const box = (await shown.count()) === 1 ? await shown.boundingBox() : null;
       if (!box || box.height < 60 || box.width < 200) {
         blank.push(`${when}: ${name} ${JSON.stringify(box)}`);
+      } else if (role === 'listbox' && !(await shown.getByRole('option').count())) {
+        blank.push(`${when}: ${name} không có dòng nào`);
       }
     }
   };
