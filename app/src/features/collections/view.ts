@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { TreeNode } from '@/engine/api';
+import { docOf } from '@/state/docs';
+import { isDraft } from '@/state/drafts';
 import { recall, remember, useMemory } from '@/state/memory';
 import { useSession } from '@/state/session';
 import { useTabs } from '@/state/tabs';
@@ -57,9 +59,10 @@ export function setOpen(ids: string[], open: boolean): void {
     else now.delete(id);
   }
   const { nodes } = useTree.getState();
+  // Nháp có ví dụ cũng mở ra được, mà nháp thì không nằm trong cây.
   remember(
     OPEN,
-    [...now].filter((id) => nodes[id]),
+    [...now].filter((id) => nodes[id] || docOf(id)),
   );
 }
 
@@ -83,13 +86,14 @@ export function setFilter(change: Partial<Filter>): void {
 
 /** Mở các cấp chứa phần tử rồi chọn nó. Cây tự cuộn tới dòng đang chọn. */
 export function revealItem(id: string, key = id): void {
-  const parents = pathTo(id).slice(0, key === id ? -1 : undefined);
-  setOpen(
-    parents.map((node) => node.id),
-    true,
-  );
+  const isWithin = key !== id;
+  const isLoose = isDraft(docOf(id));
+  const parents = pathTo(id)
+    .slice(0, isWithin ? undefined : -1)
+    .map((node) => node.id);
+  setOpen(isLoose ? [DRAFTS, ...(isWithin ? [id] : [])] : parents, true);
   if (isFiltering(useTreeView.getState().filter)) setFilter(NO_FILTER);
-  select([key]);
+  select([isLoose && !isWithin ? `draft/${id}` : key]);
 }
 
 export type CollectionOrder = 'manual' | 'name' | 'recent';

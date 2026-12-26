@@ -19,22 +19,22 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { TreeNode } from '@/engine/api';
+import { duplicateExamples, reorderExamples } from '@/features/parts/examples';
 import { revealFile } from '@/features/parts/items';
 import { linkMenu } from '@/features/parts/linked';
 import { t } from '@/i18n';
-import { itemMenu, runCommand } from '@/shell/registry';
+import { exampleMenu, itemMenu, runCommand } from '@/shell/registry';
 import { saveAs } from '@/shell/saving';
-import { openItem } from '@/state/tabs';
+import { openExample, openItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { addFolder, addRequest, duplicate, sortChildren } from './actions';
 import type { Chosen } from './chosen';
 import { canPaste, canPasteLinked, copyItems, paste, pasteLinked } from './clipboard';
 import { duplicateDrafts, removeDrafts } from './drafts';
-import { duplicateExamples, sortExamples } from './examples';
 import { copyLink } from './links';
 import { removeChosen } from './useTreeKeys';
-import { isStarred, setStarred, useTreeView } from './view';
+import { byName, isStarred, setStarred, useTreeView } from './view';
 
 /** Menu của những dòng đang chọn trong cây. */
 export function menuFor(chosen: Chosen): MenuEntry[] {
@@ -132,14 +132,14 @@ function star(ids: string[]): MenuEntry {
   };
 }
 
-function sort({ id, kind, children, examples }: TreeNode): MenuEntry {
+function sort({ id, kind, name, children, examples }: TreeNode): MenuEntry {
   const isRequest = kind === 'request';
   if ((isRequest ? examples : children).length < 2) return null;
   if (isRequest) {
     return {
-      label: t('Sắp các mẫu theo tên'),
+      label: t('Sắp các ví dụ theo tên'),
       icon: ArrowDownAZ,
-      onSelect: () => void sortExamples(id),
+      onSelect: () => void sortExamples(id, name),
     };
   }
   return {
@@ -188,11 +188,29 @@ function draftGroupMenu({ row }: Chosen): MenuEntry[] {
   ];
 }
 
+const sortExamples = (request: string, name: string) =>
+  reorderExamples(
+    request,
+    (list) => list.toSorted((a, b) => byName(a.name, b.name)),
+    t('Đã sắp các ví dụ của “{name}” theo tên', { name }),
+  );
+
 function examplesMenu(chosen: Chosen): MenuEntry[] {
   const { ids, row } = chosen;
+  const [first = ''] = ids;
   const isOne = ids.length === 1;
   return [
-    isOne && { label: t('Mở'), icon: FolderOpen, onSelect: () => openItem(row.node.id) },
+    ...(isOne
+      ? [
+          { label: t('Mở'), icon: FolderOpen, onSelect: () => openExample(first) },
+          {
+            label: t('Mở ở khung bên cạnh'),
+            icon: PanelRight,
+            onSelect: () => openExample(first, { beside: true }),
+          },
+        ]
+      : []),
+    ...exampleMenu(row.node.id, ids),
     '-',
     isOne && rename(chosen),
     {
@@ -204,7 +222,8 @@ function examplesMenu(chosen: Chosen): MenuEntry[] {
     isOne && {
       label: t('Sao chép link'),
       icon: Link,
-      onSelect: () => void copyLink(row.node.id, ids[0]),
+      disabled: row.node.revision === '',
+      onSelect: () => void copyLink(row.node.id, first),
     },
     '-',
     remove(chosen),

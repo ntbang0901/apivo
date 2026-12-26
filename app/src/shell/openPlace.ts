@@ -4,6 +4,7 @@ import { revealIn, type TextSpot } from '@/state/reveal';
 import { showSection } from '@/state/sections';
 import { useSettings } from '@/state/settings';
 import { openItem } from '@/state/tabs';
+import { nodeOf } from '@/state/tree';
 import { contributions } from './registry';
 
 /** Luôn hiện ở đầu khung soạn, không nằm trong mục nào. */
@@ -18,10 +19,18 @@ function sectionOf(kind: Kind, pointer: string): string | null {
   return found?.id ?? null;
 }
 
+const partEditorOf = (kind: Kind, pointer: string) =>
+  contributions('partEditors').find(({ holds }) => holds(kind, pointer));
+
 /** Khung soạn có chỗ sửa đoạn chữ này. */
 export function hasPlace(kind: Kind, pointer: string): boolean {
   const [, part = ''] = pointer.split('/');
-  return kind === 'environment' || ALWAYS_SHOWN.includes(part) || sectionOf(kind, pointer) !== null;
+  return (
+    kind === 'environment' ||
+    ALWAYS_SHOWN.includes(part) ||
+    partEditorOf(kind, pointer) !== undefined ||
+    sectionOf(kind, pointer) !== null
+  );
 }
 
 /**
@@ -33,14 +42,22 @@ export async function openPlace(
   where: TextSpot | ((doc: Doc) => TextSpot),
   focus = true,
 ): Promise<void> {
-  openItem(id, { preview: useSettings.getState().previewTabs });
+  const options = { preview: useSettings.getState().previewTabs };
+  const kind = nodeOf(id)?.kind;
+  const editor = typeof where === 'object' && kind ? partEditorOf(kind, where.pointer) : undefined;
+  if (editor && typeof where === 'object') {
+    await openDoc(id);
+    const doc = docOf(id)?.doc;
+    const target = doc && editor.open(id, where.pointer, options);
+    if (target) return revealIn(doc, { focus, ...where, id: target });
+  }
+  openItem(id, options);
   await openDoc(id);
   const doc = docOf(id)?.doc;
   // Không đọc được file thì tab đang hiện lý do.
   if (!doc) return;
-  const { kind } = doc;
   const spot = typeof where === 'function' ? where(doc) : where;
-  const section = sectionOf(kind, spot.pointer);
-  if (section) showSection(kind === 'request' ? 'request' : 'group', id, section);
+  const section = sectionOf(doc.kind, spot.pointer);
+  if (section) showSection(doc.kind === 'request' ? 'request' : 'group', id, section);
   revealIn(doc, { id, focus, ...spot });
 }

@@ -7,6 +7,7 @@ import { equal } from '@/state/equal';
 import { useSends } from '@/state/send';
 import { activeItem } from '@/state/tabs';
 import { NO_AUTH } from '../parts/authKinds';
+import { hasBody } from '../parts/body/kinds';
 import { canFormat, format } from '../parts/formatting';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
@@ -16,7 +17,6 @@ import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersS
 import { NetworkSection } from '../response/sections/NetworkSection';
 import { TestsSection, useTestMark } from '../response/sections/TestsSection';
 import { BodySection } from './body/BodySection';
-import { hasBody } from './body/kinds';
 import { english } from './english';
 import { RequestEditor } from './RequestEditor';
 import { HeadersSection } from './sections/HeadersSection';

@@ -1,8 +1,18 @@
 import { create } from 'zustand';
 import { keepApart } from './apart';
 import { isAlive } from './closedTabs';
+import { EXAMPLE } from './examples';
 import { useSettings } from './settings';
-import { goToTab, openItem, openTab, type TabData, tabKey, tabsetOf, useTabs } from './tabs';
+import {
+  goToTab,
+  openExample,
+  openItem,
+  openTab,
+  type TabData,
+  tabKey,
+  tabsetOf,
+  useTabs,
+} from './tabs';
 
 const KEPT = 50;
 
@@ -52,7 +62,9 @@ export function stepVisit(step: 1 | -1): void {
   const tab = at === null ? undefined : useVisits.getState().list[at];
   if (at === null || !tab) return;
   useVisits.setState({ at });
+  const options = { preview: useSettings.getState().previewTabs };
   if (tabsetOf(tab)) goToTab(tabKey(tab));
-  else if (tab.type === 'item') openItem(tab.id, { preview: useSettings.getState().previewTabs });
+  else if (tab.type === 'item') openItem(tab.id, options);
+  else if (tab.type === EXAMPLE) openExample(tab.id, options);
   else openTab(tab);
 }

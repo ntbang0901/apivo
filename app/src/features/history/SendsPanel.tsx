@@ -5,6 +5,7 @@ import type { HistoryEntry } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { useSidebar } from '@/shell/areas';
+import { sendMenu } from '@/shell/registry';
 import { useSends } from '@/state/send';
 import type { TabData } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
@@ -29,7 +30,14 @@ const optionId = (id: number) => `sent-${id}`;
 function menuFor(id: string, entry: HistoryEntry): MenuEntry[] {
   const { resend, save, keep, remove } = worksFor([entry]);
   const onSelect = () => void removeSendOf(id, entry.id);
-  return [resend, save, keep, '-', { ...remove, onSelect, shortcut: 'Delete', danger: true }];
+  return [
+    resend,
+    ...sendMenu([entry]),
+    save,
+    keep,
+    '-',
+    { ...remove, onSelect, shortcut: 'Delete', danger: true },
+  ];
 }
 
 /** Khung phải: mọi lần gửi của request đang mở. Chọn một lần thì khung response hiện lần đó. */

@@ -3,10 +3,11 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { docOf } from '@/state/docs';
 import { hasUnsaved } from '@/state/drafts';
+import { itemOf } from '@/state/examples';
 import { closeWorkspace } from '@/state/session';
 import { changeSettings, useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
-import { activeItem, allTabs, openTab } from '@/state/tabs';
+import { activeItem, allTabs, editedItem, openTab } from '@/state/tabs';
 import { openPalette } from './CommandPalette';
 import { GlobalsStatus } from './GlobalsStatus';
 import { ItemLabel, ItemTab } from './ItemTab';
@@ -28,15 +29,17 @@ function zoomBy(step: number): void {
   changeSettings({ zoom: Math.min(ZOOM.max, Math.max(ZOOM.min, zoom)) });
 }
 
-const withItem = (work: (id: string) => unknown) => () => {
-  const id = activeItem();
-  if (id) return work(id);
-};
+const withItem =
+  (work: (id: string) => unknown, chosen = activeItem) =>
+  () => {
+    const id = chosen();
+    if (id) return work(id);
+  };
 const hasItem = () => activeItem() !== null;
 
 async function saveAll(): Promise<void> {
-  for (const { type, id } of allTabs()) {
-    if (type === 'item' && hasUnsaved(docOf(id)) && !(await save(id))) return;
+  for (const id of new Set(allTabs().map(itemOf))) {
+    if (id && hasUnsaved(docOf(id)) && !(await save(id))) return;
   }
 }
 
@@ -77,9 +80,9 @@ const commands: Command[] = [
     id: 'file.save',
     title: () => t('Lưu'),
     shortcut: 'Mod+S',
-    enabled: hasItem,
+    enabled: () => editedItem() !== null,
     menu: ['file', 300],
-    run: withItem(save),
+    run: withItem(save, editedItem),
   },
   {
     id: 'file.saveAs',

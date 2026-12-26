@@ -354,7 +354,9 @@ fn example(place: At<'_>, example: &ExampleDoc, visit: Visit<'_>) {
     let place = place.key("response");
     walk.text(place.key("reason"), &example.response.reason);
     walk.fields(place.key("headers"), &example.response.headers);
-    walk.text(place.key("body"), &example.response.body);
+    if !example.response.base64 {
+        walk.text(place.key("body"), &example.response.body);
+    }
 }
 
 impl Searchable for EnvironmentDoc {

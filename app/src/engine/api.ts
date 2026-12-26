@@ -139,6 +139,23 @@ type: string, } & ({ [key in string]: number | string | boolean | Array<JsonValu
 export type Blank = { name: string, label: string, value: string, secret: boolean, };
 
 /**
+ * Một chỗ khác nhau trong body.
+ */
+export type BodyDifference = { kind: DifferenceKind, 
+/**
+ * JSONPath. Trống khi so theo dòng.
+ */
+path: string, 
+/**
+ * Cùng chỗ đó ở mọi phần tử của mảng.
+ */
+pattern: string, left: string | null, right: string | null, 
+/**
+ * Dòng trong hai bản chữ, tính từ 1.
+ */
+leftLine: number | null, rightLine: number | null, };
+
+/**
  * Body của request. Chỉ phần ứng với `type` được gửi đi; các phần khác được giữ để người dùng
  * đổi kiểu qua lại mà không mất chữ đã gõ.
  */
@@ -284,6 +301,38 @@ export type Compare = { mine: Doc, theirs: Doc,
  */
 reveal: boolean, };
 
+export type CompareAnswers = { left: CompareSide, right: CompareSide, rules?: CompareRules, 
+/**
+ * Trả về cả hai bản chữ để đặt cạnh nhau.
+ */
+texts?: boolean, };
+
+/**
+ * So một response với ví dụ lỏng hay chặt tới đâu.
+ */
+export type CompareRules = { 
+/**
+ * Những chỗ không so: `$.items[*].id` trong body, `header:X-Plan`, hoặc `status`.
+ */
+ignored: Array<string>, 
+/**
+ * Mảng đổi thứ tự thì vẫn là giống nhau.
+ */
+anyOrder: boolean, 
+/**
+ * Phần tử của mảng được ghép theo trường này. Trống thì ghép theo độ giống nhau.
+ */
+key: string, 
+/**
+ * Khóa của object đổi thứ tự cũng là khác nhau.
+ */
+keyOrder: boolean, };
+
+/**
+ * Một trong hai bên đem đi so.
+ */
+export type CompareSide = { "type": "report", id: string, response: ResponseView, } | { "type": "history", id: number, } | { "type": "example", example: ExampleDoc, };
+
 export type Compared = { 
 /**
  * Dạng YAML như trong file.
@@ -293,6 +342,52 @@ mine: string, theirs: string,
  * Có giá trị đang bị che.
  */
 hidden: boolean, };
+
+export type ComparedAnswers = { 
+/**
+ * Tổng số chỗ khác nhau, trừ những chỗ bỏ qua.
+ */
+count: number, 
+/**
+ * `[trái, phải]` khi hai mã trạng thái khác nhau.
+ */
+status: [number, number] | null, headers: Array<HeaderDifference>, form: ComparedForm, 
+/**
+ * Số chỗ khác trong body. `changes` chỉ giữ một phần khi có quá nhiều.
+ */
+bodyCount: number, changes: Array<BodyDifference>, 
+/**
+ * `null` khi không xin, không phải chữ, hoặc quá dài để hiện.
+ */
+texts: ComparedTexts | null, 
+/**
+ * Số byte của hai body.
+ */
+sizes: [number, number], 
+/**
+ * Có chỗ bị che nên không biết có khác hay không.
+ */
+masked: boolean, 
+/**
+ * Những dòng bỏ qua mà không hiểu được.
+ */
+unread: Array<string>, 
+/**
+ * Vì sao phải so theo dòng dù cả hai là JSON.
+ */
+problem: string | null, };
+
+export type ComparedForm = "json" | "text" | "bytes" | "missing" | "cut";
+
+export type ComparedTexts = { left: string, right: string, 
+/**
+ * Những đoạn dòng không so, tính cả hai đầu.
+ */
+leftSkipped: Array<[number, number]>, rightSkipped: Array<[number, number]>, 
+/**
+ * Khóa hay phần tử của bản phải đã xếp lại theo bản trái.
+ */
+rearranged: boolean, };
 
 /**
  * Request đang soạn và nơi nó lấy biến, xác thực, script.
@@ -401,6 +496,8 @@ export type CurlNote = {
  */
 place: string, text: string, };
 
+export type DifferenceKind = "added" | "removed" | "changed" | "order";
+
 /**
  * Một phần tử của workspace.
  */
@@ -499,11 +596,19 @@ kinds: Array<EventKind>, total: number,
 found: number, page: Array<StreamEvent>, };
 
 /**
- * Một cặp request và response đã lưu làm mẫu.
+ * Một cặp request và response đã lưu làm ví dụ.
  */
-export type ExampleDoc = { id: string, name: string, request: ExampleRequest | null, response: ExampleResponse, };
+export type ExampleDoc = { id: string, name: string, request: ExampleRequest | null, response: ExampleResponse, 
+/**
+ * Mỗi lần gửi lại thì so với ví dụ này. Một request chỉ có một mốc, có dư thì tính cái đứng trước.
+ */
+baseline: boolean, rules: CompareRules, };
 
-export type ExampleNode = { id: string, name: string, status: number, };
+export type ExampleNode = { id: string, name: string, status: number, 
+/**
+ * Được so với response sau mỗi lần gửi.
+ */
+baseline: boolean, };
 
 export type ExampleRequest = { method: string, url: string, params: Array<Field>, pathParams: Array<Field>, headers: Array<Field>, body: BodyDoc, };
 
@@ -512,6 +617,14 @@ export type ExampleResponse = {
  * 0 khi người dùng chưa ghi mã trạng thái.
  */
 status: number, reason: string, headers: Array<Field>, body: string, 
+/**
+ * `body` là base64 vì nội dung không phải là chữ.
+ */
+base64: boolean, 
+/**
+ * Chỉ giữ phần đầu của body vì quá dài.
+ */
+cut: boolean, 
 /**
  * `json`, `xml`, `html`, `text`. Trống là tự đoán theo header.
  */
@@ -640,6 +753,16 @@ value: string | null, secret: boolean, };
 export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "emptyHeader" | "browserHeader" | "bodyOfGet";
 
 export type GitFacts = { "state": "outside" } | { "state": "unknown" } | { "state": "new" } | { "state": "tracked", created: Commit, changed: Commit, commits: number, };
+
+export type HeaderDifference = { name: string, kind: DifferenceKind, left: string | null, right: string | null, 
+/**
+ * Khác nhưng không tính, vì đổi theo từng lần gửi hoặc người dùng đã bỏ qua.
+ */
+ignored: boolean, 
+/**
+ * Giao diện che giá trị tới khi người dùng bấm xem.
+ */
+secret: boolean, };
 
 /**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
@@ -798,6 +921,8 @@ ancestors: Array<string>, };
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
+export type KeepBody = "whole" | "head";
+
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
 export type Kind = "collection" | "folder" | "request" | "environment";
@@ -813,6 +938,12 @@ problem: string | null,
 branch: string | null, look: Look | null, };
 
 export type Language = "system" | "vi" | "en";
+
+export type LargeBody = { size: number, 
+/**
+ * Số byte còn lại nếu chỉ giữ phần đầu.
+ */
+head: number, binary: boolean, };
 
 /**
  * Các biến không đi theo, hoặc đi theo mà không có giá trị.
@@ -871,6 +1002,34 @@ export type Look = {
  * Dạng `#rrggbb`. Trống là dùng màu của app.
  */
 accent: string, tint: Tint, };
+
+export type MadeExample = { 
+/**
+ * `null` khi body quá lớn và phải hỏi trước, xem `large`.
+ */
+example: ExampleDoc | null, 
+/**
+ * Số chỗ đã che vì là bí mật.
+ */
+masked: number, 
+/**
+ * Body nhị phân có chứa bí mật nên không được giữ.
+ */
+bodyDropped: boolean, large: LargeBody | null, };
+
+export type MakeExample = { 
+/**
+ * `SendReport::id` của response còn trong bộ nhớ.
+ */
+report: string, response: ResponseView, 
+/**
+ * Request như lúc gửi.
+ */
+request: Compose, name: string, 
+/**
+ * Câu trả lời khi body quá lớn.
+ */
+keep?: KeepBody, };
 
 /**
  * Một lỗi của giao diện mà không nơi nào đón.
@@ -1657,6 +1816,8 @@ export type SetValue = { scope: string, name: string, value: JsonValue, secret: 
 
 export type SettingsPath = { path: string, };
 
+export type ShowExample = { example: ExampleDoc, };
+
 export type SkippedItem = { id: string, 
 /**
  * Không có là bỏ qua cả phần tử.
@@ -2187,6 +2348,9 @@ export interface Api {
   'envFile.forget': { params: EnvironmentId; result: null };
   'envFile.list': { params: Nothing; result: Array<WatchedEnvFile> };
   'envFile.update': { params: EnvironmentId; result: EnvFileUpdated };
+  'example.compare': { params: CompareAnswers; result: ComparedAnswers };
+  'example.make': { params: MakeExample; result: MadeExample };
+  'example.show': { params: ShowExample; result: SendReport };
   'history.adopt': { params: AdoptHistory; result: null };
   'history.clear': { params: Nothing; result: null };
   'history.keep': { params: KeepHistory; result: null };

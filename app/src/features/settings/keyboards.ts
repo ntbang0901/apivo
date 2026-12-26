@@ -27,6 +27,7 @@ export const KEYBOARD_SETS: KeyboardSet[] = [
       'view.sidePanel': 'Mod+Alt+B',
       'view.console': 'Mod+Shift+Y',
       'view.revealInTree': 'Mod+Shift+E',
+      'example.save': 'Mod+Alt+E',
       'tab.splitRight': 'Mod+\\',
       'tab.next': 'Mod+Alt+Right',
       'tab.previous': 'Mod+Alt+Left',

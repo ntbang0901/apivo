@@ -34,15 +34,27 @@ export function suggestName({ name, url }: RequestDoc): string {
   return path || address || t('Request mới');
 }
 
-type Shown = Pick<TreeNode, 'id' | 'name' | 'method' | 'url' | 'tags'>;
+type Shown = Pick<TreeNode, 'id' | 'name' | 'method' | 'url' | 'tags' | 'examples'>;
 
 function describe(docs: Record<string, OpenDoc>): string {
   const drafts = Object.values(docs)
     .filter((open) => isDraft(open) && !isUntouched(open))
     .toSorted((a, b) => (b.at ?? 0) - (a.at ?? 0));
   const shown = drafts.map((open): Shown => {
-    const { method, url, tags } = open.doc as RequestDoc;
-    return { id: open.id, name: shownName(open), method, url, tags };
+    const { method, url, tags, examples } = open.doc as RequestDoc;
+    return {
+      id: open.id,
+      name: shownName(open),
+      method,
+      url,
+      tags,
+      examples: examples.map(({ id, name, response, baseline }) => ({
+        id,
+        name,
+        status: response.status,
+        baseline,
+      })),
+    };
   });
   return JSON.stringify(shown);
 }
@@ -53,7 +65,7 @@ export function useDrafts(): TreeNode[] {
   const shown = useDocs(({ docs }) => describe(docs));
   return useMemo(() => {
     const rest = { kind: 'request' as const, parent: null, children: [], revision: '' };
-    const none = { status: null, color: null, examples: [], problem: null };
+    const none = { status: null, color: null, problem: null };
     return (JSON.parse(shown) as Shown[]).map((draft) => ({ ...draft, ...rest, ...none }));
   }, [shown]);
 }

@@ -8,7 +8,7 @@ import { equal } from './equal';
 import { onEngine } from './events';
 import { isWaiting, writeLater } from './later';
 import { WINDOW } from './own';
-import { claimChanges, claimTyped, onlyOriginChanged } from './requestParts';
+import { claimChanges, claimTyped, onlyOriginChanged, renewExamples } from './requestParts';
 import { nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
@@ -133,7 +133,7 @@ export function newRequest(
   { copied = false } = {},
 ): string {
   const id = crypto.randomUUID();
-  const doc: Doc = { kind: 'request', ...blankRequest(unlinked(request)) };
+  const doc: Doc = { kind: 'request', ...blankRequest(unlinked(renewExamples(request))) };
   const draft = { id, doc, saved: null, parent, dirty: false, outside: null, at: Date.now() };
   typedHere.add(id);
   put(copied ? { ...draft, copied } : draft);
@@ -243,7 +243,9 @@ export function settleDoc(id: string, doc: Doc, saved: { doc: Doc; revision: str
 export async function placeDoc(id: string, place: Spot, name: string): Promise<string> {
   const open = docOf(id);
   if (open?.doc.kind !== 'request') throw new Error(t('Request này không còn mở'));
-  const doc: Doc = { ...unlinked(open.doc), name };
+  // Bản đã lưu thì vẫn còn đó, đây là thêm một bản nữa.
+  const own = open.saved ? renewExamples(open.doc) : open.doc;
+  const doc: Doc = { ...unlinked(own), name };
   const created = await call('item.create', { doc, place });
   // Các lần gửi trước lúc lưu vẫn là của request này. Hỏng thì chỉ mất đường tìm lại từ request,
   // còn trong lịch sử chung thì vẫn đủ.
@@ -318,16 +320,35 @@ function withVariable(doc: Doc, from: Doc, name: string): Doc {
   return { ...doc, variables };
 }
 
+const amending = new Map<string, Promise<void>>();
+
 /**
- * Sửa một phần tử ngay trong file mà không cần mở nó, ví dụ xếp lại các mẫu từ trong cây. Nếu nó
+ * Sửa một phần tử ngay trong file mà không cần mở nó, ví dụ xếp lại các ví dụ của request từ trong cây. Nếu nó
  * đang mở thì tab đổi theo, còn chữ chưa lưu ở phần khác vẫn chưa lưu.
  */
-export async function amendItem<K extends Kind>(
+export function amendItem<K extends Kind>(
   id: string,
   change: (doc: DocOf<K>) => DocOf<K>,
 ): Promise<void> {
   const amend = (doc: Doc) => claimChanges(doc, change(doc as DocOf<K>) as Doc);
   const isHere = whileHere();
+  // Bấm liền hai việc thì việc sau đợi việc trước ghi xong, nếu không nó tưởng file bị sửa từ ngoài.
+  const before = amending.get(id) ?? Promise.resolve();
+  const work = before.catch(() => {}).then(() => amendFile(id, amend, isHere));
+  amending.set(id, work);
+  const done = () => {
+    if (amending.get(id) === work) amending.delete(id);
+  };
+  work.then(done, done);
+  return work;
+}
+
+async function amendFile(
+  id: string,
+  amend: (doc: Doc) => Doc,
+  isHere: () => boolean,
+): Promise<void> {
+  if (!isHere()) return;
   saving.add(id);
   try {
     const old = await call('item.read', { id });

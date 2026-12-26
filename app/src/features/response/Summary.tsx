@@ -40,6 +40,8 @@ export function Summary({ id, onNetwork }: Props) {
     );
   }
   const { status, reason, size } = response;
+  // Ví dụ hiện ra để xem trước thì chưa đi qua mạng, không có thời gian hay kết nối nào để nói.
+  const wasSent = report.hops.length > 0;
   return (
     <div className={styles.summary}>
       <HoverCard
@@ -50,30 +52,34 @@ export function Summary({ id, onNetwork }: Props) {
           <StatusBadge status={status} reason={reason} />
         </button>
       </HoverCard>
-      <HoverCard label={t('Thời gian')} content={<TimeCard report={report} />}>
-        <button type="button" className={styles.number}>
-          {formatMs(report.elapsed)}
-        </button>
-      </HoverCard>
+      {wasSent && (
+        <HoverCard label={t('Thời gian')} content={<TimeCard report={report} />}>
+          <button type="button" className={styles.number}>
+            {formatMs(report.elapsed)}
+          </button>
+        </HoverCard>
+      )}
       <HoverCard label={t('Dung lượng')} content={<SizeCard report={report} />}>
         <button type="button" className={styles.number}>
           {formatBytes(size)}
         </button>
       </HoverCard>
-      <HoverCard
-        label={t('Kết nối')}
-        content={(close) => (
-          <NetworkCard
-            report={report}
-            onMore={() => {
-              close();
-              onNetwork();
-            }}
-          />
-        )}
-      >
-        <NetworkButton report={report} />
-      </HoverCard>
+      {wasSent && (
+        <HoverCard
+          label={t('Kết nối')}
+          content={(close) => (
+            <NetworkCard
+              report={report}
+              onMore={() => {
+                close();
+                onNetwork();
+              }}
+            />
+          )}
+        >
+          <NetworkButton report={report} />
+        </HoverCard>
+      )}
       <More id={id} report={report} />
     </div>
   );

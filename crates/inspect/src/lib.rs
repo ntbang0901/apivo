@@ -2,6 +2,7 @@
 
 pub mod charset;
 pub mod csv;
+pub mod diff;
 pub mod find;
 mod guard;
 pub mod jq;

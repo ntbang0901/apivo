@@ -3,11 +3,11 @@ import { useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { useRevealMark } from '@/editor/place';
 import type { BodyDoc, VisibleVariable } from '@/engine/api';
-import { useFormatting } from '@/features/parts/formatting';
-import { FormatButton } from '@/features/parts/formatting/FormatButton';
 import { t } from '@/i18n';
 import { Select } from '@/ui/Select';
-import styles from './BodySection.module.css';
+import { useFormatting } from '../formatting';
+import { FormatButton } from '../formatting/FormatButton';
+import styles from './BodyContent.module.css';
 import { operationNames } from './graphql';
 import { JsonFlawNote, useJsonFlaws } from './JsonFlawNote';
 

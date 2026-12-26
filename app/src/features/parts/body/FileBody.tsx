@@ -3,7 +3,7 @@ import { VariableField } from '@/editor/VariableField';
 import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
-import styles from './BodySection.module.css';
+import styles from './BodyContent.module.css';
 import { usePickFiles } from './pick';
 
 interface Props {

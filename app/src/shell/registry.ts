@@ -1,10 +1,17 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
-import type { Kind, SearchHit, SearchPlace, SendReport, TreeNode } from '@/engine/api';
+import type {
+  HistoryEntry,
+  Kind,
+  SearchHit,
+  SearchPlace,
+  SendReport,
+  TreeNode,
+} from '@/engine/api';
 import { addEnglish, type Dictionary } from '@/i18n';
 import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
-import type { MenuEntry } from '@/ui/Menu';
+import type { MenuAction, MenuEntry } from '@/ui/Menu';
 
 /** Tên là hàm, vì ngôn ngữ đổi được khi app đang chạy. */
 type Text = () => string;
@@ -128,6 +135,20 @@ export interface ItemMenu {
   entries: (nodes: TreeNode[]) => MenuEntry[];
 }
 
+/** Mục thêm vào menu của những ví dụ đang chọn trong một request. */
+export interface ExampleMenu {
+  id: string;
+  order: number;
+  entries: (request: string, ids: string[]) => MenuEntry[];
+}
+
+/** Mục thêm vào menu của những lần gửi đang chọn trong lịch sử. */
+export interface SendMenu {
+  id: string;
+  order: number;
+  entries: (sends: HistoryEntry[]) => MenuAction[];
+}
+
 /** Mục thêm vào menu của khung response. */
 export interface ResponseMenu {
   id: string;
@@ -141,6 +162,15 @@ export interface ResponsePart {
   id: string;
   order: number;
   component: ComponentType<{ id: string }>;
+}
+
+/** Khung sửa riêng cho một phần của phần tử, nằm ở tab khác với phần tử đó. */
+export interface PartEditor {
+  id: string;
+  /** Chỗ này có do khung sửa đó giữ không. `pointer` là địa chỉ của ô trong phần tử. */
+  holds: (kind: Kind, pointer: string) => boolean;
+  /** Mở khung sửa. Trả về ID của phần tử mà nó đang sửa, vì phần tử theo bản gốc thì sửa ở bản gốc. */
+  open: (id: string, pointer: string, options: { preview: boolean }) => string | null;
 }
 
 /** Nhận file kéo từ ngoài vào bất cứ đâu trong cửa sổ, khi chỗ dưới con trỏ không tự nhận. */
@@ -230,8 +260,13 @@ export interface Feature {
   creators?: Creator[];
   itemMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
+  exampleMenus?: ExampleMenu[];
+  sendMenus?: SendMenu[];
+  partEditors?: PartEditor[];
   /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
   responseNotices?: ResponsePart[];
+  /** Việc làm được khi khung response còn trống. */
+  emptyResponses?: ResponsePart[];
   /** Nút nằm cạnh trạng thái của response. */
   responseTools?: ResponsePart[];
   fileDrops?: FileDrop[];
@@ -277,6 +312,13 @@ export function responseMenu(id: string, report: SendReport): MenuEntry[] {
   // Đứng một mình trong menu nên không cần đường kẻ ở đầu.
   return grouped(contributions('responseMenus').map(({ entries }) => entries(id, report))).slice(1);
 }
+
+export function exampleMenu(request: string, ids: string[]): MenuEntry[] {
+  return grouped(contributions('exampleMenus').map(({ entries }) => entries(request, ids)));
+}
+
+export const sendMenu = (sends: HistoryEntry[]): MenuAction[] =>
+  contributions('sendMenus').flatMap(({ entries }) => entries(sends));
 
 export function editorFor(kind: Kind): ComponentType<{ id: string }> | undefined {
   return features.map((feature) => feature.editors?.[kind]).find(Boolean);

@@ -1,7 +1,8 @@
-mod hide;
+pub(crate) mod hide;
 
 use std::time::Duration;
 
+use bytes::Bytes;
 use s1post_local::{Db, HistoryDetail, HistoryEntry, HistoryFilter, HistoryUsage, NewHistory, now};
 use s1post_runner::MASK;
 use s1post_store::{RequestDoc, Tree, new_id};
@@ -13,7 +14,7 @@ use super::{
         Compose,
         plan::Plan,
         recorder::Recorder,
-        report::{SendReport, SendState},
+        report::{ResponseView, SendReport, SendState},
     },
     response::StoredResponse,
 };
@@ -243,6 +244,20 @@ async fn open(ctx: Ctx, params: HistoryId) -> Result<OpenedHistory, ApiError> {
             body_saved,
             report,
         })
+    })
+    .await
+}
+
+/// Response của một lần gửi cũ. Không có body là vì nó không được lưu.
+pub(crate) async fn answer(ctx: &Ctx, id: i64) -> Result<(ResponseView, Option<Bytes>), ApiError> {
+    ctx.history(move |_, db, space| {
+        let report: SendReport = serde_json::from_value(detail(db, space, id)?.report)?;
+        let response = report
+            .response
+            .ok_or_else(|| ApiError::refused("lần gửi này không nhận được response"))?;
+        let body = db.history_body(id)?.map(Bytes::from);
+        let body = body.or_else(|| (response.size == 0).then(Bytes::new));
+        Ok((response, body))
     })
     .await
 }

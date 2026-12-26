@@ -71,7 +71,7 @@ export function matcher({ filter, unsaved }: { filter: Filter; unsaved: Set<stri
   return {
     top,
     item,
-    /** Method, nhãn và chữ chưa lưu là của cả request, nên mẫu chỉ hiện khi request qua được. */
+    /** Method, nhãn và chữ chưa lưu là của cả request, nên ví dụ chỉ hiện khi request qua được. */
     example(example: ExampleNode, { shown, pass }: ReturnType<typeof item>): Found {
       if (shown) return { shown, direct: false };
       if (methods.length || filter.unsaved || pass.tag) return { shown: false, direct: false };

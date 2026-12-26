@@ -13,7 +13,7 @@ export function partName(part: LinkPart): string {
     scripts: () => t('Scripts'),
     settings: () => t('Cài đặt'),
     docs: () => t('Tài liệu'),
-    examples: () => t('Mẫu'),
+    examples: () => t('Ví dụ'),
   };
   return names[part]();
 }

@@ -1,12 +1,12 @@
 import { urlFlaw } from '@/editor/flaws';
 import { editDoc, useDoc } from '@/state/docs';
 import { FlawNote } from '../parts/FlawNote';
+import { readUrl, showUrl } from '../parts/url';
 import { Halves } from './Halves';
 import { LostOrigin } from './linked/LostOrigin';
 import styles from './RequestEditor.module.css';
 import { RequestHeader } from './RequestHeader';
 import { UrlBar } from './UrlBar';
-import { readUrl, showUrl } from './url';
 
 /** Khung soạn một request, kèm response của nó. */
 export function RequestEditor({ id }: { id: string }) {

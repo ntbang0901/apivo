@@ -14,7 +14,7 @@ use ts_rs::TS;
 use crate::compact;
 
 pub use environment::{EnvironmentDoc, VariableDoc};
-pub use example::{ExampleDoc, ExampleRequest, ExampleResponse};
+pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
 pub use link::{LinkDoc, LinkPart};
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};

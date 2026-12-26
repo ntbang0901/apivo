@@ -87,6 +87,17 @@ pub fn decode(body: &[u8], charset: &str) -> Option<Decoded> {
     Some(Decoded { text, broken })
 }
 
+/// Viết chữ ra byte sao cho người đọc theo `content_type` thấy đúng chữ đó. Bộ mã được khai không viết
+/// được hết các chữ thì dùng UTF-8 có dấu ở đầu, vì dấu đó thắng mọi lời khai.
+pub fn encode(text: &str, content_type: &str) -> Vec<u8> {
+    let (declared, _) = detect(content_type, text.as_bytes());
+    let encoding = known(declared).unwrap_or(UTF_8);
+    match encoding.encode(text) {
+        (bytes, used, false) if used == encoding => bytes.into_owned(),
+        _ => [b"\xef\xbb\xbf", text.as_bytes()].concat(),
+    }
+}
+
 /// Thứ tự: huyền, hỏi, ngã, sắc, nặng.
 const TONES: [char; 5] = ['\u{300}', '\u{309}', '\u{303}', '\u{301}', '\u{323}'];
 const VOWELS: [(char, &str); 24] = [

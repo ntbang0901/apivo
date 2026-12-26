@@ -117,7 +117,6 @@ export const english: Dictionary = {
   'Tạo {count} request từ lệnh cURL': 'Create {count} requests from the cURL command',
   'Nhập {count} request từ lệnh cURL': 'Import {count} requests from the cURL command',
   'Địa chỉ': 'Address',
-  Mẫu: 'Examples',
   'Chưa mở được bản gốc': "Couldn't open the original",
   '“{name}” đang có thay đổi khác chưa lưu ở phần này':
     '“{name}” has other unsaved changes in this part',

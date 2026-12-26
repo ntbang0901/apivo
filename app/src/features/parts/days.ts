@@ -41,9 +41,17 @@ export function dayTitle(at: number, now: number): string {
 export const timeOf = (at: number): string =>
   formatDate(at, { hour: '2-digit', minute: '2-digit' });
 
+/** Có cả giây, hoặc cả mili giây, để phân biệt những lần gửi sát nhau. */
+export const secondOf = (at: number, isExact = false): string =>
+  formatDate(at, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    ...(isExact && { fractionalSecondDigits: 3 }),
+  });
+
 /** Đặt giữa câu được: `14:05 hôm qua`. */
-export function momentOf(at: number, now: number): string {
-  const time = timeOf(at);
+export function momentOf(at: number, now: number, time = timeOf(at)): string {
   const days = daysAgo(at, now);
   if (days === 0) return t('{time} hôm nay', { time });
   if (days === 1) return t('{time} hôm qua', { time });

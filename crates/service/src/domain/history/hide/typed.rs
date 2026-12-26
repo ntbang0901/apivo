@@ -13,12 +13,14 @@ pub(super) enum Writing {
 }
 
 pub(super) fn hide_typed(text: &str, writing: Writing) -> String {
-    let mut shown = text.to_owned();
-    // Thay từ cuối lên để các vị trí phía trước không bị lệch.
-    for spot in typed_secrets(text, writing).into_iter().rev() {
-        shown.replace_range(spot, MASK);
+    let mut shown = String::with_capacity(text.len());
+    let mut done = 0;
+    for spot in typed_secrets(text, writing) {
+        shown.push_str(&text[done..spot.start]);
+        shown.push_str(MASK);
+        done = spot.end;
     }
-    shown
+    shown + &text[done..]
 }
 
 pub(super) fn typed_secrets(text: &str, writing: Writing) -> Vec<Range<usize>> {
@@ -27,15 +29,11 @@ pub(super) fn typed_secrets(text: &str, writing: Writing) -> Vec<Range<usize>> {
     while let Some(start) = text[at..].find(is_word).map(|start| at + start) {
         at = end_of(text, start, |c| !is_word(c));
         let name = &text[start..at];
-        let value = match text[..start].rfind('<') {
-            Some(open)
-                if text[open + 1..start]
-                    .chars()
-                    .all(|c| is_word(c) || c == ':') =>
-            {
-                in_element(text, at)
-            }
-            _ => after_sign(text, start, at, writing),
+        // Chỉ lùi qua tiền tố của thẻ. Tìm `<` trong cả phần trước thì chữ dài vài MB chạy mãi không xong.
+        let before = text[..start].trim_end_matches(|c| is_word(c) || c == ':');
+        let value = match before.ends_with('<') {
+            true => in_element(text, at),
+            false => after_sign(text, start, at, writing),
         };
         let Some(value) = value.filter(|value| names_secret(name, &text[value.clone()])) else {
             continue;
@@ -90,7 +88,10 @@ fn after_sign(text: &str, start: usize, end: usize, writing: Writing) -> Option<
     let rest = rest
         .strip_prefix([':', '='])
         // Tham số tiếp theo của một lời gọi: `set("token", "…")`.
-        .or_else(|| rest.strip_prefix(',').filter(|_| is_quoted))?
+        .or_else(|| {
+            rest.strip_prefix(',')
+                .filter(|rest| is_quoted && !is_name(rest))
+        })?
         .trim_start_matches([' ', '\t']);
     let from = text.len() - rest.len();
     // JSON nằm trong một chuỗi: `{\"password\": \"…\"}`.
@@ -113,6 +114,17 @@ fn after_sign(text: &str, start: usize, end: usize, writing: Writing) -> Option<
         && text[end..from].contains([':', '='])
         && (writing == Writing::Body || is_number());
     is_value.then_some(value)
+}
+
+/// Chữ trong nháy đứng đầu là tên của ô kế tiếp, như `"value"` trong `"key": "token", "value": "…"`.
+fn is_name(rest: &str) -> bool {
+    let rest = rest.trim_start();
+    let Some(first) = rest.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
+        return false;
+    };
+    let end = string_end(rest, 1, first);
+    let after = rest.get(end + 1..).unwrap_or_default();
+    after.trim_start().starts_with(':')
 }
 
 /// Vị trí của dấu nháy đóng.
@@ -168,6 +180,17 @@ mod tests {
     }
 
     #[test]
+    fn megabytes_finish_in_time() {
+        let row = r#"{"id":1,"title":"Đơn hàng","token":"k-1"},"#;
+        let count = 5 * 1024 * 1024 / row.len();
+        let start = std::time::Instant::now();
+        let shown = hide_typed(&row.repeat(count), Writing::Body);
+        assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+        assert_eq!(shown.matches(MASK).count(), count);
+        assert!(!shown.contains("k-1"));
+    }
+
+    #[test]
     fn a_script_only_loses_its_literals() {
         for (text, shown) in [
             (
@@ -196,6 +219,7 @@ mod tests {
             r#"{"password": "", "token": null, "secret": {"a": 1}, "token_type": "bearer"}"#,
             "pm.response.json().token; if (password === cu) {}",
             "mật khẩu là gì?",
+            r#"[{"key":"token","value":""},{"name": "secret", "type" : "text"}]"#,
             "password",
             "password:",
             "<password",

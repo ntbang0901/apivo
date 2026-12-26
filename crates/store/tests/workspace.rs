@@ -3,7 +3,8 @@
 mod support;
 
 use s1post_store::{
-    CollectionDoc, Doc, EnvironmentDoc, GLOBALS, Place, StoreError, Tree, VariableDoc, Workspace,
+    CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, GLOBALS, Place, RequestDoc, StoreError, Tree,
+    VariableDoc, Workspace,
 };
 use support::{Shop, collection, folder, request, text_of};
 
@@ -310,6 +311,67 @@ fn duplicates_stand_next_to_the_original_with_new_ids() {
     assert_eq!(shop.names(&copy), ["Một"]);
     let ids = |id: &str| shop.workspace.get(id).unwrap().children.clone();
     assert_ne!(ids(&copy), ids(&group));
+}
+
+fn with_examples(ids: &[&str]) -> Doc {
+    let example = |id: &&str| ExampleDoc {
+        id: (*id).into(),
+        ..ExampleDoc::default()
+    };
+    Doc::Request(Box::new(RequestDoc {
+        name: "Xem".into(),
+        examples: ids.iter().map(example).collect(),
+        ..RequestDoc::default()
+    }))
+}
+
+fn example_ids(workspace: &Workspace, id: &str) -> Vec<String> {
+    let Doc::Request(doc) = workspace.get(id).unwrap().doc.as_ref().clone() else {
+        panic!("không phải request");
+    };
+    doc.examples.into_iter().map(|one| one.id).collect()
+}
+
+#[test]
+fn a_copy_gets_its_own_examples() {
+    let mut shop = Shop::new();
+    let id = shop.add(with_examples(&["a", "b"]));
+    let copy = shop.workspace.duplicate(&id, "Xem (bản sao)").unwrap();
+    assert_eq!(example_ids(&shop.workspace, &id), ["a", "b"]);
+    let copied = example_ids(&shop.workspace, &copy);
+    assert_eq!(copied.len(), 2);
+    assert!(!copied.contains(&"a".into()) && copied[0] != copied[1]);
+}
+
+#[test]
+fn examples_in_a_file_copied_by_hand_are_not_those_of_the_original() {
+    let mut shop = Shop::new();
+    let id = shop.add(with_examples(&["a", "b"]));
+    let path = shop.workspace.get(&id).unwrap().path.clone();
+    std::fs::copy(&path, shop.dir().join("z-chep.yaml")).unwrap();
+    let copy = shop.workspace.reload().unwrap().added[0].clone();
+    assert_eq!(example_ids(&shop.workspace, &id), ["a", "b"]);
+    let copied = example_ids(&shop.workspace, &copy);
+    assert!(copied.iter().all(|id| id != "a" && id != "b") && copied[0] != copied[1]);
+    // Mở lại app, hay thêm một request khác, thì các ID vẫn vậy.
+    shop.add(with_examples(&["c"]));
+    let reopened = Workspace::open(shop.workspace.root()).unwrap();
+    for workspace in [&shop.workspace, &reopened] {
+        assert_eq!(example_ids(workspace, &id), ["a", "b"]);
+        assert_eq!(example_ids(workspace, &copy), copied);
+    }
+}
+
+#[test]
+fn examples_written_by_hand_without_ids_can_be_told_apart() {
+    let mut shop = Shop::new();
+    let id = shop.add(with_examples(&["", "a", "", "a"]));
+    let ids = example_ids(&shop.workspace, &id);
+    let distinct: std::collections::HashSet<&String> = ids.iter().collect();
+    assert_eq!(distinct.len(), 4, "{ids:?}");
+    assert!(ids[1] == "a" && ids.iter().all(|id| !id.is_empty()));
+    let reopened = Workspace::open(shop.workspace.root()).unwrap();
+    assert_eq!(example_ids(&reopened, &id), ids);
 }
 
 #[test]

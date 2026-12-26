@@ -28,7 +28,8 @@ export async function startServer(): Promise<TestServer> {
     const body = Buffer.concat(chunks).toString();
     const { method = '', url = '/', headers } = request;
     received.push({ method, path: url, headers, body });
-    await answer(request, response, body);
+    const times = received.filter((one) => one.path === url).length;
+    await answer(request, response, body, times);
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return {
@@ -42,7 +43,13 @@ export async function startServer(): Promise<TestServer> {
   };
 }
 
-async function answer(request: IncomingMessage, response: ServerResponse, body: string) {
+async function answer(
+  request: IncomingMessage,
+  response: ServerResponse,
+  body: string,
+  /** Đường dẫn này đã được gọi mấy lần, tính cả lần này. */
+  times: number,
+) {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost');
   const send = (status: number, type: string, content: string | Buffer, headers = {}) =>
     response.writeHead(status, { 'content-type': type, ...headers }).end(content);
@@ -59,6 +66,16 @@ async function answer(request: IncomingMessage, response: ServerResponse, body: 
         url: request.url,
         headers: request.headers,
         body,
+      });
+    // Lần gọi sau khác lần đầu, để thử so sánh.
+    case '/stock':
+      return json(200, {
+        checked: times,
+        items: [
+          { id: 1, name: 'Số đỏ', left: times === 1 ? 5 : 4 },
+          { id: 2, name: 'Tắt đèn', left: 9 },
+        ],
+        note: times === 1 ? 'Vừa kiểm kho' : 'Đang bán chạy',
       });
     case '/login':
       return json(

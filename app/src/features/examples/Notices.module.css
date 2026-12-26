@@ -1,0 +1,37 @@
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  /* Nút cao hơn dòng chữ, bớt lề để dải báo không dày lên và chữ vẫn ngang với biểu tượng. */
+  margin: -2px 0;
+}
+
+.words {
+  display: flex;
+  flex: 1 1 240px;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.words > :last-child:not(strong) {
+  flex: 0 1 280px;
+  min-width: 0;
+}
+
+.name {
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+
+.note {
+  margin: 4px 0 0;
+}

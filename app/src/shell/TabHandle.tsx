@@ -5,6 +5,7 @@ import type { TabRenderProps } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
 import { hasUnsaved } from '@/state/drafts';
+import { itemOf, openOf } from '@/state/examples';
 import { keepTab, type TabData, tabsetOf, togglePin } from '@/state/tabs';
 import { ContextMenu, Menu, type MenuEntry } from '@/ui/Menu';
 import { Tooltip } from '@/ui/Tooltip';
@@ -64,7 +65,7 @@ function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>
 
 /** Nút đóng, dấu chưa lưu, hoặc cái ghim. */
 function CornerButton({ tab }: { tab: TabData }) {
-  const dirty = useDocs(({ docs }) => tab.type === 'item' && hasUnsaved(docs[tab.id]));
+  const dirty = useDocs(({ docs }) => hasUnsaved(docs[itemOf(tab) ?? '']));
   const label = tab.pinned
     ? t('Bỏ ghim tab')
     : dirty
@@ -105,7 +106,7 @@ function About({ tab }: { tab: TabData }) {
 
 function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
   const alone = (tabsetOf(tab)?.tabs.length ?? 0) < 2;
-  const open = tab.type === 'item' ? useDocs.getState().docs[tab.id] : undefined;
+  const open = openOf(tab);
   const keys = (id: string) => {
     const command = findCommand(id);
     return command && shortcutOf(command);
@@ -137,10 +138,11 @@ function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
     { label: tab.pinned ? t('Bỏ ghim tab') : t('Ghim tab'), onSelect: run(togglePin) },
     tab.preview && { label: t('Giữ tab này'), onSelect: run(keepTab) },
     isRequest(tab) && { label: t('Nhân đôi tab'), onSelect: run(tabWork.duplicate) },
-    hasUnsaved(open) && {
-      label: t('Bỏ thay đổi chưa lưu'),
-      onSelect: () => void dropChanges(tab.id),
-    },
+    open &&
+      hasUnsaved(open) && {
+        label: t('Bỏ thay đổi chưa lưu'),
+        onSelect: () => void dropChanges(open.id),
+      },
     '-',
     { label: t('Tách sang phải'), disabled: alone, onSelect: run(tabWork.splitRight) },
     { label: t('Tách xuống dưới'), disabled: alone, onSelect: run(tabWork.splitDown) },

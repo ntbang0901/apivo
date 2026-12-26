@@ -4,6 +4,7 @@ import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
 import { environments } from './environments';
+import { examples } from './examples';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
@@ -26,6 +27,7 @@ export const FEATURES: Feature[] = [
   parts,
   request,
   collections,
+  examples,
   templates,
   environments,
   history,

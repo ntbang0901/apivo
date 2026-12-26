@@ -45,6 +45,12 @@ export const dropOwn = ({ to, own }: LinkDoc, parts: LinkPart[]): LinkDoc => ({
   own: own.filter((part) => !parts.includes(part)),
 });
 
+/** Bản sao đứng ở request khác thì phải mang ID khác, vì ví dụ được tìm theo ID trong cả workspace. */
+export const renewExamples = <D extends Partial<RequestDoc>>(doc: D): D =>
+  doc.examples?.length
+    ? { ...doc, examples: doc.examples.map((one) => ({ ...one, id: crypto.randomUUID() })) }
+    : doc;
+
 /** Phần nào vừa bị sửa thì từ giờ là viết riêng, không theo bản gốc nữa. */
 export function claimChanges<D extends Doc>(before: Doc, after: D): D {
   if (before.kind !== 'request' || after.kind !== 'request' || !after.link) return after;

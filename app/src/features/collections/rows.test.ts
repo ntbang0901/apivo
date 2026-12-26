@@ -29,7 +29,7 @@ const list = [
     method: 'POST',
     url: '/don-hang',
     tags: ['nhanh'],
-    examples: [{ id: 'ok', name: 'Thành công', status: 201 }],
+    examples: [{ id: 'ok', name: 'Thành công', status: 201, baseline: false }],
   }),
   node('empty', 'folder', 'orders'),
   node('login', 'request', 'shop', { method: 'GET', url: '{{host}}/login' }),
@@ -101,6 +101,14 @@ describe('nhóm Nháp', () => {
     ]);
     expect(show(rowsOf({ drafts }))).toEqual(['Nháp', 'shop', 'blog']);
     expect(show(rowsOf())).toEqual(['shop', 'blog']);
+  });
+
+  it('nháp có ví dụ cũng mở ra được', () => {
+    const [draft] = drafts;
+    const examples = [{ id: 'v', name: 'Còn hàng', status: 200, baseline: true }];
+    const list = draft ? [{ ...draft, examples }] : [];
+    const rows = rowsOf({ drafts: list, isOpen: (id) => id === DRAFTS || id === 'd1' });
+    expect(show(rows).slice(0, 3)).toEqual(['Nháp', '  /books', '    Còn hàng']);
   });
 
   it('lọc cả nháp', () => {

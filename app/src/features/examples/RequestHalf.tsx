@@ -1,0 +1,168 @@
+import { FieldTable } from '@/editor/FieldTable';
+import { PlaceWithin } from '@/editor/place';
+import { VariableField } from '@/editor/VariableField';
+import type { BodyDoc, ExampleRequest, VisibleVariable } from '@/engine/api';
+import { t } from '@/i18n';
+import { docOf } from '@/state/docs';
+import { editExample, type OwnedExample } from '@/state/examples';
+import { useParent } from '@/state/inherited';
+import { useSection } from '@/state/sections';
+import { useVariables } from '@/state/variables';
+import { Button } from '@/ui/Button';
+import { EmptyState } from '@/ui/Notice';
+import { SectionTabs } from '@/ui/SectionTabs';
+import { Select } from '@/ui/Select';
+import { BodyContent, formatKindOf } from '../parts/body/BodyContent';
+import { bodyKinds, hasBody } from '../parts/body/kinds';
+import { FormatButton } from '../parts/formatting/FormatButton';
+import { HeadersEditor } from '../parts/HeadersEditor';
+import { MethodMenu } from '../parts/MethodMenu';
+import { readUrl, showUrl } from '../parts/url';
+import styles from './ExampleTab.module.css';
+import { requestPart } from './work';
+
+const NONE: never[] = [];
+export const REQUEST_SECTIONS = 'example request';
+
+const edit = (id: string, change: (request: ExampleRequest) => Partial<ExampleRequest>) =>
+  editExample(id, ({ request }) =>
+    request ? { request: { ...request, ...change(request) } } : {},
+  );
+
+/** Method và địa chỉ được ghi trong ví dụ. */
+export function Address({ owned: { request: owner, example } }: { owned: OwnedExample }) {
+  const variables = useVariables(useParent(owner));
+  const { id, request } = example;
+  if (!request) return null;
+  return (
+    <PlaceWithin at="/request">
+      <div className={styles.address}>
+        <MethodMenu method={request.method} onChange={(method) => edit(id, () => ({ method }))} />
+        <VariableField
+          plain
+          size="lg"
+          label={t('Địa chỉ trong ví dụ')}
+          place="/url"
+          placeholder={t('Chưa ghi địa chỉ')}
+          value={showUrl(request)}
+          onChange={(text) => edit(id, (now) => readUrl(text, now))}
+          variables={variables}
+          className={styles.url}
+        />
+      </div>
+    </PlaceWithin>
+  );
+}
+
+const enabled = (rows: { enabled: boolean }[]) => rows.filter((row) => row.enabled).length;
+
+/** Nửa ghi request của ví dụ. */
+export function RequestHalf({ owned: { request: owner, example } }: { owned: OwnedExample }) {
+  const { id, request } = example;
+  const variables = useVariables(useParent(owner));
+  const [section, choose] = useSection(REQUEST_SECTIONS, id, 'params');
+  if (!request) return <Missing owner={owner} id={id} />;
+  const change = (some: Partial<ExampleRequest>) => edit(id, () => some);
+  return (
+    <PlaceWithin at="/request">
+      <div className={styles.half}>
+        <SectionTabs
+          label={t('Các mục của request trong ví dụ')}
+          value={section}
+          onChange={choose}
+          sections={[
+            {
+              id: 'params',
+              label: t('Params'),
+              count: enabled(request.params) + request.pathParams.length,
+            },
+            { id: 'headers', label: t('Headers'), count: enabled(request.headers) },
+            { id: 'body', label: t('Body'), marked: hasBody(request.body) },
+          ]}
+        />
+        <div className={styles.content}>
+          {section === 'params' && (
+            <div className={styles.page}>
+              <FieldTable
+                label={t('Params')}
+                place="/params"
+                rows={request.params}
+                onChange={(params) => change({ params })}
+                variables={variables}
+              />
+              {request.pathParams.length > 0 && (
+                <FieldTable
+                  fixed
+                  label={t('Biến trong đường dẫn')}
+                  place="/pathParams"
+                  rows={request.pathParams}
+                  onChange={(pathParams) => change({ pathParams })}
+                  variables={variables}
+                />
+              )}
+            </div>
+          )}
+          {section === 'headers' && (
+            <div className={styles.page}>
+              <HeadersEditor
+                rows={request.headers}
+                onChange={(headers) => change({ headers })}
+                variables={variables}
+                inherited={NONE}
+              />
+            </div>
+          )}
+          {section === 'body' && (
+            <Body
+              id={id}
+              body={request.body}
+              variables={variables}
+              change={(some) => edit(id, ({ body }) => ({ body: { ...body, ...some } }))}
+            />
+          )}
+        </div>
+      </div>
+    </PlaceWithin>
+  );
+}
+
+interface BodyProps {
+  id: string;
+  body: BodyDoc;
+  change: (some: Partial<BodyDoc>) => void;
+  variables: VisibleVariable[];
+}
+
+function Body({ id, body, change, variables }: BodyProps) {
+  // Khung response cũng có nút làm đẹp, nên hai khung phải mang tên khác nhau.
+  const composer = `${id} request`;
+  return (
+    <>
+      <div className={styles.bar}>
+        <Select
+          size="sm"
+          label={t('Kiểu body')}
+          value={body.type}
+          options={bodyKinds()}
+          onChange={(type) => change({ type })}
+        />
+        {formatKindOf(body) && body.text.trim() && <FormatButton id={composer} />}
+      </div>
+      <BodyContent id={composer} body={body} change={change} variables={variables} />
+    </>
+  );
+}
+
+/** Ví dụ nhập từ nơi khác có khi chỉ có response. */
+function Missing({ owner, id }: { owner: string; id: string }) {
+  const copy = () => {
+    const doc = docOf(owner)?.doc;
+    if (doc?.kind === 'request') editExample(id, { request: requestPart(doc) });
+  };
+  return (
+    <EmptyState
+      title={t('Ví dụ này chỉ ghi response')}
+      actions={<Button onClick={copy}>{t('Chép từ request hiện tại')}</Button>}
+    />
+  );
+}

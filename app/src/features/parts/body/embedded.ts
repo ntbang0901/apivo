@@ -2,7 +2,7 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { toast } from '@/ui/toast';
-import { attempt } from '../../parts/items';
+import { attempt } from '../items';
 
 /** Ghi ra máy một file mà nội dung nằm ngay trong request. */
 export async function saveEmbedded(name: string, content: string): Promise<void> {

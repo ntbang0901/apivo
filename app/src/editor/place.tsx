@@ -1,6 +1,7 @@
 import {
   type ComponentProps,
   createContext,
+  type ReactNode,
   type RefObject,
   useContext,
   useEffect,
@@ -12,9 +13,24 @@ import { TextField } from '@/ui/TextField';
 /** Phần tử mà các ô nhập bên trong đang sửa. */
 export const ItemContext = createContext<string | null>(null);
 
-/** Gọi `show` khi có người muốn tới đúng ô này. `pointer` là địa chỉ của ô trong phần tử. */
-export function useReveal(pointer: string | undefined, show: (target: Target) => void): void {
+const WithinContext = createContext('');
+
+/** Các ô bên trong giữ một phần của phần tử, và khai `place` tính từ phần đó, ví dụ một ví dụ. */
+export function PlaceWithin({ at, children }: { at: string; children: ReactNode }) {
+  const outer = useContext(WithinContext);
+  return <WithinContext value={`${outer}${at}`}>{children}</WithinContext>;
+}
+
+/** Địa chỉ của ô tính từ gốc của phần tử. */
+function useFull(pointer: string | undefined): string | undefined {
+  const within = useContext(WithinContext);
+  return pointer === undefined ? undefined : `${within}${pointer}`;
+}
+
+/** Gọi `show` khi có người muốn tới đúng ô này. `place` là địa chỉ của ô. */
+export function useReveal(place: string | undefined, show: (target: Target) => void): void {
   const id = useContext(ItemContext);
+  const pointer = useFull(place);
   const target = useTarget((state) =>
     state.target && state.target.id === id && state.target.pointer === pointer
       ? state.target
@@ -30,8 +46,9 @@ export function useReveal(pointer: string | undefined, show: (target: Target) =>
 }
 
 /** Như trên cho khung chứa nhiều ô: mở phần đang đóng ra để ô cần tới hiện lên. */
-export function useRevealWithin(pointer: string | undefined, open: (rest: string) => void): void {
+export function useRevealWithin(place: string | undefined, open: (rest: string) => void): void {
   const id = useContext(ItemContext);
+  const pointer = useFull(place);
   const target = useTarget((state) =>
     pointer !== undefined &&
     state.target?.id === id &&
@@ -47,8 +64,9 @@ export function useRevealWithin(pointer: string | undefined, open: (rest: string
 }
 
 /** Như trên khi chính ô này đang được thay bằng dạng để đọc. */
-export function useRevealBefore(pointer: string, hidden: boolean, open: () => void): void {
+export function useRevealBefore(place: string, hidden: boolean, open: () => void): void {
   const id = useContext(ItemContext);
+  const pointer = useFull(place);
   const wanted = useTarget(
     ({ target }) => hidden && target?.id === id && target.pointer === pointer && isFresh(target),
   );

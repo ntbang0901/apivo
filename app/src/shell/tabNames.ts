@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { t } from '@/i18n';
 import { docOf, useDocs } from '@/state/docs';
 import { shownName } from '@/state/drafts';
+import { itemOf } from '@/state/examples';
 import { allTabs, type TabData, useTabs } from '@/state/tabs';
 import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
 import { contributions } from './registry';
@@ -21,9 +22,11 @@ export function tabName(tab: TabData): string {
 }
 
 /** Các cấp chứa phần tử, từ ngoài vào. */
-export function tabPlace({ type, id }: TabData): string {
-  if (type !== 'item') return '';
-  const inside = pathTo(id).slice(0, -1);
+export function tabPlace(tab: TabData): string {
+  const id = itemOf(tab);
+  if (!id) return '';
+  // Ví dụ nằm trong request nên tên request cũng là một cấp.
+  const inside = pathTo(id).slice(0, tab.type === 'item' ? -1 : undefined);
   if (inside.length) return inside.map(({ name }) => name).join(' › ');
   return docOf(id)?.saved === null ? t('Chưa lưu vào collection nào') : '';
 }

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use s1post_runner::Redactor;
+use s1post_runner::{Redactor, decode_base64};
 use s1post_store::{AuthDoc, BodyDoc, Doc, ExampleDoc, Field, RequestDoc, Tree};
 use serde_json::{Value, json};
 
@@ -90,7 +90,14 @@ impl Scrub {
             self.body(&mut request.body);
         }
         self.fields(&mut example.response.headers, true);
-        self.text(&mut example.response.body);
+        if example.response.base64 {
+            let bytes = decode_base64(&example.response.body).unwrap_or_default();
+            if self.known.is_in(&bytes) {
+                example.response.body.clear();
+            }
+        } else {
+            self.text(&mut example.response.body);
+        }
         // Phần này do app khác ghi, không biết trong đó có gì.
         example.other.clear();
     }

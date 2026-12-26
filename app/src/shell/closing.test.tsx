@@ -3,14 +3,24 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blankRequest } from '@/state/blank';
 import { editDoc, newRequest, useDocs } from '@/state/docs';
+import { editExample } from '@/state/examples';
+import { EMPTY, type TabData, useTabs } from '@/state/tabs';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../tests/engine';
+import { exampleOf } from '../../tests/examples';
 import { fillWorld } from '../../tests/world';
 import { closeTabs } from './closing';
 
+const show = (tabs: TabData[]) => {
+  const list = tabs.map((data) => ({ id: `${data.type}:${data.id}`, data }));
+  useTabs.setState({ model: { ...EMPTY, root: { type: 'tabset', id: 'main', tabs: list } } });
+};
+
 beforeEach(() => {
   fakeEngine();
-  fillWorld([{ id: 'saved', open: true, doc: { kind: 'request', ...blankRequest() } }]);
+  const doc = { kind: 'request' as const, ...blankRequest({ examples: [exampleOf('ok')] }) };
+  fillWorld([{ id: 'saved', open: true, doc }]);
+  show([]);
   render(<DialogHost />);
 });
 
@@ -42,6 +52,34 @@ describe('closeTabs', () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Không lưu' }));
     expect(await closed).toBe(true);
+  });
+
+  it('đóng tab ví dụ khi request của nó còn mở thì chữ chưa lưu vẫn nằm ở đó, không hỏi', async () => {
+    const tabs = [
+      { type: 'item', id: 'saved' },
+      { type: 'example', id: 'ok' },
+    ];
+    show(tabs);
+    editExample('ok', { name: 'Còn hàng' });
+    expect(await closeTabs(tabs.slice(1))).toBe(true);
+    expect(useDocs.getState().docs.saved?.dirty).toBe(true);
+  });
+
+  it('đóng cả tab ví dụ lẫn request thì chỉ hỏi một lần, bằng tên của request', async () => {
+    const tabs = [
+      { type: 'item', id: 'saved' },
+      { type: 'example', id: 'ok' },
+    ];
+    show(tabs);
+    editDoc<'request'>('saved', { name: 'Tồn kho' });
+    editExample('ok', { name: 'Còn hàng' });
+    const closed = closeTabs(tabs);
+    expect(
+      await screen.findByRole('dialog', { name: 'Lưu “Tồn kho” trước khi đóng?' }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Không lưu' }));
+    expect(await closed).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('giữ nguyên tab khi người dùng đổi ý', async () => {

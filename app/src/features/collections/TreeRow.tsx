@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import {
   ChevronRight,
   FilePen,
+  Flag,
   Link2,
   Link2Off,
   MoreHorizontal,
@@ -9,6 +10,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import type { TreeNode } from '@/engine/api';
+import { renameExample } from '@/features/parts/examples';
 import { rename } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
@@ -18,7 +20,6 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { RenameInput } from '@/ui/RenameInput';
 import { Tooltip } from '@/ui/Tooltip';
 import { renameDraft } from './drafts';
-import { renameExample } from './examples';
 import type { DropSide, Row } from './rows';
 import styles from './Tree.module.css';
 import { useTreeView } from './view';
@@ -73,6 +74,11 @@ export function TreeRow({ row, top, selected, current, renaming, drop, menu, ...
           )}
           {type === 'drafts' && <span className={styles.count}>{row.node.children.length}</span>}
           {type === 'item' && <Marks node={row.node} {...marks} />}
+          {row.example?.baseline && (
+            <Tooltip content={t('Mốc của request, mỗi lần gửi đều được so với nó')}>
+              <Flag size={12} role="img" aria-label={t('Mốc')} className={styles.mark} />
+            </Tooltip>
+          )}
           {!renaming && <More name={nameOf(row)} items={() => menu(row)} />}
         </>
       )}

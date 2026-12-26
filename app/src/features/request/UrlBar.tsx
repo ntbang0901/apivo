@@ -12,13 +12,13 @@ import { useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
+import { MethodMenu } from '../parts/MethodMenu';
+import { readUrl, showUrl } from '../parts/url';
 import { useAddressOffers } from './addressOffers';
 import { isCurl, isJustOpened, pasteCurl } from './curl';
 import { undoFill } from './fill';
-import { MethodMenu } from './MethodMenu';
 import { fileNameFor } from './save';
 import styles from './UrlBar.module.css';
-import { readUrl, showUrl } from './url';
 
 /** Method, địa chỉ và nút gửi. */
 export function UrlBar({ id }: { id: string }) {

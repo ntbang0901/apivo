@@ -92,7 +92,7 @@ async fn the_tree_has_what_the_sidebar_shows() {
     assert_eq!(node["tags"], json!(["gấp"]));
     assert_eq!(
         node["examples"],
-        json!([{ "id": "e1", "name": "Thành công", "status": 201 }])
+        json!([{ "id": "e1", "name": "Thành công", "status": 201, "baseline": false }])
     );
     let nodes = bench
         .call("workspace.nodes", json!({ "ids": [create, "khong-co"] }))
