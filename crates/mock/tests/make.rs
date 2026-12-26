@@ -3,9 +3,15 @@
 mod support;
 
 use s1post_exchange::Alone;
-use s1post_mock::{Live, Made, Origin, PortChoice, collection_operations, make, table};
+use s1post_mock::{
+    Freshness, Live, Made, Origin, PortChoice, apply_made, collection_operations, freshness,
+    from_source, make, source_path, stored_path, table,
+};
 use s1post_spec::{ApiOperation, operations};
-use s1post_store::{BodyDoc, BodyKind, MockAnswers, MockHelper, MockMode, RequestDoc};
+use s1post_store::{
+    BodyDoc, BodyKind, MockAnswers, MockDoc, MockFrom, MockHelper, MockMode, MockSourceKind,
+    RequestDoc,
+};
 use serde_json::{Value, json};
 use support::{Shop, example, request, send, start};
 
@@ -445,4 +451,84 @@ async fn tables_and_the_cart_sample_run() {
     assert_eq!(call(&live, "POST /checkout", &JSON, "").await.0, 200);
     assert_eq!(call(&live, "GET /cart", &JSON, "").await.1["total"], 0);
     live.live.stop().await;
+}
+
+#[test]
+fn a_changed_source_only_replaces_code_nobody_touched() {
+    let shop = Shop::new(vec![]);
+    let root = shop.workspace.root();
+    let data = root.join("don.csv");
+    std::fs::write(&data, "id,name\n1,Táo\n").unwrap();
+    assert_eq!(stored_path(root, &data), "don.csv");
+    assert_eq!(source_path(root, "don.csv"), root.join("don.csv"));
+    let from = MockFrom {
+        kind: MockSourceKind::Rows,
+        source: "don.csv".into(),
+        mode: MockMode::Stateful,
+        sync: true,
+        ..MockFrom::default()
+    };
+    let mut doc = MockDoc {
+        from: Some(from.clone()),
+        ..MockDoc::default()
+    };
+    let first = from_source(&shop.workspace, &from, None).unwrap();
+    apply_made(&mut doc, &first);
+    assert_eq!(freshness(&doc, &first), Freshness::Current);
+
+    std::fs::write(&data, "id,name\n1,Lê\n").unwrap();
+    let second = from_source(&shop.workspace, &from, None).unwrap();
+    assert_eq!(freshness(&doc, &second), Freshness::Untouched);
+
+    doc.helpers.as_mut().unwrap()[0]
+        .code
+        .push_str("// của tôi\n");
+    assert_eq!(freshness(&doc, &second), Freshness::Edited);
+    // Người dùng tự ghép cho bằng bản mới thì không còn gì để hỏi.
+    doc.helpers.as_mut().unwrap()[0]
+        .code
+        .clone_from(&second.rest);
+    doc.scenarios[0].code = Some(second.main.clone());
+    assert_eq!(freshness(&doc, &second), Freshness::Current);
+
+    std::fs::remove_file(&data).unwrap();
+    assert!(
+        from_source(&shop.workspace, &from, None)
+            .unwrap_err()
+            .contains("don.csv")
+    );
+}
+
+#[test]
+fn a_specification_never_pulls_in_files_outside_the_workspace() {
+    let shop = Shop::new(vec![]);
+    let root = shop.workspace.root();
+    std::fs::write(
+        root.parent().unwrap().join("rieng.yaml"),
+        "type: string\nexample: kín\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("chung.yaml"), "type: string\nexample: chung\n").unwrap();
+    std::fs::create_dir(root.join("api")).unwrap();
+    let spec = "openapi: 3.0.0
+info: { title: T, version: '1' }
+paths:
+  /a:
+    get:
+      responses:
+        '200': { description: '', content: { application/json: { schema: { $ref: '../chung.yaml' } } } }
+  /b:
+    get:
+      responses:
+        '200': { description: '', content: { application/json: { schema: { $ref: '../../rieng.yaml' } } } }
+";
+    std::fs::write(root.join("api/spec.yaml"), spec).unwrap();
+    let from = MockFrom {
+        kind: MockSourceKind::Spec,
+        source: "api/spec.yaml".into(),
+        ..MockFrom::default()
+    };
+    let made = from_source(&shop.workspace, &from, None).unwrap();
+    assert!(made.main.contains("chung"), "{}", made.main);
+    assert!(!made.main.contains("kín"), "{}", made.main);
 }

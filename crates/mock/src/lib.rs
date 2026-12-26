@@ -28,6 +28,10 @@ pub use log::{
     CallDetail, CallKind, CallRecord, ExampleRef, KEPT_BODY, Mask, Message, MockCounts, RawCall,
     Watcher,
 };
-pub use make::{Made, Origin, Table, code_hash, collection_operations, make, table};
+pub use make::{
+    Freshness, Made, Origin, Table, apply as apply_made, code_hash, collection_operations,
+    freshness, from_source, from_spec, is_link, make, source_path, stored_path, table,
+    write as write_made,
+};
 pub use plan::{MockError, Plan};
 pub use server::{Busy, Live, MOCK_HEADER, Options, PortChoice, SCENARIO_HEADER};

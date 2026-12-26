@@ -4,6 +4,7 @@ mod collection;
 mod guess;
 mod js;
 mod rows;
+mod source;
 mod stateful;
 
 pub use collection::collection_operations;
@@ -11,6 +12,9 @@ pub use rows::{Table, table};
 use s1post_spec::ApiOperation;
 use s1post_store::MockMode;
 use serde_json::Value;
+pub use source::{
+    Freshness, apply, freshness, from_source, from_spec, is_link, source_path, stored_path, write,
+};
 
 const REST: &str = include_str!("rest.js");
 const CART: &str = include_str!("cart.js");

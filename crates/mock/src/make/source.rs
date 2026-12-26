@@ -1,0 +1,235 @@
+//! Sinh lại code từ nguồn ghi trong mock, và cho biết code đang có đã bị sửa tay chưa.
+
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
+
+use s1post_exchange::Beside;
+use s1post_spec::operations;
+use s1post_store::{MockDoc, MockFrom, MockHelper, MockSourceKind, Workspace};
+
+use super::{Made, Origin, Table, code_hash, collection_operations, make, table};
+
+/// File nguồn lớn hơn chừng này thì không đọc.
+const LARGEST: u64 = 64 << 20;
+const HELPER: &str = "rest";
+
+pub fn is_link(source: &str) -> bool {
+    source.starts_with("http://") || source.starts_with("https://")
+}
+
+/// Đường dẫn ghi trong mock: tương đối là tính từ thư mục workspace.
+pub fn source_path(root: &Path, source: &str) -> PathBuf {
+    match (source.strip_prefix("~/"), std::env::home_dir()) {
+        (Some(rest), Some(home)) => home.join(rest),
+        _ => root.join(source),
+    }
+}
+
+/// Đường dẫn để ghi vào mock: file nằm trong workspace thì ghi tương đối, để máy khác kéo về vẫn đọc được.
+pub fn stored_path(root: &Path, path: &Path) -> String {
+    let full = path.canonicalize().unwrap_or_else(|_| path.to_owned());
+    let root = root.canonicalize().unwrap_or_else(|_| root.to_owned());
+    let kept = full.strip_prefix(&root).unwrap_or(&full);
+    kept.to_string_lossy().into_owned()
+}
+
+fn read(path: &Path) -> Result<Vec<u8>, String> {
+    let shown = path.display();
+    let meta = fs::metadata(path).map_err(|_| format!("không còn đọc được file {shown}"))?;
+    if !meta.is_file() || meta.len() > LARGEST {
+        return Err(format!("{shown} không phải file, hoặc lớn hơn 64 MB"));
+    }
+    fs::read(path).map_err(|error| format!("không đọc được {shown}: {error}"))
+}
+
+/// Đọc file mà đặc tả nhắc tới, không ra ngoài `limit`.
+struct Folder {
+    dir: PathBuf,
+    limit: PathBuf,
+}
+
+impl Beside for Folder {
+    fn read(&self, reference: &str) -> io::Result<Vec<u8>> {
+        let path = self.dir.join(reference).canonicalize()?;
+        if !path.starts_with(&self.limit) {
+            return Err(io::Error::from(io::ErrorKind::PermissionDenied));
+        }
+        read(&path).map_err(io::Error::other)
+    }
+}
+
+/// Phần cạnh một đặc tả được đọc: cả workspace khi file nằm trong đó, không thì thư mục của file.
+fn beside(root: &Path, file: &Path) -> Folder {
+    let full = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_owned());
+    let dir = full(file.parent().unwrap_or(root));
+    let root = full(root);
+    let limit = if dir.starts_with(&root) {
+        root
+    } else {
+        dir.clone()
+    };
+    Folder { dir, limit }
+}
+
+struct Alone;
+
+impl Beside for Alone {
+    fn read(&self, _: &str) -> io::Result<Vec<u8>> {
+        Err(io::Error::from(io::ErrorKind::Unsupported))
+    }
+}
+
+/// Code từ một đặc tả đã đọc được. `file` trống là nội dung dán vào hay tải từ link.
+pub fn from_spec(
+    root: &Path,
+    bytes: &[u8],
+    file: Option<&Path>,
+    from: &MockFrom,
+) -> Result<Made, String> {
+    let described = match file {
+        Some(file) => operations(bytes, &beside(root, file)),
+        None => operations(bytes, &Alone),
+    };
+    let described = described.map_err(|error| error.message)?;
+    if described.operations.is_empty() {
+        return Err("tài liệu không khai operation nào".into());
+    }
+    let title = if described.title.is_empty() {
+        "tài liệu API".into()
+    } else {
+        described.title
+    };
+    Ok(make(
+        &title,
+        Origin::Operations(&described.operations),
+        from.mode,
+    ))
+}
+
+fn from_tables(root: &Path, from: &MockFrom) -> Result<Made, String> {
+    let tables: Vec<Table> = from
+        .source
+        .lines()
+        .filter(|line| !line.is_empty())
+        .map(|line| {
+            let path = source_path(root, line);
+            let name = path
+                .file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            let is_json = path
+                .extension()
+                .is_some_and(|end| end.eq_ignore_ascii_case("json"));
+            table(&name, &read(&path)?, is_json)
+        })
+        .collect::<Result<_, _>>()?;
+    if tables.is_empty() {
+        return Err("chưa chọn file dữ liệu nào".into());
+    }
+    let names: Vec<&str> = tables.iter().map(|one| one.name.as_str()).collect();
+    Ok(make(
+        &format!("bảng {}", names.join(", ")),
+        Origin::Tables(&tables),
+        from.mode,
+    ))
+}
+
+/// Sinh code theo `from`. Nguồn là link thì người gọi tải về và đưa vào `fetched`.
+pub fn from_source(
+    files: &Workspace,
+    from: &MockFrom,
+    fetched: Option<&[u8]>,
+) -> Result<Made, String> {
+    let root = files.root();
+    match from.kind {
+        MockSourceKind::Collection => {
+            let entry = files
+                .get(&from.source)
+                .map_err(|_| "collection nguồn của mock không còn".to_owned())?;
+            let operations = collection_operations(files, &from.source);
+            if operations.is_empty() {
+                return Err("collection nguồn chưa có request nào".into());
+            }
+            let title = format!("collection «{}»", entry.doc.name());
+            Ok(make(&title, Origin::Operations(&operations), from.mode))
+        }
+        MockSourceKind::Spec => match fetched {
+            Some(bytes) => from_spec(root, bytes, None, from),
+            None if from.source.is_empty() || is_link(&from.source) => {
+                Err("chưa tải được tài liệu nguồn".into())
+            }
+            None => {
+                let path = source_path(root, &from.source);
+                from_spec(root, &read(&path)?, Some(&path), from)
+            }
+        },
+        MockSourceKind::Rows => from_tables(root, from),
+        MockSourceKind::Sample => Ok(make("mẫu", Origin::Cart, from.mode)),
+    }
+}
+
+/// Dấu của hai file sinh ra như đang có trong mock.
+fn current_hash(doc: &MockDoc) -> String {
+    let main = doc.default_scenario().and_then(|one| one.code.as_deref());
+    let helpers = doc.helpers.iter().flatten();
+    let rest = helpers
+        .filter(|one| one.name == HELPER)
+        .map(|one| one.code.as_str())
+        .next();
+    code_hash(main.unwrap_or_default(), rest.unwrap_or_default())
+}
+
+/// Nguồn so với code đang có.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Freshness {
+    /// Nguồn không đổi kể từ lần sinh trước.
+    Current,
+    /// Nguồn đã đổi, code chưa ai sửa.
+    Untouched,
+    /// Nguồn đã đổi, code cũng đã sửa tay.
+    Edited,
+}
+
+pub fn freshness(doc: &MockDoc, made: &Made) -> Freshness {
+    let known = doc.from.as_ref().map_or("", |from| from.hash.as_str());
+    let new = made.hash();
+    let now = current_hash(doc);
+    if new == known || new == now {
+        Freshness::Current
+    } else if now == known {
+        Freshness::Untouched
+    } else {
+        Freshness::Edited
+    }
+}
+
+/// Đặt code vừa sinh vào kịch bản mặc định và `lib/rest.js`. Kịch bản khác giữ nguyên.
+pub fn apply(doc: &mut MockDoc, made: &Made) {
+    write(doc, &made.main, &made.rest);
+    if let Some(from) = &mut doc.from {
+        from.hash = made.hash();
+    }
+}
+
+/// Đặt nội dung hai file sinh ra, có thể là bản người dùng đã ghép tay.
+pub fn write(doc: &mut MockDoc, main: &str, rest: &str) {
+    let name = doc.default_scenario().map(|one| one.name.clone());
+    if let Some(scenario) = doc
+        .scenarios
+        .iter_mut()
+        .find(|one| Some(&one.name) == name.as_ref())
+    {
+        scenario.code = Some(main.to_owned());
+    }
+    let helpers = doc.helpers.get_or_insert_default();
+    match helpers.iter_mut().find(|one| one.name == HELPER) {
+        Some(helper) => rest.clone_into(&mut helper.code),
+        None => helpers.push(MockHelper {
+            name: HELPER.into(),
+            code: rest.into(),
+        }),
+    }
+}
