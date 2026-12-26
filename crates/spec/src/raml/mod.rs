@@ -3,6 +3,7 @@
 mod expression;
 mod include;
 mod merge;
+mod operation;
 mod resource;
 mod security;
 #[cfg(test)]
