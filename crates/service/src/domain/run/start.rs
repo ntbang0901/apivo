@@ -13,7 +13,7 @@ use s1post_local::{NewRun, now};
 use s1post_model::Collection;
 use s1post_runner::{FileAccess, Parallel, Pick, Retry, RunOptions, Selection};
 use s1post_store::{Doc, Picked, RunConfig, RunCookies, RunStop, collection_to_model};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
@@ -126,6 +126,27 @@ pub(super) async fn questions(ctx: Ctx, params: StartRun) -> Result<Vec<Asked>, 
         }
     }
     Ok(found.into_iter().map(Asked::from).collect())
+}
+
+#[derive(Serialize, TS)]
+pub(super) struct RunSize {
+    /// Số lượt gửi dự tính.
+    requests: u32,
+    iterations: u32,
+}
+
+/// Lần chạy này lớn chừng nào, để hỏi lại người dùng trước khi nó chạm vào môi trường thật.
+pub(super) async fn size(ctx: Ctx, params: StartRun) -> Result<RunSize, ApiError> {
+    let ready = Ready::new(&ctx, params).await?;
+    let only = &ready.setup.only;
+    let rounds: HashSet<u32> = only.iter().map(|pick| pick.iteration).collect();
+    Ok(RunSize {
+        requests: ready.planned,
+        iterations: match only.is_empty() {
+            true => ready.setup.iterations,
+            false => rounds.len() as u32,
+        },
+    })
 }
 
 /// Một lần chạy đã chuẩn bị xong mà chưa gửi gì.

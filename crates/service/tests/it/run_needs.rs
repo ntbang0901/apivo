@@ -373,3 +373,17 @@ async fn a_run_can_be_stopped_while_the_vault_waits_for_its_password() {
     ended(&mut events, &entry["id"]).await;
     assert_eq!(bench.call("vault.asks", json!({})).await, json!([]));
 }
+
+#[tokio::test]
+async fn a_run_says_how_much_it_will_send_before_sending() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench, "Kho").await;
+    let one = bench.add(Some(&shop), request("Một", "http://a.vn")).await;
+    bench.add(Some(&shop), request("Hai", "http://b.vn")).await;
+    let mut params = json!({ "targets": [shop], "config": { "iterations": 3 } });
+    let size = bench.call("run.size", params.clone()).await;
+    assert_eq!(size, json!({ "requests": 6, "iterations": 3 }));
+    params["only"] = json!([{ "item": one, "iteration": 2 }, { "item": one, "iteration": 9 }]);
+    let size = bench.call("run.size", params).await;
+    assert_eq!(size, json!({ "requests": 1, "iterations": 1 }));
+}

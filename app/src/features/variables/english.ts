@@ -110,6 +110,7 @@ export const english: Dictionary = {
   'Dán vào request khác, app sẽ lấy giá trị này từ response mới nhất.':
     'Paste it into another request and the app takes this value from the latest response.',
   'Điền trước khi gửi': 'Fill in before sending',
+  'Điền trước khi chạy': 'Fill in before running',
   'Không nhớ lại, và bị che trong lịch sử.': 'Not remembered, and hidden in history.',
   'Script được giữ nguyên': 'The script was left as it is',
   'Chọn trọn một chuỗi hoặc một số thì app mới thay được bằng biến.':

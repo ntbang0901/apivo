@@ -20,13 +20,13 @@ const question = (name: string, extra: Partial<Asked> = {}): Asked => ({
 
 function start(questions: Asked[], asking?: Asking) {
   fakeEngine({ 'request.questions': () => questions });
-  return passGates(request, asking);
+  return passGates({ send: request }, asking);
 }
 
 it('không có câu hỏi thì gửi thẳng, không mở gì', async () => {
   fillWorld();
   render(<DialogHost />);
-  expect(await start([])).toBe(request);
+  expect(await start([])).toEqual({});
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 

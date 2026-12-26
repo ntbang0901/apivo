@@ -1,30 +1,75 @@
-import type { Compose } from '@/engine/api';
+import type { Api, Asked, Compose } from '@/engine/api';
+
+export type Answers = Record<string, string>;
 
 /** Những gì đã hỏi, để gửi lại nhiều request liền nhau không hỏi hai lần cùng một điều. */
 export interface Asking {
-  answers: Record<string, string>;
+  answers: Answers;
   isConfirmed: boolean;
 }
 
 export const newAsking = (): Asking => ({ answers: {}, isConfirmed: false });
 
-/** Việc phải xong trước khi gửi, ví dụ hỏi mã OTP. Trả về `null` khi người dùng đổi ý. */
-type Gate = (request: Compose, asking: Asking) => Promise<Compose | null>;
+/** Thứ sắp đi: một request đang soạn, hoặc cả một lần chạy. */
+export type Departure = { send: Compose } | { run: Api['run.start']['params'] };
+
+/** Điều người dùng phải đồng ý trước khi đi. */
+export interface Warning {
+  title: string;
+  message: string;
+  confirmLabel: string;
+}
+
+/** Điều một cửa cần người dùng làm trước khi đi. */
+export interface Demand {
+  questions?: Asked[];
+  warning?: Warning;
+}
+
+/** Việc phải xong trước khi đi, ví dụ hỏi mã OTP. `null` khi không cần gì. */
+type Gate = (departure: Departure, asking: Asking) => Promise<Demand | null>;
+
+/** Hỏi trong một hộp thoại mọi thứ các cửa cần. `null` khi người dùng đổi ý. */
+type Prompt = (
+  departure: Departure,
+  questions: Asked[],
+  warnings: Warning[],
+) => Promise<Answers | null>;
 
 const gates = new Map<string, Gate>();
+// Chưa có hộp hỏi thì thà không đi còn hơn đi mà không hỏi.
+let prompt: Prompt = async () => null;
 
 /** Tính năng tự ghi việc của mình vào đây, vì phần gửi không biết tới tính năng nào. */
 export const addGate = (id: string, gate: Gate): void => {
   gates.set(id, gate);
 };
 
+export const setGatePrompt = (next: Prompt): void => {
+  prompt = next;
+};
+
+/**
+ * `null` khi người dùng đổi ý. Còn lại là những gì phải gửi kèm: câu trả lời, khi `departure` có
+ * câu hỏi.
+ */
 export async function passGates(
-  request: Compose,
+  departure: Departure,
   asking: Asking = newAsking(),
-): Promise<Compose | null> {
-  let next: Compose | null = request;
+): Promise<{ answers?: Answers } | null> {
+  const questions: Asked[] = [];
+  const warnings: Warning[] = [];
   for (const gate of gates.values()) {
-    if (next) next = await gate(next, asking);
+    const demand = await gate(departure, asking);
+    questions.push(...(demand?.questions ?? []));
+    if (demand?.warning) warnings.push(demand.warning);
   }
-  return next;
+  const missing = questions.filter(({ name }) => !(name in asking.answers));
+  if (missing.length || warnings.length) {
+    const answers = await prompt(departure, missing, warnings);
+    if (!answers) return null;
+    Object.assign(asking.answers, answers);
+    asking.isConfirmed ||= warnings.length > 0;
+  }
+  return questions.length ? { answers: { ...asking.answers } } : {};
 }

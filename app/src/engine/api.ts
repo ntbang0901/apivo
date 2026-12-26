@@ -2087,6 +2087,12 @@ export type RunSetup = { config: RunConfig,
  */
 only: Array<RunPick>, iterations: number, };
 
+export type RunSize = { 
+/**
+ * Số lượt gửi dự tính.
+ */
+requests: number, iterations: number, };
+
 /**
  * Lần chạy này từ đâu ra.
  */
@@ -3371,6 +3377,7 @@ export interface Api {
   'run.remove': { params: RunIds; result: null };
   'run.restore': { params: RunIds; result: null };
   'run.rows': { params: ReadRows; result: Array<RunRow> };
+  'run.size': { params: StartRun; result: RunSize };
   'run.start': { params: StartRun; result: RunEntry };
   'run.stop': { params: StopRun; result: boolean };
   'search.cancel': { params: CancelSearch; result: boolean };
