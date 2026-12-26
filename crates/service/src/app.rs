@@ -25,6 +25,7 @@ use crate::{
     },
     route::Route,
     space::Space,
+    visualizer::Pages,
 };
 
 /// Khi thử app thì thứ bị xóa vào thư mục này, không vào thùng rác thật của máy.
@@ -69,6 +70,7 @@ struct Inner {
     settings: RwLock<Arc<AppSettings>>,
     events: broadcast::Sender<Envelope>,
     responses: Responses,
+    pages: Pages,
     console: Console,
     shell: Shell,
     program: Option<PathBuf>,
@@ -114,6 +116,7 @@ impl App {
             settings: RwLock::new(Arc::new(settings)),
             events: broadcast::channel(EVENTS).0,
             responses: Responses::default(),
+            pages: Pages::default(),
             console: Console::default(),
             shell: options.shell,
             program: options.program,
@@ -179,9 +182,14 @@ impl App {
         Events(self.0.events.subscribe())
     }
 
-    /// Nội dung có tên như `response/<id>`.
+    /// Nội dung có tên như `response/<id>` hoặc `visualizer/<id>`.
     pub fn blob(&self, name: &str) -> Option<Blob> {
-        self.responses().blob(name)
+        let response = || self.responses().blob(name);
+        self.pages().blob(name).or_else(response)
+    }
+
+    pub(crate) fn pages(&self) -> &Pages {
+        &self.0.pages
     }
 
     pub(crate) fn downgrade(&self) -> WeakApp {

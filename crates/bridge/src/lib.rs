@@ -95,6 +95,10 @@ struct Token {
     token: Option<String>,
 }
 
+/// Trang hiển thị chạy JavaScript lạ và đọc được địa chỉ của chính nó, nên địa chỉ đó không được mang
+/// mã vào cửa. Tên trang là chuỗi ngẫu nhiên, và `App::blob` chỉ tìm được trang dưới tên này.
+const OPEN: &str = "/blob/visualizer/";
+
 /// Thẻ `<img>` và `<iframe>` không gửi được header, nên mã còn được nhận ở phần truy vấn.
 async fn need_token(
     State(shared): State<Arc<Shared>>,
@@ -108,7 +112,7 @@ async fn need_token(
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "));
     let given = header.or(query.token.as_deref()).unwrap_or_default();
-    if same(given, &shared.token) {
+    if request.uri().path().starts_with(OPEN) || same(given, &shared.token) {
         next.run(request).await
     } else {
         StatusCode::UNAUTHORIZED.into_response()

@@ -267,6 +267,12 @@ masked: string | null, bytes: number,
  */
 truncated: boolean, };
 
+export type BuiltPage = { 
+/**
+ * Tên để xin qua cửa blob.
+ */
+name: string, };
+
 export type CancelSearch = { search: string, };
 
 export type CancelSend = { send: string, };
@@ -1377,6 +1383,20 @@ export type OutlineNode = { name: string,
  */
 method: string | null, children: Array<OutlineNode>, };
 
+/**
+ * Màu của app đang dùng, để trang không lạc lõng.
+ */
+export type PageTheme = { dark: boolean, background: string, surface: string, text: string, border: string, accent: string, };
+
+/**
+ * Chữ của trang theo ngôn ngữ app đang dùng.
+ */
+export type PageWords = { title: string, error: string, blocked: string, blockedWhy: string, broken: string, 
+/**
+ * Đứng trước số dòng của mẫu bị lỗi.
+ */
+line: string, };
+
 export type Pair = { name: string, value: string, 
 /**
  * Giao diện che giá trị này tới khi người dùng bấm xem.
@@ -2221,6 +2241,16 @@ export type SampleField = { name: string, value: string, };
 
 export type SampleOf = { request: string, environment?: string, };
 
+export type SampleTable = { 
+/**
+ * `SendReport.id`.
+ */
+id: string, 
+/**
+ * Tiêu đề hai cột khi body không phải danh sách.
+ */
+name: string, value: string, };
+
 /**
  * Mọi giá trị trông như bí mật đã được che, vì chọn chỗ thì chỉ cần tên.
  */
@@ -2282,6 +2312,8 @@ export type SaveTemplate = {
  * Collection sẽ thành mẫu.
  */
 item: string, name: string, about: string, };
+
+export type SaveVisualizer = { name: string, path: string, };
 
 export type Saved = { revision: string, };
 
@@ -3305,6 +3337,12 @@ shadowed: boolean,
  */
 empty: boolean, };
 
+export type VisualizerParams = { template: string, data: JsonValue, options: JsonValue, theme: PageTheme, 
+/**
+ * Để viết số và ngày.
+ */
+language: string, words: PageWords, };
+
 export type VisualizerView = { template: string, data: JsonValue, options: JsonValue, };
 
 export type WatchedEnvFile = { environment: string, path: string, state: EnvFileState, };
@@ -3533,6 +3571,9 @@ export interface Api {
   'vault.state': { params: Nothing; result: VaultState };
   'vault.unlock': { params: UnlockVault; result: null };
   'vault.uses': { params: Nothing; result: Array<VaultUse> };
+  'visualizer.page': { params: VisualizerParams; result: BuiltPage };
+  'visualizer.sample': { params: SampleTable; result: string };
+  'visualizer.save': { params: SaveVisualizer; result: null };
   'workspace.archive': { params: ArchiveWorkspace; result: null };
   'workspace.clone': { params: CloneWorkspace; result: Cloned };
   'workspace.close': { params: Nothing; result: null };

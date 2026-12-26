@@ -24,7 +24,7 @@ use self::{
     view::{View, ViewOf},
 };
 use super::{request::report::mime, text::pretty};
-use crate::{ApiError, Blob, ctx::Ctx, route::Route, space::lock};
+use crate::{ApiError, Blob, blob::UNTRUSTED, ctx::Ctx, route::Route, space::lock};
 
 /// Tổng dung lượng body được giữ. Vượt quá thì bỏ response cũ nhất.
 const BUDGET: usize = 512 * 1024 * 1024;
@@ -56,6 +56,7 @@ impl StoredResponse {
         Blob {
             mime,
             bytes: self.body.clone(),
+            policy: UNTRUSTED,
         }
     }
 
@@ -64,6 +65,7 @@ impl StoredResponse {
         Some(Blob {
             mime: "text/html; charset=utf-8".into(),
             bytes: decode(&self.body, charset)?.text.into(),
+            policy: UNTRUSTED,
         })
     }
 
@@ -71,6 +73,7 @@ impl StoredResponse {
         Blob {
             mime: "image/svg+xml".into(),
             bytes: self.body.clone(),
+            policy: UNTRUSTED,
         }
     }
 }

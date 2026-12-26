@@ -44,5 +44,6 @@ mod variables;
 mod vault;
 mod vault_logins;
 mod vault_scripts;
+mod visualizer;
 mod workspace;
 mod workspace_settings;

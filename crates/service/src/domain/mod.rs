@@ -62,6 +62,7 @@ pub(crate) fn routes() -> Vec<Route> {
         trash::routes(),
         variables::routes(),
         vault::routes(),
+        crate::visualizer::routes(),
         workspace::routes(),
     ]
     .into_iter()

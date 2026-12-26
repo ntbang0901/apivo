@@ -22,6 +22,7 @@ import { terminal } from './terminal';
 import { trash } from './trash';
 import { variables } from './variables';
 import { vault } from './vault';
+import { visualizer } from './visualizer';
 import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
@@ -33,6 +34,7 @@ export const FEATURES: Feature[] = [
   request,
   collections,
   checks,
+  visualizer,
   examples,
   templates,
   environments,

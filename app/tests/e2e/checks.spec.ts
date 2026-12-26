@@ -127,11 +127,5 @@ test('tạo bộ kiểm tra từ response, sửa bằng bàn phím và lưu vào
       const { doc } = await workspace.call('item.read', { id });
       return doc.kind === 'request' ? doc.checks.map((row) => `${row.check} ${row.value}`) : [];
     })
-    .toEqual([
-      'status 200',
-      'header application/json',
-      'json integer',
-      'json array',
-      'status 201',
-    ]);
+    .toEqual(['status 200', 'header application/json', 'json integer', 'json array', 'status 201']);
 });

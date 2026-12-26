@@ -39,7 +39,9 @@ export function httpTransport(token: string): Transport {
       return () => stop.abort();
     },
 
-    blobUrl: (name) => `/blob/${name}?token=${token}`,
+    // Trang hiển thị đọc được địa chỉ của nó, nên không đưa mã vào đó.
+    blobUrl: (name) =>
+      name.startsWith('visualizer/') ? `/blob/${name}` : `/blob/${name}?token=${token}`,
   };
 }
 
