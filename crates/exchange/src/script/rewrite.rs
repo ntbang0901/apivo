@@ -16,19 +16,23 @@ pub(super) fn rewrite(source: &str, dialect: Dialect) -> Translated {
         left: vec![],
     };
     let body = writer.render(0..writer.code.tokens.len(), 0..source.len());
+    Translated {
+        code: body,
+        left: writer.left,
+    }
+}
+
+/// Thêm vào đầu `code` những hàm nó gọi. Tên đã có trong `source` thì đó là của người dùng.
+pub(crate) fn with_helpers(source: &str, code: String) -> String {
     let mut out = String::new();
     for (name, helper) in HELPERS {
-        // Script đã có tên này thì đó là của người dùng.
-        if body.contains(&format!("{name}(")) && !source.contains(name) {
+        if code.contains(&format!("{name}(")) && !source.contains(name) {
             out.push_str(helper);
             out.push('\n');
         }
     }
-    out.push_str(&body);
-    Translated {
-        code: out,
-        left: writer.left,
-    }
+    out.push_str(&code);
+    out
 }
 
 struct Writer<'a> {

@@ -1,8 +1,15 @@
 //! Đồ dùng chung cho test của các định dạng.
 
-use std::{collections::BTreeMap, io};
+use std::{
+    collections::BTreeMap,
+    io,
+    sync::{Arc, Mutex},
+};
 
-use s1post_store::{Doc, RequestDoc, Tree, VariableDoc};
+use s1post_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
+use s1post_script::TestStatus;
+use s1post_store::{Doc, RequestDoc, Tree, VariableDoc, collection_to_model};
+use s1post_testkit::Server;
 use serde_json::{Map, Value};
 
 use crate::{Beside, Bundle, Chosen, Format, Source, Unreadable, formats};
@@ -79,6 +86,56 @@ pub(crate) fn written(bundle: &Bundle) -> String {
         text.push_str(&serde_json::to_string(&environment).unwrap());
     }
     text
+}
+
+#[derive(Default)]
+struct Seen(Mutex<Vec<Event>>);
+
+impl Listener for Seen {
+    fn on(&self, event: &Event) {
+        self.0.lock().unwrap().push(event.clone());
+    }
+}
+
+/// Chạy collection đã nhập bằng engine, với môi trường đầu tiên và `__BASE__` là địa chỉ server thử.
+/// Trả về tên các test, `+` đạt, `-` hỏng, cùng mọi lỗi của script.
+pub(crate) async fn run(bundle: &Bundle, server: &Server) -> Vec<String> {
+    let mut tree = bundle.collections[0].clone();
+    let Doc::Collection(collection) = Arc::make_mut(&mut tree.doc) else {
+        panic!("không phải collection")
+    };
+    for environment in bundle.environments.iter().take(1) {
+        for variable in environment.variables.iter().filter(|one| one.enabled) {
+            collection.variables.retain(|one| one.name != variable.name);
+            collection.variables.push(variable.clone());
+        }
+    }
+    for variable in &mut collection.variables {
+        if variable.value == Some("__BASE__".into()) {
+            variable.value = Some(server.url("").into());
+        }
+    }
+    let seen = Arc::new(Seen::default());
+    let runner = Runner::new(RunnerConfig::new(FileAccess::new("."))).unwrap();
+    let collection = collection_to_model(&tree);
+    let ran = runner.run(&collection, RunOptions::default(), seen.clone());
+    ran.await.unwrap();
+    let mut found = vec![];
+    for event in seen.0.lock().unwrap().iter() {
+        if let Event::ItemFinished(report) = event {
+            for test in &report.tests {
+                match &test.result.status {
+                    TestStatus::Passed => found.push(format!("+{}", test.result.name)),
+                    TestStatus::Failed(why) => {
+                        found.push(format!("-{} {why:?}", test.result.name));
+                    }
+                    TestStatus::Skipped => {}
+                }
+            }
+            found.extend(report.script_errors.iter().map(|one| format!("-{one:?}")));
+        }
+    }
+    found
 }
 
 pub(crate) fn notes(bundle: &Bundle) -> Vec<String> {

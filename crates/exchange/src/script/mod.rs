@@ -27,8 +27,19 @@ pub(crate) struct Translated {
 }
 
 pub(crate) fn translate(source: &str, dialect: Dialect) -> Translated {
-    rewrite::rewrite(source, dialect)
+    let mut translated = rewrite::rewrite(source, dialect);
+    translated.code = rewrite::with_helpers(source, translated.code);
+    translated
 }
+
+/// Dịch một biểu thức sẽ được đặt vào giữa script khác, nên chưa kèm hàm trợ giúp.
+pub(crate) fn translate_expression(source: &str, dialect: Dialect) -> Translated {
+    let mut translated = rewrite::rewrite(source, dialect);
+    translated.code = translated.code.trim_end_matches(';').to_owned();
+    translated
+}
+
+pub(crate) use rewrite::with_helpers;
 
 /// Dịch cả hai script của một phần tử và ghi lại những gì còn sót.
 pub(crate) fn translate_scripts(

@@ -1,4 +1,6 @@
 use s1post_store::{BodyKind, Doc, PartKind};
+use s1post_testkit::{Reply, Server};
+use serde_json::json;
 
 use crate::testing::*;
 
@@ -139,6 +141,23 @@ fn what_cannot_be_converted_is_kept_and_named() {
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_imported_requests_run_with_their_tests() {
+    let server = Server::start();
+    server.reply("/login", Reply::json(&json!({ "session": "s-1" })));
+    server.reply("/v1/orders", Reply::json(&json!({ "items": [] })));
+    let mut bundle = read("x.json", V4.as_bytes()).unwrap();
+    bundle.collections[0].children.truncate(2);
+    let results = run(&bundle, &server).await;
+    assert_eq!(results, ["+mã 200", "+có đơn"]);
+    let sent = &server.requests()[1];
+    assert_eq!(
+        sent.header("Authorization"),
+        Some("Bearer tok-moi-truong-thu-92x")
+    );
+    assert_eq!(sent.header("X-Folder"), Some("thử"));
 }
 
 #[test]

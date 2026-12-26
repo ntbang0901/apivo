@@ -1,0 +1,16 @@
+opencollection: 1.0.0
+info:
+  name: Kho mở
+request:
+  headers:
+    - name: X-Open
+      value: "1"
+  auth:
+    type: bearer
+    token: token-viet-thang-trong-file-88
+  variables:
+    - name: shop
+      value: hn
+docs:
+  content: Tài liệu YAML
+  type: markdown

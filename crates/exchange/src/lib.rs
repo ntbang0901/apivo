@@ -3,6 +3,7 @@
 //! Crate này không mở file và không gọi mạng: nơi gọi đưa nội dung vào và tự đặt kết quả vào
 //! workspace.
 
+mod bruno;
 mod bundle;
 mod curl;
 mod dotenv;
@@ -36,6 +37,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
         &postman::DataDump,
         &har::Har,
         &insomnia::Insomnia,
+        &bruno::Bruno,
         &postman::FolderCollection,
         &postman::PostmanCollection,
         &postman::PostmanScope,
