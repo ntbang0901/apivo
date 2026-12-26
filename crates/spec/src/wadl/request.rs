@@ -43,6 +43,7 @@ pub fn request<'a>(builder: &Builder<'_, 'a>, call: &Call<'_, 'a>, owner: &str) 
         method: verb,
         url: call.path.url.clone(),
         params: call.path.endpoint_params.clone(),
+        auth: call.path.login.clone(),
         ..RequestDoc::default()
     };
     let asked = method.child("request");

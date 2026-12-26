@@ -4,7 +4,7 @@ use percent_encoding::percent_decode_str;
 use s1post_store::{AuthDoc, Field, VariableDoc};
 use url::Url;
 
-use super::variables::Variables;
+use super::{secrets::hide_params, variables::Variables};
 
 /// Các máy chủ đã gặp, mỗi cái một biến: `baseUrl`, `baseUrl2`…
 #[derive(Default)]
@@ -19,6 +19,8 @@ pub struct Endpoint {
     pub params: Vec<Field>,
     /// Máy chủ trong địa chỉ, khi địa chỉ là một địa chỉ web đọc được.
     pub origin: Option<String>,
+    /// Tài khoản viết trong địa chỉ.
+    pub login: Option<AuthDoc>,
 }
 
 /// Tách `tài khoản:mật khẩu@` khỏi địa chỉ thành xác thực Basic, mật khẩu nằm trong biến bí mật.
@@ -84,6 +86,7 @@ impl Addresses {
                 url: address.to_owned(),
                 params,
                 origin: None,
+                login: None,
             };
         }
         let parsed = match Url::parse(address) {
@@ -100,6 +103,7 @@ impl Addresses {
                 url: format!("{{{{{name}}}}}"),
                 params,
                 origin: None,
+                login: None,
             };
         };
         let origin = url.origin().ascii_serialization();
@@ -113,7 +117,21 @@ impl Addresses {
             url: format!("{{{{{name}}}}}{}", path.trim_end_matches('/')),
             params,
             origin: Some(origin),
+            login: None,
         }
+    }
+
+    /// Như `of`, còn tài khoản và tham số bí mật viết trong địa chỉ thì chuyển vào `variables`.
+    pub fn without_secrets(
+        &mut self,
+        address: &str,
+        from: Option<&str>,
+        variables: &mut Variables,
+    ) -> Endpoint {
+        let (address, login) = take_login(address.to_owned(), variables);
+        let mut endpoint = self.of(&address, from);
+        hide_params(variables, &mut endpoint.params);
+        Endpoint { login, ..endpoint }
     }
 }
 

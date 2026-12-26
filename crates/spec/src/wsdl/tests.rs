@@ -328,6 +328,32 @@ fn a_missing_schema_is_a_note_and_the_rest_is_still_imported() {
 }
 
 #[test]
+fn credentials_in_the_service_address_become_secret_variables() {
+    let address = "http://ann:Kín-1@kho.test/ws?apiKey=k-91";
+    let text = RPC.replace("REPLACE_WITH_URL", address);
+    let bundle = import(&Folder::new(&[("rpc.wsdl", &text)]), "rpc.wsdl", json!({}));
+    let request = requests(&bundle.collections[0])[0];
+    assert_eq!(request.url, "{{baseUrl}}/ws");
+    assert_eq!(
+        request.params.last().unwrap().value,
+        Some("{{apiKey}}".into())
+    );
+    let auth = request.auth.as_ref().unwrap();
+    assert_eq!(auth.params["username"], "ann");
+    assert_eq!(auth.params["password"], "{{password}}");
+    let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    let secrets = doc.variables.iter().filter(|one| one.secret).count();
+    assert_eq!(secrets, 2, "{:?}", doc.variables);
+    let notes = notes(&bundle);
+    assert!(
+        notes.contains("{{apiKey}}") && !notes.contains("k-91"),
+        "{notes}"
+    );
+}
+
+#[test]
 fn files_that_import_each_other_are_read_once() {
     let back = r#"<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"><wsdl:import namespace="urn:x" location="rpc.wsdl"/></wsdl:definitions>"#;
     let import_back = r#"<import namespace="urn:x" location="back.wsdl"/><types>"#;

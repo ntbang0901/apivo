@@ -2,8 +2,10 @@
 
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
-use s1post_exchange::{Addresses, Bundle, Endpoint, Unreadable, xml::Element};
-use s1post_store::{CollectionDoc, Doc, Field, FolderDoc, Tree, VariableDoc, id_from};
+use s1post_exchange::{
+    Addresses, Bundle, Endpoint, Unreadable, Variables, add_review_notes, xml::Element,
+};
+use s1post_store::{AuthDoc, CollectionDoc, Doc, Field, FolderDoc, Tree, VariableDoc, id_from};
 
 use super::request::{Call, request};
 use crate::xsd::{Schemas, Sources};
@@ -57,6 +59,7 @@ pub struct Path<'a> {
     pub path: String,
     pub params: Vec<&'a Element>,
     pub endpoint_params: Vec<Field>,
+    pub login: Option<AuthDoc>,
 }
 
 pub fn build(
@@ -87,12 +90,16 @@ pub fn build(
     let id = id_from(&format!("wadl {name}"));
     let mut bundle = Bundle::default();
     let mut addresses = Addresses::default();
+    let mut hidden = Variables::default();
     let mut children = vec![];
     for resources in root.children_named("resources") {
-        let Endpoint { url, params, .. } = addresses.of(resources.value("base"), from);
+        let Endpoint {
+            url, params, login, ..
+        } = addresses.without_secrets(resources.value("base"), from, &mut hidden);
         let base = Path {
             url,
             endpoint_params: params,
+            login,
             ..Path::default()
         };
         for resource in resources.children_named("resource") {
@@ -103,7 +110,12 @@ pub fn build(
         return Err(Unreadable::new("WADL này không khai method nào"));
     }
     let mut variables = addresses.variables;
-    variables.extend(builder.variables.into_inner());
+    variables.extend(hidden.list.iter().cloned());
+    for one in builder.variables.into_inner() {
+        if variables.iter().all(|known| known.name != one.name) {
+            variables.push(one);
+        }
+    }
     bundle.collections.push(Tree {
         id,
         doc: Arc::new(Doc::Collection(CollectionDoc {
@@ -114,6 +126,9 @@ pub fn build(
         })),
         children,
     });
+    if !hidden.secrets.is_empty() {
+        add_review_notes(&mut bundle, &hidden);
+    }
     Ok(bundle)
 }
 

@@ -4,7 +4,7 @@ use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc};
 
 use super::{auth, convert::Converter, expand::Scope};
 use crate::{
-    legacy::{address, secrets},
+    legacy::secrets,
     xml::{self, Element},
 };
 
@@ -106,15 +106,15 @@ impl<'a> Converter<'a> {
                 path.trim_start_matches('/')
             ),
         };
-        let (joined, login) = address::take_login(joined, &mut self.variables);
-        let found = self.addresses.of(&joined, self.from);
+        let found = self
+            .addresses
+            .without_secrets(&joined, self.from, &mut self.variables);
         let mut doc = RequestDoc {
             url: found.url,
             params: found.params,
-            auth: login,
+            auth: found.login,
             ..RequestDoc::default()
         };
-        secrets::hide_params(&mut self.variables, &mut doc.params);
         for (name, value) in headers_of(call) {
             let value = self.expand(&value, scope);
             let value = secrets::hide_header(&mut self.variables, &name, &value);

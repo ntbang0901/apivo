@@ -8,7 +8,9 @@ use super::{
     policy::Policy,
 };
 use crate::xsd::Schemas;
-use s1post_exchange::{Addresses, Bundle, Endpoint, soap::script_variables};
+use s1post_exchange::{
+    Addresses, Bundle, Endpoint, Variables, add_review_notes, soap::script_variables,
+};
 use s1post_store::{
     BodyDoc, BodyKind, CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, FolderDoc,
     RequestDoc, Tree, VariableDoc, id_from,
@@ -40,6 +42,7 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
     let ports = chosen(&api.ports, settings.soap, &mut bundle);
     let id = id_from(&format!("wsdl {}", input.name));
     let mut addresses = Addresses::default();
+    let mut hidden = Variables::default();
     let services = ports
         .iter()
         .map(|port| &port.service)
@@ -54,7 +57,7 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
                 _ => port.name.clone(),
             };
             let folder = id_from(&format!("{id} {} {}", port.service, port.name));
-            let url = addresses.of(&port.address, input.from);
+            let url = addresses.without_secrets(&port.address, input.from, &mut hidden);
             note_other_server(&mut bundle, &name, &url, input.from);
             let envelopes = Envelopes {
                 schemas: input.schemas,
@@ -103,22 +106,26 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
             }
         })
         .collect();
+    let mut variables = [addresses.variables, hidden.list.clone()].concat();
+    for one in Policy::variables(&policies).into_iter().chain(placeholders) {
+        if variables.iter().all(|known| known.name != one.name) {
+            variables.push(one);
+        }
+    }
     bundle.collections.push(Tree {
         id,
         doc: Arc::new(Doc::Collection(CollectionDoc {
             name: input.name.clone(),
             description: api.documentation.clone(),
-            variables: [
-                addresses.variables,
-                Policy::variables(&policies),
-                placeholders,
-            ]
-            .concat(),
+            variables,
             ..CollectionDoc::default()
         })),
         children: folders,
     });
     Policy::notes(&policies, &mut bundle);
+    if !hidden.secrets.is_empty() {
+        add_review_notes(&mut bundle, &hidden);
+    }
     bundle
 }
 
@@ -218,6 +225,7 @@ fn request(
         method: "POST".into(),
         url: endpoint.url.clone(),
         params: endpoint.params.clone(),
+        auth: endpoint.login.clone(),
         headers,
         body: BodyDoc {
             kind: BodyKind::Xml,

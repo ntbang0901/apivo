@@ -130,3 +130,26 @@ fn unusual_paths_keep_every_parameter() {
     assert_eq!(variables, ["baseUrl", "tu", "den"]);
     assert_eq!(collection.variables[1].value, Some("1".into()));
 }
+
+#[test]
+fn credentials_in_the_base_address_become_secret_variables() {
+    let text = r#"<application xmlns="http://wadl.dev.java.net/2009/02"><resources base="http://ann:Kín-1@a.test/v1?apiKey=k-91">
+<resource path="don"><method name="GET"/></resource></resources></application>"#;
+    let bundle = import_with(&Folder::new(&[("a.wadl", text)]), "a.wadl", json!({}));
+    let collection = &bundle.collections[0];
+    let Doc::Request(doc) = collection.children[0].doc.as_ref() else {
+        panic!("phải là request");
+    };
+    assert_eq!(doc.url, "{{baseUrl}}/v1/don");
+    assert_eq!(doc.params[0].value.as_deref(), Some("{{apiKey}}"));
+    assert_eq!(
+        doc.auth.as_ref().unwrap().params["password"],
+        "{{password}}"
+    );
+    let Doc::Collection(collection) = collection.doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    let secrets = collection.variables.iter().filter(|one| one.secret);
+    assert_eq!(secrets.count(), 2, "{:?}", collection.variables);
+    assert!(!format!("{:?}", bundle.notes).contains("k-91"));
+}
