@@ -118,6 +118,35 @@ pub fn value_to_text(value: &Value) -> String {
     }
 }
 
+/// Giá trị của biến khi ghép vào request, giống JavaScript: mảng được nối bằng dấu phẩy, `null` ra chữ
+/// "null". Riêng object ra JSON, vì "[object Object]" không dùng được vào việc gì.
+pub fn value_in_request(value: &Value) -> String {
+    match value {
+        Value::Null => "null".to_owned(),
+        Value::Array(items) if !items.iter().any(has_object) => joined(items),
+        other => value_to_text(other),
+    }
+}
+
+fn has_object(value: &Value) -> bool {
+    match value {
+        Value::Object(_) => true,
+        Value::Array(items) => items.iter().any(has_object),
+        _ => false,
+    }
+}
+
+fn joined(items: &[Value]) -> String {
+    let texts: Vec<String> = items
+        .iter()
+        .map(|item| match item {
+            Value::Array(items) => joined(items),
+            other => value_to_text(other),
+        })
+        .collect();
+    texts.join(",")
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -212,5 +241,28 @@ mod tests {
         let id = 9_007_199_254_740_993_u64;
         assert_eq!(value_to_text(&json!(id)), id.to_string());
         assert_eq!(value_to_text(&json!(u64::MAX)), u64::MAX.to_string());
+    }
+
+    #[test]
+    fn values_become_text_like_in_javascript() {
+        for (value, shown) in [
+            (json!("x"), "x"),
+            (json!(1.0), "1"),
+            (json!(false), "false"),
+            (json!(null), "null"),
+            (json!([]), ""),
+            (json!([1, 2.5, -3]), "1,2.5,-3"),
+            (json!(["a b", "c,d", ""]), "a b,c,d,"),
+            (json!([1, [2, [3, null]], true]), "1,2,3,,true"),
+        ] {
+            assert_eq!(value_in_request(&value), shown);
+        }
+    }
+
+    #[test]
+    fn objects_become_json_even_inside_an_array() {
+        for value in [json!({"b": 1, "a": [2]}), json!([[{"a": 1}], 2])] {
+            assert_eq!(value_in_request(&value), value.to_string());
+        }
     }
 }

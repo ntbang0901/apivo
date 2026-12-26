@@ -85,6 +85,13 @@ function applyChanges(scopes, changes) {
   }
 }
 
+// Thứ sẽ được ghép vào request, để script ký body hay URL ra cùng chữ ký với thứ thật sự gửi đi. Số dài và giá trị có
+// kiểu thì sang JavaScript đã khác chữ gốc, nên biến chưa đổi phải hỏi phía Rust.
+function valueInRequest(native, name, scope, variable) {
+  const kept = scope.changed.has(String(variable.key)) ? undefined : native.textOf(name, String(variable.key));
+  return kept ?? require('#outcome').valueToSave(name, variable);
+}
+
 const SCOPE_NAMES = ['data', 'environment', 'collection', 'globals'];
 
 // Báo ngay giá trị vừa đặt cho bên ngoài, để script in nó ra thì đã kịp che nếu là bí mật. Object
@@ -102,6 +109,7 @@ function createScopes(input, native) {
       const layers = name === 'local' ? SCOPE_NAMES.map(get) : [];
       const scope = new PostmanVariableScope({ ...input.scopes[name], values: input.scopes[name].values.map(readVariable) }, layers);
       Object.defineProperty(scope, 'onSet', { value: (variable) => announce(native, variable) });
+      Object.defineProperty(scope, 'valueInRequest', { value: (variable) => valueInRequest(native, name, scope, variable) });
       made.set(name, scope);
     }
     return made.get(name);

@@ -19,9 +19,13 @@ class PostmanVariableScope extends PostmanProperty {
   }
 
   variable(key) {
+    return this.locate(key)?.variable;
+  }
+
+  locate(key) {
     for (const scope of [this, ...this.layers]) {
-      const found = scope.values.members.findLast((item) => item.key === String(key) && !item.disabled);
-      if (found) return found;
+      const variable = scope.values.members.findLast((item) => item.key === String(key) && !item.disabled);
+      if (variable) return { scope, variable };
     }
     return undefined;
   }
@@ -72,8 +76,10 @@ class PostmanVariableScope extends PostmanProperty {
   replaceIn(value) {
     // Biến có đó mà chưa có giá trị thì thành chuỗi rỗng; không có biến thì giữ nguyên `{{tên}}`.
     const find = (name) => {
-      const variable = this.variable(name);
-      return variable && (variable.get() === undefined ? '' : variable.get());
+      const { scope, variable } = this.locate(name) ?? {};
+      if (!variable) return undefined;
+      const value = scope.valueInRequest ? scope.valueInRequest(variable) : variable.get();
+      return value === undefined ? '' : value;
     };
     return typeof value === 'string' ? replaceText(value, find) : replaceDeep(value, find);
   }

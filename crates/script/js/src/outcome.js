@@ -71,8 +71,10 @@ function savedVariable(scope, variable) {
   const key = String(variable.key);
   // Biến cục bộ không ra khỏi request này, nên undefined vẫn là undefined ở script sau.
   if (scope === 'local' && variable.value === undefined) return { key, value: '', type: 'undefined' };
-  return { key, value: jsonValue(scope === 'collection' ? typedValue(variable) : variable.value) };
+  return { key, value: jsonValue(valueToSave(scope, variable)) };
 }
+
+const valueToSave = (scope, variable) => (scope === 'collection' ? typedValue(variable) : variable.value);
 
 // Kiểu của biến collection còn nguyên ở script sau, nên Postman lưu giá trị theo kiểu đó.
 function typedValue({ type, value }) {
@@ -83,4 +85,4 @@ function typedValue({ type, value }) {
   return value;
 }
 
-module.exports = { requestParts, changedRequest, changedScopes, isDeeperThan, MAX_DEPTH };
+module.exports = { requestParts, changedRequest, changedScopes, valueToSave, isDeeperThan, MAX_DEPTH };

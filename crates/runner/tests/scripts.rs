@@ -2,9 +2,10 @@
 
 mod support;
 
+use s1post_model::parse_scope;
 use s1post_runner::{Event, ItemOutcome, Source};
 use s1post_testkit::{Reply, Server};
-use serde_json::json;
+use serde_json::{Value, json};
 use support::{after, before, collection, get, item, run, scripted, text};
 
 fn log(text: &str) -> String {
@@ -74,6 +75,49 @@ async fn a_script_can_change_the_request() {
     assert_eq!(sent.header("X-A"), Some("é"));
     assert_eq!(sent.header("Content-Type"), Some("application/json"));
     assert_eq!(sent.text(), r#"{"a":"é"}"#);
+}
+
+/// Script ký body bằng `replaceIn`, nên chữ nó nhận được phải là chữ server nhận được.
+#[tokio::test]
+async fn replace_in_gives_exactly_the_text_that_is_sent() {
+    let variables = r#"[
+        {"key": "dài", "value": 9704229200012345678}, {"key": "dài hơn", "value": 9007199254740993, "type": "number"},
+        {"key": "số 0", "value": "007", "type": "number"}, {"key": "sai", "value": "false", "type": "boolean"},
+        {"key": "đúng", "value": true}, {"key": "thực", "value": 1.0}, {"key": "rỗng", "value": null},
+        {"key": "mảng", "value": [1, [2, null], 9704229200012345678]}, {"key": "mảng chữ", "value": "[1, 2]", "type": "array"},
+        {"key": "object", "value": {"2": 9704229200012345678, "1": [null]}},
+        {"key": "object chữ", "value": "{\"a\": 1}", "type": "object"}, {"key": "chưa có"},
+        {"key": "đổi", "value": "1", "type": "number"}, {"key": "tầng", "value": "<{{dài}}>"}
+    ]"#;
+    let variables: Value = serde_json::from_str(variables).unwrap();
+    let names = variables.as_array().unwrap().iter();
+    let names = names.map(|it| format!("{{{{{}}}}}", it["key"].as_str().unwrap()));
+    let body = names.collect::<Vec<_>>().join("|");
+    let source = "pm.variables.set('đổi', '010'); pm.collectionVariables.set('đổi', '010'); pm.environment.set('đổi', '010');
+        console.log(pm.variables.replaceIn(pm.request.body.raw));
+        console.log(pm.environment.get('số 0'), pm.collectionVariables.get('số 0'), typeof pm.variables.get('dài'));";
+    let request =
+        json!({"method": "POST", "url": "{{base}}/a", "body": {"mode": "raw", "raw": body}});
+    for scope in ["environment", "globals", "collection", "data"] {
+        let server = Server::start();
+        let mut options = support::options(&server);
+        let mut all = collection(&[item("A", request.clone(), json!([before(source)]))]);
+        let parsed = parse_scope(json!({ "values": variables }).to_string().as_bytes()).unwrap();
+        match scope {
+            "environment" => options.environment.values.extend(parsed.values),
+            "globals" => options.globals = parsed,
+            "collection" => all["variable"] = variables.clone(),
+            _ => options.data = vec![parsed],
+        }
+        let ran = support::run_with(support::config(), all, options).await;
+        assert_eq!(ran.script_errors(), [""; 0], "{scope}");
+        let sent = server.requests()[0].text();
+        assert_eq!(ran.console()[0], sent, "{scope}");
+        assert!(
+            sent.contains("9704229200012345678|") && sent.contains("|007|false|"),
+            "{sent}"
+        );
+    }
 }
 
 #[tokio::test]

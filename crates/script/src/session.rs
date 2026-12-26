@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_core::Scopes;
+use s1post_core::{Scopes, value_in_request};
 use serde_json::{Value, json};
 use tokio::{runtime::Handle, task::JoinSet};
 
@@ -90,6 +90,19 @@ impl Session {
             self.host.test(&result);
             self.control.add_test(place, result);
         }
+    }
+
+    /// Chữ sẽ được ghép vào request của một biến mà script chưa đổi. `None` khi không có biến này.
+    pub(crate) fn text_of(&self, scope: &str, key: &str) -> Option<String> {
+        let scopes = self.scopes.borrow();
+        let scope = match scope {
+            "local" => &scopes.local,
+            "data" => &scopes.data,
+            "environment" => &scopes.environment,
+            "collection" => &scopes.collection,
+            _ => &scopes.globals,
+        };
+        scope.get(key).map(value_in_request)
     }
 
     /// Lấy ra các biến sau khi áp những gì script đã đổi.

@@ -107,6 +107,10 @@ fn install_output<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs:
         }
     })?;
     let own = Rc::clone(session);
+    set(native, "textOf", move |scope: String, key: String| {
+        own.text_of(&scope, &key)
+    })?;
+    let own = Rc::clone(session);
     set(native, "variableSet", move |json: String| {
         if let Ok([key, value, kind]) = wire::parse::<[String; 3]>(&json) {
             own.host.variable_set(Variable {

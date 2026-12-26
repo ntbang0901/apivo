@@ -22,4 +22,4 @@ pub use exchange::{
 pub use headers::{Header, Headers, charset};
 pub use number::number_to_js;
 pub use url::WireUrl;
-pub use variables::{Scope, Scopes, Variable, value_to_text};
+pub use variables::{Scope, Scopes, Variable, value_in_request, value_to_text};
