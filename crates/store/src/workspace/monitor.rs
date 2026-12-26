@@ -1,0 +1,189 @@
+//! Monitor của workspace. Chúng không nằm trong cây: mỗi monitor là một file ở `monitors/`, và
+//! chỉ nhắc tới collection qua ID.
+
+use std::{
+    collections::HashSet,
+    fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use serde_json::{Map, Value};
+
+use super::{
+    Problem, StoreError, Workspace, disk,
+    load::list,
+    naming::{EXTENSION, free_name, slug, taken},
+};
+use crate::{MonitorDoc, compact, new_id};
+
+pub(crate) const MONITORS: &str = "monitors";
+
+/// Một monitor đang nằm trên đĩa.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MonitorEntry {
+    pub id: String,
+    pub path: PathBuf,
+    pub doc: Arc<MonitorDoc>,
+    /// Đổi mỗi khi nội dung file đổi.
+    pub revision: String,
+    pub problem: Option<Problem>,
+}
+
+/// Chỉ đọc `monitors/`, cho đồng hồ: nó xem lại lịch liên tục mà không cần cả workspace.
+pub fn read_monitors(root: &Path) -> Result<Vec<MonitorEntry>, StoreError> {
+    let mut found: Vec<MonitorEntry> = vec![];
+    let mut seen = HashSet::new();
+    for path in list(&root.join(MONITORS))?.files {
+        let mut entry = read(root, &path)?;
+        if !seen.insert(entry.id.clone()) {
+            let first = found.iter().find(|first| first.id == entry.id);
+            let first = first.and_then(|first| first.path.file_name());
+            entry.problem = Some(Problem {
+                message: format!(
+                    "trùng ID với {}. Sửa dòng `id` hoặc xóa một trong hai file",
+                    first.unwrap_or_default().to_string_lossy()
+                ),
+                line: None,
+                column: None,
+            });
+            entry.id = path_id(root, &path);
+        }
+        found.push(entry);
+    }
+    Ok(found)
+}
+
+fn read(root: &Path, path: &Path) -> Result<MonitorEntry, StoreError> {
+    let bytes = disk::read(path)?;
+    let text = String::from_utf8_lossy(&bytes);
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let (mut doc, problem) = match disk::parse::<MonitorDoc>(&text) {
+        Ok(doc) => (doc, None),
+        // File trống là một monitor chưa có gì, chưa phải file hỏng.
+        Err(_) if text.trim().is_empty() => (MonitorDoc::default(), None),
+        Err(problem) => (MonitorDoc::default(), Some(problem)),
+    };
+    let id = match doc.extra.remove("id") {
+        Some(Value::String(id)) if !id.is_empty() => id,
+        // File đang dở, chẳng hạn còn dấu xung đột của Git, vẫn phải nhận ra là monitor nào để máy
+        // đang bật nó biết mà báo.
+        _ => written_id(&text).unwrap_or_else(|| path_id(root, path)),
+    };
+    if doc.name.is_empty() {
+        doc.name = stem.into_owned();
+    }
+    Ok(MonitorEntry {
+        id,
+        path: path.to_owned(),
+        doc: Arc::new(doc),
+        revision: disk::revision(&bytes),
+        problem,
+    })
+}
+
+fn written_id(text: &str) -> Option<String> {
+    let line = text.lines().find_map(|line| line.strip_prefix("id:"))?;
+    let id = line.trim().trim_matches(['\'', '"']);
+    let plain = !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    plain.then(|| id.to_owned())
+}
+
+fn path_id(root: &Path, path: &Path) -> String {
+    let relative = path.strip_prefix(root).unwrap_or(path);
+    crate::id_from(&relative.to_string_lossy())
+}
+
+/// `id` đứng đầu file.
+fn text_of(id: &str, doc: &MonitorDoc) -> Result<String, StoreError> {
+    let mut map = Map::from_iter([("id".to_owned(), Value::String(id.to_owned()))]);
+    if let Value::Object(rest) = compact::to_value(doc).map_err(disk::unwritable)? {
+        map.extend(rest.into_iter().filter(|(key, _)| key != "id"));
+    }
+    disk::to_yaml(&map)
+}
+
+impl Workspace {
+    /// Theo thứ tự tên file.
+    pub fn monitors(&self) -> &[MonitorEntry] {
+        &self.monitors
+    }
+
+    pub fn monitor(&self, id: &str) -> Result<&MonitorEntry, StoreError> {
+        self.monitors
+            .iter()
+            .find(|entry| entry.id == id)
+            .ok_or_else(|| StoreError::NotFound(id.to_owned()))
+    }
+
+    /// Ghi một monitor, `id` trống là tạo mới. `expected` là bản người dùng đang sửa; file trên đĩa
+    /// khác đi thì trả về `Conflict` và không ghi gì. Trả về ID.
+    pub fn save_monitor(
+        &mut self,
+        id: Option<&str>,
+        doc: &MonitorDoc,
+        expected: Option<&str>,
+    ) -> Result<String, StoreError> {
+        let dir = self.root.join(MONITORS);
+        let (id, path) = match id {
+            None => {
+                let stem = free_name(&doc.name, &taken(&dir));
+                (new_id(), dir.join(stem).with_extension(EXTENSION))
+            }
+            Some(id) => {
+                let entry = self.monitor(id)?;
+                if let Some(problem) = &entry.problem {
+                    return Err(StoreError::Broken(problem.message.clone()));
+                }
+                let on_disk = match fs::read(&entry.path) {
+                    Ok(bytes) => disk::revision(&bytes),
+                    Err(_) => String::new(),
+                };
+                if on_disk != entry.revision
+                    || expected.is_some_and(|expected| expected != entry.revision)
+                {
+                    return Err(StoreError::Conflict { id: id.to_owned() });
+                }
+                let path = if slug(&doc.name) == slug(&entry.doc.name) {
+                    entry.path.clone()
+                } else {
+                    let stem = free_name(&doc.name, &taken(&dir));
+                    let target = dir.join(stem).with_extension(EXTENSION);
+                    disk::relocate(&entry.path, &target)?;
+                    target
+                };
+                (id.to_owned(), path)
+            }
+        };
+        disk::write(&path, &text_of(&id, doc)?)?;
+        self.reload_monitors()?;
+        Ok(id)
+    }
+
+    /// Xóa file của monitor và trả lại nội dung, để khôi phục được bằng [`Workspace::put_monitor`].
+    pub fn take_monitor(&mut self, id: &str) -> Result<String, StoreError> {
+        let path = self.monitor(id)?.path.clone();
+        let bytes = disk::read(&path)?;
+        disk::discard(&path).map_err(disk::at(&path))?;
+        self.reload_monitors()?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    /// Ghi lại đúng nội dung một monitor đã xóa.
+    pub fn put_monitor(&mut self, text: &str) -> Result<(), StoreError> {
+        let dir = self.root.join(MONITORS);
+        let name = disk::parse::<MonitorDoc>(text).map(|doc| doc.name);
+        let stem = free_name(&name.unwrap_or_else(|_| "monitor".into()), &taken(&dir));
+        disk::write(&dir.join(stem).with_extension(EXTENSION), text)?;
+        self.reload_monitors()
+    }
+
+    fn reload_monitors(&mut self) -> Result<(), StoreError> {
+        let found = read_monitors(&self.root)?;
+        if found != self.monitors {
+            self.unseen.monitors = true;
+            self.monitors = found;
+        }
+        Ok(())
+    }
+}

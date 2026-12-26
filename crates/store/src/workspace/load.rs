@@ -14,6 +14,7 @@ use super::{
     StoreError, Workspace,
     disk::{self, Loaded},
     link,
+    monitor::read_monitors,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
 };
 use crate::{
@@ -36,6 +37,7 @@ impl Workspace {
             entries: HashMap::new(),
             collections: vec![],
             environments: vec![],
+            monitors: vec![],
             unseen: Change::default(),
         };
         workspace.reload()?;
@@ -87,6 +89,7 @@ impl Workspace {
             entries,
             collections: vec![id],
             environments: vec![],
+            monitors: vec![],
             unseen: Change::default(),
         };
         workspace.show_kept(link::Bonds::read(&removed.path));
@@ -108,6 +111,7 @@ impl Workspace {
         let collections = scan.collections()?;
         let environments = scan.environments()?;
         scan.globals()?;
+        let monitors = read_monitors(&self.root)?;
         let mut entries = scan.entries;
         link::join(&mut entries);
 
@@ -134,6 +138,8 @@ impl Workspace {
         change.added.sort();
         change.changed.sort();
         change.removed.sort();
+        change.monitors = monitors != self.monitors;
+        self.monitors = monitors;
         self.entries = entries;
         self.collections = collections;
         self.environments = environments;
@@ -494,14 +500,14 @@ fn stamp(path: &Path) -> Stamp {
 }
 
 #[derive(Default)]
-struct Listing {
-    dirs: Vec<PathBuf>,
+pub(super) struct Listing {
+    pub(super) dirs: Vec<PathBuf>,
     /// Chỉ các file `.yaml`.
-    files: Vec<PathBuf>,
+    pub(super) files: Vec<PathBuf>,
 }
 
 /// Thư mục chưa có thì coi như trống. Bỏ qua file ẩn và symlink, vì symlink có thể trỏ vòng lại.
-fn list(dir: &Path) -> Result<Listing, StoreError> {
+pub(super) fn list(dir: &Path) -> Result<Listing, StoreError> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Listing::default()),

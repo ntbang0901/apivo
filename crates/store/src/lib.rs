@@ -22,11 +22,11 @@ pub use convert::{
 };
 pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
-    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Common, CommonMut, CompareRules, Doc,
-    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
-    Kind, LinkDoc, LinkPart, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig,
-    RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
-    SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
+    AlertDoc, AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Common, CommonMut, CompareRules,
+    Doc, EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
+    Kind, LinkDoc, LinkPart, Missed, MonitorDoc, PartDoc, PartKind, PayloadKind, RequestDoc,
+    RunBodies, RunConfig, RunCookies, RunStop, SavedBody, SavedMessage, Schedule, Scripts,
+    SendSettings, SocketConnection, SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
 };
 pub use file::{Parsed, file_text, kind_of, parse_file};
 pub use find::SplitKey;
@@ -35,6 +35,6 @@ pub use merge::{Merged, merge};
 pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml, is_portable, write_atomically,
+    Change, Entry, GLOBALS, Manifest, MonitorEntry, Place, Placed, Problem, Removed, Save,
+    StoreError, Workspace, as_yaml, is_portable, read_monitors, write_atomically,
 };

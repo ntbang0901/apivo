@@ -8,6 +8,7 @@ mod disk;
 mod edit;
 mod link;
 mod load;
+mod monitor;
 mod naming;
 
 pub(crate) use disk::parse;
@@ -31,6 +32,7 @@ pub use batch::Save;
 pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
+pub use monitor::{MonitorEntry, read_monitors};
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
@@ -128,6 +130,8 @@ pub struct Change {
     pub removed: Vec<String>,
     /// Thứ tự hoặc chỗ đứng trong cây đã đổi.
     pub moved: bool,
+    /// Có monitor được thêm, sửa hay xóa.
+    pub monitors: bool,
 }
 
 impl Change {
@@ -140,6 +144,7 @@ impl Change {
         let (replaced, added) = split(&next.added, &self.removed);
         let (never_seen, removed) = split(&next.removed, &self.added);
         self.moved |= next.moved || !replaced.is_empty();
+        self.monitors |= next.monitors;
         for (all, gone) in [
             (&mut self.removed, &replaced),
             (&mut self.added, &never_seen),
@@ -175,6 +180,7 @@ pub struct Workspace {
     entries: HashMap<String, Entry>,
     collections: Vec<String>,
     environments: Vec<String>,
+    monitors: Vec<MonitorEntry>,
     /// Khác biệt chưa ai lấy đi.
     unseen: Change,
 }
@@ -212,6 +218,7 @@ impl Workspace {
             Path::new(MANIFEST),
             Path::new(COLLECTIONS),
             Path::new(ENVIRONMENTS),
+            Path::new(monitor::MONITORS),
             globals.as_path(),
         ]
         .iter()
