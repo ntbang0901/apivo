@@ -110,3 +110,20 @@ test('bộ phím sẵn có tác dụng ngay, tắt phím tắt thì chuột vẫ
   await page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
   await expect(filter).toBeVisible();
 });
+
+test('cửa sổ hẹp, chữ to, khung dưới đang mở: vẫn cuộn tới được mọi cài đặt', async ({
+  openApp,
+  workspace,
+}) => {
+  const settings = await workspace.call('settings.get', {});
+  await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+  const page = await openApp();
+  await page.setViewportSize({ width: 880, height: 640 });
+  await page.keyboard.press('Meta+j');
+  await page.keyboard.press('Meta+Comma');
+  const last = page.getByRole('switch', { name: 'Tự lưu' });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await last.click();
+  await expect(last).toBeChecked();
+});

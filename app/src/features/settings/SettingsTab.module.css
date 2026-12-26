@@ -107,7 +107,13 @@
 /* Hẹp quá thì danh sách trang nằm ngang ở trên, để cài đặt không bị ép thành cột nhỏ. */
 @container (max-width: 600px) {
   .frame {
-    flex-direction: column;
+    display: block;
+    overflow: auto;
+  }
+
+  .side,
+  .page {
+    overflow: visible;
   }
 
   .side {
