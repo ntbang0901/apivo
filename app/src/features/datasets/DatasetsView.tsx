@@ -10,9 +10,10 @@ import {
   TriangleAlert,
   Wand2,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import { t } from '@/i18n';
 import { SidebarFrame } from '@/shell/SidebarFrame';
-import { useDocs } from '@/state/docs';
+import { openDoc, useDocs } from '@/state/docs';
 import { useTabs } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
@@ -23,6 +24,7 @@ import { newFromFile, openDataset, useSample } from './actions';
 import { askName } from './askName';
 import { addFile } from './DatasetEditor';
 import styles from './DatasetsView.module.css';
+import { readBroken } from './follow';
 import { openGenerate } from './GenerateDialog';
 import { useDatasets } from './state';
 import { openYaml } from './yaml';
@@ -35,6 +37,13 @@ const ways = (): MenuEntry[] => [
 
 export function DatasetsView() {
   const datasets = useTree((state) => state.datasets);
+  // Nội dung dataset đổi là phiên bản của nó trong cây đổi.
+  const known = useTree((state) =>
+    state.datasets.map((id) => `${id} ${state.nodes[id]?.revision}`).join(),
+  );
+  useEffect(() => {
+    if (known) void readBroken();
+  }, [known]);
   return (
     <SidebarFrame
       title={t('Dữ liệu')}
@@ -85,6 +94,7 @@ function Row({ id }: { id: string }) {
     ),
   );
   const picked = useDatasets((state) => state.picked[id]);
+  const lost = useDatasets((state) => state.lost[id]);
   if (!node) return null;
   const problem = node.problem?.message;
   const toggle = () =>
@@ -95,6 +105,7 @@ function Row({ id }: { id: string }) {
   };
   const add = async () => {
     openDataset(id);
+    await openDoc(id);
     const doc = useDocs.getState().docs[id]?.doc;
     if (doc?.kind === 'dataset') await addFile(id, doc);
   };
@@ -129,12 +140,12 @@ function Row({ id }: { id: string }) {
           <button
             type="button"
             className={styles.name}
-            title={problem}
+            title={problem ?? lost}
             onClick={() => openDataset(id)}
           >
             <Database size={14} aria-hidden />
             <span>{node.name}</span>
-            {(problem || broken) && (
+            {(problem || broken || lost) && (
               <TriangleAlert size={13} aria-label={t('Có nguồn hỏng')} className={styles.warn} />
             )}
           </button>

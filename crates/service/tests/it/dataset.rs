@@ -291,6 +291,34 @@ async fn the_shape_says_which_source_is_ready_missing_or_not_trusted() {
 }
 
 #[tokio::test]
+async fn datasets_with_a_lost_or_blocked_file_are_listed_without_opening_them() {
+    let bench = Bench::new().await;
+    customers(&bench).await;
+    let outside = bench.dir().join("rieng.csv");
+    fs::write(&outside, "a\n1\n").unwrap();
+    let doc = |name: &str, path: &str| {
+        json!({ "kind": "dataset", "name": name, "sources": [
+            { "id": "s1", "name": "a", "kind": "file", "path": path }
+        ] })
+    };
+    let lost = bench.add(None, doc("Mất", "datasets/files/khong-co.csv")).await;
+    let blocked = bench.add(None, doc("Ngoài", outside.to_str().unwrap())).await;
+
+    let broken = bench.call("dataset.broken", json!({})).await;
+
+    let told: Vec<(&str, &str)> = broken
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (one["id"].as_str().unwrap(), one["message"].as_str().unwrap()))
+        .collect();
+    assert_eq!(told.len(), 2, "{told:?}");
+    let said = |id: &str| told.iter().find(|one| one.0 == id).unwrap().1;
+    assert!(said(&lost).contains("không thấy file datasets/files/khong-co.csv"));
+    assert!(said(&blocked).contains("chưa được cho đọc"));
+}
+
+#[tokio::test]
 async fn a_data_file_changed_outside_the_app_is_announced() {
     let bench = Bench::new().await;
     customers(&bench).await;

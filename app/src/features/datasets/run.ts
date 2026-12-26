@@ -120,5 +120,5 @@ onEngine('dataProgress', ({ job, source, done, total }) => {
 
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id === before.workspace?.id) return;
-  useDatasets.setState({ picked: {}, drafts: {}, shapes: {}, runs: {}, unfolded: {} });
+  useDatasets.setState({ picked: {}, drafts: {}, shapes: {}, runs: {}, unfolded: {}, lost: {} });
 });

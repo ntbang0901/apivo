@@ -634,6 +634,12 @@ export type DatasetAnswer = { result: string, columns: Array<DatasetColumn>,
  */
 rows: number, done: boolean, page: Array<TableRow>, elapsedMs: number, };
 
+export type DatasetBroken = { id: string, 
+/**
+ * Vì sao nguồn đầu tiên bị hỏng không đọc được.
+ */
+message: string, };
+
 export type DatasetColumn = { name: string, 
 /**
  * Để hiện: `integer`, `number`, `text`, `boolean`, `json`, hoặc kiểu của CSDL.
@@ -3603,6 +3609,7 @@ export interface Api {
   'cookies.remove': { params: RemoveCookies; result: Array<CookieView> };
   'cookies.restore': { params: RestoreCookies; result: null };
   'curl.parse': { params: ParseCurl; result: ParsedCurl };
+  'dataset.broken': { params: Nothing; result: Array<DatasetBroken> };
   'dataset.cancel': { params: CancelDatasetJob; result: null };
   'dataset.check': { params: CheckDatasetSql; result: DatasetTrouble | null };
   'dataset.close': { params: CloseDataset; result: null };

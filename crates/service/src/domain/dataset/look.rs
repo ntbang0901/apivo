@@ -34,6 +34,7 @@ pub(super) fn routes() -> Vec<Route> {
         Route::new("dataset.take", take),
         Route::new("dataset.trust", trust),
         Route::new("dataset.shape", shape),
+        Route::new("dataset.broken", broken),
         Route::new("dataset.load", load),
         Route::new("dataset.sample", sample),
         Route::new("dataset.upload", upload),
@@ -301,6 +302,55 @@ async fn shape(ctx: Ctx, params: ReadDatasetShape) -> Result<DatasetShape, ApiEr
             .iter()
             .map(|source| shape_of(&cache, &root, &trusted, source))
             .collect(),
+    })
+    .await
+    .map_err(ApiError::from)
+}
+
+#[derive(Serialize, TS)]
+struct DatasetBroken {
+    id: String,
+    /// Vì sao nguồn đầu tiên bị hỏng không đọc được.
+    message: String,
+}
+
+/// Dataset có nguồn mất file hay chưa được đọc. Chỉ ngó file chứ không đọc, nên thanh bên hỏi được
+/// cho mọi dataset.
+async fn broken(ctx: Ctx, _: Nothing) -> Result<Vec<DatasetBroken>, ApiError> {
+    let datasets = ctx
+        .files(|files| {
+            let entries = files.datasets().iter().filter_map(|id| files.get(id).ok());
+            Ok(entries
+                .filter(|entry| entry.problem.is_none())
+                .filter_map(|entry| match entry.doc.as_ref() {
+                    Doc::Dataset(doc) => Some((entry.id.clone(), doc.sources.clone())),
+                    _ => None,
+                })
+                .collect::<Vec<_>>())
+        })
+        .await?;
+    let trusted = ctx.trusted_files()?;
+    let root = ctx.space()?.root.clone();
+    tokio::task::spawn_blocking(move || {
+        let outside = |real: &Path| trusted.allows(real);
+        let files = Files {
+            root: &root,
+            outside: &outside,
+        };
+        let first = |sources: &[SourceDoc]| {
+            sources
+                .iter()
+                .find_map(|source| files.open(&source.path).err())
+        };
+        datasets
+            .into_iter()
+            .filter_map(|(id, sources)| {
+                first(&sources).map(|trouble| DatasetBroken {
+                    id,
+                    message: trouble.message,
+                })
+            })
+            .collect()
     })
     .await
     .map_err(ApiError::from)

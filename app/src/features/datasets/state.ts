@@ -33,6 +33,8 @@ interface State {
   runs: Record<string, Run>;
   /** Dataset đang xổ ra trong thanh bên. */
   unfolded: Record<string, boolean>;
+  /** Vì sao một dataset có nguồn không đọc được, kể cả dataset chưa mở. */
+  lost: Record<string, string>;
 }
 
 export const useDatasets = create<State>(() => ({
@@ -41,6 +43,7 @@ export const useDatasets = create<State>(() => ({
   shapes: {},
   runs: {},
   unfolded: {},
+  lost: {},
 }));
 
 export const runKey = (dataset: string, part: Picked): string =>
