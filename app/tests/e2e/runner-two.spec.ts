@@ -32,12 +32,14 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
       });
       return { at: box.scrollTop, rows: rows.length };
     });
-  const scrollDown = async () => {
-    await list.evaluate((box) => {
-      box.scrollTop = box.scrollHeight;
-    });
-    await expect(list.getByRole('option', { name: /R79/ })).toBeInViewport();
-  };
+  // Khung vừa hiện còn đang xếp chỗ, máy bận thì một lần đặt chỗ cuộn chưa tới được đáy.
+  const scrollDown = () =>
+    expect(async () => {
+      await list.evaluate((box) => {
+        box.scrollTop = box.scrollHeight;
+      });
+      await expect(list.getByRole('option', { name: /R79/ })).toBeInViewport({ timeout: 1000 });
+    }).toPass();
   const full = { at: expect.any(Number), rows: expect.any(Number) };
   const stillThere = async () => {
     await expect.poll(async () => (await seen()).rows).toBeGreaterThan(5);
