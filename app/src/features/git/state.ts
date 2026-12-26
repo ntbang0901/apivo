@@ -9,6 +9,8 @@ export type Step = 'init' | 'commit' | 'pull' | 'push' | 'fetch' | 'switch' | 'd
 
 /** Một việc git vừa hỏng. `trouble` cho biết nên đưa nút làm tiếp nào. */
 export interface Problem {
+  /** `null` khi hỏng lúc đọc trạng thái. */
+  step: Step | null;
   title: string;
   message: string;
   trouble: string | null;
@@ -41,16 +43,22 @@ const CLEAR: GitState = {
 
 export const useGit = create<GitState>(() => ({ ...CLEAR }));
 
-export const problemOf = (title: string, error: unknown): Problem => {
+export const problemOf = (title: string, error: unknown, step: Step | null = null): Problem => {
   const detail = error instanceof EngineError ? error.detail : null;
   const trouble =
     detail && typeof detail === 'object' && !Array.isArray(detail) ? detail.trouble : null;
   return {
+    step,
     title,
     message: errorMessage(error),
     trouble: typeof trouble === 'string' ? trouble : null,
   };
 };
+
+const PASSING = ['Network', 'Slow', 'Locked', 'Stopped'];
+
+/** Để lần sau làm lại là được: mất mạng, có lệnh git khác đang chạy, hoặc người dùng tự dừng. */
+export const isPassing = ({ trouble }: Problem): boolean => PASSING.includes(trouble ?? '');
 
 /** File do app ghi được chọn sẵn, file khác trong thư mục thì không. */
 export const isPicked = (change: FileChange, toggled: string[]): boolean =>
@@ -62,22 +70,25 @@ export const pickedChanges = (): FileChange[] => {
 };
 
 let reading: Promise<void> | null = null;
-let again = false;
+let next: Promise<void> | null = null;
 
-/** Đọc lại trạng thái. Gọi dồn dập thì chỉ đọc thêm đúng một lần sau lần đang chạy. */
+/**
+ * Đọc lại trạng thái. Lần đang chạy có thể đã bắt đầu trước việc vừa xong nên không tính: phải đợi
+ * lần sau nó, và gọi dồn dập thì mọi nơi chung một lần sau đó.
+ */
 export function refresh(): Promise<void> {
   if (useSession.getState().phase !== 'open') return Promise.resolve();
-  if (reading) {
-    again = true;
+  if (!reading) {
+    reading = read().finally(() => {
+      reading = null;
+    });
     return reading;
   }
-  reading = read().finally(() => {
-    reading = null;
-    if (!again) return;
-    again = false;
-    void refresh();
+  next ??= reading.then(() => {
+    next = null;
+    return refresh();
   });
-  return reading;
+  return next;
 }
 
 async function read(): Promise<void> {
@@ -91,7 +102,7 @@ async function read(): Promise<void> {
       reads: reads + 1,
       toggled: toggled.filter((key) => keys.has(key)),
       // Lỗi đọc trạng thái hết thì thôi báo, lỗi của một việc người dùng làm thì giữ.
-      problem: problem?.title === t('Chưa đọc được Git') ? null : problem,
+      problem: problem?.step === null ? null : problem,
     }));
   } catch (error) {
     if (here()) useGit.setState({ problem: problemOf(t('Chưa đọc được Git'), error) });

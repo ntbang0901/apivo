@@ -4,6 +4,7 @@ import type { ConflictSide, GitConflict } from '@/engine/api';
 import { call } from '@/engine/client';
 import { partName } from '@/features/parts/changes/describe';
 import { openFile } from '@/features/parts/openFile';
+import { typeInTerminal } from '@/features/parts/typeInTerminal';
 import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
@@ -104,7 +105,8 @@ function Conflict({ conflict }: { conflict: GitConflict }) {
 export function ConflictsTab() {
   const operation = useGit((state) => state.status?.operation ?? null);
   const reads = useGit((state) => state.reads);
-  const problem = useGit((state) => state.problem);
+  const outside = useGit((state) => state.status?.conflictsOutside ?? 0);
+  const problem = useGit(({ problem }) => (problem?.step === 'merge' ? problem : null));
   const busy = useGit((state) => state.busy !== null);
   useEffect(() => void refresh(), []);
   const conflicts = useRefreshed(reads ? `conflicts ${reads}` : null, () => call('git.conflicts'));
@@ -120,7 +122,25 @@ export function ConflictsTab() {
       {list?.map((conflict) => (
         <Conflict key={conflict.key} conflict={conflict} />
       ))}
-      {list && !list.length && (
+      {list && !list.length && operation && outside > 0 && (
+        <EmptyState
+          icon={GitMerge}
+          title={t('Còn {count} file xung đột ở ngoài workspace', { count: outside })}
+          actions={
+            <>
+              <Button variant="primary" onClick={() => typeInTerminal('git status')}>
+                {t('Xem trong terminal')}
+              </Button>
+              <Button onClick={() => void refresh()}>{t('Đọc lại')}</Button>
+            </>
+          }
+        >
+          {t(
+            'App không sửa file ngoài workspace. Sửa chúng bằng công cụ khác rồi chạy git add, sau đó quay lại đây để hoàn tất.',
+          )}
+        </EmptyState>
+      )}
+      {list && !list.length && !(operation && outside > 0) && (
         <EmptyState
           icon={GitMerge}
           title={operation ? t('Đã giải quyết hết xung đột') : t('Không có gì đang ghép')}

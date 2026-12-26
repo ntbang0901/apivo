@@ -33,11 +33,18 @@ function BranchDialog({ close }: { close: () => void }) {
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const busy = useGit((state) => state.busy !== null);
-  const problem = useGit((state) => state.problem);
+  const problem = useGit(({ problem }) => (problem?.step === 'switch' ? problem : null));
   const branches = useLoaded('branches', () => call('git.branches'));
   const all = branches.value ?? [];
   const name = query.trim();
-  const shown = all.filter((branch) => !name || score(name, branch.name) > 0);
+  // Gõ "main" rồi Enter phải vào đúng "main", dù "domain" đứng trước trong danh sách.
+  const shown = name
+    ? all
+        .map((branch) => ({ branch, points: score(name, branch.name) }))
+        .filter(({ points }) => points > 0)
+        .toSorted((a, b) => b.points - a.points)
+        .map(({ branch }) => branch)
+    : all;
   const canCreate = name !== '' && !all.some((branch) => branch.name === name);
   const count = shown.length + (canCreate ? 1 : 0);
   const cursor = Math.min(at, Math.max(0, count - 1));

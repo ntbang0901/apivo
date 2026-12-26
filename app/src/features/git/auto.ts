@@ -6,7 +6,7 @@ import { useSession } from '@/state/session';
 import { isDialogOpen } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { fetchRemote, sync } from './actions';
-import { pickedChanges, useGit } from './state';
+import { isPassing, pickedChanges, useGit } from './state';
 
 /** Lựa chọn tự làm của workspace này, mọi thứ tắt khi chưa bật. */
 export interface Auto {
@@ -44,22 +44,16 @@ export async function run(now: number): Promise<void> {
   // Đang sửa dở thứ sắp commit thì đợi: tự dưng bật hộp đòi lưu là làm phiền.
   if (auto.sync && pickedChanges().some(({ item }) => item && hasUnsaved(docOf(item)))) return;
   last = now;
-  if (!auto.sync) {
-    await fetchRemote();
-    return;
-  }
-  // Hỏng hay có xung đột thì dừng hẳn, không để máy tự thử lại mãi. Hỏi kết quả của chính lần này,
-  // vì trạng thái đọc lại sau đó có thể chưa tới.
-  if (!(await sync())) {
-    turnOffSync();
-    toast(t('Đã tắt tự đồng bộ'), {
-      kind: 'warn',
-      description: t('Lần đồng bộ vừa rồi không xong. Xem khung Git, sửa xong thì bật lại.'),
-      timeout: 15_000,
-    });
-  }
-}
-
-function turnOffSync(): void {
-  remember(AUTO_KEY, { ...recall<Auto>(AUTO_KEY, NO_AUTO), sync: false });
+  if (await (auto.sync ? sync(true) : fetchRemote(true))) return;
+  // Mất mạng hay lệnh git khác đang giữ repo thì lần sau làm lại. Còn lại thì dừng hẳn, không để máy tự
+  // thử lại mãi. Hỏi kết quả của chính lần này, vì trạng thái đọc lại sau đó có thể chưa tới.
+  const { problem } = useGit.getState();
+  if (problem && isPassing(problem)) return;
+  const off = auto.sync ? { sync: false } : { fetch: false };
+  remember(AUTO_KEY, { ...recall<Auto>(AUTO_KEY, NO_AUTO), ...off });
+  toast(auto.sync ? t('Đã tắt tự đồng bộ') : t('Đã tắt tự fetch'), {
+    kind: 'warn',
+    description: t('Lần vừa rồi không xong. Xem khung Git, sửa xong thì bật lại.'),
+    timeout: 15_000,
+  });
 }

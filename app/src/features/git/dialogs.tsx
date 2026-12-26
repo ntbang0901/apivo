@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { call } from '@/engine/client';
+import type { GitIdentity } from '@/engine/api';
+import { call, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { Dialog } from '@/ui/Dialog';
 import { ask, openDialog } from '@/ui/dialogs';
@@ -19,6 +20,7 @@ export async function addRemote(): Promise<void> {
   if (!url || url === current?.url) return;
   try {
     await call('git.addRemote', { url });
+    useGit.setState({ problem: null });
     toast(t('Đã đặt remote origin'), { kind: 'ok' });
   } catch (error) {
     toastError(t('Chưa đặt được remote'), error);
@@ -27,13 +29,16 @@ export async function addRemote(): Promise<void> {
 }
 
 /** Tên và email mà git ghi vào mỗi commit, chỉ đặt cho repo này. */
-export function setIdentity(): Promise<unknown> {
-  return openDialog((close) => <IdentityDialog close={() => close()} />);
+export async function setIdentity(): Promise<void> {
+  const here = whileHere();
+  // Không đọc được thì vẫn cho gõ mới.
+  const now = await call('git.author').catch(() => ({ name: '', email: '' }));
+  if (here()) await openDialog((close) => <IdentityDialog now={now} close={() => close()} />);
 }
 
-function IdentityDialog({ close }: { close: () => void }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+function IdentityDialog({ now, close }: { now: GitIdentity; close: () => void }) {
+  const [name, setName] = useState(now.name);
+  const [email, setEmail] = useState(now.email);
   const save = async () => {
     try {
       await call('git.identity', { name: name.trim(), email: email.trim() });

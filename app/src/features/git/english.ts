@@ -125,8 +125,19 @@ export const english: Dictionary = {
   'đang ở đây': 'current',
   'Tạo nhánh {name}': 'Create branch {name}',
   'Đã tắt tự đồng bộ': 'Auto sync was turned off',
-  'Lần đồng bộ vừa rồi không xong. Xem khung Git, sửa xong thì bật lại.':
-    'The last sync did not finish. See the Git panel, fix it, then turn it back on.',
+  'Đã tắt tự fetch': 'Auto fetch was turned off',
+  'Lần vừa rồi không xong. Xem khung Git, sửa xong thì bật lại.':
+    'The last run did not finish. See the Git panel, fix it, then turn it back on.',
+  'Đã đồng bộ': 'Synced',
+  'commit {count} mục': 'committed {count} {count:item|items}',
+  'lấy về {count} commit': 'pulled {count} {count:commit|commits}',
+  'đã đẩy lên': 'pushed',
+  'Đăng nhập trong terminal': 'Sign in from the terminal',
+  'Còn {count} file xung đột ở ngoài workspace':
+    '{count} conflicted {count:file|files} outside the workspace',
+  'Xem trong terminal': 'Show in the terminal',
+  'App không sửa file ngoài workspace. Sửa chúng bằng công cụ khác rồi chạy git add, sau đó quay lại đây để hoàn tất.':
+    'The app does not change files outside the workspace. Fix them with another tool and run git add, then come back here to finish.',
   'Lời commit': 'Commit message',
   'Để trống thì commit với lời gợi ý trong ô.': 'Leave empty to commit with the suggested message.',
   'Commit {count} mục': 'Commit {count} {count:item|items}',

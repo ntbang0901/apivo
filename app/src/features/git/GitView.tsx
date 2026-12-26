@@ -2,6 +2,7 @@ import { AlertTriangle, GitBranch, RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';
 import type { GitStatus } from '@/engine/api';
 import { call } from '@/engine/client';
+import { typeInTerminal } from '@/features/parts/typeInTerminal';
 import { t } from '@/i18n';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { Button, IconButton } from '@/ui/Button';
@@ -11,10 +12,10 @@ import { Spinner } from '@/ui/Spinner';
 import { during, init, openConflicts, pull, stop } from './actions';
 import { ChangeList } from './ChangeList';
 import { CommitBox } from './CommitBox';
-import { setIdentity } from './dialogs';
+import { addRemote, setIdentity } from './dialogs';
 import styles from './git.module.css';
 import { RemoteBar } from './RemoteBar';
-import { refresh, type Step, useGit } from './state';
+import { type Problem, refresh, type Step, useGit } from './state';
 
 const STEPS: Record<Step, () => string> = {
   init: () => t('Đang khởi tạo…'),
@@ -35,7 +36,13 @@ const OPERATIONS = {
 };
 
 /** Việc làm tiếp được ngay khi git báo lỗi. */
-function nextStep(trouble: string | null) {
+function nextStep({ trouble, step }: Problem) {
+  if (trouble === 'Auth' || trouble === 'HostKey') {
+    // Repo công khai thì lấy về không hỏi gì, nên phải chạy đúng việc vừa hỏng mới được hỏi.
+    const command = step === 'push' ? 'git push' : 'git fetch';
+    return { label: t('Đăng nhập trong terminal'), run: () => typeInTerminal(command) };
+  }
+  if (trouble === 'NoRepo') return { label: t('Đổi địa chỉ remote…'), run: () => void addRemote() };
   if (trouble === 'Behind') return { label: t('Lấy về (pull)'), run: () => void pull() };
   if (trouble === 'Identity')
     return { label: t('Đặt tên và email'), run: () => void setIdentity() };
@@ -114,7 +121,7 @@ function Ready({ status }: { status: GitStatus }) {
 export function GitView() {
   const { status, problem, busy, job } = useGit();
   useEffect(() => void refresh(), []);
-  const next = nextStep(problem?.trouble ?? null);
+  const next = problem && nextStep(problem);
   return (
     <SidebarFrame
       title="Git"
@@ -141,7 +148,7 @@ export function GitView() {
         )}
         {problem && (
           <Banner
-            kind="error"
+            kind={problem.trouble === 'Stopped' ? 'info' : 'error'}
             actions={
               <>
                 {next && (

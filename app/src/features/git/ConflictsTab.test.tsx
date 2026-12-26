@@ -1,0 +1,38 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import type { GitStatus } from '@/engine/api';
+import { useTyping } from '@/features/parts/typeInTerminal';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { ConflictsTab } from './ConflictsTab';
+
+const status: GitStatus = {
+  state: 'ready',
+  branch: 'main',
+  head: 'abc1234',
+  upstream: null,
+  ahead: 0,
+  behind: 0,
+  operation: 'merge',
+  changes: [],
+  outside: 1,
+  stagedOutside: 0,
+  conflictsOutside: 1,
+  remotes: [],
+};
+
+it('còn xung đột ngoài workspace thì không nói là đã giải quyết hết', async () => {
+  let now = status;
+  fakeEngine({ 'git.status': () => now, 'git.conflicts': () => [] });
+  fillWorld([]);
+  render(<ConflictsTab />);
+  expect(await screen.findByText('Còn 1 file xung đột ở ngoài workspace')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Hoàn tất ghép' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Xem trong terminal' }));
+  expect(useTyping.getState().command).toBe('git status');
+
+  now = { ...status, conflictsOutside: 0 };
+  await userEvent.click(screen.getByRole('button', { name: 'Đọc lại' }));
+  expect(await screen.findByRole('button', { name: 'Hoàn tất ghép' })).toBeEnabled();
+});

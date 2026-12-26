@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FileChange, GitStatus } from '@/engine/api';
+import { useTyping } from '@/features/parts/typeInTerminal';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
@@ -107,6 +108,57 @@ describe('khung Git', () => {
     await waitFor(() => expect(screen.queryByText('Đổi địa chỉ remote')).toBeNull());
     expect(engine.paramsOf('git.addRemote')).toEqual([]);
     expect(screen.queryByText('Đã đặt remote origin')).toBeNull();
+  });
+
+  it('mục đã bỏ chọn vẫn không được chọn ở lần commit sau', async () => {
+    const all = [change('Tạo đơn', true), change('Xóa đơn', true)];
+    let now = status({ changes: all });
+    const engine = fakeEngine({
+      'git.status': () => now,
+      'git.commit': ({ keys }) => {
+        now = status({ changes: all.filter(({ key }) => !keys.includes(key)) });
+        return { items: keys.length, id: 'def5678' };
+      },
+    });
+    fillWorld([]);
+    render(<GitView />);
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Đưa Xóa đơn vào commit' }));
+    await userEvent.click(screen.getByRole('button', { name: /Commit 1 mục/ }));
+    expect(await screen.findByRole('button', { name: /Commit 0 mục/ })).toBeDisabled();
+    expect(engine.paramsOf('git.commit')).toHaveLength(1);
+  });
+
+  it('chưa đăng nhập được thì mở terminal với đúng lệnh vừa hỏng', async () => {
+    open(status({ remotes: [{ name: 'origin', url: 'https://git.test/kho.git' }] }));
+    await screen.findByRole('button', { name: 'Push' });
+    act(() =>
+      useGit.setState({
+        problem: { step: 'push', title: 'Chưa đẩy lên được', message: 'x', trouble: 'Auth' },
+      }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập trong terminal' }));
+    expect(useTyping.getState().command).toBe('git push');
+  });
+
+  it('đồng bộ kể gọn trong một lời báo', async () => {
+    const remotes = [{ name: 'origin', url: 'https://git.test/kho.git' }];
+    fakeEngine({
+      'git.status': () =>
+        status({ remotes, upstream: 'origin/main', changes: [change('Tạo đơn', true)] }),
+      'git.commit': () => ({ items: 1, id: 'def5678' }),
+      'git.pull': () => ({ commits: 2, merged: 0, conflicts: 0 }),
+      'git.push': () => ({ branch: 'main', remote: 'origin' }),
+    });
+    fillWorld([]);
+    render(
+      <>
+        <GitView />
+        <ToastHost />
+      </>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Đồng bộ' }));
+    expect(await screen.findByText('Commit 1 mục, lấy về 2 commit, đã đẩy lên')).toBeVisible();
+    expect(screen.queryByText('Đã commit 1 mục')).toBeNull();
   });
 
   it('nói rõ file ngoài workspace không nằm trong commit', async () => {
