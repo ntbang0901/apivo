@@ -1,13 +1,16 @@
 import { create } from 'zustand';
+import { variableTools } from '@/editor/tools';
 import type { Doc, ReplacePlan, ReplaceProblem, ReplaceUndo } from '@/engine/api';
 import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
 import { equal } from '@/state/equal';
 import { useSession } from '@/state/session';
-import { confirm } from '@/ui/dialogs';
+import { Button } from '@/ui/Button';
+import { Dialog } from '@/ui/Dialog';
+import { confirm, openDialog } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
-import { listed, titleOf } from './names';
+import { listed, titleOf } from '../parts/titles';
 import styles from './replace.module.css';
 import { countChosen, skippedPlaces } from './rows';
 import { scopeOf, searchNow, useSearch } from './state';
@@ -61,13 +64,16 @@ const MOST_LISTED = 8;
 
 /** Hỏi lại khi việc thay làm hỏng thứ gì đó, hoặc đụng tới chỗ người dùng chưa nhìn thấy. */
 async function agreed({ hits, warnings, renamed }: ReplacePlan, unseen: number): Promise<boolean> {
-  if (!warnings.length && !renamed && !unseen) return true;
+  if (!warnings.length && !renamed.length && !unseen) return true;
   const more = warnings.length - MOST_LISTED;
-  return confirm({
-    title: t('Thay {hits} chỗ?', { hits: formatNumber(hits) }),
-    confirmLabel: t('Vẫn thay'),
-    danger: warnings.length > 0,
-    message: (
+  const answer = await openDialog<boolean>((close) => (
+    <Dialog
+      title={t('Thay {hits} chỗ?', { hits: formatNumber(hits) })}
+      submitLabel={t('Vẫn thay')}
+      danger={warnings.length > 0}
+      onClose={() => close(false)}
+      onSubmit={() => close(true)}
+    >
       <div className={styles.warnings}>
         {warnings.length > 0 && (
           <ul>
@@ -79,14 +85,7 @@ async function agreed({ hits, warnings, renamed }: ReplacePlan, unseen: number):
             {more > 0 && <li>{t('và {count} cảnh báo khác', { count: formatNumber(more) })}</li>}
           </ul>
         )}
-        {renamed > 0 && (
-          <p>
-            {t(
-              'Có {count} biến đổi tên. Những nơi đang dùng tên cũ trong cặp ngoặc nhọn không đổi theo, trừ khi chúng cũng nằm trong kết quả này.',
-              { count: renamed },
-            )}
-          </p>
-        )}
+        {renamed.length > 0 && <Renamed list={renamed} onLeave={() => close(false)} />}
         {unseen > 0 && (
           <p>
             {t('Trong đó có {count} chỗ chưa hiện trong danh sách.', {
@@ -95,8 +94,48 @@ async function agreed({ hits, warnings, renamed }: ReplacePlan, unseen: number):
           </p>
         )}
       </div>
-    ),
-  });
+    </Dialog>
+  ));
+  return answer ?? false;
+}
+
+interface RenamedProps {
+  list: ReplacePlan['renamed'];
+  onLeave: () => void;
+}
+
+/** Thay chữ chỉ đổi tên ở nơi khai báo; muốn đổi cả nơi dùng thì có việc riêng cho nó. */
+function Renamed({ list, onLeave }: RenamedProps) {
+  const { rename } = variableTools();
+  return (
+    <>
+      <p>
+        {t(
+          'Có {count} biến đổi tên. Những nơi đang dùng tên cũ trong cặp ngoặc nhọn không đổi theo, trừ khi chúng cũng nằm trong kết quả này.',
+          { count: list.length },
+        )}
+      </p>
+      {rename && (
+        <ul>
+          {list.slice(0, MOST_LISTED).map(({ scope, from, to }) => (
+            <li key={`${scope} ${from}`}>
+              <strong>{from}</strong> → <strong>{to}</strong>{' '}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  onLeave();
+                  void rename(scope, from, to);
+                }}
+              >
+                {t('Đổi tên ở mọi nơi dùng…')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
 }
 
 /** Thay xong trước cú bấm thứ hai của một lần bấm đúp thì cú đó không phải là muốn thay nữa. */

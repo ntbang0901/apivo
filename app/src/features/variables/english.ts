@@ -29,6 +29,35 @@ export const english: Dictionary = {
   'Mã hóa Base64': 'Base64-encode',
   'Giải mã Base64': 'Base64-decode',
   'Xem JWT': 'View JWT',
+  'Đổi tên biến {name}': 'Rename variable {name}',
+  'Khai báo ở {place}. Mọi nơi dùng biến này đổi theo, kể cả trong script.':
+    'Declared in {place}. Everything that uses this variable changes with it, scripts included.',
+  'Đổi tên ở {count} chỗ': 'Rename in {count} {count:place|places}',
+  'Đổi tên biến': 'Rename variable',
+  'Tên mới': 'New name',
+  '{places} đã có biến tên này, hãy chọn tên khác':
+    '{places} already has a variable with this name, pick another one',
+  'Chưa có chỗ nào dùng biến này.': 'Nothing uses this variable yet.',
+  'Nơi khác cũng có biến tên {name}. Request đang lấy giá trị ở đó cũng đổi theo tên mới, nên hãy đổi luôn những nơi này:':
+    'Other places also declare {name}. Requests reading it from there will use the new name too, so rename it here as well:',
+  '{places} đã có biến tên {name}, nơi được ưu tiên hơn sẽ che nơi còn lại.':
+    '{places} already declares {name}. The one with higher priority will hide the other.',
+  'Script của {names} gọi biến bằng tên chỉ biết lúc chạy, hãy tự xem lại.':
+    'Scripts in {names} build variable names at run time. Check them yourself.',
+  'File của {names} đang hỏng nên không tìm được trong đó.':
+    "The files of {names} are broken, so they couldn't be searched.",
+  'Trong đó có {count} giá trị riêng của máy này.':
+    '{count} of them {count:is a value|are values} kept only on this machine.',
+  'Chưa đổi được tên biến': "Couldn't rename the variable",
+  'Đã đổi {name} thành {to}': 'Renamed {name} to {to}',
+  '{count} chỗ dùng đã đổi theo.': '{count} {count:use|uses} changed with it.',
+  'Còn {count} chỗ dùng tên cũ {name}': '{count} {count:place still uses|places still use} {name}',
+  'Đổi theo…': 'Update them…',
+  'Nơi dùng {name}': 'Uses of {name}',
+  '{count} chỗ dùng biến khai báo ở {place}.':
+    '{count} {count:use|uses} of the variable declared in {place}.',
+  'và {count} chỗ dùng khác': 'and {count} more {count:use|uses}',
+  'Đổi tên ở mọi nơi dùng…': 'Rename everywhere…',
   'Mã hóa Base64 dạng dùng trong URL, không có dấu =': 'Base64-encode for URLs, without =',
   'Viết dạng hex': 'Write as hex',
   'Băm MD5': 'MD5 hash',

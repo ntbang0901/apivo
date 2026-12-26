@@ -53,8 +53,15 @@ pub(super) struct ReplacePlan {
     /// Số phần tử đang có thay đổi chưa lưu, chỉ đổi trong bản đang sửa.
     unsaved: usize,
     warnings: Vec<ReplaceWarning>,
-    /// Số biến sẽ đổi tên. Những nơi đang dùng biến không đổi theo.
-    renamed: usize,
+    /// Những biến sẽ đổi tên ở nơi khai báo. Những nơi đang dùng chúng không đổi theo.
+    renamed: Vec<RenamedVariable>,
+}
+
+#[derive(Serialize, TS)]
+struct RenamedVariable {
+    scope: String,
+    from: String,
+    to: String,
 }
 
 #[derive(Clone, Serialize, Deserialize, TS)]
@@ -96,12 +103,20 @@ pub(super) async fn plan(ctx: Ctx, params: ReplaceParams) -> Result<ReplacePlan,
                 problem,
             })
     });
+    let renamed = changes.iter().flat_map(|change| {
+        let names = change.renamed.iter().cloned();
+        names.map(|(from, to)| RenamedVariable {
+            scope: change.id.clone(),
+            from,
+            to,
+        })
+    });
     Ok(ReplacePlan {
         warnings: warnings.collect(),
         hits: changes.iter().map(|change| change.hits).sum(),
         saved: changes.iter().filter(|change| !change.unsaved).count(),
         unsaved: changes.iter().filter(|change| change.unsaved).count(),
-        renamed: changes.iter().map(|change| change.renamed).sum(),
+        renamed: renamed.collect(),
     })
 }
 

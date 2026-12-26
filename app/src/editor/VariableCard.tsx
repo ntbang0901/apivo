@@ -43,7 +43,13 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
       className={styles.card}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.key === 'Escape' && !event.nativeEvent.isComposing) onClose();
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape') onClose();
+        else if (event.key === 'F2' && variable && variable.scope !== TRIAL) {
+          event.preventDefault();
+          onClose();
+          void variableTools().rename?.(variable.scope, variable.name);
+        }
       }}
     >
       <div ref={box} className={styles.content}>

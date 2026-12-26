@@ -11,7 +11,10 @@ export interface VariableTools {
   pickResponse: () => Promise<string | null>;
   /** Mở nơi khai báo, đúng dòng của biến. */
   open: (scope: string, name: string) => unknown;
-  rename: (scope: string, name: string) => unknown;
+  /** Hỏi tên mới rồi đổi ở nơi khai báo và mọi nơi dùng. `to` là tên gõ sẵn vào ô. */
+  rename: (scope: string, name: string, to?: string) => unknown;
+  /** Người dùng vừa sửa thẳng tên trong bảng, nên mới chỉ có nơi khai báo đổi. */
+  renamed: (scope: string, from: string, to: string) => unknown;
   findUses: (scope: string, name: string) => unknown;
 }
 

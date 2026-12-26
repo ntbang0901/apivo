@@ -23,6 +23,11 @@ const AROUND: usize = 60;
 #[derive(Clone, Debug, Serialize, TS)]
 pub(super) struct VariableUse {
     pub place: Place,
+    /// JSON pointer của ô trong tài liệu, ví dụ `/headers/0/value`.
+    pub pointer: String,
+    /// Vị trí của tên trong ô, tính theo đơn vị UTF-16. Trống khi ô là bí mật.
+    pub from: u32,
+    pub to: u32,
     /// Tên dòng chứa nó, như tên header hoặc tên ví dụ.
     pub names: Vec<String>,
     /// Dòng trong ô, tính từ 1. `null` khi ô chỉ có một dòng.
@@ -91,8 +96,15 @@ pub(super) fn look(doc: &Doc, spot: &Spot, name: &str, to: Option<&str>, scopes:
             .collect();
         // Ô đăng nhập có thể có mật khẩu gõ liền với biến.
         let is_hidden = piece.secret || piece.place == Place::Auth;
+        let units = |end: usize| {
+            let count = text[..end].chars().map(char::len_utf16).sum::<usize>();
+            u32::try_from(count).unwrap_or(u32::MAX)
+        };
         found.uses.extend(uses.iter().map(|one| VariableUse {
             place: piece.place,
+            pointer: pointer.clone(),
+            from: if is_hidden { 0 } else { units(one.range.start) },
+            to: if is_hidden { 0 } else { units(one.range.end) },
             names: names.clone(),
             line: text.contains('\n').then(|| {
                 let lines = text[..one.range.start].matches('\n').count() + 1;

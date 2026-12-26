@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { blankField, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
@@ -231,4 +232,74 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await expect
     .poll(() => server.received.at(-1)?.path)
     .toContain('h=6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b');
+});
+
+test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa lưu, gửi lại đúng, rồi hoàn tác', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { collection } = await fillSample(workspace, server.url);
+  await workspace.add(
+    {
+      kind: 'request',
+      ...blankRequest({
+        name: 'Dùng nhiều chỗ',
+        method: 'POST',
+        url: '{{host}}/echo',
+        params: [blankField({ name: 'từ', value: '{{host | base64}}' })],
+        headers: [blankField({ name: 'X-Origin', value: '{{host}}' })],
+        body: { ...blankRequest({}).body, type: 'text', text: 'tới {{host}} 🚚' },
+        scripts: {
+          beforeRequest:
+            "pm.request.headers.upsert({ key: 'X-Script', value: pm.collectionVariables.get('host') });",
+          afterResponse: '',
+        },
+      }),
+    },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await openRequest(page, /Dùng nhiều chỗ/);
+  await address(page).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('&thêm=1');
+
+  await page.getByRole('treeitem', { name: /API cửa hàng/ }).dblclick();
+  await page.getByRole('tab', { name: /^Biến/ }).filter({ visible: true }).click();
+  const name = page.getByRole('combobox', { name: 'Tên, dòng 1' }).filter({ visible: true });
+  await name.click();
+  await page.keyboard.press('F2');
+  const dialog = page.getByRole('dialog', { name: 'Đổi tên biến host' });
+  await expect(dialog.getByRole('textbox', { name: 'Tên mới' })).toBeFocused();
+  const uses = dialog.getByRole('region', { name: 'Dùng nhiều chỗ' }).getByRole('listitem');
+  await expect(uses).toHaveCount(5);
+  await page.keyboard.type('page');
+  await expect(dialog.getByText('đã có biến tên này')).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Tên mới' }).fill('máy chủ');
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('button', { name: /^Đổi tên ở/ })).toBeEnabled();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Đã đổi host thành máy chủ')).toBeVisible();
+  await expect(name).toHaveValue('máy chủ');
+
+  await page.getByRole('tab', { name: /Dùng nhiều chỗ/ }).click();
+  await expect(address(page)).toHaveValue(/^\{\{máy chủ\}\}\/echo.*&thêm=1$/);
+  const check = async (count: number) => {
+    await send(page).click();
+    await expect.poll(() => server.received.length).toBe(count);
+    const { path, headers, body } = server.received.at(-1) ?? {};
+    expect(path).toContain('th%C3%AAm=1');
+    expect(path).toContain(btoa(server.url));
+    expect(headers).toMatchObject({ 'x-origin': server.url, 'x-script': server.url });
+    expect(body).toBe(`tới ${server.url} 🚚`);
+  };
+  await check(1);
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(address(page)).toHaveValue(/^\{\{host\}\}\/echo.*&thêm=1$/);
+  await check(2);
+  const { variables } = (await workspace.call('item.read', { id: collection })).doc as {
+    variables: { name: string }[];
+  };
+  expect(variables.map((one) => one.name)).toEqual(['host', 'page']);
 });

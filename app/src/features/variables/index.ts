@@ -7,9 +7,17 @@ import { english } from './english';
 import { extract } from './extract';
 import { openVariable } from './open';
 import './questions';
+import { followRename, renameVariable, showUses } from './rename';
 import { pickResponse } from './response/ResponsePicker';
 
-provideTools({ open: openVariable, extract, pickResponse });
+provideTools({
+  open: openVariable,
+  extract,
+  pickResponse,
+  rename: renameVariable,
+  renamed: followRename,
+  findUses: showUses,
+});
 
 /** Những việc với một biến ở bất cứ ô chữ nào. */
 export const variables: Feature = {

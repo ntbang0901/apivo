@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { SearchPlace, SearchResult, SearchScope } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { fold } from '@/search/match';
-import { useDocs } from '@/state/docs';
+import { editedDocs } from '@/state/docs';
 import { useSession } from '@/state/session';
 import { type Row, toggled } from './rows';
 
@@ -72,19 +72,12 @@ let running: string | null = null;
 export const usesMarks = ({ marks, text }: Wanted): boolean =>
   marks ?? fold(text) !== text.toLowerCase();
 
-/** Mọi bản đang sửa khác với file, để tìm trên đúng thứ người dùng đang thấy. */
-export function draftsNow(): SearchScope['drafts'] {
-  return Object.values(useDocs.getState().docs)
-    .filter(({ dirty, saved }) => dirty || !saved)
-    .map(({ id, doc, parent }) => ({ id, doc, ...(parent ? { parent } : {}) }));
-}
-
 export function scopeOf(wanted: Wanted): SearchScope {
   const { text, exactCase, word, regex, places, methods, tags, within } = wanted;
   return {
     query: { text, case: exactCase, marks: usesMarks(wanted), word, regex },
     filter: { places, methods, tags, ...(within ? { within } : {}) },
-    drafts: draftsNow(),
+    drafts: editedDocs(),
   };
 }
 

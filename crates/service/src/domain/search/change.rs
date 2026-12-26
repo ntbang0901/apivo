@@ -26,7 +26,8 @@ pub(super) struct Change {
     pub unsaved: bool,
     pub revision: Option<String>,
     pub hits: usize,
-    pub renamed: usize,
+    /// Tên cũ và tên mới của những biến bị đổi tên ở nơi khai báo.
+    pub renamed: Vec<(String, String)>,
 }
 
 /// Tài liệu trước và sau khi thay, chỉ những phần tử thật sự có chỗ được thay.
@@ -69,7 +70,7 @@ pub(super) fn changes(
             places: &params.scope.filter.places,
             skipped,
             hits: 0,
-            renamed: 0,
+            renamed: vec![],
             too_hard: false,
             texts: vec![],
         };
@@ -96,7 +97,7 @@ struct Work<'a> {
     places: &'a [Place],
     skipped: Option<&'a HashSet<&'a HitPlace>>,
     hits: usize,
-    renamed: usize,
+    renamed: Vec<(String, String)>,
     too_hard: bool,
     /// Chữ mới của từng ô.
     texts: Vec<(String, String)>,
@@ -142,7 +143,7 @@ impl Work<'_> {
         out.push_str(&text[copied..]);
         self.hits += hits;
         if piece.place == Place::Variables && pointer.ends_with("/name") && out != text {
-            self.renamed += 1;
+            self.renamed.push((text.to_owned(), out.clone()));
         }
         self.texts.push((pointer, out));
     }

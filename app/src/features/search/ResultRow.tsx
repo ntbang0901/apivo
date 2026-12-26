@@ -5,8 +5,9 @@ import { formatNumber, t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { useTree } from '@/state/tree';
 import { Checkbox } from '@/ui/Toggle';
-import { titleOf } from './names';
-import { describe } from './open';
+import { describePlace } from '../parts/openHit';
+import { titleOf } from '../parts/titles';
+
 import styles from './Results.module.css';
 import { choiceOf, isOn, type Row } from './rows';
 import { choose, useSearch } from './state';
@@ -85,7 +86,7 @@ export function Hit({
 }) {
   const { hit } = row;
   const replacing = useSearch((state) => state.next !== null);
-  const where = describe(hit).join(' · ');
+  const where = describePlace(hit);
   return (
     <>
       {replacing && (

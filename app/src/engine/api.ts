@@ -1259,6 +1259,8 @@ draft: Doc | null,
  */
 saved: SavedCopy | null, };
 
+export type RenamedVariable = { scope: string, from: string, to: string, };
+
 export type ReplaceParams = { scope: SearchScope, with: string, 
 /**
  * Dấu của kết quả người dùng đã xem.
@@ -1279,9 +1281,9 @@ saved: number,
  */
 unsaved: number, warnings: Array<ReplaceWarning>, 
 /**
- * Số biến sẽ đổi tên. Những nơi đang dùng biến không đổi theo.
+ * Những biến sẽ đổi tên ở nơi khai báo. Những nơi đang dùng chúng không đổi theo.
  */
-renamed: number, };
+renamed: Array<RenamedVariable>, };
 
 /**
  * Điều sẽ hỏng sau khi thay.
@@ -2106,6 +2108,14 @@ export type VariableName = { scope: string, name: string, };
  * Một chỗ dùng biến, đủ để hiện cho người dùng nhận ra.
  */
 export type VariableUse = { place: SearchPlace, 
+/**
+ * JSON pointer của ô trong tài liệu, ví dụ `/headers/0/value`.
+ */
+pointer: string, 
+/**
+ * Vị trí của tên trong ô, tính theo đơn vị UTF-16. Trống khi ô là bí mật.
+ */
+from: number, to: number, 
 /**
  * Tên dòng chứa nó, như tên header hoặc tên ví dụ.
  */

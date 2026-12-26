@@ -172,7 +172,7 @@ export interface SearchPlaceInfo {
   title: Text;
   order: number;
   /** Nói rõ chỗ khớp nằm ở đâu, ví dụ `Header · Authorization`. */
-  describe: (hit: SearchHit) => string[];
+  describe: (hit: Pick<SearchHit, 'place' | 'pointer' | 'names' | 'line'>) => string[];
 }
 
 /** Dòng mà bảng lệnh dựng từ chính chữ vừa gõ hay dán. */

@@ -80,7 +80,7 @@ beforeEach(() => {
       if (scope.query.text === 'hỏng') return { ...found, unread: ['books', GLOBALS] };
       return found;
     },
-    'search.plan': () => ({ hits: 1, saved: 0, unsaved: 1, warnings, renamed: 0 }),
+    'search.plan': () => ({ hits: 1, saved: 0, unsaved: 1, warnings, renamed: [] }),
     'search.replace': () => {
       meanwhile();
       return { hits: 1, drafts: [{ id: 'books', doc: doc('/v2/books') }], undo: written };
