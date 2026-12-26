@@ -16,6 +16,7 @@ mod facts;
 mod git;
 mod history;
 mod import;
+mod import_repo;
 mod import_spec;
 mod items;
 mod known_workspaces;

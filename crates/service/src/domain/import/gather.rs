@@ -26,7 +26,14 @@ pub(super) enum ImportSource {
     /// File hoặc thư mục trên máy này.
     Path { path: String },
     /// Chữ dán vào: nội dung file, lệnh cURL, địa chỉ web, địa chỉ repo hoặc đường dẫn.
-    Text { text: String },
+    Text {
+        text: String,
+        /// Nhánh và thư mục người dùng chọn cho địa chỉ repo, thay cho phần ghi trong địa chỉ.
+        #[ts(optional)]
+        branch: Option<String>,
+        #[ts(optional)]
+        folder: Option<String>,
+    },
     /// File kéo thả. `name` có cả thư mục khi thả cả thư mục, `content` là base64.
     File { name: String, content: String },
 }
@@ -56,21 +63,29 @@ pub(super) async fn gather(
                 Ok(bytes) => dropped.push((index, name.trim_start_matches('/').to_owned(), bytes)),
                 Err(_) => return Err(ApiError::invalid("nội dung file gửi lên bị hỏng")),
             },
-            ImportSource::Text { text } => match (typed_path(&text), web::address(text.trim())) {
+            ImportSource::Text {
+                text,
+                branch,
+                folder,
+            } => match (typed_path(&text), web::address(text.trim())) {
                 (Some(path), _) => paths.push((index, path)),
                 (None, Some(Address::Repo(repo))) => {
-                    let stop = stop.clone();
-                    let name = repo.name.clone();
-                    let cloned =
-                        tokio::task::spawn_blocking(move || git::fetch(&repo, &stop)).await?;
-                    let cloned = cloned
-                        .map_or_else(|message| Gathered::Failed { name, message }, Gathered::Set);
-                    found.push((index, cloned));
+                    let repo = chosen(repo, branch, folder);
+                    found.push((index, from_repo(repo, stop).await?));
                 }
-                (None, Some(Address::File { url, name })) => {
+                (None, Some(Address::File { url, name, repo })) => {
                     let one = match Downloader::new(ctx)? {
                         Ok(downloader) => from_link(name, &url, downloader, stop.clone()).await,
                         Err(message) => Gathered::Failed { name, message },
+                    };
+                    let one = match repo {
+                        Some(repo) if needs_login(&one) => {
+                            match from_repo(chosen(repo, branch, folder), stop).await? {
+                                Gathered::Set(set) => Gathered::Set(set),
+                                Gathered::Failed { .. } => one,
+                            }
+                        }
+                        _ => one,
                     };
                     found.push((index, one));
                 }
@@ -94,6 +109,34 @@ pub(super) async fn gather(
     found.extend(rest.await?);
     found.sort_by_key(|(index, _)| *index);
     Ok(found)
+}
+
+fn chosen(repo: web::Repo, branch: Option<String>, folder: Option<String>) -> web::Repo {
+    let typed = |text: Option<String>| text.map(|text| text.trim().to_owned());
+    web::Repo {
+        branch: typed(branch)
+            .filter(|text| !text.is_empty())
+            .unwrap_or(repo.branch),
+        inside: typed(folder)
+            .filter(|text| !text.is_empty())
+            .unwrap_or(repo.inside),
+        ..repo
+    }
+}
+
+async fn from_repo(repo: web::Repo, stop: &Arc<Stop>) -> Result<Gathered, ApiError> {
+    let stop = stop.clone();
+    let name = repo.name.clone();
+    let cloned = tokio::task::spawn_blocking(move || git::fetch(&repo, &stop)).await?;
+    Ok(cloned.map_or_else(|message| Gathered::Failed { name, message }, Gathered::Set))
+}
+
+/// Không tải được, hay tải về chỉ được trang đăng nhập.
+fn needs_login(found: &Gathered) -> bool {
+    match found {
+        Gathered::Failed { .. } => true,
+        Gathered::Set(set) => set.is_web_page(),
+    }
 }
 
 /// Người dùng hay dán đường dẫn thay vì mở hộp chọn file.

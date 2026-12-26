@@ -14,7 +14,12 @@ const MOST_BYTES: u64 = 256 * 1024 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Address {
-    File { url: String, name: String },
+    File {
+        url: String,
+        name: String,
+        /// Trang xem file của một repo riêng thì không tải thẳng được, lúc đó chép repo về.
+        repo: Option<Repo>,
+    },
     Repo(Repo),
 }
 
@@ -56,12 +61,18 @@ pub(super) fn address(text: &str) -> Option<Address> {
     }
     if let Some((project, rest)) = path.split_once("/-/") {
         if let Some(file) = rest.strip_prefix("blob/") {
-            return Some(file_at(at(&format!("{project}/-/raw/{file}"))));
+            let raw = at(&format!("{project}/-/raw/{file}"));
+            return Some(shown_file(raw, &at(project), file));
         }
         if let Some(tree) = rest.strip_prefix("tree/") {
             let (branch, inside) = tree.split_once('/').unwrap_or((tree, ""));
             return Some(repo(&at(project), branch, inside));
         }
+    }
+    if (host == "dev.azure.com" || host.ends_with(".visualstudio.com"))
+        && let Some(found) = azure(&url, &parts, &at)
+    {
+        return Some(found);
     }
     match (host.as_str(), parts.as_slice()) {
         ("github.com" | "bitbucket.org", [owner, name]) => {
@@ -69,22 +80,74 @@ pub(super) fn address(text: &str) -> Option<Address> {
         }
         ("github.com", [owner, name, "blob" | "raw", rest @ ..]) => {
             let path = rest.join("/");
-            Some(file_at(format!(
-                "https://raw.githubusercontent.com/{owner}/{name}/{path}"
-            )))
+            let raw = format!("https://raw.githubusercontent.com/{owner}/{name}/{path}");
+            Some(shown_file(raw, &at(&format!("{owner}/{name}")), &path))
         }
         ("github.com", [owner, name, "tree", branch, inside @ ..]) => Some(repo(
             &at(&format!("{owner}/{name}")),
             branch,
             &inside.join("/"),
         )),
-        ("bitbucket.org", [owner, name, "src", rest @ ..]) => Some(file_at(at(&format!(
-            "{owner}/{name}/raw/{}",
-            rest.join("/")
-        )))),
+        ("bitbucket.org", [owner, name, "src", rest @ ..]) => {
+            let project = at(&format!("{owner}/{name}"));
+            let path = rest.join("/");
+            // Địa chỉ của thư mục kết thúc bằng dấu gạch chéo.
+            if url.path().ends_with('/') {
+                let (branch, inside) = path.split_once('/').unwrap_or((&path, ""));
+                return Some(repo(&project, branch, inside));
+            }
+            let raw = at(&format!("{owner}/{name}/raw/{path}"));
+            Some(shown_file(raw, &project, &path))
+        }
+        ("bitbucket.org", [owner, name, "branch", branch @ ..]) => {
+            Some(repo(&at(&format!("{owner}/{name}")), &branch.join("/"), ""))
+        }
         ("gitlab.com", [_, _, ..]) if !path.contains("/-/") => Some(repo(&at(&path), "", "")),
         _ => Some(file_at(text.to_owned())),
     }
+}
+
+/// `rest` là phần `nhánh/đường/dẫn` của một trang xem file.
+fn shown_file(raw: String, project: &str, rest: &str) -> Address {
+    let (branch, inside) = rest.split_once('/').unwrap_or((rest, ""));
+    let fallback = match repo(project, &decoded(branch), &decoded(inside)) {
+        Address::Repo(repo) => Some(repo),
+        Address::File { .. } => None,
+    };
+    match file_at(raw) {
+        Address::File { url, name, .. } => Address::File {
+            url,
+            name,
+            repo: fallback,
+        },
+        other => other,
+    }
+}
+
+/// Azure DevOps ghi nhánh và đường dẫn trong phần sau dấu `?`, và file nào cũng phải đăng nhập,
+/// nên lúc nào cũng chép repo.
+fn azure(url: &Url, parts: &[&str], at: &impl Fn(&str) -> String) -> Option<Address> {
+    let marker = parts.iter().position(|part| *part == "_git")?;
+    let project = parts.get(..marker + 2)?.join("/");
+    let query = |name: &str| {
+        url.query_pairs()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.into_owned())
+    };
+    // `version` là `GB<nhánh>` hoặc `GT<tag>`.
+    let version = query("version").unwrap_or_default();
+    let branch = version
+        .strip_prefix("GB")
+        .or_else(|| version.strip_prefix("GT"))
+        .unwrap_or_default();
+    let inside = query("path").unwrap_or_default();
+    Some(repo(&at(&project), branch, inside.trim_matches('/')))
+}
+
+fn decoded(text: &str) -> String {
+    percent_encoding::percent_decode_str(text)
+        .decode_utf8_lossy()
+        .into_owned()
 }
 
 fn repo(url: &str, branch: &str, inside: &str) -> Address {
@@ -119,6 +182,7 @@ fn file_at(url: String) -> Address {
     Address::File {
         name: name.unwrap_or_else(|| host.to_owned()),
         url,
+        repo: None,
     }
 }
 
@@ -178,7 +242,7 @@ mod tests {
 
     fn file(text: &str) -> (String, String) {
         match address(text) {
-            Some(Address::File { url, name }) => (url, name),
+            Some(Address::File { url, name, .. }) => (url, name),
             other => panic!("{text}: {other:?}"),
         }
     }
@@ -251,6 +315,64 @@ mod tests {
             "x".to_owned(),
         );
         assert_eq!(cloned("https://gitlab.com/n/a/-/tree/dev/x"), part);
+    }
+
+    #[test]
+    fn pages_of_private_files_remember_which_repository_to_clone() {
+        let fallback = |text: &str| match address(text) {
+            Some(Address::File { repo, .. }) => {
+                let repo = repo.expect(text);
+                (repo.url, repo.branch, repo.inside)
+            }
+            other => panic!("{text}: {other:?}"),
+        };
+        let part = |url: &str| (url.to_owned(), "main".to_owned(), "x/đơn.json".to_owned());
+        assert_eq!(
+            fallback("https://github.com/a/b/blob/main/x/%C4%91%C6%A1n.json"),
+            part("https://github.com/a/b")
+        );
+        assert_eq!(
+            fallback("https://gitlab.com/n/m/a/-/blob/main/x/đơn.json"),
+            part("https://gitlab.com/n/m/a")
+        );
+        assert_eq!(
+            fallback("https://bitbucket.org/a/b/src/main/x/đơn.json"),
+            part("https://bitbucket.org/a/b")
+        );
+    }
+
+    #[test]
+    fn azure_and_bitbucket_folder_pages_are_cloned() {
+        let part = |url: &str| {
+            (
+                url.to_owned(),
+                "tinh-nang/moi".to_owned(),
+                "api/v1".to_owned(),
+            )
+        };
+        assert_eq!(
+            cloned("https://dev.azure.com/o/p/_git/r?path=/api/v1&version=GBtinh-nang/moi"),
+            part("https://dev.azure.com/o/p/_git/r")
+        );
+        assert_eq!(
+            cloned(
+                "https://o.visualstudio.com/p/_git/r?version=GBtinh-nang%2Fmoi&path=%2Fapi%2Fv1"
+            ),
+            part("https://o.visualstudio.com/p/_git/r")
+        );
+        assert_eq!(
+            cloned("https://dev.azure.com/o/p/_git/r").0,
+            "https://dev.azure.com/o/p/_git/r"
+        );
+        assert_eq!(
+            cloned("https://bitbucket.org/a/b/src/main/api/"),
+            (
+                "https://bitbucket.org/a/b".to_owned(),
+                "main".to_owned(),
+                "api".to_owned()
+            )
+        );
+        assert_eq!(cloned("https://bitbucket.org/a/b/branch/dev").1, "dev");
     }
 
     #[test]

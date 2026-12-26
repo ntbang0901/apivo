@@ -19,6 +19,8 @@ replaced: Array<CookieView>, skipped: Array<SkippedLine>, };
 
 export type AddedVaultItem = { id: string, };
 
+export type AddressText = { text: string, };
+
 export type AdoptHistory = { 
 /**
  * ID của bản nháp.
@@ -1192,7 +1194,11 @@ export type ImportRun = { path?: string,
  */
 text?: string, };
 
-export type ImportSource = { "type": "path", path: string, } | { "type": "text", text: string, } | { "type": "file", name: string, content: string, };
+export type ImportSource = { "type": "path", path: string, } | { "type": "text", text: string, 
+/**
+ * Nhánh và thư mục người dùng chọn cho địa chỉ repo, thay cho phần ghi trong địa chỉ.
+ */
+branch?: string, folder?: string, } | { "type": "file", name: string, content: string, };
 
 export type ImportVault = { path: string, password?: string, onTaken: OnTaken, };
 
@@ -1906,6 +1912,17 @@ export type Replaced = { hits: number,
 drafts: Array<ReplacedItem>, undo: Array<ReplaceUndo>, };
 
 export type ReplacedItem = { id: string, doc: Doc, };
+
+/**
+ * Phần của một địa chỉ repo mà người dùng được đổi trước khi chép.
+ */
+export type RepoAddress = { branch: string, folder: string, };
+
+export type RepoBranches = { 
+/**
+ * Nhánh được chép khi không chọn gì.
+ */
+default: string | null, branches: Array<string>, };
 
 /**
  * Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
@@ -3635,7 +3652,9 @@ export interface Api {
   'history.request': { params: HistoryId; result: SentRequest };
   'history.restore': { params: HistoryIds; result: null };
   'history.usage': { params: Nothing; result: HistoryUsage };
+  'import.address': { params: AddressText; result: RepoAddress | null };
   'import.apply': { params: ApplyImport; result: ImportDone };
+  'import.branches': { params: AddressText; result: RepoBranches };
   'import.close': { params: ImportId; result: null };
   'import.formats': { params: Nothing; result: Array<FormatInfo> };
   'import.options': { params: ChooseOptions; result: ImportFile };
