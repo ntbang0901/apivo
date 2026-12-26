@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 
 use crate::legacy::variables::{Variables, clean};
 
+mod time;
+
 /// Những gì gặp khi đổi.
 #[derive(Default)]
 pub struct Found {
@@ -66,11 +68,22 @@ fn replace(inside: &str, found: &mut Found) -> String {
             braced("time_ms")
         }
         "__time" if is_plain => {
-            let format = moment_format(first);
-            let variable = clean(&format!("time_{first}"));
-            let code = format!("require('moment')().format({})", quoted(&format));
-            set(found, &variable, &code);
-            braced(&variable)
+            let divisor = first.strip_prefix('/').filter(|number| {
+                !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit())
+            });
+            let (name, code) = match divisor {
+                Some("1000") => ("time_s".to_owned(), "String(Math.floor(Date.now() / 1000))".to_owned()),
+                Some(number) => (
+                    format!("time_ms_{number}"),
+                    format!("String(Math.floor(Date.now() / {number}))"),
+                ),
+                None => (
+                    format!("time_{first}"),
+                    format!("require('moment')().format({})", quoted(&time::moment(first))),
+                ),
+            };
+            let given = arguments.get(1).copied().unwrap_or_default();
+            assign(found, given, &name, &code)
         }
         "__Random"
             if arguments.len() >= 2
@@ -79,14 +92,9 @@ fn replace(inside: &str, found: &mut Found) -> String {
         {
             let (low, high) = (arguments[0], arguments[1]);
             let given = arguments.get(2).copied().unwrap_or_default();
-            let variable = match given {
-                "" => clean(&format!("random_{low}_{high}")),
-                given => clean(given),
-            };
             let code =
                 format!("String(Math.floor(Math.random() * ({high} - {low} + 1)) + Number({low}))");
-            set(found, &variable, &code);
-            braced(&variable)
+            assign(found, given, &format!("random_{low}_{high}"), &code)
         }
         "__RandomString" if is_plain && !first.is_empty() => {
             let letters = arguments
@@ -125,6 +133,21 @@ fn replace(inside: &str, found: &mut Found) -> String {
     }
 }
 
+/// Biến mà người viết test plan đặt tên thì request sau còn dùng, biến app tự đặt tên thì không.
+fn assign(found: &mut Found, given: &str, own: &str, code: &str) -> String {
+    if given.is_empty() {
+        let variable = clean(own);
+        set(found, &variable, code);
+        return braced(&variable);
+    }
+    let variable = clean(given);
+    let line = format!("pm.collectionVariables.set({}, {code});", quoted(&variable));
+    if !found.setup.contains(&line) {
+        found.setup.push(line);
+    }
+    braced(&variable)
+}
+
 fn set(found: &mut Found, variable: &str, code: &str) {
     let line = format!("pm.variables.set({}, {code});", quoted(variable));
     if !found.setup.contains(&line) {
@@ -134,14 +157,6 @@ fn set(found: &mut Found, variable: &str, code: &str) {
 
 fn quoted(text: &str) -> String {
     serde_json::Value::String(text.to_owned()).to_string()
-}
-
-/// Mẫu ngày giờ của Java thành mẫu của moment.
-fn moment_format(java: &str) -> String {
-    java.replace("yyyy", "YYYY")
-        .replace("yy", "YY")
-        .replace("dd", "DD")
-        .replace('\'', "")
 }
 
 /// Thêm biến cho các `__P` đã gặp.

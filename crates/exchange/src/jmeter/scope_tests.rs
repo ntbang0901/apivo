@@ -46,6 +46,54 @@ async fn an_extractor_for_the_whole_group_ignores_answers_it_cannot_read() {
     assert_eq!(targets, ["/trang", "/ma?truoc=kh%C3%B4ng", "/cuoi/7"]);
 }
 
+/// Mẫu ngày giờ của Java có chữ trong nháy, và `/1000` nghĩa là đổi ra giây.
+#[tokio::test]
+async fn times_are_written_the_way_java_formats_them() {
+    let inside = sampler(
+        "A",
+        "/a?iso=${__time(yyyy-MM-dd'T'HH:mm:ss'Z',)}&amp;giay=${__time(/1000,)}&amp;thu=${__time(EEE d MMM,)}",
+        "",
+    );
+    let bundle = testing::read("p.jmx", plan("", "", &inside).as_bytes()).unwrap();
+    let server = Server::start();
+    server.reply("/a", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let sent = server.requests()[0].target().to_owned();
+    let value = |name: &str| {
+        let found = sent
+            .split(['?', '&'])
+            .find_map(|pair| pair.strip_prefix(name));
+        found.unwrap_or_else(|| panic!("{sent}")).to_owned()
+    };
+    let iso = value("iso=");
+    assert_eq!(iso.len(), "2026-01-01T09:30:00Z".len(), "{iso}");
+    assert!(iso.ends_with('Z') && iso.as_bytes()[10] == b'T', "{iso}");
+    let seconds: u64 = value("giay=").parse().unwrap();
+    assert!(
+        (1_700_000_000..10_000_000_000).contains(&seconds),
+        "{seconds}"
+    );
+    let day = value("thu=");
+    assert!(day.starts_with(|c: char| c.is_ascii_uppercase()), "{day}");
+}
+
+/// Hàm nhận tên biến thì request sau dùng lại đúng giá trị đó.
+#[tokio::test]
+async fn a_function_result_with_a_name_is_kept_for_later_requests() {
+    let inside = sampler("A", "/a?x=${__Random(1000,999999,so)}&amp;amp;t=${__time(/1000,luc)}", "")
+        + &sampler("B", "/a?x=${so}&amp;amp;t=${luc}", "");
+    let bundle = testing::read("p.jmx", plan("", "", &inside).as_bytes()).unwrap();
+    let server = Server::start();
+    server.reply("/a", Reply::new(200));
+    server.reply("/a", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let sent = server.requests();
+    assert_eq!(sent[0].target(), sent[1].target());
+    assert!(!sent[0].target().contains('{'), "{}", sent[0].target());
+}
+
 /// Tài khoản viết trong địa chỉ thành xác thực của request.
 #[test]
 fn a_login_inside_the_address_becomes_basic_auth() {
