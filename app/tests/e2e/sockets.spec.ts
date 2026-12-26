@@ -33,7 +33,10 @@ async function fill(workspace: TestWorkspace, list: Record<string, Partial<WebSo
   const collection = await workspace.add({
     kind: 'collection',
     ...blankCollection('Kết nối'),
-    variables: [{ name: 'phong', value: 'kho', enabled: true, secret: false, description: '' }],
+    variables: [
+      { name: 'phong', value: 'kho', enabled: true, secret: false, description: '' },
+      { name: 'token', value: null, enabled: true, secret: true, description: '' },
+    ],
   });
   for (const [name, change] of Object.entries(list)) {
     await workspace.add(socket({ name, ...change }), { parent: collection });
@@ -48,6 +51,13 @@ async function openSocket(page: Page, name: string) {
   await expect(
     page.getByRole('textbox', { name: 'Tên mục' }).filter({ visible: true }),
   ).toHaveValue(name);
+}
+
+/** Sang workspace khác bằng danh sách ở thanh trên. */
+async function switchTo(page: Page, from: string, to: string) {
+  await page.getByRole('button', { name: from }).first().click();
+  await page.getByText(to, { exact: true }).first().click();
+  await expect(page.getByRole('button', { name: to }).first()).toBeVisible();
 }
 
 test('dán địa chỉ, nối, gửi tin có biến, lưu, mở lại app vẫn nối được', async ({
@@ -271,7 +281,7 @@ test('tin nhị phân, tin rỗng, tin 5 MB và chữ sai UTF-8', async ({
   await expect(shown(page, 'Nối')).toBeVisible();
 });
 
-test('đóng tab, đổi workspace thì ngắt; tải lại trang thì phiên còn nguyên', async ({
+test('đóng tab thì ngắt; tải lại trang thì phiên còn nguyên', async ({
   openApp,
   workspace,
   sockets,
@@ -294,6 +304,102 @@ test('đóng tab, đổi workspace thì ngắt; tải lại trang thì phiên c�
   await page.keyboard.press('Meta+w');
   await page.getByRole('button', { name: 'Không lưu' }).click();
   await expect.poll(() => sockets.visits[0]?.closedWith).toBe(1000);
+});
+
+test('sang workspace khác thì ngắt, dù cửa sổ khác còn mở workspace này', async ({
+  openApp,
+  workspace,
+  sockets,
+  bridge,
+}) => {
+  await bridge.call('workspace.create', { path: join(bridge.folder, 'khac'), name: 'Khác' });
+  await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo` } });
+  const page = await openApp();
+  await openSocket(page, 'Vọng lại');
+  await shown(page, 'Nối').click();
+  await expect(status(page)).toContainText('Đã nối');
+  await switchTo(page, 'Cửa hàng sách', 'Khác');
+  await expect.poll(() => sockets.visits[0]?.closedWith).toBe(1001);
+  await switchTo(page, 'Khác', 'Cửa hàng sách');
+  await expect(shown(page, 'Nối')).toBeVisible();
+  await expect(status(page)).toHaveCount(0);
+});
+
+test('token đăng nhập hết hạn lúc nối lại thì nói server từ chối', async ({
+  openApp,
+  workspace,
+  sockets,
+}) => {
+  const connection = {
+    protocols: [],
+    reconnectAttempts: 3,
+    reconnectIntervalMs: 100,
+    maxMessageMb: null,
+  };
+  await fill(workspace, { 'Hết hạn': { url: `${sockets.url}/expired`, connection } });
+  const page = await openApp();
+  await openSocket(page, 'Hết hạn');
+  await shown(page, 'Nối').click();
+  await expect(status(page)).toContainText('Chưa nối được, server trả 401');
+  await expect(messages(page)).toContainText('Chưa nối được: server không cho nối (401)');
+  expect(sockets.visits).toHaveLength(2);
+});
+
+test('server không chào lại thì nói đang ngắt, rồi vẫn ngắt', async ({
+  openApp,
+  workspace,
+  sockets,
+}) => {
+  await fill(workspace, { Lì: { url: `${sockets.url}/stubborn` } });
+  const page = await openApp();
+  await openSocket(page, 'Lì');
+  await shown(page, 'Nối').click();
+  await expect(status(page)).toContainText('Đã nối');
+  await shown(page, 'Ngắt').click();
+  await expect(status(page)).toContainText('Đang ngắt…');
+  await expect(status(page)).toContainText('Đã ngắt', { timeout: 10_000 });
+});
+
+test('câu hỏi trong địa chỉ chỉ hỏi lúc nối, tin gửi sau dùng lại câu trả lời', async ({
+  openApp,
+  workspace,
+  sockets,
+}) => {
+  const message = { type: 'text' as const, text: 'mã {{?Mã}}' };
+  await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo?ma={{?Mã}}`, message } });
+  const page = await openApp();
+  await openSocket(page, 'Vọng lại');
+  await shown(page, 'Nối rồi gửi').click();
+  await page.getByRole('dialog').getByRole('textbox').fill('12');
+  await page.keyboard.press('Enter');
+  await expect(messages(page).getByRole('option').first()).toContainText('mã 12');
+  await shown(page, 'Gửi').click();
+  await expect(messages(page).getByRole('option')).toHaveCount(5);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('biến bí mật trong địa chỉ được che ở mọi chỗ hiện địa chỉ', async ({
+  openApp,
+  workspace,
+  sockets,
+}) => {
+  const token = ['ma', 'vao', 'cua', '9753'].join('-');
+  const collection = await fill(workspace, {
+    'Vọng lại': { url: `${sockets.url}/echo?token={{token}}` },
+  });
+  await workspace.call('variables.set', {
+    scope: collection,
+    name: 'token',
+    value: token,
+    secret: true,
+  });
+  const page = await openApp();
+  await openSocket(page, 'Vọng lại');
+  await shown(page, 'Nối').click();
+  await expect(status(page)).toContainText('/echo?token=****');
+  await expect(messages(page)).toContainText('/echo?token=****');
+  await page.getByRole('tab', { name: 'Bắt tay' }).click();
+  await expect(page.locator('body')).not.toContainText(token);
 });
 
 test('giá trị trong két chỉ tới máy được phép, và không nằm ở file nào', async ({

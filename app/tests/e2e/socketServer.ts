@@ -139,6 +139,10 @@ export async function startSocketServer(): Promise<SocketServer> {
     }
     if (pathname === '/redirect') return refuse(socket, '302 Found\r\nLocation: /echo');
     if (pathname === '/silent') return;
+    // Phiên làm việc hết hạn: lần đầu nối được rồi bị cắt, từ lần sau thì bị từ chối.
+    if (pathname === '/expired' && visits.filter(({ path }) => path === pathname).length > 1) {
+      return refuse(socket, '401 Unauthorized', '{"lỗi":"phiên hết hạn"}');
+    }
 
     accept(request, socket, asked);
     const send = (kind: number, payload: string | Buffer) =>
@@ -146,6 +150,8 @@ export async function startSocketServer(): Promise<SocketServer> {
     socket.on(
       'data',
       reader((kind, payload) => {
+        // Server lì: không đáp gì, kể cả lời chào đóng.
+        if (pathname === '/stubborn') return;
         if (kind === CLOSE) {
           visit.closedWith = payload.length >= 2 ? payload.readUInt16BE(0) : 1005;
           socket.end(frame(CLOSE, payload));
@@ -156,7 +162,7 @@ export async function startSocketServer(): Promise<SocketServer> {
     );
 
     if (pathname === '/headers') send(TEXT, JSON.stringify(request.headers));
-    if (pathname === '/cut') setTimeout(() => socket.destroy(), 150);
+    if (pathname === '/cut' || pathname === '/expired') setTimeout(() => socket.destroy(), 150);
     if (pathname === '/close') {
       const code = Number(searchParams.get('code') ?? 1000);
       socket.write(closing(code, searchParams.get('reason') ?? ''));
