@@ -90,6 +90,15 @@ describe('bảng tìm nhanh', () => {
     await vi.waitFor(() => expect(tree).toHaveFocus());
   });
 
+  it('mở lúc chưa bấm vào đâu thì đóng lại không nhảy sang nút nào', async () => {
+    render(<button type="button">Trang chủ</button>);
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
+    // Base UI trả con trỏ ở khung hình kế tiếp.
+    await new Promise((done) => setTimeout(done, 50));
+    expect(document.body).toHaveFocus();
+  });
+
   it('tìm được cả request, lệnh và trang cài đặt, gõ không dấu cũng được', async () => {
     await type('gui');
     expect(names()).toEqual([

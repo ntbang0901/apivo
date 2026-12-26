@@ -70,7 +70,11 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
   );
   const entry = entries[current];
   // Ô tìm tự nhận con trỏ sớm hơn lúc Base UI ghi lại chỗ cũ, nên phải tự nhớ chỗ để quay về.
-  const [before] = useState(() => document.activeElement);
+  const [before] = useState(() => {
+    const { activeElement, body } = document;
+    // Trả về `body` thì Base UI đưa con trỏ tới nút đầu tiên của cả trang.
+    return activeElement === body ? null : activeElement;
+  });
 
   const change = (next: string) => {
     setQuery(next);
@@ -116,7 +120,7 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
           className={styles.popup}
           aria-label={t('Tìm nhanh')}
           initialFocus={input}
-          finalFocus={() => (before instanceof HTMLElement && before.isConnected ? before : true)}
+          finalFocus={() => (before instanceof HTMLElement && before.isConnected ? before : false)}
         >
           <div className={styles.search}>
             <Search size={16} aria-hidden />
