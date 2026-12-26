@@ -14,7 +14,7 @@ use std::{
 };
 
 use bytes::Bytes;
-use http_body_util::{BodyExt, Limited};
+use http_body_util::{BodyExt, LengthLimitError, Limited};
 use hyper::{
     Request, Response,
     body::{Body, Frame, Incoming as Received, SizeHint},
@@ -227,8 +227,8 @@ impl Shared {
 }
 
 async fn accept(listener: TcpListener, shared: Arc<Shared>, mut stopped: watch::Receiver<bool>) {
-    let mut server = auto::Builder::new(TokioExecutor::new());
-    server.http1().half_close(true);
+    // Không bật `half_close`: bên gọi đóng đầu gửi là đã bỏ cuộc, kết nối đang bị treo phải được dọn.
+    let server = auto::Builder::new(TokioExecutor::new());
     let graceful = GracefulShutdown::new();
     let mut connections = JoinSet::new();
     loop {
@@ -317,25 +317,30 @@ impl Body for Out {
     }
 }
 
-async fn receive(request: Request<Received>) -> Result<Incoming, Infallible> {
+/// `true` đi kèm khi body lớn quá mức đọc nên bị bỏ.
+async fn receive(request: Request<Received>) -> Result<(Incoming, bool), Infallible> {
     let (head, body) = request.into_parts();
     let headers = head.headers.iter().map(|(name, value)| {
         let value = String::from_utf8_lossy(value.as_bytes()).into_owned();
         (name.as_str().to_owned(), value)
     });
     let body = Limited::new(body, LARGEST_BODY).collect().await;
-    Ok(Incoming {
+    let is_dropped = body
+        .as_ref()
+        .is_err_and(|error| error.is::<LengthLimitError>());
+    let call = Incoming {
         method: head.method.as_str().to_owned(),
         path: head.uri.path().to_owned(),
         query: head.uri.query().map(str::to_owned),
         headers: headers.collect(),
         body: body.map(|whole| whole.to_bytes()).unwrap_or_default(),
-    })
+    };
+    Ok((call, is_dropped))
 }
 
 async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Response<Out>, Closed> {
     let started = Instant::now();
-    let Ok(call) = receive(request).await;
+    let Ok((call, is_body_dropped)) = receive(request).await;
     if (call.path == PING || call.path == STOP)
         && call.header(TOKEN_HEADER) == Some(shared.options.token.as_str())
     {
@@ -348,6 +353,12 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
     }
     let seq = shared.seq.fetch_add(1, Ordering::Relaxed) + 1;
     let (mut reply, kind, scenario, fault) = decide(&shared, &call).await;
+    if is_body_dropped {
+        let megabytes = LARGEST_BODY >> 20;
+        reply.why.notes.push(format!(
+            "body của lời gọi lớn hơn {megabytes} MB nên mock không đọc"
+        ));
+    }
     let plan = shared.plan();
     if plan.cors {
         reply.headers.extend(cors::headers(&call));

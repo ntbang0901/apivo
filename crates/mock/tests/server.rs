@@ -257,6 +257,63 @@ async fn stopping_does_not_wait_for_calls_left_hanging() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_caller_who_gives_up_on_a_hanging_call_is_let_go() {
+    let shop = with_faults(MockFaults {
+        end: Some(FaultEnd::Hang),
+        ..MockFaults::default()
+    });
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    live.use_scenario("loi", None);
+    let mut stream = TcpStream::connect(("127.0.0.1", live.port()))
+        .await
+        .unwrap();
+    stream
+        .write_all(b"GET /a HTTP/1.1\r\nHost: x\r\n\r\n")
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    // Bên gọi hết giờ và đóng đầu gửi: mock phải bỏ kết nối, không giữ nó tới lúc dừng.
+    stream.shutdown().await.unwrap();
+    let mut answer = vec![];
+    let closed = stream.read_to_end(&mut answer);
+    let closed = tokio::time::timeout(Duration::from_secs(5), closed).await;
+    assert!(closed.is_ok(), "mock còn giữ kết nối đã bỏ");
+    assert!(answer.is_empty(), "{answer:?}");
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_body_too_large_to_read_is_mentioned_in_the_log() {
+    let (live, heard) = start(shop().plan(), PortChoice::Any).await;
+    let large = "a".repeat((32 << 20) + 1);
+    send(live.port(), "POST /b", &[], &large).await;
+    let call = heard.0.lock().unwrap()[0].clone();
+    let notes = call.detail.unwrap().notes;
+    assert!(notes.iter().any(|note| note.contains("32 MB")), "{notes:?}");
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mock_too_busy_to_answer_a_ping_stays_listed() {
+    // Cổng nhận kết nối mà chưa trả lời, như một mock trên máy đang quá tải.
+    let slow = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let entry = running::Running {
+        mock: "m".into(),
+        name: "Chậm".into(),
+        workspace: data.path().to_owned(),
+        port: slow.local_addr().unwrap().port(),
+        token: "chia-khoa-thu".into(),
+        pid: std::process::id(),
+    };
+    let listed = running::list_in(data.path(), &entry).unwrap();
+    assert!(running::all(data.path()).await.is_empty());
+    let file = data.path().join(format!("running/{}.json", entry.port));
+    assert!(file.exists(), "mock còn sống không được bị xóa khỏi sổ");
+    drop(listed);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_hundred_callers_at_once_are_all_answered() {
     let (live, _) = start(shop().plan(), PortChoice::Any).await;
     let port = live.port();

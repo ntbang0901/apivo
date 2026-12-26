@@ -64,8 +64,17 @@ pub fn list_in(data: &Path, running: &Running) -> io::Result<Listed> {
     Ok(Listed(path))
 }
 
-/// Gửi một trong hai lời gọi dành riêng, và đọc ID mock trả lời.
-async fn ask(running: &Running, path: &str) -> Option<String> {
+enum Asked {
+    /// ID mock trả lời.
+    Mock(String),
+    /// Không ai nghe, hoặc chương trình khác đã lấy cổng.
+    Gone,
+    /// Chưa kịp trả lời, ví dụ máy đang quá tải.
+    Silent,
+}
+
+/// Gửi một trong hai lời gọi dành riêng.
+async fn ask(running: &Running, path: &str) -> Asked {
     let work = async {
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, running.port))
             .await
@@ -82,10 +91,15 @@ async fn ask(running: &Running, path: &str) -> Option<String> {
         let value: serde_json::Value = serde_json::from_str(body.trim()).ok()?;
         value["mock"].as_str().map(str::to_owned)
     };
-    timeout(ANSWER_WITHIN, work).await.ok()?
+    match timeout(ANSWER_WITHIN, work).await {
+        Ok(Some(mock)) => Asked::Mock(mock),
+        Ok(None) => Asked::Gone,
+        Err(_) => Asked::Silent,
+    }
 }
 
 /// Những mock còn trả lời. Dòng của chương trình đã chết thì bị dọn.
+/// Mock chỉ chậm trả lời thì vắng mặt lần này nhưng vẫn còn trong sổ.
 pub async fn all(data: &Path) -> Vec<Running> {
     let Ok(entries) = fs::read_dir(folder(data)) else {
         return vec![];
@@ -97,10 +111,12 @@ pub async fn all(data: &Path) -> Vec<Running> {
         else {
             continue;
         };
-        if ask(&running, PING).await.as_ref() == Some(&running.mock) {
-            live.push(running);
-        } else {
-            let _ = fs::remove_file(entry.path());
+        match ask(&running, PING).await {
+            Asked::Mock(mock) if mock == running.mock => live.push(running),
+            Asked::Silent => {}
+            _ => {
+                let _ = fs::remove_file(entry.path());
+            }
         }
     }
     live.sort_by_key(|one| one.port);
@@ -109,5 +125,5 @@ pub async fn all(data: &Path) -> Vec<Running> {
 
 /// Xin chương trình đang chạy mock đó dừng nó. `false` khi không ai trả lời.
 pub async fn ask_to_stop(running: &Running) -> bool {
-    ask(running, STOP).await.is_some()
+    matches!(ask(running, STOP).await, Asked::Mock(_))
 }
