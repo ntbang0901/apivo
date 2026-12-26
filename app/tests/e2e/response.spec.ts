@@ -41,19 +41,38 @@ test('biến còn thiếu khai báo được ngay rồi gửi lại', async ({ o
   await expect(button(page, 'Khai báo ten_sach')).toHaveCount(0);
 });
 
+test('thẻ trạng thái dùng được chỉ bằng bàn phím và không che chỗ vừa mở', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await sendNew(page, `${server.url}/khong-co`);
+  const status = page.getByRole('button', { name: /^404/ });
+  await expect(status).toBeVisible();
+  await page.getByRole('tablist', { name: 'Các mục của response' }).getByRole('tab').last().focus();
+  await page.keyboard.press('Tab');
+  const card = page.getByRole('dialog', { name: 'Mã trạng thái' });
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(card.getByRole('button', { name: 'Mở Params' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(card).toHaveCount(0);
+  await expect(status).toBeFocused();
+});
+
 test('token còn thiếu khai báo xong dùng được mà không nằm trong file nào', async ({
   openApp,
   server,
   bridge,
 }) => {
   const page = await openApp();
-  await sendNew(page, `${server.url}/echo?ma={{api_token}}`);
+  await sendNew(page, `${server.url}/books?ma={{api_token}}`);
   await button(page, 'Khai báo api_token').click();
   await expect(page.getByRole('checkbox', { name: 'Giữ bí mật' })).toBeChecked();
   await page.keyboard.insertText('gia-tri-rat-kin');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Gửi lại' }).click();
-  await expect.poll(() => server.received.at(-1)?.path).toBe('/echo?ma=gia-tri-rat-kin');
+  await expect.poll(() => server.received.at(-1)?.path).toBe('/books?ma=gia-tri-rat-kin');
 
   const names = await readdir(bridge.folder, { recursive: true, withFileTypes: true });
   const files = names.filter((entry) => entry.isFile());
