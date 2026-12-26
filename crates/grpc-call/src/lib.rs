@@ -1,0 +1,52 @@
+//! Gọi gRPC thật trên kết nối HTTP/2 của app. Phần giao thức thuần ở `s1post-grpc`; biến, két và
+//! xác thực do engine lo rồi đưa vào qua [`Caller`].
+
+mod address;
+mod call;
+mod head;
+mod pump;
+mod reflect;
+mod view;
+mod wire;
+
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use s1post_grpc::Schema;
+use s1post_runner::call::{Answer, Call, CallError, Caller};
+
+pub use address::{Address, Reading, read as read_address};
+pub use head::{Head, build as build_head, is_reserved};
+pub use reflect::{ReflectFailure, reflect};
+pub use view::{ClosedBy, Detail, Hint, Outcome};
+pub use wire::{ConnectError, NEEDS_TLS, NOT_TLS, WEB_PAGE};
+
+/// Định nghĩa của một request, do nơi gọi giữ: file `.proto` của người dùng hay bản đã hỏi server.
+pub trait Schemas: Send + Sync {
+    /// `None` thì lời gọi tự hỏi server ở `origin`. Lỗi là câu cho người dùng đọc.
+    fn find(&self, origin: &str) -> Result<Option<Arc<Schema>>, String>;
+
+    /// Cất mô tả vừa hỏi được từ server ở `origin`.
+    fn keep(&self, origin: &str, files: &[Vec<u8>]);
+}
+
+pub struct GrpcCaller {
+    schemas: Arc<dyn Schemas>,
+}
+
+impl GrpcCaller {
+    pub fn new(schemas: Arc<dyn Schemas>) -> Self {
+        Self { schemas }
+    }
+}
+
+#[async_trait]
+impl Caller for GrpcCaller {
+    fn kind(&self) -> &'static str {
+        "grpc"
+    }
+
+    async fn call(&self, call: Call) -> Result<Answer, CallError> {
+        call::run(self.schemas.as_ref(), call).await
+    }
+}
