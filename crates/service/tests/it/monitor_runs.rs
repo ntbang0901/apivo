@@ -127,7 +127,10 @@ async fn a_scheduled_run_goes_through_the_proxy_set_in_the_app() {
 async fn a_scheduled_run_sends_the_way_its_monitor_says() {
     let server = Server::start();
     server.reply("/hong", Reply::new(500));
-    server.reply("/doi", Reply::new(302).header("Location", server.url("/noi-moi")));
+    server.reply(
+        "/doi",
+        Reply::new(302).header("Location", server.url("/noi-moi")),
+    );
     server.reply("/cham", Reply::text("xong").delay(Duration::from_secs(5)));
     let bench = Bench::new().await;
 
