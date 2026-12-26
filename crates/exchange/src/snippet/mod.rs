@@ -6,9 +6,16 @@
 mod code;
 mod form;
 mod http;
+mod javascript;
+mod node;
 mod option;
+mod php;
+mod powershell;
+mod python;
 mod quote;
+mod r;
 mod request;
+mod ruby;
 mod shell;
 
 use serde::Serialize;
@@ -113,6 +120,25 @@ static TARGETS: &[&Target] = &[
     &shell::wget::TARGET,
     &shell::s1post::TARGET,
     &http::TARGET,
+    &javascript::fetch::TARGET,
+    &javascript::jquery::TARGET,
+    &javascript::xhr::TARGET,
+    &node::axios::TARGET,
+    &node::fetch::TARGET,
+    &node::https::TARGET,
+    &node::request::TARGET,
+    &node::unirest::TARGET,
+    &php::curl::TARGET,
+    &php::guzzle::TARGET,
+    &php::request2::TARGET,
+    &php::pecl::TARGET,
+    &powershell::TARGET,
+    &python::requests::TARGET,
+    &python::http_client::TARGET,
+    &python::httpx::TARGET,
+    &r::httr::TARGET,
+    &r::rcurl::TARGET,
+    &ruby::TARGET,
 ];
 
 pub fn targets() -> &'static [&'static Target] {

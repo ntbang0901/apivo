@@ -1,0 +1,159 @@
+=== get
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'GET');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+
+$response = $request->send();
+echo $response->getBody();
+=== headers
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('{{base}}/users/{{id}}', 'GET');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setHeader('X-Tag', 'một, it\'s "two"');
+$request->setHeader('X-Empty', '');
+$request->setHeader('Authorization', 'Bearer {{token}}');
+
+$response = $request->send();
+echo $response->getBody();
+=== json
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'POST');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setHeader('Content-Type', 'application/json');
+$request->setBody('{
+  "tên": "Bún \'chả\' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\\\ \\n"
+}');
+
+$response = $request->send();
+echo $response->getBody();
+=== form
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'POST');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setHeader('Content-Type', 'application/x-www-form-urlencoded');
+$request->setBody('m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=');
+
+$response = $request->send();
+echo $response->getBody();
+=== multipart
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'POST');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setHeader('Content-Type', 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz');
+$request->setBody("------s1postForm8fK2pQx7Lz\r\n" .
+    "Content-Disposition: form-data; name=\"tên\"\r\n" .
+    "\r\n" .
+    "Nguyễn; \"An\"\r\n" .
+    "------s1postForm8fK2pQx7Lz\r\n" .
+    "Content-Disposition: form-data; name=\"json\"\r\n" .
+    "Content-Type: application/json\r\n" .
+    "\r\n" .
+    "{\"a\": 1}\r\n" .
+    "------s1postForm8fK2pQx7Lz\r\n" .
+    "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" .
+    "Content-Type: image/png\r\n" .
+    "\r\n" .
+    file_get_contents('ảnh/con mèo.png') .
+    "\r\n" .
+    "------s1postForm8fK2pQx7Lz--\r\n");
+
+$response = $request->send();
+echo $response->getBody();
+=== file
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'PUT');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setHeader('Content-Type', 'application/octet-stream');
+$request->setBody('dữ liệu/a.bin', true);
+
+$response = $request->send();
+echo $response->getBody();
+=== login and limits
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'DELETE');
+$request->setConfig([
+    'follow_redirects' => false,
+    'timeout' => 2,
+    'ssl_verify_peer' => false,
+    'ssl_verify_host' => false
+]);
+$request->setAuth('an', 'mật\'khẩu', HTTP_Request2::AUTH_BASIC);
+
+$response = $request->send();
+echo $response->getBody();
+--- Http2
+=== header letters
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'GET');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setHeader('X-Tên', 'Phở {{món}}');
+$request->setHeader('X-Hai', '{{món}}');
+
+$response = $request->send();
+echo $response->getBody();
+=== own method
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'PURGE');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setBody('xin chào');
+
+$response = $request->send();
+echo $response->getBody();
+=== login digest
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'GET');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setAuth('an', '{{password}}', HTTP_Request2::AUTH_DIGEST);
+
+$response = $request->send();
+echo $response->getBody();

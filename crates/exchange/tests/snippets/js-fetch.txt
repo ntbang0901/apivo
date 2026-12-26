@@ -1,0 +1,128 @@
+=== get
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+=== headers
+async function main() {
+  const response = await fetch('{{base}}/users/{{id}}', {
+    headers: {
+      'X-Tag': 'một, it\'s "two"',
+      'X-Empty': '',
+      'Authorization': 'Bearer {{token}}'
+    }
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+--- HeaderLetters
+=== json
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: `{
+  "tên": "Bún 'chả' \`Hà Nội\` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "\${a} #{b} %s \\\\ \\n"
+}`
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+=== form
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams([
+      ['món', 'phở & bún'],
+      ['món', '@chè=1'],
+      ['khóa', '{{token}}'],
+      ['', '']
+    ])
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+=== multipart
+const { files } = document.querySelector('input[type="file"]');
+const form = new FormData();
+form.append('tên', 'Nguyễn; "An"');
+form.append('json', '{"a": 1}');
+form.append('ảnh', files[0], 'con mèo.png');
+
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+    method: 'POST',
+    body: form
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+--- PickFile
+--- PartDetails
+=== file
+const { files } = document.querySelector('input[type="file"]');
+
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/octet-stream'
+    },
+    body: files[0]
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+--- PickFile
+=== login and limits
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+    method: 'DELETE',
+    headers: {
+      'Authorization': 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode('an:mật\'khẩu')))
+    },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(1500)
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+--- Insecure
+=== header letters
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+    headers: {
+      'X-Tên': 'Phở {{món}}',
+      'X-Hai': '{{món}}'
+    }
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+--- HeaderLetters
+=== own method
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+    method: 'PURGE',
+    body: 'xin chào'
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);

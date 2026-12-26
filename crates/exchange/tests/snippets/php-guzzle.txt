@@ -1,0 +1,148 @@
+=== get
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== headers
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('GET', '{{base}}/users/{{id}}', [
+    'headers' => [
+        'X-Tag' => 'một, it\'s "two"',
+        'X-Empty' => '',
+        'Authorization' => 'Bearer {{token}}'
+    ],
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== json
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'headers' => [
+        'Content-Type' => 'application/json'
+    ],
+    'body' => '{
+  "tên": "Bún \'chả\' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\\\ \\n"
+}',
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== form
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'headers' => [
+        'Content-Type' => 'application/x-www-form-urlencoded'
+    ],
+    'body' => 'm%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=',
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== multipart
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'multipart' => [
+        ['name' => 'tên', 'contents' => 'Nguyễn; "An"'],
+        ['name' => 'json', 'contents' => '{"a": 1}', 'headers' => ['Content-Type' => 'application/json']],
+        ['name' => 'ảnh', 'contents' => fopen('ảnh/con mèo.png', 'r'), 'filename' => 'con mèo.png', 'headers' => ['Content-Type' => 'image/png']]
+    ],
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== file
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('PUT', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'headers' => [
+        'Content-Type' => 'application/octet-stream'
+    ],
+    'body' => file_get_contents('dữ liệu/a.bin'),
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== login and limits
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('DELETE', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'auth' => ['an', 'mật\'khẩu'],
+    'allow_redirects' => false,
+    'timeout' => 1.5,
+    'verify' => false,
+    'version' => 2.0,
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== header letters
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'headers' => [
+        'X-Tên' => 'Phở {{món}}',
+        'X-Hai' => '{{món}}'
+    ],
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== own method
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('PURGE', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'body' => 'xin chào',
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== login digest
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'auth' => ['an', '{{password}}', 'digest'],
+    'http_errors' => false,
+]);
+echo $response->getBody();
+=== login ntlm
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'auth' => ['an', '{{password}}', 'ntlm'],
+    'http_errors' => false,
+]);
+echo $response->getBody();

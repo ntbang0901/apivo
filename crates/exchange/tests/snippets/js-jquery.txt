@@ -1,0 +1,123 @@
+=== get
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'GET',
+  dataType: 'text'
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+=== headers
+$.ajax({
+  url: '{{base}}/users/{{id}}',
+  method: 'GET',
+  dataType: 'text',
+  headers: {
+    'X-Tag': 'một, it\'s "two"',
+    'X-Empty': '',
+    'Authorization': 'Bearer {{token}}'
+  }
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+--- HeaderLetters
+=== json
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'POST',
+  dataType: 'text',
+  contentType: 'application/json',
+  data: `{
+  "tên": "Bún 'chả' \`Hà Nội\` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "\${a} #{b} %s \\\\ \\n"
+}`,
+  processData: false
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+=== form
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'POST',
+  dataType: 'text',
+  contentType: 'application/x-www-form-urlencoded',
+  data: [
+    { name: 'món', value: 'phở & bún' },
+    { name: 'món', value: '@chè=1' },
+    { name: 'khóa', value: '{{token}}' },
+    { name: '', value: '' }
+  ]
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+=== multipart
+const { files } = document.querySelector('input[type="file"]');
+const form = new FormData();
+form.append('tên', 'Nguyễn; "An"');
+form.append('json', '{"a": 1}');
+form.append('ảnh', files[0], 'con mèo.png');
+
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'POST',
+  dataType: 'text',
+  contentType: false,
+  data: form,
+  processData: false
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+--- PickFile
+--- PartDetails
+=== file
+const { files } = document.querySelector('input[type="file"]');
+
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'PUT',
+  dataType: 'text',
+  contentType: 'application/octet-stream',
+  data: files[0],
+  processData: false
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+--- PickFile
+=== login and limits
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'DELETE',
+  dataType: 'text',
+  headers: {
+    'Authorization': 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode('an:mật\'khẩu')))
+  },
+  timeout: 1500
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+--- AlwaysRedirects
+--- Insecure
+=== header letters
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'GET',
+  dataType: 'text',
+  headers: {
+    'X-Tên': 'Phở {{món}}',
+    'X-Hai': '{{món}}'
+  }
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+--- HeaderLetters
+=== own method
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'PURGE',
+  dataType: 'text',
+  contentType: false,
+  data: 'xin chào',
+  processData: false
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));

@@ -1,0 +1,266 @@
+=== get
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== headers
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => '{{base}}/users/{{id}}',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'X-Tag: một',
+        'X-Tag: it\'s "two"',
+        'X-Empty;',
+        'Authorization: Bearer {{token}}'
+    ],
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== json
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/json'
+    ],
+    CURLOPT_POSTFIELDS => '{
+  "tên": "Bún \'chả\' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\\\ \\n"
+}',
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== form
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POSTFIELDS => 'm%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=',
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== multipart
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    ],
+    CURLOPT_POSTFIELDS => "------s1postForm8fK2pQx7Lz\r\n" .
+        "Content-Disposition: form-data; name=\"tên\"\r\n" .
+        "\r\n" .
+        "Nguyễn; \"An\"\r\n" .
+        "------s1postForm8fK2pQx7Lz\r\n" .
+        "Content-Disposition: form-data; name=\"json\"\r\n" .
+        "Content-Type: application/json\r\n" .
+        "\r\n" .
+        "{\"a\": 1}\r\n" .
+        "------s1postForm8fK2pQx7Lz\r\n" .
+        "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" .
+        "Content-Type: image/png\r\n" .
+        "\r\n" .
+        file_get_contents('ảnh/con mèo.png') .
+        "\r\n" .
+        "------s1postForm8fK2pQx7Lz--\r\n",
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== file
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'PUT',
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/octet-stream'
+    ],
+    CURLOPT_POSTFIELDS => file_get_contents('dữ liệu/a.bin'),
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== login and limits
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'DELETE',
+    CURLOPT_USERPWD => 'an:mật\'khẩu',
+    CURLOPT_TIMEOUT_MS => 1500,
+    CURLOPT_SSL_VERIFYPEER => false,
+    CURLOPT_SSL_VERIFYHOST => 0,
+    CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_2TLS,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== header letters
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'X-Tên: Phở {{món}}',
+        'X-Hai: {{món}}'
+    ],
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== own method
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'PURGE',
+    CURLOPT_HTTPHEADER => [
+        'Content-Type:'
+    ],
+    CURLOPT_POSTFIELDS => 'xin chào',
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== login digest
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPAUTH => CURLAUTH_DIGEST,
+    CURLOPT_USERPWD => 'an:{{password}}',
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== login ntlm
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPAUTH => CURLAUTH_NTLM,
+    CURLOPT_USERPWD => 'an:{{password}}',
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;
+=== login awsv4
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_AWS_SIGV4 => 'aws:amz:ap-southeast-1:s3',
+    CURLOPT_USERPWD => '{{access}}:{{secret}}',
+    CURLOPT_HTTPHEADER => [
+        'X-Amz-Security-Token: {{session}}'
+    ],
+    CURLOPT_FOLLOWLOCATION => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+curl_close($curl);
+echo $response;

@@ -1,0 +1,100 @@
+=== get
+$response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
+    -Method 'GET'
+$response.Content
+=== headers
+$headers = @{
+    'X-Tag' = 'một, it''s "two"'
+    'X-Empty' = ''
+    'Authorization' = 'Bearer {{token}}'
+}
+
+$response = Invoke-WebRequest -Uri '{{base}}/users/{{id}}' `
+    -Method 'GET' `
+    -Headers $headers
+$response.Content
+--- HeaderLetters
+=== json
+$body = [Text.Encoding]::UTF8.GetBytes('{
+  "tên": "Bún ''chả'' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\ \n"
+}')
+
+$response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
+    -Method 'POST' `
+    -Body $body `
+    -ContentType 'application/json'
+$response.Content
+=== form
+$body = [Text.Encoding]::UTF8.GetBytes('m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=')
+
+$response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
+    -Method 'POST' `
+    -Body $body `
+    -ContentType 'application/x-www-form-urlencoded'
+$response.Content
+=== multipart
+$body = [IO.MemoryStream]::new()
+$part = [Text.Encoding]::UTF8.GetBytes("------s1postForm8fK2pQx7Lz`r`n" +
+    "Content-Disposition: form-data; name=""tên""`r`n" +
+    "`r`n" +
+    "Nguyễn; ""An""`r`n" +
+    "------s1postForm8fK2pQx7Lz`r`n" +
+    "Content-Disposition: form-data; name=""json""`r`n" +
+    "Content-Type: application/json`r`n" +
+    "`r`n" +
+    "{""a"": 1}`r`n" +
+    "------s1postForm8fK2pQx7Lz`r`n" +
+    "Content-Disposition: form-data; name=""ảnh""; filename=""con mèo.png""`r`n" +
+    "Content-Type: image/png`r`n" +
+    "`r`n")
+$body.Write($part, 0, $part.Length)
+$part = [IO.File]::ReadAllBytes((Resolve-Path 'ảnh/con mèo.png'))
+$body.Write($part, 0, $part.Length)
+$part = [Text.Encoding]::UTF8.GetBytes("`r`n" +
+    "------s1postForm8fK2pQx7Lz--`r`n")
+$body.Write($part, 0, $part.Length)
+
+$response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
+    -Method 'POST' `
+    -Body $body.ToArray() `
+    -ContentType 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+$response.Content
+=== file
+$response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
+    -Method 'PUT' `
+    -InFile 'dữ liệu/a.bin' `
+    -ContentType 'application/octet-stream'
+$response.Content
+=== login and limits
+$headers = @{
+    'Authorization' = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('an:mật''khẩu'))
+}
+
+$response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
+    -Method 'DELETE' `
+    -Headers $headers `
+    -MaximumRedirection 0 `
+    -TimeoutSec 2 `
+    -SkipCertificateCheck `
+    -HttpVersion 2.0
+$response.Content
+=== header letters
+$headers = @{
+    'X-Tên' = 'Phở {{món}}'
+    'X-Hai' = '{{món}}'
+}
+
+$response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
+    -Method 'GET' `
+    -Headers $headers
+$response.Content
+--- HeaderLetters
+=== own method
+$body = [Text.Encoding]::UTF8.GetBytes('xin chào')
+
+$response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
+    -CustomMethod 'PURGE' `
+    -Body $body
+$response.Content

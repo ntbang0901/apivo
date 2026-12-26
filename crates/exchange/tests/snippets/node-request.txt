@@ -1,0 +1,146 @@
+=== get
+const request = require('request');
+
+request({
+  method: 'GET',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+=== headers
+const request = require('request');
+
+request({
+  method: 'GET',
+  url: '{{base}}/users/{{id}}',
+  headers: {
+    'X-Tag': 'một, it\'s "two"',
+    'X-Empty': '',
+    'Authorization': 'Bearer {{token}}'
+  }
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+--- HeaderLetters
+=== json
+const request = require('request');
+
+request({
+  method: 'POST',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: `{
+  "tên": "Bún 'chả' \`Hà Nội\` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "\${a} #{b} %s \\\\ \\n"
+}`
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+=== form
+const request = require('request');
+
+request({
+  method: 'POST',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  headers: {
+    'Content-Type': 'application/x-www-form-urlencoded'
+  },
+  body: new URLSearchParams([
+    ['món', 'phở & bún'],
+    ['món', '@chè=1'],
+    ['khóa', '{{token}}'],
+    ['', '']
+  ]).toString()
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+=== multipart
+const request = require('request');
+const fs = require('fs');
+
+request({
+  method: 'POST',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  formData: {
+    'tên': 'Nguyễn; "An"',
+    'json': { value: '{"a": 1}', options: { contentType: 'application/json' } },
+    'ảnh': { value: fs.createReadStream('ảnh/con mèo.png'), options: { filename: 'con mèo.png', contentType: 'image/png' } }
+  }
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+=== file
+const request = require('request');
+const fs = require('fs');
+
+request({
+  method: 'PUT',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  headers: {
+    'Content-Type': 'application/octet-stream'
+  },
+  body: fs.readFileSync('dữ liệu/a.bin')
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+=== login and limits
+const request = require('request');
+
+request({
+  method: 'DELETE',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  auth: { user: 'an', pass: 'mật\'khẩu' },
+  followRedirect: false,
+  timeout: 1500,
+  strictSSL: false
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+--- Http2
+=== header letters
+const request = require('request');
+
+request({
+  method: 'GET',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  headers: {
+    'X-Tên': 'Phở {{món}}',
+    'X-Hai': '{{món}}'
+  }
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+--- HeaderLetters
+=== own method
+const request = require('request');
+
+request({
+  method: 'PURGE',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  body: 'xin chào'
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
+=== login digest
+const request = require('request');
+
+request({
+  method: 'GET',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  auth: { user: 'an', pass: '{{password}}', sendImmediately: false }
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});

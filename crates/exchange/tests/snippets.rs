@@ -5,7 +5,7 @@
 use std::{fs, path::PathBuf};
 
 use s1post_exchange::snippet::{
-    Login, PartContent, SnippetBody, SnippetPart, SnippetRequest, target, targets,
+    Gap, Login, PartContent, SnippetBody, SnippetPart, SnippetRequest, target, targets,
 };
 use serde_json::{Map, Value, json};
 
@@ -260,4 +260,25 @@ fn the_user_can_override_redirects_the_time_limit_and_spaces_in_the_body() {
     assert!(!shown.contains("--location"), "{shown}");
     assert!(shown.contains("--max-time 2.5"), "{shown}");
     assert!(shown.contains("--data-raw 'x'"), "{shown}");
+}
+
+#[test]
+fn indentation_follows_the_choice() {
+    let Value::Object(values) = json!({ "indentType": "tab", "indentCount": 1 }) else {
+        panic!()
+    };
+    let code = target("node-https").unwrap().write(&base(), &values).code;
+    assert!(code.contains("\n\tmethod: 'GET'"), "{code}");
+}
+
+#[test]
+fn what_a_library_cannot_do_is_reported() {
+    let request = SnippetRequest {
+        verify_tls: false,
+        ..base()
+    };
+    let gaps = |id: &str| target(id).unwrap().write(&request, &Map::new()).gaps;
+    assert_eq!(gaps("js-fetch"), [Gap::Insecure]);
+    assert_eq!(gaps("python-http-client"), [Gap::Redirects]);
+    assert_eq!(gaps("curl"), []);
 }

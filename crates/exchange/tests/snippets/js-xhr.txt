@@ -1,0 +1,90 @@
+=== get
+const request = new XMLHttpRequest();
+request.open('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send();
+=== headers
+const request = new XMLHttpRequest();
+request.open('GET', '{{base}}/users/{{id}}');
+request.setRequestHeader('X-Tag', 'một');
+request.setRequestHeader('X-Tag', 'it\'s "two"');
+request.setRequestHeader('X-Empty', '');
+request.setRequestHeader('Authorization', 'Bearer {{token}}');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send();
+--- HeaderLetters
+=== json
+const request = new XMLHttpRequest();
+request.open('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.setRequestHeader('Content-Type', 'application/json');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send(`{
+  "tên": "Bún 'chả' \`Hà Nội\` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "\${a} #{b} %s \\\\ \\n"
+}`);
+=== form
+const request = new XMLHttpRequest();
+request.open('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send(new URLSearchParams([
+  ['món', 'phở & bún'],
+  ['món', '@chè=1'],
+  ['khóa', '{{token}}'],
+  ['', '']
+]));
+=== multipart
+const { files } = document.querySelector('input[type="file"]');
+const form = new FormData();
+form.append('tên', 'Nguyễn; "An"');
+form.append('json', '{"a": 1}');
+form.append('ảnh', files[0], 'con mèo.png');
+
+const request = new XMLHttpRequest();
+request.open('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send(form);
+--- PickFile
+--- PartDetails
+=== file
+const { files } = document.querySelector('input[type="file"]');
+
+const request = new XMLHttpRequest();
+request.open('PUT', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.setRequestHeader('Content-Type', 'application/octet-stream');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send(files[0]);
+--- PickFile
+=== login and limits
+const request = new XMLHttpRequest();
+request.open('DELETE', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.setRequestHeader('Authorization', 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode('an:mật\'khẩu'))));
+request.timeout = 1500;
+request.ontimeout = () => console.error('timeout');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send();
+--- AlwaysRedirects
+--- Insecure
+=== header letters
+const request = new XMLHttpRequest();
+request.open('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.setRequestHeader('X-Tên', 'Phở {{món}}');
+request.setRequestHeader('X-Hai', '{{món}}');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send();
+--- HeaderLetters
+=== own method
+const request = new XMLHttpRequest();
+request.open('PURGE', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send('xin chào');
