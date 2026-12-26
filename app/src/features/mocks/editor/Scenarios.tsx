@@ -1,16 +1,16 @@
 import { Play, Plus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import type { MockDoc, MockEndpoints, MockFaults, MockScenario } from '@/engine/api';
+import type { MockDoc, MockEndpoints, MockScenario } from '@/engine/api';
 import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { editDoc } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
 import { ask } from '@/ui/dialogs';
 import { Badge } from '@/ui/Labels';
-import { Select } from '@/ui/Select';
-import { Field, NumberField } from '@/ui/TextField';
 import { activeScenario, scenarioName } from '../scenarios';
 import { useRunningMock, useScenario } from '../state';
+import { Faults } from './Faults';
+import { Pins } from './Pins';
 import styles from './Scenarios.module.css';
 
 interface Props {
@@ -115,115 +115,4 @@ function freeName(doc: MockDoc, name: string): string {
   let number = 2;
   while (taken(`${name}-${number}`)) number += 1;
   return `${name}-${number}`;
-}
-
-interface FaultsProps {
-  faults: MockFaults;
-  onChange: (faults: MockFaults) => void;
-}
-
-type Numeric = 'delayMs' | 'delayMaxMs' | 'failFirst' | 'status' | 'perMinute' | 'chaosPercent';
-
-function Faults({ faults, onChange }: FaultsProps) {
-  const number = (key: Numeric, label: string, hint: string, max: number, unit?: string) => (
-    <NumberField
-      label={label}
-      hint={hint}
-      value={faults[key] ?? null}
-      placeholder={t('Không')}
-      // Mã dưới 200 không phải một câu trả lời lỗi.
-      min={key === 'status' ? 200 : 0}
-      max={max}
-      {...(unit ? { unit } : {})}
-      onChange={(value) => {
-        const { [key]: _, ...others } = faults;
-        onChange(value === null || value === 0 ? others : { ...others, [key]: value });
-      }}
-    />
-  );
-  return (
-    <div className={styles.fields}>
-      {number('delayMs', t('Chờ trước khi trả'), t('Giả lúc server chậm.'), 600_000, 'ms')}
-      {number('delayMaxMs', t('Chờ nhiều nhất'), t('Có thì độ chờ là ngẫu nhiên.'), 600_000, 'ms')}
-      {number('status', t('Trả status lỗi'), t('Ví dụ 500 hay 503.'), 599)}
-      {number('failFirst', t('Chỉ lỗi vài lần đầu'), t('Sau đó trả bình thường.'), 1000)}
-      {number('perMinute', t('Giới hạn mỗi phút'), t('Quá số này thì trả 429.'), 100_000)}
-      {number('chaosPercent', t('Lỗi ngẫu nhiên'), t('Phần trăm lần gọi bị lỗi 5xx.'), 100, '%')}
-      <div className={styles.wide}>
-        <Field id="mock-end" label={t('Cách làm đứt kết nối')}>
-          <Select
-            id="mock-end"
-            label={t('Cách làm đứt kết nối')}
-            value={faults.end ?? ''}
-            options={[
-              { value: '', label: t('Không làm đứt') },
-              { value: 'close', label: t('Đóng ngay, không trả gì') },
-              { value: 'hang', label: t('Im lặng, để bên gọi hết giờ') },
-              { value: 'cut', label: t('Trả nửa chừng rồi đứt') },
-            ]}
-            onChange={(end) => {
-              const { end: _, ...others } = faults;
-              onChange(end === '' ? others : { ...others, end });
-            }}
-          />
-        </Field>
-      </div>
-      <label className={styles.wide}>
-        <span className={styles.label}>{t('Chỉ áp cho các địa chỉ này, mỗi dòng một cái')}</span>
-        <textarea
-          className={`${styles.area} mono`}
-          rows={3}
-          spellCheck={false}
-          placeholder="POST /orders/*"
-          value={faults.only.join('\n')}
-          onChange={(event) =>
-            onChange({ ...faults, only: event.target.value ? event.target.value.split('\n') : [] })
-          }
-        />
-      </label>
-    </div>
-  );
-}
-
-interface PinsProps {
-  scenario: MockScenario;
-  found: MockEndpoints | null;
-  onChange: (pins: MockScenario['pins']) => void;
-}
-
-function Pins({ scenario, found, onChange }: PinsProps) {
-  const pinned = Object.entries(scenario.pins);
-  return (
-    <section className={styles.pins}>
-      <h4 className={styles.label}>{t('Ví dụ được ghim')}</h4>
-      {pinned.length === 0 && (
-        <p className={styles.hint}>
-          {t('Chưa ghim gì. Chọn ví dụ cho từng địa chỉ ở mục Địa chỉ.')}
-        </p>
-      )}
-      <ul>
-        {pinned.map(([request, example]) => {
-          const endpoint = found?.endpoints.find((one) => one.request === request);
-          const name = endpoint?.examples.find((one) => one.id === example)?.name;
-          return (
-            <li key={request} className={styles.pin}>
-              <span className="mono">
-                {endpoint ? `${endpoint.method} ${endpoint.path}` : t('Request đã bị xóa')}
-              </span>
-              <span>{name ?? t('Ví dụ đã bị xóa')}</span>
-              <IconButton
-                label={t('Bỏ ghim')}
-                icon={Trash2}
-                size="sm"
-                onClick={() => {
-                  const { [request]: _, ...others } = scenario.pins;
-                  onChange(others);
-                }}
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
 }

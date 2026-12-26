@@ -3,13 +3,10 @@ import { useRef } from 'react';
 import { call } from '@/engine/client';
 import { EditorHead } from '@/features/parts/EditorHead';
 import { useRefreshed } from '@/features/parts/useLoaded';
-import { sentence, t } from '@/i18n';
-import { save } from '@/shell/saving';
+import { t } from '@/i18n';
 import { editDoc, useDoc, useDocs } from '@/state/docs';
-import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
-import { Banner } from '@/ui/Notice';
 import { SectionTabs } from '@/ui/SectionTabs';
 import { Select } from '@/ui/Select';
 import { Log } from '../log/Log';
@@ -27,6 +24,7 @@ import {
 } from '../state';
 import { useVersion } from '../useVersion';
 import { Addresses } from './Addresses';
+import { Banners } from './Banners';
 import styles from './MockEditor.module.css';
 import { Runs } from './Runs';
 import { Scenarios } from './Scenarios';
@@ -34,12 +32,9 @@ import { Settings } from './Settings';
 
 export function MockEditor({ id }: { id: string }) {
   const doc = useDoc<'mock'>(id);
-  const isDirty = useDocs(({ docs }) => docs[id]?.dirty ?? false);
   const revision = useDocs(({ docs }) => docs[id]?.saved?.revision ?? '');
   const running = useRunningMock(id);
   const section = useMocks(({ sections }) => sections[id] ?? 'addresses');
-  const collections = useTree((state) => state.collections);
-  const nodes = useTree((state) => state.nodes);
   const version = useVersion('itemsChanged', 'valuesChanged', 'mocksChanged', 'resync');
   const { value: found } = useRefreshed(`${id} ${revision} ${version}`, () =>
     call('mock.endpoints', { mock: id }),
@@ -59,11 +54,6 @@ export function MockEditor({ id }: { id: string }) {
   // Gửi thử tới chỗ mock trả lời được, ưu tiên GET vì gọi nó không đổi gì.
   const answered = found?.endpoints.filter((one) => one.examples.length) ?? [];
   const sample = answered.find((one) => one.method === 'GET') ?? answered[0];
-  const useRunningPort = () => {
-    if (!running) return;
-    editDoc<'mock'>(id, { port: running.port });
-    void save(id);
-  };
   const sections: { id: MockSection; label: string; count?: number | undefined }[] = [
     { id: 'addresses', label: t('Địa chỉ§nhiều'), count: found?.endpoints.length },
     { id: 'scenarios', label: t('Kịch bản§nhiều'), count: doc.scenarios.length },
@@ -124,85 +114,7 @@ export function MockEditor({ id }: { id: string }) {
           {t('Gửi thử')}
         </Button>
       </div>
-      {running && isDirty && (
-        <Banner
-          kind="warn"
-          actions={
-            <Button size="sm" onClick={() => void save(id)}>
-              {t('Lưu')}
-            </Button>
-          }
-        >
-          {t('Có thay đổi chưa lưu, mock vẫn đang dùng bản đã lưu.')}
-        </Banner>
-      )}
-      {isElsewhere && (
-        <Banner kind="info">
-          {t(
-            'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh s1post mock run. Kịch bản đang dùng và số lần gọi xem ở đó.',
-          )}
-        </Banner>
-      )}
-      {running?.busy && (
-        <Banner
-          kind="warn"
-          actions={
-            doc.port !== running.port && (
-              <Button size="sm" onClick={useRunningPort}>
-                {t('Đổi cổng của mock thành {port}', { port: String(running.port) })}
-              </Button>
-            )
-          }
-        >
-          {running.busy.holder
-            ? t('Cổng {port} đang bị {holder} dùng nên mock chạy ở {actual}', {
-                port: String(running.busy.port),
-                holder: running.busy.holder,
-                actual: String(running.port),
-              })
-            : t('Cổng {port} đang bận nên mock chạy ở {actual}', {
-                port: String(running.busy.port),
-                actual: String(running.port),
-              })}
-        </Banner>
-      )}
-      {running?.lanUrl && (
-        <Banner
-          kind="warn"
-          actions={
-            <Button size="sm" icon={Copy} onClick={() => void copyUrl(running.lanUrl ?? '')}>
-              {t('Chép')}
-            </Button>
-          }
-        >
-          {t('Ai trong mạng này cũng gọi được mock, ở {url}', { url: running.lanUrl })}
-        </Banner>
-      )}
-      {found?.problem && (
-        <Banner
-          kind="error"
-          actions={
-            <Select
-              size="sm"
-              label={t('Chọn collection khác')}
-              value={doc.collection ?? ''}
-              display={t('Chọn collection khác')}
-              options={collections.map((one) => ({ value: one, label: nodes[one]?.name ?? '' }))}
-              onChange={(collection) => {
-                editDoc<'mock'>(id, { collection });
-                void save(id);
-              }}
-            />
-          }
-        >
-          {sentence(found.problem)}
-        </Banner>
-      )}
-      {found?.warnings.map((warning) => (
-        <Banner key={warning} kind="warn">
-          {warning}
-        </Banner>
-      ))}
+      <Banners id={id} doc={doc} found={found} />
       <SectionTabs
         label={t('Mục của mock')}
         value={section}

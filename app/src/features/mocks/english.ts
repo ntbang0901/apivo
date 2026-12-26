@@ -188,6 +188,10 @@ export const english: Dictionary = {
   'Response này do mock chạy ở dòng lệnh trả về, nhật ký của nó nằm ở cửa sổ dòng lệnh đó.':
     'This response came from a mock running on the command line, its log is in that terminal window.',
   'Mock đã bị xóa': 'Mock was deleted',
+  'Hiện giá trị đã che': 'Show hidden values',
+  'Che lại': 'Hide again',
+  '{names} có thay đổi chưa lưu, mock vẫn đang dùng bản đã lưu.':
+    'Unsaved changes in {names}; the mock still uses the saved version.',
   'Không ví dụ nào khớp': 'No example matched',
   'Lỗi giả': 'Fault',
   'Điểm khớp': 'Match score',

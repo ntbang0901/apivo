@@ -1,5 +1,5 @@
 import { Server } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { MockDoc, MockMatch } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -23,13 +23,14 @@ const named = (id: string) => {
 
 export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
   const { collections, environments } = useTree();
+  const own = useId();
   const change = (some: Partial<MockDoc>) => editDoc<'mock'>(id, some);
   const match = (some: Partial<MockMatch>) => change({ match: { ...doc.match, ...some } });
   return (
     <div className={styles.form}>
-      <Field id="mock-source" label={t('Trả lời bằng ví dụ của')}>
+      <Field id={`${own}-source`} label={t('Trả lời bằng ví dụ của')}>
         <Select
-          id="mock-source"
+          id={`${own}-source`}
           label={t('Trả lời bằng ví dụ của')}
           value={doc.collection ?? ''}
           options={[
@@ -41,9 +42,9 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
           onChange={(collection) => change({ collection })}
         />
       </Field>
-      <Field id="mock-environment" label={t('Lấy giá trị biến từ môi trường')}>
+      <Field id={`${own}-environment`} label={t('Lấy giá trị biến từ môi trường')}>
         <Select
-          id="mock-environment"
+          id={`${own}-environment`}
           label={t('Lấy giá trị biến từ môi trường')}
           value={doc.environment ?? ''}
           options={[

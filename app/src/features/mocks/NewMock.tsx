@@ -141,7 +141,7 @@ function NewMock({ start, close }: { start: Source; close: () => void }) {
               <NumberField
                 label={t('Status')}
                 value={status}
-                min={100}
+                min={200}
                 max={599}
                 onChange={setStatus}
               />
