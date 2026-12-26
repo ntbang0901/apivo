@@ -77,6 +77,11 @@
   overflow-wrap: anywhere;
 }
 
+.go {
+  flex: none;
+  white-space: nowrap;
+}
+
 .link:hover {
   text-decoration: underline;
 }

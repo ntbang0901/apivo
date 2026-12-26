@@ -163,8 +163,12 @@ test('xuất file .http rồi nhập lại, gửi được', async ({ openApp, w
 
   await importFile(page, join(folder, 'Cửa hàng 😀.http'));
   await page.getByRole('button', { name: /^Nhập 1 collection/ }).click();
-  await tree(page, /^Cửa hàng 😀$/).last().press('ArrowRight');
-  await tree(page, /Xem đơn/).last().dblclick();
+  await tree(page, /^Cửa hàng 😀$/)
+    .last()
+    .press('ArrowRight');
+  await tree(page, /Xem đơn/)
+    .last()
+    .dblclick();
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
   expect(server.received.at(-1)?.path).toBe('/echo');
@@ -185,6 +189,22 @@ test('đổi định dạng thì danh sách file đổi theo, một file chữ t
   await expect(dialog.getByText('Cửa hàng 😀.http')).toBeVisible();
   await expect(dialog.getByText('http-client.private.env.json')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Sao chép' })).toBeHidden();
+});
+
+test('chọn nhiều collection rồi xuất một lần thì mỗi collection một file', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillShop(workspace, server.url);
+  await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const page = await openApp();
+  await tree(page, /^Kho/).click();
+  await tree(page, /Cửa hàng/).click({ modifiers: ['Meta'] });
+  await exportFromTree(page, /Cửa hàng/);
+  const dialog = page.getByRole('dialog', { name: 'Xuất 2 mục' });
+  await expect(dialog.getByText('Kho.postman_collection.json')).toBeVisible();
+  await expect(dialog.getByText('Cửa hàng 😀.postman_collection.json')).toBeVisible();
 });
 
 /** Nhập file vào một workspace trống rồi so số phần tử với workspace gốc. */

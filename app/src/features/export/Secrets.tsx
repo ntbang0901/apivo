@@ -28,6 +28,8 @@ export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, 
     <>
       {count > 0 && (
         <section className={styles.part}>
+          {/* Ô chọn đứng đầu: chữ bên dưới đổi theo nó mà không đẩy nó chạy chỗ khác. */}
+          <Checkbox label={t('Ghi cả giá trị bí mật')} checked={secrets} onChange={onSecrets} />
           {secrets ? (
             <Banner kind="warn">
               {t(
@@ -43,7 +45,6 @@ export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, 
               )}
             </p>
           )}
-          <Checkbox label={t('Ghi cả giá trị bí mật')} checked={secrets} onChange={onSecrets} />
         </section>
       )}
       {plan.localValues > 0 && (
@@ -73,7 +74,11 @@ export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, 
                 <span>
                   {name} <span className={styles.hint}>· {what}</span>
                 </span>
-                <button type="button" className={styles.link} onClick={() => go(item, pointer)}>
+                <button
+                  type="button"
+                  className={`${styles.link} ${styles.go}`}
+                  onClick={() => go(item, pointer)}
+                >
                   {t('Tới chỗ đó')}
                 </button>
               </li>
