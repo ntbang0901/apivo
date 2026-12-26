@@ -41,6 +41,8 @@ pub(crate) struct Search<'a> {
     pub found: Result<Found<'a>, String>,
     /// Những ví dụ gần nhất, tốt nhất đứng đầu.
     pub candidates: Vec<Candidate>,
+    /// Lời gọi đúng một request chưa có ví dụ nào.
+    pub is_bare: bool,
 }
 
 /// Số ví dụ giữ lại để giải thích.
@@ -310,13 +312,18 @@ pub(crate) fn choose<'a>(
                 None => format!("không có ví dụ nào tên \"{}\"", by_name.unwrap_or_default()),
             }),
         };
-        return Search { found, candidates };
+        return Search {
+            found,
+            candidates,
+            is_bare: false,
+        };
     }
 
     if let Some(found) = pinned(plan, &method, &called, scenario, &fits_code) {
         return Search {
             found: Ok(found),
             candidates,
+            is_bare: false,
         };
     }
 
@@ -328,20 +335,25 @@ pub(crate) fn choose<'a>(
         tied.sort_by_key(|one| (one.example.status != 200, &one.example.id));
         tied.first().map(|one| direct(one, one.score, false))
     });
-    let found = winner.ok_or_else(|| {
-        let asked = format!("{} {}", call.method, call.path);
-        let is_known = plan.book.endpoints.iter().any(|endpoint| {
+    let is_bare = winner.is_none()
+        && plan.book.endpoints.iter().any(|endpoint| {
             endpoint.method == method
                 && endpoint.examples.is_empty()
                 && best(&endpoint.paths, &called, plan.matching.loose).is_ok()
         });
-        if is_known {
+    let found = winner.ok_or_else(|| {
+        let asked = format!("{} {}", call.method, call.path);
+        if is_bare {
             format!("{asked} có trong collection nhưng request này chưa có ví dụ nào")
         } else {
             format!("không ví dụ nào khớp {asked}")
         }
     });
-    Search { found, candidates }
+    Search {
+        found,
+        candidates,
+        is_bare,
+    }
 }
 
 /// Request khớp đường dẫn mà kịch bản đã ghim ví dụ thì trả đúng ví dụ đó.

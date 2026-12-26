@@ -84,6 +84,17 @@ async fn an_address_without_examples_is_named_as_such() {
     assert_eq!(status, 404);
     assert!(body.contains("chưa có ví dụ nào"), "{body}");
     assert_eq!(shop.plan().endpoints()[0].path, "/trong");
+
+    // Địa chỉ khác có ví dụ thì log vẫn nói đúng việc phải làm, không chỉ sang địa chỉ đó.
+    let shop = Shop::new(vec![
+        request("GET", "{{baseUrl}}/co", vec![example("x", 200, "x")]),
+        request("POST", "{{baseUrl}}/trong", vec![]),
+    ]);
+    let lost = reply(&shop, "POST /trong", &[], "").await;
+    assert_eq!(
+        lost.why.note.as_deref(),
+        Some("POST /trong có trong collection nhưng request này chưa có ví dụ nào")
+    );
 }
 
 #[tokio::test]

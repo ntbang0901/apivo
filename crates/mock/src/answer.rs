@@ -155,7 +155,7 @@ fn respond(plan: &Plan, call: &Incoming, ask: &Ask<'_>) -> Reply {
                 }});
                 let mut reply = json_reply(404, &body);
                 reply.why.note = Some(match search.candidates.first() {
-                    Some(one) if !one.why.is_empty() => {
+                    Some(one) if !one.why.is_empty() && !search.is_bare => {
                         let why = one.why.join(", ");
                         format!("gần nhất là {} {}, {why}", one.method, one.path)
                     }
