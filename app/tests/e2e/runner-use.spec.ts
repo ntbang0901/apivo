@@ -200,3 +200,16 @@ test('kéo file kết quả vào phần chạy thì mở ra xem, file khác thì
   await drop(page, 'cu.json', JSON.stringify({ info: { name: 'Cũ', schema }, item: [] }));
   await expect(page.getByRole('dialog')).toContainText('Cũ');
 });
+
+test('số gõ quá tay được giữ trong khoảng chạy được', async ({ openApp, workspace, server }) => {
+  const id = await shop(workspace);
+  await put(workspace, id, 'A', `${server.url}/books`);
+  const page = await openApp();
+  await openSetup(page);
+  for (const name of ['Nghỉ giữa hai request', 'Cách nhau']) {
+    await page.getByLabel(name).fill('99999999999');
+    await expect(page.getByLabel(name)).toHaveValue('3600000');
+  }
+  await button(page, 'Chạy 1 request').click();
+  await expect(again(page)).toBeVisible();
+});

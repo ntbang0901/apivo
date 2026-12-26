@@ -27,5 +27,8 @@ export const blankConfig = (change: Partial<RunConfig> = {}): RunConfig => ({
   ...change,
 });
 
+/** Nghỉ giữa hai lần gửi lâu nhất là một giờ. */
+export const LONGEST_WAIT = 3_600_000;
+
 /** Nhiều hơn thế này thì chính máy gửi thành chỗ nghẽn. Phần ruột cũng dừng ở số này. */
 export const MOST_THREADS = 100;

@@ -6,7 +6,7 @@ import { useActiveEnvironment } from '@/state/variables';
 import { Select } from '@/ui/Select';
 import { Field, NumberField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
-import { MOST_THREADS } from '../config';
+import { LONGEST_WAIT, MOST_THREADS } from '../config';
 import { changeConfig, useRunTab } from '../tab';
 import { DataFile } from './DataFile';
 import styles from './Options.module.css';
@@ -53,6 +53,7 @@ export function Options({ id: tab }: { id: string }) {
             label={t('Cách nhau')}
             value={config.retryWaitMs || null}
             placeholder="0"
+            max={LONGEST_WAIT}
             unit="ms"
             onChange={(wait) => change({ retryWaitMs: wait ?? 0 })}
           />
@@ -76,6 +77,7 @@ export function Options({ id: tab }: { id: string }) {
             label={t('Nghỉ giữa hai request')}
             value={config.delayMs || null}
             placeholder="0"
+            max={LONGEST_WAIT}
             unit="ms"
             onChange={(delay) => change({ delayMs: delay ?? 0 })}
           />
