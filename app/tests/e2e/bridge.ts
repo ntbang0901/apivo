@@ -25,7 +25,7 @@ export interface Bridge {
 }
 
 /** Có `kept` thì dùng thư mục đó và để nó lại sau khi tắt. */
-export async function startBridge(kept?: string): Promise<Bridge> {
+export async function startBridge(kept?: string, flags: string[] = []): Promise<Bridge> {
   const folder = kept ?? (await mkdtemp(join(tmpdir(), 's1post-e2e-')));
   const child = spawn(
     program,
@@ -41,6 +41,7 @@ export async function startBridge(kept?: string): Promise<Bridge> {
       '--bin',
       join(folder, 'nha/.local/bin'),
       '--stop-with-stdin',
+      ...flags,
     ],
     {
       stdio: ['pipe', 'pipe', 'inherit'],
@@ -52,6 +53,8 @@ export async function startBridge(kept?: string): Promise<Bridge> {
         XDG_CONFIG_HOME: join(folder, 'nha/.config'),
         APPDATA: join(folder, 'nha/AppData/Roaming'),
         S1POST_TRASH: join(folder, 'thung-rac'),
+        // Chạy nền không được cài vào `launchctl`, `systemctl` hay `crontab` thật.
+        S1POST_BACKGROUND: join(folder, 'nen'),
       },
     },
   );
