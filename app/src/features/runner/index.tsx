@@ -17,7 +17,8 @@ import { RunStatus } from './RunStatus';
 import { RunLabel, RunTab, runName } from './RunTab';
 import { goToBad } from './result/look';
 import { type Loaded, useRuns } from './runs';
-import { canRunAgain, runAgain, runNow, runTab, stopRun } from './start';
+import { Options } from './setup/Options';
+import { canRunAgain, runAgain, runNow, runTab, startRun, stopRun } from './start';
 import { changeTab, openSetup, stateOf, TYPE } from './tab';
 
 const LIST = 'runs';
@@ -109,6 +110,15 @@ export const runner: Feature = {
       side: 'left',
       order: 20,
       component: RunStatus,
+    },
+  ],
+  runWays: [
+    {
+      id: 'check',
+      title: () => t('Kiểm tra từng request'),
+      order: 10,
+      options: Options,
+      run: startRun,
     },
   ],
   groupTools: [{ id: 'run', order: 10, component: RunButton }],

@@ -7,7 +7,7 @@ import { openTab } from '@/state/tabs';
 import { nodeOf, outermost, pathTo } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
 import type { Loaded } from './runs';
-import { changeTab, openSetup, stateOf, TYPE } from './tab';
+import { changeTab, openSetup, stateOf, TYPE, wayOf } from './tab';
 
 interface Start {
   targets: string[];
@@ -50,9 +50,10 @@ export async function startRun(tab: string, { targets, config, only }: Start): P
 }
 
 /** Chạy theo những gì đang chọn trong tab. */
-export function runTab(tab: string): Promise<void> {
-  const { targets, config } = stateOf(tab);
-  return startRun(tab, { targets, config });
+export async function runTab(tab: string): Promise<void> {
+  const state = stateOf(tab);
+  const { targets, config } = state;
+  await wayOf(state)?.run(tab, { targets, config });
 }
 
 /** Bỏ qua bước cấu hình, dùng đúng những gì đã chọn lần trước. */

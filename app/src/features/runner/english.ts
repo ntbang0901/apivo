@@ -4,6 +4,7 @@ import { setupEnglish } from './setup/english';
 export const english: Dictionary = {
   ...setupEnglish,
   'Chạy…': 'Run…',
+  'Kiểm tra từng request': 'Check each request',
   'Chạy ngay': 'Run now',
   'Các lần chạy': 'Runs',
   'Lần chạy collection': 'Collection run',

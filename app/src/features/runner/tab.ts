@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { RunConfig, RunEntry } from '@/engine/api';
+import { contributions, type RunWay } from '@/shell/registry';
 import { recall, remember, useMemory } from '@/state/memory';
 import { allTabs, goToTab, openTab, type TabData, tabKey, useTabs } from '@/state/tabs';
 import { nameOf, nodeOf } from '@/state/tree';
@@ -16,6 +17,8 @@ export interface RunState {
   /** Lần chạy đang xem kết quả. */
   shown: number | null;
   view: 'setup' | 'result';
+  /** Cách chạy đang chọn. Trống là cách đầu tiên. */
+  way?: string;
 }
 
 /** Lần chạy mà tab này được mở ra để xem, khi nó mở từ lịch sử. */
@@ -71,6 +74,12 @@ export function useRunTab(id: string): RunState {
   // biome-ignore lint/correctness/useExhaustiveDependencies: đọc xong lần chạy thì mới biết cấu hình
   const initial = useMemo(() => initialOf(id), [id, opened?.entry.id]);
   return saved ?? initial;
+}
+
+/** Cách đang chọn, hoặc cách đầu tiên khi tính năng góp cách đó không còn. */
+export function wayOf({ way }: RunState): RunWay | undefined {
+  const ways = contributions('runWays');
+  return ways.find(({ id }) => id === way) ?? ways[0];
 }
 
 /** Mở tab cấu hình cho những phần tử này. */

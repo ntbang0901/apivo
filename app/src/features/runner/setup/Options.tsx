@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { TagsField } from '@/features/parts/TagsField';
 import { t } from '@/i18n';
-import { contributions } from '@/shell/registry';
 import { nameOf, nodeOf, useTree } from '@/state/tree';
 import { useActiveEnvironment } from '@/state/variables';
 import { Select } from '@/ui/Select';
@@ -16,15 +15,12 @@ import styles from './Options.module.css';
 const FOLLOW = 'follow';
 
 /** Chạy thế nào. Mọi ô đều có sẵn giá trị dùng được. */
-export function Options({ tab }: { tab: string }) {
+export function Options({ id: tab }: { id: string }) {
   const { config } = useRunTab(tab);
   const change = (some: Parameters<typeof changeConfig>[1]) => changeConfig(tab, some);
   const seconds = (ms: number) => (ms ? ms / 1000 : null);
   return (
-    <section className={styles.pane} aria-label={t('Cách chạy')}>
-      {contributions('runOptions').map(({ id, component: Part }) => (
-        <Part key={id} id={tab} />
-      ))}
+    <>
       <Group title={t('Dữ liệu')}>
         <Environment tab={tab} />
         <DataFile tab={tab} />
@@ -153,7 +149,7 @@ export function Options({ tab }: { tab: string }) {
           onChange={(bodies) => change({ bodies })}
         />
       </Group>
-    </section>
+    </>
   );
 }
 
@@ -166,7 +162,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Choice<T extends string>(props: Parameters<typeof Select<T>>[0]) {
+export function Choice<T extends string>(props: Parameters<typeof Select<T>>[0]) {
   const id = `run-${props.label}`;
   return (
     <Field id={id} label={props.label}>

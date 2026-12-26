@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
-import type { Kind, SearchHit, SearchPlace, SendReport, TreeNode } from '@/engine/api';
+import type { Kind, RunConfig, SearchHit, SearchPlace, SendReport, TreeNode } from '@/engine/api';
 import { addEnglish, type Dictionary } from '@/i18n';
 import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
@@ -206,11 +206,21 @@ export interface PaletteFallback {
   run: (text: string) => unknown;
 }
 
-/** Phần thêm vào khung sửa hay khung chạy của thứ đang mở. Nhận ID của phần tử, hoặc của tab chạy. */
+/** Phần thêm vào khung sửa. Nhận ID của phần tử đang mở. */
 export interface Extra {
   id: string;
   order: number;
   component: ComponentType<{ id: string }>;
+}
+
+/** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
+export interface RunWay {
+  id: string;
+  title: Text;
+  order: number;
+  /** Các ô cấu hình riêng của cách này. Nhận ID của tab chạy. */
+  options: ComponentType<{ id: string }>;
+  run: (tab: string, what: { targets: string[]; config: RunConfig }) => unknown;
 }
 
 /** Phần thêm vào bên phải thanh tiêu đề. */
@@ -241,8 +251,7 @@ export interface Feature {
   responseMenus?: ResponseMenu[];
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
-  /** Phần đầu của cấu hình chạy collection, ví dụ chọn một cách chạy khác. */
-  runOptions?: Extra[];
+  runWays?: RunWay[];
   /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
   responseNotices?: ResponsePart[];
   /** Nút nằm cạnh trạng thái của response. */
