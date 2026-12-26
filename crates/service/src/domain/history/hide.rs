@@ -1,9 +1,11 @@
 //! Lịch sử nằm lâu trên đĩa nên không giữ token và mật khẩu ở dạng đọc được.
 
+mod typed;
+
 use s1post_core::{Auth, Scopes};
 use s1post_model::Node;
 use s1post_runner::{MASK, Redactor};
-use s1post_store::{Field, RequestDoc};
+use s1post_store::{Field, RequestDoc, Scripts};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -13,6 +15,7 @@ use crate::{
         report::{HopView, Pair, SendReport, VisualizerView},
     },
 };
+use typed::{hide_typed, typed_secrets};
 
 pub(super) struct Hider {
     known: Redactor,
@@ -24,7 +27,7 @@ pub(super) struct Hider {
 impl Hider {
     /// `after` là các biến sau khi chạy script: script có thể vừa nhận thêm bí mật, ví dụ token
     /// đăng nhập.
-    pub fn new(plan: &Plan, after: Option<&Scopes>) -> Self {
+    pub fn new(plan: &Plan, doc: &RequestDoc, after: Option<&Scopes>) -> Self {
         let mut known = Redactor::new();
         known.learn_logins(&plan.collection);
         known.learn(&Scopes {
@@ -42,6 +45,22 @@ impl Hider {
                 each_secret(&auth.kind, name, value, &mut |secret| strict.hide(secret));
             }
         }
+        // Mật khẩu gõ thẳng trong body hay script còn hiện lại trong lỗi và kết quả kiểm tra. Từ thông
+        // thường thì chỉ che tại chỗ, để những câu đó còn đọc được.
+        let Scripts {
+            before_request,
+            after_response,
+        } = &doc.scripts;
+        let bodies = doc.saved_bodies.iter().map(|saved| &saved.body);
+        let bodies = bodies.chain([&doc.body]);
+        let texts = bodies.flat_map(|body| [&body.text, &body.variables]);
+        for text in texts.chain([before_request, after_response]) {
+            for value in typed_secrets(text).into_iter().map(|spot| &text[spot]) {
+                if value.chars().count() >= 8 && value.contains(|c: char| c.is_ascii_digit()) {
+                    strict.hide(value);
+                }
+            }
+        }
         Self { known, strict }
     }
 
@@ -51,6 +70,10 @@ impl Hider {
 
     pub fn text(&self, text: &str) -> String {
         self.strict.text(text).into_owned()
+    }
+
+    fn typed(&self, text: &str) -> String {
+        hide_typed(&self.strict.body(text))
     }
 
     pub fn url(&self, url: &str) -> String {
@@ -138,7 +161,7 @@ impl Hider {
         let mut hop = hop.clone();
         hop.url = self.url(&hop.url);
         hop.headers = self.pairs(&hop.headers);
-        hop.body.text = hop.body.text.map(|text| self.strict.body(&text));
+        hop.body.text = hop.body.text.map(|text| self.typed(&text));
         if let Some(response) = &mut hop.response {
             response.headers = self.pairs(&response.headers);
             // Body của response đã được lưu riêng.
@@ -166,12 +189,19 @@ impl Hider {
         }
         let saved = doc.saved_bodies.iter_mut().map(|saved| &mut saved.body);
         for body in saved.chain([&mut doc.body]) {
-            body.text = self.strict.body(&body.text);
-            body.variables = self.strict.body(&body.variables);
+            body.text = self.typed(&body.text);
+            body.variables = self.typed(&body.variables);
             self.fields(&mut body.form);
             for part in &mut body.parts {
                 part.value = self.strict.field(&part.name, &part.value);
             }
+        }
+        let Scripts {
+            before_request,
+            after_response,
+        } = &mut doc.scripts;
+        for script in [before_request, after_response] {
+            *script = hide_typed(script);
         }
         let mut shown = serde_json::to_value(doc)?;
         self.strings(&mut shown);

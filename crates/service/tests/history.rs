@@ -181,6 +181,47 @@ async fn a_typed_password_is_never_readable_on_disk() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn passwords_typed_into_any_kind_of_body_or_script_are_not_readable_on_disk() {
+    let server = Server::with_replies(&json!({ "/": { "body": "" } }));
+    let bench = Bench::new().await;
+    let script = "pm.environment.set('token', 'trong-script-1'); \
+                  pm.test('gửi', () => pm.expect(pm.request.body.raw || '').to.eql('x'));";
+    let xml = "<Login><Password>trong-xml-22</Password><Pin>1</Pin></Login>";
+    let graphql = "mutation { login(password: \"trong-gql-33\") { id } }";
+    let form = json!([{ "name": "password", "value": "trong-form-44" }]);
+    let mut reports = vec![];
+    for body in [
+        json!({ "type": "xml", "text": xml }),
+        json!({ "type": "graphql", "text": graphql, "variables": "{\"token\": \"trong-bien-55\"}" }),
+        json!({ "type": "form", "form": form }),
+        json!({ "type": "text", "text": "matkhau: trong-yaml-66" }),
+    ] {
+        let extra = json!({
+            "method": "POST", "body": body, "scripts": { "afterResponse": script },
+        });
+        let doc = draft(server.url("/"), extra);
+        let report = bench.send(json!({ "doc": doc })).await;
+        assert_eq!(report["state"], "answered");
+        assert_eq!(report["tests"][0]["state"], "failed");
+        reports.push(report);
+    }
+    let bytes = on_disk(&bench);
+    for secret in [
+        "trong-script-1",
+        "trong-xml-22",
+        "trong-gql-33",
+        "trong-form-44",
+        "trong-bien-55",
+        "trong-yaml-66",
+    ] {
+        assert!(!holds(&bytes, secret), "{secret} nằm trên đĩa");
+    }
+    let opened = opened(&bench, &reports[0]).await;
+    assert_eq!(opened["request"]["doc"]["body"]["text"], xml);
+    assert_eq!(opened["request"]["doc"]["scripts"]["afterResponse"], script);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn without_response_bodies_nothing_built_from_them_is_kept() {
     let server = Server::with_replies(&json!({ "/": { "body": "chu-cua-server" } }));
     let bench = Bench::new().await;

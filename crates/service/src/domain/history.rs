@@ -54,7 +54,7 @@ pub(crate) async fn remember(
     if !settings.enabled || skipped {
         return Ok(());
     }
-    let hider = Hider::new(plan, recorder.scopes().as_deref());
+    let hider = Hider::new(plan, &compose.doc, recorder.scopes().as_deref());
     let mut doc = compose.doc.clone();
     if compose.item.is_some() {
         // Example nằm trong file của request, không phải thứ vừa gửi đi.
