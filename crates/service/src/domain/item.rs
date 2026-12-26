@@ -380,12 +380,13 @@ pub(crate) fn copy_name(
         let mut others = siblings.iter().filter_map(|id| files.get(id).ok());
         others.any(|entry| entry.doc.name() == name)
     };
-    let first = format!("{name} (bản sao)");
+    // Bản gốc chưa đặt tên thì không để dấu cách đứng đầu.
+    let first = format!("{name} (bản sao)").trim_start().to_owned();
     if !taken(&first) {
         return Ok(first);
     }
     Ok((2..)
-        .map(|number| format!("{name} (bản sao {number})"))
+        .map(|number| format!("{name} (bản sao {number})").trim_start().to_owned())
         .find(|name| !taken(name))
         .unwrap_or(first))
 }

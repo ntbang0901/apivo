@@ -150,6 +150,11 @@ async fn a_copy_gets_a_name_that_is_still_free() {
         names.push(node["name"].clone());
     }
     assert_eq!(names, ["Xem (bản sao)", "Xem (bản sao 2)"]);
+
+    let unnamed = bench.add(Some(&shop), request("", "http://a.test")).await;
+    let copy = bench.call("item.duplicate", json!({ "id": unnamed })).await;
+    let node = bench.node(copy["id"].as_str().unwrap()).await;
+    assert_eq!(node["name"], "(bản sao)");
 }
 
 #[tokio::test(flavor = "multi_thread")]
