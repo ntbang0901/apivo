@@ -250,6 +250,7 @@ test('trong cây: nhân bản, kéo đổi thứ tự, xóa rồi hoàn tác', a
   await rows.last().dragTo(rows.first(), { targetPosition: { x: 60, y: 3 } });
   await expect.poll(names).toEqual([copy, '200 OK']);
 
+  await expect(rows.first()).toContainText(copy);
   await rows.first().click();
   await page.keyboard.press('Meta+Backspace');
   await expect.poll(names).toEqual(['200 OK']);

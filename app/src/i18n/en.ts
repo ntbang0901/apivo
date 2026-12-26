@@ -347,6 +347,8 @@ export const en: Dictionary = {
   'Gắn sao': 'Star',
   'Đổi workspace, đang mở {name}': 'Switch workspace, {name} is open',
   'Đổi workspace': 'Switch workspace',
+  'Bạn đã sang workspace khác trước khi app kịp ghi':
+    'You switched to another workspace before the app could save',
   'Tìm workspace': 'Find a workspace',
   'Tìm theo tên hoặc thư mục': 'Search by name or folder',
   'Workspace§nhiều cái': 'Workspaces',

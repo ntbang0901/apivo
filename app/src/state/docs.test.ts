@@ -1,15 +1,17 @@
 import { expect, test, vi } from 'vitest';
-import type { Reconciled } from '@/engine/api';
+import type { EnvironmentDoc, Reconciled } from '@/engine/api';
 import { EngineError, enterWorkspace } from '@/engine/client';
 import { fakeEngine } from '../../tests/engine';
 import { blankEnvironment, blankRequest } from './blank';
 import {
+  amendItem,
   checkDrafts,
   docOf,
   editDoc,
   fillDrafts,
   keepValue,
   type OpenDoc,
+  renameItem,
   saveDoc,
   useDocs,
 } from './docs';
@@ -122,6 +124,87 @@ test('lưu bí mật vào môi trường đang sửa dở thì chữ chưa lưu 
   const names = (docOf('a')?.doc as typeof typing | undefined)?.variables.map(({ name }) => name);
   expect(names).toEqual(['cu', 'dang-go', 'khoa']);
   expect(JSON.stringify(docOf('a'))).not.toContain('rat-kin');
+});
+
+/** Như phần ruột thật: từ chối bản ghi dựa trên bản cũ, và câu trả lời tới sau khi việc đã xong. */
+function environmentOnDisk() {
+  const disk = {
+    doc: { kind: 'environment' as const, ...blankEnvironment('Thật') },
+    revision: '1',
+  };
+  const put = (change: Partial<EnvironmentDoc>) => {
+    disk.doc = { ...disk.doc, ...change };
+    disk.revision = String(Number(disk.revision) + 1);
+    return arriving({ revision: disk.revision });
+  };
+  const arriving = <T>(answer: T) => new Promise<T>((resolve) => setTimeout(resolve, 1, answer));
+  const reading = Promise.withResolvers<void>();
+  fakeEngine({
+    'item.read': () => {
+      reading.resolve();
+      return arriving({ ...disk }) as never;
+    },
+    'item.save': ({ doc, revision }) => {
+      if (revision !== disk.revision) {
+        throw new EngineError({ code: 'conflict', message: 'file đã đổi', detail: null });
+      }
+      return put(doc as EnvironmentDoc);
+    },
+    'item.rename': ({ name }) => put({ name }),
+    'variables.keep': ({ name, secret }) => {
+      const row = { name, value: null, description: '', secret, enabled: true };
+      return put({ variables: [...disk.doc.variables, row] }).then(() => null);
+    },
+  });
+  return { disk, reading: reading.promise };
+}
+
+test('nhiều việc liền nhau trên một mục thì việc nào cũng vào file, không việc nào tưởng file bị sửa từ ngoài', async () => {
+  const { disk, reading } = environmentOnDisk();
+  const described = (more: string) =>
+    amendItem<'environment'>('a', (doc) => ({ ...doc, description: `${doc.description}${more}` }));
+  const first = described('một');
+  await reading;
+  await Promise.all([
+    first,
+    keepValue({ scope: 'a', name: 'khoa', value: 'rat-kin', secret: true }),
+    described(' hai'),
+    renameItem('a', 'Mới'),
+    described(' ba'),
+  ]);
+  expect(disk.doc).toMatchObject({
+    name: 'Mới',
+    description: 'một hai ba',
+    variables: [{ name: 'khoa' }],
+  });
+});
+
+test('vừa sửa thẳng vào file vừa bấm lưu thì giữ được cả hai', async () => {
+  const { disk, reading } = environmentOnDisk();
+  const open = { id: 'a', saved: { ...disk }, parent: null, dirty: true, outside: null };
+  fillDrafts({ a: { ...open, doc: { ...disk.doc, extends: 'chung' } } } as never);
+  const amended = amendItem<'environment'>('a', (doc) => ({ ...doc, description: 'thật' }));
+  await reading;
+  expect(await saveDoc('a')).toBe('saved');
+  await amended;
+  expect(disk.doc).toMatchObject({ description: 'thật', extends: 'chung' });
+  expect(docOf('a')).toMatchObject({ dirty: false, saved: { revision: disk.revision } });
+});
+
+test('sang workspace khác khi còn việc đợi ghi thì không ghi nhầm vào đó, và nói ra', async () => {
+  const { disk, reading } = environmentOnDisk();
+  const first = amendItem<'environment'>('a', (doc) => ({ ...doc, description: 'thật' }));
+  const second = renameItem('a', 'Mới');
+  await reading;
+  enterWorkspace('khác');
+  const results = await Promise.allSettled([first, second]);
+  enterWorkspace(null);
+  const reason = new Error('Bạn đã sang workspace khác trước khi app kịp ghi');
+  expect(results).toEqual([
+    { status: 'rejected', reason },
+    { status: 'rejected', reason },
+  ]);
+  expect(disk.revision).toBe('1');
 });
 
 test('hai bên sửa hai chỗ thì ghép lại mà không hỏi, và lần lưu sau dựa trên bản mới', async () => {

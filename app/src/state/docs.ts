@@ -15,6 +15,7 @@ import { toast } from '@/ui/toast';
 import { blankRequest, type DocOf } from './blank';
 import { equal } from './equal';
 import { onEngine } from './events';
+import { inTurn, mustBeHere } from './inTurn';
 import { isWaiting, writeLater } from './later';
 import { WINDOW } from './own';
 import { claimChanges, claimTyped, onlyOriginChanged, renewExamples } from './requestParts';
@@ -211,11 +212,18 @@ export function moveDraft(id: string, parent: string | null): void {
  */
 export type SaveResult = 'saved' | 'conflict' | 'unplaced' | 'left';
 
-export async function saveDoc(id: string): Promise<SaveResult> {
+export function saveDoc(id: string): Promise<SaveResult> {
+  const isHere = whileHere();
+  return inTurn(id, () => saveNow(id, isHere)).catch((error) => {
+    if (!isHere()) return 'left';
+    throw error;
+  });
+}
+
+async function saveNow(id: string, isHere: () => boolean): Promise<SaveResult> {
   const open = docOf(id);
   if (!open) return 'saved';
   if (!open.saved) return 'unplaced';
-  const isHere = whileHere();
   saving.add(id);
   try {
     const { doc, saved } = open;
@@ -224,7 +232,7 @@ export async function saveDoc(id: string): Promise<SaveResult> {
     return 'saved';
   } catch (error) {
     if (!(error instanceof EngineError) || error.code !== 'conflict') throw error;
-    if (isHere() && (await joinDoc(id))) return await saveDoc(id);
+    if (isHere() && (await joinDoc(id))) return await saveNow(id, isHere);
     return isHere() ? 'conflict' : 'left';
   } finally {
     saving.delete(id);
@@ -307,8 +315,10 @@ export function forgetDoc(id: string): void {
 }
 
 /** Đổi tên ngoài cây cũng phải đổi trong tab đang mở, mà không mất chữ chưa lưu. */
-export async function renameItem(id: string, name: string): Promise<void> {
-  const isHere = whileHere();
+export const renameItem = (id: string, name: string): Promise<void> =>
+  inTurn(id, (isHere) => renameFile(id, name, isHere));
+
+async function renameFile(id: string, name: string, isHere: () => boolean): Promise<void> {
   saving.add(id);
   try {
     const { revision } = await call('item.rename', { id, name });
@@ -326,9 +336,11 @@ export async function renameItem(id: string, name: string): Promise<void> {
  * Lưu một giá trị để dùng được ngay bằng `{{tên}}`. Biến bí mật phải có tên trong file, nên nơi chứa
  * nó mà đang được sửa dở thì dòng đó cũng vào bản đang sửa, không thành xung đột.
  */
-export async function keepValue(value: SetValue): Promise<void> {
+export const keepValue = (value: SetValue): Promise<void> =>
+  inTurn(value.scope, (isHere) => keepInFile(value, isHere));
+
+async function keepInFile(value: SetValue, isHere: () => boolean): Promise<void> {
   const { scope, name } = value;
-  const isHere = whileHere();
   saving.add(scope);
   try {
     await call('variables.keep', value);
@@ -359,8 +371,6 @@ function withVariable(doc: Doc, from: Doc, name: string): Doc {
   return { ...doc, variables };
 }
 
-const amending = new Map<string, Promise<void>>();
-
 /**
  * Sửa một phần tử ngay trong file mà không cần mở nó, ví dụ xếp lại các ví dụ của request từ trong cây. Nếu nó
  * đang mở thì tab đổi theo, còn chữ chưa lưu ở phần khác vẫn chưa lưu.
@@ -370,16 +380,7 @@ export function amendItem<K extends Kind>(
   change: (doc: DocOf<K>) => DocOf<K>,
 ): Promise<void> {
   const amend = (doc: Doc) => claimChanges(doc, change(doc as DocOf<K>) as Doc);
-  const isHere = whileHere();
-  // Bấm liền hai việc thì việc sau đợi việc trước ghi xong, nếu không nó tưởng file bị sửa từ ngoài.
-  const before = amending.get(id) ?? Promise.resolve();
-  const work = before.catch(() => {}).then(() => amendFile(id, amend, isHere));
-  amending.set(id, work);
-  const done = () => {
-    if (amending.get(id) === work) amending.delete(id);
-  };
-  work.then(done, done);
-  return work;
+  return inTurn(id, (isHere) => amendFile(id, amend, isHere));
 }
 
 async function amendFile(
@@ -387,11 +388,10 @@ async function amendFile(
   amend: (doc: Doc) => Doc,
   isHere: () => boolean,
 ): Promise<void> {
-  if (!isHere()) return;
   saving.add(id);
   try {
     const old = await call('item.read', { id });
-    if (!isHere()) return;
+    mustBeHere(isHere);
     const doc = amend(old.doc);
     const { revision } = await call('item.save', { id, doc, revision: old.revision });
     const open = docOf(id);
