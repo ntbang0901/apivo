@@ -1,14 +1,15 @@
 import type { EditorView } from '@codemirror/view';
-import { CheckCheck, ListPlus, Sparkles } from 'lucide-react';
+import { CheckCheck, ListPlus, RotateCw, Sparkles } from 'lucide-react';
 import { useRef } from 'react';
-import { formatNumber, t } from '@/i18n';
+import type { GrpcDefinitionView } from '@/engine/api';
+import { formatNumber, sentence, t } from '@/i18n';
 import { editDoc, useDoc } from '@/state/docs';
 import { useParent } from '@/state/inherited';
 import { useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { FormatButton } from '../../parts/formatting/FormatButton';
 import { chooseMessage, composedMessages, isStreaming, say, useCalls } from '../calls';
-import { methodsOf, useDefinitions } from '../definitions';
+import { methodsOf, readDefinition, useDefinitions } from '../definitions';
 import { useShape } from '../proto/shape';
 import { ComposedList } from './ComposedList';
 import { JsonMessage } from './JsonMessage';
@@ -19,7 +20,8 @@ import { fillSample, setMessage } from './sample';
 export function MessageSection({ id }: { id: string }) {
   const doc = useDoc<'grpc'>(id);
   const variables = useVariables(useParent(id));
-  const view = useDefinitions((all) => all[id]?.view);
+  const definition = useDefinitions((all) => all[id]);
+  const view = definition?.view;
   const method = methodsOf(view).find((one) => one.path === doc?.method);
   const shape = useShape(view?.key, method?.input);
   const running = useCalls((state) => state.running[id]);
@@ -39,8 +41,19 @@ export function MessageSection({ id }: { id: string }) {
     <div className={styles.section}>
       <div className={styles.bar}>
         <span className={method ? styles.type : styles.hint} title={method?.input}>
-          {method ? method.input : t('Chọn method để biết kiểu message')}
+          {method ? method.input : whyNoType(doc.method, view)}
         </span>
+        {doc.method && !view?.services.length && (
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={RotateCw}
+            disabled={definition?.loading}
+            onClick={() => void readDefinition(id, { ask: true })}
+          >
+            {t('Tải định nghĩa')}
+          </Button>
+        )}
         <Button
           size="sm"
           variant="ghost"
@@ -89,4 +102,10 @@ export function MessageSection({ id }: { id: string }) {
       )}
     </div>
   );
+}
+
+function whyNoType(method: string, view: GrpcDefinitionView | null | undefined): string {
+  if (!method) return t('Chọn method để biết kiểu message');
+  if (view?.services.length) return t('Định nghĩa không có method này');
+  return view?.error ? sentence(view.error) : t('Chưa biết kiểu message của method này');
 }

@@ -11,8 +11,9 @@ import { sendReport } from '../../../tests/report';
 import { fillWorld } from '../../../tests/world';
 import { blankGrpc } from './blank';
 import { useCalls } from './calls';
-import { useDefinitions } from './definitions';
+import { readDefinition, useDefinitions } from './definitions';
 import { GrpcEditor } from './GrpcEditor';
+import { MessageSection } from './message/MessageSection';
 
 let engine: FakeEngine;
 let view: GrpcDefinitionView;
@@ -36,6 +37,13 @@ function show(change: Partial<GrpcDoc> = {}): string {
     </>,
   );
   return id;
+}
+
+/** Chỉ mục Message: thanh địa chỉ đọc định nghĩa thay bằng lời gọi này. */
+function showMessage(change: Partial<GrpcDoc>): void {
+  const id = newDraft(blankGrpc({ url: 'localhost:50051', ...change }));
+  render(<MessageSection id={id} />);
+  void readDefinition(id);
 }
 
 /** jsdom cho mọi thứ cỡ 0, nên bấm vào ô lại trúng thanh chia đôi; đặt con trỏ thẳng vào ô. */
@@ -123,6 +131,22 @@ describe('thanh địa chỉ gRPC', () => {
     show({ method: 'shop.v1.Orders/Old' });
     await userEvent.click(button(/^Method gRPC/));
     expect((await rows())[0]).toHaveTextContent('lỗi thời');
+  });
+
+  it('đã chọn method mà chưa có định nghĩa thì nói vậy và cho hỏi server ngay tại đó', async () => {
+    view = definitionView({ services: [] });
+    showMessage({ method: 'shop.v1.Orders/Create' });
+    expect(screen.queryByText('Chọn method để biết kiểu message')).toBeNull();
+    await screen.findByText('Chưa biết kiểu message của method này');
+    view = definitionView({ services: [], error: 'không kết nối được tới máy đó' });
+    await userEvent.click(button('Tải định nghĩa'));
+    await screen.findByText('Không kết nối được tới máy đó');
+    expect(engine.paramsOf('grpc.definition').at(-1)).toMatchObject({ ask: true });
+  });
+
+  it('method không còn trong định nghĩa thì ô soạn nói vậy', async () => {
+    showMessage({ method: 'shop.v1.Orders/Gone' });
+    await screen.findByText('Định nghĩa không có method này');
   });
 
   it('tìm method rồi chọn bằng bàn phím', async () => {
