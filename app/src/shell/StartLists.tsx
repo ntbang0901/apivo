@@ -11,10 +11,10 @@ import { openItem } from '@/state/tabs';
 import { nameOf, pathTo, useTree } from '@/state/tree';
 import { inUse, lastPart, useKnown } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
-import { ItemName } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import { ContextMenu } from '@/ui/Menu';
 import { ItemIcon } from './ItemIcon';
+import { NodeName } from './NodeName';
 import { runCommand } from './registry';
 import styles from './StartPage.module.css';
 import { WorkspaceMark } from './WorkspaceMark';
@@ -64,7 +64,7 @@ export function Continue() {
               <Row
                 key={open.id}
                 picture={<DraftIcon open={open} node={nodes[open.id]} />}
-                name={<ItemName name={shownName(open)} />}
+                name={<NodeName id={open.id} name={shownName(open)} />}
                 detail={where(nodes[open.id]?.parent ?? open.parent)}
                 onOpen={() => openItem(open.id)}
               />
@@ -82,7 +82,7 @@ export function Continue() {
                 <Row
                   key={id}
                   picture={<ItemIcon node={node} column />}
-                  name={<ItemName name={node.name} />}
+                  name={<NodeName id={id} name={node.name} />}
                   detail={where(node.parent)}
                   when={formatAgo(at)}
                   onOpen={() => openItem(id)}

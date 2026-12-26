@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Clash, ImportFile, Take, TakeGlobals } from '@/engine/api';
 import { OptionFields } from '@/features/parts/OptionFields';
 import { t } from '@/i18n';
+import { namedOr } from '@/ui/ItemName';
 import { Badge } from '@/ui/Labels';
 import { Spinner } from '@/ui/Spinner';
 import { Checkbox, Segmented } from '@/ui/Toggle';
@@ -159,7 +160,8 @@ interface FoundProps {
 }
 
 /** Một collection hay môi trường tìm thấy trong file, và cách xử lý khi workspace đã có nó. */
-function Found({ name, kind, clash, take, canSkip, onTake, children }: FoundProps) {
+function Found({ kind, clash, take, canSkip, onTake, children, ...found }: FoundProps) {
+  const name = namedOr(found.name);
   return (
     <section aria-label={name} className={styles.section}>
       <div className={styles.found}>
@@ -176,9 +178,9 @@ function Found({ name, kind, clash, take, canSkip, onTake, children }: FoundProp
       </div>
       {clash && take !== 'skip' && (
         <div className={styles.clash}>
-          <span>{t('Đã có “{name}” trong workspace.', { name: clash.name })}</span>
+          <span>{t('Đã có “{name}” trong workspace.', { name: namedOr(clash.name) })}</span>
           <Segmented<Take>
-            label={t('Khi đã có {name}', { name: clash.name })}
+            label={t('Khi đã có {name}', { name: namedOr(clash.name) })}
             value={take}
             options={[
               { value: 'add', label: t('Tạo bản sao') },

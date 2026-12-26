@@ -4,7 +4,8 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { amendItem } from '@/state/docs';
 import { openItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
+import { nameOf, nodeOf } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 import type { MenuEntry } from '@/ui/Menu';
 import { attempt } from './items';
 import { pickOrigin } from './PickOrigin';
@@ -36,8 +37,8 @@ export async function follow(id: string): Promise<void> {
     return true;
   });
   if (!done || !old || old.lost) return;
-  const origin = nodeOf(to)?.name ?? '';
-  undoable(t('“{name}” giờ theo “{origin}”', { name: node.name, origin }), () =>
+  const origin = namedOr(nodeOf(to)?.name);
+  undoable(t('“{name}” giờ theo “{origin}”', { name: nameOf(node), origin }), () =>
     attempt(problem, () => call('item.relink', { id, to: old.to })),
   );
 }
@@ -57,7 +58,7 @@ export async function detach(id: string): Promise<void> {
     return { ...doc, link: null };
   });
   if (!done) return;
-  undoable(t('“{name}” đã thành request riêng', { name: node.name }), () =>
+  undoable(t('“{name}” đã thành request riêng', { name: nameOf(node) }), () =>
     change(t('Chưa hoàn tác được'), (doc) => ({ ...doc, link: old ?? null })),
   );
 }

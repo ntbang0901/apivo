@@ -3,6 +3,7 @@ import { formatNumber, t } from '@/i18n';
 import { platform } from '@/platform';
 import { onEngine } from '@/state/events';
 import { useTabs } from '@/state/tabs';
+import { namedOr } from '@/ui/ItemName';
 import { toast } from '@/ui/toast';
 import { whenStarted } from './start';
 import { isShowing, showRun } from './tab';
@@ -20,7 +21,7 @@ onEngine('runEnded', async ({ entry }) => {
   const { label } = stateWords(entry);
   const { done, planned } = entry.counts;
   const isGood = entry.state === 'completed' && badOf(entry.counts) === 0;
-  const title = t('Chạy xong “{name}”', { name: entry.name });
+  const title = t('Chạy xong “{name}”', { name: namedOr(entry.name) });
   const detail = t('{state}, đã chạy {done}/{total} request', {
     state: label,
     done: formatNumber(done),

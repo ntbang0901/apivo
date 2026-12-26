@@ -8,14 +8,14 @@ import { forgetDoc, openDoc, useDocs } from '@/state/docs';
 import { shownName } from '@/state/drafts';
 import { useSettings } from '@/state/settings';
 import { removeTab, type TabData } from '@/state/tabs';
-import { GLOBALS, nameOf, useTree } from '@/state/tree';
+import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
-import { ItemName } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { openConflict } from './conflict';
 import { ItemIcon } from './ItemIcon';
 import styles from './ItemTab.module.css';
+import { NodeName } from './NodeName';
 import { editorFor } from './registry';
 import { keepAsNew } from './saving';
 import { useTwinPlace } from './tabNames';
@@ -58,7 +58,7 @@ export function ItemLabel({ tab }: { tab: TabData }) {
     <>
       {hasIcon && icon}
       <span className={styles.name}>
-        {id === GLOBALS ? nameOf({ id, name: '' }) : <ItemName name={name} />}
+        <NodeName id={id} name={name} />
       </span>
       {place && <span className={styles.place}>{place}</span>}
     </>

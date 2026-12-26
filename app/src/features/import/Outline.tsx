@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Folder } from 'lucide-react';
 import { useState } from 'react';
 import type { OutlineNode } from '@/engine/api';
 import { t } from '@/i18n';
+import { ItemName } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import styles from './Outline.module.css';
 
@@ -44,7 +45,9 @@ function Node({ node, depth }: { node: OutlineNode; depth: number }) {
     return (
       <div className={styles.row} style={style}>
         <MethodLabel method={node.method} short column />
-        <span className={styles.name}>{node.name}</span>
+        <span className={styles.name}>
+          <ItemName name={node.name} />
+        </span>
       </div>
     );
   }
@@ -60,7 +63,9 @@ function Node({ node, depth }: { node: OutlineNode; depth: number }) {
       >
         <Arrow size={13} aria-hidden />
         <Folder size={14} aria-hidden />
-        <span className={styles.name}>{node.name}</span>
+        <span className={styles.name}>
+          <ItemName name={node.name} />
+        </span>
       </button>
       {open && <Nodes nodes={node.children} depth={depth + 1} />}
     </>

@@ -18,7 +18,7 @@ import { onEngine } from './events';
 import { isWaiting, writeLater } from './later';
 import { WINDOW } from './own';
 import { claimChanges, claimTyped, onlyOriginChanged, renewExamples } from './requestParts';
-import { nodeOf } from './tree';
+import { nameOf, nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
 export interface OpenDoc {
@@ -234,9 +234,12 @@ async function joinDoc(id: string): Promise<boolean> {
     }
     const isJoined = !equal(doc, theirs) && !equal(doc, now.doc);
     if (isJoined && !onlyOriginChanged(open.saved.doc, theirs)) {
-      toast(t('Đã ghép bản mới trong file vào “{name}”', { name: doc.name }), {
-        description: t('File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.'),
-      });
+      toast(
+        t('Đã ghép bản mới trong file vào “{name}”', { name: nameOf({ id, name: doc.name }) }),
+        {
+          description: t('File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.'),
+        },
+      );
     }
     settleDoc(id, doc, { doc: theirs, revision });
     return true;

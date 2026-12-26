@@ -3,6 +3,7 @@ import { hasUnsaved, shownName } from '@/state/drafts';
 import { itemOf, openOf } from '@/state/examples';
 import { useSettings } from '@/state/settings';
 import { isElsewhere, removeTab, reopenClosedTab, type TabData } from '@/state/tabs';
+import { nameOf } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
@@ -25,7 +26,7 @@ function endangered(tabs: TabData[]): TabData[] {
 
 const nameIn = (tab: TabData): string => {
   const open = openOf(tab);
-  return open ? shownName(open) : '';
+  return open ? nameOf({ id: open.id, name: shownName(open) }) : '';
 };
 
 /** Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. */

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import type { Doc, TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
+import { ItemName } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import styles from './ContentPreview.module.css';
 import { DocSummary } from './DocSummary';
@@ -55,7 +56,9 @@ export function ContentPreview({ nodes, read }: Props) {
                       onClick={() => setChosen(node.id)}
                     >
                       <ItemIcon node={node} />
-                      <span>{node.name}</span>
+                      <span>
+                        <ItemName name={node.name} />
+                      </span>
                     </button>
                   </li>
                 )

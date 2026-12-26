@@ -2,6 +2,7 @@ import { t } from '@/i18n';
 import { readEnvironment } from '@/state/environments';
 import { addGate } from '@/state/gates';
 import { confirm } from '@/ui/dialogs';
+import { namedOr } from '@/ui/ItemName';
 
 /** Những method mà theo chuẩn HTTP không đổi gì ở server. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
@@ -13,7 +14,7 @@ addGate('careful', async (request, asking) => {
   const environment = await readEnvironment(request.environment);
   if (!environment?.careful || !environment.confirmChanges) return request;
   asking.isConfirmed = await confirm({
-    title: t('Gửi {method} trong {name}?', { method, name: environment.name }),
+    title: t('Gửi {method} trong {name}?', { method, name: namedOr(environment.name) }),
     message: t('Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.', { method }),
     confirmLabel: t('Vẫn gửi'),
     danger: true,

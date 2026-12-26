@@ -11,6 +11,7 @@ import { useParent } from '@/state/inherited';
 import { cancelSend, sendRequest, useSends } from '@/state/send';
 import { useActiveEnvironment, useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
 import { MethodMenu } from '../parts/MethodMenu';
@@ -122,7 +123,9 @@ function Send({ id }: { id: string }) {
       className={styles.send}
       data-careful={real ? true : undefined}
       style={real?.color ? ({ '--careful': real.color } as CSSProperties) : undefined}
-      title={real ? t('Đang dùng môi trường thật: {name}', { name: real.name }) : undefined}
+      title={
+        real ? t('Đang dùng môi trường thật: {name}', { name: namedOr(real.name) }) : undefined
+      }
     >
       <Button variant="primary" icon={SendHorizontal} shortcut={keys} onClick={() => void send(id)}>
         {t('Gửi')}

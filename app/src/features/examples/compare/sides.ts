@@ -7,6 +7,7 @@ import { remember, useMemory } from '@/state/memory';
 import { useSends } from '@/state/send';
 import { openTab, type TabData } from '@/state/tabs';
 import { useTree } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 import { momentOf, secondOf, useToday } from '../../parts/days';
 import { showStatus } from '../reasons';
 import { shownExample, useShown } from '../show';
@@ -107,7 +108,7 @@ export function useSide(tab: TabData, choice: Choice | null, other: Choice | nul
     if (!example) return { ...nothing, isGone, title: isGone ? t('Ví dụ đã xóa') : t('Ví dụ') };
     return {
       side: { type: 'example', example },
-      title: t('Ví dụ “{name}”', { name: example.name }),
+      title: t('Ví dụ “{name}”', { name: namedOr(example.name) }),
       key: `example ${tokenOf(example)}`,
       example,
     };
