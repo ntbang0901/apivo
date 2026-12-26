@@ -5,7 +5,7 @@ use std::{
 };
 
 use s1post_local::FileKey;
-use s1post_service::{ApiError, App, AppEvent, Envelope, Events, Options, Shell};
+use s1post_service::{ApiError, App, AppEvent, Envelope, Events, Options, Shell, usual_bin_dirs};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::windows::Windows;
@@ -29,6 +29,8 @@ impl Engine {
             key: Arc::new(FileKey(data_dir.join("key"))),
             data_dir,
             shell: Shell::Login,
+            program: program(),
+            bin_dirs: usual_bin_dirs(),
         })?;
         tauri::async_runtime::spawn(forward(app.events(), handle.clone()));
         *opened = Some(app.clone());
@@ -41,6 +43,12 @@ impl Engine {
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
     }
+}
+
+/// Chính chương trình này cũng là lệnh `s1post`, trừ trên Windows: ở đó app không in được gì ra dòng
+/// lệnh.
+fn program() -> Option<PathBuf> {
+    env::current_exe().ok().filter(|_| !cfg!(windows))
 }
 
 fn data_dir(handle: &AppHandle) -> Result<PathBuf, ApiError> {

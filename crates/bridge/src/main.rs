@@ -25,6 +25,9 @@ struct Args {
     /// cũng sẽ chạy được lệnh trên máy.
     #[arg(long)]
     shell: Option<PathBuf>,
+    /// Cho cài lệnh s1post vào thư mục này. Dùng được nhiều lần, chỗ nên dùng đứng trước.
+    #[arg(long)]
+    bin: Vec<PathBuf>,
     /// Tự tắt khi stdin đóng, để không còn chạy sau khi chương trình gọi nó đã tắt.
     #[arg(long)]
     stop_with_stdin: bool,
@@ -37,6 +40,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
         key: Arc::new(FileKey(args.data.join("key"))),
         data_dir: args.data,
         shell: args.shell.map_or(Shell::Off, Shell::Program),
+        program: program(),
+        bin_dirs: args.bin,
     })?;
     let token = match args.token {
         Some(token) => token,
@@ -58,6 +63,13 @@ async fn main() -> Result<(), Box<dyn Error>> {
         result = tokio::signal::ctrl_c() => result?,
     }
     Ok(())
+}
+
+/// Lệnh `s1post` build cùng chỗ với chương trình này.
+fn program() -> Option<PathBuf> {
+    let beside = format!("s1post{}", std::env::consts::EXE_SUFFIX);
+    let beside = std::env::current_exe().ok()?.with_file_name(beside);
+    beside.is_file().then_some(beside)
 }
 
 async fn closed() {

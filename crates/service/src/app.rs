@@ -36,6 +36,12 @@ pub struct Options {
     /// Nơi cất khóa mã hóa các giá trị bí mật.
     pub key: Arc<dyn KeySource>,
     pub shell: Shell,
+    /// Chương trình chạy như lệnh `s1post` khi được gọi bằng tên đó. `None` khi bản này không kèm
+    /// lệnh.
+    pub program: Option<PathBuf>,
+    /// Những chỗ đặt được lệnh `s1post` cho terminal của người dùng, chỗ nên dùng đứng trước.
+    /// Trống thì không mời cài.
+    pub bin_dirs: Vec<PathBuf>,
 }
 
 /// Phần ruột của app. Bản sao dùng chung một dữ liệu.
@@ -64,6 +70,8 @@ struct Inner {
     responses: Responses,
     console: Console,
     shell: Shell,
+    program: Option<PathBuf>,
+    bin_dirs: Vec<PathBuf>,
     terminals: Terminals,
     imports: Imports,
     clones: Clones,
@@ -95,6 +103,8 @@ impl App {
             responses: Responses::default(),
             console: Console::default(),
             shell: options.shell,
+            program: options.program,
+            bin_dirs: options.bin_dirs,
             terminals: Terminals::default(),
             imports: Imports::default(),
             clones: Clones::default(),
@@ -176,6 +186,14 @@ impl App {
 
     pub(crate) fn shell(&self) -> &Shell {
         &self.0.shell
+    }
+
+    pub(crate) fn program(&self) -> Option<&PathBuf> {
+        self.0.program.as_ref()
+    }
+
+    pub(crate) fn bin_dirs(&self) -> &[PathBuf] {
+        &self.0.bin_dirs
     }
 
     pub(crate) fn terminals(&self) -> &Terminals {

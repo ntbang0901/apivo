@@ -248,6 +248,26 @@ headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, variables: Array<
  */
 environments: Array<string>, };
 
+export type CommandLineInfo = { state: CommandState, 
+/**
+ * Nơi lệnh đang nằm, hoặc sẽ được đặt vào.
+ */
+path: string, 
+/**
+ * Lối tắt đang trỏ tới đâu, khi nó không trỏ tới bản app này.
+ */
+target: string | null, 
+/**
+ * Terminal có tìm lệnh ở chỗ này.
+ */
+reachable: boolean, 
+/**
+ * Lệnh cần chạy một lần để terminal tìm lệnh ở chỗ này.
+ */
+fix: string | null, };
+
+export type CommandState = "absent" | "ready" | "stale" | "foreign";
+
 export type Commit = { id: string, 
 /**
  * Mili giây từ 1970.
@@ -2131,6 +2151,9 @@ export type WriteTerminal = { id: string, data: string, };
 /** Tham số và kết quả của từng phương thức. */
 export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
+  'commandLine.info': { params: Nothing; result: CommandLineInfo | null };
+  'commandLine.install': { params: Nothing; result: CommandLineInfo | null };
+  'commandLine.remove': { params: Nothing; result: CommandLineInfo | null };
   'console.clear': { params: Nothing; result: null };
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
   'console.save': { params: SaveConsole; result: null };

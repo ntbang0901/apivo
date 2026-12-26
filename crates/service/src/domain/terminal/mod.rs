@@ -23,6 +23,7 @@ use self::session::Session;
 use crate::{
     ApiError,
     ctx::Ctx,
+    domain::command_line,
     route::{Nothing, Route},
     space::lock,
 };
@@ -180,6 +181,7 @@ async fn start(ctx: Ctx, params: StartTerminal) -> Result<TerminalInfo, ApiError
             space.id.clone(),
             size(params.cols, params.rows),
             terminals.news.clone(),
+            command_line::own_tools(&ctx.app),
         )?;
         Ok::<_, ApiError>(terminals.add(session))
     });

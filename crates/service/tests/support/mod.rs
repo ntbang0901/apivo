@@ -2,7 +2,12 @@
 
 pub mod secure;
 
-use std::{fs, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 
 use s1post_local::FileKey;
 use s1post_service::{ApiError, App, AppEvent, Events, Options, Shell};
@@ -22,8 +27,15 @@ impl Bench {
     }
 
     pub async fn with_shell(shell: Shell) -> Self {
+        Self::with(|_, options| options.shell = shell).await
+    }
+
+    /// `change` nhận thư mục tạm chứa mọi thứ, và sửa cách mở app.
+    pub async fn with(change: impl FnOnce(&Path, &mut Options)) -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let app = start(&dir, shell);
+        let mut options = options(&dir);
+        change(dir.path(), &mut options);
+        let app = start(&dir, options);
         let params = json!({ "path": dir.path().join("kho"), "name": "Kho" });
         let info = app.call(None, "workspace.create", params).await.unwrap();
         Self {
@@ -41,7 +53,7 @@ impl Bench {
             dir,
         } = self;
         drop(app);
-        let app = start(&dir, Shell::Off);
+        let app = start(&dir, options(&dir));
         let params = json!({ "path": dir.path().join("kho") });
         app.call(None, "workspace.open", params).await.unwrap();
         Self {
@@ -109,14 +121,19 @@ impl Bench {
     }
 }
 
-fn start(dir: &TempDir, shell: Shell) -> App {
+fn options(dir: &TempDir) -> Options {
     let data_dir = dir.path().join("may-nay");
-    let app = App::start(Options {
+    Options {
         key: Arc::new(FileKey(data_dir.join("key"))),
         data_dir,
-        shell,
-    })
-    .unwrap();
+        shell: Shell::Off,
+        program: None,
+        bin_dirs: vec![],
+    }
+}
+
+fn start(dir: &TempDir, options: Options) -> App {
+    let app = App::start(options).unwrap();
     app.use_trash(dir.path().join("thung-rac"));
     app
 }

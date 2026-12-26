@@ -12,7 +12,7 @@ mod menu;
 mod selftest;
 mod windows;
 
-use std::{env, time::Duration};
+use std::{env, ffi::OsStr, path::Path, process::ExitCode, time::Duration};
 
 use engine::Engine;
 use menu::MenuBar;
@@ -101,7 +101,22 @@ fn opened_again(handle: &AppHandle, args: &[String], folder: &str) {
     arrivals::receive(handle, given);
 }
 
-fn main() {
+/// Cùng một chương trình là cả app lẫn lệnh `s1post` trong terminal, tùy nó được gọi bằng tên nào.
+/// Nhờ vậy app không phải mang theo một bản nữa của phần gửi request.
+fn main() -> ExitCode {
+    if is_command(env::args_os().next().as_deref()) {
+        return s1post_cli::main();
+    }
+    open_app();
+    ExitCode::SUCCESS
+}
+
+fn is_command(name: Option<&OsStr>) -> bool {
+    let name = name.and_then(|name| Path::new(name).file_name());
+    name.is_some_and(|name| name == "s1post")
+}
+
+fn open_app() {
     let builder = tauri::Builder::default();
     // Plugin này phải đứng đầu: bản mở sau chỉ gọi bản đang chạy rồi tắt.
     #[cfg(not(feature = "selftest"))]
@@ -198,6 +213,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_name_it_is_called_by_makes_it_a_command() {
+        let called = |name: &str| is_command(Some(OsStr::new(name)));
+        assert!(called("s1post"));
+        assert!(called("/Users/a/.local/bin/s1post"));
+        assert!(!called(
+            "/Applications/s1post.app/Contents/MacOS/s1post-app"
+        ));
+        assert!(!is_command(None));
+    }
 
     #[test]
     fn only_our_own_pages_may_fill_the_window() {

@@ -83,6 +83,44 @@ export const english: Dictionary = {
   Hiện: 'Show',
   'Lịch sử, cookie, giá trị riêng và cài đặt': 'History, cookies, local values and settings',
   Chung: 'General',
+  'Dòng lệnh': 'Command line',
+  'Dùng s1post trong terminal': 'Use s1post in the terminal',
+  'Gửi request, chạy collection và mở workspace ngay trong terminal.':
+    'Send requests, run collections and open workspaces right from the terminal.',
+  'Lệnh s1post cho terminal': 'The s1post command for your terminal',
+  'Đang hỏi terminal của bạn…': 'Asking your terminal…',
+  'Chưa hỏi được terminal': "Couldn't ask your terminal",
+  'Bản đang chạy không kèm lệnh s1post để cài.':
+    "This version doesn't come with an s1post command to install.",
+  'Sẽ đặt ở {path}, không cần mật khẩu. Terminal nằm trong app thì đã có sẵn lệnh này.':
+    'Will be placed at {path}, no password needed. The terminal inside the app already has it.',
+  'Đã cài ở {path}. Cập nhật app thì lệnh cũng mới theo.':
+    'Installed at {path}. It updates together with the app.',
+  'Lệnh ở {path} đang trỏ tới một bản app khác: {target}':
+    'The command at {path} points to another copy of the app: {target}',
+  'Đã có một lệnh cùng tên ở {path}, không phải do app đặt nên app không đụng vào nó.':
+    "There is already a command with this name at {path}. The app didn't put it there, so it leaves it alone.",
+  Cài: 'Install',
+  Gỡ: 'Remove',
+  'Kiểm tra lại': 'Check again',
+  'Đã cài lệnh s1post': 'The s1post command is installed',
+  'Mở một terminal mới rồi gõ s1post.': 'Open a new terminal and type s1post.',
+  'Chưa cài được lệnh s1post': "Couldn't install the s1post command",
+  'Đã gỡ lệnh s1post': 'The s1post command is removed',
+  'Chưa gỡ được lệnh s1post': "Couldn't remove the s1post command",
+  'Terminal của bạn chưa tìm lệnh ở thư mục này. Chạy lệnh dưới đây một lần rồi mở terminal mới.':
+    "Your terminal doesn't look for commands in this folder yet. Run the command below once, then open a new terminal.",
+  'Sao chép lệnh sửa': 'Copy this command',
+  'Gõ sẵn vào terminal': 'Type it in the terminal',
+  'Gõ sẵn vào terminal: {command}': 'Type in the terminal: {command}',
+  'Sao chép: {command}': 'Copy: {command}',
+  'Vài lệnh để bắt đầu': 'A few commands to start with',
+  'Mở thư mục đang đứng bằng app. “s1post .” là cách gõ ngắn hơn.':
+    'Opens the current folder in the app. “s1post .” is a shorter way.',
+  'Gửi một request rồi in response ra.': 'Sends a request and prints the response.',
+  'Chạy một file collection của Postman. Có test hỏng thì lệnh báo lỗi, nên dùng được trong CI.':
+    'Runs a Postman collection file. It fails when a test fails, so you can use it in CI.',
+  'Xem hết các lệnh và tùy chọn.': 'Shows every command and option.',
   'Soạn thảo': 'Editor',
   'Cách gửi': 'Sending',
   'Chứng chỉ': 'Certificates',

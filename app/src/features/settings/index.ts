@@ -8,6 +8,7 @@ import {
   Send,
   SlidersHorizontal,
   SquareCode,
+  SquareTerminal,
   Waypoints,
 } from 'lucide-react';
 import { t } from '@/i18n';
@@ -16,6 +17,7 @@ import { openSettings } from '@/state/settingsPage';
 import { english } from './english';
 import { AboutPage } from './pages/AboutPage';
 import { CertificatesPage } from './pages/CertificatesPage';
+import { CommandLinePage } from './pages/CommandLinePage';
 import { DataPage } from './pages/DataPage';
 import { EditorPage } from './pages/EditorPage';
 import { GeneralPage } from './pages/GeneralPage';
@@ -40,6 +42,13 @@ export const settings: Feature = {
       icon: Keyboard,
       menu: ['help', 100],
       run: () => openSettings('shortcuts'),
+    },
+    {
+      id: 'app.commandLine',
+      title: () => t('Dùng s1post trong terminal'),
+      icon: SquareTerminal,
+      menu: ['help', 110],
+      run: () => openSettings('commandLine'),
     },
   ],
   settings: [
@@ -114,6 +123,13 @@ export const settings: Feature = {
       order: 70,
       component: DataPage,
       rows: ROWS.data,
+    },
+    {
+      id: 'commandLine',
+      title: () => t('Dòng lệnh'),
+      icon: SquareTerminal,
+      order: 75,
+      component: CommandLinePage,
     },
     { id: 'about', title: () => t('Giới thiệu'), icon: Info, order: 90, component: AboutPage },
   ],

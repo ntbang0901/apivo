@@ -134,6 +134,29 @@ async fn a_shell_runs_in_the_workspace_folder() {
         .await;
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn the_command_of_this_app_works_without_being_installed() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+
+    let bench = Bench::with(|dir, options| {
+        let program = dir.join("s1post-app");
+        fs::write(&program, "#!/bin/sh\necho \"lệnh của app: $1\"\n").unwrap();
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        // Bản app cũ đã bị xóa để lại lối tắt này.
+        fs::create_dir_all(dir.join("may-nay/bin")).unwrap();
+        std::os::unix::fs::symlink("/khong/con/s1post-app", dir.join("may-nay/bin/s1post"))
+            .unwrap();
+        options.shell = Shell::Program("/bin/sh".into());
+        options.program = Some(program);
+    })
+    .await;
+    let mut window = Window::default();
+    let id = start(&bench).await;
+    enter(&bench, &id, "s1post chạy-thử").await;
+    window.until(&bench, &id, "lệnh của app: chạy-thử").await;
+}
+
 #[tokio::test]
 async fn a_window_only_gets_what_it_has_not_seen_and_a_new_one_gets_it_all() {
     let bench = Bench::new().await;
