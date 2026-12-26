@@ -110,6 +110,7 @@ async fn a_host_not_on_the_list_gets_nothing_until_allowed() {
     let report = bench.send(request.clone()).await;
     assert!(server.requests().is_empty());
     let error = &report["error"];
+    assert_eq!(report["state"], "notSent", "không có gì ra khỏi máy");
     assert_eq!(error["kind"], "vaultHost");
     assert_eq!(
         error["barred"],

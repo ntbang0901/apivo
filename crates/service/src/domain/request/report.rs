@@ -333,9 +333,16 @@ impl SendReport {
                 report.response = Some(ResponseView::of(exchange, redactor));
             }
             ItemOutcome::Failed(error) => {
-                report.state = SendState::Failed;
+                let failure = Failure::of(error, redactor);
+                // Bị giữ lại trước khi ra khỏi máy, khác với bị chặn lúc server chuyển hướng.
+                let is_held = failure.barred.as_ref().is_some_and(|at| !at.redirected);
+                report.state = if is_held {
+                    SendState::NotSent
+                } else {
+                    SendState::Failed
+                };
                 report.elapsed = error.hops.iter().map(|hop| millis(hop.timings.total)).sum();
-                report.error = Some(Failure::of(error, redactor));
+                report.error = Some(failure);
             }
             ItemOutcome::NotSent(reason) => {
                 report.state = SendState::NotSent;
