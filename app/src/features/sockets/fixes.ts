@@ -47,7 +47,7 @@ export function fixesFor(id: string, { error, response }: SendReport): Fix[] {
     certificateFile: [certificates],
     proxy: [proxy],
     connect: error.code === 'ECONNREFUSED' ? [] : [proxy],
-    timeout: [set(t('Chờ tới khi nào xong rồi nối lại'), { timeoutMs: 0 }), settings],
+    timeout: [set(t('Bỏ giới hạn chờ rồi nối lại'), { timeoutMs: 0 }), settings],
     redirects: [set(t('Tắt tự chuyển hướng rồi nối lại'), { followRedirects: false }), settings],
     header: [show(t('Mở Headers'), 'headers')],
     loginNeeded: [auth],

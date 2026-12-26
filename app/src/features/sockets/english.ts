@@ -20,7 +20,7 @@ export const english: Dictionary = {
   'Cho phép máy này rồi nối lại': 'Allow this host and reconnect',
   'Chờ tối đa chỉ tính cho lúc bắt tay, và tính lại sau mỗi lần chuyển hướng.':
     'The timeout covers only the handshake, and restarts after each redirect.',
-  'Chờ tới khi nào xong rồi nối lại': 'Wait as long as it takes and reconnect',
+  'Bỏ giới hạn chờ rồi nối lại': 'Remove the time limit and reconnect',
   'Chưa gửi được tin': "Couldn't send the message",
   'Chưa gửi ping được': "Couldn't send the ping",
   'Chưa gửi. Giá trị {name} trong két không được phép tới {host}':
@@ -28,6 +28,7 @@ export const english: Dictionary = {
   'Chưa ngắt được': "Couldn't disconnect",
   'Chưa nối': 'Not connected',
   'Chưa nối được': "Couldn't connect",
+  'Chưa nối được, server trả {status}': "Couldn't connect, the server replied {status}",
   'Chưa nối lại được': "Couldn't reconnect",
   'Chuyển lên': 'Move up',
   'Chuyển xuống': 'Move down',

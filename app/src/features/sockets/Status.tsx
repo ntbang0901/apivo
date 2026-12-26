@@ -86,8 +86,13 @@ function Waiting({ id, live: { view } }: { id: string; live: Live }) {
 function Closed({ id, live: { view } }: { id: string; live: Live }) {
   const { closed, report } = view;
   if (!closed) {
-    const cancelled = report?.state === 'cancelled';
-    return <span>{cancelled ? t('Đã thôi nối') : t('Chưa nối được')}</span>;
+    if (report?.state === 'cancelled') return <span>{t('Đã thôi nối')}</span>;
+    const status = report?.response?.status;
+    return (
+      <span>
+        {status ? t('Chưa nối được, server trả {status}', { status }) : t('Chưa nối được')}
+      </span>
+    );
   }
   const { by, code, reason } = closed;
   const said = () => {
