@@ -7,6 +7,14 @@ export function fold(text: string): string {
     .toLowerCase();
 }
 
+/** Mọi từ đang tìm đều có trong chữ này, không kể dấu và hoa thường. */
+export function includesWords(query: string, text: string): boolean {
+  const all = fold(text);
+  return fold(query)
+    .split(/\s+/)
+    .every((word) => all.includes(word));
+}
+
 /**
  * Điểm càng cao càng sát, `0` là không khớp. Mọi từ đang tìm đều phải có mặt trong tên hoặc
  * trong phần chi tiết.

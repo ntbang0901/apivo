@@ -5,8 +5,7 @@ import { t } from '@/i18n';
 import { changeSettings, useSettings } from '@/state/settings';
 import { Select } from '@/ui/Select';
 import { NumberField, TextField } from '@/ui/TextField';
-import { Switch } from '@/ui/Toggle';
-import { Group, Line, SwitchLine } from '../Line';
+import { FlagLine, Group, Line } from '../Line';
 import styles from './pages.module.css';
 
 const SAMPLE = `{
@@ -16,30 +15,15 @@ const SAMPLE = `{
 }
 `;
 
-type FlagKey = {
-  [K in keyof EditorSettings]: EditorSettings[K] extends boolean ? K : never;
-}[keyof EditorSettings];
-
 export function EditorPage() {
   const editor = useSettings((settings) => settings.editor);
   const [sample, setSample] = useState(SAMPLE);
   const change = (some: Partial<EditorSettings>) =>
     changeSettings({ editor: { ...editor, ...some } });
-  const flags: { key: FlagKey; label: string; hint?: string }[] = [
-    { key: 'useTabs', label: t('Thụt dòng bằng ký tự Tab') },
-    { key: 'wordWrap', label: t('Xuống dòng khi hết chỗ') },
-    { key: 'lineNumbers', label: t('Hiện số dòng') },
-    { key: 'closeBrackets', label: t('Tự đóng ngoặc và nháy') },
-    {
-      key: 'vim',
-      label: t('Dùng phím của Vim'),
-      hint: t('Chỉ trong các khung soạn nhiều dòng.'),
-    },
-  ];
   return (
-    <>
+    <div data-wide className={styles.beside}>
       <Group>
-        <Line title={t('Font chữ')} hint={t('Để trống là font chữ đều nét của hệ điều hành.')}>
+        <Line of="editor.fontFamily" hint={t('Để trống là font chữ đều nét của hệ điều hành.')}>
           <TextField
             label={t('Font chữ')}
             showLabel={false}
@@ -48,7 +32,7 @@ export function EditorPage() {
             onChange={(fontFamily) => change({ fontFamily })}
           />
         </Line>
-        <Line title={t('Cỡ chữ')}>
+        <Line of="editor.fontSize">
           <NumberField
             label={t('Cỡ chữ')}
             showLabel={false}
@@ -58,7 +42,7 @@ export function EditorPage() {
             onChange={(size) => change({ fontSize: size || 12 })}
           />
         </Line>
-        <Line title={t('Mỗi cấp thụt vào')}>
+        <Line of="editor.indent">
           <Select
             label={t('Mỗi cấp thụt vào')}
             value={editor.indent}
@@ -69,16 +53,12 @@ export function EditorPage() {
             onChange={(indent) => change({ indent })}
           />
         </Line>
-        {flags.map(({ key, label, hint }) => (
-          <SwitchLine key={key}>
-            <Switch
-              label={label}
-              hint={hint}
-              checked={editor[key]}
-              onChange={(on) => change({ [key]: on })}
-            />
-          </SwitchLine>
-        ))}
+        <FlagLine of="editor.useTabs" />
+        <FlagLine of="editor.wordWrap" />
+        <FlagLine of="editor.lineNumbers" />
+        <FlagLine of="editor.closeBrackets" />
+        <FlagLine of="editor.closeQuotes" />
+        <FlagLine of="editor.vim" hint={t('Chỉ trong các khung soạn nhiều dòng.')} />
       </Group>
       <Group title={t('Xem thử')}>
         <CodeEditor
@@ -89,6 +69,6 @@ export function EditorPage() {
           className={styles.sample ?? ''}
         />
       </Group>
-    </>
+    </div>
   );
 }

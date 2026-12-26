@@ -5,12 +5,15 @@ import type { HttpChoice, ParentLevel, SendSettings } from '@/engine/api';
 import { t } from '@/i18n';
 import { equal } from '@/state/equal';
 import { inheritedSetting, useAppSend } from '@/state/inherited';
+import { useDefaultSettings } from '@/state/settings';
 import { IconButton } from '@/ui/Button';
 import { Select } from '@/ui/Select';
 import { NumberField, TextField } from '@/ui/TextField';
 import { Checkbox, Switch } from '@/ui/Toggle';
+import { ResetMark } from './ResetMark';
 import styles from './SettingsEditor.module.css';
 import { HTTP_VERSIONS, SETTING_GROUPS, type SettingRow, TLS_VERSIONS } from './sendSettings';
+import { SettingSearch, useFitsSearch } from './settingSearch';
 
 interface Props {
   settings: SendSettings;
@@ -27,12 +30,20 @@ export function SettingsEditor({ settings, onChange, levels }: Props) {
   return (
     <div className={clsx(styles.editor, !levels && styles.app)}>
       {SETTING_GROUPS.map(({ title, rows }) => (
-        <section key={title()} className={styles.group}>
-          <h3 className={styles.title}>{title()}</h3>
-          {rows.map((row) => (
-            <Row key={row.title()} row={row} settings={settings} change={change} levels={levels} />
-          ))}
-        </section>
+        <SettingSearch key={title()} place={title()}>
+          <section className={styles.group}>
+            <h3 className={styles.title}>{title()}</h3>
+            {rows.map((row) => (
+              <Row
+                key={row.title()}
+                row={row}
+                settings={settings}
+                change={change}
+                levels={levels}
+              />
+            ))}
+          </section>
+        </SettingSearch>
       ))}
     </div>
   );
@@ -51,11 +62,18 @@ function Row({ row, settings, change, levels }: RowProps) {
   const field = fieldOf(row);
   const from = levels && inheritedSetting(levels, app, field);
   const own = settings[field];
+  const standard = useDefaultSettings()?.send[field];
+  const fits = useFitsSearch(label, row.hint?.());
   const isOwn = levels !== undefined && own !== null && !equal(own, []);
   const props = { label, own, inherited: from?.value ?? null, canInherit: levels !== undefined };
+  if (!fits) return null;
+  const mark = !levels && standard !== undefined && !equal(own, standard) && (
+    <ResetMark name={label} onReset={() => change({ [field]: standard })} />
+  );
   if (!levels && row.kind === 'flag') {
     return (
-      <div className={styles.flag}>
+      <div data-setting className={styles.flag}>
+        {mark}
         <Switch
           label={label}
           hint={row.hint?.()}
@@ -69,6 +87,7 @@ function Row({ row, settings, change, levels }: RowProps) {
     <Line
       label={label}
       hint={row.hint?.()}
+      mark={mark}
       from={isOwn ? null : (from?.from?.name ?? null)}
       reset={isOwn ? () => change({ [field]: Array.isArray(own) ? [] : null }) : null}
     >
@@ -132,14 +151,17 @@ const splitList = (text: string) => (text.trim() ? text.split(',').map((name) =>
 interface LineProps {
   label: string;
   hint: string | undefined;
+  /** Dấu khác mặc định, chỉ có khi sửa cài đặt chung. */
+  mark: ReactNode;
   from: string | null;
   reset: (() => void) | null;
   children: ReactNode;
 }
 
-function Line({ label, hint, from, reset, children }: LineProps) {
+function Line({ label, hint, mark, from, reset, children }: LineProps) {
   return (
-    <div className={styles.row}>
+    <div data-setting className={styles.row}>
+      {mark}
       <div className={styles.words}>
         <span>{label}</span>
         {hint && <span className={styles.hint}>{hint}</span>}

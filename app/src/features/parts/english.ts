@@ -284,4 +284,5 @@ export const english: Dictionary = {
   'Viết tài liệu': 'Write docs',
   'Ghi lại API này dùng để làm gì và cần lưu ý điều gì.':
     'Note what this API is for and what to watch out for.',
+  'Đã đổi. Đưa về mặc định: {name}': 'Changed. Reset to default: {name}',
 };

@@ -1,4 +1,4 @@
-import { FolderOpen, Trash2 } from 'lucide-react';
+import { Download, FolderOpen, RotateCcw, Trash2, Upload } from 'lucide-react';
 import type { HistorySettings } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -9,9 +9,9 @@ import { changeSettings, useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { NumberField } from '@/ui/TextField';
-import { Switch } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
-import { Group, Line, SwitchLine } from '../Line';
+import { FlagLine, Group, Line } from '../Line';
+import { exportSettings, importSettings, resetSettings } from '../transfer';
 
 export function DataPage() {
   const history = useSettings((settings) => settings.history);
@@ -35,26 +35,12 @@ export function DataPage() {
   return (
     <>
       <Group title={t('Lịch sử gửi')}>
-        <SwitchLine>
-          <Switch
-            label={t('Ghi lại mỗi lần gửi')}
-            hint={t('Chỉ nằm trên máy này. Giá trị bí mật được che trước khi ghi.')}
-            checked={history.enabled}
-            onChange={(enabled) => change({ enabled })}
-          />
-        </SwitchLine>
-        <SwitchLine>
-          <Switch
-            label={t('Giữ cả response')}
-            checked={history.saveResponses}
-            disabled={!history.enabled}
-            onChange={(saveResponses) => change({ saveResponses })}
-          />
-        </SwitchLine>
-        <Line
-          title={t('Số lần gửi được giữ')}
-          hint={t('Cũ hơn thì tự xóa, trừ những lần đã ghim.')}
-        >
+        <FlagLine
+          of="history.enabled"
+          hint={t('Chỉ nằm trên máy này. Giá trị bí mật được che trước khi ghi.')}
+        />
+        <FlagLine of="history.saveResponses" disabled={!history.enabled} />
+        <Line of="history.keep" hint={t('Cũ hơn thì tự xóa, trừ những lần đã ghim.')}>
           <NumberField
             label={t('Số lần gửi được giữ')}
             showLabel={false}
@@ -65,6 +51,24 @@ export function DataPage() {
         <Line title={t('Xóa lịch sử của workspace này')}>
           <Button icon={Trash2} onClick={() => void clear()}>
             {t('Xóa…')}
+          </Button>
+        </Line>
+      </Group>
+      <Group title={t('Cài đặt của app')}>
+        <Line
+          title={t('Mang sang máy khác')}
+          hint={t('File không có mật khẩu proxy và mật khẩu chứng chỉ, sang máy mới phải gõ lại.')}
+        >
+          <Button icon={Download} onClick={() => void exportSettings()}>
+            {t('Xuất cài đặt…')}
+          </Button>
+          <Button icon={Upload} onClick={() => void importSettings()}>
+            {t('Nhập cài đặt…')}
+          </Button>
+        </Line>
+        <Line title={t('Đưa mọi cài đặt về mặc định')}>
+          <Button icon={RotateCcw} onClick={() => void resetSettings()}>
+            {t('Đặt lại')}
           </Button>
         </Line>
       </Group>
