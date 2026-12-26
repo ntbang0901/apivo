@@ -82,7 +82,3 @@ impl Command {
         code.line(text);
     }
 }
-
-fn seconds(millis: u32) -> f64 {
-    f64::from(millis) / 1000.0
-}

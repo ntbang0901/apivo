@@ -4,6 +4,7 @@
 //! trước khi dựng, giá trị của nó được đổi thành một mã tạm, dựng xong mã mới đổi lại thành chữ
 //! `{{tên}}`. Che sau khi dựng thì không đủ, vì base64 hay chữ ký đã làm bí mật đổi dạng.
 
+mod body;
 mod build;
 mod login;
 mod marks;
@@ -24,7 +25,7 @@ use crate::{
     ctx::Ctx,
     route::{Nothing, Route},
 };
-use build::{build, has_relative_file};
+use build::build;
 use marks::{Marks, Why};
 use redact::Cleaner;
 use stage::Stage;
@@ -194,7 +195,7 @@ async fn create(ctx: Ctx, params: SnippetParams) -> Result<SnippetView, ApiError
             names: built.cookies,
         });
     }
-    if has_paths && has_relative_file(&request.body) {
+    if has_paths && body::has_relative_file(&request.body) {
         notes.push(SnippetNote::Files {
             folder: ctx.space()?.root.display().to_string(),
         });

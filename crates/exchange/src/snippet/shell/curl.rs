@@ -1,4 +1,4 @@
-use super::{super::*, Command, LONG_FLAGS, MULTI_LINE, QUOTES, seconds};
+use super::{super::*, Command, LONG_FLAGS, MULTI_LINE, QUOTES};
 use crate::snippet::{
     form::{encode, quoted},
     option::{FOLLOW, INDENT_2, SPACES, TIMEOUT, TRIM},
@@ -44,7 +44,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     body(request, &mut curl);
     if request.timeout_ms > 0 {
         let flag = curl.flag("--max-time", "-m");
-        curl.push(format!("{flag} {}", seconds(request.timeout_ms)));
+        curl.push(format!("{flag} {}", request.timeout_seconds()));
     }
     if !request.verify_tls {
         curl.push(curl.flag("--insecure", "-k"));

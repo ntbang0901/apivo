@@ -8,6 +8,7 @@ mod code;
 mod csharp;
 mod dart;
 mod form;
+mod gap;
 mod go;
 mod http;
 mod java;
@@ -28,12 +29,11 @@ mod rust;
 mod shell;
 mod swift;
 
-use serde::Serialize;
 use serde_json::{Map, Value};
-use ts_rs::TS;
 
 use crate::{Chosen, OptionSpec};
 use code::Code;
+pub use gap::Gap;
 pub use request::{Login, PartContent, SnippetBody, SnippetPart, SnippetRequest};
 
 /// Một ngôn ngữ cùng thư viện của nó.
@@ -52,36 +52,6 @@ pub struct Target {
     /// Không gửi được hai header trùng tên, nên phải gộp thành một.
     joins_headers: bool,
     write: fn(&SnippetRequest, &Chosen, &mut Code),
-}
-
-/// Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub enum Gap {
-    /// Không tự đi theo chuyển hướng.
-    Redirects,
-    /// Luôn đi theo chuyển hướng.
-    AlwaysRedirects,
-    Timeout,
-    Insecure,
-    Http2,
-    /// Trình duyệt chỉ đọc được file do người dùng chọn.
-    PickFile,
-    /// Không gửi được file trong form.
-    FormFiles,
-    /// Không đặt được tên file và kiểu nội dung của từng phần.
-    PartDetails,
-    /// Không đặt được kiểu nội dung cho phần chữ.
-    TextPartType,
-    Method,
-    /// Header chỉ nhận chữ trong bảng ASCII.
-    HeaderLetters,
-    /// Bỏ mất header không có giá trị.
-    EmptyHeader,
-    /// Trình duyệt không cho trang web tự đặt vài header, như `Cookie`.
-    BrowserHeader,
-    /// Bỏ hoặc từ chối body của GET và HEAD.
-    BodyOfGet,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

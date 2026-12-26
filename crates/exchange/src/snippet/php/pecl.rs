@@ -68,7 +68,7 @@ fn options(request: &SnippetRequest, code: &mut Code) {
         rows.push("'redirect' => 10".to_owned());
     }
     if request.timeout_ms > 0 {
-        let seconds = f64::from(request.timeout_ms) / 1000.0;
+        let seconds = request.timeout_seconds();
         rows.push(format!("'timeout' => {seconds}"));
     }
     if !request.verify_tls {

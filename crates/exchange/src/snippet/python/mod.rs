@@ -40,7 +40,3 @@ fn file_rows(parts: &[SnippetPart]) -> Vec<String> {
     };
     parts.iter().map(row).collect()
 }
-
-fn seconds(millis: u32) -> f64 {
-    f64::from(millis) / 1000.0
-}

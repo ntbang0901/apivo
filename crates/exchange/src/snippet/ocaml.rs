@@ -44,8 +44,8 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
     code.blank();
     match request.timeout_ms {
         0 => code.line("let () = Lwt_main.run (main ())"),
-        millis => {
-            let seconds = f64::from(millis) / 1000.0;
+        _ => {
+            let seconds = request.timeout_seconds();
             code.line(format!(
                 "let () = Lwt_main.run (Lwt_unix.with_timeout {seconds:?} main)"
             ));

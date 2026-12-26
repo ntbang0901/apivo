@@ -1,4 +1,4 @@
-use super::{super::*, headers, seconds, text};
+use super::{super::*, headers, text};
 use crate::snippet::{
     form,
     option::{FOLLOW, INDENT_2, SPACES, TIMEOUT, TRIM},
@@ -54,7 +54,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
         rows.push("config(followlocation = 0L)".to_owned());
     }
     if request.timeout_ms > 0 {
-        rows.push(format!("timeout({})", seconds(request.timeout_ms)));
+        rows.push(format!("timeout({})", request.timeout_seconds()));
     }
     if !request.verify_tls {
         rows.push("config(ssl_verifypeer = 0L, ssl_verifyhost = 0L)".to_owned());

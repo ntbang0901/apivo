@@ -1,4 +1,4 @@
-use super::{super::*, encoded, latin, seconds, text};
+use super::{super::*, encoded, latin, text};
 use crate::snippet::{
     form::{self, Segment},
     http::split_url,
@@ -31,7 +31,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
     let kind = if scheme == "http" { "HTTP" } else { "HTTPS" };
     let mut settings = vec![text(host)];
     if request.timeout_ms > 0 {
-        settings.push(format!("timeout={}", seconds(request.timeout_ms)));
+        settings.push(format!("timeout={}", request.timeout_seconds()));
     }
     if !request.verify_tls && kind == "HTTPS" {
         settings.push("context=ssl._create_unverified_context()".to_owned());

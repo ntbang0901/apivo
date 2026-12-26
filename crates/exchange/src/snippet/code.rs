@@ -119,7 +119,7 @@ impl Code {
         format!("{open}\n{outer}{}{rows}\n{outer}{close}", self.unit)
     }
 
-    /// Đầu và cuối không có dòng trống, giữa không có hai dòng trống liền nhau do các phần bị bỏ.
+    /// Bỏ các dòng trống ở cuối.
     pub fn finish(self) -> String {
         self.text.trim_end_matches('\n').to_owned()
     }

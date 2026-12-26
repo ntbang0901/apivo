@@ -2,8 +2,6 @@ use std::path::Path;
 
 use percent_encoding::percent_decode_str;
 
-use super::Gap;
-
 pub(super) const FORM: &str = "application/x-www-form-urlencoded";
 
 /// Request ở dạng mà mọi ngôn ngữ đều viết ra được, đã bỏ những header thư viện nào cũng tự lo.
@@ -121,7 +119,7 @@ impl Login {
 }
 
 impl SnippetPart {
-    fn is_custom(&self) -> bool {
+    pub(super) fn is_custom(&self) -> bool {
         match &self.content {
             PartContent::Text(_) => self.content_type.is_some(),
             PartContent::File {
@@ -160,6 +158,10 @@ impl SnippetRequest {
         self.method == method
     }
 
+    pub(super) fn timeout_seconds(&self) -> f64 {
+        f64::from(self.timeout_ms) / 1000.0
+    }
+
     pub(super) fn has_body(&self) -> bool {
         self.body != SnippetBody::None
     }
@@ -190,36 +192,6 @@ impl SnippetRequest {
 
     pub(super) fn has_files(&self) -> bool {
         matches!(self.body, SnippetBody::File(_)) || self.parts().iter().any(SnippetPart::is_file)
-    }
-
-    pub(super) fn needs(&self, gap: Gap) -> bool {
-        match gap {
-            Gap::Redirects => self.follow_redirects,
-            Gap::AlwaysRedirects => !self.follow_redirects,
-            Gap::Timeout => self.timeout_ms > 0,
-            Gap::Insecure => !self.verify_tls,
-            Gap::Http2 => self.http2,
-            Gap::PickFile => self.has_files(),
-            Gap::FormFiles => self.parts().iter().any(SnippetPart::is_file),
-            Gap::PartDetails => self.parts().iter().any(SnippetPart::is_custom),
-            Gap::TextPartType => {
-                let mut texts = self.parts().iter().filter(|part| !part.is_file());
-                texts.any(|part| part.content_type.is_some())
-            }
-            Gap::Method => !STANDARD.contains(&self.method.as_str()),
-            Gap::HeaderLetters => self.headers.iter().any(|(name, value)| {
-                let is_plain = |text: &str| outside_names(text).is_ascii();
-                !is_plain(name) || !is_plain(value)
-            }),
-            Gap::EmptyHeader => self.headers.iter().any(|(_, value)| value.is_empty()),
-            Gap::BrowserHeader => self.headers.iter().any(|(name, _)| {
-                let name = name.to_ascii_lowercase();
-                let is_family = |family| name.starts_with(family);
-                KEPT_BY_BROWSERS.contains(&name.as_str())
-                    || ["proxy-", "sec-"].iter().any(is_family)
-            }),
-            Gap::BodyOfGet => self.has_body() && matches!(self.method.as_str(), "GET" | "HEAD"),
-        }
     }
 
     /// Các thư viện ký được kiểu AWS nhưng không có chỗ riêng cho token tạm, và ký luôn header này.
@@ -260,39 +232,3 @@ impl SnippetRequest {
         self.headers = joined;
     }
 }
-
-/// Bỏ các `{{tên}}`, vì đó là chỗ người dùng sẽ điền giá trị khác vào.
-fn outside_names(text: &str) -> String {
-    let pieces = text.split("{{").enumerate();
-    pieces
-        .map(|(at, piece)| match piece.split_once("}}") {
-            Some((_, after)) if at > 0 => after,
-            _ => piece,
-        })
-        .collect()
-}
-
-/// Các header chuẩn Fetch giữ cho riêng trình duyệt.
-const KEPT_BY_BROWSERS: [&str; 18] = [
-    "accept-charset",
-    "accept-encoding",
-    "connection",
-    "content-length",
-    "cookie",
-    "cookie2",
-    "date",
-    "dnt",
-    "expect",
-    "host",
-    "keep-alive",
-    "origin",
-    "referer",
-    "te",
-    "trailer",
-    "transfer-encoding",
-    "upgrade",
-    "via",
-];
-
-/// Những method thư viện nào cũng biết.
-const STANDARD: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];

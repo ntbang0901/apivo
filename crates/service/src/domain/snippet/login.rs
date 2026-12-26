@@ -8,12 +8,13 @@ use s1post_runner::MASK;
 use super::{SnippetNote, marks::Marks};
 
 /// Những tham số mà lộ ra là người khác đăng nhập được.
-const SECRETS: [&str; 15] = [
+const SECRETS: [&str; 16] = [
     "password",
     "value",
     "token",
     "accessToken",
     "refreshToken",
+    "clientSecret",
     "consumerSecret",
     "tokenSecret",
     "privateKey",
@@ -40,7 +41,7 @@ const COMPUTED: [(&str, &str); 7] = [
 /// Che các tham số bí mật gõ thẳng, và thêm vào `names` tên các biến nằm trong tham số bí mật.
 pub(super) fn hide(auth: &mut Auth, marks: &mut Marks, names: &mut HashSet<String>) {
     for (name, value) in &mut auth.params {
-        if !SECRETS.contains(&name.as_str()) && name != "clientSecret" {
+        if !SECRETS.contains(&name.as_str()) {
             continue;
         }
         let text = value_to_text(value);

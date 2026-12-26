@@ -9,7 +9,3 @@ fn headers(request: &SnippetRequest) -> Vec<String> {
         .map(|(name, value)| format!("{} = {}", text(name), text(value)))
         .collect()
 }
-
-fn seconds(millis: u32) -> f64 {
-    f64::from(millis) / 1000.0
-}

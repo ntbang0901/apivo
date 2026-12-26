@@ -1,4 +1,4 @@
-use super::{super::*, Command, LONG_FLAGS, MULTI_LINE, QUOTES, seconds};
+use super::{super::*, Command, LONG_FLAGS, MULTI_LINE, QUOTES};
 use crate::snippet::{
     form::{self, Segment},
     option::{FOLLOW, INDENT_2, SPACES, TIMEOUT, TRIM},
@@ -57,7 +57,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
         wget.push("--max-redirect=0");
     }
     if request.timeout_ms > 0 {
-        wget.push(format!("--timeout={}", seconds(request.timeout_ms)));
+        wget.push(format!("--timeout={}", request.timeout_seconds()));
     }
     if !request.verify_tls {
         wget.push("--no-check-certificate");

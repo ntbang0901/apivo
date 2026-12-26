@@ -1,4 +1,4 @@
-use super::{super::*, encoded, file_rows, latin, seconds, text};
+use super::{super::*, encoded, file_rows, latin, text};
 use crate::snippet::option::{FOLLOW, INDENT_4, SPACES, TIMEOUT, TRIM};
 
 pub(in crate::snippet) static TARGET: Target = Target {
@@ -41,7 +41,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
         rows.push("allow_redirects=False".to_owned());
     }
     if request.timeout_ms > 0 {
-        rows.push(format!("timeout={}", seconds(request.timeout_ms)));
+        rows.push(format!("timeout={}", request.timeout_seconds()));
     }
     if !request.verify_tls {
         rows.push("verify=False".to_owned());

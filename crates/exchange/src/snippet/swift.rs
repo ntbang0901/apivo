@@ -35,7 +35,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
         header("Authorization", &value, code);
     }
     if request.timeout_ms > 0 {
-        let seconds = f64::from(request.timeout_ms) / 1000.0;
+        let seconds = request.timeout_seconds();
         code.line(format!("request.timeoutInterval = {seconds}"));
     }
     body(request, code);

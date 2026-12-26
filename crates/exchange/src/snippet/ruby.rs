@@ -30,7 +30,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
         code.line("http.verify_mode = OpenSSL::SSL::VERIFY_NONE");
     }
     if request.timeout_ms > 0 {
-        let seconds = f64::from(request.timeout_ms) / 1000.0;
+        let seconds = request.timeout_seconds();
         code.line(format!("http.open_timeout = {seconds}"));
         code.line(format!("http.read_timeout = {seconds}"));
     }

@@ -1,4 +1,4 @@
-use super::{super::*, encoded, file_rows, latin, seconds, text};
+use super::{super::*, encoded, file_rows, latin, text};
 use crate::snippet::{
     form,
     option::{FOLLOW, INDENT_4, SPACES, TIMEOUT, TRIM},
@@ -44,7 +44,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
     };
     let timeout = match request.timeout_ms {
         0 => "None".to_owned(),
-        millis => seconds(millis).to_string(),
+        _ => request.timeout_seconds().to_string(),
     };
     let mut session = vec![
         format!("follow_redirects={follow}"),
