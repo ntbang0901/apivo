@@ -5,12 +5,14 @@ import { console } from './console';
 import { cookies } from './cookies';
 import { environments } from './environments';
 import { examples } from './examples';
+import { files } from './files';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
 import { jump } from './jump';
 import { oauth } from './oauth';
 import { english } from './parts/english';
+import { problems } from './problems';
 import { request } from './request';
 import { runner } from './runner';
 import { search } from './search';
@@ -50,4 +52,6 @@ export const FEATURES: Feature[] = [
   settings,
   workspaces,
   vault,
+  problems,
+  files,
 ];
