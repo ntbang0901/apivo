@@ -96,6 +96,8 @@ export function ConsoleView() {
           ref={box}
           role="log"
           aria-label="Console"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: WebKit chỉ cuộn bằng phím khi khung đã nhận focus.
+          tabIndex={0}
           className={styles.list}
           hidden={shown.length === 0}
           onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
