@@ -503,4 +503,9 @@ export const english: Dictionary = {
   'Chưa tạo được kiểm tra từ response': "Couldn't create checks from the response",
   'Tạo kiểm tra từ response': 'Create checks from the response',
   'Thêm kiểm tra': 'Add a check',
+  '{count} mục đã được sửa tiếp nên để nguyên':
+    '{count} {count:item was|items were} edited since, so left as they are',
+  'Đã cất vào {name}, thay {count} chỗ': 'Kept in {name}, replaced {count} {count:place|places}',
+  'Còn {count} chỗ chưa thay được, ví dụ trong “{name}”. Hãy sửa tay.':
+    '{count} {count:place|places} could not be replaced, for example in “{name}”. Edit by hand.',
 };

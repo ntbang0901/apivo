@@ -33,11 +33,6 @@ export const english: Dictionary = {
   'Tới ô': 'Go to field',
   'Còn {count} chỗ khác, hiện ra khi xử lý xong những chỗ trên.':
     '{count} more {count:place|places} will show once the ones above are handled.',
-  '{count} mục đã được sửa tiếp nên để nguyên':
-    '{count} {count:item was|items were} edited since, so left as they are',
-  'Đã cất vào {name}, thay {count} chỗ': 'Kept in {name}, replaced {count} {count:place|places}',
-  'Còn {count} chỗ chưa thay được, ví dụ trong “{name}”. Hãy sửa tay.':
-    '{count} {count:place|places} could not be replaced, for example in “{name}”. Edit by hand.',
   'Chưa bỏ qua được': "Couldn't ignore it",
   'Đã ghi vào .s1post-scan. Giá trị này sẽ không bị nhắc nữa.':
     'Written to .s1post-scan. This value will not be reported again.',

@@ -1,6 +1,7 @@
 import type { ScanPlace, ScanStatus, ScanValue } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
+import { announce, type Done, type MoveTarget, move } from '@/features/parts/moveSecrets';
 import { t } from '@/i18n';
 import { openPlace } from '@/shell/openPlace';
 import { openWorkspace, useSession } from '@/state/session';
@@ -8,7 +9,6 @@ import { openItem } from '@/state/tabs';
 import { withVault } from '@/state/vault';
 import { openDialog } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
-import { announce, type Done, move } from '../actions';
 import { ReasonDialog, VaultDialog, type VaultTarget } from '../dialogs';
 import { readReport } from './state';
 
@@ -20,7 +20,7 @@ async function placesOf(values: ScanValue[]): Promise<ScanPlace[]> {
 }
 
 /** Mỗi workspace là một lần cất riêng, vì biến bí mật thuộc về workspace. */
-async function moveAll(places: ScanPlace[], target: VaultTarget | { kind: 'variable' }) {
+async function moveAll(places: ScanPlace[], target: MoveTarget) {
   const groups = Map.groupBy(places, ({ workspace }) => workspace);
   const done: Done[] = [];
   const failed: string[] = [];
@@ -37,10 +37,7 @@ async function moveAll(places: ScanPlace[], target: VaultTarget | { kind: 'varia
   return { done, failed };
 }
 
-async function keep(
-  values: ScanValue[],
-  target: VaultTarget | { kind: 'variable' },
-): Promise<void> {
+async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
   await attempt(t('Chưa cất được'), async () => {
     const places = await placesOf(values);
     // File đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.

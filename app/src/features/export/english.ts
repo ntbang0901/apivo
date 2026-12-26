@@ -67,6 +67,9 @@ export const english: Dictionary = {
   '{count} chỗ viết thẳng mật khẩu hay token, chúng sẽ nằm trong file. Muốn giữ lại thì cất vào biến bí mật trước.':
     '{count} {count:place has|places have} a password or token typed straight in, and it will be in the file. Move it into a secret variable first to keep it out.',
   'Tới chỗ đó': 'Go there',
+  'tên, mô tả hoặc chữ khác': 'name, description or other text',
+  '{count} chỗ viết thẳng mật khẩu hay token. Workspace này đang chặn, nên xử lý xong mới xuất được.':
+    '{count} {count:place holds|places hold} plain-text passwords or tokens. This workspace blocks them, so deal with them before exporting.',
   'Xem thêm {count} chỗ': 'Show {count} more',
   'Không đi theo file': 'Not carried into the file',
   'Không đi theo file, hoặc đi theo cách khác': 'Left out, or carried differently',

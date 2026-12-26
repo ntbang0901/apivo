@@ -4,13 +4,14 @@ import { create } from 'zustand';
 import type { ScanCommit, ScanFinding } from '@/engine/api';
 import { call, whileHere } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
+import { announce, move } from '@/features/parts/moveSecrets';
 import { t } from '@/i18n';
 import type { CommitCheck } from '@/shell/registry';
 import { onEngine } from '@/state/events';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { toast, toastError } from '@/ui/toast';
-import { announce, ignore, move } from './actions';
+import { ignore } from './actions';
 import { kindOfSecret, placeOfSecret } from './describe';
 import styles from './Notices.module.css';
 
