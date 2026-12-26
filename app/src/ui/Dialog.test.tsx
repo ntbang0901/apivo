@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
+import { Select } from './Select';
 import { TextField } from './TextField';
 
 const nothing = () => {};
@@ -26,6 +27,15 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
       </Dialog>,
     );
     await focused(screen.getByRole('button', { name: 'Bấm phím' }));
+  });
+
+  it('bỏ qua ô nhập ẩn đi kèm hộp chọn', async () => {
+    render(
+      <Dialog title="Lấy từ" onClose={nothing} onSubmit={nothing} submitDisabled>
+        <Select label="Nơi" value="a" options={[{ value: 'a', label: 'A' }]} onChange={nothing} />
+      </Dialog>,
+    );
+    await focused(screen.getByRole('dialog'));
   });
 
   it('nằm ở nút chính, trừ khi nút đó làm mất dữ liệu', async () => {

@@ -279,6 +279,7 @@ test('lấy collection từ workspace khác, hoàn tác được', async ({ brid
   await page.getByRole('button', { name: 'Mở tab mới' }).click();
   await page.getByRole('menuitem', { name: 'Từ workspace khác' }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeFocused();
   await dialog.getByRole('button', { name: 'Xem bên trong Thanh toán' }).click();
   await expect(dialog).toContainText('Trả góp');
   await dialog.getByRole('checkbox', { name: 'Thanh toán' }).click();
