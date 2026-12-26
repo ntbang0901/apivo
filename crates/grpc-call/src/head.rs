@@ -66,6 +66,17 @@ pub fn build(
     Ok(Head { headers, notes })
 }
 
+/// Các hàng gửi được. Dùng khi hỏi danh sách method: một hàng gõ sai chỉ nên chặn lời gọi thật,
+/// là nơi câu lỗi về nó được báo.
+pub fn sendable(metadata: &[(String, String)]) -> Vec<(String, String)> {
+    let mut rows = metadata.to_vec();
+    rows.retain(|(name, value)| {
+        let name = name.trim().to_ascii_lowercase();
+        push(&mut Headers::new(), name, value).is_ok()
+    });
+    rows
+}
+
 /// Câu lỗi không bao giờ nhắc lại giá trị, vì nó có thể là bí mật.
 fn push(headers: &mut Headers, name: String, value: &str) -> Result<(), String> {
     let allowed = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "-_.".contains(c);

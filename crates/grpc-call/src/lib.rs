@@ -16,7 +16,7 @@ use s1post_grpc::Schema;
 use s1post_runner::call::{Answer, Call, CallError, Caller};
 
 pub use address::{Address, Reading, read as read_address};
-pub use head::{Head, build as build_head, is_reserved};
+pub use head::{Head, build as build_head, is_reserved, sendable};
 pub use reflect::{ReflectFailure, reflect};
 pub use view::{ClosedBy, Detail, Hint, Outcome};
 pub use wire::{ConnectError, NEEDS_TLS, NOT_TLS, WEB_PAGE};

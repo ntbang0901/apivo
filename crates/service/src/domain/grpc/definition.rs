@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use s1post_grpc::{Problem, Schema, Service, Shape};
 use s1post_grpc_call::{
-    Hint, NEEDS_TLS, NOT_TLS, Reading, build_head, descriptor_set, read_address, reflect,
+    Hint, NEEDS_TLS, NOT_TLS, Reading, build_head, descriptor_set, read_address, reflect, sendable,
 };
 use s1post_runner::{
     ItemOutcome,
@@ -237,8 +237,13 @@ impl Caller for Asked {
         call.gate
             .check(&address.url)
             .map_err(s1post_http::HttpError::Barred)?;
-        let head = build_head(&call.headers, call.auth.as_ref(), &address.url, None)
-            .map_err(CallError::NotSent)?;
+        let head = build_head(
+            &sendable(&call.headers),
+            call.auth.as_ref(),
+            &address.url,
+            None,
+        )
+        .map_err(CallError::NotSent)?;
         let mut options = call.options.clone();
         options.server_name = call.doc["options"]["serverName"]
             .as_str()

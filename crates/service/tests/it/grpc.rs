@@ -142,6 +142,24 @@ async fn refusals_of_the_server_are_told_in_one_sentence() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn metadata_that_cannot_be_sent_stops_the_call_but_not_the_method_list() {
+    let server = GrpcServer::start();
+    let bench = Bench::new().await;
+    let mut request = echo(&server, "{}");
+    request["doc"]["metadata"] = json!([{ "name": "x-ghi-chu", "value": "đơn gấp" }]);
+    let found = definition(&bench, &request, json!({ "ask": true })).await;
+    assert!(
+        methods(&found).contains(&"shop.v1.Orders/Echo".to_owned()),
+        "{found}"
+    );
+    let report = call(&bench, request).await;
+    assert!(
+        report.to_string().contains("x-ghi-chu có chữ ngoài ASCII"),
+        "{report}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn plain_call_to_a_tls_server_offers_to_retry_with_tls() {
     let server = GrpcServer::start_with(GrpcSetup {
         tls: true,
