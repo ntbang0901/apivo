@@ -1400,6 +1400,9 @@ export type MockAddress = {
  */
 environment: string, name: string, };
 
+/**
+ * Đếm nhanh các lời gọi của một lần chạy.
+ */
 export type MockCounts = { total: number, matched: number, unmatched: number, faulted: number, 
 /**
  * Số lời gọi không ghi kịp.
@@ -1485,6 +1488,8 @@ headers: Array<string>,
  * Chấp nhận một đoạn đường dẫn gõ sai chút ít.
  */
 loose: boolean, };
+
+export type MockNode = { collection: string | null, port: number, };
 
 export type MockRunId = { run: number, };
 
@@ -3239,6 +3244,10 @@ environments?: Array<string>,
  * Chỉ có ở environment: ID environment mà nó lấy thêm biến.
  */
 extends?: string, 
+/**
+ * Chỉ có ở mock.
+ */
+mock?: MockNode, 
 /**
  * Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
  */

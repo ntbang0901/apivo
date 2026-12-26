@@ -2,7 +2,6 @@
 
 use std::{
     collections::HashMap,
-    net::IpAddr,
     sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock},
     time::Duration,
 };
@@ -79,7 +78,7 @@ fn view(mock: &str, running: &Running) -> MockRunning {
     let (scenario, faults) = running.live.scenario();
     let lan_url = running
         .lan
-        .then(lan_address)
+        .then(s1post_mock::port::lan_address)
         .flatten()
         .map(|address| format!("http://{address}:{port}"));
     MockRunning {

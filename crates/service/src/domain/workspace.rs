@@ -264,8 +264,18 @@ pub(crate) struct TreeNode {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub extends: Option<String>,
+    /// Chỉ có ở mock.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub mock: Option<MockNode>,
     /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
     pub problem: Option<FileProblem>,
+}
+
+#[derive(Clone, Serialize, TS)]
+pub(crate) struct MockNode {
+    collection: Option<String>,
+    port: u16,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -312,6 +322,7 @@ impl TreeNode {
             link: None,
             environments: vec![],
             extends: None,
+            mock: None,
             problem: entry.problem.as_ref().map(|problem| FileProblem {
                 message: problem.message.clone(),
                 line: problem.line,
@@ -321,6 +332,12 @@ impl TreeNode {
         };
         let filled = |text: &String| Some(text.clone()).filter(|text| !text.is_empty());
         match entry.doc.as_ref() {
+            Doc::Mock(doc) => {
+                node.mock = Some(MockNode {
+                    collection: doc.collection.clone(),
+                    port: doc.port,
+                });
+            }
             Doc::Collection(doc) => {
                 node.tags = doc.tags.clone();
                 node.status = filled(&doc.status);
@@ -350,7 +367,6 @@ impl TreeNode {
                 node.color = filled(&doc.color);
                 node.extends.clone_from(&doc.extends);
             }
-            Doc::Mock(_) => {}
         }
         node
     }
