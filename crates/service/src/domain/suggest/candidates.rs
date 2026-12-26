@@ -71,7 +71,10 @@ impl<'a> Candidates<'a> {
         if let Some(candidate) = saved.and_then(|key| self.known.get_mut(key)) {
             candidate.used(&sent);
             // Cùng một request, chỉ khác là biến đã được thay, thì hiện một dòng là đủ.
-            if fills(&candidate.suggestion.url, &readable(&without_login(&sent.url))) {
+            if fills(
+                &candidate.suggestion.url,
+                &readable(&without_login(&sent.url)),
+            ) {
                 return;
             }
         }
