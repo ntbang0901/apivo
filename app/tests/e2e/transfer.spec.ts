@@ -118,3 +118,62 @@ test('request sang được workspace chưa có collection nào', async ({
     expect.arrayContaining(['Đồ chép về', 'Đăng nhập']),
   );
 });
+test('dán từ workspace khác thì được báo trước là chữ chưa lưu không đi theo', async ({
+  openApp,
+  workspace,
+  server,
+  bridge,
+}) => {
+  await fillSample(workspace, server.url);
+  const other = await second(bridge);
+  const page = await openApp();
+  const row = (name: string | RegExp) => page.getByRole('treeitem', { name });
+  await row(/API cửa hàng/).click();
+  await row('Đăng nhập').dblclick();
+  await page.getByRole('combobox', { name: 'Địa chỉ' }).press('Meta+ArrowRight');
+  await page.keyboard.type('/do-dang');
+  await row('Đăng nhập').click();
+  await page.keyboard.press('Meta+c');
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type(`s1post://open?workspace=${other.id}&item=${other.collection}`);
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Chuyển sang', exact: true }).click();
+  await row('Nhận').click();
+  await page.keyboard.press('Meta+v');
+  const dialog = page.getByRole('dialog', { name: 'Dán từ workspace khác' });
+  await expect(dialog.getByText(/Còn chữ chưa lưu ở “Đăng nhập”/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Dán', exact: true }).click();
+  await expect(page.getByText('Đã chép “Đăng nhập” sang “Kho hàng”')).toBeVisible();
+  expect(await other.inside(other.collection)).toEqual(['Đăng nhập']);
+});
+
+test('chuyển riêng một môi trường thì được hỏi mang theo môi trường gốc của nó', async ({
+  openApp,
+  workspace,
+  server,
+  bridge,
+}) => {
+  const { local, production } = await fillSample(workspace, server.url);
+  const other = await second(bridge);
+  const page = await openApp();
+  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  const name = page.getByRole('button', { name: 'Production', exact: true }).first();
+  await name.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Chuyển tới…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Chuyển “Production”' });
+  await dialog.getByRole('combobox', { name: 'Workspace' }).click();
+  await page.getByRole('option', { name: /Kho hàng/ }).click();
+  await expect(dialog.getByRole('checkbox', { name: 'Máy tôi' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Chuyển', exact: true }).click();
+  await expect(page.getByText('Đã chuyển “Production” sang “Kho hàng”')).toBeVisible();
+  await expect(name).toHaveCount(0);
+  const { nodes } = await bridge.call('workspace.tree', {}, other.id);
+  expect(nodes[local]?.name).toBe('Máy tôi');
+
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(name).toBeVisible();
+  const { environments } = await workspace.call('workspace.tree', {});
+  expect(environments).toEqual([local, production]);
+  const there = await bridge.call('workspace.tree', {}, other.id);
+  expect(there.environments).toEqual([]);
+});

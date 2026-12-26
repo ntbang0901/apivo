@@ -82,8 +82,10 @@ export const english: Dictionary = {
   Chuyển: 'Move',
   Chép: 'Copy',
   'Dán từ workspace khác': 'Paste from another workspace',
-  'Các request này dùng biến của những môi trường mà workspace này chưa có.':
-    "These requests use variables from environments this workspace doesn't have.",
+  'Thứ sắp dán dùng tới những môi trường mà workspace này chưa có.':
+    "What you're pasting uses environments this workspace doesn't have.",
+  'Còn chữ chưa lưu ở {names}. Bản được dán là bản đã lưu, chữ chưa lưu vẫn ở lại workspace kia.':
+    '{names} still has unsaved changes. The saved version is pasted; the unsaved changes stay in the other workspace.',
   'Biến của collection không đi theo: {names}.': "Collection variables don't come along: {names}.",
   'Chép “{name}”': 'Copy “{name}”',
   'Chép {count} mục': 'Copy {count} {count:item|items}',

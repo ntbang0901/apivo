@@ -1,4 +1,4 @@
-import type { Doc, Kind, Spot } from '@/engine/api';
+import type { Doc, Kind, LeftVariables, Spot } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -35,6 +35,9 @@ export async function duplicateItems(ids: string[]): Promise<string[]> {
   });
   return copies;
 }
+
+export const variableNames = (left: LeftVariables[]): string =>
+  left.map(({ name, variables }) => `${variables.join(', ')} (${name})`).join('; ');
 
 /** Loại đứng ở cấp ngoài cùng của workspace, không nằm trong phần tử nào. */
 export const standsAlone = (kind: Kind | undefined): boolean =>

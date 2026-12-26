@@ -1,20 +1,23 @@
 import type { LeftVariables, Transfer } from '@/engine/api';
 import { call } from '@/engine/client';
-import { attempt, describeItems } from '@/features/parts/items';
+import { attempt, describeItems, variableNames } from '@/features/parts/items';
 import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 
 export interface Move extends Transfer {
   isMove: boolean;
+  /** Tên để báo khi chỉ có một phần tử, cho lúc nó không nằm trong cây đang mở. */
+  name?: string;
 }
 
 /** Chuyển hoặc chép sang workspace khác. Trả về ID ở nơi nhận, hoặc `null` khi không được. */
 export async function transfer(
-  { isMove, ...params }: Move,
+  { isMove, name: known, ...params }: Move,
   target: string,
 ): Promise<string[] | null> {
   const { from, to } = params;
-  const { name, count } = describeItems(params.ids);
+  const { name: shown, count } = describeItems(params.ids);
+  const name = known ?? shown;
   const done = await attempt(isMove ? t('Chưa chuyển được') : t('Chưa chép được'), () =>
     call(isMove ? 'item.moveTo' : 'item.copyTo', params),
   );
@@ -45,10 +48,7 @@ const titleOfMany = (isMove: boolean, values: Values) =>
     ? t('Đã chuyển {count} mục sang “{target}”', values)
     : t('Đã chép {count} mục sang “{target}”', values);
 
-export const variableNames = (left: LeftVariables[]): string =>
-  left.map(({ name, variables }) => `${variables.join(', ')} (${name})`).join('; ');
-
-function notes(secrets: LeftVariables[], detached: number): string | undefined {
+export function notes(secrets: LeftVariables[], detached = 0): string | undefined {
   const lines = [
     secrets.length > 0 &&
       t('Giá trị bí mật không đi theo, hãy nhập lại ở đó: {names}.', {

@@ -208,6 +208,38 @@ async fn an_environment_moves_alone_and_comes_back_with_its_secret() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_environment_names_the_one_it_takes_variables_from() {
+    let bench = Bench::new().await;
+    let other = other(&bench).await;
+    let base = json!({ "kind": "environment", "name": "Chung", "variables": [{ "name": "vung", "value": "vn" }] });
+    let base = bench.add(None, base).await;
+    let doc = json!({ "kind": "environment", "name": "Thật", "extends": base });
+    let real = bench.add(None, doc).await;
+    let params = json!({ "ids": [real], "to": other.path });
+    let needs = bench.call("item.needs", params).await;
+    assert_eq!(needs["environments"][0]["name"], "Chung");
+    assert_eq!(needs["environments"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unsaved_edits_are_named_before_moving() {
+    let bench = Bench::new().await;
+    let other = other(&bench).await;
+    let shop = bench.add(None, collection("Cửa hàng")).await;
+    let edited = bench
+        .add(Some(&shop), request("Sửa dở", "http://a.test"))
+        .await;
+    bench
+        .add(Some(&shop), request("Yên", "http://a.test"))
+        .await;
+    let draft = json!({ "id": edited, "draft": { "dirty": true } });
+    bench.call("draft.save", draft).await;
+    let params = json!({ "ids": [shop], "from": bench.root(), "to": other.path });
+    let needs = other.call(&bench, "item.needs", params).await;
+    assert_eq!(needs["unsaved"], json!(["Sửa dở"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_request_and_the_one_it_follows_stay_linked_when_moved_together() {
     let bench = Bench::new().await;
     let other = other(&bench).await;

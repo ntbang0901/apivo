@@ -451,7 +451,11 @@ export type Needs = { environments: Array<NeededEnvironment>, secrets: Array<Lef
 /**
  * Các biến được dùng tới nhưng nằm ở collection không chuyển theo.
  */
-variables: Array<LeftVariables>, };
+variables: Array<LeftVariables>, 
+/**
+ * Tên những phần tử còn chữ chưa lưu. Chữ đó không nằm trong file nên không đi theo.
+ */
+unsaved: Array<string>, };
 
 export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
 

@@ -1,17 +1,18 @@
 import type { Spot } from '@/engine/api';
 import { call } from '@/engine/client';
-import { attempt } from '@/features/parts/items';
+import { attempt, describeItems } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
 import { nodeOf, outermost, useTree } from '@/state/tree';
 import { copyInto, linkInto, move } from './actions';
-import { missingEnvironments } from './transfer/Environments';
-import { askEnvironments } from './transfer/PasteDialog';
+import { askBeforePaste, mustAsk } from './transfer/PasteDialog';
 import { transfer } from './transfer/run';
 import { revealItem } from './view';
 
 interface Clipboard {
   ids: string[];
+  /** Tên của phần tử đầu, vì sang workspace khác thì không tra được nữa. */
+  name: string;
   isCut: boolean;
   /** Là collection, nên chỉ dán được ở cấp ngoài cùng. */
   areRoots: boolean;
@@ -25,7 +26,8 @@ export function copyItems(ids: string[], isCut = false): void {
   if (!ids.length) return;
   const areRoots = ids.some((id) => nodeOf(id)?.kind === 'collection');
   const { workspace } = useSession.getState();
-  clipboard = { ids: outermost(ids), isCut, areRoots, workspace };
+  const items = outermost(ids);
+  clipboard = { ids: items, name: describeItems(items).name, isCut, areRoots, workspace };
 }
 
 const isFromHere = ({ workspace }: Clipboard) =>
@@ -76,15 +78,15 @@ export async function paste(target: string | null): Promise<void> {
 }
 
 async function pasteFromElsewhere(found: Clipboard, place: Spot): Promise<void> {
-  const { ids, isCut, workspace } = found;
+  const { ids, name, isCut, workspace } = found;
   if (!workspace) return;
   const from = workspace.path;
   const needs = await attempt(t('Chưa dán được'), () => call('item.needs', { ids, from }));
   if (!needs) return;
-  const environments = missingEnvironments(needs).length ? await askEnvironments(needs) : [];
+  const environments = mustAsk(needs) ? await askBeforePaste(needs) : [];
   if (!environments) return;
   const here = useSession.getState().workspace?.name ?? '';
-  const pasted = await transfer({ ids, from, place, environments, isMove: isCut }, here);
+  const pasted = await transfer({ ids, name, from, place, environments, isMove: isCut }, here);
   if (!pasted) return;
   if (isCut) clipboard = null;
   for (const id of pasted) revealItem(id);

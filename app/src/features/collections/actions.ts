@@ -7,6 +7,7 @@ import { showArea } from '@/shell/areas';
 import { blankCollection, blankFolder, blankRequest } from '@/state/blank';
 import { openItem } from '@/state/tabs';
 import { nodeOf, outermost } from '@/state/tree';
+import { notes } from './transfer/run';
 import { byName, revealItem, setOpen, useTreeView } from './view';
 
 /** Tạo xong thì cho đặt tên ngay tại chỗ trong cây. */
@@ -40,16 +41,12 @@ export async function move(ids: string[], place: Spot): Promise<void> {
 }
 
 export async function copyInto(ids: string[], place: Spot): Promise<void> {
-  const copies: string[] = [];
-  await attempt(t('Chưa dán được'), async () => {
-    let { index } = place;
-    for (const id of outermost(ids)) {
-      const tree = await call('item.tree', { id });
-      const spot = index === undefined ? place : { ...place, index: index++ };
-      copies.push((await call('item.insert', { tree, place: spot })).id);
-    }
-  });
-  added(copies, t('Đã chép {count} mục', { count: copies.length }));
+  const copied = await attempt(t('Chưa dán được'), () =>
+    call('item.copyTo', { ids: outermost(ids), place, environments: [] }),
+  );
+  if (!copied) return;
+  const title = t('Đã chép {count} mục', { count: copied.ids.length });
+  added(copied.ids, title, notes(copied.secrets));
 }
 
 export async function linkInto(ids: string[], place: Spot): Promise<void> {
@@ -60,10 +57,11 @@ export async function linkInto(ids: string[], place: Spot): Promise<void> {
   added(linked?.ids ?? [], t('Đã dán {count} bản theo bản gốc', { count }));
 }
 
-function added(ids: string[], title: string): void {
+function added(ids: string[], title: string, description?: string): void {
   if (!ids.length) return;
   for (const id of ids) revealItem(id);
-  undoable(title, () => attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids })));
+  const undo = () => attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids }));
+  undoable(title, undo, { description });
 }
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];

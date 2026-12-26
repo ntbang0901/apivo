@@ -1,7 +1,7 @@
 import type { Needs } from '@/engine/api';
+import { variableNames } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { Checkbox } from '@/ui/Toggle';
-import { variableNames } from './run';
 import styles from './transfer.module.css';
 
 interface Props {

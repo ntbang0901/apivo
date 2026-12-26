@@ -82,6 +82,8 @@ struct Needs {
     secrets: Vec<LeftVariables>,
     /// Các biến được dùng tới nhưng nằm ở collection không chuyển theo.
     variables: Vec<LeftVariables>,
+    /// Tên những phần tử còn chữ chưa lưu. Chữ đó không nằm trong file nên không đi theo.
+    unsaved: Vec<String>,
 }
 
 /// Những gì nên biết trước khi chuyển: environment liên quan và bí mật không đi theo.
@@ -89,20 +91,28 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
     let source = ctx.at(params.from).await?;
     let target = ctx.at(params.to).await?;
     let ids = params.ids.clone();
-    let (mut environments, scopes, variables) = source
+    let drafts = source.db().drafts(&source.space()?.id)?;
+    let (mut environments, scopes, variables, unsaved) = source
         .files(move |files| {
             let mut text = String::new();
             let mut declared = vec![];
             let mut scopes = vec![];
+            let mut unsaved = vec![];
             for id in &ids {
                 files.tree(id)?.visit(&mut |one| {
+                    if drafts.contains_key(&one.id) {
+                        unsaved.push(one.doc.name().to_owned());
+                    }
                     text += &serde_json::to_string(one.doc.as_ref()).unwrap_or_default();
                     match one.doc.as_ref() {
                         Doc::Collection(doc) => {
                             declared.extend(doc.environments.iter().cloned());
                             scopes.push(one.id.clone());
                         }
-                        Doc::Environment(_) => scopes.push(one.id.clone()),
+                        Doc::Environment(doc) => {
+                            declared.extend(doc.extends.iter().cloned());
+                            scopes.push(one.id.clone());
+                        }
                         _ => {}
                     }
                 });
@@ -152,7 +162,7 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
                     });
                 }
             }
-            Ok((found, scopes, variables))
+            Ok((found, scopes, variables, unsaved))
         })
         .await?;
     for one in &mut environments {
@@ -171,6 +181,7 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
         environments,
         secrets: left_secrets(&source, scopes).await?,
         variables,
+        unsaved,
     })
 }
 
