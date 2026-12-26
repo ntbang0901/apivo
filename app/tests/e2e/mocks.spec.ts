@@ -312,8 +312,10 @@ test('dán JSON là có mock, và ba lần gửi trong lịch sử thành một 
   await page.getByRole('textbox', { name: 'Đường dẫn' }).fill('/khach/:id');
   await page.getByRole('textbox', { name: 'JSON trả về' }).fill('{"ten":"An 🌷"}');
   await button(page, 'Dựng và chạy').click();
-  const code = page.locator('code').filter({ hasText: /^http:\/\/localhost:\d+$/ });
-  const url = (await code.filter(shown).first().innerText()).trim();
+  // Trước khi mock chạy, trang hiện cổng trong file, có thể đang do chương trình khác giữ.
+  const running = page.getByText('Đang chạy', { exact: true }).filter(shown).first();
+  await expect(running).toBeVisible();
+  const url = (await urlOn(page).innerText()).trim();
   expect(await (await request.get(`${url}/khach/7`)).json()).toEqual({ ten: 'An 🌷' });
 
   await page.getByRole('button', { name: 'Collections', exact: true }).click();
@@ -329,7 +331,8 @@ test('dán JSON là có mock, và ba lần gửi trong lịch sử thành một 
   await list.getByRole('option').first().click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Dựng mock từ mọi lần gửi cùng ngày' }).click();
   await expect(page.getByRole('list', { name: 'Địa chỉ mock trả lời' })).toContainText('/books');
-  const from = (await code.filter(shown).first().innerText()).trim();
+  await expect(running).toBeVisible();
+  const from = (await urlOn(page).innerText()).trim();
   const books = await request.get(`${from}/books`);
   expect((await books.json()).total).toBe(24);
 });
