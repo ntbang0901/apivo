@@ -75,6 +75,14 @@ fn collection(workspace: &Value, source: &Source, bundle: &mut Bundle) {
             environments.push(environment(sub, &field_of(sub, "name")));
         }
     }
+    left_behind(&id, &name, source, bundle);
+    let mut scripts = Scripts {
+        before_request: field_of(workspace, "preRequestScript"),
+        after_response: field_of(workspace, "afterResponseScript"),
+    };
+    translate_scripts(&mut scripts, Dialect::Insomnia, &name, bundle);
+    let auth = auth::read(&workspace["authentication"], &name, bundle);
+    let headers = request::headers(workspace);
     let mut walk = Walk {
         source,
         bundle,
@@ -97,6 +105,9 @@ fn collection(workspace: &Value, source: &Source, bundle: &mut Bundle) {
     let doc = CollectionDoc {
         name,
         description: field_of(workspace, "description"),
+        headers,
+        auth,
+        scripts,
         variables,
         environments: environments
             .iter()
@@ -114,6 +125,33 @@ fn collection(workspace: &Value, source: &Source, bundle: &mut Bundle) {
     bundle.environments.extend(environments);
     foreign::hide_secrets(&mut tree, bundle);
     bundle.collections.push(tree);
+}
+
+/// Những thứ của workspace mà s1post không có chỗ đặt: nói ra, không bỏ lặng.
+fn left_behind(id: &str, name: &str, source: &Source, bundle: &mut Bundle) {
+    let has_spec = source
+        .of(id, "api_spec")
+        .iter()
+        .any(|spec| !matches!(&spec["contents"], Value::Null) && spec["contents"] != "");
+    if has_spec {
+        bundle.note(
+            name,
+            "đặc tả API của design document không được nhập, hãy xuất nó ra file rồi nhập riêng",
+        );
+    }
+    // Test nằm trong suite, còn file v5 thì treo thẳng vào workspace.
+    let tests: usize = source
+        .of(id, "unit_test_suite")
+        .iter()
+        .map(|suite| source.of(&field_of(suite, "_id"), "unit_test").len())
+        .sum::<usize>()
+        + source.of(id, "unit_test").len();
+    if tests > 0 {
+        bundle.note(
+            name,
+            format!("{tests} bài test của Insomnia không được nhập, hãy viết lại trong script"),
+        );
+    }
 }
 
 /// Môi trường dùng chung của cả project: bản gốc và các bản con đều thành môi trường.

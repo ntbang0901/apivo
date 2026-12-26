@@ -18,7 +18,20 @@ pub(super) fn resources(document: &Value, kind: &str) -> Vec<Value> {
         "name": field_of(document, "name"),
         "description": field_of(&document["meta"], "description"),
         "scope": scope,
+        "headers": document["headers"].clone(),
+        "authentication": document["authentication"].clone(),
+        "preRequestScript": document["scripts"]["preRequest"].clone(),
+        "afterResponseScript": document["scripts"]["afterResponse"].clone(),
     }));
+    let spec = &document["spec"]["contents"];
+    if !spec.is_null() {
+        found.push(json!({ "_type": "api_spec", "parentId": workspace, "contents": spec }));
+    }
+    for suite in list_of(document, "testSuites") {
+        for test in list_of(suite, "tests") {
+            found.push(json!({ "_type": "unit_test", "parentId": workspace, "name": test["name"] }));
+        }
+    }
     let mut next = 0;
     items(
         list_of(document, "collection"),

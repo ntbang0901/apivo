@@ -229,6 +229,71 @@ fn the_data_folder_of_the_app_is_read_with_the_latest_line_winning() {
 }
 
 #[test]
+fn what_is_set_on_the_whole_collection_comes_along() {
+    let file = r#"type: collection.insomnia.rest/5.0
+name: Chung
+collection:
+  - url: https://a.test
+    name: A
+    method: GET
+headers:
+  - name: X-Collection
+    value: "{{ _.who }}"
+scripts:
+  preRequest: insomnia.environment.set("a", "1");
+  afterResponse: console.log("sau");
+authentication:
+  type: basic
+  username: an
+  password: mat-khau-ca-bo-55
+"#;
+    let bundle = read("x.yaml", file.as_bytes()).unwrap();
+    let Doc::Collection(collection) = bundle.collections[0].doc.as_ref() else {
+        panic!("không phải collection")
+    };
+    assert_eq!(collection.headers[0].value.as_deref(), Some("{{who}}"));
+    assert_eq!(
+        collection.scripts.before_request,
+        "pm.environment.set(\"a\", \"1\");"
+    );
+    assert_eq!(collection.scripts.after_response, "console.log(\"sau\");");
+    assert_eq!(
+        collection.auth.as_ref().unwrap().params["password"],
+        "{{password}}"
+    );
+}
+
+#[test]
+fn parts_that_do_not_come_along_are_named() {
+    let v4 = json!({ "_type": "export", "__export_format": 4, "resources": [
+        { "_id": "w", "_type": "workspace", "name": "Thiết kế", "scope": "design" },
+        { "_id": "s", "_type": "api_spec", "parentId": "w", "contents": "openapi: 3.0.0" },
+        { "_id": "t", "_type": "unit_test_suite", "parentId": "w", "name": "Bộ" },
+        { "_id": "u", "_type": "unit_test", "parentId": "t", "name": "200", "code": "x" },
+        { "_id": "p", "_type": "proto_file", "parentId": "w", "name": "a.proto" }
+    ]})
+    .to_string();
+    let v5 = r#"type: spec.insomnia.rest/5.0
+name: Thiết kế
+collection: []
+spec:
+  contents:
+    openapi: 3.0.0
+testSuites:
+  - name: Bộ
+    tests:
+      - name: "200"
+        code: x
+"#;
+    for (name, file) in [("x.json", v4.as_str()), ("x.yaml", v5)] {
+        let notes = notes(&read(name, file.as_bytes()).unwrap()).join("\n");
+        for words in ["đặc tả API", "1 bài test"] {
+            assert!(notes.contains(words), "{name} {words}: {notes}");
+        }
+    }
+}
+
+#[test]
 fn broken_files_say_where() {
     let error = read(
         "x.json",
