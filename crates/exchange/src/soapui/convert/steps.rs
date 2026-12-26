@@ -219,6 +219,7 @@ impl<'a> Converter<'a> {
                 case.transfers
                     .extend(transfer::read(config).into_iter().map(|one| (position, one)));
             }
+            "groovy" if self.generate_result(step, case) => {}
             "groovy" => {
                 let code = config.child_text("script");
                 if code.trim().is_empty() {

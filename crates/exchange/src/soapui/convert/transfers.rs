@@ -78,6 +78,14 @@ impl Converter<'_> {
             field.enabled = true;
             variable
         };
+        // Giá trị app tự sinh được đặt ngay trước request kế tiếp, nên chỉ đọc được từ đó trở đi.
+        let result = clean(&format!("{}_{}", one.source_step, one.source_type));
+        if scope.generated.contains(&result)
+            && let Some(draft) = case.drafts.get_mut(position)
+        {
+            let value = format!("pm.variables.get({})", serde_json::Value::String(result));
+            return draft.before.set(&target, &value);
+        }
         // Script gắn vào request mà giá trị lấy ra từ đó, hoặc vào request đứng ngay trước transfer.
         let is_response = ["response", "responseasxml"]
             .iter()

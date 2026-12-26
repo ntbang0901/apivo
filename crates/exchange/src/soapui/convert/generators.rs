@@ -31,19 +31,28 @@ fn properties(step: &Element) -> impl Iterator<Item = (String, &str, Option<Stri
         })
 }
 
+/// Kết quả của một bước Groovy chỉ sinh ra giá trị: (biến, JavaScript).
+fn result(step: &Element) -> Option<(String, String)> {
+    let code = step.child("config")?.child_text("script");
+    let value = groovy::step::value(&code)?;
+    Some((variable(step.value("name"), "result"), value))
+}
+
 /// Tên biến của mọi giá trị app tính được trong các bước này.
 pub(super) fn generated(steps: &[&Element]) -> Vec<String> {
-    let generators = steps
-        .iter()
-        .filter(|step| step.value("type") == "datagen" && step.value("disabled") != "true");
-    generators
-        .flat_map(|step| {
-            let name = step.value("name");
-            properties(step)
-                .filter(|(.., value)| value.is_some())
-                .map(move |(property, ..)| variable(name, &property))
-        })
-        .collect()
+    let mut found = vec![];
+    for step in steps.iter().filter(|step| step.value("disabled") != "true") {
+        match step.value("type") {
+            "datagen" => {
+                let name = step.value("name");
+                let computed = properties(step).filter(|(.., value)| value.is_some());
+                found.extend(computed.map(|(property, ..)| variable(name, &property)));
+            }
+            "groovy" => found.extend(result(step).map(|(name, _)| name)),
+            _ => {}
+        }
+    }
+    found
 }
 
 impl Case<'_> {
@@ -65,6 +74,14 @@ impl Case<'_> {
 }
 
 impl Converter<'_> {
+    /// `false` khi bước Groovy làm việc khác ngoài sinh một giá trị.
+    pub(super) fn generate_result(&mut self, step: &Element, case: &mut Case) -> bool {
+        let found = result(step);
+        let is_computed = found.is_some();
+        case.pending.extend(found);
+        is_computed
+    }
+
     pub(super) fn generate(&mut self, step: &Element, case: &mut Case) {
         let name = step.value("name");
         for (property, kind, value) in properties(step) {

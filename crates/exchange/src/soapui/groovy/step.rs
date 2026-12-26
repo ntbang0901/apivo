@@ -22,12 +22,20 @@ pub fn value(code: &str) -> Option<String> {
                 .iter()
                 .any(|skip| line.starts_with(skip))
         })
-        .map(compact)
+        .map(|line| compact(line.trim_end_matches(';')))
         .collect();
     let code = lines.join(";");
     random_text(&code)
         .or_else(|| uuid(&lines))
         .or_else(|| date(&lines))
+        .or_else(|| clock(&code))
+}
+
+/// Giờ hiện tại tính bằng mili giây, viết thẳng hay bọc trong một closure.
+fn clock(code: &str) -> Option<String> {
+    let code = code.strip_prefix("return").unwrap_or(code);
+    let wrapped = "defgenerator={;longdate=System.currentTimeMillis();};generator()";
+    (code == "System.currentTimeMillis()" || code == wrapped).then(|| "Date.now()".to_owned())
 }
 
 /// Bỏ khoảng trắng ngoài chuỗi.
@@ -65,19 +73,21 @@ fn random_text(code: &str) -> Option<String> {
         .map(compact)
         .collect::<Vec<_>>()
         .join(";");
-    let mut rest = code.strip_prefix(&function)?.strip_prefix(';')?;
+    let rest = code.strip_prefix(&function)?.strip_prefix(';')?;
+    let mut rest = rest.strip_prefix("return").unwrap_or(rest);
     let mut parts = vec![];
     loop {
         if let Some((text, after)) = literal(rest) {
             parts.push(quoted(text));
             rest = after;
         } else {
-            let (alphabet, after) = rest.strip_prefix("generator((")?.split_once(").join(),")?;
+            let (alphabet, after) = rest.strip_prefix("generator(")?.split_once(".join(),")?;
             let (length, after) = after.split_once(')')?;
             let length: usize = length.parse().ok().filter(|&n| n <= LONGEST_TEXT)?;
             let mut letters = String::new();
             for range in alphabet.split('+') {
-                let range = range.strip_prefix("('")?.strip_suffix("')")?;
+                let range = range.trim_matches(['(', ')']);
+                let range = range.strip_prefix('\'')?.strip_suffix('\'')?;
                 let (from, to) = range.split_once("'..'")?;
                 let (&[from], &[to]) = (from.as_bytes(), to.as_bytes()) else {
                     return None;
@@ -131,17 +141,31 @@ fn uuid(lines: &[String]) -> Option<String> {
 }
 
 /// `def f = new SimpleDateFormat("yyyy-MM-dd")` rồi `return f.format(new Date())`.
-fn date(lines: &[String]) -> Option<String> {
+fn date(mut lines: &[String]) -> Option<String> {
+    let variable = |name: &'static str, line: &str| {
+        let found = line.strip_suffix(name)?;
+        Some(found.strip_prefix("def").unwrap_or(found).to_owned())
+    };
+    // Có đoạn giữ giờ hiện tại vào một biến trước khi định dạng.
+    let now = lines.first().and_then(|line| variable("=newDate()", line));
+    if now.is_some() {
+        lines = &lines[1..];
+    }
     let [declare, give] = lines else {
         return None;
     };
-    let (name, format) = declare.strip_prefix("def")?.split_once("=new")?;
+    let (name, format) = declare.split_once("=new")?;
+    let name = name.strip_prefix("def").unwrap_or(name);
     let format = format.strip_prefix("java.text.").unwrap_or(format);
     let (pattern, rest) = literal(format.strip_prefix("SimpleDateFormat(")?)?;
-    let after = give
-        .strip_prefix("return")?
+    let argument = give
+        .strip_prefix("return")
+        .unwrap_or(give)
         .strip_prefix(name)?
-        .strip_prefix(".format(newDate())")?;
+        .strip_prefix(".format(")?;
+    let after = argument
+        .strip_prefix("newDate())")
+        .or_else(|| argument.strip_prefix(now.as_deref()?)?.strip_prefix(')'))?;
     if rest != ")" {
         return None;
     }

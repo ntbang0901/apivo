@@ -368,6 +368,55 @@ async fn a_data_generator_step_makes_values_the_later_requests_share() {
     assert_eq!(shape, "9999-99-99T99:99:99.999Z", "{sent:?}");
 }
 
+#[tokio::test]
+async fn a_groovy_step_that_only_makes_a_value_is_computed_before_sending() {
+    let random = "def generator = { String alphabet, int n ->\n new Random().with {\n \
+        (1..n).collect { alphabet[ nextInt( alphabet.length() ) ] }.join()\n }\n}\n\n\
+        return \"QE \"+generator( ('A'..'Z').join(), 7 )";
+    let date = "import java.text.SimpleDateFormat\n \ndef date = new Date()\n\
+        sdf = new SimpleDateFormat(\"yyyy-MM-dd\")\nreturn sdf.format(date)";
+    let clock = "def generator = {\n long date = System.currentTimeMillis();\n}\n\ngenerator()";
+    let groovy = |name: &str, script: &str| {
+        format!(
+            r#"<con:testStep type="groovy" name="{name}"><con:config><script><![CDATA[{script}]]></script></con:config></con:testStep>"#
+        )
+    };
+    let transfer = r#"<con:testStep type="transfer" name="T"><con:config><con:transfers><con:sourceType>result</con:sourceType>
+<con:sourceStep>Ngày</con:sourceStep><con:targetType>ngay</con:targetType><con:targetStep>#TestCase#</con:targetStep>
+</con:transfers></con:config></con:testStep>"#;
+    let send = r#"<con:testStep type="httprequest" name="Gửi"><con:config method="POST"><con:endpoint>http://a.test/a</con:endpoint>
+<con:request>${Tên#result}|${#TestCase#ngay}|${Giờ#result}</con:request></con:config></con:testStep>"#;
+    let steps = [
+        groovy("Tên", random),
+        groovy("Giờ", clock),
+        get("Trước", "/a", ""),
+        groovy("Ngày", date),
+        transfer.to_owned(),
+        send.to_owned(),
+    ];
+    let bundle = project("", &steps.concat());
+    let notes = notes(&bundle);
+    assert!(!notes.contains("Groovy"), "{notes}");
+    assert!(
+        !notes.contains("để điền") && !notes.contains("điền biến"),
+        "{notes}"
+    );
+    let server = Server::start();
+    server.reply("/a", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let sent = server.requests()[1].text();
+    let shape: String = sent
+        .chars()
+        .map(|c| match c {
+            '0'..='9' => '9',
+            'A'..='Z' => 'A',
+            c => c,
+        })
+        .collect();
+    assert_eq!(shape, "AA AAAAAAA|9999-99-99|9999999999999", "{sent}");
+}
+
 const ENVELOPE: &str = r#"<con:interface name="I" type="wsdl" soapVersion="1_1">
 <con:operation name="ping" action="urn:ping"/></con:interface>"#;
 
