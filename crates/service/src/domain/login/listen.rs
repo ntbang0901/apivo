@@ -18,13 +18,13 @@ const SLOW: Duration = Duration::from_secs(10);
 
 /// Chạy tới khi bị bỏ. Trang đang trả lời dở thì vẫn được gửi nốt.
 pub(super) async fn serve(
-    door: Door,
+    mut door: Door,
     path: String,
     answers: mpsc::Sender<Returned>,
     english: bool,
 ) {
     let mut doors = JoinSet::new();
-    for listener in door.listeners {
+    for listener in std::mem::take(&mut door.listeners) {
         doors.spawn(accept(listener, path.clone(), answers.clone(), english));
     }
     while doors.join_next().await.is_some() {}

@@ -26,7 +26,7 @@ impl Attempt {
         let door = match &redirect {
             Redirect::Local {
                 host, port, path, ..
-            } => Some((port::open(host, *port).await?, path.clone())),
+            } => Some((port::open(host, *port, &stop).await?, path.clone())),
             Redirect::Remote(_) => None,
         };
         let port = door.as_ref().map_or(0, |(door, _)| door.port);

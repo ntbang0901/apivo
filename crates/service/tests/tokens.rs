@@ -252,6 +252,36 @@ async fn cancelling_closes_the_port() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_new_login_takes_the_fixed_port_from_the_one_left_behind() {
+    let server = Server::start();
+    server.reply("/token", token("m1"));
+    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = free.local_addr().unwrap().port();
+    drop(free);
+    let callback = format!("http://localhost:{port}/callback");
+    let bench = Bench::new().await;
+    let mut events = bench.app.events();
+    let draft = draft(&server, oauth(&server, json!({ "redirect_uri": callback })));
+    // Trang của app tải lại giữa chừng thì lần đăng nhập này không còn ai hủy.
+    let left = json!({ "login": "bo-do", "request": draft });
+    assert_eq!(bench.call("login.begin", left).await["state"], "waiting");
+
+    let login = begin(&bench, &draft).await;
+    assert_eq!(login["state"], "waiting");
+    let old = finished(&mut events).await;
+    assert_eq!(
+        (&old["id"], &old["state"]),
+        (&json!("bo-do"), &json!("cancelled"))
+    );
+    let state = query(login["step"]["url"].as_str().unwrap(), "state");
+    let page = visit(&format!(
+        "http://127.0.0.1:{port}/callback?code=ma-1&state={state}"
+    ));
+    assert!(page.contains("Đăng nhập xong"), "{page}");
+    assert_eq!(finished(&mut events).await["state"], "done");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn implicit_hands_the_token_over_without_putting_it_in_an_address() {
     let server = Server::start();
     let bench = Bench::new().await;
