@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
@@ -37,9 +37,11 @@ interface Props {
   run: Run;
   /** Tên gợi ý của file xuất ra. */
   name: string;
+  /** Hiện ở chỗ của bảng khi câu chưa có dòng nào. */
+  meanwhile?: ReactNode;
 }
 
-export function ResultTable({ runKey, run, name }: Props) {
+export function ResultTable({ runKey, run, name, meanwhile }: Props) {
   const { result, columns, running, trouble, loading } = run;
   const source = useMemo(
     () => result && sourceOf(runKey, result, columns),
@@ -81,6 +83,7 @@ export function ResultTable({ runKey, run, name }: Props) {
       {!running && run.truncated && (
         <Banner kind="info">{t('Bảng chỉ giữ một triệu dòng đầu. Xuất ra file thì đủ.')}</Banner>
       )}
+      {!source && meanwhile}
       {source && (
         <VirtualTable
           key={result}

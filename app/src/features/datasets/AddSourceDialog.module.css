@@ -84,6 +84,21 @@
   font-size: var(--text-sm);
 }
 
+/* Lấp chỗ của bảng kết quả trong lúc đợi. */
+.early {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+
+.early .preview {
+  flex: 0 1 auto;
+  max-height: none;
+}
+
 .waiting {
   display: grid;
   place-items: center;

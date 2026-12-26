@@ -130,8 +130,14 @@ export function SourcePane({ id, doc, source }: Props) {
           {shape.message}
         </Banner>
       )}
-      {usable && run && <ResultTable runKey={key} run={run} name={source.name} />}
-      {usable && run?.loading && !run.result && <EarlyRows source={source} />}
+      {usable && run && (
+        <ResultTable
+          runKey={key}
+          run={run}
+          name={source.name}
+          meanwhile={run.loading && <EarlyRows source={source} />}
+        />
+      )}
     </div>
   );
 }
