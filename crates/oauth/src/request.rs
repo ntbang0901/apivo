@@ -119,6 +119,8 @@ impl Config {
             }
             // Client công khai không có secret nên không có gì để đăng nhập, chỉ báo tên.
             (_, secret) => {
+                // Bước xin mã thiết bị đã ghi sẵn tên, mà chuẩn cấm gửi một tham số hai lần.
+                pairs.retain(|(name, _)| name != "client_id");
                 pairs.push(pair("client_id", id));
                 pairs.extend(secret.map(|secret| pair("client_secret", secret)));
             }

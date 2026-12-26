@@ -49,13 +49,11 @@ impl Config {
         )];
         self.add_scope(&mut pairs);
         self.add_target(&mut pairs);
-        let mut request = self.build(
+        self.build(
             self.device_url.as_deref().unwrap_or_default(),
             pairs,
             &self.auth_params,
-        )?;
-        request.headers.remove("Authorization");
-        Ok(request)
+        )
     }
 
     pub fn poll_request(&self, code: &DeviceCode) -> Result<Request, OAuthError> {
@@ -121,6 +119,7 @@ mod tests {
 
     use super::*;
     use crate::{
+        ClientAuth,
         request::tests::{body, config},
         token::tests::response,
     };
@@ -141,6 +140,24 @@ mod tests {
         let ask = setup().device_request().unwrap();
         assert_eq!(ask.url.to_string(), "https://a.vn/device");
         assert_eq!(body(&ask), "client_id=a&scope=%C4%91%E1%BB%8Dc");
+        // RFC 8628 mục 3.1: ứng dụng có secret thì phải đăng nhập ngay từ bước này.
+        assert!(ask.headers.contains("Authorization"));
+        let inside = Config {
+            client_auth: ClientAuth::Body,
+            ..setup()
+        };
+        let public = Config {
+            client_secret: None,
+            ..setup()
+        };
+        for (config, expected) in [
+            (inside, "&client_id=a&client_secret=s"),
+            (public, "&client_id=a"),
+        ] {
+            let sent = body(&config.device_request().unwrap());
+            assert!(sent.ends_with(expected), "{sent}");
+            assert_eq!(sent.matches("client_id=").count(), 1, "{sent}");
+        }
         let answer = json!({
             "device_code": "d", "user_code": "WDJB-MJHT", "verification_url": "https://a.vn/go",
             "expires_in": 900,
