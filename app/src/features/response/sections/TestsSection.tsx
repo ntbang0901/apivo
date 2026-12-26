@@ -4,6 +4,7 @@ import type { TestState } from '@/engine/api';
 import { showScript } from '@/features/parts/scriptPlace';
 import { snippetsFor } from '@/features/parts/snippets';
 import { t } from '@/i18n';
+import { fold } from '@/search/match';
 import { docOf, editDoc } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
@@ -40,9 +41,9 @@ export function TestsSection({ id }: { id: string }) {
     passed: t('Đạt'),
     skipped: t('Bỏ qua'),
   };
-  const isWanted = (text: string) => text.toLowerCase().includes(query.trim().toLowerCase());
+  const words = fold(query.trim());
   const shown = tests.filter(
-    ({ state, name }) => (wanted === 'all' || state === wanted) && isWanted(name),
+    ({ state, name }) => (wanted === 'all' || state === wanted) && fold(name).includes(words),
   );
   return (
     <div className={styles.page}>

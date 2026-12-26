@@ -37,7 +37,7 @@ test('lọc theo kết quả và tìm theo tên', async () => {
   await click('radio', 'Hỏng 1');
   expect(names()).toEqual([expect.stringContaining('Có giá')]);
   await click('radio', 'Tất cả 3');
-  await userEvent.type(screen.getByRole('searchbox'), 'ẢNH');
+  await userEvent.type(screen.getByRole('searchbox'), 'co anh');
   expect(names()).toEqual([expect.stringContaining('Có ảnh')]);
   await userEvent.type(screen.getByRole('searchbox'), ' không có');
   expect(screen.getByText('Không có phép kiểm tra nào khớp')).toBeVisible();

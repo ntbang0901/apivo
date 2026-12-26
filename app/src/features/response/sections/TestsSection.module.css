@@ -26,8 +26,11 @@
   list-style: none;
 }
 
+/* Script chạy vòng lặp có thể sinh ra hàng nghìn phép, chỉ dàn trang những dòng nhìn thấy. */
 .row {
   display: grid;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 29px;
   grid-template-columns: 16px minmax(0, 1fr) auto;
   gap: 8px;
   padding: 5px 12px;
