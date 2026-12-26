@@ -68,6 +68,13 @@ export function Progress({ loaded }: { loaded: Loaded }) {
           {waitingWords(asked)}
         </Banner>
       )}
+      {lostItsVariables(loaded) && (
+        <Banner kind="warn">
+          {t(
+            'Đã dừng khi nhiều vòng đang chạy cùng lúc, nên những gì collection chạy dở đã đổi trong biến không được giữ.',
+          )}
+        </Banner>
+      )}
       {summary?.writeError && (
         <Banner kind="error">
           {t('Một phần kết quả không ghi được xuống đĩa: {why}', { why: summary.writeError })}
@@ -76,6 +83,13 @@ export function Progress({ loaded }: { loaded: Loaded }) {
       {summary?.stoppedBy && <Banner kind="warn">{sentence(summary.stoppedBy)}</Banner>}
     </>
   );
+}
+
+/** Người dùng chọn giữ biến mà phần ruột không giữ được, vì dừng giữa lúc nhiều vòng cùng chạy. */
+function lostItsVariables({ entry, setup }: Loaded): boolean {
+  const { config, only, iterations } = setup;
+  const rounds = new Set(only.map(({ iteration }) => iteration)).size || iterations;
+  return entry.state === 'stopped' && config.keepVariables && config.threads > 1 && rounds > 1;
 }
 
 /** Tin báo tới mỗi 100 ms khi có dòng mới, còn một request chậm thì đồng hồ vẫn phải chạy. */

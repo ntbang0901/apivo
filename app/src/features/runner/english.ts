@@ -170,4 +170,6 @@ export const english: Dictionary = {
   'Thả file kết quả vào đây để xem lại': 'Drop a results file to open it',
   'File khác thì được nhập vào workspace như thường.':
     'Other files are imported into the workspace as usual.',
+  'Đã dừng khi nhiều vòng đang chạy cùng lúc, nên những gì collection chạy dở đã đổi trong biến không được giữ.':
+    'Stopped while several rounds were running together, so the variable changes of the unfinished collection were not kept.',
 };

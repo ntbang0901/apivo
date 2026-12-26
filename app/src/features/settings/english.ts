@@ -59,8 +59,8 @@ export const english: Dictionary = {
     'Leave empty if the key is in the same file as the certificate.',
   'Mật khẩu của file, nếu có': 'File password, if any',
   'Ghi lại mỗi lần gửi': 'Record every send',
-  'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi.':
-    'Stays on this machine. Secret variables and passwords in the request are masked before they are written.',
+  'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi. Tắt đi thì kết quả chạy collection vẫn được giữ, theo mục “Số lần chạy collection được giữ” ở dưới.':
+    'Stays on this machine. Secret variables and passwords in the request are masked before they are written. Turning it off still keeps collection run results, as set in “Number of collection runs to keep” below.',
   'Giữ cả body của response': 'Keep response bodies too',
   'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái, header và kết quả kiểm tra.':
     'Bodies are stored as they are. If the server returns tokens or private data, those are in the history too. Turn this off to keep only the status, headers and test results.',

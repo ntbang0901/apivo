@@ -111,4 +111,6 @@ export const setupEnglish: Dictionary = {
     'Collection runs use what is saved in the files.',
   'Chưa chạy được': "Couldn't start the run",
   'Chưa dừng được': "Couldn't stop the run",
+  'Nhiều vòng cùng lúc thì chỉ giữ biến của vòng cuối đã xong, và bấm Dừng giữa chừng thì không giữ gì của collection đang chạy.':
+    'With several rounds together, only the last finished round keeps its variables, and pressing Stop keeps nothing from the collection still running.',
 };
