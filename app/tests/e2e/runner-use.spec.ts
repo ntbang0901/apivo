@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { blankConfig } from '../../src/features/runner/config';
 import { blankCollection, blankEnvironment, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
@@ -225,4 +225,33 @@ test('tên rất dài không đẩy số liệu ra ngoài', async ({ openApp, wo
   expect(wide).toBe(0);
   const icon = page.getByRole('tab', { name: /^(Không có gì để chấm|Đạt hết)?\s*Chạy Kho/ });
   expect((await icon.locator('svg').first().boundingBox())?.width).toBe(14);
+});
+
+test('F8 cuộn dòng hỏng vào hẳn trong khung, cửa sổ hẹp vẫn đủ nút', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const id = await shop(workspace);
+  for (let at = 0; at < 30; at += 1) {
+    const test = at === 25 ? "pm.test('hỏng', () => pm.expect(1).to.eql(2))" : '';
+    await put(workspace, id, `R${at}`, `${server.url}/books`, test);
+  }
+  const page = await openApp();
+  await page.setViewportSize({ width: 880, height: 700 });
+  await openSetup(page);
+  await button(page, 'Chạy 30 request').click();
+  await expect(again(page)).toBeVisible();
+  await page.keyboard.press('F8');
+  const row = results(page).getByRole('option', { name: /R25/ });
+  await expect(row).toBeVisible();
+  const bottom = async (what: Locator) => {
+    const box = await what.boundingBox();
+    return (box?.y ?? 0) + (box?.height ?? 0);
+  };
+  await expect
+    .poll(async () => (await bottom(results(page))) - (await bottom(row)))
+    .toBeGreaterThanOrEqual(0);
+  const detail = page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
+  expect(await detail.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
 });

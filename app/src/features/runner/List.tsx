@@ -14,6 +14,8 @@ import { useAimed } from './aim';
 import styles from './List.module.css';
 
 export const ROW = 28;
+/** Khoảng hở trên dòng đầu và dưới dòng cuối. Đặt bằng CSS thì chỗ cuộn tới bị lệch đúng chừng này. */
+const PADDING = 4;
 
 interface Props<T> extends Omit<ComponentProps<'div'>, 'children' | 'onKeyDown'> {
   label: string;
@@ -63,6 +65,10 @@ export function List<T>({
     getScrollElement: () => box.current,
     estimateSize: () => height,
     overscan: 12,
+    paddingStart: PADDING,
+    paddingEnd: PADDING,
+    scrollPaddingStart: PADDING,
+    scrollPaddingEnd: PADDING,
     getItemKey: useCallback(
       (index: number) => (rows[index] ? keyOf(rows[index]) : index),
       [rows, keyOf],

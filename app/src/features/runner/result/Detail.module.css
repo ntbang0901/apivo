@@ -27,17 +27,19 @@
 
 .facts {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   gap: 10px;
   align-items: center;
   color: var(--text-2);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
 }
 
 /* Danh sách bên cạnh đã có hai số này, còn tên và các nút thì không được mất. */
-@container (max-width: 520px) {
+@container (max-width: 560px) {
   .size {
     display: none;
   }
