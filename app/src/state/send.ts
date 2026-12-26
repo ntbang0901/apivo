@@ -3,6 +3,7 @@ import type { Compose, Outgoing, SendReport } from '@/engine/api';
 import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { keepApart } from './apart';
 import { docOf } from './docs';
+import { onEngine } from './events';
 import { passGates } from './gates';
 import type { TabData } from './tabs';
 import { isItem } from './tree';
@@ -15,13 +16,25 @@ interface Sending {
   startedAt: number;
 }
 
+/** Response đang về của một lần gửi, đã có header. */
+export interface Receiving {
+  send: string;
+  /** Tên của response trong bộ nhớ. */
+  id: string;
+  /** Đổi khi server được hỏi lại, phần đã đọc trước đó bỏ đi. */
+  turn: number;
+  bytes: number;
+  events: number;
+}
+
 interface Sends {
   sending: Record<string, Sending>;
+  receiving: Record<string, Receiving>;
   reports: Record<string, SendReport>;
 }
 
 /** Lần gửi đang chạy và kết quả gần nhất của từng request đang mở. */
-export const useSends = create<Sends>(() => ({ sending: {}, reports: {} }));
+export const useSends = create<Sends>(() => ({ sending: {}, receiving: {}, reports: {} }));
 
 /** Người dùng có thể đã sang workspace khác trong lúc đợi trả lời. */
 const change = keepApart(useSends.getState, (sends) => useSends.setState(sends));
@@ -112,7 +125,8 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
     change(workspace, (sends) => {
       if (sends.sending[id]?.send !== send) return sends;
       const { [id]: _, ...sending } = sends.sending;
-      return { ...sends, sending };
+      const { [id]: __, ...receiving } = sends.receiving;
+      return { ...sends, sending, receiving };
     });
   }
 }
@@ -121,6 +135,25 @@ export async function cancelSend(id: string): Promise<void> {
   const current = useSends.getState().sending[id];
   if (current) await call('request.cancel', { send: current.send });
 }
+
+/**
+ * Người dùng bấm dừng. Đã nhận được gì thì giữ lại như một response, chưa thì hủy cả lần gửi.
+ */
+export async function stopSend(id: string): Promise<void> {
+  const current = useSends.getState().receiving[id];
+  if (current) await call('request.stop', { send: current.send });
+  else await cancelSend(id);
+}
+
+onEngine('receiving', ({ send, id, turn, bytes, events }) => {
+  const tab = tabs.get(send);
+  if (tab === undefined) return;
+  useSends.setState((sends) =>
+    sends.sending[tab]?.send === send
+      ? { receiving: { ...sends.receiving, [tab]: { send, id, turn, bytes, events } } }
+      : sends,
+  );
+});
 
 export function showReport(id: string, report: SendReport): void {
   useSends.setState(({ reports }) => ({ reports: { ...reports, [id]: report } }));

@@ -12,7 +12,7 @@ import {
 import { hasUnsaved, isDraft, isUntouched } from './drafts';
 import { onEngine } from './events';
 import { EXAMPLE, itemOf, openOf, openOwner } from './examples';
-import { useSends } from './send';
+import { stopSend, useSends } from './send';
 import {
   allTabs,
   currentSet,
@@ -148,6 +148,8 @@ export function discardTab(id: string): void {
 function letGo(tab: TabData, keepUnsaved = false): boolean {
   const open = openOf(tab);
   if (!open || isElsewhere(tab)) return true;
+  // Không còn ai xem luồng đang về. Server không bao giờ đóng thì để nó chạy là giữ kết nối mãi.
+  if (open.id in useSends.getState().receiving) void stopSend(open.id);
   // Request chưa có chỗ trong cây thì vẫn nằm trong Nháp, trừ khi chưa ai gõ gì.
   const isKept = isDraft(open) ? !isUntouched(open) : keepUnsaved && hasUnsaved(open);
   if (!isKept) forgetDoc(open.id);

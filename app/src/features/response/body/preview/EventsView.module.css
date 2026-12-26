@@ -66,6 +66,14 @@
   text-align: right;
 }
 
+.at {
+  flex: none;
+  min-width: 56px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .kind {
   overflow: hidden;
   flex: none;

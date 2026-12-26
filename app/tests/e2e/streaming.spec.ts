@@ -1,0 +1,76 @@
+import type { Page } from '@playwright/test';
+import { blankCollection, blankRequest } from '../../src/state/blank';
+import { expect, test } from './app';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const events = (page: Page) => page.getByRole('listbox', { name: 'Các sự kiện' });
+const address = (page: Page) => page.getByRole('combobox', { name: 'Địa chỉ' });
+
+async function sendNew(page: Page, url: string) {
+  await page.keyboard.press('Meta+t');
+  await expect(address(page)).toBeFocused();
+  await page.keyboard.insertText(url);
+  await page.keyboard.press('Meta+Enter');
+}
+
+test('sự kiện hiện ngay khi về, lọc và mở được, dừng thì script vẫn chạy trên phần đã nhận', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  const afterResponse =
+    "pm.test('đã nhận tin đầu', () => pm.expect(pm.response.text()).to.include('tin số 1'));";
+  const shop = await workspace.add({ kind: 'collection', ...blankCollection('Cửa hàng') });
+  const request = blankRequest({
+    name: 'Giá sách',
+    url: `${server.url}/su-kien`,
+    scripts: { afterResponse },
+  });
+  await workspace.add({ kind: 'request', ...request }, { parent: shop });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
+  await page.getByRole('treeitem', { name: /Giá sách/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+
+  await expect(page.getByText('Đang nhận', { exact: true })).toBeVisible();
+  await expect(events(page).getByRole('option').first()).toContainText('tin số 1');
+
+  await page.getByRole('combobox', { name: 'Loại sự kiện' }).click();
+  await page.getByRole('option', { name: /^giá/ }).click();
+  await events(page).getByRole('option').first().click();
+  const detail = page.getByRole('region', { name: 'Chi tiết sự kiện' });
+  await expect(detail).toContainText('45003');
+  const rows = await events(page).getByRole('option').count();
+  await expect.poll(() => events(page).getByRole('option').count()).toBeGreaterThan(rows);
+
+  await page.getByRole('button', { name: /^Dừng nhận/ }).click();
+  await expect(page.getByText(/^Bạn đã dừng nhận ở/)).toBeVisible();
+  // Đang lọc và xem gì thì nhận xong vẫn còn đó.
+  await expect(detail).toContainText('45003');
+  await page.getByRole('tab', { name: 'Kết quả test 1/1' }).click();
+  await expect(page.getByText('đã nhận tin đầu')).toBeVisible();
+
+  const sends = await workspace.call('history.list', {});
+  const opened = await workspace.call('history.open', { id: sends[0]?.id ?? 0 });
+  expect(opened.report.response?.cut?.by).toBe('stopped');
+  expect(opened.bodySaved).toBe(true);
+});
+
+test('log từng dòng hiện dần, đóng tab khi đang nhận thì kết nối đóng theo', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await sendNew(page, `${server.url}/nhat-ky`);
+  const log = page.getByRole('textbox', { name: 'Body đang nhận' });
+  await expect(log).toContainText('"dong":1,');
+  await expect(log).toContainText('"dong":4,');
+
+  await page.keyboard.press('Meta+w');
+  // Đóng tab chưa lưu hỏi trước, chọn bỏ.
+  const discard = page.getByRole('button', { name: 'Không lưu' });
+  if (await discard.isVisible()) await discard.click();
+  await expect(log).toHaveCount(0);
+  await sendNew(page, `${server.url}/echo`);
+  await expect(page.getByText('200 OK')).toBeVisible();
+});

@@ -49,6 +49,14 @@ export async function startServer(): Promise<TestServer> {
   };
 }
 
+function drip(response: ServerResponse, piece: (index: number) => string) {
+  let index = 0;
+  const push = () => response.write(piece(++index));
+  push();
+  const timer = setInterval(push, 200);
+  response.on('close', () => clearInterval(timer));
+}
+
 async function answer(
   request: IncomingMessage,
   response: ServerResponse,
@@ -63,6 +71,18 @@ async function answer(
     send(status, 'application/json; charset=utf-8', JSON.stringify(value), headers);
 
   switch (pathname) {
+    // Cứ 200 ms đẩy một sự kiện, lâu tới mức test luôn dừng trước khi hết.
+    case '/su-kien':
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      return drip(response, (index) =>
+        index % 3 === 0
+          ? `event: giá\nid: ${index}\ndata: {"sach":"Số đỏ","gia":${45000 + index}}\n\n`
+          : `data: tin số ${index}\n\n`,
+      );
+    // Mỗi dòng một JSON, không bao giờ đóng.
+    case '/nhat-ky':
+      response.writeHead(200, { 'content-type': 'application/x-ndjson' });
+      return drip(response, (index) => `{"dong":${index},"viec":"nhập kho"}\n`);
     case '/books':
       if (request.method === 'POST') return json(201, { id: 2001, ...JSON.parse(body || '{}') });
       return json(200, { total: BOOKS.length, items: BOOKS }, { 'x-request-id': 'b7f1' });

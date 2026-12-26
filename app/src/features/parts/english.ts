@@ -333,7 +333,8 @@ export const english: Dictionary = {
   'Tự chọn là để hai bên thỏa thuận lúc bắt tay TLS.':
     'Automatic lets both sides agree during the TLS handshake.',
   'Chờ tối đa': 'Wait at most',
-  'Quá thời gian này thì dừng. 0 là chờ mãi.': 'Stops after this time. 0 waits forever.',
+  'Server im lặng quá chừng này thì dừng. Response đang về đều thì không bị cắt. 0 là chờ mãi.':
+    'Stops when the server stays silent this long. A response that keeps arriving is not cut. 0 waits forever.',
   'Kiểm tra chứng chỉ của server': "Verify the server's certificate",
   'Tắt khi thử với server dùng chứng chỉ tự ký.':
     'Turn off when testing a server with a self-signed certificate.',

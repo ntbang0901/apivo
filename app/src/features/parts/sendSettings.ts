@@ -47,7 +47,10 @@ export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
         key: 'timeoutMs',
         unit: 'ms',
         title: () => t('Chờ tối đa'),
-        hint: () => t('Quá thời gian này thì dừng. 0 là chờ mãi.'),
+        hint: () =>
+          t(
+            'Server im lặng quá chừng này thì dừng. Response đang về đều thì không bị cắt. 0 là chờ mãi.',
+          ),
       },
       {
         kind: 'flag',

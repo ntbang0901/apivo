@@ -20,15 +20,42 @@ import { usePages } from './pages';
 const PAGE = 100;
 const ROW = 28;
 const TYPING = 150;
+const NEAR_END = 24;
 
-/** Các sự kiện của một `text/event-stream` đã nhận xong. */
-export function EventsView({ view }: { view: ViewOf }) {
+interface Kept {
+  kind: string | null;
+  typed: string;
+  chosen: number | null;
+}
+
+/** Đang lọc và xem gì ở mỗi response, để nhận xong không phải làm lại. */
+const kept = new Map<string, Kept>();
+const MOST_KEPT = 20;
+
+function keep(id: string, state: Kept): void {
+  kept.delete(id);
+  kept.set(id, state);
+  if (kept.size > MOST_KEPT) kept.delete(kept.keys().next().value ?? '');
+}
+
+interface Props {
+  view: ViewOf;
+  /** Số sự kiện đã về khi response còn đang nhận. */
+  live?: number;
+}
+
+/** Các sự kiện của một `text/event-stream`, kể cả khi còn đang về. */
+export function EventsView({ view, live }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [info, setInfo] = useState<Omit<EventPage, 'page'> | null>(null);
-  const [kind, setKind] = useState<string | null>(null);
-  const [typed, setTyped] = useState('');
-  const [filter, setFilter] = useState('');
-  const [chosen, setChosen] = useState<number | null>(null);
+  const before = kept.get(view.id);
+  const [kind, setKind] = useState<string | null>(before?.kind ?? null);
+  const [typed, setTyped] = useState(before?.typed ?? '');
+  const [filter, setFilter] = useState(typed.trim());
+  const [chosen, setChosen] = useState<number | null>(before?.chosen ?? null);
+  /** Đang xem cuối danh sách nên sự kiện mới đến thì cuộn theo. */
+  const follows = useRef(live !== undefined);
+  useEffect(() => keep(view.id, { kind, typed, chosen }), [view.id, kind, typed, chosen]);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const rowId = useId();
@@ -38,6 +65,7 @@ export function EventsView({ view }: { view: ViewOf }) {
   }, [typed]);
   const wanted = { view, filter, ...(kind === null ? {} : { kind }) };
   const key = JSON.stringify(wanted);
+  const asked = useRef(key);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` là toàn bộ những gì đã hỏi
   useEffect(() => {
     let stale = false;
@@ -46,15 +74,19 @@ export function EventsView({ view }: { view: ViewOf }) {
         if (stale) return;
         setInfo(page);
         setProblem(null);
-        setChosen(null);
-        box.current?.scrollTo({ top: 0 });
+        // Đổi bộ lọc thì số thứ tự cũ chỉ vào sự kiện khác.
+        if (asked.current !== key) {
+          asked.current = key;
+          setChosen(null);
+          box.current?.scrollTo({ top: 0 });
+        }
       },
       (error) => !stale && setProblem(errorMessage(error)),
     );
     return () => {
       stale = true;
     };
-  }, [key, attempt]);
+  }, [key, attempt, live]);
   const pages = usePages(key, PAGE, async (from, count) => {
     const { page } = await call('response.events', { ...wanted, from, count });
     return page;
@@ -70,14 +102,21 @@ export function EventsView({ view }: { view: ViewOf }) {
   const [firstSeen, lastSeen] = [seen[0]?.index ?? 0, seen.at(-1)?.index ?? 0];
   // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` đổi mỗi lần vẽ
   useEffect(() => {
-    if (count) pages.want(firstSeen, lastSeen);
+    if (count) pages.want(firstSeen, lastSeen, true);
   }, [firstSeen, lastSeen, count, key]);
+  useEffect(() => {
+    if (count && follows.current) rows.scrollToIndex(count - 1, { align: 'end' });
+  }, [count, rows]);
   const failure = problem !== null && (
     <LoadFailed message={problem} onRetry={() => setAttempt(attempt + 1)} />
   );
   if (!info) return failure;
   if (!info.total) {
-    return (
+    return live !== undefined ? (
+      <EmptyState icon={Radio} title={t('Chưa có sự kiện nào')}>
+        {t('Sự kiện hiện ở đây ngay khi server gửi.')}
+      </EmptyState>
+    ) : (
       <EmptyState icon={Radio} title={t('Không có sự kiện nào')}>
         {t('Server đóng kết nối mà chưa gửi sự kiện nào. Hãy xem ở dạng Gốc.')}
       </EmptyState>
@@ -139,6 +178,10 @@ export function EventsView({ view }: { view: ViewOf }) {
         aria-activedescendant={chosen === null ? undefined : `${rowId}-${chosen}`}
         className={styles.list}
         onKeyDown={keyDown}
+        onScroll={({ currentTarget: list }) => {
+          follows.current =
+            live !== undefined && list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_END;
+        }}
       >
         <div role="presentation" className={styles.space} style={{ height: rows.getTotalSize() }}>
           {seen.map(({ index, start }) => {
@@ -156,6 +199,11 @@ export function EventsView({ view }: { view: ViewOf }) {
                 onClick={() => setChosen(index === chosen ? null : index)}
               >
                 <span className={styles.number}>{event ? formatNumber(event.index + 1) : ''}</span>
+                {event?.at != null && (
+                  <span className={styles.at} title={t('Về sau header chừng này')}>
+                    +{formatMs(event.at)}
+                  </span>
+                )}
                 <span className={styles.kind}>{event?.kind}</span>
                 <span className={styles.data}>{event?.data}</span>
               </div>
@@ -181,6 +229,7 @@ function Detail({ view, event }: { view: ViewOf; event: StreamEvent }) {
     <section className={styles.detail} aria-label={t('Chi tiết sự kiện')}>
       <header>
         <b>{event.kind}</b>
+        {event.at !== null && <span>+{formatMs(event.at)}</span>}
         {event.id && <span>id: {event.id}</span>}
         {event.retry !== null && (
           <span>{t('Nối lại sau {time}', { time: formatMs(event.retry) })}</span>

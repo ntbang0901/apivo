@@ -54,6 +54,7 @@ export const english: Dictionary = {
   'vừa xong': 'just now',
   'Chưa gửi được': "Couldn't send",
   'Chưa hủy được': "Couldn't cancel",
+  'Dừng nhận': 'Stop receiving',
   Gửi: 'Send',
   'Gửi rồi lưu response thành file…': 'Send and save the response to a file…',
   'Cách gửi khác': 'Other ways to send',
