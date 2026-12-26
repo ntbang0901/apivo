@@ -292,7 +292,17 @@ fn from_example(example: &Example, call: &Incoming, template: &Template<'_>) -> 
         headers.push(("Content-Type".into(), guessed_type(example, is_text)));
     }
     let mut body = match std::str::from_utf8(&example.response_body) {
-        Ok(text) => Bytes::from(template.render(text)),
+        Ok(text) => {
+            let kind = headers
+                .iter()
+                .find(|(name, _)| name.eq_ignore_ascii_case("content-type"));
+            let is_json =
+                kind.is_some_and(|(_, value)| value.to_ascii_lowercase().contains("json"));
+            Bytes::from(match is_json {
+                true => template.render_json(text),
+                false => template.render(text),
+            })
+        }
         Err(_) => example.response_body.clone(),
     };
     if matches!(example.status, 204 | 304) || call.method.eq_ignore_ascii_case("HEAD") {

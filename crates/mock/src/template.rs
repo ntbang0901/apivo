@@ -13,11 +13,14 @@ use serde_json::Value;
 use crate::{
     answer::Incoming,
     examples::body::{fields, pairs},
+    json_text::each_variable,
     plan::Variables,
 };
 
 /// Chèn vào giữa hai dấu `{` của chữ lấy từ lời gọi, để nó không bị đọc thành biến.
 const GUARD: char = '\u{10F5E1}';
+/// Đứng đầu tên của những biến nằm giữa hai dấu nháy của JSON.
+const QUOTED: char = '\u{10F5E2}';
 
 pub(crate) struct Template<'a> {
     pub call: &'a Incoming,
@@ -37,6 +40,12 @@ fn escape(value: &str) -> String {
         }
     }
     out
+}
+
+/// Chữ đặt được vào giữa hai dấu nháy của JSON.
+fn quoted(value: &str) -> String {
+    let text = Value::from(value).to_string();
+    text[1..text.len() - 1].to_owned()
 }
 
 /// Các chuỗi trong ngoặc đơn hoặc kép sau tên hàm. `None` khi viết khác thế.
@@ -102,7 +111,22 @@ impl Template<'_> {
             return text.to_owned();
         }
         let lookup = |name: &str| self.value(name);
-        substitute(text, &lookup, &mut vec![]).replace(GUARD, "")
+        substitute(text, &lookup, &mut vec![]).replace([GUARD, QUOTED], "")
+    }
+
+    /// Như [`Template::render`], còn chữ lấy từ lời gọi mà đứng giữa hai dấu nháy thì viết theo luật
+    /// của JSON, kẻo một dấu nháy hay dòng mới trong đó làm hỏng cả câu trả lời.
+    pub fn render_json(&self, text: &str) -> String {
+        if !text.contains("{{") {
+            return text.to_owned();
+        }
+        self.render(&each_variable(text, |variable, is_quoted| {
+            if is_quoted {
+                format!("{{{{{QUOTED}{}", &variable[2..])
+            } else {
+                variable.to_owned()
+            }
+        }))
     }
 
     fn note(&self, note: String) {
@@ -113,7 +137,14 @@ impl Template<'_> {
     }
 
     fn value(&self, name: &str) -> Option<String> {
-        let name = name.trim();
+        let (name, is_quoted) = match name.strip_prefix(QUOTED) {
+            Some(name) => (name.trim(), true),
+            None => (name.trim(), false),
+        };
+        let given = |value: &str| match is_quoted {
+            true => escape(&quoted(value)),
+            false => escape(value),
+        };
         for function in ["$body", "$queryParams", "$pathSegments", "$headers"] {
             let Some(rest) = name.strip_prefix(function) else {
                 continue;
@@ -127,7 +158,7 @@ impl Template<'_> {
                     "giữ nguyên {{{{{name}}}}} vì lời gọi không có giá trị đó"
                 ));
             }
-            return value.map(|value| escape(&value));
+            return value.map(|value| given(&value));
         }
         let unsupported = ["vault:", "env:", "?", "$response"];
         if unsupported.iter().any(|start| name.starts_with(start)) {
@@ -135,7 +166,7 @@ impl Template<'_> {
             return None;
         }
         if let Some((_, value)) = self.captured.iter().find(|(one, _)| one == name) {
-            return Some(escape(value));
+            return Some(given(value));
         }
         if let Some(value) = self.variables.get(name) {
             return Some(value.to_owned());
@@ -149,7 +180,7 @@ impl Template<'_> {
         if name.starts_with('$')
             && let Some(value) = generate(name)
         {
-            return Some(escape(&value));
+            return Some(given(&value));
         }
         match Expression::parse(name)? {
             Ok(expression) => match expression.evaluate(self) {

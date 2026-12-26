@@ -4,6 +4,7 @@ mod answer;
 mod cors;
 mod examples;
 mod faults;
+mod json_text;
 mod kept;
 mod log;
 mod plan;

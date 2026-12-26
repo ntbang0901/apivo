@@ -133,3 +133,24 @@ async fn path_segments_read_the_same_as_named_ones() {
     let text = render(&shop, "POST /u/Nguy%E1%BB%85n%20An/z", &[], "").await;
     assert_eq!(text, "Nguyễn An|Nguyễn An");
 }
+
+/// Chữ gửi lên có dấu nháy hay xuống dòng mà chép thẳng vào giữa hai dấu nháy thì JSON hỏng.
+#[tokio::test]
+async fn text_put_inside_a_json_string_keeps_the_json_readable() {
+    let shop = saying(
+        r#"{"ten": "{{$body 'ten'}}", "ca": {{$body}}, "chep": "{{$body}}", "ma": "{{id}}", "mo\"": "{{$body 'nope' "x"}}", "giu": "{{la}}"}"#,
+    );
+    let body = "{\"ten\":\"An \\\"Tí\\\"\\n{{la}} \\\\ 🌷\"}";
+    let text = render(&shop, "POST /u/a%22b/z", &[], body).await;
+    let value: Value =
+        serde_json::from_str(&text).unwrap_or_else(|error| panic!("{error}: {text}"));
+    assert_eq!(value["ten"], "An \"Tí\"\n{{la}} \\ 🌷");
+    assert_eq!(value["ca"]["ten"], value["ten"]);
+    assert_eq!(value["chep"], body);
+    assert_eq!(value["ma"], "a\"b");
+    assert_eq!(value["giu"], "{{la}}");
+    // Không phải JSON thì chữ gửi lên được giữ nguyên hình.
+    let plain = saying("ten: \"{{$body 'ten'}}\"");
+    let text = render(&plain, "POST /u/1/z", &[], r#"{"ten":"a\"b"}"#).await;
+    assert_eq!(text, "ten: \"a\"b\"");
+}
