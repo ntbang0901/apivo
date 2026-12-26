@@ -7,6 +7,7 @@ import { openItem } from '@/state/tabs';
 import { namedOr } from '@/ui/ItemName';
 import { FlawNote } from './FlawNote';
 import { HEADER_NAMES, headerValues } from './headerNames';
+import { PresetTools } from './headerPresets/PresetTools';
 import { ReadRow, ReadTable } from './ReadTable';
 
 interface Props {
@@ -28,6 +29,7 @@ export function HeadersEditor({ rows, onChange, variables, inherited }: Props) {
         names={HEADER_NAMES}
         valuesFor={headerValues}
         flawsOf={flawsOf}
+        tools={<PresetTools rows={rows} onChange={onChange} variables={variables} />}
       />
       <Flaws rows={rows} onChange={onChange} />
       {inherited.length > 0 && (

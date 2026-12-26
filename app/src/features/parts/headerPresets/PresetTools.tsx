@@ -1,0 +1,65 @@
+import { useEffect, useRef } from 'react';
+import type { Field, HeaderPreset, VisibleVariable } from '@/engine/api';
+import { t } from '@/i18n';
+import { Button } from '@/ui/Button';
+import { toast } from '@/ui/toast';
+import { insertPreset } from './insert';
+import { openPresets } from './PresetDialog';
+import styles from './presets.module.css';
+
+interface Props {
+  rows: Field[];
+  onChange: (rows: Field[]) => void;
+  variables: VisibleVariable[];
+}
+
+/** Chèn một mẫu header vào bảng, hoặc lưu bảng đang có thành mẫu. */
+export function PresetTools({ rows, onChange, variables }: Props) {
+  // Lời báo còn đó sau khi người dùng sửa tiếp, nên hoàn tác phải làm trên bảng mới nhất.
+  const latest = useRef(rows);
+  latest.current = rows;
+  const hide = useRef<() => void>(undefined);
+  useEffect(() => () => hide.current?.(), []);
+
+  const insert = ({ name, headers }: HeaderPreset) => {
+    const { rows: next, added, changed, undo } = insertPreset(latest.current, headers);
+    if (!added.length && !changed.length) {
+      toast(t('Bảng đã có sẵn mọi header của mẫu “{name}”', { name }));
+      return;
+    }
+    onChange(next);
+    const said = [
+      added.length > 0 && t('thêm {names}', { names: added.join(', ') }),
+      changed.length > 0 && t('đổi giá trị của {names}', { names: changed.join(', ') }),
+    ];
+    hide.current = toast(t('Đã chèn mẫu “{name}”', { name }), {
+      description: said.filter(Boolean).join('; '),
+      kind: 'ok',
+      action: {
+        label: t('Hoàn tác'),
+        run: () => {
+          onChange(undo(latest.current));
+          hide.current?.();
+        },
+      },
+    });
+  };
+  const open = (start?: Field[]) =>
+    void openPresets({
+      rows,
+      variables,
+      onInsert: insert,
+      start: start && { id: '', name: '', headers: start },
+    });
+  const written = rows.filter((row) => row.enabled && row.name.trim());
+  return (
+    <span className={styles.tools}>
+      <Button size="sm" variant="ghost" onClick={() => open()}>
+        {t('Chèn mẫu…')}
+      </Button>
+      <Button size="sm" variant="ghost" disabled={!written.length} onClick={() => open(written)}>
+        {t('Lưu thành mẫu…')}
+      </Button>
+    </span>
+  );
+}

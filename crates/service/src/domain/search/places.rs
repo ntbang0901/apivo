@@ -5,7 +5,7 @@ use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
     AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field,
-    FolderDoc, PartKind, RequestDoc, Scripts, VariableDoc, WebSocketDoc,
+    FolderDoc, HeaderPreset, PartKind, RequestDoc, Scripts, VariableDoc, WebSocketDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -313,6 +313,13 @@ fn tags(tags: &[String], visit: Visit<'_>) {
     let list = ROOT.key("tags");
     for (index, tag) in tags.iter().enumerate() {
         at(Place::Tags, visit).text(list.index(index), tag);
+    }
+}
+
+impl Searchable for HeaderPreset {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
     }
 }
 

@@ -23,10 +23,10 @@ pub use convert::{
 pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Common, CommonMut, CompareRules, Doc,
-    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
-    Kind, LinkDoc, LinkPart, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig,
-    RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
-    SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
+    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HeaderPreset,
+    HttpChoice, Kind, LinkDoc, LinkPart, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies,
+    RunConfig, RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings,
+    SocketConnection, SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
 };
 pub use file::{Parsed, file_text, kind_of, parse_file};
 pub use find::SplitKey;

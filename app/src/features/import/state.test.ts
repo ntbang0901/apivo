@@ -33,6 +33,7 @@ const planOf = (name: string): ImportPlan => ({
         examples: 0,
         environments: 0,
         variables: 0,
+        headerPresets: 0,
       },
       collections: [{ name, clash: null, outline: [], more: 0 }],
       requests: [],
@@ -105,6 +106,7 @@ test('có chỗ cần xem lại thì ở lại để hiện danh sách', async (
   const done: ImportDone = {
     items: [],
     globals: 0,
+    headerPresets: 0,
     notes: [{ file: 'a', place: 'Xem', text: 'chưa có', item: null }],
     unlisted: 0,
   };
@@ -237,7 +239,7 @@ test('bấm Nhập hai lần liền nhau chỉ nhập một lần', async () => 
   const engine = fakeEngine({
     'import.formats': () => [],
     'import.read': () => planOf('Đơn'),
-    'import.apply': () => ({ items: [], globals: 0, notes: [], unlisted: 0 }),
+    'import.apply': () => ({ items: [], globals: 0, headerPresets: 0, notes: [], unlisted: 0 }),
     'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
   });
   begin();
@@ -247,7 +249,7 @@ test('bấm Nhập hai lần liền nhau chỉ nhập một lần', async () => 
 });
 
 test('sang workspace khác thì không còn mời xem lại lần nhập cũ', () => {
-  const done: ImportDone = { items: [], globals: 0, notes: [], unlisted: 0 };
+  const done: ImportDone = { items: [], globals: 0, headerPresets: 0, notes: [], unlisted: 0 };
   useImport.setState({ finished: { id: 'a', done } });
   useSession.setState({ workspace: opened('khác') });
   expect(useImport.getState().finished).toBeNull();

@@ -25,7 +25,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Doc, Kind, Tree, tree::new_id};
+use crate::{Doc, HeaderPreset, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
 pub use disk::as_yaml;
@@ -68,6 +68,8 @@ pub struct Manifest {
     pub name: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub description: String,
+    #[serde(rename = "headerPresets", skip_serializing_if = "Vec::is_empty")]
+    pub header_presets: Vec<HeaderPreset>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

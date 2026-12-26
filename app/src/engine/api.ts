@@ -1298,6 +1298,11 @@ ignored: boolean,
  */
 secret: boolean, };
 
+/**
+ * Một nhóm header hay dùng, chèn được vào request bất kỳ. Nằm trong `s1post.yaml` để cả nhóm dùng chung.
+ */
+export type HeaderPreset = { id: string, name: string, headers: Array<Field>, };
+
 export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported";
 
 /**
@@ -1380,7 +1385,7 @@ response: HopResponse | null, timings: TimingsView, connection: ConnectionView |
 
 export type HttpChoice = "1.1" | "2" | "auto";
 
-export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, };
+export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, headerPresets: number, };
 
 export type ImportDone = { 
 /**
@@ -1390,7 +1395,11 @@ items: Array<ImportedItem>,
 /**
  * Số biến toàn cục đã thêm hoặc sửa.
  */
-globals: number, notes: Array<DoneNote>, 
+globals: number, 
+/**
+ * Số mẫu header đã thêm.
+ */
+headerPresets: number, notes: Array<DoneNote>, 
 /**
  * Số lời chú không nằm trong `notes` vì đã quá nhiều.
  */
@@ -1964,6 +1973,8 @@ field: string, };
 
 export type Presence = "ready" | "missing" | "broken" | "slow";
 
+export type PresetHit = { preset: HeaderPreset, hits: Array<SearchHit>, };
+
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
  * App tự thêm, người dùng không gõ.
@@ -2218,6 +2229,8 @@ export type RemoveDraft = { id: string, window?: string, };
 
 export type RemoveItems = { ids: Array<string>, };
 
+export type RemovePreset = { id: string, };
+
 export type RemoveTokens = { ids: Array<string>, };
 
 export type RemoveWorkspace = { id: string, 
@@ -2235,6 +2248,8 @@ trash: Array<string>,
  * Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
  */
 detached: number, };
+
+export type RemovedPreset = { preset: HeaderPreset, at: number, };
 
 export type RenameItem = { id: string, name: string, };
 
@@ -2871,6 +2886,16 @@ export type SaveLog = { log: string,
  */
 seq?: number, filter?: MessageFilter, path: string, };
 
+export type SavePreset = { 
+/**
+ * ID trống là mẫu mới.
+ */
+preset: HeaderPreset, 
+/**
+ * Chỗ đứng của mẫu mới, để đưa lại mẫu vừa xóa vào đúng chỗ cũ.
+ */
+at?: number, };
+
 export type SaveRecoveryCode = { path: string, 
 /**
  * Cả nội dung file, để lời dặn trong đó theo đúng ngôn ngữ đang dùng.
@@ -3022,6 +3047,10 @@ skipped: Array<string>,
  * ID những phần tử có file hỏng nên không tìm được.
  */
 unread: Array<string>, 
+/**
+ * Không tính vào các con số ở trên.
+ */
+presets: Array<PresetHit>, 
 /**
  * Gửi lại khi thay, để chắc rằng đang thay đúng những gì người dùng đã xem.
  */
@@ -4254,6 +4283,9 @@ export interface Api {
   'login.cancel': { params: LoginOf; result: boolean };
   'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
   'login.sample': { params: SampleOf; result: SampleView };
+  'presets.list': { params: Nothing; result: Array<HeaderPreset> };
+  'presets.remove': { params: RemovePreset; result: RemovedPreset | null };
+  'presets.save': { params: SavePreset; result: Array<HeaderPreset> };
   'problem.fix': { params: FixProblem; result: null };
   'problem.list': { params: Nothing; result: Array<Finding> };
   'request.cancel': { params: CancelSend; result: boolean };

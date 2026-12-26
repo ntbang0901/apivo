@@ -20,6 +20,7 @@ pub(crate) mod item;
 pub(crate) mod live;
 pub(crate) mod login;
 pub(crate) mod preferences;
+pub(crate) mod presets;
 pub(crate) mod problem;
 pub(crate) mod rename;
 pub(crate) mod request;
@@ -62,6 +63,7 @@ pub(crate) fn routes() -> Vec<Route> {
         live::routes(),
         login::routes(),
         preferences::routes(),
+        presets::routes(),
         problem::routes(),
         rename::routes(),
         request::routes(),

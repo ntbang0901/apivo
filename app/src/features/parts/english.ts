@@ -522,4 +522,28 @@ export const english: Dictionary = {
   '{place}, phần trước khi gửi': '{place}, before the request',
   '{place}, phần sau khi nhận': '{place}, after the response',
   'Đang chạy': 'Running',
+  'Chèn mẫu…': 'Insert preset…',
+  'Lưu thành mẫu…': 'Save as preset…',
+  'Bảng đã có sẵn mọi header của mẫu “{name}”': 'The table already has every header of “{name}”',
+  'thêm {names}': 'added {names}',
+  'đổi giá trị của {names}': 'changed {names}',
+  'Đã chèn mẫu “{name}”': 'Inserted preset “{name}”',
+  'Chưa đọc được các mẫu': "Couldn't read the presets",
+  'Mẫu header': 'Header presets',
+  'Cả nhóm dùng chung, vì mẫu nằm trong file của workspace.':
+    'Shared with your team, since presets live in the workspace files.',
+  'Mẫu mới': 'New preset',
+  'Chưa có mẫu nào. Ghi các header hay dùng vào bảng rồi bấm “Lưu thành mẫu…”.':
+    'No presets yet. Enter the headers you reuse in the table, then choose “Save as preset…”.',
+  'Chèn vào sẽ đổi giá trị của {names}': 'Inserting will change {names}',
+  'Chèn mẫu {name}': 'Insert preset {name}',
+  'Sửa mẫu {name}': 'Edit preset {name}',
+  'Xóa mẫu {name}': 'Delete preset {name}',
+  'Đã xóa mẫu “{name}”': 'Deleted preset “{name}”',
+  'Chưa đưa lại được mẫu': "Couldn't restore the preset",
+  'Sửa mẫu header': 'Edit header preset',
+  'Lưu mẫu header': 'Save header preset',
+  'Header của mẫu': 'Preset headers',
+  '“{name}” đang ghi thẳng giá trị, ai mở workspace cũng đọc được.':
+    '“{name}” has its value written out, so anyone who opens the workspace can read it.',
 };
