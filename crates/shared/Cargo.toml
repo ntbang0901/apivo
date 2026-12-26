@@ -7,16 +7,27 @@ publish.workspace = true
 description = "Việc app và dòng lệnh cùng làm trên một workspace, để hai bên làm giống hệt nhau"
 
 [dependencies]
+base64.workspace = true
+percent-encoding.workspace = true
 s1post-core.workspace = true
+s1post-exchange.workspace = true
+s1post-git.workspace = true
+s1post-http.workspace = true
 s1post-local.workspace = true
+s1post-model.workspace = true
+s1post-spec.workspace = true
 s1post-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
 ts-rs.workspace = true
+url.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
-tempfile.workspace = true
+s1post-testkit.workspace = true
 
 [lints]
 workspace = true

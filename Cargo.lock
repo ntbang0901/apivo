@@ -4273,14 +4273,25 @@ dependencies = [
 name = "s1post-shared"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "percent-encoding",
  "s1post-core",
+ "s1post-exchange",
+ "s1post-git",
+ "s1post-http",
  "s1post-local",
+ "s1post-model",
+ "s1post-spec",
  "s1post-store",
+ "s1post-testkit",
  "serde",
  "serde_json",
  "tempfile",
  "thiserror 2.0.24",
+ "tokio",
  "ts-rs",
+ "url",
+ "zip",
 ]
 
 [[package]]

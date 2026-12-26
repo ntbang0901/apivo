@@ -4,33 +4,26 @@
 //! `undo` đưa mọi thứ về như trước khi ghi. Chỉ `apply` và `undo` mới sửa workspace.
 
 mod apply;
-mod archive;
-mod diagnose;
 mod env_file;
-mod files;
 mod find;
-mod gather;
-mod git;
 mod journal;
-mod note;
-mod page;
-mod plan;
 mod view;
-mod web;
 
 use std::{
-    collections::{BTreeSet, HashMap},
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    collections::HashMap,
+    sync::{Arc, Mutex},
 };
 
 use s1post_exchange::{Format, OptionSpec};
-use s1post_store::{Doc, Workspace};
+use s1post_shared::import::{
+    Stop, environment_variables, formats,
+    gather::{self, ImportSource},
+    git,
+    plan::{Plan, Row},
+    web,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use tokio::sync::Notify;
 use ts_rs::TS;
 
 pub(crate) use env_file::watch;
@@ -38,17 +31,16 @@ pub(crate) use env_file::watch;
 use crate::{
     ApiError,
     ctx::Ctx,
+    network,
     route::{Nothing, Route},
     space::lock,
 };
-use gather::ImportSource;
 use journal::Done;
-use plan::{Plan, Row};
 use view::{ImportFile, ImportPlan};
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = vec![
-        Route::new("import.formats", formats),
+        Route::new("import.formats", list_formats),
         Route::new("import.read", read),
         Route::new("import.options", options),
         Route::new("import.apply", apply::apply),
@@ -207,29 +199,6 @@ fn find_plan(
     Ok((at, plans[at].1.clone()))
 }
 
-/// Lệnh dừng cho cả phần chờ mạng lẫn phần đang đọc ở luồng riêng.
-#[derive(Default)]
-struct Stop {
-    flag: AtomicBool,
-    signal: Notify,
-}
-
-impl Stop {
-    fn stop(&self) {
-        self.flag.store(true, Ordering::Relaxed);
-        self.signal.notify_one();
-    }
-
-    fn is_stopped(&self) -> bool {
-        self.flag.load(Ordering::Relaxed)
-    }
-}
-
-fn all() -> impl Iterator<Item = &'static dyn Format> {
-    let known = [s1post_exchange::formats(), s1post_spec::formats()];
-    known.into_iter().flatten().copied()
-}
-
 /// Một định dạng nhập được, và những gì người dùng chọn được khi nhập nó.
 #[derive(Serialize, TS)]
 struct FormatInfo {
@@ -238,13 +207,13 @@ struct FormatInfo {
     options: &'static [OptionSpec],
 }
 
-async fn formats(_: Ctx, _: Nothing) -> Result<Vec<FormatInfo>, ApiError> {
+async fn list_formats(_: Ctx, _: Nothing) -> Result<Vec<FormatInfo>, ApiError> {
     let info = |format: &dyn Format| FormatInfo {
         id: format.id(),
         name: format.name(),
         options: format.options(),
     };
-    Ok(all().map(info).collect())
+    Ok(formats().map(info).collect())
 }
 
 #[derive(Deserialize, TS)]
@@ -260,33 +229,22 @@ async fn read(ctx: Ctx, params: ReadSources) -> Result<ImportPlan, ApiError> {
     let stop = imports.start(&params.id);
     let before = imports.plan(&params.id, &space).ok();
     let work = async {
-        let gathered = gather::gather(&ctx, params.sources, &stop).await?;
+        let connect = || downloader(&ctx);
+        let gathered = gather::gather(&connect, params.sources, &stop).await?;
         let names = ctx.files(|files| Ok(environment_variables(files))).await?;
         let flag = stop.clone();
         let read = move || Plan::read(space, names, gathered, before.as_deref(), &flag);
-        tokio::task::spawn_blocking(read).await?
+        Ok::<_, ApiError>(tokio::task::spawn_blocking(read).await??)
     };
     let plan = tokio::select! {
         biased;
-        () = stop.signal.notified() => Err(ApiError::refused("đã hủy")),
+        () = stop.stopped() => Err(ApiError::refused("đã hủy")),
         plan = work => plan,
     };
     imports.finish(&params.id, &stop);
     let plan = Arc::new(plan?);
     imports.keep(params.id, plan.clone());
     ctx.files(move |files| Ok(view::plan(&plan, files))).await
-}
-
-fn environment_variables(files: &Workspace) -> BTreeSet<String> {
-    let entries = files
-        .environments()
-        .iter()
-        .filter_map(|id| files.get(id).ok());
-    let variables = entries.filter_map(|entry| match entry.doc.as_ref() {
-        Doc::Environment(doc) => Some(&doc.variables),
-        _ => None,
-    });
-    variables.flatten().map(|one| one.name.clone()).collect()
 }
 
 #[derive(Deserialize, TS)]
@@ -323,4 +281,13 @@ async fn close(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {
     }
     imports.forget(&params.id);
     Ok(())
+}
+
+/// Kết nối tải file theo cài đặt mạng của người dùng.
+fn downloader(ctx: &Ctx) -> Result<Result<web::Downloader, String>, s1post_shared::Error> {
+    let settings = ctx.app.settings();
+    let client = network::client(&ctx.app, &settings)
+        .map_err(|error| s1post_shared::Error::refused(error.message))?;
+    let verify = settings.send.verify_tls.unwrap_or(true);
+    Ok(web::Downloader::new(client, verify))
 }

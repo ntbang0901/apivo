@@ -8,7 +8,7 @@ use std::{
 
 /// Ghi `text` vào `root/path` mà không đè file nào: tên đã có nội dung khác thì thêm số. Trả về đường
 /// dẫn đã dùng, và chỗ của file nếu nó vừa được tạo.
-pub(super) fn add(root: &Path, path: &str, text: &str) -> io::Result<(String, Option<PathBuf>)> {
+pub fn add(root: &Path, path: &str, text: &str) -> io::Result<(String, Option<PathBuf>)> {
     let mut parts = Path::new(path).components();
     if !parts.all(|part| matches!(part, Component::Normal(_))) {
         return Err(io::ErrorKind::InvalidInput.into());
@@ -43,7 +43,7 @@ fn create(place: &Path, text: &str) -> io::Result<()> {
 }
 
 /// Bỏ file đã tạo, trừ khi người dùng đã sửa nó.
-pub(super) fn remove(place: &Path, text: &str) -> io::Result<()> {
+pub fn remove(place: &Path, text: &str) -> io::Result<()> {
     match fs::read(place) {
         Ok(now) if now == text.as_bytes() => {
             fs::remove_file(place)?;

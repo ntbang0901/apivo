@@ -18,11 +18,11 @@ use super::{
     page::Page,
     web::{self, Address, Downloader},
 };
-use crate::{ApiError, ctx::Ctx};
+use crate::Error;
 
 #[derive(Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub(super) enum ImportSource {
+pub enum ImportSource {
     /// File hoặc thư mục trên máy này.
     Path { path: String },
     /// Chữ dán vào: nội dung file, lệnh cURL, địa chỉ web, địa chỉ repo hoặc đường dẫn.
@@ -40,19 +40,23 @@ pub(super) enum ImportSource {
 
 /// Thứ lấy được, kèm số thứ tự của nguồn. Thêm nguồn vào sau không làm đổi số của nguồn cũ, nên một
 /// file giữ nguyên ID qua các lần đọc.
-pub(super) type Found = (usize, Gathered);
+pub type Found = (usize, Gathered);
 
 /// Một nơi hỏng không được làm hỏng những nơi khác, nên lỗi cũng là một kết quả.
-pub(super) enum Gathered {
+pub enum Gathered {
     Set(FileSet),
     Failed { name: String, message: String },
 }
 
-pub(super) async fn gather(
-    ctx: &Ctx,
+/// Tạo kết nối để tải file từ địa chỉ web, theo cài đặt mạng của nơi gọi. Lỗi trong là cài đặt chưa
+/// dùng được.
+pub type Connect<'a> = dyn Fn() -> Result<Result<Downloader, String>, Error> + Send + Sync + 'a;
+
+pub async fn gather(
+    connect: &Connect<'_>,
     sources: Vec<ImportSource>,
     stop: &Arc<Stop>,
-) -> Result<Vec<Found>, ApiError> {
+) -> Result<Vec<Found>, Error> {
     let mut found = vec![];
     let mut paths = vec![];
     let mut dropped = vec![];
@@ -61,7 +65,7 @@ pub(super) async fn gather(
             ImportSource::Path { path } => paths.push((index, home_path(&path))),
             ImportSource::File { name, content } => match STANDARD.decode(content) {
                 Ok(bytes) => dropped.push((index, name.trim_start_matches('/').to_owned(), bytes)),
-                Err(_) => return Err(ApiError::invalid("nội dung file gửi lên bị hỏng")),
+                Err(_) => return Err(Error::invalid("nội dung file gửi lên bị hỏng")),
             },
             ImportSource::Text {
                 text,
@@ -74,7 +78,7 @@ pub(super) async fn gather(
                     found.push((index, from_repo(repo, stop).await?));
                 }
                 (None, Some(Address::File { url, name, repo })) => {
-                    let one = match Downloader::new(ctx)? {
+                    let one = match connect()? {
                         Ok(downloader) => from_link(name, &url, downloader, stop.clone()).await,
                         Err(message) => Gathered::Failed { name, message },
                     };
@@ -121,7 +125,7 @@ fn chosen(repo: web::Repo, branch: Option<String>, folder: Option<String>) -> we
     }
 }
 
-async fn from_repo(repo: web::Repo, stop: &Arc<Stop>) -> Result<Gathered, ApiError> {
+async fn from_repo(repo: web::Repo, stop: &Arc<Stop>) -> Result<Gathered, Error> {
     let stop = stop.clone();
     let name = repo.name.clone();
     let cloned = tokio::task::spawn_blocking(move || git::fetch(&repo, &stop)).await?;
@@ -304,7 +308,7 @@ fn from_bytes(name: String, bytes: Vec<u8>) -> Gathered {
     ))
 }
 
-pub(super) fn explain(error: &std::io::Error) -> String {
+pub fn explain(error: &std::io::Error) -> String {
     match error.kind() {
         std::io::ErrorKind::NotFound => {
             "không còn file này. Có thể nó vừa bị xóa hoặc đổi tên".into()

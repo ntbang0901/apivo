@@ -5,27 +5,27 @@ use std::{collections::HashSet, slice, sync::Arc};
 use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, Place, Tree};
 use serde_json::Value;
 
-use super::{DoneNote, Take, Writer, take_secrets};
+use super::{Desk, DoneNote, Take, Writer, take_secrets};
 use crate::{
-    ApiError,
-    domain::import::{journal::doc_mut, view::same_collection},
+    Error,
+    import::{doc_mut, same_collection},
 };
 
-impl Writer<'_, '_> {
+impl<D: Desk> Writer<'_, D> {
     pub(super) fn collection(
         &mut self,
         tree: &Tree,
         take: Take,
         place: Option<&str>,
         file: &str,
-    ) -> Result<(), ApiError> {
+    ) -> Result<(), D::Error> {
         if take == Take::Skip {
             return Ok(());
         }
         let name = tree.doc.name();
         let mut tree = tree.clone();
         let Doc::Collection(doc) = doc_mut(&mut tree) else {
-            return Err(ApiError::internal("bản nhập không phải collection"));
+            return Err(Error::internal("bản nhập không phải collection").into());
         };
         let secrets = take_secrets(&mut doc.variables);
         for run in &mut doc.runs {
@@ -41,7 +41,7 @@ impl Writer<'_, '_> {
         if let Some(place) = place {
             return self.folder(&tree, secrets, place, file);
         }
-        let old = same_collection(&tree, self.desk.files);
+        let old = same_collection(&tree, self.desk.files());
         let id = match old {
             Some(old) if take == Take::Replace => self.desk.replace(&old, &tree)?,
             old => {
@@ -67,19 +67,18 @@ impl Writer<'_, '_> {
         secrets: Vec<(String, Value)>,
         place: &str,
         file: &str,
-    ) -> Result<(), ApiError> {
+    ) -> Result<(), D::Error> {
         let root = self
             .desk
-            .files
+            .files()
             .lineage(place)
             .last()
             .map(|entry| entry.id.clone());
-        let root =
-            root.ok_or_else(|| ApiError::not_found("nơi đã chọn không còn trong workspace"))?;
+        let root = root.ok_or_else(|| Error::not_found("nơi đã chọn không còn trong workspace"))?;
         // Cách chạy chuyển lên collection ngoài cùng, nên phải trỏ đúng những phần tử sắp thêm.
         let mut tree = Tree::with_new_ids(slice::from_ref(tree)).remove(0);
         let Doc::Collection(doc) = doc_mut(&mut tree).clone() else {
-            return Err(ApiError::internal("bản nhập không phải collection"));
+            return Err(Error::internal("bản nhập không phải collection").into());
         };
         let mut variables = self.desk.variables(&root)?;
         let known: HashSet<String> = variables.iter().map(|one| one.name.clone()).collect();
@@ -132,7 +131,7 @@ impl Writer<'_, '_> {
         self.imported(&id, tree.doc.name())
     }
 
-    pub(super) fn items(&mut self, items: Vec<Doc>, place: &str) -> Result<(), ApiError> {
+    pub(super) fn items(&mut self, items: Vec<Doc>, place: &str) -> Result<(), D::Error> {
         for doc in items {
             let name = doc.name().to_owned();
             let id = self.desk.insert(&Tree::leaf(doc), &inside(place))?;
@@ -141,9 +140,9 @@ impl Writer<'_, '_> {
         Ok(())
     }
 
-    pub(super) fn group(&mut self, name: &str, items: Vec<Doc>) -> Result<(), ApiError> {
+    pub(super) fn group(&mut self, name: &str, items: Vec<Doc>) -> Result<(), D::Error> {
         if name.is_empty() {
-            return Err(ApiError::invalid("collection mới phải có tên"));
+            return Err(Error::invalid("collection mới phải có tên").into());
         }
         let tree = Tree {
             children: items.into_iter().map(Tree::leaf).collect(),

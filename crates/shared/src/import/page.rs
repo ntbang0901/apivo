@@ -4,14 +4,14 @@ use std::{collections::HashMap, io, sync::Mutex};
 
 use url::Url;
 
-use crate::space::lock;
+use super::lock;
 
 /// Mỗi file là một lần gọi mạng. Đặc tả thật chia nhỏ tới đâu cũng chưa tới mức này.
 const MOST_PAGES: usize = 500;
 
 type Fetch = Box<dyn Fn(&Url) -> Result<Vec<u8>, String> + Send + Sync>;
 
-pub(super) struct Page {
+pub struct Page {
     name: String,
     bytes: Vec<u8>,
     /// Còn nguyên tên đăng nhập và token nếu người dùng đã dán, nên không đưa ra ngoài.

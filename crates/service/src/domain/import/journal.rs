@@ -1,16 +1,15 @@
 //! Mọi thay đổi của một lần nhập đi qua đây, để hỏng giữa chừng hay hoàn tác đều về lại như cũ.
 
-mod data;
-
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
-    sync::Arc,
 };
 
 use s1post_local::{ChangeKind, EnvFile, SecretInfo};
 use s1post_store::{Doc, Place, Removed, RunConfig, Tree, VariableDoc, Workspace};
 use serde_json::Value;
+
+use s1post_shared::import::{data, writer};
 
 use super::env_file::{self, Snapshot};
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
@@ -478,9 +477,50 @@ fn undone(
     kept.chain(gone).collect()
 }
 
-/// Bản có thể sửa của một phần tử trong cây.
-pub(super) fn doc_mut(tree: &mut Tree) -> &mut Doc {
-    Arc::make_mut(&mut tree.doc)
+impl writer::Desk for Desk<'_> {
+    type Error = ApiError;
+
+    fn files(&self) -> &Workspace {
+        self.files
+    }
+
+    fn insert(&mut self, tree: &Tree, place: &Place) -> Result<String, ApiError> {
+        Desk::insert(self, tree, place)
+    }
+
+    fn replace(&mut self, id: &str, tree: &Tree) -> Result<String, ApiError> {
+        Desk::replace(self, id, tree)
+    }
+
+    fn set_variables(&mut self, id: &str, after: Vec<VariableDoc>) -> Result<(), ApiError> {
+        Desk::set_variables(self, id, after)
+    }
+
+    fn add_runs(&mut self, id: &str, added: Vec<RunConfig>, from: &str) -> Result<(), ApiError> {
+        Desk::add_runs(self, id, added, from)
+    }
+
+    fn set_value(
+        &mut self,
+        scope: &str,
+        name: &str,
+        value: &Value,
+        secret: bool,
+    ) -> Result<(), ApiError> {
+        Desk::set_value(self, scope, name, value, secret)
+    }
+
+    fn forget_value(&mut self, scope: &str, name: &str) -> Result<(), ApiError> {
+        Desk::forget_value(self, scope, name)
+    }
+
+    fn add_file(&mut self, path: &str, text: &str) -> Result<String, ApiError> {
+        Desk::add_file(self, path, text)
+    }
+
+    fn watch(&mut self, file: EnvFile, seen: &[VariableDoc]) -> Result<(), ApiError> {
+        Desk::watch(self, file, &Snapshot::new(seen))
+    }
 }
 
 #[cfg(test)]

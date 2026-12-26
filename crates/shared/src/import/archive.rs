@@ -12,12 +12,12 @@ use super::files::Files;
 const MOST_BYTES: u64 = 1024 * 1024 * 1024;
 const MOST_FILES: usize = 20_000;
 
-pub(super) fn is_zip(name: &str, bytes: &[u8]) -> bool {
+pub fn is_zip(name: &str, bytes: &[u8]) -> bool {
     bytes.starts_with(b"PK\x03\x04") && !name.to_ascii_lowercase().ends_with(".xlsx")
 }
 
 /// Bung file nén trong bộ nhớ. Câu lỗi là cho người dùng.
-pub(super) fn unpack(bytes: &[u8]) -> Result<Files, String> {
+pub fn unpack(bytes: &[u8]) -> Result<Files, String> {
     unpack_up_to(bytes, MOST_BYTES)
 }
 
@@ -53,7 +53,7 @@ fn unpack_up_to(bytes: &[u8], limit: u64) -> Result<Files, String> {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub mod tests {
     use std::io::Write;
 
     use zip::{ZipWriter, write::SimpleFileOptions};

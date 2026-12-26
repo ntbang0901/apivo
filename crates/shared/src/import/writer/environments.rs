@@ -5,15 +5,14 @@ use std::collections::{HashMap, HashSet};
 use s1post_exchange::{Bundle, ENVIRONMENT_ID};
 use s1post_local::EnvFile;
 use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Place, Tree, VariableDoc, new_id};
+use serde::Deserialize;
+use serde_json::Value;
+use ts_rs::TS;
 
-use super::{DotenvChoice, Job, Take, TakeGlobals, Writer, take_secrets};
+use super::{Desk, DotenvChoice, Job, Take, TakeGlobals, Writer, take_secrets};
 use crate::{
-    ApiError,
-    domain::import::{
-        env_file::{self, Snapshot},
-        plan::Row,
-        view::{globals, old_id, same_environment},
-    },
+    Error,
+    import::{globals, old_id, plan::Row, same_environment},
 };
 
 struct Planned<'p> {
@@ -26,13 +25,13 @@ struct Planned<'p> {
     job: usize,
 }
 
-impl Writer<'_, '_> {
+impl<D: Desk> Writer<'_, D> {
     /// `names` là tên của các môi trường theo ID từng dòng.
     pub(super) fn environments(
         &mut self,
         jobs: &[Job],
         names: &HashMap<&str, Vec<String>>,
-    ) -> Result<(), ApiError> {
+    ) -> Result<(), D::Error> {
         let mut used = HashSet::new();
         let mut planned: Vec<Planned> = vec![];
         for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
@@ -44,9 +43,9 @@ impl Writer<'_, '_> {
                 if *take == Take::Skip {
                     continue;
                 }
-                let old = same_environment(doc, name, self.desk.files);
+                let old = same_environment(doc, name, self.desk.files());
                 let old = old.filter(|id| !used.contains(id));
-                let free = |id: &&str| self.desk.files.get(id).is_err() && !used.contains(*id);
+                let free = |id: &&str| self.desk.files().get(id).is_err() && !used.contains(*id);
                 let id = match &old {
                     Some(id) if *take == Take::Replace => id.clone(),
                     _ => old_id(doc).filter(free).map_or_else(new_id, str::to_owned),
@@ -88,7 +87,7 @@ impl Writer<'_, '_> {
         let imported = self.environments.get(id).cloned();
         imported.or_else(|| {
             self.desk
-                .files
+                .files()
                 .environments()
                 .iter()
                 .find(|known| *known == id)
@@ -96,12 +95,12 @@ impl Writer<'_, '_> {
         })
     }
 
-    fn environment(&mut self, plan: &Planned, mut doc: EnvironmentDoc) -> Result<(), ApiError> {
+    fn environment(&mut self, plan: &Planned, mut doc: EnvironmentDoc) -> Result<(), D::Error> {
         let (id, old) = (&plan.id, plan.old.as_deref());
         plan.name.clone_into(&mut doc.name);
         let secrets = take_secrets(&mut doc.variables);
         let known = old
-            .map(|old| self.desk.files.get(old))
+            .map(|old| self.desk.files().get(old))
             .transpose()?
             .map(|entry| entry.doc.clone());
         let id = match (plan.take, old, known.as_deref()) {
@@ -129,12 +128,12 @@ impl Writer<'_, '_> {
         &mut self,
         incoming: &[VariableDoc],
         take: TakeGlobals,
-    ) -> Result<(), ApiError> {
+    ) -> Result<(), D::Error> {
         if take == TakeGlobals::Skip || incoming.is_empty() {
             return Ok(());
         }
         let mut incoming = incoming.to_vec();
-        let mut known = globals(self.desk.files);
+        let mut known = globals(self.desk.files());
         if take == TakeGlobals::Missing {
             incoming.retain(|one| known.iter().all(|known| known.name != one.name));
         }
@@ -159,13 +158,13 @@ impl Writer<'_, '_> {
         row: &Row,
         bundle: &Bundle,
         choice: &DotenvChoice,
-    ) -> Result<(), ApiError> {
+    ) -> Result<(), D::Error> {
         let id = match &choice.into {
             Some(id) => id.clone(),
             None => {
                 let name = choice.name.trim();
                 if name.is_empty() {
-                    return Err(ApiError::invalid("môi trường phải có tên"));
+                    return Err(Error::invalid("môi trường phải có tên").into());
                 }
                 let doc = EnvironmentDoc {
                     name: name.to_owned(),
@@ -175,13 +174,12 @@ impl Writer<'_, '_> {
                     .insert(&Tree::leaf(Doc::Environment(doc)), &Place::default())?
             }
         };
-        env_file::fill(self.desk, &id, &choice.variables)?;
+        fill(self.desk, &id, &choice.variables)?;
         if choice.watch {
             let path = row.disk_path();
             let path =
-                path.ok_or_else(|| ApiError::refused("chỉ theo dõi được file chọn từ máy này"))?;
+                path.ok_or_else(|| Error::refused("chỉ theo dõi được file chọn từ máy này"))?;
             let seen = bundle.environments.first();
-            let snapshot = Snapshot::new(seen.map_or(&[], |one| &one.variables));
             self.desk.watch(
                 EnvFile {
                     environment: id.clone(),
@@ -189,7 +187,7 @@ impl Writer<'_, '_> {
                     // File có thể đã đổi từ lúc xem trước. Để trống thì lần xem đầu tiên sẽ so nội dung.
                     stamp: String::new(),
                 },
-                &snapshot,
+                seen.map_or(&[], |one| &one.variables),
             )?;
         }
         self.imported(&id, &choice.name)
@@ -201,4 +199,44 @@ fn with_id(id: &str, doc: Doc) -> Tree {
         id: id.to_owned(),
         ..Tree::leaf(doc)
     }
+}
+
+/// Một biến lấy từ file `.env`, giá trị ở lại trên máy này.
+#[derive(Clone, Deserialize, TS)]
+pub struct EnvValue {
+    pub name: String,
+    pub value: String,
+    pub secret: bool,
+}
+
+/// Đặt giá trị cho các biến của một environment. File của workspace chỉ ghi rằng biến có mặt.
+pub fn fill<D: Desk>(desk: &mut D, environment: &str, values: &[EnvValue]) -> Result<(), D::Error> {
+    let mut variables = desk.variables(environment)?;
+    let mut secrets = vec![];
+    for one in values {
+        let known = variables.iter().position(|known| known.name == one.name);
+        let at = known.unwrap_or_else(|| {
+            variables.push(VariableDoc {
+                name: one.name.clone(),
+                ..VariableDoc::default()
+            });
+            variables.len() - 1
+        });
+        let variable = &mut variables[at];
+        if one.secret && !variable.secret {
+            variable.secret = true;
+            variable.value = None;
+        }
+        secrets.push(variable.secret);
+    }
+    desk.set_variables(environment, variables)?;
+    for (one, secret) in values.iter().zip(secrets) {
+        desk.set_value(
+            environment,
+            &one.name,
+            &Value::from(one.value.clone()),
+            secret,
+        )?;
+    }
+    Ok(())
 }

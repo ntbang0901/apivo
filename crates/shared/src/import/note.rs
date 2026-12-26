@@ -4,7 +4,7 @@ use s1post_store::{Tree, Workspace};
 
 /// Tra chỗ được nhắc trong một lời chú ra ID của phần tử vừa nhập.
 #[derive(Default)]
-pub(super) struct Places {
+pub struct Places {
     paths: HashMap<String, Option<String>>,
     names: HashMap<String, Option<String>>,
 }

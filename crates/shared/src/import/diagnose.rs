@@ -1,9 +1,9 @@
 use s1post_exchange::{Unreadable, xml};
 
-use super::all;
+use super::formats;
 
 /// Vì sao không định dạng nào nhận nội dung này, và người dùng nên làm gì.
-pub(super) fn unknown(bytes: &[u8]) -> Unreadable {
+pub fn unknown(bytes: &[u8]) -> Unreadable {
     let text = String::from_utf8_lossy(bytes);
     let start = text.trim_start_matches('\u{feff}').trim_start();
     if start.is_empty() {
@@ -35,7 +35,7 @@ pub(super) fn unknown(bytes: &[u8]) -> Unreadable {
         );
     }
     let mut names: Vec<&str> = vec![];
-    for format in all() {
+    for format in formats() {
         if !names.contains(&format.name()) {
             names.push(format.name());
         }

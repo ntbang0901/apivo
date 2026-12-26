@@ -15,16 +15,16 @@ use super::{Stop, page::Page};
 /// File lớn hơn mức này trong một thư mục hầu như không phải thứ người dùng muốn nhập.
 const BIG: u64 = 64 * 1024 * 1024;
 /// File do chính người dùng chọn thì được lớn hơn, miễn là còn đọc nổi vào bộ nhớ.
-pub(super) const TOO_BIG: u64 = 512 * 1024 * 1024;
+pub const TOO_BIG: u64 = 512 * 1024 * 1024;
 const MOST_FILES: usize = 50_000;
 const SKIPPED_DIRS: [&str; 4] = [".git", "node_modules", "target", "dist"];
 /// Thư mục ẩn duy nhất được đọc: collection YAML của Postman để mô tả và ví dụ ở đây.
 const RESOURCES: &str = ".resources";
 
 /// Nội dung các file theo đường dẫn.
-pub(super) type Files = BTreeMap<String, Vec<u8>>;
+pub type Files = BTreeMap<String, Vec<u8>>;
 
-pub(super) struct FileSet {
+pub struct FileSet {
     place: Place,
     /// Đường dẫn các file có thể thành một dòng trong danh sách nhập.
     pub picked: Vec<String>,
@@ -188,7 +188,7 @@ impl FileSet {
 }
 
 /// Xem cỡ trước, để một file khổng lồ không chiếm hết bộ nhớ rồi mới bị từ chối.
-pub(super) fn read_up_to(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
+pub fn read_up_to(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
     if fs::metadata(path)?.len() > limit {
         let message = format!("file lớn hơn {} MB", limit / 1024 / 1024);
         return Err(io::Error::new(io::ErrorKind::FileTooLarge, message));
@@ -197,7 +197,7 @@ pub(super) fn read_up_to(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
 }
 
 /// Các file nằm cạnh một nguồn, và nhớ lại những file nào đã được đọc.
-pub(super) struct Near<'a> {
+pub struct Near<'a> {
     set: &'a FileSet,
     base: String,
     address: Option<String>,
@@ -225,7 +225,7 @@ impl<'a> Near<'a> {
 }
 
 /// Thư mục của một nguồn. `X/.resources/definition.yaml` mô tả cả thư mục `X`.
-pub(super) fn base_of(path: &str) -> &str {
+pub fn base_of(path: &str) -> &str {
     let dir = path.rsplit_once('/').map_or("", |(dir, _)| dir);
     match dir.strip_suffix(RESOURCES) {
         Some(parent) => parent.trim_end_matches('/'),

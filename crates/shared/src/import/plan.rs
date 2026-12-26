@@ -11,14 +11,14 @@ use s1post_store::{Doc, EnvironmentDoc, VariableDoc};
 use serde_json::{Map, Value};
 
 use super::{
-    Stop, all, diagnose,
+    Stop, diagnose, doc_mut,
     files::{FileSet, Near, base_of},
+    formats,
     gather::{Found, Gathered, explain},
-    journal::doc_mut,
 };
-use crate::ApiError;
+use crate::Error;
 
-pub(super) struct Plan {
+pub struct Plan {
     pub space: String,
     pub rows: Vec<Arc<Row>>,
     /// File trong thư mục mà không định dạng nào nhận.
@@ -28,7 +28,7 @@ pub(super) struct Plan {
 }
 
 /// Một dòng trong danh sách nhập.
-pub(super) struct Row {
+pub struct Row {
     pub id: String,
     pub name: String,
     pub format: Option<&'static dyn Format>,
@@ -99,7 +99,7 @@ impl Plan {
         gathered: Vec<Found>,
         before: Option<&Self>,
         stop: &Stop,
-    ) -> Result<Self, ApiError> {
+    ) -> Result<Self, Error> {
         let mut plan = Self {
             space,
             rows: vec![],
@@ -126,7 +126,7 @@ impl Plan {
 
     /// Môi trường có thể nằm ở file khác của cùng lần nhập, nên đọc hết mới biết đủ tên. Dòng nào lỡ đặt tên
     /// cho bí mật trùng với một biến môi trường thì đọc lại, kẻo giá trị của môi trường được gửi thay nó.
-    fn avoid_environments(&mut self, stop: &Stop) -> Result<(), ApiError> {
+    fn avoid_environments(&mut self, stop: &Stop) -> Result<(), Error> {
         // Mỗi tên biến môi trường nằm ở bao nhiêu dòng.
         let mut holders: HashMap<String, usize> = HashMap::new();
         for row in &self.rows {
@@ -136,7 +136,7 @@ impl Plan {
         }
         for index in 0..self.rows.len() {
             if stop.is_stopped() {
-                return Err(ApiError::refused("đã hủy"));
+                return Err(Error::refused("đã hủy"));
             }
             let row = &self.rows[index];
             let own: HashSet<&str> = row.environment_variables().collect();
@@ -176,7 +176,7 @@ impl Plan {
         set: &Arc<FileSet>,
         before: Option<&Self>,
         stop: &Stop,
-    ) -> Result<(), ApiError> {
+    ) -> Result<(), Error> {
         let depth = |path: &str| {
             base_of(path)
                 .split('/')
@@ -191,7 +191,7 @@ impl Plan {
         let mut ignored = set.skipped.clone();
         for path in paths {
             if stop.is_stopped() {
-                return Err(ApiError::refused("đã hủy"));
+                return Err(Error::refused("đã hủy"));
             }
             if used.contains(&path) {
                 continue;
@@ -269,7 +269,7 @@ impl Plan {
     }
 
     /// Đọc lại một file theo lựa chọn mới.
-    pub fn reread(&self, file: &str, options: Map<String, Value>) -> Result<Row, ApiError> {
+    pub fn reread(&self, file: &str, options: Map<String, Value>) -> Result<Row, Error> {
         let old = self.rows.iter().find(|row| row.id == file);
         let old = old.ok_or_else(gone)?;
         let (Some(origin), Some(format)) = (old.origin.clone(), old.format) else {
@@ -281,7 +281,7 @@ impl Plan {
     }
 
     /// Bản kế hoạch với một dòng được thay.
-    pub fn with_row(&self, row: Row) -> Result<Self, ApiError> {
+    pub fn with_row(&self, row: Row) -> Result<Self, Error> {
         let at = self.rows.iter().position(|old| old.id == row.id);
         let mut rows = self.rows.clone();
         rows[at.ok_or_else(gone)?] = Arc::new(row);
@@ -328,8 +328,8 @@ fn mark_covered(found: &mut [(String, Row)]) {
     }
 }
 
-fn gone() -> ApiError {
-    ApiError::not_found("file này không còn trong lần nhập")
+fn gone() -> Error {
+    Error::not_found("file này không còn trong lần nhập")
 }
 
 /// Mục lục trong bản sao lưu của Postman và file gốc của một workspace: không có gì để nhập, mà báo
@@ -376,7 +376,10 @@ fn read_file(
     let (format, options) = match chosen {
         Some((format, options)) => (Some(format), options),
         None if !set.is_exact && is_binary(&bytes) => (None, Map::new()),
-        None => (all().find(|format| format.recognizes(&source)), Map::new()),
+        None => (
+            formats().find(|format| format.recognizes(&source)),
+            Map::new(),
+        ),
     };
     let Some(format) = format else {
         let outcome = Err(diagnose::unknown(&bytes));

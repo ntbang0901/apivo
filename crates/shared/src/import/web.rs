@@ -3,17 +3,15 @@
 use std::time::Duration;
 
 use s1post_core::{Body, Headers, Request};
-use s1post_http::{Client, SendOptions};
+use s1post_http::{Client, ClientConfig, SendOptions};
 use s1post_model::UrlDef;
 use url::Url;
-
-use crate::{ApiError, ctx::Ctx, network};
 
 const LIMIT: Duration = Duration::from_secs(60);
 const MOST_BYTES: u64 = 256 * 1024 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum Address {
+pub enum Address {
     File {
         url: String,
         name: String,
@@ -24,7 +22,7 @@ pub(super) enum Address {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct Repo {
+pub struct Repo {
     pub url: String,
     pub name: String,
     /// Trống là nhánh mặc định.
@@ -34,7 +32,7 @@ pub(super) struct Repo {
 }
 
 /// `None` khi chữ này không phải một địa chỉ.
-pub(super) fn address(text: &str) -> Option<Address> {
+pub fn address(text: &str) -> Option<Address> {
     if text.contains(char::is_whitespace) {
         return None;
     }
@@ -194,24 +192,23 @@ fn file_at(url: String) -> Address {
 }
 
 /// Tải nhiều file bằng cùng một kết nối. Câu lỗi là cho người dùng.
-pub(super) struct Downloader {
+pub struct Downloader {
     client: Client,
     options: SendOptions,
 }
 
 impl Downloader {
     /// Lỗi ngoài là app hỏng, lỗi trong là cài đặt mạng của người dùng chưa dùng được.
-    pub fn new(ctx: &Ctx) -> Result<Result<Self, String>, ApiError> {
-        let settings = ctx.app.settings();
+    /// Lỗi là cài đặt mạng chưa dùng được.
+    pub fn new(config: ClientConfig, verify_tls: bool) -> Result<Self, String> {
         let options = SendOptions {
             timeout: Some(LIMIT),
             max_body: Some(MOST_BYTES),
-            verify_tls: settings.send.verify_tls.unwrap_or(true),
+            verify_tls,
             ..SendOptions::default()
         };
-        let client = Client::new(network::client(&ctx.app, &settings)?);
-        let client = client.map_err(|error| error.to_string());
-        Ok(client.map(|client| Self { client, options }))
+        let client = Client::new(config).map_err(|error| error.to_string())?;
+        Ok(Self { client, options })
     }
 
     /// Nội dung, kèm địa chỉ mà nó thật sự nằm sau khi đã đi theo các lần chuyển hướng.

@@ -9,10 +9,12 @@ use std::collections::BTreeMap;
 
 use s1post_store::{
     AuthDoc, CheckDoc, Doc, Entry, Field, Kind, Place, Placed, Scripts, SendSettings, StoreError,
-    Tree, Workspace,
+    Tree,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+
+pub(crate) use s1post_shared::names::copy_name;
 
 use crate::{
     ApiError,
@@ -379,35 +381,6 @@ async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiErr
         .await?;
     let secrets = carry_values(&ctx, &ctx, &[(old, id.clone())]).await?;
     Ok(Duplicated { id, secrets })
-}
-
-/// "Tạo đơn (bản sao)", rồi "Tạo đơn (bản sao 2)".
-pub(crate) fn copy_name(
-    files: &Workspace,
-    id: &str,
-    typed: Option<&str>,
-) -> Result<String, StoreError> {
-    let entry = files.get(id)?;
-    let name = typed.unwrap_or_else(|| entry.doc.name());
-    let siblings = match &entry.parent {
-        Some(parent) => files.get(parent)?.children.as_slice(),
-        None if entry.kind == Kind::Environment => files.environments(),
-        None if entry.kind == Kind::Mock => files.mocks(),
-        None => files.collections(),
-    };
-    let taken = |name: &str| {
-        let mut others = siblings.iter().filter_map(|id| files.get(id).ok());
-        others.any(|entry| entry.doc.name() == name)
-    };
-    // Bản gốc chưa đặt tên thì không để dấu cách đứng đầu.
-    let first = format!("{name} (bản sao)").trim_start().to_owned();
-    if !taken(&first) {
-        return Ok(first);
-    }
-    Ok((2..)
-        .map(|number| format!("{name} (bản sao {number})").trim_start().to_owned())
-        .find(|name| !taken(name))
-        .unwrap_or(first))
 }
 
 #[derive(Deserialize, TS)]

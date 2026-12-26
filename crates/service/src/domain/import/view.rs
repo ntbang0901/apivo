@@ -1,12 +1,16 @@
 //! Bản kế hoạch dưới dạng giao diện vẽ được, đối chiếu với những gì workspace đang có.
 
-use s1post_exchange::{Bundle, ENVIRONMENT_ID, Note, OptionSpec};
-use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Kind, RequestDoc, Tree, VariableDoc, Workspace};
+use s1post_exchange::{Bundle, Note, OptionSpec};
+use s1post_store::{Doc, Kind, RequestDoc, Tree, VariableDoc, Workspace};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::plan::{Plan, Row};
+use s1post_shared::import::{
+    globals,
+    plan::{Plan, Row},
+    same_collection, same_environment,
+};
 
 /// Collection lớn có hàng nghìn request; xem trước chừng này là đủ nhận ra nó.
 const OUTLINE: usize = 300;
@@ -305,46 +309,5 @@ fn clash(id: String, files: &Workspace) -> Clash {
     Clash {
         id,
         name: name.unwrap_or_default(),
-    }
-}
-
-/// Collection đang có trong workspace mà bản nhập là một phiên bản khác của nó.
-pub(super) fn same_collection(tree: &Tree, files: &Workspace) -> Option<String> {
-    let entry = files.get(&tree.id).ok()?;
-    (entry.kind == Kind::Collection).then(|| entry.id.clone())
-}
-
-/// Môi trường ít khi có ID, nên cùng tên cũng coi là cùng một môi trường. `name` là tên nó sẽ mang trong
-/// workspace.
-pub(super) fn same_environment(
-    doc: &EnvironmentDoc,
-    name: &str,
-    files: &Workspace,
-) -> Option<String> {
-    let is_same_id = |id: &&String| Some(id.as_str()) == old_id(doc);
-    let is_same_name = |id: &&String| {
-        files
-            .get(id)
-            .is_ok_and(|entry| entry.doc.name() == name && entry.problem.is_none())
-    };
-    let known = files.environments();
-    known
-        .iter()
-        .find(is_same_id)
-        .or_else(|| known.iter().find(is_same_name))
-        .cloned()
-}
-
-pub(super) fn old_id(doc: &EnvironmentDoc) -> Option<&str> {
-    doc.extra
-        .get(ENVIRONMENT_ID)?
-        .as_str()
-        .filter(|id| !id.is_empty())
-}
-
-pub(super) fn globals(files: &Workspace) -> Vec<VariableDoc> {
-    match files.get(GLOBALS).map(|entry| entry.doc.as_ref()) {
-        Ok(Doc::Environment(doc)) => doc.variables.clone(),
-        _ => vec![],
     }
 }

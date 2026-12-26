@@ -14,7 +14,7 @@ const LOOK_AGAIN: Duration = Duration::from_millis(50);
 
 /// Chép commit mới nhất của một repo về thư mục tạm, bằng git và khóa đăng nhập sẵn có của người dùng.
 /// Câu lỗi là cho người dùng.
-pub(super) fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
+pub fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
     if repo.inside.split(['/', '\\']).any(|part| part == "..") {
         return Err("đường dẫn trong repo không hợp lệ".into());
     }
@@ -44,7 +44,7 @@ pub(super) fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
 }
 
 /// Những nhánh của repo, để người dùng chọn trước khi chép.
-pub(super) fn branches(url: &str, stop: &Stop) -> Result<RemoteRefs, String> {
+pub fn branches(url: &str, stop: &Stop) -> Result<RemoteRefs, String> {
     let git = Git::new(std::env::temp_dir());
     let limit = || Limit {
         timeout: LIMIT,
