@@ -116,7 +116,7 @@ export const english: Dictionary = {
     'A mock is a fake server on this machine that answers with saved examples. Use it when the real API does not exist yet, or to try a slow or failing server.',
   'đang chạy ở cổng {port}': 'running on port {port}',
   'đã dừng, cổng {port}': 'stopped, port {port}',
-  dừng: 'stop',
+  dừng: 'stopped',
   'Dừng {name}': 'Stop {name}',
   'Dựng mock từ những lần gửi này': 'Build a mock from these sends',
   'Chạy hoặc dừng mock': 'Run or stop mock',

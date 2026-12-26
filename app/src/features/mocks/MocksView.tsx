@@ -26,7 +26,7 @@ const open = (id: string, preview = false) =>
   openItem(id, { preview: preview && useSettings.getState().previewTabs });
 
 export function MocksView() {
-  const { mocks, nodes } = useTree();
+  const { collections, mocks, nodes } = useTree();
   const [query, setQuery] = useState('');
   // Mock chạy từ terminal ngay trong app thì cửa sổ không hề mất rồi lấy lại tiêu điểm.
   useEffect(() => void refresh(), []);
@@ -64,9 +64,11 @@ export function MocksView() {
               title={t('Chưa có mock')}
               actions={
                 <>
-                  <Button icon={Server} onClick={() => void newMock('collection')}>
-                    {t('Dựng từ collection…')}
-                  </Button>
+                  {collections.length > 0 && (
+                    <Button icon={Server} onClick={() => void newMock('collection')}>
+                      {t('Dựng từ collection…')}
+                    </Button>
+                  )}
                   <Button icon={Plus} onClick={() => void newMock()}>
                     {t('Mock mới…')}
                   </Button>

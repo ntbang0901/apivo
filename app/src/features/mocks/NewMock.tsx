@@ -14,7 +14,7 @@ import styles from './NewMock.module.css';
 
 export type Source = 'collection' | 'spec' | 'json' | 'template';
 
-export async function newMock(source: Source = 'collection'): Promise<void> {
+export async function newMock(source?: Source): Promise<void> {
   await openDialog((close) => <NewMock start={source} close={close} />);
 }
 
@@ -25,9 +25,12 @@ const TEMPLATES: { value: MockTemplate; label: () => string }[] = [
   { value: 'posts', label: () => t('Bài viết') },
 ];
 
-function NewMock({ start, close }: { start: Source; close: () => void }) {
+function NewMock({ start, close }: { start: Source | undefined; close: () => void }) {
   const { collections, nodes } = useTree();
-  const [source, setSource] = useState<Source>(start);
+  // Chưa có collection nào thì mở sẵn cách dựng dùng được ngay.
+  const [source, setSource] = useState<Source>(
+    start ?? (collections.length ? 'collection' : 'template'),
+  );
   const [collection, setCollection] = useState(collections[0] ?? '');
   const [spec, setSpec] = useState('');
   const [method, setMethod] = useState('GET');

@@ -13,6 +13,10 @@
   border-right: 1px solid var(--border);
 }
 
+.pins h4 {
+  margin: 0 0 4px;
+}
+
 .side ul,
 .pins ul {
   margin: 0;

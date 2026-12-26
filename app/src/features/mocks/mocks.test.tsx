@@ -6,6 +6,7 @@ import { blankCollection, blankRequest } from '@/state/blank';
 import { editDoc, useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { useSession } from '@/state/session';
+import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { blankConfig } from '../runner/config';
@@ -73,6 +74,22 @@ describe('thanh bên Mock', () => {
     expect(screen.getByText(/server giả trên máy này/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Dựng từ collection…' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Mock mới…' })).toBeEnabled();
+  });
+
+  it('chưa có collection nào thì không mời dựng từ collection, hộp mở sẵn ở bộ mẫu', async () => {
+    fakeEngine();
+    fillWorld([]);
+    render(
+      <>
+        <MocksView />
+        <DialogHost />
+      </>,
+    );
+    expect(screen.queryByRole('button', { name: 'Dựng từ collection…' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Mock mới…' }));
+    expect(await screen.findByRole('radio', { name: 'Mẫu' })).toBeChecked();
+    // Enter là dựng luôn, không phải chọn gì thêm.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Dựng và chạy' })).toHaveFocus());
   });
 
   it('chạy mock ngay trên dòng của nó', async () => {
