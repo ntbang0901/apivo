@@ -1,5 +1,5 @@
 import type { CheckDoc, Pair, SendReport } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { docOf, editDoc, openDoc } from '@/state/docs';
 import { equal } from '@/state/equal';
@@ -78,20 +78,35 @@ function kindOf(raw: string): 'object' | 'array' | 'string' | 'number' | 'boolea
   return raw === 'true' || raw === 'false' ? 'boolean' : 'number';
 }
 
-export const headerCheck = ({ name, value }: Pair, is: 'equals' | 'exists'): CheckDoc =>
-  blankCheck({ check: 'header', path: name, is, value: is === 'equals' ? value : '' });
+export const headerExists = ({ name }: Pair): CheckDoc =>
+  blankCheck({ check: 'header', path: name, is: 'exists', value: '' });
+
+/** Dòng kiểm tra đúng giá trị của header này, `null` khi giá trị đó không nên nằm trong file. */
+export function headerCheck({ name, value, secret }: Pair, received: Pair[]): CheckDoc | null {
+  if (secret || looksSecret(value) || value.includes('{{')) return null;
+  const isSame = (other: Pair) => other.name.toLowerCase() === name.toLowerCase();
+  // Header lặp lại được đọc thành một chuỗi nối bằng dấu phẩy.
+  if (received.filter(isSame).length > 1) {
+    return blankCheck({ check: 'header', path: name, is: 'contains', value });
+  }
+  // Cặp ngoặc kép ngoài cùng nghĩa là "đúng chuỗi này", mà `ETag` thì có sẵn ngoặc của nó.
+  const expected = /^".*"$/.test(value) ? JSON.stringify(value) : value;
+  return blankCheck({ check: 'header', path: name, is: 'equals', value: expected });
+}
 
 export const cookieCheck = (name: string): CheckDoc =>
   blankCheck({ check: 'cookie', path: name, is: 'exists', value: '' });
 
 /** ID của request mà kết quả này thuộc về, sau khi mở nó ra nếu cần. */
 async function requestFor(key: string): Promise<string | null> {
+  const isHere = whileHere();
   const id = requestOf(key);
   if (id !== key) {
     // Response này hiện ở ngoài khung soạn, nên mở request ra để thấy bảng vừa được thêm gì.
     if (!nodeOf(id)) return null;
     openItem(id);
     await openDoc(id);
+    if (!isHere()) return null;
   }
   return docOf(id)?.doc.kind === 'request' ? id : null;
 }
@@ -133,6 +148,7 @@ const contentType = (report: SendReport): string =>
 export async function checksFromResponse(key: string): Promise<void> {
   const report = useSends.getState().reports[key];
   if (!report?.response) return;
+  const isHere = whileHere();
   try {
     const rows = await call('check.fromResponse', {
       id: report.id,
@@ -140,7 +156,9 @@ export async function checksFromResponse(key: string): Promise<void> {
       elapsed: report.elapsed,
       contentType: contentType(report),
     });
+    if (!isHere()) return;
     await addChecks(key, rows);
+    if (!isHere()) return;
     const id = requestOf(key);
     if (docOf(id)) showChecks(id);
   } catch (error) {

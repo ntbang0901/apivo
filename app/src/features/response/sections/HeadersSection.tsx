@@ -1,7 +1,7 @@
 import { Copy, ListChecks } from 'lucide-react';
 import { useState } from 'react';
 import type { Pair, SendReport } from '@/engine/api';
-import { addChecks, headerCheck } from '@/features/parts/checks';
+import { addChecks, headerCheck, headerExists } from '@/features/parts/checks';
 import { Pairs } from '@/features/parts/Pairs';
 import { t } from '@/i18n';
 import { useSends } from '@/state/send';
@@ -60,31 +60,40 @@ export function HeadersSection({ id }: { id: string }) {
       {report.hops.length > 1 && side === 'sent' && (
         <p className={styles.note}>{t('Đây là lượt gửi cuối. Các lượt trước nằm ở mục Mạng.')}</p>
       )}
-      <Pairs pairs={shown} menu={side === 'received' ? (pair) => rowMenu(id, pair) : undefined} />
+      <Pairs
+        pairs={shown}
+        menu={
+          side === 'received'
+            ? (pair) => rowMenu(id, pair, report.response?.headers ?? [])
+            : undefined
+        }
+      />
       <Pairs title={t('Trailer, đến sau body')} pairs={shownTrailers} />
       {!copied.length && <EmptyState title={emptyTitle(query, side)} />}
     </div>
   );
 }
 
-const rowMenu = (id: string, pair: Pair): MenuEntry[] => [
-  {
-    label: t('Chép giá trị'),
-    icon: Copy,
-    onSelect: () => void copyText(pair.value),
-  },
-  '-',
-  // Giá trị bí mật không được chép vào file của workspace.
-  !pair.secret && {
-    label: t('Kiểm tra giá trị này'),
-    icon: ListChecks,
-    onSelect: () => void addChecks(id, [headerCheck(pair, 'equals')]),
-  },
-  {
-    label: t('Kiểm tra header này luôn có'),
-    onSelect: () => void addChecks(id, [headerCheck(pair, 'exists')]),
-  },
-];
+function rowMenu(id: string, pair: Pair, received: Pair[]): MenuEntry[] {
+  const check = headerCheck(pair, received);
+  return [
+    {
+      label: t('Chép giá trị'),
+      icon: Copy,
+      onSelect: () => void copyText(pair.value),
+    },
+    '-',
+    check && {
+      label: t('Kiểm tra giá trị này'),
+      icon: ListChecks,
+      onSelect: () => void addChecks(id, [check]),
+    },
+    {
+      label: t('Kiểm tra header này luôn có'),
+      onSelect: () => void addChecks(id, [headerExists(pair)]),
+    },
+  ];
+}
 
 function emptyTitle(query: string, side: Side): string {
   if (query) return t('Không có header nào khớp');

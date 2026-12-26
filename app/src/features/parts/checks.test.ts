@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkOfValue } from './checks';
+import { checkOfValue, headerCheck } from './checks';
 
 const row = (path: (string | number)[], raw: string) => checkOfValue(path, raw).row;
 
@@ -31,5 +31,31 @@ describe('kiểm tra từ một giá trị', () => {
     expect(checkOfValue(['data'], '{"title": "token"}').onlyKind).toBe(false);
     expect(row(['list'], `[${'1,'.repeat(2000)}1]`).value).toBe('array');
     expect(row(['mẫu'], '"{{id}}"').value).toBe('string');
+  });
+});
+
+describe('kiểm tra từ một header', () => {
+  const pair = (name: string, value: string, secret = false) => ({ name, value, secret });
+
+  it('giữ ngoặc kép của ETag, vì ngoặc ngoài cùng nghĩa là đúng chuỗi này', () => {
+    const etag = pair('ETag', '"b7f1"');
+    expect(headerCheck(etag, [etag])).toMatchObject({ is: 'equals', value: '"\\"b7f1\\""' });
+    const type = pair('Content-Type', 'text/html');
+    expect(headerCheck(type, [type, etag])).toMatchObject({ is: 'equals', value: 'text/html' });
+  });
+
+  it('header lặp lại thì chỉ đòi có giá trị đó', () => {
+    const received = [pair('Vary', 'Origin'), pair('vary', 'Accept')];
+    expect(headerCheck(received[0] as never, received)).toMatchObject({
+      is: 'contains',
+      value: 'Origin',
+    });
+  });
+
+  it('không chép giá trị bí mật vào bảng', () => {
+    const cookie = pair('Set-Cookie', 'phien=1', true);
+    const login = pair('X-Login', 'Bearer rat-kin-123');
+    expect(headerCheck(cookie, [cookie])).toBeNull();
+    expect(headerCheck(login, [login])).toBeNull();
   });
 });
