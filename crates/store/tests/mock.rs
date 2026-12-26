@@ -295,6 +295,24 @@ fn stray_scripts_become_scenarios_and_only_removed_ones_are_deleted() {
 }
 
 #[test]
+fn a_changed_data_file_changes_the_revision() {
+    let mut shop = Shop::new();
+    let id = shop
+        .workspace
+        .add(code_mock("Giỏ", "return 1"), &Place::default())
+        .unwrap();
+    let before = shop.workspace.get(&id).unwrap().revision.clone();
+    let data = shop.workspace.root().join("mocks/gio/data");
+    fs::create_dir_all(&data).unwrap();
+    fs::write(data.join("hang.csv"), "id\n1\n").unwrap();
+    assert_eq!(
+        shop.workspace.reload().unwrap().changed,
+        std::slice::from_ref(&id)
+    );
+    assert_ne!(shop.workspace.get(&id).unwrap().revision, before);
+}
+
+#[test]
 fn a_script_name_cannot_point_outside_the_folder() {
     let mut shop = Shop::new();
     let mut doc = code_mock("Giỏ", "return 1");

@@ -1,6 +1,7 @@
 //! Server giả chạy trên máy, trả lời bằng ví dụ đã lưu trong một collection.
 
 mod answer;
+mod code;
 mod cors;
 mod describe;
 mod examples;
@@ -11,11 +12,16 @@ mod log;
 mod out;
 mod plan;
 pub mod port;
+mod record;
 pub mod running;
 mod server;
 mod template;
 
 pub use answer::{Answer, Ask, Examples, Incoming, Reply, ReplyBody, Why};
+pub use code::{
+    CodeEndpoint, CodeProblem, MAX_SESSION, Sessions, State, endpoints as code_endpoints,
+    parse_size,
+};
 pub use examples::{Candidate, EndpointView, ExampleView};
 pub use log::{
     CallDetail, CallKind, CallRecord, ExampleRef, KEPT_BODY, Mask, Message, MockCounts, RawCall,

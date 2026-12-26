@@ -168,7 +168,8 @@ function createMock({ native, input, modules, current }) {
   function createState() {
     const run = (method, key, value) => {
       try {
-        const operation = { op: 'state', id: call?.id ?? null, method, key: key === undefined ? undefined : String(key), value };
+        const name = key === undefined ? undefined : String(key);
+        const operation = { op: 'state', id: call?.id ?? null, session: call?.session ?? '', method, key: name, value };
         return Promise.resolve(perform(operation).value);
       } catch (error) {
         return Promise.reject(error);
@@ -205,7 +206,7 @@ function createMock({ native, input, modules, current }) {
     const send = (part, bytes) => perform({ op: 'respond', id, ...part }, bytes);
     const { res, headerList } = createResponse({ modules, send });
     if (size && !value.tooLarge) raw.set(req, text());
-    const target = { id, res };
+    const target = { id, res, session: value.session };
     owners.set(res, {
       sendExample: (ref) => {
         perform({ op: 'example', id, ref, headers: headerList() });

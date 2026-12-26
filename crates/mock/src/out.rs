@@ -18,7 +18,7 @@ pub(crate) struct Closed;
 
 pub(crate) enum Out {
     Full(Option<Bytes>),
-    Stream(mpsc::Receiver<Bytes>),
+    Stream(mpsc::UnboundedReceiver<Bytes>),
     Cut {
         sent: Option<Bytes>,
         total: u64,

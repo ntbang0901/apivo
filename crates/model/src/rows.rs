@@ -37,7 +37,7 @@ impl RowFormat {
 pub fn parse_rows(text: &[u8], format: RowFormat) -> Result<Vec<Scope>, ModelError> {
     let text = decode(text)?;
     match format {
-        RowFormat::Csv => read_csv(&text),
+        RowFormat::Csv => read_csv(&text, Cell::value),
         RowFormat::Json if text.trim().is_empty() => Ok(vec![]),
         RowFormat::Json => read_json(&json::parse(&text)?),
     }
@@ -86,7 +86,12 @@ fn to_scope(row: Map<String, Value>) -> Scope {
 
 /// Theo cách Newman đọc: bỏ khoảng trắng quanh ô, ô không có nháy mà là số thì thành số,
 /// ô có nháy luôn là chữ, `true` và `false` vẫn là chữ, dòng trống vẫn là một dòng dữ liệu.
-fn read_csv(text: &str) -> Result<Vec<Scope>, ModelError> {
+/// Đọc CSV giữ nguyên chữ của mọi ô, cho nơi coi dữ liệu là chuỗi như mock.
+pub fn parse_csv_text(text: &[u8]) -> Result<Vec<Scope>, ModelError> {
+    read_csv(&decode(text)?, |cell| Value::String(cell.text))
+}
+
+fn read_csv(text: &str, value: fn(Cell) -> Value) -> Result<Vec<Scope>, ModelError> {
     let mut lines = CsvReader {
         rest: text,
         line: 1,
@@ -98,7 +103,7 @@ fn read_csv(text: &str) -> Result<Vec<Scope>, ModelError> {
     while let Some(cells) = lines.next_row()? {
         let mut row = Map::new();
         for (name, cell) in header.iter().zip(cells) {
-            row.insert(name.text.clone(), cell.value());
+            row.insert(name.text.clone(), value(cell));
         }
         rows.push(to_scope(row));
     }

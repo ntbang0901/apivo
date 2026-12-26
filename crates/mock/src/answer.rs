@@ -52,7 +52,7 @@ impl Incoming {
 pub enum ReplyBody {
     Whole(Bytes),
     /// Từng phần một, tới khi đầu gửi đóng.
-    Stream(mpsc::Receiver<Bytes>),
+    Stream(mpsc::UnboundedReceiver<Bytes>),
     /// Hứa `total` byte, gửi `sent` rồi đóng.
     Cut {
         sent: Bytes,
@@ -170,7 +170,7 @@ fn respond(plan: &Plan, call: &Incoming, ask: &Ask<'_>) -> Reply {
 }
 
 /// Câu trả lời khi lỗi giả không có ví dụ nào mang đúng status.
-fn fault(status: u16) -> Reply {
+pub(crate) fn fault(status: u16) -> Reply {
     if !(200..=999).contains(&status) {
         let message = format!("lỗi giả ghi status {status} nên mock không trả được");
         return error(500, "mockFaultError", &message);
@@ -259,7 +259,7 @@ fn as_utf8(kind: &str) -> String {
         .join(";")
 }
 
-fn from_example(example: &Example, call: &Incoming, template: &Template<'_>) -> Reply {
+pub(crate) fn from_example(example: &Example, call: &Incoming, template: &Template<'_>) -> Reply {
     let mut notes = vec![];
     if example.status < 200 || example.status > 999 {
         let message = format!("ví dụ có status {} nên mock không trả được", example.status);

@@ -54,6 +54,26 @@ fn all_scripts(home: &Path) -> impl Iterator<Item = PathBuf> {
     scripts(home).into_iter().chain(lib).map(|(_, path)| path)
 }
 
+/// File code đọc lúc chạy mà không nằm trong tài liệu: dữ liệu trong `data/` và file dùng chung giữa các
+/// mock. Chỉ tính độ dài và giờ sửa, để mock đang chạy biết mà đọc lại.
+fn read_at_run(home: &Path) -> impl Iterator<Item = (PathBuf, u64, SystemTime)> {
+    let shared = home.with_file_name("_lib");
+    let mut found: Vec<_> = [home.join("data"), shared]
+        .iter()
+        .filter_map(|dir| fs::read_dir(dir).ok())
+        .flatten()
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let meta = entry.metadata().ok()?;
+            meta.is_file()
+                .then(|| (entry.path(), meta.len(), meta.modified().ok()))
+        })
+        .map(|(path, len, changed)| (path, len, changed.unwrap_or(SystemTime::UNIX_EPOCH)))
+        .collect();
+    found.sort();
+    found.into_iter()
+}
+
 /// Dấu nhận thay đổi của cả thư mục mock, để lần đọc sau không bỏ sót file `.js` vừa sửa.
 pub(super) fn stamp(yaml: &Path) -> Stamp {
     let meta = fs::metadata(yaml).ok()?;
@@ -69,6 +89,10 @@ pub(super) fn stamp(yaml: &Path) -> Stamp {
         meta.len().hash(&mut hasher);
         let changed = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
         changed.hash(&mut hasher);
+        latest = latest.max(changed);
+    }
+    for (path, len, changed) in read_at_run(home) {
+        (path, len, changed).hash(&mut hasher);
         latest = latest.max(changed);
     }
     Some((latest, hasher.finish()))
@@ -87,6 +111,9 @@ pub(super) fn combined(yaml: &Path, mut bytes: Vec<u8>) -> Vec<u8> {
         bytes.push(0);
         bytes.extend_from_slice(&content.len().to_le_bytes());
         bytes.extend_from_slice(&content);
+    }
+    for (path, len, changed) in read_at_run(home) {
+        bytes.extend_from_slice(format!("\0{}\0{len}\0{changed:?}", path.display()).as_bytes());
     }
     bytes
 }

@@ -368,7 +368,7 @@ status?: number, since: number | null, until: number | null,
  */
 header?: string, headerValue?: string, };
 
-export type CallKind = "call" | "system";
+export type CallKind = "call" | "system" | "script" | "state";
 
 export type CallPage = { 
 /**
@@ -404,7 +404,11 @@ note: string | null, score: number | null,
 /**
  * Bỏ trống khi lời gọi tới dồn dập quá mức ghi kịp.
  */
-detail: CallDetail | null, };
+detail: CallDetail | null, 
+/**
+ * Số thứ tự của lời gọi mà dòng `script` hay `state` này thuộc về.
+ */
+call: number | null, };
 
 export type CallView = { call: CallRecord, 
 /**

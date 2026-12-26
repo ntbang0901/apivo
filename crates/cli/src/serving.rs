@@ -147,10 +147,6 @@ impl History {
     }
 
     fn add(&self, call: &CallRecord, counts: &MockCounts) {
-        let kind = match call.kind {
-            CallKind::Call => "call",
-            CallKind::System => "system",
-        };
         let row = CallRecord {
             detail: None,
             ..call.clone()
@@ -158,7 +154,7 @@ impl History {
         let row = MockCallRow {
             seq: call.seq,
             at: i64::try_from(call.at).unwrap_or(i64::MAX),
-            kind: kind.into(),
+            kind: call.kind.name().into(),
             method: call.method.clone(),
             path: call.path.clone(),
             status: call.status,
@@ -347,7 +343,11 @@ fn print(output: MockOutput, verbose: bool, offset: UtcOffset, call: &CallRecord
     if output == MockOutput::Ndjson {
         let mut line = serde_json::to_value(call).unwrap_or(Value::Null);
         if let Some(object) = line.as_object_mut() {
-            object.insert("type".into(), "request".into());
+            let kind = match call.kind {
+                CallKind::Call | CallKind::System => "request",
+                kind => kind.name(),
+            };
+            object.insert("type".into(), kind.into());
             if !verbose {
                 object.remove("detail");
             }
@@ -363,6 +363,13 @@ fn print(output: MockOutput, verbose: bool, offset: UtcOffset, call: &CallRecord
             format!("{:02}:{:02}:{:02} ", at.hour(), at.minute(), at.second())
         },
     );
+    if matches!(call.kind, CallKind::Script | CallKind::State) {
+        let note = call.note.as_deref().unwrap_or_default();
+        let words = [call.method.as_str(), call.path.as_str(), note];
+        let words: Vec<&str> = words.into_iter().filter(|word| !word.is_empty()).collect();
+        say(&format!("{at}  {}", words.join(" ")));
+        return;
+    }
     let status = match call.status {
         0 => "không trả lời".to_owned(),
         status => status.to_string(),

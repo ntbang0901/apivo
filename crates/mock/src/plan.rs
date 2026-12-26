@@ -1,12 +1,18 @@
 //! Mọi thứ một mock cần để trả lời, đọc sẵn từ workspace.
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
 
 use s1post_core::{Scopes, value_in_request};
 use s1post_model::substitute;
-use s1post_store::{Doc, MockDoc, MockMatch, MockScenario, Workspace};
+use s1post_store::{Doc, MockAnswers, MockDoc, MockMatch, MockScenario, Workspace};
 
-use crate::examples::{Book, EndpointView};
+use crate::{
+    code::CodePlan,
+    examples::{Book, EndpointView},
+};
 
 /// Lỗi giữ cho mock không chạy được, viết cho người dùng.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
@@ -86,21 +92,36 @@ pub struct Plan {
     default_scenario: String,
     pub(crate) book: Book,
     pub(crate) variables: Variables,
+    /// Có khi mock trả lời bằng code.
+    pub(crate) code: Option<Arc<CodePlan>>,
 }
 
 impl Plan {
     /// `scopes` là biến của môi trường mock đã chọn, của collection và biến toàn cục.
     pub fn read(files: &Workspace, id: &str, scopes: &Scopes) -> Result<Self, MockError> {
         let doc = Self::doc(files, id)?;
-        let collection = doc.collection.clone().ok_or(MockError::NoCollection)?;
-        let found = files
-            .get(&collection)
-            .map_err(|_| MockError::CollectionGone)?;
-        if !matches!(found.doc.as_ref(), Doc::Collection(_)) {
-            return Err(MockError::CollectionGone);
-        }
+        let is_code = doc.answers == MockAnswers::Code;
         let variables = Variables::new(scopes);
-        let book = Book::read(files, &collection, &variables);
+        // Code tự trả lời được nên không cần collection; có thì dùng để `pm.mock` và đặt tên lời gọi.
+        let (collection, book) = match &doc.collection {
+            Some(collection) => {
+                let found = files.get(collection);
+                if found.is_ok_and(|found| matches!(found.doc.as_ref(), Doc::Collection(_))) {
+                    let book = Book::read(files, collection, &variables);
+                    (collection.clone(), book)
+                } else if is_code {
+                    (String::new(), Book::default())
+                } else {
+                    return Err(MockError::CollectionGone);
+                }
+            }
+            None if is_code => (String::new(), Book::default()),
+            None => return Err(MockError::NoCollection),
+        };
+        let code = is_code
+            .then(|| CodePlan::read(files, id, doc, scopes, &variables))
+            .flatten()
+            .map(Arc::new);
         let default_scenario = doc
             .default_scenario()
             .map_or_else(String::new, |one| one.name.clone());
@@ -115,6 +136,7 @@ impl Plan {
             default_scenario,
             book,
             variables,
+            code,
         })
     }
 
