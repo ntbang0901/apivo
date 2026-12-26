@@ -14,6 +14,7 @@ import { toastError } from '@/ui/toast';
 import styles from './AddSourceDialog.module.css';
 import { change, createDataset, freeSourceName, freeViewName, openDataset } from './actions';
 import { PreviewTable } from './PreviewTable';
+import { inWorkspace } from './paths';
 import { ReadOptionFields } from './ReadOptionFields';
 import { sqlName } from './sql';
 
@@ -47,7 +48,8 @@ const baseName = (path: string) => path.split(/[/\\]/).pop() ?? path;
 
 function AddSourceDialog({ path, dataset, taken, dropped, stay = false, close }: Props) {
   const root = useSession(({ workspace }) => workspace?.path ?? '');
-  const inside = path.startsWith(`${root}/`);
+  const relative = inWorkspace(root, path);
+  const inside = relative !== null;
   const [options, setOptions] = useState<ReadOptions>({});
   const [look, setLook] = useState<DatasetLook | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -78,7 +80,7 @@ function AddSourceDialog({ path, dataset, taken, dropped, stay = false, close }:
     try {
       let stored = path;
       if (copy) stored = (await call('dataset.take', { path })).path;
-      else if (inside) stored = path.slice(root.length + 1);
+      else if (relative !== null) stored = relative;
       else await call('dataset.trust', { path });
       const source: SourceDoc = {
         id: crypto.randomUUID(),
