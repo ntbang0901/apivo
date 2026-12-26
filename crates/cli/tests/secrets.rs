@@ -333,6 +333,19 @@ fn a_token_is_remembered_whatever_the_charset() {
 }
 
 #[test]
+fn a_switch_is_not_a_secret() {
+    let place = Place::new();
+    let test = "console.log({a: true, b: false, c: null, d: undefined});";
+    place.collection(json!([get("A", "/a", test)]));
+    let secret = json!({"key": "l", "value": "false", "type": "secret"});
+    place.file("e.json", json!({"name": "E", "values": [secret]}));
+    place.file(".env", "USE_AUTH_TOKEN=true\nREFRESH_TOKEN=null\n");
+    let ran = place.s1post(&["run", "c.json", "-e", "e.json", "--env-file", ".env"]);
+    let said = r#"log {"a":true,"b":false,"c":null"#;
+    assert!(ran.out.contains(said), "{}", ran.out);
+}
+
+#[test]
 fn an_env_file_is_judged_by_name_and_by_value() {
     let place = Place::new();
     let mut item = get("A", "/a", PASS);

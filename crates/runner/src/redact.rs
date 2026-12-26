@@ -51,7 +51,8 @@ impl Redactor {
     }
 
     pub fn hide(&mut self, secret: &str) {
-        if self.known.is(secret) {
+        // Che "true" hay "null" thì mọi JSON trong báo cáo đều hỏng.
+        if self.known.is(secret) || !worth_hiding(secret) {
             return;
         }
         match container(secret) {
