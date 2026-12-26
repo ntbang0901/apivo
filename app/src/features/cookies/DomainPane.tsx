@@ -7,6 +7,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { memo } from 'react';
 import { t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
@@ -18,7 +19,8 @@ import type { Domain } from './domains';
 import { askForText } from './PasteCookies';
 import { copyHeader, exportCookies, removeDomain } from './state';
 
-export function DomainPane({ domain }: { domain: Domain }) {
+/** Gõ ở ô tìm thì bảng này không phải vẽ lại, nên kho có cả nghìn cookie vẫn gõ được liền tay. */
+export const DomainPane = memo(function DomainPane({ domain }: { domain: Domain }) {
   const { name, cookies } = domain;
   return (
     <section aria-label={name} className={styles.pane}>
@@ -67,4 +69,4 @@ export function DomainPane({ domain }: { domain: Domain }) {
       )}
     </section>
   );
-}
+});
