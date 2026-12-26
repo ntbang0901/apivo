@@ -7,14 +7,14 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use s1post_model::{CallDef, Collection, Node};
 use s1post_runner::{
-    Event, Listener, Runner, RunnerConfig,
+    Event, Listener, Runner,
     call::{Answer, Call, CallError, Caller},
 };
 use s1post_testkit::Server;
 use serde_json::{Value, json};
 use support::{collection, config, get, options};
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Echo(Mutex<Vec<String>>);
 
 #[async_trait]
@@ -67,11 +67,12 @@ fn calling(raw: &str) -> Collection {
     collection
 }
 
-async fn run(config: RunnerConfig, server: &Server) -> Vec<String> {
+async fn run(callers: Vec<Arc<dyn Caller>>, server: &Server) -> Vec<String> {
     let warnings = Arc::new(Warnings::default());
     let mut options = options(server);
+    options.callers = callers;
     options.environment.set("who", json!("an"));
-    let runner = Runner::new(config).unwrap();
+    let runner = Runner::new(config()).unwrap();
     let collection = calling(r#"{"id": "{{$guid}}", "who": "{{who}}"}"#);
     runner
         .run(&collection, options, warnings.clone())
@@ -84,9 +85,7 @@ async fn run(config: RunnerConfig, server: &Server) -> Vec<String> {
 async fn call_gets_substituted_strings_inherited_auth_and_fills_each_message_again() {
     let server = Server::start();
     let echo = Arc::new(Echo::default());
-    let mut config = config();
-    config.callers = vec![echo.clone()];
-    run(config, &server).await;
+    run(vec![echo.clone()], &server).await;
 
     let seen = echo.0.lock().unwrap().clone();
     let head: Value = serde_json::from_str(&seen[0]).unwrap();
@@ -102,7 +101,7 @@ async fn call_gets_substituted_strings_inherited_auth_and_fills_each_message_aga
 #[tokio::test]
 async fn kind_without_a_caller_is_skipped_with_a_note() {
     let server = Server::start();
-    let warnings = run(config(), &server).await;
+    let warnings = run(vec![], &server).await;
     assert!(
         warnings[0].starts_with("bỏ qua request gRPC"),
         "{warnings:?}"

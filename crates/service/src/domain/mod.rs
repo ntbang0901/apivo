@@ -9,6 +9,7 @@ pub(crate) mod curl;
 pub(crate) mod example;
 pub(crate) mod export;
 pub(crate) mod facts;
+pub(crate) mod grpc;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod item;
@@ -45,6 +46,7 @@ pub(crate) fn routes() -> Vec<Route> {
         example::routes(),
         export::routes(),
         facts::routes(),
+        grpc::routes(),
         history::routes(),
         import::routes(),
         item::routes(),

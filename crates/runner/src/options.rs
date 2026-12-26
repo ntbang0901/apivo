@@ -38,8 +38,6 @@ pub struct RunnerConfig {
     pub tokens: Arc<Tokens>,
     /// Nói thêm khi phải có người đăng nhập, vì cách làm tùy nơi đang chạy.
     pub login_hint: Option<&'static str>,
-    /// Ai gọi được các mục không phải HTTP. Không có thì mục đó bị bỏ qua.
-    pub callers: Vec<Arc<dyn Caller>>,
 }
 
 impl RunnerConfig {
@@ -57,7 +55,6 @@ impl RunnerConfig {
             script_memory: None,
             tokens: Arc::new(Tokens::new(MemoryTokens::default())),
             login_hint: None,
-            callers: vec![],
         }
     }
 }
@@ -111,6 +108,8 @@ pub struct RunOptions {
     pub upgrade: Option<Upgrade>,
     /// Người xem và điều khiển lời gọi không phải HTTP của request được chọn.
     pub viewer: Option<Viewer>,
+    /// Ai gọi được các mục không phải HTTP. Không có thì mục đó bị bỏ qua.
+    pub callers: Vec<Arc<dyn Caller>>,
 }
 
 /// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.

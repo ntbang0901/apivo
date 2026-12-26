@@ -54,10 +54,28 @@ impl Plan {
         let request = doc
             .as_request()
             .ok_or_else(|| ApiError::invalid("tài liệu này không có địa chỉ để gửi hay nối"))?;
+        Self::build(ctx, request, None, place).await
+    }
+
+    /// Như [`Plan::of`] nhưng mục trong collection giữ đúng loại của `doc`, cho engine gọi bằng caller
+    /// của loại đó.
+    pub async fn keeping(ctx: &Ctx, doc: Doc, place: &Place) -> Result<Self, ApiError> {
+        let request = doc
+            .as_request()
+            .ok_or_else(|| ApiError::invalid("tài liệu này không có địa chỉ để gửi hay nối"))?;
+        Self::build(ctx, request, Some(doc), place).await
+    }
+
+    async fn build(
+        ctx: &Ctx,
+        request: RequestDoc,
+        leaf: Option<Doc>,
+        place: &Place,
+    ) -> Result<Self, ApiError> {
         let name = request.name.clone();
         let wanted = place.clone();
         let source = ctx
-            .files(move |files| Source::read(files, request, wanted))
+            .files(move |files| Source::read(files, request, leaf, wanted))
             .await?;
         let mut collection = collection_to_model(&source.tree);
         let variables = match &source.layers.collection {
@@ -128,7 +146,12 @@ pub(crate) fn redactor(collection: &Collection, scopes: &Scopes) -> Redactor {
 }
 
 impl Source {
-    fn read(files: &mut Workspace, doc: RequestDoc, place: Place) -> Result<Self, StoreError> {
+    fn read(
+        files: &mut Workspace,
+        doc: RequestDoc,
+        leaf: Option<Doc>,
+        place: Place,
+    ) -> Result<Self, StoreError> {
         let saved = place.item.filter(|id| files.get(id).is_ok());
         let home = match &saved {
             Some(id) => files.get(id)?.parent.clone(),
@@ -155,7 +178,7 @@ impl Source {
         }
         let root = line.last().map(|entry| entry.id.clone());
         let target = saved.clone().unwrap_or_else(new_id);
-        let doc = Arc::new(Doc::Request(Box::new(doc)));
+        let doc = Arc::new(leaf.unwrap_or_else(|| Doc::Request(Box::new(doc))));
         let leaf = Tree {
             id: target.clone(),
             doc,

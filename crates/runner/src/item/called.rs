@@ -17,7 +17,7 @@ use crate::{
 
 impl Work<'_> {
     pub(super) async fn call(&mut self, call: &CallDef) -> ItemOutcome {
-        let callers = &self.session.tools.config.callers;
+        let callers = &self.session.callers;
         let caller = callers.iter().find(|one| one.kind() == call.kind).cloned();
         let Some(caller) = caller.filter(|_| !self.session.preview) else {
             self.warn(format!(

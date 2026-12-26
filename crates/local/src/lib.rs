@@ -6,6 +6,7 @@
 mod cookies;
 mod drafts;
 mod env_files;
+mod grpc;
 mod history;
 mod runs;
 mod seal;
@@ -26,6 +27,7 @@ use std::{
 use rusqlite::Connection;
 
 pub use env_files::EnvFile;
+pub use grpc::KeptSchema;
 pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
     SentAddress, fold,
@@ -45,7 +47,7 @@ pub use workspaces::{LocalData, WorkspaceRow};
 pub const DATABASE: &str = "s1post.db";
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 8] = [
+const MIGRATIONS: [&str; 9] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -54,6 +56,7 @@ const MIGRATIONS: [&str; 8] = [
     include_str!("schema/6.sql"),
     include_str!("schema/7.sql"),
     include_str!("schema/8.sql"),
+    include_str!("schema/10.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

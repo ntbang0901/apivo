@@ -18,7 +18,7 @@ use tokio::sync::{Notify, mpsc};
 use crate::{Items, item::Turn, session::Session};
 
 #[async_trait]
-pub trait Caller: Send + Sync {
+pub trait Caller: Send + Sync + fmt::Debug {
     /// Trùng với [`s1post_model::CallDef::kind`] của những mục nó gọi được.
     fn kind(&self) -> &'static str;
 

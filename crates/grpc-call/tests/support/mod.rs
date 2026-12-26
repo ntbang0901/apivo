@@ -172,12 +172,12 @@ impl Open {
     }
 }
 
-fn launch(mut config: RunnerConfig, shop: Arc<Shop>, call: Value, watched: bool) -> Open {
+fn launch(config: RunnerConfig, shop: Arc<Shop>, call: Value, watched: bool) -> Open {
     let ears = Arc::new(Ears::default());
     let stop = Arc::new(Notify::new());
     let (viewer, say) = Viewer::new(ears.clone(), stop.clone());
-    config.callers = vec![Arc::new(GrpcCaller::new(shop))];
     let mut options = RunOptions {
+        callers: vec![Arc::new(GrpcCaller::new(shop))],
         viewer: watched.then_some(viewer),
         ..RunOptions::default()
     };

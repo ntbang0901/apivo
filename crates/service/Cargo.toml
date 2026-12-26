@@ -19,6 +19,9 @@ s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true
 s1post-exchange.workspace = true
+s1post-grpc.workspace = true
+s1post-grpc-call.workspace = true
+openssl.workspace = true
 s1post-http.workspace = true
 s1post-inspect.workspace = true
 s1post-local.workspace = true
@@ -44,7 +47,6 @@ rustix.workspace = true
 
 [dev-dependencies]
 futures-util.workspace = true
-openssl.workspace = true
 rusqlite.workspace = true
 s1post-testkit.workspace = true
 

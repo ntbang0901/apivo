@@ -46,6 +46,9 @@ pub struct SendReport {
     pub state: SendState,
     pub error: Option<Failure>,
     pub response: Option<ResponseView>,
+    /// Phần riêng của một lời gọi gRPC.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grpc: Option<s1post_grpc_call::Outcome>,
     /// Mọi lượt đi về, kể cả chuyển hướng và lượt hỏi đường để đăng nhập.
     pub hops: Vec<HopView>,
     pub tests: Vec<TestView>,

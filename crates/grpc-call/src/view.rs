@@ -1,11 +1,11 @@
 //! Kết quả gRPC như giao diện và báo cáo đọc.
 
 use s1post_grpc::MethodKind;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-#[derive(Clone, Debug, Default, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
 #[ts(rename = "GrpcResult", optional_fields)]
 pub struct Outcome {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -32,14 +32,14 @@ pub struct Outcome {
     pub hint: Option<Hint>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(rename = "GrpcDetail")]
 pub struct Detail {
     pub kind: String,
     pub json: String,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "GrpcClosedBy")]
 pub enum ClosedBy {
@@ -53,7 +53,7 @@ pub enum ClosedBy {
 }
 
 /// Việc app gợi ý làm ngay khi lời gọi hỏng.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", tag = "kind", content = "name")]
 #[ts(rename = "GrpcHint")]
 pub enum Hint {

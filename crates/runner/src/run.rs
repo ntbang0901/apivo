@@ -137,6 +137,7 @@ impl Runner {
             vault: options.vault.clone(),
             upgrade: options.upgrade.clone(),
             viewer: options.viewer.clone(),
+            callers: options.callers.clone(),
             released: Arc::default(),
             listener,
             reminders: Arc::new(Reminders::default()),

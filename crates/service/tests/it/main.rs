@@ -13,6 +13,7 @@ mod examples;
 mod export;
 mod expressions;
 mod facts;
+mod grpc;
 mod history;
 mod import;
 mod import_apps;

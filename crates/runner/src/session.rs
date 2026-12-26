@@ -16,7 +16,7 @@ use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
 
 use crate::{
-    call::Viewer,
+    call::{Caller, Viewer},
     draft::{Draft, Identity},
     event::{Delivery, Event, ItemReport, Lane, Listener, Reveal, Source, hops},
     logins::Logins,
@@ -123,6 +123,7 @@ pub(crate) struct Session {
     pub upgrade: Option<Upgrade>,
     /// Như `upgrade`, chỉ request ở lượt ngoài cùng dùng.
     pub viewer: Option<Viewer>,
+    pub callers: Vec<Arc<dyn Caller>>,
     pub released: Arc<Released>,
     pub listener: Arc<dyn Listener>,
     pub reminders: Arc<Reminders>,
@@ -195,6 +196,7 @@ impl Session {
             vault: self.vault.clone(),
             upgrade: None,
             viewer: None,
+            callers: vec![],
             released: self.released.clone(),
             listener: self.listener.clone(),
             reminders: self.reminders.clone(),

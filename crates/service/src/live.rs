@@ -300,6 +300,11 @@ impl Logs {
     pub fn get(&self, name: &str) -> Option<Log> {
         lock(&self.0).get(name).cloned()
     }
+
+    /// Bỏ kho của phiên, để phiên sau cùng tên bắt đầu trống và không đưa lại được tin cũ.
+    pub fn forget(&self, name: &str) {
+        lock(&self.0).remove(name);
+    }
 }
 
 #[cfg(test)]

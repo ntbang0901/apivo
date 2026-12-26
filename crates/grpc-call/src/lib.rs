@@ -9,7 +9,7 @@ mod reflect;
 mod view;
 mod wire;
 
-use std::sync::Arc;
+use std::{fmt, sync::Arc};
 
 use async_trait::async_trait;
 use s1post_grpc::Schema;
@@ -20,6 +20,23 @@ pub use head::{Head, build as build_head, is_reserved};
 pub use reflect::{ReflectFailure, reflect};
 pub use view::{ClosedBy, Detail, Hint, Outcome};
 pub use wire::{ConnectError, NEEDS_TLS, NOT_TLS, WEB_PAGE};
+
+/// Các file hỏi được thành một `FileDescriptorSet`, giữ cả file mà app chưa đọc được.
+pub fn descriptor_set(files: &[Vec<u8>]) -> Vec<u8> {
+    let mut set = vec![];
+    for file in files {
+        // Trường 1 của `FileDescriptorSet`, kiểu chuỗi byte.
+        set.push(0x0a);
+        let mut length = file.len();
+        while length >= 0x80 {
+            set.push(length as u8 | 0x80);
+            length >>= 7;
+        }
+        set.push(length as u8);
+        set.extend_from_slice(file);
+    }
+    set
+}
 
 /// Định nghĩa của một request, do nơi gọi giữ: file `.proto` của người dùng hay bản đã hỏi server.
 pub trait Schemas: Send + Sync {
@@ -37,6 +54,12 @@ pub struct GrpcCaller {
 impl GrpcCaller {
     pub fn new(schemas: Arc<dyn Schemas>) -> Self {
         Self { schemas }
+    }
+}
+
+impl fmt::Debug for GrpcCaller {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("GrpcCaller")
     }
 }
 

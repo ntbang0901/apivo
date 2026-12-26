@@ -138,7 +138,11 @@ caFiles: Array<string>,
 /**
  * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
  */
-tlsKeyLog: string, history: HistorySettings, runs: RunSettings, vault: VaultSettings, 
+tlsKeyLog: string, 
+/**
+ * Rời ô địa chỉ của request gRPC thì tự hỏi server danh sách method.
+ */
+grpcReflection: boolean, history: HistorySettings, runs: RunSettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -978,6 +982,79 @@ export type GitFacts = { "state": "outside" } | { "state": "unknown" } | { "stat
  */
 export type GroupGrpc = { definition: GrpcDefinition | null, };
 
+export type GrpcAddParams = { files: Array<GrpcNewFile>, 
+/**
+ * Các file đang thiếu khi biên dịch: chỉ chép phần thư mục chứa chúng và thành đường import.
+ */
+missing?: Array<string>, 
+/**
+ * Người dùng đã đồng ý ghi đè.
+ */
+overwrite?: boolean, };
+
+export type GrpcAdded = { 
+/**
+ * Có mục nào ở đây thì chưa file nào được chép.
+ */
+conflicts: Array<GrpcConflict>, 
+/**
+ * Thêm vào `definition.files`.
+ */
+files: Array<string>, 
+/**
+ * Thêm vào `definition.importPaths`.
+ */
+importPaths: Array<string>, 
+/**
+ * Những file thiếu mà nơi vừa chọn không có.
+ */
+missed: Array<string>, };
+
+export type GrpcAddress = { reading: GrpcReading | null, 
+/**
+ * Scheme đến từ biến này nên nút khóa không đổi được.
+ */
+variable: string | null, missing: Array<string>, error: string | null, };
+
+export type GrpcCallParams = { 
+/**
+ * Tên do giao diện đặt, để gửi thêm tin và hủy.
+ */
+send: string, 
+/**
+ * Tên kho tin của tab này. Mỗi lời gọi bắt đầu với một kho trống.
+ */
+log: string, request: GrpcCompose, };
+
+export type GrpcClosedBy = "server" | "you" | "deadline" | "network" | "app";
+
+/**
+ * Request gRPC đang soạn.
+ */
+export type GrpcCompose = { doc: GrpcDoc, 
+/**
+ * Mục đã lưu mà tài liệu là bản đang sửa.
+ */
+item?: string, 
+/**
+ * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ */
+parent?: string, environment?: string, 
+/**
+ * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ */
+draft?: string, 
+/**
+ * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ */
+trials?: { [key in string]: string }, 
+/**
+ * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ */
+answers?: { [key in string]: string }, };
+
+export type GrpcConflict = { path: string, before: string, after: string, };
+
 /**
  * Lấy định nghĩa protobuf ở đâu.
  */
@@ -990,6 +1067,36 @@ reflection: boolean,
  * File `.proto`, thư mục, file `.protoset` hoặc link https. Đường dẫn tính từ gốc workspace.
  */
 files: Array<string>, importPaths: Array<string>, };
+
+export type GrpcDefinitionParams = { request: GrpcCompose, 
+/**
+ * Bỏ bản đã giữ, đọc hoặc hỏi lại.
+ */
+refresh?: boolean, 
+/**
+ * Chưa giữ bản nào thì hỏi server.
+ */
+ask?: boolean, 
+/**
+ * App tự hỏi lúc rời ô địa chỉ, không phải người dùng bấm.
+ */
+auto?: boolean, };
+
+export type GrpcDefinitionView = { address: GrpcAddress, source: GrpcSource, 
+/**
+ * Collection hay folder đặt định nghĩa.
+ */
+from?: string, 
+/**
+ * `None` khi chưa có định nghĩa.
+ */
+key?: string, services: Array<GrpcService>, problems: Array<GrpcProblem>, files: Array<string>, fetchedAt: number, 
+/**
+ * Vì sao chưa có danh sách method.
+ */
+error?: string, hint?: GrpcHint, };
+
+export type GrpcDetail = { kind: string, json: string, };
 
 /**
  * Một lời gọi gRPC như người dùng soạn, còn nguyên `{{biến}}`.
@@ -1016,11 +1123,52 @@ messages: Array<GrpcMessage>, metadata: Array<Field>, auth: AuthDoc | null, opti
  */
 settings: SendSettings, };
 
+export type GrpcEnumShape = { name: string, comment: string, values: Array<GrpcEnumValue>, };
+
+export type GrpcEnumValue = { name: string, number: number, comment: string, deprecated: boolean, };
+
+export type GrpcFieldShape = { name: string, jsonName: string, number: number, 
+/**
+ * Kiểu của giá trị; với map là kiểu của giá trị trong map.
+ */
+value: GrpcValueShape, repeated: boolean, 
+/**
+ * Kiểu của khóa khi trường là map.
+ */
+mapKey: string | null, oneof: string | null, comment: string, deprecated: boolean, };
+
+export type GrpcFinishParams = { send: string, };
+
+/**
+ * Việc app gợi ý làm ngay khi lời gọi hỏng.
+ */
+export type GrpcHint = { "kind": "useTls" } | { "kind": "usePlain" } | { "kind": "serverName", "name": string };
+
 export type GrpcMessage = { name: string, 
 /**
  * JSON.
  */
 text: string, };
+
+export type GrpcMessageShape = { name: string, comment: string, fields: Array<GrpcFieldShape>, };
+
+export type GrpcMethod = { 
+/**
+ * `gói.Service/Method`, đúng như đi trên dây và như ghi trong file request.
+ */
+path: string, comment: string, kind: GrpcMethodKind, input: string, output: string, deprecated: boolean, };
+
+export type GrpcMethodKind = "unary" | "serverStream" | "clientStream" | "bidi";
+
+export type GrpcNewFile = { 
+/**
+ * Tính từ nơi người dùng chọn, ví dụ `api/shop.proto` khi chọn cả thư mục `api`.
+ */
+path: string, 
+/**
+ * Base64, vì `.protoset` là byte.
+ */
+content: string, };
 
 export type GrpcOptions = { 
 /**
@@ -1035,6 +1183,57 @@ serverName: string, showDefaults: boolean,
  * Cỡ tin nhận tối đa. Trống là 64 MB, 0 là không giới hạn.
  */
 maxMessageMb: number | null, };
+
+/**
+ * Một chỗ sai trong định nghĩa.
+ */
+export type GrpcProblem = { 
+/**
+ * Trống khi không quy được về file nào.
+ */
+file: string, line: number | null, column: number | null, text: string, 
+/**
+ * Tên file được import mà không tìm thấy.
+ */
+missing: string | null, };
+
+/**
+ * App hiểu địa chỉ ra sao, để hiện ở nút khóa cạnh ô địa chỉ.
+ */
+export type GrpcReading = { tls: boolean, 
+/**
+ * Địa chỉ ghi scheme, không phải đoán.
+ */
+written: boolean, reason: string, };
+
+export type GrpcResult = { kind?: GrpcMethodKind, code: number, name: string, 
+/**
+ * Nghĩa của mã, bằng tiếng Việt.
+ */
+explain: string, 
+/**
+ * Câu server gửi kèm mã, hoặc câu của app khi app đóng luồng.
+ */
+message: string, details: Array<GrpcDetail>, metadata: Array<[string, string]>, trailers: Array<[string, string]>, sent: number, received: number, sentBytes: number, receivedBytes: number, 
+/**
+ * Số tin đầu bị bỏ khỏi body vì vượt chỗ giữ.
+ */
+dropped: number, closedBy: GrpcClosedBy, hint?: GrpcHint, };
+
+export type GrpcSayParams = { send: string, text: string, };
+
+export type GrpcService = { name: string, comment: string, methods: Array<GrpcMethod>, };
+
+/**
+ * Mọi kiểu đi tới được từ `root`.
+ */
+export type GrpcShape = { root: string, messages: Array<GrpcMessageShape>, enums: Array<GrpcEnumShape>, };
+
+export type GrpcSource = "files" | "server";
+
+export type GrpcTypeParams = { key: string, type: string, };
+
+export type GrpcValueShape = { "kind": "scalar", "type": string } | { "kind": "message", "type": string } | { "kind": "enum", "type": string };
 
 export type HeaderDifference = { name: string, kind: DifferenceKind, left: string | null, right: string | null, 
 /**
@@ -2636,6 +2835,10 @@ id: string,
  */
 history: number | null, at: number, state: SendState, error: Failure | null, response: ResponseView | null, 
 /**
+ * Phần riêng của một lời gọi gRPC.
+ */
+grpc: GrpcResult | null, 
+/**
  * Mọi lượt đi về, kể cả chuyển hướng và lượt hỏi đường để đăng nhập.
  */
 hops: Array<HopView>, tests: Array<TestView>, scriptErrors: Array<ScriptProblem>, warnings: Array<string>, 
@@ -3660,6 +3863,13 @@ export interface Api {
   'export.plan': { params: Selection; result: ExportPlan };
   'export.text': { params: Selection; result: string };
   'export.write': { params: WriteExport; result: Written };
+  'grpc.add': { params: GrpcAddParams; result: GrpcAdded };
+  'grpc.call': { params: GrpcCallParams; result: SendReport };
+  'grpc.definition': { params: GrpcDefinitionParams; result: GrpcDefinitionView };
+  'grpc.finish': { params: GrpcFinishParams; result: null };
+  'grpc.sample': { params: GrpcTypeParams; result: string };
+  'grpc.say': { params: GrpcSayParams; result: null };
+  'grpc.shape': { params: GrpcTypeParams; result: GrpcShape };
   'history.adopt': { params: AdoptHistory; result: null };
   'history.clear': { params: Nothing; result: null };
   'history.keep': { params: KeepHistory; result: null };
