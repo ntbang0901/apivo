@@ -233,6 +233,14 @@ const HOPPSCOTCH: Rules = &[
     ("hopp.env.global.delete(", To::Name("pm.globals.unset")),
     ("hopp.response.statusCode", To::Name("pm.response.code")),
     ("hopp.response.statusText", To::Name("pm.response.status")),
+    ("hopp.response.reason", To::Name("pm.response.status")),
+    (
+        "hopp.response.responseTime",
+        To::Name("pm.response.responseTime"),
+    ),
+    ("hopp.env.getRaw(", To::Name("pm.variables.get")),
+    ("hopp.request.variables.get(", To::Name("pm.variables.get")),
+    ("hopp.request.variables.set(", To::Name("pm.variables.set")),
     ("hopp.response.body.asJSON(", To::Name("pm.response.json")),
     ("hopp.response.body.asText(", To::Name("pm.response.text")),
     (

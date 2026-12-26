@@ -308,6 +308,32 @@ fn a_call_is_renamed_only_when_its_result_is_thrown_away() {
 }
 
 #[test]
+fn hoppscotch_names_with_a_counterpart_are_renamed() {
+    for (from, to) in [
+        ("hopp.response.responseTime", "pm.response.responseTime"),
+        ("hopp.response.reason", "pm.response.status"),
+        ("hopp.env.getRaw('a')", "pm.variables.get('a')"),
+        ("hopp.request.variables.get('a')", "pm.variables.get('a')"),
+        (
+            "hopp.request.variables.set('a', '1')",
+            "pm.variables.set('a', '1')",
+        ),
+    ] {
+        let done = translate(from, Dialect::Hoppscotch);
+        assert_eq!((done.code.as_str(), done.left), (to, vec![]));
+    }
+}
+
+#[test]
+fn an_import_statement_is_named_because_scripts_cannot_run_it() {
+    let done = translate(
+        "const a = 1;\nimport x from 'y';\nawait import('z');",
+        Dialect::Hoppscotch,
+    );
+    assert_eq!(done.left, [(2, "import".to_owned())]);
+}
+
+#[test]
 fn what_has_no_counterpart_is_named_with_its_line() {
     let done = translate(
         "const a = 1;\nconst r = await bru.runRequest('x');\nreq.url = 'y'; bru.cwd();\nres('a.b');",

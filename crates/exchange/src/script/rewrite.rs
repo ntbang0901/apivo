@@ -16,6 +16,7 @@ pub(super) fn rewrite(source: &str, dialect: Dialect) -> Translated {
         left: vec![],
     };
     let body = writer.render(0..writer.code.tokens.len(), 0..source.len());
+    writer.leave_imports();
     Translated {
         code: body,
         left: writer.left,
@@ -268,6 +269,19 @@ impl<'a> Writer<'a> {
         self.declared
             .iter()
             .any(|(known, scope)| *known == name && scope.contains(&at))
+    }
+
+    /// Script chạy như thân hàm nên `import` là lỗi cú pháp; `import(…)` thì không.
+    fn leave_imports(&mut self) {
+        for (at, token) in self.code.tokens.iter().enumerate() {
+            if token.starts_line
+                && self.code.text(at) == "import"
+                && !matches!(self.code.text(at + 1), "(" | ".")
+            {
+                let line = self.code.source[..token.at.start].matches('\n').count() + 1;
+                self.left.push((line, "import".to_owned()));
+            }
+        }
     }
 
     /// Ghi một tên của app cũ còn sót, cùng đường dẫn đọc được của nó.
