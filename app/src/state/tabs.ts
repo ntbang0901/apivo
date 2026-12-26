@@ -139,7 +139,11 @@ export function openTab(
     { id: key, data: preview ? { ...data, preview } : data },
     { select: true, ...target },
   );
-  if (old) removeTab(old.data);
+  // Người dùng chỉ lướt qua chứ không đóng nó, nên không kể vào những tab vừa đóng.
+  if (old) {
+    handle.closeTab(old.id);
+    forgetDoc(old.data.id);
+  }
   if (beside) goToTab(key);
 }
 

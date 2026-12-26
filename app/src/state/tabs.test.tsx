@@ -61,4 +61,13 @@ describe('các tab', () => {
     act(() => restoreModel(before));
     expect(ids().toSorted()).toEqual(['b', 'c']);
   });
+
+  it('tab mở tạm bị thay thì không tính là tab vừa đóng', () => {
+    act(() => openTab(item('a'), { preview: true }));
+    act(() => openTab(item('b'), { preview: true }));
+    expect(ids()).toEqual(['b']);
+    expect(closed).toEqual([]);
+    act(() => removeTab(item('b')));
+    expect(closed).toEqual([item('b')]);
+  });
 });
