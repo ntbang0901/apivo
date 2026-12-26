@@ -18,7 +18,7 @@
 
 .split,
 .whole {
-  height: min(560px, 62vh);
+  height: min(560px, 62 * var(--vh));
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
@@ -32,7 +32,7 @@
   display: grid;
 }
 
-@media (width < 960px) {
+@container (max-width: 927px) {
   .split {
     grid-template-columns: 232px minmax(0, 1fr);
   }

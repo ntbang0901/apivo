@@ -37,7 +37,7 @@
 
 .viewer {
   display: flex;
-  height: min(420px, 50vh);
+  height: min(420px, 50 * var(--vh));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   outline: none;

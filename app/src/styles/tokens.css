@@ -119,6 +119,12 @@
   --control: 28px;
   --control-sm: 24px;
   --row: 28px;
+  /*
+   * Dùng thay cho vw và vh. Trình duyệt phóng to bằng thuộc tính `zoom`, mà hai đơn vị kia không
+   * nhỏ lại theo nó, nên hộp thoại sẽ tràn ra ngoài cửa sổ.
+   */
+  --vw: calc(1vw / var(--page-zoom, 1));
+  --vh: calc(1vh / var(--page-zoom, 1));
   --radius-sm: 4px;
   --radius: 6px;
   --radius-lg: 10px;

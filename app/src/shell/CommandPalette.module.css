@@ -7,13 +7,13 @@
 
 .popup {
   position: fixed;
-  top: 12vh;
+  top: calc(12 * var(--vh));
   left: 50%;
   z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
-  width: min(660px, 92vw);
-  max-height: 62vh;
+  width: min(660px, 92 * var(--vw));
+  max-height: calc(62 * var(--vh));
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);

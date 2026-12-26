@@ -1,5 +1,5 @@
 .changes {
-  max-height: 50vh;
+  max-height: calc(50 * var(--vh));
   margin: 0;
   padding: 0;
   overflow: auto;

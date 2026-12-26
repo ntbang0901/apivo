@@ -231,6 +231,45 @@ test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lê
   await expect(page.getByRole('tree')).toBeVisible();
 });
 
+test('cửa sổ hẹp và chữ to: mọi hộp thoại vẫn nằm gọn trong cửa sổ', async ({
+  openApp,
+  workspace,
+}) => {
+  const settings = await workspace.call('settings.get', {});
+  await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+  const page = await openApp();
+  await page.setViewportSize({ width: 880, height: 640 });
+  const shortcuts = {
+    'tìm nhanh': 'Meta+k',
+    nhập: 'Meta+o',
+    'tìm tab': 'Meta+Shift+a',
+    'đổi workspace': 'Meta+Shift+o',
+  };
+  for (const [name, shortcut] of Object.entries(shortcuts)) {
+    await page.keyboard.press(shortcut);
+    const dialog = page.getByRole('dialog');
+    await expect(dialog, name).toBeVisible();
+    // Đo cả cửa sổ bằng cùng một cách, vì mỗi trình duyệt tính số đo khi phóng to một kiểu.
+    const outside = await dialog.evaluate((box) => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.cssText = 'position: fixed; inset: 0';
+      const [own, all] = [box.getBoundingClientRect(), probe.getBoundingClientRect()];
+      probe.remove();
+      return {
+        left: all.left - own.left,
+        right: own.right - all.right,
+        top: all.top - own.top,
+        bottom: own.bottom - all.bottom,
+      };
+    });
+    expect(Math.max(...Object.values(outside)), `${name}: ${JSON.stringify(outside)}`).toBeLessThan(
+      1,
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog, name).toHaveCount(0);
+  }
+});
+
 test('F6 đi vòng qua các vùng, Esc đưa về phần soạn thảo', async ({
   openApp,
   workspace,

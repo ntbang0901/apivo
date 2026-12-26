@@ -29,7 +29,11 @@ export const browserPlatform: Platform = {
   },
   copy: (text) => navigator.clipboard.writeText(text),
   paste: () => navigator.clipboard.readText(),
-  setZoom: (scale) => document.documentElement.style.setProperty('zoom', String(scale)),
+  setZoom(scale) {
+    const { style } = document.documentElement;
+    style.setProperty('zoom', String(scale));
+    style.setProperty('--page-zoom', String(scale));
+  },
   async notify(title, body) {
     toast(title, { description: body });
   },

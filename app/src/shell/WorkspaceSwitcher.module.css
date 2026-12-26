@@ -34,7 +34,8 @@
 .popup {
   display: flex;
   flex-direction: column;
-  width: min(720px, calc(100vw - 24px));
+  width: min(720px, calc(100 * var(--vw) - 24px));
+  container-type: inline-size;
   max-height: min(480px, var(--available-height));
   overflow: hidden;
   border: 1px solid var(--border);
@@ -179,7 +180,7 @@
   flex: 1;
 }
 
-@media (max-width: 620px) {
+@container (max-width: 596px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }

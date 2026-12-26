@@ -16,7 +16,7 @@
 }
 
 .list {
-  height: min(220px, 30vh);
+  height: min(220px, 30 * var(--vh));
   overflow-y: auto;
   padding: 4px;
   border: 1px solid var(--border);

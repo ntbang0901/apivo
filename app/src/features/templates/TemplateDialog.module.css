@@ -2,7 +2,7 @@
   display: grid;
   flex: 1;
   grid-template-columns: minmax(190px, 230px) minmax(0, 1fr) minmax(0, 1.25fr);
-  height: min(560px, 66vh);
+  height: min(560px, 66 * var(--vh));
   min-height: 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
