@@ -1,6 +1,7 @@
 import type { AuthDoc, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { contributions } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
 import type { Inherited } from '@/state/inherited';
 import { openItem } from '@/state/tabs';
 import { Select } from '@/ui/Select';
@@ -54,7 +55,9 @@ export function AuthEditor({ auth, onChange, variables, place, inherited }: Prop
           </p>
         )}
         {Panel && auth && (
-          <Panel key={type} auth={auth} onChange={onChange} variables={variables} place={place} />
+          <Safe place={`auth:${type}`}>
+            <Panel key={type} auth={auth} onChange={onChange} variables={variables} place={place} />
+          </Safe>
         )}
         {kind && !Panel && auth && (
           <AuthParams
@@ -98,7 +101,11 @@ function FromAbove({ inherited, place }: FromAboveProps) {
           {from.name}
         </button>
       </p>
-      {More && <More auth={value} place={place} />}
+      {More && (
+        <Safe place={`authInherited:${value.type}`} small>
+          <More auth={value} place={place} />
+        </Safe>
+      )}
     </>
   );
 }

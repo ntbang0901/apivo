@@ -5,7 +5,7 @@ import { EditorHead } from '@/features/parts/EditorHead';
 import { VariablesEditor } from '@/features/parts/VariablesEditor';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
-import { contributions } from '@/shell/registry';
+import { Parts } from '@/shell/Parts';
 import { editDoc, useDoc } from '@/state/docs';
 import { GLOBALS, useTree } from '@/state/tree';
 import { chooseEnvironment, useActiveEnvironment, useVariables } from '@/state/variables';
@@ -44,9 +44,7 @@ export function EnvironmentEditor({ id }: { id: string }) {
         ) : (
           <Facts id={id} doc={doc} />
         )}
-        {contributions('environmentFacts').map(({ id: fact, component: Fact }) => (
-          <Fact key={fact} id={id} />
-        ))}
+        <Parts of="environmentFacts" id={id} />
         <VariablesEditor
           scope={id}
           rows={doc.variables}

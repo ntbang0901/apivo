@@ -4,6 +4,7 @@ import { flash } from '@/editor/place';
 import { SettingSearch } from '@/features/parts/settingSearch';
 import { t } from '@/i18n';
 import { contributions, type SettingsPage } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
 import { isFresh, reached, useTarget } from '@/state/reveal';
 import { SETTINGS, useSettingsPage } from '@/state/settingsPage';
 import { Button } from '@/ui/Button';
@@ -58,7 +59,9 @@ export function SettingsTab() {
         ) : (
           <div ref={box} className={styles.page}>
             <h2 className={styles.title}>{page.title()}</h2>
-            <page.component />
+            <Safe place={`settings:${page.id}`}>
+              <page.component />
+            </Safe>
           </div>
         )}
       </div>
@@ -87,7 +90,9 @@ function Results({ query, pages, onOpen, onClear }: ResultsProps) {
             {title()}
           </button>
           <SettingSearch query={query} place={title()}>
-            <Page />
+            <Safe place={`settings:${id}`}>
+              <Page />
+            </Safe>
           </SettingSearch>
         </section>
       ))}

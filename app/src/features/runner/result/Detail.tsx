@@ -8,6 +8,7 @@ import { Waiting } from '@/features/parts/Waiting';
 import { sentence, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { contributions, type EditorSection } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
 import { useSection } from '@/state/sections';
 import { clearReport, reportKey, showReportOf, useSends } from '@/state/send';
 import { nodeOf } from '@/state/tree';
@@ -173,7 +174,9 @@ function Sections({ name, row, view }: { name: string; row: RunRow; view: RunIte
           </EmptyState>
         )}
         {current && !isBodyGone && (
-          <current.component key={`${current.id} ${report.id}`} id={name} />
+          <Safe place={`run:${current.id}`} of={report.id}>
+            <current.component key={`${current.id} ${report.id}`} id={name} />
+          </Safe>
         )}
       </div>
     </>
