@@ -509,3 +509,59 @@ async fn message_with_a_question_nobody_answered_is_not_sent() {
     let why = report["error"]["message"].as_str().unwrap();
     assert!(why.contains("Tên khách"), "{why}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn certificate_trouble_keeps_its_kind_even_when_the_server_is_still_being_asked() {
+    let server = GrpcServer::start_with(GrpcSetup {
+        tls: true,
+        ..GrpcSetup::default()
+    });
+    let bench = Bench::new().await;
+    // Chưa giữ định nghĩa nào nên lời gọi tự hỏi server, và hỏng ngay ở bước đó.
+    let report = call(&bench, echo(&server, "{}")).await;
+    assert_eq!(report["error"]["kind"], "certificate", "{report}");
+
+    let demanding = GrpcServer::start_with(GrpcSetup {
+        tls: true,
+        client_certificate: true,
+        ..GrpcSetup::default()
+    });
+    let mut request = echo(&demanding, "{}");
+    request["doc"]["settings"] = json!({ "verifyTls": false });
+    let report = call(&bench, request).await;
+    assert_eq!(report["error"]["kind"], "clientCertificate", "{report}");
+    let why = report["error"]["message"].as_str().unwrap();
+    let hint = report["error"]["hint"].as_str().unwrap_or_default();
+    assert!(
+        format!("{why} {hint}").contains("chứng chỉ client"),
+        "{report}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn client_certificate_from_settings_is_presented_like_for_http() {
+    let server = GrpcServer::start_with(GrpcSetup {
+        tls: true,
+        client_certificate: true,
+        ..GrpcSetup::default()
+    });
+    let bench = Bench::new().await;
+    let certificates = server.certificates().unwrap();
+    let folder = bench.root();
+    let cert = folder.join("client.pem");
+    let key = folder.join("client.key");
+    fs::write(&cert, certificates.client_pem()).unwrap();
+    fs::write(&key, certificates.client_key_pem()).unwrap();
+    let mut settings = bench.call("settings.get", json!({})).await;
+    // Người dùng gRPC ghi máy kèm scheme họ vẫn gõ ở ô địa chỉ.
+    settings["certificates"] = json!([{
+        "id": "c1", "host": server.url(), "cert": cert, "key": key, "enabled": true,
+    }]);
+    bench
+        .call("settings.set", json!({ "settings": settings }))
+        .await;
+    let mut request = echo(&server, "{}");
+    request["doc"]["settings"] = json!({ "verifyTls": false });
+    let report = call(&bench, request).await;
+    assert_eq!(report["grpc"]["code"], 0, "{report}");
+}

@@ -16,7 +16,7 @@ use s1post_store::{GrpcDoc, GrpcOptions};
 use crate::{
     Schemas, address, head,
     pump::{End, Record, Refusal, Talk},
-    reflect::reflect,
+    reflect::{ReflectFailure, reflect},
     view::{ClosedBy, Detail, Hint, Outcome},
     wire::{self, ConnectError},
 };
@@ -196,13 +196,22 @@ async fn schema(
     }
     let asking = reflect(&call.client, options, address, headers);
     let files = tokio::select! {
-        files = asking => files.map_err(|error| CallError::NotSent(error.to_string()))?,
+        files = asking => files.map_err(unasked)?,
         () = stopped(call.viewer.as_ref()) => {
             return Err(CallError::NotSent("đã hủy khi đang hỏi server".into()));
         }
     };
     schemas.keep(&origin, &files);
     Ok(Arc::new(Schema::from_files(&files)))
+}
+
+/// Lỗi mạng giữ nguyên loại để app chỉ đúng cách sửa, như với chứng chỉ không được tin.
+fn unasked(failure: ReflectFailure) -> CallError {
+    match failure {
+        ReflectFailure::Http(error) => CallError::Failed(error),
+        ReflectFailure::Connect(error) => connecting(error),
+        other => CallError::NotSent(other.to_string()),
+    }
 }
 
 fn connecting(error: ConnectError) -> CallError {

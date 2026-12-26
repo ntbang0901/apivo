@@ -90,7 +90,10 @@ pub(crate) fn any_matches(patterns: &[Pattern], url: &WireUrl) -> bool {
 fn schemes(text: Option<&str>) -> Schemes {
     let has =
         |names: &[&str]| text.is_none_or(|t| t.split('+').any(|s| s == "*" || names.contains(&s)));
-    match (has(&["http", "ws"]), has(&["https", "wss"])) {
+    match (
+        has(&["http", "ws", "grpc"]),
+        has(&["https", "wss", "grpcs"]),
+    ) {
         (true, true) => Schemes::Any,
         (true, false) => Schemes::Plain,
         (false, true) => Schemes::Tls,

@@ -223,11 +223,15 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   await address(page).fill(`grpcs://${secure.host}`);
   await invoke(page);
   await shows(page, /chứng chỉ/i);
-  await tab(page, /^Cài đặt/).click();
-  await page.getByRole('combobox', { name: 'Kiểm tra chứng chỉ của server' }).click();
-  await page.getByRole('option', { name: 'Tắt' }).click();
-  await invoke(page);
+  await expect(page.getByRole('button', { name: 'Mở trang Chứng chỉ' })).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Bỏ kiểm tra chứng chỉ cho request này rồi gọi lại' })
+    .click();
   await code(page, '0 OK');
+  await tab(page, /^Cài đặt/).click();
+  await expect(page.getByRole('combobox', { name: 'Kiểm tra chứng chỉ của server' })).toContainText(
+    'Tắt',
+  );
 
   await address(page).fill(`grpc://${secure.host}`);
   await invoke(page);

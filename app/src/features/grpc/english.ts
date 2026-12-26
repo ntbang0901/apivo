@@ -150,6 +150,8 @@ export const english: Dictionary = {
   'Metadata chỉ nhận chữ không dấu. Dữ liệu khác thì đặt tên tận cùng -bin.':
     'Metadata values must be plain ASCII. For other data, use a name ending in -bin.',
   'Chỉ có tác dụng khi gọi qua TLS.': 'Only applies to calls over TLS.',
+  'Bỏ kiểm tra chứng chỉ cho request này rồi gọi lại':
+    'Turn off certificate verification for this request and call again',
   'Tên server trong chứng chỉ': 'Server name in the certificate',
   'Điền khi chứng chỉ cấp cho tên khác với máy ghi ở địa chỉ.':
     'Fill in when the certificate is issued for a name other than the host in the address.',
