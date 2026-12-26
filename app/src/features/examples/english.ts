@@ -10,6 +10,8 @@ export const english: Dictionary = {
   'Đặt làm mốc': 'Set as baseline',
   'Bỏ mốc': 'Remove baseline',
   'Chưa lưu được ví dụ': "Couldn't save the example",
+  'Bạn đã sang workspace khác trước khi lưu xong. Quay lại đó rồi lưu lần nữa.':
+    'You switched workspaces before it finished saving. Go back there and save again.',
   'Body nặng {size}, giữ bao nhiêu?': 'The body is {size}. How much should be kept?',
   'Ví dụ nằm trong file của request. Giữ cả body thì file nặng theo, và Git giữ nó mãi trong lịch sử. Không giữ cả thì sau này chỉ so được mã và header với ví dụ này.':
     'Examples live in the request file. Keeping the whole body makes that file large, and Git keeps it in history forever. Without the whole body, only the status and headers can be compared with this example later.',

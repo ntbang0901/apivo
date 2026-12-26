@@ -84,7 +84,13 @@ async function save(id: string, report: SendReport): Promise<Saved | null> {
     made = await make(keep);
   }
   const { example, masked, bodyDropped } = made;
-  if (!example || !isHere() || !(await addExample(id, example))) return null;
+  if (!example) return null;
+  if (!isHere() || !(await addExample(id, example))) {
+    if (isHere()) return null;
+    throw new Error(
+      t('Bạn đã sang workspace khác trước khi lưu xong. Quay lại đó rồi lưu lần nữa.'),
+    );
+  }
   return { report: report.id, example: example.id, masked, bodyDropped };
 }
 
