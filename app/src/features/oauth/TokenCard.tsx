@@ -1,5 +1,5 @@
-import { KeyRound, List, LogIn, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { KeyRound, List, LogIn } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { AuthDoc, Compose, TokenView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -10,10 +10,10 @@ import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
 import { needsPerson } from './compose';
-import { keepFocus } from './focus';
 import { Life } from './Life';
 import { logIn } from './login';
 import { cancelLogin } from './logins';
+import { RefreshToken } from './RefreshToken';
 import { useTokenStatus } from './status';
 import styles from './TokenCard.module.css';
 import { openTokens } from './tokens/open';
@@ -33,6 +33,11 @@ export function TokenCard({ auth, request, onToken }: Props) {
   /** Lỗi của cách lấy cũ không còn đúng khi người dùng đã sửa các ô. */
   const asked = JSON.stringify(auth);
   const [failure, setFailure] = useState<{ asked: string; reason: string } | null>(null);
+  // Khung hẹp thì thẻ nằm giữa các ô, lý do hiện thêm ở dưới dễ rơi ra ngoài tầm mắt.
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (failure) card.current?.scrollIntoView({ block: 'nearest' });
+  }, [failure]);
   const isPersonal = needsPerson(auth);
   const start = async () => {
     const id = crypto.randomUUID();
@@ -60,7 +65,7 @@ export function TokenCard({ auth, request, onToken }: Props) {
   const canStart = status !== null && !why;
   if (profile && !profile.needsLogin && !why) return <WrittenKeys />;
   return (
-    <section aria-label={t('Token')} className={styles.card}>
+    <section ref={card} aria-label={t('Token')} className={styles.card}>
       <div className={styles.line}>
         <KeyRound size={16} aria-hidden className={styles.icon} />
         {token ? (
@@ -78,7 +83,7 @@ export function TokenCard({ auth, request, onToken }: Props) {
         )}
         <div className={styles.actions}>
           {token?.canRefresh && !login && (
-            <Refresh token={token} onStart={() => setFailure(null)} />
+            <RefreshToken id={token.id} onStart={() => setFailure(null)} />
           )}
           {/* Profile chưa dùng được thì đăng nhập cũng không giúp gì. */}
           {!(why && isFromProfile(auth)) && (
@@ -151,26 +156,6 @@ function InUse({ token }: { token: TokenView }) {
       </span>
       <Life expiresAt={token.expiresAt} />
     </>
-  );
-}
-
-function Refresh({ token, onStart }: { token: TokenView; onStart: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const refresh = async () => {
-    const returnFocus = keepFocus();
-    setBusy(true);
-    onStart();
-    const renewed = await attempt(t('Chưa làm mới được token'), () =>
-      call('token.refresh', { id: token.id }),
-    );
-    setBusy(false);
-    returnFocus();
-    if (renewed) toast(t('Đã làm mới token'), { kind: 'ok' });
-  };
-  return (
-    <Button size="sm" icon={RefreshCw} busy={busy} onClick={() => void refresh()}>
-      {t('Làm mới')}
-    </Button>
   );
 }
 

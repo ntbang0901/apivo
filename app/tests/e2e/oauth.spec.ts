@@ -167,6 +167,18 @@ test('nhà cung cấp từ chối thì lời báo giữ nguyên lý do, sửa xo
   await expect(button(page, 'Lấy token mới')).toBeVisible();
 });
 
+test('cửa sổ hẹp: lý do hỏng cuộn vào tầm mắt', async ({ openApp, workspace, provider, page }) => {
+  await page.setViewportSize({ width: 880, height: 660 });
+  const { parent } = await addShop(workspace, provider, null);
+  const wrong = oauth(provider, 'client_credentials', { clientSecret: 'sai' });
+  const request = blankRequest({ name: 'Sai khóa', url: `${provider.url}/me`, auth: wrong });
+  await workspace.add({ kind: 'request', ...request }, { parent });
+  await openApp();
+  await openRequest(page, 'Sai khóa');
+  await button(page, 'Lấy token').click();
+  await expect(page.getByText(/invalid_client/).last()).toBeInViewport({ ratio: 1 });
+});
+
 test('callback ở nơi khác: dán địa chỉ, sai state thì bị từ chối và vẫn chờ tiếp', async ({
   openApp,
   workspace,

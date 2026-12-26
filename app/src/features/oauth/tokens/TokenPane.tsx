@@ -1,5 +1,5 @@
-import { Check, RefreshCw, Trash2 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { Check, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { JsonValue, JwtView, TokenView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -8,10 +8,9 @@ import { formatDate, sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
-import { toast } from '@/ui/toast';
 import { ValueTree } from '@/ui/ValueTree';
-import { keepFocus } from '../focus';
 import { Life } from '../Life';
+import { RefreshToken } from '../RefreshToken';
 import { sourceOf, titleOf } from '../words';
 import { removeTokens } from './state';
 import styles from './TokensTab.module.css';
@@ -20,23 +19,12 @@ import { TokenValues } from './TokenValues';
 const moment = (at: number) => formatDate(at, { dateStyle: 'medium', timeStyle: 'medium' });
 
 export function TokenPane({ token }: { token: TokenView }) {
-  const [busy, setBusy] = useState(false);
   // Lúc lấy đổi theo giá trị. Việc khác trong workspace không được che lại giá trị đang xem.
   const issue = `${token.id} ${token.obtainedAt}`;
   const { value: details, problem } = useLoaded(issue, () =>
     call('token.details', { id: token.id }),
   );
   const title = titleOf(token);
-  const refresh = async () => {
-    const returnFocus = keepFocus();
-    setBusy(true);
-    const renewed = await attempt(t('Chưa làm mới được token'), () =>
-      call('token.refresh', { id: token.id }),
-    );
-    setBusy(false);
-    returnFocus();
-    if (renewed) toast(t('Đã làm mới token'), { kind: 'ok' });
-  };
   const use = () =>
     void attempt(t('Chưa đổi được token'), () => call('token.use', { id: token.id }));
   return (
@@ -52,11 +40,7 @@ export function TokenPane({ token }: { token: TokenView }) {
             {t('Dùng token này')}
           </Button>
         )}
-        {token.canRefresh && (
-          <Button size="sm" icon={RefreshCw} busy={busy} onClick={() => void refresh()}>
-            {t('Làm mới')}
-          </Button>
-        )}
+        {token.canRefresh && <RefreshToken id={token.id} />}
         <Button size="sm" icon={Trash2} onClick={() => void removeTokens([token])}>
           {t('Xóa')}
         </Button>
