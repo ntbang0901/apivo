@@ -36,10 +36,8 @@ impl Dir {
             .dirs
             .into_iter()
             .map(|(name, dir)| {
-                let mut folder = dir.group.clone().unwrap_or_else(|| json!({}));
-                if field_of(&folder["info"], "name").is_empty() {
-                    folder["info"]["name"] = name.into();
-                }
+                let mut folder = object(dir.group.clone().unwrap_or_default());
+                set_missing_name(&mut folder, name);
                 let items = dir.items();
                 folder["items"] = items.into();
                 folder
@@ -55,6 +53,22 @@ impl Dir {
         requests.sort_by(order);
         folders.extend(requests);
         folders
+    }
+}
+
+/// Gán vào một `Value` không phải object thì `serde_json` dừng cả app.
+fn object(value: Value) -> Value {
+    match value {
+        Value::Object(_) => value,
+        _ => json!({}),
+    }
+}
+
+/// Đặt `info.name` cho phần tử chưa có tên.
+fn set_missing_name(document: &mut Value, name: String) {
+    if field_of(&document["info"], "name").is_empty() {
+        document["info"] = object(document["info"].take());
+        document["info"]["name"] = name.into();
     }
 }
 
@@ -109,9 +123,7 @@ pub(super) fn bru(name: &str, beside: &dyn Beside, bundle: &mut Bundle) -> Value
             (dir, "folder") => root.at(dir).group = Some(shape::group(&blocks)),
             (dir, stem) => {
                 let mut request = shape::request(&blocks);
-                if field_of(&request["info"], "name").is_empty() {
-                    request["info"]["name"] = stem.into();
-                }
+                set_missing_name(&mut request, stem.into());
                 root.at(dir).requests.push(request);
             }
         }
@@ -148,7 +160,7 @@ pub(super) fn yaml(top: &mut Value, beside: &dyn Beside, bundle: &mut Bundle) {
         match (dir, stem) {
             ("", "opencollection") => {}
             ("environments", stem) => {
-                let mut environment = document;
+                let mut environment = object(document);
                 if field_of(&environment, "name").is_empty() {
                     environment["name"] = stem.into();
                 }
@@ -163,9 +175,7 @@ pub(super) fn yaml(top: &mut Value, beside: &dyn Beside, bundle: &mut Bundle) {
                     continue;
                 }
                 let mut request = document;
-                if field_of(&request["info"], "name").is_empty() {
-                    request["info"]["name"] = stem.into();
-                }
+                set_missing_name(&mut request, stem.into());
                 root.at(dir).requests.push(request);
             }
         }

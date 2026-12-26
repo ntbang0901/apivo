@@ -69,6 +69,11 @@ impl Format for Bruno {
             }
             _ => {
                 let mut document: Value = yaml::parse(source.bytes)?;
+                if !document.is_object() {
+                    return Err(Unreadable::new(
+                        "file opencollection.yml phải có các mục như info, không phải một giá trị lẻ",
+                    ));
+                }
                 if document.get("items").is_none() {
                     folder::yaml(&mut document, beside, &mut bundle);
                 }
