@@ -96,7 +96,7 @@ impl Checks<'_> {
                 .get(index)
                 .and_then(|one| one.parse().ok())
                 .unwrap_or(1);
-            let source = "pm.response.json()";
+            let source = self.after.read_json();
             if number == 1 {
                 let value = self.after.json_value(source, &steps);
                 let value = self.after.as_text(&value);

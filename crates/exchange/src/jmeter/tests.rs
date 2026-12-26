@@ -117,7 +117,7 @@ fn extractors_and_assertions_become_scripts() {
     let bundle = read();
     let login = request(&bundle, &["Người mua", "Đăng nhập"]);
     let after = &login.scripts.after_response;
-    assert!(after.contains("pm.collectionVariables.set(\"token\", asText(pm.response.json()?.token) ?? \"KHÔNG_CÓ\");"), "{after}");
+    assert!(after.contains("pm.collectionVariables.set(\"token\", asText(readJson()?.token) ?? \"KHÔNG_CÓ\");"), "{after}");
     assert!(after.contains("pm.test(\"Mã 200\""), "{after}");
     assert!(after.contains("to.eql(\"200\")"), "{after}");
     let see = request(&bundle, &["Người mua", "Đơn hàng", "Xem đơn"]);

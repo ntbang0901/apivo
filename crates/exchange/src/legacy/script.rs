@@ -10,6 +10,15 @@ use super::paths::{JsonStep, XPath, XPathResult};
 const AS_TEXT: &str =
     "const asText = (value) => (typeof value === 'string' ? value : JSON.stringify(value));";
 
+/// Response không phải JSON thì coi như không tìm thấy gì, để phần sau của script vẫn chạy.
+const READ_JSON: &str = "function readJson() {
+  try {
+    return pm.response.json();
+  } catch {
+    return undefined;
+  }
+}";
+
 const JSON_PATH: &str = "function jsonPath(root, steps) {
   let found = [root];
   for (const [kind, name, test, want] of steps) {
@@ -107,6 +116,7 @@ const SHAPE: &str = "function shape(node) {
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Helper {
     AsText,
+    ReadJson,
     JsonPath,
     XPath,
     Shape,
@@ -149,6 +159,12 @@ impl Script {
     pub fn as_text(&mut self, value: &str) -> String {
         self.helpers.insert(Helper::AsText);
         format!("asText({value})")
+    }
+
+    /// Nguồn cho `json_value` và `json_all` khi response có thể không phải JSON.
+    pub fn read_json(&mut self) -> &'static str {
+        self.helpers.insert(Helper::ReadJson);
+        "readJson()"
     }
 
     pub fn wildcard(&mut self, pattern: &str) -> String {
@@ -220,6 +236,7 @@ impl Script {
         }
         let helpers = self.helpers.into_iter().map(|helper| match helper {
             Helper::AsText => AS_TEXT,
+            Helper::ReadJson => READ_JSON,
             Helper::JsonPath => JSON_PATH,
             Helper::XPath => XPATH,
             Helper::Shape => SHAPE,
