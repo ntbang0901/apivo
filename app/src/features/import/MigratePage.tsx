@@ -1,8 +1,10 @@
 import { File } from 'lucide-react';
 import type { ReactNode } from 'react';
+import type { OtherApp } from '@/engine/api';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
+import { FindHere } from './FindHere';
 import { pickFiles, pickFolder } from './InputStep';
 import styles from './MigratePage.module.css';
 import { Problem } from './Problem';
@@ -14,6 +16,10 @@ interface App {
   /** Lấy dữ liệu ra khỏi app đó thế nào. */
   steps: () => ReactNode[];
   folder?: boolean;
+  /** Tên định dạng, khi tên app không chứa nó. */
+  format?: string;
+  /** App cất dữ liệu ở chỗ mà phần ruột biết. */
+  here?: OtherApp;
 }
 
 const APPS: App[] = [
@@ -35,6 +41,7 @@ const APPS: App[] = [
       t('Mở Preferences, mục Data, bấm Export all data rồi chọn định dạng Insomnia v5.'),
       t('Chỉ cần một collection thì dùng Export trong menu của collection đó.'),
     ],
+    here: 'insomnia',
   },
   {
     name: 'Hoppscotch',
@@ -50,7 +57,9 @@ const APPS: App[] = [
         'Mở menu của từng collection, chọn Export. File nhận được có tên bắt đầu bằng thunder-collection.',
       ),
       t('Làm tương tự với từng môi trường ở mục Env.'),
+      t('Collection lưu trong dự án thì kéo thư mục thunder-tests vào cửa sổ này.'),
     ],
+    here: 'thunderClient',
   },
   {
     name: 'Bruno',
@@ -59,13 +68,26 @@ const APPS: App[] = [
       t('Giá trị của biến bí mật không nằm trong thư mục, nên phải nhập lại sau.'),
     ],
     folder: true,
+    here: 'bruno',
+  },
+  {
+    name: 'JetBrains HTTP Client, REST Client',
+    format: '.http',
+    steps: () => [
+      t(
+        'Chọn thư mục chứa các file .http hoặc .rest trong dự án, kể cả http-client.env.json. Không cần xuất.',
+      ),
+    ],
+    folder: true,
   },
 ];
 
 /** Hướng dẫn mang dữ liệu từ app khác sang. Chỉ kể những app mà s1post đọc được file. */
 export function MigratePage() {
   const { formats, reading, problem } = useImport();
-  const apps = APPS.filter(({ name }) => formats.some((format) => format.name.includes(name)));
+  const apps = APPS.filter((app) =>
+    formats.some((format) => format.name.includes(app.format ?? app.name)),
+  );
   if (!apps.length) return <EmptyState title={t('Chưa tải được danh sách app')} />;
   return (
     <>
@@ -76,7 +98,7 @@ export function MigratePage() {
       </p>
       {reading && <Reading />}
       {problem && <Problem problem={problem} />}
-      {apps.map(({ name, steps, folder }) => (
+      {apps.map(({ name, steps, folder, here }) => (
         <section key={name} aria-label={name} className={styles.app}>
           <h3 className={styles.name}>{name}</h3>
           <ul className={styles.steps}>
@@ -94,6 +116,7 @@ export function MigratePage() {
           >
             {folder ? t('Chọn thư mục') : t('Chọn file')}
           </Button>
+          {here && <FindHere app={here} name={name} />}
         </section>
       ))}
     </>

@@ -173,4 +173,23 @@ export const english: Dictionary = {
   'Lấy cả request đã ngừng dùng': 'Include deprecated requests',
   'Tên có thêm chữ {word}': '{word} is added to the name',
   'Tạo ví dụ từ các response trong đặc tả': 'Create examples from the responses in the spec',
+  'Chỉ lấy lời gọi API': 'API calls only',
+  'Bỏ ảnh, CSS, font và script của trang': "Leave out the page's images, CSS, fonts and scripts",
+  'Theo máy chủ': 'By host',
+  'Theo trang': 'By page',
+  'Giữ response làm ví dụ': 'Keep responses as examples',
+  'Collection lưu trong dự án thì kéo thư mục thunder-tests vào cửa sổ này.':
+    'For collections saved in a project, drag its thunder-tests folder onto this window.',
+  'Chọn thư mục chứa các file .http hoặc .rest trong dự án, kể cả http-client.env.json. Không cần xuất.':
+    'Choose the project folder with your .http or .rest files, including http-client.env.json. No export needed.',
+  'Tìm trên máy này': 'Look on this computer',
+  'Tìm trên máy này: {name}': 'Look on this computer: {name}',
+  'Chỉ đọc khi bạn bấm, và chỉ đọc trong:': 'Nothing is read until you click, and only in:',
+  'Chỉ đọc khi bạn bấm: thư mục dưới đây, rồi các thư mục collection Bruno đã mở.':
+    'Nothing is read until you click: the folder below, then the collection folders Bruno has opened.',
+  'Đang tìm…': 'Searching…',
+  'Không thấy dữ liệu của {name} ở những thư mục trên.': 'No {name} data in the folders above.',
+  'Sửa lúc {when}': 'Changed {when}',
+  'Xem trước': 'Preview',
+  'Xem trước {path}': 'Preview {path}',
 };

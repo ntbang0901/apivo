@@ -37,4 +37,18 @@ export const optionTexts: OptionTexts = {
   examples: {
     title: () => t('Tạo ví dụ từ các response trong đặc tả'),
   },
+  apiOnly: {
+    title: () => t('Chỉ lấy lời gọi API'),
+    hint: () => t('Bỏ ảnh, CSS, font và script của trang'),
+  },
+  groupBy: {
+    title: () => t('Chia folder'),
+    values: {
+      host: () => t('Theo máy chủ'),
+      page: () => t('Theo trang'),
+    },
+  },
+  responses: {
+    title: () => t('Giữ response làm ví dụ'),
+  },
 };

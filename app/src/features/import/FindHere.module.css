@@ -1,0 +1,64 @@
+.find {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.where {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.find > :not(button, .where) {
+  grid-column: 1 / -1;
+}
+
+.folders,
+.places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folders code {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.wait {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-2);
+}
+
+.place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.place + .place {
+  margin-top: 4px;
+}
+
+.path {
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  grid-row: 2;
+  color: var(--text-2);
+}
+
+.place button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
