@@ -70,4 +70,29 @@ export const english: Dictionary = {
   'Vẫn gửi body': 'Send the body anyway',
   '{method} thường không có body, nên body này sẽ không được gửi.':
     "{method} usually has no body, so this body won't be sent.",
+  'Địa chỉ': 'Address',
+  Mẫu: 'Examples',
+  'Chưa mở được bản gốc': "Couldn't open the original",
+  '“{name}” đang có thay đổi khác chưa lưu ở phần này':
+    '“{name}” has other unsaved changes in this part',
+  'Lưu bản gốc trước rồi chọn lại. Chữ vừa gõ vẫn còn ở request kia.':
+    'Save the original first, then choose again. What you typed is still in the other request.',
+  'Chưa đọc được bản gốc': "Couldn't read the original",
+  'Đã dùng lại “{part}” của bản gốc': 'Now using “{part}” from the original',
+  'Dùng lại “{part}” của bản gốc': 'Use “{part}” from the original',
+  'Viết riêng ở đây, không theo “{name}”': 'Written here, not following “{name}”',
+  'Dùng lại bản gốc': 'Use the original',
+  'Theo “{name}”': 'Follows “{name}”',
+  'Sửa riêng ở đây': 'Only here',
+  '{parts} đang theo “{name}”. Sửa ở đâu?': '{parts}: from “{name}”. Edit where?',
+  'Sửa bản gốc ({count} bản theo)': 'The original ({count} {count:copy|copies})',
+  'Đang viết riêng': 'Written here',
+  '{count} bản theo request này': '{count} {count:copy follows|copies follow} this request',
+  'Đổi ở đây là đổi cả ở': 'Changes here also apply to',
+  'Tìm bản gốc khác…': 'Find another original…',
+  'Không còn thấy bản gốc mà request này theo.': "Can't find the original this request follows.",
+  'Phần viết riêng vẫn còn: {parts}. Các phần khác đang trống.':
+    'Still here: {parts}. The other parts are empty.',
+  'Request này không có phần nào viết riêng, nên đang trống.':
+    'Nothing was written here, so this request is empty.',
 };

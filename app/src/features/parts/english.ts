@@ -290,4 +290,19 @@ export const english: Dictionary = {
   'Viết tài liệu': 'Write docs',
   'Ghi lại API này dùng để làm gì và cần lưu ý điều gì.':
     'Note what this API is for and what to watch out for.',
+  'Mở bản gốc': 'Open original',
+  'Theo request khác…': 'Follow another request…',
+  'Tách thành request riêng': 'Detach into its own request',
+  'Chưa đổi được bản gốc': "Couldn't change the original",
+  '“{name}” giờ theo “{origin}”': '“{name}” now follows “{origin}”',
+  'Chưa tách được': "Couldn't detach",
+  '“{name}” đã thành request riêng': '“{name}” is now its own request',
+  'Chọn bản gốc cho “{name}”': 'Choose an original for “{name}”',
+  'Phần viết riêng của request này được giữ nguyên, phần còn lại theo bản gốc.':
+    'The parts written here stay as they are. Everything else follows the original.',
+  'Theo request này': 'Follow this request',
+  'Tìm theo tên hoặc URL': 'Search by name or URL',
+  'Bản gốc': 'Original',
+  'Không có request nào khớp': 'No matching requests',
+  'Còn nữa, gõ vài chữ để tìm': 'There are more. Type to search',
 };

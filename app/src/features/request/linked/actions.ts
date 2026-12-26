@@ -1,0 +1,36 @@
+import type { LinkPart } from '@/engine/api';
+import { attempt } from '@/features/parts/items';
+import { undoable } from '@/features/parts/undo';
+import { t } from '@/i18n';
+import { docOf } from '@/state/docs';
+import { editOrigin, followAgain } from '@/state/linked';
+import { showSection } from '@/state/sections';
+import { openItem } from '@/state/tabs';
+import { nodeOf } from '@/state/tree';
+import { toast } from '@/ui/toast';
+import { partName } from './parts';
+
+const originOf = (id: string) => {
+  const doc = docOf(id)?.doc;
+  return doc?.kind === 'request' ? nodeOf(doc.link?.to) : undefined;
+};
+
+/** Mang chữ vừa gõ sang bản gốc rồi mở nó ra, để người dùng xem lại và lưu. */
+export async function editThere(id: string, parts: LinkPart[], section: string): Promise<void> {
+  const origin = originOf(id);
+  if (!origin) return;
+  const moved = await attempt(t('Chưa mở được bản gốc'), () => editOrigin(id, parts));
+  if (moved === null) return;
+  showSection('request', origin.id, section);
+  openItem(origin.id);
+  if (moved) return;
+  toast(t('“{name}” đang có thay đổi khác chưa lưu ở phần này', { name: origin.name }), {
+    kind: 'warn',
+    description: t('Lưu bản gốc trước rồi chọn lại. Chữ vừa gõ vẫn còn ở request kia.'),
+  });
+}
+
+export async function reuse(id: string, part: LinkPart): Promise<void> {
+  const undo = await attempt(t('Chưa đọc được bản gốc'), () => followAgain(id, [part]));
+  if (undo) undoable(t('Đã dùng lại “{part}” của bản gốc', { part: partName(part) }), undo);
+}

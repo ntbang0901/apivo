@@ -61,4 +61,6 @@ export const english: Dictionary = {
   'Thứ tự các collection': 'Collection order',
   'Tự sắp': 'Manual',
   'Mới dùng trước': 'Recently used first',
+  'Dán thành liên kết': 'Paste as link',
+  'Đã dán {count} bản theo bản gốc': 'Pasted {count} linked {count:copy|copies}',
 };

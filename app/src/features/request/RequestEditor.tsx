@@ -3,6 +3,7 @@ import { layoutStorage } from '@/shell/areas';
 import { useSettings } from '@/state/settings';
 import { Divider } from '@/ui/Divider';
 import { ResponsePane } from '../response/ResponsePane';
+import { LostOrigin } from './linked/LostOrigin';
 import styles from './RequestEditor.module.css';
 import { RequestHeader } from './RequestHeader';
 import { RequestSections } from './RequestSections';
@@ -13,6 +14,7 @@ export function RequestEditor({ id }: { id: string }) {
   const layout = useSettings((settings) => settings.requestLayout);
   return (
     <div className={styles.editor}>
+      <LostOrigin id={id} />
       <RequestHeader id={id} />
       <UrlBar id={id} />
       <Halves key={layout} id={id} across={layout === 'columns'} />

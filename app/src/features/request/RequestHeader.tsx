@@ -9,6 +9,7 @@ import { openItem } from '@/state/tabs';
 import { pathTo, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
+import { LinkChip } from './linked/LinkChip';
 import styles from './RequestHeader.module.css';
 
 /** Đường dẫn trong cây, tên sửa được tại chỗ, và nút lưu. */
@@ -32,6 +33,7 @@ export function RequestHeader({ id }: { id: string }) {
           </span>
         ))}
         <Name value={shownName(open)} onChange={(name) => editDoc<'request'>(id, { name })} />
+        <LinkChip id={id} />
       </nav>
       <Button
         size="sm"

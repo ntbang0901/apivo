@@ -49,14 +49,21 @@ export async function copyInto(ids: string[], place: Spot): Promise<void> {
       copies.push((await call('item.insert', { tree, place: spot })).id);
     }
   });
-  copies.forEach((id) => {
-    revealItem(id);
-  });
-  if (!copies.length) return;
-  const title = t('Đã chép {count} mục', { count: copies.length });
-  undoable(title, () =>
-    attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids: copies })),
+  added(copies, t('Đã chép {count} mục', { count: copies.length }));
+}
+
+export async function linkInto(ids: string[], place: Spot): Promise<void> {
+  const linked = await attempt(t('Chưa dán được'), () =>
+    call('item.link', { ids: outermost(ids), place }),
   );
+  const count = linked?.ids.length ?? 0;
+  added(linked?.ids ?? [], t('Đã dán {count} bản theo bản gốc', { count }));
+}
+
+function added(ids: string[], title: string): void {
+  if (!ids.length) return;
+  for (const id of ids) revealItem(id);
+  undoable(title, () => attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids })));
 }
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];

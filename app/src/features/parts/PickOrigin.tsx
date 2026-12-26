@@ -1,0 +1,74 @@
+import { useId, useMemo, useState } from 'react';
+import type { TreeNode } from '@/engine/api';
+import { t } from '@/i18n';
+import { score } from '@/search/match';
+import { follows } from '@/state/linked';
+import { pathTo, useTree } from '@/state/tree';
+import { Dialog } from '@/ui/Dialog';
+import { openDialog } from '@/ui/dialogs';
+import { MethodLabel } from '@/ui/Labels';
+import { SearchField } from '@/ui/TextField';
+import styles from './PickOrigin.module.css';
+
+/** Quá chừng này dòng thì gõ để tìm nhanh hơn là cuộn. */
+const SHOWN = 100;
+
+/** Hỏi request nào sẽ làm bản gốc của `node`. */
+export const pickOrigin = (node: TreeNode): Promise<string | undefined> =>
+  openDialog<string>((close) => <PickOrigin node={node} close={close} />);
+
+function PickOrigin({ node, close }: { node: TreeNode; close: (id?: string) => void }) {
+  const nodes = useTree((state) => state.nodes);
+  const [query, setQuery] = useState('');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const group = useId();
+  const found = useMemo(() => {
+    const trail = (id: string) =>
+      pathTo(id, nodes)
+        .slice(0, -1)
+        .map(({ name }) => name)
+        .join(' › ');
+    // Bản nào đang theo chính request này mà làm gốc của nó thì thành một vòng.
+    const all = Object.values(nodes).filter(
+      (one) => one.kind === 'request' && !one.problem && !follows(one.id, node.id),
+    );
+    if (!query.trim()) return all.slice(0, SHOWN).map((one) => ({ one, trail: trail(one.id) }));
+    return all
+      .map((one) => ({ one, trail: trail(one.id) }))
+      .map((row) => ({ ...row, points: score(query, row.one.name, `${row.trail} ${row.one.url}`) }))
+      .filter(({ points }) => points > 0)
+      .toSorted((a, b) => b.points - a.points)
+      .slice(0, SHOWN);
+  }, [nodes, node.id, query]);
+  return (
+    <Dialog
+      title={t('Chọn bản gốc cho “{name}”', { name: node.name })}
+      description={t('Phần viết riêng của request này được giữ nguyên, phần còn lại theo bản gốc.')}
+      size="md"
+      submitLabel={t('Theo request này')}
+      submitDisabled={!chosen}
+      onClose={() => close()}
+      onSubmit={() => chosen && close(chosen)}
+    >
+      <SearchField label={t('Tìm theo tên hoặc URL')} value={query} onChange={setQuery} />
+      <div role="radiogroup" aria-label={t('Bản gốc')} className={styles.list}>
+        {found.map(({ one, trail }) => (
+          <label key={one.id} className={styles.row}>
+            <input
+              type="radio"
+              className="sr-only"
+              name={group}
+              checked={chosen === one.id}
+              onChange={() => setChosen(one.id)}
+            />
+            <MethodLabel method={one.method ?? 'GET'} short column />
+            <span className={styles.name}>{one.name}</span>
+            <span className={styles.trail}>{trail}</span>
+          </label>
+        ))}
+        {found.length === 0 && <p className={styles.none}>{t('Không có request nào khớp')}</p>}
+        {found.length === SHOWN && <p className={styles.none}>{t('Còn nữa, gõ vài chữ để tìm')}</p>}
+      </div>
+    </Dialog>
+  );
+}

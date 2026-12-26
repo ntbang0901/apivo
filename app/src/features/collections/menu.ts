@@ -8,6 +8,7 @@ import {
   FolderInput,
   FolderOpen,
   FolderPlus,
+  Link2,
   PanelRight,
   PencilLine,
   Plus,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { TreeNode } from '@/engine/api';
 import { revealFile } from '@/features/parts/items';
+import { linkMenu } from '@/features/parts/linked';
 import { t } from '@/i18n';
 import { itemMenu, runCommand } from '@/shell/registry';
 import { saveAs } from '@/shell/saving';
@@ -26,7 +28,7 @@ import { nodeOf } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { addFolder, addRequest, duplicate, sortChildren } from './actions';
 import type { Chosen } from './chosen';
-import { canPaste, copyItems, paste } from './clipboard';
+import { canPaste, copyItems, paste, pasteLinked } from './clipboard';
 import { duplicateDrafts, removeDrafts } from './drafts';
 import { duplicateExamples, sortExamples } from './examples';
 import { removeChosen } from './useTreeKeys';
@@ -101,6 +103,13 @@ function itemsMenu(chosen: Chosen): MenuEntry[] {
       disabled: !canPaste(id),
       onSelect: () => void paste(id),
     },
+    isOne && {
+      label: t('Dán thành liên kết'),
+      icon: Link2,
+      disabled: !canPaste(id),
+      onSelect: () => void pasteLinked(id),
+    },
+    isOne && first.link && { label: t('Bản gốc'), icon: Link2, items: linkMenu(first) },
     isOne && sort(first),
     isOne && {
       label: t('Mở thư mục chứa file'),

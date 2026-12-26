@@ -1,11 +1,12 @@
 import { create } from 'zustand';
-import type { Doc, JsonValue, Kind, RequestDoc, Spot } from '@/engine/api';
+import type { Doc, JsonValue, Kind, LinkPart, RequestDoc, Spot } from '@/engine/api';
 import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { blankRequest, type DocOf } from './blank';
 import { equal } from './equal';
 import { onEngine } from './events';
 import { writeLater } from './later';
+import { claimChanges, claimTyped, rebase } from './requestParts';
 import { nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
@@ -21,6 +22,8 @@ export interface OpenDoc {
   outside: 'changed' | 'removed' | null;
   /** Lúc bắt đầu viết, chỉ có ở request chưa lưu. */
   at?: number;
+  /** Các phần mà người dùng đã chọn viết riêng, chỉ có ở request theo một bản gốc. */
+  kept?: LinkPart[];
 }
 
 interface DocsState {
@@ -101,8 +104,9 @@ export function editDoc<K extends Kind>(
   const open = docOf(id);
   if (!open) return;
   const patch = typeof change === 'function' ? change(open.doc as DocOf<K>) : change;
-  const doc = { ...open.doc, ...patch } as Doc;
-  if (equal(doc, open.doc)) return;
+  const next = { ...open.doc, ...patch } as Doc;
+  if (equal(next, open.doc)) return;
+  const doc = claimTyped(open.doc, next, open.saved?.doc, open.kept ?? []);
   put({ ...open, doc, dirty: !equal(doc, open.saved?.doc) });
   keep(id);
 }
@@ -135,7 +139,7 @@ export async function saveDoc(id: string, force = false): Promise<SaveResult> {
 function settle(id: string, doc: Doc, revision: string): void {
   const now = docOf(id);
   if (!now) return;
-  put({ ...now, saved: { doc, revision }, dirty: !equal(now.doc, doc), outside: null });
+  put({ ...now, saved: { doc, revision }, dirty: !equal(now.doc, doc), outside: null, kept: [] });
   keep(id);
 }
 
@@ -169,7 +173,7 @@ export async function renameItem(id: string, name: string): Promise<void> {
     const { revision } = await call('item.rename', { id, name });
     const open = docOf(id);
     if (!open?.saved) return;
-    const named = (doc: Doc) => ({ ...doc, name }) as Doc;
+    const named = (doc: Doc) => claimChanges(doc, { ...doc, name } as Doc);
     put({ ...open, doc: named(open.doc), saved: { doc: named(open.saved.doc), revision } });
     keep(id);
   } finally {
@@ -185,7 +189,7 @@ export async function amendItem<K extends Kind>(
   id: string,
   change: (doc: DocOf<K>) => DocOf<K>,
 ): Promise<void> {
-  const amend = (doc: Doc) => change(doc as DocOf<K>) as Doc;
+  const amend = (doc: Doc) => claimChanges(doc, change(doc as DocOf<K>) as Doc);
   saving.add(id);
   try {
     const old = await call('item.read', { id });
@@ -217,11 +221,13 @@ async function follow(ids: string[]): Promise<void> {
 function meet(id: string, fresh: { doc: Doc; revision: string }): void {
   const now = docOf(id);
   if (!now?.saved || now.saved.revision === fresh.revision) return;
-  if (now.dirty && !equal(now.doc, fresh.doc)) {
+  const doc =
+    now.dirty && !equal(now.doc, fresh.doc) ? rebase(now.doc, now.saved.doc, fresh.doc) : fresh.doc;
+  if (!doc) {
     put({ ...now, outside: 'changed' });
     return;
   }
-  put({ ...now, doc: fresh.doc, saved: fresh, dirty: false, outside: null });
+  put({ ...now, doc, saved: fresh, dirty: !equal(doc, fresh.doc), outside: null });
   keep(id);
 }
 
