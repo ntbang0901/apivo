@@ -235,10 +235,15 @@ fn auth(found: &Blocks, mode: &str) -> Value {
                 "url" | "query" => json!({ "query": get("token_query_key") }),
                 _ => json!({ "header": get("token_header_prefix") }),
             };
+            let extra = found
+                .0
+                .iter()
+                .any(|block| block.name.starts_with("auth:oauth2:additional_params:"));
             json!({
                 "type": "oauth2",
                 "flow": flow,
                 "accessTokenUrl": get("access_token_url"),
+                "refreshTokenUrl": get("refresh_token_url"),
                 "authorizationUrl": get("authorization_url"),
                 "callbackUrl": get("callback_url"),
                 "scope": get("scope"),
@@ -251,6 +256,7 @@ fn auth(found: &Blocks, mode: &str) -> Value {
                 "resourceOwner": { "username": get("username"), "password": get("password") },
                 "pkce": { "disabled": get("pkce") != "true" },
                 "tokenConfig": { "placement": placement },
+                "additionalParameters": extra,
             })
         }
         mode => {

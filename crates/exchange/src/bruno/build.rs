@@ -15,7 +15,7 @@ pub(super) struct Build<'a> {
     pub bundle: &'a mut Bundle,
     /// Biến của collection: folder của s1post không có biến riêng.
     pub variables: Vec<VariableDoc>,
-    /// Tên các biến được viết dạng `{{process.env.TÊN}}`.
+    /// Tên các biến môi trường mà script đọc.
     pub from_process: Vec<String>,
 }
 
@@ -161,8 +161,11 @@ impl Build<'_> {
         foreign::folder(doc, self.items(list_of(item, "items"), at))
     }
 
-    fn scripts(&mut self, defaults: &Value, at: &str) -> Scripts {
+    pub(super) fn scripts(&mut self, defaults: &Value, at: &str) -> Scripts {
         let mut scripts = request::scripts(defaults);
+        for code in [&scripts.before_request, &scripts.after_response] {
+            process_names(code, &mut self.from_process);
+        }
         translate_scripts(&mut scripts, Dialect::Bruno, at, self.bundle);
         request::add_actions(defaults, &mut scripts);
         scripts
@@ -212,4 +215,23 @@ impl Build<'_> {
             );
         }
     }
+}
+
+/// Tên trong `bru.getProcessEnv('TÊN')` và `process.env.TÊN` của một script.
+fn process_names(code: &str, found: &mut Vec<String>) {
+    for (start, _) in code.match_indices("getProcessEnv(") {
+        let inside = code[start + "getProcessEnv(".len()..].trim_start();
+        let Some(quote) = inside.chars().next().filter(|c| "'\"`".contains(*c)) else {
+            continue;
+        };
+        if let Some((name, _)) = inside[1..].split_once(quote) {
+            found.push(name.to_owned());
+        }
+    }
+    for (start, word) in code.match_indices("process.env.") {
+        let rest = &code[start + word.len()..];
+        let end = rest.find(|c: char| !c.is_alphanumeric() && c != '_');
+        found.push(rest[..end.unwrap_or(rest.len())].to_owned());
+    }
+    found.retain(|name| !name.is_empty() && !name.contains("${"));
 }

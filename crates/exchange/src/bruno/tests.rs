@@ -317,3 +317,63 @@ fn single_bru_files_are_recognized() {
     assert_eq!(environment.environments[0].name, "Thu");
     assert!(environment.collections.is_empty());
 }
+
+/// Script đọc biến môi trường thì giá trị lấy từ file `.env`, và thiếu thì phải nói tên biến.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_script_reading_the_process_environment_finds_the_value() {
+    let server = Server::start();
+    let source = format!(
+        "meta {{\n  name: A\n}}\n\nget {{\n  url: {}\n}}\n\n\
+         headers {{\n  X-Key: {{{{khoa}}}}\n}}\n\n\
+         script:pre-request {{\n  bru.setVar('khoa', bru.getProcessEnv('KHOA_KHO') + process.env.DUOI);\n  \
+         bru.setVar('b', process.env['THIEU'] || bru.getProcessEnv(\"KHONG_CO\"));\n}}\n",
+        server.url("/x")
+    );
+    let source: &'static str = source.leak();
+    let files = Files::new(&[
+        ("bruno.json", r#"{"version":"1","name":"K"}"#),
+        ("a.bru", source),
+        (".env", "KHOA_KHO=bi-mat-script-52\nDUOI=-het\n"),
+    ]);
+    let bundle = files.read("bruno.json", "bruno.json").unwrap();
+    assert!(!written(&bundle).contains("bi-mat-script-52"));
+    assert!(run(&bundle, &server).await.is_empty());
+    assert_eq!(
+        server.requests()[0].header("X-Key"),
+        Some("bi-mat-script-52-het")
+    );
+    let notes = notes(&bundle).join("\n");
+    assert!(
+        notes.contains("KHONG_CO không có trong file .env"),
+        "{notes}"
+    );
+}
+
+#[test]
+fn oauth_keeps_where_the_token_goes_and_says_what_it_drops() {
+    let bru = "meta {\n  name: A\n}\n\nget {\n  url: https://a.test\n  auth: oauth2\n}\n\n\
+        auth:oauth2 {\n  grant_type: client_credentials\n  refresh_token_url: https://a.test/refresh\n  \
+        token_placement: url\n  token_query_key: access_token\n}\n\n\
+        auth:oauth2:additional_params:access_token_req:body {\n  audience: kho\n}\n";
+    let export = json!({ "version": "1", "name": "K", "items": [
+        { "name": "A", "type": "http-request", "request": { "method": "GET", "url": "https://a.test",
+          "auth": { "mode": "oauth2", "oauth2": {
+              "grantType": "client_credentials", "refreshTokenUrl": "https://a.test/refresh",
+              "tokenPlacement": "url", "tokenQueryKey": "access_token",
+              "additionalParameters": { "token": [{ "name": "audience", "value": "kho" }] },
+          } } } },
+    ]})
+    .to_string();
+    for (name, text) in [("a.bru", bru), ("a.json", &export)] {
+        let bundle = read(name, text.as_bytes()).unwrap();
+        let auth = request_auth(&bundle, "A");
+        assert_eq!(auth["refreshTokenUrl"], "https://a.test/refresh", "{name}");
+        assert_eq!(auth["addTokenTo"], "queryParams", "{name}");
+        assert!(
+            notes(&bundle)
+                .join("\n")
+                .contains("tham số thêm của OAuth 2.0"),
+            "{name}"
+        );
+    }
+}

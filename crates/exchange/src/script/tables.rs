@@ -111,6 +111,13 @@ const BRUNO: Rules = &[
     ("bru.getFolderVar(", To::Name("pm.variables.get")),
     ("bru.getRequestVar(", To::Name("pm.variables.get")),
     ("bru.getProcessEnv(", To::Name("pm.variables.get")),
+    (
+        "process.env",
+        To::Keyed {
+            whole: "pm.variables.toObject()",
+            keyed: "pm.variables.get($1)",
+        },
+    ),
     ("bru.getGlobalEnvVar(", To::Name("pm.globals.get")),
     ("bru.setGlobalEnvVar(", To::Name("pm.globals.set")),
     ("bru.hasGlobalEnvVar(", To::Name("pm.globals.has")),

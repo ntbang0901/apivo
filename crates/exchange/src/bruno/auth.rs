@@ -78,7 +78,15 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
                 ("realm", get("realm")),
             ],
         ),
-        "oauth2" => oauth2(inner),
+        "oauth2" => {
+            if has_extras(&inner["additionalParameters"]) {
+                bundle.note(
+                    at,
+                    "tham số thêm của OAuth 2.0 chưa chuyển được, hãy điền lại ở tab Xác thực",
+                );
+            }
+            oauth2(inner)
+        }
         other => {
             bundle.note(
                 at,
@@ -88,6 +96,16 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
         }
     };
     Some(found)
+}
+
+/// File `.bru` chỉ cho biết có hay không, file YAML và JSON thì liệt kê theo từng lượt gọi.
+fn has_extras(value: &Value) -> bool {
+    match value {
+        Value::Bool(found) => *found,
+        Value::Array(list) => !list.is_empty(),
+        Value::Object(map) => map.values().any(has_extras),
+        _ => false,
+    }
 }
 
 fn oauth2(value: &Value) -> AuthDoc {

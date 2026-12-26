@@ -135,10 +135,15 @@ fn auth(auth: &Value) -> Value {
                 "password" => "resource_owner_password_credentials".to_owned(),
                 flow => flow.to_owned(),
             };
+            let placement = match get("tokenPlacement").as_str() {
+                "url" | "query" => json!({ "query": get("tokenQueryKey") }),
+                _ => json!({ "header": get("tokenHeaderPrefix") }),
+            };
             json!({
                 "type": "oauth2",
                 "flow": flow,
                 "accessTokenUrl": get("accessTokenUrl"),
+                "refreshTokenUrl": get("refreshTokenUrl"),
                 "authorizationUrl": get("authorizationUrl"),
                 "callbackUrl": get("callbackUrl"),
                 "scope": get("scope"),
@@ -150,6 +155,8 @@ fn auth(auth: &Value) -> Value {
                 },
                 "resourceOwner": { "username": get("username"), "password": get("password") },
                 "pkce": { "disabled": auth["oauth2"]["pkce"] != Value::Bool(true) },
+                "tokenConfig": { "placement": placement },
+                "additionalParameters": auth["oauth2"]["additionalParameters"].clone(),
             })
         }
         mode => {

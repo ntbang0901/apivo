@@ -8,7 +8,7 @@ use super::{assert, auth, build::Build};
 use crate::{
     Bundle,
     foreign::{self, field_of, list_of, quote},
-    script::{Dialect, translate_expression, translate_scripts, with_helpers},
+    script::{Dialect, translate_expression, with_helpers},
 };
 
 /// `None` khi đây không phải request HTTP hay GraphQL.
@@ -51,9 +51,7 @@ pub(super) fn read(item: &Value, at: &str, build: &mut Build) -> Option<RequestD
         .map(text)
         .filter(|tag| !tag.is_empty())
         .collect();
-    doc.scripts = scripts(runtime);
-    translate_scripts(&mut doc.scripts, Dialect::Bruno, at, build.bundle);
-    add_actions(runtime, &mut doc.scripts);
+    doc.scripts = build.scripts(runtime, at);
     add_variables(runtime, &mut doc.scripts);
     assert::add(
         list_of(runtime, "assertions"),
