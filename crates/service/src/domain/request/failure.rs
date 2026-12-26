@@ -1,7 +1,7 @@
 //! Vì sao không nhận được response, và người dùng nên làm gì tiếp.
 
 use s1post_http::{HttpError, SendError};
-use s1post_runner::{LOGIN_NEEDED, NO_KEYS, NO_TOKEN, Redactor};
+use s1post_runner::{Delivery, LOGIN_NEEDED, NO_KEYS, NO_TOKEN, Redactor, Source};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -74,8 +74,41 @@ pub struct BarredView {
     pub redirected: bool,
 }
 
+/// Những lần giá trị trong két bị giữ lại khi gửi một request, kể cả ở bước lấy token và ở request do
+/// script gửi. Giống hệt nhau thì chỉ ghi một lần.
+#[derive(Clone, Default)]
+pub(crate) struct Barred(Vec<(Source, BarredView)>);
+
+impl Barred {
+    pub fn hear(&mut self, source: Source, result: &Delivery) {
+        if let Err(error) = result
+            && let Some(view) = BarredView::of(error)
+            && !self.0.contains(&(source, view.clone()))
+        {
+            self.0.push((source, view));
+        }
+    }
+
+    pub fn views(&self) -> Vec<BarredView> {
+        let mut views: Vec<BarredView> = vec![];
+        for (_, view) in &self.0 {
+            if !views.contains(view) {
+                views.push(view.clone());
+            }
+        }
+        views
+    }
+
+    /// Lần gần nhất ở bước lấy token.
+    pub fn at_login(&self) -> Option<&BarredView> {
+        let mut found = self.0.iter().rev();
+        let (_, view) = found.find(|(source, _)| *source == Source::Token)?;
+        Some(view)
+    }
+}
+
 impl BarredView {
-    pub fn of(error: &SendError) -> Option<Self> {
+    fn of(error: &SendError) -> Option<Self> {
         let HttpError::Barred(barred) = &error.error else {
             return None;
         };

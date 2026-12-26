@@ -8,15 +8,14 @@ use std::{
 
 use s1post_core::{Scopes, value_to_text};
 use s1post_runner::{
-    Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Redactor, Reveal, Source,
-    TestReport,
+    Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Redactor, Reveal, TestReport,
 };
 use s1post_script::TestStatus;
 use s1post_store::new_id;
 use serde_json::Value;
 
 use super::{
-    failure::{BarredView, Failure, FailureKind},
+    failure::{Barred, Failure},
     owner::{self, Owners},
     plan::Plan,
     report::{HopView, ScriptProblem, SendReport, SendState, TestView},
@@ -48,8 +47,7 @@ pub(crate) struct Recorder {
     target: String,
     environment: Option<String>,
     last: Mutex<Option<Arc<ItemReport>>>,
-    /// Những lần giá trị trong két bị giữ lại, kể cả với request do script gửi và bước lấy token.
-    barred: Mutex<Vec<(Source, BarredView)>>,
+    barred: Mutex<Barred>,
     /// Những lượt đi ra mạng của chính request.
     own: Mutex<Vec<Delivery>>,
     /// Các dòng console đã ghi, kèm sự kiện gốc để che lại khi biết thêm bí mật.
@@ -112,20 +110,7 @@ impl Recorder {
             },
         };
         let mut report = report.without(&vaulted);
-        let mut barred = lock(&self.barred).clone();
-        if let Some(error) = &mut report.error
-            && error.kind == FailureKind::Token
-            && let Some((_, found)) = barred.iter().rfind(|(source, _)| *source == Source::Token)
-        {
-            error.bar(found.clone());
-        }
-        let mut seen = vec![];
-        barred.retain(|(_, one)| {
-            let is_new = !seen.contains(one);
-            seen.extend(is_new.then(|| one.clone()));
-            is_new
-        });
-        report.barred = barred.into_iter().map(|(_, one)| one).collect();
+        report.bar(&lock(&self.barred));
         report
     }
 
@@ -265,28 +250,12 @@ impl Listener for Recorder {
 
     fn on(&self, event: &Event) {
         let mut knows_all = true;
-        if let Event::Traffic {
-            source: Source::Request | Source::Nested,
-            item,
-            result: Ok(exchange),
-        } = event
-            && let Ok(space) = self.ctx.space()
-        {
-            space
-                .latest
-                .put(&item.id, self.environment.as_deref(), exchange);
+        if let Ok(space) = self.ctx.space() {
+            space.latest.hear(event, self.environment.as_deref());
         }
         if let Event::Traffic { source, result, .. } = event {
             knows_all = self.learn_traffic(result);
-            if let Err(error) = result
-                && let Some(barred) = BarredView::of(error)
-            {
-                let mut found = lock(&self.barred);
-                let barred = (*source, barred);
-                if !found.contains(&barred) {
-                    found.push(barred);
-                }
-            }
+            lock(&self.barred).hear(*source, result);
             if TrafficSource::from(*source).is_own() {
                 lock(&self.own).push(result.clone());
             }

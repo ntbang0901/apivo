@@ -59,6 +59,8 @@ const LAUNCH_SERVICES =
 /** Một app chạy ngầm: không có biểu tượng ở Dock và không giành cửa sổ với người đang dùng máy. */
 async function makeBundle(folder: string): Promise<string> {
   const bundle = join(folder, 's1post thử.app');
+  // Chép đè lên file vừa chạy thì macOS vẫn nhớ chữ ký của bản cũ và lúc được lúc không chịu mở.
+  await rm(bundle, { recursive: true, force: true });
   const info = join(bundle, 'Contents/Info.plist');
   await mkdir(join(bundle, 'Contents/MacOS'), { recursive: true });
   const inside = join(bundle, 'Contents/MacOS/s1post-app');

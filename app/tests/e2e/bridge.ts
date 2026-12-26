@@ -1,12 +1,15 @@
 import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Api } from '../../src/engine/api';
 
 const root = join(import.meta.dirname, '../..');
 const program = process.env.S1POST_BRIDGE_BIN ?? join(root, '../target/debug/s1post-bridge');
+
+/** Dòng lệnh build cùng lượt với phần ruột. */
+export const commandLine = join(dirname(program), 's1post');
 
 /** Phần ruột thật, chạy với thư mục dữ liệu riêng của từng test. */
 export interface Bridge {

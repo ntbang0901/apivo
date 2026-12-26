@@ -88,6 +88,7 @@ export const en: Dictionary = {
   'Về cỡ gốc': 'Reset zoom',
   'Tạo workspace': 'Create workspace',
   'Mở thư mục': 'Open folder',
+  'Chuyển từ Postman…': 'Move from Postman…',
   'Đọc lại mọi file của workspace': 'Reload every file in the workspace',
   'Đóng workspace': 'Close workspace',
   'Chọn thư mục': 'Choose a folder',
@@ -259,6 +260,9 @@ export const en: Dictionary = {
   'Học thử': 'Playground',
   'Bảy bài ngắn, gửi được ngay, không cần khóa. Gửi tới jsonplaceholder.typicode.com, dummyjson.com và api.open-meteo.com.':
     'Seven short lessons you can send right away, no key needed. Sends to jsonplaceholder.typicode.com, dummyjson.com and api.open-meteo.com.',
+  'Từ app khác': 'Another app',
+  'Tạo xong thì mở luôn chỗ đưa dữ liệu của app cũ vào workspace này.':
+    'Once created, goes straight to bringing data from your old app into this workspace.',
   'Từ Git': 'From Git',
   'Lấy một repo về bằng Git và tài khoản Git có sẵn trên máy này.':
     'Clone a repository with the Git and Git account already on this computer.',

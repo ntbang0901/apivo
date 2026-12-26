@@ -2,11 +2,11 @@
 
 pub(crate) mod certificate;
 mod embedded;
-mod failure;
+pub(crate) mod failure;
 pub(crate) mod latest;
 pub(crate) mod owner;
 pub(crate) mod plan;
-mod questions;
+pub(crate) mod questions;
 pub(crate) mod quiet;
 pub(crate) mod recorder;
 pub(crate) mod report;
@@ -27,7 +27,7 @@ use crate::{
     ctx::Ctx,
     domain::{
         history,
-        vault::{self, QuietVault, RunVault},
+        vault::{self, QuietVault, RunVault, VaultReplies},
     },
     network,
     route::Route,
@@ -35,7 +35,7 @@ use crate::{
     values::Layer,
 };
 pub use failure::Failure;
-use latest::Everywhere;
+pub(crate) use latest::Everywhere;
 use plan::Plan;
 use recorder::Recorder;
 use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
@@ -46,7 +46,6 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("request.cancel", cancel),
         Route::new("request.preview", preview),
         Route::new("request.questions", questions::questions),
-        Route::new("request.runQuestions", questions::questions_of_run),
     ];
     own.into_iter()
         .chain(embedded::routes())
@@ -130,9 +129,16 @@ impl Plan {
     }
 
     pub(crate) fn options(&self, ctx: &Ctx) -> RunOptions {
+        self.options_among(ctx, &VaultReplies::default())
+    }
+
+    /// `replies` là những gì người dùng đã trả lời về két ở phần khác của cùng lần chạy.
+    fn options_among(&self, ctx: &Ctx, replies: &VaultReplies) -> RunOptions {
         let settings = ctx.app.settings();
-        let everywhere = Everywhere::new(ctx, self.chosen.clone(), self.answers.clone());
+        let answers = self.answers.clone();
+        let everywhere = Everywhere::new(ctx, self.chosen.clone(), answers, replies.clone());
         let vault = RunVault::new(ctx, self.owner.clone(), &self.collection);
+        let vault = vault.sharing(replies.clone());
         RunOptions {
             environment: self.environment.clone(),
             globals: self.globals.clone(),

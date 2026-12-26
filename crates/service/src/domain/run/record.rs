@@ -41,7 +41,8 @@ pub(super) fn record(done: &Done, seq: u32) -> Recorded {
     let hops = hops.map(|hop| HopView::of(hop, redactor)).collect();
     let at = report.started_at.duration_since(UNIX_EPOCH);
     let at = at.map_or(0, |since| since.as_millis() as i64);
-    let shown = SendReport::of(String::new(), at, report, hops, &owners, redactor);
+    let mut shown = SendReport::of(String::new(), at, report, hops, &owners, redactor);
+    shown.bar(&trace.barred);
     let shown = hider.report(&shown);
     let mut lines: Vec<RunLine> = trace.lines.iter().map(|one| line(one, hider)).collect();
     if trace.more > 0 {
