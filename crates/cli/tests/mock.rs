@@ -149,6 +149,23 @@ fn a_run_can_use_a_mock_instead_of_the_real_server() {
     );
     assert!(place.server.requests().is_empty());
 
+    // Tên biến có khoảng trắng vẫn là một địa chỉ.
+    let file = place.path("collections/don-hang/xem.yaml");
+    let text = fs::read_to_string(&file).unwrap();
+    fs::write(&file, text.replace("{{base}}", "{{địa chỉ}}")).unwrap();
+    let spaced = [
+        "run",
+        "collections/don-hang",
+        "--env-var",
+        "địa chỉ=https://api.invalid/v1",
+        "--use-mock",
+        "{{địa chỉ}} Mock đơn hàng",
+        "--verbose",
+    ];
+    let ran = Ran::from(command(&place, &spaced).output().unwrap()).exits(0);
+    assert!(ran.out.contains("mock"), "{ran:?}");
+    fs::write(&file, text).unwrap();
+
     let broken = [
         "run",
         "collections/don-hang",

@@ -244,7 +244,14 @@ pub async fn scopes(
 /// Giá trị của cờ `--use-mock`: `"<địa chỉ gốc> <mock> [kịch bản]"`.
 pub fn wanted(space: &Workspace, text: &str) -> Result<RunMock> {
     let strip = |part: &str| part.trim().trim_start_matches("mock:").to_owned();
-    let Some((url, rest)) = text.trim().split_once(char::is_whitespace) else {
+    let text = text.trim();
+    // Tên biến cũng có thể chứa khoảng trắng.
+    let mut depth = 0_i32;
+    let gap = text.find(|letter: char| {
+        depth += i32::from(letter == '{') - i32::from(letter == '}');
+        depth <= 0 && letter.is_whitespace()
+    });
+    let Some((url, rest)) = gap.map(|at| text.split_at(at)) else {
         bail!("--use-mock cần địa chỉ gốc rồi tên mock, ví dụ \"{{{{baseUrl}}}} Đơn hàng\"");
     };
     let rest = strip(rest);

@@ -91,7 +91,13 @@ impl Found {
                 .iter()
                 .map(|wanted| {
                     let name = files.get(&wanted.mock)?.doc.name();
-                    let whole = format!("{} {name} {}", wanted.url.trim(), wanted.scenario.trim());
+                    let same = files
+                        .mocks()
+                        .iter()
+                        .filter(|id| files.get(id).is_ok_and(|entry| entry.doc.name() == name));
+                    // Dòng lệnh không chọn được giữa hai mock trùng tên.
+                    let mock = if same.count() > 1 { &wanted.mock } else { name };
+                    let whole = format!("{} {mock} {}", wanted.url.trim(), wanted.scenario.trim());
                     Ok::<_, StoreError>(whole.trim_end().to_owned())
                 })
                 .collect::<Result<_, _>>()?,
