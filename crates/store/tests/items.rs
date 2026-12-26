@@ -5,7 +5,7 @@ mod support;
 use std::{collections::HashSet, fs};
 
 use s1post_store::{
-    Doc, Kind, PayloadKind, RunConfig, StoreError, Tree, WebSocketDoc, Workspace,
+    Doc, Field, Kind, PayloadKind, RunConfig, StoreError, Tree, WebSocketDoc, Workspace,
     collection_to_model, merge, passed_over, picks,
 };
 use support::{Shop, request, text_of};
@@ -183,6 +183,23 @@ fn two_kinds_of_the_same_item_are_never_blended() {
     let merged = merge(&base, &base, &websocket).unwrap();
     assert_eq!(merged.doc, websocket);
     assert!(merged.conflicts.is_empty());
+}
+
+#[test]
+fn an_empty_subprotocol_list_leaves_the_typed_header_alone() {
+    let asked = |protocols: &[&str]| {
+        let mut doc = WebSocketDoc {
+            headers: vec![Field::new("Sec-WebSocket-Protocol", "gõ-tay")],
+            ..WebSocketDoc::default()
+        };
+        doc.connection.protocols = protocols.iter().map(|one| (*one).into()).collect();
+        let request = Doc::WebSocket(Box::new(doc)).as_request().unwrap();
+        let values = request.headers.into_iter().filter_map(|header| header.value);
+        values.collect::<Vec<_>>()
+    };
+    assert_eq!(asked(&[]), ["gõ-tay"]);
+    assert_eq!(asked(&["", "  "]), ["gõ-tay"]);
+    assert_eq!(asked(&[" chat ", ""]), ["chat"]);
 }
 
 #[test]

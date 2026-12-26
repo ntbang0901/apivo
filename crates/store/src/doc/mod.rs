@@ -165,12 +165,14 @@ impl Doc {
         let common = self.common()?;
         let mut headers = common.headers.to_vec();
         // Subprotocol khai riêng thay cho header cùng tên, và được thay biến như header.
-        if let Self::WebSocket(doc) = self
-            && !doc.connection.protocols.is_empty()
-        {
+        if let Self::WebSocket(doc) = self {
             const NAME: &str = "Sec-WebSocket-Protocol";
-            headers.retain(|header| !header.name.trim().eq_ignore_ascii_case(NAME));
-            headers.push(Field::new(NAME, doc.connection.protocols.join(", ")));
+            let asked = doc.connection.protocols.iter().map(|one| one.trim());
+            let asked: Vec<_> = asked.filter(|one| !one.is_empty()).collect();
+            if !asked.is_empty() {
+                headers.retain(|header| !header.name.trim().eq_ignore_ascii_case(NAME));
+                headers.push(Field::new(NAME, asked.join(", ")));
+            }
         }
         Some(RequestDoc {
             name: self.name().to_owned(),
