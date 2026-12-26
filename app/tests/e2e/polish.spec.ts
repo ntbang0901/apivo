@@ -8,7 +8,7 @@ test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, b�
 }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
-  await page.getByRole('button', { name: 'Dữ liệu' }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu' }).click();
   await page.getByRole('button', { name: 'Xuất cài đặt…' }).dblclick();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -241,7 +241,7 @@ test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung h
   await page.setViewportSize({ width: 960, height: 640 });
   await page.keyboard.press('Meta+Comma');
   for (const name of ['Phím tắt', 'Dữ liệu']) {
-    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByTestId('editor').getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     const scrolled = await page.evaluate(
       () =>

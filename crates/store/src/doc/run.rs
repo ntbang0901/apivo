@@ -36,6 +36,29 @@ pub enum RunBodies {
     None,
 }
 
+/// Dòng dữ liệu lấy từ một view của dataset trong workspace.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+pub struct RunRows {
+    /// ID của dataset.
+    pub dataset: String,
+    /// ID hoặc tên view; của nguồn thì là mọi dòng của nguồn.
+    pub view: String,
+    /// Giá trị cho các `?` trong view, được có biến.
+    #[serde(skip_serializing_if = "compact::no_items")]
+    pub params: Vec<String>,
+}
+
+/// Số vòng nhiều hơn số dòng thì các vòng sau lấy gì.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RunBeyond {
+    #[default]
+    Last,
+    Loop,
+    Stop,
+}
+
 /// Một địa chỉ gốc được trỏ vào mock.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
@@ -79,6 +102,11 @@ pub struct RunConfig {
     /// File CSV hoặc JSON. Nằm trong workspace thì là đường dẫn tính từ thư mục workspace.
     #[serde(skip_serializing_if = "compact::blank")]
     pub data: String,
+    /// Thay cho `data`: mỗi vòng một dòng của view.
+    #[serde(skip_serializing_if = "compact::none")]
+    pub rows: Option<RunRows>,
+    #[serde(skip_serializing_if = "compact::is_default")]
+    pub beyond: RunBeyond,
     /// Nghỉ giữa hai request.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub delay_ms: u32,
@@ -135,6 +163,8 @@ impl Default for RunConfig {
             environment: None,
             iterations: None,
             data: String::new(),
+            rows: None,
+            beyond: RunBeyond::default(),
             delay_ms: 0,
             stop: RunStop::default(),
             retry_times: 0,
@@ -167,6 +197,7 @@ impl RunConfig {
             order,
             together,
             environment,
+            rows,
             mocks,
             ..
         } = self;
@@ -174,6 +205,7 @@ impl RunConfig {
             .into_iter()
             .flatten()
             .chain(environment)
+            .chain(rows.as_mut().map(|rows| &mut rows.dataset))
             .chain(mocks.iter_mut().map(|one| &mut one.mock))
     }
 }

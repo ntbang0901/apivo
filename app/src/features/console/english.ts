@@ -25,6 +25,8 @@ export const english: Dictionary = {
   'để lấy token': 'to get a token',
   'do script chạy một request khác': 'another request run by a script',
   'Phép kiểm tra hỏng': 'Failed test',
+  'Câu hỏi dataset': 'Dataset query',
+  '{count} dòng': '{count} {count:row|rows}',
   'Hiện giờ ở đầu dòng': 'Show times',
   'Lưu các dòng đang hiện thành file…': 'Save the visible lines to a file…',
   'Chưa lưu được console': "Couldn't save the console",

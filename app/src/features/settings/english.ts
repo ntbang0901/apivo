@@ -141,6 +141,9 @@ export const english: Dictionary = {
   'Chứng chỉ': 'Certificates',
   'Phím tắt': 'Shortcuts',
   'Dữ liệu': 'Data',
+  'Bản đệm của dataset được chiếm nhiều nhất': 'Largest size of the dataset cache',
+  'File dữ liệu được nạp vào đây để hỏi nhanh. Đầy thì bản lâu không dùng bị bỏ.':
+    'Data files are loaded here so queries are fast. When it is full, the least used copies are dropped.',
   'Giới thiệu': 'About',
   'Tìm theo tên lệnh': 'Search by command name',
   'Không có lệnh nào khớp': 'No matching commands',

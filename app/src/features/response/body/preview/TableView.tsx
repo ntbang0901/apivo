@@ -1,237 +1,28 @@
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { Copy } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { TableRow, ViewOf } from '@/engine/api';
-import { formatNumber, t } from '@/i18n';
-import { copyText } from '@/ui/copy';
-import { ContextMenu } from '@/ui/Menu';
+import { useMemo } from 'react';
+import type { ViewOf } from '@/engine/api';
+import { call } from '@/engine/client';
+import { t } from '@/i18n';
 import { EmptyState } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
-import { SearchField } from '@/ui/TextField';
-import { LoadFailed } from '../LoadFailed';
-import { showValue } from './OpenedValue';
-import { TableHead, TableLine } from './TableParts';
-import styles from './TableView.module.css';
-import { useTable } from './useTable';
-
-const ROW = 28;
-/** WebKit không cuộn được khung cao hơn khoảng 33 triệu điểm ảnh. */
-const MOST_ROWS = 1_000_000;
-const TYPING = 150;
+import { type TableSource, VirtualTable } from '../../../parts/table/VirtualTable';
 
 /** Bảng dựng từ JSON là mảng object, CSV hoặc TSV. */
 export function TableView({ view }: { view: ViewOf }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [typed, setTyped] = useState('');
-  const [filter, setFilter] = useState('');
-  const [chosen, setChosen] = useState({ row: 0, column: 0 });
-  const { info, isTable, problem, retry, sort, turn, key, pages, readRow } = useTable(
-    view,
-    filter,
-    () => {
-      box.current?.scrollTo({ top: 0 });
-      setChosen((old) => ({ ...old, row: 0 }));
-    },
+  const source = useMemo<TableSource>(
+    () => ({
+      key: JSON.stringify(view),
+      load: (from, count, order) => call('response.table', { view, ...order, from, count }),
+      row: (index) => call('response.row', { view, index }),
+    }),
+    [view],
   );
-  const cellId = useId();
-  useEffect(() => {
-    const timer = setTimeout(() => setFilter(typed.trim()), TYPING);
-    return () => clearTimeout(timer);
-  }, [typed]);
-
-  const columns = info?.columns ?? NO_COLUMNS;
-  const count = Math.min(info?.found ?? 0, MOST_ROWS);
-  const widths = useMemo(() => widthsOf(columns, info?.sample ?? []), [columns, info]);
-  const rows = useVirtualizer({
-    count,
-    getScrollElement: () => box.current,
-    estimateSize: () => ROW,
-    overscan: 12,
-  });
-  const cells = useVirtualizer({
-    horizontal: true,
-    count: columns.length,
-    getScrollElement: () => box.current,
-    estimateSize: (index) => widths[index] ?? 160,
-    overscan: 3,
-  });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: bề ngang đổi thì phải tính lại chỗ đặt
-  useEffect(() => cells.measure(), [widths]);
-  const seen = rows.getVirtualItems();
-  const [firstSeen, lastSeen] = [seen[0]?.index ?? 0, seen.at(-1)?.index ?? 0];
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` đổi mỗi lần vẽ
-  useEffect(() => {
-    if (count) pages.want(firstSeen, lastSeen);
-  }, [firstSeen, lastSeen, count, key]);
-
-  if (!isTable) {
-    return (
-      <EmptyState title={t('Nội dung này không có dạng bảng')}>
-        {t('Bảng cần một danh sách các object, hoặc CSV có dưới 500 cột.')}
-      </EmptyState>
-    );
-  }
-  const failure = problem !== null && <LoadFailed message={problem} onRetry={retry} />;
-  if (!info) return failure || <Waiting />;
-
-  const copyCell = async (row: number, column: number) => {
-    const all = await readRow(row);
-    if (all) await copyText(all[column] ?? '');
-  };
-  const copyRow = async (row: number) => {
-    const all = await readRow(row);
-    // Dán vào bảng tính thì mỗi ô vào đúng một cột.
-    if (all) await copyText(all.map((cell) => cell.replace(/[\t\r\n]+/g, ' ')).join('\t'));
-  };
-  const openCell = async (row: number, column: number) => {
-    const all = await readRow(row);
-    if (all)
-      await showValue(
-        columns[column] || t('Cột {number}', { number: column + 1 }),
-        all[column] ?? '',
-      );
-  };
-  const choose = (row: number, column: number) => {
-    const next = {
-      row: Math.max(0, Math.min(count - 1, row)),
-      column: Math.max(0, Math.min(columns.length - 1, column)),
-    };
-    setChosen(next);
-    rows.scrollToIndex(next.row);
-    cells.scrollToIndex(next.column);
-  };
-  const keyDown = (event: KeyboardEvent) => {
-    const { row, column } = chosen;
-    const step = { ArrowDown: [1, 0], ArrowUp: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1] }[
-      event.key
-    ];
-    const page = { PageDown: 20, PageUp: -20, Home: -count, End: count }[event.key];
-    if (step) choose(row + (step[0] ?? 0), column + (step[1] ?? 0));
-    else if (page) choose(row + page, column);
-    else if (event.key === 'Enter') void openCell(row, column);
-    else if (event.key.toLowerCase() === 'c' && (event.metaKey || event.ctrlKey)) {
-      void (event.shiftKey ? copyRow(row) : copyCell(row, column));
-    } else return;
-    event.preventDefault();
-  };
-  const gutter = 24 + String(info.rows).length * 8;
   return (
-    <div className={styles.table}>
-      {failure}
-      <div className={styles.bar}>
-        <SearchField
-          label={t('Lọc dòng')}
-          value={typed}
-          onChange={setTyped}
-          className={styles.search}
-        />
-        <span role="status" className={styles.count}>
-          {info.found === info.rows
-            ? t('{count} dòng', { count: formatNumber(info.rows) })
-            : t('{found} trong {count} dòng', {
-                found: formatNumber(info.found),
-                count: formatNumber(info.rows),
-              })}
-          {info.found > MOST_ROWS &&
-            t(', chỉ hiện {most} dòng đầu', { most: formatNumber(MOST_ROWS) })}
-        </span>
-      </div>
-      <ContextMenu
-        items={(target) => {
-          const cell = target.closest<HTMLElement>('[data-row]')?.dataset;
-          if (!cell) return [];
-          const [row, column] = [Number(cell.row), Number(cell.column)];
-          setChosen({ row, column });
-          return [
-            {
-              label: t('Chép ô này'),
-              icon: Copy,
-              shortcut: 'Mod+C',
-              onSelect: () => void copyCell(row, column),
-            },
-            {
-              label: t('Chép cả dòng'),
-              shortcut: 'Mod+Shift+C',
-              onSelect: () => void copyRow(row),
-            },
-            '-',
-            {
-              label: t('Xem cả ô'),
-              shortcut: 'Enter',
-              onSelect: () => void openCell(row, column),
-            },
-          ];
-        }}
-      >
-        {/* biome-ignore lint/a11y/useSemanticElements: bảng cuộn ảo hai chiều không dựng được bằng thẻ table */}
-        <div
-          ref={box}
-          role="grid"
-          tabIndex={0}
-          aria-label={t('Bảng')}
-          aria-rowcount={info.found + 1}
-          aria-colcount={columns.length}
-          aria-activedescendant={count ? `${cellId}-${chosen.row}-${chosen.column}` : undefined}
-          className={styles.scroll}
-          onKeyDown={keyDown}
-        >
-          <div
-            role="presentation"
-            className={styles.space}
-            style={{ width: cells.getTotalSize() + gutter, height: rows.getTotalSize() + ROW }}
-          >
-            <TableHead
-              columns={columns}
-              places={cells.getVirtualItems()}
-              gutter={gutter}
-              sort={sort}
-              onTurn={turn}
-            />
-            {seen.map(({ index, start }) => (
-              <TableLine
-                key={index}
-                row={pages.at(index)}
-                index={index}
-                top={start}
-                places={cells.getVirtualItems()}
-                gutter={gutter}
-                chosen={chosen.row === index ? chosen.column : null}
-                idPrefix={cellId}
-                onChoose={(column) => setChosen({ row: index, column })}
-                onOpen={(column) => void openCell(index, column)}
-              />
-            ))}
-          </div>
-          {info.found === 0 && (
-            <div className={styles.none}>
-              {info.rows ? t('Không có dòng nào khớp') : t('Bảng này chưa có dòng nào')}
-            </div>
-          )}
-        </div>
-      </ContextMenu>
-    </div>
+    <VirtualTable
+      source={source}
+      notTable={
+        <EmptyState title={t('Nội dung này không có dạng bảng')}>
+          {t('Bảng cần một danh sách các object, hoặc CSV có dưới 500 cột.')}
+        </EmptyState>
+      }
+    />
   );
-}
-
-const NO_COLUMNS: string[] = [];
-
-/** Đợi lâu mới hiện vòng quay, để bảng nhỏ không nháy. */
-function Waiting() {
-  return (
-    <div className={styles.waiting}>
-      <Spinner size={18} />
-    </div>
-  );
-}
-
-const LETTER = 7.2;
-
-function widthsOf(columns: string[], sample: TableRow[]): number[] {
-  return columns.map((name, index) => {
-    const longest = sample.reduce(
-      (most, row) => Math.max(most, row.cells[index]?.text.length ?? 0),
-      name.length + 3,
-    );
-    return Math.round(Math.min(320, Math.max(64, longest * LETTER + 26)));
-  });
 }

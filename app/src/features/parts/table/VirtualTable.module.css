@@ -19,9 +19,16 @@
 }
 
 .count {
+  white-space: nowrap;
   color: var(--text-2);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.tools {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .scroll {

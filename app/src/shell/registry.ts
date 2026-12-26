@@ -347,6 +347,20 @@ export interface RunWay {
   run: (tab: string, what: { targets: string[]; config: RunConfig }) => unknown;
 }
 
+/** Nơi lấy dòng dữ liệu cho các vòng chạy, ngoài file. */
+export interface RunSource {
+  id: string;
+  title: Text;
+  /** Cấu hình này có đang lấy dữ liệu từ đây không. */
+  uses: (config: RunConfig) => boolean;
+  component: ComponentType<{
+    config: RunConfig;
+    change: (patch: Partial<RunConfig>) => void;
+    /** Số dòng sẽ có, `null` khi chưa biết. */
+    onRows: (rows: number | null) => void;
+  }>;
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -388,6 +402,7 @@ export interface Feature {
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
   runWays?: RunWay[];
+  runSources?: RunSource[];
   runOptions?: RunOption[];
   /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
   responseNotices?: ResponsePart[];

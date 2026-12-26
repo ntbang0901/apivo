@@ -16,6 +16,7 @@ use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
 
 use crate::{
+    datasets::Datasets,
     draft::{Draft, Identity},
     event::{Delivery, Event, ItemReport, Lane, Listener, Reveal, Source, hops},
     logins::Logins,
@@ -118,6 +119,8 @@ pub(crate) struct Session {
     pub stop_on_error: bool,
     pub preview: bool,
     pub vault: Option<Arc<dyn Vault>>,
+    pub datasets: Option<Arc<dyn Datasets>>,
+    pub names: Arc<HashMap<String, String>>,
     /// Chỉ request ở lượt ngoài cùng mang theo, xem [`crate::RunOptions::upgrade`].
     pub upgrade: Option<Upgrade>,
     pub released: Arc<Released>,
@@ -191,6 +194,8 @@ impl Session {
             stop_on_error: self.stop_on_error,
             preview: self.preview,
             vault: self.vault.clone(),
+            datasets: self.datasets.clone(),
+            names: self.names.clone(),
             upgrade: None,
             released: self.released.clone(),
             listener: self.listener.clone(),

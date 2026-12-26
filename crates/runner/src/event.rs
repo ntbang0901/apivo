@@ -1,4 +1,5 @@
 use std::{
+    fmt,
     sync::Arc,
     time::{Duration, SystemTime},
 };
@@ -66,6 +67,11 @@ pub enum Event {
         level: LogLevel,
         values: Vec<Value>,
     },
+    /// Một câu mà script hỏi dataset.
+    Query {
+        item: Arc<ItemInfo>,
+        query: Arc<QueryReport>,
+    },
     /// Lời nhắc của engine, ví dụ biến chưa khai báo.
     Warning {
         item: Option<Arc<ItemInfo>>,
@@ -88,6 +94,29 @@ pub enum Event {
     IterationFinished {
         iteration: u32,
     },
+}
+
+#[derive(Debug)]
+pub struct QueryReport {
+    pub dataset: String,
+    pub source: Option<String>,
+    /// Như đã viết, chưa thay gì.
+    pub sql: String,
+    /// `None` khi câu hỏng.
+    pub rows: Option<u64>,
+    pub elapsed: Duration,
+    pub error: Option<String>,
+}
+
+/// Một dòng cho nơi chỉ in được chữ.
+impl fmt::Display for QueryReport {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.dataset, self.sql)?;
+        match (&self.error, self.rows) {
+            (Some(error), _) => write!(f, " → {error}"),
+            (None, rows) => write!(f, " → {} dòng", rows.unwrap_or_default()),
+        }
+    }
 }
 
 pub type Delivery = Result<Arc<Exchange>, Arc<SendError>>;
