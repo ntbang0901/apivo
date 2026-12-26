@@ -87,3 +87,26 @@ test('hộp thoại đang mở thì nhãn chỉ nằm trong hộp đó', async (
   await jumpTo(page, 'button', 'Hủy');
   await expect(dialog).toHaveCount(0);
 });
+
+test('mở thêm một tab thì chỉ thêm một nhãn, nút đóng đang ẩn không chiếm nhãn nào', async ({
+  openApp,
+}) => {
+  const page = await openApp();
+  const count = async () => {
+    await page.keyboard.press('Meta+;');
+    const labels = page.locator('[data-jump] [aria-hidden="true"]');
+    await expect(labels.first()).toBeVisible();
+    const found = await labels.count();
+    await page.keyboard.press('Escape');
+    return found;
+  };
+  const tabs = page.getByRole('tablist').first().getByRole('tab');
+  await page.keyboard.press('Meta+t');
+  await expect(tabs).toHaveCount(1);
+  await page.keyboard.press('Meta+t');
+  await expect(tabs).toHaveCount(2);
+  const before = await count();
+  await page.keyboard.press('Meta+t');
+  await expect(tabs).toHaveCount(3);
+  expect(await count()).toBe(before + 1);
+});

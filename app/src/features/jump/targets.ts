@@ -17,8 +17,9 @@ const CLICK = [
     'radio',
   ].map((role) => `[role="${role}"]`),
 ].join(', ');
+/** Nút đóng nằm trong tab thì bỏ qua: hàng tab nào cũng đầy chúng, mà đa số chỉ hiện khi rê chuột. */
 const OUT =
-  ':disabled, [aria-disabled="true"], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *';
+  ':disabled, [aria-disabled="true"], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *, [role="tab"] button';
 
 export interface Target {
   element: HTMLElement;
