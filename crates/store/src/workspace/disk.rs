@@ -76,6 +76,9 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
 
 pub(super) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
     serde_saphyr::from_str(text).map_err(|error| {
+        if let Some(problem) = conflict(text) {
+            return problem;
+        }
         let place = error.location();
         let whole = error.to_string();
         let first = whole.lines().next().unwrap_or_default();
@@ -93,6 +96,19 @@ pub(super) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
             line: place.map(|at| at.line()),
             column: place.map(|at| at.column()),
         }
+    })
+}
+
+/// Dấu Git còn trong file thì nói thẳng, thay cho lỗi cú pháp khó hiểu mà nó gây ra.
+fn conflict(text: &str) -> Option<Problem> {
+    let marked = |mark| text.lines().position(|line| line.starts_with(mark));
+    let start = marked("<<<<<<< ")?;
+    marked(">>>>>>> ")?;
+    Some(Problem {
+        message: "file đang xung đột Git: giữ một bản rồi xóa các dòng <<<<<<<, =======, >>>>>>>"
+            .into(),
+        line: u64::try_from(start + 1).ok(),
+        column: Some(1),
     })
 }
 

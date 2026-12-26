@@ -91,6 +91,21 @@ fn a_broken_file_still_shows_up_with_the_line_that_is_wrong() {
 }
 
 #[test]
+fn a_git_conflict_is_named_with_the_line_where_it_starts() {
+    let (dir, mut workspace) = workspace();
+    let id = workspace.add(dataset("Khách"), &Place::default()).unwrap();
+    fs::write(
+        dir.path().join("datasets/khach.yaml"),
+        "name: Khách\n<<<<<<< HEAD\ndescription: a\n=======\ndescription: b\n>>>>>>> nhanh\n",
+    )
+    .unwrap();
+    workspace.reload().unwrap();
+    let problem = workspace.get(&id).unwrap().problem.clone().unwrap();
+    assert!(problem.message.contains("xung đột Git"), "{problem:?}");
+    assert_eq!(problem.line, Some(2));
+}
+
+#[test]
 fn a_removed_dataset_returns_with_its_parts() {
     let (dir, mut workspace) = workspace();
     let id = workspace.add(dataset("Khách"), &Place::default()).unwrap();
