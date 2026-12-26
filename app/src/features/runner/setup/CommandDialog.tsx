@@ -116,6 +116,11 @@ function gapText(gap: RunCommandGap): string {
       return t('Máy chạy cần profile AWS trong ~/.aws: {names}.', {
         names: gap.profiles.join(', '),
       });
+    case 'logins':
+      return t(
+        'Những request này phải có người đăng nhập trên trình duyệt nên máy chạy không tự lấy token được: {names}. Đổi sang Client Credentials hoặc Lấy từ request đăng nhập.',
+        { names: gap.requests.join(', ') },
+      );
     case 'together':
       return t('Phần chạy cùng lúc trong một vòng chỉ có tác dụng khi lưu thành cách chạy có tên.');
     case 'split':

@@ -66,6 +66,10 @@ pub(super) enum RunCommandGap {
     Aws {
         profiles: Vec<String>,
     },
+    /// Request phải có người đăng nhập trên trình duyệt, máy chạy thì không có ai.
+    Logins {
+        requests: Vec<String>,
+    },
     /// Chọn chạy cùng lúc theo folder thì chỉ có trong cách chạy đã lưu.
     Together,
     /// Mỗi collection một lệnh, nên biến không truyền sang collection sau.

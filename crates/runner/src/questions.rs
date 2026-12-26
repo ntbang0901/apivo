@@ -12,7 +12,7 @@ use crate::{
     options::RunOptions,
     plan::{self, Plan, PlanError, Selection},
     responses::pick,
-    tokens::{LOGIN_REQUEST, aws_profile_of},
+    tokens::{LOGIN_REQUEST, aws_profile_of, needs_person},
     variables::Variables,
     vault::Taken,
 };
@@ -27,6 +27,8 @@ pub struct Ahead {
     pub requests: Vec<String>,
     /// Mục trong két mà các request này dùng, không kể script.
     pub vault: BTreeSet<String>,
+    /// Tên những request phải có người đăng nhập trên trình duyệt mới có token.
+    pub logins: Vec<String>,
     /// Profile trong `~/.aws` mà chúng lấy khóa.
     pub aws_profiles: BTreeSet<String>,
 }
@@ -148,6 +150,9 @@ impl Ahead {
             }
             if let Some(auth) = &filled.def.auth {
                 self.aws_profiles.extend(aws_profile_of(auth));
+                if needs_person(auth) && !self.logins.contains(&step.info.name) {
+                    self.logins.push(step.info.name.clone());
+                }
                 let login = auth.text("request").filter(|_| auth.kind == LOGIN_REQUEST);
                 if let Some(login) = login.filter(|_| !(outside.is_logged_in)(auth)) {
                     let login = login.trim();

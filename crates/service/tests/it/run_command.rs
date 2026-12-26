@@ -82,7 +82,7 @@ async fn a_plain_run_is_a_short_command() {
         "--retry-delay 1500ms",
         "--threads 4",
         "-e environments/thu.yaml",
-        "--env-var khóa-api=\"$KH_A_API\"",
+        "--env-var khóa-api=\"${KH_A_API:?}\"",
         "--report junit=s1post-junit.xml",
     ];
     assert_eq!(command, expected.join(" \\\n  "));
@@ -125,7 +125,7 @@ async fn an_untouched_saved_run_is_named() {
     let (named, gaps) = command(&bench, params).await;
     assert_eq!(
         named,
-        "s1post run collections/dat-hang --run 'Chạy nhanh' --env-var khóa-api=\"$KH_A_API\""
+        "s1post run collections/dat-hang --run 'Chạy nhanh' --env-var khóa-api=\"${KH_A_API:?}\""
     );
     assert_eq!(gaps, ["secrets"]);
 
@@ -194,7 +194,7 @@ async fn what_another_machine_lacks_is_added_to_the_command_and_said() {
         .await;
     let line = shown["command"].as_str().unwrap();
     for part in [
-        "--answer 'Mã OTP'=\"$M__OTP\"",
+        "--answer='Mã OTP'=\"${M__OTP:?}\"",
         "--allow-vault-scripts",
         "--aws-profile ci",
     ] {
@@ -227,6 +227,12 @@ async fn what_the_command_cannot_carry_over_is_still_said() {
     look["headers"] = json!([{ "name": "X-Kho", "value": "{{?Kho=HN}}" }]);
     look["scripts"] = json!({ "afterResponse": "await pm.vault.get('khóa-' + pm.info.iteration)" });
     bench.add(Some(&orders), look).await;
+    let mut pay = request("Trả tiền", "http://a.vn/tra");
+    pay["auth"] = json!({ "type": "oauth2", "grant_type": "authorization_code" });
+    bench.add(Some(&orders), pay).await;
+    let mut ship = request("Giao hàng", "http://a.vn/giao");
+    ship["auth"] = json!({ "type": "oauth2", "grant_type": "client_credentials" });
+    bench.add(Some(&orders), ship).await;
 
     let shown = bench
         .call("run.command", json!({ "targets": [orders], "config": {} }))
@@ -236,6 +242,7 @@ async fn what_the_command_cannot_carry_over_is_still_said() {
         let all = gaps.as_array().unwrap();
         all.iter().find(|one| one["kind"] == kind).cloned()
     };
+    assert_eq!(gap("logins").unwrap()["requests"], json!(["Trả tiền"]));
     // Câu có sẵn giá trị thì máy chạy dùng giá trị đó, không phải cái người dùng vừa gõ trong app.
     assert_eq!(gap("presets").unwrap()["names"], json!(["Kho"]), "{gaps}");
     assert_eq!(
@@ -295,7 +302,10 @@ async fn a_value_only_this_machine_has_does_not_answer_for_the_other() {
     bench.call("variables.set", value).await;
     let params = json!({ "targets": [shop], "config": {}, "environment": env });
     let (command, _) = gaps_of(&bench, params).await;
-    assert!(command.contains("--answer Mã=\"$M_\""), "{command}");
+    assert!(command.contains("--answer=Mã=\"${M_:?}\""), "{command}");
     // Máy nào cũng có sẵn USER, nên lấy tên đó là gửi nhầm tên người dùng của máy chạy.
-    assert!(command.contains("--answer user=\"$MY_USER\""), "{command}");
+    assert!(
+        command.contains("--answer=user=\"${MY_USER:?}\""),
+        "{command}"
+    );
 }

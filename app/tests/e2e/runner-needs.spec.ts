@@ -236,6 +236,43 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
   expect(item?.domains).toEqual(['api.example.com', host]);
 });
 
+test('script gặp két khóa: cất câu hỏi bằng Escape, không mở thì dòng đó mời mở khóa rồi chạy lại', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await lockedVault(bridge);
+  const shop = await collection(workspace, 'Kho');
+  const code = "pm.test('có khóa', async () => pm.expect(await pm.vault.get('Khóa')).to.be.ok);";
+  await put(workspace, shop, {
+    name: 'Xem',
+    url: `${server.url}/books`,
+    scripts: { beforeRequest: '', afterResponse: code },
+  });
+  await prepare(workspace, shop);
+  const page = await openApp();
+  await openSetup(page, 'Kho');
+  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Luôn cho phép với collection này').click();
+  const ask = dialog(page, 'Mở khóa két');
+  await expect(ask).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByText('Đang chờ bạn mở khóa két')).toBeVisible();
+  await button(page, 'Trả lời').click();
+  await ask.getByRole('button', { name: 'Hủy' }).click();
+  await ended(page);
+
+  await page.keyboard.press('F8');
+  await expect(detail(page)).toContainText('script chưa lấy được giá trị nó cần');
+  await detail(page).getByRole('button', { name: 'Mở khóa két rồi chạy lại dòng này' }).click();
+  await unlock(page);
+  await expect(results(page).getByRole('option', { name: /^Đạt/ })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.content()).not.toContain(VALUE);
+});
+
 test('lệnh cho CI chạy được bằng s1post thật với đúng những biến môi trường nó kể', async ({
   openApp,
   workspace,
@@ -250,6 +287,7 @@ test('lệnh cho CI chạy được bằng s1post thật với đúng những bi
     headers: [
       blankField({ name: 'X-Ma', value: '{{?Mã OTP}}' }),
       blankField({ name: 'X-Khoa', value: '{{vault:Khóa}}' }),
+      blankField({ name: 'X-La', value: "{{?--user's}}" }),
     ],
     scripts: {
       beforeRequest: '',
@@ -267,23 +305,24 @@ test('lệnh cho CI chạy được bằng s1post thật với đúng những bi
   await expect(shown).toContainText('--allow-vault-scripts');
   expect(command).not.toContain(VALUE);
 
-  const { stdout } = await promisify(execFile)(
-    '/bin/sh',
-    ['-c', `s1post() { "${program}" "$@"; }; ${command}`],
-    {
+  const run = (answers: Record<string, string>) =>
+    promisify(execFile)('/bin/sh', ['-c', `s1post() { "${program}" "$@"; }; ${command}`], {
       cwd: workspace.path,
       env: {
         PATH: process.env.PATH,
         HOME: join(bridge.folder, 'nha'),
         S1POST_DATA: join(bridge.folder, 'data'),
         S1POST_VAULT_PASSWORD: PASSWORD,
-        M__OTP: '775533',
+        ...answers,
       },
-    },
-  );
+    });
+  await expect(run({ M__OTP: '775533' })).rejects.toThrow('__USER_S');
+  expect(server.received).toHaveLength(0);
+  const { stdout } = await run({ M__OTP: '775533', __USER_S: 'a=b "c" $d' });
   expect(stdout).not.toContain(VALUE);
   const [got] = server.received;
   expect(got?.headers['x-ma']).toBe('775533');
+  expect(got?.headers['x-la']).toBe('a=b "c" $d');
   expect(sentValue(got?.headers['x-khoa'])).toBe(VALUE);
 });
 

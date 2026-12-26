@@ -43,13 +43,14 @@ impl Line {
     /// Đặt biến bằng giá trị của biến môi trường `holder`, để bí mật không nằm trong lệnh.
     pub fn variable(&mut self, name: &str, holder: &str) {
         self.parts
-            .push(format!("--env-var {}=\"${holder}\"", quote(name)));
+            .push(format!("--env-var {}={}", quote(name), taken_from(holder)));
     }
 
     /// Câu trả lời cũng nằm trong biến môi trường, không bao giờ nằm trong lệnh.
     pub fn answer(&mut self, name: &str, holder: &str) {
         self.parts
-            .push(format!("--answer {}=\"${holder}\"", quote(name)));
+            // Viết liền bằng dấu bằng, để tên mở đầu bằng dấu gạch không bị đọc thành một cờ khác.
+            .push(format!("--answer={}={}", quote(name), taken_from(holder)));
     }
 
     pub fn finish(self) -> String {
@@ -66,6 +67,11 @@ pub(super) fn quote(text: &str) -> String {
         true => text.to_owned(),
         false => format!("'{}'", text.replace('\'', r"'\''")),
     }
+}
+
+/// Quên đặt biến môi trường thì shell báo tên biến rồi dừng, thay vì gửi đi một giá trị trống.
+fn taken_from(holder: &str) -> String {
+    format!("\"${{{holder}:?}}\"")
 }
 
 /// Tên biến môi trường cho biến này. Shell chỉ nhận chữ cái ASCII, số và "_".

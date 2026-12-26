@@ -28,6 +28,7 @@ pub(super) struct Needs {
     unlisted: bool,
     pub vault_scripts: bool,
     pub aws: BTreeSet<String>,
+    logins: Vec<String>,
 }
 
 impl Needs {
@@ -64,6 +65,7 @@ impl Needs {
         let items = found.vault.iter();
         self.vault.extend(items.map(|name| vault_name(name)));
         self.aws.extend(found.aws_profiles);
+        self.logins.extend(found.logins);
         for id in &found.requests {
             for entry in files.lineage(id) {
                 self.add_scripts(scripts_of(&entry.doc));
@@ -100,6 +102,9 @@ impl Needs {
             self.vault_scripts.then_some(RunCommandGap::VaultScripts),
             (!self.aws.is_empty()).then(|| RunCommandGap::Aws {
                 profiles: self.aws.iter().cloned().collect(),
+            }),
+            (!self.logins.is_empty()).then(|| RunCommandGap::Logins {
+                requests: self.logins.clone(),
             }),
         ];
         found.into_iter().flatten().collect()

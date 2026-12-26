@@ -1906,7 +1906,7 @@ export type RunCommandGap = { "kind": "secrets", variables: Array<string>, } | {
 /**
  * Script còn đọc những mục mà tên chỉ biết được lúc chạy.
  */
-unlisted: boolean, } | { "kind": "vaultScripts" } | { "kind": "aws", profiles: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
+unlisted: boolean, } | { "kind": "vaultScripts" } | { "kind": "aws", profiles: Array<string>, } | { "kind": "logins", requests: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
 
 export type RunComparison = { 
 /**

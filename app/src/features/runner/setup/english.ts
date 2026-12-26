@@ -123,6 +123,8 @@ export const setupEnglish: Dictionary = {
     'The machine needs these AWS profiles in ~/.aws: {names}.',
   'Câu có sẵn giá trị thì máy chạy dùng giá trị đó, dù trong app bạn đã gõ khác: {names}. Muốn đổi thì thêm --answer vào lệnh.':
     'Questions with a preset use that preset on the other machine, even if you typed something else here: {names}. Add --answer to the command to change one.',
+  'Những request này phải có người đăng nhập trên trình duyệt nên máy chạy không tự lấy token được: {names}. Đổi sang Client Credentials hoặc Lấy từ request đăng nhập.':
+    'These requests need someone to sign in with a browser, so the machine cannot get a token by itself: {names}. Switch to Client Credentials or From a login request.',
   'Máy chạy cần két của nó, mở bằng biến môi trường S1POST_VAULT_PASSWORD.':
     'The machine needs its own vault, unlocked with the S1POST_VAULT_PASSWORD environment variable.',
   'Script còn dùng những mục mà tên chỉ ghép được lúc chạy, nên chưa kể được ở đây.':
