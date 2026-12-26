@@ -13,7 +13,7 @@ import { type Loaded, readList, useRuns } from './runs';
 import { openCommand } from './setup/CommandDialog';
 import { candidatesIn, planOf } from './setup/plan';
 import { SavedRuns } from './setup/SavedRuns';
-import { canRunAgain, runAgain, runNow, runTab, stopRun } from './start';
+import { canRunAgain, environmentOf, runAgain, runNow, runTab, stopRun } from './start';
 import { changeTab, openSetup, type RunState } from './tab';
 import { badOf, stateWords } from './words';
 
@@ -107,6 +107,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
           size="sm"
           icon={RotateCw}
           shortcut={again}
+          title={sameEnvironment(loaded)}
           onClick={once(() => runAgain(id, loaded))}
         >
           {t('Chạy lại')}
@@ -114,6 +115,14 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
       )}
     </>
   );
+}
+
+/** Nói trước rằng chạy lại vẫn dùng môi trường cũ, khi app đã sang môi trường khác. */
+function sameEnvironment({ entry, setup }: Loaded): string | undefined {
+  if (environmentOf(setup.config) === entry.environment) return undefined;
+  return entry.environment
+    ? t('Vẫn dùng môi trường {name} như lần này', { name: entry.environmentName })
+    : t('Vẫn không dùng môi trường nào như lần này');
 }
 
 const MOST = 12;

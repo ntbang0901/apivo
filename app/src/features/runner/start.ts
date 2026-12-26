@@ -15,6 +15,8 @@ interface Start {
   config: RunConfig;
   /** Chỉ những chỗ này. Thiếu là chạy hết. */
   only?: RunPick[];
+  /** Thiếu là theo `config`, `null` là không dùng cái nào. */
+  environment?: string | null;
 }
 
 /** Môi trường sẽ thật sự được dùng, `null` là không dùng cái nào. */
@@ -36,9 +38,9 @@ export async function startRun(tab: string, start: Start): Promise<void> {
   await begin(tab, start).finally(() => waiting.delete(tab));
 }
 
-async function begin(tab: string, { targets, config, only }: Start): Promise<void> {
+async function begin(tab: string, { targets, config, only, ...rest }: Start): Promise<void> {
   const above = targets.flatMap((id) => pathTo(id).map((node) => node.id));
-  const environment = environmentOf(config);
+  const { environment = environmentOf(config) } = rest;
   const isSaved = await saveFirst(
     outermost(targets),
     t('Chạy collection dùng nội dung đã lưu trong file.'),
@@ -79,8 +81,8 @@ export async function stopRun(run: number): Promise<void> {
 }
 
 /**
- * Chạy lại một lần chạy theo đúng cách của nó, dù cấu hình trên tab đã đổi. `rows` là những dòng cần
- * chạy lại, thiếu là chạy lại tất cả.
+ * Chạy lại một lần chạy theo đúng cách và môi trường của nó, dù cấu hình trên tab hay môi trường của
+ * app đã đổi. `rows` là những dòng cần chạy lại, thiếu là chạy lại tất cả.
  */
 export async function runAgain(tab: string, { entry, setup, items }: Loaded, rows?: RunRow[]) {
   const picks = rows?.flatMap(({ item, iteration }) => {
@@ -88,7 +90,12 @@ export async function runAgain(tab: string, { entry, setup, items }: Loaded, row
     return id ? [{ item: id, iteration }] : [];
   });
   const only = picks ?? (setup.only.length ? setup.only : undefined);
-  await startRun(tab, { targets: entry.targets, config: setup.config, ...(only ? { only } : {}) });
+  await startRun(tab, {
+    targets: entry.targets,
+    config: setup.config,
+    environment: entry.environment,
+    ...(only ? { only } : {}),
+  });
   openTab({ type: TYPE, id: tab });
 }
 

@@ -93,7 +93,6 @@ export const english: Dictionary = {
   'Phép kiểm tra': 'Tests',
   '{passed} trong {total} đạt': '{passed} of {total} passed',
   'Body không giữ lại': 'Bodies not kept',
-  '{count} cái, vì quá lớn': '{count}, too large',
   'Lần chạy này': 'This run',
   Nguồn: 'Source',
   '{done}/{total} request': '{done}/{total} requests',
@@ -155,4 +154,8 @@ export const english: Dictionary = {
     'Results appear here after you run a collection. You can also open results files from this app, Newman and Postman.',
   'Chưa xóa được lần chạy': "Couldn't delete the run",
   'Đã xóa {count} lần chạy': '{count} {count:run|runs} deleted',
+  'Vẫn dùng môi trường {name} như lần này': 'Still uses the {name} environment, like this run',
+  'Vẫn không dùng môi trường nào như lần này': 'Still uses no environment, like this run',
+  'So với lần {when}, ở môi trường {name}': 'Compared with {when}, in the {name} environment',
+  'So với lần {when}, khi không dùng môi trường nào': 'Compared with {when}, with no environment',
 };

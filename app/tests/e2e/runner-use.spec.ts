@@ -97,3 +97,40 @@ test('mở phần chạy từ menu thì con trỏ bàn phím vào danh sách req
   await page.getByRole('menuitem', { name: 'Chạy…' }).press('Enter');
   await expect(page.getByRole('listbox', { name: 'Request sẽ chạy' })).toBeFocused();
 });
+
+test('chạy lại dùng môi trường của lần đó, dù app đã sang môi trường khác', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const id = await shop(workspace);
+  await put(workspace, id, 'A', `${server.url}/{{noi}}`);
+  for (const [name, value] of [
+    ['Thử', 'thu'],
+    ['Thật', 'that'],
+  ] as const) {
+    const scope = await workspace.add({ kind: 'environment', ...blankEnvironment(name) });
+    await workspace.call('variables.set', { scope, name: 'noi', value, secret: false });
+  }
+  const page = await openApp();
+  const use = async (name: string) => {
+    await page.getByRole('button', { name: /^Môi trường: / }).click();
+    await page.getByRole('option', { name }).or(page.getByRole('menuitem', { name })).click();
+    await expect(button(page, `Môi trường: ${name}`)).toBeVisible();
+  };
+  await use('Thử');
+  await openSetup(page);
+  await button(page, 'Chạy 1 request').click();
+  await expect(again(page)).toBeVisible();
+  await use('Thật');
+  await again(page).click();
+  const paths = () => server.received.map(({ path }) => path);
+  await expect.poll(paths).toEqual(['/thu', '/thu']);
+
+  // Muốn sang môi trường mới thì chạy từ phần cấu hình, và phần so sánh nói rõ là khác chỗ.
+  await expect(again(page)).toBeVisible();
+  await page.getByRole('radio', { name: 'Cấu hình' }).click();
+  await button(page, 'Chạy 1 request').click();
+  await expect.poll(paths).toEqual(['/thu', '/thu', '/that']);
+  await expect(summary(page)).toContainText('ở môi trường Thử');
+});

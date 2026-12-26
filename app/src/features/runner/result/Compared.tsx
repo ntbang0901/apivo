@@ -14,10 +14,18 @@ export function Compared({ loaded, comparison }: { loaded: Loaded; comparison: R
   const today = useToday();
   const { other, broken, fixed, slower } = comparison;
   const { entry, items } = loaded;
+  const when = momentOf(other.at, today);
+  // Khác môi trường thì mới hỏng chưa chắc là do sửa sai, nên phải nói ra.
+  const title =
+    other.environment === entry.environment
+      ? t('So với lần {when}', { when })
+      : other.environment
+        ? t('So với lần {when}, ở môi trường {name}', { when, name: other.environmentName })
+        : t('So với lần {when}, khi không dùng môi trường nào', { when });
   const show = (filter: 'broken' | 'fixed') => changeLook(entry.id, { filter, query: '' });
   const isSame = !broken.length && !fixed.length && !slower.length;
   return (
-    <Block title={t('So với lần {when}', { when: momentOf(other.at, today) })}>
+    <Block title={title}>
       {isSame && (
         <p className={styles.quiet}>{t('Không có gì khác: vẫn những dòng đó đạt và hỏng.')}</p>
       )}
