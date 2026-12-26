@@ -55,7 +55,11 @@ function PickSpot({
   return (
     <Dialog
       title={title}
-      description={t('App vừa gửi request đăng nhập một lần. Bấm vào giá trị cần lấy.')}
+      description={
+        sample || failure !== null
+          ? t('App vừa gửi request đăng nhập một lần. Bấm vào giá trị cần lấy.')
+          : t('App đang gửi request đăng nhập một lần để lấy response mẫu.')
+      }
       size="md"
       submitLabel={t('Lấy giá trị này')}
       submitDisabled={!chosen}

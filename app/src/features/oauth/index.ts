@@ -15,7 +15,7 @@ export const oauth: Feature = {
   english,
   authPanels: [
     { id: 'oauth2', order: 10, component: OAuthPanel, inherited: InheritedToken },
-    { id: 'loginRequest', order: 20, component: LoginRequestPanel },
+    { id: 'loginRequest', order: 20, component: LoginRequestPanel, inherited: InheritedToken },
     { id: 'awsv4', order: 30, component: AwsPanel, inherited: InheritedToken },
   ],
   sendFixes: [{ id: 'token', order: 10, steps: tokenFixes }],

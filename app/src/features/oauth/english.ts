@@ -57,6 +57,8 @@ export const english: Dictionary = {
   Đọc: 'Read',
   'Đọc từ địa chỉ .well-known…': 'Read from a .well-known address…',
   'Điền sẵn địa chỉ': 'Fill in addresses',
+  'App đang gửi request đăng nhập một lần để lấy response mẫu.':
+    'Sending the login request once to get a sample response.',
   'App vừa gửi request đăng nhập một lần. Bấm vào giá trị cần lấy.':
     'The app just sent the login request once. Click the value to use.',
   'Lấy giá trị này': 'Use this value',
