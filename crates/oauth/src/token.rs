@@ -156,19 +156,31 @@ pub(crate) fn provider_error(fields: &Map<String, Value>) -> Option<ProviderErro
     let text = |value: Option<&Value>| value.and_then(Value::as_str).map(str::to_owned);
     let error = fields.get("error").filter(|value| !value.is_null())?;
     let own = text(fields.get("error_description")).or_else(|| text(fields.get("message")));
-    Some(match error {
-        Value::Object(inner) => ProviderError {
-            code: text(inner.get("code"))
+    let (code, description) = match error {
+        Value::Object(inner) => (
+            text(inner.get("code"))
                 .or_else(|| text(inner.get("status")))
                 .unwrap_or_else(|| "không rõ".into()),
-            description: text(inner.get("message")).or(own),
-        },
-        Value::String(code) if !code.is_empty() => ProviderError {
-            code: code.clone(),
-            description: own.filter(|text| text != code),
-        },
+            text(inner.get("message")).or(own),
+        ),
+        Value::String(code) if !code.is_empty() => (code.clone(), own.filter(|text| text != code)),
         _ => return None,
+    };
+    Some(ProviderError {
+        code: shorten(&code, 80),
+        description: description.map(|text| shorten(&text, 400)),
     })
+}
+
+/// Lỗi hiện ngay trong khung sửa request, còn nguyên văn thì đã có trong console.
+fn shorten(text: &str, most: usize) -> String {
+    let mut chars = text.chars();
+    let short: String = chars.by_ref().take(most).collect();
+    if chars.next().is_none() {
+        short
+    } else {
+        format!("{short}…")
+    }
 }
 
 fn unreadable(response: &Response, text: &str) -> String {
@@ -176,10 +188,7 @@ fn unreadable(response: &Response, text: &str) -> String {
     let what = match text.trim() {
         "" => "body trống".to_owned(),
         _ if is_page => "body là một trang web, không phải JSON".to_owned(),
-        text => {
-            let short: String = text.chars().take(160).collect();
-            format!("body là: {short}")
-        }
+        text => format!("body là: {}", shorten(text, 160)),
     };
     let status = response.status;
     match status {
@@ -300,6 +309,14 @@ pub(crate) mod tests {
             .unwrap_err()
             .to_string();
         assert_eq!(own, "nhà cung cấp trả lỗi ma_rieng");
+    }
+
+    #[test]
+    fn a_very_long_error_is_cut() {
+        let long = json!({ "error": "ấ".repeat(5000), "error_description": "ế".repeat(5000) });
+        let text = read(400, long).unwrap_err().to_string();
+        assert!(text.chars().count() < 600, "{text}");
+        assert!(text.ends_with('…'), "{text}");
     }
 
     #[test]
