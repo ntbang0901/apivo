@@ -184,9 +184,16 @@ async fn a_cookie_file_goes_out_and_comes_back() {
     other["domain"] = json!("b.test");
     put(&bench, other).await;
     let path = bench.data_dir().join("cookies.txt");
+    fs::write(&path, "file cũ ai cũng đọc được").unwrap();
     let export = json!({ "path": path, "domain": "b.test" });
     assert_eq!(bench.call("cookies.export", export).await, 1);
     assert!(!fs::read_to_string(&path).unwrap().contains("127.0.0.1"));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
     assert_eq!(
         bench.call("cookies.export", json!({ "path": path })).await,
         2
