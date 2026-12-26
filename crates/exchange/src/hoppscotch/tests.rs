@@ -298,3 +298,20 @@ async fn a_script_that_rewrites_its_own_request_still_does() {
     assert_eq!(sent.target(), "/sau?giu=2&moi=a%20b");
     assert_eq!(sent.header("X-Bo"), None);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_variable_wins_over_the_collection_only_inside_the_folder() {
+    let server = Server::start();
+    let request = |name: &str| {
+        json!({ "v": "5", "name": name, "method": "GET", "params": [], "headers": [],
+            "endpoint": format!("{}/{name}/<<kho>>", server.url("")) })
+    };
+    let variable = |value: &str| json!([{ "key": "kho", "initialValue": value, "currentValue": "", "secret": false }]);
+    let export = json!({ "v": 9, "name": "K", "variables": variable("chung"), "requests": [request("b")],
+        "folders": [{ "v": 9, "name": "F", "variables": variable("<<rieng>>-1"), "folders": [], "requests": [request("a")] }] });
+    let bundle = read("k.json", export.to_string().as_bytes()).unwrap();
+    assert_eq!(run(&bundle, &server).await, Vec::<String>::new());
+    let sent = server.requests();
+    assert_eq!(sent[0].target(), "/a/%7B%7Brieng%7D%7D-1");
+    assert_eq!(sent[1].target(), "/b/chung");
+}

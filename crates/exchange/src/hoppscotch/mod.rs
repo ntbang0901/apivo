@@ -3,6 +3,8 @@
 mod legacy;
 mod request;
 
+use std::collections::{BTreeSet, HashSet};
+
 use s1post_store::{CollectionDoc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc};
 use serde_json::Value;
 
@@ -153,8 +155,9 @@ fn variables(value: &Value) -> Vec<VariableDoc> {
 
 struct Collection<'a> {
     bundle: &'a mut Bundle,
-    /// Biến của collection: folder của s1post không có biến riêng.
     variables: Vec<VariableDoc>,
+    /// Tên các biến mà script của folder đặt đè lên biến của collection.
+    overridden: BTreeSet<String>,
 }
 
 fn collection(value: &Value, bundle: &mut Bundle) {
@@ -162,6 +165,7 @@ fn collection(value: &Value, bundle: &mut Bundle) {
     let mut build = Collection {
         bundle,
         variables: variables(value),
+        overridden: BTreeSet::new(),
     };
     let scripts = build.scripts(value, &name);
     let auth = request::auth(&value["auth"], &name, build.bundle);
@@ -176,6 +180,7 @@ fn collection(value: &Value, bundle: &mut Bundle) {
         ..CollectionDoc::default()
     };
     let mut tree = foreign::collection(doc, children);
+    foreign::clear_between_requests(&mut tree, &build.overridden);
     foreign::each_doc(&mut tree, &mut |_, doc| {
         foreign::each_text(doc, &mut |text| {
             if text.contains("<<") {
@@ -199,22 +204,29 @@ impl Collection<'_> {
         for folder in list_of(group, "folders") {
             let name = field_of(folder, "name");
             let at = foreign::place(place, &name);
-            for variable in variables(folder) {
-                let known = variable.name.clone();
-                let text = match foreign::add_variable(&mut self.variables, variable) {
-                    true => format!("biến {known} của folder được chuyển lên collection"),
-                    false => format!(
-                        "biến {known} của folder trùng tên biến của collection nên giá trị của \
-                         folder bị bỏ"
-                    ),
-                };
-                self.bundle.note(&at, text);
+            let mut own = variables(folder);
+            for variable in &mut own {
+                if let Some(Value::String(text)) = &mut variable.value {
+                    *text = request::variables_in(text);
+                }
             }
+            let mut scripts = self.scripts(folder, &at);
+            foreign::folder_variables(
+                own,
+                &mut self.variables,
+                // Trong Hoppscotch biến của folder luôn thắng biến của môi trường, mà môi trường nằm ở
+                // file khác nên không biết trước tên nào trùng.
+                &HashSet::new(),
+                &mut self.overridden,
+                &mut scripts.before_request,
+                &at,
+                self.bundle,
+            );
             let doc = FolderDoc {
                 description: field_of(folder, "description"),
                 headers: request::fields(folder, "headers"),
                 auth: request::auth(&folder["auth"], &at, self.bundle),
-                scripts: self.scripts(folder, &at),
+                scripts,
                 name,
                 ..FolderDoc::default()
             };

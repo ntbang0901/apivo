@@ -1,6 +1,7 @@
 //! Phần chung khi đọc dữ liệu của app khác: dựng cây, đổi cách viết biến, giấu bí mật.
 
 mod braces;
+mod scoped;
 mod secrets;
 mod walk;
 
@@ -15,6 +16,7 @@ use serde_json::Value;
 use crate::{Bundle, Unreadable, looks_secret, text::decode};
 
 pub(crate) use braces::rewrite;
+pub(crate) use scoped::{clear_between_requests, folder_variables, prepend, set_before_send};
 pub(crate) use secrets::{hide_secrets, mask_address};
 pub(crate) use walk::{each_doc, each_script, each_text};
 
@@ -209,7 +211,8 @@ pub(crate) fn response_ref(name: &str, id: &str, path: &str, resend: &str) -> Op
     (!text.contains(['{', '}', '\n'])).then(|| format!("{{{{{text}}}}}"))
 }
 
-/// Một chữ thành tham số có dấu nháy của hàm, như `quoteArgument` ở giao diện.
+/// Một chữ thành tham số có dấu nháy của hàm, như `quoteArgument` ở giao diện. Cũng là một chuỗi
+/// JavaScript đúng, kể cả khi chữ dài nhiều dòng.
 pub(crate) fn quote(text: &str) -> String {
     let quote = if text.contains('\'') && !text.contains('"') {
         '"'
@@ -218,7 +221,9 @@ pub(crate) fn quote(text: &str) -> String {
     };
     let escaped = text
         .replace('\\', "\\\\")
-        .replace(quote, &format!("\\{quote}"));
+        .replace(quote, &format!("\\{quote}"))
+        .replace('\n', "\\n")
+        .replace('\r', "\\r");
     format!("{quote}{escaped}{quote}")
 }
 

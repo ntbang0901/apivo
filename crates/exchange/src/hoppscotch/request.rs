@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::legacy;
 use crate::{
     Bundle,
-    foreign::{self, field_of, list_of, no_auth, quote},
+    foreign::{self, field_of, list_of, no_auth},
     script::{Dialect, translate_scripts},
 };
 
@@ -109,22 +109,10 @@ fn request_variables(raw: &Value, doc: &mut RequestDoc) {
             .is_ok_and(|text| text.contains(&token));
         if used {
             let value = variables_in(variable.value.as_deref().unwrap_or_default());
-            let value = match value.contains("{{") {
-                true => format!("pm.variables.replaceIn({})", quote(&value)),
-                false => quote(&value),
-            };
-            lines.push(format!(
-                "pm.variables.set({}, {value});",
-                quote(&variable.name)
-            ));
+            lines.push(foreign::set_before_send(&variable.name, &value.into()));
         }
     }
-    if !lines.is_empty() {
-        if !doc.scripts.before_request.is_empty() {
-            lines.push(doc.scripts.before_request.clone());
-        }
-        doc.scripts.before_request = lines.join("\n");
-    }
+    foreign::prepend(lines, &mut doc.scripts.before_request);
 }
 
 /// `None` là lấy của cấp cha.

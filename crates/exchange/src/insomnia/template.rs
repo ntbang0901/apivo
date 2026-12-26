@@ -7,7 +7,7 @@ use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
 };
 use s1post_dynamic::expression::{Context, Expression, FUNCTIONS, Outcome, Question, ResponseRef};
-use s1post_store::{Doc, EnvironmentDoc, Tree, id_from};
+use s1post_store::{Doc, EnvironmentDoc, Tree, VariableDoc, id_from};
 use serde_json::Value;
 
 use crate::{
@@ -41,12 +41,21 @@ pub(super) fn convert(tree: &mut Tree, names: &HashMap<String, String>, bundle: 
 }
 
 pub(super) fn environment(doc: &mut EnvironmentDoc, bundle: &mut Bundle) {
+    variables(&mut doc.variables, &HashMap::new(), &doc.name, bundle);
+}
+
+pub(super) fn variables(
+    list: &mut [VariableDoc],
+    names: &HashMap<String, String>,
+    place: &str,
+    bundle: &mut Bundle,
+) {
     let mut reader = Reader {
-        names: &HashMap::new(),
-        place: &doc.name,
+        names,
+        place,
         bundle,
     };
-    for variable in &mut doc.variables {
+    for variable in list {
         if let Some(Value::String(text)) = &mut variable.value {
             reader.text(text);
         }

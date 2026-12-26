@@ -52,7 +52,7 @@ pub(super) fn read(item: &Value, at: &str, build: &mut Build) -> Option<RequestD
         .filter(|tag| !tag.is_empty())
         .collect();
     doc.scripts = build.scripts(runtime, at);
-    add_variables(runtime, &mut doc.scripts);
+    add_variables(runtime, &mut doc.scripts, build);
     assert::add(
         list_of(runtime, "assertions"),
         at,
@@ -227,27 +227,22 @@ fn line(script: &mut String, text: &str) {
 }
 
 /// Biến của request được đặt ngay trước khi gửi.
-fn add_variables(value: &Value, scripts: &mut Scripts) {
-    let mut before = String::new();
+fn add_variables(value: &Value, scripts: &mut Scripts, build: &mut Build) {
+    let mut lines = vec![];
     for row in list_of(value, "variables") {
         if row["disabled"] == Value::Bool(true) {
             continue;
         }
         let name = field_of(row, "name");
-        let value = field_of(row, "value");
-        let written = match value.contains("{{") {
-            true => format!("pm.variables.replaceIn({})", quote(&value)),
-            false => quote(&value),
-        };
-        line(
-            &mut before,
-            &format!("pm.variables.set({}, {written});", quote(&name)),
-        );
+        lines.push(foreign::set_before_send(
+            &name,
+            &field_of(row, "value").into(),
+        ));
+        if build.is_shared(&name) {
+            build.overridden.insert(name);
+        }
     }
-    if !before.is_empty() {
-        line(&mut before, &scripts.before_request);
-        scripts.before_request = before.trim_end().to_owned();
-    }
+    foreign::prepend(lines, &mut scripts.before_request);
 }
 
 /// `vars:post-response`: lấy giá trị từ response rồi cất thành biến.

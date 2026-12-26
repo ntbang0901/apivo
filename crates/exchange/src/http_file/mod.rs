@@ -215,13 +215,8 @@ fn convert(tree: &mut Tree, names: &mut Names, block: &parse::Block, bundle: &mu
     if let Doc::Request(converted) = doc_of {
         *doc = converted;
     }
-    let mut lines = names.setup.take().unwrap_or_default();
-    if !lines.is_empty() {
-        if !doc.scripts.before_request.is_empty() {
-            lines.push(std::mem::take(&mut doc.scripts.before_request));
-        }
-        doc.scripts.before_request = lines.join("\n");
-    }
+    let lines = names.setup.take().unwrap_or_default();
+    foreign::prepend(lines, &mut doc.scripts.before_request);
     for lost in std::mem::take(&mut names.lost) {
         bundle.note(
             &title,

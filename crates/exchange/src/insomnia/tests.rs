@@ -308,3 +308,47 @@ fn broken_files_say_where() {
     .unwrap_err();
     assert!(error.at.is_some());
 }
+
+/// Hai folder đặt cùng tên biến với giá trị khác nhau, và folder che biến của môi trường: request ở đâu
+/// phải gửi tới địa chỉ của folder đó, request ở ngoài vẫn dùng giá trị chung.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_that_overrides_a_variable_keeps_its_own_value() {
+    let server = Server::start();
+    let base = server.url("");
+    let request = |id: &str, parent: &str| {
+        json!({ "_id": id, "_type": "request", "parentId": parent, "name": id, "method": "GET",
+            "url": format!("{base}/{id}/{{{{ _.kho }}}}/{{{{ _.hosts[1].ten }}}}?k={{{{ _.api_key }}}}") })
+    };
+    let mut last = request("r3", "w");
+    last["metaSortKey"] = 3.into();
+    let export = json!({ "_type": "export", "__export_format": 4, "resources": [
+        { "_id": "w", "_type": "workspace", "name": "K", "scope": "collection" },
+        { "_id": "b", "_type": "environment", "parentId": "w", "name": "Base",
+          "data": { "kho": "chung", "api_key": "khoa-chung-101", "hosts": [{ "ten": "a" }, { "ten": "b" }] } },
+        { "_id": "s", "_type": "environment", "parentId": "b", "name": "Thử", "data": { "kho": "thu" } },
+        { "_id": "f1", "_type": "request_group", "parentId": "w", "name": "F1", "metaSortKey": 1,
+          "environment": { "kho": "{{ _.api_key }}-f1" } },
+        { "_id": "f2", "_type": "request_group", "parentId": "w", "name": "F2", "metaSortKey": 2,
+          "environment": { "kho": "dòng một\nhai", "api_key": "khoa-rieng-202" } },
+        request("r1", "f1"), request("r2", "f2"), last,
+    ]})
+    .to_string();
+    let bundle = read("x.json", export.as_bytes()).unwrap();
+    for secret in ["khoa-chung-101", "khoa-rieng-202"] {
+        assert!(!written(&bundle).contains(secret), "{secret}");
+    }
+    assert_eq!(run(&bundle, &server).await, Vec::<String>::new());
+    let sent: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|one| one.target().to_owned())
+        .collect();
+    assert_eq!(
+        sent,
+        [
+            "/r1/khoa-chung-101-f1/b?k=khoa-chung-101",
+            "/r2/d%C3%B2ng%20m%E1%BB%99t%0Ahai/b?k=khoa-rieng-202",
+            "/r3/thu/b?k=khoa-chung-101",
+        ]
+    );
+}

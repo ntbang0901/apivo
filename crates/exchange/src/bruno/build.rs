@@ -1,5 +1,7 @@
 //! Dựng collection và môi trường từ một tài liệu OpenCollection.
 
+use std::collections::{BTreeSet, HashSet};
+
 use s1post_store::{CollectionDoc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc};
 use serde_json::Value;
 
@@ -13,8 +15,11 @@ use crate::{
 
 pub(super) struct Build<'a> {
     pub bundle: &'a mut Bundle,
-    /// Biến của collection: folder của s1post không có biến riêng.
     pub variables: Vec<VariableDoc>,
+    /// Tên các biến có trong môi trường, thứ sẽ che biến cùng tên của collection.
+    pub elsewhere: HashSet<String>,
+    /// Tên các biến mà script của folder hay request đặt đè lên biến chung.
+    pub overridden: BTreeSet<String>,
     /// Tên các biến môi trường mà script đọc.
     pub from_process: Vec<String>,
 }
@@ -25,6 +30,12 @@ pub(super) fn collection(document: &Value, beside: &dyn Beside, bundle: &mut Bun
     let mut build = Build {
         bundle,
         variables: vec![],
+        elsewhere: list_of(document, "environments")
+            .iter()
+            .flat_map(|environment| list_of(environment, "variables"))
+            .map(|row| field_of(row, "name"))
+            .collect(),
+        overridden: BTreeSet::new(),
         from_process: vec![],
     };
     for row in list_of(defaults, "variables") {
@@ -44,6 +55,7 @@ pub(super) fn collection(document: &Value, beside: &dyn Beside, bundle: &mut Bun
         ..CollectionDoc::default()
     };
     let mut tree = foreign::collection(doc, children);
+    foreign::clear_between_requests(&mut tree, &build.overridden);
     build.process_env(&mut tree, beside);
     if let s1post_store::Doc::Collection(doc) = std::sync::Arc::make_mut(&mut tree.doc) {
         doc.variables = build.variables;
@@ -117,6 +129,11 @@ fn plain(value: &Value) -> Value {
 }
 
 impl Build<'_> {
+    /// Request khác cũng có thể dùng tên này với giá trị chung.
+    pub(super) fn is_shared(&self, name: &str) -> bool {
+        self.elsewhere.contains(name) || self.variables.iter().any(|one| one.name == name)
+    }
+
     fn items(&mut self, items: &[Value], place: &str) -> Vec<Tree> {
         let mut found = vec![];
         for item in items {
@@ -139,23 +156,26 @@ impl Build<'_> {
 
     fn folder(&mut self, item: &Value, name: &str, at: &str) -> Tree {
         let defaults = &item["request"];
-        for row in list_of(defaults, "variables") {
-            let variable = variable(row);
-            let known = variable.name.clone();
-            let text = match foreign::add_variable(&mut self.variables, variable) {
-                true => format!("biến {known} của folder được chuyển lên collection"),
-                false => format!(
-                    "biến {known} của folder trùng tên biến của collection nên giá trị của folder bị bỏ"
-                ),
-            };
-            self.bundle.note(at, text);
-        }
+        let own = list_of(defaults, "variables")
+            .iter()
+            .map(variable)
+            .collect();
+        let mut scripts = self.scripts(defaults, at);
+        foreign::folder_variables(
+            own,
+            &mut self.variables,
+            &self.elsewhere,
+            &mut self.overridden,
+            &mut scripts.before_request,
+            at,
+            self.bundle,
+        );
         let doc = FolderDoc {
             name: name.to_owned(),
             description: request::text(&item["docs"]),
             headers: request::rows(defaults, "headers"),
             auth: auth::read(&defaults["auth"], at, self.bundle),
-            scripts: self.scripts(defaults, at),
+            scripts,
             ..FolderDoc::default()
         };
         foreign::folder(doc, self.items(list_of(item, "items"), at))

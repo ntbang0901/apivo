@@ -1,8 +1,13 @@
 //! Dựng collection, biến và môi trường từ danh sách phần tử kiểu v4.
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{BTreeSet, HashMap, HashSet},
+    sync::Arc,
+};
 
-use s1post_store::{CollectionDoc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc, id_from};
+use s1post_store::{
+    CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc, id_from,
+};
 use serde_json::{Map, Value};
 
 use super::{auth, request, template};
@@ -87,10 +92,16 @@ fn collection(workspace: &Value, source: &Source, bundle: &mut Bundle) {
         source,
         bundle,
         variables,
+        elsewhere: environments
+            .iter()
+            .flat_map(|one: &EnvironmentDoc| &one.variables)
+            .map(|one| one.name.clone())
+            .collect(),
+        overridden: BTreeSet::new(),
         seen: HashSet::new(),
     };
     let children = walk.children(&id, "");
-    let variables = walk.variables;
+    let (variables, overridden) = (walk.variables, walk.overridden);
     let jar_cookies: usize = source
         .of(&id, "cookie_jar")
         .iter()
@@ -118,13 +129,56 @@ fn collection(workspace: &Value, source: &Source, bundle: &mut Bundle) {
     };
     let mut tree = foreign::collection(doc, children);
     tree.id = id_from(&id);
+    foreign::clear_between_requests(&mut tree, &overridden);
     template::convert(&mut tree, &source.names, bundle);
     for one in &mut environments {
         template::environment(one, bundle);
     }
+    let elements = elements_in(&mut tree);
+    if let Doc::Collection(doc) = Arc::make_mut(&mut tree.doc) {
+        add_elements(&elements, &mut doc.variables);
+    }
+    for one in &mut environments {
+        add_elements(&elements, &mut one.variables);
+    }
     bundle.environments.extend(environments);
     foreign::hide_secrets(&mut tree, bundle);
     bundle.collections.push(tree);
+}
+
+/// Tên các phần tử của mảng mà collection dùng: `{{ _.hosts[0] }}` đã thành `{{hosts.0}}`.
+fn elements_in(tree: &mut Tree) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    foreign::each_doc(tree, &mut |_, doc| {
+        foreign::each_text(doc, &mut |text| {
+            foreign::rewrite(text, "{{", "}}", &mut |inside| {
+                let name = inside.split('|').next().unwrap_or_default().trim();
+                let is_index = |part: &str| part.parse::<usize>().is_ok();
+                if name.split('.').skip(1).any(is_index) {
+                    found.insert(name.to_owned());
+                }
+                None
+            });
+        });
+    });
+    found
+}
+
+/// Biến của s1post không đọc được vào trong một mảng, nên phần tử được dùng có biến của riêng nó.
+fn add_elements(names: &BTreeSet<String>, variables: &mut Vec<VariableDoc>) {
+    for name in names {
+        let found = variables.iter().find_map(|one| {
+            let path = name.strip_prefix(&one.name)?.strip_prefix('.')?;
+            let list = one.value.as_ref().filter(|value| value.is_array())?;
+            let value = list.pointer(&format!("/{}", path.replace('.', "/")))?;
+            let mut element = foreign::variable(name, value.clone());
+            element.secret |= one.secret;
+            Some(element)
+        });
+        if let Some(element) = found {
+            foreign::add_variable(variables, element);
+        }
+    }
 }
 
 /// Những thứ của workspace mà s1post không có chỗ đặt: nói ra, không bỏ lặng.
@@ -228,8 +282,10 @@ fn flatten(prefix: &str, data: &Map<String, Value>, found: &mut Vec<VariableDoc>
 struct Walk<'a, 'b> {
     source: &'a Source<'a>,
     bundle: &'b mut Bundle,
-    /// Biến của collection: folder của s1post không có biến riêng.
     variables: Vec<VariableDoc>,
+    /// Tên các biến có trong môi trường con, thứ sẽ che biến cùng tên của collection.
+    elsewhere: HashSet<String>,
+    overridden: BTreeSet<String>,
     /// Chặn file hỏng có phần tử là cha của chính nó.
     seen: HashSet<String>,
 }
@@ -267,32 +323,25 @@ impl Walk<'_, '_> {
     }
 
     fn folder(&mut self, group: &Value, id: &str, name: &str, at: &str) -> Tree {
-        if let Some(data) = group["environment"].as_object() {
-            let mut own = vec![];
-            flatten("", data, &mut own);
-            for variable in own {
-                let name = variable.name.clone();
-                if !foreign::add_variable(&mut self.variables, variable) {
-                    self.bundle.note(
-                        at,
-                        format!(
-                            "biến {name} của folder trùng tên biến của collection nên giá trị của \
-                             folder bị bỏ"
-                        ),
-                    );
-                } else {
-                    self.bundle.note(
-                        at,
-                        format!("biến {name} của folder được chuyển lên collection"),
-                    );
-                }
-            }
-        }
         let mut scripts = Scripts {
             before_request: field_of(group, "preRequestScript"),
             after_response: field_of(group, "afterResponseScript"),
         };
         translate_scripts(&mut scripts, Dialect::Insomnia, at, self.bundle);
+        if let Some(data) = group["environment"].as_object() {
+            let mut own = vec![];
+            flatten("", data, &mut own);
+            template::variables(&mut own, &self.source.names, at, self.bundle);
+            foreign::folder_variables(
+                own,
+                &mut self.variables,
+                &self.elsewhere,
+                &mut self.overridden,
+                &mut scripts.before_request,
+                at,
+                self.bundle,
+            );
+        }
         let doc = FolderDoc {
             name: name.to_owned(),
             description: field_of(group, "description"),
