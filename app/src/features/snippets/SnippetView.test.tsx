@@ -1,0 +1,163 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Compose, SnippetParams, SnippetTarget, SnippetView as View } from '@/engine/api';
+import { platform } from '@/platform';
+import { blankRequest } from '@/state/blank';
+import { fillMemory, recall } from '@/state/memory';
+import { ToastHost } from '@/ui/toast';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { copyAsCurl } from './copyCurl';
+import { SnippetView } from './SnippetView';
+
+const target = (id: string, language: string, library: string): SnippetTarget => ({
+  id,
+  language,
+  library,
+  highlight: 'shell',
+  options: [
+    { id: 'multiLine', type: 'toggle', default: true },
+    { id: 'indentCount', type: 'number', default: 2, max: 8 },
+  ],
+});
+const TARGETS = [
+  target('curl', 'Shell', 'cURL'),
+  target('js-fetch', 'JavaScript', 'fetch'),
+  target('js-jquery', 'JavaScript', 'jQuery'),
+];
+const compose = (url: string): Compose => {
+  const { ...doc } = blankRequest({ name: 'Thử', url });
+  return { doc };
+};
+
+function start(write: (params: SnippetParams) => Partial<View> | Promise<Partial<View>>) {
+  return fakeEngine({
+    'snippet.targets': () => TARGETS,
+    'snippet.create': async (params) => ({
+      code: '',
+      notes: [],
+      blank: false,
+      ...(await write(params)),
+    }),
+  });
+}
+
+const code = () => screen.getByRole('textbox', { name: 'Mã của request' });
+
+describe('khung Mã', () => {
+  beforeEach(() => {
+    fillWorld();
+    fillMemory({ app: {}, workspace: {} });
+  });
+
+  it('nhớ ngôn ngữ vừa chọn, và tìm được bằng tên viết tắt', async () => {
+    const engine = start(({ target }) => ({ code: `mã ${target}` }));
+    const user = userEvent.setup();
+    render(<SnippetView request={compose('a.vn')} />);
+    await waitFor(() => expect(code()).toHaveTextContent('mã curl'));
+
+    await user.click(screen.getByRole('combobox', { name: 'Ngôn ngữ của mã' }));
+    await user.type(await screen.findByPlaceholderText('Tìm ngôn ngữ hoặc thư viện'), 'js fet');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(code()).toHaveTextContent('mã js-fetch'));
+    expect(recall('snippet target', '', 'app')).toBe('js-fetch');
+    expect(engine.paramsOf('snippet.create').at(-1)).toMatchObject({
+      target: 'js-fetch',
+      resolve: true,
+      secrets: false,
+    });
+  });
+
+  it('gõ liên tục thì chỉ viết lại một lần, và giữ mã cũ trong lúc chờ', async () => {
+    const engine = start(({ request }) => ({ code: `gọi ${request.doc.url}` }));
+    const { rerender } = render(<SnippetView request={compose('a')} />);
+    await waitFor(() => expect(code()).toHaveTextContent('gọi a'));
+    for (const url of ['ab', 'abc', 'abcd']) rerender(<SnippetView request={compose(url)} />);
+    expect(code()).toHaveTextContent('gọi a');
+    await waitFor(() => expect(code()).toHaveTextContent('gọi abcd'));
+    expect(engine.paramsOf('snippet.create')).toHaveLength(2);
+  });
+
+  it('nói tên biến đang bị giấu, và tắt bí mật là mã có bí mật biến mất ngay', async () => {
+    let release = () => {};
+    let calls = 0;
+    start(async ({ secrets }) => {
+      calls += 1;
+      if (calls === 3) await new Promise<void>((done) => (release = done));
+      return secrets
+        ? { code: 'Bearer bi-mat' }
+        : { code: 'Bearer {{token}}', notes: [{ kind: 'secrets', names: ['token'] }] };
+    });
+    const user = userEvent.setup();
+    render(<SnippetView request={compose('a')} />);
+    expect(await screen.findByText('Biến bí mật còn để tên: {{token}}.')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Kèm giá trị bí mật' }));
+    expect(await screen.findByText(/Mã này kèm giá trị bí mật/)).toBeVisible();
+    expect(code()).toHaveTextContent('Bearer bi-mat');
+
+    await user.click(screen.getByRole('button', { name: 'Giấu đi' }));
+    expect(screen.queryByText(/bi-mat/)).toBeNull();
+    await waitFor(() => expect(calls).toBe(3));
+    act(release);
+    await waitFor(() => expect(code()).toHaveTextContent('Bearer {{token}}'));
+  });
+
+  it('cách viết của mỗi ngôn ngữ được nhớ riêng, quay về mặc định thì thôi nhớ', async () => {
+    const engine = start(() => ({ code: 'x' }));
+    const user = userEvent.setup();
+    render(<SnippetView request={compose('a')} />);
+    await user.click(await screen.findByRole('button', { name: 'Cách viết mã' }));
+    const lines = await screen.findByRole('switch', { name: 'Viết trên nhiều dòng' });
+    await user.click(lines);
+    await waitFor(() =>
+      expect(engine.paramsOf('snippet.create').at(-1)?.options).toEqual({ multiLine: false }),
+    );
+    expect(recall('snippet styles', {}, 'app')).toEqual({ curl: { multiLine: false } });
+    await user.click(lines);
+    expect(recall('snippet styles', {}, 'app')).toEqual({ curl: {} });
+  });
+
+  it('phần ruột báo lỗi thì nói vì sao và thử lại được', async () => {
+    let isBroken = true;
+    start(() => {
+      if (isBroken) throw new Error('đĩa đã đầy');
+      return { code: 'xong' };
+    });
+    render(<SnippetView request={compose('a')} />);
+    expect(await screen.findByText('Đĩa đã đầy')).toBeVisible();
+    isBroken = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(code()).toHaveTextContent('xong'));
+  });
+
+  it('request chưa có địa chỉ thì nói cần làm gì', async () => {
+    start(() => ({ blank: true }));
+    render(<SnippetView request={compose('')} />);
+    expect(await screen.findByText('Request chưa có địa chỉ')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Sao chép mã' })).toBeDisabled();
+  });
+});
+
+describe('Sao chép thành cURL', () => {
+  it('dùng cách viết đã chọn, không bao giờ kèm bí mật, và nói còn thiếu gì', async () => {
+    const doc = { kind: 'request' as const, ...blankRequest({ name: 'Thử', url: 'a.vn' }) };
+    fillWorld([{ id: 'r', doc, open: true }]);
+    fillMemory({ app: { 'snippet styles': { curl: { multiLine: false } } }, workspace: {} });
+    const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
+    const engine = start(() => ({
+      code: "curl 'a.vn'",
+      notes: [{ kind: 'secrets', names: ['token'] }],
+    }));
+    render(<ToastHost />);
+    await act(() => copyAsCurl('r'));
+    expect(copy).toHaveBeenCalledWith("curl 'a.vn'");
+    expect(engine.paramsOf('snippet.create')).toEqual([
+      expect.objectContaining({ target: 'curl', options: { multiLine: false }, secrets: false }),
+    ]);
+    expect(await screen.findByText('Biến bí mật còn để tên: {{token}}.')).toBeInTheDocument();
+  });
+});

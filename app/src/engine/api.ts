@@ -676,9 +676,9 @@ highlight: string, options: Array<OptionSpec>, };
 
 export type SnippetView = { code: string, notes: Array<SnippetNote>, 
 /**
- * Vì sao không viết được gì. Khi đó `code` trống.
+ * Request chưa có địa chỉ nên `code` trống.
  */
-error: string | null, };
+blank: boolean, };
 
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.

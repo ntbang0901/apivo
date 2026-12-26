@@ -74,8 +74,8 @@ struct SnippetParams {
 struct SnippetView {
     code: String,
     notes: Vec<SnippetNote>,
-    /// Vì sao không viết được gì. Khi đó `code` trống.
-    error: Option<String>,
+    /// Request chưa có địa chỉ nên `code` trống.
+    blank: bool,
 }
 
 /// Chỗ code khác với request, hoặc còn thiếu gì đó mới chạy được.
@@ -124,7 +124,7 @@ async fn create(ctx: Ctx, params: SnippetParams) -> Result<SnippetView, ApiError
         .ok_or_else(|| ApiError::invalid(format!("không có ngôn ngữ {}", params.target)))?;
     if params.request.doc.url.trim().is_empty() {
         return Ok(SnippetView {
-            error: Some("chưa có địa chỉ để viết thành code".into()),
+            blank: true,
             ..SnippetView::default()
         });
     }
@@ -180,6 +180,6 @@ async fn create(ctx: Ctx, params: SnippetParams) -> Result<SnippetView, ApiError
     Ok(SnippetView {
         code: snippet.code,
         notes,
-        error: None,
+        blank: false,
     })
 }

@@ -16,7 +16,8 @@ export const TooltipProvider = Base.Provider;
 export function Tooltip({ content, shortcut, side = 'bottom', children }: Props) {
   if (!content) return children;
   return (
-    <Base.Root>
+    // Nhãn mở ra khi nút nhận tiêu điểm, có thể đè lên nút bên dưới: phải để cú bấm đi xuyên qua.
+    <Base.Root disableHoverablePopup>
       <Base.Trigger render={children as ReactElement<Record<string, unknown>>} />
       <Base.Portal>
         <Base.Positioner side={side} sideOffset={6} className={styles.positioner}>

@@ -205,10 +205,7 @@ async fn a_broken_part_does_not_take_the_rest_with_it() {
     let request = json!({ "doc": { "name": "Nháp", "method": "GET", "url": " " } });
     let view = create(&bench, "curl", &request).await;
     assert_eq!(view["code"], "");
-    assert!(
-        view["error"].as_str().unwrap().contains("địa chỉ"),
-        "{view}"
-    );
+    assert_eq!(view["blank"], true);
 }
 
 #[tokio::test(flavor = "multi_thread")]
