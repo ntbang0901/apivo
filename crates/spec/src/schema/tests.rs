@@ -102,6 +102,8 @@ fn limits_are_respected() {
         json!({ "type": "object", "required": ["lạ"] }),
         json!({ "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false }),
         json!({ "type": "array", "items": { "type": "integer" }, "contains": { "minimum": 5 } }),
+        json!({ "type": "integer", "minimum": -1e40, "exclusiveMaximum": 1e40 }),
+        json!({ "type": "integer", "maximum": 1e300, "multipleOf": 3 }),
     ] {
         sample(schema);
     }
@@ -226,6 +228,25 @@ fn schemas_that_mention_themselves_come_to_an_end() {
         json!({ "left": 1 })
     );
     assert_eq!(sample_with(root("Loop"), schemas), "string");
+}
+
+#[test]
+fn schemas_that_repeat_each_other_are_checked_in_time() {
+    let names: Vec<String> = (0..12).map(|at| format!("S{at}")).collect();
+    let all: Vec<Json> = names
+        .iter()
+        .map(|name| json!({ "$ref": format!("#/s/{name}") }))
+        .collect();
+    let schemas: serde_json::Map<_, _> = names
+        .iter()
+        .map(|name| {
+            (
+                name.clone(),
+                json!({ "type": "object", "allOf": all, "properties": { "next": all[0] } }),
+            )
+        })
+        .collect();
+    sample_with(all[0].clone(), schemas.into());
 }
 
 #[test]

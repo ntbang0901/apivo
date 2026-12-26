@@ -7,7 +7,11 @@ mod strings;
 #[cfg(test)]
 mod tests;
 
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    rc::Rc,
+};
 
 use serde_json::Value as Json;
 
@@ -41,6 +45,10 @@ pub struct Schemas<'a> {
     pub refs: Refs<'a>,
     patterns: RefCell<HashMap<&'a str, Option<Rc<Pattern>>>>,
     issues: RefCell<Vec<Issue>>,
+    /// Số bước của lần kiểm đang chạy.
+    steps: Cell<usize>,
+    /// Schema đang kiểm dở và giá trị mà nó đang kiểm.
+    checking: RefCell<Vec<(*const Node, *const Json)>>,
 }
 
 /// Các điều kiện cùng áp lên một giá trị, sau khi đã đi theo `$ref` và mở `allOf`.
@@ -69,6 +77,8 @@ impl<'a> Schemas<'a> {
             refs,
             patterns: RefCell::default(),
             issues: RefCell::default(),
+            steps: Cell::default(),
+            checking: RefCell::default(),
         }
     }
 

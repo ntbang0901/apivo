@@ -51,6 +51,15 @@ fn by_format(format: &str, turn: usize) -> Option<String> {
     })
 }
 
+/// Giới hạn dạng `1e40` được kéo về mức còn cộng trừ được mà không tràn.
+fn whole_number(node: &Node, round: fn(f64) -> f64) -> Option<i128> {
+    const MOST: i128 = 10_i128.pow(30);
+    let text = node.plain()?;
+    let exact = text.parse::<i128>().ok();
+    let number = exact.or_else(|| Some(round(text.parse().ok()?) as i128))?;
+    Some(number.clamp(-MOST, MOST))
+}
+
 impl<'a> Schemas<'a> {
     pub(super) fn sample_string(&self, shape: &Shape<'a>, turn: usize) -> String {
         let least = shape.all("minLength").filter_map(count).max().unwrap_or(0);
@@ -93,16 +102,8 @@ impl<'a> Schemas<'a> {
     }
 
     pub(super) fn sample_integer(shape: &Shape<'a>, turn: usize) -> Json {
-        let whole = |node: &Node| {
-            let text = node.plain()?;
-            let exact = text.parse::<i128>().ok();
-            exact.or_else(|| Some(text.parse::<f64>().ok()?.ceil() as i128))
-        };
-        let floor = |node: &Node| {
-            let text = node.plain()?;
-            let exact = text.parse::<i128>().ok();
-            exact.or_else(|| Some(text.parse::<f64>().ok()?.floor() as i128))
-        };
+        let whole = |node: &Node| whole_number(node, f64::ceil);
+        let floor = |node: &Node| whole_number(node, f64::floor);
         let mut least: Option<i128> = None;
         let mut most: Option<i128> = None;
         for part in &shape.parts {

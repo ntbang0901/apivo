@@ -9,6 +9,8 @@ use crate::{
 };
 
 const DEEPEST: usize = 100;
+/// Vài schema nhắc lẫn nhau đủ tạo ra hàng tỉ đường đi. Đi tới đây mà chưa thấy sai thì coi là đúng.
+const MOST_STEPS: usize = 200_000;
 
 /// Chỗ đầu tiên không khớp với schema.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,6 +30,7 @@ fn broken(rule: &'static str) -> Checked {
 impl<'a> Schemas<'a> {
     /// Kiểm một giá trị theo những từ khóa app hiểu. Từ khóa lạ và `format` không làm giá trị sai.
     pub fn check(&self, value: &Json, node: &'a Node, side: Side) -> Checked {
+        self.steps.set(0);
         self.checked(value, node, side, 0)
     }
 
@@ -38,7 +41,8 @@ impl<'a> Schemas<'a> {
     }
 
     fn checked(&self, value: &Json, node: &'a Node, side: Side, depth: usize) -> Checked {
-        if depth > DEEPEST {
+        self.steps.set(self.steps.get() + 1);
+        if depth > DEEPEST || self.steps.get() > MOST_STEPS {
             return Ok(());
         }
         if !node.is_map() {
@@ -51,7 +55,14 @@ impl<'a> Schemas<'a> {
         if reference(node).is_some()
             && let Ok(target) = self.refs.follow(node)
         {
-            deeper(value, target)?;
+            let place = (std::ptr::from_ref(target), std::ptr::from_ref(value));
+            // Schema nhắc lại chính nó cho cùng một giá trị thì không nói thêm điều gì.
+            if !self.checking.borrow().contains(&place) {
+                self.checking.borrow_mut().push(place);
+                let found = deeper(value, target);
+                self.checking.borrow_mut().pop();
+                found?;
+            }
         }
         let types = own_types(node);
         if !types.is_empty() && !types.iter().any(|one| is_type(value, *one)) {
