@@ -25,6 +25,7 @@ const connection = (extra: Partial<ConnectionView> = {}): ConnectionView => ({
     alpn: null,
     verifyError: null,
     certificates: [certificate()],
+    client: null,
   },
   ...extra,
 });
@@ -62,4 +63,19 @@ describe('thông tin kết nối', () => {
     expect(screen.getByText('Địa chỉ proxy')).toBeVisible();
     expect(screen.getByText('Không mã hóa')).toBeVisible();
   });
+});
+
+it('chứng chỉ client đã gửi hiện cùng những điều đáng ngờ ở nó, thiếu thì nói rõ', () => {
+  const own = certificate({ subject: 'CN=may-toi', problems: ['selfSigned', 'expired'] });
+  const tls = { ...connection().tls, client: { certificate: own } } as NonNullable<
+    ConnectionView['tls']
+  >;
+  const { rerender } = render(<Connection connection={connection({ tls })} version="HTTP/1.1" />);
+  expect(screen.getByText('Chứng chỉ client đã gửi')).toBeInTheDocument();
+  expect(screen.getAllByText(/Tự ký/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Đã hết hạn').length).toBeGreaterThan(0);
+
+  const none = tls && { ...tls, client: { certificate: null } };
+  rerender(<Connection connection={connection({ tls: none })} version="HTTP/1.1" />);
+  expect(screen.getByText(/không có chứng chỉ nào khớp địa chỉ này/)).toBeInTheDocument();
 });

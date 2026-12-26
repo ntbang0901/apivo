@@ -12,7 +12,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::{
-    certificate::{CertificateView, chain},
+    certificate::{CertificateView, chain, own},
     failure::{Barred, BarredView, Failure, FailureKind},
     owner::{self, Owners},
     stream::CutView,
@@ -216,6 +216,14 @@ pub struct TlsView {
     pub verify_error: Option<String>,
     /// Chứng chỉ của server đứng đầu.
     pub certificates: Vec<CertificateView>,
+    /// Có khi server hỏi chứng chỉ client.
+    pub client: Option<ClientAuthView>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct ClientAuthView {
+    /// Chứng chỉ đã gửi. `null` khi app không có cái nào khớp địa chỉ.
+    pub certificate: Option<CertificateView>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -618,6 +626,12 @@ impl TlsView {
             alpn: tls.alpn.clone(),
             verify_error: tls.verify_error.clone(),
             certificates: chain(&tls.certificates, host, now() / 1000),
+            client: tls.client.as_ref().map(|client| ClientAuthView {
+                certificate: client
+                    .certificate
+                    .as_ref()
+                    .map(|cert| own(cert, now() / 1000)),
+            }),
         }
     }
 }

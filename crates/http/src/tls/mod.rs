@@ -1,5 +1,6 @@
 //! TLS bằng OpenSSL: kiểm tra chứng chỉ, chọn phiên bản và bộ mã, chứng chỉ client.
 
+mod asked;
 mod choice;
 mod identity;
 mod info;
@@ -197,6 +198,7 @@ impl Tls {
         first_error: Arc<Mutex<Option<String>>>,
     ) -> Result<Ssl, ErrorStack> {
         let mut ssl = Ssl::new(context)?;
+        asked::watch(&mut ssl)?;
         ssl.set_alpn_protos(key.alpn.wire())?;
         let address = name.split('%').next().unwrap_or(name).parse::<IpAddr>();
         match address {

@@ -504,4 +504,8 @@ export const english: Dictionary = {
   'Chưa tạo được kiểm tra từ response': "Couldn't create checks from the response",
   'Tạo kiểm tra từ response': 'Create checks from the response',
   'Thêm kiểm tra': 'Add a check',
+  'Chứng chỉ client': 'Client certificate',
+  'Chứng chỉ client đã gửi': 'Client certificate sent',
+  'Server có hỏi nhưng không có chứng chỉ nào khớp địa chỉ này':
+    'The server asked, and no certificate matches this address',
 };

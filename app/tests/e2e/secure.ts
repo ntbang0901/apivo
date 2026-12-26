@@ -4,18 +4,27 @@ import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 
-/** Server HTTPS dùng chứng chỉ tự ký, tạo mới mỗi lần để không khóa nào nằm trong mã nguồn. */
-export async function startSelfSigned(folder: string) {
-  const key = join(folder, 'may-thu.key');
-  const cert = join(folder, 'may-thu.crt');
+/** Tạo mới mỗi lần để không khóa nào nằm trong mã nguồn. */
+export function selfSigned(folder: string, file: string, name: string, days: number) {
+  const key = join(folder, `${file}.key`);
+  const cert = join(folder, `${file}.crt`);
   const options = [
     ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes'],
-    ['-keyout', key, '-out', cert, '-days', '10'],
-    ['-subj', '/CN=May thu', '-addext', 'subjectAltName=IP:127.0.0.1'],
+    ['-keyout', key, '-out', cert, '-days', String(days)],
+    ['-subj', `/CN=${name}`, '-addext', 'subjectAltName=IP:127.0.0.1'],
   ];
   execFileSync('openssl', ['req', '-x509', ...options.flat()], { stdio: 'ignore' });
-  const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (_, response) =>
-    response.writeHead(200, { 'content-type': 'application/json' }).end('{"an_toan":true}'),
+  return { key, cert };
+}
+
+/** Server HTTPS dùng chứng chỉ tự ký. `asksClient` thì hỏi chứng chỉ client mà không đòi. */
+export async function startSelfSigned(folder: string, { asksClient = false } = {}) {
+  const { key, cert } = selfSigned(folder, 'may-thu', 'May thu', 10);
+  const pair = { key: readFileSync(key), cert: readFileSync(cert) };
+  const server = createServer(
+    { ...pair, requestCert: asksClient, rejectUnauthorized: false },
+    (_, response) =>
+      response.writeHead(200, { 'content-type': 'application/json' }).end('{"an_toan":true}'),
   );
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return {

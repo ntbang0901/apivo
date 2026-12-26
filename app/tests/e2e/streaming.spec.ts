@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const events = (page: Page) => page.getByRole('listbox', { name: 'Các sự kiện' });
 const address = (page: Page) => page.getByRole('combobox', { name: 'Địa chỉ' });
 
@@ -24,7 +23,7 @@ test('sự kiện hiện ngay khi về, lọc và mở được, dừng thì scr
   const request = blankRequest({
     name: 'Giá sách',
     url: `${server.url}/su-kien`,
-    scripts: { afterResponse },
+    scripts: { beforeRequest: '', afterResponse },
   });
   await workspace.add({ kind: 'request', ...request }, { parent: shop });
   const page = await openApp();

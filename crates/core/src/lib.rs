@@ -16,8 +16,8 @@ pub use auth::Auth;
 pub use body::{Body, Part};
 pub use cookie::{CookieStore, RefusedCookie};
 pub use exchange::{
-    CertInfo, Connection, Exchange, Hop, HttpVersion, Request, Response, SentRequest, Timings,
-    TlsInfo,
+    CertInfo, ClientAuth, Connection, Exchange, Hop, HttpVersion, Request, Response, SentRequest,
+    Timings, TlsInfo,
 };
 pub use headers::{Header, Headers, charset};
 pub use number::number_to_js;

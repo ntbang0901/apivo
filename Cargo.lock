@@ -4053,6 +4053,7 @@ dependencies = [
  "brotli-decompressor",
  "bytes",
  "flate2",
+ "foreign-types 0.3.2",
  "h2",
  "http",
  "httparse",

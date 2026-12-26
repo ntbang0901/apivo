@@ -436,6 +436,12 @@ export type ChooseOptions = { id: string, file: string, options: Record<string, 
  */
 export type Clash = { id: string, name: string, };
 
+export type ClientAuthView = { 
+/**
+ * Chứng chỉ đã gửi. `null` khi app không có cái nào khớp địa chỉ.
+ */
+certificate: CertificateView | null, };
+
 /**
  * Chứng chỉ client cho những địa chỉ khớp mẫu.
  */
@@ -3488,7 +3494,11 @@ export type TlsView = { version: string, cipher: string, alpn: string | null, ve
 /**
  * Chứng chỉ của server đứng đầu.
  */
-certificates: Array<CertificateView>, };
+certificates: Array<CertificateView>, 
+/**
+ * Có khi server hỏi chứng chỉ client.
+ */
+client: ClientAuthView | null, };
 
 export type TokenDetails = { token: TokenView, 
 /**

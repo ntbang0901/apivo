@@ -100,6 +100,15 @@ pub struct TlsInfo {
     pub verify_error: Option<String>,
     /// Chứng chỉ của server đứng đầu.
     pub certificates: Vec<CertInfo>,
+    /// Có khi server hỏi chứng chỉ client.
+    pub client: Option<ClientAuth>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClientAuth {
+    /// Chứng chỉ đã gửi đi. `None` khi app không có cái nào khớp địa chỉ. Khóa riêng không bao giờ
+    /// nằm ở đây.
+    pub certificate: Option<CertInfo>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

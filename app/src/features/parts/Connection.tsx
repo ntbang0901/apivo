@@ -15,6 +15,8 @@ interface Props {
 export function Connection({ connection, version, brief = false }: Props) {
   const { local, remote, reused, proxy, tls } = connection;
   const [leaf] = tls?.certificates ?? [];
+  const client = tls?.client;
+  const own = client?.certificate;
   const Icon = tls?.verifyError ? LockOpen : Lock;
   return (
     <>
@@ -46,6 +48,24 @@ export function Connection({ connection, version, brief = false }: Props) {
           )}
           {tls?.verifyError && <div className={styles.bad}>{tls.verifyError}</div>}
         </dd>
+        {client && (
+          <>
+            <dt>{t('Chứng chỉ client')}</dt>
+            <dd>
+              {own ? (
+                <>
+                  {own.subject || t('Chứng chỉ không tên')}
+                  <Problems certificate={own} />
+                </>
+              ) : (
+                <div className={styles.warn}>
+                  <TriangleAlert size={12} aria-hidden />{' '}
+                  {t('Server có hỏi nhưng không có chứng chỉ nào khớp địa chỉ này')}
+                </div>
+              )}
+            </dd>
+          </>
+        )}
         {brief && leaf && (
           <>
             <dt>{t('Chứng chỉ')}</dt>
@@ -56,6 +76,7 @@ export function Connection({ connection, version, brief = false }: Props) {
           </>
         )}
       </dl>
+      {!brief && own && <Certificate certificate={own} title={t('Chứng chỉ client đã gửi')} />}
       {!brief &&
         tls?.certificates.map((certificate) => (
           <Certificate key={certificate.sha256} certificate={certificate} />
@@ -87,12 +108,13 @@ function Problems({ certificate }: { certificate: CertificateView }) {
   ));
 }
 
-function Certificate({ certificate }: { certificate: CertificateView }) {
+function Certificate({ certificate, title }: { certificate: CertificateView; title?: string }) {
   const { subject, issuer, serial, validFrom, validTo, altNames, sha256, problems } = certificate;
   const length = Math.round((validTo - validFrom) / DAY);
   return (
     <details open={problems.length > 0} className={styles.certificate}>
       <summary>
+        {title && <span className={styles.note}>{title} </span>}
         {subject || t('Chứng chỉ không tên')}
         {problems.length > 0 && <TriangleAlert size={12} role="img" aria-label={t('Cảnh báo')} />}
       </summary>
