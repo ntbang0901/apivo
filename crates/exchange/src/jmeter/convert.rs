@@ -3,22 +3,23 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use s1post_store::{CollectionDoc, Doc, FolderDoc, RunConfig, Scripts, Tree, id_from};
+use s1post_store::{Doc, FolderDoc, RunConfig, Tree, id_from};
 
 mod data;
+mod finish;
 mod groups;
+mod sample;
 
 use data::Rows;
 
 use super::{
-    checks::Checks,
-    functions::{self, Found, expand},
+    functions::{Found, expand},
     plan::{Node, items, prop},
-    sampler::{self, Defaults, Inherited, Login},
+    sampler::{self, Defaults, Login},
 };
 use crate::{
     Beside, Bundle, DataFile,
-    legacy::{address::Addresses, report, script::Script, secrets, variables::Variables},
+    legacy::{address::Addresses, variables::Variables},
 };
 
 pub struct Converter<'a> {
@@ -214,88 +215,6 @@ impl<'a> Converter<'a> {
         }
     }
 
-    fn sample<'t>(
-        &mut self,
-        node: &'t Node<'t>,
-        outer: &Scope<'t>,
-        id: String,
-        name: &str,
-    ) -> Tree {
-        let mut scope = outer.clone();
-        for child in &node.children {
-            if child.is_on() {
-                self.configure(child, &mut scope, &id);
-            } else {
-                self.disabled += 1;
-            }
-        }
-        self.found.setup.clear();
-        let inherited = Inherited {
-            defaults: &scope.defaults,
-            headers: &scope.headers,
-            logins: &scope.logins,
-        };
-        let mut doc = self.request(node.element, &inherited);
-        doc.name = name.to_owned();
-        doc.description = prop(node.element, "TestPlan.comments").trim().to_owned();
-        let (mut before, mut after) = (Script::default(), Script::default());
-        for line in std::mem::take(&mut self.found.setup) {
-            before.line(line);
-        }
-        // JMeter tự coi mã từ 400 là hỏng, trừ khi assertion bảo bỏ qua mã trạng thái.
-        let ignores_status = scope
-            .assertions
-            .iter()
-            .any(|one| prop(one.element, "Assertion.assume_success") == "true");
-        if !ignores_status {
-            after.test(
-                "Request thành công",
-                "pm.expect(pm.response.code).to.be.below(400);",
-            );
-        }
-        let mut checks = Checks {
-            before: &mut before,
-            after: &mut after,
-            found: &mut self.found,
-            notes: vec![],
-            kept: vec![],
-        };
-        for one in &scope.before {
-            match one.kind() {
-                "JSR223PreProcessor" | "BeanShellPreProcessor" => checks.code(one, false),
-                kind => checks
-                    .notes
-                    .push(format!("pre-processor {kind} chưa chuyển được")),
-            }
-        }
-        for one in &scope.extractors {
-            checks.extractor(one);
-        }
-        for one in &scope.assertions {
-            checks.assertion(one);
-        }
-        let Checks { notes, kept, .. } = checks;
-        for note in notes {
-            self.note_here(note);
-        }
-        for block in kept {
-            doc.description = format!("{}\n\n{block}", doc.description).trim().to_owned();
-        }
-        // Biến mà hàm `__…` trong assertion cần.
-        for line in std::mem::take(&mut self.found.setup) {
-            before.line(line);
-        }
-        doc.scripts = Scripts {
-            before_request: before.finish(),
-            after_response: after.finish(),
-        };
-        Tree {
-            id,
-            doc: Arc::new(Doc::Request(Box::new(doc))),
-            children: vec![],
-        }
-    }
-
     /// Sampler khác HTTP và những thứ không chạy được.
     fn other(&mut self, node: &Node) {
         let kind = node.kind();
@@ -309,69 +228,6 @@ impl<'a> Converter<'a> {
             }
             _ => {}
         }
-    }
-
-    fn finish(
-        mut self,
-        id: String,
-        name: &str,
-        description: String,
-        children: Vec<Tree>,
-    ) -> Bundle {
-        functions::declare_properties(&mut self.found, &mut self.variables);
-        for run in &mut self.runs {
-            run.items.retain(|item| *item != id);
-        }
-        // Cách chạy gợi ý dùng file dữ liệu của chính nhóm đó, hoặc file đặt ở Test Plan.
-        let data: Vec<(Vec<String>, String)> = self
-            .runs
-            .iter()
-            .filter(|run| !run.data.is_empty())
-            .map(|run| (run.items.clone(), run.data.clone()))
-            .collect();
-        for run in self.runs.iter_mut().filter(|run| run.data.is_empty()) {
-            let own = data.iter().find(|(items, _)| *items == run.items);
-            let shared = data.iter().find(|(items, _)| items.is_empty());
-            if let Some((_, path)) = own.or(shared) {
-                run.data.clone_from(path);
-            }
-        }
-        self.fit_runs_to_data();
-        let mut variables = std::mem::take(&mut self.addresses.variables);
-        variables.retain(|one| !self.variables.has(&one.name));
-        variables.append(&mut self.variables.list.clone());
-        let mut collection = Tree {
-            id,
-            doc: Arc::new(Doc::Collection(CollectionDoc {
-                name: name.to_owned(),
-                description: description.trim().to_owned(),
-                variables,
-                runs: self.runs,
-                ..CollectionDoc::default()
-            })),
-            children,
-        };
-        let mut files = self.files;
-        secrets::sweep(&mut collection, &mut files, &self.variables);
-        let mut bundle = Bundle {
-            collections: vec![collection],
-            files,
-            ..Bundle::default()
-        };
-        if self.disabled > 0 {
-            bundle.note(
-                "",
-                format!("{} phần tử đang tắt được bỏ qua", self.disabled),
-            );
-        }
-        for (place, text) in self.notes {
-            bundle.note(place, text);
-        }
-        for text in self.found.notes {
-            bundle.note("", text);
-        }
-        report::add(&mut bundle, &self.variables);
-        bundle
     }
 }
 
