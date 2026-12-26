@@ -24,7 +24,8 @@ pub(super) fn review(collection: &Collection, bundle: &mut Bundle) {
     for (place, text) in found.notes {
         bundle.note(place, text);
     }
-    if let Some((first, count)) = summary(&found.credentials) {
+    if let Some(first) = found.credentials.first() {
+        let count = found.credentials.len();
         bundle.note(
             first,
             format!(
@@ -175,8 +176,4 @@ impl Found {
 /// Chữ thật, không phải ô trống hay `{{biến}}`.
 fn is_literal(text: &str) -> bool {
     !text.trim().is_empty() && !text.contains("{{")
-}
-
-fn summary(places: &[String]) -> Option<(String, usize)> {
-    Some((places.first()?.clone(), places.len()))
 }
