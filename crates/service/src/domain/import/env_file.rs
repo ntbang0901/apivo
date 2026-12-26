@@ -42,6 +42,17 @@ pub(super) fn routes() -> Vec<Route> {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(super) struct Snapshot(Vec<(String, String)>);
 
+impl Snapshot {
+    pub fn new(variables: &[VariableDoc]) -> Self {
+        let text = |one: &VariableDoc| {
+            let value = one.value.as_ref();
+            value.map(s1post_core::value_to_text).unwrap_or_default()
+        };
+        let row = |one: &VariableDoc| (one.name.clone(), text(one));
+        Self(variables.iter().map(row).collect())
+    }
+}
+
 /// Một biến lấy từ file `.env`, giá trị ở lại trên máy này.
 #[derive(Clone, Deserialize, TS)]
 pub(super) struct EnvValue {
@@ -85,7 +96,7 @@ pub(super) fn saved(ctx: &Ctx, environment: &str) -> Result<Option<(EnvFile, Sna
 }
 
 /// Đọc file cùng dấu của nó. Lấy dấu trước, để file đổi trong lúc đọc thì lần sau vẫn thấy khác.
-pub(super) fn read(path: &Path) -> Result<(String, Snapshot), ApiError> {
+fn read(path: &Path) -> Result<(String, Snapshot), ApiError> {
     let failed = |error: std::io::Error| ApiError::refused(explain(&error));
     let stamp = stamp(path).map_err(failed)?;
     let bytes = fs::read(path).map_err(failed)?;
@@ -96,16 +107,7 @@ pub(super) fn read(path: &Path) -> Result<(String, Snapshot), ApiError> {
             .unwrap_or_default();
         ApiError::refused(format!("{line}{}", error.message))
     })?;
-    let values = variables.into_iter().map(|one| {
-        (
-            one.name,
-            one.value
-                .as_ref()
-                .map(s1post_core::value_to_text)
-                .unwrap_or_default(),
-        )
-    });
-    Ok((stamp, Snapshot(values.collect())))
+    Ok((stamp, Snapshot::new(&variables)))
 }
 
 fn parse(bytes: &[u8]) -> Result<Vec<VariableDoc>, Unreadable> {

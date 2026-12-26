@@ -17,7 +17,7 @@ use ts_rs::TS;
 
 use super::{
     ImportId,
-    env_file::{self, EnvValue},
+    env_file::{self, EnvValue, Snapshot},
     journal::{self, Desk, doc_mut},
     note::Places,
     plan::{Plan, Row},
@@ -224,7 +224,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             }
             self.globals(&bundle.globals, choice.globals)?;
             if let Some(dotenv) = &choice.dotenv {
-                self.dotenv(row, dotenv)?;
+                self.dotenv(row, bundle, dotenv)?;
             }
         }
         self.job = None;
@@ -509,7 +509,12 @@ impl<'d, 'a> Writer<'d, 'a> {
         self.fill_secrets(GLOBALS, secrets)
     }
 
-    fn dotenv(&mut self, row: &Row, choice: &DotenvChoice) -> Result<(), ApiError> {
+    fn dotenv(
+        &mut self,
+        row: &Row,
+        bundle: &Bundle,
+        choice: &DotenvChoice,
+    ) -> Result<(), ApiError> {
         let id = match &choice.into {
             Some(id) => id.clone(),
             None => {
@@ -530,13 +535,14 @@ impl<'d, 'a> Writer<'d, 'a> {
             let path = row.disk_path();
             let path =
                 path.ok_or_else(|| ApiError::refused("chỉ theo dõi được file chọn từ máy này"))?;
-            let (stamp, snapshot) = env_file::read(&path)?;
-            let path = path.display().to_string();
+            let seen = bundle.environments.first();
+            let snapshot = Snapshot::new(seen.map_or(&[], |one| &one.variables));
             self.desk.watch(
                 EnvFile {
                     environment: id.clone(),
-                    path,
-                    stamp,
+                    path: path.display().to_string(),
+                    // File có thể đã đổi từ lúc xem trước. Để trống thì lần xem đầu tiên sẽ so nội dung.
+                    stamp: String::new(),
                 },
                 &snapshot,
             )?;

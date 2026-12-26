@@ -233,6 +233,29 @@ async fn an_existing_environment_keeps_what_the_file_does_not_mention() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_file_that_changed_during_the_preview_is_reported_afterwards() {
+    let bench = Bench::new().await;
+    let file = bench.data_dir().parent().unwrap().join("thử.env");
+    fs::write(&file, "HOST=http://a.test").unwrap();
+    let params = json!({ "id": "a", "sources": [{ "type": "path", "path": file }] });
+    let plan = bench.call("import.read", params).await;
+    fs::write(&file, "HOST=http://b.test").unwrap();
+    let dotenv = json!({ "name": "Thử", "variables": values("HOST=http://a.test"), "watch": true });
+    let choice = json!({ "file": plan["files"][0]["id"], "dotenv": dotenv });
+    let done = bench
+        .call("import.apply", json!({ "id": "a", "choices": [choice] }))
+        .await;
+    let environment = done["items"][0]["id"].as_str().unwrap().to_owned();
+    let here = Watched {
+        bench,
+        file,
+        environment,
+    };
+    assert_eq!(here.state().await, "changed");
+    assert_eq!(here.call("envFile.diff").await[0]["after"], "http://b.test");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn undoing_keeps_values_that_were_changed_later() {
     let here = Watched::new("HOST=http://a.test\nCONG=1\nAPI_KEY=cu").await;
     fs::write(&here.file, "HOST=http://b.test\nCONG=2\nAPI_KEY=moi").unwrap();
