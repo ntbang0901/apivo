@@ -173,4 +173,9 @@ export const english: Dictionary = {
   'Lấy cả request đã ngừng dùng': 'Include deprecated requests',
   'Tên có thêm chữ {word}': '{word} is added to the name',
   'Tạo ví dụ từ các response trong đặc tả': 'Create examples from the responses in the spec',
+  'Phiên bản SOAP': 'SOAP version',
+  'Dùng khi service khai cả hai phiên bản': 'Used when the service declares both versions',
+  'Điền cả phần tử không bắt buộc': 'Fill in optional elements too',
+  'Tắt thì phong bì mẫu chỉ có phần tử bắt buộc':
+    'When off, the sample envelope only has the required elements',
 };

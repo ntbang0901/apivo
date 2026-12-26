@@ -37,4 +37,16 @@ export const optionTexts: OptionTexts = {
   examples: {
     title: () => t('Tạo ví dụ từ các response trong đặc tả'),
   },
+  soapVersion: {
+    title: () => t('Phiên bản SOAP'),
+    hint: () => t('Dùng khi service khai cả hai phiên bản'),
+    values: {
+      '1.1': () => 'SOAP 1.1',
+      '1.2': () => 'SOAP 1.2',
+    },
+  },
+  optionalElements: {
+    title: () => t('Điền cả phần tử không bắt buộc'),
+    hint: () => t('Tắt thì phong bì mẫu chỉ có phần tử bắt buộc'),
+  },
 };
