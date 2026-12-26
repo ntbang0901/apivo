@@ -5,7 +5,7 @@ use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field, FolderDoc,
-    RequestDoc, Scripts, VariableDoc,
+    PartKind, RequestDoc, Scripts, VariableDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -166,9 +166,13 @@ impl Walk<'_, '_> {
                 for (index, part) in body.parts.iter().enumerate() {
                     let at = parts.index(index);
                     self.named(at.key("name"), &part.name, &part.name);
-                    self.named(at.key("value"), &part.name, &part.value);
                     self.named(at.key("description"), &part.name, &part.description);
                     self.named(at.key("contentType"), &part.name, &part.content_type);
+                    // Đổi qua lại giữa chữ và file thì phần kia vẫn nằm trong file mà không hiện ra.
+                    if part.kind == PartKind::Text {
+                        self.named(at.key("value"), &part.name, &part.value);
+                        continue;
+                    }
                     self.named(at.key("fileName"), &part.name, &part.file_name);
                     let files = at.key("files");
                     for (index, file) in part.files.iter().enumerate() {

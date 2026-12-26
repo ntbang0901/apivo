@@ -201,6 +201,28 @@ async fn what_an_earlier_auth_type_left_behind_is_not_a_result() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_form_part_is_searched_as_it_is_shown() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let mut doc = request("A", "/a");
+    let part = json!({ "value": "tim", "files": ["tim.png"], "fileName": "tim.jpg" });
+    let mut file = part.clone();
+    file["type"] = json!("file");
+    doc["body"] = json!({ "type": "multipart", "parts": [part, file] });
+    bench.add(Some(&shop), doc).await;
+    assert_eq!(
+        places(&find(&bench, "tim", json!({})).await),
+        [
+            "A: /body/parts/0/value",
+            "A: /body/parts/1/fileName",
+            "A: /body/parts/1/files/0"
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_file_of_global_variables_has_no_name_to_replace() {
     let bench = Bench::new().await;
     let doc = json!({ "kind": "environment", "name": "globals", "variables": [{ "name": "global_url", "value": "/a" }] });
