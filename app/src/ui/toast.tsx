@@ -21,9 +21,15 @@ interface Options {
   action?: Extra['action'];
 }
 
-/** Báo ngắn ở góc màn hình. Việc gì cần người dùng quyết định thì dùng hộp thoại. */
-export function toast(title: string, { description, kind = 'info', action }: Options = {}): void {
-  manager.add({
+/**
+ * Báo ngắn ở góc màn hình. Việc gì cần người dùng quyết định thì dùng hộp thoại. Trả về hàm cất lời
+ * báo đi.
+ */
+export function toast(
+  title: string,
+  { description, kind = 'info', action }: Options = {},
+): () => void {
+  const id = manager.add({
     title,
     description,
     // Có nút bấm hoặc có lỗi thì để lâu hơn cho kịp đọc.
@@ -31,6 +37,7 @@ export function toast(title: string, { description, kind = 'info', action }: Opt
     priority: kind === 'error' ? 'high' : 'low',
     data: { kind, action },
   });
+  return () => manager.close(id);
 }
 
 export function toastError(title: string, error: unknown): void {
