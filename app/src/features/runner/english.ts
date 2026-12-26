@@ -93,6 +93,7 @@ export const english: Dictionary = {
   'Phép kiểm tra': 'Tests',
   '{passed} trong {total} đạt': '{passed} of {total} passed',
   'Body không giữ lại': 'Bodies not kept',
+  '{count} cái, vì vượt giới hạn dung lượng': '{count}, over the size limit',
   'Lần chạy này': 'This run',
   Nguồn: 'Source',
   '{done}/{total} request': '{done}/{total} requests',

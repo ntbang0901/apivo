@@ -157,7 +157,9 @@ function Facts({ loaded: { entry, setup, summary } }: { loaded: Loaded }) {
     [
       t('Body không giữ lại'),
       Boolean(summary?.bodiesDropped) &&
-        t('{count} cái, vì quá lớn', { count: formatNumber(summary?.bodiesDropped ?? 0) }),
+        t('{count} cái, vì vượt giới hạn dung lượng', {
+          count: formatNumber(summary?.bodiesDropped ?? 0),
+        }),
     ],
     [t('Nguồn'), source !== 'app' && sourceName(source)],
   ];
