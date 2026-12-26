@@ -451,12 +451,9 @@ pub fn set_content(text: &str, element: &Element, content: &str, replace: bool) 
         }
         // Thẻ tự đóng được mở ra.
         None => {
-            let Some(length) = text[element.at..].find('>') else {
-                return out;
-            };
-            let end = element.at + length;
             let tag = &element.tag;
-            out.replace_range(end - 1..=end, &format!(">{content}</{tag}>"));
+            let closing = element.tag_end - "/>".len()..element.tag_end;
+            out.replace_range(closing, &format!(">{content}</{tag}>"));
         }
     }
     out

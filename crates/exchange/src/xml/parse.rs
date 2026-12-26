@@ -57,7 +57,7 @@ fn readable(bytes: &[u8]) -> std::borrow::Cow<'_, str> {
         let (_, after) = head.split_once("encoding")?;
         let after = after.trim_start().strip_prefix('=')?.trim_start();
         let quote = after.chars().next()?;
-        let name = after[1..].split(quote).next()?;
+        let name = after.strip_prefix(quote)?.split(quote).next()?;
         encoding_rs::Encoding::for_label(name.as_bytes())
     });
     match declared {
@@ -101,13 +101,11 @@ fn build(text: &str) -> Result<Element, (String, usize)> {
                     return Err(("file này có quá nhiều phần tử".into(), from));
                 }
                 let scope = open.last().map_or(&top, |parent| &parent.scope);
-                let element = element(start, scope, from).map_err(|error| (error, from))?;
+                let mut element = element(start, scope, from).map_err(|error| (error, from))?;
+                element.tag_end = reader.buffer_position() as usize;
                 if matches!(event, Event::Start(_)) {
-                    let start = reader.buffer_position() as usize;
-                    open.push(Element {
-                        inside: Some((start, start)),
-                        ..element
-                    });
+                    element.inside = Some((element.tag_end, element.tag_end));
+                    open.push(element);
                 } else {
                     match open.last_mut() {
                         Some(parent) => parent.children.push(Node::Element(element)),
@@ -211,6 +209,7 @@ fn element(start: &BytesStart, outer: &Arc<Scope>, at: usize) -> Result<Element,
         attributes,
         children: vec![],
         at,
+        tag_end: at,
         inside: None,
         scope,
     })

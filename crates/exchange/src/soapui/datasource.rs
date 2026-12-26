@@ -1,14 +1,10 @@
 //! Data Source thành file CSV đi kèm, để chạy mỗi dòng một vòng.
 
-use crate::{Beside, looks_secret, xml::Element};
-
-pub struct Table {
-    pub columns: Vec<String>,
-    /// Lý do không lấy được dữ liệu, cho người dùng.
-    pub rows: Result<Vec<Vec<String>>, String>,
-    /// Cột mật khẩu hay token, để trống vì file này nằm trong workspace.
-    pub hidden: Vec<String>,
-}
+use crate::{
+    Beside,
+    legacy::table::{Table, split},
+    xml::Element,
+};
 
 /// `config` của một bước `datasource`.
 pub fn read(config: &Element, beside: &dyn Beside) -> Table {
@@ -34,56 +30,7 @@ pub fn read(config: &Element, beside: &dyn Beside) -> Table {
             kind => format!("data source loại {kind} chưa đọc được"),
         }),
     };
-    let mut table = Table {
-        columns,
-        rows,
-        hidden: vec![],
-    };
-    table.hide_secrets();
-    table
-}
-
-impl Table {
-    fn hide_secrets(&mut self) {
-        let Ok(rows) = &mut self.rows else {
-            return;
-        };
-        for (index, name) in self.columns.iter().enumerate() {
-            if !looks_secret(name, "") {
-                continue;
-            }
-            self.hidden.push(name.clone());
-            for row in &mut *rows {
-                if let Some(cell) = row.get_mut(index) {
-                    cell.clear();
-                }
-            }
-        }
-    }
-
-    /// Dòng đầu là tên cột, đúng như app đọc file dữ liệu.
-    pub fn csv(&self) -> Option<String> {
-        let rows = self.rows.as_ref().ok()?;
-        let line = |cells: &[String]| {
-            let quoted: Vec<String> = cells.iter().map(|cell| quote(cell)).collect();
-            quoted.join(",") + "\n"
-        };
-        let mut text = line(&self.columns);
-        for row in rows {
-            let mut cells = row.clone();
-            cells.resize(self.columns.len(), String::new());
-            text += &line(&cells);
-        }
-        Some(text)
-    }
-}
-
-fn quote(cell: &str) -> String {
-    if cell.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", cell.replace('"', "\"\""))
-    } else {
-        cell.to_owned()
-    }
+    Table::new(columns, rows)
 }
 
 /// Bảng ghi theo dòng (`<row><cell>`) hoặc theo cột (`<property><value>`).
@@ -155,25 +102,4 @@ fn file(
         true => Ok(rows),
         false => Err(format!("file {name} không có dòng dữ liệu nào")),
     }
-}
-
-/// Tách một dòng CSV, có hiểu dấu nháy kép.
-pub fn split(line: &str, separator: char) -> Vec<String> {
-    let mut cells = vec![String::new()];
-    let mut quoted = false;
-    let mut letters = line.chars().peekable();
-    while let Some(letter) = letters.next() {
-        let Some(cell) = cells.last_mut() else { break };
-        match letter {
-            '"' if quoted && letters.peek() == Some(&'"') => {
-                cell.push('"');
-                letters.next();
-            }
-            '"' if quoted => quoted = false,
-            '"' if cell.is_empty() => quoted = true,
-            letter if letter == separator && !quoted => cells.push(String::new()),
-            letter => cell.push(letter),
-        }
-    }
-    cells
 }

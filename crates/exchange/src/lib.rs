@@ -7,6 +7,7 @@ mod bundle;
 mod curl;
 mod dotenv;
 mod format;
+mod jmeter;
 mod legacy;
 mod option;
 mod own;
@@ -24,6 +25,7 @@ pub use bundle::{Bundle, DataFile, ENVIRONMENT_ID, Note};
 pub use curl::{CurlRequests, read_curl};
 pub use dotenv::{DOTENV, looks_secret};
 pub use format::{Alone, Beside, Format, Source, Unreadable};
+pub use jmeter::{LoadPlan, ThreadGroupKind, load_plans};
 pub use legacy::address::{Addresses, Endpoint};
 pub use option::{Chosen, OptionKind, OptionSpec};
 pub use own_syntax::own_syntax;
@@ -38,6 +40,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
         &postman::PostmanCollection,
         &postman::PostmanScope,
         &soapui::SoapUi,
+        &jmeter::JMeter,
         // Lệnh curl có thể bắt đầu bằng `TOKEN=…` như một file .env.
         &curl::Curl,
         &dotenv::Dotenv,

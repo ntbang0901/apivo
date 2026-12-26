@@ -2,11 +2,12 @@
 
 use serde_json::Value;
 
-use super::{assertions::short, expand::Owner, requests::set_content};
+use super::{expand::Owner, requests::set_content};
 use crate::{
     legacy::{
         paths::{self, JsonStep, XPathResult},
         script::Script,
+        short,
     },
     xml::{self, Element},
 };

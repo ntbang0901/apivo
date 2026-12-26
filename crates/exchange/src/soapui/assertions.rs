@@ -4,6 +4,7 @@ use crate::{
     legacy::{
         paths::{self, XPathResult},
         script::{Script, literal},
+        short,
     },
     xml::Element,
 };
@@ -245,14 +246,4 @@ impl Checks<'_> {
             &format!("pm.expect(String({value})).to.eql({});", literal(&expected)),
         );
     }
-}
-
-/// Đủ để nhận ra trong tên test.
-pub fn short(text: &str) -> String {
-    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if line.chars().count() <= 40 {
-        return line;
-    }
-    let start: String = line.chars().take(39).collect();
-    start + "…"
 }

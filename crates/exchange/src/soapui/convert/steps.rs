@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     DataFile,
-    legacy::{script::Script, variables::clean},
+    legacy::{script::Script, table::data_path, variables::clean},
     soapui::{
         assertions::Checks,
         datasource,
@@ -390,22 +390,7 @@ impl<'a> Converter<'a> {
             return;
         };
         let project = self.project.root.value("name");
-        let stem: String = format!("{project}-{case_name}")
-            .chars()
-            .map(|c| {
-                if c.is_alphanumeric() || c == '-' {
-                    c
-                } else {
-                    '_'
-                }
-            })
-            .take(80)
-            .collect();
-        let numbered = (2..).map(|number| format!("data/{stem}-{number}.csv"));
-        let path = std::iter::once(format!("data/{stem}.csv"))
-            .chain(numbered)
-            .find(|path| self.files.iter().all(|file| file.path != *path))
-            .unwrap_or_default();
+        let path = data_path(&format!("{project}-{case_name}"), &self.files);
         self.note_here(format!(
             "dữ liệu của data source nằm trong file {path}. Chạy test case bằng cách chạy \"{case_name} với dữ liệu\""
         ));
