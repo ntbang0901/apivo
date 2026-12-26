@@ -50,41 +50,44 @@ export function ConsoleBar(props: Props) {
         onChange={onQuery}
         className={styles.search}
       />
-      <IconButton
-        label={t('Hiện giờ ở đầu dòng')}
-        icon={Clock}
-        size="sm"
-        active={timed}
-        onClick={() => onTimed(!timed)}
-      />
-      <IconButton
-        label={t('Hiện giá trị bí mật')}
-        icon={Eye}
-        size="sm"
-        active={unmasked}
-        onClick={() => void showSecrets(!unmasked)}
-      />
-      <IconButton
-        label={t('Chép các dòng đang hiện')}
-        icon={Copy}
-        size="sm"
-        disabled={!shown.length}
-        onClick={() => void copyText(report(shown))}
-      />
-      <IconButton
-        label={t('Lưu các dòng đang hiện thành file…')}
-        icon={ArrowDownToLine}
-        size="sm"
-        disabled={!shown.length}
-        onClick={() => void save(shown)}
-      />
-      <IconButton
-        label={t('Xóa console')}
-        icon={Trash2}
-        size="sm"
-        disabled={isEmpty}
-        onClick={() => void clearConsole()}
-      />
+      {/* Đi cùng nhau khi hàng hẹp phải xuống dòng. */}
+      <div className={styles.tools}>
+        <IconButton
+          label={t('Hiện giờ ở đầu dòng')}
+          icon={Clock}
+          size="sm"
+          active={timed}
+          onClick={() => onTimed(!timed)}
+        />
+        <IconButton
+          label={t('Hiện giá trị bí mật')}
+          icon={Eye}
+          size="sm"
+          active={unmasked}
+          onClick={() => void showSecrets(!unmasked)}
+        />
+        <IconButton
+          label={t('Chép các dòng đang hiện')}
+          icon={Copy}
+          size="sm"
+          disabled={!shown.length}
+          onClick={() => void copyText(report(shown))}
+        />
+        <IconButton
+          label={t('Lưu các dòng đang hiện thành file…')}
+          icon={ArrowDownToLine}
+          size="sm"
+          disabled={!shown.length}
+          onClick={() => void save(shown)}
+        />
+        <IconButton
+          label={t('Xóa console')}
+          icon={Trash2}
+          size="sm"
+          disabled={isEmpty}
+          onClick={() => void clearConsole()}
+        />
+      </div>
     </div>
   );
 }

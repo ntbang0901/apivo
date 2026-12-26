@@ -71,3 +71,21 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
     }
   });
 });
+
+test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung hẹp', async ({ openApp }) => {
+  const page = await openApp();
+  await page.setViewportSize({ width: 960, height: 640 });
+  await page.keyboard.press('Meta+Comma');
+  for (const name of ['Phím tắt', 'Dữ liệu']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    const scrolled = await page.evaluate(
+      () =>
+        Array.from(document.querySelectorAll('*')).filter((element) => {
+          const { overflowX } = getComputedStyle(element);
+          return /auto|scroll/.test(overflowX) && element.scrollWidth - element.clientWidth > 1;
+        }).length,
+    );
+    expect(scrolled).toBe(0);
+  }
+});
