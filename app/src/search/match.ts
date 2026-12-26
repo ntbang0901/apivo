@@ -65,13 +65,21 @@ function placeOf(word: string, text: string): 'start' | 'middle' | null {
   return 'middle';
 }
 
-/** Các chữ của `word` xuất hiện đúng thứ tự trong `text`, dù cách nhau. */
+/** Thưa hơn thế này thì câu dài nào cũng khớp. */
+const LOOSEST = 3;
+
+/** Các chữ của `word` xuất hiện đúng thứ tự và không quá thưa, tính từ đầu một từ của `text`. */
 function isSpread(word: string, text: string): boolean {
-  let from = 0;
-  for (const letter of word) {
-    const at = text.indexOf(letter, from);
+  for (
+    let start = text.indexOf(word[0] ?? '');
+    start >= 0;
+    start = text.indexOf(word[0] ?? '', start + 1)
+  ) {
+    if (/[a-z0-9]/.test(text.charAt(start - 1))) continue;
+    let at = start;
+    for (const letter of word.slice(1)) at = at < 0 ? at : text.indexOf(letter, at + 1);
     if (at < 0) return false;
-    from = at + 1;
+    if (at - start < word.length * LOOSEST) return true;
   }
-  return true;
+  return false;
 }

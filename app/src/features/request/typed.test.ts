@@ -19,16 +19,22 @@ describe('đọc chữ dán vào bảng lệnh', () => {
     ['post {{host}}/users', 'POST', '{{host}}/users', true],
     ['api.example.com/v1', 'GET', 'api.example.com/v1', true],
     ['readme.md', 'GET', 'readme.md', false],
+    ['http://a.test/tim?q=áo dài', 'GET', 'http://a.test/tim?q=áo dài', true],
   ])('%s là một địa chỉ', (text, method, url, sure) => {
     expect(addressIn(text)).toEqual({ method, url, sure });
   });
 
-  it.each(['danh sách', 'users', '1.5', ':id', 'https://', 'xem api.test nhé'])(
-    '%s không phải địa chỉ',
-    (text) => {
-      expect(addressIn(text)).toBeNull();
-    },
-  );
+  it.each([
+    'danh sách',
+    'users',
+    '1.5',
+    ':id',
+    'https://',
+    'xem api.test nhé',
+    'https://a.test nhé',
+  ])('%s không phải địa chỉ', (text) => {
+    expect(addressIn(text)).toBeNull();
+  });
 
   it('tạo request từ địa chỉ thì các param vào đúng bảng', async () => {
     const row = await read('address', 'https://api.test/users/:id?page=2');

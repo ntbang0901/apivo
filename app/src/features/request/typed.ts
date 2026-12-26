@@ -23,7 +23,10 @@ export interface Address {
 export function addressIn(text: string): Address | null {
   const method = METHOD.exec(text)?.[1]?.toUpperCase() ?? 'GET';
   const url = text.replace(METHOD, '').trim();
-  if (/\s/.test(url.replace(/\{\{[^{}]*\}\}/g, ''))) return null;
+  // Địa chỉ chép từ nơi khác có khi còn dấu cách chưa mã hóa ở sau tên máy.
+  if (/\s/.test(url.replace(/\{\{[^{}]*\}\}/g, '')) && !/^https?:\/\/[^\s/?#]+[/?#]/i.test(url)) {
+    return null;
+  }
   if (/^https?:\/\/[^\s/]/i.test(url) || /^\{\{[^{}]+\}\}\//.test(url)) {
     return { method, url, sure: true };
   }
