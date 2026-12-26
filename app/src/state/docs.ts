@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Doc, JsonValue, Kind, RequestDoc } from '@/engine/api';
+import type { Doc, JsonValue, Kind, RequestDoc, Spot } from '@/engine/api';
 import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { blankRequest, type DocOf } from './blank';
@@ -19,6 +19,8 @@ export interface OpenDoc {
   dirty: boolean;
   /** File đã đổi hoặc mất từ bên ngoài trong lúc còn chữ chưa lưu ở đây. */
   outside: 'changed' | 'removed' | null;
+  /** Lúc bắt đầu viết, chỉ có ở request chưa lưu. */
+  at?: number;
 }
 
 interface DocsState {
@@ -35,7 +37,7 @@ const saving = new Set<string>();
 
 export const docOf = (id: string): OpenDoc | undefined => useDocs.getState().docs[id];
 
-function put(doc: OpenDoc): void {
+export function put(doc: OpenDoc): void {
   useDocs.setState(({ docs, problems: { [doc.id]: _, ...problems } }) => ({
     docs: { ...docs, [doc.id]: doc },
     problems,
@@ -43,7 +45,7 @@ function put(doc: OpenDoc): void {
 }
 
 /** Bản nháp được giữ qua những lần tắt app, kể cả khi máy tắt đột ngột. */
-function keep(id: string): void {
+export function keep(id: string): void {
   writeLater(`draft ${id}`, SAVE_DELAY, () => {
     const open = docOf(id);
     return open && (open.dirty || !open.saved)
@@ -75,14 +77,19 @@ async function readDoc(id: string): Promise<void> {
   }
 }
 
-/** Request mới, chỉ nằm trong tab cho tới khi người dùng lưu. */
+/** Chỉ bản đã nằm trong cây mới theo được một bản gốc. */
+function unlinked<D extends Partial<RequestDoc>>({ link: _, ...doc }: D): Omit<D, 'link'> {
+  return doc;
+}
+
+/** Request mới, nằm trong Nháp cho tới khi người dùng lưu. */
 export function newRequest(
   request: Partial<RequestDoc> = {},
   parent: string | null = null,
 ): string {
   const id = crypto.randomUUID();
-  const doc: Doc = { kind: 'request', ...blankRequest(request) };
-  put({ id, doc, saved: null, parent, dirty: false, outside: null });
+  const doc: Doc = { kind: 'request', ...blankRequest(unlinked(request)) };
+  put({ id, doc, saved: null, parent, dirty: false, outside: null, at: Date.now() });
   keep(id);
   return id;
 }
@@ -133,11 +140,11 @@ function settle(id: string, doc: Doc, revision: string): void {
 }
 
 /** Request chưa lưu vừa có chỗ trong cây; tab của nó đổi sang ID mới. */
-export async function placeDoc(id: string, parent: string, name: string): Promise<string> {
+export async function placeDoc(id: string, place: Spot, name: string): Promise<string> {
   const open = docOf(id);
-  if (!open) throw new Error(t('Request này không còn mở'));
-  const doc = { ...open.doc, name } as Doc;
-  const created = await call('item.create', { doc, place: { parent } });
+  if (open?.doc.kind !== 'request') throw new Error(t('Request này không còn mở'));
+  const doc: Doc = { ...unlinked(open.doc), name };
+  const created = await call('item.create', { doc, place });
   await openDoc(created.id);
   forgetDoc(id);
   return created.id;
@@ -164,6 +171,31 @@ export async function renameItem(id: string, name: string): Promise<void> {
     if (!open?.saved) return;
     const named = (doc: Doc) => ({ ...doc, name }) as Doc;
     put({ ...open, doc: named(open.doc), saved: { doc: named(open.saved.doc), revision } });
+    keep(id);
+  } finally {
+    saving.delete(id);
+  }
+}
+
+/**
+ * Sửa một phần tử ngay trong file mà không cần mở nó, ví dụ xếp lại các mẫu từ trong cây. Nếu nó
+ * đang mở thì tab đổi theo, còn chữ chưa lưu ở phần khác vẫn chưa lưu.
+ */
+export async function amendItem<K extends Kind>(
+  id: string,
+  change: (doc: DocOf<K>) => DocOf<K>,
+): Promise<void> {
+  const amend = (doc: Doc) => change(doc as DocOf<K>) as Doc;
+  saving.add(id);
+  try {
+    const old = await call('item.read', { id });
+    const doc = amend(old.doc);
+    const { revision } = await call('item.save', { id, doc, revision: old.revision });
+    const open = docOf(id);
+    // File đã khác với lúc mở tab: để yên cho lần so với file báo người dùng.
+    if (open?.saved?.revision !== old.revision) return;
+    const now = amend(open.doc);
+    put({ ...open, doc: now, saved: { doc, revision }, dirty: !equal(now, doc) });
     keep(id);
   } finally {
     saving.delete(id);
@@ -210,9 +242,10 @@ onEngine('resync', () => void checkDrafts());
 /** File đã mất nhưng người dùng muốn giữ chữ đang sửa: tab thành request chưa lưu. */
 export function detachDoc(id: string): void {
   const open = docOf(id);
-  if (!open) return;
+  if (open?.doc.kind !== 'request') return;
   const parent = nodeOf(open.parent) ? open.parent : null;
-  put({ ...open, saved: null, parent, dirty: true, outside: null });
+  const doc: Doc = unlinked(open.doc);
+  put({ ...open, doc, saved: null, parent, dirty: true, outside: null, at: Date.now() });
   keep(id);
 }
 

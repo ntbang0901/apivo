@@ -154,6 +154,12 @@ export const english: Dictionary = {
   'Đã chuyển {count} mục vào thùng rác': 'Moved {count} {count:item|items} to the trash',
   'Chưa khôi phục được': "Couldn't restore it",
   'Chưa chuyển được': "Couldn't move it",
+  'Chưa hoàn tác được': "Couldn't undo it",
+  'Không còn gì để hoàn tác': 'Nothing left to undo',
+  'Đã chuyển “{name}” vào “{target}”': 'Moved “{name}” to “{target}”',
+  'Đã chuyển {count} mục vào “{target}”': 'Moved {count} {count:item|items} to “{target}”',
+  '{count} request đang theo bản gốc bị xóa đã tách riêng, nội dung còn nguyên.':
+    '{count} {count:request that followed the deleted original is|requests that followed the deleted original are} now separate, with all content intact.',
   'Để trống thì app tự tạo': 'Leave empty to let the app generate it',
   'Đặt vào': 'Add to',
   'Param của URL': 'URL param',

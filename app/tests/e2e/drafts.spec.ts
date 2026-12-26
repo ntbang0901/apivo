@@ -1,0 +1,60 @@
+import { expect, test } from './app';
+import { fillSample } from './sample';
+
+test('nháp còn nguyên sau khi đóng tab, rồi kéo vào folder là thành request thật', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { books } = await fillSample(workspace, server.url);
+  const page = await openApp();
+  const row = (name: string | RegExp) => page.getByRole('treeitem', { name });
+  await expect(row(/Nháp/)).toHaveCount(0);
+
+  await page.keyboard.press('Meta+t');
+  await page.getByRole('combobox', { name: 'Địa chỉ' }).click();
+  await page.keyboard.type(`${server.url}/books?q=tho`);
+  await expect(row(/Nháp/)).toContainText('1');
+  await page.keyboard.press('Meta+w');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('tab')).toHaveCount(0);
+
+  // Tắt rồi mở lại app thì nháp vẫn còn, kể cả khi tab của nó đã đóng.
+  await page.waitForTimeout(700);
+  await page.reload();
+  await row('/books').click();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveText(
+    `${server.url}/books?q=tho`,
+  );
+
+  await row(/API cửa hàng/).click();
+  await row('/books').dragTo(row('Sách'));
+  await expect(row(/Nháp/)).toHaveCount(0);
+  const saved = async () => {
+    const { nodes } = await workspace.call('workspace.tree', {});
+    return Object.values(nodes).filter((node) => node?.parent === books && node.name === '/books');
+  };
+  await expect.poll(async () => (await saved()).length).toBe(1);
+
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(row(/Nháp/)).toContainText('1');
+  await expect.poll(async () => (await saved()).length).toBe(0);
+});
+
+test('xóa nháp thì lấy lại được', async ({ openApp, workspace, server }) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await page.keyboard.press('Meta+t');
+  await page.getByRole('combobox', { name: 'Địa chỉ' }).click();
+  await page.keyboard.type('https://a.test/xoa-nham');
+  const row = page.getByRole('treeitem', { name: '/xoa-nham' });
+  await row.click();
+  await page.keyboard.press('Meta+Backspace');
+  await expect(row).toHaveCount(0);
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await page.getByRole('tree').press('Meta+z');
+  await expect(row).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveText(
+    'https://a.test/xoa-nham',
+  );
+});

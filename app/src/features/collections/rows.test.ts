@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Kind, TreeNode } from '@/engine/api';
-import { dropSpot, type Row, visibleRows } from './rows';
+import { outermost } from '@/state/tree';
+import { type Filter, NO_FILTER } from './filter';
+import { DRAFTS, dropSpot, type Row, type Source, shiftSpot, visibleRows } from './rows';
 
 const node = (id: string, kind: Kind, parent: string | null, some: Partial<TreeNode> = {}) =>
   ({
@@ -36,16 +38,27 @@ const list = [
 const nodes = Object.fromEntries(list.map((one) => [one.id, one]));
 const roots = ['shop', 'blog'];
 const all = () => true;
-const show = (rows: Row[]) =>
-  rows.map(
-    (row) =>
-      `${'  '.repeat(row.depth)}${row.example?.name ?? row.node.name}${row.empty ? ' (trống)' : ''}`,
-  );
+const none = () => false;
+const rowsOf = (some: Partial<Omit<Source, 'filter'>> & { filter?: Partial<Filter> } = {}) =>
+  visibleRows({
+    roots,
+    nodes,
+    drafts: [],
+    isOpen: none,
+    unsaved: new Set(),
+    starred: new Set(),
+    ...some,
+    filter: { ...NO_FILTER, ...some.filter },
+  });
+const nameOf = ({ type, example, node }: Row) =>
+  ({ example: example?.name, empty: `${node.name} (trống)`, drafts: 'Nháp' })[type as 'empty'] ??
+  node.name;
+const show = (rows: Row[]) => rows.map((row) => '  '.repeat(row.depth) + nameOf(row));
 
 describe('các dòng của cây', () => {
   it('chỉ hiện phần đang mở', () => {
-    expect(show(visibleRows(roots, nodes, () => false, ''))).toEqual(['shop', 'blog']);
-    expect(show(visibleRows(roots, nodes, (id) => id === 'shop', ''))).toEqual([
+    expect(show(rowsOf())).toEqual(['shop', 'blog']);
+    expect(show(rowsOf({ isOpen: (id) => id === 'shop' }))).toEqual([
       'shop',
       '  Đơn hàng',
       '  login',
@@ -54,7 +67,8 @@ describe('các dòng của cây', () => {
   });
 
   it('request có mẫu thì mở ra được, thư mục trống có một dòng nhắc', () => {
-    expect(show(visibleRows(['shop'], nodes, all, ''))).toEqual([
+    const rows = rowsOf({ roots: ['shop'], isOpen: all });
+    expect(show(rows)).toEqual([
       'shop',
       '  Đơn hàng',
       '    create',
@@ -63,51 +77,108 @@ describe('các dòng của cây', () => {
       '      empty (trống)',
       '  login',
     ]);
-    const rows = visibleRows(['shop'], nodes, all, '');
-    expect(rows.find((row) => row.node.id === 'login')?.open).toBeNull();
+    expect(rows.find((row) => row.key === 'login')?.open).toBeNull();
   });
 
-  it('lọc không cần gõ dấu, và tự mở các cấp chứa kết quả', () => {
-    expect(show(visibleRows(roots, nodes, () => false, 'thanh cong'))).toEqual([
+  it('mỗi dòng biết mình đứng thứ mấy trong cấp của nó', () => {
+    const places = rowsOf({ isOpen: all }).map(({ key, place, count }) => [key, place, count]);
+    expect(places).toContainEqual(['orders', 1, 2]);
+    expect(places).toContainEqual(['login', 2, 2]);
+    expect(places).toContainEqual(['blog', 2, 2]);
+    expect(places).toContainEqual(['create/ok', 1, 1]);
+  });
+});
+
+describe('nhóm Nháp', () => {
+  const drafts = [node('d1', 'request', null, { name: '/books', method: 'POST' })];
+
+  it('đứng đầu cây, đóng mở được, và biến mất khi không còn nháp', () => {
+    expect(show(rowsOf({ drafts, isOpen: (id) => id === DRAFTS }))).toEqual([
+      'Nháp',
+      '  /books',
+      'shop',
+      'blog',
+    ]);
+    expect(show(rowsOf({ drafts }))).toEqual(['Nháp', 'shop', 'blog']);
+    expect(show(rowsOf())).toEqual(['shop', 'blog']);
+  });
+
+  it('lọc cả nháp', () => {
+    expect(show(rowsOf({ drafts, filter: { query: 'books' } }))).toEqual(['Nháp', '  /books']);
+    expect(show(rowsOf({ drafts, filter: { methods: ['GET'] } }))).not.toContain('Nháp');
+  });
+});
+
+describe('lọc', () => {
+  const found = (filter: Partial<Filter>, some: Partial<Omit<Source, 'filter'>> = {}) =>
+    show(rowsOf({ ...some, filter }));
+
+  it('không cần gõ dấu, và tự mở các cấp chứa kết quả', () => {
+    expect(found({ query: 'thanh cong' })).toEqual([
       'shop',
       '  Đơn hàng',
       '    create',
       '      Thành công',
     ]);
-    expect(show(visibleRows(roots, nodes, () => false, 'LOGIN'))).toEqual(['shop', '  login']);
+    expect(found({ query: 'LOGIN' })).toEqual(['shop', '  login']);
   });
 
-  it('lọc được theo method, địa chỉ và nhãn cùng lúc', () => {
-    expect(show(visibleRows(roots, nodes, () => false, 'post nhanh'))).toEqual([
+  it('gõ được method, địa chỉ, nhãn và cả tên thư mục cùng lúc', () => {
+    const create = ['shop', '  Đơn hàng', '    create'];
+    expect(found({ query: 'post nhanh' })).toEqual(create);
+    expect(found({ query: 'đơn hàng post' })).toEqual(create);
+  });
+
+  it('thư mục khớp thì vẫn mở ra xem bên trong được', () => {
+    expect(found({ query: 'don hang' })).toContain('  Đơn hàng');
+    expect(found({ query: 'empty' }, { isOpen: (id) => id === 'empty' })).toEqual([
+      'shop',
+      '  Đơn hàng',
+      '    empty',
+    ]);
+    expect(found({ query: 'đơn hàng' }, { isOpen: (id) => id === 'orders' })).toEqual([
+      'shop',
+      '  Đơn hàng',
+      '    create',
+      '    empty',
+    ]);
+  });
+
+  it('chọn method thì chỉ còn request dùng method đó', () => {
+    expect(found({ methods: ['GET'] })).toEqual(['shop', '  login']);
+    expect(found({ methods: ['GET'], query: 'create' })).toEqual([]);
+  });
+
+  it('nhãn của thư mục có hiệu lực với mọi thứ bên trong', () => {
+    const tagged = { ...nodes, orders: { ...(nodes.orders as TreeNode), tags: ['bán'] } };
+    expect(found({ tags: ['bán'] }, { nodes: tagged })).toEqual(['shop', '  Đơn hàng']);
+    expect(found({ tags: ['bán'], methods: ['POST'] }, { nodes: tagged })).toEqual([
       'shop',
       '  Đơn hàng',
       '    create',
     ]);
   });
 
-  it('thư mục khớp thì vẫn mở ra xem bên trong được', () => {
-    expect(show(visibleRows(roots, nodes, () => false, 'don hang'))).toContain('  Đơn hàng');
-    expect(show(visibleRows(roots, nodes, (id) => id === 'empty', 'empty'))).toEqual([
-      'shop',
-      '  Đơn hàng',
-      '    empty',
-    ]);
-    const open = visibleRows(roots, nodes, (id) => id === 'orders', 'đơn hàng');
-    expect(show(open)).toEqual(['shop', '  Đơn hàng', '    create', '    empty']);
+  it('chỉ xem phần tử chưa lưu, hoặc collection có sao', () => {
+    expect(found({ unsaved: true }, { unsaved: new Set(['login']) })).toEqual(['shop', '  login']);
+    expect(found({ starred: true }, { starred: new Set(['blog']) })).toEqual(['blog']);
   });
 });
 
 describe('chỗ thả khi kéo', () => {
   const row = (id: string, open: boolean | null = false): Row => ({
+    type: 'item',
     key: id,
     node: nodes[id] as TreeNode,
     example: null,
-    empty: false,
     depth: 0,
     open,
+    place: 1,
+    count: 1,
   });
+  const order = { roots, isManual: true, starred: new Set<string>() };
   const spot = (id: string, side: 'before' | 'after' | 'inside', moving: string[], open = false) =>
-    dropSpot(row(id, open), side, moving, nodes, roots);
+    dropSpot(row(id, open), side, moving, nodes, order);
 
   it('trước hoặc sau một dòng, tính trên danh sách đang thấy', () => {
     expect(spot('orders', 'before', ['login'])).toEqual({ parent: 'shop', index: 0 });
@@ -125,6 +196,20 @@ describe('chỗ thả khi kéo', () => {
     expect(spot('blog', 'before', ['login'])).toBeNull();
   });
 
+  it('collection không đổi chỗ được khi đang xem theo thứ tự khác, hay qua ranh giới có sao', () => {
+    const at = (some: Partial<typeof order>) =>
+      dropSpot(row('blog'), 'after', ['shop'], nodes, { ...order, ...some });
+    expect(at({ isManual: false })).toBeNull();
+    expect(at({ starred: new Set(['shop']) })).toBeNull();
+    expect(at({ starred: new Set(['shop', 'blog']) })).toEqual({ index: 2 });
+  });
+
+  it('nháp thả được vào mọi chỗ trong cây, trừ cấp ngoài cùng', () => {
+    expect(spot('orders', 'inside', [])).toEqual({ parent: 'orders' });
+    expect(spot('login', 'before', [])).toEqual({ parent: 'shop', index: 1 });
+    expect(spot('blog', 'after', [])).toBeNull();
+  });
+
   it('không thả được vào chính nó hay vào bên trong nó', () => {
     expect(spot('orders', 'inside', ['orders'])).toBeNull();
     expect(spot('create', 'before', ['orders'])).toBeNull();
@@ -133,4 +218,19 @@ describe('chỗ thả khi kéo', () => {
   it('request không chứa được gì', () => {
     expect(spot('login', 'inside', ['create'])).toBeNull();
   });
+});
+
+describe('đẩy lên xuống bằng phím', () => {
+  const order = { roots, isManual: true, starred: new Set<string>() };
+  const rows = rowsOf({ isOpen: all });
+  it('đi qua cả một thư mục đang mở, và dừng ở đầu với cuối', () => {
+    expect(shiftSpot(rows, ['login'], -1, nodes, order)).toEqual({ parent: 'shop', index: 0 });
+    expect(shiftSpot(rows, ['orders'], 1, nodes, order)).toEqual({ parent: 'shop', index: 2 });
+    expect(shiftSpot(rows, ['login'], 1, nodes, order)).toBeNull();
+    expect(shiftSpot(rows, ['blog'], -1, nodes, order)).toEqual({ index: 0 });
+  });
+});
+
+it('chọn cả thư mục lẫn thứ bên trong thì chỉ tính thư mục', () => {
+  expect(outermost(['create', 'orders', 'login'], nodes)).toEqual(['orders', 'login']);
 });

@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { docOf } from '@/state/docs';
+import { hasUnsaved } from '@/state/drafts';
 import { useSettings } from '@/state/settings';
 import { removeTab, type TabData } from '@/state/tabs';
 import { Button } from '@/ui/Button';
@@ -9,7 +10,7 @@ import { save, shownName } from './saving';
 
 const unsavedName = ({ type, id }: TabData) => {
   const open = type === 'item' ? docOf(id) : undefined;
-  return open?.dirty ? shownName(open) : null;
+  return open && hasUnsaved(open) ? shownName(open) : null;
 };
 
 /** Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. */

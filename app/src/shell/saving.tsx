@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import type { RequestDoc } from '@/engine/api';
+import type { Spot } from '@/engine/api';
 import { t } from '@/i18n';
-import { detachDoc, docOf, type OpenDoc, placeDoc, revertDoc, saveDoc } from '@/state/docs';
+import { detachDoc, docOf, forgetDoc, placeDoc, revertDoc, saveDoc } from '@/state/docs';
+import { shownName } from '@/state/drafts';
 import { recall, remember } from '@/state/memory';
 import { replaceTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
@@ -11,6 +12,8 @@ import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
 import { toast, toastError } from '@/ui/toast';
 import { PlacePicker } from './PlacePicker';
+
+export { shownName };
 
 const LAST_PLACE = 'last place';
 
@@ -38,9 +41,8 @@ export async function saveAs(id: string): Promise<string | null> {
   const answer = await openDialog<Place>((close) => <SaveDialog initial={initial} close={close} />);
   if (!answer) return null;
   try {
-    const placed = await placeDoc(id, answer.parent, answer.name);
+    const placed = await placeAt(id, { parent: answer.parent }, answer.name);
     remember(LAST_PLACE, answer.parent);
-    replaceTab({ type: 'item', id }, { type: 'item', id: placed });
     return placed;
   } catch (error) {
     toastError(t('Chưa lưu được'), error);
@@ -48,17 +50,11 @@ export async function saveAs(id: string): Promise<string | null> {
   }
 }
 
-/** Tên hiện cho người dùng ở mọi nơi: trên tab, đầu trang và trong hộp thoại. */
-export const shownName = ({ doc, saved }: OpenDoc): string =>
-  doc.kind === 'request' && !saved ? suggestName(doc) : doc.name;
-
-/** Request chưa đặt tên thì lấy phần đường dẫn của URL làm tên. */
-function suggestName({ name, url }: RequestDoc): string {
-  if (name !== t('Request mới')) return name;
-  const address = url.trim().replace(/^[a-z][\w+.-]*:\/\//i, '');
-  const slash = address.indexOf('/');
-  const path = slash < 0 ? '' : address.slice(slash).replace(/\/+$/, '');
-  return path || address || name;
+/** Đặt request vào cây. Tab của nó, nếu có, chuyển sang bản vừa lưu. */
+export async function placeAt(id: string, place: Spot, name: string): Promise<string> {
+  const placed = await placeDoc(id, place, name);
+  if (!replaceTab({ type: 'item', id }, { type: 'item', id: placed })) forgetDoc(placed);
+  return placed;
 }
 
 interface Place {

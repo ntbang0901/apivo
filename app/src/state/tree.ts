@@ -51,6 +51,15 @@ export function isInside(id: string, container: string): boolean {
   return pathTo(id).some((node) => node.id === container);
 }
 
+/** Bỏ những phần tử đã nằm trong một phần tử khác cũng được chọn. */
+export function outermost(ids: string[], nodes = useTree.getState().nodes): string[] {
+  const chosen = new Set(ids);
+  return ids.filter((id) => {
+    for (let at = nodes[id]?.parent; at; at = nodes[at]?.parent) if (chosen.has(at)) return false;
+    return true;
+  });
+}
+
 /** Phần tử và mọi thứ bên trong, theo thứ tự hiện trong cây. */
 export function everythingIn(id: string, nodes = useTree.getState().nodes): TreeNode[] {
   const node = nodes[id];

@@ -4,6 +4,7 @@ import type { MouseEvent, ReactElement } from 'react';
 import type { TabRenderProps } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
+import { hasUnsaved } from '@/state/drafts';
 import { allTabs, pinTab, splitTab, type TabData, tabKey, tabsets, useTabs } from '@/state/tabs';
 import { ContextMenu, Menu, type MenuEntry } from '@/ui/Menu';
 import { closeTabs } from './closing';
@@ -17,7 +18,7 @@ interface Props {
 }
 
 export function TabHandle({ tab, handle }: Props) {
-  const dirty = useDocs(({ docs }) => tab.type === 'item' && Boolean(docs[tab.id]?.dirty));
+  const dirty = useDocs(({ docs }) => tab.type === 'item' && hasUnsaved(docs[tab.id]));
   const kind = contributions('tabs').find(({ type }) => type === tab.type);
   if (!kind) return <div {...handle} />;
   const Label = kind.label;

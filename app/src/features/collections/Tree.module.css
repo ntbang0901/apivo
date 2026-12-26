@@ -96,6 +96,34 @@
   color: var(--warn);
 }
 
+.mark {
+  flex: none;
+  color: var(--text-3);
+}
+
+.star {
+  flex: none;
+  color: var(--warn);
+  fill: currentcolor;
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.count {
+  flex: none;
+  padding: 0 6px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 .more {
   display: none;
 }

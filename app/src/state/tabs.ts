@@ -6,6 +6,7 @@ import type {
 import { normalizeWorkspaceModel } from 'react-resizable-panels';
 import { create } from 'zustand';
 import { docOf, forgetDoc, newRequest, openDoc, useDocs } from './docs';
+import { hasUnsaved, isBlank, isDraft } from './drafts';
 import { onEngine } from './events';
 import { recall, remember } from './memory';
 import { nodeOf } from './tree';
@@ -94,7 +95,9 @@ export function openTab(
     handle.selectTab(key);
     return;
   }
-  const old = preview ? set?.tabs.find(({ data }) => data.preview && !docOf(data.id)?.dirty) : null;
+  const old = preview
+    ? set?.tabs.find(({ data }) => data.preview && !hasUnsaved(docOf(data.id)))
+    : null;
   const index = old && set ? set.tabs.indexOf(old) : undefined;
   const target =
     beside && set ? { target: { tabsetId: set.id, region: 'right' as const } } : { index };
@@ -139,13 +142,14 @@ export function openNewRequest(...args: Parameters<typeof newRequest>): string {
 /** Đóng ngay, không hỏi. Hỏi lưu là việc của nơi gọi. */
 export function removeTab(tab: TabData): void {
   handle?.closeTab(tabKey(tab));
-  if (tab.type === 'item') {
-    if (docOf(tab.id)?.saved) {
-      const { preview: _, ...data } = tab;
-      useTabs.setState(({ closed }) => ({ closed: [...closed, data].slice(-CLOSED_KEPT) }));
-    }
-    forgetDoc(tab.id);
+  if (tab.type !== 'item') return;
+  const open = docOf(tab.id);
+  const isKept = isDraft(open) && !isBlank(open);
+  if (open?.saved || isKept) {
+    const { preview: _, ...data } = tab;
+    useTabs.setState(({ closed }) => ({ closed: [...closed, data].slice(-CLOSED_KEPT) }));
   }
+  if (!isKept) forgetDoc(tab.id);
 }
 
 export function reopenClosedTab(): void {
@@ -158,16 +162,20 @@ export function reopenClosedTab(): void {
   else openTab(tab);
 }
 
-/** Đổi thứ được mở trong một tab mà giữ nguyên chỗ, dùng khi request mới vừa được lưu. */
-export function replaceTab(tab: TabData, next: TabData): void {
-  if (!handle) return;
+/**
+ * Đổi thứ được mở trong một tab mà giữ nguyên chỗ, dùng khi request mới vừa được lưu. `false` khi
+ * không có tab nào như vậy.
+ */
+export function replaceTab(tab: TabData, next: TabData): boolean {
+  if (!handle) return false;
   const set = tabsets(handle.getModel().root).find((set) =>
     set.tabs.some(({ id }) => id === tabKey(tab)),
   );
-  if (!set) return;
+  if (!set) return false;
   const index = set.tabs.findIndex(({ id }) => id === tabKey(tab));
   handle.addTab({ id: tabKey(next), data: next }, { tabsetId: set.id, index, select: true });
   handle.closeTab(tabKey(tab));
+  return true;
 }
 
 /** Chuyển tab sang một khung mới ở cạnh khung hiện tại. */
@@ -200,8 +208,12 @@ onEngine('itemsChanged', ({ removed }) => {
 });
 
 // Đã sửa thì không còn là mở tạm nữa.
-useDocs.subscribe(({ docs }) => {
+useDocs.subscribe(({ docs }, { docs: before }) => {
   for (const tab of allTabs()) {
-    if (tab.preview && docs[tab.id]?.dirty) pinTab(tab);
+    if (!tab.preview) continue;
+    const now = docs[tab.id];
+    const old = before[tab.id];
+    // Nháp lúc nào cũng khác file, vì nó chưa có file: chỉ tính là sửa khi chữ vừa đổi.
+    if (hasUnsaved(now) || (isDraft(now) && old && old.doc !== now.doc)) pinTab(tab);
   }
 });
