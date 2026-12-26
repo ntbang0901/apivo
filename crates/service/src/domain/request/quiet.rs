@@ -3,7 +3,7 @@ use std::{collections::HashMap, sync::Arc};
 use s1post_runner::{Errand, ItemInfo, ItemReport, RunOptions};
 use s1post_store::{Doc, new_id};
 
-use super::{Compose, latest::Everywhere, plan::Plan, questions, recorder::Recorder};
+use super::{Compose, Place, latest::Everywhere, plan::Plan, questions, recorder::Recorder};
 use crate::{
     ApiError,
     ctx::Ctx,
@@ -43,10 +43,12 @@ impl Everywhere {
         let name = doc.name.clone();
         let compose = Compose {
             doc: doc.as_ref().clone(),
-            item: Some(request.to_owned()),
-            environment: self.environment.clone(),
-            answers: Some(self.answers.clone()),
-            ..Compose::default()
+            place: Place {
+                item: Some(request.to_owned()),
+                environment: self.environment.clone(),
+                answers: Some(self.answers.clone()),
+                ..Place::default()
+            },
         };
         let plan = Plan::new(ctx, &compose).await?;
         let asked = questions::of(ctx, &plan)?;

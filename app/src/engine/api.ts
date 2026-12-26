@@ -484,19 +484,19 @@ leftSkipped: Array<[number, number]>, rightSkipped: Array<[number, number]>,
 rearranged: boolean, };
 
 /**
- * Request đang soạn và nơi nó lấy biến, xác thực, script.
+ * Request HTTP đang soạn.
  */
 export type Compose = { doc: RequestDoc, 
 /**
- * Request đã lưu mà `doc` là bản đang sửa.
+ * Mục đã lưu mà tài liệu là bản đang sửa.
  */
 item?: string, 
 /**
- * Folder hoặc collection mà request chưa lưu nằm trong đó.
+ * Folder hoặc collection mà mục chưa lưu nằm trong đó.
  */
 parent?: string, environment?: string, 
 /**
- * ID của bản nháp khi request chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
  */
 draft?: string, 
 /**
@@ -657,6 +657,8 @@ export type EditorSettings = {
  * Trống là font chữ đều nét của hệ điều hành.
  */
 fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, vim: boolean, };
+
+export type EncodeText = { kind: PayloadKind, text: string, };
 
 /**
  * Một dòng khác giữa lần đọc trước và file bây giờ.
@@ -1311,6 +1313,31 @@ summary: RunSummary | null, };
 export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean, } | { "type": "number", default: number, max: number, } | { "type": "choice", default: string, values: Array<string>, } | { "type": "text", default: string, });
 
 export type Origin = "environment" | "collection" | "globals" | "vault";
+
+/**
+ * Một mục đang soạn, loại nào cũng được, cho những việc làm trước khi gửi hay nối.
+ */
+export type Outgoing = { doc: Doc, 
+/**
+ * Mục đã lưu mà tài liệu là bản đang sửa.
+ */
+item?: string, 
+/**
+ * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ */
+parent?: string, environment?: string, 
+/**
+ * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ */
+draft?: string, 
+/**
+ * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ */
+trials?: { [key in string]: string }, 
+/**
+ * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ */
+answers?: { [key in string]: string }, };
 
 export type OutlineNode = { name: string, 
 /**
@@ -3378,8 +3405,8 @@ export interface Api {
   'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
   'login.sample': { params: SampleOf; result: SampleView };
   'request.cancel': { params: CancelSend; result: boolean };
-  'request.preview': { params: Compose; result: PreviewView };
-  'request.questions': { params: Compose; result: Array<Asked> };
+  'request.preview': { params: Outgoing; result: PreviewView };
+  'request.questions': { params: Outgoing; result: Array<Asked> };
   'request.retest': { params: RetestParams; result: SendReport };
   'request.saveFile': { params: SaveEmbedded; result: null };
   'request.send': { params: SendParams; result: SendReport };
@@ -3438,6 +3465,7 @@ export interface Api {
   'terminal.resize': { params: ResizeTerminal; result: null };
   'terminal.start': { params: StartTerminal; result: TerminalInfo };
   'terminal.write': { params: WriteTerminal; result: null };
+  'text.encode': { params: EncodeText; result: number };
   'text.format': { params: FormatText; result: string };
   'token.details': { params: TokenOf; result: TokenDetails };
   'token.discover': { params: Discover; result: ProviderView };

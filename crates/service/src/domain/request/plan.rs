@@ -3,9 +3,11 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_model::Collection;
 use s1post_runner::Redactor;
-use s1post_store::{Doc, Scripts, StoreError, Tree, Workspace, collection_to_model, new_id};
+use s1post_store::{
+    Doc, RequestDoc, Scripts, StoreError, Tree, Workspace, collection_to_model, new_id,
+};
 
-use super::{Compose, Layers};
+use super::{Compose, Layers, Place};
 use crate::{ApiError, ctx::Ctx, domain::vault::Owner, values::Layer};
 
 /// Mọi thứ engine cần để gửi một request.
@@ -42,8 +44,21 @@ struct Source {
 
 impl Plan {
     pub async fn new(ctx: &Ctx, compose: &Compose) -> Result<Self, ApiError> {
-        let wanted = compose.clone();
-        let source = ctx.files(move |files| Source::read(files, wanted)).await?;
+        let doc = Doc::Request(Box::new(compose.doc.clone()));
+        Self::of(ctx, doc, &compose.place).await
+    }
+
+    /// Mục loại nào cũng được, miễn là có địa chỉ: biến, xác thực và giới hạn của cấp cha áp như
+    /// với request.
+    pub async fn of(ctx: &Ctx, doc: Doc, place: &Place) -> Result<Self, ApiError> {
+        let request = doc
+            .as_request()
+            .ok_or_else(|| ApiError::invalid("tài liệu này không có địa chỉ để gửi hay nối"))?;
+        let name = request.name.clone();
+        let wanted = place.clone();
+        let source = ctx
+            .files(move |files| Source::read(files, request, wanted))
+            .await?;
         let mut collection = collection_to_model(&source.tree);
         let variables = match &source.layers.collection {
             Some(layer) => ctx.stack(std::slice::from_ref(layer))?,
@@ -52,7 +67,7 @@ impl Plan {
         collection.variables = variables.values.clone();
         let environment = ctx.stack(&source.layers.environments)?;
         let mut globals = ctx.stack(std::slice::from_ref(&source.layers.globals))?;
-        for (name, value) in compose.trials.iter().flatten() {
+        for (name, value) in place.trials.iter().flatten() {
             let scopes = [&environment, &variables, &globals];
             if scopes.iter().all(|scope| scope.find(name).is_none()) {
                 globals.values.push(Variable::new(name, value.as_str()));
@@ -65,23 +80,23 @@ impl Plan {
                 single: false,
             },
             None => Owner {
-                id: compose.draft.clone().unwrap_or(source.target.clone()),
-                name: compose.doc.name.clone(),
+                id: place.draft.clone().unwrap_or(source.target.clone()),
+                name: name.clone(),
                 single: true,
             },
         };
         Ok(Self {
             collection,
             target: source.target,
-            name: compose.doc.name.clone(),
+            name,
             environment,
             globals,
             variables,
             timeout: source
                 .timeout
                 .map(|millis| (millis > 0).then(|| Duration::from_millis(millis.into()))),
-            answers: compose.answers.clone().unwrap_or_default(),
-            chosen: compose.environment.clone(),
+            answers: place.answers.clone().unwrap_or_default(),
+            chosen: place.environment.clone(),
             owner,
             saved_scripts: source.scripts,
         })
@@ -113,11 +128,11 @@ pub(crate) fn redactor(collection: &Collection, scopes: &Scopes) -> Redactor {
 }
 
 impl Source {
-    fn read(files: &mut Workspace, compose: Compose) -> Result<Self, StoreError> {
-        let saved = compose.item.filter(|id| files.get(id).is_ok());
+    fn read(files: &mut Workspace, doc: RequestDoc, place: Place) -> Result<Self, StoreError> {
+        let saved = place.item.filter(|id| files.get(id).is_ok());
         let home = match &saved {
             Some(id) => files.get(id)?.parent.clone(),
-            None => compose.parent.filter(|id| files.get(id).is_ok()),
+            None => place.parent.filter(|id| files.get(id).is_ok()),
         };
         let scripts = saved
             .as_ref()
@@ -125,7 +140,7 @@ impl Source {
                 Doc::Request(doc) => Some(doc.scripts.clone()),
                 _ => None,
             });
-        let mut timeout = compose.doc.settings.timeout_ms;
+        let mut timeout = doc.settings.timeout_ms;
         let line = home
             .as_deref()
             .map(|id| files.lineage(id))
@@ -140,7 +155,7 @@ impl Source {
         }
         let root = line.last().map(|entry| entry.id.clone());
         let target = saved.clone().unwrap_or_else(new_id);
-        let doc = Arc::new(Doc::Request(Box::new(compose.doc)));
+        let doc = Arc::new(Doc::Request(Box::new(doc)));
         let leaf = Tree {
             id: target.clone(),
             doc,
@@ -160,7 +175,7 @@ impl Source {
             timeout,
             scripts,
             layers: Layers {
-                environments: compose
+                environments: place
                     .environment
                     .map(|id| Layer::environments(files, &id))
                     .unwrap_or_default(),

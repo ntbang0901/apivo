@@ -4054,6 +4054,7 @@ dependencies = [
 name = "s1post-inspect"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "encoding_rs",
  "jaq-core",
  "jaq-json",

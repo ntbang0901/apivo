@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import type { Asked, Compose } from '@/engine/api';
+import type { Asked, Outgoing } from '@/engine/api';
 import { blankRequest } from '@/state/blank';
 import { type Asking, newAsking, passGates } from '@/state/gates';
 import { DialogHost } from '@/ui/dialogs';
@@ -9,7 +9,9 @@ import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import './questions';
 
-const request: Compose = { doc: blankRequest({ url: 'https://a.test' }) };
+const request: Outgoing = {
+  doc: { kind: 'request', ...blankRequest({ url: 'https://a.test' }) },
+};
 const question = (name: string, extra: Partial<Asked> = {}): Asked => ({
   name,
   default: null,

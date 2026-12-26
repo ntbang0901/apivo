@@ -18,8 +18,9 @@ use s1post_core::Scopes;
 use s1post_local::now;
 use s1post_model::{Collection, Node, Settings};
 use s1post_runner::{ItemOutcome, Limits, RunOptions, RunOutcome, Selection, Vault};
-use s1post_store::{RequestDoc, new_id, settings_to_model};
-use serde::Deserialize;
+use s1post_store::{Doc, RequestDoc, new_id, settings_to_model};
+use serde::{Deserialize, Deserializer, de::Error};
+use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::{
@@ -53,22 +54,45 @@ pub(crate) fn routes() -> Vec<Route> {
         .collect()
 }
 
-/// Request đang soạn và nơi nó lấy biến, xác thực, script.
+/// Nơi mục đang soạn lấy biến, xác thực, script.
 #[derive(Clone, Default, Deserialize, TS)]
 #[ts(optional_fields)]
-pub(crate) struct Compose {
-    pub doc: RequestDoc,
-    /// Request đã lưu mà `doc` là bản đang sửa.
+pub(crate) struct Place {
+    /// Mục đã lưu mà tài liệu là bản đang sửa.
     pub item: Option<String>,
-    /// Folder hoặc collection mà request chưa lưu nằm trong đó.
+    /// Folder hoặc collection mà mục chưa lưu nằm trong đó.
     pub parent: Option<String>,
     pub environment: Option<String>,
-    /// ID của bản nháp khi request chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+    /// ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
     pub draft: Option<String>,
     /// Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
     pub trials: Option<HashMap<String, String>>,
     /// Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
     pub answers: Option<HashMap<String, String>>,
+}
+
+/// Request HTTP đang soạn.
+#[derive(Clone, Default, Deserialize, TS)]
+pub(crate) struct Compose {
+    pub doc: RequestDoc,
+    #[serde(flatten)]
+    pub place: Place,
+}
+
+/// Một mục đang soạn, loại nào cũng được, cho những việc làm trước khi gửi hay nối.
+#[derive(Deserialize, TS)]
+pub(crate) struct Outgoing {
+    #[serde(deserialize_with = "request_unless_said")]
+    pub doc: Doc,
+    #[serde(flatten)]
+    pub place: Place,
+}
+
+/// Tài liệu không ghi loại là request HTTP.
+fn request_unless_said<'de, D: Deserializer<'de>>(from: D) -> Result<Doc, D::Error> {
+    let mut doc = Map::deserialize(from)?;
+    doc.entry("kind").or_insert_with(|| "request".into());
+    Doc::deserialize(Value::Object(doc)).map_err(D::Error::custom)
 }
 
 #[derive(Deserialize, TS)]
@@ -202,8 +226,10 @@ async fn cancel(ctx: Ctx, params: CancelSend) -> Result<bool, ApiError> {
 
 /// Request sẽ được gửi đi, sau khi thay biến và thêm các header tự sinh. Không chạy script nào và
 /// không gọi mạng.
-async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
-    let mut plan = Plan::new(&ctx, &params).await?;
+async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
+    let headers = params.doc.common().map(|common| common.headers.to_vec());
+    let headers = headers.unwrap_or_default();
+    let mut plan = Plan::of(&ctx, params.doc, &params.place).await?;
     without_scripts(&mut plan.collection);
     let vault = Arc::new(QuietVault(ctx.clone()));
     let recorder = rehearse(&ctx, &plan, Some(vault)).await?;
@@ -213,7 +239,7 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     let hidden = |text: &String| redactor.text(text).into_owned();
     let warnings = item.warnings.iter().map(hidden).collect();
     let typed = |name: &str| {
-        let mut rows = params.doc.headers.iter().filter(|row| row.enabled);
+        let mut rows = headers.iter().filter(|row| row.enabled);
         rows.any(|row| row.name.trim().eq_ignore_ascii_case(name))
     };
     Ok(match &item.outcome {

@@ -44,7 +44,10 @@ async fn it_shows_in_the_tree_copies_and_comes_back_from_the_trash() {
 
     let copy = bench.call("item.duplicate", json!({ "id": id })).await;
     let copy = copy["id"].clone();
-    assert_eq!(doc_of(&bench, &copy).await["messages"][0]["name"], "Đăng ký");
+    assert_eq!(
+        doc_of(&bench, &copy).await["messages"][0]["name"],
+        "Đăng ký"
+    );
 
     let removed = bench.call("item.remove", json!({ "ids": [id] })).await;
     let trash = bench.call("trash.list", json!({})).await;
@@ -94,7 +97,8 @@ async fn search_replace_and_variable_rename_reach_every_part_of_it() {
     assert_eq!(doc["messages"][0]["text"], "ping bang-gia");
     assert_eq!(doc["name"], "bang-gia trực tiếp");
 
-    let params = json!({ "scope": shop, "name": "may", "to": "server", "others": [], "drafts": [] });
+    let params =
+        json!({ "scope": shop, "name": "may", "to": "server", "others": [], "drafts": [] });
     let done = bench.call("variables.rename", params).await;
     assert!(!done.is_null());
     let doc = doc_of(&bench, &json!(id)).await;
@@ -110,7 +114,11 @@ async fn it_goes_to_another_workspace_and_comes_back_through_import() {
     let (_, id) = shop(&bench).await;
     let other = bench.root().with_file_name("kho-hai");
     let params = json!({ "path": other, "name": "Kho hai" });
-    let info = bench.app.call(None, "workspace.create", params).await.unwrap();
+    let info = bench
+        .app
+        .call(None, "workspace.create", params)
+        .await
+        .unwrap();
     let there = info["id"].as_str().unwrap().to_owned();
     let place = json!({ "doc": { "kind": "collection", "name": "Đích" }, "place": {} });
     let target = bench.app.call(Some(&there), "item.create", place).await;
@@ -120,7 +128,11 @@ async fn it_goes_to_another_workspace_and_comes_back_through_import() {
     });
     let copied = bench.call("item.copyTo", params).await;
     let read = json!({ "id": copied["ids"][0] });
-    let view = bench.app.call(Some(&there), "item.read", read).await.unwrap();
+    let view = bench
+        .app
+        .call(Some(&there), "item.read", read)
+        .await
+        .unwrap();
     assert_eq!(view["doc"]["kind"], "websocket");
     assert_eq!(view["doc"]["messages"][0]["name"], "Đăng ký");
 
@@ -159,4 +171,49 @@ async fn it_goes_to_another_workspace_and_comes_back_through_import() {
         assert_eq!(doc["kind"], "websocket", "{done}");
         assert_eq!(doc["message"]["type"], "json");
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn it_is_previewed_with_what_its_parents_give_it() {
+    let bench = Bench::new().await;
+    let shop = json!({
+        "kind": "collection",
+        "name": "Cửa hàng",
+        "variables": [{ "name": "may", "value": "a.test" }],
+        "auth": { "type": "bearer", "token": "thu-{{may}}" },
+    });
+    let shop = bench.add(None, shop).await;
+    let mut doc = socket("Giá");
+    doc["auth"] = Value::Null;
+    doc["url"] = json!("wss://{{may}}/gia/{{?Mã}}");
+
+    let asked = json!({ "doc": doc, "parent": shop });
+    let asked = bench.call("request.questions", asked).await;
+    assert_eq!(asked[0]["name"], "Mã");
+
+    let preview = json!({ "doc": doc, "parent": shop, "answers": { "Mã": "7" } });
+    let preview = bench.call("request.preview", preview).await;
+    assert_eq!(preview["error"], Value::Null);
+    assert_eq!(preview["url"], "wss://a.test/gia/7");
+    let header = |name: &str| {
+        let headers = preview["headers"].as_array().unwrap();
+        let found = headers.iter().find(|header| header["name"] == name);
+        found.map(|header| (header["value"].clone(), header["auto"].clone()))
+    };
+    assert_eq!(
+        header("Origin"),
+        Some((json!("https://a.test"), json!(false)))
+    );
+    assert_eq!(
+        header("Authorization").map(|(_, auto)| auto),
+        Some(json!(true))
+    );
+
+    let group = json!({ "doc": { "kind": "folder", "name": "Nhóm" }, "parent": shop });
+    let refused = bench.fails("request.preview", group).await;
+    assert!(
+        refused.message.contains("không có địa chỉ"),
+        "{}",
+        refused.message
+    );
 }

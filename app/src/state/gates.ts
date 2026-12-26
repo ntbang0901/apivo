@@ -1,4 +1,4 @@
-import type { Compose } from '@/engine/api';
+import type { Outgoing } from '@/engine/api';
 
 /** Những gì đã hỏi, để gửi lại nhiều request liền nhau không hỏi hai lần cùng một điều. */
 export interface Asking {
@@ -8,8 +8,8 @@ export interface Asking {
 
 export const newAsking = (): Asking => ({ answers: {}, isConfirmed: false });
 
-/** Việc phải xong trước khi gửi, ví dụ hỏi mã OTP. Trả về `null` khi người dùng đổi ý. */
-type Gate = (request: Compose, asking: Asking) => Promise<Compose | null>;
+/** Việc phải xong trước khi gửi hay nối, ví dụ hỏi mã OTP. Trả về `null` khi người dùng đổi ý. */
+type Gate = (outgoing: Outgoing, asking: Asking) => Promise<Outgoing | null>;
 
 const gates = new Map<string, Gate>();
 
@@ -19,10 +19,10 @@ export const addGate = (id: string, gate: Gate): void => {
 };
 
 export async function passGates(
-  request: Compose,
+  outgoing: Outgoing,
   asking: Asking = newAsking(),
-): Promise<Compose | null> {
-  let next: Compose | null = request;
+): Promise<Outgoing | null> {
+  let next: Outgoing | null = outgoing;
   for (const gate of gates.values()) {
     if (next) next = await gate(next, asking);
   }

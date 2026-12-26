@@ -157,6 +157,26 @@ impl Doc {
         }
     }
 
+    /// Request GET mang phần chung của mục, cho những việc chỉ cần phần đó. Request thì là chính nó.
+    pub fn as_request(&self) -> Option<RequestDoc> {
+        if let Self::Request(doc) = self {
+            return Some(doc.as_ref().clone());
+        }
+        let common = self.common()?;
+        Some(RequestDoc {
+            name: self.name().to_owned(),
+            url: common.url.to_owned(),
+            params: common.params.to_vec(),
+            path_params: common.path_params.to_vec(),
+            headers: common.headers.to_vec(),
+            auth: common.auth.cloned(),
+            settings: common.settings.clone(),
+            tags: common.tags.to_vec(),
+            description: common.description.to_owned(),
+            ..RequestDoc::default()
+        })
+    }
+
     /// Nhãn của phần tử. Environment không có nhãn.
     pub fn tags(&self) -> &[String] {
         match self {
