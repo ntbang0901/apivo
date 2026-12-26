@@ -189,8 +189,9 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
   const seen = new Map(old?.files.map((file) => [file.id, JSON.stringify(file)]));
   const kept = (file: ImportFile) =>
     seen.get(file.id) === JSON.stringify(file) ? choices[file.id] : undefined;
-  // Vừa thêm file thì người dùng muốn thấy chính nó.
-  const added = files.filter(({ id }) => !seen.has(id));
+  // Vừa thêm file thì người dùng muốn thấy chính nó. File .env đi kèm chỉ là phần phụ của collection.
+  const added = files.filter(({ id, error }) => !seen.has(id) && !error);
+  const main = added.find(({ collections, requests }) => collections.length || requests.length);
   set({
     reading: false,
     pending: null,
@@ -200,8 +201,7 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
     choices: Object.fromEntries(
       files.map((file) => [file.id, kept(file) ?? choiceFor(file, place)]),
     ),
-    current: (added.find((file) => !file.error) ?? files.find(({ id }) => id === current) ?? first)
-      .id,
+    current: (main ?? added[0] ?? files.find(({ id }) => id === current) ?? first).id,
   });
 }
 
