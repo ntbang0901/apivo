@@ -7,6 +7,7 @@ import { cookies } from './cookies';
 import { environments } from './environments';
 import { examples } from './examples';
 import { files } from './files';
+import { git } from './git';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
@@ -53,6 +54,7 @@ export const FEATURES: Feature[] = [
   settings,
   workspaces,
   vault,
+  git,
   changes,
   problems,
   files,

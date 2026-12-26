@@ -1,0 +1,87 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { FileChange, GitStatus } from '@/engine/api';
+import { DialogHost } from '@/ui/dialogs';
+import { ToastHost } from '@/ui/toast';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { GitView } from './GitView';
+import { useGit } from './state';
+
+const status = (extra: Partial<GitStatus> = {}): GitStatus => ({
+  state: 'ready',
+  branch: 'main',
+  head: 'abc1234',
+  upstream: null,
+  ahead: 0,
+  behind: 0,
+  operation: null,
+  changes: [],
+  outside: 0,
+  stagedOutside: 0,
+  conflictsOutside: 0,
+  remotes: [],
+  ...extra,
+});
+
+const change = (name: string, own: boolean): FileChange => ({
+  key: name,
+  item: own ? name : null,
+  kind: own ? 'request' : null,
+  name,
+  method: own ? 'GET' : null,
+  trail: own ? ['Cửa hàng'] : [],
+  action: 'changed',
+  own,
+  paths: [],
+  parts: [],
+  broken: false,
+});
+
+function open(now: GitStatus) {
+  const engine = fakeEngine({
+    'git.status': () => now,
+    'git.commit': ({ keys }) => ({ files: keys.length, id: 'def5678' }),
+  });
+  fillWorld([]);
+  render(
+    <>
+      <GitView />
+      <DialogHost />
+      <ToastHost />
+    </>,
+  );
+  return engine;
+}
+
+beforeEach(() => useGit.setState({ status: null, problem: null, busy: null, toggled: [] }));
+
+describe('khung Git', () => {
+  it('máy chưa có git thì nói cách cài', async () => {
+    open(status({ state: 'missing' }));
+    expect(await screen.findByText('Máy này chưa có git')).toBeVisible();
+    expect(screen.getByText(/xcode-select --install/)).toBeVisible();
+  });
+
+  it('chưa phải repo thì khởi tạo được', async () => {
+    const engine = open(status({ state: 'none' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Khởi tạo Git' }));
+    expect(engine.paramsOf('git.init')).toHaveLength(1);
+  });
+
+  it('commit chỉ lấy file của app, file khác phải tự chọn', async () => {
+    const engine = open(
+      status({ changes: [change('Tạo đơn', true), change('ghi-chu.txt', false)] }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Commit 1 mục/ }));
+    expect(engine.paramsOf('git.commit')).toEqual([{ keys: ['Tạo đơn'], message: 'Sửa Tạo đơn' }]);
+  });
+
+  it('nói rõ file ngoài workspace không nằm trong commit', async () => {
+    open(status({ outside: 3, stagedOutside: 1 }));
+    expect(await screen.findByText(/còn 3 file đã đổi ở ngoài workspace/)).toHaveTextContent(
+      '1 file trong đó đã stage sẵn, commit ở đây không gồm chúng.',
+    );
+  });
+});

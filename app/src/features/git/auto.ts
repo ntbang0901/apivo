@@ -1,0 +1,62 @@
+import { t } from '@/i18n';
+import { recall, remember } from '@/state/memory';
+import { useSession } from '@/state/session';
+import { isDialogOpen } from '@/ui/dialogs';
+import { toast } from '@/ui/toast';
+import { fetchRemote, sync } from './actions';
+import { useGit } from './state';
+
+/** Lựa chọn tự làm của workspace này, mọi thứ tắt khi chưa bật. */
+export interface Auto {
+  fetch: boolean;
+  sync: boolean;
+  /** Phút giữa hai lần. */
+  every: number;
+}
+
+export const AUTO_KEY = 'git auto';
+export const NO_AUTO: Auto = { fetch: false, sync: false, every: 10 };
+export const EVERY = [5, 10, 30, 60];
+
+const TICK = 30_000;
+
+let last = Date.now();
+let started = false;
+
+export function startAuto(): void {
+  if (started) return;
+  started = true;
+  setInterval(() => void run(Date.now()), TICK);
+  useSession.subscribe(({ workspace }, before) => {
+    // Vừa mở workspace thì chờ đủ một lượt, không tự làm gì ngay.
+    if (workspace?.id !== before.workspace?.id) last = Date.now();
+  });
+}
+
+export async function run(now: number): Promise<void> {
+  const auto = recall<Auto>(AUTO_KEY, NO_AUTO);
+  if (!(auto.fetch || auto.sync) || now - last < auto.every * 60_000) return;
+  const { status, busy } = useGit.getState();
+  if (useSession.getState().phase !== 'open' || busy || isDialogOpen()) return;
+  if (status?.state !== 'ready' || !status.remotes.length || status.operation) return;
+  last = now;
+  if (!auto.sync) {
+    await fetchRemote();
+    return;
+  }
+  await sync();
+  // Hỏng hay có xung đột thì dừng hẳn, không để máy tự thử lại mãi.
+  const after = useGit.getState();
+  if (after.problem || after.status?.operation) {
+    turnOffSync();
+    toast(t('Đã tắt tự đồng bộ'), {
+      kind: 'warn',
+      description: t('Lần đồng bộ vừa rồi không xong. Xem khung Git, sửa xong thì bật lại.'),
+      timeout: 15_000,
+    });
+  }
+}
+
+function turnOffSync(): void {
+  remember(AUTO_KEY, { ...recall<Auto>(AUTO_KEY, NO_AUTO), sync: false });
+}
