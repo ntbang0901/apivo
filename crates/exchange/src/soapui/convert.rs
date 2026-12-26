@@ -240,7 +240,7 @@ fn hoist_auth(tree: &mut Tree) -> Option<AuthDoc> {
     }
     let mut auths = tree.children.iter_mut().map(hoist_auth).collect::<Vec<_>>();
     let first = auths.pop().flatten()?;
-    if !auths.iter().all(|one| one.as_ref() == Some(&first)) || tree.children.is_empty() {
+    if !auths.iter().all(|one| one.as_ref() == Some(&first)) {
         return None;
     }
     for child in &mut tree.children {

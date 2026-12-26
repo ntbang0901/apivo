@@ -148,8 +148,7 @@ pub fn xpath(path: &str) -> Option<XPath> {
         let end = path.find(';')?;
         path = path[end + 1..].trim_start();
     }
-    let (path, compare) = comparison(path)?;
-    let mut path = path;
+    let (mut path, compare) = comparison(path)?;
     let mut result = XPathResult::Values;
     for (function, kind) in [
         ("count", XPathResult::Count),

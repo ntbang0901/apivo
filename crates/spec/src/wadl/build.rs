@@ -170,10 +170,7 @@ impl<'a> Builder<'_, 'a> {
         for child in &subfolders {
             children.extend(self.resource(child, &here, &id, depth + 1));
         }
-        if subfolders.is_empty() && children.len() < 2 {
-            return children;
-        }
-        if children.is_empty() {
+        if children.is_empty() || (subfolders.is_empty() && children.len() == 1) {
             return children;
         }
         vec![Tree {
