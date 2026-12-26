@@ -114,6 +114,29 @@ async fn each_result_says_which_row_it_came_from() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn rows_stay_with_their_level_when_names_repeat() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Đơn" }))
+        .await;
+    let rows = json!([row("status", "", "equals", "200")]);
+    let folder = json!({ "kind": "folder", "name": "Đơn", "checks": rows });
+    let folder = bench.add(Some(&shop), folder).await;
+    let mut doc = request("Đơn", server.url("/"));
+    doc["checks"] = rows;
+    let id = bench.add(Some(&folder), doc.clone()).await;
+    let report = bench.send(json!({ "doc": doc, "item": id })).await;
+    let owners: Vec<_> = report["tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["ownerId"].clone())
+        .collect();
+    assert_eq!(owners, [json!(folder), json!(id)], "{report}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_collection_run_checks_the_rows_of_every_level() {
     let bench = Bench::new().await;
     let server = Server::start();

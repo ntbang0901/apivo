@@ -614,11 +614,18 @@ impl TestView {
             // Bảng chỉ chạy sau response.
             (test.phase == Phase::Test).then_some((test.owner.as_str(), test.result.name.as_str()))
         }));
-        let views = tests.iter().zip(rows);
-        views
-            .map(|(test, row)| Self {
-                row,
-                ..Self::of(test, owners, redactor)
+        tests
+            .iter()
+            .zip(rows)
+            .map(|(test, row)| {
+                let view = Self::of(test, owners, redactor);
+                let Some(row) = row else { return view };
+                Self {
+                    row: Some(row.key().to_owned()),
+                    // Nhiều cấp trùng tên thì tên không nói được là cấp nào, còn dòng thì biết.
+                    owner_id: row.owner_id().map(str::to_owned),
+                    ..view
+                }
             })
             .collect()
     }

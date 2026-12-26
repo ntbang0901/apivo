@@ -18,6 +18,7 @@ pub(crate) struct Owners {
 #[derive(Clone, Debug)]
 pub(crate) struct Row {
     owner: String,
+    owner_id: Option<String>,
     test: String,
     /// Như `CheckNote::key`.
     key: String,
@@ -32,11 +33,13 @@ impl Owners {
             collection.id.clone(),
             &collection.events[..],
         ));
-        let checks = path.iter().flat_map(|(name, _, events)| {
+        // Xếp theo thứ tự chạy, từ collection xuống request.
+        let checks = path.iter().rev().flat_map(|(name, id, events)| {
             let after = events.iter().filter(|event| event.listen == Listen::Test);
             let rows = after.flat_map(|event| check_reported(&event.source));
             rows.map(move |(test, key)| Row {
                 owner: name.clone(),
+                owner_id: id.clone(),
                 test,
                 key,
             })
@@ -62,23 +65,23 @@ impl Owners {
         self.checks.iter().any(|row| row.made(owner, test))
     }
 
-    /// Khóa của dòng đã sinh ra từng test trong `tests`, mỗi test là nơi chứa và tên. Test người dùng
-    /// tự viết mà trùng tên với một dòng thì chạy trước bảng, nên gán từ cuối lên.
+    /// Dòng đã sinh ra từng test trong `tests`, mỗi test là nơi chứa và tên. Test người dùng tự viết
+    /// mà trùng tên với một dòng thì chạy trước bảng, nên gán từ cuối lên.
     pub fn rows_behind<'a>(
         &self,
         tests: impl DoubleEndedIterator<Item = Option<(&'a str, &'a str)>>,
-    ) -> Vec<Option<String>> {
+    ) -> Vec<Option<&Row>> {
         let mut left: Vec<&Row> = self.checks.iter().collect();
-        let mut keys: Vec<_> = tests
+        let mut rows: Vec<_> = tests
             .rev()
             .map(|test| {
                 let (owner, name) = test?;
                 let at = left.iter().rposition(|row| row.made(owner, name))?;
-                Some(left.remove(at).key.clone())
+                Some(left.remove(at))
             })
             .collect();
-        keys.reverse();
-        keys
+        rows.reverse();
+        rows
     }
 
     /// `None` khi không rõ là nơi nào.
@@ -90,6 +93,15 @@ impl Owners {
 }
 
 impl Row {
+    /// `None` với dòng của nơi chưa có ID.
+    pub fn owner_id(&self) -> Option<&str> {
+        self.owner_id.as_deref()
+    }
+
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+
     fn made(&self, owner: &str, test: &str) -> bool {
         self.owner == owner && self.test == test
     }
