@@ -62,12 +62,12 @@ impl Format for ThunderClient {
                 if source.name == COLLECTIONS {
                     requests.extend(requests_beside(beside, &mut bundle));
                 }
-                tree::of_folder(&collections, &requests, &mut bundle);
+                tree::of_folder(&collections, &requests, beside, &mut bundle);
             }
             one if is_environment(one) => environment::read(one, &mut bundle),
             one => {
                 let own: Vec<&Value> = list_of(one, "requests").iter().collect();
-                tree::collection(one, &own, &mut bundle);
+                tree::collection(one, &own, beside, &mut bundle);
             }
         }
         foreign::unique_notes(&mut bundle);

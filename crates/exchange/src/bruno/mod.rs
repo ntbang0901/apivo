@@ -75,7 +75,9 @@ impl Format for Bruno {
                     &mut bundle,
                 );
             }
-            name if name.ends_with(".bru") => single(name, source.bytes, &mut bundle)?,
+            name if name.ends_with(".bru") => {
+                single(name, source.bytes, beside, &mut bundle)?;
+            }
             _ if source.head().trim_start().starts_with('{') => {
                 let export = foreign::json(source.bytes)?;
                 build::collection(&export::collection(&export), beside, &mut bundle);
@@ -99,7 +101,12 @@ impl Format for Bruno {
 }
 
 /// Một file `.bru` chọn riêng: một request, hoặc một môi trường.
-fn single(name: &str, bytes: &[u8], bundle: &mut Bundle) -> Result<(), Unreadable> {
+fn single(
+    name: &str,
+    bytes: &[u8],
+    beside: &dyn Beside,
+    bundle: &mut Bundle,
+) -> Result<(), Unreadable> {
     let blocks = bru::parse(&decode(bytes))?;
     let stem = name.trim_end_matches(".bru");
     if blocks
@@ -113,7 +120,7 @@ fn single(name: &str, bytes: &[u8], bundle: &mut Bundle) -> Result<(), Unreadabl
         "info": { "name": stem },
         "items": [shape::request(&blocks)],
     });
-    build::collection(&document, &crate::Alone, bundle);
+    build::collection(&document, beside, bundle);
     Ok(())
 }
 

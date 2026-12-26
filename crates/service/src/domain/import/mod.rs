@@ -19,7 +19,7 @@ mod view;
 mod web;
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -27,6 +27,7 @@ use std::{
 };
 
 use s1post_exchange::{Format, OptionSpec};
+use s1post_store::{Doc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use tokio::sync::Notify;
@@ -214,8 +215,9 @@ async fn read(ctx: Ctx, params: ReadSources) -> Result<ImportPlan, ApiError> {
     let before = imports.plan(&params.id, &space).ok();
     let work = async {
         let gathered = gather::gather(&ctx, params.sources, &stop).await?;
+        let names = ctx.files(|files| Ok(environment_variables(files))).await?;
         let flag = stop.clone();
-        let read = move || Plan::read(space, gathered, before.as_deref(), &flag);
+        let read = move || Plan::read(space, names, gathered, before.as_deref(), &flag);
         tokio::task::spawn_blocking(read).await?
     };
     let plan = tokio::select! {
@@ -227,6 +229,18 @@ async fn read(ctx: Ctx, params: ReadSources) -> Result<ImportPlan, ApiError> {
     let plan = Arc::new(plan?);
     imports.keep(params.id, plan.clone());
     ctx.files(move |files| Ok(view::plan(&plan, files))).await
+}
+
+fn environment_variables(files: &Workspace) -> BTreeSet<String> {
+    let entries = files
+        .environments()
+        .iter()
+        .filter_map(|id| files.get(id).ok());
+    let variables = entries.filter_map(|entry| match entry.doc.as_ref() {
+        Doc::Environment(doc) => Some(&doc.variables),
+        _ => None,
+    });
+    variables.flatten().map(|one| one.name.clone()).collect()
 }
 
 #[derive(Deserialize, TS)]

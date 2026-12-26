@@ -117,8 +117,13 @@ struct FoundGlobal {
 }
 
 pub(super) fn plan(plan: &Plan, files: &Workspace) -> ImportPlan {
+    let names = plan.environment_names();
     ImportPlan {
-        files: plan.rows.iter().map(|row| file(row, files)).collect(),
+        files: plan
+            .rows
+            .iter()
+            .map(|row| file(row, &names[&*row.id], files))
+            .collect(),
         ignored: plan.ignored.iter().take(NAMED_IGNORED).cloned().collect(),
         ignored_count: plan.ignored.len(),
     }
@@ -126,10 +131,10 @@ pub(super) fn plan(plan: &Plan, files: &Workspace) -> ImportPlan {
 
 pub(super) fn one(plan: &Plan, id: &str, files: &Workspace) -> Option<ImportFile> {
     let row = plan.rows.iter().find(|row| row.id == id)?;
-    Some(file(row, files))
+    Some(file(row, &plan.environment_names()[id], files))
 }
 
-fn file(row: &Row, files: &Workspace) -> ImportFile {
+fn file(row: &Row, environment_names: &[String], files: &Workspace) -> ImportFile {
     let empty = Bundle::default();
     let (bundle, error) = match &row.outcome {
         Ok(bundle) => (bundle, None),
@@ -172,9 +177,10 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
         environments: bundle
             .environments
             .iter()
-            .map(|doc| FoundEnvironment {
-                name: doc.name.clone(),
-                clash: same_environment(doc, files).map(|id| clash(id, files)),
+            .zip(environment_names)
+            .map(|(doc, name)| FoundEnvironment {
+                name: name.clone(),
+                clash: same_environment(doc, name, files).map(|id| clash(id, files)),
                 variables: doc
                     .variables
                     .iter()
@@ -305,13 +311,18 @@ pub(super) fn same_collection(tree: &Tree, files: &Workspace) -> Option<String> 
     (entry.kind == Kind::Collection).then(|| entry.id.clone())
 }
 
-/// Môi trường ít khi có ID, nên cùng tên cũng coi là cùng một môi trường.
-pub(super) fn same_environment(doc: &EnvironmentDoc, files: &Workspace) -> Option<String> {
+/// Môi trường ít khi có ID, nên cùng tên cũng coi là cùng một môi trường. `name` là tên nó sẽ mang trong
+/// workspace.
+pub(super) fn same_environment(
+    doc: &EnvironmentDoc,
+    name: &str,
+    files: &Workspace,
+) -> Option<String> {
     let is_same_id = |id: &&String| Some(id.as_str()) == old_id(doc);
     let is_same_name = |id: &&String| {
         files
             .get(id)
-            .is_ok_and(|entry| entry.doc.name() == doc.name && entry.problem.is_none())
+            .is_ok_and(|entry| entry.doc.name() == name && entry.problem.is_none())
     };
     let known = files.environments();
     known

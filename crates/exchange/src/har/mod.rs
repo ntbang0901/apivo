@@ -62,7 +62,7 @@ impl Format for Har {
         &self,
         source: &Source,
         options: &Chosen,
-        _: &dyn Beside,
+        beside: &dyn Beside,
     ) -> Result<Bundle, Unreadable> {
         let file = foreign::json(source.bytes)?;
         let log = file.get("log").filter(|log| log.get("entries").is_some());
@@ -96,7 +96,7 @@ impl Format for Har {
             },
             children,
         );
-        foreign::hide_secrets(&mut tree, &mut bundle);
+        foreign::hide_secrets(&mut tree, beside, &mut bundle);
         bundle.collections.push(tree);
         foreign::unique_notes(&mut bundle);
         Ok(bundle)

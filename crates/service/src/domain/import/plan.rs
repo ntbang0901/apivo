@@ -1,6 +1,10 @@
 //! Bản kế hoạch: từng file đã đọc được gì, chưa động tới workspace.
 
-use std::{collections::BTreeSet, path::PathBuf, sync::Arc};
+use std::{
+    collections::{BTreeSet, HashMap, HashSet},
+    path::PathBuf,
+    sync::Arc,
+};
 
 use s1post_exchange::{Bundle, Chosen, DOTENV, Format, Source, Unreadable};
 use s1post_store::{Doc, EnvironmentDoc, VariableDoc};
@@ -19,6 +23,8 @@ pub(super) struct Plan {
     pub rows: Vec<Arc<Row>>,
     /// File trong thư mục mà không định dạng nào nhận.
     pub ignored: Vec<String>,
+    /// Tên biến của mọi môi trường trong workspace và trong chính lần nhập này.
+    environment_variables: BTreeSet<String>,
 }
 
 /// Một dòng trong danh sách nhập.
@@ -51,12 +57,40 @@ impl Row {
         let origin = self.origin.as_ref()?;
         origin.set.disk_path(&origin.path)
     }
+
+    fn environments(&self) -> &[EnvironmentDoc] {
+        let bundle = self.outcome.as_ref();
+        bundle.map_or(&[], |bundle| &bundle.environments)
+    }
+
+    /// Collection giữ một bí mật dưới một trong các tên này.
+    fn hides_under(&self, names: &BTreeSet<String>) -> bool {
+        let is_known = |one: &VariableDoc| one.secret && names.contains(&one.name);
+        let bundle = self.outcome.as_ref().ok();
+        let collections = bundle.into_iter().flat_map(|bundle| &bundle.collections);
+        collections.into_iter().any(|tree| match tree.doc.as_ref() {
+            Doc::Collection(doc) => doc.variables.iter().any(is_known),
+            _ => false,
+        })
+    }
+
+    /// Collection đi cùng các môi trường, không có thì thư mục chứa file.
+    fn owner(&self) -> &str {
+        let bundle = self.outcome.as_ref().ok();
+        let collection = bundle.and_then(|bundle| bundle.collections.first());
+        collection.map_or_else(
+            || self.name.rsplit('/').nth(1).unwrap_or(&self.name),
+            |tree| tree.doc.name(),
+        )
+    }
 }
 
 impl Plan {
     /// `before` là bản cũ của cùng lần nhập. File nào vẫn còn thì giữ cách đọc đã chọn.
+    /// `environment_variables` là tên các biến môi trường workspace đang có.
     pub fn read(
         space: String,
+        environment_variables: BTreeSet<String>,
         gathered: Vec<Found>,
         before: Option<&Self>,
         stop: &Stop,
@@ -65,6 +99,7 @@ impl Plan {
             space,
             rows: vec![],
             ignored: vec![],
+            environment_variables,
         };
         for (index, one) in gathered {
             match one {
@@ -80,7 +115,37 @@ impl Plan {
                 Gathered::Set(set) => plan.read_set(index, &Arc::new(set), before, stop)?,
             }
         }
+        plan.avoid_environments(stop)?;
         Ok(plan)
+    }
+
+    /// Môi trường có thể nằm ở file khác của cùng lần nhập, nên đọc hết mới biết đủ tên. Dòng nào lỡ đặt tên
+    /// cho bí mật trùng với một biến môi trường thì đọc lại, kẻo giá trị của môi trường được gửi thay nó.
+    fn avoid_environments(&mut self, stop: &Stop) -> Result<(), ApiError> {
+        let docs = self.rows.iter().flat_map(|row| row.environments());
+        let names = docs.flat_map(|doc| &doc.variables).map(|one| &one.name);
+        let found: BTreeSet<String> = names
+            .filter(|name| !self.environment_variables.contains(*name))
+            .cloned()
+            .collect();
+        self.environment_variables.extend(found.iter().cloned());
+        for row in &mut self.rows {
+            if stop.is_stopped() {
+                return Err(ApiError::refused("đã hủy"));
+            }
+            if !row.hides_under(&found) {
+                continue;
+            }
+            let (Some(origin), Some(format)) = (row.origin.clone(), row.format) else {
+                continue;
+            };
+            let chosen = Some((format, row.options.clone()));
+            let again = read_file(row.id.clone(), origin, chosen, &self.environment_variables);
+            if let Some((again, _)) = again {
+                *row = Arc::new(again);
+            }
+        }
+        Ok(())
     }
 
     fn read_set(
@@ -114,13 +179,15 @@ impl Plan {
                 set: set.clone(),
                 path: path.clone(),
             };
-            let Some(first) = read_file(id, origin.clone(), None) else {
+            let names = &self.environment_variables;
+            let Some(first) = read_file(id, origin.clone(), None, names) else {
                 ignored.push(path);
                 continue;
             };
             let (row, taken) = match before.and_then(|before| before.chosen_for(&first.0)) {
                 Some(chosen) => {
-                    read_file(first.0.id.clone(), origin, Some(chosen)).unwrap_or(first)
+                    let id = first.0.id.clone();
+                    read_file(id, origin, Some(chosen), names).unwrap_or(first)
                 }
                 None => first,
             };
@@ -142,6 +209,32 @@ impl Plan {
         Ok(())
     }
 
+    /// Tên các môi trường của từng dòng. Hai collection mỗi bên một môi trường `Local` thì nhìn tên phải
+    /// biết của bên nào.
+    pub fn environment_names(&self) -> HashMap<&str, Vec<String>> {
+        let mut sources: HashMap<&str, usize> = HashMap::new();
+        for row in self.rows.iter().filter(|row| !row.is_dotenv()) {
+            let names = row.environments().iter().map(|doc| &*doc.name);
+            for name in names.collect::<HashSet<_>>() {
+                *sources.entry(name).or_default() += 1;
+            }
+        }
+        let name = |row: &Row, doc: &EnvironmentDoc| {
+            // File `.env` thì người dùng tự đặt tên trước khi nhập.
+            match !row.is_dotenv() && sources[&*doc.name] > 1 {
+                true => format!("{} ({})", doc.name, row.owner()),
+                false => doc.name.clone(),
+            }
+        };
+        self.rows
+            .iter()
+            .map(|row| {
+                let docs = row.environments().iter();
+                (&*row.id, docs.map(|doc| name(row, doc)).collect())
+            })
+            .collect()
+    }
+
     fn chosen_for(&self, row: &Row) -> Option<ReadAs> {
         let format = row.format?;
         let is_same = |old: &&Arc<Row>| {
@@ -160,7 +253,8 @@ impl Plan {
         let (Some(origin), Some(format)) = (old.origin.clone(), old.format) else {
             return Err(gone());
         };
-        let row = read_file(old.id.clone(), origin, Some((format, options)));
+        let chosen = Some((format, options));
+        let row = read_file(old.id.clone(), origin, chosen, &self.environment_variables);
         row.map(|(row, _)| row).ok_or_else(gone)
     }
 
@@ -173,6 +267,7 @@ impl Plan {
             space: self.space.clone(),
             rows,
             ignored: self.ignored.clone(),
+            environment_variables: self.environment_variables.clone(),
         })
     }
 }
@@ -227,6 +322,7 @@ fn read_file(
     id: String,
     origin: Origin,
     chosen: Option<ReadAs>,
+    environment_variables: &BTreeSet<String>,
 ) -> Option<(Row, BTreeSet<String>)> {
     let Origin { set, path } = &origin;
     let file = path.rsplit('/').next().unwrap_or(path);
@@ -266,7 +362,7 @@ fn read_file(
             .is_exact
             .then(|| (row(None, options, outcome, None), BTreeSet::new()));
     };
-    let near = Near::new(set, path);
+    let near = Near::new(set, path, environment_variables);
     let mut outcome = format.read(&source, &Chosen::new(format.options(), &options), &near);
     if let Ok(bundle) = &mut outcome
         && format.id() == DOTENV

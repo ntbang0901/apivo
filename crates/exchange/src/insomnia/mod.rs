@@ -52,7 +52,7 @@ impl Format for Insomnia {
         } else {
             exported(source.bytes)?
         };
-        build::build(&resources, &mut bundle);
+        build::build(&resources, beside, &mut bundle);
         if bundle.collections.is_empty() && bundle.environments.is_empty() {
             bundle.note("", "không có collection hay môi trường nào trong này");
         }

@@ -62,7 +62,7 @@ pub(super) fn collection(document: &Value, beside: &dyn Beside, bundle: &mut Bun
     }
     environments(list_of(document, "environments"), bundle);
     run::link(&mut tree, bundle);
-    foreign::hide_secrets(&mut tree, bundle);
+    foreign::hide_secrets(&mut tree, beside, bundle);
     request::check_dynamic(&mut tree, bundle);
     bundle.collections.push(tree);
 }

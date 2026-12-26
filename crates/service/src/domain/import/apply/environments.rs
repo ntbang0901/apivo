@@ -16,26 +16,36 @@ use crate::{
     },
 };
 
+struct Planned<'p> {
+    id: String,
+    old: Option<String>,
+    doc: &'p EnvironmentDoc,
+    /// Tên trong workspace, có thể khác tên trong file.
+    name: &'p str,
+    take: Take,
+    job: usize,
+}
+
 impl Writer<'_, '_> {
-    pub(super) fn environments(&mut self, jobs: &[Job]) -> Result<(), ApiError> {
-        struct Planned<'p> {
-            id: String,
-            old: Option<String>,
-            doc: &'p EnvironmentDoc,
-            take: Take,
-            job: usize,
-        }
+    /// `names` là tên của các môi trường theo ID từng dòng.
+    pub(super) fn environments(
+        &mut self,
+        jobs: &[Job],
+        names: &HashMap<&str, Vec<String>>,
+    ) -> Result<(), ApiError> {
         let mut used = HashSet::new();
         let mut planned: Vec<Planned> = vec![];
         for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
             if row.is_dotenv() {
                 continue;
             }
-            for (doc, take) in bundle.environments.iter().zip(&choice.environments) {
+            let found = bundle.environments.iter().zip(&names[&*row.id]);
+            for ((doc, name), take) in found.zip(&choice.environments) {
                 if *take == Take::Skip {
                     continue;
                 }
-                let old = same_environment(doc, self.desk.files).filter(|id| !used.contains(id));
+                let old = same_environment(doc, name, self.desk.files);
+                let old = old.filter(|id| !used.contains(id));
                 let free = |id: &&str| self.desk.files.get(id).is_err() && !used.contains(*id);
                 let id = match &old {
                     Some(id) if *take == Take::Replace => id.clone(),
@@ -49,6 +59,7 @@ impl Writer<'_, '_> {
                     id,
                     old,
                     doc,
+                    name,
                     take: *take,
                     job,
                 });
@@ -68,7 +79,7 @@ impl Writer<'_, '_> {
                     .map(|id| (*id).to_owned());
                 self.environment_id(&base).or(named)
             });
-            self.environment(&one.id, one.old.as_deref(), doc, one.take)?;
+            self.environment(one, doc)?;
         }
         Ok(())
     }
@@ -85,20 +96,15 @@ impl Writer<'_, '_> {
         })
     }
 
-    fn environment(
-        &mut self,
-        id: &str,
-        old: Option<&str>,
-        mut doc: EnvironmentDoc,
-        take: Take,
-    ) -> Result<(), ApiError> {
-        let name = doc.name.clone();
+    fn environment(&mut self, plan: &Planned, mut doc: EnvironmentDoc) -> Result<(), ApiError> {
+        let (id, old) = (&plan.id, plan.old.as_deref());
+        plan.name.clone_into(&mut doc.name);
         let secrets = take_secrets(&mut doc.variables);
         let known = old
             .map(|old| self.desk.files.get(old))
             .transpose()?
             .map(|entry| entry.doc.clone());
-        let id = match (take, old, known.as_deref()) {
+        let id = match (plan.take, old, known.as_deref()) {
             (Take::Replace, Some(old), Some(Doc::Environment(known))) => {
                 // App khác không có những thứ này, nên thiếu trong file không có nghĩa là muốn bỏ.
                 let kept =
@@ -116,7 +122,7 @@ impl Writer<'_, '_> {
             }
         };
         self.fill_secrets(&id, secrets)?;
-        self.imported(&id, &name)
+        self.imported(&id, &plan.doc.name)
     }
 
     pub(super) fn globals(

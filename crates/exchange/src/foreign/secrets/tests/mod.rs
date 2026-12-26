@@ -5,8 +5,8 @@ use s1post_testkit::{Reply, Server};
 use serde_json::json;
 
 use super::hide_secrets;
-use crate::Bundle;
 use crate::testing::*;
+use crate::{Alone, Bundle};
 
 /// Chạy được trọn vẹn: server nhận đúng những gì file gốc viết.
 #[tokio::test(flavor = "multi_thread")]
@@ -175,7 +175,7 @@ fn secrets_of_a_websocket_leave_the_workspace_too() {
     let mut tree = Tree::leaf(Doc::Collection(CollectionDoc::default()));
     tree.children
         .push(Tree::leaf(Doc::WebSocket(Box::new(socket))));
-    hide_secrets(&mut tree, &mut Bundle::default());
+    hide_secrets(&mut tree, &Alone, &mut Bundle::default());
 
     let Doc::WebSocket(socket) = tree.children[0].doc.as_ref() else {
         panic!("mất WebSocket");

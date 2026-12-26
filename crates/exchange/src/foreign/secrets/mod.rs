@@ -18,7 +18,7 @@ use serde_json::Value;
 
 use self::vault::Vault;
 use super::{each_doc, each_script, each_text};
-use crate::{Bundle, looks_secret};
+use crate::{Beside, Bundle, looks_secret};
 
 /// Đứng thay một bí mật chỉ thấy trong response đã lưu, thứ không cần biến nào.
 const HIDDEN: &str = "[đã giấu]";
@@ -47,8 +47,11 @@ const SECRET_PARAMS: [&str; 12] = [
 
 /// Giấu mọi bí mật của một collection. `environments` là những môi trường đọc cùng nguồn: giá trị bí
 /// mật của chúng cũng không được chép lại trong request.
-pub(crate) fn hide_secrets(tree: &mut Tree, bundle: &mut Bundle) {
+pub(crate) fn hide_secrets(tree: &mut Tree, beside: &dyn Beside, bundle: &mut Bundle) {
     let mut vault = Vault::default();
+    for name in beside.environment_variables() {
+        vault.reserve(&name);
+    }
     let secrets = |variables: &[VariableDoc], vault: &mut Vault| {
         for variable in variables {
             vault.reserve(&variable.name);

@@ -81,7 +81,7 @@ impl Format for Hoppscotch {
         is_collection(&keys) || is_environment(&keys, &text)
     }
 
-    fn read(&self, source: &Source, _: &Chosen, _: &dyn Beside) -> Result<Bundle, Unreadable> {
+    fn read(&self, source: &Source, _: &Chosen, beside: &dyn Beside) -> Result<Bundle, Unreadable> {
         let file = foreign::json(source.bytes)?;
         let items = match &file {
             Value::Array(list) => list.as_slice(),
@@ -90,7 +90,7 @@ impl Format for Hoppscotch {
         let mut bundle = Bundle::default();
         for item in items {
             if item.get("requests").is_some() || item.get("folders").is_some() {
-                collection(item, &mut bundle);
+                collection(item, beside, &mut bundle);
             } else if item.get("variables").is_some() {
                 environment(item, &mut bundle);
             } else {
@@ -160,7 +160,7 @@ struct Collection<'a> {
     overridden: BTreeSet<String>,
 }
 
-fn collection(value: &Value, bundle: &mut Bundle) {
+fn collection(value: &Value, beside: &dyn Beside, bundle: &mut Bundle) {
     let name = field_of(value, "name");
     let mut build = Collection {
         bundle,
@@ -188,7 +188,7 @@ fn collection(value: &Value, bundle: &mut Bundle) {
             }
         });
     });
-    foreign::hide_secrets(&mut tree, bundle);
+    foreign::hide_secrets(&mut tree, beside, bundle);
     bundle.collections.push(tree);
 }
 

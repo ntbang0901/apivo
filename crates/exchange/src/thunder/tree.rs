@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::{chain::Ids, request, system, tests_table};
 use crate::{
-    Bundle,
+    Beside, Bundle,
     foreign::{self, field_of, list_of},
 };
 
@@ -13,7 +13,12 @@ use crate::{
 const DEEPEST: usize = 64;
 
 /// Thư mục dữ liệu: danh sách collection và danh sách request riêng.
-pub(super) fn of_folder(collections: &[&Value], requests: &[Value], bundle: &mut Bundle) {
+pub(super) fn of_folder(
+    collections: &[&Value],
+    requests: &[Value],
+    beside: &dyn Beside,
+    bundle: &mut Bundle,
+) {
     let mut placed = HashSet::new();
     for one in collections {
         let id = field_of(one, "_id");
@@ -26,7 +31,7 @@ pub(super) fn of_folder(collections: &[&Value], requests: &[Value], bundle: &mut
                 request
             })
             .collect();
-        collection(one, &own, bundle);
+        collection(one, &own, beside, bundle);
     }
     let lost: Vec<&Value> = requests
         .iter()
@@ -46,10 +51,16 @@ pub(super) fn of_folder(collections: &[&Value], requests: &[Value], bundle: &mut
             ),
         );
     }
-    collection(&json!({ "colName": "Thunder Client" }), &lost, bundle);
+    let gathered = json!({ "colName": "Thunder Client" });
+    collection(&gathered, &lost, beside, bundle);
 }
 
-pub(super) fn collection(value: &Value, requests: &[&Value], bundle: &mut Bundle) {
+pub(super) fn collection(
+    value: &Value,
+    requests: &[&Value],
+    beside: &dyn Beside,
+    bundle: &mut Bundle,
+) {
     let mut name = field_of(value, "collectionName");
     if name.is_empty() {
         name = field_of(value, "colName");
@@ -83,7 +94,7 @@ pub(super) fn collection(value: &Value, requests: &[&Value], bundle: &mut Bundle
     };
     let mut tree = foreign::collection(doc, children);
     finish(&mut tree, &ids, bundle);
-    foreign::hide_secrets(&mut tree, bundle);
+    foreign::hide_secrets(&mut tree, beside, bundle);
     bundle.collections.push(tree);
 }
 

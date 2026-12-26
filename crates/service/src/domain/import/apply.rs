@@ -223,7 +223,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             jobs.push((row, bundle, choice));
         }
         // Collection nhắc tới environment, kể cả environment nằm ở file khác, nên environment vào trước.
-        self.environments(&jobs)?;
+        self.environments(&jobs, &plan.environment_names())?;
         let mut groups: BTreeMap<&str, Vec<Doc>> = BTreeMap::new();
         for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
             self.job = Some(job);

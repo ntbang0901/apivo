@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 
 use super::{auth, request, template};
 use crate::{
-    Bundle, ENVIRONMENT_ID,
+    Beside, Bundle, ENVIRONMENT_ID,
     foreign::{self, field_of, flag_of, list_of},
     script::{Dialect, translate_scripts},
 };
@@ -24,7 +24,7 @@ struct Source<'a> {
     names: HashMap<String, String>,
 }
 
-pub(super) fn build(resources: &[Value], bundle: &mut Bundle) {
+pub(super) fn build(resources: &[Value], beside: &dyn Beside, bundle: &mut Bundle) {
     let mut source = Source {
         children: HashMap::new(),
         names: HashMap::new(),
@@ -51,7 +51,7 @@ pub(super) fn build(resources: &[Value], bundle: &mut Bundle) {
             "mock-server" => {
                 bundle.note(field_of(workspace, "name"), "mock server không được nhập")
             }
-            _ => collection(workspace, &source, bundle),
+            _ => collection(workspace, &source, beside, bundle),
         }
     }
 }
@@ -67,7 +67,7 @@ impl<'a> Source<'a> {
     }
 }
 
-fn collection(workspace: &Value, source: &Source, bundle: &mut Bundle) {
+fn collection(workspace: &Value, source: &Source, beside: &dyn Beside, bundle: &mut Bundle) {
     let id = field_of(workspace, "_id");
     let name = field_of(workspace, "name");
     let mut variables = vec![];
@@ -142,7 +142,7 @@ fn collection(workspace: &Value, source: &Source, bundle: &mut Bundle) {
         add_elements(&elements, &mut one.variables);
     }
     bundle.environments.extend(environments);
-    foreign::hide_secrets(&mut tree, bundle);
+    foreign::hide_secrets(&mut tree, beside, bundle);
     bundle.collections.push(tree);
 }
 

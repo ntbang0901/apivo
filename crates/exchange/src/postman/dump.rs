@@ -26,7 +26,7 @@ impl Format for DataDump {
         has("collections") && (has("environments") || has("globals") || has("headerPresets"))
     }
 
-    fn read(&self, source: &Source, _: &Chosen, _: &dyn Beside) -> Result<Bundle, Unreadable> {
+    fn read(&self, source: &Source, _: &Chosen, beside: &dyn Beside) -> Result<Bundle, Unreadable> {
         let dump = super::json(source.bytes)?;
         let list = |key: &str| {
             dump.get(key)
@@ -43,7 +43,7 @@ impl Format for DataDump {
         };
         let mut bundle = Bundle::default();
         for collection in list("collections") {
-            if let Err(error) = read_collection(collection, &mut bundle) {
+            if let Err(error) = read_collection(collection, beside, &mut bundle) {
                 bundle.note(
                     name(collection),
                     format!("collection này bị bỏ qua: {error}"),

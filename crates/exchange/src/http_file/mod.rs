@@ -178,7 +178,7 @@ fn requests(
         ..CollectionDoc::default()
     };
     let mut tree = foreign::collection(doc, children);
-    foreign::hide_secrets(&mut tree, bundle);
+    foreign::hide_secrets(&mut tree, beside, bundle);
     bundle.collections.push(tree);
     Ok(())
 }

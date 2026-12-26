@@ -180,11 +180,12 @@ pub(super) struct Near<'a> {
     set: &'a FileSet,
     base: String,
     address: Option<String>,
+    environment_variables: &'a BTreeSet<String>,
     used: RefCell<BTreeSet<String>>,
 }
 
 impl<'a> Near<'a> {
-    pub fn new(set: &'a FileSet, path: &str) -> Self {
+    pub fn new(set: &'a FileSet, path: &str, environment_variables: &'a BTreeSet<String>) -> Self {
         Self {
             set,
             base: base_of(path).to_owned(),
@@ -192,6 +193,7 @@ impl<'a> Near<'a> {
                 Place::Web(page) => Some(page.address()),
                 _ => None,
             },
+            environment_variables,
             used: RefCell::default(),
         }
     }
@@ -232,6 +234,10 @@ impl Beside for Near<'_> {
 
     fn list(&self) -> Vec<String> {
         self.set.list(&self.base)
+    }
+
+    fn environment_variables(&self) -> Vec<String> {
+        self.environment_variables.iter().cloned().collect()
     }
 
     fn address(&self) -> Option<&str> {

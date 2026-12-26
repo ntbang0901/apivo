@@ -361,6 +361,139 @@ async fn environments_of_the_same_name_can_be_replaced() {
     );
 }
 
+/// Môi trường thắng collection. Token trong file mà thành biến trùng tên với biến của môi trường đang chọn thì
+/// app gửi token của người dùng tới server của người khác.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_from_a_file_is_not_replaced_by_the_one_of_an_environment() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let mine = json!({
+        "kind": "environment", "name": "Của tôi",
+        "variables": [
+            { "name": "token", "value": "cua-toi-4471" }, { "name": "apiKey", "value": "khoa-toi-4471" },
+            { "name": "oauth_token", "value": "oauth-toi-4471" },
+        ],
+    });
+    let mine = bench.add(None, mine).await;
+    let url = server.url("/a");
+    let token = "tu-file-8802-x";
+    let har = json!({ "log": { "version": "1.2", "entries": [{ "request": {
+        "method": "GET", "url": url,
+        "headers": [{ "name": "Authorization", "value": format!("Bearer {token}") }],
+    }, "response": { "status": 200, "headers": [], "content": {} } }] } });
+    let headers =
+        json!([{ "key": "Authorization", "value": format!("Bearer {token}"), "active": true }]);
+    let hoppscotch = json!({
+        "v": 2, "name": "Hoppscotch", "folders": [],
+        "requests": [{ "v": "1", "name": "Xem", "method": "GET", "endpoint": url, "headers": headers }],
+    });
+    let insomnia = json!({ "_type": "export", "__export_format": 4, "resources": [
+        { "_id": "wrk_1", "_type": "workspace", "parentId": null, "name": "Insomnia" },
+        { "_id": "req_1", "_type": "request", "parentId": "wrk_1", "name": "Xem", "method": "GET", "url": url,
+          "headers": [{ "name": "Authorization", "value": format!("Bearer {token}") }] },
+    ] });
+    let thunder = json!({
+        "client": "Thunder Client", "collectionName": "Thunder", "folders": [],
+        "requests": [{ "_id": "1", "colId": "1", "name": "Xem", "method": "GET", "url": url, "headers": [
+            { "name": "Authorization", "value": format!("Bearer {token}") },
+        ] }],
+    });
+    let postman = json!({
+        "info": {
+            "name": "Postman",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        },
+        "item": [{ "name": "Xem", "request": { "method": "GET", "url": url, "auth": {
+            "type": "oauth2", "oauth2": [{ "key": "accessToken", "value": token }],
+        } } }],
+    });
+    for (name, content) in [
+        (
+            "a.http",
+            format!("GET {url}\nAuthorization: Bearer {token}\n"),
+        ),
+        ("a.har", har.to_string()),
+        ("hoppscotch.json", hoppscotch.to_string()),
+        ("insomnia.json", insomnia.to_string()),
+        ("thunder.json", thunder.to_string()),
+        ("postman.json", postman.to_string()),
+    ] {
+        let path = put(&bench, name, content);
+        let plan = read(&bench, json!([{ "type": "path", "path": path }])).await;
+        let choice = json!([{ "file": plan["files"][0]["id"], "collections": ["add"] }]);
+        let done = apply(&bench, choice).await;
+        let collection = done["items"][0]["id"].as_str().unwrap().to_owned();
+        let mut item = bench.node(&collection).await["children"][0].clone();
+        while bench.node(item.as_str().unwrap()).await["kind"] != "request" {
+            item = bench.node(item.as_str().unwrap()).await["children"][0].clone();
+        }
+        let doc = bench.call("item.read", json!({ "id": item })).await["doc"].clone();
+        assert!(!doc.to_string().contains(token), "{name}: {doc}");
+        bench
+            .send(json!({ "item": item, "doc": doc, "environment": mine }))
+            .await;
+        let sent = server.requests().pop().unwrap();
+        let expected = format!("Bearer {token}");
+        assert_eq!(sent.header("authorization"), Some(&*expected), "{name}");
+    }
+}
+
+/// Cả nhóm thường để nhiều collection cạnh nhau, collection nào cũng có một môi trường `local`.
+#[tokio::test(flavor = "multi_thread")]
+async fn environments_of_the_same_name_say_which_collection_they_belong_to() {
+    let bench = Bench::new().await;
+    for (name, port) in [("Bán", 1), ("Kho", 2)] {
+        put(
+            &bench,
+            &format!("dự-án/{name}/{name}.http"),
+            "GET {{base}}/a\n",
+        );
+        let environments = json!({ "local": { "base": format!("http://a.test:{port}") } });
+        let file = format!("dự-án/{name}/http-client.env.json");
+        put(&bench, &file, environments.to_string());
+    }
+    put(
+        &bench,
+        "dự-án/chung/http-client.env.json",
+        json!({ "local": { "base": "c" }, "riêng": { "base": "r" } }).to_string(),
+    );
+    let folder = json!([{ "type": "path", "path": place(&bench, "dự-án") }]);
+    let environments = |plan: &Value| -> Vec<Value> {
+        let files = plan["files"].as_array().unwrap().iter();
+        files
+            .flat_map(|file| file["environments"].as_array().unwrap().clone())
+            .collect()
+    };
+    let plan = read(&bench, folder.clone()).await;
+    let expected = ["local (Bán)", "local (Kho)", "local (chung)", "riêng"];
+    let mut shown: Vec<Value> = environments(&plan)
+        .iter()
+        .map(|one| one["name"].clone())
+        .collect();
+    shown.sort_by_key(Value::to_string);
+    assert_eq!(json!(shown), json!(expected));
+
+    let choices: Vec<Value> = plan["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| {
+            let found = file["environments"].as_array().unwrap().len();
+            json!({ "file": file["id"], "environments": vec!["add"; found] })
+        })
+        .collect();
+    apply(&bench, json!(choices)).await;
+    let mut kept = names(&bench, "environments").await;
+    kept.sort();
+    assert_eq!(kept, expected);
+
+    // Nhập lại thì app nhận ra đúng bản của từng bên.
+    let again = read(&bench, folder).await;
+    for environment in environments(&again) {
+        assert_eq!(environment["clash"]["name"], environment["name"]);
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn globals_are_added_or_overwritten_as_chosen() {
     let bench = Bench::new().await;

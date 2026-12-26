@@ -41,6 +41,12 @@ pub trait Beside {
         vec![]
     }
 
+    /// Tên các biến môi trường đang có ở nơi sẽ nhập vào. Môi trường thắng collection, nên biến mà phần nhập
+    /// tự đặt cho một bí mật không được trùng các tên này.
+    fn environment_variables(&self) -> Vec<String> {
+        vec![]
+    }
+
     /// Địa chỉ web mà nguồn được tải về từ đó, để hiểu những địa chỉ tương đối ghi bên trong.
     fn address(&self) -> Option<&str> {
         None

@@ -5,13 +5,14 @@ use s1post_core::{Auth, Variable};
 use s1post_model::{Collection, Node};
 use serde_json::Value;
 
-use crate::Bundle;
+use crate::{Beside, Bundle};
 
 const PARAM: &str = "accessToken";
 const NAME: &str = "oauth_token";
 
-pub(super) fn hide(model: &mut Collection, bundle: &mut Bundle) {
-    let mut taken: Vec<String> = model.variables.iter().map(|one| one.key.clone()).collect();
+pub(super) fn hide(model: &mut Collection, beside: &dyn Beside, bundle: &mut Bundle) {
+    let mut taken = beside.environment_variables();
+    taken.extend(model.variables.iter().map(|one| one.key.clone()));
     let mut found: Vec<(String, String)> = vec![];
     let mut hide = |auth: Option<&mut Auth>| {
         let Some(auth) = auth.filter(|auth| auth.kind == "oauth2") else {
@@ -96,7 +97,7 @@ mod tests {
         }))
         .unwrap();
         let mut bundle = Bundle::default();
-        hide(&mut model, &mut bundle);
+        hide(&mut model, &crate::Alone, &mut bundle);
         let text = model.to_value().to_string();
         assert_eq!(text.matches("song-1").count(), 1, "{text}");
         assert_eq!(text.matches("{{oauth_token_2}}").count(), 2);
