@@ -1,4 +1,7 @@
+mod manage;
 mod values;
+
+pub use manage::*;
 
 use std::{
     ffi::OsString,
@@ -69,6 +72,8 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    #[command(flatten)]
+    Manage(ManageCommand),
     /// Chạy một hoặc nhiều collection
     #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),

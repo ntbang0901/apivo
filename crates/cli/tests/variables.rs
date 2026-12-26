@@ -1,0 +1,233 @@
+//! `s1post env` và `s1post globals`.
+
+mod space;
+mod support;
+
+use s1post_store::VariableDoc;
+use serde_json::json;
+use support::{Place, Ran};
+
+fn run(place: &Place, args: &[&str]) -> Ran {
+    let mut all = args.to_vec();
+    all.extend(["--workspace", "w"]);
+    place.s1post(&all)
+}
+
+/// Lệnh chạy khi máy có chỗ cất dữ liệu của app, nhận `stdin`.
+fn keeping(place: &Place, args: &[&str], stdin: &str) -> Ran {
+    let mut command = place.command(args);
+    command
+        .env("S1POST_DATA", place.path("data"))
+        .current_dir(place.path("w"));
+    support::feed(command, stdin.as_bytes())
+}
+
+fn secret() -> String {
+    ["s3cr3t", "-mật-", "8f2a"].concat()
+}
+
+#[test]
+fn an_environment_is_created_listed_read_and_deleted() {
+    let place = Place::new();
+    space::workspace(&place);
+    let made = run(
+        &place,
+        &[
+            "env",
+            "create",
+            "Thử nghiệm 🧪",
+            "url=http://a/?q=1",
+            "--json",
+        ],
+    )
+    .exits(0);
+    let id = made.json()["id"].as_str().unwrap().to_owned();
+    assert_eq!(made.json()["name"], "Thử nghiệm 🧪");
+    assert!(
+        made.json()["file"]
+            .as_str()
+            .unwrap()
+            .starts_with("environments/")
+    );
+
+    let listed = run(&place, &["env", "list", "--json"]).exits(0).json();
+    assert_eq!(listed[0]["id"], id.as_str());
+    assert_eq!(listed[0]["variables"], 1);
+
+    let read = run(&place, &["env", "get", "Thử nghiệm 🧪"]).exits(0);
+    assert!(
+        read.out.contains("url") && read.out.contains("http://a/?q=1"),
+        "{}",
+        read.out
+    );
+    let one = run(&place, &["env", "get", &id, "url"]).exits(0);
+    assert_eq!(one.out, "http://a/?q=1\n");
+
+    let asked = run(&place, &["env", "delete", "Thử nghiệm 🧪", "--json"]).exits(2);
+    assert_eq!(asked.json()["error"]["code"], "usage");
+    assert!(asked.err.contains("--yes"), "{}", asked.err);
+    run(&place, &["env", "delete", "Thử nghiệm 🧪", "--yes"]).exits(0);
+    assert_eq!(
+        run(&place, &["env", "list", "--json"]).exits(0).json(),
+        json!([])
+    );
+}
+
+#[test]
+fn setting_and_unsetting_change_only_what_was_named() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    let mut retries = VariableDoc::new("lần", 3);
+    retries.description = "số lần thử".into();
+    space::environment(
+        &mut files,
+        "Prod",
+        vec![retries, VariableDoc::new("url", "a")],
+    );
+    let file = place.path("w/environments/prod.yaml");
+    let before = std::fs::read_to_string(&file).unwrap();
+
+    run(&place, &["env", "set", "Prod", "lần=3"]).exits(0);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
+
+    run(
+        &place,
+        &["env", "set", "Prod", "url=https://b", "mới=Chào bạn"],
+    )
+    .exits(0);
+    let read = run(&place, &["env", "get", "Prod", "--json"])
+        .exits(0)
+        .json();
+    assert_eq!(read["variables"][0]["value"], 3);
+    assert_eq!(read["variables"][1]["value"], "https://b");
+    assert_eq!(read["variables"][2]["value"], "Chào bạn");
+
+    run(&place, &["env", "unset", "Prod", "mới", "lần"]).exits(0);
+    let read = run(&place, &["env", "get", "Prod", "--json"])
+        .exits(0)
+        .json();
+    assert_eq!(read["variables"].as_array().unwrap().len(), 1);
+    let missing = run(
+        &place,
+        &["env", "unset", "Prod", "url", "không-có", "--json"],
+    )
+    .exits(2);
+    assert_eq!(missing.json()["error"]["code"], "not_found");
+    assert_eq!(
+        run(&place, &["env", "get", "Prod", "url"]).exits(0).out,
+        "https://b\n"
+    );
+}
+
+#[test]
+fn wrong_names_and_twins_say_what_to_do() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    let one = space::environment(&mut files, "Giống", vec![]);
+    let two = space::environment(&mut files, "Giống", vec![]);
+
+    let many = run(&place, &["env", "get", "Giống", "--json"]).exits(2);
+    let error = &many.json()["error"];
+    assert_eq!(error["code"], "ambiguous");
+    assert_eq!(error["matches"].as_array().unwrap().len(), 2);
+    assert!(
+        many.err.contains(&one) && many.err.contains(&two),
+        "{}",
+        many.err
+    );
+
+    let taken = run(&place, &["env", "create", "giống", "--json"]).exits(2);
+    assert_eq!(taken.json()["error"]["code"], "conflict");
+    let near = run(&place, &["env", "get", "Giốn"]).exits(2);
+    assert!(near.err.contains("có phải là: Giống"), "{}", near.err);
+
+    let outside = place.s1post(&["env", "list", "--json"]).exits(2);
+    assert_eq!(outside.json()["error"]["code"], "not_found");
+    let typed = place.s1post(&["env", "lits", "--json"]).exits(2);
+    assert_eq!(typed.json()["error"]["code"], "usage");
+    assert!(typed.err.contains("list"), "{}", typed.err);
+}
+
+#[test]
+fn a_secret_value_never_reaches_a_file_or_the_screen() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    space::environment(&mut files, "Prod", vec![VariableDoc::new("token", "cũ")]);
+    let value = secret();
+
+    let typed = keeping(
+        &place,
+        &["env", "set", "Prod", &format!("token={value}"), "--secret"],
+        "",
+    )
+    .exits(2);
+    assert!(!typed.err.contains(&value), "{}", typed.err);
+    let set = keeping(
+        &place,
+        &["env", "set", "Prod", "token", "--secret", "--json"],
+        &format!("{value}\n"),
+    )
+    .exits(0);
+    assert!(!set.out.contains(&value) && !set.err.contains(&value));
+
+    let read = keeping(&place, &["env", "get", "Prod", "--json"], "")
+        .exits(0)
+        .json();
+    assert_eq!(
+        read["variables"][0],
+        json!({
+            "name": "token", "value": null, "secret": true, "hasValue": true,
+            "enabled": true, "local": false, "description": "",
+        })
+    );
+    let shown = keeping(&place, &["env", "get", "Prod", "token"], "").exits(2);
+    assert!(!shown.out.contains(&value) && !shown.err.contains(&value));
+    let plain = keeping(
+        &place,
+        &["env", "set", "Prod", &format!("token={value}")],
+        "",
+    )
+    .exits(2);
+    assert!(plain.err.contains("--secret"), "{}", plain.err);
+
+    let data = place.path("data/s1post.db");
+    let stored = std::fs::read(data).unwrap();
+    assert!(!String::from_utf8_lossy(&stored).contains(&value));
+    let text = space::everything(&place);
+    assert!(!text.contains(&value) && !text.contains("cũ"), "{text}");
+
+    keeping(&place, &["env", "unset", "Prod", "token"], "").exits(0);
+}
+
+#[test]
+fn a_machine_without_the_app_does_not_quietly_keep_secrets() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    space::environment(&mut files, "CI", vec![]);
+    let ran = place.command(&["env", "set", "CI", "token", "--secret", "--workspace", "w"]);
+    let ran = support::feed(ran, secret().as_bytes()).exits(2);
+    assert!(ran.err.contains("--env-var"), "{}", ran.err);
+    assert!(!place.path("Library").exists());
+}
+
+#[test]
+fn globals_work_like_an_environment() {
+    let place = Place::new();
+    space::workspace(&place);
+    run(&place, &["globals", "set", "vùng=vn", "bản=2"]).exits(0);
+    assert_eq!(
+        run(&place, &["globals", "get", "vùng"]).exits(0).out,
+        "vn\n"
+    );
+    let all = run(&place, &["globals", "list", "--json"]).exits(0).json();
+    assert_eq!(all["variables"].as_array().unwrap().len(), 2);
+    run(&place, &["globals", "unset", "bản"]).exits(0);
+    let off = run(
+        &place,
+        &["globals", "set", "vùng=vn", "--disable", "--json"],
+    )
+    .exits(0);
+    assert_eq!(off.json()["set"], json!(["vùng"]));
+    let all = run(&place, &["globals", "get", "--json"]).exits(0).json();
+    assert_eq!(all["variables"][0]["enabled"], false);
+}

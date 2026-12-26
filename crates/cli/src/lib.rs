@@ -8,9 +8,11 @@ mod body;
 mod broken;
 mod clock;
 mod export;
+mod fail;
 mod interrupt;
 mod ledger;
 mod load;
+mod manage;
 mod masks;
 mod mock;
 mod network;
@@ -54,9 +56,14 @@ pub fn main() -> ExitCode {
     // Phải hỏi trước khi có luồng thứ hai, nếu không thì đọc múi giờ không an toàn.
     let offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);
     let (typed, notes) = newman::accept(open::shorthand(env::args_os().collect()));
+    // Cả lệnh gõ sai cũng phải trả lời đúng dạng mà chương trình gọi đang đợi.
+    let json = typed
+        .iter()
+        .take_while(|arg| *arg != "--")
+        .any(|arg| arg == "--json");
     let mut cli = match Cli::try_parse_from(typed) {
         Ok(cli) => cli,
-        Err(error) => return usage_error(&error),
+        Err(error) => return usage_error(&error, json),
     };
     if let Command::Run(args) = &mut cli.command {
         args.notes = notes;
@@ -64,13 +71,21 @@ pub fn main() -> ExitCode {
     match execute(cli, offset) {
         Ok(code) => code.into(),
         Err(error) => {
-            complain(&problem::explain(&error));
+            report(&error, &problem::explain(&error), json);
             UNUSABLE.into()
         }
     }
 }
 
-fn usage_error(error: &clap::Error) -> ExitCode {
+fn report(error: &anyhow::Error, message: &str, json: bool) {
+    if json {
+        let body = fail::json(error, &text::clean(message));
+        let _ = output::print(format!("{body:#}\n").as_bytes());
+    }
+    complain(message);
+}
+
+fn usage_error(error: &clap::Error, json: bool) -> ExitCode {
     let is_help = matches!(
         error.kind(),
         ErrorKind::DisplayHelp
@@ -83,7 +98,8 @@ fn usage_error(error: &clap::Error) -> ExitCode {
         return ExitCode::from(error.exit_code() as u8);
     }
     let reason = usage::explain(error);
-    complain(&format!("{reason}\nThêm --help để xem cách dùng."));
+    let message = format!("{reason}\nThêm --help để xem cách dùng.");
+    report(&fail::Fail::usage(&message).into(), &message, json);
     UNUSABLE.into()
 }
 
@@ -96,6 +112,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
     let runtime = Runtime::new().context("không khởi động được")?;
     let result = runtime.block_on(async {
         match cli.command {
+            Command::Manage(command) => manage::run(command).await,
             Command::Run(args) => run::run(*args, offset).await,
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),

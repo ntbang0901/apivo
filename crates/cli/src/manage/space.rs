@@ -1,0 +1,163 @@
+//! Lệnh đang làm việc với workspace nào, và dữ liệu nó có trên máy này.
+
+use std::{
+    cell::OnceCell,
+    env,
+    io::{self, IsTerminal},
+    path::{Path, PathBuf},
+};
+
+use anyhow::{Context, Result};
+use s1post_local::Db;
+use s1post_shared::{
+    values::Values,
+    workspace::{local_id, real},
+};
+use s1post_store::Workspace;
+
+use super::find;
+use crate::{
+    fail::{Code, Fail},
+    vault,
+    workspace::root_of,
+};
+
+pub struct Space {
+    pub files: Workspace,
+    db: OnceCell<Db>,
+    id: OnceCell<String>,
+}
+
+/// Workspace mà lệnh nói tới: `--workspace`, nếu không thì workspace chứa thư mục hiện tại, hoặc
+/// chứa đường dẫn vừa gõ.
+pub fn open(chosen: Option<&str>, typed: Option<&str>) -> Result<Space> {
+    let root = match chosen {
+        Some(chosen) => named(chosen)?,
+        None => {
+            let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
+            let beside = |typed: &str| {
+                let place = Path::new(typed);
+                place.exists().then(|| real(place))
+            };
+            let found = root_of(&here).map(Path::to_owned).or_else(|| {
+                let place = typed.and_then(beside)?;
+                root_of(&place).map(Path::to_owned)
+            });
+            found.ok_or_else(|| {
+                Fail::not_found(
+                    "thư mục này không nằm trong workspace nào. Thêm --workspace <THƯ MỤC|TÊN>, hoặc tạo bằng s1post init",
+                )
+            })?
+        }
+    };
+    let files = Workspace::open(&root).with_context(|| root.display().to_string())?;
+    Ok(Space::of(files))
+}
+
+/// `--workspace` là thư mục, hoặc tên một workspace app đã mở trên máy này.
+fn named(chosen: &str) -> Result<PathBuf> {
+    let path = Path::new(chosen);
+    if path.exists() {
+        let path = real(path);
+        return match root_of(&path) {
+            Some(root) => Ok(root.to_owned()),
+            None => {
+                Err(Fail::not_found(format!("{chosen}: không phải workspace của s1post")).into())
+            }
+        };
+    }
+    let rows = match vault::open()? {
+        Some(db) => db.workspaces()?,
+        None => vec![],
+    };
+    let wanted = find::folded(chosen);
+    let mut found: Vec<_> = rows
+        .into_iter()
+        .filter(|row| row.listed && find::folded(&row.name) == wanted)
+        .filter(|row| Workspace::is_workspace(Path::new(&row.path)))
+        .collect();
+    match found.len() {
+        0 => Err(Fail::not_found(format!(
+            "không có thư mục hay workspace nào tên \"{chosen}\". Xem tên bằng s1post workspace list"
+        ))
+        .into()),
+        1 => Ok(PathBuf::from(found.remove(0).path)),
+        _ => {
+            let paths: Vec<_> = found.iter().map(|row| row.path.clone()).collect();
+            let mut fail = Fail::new(
+                Code::Ambiguous,
+                format!(
+                    "có nhiều workspace tên \"{chosen}\", hãy ghi thư mục:\n  {}",
+                    paths.join("\n  ")
+                ),
+            );
+            fail.matches = found
+                .iter()
+                .map(|row| serde_json::json!({"id": row.id, "name": row.name, "path": row.path}))
+                .collect();
+            Err(fail.into())
+        }
+    }
+}
+
+impl Space {
+    pub fn of(files: Workspace) -> Self {
+        Self {
+            files,
+            db: OnceCell::new(),
+            id: OnceCell::new(),
+        }
+    }
+
+    /// Dữ liệu trên máy, nếu app hay một lệnh trước đó đã tạo.
+    pub fn db(&self) -> Result<Option<&Db>> {
+        if let Some(db) = self.db.get() {
+            return Ok(Some(db));
+        }
+        Ok(vault::open()?.map(|db| self.db.get_or_init(|| db)))
+    }
+
+    /// Kho để cất giá trị bí mật. Máy chưa có app, như máy CI, thì không tự tạo ra một kho mà không
+    /// ai biết tới.
+    pub fn keeper(&self) -> Result<&Db> {
+        if let Some(db) = self.db()? {
+            return Ok(db);
+        }
+        let asked = env::var_os("S1POST_DATA").is_some_and(|dir| !dir.is_empty());
+        if !asked && !io::stdin().is_terminal() {
+            return Err(Fail::refused(
+                "máy này chưa có kho bí mật của app nên không cất được giá trị. Lúc chạy, đưa giá trị vào bằng --env-var TÊN=\"$BIẾN\", hoặc đặt S1POST_DATA để tạo kho",
+            )
+            .into());
+        }
+        let db = vault::open_or_create()?;
+        Ok(self.db.get_or_init(|| db))
+    }
+
+    /// ID mà dữ liệu trên máy của workspace này được cất theo.
+    pub fn local_id(&self, db: &Db) -> Result<&str> {
+        if self.id.get().is_none() {
+            let id = local_id(db, &self.files)?;
+            let _ = self.id.set(id);
+        }
+        Ok(self.id.get().map(String::as_str).unwrap_or_default())
+    }
+
+    pub fn values<'a>(&'a self, db: &'a Db) -> Result<Values<'a>> {
+        Ok(Values {
+            db,
+            workspace: self.local_id(db)?,
+        })
+    }
+
+    /// Ghi nhớ workspace trước khi cất gì cho nó, để app mở đúng thư mục này vẫn thấy.
+    pub fn remember(&self, db: &Db) -> Result<()> {
+        let id = self.local_id(db)?;
+        if db.workspace(id)?.is_none() {
+            let manifest = self.files.manifest();
+            let root = real(self.files.root());
+            db.remember_workspace(id, &manifest.id, &root.to_string_lossy(), &manifest.name)?;
+        }
+        Ok(())
+    }
+}
