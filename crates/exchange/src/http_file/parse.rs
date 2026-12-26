@@ -30,6 +30,8 @@ pub(super) struct File {
     /// Biến `@tên = giá trị`, có hiệu lực cho cả file.
     pub variables: Vec<(String, String)>,
     pub blocks: Vec<Block>,
+    /// Dòng `import` và `run` của HTTP Client.
+    pub skipped: Vec<String>,
 }
 
 #[derive(PartialEq)]
@@ -80,13 +82,19 @@ pub(super) fn parse(text: &str) -> File {
                     directive(comment, &mut block);
                 } else if let Some((name, value)) = variable(trimmed) {
                     file.variables.push((name, value));
+                } else if is_reference(trimmed) {
+                    file.skipped.push(trimmed.to_owned());
                 } else if !trimmed.is_empty() {
                     block.request_line = trimmed.to_owned();
                     part = Part::Url;
                 }
             }
-            // Địa chỉ xuống dòng thì dòng sau thụt vào.
-            Part::Url if line.starts_with(char::is_whitespace) && !trimmed.is_empty() => {
+            // Địa chỉ xuống dòng thì dòng sau thụt vào, hoặc mở đầu bằng `?`, `&`.
+            Part::Url
+                if !trimmed.is_empty()
+                    && (line.starts_with(char::is_whitespace)
+                        || trimmed.starts_with(['?', '&'])) =>
+            {
                 match comment(trimmed) {
                     Some(_) => {}
                     None => block.request_line = joined(&block.request_line, trimmed),
@@ -133,6 +141,17 @@ fn finish(file: &mut File, mut block: Block) {
     if !block.request_line.is_empty() {
         file.blocks.push(block);
     }
+}
+
+/// `import ./chung.http`, `run #đăng nhập`, `run ./chung.http`.
+fn is_reference(line: &str) -> bool {
+    let target = ["import ", "run "]
+        .iter()
+        .find_map(|word| line.strip_prefix(word));
+    target.is_some_and(|target| {
+        let file = target.split(" (").next().unwrap_or(target).trim();
+        file.starts_with('#') || file.ends_with(".http") || file.ends_with(".rest")
+    })
 }
 
 fn comment(line: &str) -> Option<&str> {

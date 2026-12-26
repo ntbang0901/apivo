@@ -245,3 +245,46 @@ async fn every_value_of_a_repeated_header_can_still_be_read() {
     assert_eq!(notes(&bundle), Vec::<String>::new());
     assert_eq!(run(&bundle, &server).await, ["+hai giá trị"]);
 }
+
+/// Cả hai app đều cho viết tên và mật khẩu chưa mã hóa sau `Basic`, gửi nguyên chữ thì server từ chối.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_plainly_written_login_is_sent_encoded_and_kept_out_of_files() {
+    let server = Server::start();
+    let text = format!(
+        "@user = lan\n\nGET {0}/a\nAuthorization: Basic {{{{user}}}} mk-viet-thang-71\n\n###\n\
+         GET {0}/b\nauthorization: Basic bGFuOm1r\n",
+        server.url("")
+    );
+    let bundle = read("x.http", text.as_bytes()).unwrap();
+    assert!(!written(&bundle).contains("mk-viet-thang-71"));
+    assert_eq!(run(&bundle, &server).await, Vec::<String>::new());
+    let sent = server.requests();
+    let header = |index: usize| sent[index].header("Authorization").map(str::to_owned);
+    assert_eq!(
+        header(0).as_deref(),
+        Some("Basic bGFuOm1rLXZpZXQtdGhhbmctNzE=")
+    );
+    assert_eq!(header(1).as_deref(), Some("Basic bGFuOm1r"));
+}
+
+/// REST Client nhận dòng tham số viết sát lề, đọc thành header thì mất tham số.
+#[test]
+fn query_lines_may_start_at_the_margin() {
+    let text = b"GET https://a.test/list\n?page=2\n&size=10\nX-A: 1\n";
+    let bundle = read("x.http", text).unwrap();
+    let doc = request(&bundle, "https://a.test/list");
+    assert_eq!(doc.params.len(), 2);
+    assert_eq!(doc.headers.len(), 1);
+}
+
+#[test]
+fn directives_and_references_without_a_counterpart_are_said() {
+    let text = b"import ./chung.http\nrun #dang-nhap\n\n### a\n# @note\n# @no-auto-encoding\n# @url = x\nGET https://a.test/run it\n";
+    let bundle = read("x.http", text).unwrap();
+    assert_eq!(request(&bundle, "a").settings.encode_url, Some(false));
+    let notes = notes(&bundle).join("\n");
+    for words in ["`import ./chung.http`", "`run #dang-nhap`", "# @note"] {
+        assert!(notes.contains(words), "{words}: {notes}");
+    }
+    assert!(!notes.contains("@url"), "{notes}");
+}

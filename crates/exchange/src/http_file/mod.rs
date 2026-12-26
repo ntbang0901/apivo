@@ -1,5 +1,6 @@
 //! File `.http` và `.rest` của JetBrains HTTP Client và VS Code REST Client, kèm file môi trường của chúng.
 
+mod auth;
 mod body;
 mod generators;
 mod parse;
@@ -87,6 +88,12 @@ fn requests(
     bundle: &mut Bundle,
 ) -> Result<(), Unreadable> {
     let file = parse::parse(&decode(bytes));
+    for line in &file.skipped {
+        bundle.note(
+            "",
+            format!("dòng `{line}` gọi sang request khác, chưa có thứ tương ứng nên bị bỏ"),
+        );
+    }
     if file.blocks.is_empty() {
         return Err(Unreadable::new(
             "không thấy request nào. Mỗi request mở đầu bằng một dòng như GET https://…",

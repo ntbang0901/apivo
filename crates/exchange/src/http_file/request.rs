@@ -1,7 +1,7 @@
 use s1post_store::{Field, RequestDoc, Scripts};
 
 use super::{
-    body,
+    auth, body,
     parse::{Block, Code},
 };
 use crate::{
@@ -60,6 +60,11 @@ pub(super) fn read(
             .find(|(name, _)| name.eq_ignore_ascii_case(wanted));
         found.map_or("", |(_, value)| value.as_str())
     };
+    if let Some(auth) = auth::read(header("authorization")) {
+        doc.auth = Some(auth);
+        doc.headers
+            .retain(|header| !header.name.eq_ignore_ascii_case("authorization"));
+    }
     let mut lost = vec![];
     let graphql = is_graphql || header("x-request-type").eq_ignore_ascii_case("graphql");
     doc.body = match graphql {
@@ -108,11 +113,15 @@ fn settings(block: &Block, doc: &mut RequestDoc, lost: &mut Vec<String>) {
     for (name, value) in &block.directives {
         match name.as_str() {
             "no-redirect" => doc.settings.follow_redirects = Some(false),
+            "no-auto-encoding" => doc.settings.encode_url = Some(false),
             "no-cookie-jar" => doc.settings.use_cookies = Some(false),
             "timeout" => match milliseconds(value) {
                 Some(timeout) => doc.settings.timeout_ms = Some(timeout),
                 None => lost.push(format!("không hiểu # @timeout {value}")),
             },
+            "note" | "no-log" | "connection-timeout" | "use-os-credentials" => {
+                lost.push(format!("dòng # @{name} chưa có thứ tương ứng nên bị bỏ"));
+            }
             _ => {}
         }
     }
