@@ -72,6 +72,30 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
   });
 });
 
+test.describe('cửa sổ nhỏ nhất phóng 150%', () => {
+  test.use({ viewport: { width: 880, height: 600 } });
+
+  test('khung response rất thấp vẫn cuộn tới được body', async ({ openApp, workspace, server }) => {
+    await fillSample(workspace, server.url);
+    const settings = await workspace.call('settings.get', {});
+    await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+    const page = await openApp();
+    await page.getByRole('button', { name: 'Collections', exact: true }).click();
+    await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+    await page.getByRole('treeitem', { name: /Sách/ }).click();
+    await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
+    await page.keyboard.press('Meta+Enter');
+    const bar = page.getByRole('tablist', { name: 'Các mục của response' });
+    const place = await bar.boundingBox();
+    await page.mouse.move((place?.x ?? 0) + 60, (place?.y ?? 0) + 20);
+    const line = page.getByText('"items": [').filter({ visible: true });
+    await expect(async () => {
+      await page.mouse.wheel(0, 40);
+      await expect(line).toBeInViewport({ ratio: 1, timeout: 200 });
+    }).toPass({ timeout: 5000 });
+  });
+});
+
 test.describe('cửa sổ phóng 150%', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
