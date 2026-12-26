@@ -31,6 +31,7 @@ const keyOf = ({ id }: RunEntry) => String(id);
 /** Những lần đã chạy: lọc, xếp, mở lại, xuất, xóa. */
 export function RunList({ within }: Props) {
   const list = useRuns((runs) => runs.list);
+  const active = useRuns((runs) => runs.active);
   const nodes = useTree((state) => state.nodes);
   const [wanted, setWanted] = useState(ANY);
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
@@ -89,18 +90,19 @@ export function RunList({ within }: Props) {
   };
   const menu = (row: RunEntry): MenuEntry[] => {
     setCursor(keyOf(row));
-    const ids = chosen.includes(row.id) ? chosen : [row.id];
+    const picks = chosen.includes(row.id) ? chosen : [row.id];
+    const idle = picks.filter((id) => !active.some((run) => run.id === id));
     return [
       { label: t('Xem kết quả'), onSelect: () => showRun(row.id) },
       row.state === 'running'
         ? { label: t('Dừng'), onSelect: () => void stopRun(row.id) }
         : { label: t('Xuất'), items: exportMenu(row) },
-      '-',
-      {
-        label: t('Xóa {count} lần chạy', { count: ids.length }),
+      idle.length > 0 && '-',
+      idle.length > 0 && {
+        label: t('Xóa {count} lần chạy', { count: idle.length }),
         icon: Trash2,
         danger: true,
-        onSelect: () => void remove(ids),
+        onSelect: () => void remove(idle),
       },
     ];
   };

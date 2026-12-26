@@ -3,11 +3,18 @@ import { attempt } from '@/features/parts/items';
 import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { allTabs, removeTab } from '@/state/tabs';
-import { closeRun } from '../runs';
+import { toast } from '@/ui/toast';
+import { closeRun, useRuns } from '../runs';
 import { changeTab, isShowing, resultOf } from '../tab';
 
-/** Xóa rồi cho hoàn tác, không hỏi lại. */
-export async function removeRuns(runs: number[]): Promise<boolean> {
+/** Xóa rồi cho hoàn tác, không hỏi lại. Lần đang chạy thì để yên. */
+export async function removeRuns(chosen: number[]): Promise<boolean> {
+  const { active } = useRuns.getState();
+  const runs = chosen.filter((run) => !active.some(({ id }) => id === run));
+  if (!runs.length) {
+    toast(t('Lần chạy này chưa xong, hãy dừng nó rồi mới xóa'));
+    return false;
+  }
   const done = await attempt(t('Chưa xóa được lần chạy'), async () => {
     await call('run.remove', { runs });
     return true;

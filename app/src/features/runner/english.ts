@@ -156,6 +156,8 @@ export const english: Dictionary = {
   'Đã xóa {count} lần chạy': '{count} {count:run|runs} deleted',
   'Vẫn dùng môi trường {name} như lần này': 'Still uses the {name} environment, like this run',
   'Vẫn không dùng môi trường nào như lần này': 'Still uses no environment, like this run',
+  'Lần chạy này chưa xong, hãy dừng nó rồi mới xóa':
+    'This run is still going. Stop it before deleting.',
   'So với lần {when}, ở môi trường {name}': 'Compared with {when}, in the {name} environment',
   'So với lần {when}, khi không dùng môi trường nào': 'Compared with {when}, with no environment',
 };

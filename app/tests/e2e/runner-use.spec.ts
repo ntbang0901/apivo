@@ -134,3 +134,29 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
   await expect.poll(paths).toEqual(['/thu', '/thu', '/that']);
   await expect(summary(page)).toContainText('ở môi trường Thử');
 });
+
+test('lần đang chạy thì không mời xóa, dừng rồi mới xóa được', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const id = await shop(workspace);
+  await put(workspace, id, 'Đợi', `${server.url}/slow?ms=30000`);
+  const page = await openApp();
+  await workspace.call('run.start', { targets: [id], config: blankConfig() });
+  await openList(page);
+  const run = page.getByRole('listbox', { name: 'Các lần chạy' }).getByRole('option');
+  await run.click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Xem kết quả' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Xóa/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('listbox', { name: 'Các lần chạy' }).press('Delete');
+  await expect(page.getByText('Lần chạy này chưa xong, hãy dừng nó rồi mới xóa')).toBeVisible();
+
+  await run.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Dừng' }).click();
+  await expect(run).toHaveAccessibleName(/Đã dừng/);
+  await run.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Xóa 1 lần chạy' }).click();
+  await expect(run).toHaveCount(0);
+});
