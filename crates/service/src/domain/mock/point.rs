@@ -247,6 +247,44 @@ pub(super) async fn follow_port(ctx: &Ctx, mock: &str, port: Option<u16>) -> Res
     Ok(())
 }
 
+/// Thoát app là mock tắt mà không ai kịp gỡ địa chỉ của cổng dự phòng, nên lúc mở lại workspace thì
+/// gỡ. Chỉ gỡ đúng địa chỉ của lần chạy gần nhất: chữ khác là người dùng tự đặt.
+pub(crate) async fn forget_stale(ctx: &Ctx) -> Result<(), ApiError> {
+    let pointed = ctx
+        .files(|files| {
+            let docs = files.mocks().iter();
+            let docs = docs.filter_map(|id| Some((id, Plan::doc(files, id).ok()?)));
+            Ok(docs
+                .filter_map(|(id, doc)| Some((id.clone(), doc.address.clone()?)))
+                .collect::<Vec<_>>())
+        })
+        .await?;
+    if pointed.is_empty() {
+        return Ok(());
+    }
+    ctx.blocking(move |ctx| {
+        let space = &ctx.space()?.id;
+        for (mock, address) in pointed {
+            // Cửa sổ khác đã mở workspace này và mock đang chạy thì địa chỉ còn đúng.
+            if ctx.app.mocks().port(space, &mock).is_some() {
+                continue;
+            }
+            let runs = ctx.db().mock_runs(space, Some(&mock))?;
+            let Some(last) = runs.iter().find(|run| run.source == "app") else {
+                continue;
+            };
+            let own = ctx
+                .db()
+                .local_value(space, &address.environment, &address.name)?;
+            if own.flatten() == Some(Value::from(url(last.port))) {
+                forget(&ctx.app, space, address);
+            }
+        }
+        Ok(())
+    })
+    .await
+}
+
 /// Bỏ giá trị riêng đã trỏ vào cổng của một lần chạy.
 pub(super) fn forget(app: &App, workspace: &str, address: MockAddress) {
     let gone = app

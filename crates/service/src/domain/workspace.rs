@@ -19,6 +19,7 @@ use ts_rs::TS;
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
+    domain::mock,
     route::{Nothing, Route},
 };
 
@@ -128,7 +129,17 @@ struct OpenWorkspace {
 
 async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError> {
     let files = read(place::expand(&params.path)?).await?;
-    enter(&ctx, files)
+    let info = enter(&ctx, files)?;
+    let opened = Ctx {
+        space: ctx.app.space(&info.id),
+        app: ctx.app.clone(),
+    };
+    // Dọn không được thì vẫn phải mở được workspace.
+    if let Err(error) = mock::forget_stale(&opened).await {
+        let note = format!("không gỡ được địa chỉ cũ của mock: {}", error.message);
+        ctx.app.diary().note(&note);
+    }
+    Ok(info)
 }
 
 /// Cây của một workspace khác, để chọn những gì muốn lấy từ đó.

@@ -484,6 +484,27 @@ async fn closing_the_workspace_takes_back_the_fallback_port() {
     settles_to(&shop.bench, &environment, &localhost(wanted.into())).await;
 }
 
+/// Thoát app là tắt luôn mock, không ai kịp gỡ địa chỉ của cổng dự phòng.
+#[tokio::test(flavor = "multi_thread")]
+async fn quitting_with_a_mock_running_does_not_leave_the_fallback_port_behind() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (_taken, wanted) = taken_port(&shop.bench, &mock).await;
+    let pointed = shop
+        .bench
+        .call("mock.point", json!({ "mock": mock, "variable": "baseUrl" }))
+        .await;
+    let environment = pointed["environment"].clone();
+    let (port, _) = start(&shop.bench, &mock).await;
+    assert_eq!(base_url(&shop.bench, &environment).await, localhost(port));
+
+    let bench = shop.bench.restart().await;
+    assert_eq!(
+        base_url(&bench, &environment).await,
+        localhost(wanted.into())
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_duplicated_mock_has_its_own_port_and_no_environment() {
     let shop = Shop::new().await;
