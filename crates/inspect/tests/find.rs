@@ -175,6 +175,49 @@ fn wrong_patterns_say_what_and_where() {
 }
 
 #[test]
+fn letters_with_loose_marks_are_the_same_letters() {
+    let exact = Query {
+        marks: true,
+        ..query("sách Việt mượn Ặ")
+    };
+    let loose = "Sa\u{301}ch Vie\u{323}\u{302}t mu\u{31b}o\u{31b}\u{323}n A\u{323}\u{306}!";
+    assert_eq!(found(&exact, loose), [loose.trim_end_matches('!')]);
+    let typed = Query {
+        marks: true,
+        ..query("sa\u{301}ch")
+    };
+    assert_eq!(found(&typed, "sách sach"), ["sách"]);
+    // Chữ có dấu không phải là chữ không dấu rồi tới một dấu.
+    let bare = Query {
+        marks: true,
+        case: true,
+        ..query("sa")
+    };
+    assert!(found(&bare, "sa\u{301}ch").is_empty());
+    let both = Query {
+        marks: true,
+        ..pattern("s[áà]ch")
+    };
+    assert_eq!(found(&both, "sa\u{301}ch"), ["sa\u{301}ch"]);
+}
+
+#[test]
+fn patterns_that_backtrack_a_lot_still_finish() {
+    let input = format!("{}!", "a".repeat(5000));
+    assert!(found(&pattern("(a+)+$"), &input).is_empty());
+    assert_eq!(found(&pattern("(a+)+!"), &input), [input.as_str()]);
+    let started = std::time::Instant::now();
+    assert!(found(&pattern("a.*b.*c.*d"), &"abc ".repeat(5000)).is_empty());
+    assert!(started.elapsed().as_secs() < 5);
+    // Ghi nhớ không được làm mất kết quả: nhìn trước, nhóm và nhiều chỗ khớp liền nhau.
+    let twice = "a".repeat(3000) + "!b" + &"a".repeat(3000) + "!b";
+    let hits = Finder::new(&pattern("((?:a|a)+)(?=!)(!)b")).unwrap();
+    let hits = hits.find(&twice).unwrap();
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[1].groups[0], Some(3002..6002));
+}
+
+#[test]
 fn heavy_patterns_stop_instead_of_hanging() {
     let finder = Finder::new(&pattern("(a+)+$")).unwrap();
     assert!(finder.find(&format!("{}!", "a".repeat(64))).is_err());

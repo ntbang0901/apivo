@@ -64,7 +64,8 @@ impl Finder {
             marks: query.marks,
         };
         let way = if query.regex {
-            Way::Pattern(program::compile(&query.text, fold)?)
+            let text: String = fold::letters(&query.text).map(|(_, c)| c).collect();
+            Way::Pattern(program::compile(&text, fold)?)
         } else {
             Way::Text(fold.apply(&query.text).into_owned())
         };

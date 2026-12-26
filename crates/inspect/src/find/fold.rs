@@ -12,7 +12,7 @@ pub(super) struct Fold {
 impl Fold {
     /// Đưa chữ về dạng dùng để so.
     pub fn apply(self, text: &str) -> Cow<'_, str> {
-        if self.case && (self.marks || text.is_ascii()) {
+        if self.case && (text.is_ascii() || (self.marks && !text.contains(is_mark))) {
             return Cow::Borrowed(text);
         }
         if text.is_ascii() {
@@ -24,7 +24,7 @@ impl Fold {
             };
         }
         let mut out = String::with_capacity(text.len());
-        for c in text.chars() {
+        for (_, c) in letters(text) {
             self.each(c, |c| out.push(c));
         }
         Cow::Owned(out)
@@ -47,6 +47,69 @@ impl Fold {
                 }
             }
         }
+    }
+}
+
+/// Từng ký tự kèm vị trí của nó. Chữ cái và dấu rời theo sau được ghép làm một, để "sách" gõ kiểu nào
+/// cũng là một chữ.
+pub(super) fn letters(text: &str) -> impl Iterator<Item = (usize, char)> {
+    let mut chars = text.char_indices().peekable();
+    std::iter::from_fn(move || {
+        let (at, mut c) = chars.next()?;
+        while let Some(joined) = chars.peek().and_then(|(_, mark)| joined(c, *mark)) {
+            c = joined;
+            chars.next();
+        }
+        Some((at, c))
+    })
+}
+
+/// Mỗi dòng một nguyên âm: không dấu, rồi theo thứ tự của `TONES`.
+const VOWELS: [&str; 12] = [
+    "aàáảãạ",
+    "ăằắẳẵặ",
+    "âầấẩẫậ",
+    "eèéẻẽẹ",
+    "êềếểễệ",
+    "iìíỉĩị",
+    "oòóỏõọ",
+    "ôồốổỗộ",
+    "ơờớởỡợ",
+    "uùúủũụ",
+    "ưừứửữự",
+    "yỳýỷỹỵ",
+];
+const TONES: [char; 5] = ['\u{300}', '\u{301}', '\u{309}', '\u{303}', '\u{323}'];
+/// Dấu đổi nguyên âm này thành nguyên âm khác.
+const SHAPES: [(char, &str); 3] = [
+    ('\u{302}', "aâeêoô"),
+    ('\u{306}', "aă"),
+    ('\u{31b}', "oơuư"),
+];
+
+/// Chữ cái sau khi nhận thêm một dấu rời, nếu tiếng Việt có chữ đó.
+fn joined(c: char, mark: char) -> Option<char> {
+    if !is_mark(mark) {
+        return None;
+    }
+    let lower = c.to_lowercase().next()?;
+    let (row, tone) = VOWELS
+        .iter()
+        .find_map(|row| Some((row, row.chars().position(|vowel| vowel == lower)?)))?;
+    let new = if let Some(added) = TONES.iter().position(|one| *one == mark) {
+        row.chars().nth(added + 1).filter(|_| tone == 0)?
+    } else {
+        let (_, pairs) = SHAPES.iter().find(|(shape, _)| *shape == mark)?;
+        let base = row.chars().next()?;
+        let pairs: Vec<char> = pairs.chars().collect();
+        let shaped = pairs.chunks(2).find(|pair| pair[0] == base)?[1];
+        let row = VOWELS.iter().find(|row| row.starts_with(shaped))?;
+        row.chars().nth(tone)?
+    };
+    if lower == c {
+        Some(new)
+    } else {
+        new.to_uppercase().next()
     }
 }
 
@@ -95,7 +158,7 @@ impl Folded {
     pub fn new(text: &str, fold: Fold) -> Self {
         let mut chars = vec![];
         let mut at = 0;
-        for (origin, c) in text.char_indices() {
+        for (origin, c) in letters(text) {
             let start = at;
             fold.each(c, |c| at += c.len_utf8());
             if at > start {
