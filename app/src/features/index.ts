@@ -3,6 +3,7 @@ import type { Feature } from '@/shell/registry';
 import { collections } from './collections';
 import { console } from './console';
 import { environments } from './environments';
+import { info } from './info';
 import { jump } from './jump';
 import { english } from './parts/english';
 import { request } from './request';
@@ -18,6 +19,7 @@ export const FEATURES: Feature[] = [
   collections,
   environments,
   console,
+  info,
   jump,
   settings,
 ];

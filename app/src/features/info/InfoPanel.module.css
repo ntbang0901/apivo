@@ -1,0 +1,115 @@
+.group {
+  padding: 8px 12px 10px;
+}
+
+.group + .group {
+  border-top: 1px solid var(--border);
+}
+
+.title {
+  margin-bottom: 4px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.path,
+.received {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level,
+.line {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+}
+
+.level {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 6px;
+}
+
+.level span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.level[aria-current] {
+  font-weight: 600;
+}
+
+.level:hover,
+.line:hover {
+  background: var(--surface-3);
+}
+
+.facts {
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 8px;
+  min-height: 26px;
+  padding: 3px 0;
+}
+
+.fact dt {
+  color: var(--text-3);
+}
+
+.fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fact button {
+  margin: -2px 0;
+}
+
+.commit {
+  display: block;
+}
+
+.note {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 4px 6px;
+}
+
+.what,
+.from {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.which {
+  overflow-wrap: anywhere;
+}
+
+.from {
+  grid-column: 2;
+}

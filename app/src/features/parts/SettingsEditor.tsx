@@ -119,7 +119,7 @@ function Row({ row, settings, change, levels }: RowProps) {
   );
 }
 
-function fieldOf(row: SettingRow): keyof SendSettings {
+export function fieldOf(row: SettingRow): keyof SendSettings {
   if (row.kind === 'http') return 'httpVersion';
   if (row.kind === 'tls') return 'disabledTls';
   if (row.kind === 'ciphers') return 'ciphers';
