@@ -79,7 +79,7 @@ function serve(stream: ServerHttp2Stream, call: GrpcCall, reflection: boolean): 
   stream.on('close', () => {
     if (stream.rstCode === h2.NGHTTP2_CANCEL) call.cancelled = true;
   });
-  if (isReflection ? !reflection : !['Echo', 'Chat', 'Spread', 'Wait', 'Refuse'].includes(method)) {
+  if (isReflection ? !reflection : !['Echo', 'Collect', 'Chat', 'Spread', 'Wait', 'Refuse'].includes(method)) {
     refuse(stream, { 'grpc-status': '12' });
     return;
   }
@@ -102,7 +102,7 @@ function serve(stream: ServerHttp2Stream, call: GrpcCall, reflection: boolean): 
       const message = pending.subarray(5, 5 + pending.readUInt32BE(1));
       pending = pending.subarray(5 + message.length);
       call.messages.push(message);
-      if (method === 'Wait') continue;
+      if (method === 'Wait' || method === 'Collect') continue;
       answer();
       if (isReflection) {
         // Trường 7 là `list_services`; câu hỏi nào khác cũng trả mọi file một lượt.
@@ -119,6 +119,9 @@ function serve(stream: ServerHttp2Stream, call: GrpcCall, reflection: boolean): 
     call.finished = true;
     if (method === 'Wait' || stream.destroyed) return;
     answer();
+    // Thật ra phải gộp các đơn; trả đơn cuối là đủ để thấy server đã đợi gửi xong mới trả lời.
+    const last = call.messages.at(-1);
+    if (method === 'Collect' && last) send(stream, last);
     stream.end();
   });
 }

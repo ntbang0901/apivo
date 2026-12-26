@@ -19,6 +19,8 @@ pub enum ConnectError {
     NotTls,
     #[error("{WEB_PAGE}")]
     NotHttp2,
+    #[error("{NEEDS_TLS}")]
+    NeedsTls,
     #[error(transparent)]
     Http(#[from] HttpError),
 }
@@ -41,7 +43,11 @@ pub async fn open(
         HttpError::Protocol(reason) if reason.contains("không nói HTTP/2") => {
             ConnectError::NotHttp2
         }
-        _ => ConnectError::Http(error),
+        // Server cần TLS có khi đóng ngay từ lúc còn chào HTTP/2, có khi đợi tới lúc nhận request.
+        _ => match silent_server(&error, tls) {
+            Some(NEEDS_TLS) => ConnectError::NeedsTls,
+            _ => ConnectError::Http(error),
+        },
     })
 }
 
