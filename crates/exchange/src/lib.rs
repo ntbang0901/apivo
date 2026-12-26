@@ -6,6 +6,7 @@
 mod bundle;
 mod format;
 mod option;
+pub mod snippet;
 
 pub use bundle::{Bundle, Note};
 pub use format::{Alone, Beside, Format, Source, Unreadable};
