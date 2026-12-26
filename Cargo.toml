@@ -27,6 +27,7 @@ s1post-report = { path = "crates/report" }
 s1post-runner = { path = "crates/runner" }
 s1post-script = { path = "crates/script" }
 s1post-service = { path = "crates/service" }
+s1post-socket = { path = "crates/socket" }
 s1post-spec = { path = "crates/spec" }
 s1post-store = { path = "crates/store" }
 s1post-testkit = { path = "crates/testkit" }
@@ -36,6 +37,7 @@ async-trait = "0.1"
 base64 = "0.22"
 bytes = "1"
 encoding_rs = "0.8"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2", default-features = false, features = ["compiled_data"] }
 jaq-core = "3.1"
@@ -57,6 +59,8 @@ serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 similar = "3.3"
 tempfile = "3"
 thiserror = "2"
+tokio-tungstenite = { version = "0.30", default-features = false }
+tungstenite = { version = "0.30", default-features = false }
 ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
 url = "2"
@@ -85,4 +89,11 @@ opt-level = 3
 
 # Đọc response vài chục MB không tối ưu mất nhiều giây, làm test giao diện chờ và số đo vô nghĩa.
 [profile.dev.package.s1post-inspect]
+opt-level = 3
+
+# Không tối ưu thì tách khung của một luồng tin dày chậm hơn nhiều lần.
+[profile.dev.package.tungstenite]
+opt-level = 3
+
+[profile.dev.package.tokio-tungstenite]
 opt-level = 3

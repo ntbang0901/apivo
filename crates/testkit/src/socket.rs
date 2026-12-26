@@ -1,0 +1,189 @@
+//! Server WebSocket để test. Bắt tay viết tay, để test được cả câu trả lời sai chuẩn.
+//!
+//! Đường dẫn chọn cách cư xử: `/echo`, `/headers`, `/403`, `/silent`, `/redirect`, `/digest`,
+//! `/wrong-accept`, `/protocol`, `/early`, `/binary`, `/ping`, `/cut`, `/close?code=&reason=` và
+//! `/flood?n=&size=`.
+
+use std::{
+    io::{self, BufReader, Read, Write},
+    net::{Shutdown, SocketAddr, TcpListener, TcpStream},
+    sync::{Arc, Mutex},
+    thread,
+};
+
+use base64::{Engine, engine::general_purpose::STANDARD};
+use openssl::sha::sha1;
+use serde_json::json;
+use tungstenite::{
+    Message, WebSocket,
+    protocol::{CloseFrame, Role, frame::coding::CloseCode},
+};
+
+use crate::{Recorded, connection::read_request, lock};
+
+const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+
+/// Chạy tới khi hết tiến trình test.
+pub struct SocketServer {
+    address: SocketAddr,
+    requests: Arc<Mutex<Vec<Recorded>>>,
+}
+
+impl SocketServer {
+    pub fn start() -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("mở cổng trên 127.0.0.1");
+        let address = listener.local_addr().expect("đọc cổng vừa mở");
+        let requests = Arc::new(Mutex::new(vec![]));
+        let shared = Arc::clone(&requests);
+        thread::spawn(move || {
+            for (index, stream) in listener.incoming().flatten().enumerate() {
+                let shared = shared.clone();
+                thread::spawn(move || {
+                    let _ = serve(&stream, index, &shared);
+                });
+            }
+        });
+        Self { address, requests }
+    }
+
+    pub fn url(&self, path: &str) -> String {
+        format!("ws://{}{path}", self.address)
+    }
+
+    pub fn address(&self) -> SocketAddr {
+        self.address
+    }
+
+    /// Những lời xin đổi giao thức đã nhận.
+    pub fn requests(&self) -> Vec<Recorded> {
+        lock(&self.requests).clone()
+    }
+}
+
+fn serve(stream: &TcpStream, index: usize, log: &Mutex<Vec<Recorded>>) -> io::Result<()> {
+    let mut reader = BufReader::new(stream);
+    while let Some(request) = read_request(&mut reader, index)? {
+        lock(log).push(request.clone());
+        let target = request.target().to_owned();
+        let (path, query) = target.split_once('?').unwrap_or((&target, ""));
+        match path {
+            "/403" => {
+                let body = "không được vào";
+                answer(stream, "403 Forbidden", &[("X-Why", "thử")], body)?;
+            }
+            "/redirect" => answer(stream, "302 Found", &[("Location", "/echo")], "")?,
+            "/digest" if request.header("Authorization").is_none() => {
+                let ask = r#"Digest realm="may", nonce="abc", qop="auth""#;
+                answer(stream, "401 Unauthorized", &[("WWW-Authenticate", ask)], "")?;
+            }
+            "/silent" => {
+                let _ = (&*stream).read_to_end(&mut vec![]);
+                return Ok(());
+            }
+            _ => return talk(stream, path, query, &request),
+        }
+    }
+    Ok(())
+}
+
+fn answer(
+    mut stream: &TcpStream,
+    status: &str,
+    headers: &[(&str, &str)],
+    body: &str,
+) -> io::Result<()> {
+    let mut head = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\n", body.len());
+    for (name, value) in headers {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    stream.write_all(format!("{head}\r\n{body}").as_bytes())
+}
+
+fn talk(mut stream: &TcpStream, path: &str, query: &str, request: &Recorded) -> io::Result<()> {
+    let key = request.header("Sec-WebSocket-Key").unwrap_or_default();
+    let accept = match path {
+        "/wrong-accept" => "sai".to_owned(),
+        _ => STANDARD.encode(sha1(format!("{key}{GUID}").as_bytes())),
+    };
+    let mut head = format!(
+        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+         Sec-WebSocket-Accept: {accept}\r\n"
+    );
+    if path == "/protocol" {
+        let asked = request.header("Sec-WebSocket-Protocol").unwrap_or_default();
+        let chosen = asked.split(',').next().unwrap_or_default().trim();
+        head.push_str(&format!("Sec-WebSocket-Protocol: {chosen}\r\n"));
+    }
+    let mut first = format!("{head}\r\n").into_bytes();
+    if path == "/early" {
+        // Khung chữ "chào" đi liền với câu trả lời, trong cùng một lần ghi.
+        let text = "chào".as_bytes();
+        first.extend_from_slice(&[0x81, text.len() as u8]);
+        first.extend_from_slice(text);
+    }
+    stream.write_all(&first)?;
+
+    let socket = WebSocket::from_raw_socket(stream, Role::Server, None);
+    converse(socket, stream, path, query, request).map_err(io::Error::other)
+}
+
+fn converse(
+    mut socket: WebSocket<&TcpStream>,
+    stream: &TcpStream,
+    path: &str,
+    query: &str,
+    request: &Recorded,
+) -> Result<(), tungstenite::Error> {
+    let asked = |name: &str| {
+        let pairs = query.split('&').filter_map(|pair| pair.split_once('='));
+        pairs
+            .filter(|(key, _)| *key == name)
+            .map(|(_, value)| value)
+            .next()
+    };
+    let number = |name: &str| asked(name).and_then(|value| value.parse().ok());
+    match path {
+        "/headers" => {
+            let pairs: Vec<_> = request
+                .headers
+                .iter()
+                .map(|(name, value)| json!([name, value]))
+                .collect();
+            let told = json!({ "target": request.target(), "headers": pairs });
+            socket.send(Message::text(told.to_string()))?;
+        }
+        "/binary" => socket.send(Message::binary(vec![0, 255, 128]))?,
+        "/ping" => socket.send(Message::Ping("còn đó".into()))?,
+        "/cut" => {
+            socket.send(Message::text("một"))?;
+            let _ = stream.shutdown(Shutdown::Both);
+            return Ok(());
+        }
+        "/close" => {
+            let code = number("code").unwrap_or(1000) as u16;
+            let reason = asked("reason").unwrap_or_default().to_owned();
+            socket.close(Some(CloseFrame {
+                code: CloseCode::from(code),
+                reason: reason.into(),
+            }))?;
+        }
+        "/flood" => {
+            let text = "x".repeat(number("size").unwrap_or(10));
+            for _ in 0..number("n").unwrap_or(1) {
+                socket.write(Message::text(text.clone()))?;
+            }
+            socket.flush()?;
+        }
+        _ => {}
+    }
+    loop {
+        match socket.read()? {
+            message @ (Message::Text(_) | Message::Binary(_)) => socket.send(message)?,
+            Message::Pong(data) if path == "/ping" => {
+                let text = format!("đã nhận pong {}", String::from_utf8_lossy(&data));
+                socket.send(Message::text(text))?;
+            }
+            _ => {}
+        }
+    }
+}

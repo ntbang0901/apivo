@@ -31,7 +31,10 @@ impl Route {
         http1_only: bool,
     ) -> Result<Self, HttpError> {
         let mut proxy = inner.proxies.choose(url).await?;
+        // Chỉ HTTP/1.1 đổi được giao thức, và proxy chuyển tiếp thì không giữ kết nối lại cho ai.
+        let upgrades = options.upgrade.is_some();
         let alpn = match (options.version, options.connection) {
+            _ if upgrades => Alpn::Http1,
             (VersionChoice::Http2 | VersionChoice::Http2Direct, _) => Alpn::Http2,
             // Xác thực theo kết nối (NTLM) không dùng được trên HTTP/2.
             (VersionChoice::Auto, ConnectionUse::Shared) if !http1_only => Alpn::Both,
@@ -41,8 +44,10 @@ impl Route {
             .is_tls()
             .then(|| inner.tls.key(url, options, alpn))
             .transpose()?;
-        let cleartext_h2 = tls.is_none() && options.version == VersionChoice::Http2Direct;
-        let forwarded = !cleartext_h2 && proxy.as_ref().is_some_and(|p| p.forwards(url.is_tls()));
+        let cleartext_h2 =
+            !upgrades && tls.is_none() && options.version == VersionChoice::Http2Direct;
+        let forwarded =
+            !upgrades && !cleartext_h2 && proxy.as_ref().is_some_and(|p| p.forwards(url.is_tls()));
         if let Some(proxy) = proxy.as_mut().filter(|proxy| proxy.kind == ProxyKind::Http)
             && !forwarded
         {

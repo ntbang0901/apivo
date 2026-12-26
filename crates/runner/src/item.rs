@@ -373,9 +373,13 @@ impl<'a> Work<'a> {
         let info = &self.step.info;
         let source = self.turn.source();
         let session = self.session;
-        let options = settings.send.clone();
+        let mut options = settings.send.clone();
+        // Lần xin token làm mới ở dưới đọc `settings`, nên lời xin đổi giao thức chỉ nằm trong bản này.
+        if self.turn.depth == 0 && !self.turn.errand.for_token {
+            options.upgrade.clone_from(&session.upgrade);
+        }
         let mut sent = session
-            .deliver(&draft, signer, options, info, source, &carried)
+            .deliver(&draft, signer, options.clone(), info, source, &carried)
             .await;
         if let Some(lease) = lease.filter(|_| is_refused(&sent)) {
             let typed = typed_auth.as_ref();
@@ -383,7 +387,7 @@ impl<'a> Work<'a> {
             match renewing.await {
                 Ok(signer) => {
                     sent = session
-                        .deliver(&draft, signer, settings.send, info, source, &carried)
+                        .deliver(&draft, signer, options, info, source, &carried)
                         .await;
                 }
                 Err(reason) => self.warn(format!("server từ chối token, và {reason}")),

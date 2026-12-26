@@ -1,0 +1,130 @@
+use std::time::Duration;
+
+use bytes::Bytes;
+use s1post_socket::{ClosedBy, Handle, Handshake, Notice, run, stream};
+use s1post_testkit::socket::SocketServer;
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::TcpStream,
+    sync::mpsc::Receiver,
+};
+
+async fn open(server: &SocketServer, path: &str, max: usize) -> (Handle, Receiver<Notice>) {
+    let handshake = Handshake::new(vec![]);
+    let mut io = TcpStream::connect(server.address()).await.unwrap();
+    let mut head = format!("GET {path} HTTP/1.1\r\nHost: {}\r\n", server.address());
+    for (name, value) in handshake.headers() {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    io.write_all(format!("{head}\r\n").as_bytes())
+        .await
+        .unwrap();
+    // Đọc từng byte, để những khung đi liền sau câu trả lời còn nguyên.
+    let mut answer = vec![];
+    while !answer.ends_with(b"\r\n\r\n") {
+        answer.push(io.read_u8().await.unwrap());
+    }
+    run(stream(io, max).await)
+}
+
+async fn next(notices: &mut Receiver<Notice>) -> Notice {
+    let wait = tokio::time::timeout(Duration::from_secs(10), notices.recv());
+    wait.await.expect("phải có tin").expect("kênh còn mở")
+}
+
+fn message(binary: bool, data: impl Into<Bytes>) -> Notice {
+    Notice::Message {
+        binary,
+        data: data.into(),
+    }
+}
+
+#[tokio::test]
+async fn messages_go_both_ways_and_closing_keeps_the_code_and_reason() {
+    let server = SocketServer::start();
+    let (handle, mut notices) = open(&server, "/echo", 0).await;
+    handle.text("Chào 👋".into()).await.unwrap();
+    assert_eq!(next(&mut notices).await, message(false, "Chào 👋"));
+    handle.binary(Bytes::from_static(&[0, 255])).await.unwrap();
+    assert_eq!(next(&mut notices).await, message(true, &[0, 255][..]));
+    handle.ping(Bytes::from_static(b"p1")).await.unwrap();
+    assert_eq!(next(&mut notices).await, Notice::Pong("p1".into()));
+    handle.close(4321, "đủ rồi".into()).await.unwrap();
+    let closed = Notice::Closed {
+        code: Some(4321),
+        reason: "đủ rồi".into(),
+        by: ClosedBy::App,
+    };
+    assert_eq!(next(&mut notices).await, closed);
+    assert_eq!(notices.recv().await, None);
+    assert!(handle.text("muộn".into()).await.is_err());
+}
+
+#[tokio::test]
+async fn a_server_ping_is_answered_and_a_server_close_is_told() {
+    let server = SocketServer::start();
+    let (_handle, mut notices) = open(&server, "/ping", 0).await;
+    assert_eq!(next(&mut notices).await, Notice::Ping("còn đó".into()));
+    let thanks = message(false, "đã nhận pong còn đó");
+    assert_eq!(next(&mut notices).await, thanks);
+
+    let (_handle, mut notices) = open(&server, "/close?code=4000&reason=bye", 0).await;
+    let closed = Notice::Closed {
+        code: Some(4000),
+        reason: "bye".into(),
+        by: ClosedBy::Server,
+    };
+    assert_eq!(next(&mut notices).await, closed);
+}
+
+#[tokio::test]
+async fn a_dropped_connection_and_a_message_too_big_say_why() {
+    let server = SocketServer::start();
+    let (_handle, mut notices) = open(&server, "/cut", 0).await;
+    assert_eq!(next(&mut notices).await, message(false, "một"));
+    let Notice::Lost(why) = next(&mut notices).await else {
+        panic!("phải báo đứt");
+    };
+    assert!(why.contains("không chào"), "{why}");
+
+    let (_handle, mut notices) = open(&server, "/flood?n=1&size=200", 100).await;
+    let Notice::Lost(why) = next(&mut notices).await else {
+        panic!("phải báo quá cỡ");
+    };
+    assert!(why.contains("200") && why.contains("100"), "{why}");
+}
+
+#[tokio::test]
+async fn a_slow_reader_loses_nothing() {
+    let server = SocketServer::start();
+    let (handle, mut notices) = open(&server, "/flood?n=5000&size=100", 0).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    // Hàng đợi đầy vẫn gửi đi được.
+    handle.text("vẫn gửi được".into()).await.unwrap();
+    let mut count = 0;
+    loop {
+        match next(&mut notices).await {
+            Notice::Message { data, .. } if data.len() == 100 => count += 1,
+            Notice::Message { data, .. } => {
+                assert_eq!(data, "vẫn gửi được");
+                break;
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    assert_eq!(count, 5000);
+}
+
+#[tokio::test]
+async fn cutting_stops_without_waiting_for_the_server() {
+    let server = SocketServer::start();
+    let (handle, mut notices) = open(&server, "/echo", 0).await;
+    handle.cut();
+    let closed = Notice::Closed {
+        code: None,
+        reason: String::new(),
+        by: ClosedBy::App,
+    };
+    assert_eq!(next(&mut notices).await, closed);
+    assert_eq!(notices.recv().await, None);
+}

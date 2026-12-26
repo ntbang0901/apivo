@@ -2,7 +2,7 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
 use s1post_cookies::Jar;
 use s1post_core::Scope;
-use s1post_http::ClientConfig;
+use s1post_http::{ClientConfig, Upgrade};
 use s1post_model::Settings;
 
 use crate::{
@@ -102,6 +102,9 @@ pub struct RunOptions {
     pub errand: Errand,
     /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
     pub vault: Option<Arc<dyn Vault>>,
+    /// Lần gửi của chính request được chọn xin đổi giao thức. Request do script gửi và lần xin token
+    /// vẫn là HTTP thường.
+    pub upgrade: Option<Upgrade>,
 }
 
 /// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.

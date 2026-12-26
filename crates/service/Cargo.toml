@@ -27,6 +27,7 @@ s1post-oauth.workspace = true
 s1post-report.workspace = true
 s1post-runner.workspace = true
 s1post-script.workspace = true
+s1post-socket.workspace = true
 s1post-spec.workspace = true
 s1post-store.workspace = true
 serde.workspace = true
@@ -42,6 +43,7 @@ zip.workspace = true
 rustix.workspace = true
 
 [dev-dependencies]
+futures-util.workspace = true
 openssl.workspace = true
 rusqlite.workspace = true
 s1post-testkit.workspace = true

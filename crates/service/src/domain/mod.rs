@@ -19,6 +19,7 @@ pub(crate) mod response;
 pub(crate) mod run;
 pub(crate) mod search;
 pub(crate) mod snippet;
+pub(crate) mod socket;
 pub(crate) mod suggest;
 pub(crate) mod template;
 pub(crate) mod terminal;

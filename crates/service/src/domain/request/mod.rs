@@ -177,7 +177,7 @@ impl Plan {
     }
 
     /// Script có thể đã đổi biến; giữ lại cho lần sau.
-    fn absorb(&self, ctx: &Ctx, outcome: &RunOutcome) -> Result<(), ApiError> {
+    pub(crate) fn absorb(&self, ctx: &Ctx, outcome: &RunOutcome) -> Result<(), ApiError> {
         keep_variables(ctx, &self.scopes(), &outcome.scopes)
     }
 }
