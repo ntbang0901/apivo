@@ -3,6 +3,7 @@ import type { Asked } from '@/engine/api';
 import { call, currentWorkspace } from '@/engine/client';
 import { t } from '@/i18n';
 import { type Answers, addGate, type Departure, setGatePrompt, type Warning } from '@/state/gates';
+import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { confirm, openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
@@ -20,7 +21,7 @@ const initial = ({ name, default: preset, options, masked }: Asked): string => {
   return (isStillThere ? last : preset) ?? options[0] ?? '';
 };
 
-function remember(questions: Asked[], answers: Answers): void {
+export function remember(questions: Asked[], answers: Answers): void {
   for (const { name, masked } of questions) {
     if (!masked) remembered.set(keyOf(name), answers[name] ?? '');
   }
@@ -77,12 +78,16 @@ interface Props {
   questions: Asked[];
   title: string;
   submitLabel: string;
+  description?: string;
   /** Vì sao phải nghĩ kỹ trước khi bấm nút chính. */
-  warning: Warning['message'] | undefined;
+  warning?: Warning['message'] | undefined;
+  /** Cất câu hỏi đi để xem cái khác, chỉ khi có chỗ mở lại. */
+  later?: (() => void) | undefined;
   close: (answers?: Answers) => void;
 }
 
-function Questions({ questions, title, submitLabel, warning, close }: Props) {
+export function Questions(props: Props) {
+  const { questions, title, description, submitLabel, warning, later, close } = props;
   const [answers, setAnswers] = useState<Answers>(() =>
     Object.fromEntries(questions.map((one) => [one.name, initial(one)])),
   );
@@ -90,8 +95,18 @@ function Questions({ questions, title, submitLabel, warning, close }: Props) {
   return (
     <Dialog
       title={title}
+      description={description}
       submitLabel={submitLabel}
-      danger={warning !== undefined}
+      danger={Boolean(warning)}
+      // Đang chạy cả collection thì bấm lỡ ra ngoài không được thành lời từ chối.
+      steady={later !== undefined}
+      extra={
+        later && (
+          <Button variant="ghost" onClick={later}>
+            {t('Để sau')}
+          </Button>
+        )
+      }
       onClose={() => close()}
       onSubmit={() => close(answers)}
     >

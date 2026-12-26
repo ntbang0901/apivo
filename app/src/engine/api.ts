@@ -154,7 +154,7 @@ export type Ask = { id: number,
  */
 run: number | null, about: AskAbout, };
 
-export type AskAbout = { "type": "unlock", 
+export type AskAbout = { "type": "questions", request: string, questions: Array<Asked>, } | { "type": "unlock", 
 /**
  * Mục đang cần.
  */
@@ -188,7 +188,7 @@ names: Array<string>,
  */
 changed: boolean, };
 
-export type AskAnswer = "once" | "always" | "deny";
+export type AskAnswer = "once" | "always" | "deny" | { "filled": { [key in string]: string } };
 
 export type Asked = { name: string, 
 /**
@@ -832,7 +832,7 @@ hint: string | null, barred: BarredView | null, };
 /**
  * Loại lỗi, để giao diện biết nên đưa ra nút nào.
  */
-export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "other";
+export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "unanswered" | "other";
 
 /**
  * Một dòng trong bảng: param, header hoặc trường của form.

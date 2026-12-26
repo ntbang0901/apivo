@@ -10,6 +10,8 @@ export function useWaiting(runs: number[]): Ask[] {
 
 export function waitingWords({ about }: Ask): string {
   switch (about.type) {
+    case 'questions':
+      return t('Đang chờ bạn điền câu hỏi của “{name}”', { name: about.request });
     case 'unlock':
       return t('Đang chờ bạn mở khóa két');
     case 'script':

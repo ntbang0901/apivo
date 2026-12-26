@@ -1,14 +1,21 @@
 use std::{collections::HashMap, sync::Arc};
 
+use s1post_dynamic::expression::Question;
 use s1post_runner::{Errand, ItemInfo, ItemReport, RunOptions};
 use s1post_store::{Doc, new_id};
 
-use super::{Compose, latest::Everywhere, plan::Plan, questions, recorder::Recorder};
+use super::{
+    Compose,
+    latest::Everywhere,
+    plan::Plan,
+    questions::{self, Asked},
+    recorder::Recorder,
+};
 use crate::{
     ApiError,
     ctx::Ctx,
     domain::{
-        asks::Replies,
+        asks::{Answer, AskAbout, Replies, ask},
         console::{ConsoleBody, Level},
     },
 };
@@ -48,15 +55,11 @@ impl Everywhere {
             answers: Some(self.answers.clone()),
             ..Compose::default()
         };
-        let plan = Plan::new(ctx, &compose).await?;
+        let mut plan = Plan::new(ctx, &compose).await?;
         let asked = questions::of(ctx, &plan)?;
-        let unanswered = asked.iter().filter(|question| question.default.is_none());
-        let unanswered: Vec<_> = unanswered.map(|question| question.name.as_str()).collect();
-        if !unanswered.is_empty() {
-            return Err(ApiError::refused(format!(
-                "{name} hỏi {} lúc gửi, nên phải tự mở nó ra gửi một lần",
-                unanswered.join(", ")
-            )));
+        // Câu nào cũng có sẵn giá trị thì gửi luôn, không làm phiền.
+        if asked.iter().any(|question| question.default.is_none()) {
+            plan.answers.extend(self.answers_for(&name, asked).await?);
         }
         let space = ctx.space()?;
         let send = new_id();
@@ -96,5 +99,54 @@ impl Everywhere {
         recorder
             .answer()
             .ok_or_else(|| ApiError::internal("request chạy xong mà không có kết quả"))
+    }
+
+    /// Hỏi người dùng ngay lúc cần gửi `request`. Câu đã hỏi trong lần gửi hay lần chạy này thì dùng
+    /// lại câu trả lời.
+    async fn answers_for(
+        &self,
+        request: &str,
+        questions: Vec<Question>,
+    ) -> Result<HashMap<String, String>, ApiError> {
+        let names: Vec<_> = questions.iter().map(|one| one.name.clone()).collect();
+        let app = &self.ctx.app;
+        if !app.is_heard() {
+            return Err(ApiError::refused(format!(
+                "{request} hỏi {} lúc gửi, nên phải tự mở nó ra gửi một lần",
+                names.join(", ")
+            )));
+        }
+        // Giữ suốt lúc hỏi, để nhiều vòng cùng cần thì chỉ hiện một câu.
+        let mut filled = self.replies.filled.lock().await;
+        let new: Vec<Asked> = questions
+            .into_iter()
+            .filter(|one| !filled.contains_key(&one.name))
+            .map(Asked::from)
+            .collect();
+        if !new.is_empty() {
+            let space = self.ctx.space.as_ref().map(|space| space.id.clone());
+            let about = AskAbout::Questions {
+                request: request.to_owned(),
+                questions: new.clone(),
+            };
+            let mut given = match ask(app, space, &self.replies, about).await {
+                Answer::Filled(given) => given,
+                _ => HashMap::new(),
+            };
+            for one in new {
+                let answer = given.remove(&one.name);
+                filled.insert(one.name, answer);
+            }
+        }
+        let answered = names.iter().map(|name| {
+            let answer = filled.get(name).cloned().flatten();
+            answer.map(|answer| (name.clone(), answer))
+        });
+        answered.collect::<Option<_>>().ok_or_else(|| {
+            ApiError::refused(format!(
+                "chưa trả lời: {}, nên {request} chưa được gửi",
+                names.join(", ")
+            ))
+        })
     }
 }

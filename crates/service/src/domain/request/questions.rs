@@ -9,8 +9,8 @@ use super::{Compose, plan::Plan};
 use crate::{ApiError, ctx::Ctx};
 
 #[derive(Clone, Debug, Serialize, TS)]
-pub(crate) struct Asked {
-    name: String,
+pub struct Asked {
+    pub name: String,
     /// Giá trị điền sẵn.
     default: Option<String>,
     /// Chỉ chọn một trong số này. Trống là gõ gì cũng được.

@@ -2,7 +2,7 @@
 //! câu hỏi của một request được gửi kèm.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicU64, Ordering},
@@ -16,7 +16,10 @@ use ts_rs::TS;
 use crate::{
     ApiError, App, AppEvent,
     ctx::Ctx,
-    domain::{request::report::ScriptPhase, vault::VaultReplies},
+    domain::{
+        request::{questions::Asked, report::ScriptPhase},
+        vault::VaultReplies,
+    },
     route::{Nothing, Route},
     space::lock,
 };
@@ -35,6 +38,8 @@ pub(crate) struct Replies {
     /// Lần chạy đang hỏi. Trống khi là một lần gửi.
     pub run: Arc<OnceLock<i64>>,
     pub vault: VaultReplies,
+    /// Câu trả lời cho những request được gửi kèm. `None` là người dùng không chịu trả lời.
+    pub filled: Arc<tokio::sync::Mutex<HashMap<String, Option<String>>>>,
 }
 
 #[derive(Clone, Debug, Serialize, TS)]
@@ -52,6 +57,11 @@ pub struct Ask {
     rename_all_fields = "camelCase"
 )]
 pub enum AskAbout {
+    /// Request được gửi kèm, vì request khác cần response của nó, có câu phải điền.
+    Questions {
+        request: String,
+        questions: Vec<Asked>,
+    },
     /// Request đang chờ, chưa gửi. Mở khóa bằng `vault.unlock` thì nó tự đi tiếp.
     Unlock {
         /// Mục đang cần.
@@ -92,6 +102,8 @@ pub(crate) enum Answer {
     Once,
     Always,
     Deny,
+    /// Câu trả lời theo tên câu hỏi.
+    Filled(HashMap<String, String>),
 }
 
 #[derive(Default)]

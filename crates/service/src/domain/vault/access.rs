@@ -138,7 +138,7 @@ impl RunVault {
             changed: db.has_vault_grant(space, &owner.id).map_err(said)?,
         };
         match self.ask(about).await {
-            Answer::Deny => {
+            Answer::Deny | Answer::Filled(_) => {
                 before.denied.extend(names.iter().map(|name| permit(name)));
                 return refused();
             }
