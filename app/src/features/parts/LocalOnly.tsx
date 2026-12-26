@@ -40,7 +40,7 @@ export function LocalOnly({ scope, rows, onAdd }: Props) {
             <>
               <button type="button" onClick={() => keep(one)}>
                 {one.secret ? t('Khai báo tên trong file') : t('Ghi vào file')}
-              </button>{' '}
+              </button>
               <button type="button" onClick={() => void forget(one.name)}>
                 {t('Bỏ')}
               </button>

@@ -63,6 +63,7 @@ export const english: Dictionary = {
   'Thêm bí mật': 'Add secret',
   'Thêm biến hoặc bí mật': 'Add variable or secret',
   'Ghim vào {name}': 'Pin to {name}',
+  'Ghim vào {name}§đã ghim': 'Pinned to {name}',
   'Bỏ ghim khỏi {name}': 'Unpin from {name}',
   'Đặt làm mặc định của {name}': 'Make default for {name}',
   'Chưa đổi được màu': "Couldn't change the color",

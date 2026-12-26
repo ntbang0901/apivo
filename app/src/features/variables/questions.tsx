@@ -22,9 +22,9 @@ const initial = ({ name, default: preset, options, masked }: Asked): string => {
 };
 
 /** Hỏi mọi giá trị còn thiếu trong một lần. `null` khi người dùng đổi ý. */
-export async function askFor(questions: Asked[], submitLabel: string): Promise<Answers | null> {
+async function askFor(questions: Asked[]): Promise<Answers | null> {
   const answers = await openDialog<Answers>((close) => (
-    <Questions questions={questions} submitLabel={submitLabel} close={close} />
+    <Questions questions={questions} close={close} />
   ));
   if (!answers) return null;
   for (const { name, masked } of questions) {
@@ -38,7 +38,7 @@ addGate('questions', async (request, asking) => {
   // Không đọc được câu hỏi thì cứ gửi: lần gửi sẽ nói rõ thiếu gì.
   const asked = (await call('request.questions', request).catch(() => null)) ?? [];
   const missing = asked.filter(({ name }) => !(name in asking.answers));
-  const answers = missing.length ? await askFor(missing, t('Gửi')) : {};
+  const answers = missing.length ? await askFor(missing) : {};
   if (!answers) return null;
   Object.assign(asking.answers, answers);
   return asked.length ? { ...request, answers: { ...asking.answers } } : request;
@@ -46,11 +46,10 @@ addGate('questions', async (request, asking) => {
 
 interface Props {
   questions: Asked[];
-  submitLabel: string;
   close: (answers?: Answers) => void;
 }
 
-function Questions({ questions, submitLabel, close }: Props) {
+function Questions({ questions, close }: Props) {
   const [answers, setAnswers] = useState<Answers>(() =>
     Object.fromEntries(questions.map((one) => [one.name, initial(one)])),
   );
@@ -58,7 +57,7 @@ function Questions({ questions, submitLabel, close }: Props) {
   return (
     <Dialog
       title={t('Điền trước khi gửi')}
-      submitLabel={submitLabel}
+      submitLabel={t('Gửi')}
       onClose={() => close()}
       onSubmit={() => close(answers)}
     >

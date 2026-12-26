@@ -34,7 +34,7 @@ export function usePins(collection: string | null): string[] {
 }
 
 /** Ghi thẳng vào file của collection, vì người dùng đang đứng ở một phần tử khác khi ghim. */
-export const setPins = (collection: string, change: (pins: string[]) => string[]): Promise<void> =>
+const setPins = (collection: string, change: (pins: string[]) => string[]): Promise<void> =>
   amendItem<'collection'>(collection, (doc) => ({
     ...doc,
     environments: [...new Set(change(doc.environments))],

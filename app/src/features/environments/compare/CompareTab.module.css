@@ -87,6 +87,22 @@
   background: none;
   color: var(--text);
   font-weight: 600;
+  text-align: left;
+}
+
+.open > svg {
+  flex: none;
+}
+
+.open > span,
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open > span {
+  max-width: 220px;
 }
 
 .open:hover span {

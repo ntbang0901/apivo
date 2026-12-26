@@ -119,7 +119,7 @@ export function CompareTab() {
                   <th key={id} scope="col">
                     <button type="button" className={styles.open} onClick={() => openItem(id)}>
                       {node && <ItemIcon node={node} />}
-                      <span>{node?.name ?? id}</span>
+                      <span title={node?.name}>{node?.name ?? id}</span>
                     </button>
                   </th>
                 );
@@ -165,7 +165,7 @@ export function CompareLabel() {
   return (
     <>
       <Columns3 size={14} aria-hidden />
-      <span>{t('So sánh môi trường')}</span>
+      <span className={styles.label}>{t('So sánh môi trường')}</span>
     </>
   );
 }

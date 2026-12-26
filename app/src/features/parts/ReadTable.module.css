@@ -104,6 +104,10 @@
   color: var(--accent);
 }
 
+.note button + button {
+  margin-left: 12px;
+}
+
 .note button:hover {
   text-decoration: underline;
 }

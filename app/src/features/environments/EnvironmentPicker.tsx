@@ -99,7 +99,7 @@ function Choices() {
       </div>
       <div className={styles.list}>
         {pinned.length > 0 && collection && (
-          <Group title={t('Ghim vào {name}', { name: nodes[collection]?.name ?? '' })}>
+          <Group title={t('Ghim vào {name}§đã ghim', { name: nodes[collection]?.name ?? '' })}>
             {pinned.map(row)}
           </Group>
         )}
