@@ -146,6 +146,47 @@ test('xuất toàn bộ dữ liệu từ Cài đặt rồi nhập vào workspace
   }
 });
 
+test('xuất file .http rồi nhập lại, gửi được', async ({ openApp, workspace, bridge, server }) => {
+  const formats = await workspace.call('import.formats');
+  test.skip(!formats.some(({ id }) => id === 'http-file'), 'app chưa có phần đọc file .http');
+  await fillShop(workspace, server.url);
+  const page = await openApp();
+  await exportFromTree(page, /Cửa hàng/);
+  const dialog = page.getByRole('dialog', { name: 'Xuất “Cửa hàng 😀”' });
+  await dialog.getByRole('combobox', { name: 'Định dạng' }).click();
+  await page.getByRole('option', { name: 'File .http' }).click();
+  await dialog.getByRole('radio', { name: 'Các file trong một thư mục' }).click();
+  const folder = target(bridge, 'http');
+  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  await givePath(page, folder);
+  await expect(dialog).toBeHidden();
+
+  await importFile(page, join(folder, 'Cửa hàng 😀.http'));
+  await page.getByRole('button', { name: /^Nhập 1 collection/ }).click();
+  await tree(page, /^Cửa hàng 😀$/).last().press('ArrowRight');
+  await tree(page, /Xem đơn/).last().dblclick();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(page.getByText('200 OK')).toBeVisible();
+  expect(server.received.at(-1)?.path).toBe('/echo');
+});
+
+test('đổi định dạng thì danh sách file đổi theo, một file chữ thì sao chép được', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillShop(workspace, server.url);
+  const page = await openApp();
+  await exportFromTree(page, /Cửa hàng/);
+  const dialog = page.getByRole('dialog', { name: 'Xuất “Cửa hàng 😀”' });
+  await expect(dialog.getByRole('button', { name: 'Sao chép' })).toBeVisible();
+  await dialog.getByRole('combobox', { name: 'Định dạng' }).click();
+  await page.getByRole('option', { name: 'File .http' }).click();
+  await expect(dialog.getByText('Cửa hàng 😀.http')).toBeVisible();
+  await expect(dialog.getByText('http-client.private.env.json')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Sao chép' })).toBeHidden();
+});
+
 /** Nhập file vào một workspace trống rồi so số phần tử với workspace gốc. */
 async function expectSameCounts(bridge: Bridge, path: string, name: string): Promise<void> {
   const { id } = await bridge.call('workspace.create', {
