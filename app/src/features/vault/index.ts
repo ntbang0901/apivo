@@ -19,7 +19,7 @@ import { VaultStatus } from './VaultStatus';
 import { VaultLabel, VaultTab } from './VaultTab';
 import { useVaultView } from './view';
 
-setVaultPrompts({ unlock: () => askToUnlock(), add: addItem });
+setVaultPrompts({ unlock: async () => (await askToUnlock()) === true, add: addItem });
 listenForAsks();
 
 const stateNow = () => useVault.getState().state;

@@ -188,7 +188,7 @@ async fn unlock(ctx: Ctx, params: UnlockVault) -> Result<(), ApiError> {
         }));
     };
     ctx.app.keep_vault_open(key);
-    ctx.app.vault().asks.unlocked();
+    ctx.app.asks().unlocked();
     ctx.app.vault_changed();
     Ok(())
 }
@@ -302,7 +302,7 @@ async fn reset(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     *lock(&ctx.app.vault().open) = None;
     ctx.app.vault_changed();
     // Két mới không có mật khẩu nên request đang chờ mở khóa đi tiếp được, và sẽ báo mục còn trống.
-    ctx.app.vault().asks.unlocked();
+    ctx.app.asks().unlocked();
     Ok(())
 }
 

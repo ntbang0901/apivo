@@ -1,9 +1,10 @@
-//! Những câu đang chờ người dùng trả lời: mở khóa két, hoặc cho script dùng két.
+//! Những câu đang chờ người dùng trả lời giữa lúc gửi: mở khóa két, cho script dùng két, hoặc điền
+//! câu hỏi của một request được gửi kèm.
 
 use std::{
     collections::BTreeMap,
     sync::{
-        Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicU64, Ordering},
     },
 };
@@ -15,22 +16,33 @@ use ts_rs::TS;
 use crate::{
     ApiError, App, AppEvent,
     ctx::Ctx,
-    domain::request::report::ScriptPhase,
+    domain::{request::report::ScriptPhase, vault::VaultReplies},
     route::{Nothing, Route},
     space::lock,
 };
 
-pub(super) fn routes() -> Vec<Route> {
+pub(crate) fn routes() -> Vec<Route> {
     vec![
-        Route::new("vault.asks", waiting),
-        Route::new("vault.answer", answer),
+        Route::new("asks.list", waiting),
+        Route::new("asks.answer", answer),
     ]
 }
 
+/// Những gì người dùng đã trả lời trong một lần gửi hay một lần chạy, để không hỏi lại điều vừa hỏi.
+/// Mọi collection của lần chạy đó và mọi request được gửi kèm dùng chung.
+#[derive(Clone, Default)]
+pub(crate) struct Replies {
+    /// Lần chạy đang hỏi. Trống khi là một lần gửi.
+    pub run: Arc<OnceLock<i64>>,
+    pub vault: VaultReplies,
+}
+
 #[derive(Clone, Debug, Serialize, TS)]
-pub struct VaultAsk {
+pub struct Ask {
     pub id: u64,
-    pub about: VaultAskAbout,
+    /// Lần chạy collection đang đứng đợi. `null` khi là một lần gửi.
+    pub run: Option<i64>,
+    pub about: AskAbout,
 }
 
 #[derive(Clone, Debug, Serialize, TS)]
@@ -39,7 +51,7 @@ pub struct VaultAsk {
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
-pub enum VaultAskAbout {
+pub enum AskAbout {
     /// Request đang chờ, chưa gửi. Mở khóa bằng `vault.unlock` thì nó tự đi tiếp.
     Unlock {
         /// Mục đang cần.
@@ -73,24 +85,24 @@ pub enum VaultAction {
     Remove,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(rename = "VaultAnswer")]
-pub(super) enum Answer {
+#[ts(rename = "AskAnswer")]
+pub(crate) enum Answer {
     Once,
     Always,
     Deny,
 }
 
 #[derive(Default)]
-pub(super) struct Asks {
+pub(crate) struct Asks {
     last: AtomicU64,
     waiting: Mutex<BTreeMap<u64, Waiting>>,
 }
 
 struct Waiting {
     workspace: Option<String>,
-    ask: VaultAsk,
+    ask: Ask,
     reply: oneshot::Sender<Answer>,
 }
 
@@ -99,7 +111,7 @@ impl Asks {
         let mut waiting = lock(&self.waiting);
         let ids: Vec<u64> = waiting
             .iter()
-            .filter(|(_, one)| matches!(one.ask.about, VaultAskAbout::Unlock { .. }))
+            .filter(|(_, one)| matches!(one.ask.about, AskAbout::Unlock { .. }))
             .map(|(id, _)| *id)
             .collect();
         for id in ids {
@@ -126,20 +138,26 @@ struct Pending<'a> {
 
 impl Drop for Pending<'_> {
     fn drop(&mut self) {
-        lock(&self.app.vault().asks.waiting).remove(&self.id);
-        let event = AppEvent::VaultAskClosed { id: self.id };
+        lock(&self.app.asks().waiting).remove(&self.id);
+        let event = AppEvent::AskClosed { id: self.id };
         self.app.emit(self.workspace.take(), event);
     }
 }
 
 /// Hỏi các cửa sổ đang mở workspace này. Không có ai nghe thì coi như từ chối.
-pub(super) async fn ask(app: &App, workspace: Option<String>, about: VaultAskAbout) -> Answer {
+pub(crate) async fn ask(
+    app: &App,
+    workspace: Option<String>,
+    replies: &Replies,
+    about: AskAbout,
+) -> Answer {
     if !app.is_heard() {
         return Answer::Deny;
     }
-    let asks = &app.vault().asks;
+    let asks = app.asks();
     let id = asks.last.fetch_add(1, Ordering::Relaxed) + 1;
-    let ask = VaultAsk { id, about };
+    let run = replies.run.get().copied();
+    let ask = Ask { id, run, about };
     let (reply, answered) = oneshot::channel();
     let waiting = Waiting {
         workspace: workspace.clone(),
@@ -152,14 +170,14 @@ pub(super) async fn ask(app: &App, workspace: Option<String>, about: VaultAskAbo
         workspace: workspace.clone(),
         id,
     };
-    app.emit(workspace, AppEvent::VaultAsked { ask });
+    app.emit(workspace, AppEvent::Asked { ask });
     answered.await.unwrap_or(Answer::Deny)
 }
 
 /// Các câu còn chờ, cho cửa sổ vừa mở hoặc vừa tải lại.
-async fn waiting(ctx: Ctx, _: Nothing) -> Result<Vec<VaultAsk>, ApiError> {
+async fn waiting(ctx: Ctx, _: Nothing) -> Result<Vec<Ask>, ApiError> {
     let here = ctx.space.as_ref().map(|space| &space.id);
-    let waiting = lock(&ctx.app.vault().asks.waiting);
+    let waiting = lock(&ctx.app.asks().waiting);
     let mine = waiting
         .values()
         .filter(|one| one.workspace.as_ref() == here);
@@ -173,6 +191,6 @@ struct AnswerAsk {
 }
 
 async fn answer(ctx: Ctx, params: AnswerAsk) -> Result<(), ApiError> {
-    ctx.app.vault().asks.answer(params.id, params.answer);
+    ctx.app.asks().answer(params.id, params.answer);
     Ok(())
 }

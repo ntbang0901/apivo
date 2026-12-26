@@ -4,7 +4,6 @@
 //! đã được cho phép.
 
 mod access;
-mod asks;
 mod grants;
 mod items;
 mod lock;
@@ -21,8 +20,6 @@ use ts_rs::TS;
 
 use crate::{ApiError, App, AppEvent, ctx::Ctx, route::Route};
 pub(crate) use access::{QuietVault, RunVault, VaultReplies};
-use asks::Asks;
-pub use asks::VaultAsk;
 pub(crate) use grants::{Owner, follow_edit};
 use lock::Open;
 
@@ -32,7 +29,6 @@ pub(crate) const LOCKED: &str = "két đang khóa";
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = lock::routes();
     routes.extend(items::routes());
-    routes.extend(asks::routes());
     routes.extend(grants::routes());
     routes.extend(usage::routes());
     routes.extend(transfer::routes());
@@ -44,7 +40,6 @@ pub(crate) fn routes() -> Vec<Route> {
 #[derive(Default)]
 pub(crate) struct Vaults {
     open: Mutex<Option<Open>>,
-    asks: Asks,
     /// Người dùng tạm tắt che trong console. Mở lại app thì che như cũ.
     in_console: AtomicBool,
 }

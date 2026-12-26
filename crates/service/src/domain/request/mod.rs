@@ -26,8 +26,9 @@ use crate::{
     ApiError, AppEvent, ErrorCode,
     ctx::Ctx,
     domain::{
+        asks::Replies,
         history,
-        vault::{self, QuietVault, RunVault, VaultReplies},
+        vault::{self, QuietVault, RunVault},
     },
     network,
     route::Route,
@@ -129,11 +130,11 @@ impl Plan {
     }
 
     pub(crate) fn options(&self, ctx: &Ctx) -> RunOptions {
-        self.options_among(ctx, &VaultReplies::default())
+        self.options_among(ctx, &Replies::default())
     }
 
-    /// `replies` là những gì người dùng đã trả lời về két ở phần khác của cùng lần chạy.
-    fn options_among(&self, ctx: &Ctx, replies: &VaultReplies) -> RunOptions {
+    /// `replies` là những gì người dùng đã trả lời ở phần khác của cùng lần gửi hay lần chạy.
+    fn options_among(&self, ctx: &Ctx, replies: &Replies) -> RunOptions {
         let settings = ctx.app.settings();
         let answers = self.answers.clone();
         let everywhere = Everywhere::new(ctx, self.chosen.clone(), answers, replies.clone());

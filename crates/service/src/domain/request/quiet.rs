@@ -8,8 +8,8 @@ use crate::{
     ApiError,
     ctx::Ctx,
     domain::{
+        asks::Replies,
         console::{ConsoleBody, Level},
-        vault::VaultReplies,
     },
 };
 
@@ -21,7 +21,7 @@ pub(crate) async fn send_quietly(
     environment: Option<&str>,
 ) -> Result<Arc<ItemReport>, ApiError> {
     let environment = environment.map(str::to_owned);
-    let everywhere = Everywhere::new(ctx, environment, HashMap::new(), VaultReplies::default());
+    let everywhere = Everywhere::new(ctx, environment, HashMap::new(), Replies::default());
     everywhere.run(request, Errand::default()).await
 }
 
@@ -76,7 +76,7 @@ impl Everywhere {
         let recorder = Arc::new(Recorder::new(ctx.clone(), Some(send), &plan));
         let options = RunOptions {
             errand,
-            ..plan.options_among(ctx, &self.vault)
+            ..plan.options_among(ctx, &self.replies)
         };
         let runner = match &self.jar {
             Some(jar) => space.runner_with(&ctx.app, jar.clone())?,

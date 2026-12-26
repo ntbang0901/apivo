@@ -16,7 +16,7 @@ use s1post_store::{Doc, StoreError, Workspace};
 
 use crate::{
     ctx::Ctx,
-    domain::{history, vault::VaultReplies},
+    domain::{asks::Replies, history},
     space::lock,
 };
 
@@ -87,7 +87,7 @@ pub(crate) struct Everywhere {
     pub(super) ctx: Ctx,
     pub(super) environment: Option<String>,
     pub answers: HashMap<String, String>,
-    pub(super) vault: VaultReplies,
+    pub(super) replies: Replies,
     /// Kho cookie riêng của lần chạy. `None` là kho chung của app.
     pub jar: Option<Arc<Jar>>,
     /// Giữ lại những biến mà script của request được gửi kèm đã đặt.
@@ -101,19 +101,19 @@ impl std::fmt::Debug for Everywhere {
 }
 
 impl Everywhere {
-    /// `answers` và `vault` là những gì người dùng đã trả lời cho request đang chờ, vì mỗi câu chỉ hỏi
+    /// `answers` và `replies` là những gì người dùng đã trả lời cho request đang chờ, vì mỗi câu chỉ hỏi
     /// một lần.
     pub fn new(
         ctx: &Ctx,
         environment: Option<String>,
         answers: HashMap<String, String>,
-        vault: VaultReplies,
+        replies: Replies,
     ) -> Self {
         Self {
             ctx: ctx.clone(),
             environment,
             answers,
-            vault,
+            replies,
             jar: None,
             keeps_variables: true,
         }

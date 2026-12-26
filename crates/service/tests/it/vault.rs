@@ -245,9 +245,9 @@ async fn a_locked_vault_makes_the_request_wait_for_the_password() {
 
     let mut events = bench.app.events();
     let unlock = async {
-        let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
+        let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
         heard(&mut events, asked).await;
-        let waiting = bench.call("vault.asks", json!({})).await;
+        let waiting = bench.call("asks.list", json!({})).await;
         assert_eq!(
             waiting[0]["about"],
             json!({ "type": "unlock", "name": "khóa" })
@@ -257,7 +257,7 @@ async fn a_locked_vault_makes_the_request_wait_for_the_password() {
         let code = json!({ "words": code, "recovery": true });
         bench.call("vault.unlock", code).await;
         heard(&mut events, |event| {
-            matches!(event, AppEvent::VaultAskClosed { .. })
+            matches!(event, AppEvent::AskClosed { .. })
         })
         .await;
     };
@@ -267,12 +267,12 @@ async fn a_locked_vault_makes_the_request_wait_for_the_password() {
 
     bench.call("vault.lock", json!({})).await;
     let deny = async {
-        let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
-        let AppEvent::VaultAsked { ask } = heard(&mut events, asked).await else {
+        let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
+        let AppEvent::Asked { ask } = heard(&mut events, asked).await else {
             unreachable!()
         };
         let params = json!({ "id": ask.id, "answer": "deny" });
-        bench.call("vault.answer", params).await;
+        bench.call("asks.answer", params).await;
     };
     let (report, ()) = tokio::join!(bench.send(request), deny);
     assert_eq!(report["error"]["kind"], "vaultLocked");
@@ -289,16 +289,16 @@ async fn cancelling_a_send_takes_its_question_away() {
     bench.call("vault.lock", json!({})).await;
     let mut events = bench.app.events();
     let cancel = async {
-        let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
+        let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
         heard(&mut events, asked).await;
         bench.call("request.cancel", json!({ "send": "gui" })).await;
-        let closed = |event: &AppEvent| matches!(event, AppEvent::VaultAskClosed { .. });
+        let closed = |event: &AppEvent| matches!(event, AppEvent::AskClosed { .. });
         heard(&mut events, closed).await;
     };
     let request = draft("http://127.0.0.1:9/", header("{{vault:khóa}}"));
     let (report, ()) = tokio::join!(bench.send(request), cancel);
     assert_eq!(report["state"], "cancelled");
-    assert_eq!(bench.call("vault.asks", json!({})).await, json!([]));
+    assert_eq!(bench.call("asks.list", json!({})).await, json!([]));
 }
 
 #[tokio::test(flavor = "multi_thread")]

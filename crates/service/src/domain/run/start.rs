@@ -26,8 +26,9 @@ use crate::{
     ApiError, AppEvent, ErrorCode,
     ctx::Ctx,
     domain::{
+        asks::Replies,
         request::{self, Everywhere, questions::Asked},
-        vault::{Owner, RunVault, VaultReplies},
+        vault::{Owner, RunVault},
     },
     network,
 };
@@ -63,6 +64,7 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         environment_name,
         jar,
         setup,
+        replies,
     } = Ready::new(&ctx, params).await?;
     let space = ctx.space()?.clone();
     let runner = match jar {
@@ -94,6 +96,8 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
             super::past::entry(ctx, run)
         })
         .await?;
+    // Từ đây câu hỏi nào của lần chạy này cũng nói rõ nó thuộc lần nào.
+    let _ = replies.run.set(entry.id);
     ctx.emit(AppEvent::RunStarted {
         entry: entry.clone(),
     });
@@ -161,6 +165,7 @@ struct Ready {
     /// Kho cookie riêng của lần chạy. `None` là kho chung của app.
     jar: Option<Arc<Jar>>,
     setup: RunSetup,
+    replies: Replies,
 }
 
 impl Ready {
@@ -202,7 +207,7 @@ impl Ready {
             .collect();
         let jar = (config.cookies == RunCookies::Own).then(|| Arc::new(Jar::new()));
         let answers = answers.unwrap_or_default();
-        let replies = VaultReplies::default();
+        let replies = Replies::default();
         let mut everywhere = Everywhere::new(ctx, environment.clone(), answers, replies.clone());
         everywhere.jar.clone_from(&jar);
         everywhere.keeps_variables = config.keep_variables;
@@ -243,7 +248,9 @@ impl Ready {
                 false => "những request cần chạy lại không còn nữa",
             }));
         }
+        let replies = common.replies;
         Ok(Self {
+            replies,
             stages,
             items,
             planned,
@@ -282,7 +289,7 @@ struct Common<'a> {
     rows: Vec<Scope>,
     iterations: u32,
     everywhere: Everywhere,
-    replies: VaultReplies,
+    replies: Replies,
 }
 
 impl Common<'_> {

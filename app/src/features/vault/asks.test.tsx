@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import type { VaultAsk } from '@/engine/api';
+import type { Ask } from '@/engine/api';
+import { showAsks, useAsks } from '@/state/asks';
 import { useVault } from '@/state/vault';
 import { DialogHost } from '@/ui/dialogs';
 import { type FakeVault, fakeVault, OPEN, PASSWORD, vaultItem } from '../../../tests/vault';
@@ -12,8 +13,9 @@ import { askToUnlock } from './unlock';
 listenForAsks();
 let vault: FakeVault;
 
-const script = (id: number, change: object = {}): VaultAsk => ({
+const script = (id: number, change: object = {}): Ask => ({
   id,
+  run: null,
   about: {
     type: 'script',
     owner: 'Thanh toán',
@@ -28,8 +30,8 @@ const script = (id: number, change: object = {}): VaultAsk => ({
     ...change,
   },
 });
-const ask = (ask: VaultAsk) => act(async () => vault.emit({ type: 'vaultAsked', ask }));
-const answers = () => vault.paramsOf('vault.answer');
+const ask = (ask: Ask) => act(async () => vault.emit({ type: 'asked', ask }));
+const answers = () => vault.paramsOf('asks.answer');
 const dismiss = async () => {
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -81,7 +83,7 @@ it('lần gửi đã thôi thì cất câu hỏi đi và không trả lời thay
   start([vaultItem('Khóa')]);
   await ask(script(5));
   await question();
-  await act(async () => vault.emit({ type: 'vaultAskClosed', id: 5 }));
+  await act(async () => vault.emit({ type: 'askClosed', id: 5 }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(answers()).toEqual([]);
 });
@@ -109,8 +111,8 @@ it('script mới có hoặc bị sửa ở ngoài app thì nói ra và mở sẵ
 
 it('nhiều request cùng đợi két thì chỉ hỏi mật khẩu một lần', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
-  await ask({ id: 7, about: { type: 'unlock', name: 'Khóa' } });
-  await ask({ id: 8, about: { type: 'unlock', name: 'Khóa' } });
+  await ask({ id: 7, run: null, about: { type: 'unlock', name: 'Khóa' } });
+  await ask({ id: 8, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await userEvent.type(await screen.findByLabelText('Mật khẩu của két'), `${PASSWORD}{Enter}`);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(vault.paramsOf('vault.unlock')).toHaveLength(1);
@@ -125,29 +127,29 @@ it('nhiều request cùng đợi két thì chỉ hỏi mật khẩu một lần'
 it('câu hỏi tới trước tin két vừa khóa thì vẫn hỏi mật khẩu', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   act(() => useVault.setState({ state: { ...OPEN, password: true } }));
-  await ask({ id: 12, about: { type: 'unlock', name: 'Khóa' } });
+  await ask({ id: 12, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await userEvent.type(await screen.findByLabelText('Mật khẩu của két'), `${PASSWORD}{Enter}`);
   await waitFor(() => expect(answers()).toEqual([{ id: 12, answer: 'once' }]));
 });
 
 it('két mở ra đúng lúc câu hỏi đang tới thì request vẫn được đi tiếp', async () => {
   start([vaultItem('Khóa')], { password: true, locked: false });
-  await ask({ id: 13, about: { type: 'unlock', name: 'Khóa' } });
+  await ask({ id: 13, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await waitFor(() => expect(answers()).toEqual([{ id: 13, answer: 'once' }]));
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 it('hủy lần gửi thì hộp mở khóa của nó biến mất, còn hộp người dùng tự mở thì ở lại', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
-  await ask({ id: 14, about: { type: 'unlock', name: 'Khóa' } });
+  await ask({ id: 14, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await screen.findByLabelText('Mật khẩu của két');
-  await act(async () => vault.emit({ type: 'vaultAskClosed', id: 14 }));
+  await act(async () => vault.emit({ type: 'askClosed', id: 14 }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
   act(() => void askToUnlock());
   await screen.findByLabelText('Mật khẩu của két');
-  await ask({ id: 15, about: { type: 'unlock', name: 'Khóa' } });
-  await act(async () => vault.emit({ type: 'vaultAskClosed', id: 15 }));
+  await ask({ id: 15, run: null, about: { type: 'unlock', name: 'Khóa' } });
+  await act(async () => vault.emit({ type: 'askClosed', id: 15 }));
   expect(screen.getByLabelText('Mật khẩu của két')).toBeVisible();
   await dismiss();
   expect(answers()).toEqual([]);
@@ -155,8 +157,8 @@ it('hủy lần gửi thì hộp mở khóa của nó biến mất, còn hộp n
 
 it('không mở khóa thì mọi request đang đợi đều được trả lời', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
-  await ask({ id: 9, about: { type: 'unlock', name: 'Khóa' } });
-  await ask({ id: 10, about: { type: 'unlock', name: 'Token' } });
+  await ask({ id: 9, run: null, about: { type: 'unlock', name: 'Khóa' } });
+  await ask({ id: 10, run: null, about: { type: 'unlock', name: 'Token' } });
   await screen.findByLabelText('Mật khẩu của két');
   await userEvent.keyboard('{Escape}');
   await waitFor(() =>
@@ -165,4 +167,26 @@ it('không mở khóa thì mọi request đang đợi đều được trả lờ
       { id: 10, answer: 'deny' },
     ]),
   );
+});
+
+it('câu của một lần chạy thì cất đi được mà chưa trả lời, mở lại vẫn còn', async () => {
+  start([vaultItem('Khóa')], { password: true, locked: true });
+  const waiting: Ask = { id: 20, run: 7, about: { type: 'unlock', name: 'Khóa' } };
+  await ask(waiting);
+  await userEvent.click(await screen.findByRole('button', { name: 'Để sau' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(answers()).toEqual([]);
+  expect(useAsks.getState().list.map(({ id }) => id)).toContain(20);
+
+  act(() => showAsks([waiting]));
+  await userEvent.type(await screen.findByLabelText('Mật khẩu của két'), `${PASSWORD}{Enter}`);
+  await waitFor(() => expect(answers()).toEqual([{ id: 20, answer: 'once' }]));
+});
+
+it('câu của một lần gửi không có nút cất đi, vì không có chỗ mở lại', async () => {
+  start([vaultItem('Khóa')]);
+  await ask(script(21));
+  await question();
+  expect(screen.queryByRole('button', { name: 'Để sau' })).toBeNull();
+  await dismiss();
 });

@@ -49,10 +49,15 @@ async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, us
     let mut events = bench.app.events();
     let entry = bench.call("run.start", params).await;
     let id = asked(&mut events).await;
+    let waiting = bench.call("asks.list", json!({})).await;
+    assert_eq!(
+        waiting[0]["run"], entry["id"],
+        "câu hỏi nói rõ lần chạy đang đợi"
+    );
     match reply.as_str() {
         Some(answer) => {
             let answer = json!({ "id": id, "answer": answer });
-            bench.call("vault.answer", answer).await;
+            bench.call("asks.answer", answer).await;
         }
         None => {
             bench.call("vault.unlock", reply).await;
@@ -60,18 +65,14 @@ async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, us
     }
     let mut more = 0;
     loop {
-        let next = |event: &AppEvent| {
-            matches!(
-                event,
-                AppEvent::VaultAsked { .. } | AppEvent::RunEnded { .. }
-            )
-        };
-        let AppEvent::VaultAsked { ask } = heard(&mut events, next).await else {
+        let next =
+            |event: &AppEvent| matches!(event, AppEvent::Asked { .. } | AppEvent::RunEnded { .. });
+        let AppEvent::Asked { ask } = heard(&mut events, next).await else {
             break;
         };
         more += 1;
         let answer = json!({ "id": ask.id, "answer": "deny" });
-        bench.call("vault.answer", answer).await;
+        bench.call("asks.answer", answer).await;
     }
     let opened = bench.call("run.open", json!({ "run": entry["id"] })).await;
     (opened, more)
@@ -79,8 +80,8 @@ async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, us
 
 /// ID của câu hỏi về két vừa hiện ra.
 async fn asked(events: &mut Events) -> u64 {
-    let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
-    let AppEvent::VaultAsked { ask } = heard(events, asked).await else {
+    let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
+    let AppEvent::Asked { ask } = heard(events, asked).await else {
         unreachable!()
     };
     ask.id
@@ -371,7 +372,7 @@ async fn a_run_can_be_stopped_while_the_vault_waits_for_its_password() {
     asked(&mut events).await;
     bench.call("run.stop", json!({ "run": entry["id"] })).await;
     ended(&mut events, &entry["id"]).await;
-    assert_eq!(bench.call("vault.asks", json!({})).await, json!([]));
+    assert_eq!(bench.call("asks.list", json!({})).await, json!([]));
 }
 
 #[tokio::test]

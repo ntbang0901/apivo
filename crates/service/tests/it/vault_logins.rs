@@ -67,7 +67,7 @@ async fn a_saved_token_keeps_the_name_and_refreshing_opens_the_vault() {
     let id = bench.call("token.list", json!({})).await[0]["id"].clone();
     let mut events = bench.app.events();
     let unlock = async {
-        let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
+        let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
         heard(&mut events, asked).await;
         let words = json!({ "words": PASSWORD, "recovery": false });
         bench.call("vault.unlock", words).await;
@@ -125,8 +125,7 @@ async fn looking_at_the_status_never_asks_for_the_password() {
     let status = bench.call("token.status", gone).await;
     assert_eq!(status["missing"], json!(["vault:lạ"]));
     bench.call("vault.lock", json!({})).await;
-    let first =
-        |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. } | AppEvent::VaultChanged);
+    let first = |event: &AppEvent| matches!(event, AppEvent::Asked { .. } | AppEvent::VaultChanged);
     let first = heard(&mut events, first).await;
     assert!(matches!(first, AppEvent::VaultChanged), "{first:?}");
 }

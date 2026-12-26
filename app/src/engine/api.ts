@@ -33,7 +33,7 @@ export type AllowHost = {
  */
 name: string, host: string, };
 
-export type AnswerAsk = { id: number, answer: VaultAnswer, };
+export type AnswerAsk = { id: number, answer: AskAnswer, };
 
 /**
  * Lỗi hiện thẳng cho người dùng.
@@ -55,7 +55,7 @@ window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspace
 /**
  * Phần trăm của chặng này.
  */
-percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "vaultAsked", ask: VaultAsk, } | { "type": "vaultAskClosed", id: number, } | { "type": "runStarted", entry: RunEntry, } | { "type": "runProgress", run: number, rows: Array<RunRow>, counts: RunCounts, 
+percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "asked", ask: Ask, } | { "type": "askClosed", id: number, } | { "type": "runStarted", entry: RunEntry, } | { "type": "runProgress", run: number, rows: Array<RunRow>, counts: RunCounts, 
 /**
  * Mili giây từ lúc bắt đầu.
  */
@@ -147,6 +147,48 @@ shortcutsOn: boolean, };
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
 export type ArchiveWorkspace = { id: string, archived: boolean, };
+
+export type Ask = { id: number, 
+/**
+ * Lần chạy collection đang đứng đợi. `null` khi là một lần gửi.
+ */
+run: number | null, about: AskAbout, };
+
+export type AskAbout = { "type": "unlock", 
+/**
+ * Mục đang cần.
+ */
+name: string, } | { "type": "script", 
+/**
+ * Tên collection, hoặc tên request khi nó không nằm trong collection nào.
+ */
+owner: string, 
+/**
+ * Request không nằm trong collection nào.
+ */
+single: boolean, 
+/**
+ * Tên collection, folder hoặc request chứa script.
+ */
+place: string, 
+/**
+ * Cả script, để người dùng đọc rồi mới quyết.
+ */
+source: string, phase: ScriptPhase, 
+/**
+ * Request đang chạy.
+ */
+request: string, action: VaultAction, 
+/**
+ * Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
+ */
+names: Array<string>, 
+/**
+ * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
+ */
+changed: boolean, };
+
+export type AskAnswer = "once" | "always" | "deny";
 
 export type Asked = { name: string, 
 /**
@@ -3036,44 +3078,6 @@ unread: Array<string>, };
 
 export type VaultAction = "read" | "write" | "remove";
 
-export type VaultAnswer = "once" | "always" | "deny";
-
-export type VaultAsk = { id: number, about: VaultAskAbout, };
-
-export type VaultAskAbout = { "type": "unlock", 
-/**
- * Mục đang cần.
- */
-name: string, } | { "type": "script", 
-/**
- * Tên collection, hoặc tên request khi nó không nằm trong collection nào.
- */
-owner: string, 
-/**
- * Request không nằm trong collection nào.
- */
-single: boolean, 
-/**
- * Tên collection, folder hoặc request chứa script.
- */
-place: string, 
-/**
- * Cả script, để người dùng đọc rồi mới quyết.
- */
-source: string, phase: ScriptPhase, 
-/**
- * Request đang chạy.
- */
-request: string, action: VaultAction, 
-/**
- * Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
- */
-names: Array<string>, 
-/**
- * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
- */
-changed: boolean, };
-
 export type VaultGrantView = { workspace: string, 
 /**
  * `null` khi app không còn nhớ workspace đó.
@@ -3280,6 +3284,8 @@ export type WriteTerminal = { id: string, data: string, };
 export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
   'app.report': { params: Mishap; result: null };
+  'asks.answer': { params: AnswerAsk; result: null };
+  'asks.list': { params: Nothing; result: Array<Ask> };
   'commandLine.info': { params: Nothing; result: CommandLineInfo | null };
   'commandLine.install': { params: Nothing; result: CommandLineInfo | null };
   'commandLine.remove': { params: Nothing; result: CommandLineInfo | null };
@@ -3436,8 +3442,6 @@ export interface Api {
   'variables.visible': { params: VisibleParams; result: Array<VisibleVariable> };
   'vault.add': { params: AddVaultItem; result: AddedVaultItem };
   'vault.allow': { params: AllowHost; result: null };
-  'vault.answer': { params: AnswerAsk; result: null };
-  'vault.asks': { params: Nothing; result: Array<VaultAsk> };
   'vault.change': { params: ChangeVaultItem; result: null };
   'vault.clearPassword': { params: CurrentPassword; result: null };
   'vault.export': { params: ExportVault; result: ExportedVault };

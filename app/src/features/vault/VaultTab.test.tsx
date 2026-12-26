@@ -32,7 +32,7 @@ const row = (name: string) => screen.getByRole('row', { name: new RegExp(name) }
 
 beforeEach(() => {
   useVaultSearch.setState({ query: '' });
-  setVaultPrompts({ unlock: () => askToUnlock(), add: addItem });
+  setVaultPrompts({ unlock: async () => (await askToUnlock()) === true, add: addItem });
 });
 afterEach(() => {
   vi.useRealTimers();

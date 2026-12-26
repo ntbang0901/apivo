@@ -4,9 +4,12 @@ import type { RunCounts } from '@/engine/api';
 import { momentOf, useToday } from '@/features/parts/days';
 import { formatNumber, sentence, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
+import { showAsks } from '@/state/asks';
+import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Tooltip } from '@/ui/Tooltip';
 import type { Loaded } from '../runs';
+import { useWaiting, waitingWords } from '../waiting';
 import { stateWords } from '../words';
 import styles from './Progress.module.css';
 
@@ -20,6 +23,8 @@ export function Progress({ loaded }: { loaded: Loaded }) {
   const { label, tone, icon: Icon } = stateWords(entry);
   const speed = elapsed > 0 ? counts.done / (elapsed / 1000) : 0;
   const current = now === null ? undefined : items[now];
+  const waiting = useWaiting([entry.id]);
+  const [asked] = waiting;
   return (
     <>
       <div className={styles.head}>
@@ -51,6 +56,18 @@ export function Progress({ loaded }: { loaded: Loaded }) {
         </div>
         <Bar counts={counts} isRunning={isRunning} />
       </div>
+      {asked && (
+        <Banner
+          kind="warn"
+          actions={
+            <Button size="sm" variant="primary" onClick={() => showAsks(waiting)}>
+              {t('Trả lời')}
+            </Button>
+          }
+        >
+          {waitingWords(asked)}
+        </Banner>
+      )}
       {summary?.writeError && (
         <Banner kind="error">
           {t('Một phần kết quả không ghi được xuống đĩa: {why}', { why: summary.writeError })}
