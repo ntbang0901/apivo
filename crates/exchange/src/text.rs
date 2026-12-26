@@ -2,7 +2,7 @@ use std::{borrow::Cow, ops::Range};
 
 /// Nội dung file thành chữ: bỏ BOM, nhận cả UTF-16. Byte lạ thành ký tự thay thế, nên chỉ dùng để đoán
 /// định dạng hoặc đọc những file vốn là chữ.
-pub(crate) fn decode(bytes: &[u8]) -> Cow<'_, str> {
+pub fn decode(bytes: &[u8]) -> Cow<'_, str> {
     let utf16 = |bytes: &[u8], unit: fn([u8; 2]) -> u16| {
         let units: Vec<u16> = bytes
             .as_chunks::<2>()
@@ -26,7 +26,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Cow<'_, str> {
 
 /// Tên các khóa ở cấp ngoài cùng của một object JSON, đọc lướt chứ không dựng cả cây. File cụt hay sai
 /// cú pháp vẫn cho ra những khóa đứng trước chỗ sai, để còn báo được lỗi đúng định dạng.
-pub(crate) fn top_keys(text: &str) -> Vec<&str> {
+pub fn top_keys(text: &str) -> Vec<&str> {
     let bytes = text.as_bytes();
     let mut keys = vec![];
     let mut depth = 0_usize;

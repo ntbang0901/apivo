@@ -1,0 +1,195 @@
+//! Dựng collection từ mô hình chung của một API.
+
+mod address;
+mod auth;
+mod body;
+mod examples;
+mod folders;
+mod form;
+mod notes;
+mod param;
+mod request;
+mod server;
+#[cfg(test)]
+mod tests;
+mod text;
+mod variables;
+mod xml;
+
+use std::sync::Arc;
+
+use s1post_exchange::Bundle;
+use s1post_store::{CollectionDoc, Doc, Tree, id_from};
+
+use self::{auth::Shared, notes::Notes, variables::Variables};
+use crate::{
+    model::{Api, Operation},
+    schema::{Sampler, Schemas, Side},
+};
+
+/// Những gì người dùng chọn lúc nhập.
+#[derive(Clone, Copy, Debug)]
+pub struct Settings {
+    pub names: Names,
+    pub folders: Folders,
+    /// Bật sẵn cả những tham số không bắt buộc.
+    pub optional: bool,
+    /// Ghi tên kiểu, như `<string>`, thay cho dữ liệu mẫu.
+    pub types: bool,
+    pub deprecated: bool,
+    pub examples: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Names {
+    Summary,
+    Id,
+    Address,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Folders {
+    Tags,
+    Paths,
+    None,
+}
+
+struct Builder<'s, 'a> {
+    schemas: &'s Schemas<'a>,
+    api: &'s Api<'a>,
+    settings: Settings,
+    /// ID của collection. Mọi ID bên trong suy ra từ nó, để nhập lại thì nhận ra phần tử cũ.
+    id: String,
+    variables: Variables,
+    shared: Shared<'a>,
+    notes: Notes,
+}
+
+/// Loại lời gọi, vì webhook và callback không đi tới máy chủ của API.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Target {
+    Api,
+    Webhook,
+    Callback,
+}
+
+pub fn build<'a>(schemas: &Schemas<'a>, api: &Api<'a>, settings: Settings) -> Bundle {
+    let first = api.operations.first().map_or("", |one| one.path);
+    let own = [api.title, first].into_iter().find(|text| !text.is_empty());
+    let mut builder = Builder {
+        schemas,
+        api,
+        settings,
+        id: id_from(&format!("api {}", own.unwrap_or_default())),
+        variables: Variables::default(),
+        shared: Shared::default(),
+        notes: Notes::default(),
+    };
+    builder.run()
+}
+
+impl<'s, 'a> Builder<'s, 'a> {
+    fn run(&mut self) -> Bundle {
+        let api = self.api;
+        for issue in &api.issues {
+            self.issue("", issue);
+        }
+        let environments = self.servers();
+        self.share_auth();
+
+        let mut placed = vec![];
+        for operation in self.wanted(&api.operations) {
+            let id = self.id_of(operation, "");
+            let request = self.request(operation, &id, Target::Api);
+            placed.push((operation, leaf(id, request)));
+        }
+        let mut children = self.in_folders(placed);
+        children.extend(self.webhooks());
+        children.extend(self.callbacks());
+
+        let collection = Tree {
+            id: self.id.clone(),
+            doc: Arc::new(Doc::Collection(CollectionDoc {
+                name: api.title.to_owned(),
+                description: text::about(api),
+                auth: self.shared.auth.clone(),
+                variables: self.variables.take(),
+                environments: environments
+                    .iter()
+                    .filter_map(|one| Some(one.extra.get("id")?.as_str()?.to_owned()))
+                    .collect(),
+                ..CollectionDoc::default()
+            })),
+            children,
+        };
+        Bundle {
+            notes: self.notes.finish(&collection),
+            collections: vec![collection],
+            environments,
+            ..Bundle::default()
+        }
+    }
+
+    fn wanted(&self, operations: &'s [Operation<'a>]) -> Vec<&'s Operation<'a>> {
+        let is_wanted = |one: &&Operation| self.settings.deprecated || !one.is_deprecated;
+        operations.iter().filter(is_wanted).collect()
+    }
+
+    fn id_of(&self, operation: &Operation, group: &str) -> String {
+        let Operation { method, path, .. } = operation;
+        id_from(&format!("{} {group} {method} {path}", self.id))
+    }
+
+    fn sampler(&self, side: Side) -> Sampler<'_, 'a> {
+        Sampler::new(self.schemas, side, self.settings.types)
+    }
+
+    fn webhooks(&mut self) -> Option<Tree> {
+        let mut children = vec![];
+        for operation in self.wanted(&self.api.webhooks) {
+            let id = self.id_of(operation, "webhook");
+            let request = self.request(operation, &id, Target::Webhook);
+            children.push(leaf(id, request));
+        }
+        if children.is_empty() {
+            return None;
+        }
+        self.notes.add(
+            "",
+            "Các request trong folder Webhooks là lời gọi mà API sẽ gửi tới máy chủ của bạn. \
+             Đặt địa chỉ nhận chúng vào biến webhookUrl để gửi thử",
+        );
+        Some(self.folder("Webhooks", "Webhooks", String::new(), children))
+    }
+
+    fn callbacks(&mut self) -> Option<Tree> {
+        let mut children: Vec<Tree> = vec![];
+        for operation in self.wanted(&self.api.operations) {
+            for callback in self.wanted(&operation.callbacks) {
+                let id = self.id_of(callback, "callback");
+                // Nhiều operation hay dùng chung một callback.
+                if children.iter().all(|known| known.id != id) {
+                    let request = self.request(callback, &id, Target::Callback);
+                    children.push(leaf(id, request));
+                }
+            }
+        }
+        if children.is_empty() {
+            return None;
+        }
+        self.notes.add(
+            "",
+            "Các request trong folder Callbacks là lời gọi mà API sẽ gửi lại cho bạn, tới địa chỉ \
+             bạn đã đưa. Đặt địa chỉ đó vào các biến mà chúng dùng để gửi thử",
+        );
+        Some(self.folder("Callbacks", "Callbacks", String::new(), children))
+    }
+}
+
+fn leaf(id: String, doc: s1post_store::RequestDoc) -> Tree {
+    Tree {
+        id,
+        doc: Arc::new(Doc::Request(Box::new(doc))),
+        children: vec![],
+    }
+}

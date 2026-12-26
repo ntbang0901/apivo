@@ -1,0 +1,217 @@
+openapi: 3.1.0
+info:
+  title: Cửa hàng thú cưng 🐱
+  version: 2.4.0
+  description: |
+    API của cửa hàng. Mọi giá tiền tính bằng **đồng**.
+  contact: { name: Bộ phận hỗ trợ, email: hotro@example.com }
+  license: { name: MIT, url: https://example.com/license }
+externalDocs: { url: https://example.com/docs, description: Hướng dẫn đầy đủ }
+servers:
+  - url: https://{region}.api.example.com/v2
+    description: Máy chủ thật
+    variables:
+      region: { default: hn, enum: [hn, sg], description: Nơi đặt máy chủ }
+  - url: http://localhost:4010/v2
+    description: Máy trên bàn
+tags:
+  - name: Thú cưng
+    description: Mèo, chó và các loài khác
+    externalDocs: { url: https://example.com/pets }
+  - name: Đơn hàng
+  - name: Tài khoản
+security:
+  - token: []
+paths:
+  /pets:
+    get:
+      tags: [Thú cưng]
+      summary: Danh sách thú cưng
+      operationId: listPets
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - name: status
+          in: query
+          description: Chỉ lấy thú ở trạng thái này
+          schema: { type: array, items: { type: string, enum: [còn, giữ chỗ, đã bán] } }
+        - name: filter
+          in: query
+          style: deepObject
+          schema:
+            type: object
+            properties:
+              minPrice: { type: integer, minimum: 1000 }
+              color: { type: string, example: vàng }
+      responses:
+        '200':
+          description: Danh sách
+          headers:
+            X-Total: { description: Tổng số thú, schema: { type: integer, example: 128 } }
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Pet' } }
+    post:
+      tags: [Thú cưng]
+      summary: Thêm thú cưng
+      operationId: addPet
+      requestBody:
+        required: true
+        description: Thú cần thêm
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Pet' }
+            examples:
+              cat: { summary: Mèo mướp, value: { kind: cat, name: Mướp, indoor: true, price: 350000 } }
+              dog: { summary: Chó cỏ, value: { kind: dog, name: Vàng, weight: 12.5 } }
+          application/xml:
+            schema: { $ref: '#/components/schemas/Pet' }
+      responses:
+        '201':
+          description: Đã thêm
+          content: { application/json: { schema: { $ref: '#/components/schemas/Pet' } } }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /pets/{petId}:
+    parameters:
+      - name: petId
+        in: path
+        required: true
+        description: Mã của thú
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Thú cưng]
+      summary: Xem một thú cưng
+      responses:
+        '200':
+          description: Tìm thấy
+          content: { application/json: { schema: { $ref: '#/components/schemas/Pet' } } }
+        '404': { description: Không có thú này }
+    delete:
+      tags: [Thú cưng]
+      summary: Xóa thú cưng
+      deprecated: true
+      security:
+        - khóa: []
+      responses:
+        '204': { description: Đã xóa }
+  /pets/{petId}/photo:
+    post:
+      tags: [Thú cưng]
+      summary: Tải ảnh lên
+      parameters:
+        - { name: petId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, contentMediaType: image/png, description: Ảnh PNG }
+                caption: { type: string, maxLength: 80 }
+      responses:
+        default: { description: Lỗi }
+  /orders:
+    post:
+      tags: [Đơn hàng]
+      summary: Đặt hàng
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/Order' } }
+      responses:
+        '201':
+          description: Đã đặt
+          content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } }
+      callbacks:
+        shipped:
+          '{$request.body#/callbackUrl}':
+            post:
+              summary: Báo đã giao
+              requestBody:
+                content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } }
+              responses: { '204': { description: Đã nhận } }
+  /login:
+    post:
+      tags: [Tài khoản]
+      summary: Đăng nhập
+      security: []
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password, minLength: 8 }
+                remember: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Token mới
+          content: { application/json: { example: { token: ... } } }
+webhooks:
+  petSold:
+    post:
+      summary: Thú đã bán
+      requestBody:
+        content: { application/json: { schema: { $ref: '#/components/schemas/Pet' } } }
+components:
+  securitySchemes:
+    token: { type: http, scheme: bearer }
+    khóa: { type: apiKey, in: header, name: X-Admin-Key }
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+  responses:
+    Invalid:
+      description: Dữ liệu sai
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+              fields: { type: object, additionalProperties: { type: string } }
+  schemas:
+    Pet:
+      oneOf: [{ $ref: '#/components/schemas/Cat' }, { $ref: '#/components/schemas/Dog' }]
+      discriminator:
+        propertyName: kind
+        mapping: { cat: '#/components/schemas/Cat', dog: '#/components/schemas/Dog' }
+      xml: { name: pet }
+    BasePet:
+      type: object
+      required: [kind, name]
+      properties:
+        id: { type: string, format: uuid, readOnly: true, xml: { attribute: true } }
+        kind: { type: string }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        price: { type: [integer, 'null'], multipleOf: 1000, minimum: 1000 }
+        photos: { type: array, items: { type: string, format: uri }, xml: { wrapped: true } }
+        parent: { $ref: '#/components/schemas/Pet' }
+    Cat:
+      allOf:
+        - { $ref: '#/components/schemas/BasePet' }
+        - { type: object, properties: { kind: { const: cat }, indoor: { type: boolean } } }
+    Dog:
+      allOf:
+        - { $ref: '#/components/schemas/BasePet' }
+        - type: object
+          required: [weight]
+          properties: { kind: { const: dog }, weight: { type: number, exclusiveMinimum: 0 } }
+    Order:
+      type: object
+      required: [items]
+      properties:
+        id: { type: integer, format: int64, readOnly: true, example: 9007199254740993 }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [petId, quantity]
+            properties:
+              petId: { type: string, format: uuid }
+              quantity: { type: integer, minimum: 1, maximum: 5 }
+        note: { type: string, description: Ghi chú cho người giao }
+        callbackUrl: { type: string, format: uri }
