@@ -109,11 +109,14 @@ impl Everywhere {
         questions: Vec<Question>,
     ) -> Result<HashMap<String, String>, ApiError> {
         let names: Vec<_> = questions.iter().map(|one| one.name.clone()).collect();
+        // Câu lỗi chỉ kể những câu không có sẵn giá trị, vì đó mới là thứ đang thiếu.
+        let missing = questions.iter().filter(|one| one.default.is_none());
+        let missing: Vec<_> = missing.map(|one| one.name.as_str()).collect();
+        let missing = missing.join(", ");
         let app = &self.ctx.app;
         if !app.is_heard() {
             return Err(ApiError::refused(format!(
-                "{request} hỏi {} lúc gửi, nên phải tự mở nó ra gửi một lần",
-                names.join(", ")
+                "{request} hỏi {missing} lúc gửi, nên phải tự mở nó ra gửi một lần"
             )));
         }
         // Giữ suốt lúc hỏi, để nhiều vòng cùng cần thì chỉ hiện một câu.
@@ -144,8 +147,7 @@ impl Everywhere {
         });
         answered.collect::<Option<_>>().ok_or_else(|| {
             ApiError::refused(format!(
-                "chưa trả lời: {}, nên {request} chưa được gửi",
-                names.join(", ")
+                "chưa trả lời: {missing}, nên {request} chưa được gửi"
             ))
         })
     }

@@ -103,7 +103,7 @@ async fn a_question_the_user_refuses_is_not_asked_again() {
 async fn with_nobody_listening_the_login_still_has_to_be_sent_by_hand() {
     let server = Server::start();
     let bench = Bench::new().await;
-    let orders = shop(&bench, &server, "{{?Mã OTP}}", "auto").await;
+    let orders = shop(&bench, &server, "{{?Mã OTP}} {{?Kho=HN}}", "auto").await;
     let params = json!({ "targets": [orders], "config": {} });
     let entry = bench.call("run.start", params).await;
     let opened = loop {
@@ -117,6 +117,11 @@ async fn with_nobody_listening_the_login_still_has_to_be_sent_by_hand() {
     let message = view["report"]["error"]["message"].as_str().unwrap();
     assert!(
         message.contains("phải tự mở nó ra gửi một lần"),
+        "{message}"
+    );
+    // Câu có sẵn giá trị không phải thứ đang thiếu.
+    assert!(
+        message.contains("Mã OTP") && !message.contains("Kho"),
         "{message}"
     );
 }
