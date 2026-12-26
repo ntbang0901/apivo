@@ -17,6 +17,7 @@ export function TokenValues({ token }: { token: TokenView }) {
   const rows: { field: keyof Values; name: string }[] = [
     { field: 'access', name: 'Access token' },
     ...(token.hasIdToken ? [{ field: 'idToken' as const, name: 'ID token' }] : []),
+    ...(token.hasRefreshToken ? [{ field: 'refresh' as const, name: 'Refresh token' }] : []),
   ];
   const read = () =>
     attempt(t('Chưa đọc được token'), () => call('token.reveal', { id: token.id }));

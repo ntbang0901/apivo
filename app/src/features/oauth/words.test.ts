@@ -16,6 +16,7 @@ const token = (more: Partial<TokenView>): TokenView => ({
   expiresAt: null,
   canRefresh: false,
   hasIdToken: false,
+  hasRefreshToken: false,
   ...more,
 });
 

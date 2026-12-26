@@ -4,7 +4,7 @@ import type { Compose, TokenStatus } from '@/engine/api';
 import { call, currentWorkspace, errorMessage } from '@/engine/client';
 import { onEngine } from '@/state/events';
 
-/** Tăng lên thì mọi nơi đang hiện token phải hỏi lại. */
+/** Tăng lên thì mọi nơi đang hỏi có token nào phải hỏi lại. */
 export const useTokenVersion = create<{ version: number }>(() => ({ version: 0 }));
 const refresh = () => useTokenVersion.setState(({ version }) => ({ version: version + 1 }));
 onEngine('tokensChanged', refresh);

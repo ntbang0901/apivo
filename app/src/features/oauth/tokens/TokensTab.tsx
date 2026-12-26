@@ -1,7 +1,7 @@
 import { KeyRound, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { Waiting } from '@/features/parts/Waiting';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
 import { useTokenVersion } from '../status';
@@ -34,7 +34,7 @@ export function TokensTab() {
         title={t('Chưa đọc được danh sách token')}
         actions={<Button onClick={() => void readTokens()}>{t('Thử lại')}</Button>}
       >
-        <span className="selectable">{problem}</span>
+        <span className="selectable">{sentence(problem)}</span>
       </EmptyState>
     );
   }

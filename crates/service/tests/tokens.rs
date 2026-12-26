@@ -142,6 +142,7 @@ async fn signing_in_on_the_browser_gives_the_request_its_token() {
         "authorization_code_with_pkce"
     );
     assert_eq!(status["listens"], true);
+    assert_eq!(status["tokens"][0]["hasRefreshToken"], true);
     let id = status["tokens"][0]["id"].as_str().unwrap();
     let values = bench.call("token.reveal", json!({ "id": id })).await;
     assert_eq!(values["refresh"], "lam-moi-m1");

@@ -2018,7 +2018,7 @@ expiresAt: number | null,
 /**
  * Lấy được cái mới mà không cần ai đăng nhập.
  */
-canRefresh: boolean, hasIdToken: boolean, };
+canRefresh: boolean, hasIdToken: boolean, hasRefreshToken: boolean, };
 
 /**
  * Ai gây ra lượt gửi.

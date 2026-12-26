@@ -35,6 +35,7 @@ pub struct TokenFacts {
     /// Lấy được cái mới mà không cần ai đăng nhập.
     pub can_refresh: bool,
     pub has_id_token: bool,
+    pub has_refresh_token: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, TS)]
@@ -96,6 +97,7 @@ impl TokenFacts {
                 None => info.portal.is_some() && token.refresh.is_some(),
             },
             has_id_token: token.id.is_some(),
+            has_refresh_token: token.refresh.is_some(),
         }
     }
 }

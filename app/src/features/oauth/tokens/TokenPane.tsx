@@ -4,14 +4,13 @@ import type { JsonValue, JwtView, TokenView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { useLoaded } from '@/features/parts/useLoaded';
-import { formatDate, t } from '@/i18n';
+import { formatDate, sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
 import { ValueTree } from '@/ui/ValueTree';
 import { Life } from '../Life';
-import { useTokenVersion } from '../status';
 import { sourceOf, titleOf } from '../words';
 import { removeTokens } from './state';
 import styles from './TokensTab.module.css';
@@ -21,8 +20,9 @@ const moment = (at: number) => formatDate(at, { dateStyle: 'medium', timeStyle: 
 
 export function TokenPane({ token }: { token: TokenView }) {
   const [busy, setBusy] = useState(false);
-  const version = useTokenVersion((state) => state.version);
-  const { value: details, problem } = useLoaded(`${token.id} ${version}`, () =>
+  // Lúc lấy đổi theo giá trị. Việc khác trong workspace không được che lại giá trị đang xem.
+  const issue = `${token.id} ${token.obtainedAt}`;
+  const { value: details, problem } = useLoaded(issue, () =>
     call('token.details', { id: token.id }),
   );
   const title = titleOf(token);
@@ -73,8 +73,8 @@ export function TokenPane({ token }: { token: TokenView }) {
           <Life expiresAt={token.expiresAt} />
         </Fact>
       </dl>
-      <TokenValues key={version} token={token} />
-      {problem && <Banner kind="error">{problem}</Banner>}
+      <TokenValues key={issue} token={token} />
+      {problem && <Banner kind="error">{sentence(problem)}</Banner>}
       {details?.access && <Decoded title={t('Bên trong access token')} jwt={details.access} />}
       {details?.idToken && <Decoded title={t('Bên trong ID token')} jwt={details.idToken} />}
       {details && !details.access && (
