@@ -37,8 +37,11 @@ pub fn address(files: &Workspace, id: &str) -> String {
 
 /// Đường dẫn file tính từ gốc workspace, luôn dùng dấu `/`.
 pub fn relative(files: &Workspace, path: &Path) -> String {
-    let inside = path.strip_prefix(files.root()).unwrap_or(path);
-    let parts: Vec<_> = inside.iter().map(|part| part.to_string_lossy()).collect();
+    relative_of(path.strip_prefix(files.root()).unwrap_or(path))
+}
+
+pub fn relative_of(path: &Path) -> String {
+    let parts: Vec<_> = path.iter().map(|part| part.to_string_lossy()).collect();
     parts.join("/")
 }
 

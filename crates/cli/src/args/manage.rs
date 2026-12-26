@@ -72,6 +72,55 @@ pub enum ManageCommand {
         #[command(subcommand)]
         command: ExampleCommand,
     },
+    /// Kiểm tra file của workspace trước khi commit hay gộp
+    #[command(help_template = HELP, override_usage = "s1post lint [CHỖ] [TÙY CHỌN]", after_help = LINT_EXAMPLES)]
+    Lint(Box<LintArgs>),
+}
+
+#[derive(Args, Debug)]
+pub struct LintArgs {
+    /// Chỉ kiểm tra chỗ này: file, thư mục, "globals", hoặc tên collection, environment, request
+    #[arg(value_name = "CHỖ", help_heading = "Đối số")]
+    pub place: Option<String>,
+    /// Sửa những lỗi sửa được: ID trùng và tên file không khớp
+    #[arg(long, help_heading = "Sửa")]
+    pub fix: bool,
+    /// Cùng với --fix, bỏ luôn các khóa lạ trong file
+    #[arg(long, help_heading = "Sửa", requires = "fix")]
+    pub drop_unknown: bool,
+    /// Chỉ kiểm tra script: đúng cú pháp, chỉ dùng pm.* có thật, không còn ${...} của SoapUI
+    #[arg(long, help_heading = "Kiểm gì")]
+    pub scripts: bool,
+    /// Mức nào thì trả mã thoát 1
+    #[arg(
+        long,
+        value_name = "MỨC",
+        default_value = "error",
+        help_heading = "Kiểm gì"
+    )]
+    pub fail_severity: Severity,
+    /// Dạng in: chú thích cho GitHub Actions hay báo cáo Code Quality của GitLab
+    #[arg(
+        long,
+        value_name = "DẠNG",
+        conflicts_with = "json",
+        help_heading = "In kết quả"
+    )]
+    pub format: Option<LintFormat>,
+    #[command(flatten)]
+    pub common: Common,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
+pub enum Severity {
+    Warning,
+    Error,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum LintFormat {
+    Github,
+    Gitlab,
 }
 
 impl ManageCommand {
@@ -83,6 +132,7 @@ impl ManageCommand {
             | Self::Folder { common, .. }
             | Self::Request { common, .. }
             | Self::Example { common, .. } => common,
+            Self::Lint(args) => &args.common,
         }
     }
 }
@@ -523,3 +573,14 @@ pub struct ExampleChange {
     #[arg(short = 'd', long, value_name = "BODY", help_heading = "Ví dụ")]
     pub body: Option<String>,
 }
+
+const LINT_EXAMPLES: &str = "\
+Mã thoát:
+  0  Không có lỗi
+  1  Có lỗi, hoặc có cảnh báo khi --fail-severity warning
+  2  Lệnh sai, hoặc không đọc được workspace
+
+Ví dụ:
+  s1post lint
+  s1post lint 'Cửa hàng' --fix
+  s1post lint --format github";
