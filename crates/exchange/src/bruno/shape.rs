@@ -2,7 +2,10 @@
 
 use serde_json::{Map, Value, json};
 
-use super::bru::{Block, Content, Entry};
+use super::{
+    assert,
+    bru::{Block, Content, Entry},
+};
 
 struct Blocks<'a>(&'a [Block]);
 
@@ -305,14 +308,11 @@ fn runtime(found: &Blocks) -> Value {
         .entries("assert")
         .iter()
         .map(|entry| {
-            let (operator, value) = entry
-                .value
-                .split_once(char::is_whitespace)
-                .unwrap_or((entry.value.as_str(), ""));
+            let (operator, value) = assert::split(&entry.value);
             json!({
                 "expression": entry.name,
                 "operator": operator,
-                "value": value.trim(),
+                "value": value,
                 "disabled": !entry.enabled,
             })
         })

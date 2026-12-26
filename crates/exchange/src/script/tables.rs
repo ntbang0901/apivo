@@ -78,6 +78,15 @@ const BRUNO: Rules = &[
     ("bru.getEnvName(", To::Call("pm.environment.name")),
     // Biến tạm của Bruno còn nguyên giữa các lần gửi, điều `pm.variables` không làm được.
     ("bru.getVar(", To::Name("pm.variables.get")),
+    ("bru.getAllVars(", To::Name("pm.variables.toObject")),
+    ("bru.getAllEnvVars(", To::Name("pm.environment.toObject")),
+    ("bru.deleteAllEnvVars(", To::Name("pm.environment.clear")),
+    ("bru.getAllGlobalEnvVars(", To::Name("pm.globals.toObject")),
+    ("bru.deleteAllGlobalEnvVars(", To::Name("pm.globals.clear")),
+    (
+        "bru.getAllCollectionVars(",
+        To::Name("pm.collectionVariables.toObject"),
+    ),
     ("bru.setVar(", To::Name("pm.collectionVariables.set")),
     ("bru.hasVar(", To::Name("pm.variables.has")),
     ("bru.deleteVar(", To::Name("pm.collectionVariables.unset")),

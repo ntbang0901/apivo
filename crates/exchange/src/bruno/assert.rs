@@ -9,6 +9,52 @@ use crate::{
     script::{Dialect, check, translate_expression, with_helpers},
 };
 
+/// Toán tử Bruno hiểu. Dòng không bắt đầu bằng một trong số này là so bằng.
+const OPERATORS: [&str; 30] = [
+    "eq",
+    "neq",
+    "equals",
+    "notEquals",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "in",
+    "notIn",
+    "contains",
+    "notContains",
+    "length",
+    "matches",
+    "notMatches",
+    "startsWith",
+    "endsWith",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+    "isNull",
+    "isUndefined",
+    "isDefined",
+    "isTruthy",
+    "isFalsy",
+    "isJson",
+    "isNumber",
+    "isString",
+    "isBoolean",
+    "isArray",
+];
+
+/// `eq 200` thành toán tử và giá trị; `200` đứng một mình nghĩa là `eq 200`.
+pub(super) fn split(written: &str) -> (&str, &str) {
+    let written = written.trim();
+    let (first, rest) = written
+        .split_once(char::is_whitespace)
+        .unwrap_or((written, ""));
+    match OPERATORS.contains(&first) {
+        true => (first, rest.trim()),
+        false => ("eq", written),
+    }
+}
+
 pub(super) fn add(assertions: &[Value], at: &str, scripts: &mut Scripts, bundle: &mut Bundle) {
     let mut tests = vec![];
     for one in assertions {

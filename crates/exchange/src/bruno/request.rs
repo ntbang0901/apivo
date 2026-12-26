@@ -205,7 +205,15 @@ pub(super) fn scripts(value: &Value) -> Scripts {
             })
             .filter(|code| !code.trim().is_empty())
             .collect();
-        found.join("\n\n")
+        // Bruno chạy từng khối riêng, nên hai khối khai cùng một tên không được đụng nhau.
+        match &found[..] {
+            [only] => only.clone(),
+            many => many
+                .iter()
+                .map(|code| format!("{{\n{code}\n}}"))
+                .collect::<Vec<_>>()
+                .join("\n\n"),
+        }
     };
     Scripts {
         before_request: joined(&["before-request"]),

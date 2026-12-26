@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+use super::assert;
 use crate::foreign::{field_of, list_of};
 
 pub(super) fn collection(export: &Value) -> Value {
@@ -188,9 +189,7 @@ fn runtime(request: &Value) -> Value {
         .iter()
         .map(|row| {
             let written = field_of(row, "value");
-            let (operator, value) = written
-                .split_once(char::is_whitespace)
-                .unwrap_or((written.as_str(), ""));
+            let (operator, value) = assert::split(&written);
             json!({
                 "expression": field_of(row, "name"),
                 "operator": operator,

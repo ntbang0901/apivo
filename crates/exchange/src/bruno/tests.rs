@@ -246,6 +246,27 @@ fn an_exported_json_file_is_read_the_same_way() {
     assert_eq!(auth["password"], "{{password}}");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn assertions_without_an_operator_and_blocks_naming_the_same_thing_still_run() {
+    let server = Server::start();
+    server.reply("/x", Reply::json(&json!({ "message": "Xong rồi" })));
+    let source = format!(
+        "meta {{\n  name: A\n}}\n\nget {{\n  url: {}\n}}\n\n\
+         assert {{\n  res.status: 200\n  res.body.message: Xong rồi\n}}\n\n\
+         script:post-response {{\n  const data = res.body;\n}}\n\n\
+         tests {{\n  const data = res.getBody();\n  test(\"có lời\", () => expect(data.message).to.be.a(\"string\"));\n}}\n",
+        server.url("/x")
+    );
+    let bundle = read("a.bru", source.as_bytes()).unwrap();
+    assert!(notes(&bundle).is_empty(), "{:?}", notes(&bundle));
+    let results = run(&bundle, &server).await;
+    assert_eq!(results.len(), 3, "{results:#?}");
+    assert!(
+        results.iter().all(|one| one.starts_with('+')),
+        "{results:#?}"
+    );
+}
+
 #[test]
 fn single_bru_files_are_recognized() {
     let request = "meta {\n  name: Lẻ\n}\n\nget {\n  url: https://a.test\n}\n";
