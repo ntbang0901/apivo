@@ -155,6 +155,49 @@ async fn a_soapui_project_passes_values_between_requests() {
     }
 }
 
+#[path = "../../../exchange/tests/fixtures/sha1.rs"]
+mod hash;
+
+/// Mật khẩu chỉ nằm trong kho mã hóa, nên script tính mã băm phải lấy được nó từ đó.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_password_digest_is_computed_from_the_stored_secret() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+
+    let bench = Bench::new().await;
+    let server = Server::start();
+    server.reply("/soap", Reply::new(200));
+    let project = format!(
+        r#"<con:soapui-project name="Ký" xmlns:con="http://eviware.com/soapui/config">
+<con:interface name="I" type="wsdl"><con:operation name="ping" action="urn:ping">
+<con:call name="Gọi có WSS" outgoingWss="out"><con:endpoint>{}</con:endpoint>
+<con:request><![CDATA[<e:Envelope xmlns:e="http://schemas.xmlsoap.org/soap/envelope/"><e:Body/></e:Envelope>]]></con:request>
+</con:call></con:operation></con:interface>
+<con:wssContainer><con:outgoing><con:name>out</con:name><con:entry type="Username" username="an" password="Mật-khẩu-7">
+<con:configuration><passwordType>PasswordDigest</passwordType></con:configuration></con:entry></con:outgoing></con:wssContainer>
+</con:soapui-project>"#,
+        server.url("/soap")
+    );
+    let path = write_file(&bench, "ky.xml", &project);
+    import(&bench, json!({ "type": "path", "path": path })).await;
+    assert_not_written(&bench, &["Mật-khẩu-7"]);
+
+    send(&bench, "ping").await;
+    let sent = server.requests().pop().unwrap().text();
+    let between = |start: &str| {
+        let rest = &sent[sent.find(start).unwrap_or_else(|| panic!("{sent}"))..];
+        let rest = &rest[rest.find('>').unwrap() + 1..];
+        rest[..rest.find('<').unwrap()].to_owned()
+    };
+    let mut secret = STANDARD.decode(between("wsse:Nonce ")).unwrap();
+    secret.extend(between("wsu:Created>").into_bytes());
+    secret.extend("Mật-khẩu-7".as_bytes());
+    assert_eq!(
+        between("wsse:Password "),
+        STANDARD.encode(hash::sha1(&secret)),
+        "{sent}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_jmeter_plan_runs_with_its_data_file() {
     let bench = Bench::new().await;

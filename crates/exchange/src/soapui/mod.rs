@@ -8,6 +8,9 @@ mod expand;
 mod project;
 mod requests;
 mod rest;
+mod security;
+#[cfg(test)]
+mod send_tests;
 #[cfg(test)]
 mod tests;
 mod transfer;

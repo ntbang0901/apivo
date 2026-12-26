@@ -279,10 +279,16 @@ impl<'a> Converter<'a> {
         for note in notes {
             self.note_here(note);
         }
+        // Script của WS-Security chạy trước, transfer đặt biến thì nối vào sau.
+        let mut before = Script::default();
+        let prepared = std::mem::take(&mut doc.scripts.before_request);
+        if !prepared.is_empty() {
+            before.line(prepared);
+        }
         Some(Draft {
             step: name.to_owned(),
             doc,
-            before: Script::default(),
+            before,
             after,
             kept,
         })
@@ -346,7 +352,10 @@ impl<'a> Converter<'a> {
             variable
         };
         // Script gắn vào request mà giá trị lấy ra từ đó, hoặc vào request đứng ngay trước transfer.
-        let (at, value) = if one.source_type.eq_ignore_ascii_case("response") {
+        let is_response = ["response", "responseasxml"]
+            .iter()
+            .any(|kind| one.source_type.eq_ignore_ascii_case(kind));
+        let (at, value) = if is_response {
             let Some(at) = case
                 .drafts
                 .iter()
@@ -364,10 +373,14 @@ impl<'a> Converter<'a> {
                 }
             }
         } else {
-            let Some(from) = owner(&one.source_step) else {
+            // Cột của data source có sẵn dưới tên của nó khi chạy với file dữ liệu.
+            let source = if scope.sources.contains(&one.source_step) {
+                clean(&one.source_type)
+            } else if let Some(from) = owner(&one.source_step) {
+                self.names.of(&from, &one.source_type)
+            } else {
                 return self.note_here(failed("lấy từ chỗ app chưa lấy được"));
             };
-            let source = self.names.of(&from, &one.source_type);
             let value = format!("pm.variables.get({})", serde_json::Value::String(source));
             (position.saturating_sub(1), value)
         };

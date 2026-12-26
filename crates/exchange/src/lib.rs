@@ -14,6 +14,7 @@ mod own;
 mod own_syntax;
 mod postman;
 pub mod snippet;
+pub mod soap;
 mod soapui;
 #[cfg(test)]
 mod testing;

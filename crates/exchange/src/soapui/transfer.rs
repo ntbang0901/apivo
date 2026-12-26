@@ -2,13 +2,14 @@
 
 use serde_json::Value;
 
-use super::{expand::Owner, requests::set_content};
+use super::expand::Owner;
 use crate::{
     legacy::{
         paths::{self, JsonStep, XPathResult},
         script::Script,
         short,
     },
+    soap::set_content,
     xml::{self, Element},
 };
 

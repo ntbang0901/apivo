@@ -167,7 +167,8 @@ fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -
     {
         return braced(&names.of(&Owner::Step(suite, case, step.to_owned()), rest));
     }
-    if let Some(path) = rest.strip_prefix("Response#")
+    let response = ["Response#", "ResponseAsXml#"];
+    if let Some(path) = response.iter().find_map(|one| rest.strip_prefix(one))
         && scope.steps.iter().any(|one| one == step)
     {
         let known = found

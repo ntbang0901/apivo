@@ -37,13 +37,25 @@ const XPATH: &str = "// Tìm theo XPath đơn giản, bỏ qua tiền tố khôn
 function xpathNodes(text, steps) {
   const local = (name) => name.replace(/^[^:]*:/, '');
   let tree;
-  require('xml2js').parseString(
-    text,
-    { explicitArray: true, tagNameProcessors: [local], attrNameProcessors: [local] },
-    (error, result) => {
-      tree = error ? undefined : result;
-    },
-  );
+  if (/^\\s*[\\[{]/.test(text)) {
+    // SoapUI đổi JSON thành XML trước khi tìm: gốc là Response, phần tử của mảng tên e.
+    const asXml = (value) => {
+      if (Array.isArray(value)) return { e: value.map(asXml) };
+      if (value === null || typeof value !== 'object') return String(value ?? '');
+      return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, [asXml(one)]]));
+    };
+    try {
+      tree = { Response: asXml(JSON.parse(text)) };
+    } catch {}
+  } else {
+    require('xml2js').parseString(
+      text,
+      { explicitArray: true, tagNameProcessors: [local], attrNameProcessors: [local] },
+      (error, result) => {
+        tree = error ? undefined : result;
+      },
+    );
+  }
   const root = Object.fromEntries(Object.entries(tree ?? {}).map(([name, node]) => [name, [node]]));
   const children = (node, name) =>
     node === null || typeof node !== 'object'

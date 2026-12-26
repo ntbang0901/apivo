@@ -91,7 +91,7 @@ impl Checks<'_> {
             "JsonPath Match" | "JsonPath Existence Match" | "JsonPath Count"
             | "JsonPath RegEx Match" => self.json(kind, &field, &name),
             "XPath Match" => self.xpath(&field("path"), &field("content"), &name),
-            "Response SLA" | "ResponseSLA" => {
+            "Response SLA" | "ResponseSLA" | "Response SLA Assertion" => {
                 if let Ok(limit) = field("SLA").trim().parse::<u64>() {
                     self.script.test(
                         &name(format!("Trả lời dưới {limit} ms")),
@@ -118,6 +118,7 @@ impl Checks<'_> {
                     &format!("pm.response.to.have.header({});", literal(&header)),
                 );
             }
+            "HTTP Header Equals" => self.header_equals(&field, &name),
             "GroovyScriptAssertion" => {
                 let code = field("scriptText");
                 if !code.trim().is_empty() {
@@ -136,6 +137,35 @@ impl Checks<'_> {
                 .notes
                 .push(format!("assertion loại \"{kind}\" chưa chuyển được")),
         }
+    }
+
+    fn header_equals(&mut self, field: &dyn Fn(&str) -> String, name: &dyn Fn(String) -> String) {
+        let header = field("Header").trim().to_owned();
+        if header.is_empty() {
+            return;
+        }
+        let expected = (self.expand)(&field("Value"));
+        let value = format!(
+            "String(pm.response.headers.get({}) ?? '')",
+            literal(&header)
+        );
+        let ignores_case = field("ignoreCase") == "true";
+        let check = if field("useRegEx") == "true" {
+            let flags = if ignores_case { "i" } else { "" };
+            format!(
+                "pm.expect({value}).to.match(new RegExp({}, '{flags}'));",
+                literal(&expected)
+            )
+        } else if ignores_case {
+            format!(
+                "pm.expect({value}.toLowerCase()).to.eql({}.toLowerCase());",
+                literal(&expected)
+            )
+        } else {
+            format!("pm.expect({value}).to.eql({});", literal(&expected))
+        };
+        let title = format!("Header {header} là {}", short(&expected));
+        self.script.test(&name(title), &check);
     }
 
     fn json(

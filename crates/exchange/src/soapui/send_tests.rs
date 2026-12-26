@@ -1,0 +1,197 @@
+//! Những gì SoapUI làm lúc gửi hay lúc kiểm, chạy thật trong runner tới server thử.
+
+use s1post_testkit::{Reply, Server};
+
+use crate::{Bundle, legacy::run_tests::run, testing};
+
+#[path = "../../tests/fixtures/sha1.rs"]
+mod hash;
+
+/// Project một test case, `extra` là phần nằm ngay dưới project.
+fn project(extra: &str, steps: &str) -> Bundle {
+    let text = format!(
+        r#"<con:soapui-project name="P" xmlns:con="http://eviware.com/soapui/config">{extra}
+<con:testSuite name="S"><con:testCase name="C">{steps}</con:testCase></con:testSuite>
+</con:soapui-project>"#
+    );
+    testing::read("p-soapui-project.xml", text.as_bytes()).unwrap()
+}
+
+fn get(name: &str, path: &str, assertions: &str) -> String {
+    format!(
+        r#"<con:testStep type="httprequest" name="{name}"><con:config method="GET">
+<con:endpoint>http://a.test{path}</con:endpoint>{assertions}</con:config></con:testStep>"#
+    )
+}
+
+fn check(kind: &str, configuration: &str) -> String {
+    format!(
+        r#"<con:assertion type="{kind}"><con:configuration>{configuration}</con:configuration></con:assertion>"#
+    )
+}
+
+fn xpath(path: &str, content: &str) -> String {
+    check(
+        "XPath Match",
+        &format!("<path>{path}</path><content>{content}</content>"),
+    )
+}
+
+fn notes(bundle: &Bundle) -> String {
+    let lines: Vec<&str> = bundle.notes.iter().map(|one| one.text.as_str()).collect();
+    lines.join("\n")
+}
+
+#[tokio::test]
+async fn checks_written_for_readyapi_pass_on_a_json_answer() {
+    let declare = "declare namespace ns1='http://a.test/x';\n";
+    let checks = [
+        xpath(
+            &format!("{declare}//ns1:Response[1]/ns1:user[1]/ns1:name[1]/text()"),
+            "An",
+        ),
+        xpath(
+            &format!("{declare}count(//ns1:Response/ns1:items/ns1:e)"),
+            "2",
+        ),
+        xpath(
+            &format!("{declare}exists(//ns1:Response/ns1:none)"),
+            "false",
+        ),
+        check("Response SLA Assertion", "<SLA>60000</SLA>"),
+        check(
+            "HTTP Header Equals",
+            "<Header>X-Kho</Header><Value>hà nội</Value><ignoreCase>true</ignoreCase>",
+        ),
+        check(
+            "HTTP Header Equals",
+            "<Header>X-Kho</Header><Value>H.*i</Value><useRegEx>true</useRegEx>",
+        ),
+    ];
+    let transfer = r#"<con:testStep type="transfer" name="T"><con:config><con:transfers>
+<con:name>uid</con:name><con:sourceType>ResponseAsXml</con:sourceType><con:sourceStep>Đọc</con:sourceStep>
+<con:sourcePath>//Response/user/id</con:sourcePath><con:targetType>uid</con:targetType>
+<con:targetStep>#TestCase#</con:targetStep></con:transfers></con:config></con:testStep>"#;
+    let steps = [
+        get("Đọc", "/a", &checks.concat()),
+        transfer.to_owned(),
+        get("Theo mã", "/b/${#TestCase#uid}", ""),
+        get(
+            "Theo đường dẫn",
+            "/c/${Đọc#ResponseAsXml#//Response/user/id}",
+            "",
+        ),
+    ];
+    let bundle = project("", &steps.concat());
+    assert!(!notes(&bundle).contains("chưa"), "{}", notes(&bundle));
+    let server = Server::start();
+    let body = r#"{"user":{"name":"An","id":7},"items":[1,2]}"#;
+    server.reply("/a", Reply::new(200).header("X-Kho", "Hà Nội").body(body));
+    server.reply("/b/7", Reply::new(200));
+    server.reply("/c/7", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let failed: Vec<&String> = ran.tests.iter().filter(|t| t.starts_with('-')).collect();
+    assert!(failed.is_empty(), "{failed:#?}");
+    assert_eq!(ran.tests.len(), 6, "{:?}", ran.tests);
+    let targets: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|one| one.target().to_owned())
+        .collect();
+    assert_eq!(targets, ["/a", "/b/7", "/c/7"]);
+}
+
+#[test]
+fn a_value_of_a_data_source_is_moved_into_a_request() {
+    let steps = r#"<con:testStep type="datasource" name="Bảng"><con:config><con:dataSource type="Grid">
+<con:configuration><row>&lt;con:entry xmlns:con="c">9&lt;/con:entry></row></con:configuration></con:dataSource>
+<con:property>ma</con:property></con:config></con:testStep>
+<con:testStep type="transfer" name="T"><con:config><con:transfers><con:sourceType>ma</con:sourceType>
+<con:sourceStep>Bảng</con:sourceStep><con:targetType>Request</con:targetType><con:targetStep>Gửi</con:targetStep>
+<con:targetPath>$.id</con:targetPath></con:transfers></con:config></con:testStep>
+<con:testStep type="httprequest" name="Gửi"><con:config method="POST"><con:endpoint>http://a.test/a</con:endpoint>
+<con:request>{"id":0}</con:request></con:config></con:testStep>"#;
+    let bundle = project("", steps);
+    assert!(
+        !notes(&bundle).contains("chưa lấy được"),
+        "{}",
+        notes(&bundle)
+    );
+    let text = format!("{:?}", bundle.collections);
+    assert!(text.contains("pm.variables.get(\\\"ma\\\")"), "{text}");
+}
+
+const ENVELOPE: &str = r#"<con:interface name="I" type="wsdl" soapVersion="1_1">
+<con:operation name="ping" action="urn:ping"/></con:interface>"#;
+
+fn soap_step(attributes: &str, inside: &str) -> String {
+    format!(
+        r#"<con:testStep type="request" name="Gọi"><con:config><con:interface>I</con:interface><con:operation>ping</con:operation>
+<con:request name="r" {attributes}><con:endpoint>http://a.test/soap</con:endpoint>
+<con:request><![CDATA[<e:Envelope xmlns:e="http://schemas.xmlsoap.org/soap/envelope/"><e:Body/></e:Envelope>]]></con:request>{inside}
+</con:request></con:config></con:testStep>"#
+    )
+}
+
+/// Chữ giữa thẻ mở và thẻ đóng mang tên này.
+fn between<'a>(text: &'a str, name: &str) -> &'a str {
+    let start = text.find(name).unwrap();
+    let rest = &text[start..];
+    let rest = &rest[rest.find('>').unwrap() + 1..];
+    &rest[..rest.find('<').unwrap()]
+}
+
+#[tokio::test]
+async fn the_security_header_of_the_project_is_sent_fresh() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+
+    let container = r#"<con:wssContainer><con:outgoing><con:name>out</con:name>
+<con:entry type="Timestamp"><con:configuration><timeToLive>60</timeToLive></con:configuration></con:entry>
+<con:entry type="Username" username="an" password="Mật-khẩu-9"><con:configuration>
+<passwordType>PasswordDigest</passwordType></con:configuration></con:entry>
+<con:entry type="Signature" username="k" password=""/></con:outgoing></con:wssContainer>"#;
+    let bundle = project(
+        &format!("{ENVELOPE}{container}"),
+        &soap_step(r#"outgoingWss="out""#, ""),
+    );
+    assert!(notes(&bundle).contains("Signature"), "{}", notes(&bundle));
+    let written = format!("{:?}", bundle.collections);
+    assert_eq!(written.matches("Mật-khẩu-9").count(), 1, "{written}");
+    let server = Server::start();
+    server.reply("/soap", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let sent = server.requests()[0].text();
+    let nonce = STANDARD.decode(between(&sent, "wsse:Nonce ")).unwrap();
+    let created = between(&sent, "wsu:Created>");
+    let mut secret = nonce;
+    secret.extend(created.as_bytes());
+    secret.extend("Mật-khẩu-9".as_bytes());
+    assert_eq!(
+        between(&sent, "wsse:Password "),
+        STANDARD.encode(hash::sha1(&secret)),
+        "{sent}"
+    );
+    assert!(sent.contains("<wsu:Expires>2"), "{sent}");
+    assert!(!sent.contains("Mật-khẩu-9"), "{sent}");
+}
+
+#[tokio::test]
+async fn addressing_headers_are_added_when_the_request_asks() {
+    let config = r#"<con:wsaConfig version="200508" replyTo="http://a.test/reply"/>"#;
+    let bundle = project(ENVELOPE, &soap_step(r#"useWsAddressing="true""#, config));
+    let server = Server::start();
+    server.reply("/soap", Reply::new(200));
+    run(bundle.collections[0].clone(), &server, vec![]).await;
+    let sent = server.requests()[0].text();
+    for expected in [
+        ">urn:ping</wsa:Action>",
+        "/soap</wsa:To>",
+        ">urn:uuid:",
+        "<wsa:Address>http://a.test/reply</wsa:Address></wsa:ReplyTo>",
+    ] {
+        assert!(sent.contains(expected), "{expected}: {sent}");
+    }
+    assert!(!sent.contains("{{"), "{sent}");
+}

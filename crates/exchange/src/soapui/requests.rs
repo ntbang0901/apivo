@@ -71,8 +71,9 @@ impl<'a> Converter<'a> {
             text: text.trim().replace("\r\n", "\n").replace('\r', "\n"),
             ..BodyDoc::default()
         };
-        self.add_password_header(call, &mut doc);
         secrets::hide_body(&mut self.variables, &mut doc);
+        self.add_security(call, &mut doc, scope);
+        self.add_addressing(call, action, &mut doc, scope);
         doc
     }
 
@@ -122,42 +123,10 @@ impl<'a> Converter<'a> {
         }
         doc
     }
-
-    /// SoapUI tự thêm `wsse:UsernameToken` vào phong bì lúc gửi khi đặt "WSS-Password Type".
-    fn add_password_header(&mut self, call: &Element, doc: &mut RequestDoc) {
-        let kind = setting(call, "@wss-password-type");
-        if kind.is_empty() {
-            return;
-        }
-        if kind != "PasswordText" {
-            self.note_here(
-                "WS-Security dạng PasswordDigest chưa chuyển được, hãy viết vào phong bì",
-            );
-            return;
-        }
-        let Some(auth) = doc.auth.take() else {
-            return;
-        };
-        let value = |name: &str| {
-            let value = auth.params.get(name).and_then(|value| value.as_str());
-            quick_xml::escape::escape(value.unwrap_or_default()).into_owned()
-        };
-        let header = format!(
-            "<wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\">\
-             <wsse:UsernameToken><wsse:Username>{}</wsse:Username><wsse:Password>{}</wsse:Password>\
-             </wsse:UsernameToken></wsse:Security>",
-            value("username"),
-            value("password"),
-        );
-        match insert_header(&doc.body.text, &header) {
-            Some(text) => doc.body.text = text,
-            None => doc.auth = Some(auth),
-        }
-    }
 }
 
 /// Giá trị của một mục trong `<settings>`, trống khi không đặt.
-fn setting(call: &Element, id: &str) -> String {
+pub(super) fn setting(call: &Element, id: &str) -> String {
     call.child("settings")
         .into_iter()
         .flat_map(Element::elements)
@@ -183,46 +152,4 @@ fn headers_of(call: &Element) -> Vec<(String, String)> {
         .map(|one| (one.value("key").to_owned(), one.value("value").to_owned()))
         .filter(|(name, _)| !name.is_empty())
         .collect()
-}
-
-/// Chèn `content` vào đầu `Header` của phong bì SOAP.
-fn insert_header(envelope: &str, content: &str) -> Option<String> {
-    let document = xml::parse(envelope.as_bytes()).ok()?;
-    let header = document.root.child("Header");
-    match header {
-        Some(header) => Some(set_content(
-            envelope,
-            header,
-            &format!("{content}\n"),
-            false,
-        )),
-        None => {
-            let body = document.root.child("Body")?;
-            let prefix = body.tag.strip_suffix("Body")?;
-            let mut out = envelope.to_owned();
-            out.insert_str(
-                body.at,
-                &format!("<{prefix}Header>{content}</{prefix}Header>\n"),
-            );
-            Some(out)
-        }
-    }
-}
-
-/// Đặt nội dung của một phần tử trong chữ XML. `replace` là thay hết, không thì chèn vào đầu.
-pub fn set_content(text: &str, element: &Element, content: &str, replace: bool) -> String {
-    let mut out = text.to_owned();
-    match element.inside {
-        Some((start, end)) => {
-            let end = if replace { end } else { start };
-            out.replace_range(start..end, content);
-        }
-        // Thẻ tự đóng được mở ra.
-        None => {
-            let tag = &element.tag;
-            let closing = element.tag_end - "/>".len()..element.tag_end;
-            out.replace_range(closing, &format!(">{content}</{tag}>"));
-        }
-    }
-    out
 }
