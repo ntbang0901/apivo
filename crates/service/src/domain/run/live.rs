@@ -16,7 +16,11 @@ use s1post_script::LogLevel;
 use serde_json::Value;
 
 use crate::{
-    domain::{history::hide::Hider, request::owner::Owners},
+    ctx::Ctx,
+    domain::{
+        history::hide::Hider,
+        request::{failure::Barred, owner::Owners},
+    },
     space::lock,
 };
 
@@ -60,6 +64,8 @@ pub(super) enum Line {
 pub(super) struct Trace {
     /// Những lượt đi ra mạng của chính request, ở lần thử cuối.
     pub own: Vec<Delivery>,
+    /// Những gì két đã giữ lại ở lần thử cuối.
+    pub barred: Barred,
     pub lines: Vec<Line>,
     /// Số dòng đã bỏ vì quá nhiều.
     pub more: u32,
@@ -89,6 +95,8 @@ pub(super) enum Message {
 }
 
 pub(super) struct Live {
+    pub ctx: Ctx,
+    pub environment: Option<String>,
     pub scene: Arc<Scene>,
     /// Từ vị trí của request trong collection sang vị trí trong danh sách của lần chạy.
     pub places: HashMap<usize, u32>,
@@ -125,6 +133,7 @@ impl Live {
         if matches!(source, Source::Request | Source::Login) {
             trace.own.push(result.clone());
         }
+        trace.barred.hear(source, result);
         trace.add(Line::Sent(source, result.clone()));
     }
 }
@@ -145,11 +154,17 @@ impl Listener for Live {
                 self.note(lane, Line::Log(*level, values.clone()));
             }
             Event::Warning { text, .. } => self.note(lane, Line::Warning(text.clone())),
-            Event::Traffic { source, result, .. } => self.heard(lane, *source, result),
+            Event::Traffic { source, result, .. } => {
+                if let Ok(space) = self.ctx.space() {
+                    space.latest.hear(event, self.environment.as_deref());
+                }
+                self.heard(lane, *source, result);
+            }
             Event::ItemRetried(report) => {
                 let mut traces = lock(&self.traces);
                 let trace = traces.entry(lane).or_default();
                 trace.own.clear();
+                trace.barred = Barred::default();
                 trace.add(Line::Retried(report.clone()));
             }
             Event::ItemFinished(report) => {
@@ -183,7 +198,7 @@ impl Listener for Live {
             Reveal::Scopes(scopes) => redactor.learn(scopes),
             Reveal::Variable(variable) => redactor.learn_variable(variable),
             Reveal::Login(auth) => redactor.learn_auth(auth),
-            Reveal::Secret(_) => {}
+            Reveal::Secret(value) => redactor.hide_encoded(value),
         });
     }
 }

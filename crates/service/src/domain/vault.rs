@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{ApiError, App, AppEvent, ctx::Ctx, route::Route};
-pub(crate) use access::{QuietVault, RunVault};
+pub(crate) use access::{QuietVault, RunVault, VaultReplies};
 use asks::Asks;
 pub use asks::VaultAsk;
 pub(crate) use grants::{Owner, follow_edit};

@@ -1,6 +1,6 @@
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
 };
 
 use s1post_core::{Scope, Scopes};
@@ -24,6 +24,11 @@ pub fn questions(
 ) -> Result<Vec<Question>, PlanError> {
     let plan = Plan::new(collection);
     let (mut order, _) = plan::select(&plan, &options.selection)?;
+    if !options.picks.is_empty() {
+        let picked = options.picks.iter().flat_map(|pick| &pick.items);
+        let picked: HashSet<&String> = picked.collect();
+        order.retain(|at| picked.contains(&plan.steps[*at].info.id));
+    }
     let scopes = Scopes {
         data: options.data.first().cloned().unwrap_or_default(),
         environment: options.environment.clone(),

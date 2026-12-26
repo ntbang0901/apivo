@@ -100,6 +100,9 @@ fn added(before: &Request, after: &Request) -> Vec<String> {
     new.map(|header| header.name.to_lowercase()).collect()
 }
 
+/// Response mới nhất của mỗi request, theo vị trí trong `Session::steps`, kèm lúc nhận.
+type Heard = HashMap<usize, (SystemTime, Arc<Exchange>)>;
+
 /// Một lần chạy đang diễn ra.
 pub(crate) struct Session {
     pub tools: Arc<Tools>,
@@ -127,8 +130,7 @@ pub(crate) struct Session {
     pub warnings: Mutex<Vec<String>>,
     pub saved_requests: Option<Arc<dyn SavedRequests>>,
     pub questions: Arc<HashMap<String, String>>,
-    /// Response mới nhất của mỗi request trong lần chạy này, theo vị trí trong `steps`.
-    pub answers: Arc<Mutex<HashMap<usize, (SystemTime, Arc<Exchange>)>>>,
+    pub answers: Arc<Mutex<Heard>>,
     pub fetched: Arc<Fetched>,
 }
 

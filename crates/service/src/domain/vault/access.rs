@@ -18,14 +18,18 @@ use super::{
 };
 use crate::{ApiError, ctx::Ctx};
 
-/// Nhớ những gì người dùng đã trả lời trong lần chạy này.
 pub(crate) struct RunVault {
     ctx: Ctx,
     owner: Owner,
     /// Mọi script của nơi này, để "luôn cho phép" là cho phép đúng những gì đang có.
     scripts: Vec<String>,
-    said: Mutex<Said>,
+    replies: VaultReplies,
 }
+
+/// Những gì người dùng đã trả lời trong một lần chạy. Mọi collection của lần chạy đó và mọi request
+/// được gửi kèm dùng chung, để không hỏi lại điều vừa hỏi.
+#[derive(Clone, Default)]
+pub(crate) struct VaultReplies(Arc<Mutex<Said>>);
 
 #[derive(Default)]
 struct Said {
@@ -35,8 +39,8 @@ struct Said {
     denied: BTreeSet<Permit>,
 }
 
-/// Script nào, làm gì, với mục nào.
-type Permit = (Arc<str>, VaultAction, String);
+/// Nơi nào, script nào, làm gì, với mục nào. Hai collection có cùng một đoạn script vẫn phải hỏi riêng.
+type Permit = (String, Arc<str>, VaultAction, String);
 
 /// Lỗi tới tay engine là câu cho người dùng đọc.
 fn said(error: impl Into<ApiError>) -> String {
@@ -49,8 +53,12 @@ impl RunVault {
             ctx: ctx.clone(),
             owner,
             scripts: scripts_in(collection),
-            said: Mutex::default(),
+            replies: VaultReplies::default(),
         }
+    }
+
+    pub fn sharing(self, replies: VaultReplies) -> Self {
+        Self { replies, ..self }
     }
 
     fn space(&self) -> Option<String> {
@@ -59,7 +67,7 @@ impl RunVault {
 
     async fn key(&self, name: &str) -> Result<Key, String> {
         // Giữ suốt lúc hỏi, để nhiều nơi cùng cần thì chỉ hiện một câu.
-        let mut before = self.said.lock().await;
+        let mut before = self.replies.0.lock().await;
         loop {
             if let Some(key) = self.ctx.app.vault_key().await.map_err(said)? {
                 return Ok(key);
@@ -89,8 +97,11 @@ impl RunVault {
         let space = &self.ctx.space().map_err(said)?.id;
         let owner = &self.owner;
         let db = self.ctx.db();
-        let permit = |name: &str| (asker.source.clone(), action, name.to_owned());
-        let mut before = self.said.lock().await;
+        let permit = |name: &str| {
+            let place = owner.id.clone();
+            (place, asker.source.clone(), action, name.to_owned())
+        };
+        let mut before = self.replies.0.lock().await;
         let known = |before: &Said| before.allowed.contains(&permit(name));
         if known(&before)
             || db

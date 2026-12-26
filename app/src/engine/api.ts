@@ -2039,12 +2039,6 @@ export type RunProblem = { text: string, count: number,
  */
 first: number, };
 
-export type RunQuestions = { 
-/**
- * Các request, folder hoặc collection sẽ chạy, cùng nằm trong một collection.
- */
-items: Array<string>, environment?: string, };
-
 /**
  * Một request đã chạy xong trong một vòng, đủ để vẽ một dòng.
  */
@@ -2538,7 +2532,11 @@ environment?: string,
 /**
  * Chỉ chạy những chỗ này, ví dụ những chỗ hỏng của lần trước.
  */
-only?: Array<RunPick>, };
+only?: Array<RunPick>, 
+/**
+ * Câu trả lời cho các câu của `run.questions`. Không ghi lại.
+ */
+answers?: { [key in string]: string }, };
 
 export type StartTerminal = { cols: number, rows: number, };
 
@@ -3347,7 +3345,6 @@ export interface Api {
   'request.preview': { params: Compose; result: PreviewView };
   'request.questions': { params: Compose; result: Array<Asked> };
   'request.retest': { params: RetestParams; result: SendReport };
-  'request.runQuestions': { params: RunQuestions; result: Array<Asked> };
   'request.saveFile': { params: SaveEmbedded; result: null };
   'request.send': { params: SendParams; result: SendReport };
   'response.at': { params: ReadValue; result: ValuePlace | null };
@@ -3370,6 +3367,7 @@ export interface Api {
   'run.item': { params: RunItemId; result: RunItemView };
   'run.list': { params: Nothing; result: Array<RunEntry> };
   'run.open': { params: RunId; result: OpenedRun };
+  'run.questions': { params: StartRun; result: Array<Asked> };
   'run.remove': { params: RunIds; result: null };
   'run.restore': { params: RunIds; result: null };
   'run.rows': { params: ReadRows; result: Array<RunRow> };

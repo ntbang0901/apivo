@@ -188,17 +188,13 @@ async fn a_run_asks_each_question_once_at_the_start() {
             .map(|one| one["name"].as_str().unwrap().to_owned())
             .collect()
     };
-    let ask = async |items: Value| {
-        names(
-            bench
-                .call("request.runQuestions", json!({ "items": items }))
-                .await,
-        )
+    let ask = async |targets: Value| {
+        let params = json!({ "targets": targets, "config": {} });
+        names(bench.call("run.questions", params).await)
     };
     assert_eq!(ask(json!([shop])).await, ["Mã", "Trong", "Ngoài"]);
     assert_eq!(ask(json!([folder])).await, ["Mã", "Trong"]);
     assert_eq!(ask(json!([outside])).await, ["Mã", "Ngoài"]);
-    assert_eq!(ask(json!([])).await, Vec::<String>::new());
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -8,10 +8,11 @@ use std::{
 
 use s1post_cookies::Jar;
 use s1post_core::Scope;
+use s1post_dynamic::expression::Question;
 use s1post_local::{NewRun, now};
 use s1post_model::Collection;
-use s1post_runner::{Parallel, Pick, Retry, RunOptions, Selection};
-use s1post_store::{Picked, RunConfig, RunCookies, RunStop, collection_to_model};
+use s1post_runner::{FileAccess, Parallel, Pick, Retry, RunOptions, Selection};
+use s1post_store::{Doc, Picked, RunConfig, RunCookies, RunStop, collection_to_model};
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -21,7 +22,15 @@ use super::{
     drive::{Drive, Stage},
     result::{RunCounts, RunEntry, RunItemInfo, RunPick, RunSetup, RunSource, RunState},
 };
-use crate::{ApiError, AppEvent, ErrorCode, ctx::Ctx, domain::request, network};
+use crate::{
+    ApiError, AppEvent, ErrorCode,
+    ctx::Ctx,
+    domain::{
+        request::{self, Everywhere, questions::Asked},
+        vault::{Owner, RunVault, VaultReplies},
+    },
+    network,
+};
 
 /// Nhiều hơn thế này thì chính máy gửi trở thành chỗ nghẽn.
 const THREADS: u32 = 100;
@@ -38,96 +47,43 @@ pub(super) struct StartRun {
     environment: Option<String>,
     /// Chỉ chạy những chỗ này, ví dụ những chỗ hỏng của lần trước.
     only: Option<Vec<RunPick>>,
+    /// Câu trả lời cho các câu của `run.questions`. Không ghi lại.
+    answers: Option<HashMap<String, String>>,
 }
 
 /// Trả về ngay khi bắt đầu. Kết quả tới dần qua sự kiện.
 pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiError> {
-    let StartRun {
-        targets,
-        config,
+    let targets = params.targets.clone();
+    let Ready {
+        stages,
+        items,
+        planned,
+        name,
         environment,
-        only,
-    } = params;
+        environment_name,
+        jar,
+        setup,
+    } = Ready::new(&ctx, params).await?;
     let space = ctx.space()?.clone();
-    let environment = match config.environment.clone() {
-        Some(own) => Some(own).filter(|id| !id.is_empty()),
-        None => environment,
-    };
-    let course = {
-        let (targets, config, environment) = (targets.clone(), config.clone(), environment.clone());
-        ctx.files(move |files| Course::read(files, &targets, &config, environment.as_deref()))
-            .await
-            .map_err(|error| match error.code {
-                ErrorCode::NotFound => {
-                    ApiError::refused("môi trường đã chọn để chạy không còn nữa")
-                }
-                _ => error,
-            })?
-    };
-    let rows = match config.data.trim() {
-        "" => vec![],
-        path => {
-            let (root, path) = (space.root.clone(), path.to_owned());
-            tokio::task::spawn_blocking(move || data::rows(&root, &path)).await??
-        }
-    };
-    let iterations = config.iterations.unwrap_or(rows.len() as u32).max(1);
-    let only: Vec<RunPick> = only
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|pick| pick.iteration < iterations)
-        .collect();
-
-    let mut items: Vec<RunItemInfo> = vec![];
-    let mut stages = vec![];
-    let mut planned = 0;
-    for leg in course.legs {
-        let picks = laps(&leg, &only);
-        if !only.is_empty() && picks.is_empty() {
-            continue;
-        }
-        let laps = match picks.is_empty() {
-            true => leg.picks.len() * iterations as usize,
-            false => picks.iter().map(|pick| pick.items.len()).sum(),
-        };
-        planned = u32::try_from(laps).map_or(u32::MAX, |laps| laps.saturating_add(planned));
-        let first = items.len() as u32;
-        items.extend(leg.picks.iter().map(|pick| RunItemInfo {
-            id: Some(pick.id.clone()),
-            name: pick.name.clone(),
-            method: pick.method.clone(),
-            path: pick.path.clone(),
-        }));
-        stages.push(stage(&ctx, leg, picks, first, &config, &rows, iterations));
-    }
-    if stages.is_empty() {
-        return Err(ApiError::refused(match only.is_empty() {
-            true => "không có request nào để chạy",
-            false => "những request cần chạy lại không còn nữa",
-        }));
-    }
-    let runner = match config.cookies {
-        RunCookies::Shared => space.runner(&ctx.app)?,
-        RunCookies::Own => space.runner_with(&ctx.app, Arc::new(Jar::new()))?,
+    let runner = match jar {
+        None => space.runner(&ctx.app)?,
+        Some(jar) => space.runner_with(&ctx.app, jar)?,
     };
     let counts = RunCounts {
         planned,
         ..RunCounts::default()
     };
+    let config = setup.config.clone();
     let limit = config.timeout_ms;
     let new = NewRun {
         at: now(),
-        name: title(&course.names),
+        name,
         targets,
-        environment,
-        environment_name: course.environment_name,
+        environment: environment.clone(),
+        environment_name,
         source: RunSource::App.name().into(),
         state: RunState::Running.name().into(),
-        config: serde_json::to_value(RunSetup {
-            config: config.clone(),
-            only,
-            iterations,
-        })?,
+        config: serde_json::to_value(setup)?,
         items: serde_json::to_value(&items)?,
         counts: serde_json::to_value(counts)?,
     };
@@ -147,12 +103,140 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         ctx,
         runner,
         stages,
+        environment,
         config,
         counts,
         limit: (limit > 0).then(|| Duration::from_millis(limit.into())),
     };
     tokio::spawn(drive.go());
     Ok(entry)
+}
+
+/// Những câu phải hỏi trước khi chạy. Mỗi câu chỉ hỏi một lần cho cả lần chạy.
+pub(super) async fn questions(ctx: Ctx, params: StartRun) -> Result<Vec<Asked>, ApiError> {
+    let ready = Ready::new(&ctx, params).await?;
+    let files = FileAccess::new(&ctx.space()?.root);
+    let mut found: Vec<Question> = vec![];
+    for mut stage in ready.stages {
+        stage.fill(&ctx)?;
+        for question in s1post_runner::questions(&stage.collection, &stage.options, &files)? {
+            if !found.iter().any(|old| old.name == question.name) {
+                found.push(question);
+            }
+        }
+    }
+    Ok(found.into_iter().map(Asked::from).collect())
+}
+
+/// Một lần chạy đã chuẩn bị xong mà chưa gửi gì.
+struct Ready {
+    stages: Vec<Stage>,
+    items: Vec<RunItemInfo>,
+    /// Số lượt gửi dự tính.
+    planned: u32,
+    name: String,
+    environment: Option<String>,
+    environment_name: String,
+    /// Kho cookie riêng của lần chạy. `None` là kho chung của app.
+    jar: Option<Arc<Jar>>,
+    setup: RunSetup,
+}
+
+impl Ready {
+    async fn new(ctx: &Ctx, params: StartRun) -> Result<Self, ApiError> {
+        let StartRun {
+            targets,
+            config,
+            environment,
+            only,
+            answers,
+        } = params;
+        let environment = match config.environment.clone() {
+            Some(own) => Some(own).filter(|id| !id.is_empty()),
+            None => environment,
+        };
+        let course = {
+            let (config, environment) = (config.clone(), environment.clone());
+            ctx.files(move |files| Course::read(files, &targets, &config, environment.as_deref()))
+                .await
+                .map_err(|error| match error.code {
+                    ErrorCode::NotFound => {
+                        ApiError::refused("môi trường đã chọn để chạy không còn nữa")
+                    }
+                    _ => error,
+                })?
+        };
+        let rows = match config.data.trim() {
+            "" => vec![],
+            path => {
+                let (root, path) = (ctx.space()?.root.clone(), path.to_owned());
+                tokio::task::spawn_blocking(move || data::rows(&root, &path)).await??
+            }
+        };
+        let iterations = config.iterations.unwrap_or(rows.len() as u32).max(1);
+        let only: Vec<RunPick> = only
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|pick| pick.iteration < iterations)
+            .collect();
+        let jar = (config.cookies == RunCookies::Own).then(|| Arc::new(Jar::new()));
+        let answers = answers.unwrap_or_default();
+        let replies = VaultReplies::default();
+        let mut everywhere = Everywhere::new(ctx, environment.clone(), answers, replies.clone());
+        everywhere.jar.clone_from(&jar);
+        everywhere.keeps_variables = config.keep_variables;
+        let common = Common {
+            ctx,
+            config: &config,
+            rows,
+            iterations,
+            everywhere,
+            replies,
+        };
+
+        let mut items: Vec<RunItemInfo> = vec![];
+        let mut stages = vec![];
+        let mut planned = 0;
+        for leg in course.legs {
+            let picks = laps(&leg, &only);
+            if !only.is_empty() && picks.is_empty() {
+                continue;
+            }
+            let laps = match picks.is_empty() {
+                true => leg.picks.len() * iterations as usize,
+                false => picks.iter().map(|pick| pick.items.len()).sum(),
+            };
+            planned = u32::try_from(laps).map_or(u32::MAX, |laps| laps.saturating_add(planned));
+            let first = items.len() as u32;
+            items.extend(leg.picks.iter().map(|pick| RunItemInfo {
+                id: Some(pick.id.clone()),
+                name: pick.name.clone(),
+                method: pick.method.clone(),
+                path: pick.path.clone(),
+            }));
+            stages.push(common.stage(leg, picks, first));
+        }
+        if stages.is_empty() {
+            return Err(ApiError::refused(match only.is_empty() {
+                true => "không có request nào để chạy",
+                false => "những request cần chạy lại không còn nữa",
+            }));
+        }
+        Ok(Self {
+            stages,
+            items,
+            planned,
+            name: title(&course.names),
+            environment,
+            environment_name: course.environment_name,
+            jar,
+            setup: RunSetup {
+                config,
+                only,
+                iterations,
+            },
+        })
+    }
 }
 
 /// Gom các chỗ cần chạy theo vòng, vòng trước đứng trước.
@@ -170,47 +254,61 @@ fn laps(leg: &Leg, only: &[RunPick]) -> Vec<Pick> {
         .collect()
 }
 
-fn stage(
-    ctx: &Ctx,
-    leg: Leg,
-    picks: Vec<Pick>,
-    first: u32,
-    config: &RunConfig,
-    rows: &[Scope],
+/// Phần giống nhau ở mọi collection của một lần chạy.
+struct Common<'a> {
+    ctx: &'a Ctx,
+    config: &'a RunConfig,
+    rows: Vec<Scope>,
     iterations: u32,
-) -> Stage {
-    let collection = collection_to_model(&leg.tree);
-    let settings = ctx.app.settings();
-    let ids = |picked: &dyn Fn(&&Picked) -> bool| {
-        let chosen = leg.picks.iter().filter(picked);
-        chosen.map(|pick| pick.id.clone()).collect::<Vec<_>>()
-    };
-    Stage {
-        places: places(&collection, &leg, first),
-        options: RunOptions {
-            selection: Selection::InOrder(ids(&|_| true)),
-            data: rows.to_vec(),
-            iterations: Some(iterations),
-            picks,
-            parallel: Parallel {
-                threads: config.threads.clamp(1, THREADS),
-                together: ids(&|pick| pick.beside),
-                shared_cookies: config.threads_share_cookies,
+    everywhere: Everywhere,
+    replies: VaultReplies,
+}
+
+impl Common<'_> {
+    fn stage(&self, leg: Leg, picks: Vec<Pick>, first: u32) -> Stage {
+        let Self { ctx, config, .. } = self;
+        let collection = collection_to_model(&leg.tree);
+        let settings = ctx.app.settings();
+        let ids = |picked: &dyn Fn(&&Picked) -> bool| {
+            let chosen = leg.picks.iter().filter(picked);
+            chosen.map(|pick| pick.id.clone()).collect::<Vec<_>>()
+        };
+        let owner = Owner {
+            id: leg.tree.id.clone(),
+            name: leg.tree.doc.name().to_owned(),
+            single: matches!(leg.tree.doc.as_ref(), Doc::Request(_)),
+        };
+        let vault = RunVault::new(ctx, owner, &collection).sharing(self.replies.clone());
+        Stage {
+            places: places(&collection, &leg, first),
+            options: RunOptions {
+                selection: Selection::InOrder(ids(&|_| true)),
+                data: self.rows.clone(),
+                iterations: Some(self.iterations),
+                picks,
+                parallel: Parallel {
+                    threads: config.threads.clamp(1, THREADS),
+                    together: ids(&|pick| pick.beside),
+                    shared_cookies: config.threads_share_cookies,
+                },
+                delay: Duration::from_millis(config.delay_ms.into()),
+                limits: network::limits(&settings),
+                settings: request::defaults(&settings),
+                stop_on_failure: config.stop == RunStop::OnFailure,
+                stop_on_error: config.stop == RunStop::OnError,
+                retry: (config.retry_times > 0).then(|| Retry {
+                    times: config.retry_times,
+                    wait: Duration::from_millis(config.retry_wait_ms.into()),
+                    on_error_status: config.retry_on_error_status,
+                }),
+                answers: self.everywhere.answers.clone(),
+                saved_requests: Some(Arc::new(self.everywhere.clone())),
+                vault: Some(Arc::new(vault)),
+                ..RunOptions::default()
             },
-            delay: Duration::from_millis(config.delay_ms.into()),
-            limits: network::limits(&settings),
-            settings: request::defaults(&settings),
-            stop_on_failure: config.stop == RunStop::OnFailure,
-            stop_on_error: config.stop == RunStop::OnError,
-            retry: (config.retry_times > 0).then(|| Retry {
-                times: config.retry_times,
-                wait: Duration::from_millis(config.retry_wait_ms.into()),
-                on_error_status: config.retry_on_error_status,
-            }),
-            ..RunOptions::default()
-        },
-        collection,
-        leg,
+            collection,
+            leg,
+        }
     }
 }
 
