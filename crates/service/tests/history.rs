@@ -181,6 +181,28 @@ async fn a_typed_password_is_never_readable_on_disk() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn without_response_bodies_nothing_built_from_them_is_kept() {
+    let server = Server::with_replies(&json!({ "/": { "body": "chu-cua-server" } }));
+    let bench = Bench::new().await;
+    let mut settings = bench.call("settings.get", json!({})).await;
+    settings["history"]["saveResponses"] = json!(false);
+    bench
+        .call("settings.set", json!({ "settings": settings }))
+        .await;
+    let script = "pm.visualizer.set('<b>{{a}}</b>', { a: pm.response.text() })";
+    let doc = draft(
+        server.url("/"),
+        json!({ "scripts": { "afterResponse": script } }),
+    );
+    let report = bench.send(json!({ "doc": doc })).await;
+    assert_eq!(report["visualizer"]["data"]["a"], "chu-cua-server");
+    assert!(!holds(&on_disk(&bench), "chu-cua-server"));
+    let opened = opened(&bench, &report).await;
+    assert_eq!(opened["bodySaved"], false);
+    assert_eq!(opened["report"]["visualizer"], Value::Null);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn without_the_key_the_hidden_parts_are_said_to_be_missing() {
     let server = Server::start();
     let bench = Bench::new().await;

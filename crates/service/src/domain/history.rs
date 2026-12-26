@@ -63,6 +63,13 @@ pub(crate) async fn remember(
     let exact = serde_json::to_value(&doc)?;
     let shown = hider.request(&doc)?;
     let response = report.response.as_ref();
+    let body = ctx.app.responses().get(&report.id);
+    let body = body.filter(|response| settings.saves(response.body.len()));
+    let mut kept = hider.report(report);
+    if body.is_none() {
+        // Phần xem trước do script dựng từ body, nên không giữ body thì cũng không giữ nó.
+        kept.visualizer = None;
+    }
     let new = NewHistory {
         at: report.at,
         item: compose.item.clone().or_else(|| compose.draft.clone()),
@@ -82,11 +89,8 @@ pub(crate) async fn remember(
             .as_ref()
             .map(|error| hider.text(&error.message)),
         source: "send".into(),
-        report: serde_json::to_value(hider.report(report))?,
-        body: match ctx.app.responses().get(&report.id) {
-            Some(response) if settings.saves(response.body.len()) => response.body.to_vec(),
-            _ => vec![],
-        },
+        report: serde_json::to_value(kept)?,
+        body: body.map_or(vec![], |response| response.body.to_vec()),
         request: shown,
     };
     let entry = ctx
