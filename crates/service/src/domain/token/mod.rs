@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use s1post_auth::AwsLogin;
 use s1post_core::{Auth, Scope};
-use s1post_local::TokenRow;
 use s1post_model::{Collection, Item, Node};
 use s1post_oauth::{Jwt, KIND, Provider, Redirect, Token};
 use s1post_runner::{AWS_V4, Desk, LOGIN_REQUEST, RunOptions, TokenError, TokenInfo, Want};
@@ -25,7 +24,7 @@ use crate::{
     network,
     route::{Nothing, Route},
 };
-use store::{Sealed, open, put};
+use store::{Sealed, open, replace};
 pub(crate) use store::{SpaceTokens, TokenView, add};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -245,16 +244,16 @@ async fn remove(ctx: Ctx, params: RemoveTokens) -> Result<(), ApiError> {
 
 /// Lấy token mới mà không cần mở request nào.
 async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
-    let space = ctx.space()?.id.clone();
-    let row = ctx.db().token(&space, &params.id)?;
-    let (view, sealed) = find(&ctx, &params.id)?;
+    let id = params.id;
+    let (view, sealed) = find(&ctx, &id)?;
     let from_request = || {
         ApiError::refused(
             "token này lấy từ request đăng nhập. Xóa nó đi thì lần gửi sau app tự chạy lại request đó",
         )
     };
-    let has_way = sealed.config.is_some() || sealed.portal.is_some();
-    let row = row.filter(|_| has_way).ok_or_else(from_request)?;
+    if sealed.config.is_none() && sealed.portal.is_none() {
+        return Err(from_request());
+    }
     if !view.facts.can_refresh {
         return Err(ApiError::refused(
             "nhà cung cấp không đưa refresh token nên không làm mới được. Hãy đăng nhập lại",
@@ -282,47 +281,42 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
             let old = sealed.token.access;
             let renewed = desk.aws_renew(info, move |token| token.access != old).await;
             renewed.map_err(refused)?;
-            return Ok(find(&ctx, &params.id)?.0);
+            return Ok(find(&ctx, &id)?.0);
         }
         let token = desk.aws_refresh(&portal, &sealed.token).await;
-        return renew(&ctx, &row, &view.facts.name, info, &token.map_err(refused)?);
+        return renew(&ctx, &id, view.facts.name, info, &token.map_err(refused)?);
     }
     let config = sealed.config.ok_or_else(from_request)?;
     if view.active {
         let old = sealed.token.value(config.uses_id_token).unwrap_or_default();
         let want = Want::OtherThan(old.to_owned());
         desk.obtain(&config, want).await.map_err(refused)?;
-        return Ok(find(&ctx, &params.id)?.0);
+        return Ok(find(&ctx, &id)?.0);
     }
     let token = match sealed.token.refresh {
         Some(_) => desk.refresh(&config, &sealed.token).await,
         None => desk.fetch(&config).await,
     };
     let info = TokenInfo::of(&config);
-    renew(&ctx, &row, &view.facts.name, info, &token.map_err(refused)?)
+    renew(&ctx, &id, view.facts.name, info, &token.map_err(refused)?)
 }
 
 /// Ghi token vừa làm mới vào đúng dòng cũ.
 fn renew(
     ctx: &Ctx,
-    row: &TokenRow,
-    name: &str,
+    id: &str,
+    name: String,
     info: TokenInfo,
     token: &Token,
 ) -> Result<TokenView, ApiError> {
-    let space = &ctx.space()?.id;
-    let info = TokenInfo {
-        name: name.to_owned(),
-        ..info
-    };
-    let used = ctx.db().active_token(space, &row.config)?;
-    let mut renewed = put(&ctx.app, space, Some(row.id.clone()), &info, token)?;
-    // Làm mới một token để dành thì không được đổi token đang dùng.
-    if let Some(used) = used {
-        ctx.db().use_token(space, &used.id)?;
-        renewed.active = used.id == row.id;
-    }
-    Ok(renewed)
+    replace(
+        &ctx.app,
+        &ctx.space()?.id,
+        id,
+        &TokenInfo { name, ..info },
+        token,
+    )?;
+    Ok(find(ctx, id)?.0)
 }
 
 /// Một lần gửi không gắn với request nào, để việc lấy token vẫn hiện trong console.

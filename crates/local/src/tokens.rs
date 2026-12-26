@@ -47,6 +47,30 @@ impl Db {
         Ok(())
     }
 
+    /// Thay giá trị của một token mà không đổi token đang dùng. `false` khi nó đã bị xóa.
+    pub fn renew_token(
+        &self,
+        key: &Key,
+        workspace: &str,
+        id: &str,
+        info: &Value,
+        value: &str,
+    ) -> Result<bool, DbError> {
+        if self.token(workspace, id)?.is_none() {
+            return Ok(false);
+        }
+        self.put_secret(key, &owner(workspace), id, value, &SecretInfo::default())?;
+        let renewed = self.lock().execute(
+            "UPDATE token SET updated_at = ?3, info = ?4 WHERE workspace = ?1 AND id = ?2",
+            params![workspace, id, now(), info.to_string()],
+        )?;
+        if renewed == 0 {
+            // Bị xóa ngay lúc đang ghi thì không để giá trị nằm lại.
+            self.remove_token(workspace, id)?;
+        }
+        Ok(renewed > 0)
+    }
+
     /// Mới lấy đứng trước.
     pub fn tokens(&self, workspace: &str) -> Result<Vec<TokenRow>, DbError> {
         let connection = self.lock();

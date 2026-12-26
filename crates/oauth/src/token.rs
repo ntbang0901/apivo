@@ -22,7 +22,11 @@ pub struct Token {
     pub expires_at: Option<i64>,
     /// Chỉ có ở phiên đăng nhập AWS.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub registration: Option<Registration>,
+    pub registration: Option<Box<Registration>>,
+    /// Chỗ của token trong kho, do nơi cất đặt khi đọc ra. Làm mới xong thì ghi về đúng chỗ này, dù trong
+    /// lúc chờ người dùng đã đổi sang tài khoản khác.
+    #[serde(skip)]
+    pub place: Option<String>,
 }
 
 impl Token {
@@ -64,6 +68,7 @@ impl Token {
             obtained_at: now,
             expires_at,
             registration: None,
+            place: None,
             access,
         }
     }
@@ -98,6 +103,7 @@ impl Token {
             kind: new.kind.or_else(|| self.kind.clone()),
             scope: new.scope.or_else(|| self.scope.clone()),
             registration: new.registration.or_else(|| self.registration.clone()),
+            place: self.place.clone(),
             ..new
         }
     }

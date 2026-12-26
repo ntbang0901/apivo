@@ -109,6 +109,16 @@ pub(super) struct Sealed {
     pub portal: Option<AwsPortal>,
 }
 
+impl Sealed {
+    fn text(info: &TokenInfo, token: &Token) -> Result<String, ApiError> {
+        Ok(serde_json::to_string(&Self {
+            token: token.clone(),
+            config: info.config.clone(),
+            portal: info.portal.clone(),
+        })?)
+    }
+}
+
 /// Cách engine đọc và ghi token của một workspace.
 pub(crate) struct SpaceTokens {
     app: WeakApp,
@@ -136,11 +146,20 @@ impl TokenStore for SpaceTokens {
             return Ok(None);
         };
         let sealed = open(&app, &self.workspace, &row.id).map_err(|error| error.message)?;
-        Ok(sealed.map(|sealed| sealed.token))
+        Ok(sealed.map(|sealed| Token {
+            place: Some(row.id),
+            ..sealed.token
+        }))
     }
 
     fn save(&self, info: &TokenInfo, token: &Token) -> Result<(), String> {
         let app = self.app()?;
+        if let Some(id) = &token.place {
+            // Người dùng xóa token trong lúc nó đang được làm mới thì nó không quay lại danh sách.
+            return replace(&app, &self.workspace, id, info, token)
+                .map(|_| ())
+                .map_err(|error| error.message);
+        }
         let row = app.db().active_token(&self.workspace, &info.key);
         let row = row.map_err(|error| error.to_string())?;
         put(&app, &self.workspace, row.map(|row| row.id), info, token)
@@ -164,17 +183,12 @@ pub(super) fn put(
 ) -> Result<TokenView, ApiError> {
     let id = id.unwrap_or_else(new_id);
     let facts = TokenFacts::of(info, token);
-    let sealed = Sealed {
-        token: token.clone(),
-        config: info.config.clone(),
-        portal: info.portal.clone(),
-    };
     app.db().put_token(
         app.key()?,
         workspace,
         (&id, &info.key),
         &serde_json::to_value(&facts)?,
-        &serde_json::to_string(&sealed)?,
+        &Sealed::text(info, token)?,
     )?;
     app.emit(Some(workspace.to_owned()), AppEvent::TokensChanged);
     Ok(TokenView {
@@ -182,6 +196,23 @@ pub(super) fn put(
         active: true,
         facts,
     })
+}
+
+/// Ghi token vừa làm mới vào đúng chỗ cũ, giữ nguyên token đang dùng. `false` khi nó đã bị xóa.
+pub(super) fn replace(
+    app: &App,
+    workspace: &str,
+    id: &str,
+    info: &TokenInfo,
+    token: &Token,
+) -> Result<bool, ApiError> {
+    let facts = serde_json::to_value(TokenFacts::of(info, token))?;
+    let sealed = Sealed::text(info, token)?;
+    let is_kept = app
+        .db()
+        .renew_token(app.key()?, workspace, id, &facts, &sealed)?;
+    app.emit(Some(workspace.to_owned()), AppEvent::TokensChanged);
+    Ok(is_kept)
 }
 
 /// Cất token người dùng vừa đăng nhập để lấy. Đăng nhập tài khoản khác thì token cũ vẫn còn trong danh

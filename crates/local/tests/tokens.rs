@@ -54,6 +54,28 @@ fn one_token_is_in_use_for_each_way_of_getting_it() {
 }
 
 #[test]
+fn renewing_a_token_leaves_the_choice_alone_and_never_brings_one_back() {
+    let db = Db::in_memory().unwrap();
+    let key = Key::random().unwrap();
+    for id in ["1", "2"] {
+        db.put_token(&key, "w", (id, "a"), &json!({}), "cũ")
+            .unwrap();
+    }
+    let renew = |id: &str| db.renew_token(&key, "w", id, &json!({ "name": "mới" }), "mới");
+    assert!(renew("1").unwrap());
+    assert_eq!(active(&db, "w", "a").as_deref(), Some("2"));
+    let value = |id: &str| db.token_value(&key, "w", id).unwrap();
+    assert_eq!(
+        (value("1").as_deref(), value("2").as_deref()),
+        (Some("mới"), Some("cũ"))
+    );
+    db.remove_token("w", "1").unwrap();
+    assert!(!renew("1").unwrap());
+    assert_eq!(value("1"), None);
+    assert_eq!(db.tokens("w").unwrap().len(), 1);
+}
+
+#[test]
 fn erasing_a_workspace_takes_its_tokens_along() {
     let db = Db::in_memory().unwrap();
     let key = Key::random().unwrap();

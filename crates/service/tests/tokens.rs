@@ -416,6 +416,44 @@ async fn two_accounts_are_kept_and_the_chosen_one_is_sent() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn switching_accounts_while_one_is_being_renewed_loses_neither() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let auth = json!({ "grant_type": "device_code", "deviceAuthUrl": server.url("/device") });
+    let draft = draft(&server, oauth(&server, auth));
+    let code = json!({ "device_code": "ma-kin-4", "user_code": "ABCD",
+        "verification_uri": server.url("/may"), "expires_in": 60, "interval": 1 });
+    server.reply("/device", Reply::json(&code));
+    let mut events = bench.app.events();
+    // Token của Bình sắp hết hạn nên lần gửi tới app phải làm mới nó.
+    let short =
+        json!({ "access_token": "cua-binh", "refresh_token": "lam-moi-cua-binh", "expires_in": 5 });
+    for reply in [token("cua-an"), Reply::json(&short)] {
+        server.reply("/token", reply);
+        begin(&bench, &draft).await;
+        finished(&mut events).await;
+    }
+    let list = bench.call("token.list", json!({})).await;
+    let (binh, an) = (&list[0]["id"], &list[1]["id"]);
+    server.reply(
+        "/token",
+        token("binh-moi").delay(Duration::from_millis(600)),
+    );
+    let choose = async {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        bench.call("token.use", json!({ "id": an })).await;
+    };
+    let (sent, ()) = tokio::join!(bench.send(draft.clone()), choose);
+    assert_eq!(sent["state"], "answered");
+    let value = async |id: &Value| bench.call("token.reveal", json!({ "id": id })).await;
+    assert_eq!(value(an).await["access"], "cua-an");
+    assert_eq!(value(binh).await["refresh"], "lam-moi-binh-moi");
+    bench.send(draft).await;
+    let last = server.requests().pop().unwrap();
+    assert_eq!(last.header("authorization"), Some("Bearer cua-an"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_token_of_the_app_itself_replaces_the_one_before() {
     let server = Server::start();
     let bench = Bench::new().await;

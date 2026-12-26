@@ -264,7 +264,7 @@ impl DeviceCode {
         let answer = Self::poll(&standard(response), interval, now)?;
         Ok(match answer {
             Poll::Done(token) => Poll::Done(Token {
-                registration: Some(client.clone()),
+                registration: Some(Box::new(client.clone())),
                 ..token
             }),
             wait @ Poll::Wait(_) => wait,
@@ -335,7 +335,10 @@ mod tests {
         let ask = body(&own.refresh_request(&token).unwrap());
         assert!(ask.contains(r#""refreshToken":"r""#), "{ask}");
         let renewed = Token::read_aws(&answer(200, json!({ "accessToken": "b" })), 0).unwrap();
-        assert_eq!(token.renewed(renewed).registration, Some(client()));
+        assert_eq!(
+            token.renewed(renewed).registration,
+            Some(Box::new(client()))
+        );
         assert_eq!(
             own.refresh_request(&Token::default()).unwrap_err(),
             OAuthError::NeedsLogin
