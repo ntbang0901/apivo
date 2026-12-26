@@ -113,23 +113,27 @@ fn random_text(code: &str) -> Option<String> {
 
 /// `uuid = randomUUID() as String`, có thể đổi hoa thường rồi trả về.
 fn uuid(lines: &[String]) -> Option<String> {
-    let (last, body) = lines.split_last()?;
-    let (first, changes) = body.split_first()?;
-    let name = last.strip_prefix("return")?;
-    let (declared, call) = first.split_once('=')?;
-    let call = call.strip_suffix("asString").unwrap_or(call);
-    let call = call.strip_suffix(".toString()").unwrap_or(call);
-    if declared.strip_prefix("def").unwrap_or(declared) != name
-        || ![
+    let is_new = |call: &str| {
+        let call = call.strip_suffix("asString").unwrap_or(call);
+        let call = call.strip_suffix(".toString()").unwrap_or(call);
+        [
             "randomUUID()",
             "UUID.randomUUID()",
             "java.util.UUID.randomUUID()",
         ]
         .contains(&call)
-    {
+    };
+    let mut value = "pm.variables.replaceIn(\"{{$randomUUID}}\")".to_owned();
+    if let [only] = lines {
+        return is_new(only.strip_prefix("return")?).then_some(value);
+    }
+    let (last, body) = lines.split_last()?;
+    let (first, changes) = body.split_first()?;
+    let name = last.strip_prefix("return")?;
+    let (declared, call) = first.split_once('=')?;
+    if declared.strip_prefix("def").unwrap_or(declared) != name || !is_new(call) {
         return None;
     }
-    let mut value = "pm.variables.replaceIn(\"{{$randomUUID}}\")".to_owned();
     for change in changes {
         let method = change.strip_prefix(&format!("{name}={name}."))?;
         if !["toUpperCase()", "toLowerCase()"].contains(&method) {
@@ -222,4 +226,20 @@ fn date_parts(pattern: &str) -> Option<String> {
         parts.push(quoted(&text));
     }
     (!parts.is_empty()).then(|| parts.join(" + "))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::value;
+
+    #[test]
+    fn a_uuid_returned_on_one_line_is_known() {
+        for code in [
+            "return java.util.UUID.randomUUID()",
+            "return UUID.randomUUID().toString();",
+        ] {
+            assert!(value(code).is_some(), "{code}");
+        }
+        assert_eq!(value("return context.expand('x')"), None);
+    }
 }
