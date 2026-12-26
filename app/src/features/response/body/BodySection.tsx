@@ -17,6 +17,7 @@ import { shapeOf } from './filter/shape';
 import type { FilterLanguage } from './filter/suggest';
 import { parseMarkup } from './filter/xpath';
 import { firstMode, isJson, isText, modesFor } from './kinds';
+import { LoadFailed } from './LoadFailed';
 import { Notices } from './Notices';
 import { BytesView } from './preview/BytesView';
 import { Preview } from './preview/Preview';
@@ -25,8 +26,8 @@ import {
   changeTools,
   type Expression,
   shownBodies,
-  useLook,
   useCalled,
+  useLook,
   useRecentFilters,
   useTools,
 } from './state';
@@ -64,8 +65,8 @@ function Shown({ id, report, response }: Props) {
   const pane = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const goTo = useGoTo(view);
-
   const filterInput = useCalled(id, 'filterOpen');
+
   const kind = look.kind ?? detected;
   const isMarkup = kind === 'html' || kind === 'xml';
   const modes = modesFor(kind, hasPreview);
@@ -101,12 +102,13 @@ function Shown({ id, report, response }: Props) {
     },
     xpath: filter?.language === 'xpath' ? filter.text : null,
   };
-  const { body, problem, isLoading } = useBody(wanted);
+  const { body, problem, isLoading, retry } = useBody(wanted);
   useEffect(() => {
     if (body) setDetected(body.info.detected);
   }, [body]);
   useTableCheck(body, setHasPreview);
 
+  const table = body && withoutIndent(body.wanted.view);
   const isBytes = mode === 'raw' && (kind === 'msgpack' || !isText(kind));
   const isUnread = body !== null && isText(kind) && !body.text.parts && body.info.problem !== null;
   const showsText = body !== null && mode !== 'preview' && !isBytes && !isUnread;
@@ -119,6 +121,7 @@ function Shown({ id, report, response }: Props) {
 
   const loadShape = useCallback(() => readShape(base, isMarkup), [base, isMarkup]);
   const applyFilter = (used: Expression) => {
+    if (problem) retry();
     addRecent(used);
     const isPage = isMarkup && mode === 'preview';
     if (isPage) setLook({ ...look, mode: 'pretty' });
@@ -170,15 +173,18 @@ function Shown({ id, report, response }: Props) {
         />
       )}
       {response.decodeError && <Banner kind="warn">{response.decodeError}</Banner>}
-      {problem && !filter && <Banner kind="error">{problem.message}</Banner>}
+      {problem && !filter && (
+        <LoadFailed message={problem.message} isLoading={isLoading} onRetry={retry} />
+      )}
       {body && <Notices body={body} isText={showsText} goTo={goTo} />}
       {!body && !problem && (
         <div className={styles.waiting}>{isLoading && <Spinner size={18} />}</div>
       )}
       {body && showsText && <TextView key={body.text.key} id={id} body={body} view={view} />}
       {(isBytes || isUnread) && <BytesView id={report.id} size={response.size} />}
-      {body && mode === 'preview' && (
-        <Preview view={withoutIndent(body.wanted.view)} info={body.info} />
+      {body && table && mode === 'preview' && (
+        // Lọc hay đổi cách đọc body thì cột xếp và ô đang chọn cũ không còn đúng.
+        <Preview key={JSON.stringify(table)} view={table} info={body.info} />
       )}
     </div>
   );

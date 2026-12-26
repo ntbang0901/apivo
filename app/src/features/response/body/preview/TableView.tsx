@@ -1,7 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Copy } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TableCell, TableRow, ViewOf } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
 import { copyText } from '@/ui/copy';
@@ -9,6 +9,7 @@ import { ContextMenu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import { SearchField } from '@/ui/TextField';
+import { LoadFailed } from '../LoadFailed';
 import { showValue } from './OpenedValue';
 import styles from './TableView.module.css';
 import { useTable } from './useTable';
@@ -23,10 +24,16 @@ export function TableView({ view }: { view: ViewOf }) {
   const box = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState('');
   const [filter, setFilter] = useState('');
-  const { info, isTable, sort, turn, key, pages, readRow } = useTable(view, filter, () =>
-    box.current?.scrollTo({ top: 0 }),
-  );
   const [chosen, setChosen] = useState({ row: 0, column: 0 });
+  const { info, isTable, problem, retry, sort, turn, key, pages, readRow } = useTable(
+    view,
+    filter,
+    () => {
+      box.current?.scrollTo({ top: 0 });
+      setChosen((old) => ({ ...old, row: 0 }));
+    },
+  );
+  const cellId = useId();
   useEffect(() => {
     const timer = setTimeout(() => setFilter(typed.trim()), TYPING);
     return () => clearTimeout(timer);
@@ -64,7 +71,8 @@ export function TableView({ view }: { view: ViewOf }) {
       </EmptyState>
     );
   }
-  if (!info) return <Waiting />;
+  const failure = problem !== null && <LoadFailed message={problem} onRetry={retry} />;
+  if (!info) return failure || <Waiting />;
 
   const copyCell = async (row: number, column: number) => {
     const all = await readRow(row);
@@ -102,13 +110,14 @@ export function TableView({ view }: { view: ViewOf }) {
     else if (page) choose(row + page, column);
     else if (event.key === 'Enter') void openCell(row, column);
     else if (event.key.toLowerCase() === 'c' && (event.metaKey || event.ctrlKey)) {
-      void copyCell(row, column);
+      void (event.shiftKey ? copyRow(row) : copyCell(row, column));
     } else return;
     event.preventDefault();
   };
   const gutter = 24 + String(info.rows).length * 8;
   return (
     <div className={styles.table}>
+      {failure}
       <div className={styles.bar}>
         <SearchField
           label={t('Lọc dòng')}
@@ -134,10 +143,23 @@ export function TableView({ view }: { view: ViewOf }) {
           const [row, column] = [Number(cell.row), Number(cell.column)];
           setChosen({ row, column });
           return [
-            { label: t('Chép ô này'), icon: Copy, onSelect: () => void copyCell(row, column) },
-            { label: t('Chép cả dòng'), onSelect: () => void copyRow(row) },
+            {
+              label: t('Chép ô này'),
+              icon: Copy,
+              shortcut: 'Mod+C',
+              onSelect: () => void copyCell(row, column),
+            },
+            {
+              label: t('Chép cả dòng'),
+              shortcut: 'Mod+Shift+C',
+              onSelect: () => void copyRow(row),
+            },
             '-',
-            { label: t('Xem cả ô'), onSelect: () => void openCell(row, column) },
+            {
+              label: t('Xem cả ô'),
+              shortcut: 'Enter',
+              onSelect: () => void openCell(row, column),
+            },
           ];
         }}
       >
@@ -149,6 +171,7 @@ export function TableView({ view }: { view: ViewOf }) {
           aria-label={t('Bảng')}
           aria-rowcount={info.found + 1}
           aria-colcount={columns.length}
+          aria-activedescendant={count ? `${cellId}-${chosen.row}-${chosen.column}` : undefined}
           className={styles.scroll}
           onKeyDown={keyDown}
         >
@@ -203,6 +226,7 @@ export function TableView({ view }: { view: ViewOf }) {
                     // biome-ignore lint/a11y/useKeyWithClickEvents: mũi tên và Enter do cả bảng nhận
                     <div
                       key={column}
+                      id={`${cellId}-${index}-${column}`}
                       role="gridcell"
                       data-row={index}
                       data-column={column}
@@ -219,7 +243,11 @@ export function TableView({ view }: { view: ViewOf }) {
               );
             })}
           </div>
-          {info.found === 0 && <div className={styles.none}>{t('Không có dòng nào khớp')}</div>}
+          {info.found === 0 && (
+            <div className={styles.none}>
+              {info.rows ? t('Không có dòng nào khớp') : t('Bảng này chưa có dòng nào')}
+            </div>
+          )}
         </div>
       </ContextMenu>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JsonValue, ViewInfo, ViewOf } from '@/engine/api';
 import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
@@ -76,7 +76,7 @@ export async function loadBody(wanted: Wanted): Promise<Body> {
   return { ...plain, isPlain: view.indent !== undefined && info.problem !== null };
 }
 
-interface State {
+interface Reading {
   body: Body | null;
   problem: BodyProblem | null;
   isLoading: boolean;
@@ -86,16 +86,23 @@ interface State {
  * Body theo cách nhìn mong muốn. Trong lúc chờ, hoặc khi biểu thức lọc sai, body cũ vẫn ở đó; chưa có
  * body cũ thì hiện bản không lọc.
  */
-export function useBody(wanted: Wanted): State {
+export function useBody(wanted: Wanted): Reading & { retry: () => void } {
   const key = JSON.stringify(wanted);
-  const [state, setState] = useState<State & { key: string }>(() => {
+  const [state, setState] = useState<Reading & { key: string }>(() => {
     const body = cache.get(key) ?? null;
     return { key: body ? key : '', body, problem: null, isLoading: !body };
   });
+  const [attempt, setAttempt] = useState(0);
+  const tried = useRef(attempt);
   const latest = useRef(state);
   latest.current = state;
   useEffect(() => {
-    if (latest.current.key === key) return;
+    if (latest.current.key === key && tried.current === attempt) {
+      // Vừa đổi sang cách nhìn khác rồi quay về trước khi cách kia đọc xong.
+      setState((old) => (old.isLoading ? { ...old, isLoading: false } : old));
+      return;
+    }
+    tried.current = attempt;
     let stale = false;
     const settle = (body: Body | null, problem: BodyProblem | null) =>
       !stale && setState({ key, body, problem, isLoading: false });
@@ -122,8 +129,9 @@ export function useBody(wanted: Wanted): State {
       stale = true;
       clearTimeout(timer);
     };
-  }, [key]);
-  return state;
+  }, [key, attempt]);
+  const retry = useCallback(() => setAttempt((old) => old + 1), []);
+  return { ...state, retry };
 }
 
 function problemOf(error: unknown): BodyProblem {

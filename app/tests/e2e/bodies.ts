@@ -18,6 +18,8 @@ export function bodyAt(path: string, params: URLSearchParams, origin: string): B
       return { type: 'application/json', content: large(Number(params.get('mb') ?? 30)) };
     case '/log.ndjson':
       return { type: 'application/x-ndjson', content: '{"id":1,"ok":true}\n{"id":2,"ok":false}\n' };
+    case '/empty.csv':
+      return { type: 'text/csv', content: 'mã,khách\r\n' };
     case '/one-line':
       return json({ text: 'chữ dài '.repeat(Number(params.get('mb') ?? 5) * 110_000) });
     case '/legacy':

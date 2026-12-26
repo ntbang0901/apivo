@@ -1,10 +1,10 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import type { ResponseView } from '@/engine/api';
 import { fakeEngine } from '../../../../tests/engine';
 import { BodyText } from './bodyText';
 import { headOf } from './save';
-import { useBody } from './useBody';
+import { useBody, type Wanted } from './useBody';
 
 test('chữ dài được chia phần mà không tách đôi emoji hay dấu xuống dòng của Windows', async () => {
   const half = 'a'.repeat(1024 * 1024 - 1);
@@ -65,4 +65,40 @@ test('response mới không đọc được thì không để lại body của r
   rerender({ id: 'mới' });
   await waitFor(() => expect(result.current.problem).not.toBeNull());
   expect(result.current.body).toBeNull();
+});
+
+test('quay về cách nhìn cũ trước khi cách kia đọc xong thì không còn báo đang đọc', async () => {
+  fakeEngine({
+    'response.view': ({ view }) =>
+      view.indent === undefined
+        ? new Promise(() => {})
+        : ({ kind: 'text', parts: 0, length: 0, results: null } as never),
+  });
+  const pretty = { id: 'quay về', contentType: '', jsonFirst: false, indent: '  ' };
+  const { indent: _, ...raw } = pretty;
+  const { result, rerender } = renderHook(({ view }) => useBody({ view, xpath: null }), {
+    initialProps: { view: pretty as Wanted['view'] },
+  });
+  await waitFor(() => expect(result.current.body).not.toBeNull());
+  rerender({ view: raw });
+  await waitFor(() => expect(result.current.isLoading).toBe(true));
+  rerender({ view: pretty });
+  expect(result.current.isLoading).toBe(false);
+});
+
+test('đọc hỏng thì thử lại được mà không phải đổi gì', async () => {
+  let isLost = true;
+  fakeEngine({
+    'response.view': () => {
+      if (isLost) throw new Error('mất liên lạc');
+      return { kind: 'text', parts: 0, length: 0, results: null } as never;
+    },
+  });
+  const wanted = { view: { id: 'thử lại', contentType: '', jsonFirst: false }, xpath: null };
+  const { result } = renderHook(() => useBody(wanted));
+  await waitFor(() => expect(result.current.problem).not.toBeNull());
+  isLost = false;
+  act(() => result.current.retry());
+  await waitFor(() => expect(result.current.body).not.toBeNull());
+  expect(result.current.problem).toBeNull();
 });

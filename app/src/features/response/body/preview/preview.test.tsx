@@ -1,0 +1,51 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test } from 'vitest';
+import { fakeEngine } from '../../../../../tests/engine';
+import { EventsView } from './EventsView';
+import { hasLongNumber, OpenedValue } from './OpenedValue';
+import { TableView } from './TableView';
+
+const view = { id: 'a', contentType: '', jsonFirst: false };
+
+test('chỉ số dài nằm ngoài chuỗi mới bị coi là dễ làm tròn', () => {
+  expect(hasLongNumber('{"id":12345678901234567890}')).toBe(true);
+  expect(hasLongNumber('{"tổng":0.12345678901234567}')).toBe(true);
+  expect(hasLongNumber('{"ts":"1700000000.123456","a\\"":"12345678901234567890"}')).toBe(false);
+});
+
+test('object có số dài được thụt vào mà số còn nguyên, số trong chuỗi vẫn xem bằng cây', async () => {
+  const engine = fakeEngine({ 'text.format': () => '{\n  "id": 12345678901234567890\n}' });
+  const { rerender } = render(<OpenedValue text='{"id":12345678901234567890}' />);
+  await waitFor(() =>
+    expect(screen.getByText(/^{\s+"id": 12345678901234567890\s+}$/)).toBeVisible(),
+  );
+  rerender(<OpenedValue text='{"ts":"1700000000.123456"}' />);
+  expect(screen.getByRole('button', { name: '1 trường' })).toBeVisible();
+  expect(engine.paramsOf('text.format')).toHaveLength(1);
+});
+
+test('bảng và danh sách sự kiện đọc hỏng thì có nút thử lại', async () => {
+  let isLost = true;
+  const answer = <T,>(value: T) => {
+    if (isLost) throw new Error('mất liên lạc');
+    return value;
+  };
+  fakeEngine({
+    'response.table': () => answer({ columns: ['mã'], rows: 0, found: 0, page: [] }),
+    'response.events': () => answer({ total: 0, found: 0, kinds: [], page: [] }),
+  });
+  for (const [shown, after] of [
+    [<TableView key="bảng" view={view} />, 'Bảng này chưa có dòng nào'],
+    [<EventsView key="sự kiện" view={view} />, 'Không có sự kiện nào'],
+  ] as const) {
+    isLost = true;
+    const { unmount } = render(shown);
+    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    isLost = false;
+    await userEvent.click(retry);
+    expect(await screen.findByText(after)).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+    unmount();
+  }
+});

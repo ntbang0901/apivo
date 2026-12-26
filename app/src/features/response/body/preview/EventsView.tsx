@@ -1,9 +1,9 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
 import { Copy, Radio } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import type { EventPage, StreamEvent, ViewOf } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, errorMessage } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
 import { IconButton } from '@/ui/Button';
@@ -12,6 +12,7 @@ import { EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { SearchField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
+import { LoadFailed } from '../LoadFailed';
 import styles from './EventsView.module.css';
 import { OpenedValue } from './OpenedValue';
 import { usePages } from './pages';
@@ -28,6 +29,9 @@ export function EventsView({ view }: { view: ViewOf }) {
   const [typed, setTyped] = useState('');
   const [filter, setFilter] = useState('');
   const [chosen, setChosen] = useState<number | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const rowId = useId();
   useEffect(() => {
     const timer = setTimeout(() => setFilter(typed.trim()), TYPING);
     return () => clearTimeout(timer);
@@ -41,15 +45,16 @@ export function EventsView({ view }: { view: ViewOf }) {
       (page) => {
         if (stale) return;
         setInfo(page);
+        setProblem(null);
         setChosen(null);
         box.current?.scrollTo({ top: 0 });
       },
-      (error) => !stale && toastError(t('Chưa đọc được các sự kiện'), error),
+      (error) => !stale && setProblem(errorMessage(error)),
     );
     return () => {
       stale = true;
     };
-  }, [key]);
+  }, [key, attempt]);
   const pages = usePages(key, PAGE, async (from, count) => {
     const { page } = await call('response.events', { ...wanted, from, count });
     return page;
@@ -67,7 +72,10 @@ export function EventsView({ view }: { view: ViewOf }) {
   useEffect(() => {
     if (count) pages.want(firstSeen, lastSeen);
   }, [firstSeen, lastSeen, count, key]);
-  if (!info) return null;
+  const failure = problem !== null && (
+    <LoadFailed message={problem} onRetry={() => setAttempt(attempt + 1)} />
+  );
+  if (!info) return failure;
   if (!info.total) {
     return (
       <EmptyState icon={Radio} title={t('Không có sự kiện nào')}>
@@ -76,16 +84,24 @@ export function EventsView({ view }: { view: ViewOf }) {
     );
   }
   const keyDown = (event: KeyboardEvent) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    const step = {
+      ArrowDown: 1,
+      ArrowUp: -1,
+      PageDown: 10,
+      PageUp: -10,
+      Home: -count,
+      End: count,
+    }[event.key];
     if (!step || !count) return;
     event.preventDefault();
-    const next = Math.max(0, Math.min(count - 1, (chosen ?? -step) + step));
+    const next = Math.max(0, Math.min(count - 1, (chosen ?? -1) + step));
     setChosen(next);
     rows.scrollToIndex(next);
   };
   const current = chosen === null ? undefined : pages.at(chosen);
   return (
     <div className={styles.events}>
+      {failure}
       <div className={styles.bar}>
         <SearchField
           label={t('Tìm trong sự kiện')}
@@ -120,6 +136,7 @@ export function EventsView({ view }: { view: ViewOf }) {
         role="listbox"
         tabIndex={0}
         aria-label={t('Các sự kiện')}
+        aria-activedescendant={chosen === null ? undefined : `${rowId}-${chosen}`}
         className={styles.list}
         onKeyDown={keyDown}
       >
@@ -130,6 +147,7 @@ export function EventsView({ view }: { view: ViewOf }) {
               // biome-ignore lint/a11y/useKeyWithClickEvents: mũi tên do cả danh sách nhận
               <div
                 key={index}
+                id={`${rowId}-${index}`}
                 role="option"
                 tabIndex={-1}
                 aria-selected={index === chosen}

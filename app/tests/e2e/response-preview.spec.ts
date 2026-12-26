@@ -151,3 +151,38 @@ test('response 30 MB vẫn cuộn, tìm được và gõ phím không trễ', as
   );
   expect(stalled).toBeLessThan(200);
 });
+
+test('bảng và sự kiện dùng được bằng bàn phím, CSV chỉ có tiêu đề nói rõ là chưa có dòng', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await get(page, `${server.url}/orders.csv?rows=5000`);
+  const grid = page.getByRole('grid', { name: 'Bảng' });
+  await grid.focus();
+  await page.keyboard.press('End');
+  // Mở ngay khi trang chứa dòng cuối có thể chưa về.
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'mã' }).getByText('DH5000')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(grid).toBeFocused();
+  await expect(page.getByRole('gridcell', { selected: true })).toHaveText('DH5000');
+  // Không để test ghi đè bộ nhớ tạm của người đang dùng máy.
+  const copied = await page.evaluateHandle(() => {
+    const texts: string[] = [];
+    navigator.clipboard.writeText = async (text) => void texts.push(text);
+    return texts;
+  });
+  await page.keyboard.press('Meta+Shift+c');
+  await expect.poll(() => copied.jsonValue()).toEqual([expect.stringMatching(/^DH5000\t/)]);
+
+  await get(page, `${server.url}/events`);
+  await page.getByRole('listbox', { name: 'Các sự kiện' }).filter({ visible: true }).focus();
+  await page.keyboard.press('End');
+  await expect(page.getByRole('region', { name: 'Chi tiết sự kiện' })).toContainText('[DONE]');
+  await page.keyboard.press('Home');
+  await expect(page.getByRole('region', { name: 'Chi tiết sự kiện' })).toContainText('Xin');
+
+  await get(page, `${server.url}/empty.csv`);
+  await expect(page.getByText('Bảng này chưa có dòng nào')).toBeVisible();
+});

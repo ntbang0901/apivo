@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TableRow, ViewOf } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { toastError } from '@/ui/toast';
 import { usePages } from './pages';
@@ -14,7 +14,7 @@ interface Info {
   columns: string[];
   rows: number;
   found: number;
-  /** Vài dòng đầu, để đoán bề ngang của từng cột. */
+  /** Vài dòng đầu khi chưa lọc, để đoán bề ngang của từng cột. */
   sample: TableRow[];
 }
 
@@ -25,6 +25,8 @@ export function useTable(view: ViewOf, filter: string, onReload: () => void) {
   const [info, setInfo] = useState<Info | null>(null);
   const [isTable, setIsTable] = useState(true);
   const [sort, setSort] = useState<Sort | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const reloaded = useRef(onReload);
   reloaded.current = onReload;
 
@@ -42,15 +44,16 @@ export function useTable(view: ViewOf, filter: string, onReload: () => void) {
       (page) => {
         if (stale) return;
         setIsTable(page !== null);
-        if (page) setInfo({ ...page, sample: page.page });
+        setProblem(null);
+        if (page) setInfo((old) => ({ ...page, sample: old?.sample ?? page.page }));
         reloaded.current();
       },
-      (error) => !stale && toastError(t('Chưa đọc được bảng'), error),
+      (error) => !stale && setProblem(errorMessage(error)),
     );
     return () => {
       stale = true;
     };
-  }, [key]);
+  }, [key, attempt]);
   const pages = usePages(key, PAGE, async (from, count) => {
     const page = await call('response.table', { ...order, from, count });
     return page?.page ?? [];
@@ -58,9 +61,12 @@ export function useTable(view: ViewOf, filter: string, onReload: () => void) {
 
   /** Cả dòng với giá trị đầy đủ, vì trên bảng mỗi ô chỉ có phần đầu. */
   const readRow = async (index: number): Promise<string[] | null> => {
-    const row = pages.at(index);
-    if (!row) return null;
     try {
+      // Dòng ở xa vừa được cuộn tới bằng phím thì trang của nó có thể chưa về.
+      const row =
+        pages.at(index) ??
+        (await call('response.table', { ...order, from: index, count: 1 }))?.page[0];
+      if (!row) return null;
       return await call('response.row', { view, index: row.index });
     } catch (error) {
       toastError(t('Chưa đọc được dòng này'), error);
@@ -73,5 +79,6 @@ export function useTable(view: ViewOf, filter: string, onReload: () => void) {
       if (old?.column !== column) return { column, descending: false };
       return old.descending ? null : { column, descending: true };
     });
-  return { info, isTable, sort, turn, key, pages, readRow };
+  const retry = () => setAttempt((old) => old + 1);
+  return { info, isTable, problem, retry, sort, turn, key, pages, readRow };
 }
