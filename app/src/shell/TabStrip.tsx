@@ -16,19 +16,27 @@ function touchPane({ target }: Event): void {
   setTimeout(followFocus);
 }
 
+function showSelected(area: Element | null): void {
+  for (const tab of area?.querySelectorAll('[data-tab-selected]') ?? []) {
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
 /** Những gì hàng tab cần thêm mà thư viện không tự làm. */
 export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> }) {
   const model = useTabs((state) => state.model);
   // biome-ignore lint/correctness/useExhaustiveDependencies: hàng tab đổi mỗi khi `model` đổi
   useEffect(() => {
+    // Hàng tab hẹp lại thì tab đang xem có thể trôi khỏi chỗ nhìn thấy.
+    const observer = new ResizeObserver(() => showSelected(area.current));
     const lists = area.current?.querySelectorAll('[data-tab-list]') ?? [];
     lists.forEach((list, index) => {
       const name = t('Các tab, khung {number}', { number: index + 1 });
       list.setAttribute('aria-label', lists.length > 1 ? name : t('Các tab'));
+      observer.observe(list);
     });
-    for (const tab of area.current?.querySelectorAll('[data-tab-selected]') ?? []) {
-      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
+    showSelected(area.current);
+    return () => observer.disconnect();
   }, [area, model]);
   useEffect(() => {
     const box = area.current;

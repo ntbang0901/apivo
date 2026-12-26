@@ -40,7 +40,7 @@ export function TabHandle({ tab, handle }: Props) {
 function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>) {
   const Label = labelOf(tab);
   return (
-    <Tooltip content={<About tab={tab} />}>
+    <Tooltip content={<About tab={tab} />} hoverOnly>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: `handle` mang theo role="tab" và bàn phím */}
       <div
         {...menu}

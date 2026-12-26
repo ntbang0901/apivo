@@ -7,16 +7,22 @@ interface Props {
   content: ReactNode;
   shortcut?: string | undefined;
   side?: 'top' | 'bottom' | 'left' | 'right';
+  /** Chỉ hiện khi rê chuột, cho nơi mà con trỏ bàn phím tới rồi thì người dùng nhìn sang chỗ khác. */
+  hoverOnly?: boolean;
   children: ReactElement;
 }
 
 export const TooltipProvider = Base.Provider;
 
 /** Gắn vào chính phần tử con, không thêm thẻ bọc. */
-export function Tooltip({ content, shortcut, side = 'bottom', children }: Props) {
+export function Tooltip({ content, shortcut, side = 'bottom', hoverOnly, children }: Props) {
   if (!content) return children;
   return (
-    <Base.Root>
+    <Base.Root
+      onOpenChange={(_, details) => {
+        if (hoverOnly && details.reason === 'trigger-focus') details.cancel();
+      }}
+    >
       <Base.Trigger render={children as ReactElement<Record<string, unknown>>} />
       <Base.Portal>
         <Base.Positioner side={side} sideOffset={6} className={styles.positioner}>

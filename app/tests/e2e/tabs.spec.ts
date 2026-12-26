@@ -155,3 +155,27 @@ test('không hỏi khi đóng thì giữ bản nháp, mở lại tab là thấy 
   await page.keyboard.press('Meta+Shift+t');
   await expect(selected(page)).toHaveText(/dang-do/);
 });
+
+test('tab đang xem luôn trong tầm mắt, tên dài không che cả cửa sổ', async ({
+  openApp,
+  workspace,
+}) => {
+  const names = Array.from({ length: 14 }, (_, index) => `Trang ${index + 10}`);
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Dài') });
+  const url = `https://a.test/?q=${'x'.repeat(6000)}`;
+  const long = blankRequest({ name: 'Rất dài', url });
+  await workspace.add({ kind: 'request', ...long }, { parent: collection });
+  const page = await openMany(workspace, openApp, names);
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect(selected(page)).toBeInViewport({ ratio: 0.9 });
+
+  await row(page, 'Dài').click();
+  await row(page, 'Rất dài').click();
+  await selected(page).focus();
+  await page.waitForTimeout(700);
+  const about = page.getByText(/^GET https:\/\/a\.test/).filter({ visible: true });
+  await expect(about).toHaveCount(0);
+  await selected(page).hover();
+  await expect(about).toBeVisible();
+  expect((await about.boundingBox())?.height).toBeLessThan(90);
+});

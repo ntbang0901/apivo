@@ -16,6 +16,15 @@
   overflow-wrap: anywhere;
 }
 
+/* URL có thể dài cả nghìn chữ, mà tooltip thì không cuộn được. */
+.full,
+.line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .full {
   font-weight: 600;
 }
