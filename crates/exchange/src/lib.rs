@@ -28,6 +28,7 @@ pub use dotenv::{DOTENV, looks_secret};
 pub use format::{Alone, Beside, Format, Source, Unreadable};
 pub use jmeter::{LoadPlan, ThreadGroupKind, load_plans};
 pub use legacy::address::{Addresses, Endpoint};
+pub use legacy::report::check_scripts;
 pub use option::{Chosen, OptionKind, OptionSpec};
 pub use own_syntax::own_syntax;
 pub use text::{decode, top_keys};

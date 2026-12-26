@@ -18,7 +18,7 @@ use super::{
 };
 use crate::{
     Beside, Bundle, DataFile,
-    legacy::{address::Addresses, script::Script, secrets, variables::Variables},
+    legacy::{address::Addresses, report, script::Script, secrets, variables::Variables},
 };
 
 pub struct Converter<'a> {
@@ -370,6 +370,7 @@ impl<'a> Converter<'a> {
         for text in self.found.notes {
             bundle.note("", text);
         }
+        report::add(&mut bundle, &self.variables);
         bundle
     }
 }

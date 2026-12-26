@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     Beside, Bundle, DataFile,
-    legacy::{address::Addresses, secrets, variables::Variables},
+    legacy::{address::Addresses, report, secrets, variables::Variables},
     xml::Element,
 };
 
@@ -191,6 +191,7 @@ impl Converter<'_> {
         for (place, text) in self.notes {
             bundle.note(place, text);
         }
+        report::add(&mut bundle, &self.variables);
         bundle
     }
 }

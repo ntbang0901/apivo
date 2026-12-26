@@ -5,6 +5,9 @@ pub mod check;
 #[cfg(test)]
 mod fuzz;
 pub mod paths;
+pub mod report;
+#[cfg(test)]
+mod report_tests;
 #[cfg(test)]
 pub(crate) mod run_tests;
 pub mod script;
