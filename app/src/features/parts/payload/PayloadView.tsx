@@ -35,13 +35,15 @@ interface Props {
 
 /** Đọc một tin nhắn: đổi kiểu xem, xuống dòng, tìm, gập khối, chép, lưu ra file. */
 export function PayloadView({ kind, text, size, cut = false, onMore, onSave }: Props) {
-  const [chosen, setChosen] = useState<PayloadKind | null>(null);
+  const [chosen, setChosen] = useState<{ kind: PayloadKind; forBytes: boolean } | null>(null);
   const [isPage, setPage] = useState(false);
   const [wrap, setWrap] = useMemory('payload wrap', true, 'app');
   const indent = indentOf(useSettings((settings) => settings.editor));
   const view = useRef<EditorView | null>(null);
-  // Byte xem như chữ thì ra toàn ký tự lạ, nên tin nhị phân mới bắt đầu lại ở kiểu của nó.
-  const shownAs = !chosen || (isBinary(kind) && !isBinary(chosen)) ? kind : chosen;
+  // Byte xem như chữ thường ra toàn ký tự lạ, nên kiểu chữ chọn ở tin chữ không theo sang tin nhị
+  // phân. Chọn ngay ở tin nhị phân thì là người dùng muốn vậy.
+  const fits = chosen && (isBinary(chosen.kind) || !isBinary(kind) || chosen.forBytes);
+  const shownAs = fits ? chosen.kind : kind;
   const raw = viewedAs(kind, text, shownAs);
   const format = !cut && (shownAs === 'json' || shownAs === 'xml') ? shownAs : null;
   const laidOut = useLoaded(format && `${format}\n${indent}\n${raw}`, () =>
@@ -58,7 +60,7 @@ export function PayloadView({ kind, text, size, cut = false, onMore, onSave }: P
           label={t('Kiểu xem')}
           value={shownAs}
           options={payloadOptions(KINDS)}
-          onChange={setChosen}
+          onChange={(next) => setChosen({ kind: next, forBytes: isBinary(kind) })}
         />
         <span className={styles.size}>{formatBytes(size)}</span>
         <div className={styles.end}>
@@ -121,7 +123,7 @@ export function PayloadView({ kind, text, size, cut = false, onMore, onSave }: P
         </Banner>
       )}
       {isShowingPage ? (
-        <iframe title={t('Trang trong tin')} srcDoc={text} sandbox="" className={styles.page} />
+        <iframe title={t('Trang trong tin')} srcDoc={raw} sandbox="" className={styles.page} />
       ) : (
         <CodeEditor
           ref={view}

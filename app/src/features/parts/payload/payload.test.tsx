@@ -95,3 +95,23 @@ it('JSON sai thì nói chỗ sai mà vẫn để gửi, hex sai thì chưa gửi
   expect(await screen.findByText(/Chưa gửi được/)).toHaveTextContent('“x”');
   expect(engine.paramsOf('text.encode')).toContainEqual({ kind: 'hex', text: '{' });
 });
+
+it('tin nhị phân đọc được như chữ khi chọn vậy, kiểu chọn ở tin chữ thì không theo sang', async () => {
+  fillWorld();
+  fakeEngine();
+  const choose = async (name: string) => {
+    await userEvent.click(screen.getByRole('combobox', { name: 'Kiểu xem' }));
+    await userEvent.click(await screen.findByRole('option', { name }));
+  };
+  const { rerender } = render(<PayloadView kind="hex" text="63 68 c3 a0 6f" size={5} />);
+  await choose('Chữ');
+  await waitFor(() => expect(shown()).toContain('chào'));
+  await choose('HTML');
+  await userEvent.click(screen.getByRole('button', { name: 'Xem trang' }));
+  expect(screen.getByTitle('Trang trong tin')).toHaveAttribute('srcdoc', 'chào');
+
+  rerender(<PayloadView kind="text" text="một" size={4} />);
+  await choose('Chữ');
+  rerender(<PayloadView kind="hex" text="ff 00" size={2} />);
+  await waitFor(() => expect(shown()).toContain('ff 00'));
+});
