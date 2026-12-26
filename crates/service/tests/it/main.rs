@@ -21,6 +21,7 @@ mod git_paths;
 mod history;
 mod import;
 mod import_apps;
+mod import_legacy;
 mod import_repo;
 mod import_spec;
 mod item_kinds;

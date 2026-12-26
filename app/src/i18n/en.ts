@@ -284,8 +284,8 @@ export const en: Dictionary = {
   'Collection giữ các request của một API, dùng chung địa chỉ và cách xác thực.':
     'A collection holds the requests of one API, sharing an address and authorization.',
   'Đưa dữ liệu cũ vào': 'Bring in what you have',
-  'Đọc file từ Postman, Insomnia, OpenAPI và lệnh curl.':
-    'Reads files from Postman, Insomnia and OpenAPI, and curl commands.',
+  'Đọc file từ Postman, Insomnia, SoapUI, OpenAPI, WSDL và lệnh curl.':
+    'Reads files from Postman, Insomnia, SoapUI, OpenAPI and WSDL, and curl commands.',
   'Học qua ví dụ': 'Learn from examples',
   'Tạo một workspace có sẵn bảy bài ngắn, gửi được ngay.':
     'Creates a workspace with seven short lessons, ready to send.',

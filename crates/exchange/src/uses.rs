@@ -6,7 +6,7 @@ use s1post_dynamic::expression::uses_of;
 
 /// Script chỉ gọi được biến của một loại nơi chứa bằng những đối tượng này.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct Scopes {
+pub struct Scopes {
     pub environment: bool,
     pub collection: bool,
     pub globals: bool,
@@ -14,7 +14,7 @@ pub(super) struct Scopes {
 
 /// Một chỗ gọi biến, và cách viết tên mới vào đó.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Use {
+pub struct Use {
     pub range: Range<usize>,
     form: Form,
 }
@@ -50,7 +50,7 @@ impl Use {
 }
 
 /// Mọi `{{tên}}`, kể cả tên nằm trong một biểu thức như `{{tên | base64}}`.
-pub(super) fn in_template(text: &str, name: &str) -> Vec<Use> {
+pub fn in_template(text: &str, name: &str) -> Vec<Use> {
     let mut found = vec![];
     for token in s1post_model::variable_names(text) {
         let start = token.as_ptr() as usize - text.as_ptr() as usize;
@@ -64,7 +64,7 @@ pub(super) fn in_template(text: &str, name: &str) -> Vec<Use> {
 
 /// Những gì thấy trong một script.
 #[derive(Debug, Default)]
-pub(super) struct InScript {
+pub struct InScript {
     pub uses: Vec<Use>,
     /// Có chỗ gọi biến bằng tên chỉ biết lúc chạy, như `pm.environment.get(ten)`.
     pub unsure: bool,
@@ -82,7 +82,7 @@ const OLD_GLOBALS: [&str; 3] = [
     "clearGlobalVariable",
 ];
 
-pub(super) fn in_script(text: &str, name: &str, scopes: Scopes) -> InScript {
+pub fn in_script(text: &str, name: &str, scopes: Scopes) -> InScript {
     let mut found = InScript {
         uses: in_template(text, name),
         unsure: false,
@@ -230,7 +230,7 @@ fn is_identifier(name: &str) -> bool {
 }
 
 /// Chữ sau khi viết tên mới vào mọi chỗ gọi.
-pub(super) fn renamed(text: &str, uses: &[Use], name: &str) -> String {
+pub fn renamed(text: &str, uses: &[Use], name: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
     for one in uses {

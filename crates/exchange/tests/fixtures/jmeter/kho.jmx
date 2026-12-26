@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6">
+<hashTree>
+<TestPlan testclass="TestPlan" testname="Kho hàng 📦">
+  <stringProp name="TestPlan.comments">Đặt hàng rồi xem lại.</stringProp>
+  <elementProp name="TestPlan.user_defined_variables" elementType="Arguments"><collectionProp name="Arguments.arguments">
+    <elementProp name="sku" elementType="Argument"><stringProp name="Argument.name">sku</stringProp><stringProp name="Argument.value">A-1</stringProp></elementProp>
+    <elementProp name="password" elementType="Argument"><stringProp name="Argument.name">password</stringProp><stringProp name="Argument.value">Mật-khẩu-1</stringProp></elementProp>
+  </collectionProp></elementProp>
+</TestPlan>
+<hashTree>
+<ConfigTestElement testclass="ConfigTestElement" testname="Mặc định" guiclass="HttpDefaultsGui"><elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"></collectionProp></elementProp><stringProp name="HTTPSampler.domain">shop.test</stringProp><stringProp name="HTTPSampler.port">8088</stringProp><stringProp name="HTTPSampler.protocol">http</stringProp></ConfigTestElement>
+<hashTree></hashTree>
+
+<HeaderManager testclass="HeaderManager" testname="Header chung"><collectionProp name="HeaderManager.headers"><elementProp name="" elementType="Header"><stringProp name="Header.name">X-Kho</stringProp><stringProp name="Header.value">Hà Nội</stringProp></elementProp><elementProp name="" elementType="Header"><stringProp name="Header.name">Accept</stringProp><stringProp name="Header.value">*/*</stringProp></elementProp></collectionProp></HeaderManager>
+<hashTree></hashTree>
+
+<ResultCollector testclass="ResultCollector" testname="View Results Tree"></ResultCollector>
+<hashTree></hashTree>
+
+<ThreadGroup testclass="ThreadGroup" testname="Người mua"><stringProp name="ThreadGroup.num_threads">${__P(users,5)}</stringProp><stringProp name="ThreadGroup.ramp_time">10</stringProp><elementProp name="ThreadGroup.main_controller" elementType="LoopController"><boolProp name="LoopController.continue_forever">false</boolProp><stringProp name="LoopController.loops">3</stringProp></elementProp></ThreadGroup>
+<hashTree><CSVDataSet testclass="CSVDataSet" testname="Danh sách"><stringProp name="filename">/home/ai/do/khach.csv</stringProp><stringProp name="variableNames">khach,token</stringProp><stringProp name="delimiter">,</stringProp><boolProp name="ignoreFirstLine">false</boolProp></CSVDataSet>
+<hashTree></hashTree>
+<HTTPSamplerProxy testclass="HTTPSamplerProxy" testname="Đăng nhập"><stringProp name="HTTPSampler.method">POST</stringProp><stringProp name="HTTPSampler.path">/login</stringProp><boolProp name="HTTPSampler.postBodyRaw">true</boolProp><elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"><elementProp name="" elementType="HTTPArgument"><boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.name"></stringProp><stringProp name="Argument.value">{"user":"an","password":"${password}","at":"${__time()}"}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp></collectionProp></elementProp><stringProp name="TestPlan.comments">Lấy token</stringProp></HTTPSamplerProxy>
+<hashTree><JSONPostProcessor testclass="JSONPostProcessor" testname="Lấy token"><stringProp name="JSONPostProcessor.referenceNames">token</stringProp><stringProp name="JSONPostProcessor.jsonPathExprs">$.token</stringProp><stringProp name="JSONPostProcessor.match_numbers">1</stringProp><stringProp name="JSONPostProcessor.defaultValues">KHÔNG_CÓ</stringProp></JSONPostProcessor>
+<hashTree></hashTree>
+<ResponseAssertion testclass="ResponseAssertion" testname="Mã 200"><collectionProp name="Asserion.test_strings"><stringProp name="49586">200</stringProp></collectionProp><stringProp name="Assertion.test_field">Assertion.response_code</stringProp><intProp name="Assertion.test_type">8</intProp></ResponseAssertion>
+<hashTree></hashTree>
+</hashTree>
+<TransactionController testclass="TransactionController" testname="Đơn hàng"></TransactionController>
+<hashTree><HeaderManager testclass="HeaderManager" testname="Header đơn"><collectionProp name="HeaderManager.headers"><elementProp name="" elementType="Header"><stringProp name="Header.name">Authorization</stringProp><stringProp name="Header.value">Bearer ${token}</stringProp></elementProp><elementProp name="" elementType="Header"><stringProp name="Header.name">accept</stringProp><stringProp name="Header.value">application/json</stringProp></elementProp></collectionProp></HeaderManager>
+<hashTree></hashTree>
+<JSONPathAssertion testclass="JSONPathAssertion" testname="Trạng thái"><stringProp name="JSON_PATH">$.status</stringProp><stringProp name="EXPECTED_VALUE">mới|đã nhận</stringProp><boolProp name="JSONVALIDATION">true</boolProp></JSONPathAssertion>
+<hashTree></hashTree>
+<DurationAssertion testclass="DurationAssertion" testname="Nhanh"><stringProp name="DurationAssertion.duration">5000</stringProp></DurationAssertion>
+<hashTree></hashTree>
+<HTTPSamplerProxy testclass="HTTPSamplerProxy" testname="Tạo đơn"><stringProp name="HTTPSampler.method">POST</stringProp><stringProp name="HTTPSampler.path">/orders</stringProp><elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"><elementProp name="sku" elementType="HTTPArgument"><boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.name">sku</stringProp><stringProp name="Argument.value">${sku}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="ghi chú" elementType="HTTPArgument"><boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.name">ghi chú</stringProp><stringProp name="Argument.value">a&amp;b</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp></collectionProp></elementProp></HTTPSamplerProxy>
+<hashTree><RegexExtractor testclass="RegexExtractor" testname="Mã đơn"><stringProp name="RegexExtractor.refname">orderId</stringProp><stringProp name="RegexExtractor.regex">"orderId":\s*(\d+)</stringProp><stringProp name="RegexExtractor.template">$1$</stringProp><stringProp name="RegexExtractor.match_number">1</stringProp><stringProp name="RegexExtractor.default">0</stringProp></RegexExtractor>
+<hashTree></hashTree>
+<BoundaryExtractor testclass="BoundaryExtractor" testname="Mã khách"><stringProp name="BoundaryExtractor.refname">customer</stringProp><stringProp name="BoundaryExtractor.lboundary">"customer":"</stringProp><stringProp name="BoundaryExtractor.rboundary">"</stringProp><stringProp name="BoundaryExtractor.default">?</stringProp><stringProp name="BoundaryExtractor.match_number">1</stringProp></BoundaryExtractor>
+<hashTree></hashTree>
+</hashTree>
+<HTTPSamplerProxy testclass="HTTPSamplerProxy" testname="Xem đơn"><stringProp name="HTTPSampler.method">GET</stringProp><stringProp name="HTTPSampler.path">/orders/${orderId}</stringProp><elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"><elementProp name="khach" elementType="HTTPArgument"><boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.name">khach</stringProp><stringProp name="Argument.value">${customer}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="n" elementType="HTTPArgument"><boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.name">n</stringProp><stringProp name="Argument.value">${__Random(1,9)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp></collectionProp></elementProp></HTTPSamplerProxy>
+<hashTree><JSR223PostProcessor testclass="JSR223PostProcessor" testname="JS"><stringProp name="scriptLanguage">javascript</stringProp><stringProp name="script">vars.put('seen', prev.getResponseCode());</stringProp></JSR223PostProcessor>
+<hashTree></hashTree>
+<JSR223PostProcessor testclass="JSR223PostProcessor" testname="Groovy"><stringProp name="scriptLanguage">groovy</stringProp><stringProp name="script">vars.put("a", ctx.getThreadNum().toString())</stringProp></JSR223PostProcessor>
+<hashTree></hashTree>
+</hashTree>
+</hashTree>
+<ConstantTimer testclass="ConstantTimer" testname="Nghỉ"><stringProp name="ConstantTimer.delay">300</stringProp></ConstantTimer>
+<hashTree></hashTree>
+<HTTPSamplerProxy testclass="HTTPSamplerProxy" testname="Đã tắt" enabled="false"><stringProp name="HTTPSampler.method">GET</stringProp><stringProp name="HTTPSampler.path">/off</stringProp><elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"></collectionProp></elementProp></HTTPSamplerProxy>
+<hashTree></hashTree>
+<JDBCSampler testclass="JDBCSampler" testname="Câu SQL"></JDBCSampler>
+<hashTree></hashTree>
+</hashTree>
+
+<SetupThreadGroup testclass="SetupThreadGroup" testname="Chuẩn bị"><stringProp name="ThreadGroup.num_threads">1</stringProp><elementProp name="ThreadGroup.main_controller" elementType="LoopController"><stringProp name="LoopController.loops">1</stringProp></elementProp></SetupThreadGroup>
+<hashTree><HTTPSamplerProxy testclass="HTTPSamplerProxy" testname="Kiểm tra"><stringProp name="HTTPSampler.method">GET</stringProp><stringProp name="HTTPSampler.path">/health</stringProp><elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"></collectionProp></elementProp></HTTPSamplerProxy>
+<hashTree></hashTree>
+</hashTree>
+
+</hashTree>
+</hashTree>
+</jmeterTestPlan>

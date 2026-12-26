@@ -1,13 +1,11 @@
 //! Những chỗ sẽ đổi trong một phần tử, và nội dung của nó sau khi đổi.
 
+use s1post_exchange::uses::{self, Scopes, Use};
 use s1post_store::Doc;
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{
-    reach::Spot,
-    text::{self, Scopes, Use},
-};
+use super::reach::Spot;
 use crate::{
     ApiError,
     domain::search::{
@@ -79,11 +77,11 @@ pub(super) fn look(doc: &Doc, spot: &Spot, name: &str, to: Option<&str>, scopes:
             }
             _ if !spot.sees => return,
             Place::Scripts => {
-                let inside = text::in_script(text, name, scopes);
+                let inside = uses::in_script(text, name, scopes);
                 found.unsure |= inside.unsure;
                 inside.uses
             }
-            _ => text::in_template(text, name),
+            _ => uses::in_template(text, name),
         };
         if uses.is_empty() {
             return;
@@ -122,7 +120,7 @@ pub(super) fn look(doc: &Doc, spot: &Spot, name: &str, to: Option<&str>, scopes:
             },
         }));
         if let Some(to) = to {
-            found.texts.push((pointer, text::renamed(text, &uses, to)));
+            found.texts.push((pointer, uses::renamed(text, &uses, to)));
         }
     });
     found

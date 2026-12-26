@@ -371,7 +371,7 @@ async fn a_token_from_a_file_is_not_replaced_by_the_one_of_an_environment() {
         "kind": "environment", "name": "Của tôi",
         "variables": [
             { "name": "token", "value": "cua-toi-4471" }, { "name": "apiKey", "value": "khoa-toi-4471" },
-            { "name": "oauth_token", "value": "oauth-toi-4471" },
+            { "name": "oauth_token", "value": "oauth-toi-4471" }, { "name": "password", "value": "mat-khau-toi" },
         ],
     });
     let mine = bench.add(None, mine).await;
@@ -407,6 +407,26 @@ async fn a_token_from_a_file_is_not_replaced_by_the_one_of_an_environment() {
             "type": "oauth2", "oauth2": [{ "key": "accessToken", "value": token }],
         } } }],
     });
+    let soapui = format!(
+        r#"<con:soapui-project name="SoapUI" xmlns:con="http://eviware.com/soapui/config">
+<con:testSuite name="S"><con:testCase name="C"><con:testStep type="httprequest" name="Xem"><con:config method="GET">
+<con:settings><con:setting id="WsdlRequest@request-headers">&lt;entry key="Authorization" value="Bearer {token}"/></con:setting></con:settings>
+<con:endpoint>{url}</con:endpoint></con:config></con:testStep></con:testCase></con:testSuite></con:soapui-project>"#
+    );
+    let jmeter = format!(
+        r#"<jmeterTestPlan><hashTree><TestPlan testname="JMeter"/><hashTree><ThreadGroup testname="G"/><hashTree>
+<HTTPSamplerProxy testname="Xem"><stringProp name="HTTPSampler.path">{url}</stringProp></HTTPSamplerProxy><hashTree>
+<HeaderManager><collectionProp name="HeaderManager.headers"><elementProp name="" elementType="Header">
+<stringProp name="Header.name">Authorization</stringProp><stringProp name="Header.value">Bearer {token}</stringProp>
+</elementProp></collectionProp></HeaderManager><hashTree/></hashTree></hashTree></hashTree></hashTree></jmeterTestPlan>"#
+    );
+    let login = url.replace("http://", &format!("http://an:{token}@"));
+    let wadl = format!(
+        r#"<application xmlns="http://wadl.dev.java.net/2009/02"><resources base="{login}">
+<resource path="don"><method name="GET"/></resource></resources></application>"#
+    );
+    let wsdl = include_str!("../../../spec/tests/fixtures/wsdl/rpc.wsdl")
+        .replace("REPLACE_WITH_URL", &login);
     for (name, content) in [
         (
             "a.http",
@@ -417,6 +437,10 @@ async fn a_token_from_a_file_is_not_replaced_by_the_one_of_an_environment() {
         ("insomnia.json", insomnia.to_string()),
         ("thunder.json", thunder.to_string()),
         ("postman.json", postman.to_string()),
+        ("soapui.xml", soapui),
+        ("jmeter.jmx", jmeter),
+        ("a.wadl", wadl),
+        ("a.wsdl", wsdl),
     ] {
         let path = put(&bench, name, content);
         let plan = read(&bench, json!([{ "type": "path", "path": path }])).await;
@@ -433,7 +457,10 @@ async fn a_token_from_a_file_is_not_replaced_by_the_one_of_an_environment() {
             .send(json!({ "item": item, "doc": doc, "environment": mine }))
             .await;
         let sent = server.requests().pop().unwrap();
-        let expected = format!("Bearer {token}");
+        let expected = match name {
+            "a.wadl" | "a.wsdl" => format!("Basic {}", STANDARD.encode(format!("an:{token}"))),
+            _ => format!("Bearer {token}"),
+        };
         assert_eq!(sent.header("authorization"), Some(&*expected), "{name}");
     }
 }

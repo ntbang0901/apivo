@@ -1,7 +1,6 @@
 //! Đổi tên một biến ở nơi khai báo và mọi chỗ đang dùng nó, như một việc: xong hết hoặc không đổi gì.
 
 mod reach;
-mod text;
 mod undo;
 mod values;
 mod work;

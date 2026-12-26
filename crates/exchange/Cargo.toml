@@ -8,8 +8,11 @@ description = "Đổi dữ liệu của app khác và của các ngôn ngữ l�
 
 [dependencies]
 base64.workspace = true
+encoding_rs.workspace = true
 percent-encoding.workspace = true
 quick-xml.workspace = true
+rand = { version = "0.10", default-features = false, features = ["thread_rng"] }
+rquickjs.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true
 s1post-model.workspace = true

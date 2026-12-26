@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
+use s1post_exchange::uses::Scopes;
 use s1post_store::{Doc, GLOBALS, Kind, StoreError, VariableDoc, Workspace};
 
-use super::text::Scopes;
 use crate::values::Layer;
 
 /// Bản đang sửa thay cho bản trong file.

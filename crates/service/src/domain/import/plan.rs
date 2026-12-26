@@ -23,7 +23,7 @@ pub(super) struct Plan {
     pub rows: Vec<Arc<Row>>,
     /// File trong thư mục mà không định dạng nào nhận.
     pub ignored: Vec<String>,
-    /// Tên biến của mọi môi trường trong workspace và trong chính lần nhập này.
+    /// Tên biến của mọi môi trường đang có trong workspace.
     environment_variables: BTreeSet<String>,
 }
 
@@ -63,9 +63,14 @@ impl Row {
         bundle.map_or(&[], |bundle| &bundle.environments)
     }
 
-    /// Collection giữ một bí mật dưới một trong các tên này.
-    fn hides_under(&self, names: &BTreeSet<String>) -> bool {
-        let is_known = |one: &VariableDoc| one.secret && names.contains(&one.name);
+    fn environment_variables(&self) -> impl Iterator<Item = &str> {
+        let variables = self.environments().iter().flat_map(|doc| &doc.variables);
+        variables.map(|one| &*one.name)
+    }
+
+    /// Collection có một biến bí mật mang tên như vậy.
+    fn hides_under(&self, is_taken: impl Fn(&str) -> bool) -> bool {
+        let is_known = |one: &VariableDoc| one.secret && is_taken(&one.name);
         let bundle = self.outcome.as_ref().ok();
         let collections = bundle.into_iter().flat_map(|bundle| &bundle.collections);
         collections.into_iter().any(|tree| match tree.doc.as_ref() {
@@ -122,30 +127,47 @@ impl Plan {
     /// Môi trường có thể nằm ở file khác của cùng lần nhập, nên đọc hết mới biết đủ tên. Dòng nào lỡ đặt tên
     /// cho bí mật trùng với một biến môi trường thì đọc lại, kẻo giá trị của môi trường được gửi thay nó.
     fn avoid_environments(&mut self, stop: &Stop) -> Result<(), ApiError> {
-        let docs = self.rows.iter().flat_map(|row| row.environments());
-        let names = docs.flat_map(|doc| &doc.variables).map(|one| &one.name);
-        let found: BTreeSet<String> = names
-            .filter(|name| !self.environment_variables.contains(*name))
-            .cloned()
-            .collect();
-        self.environment_variables.extend(found.iter().cloned());
-        for row in &mut self.rows {
+        // Mỗi tên biến môi trường nằm ở bao nhiêu dòng.
+        let mut holders: HashMap<String, usize> = HashMap::new();
+        for row in &self.rows {
+            for name in row.environment_variables().collect::<HashSet<_>>() {
+                *holders.entry(name.to_owned()).or_default() += 1;
+            }
+        }
+        for index in 0..self.rows.len() {
             if stop.is_stopped() {
                 return Err(ApiError::refused("đã hủy"));
             }
-            if !row.hides_under(&found) {
+            let row = &self.rows[index];
+            let own: HashSet<&str> = row.environment_variables().collect();
+            let is_elsewhere = |name: &str| {
+                let count = holders.get(name).copied().unwrap_or_default();
+                count > usize::from(own.contains(name))
+                    && !self.environment_variables.contains(name)
+            };
+            if !row.hides_under(is_elsewhere) {
                 continue;
             }
             let (Some(origin), Some(format)) = (row.origin.clone(), row.format) else {
                 continue;
             };
             let chosen = Some((format, row.options.clone()));
-            let again = read_file(row.id.clone(), origin, chosen, &self.environment_variables);
+            let names = self.names_around(&row.id);
+            let again = read_file(row.id.clone(), origin, chosen, &names);
             if let Some((again, _)) = again {
-                *row = Arc::new(again);
+                self.rows[index] = Arc::new(again);
             }
         }
         Ok(())
+    }
+
+    /// Tên các biến môi trường có thể đè lên biến của dòng `id`: của workspace và của những dòng khác.
+    /// Môi trường nằm cùng file thì bộ đọc file đó tự biết, vì có loại file cố ý để môi trường đè lên.
+    fn names_around(&self, id: &str) -> BTreeSet<String> {
+        let others = self.rows.iter().filter(|row| row.id != id);
+        let names = others.flat_map(|row| row.environment_variables());
+        let known = self.environment_variables.iter().cloned();
+        known.chain(names.map(str::to_owned)).collect()
     }
 
     fn read_set(
@@ -254,7 +276,7 @@ impl Plan {
             return Err(gone());
         };
         let chosen = Some((format, options));
-        let row = read_file(old.id.clone(), origin, chosen, &self.environment_variables);
+        let row = read_file(old.id.clone(), origin, chosen, &self.names_around(file));
         row.map(|(row, _)| row).ok_or_else(gone)
     }
 

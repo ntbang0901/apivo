@@ -1,5 +1,7 @@
 //! Mọi thay đổi của một lần nhập đi qua đây, để hỏng giữa chừng hay hoàn tác đều về lại như cũ.
 
+mod data;
+
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
@@ -7,7 +9,7 @@ use std::{
 };
 
 use s1post_local::{ChangeKind, EnvFile, SecretInfo};
-use s1post_store::{Doc, Place, Removed, Tree, VariableDoc, Workspace};
+use s1post_store::{Doc, Place, Removed, RunConfig, Tree, VariableDoc, Workspace};
 use serde_json::Value;
 
 use super::env_file::{self, Snapshot};
@@ -44,6 +46,11 @@ enum Step {
         before: Vec<VariableDoc>,
         after: Vec<VariableDoc>,
     },
+    /// Cách chạy đã thêm vào một collection có sẵn.
+    Runs {
+        id: String,
+        added: Vec<RunConfig>,
+    },
     Valued {
         scope: String,
         name: String,
@@ -54,6 +61,10 @@ enum Step {
         environment: String,
         before: Option<(EnvFile, Snapshot)>,
         after: (String, Snapshot),
+    },
+    Written {
+        place: PathBuf,
+        text: String,
     },
 }
 
@@ -222,6 +233,42 @@ impl Desk<'_> {
         Ok(())
     }
 
+    /// Thêm cách chạy vào một collection có sẵn. Tên đã có thì ghi thêm `from`.
+    pub fn add_runs(
+        &mut self,
+        id: &str,
+        mut added: Vec<RunConfig>,
+        from: &str,
+    ) -> Result<(), ApiError> {
+        if added.is_empty() {
+            return Ok(());
+        }
+        self.edit_runs(id, |runs| {
+            for run in &mut added {
+                if runs.iter().any(|one| one.name == run.name) {
+                    run.name = format!("{} ({from})", run.name);
+                }
+                runs.push(run.clone());
+            }
+        })?;
+        let id = id.to_owned();
+        self.steps.push(Step::Runs { id, added });
+        Ok(())
+    }
+
+    fn edit_runs(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut Vec<RunConfig>),
+    ) -> Result<(), ApiError> {
+        let mut doc = self.files.get(id)?.doc.as_ref().clone();
+        if let Doc::Collection(doc) = &mut doc {
+            change(&mut doc.runs);
+        }
+        self.files.save(id, doc, None)?;
+        Ok(())
+    }
+
     fn write_variables(&mut self, id: &str, variables: Vec<VariableDoc>) -> Result<(), ApiError> {
         let mut doc = self.files.get(id)?.doc.as_ref().clone();
         match &mut doc {
@@ -316,6 +363,19 @@ impl Desk<'_> {
         Ok(())
     }
 
+    /// Thêm một file dữ liệu vào workspace. Trả về đường dẫn tính từ gốc workspace, có thể khác `path`.
+    pub fn add_file(&mut self, path: &str, text: &str) -> Result<String, ApiError> {
+        let (name, created) = data::add(self.files.root(), path, text)
+            .map_err(|error| ApiError::refused(format!("không ghi được file {path}: {error}")))?;
+        if let Some(place) = created {
+            self.steps.push(Step::Written {
+                place,
+                text: text.to_owned(),
+            });
+        }
+        Ok(name)
+    }
+
     /// Nhớ file `.env` mà environment này lấy giá trị từ đó.
     pub fn watch(&mut self, file: EnvFile, snapshot: &Snapshot) -> Result<(), ApiError> {
         self.steps.push(Step::Watched {
@@ -358,6 +418,11 @@ impl Desk<'_> {
                 Err(_) if !discard => {}
                 Err(error) => return Err(error),
             },
+            // Collection đã bị xóa, hoặc người dùng đã sửa cách chạy đó.
+            Step::Runs { id, .. } if self.files.get(id).is_err() => {}
+            Step::Runs { id, added } => {
+                self.edit_runs(id, |runs| runs.retain(|run| !added.contains(run)))?;
+            }
             Step::Valued {
                 scope,
                 name,
@@ -386,6 +451,9 @@ impl Desk<'_> {
                 }
                 self.touched.env_files = true;
             }
+            Step::Written { place, text } => data::remove(place, text).map_err(|error| {
+                ApiError::refused(format!("không xóa được file {}: {error}", place.display()))
+            })?,
         }
         Ok(())
     }

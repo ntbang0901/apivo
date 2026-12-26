@@ -101,6 +101,13 @@ export const english: Dictionary = {
     'One collection: open its three-dot menu, choose More, Export collection. Environments also have Export in their three-dot menu.',
   'Tài khoản nhóm thì chỉ người quản trị mới xuất được tất cả dữ liệu.':
     'On a team account only admins can export all data.',
+  'SoapUI và ReadyAPI lưu mỗi project thành một file .xml. Chọn thẳng file đó.':
+    'SoapUI and ReadyAPI save each project as one .xml file. Choose that file.',
+  'Project lưu dạng thư mục (composite) thì chọn cả thư mục.':
+    'For a project saved as a folder (composite), choose the whole folder.',
+  'Chọn file .jmx của test plan.': 'Choose the .jmx file of the test plan.',
+  'File dữ liệu mà CSV Data Set đọc thì để cạnh file .jmx để app mang theo.':
+    'Keep the files read by CSV Data Set next to the .jmx file so the app brings them in.',
   'Mở Preferences, mục Data, bấm Export all data rồi chọn định dạng Insomnia v5.':
     'Open Preferences, Data, press Export all data and choose the Insomnia v5 format.',
   'Chỉ cần một collection thì dùng Export trong menu của collection đó.':
@@ -207,4 +214,9 @@ export const english: Dictionary = {
   'Sửa lúc {when}': 'Changed {when}',
   'Xem trước': 'Preview',
   'Xem trước {path}': 'Preview {path}',
+  'Phiên bản SOAP': 'SOAP version',
+  'Dùng khi service khai cả hai phiên bản': 'Used when the service declares both versions',
+  'Điền cả phần tử không bắt buộc': 'Fill in optional elements too',
+  'Tắt thì phong bì mẫu chỉ có phần tử bắt buộc':
+    'When off, the sample envelope only has the required elements',
 };

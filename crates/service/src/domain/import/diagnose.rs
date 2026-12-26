@@ -1,4 +1,4 @@
-use s1post_exchange::Unreadable;
+use s1post_exchange::{Unreadable, xml};
 
 use super::all;
 
@@ -25,6 +25,15 @@ pub(super) fn unknown(bytes: &[u8]) -> Unreadable {
              trang của một repo thì thêm .git vào cuối địa chỉ",
         );
     }
+    let is_part = xml::root(bytes).is_some_and(|(space, name)| {
+        space.contains("eviware.com/soapui") && name != "soapui-project"
+    });
+    if is_part {
+        return Unreadable::new(
+            "đây là một phần của project SoapUI hoặc ReadyAPI lưu dạng thư mục (composite). Hãy chọn \
+             cả thư mục của project",
+        );
+    }
     let mut names: Vec<&str> = vec![];
     for format in all() {
         if !names.contains(&format.name()) {
@@ -45,6 +54,12 @@ mod tests {
     fn broken_json_is_pointed_at_even_after_blank_lines() {
         let error = unknown("\n\n{\n  \"a\": 1,,\n}".as_bytes());
         assert_eq!(error.at, Some((4, 10)));
+    }
+
+    #[test]
+    fn a_part_of_a_split_soapui_project_asks_for_the_folder() {
+        let part = br#"<?xml version="1.0"?><con:testCase name="c" xmlns:con="http://eviware.com/soapui/config"/>"#;
+        assert!(unknown(part).message.contains("cả thư mục"));
     }
 
     #[test]
