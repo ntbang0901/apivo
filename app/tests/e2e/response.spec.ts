@@ -34,6 +34,7 @@ test('biến còn thiếu khai báo được ngay rồi gửi lại', async ({ o
   const page = await openApp();
   await sendNew(page, `${server.url}/echo?ten={{ten_sach}}`);
   await button(page, 'Khai báo ten_sach').click();
+  await expect(page.getByRole('textbox', { name: /^Giá trị trong/ })).toBeFocused();
   await page.keyboard.insertText('Số đỏ');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Gửi lại' }).click();

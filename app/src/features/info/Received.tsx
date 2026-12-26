@@ -1,0 +1,98 @@
+import type { ReactNode } from 'react';
+import type { ParentLevel } from '@/engine/api';
+import { authName } from '@/features/parts/authKinds';
+import { fieldOf } from '@/features/parts/SettingsEditor';
+import { SETTING_GROUPS } from '@/features/parts/sendSettings';
+import { t } from '@/i18n';
+import { useDoc } from '@/state/docs';
+import { equal } from '@/state/equal';
+import { inheritedAuth, inheritedHeaders, useLevels } from '@/state/inherited';
+import { showSection } from '@/state/sections';
+import { openItem } from '@/state/tabs';
+import { Group } from './InfoPanel';
+import styles from './InfoPanel.module.css';
+
+type Section = 'auth' | 'headers' | 'scripts' | 'settings';
+
+const isSet = (value: unknown) => value !== null && !equal(value, []);
+
+/** Request này gửi đi kèm những gì mà chính nó không ghi, và phải sửa ở đâu. */
+export function Received({ id }: { id: string }) {
+  const doc = useDoc<'request' | 'folder'>(id);
+  const levels = useLevels(id);
+  if (!doc || !('auth' in doc) || levels.length === 0) return null;
+
+  const auth = doc.auth ? null : inheritedAuth(levels);
+  const headers = inheritedHeaders(levels, doc.headers);
+  // Script của cấp ngoài cùng chạy trước.
+  const scripts = levels
+    .filter(({ scripts }) => scripts.beforeRequest.trim() || scripts.afterResponse.trim())
+    .toReversed();
+  const settings = SETTING_GROUPS.flatMap(({ rows }) => rows).flatMap((row) => {
+    const field = fieldOf(row);
+    const from = levels.find((level) => isSet(level.settings[field]));
+    return from && !isSet(doc.settings[field]) ? [{ title: row.title(), from }] : [];
+  });
+
+  if (!auth && !headers.length && !scripts.length && !settings.length) {
+    return (
+      <Group title={t('Nhận từ cấp trên')}>
+        <p className={styles.note}>{t('Không nhận gì từ collection hay folder chứa nó.')}</p>
+      </Group>
+    );
+  }
+  return (
+    <Group title={t('Nhận từ cấp trên')}>
+      <ul className={styles.received}>
+        {auth && (
+          <Line section="auth" from={auth.from} what={t('Xác thực')}>
+            {authName(auth.value)}
+          </Line>
+        )}
+        {headers.map(({ value, from }) => (
+          <Line key={`${from.id} ${value.name}`} section="headers" from={from} what="Header">
+            <span className="mono">{value.name}</span>
+          </Line>
+        ))}
+        {scripts.map((from) => (
+          <Line key={from.id} section="scripts" from={from} what="Script">
+            {[
+              from.scripts.beforeRequest.trim() && t('trước khi gửi'),
+              from.scripts.afterResponse.trim() && t('sau khi nhận'),
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </Line>
+        ))}
+        {settings.map(({ title, from }) => (
+          <Line key={title} section="settings" from={from} what={t('Cài đặt')}>
+            {title}
+          </Line>
+        ))}
+      </ul>
+    </Group>
+  );
+}
+
+interface LineProps {
+  section: Section;
+  what: string;
+  from: ParentLevel;
+  children: ReactNode;
+}
+
+function Line({ section, what, from, children }: LineProps) {
+  const open = () => {
+    showSection('group', from.id, section);
+    openItem(from.id);
+  };
+  return (
+    <li>
+      <button type="button" className={styles.line} onClick={open}>
+        <span className={styles.what}>{what}</span>
+        <span className={styles.which}>{children}</span>
+        <span className={styles.from}>{t('từ {name}', { name: from.name })}</span>
+      </button>
+    </li>
+  );
+}

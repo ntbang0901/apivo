@@ -311,6 +311,21 @@ fn duplicates_stand_next_to_the_original_with_new_ids() {
 }
 
 #[test]
+fn a_file_left_half_merged_is_still_the_same_item() {
+    let mut shop = Shop::new();
+    let id = shop.add(request("Xem"));
+    let path = shop.workspace.get(&id).unwrap().path.clone();
+    let whole = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, format!("<<<<<<< HEAD\n{whole}=======\n")).unwrap();
+    let change = shop.workspace.reload().unwrap();
+    assert!(change.removed.is_empty() && change.added.is_empty());
+    assert!(shop.workspace.get(&id).unwrap().problem.is_some());
+    std::fs::write(&path, whole).unwrap();
+    shop.workspace.reload().unwrap();
+    assert!(shop.workspace.get(&id).unwrap().problem.is_none());
+}
+
+#[test]
 fn a_file_copied_by_hand_becomes_its_own_item() {
     let mut shop = Shop::new();
     let id = shop.add(request("Gốc"));

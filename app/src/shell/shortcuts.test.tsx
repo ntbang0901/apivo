@@ -7,6 +7,7 @@ import { ToastHost, toast } from '@/ui/toast';
 import { fakeEngine } from '../../tests/engine';
 import { register } from './registry';
 import {
+  assignedTo,
   commandFor,
   listenForShortcuts,
   ownerOf,
@@ -150,6 +151,19 @@ describe('phím tắt', () => {
     press('o');
     expect(send.run).not.toHaveBeenCalled();
     expect(open.run).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it('tắt hết phím tắt thì không phím nào chạy lệnh, nhưng vẫn nhớ phím đã gán', () => {
+    const stop = listenForShortcuts();
+    useSettings.setState({ shortcutsOn: false });
+    press('Enter');
+    expect(send.run).not.toHaveBeenCalled();
+    expect(shortcutOf(send)).toBeUndefined();
+    expect(assignedTo(send)).toBe('Mod+Enter');
+    useSettings.setState({ shortcutsOn: true });
+    press('Enter');
+    expect(send.run).toHaveBeenCalledOnce();
     stop();
   });
 

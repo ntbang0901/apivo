@@ -2,8 +2,7 @@ import { SettingsEditor } from '@/features/parts/SettingsEditor';
 import { t } from '@/i18n';
 import { changeSettings, useSettings } from '@/state/settings';
 import { NumberField, TextField } from '@/ui/TextField';
-import { Switch } from '@/ui/Toggle';
-import { Group, Line, SwitchLine } from '../Line';
+import { FlagLine, Group, Line } from '../Line';
 
 export function SendPage() {
   const settings = useSettings();
@@ -16,16 +15,9 @@ export function SendPage() {
       </p>
       <SettingsEditor settings={settings.send} onChange={(send) => changeSettings({ send })} />
       <Group title={t('Header tự thêm')}>
-        <SwitchLine>
-          <Switch
-            label="Cache-Control: no-cache"
-            hint={t('Để server và proxy không trả lại bản đã lưu.')}
-            checked={settings.sendNoCache}
-            onChange={(sendNoCache) => changeSettings({ sendNoCache })}
-          />
-        </SwitchLine>
+        <FlagLine of="sendNoCache" hint={t('Để server và proxy không trả lại bản đã lưu.')} />
         <Line
-          title={t('Mã riêng cho mỗi lần gửi')}
+          of="requestIdHeader"
           hint={t(
             'Tên header mang mã này, để tìm lần gửi trong log của server. Trống là không gửi.',
           )}
@@ -41,10 +33,7 @@ export function SendPage() {
         </Line>
       </Group>
       <Group title={t('Giới hạn')}>
-        <Line
-          title={t('Response lớn nhất')}
-          hint={t('Nhiều hơn thì dừng tải. 0 là không giới hạn.')}
-        >
+        <Line of="maxResponseMb" hint={t('Nhiều hơn thì dừng tải. 0 là không giới hạn.')}>
           <NumberField
             label={t('Response lớn nhất')}
             showLabel={false}
@@ -53,7 +42,7 @@ export function SendPage() {
             onChange={(size) => changeSettings({ maxResponseMb: size ?? 0 })}
           />
         </Line>
-        <Line title={t('Script chạy lâu nhất')} hint={t('Quá thì bị dừng. 0 là không giới hạn.')}>
+        <Line of="scriptTimeoutMs" hint={t('Quá thì bị dừng. 0 là không giới hạn.')}>
           <NumberField
             label={t('Script chạy lâu nhất')}
             showLabel={false}
@@ -64,16 +53,10 @@ export function SendPage() {
         </Line>
       </Group>
       <Group title={t('File')}>
-        <SwitchLine>
-          <Switch
-            label={t('Cho request gửi file nằm ngoài thư mục workspace')}
-            hint={t(
-              'Tắt thì collection lấy từ người khác không lén gửi được file riêng của bạn đi.',
-            )}
-            checked={settings.files.allowOutside}
-            onChange={(allowOutside) => changeSettings({ files: { allowOutside } })}
-          />
-        </SwitchLine>
+        <FlagLine
+          of="files.allowOutside"
+          hint={t('Tắt thì collection lấy từ người khác không lén gửi được file riêng của bạn đi.')}
+        />
       </Group>
     </>
   );

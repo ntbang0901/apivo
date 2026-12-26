@@ -9,8 +9,8 @@ import { onEngine } from '@/state/events';
 import { changeSettings, useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
 import { NumberField } from '@/ui/TextField';
-import { Switch } from '@/ui/Toggle';
-import { Group, Line, SwitchLine } from '../Line';
+import { titleOf } from '../catalog';
+import { FlagLine, Group, Line } from '../Line';
 
 /** Số lần gửi đang giữ và dung lượng của chúng, luôn khớp với lúc đang xem. */
 function useUsage(): HistoryUsage | null {
@@ -54,45 +54,34 @@ export function HistoryPage() {
   return (
     <>
       <Group>
-        <SwitchLine>
-          <Switch
-            label={t('Ghi lại mỗi lần gửi')}
-            hint={t(
-              'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi.',
-            )}
-            checked={history.enabled}
-            onChange={(enabled) => change({ enabled })}
-          />
-        </SwitchLine>
-        <SwitchLine>
-          <Switch
-            label={t('Giữ cả body của response')}
-            hint={t(
-              'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái, header và kết quả kiểm tra.',
-            )}
-            checked={history.saveResponses}
-            disabled={!history.enabled}
-            onChange={(saveResponses) => change({ saveResponses })}
-          />
-        </SwitchLine>
+        <FlagLine
+          of="history.enabled"
+          hint={t(
+            'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi.',
+          )}
+        />
+        <FlagLine
+          of="history.saveResponses"
+          hint={t(
+            'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái, header và kết quả kiểm tra.',
+          )}
+          disabled={!history.enabled}
+        />
         <Line
-          title={t('Body lớn nhất được giữ')}
+          of="history.maxResponseMb"
           hint={t('Lớn hơn thì không giữ body. Để 0 là không giới hạn.')}
         >
           <NumberField
-            label={t('Body lớn nhất được giữ')}
+            label={titleOf('history.maxResponseMb')}
             showLabel={false}
             value={history.maxResponseMb}
             onChange={(maxResponseMb) => change({ maxResponseMb: maxResponseMb ?? 0 })}
             unit="MB"
           />
         </Line>
-        <Line
-          title={t('Số lần gửi được giữ')}
-          hint={t('Cũ hơn thì tự xóa, trừ những lần đã ghim.')}
-        >
+        <Line of="history.keep" hint={t('Cũ hơn thì tự xóa, trừ những lần đã ghim.')}>
           <NumberField
-            label={t('Số lần gửi được giữ')}
+            label={titleOf('history.keep')}
             showLabel={false}
             min={1}
             placeholder={String(history.keep)}

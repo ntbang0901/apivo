@@ -10,6 +10,7 @@
 
 .line,
 .switch {
+  position: relative;
   padding: 9px 0;
   border-top: 1px solid var(--border);
 }
@@ -19,6 +20,11 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 20px;
+}
+
+.block {
+  display: grid;
+  gap: 10px;
 }
 
 .words {
@@ -41,4 +47,9 @@
   .line {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Tên lệnh ngắn và phím cũng ngắn, chỗ hẹp vẫn đủ một dòng. */
+.line.short {
+  grid-template-columns: minmax(0, 1fr) auto;
 }

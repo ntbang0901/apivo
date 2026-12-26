@@ -4,6 +4,27 @@
   border-radius: var(--radius);
 }
 
+.beside {
+  display: grid;
+  gap: 22px 32px;
+}
+
+@container (min-width: 760px) {
+  .beside {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr);
+    align-items: start;
+  }
+
+  .beside .sample {
+    height: 260px;
+  }
+
+  .beside > :last-child {
+    position: sticky;
+    top: 0;
+  }
+}
+
 .list {
   display: grid;
   gap: 6px;

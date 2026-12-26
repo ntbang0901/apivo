@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { AppInfo, Look, Template, UpdateWorkspace, WorkspaceInfo } from '@/engine/api';
 import { call, enterWorkspace, errorMessage, listen } from '@/engine/client';
-import { t } from '@/i18n';
+import { setLanguage, t } from '@/i18n';
 import { toast, toastError } from '@/ui/toast';
 import { checkDrafts, fillDrafts } from './docs';
 import { dispatch, onEngine } from './events';
@@ -39,6 +39,8 @@ let listening = false;
 /** `asked` là thư mục mà cửa sổ này được mở ra để làm việc cùng. */
 export async function start(asked: string | null = null): Promise<void> {
   try {
+    // Chưa đọc được cài đặt mà đã hỏng thì câu báo vẫn phải đúng tiếng của người dùng.
+    setLanguage('system');
     if (!listening) {
       listen((envelope) => dispatch(envelope, useSession.getState().workspace?.id ?? null));
       window.addEventListener('focus', lookAround);

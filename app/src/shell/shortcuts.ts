@@ -32,6 +32,7 @@ function keyName({ key, code }: Pressed): string | null {
   if (/^(Key|Digit)./.test(code)) return code.replace(/^(Key|Digit)/, '');
   if (code === 'Comma') return ',';
   if (code === 'Slash') return '/';
+  if (code === 'Semicolon') return ';';
   if (code === 'Equal') return '=';
   if (code === 'Minus') return '-';
   if (code === 'Backslash') return '\\';
@@ -41,14 +42,21 @@ function keyName({ key, code }: Pressed): string | null {
   return NAMES[key] ?? key;
 }
 
-export function shortcutOf(command: Command): string | undefined {
+/** Phím đã gán cho lệnh, kể cả lúc người dùng đang tắt mọi phím tắt. */
+export function assignedTo(command: Command): string | undefined {
   return useSettings.getState().shortcuts?.[command.id] ?? command.shortcut;
 }
 
+/** Phím đang chạy được lệnh này. */
+export function shortcutOf(command: Command): string | undefined {
+  return useSettings.getState().shortcutsOn === false ? undefined : assignedTo(command);
+}
+
 export function useShortcut(id: string): string | undefined {
-  const own = useSettings((settings) => settings.shortcuts?.[id]);
+  const own = useSettings(({ shortcuts }) => shortcuts?.[id]);
+  const isOff = useSettings(({ shortcutsOn }) => shortcutsOn === false);
   const command = contributions('commands').find((command) => command.id === id);
-  return (own ?? command?.shortcut) || undefined;
+  return (!isOff && (own ?? command?.shortcut)) || undefined;
 }
 
 export function commandFor(keys: string): Command | undefined {
@@ -60,7 +68,7 @@ export function commandFor(keys: string): Command | undefined {
 /** Lệnh khác đang giữ tổ hợp phím này. */
 export function ownerOf(keys: string, except: string): Command | undefined {
   return contributions('commands').find(
-    (command) => command.id !== except && shortcutOf(command) === keys,
+    (command) => command.id !== except && assignedTo(command) === keys,
   );
 }
 
@@ -95,9 +103,9 @@ export function listenForShortcuts(): () => void {
     const keys = pressedKeys(event);
     // Phím đơn là để gõ chữ, trừ các phím chức năng.
     if (!keys || !(/^(Mod|Ctrl|Alt)\+/.test(keys) || /^(Shift\+)?F\d+$/.test(keys))) return;
-    if (isDialogOpen() || isOwnedBy(target, keys)) return;
+    if (isOwnedBy(target, keys)) return;
     const command = commandFor(keys);
-    if (!command) return;
+    if (!command || (isDialogOpen() && !command.inDialogs)) return;
     event.preventDefault();
     event.stopPropagation();
     command.run();

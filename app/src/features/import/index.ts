@@ -63,7 +63,15 @@ export const importing: Feature = {
     },
   ],
   environmentFacts: [{ id: 'envFile', order: 10, component: EnvFileFact }],
-  status: [{ id: 'envFile', side: 'left', order: 20, component: EnvFileStatus }],
+  status: [
+    {
+      id: 'envFile',
+      title: () => t('File .env của môi trường'),
+      side: 'left',
+      order: 20,
+      component: EnvFileStatus,
+    },
+  ],
 };
 
 function importInto([node, ...others]: TreeNode[]): MenuEntry[] {

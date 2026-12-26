@@ -2,6 +2,38 @@
   font-style: italic;
 }
 
+.pinned {
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 116px;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+
+/* URL có thể dài cả nghìn chữ, mà tooltip thì không cuộn được. */
+.full,
+.line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.full {
+  font-weight: 600;
+}
+
+.line {
+  opacity: 0.8;
+  font-size: var(--text-sm);
+}
+
 .close {
   position: relative;
   display: flex;
@@ -20,6 +52,10 @@
 
 .close svg {
   opacity: 0;
+}
+
+.pinned .close svg {
+  opacity: 1;
 }
 
 [data-tab]:hover .close svg,

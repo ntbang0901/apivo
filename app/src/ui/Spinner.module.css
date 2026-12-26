@@ -8,6 +8,12 @@
   animation: turn 700ms linear infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 4s;
+  }
+}
+
 @keyframes turn {
   to {
     transform: rotate(1turn);

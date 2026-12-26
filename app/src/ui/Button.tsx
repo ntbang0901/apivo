@@ -34,6 +34,7 @@ export function Button({
       type="button"
       className={clsx(styles.button, styles[variant], size === 'sm' && styles.sm, className)}
       disabled={disabled || busy}
+      data-primary={variant === 'primary' || undefined}
       {...rest}
     >
       {busy ? <Spinner size={pixels} /> : Icon && <Icon size={pixels} aria-hidden />}

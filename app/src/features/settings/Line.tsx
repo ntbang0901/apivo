@@ -1,25 +1,47 @@
 import type { ReactNode } from 'react';
+import { ResetMark } from '@/features/parts/ResetMark';
+import { SettingSearch, useFitsSearch } from '@/features/parts/settingSearch';
+import { equal } from '@/state/equal';
+import { changeSettings, useDefaultSettings, useSettings } from '@/state/settings';
+import { Switch } from '@/ui/Toggle';
+import { type SettingPath, titleOf, valueAt, withValue } from './catalog';
 import styles from './Line.module.css';
 
 export function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className={styles.group} aria-label={title}>
-      {title && <h3 className={styles.title}>{title}</h3>}
+    <SettingSearch place={title ?? ''}>
+      <section className={styles.group} aria-label={title}>
+        {title && <h3 className={styles.title}>{title}</h3>}
+        {children}
+      </section>
+    </SettingSearch>
+  );
+}
+
+/** Nội dung tự do trong trang cài đặt. Khi tìm thì cả khối cùng hiện hoặc cùng ẩn. */
+export function Block({ title, children }: { title: string; children: ReactNode }) {
+  if (!useFitsSearch(title)) return null;
+  return (
+    <div data-setting className={styles.block}>
       {children}
-    </section>
+    </div>
   );
 }
 
 interface Props {
-  title: string;
+  /** Có `of` thì dòng tự có tên, và có nút về mặc định khi giá trị đã bị đổi. */
+  of?: SettingPath;
+  title?: string;
   hint?: ReactNode;
   children: ReactNode;
 }
 
 /** Một cài đặt: tên và lời giải thích bên trái, chỗ chỉnh bên phải. */
-export function Line({ title, hint, children }: Props) {
+export function Line({ of, title = of ? titleOf(of) : '', hint, children }: Props) {
+  if (!useFitsSearch(title, typeof hint === 'string' ? hint : '')) return null;
   return (
-    <div className={styles.line}>
+    <div data-setting className={styles.line}>
+      {of && <Changed of={of} />}
       <div className={styles.words}>
         {title}
         {hint && <span className={styles.hint}>{hint}</span>}
@@ -29,7 +51,39 @@ export function Line({ title, hint, children }: Props) {
   );
 }
 
-/** Chỗ cho `Switch`, vốn đã có sẵn tên và lời giải thích. */
-export function SwitchLine({ children }: { children: ReactNode }) {
-  return <div className={styles.switch}>{children}</div>;
+interface FlagProps {
+  of: SettingPath;
+  hint?: string;
+  disabled?: boolean;
+}
+
+/** Một cài đặt chỉ có bật và tắt. */
+export function FlagLine({ of, hint, disabled = false }: FlagProps) {
+  const settings = useSettings();
+  if (!useFitsSearch(titleOf(of), hint)) return null;
+  return (
+    <div data-setting className={styles.switch}>
+      <Changed of={of} />
+      <Switch
+        label={titleOf(of)}
+        hint={hint}
+        checked={valueAt(settings, of) === true}
+        disabled={disabled}
+        onChange={(on) => changeSettings(withValue(settings, of, on))}
+      />
+    </div>
+  );
+}
+
+function Changed({ of }: { of: SettingPath }) {
+  const settings = useSettings();
+  const defaults = useDefaultSettings();
+  const standard = defaults && valueAt(defaults, of);
+  if (!defaults || equal(valueAt(settings, of), standard)) return null;
+  return (
+    <ResetMark
+      name={titleOf(of)}
+      onReset={() => changeSettings(withValue(settings, of, standard))}
+    />
+  );
 }

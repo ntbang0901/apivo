@@ -128,6 +128,9 @@ test('tìm và xóa màn hình bằng phím của terminal', async ({ openApp })
   );
   await page.keyboard.press('Escape');
   await expect(input(page)).toBeFocused();
+  // Ở trong terminal thì Esc là của vim, less, fzf…
+  await page.keyboard.press('Escape');
+  await expect(input(page)).toBeFocused();
   await page.keyboard.press('Meta+k');
   await expect(screen(page)).not.toContainText('quýt-10');
   await expect(page.getByRole('dialog')).toHaveCount(0);

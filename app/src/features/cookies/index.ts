@@ -11,7 +11,9 @@ export const cookies: Feature = {
   id: 'cookies',
   english,
   tabs: [{ type: 'cookies', component: CookiesTab, label: CookiesLabel }],
-  status: [{ id: 'cookies', side: 'left', order: 20, component: CookieStatus }],
+  status: [
+    { id: 'cookies', title: () => 'Cookie', side: 'left', order: 30, component: CookieStatus },
+  ],
   commands: [
     {
       id: 'cookies.open',

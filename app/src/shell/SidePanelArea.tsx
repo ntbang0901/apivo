@@ -2,15 +2,17 @@ import { X } from 'lucide-react';
 import { t } from '@/i18n';
 import { useTabs } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
+import { ContextMenu } from '@/ui/Menu';
 import styles from './Areas.module.css';
 import { useSidePanel } from './areas';
+import { barMenu, useBar } from './bars';
 import { contributions } from './registry';
 
 export function SidePanelArea() {
   const [current, choose] = useSidePanel();
   const active = useTabs((state) => state.active);
   const panel = contributions('sidePanels').find(({ id }) => id === current);
-  if (!panel || !active || !panel.accepts(active)) return null;
+  if (!panel || !active) return null;
   const View = panel.component;
   return (
     <aside className={styles.area} aria-label={panel.title()}>
@@ -32,19 +34,23 @@ export function SidePanelArea() {
 export function SidePanelRail() {
   const [current, choose] = useSidePanel();
   const active = useTabs((state) => state.active);
-  const panels = contributions('sidePanels').filter((panel) => panel.accepts(active));
-  if (!panels.length) return <div className={styles.rail} />;
+  const panels = useBar('panels', contributions('sidePanels')).filter((panel) =>
+    panel.accepts(active),
+  );
   return (
-    <nav className={styles.rail} aria-label={t('Thông tin thêm')}>
-      {panels.map(({ id, title, icon }) => (
-        <IconButton
-          key={id}
-          label={title()}
-          icon={icon}
-          active={current === id}
-          onClick={() => choose(current === id ? null : id)}
-        />
-      ))}
-    </nav>
+    <ContextMenu items={(target) => barMenu('panels', target)}>
+      <nav className={styles.rail} data-region="panels" aria-label={t('Thông tin thêm')}>
+        {panels.map(({ id, title, icon }) => (
+          <IconButton
+            key={id}
+            data-bar-item={id}
+            label={title()}
+            icon={icon}
+            active={current === id}
+            onClick={() => choose(current === id ? null : id)}
+          />
+        ))}
+      </nav>
+    </ContextMenu>
   );
 }

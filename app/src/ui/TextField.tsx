@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Search, X } from 'lucide-react';
-import { type ComponentProps, type ReactNode, type Ref, useId } from 'react';
+import { type ComponentProps, type ReactNode, type Ref, useId, useState } from 'react';
 import { t } from '@/i18n';
 import { IconButton } from './Button';
 import styles from './TextField.module.css';
@@ -148,10 +148,14 @@ export function NumberField({
   ...field
 }: NumberProps) {
   const id = useId();
+  // Chữ đang gõ có thể chưa thành số dùng được: ô vừa xóa trống, hay mới gõ chữ số đầu của 14.
+  const [typed, setTyped] = useState<string | null>(null);
   const change = (text: string) => {
-    if (text === '') return onChange(null);
-    const number = Number(text);
-    if (Number.isInteger(number) && number >= min) onChange(max ? Math.min(number, max) : number);
+    if (!/^\d*$/.test(text)) return;
+    const number = max ? Math.min(Number(text), max) : Number(text);
+    setTyped(text && String(number));
+    if (text === '') onChange(null);
+    else if (number >= min) onChange(number);
   };
   return (
     <Field id={id} {...field}>
@@ -159,10 +163,13 @@ export function NumberField({
         <input
           id={id}
           inputMode="numeric"
-          value={value ?? ''}
+          value={typed ?? value ?? ''}
           placeholder={placeholder}
           onChange={(event) => change(event.target.value)}
-          onBlur={onDone}
+          onBlur={() => {
+            setTyped(null);
+            onDone?.();
+          }}
           onKeyDown={(event) => event.key === 'Enter' && onDone?.()}
           autoComplete="off"
           className={styles.input}

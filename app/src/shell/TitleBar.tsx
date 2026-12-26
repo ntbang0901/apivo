@@ -4,7 +4,7 @@ import { platform } from '@/platform';
 import { useTabs } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
 import { Kbd } from '@/ui/Kbd';
-import { useDrawer, useSidebar, useSidePanel } from './areas';
+import { hasSidePanel, useDrawer, useSidebar, useSidePanel } from './areas';
 import { Opening } from './Opening';
 import { contributions, runCommand } from './registry';
 import { useShortcut } from './shortcuts';
@@ -15,7 +15,8 @@ export function TitleBar() {
   const [sidebar] = useSidebar();
   const [drawer] = useDrawer();
   const [sidePanel] = useSidePanel();
-  const atHome = useTabs(({ active }) => active?.type === 'home');
+  // Theo cả tab chứ không chỉ loại của nó, vì đổi tab là đổi những khung dùng được.
+  const atHome = useTabs((state) => state.active)?.type === 'home';
   return (
     <header
       className={styles.bar}
@@ -56,6 +57,7 @@ export function TitleBar() {
           label={t('Khung phải')}
           icon={PanelRight}
           active={sidePanel !== null}
+          disabled={!hasSidePanel()}
           shortcut={useShortcut('view.sidePanel')}
           onClick={() => runCommand('view.sidePanel')}
         />

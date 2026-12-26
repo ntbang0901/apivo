@@ -23,11 +23,28 @@
   min-width: 0;
   height: 100%;
   overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.list::-webkit-scrollbar {
+.area:not(.wrap) .list::-webkit-scrollbar {
   display: none;
+}
+
+.wrap .header {
+  height: auto;
+  min-height: 36px;
+}
+
+.wrap .list {
+  flex-wrap: wrap;
+  height: auto;
+  /* Quá ba hàng thì cuộn, không thì hàng tab lấn hết chỗ của request. */
+  max-height: 108px;
+  overflow: hidden auto;
+}
+
+.wrap .toolbar {
+  align-self: flex-start;
+  height: 36px;
 }
 
 .tab {
@@ -36,7 +53,7 @@
   flex: 0 1 auto;
   align-items: center;
   gap: 6px;
-  min-width: 92px;
+  min-width: 148px;
   max-width: 230px;
   height: 36px;
   padding: 0 4px 0 10px;
@@ -89,9 +106,13 @@
 
 .toolbar {
   display: flex;
-  flex: none;
+  flex: 1 0 auto;
   align-items: center;
   padding: 0 6px;
+}
+
+.all {
+  margin-left: auto;
 }
 
 .panels {

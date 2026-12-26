@@ -5,23 +5,17 @@ import { useDocs } from '@/state/docs';
 import { closeWorkspace } from '@/state/session';
 import { changeSettings, useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
-import {
-  activeItem,
-  allTabs,
-  openTab,
-  reopenClosedTab,
-  selectAt,
-  selectNeighbour,
-  splitTab,
-  useTabs,
-} from '@/state/tabs';
-import { toggleArea } from './areas';
+import { activeItem, allTabs, openTab } from '@/state/tabs';
 import { openPalette } from './CommandPalette';
-import { closeTabs } from './closing';
+import { GlobalsStatus } from './GlobalsStatus';
 import { ItemLabel, ItemTab } from './ItemTab';
+import { LayoutStatus } from './LayoutStatus';
+import { layoutCommands } from './layoutCommands';
 import type { Command, Feature } from './registry';
 import { HOME, HomeLabel, StartPage } from './StartPage';
 import { save, saveAs } from './saving';
+import { tabCommands } from './tabCommands';
+import { VisitButtons } from './VisitButtons';
 import { useSwitcher } from './WorkspaceSwitcher';
 import { pickAndOpen, startCreating } from './workspaces';
 
@@ -37,24 +31,12 @@ const withItem = (work: (id: string) => unknown) => () => {
   if (id) return work(id);
 };
 const hasItem = () => activeItem() !== null;
-const hasTab = () => useTabs.getState().active !== null;
 
 async function saveAll(): Promise<void> {
   for (const { type, id } of allTabs()) {
     if (type === 'item' && useDocs.getState().docs[id]?.dirty && !(await save(id))) return;
   }
 }
-
-const numbered = Array.from({ length: 9 }, (_, index): Command => {
-  const last = index === 8;
-  return {
-    id: `tab.${index + 1}`,
-    title: () => (last ? t('Tới tab cuối') : t('Tới tab thứ {number}', { number: index + 1 })),
-    shortcut: `Mod+${index + 1}`,
-    hidden: true,
-    run: () => selectAt(last ? -1 : index),
-  };
-});
 
 const commands: Command[] = [
   {
@@ -112,84 +94,7 @@ const commands: Command[] = [
     menu: ['file', 320],
     run: saveAll,
   },
-  {
-    id: 'tab.close',
-    title: () => t('Đóng tab'),
-    shortcut: 'Mod+W',
-    enabled: hasTab,
-    menu: ['file', 400],
-    run: closeActive,
-  },
-  {
-    id: 'tab.closeAll',
-    title: () => t('Đóng tất cả tab'),
-    enabled: hasTab,
-    menu: ['file', 410],
-    run: () => closeTabs(allTabs()),
-  },
-  {
-    id: 'tab.reopen',
-    title: () => t('Mở lại tab vừa đóng'),
-    shortcut: 'Mod+Shift+T',
-    menu: ['file', 420],
-    run: reopenClosedTab,
-  },
-  {
-    id: 'tab.next',
-    title: () => t('Tab kế tiếp'),
-    shortcut: 'Mod+Shift+]',
-    menu: ['window', 100],
-    run: () => selectNeighbour(1),
-  },
-  {
-    id: 'tab.previous',
-    title: () => t('Tab phía trước'),
-    shortcut: 'Mod+Shift+[',
-    menu: ['window', 110],
-    run: () => selectNeighbour(-1),
-  },
-  {
-    id: 'tab.splitRight',
-    title: () => t('Tách tab sang phải'),
-    enabled: hasTab,
-    menu: ['window', 200],
-    run: () => splitActive('right'),
-  },
-  {
-    id: 'tab.splitDown',
-    title: () => t('Tách tab xuống dưới'),
-    enabled: hasTab,
-    menu: ['window', 210],
-    run: () => splitActive('bottom'),
-  },
-  {
-    id: 'view.sidebar',
-    title: () => t('Bật tắt thanh bên'),
-    shortcut: 'Mod+\\',
-    menu: ['view', 200],
-    run: () => toggleArea('sidebar'),
-  },
-  {
-    id: 'view.drawer',
-    title: () => t('Bật tắt khung dưới'),
-    shortcut: 'Mod+J',
-    menu: ['view', 210],
-    run: () => toggleArea('drawer'),
-  },
-  {
-    id: 'view.sidePanel',
-    title: () => t('Bật tắt khung phải'),
-    shortcut: 'Mod+Shift+\\',
-    menu: ['view', 220],
-    run: () => toggleArea('sidePanel'),
-  },
-  {
-    id: 'view.layout',
-    title: () => t('Đổi chỗ response: bên dưới hoặc bên phải'),
-    shortcut: 'Mod+Alt+V',
-    menu: ['view', 240],
-    run: swapLayout,
-  },
+  ...layoutCommands,
   {
     id: 'view.zoomIn',
     title: () => t('Phóng to'),
@@ -251,28 +156,30 @@ const commands: Command[] = [
     menu: ['file', 510],
     run: closeWorkspace,
   },
-  ...numbered,
+  ...tabCommands,
 ];
-
-function closeActive(): Promise<boolean> | undefined {
-  const { active } = useTabs.getState();
-  return active ? closeTabs([active]) : undefined;
-}
-
-function splitActive(region: 'right' | 'bottom'): void {
-  const { active } = useTabs.getState();
-  if (active) splitTab(active, region);
-}
-
-function swapLayout(): void {
-  const { requestLayout } = useSettings.getState();
-  changeSettings({ requestLayout: requestLayout === 'rows' ? 'columns' : 'rows' });
-}
 
 /** Những lệnh và tab có sẵn của chính khung cửa sổ. */
 export const shell: Feature = {
   id: 'shell',
   commands,
+  title: [{ id: 'visits', order: 0, component: VisitButtons }],
+  status: [
+    {
+      id: 'globals',
+      title: () => t('Biến toàn cục'),
+      side: 'left',
+      order: 60,
+      component: GlobalsStatus,
+    },
+    {
+      id: 'layout',
+      title: () => t('Bố cục'),
+      side: 'right',
+      order: 90,
+      component: LayoutStatus,
+    },
+  ],
   tabs: [
     {
       type: 'item',

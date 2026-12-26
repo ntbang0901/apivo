@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { AppSettings } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -11,6 +12,22 @@ const KEY = 'settings';
 
 /** Có giá trị trước khi giao diện được vẽ lần đầu. */
 export const useSettings = create<AppSettings>(() => ({}) as AppSettings);
+
+const useDefaults = create<{ defaults: AppSettings | null }>(() => ({ defaults: null }));
+
+/** Cài đặt lúc vừa cài app, để biết mục nào người dùng đã đổi. `null` khi chưa đọc xong. */
+export function useDefaultSettings(): AppSettings | null {
+  const { defaults } = useDefaults();
+  useEffect(() => {
+    if (defaults) return;
+    // Không biết mặc định thì chỉ thiếu dấu đã đổi, các cài đặt vẫn chỉnh được.
+    call('settings.defaults').then(
+      (defaults) => useDefaults.setState({ defaults }),
+      () => {},
+    );
+  }, [defaults]);
+  return defaults;
+}
 
 export async function loadSettings(): Promise<void> {
   apply(await call('settings.get'));

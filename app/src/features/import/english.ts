@@ -157,4 +157,5 @@ export const english: Dictionary = {
   'Chưa hoàn tác được': 'Could not undo',
   'Đã hoàn tác, mọi thứ về như trước khi nhập':
     'Undone. Everything is as it was before the import.',
+  'File .env của môi trường': "Environment's .env file",
 };

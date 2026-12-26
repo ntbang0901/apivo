@@ -1,0 +1,80 @@
+import { t } from '@/i18n';
+import { docOf, editDoc, revertDoc } from '@/state/docs';
+import {
+  allTabs,
+  openNewRequest,
+  splitTab,
+  type TabData,
+  tabKey,
+  tabsetOf,
+  togglePin,
+  useTabs,
+} from '@/state/tabs';
+import { nodeOf } from '@/state/tree';
+import { toast } from '@/ui/toast';
+import { closeTabs } from './closing';
+import { tabName } from './tabNames';
+
+/** Các tab trong cùng khung. Khung khác là việc khác, đừng đóng nhầm sang đó. */
+const siblings = (tab: TabData): TabData[] => tabsetOf(tab)?.tabs.map(({ data }) => data) ?? [];
+
+/** Đã ghim là muốn giữ, nên đóng cả loạt không đụng tới. */
+const loose = (tabs: TabData[]) => tabs.filter(({ pinned }) => !pinned);
+
+export const othersOf = (tab: TabData): TabData[] =>
+  loose(siblings(tab).filter((other) => tabKey(other) !== tabKey(tab)));
+
+export function rightOf(tab: TabData): TabData[] {
+  const tabs = siblings(tab);
+  return loose(tabs.slice(tabs.findIndex((other) => tabKey(other) === tabKey(tab)) + 1));
+}
+
+export const savedTabs = (): TabData[] =>
+  loose(allTabs()).filter(({ type, id }) => {
+    const open = type === 'item' ? docOf(id) : undefined;
+    return !open || (open.saved !== null && !open.dirty);
+  });
+
+export const closableTabs = (): TabData[] => loose(allTabs());
+
+export const isRequest = ({ type, id }: TabData): boolean =>
+  type === 'item' && docOf(id)?.doc.kind === 'request';
+
+/** Bản sao chưa lưu của request, kể cả những gì đang sửa dở. */
+function duplicateTab(tab: TabData): void {
+  const open = docOf(tab.id);
+  if (open?.doc.kind !== 'request') return;
+  const { kind: _, ...request } = open.doc;
+  const parent = open.saved ? (nodeOf(tab.id)?.parent ?? null) : open.parent;
+  const id = openNewRequest(request, parent, { after: tab });
+  // Sửa tên sau khi tạo để tab được tính là có thứ chưa lưu.
+  editDoc<'request'>(id, { name: t('{name} (bản sao)', { name: tabName(tab) }) });
+}
+
+/** Bỏ những gì chưa lưu, có đường quay lại. */
+export async function dropChanges(id: string): Promise<void> {
+  const open = docOf(id);
+  if (!open?.saved) return;
+  await revertDoc(id);
+  toast(t('Đã bỏ thay đổi chưa lưu'), {
+    action: { label: t('Hoàn tác'), run: () => editDoc(id, open.doc) },
+  });
+}
+
+/** Lệnh dùng cho tab đang làm việc. */
+export const onActive = (work: (tab: TabData) => unknown) => () => {
+  const { active } = useTabs.getState();
+  return active ? work(active) : undefined;
+};
+
+export const tabWork = {
+  close: (tab: TabData) => closeTabs([tab]),
+  closeOthers: (tab: TabData) => closeTabs(othersOf(tab)),
+  closeRight: (tab: TabData) => closeTabs(rightOf(tab)),
+  closeSaved: () => closeTabs(savedTabs()),
+  closeAll: () => closeTabs(closableTabs()),
+  duplicate: duplicateTab,
+  pin: togglePin,
+  splitRight: (tab: TabData) => splitTab(tab, 'right'),
+  splitDown: (tab: TabData) => splitTab(tab, 'bottom'),
+};

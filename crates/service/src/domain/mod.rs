@@ -1,12 +1,15 @@
 //! Mỗi file là một mảng việc và tự khai các phương thức của mình.
 
 pub(crate) mod app;
+pub(crate) mod compare;
 pub(crate) mod console;
 pub(crate) mod cookies;
 pub(crate) mod curl;
+pub(crate) mod facts;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod item;
+pub(crate) mod preferences;
 pub(crate) mod request;
 pub(crate) mod response;
 pub(crate) mod suggest;
@@ -21,12 +24,15 @@ use crate::route::Route;
 pub(crate) fn routes() -> Vec<Route> {
     [
         app::routes(),
+        compare::routes(),
         console::routes(),
         cookies::routes(),
         curl::routes(),
+        facts::routes(),
         history::routes(),
         import::routes(),
         item::routes(),
+        preferences::routes(),
         request::routes(),
         response::routes(),
         suggest::routes(),

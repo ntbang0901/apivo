@@ -6,6 +6,7 @@
 mod compact;
 mod convert;
 mod doc;
+mod merge;
 mod tree;
 mod workspace;
 
@@ -18,7 +19,8 @@ pub use doc::{
     ExampleResponse, Field, FolderDoc, HttpChoice, Kind, PartDoc, PartKind, RequestDoc, SavedBody,
     Scripts, SendSettings, VariableDoc,
 };
+pub use merge::{Merged, merge};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, StoreError, Workspace,
+    Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, StoreError, Workspace, as_yaml,
 };

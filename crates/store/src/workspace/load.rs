@@ -285,6 +285,16 @@ impl Scan<'_> {
             Some(old) => Entry::clone(old),
             None => read(kind, path, stamp)?,
         };
+        // File đang hỏng dở, chẳng hạn còn dấu xung đột của Git, vẫn là phần tử cũ chứ không phải
+        // một phần tử đã bị xóa.
+        if entry.id.is_empty()
+            && let Some(old) = self.old.get(path).filter(|old| old.kind == kind)
+        {
+            entry.id.clone_from(&old.id);
+            if entry.problem.is_some() {
+                entry.order = old.order;
+            }
+        }
         // Hai file trùng ID là do chép tay một file. File đứng sau nhận ID theo đường dẫn, để lần
         // mở nào cũng ra cùng một ID.
         if entry.id.is_empty() || self.entries.contains_key(&entry.id) {

@@ -347,4 +347,5 @@ export const english: Dictionary = {
   'Xóa lịch sử': 'Delete history',
   'Chưa xóa được lịch sử': "Couldn't delete the history",
   'Đã xóa lịch sử gửi': 'Send history deleted',
+  'Đã đổi. Đưa về mặc định: {name}': 'Changed. Reset to default: {name}',
 };

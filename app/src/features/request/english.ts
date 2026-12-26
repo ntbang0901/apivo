@@ -106,4 +106,5 @@ export const english: Dictionary = {
   'Tới dòng {line}': 'Go to line {line}',
   'Dấu phẩy thừa, ngay sau nó là dấu đóng ngoặc.':
     'Extra comma, a closing bracket comes right after it.',
+  'Tới ô địa chỉ': 'Go to the address field',
 };

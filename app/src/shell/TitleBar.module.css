@@ -1,11 +1,13 @@
 .bar {
   display: grid;
   flex: none;
-  grid-template-columns: 1fr minmax(200px, min(420px, 36vw)) 1fr;
+  grid-template-columns: minmax(150px, 1fr) minmax(90px, min(420px, 36vw)) minmax(max-content, 1fr);
   align-items: center;
   gap: 12px;
   height: 44px;
   padding: 0 8px 0 12px;
+  /* Để các mục góp vào thanh này tự thu lại khi hết chỗ. */
+  container: title / inline-size;
 }
 
 /* Nút đóng của macOS không phóng to theo giao diện, nên chỗ dành cho nó phải tính ngược lại. */
@@ -42,6 +44,10 @@
 
 .search:hover {
   border-color: var(--border-strong);
+}
+
+.search svg {
+  flex: none;
 }
 
 .search kbd {

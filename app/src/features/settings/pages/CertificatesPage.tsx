@@ -7,7 +7,7 @@ import { changeSettings, useSettings } from '@/state/settings';
 import { Button, IconButton } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
-import { Group } from '../Line';
+import { Block, Group } from '../Line';
 import { PathField } from '../PathField';
 import { SecretSetting } from '../SecretSetting';
 import styles from './pages.module.css';
@@ -43,56 +43,64 @@ export function CertificatesPage() {
   return (
     <>
       <Group title={t('Chứng chỉ của bạn')}>
-        <p>{t('Server nào đòi chứng chỉ thì app gửi chứng chỉ có địa chỉ khớp.')}</p>
-      </Group>
-      {certificates.map((certificate) => (
-        <Certificate
-          key={certificate.id}
-          certificate={certificate}
-          onChange={(some) => change(certificate.id, some)}
-          onRemove={() => remove(certificate.id)}
-        />
-      ))}
-      <div>
-        <Button icon={Plus} onClick={add}>
-          {t('Thêm chứng chỉ')}
-        </Button>
-      </div>
-      <Group title={t('CA được tin thêm')}>
-        <ul className={styles.list}>
-          {caFiles.map((path) => (
-            <li key={path} className={styles.item}>
-              <span className={`${styles.path} mono selectable`}>{path}</span>
-              <IconButton
-                label={t('Bỏ {name}', { name: path })}
-                icon={Trash2}
-                size="sm"
-                onClick={() =>
-                  changeSettings({ caFiles: caFiles.filter((other) => other !== path) })
-                }
-              />
-            </li>
+        <Block title="mTLS">
+          <p>{t('Server nào đòi chứng chỉ thì app gửi chứng chỉ có địa chỉ khớp.')}</p>
+          {certificates.map((certificate) => (
+            <Certificate
+              key={certificate.id}
+              certificate={certificate}
+              onChange={(some) => change(certificate.id, some)}
+              onRemove={() => remove(certificate.id)}
+            />
           ))}
-        </ul>
-        <div>
-          <Button icon={Plus} onClick={() => void addCa()}>
-            {t('Thêm file CA')}
-          </Button>
-        </div>
+          <div>
+            <Button icon={Plus} onClick={add}>
+              {t('Thêm chứng chỉ')}
+            </Button>
+          </div>
+        </Block>
+      </Group>
+      <Group title={t('CA được tin thêm')}>
+        <Block title="CA">
+          {caFiles.length > 0 && (
+            <ul className={styles.list}>
+              {caFiles.map((path) => (
+                <li key={path} className={styles.item}>
+                  <span className={`${styles.path} mono selectable`}>{path}</span>
+                  <IconButton
+                    label={t('Bỏ {name}', { name: path })}
+                    icon={Trash2}
+                    size="sm"
+                    onClick={() =>
+                      changeSettings({ caFiles: caFiles.filter((other) => other !== path) })
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <div>
+            <Button icon={Plus} onClick={() => void addCa()}>
+              {t('Thêm file CA')}
+            </Button>
+          </div>
+        </Block>
       </Group>
       <Group title={t('Gỡ lỗi TLS')}>
-        <PathField
-          label={t('Ghi khóa phiên TLS ra file')}
-          hint={t('Để Wireshark giải mã được lưu lượng. Trống là không ghi.')}
-          value={tlsKeyLog}
-          toSave="tls-keys.log"
-          onChange={(path) => changeSettings({ tlsKeyLog: path })}
-        />
-        {tlsKeyLog && (
-          <p className={styles.warning}>
-            {t('Ai có file này đều đọc được những gì bạn đã gửi. Xong việc thì xóa nó đi.')}
-          </p>
-        )}
+        <Block title="SSLKEYLOGFILE Wireshark">
+          <PathField
+            label={t('Ghi khóa phiên TLS ra file')}
+            hint={t('Để Wireshark giải mã được lưu lượng. Trống là không ghi.')}
+            value={tlsKeyLog}
+            toSave="tls-keys.log"
+            onChange={(path) => changeSettings({ tlsKeyLog: path })}
+          />
+          {tlsKeyLog && (
+            <p className={styles.warning}>
+              {t('Ai có file này đều đọc được những gì bạn đã gửi. Xong việc thì xóa nó đi.')}
+            </p>
+          )}
+        </Block>
       </Group>
     </>
   );

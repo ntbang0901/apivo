@@ -21,6 +21,7 @@ export function phrases(): Extension {
     'on line': t('ở dòng'),
     'Go to line': t('Tới dòng'),
     go: t('Đi'),
+    '$ unchanged lines': t('$ dòng giống nhau'),
     'Folded lines': t('Các dòng đã gập'),
     'Unfolded lines': t('Các dòng đã mở'),
     'folded code': t('đoạn đã gập'),

@@ -19,7 +19,9 @@ export const terminal: Feature = {
       component: TerminalView,
     },
   ],
-  status: [{ id: 'terminal', side: 'left', order: 20, component: TerminalStatus }],
+  status: [
+    { id: 'terminal', title: () => 'Terminal', side: 'left', order: 20, component: TerminalStatus },
+  ],
   commands: [
     {
       id: 'view.terminal',

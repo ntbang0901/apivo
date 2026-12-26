@@ -20,6 +20,7 @@ export const en: Dictionary = {
   'ở dòng': 'on line',
   'Tới dòng': 'Go to line',
   Đi: 'Go',
+  '$ dòng giống nhau': '$ unchanged lines',
   'Các dòng đã gập': 'Folded lines',
   'Các dòng đã mở': 'Unfolded lines',
   'đoạn đã gập': 'folded code',
@@ -60,9 +61,6 @@ export const en: Dictionary = {
   'Lưu request': 'Save request',
   Lưu: 'Save',
   '“{name}” vừa bị sửa ở ngoài app': '“{name}” was just changed outside the app',
-  'File trên máy đã khác với bản bạn mở lúc đầu, có thể do Git hoặc do một chương trình khác.':
-    'The file on disk no longer matches what you opened. Git or another program may have changed it.',
-  'Ghi đè bằng bản của tôi': 'Overwrite with mine',
   'Lấy bản trong file': "Use the file's version",
   'Đã giữ lại thành request chưa lưu': 'Kept as an unsaved request',
   'Đường dẫn đầy đủ': 'Full path',
@@ -180,8 +178,6 @@ export const en: Dictionary = {
   'Tài liệu': 'Docs',
   'Kiểm tra': 'Tests',
   Mạng: 'Network',
-  'File này vừa bị sửa ở ngoài app, trong khi ở đây còn thay đổi chưa lưu.':
-    'This file was just changed outside the app while you have unsaved changes here.',
   'Bỏ đi': 'Discard',
   'Giữ thành request chưa lưu': 'Keep as an unsaved request',
   'File này đã bị xóa ở ngoài app, trong khi ở đây còn thay đổi chưa lưu.':

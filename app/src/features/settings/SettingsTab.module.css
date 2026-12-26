@@ -1,17 +1,27 @@
 .tab {
+  height: 100%;
+  container-type: inline-size;
+}
+
+.frame {
   display: flex;
   height: 100%;
 }
 
-.pages {
+.side {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 2px;
-  width: 180px;
+  gap: 8px;
+  width: 190px;
   padding: 12px 8px;
   overflow: auto;
   border-right: 1px solid var(--border);
+}
+
+.pages {
+  display: grid;
+  gap: 2px;
 }
 
 .link {
@@ -47,10 +57,11 @@
 .page {
   display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 22px;
   min-width: 0;
-  padding: 18px 24px 40px;
+  padding: 18px 24px 40px 36px;
   overflow: auto;
   container-type: inline-size;
 }
@@ -59,7 +70,64 @@
   max-width: 760px;
 }
 
+/* Trang có phần xem thử nằm cạnh thì dùng hết bề ngang. */
+.page > [data-wide] {
+  max-width: 1200px;
+}
+
 .title {
   font-size: var(--text-xl);
   font-weight: 600;
+}
+
+.found {
+  display: grid;
+  gap: 14px;
+}
+
+.where {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.where:hover {
+  text-decoration: underline;
+}
+
+.results section:not(:has([data-setting])),
+.results:has([data-setting]) .nothing,
+.found > :not(.where, [data-setting], :has([data-setting])) {
+  display: none;
+}
+
+/* Hẹp quá thì danh sách trang nằm ngang ở trên, để cài đặt không bị ép thành cột nhỏ. */
+@container (max-width: 600px) {
+  .frame {
+    display: block;
+    overflow: auto;
+  }
+
+  .side,
+  .page {
+    overflow: visible;
+  }
+
+  .side {
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pages {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .page {
+    padding-left: 32px;
+  }
 }

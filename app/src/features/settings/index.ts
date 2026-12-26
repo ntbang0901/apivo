@@ -29,7 +29,9 @@ import { SettingsLabel, SettingsTab } from './SettingsTab';
 export const settings: Feature = {
   id: 'settings',
   english,
-  tabs: [{ type: 'settings', component: SettingsTab, label: SettingsLabel }],
+  tabs: [
+    { type: 'settings', component: SettingsTab, label: SettingsLabel, name: () => t('Cài đặt') },
+  ],
   commands: [
     {
       id: 'app.shortcuts',

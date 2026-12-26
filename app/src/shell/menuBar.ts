@@ -32,7 +32,7 @@ function commandsIn(menu: MenuName): Entries {
       shortcut: shortcutOf(command) || undefined,
       enabled: isUsable(command),
       run: () => {
-        if (!isDialogOpen()) runCommand(command.id);
+        if (command.inDialogs || !isDialogOpen()) runCommand(command.id);
       },
     };
     groups.set(group, [...(groups.get(group) ?? []), entry]);

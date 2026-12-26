@@ -14,6 +14,7 @@ import { DropOverlay } from './DropOverlay';
 import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
 import { Opening } from './Opening';
+import { reachButtonsByTab, watchRegions } from './regions';
 import { listenForShortcuts } from './shortcuts';
 import { Welcome } from './Welcome';
 import { Window } from './Window';
@@ -25,6 +26,8 @@ export function App() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: "Hoàn tác" của workspace này mà bấm ở workspace kia là sửa nhầm chỗ
   useEffect(() => closeActions, [workspace]);
   useEffect(listenForShortcuts, []);
+  useEffect(watchRegions, []);
+  useEffect(reachButtonsByTab, []);
   useEffect(keepMenuBar, []);
   useEffect(keepDropsInside, []);
   useEffect(() => {

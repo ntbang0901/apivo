@@ -1,0 +1,56 @@
+.compare {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.titles {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.titles span {
+  padding: 6px 12px;
+}
+
+.sides,
+.sides :global(.cm-mergeView) {
+  display: grid;
+}
+
+.sides {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sides :global(.cm-mergeViewEditor + .cm-mergeViewEditor) {
+  border-left: 1px solid var(--border);
+}
+
+/* Hai bản ngang hàng nhau. Đỏ và xanh sẽ khiến người dùng tưởng một bên là sai. */
+.sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedLine) {
+  background: var(--accent-soft);
+}
+
+.sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedLineGutter) {
+  background: var(--accent);
+}
+
+.sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedText) {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.sides :global(.cm-collapsedLines) {
+  background: var(--surface-2);
+  color: var(--text-2);
+}

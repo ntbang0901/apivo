@@ -1,5 +1,6 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import clsx from 'clsx';
+import { ChevronDown, Minimize2, Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
 import {
   type TabNode,
   type TabRenderProps,
@@ -7,15 +8,27 @@ import {
   type WorkspaceProps,
 } from 'react-resizable-panels';
 import { t } from '@/i18n';
-import { attachTabs, followModel, savedLayout, type TabData } from '@/state/tabs';
-import { IconButton } from '@/ui/Button';
+import { useSettings } from '@/state/settings';
+import {
+  attachTabs,
+  followModel,
+  savedLayout,
+  type TabData,
+  togglePaneSize,
+  useTabs,
+} from '@/state/tabs';
+import { Button, IconButton } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
 import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
-import { contributions } from './registry';
 import { StartPage } from './StartPage';
+import { useShortcut } from './shortcuts';
 import { NewMenu, TabHandle } from './TabHandle';
+import { openTabSearch } from './TabSearch';
+import { describeMove, TabStripCare } from './TabStrip';
+import { TabSwitcher } from './TabSwitcher';
+import { kindOf, labelOf } from './tabNames';
 
 type Props = WorkspaceProps<TabData>;
 
@@ -54,11 +67,32 @@ const renderTabContent = (tab: TabNode<TabData>) => {
   return <TabContent tab={tab.data} />;
 };
 
-const renderTabsetToolbar = () => (
-  <NewMenu>
-    <IconButton label={t('Mở tab mới')} icon={Plus} size="sm" />
-  </NewMenu>
-);
+const renderTabsetToolbar: Props['renderTabsetToolbar'] = ({ id }) => <Toolbar tabset={id} />;
+
+function Toolbar({ tabset }: { tabset: string }) {
+  const search = useShortcut('tab.search');
+  const isCovering = useTabs(({ model }) => model.maximizedTabsetId === tabset);
+  return (
+    <>
+      <NewMenu>
+        <IconButton label={t('Mở tab mới')} icon={Plus} size="sm" />
+      </NewMenu>
+      {isCovering && (
+        <Button size="sm" variant="ghost" icon={Minimize2} onClick={togglePaneSize}>
+          {t('Hiện lại các khung khác')}
+        </Button>
+      )}
+      <IconButton
+        label={t('Tìm trong các tab')}
+        icon={ChevronDown}
+        size="sm"
+        shortcut={search}
+        className={styles.all}
+        onClick={() => void openTabSearch()}
+      />
+    </>
+  );
+}
 
 const CLASSES: Props['classNames'] = {
   tabset: styles.tabset,
@@ -74,30 +108,36 @@ const CLASSES: Props['classNames'] = {
 
 export function EditorArea() {
   const [initial] = useState(savedLayout);
+  const area = useRef<HTMLDivElement>(null);
+  const wraps = useSettings(({ wrapTabs }) => wrapTabs);
   return (
-    <Workspace<TabData>
-      className={styles.area}
-      classNames={CLASSES}
-      defaultModel={initial}
-      workspaceRef={attachTabs}
-      lazyTabContent
-      hiddenTabBehavior={keepAlive}
-      tabRemovalSelectionBehavior="recent"
-      tabsetMinWidth="280px"
-      tabsetMinHeight="120px"
-      renderTab={renderTab}
-      renderTabContent={renderTabContent}
-      renderTabsetToolbar={renderTabsetToolbar}
-      renderEmptyTabset={() => <StartPage />}
-      renderSeparator={() => <Divider />}
-      renderDragPreview={({ data }) => <Label tab={data} />}
-      onBeforeModelChange={onBeforeModelChange}
-      onModelChanged={onModelChanged}
-    />
+    <>
+      <Workspace<TabData>
+        className={clsx(styles.area, wraps && styles.wrap)}
+        elementRef={area}
+        getKeyboardMoveAnnouncement={describeMove}
+        classNames={CLASSES}
+        defaultModel={initial}
+        workspaceRef={attachTabs}
+        lazyTabContent
+        hiddenTabBehavior={keepAlive}
+        tabRemovalSelectionBehavior="recent"
+        tabsetMinWidth="280px"
+        tabsetMinHeight="120px"
+        renderTab={renderTab}
+        renderTabContent={renderTabContent}
+        renderTabsetToolbar={renderTabsetToolbar}
+        renderEmptyTabset={() => <StartPage />}
+        renderSeparator={() => <Divider />}
+        renderDragPreview={({ data }) => <Label tab={data} />}
+        onBeforeModelChange={onBeforeModelChange}
+        onModelChanged={onModelChanged}
+      />
+      <TabStripCare area={area} />
+      <TabSwitcher />
+    </>
   );
 }
-
-const kindOf = ({ type }: TabData) => contributions('tabs').find((kind) => kind.type === type);
 
 function TabContent({ tab }: { tab: TabData }) {
   const Content = kindOf(tab)?.component;
@@ -105,6 +145,6 @@ function TabContent({ tab }: { tab: TabData }) {
 }
 
 function Label({ tab }: { tab: TabData }) {
-  const Content = kindOf(tab)?.label;
+  const Content = labelOf(tab);
   return Content && <Content tab={tab} />;
 }

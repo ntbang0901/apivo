@@ -1,8 +1,8 @@
 import { t } from '@/i18n';
 import { changeSettings, useSettings } from '@/state/settings';
 import { Select } from '@/ui/Select';
-import { Switch } from '@/ui/Toggle';
-import { Group, Line, SwitchLine } from '../Line';
+import { titleOf } from '../catalog';
+import { FlagLine, Group, Line } from '../Line';
 
 export function ResponsePage() {
   const response = useSettings((state) => state.response);
@@ -10,11 +10,11 @@ export function ResponsePage() {
     <>
       <Group title={t('Nội dung')}>
         <Line
-          title={t('Nhận dạng response')}
+          of="response.jsonFirst"
           hint={t('Đổi riêng cho từng request được, bằng nút cạnh tên loại nội dung.')}
         >
           <Select
-            label={t('Nhận dạng response')}
+            label={titleOf('response.jsonFirst')}
             value={response.jsonFirst}
             options={[
               {
@@ -33,18 +33,12 @@ export function ResponsePage() {
         </Line>
       </Group>
       <Group title={t('Đường link')}>
-        <SwitchLine>
-          <Switch
-            label={t('Giữ header khi mở link từ response')}
-            hint={t(
-              'Chép header và cách xác thực của request sang request mới, chỉ khi link cùng máy chủ. Link sang máy chủ khác không bao giờ mang theo, vì trong đó có thể có bí mật.',
-            )}
-            checked={response.keepLinkHeaders}
-            onChange={(keepLinkHeaders) =>
-              changeSettings({ response: { ...response, keepLinkHeaders } })
-            }
-          />
-        </SwitchLine>
+        <FlagLine
+          of="response.keepLinkHeaders"
+          hint={t(
+            'Chép header và cách xác thực của request sang request mới, chỉ khi link cùng máy chủ. Link sang máy chủ khác không bao giờ mang theo, vì trong đó có thể có bí mật.',
+          )}
+        />
       </Group>
     </>
   );

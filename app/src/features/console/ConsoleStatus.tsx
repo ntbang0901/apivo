@@ -1,6 +1,6 @@
 import { Logs } from 'lucide-react';
 import { t } from '@/i18n';
-import { showArea, useDrawer } from '@/shell/areas';
+import { toggleView, useDrawer } from '@/shell/areas';
 import { StatusButton } from '@/shell/StatusButton';
 import { useShortcut } from '@/shell/shortcuts';
 import { isError } from './entries';
@@ -17,7 +17,7 @@ export function ConsoleStatus() {
       title={open ? t('Đóng console') : t('Mở console')}
       shortcut={useShortcut('view.console')}
       active={open}
-      onClick={() => showArea('drawer', open ? null : 'console')}
+      onClick={() => toggleView('drawer', 'console')}
     >
       Console
       {errors > 0 && <strong>{t('{count} lỗi', { count: errors })}</strong>}

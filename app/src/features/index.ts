@@ -1,3 +1,4 @@
+import { english as shellEnglish } from '@/shell/english';
 import type { Feature } from '@/shell/registry';
 import { collections } from './collections';
 import { console } from './console';
@@ -5,6 +6,8 @@ import { cookies } from './cookies';
 import { environments } from './environments';
 import { history } from './history';
 import { importing } from './import';
+import { info } from './info';
+import { jump } from './jump';
 import { english } from './parts/english';
 import { request } from './request';
 import { settings } from './settings';
@@ -12,7 +15,7 @@ import { terminal } from './terminal';
 import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
-const parts: Feature = { id: 'parts', english };
+const parts: Feature = { id: 'parts', english: { ...english, ...shellEnglish } };
 
 /** Mọi tính năng của app. Thêm một tính năng là thêm một dòng ở đây. */
 export const FEATURES: Feature[] = [
@@ -25,6 +28,8 @@ export const FEATURES: Feature[] = [
   importing,
   console,
   terminal,
+  info,
+  jump,
   settings,
   workspaces,
 ];

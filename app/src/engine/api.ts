@@ -60,9 +60,21 @@ export type AppSettings = { theme: ThemeChoice, language: Language,
  */
 zoom: number, requestLayout: RequestLayout, 
 /**
+ * Hiện tên method hoặc biểu tượng cạnh tên tab.
+ */
+tabIcons: boolean, 
+/**
+ * Hết chỗ thì xếp tab thành nhiều hàng thay vì cuộn ngang.
+ */
+wrapTabs: boolean, 
+/**
  * Bấm một lần vào request chỉ mở tạm; tab đó bị thay khi mở request khác mà chưa sửa gì.
  */
-previewTabs: boolean, confirmClose: boolean, autoSave: boolean, editor: EditorSettings, 
+previewTabs: boolean, 
+/**
+ * Hỏi khi đóng tab còn thay đổi chưa lưu. Tắt thì giữ thay đổi đó làm bản nháp.
+ */
+confirmClose: boolean, autoSave: boolean, editor: EditorSettings, 
 /**
  * Cách gửi mặc định. Collection, folder và request đặt khác đi được.
  */
@@ -94,7 +106,11 @@ tlsKeyLog: string, history: HistorySettings,
 /**
  * Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
  */
-shortcuts: { [key in string]: string }, };
+shortcuts: { [key in string]: string }, 
+/**
+ * Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
+ */
+shortcutsOn: boolean, };
 
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
@@ -220,6 +236,28 @@ headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, variables: Array<
  * ID các environment nên dùng với collection này. Cái đầu tiên tự bật khi mở collection.
  */
 environments: Array<string>, };
+
+export type Commit = { id: string, 
+/**
+ * Mili giây từ 1970.
+ */
+at: number, author: string, title: string, };
+
+export type Compare = { mine: Doc, theirs: Doc, 
+/**
+ * Hiện cả giá trị bí mật gõ thẳng vào request.
+ */
+reveal: boolean, };
+
+export type Compared = { 
+/**
+ * Dạng YAML như trong file.
+ */
+mine: string, theirs: string, 
+/**
+ * Có giá trị đang bị che.
+ */
+hidden: boolean, };
 
 /**
  * Request đang soạn và nơi nó lấy biến, xác thực, script.
@@ -359,7 +397,7 @@ export type EditorSettings = {
 /**
  * Trống là font chữ đều nét của hệ điều hành.
  */
-fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, vim: boolean, };
+fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, vim: boolean, };
 
 /**
  * Một dòng khác giữa lần đọc trước và file bây giờ.
@@ -483,6 +521,8 @@ place?: string,
  */
 group?: string, dotenv?: DotenvChoice, };
 
+export type FileOf = { id: string, };
+
 export type FileProblem = { message: string, line: number | null, column: number | null, path: string, };
 
 export type FileSettings = { 
@@ -550,6 +590,8 @@ export type FoundVariable = { name: string,
  * Chỉ có ở file `.env`, vì chỉ ở đó người dùng sửa được giá trị trước khi nhập.
  */
 value: string | null, secret: boolean, };
+
+export type GitFacts = { "state": "outside" } | { "state": "unknown" } | { "state": "new" } | { "state": "tracked", created: Commit, changed: Commit, commits: number, };
 
 /**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
@@ -673,6 +715,20 @@ export type ImportedItem = { id: string, kind: Kind, name: string, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
+export type ItemFacts = { path: string, 
+/**
+ * Tính từ thư mục của workspace.
+ */
+inside: string, 
+/**
+ * Byte.
+ */
+size: number, 
+/**
+ * Mili giây từ 1970. Ổ đĩa không ghi ngày tạo thì trống.
+ */
+created: number | null, modified: number | null, git: GitFacts, };
+
 export type ItemId = { id: string, };
 
 /**
@@ -706,7 +762,7 @@ problem: string | null,
  */
 branch: string | null, look: Look | null, };
 
-export type Language = "vi" | "en";
+export type Language = "system" | "vi" | "en";
 
 export type Level = "log" | "info" | "warn" | "error" | "debug";
 
@@ -877,6 +933,16 @@ indent?: string, };
 
 export type ReadRow = { view: ViewOf, index: number, };
 
+export type ReadSettings = { 
+/**
+ * Cài đặt đang dùng, thay bằng những mục có trong file. Chưa có gì được lưu.
+ */
+settings: AppSettings, 
+/**
+ * Những mục có trong file mà bản app này không hiểu.
+ */
+skipped: Array<string>, };
+
 export type ReadSources = { 
 /**
  * Do giao diện đặt, để hủy được trong lúc còn đang đọc.
@@ -913,6 +979,26 @@ line: number,
 column: number, };
 
 export type ReadView = { view: ViewOf, };
+
+export type Reconcile = { id: string, 
+/**
+ * Bản trong file lúc người dùng bắt đầu sửa.
+ */
+base: Doc, mine: Doc, };
+
+export type Reconciled = { 
+/**
+ * Đã ghép mọi thay đổi không đụng nhau. Chỗ đụng nhau thì giữ bản của người dùng.
+ */
+doc: Doc, 
+/**
+ * Tên những phần hai bên sửa khác nhau. Trống là ghép xong, không phải hỏi ai.
+ */
+conflicts: Array<string>, 
+/**
+ * Bản đang nằm trong file.
+ */
+theirs: Doc, revision: string, };
 
 export type RefusedCookieView = { name: string, reason: string, };
 
@@ -992,9 +1078,9 @@ auth: AuthDoc | null, body: BodyDoc,
 savedBodies: Array<SavedBody>, scripts: Scripts, settings: SendSettings, examples: Array<ExampleDoc>, };
 
 /**
- * Response nằm dưới request, hay nằm bên phải.
+ * Response nằm dưới request, nằm bên phải, hay tùy bề ngang còn lại.
  */
-export type RequestLayout = "rows" | "columns";
+export type RequestLayout = "rows" | "columns" | "auto";
 
 export type ResizeTerminal = { id: string, cols: number, rows: number, };
 
@@ -1197,6 +1283,8 @@ value?: JsonValue,
 app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
+
+export type SettingsPath = { path: string, };
 
 /**
  * Một dòng không dùng được.
@@ -1601,12 +1689,16 @@ export interface Api {
   'import.options': { params: ChooseOptions; result: ImportFile };
   'import.read': { params: ReadSources; result: ImportPlan };
   'import.undo': { params: ImportId; result: null };
+  'item.compare': { params: Compare; result: Compared };
   'item.create': { params: CreateItem; result: Created };
   'item.duplicate': { params: DuplicateItem; result: Created };
+  'item.edit': { params: FileOf; result: null };
+  'item.facts': { params: FileOf; result: ItemFacts };
   'item.insert': { params: InsertTree; result: Created };
   'item.lineage': { params: ItemId; result: Array<ParentLevel> };
   'item.move': { params: MoveItems; result: null };
   'item.read': { params: ItemId; result: ItemView };
+  'item.reconcile': { params: Reconcile; result: Reconciled };
   'item.remove': { params: RemoveItems; result: RemovedItems };
   'item.rename': { params: RenameItem; result: Saved };
   'item.save': { params: SaveItem; result: Saved };
@@ -1626,7 +1718,10 @@ export interface Api {
   'response.text': { params: ReadResponse; result: ResponseText };
   'response.value': { params: ReadValue; result: string | null };
   'response.view': { params: ReadView; result: ViewInfo };
+  'settings.defaults': { params: Nothing; result: AppSettings };
+  'settings.export': { params: SettingsPath; result: null };
   'settings.get': { params: Nothing; result: AppSettings };
+  'settings.read': { params: SettingsPath; result: ReadSettings };
   'settings.secrets': { params: Nothing; result: Array<string> };
   'settings.set': { params: SetSettings; result: null };
   'settings.setSecret': { params: SetSecret; result: null };

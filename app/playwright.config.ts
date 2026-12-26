@@ -11,6 +11,8 @@ export default defineConfig({
     ...devices['Desktop Safari'],
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
+    // Ngôn ngữ của app mặc định theo máy, mà các test đọc chữ tiếng Việt.
+    locale: 'vi-VN',
     trace: 'retain-on-failure',
   },
 });

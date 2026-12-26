@@ -5,11 +5,12 @@ import type {
 } from 'react-resizable-panels';
 import { normalizeWorkspaceModel } from 'react-resizable-panels';
 import { create } from 'zustand';
-import { keepApart } from './apart';
+import type { RequestDoc } from '@/engine/api';
+import { forgetClosed, isAlive, lastClosed, rememberClosed } from './closedTabs';
 import { docOf, forgetDoc, newRequest, openDoc, useDocs } from './docs';
 import { onEngine } from './events';
 import { recall, remember } from './memory';
-import { nodeOf } from './tree';
+import { useSends } from './send';
 
 /** Nội dung của một tab. `type` chọn thành phần vẽ nó, `id` là thứ được mở. */
 export interface TabData {
@@ -17,6 +18,8 @@ export interface TabData {
   id: string;
   /** Mở tạm: tab này bị thay khi mở thứ khác mà chưa sửa gì. */
   preview?: boolean;
+  /** Đứng đầu hàng, thu gọn, và không bị đóng cùng cả loạt. */
+  pinned?: boolean;
 }
 
 export type TabsModel = WorkspaceModel<TabData>;
@@ -24,19 +27,13 @@ type Handle = WorkspaceImperativeHandle<TabData>;
 
 export const EMPTY: TabsModel = { version: 1, root: { type: 'tabset', id: 'main', tabs: [] } };
 
-const CLOSED_KEPT = 30;
-
 export const useTabs = create<{
   model: TabsModel;
   /** Tab đang được làm việc. */
   active: TabData | null;
-  closed: TabData[];
-}>(() => ({ model: EMPTY, active: null, closed: [] }));
-
-keepApart(
-  () => useTabs.getState().closed,
-  (closed) => useTabs.setState({ closed }),
-);
+  /** Mọi tab, cái vừa xem đứng đầu. */
+  recent: string[];
+}>(() => ({ model: EMPTY, active: null, recent: [] }));
 
 let handle: Handle | null = null;
 
@@ -54,14 +51,42 @@ export function savedLayout(): TabsModel {
   return saved ?? EMPTY;
 }
 
-function isAlive({ type, id }: TabData): boolean {
-  return type !== 'item' || Boolean(nodeOf(id) || docOf(id));
+export function followModel(model: TabsModel): void {
+  if (keepPinnedFirst(model)) return;
+  const active = activeOf(model);
+  const keys = allTabs(model).map(tabKey);
+  useTabs.setState(({ recent }) => ({
+    model,
+    active,
+    recent: [
+      ...new Set([
+        ...(active ? [tabKey(active)] : []),
+        ...recent.filter((key) => keys.includes(key)),
+        ...keys,
+      ]),
+    ],
+  }));
+  remember('layout', model);
 }
 
-export function followModel(model: TabsModel): void {
-  const active = activeOf(model);
-  useTabs.setState({ model, active });
-  remember('layout', model);
+/** Người dùng vừa chạm vào một khung khác, dù chưa đổi tab nào. */
+export function followFocus(): void {
+  if (handle && handle.getActiveTabsetId() !== undefined) {
+    const active = activeOf(handle.getModel());
+    if (active !== useTabs.getState().active) followModel(handle.getModel());
+  }
+}
+
+/** Kéo thả đặt được tab thường lên trước tab ghim. Sửa lại rồi báo `true`, vì sẽ có lượt sau. */
+function keepPinnedFirst(model: TabsModel): boolean {
+  for (const { id, tabs } of tabsets(model.root)) {
+    const index = tabs.findIndex((tab) => !tab.data.pinned);
+    const late = index < 0 ? undefined : tabs.slice(index).find((tab) => tab.data.pinned);
+    if (!late || !handle) continue;
+    handle.moveTab(late.id, { tabsetId: id, index });
+    return true;
+  }
+  return false;
 }
 
 function activeOf(model: TabsModel): TabData | null {
@@ -71,7 +96,7 @@ function activeOf(model: TabsModel): TabData | null {
   return set?.tabs.find((tab) => tab.id === set.selectedId)?.data ?? set?.tabs[0]?.data ?? null;
 }
 
-type Tabset = Extract<WorkspaceNode<TabData>, { type: 'tabset' }>;
+export type Tabset = Extract<WorkspaceNode<TabData>, { type: 'tabset' }>;
 
 export function tabsets(node: WorkspaceNode<TabData>): Tabset[] {
   return node.type === 'tabset' ? [node] : node.children.flatMap(tabsets);
@@ -85,33 +110,46 @@ interface OpenOptions {
   preview?: boolean;
   /** Mở sang khung bên phải. */
   beside?: boolean;
-  /** Đứng ngay sau tab đang mở, thay vì ở cuối hàng. */
-  next?: boolean;
+  /** Đứng ngay sau tab này. */
+  after?: TabData;
 }
 
 export function openTab(
   data: TabData,
-  { preview = false, beside = false, next = false }: OpenOptions = {},
+  { preview = false, beside = false, after }: OpenOptions = {},
 ): void {
   if (!handle) return;
   const key = tabKey(data);
   const set = currentSet();
   const known = allTabs().find((tab) => tabKey(tab) === key);
   if (known) {
-    if (!preview && known.preview) pinTab(known);
-    handle.selectTab(key);
+    if (!preview && known.preview) keepTab(known);
+    selectTab(key);
     return;
   }
+  if (beside) handle.restoreTabset();
   const old = preview ? set?.tabs.find(({ data }) => data.preview && !docOf(data.id)?.dirty) : null;
-  const selected = next && set ? set.tabs.findIndex(({ id }) => id === set.selectedId) : -1;
-  const index = old && set ? set.tabs.indexOf(old) : selected < 0 ? undefined : selected + 1;
-  const target =
-    beside && set ? { target: { tabsetId: set.id, region: 'right' as const } } : { index };
+  const place = old && set ? { index: set.tabs.indexOf(old) } : after ? placeAfter(after) : {};
+  const target = beside && set ? { target: { tabsetId: set.id, region: 'right' as const } } : place;
   handle.addTab(
     { id: key, data: preview ? { ...data, preview } : data },
     { select: true, ...target },
   );
-  if (old) removeTab(old.data);
+  // Người dùng chỉ lướt qua chứ không đóng nó, nên không kể vào những tab vừa đóng.
+  if (old) {
+    handle.closeTab(old.id);
+    forgetDoc(old.data.id);
+  }
+  if (beside) goToTab(key);
+}
+
+/** Tab nằm ở khung đang bị che thì phải mở khung đó ra. */
+function selectTab(key: string): void {
+  if (!handle) return;
+  const { root, maximizedTabsetId } = handle.getModel();
+  const set = tabsets(root).find(({ tabs }) => tabs.some(({ id }) => id === key));
+  if (maximizedTabsetId && set?.id !== maximizedTabsetId) handle.restoreTabset();
+  handle.selectTab(key);
 }
 
 function currentSet(): Tabset | undefined {
@@ -127,11 +165,28 @@ export function activeItem(): string | null {
   return active?.type === 'item' ? active.id : null;
 }
 
+export const tabsetOf = (tab: TabData): Tabset | undefined =>
+  tabsets((handle?.getModel() ?? useTabs.getState().model).root).find(({ tabs }) =>
+    tabs.some(({ id }) => id === tabKey(tab)),
+  );
+
+function placeAfter(tab: TabData): { tabsetId?: string; index?: number } {
+  const set = tabsetOf(tab);
+  const index = (set?.tabs.findIndex(({ id }) => id === tabKey(tab)) ?? -1) + 1;
+  return set ? { tabsetId: set.id, index } : {};
+}
+
 /** Tab mở tạm thành tab giữ lại. */
-export function pinTab(tab: TabData): void {
+export function keepTab(tab: TabData): void {
   if (!tab.preview) return;
   const { preview: _, ...data } = tab;
   handle?.updateTab(tabKey(tab), { data });
+}
+
+/** Ghim tab, hoặc bỏ ghim. */
+export function togglePin(tab: TabData): void {
+  const { preview: _, pinned, ...data } = tab;
+  handle?.updateTab(tabKey(tab), { data: pinned ? data : { ...data, pinned: true } });
 }
 
 export function openItem(id: string, options?: OpenOptions): void {
@@ -139,52 +194,101 @@ export function openItem(id: string, options?: OpenOptions): void {
   openTab({ type: 'item', id }, options);
 }
 
-export function openNewRequest(...args: Parameters<typeof newRequest>): string {
-  const id = newRequest(...args);
-  openTab({ type: 'item', id });
+export function openNewRequest(
+  request?: Partial<RequestDoc>,
+  parent: string | null = null,
+  options?: OpenOptions,
+): string {
+  const id = newRequest(request, parent);
+  openTab({ type: 'item', id }, options);
   return id;
 }
 
-/** Đóng ngay, không hỏi. Hỏi lưu là việc của nơi gọi. */
-export function removeTab(tab: TabData): void {
+/**
+ * Đóng ngay, không hỏi. Hỏi lưu là việc của nơi gọi. `keepDraft` giữ lại những gì chưa lưu, để mở lại
+ * tab là thấy tiếp.
+ */
+export function removeTab(tab: TabData, keepDraft = false): void {
   handle?.closeTab(tabKey(tab));
-  if (tab.type === 'item') {
-    if (docOf(tab.id)?.saved) {
-      const { preview: _, ...data } = tab;
-      useTabs.setState(({ closed }) => ({ closed: [...closed, data].slice(-CLOSED_KEPT) }));
-    }
-    forgetDoc(tab.id);
-  }
+  const open = tab.type === 'item' ? docOf(tab.id) : undefined;
+  const isDraft = open !== undefined && (open.dirty || !open.saved);
+  if (!open || open.saved || keepDraft) rememberClosed(tab);
+  if (open && !(isDraft && keepDraft)) forgetDoc(tab.id);
 }
 
-export function reopenClosedTab(): void {
-  const { closed } = useTabs.getState();
-  const last = closed.findLastIndex(isAlive);
-  const tab = closed[last];
+/** Mở lại tab đã đóng, mặc định là tab vừa đóng sau cùng. */
+export function reopenClosedTab(tab = lastClosed()): void {
   if (!tab) return;
-  useTabs.setState({ closed: closed.slice(0, last) });
-  if (tab.type === 'item') openItem(tab.id);
-  else openTab(tab);
+  forgetClosed(tab);
+  if (tab.type === 'item') void openDoc(tab.id);
+  openTab(tab);
 }
 
 /** Đổi thứ được mở trong một tab mà giữ nguyên chỗ, dùng khi request mới vừa được lưu. */
 export function replaceTab(tab: TabData, next: TabData): void {
-  if (!handle) return;
-  const set = tabsets(handle.getModel().root).find((set) =>
-    set.tabs.some(({ id }) => id === tabKey(tab)),
-  );
-  if (!set) return;
+  const set = tabsetOf(tab);
+  if (!handle || !set) return;
   const index = set.tabs.findIndex(({ id }) => id === tabKey(tab));
-  handle.addTab({ id: tabKey(next), data: next }, { tabsetId: set.id, index, select: true });
+  const data = set.tabs[index]?.data.pinned ? { ...next, pinned: true } : next;
+  handle.addTab({ id: tabKey(next), data }, { tabsetId: set.id, index, select: true });
   handle.closeTab(tabKey(tab));
 }
 
 /** Chuyển tab sang một khung mới ở cạnh khung hiện tại. */
 export function splitTab(tab: TabData, region: 'right' | 'bottom'): void {
-  const set = tabsets(useTabs.getState().model.root).find(({ tabs }) =>
-    tabs.some(({ id }) => id === tabKey(tab)),
-  );
-  if (set) handle?.moveTab(tabKey(tab), { tabsetId: set.id, region });
+  const set = tabsetOf(tab);
+  if (!set) return;
+  handle?.restoreTabset();
+  handle?.moveTab(tabKey(tab), { tabsetId: set.id, region });
+  goToTab(tabKey(tab));
+}
+
+/** Tới một tab ở bất cứ khung nào, và làm việc tiếp ở khung đó. */
+export function goToTab(key: string): void {
+  selectTab(key);
+  requestAnimationFrame(() => {
+    document.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(key)}"]`)?.focus();
+    followFocus();
+  });
+}
+
+/** Dồn mọi tab về một khung, không đóng tab nào. */
+export function joinPanes(): void {
+  if (!handle) return;
+  const sets = tabsets(handle.getModel().root);
+  const selectedId = currentSet()?.selectedId;
+  const tabs = sets.flatMap((set) => set.tabs);
+  restoreModel({
+    version: 1,
+    root: { type: 'tabset', id: 'main', tabs, ...(selectedId ? { selectedId } : {}) },
+  });
+}
+
+/**
+ * Chia khung như trong `model`. Từ lúc đó tới giờ người dùng có thể đã mở và đóng thêm: tab đang mở vẫn
+ * mở, tab đã đóng vẫn đóng.
+ */
+export function restoreModel(model: TabsModel): void {
+  if (!handle) return;
+  const open = new Map(allTabs(handle.getModel()).map((tab) => [tabKey(tab), tab]));
+  const next = normalizeWorkspaceModel<TabData>(model, {
+    mapTab: (tab) => {
+      const data = open.get(tab.id);
+      open.delete(tab.id);
+      return data ? { ...tab, data } : null;
+    },
+  });
+  handle.setModel(next ?? EMPTY);
+  for (const [id, data] of open) handle.addTab({ id, data }, { select: true });
+  followModel(handle.getModel());
+}
+
+/** Phóng to khung tab đang làm việc, che các khung khác. Gọi lần nữa thì trả lại. */
+export function togglePaneSize(): void {
+  const set = currentSet();
+  if (!handle || !set) return;
+  if (handle.getModel().maximizedTabsetId) handle.restoreTabset();
+  else handle.maximizeTabset(set.id);
 }
 
 export function selectNeighbour(step: 1 | -1): void {
@@ -211,6 +315,13 @@ onEngine('itemsChanged', ({ removed }) => {
 // Đã sửa thì không còn là mở tạm nữa.
 useDocs.subscribe(({ docs }) => {
   for (const tab of allTabs()) {
-    if (tab.preview && docs[tab.id]?.dirty) pinTab(tab);
+    if (tab.preview && docs[tab.id]?.dirty) keepTab(tab);
+  }
+});
+
+// Đã gửi thì response đang nằm ở đó, thay tab là mất.
+useSends.subscribe(({ sending }) => {
+  for (const tab of allTabs()) {
+    if (tab.preview && tab.type === 'item' && tab.id in sending) keepTab(tab);
   }
 });

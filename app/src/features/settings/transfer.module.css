@@ -1,0 +1,31 @@
+.changes {
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.changes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.changes li:first-child {
+  border-top: 0;
+}
+
+.changes li > span:first-child {
+  flex: 1 1 45%;
+}
+
+/* Đường dẫn và danh sách địa chỉ có thể dài hơn cả hộp thoại. */
+.values {
+  flex: 0 1 auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}

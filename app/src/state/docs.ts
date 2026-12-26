@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Doc, JsonValue, Kind, RequestDoc, SetValue } from '@/engine/api';
 import { call, currentWorkspace, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
+import { toast } from '@/ui/toast';
 import { blankRequest, type DocOf } from './blank';
 import { equal } from './equal';
 import { onEngine } from './events';
@@ -148,10 +149,13 @@ export function moveDraft(id: string, parent: string | null): void {
   keep(id);
 }
 
-export type SaveResult = 'saved' | 'conflict' | 'unplaced';
+/**
+ * `unplaced` là request chưa có chỗ trong cây, nơi gọi phải hỏi người dùng lưu vào đâu. `left` là
+ * người dùng đã sang workspace khác khi chưa lưu xong, chữ của họ vẫn còn trong nháp ở workspace cũ.
+ */
+export type SaveResult = 'saved' | 'conflict' | 'unplaced' | 'left';
 
-/** `unplaced` là request chưa có chỗ trong cây, nơi gọi phải hỏi người dùng lưu vào đâu. */
-export async function saveDoc(id: string, force = false): Promise<SaveResult> {
+export async function saveDoc(id: string): Promise<SaveResult> {
   const open = docOf(id);
   if (!open) return 'saved';
   if (!open.saved) return 'unplaced';
@@ -159,16 +163,13 @@ export async function saveDoc(id: string, force = false): Promise<SaveResult> {
   saving.add(id);
   try {
     const { doc, saved } = open;
-    const params = force ? { id, doc } : { id, doc, revision: saved.revision };
-    const { revision } = await call('item.save', params);
+    const { revision } = await call('item.save', { id, doc, revision: saved.revision });
     if (workspace === currentWorkspace()) settle(id, doc, revision);
     return 'saved';
   } catch (error) {
     if (!(error instanceof EngineError) || error.code !== 'conflict') throw error;
-    if (workspace !== currentWorkspace()) return 'conflict';
-    const now = docOf(id);
-    if (now) put({ ...now, outside: 'changed' });
-    return 'conflict';
+    if (workspace === currentWorkspace() && (await joinDoc(id))) return await saveDoc(id);
+    return workspace === currentWorkspace() ? 'conflict' : 'left';
   } finally {
     saving.delete(id);
   }
@@ -179,6 +180,45 @@ function settle(id: string, doc: Doc, revision: string): void {
   const now = docOf(id);
   if (!now) return;
   put({ ...now, saved: { doc, revision }, dirty: !equal(now.doc, doc), outside: null });
+  keep(id);
+}
+
+/**
+ * Ghép bản mới trong file vào chữ đang sửa. `false` khi hai bên cùng sửa một chỗ, và người dùng phải
+ * chọn.
+ */
+async function joinDoc(id: string): Promise<boolean> {
+  const workspace = currentWorkspace();
+  for (;;) {
+    const open = docOf(id);
+    if (!open?.saved) return true;
+    const params = { id, base: open.saved.doc, mine: open.doc };
+    const { doc, conflicts, theirs, revision } = await call('item.reconcile', params);
+    // Workspace khác có thể có phần tử cùng ID.
+    if (workspace !== currentWorkspace()) return false;
+    const now = docOf(id);
+    // Vừa gõ thêm, hoặc vừa lưu xong, thì ghép lại từ bản mới nhất.
+    if (now && (now.doc !== open.doc || now.saved !== open.saved)) continue;
+    if (!now) return true;
+    if (conflicts.length) {
+      put({ ...now, outside: 'changed' });
+      return false;
+    }
+    if (!equal(doc, theirs) && !equal(doc, now.doc)) {
+      toast(t('Đã ghép bản mới trong file vào “{name}”', { name: doc.name }), {
+        description: t('File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.'),
+      });
+    }
+    settleDoc(id, doc, { doc: theirs, revision });
+    return true;
+  }
+}
+
+/** Đặt bản đang sửa và bản trong file, sau khi đã biết giữ gì của bên nào. */
+export function settleDoc(id: string, doc: Doc, saved: { doc: Doc; revision: string }): void {
+  const now = docOf(id);
+  if (!now) return;
+  put({ ...now, doc, saved, dirty: !equal(doc, saved.doc), outside: null });
   keep(id);
 }
 
@@ -264,26 +304,31 @@ async function follow(ids: string[]): Promise<void> {
   const isHere = () => workspace === currentWorkspace();
   for (const id of ids) {
     if (!isHere()) return;
+    const failed = Boolean(useDocs.getState().problems[id]);
+    if (failed && !docOf(id)) await readDoc(id);
+    if (!isHere()) return;
     if (!docOf(id)?.saved || saving.has(id)) continue;
     try {
       const fresh = await call('item.read', { id });
-      if (isHere()) meet(id, fresh);
+      if (isHere()) await meet(id, fresh);
     } catch (error) {
       if (!isHere()) return;
-      if (error instanceof EngineError && error.code === 'notFound') lose(id);
+      if (!(error instanceof EngineError)) continue;
+      if (error.code === 'notFound') lose(id);
+      // Không có gì chưa lưu thì cho thấy ngay file đang hỏng chỗ nào.
+      else if (error.code === 'refused' && !docOf(id)?.dirty) await readDoc(id);
     }
   }
 }
 
-function meet(id: string, fresh: { doc: Doc; revision: string }): void {
+async function meet(id: string, { doc, revision }: { doc: Doc; revision: string }): Promise<void> {
   const now = docOf(id);
-  if (!now?.saved || now.saved.revision === fresh.revision) return;
-  if (now.dirty && !equal(now.doc, fresh.doc)) {
-    put({ ...now, outside: 'changed' });
-    return;
-  }
-  put({ ...now, doc: fresh.doc, saved: fresh, dirty: false, outside: null });
-  keep(id);
+  if (!now?.saved) return;
+  const isNew = now.saved.revision !== revision;
+  if (isNew && now.dirty && !equal(now.doc, doc)) await joinDoc(id);
+  else if (isNew) settleDoc(id, doc, { doc, revision });
+  // File vừa được sửa cho hết hỏng thì lời báo lỗi phải mất đi.
+  else if (useDocs.getState().problems[id]) put(now);
 }
 
 function lose(id: string): void {

@@ -44,6 +44,16 @@ export function remember(key: string, value: unknown, scope: Scope = 'workspace'
   });
 }
 
+/** Những giá trị có khóa được chọn, để cất đi rồi trả lại. */
+export function recallAll(scope: Scope, picks: (key: string) => boolean): Record<string, unknown> {
+  const all = Object.entries(useStates.getState()[scope]);
+  return Object.fromEntries(all.filter(([key]) => picks(key)));
+}
+
+export function restoreAll(scope: Scope, values: Record<string, unknown>): void {
+  for (const [key, value] of Object.entries(values)) remember(key, value, scope);
+}
+
 /** Như `useState`, nhưng giá trị còn nguyên khi mở lại app. */
 export function useMemory<T>(
   key: string,

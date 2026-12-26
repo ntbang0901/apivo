@@ -1,0 +1,11 @@
+.visits {
+  display: flex;
+  gap: 2px;
+}
+
+/* Hẹp quá thì nhường chỗ cho nút Cài đặt; phím tắt và menu vẫn lui tới được. */
+@container title (max-width: 640px) {
+  .visits {
+    display: none;
+  }
+}

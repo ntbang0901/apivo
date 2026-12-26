@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import { expect, test } from './app';
+import { fillSample } from './sample';
 
 test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn giữ', async ({ openApp }) => {
   const page = await openApp();
@@ -12,4 +14,116 @@ test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn 
   await openApp();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
+});
+
+test.describe('máy không dùng tiếng Việt', () => {
+  test.use({ locale: 'fr-FR' });
+  test('app mới cài nói tiếng Anh, chọn tiếng Việt thì đổi ngay', async ({ openApp }) => {
+    const page = await openApp();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.keyboard.press('Meta+Comma');
+    await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
+    await expect(page.getByRole('heading', { name: 'Chung', exact: true })).toBeVisible();
+  });
+});
+
+test('tìm cài đặt, thấy mục đã đổi, đưa về mặc định', async ({ openApp }) => {
+  const page = await openApp();
+  await page.keyboard.press('Meta+Comma');
+  const search = page.getByRole('searchbox', { name: 'Tìm cài đặt' });
+  await search.fill('dau nhay');
+  await page.getByRole('switch', { name: 'Tự đóng dấu nháy' }).click();
+  await expect(page.getByRole('region', { name: 'Chung' })).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Soạn thảo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Đã đổi. Đưa về mặc định: Tự đóng dấu nháy' }).click();
+  await expect(page.getByRole('switch', { name: 'Tự đóng dấu nháy' })).toBeChecked();
+
+  await search.fill('khôngcógìnhưvậy');
+  await expect(page.getByText('Không có cài đặt nào khớp')).toBeVisible();
+  await search.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Chung', exact: true })).toBeVisible();
+});
+
+test('ngoặc và dấu nháy tự đóng riêng từng thứ, xem thử thấy ngay', async ({ openApp }) => {
+  const page = await openApp();
+  await page.keyboard.press('Meta+Comma');
+  await page.getByRole('button', { name: 'Soạn thảo' }).click();
+  await page.getByRole('switch', { name: 'Tự đóng dấu nháy' }).click();
+  const editor = page.getByRole('region', { name: 'Xem thử' }).getByRole('textbox');
+  await editor.click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.type('["');
+  await expect(editor).toHaveText('["]');
+  await page.getByRole('switch', { name: 'Tự đóng dấu nháy' }).click();
+  await page.getByRole('switch', { name: 'Tự đóng ngoặc' }).click();
+  await editor.click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.type('["');
+  await expect(editor).toHaveText('[""');
+});
+
+test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trước rồi nhập', async ({
+  openApp,
+  bridge,
+}) => {
+  const page = await openApp();
+  await page.keyboard.press('Meta+Comma');
+  await page.getByRole('radio', { name: 'Tối' }).click();
+  await page.getByRole('button', { name: 'Dữ liệu' }).click();
+  await page.getByRole('button', { name: 'Xuất cài đặt…' }).click();
+  const path = join(bridge.folder, 'cài đặt của tôi.json');
+  await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Đã xuất cài đặt')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Đặt lại' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  await page.getByRole('button', { name: 'Nhập cài đặt…' }).click();
+  await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
+  await page.keyboard.press('Enter');
+  const review = page.getByRole('dialog', { name: 'Nhập cài đặt' });
+  await expect(review.getByRole('listitem')).toHaveText(['NềnTheo hệ thống → thànhTối']);
+  await review.getByRole('button', { name: 'Nhập', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('bộ phím sẵn có tác dụng ngay, tắt phím tắt thì chuột vẫn làm được', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await page.keyboard.press('Meta+Comma');
+  await page.getByRole('button', { name: 'Phím tắt' }).click();
+  await page.getByRole('combobox', { name: 'Bộ phím' }).click();
+  await page.getByRole('option', { name: 'Giống VS Code' }).click();
+  const filter = page.getByRole('searchbox', { name: /^Lọc theo tên/ });
+  await expect(filter).toBeVisible();
+  await page.keyboard.press('Meta+b');
+  await expect(filter).toHaveCount(0);
+  await page.getByRole('switch', { name: /^Dùng phím tắt/ }).click();
+  await page.keyboard.press('Meta+b');
+  await page.waitForTimeout(300);
+  await expect(filter).toHaveCount(0);
+  await page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
+  await expect(filter).toBeVisible();
+});
+
+test('cửa sổ hẹp, chữ to, khung dưới đang mở: vẫn cuộn tới được mọi cài đặt', async ({
+  openApp,
+  workspace,
+}) => {
+  const settings = await workspace.call('settings.get', {});
+  await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+  const page = await openApp();
+  await page.setViewportSize({ width: 880, height: 640 });
+  await page.keyboard.press('Meta+j');
+  await page.keyboard.press('Meta+Comma');
+  const last = page.getByRole('switch', { name: 'Tự lưu' });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await last.click();
+  await expect(last).toBeChecked();
 });

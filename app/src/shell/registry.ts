@@ -22,6 +22,8 @@ export interface Command {
   hidden?: boolean;
   /** Dùng được cả khi chưa mở workspace nào. */
   anywhere?: boolean;
+  /** Dùng được cả khi một hộp thoại đang đợi trả lời. */
+  inDialogs?: boolean;
   /**
    * Chỗ trên thanh menu của macOS: tên menu rồi tới thứ tự. Hai lệnh khác nhau ở hàng trăm thì có
    * đường kẻ ở giữa.
@@ -45,6 +47,8 @@ export interface TabKind {
   component: ComponentType<{ tab: TabData }>;
   /** Biểu tượng và tên hiện trên tab. */
   label: ComponentType<{ tab: TabData }>;
+  /** Tên bằng chữ, để tìm trong danh sách tab. */
+  name?: (tab: TabData) => string;
   menu?: (tab: TabData) => MenuEntry[];
 }
 
@@ -93,6 +97,8 @@ export interface StatusItem {
   id: string;
   side: 'left' | 'right';
   order: number;
+  /** Tên trong danh sách chọn mục nào hiện trên thanh. */
+  title?: Text;
   component: ComponentType;
 }
 

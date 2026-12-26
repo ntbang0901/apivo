@@ -149,7 +149,8 @@ test('gõ exit thì terminal tự đóng, cái cuối cùng đóng thì khung c�
   expect(engine.paramsOf('terminal.close')).toEqual([{ id: 'moi-2' }]);
   await engine.tell({ gone: ['moi-1'] });
   expect(ids()).toEqual([]);
-  expect(recall('drawer', null)).toBeNull();
+  // Trống là đã đóng, còn `null` là chưa từng mở.
+  expect(recall('drawer', null)).toBe('');
 });
 
 test('shell vừa mở đã hỏng thì giữ lại để người dùng đọc lỗi', async () => {

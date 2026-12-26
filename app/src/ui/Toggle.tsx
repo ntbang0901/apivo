@@ -98,6 +98,10 @@ export function Segmented<T extends string>({
   onChange,
   size = 'sm',
 }: SegmentedProps<T>) {
+  const current = Math.max(
+    options.findIndex((option) => option.value === value),
+    0,
+  );
   return (
     <div
       role="radiogroup"
@@ -105,7 +109,7 @@ export function Segmented<T extends string>({
       className={clsx(styles.segmented, styles[size])}
       onKeyDown={moveInRadios}
     >
-      {options.map(({ value: own, label, icon: Icon, hideLabel }) => {
+      {options.map(({ value: own, label, icon: Icon, hideLabel }, at) => {
         const segment = (
           // biome-ignore lint/a11y/useSemanticElements: nút gạt nhiều ngăn không vẽ được bằng input radio
           <button
@@ -113,7 +117,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={own === value}
-            tabIndex={own === value ? 0 : -1}
+            tabIndex={at === current ? 0 : -1}
             aria-label={hideLabel ? label : undefined}
             className={styles.segment}
             onClick={() => onChange(own)}

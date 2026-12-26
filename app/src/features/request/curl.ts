@@ -69,7 +69,8 @@ async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Pro
     tell(t('Đã đọc lệnh cURL'), lines, { label: t('Hoàn tác'), run: undo });
     return;
   }
-  const opened = guarded.map((request) => openNext(request, parent));
+  const opened: string[] = [];
+  for (const request of guarded) opened.push(openAfter(opened.at(-1) ?? id, request, parent));
   justOpened = opened[0] ?? '';
   if (guarded.length === 1) {
     tell(t('Đã mở lệnh cURL ở tab mới'), lines, {
@@ -84,11 +85,15 @@ async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Pro
 }
 
 /** Tên lấy theo địa chỉ như mọi request chưa đặt tên, nên sửa địa chỉ thì tên đổi theo. */
-function openNext({ name: _, ...request }: RequestDoc, parent: string | null): string {
+function openAfter(
+  before: string,
+  { name: _, ...request }: RequestDoc,
+  parent: string | null,
+): string {
   const id = newRequest({}, parent);
   // Sửa sau khi tạo thì tab mang dấu chưa lưu, và đóng tab sẽ hỏi trước khi bỏ.
   editDoc<'request'>(id, request);
-  openTab({ type: 'item', id }, { next: true });
+  openTab({ type: 'item', id }, { after: { type: 'item', id: before } });
   return id;
 }
 

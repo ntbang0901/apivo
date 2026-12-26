@@ -47,6 +47,17 @@ describe('đổi phím tắt', () => {
     expect(own()).toEqual({ save: 'Mod+W', close: '' });
   });
 
+  it('tìm lệnh bằng cách bấm đúng tổ hợp phím của nó', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Tìm bằng cách bấm phím' }));
+    const box = await screen.findByRole('textbox', { name: 'Bấm tổ hợp phím' });
+    await vi.waitFor(() => expect(box).toHaveFocus());
+    await userEvent.keyboard('{Control>}w{/Control}');
+    expect(await screen.findByText('Đóng tab')).toBeVisible();
+    expect(screen.queryByText('Lưu')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /^Đang tìm phím/ }));
+    expect(screen.getByText('Lưu')).toBeVisible();
+  });
+
   it('phím một mình thì không dùng được, trừ các phím F', async () => {
     await record('Lưu');
     await userEvent.keyboard('a');
