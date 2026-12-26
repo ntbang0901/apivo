@@ -1,6 +1,6 @@
 import { allowHost } from '@/features/parts/allowHost';
 import { secondOf } from '@/features/parts/days';
-import { HopRow } from '@/features/parts/HopDetails';
+import { BodyBlock, HopRow } from '@/features/parts/HopDetails';
 import { sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Badge, StatusBadge } from '@/ui/Labels';
@@ -16,6 +16,8 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
   if (!report) return <EmptyState title={t('Đang chờ server trả lời…')} />;
   const { response, error, hops, warnings, missingVariables, barred } = report;
   const skipped = report.state === 'skipped';
+  // Bị từ chối thì lời server gửi kèm là thứ cần đọc trước, nên không để nó nằm cuối trang.
+  const refused = response && response.status !== 101 ? hops.at(-1)?.response : null;
   return (
     <div className={styles.page}>
       {response && (
@@ -40,6 +42,7 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
           {error.code && !response && <Badge>{error.code}</Badge>}
         </Banner>
       )}
+      {refused && <BodyBlock title={t('Body nhận được')} body={refused.body} />}
       {barred.map((one) => (
         <Banner
           key={`${one.name} ${one.host}`}
@@ -80,7 +83,12 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
         </p>
       )}
       {hops.map((hop, index) => (
-        <HopRow key={index} hop={hop} open={index === hops.length - 1} withReceivedBody />
+        <HopRow
+          key={index}
+          hop={hop}
+          open={index === hops.length - 1}
+          withReceivedBody={!refused || index < hops.length - 1}
+        />
       ))}
     </div>
   );
