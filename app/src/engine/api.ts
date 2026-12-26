@@ -422,7 +422,11 @@ export type Committed = {
 /**
  * Mã commit rút gọn.
  */
-id: string, files: number, };
+id: string, 
+/**
+ * Số mục đã vào commit, kể cả những mục phải đi cùng mục được chọn.
+ */
+items: number, };
 
 export type Compare = { mine: Doc, theirs: Doc, 
 /**

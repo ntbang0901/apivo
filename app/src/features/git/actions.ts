@@ -62,7 +62,7 @@ export async function commit(): Promise<boolean> {
   );
   if (!done) return false;
   useGit.setState({ message: '', toggled: [] });
-  toast(t('Đã commit {count} mục', { count: picked.length }), { kind: 'ok' });
+  toast(t('Đã commit {count} mục', { count: done.value.items }), { kind: 'ok' });
   return true;
 }
 
@@ -119,7 +119,7 @@ export async function discard(changes: FileChange[]): Promise<void> {
         ? t('Bỏ thay đổi của “{name}”?', { name: first?.name ?? '' })
         : t('Bỏ thay đổi của {count} mục?', { count: changes.length }),
     message: t(
-      'Nội dung trở về như ở commit gần nhất. Bản đang có được chuyển vào thùng rác, còn lấy lại được.',
+      'Nội dung trở về như ở commit gần nhất. Bản đang có còn lấy lại được từ thùng rác hoặc lịch sử thay đổi.',
     ),
     confirmLabel: t('Bỏ thay đổi'),
     danger: true,

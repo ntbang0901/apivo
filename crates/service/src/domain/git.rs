@@ -5,6 +5,7 @@
 
 mod changes;
 mod commit;
+mod company;
 mod conflict;
 mod setup;
 mod sync;

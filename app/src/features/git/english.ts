@@ -70,8 +70,8 @@ export const english: Dictionary = {
   'Chưa hỏi được remote': 'Could not fetch',
   'Bỏ thay đổi của “{name}”?': 'Discard the changes to “{name}”?',
   'Bỏ thay đổi của {count} mục?': 'Discard the changes to {count} {count:item|items}?',
-  'Nội dung trở về như ở commit gần nhất. Bản đang có được chuyển vào thùng rác, còn lấy lại được.':
-    'The content goes back to the latest commit. The current version moves to the trash, so you can get it back.',
+  'Nội dung trở về như ở commit gần nhất. Bản đang có còn lấy lại được từ thùng rác hoặc lịch sử thay đổi.':
+    'The content returns to the last commit. You can still get the current version back from the trash or the change history.',
   'Bỏ thay đổi': 'Discard changes',
   'Chưa bỏ được thay đổi': 'Could not discard',
   'Đã bỏ thay đổi': 'Changes discarded',

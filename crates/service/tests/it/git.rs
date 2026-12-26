@@ -133,7 +133,7 @@ async fn a_folder_outside_git_can_become_a_repository() {
         "{names:?}"
     );
     let committed = kit.commit("Đầu tiên").await;
-    assert_eq!(committed["files"], 2);
+    assert_eq!(committed["items"], 2);
 }
 
 #[tokio::test]
@@ -490,4 +490,81 @@ async fn a_commit_without_a_known_author_says_what_to_do() {
         )
         .await;
     kit.bench.call("git.commit", params).await;
+}
+
+#[tokio::test]
+async fn discarding_a_renamed_folder_keeps_what_is_inside_together() {
+    let kit = Kit::new().await;
+    let (collection, _) = kit.committed().await;
+    let folder = kit
+        .bench
+        .add(
+            Some(&collection),
+            json!({ "kind": "folder", "name": "Kho" }),
+        )
+        .await;
+    let child = kit
+        .bench
+        .add(Some(&folder), request("Tồn kho", "https://a.test"))
+        .await;
+    kit.commit("Thêm kho").await;
+    kit.bench
+        .call("item.rename", json!({ "id": folder, "name": "Nhà kho" }))
+        .await;
+    kit.change(&child, |doc| doc["url"] = "https://moi.test".into())
+        .await;
+
+    // Một mình request thì không về được: chỗ cũ không còn folder.
+    let refused = kit
+        .bench
+        .fails("git.discard", json!({ "keys": [child] }))
+        .await;
+    assert!(refused.to_string().contains("folder chứa nó"), "{refused}");
+
+    kit.bench
+        .call("git.discard", json!({ "keys": [folder] }))
+        .await;
+    let node = kit.bench.node(&child).await;
+    assert_eq!(node["parent"], folder.as_str());
+    // Chỉ đổi tên folder bị bỏ, chỗ đang sửa trong request còn nguyên.
+    assert_eq!(node["url"], "https://moi.test");
+    assert_eq!(only(&kit.status().await)["action"], "changed");
+}
+
+#[tokio::test]
+async fn a_commit_never_splits_a_folder_from_what_is_inside() {
+    let kit = Kit::new().await;
+    let (collection, _) = kit.committed().await;
+    let folder = kit
+        .bench
+        .add(
+            Some(&collection),
+            json!({ "kind": "folder", "name": "Kho" }),
+        )
+        .await;
+    let child = kit
+        .bench
+        .add(Some(&folder), request("Tồn kho", "https://a.test"))
+        .await;
+    let tracked = || kit.git(&["ls-tree", "-r", "--name-only", "HEAD"]);
+
+    let done = kit
+        .bench
+        .call("git.commit", json!({ "keys": [child], "message": "Thêm" }))
+        .await;
+    assert_eq!(done["items"], 2);
+    assert!(tracked().contains("kho/folder.yaml"), "{}", tracked());
+
+    kit.bench
+        .call("item.rename", json!({ "id": folder, "name": "Nhà kho" }))
+        .await;
+    let done = kit
+        .bench
+        .call(
+            "git.commit",
+            json!({ "keys": [folder], "message": "Đổi tên" }),
+        )
+        .await;
+    assert_eq!(done["items"], 2);
+    assert!(!tracked().contains("/kho/"), "{}", tracked());
 }

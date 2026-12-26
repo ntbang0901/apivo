@@ -10,7 +10,7 @@ use ts_rs::TS;
 use super::{
     Repo,
     changes::{self, ChangeAction, Item},
-    with_repo,
+    company, with_repo,
 };
 use crate::{ApiError, ctx::Ctx, domain::trash, route::Route};
 
@@ -33,7 +33,8 @@ struct CommitChanges {
 struct Committed {
     /// Mã commit rút gọn.
     id: String,
-    files: u32,
+    /// Số mục đã vào commit, kể cả những mục phải đi cùng mục được chọn.
+    items: u32,
 }
 
 async fn commit(ctx: Ctx, params: CommitChanges) -> Result<Committed, ApiError> {
@@ -50,7 +51,8 @@ async fn commit(ctx: Ctx, params: CommitChanges) -> Result<Committed, ApiError> 
                 "đang ghép dở. Hãy giải quyết xung đột rồi bấm Hoàn tất",
             ));
         }
-        let found = changes::find(ctx, &repo, &params.keys)?;
+        let (mut found, rest) = split(ctx, &repo, &params.keys)?;
+        company::join(&mut found, rest);
         let paths: Vec<String> = found
             .iter()
             .flat_map(|item| item.change.paths.clone())
@@ -72,10 +74,27 @@ async fn commit(ctx: Ctx, params: CommitChanges) -> Result<Committed, ApiError> 
                 .chars()
                 .take(s1post_git::SHORT)
                 .collect(),
-            files: u32::try_from(paths.len()).unwrap_or(u32::MAX),
+            items: u32::try_from(found.len()).unwrap_or(u32::MAX),
         })
     })
     .await
+}
+
+/// Những thay đổi được chọn, và những thay đổi còn lại.
+fn split(ctx: &Ctx, repo: &Repo, keys: &[String]) -> Result<(Vec<Item>, Vec<Item>), ApiError> {
+    let all = changes::collect(ctx, repo, &repo.git.status()?)?;
+    let (chosen, rest): (Vec<Item>, Vec<Item>) = all
+        .into_iter()
+        .partition(|item| keys.contains(&item.change.key));
+    if keys
+        .iter()
+        .any(|key| chosen.iter().all(|item| item.change.key != *key))
+    {
+        return Err(ApiError::not_found(
+            "có thay đổi không còn nữa, có thể file vừa được sửa hay commit từ nơi khác",
+        ));
+    }
+    Ok((chosen, rest))
 }
 
 /// Dài quá thì hệ điều hành không nhận, nên chia thành nhiều lượt.
@@ -112,16 +131,20 @@ struct DiscardedChanges {
 /// Đưa các phần tử về như ở commit cuối. Bản đang sửa vào thùng rác trước.
 async fn discard(ctx: Ctx, params: DiscardChanges) -> Result<DiscardedChanges, ApiError> {
     with_repo(&ctx, move |ctx, repo| {
-        let mut found = changes::find(ctx, &repo, &params.keys)?;
+        let (mut found, rest) = split(ctx, &repo, &params.keys)?;
         for item in &found {
             check(item)?;
         }
+        let dragged = company::dragged(&repo.root, &found, rest)?;
         // Đưa file về chỗ cũ trước rồi mới bỏ thứ mới thêm, để thư mục mới không kéo theo file vừa
         // được chuyển vào đó.
         found.sort_by_key(|item| item.change.action == ChangeAction::Added);
         let mut trashed = 0;
         for item in found {
             trashed += u32::from(undo(ctx, &repo, &item)?);
+        }
+        for item in dragged {
+            move_back(&repo, &item)?;
         }
         ctx.space()?.edit(&ctx.app, |files| files.reload())?;
         Ok(DiscardedChanges { trashed })
@@ -157,6 +180,7 @@ fn undo(ctx: &Ctx, repo: &Repo, item: &Item) -> Result<bool, ApiError> {
         )?;
         // Phần tử mới thêm đã rời đi cùng lúc vào thùng rác.
         let _ = fs::remove_file(repo.root.join(&new.path));
+        remove_empty(repo, &new.path);
     }
     if let Some(old) = &item.old {
         run(
@@ -166,6 +190,32 @@ fn undo(ctx: &Ctx, repo: &Repo, item: &Item) -> Result<bool, ApiError> {
         )?;
     }
     Ok(trashed)
+}
+
+/// Chỉ đưa file về chỗ cũ, chữ trong file giữ nguyên.
+fn move_back(repo: &Repo, item: &Item) -> Result<(), ApiError> {
+    let (Some(old), Some(new)) = (&item.old, &item.new) else {
+        return Ok(());
+    };
+    run(
+        repo,
+        &["rm", "--cached", "-q", "--ignore-unmatch", "--"],
+        &[&new.path],
+    )?;
+    let to = repo.root.join(&old.path);
+    let moved = to
+        .parent()
+        .map_or(Ok(()), fs::create_dir_all)
+        .and_then(|()| fs::rename(repo.root.join(&new.path), &to));
+    moved.map_err(|error| ApiError::refused(format!("không chuyển được {}: {error}", new.path)))?;
+    remove_empty(repo, &new.path);
+    Ok(())
+}
+
+/// Dọn những thư mục vừa trống đi.
+fn remove_empty(repo: &Repo, path: &str) {
+    let mut at = repo.root.join(path);
+    while at.pop() && at != repo.root && fs::remove_dir(&at).is_ok() {}
 }
 
 /// Bản đang sửa thành một mục trong thùng rác. Thứ mới thêm thì chính nó đi vào đó.

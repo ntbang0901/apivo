@@ -42,7 +42,7 @@ const change = (name: string, own: boolean): FileChange => ({
 function open(now: GitStatus) {
   const engine = fakeEngine({
     'git.status': () => now,
-    'git.commit': ({ keys }) => ({ files: keys.length, id: 'def5678' }),
+    'git.commit': ({ keys }) => ({ items: keys.length, id: 'def5678' }),
   });
   fillWorld([]);
   render(
