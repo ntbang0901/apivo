@@ -119,17 +119,16 @@ pub fn split(line: &str, separator: char) -> Vec<String> {
 
 /// Tên file trong thư mục `data/` của workspace, không trùng file đã có.
 pub fn data_path(name: &str, taken: &[DataFile]) -> String {
-    let stem: String = name
-        .chars()
-        .map(|c| {
-            if c.is_alphanumeric() || c == '-' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .take(80)
+    let words: Vec<&str> = name
+        .split(|c: char| !(c.is_alphanumeric() || c == '-'))
+        .filter(|word| !word.is_empty())
         .collect();
+    let stem: String = words.join("_").chars().take(80).collect();
+    let stem = if stem.is_empty() {
+        "du_lieu".into()
+    } else {
+        stem
+    };
     let numbered = (2..).map(|number| format!("data/{stem}-{number}.csv"));
     std::iter::once(format!("data/{stem}.csv"))
         .chain(numbered)
