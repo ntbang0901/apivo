@@ -107,6 +107,7 @@ export function Dialog({
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup
+          data-dialog
           ref={popup}
           initialFocus={() => firstFocus(popup.current, danger)}
           className={clsx(styles.popup, styles[size])}

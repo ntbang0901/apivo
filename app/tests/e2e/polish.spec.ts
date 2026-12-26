@@ -72,6 +72,31 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
   });
 });
 
+test.describe('thông báo ở cửa sổ hẹp', () => {
+  test.use({ viewport: { width: 880, height: 700 } });
+
+  test('lời báo đang hiện không che nút chính của hộp thoại', async ({ openApp, workspace }) => {
+    const settings = await workspace.call('settings.get', {});
+    await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+    const page = await openApp();
+    await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Thêm cookie' });
+    const add = async (name: string) => {
+      await page.getByRole('button', { name: 'Thêm cookie' }).click();
+      await dialog.getByLabel('Tên', { exact: true }).fill(name);
+      await dialog.getByLabel('Giá trị', { exact: true }).fill('1');
+      await dialog.getByLabel('Tên miền', { exact: true }).fill('api.example.com');
+    };
+    await add('a');
+    await dialog.getByRole('button', { name: 'Thêm', exact: true }).click();
+    await expect(page.getByText('Đã thêm cookie “a”')).toBeVisible();
+    await add('b');
+    await expect(page.getByText('Đã thêm cookie “a”')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Thêm', exact: true }).click({ timeout: 1000 });
+    await expect(page.getByText('Đã thêm cookie “b”')).toBeVisible();
+  });
+});
+
 test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung hẹp', async ({ openApp }) => {
   const page = await openApp();
   await page.setViewportSize({ width: 960, height: 640 });

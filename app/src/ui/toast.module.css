@@ -9,6 +9,12 @@
   width: 360px;
 }
 
+/* Hàng nút của hộp thoại nằm ở đáy, lời báo đứng đó là che mất nút chính khi cửa sổ hẹp. */
+:global(body:has([data-dialog])) .viewport {
+  top: 8px;
+  bottom: auto;
+}
+
 .toast {
   display: flex;
   align-items: flex-start;
