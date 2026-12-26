@@ -2,7 +2,7 @@ import { ScrollText } from 'lucide-react';
 import type { SendReport } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useRefreshed } from '@/features/parts/useLoaded';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { Safe } from '@/shell/Safe';
 import { useSends } from '@/state/send';
 import { nameOf, nodeOf } from '@/state/tree';
@@ -68,7 +68,7 @@ function Logged({ run, seq }: { run: number; seq: number }) {
             </>
           )}
         </dl>
-        {record.note && <p className={styles.note}>{record.note}</p>}
+        {record.note && <p className={styles.note}>{sentence(record.note)}</p>}
         {node && (
           <Button size="sm" icon={ScrollText} onClick={() => showCall(mock, run, seq)}>
             {t('Xem trong log của mock')}

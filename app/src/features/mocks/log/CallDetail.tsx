@@ -3,7 +3,7 @@ import type { Candidate, Message } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { useLoaded } from '@/features/parts/useLoaded';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { Safe } from '@/shell/Safe';
 import { openExample, openNewRequest } from '@/state/tabs';
 import { reloadTree } from '@/state/tree';
@@ -51,7 +51,7 @@ export function CallDetail({ run, seq, onClose }: Props) {
               {t('Mở thành request')}
             </Button>
           </div>
-          {record.note && <p className={styles.note}>{record.note}</p>}
+          {record.note && <p className={styles.note}>{sentence(record.note)}</p>}
           {!detail && (
             <p className={styles.note}>
               {t('Lúc đó lời gọi tới quá dồn dập nên phần chi tiết không được giữ.')}

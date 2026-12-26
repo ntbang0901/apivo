@@ -6,7 +6,7 @@ import type { CallFilter, CallRecord } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { useRefreshed } from '@/features/parts/useLoaded';
-import { formatDate, t } from '@/i18n';
+import { formatDate, sentence, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
 import { Button, IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
@@ -173,7 +173,10 @@ interface RowProps {
 }
 
 function Row({ row, top, isSelected, onSelect }: RowProps) {
-  const used = row.example?.name ?? row.note ?? (row.kind === 'system' ? t('Mock tự trả lời') : '');
+  const used =
+    row.example?.name ??
+    (row.note ? sentence(row.note) : null) ??
+    (row.kind === 'system' ? t('Mock tự trả lời') : '');
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nhận ở cả danh sách
     <div

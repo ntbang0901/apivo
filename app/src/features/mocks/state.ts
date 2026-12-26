@@ -3,6 +3,8 @@ import type { MockRunning } from '@/engine/api';
 import { call, whileHere } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
+import { save } from '@/shell/saving';
+import { docOf } from '@/state/docs';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 import { openItem, openNewRequest } from '@/state/tabs';
@@ -86,6 +88,8 @@ export const toggleMock = (mock: string): Promise<void> =>
   runningMock(mock) ? stopMock(mock) : startMock(mock);
 
 export async function useScenario(mock: string, scenario: string): Promise<void> {
+  // Mock chạy theo bản đã lưu, nên kịch bản vừa thêm hay vừa sửa phải lưu rồi mới dùng được.
+  if (docOf(mock)?.dirty && (await save(mock)) === null) return;
   await attempt(t('Chưa đổi được kịch bản'), () => call('mock.use', { mock, scenario }));
   await refresh();
 }
