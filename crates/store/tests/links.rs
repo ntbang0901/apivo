@@ -189,6 +189,29 @@ fn removing_the_origin_leaves_copies_whole_and_undo_links_them_again() {
 }
 
 #[test]
+fn links_broken_before_the_removal_work_again_after_it_returns() {
+    let mut shop = Shop::new();
+    let group = shop.add(folder("Nhóm"));
+    let place = shop.inside(&group);
+    let origin = shop.workspace.add(doc(login()), &place).unwrap();
+    let copy = paste_link(&mut shop, &origin);
+    // Ai đó xóa tay file của bản liên kết, rồi đưa nó về trong lúc bản gốc nằm trong thùng rác.
+    let path = shop.workspace.get(&copy).unwrap().path.clone();
+    let text = text_of(&path);
+    std::fs::remove_file(&path).unwrap();
+    shop.workspace.reload().unwrap();
+    let trash = shop.trash();
+    let removed = shop.workspace.remove(&group, &trash).unwrap();
+    std::fs::write(&path, text).unwrap();
+    shop.workspace.reload().unwrap();
+    assert!(shop.workspace.get(&copy).unwrap().lost_origin);
+    let place = removed.place.clone();
+    shop.workspace.restore(&removed, &place).unwrap();
+    assert!(!shop.workspace.get(&copy).unwrap().lost_origin);
+    assert_eq!(shop.request(&copy).url, "{{host}}/dang-nhap");
+}
+
+#[test]
 fn a_copy_in_the_trash_survives_the_loss_of_its_origin() {
     let mut shop = Shop::new();
     let origin = shop.add(doc(login()));

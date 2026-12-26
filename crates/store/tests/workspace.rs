@@ -343,5 +343,9 @@ fn the_tree_after_removals_matches_the_files() {
         shop.workspace.restore(removed, &place).unwrap();
     }
     assert_eq!(shop.top(), ["Nhóm", "A", "B"]);
+    assert_eq!(shop.names(&group), ["Trong"]);
+    let mut change = shop.workspace.take_change();
+    change.added.sort();
+    assert_eq!(change.added, gone);
     assert!(shop.workspace.reload().unwrap().is_empty());
 }

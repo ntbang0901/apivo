@@ -300,12 +300,10 @@ impl Workspace {
             Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
         };
         disk::relocate(&removed.path, &target)?;
-        // Ghi thứ tự mới trước khi đọc, để chỉ phải đọc cả workspace một lần. File không ghi ID, hoặc
-        // ID đã có người dùng, thì phải đọc xong mới biết ID của nó.
-        let path = path_in(removed.kind, &target);
-        let fresh = load::read_file(removed.kind, &path)?;
-        if !fresh.id.is_empty() && !self.entries.contains_key(&fresh.id) {
-            self.set_order(&fresh, &path, order)?;
+        if bonds.is_empty()
+            && let Some(id) = self.settle(removed.kind, &target, order, place)
+        {
+            return Ok(id);
         }
         self.reload()?;
         let entry = self
@@ -314,12 +312,22 @@ impl Workspace {
             .find(|entry| entry.home() == target)
             .cloned()
             .ok_or_else(|| StoreError::NotFound(removed.id.clone()))?;
-        if entry.order != order && entry.problem.is_none() {
-            self.set_order(&entry, &entry.path, order)?;
-            self.reload()?;
-        }
+        self.set_order(&entry, &entry.path, order)?;
+        self.reload()?;
         self.mend(&bonds)?;
         Ok(entry.id)
+    }
+
+    /// Đặt vào cây thứ vừa được chuyển tới `home` mà không đọc lại cả workspace, để hoàn tác việc xóa
+    /// vài chục phần tử không phải chờ. `None` khi nó hỏng hoặc dính tới phần tử khác.
+    fn settle(&mut self, kind: Kind, home: &Path, order: i64, place: &Place) -> Option<String> {
+        let path = path_in(kind, home);
+        let entry = load::read_file(kind, &path).ok()?;
+        if entry.id.is_empty() || entry.problem.is_some() {
+            return None;
+        }
+        self.set_order(&entry, &path, order).ok()?;
+        self.take_in(kind, home, place.parent.as_deref()).ok()?
     }
 
     /// Bản sao đứng ngay sau bản gốc.
@@ -440,6 +448,7 @@ impl Workspace {
             let shift = if index >= before { count } else { 0 };
             self.set_order(entry, &entry.path, (index as i64 + 1 + shift) * STEP)?;
         }
+        self.reload()?;
         Ok((before as i64 + 1) * STEP)
     }
 

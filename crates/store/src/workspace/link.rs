@@ -28,8 +28,12 @@ pub(super) struct Bonds {
 }
 
 impl Bonds {
+    pub fn is_empty(&self) -> bool {
+        self.inside.is_empty() && self.outside.is_empty()
+    }
+
     pub fn write(&self, removed: &Path) -> Result<(), StoreError> {
-        if self.inside.is_empty() && self.outside.is_empty() {
+        if self.is_empty() {
             return Ok(());
         }
         let text = serde_json::to_string(self).map_err(disk::unwritable)?;
@@ -342,7 +346,7 @@ impl Workspace {
                 self.write_raw(entry, &Doc::Request(Box::new(linked)))?;
             }
         }
-        if !bonds.inside.is_empty() || !bonds.outside.is_empty() {
+        if !bonds.is_empty() {
             self.reload()?;
         }
         Ok(())
