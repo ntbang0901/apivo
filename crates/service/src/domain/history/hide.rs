@@ -104,7 +104,8 @@ impl Hider {
             // Tên và thuộc tính của cookie giúp hiểu server đã làm gì, chỉ giá trị mới là bí mật.
             let (pair, rest) = value.split_at(value.find(';').unwrap_or(value.len()));
             let name = pair.split_once('=').map_or("", |(name, _)| name);
-            return self.text(&format!("{name}={MASK}{rest}"));
+            // Che riêng từng phần: tên như `session` làm cả `****;` bị coi là giá trị, mất dấu `;`.
+            return format!("{}={MASK}{}", self.text(name), self.text(rest));
         }
         let credentials = value.split_once(' ').map_or(value, |(_, rest)| rest);
         if is_template(value) || is_template(credentials) {
@@ -310,6 +311,10 @@ mod tests {
         assert_eq!(
             hider(&[]).header("Set-Cookie", "phien=abc; Path=/; HttpOnly"),
             "phien=****; Path=/; HttpOnly"
+        );
+        assert_eq!(
+            hider(&[]).header("Set-Cookie", "session=s-1; Path=/; HttpOnly"),
+            "session=****; Path=/; HttpOnly"
         );
     }
 }
