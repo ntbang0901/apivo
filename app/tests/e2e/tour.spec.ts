@@ -1,10 +1,22 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './app';
 
 const card = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
 const next = (page: Page) => page.getByRole('button', { name: /^(Tiếp|Xong)$/ });
-const lit = (page: Page) => page.locator('[data-tour-lit]');
+const ring = (page: Page) => page.locator('[data-tour-ring]');
 const tree = (page: Page) => page.getByRole('region', { name: 'Collections' });
+
+/** Viền sáng ôm trọn chỗ này. */
+async function rings(page: Page, place: Locator) {
+  await expect(async () => {
+    const [outer, inner] = [await ring(page).boundingBox(), await place.boundingBox()];
+    if (!outer || !inner) throw new Error('chưa thấy viền hoặc chỗ được chỉ');
+    expect(outer.x).toBeLessThanOrEqual(inner.x + 1);
+    expect(outer.y).toBeLessThanOrEqual(inner.y + 1);
+    expect(outer.x + outer.width).toBeGreaterThanOrEqual(inner.x + inner.width - 1);
+    expect(outer.y + outer.height).toBeGreaterThanOrEqual(inner.y + inner.height - 1);
+  }).toPass({ timeout: 5000 });
+}
 
 async function fromPalette(page: Page) {
   await page.keyboard.press('Meta+k');
@@ -27,8 +39,8 @@ test('chỉ lần lượt năm chỗ thật, mở chỗ đang cất và đi đư
     await expect(next(page)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(card(page, name)).toBeVisible();
-    await expect(lit(page)).toHaveCount(1);
-    await expect(lit(page)).toBeVisible();
+    await expect(ring(page)).toHaveCount(1);
+    await expect(ring(page)).toBeInViewport({ ratio: 1 });
   }
   await page.getByRole('button', { name: 'Lùi' }).click();
   await expect(card(page, 'Response')).toBeVisible();
@@ -36,7 +48,7 @@ test('chỉ lần lượt năm chỗ thật, mở chỗ đang cất và đi đư
   await expect(next(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(lit(page)).toHaveCount(0);
+  await expect(ring(page)).toHaveCount(0);
   // Dạo xong thì gõ phím tiếp được ngay trong khung soạn.
   await expect(page.locator('[data-tabset] :focus')).toHaveCount(1);
 });
@@ -64,21 +76,21 @@ test('chuyển tab hay đổi cỡ cửa sổ thì vẫn chỉ đúng chỗ, đ�
   await fromPalette(page);
   await next(page).click();
   const address = card(page, 'Địa chỉ và nút Gửi');
+  const shownAddress = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
   await expect(address).toBeVisible();
 
   await page.keyboard.press('Meta+t');
   await expect(address).toBeVisible();
-  await expect(lit(page)).toBeVisible();
-  await expect(lit(page).getByRole('combobox', { name: 'Địa chỉ' })).toBeVisible();
+  await rings(page, shownAddress);
 
   await page.setViewportSize({ width: 880, height: 600 });
   await expect(address).toBeInViewport();
-  await expect(lit(page)).toBeInViewport();
+  await rings(page, shownAddress);
 
   await page.keyboard.press('Meta+w');
   await page.keyboard.press('Meta+w');
   await expect(address).toHaveCount(0);
-  await expect(lit(page)).toHaveCount(0);
+  await expect(ring(page)).toHaveCount(0);
 });
 
 test('cửa sổ hẹp mở thanh bên đè lên để chỉ, Esc là thôi dạo', async ({ openApp, page }) => {
@@ -86,7 +98,7 @@ test('cửa sổ hẹp mở thanh bên đè lên để chỉ, Esc là thôi dạ
   await openApp();
   await fromPalette(page);
   await expect(card(page, 'Thanh bên')).toBeVisible();
-  await expect(lit(page)).toBeInViewport();
+  await rings(page, tree(page));
   await next(page).click();
   await expect(card(page, 'Địa chỉ và nút Gửi')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -129,7 +141,7 @@ test.describe('người mới', () => {
     await next(page).click();
     await next(page).click();
     await expect(card(page, 'Response')).toBeVisible();
-    await expect(lit(page)).toBeVisible();
+    await rings(page, page.getByText('200 OK').filter({ visible: true }));
     await page.keyboard.press('Escape');
 
     await page.reload();

@@ -50,7 +50,11 @@
   font-size: var(--text-sm);
 }
 
-:global([data-tour-lit]) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.ring {
+  position: fixed;
+  z-index: calc(var(--z-dialog) - 1);
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  pointer-events: none;
 }

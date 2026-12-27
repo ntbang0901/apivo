@@ -1,6 +1,7 @@
 import { Popover as Base } from '@base-ui/react/popover';
 import { X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '@/i18n';
 import { focusEditor } from '@/shell/regions';
 import { useShortcut } from '@/shell/shortcuts';
@@ -42,6 +43,37 @@ function useTarget(find: Stop['find']): HTMLElement | null {
   return target;
 }
 
+/**
+ * Viền quanh chỗ đang chỉ, đi theo từng khung hình vì người dùng có thể đang kéo thanh chia. Phải là một
+ * lớp riêng: `outline` của chính chỗ đó bị những phần cuộn được ở trong che mất.
+ */
+function Ring({ target }: { target: HTMLElement }) {
+  const ring = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    let frame = 0;
+    let drawn = '';
+    const follow = () => {
+      const box = ring.current;
+      if (box) {
+        const { left, top, width, height } = target.getBoundingClientRect();
+        // Trong trình duyệt thì cỡ giao diện là `zoom` của CSS, số đo ra đã nhân sẵn với nó.
+        const scale = box.getBoundingClientRect().width / box.offsetWidth || 1;
+        const [x, y, w, h] = [left, top, width, height].map((side) => `${side / scale}px`);
+        const next = `left:${x};top:${y};width:${w};height:${h}`;
+        if (next !== drawn) box.style.cssText = next;
+        drawn = next;
+      }
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return createPortal(
+    <div ref={ring} className={styles.ring} data-tour-ring aria-hidden />,
+    document.body,
+  );
+}
+
 const focusFirst = (button: HTMLButtonElement | null) => button?.focus();
 
 function Card({ stop, at }: { stop: Stop; at: number }) {
@@ -52,8 +84,7 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
   useEffect(() => {
     if (target) {
       seen.current = true;
-      target.dataset.tourLit = '';
-      return () => void delete target.dataset.tourLit;
+      return;
     }
     // Chưa từng có thì sang điểm sau; đang chỉ mà người dùng đóng mất thì thôi dạo.
     const timer = setTimeout(
@@ -74,6 +105,7 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
       // Bấm ra ngoài là đang thử chính thứ được chỉ, nên chỉ Escape mới đóng.
       onOpenChange={(open, { reason }) => !open && reason === 'escape-key' && leave()}
     >
+      <Ring target={target} />
       <Base.Portal>
         <Base.Positioner
           anchor={target}
