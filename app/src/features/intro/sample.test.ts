@@ -22,6 +22,12 @@ describe('server cho request đầu tiên', () => {
     expect(engine.paramsOf('intro.sample')).toEqual([{}, { port: 52011 }]);
   });
 
+  it.each(['', '?ten=ban', '/'])('đường dẫn bị xóa còn "%s" vẫn dựng server', async (rest) => {
+    await openSample();
+    await sending(`http://127.0.0.1:52011${rest}`);
+    expect(engine.paramsOf('intro.sample')).toHaveLength(2);
+  });
+
   it('gửi đi nơi khác thì không mở gì trên máy', async () => {
     await sending('http://127.0.0.1:52011/xin-chao');
     await openSample();

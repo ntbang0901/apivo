@@ -20,6 +20,8 @@ export async function openSample(): Promise<string> {
 addGate('introSample', async (departure) => {
   const port = portOfLastTime();
   if (!port || !('send' in departure) || !('url' in departure.send.doc)) return null;
-  if (departure.send.doc.url.startsWith(`http://127.0.0.1:${port}/`)) await openSample();
+  // Người dùng hay xóa bớt đường dẫn, nên sau cổng có thể không còn gì.
+  const [, asked] = /^http:\/\/127\.0\.0\.1:(\d+)(?:[/?#]|$)/.exec(departure.send.doc.url) ?? [];
+  if (Number(asked) === port) await openSample();
   return null;
 });
