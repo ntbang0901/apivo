@@ -12,6 +12,20 @@ pub trait Sources {
 }
 
 impl Schema {
+    /// Những file `files` cần tới, kể cả chính chúng: `(tên import, đường dẫn)`, xếp theo tên. File
+    /// thiếu thì không có trong này, phần còn lại vẫn đủ.
+    #[must_use]
+    pub fn files_used(
+        sources: &dyn Sources,
+        files: &[String],
+        import_paths: &[String],
+    ) -> Vec<(String, String)> {
+        let (found, _) = Found::gather(sources, files, import_paths);
+        let mut used: Vec<_> = found.paths.into_iter().collect();
+        used.sort();
+        used
+    }
+
     /// `files` và `import_paths` là đường dẫn như `sources` hiểu; `""` là gốc. Import được tìm trong
     /// `import_paths`, rồi thư mục của file import nó, rồi từng thư mục cha.
     pub fn compile(
@@ -19,7 +33,10 @@ impl Schema {
         files: &[String],
         import_paths: &[String],
     ) -> Result<Self, Vec<Problem>> {
-        let found = Found::gather(sources, files, import_paths)?;
+        let (found, problems) = Found::gather(sources, files, import_paths);
+        if !problems.is_empty() {
+            return Err(problems);
+        }
         let names = found.roots;
         let mut compiler = protox::Compiler::with_file_resolver(Gathered(found.texts));
         compiler.include_source_info(true).include_imports(true);

@@ -393,6 +393,47 @@ async fn files_are_copied_missing_imports_are_named_and_edits_are_seen() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_chosen_file_is_copied_with_the_imports_found_around_it() {
+    let bench = Bench::new().await;
+    let [shop, money, page] = SHOP_FILES.map(|(_, text)| text);
+    let outside = tempfile::tempdir().unwrap();
+    for (path, text) in [
+        ("api/shop.proto", shop),
+        ("api/shared/money.proto", money),
+        // Nằm ở thư mục cha, nên chỉ tìm ra khi đi lên từ file được chọn.
+        ("common/page.proto", page),
+        ("api/unrelated.proto", "syntax = \"proto3\";"),
+    ] {
+        let file = outside.path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    }
+    let chosen = json!({ "paths": [outside.path().join("api/shop.proto")] });
+    let added = bench.call("grpc.add", chosen).await;
+    assert_eq!(added["files"], json!(["proto/shop.proto"]), "{added}");
+    assert_eq!(added["importPaths"], json!(["proto"]));
+    for copied in ["proto/shared/money.proto", "proto/common/page.proto"] {
+        assert!(bench.root().join(copied).exists(), "thiếu {copied}");
+    }
+    assert!(!bench.root().join("proto/unrelated.proto").exists());
+    let mut request = request("localhost:1", "shop.v1.Orders/Echo", "{}");
+    request["doc"]["definition"] =
+        json!({ "files": added["files"], "importPaths": added["importPaths"] });
+    let loaded = definition(&bench, &request, json!({})).await;
+    assert_eq!(methods(&loaded).len(), 7, "{loaded}");
+
+    // Chọn cả thư mục thì import nằm ngoài nó cũng theo.
+    let chosen = json!({ "paths": [outside.path().join("api")], "overwrite": true });
+    let added = bench.call("grpc.add", chosen).await;
+    assert_eq!(added["files"], json!(["proto/api"]), "{added}");
+    assert_eq!(added["importPaths"], json!(["proto/api", "proto"]));
+    request["doc"]["definition"] =
+        json!({ "files": added["files"], "importPaths": added["importPaths"] });
+    let loaded = definition(&bench, &request, json!({})).await;
+    assert_eq!(methods(&loaded).len(), 7, "{loaded}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn requests_use_the_definition_of_their_collection() {
     let server = GrpcServer::start_with(GrpcSetup {
         reflect: Reflect::Off,

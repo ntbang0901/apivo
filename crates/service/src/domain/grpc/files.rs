@@ -10,6 +10,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::around;
 use crate::{ApiError, ctx::Ctx};
 
 const FOLDER: &str = "proto";
@@ -67,20 +68,31 @@ pub(super) async fn add(ctx: Ctx, params: Params) -> Result<Added, ApiError> {
     tokio::task::spawn_blocking(work).await?
 }
 
+/// Một file đọc được từ những gì chọn bằng hộp thoại.
+pub(super) struct Picked {
+    /// Tính từ thư mục được chọn, hay chỉ là tên khi chính file được chọn.
+    pub name: String,
+    pub path: PathBuf,
+    pub content: Vec<u8>,
+    /// Người dùng chọn đúng file này, không phải thư mục chứa nó.
+    pub direct: bool,
+}
+
 /// Đọc những gì được chọn, đặt tên tính từ thư mục được chọn.
-fn pick(paths: &[String]) -> Result<Vec<(String, Vec<u8>)>, ApiError> {
+fn pick(paths: &[String]) -> Result<Vec<Picked>, ApiError> {
     let unreadable = |path: &Path, error: std::io::Error| {
         ApiError::refused(format!("không đọc được {}: {error}", path.display()))
     };
-    let mut queue: Vec<(PathBuf, String)> = vec![];
+    let mut queue: Vec<(PathBuf, String, bool)> = vec![];
     for path in paths {
         let path = PathBuf::from(path);
         let name = path.file_name().unwrap_or_default();
-        queue.push((path.clone(), name.to_string_lossy().into_owned()));
+        let direct = !path.is_dir();
+        queue.push((path.clone(), name.to_string_lossy().into_owned(), direct));
     }
     let mut found = vec![];
     let mut seen = 0;
-    while let Some((path, name)) = queue.pop() {
+    while let Some((path, name, direct)) = queue.pop() {
         seen += 1;
         if seen > MOST_FILES {
             return Err(ApiError::invalid(format!(
@@ -92,19 +104,30 @@ fn pick(paths: &[String]) -> Result<Vec<(String, Vec<u8>)>, ApiError> {
                 let entry = entry.map_err(|error| unreadable(&path, error))?;
                 let child = entry.file_name().to_string_lossy().into_owned();
                 if !child.starts_with('.') && child != "node_modules" {
-                    queue.push((entry.path(), format!("{name}/{child}")));
+                    queue.push((entry.path(), format!("{name}/{child}"), false));
                 }
             }
         } else if is_definition(&name) {
-            let size = fs::metadata(&path).map_err(|error| unreadable(&path, error))?;
-            if size.len() > MOST_BYTES as u64 {
-                return Err(too_big(&name));
-            }
-            let content = fs::read(&path).map_err(|error| unreadable(&path, error))?;
-            found.push((name, content));
+            let content = bounded(&path, &name)?;
+            found.push(Picked {
+                name,
+                path,
+                content,
+                direct,
+            });
         }
     }
     Ok(found)
+}
+
+pub(super) fn bounded(path: &Path, name: &str) -> Result<Vec<u8>, ApiError> {
+    let unreadable = |error: std::io::Error| {
+        ApiError::refused(format!("không đọc được {}: {error}", path.display()))
+    };
+    if fs::metadata(path).map_err(unreadable)?.len() > MOST_BYTES as u64 {
+        return Err(too_big(name));
+    }
+    fs::read(path).map_err(unreadable)
 }
 
 fn is_definition(path: &str) -> bool {
@@ -118,7 +141,7 @@ fn too_big(path: &str) -> ApiError {
 }
 
 /// Đường dẫn an toàn để ghi vào trong `proto`. `None` là file không liên quan.
-fn clean(path: &str) -> Result<Option<String>, ApiError> {
+pub(super) fn clean(path: &str) -> Result<Option<String>, ApiError> {
     let path = path.replace('\\', "/");
     if !is_definition(&path) {
         return Ok(None);
@@ -132,7 +155,7 @@ fn clean(path: &str) -> Result<Option<String>, ApiError> {
     Ok(Some(path))
 }
 
-fn read(files: Vec<NewFile>, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, ApiError> {
+fn read(files: Vec<NewFile>, picked: &[Picked]) -> Result<BTreeMap<String, Vec<u8>>, ApiError> {
     let mut found = BTreeMap::new();
     for file in files {
         let Some(path) = clean(&file.path)? else {
@@ -146,9 +169,9 @@ fn read(files: Vec<NewFile>, paths: &[String]) -> Result<BTreeMap<String, Vec<u8
         }
         found.insert(path, content);
     }
-    for (name, content) in pick(paths)? {
-        if let Some(path) = clean(&name)? {
-            found.insert(path, content);
+    for file in picked {
+        if let Some(path) = clean(&file.name)? {
+            found.insert(path, file.content.clone());
         }
     }
     if found.is_empty() {
@@ -169,10 +192,11 @@ fn root_of<'a>(files: &'a BTreeMap<String, Vec<u8>>, missing: &str) -> Option<&'
 
 fn copy(root: &Path, params: Params) -> Result<Added, ApiError> {
     let chosen = params.paths.unwrap_or_default();
-    let mut files = read(params.files.unwrap_or_default(), &chosen)?;
+    let mut picked = pick(&chosen)?;
     let mut added = Added::default();
-    match params.missing {
+    let files = match params.missing {
         Some(missing) => {
+            let files = read(params.files.unwrap_or_default(), &picked)?;
             let mut roots = vec![];
             for name in missing {
                 match root_of(&files, &name) {
@@ -183,24 +207,32 @@ fn copy(root: &Path, params: Params) -> Result<Added, ApiError> {
             if roots.is_empty() {
                 return Ok(added);
             }
-            files = files
+            added.import_paths = vec![FOLDER.to_owned()];
+            files
                 .into_iter()
                 .filter_map(|(path, content)| {
                     let start = roots.iter().find(|start| path.starts_with(*start))?;
                     Some((path[start.len()..].to_owned(), content))
                 })
-                .collect();
-            added.import_paths = vec![FOLDER.to_owned()];
+                .collect()
         }
         None => {
+            let around = around::imports(&mut picked)?;
+            let mut files = read(params.files.unwrap_or_default(), &picked)?;
             let top = |path: &String| path.split_once('/').map(|(top, _)| top.to_owned());
             let first = files.keys().next().and_then(top);
+            let is_file_choice = !picked.is_empty() && picked.iter().all(|file| file.direct);
             // Chọn cả một thư mục thì giữ nó làm một mục, để file thêm sau cũng được đọc.
-            match first.filter(|first| files.keys().all(|path| top(path).as_ref() == Some(first))) {
+            match first.filter(|first| {
+                !is_file_choice && files.keys().all(|path| top(path).as_ref() == Some(first))
+            }) {
                 Some(folder) => {
                     let folder = format!("{FOLDER}/{folder}");
                     added.files = vec![folder.clone()];
                     added.import_paths = vec![folder];
+                    if around.from_top {
+                        added.import_paths.push(FOLDER.to_owned());
+                    }
                 }
                 None => {
                     added.files = files
@@ -210,8 +242,12 @@ fn copy(root: &Path, params: Params) -> Result<Added, ApiError> {
                     added.import_paths = vec![FOLDER.to_owned()];
                 }
             }
+            for (name, content) in around.files {
+                files.entry(name).or_insert(content);
+            }
+            files
         }
-    }
+    };
     let target = root.join(FOLDER);
     if !params.overwrite.unwrap_or(false) {
         for (path, content) in &files {

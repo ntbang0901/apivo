@@ -96,10 +96,12 @@ test('server không bật reflection: chọn file .proto, chỉ thư mục còn 
   // Nút làm tiếp phải thấy ngay, không nằm dưới mép khung.
   const choose = page.getByRole('button', { name: 'Chọn thư mục chứa common/page.proto' });
   await expect(choose).toBeInViewport({ ratio: 1 });
+  // File import nằm ngay cạnh file được chọn thì đã được chép theo, chỉ còn file ở nhánh khác.
+  await expect(page.getByRole('list', { name: 'Chỗ hỏng trong định nghĩa' })).not.toContainText(
+    'shared/money.proto',
+  );
   await choose.click();
   await pickPath(page, join(source, 'vendor'));
-  await page.getByRole('button', { name: 'Chọn thư mục chứa shared/money.proto' }).click();
-  await pickPath(page, join(source, 'api'));
   await expect(page.getByRole('list', { name: 'Chỗ hỏng trong định nghĩa' })).toHaveCount(0);
 
   await chooseMethod(page, 'Echo');

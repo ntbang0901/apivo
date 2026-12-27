@@ -51,6 +51,8 @@ pub(super) struct Found {
     pub texts: HashMap<String, String>,
     /// Tên import của các file được chọn.
     pub roots: Vec<String>,
+    /// Đường đã đọc của mỗi tên import trong số những file lấy từ `sources`.
+    pub paths: HashMap<String, String>,
 }
 
 /// Một file đã đọc, chờ xét các import của nó.
@@ -61,11 +63,12 @@ struct Pending {
 }
 
 impl Found {
+    /// Còn file thiếu hay hỏng thì những gì đọc được vẫn có, kèm danh sách chỗ sai.
     pub fn gather(
         sources: &dyn Sources,
         files: &[String],
         import_paths: &[String],
-    ) -> Result<Self, Vec<Problem>> {
+    ) -> (Self, Vec<Problem>) {
         let mut problems = vec![];
         let mut queue = VecDeque::new();
         let chosen: Vec<String> = files.iter().map(|file| normalize(file)).collect();
@@ -132,9 +135,6 @@ impl Found {
             }
             read.push(file);
         }
-        if !problems.is_empty() {
-            return Err(problems);
-        }
         let mut roots = vec![];
         for path in &chosen {
             let Some(file) = read.iter().find(|file| file.path == *path) else {
@@ -145,7 +145,11 @@ impl Found {
             let name = match known {
                 Some((name, _)) => name.clone(),
                 None => {
-                    let within = search.iter().find_map(|root| under(path, root));
+                    // Gốc sâu nhất cho tên ngắn nhất, không tùy thứ tự tìm thấy các gốc.
+                    let within = search
+                        .iter()
+                        .filter_map(|root| under(path, root))
+                        .min_by_key(|name| name.len());
                     let plain = path.rsplit('/').next().unwrap_or(path);
                     let name = within.unwrap_or(plain).to_owned();
                     if texts.contains_key(&name) {
@@ -161,7 +165,12 @@ impl Found {
                 roots.push(name);
             }
         }
-        Ok(Self { texts, roots })
+        let found = Self {
+            texts,
+            roots,
+            paths: resolved,
+        };
+        (found, problems)
     }
 }
 
