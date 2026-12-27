@@ -29,6 +29,20 @@ pub(crate) async fn run(
     session: &Arc<Session>,
 ) -> Result<Outcome, ApiError> {
     let _one = session.round.lock().await;
+    let done = calls(app, space, session).await;
+    // Đĩa đầy hay file không ghi được: phải hiện ra, không chỉ nằm trong câu trả lời của một lệnh.
+    if let Err(error) = &done {
+        session.set_status(|status| {
+            if !status.signed_out {
+                status.stopped = Some(StopReason::Failed);
+                status.message = Some(error.message.clone());
+            }
+        });
+    }
+    done
+}
+
+async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<Outcome, ApiError> {
     let link = app.db().sync_link(&session.workspace)?;
     let link = link.ok_or_else(|| ApiError::refused("workspace này chưa nối với server nào"))?;
     let (remote, _) = match connect(app, &link.remote) {

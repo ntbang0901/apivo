@@ -11,7 +11,7 @@ use tokio::{
 use super::{
     round::{self, Outcome},
     session::Session,
-    state::publish,
+    state::{StopReason, publish},
 };
 use crate::{ApiError, app::WeakApp, domain::remote::connect, settings::SyncListen};
 
@@ -56,8 +56,7 @@ pub(crate) async fn work(weak: WeakApp, session: Arc<Session>) {
         let status = session.status();
         let may_run = !link.paused
             && !status.signed_out
-            && (status.stopped.is_none()
-                || status.stopped == Some(super::state::StopReason::Failed))
+            && (status.stopped.is_none() || status.stopped == Some(StopReason::Failed))
             && link.mode != "manual";
         if due && may_run {
             session.set_status(|status| status.working = true);
@@ -66,11 +65,7 @@ pub(crate) async fn work(weak: WeakApp, session: Arc<Session>) {
             session.set_status(|status| status.working = false);
             match done {
                 Ok(Outcome::Done) => failures = 0,
-                Ok(_) => failures += 1,
-                Err(error) => {
-                    failures += 1;
-                    session.set_status(|status| status.message = Some(error.message));
-                }
+                Ok(_) | Err(_) => failures += 1,
             }
         }
         if let Err(error) = session.count_pending(&app, &space).await {

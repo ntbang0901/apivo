@@ -96,6 +96,15 @@ async fn sync(bench: &Bench) -> Value {
     bench.call("sync.now", json!({})).await
 }
 
+/// Chỉ còn gửi khi test bảo, để thứ tự hai máy gửi không tùy máy chạy nhanh hay chậm.
+async fn by_hand(bench: &Bench) {
+    bench
+        .call("sync.setMode", json!({ "mode": "manual" }))
+        .await;
+    // Đợi xong lượt nền có khi đang chạy dở.
+    sync(bench).await;
+}
+
 async fn item(bench: &Bench, id: &str) -> Value {
     bench.call("item.read", json!({ "id": id })).await
 }
@@ -214,11 +223,8 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     let server = TestServer::start().await;
     let (an, binh, _) = pair(&server).await;
     let binh = binh.bench;
-    // Chỉ gửi khi test bảo, để thứ tự hai máy gửi không tùy máy chạy nhanh hay chậm.
     for bench in [&an, &binh] {
-        bench
-            .call("sync.setMode", json!({ "mode": "manual" }))
-            .await;
+        by_hand(bench).await;
     }
     let url = async |bench: &Bench, id: &str| item(bench, id).await["doc"]["url"].clone();
 
@@ -311,9 +317,7 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
     let (an, binh, _) = pair(&server).await;
     let binh = binh.bench;
     for bench in [&an, &binh] {
-        bench
-            .call("sync.setMode", json!({ "mode": "manual" }))
-            .await;
+        by_hand(bench).await;
     }
     let one = find(&an, "Một").await;
     for (bench, who) in [(&an, "an"), (&binh, "binh")] {
@@ -340,6 +344,58 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
             .contains("binh-khoa-thu")
     );
     assert!(shown[0]["other"].as_str().unwrap().contains("an-khoa-thu"));
+}
+
+/// Đĩa đầy hay file không ghi được thì phải nói ra, không để thanh trạng thái như mọi thứ vẫn ổn.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_that_cannot_be_written_is_said_out_loud_and_retried() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    let one = find(&an, "Một").await;
+    let opened = binh.call("workspace.tree", json!({})).await;
+    let shop = opened["collections"][0].as_str().unwrap().to_owned();
+    let read = item(&binh, &shop).await;
+    let folder = binh.dir().join("tai-ve/collections");
+    let folder = fs::read_dir(folder)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert_eq!(read["doc"]["name"], "Cửa hàng 📚");
+    let allow = |mode| fs::set_permissions(&folder, fs::Permissions::from_mode(mode)).unwrap();
+    allow(0o500);
+
+    let mut events = binh.app.events();
+    set(&an, &one, json!({ "url": "https://a.test/khong-ghi-duoc" })).await;
+    sync(&an).await;
+    let stopped = heard(&mut events, |event| {
+        let event = serde_json::to_value(event).unwrap();
+        event["type"] == "syncChanged" && event["state"]["phase"] == "stopped"
+    })
+    .await;
+    let state = serde_json::to_value(stopped).unwrap()["state"].clone();
+    assert_eq!(state["why"], "failed", "{state}");
+    assert!(
+        !state["message"].as_str().unwrap_or_default().is_empty(),
+        "{state}"
+    );
+
+    // Sửa được chỗ hỏng thì tự nhận, không cần bấm gì.
+    allow(0o700);
+    heard(&mut events, |event| {
+        let event = serde_json::to_value(event).unwrap();
+        event["type"] == "syncChanged" && event["state"]["phase"] == "idle"
+    })
+    .await;
+    assert_eq!(
+        item(&binh, &one).await["doc"]["url"],
+        "https://a.test/khong-ghi-duoc"
+    );
 }
 
 /// Mạng đứt giữa chừng, kể cả sau khi server đã ghi mà câu trả lời chưa về: gửi lại không được ghi

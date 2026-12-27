@@ -216,6 +216,15 @@ second(
   },
 );
 
+/** Chỉ còn gửi khi test bảo, để thứ tự hai máy gửi không tùy máy chạy nhanh hay chậm. */
+async function byHand(...machines: Machine[]) {
+  for (const who of machines) {
+    await who.call('sync.setMode', { mode: 'manual' });
+    // Đợi xong lượt nền có khi đang chạy dở.
+    await who.call('sync.now');
+  }
+}
+
 /** Hai máy cùng đổi địa chỉ, máy hai gửi sau nên câu hỏi sinh ở đó. */
 async function clash(an: Machine, binh: Machine, id: string, round: number) {
   await change(an, id, { url: `https://an.test/${round}` });
@@ -229,7 +238,7 @@ second(
   'cùng sửa địa chỉ thì hỏi ở cả hai máy, chọn ở một máy là xong',
   async ({ bridge, page, workspace, sync, second }) => {
     const { an, binh, first } = await pair({ bridge, page, workspace }, sync, second);
-    for (const who of [an, binh]) await who.call('sync.setMode', { mode: 'manual' });
+    await byHand(an, binh);
     await clash(an, binh, first, 1);
     await expect(status(page)).toContainText('1 chỗ cần chọn');
     await expect(status(binh.page)).toContainText('1 chỗ cần chọn');
@@ -293,7 +302,7 @@ second(
     const folder = await an.add({ kind: 'folder', name: 'Đơn hàng' } as Doc, {
       parent: collection,
     });
-    for (const who of [an, binh]) await who.call('sync.setMode', { mode: 'manual' });
+    await byHand(an, binh);
     await an.call('sync.now');
     await binh.call('sync.now');
     await an.call('item.remove', { ids: [folder] });
@@ -444,7 +453,7 @@ second(
   'cửa sổ hẹp, nền tối, tiếng Anh vẫn dùng được khung và hộp chọn',
   async ({ bridge, page, workspace, sync, second }) => {
     const { an, binh, first } = await pair({ bridge, page, workspace }, sync, second);
-    for (const who of [an, binh]) await who.call('sync.setMode', { mode: 'manual' });
+    await byHand(an, binh);
     await clash(an, binh, first, 1);
     const settings = await bridge.call('settings.get');
     await bridge.call('settings.set', {
