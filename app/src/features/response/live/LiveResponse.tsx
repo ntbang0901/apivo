@@ -10,6 +10,7 @@ import { useSection } from '@/state/sections';
 import { type Receiving, useSends } from '@/state/send';
 import { EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
+import { PairTable } from '../../parts/PairTable';
 import { ResponseHeader } from '../../parts/responseHeader/ResponseHeader';
 import { Toggle } from '../body/BodyBar';
 import bar from '../body/BodyBar.module.css';
@@ -56,14 +57,9 @@ export function LiveResponse({ id }: { id: string }) {
         </span>
       </ResponseHeader>
       {section === 'headers' ? (
-        <dl className={styles.headers}>
-          {response.headers.map(({ name, value, secret }, index) => (
-            <div key={index}>
-              <dt>{name}</dt>
-              <dd>{secret ? '••••••' : value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className={styles.headers}>
+          <PairTable pairs={response.headers} />
+        </div>
       ) : textual ? (
         <Body id={id} receiving={receiving} isEvents={isEvents} />
       ) : (

@@ -1,0 +1,86 @@
+.section {
+  display: grid;
+  gap: 4px;
+}
+
+.title {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Viền bo góc cần `separate`, nên mỗi ô chỉ kẻ cạnh trên và cạnh trái. */
+.table {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+  table-layout: fixed;
+}
+
+.table th {
+  height: 26px;
+  padding: 0 9px;
+  color: var(--text-2);
+  font-weight: 500;
+  text-align: left;
+}
+
+.table th:first-child {
+  width: 34%;
+}
+
+.table td {
+  padding: 2px 3px 2px 9px;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.table :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--border);
+}
+
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--hover) 33%, var(--surface));
+}
+
+.cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 22px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  font-family: var(--font-mono);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.cell button[aria-label] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* Nút chép chừa sẵn chỗ, để rê vào không làm chữ xuống dòng khác. */
+.tools {
+  display: flex;
+  flex: none;
+  opacity: 0;
+}
+
+.table tbody tr:hover .tools,
+.tools:focus-within {
+  opacity: 1;
+}
+
+.masked {
+  color: var(--text-3);
+  letter-spacing: 1px;
+}

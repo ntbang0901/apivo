@@ -2,7 +2,7 @@ import type { Pair } from '@/engine/api';
 import { t } from '@/i18n';
 import { useSends } from '@/state/send';
 import { EmptyState } from '@/ui/Notice';
-import { Pairs } from '../../parts/Pairs';
+import { PairTable } from '../../parts/PairTable';
 import styles from './Answer.module.css';
 
 /** Giá trị `-bin` đi bằng base64, nên kèm chữ đọc được khi nó là chữ. */
@@ -24,7 +24,7 @@ function List({ id, part, empty }: { id: string; part: 'headers' | 'trailers'; e
   if (!pairs?.length) return <EmptyState title={empty} />;
   return (
     <div className={styles.pairs}>
-      <Pairs pairs={pairs.map(readable)} />
+      <PairTable pairs={pairs.map(readable)} />
     </div>
   );
 }

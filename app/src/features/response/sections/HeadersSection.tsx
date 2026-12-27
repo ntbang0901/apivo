@@ -2,7 +2,7 @@ import { Copy, ListChecks } from 'lucide-react';
 import { useState } from 'react';
 import type { Pair, SendReport } from '@/engine/api';
 import { addChecks, headerCheck, headerExists } from '@/features/parts/checks';
-import { Pairs } from '@/features/parts/Pairs';
+import { PairTable } from '@/features/parts/PairTable';
 import { t } from '@/i18n';
 import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
@@ -60,7 +60,7 @@ export function HeadersSection({ id }: { id: string }) {
       {report.hops.length > 1 && side === 'sent' && (
         <p className={styles.note}>{t('Đây là lượt gửi cuối. Các lượt trước nằm ở mục Mạng.')}</p>
       )}
-      <Pairs
+      <PairTable
         pairs={shown}
         menu={
           side === 'received'
@@ -68,7 +68,7 @@ export function HeadersSection({ id }: { id: string }) {
             : undefined
         }
       />
-      <Pairs title={t('Trailer, đến sau body')} pairs={shownTrailers} />
+      <PairTable title={t('Trailer, đến sau body')} pairs={shownTrailers} />
       {!copied.length && <EmptyState title={emptyTitle(query, side)} />}
     </div>
   );
