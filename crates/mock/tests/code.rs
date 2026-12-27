@@ -551,6 +551,48 @@ async fn a_returned_value_that_is_not_an_answer_is_explained_in_the_log() {
     live.stop().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn every_file_beside_the_mock_reloads_the_running_code() {
+    let code = "module.exports = () => ({ body: [
+      require('./data/con/x.json').n, require('./lib/gia.tien'), require('../_lib/con/z'), require('./khac.json').n,
+    ].join() });";
+    let mut shop = coded(vec![], code);
+    let root = shop.workspace.root().join("mocks");
+    let put = |path: &str, content: &str| {
+        let path = root.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    };
+    put("cua-hang/data/con/x.json", r#"{"n":1}"#);
+    put("cua-hang/lib/gia.tien.js", "module.exports = 1;");
+    put("_lib/con/z.js", "module.exports = 1;");
+    put("cua-hang/khac.json", r#"{"n":1}"#);
+    shop.workspace.reload().unwrap();
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    assert_eq!(get(&live, "GET /").await, "1,1,1,1");
+    for (path, content, wanted) in [
+        ("cua-hang/data/con/x.json", r#"{"n":22}"#, "22,1,1,1"),
+        (
+            "cua-hang/lib/gia.tien.js",
+            "module.exports = 22;",
+            "22,22,1,1",
+        ),
+        ("_lib/con/z.js", "module.exports = 22;", "22,22,22,1"),
+        ("cua-hang/khac.json", r#"{"n":22}"#, "22,22,22,22"),
+    ] {
+        put(path, content);
+        let changed = shop.workspace.reload().unwrap().changed;
+        assert_eq!(changed, [shop.mock.clone()], "{path}");
+        live.swap(shop.plan());
+        let started = Instant::now();
+        while get(&live, "GET /").await != wanted {
+            assert!(started.elapsed() < Duration::from_secs(10), "{path}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+    live.stop().await;
+}
+
 /// Bộ nhớ đang dùng của tiến trình test, tính bằng MB.
 fn resident() -> u64 {
     let pid = std::process::id().to_string();

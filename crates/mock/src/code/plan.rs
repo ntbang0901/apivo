@@ -2,13 +2,12 @@
 
 use std::{
     collections::HashMap,
-    fs,
     hash::{DefaultHasher, Hash, Hasher},
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 
 use s1post_core::{Scope, Scopes};
-use s1post_store::{MockDoc, Workspace};
+use s1post_store::{MockDoc, Workspace, mock_files_at_run};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -102,22 +101,6 @@ fn public(scope: &Scope, variables: &Variables) -> Scope {
     scope
 }
 
-/// Độ dài và giờ sửa của các file mà code đọc nhưng không nằm trong tài liệu mock.
-fn hash_files(dir: &Path, into: &mut DefaultHasher) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    let mut found: Vec<_> = entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let meta = entry.metadata().ok()?;
-            Some((entry.path(), meta.len(), meta.modified().ok()?))
-        })
-        .collect();
-    found.sort();
-    found.hash(into);
-}
-
 impl CodePlan {
     pub fn read(
         files: &Workspace,
@@ -151,8 +134,7 @@ impl CodePlan {
         for helper in doc.helpers.iter().flatten() {
             (&helper.name, &helper.code).hash(&mut hasher);
         }
-        hash_files(&home.join("data"), &mut hasher);
-        hash_files(&home.with_file_name("_lib"), &mut hasher);
+        mock_files_at_run(&home).hash(&mut hasher);
         serde_json::to_string(&scopes).ok().hash(&mut hasher);
         Some(Self {
             name: doc.name.clone(),

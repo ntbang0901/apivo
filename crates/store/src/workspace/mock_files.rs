@@ -1,6 +1,7 @@
 //! Các file `.js` nằm cạnh `mock.yaml`: mỗi kịch bản một file, file dùng chung trong `lib/`.
 
 use std::{
+    collections::HashSet,
     fs,
     hash::{DefaultHasher, Hash, Hasher},
     path::{Path, PathBuf},
@@ -30,19 +31,27 @@ fn is_helper(name: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
 }
 
-/// Các file `.js` thường trong `dir`, theo tên. Symlink bị bỏ qua.
-fn scripts(dir: &Path) -> Vec<(String, PathBuf)> {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return vec![];
-    };
-    let mut found: Vec<(String, PathBuf)> = entries
-        .filter_map(Result::ok)
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
-        .filter_map(|entry| {
+/// Các file và thư mục thật trong `dir`. Symlink bị bỏ qua: thư mục mock có thể đến từ git, nên không
+/// đường nào được dẫn app đọc hay ghi ra ngoài workspace.
+fn entries(dir: &Path) -> impl Iterator<Item = (fs::DirEntry, fs::FileType)> {
+    let is_real = fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir());
+    let found = is_real.then(|| fs::read_dir(dir).ok()).flatten();
+    let found = found.into_iter().flatten().filter_map(Result::ok);
+    found.filter_map(|entry| {
+        let kind = entry.file_type().ok()?;
+        Some((entry, kind))
+    })
+}
+
+/// Các file `.js` thường trong `dir` có tên hợp lệ, theo tên.
+fn scripts(dir: &Path, is_named_well: fn(&str) -> bool) -> Vec<(String, PathBuf)> {
+    let mut found: Vec<(String, PathBuf)> = entries(dir)
+        .filter(|(_, kind)| kind.is_file())
+        .filter_map(|(entry, _)| {
             let path = entry.path();
             let name = path.file_stem()?.to_str()?.to_owned();
             let is_script = path.extension().is_some_and(|end| end == EXTENSION);
-            (is_script && !name.starts_with('.')).then_some((name, path))
+            (is_script && is_named_well(&name)).then_some((name, path))
         })
         .collect();
     found.sort();
@@ -50,28 +59,46 @@ fn scripts(dir: &Path) -> Vec<(String, PathBuf)> {
 }
 
 fn all_scripts(home: &Path) -> impl Iterator<Item = PathBuf> {
-    let lib = scripts(&home.join(LIB));
-    scripts(home).into_iter().chain(lib).map(|(_, path)| path)
+    let lib = scripts(&home.join(LIB), is_helper);
+    let own = scripts(home, is_scenario).into_iter();
+    own.chain(lib).map(|(_, path)| path)
 }
 
-/// File code đọc lúc chạy mà không nằm trong tài liệu: dữ liệu trong `data/` và file dùng chung giữa các
-/// mock. Chỉ tính độ dài và giờ sửa, để mock đang chạy biết mà đọc lại.
-fn read_at_run(home: &Path) -> impl Iterator<Item = (PathBuf, u64, SystemTime)> {
-    let shared = home.with_file_name("_lib");
-    let mut found: Vec<_> = [home.join("data"), shared]
-        .iter()
-        .filter_map(|dir| fs::read_dir(dir).ok())
-        .flatten()
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let meta = entry.metadata().ok()?;
-            meta.is_file()
-                .then(|| (entry.path(), meta.len(), meta.modified().ok()))
-        })
-        .map(|(path, len, changed)| (path, len, changed.unwrap_or(SystemTime::UNIX_EPOCH)))
-        .collect();
+/// Một file cùng độ dài và giờ sửa của nó, đủ để biết nó đã đổi.
+pub type SeenFile = (PathBuf, u64, SystemTime);
+
+fn walk(dir: &Path, found: &mut Vec<SeenFile>) {
+    for (entry, kind) in entries(dir) {
+        let path = entry.path();
+        let name = entry.file_name();
+        if name == "node_modules" || name.to_string_lossy().starts_with('.') {
+            continue;
+        }
+        if kind.is_dir() {
+            walk(&path, found);
+            continue;
+        }
+        let extension = path.extension().and_then(|end| end.to_str());
+        if kind.is_file()
+            && extension.is_some_and(|end| ["js", "json", "csv"].contains(&end))
+            && let Ok(meta) = entry.metadata()
+        {
+            let changed = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+            found.push((path, meta.len(), changed));
+        }
+    }
+}
+
+/// File mà code của mock đọc được bằng `require` nhưng không nằm trong tài liệu: dữ liệu, file dùng chung
+/// giữa các mock, và file `.js` có tên hay chỗ nằm khác thường.
+pub fn mock_files_at_run(home: &Path) -> Vec<SeenFile> {
+    let mut found = vec![];
+    walk(home, &mut found);
+    walk(&home.with_file_name("_lib"), &mut found);
+    let known: HashSet<PathBuf> = all_scripts(home).collect();
+    found.retain(|(path, ..)| !known.contains(path));
     found.sort();
-    found.into_iter()
+    found
 }
 
 /// Dấu nhận thay đổi của cả thư mục mock, để lần đọc sau không bỏ sót file `.js` vừa sửa.
@@ -91,7 +118,7 @@ pub(super) fn stamp(yaml: &Path) -> Stamp {
         changed.hash(&mut hasher);
         latest = latest.max(changed);
     }
-    for (path, len, changed) in read_at_run(home) {
+    for (path, len, changed) in mock_files_at_run(home) {
         (path, len, changed).hash(&mut hasher);
         latest = latest.max(changed);
     }
@@ -112,26 +139,29 @@ pub(super) fn combined(yaml: &Path, mut bytes: Vec<u8>) -> Vec<u8> {
         bytes.extend_from_slice(&content.len().to_le_bytes());
         bytes.extend_from_slice(&content);
     }
-    for (path, len, changed) in read_at_run(home) {
+    for (path, len, changed) in mock_files_at_run(home) {
         bytes.extend_from_slice(format!("\0{}\0{len}\0{changed:?}", path.display()).as_bytes());
     }
     bytes
 }
 
 /// Gắn code đọc từ thư mục vào mock trả lời bằng code. File `.js` chưa khai thành một kịch bản.
-/// File không phải chữ UTF-8 để `null`, nhờ vậy không bao giờ bị ghi đè.
+/// File không phải chữ UTF-8 và symlink để `null`, nhờ vậy không bao giờ bị ghi đè.
 pub(super) fn fill(doc: &mut MockDoc, home: &Path) {
     if doc.answers != MockAnswers::Code {
         return;
     }
-    let read = |path: &Path| fs::read_to_string(path).ok();
+    let read = |path: &Path| {
+        let is_real = fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file());
+        is_real.then(|| fs::read_to_string(path).ok()).flatten()
+    };
     for scenario in &mut doc.scenarios {
         scenario.code = is_scenario(&scenario.name)
             .then(|| read(&home.join(&scenario.name).with_extension(EXTENSION)))
             .flatten();
     }
-    for (name, path) in scripts(home) {
-        if is_scenario(&name) && !doc.scenarios.iter().any(|one| one.name == name) {
+    for (name, path) in scripts(home, is_scenario) {
+        if !doc.scenarios.iter().any(|one| one.name == name) {
             doc.scenarios.push(MockScenario {
                 code: read(&path),
                 name,
@@ -139,11 +169,13 @@ pub(super) fn fill(doc: &mut MockDoc, home: &Path) {
             });
         }
     }
-    let helpers = scripts(&home.join(LIB))
+    let helpers = scripts(&home.join(LIB), is_helper)
         .into_iter()
         .filter_map(|(name, path)| {
-            let code = read(&path)?;
-            is_helper(&name).then_some(MockHelper { name, code })
+            Some(MockHelper {
+                name,
+                code: read(&path)?,
+            })
         });
     doc.helpers = Some(helpers.collect());
 }
@@ -188,6 +220,13 @@ pub(super) fn changed<'a>(
     files.retain(|(file, code)| {
         fs::read(home.join(file)).map_or(true, |old| old != code.as_bytes())
     });
+    let lib = home.join(LIB);
+    if fs::symlink_metadata(&lib).is_ok_and(|meta| meta.is_symlink())
+        && files.iter().any(|(file, _)| file.starts_with(LIB))
+    {
+        let message = format!("{} là symlink nên app không ghi vào đó", lib.display());
+        return Err(StoreError::Refused(message));
+    }
     Ok(files
         .into_iter()
         .map(|(file, code)| (home.join(file), code))

@@ -35,6 +35,7 @@ pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
+pub use mock_files::mock_files_at_run;
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";

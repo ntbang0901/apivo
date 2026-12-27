@@ -361,3 +361,40 @@ fn a_save_stopped_halfway_loses_no_code() {
     assert_eq!(after.scenarios[0].code.as_deref(), Some("return 2"));
     assert_eq!(after.helpers, before.helpers);
 }
+
+/// Thư mục mock lấy về từ git có thể chứa symlink trỏ ra ngoài workspace.
+#[cfg(unix)]
+#[test]
+fn symlinks_never_lead_out_of_the_workspace() {
+    use std::os::unix::fs::symlink;
+
+    let mut shop = Shop::new();
+    let id = shop
+        .workspace
+        .add(code_mock("Giỏ", "return 1"), &Place::default())
+        .unwrap();
+    let home = shop.workspace.root().join("mocks/gio");
+    let outside = tempfile::tempdir().unwrap();
+    let away = outside.path().join("kin.js");
+    fs::write(&away, "// của riêng máy này").unwrap();
+    fs::remove_file(home.join("default.js")).unwrap();
+    fs::remove_dir_all(home.join("lib")).unwrap();
+    symlink(&away, home.join("default.js")).unwrap();
+    symlink(outside.path(), home.join("lib")).unwrap();
+    shop.workspace.reload().unwrap();
+    let mut doc = mock_of(&shop.workspace, &id);
+    assert_eq!(doc.scenarios[0].code, None);
+    assert_eq!(doc.helpers, Some(vec![]));
+
+    doc.helpers = Some(vec![MockHelper {
+        name: "moi".into(),
+        code: "exports.a = 1".into(),
+    }]);
+    let refused = shop
+        .workspace
+        .save(&id, Doc::Mock(Box::new(doc)), None)
+        .unwrap_err();
+    assert!(refused.to_string().contains("symlink"), "{refused}");
+    assert!(!outside.path().join("moi.js").exists());
+    assert_eq!(fs::read_to_string(&away).unwrap(), "// của riêng máy này");
+}
