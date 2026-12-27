@@ -3,7 +3,7 @@
 
 use std::{net::Ipv4Addr, time::Duration};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use tokio::{
     io::AsyncWriteExt,
@@ -13,17 +13,20 @@ use tokio::{
 use ts_rs::TS;
 
 use super::login::listen::{self, Request};
-use crate::{
-    ApiError,
-    ctx::Ctx,
-    route::{Nothing, Route},
-};
+use crate::{ApiError, ctx::Ctx, route::Route};
 
 /// Kết nối mở ra mà không gửi gì thì bỏ sau chừng này.
 const SLOW: Duration = Duration::from_secs(10);
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![Route::new("intro.sample", sample)]
+}
+
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+struct SampleParams {
+    /// Cổng của lần trước. Còn trống thì dùng lại, để request đã lưu vẫn nối được.
+    port: Option<u16>,
 }
 
 #[derive(Serialize, TS)]
@@ -33,18 +36,26 @@ struct SampleServer {
 }
 
 /// Server sống tới khi app tắt, nên gọi lại vẫn ra địa chỉ cũ và request đã gửi còn gửi lại được.
-async fn sample(ctx: Ctx, _: Nothing) -> Result<SampleServer, ApiError> {
-    let port = ctx.app.sample().get_or_try_init(open).await?;
+async fn sample(ctx: Ctx, params: SampleParams) -> Result<SampleServer, ApiError> {
+    let port = ctx
+        .app
+        .sample()
+        .get_or_try_init(|| open(params.port))
+        .await?;
     Ok(SampleServer {
         url: format!("http://127.0.0.1:{port}"),
     })
 }
 
-async fn open() -> Result<u16, ApiError> {
+async fn open(wanted: Option<u16>) -> Result<u16, ApiError> {
     let failed = |error| ApiError::refused(format!("không mở được cổng trên máy này: {error}"));
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-        .await
-        .map_err(failed)?;
+    let bind = |port| TcpListener::bind((Ipv4Addr::LOCALHOST, port));
+    let listener = match bind(wanted.unwrap_or(0)).await {
+        // Cổng cũ đã có người dùng thì lấy cổng khác.
+        Err(_) if wanted.is_some() => bind(0).await,
+        bound => bound,
+    }
+    .map_err(failed)?;
     let port = listener.local_addr().map_err(failed)?.port();
     tokio::spawn(async move {
         while let Ok((stream, _)) = listener.accept().await {

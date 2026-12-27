@@ -3228,6 +3228,12 @@ export type SampleField = { name: string, value: string, };
 
 export type SampleOf = { request: string, environment?: string, };
 
+export type SampleParams = { 
+/**
+ * Cổng của lần trước. Còn trống thì dùng lại, để request đã lưu vẫn nối được.
+ */
+port?: number, };
+
 export type SampleServer = { 
 /**
  * Ví dụ `http://127.0.0.1:52011`. Thêm `/hello` thì câu trả lời bằng tiếng Anh.
@@ -4747,7 +4753,7 @@ export interface Api {
   'import.options': { params: ChooseOptions; result: ImportFile };
   'import.read': { params: ReadSources; result: ImportPlan };
   'import.undo': { params: ImportId; result: null };
-  'intro.sample': { params: Nothing; result: SampleServer };
+  'intro.sample': { params: SampleParams; result: SampleServer };
   'item.compare': { params: Compare; result: Compared };
   'item.copyTo': { params: Transfer; result: Transferred };
   'item.create': { params: CreateItem; result: Created };

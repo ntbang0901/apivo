@@ -1,14 +1,14 @@
-import { call } from '@/engine/client';
 import { currentLanguage, t } from '@/i18n';
 import { contributions } from '@/shell/registry';
 import { Skeleton } from '@/ui/Skeleton';
 import { useLoaded } from '../../parts/useLoaded';
+import { openSample } from '../sample';
 import { closeIntro } from '../state';
 import styles from './steps.module.css';
 
 /** Ô gửi thử của màn chào, điền sẵn một địa chỉ chạy được không cần mạng. */
 export function TryIt() {
-  const { value, problem } = useLoaded('sample', () => call('intro.sample'));
+  const { value, problem } = useLoaded('sample', openSample);
   if (!value && !problem) return <Skeleton shape="lines" />;
   const path = currentLanguage() === 'en' ? 'hello' : 'xin-chao';
   return (
@@ -20,7 +20,7 @@ export function TryIt() {
       </p>
       <div className={styles.try}>
         {contributions('welcome').map(({ id, component: Try }) => (
-          <Try key={id} initial={value ? `${value.url}/${path}` : ''} onSent={closeIntro} />
+          <Try key={id} initial={value ? `${value}/${path}` : ''} onSent={closeIntro} />
         ))}
       </div>
       {problem && <p className={styles.note}>{problem}</p>}

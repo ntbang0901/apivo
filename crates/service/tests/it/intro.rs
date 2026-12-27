@@ -55,3 +55,18 @@ async fn a_settings_file_neither_brings_nor_takes_the_introduction() {
     assert_eq!(read["settings"]["intro"], seen);
     assert_eq!(read["skipped"], json!([]));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_port_of_last_time_is_taken_again_when_it_is_free() {
+    let listen = || std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let free = listen().local_addr().unwrap().port();
+    let bench = Bench::new().await;
+    let answer = bench.call("intro.sample", json!({ "port": free })).await;
+    assert_eq!(answer["url"], format!("http://127.0.0.1:{free}"));
+
+    let holder = listen();
+    let taken = holder.local_addr().unwrap().port();
+    let other = Bench::new().await;
+    let answer = other.call("intro.sample", json!({ "port": taken })).await;
+    assert_ne!(answer["url"], format!("http://127.0.0.1:{taken}"));
+}
