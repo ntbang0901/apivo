@@ -53,6 +53,8 @@ async fn settle(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> Result<Syn
     let fetched = source::fetch(ctx, &from).await?;
     let may_read = source::may_read(ctx)?;
     let id = mock.to_owned();
+    // Ghi file ngay dưới chân người đang gõ thì lần lưu của họ thành xung đột.
+    let is_typing = ctx.db().drafts(&ctx.space()?.id)?.contains_key(mock);
     ctx.files(move |files| {
         let made = from_source(files, &from, &fetched, &may_read).map_err(refused)?;
         let (mut doc, revision) = mock_doc(files, &id)?;
@@ -72,6 +74,7 @@ async fn settle(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> Result<Syn
             }
             None => match freshness(&doc, &made) {
                 Freshness::Edited => return Ok(SyncState::Edited),
+                Freshness::Untouched if is_typing => return Ok(SyncState::Edited),
                 Freshness::Untouched => {
                     apply_made(&mut doc, &made);
                     SyncState::Updated

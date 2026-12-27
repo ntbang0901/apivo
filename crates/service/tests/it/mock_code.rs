@@ -136,6 +136,23 @@ async fn code_follows_its_collection_until_someone_edits_it() {
     let state = shop.bench.call("mock.sync", json!({ "mock": mock })).await;
     assert_eq!(state["state"], "current", "{state}");
 
+    // Đang có chữ gõ dở thì đợi, không ghi file bên dưới.
+    let draft = json!({ "id": mock, "draft": { "id": mock } });
+    shop.bench.call("draft.save", draft).await;
+    save(&shop.bench, &shop.orders, |doc| {
+        doc["examples"][0]["response"]["body"] = json!(r#"{"ban":22}"#);
+    })
+    .await;
+    let state = shop.bench.call("mock.sync", json!({ "mock": mock })).await;
+    assert_eq!(state["state"], "edited", "{state}");
+    let kept = doc(&shop.bench, &mock).await["scenarios"][0]["code"].clone();
+    assert!(!kept.as_str().unwrap().contains("ban: 22"), "{kept}");
+    shop.bench.call("draft.remove", json!({ "id": mock })).await;
+    save(&shop.bench, &shop.orders, |doc| {
+        doc["examples"][0]["response"]["body"] = json!(r#"{"ban":2}"#);
+    })
+    .await;
+
     save(&shop.bench, &mock, |doc| {
         let code = doc["scenarios"][0]["code"]
             .as_str()
