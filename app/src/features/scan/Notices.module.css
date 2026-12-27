@@ -33,10 +33,6 @@
   font-family: var(--font-mono);
 }
 
-.why {
-  color: var(--text-2);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;

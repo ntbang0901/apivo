@@ -57,7 +57,7 @@ function Why({ id, others }: { id: string; others: number }) {
         ? t('File này vào Git, nên ai lấy repo cũng đọc được.')
         : t('Nó đang nằm nguyên văn trong file của workspace.');
   return (
-    <div className={styles.why}>
+    <div>
       {why}
       {others > 0 && <> {t('Còn {count} chỗ khác.', { count: others })}</>}
     </div>
