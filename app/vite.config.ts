@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { themeCss } from './src/styles/themeCss';
+import { themeCss } from './src/styles/themeCss.ts';
 
 // Cổng cố định: nếu bận thì phải tắt bản đang chạy, không được mở thêm bản nữa.
 const bridge = process.env.S1POST_BRIDGE ?? 'http://127.0.0.1:4170';
