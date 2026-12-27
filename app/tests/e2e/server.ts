@@ -9,6 +9,8 @@ export interface TestServer {
   received: { method: string; path: string; headers: Record<string, unknown>; body: string }[];
   /** File phục vụ thêm, theo đường dẫn. */
   files: Map<string, string>;
+  /** Những đường dẫn đang trả lời dở mà app còn giữ kết nối. */
+  open: Set<string>;
   stop(): Promise<void>;
 }
 
@@ -25,12 +27,15 @@ const BOOKS = Array.from({ length: 24 }, (_, index) => ({
 export async function startServer(): Promise<TestServer> {
   const received: TestServer['received'] = [];
   const files: TestServer['files'] = new Map();
+  const open: TestServer['open'] = new Set();
   const server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
     const body = Buffer.concat(chunks).toString();
     const { method = '', url = '/', headers } = request;
     received.push({ method, path: url, headers, body });
+    open.add(url);
+    response.on('close', () => open.delete(url));
     const file = files.get(url);
     if (file !== undefined) return void response.end(file);
     const times = received.filter((one) => one.path === url).length;
@@ -41,6 +46,7 @@ export async function startServer(): Promise<TestServer> {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     received,
     files,
+    open,
     stop: () =>
       new Promise((done) => {
         server.close(() => done());
@@ -73,6 +79,8 @@ async function answer(
   switch (pathname) {
     // Cứ 200 ms đẩy một sự kiện, lâu tới mức test luôn dừng trước khi hết.
     case '/su-kien':
+    case '/su-kien-tre':
+      if (pathname === '/su-kien-tre') await new Promise((done) => setTimeout(done, 1500));
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       return drip(response, (index) =>
         index % 3 === 0

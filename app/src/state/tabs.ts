@@ -1,4 +1,5 @@
 import type { Doc, RequestDoc } from '@/engine/api';
+import { call } from '@/engine/client';
 import { forgetClosed, lastClosed, rememberClosed } from './closedTabs';
 import {
   addDraft,
@@ -144,12 +145,27 @@ export function discardTab(id: string): void {
   forgetDoc(id);
 }
 
+/** Những lần gửi chưa có gì về lúc tab của nó đóng. Vẫn để chạy, vì kết quả còn vào lịch sử. */
+const left = new Map<string, TabData>();
+
+onEngine('receiving', ({ send, done }) => {
+  const tab = left.get(send);
+  if (!tab) return;
+  left.delete(send);
+  if (!done && !allTabs().some((other) => tabKey(other) === tabKey(tab))) {
+    void call('request.stop', { send });
+  }
+});
+
 /** Bỏ nội dung đã đọc cho một tab vừa đóng. `false` khi không còn gì để mở lại. */
 function letGo(tab: TabData, keepUnsaved = false): boolean {
   const open = openOf(tab);
   if (!open || isElsewhere(tab)) return true;
   // Không còn ai xem luồng đang về. Server không bao giờ đóng thì để nó chạy là giữ kết nối mãi.
-  if (open.id in useSends.getState().receiving) void stopSend(open.id);
+  const { sending, receiving } = useSends.getState();
+  const send = sending[open.id]?.send;
+  if (open.id in receiving) void stopSend(open.id);
+  else if (send) left.set(send, tab);
   // Request chưa có chỗ trong cây thì vẫn nằm trong Nháp, trừ khi chưa ai gõ gì.
   const isKept = isDraft(open) ? !isUntouched(open) : keepUnsaved && hasUnsaved(open);
   if (!isKept) forgetDoc(open.id);

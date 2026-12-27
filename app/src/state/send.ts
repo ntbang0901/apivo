@@ -124,6 +124,7 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
     );
     return report;
   } finally {
+    flowing.delete(send);
     change(workspace, (sends) => {
       if (sends.sending[id]?.send !== send) return sends;
       const { [id]: _, ...sending } = sends.sending;
@@ -147,9 +148,19 @@ export async function stopSend(id: string): Promise<void> {
   else await cancelSend(id);
 }
 
+/** Những lần gửi của cửa sổ này đang có body về, ở mọi workspace. */
+const flowing = new Set<string>();
+
+/** Cửa sổ sắp mất thì không còn ai bấm dừng được nữa, mà server có thể không bao giờ đóng. */
+export async function stopReceiving(): Promise<void> {
+  await Promise.all([...flowing].map((send) => call('request.stop', { send }).catch(() => {})));
+}
+
 onEngine('receiving', ({ send, id, turn, bytes, events, done }) => {
   const tab = tabs.get(send);
   if (tab === undefined) return;
+  if (done) flowing.delete(send);
+  else flowing.add(send);
   useSends.setState((sends) =>
     sends.sending[tab]?.send === send
       ? { receiving: { ...sends.receiving, [tab]: { send, id, turn, bytes, events, done } } }

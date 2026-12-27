@@ -73,3 +73,21 @@ test('log từng dòng hiện dần, đóng tab khi đang nhận thì kết nố
   await sendNew(page, `${server.url}/echo`);
   await expect(page.getByText('200 OK')).toBeVisible();
 });
+
+test('tải lại trang hay đóng tab trước khi có header thì không để kết nối chạy mãi', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await sendNew(page, `${server.url}/su-kien`);
+  await expect(events(page).getByRole('option').first()).toBeVisible();
+  expect([...server.open]).toEqual(['/su-kien']);
+  await openApp();
+  await expect.poll(() => [...server.open]).toEqual([]);
+
+  await sendNew(page, `${server.url}/su-kien-tre`);
+  await expect.poll(() => [...server.open]).toEqual(['/su-kien-tre']);
+  await page.keyboard.press('Meta+w');
+  await expect(page.getByRole('tab', { name: /su-kien-tre/ })).toHaveCount(0);
+  await expect.poll(() => [...server.open], { timeout: 10_000 }).toEqual([]);
+});

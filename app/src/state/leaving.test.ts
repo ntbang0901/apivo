@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { adoptPlatform, platform } from '@/platform';
+import { fakeEngine } from '../../tests/engine';
+import { fillWorld } from '../../tests/world';
+import { blankRequest } from './blank';
 import { writeLater } from './later';
 import { saveBeforeLeaving } from './leaving';
+import { sendRequest } from './send';
 
 const original = { ...platform };
 let close: () => Promise<void>;
@@ -60,4 +64,30 @@ test('rời cửa sổ là ghi luôn, vì tắt từ Dock không báo trước c
   writeLater('a', 5000, write);
   window.dispatchEvent(new Event('blur'));
   expect(write).toHaveBeenCalledOnce();
+});
+
+test('cửa sổ mất đi thì luồng đang nhận dừng lại, giữ phần đã có', async () => {
+  const engine = fakeEngine({ 'request.send': () => new Promise<never>(() => {}) });
+  fillWorld([{ id: 'a', doc: { kind: 'request', ...blankRequest() }, open: true }]);
+  saveBeforeLeaving();
+  void sendRequest('a');
+  await vi.advanceTimersByTimeAsync(10);
+  const send = engine.paramsOf('request.send')[0]?.send ?? '';
+  const arrive = (done: boolean) =>
+    engine.emit({
+      type: 'receiving',
+      status: 200,
+      send,
+      id: 'r',
+      turn: 1,
+      bytes: 9,
+      events: 1,
+      done,
+    });
+  arrive(false);
+  await close();
+  expect(engine.paramsOf('request.stop')).toEqual([{ send }]);
+  arrive(true);
+  await close();
+  expect(engine.paramsOf('request.stop')).toHaveLength(1);
 });
