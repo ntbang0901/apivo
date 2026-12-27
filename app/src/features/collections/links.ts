@@ -5,7 +5,7 @@ import type { TypedRow } from '@/shell/registry';
 import { startCreating } from '@/shell/workspaces';
 import { linkTo, openLink, parseLink, useOpenedLink } from '@/state/links';
 import { useSession } from '@/state/session';
-import { nameOf, nodeOf } from '@/state/tree';
+import { isGroup, isItem, nameOf, nodeOf } from '@/state/tree';
 import { copyText } from '@/ui/copy';
 import { toast } from '@/ui/toast';
 import { revealItem } from './view';
@@ -41,6 +41,8 @@ export function readLink(text: string): TypedRow | null {
 }
 
 useOpenedLink.subscribe(({ link }) => {
-  if (!link || nodeOf(link.item)?.kind === 'environment') return;
+  const kind = nodeOf(link?.item)?.kind;
+  // Các loại khác không có dòng nào trong cây collection.
+  if (!link || !(isGroup(kind) || isItem(kind))) return;
   revealItem(link.item, link.example ? `${link.item}/${link.example}` : link.item);
 });

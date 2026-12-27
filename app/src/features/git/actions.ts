@@ -60,7 +60,7 @@ async function commitPicked(quiet = false): Promise<number | null> {
   if (!(await saveFirst([], t('Commit chỉ lấy nội dung đã lưu trong file.'), items))) return null;
   const keys = picked.map(({ key }) => key);
   for (const check of contributions('commitChecks')) {
-    if (!(await check.allows(keys))) return null;
+    if (!(await check.allows(keys, quiet))) return null;
   }
   const message = useGit.getState().message.trim() || suggestion(picked);
   const done = await during(

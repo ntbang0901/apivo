@@ -31,7 +31,8 @@ function begin(key: string, run: Write['run']): void {
   started.set(key, attempt);
 }
 
-function start(key: string): void {
+/** Bắt đầu ghi ngay nếu còn đợi. */
+export function writeSoon(key: string): void {
   const write = waiting.get(key);
   if (!write) return;
   waiting.delete(key);
@@ -42,7 +43,7 @@ function start(key: string): void {
 /** Đợi `delay` mili giây rồi ghi. Gọi lại với cùng `key` trước lúc đó thì việc mới thay việc cũ. */
 export function writeLater(key: string, delay: number, run: () => Promise<unknown>): void {
   clearTimeout(waiting.get(key)?.timer);
-  waiting.set(key, { run, timer: setTimeout(() => start(key), delay) });
+  waiting.set(key, { run, timer: setTimeout(() => writeSoon(key), delay) });
 }
 
 /** Còn đợi, chưa bắt đầu ghi. */
@@ -57,7 +58,7 @@ export async function writeNow(): Promise<void> {
     if (failed && !waiting.has(key)) begin(key, run);
   }
   for (;;) {
-    for (const key of [...waiting.keys()]) start(key);
+    for (const key of [...waiting.keys()]) writeSoon(key);
     const busy = [...started.values()].filter(({ failed }) => !failed);
     if (!busy.length) break;
     await Promise.all(busy.map(({ work }) => work));

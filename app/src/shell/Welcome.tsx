@@ -7,13 +7,14 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lockup } from '@/brand/Lockup';
-import type { KnownWorkspace } from '@/engine/api';
+import type { KnownWorkspace, ScratchContents } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
 import { platform } from '@/platform';
-import { useSession } from '@/state/session';
+import { describeScratch, loadScratch, useScratch } from '@/state/scratch';
+import { openScratch, useSession } from '@/state/session';
 import { inUse, useKnown } from '@/state/workspaces';
 import { Button, IconButton } from '@/ui/Button';
 import { ContextMenu } from '@/ui/Menu';
@@ -30,6 +31,9 @@ export function Welcome() {
   const problem = useSession((state) => state.problem);
   const known = useKnown((state) => state.list);
   const list = inUse(known);
+  const left = useScratch(({ contents }) => (contents?.something ? contents : null));
+  useEffect(() => void loadScratch().catch(() => {}), []);
+  const isReturning = known.length > 0 || left !== null;
   const archived = known.filter(({ archivedAt }) => archivedAt !== null);
   return (
     <main className={styles.page}>
@@ -37,7 +41,7 @@ export function Welcome() {
         className={styles.drag}
         data-tauri-drag-region={platform.hasTrafficLights || undefined}
       />
-      <div className={styles.card} data-returning={known.length > 0 || undefined}>
+      <div className={styles.card} data-returning={isReturning || undefined}>
         <header className={styles.header}>
           <h1>
             <Lockup size={52} />
@@ -59,9 +63,10 @@ export function Welcome() {
             <Part key={id} />
           ))}
         </section>
-        {known.length > 0 && (
+        {isReturning && (
           <div className={styles.recent}>
             {list.length > 0 && <Listed title={t('Mở gần đây')} list={list} />}
+            {left && <Unfinished contents={left} />}
             {archived.length > 0 && <Archived list={archived} />}
           </div>
         )}
@@ -92,6 +97,21 @@ export function Welcome() {
         </div>
       </div>
     </main>
+  );
+}
+
+/** Lối quay lại khu nháp, chỉ có khi lần trước để lại gì đó. */
+function Unfinished({ contents }: { contents: ScratchContents }) {
+  return (
+    <div className={styles.list}>
+      <div className={styles.item}>
+        <button type="button" className={styles.open} onClick={() => void openScratch()}>
+          <WorkspaceMark name={t('Khu nháp')} look={null} />
+          <span className={styles.title}>{t('Khu nháp')}</span>
+          <span className={styles.path}>{describeScratch(contents)}</span>
+        </button>
+      </div>
+    </div>
   );
 }
 

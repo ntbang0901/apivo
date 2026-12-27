@@ -109,7 +109,7 @@ pub(super) fn holds(root: &Path, id: &str) -> bool {
     matches!(manifest_at(root, id), Ok(Some(_)))
 }
 
-fn is_gone(root: &Path, id: &str) -> bool {
+pub(super) fn is_gone(root: &Path, id: &str) -> bool {
     matches!(manifest_at(root, id), Ok(None))
 }
 

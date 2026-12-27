@@ -11,7 +11,8 @@ mod text;
 mod time;
 mod words;
 
-pub use table::generate;
+pub use dice::Dice;
+pub use table::{generate, generate_with};
 pub use time::{iso_timestamp, local_zone, zone_name};
 
 /// Một biến động, dùng cho gợi ý khi gõ.

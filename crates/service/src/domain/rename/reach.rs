@@ -54,7 +54,9 @@ fn variables(doc: &Doc) -> &[VariableDoc] {
     match doc {
         Doc::Collection(doc) => &doc.variables,
         Doc::Environment(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => &[],
+        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+            &[]
+        }
     }
 }
 
@@ -135,6 +137,17 @@ impl Asked<'_> {
                 path: vec![],
                 sees: has_globals || (has_environment && !own),
                 declares: has_globals,
+            });
+        }
+        // Câu SQL của dataset lấy biến của lần chạy nào thì không biết trước, chỉ environment và biến
+        // toàn cục là luôn có.
+        for id in files.datasets() {
+            spots.push(Spot {
+                id: id.clone(),
+                kind: Kind::Dataset,
+                path: vec![],
+                sees: has_environment || has_globals,
+                declares: false,
             });
         }
         // Request chưa lưu nằm ở đâu thì thấy biến như ở đó.

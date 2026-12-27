@@ -73,6 +73,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   response: { jsonFirst: false, keepLinkHeaders: false },
   history: { enabled: true, saveResponses: true, maxResponseMb: 5, keep: 1000 },
   runs: { keep: 50 },
+  datasets: { cacheGb: 10 },
   changes: { keep: 100, days: 90 },
   mocks: { keep: 20 },
   vault: { lockAfterMin: 15, lockOnSleep: true, scripts: 'ask' },
@@ -105,6 +106,7 @@ export function fillWorld(items: Item[] = [], settings: Partial<AppSettings> = {
   fillTree({
     collections: roots('collection'),
     environments: roots('environment'),
+    datasets: roots('dataset'),
     mocks: roots('mock'),
     nodes,
   });

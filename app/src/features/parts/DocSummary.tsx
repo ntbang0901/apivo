@@ -65,6 +65,7 @@ function isEmpty(doc: Doc): boolean {
   if ('url' in doc || doc.description) return false;
   if ('variables' in doc && doc.variables.length) return false;
   if (doc.kind === 'environment' || doc.kind === 'mock') return true;
+  if (doc.kind === 'dataset') return !doc.sources?.length && !doc.views?.length;
   const { auth, headers, scripts } = doc;
   return !auth && !headers.length && !scripts.beforeRequest && !scripts.afterResponse;
 }

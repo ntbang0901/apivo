@@ -2,6 +2,7 @@ import type { LocalValue, VariableDoc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { amendItem, docOf, editDoc } from '@/state/docs';
+import { writeNow } from '@/state/later';
 import { valueText } from '@/state/localValues';
 import { confirm } from '@/ui/dialogs';
 import { attempt } from './items';
@@ -51,12 +52,25 @@ async function changeVariables(
   await amendItem<'environment'>(scope, (doc) => ({ ...doc, variables: change(doc.variables) }));
 }
 
-const set = (scope: string, { name, value, removed }: LocalValue) =>
-  call('variables.set', { scope, name, value, secret: false, removed });
+const setAll = (scope: string, values: LocalValue[]) =>
+  call('variables.setAll', {
+    scope,
+    values: values.map(({ name, value, removed }) => ({ name, value, removed })),
+  });
 
-const forget = async (scope: string, values: LocalValue[]) => {
-  for (const { name } of values) await call('variables.forget', { scope, name });
-};
+const forgetAll = (scope: string, values: LocalValue[]) =>
+  call('variables.forgetAll', { scope, names: values.map(({ name }) => name) });
+
+/**
+ * Giá trị đang có của những biến vừa chọn. Người dùng hay gõ vào Current rồi bấm ngay nút, và script
+ * có thể đổi giá trị trong lúc hộp hỏi đang mở, nên bản trên màn hình đã cũ.
+ */
+async function latest(scope: string, values: LocalValue[]): Promise<LocalValue[]> {
+  await writeNow();
+  const names = new Set(values.map(({ name }) => name));
+  const now = await call('variables.local', { scope });
+  return now.filter(({ name, secret }) => names.has(name) && !secret);
+}
 
 /** Ghi giá trị Current vào Initial rồi mới bỏ Current, để không lúc nào giá trị chỉ còn trên màn hình. */
 export async function persist(
@@ -76,26 +90,32 @@ export async function persist(
     if (!ok) return;
   }
   await attempt(t('Chưa ghi được vào file'), async () => {
-    let before: VariableDoc[] | undefined;
+    const kept = (await latest(scope, values)).filter(({ removed }) => !removed);
+    if (!kept.length) return;
+    // Bản trong file, rồi tới bản đang soạn nếu có: Initial ở hai nơi có thể khác nhau.
+    const before: VariableDoc[][] = [];
     await changeVariables(scope, (variables) => {
-      before ??= variables;
+      before.push(variables);
       const next = [...variables];
-      for (const { name, value } of values) {
+      for (const { name, value } of kept) {
         const at = placeOf(next, name);
         const row = next[at] ?? rows[placeOf(rows, name)];
         if (row) next[at < 0 ? next.length : at] = { ...row, value };
       }
       return next;
     });
-    await forget(scope, values);
+    await forgetAll(scope, kept);
     const back = () =>
       attempt(t('Chưa hoàn tác được'), async () => {
-        await changeVariables(scope, (variables) => restored(variables, before ?? [], values));
-        for (const value of values) await set(scope, value);
+        const copies = [...before];
+        await changeVariables(scope, (variables) =>
+          restored(variables, copies.shift() ?? before[0] ?? [], kept),
+        );
+        await setAll(scope, kept);
       });
     const title =
-      values.length > 1
-        ? t('Đã ghi {count} giá trị vào Initial', { count: values.length })
+      kept.length > 1
+        ? t('Đã ghi {count} giá trị vào Initial', { count: kept.length })
         : t('Đã ghi giá trị của “{name}” vào Initial', { name: first.name });
     const description = secrets
       ? t('Bỏ qua {count} biến bí mật, vì ghi vào file là lộ chúng.', { count: secrets })
@@ -132,11 +152,10 @@ export async function reset(scope: string, values: LocalValue[], secrets = 0): P
     if (!ok) return;
   }
   await attempt(t('Chưa bỏ được giá trị riêng'), async () => {
-    await forget(scope, values);
-    const back = () =>
-      attempt(t('Chưa hoàn tác được'), async () => {
-        for (const value of values) await set(scope, value);
-      });
+    const dropped = await latest(scope, values);
+    if (!dropped.length) return;
+    await forgetAll(scope, dropped);
+    const back = () => attempt(t('Chưa hoàn tác được'), () => setAll(scope, dropped));
     const title =
       values.length > 1
         ? t('Đã bỏ {count} giá trị Current', { count: values.length })

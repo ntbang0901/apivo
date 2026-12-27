@@ -58,5 +58,6 @@ export const ROWS = {
     t('Mang sang máy khác'),
     t('Đưa mọi cài đặt về mặc định'),
     titleOf('trashDays'),
+    titleOf('datasets.cacheGb'),
   ],
 };

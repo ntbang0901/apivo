@@ -8,7 +8,7 @@ test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, b�
 }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
-  await page.getByRole('button', { name: 'Dữ liệu' }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu' }).click();
   await page.getByRole('button', { name: 'Xuất cài đặt…' }).dblclick();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -121,6 +121,9 @@ test.describe('cửa sổ phóng 150%', () => {
       page.getByRole('button', { name: 'JSON' }).filter({ visible: true }),
     ).toBeVisible();
     expect(await place()).toEqual(before);
+    // Body chưa hiện chữ thì chưa có gì để cuộn, bánh xe sẽ đẩy cả khung.
+    const lines = page.getByRole('region', { name: 'Body của response' }).locator('.cm-line');
+    await expect(lines.first()).toHaveText(/\S/);
     await page.mouse.move((before?.x ?? 0) + 60, (before?.y ?? 0) + 70);
     await page.mouse.wheel(0, 400);
     await page.waitForTimeout(200);
@@ -241,7 +244,7 @@ test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung h
   await page.setViewportSize({ width: 960, height: 640 });
   await page.keyboard.press('Meta+Comma');
   for (const name of ['Phím tắt', 'Dữ liệu']) {
-    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByTestId('editor').getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     const scrolled = await page.evaluate(
       () =>

@@ -1,7 +1,9 @@
-use s1post_service::ErrorCode;
+use std::cell::Cell;
+
+use s1post_service::{AppEvent, ErrorCode};
 use serde_json::{Value, json};
 
-use crate::support::{Bench, request};
+use crate::support::{Bench, heard, request};
 
 fn environment(name: &str, variables: Value) -> Value {
     json!({ "kind": "environment", "name": name, "variables": variables })
@@ -46,16 +48,38 @@ async fn values_of_this_machine_win_and_never_reach_the_files() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_variable_a_script_unset_can_be_put_back_that_way() {
+async fn many_values_are_set_and_forgotten_with_one_notice() {
     let bench = Bench::new().await;
-    let doc = environment("Thử", json!([{ "name": "base", "value": "chung" }]));
-    let id = bench.add(None, doc).await;
-    let set =
-        json!({ "scope": id, "name": "base", "value": null, "secret": false, "removed": true });
-    bench.call("variables.set", set).await;
+    let variables =
+        json!([{ "name": "base", "value": "chung" }, { "name": "cổng", "value": "80" }]);
+    let id = bench.add(None, environment("Thử", variables)).await;
+    let mut events = bench.app.events();
+    let values = json!([
+        // Script đã xóa biến này: hoàn tác phải trả lại đúng như thế, không phải giá trị trống.
+        { "name": "base", "value": null, "removed": true },
+        { "name": "cổng", "value": 81, "removed": false },
+    ]);
+    let set = json!({ "scope": id, "values": values });
+    bench.call("variables.setAll", set).await;
     let local = bench.call("variables.local", json!({ "scope": id })).await;
     assert_eq!(local[0]["removed"], true);
-    assert_eq!(visible(&bench, json!({ "environment": id })).await, []);
+    assert_eq!(local[1]["value"], 81);
+    let seen = visible(&bench, json!({ "environment": id })).await;
+    assert_eq!(seen.len(), 1);
+
+    let names = json!({ "scope": id, "names": ["base", "cổng"] });
+    bench.call("variables.forgetAll", names).await;
+    let local = bench.call("variables.local", json!({ "scope": id })).await;
+    assert_eq!(local, json!([]));
+    bench.add(None, environment("Mốc", json!([]))).await;
+    let notices = Cell::new(0);
+    heard(&mut events, |event| {
+        let is_notice = matches!(event, AppEvent::ValuesChanged { .. });
+        notices.set(notices.get() + usize::from(is_notice));
+        matches!(event, AppEvent::ItemsChanged { .. })
+    })
+    .await;
+    assert_eq!(notices.get(), 2);
 }
 
 #[tokio::test(flavor = "multi_thread")]

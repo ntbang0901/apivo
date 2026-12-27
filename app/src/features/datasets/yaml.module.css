@@ -1,0 +1,26 @@
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.name {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+}

@@ -1,3 +1,4 @@
+mod dataset;
 mod values;
 
 use std::{
@@ -8,6 +9,7 @@ use std::{
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 
+pub use dataset::*;
 use values::{at_least_one, count, duration, memory, pair, report_target, size};
 
 const HELP: &str = "\
@@ -36,6 +38,17 @@ Mã thoát:
   0  Server trả lời 2xx hoặc 3xx và mọi test đều đạt
   1  Server trả lời mã khác, không gửi được, có test hỏng hoặc script lỗi
   2  Lệnh sai, hoặc có file không đọc hay ghi được";
+
+const SCAN_EXIT_CODES: &str = "\
+Mã thoát:
+  0  Không thấy bí mật nào
+  1  Có chỗ nghi là bí mật
+  2  Lệnh sai, hoặc có file không đọc được
+
+Mẫu riêng viết trong app trên máy này cũng được dùng.
+
+Dùng làm pre-commit: ghi dòng `s1post scan` vào .git/hooks/pre-commit. Lệnh xét file đang có trong
+thư mục, không xét riêng phần đã `git add`.";
 
 const VAULT_NOTES: &str = "\
 Biến môi trường:
@@ -75,9 +88,21 @@ pub enum Command {
     /// Gửi một request
     #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL> [TÙY CHỌN]", after_help = SEND_EXIT_CODES)]
     Send(Box<SendArgs>),
+    /// Tìm mật khẩu, token và khóa viết thẳng trước khi chúng vào Git
+    #[command(help_template = HELP, override_usage = "s1post scan [THƯ MỤC|FILE] [TÙY CHỌN]", after_help = SCAN_EXIT_CODES)]
+    Scan(ScanArgs),
     /// Mở app, kèm thư mục của workspace hoặc link s1post:// nếu có
     #[command(help_template = HELP, override_usage = "s1post open [THƯ MỤC|LINK]...", after_help = OPEN_EXIT_CODES)]
     Open(OpenArgs),
+    /// Tạo và hỏi dataset: file CSV, JSON, bảng tính thành bảng SQL
+    #[command(help_template = HELP, override_usage = "s1post dataset <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    Dataset {
+        #[command(subcommand)]
+        command: DatasetCommand,
+        /// In ra JSON, cả khi hỏng
+        #[arg(long, global = true, help_heading = "In kết quả")]
+        json: bool,
+    },
     /// Chạy server giả từ ví dụ đã lưu trong workspace
     #[command(help_template = HELP, override_usage = "s1post mock <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
     Mock {
@@ -142,6 +167,21 @@ pub enum MockOutput {
 }
 
 #[derive(Args, Debug)]
+pub struct ScanArgs {
+    /// Thư mục của workspace, collection của Postman hoặc một file. Bỏ trống là thư mục đang đứng
+    #[arg(
+        value_name = "THƯ MỤC|FILE",
+        default_value = ".",
+        hide_default_value = true,
+        help_heading = "Đối số"
+    )]
+    pub target: PathBuf,
+    /// In kết quả dạng JSON
+    #[arg(long, help_heading = "Tùy chọn")]
+    pub json: bool,
+}
+
+#[derive(Args, Debug)]
 pub struct OpenArgs {
     /// Thư mục của workspace, hoặc link chép từ app. Gõ tắt được là "s1post ."
     #[arg(value_name = "THƯ MỤC|LINK", help_heading = "Đối số")]
@@ -191,6 +231,41 @@ pub struct RunArgs {
     /// File CSV hoặc JSON, mỗi vòng lặp dùng một dòng
     #[arg(short = 'd', long, value_name = "FILE", help_heading = "Chạy gì")]
     pub iteration_data: Option<PathBuf>,
+    /// Lấy dữ liệu của các vòng từ một dataset: đường dẫn file, ID hoặc tên trong workspace
+    #[arg(
+        long,
+        value_name = "DATASET",
+        requires = "iteration_data_view",
+        conflicts_with = "iteration_data",
+        help_heading = "Chạy gì"
+    )]
+    pub iteration_data_dataset: Option<String>,
+    /// View hoặc nguồn của dataset đó, mỗi vòng một dòng
+    #[arg(
+        long,
+        value_name = "VIEW",
+        requires = "iteration_data_dataset",
+        help_heading = "Chạy gì"
+    )]
+    pub iteration_data_view: Option<String>,
+    /// Giá trị cho từng dấu ? trong view, theo thứ tự. Dùng được nhiều lần
+    #[arg(
+        long,
+        value_name = "GIÁ TRỊ",
+        requires = "iteration_data_dataset",
+        allow_hyphen_values = true,
+        help_heading = "Chạy gì"
+    )]
+    pub iteration_data_param: Vec<String>,
+    /// Khi số vòng nhiều hơn số dòng: last (mặc định) dùng lại dòng cuối, loop quay về dòng đầu,
+    /// stop không chạy thêm
+    #[arg(
+        long,
+        value_name = "KIỂU",
+        hide_possible_values = true,
+        help_heading = "Chạy gì"
+    )]
+    pub when_rows_end: Option<RowsEnd>,
     /// Số vòng lặp
     #[arg(short = 'n', long, value_name = "SỐ", value_parser = at_least_one, help_heading = "Chạy gì")]
     pub iteration_count: Option<u32>,
@@ -438,6 +513,10 @@ pub struct VariableArgs {
     /// Cho script đọc và ghi két bí mật của máy qua pm.vault. Chỉ bật với collection bạn tin
     #[arg(long)]
     pub allow_vault_scripts: bool,
+    /// File dataset cho pm.datasets, dùng được nhiều lần. Không đưa file nào thì script thấy dataset
+    /// của workspace
+    #[arg(long, value_name = "ĐƯỜNG DẪN")]
+    pub dataset: Vec<PathBuf>,
     /// Không gửi request còn biến chưa khai báo
     #[arg(long)]
     pub require_variables: bool,
@@ -571,7 +650,9 @@ impl RunArgs {
     pub fn inputs(&self) -> Vec<&Path> {
         let own = self.collections.iter().chain(&self.iteration_data);
         let own = own.map(PathBuf::as_path);
-        own.chain(self.variables.inputs())
+        let dataset = self.iteration_data_dataset.iter().map(Path::new);
+        own.chain(dataset)
+            .chain(self.variables.inputs())
             .chain(self.network.inputs())
             .collect()
     }
@@ -590,7 +671,8 @@ impl SendArgs {
 impl VariableArgs {
     pub fn inputs(&self) -> impl Iterator<Item = &Path> {
         let files = self.environment.iter().chain(&self.globals);
-        files.chain(&self.env_file).map(PathBuf::as_path)
+        let files = files.chain(&self.env_file).chain(&self.dataset);
+        files.map(PathBuf::as_path)
     }
 }
 
@@ -618,6 +700,13 @@ pub enum Color {
 pub enum Bail {
     Failure,
     Folder,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum RowsEnd {
+    Last,
+    Loop,
+    Stop,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]

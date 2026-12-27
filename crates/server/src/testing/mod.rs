@@ -1,0 +1,262 @@
+//! Dựng server thật trong test: HTTPS trên 127.0.0.1, thư mục tạm, chứng chỉ sinh lúc chạy, đồng hồ
+//! đẩy tới được. Mật khẩu và khóa đều sinh lúc chạy.
+
+mod client;
+
+use std::{
+    net::SocketAddr,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, PoisonError},
+};
+
+use rusqlite::params;
+use serde_json::json;
+
+use crate::{
+    Running, Surroundings,
+    account::{self, NewAccount, NewCredential, login, password},
+    clock::Clock,
+    command::{self, Options},
+    config::Config,
+    data::Tx,
+    door::{
+        error::Trouble,
+        limit::{Pace, Rates},
+    },
+    log::Log,
+    random, tls,
+};
+
+pub use client::{Client, Person, Reply};
+
+/// Workspace có sẵn của mọi server thử.
+pub const WORKSPACE: &str = "w-1";
+
+pub struct TestServer {
+    pub address: SocketAddr,
+    /// `sha256:<hex>` của chứng chỉ.
+    pub pin: String,
+    pub clock: Clock,
+    pub team: String,
+    /// Chủ server, người đã tạo workspace.
+    pub owner: Person,
+    dir: tempfile::TempDir,
+    config: Config,
+    limited: bool,
+    running: Option<Running>,
+    log: (Log, Arc<Mutex<Vec<String>>>),
+}
+
+/// Một bản chép của kho, để giả lập chép đè dữ liệu cũ.
+pub struct Backup {
+    _dir: tempfile::TempDir,
+    file: PathBuf,
+}
+
+fn unlimited() -> Rates {
+    let pace = Pace {
+        per_second: 1e9,
+        burst: 1e9,
+    };
+    Rates::new(pace, pace)
+}
+
+impl TestServer {
+    pub async fn start() -> Self {
+        Self::start_with(|_| {}, false).await
+    }
+
+    /// `limited`: giữ giới hạn lượt gọi như server thật.
+    pub async fn start_with(tune: impl FnOnce(&mut Config), limited: bool) -> Self {
+        let dir = tempfile::tempdir().expect("thư mục tạm");
+        let mut config = Config {
+            listen: SocketAddr::from(([127, 0, 0, 1], 0)),
+            ..Config::default()
+        };
+        tune(&mut config);
+        let owner_password = random::token("").expect("số ngẫu nhiên");
+        let options = Options {
+            data: dir.path().to_owned(),
+            login: "an".into(),
+            password: owner_password.clone(),
+            name: Some("An".into()),
+            listen: Some(config.listen),
+            tls: (config.tls != Default::default()).then_some(config.tls),
+            certificate: config.certificate.clone(),
+            key: config.key.clone(),
+            trusted_proxies: config.trusted_proxies.clone(),
+            ..Options::default()
+        };
+        let made = command::setup(options).await.expect("setup");
+        let mut server = Self {
+            address: config.listen,
+            pin: made.fingerprint.unwrap_or_default(),
+            clock: Clock::default(),
+            team: made.team,
+            owner: Person::default(),
+            dir,
+            config,
+            limited,
+            running: None,
+            log: Log::memory(),
+        };
+        server.up().await;
+        let account = made.account;
+        let token = server.session(&account).await;
+        server.owner = server.person_of(account, "an", owner_password, token);
+        let new = json!({ "name": "Chung", "id": WORKSPACE });
+        let (status, body) = server.owner.call("POST", "/workspaces", new).await;
+        assert_eq!(status, 200, "{body}");
+        server
+    }
+
+    async fn up(&mut self) {
+        let around = Surroundings {
+            clock: self.clock.clone(),
+            log: self.log.0.clone(),
+            rates: if self.limited {
+                Rates::default()
+            } else {
+                unlimited()
+            },
+        };
+        let running = crate::start(self.dir.path(), self.config.clone(), around)
+            .await
+            .expect("mở server");
+        // Mở lại thì vẫn đúng cổng cũ.
+        self.address = running.address();
+        self.config.listen = self.address;
+        self.running = Some(running);
+    }
+
+    /// Tắt êm, như khi nhận SIGTERM.
+    pub async fn stop(&mut self) {
+        if let Some(running) = self.running.take() {
+            running.stop().await;
+        }
+    }
+
+    pub async fn restart(&mut self) {
+        self.stop().await;
+        self.up().await;
+    }
+
+    pub fn copy(&self) -> Backup {
+        let dir = tempfile::tempdir().expect("thư mục tạm");
+        let file = dir.path().join("server.db");
+        let db = rusqlite::Connection::open(self.data().join("server.db")).expect("mở kho");
+        db.execute("VACUUM INTO ?1", [file.to_str().expect("đường dẫn")])
+            .expect("chép kho");
+        Backup { _dir: dir, file }
+    }
+
+    /// Chép đè kho cũ rồi mở lại.
+    pub async fn put_back(&mut self, backup: Backup) {
+        self.stop().await;
+        for tail in ["-wal", "-shm"] {
+            let _ = std::fs::remove_file(self.data().join(format!("server.db{tail}")));
+        }
+        std::fs::copy(&backup.file, self.data().join("server.db")).expect("chép đè");
+        self.up().await;
+    }
+
+    pub fn data(&self) -> &Path {
+        self.dir.path()
+    }
+
+    /// Mọi dòng log tới lúc này.
+    pub fn log(&self) -> Vec<String> {
+        self.log
+            .1
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub fn app(&self) -> &Arc<crate::App> {
+        &self.running.as_ref().expect("server đang tắt").app
+    }
+
+    /// Ghi thẳng vào kho, cho những thứ bản này chưa có đường tạo.
+    pub async fn write<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Tx) -> Result<T, Trouble> + Send + 'static,
+    ) -> T {
+        self.app().store.writer.run(work).await.expect("ghi kho")
+    }
+
+    fn client(&self) -> Client {
+        Client::new(self.address, &self.pin)
+    }
+
+    fn person_of(&self, account: String, login: &str, password: String, token: String) -> Person {
+        Person {
+            account,
+            login: login.into(),
+            password,
+            token,
+            client: self.client(),
+        }
+    }
+
+    /// Người lạ chưa có khóa.
+    pub fn anonymous(&self) -> Person {
+        self.person_of(String::new(), "", String::new(), String::new())
+    }
+
+    async fn session(&self, account: &str) -> String {
+        let account = account.to_owned();
+        self.write(move |tx| {
+            let new = NewCredential {
+                account: &account,
+                kind: "session",
+                name: "máy thử",
+                client: Some("app"),
+                limits: "{}",
+                expires_at: None,
+            };
+            Ok(account::issue(tx.db, tx.now, &new)?.token)
+        })
+        .await
+    }
+
+    /// Người mới có vai trò `role` trên workspace mặc định; `None` là người không liên quan, không ở
+    /// team nào. Khóa là một phiên không hết hạn.
+    pub async fn person(&self, name: &str, role: Option<&str>) -> Person {
+        let password = random::token("").expect("số ngẫu nhiên");
+        let phc = password::hash(password.clone()).await.expect("băm");
+        let (login, role, team) = (
+            account::normal_login(name),
+            role.map(str::to_owned),
+            self.team.clone(),
+        );
+        let (kept_login, kept_name) = (login.clone(), name.to_owned());
+        let account = self
+            .write(move |tx| {
+                let new = NewAccount {
+                    kind: "person",
+                    team: role.is_some().then_some(team.as_str()),
+                    login: Some(&login),
+                    name: &kept_name,
+                };
+                let id = account::create(tx.db, tx.now, &new)?;
+                login::set_password(tx.db, tx.now, &id, &phc, None)?;
+                if let Some(role) = role {
+                    tx.db.execute(
+                        "INSERT INTO role_grant (holder, scope, place, role, owner, at)
+                         VALUES (?1, 'workspace', ?2, ?3, ?1, ?4)",
+                        params![id, WORKSPACE, role, tx.now],
+                    )?;
+                }
+                Ok(id)
+            })
+            .await;
+        let token = self.session(&account).await;
+        self.person_of(account, &kept_login, password, token)
+    }
+}
+
+/// Chứng chỉ của server thử, cho test tự nối.
+pub fn fingerprint_of(data: &Path) -> String {
+    tls::fingerprint(&tls::own_files(data).0).expect("đọc chứng chỉ")
+}

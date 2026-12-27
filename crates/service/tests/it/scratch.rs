@@ -1,8 +1,9 @@
 //! Khu nháp: chỗ thử ngay khi chưa có workspace, rồi mang cả sang một workspace thật.
 
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, time::Duration};
 
-use s1post_testkit::Server;
+use s1post_service::AppEvent;
+use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
@@ -281,7 +282,8 @@ async fn receiving(bench: &Bench, filled: &Filled) -> Space {
 
 fn everything(to: &Space) -> Value {
     json!({
-        "to": to.path, "collections": true, "environments": true, "history": true, "drafts": true,
+        "to": to.path, "collections": true, "environments": true, "datasets": true,
+        "history": true, "drafts": true,
     })
 }
 
@@ -359,8 +361,8 @@ async fn only_what_was_ticked_moves() {
     let filled = filled(&bench, &server).await;
     let target = receiving(&bench, &filled).await;
     let params = json!({
-        "to": target.path, "collections": false, "environments": true, "history": false,
-        "drafts": true,
+        "to": target.path, "collections": false, "environments": true, "datasets": false,
+        "history": false, "drafts": true,
     });
     bench.call("workspace.absorb", params).await;
     assert_eq!(
@@ -399,4 +401,321 @@ async fn a_database_failure_while_moving_leaves_both_sides_as_before() {
         .await;
     failed.expect_err("phải báo lỗi");
     assert_as_before(&bench, &filled, &target).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_keeps_its_list_of_environments_when_both_move() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let filled = filled(&bench, &server).await;
+    let target = receiving(&bench, &filled).await;
+    let chosen = async |space: &Space| {
+        let params = json!({ "id": filled.collection });
+        let doc = space.call(&bench, "item.read", params).await;
+        doc["doc"]["environments"].clone()
+    };
+    let scratch = &filled.scratch;
+    let params = json!({ "id": filled.collection });
+    let mut doc = scratch.call(&bench, "item.read", params).await["doc"].clone();
+    doc["environments"] = json!([filled.environment]);
+    let save = json!({ "id": filled.collection, "doc": doc });
+    scratch.call(&bench, "item.save", save).await;
+
+    let moved = bench.call("workspace.absorb", everything(&target)).await;
+    assert_eq!(chosen(&target).await, json!([filled.environment]));
+
+    let params = json!({ "receipt": moved["receipt"] });
+    bench.call("workspace.unabsorb", params).await;
+    assert_eq!(chosen(scratch).await, json!([filled.environment]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_already_fetched_goes_along_and_comes_back() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let token = json!({ "access_token": "m1", "token_type": "Bearer", "expires_in": 3600 });
+    server.reply("/token", Reply::json(&token));
+    let filled = filled(&bench, &server).await;
+    let target = receiving(&bench, &filled).await;
+    let mut doc = request("Đơn", server.url("/don"));
+    doc["auth"] = json!({
+        "type": "oauth2", "grant_type": "client_credentials",
+        "accessTokenUrl": server.url("/token"), "clientId": "ứng dụng", "clientSecret": "b1mat",
+    });
+    let compose = json!({ "doc": doc });
+    let begin = json!({ "login": "l1", "request": compose });
+    let login = filled.scratch.call(&bench, "login.begin", begin).await;
+    assert_eq!(login["state"], "done");
+
+    let is_signed_in = async |space: &Space| {
+        let status = json!({ "request": compose });
+        let status = space.call(&bench, "token.status", status).await;
+        let Some(token) = status["tokens"].get(0) else {
+            return false;
+        };
+        let shown = space.call(&bench, "token.reveal", json!({ "id": token["id"] }));
+        token["active"] == true && shown.await["access"] == "m1"
+    };
+    assert!(is_signed_in(&filled.scratch).await);
+    let moved = bench.call("workspace.absorb", everything(&target)).await;
+    assert!(is_signed_in(&target).await);
+    assert!(!is_signed_in(&filled.scratch).await);
+    assert!(!moved.to_string().contains("m1"));
+    let params = json!({ "receipt": moved["receipt"] });
+    bench.call("workspace.unabsorb", params).await;
+    assert!(is_signed_in(&filled.scratch).await);
+    assert!(!is_signed_in(&target).await);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_windows_asking_at_once_share_one_scratch_space() {
+    let bench = Bench::new().await;
+    let asked = (0..8).map(|_| {
+        let app = bench.app.clone();
+        tokio::spawn(async move { app.call(None, "workspace.scratch", json!({})).await })
+    });
+    let mut ids = std::collections::BTreeSet::new();
+    for one in asked.collect::<Vec<_>>() {
+        let info = one
+            .await
+            .unwrap()
+            .unwrap_or_else(|error| panic!("{}", error.message));
+        ids.insert(info["id"].as_str().unwrap().to_owned());
+    }
+    assert_eq!(ids.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_damaged_scratch_space_is_reported_instead_of_replaced() {
+    let bench = Bench::new().await;
+    let first = scratch(&bench).await;
+    let bench = bench.restart().await;
+    let manifest = PathBuf::from(&first.path).join("s1post.yaml");
+    let whole = fs::read_to_string(&manifest).unwrap();
+    fs::write(&manifest, "<<<<<<< hỏng: [").unwrap();
+    let failed = bench.app.call(None, "workspace.scratch", json!({})).await;
+    let message = failed.expect_err("file hỏng").message;
+    assert!(message.contains("s1post.yaml"), "{message}");
+
+    fs::write(&manifest, whole).unwrap();
+    assert_eq!(scratch(&bench).await.id, first.id);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn work_without_an_address_still_counts_as_something() {
+    let bench = Bench::new().await;
+    let scratch = scratch(&bench).await;
+    let something = async || {
+        let contents = bench.call("workspace.scratchContents", json!({})).await;
+        contents["something"].clone()
+    };
+    assert_eq!(something().await, false);
+    let mut doc = request("Chỉ có body", String::new());
+    doc["body"] = json!({ "kind": "json", "text": "{\"ten\": \"Bằng\"}" });
+    let draft = json!({ "id": "moi", "saved": null, "parent": null, "dirty": true, "doc": doc });
+    scratch
+        .call(&bench, "draft.save", json!({ "id": "moi", "draft": draft }))
+        .await;
+    assert_eq!(something().await, true);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_moves_at_once_do_not_split_the_scratch_space() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let filled = filled(&bench, &server).await;
+    let one = receiving(&bench, &filled).await;
+    let params = json!({ "path": bench.dir().join("nhan-2"), "name": "Nhận 2" });
+    let two = space(&bench, "workspace.create", params).await;
+    let (first, second) = tokio::join!(
+        bench.app.call(None, "workspace.absorb", everything(&one)),
+        bench.app.call(None, "workspace.absorb", everything(&two)),
+    );
+    let results = [first.is_ok(), second.is_ok()];
+    let (mut collections, mut sends) = (vec![], vec![]);
+    for target in [&one, &two] {
+        let tree = target.tree(&bench).await;
+        collections.push(tree["collections"].as_array().unwrap().len());
+        sends.push(target.history(&bench).await);
+    }
+    assert_eq!(
+        collections.iter().sum::<usize>(),
+        1,
+        "{results:?} {collections:?}"
+    );
+    assert_eq!(collections, sends, "{results:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_still_running_finishes_in_the_new_place() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    server.reply(
+        "/cham",
+        Reply::text("xong").delay(Duration::from_millis(1500)),
+    );
+    let scratch = scratch(&bench).await;
+    let mut events = bench.app.events();
+    let params =
+        json!({ "send": "gui", "request": { "doc": request("Chậm", server.url("/cham")) } });
+    let (app, id) = (bench.app.clone(), scratch.id.clone());
+    let sending = tokio::spawn(async move { app.call(Some(&id), "request.send", params).await });
+    while server.requests().is_empty() {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let params = json!({ "path": bench.dir().join("nhanh"), "name": "Nhanh" });
+    let made = space(&bench, "workspace.adopt", params).await;
+    let sent = sending.await.unwrap();
+    assert!(sent.is_ok(), "{:?}", sent.map_err(|error| error.message));
+
+    // Bộ theo dõi thư mục cũ báo trễ một chút.
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    while let Ok(Some(envelope)) =
+        tokio::time::timeout(Duration::from_millis(50), events.next()).await
+    {
+        assert!(!matches!(envelope.event, AppEvent::WorkspaceLost));
+    }
+    assert_eq!(made.history(&bench).await, 1);
+    assert!(!PathBuf::from(&scratch.path).exists());
+}
+
+/// Tính từ khu nháp, tới thư mục tạm chứa mọi thứ của test.
+const OUTSIDE: &str = "../../../ngoài.csv";
+
+/// Dataset của khu nháp: một file trong workspace, một file ở ngoài đã được cho đọc và một file đã
+/// mất.
+async fn dataset(bench: &Bench, scratch: &Space, outside: &str) -> String {
+    let files = PathBuf::from(&scratch.path).join("datasets/files");
+    fs::create_dir_all(&files).unwrap();
+    fs::write(files.join("khách.csv"), "ma,ten\n1,An\n2,Bình\n").unwrap();
+    fs::write(bench.dir().join("ngoài.csv"), "ma\n9\n").unwrap();
+    let trust = json!({ "path": outside });
+    scratch.call(bench, "dataset.trust", trust).await;
+    let doc = json!({
+        "kind": "dataset", "name": "Khách",
+        "sources": [
+            { "id": "s1", "name": "khach", "kind": "file", "path": "datasets/files/khách.csv" },
+            { "id": "s2", "name": "ngoai", "kind": "file", "path": outside },
+            { "id": "s3", "name": "mat", "kind": "file", "path": "datasets/files/mất.csv" },
+        ],
+        "views": [{ "id": "v1", "name": "tất cả", "query": "SELECT ten FROM khach" }],
+    });
+    scratch.add(bench, None, doc).await
+}
+
+async fn sources(bench: &Bench, space: &Space, id: &str) -> Vec<(String, Value)> {
+    let shape = space
+        .call(bench, "dataset.shape", json!({ "id": id }))
+        .await;
+    let sources = shape["sources"].as_array().unwrap().iter();
+    sources
+        .map(|one| (one["status"].as_str().unwrap().into(), one["rows"].clone()))
+        .collect()
+}
+
+async fn names(bench: &Bench, space: &Space, id: &str) -> Value {
+    let ask = json!({ "id": id, "what": { "view": "v1" }, "params": [], "job": space.id });
+    let answer = space.call(bench, "dataset.query", ask).await;
+    let rows = answer["page"].as_array().unwrap().iter();
+    rows.map(|row| row["cells"][0]["text"].clone()).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dataset_moves_with_its_data_and_comes_back() {
+    let bench = Bench::new().await;
+    let scratch = scratch(&bench).await;
+    let id = dataset(&bench, &scratch, OUTSIDE).await;
+    let found = [
+        ("ready".to_owned(), json!(2)),
+        ("ready".to_owned(), json!(1)),
+        ("missing".to_owned(), Value::Null),
+    ];
+    assert_eq!(sources(&bench, &scratch, &id).await, found);
+    let contents = bench.call("workspace.scratchContents", json!({})).await;
+    assert_eq!(
+        (&contents["datasets"], &contents["something"]),
+        (&json!(1), &json!(true))
+    );
+
+    // Nơi nhận đã có file cùng tên với file dữ liệu và với file đã mất, nội dung khác.
+    let path = bench.dir().join("nhan");
+    let params = json!({ "path": path, "name": "Nhận" });
+    let target = space(&bench, "workspace.create", params).await;
+    let theirs = path.join("datasets/files");
+    fs::create_dir_all(&theirs).unwrap();
+    fs::write(theirs.join("khách.csv"), "ten\ncủa nơi nhận\n").unwrap();
+    fs::write(theirs.join("mất.csv"), "ten\ncủa nơi nhận\n").unwrap();
+
+    let moved = bench.call("workspace.absorb", everything(&target)).await;
+    assert_eq!(target.tree(&bench).await["datasets"], json!([id]));
+    assert_eq!(scratch.tree(&bench).await["datasets"], Value::Null);
+    assert_eq!(sources(&bench, &target, &id).await, found);
+    assert_eq!(names(&bench, &target, &id).await, json!(["An", "Bình"]));
+    let doc = target.call(&bench, "item.read", json!({ "id": id })).await;
+    assert_eq!(
+        doc["doc"]["sources"][0]["path"],
+        "datasets/files/khách-2.csv"
+    );
+
+    let params = json!({ "receipt": moved["receipt"] });
+    bench.call("workspace.unabsorb", params).await;
+    assert_eq!(target.tree(&bench).await["datasets"], Value::Null);
+    assert_eq!(sources(&bench, &scratch, &id).await, found);
+    assert_eq!(names(&bench, &scratch, &id).await, json!(["An", "Bình"]));
+    let mut left: Vec<String> = fs::read_dir(&theirs)
+        .unwrap()
+        .map(|one| one.unwrap().file_name().into_string().unwrap())
+        .collect();
+    left.sort();
+    assert_eq!(left, ["khách.csv", "mất.csv"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn making_a_workspace_takes_datasets_along_whatever_the_folder_holds() {
+    for has_files in [false, true] {
+        let bench = Bench::new().await;
+        let scratch = scratch(&bench).await;
+        let outside = bench.dir().join("ngoài.csv");
+        let id = dataset(&bench, &scratch, outside.to_str().unwrap()).await;
+        let to = bench.dir().join("du-an");
+        if has_files {
+            fs::create_dir(&to).unwrap();
+            fs::write(to.join("README.md"), "của repo").unwrap();
+        }
+        let params = json!({ "path": to, "name": "Dự án" });
+        let made = space(&bench, "workspace.adopt", params).await;
+        assert_eq!(names(&bench, &made, &id).await, json!(["An", "Bình"]));
+        assert!(to.join("datasets/files/khách.csv").is_file());
+        let status = sources(&bench, &made, &id).await;
+        assert_eq!(status[1].0, "ready", "có sẵn file: {has_files}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failure_while_moving_a_dataset_leaves_no_data_behind() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let filled = filled(&bench, &server).await;
+    let id = dataset(&bench, &filled.scratch, OUTSIDE).await;
+    let target = receiving(&bench, &filled).await;
+    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER hong BEFORE UPDATE OF workspace ON history
+         BEGIN SELECT RAISE(ABORT, 'ổ đĩa hỏng'); END",
+    )
+    .unwrap();
+    let moving = bench
+        .app
+        .call(None, "workspace.absorb", everything(&target));
+    moving.await.expect_err("phải báo lỗi");
+    assert_as_before(&bench, &filled, &target).await;
+    assert_eq!(
+        names(&bench, &filled.scratch, &id).await,
+        json!(["An", "Bình"])
+    );
+    assert!(
+        !PathBuf::from(&target.path)
+            .join("datasets/files/khách.csv")
+            .exists()
+    );
 }

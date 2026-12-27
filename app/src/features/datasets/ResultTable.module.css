@@ -1,0 +1,22 @@
+.result {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 0 8px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.status:empty {
+  min-height: 0;
+}

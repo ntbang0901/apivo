@@ -1,4 +1,4 @@
-import { APP_NAME, COMMAND, MANIFEST } from '@/brand/name';
+import { APP_NAME, COMMAND, MANIFEST, SCAN_LIST } from '@/brand/name';
 import type { Language } from '@/engine/api';
 import { en } from './en';
 
@@ -18,7 +18,12 @@ export const PLACE = /(?:(?<!\{)|(?<=\{\{))\{(\w+)(?::([^|}]+)\|([^}]+))?\}/g;
 const SENSE = '§';
 
 /** Chỗ điền mà câu nào cũng dùng được, nơi gọi không phải đưa giá trị. */
-const BRAND: Record<string, string> = { app: APP_NAME, cli: COMMAND, manifest: MANIFEST };
+const BRAND: Record<string, string> = {
+  app: APP_NAME,
+  cli: COMMAND,
+  manifest: MANIFEST,
+  scanList: SCAN_LIST,
+};
 
 const english: Dictionary = { ...en };
 let language: Exclude<Language, 'system'> = 'vi';

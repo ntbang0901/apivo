@@ -6,7 +6,7 @@ use std::{
 };
 
 use s1post_git::{Limit, Unfinished};
-use s1post_store::{Doc, Kind, Parsed, file_text, kind_of, merge};
+use s1post_store::{Doc, Kind, Merged, Parsed, file_text_after, kind_of, merge};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -96,8 +96,26 @@ impl Unmerged {
             Some(base) => base.doc.clone(),
             None => blank(&mine.doc)?,
         };
-        let merged = merge(&base, &mine.doc, &theirs.doc).ok()?;
+        let mut merged = merge(&base, &mine.doc, &theirs.doc).ok()?;
+        part_names(&mut merged, &mine.doc, &theirs.doc);
+        // Trùng tên có sẵn ở cả hai bên thì không chọn theo trường mà hết được.
+        if let Doc::Dataset(doc) = &merged.doc
+            && merged.conflicts.is_empty()
+            && doc.name_clash().is_some()
+        {
+            return None;
+        }
         Some((merged.doc, merged.conflicts))
+    }
+
+    /// Nội dung file sau khi ghép thành `doc`.
+    fn text(&self, doc: &Doc) -> Result<String, ApiError> {
+        let written = |side: usize| self.sides[side].as_ref()?.written.as_deref();
+        let before: Vec<&str> = [written(MINE), written(THEIRS)]
+            .into_iter()
+            .flatten()
+            .collect();
+        Ok(file_text_after(&self.key, self.order(), doc, &before)?)
     }
 
     /// Thứ tự trong danh sách: bên nào đã đổi thì theo bên đó.
@@ -108,6 +126,32 @@ impl Unmerged {
             .flatten()
             .find(|found| Some(*found) != order(BASE));
         changed.or(order(MINE)).or(order(THEIRS)).unwrap_or(0)
+    }
+}
+
+/// Hai bên cùng thêm một nguồn hay view trùng tên thì ghép từng dòng ra một dataset không lưu được.
+/// Khi đó người dùng phải chọn, như với hai bên sửa khác nhau.
+fn part_names(merged: &mut Merged, mine: &Doc, theirs: &Doc) {
+    let (Doc::Dataset(doc), Doc::Dataset(mine), Doc::Dataset(theirs)) =
+        (&mut merged.doc, mine, theirs)
+    else {
+        return;
+    };
+    if doc.name_clash().is_none() {
+        return;
+    }
+    let mut ask = |part: &str| {
+        if !merged.conflicts.iter().any(|known| known == part) {
+            merged.conflicts.push(part.to_owned());
+        }
+    };
+    if mine.sources != theirs.sources {
+        doc.sources.clone_from(&mine.sources);
+        ask("sources");
+    }
+    if mine.views != theirs.views {
+        doc.views.clone_from(&mine.views);
+        ask("views");
     }
 }
 
@@ -191,7 +235,7 @@ fn keep(repo: &Repo, one: &Unmerged, doc: Option<&Doc>) -> Result<(), ApiError> 
         }
     }
     if let Some(doc) = doc {
-        write(repo, &target, &file_text(&one.key, one.order(), doc)?)?;
+        write(repo, &target, &one.text(doc)?)?;
         add(repo, &target)?;
     }
     Ok(())
@@ -215,12 +259,8 @@ fn part_twins(repo: &Repo, all: &[Unmerged]) -> Result<u32, ApiError> {
         };
         let path = mine.target();
         let free = free_path(&repo.root, path);
-        write(repo, path, &file_text(&mine.key, mine.order(), &my.doc)?)?;
-        write(
-            repo,
-            &free,
-            &file_text(&theirs.key, theirs.order(), &their.doc)?,
-        )?;
+        write(repo, path, &mine.text(&my.doc)?)?;
+        write(repo, &free, &theirs.text(&their.doc)?)?;
         add(repo, path)?;
         add(repo, &free)?;
         parted += 1;

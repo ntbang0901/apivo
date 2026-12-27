@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import { likeBefore } from '@/editor/ValueForm';
 import { VariableField } from '@/editor/VariableField';
 import type { LocalValue, VariableDoc, VisibleVariable } from '@/engine/api';
@@ -6,6 +5,7 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { valueText } from '@/state/localValues';
 import { Tooltip } from '@/ui/Tooltip';
+import { useHeldText } from './heldText';
 import { attempt } from './items';
 import styles from './VariablesEditor.module.css';
 import { changeable, persist, reset } from './VariablesEditorPersist';
@@ -24,28 +24,23 @@ interface Props {
  * trị đang được gửi đi.
  */
 export function CurrentCell({ scope, row, rows, index, local, variables }: Props) {
-  const [draft, setDraft] = useState<string | null>(null);
   const has = local !== undefined && !local.removed;
   const saved = has ? valueText(local.value) : '';
 
-  const commit = () => {
-    const text = draft;
-    if (text === null || !row.name) return;
+  const save = async (text: string) => {
+    if (!row.name) return;
     // Ô chưa có giá trị riêng mà gõ rồi xóa hết thì người dùng chưa đặt gì cả.
     if (text === saved && (has || text === '')) {
       setDraft(null);
       return;
     }
     const value = likeBefore(text, local?.value ?? row.value);
-    void attempt(t('Chưa cất được giá trị'), async () => {
+    await attempt(t('Chưa cất được giá trị'), async () => {
       await call('variables.set', { scope, name: row.name, value, secret: false });
       setDraft((now) => (now === text ? null : now));
     });
   };
-  // Ô có thể biến mất mà không mất focus trước, ví dụ khi đóng tab bằng phím tắt.
-  const last = useRef(commit);
-  last.current = commit;
-  useEffect(() => () => last.current(), []);
+  const { draft, setDraft, type, keep } = useHeldText(`current ${scope} ${row.name}`, save);
 
   const { persist: differs, reset: own } = changeable(rows, local ? [local] : []);
   const placeholder = () => {
@@ -54,10 +49,10 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
   };
   return (
     <div className={styles.current}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ nghe focus rời ô nhập bên trong */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ nghe ô nhập bên trong */}
       <div
         onBlur={({ currentTarget, relatedTarget }) => {
-          if (!currentTarget.contains(relatedTarget)) commit();
+          if (!currentTarget.contains(relatedTarget)) keep();
         }}
       >
         <VariableField
@@ -65,7 +60,7 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
           multiline
           label={t('Current, dòng {row}', { row: index + 1 })}
           value={draft ?? saved}
-          onChange={setDraft}
+          onChange={type}
           variables={variables}
           placeholder={placeholder()}
           readOnly={!row.name}

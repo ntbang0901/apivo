@@ -64,13 +64,14 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
     try {
       // Gõ tên rồi bấm Enter ngay thì gợi ý đang hiện vẫn là của những chữ trước đó.
       const target = chosen ?? (await suggest(title));
+      let isOpen = true;
       if (isGit) await cloneInto(url.trim(), target, clone.begin());
-      else if (opens) await openWorkspace(target);
-      else if (offers && takes) await adoptScratch(target, title);
+      else if (opens) isOpen = await openWorkspace(target);
+      else if (offers && takes) isOpen = await adoptScratch(target, title);
       // `false` là người dùng đã bỏ giữa chừng, hộp này đóng rồi.
       else if (!(await createWorkspace(target, title, templateOf(source)))) return;
       close();
-      if (source === 'import') runCommand(importWith);
+      if (isOpen && source === 'import') runCommand(importWith);
     } catch (error) {
       if (!clone.isStopped()) setProblem(errorMessage(error));
       setBusy(false);

@@ -135,6 +135,16 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
             &doc.auth
         }
         Doc::Folder(doc) => &doc.auth,
+        Doc::Dataset(doc) => {
+            for view in &doc.views {
+                if let Some(id) = &view.source
+                    && !doc.sources.iter().any(|source| source.id == *id)
+                {
+                    gone("nguồn mà view hỏi thẳng không còn", id);
+                }
+            }
+            return;
+        }
         Doc::WebSocket(doc) => &doc.auth,
         Doc::Mock(doc) => {
             if let Some(id) = &doc.collection
@@ -196,12 +206,19 @@ fn body_files(body: &BodyDoc) -> Vec<&str> {
 }
 
 fn files(root: &Path, doc: &Doc, lost: &mut Vec<Lost>) {
-    let Doc::Request(doc) = doc else { return };
-    for file in body_files(&doc.body) {
+    let (what, files) = match doc {
+        Doc::Request(doc) => ("file đính kèm", body_files(&doc.body)),
+        Doc::Dataset(doc) => (
+            "file dữ liệu",
+            doc.sources.iter().map(|one| one.path.as_str()).collect(),
+        ),
+        _ => return,
+    };
+    for file in files {
         // Đường dẫn có biến thì tới lúc gửi mới biết.
         if !file.is_empty() && !file.contains("{{") && !root.join(file).is_file() {
             lost.push(Lost {
-                message: format!("file đính kèm \"{file}\" không còn"),
+                message: format!("{what} \"{file}\" không còn"),
                 before: "",
                 name: file.to_owned(),
             });

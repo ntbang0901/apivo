@@ -6,9 +6,11 @@ export interface Group {
   changes: FileChange[];
 }
 
-function groupOf({ kind, trail, own }: FileChange): string {
+function groupOf({ kind, trail, own, paths }: FileChange): string {
   if (!own) return t('File khác trong thư mục');
   if (kind === 'environment') return t('Môi trường');
+  // Gồm cả file CSV, JSON mà dataset đọc.
+  if (paths[0]?.startsWith('datasets/')) return t('Dữ liệu');
   return trail[0] ?? 'Workspace';
 }
 

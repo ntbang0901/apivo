@@ -18,6 +18,7 @@ pub(super) struct AdoptScratch {
 /// Thư mục đích còn trống thì dời nguyên thư mục khu nháp sang đó, nên mọi thứ máy này giữ cho nó
 /// đi theo. Đã có file, hoặc nằm ở ổ đĩa khác, thì tạo workspace mới ở đó rồi chuyển mọi thứ vào.
 pub(super) async fn adopt(ctx: Ctx, params: AdoptScratch) -> Result<WorkspaceInfo, ApiError> {
+    let _alone = ctx.app.scratch().lock().await;
     let name = params.name.trim().to_owned();
     if name.is_empty() {
         return Err(ApiError::invalid("workspace phải có tên"));

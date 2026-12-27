@@ -24,6 +24,7 @@ const plan = (change: Partial<ExportPlan> = {}): ExportPlan => ({
   secrets: [],
   localValues: 0,
   plain: [],
+  blocked: false,
   omissions: [],
   unsaved: [],
   ...change,
@@ -205,6 +206,44 @@ test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và
   const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
   expect(await dialog.findByRole('button', { name: 'Biến toàn cục' })).toBeVisible();
   expect(dialog.getByText('· biến token').parentElement).toHaveTextContent('Biến toàn cục');
+});
+
+test('workspace chặn thì chưa xuất được, cất vào biến ngay tại đây rồi tính lại', async () => {
+  const state = { isMoved: false };
+  const engine = open({
+    'export.plan': () =>
+      state.isMoved
+        ? plan()
+        : plan({
+            blocked: true,
+            plain: [
+              {
+                item: 'r',
+                name: 'C / R',
+                pointer: '/description',
+                part: 'text',
+                field: '',
+                from: 4,
+              },
+            ],
+          }),
+    'scan.move': () => {
+      state.isMoved = true;
+      return { moved: [{ name: 'github_pat', places: 1 }], items: [], left: [], undo: '1' };
+    },
+  });
+  const dialog = await latest();
+  expect(await dialog.findByText(/đang chặn, nên xử lý xong mới xuất được/)).toBeVisible();
+  expect(dialog.getByRole('button', { name: 'Xuất' })).toBeDisabled();
+  await userEvent.click(dialog.getByRole('button', { name: 'Cất vào biến bí mật' }));
+  await waitFor(() => expect(dialog.getByRole('button', { name: 'Xuất' })).toBeEnabled());
+  expect(engine.paramsOf('scan.move')).toEqual([
+    {
+      drafts: [],
+      places: [{ item: 'r', pointer: '/description', from: 4 }],
+      target: { kind: 'variable' },
+    },
+  ]);
 });
 
 /** Hộp thoại của những test trước còn mở, nên chỉ xét hộp mới nhất. */

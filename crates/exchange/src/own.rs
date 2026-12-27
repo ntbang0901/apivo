@@ -43,6 +43,11 @@ impl Format for Own {
         let file = File::parse(source.bytes)?;
         bundle.order = Some(file.order);
         match file.doc {
+            Doc::Dataset(_) => {
+                return Err(Unreadable::new(
+                    "dataset không nhập được ở đây, hãy chép file vào thư mục datasets của workspace",
+                ));
+            }
             Doc::Request(doc) => bundle.requests.push(*doc),
             Doc::WebSocket(_) => bundle.others.push(file.doc),
             Doc::Environment(mut doc) => {

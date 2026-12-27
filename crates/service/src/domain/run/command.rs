@@ -11,8 +11,8 @@ use std::{
 use s1post_model::Collection;
 use s1post_runner::{Selection, places};
 use s1post_store::{
-    Doc, Picked, RunConfig, RunCookies, RunStop, StoreError, Tree, UrlRules, VariableDoc,
-    Workspace, collection_to_model,
+    Doc, Picked, RunBeyond, RunConfig, RunCookies, RunRows, RunStop, StoreError, Tree, UrlRules,
+    VariableDoc, Workspace, collection_to_model,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -96,9 +96,43 @@ struct Found {
     /// Thư mục của từng collection.
     homes: Vec<PathBuf>,
     environment: Option<PathBuf>,
+    rows: Option<RowsNamed>,
     needs: Needs,
     /// Giá trị của từng cờ `--use-mock`.
     mocks: Vec<String>,
+}
+
+/// Dataset và view của `config.rows`, gọi theo cách dòng lệnh hiểu.
+struct RowsNamed {
+    dataset: PathBuf,
+    view: String,
+    /// Dataset đọc file nằm ngoài workspace.
+    outside: bool,
+}
+
+impl RowsNamed {
+    fn of(files: &Workspace, from: &RunRows) -> Result<Self, StoreError> {
+        let entry = files.get(&from.dataset)?;
+        let Doc::Dataset(doc) = entry.doc.as_ref() else {
+            return Err(StoreError::NotFound(from.dataset.clone()));
+        };
+        // Tên đọc dễ hơn ID, trừ khi nó trùng với ID của một view khác.
+        let view = doc
+            .view(&from.view)
+            .filter(|view| {
+                doc.view(&view.name)
+                    .is_some_and(|named| named.id == view.id)
+            })
+            .map_or(&from.view, |view| &view.name);
+        Ok(Self {
+            dataset: entry.path.clone(),
+            view: view.clone(),
+            outside: doc
+                .sources
+                .iter()
+                .any(|source| Path::new(&source.path).is_absolute()),
+        })
+    }
 }
 
 impl Found {
@@ -113,6 +147,9 @@ impl Found {
         Ok(Self {
             homes: course.legs.iter().map(home).collect::<Result<_, _>>()?,
             environment: environment.map(path).transpose()?,
+            rows: (params.config.rows.as_ref())
+                .map(|from| RowsNamed::of(files, from))
+                .transpose()?,
             needs: Needs::read(files, &course.legs)?,
             mocks: params
                 .config
@@ -181,6 +218,13 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
                     items(&mut line, &group[0], params);
                 }
                 choices(&mut line, config);
+                if let Some(rows) = &found.rows {
+                    line.flag("--iteration-data-dataset", &place(&rows.dataset));
+                    line.flag("--iteration-data-view", &rows.view);
+                    for param in config.rows.iter().flat_map(|from| &from.params) {
+                        line.flag("--iteration-data-param", param);
+                    }
+                }
                 for mock in &found.mocks {
                     line.flag("--use-mock", mock);
                 }
@@ -219,7 +263,8 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
     let missing = [
         (beside && saved.is_none(), RunCommandGap::Together),
         (
-            Path::new(&config.data).is_absolute(),
+            Path::new(&config.data).is_absolute()
+                || found.rows.as_ref().is_some_and(|rows| rows.outside),
             RunCommandGap::DataOutside,
         ),
         (
@@ -375,6 +420,11 @@ fn choices(line: &mut Line, config: &RunConfig) {
     }
     if let Some(count) = config.iterations {
         line.flag("-n", &count.to_string());
+    }
+    match config.beyond {
+        RunBeyond::Last => {}
+        RunBeyond::Loop => line.flag("--when-rows-end", "loop"),
+        RunBeyond::Stop => line.flag("--when-rows-end", "stop"),
     }
     if config.delay_ms > 0 {
         line.flag("--delay-request", &millis(config.delay_ms));

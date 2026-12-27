@@ -172,5 +172,7 @@ export function plainLabel({ part, field }: PlainSecret): string {
       return t('biến {field}', { field });
     case 'message':
       return field ? t('tin “{field}”', { field }) : t('tin đang soạn');
+    case 'text':
+      return t('tên, mô tả hoặc chữ khác');
   }
 }

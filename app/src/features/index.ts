@@ -5,6 +5,7 @@ import { checks } from './checks';
 import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
+import { datasets } from './datasets';
 import { environments } from './environments';
 import { examples } from './examples';
 import { exporting } from './export';
@@ -21,6 +22,7 @@ import { english } from './parts/english';
 import { problems } from './problems';
 import { request } from './request';
 import { runner } from './runner';
+import { scan } from './scan';
 import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
@@ -48,6 +50,7 @@ export const FEATURES: Feature[] = [
   templates,
   environments,
   variables,
+  datasets,
   history,
   runner,
   mocks,
@@ -69,5 +72,6 @@ export const FEATURES: Feature[] = [
   changes,
   problems,
   files,
+  scan,
   intro,
 ];

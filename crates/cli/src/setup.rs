@@ -16,6 +16,7 @@ use s1post_runner::{
 
 use crate::{
     args::{NetworkArgs, VariableArgs},
+    dataset::Shelf,
     load::{self, Loader},
     masks::Masks,
     network, output,
@@ -36,6 +37,10 @@ pub struct Setup {
     pub files: FileAccess,
     pub environment: Scope,
     pub globals: Scope,
+    /// Các giá trị dùng được qua `{{env:TÊN}}`.
+    pub named: HashMap<String, String>,
+    /// Chỗ đệm và kết quả của dataset.
+    pub shelf: Shelf,
 }
 
 impl Setup {
@@ -80,7 +85,8 @@ impl Setup {
         config.client = client;
         config.jar = jar.clone();
         config.request_id_header = network.request_id_header.clone();
-        config.environment = named_values(variables, &mut redactor)?;
+        let named = named_values(variables, &mut redactor)?;
+        config.environment = named.clone();
         config.aws = aws(network)?;
         config.login_hint = Some(LOGIN_HINT);
         config.max_body = network.max_response_size.filter(|max| *max > 0);
@@ -98,6 +104,8 @@ impl Setup {
             files,
             environment,
             globals,
+            named,
+            shelf: Shelf::new(),
         })
     }
 }

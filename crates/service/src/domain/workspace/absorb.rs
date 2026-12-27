@@ -1,5 +1,7 @@
 //! Chuyển mọi thứ trong khu nháp vào một workspace có sẵn, và trả về được.
 
+mod data;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use s1post_local::Handover;
@@ -8,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use self::data::DataCopy;
 use super::scratch;
 use crate::{
     ApiError, AppEvent,
@@ -25,6 +28,7 @@ pub(super) struct Absorb {
     to: String,
     collections: bool,
     environments: bool,
+    datasets: bool,
     history: bool,
     drafts: bool,
 }
@@ -44,9 +48,12 @@ pub(super) struct Receipt {
     from: String,
     to: String,
     items: Vec<MovedItems>,
+    /// File dữ liệu của dataset đã chép sang.
+    data: Vec<DataCopy>,
     history: Vec<i64>,
     runs: Vec<i64>,
     drafts: Vec<String>,
+    tokens: Vec<String>,
     /// Nháp mất collection định lưu vào vì collection ở lại: ID nháp và ID collection.
     orphaned: Vec<(String, String)>,
     environments: Vec<String>,
@@ -79,20 +86,27 @@ pub(super) async fn everything(ctx: &Ctx, to: &str) -> Result<Absorbed, ApiError
         to: to.to_owned(),
         collections: true,
         environments: true,
+        datasets: true,
         history: true,
         drafts: true,
     };
-    absorb(ctx.clone(), params).await
+    move_out(ctx, params).await
 }
 
 pub(super) async fn absorb(ctx: Ctx, params: Absorb) -> Result<Absorbed, ApiError> {
-    let row = scratch::current(&ctx)?.ok_or_else(|| ApiError::not_found("khu nháp đang trống"))?;
+    let _alone = ctx.app.scratch().lock().await;
+    move_out(&ctx, params).await
+}
+
+/// Nơi gọi đã giữ khu nháp cho riêng mình.
+async fn move_out(ctx: &Ctx, params: Absorb) -> Result<Absorbed, ApiError> {
+    let row = scratch::current(ctx)?.ok_or_else(|| ApiError::not_found("khu nháp đang trống"))?;
     let source = ctx.at(Some(row.path.clone())).await?;
     let target = ctx.at(Some(params.to.clone())).await?;
     if source.space()?.id == target.space()?.id {
         return Err(ApiError::invalid("hãy chọn một workspace khác khu nháp"));
     }
-    refuse_running(&ctx, &row.id)?;
+    refuse_running(ctx, &row.id)?;
     let mut receipt = Receipt {
         from: row.path,
         to: target.space()?.root.display().to_string(),
@@ -115,6 +129,7 @@ pub(super) async fn absorb(ctx: Ctx, params: Absorb) -> Result<Absorbed, ApiErro
 
 /// Đưa mọi thứ về khu nháp như trước lần chuyển.
 pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError> {
+    let _alone = ctx.app.scratch().lock().await;
     let receipt = params.receipt;
     let source = ctx.at(Some(receipt.from.clone())).await?;
     let target = ctx.at(Some(receipt.to.clone())).await?;
@@ -129,6 +144,7 @@ pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError>
                 (id.clone(), parent.map(|(_, parent)| parent.clone().into()))
             })
             .collect(),
+        tokens: receipt.tokens.clone(),
         environments: receipt.environments.clone(),
         owners: receipt
             .owners
@@ -136,9 +152,11 @@ pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError>
             .map(|(old, new)| (new.clone(), old.clone()))
             .collect(),
     };
+    // File đứng trước vì dễ hỏng hơn, ví dụ khi thùng rác đã bị dọn: lúc đó lịch sử và nháp vẫn ở
+    // cạnh những request của chúng.
+    put_back(&source, &target, &receipt).await?;
     ctx.db()
         .hand_over(&target.space()?.id, &source.space()?.id, &back)?;
-    put_back(&source, &target, &receipt).await?;
     announce(&source, &target);
     Ok(())
 }
@@ -160,7 +178,7 @@ async fn put_back(source: &Ctx, target: &Ctx, receipt: &Receipt) -> Result<(), A
     for moved in receipt.items.iter().rev() {
         take_back(source, target, &moved.created, &moved.trash).await?;
     }
-    Ok(())
+    data::drop_copies(target, &receipt.data).await
 }
 
 fn announce(source: &Ctx, target: &Ctx) {
@@ -177,6 +195,7 @@ struct Leaving {
     collections: Vec<String>,
     mocks: Vec<String>,
     environments: Vec<String>,
+    datasets: Vec<String>,
     /// Gồm cả mọi thứ nằm bên trong.
     all: BTreeSet<String>,
 }
@@ -187,13 +206,19 @@ fn leaving(files: &Workspace, params: &Absorb) -> Leaving {
         collections: pick(params.collections, files.collections()),
         mocks: pick(params.collections, files.mocks()),
         environments: pick(params.environments, files.environments()),
+        datasets: pick(params.datasets, files.datasets()),
         all: BTreeSet::new(),
     };
-    let mut waiting: Vec<String> = [&found.collections, &found.mocks, &found.environments]
-        .into_iter()
-        .flatten()
-        .cloned()
-        .collect();
+    let mut waiting: Vec<String> = [
+        &found.collections,
+        &found.mocks,
+        &found.environments,
+        &found.datasets,
+    ]
+    .into_iter()
+    .flatten()
+    .cloned()
+    .collect();
     while let Some(id) = waiting.pop() {
         if let Ok(entry) = files.get(&id) {
             waiting.extend(entry.children.iter().cloned());
@@ -217,23 +242,13 @@ async fn carry_over(
     let leaving = source
         .files(move |files| Ok(leaving(files, &wanted)))
         .await?;
-    // Collection và environment không nằm chung một chỗ được, mock cũng vậy.
-    for ids in [&leaving.collections, &leaving.mocks, &leaving.environments] {
-        if ids.is_empty() {
-            continue;
-        }
-        let moved = move_whole(source, ids.clone(), &receipt.from, &receipt.to).await?;
-        for (old, new) in ids.iter().zip(&moved.ids) {
-            let owner = |ctx: &Ctx, id: &str| ctx.secret_owner(id);
-            receipt
-                .owners
-                .push((owner(source, old)?, owner(target, new)?));
-        }
-        receipt.items.push(MovedItems {
-            created: moved.created,
-            trash: moved.trash,
-        });
+    // Environment đi trước, vì collection chỉ giữ những environment mà nơi nhận đã có.
+    for ids in [&leaving.environments, &leaving.collections, &leaving.mocks] {
+        carry_items(source, target, ids, receipt).await?;
     }
+    let paths = data::copy_files(source, target, &leaving.datasets, &mut receipt.data).await?;
+    let datasets = carry_items(source, target, &leaving.datasets, receipt).await?;
+    data::point_to(target, datasets, paths).await?;
     let kept = add_globals(source, target, &mut receipt.globals).await?;
     let space = target.space()?;
     receipt.cookies = cookies::add_missing(&source.space()?.jar, &space.jar);
@@ -250,6 +265,11 @@ async fn carry_over(
     if params.history {
         handover.history = db.history_ids(from)?;
         handover.runs = db.run_ids(from)?;
+    }
+    if params.collections {
+        let mut tokens = db.tokens(from)?;
+        tokens.sort_by_key(|token| !token.active);
+        handover.tokens = tokens.into_iter().map(|token| token.id).collect();
     }
     if params.drafts {
         let taken = db.drafts(to)?;
@@ -270,9 +290,33 @@ async fn carry_over(
     db.hand_over(from, to, &handover)?;
     receipt.history = handover.history;
     receipt.runs = handover.runs;
+    receipt.tokens = handover.tokens;
     receipt.drafts = handover.drafts.into_iter().map(|(id, _)| id).collect();
     receipt.environments = handover.environments;
     Ok(kept)
+}
+
+/// Trả về ID ở nơi nhận.
+async fn carry_items(
+    source: &Ctx,
+    target: &Ctx,
+    ids: &[String],
+    receipt: &mut Receipt,
+) -> Result<Vec<String>, ApiError> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    let moved = move_whole(source, ids.to_vec(), &receipt.from, &receipt.to).await?;
+    receipt.items.push(MovedItems {
+        created: moved.created,
+        trash: moved.trash,
+    });
+    for (old, new) in ids.iter().zip(&moved.ids) {
+        receipt
+            .owners
+            .push((source.secret_owner(old)?, target.secret_owner(new)?));
+    }
+    Ok(moved.ids)
 }
 
 /// Các dòng khai báo biến toàn cục trong file.

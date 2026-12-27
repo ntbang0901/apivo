@@ -95,6 +95,7 @@ export const english: Dictionary = {
   'Những gì chuyển sang': 'What moves',
   'Collections ({count})': 'Collections ({count})',
   'Môi trường ({count})': 'Environments ({count})',
+  'Dataset ({count})': 'Datasets ({count})',
   'Lịch sử gửi ({count})': 'Send history ({count})',
   'Nội dung chưa lưu và tab đang mở ({count})': 'Unsaved work and open tabs ({count})',
   Chuyển: 'Move',
