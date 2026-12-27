@@ -22,7 +22,7 @@ import {
   indentUnit,
 } from '@codemirror/language';
 import { lintKeymap } from '@codemirror/lint';
-import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
+import { highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search';
 import { Annotation, Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
 import {
   drawSelection,
@@ -44,12 +44,17 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { EditorSettings, VisibleVariable } from '@/engine/api';
 import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
+import { type FindHost, finding } from './find/extension';
+import { FindPanel } from './find/FindPanel';
+import { useKept } from './find/kept';
 import { type FocusedText, fieldBefore, focusText } from './focused';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
@@ -162,6 +167,7 @@ export function CodeEditor(props: Props) {
     };
   };
   const { openMenu, menu } = useSelectionMenu(read);
+  const [find, setFind] = useState<FindHost | null>(null);
   const latestRead = useRef(read);
   latestRead.current = read;
 
@@ -177,6 +183,8 @@ export function CodeEditor(props: Props) {
       state: restore(old, value, [
         modal.of([]),
         base(latest),
+        // Mở và đóng ô tìm xảy ra trong lúc khung soạn đang cập nhật, nên để React vẽ ở lượt sau.
+        finding((host) => queueMicrotask(() => setFind(host))),
         language.of(readyLanguage(name) ?? []),
         preferences.of([]),
         variableSupport.of([]),
@@ -277,6 +285,11 @@ export function CodeEditor(props: Props) {
       />
       {card}
       {menu}
+      {find &&
+        createPortal(
+          <FindPanel host={find} json={name === 'json'} readOnly={!props.onChange} />,
+          find.dom,
+        )}
     </>
   );
 }
@@ -294,7 +307,6 @@ function base(latest: { current: Props }): Extension {
     highlightActiveLine(),
     highlightActiveLineGutter(),
     highlightSelectionMatches(),
-    search({ top: true }),
     editorTheme,
     phrases(),
     // Đưa lỗi ra ngoài như mọi lỗi khác, thay vì chỉ in vào console mà người dùng không thấy.
@@ -308,8 +320,11 @@ function base(latest: { current: Props }): Extension {
       latest.current.onChange?.(update.state.doc.toString());
     }),
     keymap.of([
-      ...defaultKeymap,
-      ...searchKeymap,
+      // Mod+Enter là gửi, không phải thêm dòng trống.
+      ...defaultKeymap.filter(({ key }) => key !== 'Mod-Enter'),
+      // Tổ hợp nhảy tới dòng trùng với gõ chữ có dấu trên một số bàn phím.
+      ...searchKeymap.filter(({ key }) => key !== 'Mod-Alt-g'),
+      { key: 'Mod-Alt-f', run: openReplace },
       ...historyKeymap,
       ...foldKeymap,
       ...completionKeymap,
@@ -317,6 +332,11 @@ function base(latest: { current: Props }): Extension {
       indentWithTab,
     ]),
   ];
+}
+
+function openReplace(view: EditorView): boolean {
+  useKept.setState({ open: true });
+  return openSearchPanel(view);
 }
 
 function fromSettings(settings: EditorSettings): Extension {

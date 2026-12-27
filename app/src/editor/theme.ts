@@ -34,8 +34,41 @@ const look = EditorView.theme({
   },
   '.cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket': { color: 'var(--error)' },
   '.cm-selectionMatch': { backgroundColor: 'var(--surface-3)' },
-  '.cm-searchMatch': { backgroundColor: 'var(--warn-soft)', outline: '1px solid var(--warn)' },
-  '.cm-searchMatch-selected': { backgroundColor: 'var(--warn)', color: 'var(--surface)' },
+  '.cm-searchMatch': {
+    borderRadius: '2px',
+    backgroundColor: 'color-mix(in srgb, var(--warn) 30%, transparent)',
+  },
+  // Chữ ở chỗ đang khớp đổi sang màu nền, để đọc được trên mọi theme.
+  '.cm-searchMatch-selected, .cm-searchMatch-selected *': {
+    backgroundColor: 'var(--warn)',
+    color: 'var(--surface) !important',
+  },
+  '.cm-findZone': { backgroundColor: 'color-mix(in srgb, var(--highlight) 12%, transparent)' },
+  '.cm-ruler': {
+    position: 'absolute',
+    zIndex: '5',
+    top: '0',
+    right: '0',
+    bottom: '0',
+    width: '12px',
+    pointerEvents: 'none',
+  },
+  '.cm-ruler i': {
+    position: 'absolute',
+    right: '2px',
+    width: '6px',
+    height: '3px',
+    borderRadius: '1px',
+    backgroundColor: 'color-mix(in srgb, var(--warn) 60%, transparent)',
+    cursor: 'pointer',
+    pointerEvents: 'auto',
+  },
+  '.cm-ruler i:hover, .cm-ruler i[data-kind=now]': {
+    right: '1px',
+    width: '9px',
+    backgroundColor: 'var(--warn)',
+  },
+  '.cm-ruler i[data-kind=wrong]': { backgroundColor: 'var(--error)' },
   '.cm-placeholder': { color: 'var(--text-3)' },
   '.cm-tooltip': {
     border: '1px solid var(--border)',
@@ -73,25 +106,18 @@ const look = EditorView.theme({
   },
   '.cm-diagnosticAction:hover': { backgroundColor: 'var(--surface-2)' },
   '.cm-panels': { backgroundColor: 'var(--surface-2)', color: 'var(--text)' },
-  '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' },
+  // Ô tìm nổi trên chữ chứ không đẩy chữ xuống.
+  '.cm-panels.cm-panels-top': {
+    position: 'absolute',
+    zIndex: '6',
+    top: '0',
+    right: '14px',
+    left: 'auto',
+    maxWidth: 'calc(100% - 28px)',
+    border: 'none',
+    backgroundColor: 'transparent',
+  },
   '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--border)' },
-  '.cm-panel.cm-search': { padding: '6px 8px', fontFamily: 'var(--font)', fontSize: '12px' },
-  '.cm-panel.cm-search label': { fontSize: '12px' },
-  '.cm-textfield': {
-    height: '24px',
-    border: '1px solid var(--border-strong)',
-    borderRadius: 'var(--radius-sm)',
-    backgroundColor: 'var(--surface)',
-    fontSize: '12px',
-  },
-  '.cm-button': {
-    height: '24px',
-    border: '1px solid var(--border-strong)',
-    borderRadius: 'var(--radius-sm)',
-    backgroundColor: 'var(--surface)',
-    backgroundImage: 'none',
-    fontSize: '12px',
-  },
 });
 
 const colors = HighlightStyle.define([
