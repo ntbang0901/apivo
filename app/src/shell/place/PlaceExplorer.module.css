@@ -1,0 +1,171 @@
+.explorer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 180px;
+}
+
+.path {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 22px;
+  color: var(--text-3);
+}
+
+.lead {
+  margin-right: 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.unset {
+  color: var(--text-3);
+}
+
+.crumb {
+  overflow: hidden;
+  max-width: 200px;
+  padding: 1px 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumb:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.crumb[aria-current] {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.box {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.none {
+  align-items: center;
+  justify-content: center;
+}
+
+.search {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.search:focus-within {
+  border-color: var(--highlight);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  outline: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+button.row:hover {
+  background: var(--hover);
+}
+
+button.row:active {
+  background: var(--selected);
+}
+
+button.row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.leaf {
+  opacity: 0.55;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-2);
+}
+
+/* Có request nằm lẫn thì mọi tên thẳng cột theo nhãn method. */
+.list[data-mixed] .icon {
+  justify-content: flex-end;
+  width: 32px;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+}
+
+.forward {
+  flex: none;
+  color: var(--text-3);
+}
+
+button.row:is(:hover, :focus-visible) .forward {
+  color: var(--text);
+}
+
+.new input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-sm);
+  padding: 0 8px;
+  border: 1px solid var(--focus);
+  border-radius: var(--radius-sm);
+  outline: none;
+  background: var(--surface);
+}
+
+.empty {
+  margin: 0;
+  padding: 28px 20px;
+  color: var(--text-2);
+  text-align: center;
+}

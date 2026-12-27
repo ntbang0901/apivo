@@ -488,4 +488,12 @@ export const en: Dictionary = {
   '{count} dataset': '{count} {count:dataset|datasets}',
   '{count} mẫu header': '{count} {count:header preset|header presets}',
   'Xem được khi đã nhận xong': 'Available once the response has arrived',
+  'Chọn một collection hoặc folder': 'Select a collection or folder',
+  'Chưa có collection nào': "You don't have any collections yet",
+  'Tạo collection': 'Create collection',
+  'Collection gom các request liên quan lại một chỗ, để dễ tìm và chạy cùng nhau.':
+    'Collections group related requests, so they are easier to find and run together.',
+  'Chưa có gì ở đây. Bấm Lưu để đặt vào đây.': 'Nothing here yet. Press Save to put it here.',
+  'Thêm mô tả': 'Add description',
+  'Viết được Markdown': 'Markdown is supported',
 };

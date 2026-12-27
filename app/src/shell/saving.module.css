@@ -1,0 +1,5 @@
+/* Thẳng mép với nhãn ở trên và dưới nó, không thụt vào như một nút. */
+.add {
+  align-self: flex-start;
+  margin: -4px 0 -4px -9px;
+}
