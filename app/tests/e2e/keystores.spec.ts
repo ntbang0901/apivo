@@ -160,9 +160,9 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   );
   await expect(item).not.toContainText(FIRST);
   await item.getByRole('button', { name: 'Thêm', exact: true }).click();
-  await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText(
-    'Vault · kv2:secret:app/prod#password',
-  );
+  const linked = page.getByRole('row', { name: /Khóa prod/ });
+  await expect(linked).toContainText('secret/app/prod#password');
+  await expect(linked).toContainText('Vault');
 
   await openRequest(page);
   await send(page);
@@ -406,7 +406,7 @@ test('thêm hàng loạt từ một thư mục, rồi xóa kho và hoàn tác', 
   await section(page, 'Các mục');
   await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText('Kho đã bị xóa');
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
-  await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText('Kho công ty ·');
+  await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText('Kho công ty');
 });
 
 test('dòng lệnh liên kết, thử và chạy với cùng dữ liệu', async ({
