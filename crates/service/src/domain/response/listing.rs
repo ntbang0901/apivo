@@ -1,6 +1,6 @@
 //! Nội dung hiện thành từng dòng: bảng, và các sự kiện của `text/event-stream`.
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use s1post_inspect::{
     sse,
@@ -224,14 +224,16 @@ async fn events(ctx: Ctx, params: ReadEvents) -> Result<EventPage, ApiError> {
     } = params;
     ctx.events_of(view, move |events, arrivals| {
         let mut kinds: Vec<EventKind> = vec![];
+        let mut places: HashMap<&str, usize> = HashMap::new();
         for event in events {
-            match kinds.iter_mut().find(|known| known.name == event.kind) {
-                Some(known) => known.count += 1,
-                None => kinds.push(EventKind {
+            let place = *places.entry(&event.kind).or_insert_with(|| {
+                kinds.push(EventKind {
                     name: event.kind.clone(),
-                    count: 1,
-                }),
-            }
+                    count: 0,
+                });
+                kinds.len() - 1
+            });
+            kinds[place].count += 1;
         }
         let wanted = filter.trim().to_lowercase();
         let has = |text: &str| text.to_lowercase().contains(&wanted);
