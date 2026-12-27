@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useLayoutEffect, useRef } from 'react';
 import { Group, Panel } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
+import { columnsOf, useTabs } from '@/state/tabs';
 import { Divider } from '@/ui/Divider';
 import {
   applyFit,
@@ -71,7 +72,8 @@ function Columns({ swapped }: { swapped: boolean }) {
   const [sidePanel] = useSidePanel();
   const { floating, drawn } = useFolding();
   const isOpen = { sidebar: sidebar !== null, sidePanel: sidePanel !== null };
-  const refit = useFit(box, isOpen.sidebar);
+  const room = useTabs(({ model }) => Math.max(ROOM, columnsOf(model) * NARROWEST_TABSET));
+  const refit = useFit(box, isOpen.sidebar, room);
 
   const content: Record<Side, ReactNode> = {
     sidebar: (
@@ -147,7 +149,7 @@ function Columns({ swapped }: { swapped: boolean }) {
         }}
       >
         {before}
-        <Panel id="center" minSize={ROOM}>
+        <Panel id="center" minSize={room}>
           <Center />
         </Panel>
         {after}
@@ -193,11 +195,18 @@ function Center() {
   );
 }
 
+/** Khớp với `tabsetMinWidth` của hàng tab. */
+const NARROWEST_TABSET = 280;
+
 /**
  * Tính lại bề rộng khi cửa sổ đổi cỡ, khi mở đóng thanh bên, và sau khi người dùng kéo xong. Không xét
  * giữa lúc đang kéo nét kẻ.
  */
-function useFit(box: { current: HTMLElement | null }, isSidebarOpen: boolean): () => void {
+function useFit(
+  box: { current: HTMLElement | null },
+  isSidebarOpen: boolean,
+  room: number,
+): () => void {
   const [sidebarSize] = useMemory('size sidebar', SIZES.sidebar, 'app');
   const [panelSize] = useMemory('size side-panel', SIZES['side-panel'], 'app');
   const [sidePanel] = useSidePanel();
@@ -208,8 +217,8 @@ function useFit(box: { current: HTMLElement | null }, isSidebarOpen: boolean): (
     const want = { sidebar: sizeOf('sidebar'), sidePanel: sizeOf('side-panel') };
     // Khung phải đang cất vì chật vẫn được tính là muốn mở, để nó không tự bật lên rồi lại cất.
     const isOpen = { sidebar: isSidebarOpen, sidePanel: isPanelOpen };
-    applyFit(fitWidths(element.offsetWidth, want, isOpen));
-  }, [box, isSidebarOpen, isPanelOpen]);
+    applyFit(fitWidths(element.offsetWidth, want, isOpen, room));
+  }, [box, isSidebarOpen, isPanelOpen, room]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: người dùng đổi cỡ đã chọn thì tính lại
   useLayoutEffect(() => {
     const element = box.current;

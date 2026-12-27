@@ -10,6 +10,7 @@ import { joinPanes, restoreModel, splitTab, togglePaneSize } from './panes';
 import {
   allTabs,
   attachTabs,
+  columnsOf,
   cornerSet,
   EMPTY,
   followModel,
@@ -132,6 +133,16 @@ describe('khung tab ở góc trên', () => {
     expect(cornerSet(model(tree), 'right')).toBe('phải trên');
     expect(cornerSet(model(tree), 'left')).toBe('trái trên');
     expect(cornerSet(model(leaf('một')), 'right')).toBe('một');
+  });
+
+  it('đếm những khung đứng cạnh nhau, khung xếp chồng chỉ tính một', () => {
+    const tree = split(
+      'horizontal',
+      split('vertical', leaf('a'), leaf('b')),
+      split('horizontal', leaf('c'), leaf('d')),
+    );
+    expect(columnsOf(model(tree))).toBe(3);
+    expect(columnsOf(model(tree, 'a'))).toBe(1);
   });
 
   it('đang phóng to một khung thì chính khung đó nằm ở cả hai góc', () => {

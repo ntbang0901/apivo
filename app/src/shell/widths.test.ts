@@ -34,4 +34,11 @@ describe('bề rộng ba cột', () => {
     expect(floating).toEqual({ sidebar: true, sidePanel: true });
     expect(drawn).toEqual({ sidebar: 272, sidePanel: 272 });
   });
+
+  test('hai khung tab cạnh nhau cần rộng hơn, nên khung bên nhường sớm hơn', () => {
+    const { floating, drawn } = fitWidths(1100, want, open, 560);
+    expect(floating).toEqual({ sidebar: false, sidePanel: false });
+    expect(drawn).toEqual({ sidebar: 279, sidePanel: 261 });
+    expect(fitWidths(900, want, open, 560).floating.sidePanel).toBe(true);
+  });
 });

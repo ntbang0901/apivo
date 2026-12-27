@@ -120,6 +120,19 @@ export function cornerSet(model: TabsModel, side: 'left' | 'right'): string {
   return node.id;
 }
 
+/** Số khung tab đứng cạnh nhau theo chiều ngang, để biết phần soạn cần rộng chừng nào. */
+export function columnsOf(model: TabsModel): number {
+  if (model.maximizedTabsetId) return 1;
+  const across = (node: WorkspaceNode<TabData>): number => {
+    if (node.type === 'tabset') return 1;
+    const widths = node.children.map(across);
+    return node.orientation === 'horizontal'
+      ? widths.reduce((sum, width) => sum + width, 0)
+      : Math.max(1, ...widths);
+  };
+  return across(model.root);
+}
+
 export function allTabs(model = useTabs.getState().model): TabData[] {
   return tabsets(model.root).flatMap((set) => set.tabs.map((tab) => tab.data));
 }
