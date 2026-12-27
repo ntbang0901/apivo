@@ -14,14 +14,14 @@ use s1post_core::Scopes;
 use s1post_model::Collection;
 use s1post_runner::{RunEnd, RunOptions, Runner};
 use s1post_store::{RunConfig, RunCookies};
-use tokio::sync::Notify;
+use tokio::sync::{Notify, oneshot};
 
 use super::{
     course::Leg,
     live::{IDLE, Live, Message, Scene},
     mocked::Mocked,
     past,
-    result::{RunCounts, RunState},
+    result::{RunCounts, RunEntry, RunState},
     tally::RunSummary,
     writer::{Batch, Totals, Writer},
 };
@@ -79,6 +79,8 @@ pub(super) struct Drive {
     pub limit: Option<Duration>,
     pub stop: Arc<Notify>,
     pub replies: Replies,
+    /// Nơi đợi lần chạy xong, nếu có.
+    pub done: oneshot::Sender<RunEntry>,
 }
 
 impl Drive {
@@ -194,7 +196,11 @@ impl Drive {
         elapsed: f64,
     ) {
         let Self {
-            ctx, run, mocked, ..
+            ctx,
+            run,
+            mocked,
+            done: waiting,
+            ..
         } = self;
         mocked.stop().await;
         let (state, stopped_by) = match end {
@@ -218,7 +224,9 @@ impl Drive {
                 let db = ctx.db();
                 db.finish_run(run, state.name(), elapsed, &counts, &summary)?;
                 let entry = past::entry(ctx, run)?;
-                db.trim_runs(&ctx.space()?.id, ctx.app.settings().runs.keep.max(1))?;
+                if entry.monitor.is_none() {
+                    db.trim_runs(&ctx.space()?.id, ctx.app.settings().runs.keep.max(1))?;
+                }
                 Ok(entry)
             })
             .await;
@@ -226,7 +234,12 @@ impl Drive {
             ctx.app.finish_run(run, &space.id);
         }
         match done {
-            Ok(entry) => ctx.emit(AppEvent::RunEnded { entry }),
+            Ok(entry) => {
+                ctx.emit(AppEvent::RunEnded {
+                    entry: entry.clone(),
+                });
+                let _ = waiting.send(entry);
+            }
             // Không ghi được phần kết thì giao diện phải hỏi lại từ đầu.
             Err(_) => ctx.emit(AppEvent::RunsChanged),
         }

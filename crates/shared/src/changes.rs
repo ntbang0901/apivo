@@ -127,6 +127,8 @@ impl Shadow {
             changed: changed.map(|entry| entry.id.clone()).collect(),
             removed: gone.cloned().collect(),
             moved: true,
+            // Monitor không nằm trong lịch sử thay đổi của workspace.
+            monitors: false,
         };
         self.follow(files, &change, reason)
     }

@@ -23,7 +23,7 @@ use super::{
 };
 use crate::{
     fail::{Code, Fail},
-    vault,
+    machine, vault,
     workspace::root_of,
 };
 
@@ -104,7 +104,7 @@ pub fn known(db: Option<&Db>) -> Result<Vec<WorkspaceRow>> {
     let Some(db) = db else {
         return Ok(vec![]);
     };
-    let data = vault::data_dir()?;
+    let data = machine::data_dir()?;
     let mut rows = db.workspaces()?;
     // Thư mục bị xóa rồi dựng lại thì có hai dòng cùng đường dẫn. Dòng mở gần nhất đứng trước.
     let mut seen = HashSet::new();

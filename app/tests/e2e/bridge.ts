@@ -30,7 +30,11 @@ export interface Bridge {
  */
 export async function startBridge(
   kept?: string,
-  { firstRun = false, language = 'vi' as Language | '' } = {},
+  {
+    firstRun = false,
+    language = 'vi',
+    flags = [],
+  }: { firstRun?: boolean; language?: Language | ''; flags?: string[] } = {},
 ): Promise<Bridge> {
   const folder = kept ?? (await mkdtemp(join(tmpdir(), 's1post-e2e-')));
   const child = spawn(
@@ -47,6 +51,7 @@ export async function startBridge(
       '--bin',
       join(folder, 'nha/.local/bin'),
       '--stop-with-stdin',
+      ...flags,
     ],
     {
       stdio: ['pipe', 'pipe', 'inherit'],
@@ -58,6 +63,8 @@ export async function startBridge(
         XDG_CONFIG_HOME: join(folder, 'nha/.config'),
         APPDATA: join(folder, 'nha/AppData/Roaming'),
         S1POST_TRASH: join(folder, 'thung-rac'),
+        // Chạy nền không được cài vào `launchctl`, `systemctl` hay `crontab` thật.
+        S1POST_BACKGROUND: join(folder, 'nen'),
       },
     },
   );

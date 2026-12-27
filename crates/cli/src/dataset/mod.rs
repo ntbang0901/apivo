@@ -18,7 +18,7 @@ use s1post_store::{
     DatasetDoc, Doc, Entry, Problem, Workspace, dataset_file, new_id, write_dataset_file,
 };
 
-use crate::{manage::space::root_from, vault};
+use crate::{machine, manage::space::root_from};
 
 pub use command::command;
 pub use rows::{RowsAsked, run_rows};
@@ -220,7 +220,7 @@ impl Shelf {
     /// Bản đệm dùng chung với app. Máy CI có thể không cho ghi vào đó.
     pub fn cache(&self) -> Cache {
         let dir = self.0.cache.get_or_init(|| {
-            let shared = vault::data_dir().ok().map(|dir| dir.join("datasets"));
+            let shared = machine::data_dir().ok().map(|dir| dir.join("datasets"));
             shared
                 .filter(|dir| private_dir(dir).is_ok())
                 .unwrap_or_else(|| self.0.temp.join("cache"))

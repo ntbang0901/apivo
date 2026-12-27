@@ -4,11 +4,11 @@ use anyhow::Result;
 use s1post_shared::trash::{folder, record, throw as remove};
 
 use super::space::Space;
-use crate::vault;
+use crate::machine;
 
 /// Trả về câu nói cho người dùng biết lấy lại ở đâu.
 pub fn throw(space: &mut Space, ids: &[String]) -> Result<String> {
-    let data = vault::data_dir()?;
+    let data = machine::data_dir()?;
     let (workspace, known) = match space.db()? {
         Some(db) => (space.local_id(db)?.to_owned(), true),
         None => (space.files.manifest().id.clone(), false),

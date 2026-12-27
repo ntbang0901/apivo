@@ -27,7 +27,7 @@ use super::{
 use crate::{
     args::WorkspaceCommand,
     fail::{Code, Fail},
-    vault,
+    machine, vault,
 };
 
 /// Thay thùng rác của máy, như app.
@@ -285,7 +285,7 @@ async fn delete(space: &Space, out: &Out) -> Result<()> {
     let files = &space.files;
     let name = files.manifest().name.clone();
     let root = real(files.root());
-    if is_scratch(&vault::data_dir()?, &root) {
+    if is_scratch(&machine::data_dir()?, &root) {
         return Err(
             Fail::refused("đây là khu nháp của app nên không xóa được từ dòng lệnh").into(),
         );
@@ -306,7 +306,7 @@ async fn delete(space: &Space, out: &Out) -> Result<()> {
     if let Some(db) = space.db()? {
         let id = space.local_id(db)?;
         db.erase_workspace(id)?;
-        let _ = fs::remove_dir_all(trash::folder(&vault::data_dir()?, id));
+        let _ = fs::remove_dir_all(trash::folder(&machine::data_dir()?, id));
     }
     // Thư mục còn lại file của người dùng thì giữ, trống thì bỏ luôn.
     let kept = fs::remove_dir(&root).is_err();

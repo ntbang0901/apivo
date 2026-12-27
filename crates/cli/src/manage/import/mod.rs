@@ -33,7 +33,7 @@ use super::{
 use crate::{
     args::ImportArgs,
     fail::{Code, Fail},
-    vault,
+    machine,
 };
 pub use choose::{GROUP, chosen};
 pub use report::prefix;
@@ -94,7 +94,7 @@ fn commit(
     if choices.is_empty() {
         return Err(nothing(plan).into());
     }
-    let data = vault::data_dir()?;
+    let data = machine::data_dir()?;
     let workspace = match space.db()? {
         Some(db) => space.local_id(db)?.to_owned(),
         None => space.files.manifest().id.clone(),

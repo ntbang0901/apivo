@@ -1,6 +1,7 @@
 import type { ExportNote } from '@/engine/api';
 import { sentence, t } from '@/i18n';
 import { openItem } from '@/state/tabs';
+import { GLOBALS, nodeOf } from '@/state/tree';
 import styles from './ExportDialog.module.css';
 import { Folded } from './Folded';
 import { noteText, placeName } from './texts';
@@ -34,9 +35,14 @@ export function Omissions({ notes, onLeave }: { notes: ExportNote[]; onLeave: ()
             entries={group.filter((note) => note.item)}
             render={(note) => (
               <li key={note.item}>
-                <button type="button" className={styles.link} onClick={() => go(note.item)}>
-                  {placeName(note)}
-                </button>
+                {/* Monitor không nằm trong cây nên không có tab nào để mở. */}
+                {nodeOf(note.item) || note.item === GLOBALS ? (
+                  <button type="button" className={styles.link} onClick={() => go(note.item)}>
+                    {placeName(note)}
+                  </button>
+                ) : (
+                  placeName(note)
+                )}
               </li>
             )}
           />

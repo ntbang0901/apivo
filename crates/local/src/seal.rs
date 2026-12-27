@@ -2,11 +2,9 @@
 
 use std::{
     fmt,
-    fs::{self, OpenOptions},
-    io::{self, Write},
-    path::PathBuf,
-    thread::sleep,
-    time::Duration,
+    fs::{self, File, OpenOptions},
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
 };
 
 use openssl::{
@@ -107,38 +105,53 @@ impl Key {
 /// Khóa nằm trong một file chỉ chủ máy đọc được. Dùng khi không có nơi cất khóa của hệ điều hành.
 pub struct FileKey(pub PathBuf);
 
-/// Số lần đọc lại khi chương trình khác đang tạo khóa, mỗi lần cách nhau `WAIT`.
-const TRIES: usize = 50;
-const WAIT: Duration = Duration::from_millis(20);
-
 impl KeySource for FileKey {
     fn key(&self) -> Result<Key, KeyError> {
-        for _ in 0..TRIES {
-            match fs::read(&self.0) {
-                Ok(bytes) if !bytes.is_empty() => return Key::from_bytes(&bytes),
-                // Có file mà chưa có khóa: ai đó vừa tạo nó và sắp ghi vào.
-                Ok(_) => sleep(WAIT),
-                Err(error) if error.kind() == io::ErrorKind::NotFound => match self.create() {
-                    Err(KeyError::Io(error)) if error.kind() == io::ErrorKind::AlreadyExists => {}
-                    created => return created,
-                },
-                Err(error) => return Err(error.into()),
-            }
+        if let Some(key) = self.kept()? {
+            return Ok(key);
         }
-        Err(KeyError::Damaged)
+        // App, lệnh ở terminal và tiến trình nền có thể cùng là người đầu tiên: chỉ một nơi được tạo.
+        let turn = private().truncate(false).open(beside(&self.0, "lock"))?;
+        turn.lock()?;
+        if let Some(key) = self.kept()? {
+            return Ok(key);
+        }
+        let key = Key::random()?;
+        // Đổi tên sau khi ghi xong, nên người đọc không bao giờ thấy một khóa viết dở.
+        let draft = beside(&self.0, "new");
+        let mut file = private().truncate(true).open(&draft)?;
+        file.write_all(key.bytes())?;
+        file.sync_all()?;
+        fs::rename(&draft, &self.0)?;
+        Ok(key)
     }
 }
 
 impl FileKey {
-    fn create(&self) -> Result<Key, KeyError> {
-        let key = Key::random()?;
-        let mut options = OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let mut file = options.open(&self.0)?;
-        file.write_all(key.bytes())?;
-        file.sync_all()?;
-        Ok(key)
+    /// `None` khi chưa có file khóa.
+    fn kept(&self) -> Result<Option<Key>, KeyError> {
+        let mut bytes = vec![];
+        match File::open(&self.0) {
+            Ok(mut file) => file.read_to_end(&mut bytes)?,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        Key::from_bytes(&bytes).map(Some)
     }
+}
+
+/// File chỉ chủ máy đọc được.
+fn private() -> OpenOptions {
+    let mut options = OpenOptions::new();
+    options.write(true).create(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options
+}
+
+fn beside(path: &Path, ending: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".");
+    name.push(ending);
+    name.into()
 }

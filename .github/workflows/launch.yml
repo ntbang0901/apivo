@@ -1,20 +1,19 @@
 name: Launch
 
-# Installs the packages of a finished Package run on clean machines and checks that the app stays open.
+# Installs a published release on clean machines and checks that the app stays open.
 on:
   workflow_dispatch:
     inputs:
-      run:
-        description: ID of the Package run
+      tag:
+        description: Tag of the release
         required: true
 
 permissions:
-  actions: read
   contents: read
 
 env:
   GH_TOKEN: ${{ github.token }}
-  RUN: ${{ inputs.run }}
+  TAG: ${{ inputs.tag }}
 
 jobs:
   macos:
@@ -22,15 +21,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macos-arm, runner: macos-15 }
-          - { name: macos-intel, runner: macos-15-intel }
+          - { name: macos-arm, runner: macos-15, file: "*_aarch64.dmg" }
+          - { name: macos-intel, runner: macos-15-intel, file: "*_x64.dmg" }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
-      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "apivo-$NAME" -D package
+      - run: gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$FILE" -D package
         env:
-          NAME: ${{ matrix.name }}
+          FILE: ${{ matrix.file }}
       - run: |
           hdiutil attach "$(find package -name '*.dmg')" -nobrowse -mountpoint /tmp/apivo
           cp -R /tmp/apivo/apivo.app /Applications/
@@ -49,7 +48,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
-      - run: gh run download $env:RUN -R $env:GITHUB_REPOSITORY -n apivo-windows -D package
+      - run: gh release download $env:TAG -R $env:GITHUB_REPOSITORY -p '*-setup.exe' -D package
       - run: |
           $setup = (Get-ChildItem package -Recurse -Filter *.exe).FullName
           Start-Process $setup -ArgumentList '/S' -Wait
@@ -77,7 +76,9 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
-      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n apivo-linux -D package
+      - run: gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "*.$PACKAGE" -D package
+        env:
+          PACKAGE: ${{ matrix.package }}
       - run: |
           sudo apt-get update
           sudo apt-get install -y xvfb imagemagick libfuse2

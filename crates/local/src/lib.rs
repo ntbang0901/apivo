@@ -11,6 +11,8 @@ mod env_files;
 mod grpc;
 mod history;
 mod mocks;
+mod monitor_points;
+mod monitors;
 mod runs;
 mod scan;
 mod seal;
@@ -25,10 +27,11 @@ mod workspaces;
 use std::{
     path::Path,
     sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    thread,
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use rusqlite::{Connection, TransactionBehavior};
+use rusqlite::{Connection, ErrorCode, TransactionBehavior};
 
 pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
 pub use cookie_grants::CookieGrant;
@@ -39,6 +42,8 @@ pub use history::{
     SentAddress, fold,
 };
 pub use mocks::{KEPT_CALLS, MockCallFilter, MockCallRow, MockRunRecord, NewMockRun};
+pub use monitor_points::{NewPoint, PointFilter, PointRow};
+pub use monitors::MonitorRow;
 pub use runs::{INTERRUPTED, NewRun, NewRunItem, RUNNING, RunDetail, RunPart, RunRecord};
 pub use scan::{ScanPlaceRow, ScanRunRow, ScanSeen, ScanValueRow};
 pub use seal::{FileKey, Key, KeyError, KeySource};
@@ -54,8 +59,11 @@ pub use workspaces::{Handover, LocalData, WorkspaceRow};
 /// Tên file trong thư mục dữ liệu của app.
 pub const DATABASE: &str = "s1post.db";
 
+/// Đợi chừng này khi tiến trình khác đang ghi.
+const BUSY: Duration = Duration::from_secs(5);
+
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 13] = [
+const MIGRATIONS: [&str; 14] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -69,6 +77,7 @@ const MIGRATIONS: [&str; 13] = [
     include_str!("schema/11.sql"),
     include_str!("schema/12.sql"),
     include_str!("schema/13.sql"),
+    include_str!("schema/14.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -128,24 +137,24 @@ impl Db {
         mut connection: Connection,
         key_source: Arc<dyn KeySource>,
     ) -> Result<Self, DbError> {
-        // WAL để cửa sổ đang đọc lịch sử không chặn lần gửi đang ghi.
-        connection.pragma_update(None, "journal_mode", "wal")?;
+        // Phải đặt trước mọi lệnh khác, vì tiến trình bên cạnh có thể đang dựng bảng.
+        connection.busy_timeout(BUSY)?;
+        use_wal(&connection)?;
         connection.pragma_update(None, "synchronous", "normal")?;
         connection.pragma_update(None, "foreign_keys", true)?;
         // Lịch sử và cookie đã xóa có thể chứa token, nên không được nằm lại trong file.
         connection.pragma_update(None, "secure_delete", true)?;
-        connection.busy_timeout(Duration::from_secs(5))?;
         // App và nhiều lệnh có thể cùng ghi. Giao dịch đọc trước rồi mới ghi thì bị báo bận ngay, còn
         // giành quyền ghi từ đầu thì được đợi tới lượt.
         connection.set_transaction_behavior(TransactionBehavior::Immediate);
         if !missing(&connection)?.is_empty() {
             let change = connection.transaction()?;
             // Trong lúc đợi, chương trình khác có thể đã nâng cấp xong.
-            let missing = missing(&change)?;
-            for step in missing {
+            let steps = missing(&change)?;
+            for step in steps {
                 change.execute_batch(step)?;
             }
-            if !missing.is_empty() {
+            if !steps.is_empty() {
                 history::fold_old_rows(&change)?;
             }
             change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
@@ -182,7 +191,24 @@ impl Db {
     }
 }
 
-/// Các bước nâng cấp mà file này chưa có.
+/// WAL để cửa sổ đang đọc lịch sử không chặn lần gửi đang ghi. Riêng lần đổi sang WAL đầu tiên của một
+/// file thì SQLite báo bận ngay chứ không đợi, dù đã đặt thời gian đợi.
+fn use_wal(connection: &Connection) -> Result<(), DbError> {
+    let started = Instant::now();
+    loop {
+        match connection.pragma_update(None, "journal_mode", "wal") {
+            Err(error)
+                if error.sqlite_error_code() == Some(ErrorCode::DatabaseBusy)
+                    && started.elapsed() < BUSY =>
+            {
+                thread::sleep(Duration::from_millis(10));
+            }
+            done => return Ok(done?),
+        }
+    }
+}
+
+/// Những bước nâng cấp file này chưa đi qua.
 fn missing(connection: &Connection) -> Result<&'static [&'static str], DbError> {
     let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
     MIGRATIONS.get(version as usize..).ok_or(DbError::Newer)

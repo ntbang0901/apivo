@@ -179,7 +179,7 @@ impl CookieGate for RunCookieGate {
             host: host.into(),
             changed,
         };
-        let answer = ask(&self.ctx.app, Some(space.id.clone()), &self.replies, about).await;
+        let answer = ask(&self.ctx, &self.replies, about).await;
         // Không ghi được quyền thì không cho đọc, để lần sau còn hỏi lại.
         self.decide(asker, host, answer).unwrap_or(false)
     }

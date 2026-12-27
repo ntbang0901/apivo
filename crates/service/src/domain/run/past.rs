@@ -44,7 +44,7 @@ struct RunId {
     run: i64,
 }
 
-pub(super) fn detail(ctx: &Ctx, run: i64) -> Result<RunDetail, ApiError> {
+pub(crate) fn detail(ctx: &Ctx, run: i64) -> Result<RunDetail, ApiError> {
     ctx.db()
         .run(&ctx.space()?.id, run)?
         .ok_or_else(|| ApiError::not_found("lần chạy này không còn nữa"))
@@ -83,7 +83,7 @@ fn sum_up(ctx: &Ctx, run: i64) -> Result<RunSummary, ApiError> {
     Ok(tally.summary())
 }
 
-pub(super) fn each_row(ctx: &Ctx, run: i64, mut work: impl FnMut(RunRow)) -> Result<(), ApiError> {
+pub(crate) fn each_row(ctx: &Ctx, run: i64, mut work: impl FnMut(RunRow)) -> Result<(), ApiError> {
     let mut from = 0;
     loop {
         let page = ctx.db().run_rows(run, from, PAGE)?;

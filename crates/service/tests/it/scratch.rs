@@ -625,6 +625,78 @@ const OUTSIDE: &str = "../../../ngoài.csv";
 
 /// Dataset của khu nháp: một file trong workspace, một file ở ngoài đã được cho đọc và một file đã
 /// mất.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_goes_along_with_what_it_runs_and_comes_back() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let filled = filled(&bench, &server).await;
+    let target = receiving(&bench, &filled).await;
+    let doc = json!({ "name": "Còn sống", "targets": [filled.collection],
+        "schedule": { "cron": "* * * * *", "timezone": "UTC" },
+        "run": { "environment": filled.environment } });
+    let saved = filled
+        .scratch
+        .call(&bench, "monitor.save", json!({ "doc": doc }));
+    let id = saved.await["id"].clone();
+    bench.app.tick(s1post_local::now() + 60_000).await.unwrap();
+    let points = json!({ "id": id, "limit": 5 });
+    let read = async |space: &Space| {
+        let list = space.call(&bench, "monitor.list", json!({})).await;
+        let runs = match list[0]["id"].is_string() {
+            true => space.call(&bench, "monitor.points", points.clone()).await,
+            false => json!([]),
+        };
+        let on = list[0]["enabled"].clone();
+        (list.as_array().unwrap().len(), on, runs)
+    };
+    let before = read(&filled.scratch).await;
+    assert_eq!((before.0, &before.1), (1, &json!(true)), "{before:?}");
+    assert_eq!(before.2.as_array().unwrap().len(), 1);
+
+    let moved = bench.call("workspace.absorb", everything(&target)).await;
+    assert_eq!(read(&target).await, before);
+    assert_eq!(read(&filled.scratch).await.0, 0);
+    let run = json!({ "run": before.2[0]["run"] });
+    target.call(&bench, "run.open", run.clone()).await;
+    assert!(
+        PathBuf::from(&target.path)
+            .join("monitors/con-song.yaml")
+            .exists()
+    );
+
+    let params = json!({ "receipt": moved["receipt"] });
+    bench.call("workspace.unabsorb", params).await;
+    assert_eq!(read(&filled.scratch).await, before);
+    assert_eq!(read(&target).await.0, 0);
+    filled.scratch.call(&bench, "run.open", run).await;
+    assert_as_before(&bench, &filled, &target).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_stays_when_its_collection_stays() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let filled = filled(&bench, &server).await;
+    let target = receiving(&bench, &filled).await;
+    let doc = json!({ "name": "Còn sống", "targets": [filled.collection],
+        "schedule": { "cron": "* * * * *", "timezone": "UTC" } });
+    let saved = filled
+        .scratch
+        .call(&bench, "monitor.save", json!({ "doc": doc }));
+    let id = saved.await["id"].clone();
+    bench.app.tick(s1post_local::now() + 60_000).await.unwrap();
+    let mut params = everything(&target);
+    params["collections"] = json!(false);
+    bench.call("workspace.absorb", params).await;
+    let points = filled
+        .scratch
+        .call(&bench, "monitor.points", json!({ "id": id, "limit": 1 }));
+    let run = json!({ "run": points.await[0]["run"] });
+    filled.scratch.call(&bench, "run.open", run).await;
+    let there = target.call(&bench, "monitor.list", json!({})).await;
+    assert_eq!(there, json!([]));
+}
+
 async fn dataset(bench: &Bench, scratch: &Space, outside: &str) -> String {
     let files = PathBuf::from(&scratch.path).join("datasets/files");
     fs::create_dir_all(&files).unwrap();
