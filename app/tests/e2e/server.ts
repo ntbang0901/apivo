@@ -111,6 +111,13 @@ async function answer(
           'set-cookie': ['session=s-1; Path=/; HttpOnly', 'theme=dark; Path=/; Max-Age=3600'],
         },
       );
+    // Đúng như những mẫu kiểm tra chèn sẵn mong đợi.
+    case '/dung-mau':
+      return json(
+        200,
+        { id: 1, name: 'value', note: 'text' },
+        { 'set-cookie': 'session=s-1; Path=/' },
+      );
     case '/redirect':
       return send(302, 'text/plain', '', { location: '/books' });
     case '/go':

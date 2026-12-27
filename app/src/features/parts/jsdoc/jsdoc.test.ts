@@ -115,4 +115,9 @@ describe('gợi ý khi gõ', () => {
   it('sau dấu chấm thì gợi ý hàm trong object', async () => {
     expect(await options('tien.', outer)).toEqual(['doi(x)']);
   });
+
+  it('gợi ý `pm.*` theo đúng chỗ đang gõ', async () => {
+    expect(await options('pm.environment.', [])).toContain('set(name, value)');
+    expect(await options('pm.expect(1).to.', [])).toContain('eql(value)');
+  });
 });

@@ -556,4 +556,6 @@ export const english: Dictionary = {
     'the request has not been sent yet, so there is no response',
   'Server có đặt cookie': 'The server sets a cookie',
   'Đang chạy đúng môi trường': 'The right environment is in use',
+  'Tìm đoạn mẫu': 'Search snippets',
+  'Không có đoạn nào khớp': 'No snippet matches',
 };

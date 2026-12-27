@@ -6,8 +6,7 @@ import { useRevealWithin } from '@/editor/place';
 import type { ScriptPhase, Scripts } from '@/engine/api';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
-import { Button } from '@/ui/Button';
-import { Menu } from '@/ui/Menu';
+import { SearchSelect } from '@/ui/SearchSelect';
 import { useFormatting } from './formatting';
 import { FormatButton } from './formatting/FormatButton';
 import { useScriptDocs } from './jsdoc/useScriptDocs';
@@ -75,21 +74,29 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
           ))}
         </div>
         <p className={styles.hint}>{hints[phase]}</p>
-        <Menu
-          items={() =>
-            snippetsFor(phase).map(({ title, snippets }) => ({
+        <SearchSelect
+          label={t('Chèn mẫu')}
+          search={t('Tìm đoạn mẫu')}
+          nothing={t('Không có đoạn nào khớp')}
+          value=""
+          groups={snippetsFor(phase).map(({ title, snippets }) => ({
+            label: title,
+            // Tìm được cả bằng tên hàm trong đoạn mã, như `setNextRequest`.
+            options: snippets.map(({ title, code }) => ({
+              value: code,
               label: title,
-              items: snippets.map((snippet) => ({
-                label: snippet.title,
-                onSelect: () => insert(snippet.code),
-              })),
-            }))
+              keywords: code,
+            })),
+          }))}
+          onChange={insert}
+          display={
+            <>
+              <Braces size={13} aria-hidden />
+              {t('Chèn mẫu')}
+            </>
           }
-        >
-          <Button size="sm" icon={Braces} className={styles.insert}>
-            {t('Chèn mẫu')}
-          </Button>
-        </Menu>
+          className={styles.insert}
+        />
         {scripts[phase].trim() && <FormatButton id={id} className={styles.format} />}
       </div>
       <CodeEditor

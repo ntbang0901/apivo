@@ -81,10 +81,7 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
           "pm.expect(json.name).to.eql('value');",
         ),
         test(t('Body có chứa chữ'), "pm.expect(pm.response.text()).to.include('text');"),
-        test(
-          t('Có header Content-Type'),
-          "pm.response.to.have.header('Content-Type', 'application/json');",
-        ),
+        test(t('Có header Content-Type'), "pm.response.to.have.header('Content-Type');"),
         test(t('Server có đặt cookie'), "pm.expect(pm.cookies.has('session')).to.be.true;"),
         test(t('Đang chạy đúng môi trường'), "pm.expect(pm.environment.name).to.eql('Staging');"),
         test(
