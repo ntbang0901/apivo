@@ -4,7 +4,7 @@ import { exampleOf } from '../examples';
 import { expect, type TestWorkspace, test } from './app';
 
 const WIDTHS = [1800, 1536, 1440, 1280, 1180, 1100, 1000, 960, 880, 760, 640];
-/** Khung response hẹp nhất mà app cho phép khi nằm bên phải. */
+/** Hẹp hơn thế này thì khung response chỉ có khi mở thêm khung phải, do ca bày cửa sổ đo. */
 const NARROWEST = 260;
 
 /** Request có mọi thứ làm hàng đầu chật: mã dài, cookie, test hỏng, mốc so đã khác. */
@@ -161,4 +161,71 @@ test('chia đôi khung soạn thì mỗi bên tự gom theo bề ngang của mì
       .locator('[data-half="response"]');
   await expect(half()).toBeVisible();
   expect(await sweep(page, 'chia đôi', half)).toEqual([]);
+});
+
+/** Những cách bày cửa sổ làm khung response rộng hẹp khác đi, dù cỡ cửa sổ không đổi. */
+const ARRANGEMENTS: { name: string; keys: string[] }[] = [
+  { name: 'mặc định', keys: [] },
+  { name: 'ẩn thanh bên', keys: ['Meta+Backslash'] },
+  { name: 'mở khung phải', keys: ['Meta+Shift+Backslash'] },
+  { name: 'khung phải, ẩn thanh bên', keys: ['Meta+Shift+Backslash', 'Meta+Backslash'] },
+  { name: 'tập trung', keys: ['Meta+Alt+z'] },
+];
+
+test('bật tắt khung, chế độ tập trung và đổi chỗ hai bên không làm hàng nào tràn', async ({
+  openApp,
+  workspace,
+  server,
+  bridge,
+}) => {
+  test.setTimeout(180_000);
+  await crowded(workspace, server.url);
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho sách/ }).click();
+  await page.getByRole('treeitem', { name: /Một request/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.getByRole('button', { name: /^500/ })).toBeVisible();
+  const half = page.locator('[data-half="response"]').filter({ visible: true }).first();
+  const failures: string[] = [];
+  const measured: number[] = [];
+  for (const swapped of [false, true]) {
+    if (swapped) {
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await page.keyboard.press('Meta+Shift+P');
+      await page.keyboard.insertText('Đổi chỗ hai thanh bên');
+      await page.keyboard.press('Enter');
+    }
+    for (const layout of ['rows', 'columns'] as const) {
+      await bridge.call('settings.change', { change: { requestLayout: layout } });
+      for (const { name, keys } of ARRANGEMENTS) {
+        await page.setViewportSize({ width: 1440, height: 800 });
+        for (const key of keys) await page.keyboard.press(key);
+        for (const width of [1440, 1100, 880, 640]) {
+          await page.setViewportSize({ width, height: 800 });
+          const label = `${swapped ? 'đổi chỗ, ' : ''}${layout} ${name} ${width}`;
+          if (!(await half.isVisible())) continue;
+          measured.push((await half.boundingBox())?.width ?? 0);
+          for (const one of await problemsOf(half)) failures.push(`${label}: ${one}`);
+          await expect(half.getByRole('button', { name: /^500/ }), label).toBeVisible();
+        }
+        await page.setViewportSize({ width: 1440, height: 800 });
+        for (const key of [...keys].reverse()) await page.keyboard.press(key);
+      }
+    }
+  }
+  expect(failures).toEqual([]);
+  expect(Math.min(...measured), 'có đo tới khung hẹp nhất').toBeLessThan(230);
+
+  // Nút bị cất vì hẹp vẫn còn trong menu ba chấm.
+  await page.keyboard.press('Meta+Shift+Backslash');
+  await page.keyboard.press('Meta+Backslash');
+  await page.setViewportSize({ width: 880, height: 800 });
+  await half.getByRole('button', { name: 'Cách hiện chữ' }).click();
+  for (const name of ['Lọc body', 'Tìm trong body', 'Chép body', 'Lưu body thành file…']) {
+    const button = half.locator('[data-response-row="body"]').getByRole('button', { name });
+    await expect(page.getByRole('menuitem', { name }).or(button).first(), name).toBeAttached();
+    const isShown = await button.isVisible();
+    await expect(page.getByRole('menuitem', { name }), name).toHaveCount(isShown ? 0 : 1);
+  }
+  await expect(page.getByRole('menuitem', { name: 'Chép body' })).toBeVisible();
 });

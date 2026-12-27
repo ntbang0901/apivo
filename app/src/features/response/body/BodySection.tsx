@@ -186,7 +186,10 @@ function Shown({ id, report, response }: Props) {
           onClear={clearFilter}
           onClose={() => {
             changeTools(id, { filterOpen: false, filter: null });
-            pane.current?.querySelector<HTMLElement>('[data-filter-button]')?.focus();
+            // Hàng hẹp thì nút lọc đã vào menu ba chấm.
+            const funnel = pane.current?.querySelector<HTMLElement>('[data-filter-button]');
+            const more = pane.current?.querySelector<HTMLElement>('[data-more]');
+            (funnel?.closest('[data-gone]') ? more : funnel)?.focus();
           }}
         />
       )}

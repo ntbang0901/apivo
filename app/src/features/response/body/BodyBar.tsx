@@ -74,7 +74,24 @@ export function BodyBar(props: Props) {
     }
   };
   const fold = (depth?: number) => () => view.current && foldDepth(view.current, depth);
-  const more: MenuEntry[] = [
+  // Hàng hẹp thì nút bị cất vẫn phải bấm được, nên chúng hiện trong menu ba chấm.
+  const isGone = (action: string) =>
+    row.current?.querySelector(`[data-action=${action}][data-gone]`) != null;
+  const hidden = (): MenuEntry[] => {
+    const entries: (MenuEntry | false)[] = [
+      isGone('filter') && { label: t('Lọc body'), onSelect: () => openTool(id, 'filterOpen') },
+      isGone('find') && { label: t('Tìm trong body'), onSelect: () => openTool(id, 'findOpen') },
+      isGone('copy') && { label: t('Chép body'), onSelect: () => void copyBody() },
+      isGone('save') && {
+        label: t('Lưu body thành file…'),
+        items: saveMenu(report, response, body),
+      },
+    ];
+    const shown = entries.filter((entry) => entry !== false);
+    return shown.length ? [...shown, '-'] : [];
+  };
+  const more = (): MenuEntry[] => [
+    ...hidden(),
     { label: t('Xuống dòng khi hết chỗ'), checked: wrap, onSelect: () => setWrap(!wrap) },
     '-',
     { label: t('Mở hết'), onSelect: () => view.current && unfoldAll(view.current) },
@@ -119,40 +136,49 @@ export function BodyBar(props: Props) {
       ))}
       <span className={styles.end}>
         {canFilter && (
-          <IconButton
-            label={t('Lọc body')}
-            icon={ListFilter}
-            size="sm"
-            shortcut={filter}
-            className={isFiltering ? styles.filtering : undefined}
-            data-filter-button
-            onClick={() => openTool(id, 'filterOpen')}
-          />
+          <span data-shed="5" data-action="filter">
+            <IconButton
+              label={t('Lọc body')}
+              icon={ListFilter}
+              size="sm"
+              shortcut={filter}
+              className={isFiltering ? styles.filtering : undefined}
+              data-filter-button
+              onClick={() => openTool(id, 'filterOpen')}
+            />
+          </span>
         )}
         {canFind && (
-          <IconButton
-            label={t('Tìm trong body')}
-            icon={Search}
-            size="sm"
-            shortcut={find}
-            onClick={() => openTool(id, 'findOpen')}
-          />
+          <span data-shed="4" data-action="find">
+            <IconButton
+              label={t('Tìm trong body')}
+              icon={Search}
+              size="sm"
+              shortcut={find}
+              onClick={() => openTool(id, 'findOpen')}
+            />
+          </span>
         )}
-        {(canFilter || canFind) && <span className={styles.divider} />}
+        {(canFilter || canFind) && <span className={styles.divider} data-shed="2" />}
         {canCopy && (
-          <IconButton
-            label={t('Chép body')}
-            icon={Copy}
-            size="sm"
-            onClick={() => void copyBody()}
-          />
+          // Không có menu ba chấm thì không có chỗ cất, nên nút ở lại.
+          <span data-shed={canFind ? '2' : undefined} data-action="copy">
+            <IconButton
+              label={t('Chép body')}
+              icon={Copy}
+              size="sm"
+              onClick={() => void copyBody()}
+            />
+          </span>
         )}
-        <Menu align="end" items={() => saveMenu(report, response, body)}>
-          <IconButton label={t('Lưu body thành file…')} icon={Download} size="sm" />
-        </Menu>
+        <span data-shed={canFind ? '3' : undefined} data-action="save">
+          <Menu align="end" items={() => saveMenu(report, response, body)}>
+            <IconButton label={t('Lưu body thành file…')} icon={Download} size="sm" />
+          </Menu>
+        </span>
         {canFind && (
           <Menu align="end" items={more}>
-            <IconButton label={t('Cách hiện chữ')} icon={Ellipsis} size="sm" />
+            <IconButton label={t('Cách hiện chữ')} icon={Ellipsis} size="sm" data-more />
           </Menu>
         )}
       </span>
