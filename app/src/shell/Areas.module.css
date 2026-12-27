@@ -38,7 +38,7 @@
 }
 
 .name {
-  flex: 1;
+  flex: 1 1 auto;
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;

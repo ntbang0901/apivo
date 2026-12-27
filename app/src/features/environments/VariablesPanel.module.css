@@ -1,6 +1,7 @@
+/* Khung hẹp thì ô tìm co trước, tên khung giữ đủ chữ. */
 .find {
-  flex: none;
-  width: 148px;
+  flex: 0 100 148px;
+  min-width: 56px;
 }
 
 .tools {
@@ -116,7 +117,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(80px, 154px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, min(154px, 45%)) minmax(0, 1fr);
   width: 100%;
   min-height: 35px;
   padding: 0;
