@@ -1,9 +1,8 @@
 import { CloudUpload, ListChecks, RefreshCw, Server } from 'lucide-react';
 import { t } from '@/i18n';
-import { showArea } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
 import { addLinkHandler } from '@/state/links';
-import { syncNow } from './actions';
+import { openSyncView, syncNow } from './actions';
 import { openConnect } from './ConnectDialog';
 import { english } from './english';
 import { openQuestions } from './QuestionDialog';
@@ -32,6 +31,18 @@ export const sync: Feature = {
   ],
   status: [
     { id: 'sync', title: () => t('Đồng bộ'), side: 'left', order: 6, component: SyncStatus },
+  ],
+  workspaceMenus: [
+    {
+      id: 'sync',
+      order: 10,
+      entries: (current) => {
+        if (!current) return [];
+        return linked()
+          ? [{ label: t('Mở mục Đồng bộ'), icon: CloudUpload, onSelect: openSyncView }]
+          : [{ label: t('Đồng bộ với server…'), icon: CloudUpload, onSelect: () => openConnect() }];
+      },
+    },
   ],
   editorNotices: [{ id: 'sync.question', order: 10, component: QuestionNotice }],
   settings: [
@@ -91,7 +102,7 @@ export const sync: Feature = {
       title: () => t('Mở mục Đồng bộ'),
       icon: CloudUpload,
       menu: ['view', 307],
-      run: () => showArea('sidebar', 'sync'),
+      run: openSyncView,
     },
   ],
 };

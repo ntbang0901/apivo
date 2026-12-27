@@ -181,6 +181,13 @@ export interface ExampleMenuPlace {
 }
 
 /** Mục thêm vào menu của những ví dụ đang chọn trong một request. */
+export interface WorkspaceMenu {
+  id: string;
+  order: number;
+  /** `current`: đúng workspace đang mở ở cửa sổ này. */
+  entries: (current: boolean) => MenuEntry[];
+}
+
 export interface ExampleMenu {
   id: string;
   order: number;
@@ -427,6 +434,8 @@ export interface Feature {
   itemMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
   exampleMenus?: ExampleMenu[];
+  /** Mục thêm vào menu của một workspace ở mọi danh sách. */
+  workspaceMenus?: WorkspaceMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
   /** Dải nhắc nằm ngay trên nội dung đang soạn. */
@@ -485,6 +494,10 @@ const grouped = (groups: MenuEntry[][]): MenuEntry[] =>
 
 export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
   return grouped(contributions('itemMenus').map(({ entries }) => entries(nodes)));
+}
+
+export function workspaceExtras(current: boolean): MenuEntry[] {
+  return grouped(contributions('workspaceMenus').map(({ entries }) => entries(current)));
 }
 
 export function responseMenu(id: string, report: SendReport): MenuEntry[] {

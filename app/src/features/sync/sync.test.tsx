@@ -1,13 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { QuestionView, SyncState, WorkspaceInfo } from '@/engine/api';
+import type { KnownWorkspace, QuestionView, SyncState, WorkspaceInfo } from '@/engine/api';
+import { register } from '@/shell/registry';
+import { workspaceMenu } from '@/shell/workspaceActions';
 import { useSession } from '@/state/session';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { openConnect } from './ConnectDialog';
+import { sync } from './index';
 import { openQuestions } from './QuestionDialog';
 import { SyncStatus } from './SyncStatus';
 import { useSync } from './state';
@@ -194,4 +197,30 @@ it('ở khu nháp chỉ tải workspace của nhóm về được, không đưa 
   expect(await screen.findByRole('button', { name: 'Tải về' })).toBeVisible();
   expect(screen.queryByText('Đưa lên mới')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+});
+
+it('menu của workspace đang mở có lối nối với server, rồi lối xem đồng bộ khi đã nối', () => {
+  fakeEngine({ 'sync.state': () => state() });
+  fillWorld([]);
+  register(sync);
+  useSession.setState({ workspace: { id: 'w', name: 'Kho', scratch: false } as WorkspaceInfo });
+  const known = (id: string) =>
+    ({
+      id,
+      name: 'Kho',
+      path: '/kho',
+      presence: 'here',
+      starred: false,
+    }) as unknown as KnownWorkspace;
+  const labels = (id: string) =>
+    workspaceMenu(known(id)).flatMap((entry) =>
+      entry && typeof entry === 'object' && 'label' in entry ? [entry.label] : [],
+    );
+  useSync.setState({ state: state({ phase: 'off' }) });
+  expect(labels('w')).toContain('Đồng bộ với server…');
+  // Workspace khác thì chưa mở nên chưa nối được.
+  expect(labels('khac')).not.toContain('Đồng bộ với server…');
+  useSync.setState({ state: state() });
+  expect(labels('w')).toContain('Mở mục Đồng bộ');
+  expect(labels('w')).not.toContain('Đồng bộ với server…');
 });
