@@ -27,18 +27,10 @@
 
 .current {
   background: var(--selected);
-  font-weight: 600;
 }
 
-.current::before {
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: 0;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-  content: '';
+.current:hover {
+  background: var(--selected-hover);
 }
 
 .use {

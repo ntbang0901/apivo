@@ -196,10 +196,6 @@ button.row:hover .cell {
   background: var(--warn);
 }
 
-.editing .name {
-  color: var(--text);
-}
-
 .input {
   align-self: stretch;
   min-width: 0;

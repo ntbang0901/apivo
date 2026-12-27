@@ -20,7 +20,11 @@
 }
 
 .row[data-active='true'] {
-  background: var(--surface-3);
+  background: var(--selected);
+}
+
+.row[data-active='true']:hover {
+  background: var(--selected-hover);
 }
 
 .row button,

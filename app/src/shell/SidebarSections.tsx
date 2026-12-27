@@ -58,12 +58,7 @@ export function SidebarSections({ views }: { views: SidebarView[] }) {
         return (
           <Fragment key={view.id}>
             {isOpen && view.id !== first && <SectionDivider id={view.id} stack={stack} />}
-            <Section
-              view={view}
-              open={isOpen}
-              size={sizes(view.id)}
-              followsOpen={isOpen && view.id !== first}
-            />
+            <Section view={view} open={isOpen} size={sizes(view.id)} />
           </Fragment>
         );
       })}
@@ -75,10 +70,9 @@ interface SectionProps {
   view: SidebarView;
   open: boolean;
   size: number;
-  followsOpen: boolean;
 }
 
-function Section({ view, open, size, followsOpen }: SectionProps) {
+function Section({ view, open, size }: SectionProps) {
   const { id, title, component: View, run, note: Note, useMatches } = view;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -112,7 +106,6 @@ function Section({ view, open, size, followsOpen }: SectionProps) {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ để mở mục khi kéo thứ gì ngang qua */}
       <header
         className={styles.header}
-        data-after-open={followsOpen || undefined}
         onDragEnter={openLater}
         onDragLeave={() => clearTimeout(waiting.current)}
         onDrop={() => clearTimeout(waiting.current)}

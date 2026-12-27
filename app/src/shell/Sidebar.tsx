@@ -1,6 +1,5 @@
 import { useSidebar } from './areas';
 import { sidebarViews, useBar } from './bars';
-import { isSection } from './openSections';
 import { contributions } from './registry';
 import { Safe } from './Safe';
 import { SidebarSections } from './SidebarSections';
@@ -11,7 +10,7 @@ export function Sidebar() {
   const views = useBar('rail', sidebarViews());
   const view = views.find(({ id, place }) => id === current && place === 'tab');
   const View = view?.component;
-  if (view && View && !isSection(current)) {
+  if (view && View) {
     return (
       <Safe place={`sidebar:${view.id}`}>
         <View />

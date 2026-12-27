@@ -45,7 +45,7 @@ export function VariableRow({ name, variable, used = false, onCard }: Props) {
   };
   if (editing && editable(variable)) {
     return (
-      <div className={clsx(styles.row, styles.editing)}>
+      <div className={styles.row}>
         <span className={styles.name}>{name}</span>
         <ValueInput variable={variable} onDone={done} onLeave={() => setEditing(false)} />
       </div>
