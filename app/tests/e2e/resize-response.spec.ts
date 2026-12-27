@@ -218,7 +218,6 @@ test('bật tắt khung, chế độ tập trung và đổi chỗ hai bên khôn
 
   // Nút bị cất vì hẹp vẫn còn trong menu ba chấm.
   await page.keyboard.press('Meta+Shift+Backslash');
-  await page.keyboard.press('Meta+Backslash');
   await page.setViewportSize({ width: 880, height: 800 });
   await half.getByRole('button', { name: 'Cách hiện chữ' }).click();
   for (const name of ['Lọc body', 'Tìm trong body', 'Chép body', 'Lưu body thành file…']) {

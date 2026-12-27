@@ -47,6 +47,17 @@ const wrongIn = (page: Page) =>
         }
         return false;
       };
+      /** Phần thật sự thấy được: thứ đã cuộn khuất thì nằm dưới khung khác cũng không sao. */
+      const visible = (el: Element) => {
+        let { left, right, top, bottom } = el.getBoundingClientRect();
+        for (let at = el.parentElement; at && at !== root; at = at.parentElement) {
+          if (getComputedStyle(at).overflow === 'visible') continue;
+          const box = at.getBoundingClientRect();
+          [left, right] = [Math.max(left, box.left), Math.min(right, box.right)];
+          [top, bottom] = [Math.max(top, box.top), Math.min(bottom, box.bottom)];
+        }
+        return { left, right, top, bottom };
+      };
       const seen = [...root.querySelectorAll<HTMLElement>('button, input, textarea')].filter(
         (el) => {
           const box = el.getBoundingClientRect();
@@ -72,10 +83,10 @@ const wrongIn = (page: Page) =>
         }
       }
       for (const [index, one] of seen.entries()) {
-        const a = one.getBoundingClientRect();
+        const a = visible(one);
         for (const other of seen.slice(index + 1)) {
           if (one.contains(other) || other.contains(one)) continue;
-          const b = other.getBoundingClientRect();
+          const b = visible(other);
           const wide = Math.min(a.right, b.right) - Math.max(a.left, b.left);
           const high = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
           if (wide > 2 && high > 2) wrong.push(`đè nhau: ${name(one)} và ${name(other)}`);

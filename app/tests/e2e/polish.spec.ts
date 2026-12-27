@@ -11,6 +11,8 @@ const folded = (page: Page, name = '') =>
 
 async function openSection(page: Page, name: string) {
   const tab = head(page).getByRole('tab', { name: new RegExp(`^${name}`) });
+  // Vừa gửi xong thì hàng mục chưa có, phải đợi nó ra dạng nào đã.
+  await expect(tab.or(folded(page)).first()).toBeVisible();
   if (await tab.isVisible()) return tab.click();
   await folded(page).click();
   await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();

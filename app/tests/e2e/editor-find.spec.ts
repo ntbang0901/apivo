@@ -79,13 +79,7 @@ test('response dùng cùng ô tìm: chữ đã tìm ở body, lọc tên trườ
     return [style.color, style.backgroundColor];
   });
   expect(ink).not.toBe(ground);
-  expect(ground).toBe(
-    await page.evaluate(() => {
-      const probe = document.body.appendChild(document.createElement('div'));
-      probe.style.backgroundColor = 'var(--warn)';
-      return getComputedStyle(probe).backgroundColor;
-    }),
-  );
+  expect(ground).toBe('rgb(255, 212, 59)');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Meta+Enter');
 

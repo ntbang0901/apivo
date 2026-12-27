@@ -103,6 +103,7 @@ test('XPath lọc được XML có không gian tên mặc định và trang HTML
   await expect(body(page)).toHaveText('Tắt đèn');
 
   await get(page, `${server.url}/site`);
+  await expect(body(page)).toContainText('Số đỏ');
   await page.keyboard.press('Meta+Alt+f');
   const input = page.getByRole('combobox', { name: 'XPath' }).filter({ visible: true });
   await input.fill('//li[@class="book"]/text()');

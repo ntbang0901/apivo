@@ -578,8 +578,8 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
     element.scrollTop = element.scrollHeight / 2;
   });
   const top = list.getByRole('option').nth(12);
-  // Vừa cuộn tới thì dòng còn trống cho tới khi nội dung của nó về.
-  await expect(top).toHaveText(/\S/);
+  // Đợi đúng dòng ở giữa: ngay sau khi cuộn, danh sách còn là những dòng cuối.
+  await expect(top).toHaveText(/tin [67]\d{4}/);
   const kept = await top.textContent();
   await composer(page).click();
   await page.keyboard.type('thêm một tin');
