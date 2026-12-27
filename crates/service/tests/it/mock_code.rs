@@ -336,6 +336,26 @@ async fn a_secret_kept_in_state_is_masked_on_screen_and_stays_real_for_the_code(
     let kept = http(port, "GET", &format!("/orders/{id}"), &[], "").await.1;
     assert!(kept.contains(SECRET), "{kept} {state}");
 
+    // Khóa chứa bí mật chỉ hiện dấu che, bấm sửa hay xóa dòng đó vẫn phải trúng đúng khóa.
+    let set = |key: String, value: Value| json!({ "mock": mock, "session": "", "key": key, "value": value });
+    let key = |name: &str| format!("khach-{name}");
+    let only = json!({ "mock": mock, "session": "", "key": key("****") });
+    shop.bench
+        .call("mock.setState", set(key(SECRET), json!(1)))
+        .await;
+    shop.bench
+        .call("mock.setState", set(key("****"), json!(2)))
+        .await;
+    let read = || async {
+        shop.bench
+            .call("mock.states", json!({ "mock": mock }))
+            .await["values"]
+            .clone()
+    };
+    assert_eq!(read().await[key("****")], 2);
+    shop.bench.call("mock.setState", only).await;
+    assert_eq!(read().await.get(key("****")), None);
+
     let home = shop.bench.root().join("mocks/don-hang");
     fs::create_dir_all(home.join("data")).unwrap();
     fs::write(home.join("data/mon.csv"), "ten\nphở\n").unwrap();

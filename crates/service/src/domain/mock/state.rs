@@ -200,6 +200,25 @@ fn save_kept(ctx: &Ctx, mock: &str, all: &Sessions) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Tên thật của một khóa hay phiên đang hiện dạng đã che.
+fn real_name<'a>(
+    names: impl Iterator<Item = &'a String>,
+    shown: String,
+    mask: &Hidden,
+) -> Result<String, ApiError> {
+    if !shown.contains(MASK) {
+        return Ok(shown);
+    }
+    let mut same = names.filter(|name| mask.body(name) == shown);
+    match (same.next(), same.next()) {
+        (Some(_), Some(_)) => Err(ApiError::refused(format!(
+            "có nhiều tên cùng hiện là {shown} vì chứa bí mật đang được che, chưa rõ là tên nào"
+        ))),
+        (Some(name), None) => Ok(name.clone()),
+        (None, _) => Ok(shown),
+    }
+}
+
 pub(super) async fn set_state(ctx: Ctx, params: SetMockState) -> Result<(), ApiError> {
     ctx.blocking(move |ctx| {
         // Lưu lại đúng chữ đang hiện thì giữ giá trị thật, không ghi đè bằng phần đã che.
@@ -218,6 +237,14 @@ pub(super) async fn set_state(ctx: Ctx, params: SetMockState) -> Result<(), ApiE
             )));
         }
         let (mut all, live) = current(ctx, &params.mock)?;
+        let mut params = params;
+        if let (Some(_), Some(mask)) = (&live, ctx.app.mocks().mask(&ctx.space()?.id, &params.mock))
+        {
+            params.session = real_name(all.keys(), params.session, &mask)?;
+            if let Some(values) = all.get(&params.session) {
+                params.key = real_name(values.keys(), params.key, &mask)?;
+            }
+        }
         let method = if params.value.is_some() {
             "set"
         } else {
