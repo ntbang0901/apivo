@@ -14,65 +14,119 @@ pub struct Event {
 }
 
 pub fn parse(text: &str) -> Vec<Event> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut events = vec![];
-    let mut now = Event::default();
-    let mut lines = 0;
-    for line in lines_of(text) {
-        if line.is_empty() {
-            finish(&mut events, &mut now, &mut lines);
-            continue;
+    let mut reader = Reader::default();
+    reader.push(text);
+    reader.finish();
+    reader.events
+}
+
+/// Đọc dần, cho luồng còn đang về.
+#[derive(Debug, Default)]
+pub struct Reader {
+    events: Vec<Event>,
+    now: Event,
+    data_lines: usize,
+    /// Dòng chưa thấy dấu xuống dòng.
+    line: String,
+    started: bool,
+    /// Đoạn trước kết thúc bằng `\r`, nên `\n` đứng đầu đoạn sau không phải một dòng nữa.
+    after_return: bool,
+}
+
+impl Reader {
+    /// Những sự kiện đã trọn.
+    pub fn events(&self) -> &[Event] {
+        &self.events
+    }
+
+    pub fn push(&mut self, mut text: &str) {
+        if text.is_empty() {
+            return;
         }
-        let (field, value) = line.split_once(':').unwrap_or((line, ""));
+        if !std::mem::replace(&mut self.started, true) {
+            text = text.strip_prefix('\u{feff}').unwrap_or(text);
+        }
+        if std::mem::take(&mut self.after_return) {
+            text = text.strip_prefix('\n').unwrap_or(text);
+        }
+        while let Some(end) = text.find(['\r', '\n']) {
+            self.line.push_str(&text[..end]);
+            let returned = text.as_bytes()[end] == b'\r';
+            text = &text[end + 1..];
+            if returned {
+                match text.strip_prefix('\n') {
+                    Some(rest) => text = rest,
+                    None => self.after_return = text.is_empty(),
+                }
+            }
+            self.take_line();
+        }
+        self.line.push_str(text);
+    }
+
+    /// Hết luồng. Sự kiện còn dở được giữ lại và đánh dấu `cut`.
+    pub fn finish(&mut self) {
+        if !self.line.is_empty() {
+            self.take_line();
+        }
+        if self.data_lines > 0 {
+            self.now.cut = true;
+            self.end_event();
+        }
+    }
+
+    fn take_line(&mut self) {
+        let line = std::mem::take(&mut self.line);
+        if line.is_empty() {
+            self.end_event();
+            return;
+        }
+        let (field, value) = line.split_once(':').unwrap_or((&line, ""));
         let value = value.strip_prefix(' ').unwrap_or(value);
         match field {
-            "event" => now.kind = value.to_owned(),
+            "event" => self.now.kind = value.to_owned(),
             "data" => {
-                if lines > 0 {
-                    now.data.push('\n');
+                if self.data_lines > 0 {
+                    self.now.data.push('\n');
                 }
-                now.data.push_str(value);
-                lines += 1;
+                self.now.data.push_str(value);
+                self.data_lines += 1;
             }
-            "id" if !value.contains('\0') => now.id = value.to_owned(),
-            "retry" => now.retry = value.parse().ok(),
+            "id" if !value.contains('\0') => self.now.id = value.to_owned(),
+            "retry" => self.now.retry = value.parse().ok(),
             _ => {}
         }
     }
-    if lines > 0 {
-        now.cut = true;
-        finish(&mut events, &mut now, &mut lines);
-    }
-    events
-}
 
-fn finish(events: &mut Vec<Event>, now: &mut Event, lines: &mut usize) {
-    let id = now.id.clone();
-    let mut event = std::mem::take(now);
-    now.id = id;
-    if std::mem::take(lines) == 0 {
-        return;
-    }
-    if event.kind.is_empty() {
-        event.kind = "message".into();
-    }
-    events.push(event);
-}
-
-/// Dòng kết thúc bằng `\r\n`, `\n` hoặc `\r`. Phần sau dấu xuống dòng cuối không phải là một dòng.
-fn lines_of(text: &str) -> impl Iterator<Item = &str> {
-    let mut rest = text;
-    std::iter::from_fn(move || {
-        if rest.is_empty() {
-            return None;
+    fn end_event(&mut self) {
+        let id = self.now.id.clone();
+        let mut event = std::mem::take(&mut self.now);
+        self.now.id = id;
+        if std::mem::take(&mut self.data_lines) == 0 {
+            return;
         }
-        let end = rest.find(['\r', '\n']).unwrap_or(rest.len());
-        let line = &rest[..end];
-        rest = &rest[end..];
-        rest = rest
-            .strip_prefix("\r\n")
-            .or_else(|| rest.strip_prefix(['\r', '\n']))
-            .unwrap_or(rest);
-        Some(line)
-    })
+        if event.kind.is_empty() {
+            event.kind = "message".into();
+        }
+        self.events.push(event);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reading_piece_by_piece_gives_what_reading_at_once_gives() {
+        let text =
+            "\u{feff}event: a\r\ndata: một\r\n\r\nid: 7\rdata: hai\rdata: ba\r\rretry: 5\ndata: dở";
+        for cut in (0..=text.len()).filter(|cut| text.is_char_boundary(*cut)) {
+            let mut reader = Reader::default();
+            reader.push(&text[..cut]);
+            reader.push(&text[cut..]);
+            reader.finish();
+            assert_eq!(reader.events(), parse(text), "cắt ở byte {cut}");
+        }
+        assert_eq!(parse(text).len(), 3);
+    }
 }

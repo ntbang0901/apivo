@@ -1,4 +1,4 @@
-use s1post_store::{Doc, EnvironmentDoc, RequestDoc, Tree, VariableDoc};
+use s1post_store::{Doc, EnvironmentDoc, HeaderPreset, RequestDoc, Tree, VariableDoc};
 
 /// Khóa trong `extra` của môi trường giữ ID cũ của nó. Nơi đặt vào workspace lấy ra để nối lại những
 /// chỗ nhắc tới môi trường, rồi bỏ đi.
@@ -18,6 +18,7 @@ pub struct Bundle {
     /// `extends` nhắc tới môi trường khác bằng tên, hoặc bằng ID cũ của nó.
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,
+    pub header_presets: Vec<HeaderPreset>,
     pub notes: Vec<Note>,
     /// Chỗ đứng ghi trong file của s1post, để những file nhập cùng lúc giữ thứ tự cũ.
     pub order: Option<i64>,

@@ -8,6 +8,7 @@ mod group;
 mod grpc;
 mod link;
 mod mock;
+mod preset;
 mod request;
 mod run;
 mod settings;
@@ -30,12 +31,13 @@ pub use group::{CollectionDoc, FolderDoc};
 pub use grpc::{GroupGrpc, GrpcDefinition, GrpcDoc, GrpcMessage, GrpcOptions};
 pub use link::{LinkDoc, LinkPart};
 pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario};
+pub use preset::HeaderPreset;
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
 pub use run::{
     RunBeyond, RunBodies, RunConfig, RunCookies, RunMock, RunRows, RunStop, picked_by_tags,
 };
 pub use s1post_inspect::payload::PayloadKind;
-pub use settings::{HttpChoice, SendSettings, UrlRules};
+pub use settings::{HttpChoice, ProxyChoice, SendSettings, UrlRules};
 pub use socket::{SavedMessage, SocketConnection, SocketMessage, WebSocketDoc};
 
 /// Một phần tử của workspace.

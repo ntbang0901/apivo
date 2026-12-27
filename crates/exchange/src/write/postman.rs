@@ -56,6 +56,10 @@ impl Writer for Collections {
 
 /// Postman giữ cả chữ của những kiểu body không chọn, trừ GraphQL.
 fn holds(doc: &Doc, pointer: &str) -> bool {
+    // Proxy riêng không được ghi ra.
+    if pointer.starts_with("/settings/proxy/") {
+        return false;
+    }
     let doc = match doc {
         Doc::Request(doc) => doc,
         Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Mock(_) => return false,

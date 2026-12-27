@@ -83,18 +83,24 @@ function AutomaticHeaders({ id }: { id: string }) {
   const isSocket = preview.headers.some(({ name }) => name.toLowerCase() === 'sec-websocket-key');
   const handshake = (name: string) => (isSocket ? HANDSHAKE[name.toLowerCase()] : undefined);
   const sent = preview.headers.filter(({ auto, name }) => auto && !given.has(name.toLowerCase()));
+  const replacing = new Set(sent.filter(({ replaces }) => replaces).map(({ name }) => name));
   const off = hidden.filter((name) => !sent.some((one) => one.name.toLowerCase() === name));
   if (!sent.length && !off.length) return null;
   const row = (
-    { name, ...rest }: Pick<PreviewHeader, 'name' | 'value' | 'secret'>,
+    { name, value, secret }: Pick<PreviewHeader, 'name' | 'value' | 'secret'>,
     on: boolean,
   ) => (
     <ReadRow
       key={name}
       name={name}
-      {...rest}
+      value={value}
+      secret={secret}
       dim={!on}
-      note={(handshake(name) ?? WHY[name.toLowerCase()])?.()}
+      note={
+        replacing.has(name)
+          ? t('Đi thay cho dòng bạn gõ ở bảng trên')
+          : (handshake(name) ?? WHY[name.toLowerCase()])?.()
+      }
       {...(!handshake(name) && {
         toggle: {
           checked: on,

@@ -15,6 +15,23 @@ pub enum HttpChoice {
     Auto,
 }
 
+/// Proxy riêng của một collection hoặc folder. Tên đăng nhập và mật khẩu nên là `{{biến}}`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "mode", rename_all = "camelCase")]
+pub enum ProxyChoice {
+    /// Đi thẳng.
+    Direct,
+    Custom {
+        url: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        username: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        password: Option<String>,
+    },
+}
+
 /// Bộ xử lý URL của Postman mà request được gửi theo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +76,10 @@ pub struct SendSettings {
     pub server_cipher_order: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]
     pub timeout_ms: Option<u32>,
+    /// `None` là theo cấp trên, rồi tới proxy của app.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub proxy: Option<ProxyChoice>,
     /// `TLSv1`, `TLSv1_1`, `TLSv1_2`, `TLSv1_3`.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub disabled_tls: Vec<String>,

@@ -9,6 +9,7 @@ import { Spinner } from '@/ui/Spinner';
 import { Fields } from './Fields';
 import { Notes, Nothing } from './Notes';
 import { openRow } from './open';
+import { PresetResults } from './PresetResults';
 import { Results } from './Results';
 import { replaceAll, useIsReplacing } from './replace';
 import { countChosen, rowsOf } from './rows';
@@ -110,10 +111,11 @@ export function SearchView() {
       }
     >
       <Notes />
+      <PresetResults found={result?.presets ?? []} />
       {rows.length > 0 ? (
         <Results rows={rows} cursor={cursor} onCursor={setCursor} onKeyDown={walk} />
       ) : (
-        <Nothing />
+        !result?.presets.length && <Nothing />
       )}
     </SidebarFrame>
   );

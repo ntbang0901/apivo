@@ -11,7 +11,15 @@ const file = (some: Partial<ImportFile>): ImportFile => ({
   error: null,
   options: [],
   chosen: {},
-  counts: { collections: 0, folders: 0, requests: 0, examples: 0, environments: 0, variables: 0 },
+  counts: {
+    collections: 0,
+    folders: 0,
+    requests: 0,
+    examples: 0,
+    environments: 0,
+    variables: 0,
+    headerPresets: 0,
+  },
   collections: [],
   requests: [],
   environments: [],
@@ -105,12 +113,18 @@ test('gửi đi thì bỏ file không chọn và dòng biến không có tên', 
 
 test('nhập một thứ thì lời báo gọi tên nó', () => {
   const item = (name: string) => ({ id: name, kind: 'collection' as const, name });
-  expect(describeDone({ items: [item('Đơn 😀')], globals: 0, notes: [], unlisted: 0 })).toBe(
-    '“Đơn 😀”',
-  );
-  expect(describeDone({ items: [item('A'), item('B')], globals: 1, notes: [], unlisted: 0 })).toBe(
-    '2 collection, 1 biến toàn cục',
-  );
+  expect(
+    describeDone({ items: [item('Đơn 😀')], globals: 0, headerPresets: 0, notes: [], unlisted: 0 }),
+  ).toBe('“Đơn 😀”');
+  expect(
+    describeDone({
+      items: [item('A'), item('B')],
+      globals: 1,
+      headerPresets: 0,
+      notes: [],
+      unlisted: 0,
+    }),
+  ).toBe('2 collection, 1 biến toàn cục');
 });
 
 test('lời báo đếm WebSocket cùng với request', () => {
@@ -119,5 +133,7 @@ test('lời báo đếm WebSocket cùng với request', () => {
     kind,
     name: `${at}`,
   }));
-  expect(describeDone({ items, globals: 0, notes: [], unlisted: 0 })).toBe('3 request');
+  expect(describeDone({ items, globals: 0, headerPresets: 0, notes: [], unlisted: 0 })).toBe(
+    '3 request',
+  );
 });

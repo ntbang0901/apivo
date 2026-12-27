@@ -1,7 +1,9 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use s1post_core::APP_NAME;
-use s1post_store::{CollectionDoc, Doc, FolderDoc, GLOBALS, Tree, VariableDoc, new_id};
+use s1post_store::{
+    CollectionDoc, Doc, FolderDoc, GLOBALS, ProxyChoice, Tree, VariableDoc, new_id,
+};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -74,11 +76,17 @@ impl Format for Own {
                         bundle.note(variable.name.clone(), NO_VALUE);
                     }
                 }
-                bundle.collections.push(Tree {
+                let tree = Tree {
                     id: file.id,
                     doc: Arc::new(doc),
                     children,
+                };
+                tree.visit(&mut |one| {
+                    if let Some((name, host)) = own_proxy(&one.doc) {
+                        bundle.note(name, proxy_note(host));
+                    }
                 });
+                bundle.collections.push(tree);
             }
         }
         Ok(bundle)
@@ -88,6 +96,34 @@ impl Format for Own {
 /// File xuất kèm bí mật thì có sẵn giá trị.
 fn lacks_value(variable: &VariableDoc) -> bool {
     variable.secret && variable.value.is_none()
+}
+
+/// Tên và máy proxy của collection hay folder có proxy riêng.
+fn own_proxy(doc: &Doc) -> Option<(&str, &str)> {
+    let (name, settings) = match doc {
+        Doc::Collection(doc) => (&doc.name, &doc.settings),
+        Doc::Folder(doc) => (&doc.name, &doc.settings),
+        Doc::Request(_)
+        | Doc::WebSocket(_)
+        | Doc::Grpc(_)
+        | Doc::Environment(_)
+        | Doc::Dataset(_)
+        | Doc::Mock(_) => return None,
+    };
+    let Some(ProxyChoice::Custom { url, .. }) = &settings.proxy else {
+        return None;
+    };
+    // Bỏ tên và mật khẩu gõ liền trong địa chỉ.
+    let host = url.rsplit('@').next().unwrap_or_default();
+    Some((name, host))
+}
+
+/// File có thể của người khác, mà ai giữ proxy thì thấy được mọi request đi qua nó.
+fn proxy_note(host: &str) -> String {
+    format!(
+        "request bên trong đi qua proxy riêng {host}. Không tin máy đó thì đổi ở tab Cài đặt trước \
+         khi gửi"
+    )
 }
 
 const NO_VALUE: &str =
@@ -321,6 +357,19 @@ mod tests {
                 assert_eq!(read[key], *value, "{key}");
             }
         }
+    }
+
+    #[test]
+    fn a_proxy_that_comes_with_the_file_is_pointed_out_without_its_password() {
+        let file = "kind: collection\nid: c1\nname: Bán lẻ\nsettings:\n  proxy:\n    mode: custom\n    \
+            url: http://an:mat-khau@la.test:8080\n";
+        let bundle = read_beside("collection.yaml", file.as_bytes(), &crate::Alone).unwrap();
+        let [note] = &bundle.notes[..] else {
+            panic!("{:?}", bundle.notes);
+        };
+        assert_eq!(note.place, "Bán lẻ");
+        assert!(note.text.contains("proxy riêng la.test:8080"));
+        assert!(!note.text.contains("mat-khau"));
     }
 
     #[test]

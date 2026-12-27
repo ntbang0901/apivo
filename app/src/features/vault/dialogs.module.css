@@ -60,28 +60,6 @@
   justify-content: flex-end;
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 14px;
-  margin: 0;
-}
-
-.facts dt {
-  color: var(--text-3);
-}
-
-.facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.facts ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .preview {
   max-height: 240px;
   overflow: auto;
@@ -122,10 +100,4 @@
   white-space: nowrap;
   color: var(--text-3);
   font-size: var(--text-sm);
-}
-
-.script {
-  max-height: 260px;
-  margin-top: 6px;
-  overflow: auto;
 }

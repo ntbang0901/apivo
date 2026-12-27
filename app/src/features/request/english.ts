@@ -61,6 +61,7 @@ export const english: Dictionary = {
   'vừa xong': 'just now',
   'Chưa gửi được': "Couldn't send",
   'Chưa hủy được': "Couldn't cancel",
+  'Dừng nhận': 'Stop receiving',
   Gửi: 'Send',
   'Gửi rồi lưu response thành file…': 'Send and save the response to a file…',
   'Cách gửi khác': 'Other ways to send',
@@ -154,5 +155,6 @@ export const english: Dictionary = {
     'Still here: {parts}. The other parts are empty.',
   'Request này không có phần nào viết riêng, nên đang trống.':
     'Nothing was written here, so this request is empty.',
+  'Đi thay cho dòng bạn gõ ở bảng trên': 'Sent instead of the row you typed above',
   'Dán địa chỉ hoặc lệnh curl': 'Paste an address or a curl command',
 };

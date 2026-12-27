@@ -10,6 +10,7 @@ import { openDialog } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
 import { showSpot } from '../actions';
 import { ReasonDialog, VaultDialog, type VaultTarget } from '../dialogs';
+import { isInPreset, openPresetWith } from '../presets';
 import { placesOf, readReport, useScanPage } from './state';
 
 const currentWorkspace = () => useSession.getState().workspace?.id;
@@ -46,7 +47,7 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
   useScanPage.setState({ isKeeping: true });
   await attempt(t('Chưa cất được'), async () => {
     const places = await placesOfAll(values);
-    // Chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.
+    // Mẫu header, chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.
     const readable = places.filter(({ pointer }) => pointer !== '');
     const work = () => moveAll(readable, target);
     const result = await (target.kind === 'vault' ? withVault(work) : work());
@@ -55,10 +56,14 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
     const { done, failed } = result;
     if (done.length) announce(done);
     if (failed.length) toastError(t('Chưa cất được'), failed.join('\n'));
-    const broken = places.length - readable.length;
+    // Mẫu header còn giữ giá trị thì lời báo đã cất đã nói tới.
+    const told = new Set(done.flatMap(({ moved }) => moved.left.map(({ item }) => item)));
+    const broken = places.filter(({ pointer, item }) => !pointer && !told.has(item)).length;
     if (broken) {
       toast(
-        t('{count} chỗ nằm trong chú thích hoặc file đang hỏng, hãy sửa tay', { count: broken }),
+        t('{count} chỗ nằm trong mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay', {
+          count: broken,
+        }),
         {
           kind: 'warn',
         },
@@ -100,6 +105,7 @@ export async function markValues(values: ScanValue[], status: ScanStatus): Promi
 
 export async function openFound(place: ScanPlace): Promise<void> {
   if (place.workspace !== currentWorkspace() && !(await openWorkspace(place.root))) return;
-  if (place.pointer) await showSpot(place);
+  if (isInPreset(place)) await openPresetWith(place.field, place.name);
+  else if (place.pointer) await showSpot(place);
   else openItem(place.item);
 }

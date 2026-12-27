@@ -8,6 +8,7 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { Checkbox } from '@/ui/Toggle';
 import { toastError } from '@/ui/toast';
 import { kindOfSecret, placeOfSecret } from '../describe';
+import { isInPreset, isManifest } from '../presets';
 import { keepValues, markValues, openFound, vaultValue } from './handle';
 import { confidenceName, needsAction, statusName } from './rows';
 import styles from './ScanTab.module.css';
@@ -148,6 +149,16 @@ function Seen({ value }: { value: ScanValue }) {
   );
 }
 
+function nameOf(place: ScanPlace): string {
+  if (isInPreset(place)) return t('Mẫu header “{name}”', { name: place.name });
+  return place.name || (isManifest(place) ? place.item : t('File đang hỏng'));
+}
+
+function partOf(place: ScanPlace): string {
+  if (isInPreset(place)) return t('Header {name}', { name: place.field });
+  return place.pointer ? placeOfSecret(place) : t('Chú thích trong file');
+}
+
 function Places({ places }: { places: ScanPlace[] }) {
   return (
     <ul className={styles.places}>
@@ -155,22 +166,20 @@ function Places({ places }: { places: ScanPlace[] }) {
         <li key={`${place.workspace} ${place.item} ${place.pointer} ${place.from}`}>
           <span className={styles.place}>
             <span className={styles.where}>{place.workspaceName}</span>
-            <span>{place.name || t('File đang hỏng')}</span>
-            {place.name && (
-              <span className={styles.where}>
-                {place.pointer ? placeOfSecret(place) : t('Chú thích trong file')}
-              </span>
-            )}
+            <span>{nameOf(place)}</span>
+            {place.name && <span className={styles.where}>{partOf(place)}</span>}
             {place.ignored && <span className={styles.where}>{t('đã bỏ qua')}</span>}
           </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={t('Mở {name}', { name: place.name })}
-            onClick={() => void openFound(place)}
-          >
-            {t('Mở')}
-          </Button>
+          {(!isManifest(place) || isInPreset(place)) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={t('Mở {name}', { name: place.name })}
+              onClick={() => void openFound(place)}
+            >
+              {t('Mở')}
+            </Button>
+          )}
         </li>
       ))}
     </ul>

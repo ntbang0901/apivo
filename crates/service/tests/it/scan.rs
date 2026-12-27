@@ -4,6 +4,7 @@ use crate::support::{Bench, request};
 
 mod corners;
 mod kinds;
+mod presets;
 
 /// Khóa giả được ghép lúc chạy, vì bộ quét của máy chặn khóa viết thẳng trong mã nguồn.
 fn key() -> String {

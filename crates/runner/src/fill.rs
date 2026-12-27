@@ -26,7 +26,7 @@ pub struct FilledDoc {
 
 /// Những mục trong két đã đưa giá trị vào, để không gửi chúng tới máy không được phép.
 #[derive(Default)]
-pub struct Items(Vec<VaultSecret>);
+pub struct Items(pub(crate) Vec<VaultSecret>);
 
 impl Items {
     pub(crate) fn new(items: Vec<VaultSecret>) -> Self {

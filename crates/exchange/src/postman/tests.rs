@@ -301,7 +301,14 @@ fn a_data_dump_brings_everything_and_reports_the_rest() {
             "version": 1,
             "collections": [small(), first_generation(), { "name": "Hỏng" }],
             "environments": [{ "name": "E", "values": [] }],
-            "headerPresets": [{ "id": "h", "name": "Bộ chung", "headers": [] }],
+            "headerPresets": [
+                { "id": "h", "name": "Bộ chung", "headers": [] },
+                { "id": "k", "name": "Đăng nhập", "headers": [
+                    { "key": "Authorization", "value": "Bearer ghi-thang", "enabled": true },
+                    { "key": "X-Kênh", "value": "web", "description": "kênh", "enabled": false },
+                    { "key": "", "value": "" },
+                ] },
+            ],
             "globals": [{ "key": "g", "value": "1", "enabled": true }],
         }),
     );
@@ -313,7 +320,23 @@ fn a_data_dump_brings_everything_and_reports_the_rest() {
     assert_eq!(names, ["Cửa hàng 😀", "Đời đầu"]);
     assert_eq!((bundle.environments.len(), bundle.globals.len()), (1, 1));
     let places: Vec<&str> = notes(&bundle).iter().map(|(place, _)| *place).collect();
-    assert_eq!(places, ["Hỏng", "Bộ chung"]);
+    assert_eq!(places, ["Hỏng", "Bộ chung", "Đăng nhập"]);
+    let [preset] = &bundle.header_presets[..] else {
+        panic!("{:?}", bundle.header_presets);
+    };
+    assert_eq!(preset.name, "Đăng nhập");
+    let rows: Vec<_> = preset
+        .headers
+        .iter()
+        .map(|row| (row.name.as_str(), row.value.as_deref(), row.enabled))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("Authorization", Some("Bearer ghi-thang"), true),
+            ("X-Kênh", Some("web"), false),
+        ]
+    );
 }
 
 /// Môi trường trong cùng file đè lên biến của collection, nên token dán sẵn không được trùng tên với nó.

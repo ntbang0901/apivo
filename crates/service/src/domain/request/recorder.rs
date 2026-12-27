@@ -8,7 +8,8 @@ use std::{
 
 use s1post_core::{Scopes, Variable, value_to_text};
 use s1post_runner::{
-    Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Redactor, Reveal, TestReport,
+    Delivery, Event, Follower, ItemInfo, ItemOutcome, ItemReport, Listener, Redactor, Reveal,
+    TestReport,
 };
 use s1post_script::TestStatus;
 use s1post_store::new_id;
@@ -19,6 +20,7 @@ use super::{
     owner::{self, Owners},
     plan::Plan,
     report::{HopView, ScriptProblem, SendReport, SendState, TestView, VisualizerView},
+    stream::Live,
 };
 use crate::{
     ApiError,
@@ -55,6 +57,8 @@ pub(crate) struct Recorder {
     own: Mutex<Vec<Delivery>>,
     /// Các dòng console đã ghi, kèm sự kiện gốc để che lại khi biết thêm bí mật.
     written: Mutex<VecDeque<(u64, Event)>>,
+    /// Nơi response hiện dần, khi có người đang chờ xem.
+    live: Option<Arc<Live>>,
 }
 
 impl Recorder {
@@ -73,7 +77,13 @@ impl Recorder {
             barred: Mutex::default(),
             own: Mutex::default(),
             written: Mutex::default(),
+            live: None,
         }
+    }
+
+    pub fn following(mut self, live: Arc<Live>) -> Self {
+        self.live = Some(live);
+        self
     }
 
     /// Che thêm những giá trị két mà các lượt trước của cùng một kết nối đã dùng.
@@ -256,6 +266,12 @@ impl Recorder {
 }
 
 impl Listener for Recorder {
+    fn follower(&self) -> Option<Arc<dyn Follower>> {
+        let live = self.live.clone()?;
+        live.veil(self.redactor(), self.vaulted());
+        Some(live)
+    }
+
     fn reveal(&self, found: Reveal<'_>) {
         match found {
             Reveal::Scopes(scopes) => {

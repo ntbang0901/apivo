@@ -24,7 +24,7 @@
 }
 
 .list {
-  flex: 1 1 55%;
+  flex: 1 1 0;
   min-height: 84px;
   overflow: auto;
   outline: none;
@@ -66,6 +66,14 @@
   text-align: right;
 }
 
+.at {
+  flex: none;
+  min-width: 56px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .kind {
   overflow: hidden;
   flex: none;
@@ -94,9 +102,10 @@
 
 .detail {
   display: flex;
-  flex: 1 1 45%;
+  flex: 0 1 auto;
   flex-direction: column;
   min-height: 110px;
+  max-height: 50%;
   border-top: 1px solid var(--border-strong);
 }
 

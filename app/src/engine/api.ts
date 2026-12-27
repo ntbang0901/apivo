@@ -73,7 +73,23 @@ moved: boolean, } | { "type": "trashChanged" } | { "type": "draftChanged", id: s
 /**
  * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
  */
-window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "cloneProgress", job: string, stage: CloneStage, 
+window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "receiving", send: string, 
+/**
+ * Tên của response trong bộ nhớ.
+ */
+id: string, 
+/**
+ * Tăng khi server được hỏi lại, ví dụ Digest: phần đã đọc trước đó bỏ đi.
+ */
+turn: number, status: number, bytes: number, 
+/**
+ * Số sự kiện SSE đã trọn.
+ */
+events: number, 
+/**
+ * Đã nhận xong, lần gửi chỉ còn chạy script sau response.
+ */
+done: boolean, } | { "type": "cloneProgress", job: string, stage: CloneStage, 
 /**
  * Phần trăm của chặng này.
  */
@@ -245,7 +261,7 @@ names: Array<string>,
 /**
  * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
  */
-changed: boolean, };
+changed: boolean, } | { "type": "cookies", owner: string, single: boolean, place: string, source: string, phase: ScriptPhase, request: string, host: string, changed: boolean, };
 
 export type AskAnswer = "once" | "always" | "deny" | { "filled": { [key in string]: string } };
 
@@ -578,6 +594,12 @@ export type ChooseOptions = { id: string, file: string, options: Record<string, 
  */
 export type Clash = { id: string, name: string, };
 
+export type ClientAuthView = { 
+/**
+ * Chứng chỉ đã gửi. `null` khi app không có cái nào khớp địa chỉ.
+ */
+certificate: CertificateView | null, };
+
 /**
  * Chứng chỉ client cho những địa chỉ khớp mẫu.
  */
@@ -891,6 +913,11 @@ export type CookieField = "name" | "value" | "domain" | "path" | "expires" | "te
 
 export type CookieFile = { path: string, };
 
+/**
+ * Một máy mà script của một nơi được đọc cookie không cần hỏi.
+ */
+export type CookieGrantView = { owner: string, name: string, host: string, at: number, };
+
 export type CookieProblem = { field: CookieField, message: string, };
 
 /**
@@ -954,6 +981,13 @@ export type CustomPattern = { id: string, name: string,
  * Phần bí mật là nhóm trong ngoặc đầu tiên, không có nhóm thì là cả chỗ khớp.
  */
 regex: string, enabled: boolean, };
+
+/**
+ * Vì sao phần thân không trọn.
+ */
+export type CutBy = "stopped" | "broken" | "timeout" | "tooLarge";
+
+export type CutView = { by: CutBy, reason: string, };
 
 /**
  * Một file dữ liệu đã chép sang workspace nhận. Bản gốc ở lại khu nháp, như khi xóa một dataset.
@@ -1148,7 +1182,11 @@ export type EditorSettings = {
 /**
  * Trống là font chữ đều nét của hệ điều hành.
  */
-fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, vim: boolean, };
+fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, 
+/**
+ * Gợi ý tên biến và hàm khi gõ `{{`.
+ */
+variableSuggestions: boolean, vim: boolean, };
 
 export type EncodeText = { kind: PayloadKind, text: string, };
 
@@ -1903,6 +1941,11 @@ ignored: boolean,
  */
 secret: boolean, };
 
+/**
+ * Một nhóm header hay dùng, chèn được vào request bất kỳ. Nằm trong `s1post.yaml` để cả nhóm dùng chung.
+ */
+export type HeaderPreset = { id: string, name: string, headers: Array<Field>, };
+
 export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported";
 
 /**
@@ -1991,7 +2034,7 @@ export type IgnoreParams = { items: Array<ScanItem>, places: Array<ScanSpotRef>,
  */
 undo?: boolean, };
 
-export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, };
+export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, headerPresets: number, };
 
 export type ImportDone = { 
 /**
@@ -2001,7 +2044,11 @@ items: Array<ImportedItem>,
 /**
  * Số biến toàn cục đã thêm hoặc sửa.
  */
-globals: number, notes: Array<DoneNote>, 
+globals: number, 
+/**
+ * Số mẫu header đã thêm.
+ */
+headerPresets: number, notes: Array<DoneNote>, 
 /**
  * Số lời chú không nằm trong `notes` vì đã quá nhiều.
  */
@@ -2062,6 +2109,16 @@ export type ImportedSecret = { name: string, hasValue: boolean, domains: Array<s
  * Trong két đã có mục cùng tên.
  */
 taken: boolean, };
+
+export type IncomingView = { turn: number, 
+/**
+ * Mili giây từ lúc gửi tới lúc có header.
+ */
+waited: number, events: number, 
+/**
+ * Phần thân là chữ, đọc được bằng `response.tail`.
+ */
+textual: boolean, response: ResponseView, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
@@ -2638,7 +2695,7 @@ export type NodesParams = { ids: Array<string>, };
  */
 export type Nothing = Record<symbol, never>;
 
-export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "oldUrlRules" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" } | { "code": "protoFiles", names: string, };
+export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "ownProxy" } | { "code": "headerPresets", names: string, } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "oldUrlRules" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" } | { "code": "protoFiles", names: string, };
 
 export type OnTaken = "keep" | "replace";
 
@@ -2839,7 +2896,7 @@ order: number | null, };
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
-export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message" | "text";
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message" | "proxy" | "text";
 
 export type PlainSecret = { item: string, 
 /**
@@ -2882,11 +2939,17 @@ holder: string | null, };
 
 export type Presence = "ready" | "missing" | "broken" | "slow";
 
+export type PresetHit = { preset: HeaderPreset, hits: Array<SearchHit>, };
+
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
  * App tự thêm, người dùng không gõ.
  */
-auto: boolean, };
+auto: boolean, 
+/**
+ * Đi thay cho dòng cùng tên mà người dùng đã gõ.
+ */
+replaces: boolean, };
 
 export type PreviewRunRows = { from: RunRows, 
 /**
@@ -2914,6 +2977,11 @@ needsLogin: boolean, region: string | null,
 cliUntil: number | null, };
 
 export type ProviderView = { authUrl: string | null, tokenUrl: string | null, deviceUrl: string | null, scopes: Array<string>, wantsClientInBody: boolean, };
+
+/**
+ * Proxy riêng của một collection hoặc folder. Tên đăng nhập và mật khẩu nên là `{{biến}}`.
+ */
+export type ProxyChoice = { "mode": "direct" } | { "mode": "custom", url: string, username?: string, password?: string, };
 
 export type ProxyMode = "system" | "custom" | "off";
 
@@ -3001,6 +3069,8 @@ kind?: string,
  */
 filter: string, from: number, count: number, };
 
+export type ReadIncoming = { id: string, };
+
 export type ReadLog = { log: string, filter?: MessageFilter, from: number, count: number, };
 
 export type ReadMessage = { log: string, seq: number, limit?: number, };
@@ -3060,6 +3130,12 @@ sort?: number, descending: boolean,
  */
 filter: string, from: number, count: number, };
 
+export type ReadTail = { id: string, 
+/**
+ * Byte đầu tiên muốn đọc, lấy từ `next` của lần trước.
+ */
+from: number, };
+
 export type ReadTemplate = { id: string, language: TemplateLanguage, };
 
 export type ReadTerminals = { 
@@ -3118,7 +3194,11 @@ owners: Array<[string, string]>,
 /**
  * Biến toàn cục đã thêm vào workspace nhận.
  */
-globals: Array<string>, cookies: Array<CookieSlot>, };
+globals: Array<string>, 
+/**
+ * Mẫu header đã thêm vào workspace nhận.
+ */
+presets: Array<string>, cookies: Array<CookieSlot>, };
 
 export type Reconcile = { id: string, 
 /**
@@ -3198,6 +3278,8 @@ export type RemoveDraft = { id: string, window?: string, };
 
 export type RemoveItems = { ids: Array<string>, };
 
+export type RemovePreset = { id: string, };
+
 export type RemoveTokens = { ids: Array<string>, };
 
 export type RemoveWorkspace = { id: string, 
@@ -3215,6 +3297,8 @@ trash: Array<string>,
  * Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
  */
 detached: number, };
+
+export type RemovedPreset = { preset: HeaderPreset, at: number, };
 
 export type RenameDatasetSource = { doc: DatasetDoc, source: string, name: string, };
 
@@ -3402,7 +3486,11 @@ headerBytes: number, bodyBytes: number,
 /**
  * Vì sao không giải nén được. Lúc đó body là byte thô.
  */
-decodeError: string | null, };
+decodeError: string | null, 
+/**
+ * Có khi body không trọn.
+ */
+cut: CutView | null, };
 
 export type RestoreCookies = { 
 /**
@@ -3471,6 +3559,8 @@ restored: number,
  * ID những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
  */
 changed: Array<string>, };
+
+export type RevokeCookies = { owner: string, host: string, };
 
 export type RevokeGrant = { workspace: string, owner: string, };
 
@@ -3936,6 +4026,16 @@ seq?: number, filter?: MessageFilter, path: string, };
 
 export type SavePattern = { pattern: CustomPattern, };
 
+export type SavePreset = { 
+/**
+ * ID trống là mẫu mới.
+ */
+preset: HeaderPreset, 
+/**
+ * Chỗ đứng của mẫu mới, để đưa lại mẫu vừa xóa vào đúng chỗ cũ.
+ */
+at?: number, };
+
 export type SaveRecoveryCode = { path: string, 
 /**
  * Cả nội dung file, để lời dặn trong đó theo đúng ngôn ngữ đang dùng.
@@ -4174,7 +4274,7 @@ path: string | null, collections: number,
 /**
  * Gồm cả những request chưa lưu đã có gì đó bên trong.
  */
-requests: number, environments: number, datasets: number, sends: number, 
+requests: number, environments: number, datasets: number, headerPresets: number, sends: number, 
 /**
  * Request chưa lưu và chữ sửa dở.
  */
@@ -4287,6 +4387,10 @@ skipped: Array<string>,
  */
 unread: Array<string>, 
 /**
+ * Không tính vào các con số ở trên.
+ */
+presets: Array<PresetHit>, 
+/**
  * Gửi lại khi thay, để chắc rằng đang thay đúng những gì người dùng đã xem.
  */
 stamp: string, };
@@ -4373,6 +4477,10 @@ alwaysSendBody: boolean | null,
  * Chấp nhận response viết sai chuẩn HTTP.
  */
 lenientParsing: boolean | null, serverCipherOrder: boolean | null, timeoutMs: number | null, 
+/**
+ * `None` là theo cấp trên, rồi tới proxy của app.
+ */
+proxy?: ProxyChoice, 
 /**
  * `TLSv1`, `TLSv1_1`, `TLSv1_2`, `TLSv1_3`.
  */
@@ -4705,6 +4813,8 @@ export type States = { app: { [key in string]: JsonValue },
  */
 workspace: { [key in string]: JsonValue }, };
 
+export type Stop = { send: string, };
+
 export type StopParams = { job: string, };
 
 export type StopRun = { run: number, };
@@ -4725,7 +4835,11 @@ retry: number | null,
 /**
  * Kết nối đóng khi sự kiện này chưa gửi xong.
  */
-unfinished: boolean, };
+unfinished: boolean, 
+/**
+ * Về sau header bao nhiêu mili giây. `null` khi không biết.
+ */
+at: number | null, };
 
 export type SuggestUrls = { text: string, limit: number, 
 /**
@@ -4782,6 +4896,12 @@ export type TableRow = {
  * Dòng thứ mấy trong bản gốc, tính từ 0.
  */
 index: number, cells: Array<TableCell>, };
+
+export type Tail = { turn: number, text: string, next: number, 
+/**
+ * Còn chữ chưa đọc.
+ */
+more: boolean, };
 
 export type Take = "skip" | "add" | "replace";
 
@@ -4905,7 +5025,11 @@ export type TlsView = { version: string, cipher: string, alpn: string | null, ve
 /**
  * Chứng chỉ của server đứng đầu.
  */
-certificates: Array<CertificateView>, };
+certificates: Array<CertificateView>, 
+/**
+ * Có khi server hỏi chứng chỉ client.
+ */
+client: ClientAuthView | null, };
 
 export type TokenDetails = { token: TokenView, 
 /**
@@ -5641,12 +5765,14 @@ export interface Api {
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
   'console.save': { params: SaveConsole; result: null };
   'cookies.export': { params: ExportCookies; result: number };
+  'cookies.grants': { params: Nothing; result: Array<CookieGrantView> };
   'cookies.import': { params: CookieFile; result: AddedCookies };
   'cookies.list': { params: Nothing; result: Array<CookieView> };
   'cookies.paste': { params: PasteCookies; result: PastedCookies };
   'cookies.put': { params: PutCookie; result: CookieProblem | null };
   'cookies.remove': { params: RemoveCookies; result: Array<CookieView> };
   'cookies.restore': { params: RestoreCookies; result: null };
+  'cookies.revoke': { params: RevokeCookies; result: null };
   'curl.parse': { params: ParseCurl; result: ParsedCurl };
   'dataset.broken': { params: Nothing; result: Array<DatasetBroken> };
   'dataset.cancel': { params: CancelDatasetJob; result: null };
@@ -5785,6 +5911,9 @@ export interface Api {
   'mock.state': { params: Nothing; result: Array<MockRunning> };
   'mock.stop': { params: MockId; result: null };
   'mock.use': { params: Switch; result: MockRunning };
+  'presets.list': { params: Nothing; result: Array<HeaderPreset> };
+  'presets.remove': { params: RemovePreset; result: RemovedPreset | null };
+  'presets.save': { params: SavePreset; result: Array<HeaderPreset> };
   'problem.fix': { params: FixProblem; result: null };
   'problem.list': { params: Nothing; result: Array<Finding> };
   'request.cancel': { params: CancelSend; result: boolean };
@@ -5793,15 +5922,18 @@ export interface Api {
   'request.retest': { params: RetestParams; result: SendReport };
   'request.saveFile': { params: SaveEmbedded; result: null };
   'request.send': { params: SendParams; result: SendReport };
+  'request.stop': { params: Stop; result: boolean };
   'response.at': { params: ReadValue; result: ValuePlace | null };
   'response.bytes': { params: ReadBytes; result: string };
   'response.event': { params: ReadRow; result: string };
   'response.events': { params: ReadEvents; result: EventPage };
+  'response.incoming': { params: ReadIncoming; result: IncomingView | null };
   'response.part': { params: ReadPart; result: string };
   'response.row': { params: ReadRow; result: Array<string> };
   'response.save': { params: SaveResponse; result: null };
   'response.shape': { params: ReadView; result: { [key in string]: Array<string> } };
   'response.table': { params: ReadTable; result: TablePage | null };
+  'response.tail': { params: ReadTail; result: Tail | null };
   'response.text': { params: ReadResponse; result: ResponseText };
   'response.value': { params: ReadValue; result: string | null };
   'response.view': { params: ReadView; result: ViewInfo };

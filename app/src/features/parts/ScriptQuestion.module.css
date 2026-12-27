@@ -1,0 +1,33 @@
+.answers {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-3);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.script {
+  max-height: 260px;
+  margin-top: 6px;
+  overflow: auto;
+}
+
+.risk {
+  color: var(--text-2);
+}

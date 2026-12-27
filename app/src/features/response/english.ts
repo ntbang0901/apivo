@@ -280,4 +280,17 @@ export const english: Dictionary = {
   'Dùng lại response đang hiện, không gửi lại request. Lệnh pm.sendRequest vẫn gửi thật.':
     'Uses the response shown here without sending the request again. pm.sendRequest calls are still sent.',
   'Điền “{name}” trong két': 'Fill in “{name}” in the vault',
+  'Đang chạy script': 'Running scripts',
+  'Đang nhận': 'Receiving',
+  'Đang nhận {size}': 'Receiving {size}',
+  'Nội dung loại này hiện khi đã nhận xong.':
+    'This kind of content shows once it has arrived in full.',
+  'Chờ tới lúc có header': 'Time until the headers',
+  'Body đang nhận': 'Body being received',
+  'Chưa có sự kiện nào': 'No events yet',
+  'Sự kiện hiện ở đây ngay khi server gửi.': 'Events show here as soon as the server sends them.',
+  'Về sau header chừng này': 'Arrived this long after the headers',
+  'Bạn đã dừng nhận ở {size}. Phần sau đó không có trong response này.':
+    'You stopped at {size}. Anything after that is not in this response.',
+  'Chỉ nhận được {size} rồi dừng: {reason}': 'Only {size} arrived before it stopped: {reason}',
 };

@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fmt, sync::Arc};
 use async_trait::async_trait;
 use s1post_local::{Key, VaultItem, vault_name};
 use s1post_model::{Collection, Event, Node};
-use s1post_runner::{MASK, Vault, VaultAsker, VaultSecret};
+use s1post_runner::{MASK, ScriptAsker, Vault, VaultSecret};
 use s1post_script::VaultCall;
 use tokio::sync::Mutex;
 
@@ -82,7 +82,7 @@ impl RunVault {
 
     async fn permit(
         &self,
-        asker: &VaultAsker,
+        asker: &ScriptAsker,
         action: VaultAction,
         name: &str,
     ) -> Result<(), String> {
@@ -184,7 +184,7 @@ impl Vault for RunVault {
 
     async fn script(
         &self,
-        asker: &VaultAsker,
+        asker: &ScriptAsker,
         call: VaultCall,
     ) -> Result<Option<VaultSecret>, String> {
         let (action, name) = match &call {
@@ -238,7 +238,7 @@ impl Vault for QuietVault {
         }
     }
 
-    async fn script(&self, _: &VaultAsker, _: VaultCall) -> Result<Option<VaultSecret>, String> {
+    async fn script(&self, _: &ScriptAsker, _: VaultCall) -> Result<Option<VaultSecret>, String> {
         Err("đang xem trước nên script không dùng được két".into())
     }
 }
@@ -262,7 +262,8 @@ fn open(ctx: &Ctx, key: &Key, item: &VaultItem) -> Result<Option<VaultSecret>, S
         .transpose()
 }
 
-fn scripts_in(collection: &Collection) -> Vec<String> {
+/// Mọi script có nội dung của collection.
+pub(crate) fn scripts_in(collection: &Collection) -> Vec<String> {
     fn add(events: &[Event], found: &mut Vec<String>) {
         let written = events
             .iter()

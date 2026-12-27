@@ -204,6 +204,8 @@ pub struct EditorSettings {
     pub line_numbers: bool,
     pub close_brackets: bool,
     pub close_quotes: bool,
+    /// Gợi ý tên biến và hàm khi gõ `{{`.
+    pub variable_suggestions: bool,
     pub vim: bool,
 }
 
@@ -218,6 +220,7 @@ impl Default for EditorSettings {
             line_numbers: true,
             close_brackets: true,
             close_quotes: true,
+            variable_suggestions: true,
             vim: false,
         }
     }

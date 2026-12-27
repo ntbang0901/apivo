@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import {
   createSecureServer,
@@ -7,8 +6,8 @@ import {
   type ServerHttp2Stream,
 } from 'node:http2';
 import type { AddressInfo } from 'node:net';
-import { join } from 'node:path';
 import fixtures from './grpc/fixtures.json' with { type: 'json' };
+import { selfSigned } from './secure';
 
 /** Một lời gọi server đã nhận. */
 export interface GrpcCall {
@@ -30,7 +29,7 @@ const REFLECTION = /^\/grpc\.reflection\.v1(alpha)?\./;
 /** Server gRPC của `crates/testkit/grpc/api/shop.proto`, chỉ hiểu protobuf đủ cho test. */
 export async function startGrpc({ reflection = true, tlsIn }: Setup = {}) {
   const calls: GrpcCall[] = [];
-  const server = tlsIn ? createSecureServer(selfSigned(tlsIn)) : createServer();
+  const server = tlsIn ? createSecureServer(certified(tlsIn)) : createServer();
   const sessions = new Set<{ destroy(): void }>();
   server.on('session', (session) => sessions.add(session));
   server.on('stream', (stream, headers) => {
@@ -57,15 +56,8 @@ export async function startGrpc({ reflection = true, tlsIn }: Setup = {}) {
   };
 }
 
-function selfSigned(folder: string) {
-  const key = join(folder, 'grpc.key');
-  const cert = join(folder, 'grpc.crt');
-  const options = [
-    ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes'],
-    ['-keyout', key, '-out', cert, '-days', '10'],
-    ['-subj', '/CN=May thu', '-addext', 'subjectAltName=IP:127.0.0.1'],
-  ];
-  execFileSync('openssl', ['req', '-x509', ...options.flat()], { stdio: 'ignore' });
+function certified(folder: string) {
+  const { key, cert } = selfSigned(folder, 'grpc', 'May thu', 10);
   return { key: readFileSync(key), cert: readFileSync(cert) };
 }
 

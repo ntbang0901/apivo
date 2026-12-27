@@ -2,7 +2,7 @@
 
 use s1post_local::Key;
 use s1post_scan::Scanner;
-use s1post_store::Workspace;
+use s1post_store::{HeaderPreset, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -76,10 +76,12 @@ pub(super) async fn keep(ctx: Ctx, params: MoveParams) -> Result<ScanMoved, ApiE
     let work = move |files: &mut Workspace| {
         files.reload()?;
         let sources = sources(files, params.drafts)?;
+        files.reload_manifest()?;
+        let presets = files.manifest().header_presets.clone();
         Ok(run(
             &inside,
             &scanner,
-            sources,
+            (sources, &presets),
             &params.places,
             &params.target,
             key.as_ref(),
@@ -110,7 +112,7 @@ pub(super) async fn keep(ctx: Ctx, params: MoveParams) -> Result<ScanMoved, ApiE
 fn run<'a>(
     ctx: &'a Ctx,
     scanner: &'a Scanner,
-    sources: Vec<Source>,
+    (sources, presets): (Vec<Source>, &[HeaderPreset]),
     places: &[ScanSpotRef],
     target: &MoveTarget,
     key: Option<&Key>,
@@ -127,6 +129,7 @@ fn run<'a>(
     let mut work = Move::new(ctx, scanner, sources)?;
     work.undo.keys = secrets.iter().flat_map(|one| one.keys.clone()).collect();
     for (secret, users) in secrets.iter().zip(&users) {
+        work.leave_in_presets(&secret.value, presets);
         match target {
             MoveTarget::Variable => work.keep_in_variable(secret, users)?,
             MoveTarget::Vault { name, domains } => {

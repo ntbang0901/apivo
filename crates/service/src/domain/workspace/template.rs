@@ -23,24 +23,24 @@ macro_rules! files {
 const PROJECT: &[(&str, &str)] = files!(
     "project":
     "collections/api/collection.yaml",
-    "collections/api/sign-in.yaml",
-    "collections/api/items/list.yaml",
-    "collections/api/items/folder.yaml",
-    "collections/api/items/update.yaml",
-    "collections/api/items/create.yaml",
-    "collections/api/items/get-one.yaml",
-    "collections/api/items/delete.yaml",
     "collections/api/health-check.yaml",
+    "collections/api/items/create.yaml",
+    "collections/api/items/delete.yaml",
+    "collections/api/items/folder.yaml",
+    "collections/api/items/get-one.yaml",
+    "collections/api/items/list.yaml",
+    "collections/api/items/update.yaml",
+    "collections/api/sign-in.yaml",
     "environments/dev.yaml",
     "environments/production.yaml",
     "environments/staging.yaml",
 );
 const TESTING: &[(&str, &str)] = files!(
     "testing":
-    "collections/post-tests/missing-post.yaml",
     "collections/post-tests/collection.yaml",
     "collections/post-tests/create-post.yaml",
     "collections/post-tests/get-post.yaml",
+    "collections/post-tests/missing-post.yaml",
     "data/posts.csv",
     "environments/test-server.yaml",
 );
@@ -80,7 +80,7 @@ impl Template {
     fn environment(self) -> Option<&'static str> {
         match self {
             Self::Project => Some("dev"),
-            Self::Testing => Some("server-thu"),
+            Self::Testing => Some("test-server"),
             Self::Playground => None,
         }
     }
