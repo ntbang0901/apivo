@@ -106,7 +106,7 @@ async fn accept(
             }
         };
         // Ai không phải proxy đã khai thì đóng luôn, không trả lời.
-        if only_proxies && !trusted.contains(&peer.ip()) {
+        if only_proxies && !trusted.contains(&peer.ip().to_canonical()) {
             continue;
         }
         let Ok(permit) = open.clone().try_acquire_owned() else {

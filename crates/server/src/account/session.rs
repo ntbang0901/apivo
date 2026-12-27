@@ -39,19 +39,17 @@ pub async fn touch(app: &Arc<App>, credential: &str, badge: &Badge, ip: IpAddr) 
             .expires_at
             .is_some_and(|until| until - badge.created_at > SHORT_SESSION);
     let session = app.config.session;
-    let expires = match stays {
-        true => {
-            Some((now + session.idle_days * DAY).min(badge.created_at + session.max_days * DAY))
-        }
-        false => badge.expires_at,
-    };
+    // Chỉ phiên giữ đăng nhập được đẩy hạn. Khóa khác giữ nguyên hạn trong kho: hạn trong `badge` đọc từ
+    // trước, ghi lại là hồi sinh một token vừa bị xoay.
+    let expires = stays
+        .then(|| (now + session.idle_days * DAY).min(badge.created_at + session.max_days * DAY));
     let (credential, ip) = (credential.to_owned(), ip.to_string());
     let written = app
         .store
         .writer
         .run(move |tx| {
             tx.db.execute(
-                "UPDATE credential SET used_at = ?2, used_ip = ?3, expires_at = ?4
+                "UPDATE credential SET used_at = ?2, used_ip = ?3, expires_at = coalesce(?4, expires_at)
                  WHERE id = ?1 AND revoked_at IS NULL",
                 params![credential, tx.now, ip, expires],
             )?;
@@ -259,6 +257,7 @@ async fn check_own(call: &Call, password: String) -> Result<String, Trouble> {
         .start(&login, call.ip, app.clock.now())
         .map_err(Trouble::too_many)?;
     if password::verify(password, Some(phc)).await? == password::Checked::Wrong {
+        app.attempts.failed(&login, call.ip, app.clock.now());
         return Err(Trouble::invalid_field("password", "mật khẩu không đúng"));
     }
     app.attempts.succeeded(&login, call.ip);

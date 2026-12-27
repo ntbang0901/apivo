@@ -217,6 +217,17 @@ async fn a_body_over_the_limit_is_told_so_and_the_sender_hears_it() {
 }
 
 #[tokio::test]
+async fn a_stranger_may_not_send_a_large_body_to_a_way_in_without_a_key() {
+    let server = TestServer::start().await;
+    let big = format!("{{\"login\": \"{}\"}}", "x".repeat(100_000));
+    let reply = server
+        .anonymous()
+        .send("POST", "/api/v1/login", big.into_bytes())
+        .await;
+    assert_eq!(reply.status, 413);
+}
+
+#[tokio::test]
 async fn health_hello_and_the_description_of_every_way_in() {
     let server = TestServer::start().await;
     let nobody = server.anonymous();

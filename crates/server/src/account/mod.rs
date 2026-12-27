@@ -172,11 +172,12 @@ pub fn team_of(db: &Connection, account: &str) -> Result<Option<String>, Trouble
     Ok(team.flatten())
 }
 
-/// Tên vài người cấp được quyền trên workspace này: admin của nó, rồi chủ server. Trong workspace đối
-/// tác chỉ kể những người mà người hỏi được biết tên.
+/// Tên vài người cấp được quyền: admin của workspace hay của team đang hỏi (bỏ trống chỗ không liên
+/// quan), rồi chủ server. Trong workspace đối tác chỉ kể những người mà người hỏi được biết tên.
 pub fn who_can_grant(
     access: &Access,
     workspace: &str,
+    team: &str,
     asker: &Caller,
 ) -> Result<Vec<String>, Trouble> {
     let partner = access
@@ -190,11 +191,13 @@ pub fn who_can_grant(
     let mut query = access.db.prepare_cached(
         "SELECT a.id, a.name FROM role_grant g JOIN account a ON a.id = g.holder
          WHERE a.state = 'active'
-           AND ((g.scope = 'workspace' AND g.place = ?1 AND g.role = 'admin') OR g.scope = 'server')
+           AND ((g.scope = 'workspace' AND g.place = ?1 AND g.role = 'admin')
+                OR (g.scope = 'team' AND g.place = ?2 AND g.role IN ('admin', 'teamManager'))
+                OR g.scope = 'server')
          GROUP BY a.id ORDER BY min(g.scope = 'server'), a.name",
     )?;
     let rows: Vec<(String, String)> = query
-        .query_map([workspace], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .query_map([workspace, team], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
     Ok(rows
         .into_iter()

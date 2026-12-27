@@ -74,6 +74,17 @@ impl Attempts {
         Ok(())
     }
 
+    /// Thời gian chờ tính từ lúc biết là sai, không phải từ lúc bắt đầu thử: băm mật khẩu khi máy bận
+    /// có thể lâu hơn cả khoảng chờ.
+    pub fn failed(&self, login: &str, ip: IpAddr, now: i64) {
+        let mut tries = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        for key in [Who::Login(login.into()), Who::Address(ip)] {
+            if let Some(entry) = tries.get_mut(&key) {
+                entry.1 = entry.1.max(now);
+            }
+        }
+    }
+
     pub fn succeeded(&self, login: &str, ip: IpAddr) {
         let mut tries = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         tries.remove(&Who::Login(login.into()));
@@ -160,6 +171,7 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     let found = match found {
         Some(found) if found.open && checked != password::Checked::Wrong => found,
         found => {
+            app.attempts.failed(&login, call.ip, app.clock.now());
             app.denials.note(
                 app.clock.now(),
                 &audit::Refusal {
@@ -173,11 +185,11 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
             return Err(wrong());
         }
     };
+    app.attempts.succeeded(&login, call.ip);
     // Bật và kiểm mã hai lớp thuộc phần đăng nhập sau này; đã bật thì không cho qua bằng mật khẩu.
     if found.second_factor {
         return Err(Trouble::confirm("code"));
     }
-    app.attempts.succeeded(&login, call.ip);
     let rehashed = match checked {
         password::Checked::Stale => Some(password::hash(asked.password).await?),
         _ => None,
@@ -327,8 +339,9 @@ mod tests {
         let attempts = Attempts::default();
         let ip = IpAddr::from([10, 0, 0, 1]);
         for _ in 0..5 {
-            attempts.start("linh", ip, 0).unwrap();
+            attempts.start("linh", ip, -3000).unwrap();
         }
+        attempts.failed("linh", ip, 0);
         assert_eq!(attempts.start("linh", ip, 0), Err(1));
         attempts.start("linh", ip, 1000).unwrap();
         assert_eq!(attempts.start("linh", ip, 1000), Err(2));

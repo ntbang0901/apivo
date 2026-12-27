@@ -320,3 +320,22 @@ async fn the_owner_of_a_team_sets_how_long_new_keys_may_live() {
         200
     );
 }
+
+#[tokio::test]
+async fn using_a_key_never_pushes_its_end_back() {
+    let server = TestServer::start().await;
+    let linh = server.person("linh", Some("editor")).await;
+    let (ci, id) = key(&linh, json!({})).await;
+    // Lần dùng đầu ghi giờ dùng; hạn lúc đó đọc trước khi khóa bị xoay thì không được ghi đè lại.
+    let credential = id.clone();
+    let badge = server
+        .write(move |tx| s1post_server::account::badge(tx.db, &credential))
+        .await;
+    let (status, _) = linh
+        .call("POST", &format!("/keys/{id}/rotate"), json!({}))
+        .await;
+    assert_eq!(status, 200);
+    let ip = std::net::IpAddr::from([127, 0, 0, 1]);
+    s1post_server::account::session::touch(server.app(), &id, &badge, ip).await;
+    assert_eq!(ci.get("/me").await.0, 401);
+}
