@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>apivo: a local-first API client</title>
+<meta name="description" content="A native desktop client for HTTP, gRPC and WebSocket. No account. Requests are files on your disk.">
+<meta property="og:title" content="apivo: a local-first API client">
+<meta property="og:description" content="A native desktop client for HTTP, gRPC and WebSocket. No account. Requests are files on your disk.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ntbang0901.github.io/apivo/">
+<meta property="og:image" content="https://ntbang0901.github.io/apivo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ntbang0901.github.io/apivo/">
+<meta name="theme-color" content="#ff6c37">
+<link rel="icon" href="favicon.png" type="image/png" sizes="any">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="motion.css">
+<noscript><style>.swatches,.demo{display:none}.themes{display:block}.stage h2{max-width:none}</style></noscript>
+<script>if (window.requestAnimationFrame && window.CSS && CSS.supports('height','1svh') && CSS.supports('position','sticky') && CSS.supports('clip-path','polygon(0 0,100% 0,100% 100%)') && document.createElement('canvas').getContext('2d')) document.documentElement.classList.add('enhanced');</script>
+</head>
+<body>
+<a tabindex="0" class="skip" href="#main">Skip to content</a>
+<div class="story">
+  <div class="pin">
+  <div class="backdrop paint" aria-hidden="true"></div>
+<header class="hero">
+  <nav aria-label="Main"><a tabindex="0" class="logo" href="#" aria-label="apivo, back to top"><svg viewBox="0 0 400 108" role="img" aria-label="apivo"><path class="mk" transform="translate(0 5) scale(3)" d="M2.945 6.764 C6.255 4.109 6.982 1.745 9.345 1.745 C10.364 1.745 11.164 2.436 11.855 3.164 C16.622 8.182 28.982 9.491 28.982 14.691 C28.982 17.491 25.273 19.491 21.455 21.782 C17.636 24.073 14.691 25.782 10.727 28.364 C9.2 29.359 7.745 29.891 6.4 29.891 C4.473 29.891 3.018 28.618 3.018 26.691 C3.018 24.218 5.527 22.327 9.527 20.909 C15.636 18.743 22.909 16.109 22.909 14.582 C22.909 13.055 16.545 10.109 10.836 6.909 C9.491 6.155 8.255 5.709 6.945 5.709 C5.636 5.709 4.327 6.218 2.945 6.764 Z"/><g fill="currentColor" transform="translate(112 78)">
+  <path transform="translate(0 0)" d="M 23.898 1 C 18.301 1 13.883 -0.582 10.648 -3.75 C 7.418 -6.918 5.801 -11.066 5.801 -16.199 C 5.801 -21.535 7.633 -25.785 11.301 -28.949 C 14.965 -32.117 20 -33.699 26.398 -33.699 L 39.801 -33.699 L 39.801 -37.602 C 39.801 -43.133 36.566 -45.898 30.102 -45.898 C 27.168 -45.898 24.832 -45.332 23.102 -44.199 C 21.367 -43.066 20.398 -41.465 20.199 -39.398 L 8.199 -39.398 C 8.465 -44.332 10.551 -48.332 14.449 -51.398 C 18.352 -54.465 23.602 -56 30.199 -56 C 37.199 -56 42.633 -54.367 46.5 -51.102 C 50.367 -47.832 52.301 -43.234 52.301 -37.301 L 52.301 0 L 40.102 0 L 40.102 -10.301 C 39.633 -6.766 37.965 -4 35.102 -2 C 32.234 0 28.5 1 23.898 1 Z M 27.898 -9.199 C 31.566 -9.199 34.465 -10.102 36.602 -11.898 C 38.734 -13.699 39.801 -16.102 39.801 -19.102 L 39.801 -25.602 L 27 -25.602 C 24.266 -25.602 22.102 -24.832 20.5 -23.301 C 18.898 -21.766 18.102 -19.801 18.102 -17.398 C 18.102 -14.934 18.949 -12.949 20.648 -11.449 C 22.352 -9.949 24.766 -9.199 27.898 -9.199 Z M 27.898 -9.199 "/>
+  <path transform="translate(56 0)" d="M 7.699 18 L 7.699 -55 L 19.898 -55 L 19.898 -44.898 C 20.898 -48.367 22.699 -51.082 25.301 -53.051 C 27.898 -55.016 31.133 -56 35 -56 C 38.535 -56 41.648 -55.133 44.352 -53.398 C 47.051 -51.668 49.148 -49.215 50.648 -46.051 C 52.148 -42.883 52.898 -39.199 52.898 -35 L 52.898 -20.102 C 52.898 -13.766 51.266 -8.668 48 -4.801 C 44.734 -0.934 40.398 1 35 1 C 31.133 1 27.883 0 25.25 -2 C 22.617 -4 20.801 -6.801 19.801 -10.398 L 20.199 2.602 L 20.199 18 Z M 30.301 -9.801 C 33.5 -9.801 35.984 -10.668 37.75 -12.398 C 39.516 -14.133 40.398 -16.801 40.398 -20.398 L 40.398 -34.602 C 40.398 -38.199 39.516 -40.867 37.75 -42.602 C 35.984 -44.332 33.5 -45.199 30.301 -45.199 C 27.102 -45.199 24.617 -44.234 22.852 -42.301 C 21.082 -40.367 20.199 -37.633 20.199 -34.102 L 20.199 -20.898 C 20.199 -17.367 21.082 -14.633 22.852 -12.699 C 24.617 -10.766 27.102 -9.801 30.301 -9.801 Z M 30.301 -9.801 "/>
+  <path transform="translate(112 0)" d="M 7.602 0 L 7.602 -11.301 L 26.398 -11.301 L 26.398 -43.699 L 9.602 -43.699 L 9.602 -55 L 38.898 -55 L 38.898 -11.301 L 55.801 -11.301 L 55.801 0 Z M 31.801 -64.199 C 29.266 -64.199 27.266 -64.852 25.801 -66.148 C 24.332 -67.449 23.602 -69.199 23.602 -71.398 C 23.602 -73.602 24.332 -75.352 25.801 -76.648 C 27.266 -77.949 29.266 -78.602 31.801 -78.602 C 34.332 -78.602 36.332 -77.949 37.801 -76.648 C 39.266 -75.352 40 -73.602 40 -71.398 C 40 -69.199 39.266 -67.449 37.801 -66.148 C 36.332 -64.852 34.332 -64.199 31.801 -64.199 Z M 31.801 -64.199 "/>
+  <path transform="translate(168 0)" d="M 22.102 0 L 3.602 -55 L 16.699 -55 L 27.301 -21.602 C 27.965 -19.602 28.551 -17.582 29.051 -15.551 C 29.551 -13.516 29.898 -11.766 30.102 -10.301 C 30.367 -11.766 30.715 -13.516 31.148 -15.551 C 31.582 -17.582 32.102 -19.566 32.699 -21.5 L 43.199 -55 L 56.398 -55 L 38 0 Z M 22.102 0 "/>
+  <path transform="translate(224 0)" d="M 30 0.898 C 22.934 0.898 17.332 -1.082 13.199 -5.051 C 9.066 -9.016 7 -14.367 7 -21.102 L 7 -33.898 C 7 -40.699 9.066 -46.066 13.199 -50 C 17.332 -53.934 22.934 -55.898 30 -55.898 C 37.066 -55.898 42.668 -53.934 46.801 -50 C 50.934 -46.066 53 -40.699 53 -33.898 L 53 -21.102 C 53 -14.367 50.934 -9.016 46.801 -5.051 C 42.668 -1.082 37.066 0.898 30 0.898 Z M 30 -10 C 33.332 -10 35.918 -10.918 37.75 -12.75 C 39.582 -14.582 40.5 -17.234 40.5 -20.699 L 40.5 -34.301 C 40.5 -37.766 39.582 -40.418 37.75 -42.25 C 35.918 -44.082 33.332 -45 30 -45 C 26.668 -45 24.082 -44.082 22.25 -42.25 C 20.418 -40.418 19.5 -37.766 19.5 -34.301 L 19.5 -20.699 C 19.5 -17.234 20.418 -14.582 22.25 -12.75 C 24.082 -10.918 26.668 -10 30 -10 Z M 30 -10 "/>
+</g></svg></a><span></span><a tabindex="0" href="#files">Files</a><a tabindex="0" href="#features">Features</a><a tabindex="0" class="get" href="#download">Download</a></nav>
+  <div class="pitch">
+    <div class="intro"><h1>Your API client shouldn’t need an&nbsp;account.</h1>
+    <div class="lead"><p>apivo is a native desktop client for HTTP, gRPC and WebSocket. Requests are files on your disk, secrets stay in a vault on your machine, and it works offline.</p>
+    <p class="go"><a tabindex="0" class="btn" href="#download">Download the beta</a><span>Free. macOS, Windows, Linux.</span></p></div>
+    </div>
+    <div class="origin">    <div class="file">
+      <div class="path"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v9H2zM2 9h16"/></svg>bookshop <i>/</i> collections <i>/</i> cart <i>/</i> <b>get-cart.yaml</b></div>
+      <pre aria-label="Contents of get-cart.yaml"><code><span>kind: <b>request</b></span>
+<span>name: <b>Get cart</b></span>
+<span>method: <strong>GET</strong></span>
+<span>url: <b>"<em>{{shopUrl}}</em>/api/cart"</b></span>
+<span>params:</span>
+<span>- name: <b>page</b></span>
+<span>  value: <b>"<em>{{page}}</em>"</b></span>
+<span>- name: <b>size</b></span>
+<span>  value: <b>"<mark data-size>20</mark>"</b></span>
+<span>auth:</span>
+<span>  type: <b>bearer</b></span>
+<span>  bearer:</span>
+<span>    token: <b>"<em>{{customerToken}}</em>"</b></span></code></pre>
+    </div>
+    </div>
+  </div>
+</header>
+<div class="view">
+  <figure><picture><source media="(orientation:portrait) and (max-width:900px)" srcset="shots/ember-dark-crop-20.webp"><img id="shot" src="shots/ember-dark.webp" width="2040" height="1163" alt="The apivo window with sample data in Ember Dark shows a collection sidebar, a GET request with its query params, a JSON response with status 200, and the same request as a cURL command."></picture></figure>
+</div>
+<canvas id="film" aria-hidden="true" width="0" height="0"></canvas>
+<section class="demo" aria-label="Sample request controls">
+  <div class="controls">
+    <div class="switch" role="group" aria-label="Request view">
+      <button type="button" tabindex="0" aria-pressed="true" data-view="0"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M5 2h6l4 4v12H5zM11 2v5h4M8 11h4m-4 3h3"/></svg>YAML file</button>
+      <div class="rail"><input tabindex="0" type="range" aria-label="Move between the YAML file and the request" min="0" max="100" step="1" value="0" class="scrub"><i aria-hidden="true"></i></div>
+      <button type="button" tabindex="0" aria-pressed="false" data-view="1"><svg aria-hidden="true" class="pen" viewBox="0 0 32 32"><path d="M2.945 6.764 C6.255 4.109 6.982 1.745 9.345 1.745 C10.364 1.745 11.164 2.436 11.855 3.164 C16.622 8.182 28.982 9.491 28.982 14.691 C28.982 17.491 25.273 19.491 21.455 21.782 C17.636 24.073 14.691 25.782 10.727 28.364 C9.2 29.359 7.745 29.891 6.4 29.891 C4.473 29.891 3.018 28.618 3.018 26.691 C3.018 24.218 5.527 22.327 9.527 20.909 C15.636 18.743 22.909 16.109 22.909 14.582 C22.909 13.055 16.545 10.109 10.836 6.909 C9.491 6.155 8.255 5.709 6.945 5.709 C5.636 5.709 4.327 6.218 2.945 6.764 Z"/></svg>apivo</button>
+    </div>
+    <button type="button" tabindex="0" class="replay" aria-label="Replay file to request animation" title="Replay"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg></button>
+  </div>
+  <div class="sample"><span>Sample data</span><div class="sizes" role="group" aria-label="Sample query parameter size">Query size <label><input tabindex="0" type="radio" name="size" value="20" checked><span>20</span></label><label><input tabindex="0" type="radio" name="size" value="50"><span>50</span></label></div></div>
+  <span class="announce" role="status"></span>
+</section>
+</div>
+</div>
+<main id="main" tabindex="-1">
+<section class="stage" aria-labelledby="look">
+  <div class="paint" aria-hidden="true"></div>
+  <div class="themes"><h2 id="look">Twelve themes, two of them high contrast.</h2><div class="swatches" role="radiogroup" aria-labelledby="look"><button type="button" role="radio" aria-checked="true" tabindex="0" data-theme="ember-dark" style="--a:#212121;--b:#2f67cc;--c:#9ddeb9;--d:#ffe083;--l:#303030"><i></i><span>Ember Dark</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="ember-light" style="--a:#ffffff;--b:#2f67cc;--c:#15763e;--d:#7a6200;--l:#ededed"><i></i><span>Ember Light</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="high-contrast-light" style="--a:#ffffff;--b:#9c2c00;--c:#005a26;--d:#574a00;--l:#767676"><i></i><span>High Contrast Light</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="high-contrast-dark" style="--a:#0a0a0a;--b:#ff8552;--c:#6fe3a6;--d:#ffe45c;--l:#8a8a8a"><i></i><span>High Contrast Dark</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="dracula" style="--a:#282a36;--b:#bd93f9;--c:#50fa7b;--d:#f1fa8c;--l:#3d4053"><i></i><span>Dracula</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="alucard" style="--a:#fffbeb;--b:#644ac9;--c:#14710a;--d:#796400;--l:#e0d9c1"><i></i><span>Alucard</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="solarized-dark" style="--a:#002b36;--b:#4aa8e8;--c:#9fb535;--d:#d3a525;--l:#124552"><i></i><span>Solarized Dark</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="solarized-light" style="--a:#fdf6e3;--b:#1a6aa3;--c:#5a6800;--d:#7d5d00;--l:#ddd6c1"><i></i><span>Solarized Light</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="neon-charcoal" style="--a:#20211b;--b:#b9e24c;--c:#6ce8b2;--d:#ffeb98;--l:#383a30"><i></i><span>Neon Charcoal</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="nord" style="--a:#2e3440;--b:#88c0d0;--c:#a3be8c;--d:#eadb92;--l:#3f4758"><i></i><span>Nord</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="morning-mist" style="--a:#ffffff;--b:#14697c;--c:#2b7048;--d:#7a6200;--l:#d5dde5"><i></i><span>Morning Mist</span></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="indigo-cloth" style="--a:#161b3d;--b:#ff8ac4;--c:#63d6a4;--d:#f5da72;--l:#2a315f"><i></i><span>Indigo Cloth</span></button></div></div>
+</section>
+<section class="files" id="files">
+  <div class="say"><h2>A collection is a folder you can read.</h2>
+  <p>Every request, folder and environment is a small YAML file. Keep them next to your code, review them in a pull request, and resolve a conflict the way you already do.</p>
+  <p>Values you mark as secret never go into those files. They live in an encrypted vault on your machine, and a scanner warns you when a token has slipped into a request.</p></div>
+  <div class="code">
+    <div class="tree"><b>bookshop/</b><span>environments/</span><span class="in">staging.yaml</span><span>collections/</span><span class="in">cart/</span><span class="in2 on">get-cart.yaml</span><span class="in2">remove-item.yaml</span><span class="in">orders/</span></div>
+    <pre aria-label="get-cart.yaml diff. Size changed from 20 to 50."><code><i>kind: request</i>
+<i>name: Get cart</i>
+<i>method: GET</i>
+<i>url: "{{shopUrl}}/api/cart"</i>
+<i>params:</i>
+<i>- name: page</i>
+<i>  value: "{{page}}"</i>
+<i>- name: size</i>
+<i class="del"><span class="announce">Removed </span>  value: "20"</i>
+<i class="add"><span class="announce">Added </span>  value: "50"</i>
+<i>auth:</i>
+<i>  type: bearer</i>
+<i>  bearer:</i>
+<i>    token: "{{customerToken}}"</i></code></pre>
+  </div>
+</section>
+<section class="spec" id="features"><h2>What’s in the&nbsp;box</h2><dl><div><dt>Protocols</dt><dd>HTTP/1.1, HTTP/2, gRPC with server reflection, WebSocket. GraphQL, multipart, form and binary bodies.</dd></div><div><dt>Authorization</dt><dd>OAuth 2.0 and 1.0a, AWS Signature and SSO, Bearer, Basic, Digest, API key, JWT, NTLM, Hawk, ASAP, Akamai EdgeGrid.</dd></div><div><dt>Response</dt><dd>Timing for each phase of the connection, sizes on the wire, certificate details. Filter JSON by path, view it as a table, compare it with a saved baseline.</dd></div><div><dt>Tests</dt><dd>Write them in JavaScript, or add checks from a response without writing code.</dd></div><div><dt>Runs</dt><dd>Iterate over CSV and JSON data, run workers in parallel, export HTML and JUnit reports.</dd></div><div><dt>Mocks</dt><dd>Start a local server from saved examples. Add scenarios, latency and failures.</dd></div><div><dt>Datasets</dt><dd>Open CSV, JSON and spreadsheets as tables and query them with SQL.</dd></div><div><dt>Code</dt><dd>Copy any request as cURL, or as code for 38 languages and libraries.</dd></div><div><dt>Import</dt><dd>cURL, OpenAPI, Swagger, RAML, WSDL, HAR, .http files, and collections from other API clients.</dd></div><div><dt>CI</dt><dd>Run the same collections from the command line.</dd></div></dl></section>
+<section class="download" id="download">
+  <svg class="return" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.945 6.764 C6.255 4.109 6.982 1.745 9.345 1.745 C10.364 1.745 11.164 2.436 11.855 3.164 C16.622 8.182 28.982 9.491 28.982 14.691 C28.982 17.491 25.273 19.491 21.455 21.782 C17.636 24.073 14.691 25.782 10.727 28.364 C9.2 29.359 7.745 29.891 6.4 29.891 C4.473 29.891 3.018 28.618 3.018 26.691 C3.018 24.218 5.527 22.327 9.527 20.909 C15.636 18.743 22.909 16.109 22.909 14.582 C22.909 13.055 16.545 10.109 10.836 6.909 C9.491 6.155 8.255 5.709 6.945 5.709 C5.636 5.709 4.327 6.218 2.945 6.764 Z"/></svg>
+  <div><h2>Get the beta</h2><p>Installers are being prepared. The first build goes to a small group of testers.</p></div>
+  <ul><li data-os="macos"><b>macOS</b><span>Apple silicon</span><em>.dmg</em></li><li data-os="macos"><b>macOS</b><span>Intel</span><em>.dmg</em></li><li data-os="windows"><b>Windows</b><span>10 and 11, 64-bit</span><em>.exe</em></li><li data-os="linux"><b>Linux</b><span>64-bit</span><em>.deb and .AppImage</em></li></ul>
+  <p class="note">The macOS beta is not notarized yet. The first time you open it, go to System Settings, Privacy &amp; Security, and choose Open Anyway.</p>
+</section>
+</main>
+<footer><a tabindex="0" class="logo" href="#" aria-label="apivo, back to top"><svg viewBox="0 0 400 108" role="img" aria-label="apivo"><path class="mk" transform="translate(0 5) scale(3)" d="M2.945 6.764 C6.255 4.109 6.982 1.745 9.345 1.745 C10.364 1.745 11.164 2.436 11.855 3.164 C16.622 8.182 28.982 9.491 28.982 14.691 C28.982 17.491 25.273 19.491 21.455 21.782 C17.636 24.073 14.691 25.782 10.727 28.364 C9.2 29.359 7.745 29.891 6.4 29.891 C4.473 29.891 3.018 28.618 3.018 26.691 C3.018 24.218 5.527 22.327 9.527 20.909 C15.636 18.743 22.909 16.109 22.909 14.582 C22.909 13.055 16.545 10.109 10.836 6.909 C9.491 6.155 8.255 5.709 6.945 5.709 C5.636 5.709 4.327 6.218 2.945 6.764 Z"/><g fill="currentColor" transform="translate(112 78)">
+  <path transform="translate(0 0)" d="M 23.898 1 C 18.301 1 13.883 -0.582 10.648 -3.75 C 7.418 -6.918 5.801 -11.066 5.801 -16.199 C 5.801 -21.535 7.633 -25.785 11.301 -28.949 C 14.965 -32.117 20 -33.699 26.398 -33.699 L 39.801 -33.699 L 39.801 -37.602 C 39.801 -43.133 36.566 -45.898 30.102 -45.898 C 27.168 -45.898 24.832 -45.332 23.102 -44.199 C 21.367 -43.066 20.398 -41.465 20.199 -39.398 L 8.199 -39.398 C 8.465 -44.332 10.551 -48.332 14.449 -51.398 C 18.352 -54.465 23.602 -56 30.199 -56 C 37.199 -56 42.633 -54.367 46.5 -51.102 C 50.367 -47.832 52.301 -43.234 52.301 -37.301 L 52.301 0 L 40.102 0 L 40.102 -10.301 C 39.633 -6.766 37.965 -4 35.102 -2 C 32.234 0 28.5 1 23.898 1 Z M 27.898 -9.199 C 31.566 -9.199 34.465 -10.102 36.602 -11.898 C 38.734 -13.699 39.801 -16.102 39.801 -19.102 L 39.801 -25.602 L 27 -25.602 C 24.266 -25.602 22.102 -24.832 20.5 -23.301 C 18.898 -21.766 18.102 -19.801 18.102 -17.398 C 18.102 -14.934 18.949 -12.949 20.648 -11.449 C 22.352 -9.949 24.766 -9.199 27.898 -9.199 Z M 27.898 -9.199 "/>
+  <path transform="translate(56 0)" d="M 7.699 18 L 7.699 -55 L 19.898 -55 L 19.898 -44.898 C 20.898 -48.367 22.699 -51.082 25.301 -53.051 C 27.898 -55.016 31.133 -56 35 -56 C 38.535 -56 41.648 -55.133 44.352 -53.398 C 47.051 -51.668 49.148 -49.215 50.648 -46.051 C 52.148 -42.883 52.898 -39.199 52.898 -35 L 52.898 -20.102 C 52.898 -13.766 51.266 -8.668 48 -4.801 C 44.734 -0.934 40.398 1 35 1 C 31.133 1 27.883 0 25.25 -2 C 22.617 -4 20.801 -6.801 19.801 -10.398 L 20.199 2.602 L 20.199 18 Z M 30.301 -9.801 C 33.5 -9.801 35.984 -10.668 37.75 -12.398 C 39.516 -14.133 40.398 -16.801 40.398 -20.398 L 40.398 -34.602 C 40.398 -38.199 39.516 -40.867 37.75 -42.602 C 35.984 -44.332 33.5 -45.199 30.301 -45.199 C 27.102 -45.199 24.617 -44.234 22.852 -42.301 C 21.082 -40.367 20.199 -37.633 20.199 -34.102 L 20.199 -20.898 C 20.199 -17.367 21.082 -14.633 22.852 -12.699 C 24.617 -10.766 27.102 -9.801 30.301 -9.801 Z M 30.301 -9.801 "/>
+  <path transform="translate(112 0)" d="M 7.602 0 L 7.602 -11.301 L 26.398 -11.301 L 26.398 -43.699 L 9.602 -43.699 L 9.602 -55 L 38.898 -55 L 38.898 -11.301 L 55.801 -11.301 L 55.801 0 Z M 31.801 -64.199 C 29.266 -64.199 27.266 -64.852 25.801 -66.148 C 24.332 -67.449 23.602 -69.199 23.602 -71.398 C 23.602 -73.602 24.332 -75.352 25.801 -76.648 C 27.266 -77.949 29.266 -78.602 31.801 -78.602 C 34.332 -78.602 36.332 -77.949 37.801 -76.648 C 39.266 -75.352 40 -73.602 40 -71.398 C 40 -69.199 39.266 -67.449 37.801 -66.148 C 36.332 -64.852 34.332 -64.199 31.801 -64.199 Z M 31.801 -64.199 "/>
+  <path transform="translate(168 0)" d="M 22.102 0 L 3.602 -55 L 16.699 -55 L 27.301 -21.602 C 27.965 -19.602 28.551 -17.582 29.051 -15.551 C 29.551 -13.516 29.898 -11.766 30.102 -10.301 C 30.367 -11.766 30.715 -13.516 31.148 -15.551 C 31.582 -17.582 32.102 -19.566 32.699 -21.5 L 43.199 -55 L 56.398 -55 L 38 0 Z M 22.102 0 "/>
+  <path transform="translate(224 0)" d="M 30 0.898 C 22.934 0.898 17.332 -1.082 13.199 -5.051 C 9.066 -9.016 7 -14.367 7 -21.102 L 7 -33.898 C 7 -40.699 9.066 -46.066 13.199 -50 C 17.332 -53.934 22.934 -55.898 30 -55.898 C 37.066 -55.898 42.668 -53.934 46.801 -50 C 50.934 -46.066 53 -40.699 53 -33.898 L 53 -21.102 C 53 -14.367 50.934 -9.016 46.801 -5.051 C 42.668 -1.082 37.066 0.898 30 0.898 Z M 30 -10 C 33.332 -10 35.918 -10.918 37.75 -12.75 C 39.582 -14.582 40.5 -17.234 40.5 -20.699 L 40.5 -34.301 C 40.5 -37.766 39.582 -40.418 37.75 -42.25 C 35.918 -44.082 33.332 -45 30 -45 C 26.668 -45 24.082 -44.082 22.25 -42.25 C 20.418 -40.418 19.5 -37.766 19.5 -34.301 L 19.5 -20.699 C 19.5 -17.234 20.418 -14.582 22.25 -12.75 C 24.082 -10.918 26.668 -10 30 -10 Z M 30 -10 "/>
+</g></svg></a><span>© 2026 apivo</span></footer>
+<script id="themes" type="application/json">{"ember-dark":{"surface":"#212121","bar":"#262626","text":"#ffffff","line":"#303030","kind":"dark","name":"Ember Dark"},"ember-light":{"surface":"#ffffff","bar":"#f9f9f9","text":"#212121","line":"#ededed","kind":"light","name":"Ember Light"},"high-contrast-light":{"surface":"#ffffff","bar":"#fafafa","text":"#000000","line":"#767676","kind":"light","name":"High Contrast Light"},"high-contrast-dark":{"surface":"#0a0a0a","bar":"#151515","text":"#ffffff","line":"#8a8a8a","kind":"dark","name":"High Contrast Dark"},"dracula":{"surface":"#282a36","bar":"#2e303e","text":"#f8f8f2","line":"#3d4053","kind":"dark","name":"Dracula"},"alucard":{"surface":"#fffbeb","bar":"#faf5e3","text":"#1f1f1f","line":"#e0d9c1","kind":"light","name":"Alucard"},"solarized-dark":{"surface":"#002b36","bar":"#073642","text":"#e6e0ce","line":"#124552","kind":"dark","name":"Solarized Dark"},"solarized-light":{"surface":"#fdf6e3","bar":"#f6efdc","text":"#073642","line":"#ddd6c1","kind":"light","name":"Solarized Light"},"neon-charcoal":{"surface":"#20211b","bar":"#292a23","text":"#f5f4ea","line":"#383a30","kind":"dark","name":"Neon Charcoal"},"nord":{"surface":"#2e3440","bar":"#343b49","text":"#eceff4","line":"#3f4758","kind":"dark","name":"Nord"},"morning-mist":{"surface":"#ffffff","bar":"#f3f6f9","text":"#1d2733","line":"#d5dde5","kind":"light","name":"Morning Mist"},"indigo-cloth":{"surface":"#161b3d","bar":"#1e244c","text":"#f3ecdc","line":"#2a315f","kind":"dark","name":"Indigo Cloth"}}</script>
+<script src="main.js"></script>
+<script src="motion.js"></script>
+</body>
+</html>
