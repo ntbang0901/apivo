@@ -53,7 +53,7 @@ beforeEach(() => {
   useSession.setState({ workspace: null });
 });
 
-function open(report: { now: ScanReport }) {
+function open(report: { now: ScanReport }, more: Parameters<typeof fakeEngine>[0] = {}) {
   const engine = fakeEngine({
     'scan.list': () => report.now,
     'scan.places': () => [place('w', 'r'), place('k', 's')],
@@ -69,6 +69,7 @@ function open(report: { now: ScanReport }) {
       undo: '1',
     }),
     'scan.undo': () => ({ items: [], changed: [] }),
+    ...more,
   });
   fillWorld([]);
   useSession.setState({ workspace: { id: 'w', path: '/w', name: 'Kho một' } as never });
@@ -155,4 +156,34 @@ test('hộp mẫu riêng cho xem app đã nhận sẵn những loại nào', asy
   await userEvent.click(await screen.findByRole('button', { name: 'Mẫu riêng…' }));
   await userEvent.click(await screen.findByText('App đã nhận sẵn 2 loại khóa'));
   expect(screen.getByText('AWS access key ID')).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+});
+
+test('giá trị chỉ còn trong lịch sử vẫn bỏ qua được, chấp nhận rồi thì thôi là việc phải làm', async () => {
+  const values = [
+    value({ committed: true, places: 0, workspaces: [], example: null }),
+    value({ key: 'b', masked: 'sk_••••••99', committed: true, status: 'accepted' }),
+  ];
+  const engine = open({ now: { values, workspaces: workspaces(1) } });
+  expect(await screen.findByRole('radio', { name: 'Cần xử lý (1)' })).toBeChecked();
+  await userEvent.click(button('Cách xử lý'));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Không phải bí mật…' }));
+  expect(await screen.findByText(/chỉ máy này nhớ/)).toBeInTheDocument();
+  await userEvent.click(button('Bỏ qua giá trị này'));
+  expect(engine.paramsOf('scan.mark')).toEqual([{ keys: ['a'], status: 'ignored', reason: '' }]);
+});
+
+test('file đã đổi từ lần quét trước thì quét lại đúng workspace đó', async () => {
+  const engine = open(
+    { now: { values: [value({})], workspaces: workspaces(1) } },
+    {
+      'scan.move': () => {
+        throw new Error('chỗ này đã đổi');
+      },
+    },
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Cất vào biến bí mật' }));
+  // Vừa hiện ở góc màn hình, vừa đọc cho trình đọc màn hình.
+  expect(await screen.findAllByText(/Kho hai: Chỗ này đã đổi/)).not.toHaveLength(0);
+  expect(engine.paramsOf('scan.run').map(({ roots }) => roots)).toEqual([['/w', '/k']]);
 });

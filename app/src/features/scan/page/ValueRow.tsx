@@ -29,7 +29,7 @@ export function actionsFor(values: ScanValue[]): MenuEntry[] {
     { label: t('Chấp nhận để vậy'), onSelect: () => void markValues(values, 'accepted') },
     {
       label: t('Không phải bí mật…'),
-      disabled: values.every(({ places }) => !places),
+      disabled: values.every(({ status }) => status === 'ignored'),
       onSelect: () => void markValues(values, 'ignored'),
     },
     {

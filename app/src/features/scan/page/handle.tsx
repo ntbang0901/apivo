@@ -3,12 +3,12 @@ import { call, errorMessage } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { announce, type Done, type MoveTarget, move } from '@/features/parts/moveSecrets';
 import { t } from '@/i18n';
-import { openPlace } from '@/shell/openPlace';
 import { openWorkspace, useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
 import { withVault } from '@/state/vault';
 import { openDialog } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
+import { showSpot } from '../actions';
 import { ReasonDialog, VaultDialog, type VaultTarget } from '../dialogs';
 import { readReport } from './state';
 
@@ -24,6 +24,7 @@ async function moveAll(places: ScanPlace[], target: MoveTarget) {
   const groups = Map.groupBy(places, ({ workspace }) => workspace);
   const done: Done[] = [];
   const failed: string[] = [];
+  const stale: string[] = [];
   for (const [workspace, list] of groups) {
     const [first] = list;
     if (!first) continue;
@@ -32,8 +33,11 @@ async function moveAll(places: ScanPlace[], target: MoveTarget) {
       done.push({ root, moved: await move(list, target, root) });
     } catch (error) {
       failed.push(`${first.workspaceName}: ${errorMessage(error)}`);
+      stale.push(first.root);
     }
   }
+  // Thường là file đã đổi từ lần quét trước, nên cho xem lại những chỗ đúng của bây giờ.
+  if (stale.length) await call('scan.run', { job: crypto.randomUUID(), roots: stale });
   return { done, failed };
 }
 
@@ -76,7 +80,9 @@ export async function vaultValue(value: ScanValue): Promise<void> {
 export async function markValues(values: ScanValue[], status: ScanStatus): Promise<void> {
   let reason = '';
   if (status === 'ignored') {
-    const typed = await openDialog<string>((close) => <ReasonDialog close={close} />);
+    const typed = await openDialog<string>((close) => (
+      <ReasonDialog isGone={values.every(({ places }) => !places)} close={close} />
+    ));
     if (typed === undefined) return;
     reason = typed;
   }
@@ -88,7 +94,6 @@ export async function markValues(values: ScanValue[], status: ScanStatus): Promi
 
 export async function openFound(place: ScanPlace): Promise<void> {
   if (place.workspace !== currentWorkspace() && !(await openWorkspace(place.root))) return;
-  const { item, pointer, from, to } = place;
-  if (pointer) await openPlace(item, { pointer, from, to });
-  else openItem(item);
+  if (place.pointer) await showSpot(place);
+  else openItem(place.item);
 }

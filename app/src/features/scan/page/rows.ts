@@ -5,7 +5,7 @@ export type Filter = 'open' | 'handled' | 'all';
 
 /** Đã cất nhưng từng được commit thì vẫn còn việc phải làm: thu hồi khóa. */
 export const needsAction = ({ status, committed }: ScanValue): boolean =>
-  status === 'new' || (committed && status !== 'revoked' && status !== 'ignored');
+  status === 'new' || (committed && status === 'stored');
 
 const RANK: Record<ScanConfidence, number> = { certain: 3, high: 2, medium: 1, low: 0 };
 
