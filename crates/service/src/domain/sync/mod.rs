@@ -6,6 +6,7 @@ mod questions;
 mod round;
 mod rows;
 mod session;
+mod sides;
 mod state;
 mod view;
 mod worker;

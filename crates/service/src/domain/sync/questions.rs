@@ -4,13 +4,14 @@ use std::collections::VecDeque;
 
 use s1post_store::{content_from_yaml, content_yaml, new_id};
 use s1post_sync::{Asking, Disk, Node, Snapshot, Trouble};
-use s1post_wire::{Content, Question};
+use s1post_wire::Content;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
 use super::{
     session::lock,
+    sides::{Side, Who, has, other_of, other_side, writer},
     state::publish,
     view::{current, linked},
 };
@@ -48,57 +49,6 @@ struct Shown {
     reveal: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(tag = "who", rename_all = "camelCase")]
-enum Who {
-    You,
-    Person {
-        name: String,
-    },
-    /// Máy này từng giữ bản đó, ai viết thì không biết.
-    Had,
-    Unknown,
-}
-
-/// Một trong hai bản của câu hỏi.
-#[derive(Clone, Copy, PartialEq)]
-enum Side {
-    Mine,
-    Theirs,
-}
-
-fn has(content: &Content, question: &Question, side: Side) -> bool {
-    let version = match side {
-        Side::Mine => &question.mine,
-        Side::Theirs => &question.theirs,
-    };
-    question
-        .fields
-        .iter()
-        .all(|field| content.get(field) == version.get(field))
-}
-
-fn writer(asking: &Asking, side: Side) -> Who {
-    let named = if asking.by_theirs {
-        Side::Theirs
-    } else {
-        Side::Mine
-    };
-    if side == named {
-        if asking.by.is_empty() {
-            return Who::Unknown;
-        }
-        return Who::Person {
-            name: asking.by.clone(),
-        };
-    }
-    match (asking.by_theirs, asking.had) {
-        (true, _) => Who::You,
-        (false, true) => Who::Had,
-        (false, false) => Who::Unknown,
-    }
-}
-
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct QuestionView {
@@ -125,34 +75,6 @@ struct QuestionView {
     other: String,
     /// Có giá trị đang bị che.
     hidden: bool,
-}
-
-/// Bên của câu hỏi khác với bản đang dùng.
-fn other_side(current: &Content, question: &Question) -> Side {
-    if has(current, question, Side::Theirs) && !has(current, question, Side::Mine) {
-        Side::Mine
-    } else {
-        Side::Theirs
-    }
-}
-
-/// Bản kia: những phần đụng nhau lấy từ bên khác với bản đang dùng.
-fn other_of(current: &Content, question: &Question) -> Content {
-    let pick = match other_side(current, question) {
-        Side::Mine => &question.mine,
-        Side::Theirs => &question.theirs,
-    };
-    if question.fields.iter().any(|field| field == "kind") {
-        return pick.clone();
-    }
-    let mut other = current.clone();
-    for field in &question.fields {
-        match pick.get(field) {
-            Some(value) => drop(other.insert(field.clone(), value.clone())),
-            None => drop(other.shift_remove(field)),
-        }
-    }
-    other
 }
 
 /// Nội dung đã che những giá trị trông như bí mật gõ thẳng vào.
