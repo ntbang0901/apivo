@@ -66,6 +66,7 @@ const TITLES = {
   trashDays: () => t('Giữ thứ đã xóa trong thùng rác'),
   shortcuts: () => t('Bộ phím'),
   shortcutsOn: () => t('Dùng phím tắt'),
+  checkUpdates: () => t('Tự tìm bản mới'),
 };
 
 export type SettingPath = keyof typeof TITLES;
