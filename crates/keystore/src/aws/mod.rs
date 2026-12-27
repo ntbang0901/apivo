@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use crate::{
     AwsStore as Config, Entry, Keeper, Page, Place, Reach, Sessions, Store, Trouble, TroubleKind,
     cache::Fetched,
+    place::escape,
     wire::{Wire, base, request, said},
 };
 
@@ -324,12 +325,6 @@ fn binary(value: &Value) -> Result<Option<String>, Trouble> {
         .ok_or_else(|| {
             Trouble::other("secret này là dữ liệu nhị phân, không đặt vào request dạng chữ được")
         })
-}
-
-fn escape(name: &str) -> String {
-    name.replace('%', "%25")
-        .replace('?', "%3F")
-        .replace('#', "%23")
 }
 
 #[cfg(test)]

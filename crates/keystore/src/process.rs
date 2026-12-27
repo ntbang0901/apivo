@@ -122,6 +122,11 @@ impl Keeper {
             redactor.hide_encoded(secret);
         }
         let outcome = match outcome {
+            // Giá trị bị cắt là giá trị sai, gửi đi thì chỉ thấy server từ chối.
+            Ok(Ok((_, stdout, _))) if stdout.len() >= MOST_OUT => Err(Trouble::other(format!(
+                "lệnh \"{}\" in ra hơn 1 MB nên đã bị dừng",
+                run.program
+            ))),
             Ok(Ok((code, stdout, stderr))) => {
                 let text = String::from_utf8_lossy(&stderr);
                 let hidden = redactor.text(text.trim());
@@ -159,7 +164,7 @@ impl Keeper {
     }
 }
 
-/// Mã thoát, stdout cắt ở 1 MB, và phần đầu của stderr. Lệnh in mãi thì bị dừng khi đã đủ 1 MB.
+/// Mã thoát, stdout tới 1 MB, và phần đầu của stderr. Lệnh in mãi thì bị dừng khi đã đủ 1 MB.
 async fn collect(mut command: Command) -> std::io::Result<(Option<i32>, Vec<u8>, Vec<u8>)> {
     let mut child = command.spawn()?;
     let (Some(mut out), Some(mut err)) = (child.stdout.take(), child.stderr.take()) else {
@@ -195,7 +200,7 @@ async fn collect(mut command: Command) -> std::io::Result<(Option<i32>, Vec<u8>,
     };
     let code = if is_full {
         child.kill().await?;
-        Some(0)
+        None
     } else {
         child.wait().await?.code()
     };

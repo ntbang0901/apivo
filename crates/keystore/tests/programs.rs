@@ -145,7 +145,7 @@ async fn a_command_gets_the_name_as_one_argument_without_a_shell() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_cancelled_read_kills_the_program_and_endless_output_is_cut() {
+async fn a_cancelled_read_kills_the_program_and_endless_output_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let mark = dir.path().join("con-song");
     script(
@@ -170,14 +170,9 @@ async fn a_cancelled_read_kills_the_program_and_endless_output_is_cut() {
 
     script(dir.path(), "nhieu", "exec yes");
     let config = json!({ "kind": "command", "line": "nhieu {name}" });
-    let got = read(&keeper, config, json!({}), Kind::Command, "a")
-        .await
-        .unwrap();
-    assert!(
-        got.len() <= 1024 * 1024 && got.len() > 1024 * 1000,
-        "{}",
-        got.len()
-    );
+    let got = read(&keeper, config, json!({}), Kind::Command, "a").await;
+    let error = got.expect_err("giá trị bị cắt không được gửi đi");
+    assert!(error.contains("hơn 1 MB"), "{error}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

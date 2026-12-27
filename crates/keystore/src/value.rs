@@ -10,6 +10,9 @@ pub(crate) fn extract(document: &Value, field: Option<&str>) -> Result<String, T
     let found = match field {
         None => match document {
             Value::Object(fields) if fields.len() == 1 => fields.values().next(),
+            Value::Object(fields) if fields.is_empty() => {
+                return Err(Trouble::missing("secret này không có trường nào"));
+            }
             Value::Object(fields) => {
                 return Err(Trouble::missing(format!(
                     "secret này có nhiều trường: {}. Ghi thêm #<tên trường> vào chỗ lấy",
@@ -101,5 +104,7 @@ mod tests {
         assert_eq!(extract(&text, Some("password")).unwrap(), "p");
         assert_eq!(extract(&text, None).unwrap(), r#"{"password":"p"}"#);
         assert!(extract(&json!("chữ thường"), Some("a")).is_err());
+        let empty = extract(&json!({}), None).unwrap_err().message;
+        assert_eq!(empty, "secret này không có trường nào");
     }
 }

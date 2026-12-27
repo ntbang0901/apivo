@@ -68,9 +68,14 @@ impl Place {
         }
     }
 
-    pub fn with_field(&self, field: &str) -> Self {
+    pub fn with_field(&self, name: &str) -> Self {
+        // Tên mở đầu bằng `/` viết thẳng ra sẽ bị đọc thành JSON Pointer, tên rỗng thì như không ghi trường.
+        let field = match name.is_empty() || name.starts_with('/') {
+            true => format!("/{}", name.replace('~', "~0").replace('/', "~1")),
+            false => name.to_owned(),
+        };
         Self {
-            field: Some(field.to_owned()),
+            field: Some(field),
             ..self.clone()
         }
     }
@@ -100,14 +105,15 @@ impl fmt::Display for Place {
     }
 }
 
-fn escape(path: &str) -> String {
+/// Đường dẫn đưa vào chỗ lấy thì `%`, `?`, `#` phải viết thành mã.
+pub(crate) fn escape(path: &str) -> String {
     path.replace('%', "%25")
         .replace('?', "%3F")
         .replace('#', "%23")
 }
 
 /// Chỉ ba mã app tự viết ra. `%` đứng một mình được giữ nguyên.
-fn unescape(path: &str) -> String {
+pub(crate) fn unescape(path: &str) -> String {
     let mut out = String::with_capacity(path.len());
     let mut rest = path;
     while let Some(at) = rest.find('%') {
@@ -154,6 +160,12 @@ mod tests {
         assert_eq!(place.field.as_deref(), Some("k"));
         assert_eq!(place.document_only().to_string(), "secret/a%23b?version=2");
         assert_eq!(read("secret/50%").path, "secret/50%");
+        assert_eq!(
+            read("a").with_field("/x~y").to_string(),
+            "a#/~1x~0y",
+            "tên trường mở đầu bằng / không bị hiểu là JSON Pointer"
+        );
+        assert_eq!(read("a").with_field("").to_string(), "a#/");
     }
 
     #[test]

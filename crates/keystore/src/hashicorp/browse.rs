@@ -4,7 +4,10 @@
 use serde_json::Value;
 
 use super::{Engine, Vault, written};
-use crate::{Entry, Page, Trouble};
+use crate::{
+    Entry, Page, Trouble, TroubleKind,
+    place::{escape, unescape},
+};
 
 impl Vault<'_> {
     /// `at` trống là danh sách mount, kết thúc bằng `:` hay `/` là thư mục, còn lại là một secret.
@@ -47,7 +50,7 @@ impl Vault<'_> {
     }
 
     async fn folder(&self, at: &str) -> Result<Vec<Entry>, Trouble> {
-        let located = written(at.trim_end_matches('/'))
+        let located = written(&unescape(at.trim_end_matches('/')))
             .ok_or_else(|| Trouble::other("chỗ cần duyệt phải bắt đầu bằng kv1: hoặc kv2:"))??;
         let mut path = match located.engine {
             Engine::Kv1 => located.mount.clone(),
@@ -65,17 +68,22 @@ impl Vault<'_> {
                 return Ok(vec![]);
             }
         }
+        if answer.status == 403 {
+            return Err(Trouble::new(
+                TroubleKind::Denied,
+                format!(
+                    "token không được liệt kê chỗ này. Cần quyền list ở \"{path}\", hoặc gõ thẳng \
+                     đường dẫn vào ô chỗ lấy"
+                ),
+            ));
+        }
         let body = self.answered(&answer, &path)?;
         let keys = body["data"]["keys"].as_array().into_iter().flatten();
-        let prefix = match at.ends_with([':', '/']) {
-            true => at.to_owned(),
-            false => format!("{at}/"),
-        };
         Ok(keys
             .filter_map(Value::as_str)
             .map(|key| Entry {
                 name: key.to_owned(),
-                place: format!("{prefix}{}", escape(key)),
+                place: format!("{at}{}", escape(key)),
                 folder: key.ends_with('/'),
             })
             .collect())
@@ -98,11 +106,4 @@ impl Vault<'_> {
             })
             .collect())
     }
-}
-
-/// Tên khóa đưa vào chỗ lấy thì `%`, `?`, `#` phải viết thành mã.
-fn escape(key: &str) -> String {
-    key.replace('%', "%25")
-        .replace('?', "%3F")
-        .replace('#', "%23")
 }
