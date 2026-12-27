@@ -33,6 +33,7 @@ export function LockBar() {
         value={view}
         options={[
           { value: 'items', label: t('Các mục') },
+          { value: 'stores', label: t('Kho ngoài') },
           { value: 'grants', label: t('Quyền của script') },
         ]}
         onChange={(view) => useVaultView.setState({ view })}

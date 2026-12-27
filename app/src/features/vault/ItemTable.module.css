@@ -223,3 +223,17 @@
     width: 64px;
   }
 }
+
+.from {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.from svg {
+  flex: none;
+}

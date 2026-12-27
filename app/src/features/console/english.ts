@@ -26,6 +26,7 @@ export const english: Dictionary = {
   'do script chạy một request khác': 'another request run by a script',
   'Phép kiểm tra hỏng': 'Failed test',
   'Câu hỏi dataset': 'Dataset query',
+  'Lượt gọi kho bí mật': 'Secret store call',
   '{count} dòng': '{count} {count:row|rows}',
   'Hiện giờ ở đầu dòng': 'Show times',
   'Lưu các dòng đang hiện thành file…': 'Save the visible lines to a file…',

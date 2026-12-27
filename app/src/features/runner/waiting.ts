@@ -35,6 +35,8 @@ export function waitingWords({ about }: Ask): string {
       });
     case 'unlock':
       return t('Đang chờ bạn mở khóa két');
+    case 'signIn':
+      return t('Đang chờ bạn đăng nhập kho “{name}”', { name: about.storeName });
     case 'script':
       return t('Đang chờ bạn cho phép script dùng két');
   }

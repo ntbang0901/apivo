@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Braces, Copy, Eye, EyeOff, PencilLine, Trash2 } from 'lucide-react';
+import { Braces, Copy, Eye, EyeOff, Link2, PencilLine, Trash2, Unplug } from 'lucide-react';
 import type { VaultItemView, VaultUse } from '@/engine/api';
 import { formatDate, t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
@@ -94,7 +94,14 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
 
 function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
   const { value, toggle } = useSeen(item);
-  const { name } = item;
+  const { name, place, storeName } = item;
+  if (place !== null && storeName === null) {
+    return (
+      <Button size="sm" variant="ghost" icon={Unplug} className={styles.fill} onClick={onFill}>
+        {t('Kho đã bị xóa')}
+      </Button>
+    );
+  }
   if (!item.hasValue) {
     return (
       <Button size="sm" variant="ghost" icon={PencilLine} className={styles.fill} onClick={onFill}>
@@ -102,11 +109,19 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
       </Button>
     );
   }
+  const from = place === null ? null : `${storeName} · ${place}`;
   return (
     <span className={styles.value}>
-      <span className={clsx(styles.cut, 'mono', value !== null && 'selectable')}>
-        {value ?? '••••••••'}
-      </span>
+      {from !== null && value === null ? (
+        <span className={styles.from} title={from}>
+          <Link2 size={13} aria-label={t('Lấy từ kho ngoài')} role="img" />
+          <span className={styles.cut}>{from}</span>
+        </span>
+      ) : (
+        <span className={clsx(styles.cut, 'mono', value !== null && 'selectable')}>
+          {value ?? '••••••••'}
+        </span>
+      )}
       <IconButton
         label={value === null ? t('Hiện giá trị của {name}', { name }) : t('Che giá trị')}
         icon={value === null ? Eye : EyeOff}

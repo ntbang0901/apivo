@@ -447,4 +447,11 @@ export const en: Dictionary = {
   'Khu nháp': 'Scratch space',
   '{count} lần gửi': '{count} {count:send|sends}',
   '{count} dataset': '{count} {count:dataset|datasets}',
+  'Lấy từ kho ngoài…': 'Fetch from an external store…',
+  'Kho đã bị xóa': 'The store was deleted',
+  'Lần gửi sau lấy giá trị mới từ kho': 'The next send fetches a fresh value from the store',
+  'Chưa làm được': "Couldn't do that",
+  'Lấy lần gần nhất {time}': 'Last fetched {time}',
+  'Đăng nhập': 'Sign in',
+  'Lấy giá trị mới': 'Fetch a fresh value',
 };

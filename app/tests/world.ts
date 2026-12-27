@@ -79,7 +79,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   datasets: { cacheGb: 10 },
   changes: { keep: 100, days: 90 },
   mocks: { keep: 20 },
-  vault: { lockAfterMin: 15, lockOnSleep: true, scripts: 'ask' },
+  vault: { lockAfterMin: 15, lockOnSleep: true, scripts: 'ask', storeCacheMin: 60 },
   trashDays: 30,
   shortcuts: {},
   shortcutsOn: true,

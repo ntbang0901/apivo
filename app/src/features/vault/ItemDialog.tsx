@@ -2,16 +2,19 @@ import { useId, useState } from 'react';
 import type { VaultItemView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
-import { readVault, useVault, useVaultItems, type VaultDraft, withVault } from '@/state/vault';
+import { readVault, useVault, useVaultItems, type VaultDraft } from '@/state/vault';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { SecretField } from '@/ui/SecretField';
 import { Field, TextField } from '@/ui/TextField';
+import { Segmented } from '@/ui/Toggle';
 import { tellKept } from '../parts/keepInVault';
 import { readValue } from '../parts/vaultValue';
 import styles from './dialogs.module.css';
 import { domainsIn, freeName } from './rows';
+import { withStore } from './stores/actions';
+import { LinkFields } from './stores/LinkFields';
 
 /** Bằng `SHORTEST` trong phần ruột: che một chữ ngắn hơn thế thì che nhầm khắp nơi. */
 const MASKED_FROM = 4;
@@ -25,6 +28,9 @@ export async function addItem({ name = '', ...draft }: VaultDraft = {}): Promise
   ));
   return added ?? null;
 }
+
+/** Chỗ giá trị nằm. */
+type Source = 'here' | 'store';
 
 /** `uses` là số chỗ trong workspace đang viết tên của mục này. */
 export async function editItem(item: VaultItemView, uses: number): Promise<void> {
@@ -42,6 +48,12 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
   const [name, setName] = useState(item?.name ?? draft.name ?? '');
   /** `null` khi chưa đụng tới, để lưu lại không ghi đè giá trị đang có. */
   const [value, setValue] = useState<string | null>(draft.value ?? null);
+  const [source, setSource] = useState<Source>(item?.store || draft.external ? 'store' : 'here');
+  const [store, setStore] = useState(item?.store ?? null);
+  const [place, setPlace] = useState(item?.place ?? '');
+  const isLinked = source === 'store';
+  /** Mục đang lấy từ kho thì ở máy không giữ gì để xem. */
+  const hasKept = Boolean(item?.hasValue && !item.store);
   const [read, setRead] = useState('');
   const [seen, setSeen] = useState(false);
   const [note, setNote] = useState(item?.note ?? '');
@@ -49,6 +61,7 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const domainsId = useId();
+  const sourceId = useId();
   const others = useVaultItems().filter(({ id }) => id !== item?.id);
   const typed = name.trim().normalize();
   const nameProblem = /[{}]/.test(name)
@@ -58,7 +71,7 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
       : null;
 
   const show = async (next: boolean) => {
-    if (next && item?.hasValue && value === null && !read) {
+    if (next && item && hasKept && value === null && !read) {
       const saved = await readValue(item);
       if (saved === null) return;
       setRead(saved);
@@ -68,20 +81,32 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
 
   const save = async (): Promise<string | undefined> => {
     const fields = { name: typed, note, domains: domainsIn(domains) };
+    if (isLinked) {
+      await call('vault.link', {
+        ...fields,
+        ...(item ? { id: item.id } : {}),
+        store: store ?? '',
+        place,
+      });
+      return typed;
+    }
     if (!item) {
       await call('vault.add', { ...fields, ...(value ? { value } : {}) });
       return typed;
     }
     // Danh sách máy phải có tác dụng trước khi giá trị mới dùng được.
     await call('vault.change', { id: item.id, ...fields });
-    if (value !== null) await call('vault.setValue', { id: item.id, value });
+    // Để trống ô giá trị của mục đang lấy từ kho là gỡ liên kết.
+    if (value !== null || item.store) {
+      await call('vault.setValue', { id: item.id, value: value ?? '' });
+    }
     return typed;
   };
   const submit = async () => {
     setBusy(true);
     setProblem(null);
     try {
-      const saved = await withVault(save);
+      const saved = await withStore(save);
       if (saved === undefined) return;
       // Thêm từ một ô nhập thì ô đó tự có chỗ lấy, không cần chỉ cách viết nữa.
       if (!item && !draft.name && draft.value === undefined) {
@@ -100,7 +125,7 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
     <Dialog
       title={item ? t('Sửa “{name}”', { name: item.name }) : t('Thêm vào két')}
       submitLabel={item ? t('Lưu') : t('Thêm')}
-      submitDisabled={!typed || nameProblem !== null}
+      submitDisabled={!typed || nameProblem !== null || (isLinked && (!store || !place.trim()))}
       busy={busy}
       onClose={() => close()}
       onSubmit={() => void submit()}
@@ -122,33 +147,59 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
         selectOnFocus={!item}
         {...(item || draft.name ? {} : { 'data-first-focus': true })}
       />
-      <SecretField
-        label={t('Giá trị')}
-        value={value ?? (seen ? read : '')}
-        onChange={(next) => setValue(next)}
-        seen={seen}
-        onSeen={(next) => void show(next)}
-        hint={
-          value !== null && value.length > 0 && value.length < MASKED_FROM
-            ? t(
-                'Ngắn hơn {count} ký tự thì app không che được trong lịch sử, console và kết quả gửi.',
-                { count: MASKED_FROM },
-              )
-            : undefined
-        }
-        firstFocus={Boolean(!item && draft.name && !draft.value)}
-        placeholder={
-          item?.hasValue && value === null
-            ? t('Đang có giá trị. Gõ vào đây để thay.')
-            : t('Để trống rồi điền sau cũng được')
-        }
-      />
+      <Field id={sourceId} label={t('Giá trị nằm ở')}>
+        <span id={sourceId}>
+          <Segmented
+            label={t('Giá trị nằm ở')}
+            value={source}
+            options={[
+              { value: 'here', label: t('Trong két') },
+              { value: 'store', label: t('Kho ngoài') },
+            ]}
+            onChange={setSource}
+          />
+        </span>
+      </Field>
+      {isLinked ? (
+        <>
+          {hasKept && (
+            <Banner kind="warn">{t('Giá trị đang giữ trong két sẽ bị xóa khi lưu.')}</Banner>
+          )}
+          <LinkFields store={store} place={place} onStore={setStore} onPlace={setPlace} />
+        </>
+      ) : (
+        <SecretField
+          label={t('Giá trị')}
+          value={value ?? (seen ? read : '')}
+          onChange={(next) => setValue(next)}
+          seen={seen}
+          onSeen={(next) => void show(next)}
+          hint={
+            value !== null && value.length > 0 && value.length < MASKED_FROM
+              ? t(
+                  'Ngắn hơn {count} ký tự thì app không che được trong lịch sử, console và kết quả gửi.',
+                  { count: MASKED_FROM },
+                )
+              : undefined
+          }
+          firstFocus={Boolean(!item && draft.name && !draft.value)}
+          placeholder={
+            hasKept && value === null
+              ? t('Đang có giá trị. Gõ vào đây để thay.')
+              : t('Để trống rồi điền sau cũng được')
+          }
+        />
+      )}
       <Field
         id={domainsId}
         label={t('Chỉ gửi tới')}
-        hint={t(
-          'Mỗi dòng một máy, viết như api.example.com hoặc *.example.com, thêm cổng nếu cần. Để trống là gửi tới máy nào cũng được.',
-        )}
+        hint={
+          isLinked && !domains.trim()
+            ? t('Nên điền: giá trị lấy từ kho chỉ được gửi tới những máy này.')
+            : t(
+                'Mỗi dòng một máy, viết như api.example.com hoặc *.example.com, thêm cổng nếu cần. Để trống là gửi tới máy nào cũng được.',
+              )
+        }
       >
         <textarea
           id={domainsId}

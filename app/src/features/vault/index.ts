@@ -1,7 +1,19 @@
-import { Download, KeyRound, Lock, LockOpen, Plus, ShieldCheck, Upload, Vault } from 'lucide-react';
+import {
+  Download,
+  KeyRound,
+  Link2,
+  Lock,
+  LockOpen,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Upload,
+  Vault,
+} from 'lucide-react';
 import { focusedText } from '@/editor/focused';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
+import { setSignInPrompt } from '@/state/keystore';
 import { setVaultPrompts, useVault } from '@/state/vault';
 import { openVault } from '@/state/vaultPage';
 import { lockVault } from './actions';
@@ -14,13 +26,20 @@ import { importVault } from './ImportDialog';
 import { addItem } from './ItemDialog';
 import { keepSelected } from './keep';
 import { changePassword } from './password';
+import { forgetValues } from './stores/actions';
+import { keystoreFixes, keystoreRowFixes, openStores } from './stores/fixes';
+import { StaleNotice } from './stores/StaleNotice';
+import { addStore } from './stores/StoreDialog';
+import { listenForSignIns, signIn } from './stores/signIn';
 import { askToUnlock } from './unlock';
 import { VaultStatus } from './VaultStatus';
 import { VaultLabel, VaultTab } from './VaultTab';
 import { useVaultView } from './view';
 
 setVaultPrompts({ unlock: async () => (await askToUnlock()) === true, add: addItem });
+setSignInPrompt(signIn);
 listenForAsks();
+listenForSignIns();
 
 const stateNow = () => useVault.getState().state;
 
@@ -34,8 +53,14 @@ export const vault: Feature = {
   textActions: [
     { id: 'vault', order: 20, title: () => t('Cất vào két…'), icon: Vault, run: keepSelected },
   ],
-  responseNotices: [{ id: 'vault', order: 30, component: BarredNotice }],
-  sendFixes: [{ id: 'vault', order: 20, steps: barredFixes, rowSteps: barredRowFixes }],
+  responseNotices: [
+    { id: 'vault', order: 30, component: BarredNotice },
+    { id: 'keystore', order: 31, component: StaleNotice },
+  ],
+  sendFixes: [
+    { id: 'vault', order: 20, steps: barredFixes, rowSteps: barredRowFixes },
+    { id: 'keystore', order: 21, steps: keystoreFixes, rowSteps: keystoreRowFixes },
+  ],
   commands: [
     {
       id: 'vault.open',
@@ -45,6 +70,27 @@ export const vault: Feature = {
       run: () => openVault(),
     },
     { id: 'vault.add', title: () => t('Thêm vào két'), icon: Plus, run: () => addItem() },
+    {
+      id: 'keystore.add',
+      title: () => t('Nối kho bí mật ngoài…'),
+      icon: Link2,
+      run: async () => {
+        openStores();
+        await addStore();
+      },
+    },
+    {
+      id: 'keystore.open',
+      title: () => t('Mở kho bí mật ngoài'),
+      icon: Vault,
+      run: openStores,
+    },
+    {
+      id: 'keystore.forget',
+      title: () => t('Lấy lại mọi giá trị từ kho ngoài'),
+      icon: RotateCcw,
+      run: () => forgetValues(),
+    },
     {
       id: 'vault.keep',
       title: () => t('Cất chữ đang chọn vào két'),

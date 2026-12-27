@@ -117,3 +117,21 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
+
+.from,
+.age {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.from {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.age {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

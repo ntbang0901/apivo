@@ -7,6 +7,7 @@ import {
   Info,
   type LucideIcon,
   TriangleAlert,
+  Vault,
 } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import type { ConsoleBody } from '@/engine/api';
@@ -142,6 +143,10 @@ function lookOf(body: ConsoleBody): Look {
       return body.error
         ? { icon: CircleAlert, tone: 'error', label: t('Lỗi') }
         : { icon: Database, label: t('Câu hỏi dataset') };
+    case 'keystore':
+      return body.error
+        ? { icon: CircleAlert, tone: 'error', label: t('Lỗi') }
+        : { icon: Vault, label: t('Lượt gọi kho bí mật') };
     case 'testFailed':
       return { icon: FlaskConical, tone: 'error', label: t('Phép kiểm tra hỏng') };
     case 'scriptError':

@@ -14,6 +14,8 @@ function kindsOf(body: ConsoleBody): Filter[] {
       return ['warn'];
     case 'query':
       return [body.error ? 'error' : 'log'];
+    case 'keystore':
+      return body.error ? ['network', 'error'] : ['network'];
     case 'traffic':
       return body.error ? ['network', 'error'] : ['network'];
     default:
@@ -38,6 +40,10 @@ export function textOf({ body }: ConsoleEntry): string {
       return [body.test.name, body.test.message].filter(Boolean).join(': ');
     case 'query':
       return [body.dataset, body.sql, body.error ?? body.rows].join(' ');
+    case 'keystore':
+      return [body.store, body.item, body.what, body.error ?? body.status]
+        .filter((part) => part !== null)
+        .join(' ');
     case 'traffic': {
       const last = body.hops.at(-1);
       return [
@@ -91,6 +97,7 @@ export function linesOf(entries: ConsoleEntry[]): Line[] {
 
 const isSame = (one: ConsoleEntry, other: ConsoleEntry) =>
   one.body.type !== 'traffic' &&
+  one.body.type !== 'keystore' &&
   one.name === other.name &&
   one.item === other.item &&
   equal(one.body, other.body);
