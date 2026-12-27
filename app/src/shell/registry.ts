@@ -381,8 +381,13 @@ export interface TitleItem {
 export interface CommitCheck {
   id: string;
   order: number;
-  /** `keys` là các mục sắp commit. Trả về `false` để không commit. */
-  allows: (keys: string[]) => Promise<boolean>;
+  /**
+   * `keys` là các mục sắp commit. Trả về `false` để không commit. `quiet` là việc máy tự làm, không ai
+   * đang xem.
+   */
+  allows: (keys: string[], quiet?: boolean) => Promise<boolean>;
+  /** Nói trong khung Git về những gì sắp commit. `reads` tăng khi file có thể đã đổi. */
+  component?: ComponentType<{ keys: string[]; reads: number }>;
 }
 
 /** Mọi thứ một tính năng góp vào cửa sổ. Khung cửa sổ không biết tên tính năng nào. */
@@ -410,6 +415,8 @@ export interface Feature {
   exampleMenus?: ExampleMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
+  /** Dải nhắc nằm ngay trên nội dung đang soạn. */
+  editorNotices?: Extra[];
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
   runWays?: RunWay[];

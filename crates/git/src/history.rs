@@ -53,6 +53,44 @@ impl Git {
         }
     }
 
+    /// Mọi nội dung từng được commit của những file trong thư mục này: mã của nội dung và đường dẫn
+    /// tính từ thư mục. Mỗi nội dung một lần.
+    pub fn every_version(&self) -> Result<Vec<(String, String)>, Error> {
+        let args = [
+            "log",
+            "--all",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-renames",
+            "--raw",
+            "--no-abbrev",
+            "--relative",
+            "--format=",
+            "-z",
+            "--",
+            ".",
+        ];
+        let out = match self.run(&args, self.local()) {
+            Ok(out) => out,
+            Err(_) if self.is_unborn() => return Ok(vec![]),
+            Err(error) => return Err(error),
+        };
+        let out = String::from_utf8_lossy(&out);
+        let mut fields = out.split('\0');
+        let mut seen = std::collections::HashSet::new();
+        let mut found = vec![];
+        while let (Some(change), Some(path)) = (fields.next(), fields.next()) {
+            // `:mode cũ, mode mới, mã cũ, mã mới, trạng thái`. File bị xóa có mã mới toàn số 0.
+            let Some(id) = change.split(' ').nth(3) else {
+                continue;
+            };
+            if id.bytes().any(|byte| byte != b'0') && seen.insert(id.to_owned()) {
+                found.push((id.to_owned(), path.to_owned()));
+            }
+        }
+        Ok(found)
+    }
+
     /// Repo chưa có commit nào.
     pub fn is_unborn(&self) -> bool {
         self.text(&["for-each-ref", "--count=1"])

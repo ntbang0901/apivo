@@ -42,6 +42,7 @@ mod run_command;
 mod run_files;
 mod run_needs;
 mod runs;
+mod scan;
 mod scratch;
 mod search;
 mod send;

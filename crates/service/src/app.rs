@@ -22,6 +22,7 @@ use crate::{
         mock::Mocks,
         response::Responses,
         run::Runs,
+        scan::ScanState,
         terminal::{Shell, Terminals},
         vault::Vaults,
         workspace::{Clones, real},
@@ -88,6 +89,7 @@ struct Inner {
     runs: Runs,
     datasets: Datasets,
     asks: Asks,
+    scan: ScanState,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -143,6 +145,7 @@ impl App {
             runs: Runs::default(),
             datasets,
             asks: Asks::default(),
+            scan: ScanState::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -314,6 +317,10 @@ impl App {
 
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
+    }
+
+    pub(crate) fn scan(&self) -> &ScanState {
+        &self.0.scan
     }
 
     pub(crate) fn datasets(&self) -> &Datasets {
