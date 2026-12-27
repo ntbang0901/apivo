@@ -33,7 +33,7 @@ import { BodySection } from './body/BodySection';
 import { english } from './english';
 import { QuickTry } from './QuickTry';
 import { RequestEditor } from './RequestEditor';
-import { HeadersSection } from './sections/HeadersSection';
+import { HeadersSection, useHeaderCount } from './sections/HeadersSection';
 import {
   AuthSection,
   DocsSection,
@@ -204,7 +204,7 @@ export const request: Feature = {
       component: HeadersSection,
       holds: ['headers'],
       accepts: hasHeaders,
-      useMark: (id) => enabled(useCommon(id)?.headers),
+      useMark: useHeaderCount,
     },
     {
       id: 'body',

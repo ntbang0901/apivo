@@ -1,14 +1,15 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { PreviewHeader } from '@/engine/api';
 import { blankCollection, blankField, blankRequest, blankSettings } from '@/state/blank';
-import { docOf } from '@/state/docs';
-import { fakeEngine } from '../../../../tests/engine';
+import { docOf, editDoc } from '@/state/docs';
+import { type FakeEngine, fakeEngine } from '../../../../tests/engine';
 import { fillWorld } from '../../../../tests/world';
-import { HeadersSection } from './HeadersSection';
+import { HeadersSection, useHeaderCount } from './HeadersSection';
 
 let hasTyped = false;
+let engine: FakeEngine;
 
 const auto = (name: string, value: string, secret = false, replaces = false): PreviewHeader => ({
   name,
@@ -24,7 +25,7 @@ beforeEach(() => {
     headers: [blankField({ name: 'X-Client', value: 'web' })],
   };
   const { name, headers, auth, scripts, checks } = shop;
-  fakeEngine({
+  engine = fakeEngine({
     'item.lineage': () => [
       {
         id: 'shop',
@@ -99,5 +100,44 @@ describe('HeadersSection', () => {
       { name: 'Host', value: 'a.test' },
     ]);
     hasTyped = false;
+  });
+
+  it('số trên tab đếm mọi header sẽ được gửi, không chỉ dòng gõ tay', async () => {
+    const { result } = renderHook(() => useHeaderCount('list'));
+    // Ba header app tự thêm hay nhận từ cấp trên.
+    await waitFor(() => expect(result.current).toBe(3));
+    act(() =>
+      editDoc<'request'>('list', {
+        headers: [
+          blankField({ name: 'Authorization', value: 'Basic x' }),
+          blankField({ name: 'X-Shop', value: '1' }),
+          blankField({ name: '', value: 'không có tên nên không gửi' }),
+          { ...blankField({ name: 'X-Off', value: '1' }), enabled: false },
+        ],
+      }),
+    );
+    // Authorization vừa gõ tay vừa do mục Xác thực đặt: vẫn là một header.
+    await waitFor(() => expect(result.current).toBe(4));
+  });
+
+  it('số trên tab và bảng cùng chờ một lượt hỏi phần ruột', async () => {
+    const Both = () => (
+      <>
+        <output>{useHeaderCount('list')}</output>
+        <HeadersSection id="list" />
+      </>
+    );
+    render(<Both />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('3'));
+    expect(engine.paramsOf('request.preview')).toHaveLength(1);
+  });
+
+  it('lời nhắc về dòng gõ tay đứng ngay dưới bảng, trước các header tự thêm', async () => {
+    editDoc<'request'>('list', { headers: [blankField({ name: 'X Sai', value: '1' })] });
+    render(<HeadersSection id="list" />);
+    await showAutomatic();
+    const added = await screen.findByRole('region', { name: 'App tự thêm khi gửi' });
+    const fix = screen.getByRole('button', { name: 'Sửa hộ' });
+    expect(fix.compareDocumentPosition(added)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

@@ -23,7 +23,7 @@ interface Props {
   replaced?: ReadonlySet<string>;
   /** Nút cạnh tên bảng, đứng trước các nút về mẫu header. */
   tools?: ReactNode;
-  /** Nằm ngay dưới bảng. */
+  /** Nằm dưới bảng, sau những lời nhắc về các dòng của nó. */
   below?: ReactNode;
 }
 
@@ -52,9 +52,9 @@ export function HeadersEditor(props: Props) {
         }
         {...(ignored && { isUnsent: (row: Field) => ignored(row.name) !== null })}
       />
-      {below}
       <Flaws rows={rows} onChange={onChange} />
       {ignored && <Unsent rows={rows} why={ignored} />}
+      {below}
       {inherited.length > 0 && (
         <ReadTable
           title={t('Nhận từ cấp trên')}

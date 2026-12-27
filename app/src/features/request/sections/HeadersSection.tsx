@@ -15,6 +15,16 @@ const setByApp = (name: string) =>
     ? t('App tự đặt header này khi xin mở WebSocket, nên dòng này không được gửi')
     : null;
 
+/** Số trên tab: mọi header sẽ được gửi, kể cả những header app tự thêm hay nhận từ cấp trên. */
+export function useHeaderCount(id: string): number {
+  const rows = useCommon(id)?.headers ?? [];
+  const preview = usePreview(id);
+  const typed = rows.filter((row) => row.enabled && row.name.trim() !== '');
+  const own = new Set(typed.map((row) => row.name.trim().toLowerCase()));
+  const added = preview ? sentByApp(preview, own).length : 0;
+  return typed.length + added;
+}
+
 export function HeadersSection({ id }: { id: string }) {
   const doc = useCommon(id);
   const isRequest = useDocs(({ docs }) => docs[id]?.doc.kind === 'request');
