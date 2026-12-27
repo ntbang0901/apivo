@@ -1,3 +1,4 @@
+import { RELEASES_PAGE } from '@/brand/name';
 import { formatNumber, t } from '@/i18n';
 import { platform } from '@/platform';
 import { useSession } from '@/state/session';
@@ -8,8 +9,6 @@ import { Banner } from '@/ui/Notice';
 import { BusyLine } from '@/ui/Spinner';
 import { checkForUpdate, installUpdate, reasonOf, restartToUpdate, useUpdates } from './state';
 import styles from './UpdateDialog.module.css';
-
-const RELEASES = 'https://github.com/ntbang0901/apivo/releases';
 
 export function UpdateDialog({ onClose }: { onClose: () => void }) {
   const { stage, news, percent, problem } = useUpdates();
@@ -59,7 +58,7 @@ export function UpdateDialog({ onClose }: { onClose: () => void }) {
       cancelLabel={isLoading ? t('Ẩn') : t('Để sau')}
       busy={isLoading}
       extra={
-        <Button variant="ghost" onClick={() => void platform.openExternal(RELEASES)}>
+        <Button variant="ghost" onClick={() => void platform.openExternal(RELEASES_PAGE)}>
           {t('Mọi bản phát hành')}
         </Button>
       }

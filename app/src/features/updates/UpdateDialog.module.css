@@ -1,5 +1,5 @@
 .notes {
-  max-height: min(46vh, 380px);
+  max-height: min(calc(46 * var(--vh)), 380px);
   overflow: auto;
 }
 
