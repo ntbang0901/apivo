@@ -4,8 +4,10 @@ import {
   blankDraft,
   configOf,
   credentialsOf,
+  destination,
   draftOf,
   draftProblem,
+  fieldPlace,
   freeStoreName,
   sendsPlain,
 } from './draft';
@@ -86,5 +88,22 @@ describe('bản nháp của kết nối', () => {
     expect(sendsPlain('http://127.0.0.1:8200')).toBe(false);
     expect(sendsPlain('http://localhost')).toBe(false);
     expect(sendsPlain('https://vault.congty.vn')).toBe(false);
+  });
+
+  it('nhận ra khi khóa đăng nhập sẽ được gửi tới máy khác', () => {
+    const vault = { ...blankDraft('hashiCorp', 'Vault', null), address: 'https://v:8200/' };
+    const at = (change: object) => destination(configOf({ ...vault, ...change }));
+    expect(at({ namespace: 'khác' })).toBe('https://v:8200');
+    expect(at({ address: 'https://khac:8200' })).not.toBe(at({}));
+    const aws = blankDraft('aws', 'AWS', null);
+    expect(destination(configOf({ ...aws, endpoint: 'http://localhost:4566/' }))).toBe(
+      'http://localhost:4566',
+    );
+  });
+
+  it('tên trường mở đầu bằng / viết như JSON pointer', () => {
+    expect(fieldPlace('kv2:secret:app', 'mật khẩu#1')).toBe('kv2:secret:app#mật khẩu#1');
+    expect(fieldPlace('kv2:secret:app', '/a~b/c')).toBe('kv2:secret:app#/~1a~0b~1c');
+    expect(fieldPlace('kv2:secret:app', '')).toBe('kv2:secret:app#/');
   });
 });

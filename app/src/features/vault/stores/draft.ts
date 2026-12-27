@@ -199,6 +199,20 @@ export function configOf(draft: Draft): Config {
   }
 }
 
+/** Nơi khóa đăng nhập được gửi tới. Đổi nơi này thì phần ruột bỏ khóa đang cất. */
+export function destination(config: Config): string {
+  switch (config.kind) {
+    case 'hashiCorp':
+      return config.address.trim().replace(/\/+$/, '');
+    case 'aws':
+      return config.endpoint.trim().replace(/\/+$/, '');
+    case 'onePassword':
+      return config.account.trim();
+    case 'command':
+      return config.line;
+  }
+}
+
 /** Những khóa đăng nhập mà cách đang chọn cần tới. */
 export function secretNames(draft: Draft): string[] {
   switch (draft.kind) {
@@ -262,6 +276,12 @@ export function draftProblem(draft: Draft, taken: string[]): string | null {
 export function sendsPlain(address: string): boolean {
   const host = /^http:\/\/([^/:]+|\[[^\]]+\])/i.exec(address.trim())?.[1];
   return host !== undefined && !/^(localhost|127(\.\d+){3}|\[::1\])$/i.test(host);
+}
+
+/** Một trường của secret. Tên rỗng hay mở đầu bằng `/` phải viết như JSON pointer mới đọc lại được. */
+export function fieldPlace(place: string, field: string): string {
+  const pointer = `/${field.replaceAll('~', '~0').replaceAll('/', '~1')}`;
+  return `${place}#${field === '' || field.startsWith('/') ? pointer : field}`;
 }
 
 /** Ví dụ về chỗ lấy, đúng kiểu viết của từng kho. */

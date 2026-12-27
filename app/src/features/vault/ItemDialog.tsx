@@ -41,7 +41,15 @@ export async function editItem(item: VaultItemView, uses: number): Promise<void>
 /** Không hỏi đăng nhập: mục đã lưu, đây chỉ là lời nhắc. */
 async function tryNow(name: string, store: string, place: string): Promise<void> {
   try {
-    await call('vault.tryPlace', { store, place });
+    const { length, fields } = await call('vault.tryPlace', { store, place });
+    if (length !== null) return;
+    toast(t('Đã lưu “{name}” nhưng chưa chọn trường nào', { name }), {
+      kind: 'warn',
+      description: t('Secret này có nhiều trường: {fields}. Sửa mục để chọn một.', {
+        fields: fields.join(', '),
+      }),
+      timeout: 20_000,
+    });
   } catch (error) {
     toast(t('Đã lưu “{name}” nhưng chưa lấy thử được', { name }), {
       kind: 'warn',

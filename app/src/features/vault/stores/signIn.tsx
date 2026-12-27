@@ -1,6 +1,6 @@
 import { Copy, ExternalLink } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { KeystoreSignInView } from '@/engine/api';
+import { useEffect, useRef, useState } from 'react';
+import type { KeystoreSignInView, Step } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { askInTurn } from '@/features/parts/askInTurn';
 import { t } from '@/i18n';
@@ -47,6 +47,14 @@ export function listenForSignIns(): void {
   });
 }
 
+/** Những bước gõ thẳng vào hộp này, và tên của ô. */
+const TYPED: Partial<Record<Step, () => string>> = {
+  code: () => t('Mã 6 số của thiết bị MFA'),
+  password: () => t('Mật khẩu'),
+  token: () => t('Token mới'),
+  secretId: () => t('Secret ID mới'),
+};
+
 interface Props {
   store: string;
   /** Mục mà request đang chờ. */
@@ -56,8 +64,16 @@ interface Props {
 }
 
 function SignIn({ store, item, close, later }: Props) {
-  const name = useKeystores(({ list }) => list?.find((one) => one.id === store)?.name ?? '');
   const event = useKeystores(({ signIns }) => signIns[store]);
+  const list = useKeystores((stores) => stores.list);
+  const found = list?.find((one) => one.id === store);
+  const state = found?.state.type;
+  const [name, setName] = useState('');
+  useEffect(() => {
+    if (found) setName(found.name);
+    // Kho vừa bị xóa ở nơi khác.
+    else if (list && name) close(false);
+  }, [found, list, name, close]);
   const [begun, setBegun] = useState<KeystoreSignInView | null>(null);
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -94,8 +110,23 @@ function SignIn({ store, item, close, later }: Props) {
     if (outcome?.state === 'failed') setProblem(outcome.error);
   }, [outcome, close]);
 
+  // Phần ruột có thể vừa mở lại, hoặc cửa sổ khác bấm hủy: lần đăng nhập dừng mà không báo xong hay hỏng.
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (!begun?.url || outcome?.state === 'done' || outcome?.state === 'failed') {
+      wasRunning.current = false;
+    } else if (state === 'signingIn') {
+      wasRunning.current = true;
+    } else if (wasRunning.current) {
+      wasRunning.current = false;
+      if (state === 'ready') close(true);
+      else setProblem(t('Lần đăng nhập này đã bị dừng. Bấm Thử lại để làm lại.'));
+    }
+  }, [begun, outcome, state, close]);
+
   const step = begun?.step;
-  const isTyped = step === 'code' || step === 'password' || step === 'token';
+  const ask = step && TYPED[step];
+  const isTyped = ask !== undefined;
   const cancel = () => {
     void call('keystore.cancel', { id: store }).catch(() => {});
     close(false);
@@ -173,16 +204,10 @@ function SignIn({ store, item, close, later }: Props) {
           </div>
         </>
       )}
-      {isTyped && (
+      {ask && (
         <TextField
           key={step}
-          label={
-            step === 'code'
-              ? t('Mã 6 số của thiết bị MFA')
-              : step === 'password'
-                ? t('Mật khẩu')
-                : t('Token mới')
-          }
+          label={ask()}
           type={step === 'code' ? 'text' : 'password'}
           inputMode={step === 'code' ? 'numeric' : undefined}
           mono

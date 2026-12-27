@@ -12,14 +12,14 @@ import {
   Trash2,
   Vault,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { KeystoreReach, KeystoreView } from '@/engine/api';
 import { sentence, t } from '@/i18n';
-import { readKeystores, useKeystoreList, useKeystores } from '@/state/keystore';
+import { needsSignIn, readKeystores, useKeystoreList, useKeystores } from '@/state/keystore';
 import { useVaultSearch } from '@/state/vaultPage';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu, type MenuEntry } from '@/ui/Menu';
-import { EmptyState } from '@/ui/Notice';
+import { Banner, EmptyState } from '@/ui/Notice';
 import { Waiting } from '../../parts/Waiting';
 import { useVaultView } from '../view';
 import { checkStore, forgetValues, removeStore, signOut } from './actions';
@@ -45,9 +45,17 @@ export function StoreList() {
       <Waiting />
     );
   }
-  if (!list.length) return <Nothing />;
+  if (!list.length) {
+    return (
+      <>
+        <Unreadable />
+        <Nothing />
+      </>
+    );
+  }
   return (
     <>
+      <Unreadable />
       <div className={styles.toolbar}>
         <Button size="sm" variant="primary" icon={Plus} onClick={() => void addStore()}>
           {t('Nối kho')}
@@ -63,6 +71,17 @@ export function StoreList() {
         ))}
       </ul>
     </>
+  );
+}
+
+/** Dữ liệu dùng chung với một bản app mới hơn. */
+function Unreadable() {
+  const names = useKeystores((stores) => stores.unreadable);
+  if (!names.length) return null;
+  return (
+    <Banner kind="warn">
+      {t('Bản app này không đọc được {names}. Cập nhật app để dùng.', { names: names.join(', ') })}
+    </Banner>
   );
 }
 
@@ -95,22 +114,25 @@ function Store({ store }: { store: KeystoreView }) {
   const [busy, setBusy] = useState(false);
   const { name, config, state, step, signedIn, items } = store;
   const { icon: Icon, tone, text } = stateLook(state);
-  // Kho đăng nhập bằng token dán sẵn thì chỉ cần hỏi khi token thiếu. Lỗi khác thì đăng nhập không giúp gì.
-  const wants =
-    step === 'token' ? ['noCredentials'] : ['signedOut', 'noCredentials', 'signingIn', 'failed'];
-  const needsSignIn = step !== null && wants.includes(state.type);
+  const shape = JSON.stringify(config);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sửa kết nối rồi thì kết quả cũ không còn đúng
+  useEffect(() => setReach(null), [shape]);
+  const replace =
+    step === 'token' ? t('Thay token…') : step === 'secretId' ? t('Thay Secret ID…') : null;
+  const isMissing = state.type === 'noCredentials' && replace === null;
+  const isTokenFile =
+    config.kind === 'hashiCorp' && config.auth.method === 'token' && config.auth.fromFile;
   const check = async () => {
     setBusy(true);
     setReach(await checkStore(store));
     setBusy(false);
   };
+  const enter = async () => {
+    if (await signIn(store.id)) await check();
+  };
   const more = (): MenuEntry[] => [
     { label: t('Lấy giá trị mới'), icon: RotateCcw, onSelect: () => void forgetValues(store) },
-    step === 'token' && {
-      label: t('Thay token…'),
-      icon: KeyRound,
-      onSelect: () => void signIn(store.id),
-    },
+    replace !== null && { label: replace, icon: KeyRound, onSelect: () => void enter() },
     signedIn && { label: t('Đăng xuất'), icon: LogOut, onSelect: () => void signOut(store) },
     { label: t('Sửa…'), icon: Pencil, onSelect: () => void editStore(store) },
     '-',
@@ -135,14 +157,32 @@ function Store({ store }: { store: KeystoreView }) {
           {text}
         </span>
       </div>
-      {state.type === 'failed' && !reach && (
+      {state.type === 'failed' ? (
         <p className={clsx(styles.reason, 'selectable')}>{sentence(state.reason)}</p>
+      ) : isMissing && isTokenFile ? (
+        <p className={styles.about}>
+          {t('Chạy {command} trong terminal rồi bấm Kiểm tra.', { command: 'vault login' })}
+        </p>
+      ) : (
+        !isMissing &&
+        reach?.signedIn === (state.type === 'ready') && (
+          <p className={clsx(styles.about, 'selectable')}>{reach.detail}</p>
+        )
       )}
-      {reach && <p className={clsx(styles.about, 'selectable')}>{reach.detail}</p>}
       <div className={styles.actions}>
-        {needsSignIn && (
-          <Button size="sm" variant="primary" icon={LogIn} onClick={() => void signIn(store.id)}>
+        {needsSignIn(store) && (
+          <Button size="sm" variant="primary" icon={LogIn} onClick={() => void enter()}>
             {t('Đăng nhập')}
+          </Button>
+        )}
+        {replace !== null && state.type === 'failed' && (
+          <Button size="sm" icon={KeyRound} onClick={() => void enter()}>
+            {replace}
+          </Button>
+        )}
+        {isMissing && !isTokenFile && (
+          <Button size="sm" variant="primary" icon={KeyRound} onClick={() => void editStore(store)}>
+            {t('Điền khóa…')}
           </Button>
         )}
         <Button size="sm" icon={Radio} busy={busy} onClick={() => void check()}>

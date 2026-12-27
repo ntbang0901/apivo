@@ -10,7 +10,7 @@ import { Select } from '@/ui/Select';
 import { Field, TextField } from '@/ui/TextField';
 import { withStore } from './actions';
 import { browseForPlace } from './BrowseDialog';
-import { kindName, placeExample } from './draft';
+import { fieldPlace, kindName, placeExample } from './draft';
 import { addStore } from './StoreDialog';
 import styles from './stores.module.css';
 
@@ -143,7 +143,11 @@ function PlaceField({
           <span>{t('Secret này có nhiều trường. Chọn một:')}</span>
           <div className={styles.row}>
             {tried.fields.map((field) => (
-              <Button key={field} size="sm" onClick={() => void attempt(`${tried.place}#${field}`)}>
+              <Button
+                key={field}
+                size="sm"
+                onClick={() => void attempt(fieldPlace(tried.place, field))}
+              >
                 {field}
               </Button>
             ))}
@@ -172,7 +176,9 @@ const hintOf = (kind: KeystoreView['config']['kind']): string =>
 
 /** Khi Vault không cho hỏi secret nằm ở đâu: người dùng nói rõ mount, loại và đường dẫn. */
 function Mount({ place, onPlace }: { place: string; onPlace: (place: string) => void }) {
-  const [front = '', field] = place.split('#', 2);
+  // Tên trường được có dấu #.
+  const [front = '', ...fields] = place.split('#');
+  const field = fields.length ? `#${fields.join('#')}` : '';
   const [first = '', ...rest] = front.split('/');
   const [engine, setEngine] = useState<'kv2' | 'kv1' | 'raw'>('kv2');
   const [mount, setMount] = useState(first);
@@ -180,7 +186,7 @@ function Mount({ place, onPlace }: { place: string; onPlace: (place: string) => 
   const id = useId();
   const use = () => {
     const written = engine === 'raw' ? `raw:${path}` : `${engine}:${mount}:${path}`;
-    onPlace(field === undefined ? written : `${written}#${field}`);
+    onPlace(`${written}${field}`);
   };
   return (
     <div className={styles.mount}>

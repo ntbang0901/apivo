@@ -317,8 +317,8 @@ export const english: Dictionary = {
     'The address changed, so type the credentials again. The old ones are not sent to another machine.',
   'Nhớ đăng nhập trên máy này': 'Remember the sign-in on this machine',
   'Kho “{name}” đã sẵn sàng': 'Store “{name}” is ready',
-  'Đã lưu kho “{name}” nhưng chưa liên lạc được': "Saved “{name}”, but it couldn't be reached",
-  'Chưa liên lạc được với “{name}”': "Couldn't reach “{name}”",
+  'Đã lưu kho “{name}” nhưng chưa dùng được': "Saved store “{name}” but it doesn't work yet",
+  'Kho “{name}” chưa dùng được': "Store “{name}” doesn't work yet",
   'Chưa đọc được danh sách kho': "Couldn't read the list of stores",
   'Nối kho': 'Connect a store',
   'Lấy lại mọi giá trị': 'Fetch all values again',
@@ -394,4 +394,25 @@ export const english: Dictionary = {
   'Lần gần nhất bị lỗi': 'Last attempt failed',
   'profile {name}': 'profile {name}',
   'app 1Password': '1Password app',
+  'Lần đăng nhập này đã bị dừng. Bấm Thử lại để làm lại.':
+    'This sign-in was stopped. Select Try again to start over.',
+  'Secret ID mới': 'New Secret ID',
+  'Bản app này không đọc được {names}. Cập nhật app để dùng.':
+    "This version of the app can't read {names}. Update the app to use it.",
+  'Thay Secret ID…': 'Replace Secret ID…',
+  'Chạy {command} trong terminal rồi bấm Kiểm tra.':
+    'Run {command} in a terminal, then select Check.',
+  'Điền khóa…': 'Enter credentials…',
+  'Đã lưu kho “{name}” nhưng chưa đăng nhập': 'Saved store “{name}” but not signed in yet',
+  'Không thấy trên máy này': 'Not found on this machine',
+  'Đã lưu “{name}” nhưng chưa chọn trường nào': 'Saved “{name}” but no field is chosen yet',
+  'Secret này có nhiều trường: {fields}. Sửa mục để chọn một.':
+    'This secret has several fields: {fields}. Edit the item to choose one.',
+  'Đã đọc {done} trên {count}': 'Read {done} of {count}',
+  'Đang chọn {count}, mỗi lượt nhiều nhất {most}': '{count} selected, at most {most} at a time',
+  'Không đọc được nên bỏ qua: {names}.': "Skipped because they couldn't be read: {names}.",
+  'Chọn cả {count} mục đã tải': 'Select all {count} loaded',
+  'Chọn cả {count} mục ở đây': 'Select all {count} here',
+  'Token này không xem được danh sách KV nào. Vẫn gõ thẳng đường dẫn của secret vào mục được.':
+    "This token can't list any KV mount. You can still type a secret's path into the item.",
 };

@@ -3,7 +3,7 @@ import type { VaultItemView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
-import { askToSignIn, useKeystoreList } from '@/state/keystore';
+import { askToSignIn, needsSignIn, useKeystoreList } from '@/state/keystore';
 import { askForVaultItem, readVault, withVault } from '@/state/vault';
 import { openVault } from '@/state/vaultPage';
 import { Button } from '@/ui/Button';
@@ -128,7 +128,7 @@ function OpenInVault({ name, onDone }: { name: string; onDone: () => void }) {
 /** Mục lấy từ kho ngoài: lấy từ đâu, giá trị đang giữ cũ chừng nào, và làm mới hay đăng nhập. */
 function Linked({ item, onDone }: { item: VaultItemView; onDone: () => void }) {
   const { name, place, store, storeName, fetchedAt } = item;
-  const state = useKeystoreList()?.find((one) => one.id === store)?.state.type;
+  const source = useKeystoreList()?.find((one) => one.id === store);
   // Gửi request không làm két đổi, nên tuổi của giá trị phải đọc lại lúc mở thẻ.
   useEffect(() => void readVault(), []);
   const from = storeName === null ? t('Kho đã bị xóa') : `${storeName} · ${place}`;
@@ -151,7 +151,7 @@ function Linked({ item, onDone }: { item: VaultItemView; onDone: () => void }) {
         </p>
       )}
       <div className={styles.more}>
-        {storeName !== null && state === 'signedOut' && (
+        {source && needsSignIn(source) && (
           <Button size="sm" variant="primary" onClick={() => void askToSignIn(store ?? '')}>
             {t('Đăng nhập')}
           </Button>

@@ -27,6 +27,7 @@ export function AwsFields({ tools, ...props }: Props) {
   const text = textOf(props);
   const profiles = tools?.awsProfiles ?? [];
   const chosen = profiles.find(({ name }) => name === draft.profile);
+  const gone = { value: draft.profile, label: draft.profile || 'default' };
   return (
     <>
       <Choice
@@ -49,11 +50,14 @@ export function AwsFields({ tools, ...props }: Props) {
           <Choice
             label="Profile"
             value={draft.profile}
-            options={profiles.map(({ name, needsLogin }) => ({
-              value: name,
-              label: name,
-              ...(needsLogin ? { description: t('Đăng nhập bằng SSO') } : {}),
-            }))}
+            options={[
+              ...(chosen ? [] : [{ ...gone, description: t('Không thấy trên máy này') }]),
+              ...profiles.map(({ name, needsLogin }) => ({
+                value: name,
+                label: name,
+                ...(needsLogin ? { description: t('Đăng nhập bằng SSO') } : {}),
+              })),
+            ]}
             hint={chosen?.problem ?? t('Khóa được đọc lúc cần, không chép vào app.')}
             onChange={(profile) => change({ profile })}
           />

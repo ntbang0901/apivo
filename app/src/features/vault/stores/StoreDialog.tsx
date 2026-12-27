@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { KeystoreTools, KeystoreView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
@@ -16,6 +16,7 @@ import {
   configOf,
   credentialsOf,
   type Draft,
+  destination,
   draftOf,
   draftProblem,
   freeStoreName,
@@ -50,10 +51,9 @@ interface Props {
 function useTools() {
   const [tools, setTools] = useState<KeystoreTools | null>(null);
   const [round, setRound] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `round` tăng là tìm lại
   useEffect(() => {
     let isGone = false;
-    void call('keystore.tools').then(
+    void call('keystore.tools', { again: round > 0 }).then(
       (found) => !isGone && setTools(found),
       () => !isGone && setTools(null),
     );
@@ -66,7 +66,13 @@ function useTools() {
 
 function StoreDialog({ store, close }: Props) {
   const { tools, lookAgain } = useTools();
-  const [draft, setDraft] = useState<Draft | null>(store ? draftOf(store) : null);
+  const [chosen, setChosen] = useState<{ kind: StoreKind; name: string } | null>(null);
+  /** Chỉ những ô đã đụng tới. Tìm chương trình trên máy có khi xong sau lúc hộp đã mở. */
+  const [typed, setTyped] = useState<Partial<Draft>>({});
+  const draft = useMemo<Draft | null>(() => {
+    const base = store ? draftOf(store) : chosen && blankDraft(chosen.kind, chosen.name, tools);
+    return base && { ...base, ...typed };
+  }, [store, chosen, tools, typed]);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const taken = (useKeystores((stores) => stores.list) ?? [])
@@ -76,7 +82,7 @@ function StoreDialog({ store, close }: Props) {
   if (!draft) {
     const choose = (kind: StoreKind) => {
       const name = freeStoreName(kind === 'hashiCorp' ? 'Vault' : kindName(kind), taken);
-      setDraft(blankDraft(kind, name, tools));
+      setChosen({ kind, name });
     };
     return (
       <Dialog title={t('Nối kho bí mật ngoài')} onClose={() => close()} size="md">
@@ -105,14 +111,11 @@ function StoreDialog({ store, close }: Props) {
   }
 
   const change = (some: Partial<Draft>) => {
-    setDraft({ ...draft, ...some });
+    setTyped({ ...typed, ...some });
     setProblem(null);
   };
   // Đổi máy chủ thì khóa cũ không được gửi theo, nên phải gõ lại.
-  const moved =
-    store !== undefined &&
-    store.config.kind === 'hashiCorp' &&
-    draft.address.trim().replace(/\/+$/, '') !== store.config.address.replace(/\/+$/, '');
+  const moved = store !== undefined && destination(configOf(draft)) !== destination(store.config);
   const filled = moved ? [] : (store?.filled ?? []);
   const fields = { draft, change, filled };
   const unfit = draftProblem(draft, taken);
@@ -164,6 +167,8 @@ function StoreDialog({ store, close }: Props) {
         onChange={(name) => change({ name })}
         error={taken.includes(draft.name.trim()) ? t('Đã có kho tên này') : null}
         data-first-focus
+        // Hộp đã mở từ lúc chọn loại, nên không tự đưa phím tới đây nữa.
+        autoFocus={!store}
         selectOnFocus
       />
       {moved && secretNames(draft).length > 0 && (store?.filled.length ?? 0) > 0 && (
@@ -198,16 +203,23 @@ async function tryOut(id: string, name: string, isNew: boolean): Promise<void> {
     if (reach && !reach.signedIn) {
       await readKeystores();
       const step = useKeystores.getState().list?.find((one) => one.id === id)?.step;
-      if (!step || !(await signIn(id))) return;
-      reach = await withVault(() => call('keystore.check', { id }));
+      if (step && (await signIn(id))) {
+        reach = await withVault(() => call('keystore.check', { id }));
+      }
     }
-    if (reach)
-      toast(t('Kho “{name}” đã sẵn sàng', { name }), { kind: 'ok', description: reach.detail });
+    if (!reach) return;
+    const { signedIn, detail } = reach;
+    toast(
+      signedIn
+        ? t('Kho “{name}” đã sẵn sàng', { name })
+        : t('Đã lưu kho “{name}” nhưng chưa đăng nhập', { name }),
+      { kind: signedIn ? 'ok' : 'warn', description: detail },
+    );
   } catch (error) {
     toast(
       isNew
-        ? t('Đã lưu kho “{name}” nhưng chưa liên lạc được', { name })
-        : t('Chưa liên lạc được với “{name}”', { name }),
+        ? t('Đã lưu kho “{name}” nhưng chưa dùng được', { name })
+        : t('Kho “{name}” chưa dùng được', { name }),
       { kind: 'warn', description: errorMessage(error), timeout: 20_000 },
     );
   }
