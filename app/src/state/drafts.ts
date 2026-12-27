@@ -35,6 +35,25 @@ export function suggestName({ name, url }: Pick<RequestDoc, 'name' | 'url'>): st
   return path || address || unnamed();
 }
 
+/** Số, mã hay biến thì một mình không nói được gì, phải kèm đoạn đứng trước. */
+const VAGUE = /^(\d+|:\w+|\{\{[^{}]*\}\}|[0-9a-f-]{8,}|(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{10,})$/i;
+
+/**
+ * Phần cuối của địa chỉ, cho tab của request chưa đặt tên: nhiều tab cùng API chỉ khác nhau ở đó. Trống
+ * khi chưa có địa chỉ.
+ */
+export function tailName(url: string): string {
+  const address = url
+    .trim()
+    .replace(/^[a-z][\w+.-]*:\/\//i, '')
+    .replace(/[?#].*$/, '')
+    .replace(/\/+$/, '');
+  const [host = '', ...path] = address.split('/');
+  const last = path.at(-1);
+  if (last === undefined) return host;
+  return VAGUE.test(last) && path.length > 1 ? path.slice(-2).join('/') : last;
+}
+
 type Shown = Pick<TreeNode, 'id' | 'name' | 'method' | 'url' | 'tags' | 'examples'> & {
   kind: Kind;
 };

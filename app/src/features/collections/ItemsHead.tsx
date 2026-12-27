@@ -79,7 +79,7 @@ export function ItemsHead() {
         <IconButton label={t('Tạo mới')} icon={Plus} size="sm" />
       </Menu>
       <IconButton
-        label={t('Nhập')}
+        label={t('Nhập dữ liệu')}
         icon={FolderDown}
         size="sm"
         onClick={() => runCommand('import.open')}

@@ -89,10 +89,10 @@ function Section({ view, open, size, followsOpen }: SectionProps) {
     if (event.key === 'ArrowRight') openSection(id);
     else if (event.key === 'ArrowLeft') closeSection(id);
     else if (event.key === 'ArrowDown' && open) {
-      const body = event.currentTarget
+      const first = event.currentTarget
         .closest('section')
-        ?.querySelector<HTMLElement>('[role="tree"], [data-row], button, input');
-      body?.focus();
+        ?.querySelector<HTMLElement>('[data-body] :is([role="tree"], button, input)');
+      first?.focus();
     } else return;
     event.preventDefault();
   };
@@ -140,6 +140,7 @@ function Section({ view, open, size, followsOpen }: SectionProps) {
         // Làm việc trong mục nào thì mục đó là mục mới đụng tới: nó gập sau cùng khi chật.
         <div
           className={styles.body}
+          data-body
           onPointerDownCapture={() => openSection(id)}
           onFocusCapture={() => openSection(id)}
         >

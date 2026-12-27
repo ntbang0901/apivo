@@ -42,7 +42,7 @@ export function TabHandle({ tab, handle }: Props) {
 /** Nhận thêm những gì menu chuột phải gắn vào. */
 function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>) {
   return (
-    <Tooltip content={<About tab={tab} />} hoverOnly>
+    <Tooltip content={<About tab={tab} />}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: `handle` mang theo role="tab" và bàn phím */}
       <div
         {...menu}
@@ -93,7 +93,10 @@ function CornerButton({ tab }: { tab: TabData }) {
 }
 
 function About({ tab }: { tab: TabData }) {
-  const lines = [tabPlace(tab), tabAddress(tab)].filter(Boolean);
+  const dirty = useDocs(({ docs }) => hasUnsaved(docs[itemOf(tab) ?? '']));
+  const lines = [tabPlace(tab), tabAddress(tab), dirty && t('Chưa lưu')].filter(
+    (line): line is string => Boolean(line),
+  );
   return (
     <span className={styles.about}>
       <span className={styles.full}>{tabName(tab)}</span>
