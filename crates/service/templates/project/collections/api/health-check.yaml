@@ -1,5 +1,5 @@
 kind: request
-id: kiem-tra-server
+id: health-check
 name: Kiểm tra server
 order: 1000
 description: Gửi trước tiên để biết server có đang chạy không.

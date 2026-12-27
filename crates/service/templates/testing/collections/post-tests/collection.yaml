@@ -1,5 +1,5 @@
 kind: collection
-id: kiem-thu-bai-viet
+id: post-tests
 name: Kiểm thử bài viết
 order: 1000
 description: |-
@@ -8,7 +8,7 @@ description: |-
   Mẫu này gửi request tới **jsonplaceholder.typicode.com**, một server công khai để thử, không lưu
   gì lại. Sửa `baseUrl` để kiểm thử server của bạn.
 
-  File `data/bai-viet.csv` có các cột trùng tên với biến `title`, `body` và `userId`. Mỗi dòng là
+  File `data/posts.csv` có các cột trùng tên với biến `title`, `body` và `userId`. Mỗi dòng là
   một bộ giá trị cho một lượt chạy.
 headers:
 - name: Accept

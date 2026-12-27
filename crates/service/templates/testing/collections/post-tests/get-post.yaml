@@ -1,5 +1,5 @@
 kind: request
-id: xem-bai-viet
+id: get-post
 name: Xem bài viết
 order: 2000
 method: GET

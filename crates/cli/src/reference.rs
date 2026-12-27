@@ -1,5 +1,5 @@
 //! Mô tả các lệnh, sinh từ chính khai báo tham số nên không lệch với lệnh thật: cho `describe`, bản
-//! tự điền của shell và `docs/dong-lenh.md`.
+//! tự điền của shell, trang man và tài liệu Markdown.
 
 use clap::{Arg, ArgAction, Command, CommandFactory};
 use serde::Serialize;
@@ -117,7 +117,7 @@ fn text(text: Option<&clap::builder::StyledStr>) -> String {
     text.map(ToString::to_string).unwrap_or_default()
 }
 
-/// Nội dung của `docs/dong-lenh.md`.
+/// Tài liệu của mọi lệnh, in ra bằng `s1post describe --markdown`.
 pub fn markdown() -> String {
     let mut out = String::from(
         "# Dòng lệnh s1post\n\n\
@@ -238,15 +238,12 @@ mod tests {
         }
     }
 
-    /// Sửa lệnh rồi thì sinh lại bằng `S1POST_WRITE_DOCS=1 cargo test -p s1post-cli`.
     #[test]
-    fn the_command_reference_is_up_to_date() {
-        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/dong-lenh.md");
-        let now = markdown();
-        if std::env::var_os("S1POST_WRITE_DOCS").is_some() {
-            std::fs::write(file, &now).unwrap();
+    fn the_markdown_reference_covers_every_command() {
+        let text = markdown();
+        for command in commands() {
+            let title = format!("# s1post {}\n", command.name);
+            assert!(text.contains(&title), "{}", command.name);
         }
-        let written = std::fs::read_to_string(file).unwrap_or_default();
-        assert!(written == now, "docs/dong-lenh.md đã cũ");
     }
 }

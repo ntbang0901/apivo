@@ -1,5 +1,5 @@
 kind: request
-id: xoa
+id: delete
 name: Xóa
 order: 5000
 method: DELETE

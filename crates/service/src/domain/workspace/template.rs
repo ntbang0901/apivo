@@ -23,37 +23,37 @@ macro_rules! files {
 const PROJECT: &[(&str, &str)] = files!(
     "project":
     "collections/api/collection.yaml",
-    "collections/api/dang-nhap.yaml",
-    "collections/api/du-lieu/danh-sach.yaml",
-    "collections/api/du-lieu/folder.yaml",
-    "collections/api/du-lieu/sua.yaml",
-    "collections/api/du-lieu/them.yaml",
-    "collections/api/du-lieu/xem-mot-cai.yaml",
-    "collections/api/du-lieu/xoa.yaml",
-    "collections/api/kiem-tra-server.yaml",
+    "collections/api/sign-in.yaml",
+    "collections/api/items/list.yaml",
+    "collections/api/items/folder.yaml",
+    "collections/api/items/update.yaml",
+    "collections/api/items/create.yaml",
+    "collections/api/items/get-one.yaml",
+    "collections/api/items/delete.yaml",
+    "collections/api/health-check.yaml",
     "environments/dev.yaml",
     "environments/production.yaml",
     "environments/staging.yaml",
 );
 const TESTING: &[(&str, &str)] = files!(
     "testing":
-    "collections/kiem-thu-bai-viet/bai-khong-co.yaml",
-    "collections/kiem-thu-bai-viet/collection.yaml",
-    "collections/kiem-thu-bai-viet/tao-bai-viet.yaml",
-    "collections/kiem-thu-bai-viet/xem-bai-viet.yaml",
-    "data/bai-viet.csv",
-    "environments/server-thu.yaml",
+    "collections/post-tests/missing-post.yaml",
+    "collections/post-tests/collection.yaml",
+    "collections/post-tests/create-post.yaml",
+    "collections/post-tests/get-post.yaml",
+    "data/posts.csv",
+    "environments/test-server.yaml",
 );
 const PLAYGROUND: &[(&str, &str)] = files!(
     "playground":
-    "collections/hoc-thu/1-request-dau-tien.yaml",
-    "collections/hoc-thu/2-them-tham-so.yaml",
-    "collections/hoc-thu/3-gui-du-lieu.yaml",
-    "collections/hoc-thu/4-dung-bien.yaml",
-    "collections/hoc-thu/5-giu-lai-gia-tri.yaml",
-    "collections/hoc-thu/6-dung-gia-tri.yaml",
-    "collections/hoc-thu/7-kiem-tra-tu-dong.yaml",
-    "collections/hoc-thu/collection.yaml",
+    "collections/playground/1-first-request.yaml",
+    "collections/playground/2-add-params.yaml",
+    "collections/playground/3-send-data.yaml",
+    "collections/playground/4-use-variables.yaml",
+    "collections/playground/5-keep-a-value.yaml",
+    "collections/playground/6-use-the-value.yaml",
+    "collections/playground/7-automated-tests.yaml",
+    "collections/playground/collection.yaml",
 );
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -196,11 +196,11 @@ mod tests {
     #[test]
     fn a_template_never_overwrites_and_leaves_nothing_behind() {
         let place = tempfile::tempdir().unwrap();
-        let mine = place.path().join("data/bai-viet.csv");
+        let mine = place.path().join("data/posts.csv");
         fs::create_dir_all(mine.parent().unwrap()).unwrap();
         fs::write(&mine, "của tôi").unwrap();
         let error = Template::Testing.create(place.path(), "Thử").unwrap_err();
-        assert!(error.to_string().contains("data/bai-viet.csv"), "{error}");
+        assert!(error.to_string().contains("data/posts.csv"), "{error}");
         assert_eq!(fs::read_to_string(&mine).unwrap(), "của tôi");
         assert!(!Workspace::is_workspace(place.path()));
         assert!(!place.path().join("collections").exists());

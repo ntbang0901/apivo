@@ -11,7 +11,7 @@ const FOLDERS: [&str; 10] = [
     "insomnia",
     "insomnia/data",
     "bruno",
-    "bruno/kho",
+    "bruno/shop",
     "bruno/open",
     "hoppscotch",
     "thunder",

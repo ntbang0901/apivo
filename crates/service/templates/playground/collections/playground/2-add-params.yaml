@@ -1,5 +1,5 @@
 kind: request
-id: them-tham-so
+id: add-params
 name: 2. Thêm tham số
 order: 2000
 description: Đổi chữ ở tham số `q` rồi gửi lại. Bỏ dấu chọn của `limit` để lấy nhiều hơn.

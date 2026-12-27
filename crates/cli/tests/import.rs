@@ -245,7 +245,7 @@ fn the_header_name_of_an_api_key_is_not_called_a_token() {
 #[test]
 fn test_plans_of_jmeter_and_projects_of_soapui_are_imported_without_their_passwords() {
     for (file, format) in [
-        ("jmeter/kho.jmx", "jmeter"),
+        ("jmeter/shop.jmx", "jmeter"),
         ("soapui/shop-soapui-project.xml", "soapui"),
     ] {
         let place = Place::new();

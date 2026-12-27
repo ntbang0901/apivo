@@ -1,5 +1,5 @@
 kind: request
-id: dung-bien
+id: use-variables
 name: 4. Dùng biến
 order: 4000
 description: |-

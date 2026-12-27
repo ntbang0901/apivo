@@ -12,7 +12,7 @@ const API: &[(&str, &str)] = &[
     ),
     (
         "kho.raml",
-        include_str!("../../tests/fixtures/raml/kho.raml"),
+        include_str!("../../tests/fixtures/raml/inventory.raml"),
     ),
     (
         "oauth.raml",
@@ -20,11 +20,11 @@ const API: &[(&str, &str)] = &[
     ),
     (
         "bat-dau.md",
-        include_str!("../../tests/fixtures/raml/bat-dau.md"),
+        include_str!("../../tests/fixtures/raml/getting-started.md"),
     ),
     (
         "schemas/cu.json",
-        include_str!("../../tests/fixtures/raml/schemas/cu.json"),
+        include_str!("../../tests/fixtures/raml/schemas/legacy.json"),
     ),
 ];
 
