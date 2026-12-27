@@ -99,7 +99,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
       {ownLook && sharedLook && (
         <div className={styles.line}>
           <span className={styles.note}>
-            {t('Workspace còn có màu chung trong s1post.yaml, máy này đang không dùng nó.')}
+            {t('Workspace còn có màu chung trong {manifest}, máy này đang không dùng nó.')}
           </span>
           <Button
             size="sm"

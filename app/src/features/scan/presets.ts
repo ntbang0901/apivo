@@ -1,17 +1,15 @@
+import { MANIFEST } from '@/brand/name';
 import type { ScanFinding } from '@/engine/api';
 import { call } from '@/engine/client';
 import { openPresets } from '@/features/parts/headerPresets/PresetDialog';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 
-/** Mẫu header nằm ở đây chứ không phải trong một phần tử của cây. */
-const MANIFEST = 's1post.yaml';
-
 type Place = Pick<ScanFinding, 'item' | 'field'>;
 
 export const isManifest = ({ item }: Pick<Place, 'item'>): boolean => item === MANIFEST;
 
-/** Chỗ này là một header của một mẫu. */
+/** Chỗ này là một header của một mẫu. Mẫu nằm ngay trong file của workspace, không phải một phần tử. */
 export const isInPreset = (place: Place): boolean => isManifest(place) && place.field !== '';
 
 /** Mở khung sửa của mẫu có header này. Không biết tên mẫu thì mở mẫu đầu tiên có nó. */

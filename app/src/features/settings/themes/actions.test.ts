@@ -1,9 +1,10 @@
 import { beforeEach, expect, test } from 'vitest';
+import { followSystem } from '@/features/parts/themes';
 import { useSettings } from '@/state/settings';
 import { themeById } from '@/styles/themes';
 import { fakeEngine } from '../../../../tests/engine';
 import { appSettings } from '../../../../tests/world';
-import { chooseNow, followSystem, keepOneTheme } from './actions';
+import { chooseNow, keepOneTheme } from './actions';
 
 const theme = (id: string) => themeById(id) as NonNullable<ReturnType<typeof themeById>>;
 const chosen = () => {

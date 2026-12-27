@@ -27,6 +27,7 @@ mod import_apps;
 mod import_legacy;
 mod import_repo;
 mod import_spec;
+mod intro;
 mod item_kinds;
 mod items;
 mod known_workspaces;

@@ -141,7 +141,7 @@ test('mất liên lạc ngay từ đầu thì thử lại lấy được cả da
   await userEvent.click(dialog.getByRole('button', { name: 'Thử lại' }));
   await dialog.findByText('a.json');
   await userEvent.click(format);
-  expect(await screen.findByRole('option', { name: 'ZIP của s1post' })).toBeVisible();
+  expect(await screen.findByRole('option', { name: 'ZIP của apivo' })).toBeVisible();
 });
 
 test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết file mới trông ra sao', async () => {

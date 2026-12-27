@@ -17,6 +17,7 @@ pub(crate) mod file;
 pub(crate) mod git;
 pub(crate) mod history;
 pub(crate) mod import;
+pub(crate) mod intro;
 pub(crate) mod item;
 pub(crate) mod live;
 pub(crate) mod login;
@@ -63,6 +64,7 @@ pub(crate) fn routes() -> Vec<Route> {
         git::routes(),
         history::routes(),
         import::routes(),
+        intro::routes(),
         item::routes(),
         live::routes(),
         login::routes(),

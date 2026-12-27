@@ -1,5 +1,6 @@
 //! Tìm những chỗ của collection mà s1post hiểu khác hoặc chưa làm được.
 
+use s1post_core::APP_NAME;
 use s1post_model::{BodyMode, Collection, Event, Listen, Node};
 use serde_json::Value;
 
@@ -145,7 +146,7 @@ impl Found {
                 Listen::Other(name) => {
                     self.note(
                         place,
-                        format!("script chạy ở lúc “{name}” chưa có trong s1post nên bị bỏ"),
+                        format!("script chạy ở lúc “{name}” chưa có trong {APP_NAME} nên bị bỏ"),
                     );
                 }
                 _ if event.disabled => {

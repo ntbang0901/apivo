@@ -81,7 +81,7 @@ function ExportDialog({
       </div>
       {isSealed ? (
         <>
-          <p className={styles.words}>{t('Máy nhận cần s1post và mật khẩu này để mở file.')}</p>
+          <p className={styles.words}>{t('Máy nhận cần {app} và mật khẩu này để mở file.')}</p>
           <TextField
             key="password"
             label={t('Mật khẩu của file')}

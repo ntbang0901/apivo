@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use s1post_core::{Body, Headers, Request, Response};
+use s1post_core::{APP_NAME, Body, Headers, Request, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -75,7 +75,7 @@ impl AwsPortal {
     }
 
     pub fn register_request(&self) -> Result<Request, OAuthError> {
-        let ask = json!({ "clientName": "s1post", "clientType": "public", "scopes": [SCOPE] });
+        let ask = json!({ "clientName": APP_NAME, "clientType": "public", "scopes": [SCOPE] });
         self.oidc("client/register", &ask)
     }
 

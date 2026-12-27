@@ -49,7 +49,7 @@ pub fn open(handle: &AppHandle, folder: &str) -> tauri::Result<()> {
     built.map(drop)
 }
 
-/// Hiện cửa sổ lần đầu, khi trang đã vẽ xong. Hiện sớm hơn thì người dùng thấy một khung trắng.
+/// Hiện cửa sổ lần đầu, khi trang đã có gì để xem. Hiện sớm hơn thì người dùng thấy một khung trắng.
 pub fn show_first(window: &Window, windows: &Windows) {
     if windows.show_once(window.label()) && !cfg!(feature = "selftest") {
         // Không hiện được thì cũng không còn chỗ nào để báo.

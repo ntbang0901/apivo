@@ -14,7 +14,7 @@
       </array>
     </dict>
   </array>
-  <!-- Thả thư mục lên biểu tượng ở Dock, hoặc "open -a s1post thư-mục". -->
+  <!-- Thả thư mục lên biểu tượng ở Dock, hoặc "open -a apivo thư-mục". -->
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>

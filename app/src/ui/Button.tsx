@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import styles from './Button.module.css';
+import { useBusy } from './delay';
 import { Spinner } from './Spinner';
 import { Tooltip } from './Tooltip';
 
@@ -29,6 +30,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const pixels = size === 'sm' ? 13 : 15;
+  const spins = useBusy(busy);
   const button = (
     <button
       type="button"
@@ -37,7 +39,7 @@ export function Button({
       data-primary={variant === 'primary' || undefined}
       {...rest}
     >
-      {busy ? <Spinner size={pixels} /> : Icon && <Icon size={pixels} aria-hidden />}
+      {spins ? <Spinner size={pixels} instant /> : Icon && <Icon size={pixels} aria-hidden />}
       {children}
     </button>
   );

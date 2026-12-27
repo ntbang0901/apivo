@@ -94,12 +94,16 @@ export async function bringBack(
   return { tabs: alive, notes: brought };
 }
 
-/** Biến khu nháp thành workspace ở `path` rồi mở nó. */
-export async function adoptScratch(path: string, name: string): Promise<void> {
+/**
+ * Biến khu nháp thành workspace ở `path` rồi mở nó. `false` khi đã chuyển xong mà chưa mở được, hoặc người
+ * dùng thôi không đợi.
+ */
+export async function adoptScratch(path: string, name: string): Promise<boolean> {
   const here = useSession.getState().workspace?.scratch ? carried() : null;
   // Chữ đang gõ phải vào nháp trước khi nháp được mang đi.
   await writeNow();
   const made = await call('workspace.adopt', { path, name });
-  await openWorkspace(made.path);
+  if (!(await openWorkspace(made.path))) return false;
   if (here) await bringBack(here);
+  return true;
 }

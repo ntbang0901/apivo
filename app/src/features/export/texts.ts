@@ -66,14 +66,14 @@ export function noteText(note: OmissionNote): string {
     case 'unknownKeys':
       return t('khóa tự ghi trong file không đi theo: {names}', { names: note.names });
     case 'ownSyntax':
-      return t('chỉ s1post hiểu {names}, app khác gửi đi nguyên chữ', { names: note.names });
+      return t('chỉ {app} hiểu {names}, app khác gửi đi nguyên chữ', { names: note.names });
     case 'vaultInText':
       return t(
-        'Postman không đọc được két của s1post: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị',
+        'Postman không đọc được két của {app}: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị',
         { names: note.names },
       );
     case 'vaultPointers':
-      return t('biến trỏ vào két của s1post được để trống, hãy điền giá trị: {names}', {
+      return t('biến trỏ vào két của {app} được để trống, hãy điền giá trị: {names}', {
         names: note.names,
       });
     case 'link':

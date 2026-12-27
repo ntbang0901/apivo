@@ -5,7 +5,8 @@ import { sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Badge, StatusBadge } from '@/ui/Labels';
 import { LongText } from '@/ui/LongText';
-import { Banner, EmptyState } from '@/ui/Notice';
+import { Banner } from '@/ui/Notice';
+import { BusyLine } from '@/ui/Spinner';
 import { fixesFor } from './fixes';
 import styles from './Handshake.module.css';
 import { connect } from './live';
@@ -14,7 +15,8 @@ import type { Live } from './store';
 /** Server đã trả lời gì khi được xin mở kết nối. */
 export function Handshake({ id, live }: { id: string; live: Live }) {
   const { report, heartbeat } = live.view;
-  if (!report) return <EmptyState title={t('Đang chờ server trả lời…')} />;
+  if (!report)
+    return <BusyLine className={styles.waiting}>{t('Đang chờ server trả lời…')}</BusyLine>;
   const { response, error, hops, warnings, missingVariables, barred } = report;
   const skipped = report.state === 'skipped';
   // Bị từ chối thì lời server gửi kèm là thứ cần đọc trước, nên không để nó nằm cuối trang.

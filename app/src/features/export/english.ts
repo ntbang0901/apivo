@@ -12,9 +12,9 @@ export const english: Dictionary = {
   'Data dump của Postman (ZIP)': 'Postman data dump (ZIP)',
   'Mọi thứ trong một file ZIP, theo cách Postman xuất toàn bộ dữ liệu':
     'Everything in one ZIP file, the way Postman exports all data',
-  'ZIP của s1post': 's1post ZIP',
-  'Nhập lại vào s1post không mất gì, trừ giá trị bí mật':
-    'Imports back into s1post with nothing lost, except secret values',
+  'ZIP của {app}': '{app} ZIP',
+  'Nhập lại vào {app} không mất gì, trừ giá trị bí mật':
+    'Imports back into {app} with nothing lost, except secret values',
   'File .http': '.http file',
   'Cho JetBrains HTTP Client và VS Code REST Client':
     'For JetBrains HTTP Client and VS Code REST Client',
@@ -92,12 +92,12 @@ export const english: Dictionary = {
   'nhãn không đi theo: {names}': 'Tags stay behind: {names}',
   'khóa tự ghi trong file không đi theo: {names}':
     'Keys you added to the file by hand stay behind: {names}',
-  'chỉ s1post hiểu {names}, app khác gửi đi nguyên chữ':
-    'Only s1post understands {names}. Other apps send it as written',
-  'Postman không đọc được két của s1post: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị':
-    'Postman cannot read the s1post vault. You get an empty secret variable named “vault-…” for each of these, fill in the values: {names}',
-  'biến trỏ vào két của s1post được để trống, hãy điền giá trị: {names}':
-    'Variables that point into the s1post vault are left empty. Fill in their values: {names}',
+  'chỉ {app} hiểu {names}, app khác gửi đi nguyên chữ':
+    'Only {app} understands {names}. Other apps send it as written',
+  'Postman không đọc được két của {app}: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị':
+    'Postman cannot read the {app} vault. You get an empty secret variable named “vault-…” for each of these, fill in the values: {names}',
+  'biến trỏ vào két của {app} được để trống, hãy điền giá trị: {names}':
+    'Variables that point into the {app} vault are left empty. Fill in their values: {names}',
   'liên kết với request gốc không đi theo, file chứa bản đầy đủ':
     'The link to the original request stays behind. The file holds the full request',
   'liên kết không đi theo vì request gốc không nằm trong file; file chứa bản đầy đủ':

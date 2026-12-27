@@ -1,5 +1,6 @@
 import { Monitor, Palette, Scale } from 'lucide-react';
 import { useIsSearching } from '@/features/parts/settingSearch';
+import { chooseFixed, followSystem } from '@/features/parts/themes';
 import { t } from '@/i18n';
 import { lookOf } from '@/state/look';
 import { useSession } from '@/state/session';
@@ -20,7 +21,7 @@ import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Segmented } from '@/ui/Toggle';
 import { Block, Group, Line } from '../Line';
-import { chooseFixed, chooseSlot, followSystem, keepOneTheme } from '../themes/actions';
+import { chooseSlot, keepOneTheme } from '../themes/actions';
 import { ThemeGrid } from '../themes/ThemeGrid';
 import styles from './pages.module.css';
 

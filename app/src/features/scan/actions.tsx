@@ -55,7 +55,7 @@ async function setIgnored(findings: ScanFinding[], how: { reason?: string; undo?
 export async function ignore(findings: ScanFinding[], reason = ''): Promise<void> {
   await attempt(t('Chưa bỏ qua được'), async () => {
     const opened = await setIgnored(findings, { reason });
-    undoable(t('Đã ghi vào .s1post-scan. Giá trị này sẽ không bị nhắc nữa.'), () =>
+    undoable(t('Đã ghi vào {scanList}. Giá trị này sẽ không bị nhắc nữa.'), () =>
       attempt(t('Chưa hoàn tác được'), () => setIgnored(findings, { undo: true })),
     );
     // Bản đang chờ vì bị chặn thì giờ lưu được.

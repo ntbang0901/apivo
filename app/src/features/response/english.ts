@@ -16,6 +16,7 @@ export const english: Dictionary = {
   'Mở cài đặt của request': 'Open request settings',
   'Ảnh mà server trả về': 'Image returned by the server',
   'Đang chờ server trả lời…': 'Waiting for the server…',
+  'Đã gửi, đang chờ server trả lời…': 'Sent. Waiting for the server…',
   'Response sẽ hiện ở đây': 'The response will show up here',
   'Bấm Gửi, hoặc': 'Select Send, or',
   'Các mục của response': 'Response sections',

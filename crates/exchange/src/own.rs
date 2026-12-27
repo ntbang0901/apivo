@@ -1,5 +1,6 @@
 use std::{collections::BTreeMap, sync::Arc};
 
+use s1post_core::APP_NAME;
 use s1post_store::{
     CollectionDoc, Doc, FolderDoc, GLOBALS, ProxyChoice, Tree, VariableDoc, new_id,
 };
@@ -21,7 +22,7 @@ const GROUP_FILES: [&str; 2] = ["collection.yaml", "folder.yaml"];
 /// Phần tử không ghi thứ tự đứng cuối, như khi mở workspace.
 const LAST: i64 = i64::MAX;
 
-/// File của chính s1post, ví dụ một collection chép từ workspace khác.
+/// File của chính app, ví dụ một collection chép từ workspace khác.
 pub struct Own;
 
 impl Format for Own {
@@ -30,7 +31,7 @@ impl Format for Own {
     }
 
     fn name(&self) -> &'static str {
-        "s1post"
+        APP_NAME
     }
 
     fn recognizes(&self, source: &Source) -> bool {
@@ -140,8 +141,9 @@ impl File {
             .shift_remove("id")
             .and_then(|id| id.as_str().map(str::to_owned));
         let order = map.shift_remove("order").and_then(|order| order.as_i64());
-        let doc = serde_json::from_value(map.into())
-            .map_err(|_| Unreadable::new("file có mục không đúng kiểu mà s1post dùng"))?;
+        let doc = serde_json::from_value(map.into()).map_err(|_| {
+            Unreadable::new(format!("file có mục không đúng kiểu mà {APP_NAME} dùng"))
+        })?;
         Ok(Self {
             id: id.filter(|id| !id.trim().is_empty()).unwrap_or_else(new_id),
             order: order.unwrap_or(LAST),
