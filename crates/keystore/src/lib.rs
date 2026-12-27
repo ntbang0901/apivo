@@ -117,8 +117,7 @@ pub trait Sessions: Send + Sync {
     fn called(&self, _: &Call) {}
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TroubleKind {
     /// Phải có người đăng nhập.
     SignIn,
