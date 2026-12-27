@@ -3,7 +3,7 @@
 mod space;
 mod support;
 
-use std::{sync::Arc, time::Duration};
+use std::{fs, sync::Arc, time::Duration};
 
 use s1post_local::{DATABASE, Db, FileKey};
 use s1post_store::Workspace;
@@ -397,4 +397,20 @@ fn a_collection_is_run_by_its_name_or_id() {
 
     let missing = kept(&place, &["run", "Cửa hang", "-e", "Thử"], "").exits(2);
     assert!(missing.err.contains("Cửa hang"), "{}", missing.err);
+}
+
+#[test]
+fn a_broken_file_is_named_instead_of_quietly_left_out_of_the_run() {
+    let place = shop();
+    let url = "{{base}}/don";
+    ok(
+        &place,
+        &["request", "create", "Cửa hàng", "Hỏng", "--url", url],
+    );
+    let file = place.path("w/collections/cua-hang/hong.yaml");
+    assert!(file.is_file());
+    fs::write(file, "name: [").unwrap();
+    let ran = ok(&place, &["run", "Cửa hàng", "-e", "Thử"]);
+    let all = format!("{}{}", ran.out, ran.err);
+    assert!(all.contains("collections/cua-hang/hong.yaml"), "{all}");
 }

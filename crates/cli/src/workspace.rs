@@ -255,13 +255,14 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
     if wanted.is_empty() {
         wanted.insert(&tree.id);
     }
-    let notes = passed_over(tree, &wanted, config)
-        .into_iter()
+    let passed = passed_over(tree, &wanted, config).into_iter();
+    let mut notes: Vec<_> = passed
         .map(|(kind, count)| {
             let title = kind.title();
             format!("Bỏ qua {count} mục {title}, chưa chạy được cả bộ")
         })
         .collect();
+    notes.extend(unreadable(&space, &wanted));
     let picked = picks(tree, &wanted, config);
     if picked.is_empty() && !(config.tags.is_empty() && config.skip_tags.is_empty()) {
         bail!("không có request nào mang nhãn đã chọn");
@@ -280,6 +281,26 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
         notes,
         space: Some(Arc::new(space)),
     })
+}
+
+/// File hỏng thì không vào được cây để chạy. Không nói ra thì CI báo đạt khi thiếu request.
+fn unreadable(space: &Workspace, wanted: &HashSet<&str>) -> Vec<String> {
+    let broken = space.entries().filter_map(|entry| {
+        let problem = entry.problem.as_ref()?;
+        let line = space.lineage(&entry.id);
+        line.iter()
+            .any(|above| wanted.contains(above.id.as_str()))
+            .then(|| {
+                let file = find::relative(space, &entry.path);
+                format!(
+                    "Không chạy được {file}, file đang hỏng: {}",
+                    problem.message
+                )
+            })
+    });
+    let mut notes: Vec<_> = broken.collect();
+    notes.sort();
+    notes
 }
 
 /// Collection để chạy, biến của nó đã gồm giá trị riêng của máy này.
