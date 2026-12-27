@@ -198,3 +198,24 @@ fn scripts_are_checked_for_members_that_do_not_exist() {
     run(&place, &["request", "update", "Hai", "--script-after", ""]).exits(0);
     run(&place, &["lint", "--scripts"]).exits(0);
 }
+
+/// Chép một file ra nhiều bản là cách người ta hay làm, và mọi bản đều trùng ID.
+#[test]
+fn every_problem_that_can_be_fixed_is_fixed_in_one_go() {
+    let place = Place::new();
+    space::workspace(&place);
+    run(&place, &["collection", "create", "C"]).exits(0);
+    run(&place, &["request", "create", "C", "Một"]).exits(0);
+    let text = std::fs::read_to_string(place.path("w/collections/c/mot.yaml")).unwrap();
+    for number in 0..12 {
+        let copy = place.path(&format!("w/collections/c/bản-{number}.yaml"));
+        std::fs::write(copy, format!("{text}lạ1: 1\nlạ2: 2\n")).unwrap();
+    }
+    let fixed = run(&place, &["lint", "--fix", "--drop-unknown", "--json"]).exits(0);
+    let fixed = fixed.json();
+    assert_eq!(
+        (&fixed["errors"], &fixed["warnings"]),
+        (&json!(0), &json!(0))
+    );
+    assert!(fixed["fixed"].as_u64().unwrap() >= 36, "{fixed}");
+}

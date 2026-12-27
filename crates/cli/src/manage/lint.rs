@@ -1,8 +1,8 @@
 //! `s1post lint`: kiểm tra file của workspace, sửa phần sửa được.
 
-use std::path::Path;
+use std::{collections::HashSet, path::Path};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use s1post_shared::workspace::real;
 use s1post_store::{
     Doc, Finding, FindingCode, Fix, GLOBALS, Kind, Scripts, Workspace, apply_fix, lint,
@@ -19,7 +19,7 @@ use crate::{
 };
 
 /// Sửa một lỗi có thể làm lộ lỗi khác, nhưng không được lặp mãi.
-const ROUNDS: usize = 5;
+const ROUNDS: usize = 50;
 
 struct Problem {
     /// Tính từ thư mục workspace.
@@ -55,7 +55,7 @@ pub fn run(args: &LintArgs, space: &Space, out: &Out) -> Result<u8> {
         all
     } else {
         if args.fix {
-            fixed = fix(&root, vault.as_deref(), args.drop_unknown, &inside)?;
+            fixed = fix(&root, vault.as_deref(), args.drop_unknown, &inside);
         }
         let findings = lint(&root, vault.as_deref()).into_iter();
         let findings = findings.filter(|one| inside(&one.path));
@@ -121,6 +121,7 @@ fn scope(space: &Space, place: &str) -> Result<String> {
         Kind::Environment,
         Kind::WebSocket,
         Kind::Mock,
+        Kind::Dataset,
     ];
     let entry = find::item(files, place, &kinds, "mục")?;
     let path = match entry.kind.has_directory() {
@@ -171,21 +172,39 @@ fn fix(
     vault: Option<&[String]>,
     drop_unknown: bool,
     inside: &dyn Fn(&str) -> bool,
-) -> Result<usize> {
+) -> usize {
     let mut done = 0;
+    let mut stuck = HashSet::new();
     for _ in 0..ROUNDS {
-        let findings = lint(root, vault);
-        let next = findings.iter().find_map(|one| {
-            let fix = one.fix.as_ref().filter(|fix| fixable(fix, drop_unknown))?;
-            inside(&one.path).then_some((one.path.clone(), fix.clone()))
-        });
-        let Some((path, fix)) = next else {
+        let mut touched = HashSet::new();
+        for one in lint(root, vault) {
+            let Some(fix) = one.fix.filter(|fix| fixable(fix, drop_unknown)) else {
+                continue;
+            };
+            // Mỗi lượt sửa một chỗ của một file, vì chỗ sau được tìm ra từ nội dung cũ của nó.
+            if !inside(&one.path) || stuck.contains(&one.path) || touched.contains(&one.path) {
+                continue;
+            }
+            // Thư mục chứa nó có thể vừa đổi tên.
+            if !root.join(&one.path).exists() {
+                continue;
+            }
+            match apply_fix(root, &one.path, &fix) {
+                Ok(()) => {
+                    done += 1;
+                    touched.insert(one.path);
+                }
+                Err(error) => {
+                    crate::note(&format!("Không sửa được {}: {error}", one.path));
+                    stuck.insert(one.path);
+                }
+            }
+        }
+        if touched.is_empty() {
             break;
-        };
-        apply_fix(root, &path, &fix).with_context(|| format!("không sửa được {path}"))?;
-        done += 1;
+        }
     }
-    Ok(done)
+    done
 }
 
 /// Script của những phần tử này, và của mọi thứ bên trong, sẽ không chạy được.

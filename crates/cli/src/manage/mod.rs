@@ -69,8 +69,14 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
         ManageCommand::Convert(args) => export::convert(&args, &out).await,
         ManageCommand::Lint(args) => {
             // Đường dẫn gõ vào có thể nằm trong workspace khác thư mục đang đứng.
-            let space = space::open(chosen, args.place.as_deref())?;
-            lint::run(&args, &space, &out)
+            let mut space = space::open(chosen, args.place.as_deref())?;
+            let before = space.snapshot();
+            let code = lint::run(&args, &space, &out);
+            if args.fix {
+                space.files.reload()?;
+                space.keep_history(before, None);
+            }
+            code
         }
         ManageCommand::Env { command, .. } => {
             edit!(chosen, |space| variables::env(command, space, &out))
