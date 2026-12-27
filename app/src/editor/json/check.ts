@@ -12,6 +12,7 @@ export type Why =
   | 'comma'
   | 'extra'
   | 'wrong'
+  | 'escape'
   | 'after';
 
 export interface Fix {
@@ -46,6 +47,17 @@ const WORDS: Record<string, string> = {
 };
 const VARIABLE = /\{\{[^{}]*\}\}/;
 
+/** Trong chuỗi: gạch chéo không mở đầu một mã JSON nào, hay dấu tab gõ thẳng. */
+const RAW = /\\(?:["\\/bfnrt]|u[\da-fA-F]{4})|(\\|\t)/g;
+/** Sâu hơn thế thì không ai gõ bằng tay, và đọc tiếp là tràn ngăn xếp. */
+const DEEPEST = 1000;
+
+/** Đặt lại trong ngoặc kép thẳng mà không đụng tới các mã `\n`, `\u…` đã viết sẵn bên trong. */
+export const straight = (inside: string): string =>
+  `"${inside.replace(/\\.|"/g, (one) => (one === '"' ? '\\"' : one === "\\'" ? "'" : one))}"`;
+
+class TooDeep extends Error {}
+
 class Found {
   constructor(readonly wrong: Wrong) {}
 }
@@ -69,7 +81,28 @@ export function check(text: string): Wrong | null {
   const unclosed = (): never => {
     const last = open.at(-1) as Token;
     const tail = open.map(({ kind }) => (kind === '{' ? '}' : ']')).reverse();
-    return fail(last, 'unclosed', insert(end.to, tail.join('')), { what: last.kind });
+    const before = list.at(-1) as Token;
+    const isCut = before.kind === ':' || (before.kind === ',' && text.slice(before.to).trim());
+    // Phẩy cuối cùng mà đóng luôn thì thành phẩy thừa; sau dấu hai chấm thì còn thiếu giá trị.
+    const from = before.kind === ',' ? before.from : end.to;
+    const fix = isCut ? undefined : { from, to: end.to, insert: tail.join('') };
+    return fail(last, 'unclosed', fix, { what: last.kind });
+  };
+  /** Chữ không nháy đứng làm giá trị: cả cụm tới hết dòng là một chuỗi, nếu không có gì mập mờ. */
+  const wordFix = (token: Token): Fix | undefined => {
+    const { from, to } = token;
+    const meant = Object.hasOwn(WORDS, token.text) ? WORDS[token.text] : undefined;
+    if (meant) return { from, to, insert: meant };
+    let last = token;
+    for (let next = at; list[next]?.kind === 'word'; next += 1) {
+      const after = list[next] as Token;
+      if (text.slice(last.to, after.from).includes('\n')) break;
+      last = after;
+    }
+    const isAlone = last === token || open.at(-1)?.kind === '{';
+    const isEnded = [',', '}', ']', undefined].includes(list[list.indexOf(last, at - 1) + 1]?.kind);
+    if (!isAlone || !isEnded) return undefined;
+    return { from, to: last.to, insert: JSON.stringify(text.slice(from, last.to)) };
   };
   const literal = (token: Token, isKey = false) => {
     const { from, to } = token;
@@ -79,20 +112,20 @@ export function check(text: string): Wrong | null {
     }
     if (token.kind === 'quote') {
       const inside = token.text.slice(1).replace(/[“”„‟']$/, '');
-      fail(token, 'quote', { from, to, insert: JSON.stringify(inside) });
+      fail(token, 'quote', { from, to, insert: straight(inside) });
+    }
+    if (token.kind === 'text' && /[\\\t]/.test(token.text)) {
+      for (const { 0: found, 1: raw, index } of token.text.matchAll(RAW)) {
+        if (!raw) continue;
+        const piece = { from: from + index, to: from + index + found.length };
+        const written = raw === '\t' ? '\\t' : '\\\\';
+        throw new Found({ ...piece, why: 'escape', what: raw, fix: { ...piece, insert: written } });
+      }
     }
     if (token.kind !== 'word' || VARIABLE.test(token.text)) return;
     if (isKey) fail(token, 'key', { from, to, insert: `"${token.text}"` });
     if (ATOM.test(token.text)) return;
-    const meant = Object.hasOwn(WORDS, token.text) ? WORDS[token.text] : undefined;
-    fail(
-      token,
-      'word',
-      { from, to, insert: meant ?? JSON.stringify(token.text) },
-      {
-        what: token.text,
-      },
-    );
+    fail(token, 'word', wordFix(token), { what: token.text });
   };
   const value = (): void => {
     const token = peek();
@@ -108,6 +141,7 @@ export function check(text: string): Wrong | null {
       return;
     }
     open.push(first);
+    if (open.length > DEEPEST) throw new TooDeep();
     const close = first.kind === '{' ? '}' : ']';
     if (peek().kind === close) {
       at += 1;
@@ -122,7 +156,7 @@ export function check(text: string): Wrong | null {
         at += 1;
         literal(key as Token, true);
         const colon = peek();
-        if (colon.kind === 'end') fail(key, 'colon', insert(key.to, ':'));
+        if (colon.kind === 'end') fail(key, 'colon');
         if (colon.kind !== ':') {
           fail(colon, 'colon', starts(colon) ? insert(key.to, ':') : undefined);
         }
@@ -145,7 +179,10 @@ export function check(text: string): Wrong | null {
       }
       if (starts(next)) {
         const before = list[at - 1] as Token;
-        fail(next, 'comma', insert(before.to, ','), { line: before.to });
+        // Trong object thì thứ đứng sau dấu phẩy phải là một tên trường, không thì đoán sai.
+        const isNext = first.kind === '[' || list[at + 1]?.kind === ':';
+        const fix = isNext ? insert(before.to, ',') : undefined;
+        fail(next, 'comma', fix, { line: before.to });
       }
       fail(next, 'wrong', undefined, { what: close });
     }
@@ -156,6 +193,7 @@ export function check(text: string): Wrong | null {
     return null;
   } catch (thrown) {
     if (thrown instanceof Found) return thrown.wrong;
+    if (thrown instanceof TooDeep) return null;
     throw thrown;
   }
 }

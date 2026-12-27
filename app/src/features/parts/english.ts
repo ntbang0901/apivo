@@ -455,6 +455,10 @@ export const english: Dictionary = {
   'Thiếu tên trường': 'A field name is missing',
   'Thiếu dấu hai chấm': 'A colon is missing',
   'Thiếu dấu phẩy': 'A comma is missing',
+  'Dấu tab trong chuỗi JSON phải viết là {code}':
+    'A tab inside a JSON string must be written as {code}',
+  'Dấu gạch chéo trong chuỗi JSON phải viết đôi':
+    'A backslash inside a JSON string must be doubled',
   'Dấu phẩy thừa': 'Extra comma',
   'Thiếu dấu {what}': 'Expected {what}',
   'Còn chữ thừa sau JSON': 'Extra text after the JSON',
@@ -621,4 +625,7 @@ export const english: Dictionary = {
   'Đã cất vào {name}, thay {count} chỗ': 'Kept in {name}, replaced {count} {count:place|places}',
   'Còn {count} chỗ chưa thay được, ví dụ trong “{name}”. Hãy sửa tay.':
     '{count} {count:place|places} could not be replaced, for example in “{name}”. Edit by hand.',
+  'Tên này gần giống {name}, có thể là gõ nhầm.':
+    'This name is very close to {name}. Is it a typo?',
+  'Dòng này có giá trị mà chưa có tên header.': 'This row has a value but no header name.',
 };

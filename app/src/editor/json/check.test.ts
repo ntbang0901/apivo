@@ -41,6 +41,12 @@ describe('kiểm JSON đang gõ', () => {
     ['{"a": "b}', 'string', '{"a": "b"}'],
     ['{"a": "b,\n"c": 1}', 'string', '{"a": "b",\n"c": 1}'],
     ['{"a": 01}', 'word', '{"a": "01"}'],
+    ['{"a": 1,', 'unclosed', '{"a": 1}'],
+    ['{"a": xin chào, "b": 1}', 'word', '{"a": "xin chào", "b": 1}'],
+    [String.raw`{'a': 'it\'s "b"\n'}`, 'quote', String.raw`{"a": 'it\'s "b"\n'}`],
+    [String.raw`['it\'s "b"\n']`, 'quote', String.raw`["it's \"b\"\n"]`],
+    [String.raw`{"a": "C:\data\new"}`, 'escape', String.raw`{"a": "C:\\data\new"}`],
+    ['{"a": "x\ty"}', 'escape', String.raw`{"a": "x\ty"}`],
   ])('chỉ đúng chỗ sai của %j và sửa hộ được', (text, why, want) => {
     expect(check(text)?.why).toBe(why);
     expect(fixed(text)).toBe(want);
@@ -52,6 +58,11 @@ describe('kiểm JSON đang gõ', () => {
     ['{} x', 'after'],
     ['{,}', 'name'],
     ['{"a":1}}', 'after'],
+    ['{"a": ', 'unclosed'],
+    ['{"a"', 'colon'],
+    ['{"a": "xin" chào"}', 'comma'],
+    ['{"a": https://a.test/b}', 'word'],
+    ['[xin chào]', 'word'],
   ])('báo %j mà không đoán cách sửa', (text, why) => {
     expect(check(text)?.why).toBe(why);
     expect(fixed(text)).toBeNull();
@@ -67,6 +78,10 @@ describe('kiểm JSON đang gõ', () => {
       expect(wrong && isUnfinished(text, head, wrong)).toBe(true);
       expect(wrong && isUnfinished(text, 0, wrong)).toBe(false);
     }
+  });
+
+  it('ngoặc lồng hàng vạn cấp thì thôi, không sập', () => {
+    expect(check('['.repeat(20_000))).toBeNull();
   });
 
   it('body 250 KB vẫn kiểm xong ngay', () => {

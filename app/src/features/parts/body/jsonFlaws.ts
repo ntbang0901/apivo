@@ -2,7 +2,7 @@ import { type Action, type Diagnostic, linter } from '@codemirror/lint';
 import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { charName, INVISIBLE, ODD_SPACE } from '@/editor/flaws';
-import { check, isUnfinished, type Why, type Wrong } from '@/editor/json/check';
+import { check, isUnfinished, straight, type Why, type Wrong } from '@/editor/json/check';
 import { t } from '@/i18n';
 
 interface Flaw {
@@ -40,7 +40,7 @@ export function findFlaws(text: string): Flaw[] {
     const inside = inDouble ?? inSingle;
     if (inside !== undefined) {
       const isClosed = token.length > inside.length + 1;
-      const insert = isClosed ? JSON.stringify(inside) : `"${inside}`;
+      const insert = isClosed ? straight(inside) : `"${inside}`;
       flaws.push({ from, to, kind: 'quote', insert });
     } else if (space !== undefined) {
       const insert = new RegExp(`[${ODD_SPACE}]`).test(space) ? ' ' : '';
@@ -99,6 +99,10 @@ const WHY: Record<Why, (what: string) => string> = {
   comma: () => t('Thiếu dấu phẩy'),
   extra: () => t('Dấu phẩy thừa'),
   wrong: (what) => t('Thiếu dấu {what}', { what }),
+  escape: (what) =>
+    what === '\t'
+      ? t('Dấu tab trong chuỗi JSON phải viết là {code}', { code: '\\t' })
+      : t('Dấu gạch chéo trong chuỗi JSON phải viết đôi'),
   after: () => t('Còn chữ thừa sau JSON'),
 };
 
@@ -125,6 +129,8 @@ function wordsFor(kind: Flaw['kind'], text: string): { message: string; fix: str
       return { message: t('JSON không nhận {what}.', { what: charName(text) }), fix: t('Sửa hộ') };
   }
 }
+
+export const whyFlawed = ({ kind }: Flaw, text: string): string => wordsFor(kind, text).message;
 
 function diagnose(view: EditorView): Diagnostic[] {
   const { state } = view;
