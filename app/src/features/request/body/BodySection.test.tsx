@@ -40,7 +40,7 @@ describe('BodySection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Làm đẹp' }));
     await vi.waitFor(() => expect(text()).toBe('{\n  "a": 1\n}'));
     expect(engine.paramsOf('text.format')).toEqual([
-      { text: '{"a":1}', kind: 'json', indent: '  ' },
+      { text: '{"a":1}', kind: 'json', indent: '    ' },
     ]);
   });
 

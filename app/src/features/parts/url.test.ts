@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Field } from '@/engine/api';
 import { blankField } from '@/state/blank';
-import { readUrl, showUrl } from './url';
+import { readUrl, showUrl, splitQuery } from './url';
 
 const row = (name: string, value: string | null = '', extra: Partial<Field> = {}) =>
   blankField({ name, value, ...extra });
@@ -89,4 +89,15 @@ describe('các đoạn :tên trong đường dẫn', () => {
     });
     expect(read('https://a.test/:id', old)).toEqual([row('id', '7')]);
   });
+});
+
+it('query nằm sẵn trong url của file vẫn thành dòng của bảng, địa chỉ hiện ra không đổi', () => {
+  const doc = { url: 'https://a.test/x?q=1&q={{a&b}}#h', params: [] };
+  const split = splitQuery(doc);
+  expect(split.url).toBe('https://a.test/x#h');
+  expect(split.params.map(({ name, value }) => [name, value])).toEqual([
+    ['q', '1'],
+    ['q', '{{a&b}}'],
+  ]);
+  expect(showUrl(split)).toBe(showUrl(doc));
 });

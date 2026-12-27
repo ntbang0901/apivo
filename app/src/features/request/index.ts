@@ -10,6 +10,7 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import type { Kind } from '@/engine/api';
+import { splitQuery } from '@/features/parts/url';
 import { t } from '@/i18n';
 import { type Feature, itemKindOf } from '@/shell/registry';
 import { blankRequest, blankSettings } from '@/state/blank';
@@ -187,7 +188,7 @@ export const request: Feature = {
       accepts: hasHeaders,
       useMark: (id) => {
         const doc = useCommon(id);
-        return enabled(doc?.params) + (doc?.pathParams.length ?? 0);
+        return enabled(doc && splitQuery(doc).params) + (doc?.pathParams.length ?? 0);
       },
     },
     {

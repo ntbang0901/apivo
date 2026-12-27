@@ -361,7 +361,9 @@ function base(latest: { current: Props }): Extension {
 }
 
 function openReplace(view: EditorView): boolean {
-  useKept.setState({ open: true, toReplace: true });
+  // Chưa có gì để tìm thì con trỏ phải vào ô tìm trước.
+  const hasSearch = !view.state.selection.main.empty || useKept.getState().search !== '';
+  useKept.setState({ open: true, toReplace: hasSearch });
   return openSearchPanel(view);
 }
 
