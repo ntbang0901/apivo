@@ -1,9 +1,12 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { showSection } from '@/state/sections';
 import { useSettings } from '@/state/settings';
 import { fakeEngine } from '../../../../tests/engine';
 import { sendReport } from '../../../../tests/report';
-import { readBodyAhead, readingOf } from './reading';
+import { kindAhead, readBodyAhead, readingOf } from './reading';
+
+// jsdom không có Worker để làm đẹp.
+vi.mock('./beautify', () => ({ beautify: async () => '<p />' }));
 
 const tools = { filter: null, language: null, draft: '' } as never;
 
@@ -33,4 +36,21 @@ it('chỉ đọc trước khi mục Body đang mở', async () => {
   showSection('response', 'a', 'body');
   await readBodyAhead('a', report);
   expect(calls.map(({ method }) => method)).toContain('response.view');
+});
+
+it('header nói sai loại thì lần vẽ đầu đã dùng loại đọc được từ chính body', async () => {
+  const { calls } = fakeEngine({
+    'response.view': () =>
+      ({ kind: 'html', detected: 'html', parts: 1, length: 4, lines: 1, hasPaths: false }) as never,
+    'response.part': () => '<p/>',
+  });
+  useSettings.setState({
+    editor: { indent: 2, useTabs: false } as never,
+    response: { jsonFirst: false } as never,
+  });
+  const report = sendReport({ id: 'khác' });
+  expect(report.response?.language).not.toBe('html');
+  await readBodyAhead('a', report);
+  expect(kindAhead(report.id)).toBe('html');
+  expect(calls.length).toBeGreaterThan(0);
 });

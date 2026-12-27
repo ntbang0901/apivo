@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { indentOf } from '@/editor/indent';
 import type { ResponseView, SendReport, ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -23,7 +23,7 @@ import { Notices } from './Notices';
 import { BytesView } from './preview/BytesView';
 import { Preview } from './preview/Preview';
 import { useTableCheck, withoutIndent } from './preview/useTableCheck';
-import { baseOf, familyOf, readingOf, wantedOf } from './reading';
+import { baseOf, familyOf, kindAhead, readingOf, wantedOf } from './reading';
 import {
   changeTools,
   type Expression,
@@ -79,7 +79,9 @@ function Shown({ id, report, response }: Props) {
   const [recent, addRecent] = useRecentFilters(id);
   const indent = useSettings((settings) => indentOf(settings.editor));
   const jsonFirst = useSettings((settings) => settings.response.jsonFirst);
-  const [detected, setDetected] = useState(response.language);
+  const [read, setRead] = useState({ report: '', kind: response.language });
+  const detected =
+    read.report === report.id ? read.kind : (kindAhead(report.id) ?? response.language);
   const pane = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const goTo = useGoTo(view);
@@ -101,7 +103,7 @@ function Shown({ id, report, response }: Props) {
   );
   const { body, problem, isLoading, retry } = useBody(wantedOf(base, reading, indent));
   useEffect(() => {
-    if (body) setDetected(body.info.detected);
+    if (body) setRead({ report: body.wanted.view.id, kind: body.info.detected });
   }, [body]);
   const setHasPreview = useCallback((hasPreview: boolean) => changeTools(id, { hasPreview }), [id]);
   useTableCheck(body, setHasPreview);
@@ -111,7 +113,8 @@ function Shown({ id, report, response }: Props) {
   const isUnread = body !== null && isText(kind) && !body.text.parts && body.info.problem !== null;
   const showsText = body !== null && mode !== 'preview' && !isBytes && !isUnread;
   const canFilter = (isJson(kind) || isMarkup) && !isEncoded(mode);
-  useEffect(() => {
+  // Trước khi vẽ, để phím tắt bấm ngay lúc response vừa hiện không rơi vào khoảng trống.
+  useLayoutEffect(() => {
     if (!pane.current) return;
     shownBodies.set(id, { pane: pane.current, canFind: showsText, canFilter });
     return () => void shownBodies.delete(id);

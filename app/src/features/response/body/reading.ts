@@ -73,6 +73,18 @@ export const wantedOf = (base: ViewOf, { mode, filter }: Reading, indent: Indent
   xpath: filter?.language === 'xpath' ? filter.text : null,
 });
 
+const KEPT = 8;
+const kinds = new Map<string, ContentKind>();
+
+/** Loại nội dung của response này, khi body đã được đọc trước. Header của server có thể nói khác. */
+export const kindAhead = (report: string): ContentKind | undefined => kinds.get(report);
+
+function rememberKind(report: string, kind: ContentKind): void {
+  kinds.delete(report);
+  kinds.set(report, kind);
+  if (kinds.size > KEPT) kinds.delete(kinds.keys().next().value ?? '');
+}
+
 /** Phải ra đúng cách nhìn mà khung body sẽ xin khi vừa mở, không thì đọc trước là vô ích. */
 export async function readBodyAhead(
   id: string,
@@ -83,13 +95,14 @@ export async function readBodyAhead(
   if (!response?.size || (section && section !== 'body')) return;
   const look = recall<Look>(lookKey(id), {});
   const tools = toolsOf(id);
-  const reading = readingOf({
-    look,
-    tools,
-    detected: response.language,
-    hasPreview: tools.hasPreview === true,
-  });
-  const wanted = wantedOf(baseOf(name, response, look, how.jsonFirst), reading, indentOf(editor));
-  const { info } = await readAhead(wanted);
+  const base = baseOf(name, response, look, how.jsonFirst);
+  const read = (detected: ContentKind) => {
+    const hasPreview = tools.hasPreview === true;
+    const reading = readingOf({ look, tools, detected, hasPreview });
+    return readAhead(wantedOf(base, reading, indentOf(editor)));
+  };
+  let { info } = await read(response.language);
+  if (info.detected !== response.language) ({ info } = await read(info.detected));
+  rememberKind(name, info.detected);
   await loadLanguage(languageOf(info.kind));
 }
