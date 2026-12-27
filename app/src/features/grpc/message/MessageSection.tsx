@@ -26,6 +26,7 @@ export function MessageSection({ id }: { id: string }) {
   const shape = useShape(view?.key, method?.input);
   const running = useCalls((state) => state.running[id]);
   const chosen = useCalls((state) => state.chosen[id] ?? 0);
+  const arranged = useCalls((state) => state.arranged[id] ?? 0);
   const editor = useRef<EditorView | null>(null);
   if (!doc) return null;
   const { messages } = doc;
@@ -85,9 +86,10 @@ export function MessageSection({ id }: { id: string }) {
         {several && messages.length > 0 && <ComposedList id={id} chosen={index} />}
         <div className={styles.editor}>
           <JsonMessage
-            key={index}
+            key={`${index}/${arranged}`}
             id={id}
             index={index}
+            arranged={arranged}
             text={messages[index]?.text ?? ''}
             onChange={(text) => setMessage(id, index, { text })}
             variables={variables}

@@ -15,6 +15,7 @@ import styles from './Message.module.css';
 interface Props {
   id: string;
   index: number;
+  arranged: number;
   text: string;
   onChange: (text: string) => void;
   variables: VisibleVariable[];
@@ -23,7 +24,16 @@ interface Props {
 }
 
 /** Ô soạn một tin bằng JSON, gợi ý và kiểm theo kiểu nhận của method. */
-export function JsonMessage({ id, index, text, onChange, variables, shape, view }: Props) {
+export function JsonMessage({
+  id,
+  index,
+  arranged,
+  text,
+  onChange,
+  variables,
+  shape,
+  view,
+}: Props) {
   const flaws = useJsonFlaws();
   const [mismatch, setMismatch] = useState<Mismatch | null>(null);
   useFormatting(id, view, 'json');
@@ -44,7 +54,7 @@ export function JsonMessage({ id, index, text, onChange, variables, shape, view 
         variables={variables}
         completions={completions}
         extensions={extensions}
-        stateKey={`${id} message ${index}`}
+        stateKey={`${id} message ${index}/${arranged}`}
         place={`/messages/${index}/text`}
         placeholder={'{ }'}
         className={styles.code}

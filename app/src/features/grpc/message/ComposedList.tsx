@@ -8,9 +8,9 @@ import { editDoc, useDoc } from '@/state/docs';
 import { IconButton } from '@/ui/Button';
 import { RenameInput } from '@/ui/RenameInput';
 import { undoable } from '../../parts/undo';
-import { chooseMessage } from '../calls';
+import { chooseMessage, rearranged } from '../calls';
 import styles from './Message.module.css';
-import { messagesOf } from './sample';
+import { messagesOf, setMessage } from './sample';
 
 /** Các tin đã soạn: chọn, đổi tên, kéo đổi thứ tự, xóa. */
 export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
@@ -20,6 +20,7 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
   const toFocus = useRef<number | null>(null);
   const put = (next: GrpcMessage[], at: number) => {
     editDoc<'grpc'>(id, { messages: next });
+    rearranged(id);
     chooseMessage(id, Math.max(0, Math.min(at, next.length - 1)));
   };
   // Dòng xếp theo vị trí, nên sau khi đổi chỗ hay xóa thì con trỏ phải được đặt lại đúng tin.
@@ -93,11 +94,8 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
                   setRenaming(null);
                   toFocus.current = index;
                   if (next === null) return;
-                  const all = messagesOf(id);
-                  put(
-                    all.map((one, at) => (at === index ? { ...one, name: next } : one)),
-                    index,
-                  );
+                  setMessage(id, index, { name: next });
+                  chooseMessage(id, index);
                 }}
               />
             ) : (

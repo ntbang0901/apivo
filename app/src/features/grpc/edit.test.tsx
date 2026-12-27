@@ -1,3 +1,5 @@
+import { undo } from '@codemirror/commands';
+import { EditorView } from '@codemirror/view';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -22,6 +24,7 @@ import { GroupSection } from './definition/GroupSection';
 import { useDefinitions } from './definitions';
 import { grpc } from './index';
 import { ComposedList } from './message/ComposedList';
+import { MessageSection } from './message/MessageSection';
 import { fillSample } from './message/sample';
 import { MetadataSection } from './sections/MetadataSection';
 import { SettingsSection } from './sections/SettingsSection';
@@ -185,6 +188,26 @@ describe('tin đã soạn', () => {
       { name: 'A', text: 'a đã sửa' },
       { name: 'B', text: 'b' },
     ]);
+  });
+});
+
+describe('hoàn tác trong ô soạn', () => {
+  it('xóa tin đang soạn rồi hoàn tác trong ô không chép chữ của tin đã xóa đè tin khác', async () => {
+    const id = newDraft(
+      blankGrpc({
+        messages: [
+          { name: 'A', text: '{"a": 1}' },
+          { name: 'B', text: '{"b": 2}' },
+        ],
+      }),
+    );
+    render(<MessageSection id={id} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Xóa A' }));
+    const editor = EditorView.findFromDOM(screen.getByRole('textbox', { name: 'Message' }));
+    if (!editor) throw new Error('chưa có ô soạn');
+    undo(editor);
+    expect(now(id).messages).toEqual([{ name: 'B', text: '{"b": 2}' }]);
+    expect(editor.dom.isConnected ? editor.state.doc.toString() : '').not.toBe('{"a": 1}');
   });
 });
 

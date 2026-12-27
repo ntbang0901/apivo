@@ -24,9 +24,16 @@ interface Calls {
   logs: Record<string, string>;
   /** Tin đang chọn để soạn và gửi, theo tab. */
   chosen: Record<string, number>;
+  /** Số lần các tin đã soạn của tab bị xóa hay đổi chỗ. */
+  arranged: Record<string, number>;
 }
 
-export const useCalls = create<Calls>(() => ({ running: {}, logs: {}, chosen: {} }));
+export const useCalls = create<Calls>(() => ({
+  running: {},
+  logs: {},
+  chosen: {},
+  arranged: {},
+}));
 
 const change = keepApart(useCalls.getState, (calls) => useCalls.setState(calls));
 
@@ -136,6 +143,16 @@ export const keepCaret = (event: { preventDefault: () => void }) => event.preven
 
 export function chooseMessage(id: string, index: number): void {
   useCalls.setState(({ chosen }) => ({ chosen: { ...chosen, [id]: index } }));
+}
+
+/**
+ * Gọi khi tin bị xóa hay đổi chỗ. Ô soạn đi theo vị trí, nên giữ lịch sử của nó thì Mod+Z chép
+ * chữ của tin vừa rời chỗ đè lên tin đang nằm đó.
+ */
+export function rearranged(id: string): void {
+  useCalls.setState(({ arranged }) => ({
+    arranged: { ...arranged, [id]: (arranged[id] ?? 0) + 1 },
+  }));
 }
 
 /** Những tin đã soạn, theo thứ tự. */
