@@ -20,3 +20,6 @@ export const SCAN_LIST = '.s1post-scan';
 
 /** Biến môi trường mang mật khẩu két cho dòng lệnh. */
 export const VAULT_PASSWORD_VARIABLE = 'S1POST_VAULT_PASSWORD';
+
+/** Trang liệt kê mọi bản phát hành. */
+export const RELEASES_PAGE = 'https://github.com/ntbang0901/apivo/releases';
