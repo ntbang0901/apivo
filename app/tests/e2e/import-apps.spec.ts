@@ -139,7 +139,7 @@ const CASES: Case[] = [
   },
   {
     app: 'Thunder Client',
-    files: ['thunder/thunder-collection_kho.json', 'thunder/thunder-environment_thu.json'],
+    files: ['thunder/thunder-collection_shop.json', 'thunder/thunder-environment_staging.json'],
     environment: 'Thử',
     login: [/Kho Thunder/, /Đăng nhập/],
     request: [/Kho Thunder/, /^Đơn/, /Danh sách/],
@@ -153,8 +153,8 @@ const CASES: Case[] = [
   },
   {
     app: 'Bruno',
-    files: ['bruno/kho'],
-    environment: 'Thu',
+    files: ['bruno/shop'],
+    environment: 'Staging',
     login: [/Kho hàng/, /Đăng nhập/],
     request: [/Kho hàng/, /Đơn hàng/, /Danh sách đơn/],
     replies: {
@@ -188,7 +188,7 @@ for (const one of CASES) {
     const folder = join(bridge.folder, 'tu-app-cu');
     await copyFixtures(one.files, folder, api.url);
     const page = await openApp();
-    await importFolder(page, one.files[0] === 'bruno/kho' ? join(folder, 'kho') : folder);
+    await importFolder(page, one.files[0] === 'bruno/shop' ? join(folder, 'shop') : folder);
     const done = page.getByRole('button', { name: 'Xong', exact: true });
     await done.click();
 

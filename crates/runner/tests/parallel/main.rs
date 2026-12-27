@@ -11,7 +11,7 @@ use std::{
 };
 
 use s1post_core::{Headers, Scope};
-use s1post_model::{Collection, UrlDef};
+use s1post_model::{Collection, Encoding, UrlDef};
 use s1post_runner::{
     Event, Lane, Listener, Ordered, Parallel, Pick, Replay, RunEnd, RunOptions, Runner, Selection,
 };
@@ -354,7 +354,9 @@ async fn tests_run_again_on_the_kept_answer_without_sending() {
     let collection = Collection::from_value(&collection(&items)).unwrap();
     let runner = Runner::new(config()).unwrap();
     let replay = Replay {
-        url: UrlDef::parse("http://cu.vn/a?x=1").to_wire(true).unwrap(),
+        url: UrlDef::parse("http://cu.vn/a?x=1")
+            .to_wire(Encoding::Standard)
+            .unwrap(),
         headers: Headers::from_iter([("X-Da-Gui", "có")]),
         response: ResponseView {
             status: 201,

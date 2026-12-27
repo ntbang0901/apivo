@@ -14,7 +14,7 @@ use std::{
 };
 
 use async_trait::async_trait;
-use s1post_runner::{HostRule, ItemOutcome, RunOptions, Vault, VaultAsker, VaultSecret};
+use s1post_runner::{HostRule, ItemOutcome, RunOptions, ScriptAsker, Vault, VaultSecret};
 use s1post_script::VaultCall;
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
@@ -64,7 +64,7 @@ impl Vault for FakeVault {
 
     async fn script(
         &self,
-        asker: &VaultAsker,
+        asker: &ScriptAsker,
         call: VaultCall,
     ) -> Result<Option<VaultSecret>, String> {
         assert!(asker.source.contains("pm.vault"));

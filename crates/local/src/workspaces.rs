@@ -1,9 +1,9 @@
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
-use crate::{Db, DbError, now};
+use crate::{Db, DbError, Key, now, secrets::place, tokens};
 
 /// Một workspace đã từng mở trên máy này.
 #[derive(Clone, Debug, PartialEq)]
@@ -30,6 +30,22 @@ pub struct LocalData {
     pub drafts: u32,
     pub history: u32,
     pub trash: u32,
+}
+
+/// Những dòng đổi chủ khi một phần của workspace này sang workspace kia.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Handover {
+    pub history: Vec<i64>,
+    pub runs: Vec<i64>,
+    /// ID nháp đi theo; `Some` thì đặt luôn `parent` của nháp thành giá trị đó.
+    pub drafts: Vec<(String, Option<Value>)>,
+    /// Token đã đăng nhập, cái nên được dùng trước đứng trước.
+    pub tokens: Vec<String>,
+    pub environments: Vec<String>,
+    /// Tên chủ cũ và mới của những giá trị bí mật.
+    pub owners: Vec<(String, String)>,
+    /// ID cũ và mới của những mock: các lần chạy và `pm.state` đi theo.
+    pub mocks: Vec<(String, String)>,
 }
 
 /// Bí mật của workspace nằm dưới tên chủ dạng `values/<workspace>/<nơi giữ biến>`.
@@ -129,6 +145,73 @@ impl Db {
         })
     }
 
+    /// Những lần gửi còn trong lịch sử.
+    pub fn history_ids(&self, workspace: &str) -> Result<Vec<i64>, DbError> {
+        self.visible_ids("history", workspace)
+    }
+
+    /// Những lần chạy còn trong danh sách.
+    pub fn run_ids(&self, workspace: &str) -> Result<Vec<i64>, DbError> {
+        self.visible_ids("run", workspace)
+    }
+
+    fn visible_ids(&self, table: &str, workspace: &str) -> Result<Vec<i64>, DbError> {
+        let connection = self.lock();
+        let query = format!(
+            "SELECT id FROM {table} WHERE workspace = ?1 AND removed_at IS NULL ORDER BY id"
+        );
+        let mut query = connection.prepare(&query)?;
+        let rows = query.query_map([workspace], |row| row.get(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Đổi chủ trong một giao dịch: hỏng ở đâu thì không dòng nào đổi. Gọi lại với `from` và `to`
+    /// đảo chỗ để trả về.
+    pub fn hand_over(&self, from: &str, to: &str, what: &Handover) -> Result<(), DbError> {
+        let mut sealed = !what.tokens.is_empty();
+        for (owner, _) in &what.owners {
+            sealed |= !self.secrets(owner)?.is_empty();
+        }
+        // Lấy khóa trước khi giữ kết nối, vì hệ điều hành có thể đang đợi người dùng cho phép.
+        let key = sealed.then(|| self.key()).transpose()?;
+        let mut connection = self.lock();
+        let change = connection.transaction()?;
+        for (table, ids) in [("history", &what.history), ("run", &what.runs)] {
+            let query =
+                format!("UPDATE {table} SET workspace = ?2 WHERE workspace = ?1 AND id = ?3");
+            for id in ids {
+                change.execute(&query, params![from, to, id])?;
+            }
+        }
+        for (id, parent) in &what.drafts {
+            move_draft(&change, from, to, id, parent.as_ref())?;
+        }
+        for environment in &what.environments {
+            change.execute(
+                "UPDATE OR REPLACE env_file SET workspace = ?2
+                 WHERE workspace = ?1 AND environment = ?3",
+                params![from, to, environment],
+            )?;
+        }
+        for (old, new) in &what.mocks {
+            for (table, column) in [("mock_run", "owner"), ("mock_state", "mock")] {
+                let query = format!(
+                    "UPDATE OR REPLACE {table} SET workspace = ?2, {column} = ?4
+                     WHERE workspace = ?1 AND {column} = ?3"
+                );
+                change.execute(&query, params![from, to, old, new])?;
+            }
+        }
+        if let Some(key) = key {
+            for (old, new) in &what.owners {
+                reseal(&change, key, old, new, None)?;
+            }
+            move_tokens(&change, key, from, to, &what.tokens)?;
+        }
+        change.commit()?;
+        Ok(())
+    }
+
     /// Xóa hẳn mọi thứ máy này giữ cho workspace, kể cả giá trị bí mật.
     pub fn erase_workspace(&self, id: &str) -> Result<(), DbError> {
         let mut connection = self.lock();
@@ -142,6 +225,81 @@ impl Db {
         self.lock().execute(query, values)?;
         Ok(())
     }
+}
+
+fn move_draft(
+    connection: &Connection,
+    from: &str,
+    to: &str,
+    id: &str,
+    parent: Option<&Value>,
+) -> Result<(), DbError> {
+    let text: Option<String> = connection
+        .query_row(
+            "SELECT draft FROM draft WHERE workspace = ?1 AND id = ?2",
+            [from, id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    // Nháp có thể vừa được lưu thành file, khi đó không còn gì để chuyển.
+    let Some(text) = text else { return Ok(()) };
+    let mut draft: Value = serde_json::from_str(&text)?;
+    if let (Some(parent), Some(fields)) = (parent, draft.as_object_mut()) {
+        fields.insert("parent".into(), parent.clone());
+    }
+    connection.execute(
+        "UPDATE draft SET workspace = ?3, draft = ?4 WHERE workspace = ?1 AND id = ?2",
+        params![from, id, to, draft.to_string()],
+    )?;
+    Ok(())
+}
+
+/// Chỗ niêm phong có tên chủ, nên đổi chủ thì phải niêm phong lại. `only` là tên của một giá trị,
+/// trống thì đổi mọi giá trị của chủ cũ.
+fn reseal(
+    connection: &Connection,
+    key: &Key,
+    old: &str,
+    new: &str,
+    only: Option<&str>,
+) -> Result<(), DbError> {
+    let rows: Vec<(String, Vec<u8>)> = connection
+        .prepare("SELECT name, sealed FROM secret WHERE owner = ?1 AND (?2 IS NULL OR name = ?2)")?
+        .query_map(params![old, only], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    for (name, sealed) in rows {
+        let value = key.open(&place(old, &name), &sealed)?;
+        connection.execute(
+            "UPDATE OR REPLACE secret SET owner = ?3, sealed = ?4 WHERE owner = ?1 AND name = ?2",
+            params![old, name, new, key.seal(&place(new, &name), &value)?],
+        )?;
+    }
+    Ok(())
+}
+
+fn move_tokens(
+    connection: &Connection,
+    key: &Key,
+    from: &str,
+    to: &str,
+    ids: &[String],
+) -> Result<(), DbError> {
+    let (old, new) = (tokens::owner(from), tokens::owner(to));
+    for id in ids {
+        // Mỗi cách lấy chỉ có một token được dùng, và nơi nhận giữ cái nó đang dùng.
+        connection.execute(
+            "UPDATE token SET workspace = ?2, active = active AND NOT EXISTS (
+                 SELECT 1 FROM token other
+                 WHERE other.workspace = ?2 AND other.config = token.config AND other.active
+             ) WHERE workspace = ?1 AND id = ?3",
+            [from, to, id],
+        )?;
+        reseal(connection, key, &old, &new, Some(id))?;
+    }
+    for id in ids {
+        tokens::use_if_none(connection, to, id)?;
+    }
+    Ok(())
 }
 
 fn erase(connection: &Connection, id: &str) -> Result<(), DbError> {

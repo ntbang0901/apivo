@@ -7,7 +7,9 @@ import type { MockDoc, MockHelper } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useFormatting } from '@/features/parts/formatting';
 import { FormatButton } from '@/features/parts/formatting/FormatButton';
+import { jsdocTooltips } from '@/features/parts/jsdoc/tooltips';
 import { mockCompletion } from '@/features/parts/scriptApi';
+import { scriptLint } from '@/features/parts/scriptLint';
 import { undoable } from '@/features/parts/undo';
 import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
@@ -20,7 +22,7 @@ import { nameHint, needsLetter, scenarioName } from '../scenarios';
 import { showCode, trySend, useMocks, useRunningMock } from '../state';
 import { useVersion } from '../useVersion';
 import styles from './Code.module.css';
-import { codeOf, helperFile, scenarioFile, setHelpers, writeCode } from './files';
+import { codeOf, helperFile, placeOfFile, scenarioFile, setHelpers, writeCode } from './files';
 import { sendGutter } from './gutter';
 import { InsertMenu } from './InsertMenu';
 import { ReadOnlyFile } from './ReadOnlyFile';
@@ -47,12 +49,16 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
   );
   const view = useRef<EditorView | null>(null);
   useFormatting(id, view, 'javascript');
-  const gutter = useMemo(
-    () =>
+  const extensions = useMemo(
+    () => [
       sendGutter(
         (address) => t('Gọi thử {address}', { address }),
         (method, path) => void trySend(id, method, path),
       ),
+      jsdocTooltips,
+      // Trong mock không có lúc nào `pm.response` chưa tới, nên chỉ cần soát cú pháp.
+      scriptLint('afterResponse'),
+    ],
     [id],
   );
 
@@ -203,7 +209,8 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
               onChange={(code) => writeCode(id, file, code)}
               language="javascript"
               completions={mockCompletion}
-              extensions={gutter}
+              extensions={extensions}
+              place={placeOfFile(doc, file)}
               stateKey={`${id} ${file}`}
               className={styles.editor}
             />

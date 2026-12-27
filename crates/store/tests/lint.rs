@@ -439,3 +439,48 @@ fn a_data_file_is_never_renamed_behind_the_back_of_its_dataset() {
     );
     assert_eq!(found[0].fix, None);
 }
+
+#[test]
+fn a_grpc_definition_pointing_at_lost_files_is_told() {
+    let dir = workspace();
+    let root = dir.path();
+    put(root, "proto/shop.proto", "syntax = \"proto3\";\n");
+    put(
+        root,
+        "collections/a/collection.yaml",
+        "id: a\nname: A\ngrpc:\n  definition:\n    files:\n    - proto\n    - proto/mat.proto\n",
+    );
+    put(
+        root,
+        "collections/a/nhom/folder.yaml",
+        "id: f\nname: Nhóm\ngrpc:\n  definition:\n    reflection: true\n    files:\n    - proto/khong-dung.proto\n",
+    );
+    put(
+        root,
+        "collections/a/don.yaml",
+        "kind: grpc\nid: g1\nname: Đơn\nurl: localhost:1\nheader: 1\ndefinition:\n  files:\n  - proto/shop.proto\n  - https://a.test/x.proto\n  - \"{{noi}}/y.proto\"\n  importPaths:\n  - vendor\nauth:\n  type: loginRequest\n  request: mat-roi\n",
+    );
+    let found = lint(root, None);
+    assert_eq!(
+        told(&found),
+        [
+            (
+                "collections/a/collection.yaml",
+                FindingCode::MissingReference,
+                Some(7)
+            ),
+            ("collections/a/don.yaml", FindingCode::UnknownKey, Some(5)),
+            (
+                "collections/a/don.yaml",
+                FindingCode::MissingReference,
+                Some(12)
+            ),
+            (
+                "collections/a/don.yaml",
+                FindingCode::MissingReference,
+                Some(15)
+            ),
+        ],
+        "{found:#?}"
+    );
+}

@@ -1,0 +1,15 @@
+kind: request
+id: send-data
+name: 3. Gửi dữ liệu
+order: 3000
+description: Dữ liệu gửi đi nằm ở tab **Body**. Server này trả lại đúng thứ vừa nhận và không lưu gì.
+method: POST
+url: https://jsonplaceholder.typicode.com/posts
+body:
+  type: json
+  text: |-
+    {
+      "title": "Xin chào",
+      "body": "Bài viết đầu tiên của tôi",
+      "userId": 1
+    }

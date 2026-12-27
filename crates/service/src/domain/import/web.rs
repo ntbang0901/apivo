@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use s1post_core::{Body, Headers, Request};
 use s1post_http::{Client, SendOptions};
-use s1post_model::UrlDef;
+use s1post_model::{Encoding, UrlDef};
 use url::Url;
 
 use crate::{ApiError, ctx::Ctx, network};
@@ -216,7 +216,7 @@ impl Downloader {
 
     /// Nội dung, kèm địa chỉ mà nó thật sự nằm sau khi đã đi theo các lần chuyển hướng.
     pub async fn get(&self, url: &str) -> Result<(Vec<u8>, String), String> {
-        let url = UrlDef::parse(url).to_wire(true);
+        let url = UrlDef::parse(url).to_wire(Encoding::Standard);
         let mut headers = Headers::new();
         headers.push("Accept", "*/*");
         headers.push("User-Agent", "api-client");

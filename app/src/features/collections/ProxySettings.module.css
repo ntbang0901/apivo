@@ -1,0 +1,42 @@
+.proxy {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.title {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.proxy > :global([role='combobox']) {
+  justify-self: start;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.password {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.password > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.hint,
+.warning {
+  grid-column: 2;
+}
+
+.hint {
+  color: var(--text-3);
+}

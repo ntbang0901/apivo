@@ -1,12 +1,13 @@
 import { foldState } from '@codemirror/language';
 import { EditorSelection, EditorState, type Text } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { type CSSProperties, type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { type CodeLanguage, loadLanguage, readyLanguage } from '@/editor/languages';
 import { t } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { toastError } from '@/ui/toast';
 import type { BodyText } from '../bodyText';
+import { useCodeLook } from './codeLook';
 import styles from './TextPane.module.css';
 import {
   callbacks,
@@ -60,7 +61,8 @@ export function TextPane(props: Props) {
   const poured = useRef(0);
   const latest = useRef(props);
   latest.current = props;
-  const { fontSize, fontFamily, lineNumbers } = useSettings((state) => state.editor);
+  const lineNumbers = useSettings((state) => state.editor.lineNumbers);
+  const look = useCodeLook();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: dựng một lần cho mỗi `text`
   useLayoutEffect(() => {
@@ -138,12 +140,6 @@ export function TextPane(props: Props) {
     };
   }, [name]);
 
-  const look = {
-    '--code-size': `${fontSize}px`,
-    '--code-font': fontFamily
-      ? `${JSON.stringify(fontFamily)}, var(--font-mono)`
-      : 'var(--font-mono)',
-  } as CSSProperties;
   return <section ref={box} aria-label={label} className={styles.pane} style={look} />;
 }
 

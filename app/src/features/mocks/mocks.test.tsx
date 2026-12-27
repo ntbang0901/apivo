@@ -1,10 +1,12 @@
 import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ItemContext } from '@/editor/place';
 import type { CallRecord, MockDoc, MockEndpoints, MockRunning, SendReport } from '@/engine/api';
 import { undoLast } from '@/features/parts/undo';
 import { blankCollection, blankRequest } from '@/state/blank';
 import { editDoc, useDocs } from '@/state/docs';
+import { reveal, useTarget } from '@/state/reveal';
 import { useSends } from '@/state/send';
 import { useSession } from '@/state/session';
 import { useTree } from '@/state/tree';
@@ -601,6 +603,30 @@ describe('mock trả lời bằng code', () => {
     expect(screen.queryByRole('button', { name: 'Chèn' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Viết lại từ đầu' }));
     expect(now().scenarios[0]?.code).toContain('module.exports');
+  });
+
+  it('tới một chỗ trong code thì mở đúng file, tới chỗ khác của kịch bản thì mở mục Kịch bản', async () => {
+    fakeEngine(answers);
+    const lib = [{ name: 'gia', code: 'const tim = 1;' }];
+    coded([scenario('default', 'const a = 1;', true), scenario('khac', 'const b = 2;')], lib);
+    render(
+      <ItemContext value="gia">
+        <MockEditor id="gia" />
+      </ItemContext>,
+    );
+    const go = (pointer: string) =>
+      act(() => reveal({ id: 'gia', pointer, from: 6, to: 9, focus: true }));
+    go('/helpers/0/code');
+    expect(await screen.findByRole('textbox', { name: 'Code của lib/gia.js' })).toHaveTextContent(
+      'const tim = 1;',
+    );
+    await waitFor(() => expect(useTarget.getState().target).toBeNull());
+    go('/scenarios/1/code');
+    expect(await screen.findByRole('textbox', { name: 'Code của khac.js' })).toHaveTextContent(
+      'const b = 2;',
+    );
+    go('/scenarios/1/faults/only/0');
+    expect(await screen.findByRole('heading', { name: 'khac' })).toBeVisible();
   });
 
   it('hộp thêm kịch bản nói tên sẽ thành file nào', async () => {

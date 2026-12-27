@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 type Text = () => string;
 
 type KeysOf<T> = {
-  [K in keyof SendSettings]: SendSettings[K] extends T | null ? K : never;
+  [K in keyof SendSettings]-?: SendSettings[K] extends T | null ? K : never;
 }[keyof SendSettings];
 export type FlagKey = KeysOf<boolean>;
 export type NumberKey = KeysOf<number>;
@@ -18,6 +18,7 @@ export type SettingRow =
   | (Base & { kind: 'flag'; key: FlagKey })
   | (Base & { kind: 'number'; key: NumberKey; unit?: string })
   | (Base & { kind: 'http' })
+  | (Base & { kind: 'urlRules' })
   | (Base & { kind: 'tls' })
   | (Base & { kind: 'ciphers' });
 
@@ -31,6 +32,11 @@ export const TLS_VERSIONS = [
 export const HTTP_VERSIONS = [
   { value: '1.1', label: 'HTTP/1.1' },
   { value: '2', label: 'HTTP/2' },
+] as const;
+
+export const URL_RULES = [
+  { value: 'new', label: () => t('Mới, như Postman hiện nay') },
+  { value: 'old', label: () => t('Cũ, như các bản Postman trước đây') },
 ] as const;
 
 export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
@@ -47,7 +53,10 @@ export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
         key: 'timeoutMs',
         unit: 'ms',
         title: () => t('Chờ tối đa'),
-        hint: () => t('Quá thời gian này thì dừng. 0 là chờ mãi.'),
+        hint: () =>
+          t(
+            'Server im lặng quá chừng này thì dừng. Response đang về đều thì không bị cắt. 0 là chờ mãi.',
+          ),
       },
       {
         kind: 'flag',
@@ -98,6 +107,7 @@ export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
   {
     title: () => t('Nội dung'),
     rows: [
+      { kind: 'urlRules', title: () => t('Cách mã hóa URL') },
       {
         kind: 'flag',
         key: 'encodeUrl',
@@ -125,11 +135,17 @@ export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
 ];
 
 /** Khóa trong file của những dòng có cách sửa riêng. */
-const OWN_KEYS = { http: 'httpVersion', tls: 'disabledTls', ciphers: 'ciphers' } as const;
+const OWN_KEYS = {
+  http: 'httpVersion',
+  urlRules: 'urlRules',
+  tls: 'disabledTls',
+  ciphers: 'ciphers',
+} as const;
 
 /** Tên của một khóa trong `settings`, như ở khung soạn. */
 export function settingTitle(key: string): string | undefined {
   if (key === 'hiddenHeaders') return t('Header tự thêm đã tắt');
+  if (key === 'proxy') return t('Proxy');
   const rows = SETTING_GROUPS.flatMap((group) => group.rows);
   return rows.find((row) => ('key' in row ? row.key : OWN_KEYS[row.kind]) === key)?.title();
 }

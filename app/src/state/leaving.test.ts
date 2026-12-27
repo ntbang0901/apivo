@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { adoptPlatform, platform } from '@/platform';
+import { fakeEngine } from '../../tests/engine';
+import { fillWorld } from '../../tests/world';
+import { blankRequest } from './blank';
 import { beforeLeaving } from './farewell';
 import { writeLater } from './later';
-import { saveBeforeLeaving } from './leaving';
+import { beforeLeaving as beforeClosing, saveBeforeLeaving } from './leaving';
+import { sendRequest } from './send';
 
 const original = { ...platform };
 let close: () => Promise<void>;
@@ -66,10 +70,50 @@ test('trang bị tải lại thì gửi lại lần ghi mà trình duyệt vừa
   expect(write).toHaveBeenCalledTimes(2);
 });
 
+test('trang bị tải lại thì việc dọn dẹp vẫn được gọi, vì không ai báo trước cho app', () => {
+  saveBeforeLeaving();
+  const tidy = vi.fn(async () => {});
+  beforeClosing(tidy);
+  window.dispatchEvent(new Event('pagehide'));
+  expect(tidy).toHaveBeenCalled();
+});
+
 test('rời cửa sổ là ghi luôn, vì tắt từ Dock không báo trước cho app', () => {
   saveBeforeLeaving();
   const write = vi.fn(async () => {});
   writeLater('a', 5000, write);
   window.dispatchEvent(new Event('blur'));
   expect(write).toHaveBeenCalledOnce();
+});
+
+test('cửa sổ mất đi thì luồng đang nhận dừng lại, giữ phần đã có', async () => {
+  const engine = fakeEngine({ 'request.send': () => new Promise<never>(() => {}) });
+  fillWorld([{ id: 'a', doc: { kind: 'request', ...blankRequest() }, open: true }]);
+  saveBeforeLeaving();
+  void sendRequest('a');
+  await vi.advanceTimersByTimeAsync(10);
+  const send = engine.paramsOf('request.send')[0]?.send ?? '';
+  const arrive = (done: boolean) =>
+    engine.emit({
+      type: 'receiving',
+      status: 200,
+      send,
+      id: 'r',
+      turn: 1,
+      bytes: 9,
+      events: 1,
+      done,
+    });
+  // Lời chào của tính năng khác có thể treo, nên cửa sổ chỉ đóng sau khi đồng hồ chạy tiếp.
+  const closed = async () => {
+    const done = close();
+    await vi.advanceTimersByTimeAsync(1000);
+    await done;
+  };
+  arrive(false);
+  await closed();
+  expect(engine.paramsOf('request.stop')).toEqual([{ send }]);
+  arrive(true);
+  await closed();
+  expect(engine.paramsOf('request.stop')).toHaveLength(1);
 });

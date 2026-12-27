@@ -86,7 +86,10 @@ impl Session {
                         }),
                         auth: Some(auth),
                     }),
-                    None => self.with_oauth(auth, &config, Want::Usable, &caller).await,
+                    None => {
+                        self.with_oauth_boxed(auth, &config, Want::Usable, &caller)
+                            .await
+                    }
                 }
             }
             LOGIN_REQUEST => {
@@ -110,7 +113,7 @@ impl Session {
                 let Some(profile) = desk.aws_profile(&auth) else {
                     return plain(Some(auth));
                 };
-                plain(self.with_aws(&desk, auth, &profile, &caller).await?)
+                plain(self.with_aws_boxed(&desk, auth, &profile, &caller).await?)
             }
             _ => plain(Some(auth)),
         }
@@ -154,7 +157,7 @@ impl Session {
         }
         let config = Config::read(&auth).map_err(TokenError::failed)?;
         let config = config.ok_or_else(|| TokenError::failed("chưa có cách lấy token"))?;
-        self.with_oauth(auth, &config, want, &caller).await
+        self.with_oauth_boxed(auth, &config, want, &caller).await
     }
 
     async fn with_oauth(
@@ -355,7 +358,31 @@ impl Session {
             ItemOutcome::Skipped | ItemOutcome::Preview { .. } => {
                 Err(because("script của nó đã bỏ qua lần gửi".into()))
             }
+            ItemOutcome::Called(_) => Err(because("đây không phải một request HTTP".into())),
         }
+    }
+
+    /// Đóng hộp ở hàm riêng: để trong `authorize` thì tầng nào của chuỗi đăng nhập cũng giữ chỗ trên
+    /// ngăn xếp cho phần xin token này, dù nó chỉ chạy ở tầng cuối.
+    fn with_oauth_boxed<'a>(
+        &'a self,
+        auth: Auth,
+        config: &'a Config,
+        want: Want,
+        caller: &'a Caller<'_>,
+    ) -> Pin<Box<dyn Future<Output = Result<Authorized, TokenError>> + Send + 'a>> {
+        Box::pin(self.with_oauth(auth, config, want, caller))
+    }
+
+    /// Như [`Self::with_oauth_boxed`].
+    fn with_aws_boxed<'a>(
+        &'a self,
+        desk: &'a Desk,
+        auth: Auth,
+        profile: &'a str,
+        caller: &'a Caller<'_>,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Auth>, TokenError>> + Send + 'a>> {
+        Box::pin(self.with_aws(desk, auth, profile, caller))
     }
 
     /// Chạy request bên trong một request khác. Kiểu trả về ghi rõ để trình biên dịch gỡ được vòng gọi lại.

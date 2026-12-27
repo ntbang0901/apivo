@@ -7,6 +7,7 @@ use std::{
 
 use s1post_git::{FileStatus, Status};
 use s1post_runner::Redactor;
+use s1post_scan::IGNORE_FILE;
 use s1post_store::{
     Doc, Kind, Parsed, PartChange, PartChangeKind, diff, id_from, kind_of, parse_file,
 };
@@ -79,7 +80,7 @@ pub(super) struct Item {
 fn is_scratch(path: &str) -> bool {
     path.rsplit('/')
         .next()
-        .is_some_and(|name| name.starts_with(".s1post-"))
+        .is_some_and(|name| name.starts_with(".s1post-") && name != IGNORE_FILE)
 }
 
 /// Có ở commit cuối, dưới tên này.

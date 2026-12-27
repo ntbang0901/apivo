@@ -223,7 +223,11 @@ export function CodeEditor(props: Props) {
   }, [name]);
 
   useLayoutEffect(() => {
-    const sources = [completions, variables && variableCompletion(variables, dynamic, functions)];
+    const names = settings.variableSuggestions && variables;
+    const sources = [
+      completions,
+      names ? variableCompletion(names, dynamic, functions) : undefined,
+    ];
     const override = sources.filter((source) => source !== undefined);
     view.current?.dispatch({
       effects: variableSupport.reconfigure([
@@ -232,7 +236,7 @@ export function CodeEditor(props: Props) {
         autocompletion(override.length ? { override, icons: false } : { icons: false }),
       ]),
     });
-  }, [variables, completions, dynamic, functions]);
+  }, [variables, completions, dynamic, functions, settings.variableSuggestions]);
 
   useLayoutEffect(() => {
     view.current?.dispatch({ effects: extra.reconfigure(extensions ?? []) });

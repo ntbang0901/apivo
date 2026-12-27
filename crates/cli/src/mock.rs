@@ -21,7 +21,7 @@ pub use stop::{delete, stop};
 use anyhow::{Context, Result, bail};
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_mock::{CallRecord, Live, Mask, Options, Plan, PortChoice, Watcher};
-use s1post_model::UrlDef;
+use s1post_model::{Encoding, UrlDef};
 use s1post_runner::{Datasets, Detour, Redactor};
 use s1post_store::{GLOBALS, RunMock, Workspace, collection_to_model};
 
@@ -344,7 +344,7 @@ pub fn detour(url: &str, name: &str, port: u16, scopes: &Scopes) -> Result<Detou
         bail!("biến {name} trong địa chỉ \"{url}\" chưa có giá trị");
     }
     let wire = UrlDef::parse(&text)
-        .to_wire(true)
+        .to_wire(Encoding::Standard)
         .with_context(|| format!("địa chỉ \"{url}\" không đọc được"))?;
     Ok(Detour {
         tls: wire.is_tls(),

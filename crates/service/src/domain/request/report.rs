@@ -5,16 +5,19 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use s1post_core::{Body, Connection, Exchange, Header, Headers, Hop, Response, Timings, TlsInfo};
 use s1post_local::now;
-use s1post_runner::{ItemOutcome, ItemReport, Redactor, ScriptFailure, TestReport, reason_phrase};
+use s1post_runner::{
+    ItemOutcome, ItemReport, Redactor, ScriptFailure, TestReport, call::Answer, reason_phrase,
+};
 use s1post_script::{Phase, ScriptError, TestStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
 use super::{
-    certificate::{CertificateView, chain},
+    certificate::{CertificateView, chain, own},
     failure::{Barred, BarredView, Failure, FailureKind},
     owner::{self, Owners},
+    stream::CutView,
 };
 use crate::domain::{response::kind::ContentKind, vault};
 
@@ -46,6 +49,9 @@ pub struct SendReport {
     pub state: SendState,
     pub error: Option<Failure>,
     pub response: Option<ResponseView>,
+    /// Phần riêng của một lời gọi gRPC.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grpc: Option<s1post_grpc_call::Outcome>,
     /// Mọi lượt đi về, kể cả chuyển hướng và lượt hỏi đường để đăng nhập.
     pub hops: Vec<HopView>,
     pub tests: Vec<TestView>,
@@ -60,6 +66,10 @@ pub struct SendReport {
     pub locked_script: bool,
     /// Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
     pub elapsed: f64,
+    /// Lúc về của từng sự kiện SSE, chỉ để mở lại từ lịch sử vẫn còn.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(skip)]
+    pub arrivals: Vec<u32>,
     /// Environment đang chọn lúc gửi, chỉ ghi trong lịch sử.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(skip)]
@@ -85,7 +95,7 @@ impl Pair {
 
     /// Các header server trả về. `Set-Cookie` không tính là bí mật, vì người dùng mở response ra
     /// chính là để xem nó. Địa chỉ chuyển hướng thì có: OAuth trả token về trong đó.
-    fn received(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
+    pub(super) fn received(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
         Self::list(headers, |header| {
             let shown = match header.name.to_ascii_lowercase().as_str() {
                 "set-cookie" => return false,
@@ -130,6 +140,8 @@ pub struct ResponseView {
     pub body_bytes: u64,
     /// Vì sao không giải nén được. Lúc đó body là byte thô.
     pub decode_error: Option<String>,
+    /// Có khi body không trọn.
+    pub cut: Option<CutView>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -211,6 +223,14 @@ pub struct TlsView {
     pub verify_error: Option<String>,
     /// Chứng chỉ của server đứng đầu.
     pub certificates: Vec<CertificateView>,
+    /// Có khi server hỏi chứng chỉ client.
+    pub client: Option<ClientAuthView>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct ClientAuthView {
+    /// Chứng chỉ đã gửi. `null` khi app không có cái nào khớp địa chỉ.
+    pub certificate: Option<CertificateView>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -296,6 +316,8 @@ pub struct PreviewHeader {
     pub secret: bool,
     /// App tự thêm, người dùng không gõ.
     pub auto: bool,
+    /// Đi thay cho dòng cùng tên mà người dùng đã gõ.
+    pub replaces: bool,
 }
 
 impl PreviewHeader {
@@ -310,6 +332,7 @@ impl PreviewHeader {
             value,
             secret,
             auto,
+            replaces: false,
         }
     }
 }
@@ -366,6 +389,7 @@ impl SendReport {
                 report.state = SendState::NotSent;
                 report.error = Some(Failure::not_sent(&redactor.text(reason)));
             }
+            ItemOutcome::Called(answer) => report.elapsed = millis(answer.total),
             ItemOutcome::Skipped | ItemOutcome::Preview { .. } => report.state = SendState::Skipped,
         }
         report
@@ -445,6 +469,7 @@ impl ResponseView {
             header_bytes: response.header_bytes,
             body_bytes: response.body_bytes,
             decode_error: response.decode_error.clone(),
+            cut: None,
         }
     }
 }
@@ -464,6 +489,43 @@ pub(crate) fn mime(headers: &Headers) -> String {
 }
 
 impl HopView {
+    /// Lượt đi về của một lời gọi gRPC, để mục Mạng xem được như của request.
+    pub(crate) fn called(answer: &Answer, redactor: &Redactor) -> Self {
+        let url = answer.url.to_string();
+        let masked = redactor.url(&url);
+        let spent = |part: Option<Duration>| part.unwrap_or_default();
+        let opening = spent(answer.dns) + spent(answer.tcp) + spent(answer.tls);
+        let answered = answer.first_byte.unwrap_or(answer.total).max(opening);
+        Self {
+            method: "POST".into(),
+            masked_url: (masked != url).then_some(masked),
+            url,
+            version: "HTTP/2".into(),
+            headers: Pair::sent(&answer.sent, redactor),
+            response: Some(HopResponse {
+                status: 200,
+                reason: "OK".into(),
+                version: "HTTP/2".into(),
+                headers: Pair::received(&answer.headers, redactor),
+                ..HopResponse::default()
+            }),
+            timings: TimingsView {
+                dns: answer.dns.map(millis),
+                tcp: answer.tcp.map(millis),
+                tls: answer.tls.map(millis),
+                wait: millis(answered - opening),
+                download: millis(answer.total.saturating_sub(answered)),
+                total: millis(answer.total),
+                ..TimingsView::default()
+            },
+            connection: answer
+                .connection
+                .as_ref()
+                .map(|connection| ConnectionView::of(connection, &answer.url.host)),
+            ..Self::default()
+        }
+    }
+
     pub fn of(hop: &Hop, redactor: &Redactor) -> Self {
         let request = &hop.request;
         let url = request.url.to_string();
@@ -613,6 +675,12 @@ impl TlsView {
             alpn: tls.alpn.clone(),
             verify_error: tls.verify_error.clone(),
             certificates: chain(&tls.certificates, host, now() / 1000),
+            client: tls.client.as_ref().map(|client| ClientAuthView {
+                certificate: client
+                    .certificate
+                    .as_ref()
+                    .map(|cert| own(cert, now() / 1000)),
+            }),
         }
     }
 }

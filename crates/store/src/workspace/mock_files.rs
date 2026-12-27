@@ -4,6 +4,7 @@ use std::{
     collections::HashSet,
     fs,
     hash::{DefaultHasher, Hash, Hasher},
+    io,
     path::{Path, PathBuf},
     time::SystemTime,
 };
@@ -100,6 +101,28 @@ pub fn mock_files_at_run(home: &Path) -> Vec<SeenFile> {
     found.retain(|(path, ..)| !known.contains(path));
     found.sort();
     found
+}
+
+/// Các file trong `mocks/_lib`, mọi mock cạnh `home` dùng chung.
+pub fn shared_mock_files(home: &Path) -> Vec<PathBuf> {
+    let found = mock_files_at_run(home).into_iter().map(|(path, ..)| path);
+    found.filter(|path| !path.starts_with(home)).collect()
+}
+
+/// Chép sang thư mục của một bản sao những file code đọc lúc chạy mà tài liệu không mang theo, như
+/// `data/`. Thiếu chúng thì `require` ở bản sao hỏng.
+pub fn carry_mock_files(from: &Path, to: &Path) -> io::Result<()> {
+    for (path, ..) in mock_files_at_run(from) {
+        let Ok(inside) = path.strip_prefix(from) else {
+            continue;
+        };
+        let target = to.join(inside);
+        if let Some(dir) = target.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        fs::copy(&path, &target)?;
+    }
+    Ok(())
 }
 
 /// Dấu nhận thay đổi của cả thư mục mock, để lần đọc sau không bỏ sót file `.js` vừa sửa.

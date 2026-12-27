@@ -1,0 +1,8 @@
+syntax = "proto2";
+
+package shared;
+
+message Money {
+  required string currency = 1;
+  optional int64 units = 2 [default = 7];
+}

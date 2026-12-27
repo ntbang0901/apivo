@@ -16,14 +16,19 @@ export const appInfo: AppInfo = {
 /** Cài đặt như lúc app vừa cài xong. */
 export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => ({
   theme: 'system',
+  fixedTheme: '',
+  dayTheme: 'cam-sang',
+  nightTheme: 'cam-toi',
   language: 'vi',
   zoom: 100,
   requestLayout: 'rows',
+  variableColumns: 'one',
   tabIcons: true,
   wrapTabs: false,
   previewTabs: true,
   confirmClose: true,
   autoSave: false,
+  grpcReflection: true,
   editor: {
     fontFamily: '',
     fontSize: 12,
@@ -33,6 +38,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
     lineNumbers: true,
     closeBrackets: true,
     closeQuotes: true,
+    variableSuggestions: true,
     vim: false,
   },
   send: {
@@ -44,6 +50,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
     keepMethod: false,
     keepAuthorization: false,
     sendReferer: true,
+    urlRules: 'new',
     encodeUrl: true,
     useCookies: true,
     alwaysSendBody: false,
@@ -78,6 +85,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   trashDays: 30,
   shortcuts: {},
   shortcutsOn: true,
+  intro: { step: 0, done: true, tourDue: false },
   ...change,
 });
 

@@ -285,7 +285,7 @@ function start() {
   const broken = sum('failures');
   const cutOff = runs.map((run) => run.cutOff).filter(Boolean);
   const names = runs.map((run) => run.name).join(', ');
-  document.title = names + ' · s1post';
+  document.title = names + ' · %APP_NAME%';
   byId('title').append(mark(broken || cutOff.length ? 'failed' : 'passed'), ' ' + names);
   const environments = [...new Set(runs.map((run) => run.environment).filter(Boolean))];
   byId('about').textContent = [

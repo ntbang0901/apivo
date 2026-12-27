@@ -104,7 +104,8 @@ async fn a_collection_is_shown_first_and_only_written_when_asked() {
     assert_eq!(
         file["counts"],
         json!({
-            "collections": 1, "folders": 1, "requests": 2, "examples": 1, "environments": 0, "variables": 2,
+            "collections": 1, "folders": 1, "requests": 2, "examples": 1, "environments": 0,
+            "variables": 2, "headerPresets": 0,
         })
     );
     assert_eq!(
@@ -768,6 +769,54 @@ async fn a_data_dump_is_read_straight_from_its_zip() {
     assert!(!bench.files().contains("kin-lam"));
 }
 
+/// Một file duy nhất như bản xuất dữ liệu của Postman khi chưa đăng nhập, collection còn ở dạng cũ.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_data_export_of_postman_brings_everything_in() {
+    let bench = Bench::new().await;
+    let dump = json!({
+        "version": 1,
+        "collections": [{
+            "id": "c1", "name": "Nháp của tôi", "order": ["r1"], "folders": [], "folders_order": [],
+            "requests": [{
+                "id": "r1", "name": "Xem đơn", "method": "POST", "url": "{{goc}}/don",
+                "headers": "X-App: s1\n", "dataMode": "raw", "rawModeData": "{\"so\":1}",
+            }],
+        }],
+        "environments": [{
+            "id": "e1", "name": "Máy mình",
+            "values": [{ "key": "goc", "value": "http://a.test", "enabled": true }],
+        }],
+        "globals": [{ "key": "chung", "value": "1", "enabled": true }],
+        "headerPresets": [
+            { "id": "h1", "name": "Bộ header", "headers": [{ "key": "X-Kênh", "value": "web" }] },
+        ],
+    });
+    let plan = read_text(&bench, dump.to_string()).await;
+    let file = &plan["files"][0];
+    assert_eq!(file["format"], "postman-dump");
+    assert_eq!(file["counts"]["headerPresets"], 1);
+    let choices = json!([{
+        "file": file["id"], "collections": ["add"], "environments": ["add"], "globals": "missing",
+    }]);
+    apply(&bench, choices).await;
+
+    assert_eq!(names(&bench, "collections").await, ["Nháp của tôi"]);
+    assert_eq!(names(&bench, "environments").await, ["Máy mình"]);
+    let tree = bench.call("workspace.tree", json!({})).await;
+    let collection = tree["collections"][0].as_str().unwrap();
+    let request = &tree["nodes"][collection]["children"][0];
+    let doc = bench.call("item.read", json!({ "id": request })).await["doc"].clone();
+    assert_eq!(
+        (&doc["name"], &doc["method"]),
+        (&json!("Xem đơn"), &json!("POST"))
+    );
+    assert_eq!(doc["url"], "{{goc}}/don");
+    assert_eq!(doc["headers"][0]["name"], "X-App");
+    assert_eq!(doc["body"]["text"], "{\"so\":1}");
+    let globals = bench.call("item.read", json!({ "id": "globals" })).await;
+    assert_eq!(globals["doc"]["variables"][0]["name"], "chung");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn an_address_is_downloaded_with_the_settings_of_the_app() {
     let bench = Bench::new().await;
@@ -1080,4 +1129,39 @@ async fn a_live_token_in_the_file_goes_to_the_vault_and_is_still_sent() {
     bench.send(json!({ "doc": doc, "parent": id })).await;
     let sent = server.requests().pop().unwrap();
     assert_eq!(sent.header("authorization"), Some("Bearer token-song-1"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn header_presets_of_a_data_dump_are_added_and_undone() {
+    let bench = Bench::new().await;
+    let headers = json!([{ "name": "Accept", "value": "application/json" }]);
+    let mine = json!({ "preset": { "id": "", "name": "JSON", "headers": headers } });
+    bench.call("presets.save", mine).await;
+    let dump = json!({
+        "version": 1,
+        "collections": [],
+        "environments": [],
+        "headerPresets": [
+            { "id": "a", "name": "json", "headers": [{ "key": "Accept", "value": "text/plain" }] },
+            { "id": "b", "name": "JSON", "headers": [{ "key": "Accept", "value": "application/json" }] },
+            { "id": "c", "name": "Kênh", "headers": [{ "key": "X-Kênh", "value": "web" }] },
+        ],
+    });
+    let plan = read_text(&bench, dump.to_string()).await;
+    assert_eq!(plan["files"][0]["counts"]["headerPresets"], 3);
+    let file = &plan["files"][0]["id"];
+    let choices = json!([{ "file": file, "collections": [], "environments": [] }]);
+    let done = apply(&bench, choices).await;
+    assert_eq!(done["headerPresets"], 2);
+    let names = |list: Value| -> Vec<String> {
+        let list = list.as_array().unwrap().clone();
+        list.iter()
+            .map(|one| one["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let list = bench.call("presets.list", json!({})).await;
+    assert_eq!(names(list), ["JSON", "json (2)", "Kênh"]);
+    undo(&bench).await;
+    let list = bench.call("presets.list", json!({})).await;
+    assert_eq!(names(list), ["JSON"]);
 }

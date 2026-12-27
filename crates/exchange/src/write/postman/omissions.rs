@@ -2,7 +2,9 @@
 
 use s1post_core::Auth;
 use s1post_oauth::missing_in_postman;
-use s1post_store::{AuthDoc, Doc, EnvironmentDoc, GLOBALS, RequestDoc, Tree, VariableDoc};
+use s1post_store::{
+    AuthDoc, Doc, EnvironmentDoc, GLOBALS, RequestDoc, Tree, UrlRules, VariableDoc,
+};
 use serde_json::{Map, Value};
 
 use super::adapt::vault_names;
@@ -76,6 +78,17 @@ fn pointer_note(variables: &[VariableDoc]) -> Option<OmissionNote> {
 
 fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
     let mut notes = vec![];
+    let own_proxy = match doc {
+        Doc::Collection(doc) => doc.settings.proxy.is_some(),
+        Doc::Folder(doc) => doc.settings.proxy.is_some(),
+        Doc::Request(doc) => doc.settings.proxy.is_some(),
+        Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {
+            false
+        }
+    };
+    if own_proxy {
+        notes.push(OmissionNote::OwnProxy);
+    }
     let (headers, tags, auth, extra) = match doc {
         Doc::Collection(doc) => {
             if !doc.status.is_empty() {
@@ -99,7 +112,7 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
             of_request(doc, &mut notes);
             (&[][..], &doc.tags, &doc.auth, &doc.extra)
         }
-        Doc::WebSocket(_) => {
+        Doc::WebSocket(_) | Doc::Grpc(_) => {
             return vec![OmissionNote::ItemNotWritten {
                 kind: doc.kind().title().into(),
             }];
@@ -115,6 +128,12 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
         });
     }
     notes.extend(auth.as_ref().and_then(auth_note));
+    if doc
+        .common()
+        .is_some_and(|common| common.settings.url_rules == Some(UrlRules::Old))
+    {
+        notes.push(OmissionNote::OldUrlRules);
+    }
     let value = serde_json::to_value(doc).unwrap_or_default();
     notes.extend(syntax_note(&value));
     if let Doc::Collection(doc) = doc {

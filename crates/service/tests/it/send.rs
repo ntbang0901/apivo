@@ -273,7 +273,10 @@ async fn the_preview_shows_automatic_headers_and_sends_nothing() {
     };
     assert_eq!(
         header("accept"),
-        json!({ "name": "Accept", "value": "text/plain", "secret": false, "auto": false })
+        json!({
+            "name": "Accept", "value": "text/plain",
+            "secret": false, "auto": false, "replaces": false,
+        })
     );
     assert_eq!(header("authorization")["value"], "Bearer t");
     assert_eq!(header("authorization")["auto"], true);
@@ -282,6 +285,24 @@ async fn the_preview_shows_automatic_headers_and_sends_nothing() {
     assert_eq!(header("user-agent")["auto"], true);
     assert!(server.requests().is_empty());
     assert_eq!(bench.call("console.list", json!({})).await, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_typed_header_that_the_auth_replaces_is_pointed_out() {
+    let bench = Bench::new().await;
+    let headers = json!([{ "name": "authorization", "value": "Basic cũ" }]);
+    let doc = draft(
+        "https://a.test",
+        json!({ "headers": headers, "auth": { "type": "bearer", "token": "mới" } }),
+    );
+    let view = bench.call("request.preview", json!({ "doc": doc })).await;
+    let mut sent = view["headers"].as_array().unwrap().iter();
+    let row = sent.find(|row| row["name"] == "Authorization").unwrap();
+    assert_eq!(row["value"], "Bearer mới");
+    assert_eq!(
+        (&row["auto"], &row["replaces"]),
+        (&json!(true), &json!(true))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -449,6 +470,34 @@ async fn a_file_embedded_in_the_request_is_saved_as_it_is_sent() {
     let nowhere = json!({ "path": bench.root().join("không có/a.txt"), "content": "eA==" });
     let error = bench.fails("request.saveFile", nowhere).await;
     assert!(error.message.contains("a.txt"), "{error:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_old_url_processor_reaches_the_send_the_preview_and_the_code() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let change = json!({ "change": { "send": { "urlRules": "old" } } });
+    bench.call("settings.change", change).await;
+    let typed = server.url("/?q=a(b)*c%zz");
+    let encoded = server.url("/?q=a%28b%29%2Ac%25zz");
+    let compose = json!({ "doc": draft(typed.clone(), json!({})) });
+
+    let view = bench.call("request.preview", compose.clone()).await;
+    assert_eq!(view["url"], encoded);
+    let params = json!({ "request": compose, "target": "curl", "resolve": true, "secrets": false });
+    let code = bench.call("snippet.create", params).await;
+    let code = code["code"].as_str().unwrap();
+    assert!(code.contains("a%28b%29%2Ac%25zz"), "{code}");
+    bench.send(compose).await;
+
+    let own = json!({ "settings": { "urlRules": "new" } });
+    bench.send(json!({ "doc": draft(typed, own) })).await;
+    let targets: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|one| one.target().to_owned())
+        .collect();
+    assert_eq!(targets, ["/?q=a%28b%29%2Ac%25zz", "/?q=a(b)*c%zz"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

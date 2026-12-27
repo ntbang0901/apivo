@@ -1,9 +1,0 @@
-kind: request
-id: dung-bien
-name: 4. Dùng biến
-order: 4000
-description: |-
-  Chỗ nào viết `{{tên}}` được thay bằng giá trị của biến. Biến `base` và `nguoiDung` nằm ở tab
-  **Biến** của collection. Đổi `nguoiDung` thành `2` rồi gửi lại.
-method: GET
-url: "{{base}}/users/{{nguoiDung}}"

@@ -7,6 +7,7 @@ import { newAsking, passGates } from '@/state/gates';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
+import { blankGrpc } from '../grpc/blank';
 import { blankSocket } from '../sockets/doc';
 import '../variables/questions';
 import './careful';
@@ -18,8 +19,9 @@ const run: Api['run.start']['params'] = {
 };
 const otp: Asked = { name: 'Mã OTP', default: null, options: [], masked: false };
 
-function start(isCareful: boolean, questions: Asked[] = []) {
-  const doc = { kind: 'environment' as const, ...blankEnvironment('Thật'), careful: isCareful };
+function start(isCareful: boolean, questions: Asked[] = [], confirmChanges = false) {
+  const real = { ...blankEnvironment('Thật'), careful: isCareful, confirmChanges };
+  const doc = { kind: 'environment' as const, ...real };
   const engine = fakeEngine({
     'item.read': () => ({ id: 'that', doc, revision: '1' }) as never,
     'run.size': () => ({ requests: 1200, iterations: 3 }),
@@ -74,4 +76,14 @@ it('gửi một request chỉ đọc vào môi trường thật thì không hỏ
   const send = { doc, environment: 'that' };
   expect(await passGates({ send })).toEqual({});
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('gọi gRPC vào môi trường thật thì luôn hỏi, vì không biết method nào chỉ đọc', async () => {
+  start(true, [], true);
+  const doc = blankGrpc({ url: 'shop.test', method: 'shop.v1.Orders/Get' });
+  const passed = passGates({ send: { doc, environment: 'that' } });
+  const dialog = await screen.findByRole('dialog', { name: 'Gọi Get trong Thật?' });
+  expect(dialog).toHaveTextContent('lời gọi này có thể đổi dữ liệu');
+  await userEvent.click(screen.getByRole('button', { name: 'Vẫn gọi' }));
+  expect(await passed).toEqual({});
 });

@@ -1,5 +1,6 @@
-import { Columns2, Monitor, Moon, Proportions, RotateCcw, Rows2, Sun } from 'lucide-react';
-import type { Language, RequestLayout, ThemeChoice } from '@/engine/api';
+import { Columns2, Proportions, RotateCcw, Rows2 } from 'lucide-react';
+import type { RequestLayout, VariableColumns } from '@/engine/api';
+import { LanguagePicker } from '@/features/parts/lookPickers';
 import { t } from '@/i18n';
 import { runCommand } from '@/shell/registry';
 import { changeSettings, useSettings } from '@/state/settings';
@@ -17,31 +18,8 @@ export function GeneralPage() {
   return (
     <>
       <Group title={t('Giao diện')}>
-        <Line of="theme">
-          <Segmented<ThemeChoice>
-            size="md"
-            label={t('Nền')}
-            value={settings.theme}
-            options={[
-              { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
-              { value: 'light', label: t('Sáng'), icon: Sun },
-              { value: 'dark', label: t('Tối'), icon: Moon },
-            ]}
-            onChange={(theme) => changeSettings({ theme })}
-          />
-        </Line>
         <Line of="language">
-          <Segmented<Language>
-            size="md"
-            label={t('Ngôn ngữ')}
-            value={settings.language}
-            options={[
-              { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
-              { value: 'vi', label: 'Tiếng Việt' },
-              { value: 'en', label: 'English' },
-            ]}
-            onChange={(language) => changeSettings({ language })}
-          />
+          <LanguagePicker />
         </Line>
         <Line of="zoom">
           <Select
@@ -71,6 +49,18 @@ export function GeneralPage() {
           <Button icon={RotateCcw} onClick={() => runCommand('view.reset')}>
             {t('Đặt lại')}
           </Button>
+        </Line>
+        <Line of="variableColumns">
+          <Segmented<VariableColumns>
+            size="md"
+            label={t('Bảng biến')}
+            value={settings.variableColumns}
+            options={[
+              { value: 'one', label: t('Một cột giá trị') },
+              { value: 'two', label: t('Initial và Current') },
+            ]}
+            onChange={(variableColumns) => changeSettings({ variableColumns })}
+          />
         </Line>
       </Group>
       <Group title={t('Tab và lưu')}>

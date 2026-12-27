@@ -1,0 +1,5 @@
+kind: folder
+id: items
+name: Dữ liệu
+order: 3000
+description: Mẫu cho một loại dữ liệu có đủ xem, thêm, sửa và xóa. Đổi `items` thành tên của bạn.

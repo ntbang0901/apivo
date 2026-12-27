@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "s1post",
+  "productName": "apivo",
   "identifier": "dev.s1post.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "s1post",
+        "title": "apivo",
         "width": 1280,
         "height": 820,
         "minWidth": 880,

@@ -18,7 +18,7 @@ use s1post_store::{Doc, MockFaults};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-pub(crate) use live::{Mocks, Opened, open};
+pub(crate) use live::{Mocks, Opened, open, stop_here};
 pub(crate) use make::detach_copy;
 pub(crate) use point::forget_stale;
 pub(crate) use record::settled;

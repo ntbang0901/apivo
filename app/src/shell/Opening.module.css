@@ -1,21 +1,12 @@
 .opening {
-  display: flex;
   flex: 0 1 auto;
-  align-items: center;
-  gap: 8px;
   min-width: 0;
   color: var(--text-2);
-  animation: show 0s 200ms both;
 }
 
 .name {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@keyframes show {
-  from {
-    visibility: hidden;
-  }
 }

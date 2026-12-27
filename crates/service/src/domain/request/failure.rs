@@ -206,7 +206,8 @@ fn kind(error: &HttpError) -> FailureKind {
         },
         HttpError::Barred(_) => FailureKind::VaultHost,
         HttpError::File { .. } => FailureKind::File,
-        HttpError::Io(_) => FailureKind::Other,
+        // Chỉ tới đây khi dừng lúc chưa có header.
+        HttpError::Stopped | HttpError::Io(_) => FailureKind::Other,
     }
 }
 

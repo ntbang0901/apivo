@@ -501,6 +501,17 @@ pub(super) async fn stop(ctx: Ctx, params: MockId) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Dừng những mock này nếu app đang chạy chúng, khi chúng sắp rời workspace.
+pub(crate) async fn stop_here(ctx: &Ctx, mocks: &[String]) -> Result<(), ApiError> {
+    let space = ctx.space()?.id.clone();
+    for mock in mocks {
+        if ctx.app.mocks().port(&space, mock).is_some() {
+            stop(ctx.clone(), MockId { mock: mock.clone() }).await?;
+        }
+    }
+    Ok(())
+}
+
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct Switch {

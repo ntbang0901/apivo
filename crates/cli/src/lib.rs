@@ -25,6 +25,7 @@ mod run;
 #[cfg(test)]
 mod sample;
 mod saved;
+mod scan;
 mod secret;
 mod send;
 mod serving;
@@ -100,6 +101,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::Run(args) => run::run(*args, offset).await,
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
+            Command::Scan(args) => scan::scan(&args),
             Command::Dataset { command, json } => Ok(dataset::command(command, json).await),
             Command::Mock { command } => match command {
                 MockCommand::Run(args) => mock::run(*args).await,

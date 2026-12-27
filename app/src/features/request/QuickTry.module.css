@@ -1,0 +1,38 @@
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.text {
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: var(--control);
+  padding: calc((var(--control) - 22px) / 2) 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  resize: none;
+}
+
+.text:focus {
+  border-color: var(--focus);
+  outline: 1px solid var(--focus);
+  outline-offset: 0;
+}
+
+.text[aria-invalid='true'] {
+  border-color: var(--error);
+  outline-color: var(--error);
+}
+
+.problem {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--error);
+  font-size: var(--text-sm);
+}

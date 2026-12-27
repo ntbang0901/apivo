@@ -154,7 +154,7 @@
 }
 
 .word {
-  color: var(--syntax-number);
+  color: var(--syntax-atom);
 }
 
 .nested {
@@ -165,8 +165,7 @@
   background: color-mix(in srgb, var(--surface-2) 60%, transparent);
 }
 
-.none,
-.waiting {
+.none {
   display: grid;
   place-items: center;
   padding: 24px;
@@ -176,8 +175,4 @@
 .none {
   position: sticky;
   left: 0;
-}
-
-.waiting {
-  flex: 1;
 }

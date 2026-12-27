@@ -88,7 +88,11 @@ export function Summary({ id, onNetwork }: Props) {
 /** Biểu tượng đổi khi chứng chỉ có vấn đề, vì người dùng sẽ không tự mở ra xem. */
 function NetworkButton({ report, ...rest }: { report: SendReport }) {
   const tls = report.hops.at(-1)?.connection?.tls;
-  const isOdd = Boolean(tls?.verifyError || tls?.certificates[0]?.problems.length);
+  const isOdd = Boolean(
+    tls?.verifyError ||
+      tls?.certificates[0]?.problems.length ||
+      tls?.client?.certificate?.problems.length,
+  );
   const Icon = isOdd ? TriangleAlert : Globe;
   return (
     <button

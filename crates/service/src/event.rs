@@ -53,6 +53,20 @@ pub enum AppEvent {
     WorkspaceLost,
     /// Workspace đang mở vừa bị xóa.
     WorkspaceRemoved,
+    /// Response của một lần gửi đang về và vừa có thêm. Đọc bằng `response.incoming`.
+    Receiving {
+        send: String,
+        /// Tên của response trong bộ nhớ.
+        id: String,
+        /// Tăng khi server được hỏi lại, ví dụ Digest: phần đã đọc trước đó bỏ đi.
+        turn: u32,
+        status: u16,
+        bytes: u64,
+        /// Số sự kiện SSE đã trọn.
+        events: u64,
+        /// Đã nhận xong, lần gửi chỉ còn chạy script sau response.
+        done: bool,
+    },
     CloneProgress {
         job: String,
         stage: CloneStage,
@@ -137,6 +151,17 @@ pub enum AppEvent {
         /// Số thứ tự của tin mới nhất, 0 khi đang trống.
         last: u64,
         dropped: u64,
+    },
+    /// Mức xử lý, danh sách bỏ qua, mẫu riêng hay kết quả quét bí mật đã đổi.
+    ScanChanged,
+    /// Đang quét bí mật.
+    ScanProgress {
+        job: String,
+        /// Số workspace đã quét xong.
+        done: u32,
+        total: u32,
+        /// ID của workspace đang quét.
+        workspace: String,
     },
     /// Một mock vừa bật, tắt, đổi kịch bản, hoặc lịch sử chạy của mock đã đổi.
     MocksChanged,

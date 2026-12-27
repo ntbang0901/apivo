@@ -281,6 +281,7 @@ fn hoist_auth(tree: &mut Tree) -> Option<AuthDoc> {
     match tree.doc.as_ref() {
         Doc::Request(doc) => return doc.auth.clone(),
         Doc::WebSocket(doc) => return doc.auth.clone(),
+        Doc::Grpc(doc) => return doc.auth.clone(),
         Doc::Collection(_)
         | Doc::Folder(_)
         | Doc::Environment(_)
@@ -303,6 +304,7 @@ fn set_auth(tree: &mut Tree, auth: Option<AuthDoc>) {
     match Arc::make_mut(&mut tree.doc) {
         Doc::Request(doc) => doc.auth = auth,
         Doc::WebSocket(doc) => doc.auth = auth,
+        Doc::Grpc(doc) => doc.auth = auth,
         Doc::Folder(doc) => doc.auth = auth,
         Doc::Collection(doc) => doc.auth = auth,
         Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}

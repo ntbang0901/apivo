@@ -2,6 +2,7 @@
 
 use std::{
     collections::HashMap,
+    io,
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex, MutexGuard, PoisonError, Weak,
@@ -125,6 +126,10 @@ impl Space {
         work: impl FnOnce(&mut Workspace) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
         let mut files = lock(&self.files);
+        if let Some(now) = self.replacement(app) {
+            drop(files);
+            return now.edit_as(app, reason, work);
+        }
         // Thư mục đã dời đi mà vẫn đọc thì cây thành trống, còn ghi thì dựng lại một thư mục ma ở
         // chỗ cũ.
         let was_lost = self.lost.load(Ordering::Relaxed);
@@ -150,6 +155,11 @@ impl Space {
         result
     }
 
+    /// Chỗ mới của workspace này, khi thư mục đã được chuyển đi trong lúc một lần gửi còn đang chạy.
+    fn replacement(&self, app: &App) -> Option<Arc<Self>> {
+        app.space(&self.id).filter(|now| now.root != self.root)
+    }
+
     /// Mất hay thấy lại thì báo cho các cửa sổ đúng một lần.
     fn is_here(&self, app: &App) -> bool {
         let here = Workspace::is_workspace(&self.root);
@@ -168,6 +178,16 @@ impl Space {
     pub fn hold<T>(&self, work: impl FnOnce() -> T) -> T {
         let _files = lock(&self.files);
         work()
+    }
+
+    /// Như [`Space::hold`], cho việc dời thư mục đi. Bộ theo dõi file có thể nghe thấy trước khi chỗ
+    /// mới được mở, và lúc đó báo mất thư mục là báo nhầm.
+    pub fn move_away(&self, work: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+        self.hold(|| {
+            work()?;
+            self.lost.store(true, Ordering::Relaxed);
+            Ok(())
+        })
     }
 
     pub fn join(&self) {
@@ -325,3 +345,6 @@ fn is_hidden(path: &Path, root: &Path) -> bool {
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
+
+#[cfg(test)]
+mod tests;

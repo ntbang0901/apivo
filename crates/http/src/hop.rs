@@ -114,7 +114,7 @@ async fn attempts(
     }
 }
 
-async fn shared(
+pub(crate) async fn shared(
     inner: &Inner,
     route: &Route,
     fresh: bool,

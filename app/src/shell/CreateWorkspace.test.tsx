@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import type { FolderInfo } from '@/engine/api';
+import type { FolderInfo, WorkspaceInfo } from '@/engine/api';
+import * as scratch from '@/state/scratch';
 import * as session from '@/state/session';
+import { useSession } from '@/state/session';
 import { type FakeEngine, fakeEngine } from '../../tests/engine';
 import { CreateWorkspace } from './CreateWorkspace';
 import * as registry from './registry';
@@ -16,8 +18,8 @@ let engine: FakeEngine;
 let folder: Partial<FolderInfo>;
 
 beforeEach(() => {
-  create = vi.spyOn(session, 'createWorkspace').mockResolvedValue(undefined as never);
-  open = vi.spyOn(session, 'openWorkspace').mockResolvedValue(undefined as never);
+  create = vi.spyOn(session, 'createWorkspace').mockResolvedValue(true);
+  open = vi.spyOn(session, 'openWorkspace').mockResolvedValue(true);
   close.mockClear();
   folder = {};
   engine = fakeEngine({
@@ -82,6 +84,36 @@ describe('hộp tạo workspace', () => {
     expect(close.mock.invocationCallOrder[0]).toBeLessThan(run.mock.invocationCallOrder[0] ?? 0);
   });
 
+  it('đã chuyển khu nháp mà mở không xong thì đóng hộp, không bày đồ của khu nháp ra chỗ khác', async () => {
+    const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
+    const restore = vi.spyOn(scratch, 'bringBack');
+    run.mockClear();
+    useSession.setState({ workspace: { id: 'nhap', scratch: true } as WorkspaceInfo });
+    open.mockResolvedValue(false);
+    const contents = { path: '/nhap', collections: 1, requests: 1, environments: 0, datasets: 0 };
+    engine = fakeEngine({
+      'workspace.suggest': ({ name }) => `/nha/s1post/${name}`,
+      'workspace.scratchContents': () => ({
+        ...contents,
+        mocks: 0,
+        headerPresets: 0,
+        sends: 0,
+        drafts: 0,
+        something: true,
+      }),
+      'workspace.adopt': ({ path }) => ({ path }) as WorkspaceInfo,
+    });
+    render(<CreateWorkspace initial="import" close={close} />);
+    await screen.findByRole('checkbox');
+    await userEvent.type(field('Tên'), 'kho');
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await vi.waitFor(() => expect(close).toHaveBeenCalled());
+    expect(engine.paramsOf('workspace.adopt')).toHaveLength(1);
+    expect(restore).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+    useSession.setState({ workspace: null });
+  });
+
   it('tạo hỏng thì nói vì sao và giữ nguyên chữ đã gõ', async () => {
     create.mockRejectedValueOnce(new Error('Ổ đĩa đầy'));
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
@@ -113,5 +145,21 @@ describe('hộp tạo workspace', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
     await userEvent.click(screen.getByRole('button', { name: 'Dừng' }));
     expect(engine.paramsOf('workspace.stopClone')).toEqual([{ job }]);
+  });
+
+  it('đang tạo ở ổ không trả lời mà bấm Hủy thì bỏ lượt tạo, không mở chỗ nhập', async () => {
+    let made: (isMade: boolean) => void = () => {};
+    create.mockReturnValue(new Promise((resolve) => (made = resolve)));
+    const abandon = vi.spyOn(session, 'abandonOpening').mockImplementation(() => made(false));
+    const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
+    render(<CreateWorkspace initial="import" close={close} />);
+    await userEvent.type(field('Tên'), 'kho');
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    expect(abandon).toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
+    await new Promise((done) => setTimeout(done));
+    expect(run).not.toHaveBeenCalled();
   });
 });

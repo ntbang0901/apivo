@@ -4,11 +4,13 @@ import type { GitStatus } from '@/engine/api';
 import { call } from '@/engine/client';
 import { typeInTerminal } from '@/features/parts/typeInTerminal';
 import { t } from '@/i18n';
+import { ScratchOnly } from '@/shell/Scratch';
 import { SidebarFrame } from '@/shell/SidebarFrame';
+import { useSession } from '@/state/session';
 import { Button, IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { Banner, EmptyState } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
+import { BusyLine } from '@/ui/Spinner';
 import { during, init, openConflicts, pull, stop } from './actions';
 import { ChangeList } from './ChangeList';
 import { CommitBox } from './CommitBox';
@@ -120,6 +122,16 @@ function Ready({ status }: { status: GitStatus }) {
 
 /** Mục Git trong thanh bên. */
 export function GitView() {
+  const isScratch = useSession((state) => state.workspace?.scratch);
+  if (!isScratch) return <Repository />;
+  return (
+    <SidebarFrame title="Git">
+      <ScratchOnly />
+    </SidebarFrame>
+  );
+}
+
+function Repository() {
   const { status, problem, busy, job } = useGit();
   useEffect(() => void refresh(), []);
   const next = problem && nextStep(problem);
@@ -138,15 +150,20 @@ export function GitView() {
     >
       <div className={styles.view} {...kept}>
         {busy && (
-          <div className={styles.busy} role="status">
-            <Spinner size={13} />
-            <span>{STEPS[busy]()}</span>
-            {job && (busy === 'pull' || busy === 'push' || busy === 'fetch') && (
-              <Button size="sm" variant="ghost" onClick={stop}>
-                {t('Dừng')}
-              </Button>
-            )}
-          </div>
+          <BusyLine
+            size={13}
+            className={styles.busy}
+            actions={
+              job &&
+              (busy === 'pull' || busy === 'push' || busy === 'fetch') && (
+                <Button size="sm" variant="ghost" onClick={stop}>
+                  {t('Dừng')}
+                </Button>
+              )
+            }
+          >
+            {STEPS[busy]()}
+          </BusyLine>
         )}
         {problem && (
           <Banner
@@ -168,11 +185,7 @@ export function GitView() {
           </Banner>
         )}
         {status === null ? (
-          !problem && (
-            <p className={styles.hint} role="status">
-              {t('Đang đọc Git…')}
-            </p>
-          )
+          !problem && <BusyLine className={styles.hint}>{t('Đang đọc Git…')}</BusyLine>
         ) : status.state === 'missing' ? (
           <EmptyState icon={AlertTriangle} title={t('Máy này chưa có git')}>
             {t(

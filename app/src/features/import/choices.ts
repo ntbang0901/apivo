@@ -106,25 +106,28 @@ export function totalsOf(files: ImportFile[], choices: Record<string, Choice>): 
 }
 
 /** Một thứ thì gọi tên nó, nhiều thứ thì đếm. */
-export function describeDone({ items, globals }: ImportDone): string {
+export function describeDone({ items, globals, headerPresets }: ImportDone): string {
   const [only] = items;
-  if (only && items.length === 1 && !globals) return `“${only.name}”`;
+  if (only && items.length === 1 && !globals && !headerPresets) return `“${only.name}”`;
   const count = (...kinds: string[]) => items.filter(({ kind }) => kinds.includes(kind)).length;
   return describe({
     collections: count('collection', 'folder'),
     environments: count('environment'),
     requests: items.filter(({ kind }) => isItem(kind)).length,
     globals,
+    headerPresets,
   });
 }
 
 /** "3 collection, 2 môi trường". Trống khi không có gì. */
-export function describe({ collections, environments, requests, globals }: Totals): string {
+export function describe(totals: Totals & { headerPresets?: number }): string {
+  const { collections, environments, requests, globals, headerPresets } = totals;
   return [
     collections && t('{count} collection', { count: collections }),
     requests && t('{count} request', { count: requests }),
     environments && t('{count} môi trường', { count: environments }),
     globals && t('{count} biến toàn cục', { count: globals }),
+    headerPresets && t('{count} mẫu header', { count: headerPresets }),
   ]
     .filter(Boolean)
     .join(', ');
@@ -139,6 +142,7 @@ export function describeCounts(counts: ImportCounts): string {
     counts.examples && t('{count} ví dụ', { count: counts.examples }),
     counts.environments && t('{count} môi trường', { count: counts.environments }),
     counts.variables && t('{count} biến', { count: counts.variables }),
+    counts.headerPresets && t('{count} mẫu header', { count: counts.headerPresets }),
   ]
     .filter(Boolean)
     .join(', ');

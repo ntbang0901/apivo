@@ -33,7 +33,7 @@ export function CodeChoice({
           label={t('Trả lời bằng')}
           value={value}
           options={[
-            { value: 'examples', label: t('Ví dụ đã lưu') },
+            { value: 'examples', label: t('Ví dụ đã lưu§nhiều') },
             { value: 'static', label: t('Code đơn giản') },
             { value: 'stateful', label: t('Code có dữ liệu') },
           ]}

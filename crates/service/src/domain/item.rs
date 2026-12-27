@@ -5,6 +5,8 @@ mod left;
 mod survey;
 mod transfer;
 
+pub(crate) use transfer::{move_whole, take_back};
+
 use std::collections::BTreeMap;
 
 use s1post_store::{
@@ -17,7 +19,7 @@ use ts_rs::TS;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{rename::EditedDoc, trash, vault},
+    domain::{cookies, rename::EditedDoc, trash, vault},
     route::Route,
 };
 use carry::Brought;
@@ -130,6 +132,7 @@ fn level(entry: &Entry) -> Option<ParentLevel> {
         | Doc::Environment(_)
         | Doc::Dataset(_)
         | Doc::WebSocket(_)
+        | Doc::Grpc(_)
         | Doc::Mock(_) => return None,
     };
     Some(ParentLevel {
@@ -176,6 +179,7 @@ async fn save(ctx: Ctx, params: SaveItem) -> Result<Saved, ApiError> {
         .await?;
     if let (Some(root), Some(new)) = (root, new) {
         vault::follow_edit(&ctx, &root, old.as_ref(), &new)?;
+        cookies::follow_edit(&ctx, &root, old.as_ref(), &new)?;
     }
     Ok(Saved { revision })
 }
@@ -186,7 +190,7 @@ fn scripts_of(doc: &Doc) -> Option<&Scripts> {
         Doc::Folder(doc) => Some(&doc.scripts),
         Doc::Request(doc) => Some(&doc.scripts),
         Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => None,
-        Doc::WebSocket(_) => None,
+        Doc::WebSocket(_) | Doc::Grpc(_) => None,
     }
 }
 

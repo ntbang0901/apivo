@@ -53,7 +53,7 @@
 .button {
   padding: 3px 12px;
   border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--accent-fill);
+  color: var(--on-accent-fill);
   font-weight: 600;
 }

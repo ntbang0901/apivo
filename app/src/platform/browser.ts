@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/brand/name';
 import { t } from '@/i18n';
 import { ask } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
@@ -43,7 +44,7 @@ export const browserPlatform: Platform = {
   reload: () => location.reload(),
   ready: () => {},
   setTitle(workspace) {
-    document.title = workspace ? `${workspace} · s1post` : 's1post';
+    document.title = workspace ? `${workspace} · ${APP_NAME}` : APP_NAME;
   },
   setTheme: () => {},
   setMenuBar: () => {},

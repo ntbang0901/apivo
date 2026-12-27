@@ -1,7 +1,7 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
-import { type FormEvent, type ReactNode, useEffect, useRef } from 'react';
+import { type FocusEvent, type FormEvent, type ReactNode, useEffect, useRef } from 'react';
 import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import styles from './Dialog.module.css';
@@ -69,6 +69,14 @@ export function Dialog({
       firstFocus(popup.current, danger)?.focus();
     }
   }, [submitDisabled, danger]);
+  // Base UI chọn chỗ nhận phím rồi một khung hình sau mới đưa tới. Nút chính bấm được đúng trong
+  // khoảng đó thì hộp vẫn giữ phím, Enter không làm gì. Đã đi đâu một lần thì thôi, để người dùng
+  // còn bấm vào nền hộp được.
+  const isSettled = useRef(false);
+  const settle = (event: FocusEvent) => {
+    if (event.target !== popup.current) isSettled.current = true;
+    else if (!isSettled.current && !submitDisabled) firstFocus(popup.current, danger)?.focus();
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     // Hộp thoại nằm trong cây React của nơi mở nó, đừng để form ngoài cũng nhận sự kiện này.
@@ -119,6 +127,7 @@ export function Dialog({
           data-dialog
           ref={popup}
           initialFocus={() => firstFocus(popup.current, danger)}
+          onFocus={settle}
           className={clsx(styles.popup, styles[size])}
         >
           {onSubmit ? (

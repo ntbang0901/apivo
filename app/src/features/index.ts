@@ -11,9 +11,11 @@ import { examples } from './examples';
 import { exporting } from './export';
 import { files } from './files';
 import { git } from './git';
+import { grpc } from './grpc';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
+import { intro } from './intro';
 import { jump } from './jump';
 import { mocks } from './mocks';
 import { oauth } from './oauth';
@@ -21,6 +23,7 @@ import { english } from './parts/english';
 import { problems } from './problems';
 import { request } from './request';
 import { runner } from './runner';
+import { scan } from './scan';
 import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
@@ -41,6 +44,7 @@ export const FEATURES: Feature[] = [
   parts,
   request,
   sockets,
+  grpc,
   collections,
   checks,
   visualizer,
@@ -70,4 +74,6 @@ export const FEATURES: Feature[] = [
   changes,
   problems,
   files,
+  scan,
+  intro,
 ];

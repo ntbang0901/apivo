@@ -20,8 +20,8 @@ export const english: Dictionary = {
   Log: 'Log',
   'Tên mock': 'Mock name',
   'Kịch bản đang dùng': 'Active scenario',
-  'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh s1post mock run. Kịch bản đang dùng và số lần gọi xem ở đó.':
-    'Another program on this computer is running this mock, such as s1post mock run. See the active scenario and call counts there.',
+  'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh {cli} mock run. Kịch bản đang dùng và số lần gọi xem ở đó.':
+    'Another program on this computer is running this mock, such as {cli} mock run. See the active scenario and call counts there.',
   'Chạy trên máy này': 'Run on this machine',
   'Cho máy khác trong mạng gọi': 'Allow other machines on the network',
   'Chép URL': 'Copy URL',
@@ -50,7 +50,6 @@ export const english: Dictionary = {
   'Kịch bản mới': 'New scenario',
   'Tên kịch bản': 'Scenario name',
   'Đã xóa kịch bản "{name}"': 'Deleted scenario "{name}"',
-  'Mặc định': 'Default',
   'Thêm kịch bản': 'Add scenario',
   'Dùng ngay': 'Use now',
   'Đặt làm mặc định': 'Make default',
@@ -291,7 +290,7 @@ export const english: Dictionary = {
     'Each address gets JavaScript returning a fixed answer, for you to edit.',
   'Tạo, sửa, xóa được và nhớ dữ liệu giữa các lần gọi, có kiểm dữ liệu gửi lên.':
     'Create, update and delete, remembered between calls, with input checks.',
-  'Ví dụ đã lưu': 'Saved examples',
+  'Ví dụ đã lưu§nhiều': 'Saved examples',
   'Code đơn giản': 'Simple code',
   'Code có dữ liệu': 'Code with data',
   'Chỉ khi bạn chưa sửa code. Đã sửa thì app hỏi trước.':
@@ -305,7 +304,6 @@ export const english: Dictionary = {
   'Thư mục mock của Postman': 'Postman mock folder',
   'Một file JavaScript như server Node, có sẵn một địa chỉ để sửa. File nằm cạnh collection nên commit được.':
     'One JavaScript file like a Node server, with one address to start from. It sits next to your collections, so you can commit it.',
-  'Chọn thư mục…': 'Choose folder…',
   'Code và file dữ liệu được chép thành mock của app, thư mục gốc giữ nguyên.':
     'The code and data files are copied into a mock of the app; the original folder is left as is.',
   'Sửa {key}': 'Edit {key}',

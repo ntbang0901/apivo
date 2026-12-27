@@ -3,6 +3,7 @@
 //! Mọi thay đổi đi qua đúng kho mà các lần gửi đang dùng, từng cookie một, nên response tới trong
 //! lúc người dùng đang sửa không làm mất cookie nào của bên nào.
 
+mod gate;
 mod netscape;
 mod paste;
 mod view;
@@ -19,10 +20,12 @@ use crate::{
     ctx::Ctx,
     route::{Nothing, Route},
 };
+pub(crate) use gate::{CookieReplies, RunCookieGate, follow_edit};
 use view::{CookieDraft, CookieField, CookieProblem, CookieView};
 
 pub(crate) fn routes() -> Vec<Route> {
-    vec![
+    let mut routes = gate::routes();
+    routes.extend([
         Route::new("cookies.list", list),
         Route::new("cookies.put", put),
         Route::new("cookies.remove", remove),
@@ -30,7 +33,8 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("cookies.paste", paste),
         Route::new("cookies.import", import),
         Route::new("cookies.export", export),
-    ]
+    ]);
+    routes
 }
 
 /// Giây từ 1970, đơn vị của kho cookie.
@@ -49,7 +53,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<CookieView>, ApiError> {
 
 /// Kho cookie phân biệt các cookie bằng đúng ba thứ này.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-struct CookieSlot {
+pub(crate) struct CookieSlot {
     name: String,
     domain: String,
     path: String,
@@ -117,6 +121,27 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
     let done = cookie.put_in(&space.jar, clock());
     space.save_cookies(&ctx.app)?;
     Ok(done.err())
+}
+
+/// Đặt vào `to` những cookie của `from` mà nó chưa có. Trả về chỗ của chúng để bỏ ra lại được.
+pub(crate) fn add_missing(from: &Jar, to: &Jar) -> Vec<CookieSlot> {
+    let known: Vec<CookieSlot> = everything(to)
+        .iter()
+        .map(|view| CookieSlot::of(&view.cookie))
+        .collect();
+    let mut added = vec![];
+    for view in everything(from) {
+        let slot = CookieSlot::of(&view.cookie);
+        // Cookie đã hết hạn thì kho không nhận, cũng không cần mang theo.
+        if !known.contains(&slot) && view.cookie.put_in(to, clock()).is_ok() {
+            added.push(slot);
+        }
+    }
+    added
+}
+
+pub(crate) fn drop_slots(jar: &Jar, slots: &[CookieSlot]) {
+    take_out(jar, slots);
 }
 
 fn take_out(jar: &Jar, slots: &[CookieSlot]) -> Vec<CookieView> {

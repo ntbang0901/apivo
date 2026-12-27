@@ -27,6 +27,24 @@ export function writeCode(id: string, file: string, code: string): void {
   );
 }
 
+/** File đang giữ ô ở `pointer`, ví dụ `/scenarios/0/code`. `undefined` khi ô đó không phải code. */
+export function fileAt(doc: MockDoc, pointer: string): string | undefined {
+  const [, part, index, field] = pointer.split('/');
+  if (field !== 'code') return undefined;
+  const at = Number(index);
+  const scenario = part === 'scenarios' ? doc.scenarios[at] : undefined;
+  const helper = part === 'helpers' ? doc.helpers?.[at] : undefined;
+  return scenario ? scenarioFile(scenario.name) : helper && helperFile(helper.name);
+}
+
+/** Ngược với `fileAt`. */
+export function placeOfFile(doc: MockDoc, file: string): string | undefined {
+  const scenario = doc.scenarios.findIndex((one) => scenarioFile(one.name) === file);
+  if (scenario >= 0) return `/scenarios/${scenario}/code`;
+  const helper = doc.helpers?.findIndex((one) => helperFile(one.name) === file) ?? -1;
+  return helper >= 0 ? `/helpers/${helper}/code` : undefined;
+}
+
 export const setHelpers = (id: string, helpers: MockHelper[]): void =>
   editDoc<'mock'>(id, { helpers });
 

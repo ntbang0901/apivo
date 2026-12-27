@@ -24,8 +24,8 @@ export const english: Dictionary = {
   'Tạo workspace mới, hoặc mở lại một cái trong mục Đã lưu trữ.':
     'Create a new workspace, or bring one back from Archived.',
   'Cài đặt workspace': 'Workspace settings',
-  'Thay đổi được lưu ngay vào file s1post.yaml, trừ khi có ghi chú khác.':
-    'Changes are saved to s1post.yaml right away, unless noted otherwise.',
+  'Thay đổi được lưu ngay vào file {manifest}, trừ khi có ghi chú khác.':
+    'Changes are saved to {manifest} right away, unless noted otherwise.',
   'Màu riêng': 'Own color',
   'Workspace phải có tên.': 'A workspace needs a name.',
   'Chuyển…': 'Move…',
@@ -49,8 +49,8 @@ export const english: Dictionary = {
   'Ai thấy màu này': 'Who sees this color',
   'Chỉ máy này': 'Only this computer',
   'Mọi người mở workspace': 'Everyone who opens it',
-  'Workspace còn có màu chung trong s1post.yaml, máy này đang không dùng nó.':
-    'The workspace also has a shared color in s1post.yaml, which this computer is not using.',
+  'Workspace còn có màu chung trong {manifest}, máy này đang không dùng nó.':
+    'The workspace also has a shared color in {manifest}, which this computer is not using.',
   'Dùng màu chung': 'Use the shared color',
   'Màu của app': 'App color',
   'Màu nhấn': 'Accent color',
@@ -58,12 +58,10 @@ export const english: Dictionary = {
   'Mã màu': 'Color code',
   'Màu này gần với đỏ của lỗi và của môi trường chạy thật, nên dễ nhìn nhầm.':
     'This color is close to the red used for errors and live environments, so it is easy to misread.',
-  'App chỉnh độ sáng của màu này cho từng nền để chữ luôn đọc được, như hai mẫu dưới.':
-    'The app adjusts how bright this color is on each background so text stays readable, as shown below.',
+  'App chỉnh độ sáng của màu này cho từng theme để chữ luôn đọc được, như hai mẫu dưới.':
+    'The app adjusts how bright this color is in each theme so text stays readable, as shown below.',
   'Đang chọn': 'Selected',
   'Liên kết': 'Link',
-  'Nền sáng': 'Light background',
-  'Nền tối': 'Dark background',
   'Đã thêm {count} mục từ {name}': 'Added {count} {count:item|items} from {name}',
   'Chưa hoàn tác được': "Couldn't undo",
   'Chọn thư mục của workspace': "Choose the workspace's folder",
@@ -76,7 +74,6 @@ export const english: Dictionary = {
   Thêm: 'Add',
   'Lấy từ workspace': 'Take from workspace',
   'Thư mục khác…': 'Another folder…',
-  'Chưa có workspace nào khác': 'No other workspace yet',
   'Chọn thư mục của một workspace trên máy này để lấy đồ từ đó.':
     'Choose the folder of a workspace on this computer to take things from it.',
   'Workspace này còn trống': 'This workspace is empty',
@@ -85,4 +82,23 @@ export const english: Dictionary = {
   'File bị hỏng nên chưa lấy được': "The file is broken, so it can't be taken yet",
   '{count} request': '{count} {count:request|requests}',
   'và {count} mục nữa': 'and {count} more',
+  'Mở khu nháp': 'Open the scratch space',
+  'Tạo workspace từ khu nháp…': 'Create a workspace from the scratch space…',
+  'Chuyển khu nháp sang workspace có sẵn…': 'Move the scratch space into an existing workspace…',
+  'Chuyển khu nháp sang workspace có sẵn': 'Move the scratch space into an existing workspace',
+  'Biến toàn cục, cookie và mẫu header còn thiếu được thêm vào. Biến trùng tên thì giữ giá trị của workspace nhận.':
+    'Missing globals, cookies and header presets are added. Where globals share a name, the receiving workspace keeps its value.',
+  'Workspace nhận': 'Receiving workspace',
+  'Chọn thư mục…': 'Choose a folder…',
+  'Những gì chuyển sang': 'What moves',
+  'Collections ({count})': 'Collections ({count})',
+  'Collections ({count}) và mock ({mocks})': 'Collections ({count}) and mocks ({mocks})',
+  'Môi trường ({count})': 'Environments ({count})',
+  'Dataset ({count})': 'Datasets ({count})',
+  'Lịch sử gửi ({count})': 'Send history ({count})',
+  'Nội dung chưa lưu và tab đang mở ({count})': 'Unsaved work and open tabs ({count})',
+  Chuyển: 'Move',
+  'Chưa chuyển được khu nháp': "Couldn't move the scratch space",
+  'Giữ giá trị của “{name}” cho: {names}': '“{name}” keeps its own value for: {names}',
+  'Đã chuyển khu nháp vào “{name}”': 'Moved the scratch space into “{name}”',
 };

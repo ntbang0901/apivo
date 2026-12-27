@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use s1post_core::{Auth, Body, Exchange, Headers, Request};
-use s1post_http::{Client, ConnectionUse, Guard, SendOptions};
-use s1post_model::UrlDef;
+use s1post_http::{Client, ConnectionUse, Guard, ProxyOverride, SendOptions};
+use s1post_model::{Encoding, UrlDef};
 use s1post_oauth::{Config, Grant, OAuthError, Token};
 
 use super::{TokenError, TokenInfo, Tokens, moment::now};
@@ -66,6 +66,13 @@ impl Desk {
         }
     }
 
+    /// Đi theo đúng đường mà request cần token đã chọn.
+    #[must_use]
+    pub fn via(mut self, proxy: Option<ProxyOverride>) -> Self {
+        self.options.proxy = proxy;
+        self
+    }
+
     /// Báo những gì trong cách lấy token đến từ két.
     #[must_use]
     pub fn holding(mut self, secrets: &LoginSecrets) -> Self {
@@ -104,7 +111,7 @@ impl Desk {
         let mut request = Request {
             method: "GET".into(),
             url: UrlDef::parse(page)
-                .to_wire(true)
+                .to_wire(Encoding::Standard)
                 .map_err(TokenError::failed)?,
             headers: Headers::new(),
             body: Body::empty(),

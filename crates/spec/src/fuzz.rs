@@ -11,7 +11,7 @@ const SAMPLES: &[(&str, &str)] = &[
     ),
     ("a.raml", include_str!("../tests/fixtures/raml/api.raml")),
     ("a.wsdl", include_str!("../tests/fixtures/wsdl/kho.wsdl")),
-    ("a.wadl", include_str!("../tests/fixtures/wadl/sach.wadl")),
+    ("a.wadl", include_str!("../tests/fixtures/wadl/books.wadl")),
 ];
 
 /// Dãy số giả ngẫu nhiên có hạt giống cố định, để lần nào hỏng cũng hỏng lại được.

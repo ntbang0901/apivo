@@ -177,12 +177,12 @@ withShop(
 withShop(
   'nhập test plan JMeter, gửi request và các kiểm tra đều đạt',
   async ({ openApp, workspace, bridge, shop }) => {
-    const plan = await fixture('exchange/tests/fixtures/jmeter/kho.jmx');
+    const plan = await fixture('exchange/tests/fixtures/jmeter/shop.jmx');
     const file = join(bridge.folder, 'kho.jmx');
     await writeFile(file, plan.replace('shop.test', '127.0.0.1').replace('8088', `${shop.port}`));
     await writeFile(
       join(bridge.folder, 'khach.csv'),
-      await fixture('exchange/tests/fixtures/jmeter/khach.csv'),
+      await fixture('exchange/tests/fixtures/jmeter/customers.csv'),
     );
     const page = await openApp();
     await pick(page, file);

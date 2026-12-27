@@ -47,6 +47,8 @@ export interface Command {
   menu?: [menu: MenuName, order: number];
   enabled?: () => boolean;
   run: () => unknown;
+  /** Cho thấy trước kết quả khi bảng lệnh đang chỉ vào dòng này. Trả về việc trả lại như cũ. */
+  preview?: () => () => void;
 }
 
 export interface SidebarView {
@@ -337,6 +339,25 @@ export interface RunOption {
   }>;
 }
 
+/** Một phần tự đứng được, không gắn với phần tử nào. */
+export interface Part {
+  id: string;
+  order: number;
+  component: ComponentType;
+}
+
+/** Ô gửi thử, hiện ở màn chào và ở bước cuối của phần giới thiệu. */
+export interface TryPart {
+  id: string;
+  order: number;
+  component: ComponentType<{
+    /** Địa chỉ điền sẵn. */
+    initial?: string;
+    /** Gọi khi request đã được mở trong app. */
+    onSent?: () => void;
+  }>;
+}
+
 /** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
 export interface RunWay {
   id: string;
@@ -372,14 +393,23 @@ export interface TitleItem {
 export interface CommitCheck {
   id: string;
   order: number;
-  /** `keys` là các mục sắp commit. Trả về `false` để không commit. */
-  allows: (keys: string[]) => Promise<boolean>;
+  /**
+   * `keys` là các mục sắp commit. Trả về `false` để không commit. `quiet` là việc máy tự làm, không ai
+   * đang xem.
+   */
+  allows: (keys: string[], quiet?: boolean) => Promise<boolean>;
+  /** Nói trong khung Git về những gì sắp commit. `reads` tăng khi file có thể đã đổi. */
+  component?: ComponentType<{ keys: string[]; reads: number }>;
 }
 
 /** Mọi thứ một tính năng góp vào cửa sổ. Khung cửa sổ không biết tên tính năng nào. */
 export interface Feature {
   id: string;
   english?: Dictionary;
+  /** Phần nằm ngay dưới tên app ở màn chào, khi chưa mở workspace nào. */
+  welcome?: TryPart[];
+  /** Phần luôn được vẽ, kể cả khi chưa mở workspace, như lời giới thiệu lần đầu. */
+  hosts?: Part[];
   commands?: Command[];
   sidebar?: SidebarView[];
   tabs?: TabKind[];
@@ -401,6 +431,8 @@ export interface Feature {
   exampleMenus?: ExampleMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
+  /** Dải nhắc nằm ngay trên nội dung đang soạn. */
+  editorNotices?: Extra[];
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
   runWays?: RunWay[];

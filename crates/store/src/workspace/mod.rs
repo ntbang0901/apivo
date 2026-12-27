@@ -27,7 +27,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Doc, Kind, Tree, tree::new_id};
+use crate::{Doc, HeaderPreset, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
 pub(crate) use comments::carry;
@@ -35,9 +35,10 @@ pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
-pub use mock_files::{is_mock_helper, mock_files_at_run};
+pub use mock_files::{carry_mock_files, is_mock_helper, mock_files_at_run, shared_mock_files};
 
-pub(crate) const MANIFEST: &str = "s1post.yaml";
+/// File ở gốc giữ tên và những gì cả workspace dùng chung.
+pub const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
 pub(crate) const ENVIRONMENTS: &str = "environments";
 pub(crate) const DATASETS: &str = "datasets";
@@ -75,8 +76,17 @@ pub struct Manifest {
     pub name: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub description: String,
+    #[serde(rename = "headerPresets", skip_serializing_if = "Vec::is_empty")]
+    pub header_presets: Vec<HeaderPreset>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+impl Manifest {
+    /// Đọc chữ của một `s1post.yaml`. `None` khi nó hỏng.
+    pub fn parse(text: &str) -> Option<Self> {
+        disk::parse(text).ok()
+    }
 }
 
 /// Một phần tử đang nằm trên đĩa.
@@ -211,7 +221,17 @@ impl Workspace {
     }
 
     /// Những chỗ ở gốc chứa phần tử, để hỏi Git đúng phần thuộc workspace.
-    pub const ITEM_PATHS: [&str; 5] = [COLLECTIONS, ENVIRONMENTS, DATASETS, MOCKS, "globals.yaml"];
+    /// `proto` là chỗ app chép định nghĩa gRPC vào, thiếu nó thì về máy đồng nghiệp mục gRPC hỏng.
+    /// Nó không có trong `own_paths`, vì người dùng có thể đã có sẵn thư mục cùng tên và xóa
+    /// workspace thì không được xóa theo.
+    pub const ITEM_PATHS: [&str; 6] = [
+        COLLECTIONS,
+        ENVIRONMENTS,
+        DATASETS,
+        MOCKS,
+        "proto",
+        "globals.yaml",
+    ];
 
     pub fn is_workspace(root: &Path) -> bool {
         root.join(MANIFEST).is_file()

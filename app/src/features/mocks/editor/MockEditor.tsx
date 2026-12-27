@@ -1,9 +1,11 @@
 import { Copy, Play, Send, Server, Square } from 'lucide-react';
 import { useRef } from 'react';
+import { useRevealWithin } from '@/editor/place';
 import { call } from '@/engine/client';
 import { EditorHead } from '@/features/parts/EditorHead';
 import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
+import { Parts } from '@/shell/Parts';
 import { editDoc, useDoc, useDocs } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
@@ -13,12 +15,14 @@ import { Select } from '@/ui/Select';
 import { CodeAddresses } from '../code/CodeAddresses';
 import { CodeBanners } from '../code/CodeBanners';
 import { CodeSection } from '../code/CodeSection';
+import { fileAt } from '../code/files';
 import { Log } from '../log/Log';
 import { activeScenario } from '../scenarios';
 import {
   copyUrl,
   type MockSection,
   openRequestTo,
+  showCode,
   showSection,
   startMock,
   stopMock,
@@ -45,6 +49,13 @@ export function MockEditor({ id }: { id: string }) {
     call('mock.endpoints', { mock: id }),
   );
   const run = useRef<HTMLDivElement>(null);
+  const reveal = (pointer: string) => {
+    const file = doc && fileAt(doc, pointer);
+    if (file) showCode(id, file);
+    else showSection(id, 'scenarios');
+  };
+  useRevealWithin('/scenarios', (rest) => reveal(`/scenarios/${rest}`));
+  useRevealWithin('/helpers', (rest) => reveal(`/helpers/${rest}`));
   if (!doc) return null;
   const url = running?.url ?? `http://localhost:${doc.port}`;
   // Chương trình khác chạy mock thì kịch bản và số đếm nằm ở đó, app không biết.
@@ -131,6 +142,7 @@ export function MockEditor({ id }: { id: string }) {
           {t('Gửi thử')}
         </Button>
       </div>
+      <Parts of="editorNotices" id={id} />
       <Banners id={id} doc={doc} found={found} />
       {isCode && <CodeBanners id={id} doc={doc} />}
       <SectionTabs

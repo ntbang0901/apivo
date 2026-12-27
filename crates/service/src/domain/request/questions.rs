@@ -36,8 +36,15 @@ impl From<Question> for Asked {
 
 /// Với WebSocket thì tin đang gửi cũng được hỏi, như body của request.
 pub(super) async fn questions(ctx: Ctx, params: Outgoing) -> Result<Vec<Asked>, ApiError> {
-    let plan = Plan::of(&ctx, with_message(params.doc), &params.place).await?;
-    Ok(of(&ctx, &plan)?.into_iter().map(Asked::from).collect())
+    // Mục gRPC phải giữ đúng loại thì engine mới thấy câu hỏi nằm trong các tin của nó.
+    let plan = match params.doc {
+        doc @ Doc::Grpc(_) => Plan::keeping(&ctx, doc, &params.place).await?,
+        doc => Plan::of(&ctx, with_message(doc), &params.place).await?,
+    };
+    let mut options = plan.options(&ctx);
+    options.asks_calls = true;
+    let found = wanted(&ctx, &plan.collection, options)?;
+    Ok(found.into_iter().map(Asked::from).collect())
 }
 
 fn with_message(doc: Doc) -> Doc {

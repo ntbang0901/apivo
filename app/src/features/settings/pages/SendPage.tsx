@@ -58,6 +58,14 @@ export function SendPage() {
           hint={t('Tắt thì collection lấy từ người khác không lén gửi được file riêng của bạn đi.')}
         />
       </Group>
+      <Group title="gRPC">
+        <FlagLine
+          of="grpcReflection"
+          hint={t(
+            'Gõ xong địa chỉ request gRPC thì hỏi server bật reflection. Tắt thì chỉ hỏi khi bấm Tải lại.',
+          )}
+        />
+      </Group>
     </>
   );
 }

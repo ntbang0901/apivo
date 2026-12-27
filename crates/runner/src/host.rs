@@ -5,8 +5,9 @@ use std::{
 
 use async_trait::async_trait;
 use s1post_cookies::Cookie;
-use s1post_core::{Exchange, Scopes, Variable, WireUrl};
-use s1post_model::{FormContent, RequestDef, Settings, UrlDef};
+use s1post_core::{Exchange, Hop, Scopes, Variable, WireUrl};
+use s1post_http::ProxyOverride;
+use s1post_model::{Encoding, FormContent, RequestDef, Settings, UrlDef};
 use s1post_script::{
     CookieCall, CookieView, DatasetCall, Host, HostError, LogLevel, Phase, RunCall, RunReply,
     SendReply, TestResult, VaultCall,
@@ -15,6 +16,7 @@ use serde_json::{Value, json};
 
 use crate::{
     comments::strip_json_comments,
+    cookie_gate::is_own,
     draft::Draft,
     event::{
         Event, ItemOutcome, QueryReport, Reveal, ScriptFailure, SendFailure, Source, TestReport,
@@ -24,7 +26,7 @@ use crate::{
     plan::{ItemInfo, StepScript, find_next},
     session::Session,
     tokens::Caller,
-    vault::{LoginSecrets, VaultAsker},
+    vault::{LoginSecrets, ScriptAsker},
     view,
 };
 
@@ -41,6 +43,10 @@ pub(crate) struct ScriptHost {
     owner: String,
     source: Arc<str>,
     turn: Turn,
+    /// Những máy mà request đang chạy gửi tới.
+    hosts: Vec<String>,
+    /// Proxy riêng của request đang chạy script, xem `item/proxy.rs`.
+    proxy: Result<Option<ProxyOverride>, String>,
     done: Mutex<Done>,
 }
 
@@ -60,6 +66,8 @@ impl ScriptHost {
         item: &Arc<ItemInfo>,
         script: &StepScript,
         turn: Turn,
+        hosts: Vec<String>,
+        proxy: Result<Option<ProxyOverride>, String>,
     ) -> Self {
         Self {
             session: session.clone(),
@@ -68,6 +76,8 @@ impl ScriptHost {
             owner: script.owner.clone(),
             source: script.source.clone(),
             turn,
+            hosts,
+            proxy,
             done: Mutex::default(),
         }
     }
@@ -92,7 +102,45 @@ impl ScriptHost {
 
     fn reply(&self, exchange: &Exchange) -> SendReply {
         let url = &exchange.last().request.url;
-        view::reply(exchange, self.session.tools.jar().matching(url))
+        let mut cookies = self.session.tools.jar().matching(url);
+        if let Some(gate) = &self.session.cookie_gate
+            && !gate.allows(&self.asker(), &url.host)
+        {
+            // Cookie mà chính lần gửi này vừa được đặt thì script đã thấy trong header rồi.
+            let given: Vec<_> = exchange.hops().flat_map(set_cookies).collect();
+            cookies.retain(|cookie| {
+                is_own(cookie, &self.hosts)
+                    || given.contains(&(cookie.name.as_str(), cookie.value.as_str()))
+            });
+        }
+        view::reply(exchange, cookies)
+    }
+
+    fn asker(&self) -> ScriptAsker {
+        ScriptAsker {
+            item: self.item.clone(),
+            phase: self.phase,
+            owner: self.owner.clone(),
+            source: self.source.clone(),
+        }
+    }
+
+    async fn may_read(&self, host: &str, cookies: &[Cookie]) -> Result<(), HostError> {
+        let Some(gate) = &self.session.cookie_gate else {
+            return Ok(());
+        };
+        let asker = self.asker();
+        if cookies.iter().all(|cookie| is_own(cookie, &self.hosts)) || gate.allows(&asker, host) {
+            return Ok(());
+        }
+        let _hold = self.session.scripts.hold();
+        if gate.ask(&asker, host).await {
+            return Ok(());
+        }
+        Err(plain(format!(
+            "script của \"{}\" không được phép đọc cookie của {host}",
+            asker.owner
+        )))
     }
 
     async fn run_nested(&self, call: &RunCall) -> Result<Finished, HostError> {
@@ -167,7 +215,8 @@ impl Host for ScriptHost {
         // GET từ script vẫn giữ body, khác với request thường.
         let keep_body = json!({"disableBodyPruning": true});
         let own = Settings(keep_body.as_object().cloned().unwrap_or_default());
-        let settings = self.session.request_settings(&own);
+        let mut settings = self.session.request_settings(&own);
+        settings.send.proxy = self.proxy.clone().map_err(plain)?;
         self.done().requests += 1;
         let draft = Draft::new(&def, &settings, &self.session.tools.config.files);
         let draft = draft.map_err(|error| {
@@ -240,7 +289,7 @@ impl Host for ScriptHost {
         drop(done);
         RunReply {
             reply: match report.outcome {
-                ItemOutcome::Skipped => Ok(None),
+                ItemOutcome::Skipped | ItemOutcome::Called(_) => Ok(None),
                 ItemOutcome::Answered(exchange) => Ok(Some(self.reply(&exchange))),
                 ItemOutcome::Failed(error) => Err(node_error::from_send(&error)),
                 ItemOutcome::NotSent(reason) => Err(plain(reason)),
@@ -258,11 +307,18 @@ impl Host for ScriptHost {
         let jar = self.session.tools.jar();
         let found = match call {
             CookieCall::Get { url, name } => {
-                let mut found = jar.matching(&wire(&url)?);
+                let url = wire(&url)?;
+                let mut found = jar.matching(&url);
                 found.retain(|cookie| cookie.name == name);
+                self.may_read(&url.host, &found).await?;
                 found
             }
-            CookieCall::All { url } => jar.matching(&wire(&url)?),
+            CookieCall::All { url } => {
+                let url = wire(&url)?;
+                let found = jar.matching(&url);
+                self.may_read(&url.host, &found).await?;
+                found
+            }
             CookieCall::Set { url, cookie: view } => {
                 vec![jar.put(&wire(&url)?, cookie(view)).map_err(plain)?]
             }
@@ -332,12 +388,7 @@ impl Host for ScriptHost {
             self.session.listener.reveal(Reveal::Secret(value));
         }
         let is_read = matches!(call, VaultCall::Get { .. });
-        let asker = VaultAsker {
-            item: self.item.clone(),
-            phase: self.phase,
-            owner: self.owner.clone(),
-            source: self.source.clone(),
-        };
+        let asker = self.asker();
         let _hold = self.session.scripts.hold();
         let secret = vault.script(&asker, call).await.map_err(plain)?;
         // Giá trị vừa đặt cũng phải canh, vì script vẫn đang cầm nó.
@@ -348,8 +399,22 @@ impl Host for ScriptHost {
     }
 }
 
+/// Từng cặp tên và giá trị mà response của lượt này đặt.
+fn set_cookies(hop: &Hop) -> impl Iterator<Item = (&str, &str)> {
+    let headers = hop.response.iter();
+    headers
+        .flat_map(|response| response.headers.get_all("set-cookie"))
+        .filter_map(|line| {
+            let pair = line.split(';').next()?;
+            let (name, value) = pair.split_once('=')?;
+            Some((name.trim(), value.trim()))
+        })
+}
+
 fn wire(url: &str) -> Result<WireUrl, HostError> {
-    UrlDef::parse(url).to_wire(true).map_err(plain)
+    UrlDef::parse(url)
+        .to_wire(Encoding::Standard)
+        .map_err(plain)
 }
 
 fn cookie(view: CookieView) -> Cookie {

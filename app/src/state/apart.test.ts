@@ -4,7 +4,7 @@ import { fakeEngine } from '../../tests/engine';
 import { moveTo } from '../../tests/workspaces';
 import { blankRequest } from './blank';
 import { docOf, openDoc, useDocs } from './docs';
-import { sendRequest, useSends } from './send';
+import { sendRequest, stopSend, useSends } from './send';
 
 const doc = { kind: 'request' as const, ...blankRequest({ name: 'Xem' }) };
 const reportOf = (id: string) => ({ id, state: 'answered' }) as SendReport;
@@ -47,6 +47,27 @@ test('trả lời tới trong lúc đang ở workspace khác thì vẫn nằm đ
   goTo('c');
   expect(shown()).toBe('của c');
   expect(useSends.getState().sending).toEqual({});
+});
+
+test('đang nhận dần mà sang workspace khác thì quay lại vẫn thấy tới đâu và dừng nhận được', async () => {
+  const answers: ((report: SendReport) => void)[] = [];
+  const engine = fakeEngine({
+    'request.send': () => new Promise((done) => answers.push(done)),
+  });
+  goTo('e');
+  const sent = sendRequest('xem');
+  await expect.poll(() => answers.length).toBe(1);
+  goTo('f');
+  const send = engine.paramsOf('request.send')[0]?.send ?? '';
+  const event = { type: 'receiving', send, id: 'r', turn: 0, status: 200, done: false } as const;
+  engine.emit({ ...event, bytes: 40, events: 2 });
+  expect(useSends.getState().receiving).toEqual({});
+  goTo('e');
+  expect(useSends.getState().receiving.xem).toMatchObject({ bytes: 40, events: 2 });
+  await stopSend('xem');
+  expect(engine.paramsOf('request.stop')).toEqual([{ send }]);
+  answers[0]?.(reportOf('của e'));
+  await sent;
 });
 
 test('phần tử đọc xong sau khi đã đổi workspace thì bị bỏ', async () => {

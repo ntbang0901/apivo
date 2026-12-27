@@ -11,7 +11,7 @@ use s1post_core::{
     SentRequest, Timings, Variable, WireUrl,
 };
 use s1post_http::{HttpError, SendError};
-use s1post_model::{Collection, RequestDef, UrlDef};
+use s1post_model::{Collection, Encoding, RequestDef, UrlDef};
 use s1post_runner::{
     Event, ItemInfo, ItemOutcome, ItemReport, Listener, LoginSecrets, RunEnd, ScriptCount,
     ScriptFailure, Source, TestReport,
@@ -43,7 +43,7 @@ pub fn at(seconds: u64) -> SystemTime {
 }
 
 fn url(text: &str) -> WireUrl {
-    UrlDef::parse(text).to_wire(true).unwrap()
+    UrlDef::parse(text).to_wire(Encoding::Standard).unwrap()
 }
 
 fn timings(seconds: u64, millis: u64) -> Timings {
@@ -345,6 +345,7 @@ pub fn preview() -> ItemOutcome {
         body: Body::from(r#"{"a":1}"#),
     };
     ItemOutcome::Preview {
+        proxy: None,
         request: request.into(),
         unsigned: RequestDef::default().into(),
         login: LoginSecrets::default(),

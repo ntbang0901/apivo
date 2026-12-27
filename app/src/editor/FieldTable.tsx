@@ -36,6 +36,8 @@ interface Props {
 export interface RowFlaws {
   name: Flaw | null;
   value: Flaw | null;
+  /** Cả dòng không được gửi đi, dù đang bật. */
+  unsent?: boolean;
 }
 
 const COLUMNS = () => [t('Tên'), t('Giá trị'), t('Mô tả')];
@@ -94,6 +96,7 @@ function Rows({
                 variables={variables}
                 suggestions={names}
                 flaw={flaws?.name}
+                struck={flaws?.unsent}
                 placeholder={extra ? t('Tên') : undefined}
                 readOnly={fixed}
                 dim={dim}
@@ -114,6 +117,7 @@ function Rows({
                 variables={variables}
                 suggestions={valuesFor?.(row.name)}
                 flaw={flaws?.value}
+                struck={flaws?.unsent}
                 placeholder={extra ? t('Giá trị') : undefined}
                 multiline={multiline}
                 dim={dim}

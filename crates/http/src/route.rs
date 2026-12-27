@@ -5,11 +5,11 @@ use std::time::Instant;
 use s1post_core::{Connection, Headers, WireUrl};
 
 use crate::{
-    ConnectionUse, Detour, HttpError, ProxyKind, SendOptions, VersionChoice,
+    ConnectionUse, Detour, HttpError, ProxyKind, ProxyOverride, SendOptions, VersionChoice,
     client::Inner,
     h1::H1,
     h2::H2,
-    net::{BoxIo, dial, normalize},
+    net::{BoxIo, Prefixed, dial, normalize},
     pool::{Key, Lease, Wire},
     proxy::{Proxy, open_tunnel},
     tls::Alpn,
@@ -32,7 +32,11 @@ impl Route {
         options: &SendOptions,
         http1_only: bool,
     ) -> Result<Self, HttpError> {
-        let mut proxy = inner.proxies.choose(url).await?;
+        let mut proxy = match &options.proxy {
+            None => inner.proxies.choose(url).await?,
+            Some(ProxyOverride::Direct) => None,
+            Some(ProxyOverride::Via(rule)) => Some(Proxy::new(rule)),
+        };
         // Chỉ HTTP/1.1 đổi được giao thức, và proxy chuyển tiếp thì không giữ kết nối lại cho ai.
         let upgrades = options.upgrade.is_some();
         let alpn = match (options.version, options.connection) {
@@ -117,9 +121,20 @@ impl Route {
         let mut io: BoxIo = Box::new(stream);
         if let (Some(proxy), Some((host, port))) = (&self.key.proxy, &self.key.origin) {
             let started = Instant::now();
-            open_tunnel(&mut io, proxy, host, *port, resolve).await?;
+            let early = open_tunnel(&mut io, proxy, host, *port, resolve).await?;
             trace.with(|c| c.tcp = Some(c.tcp.unwrap_or_default() + started.elapsed()));
             trace.touch();
+            if !early.is_empty() {
+                // HTTP/2 không TLS thì server gửi SETTINGS ngay khi có kết nối. Còn lại client nói
+                // trước, nên byte tới sớm là của proxy tự thêm.
+                if !self.key.cleartext_h2 {
+                    return Err(HttpError::Proxy {
+                        proxy: proxy.label(),
+                        reason: "gửi dữ liệu thừa sau khi mở đường hầm".into(),
+                    });
+                }
+                io = Box::new(Prefixed::new(early, io));
+            }
         }
         let host = self
             .key

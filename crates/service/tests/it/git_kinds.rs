@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     git::{Kit, git, pair},
+    grpc_items::grpc,
     item_kinds::socket,
 };
 
@@ -115,6 +116,85 @@ async fn a_websocket_changed_on_both_sides_waits_for_a_choice() {
         .await;
     kit.bench.call("git.finish", json!({})).await;
     assert_eq!(kit.doc(&id).await["url"], "wss://cua-ho.test");
+}
+
+#[tokio::test]
+async fn a_grpc_item_goes_through_git_with_its_proto_files_and_waits_for_a_choice() {
+    let (kit, item, other) = pair().await;
+    let shop = kit.bench.node(&item).await["parent"].clone();
+    let mut doc = grpc("Tạo đơn");
+    doc["definition"] = json!({ "files": ["proto/shop.proto"] });
+    let root = kit.bench.root();
+    fs::create_dir_all(root.join("proto")).unwrap();
+    fs::write(root.join("proto/shop.proto"), "syntax = \"proto3\";\n").unwrap();
+    let id = kit.bench.add(shop.as_str(), doc).await;
+    let status = kit.status().await;
+    let changes = status["changes"].as_array().unwrap();
+    let mut told_of: Vec<_> = changes
+        .iter()
+        .map(|change| (change["name"].as_str().unwrap(), change["own"] == true))
+        .collect();
+    told_of.sort_unstable();
+    assert_eq!(
+        told_of,
+        [("Tạo đơn", true), ("proto/shop.proto", true)],
+        "{status}"
+    );
+    kit.commit("Thêm lời gọi").await;
+    kit.bench.call("git.push", json!({ "job": "j" })).await;
+    git(&other, &kit.config, &["pull", "-q"]);
+    assert!(other.join("proto/shop.proto").is_file());
+
+    kit.change(&id, |doc| {
+        doc["messages"][0]["text"] = "{}".into();
+        doc["metadata"][0]["value"] = "khác".into();
+        doc["definition"]["importPaths"] = json!(["proto"]);
+        doc["options"] = json!({ "deadlineMs": 500 });
+    })
+    .await;
+    let status = kit.status().await;
+    let mut parts = told(&status["changes"][0]);
+    parts.sort_unstable();
+    assert_eq!(
+        parts,
+        [
+            ("definition", "importPaths"),
+            ("messages", "Đơn gia"),
+            ("metadata", "x-nguon"),
+            ("options", "deadlineMs"),
+        ]
+    );
+    let versions = kit.bench.call("change.list", json!({ "id": id })).await;
+    for version in versions.as_array().unwrap() {
+        assert_eq!(version["items"][0]["kind"], "grpc", "{version}");
+    }
+
+    let path = kit.bench.node(&id).await;
+    let path = kit
+        .bench
+        .call("item.read", json!({ "id": path["id"] }))
+        .await["path"]
+        .clone();
+    let path = std::path::Path::new(path.as_str().unwrap());
+    let theirs = other.join(path.strip_prefix(&root).unwrap());
+    let text = fs::read_to_string(&theirs).unwrap();
+    fs::write(&theirs, text.replace("grpcs://{{may}}", "cua-ho.test")).unwrap();
+    git(&other, &kit.config, &["commit", "-qam", "Đổi"]);
+    git(&other, &kit.config, &["push", "-q"]);
+    kit.change(&id, |doc| doc["url"] = "cua-toi.test".into())
+        .await;
+    kit.commit("Đổi địa chỉ").await;
+    let pulled = kit.bench.call("git.pull", json!({ "job": "j" })).await;
+    assert_eq!(pulled["conflicts"], 1, "{pulled}");
+    let found = kit.bench.call("git.conflicts", json!({})).await;
+    assert_eq!(found[0]["kind"], "grpc");
+    assert_eq!(found[0]["fields"][0]["part"], "url", "{found}");
+    let choice = json!({ "key": found[0]["key"], "choices": { "url": "theirs" } });
+    kit.bench.call("git.resolve", choice).await;
+    kit.bench.call("git.finish", json!({})).await;
+    let doc = kit.doc(&id).await;
+    assert_eq!(doc["url"], "cua-ho.test");
+    assert_eq!(doc["messages"][0]["text"], "{}");
 }
 
 const CUSTOMERS: &str = "# của nhóm bán hàng

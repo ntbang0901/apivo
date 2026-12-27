@@ -8,11 +8,13 @@ import { pressedKeys, useShortcut } from '@/shell/shortcuts';
 import { editDoc, useDoc } from '@/state/docs';
 import { useEnvironment } from '@/state/environments';
 import { useParent } from '@/state/inherited';
-import { cancelSend, sendRequest, useSends } from '@/state/send';
+import { sendRequest, stopSend, useSends } from '@/state/send';
 import { useActiveEnvironment, useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
+import { useSlow } from '@/ui/delay';
 import { namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { toast, toastError } from '@/ui/toast';
 import { MethodMenu } from '../parts/MethodMenu';
 import { readUrl, showUrl } from '../parts/url';
@@ -29,6 +31,8 @@ export function UrlBar({ id }: { id: string }) {
   const variables = useVariables(useParent(id));
   const sending = useSends((state) => state.sending[id]);
   const { offers, ask } = useAddressOffers(id);
+  /** Gửi xong ngay thì nút không kịp đổi thành Hủy rồi đổi lại. */
+  const isSlow = useSlow(sending !== undefined);
   /** Dán xong là có đủ địa chỉ rồi, danh sách gợi ý chỉ che mất phần bên dưới. */
   const pasted = useRef(false);
   if (!doc) return null;
@@ -74,9 +78,9 @@ export function UrlBar({ id }: { id: string }) {
           onEnter={() => void send(id)}
           className={styles.url}
         />
-        {sending && <div className={styles.progress} />}
+        <ProgressBar busy={sending !== undefined} />
       </div>
-      {sending ? <Cancel id={id} startedAt={sending.startedAt} /> : <Send id={id} />}
+      {sending && isSlow ? <Cancel id={id} startedAt={sending.startedAt} /> : <Send id={id} />}
     </div>
   );
 }
@@ -96,7 +100,7 @@ export async function send(id: string): Promise<void> {
 
 export async function cancel(id: string): Promise<void> {
   try {
-    await cancelSend(id);
+    await stopSend(id);
   } catch (error) {
     toastError(t('Chưa hủy được'), error);
   }
@@ -132,7 +136,15 @@ function Send({ id }: { id: string }) {
         real ? t('Đang dùng môi trường thật: {name}', { name: namedOr(real.name) }) : undefined
       }
     >
-      <Button variant="primary" icon={SendHorizontal} shortcut={keys} onClick={() => void send(id)}>
+      <Button
+        variant="primary"
+        icon={SendHorizontal}
+        shortcut={keys}
+        onClick={() => {
+          // Nút Hủy hiện trễ một chút, nên cú bấm thứ hai của bấm đúp rơi vào đây.
+          if (!useSends.getState().sending[id]) void send(id);
+        }}
+      >
         {t('Gửi')}
       </Button>
       <Menu
@@ -157,6 +169,7 @@ function Send({ id }: { id: string }) {
 
 function Cancel({ id, startedAt }: { id: string; startedAt: number }) {
   const [now, setNow] = useState(startedAt);
+  const isReceiving = useSends((state) => state.receiving[id]?.done === false);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);
@@ -169,7 +182,7 @@ function Cancel({ id, startedAt }: { id: string; startedAt: number }) {
       onClick={() => void cancel(id)}
       className={styles.cancel}
     >
-      {t('Hủy')}
+      {isReceiving ? t('Dừng nhận') : t('Hủy')}
       <span className={styles.elapsed}>{formatNumber(seconds, 1)} s</span>
     </Button>
   );

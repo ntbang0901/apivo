@@ -1,12 +1,14 @@
 import { House } from 'lucide-react';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
+import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Kbd } from '@/ui/Kbd';
 import { FirstSteps } from './FirstSteps';
 import { contributions, findCommand } from './registry';
+import { ScratchStrip } from './Scratch';
 import { Continue, OtherWorkspaces } from './StartLists';
 import styles from './StartPage.module.css';
 import { shortcutOf } from './shortcuts';
@@ -17,12 +19,14 @@ export const HOME: TabData = { type: 'home', id: 'home' };
 
 /** Trang chủ, cũng là thứ hiện ra khi không có tab nào mở. */
 export function StartPage() {
+  const isScratch = useSession((state) => state.workspace?.scratch);
   const isEmpty = useTree(
     ({ collections, environments }) => collections.length + environments.length === 0,
   );
   const hasDrafts = useDocs(({ docs }) => Object.keys(docs).length > 0);
   return (
     <div className={styles.page}>
+      {isScratch && <ScratchStrip />}
       {isEmpty && !hasDrafts ? (
         <FirstSteps />
       ) : (

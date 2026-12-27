@@ -8,7 +8,7 @@ import { useSession } from '@/state/session';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
+import { Skeleton } from '@/ui/Skeleton';
 import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { toastError } from '@/ui/toast';
@@ -174,11 +174,7 @@ function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props)
           </p>
         </>
       ) : (
-        !problem && (
-          <div className={styles.waiting}>
-            <Spinner size={18} />
-          </div>
-        )
+        !problem && <Skeleton />
       )}
       {!inside && (
         <div className={styles.copy}>

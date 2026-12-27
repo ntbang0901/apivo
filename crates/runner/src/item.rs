@@ -9,6 +9,7 @@ use std::{
 use s1post_auth::Signer;
 use s1post_core::{Auth, Headers, Request, Scopes, WireUrl};
 use s1post_dynamic::expression::ResponseRef;
+use s1post_http::ProxyOverride;
 use s1post_model::RequestDef;
 use s1post_script::{
     Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
@@ -16,6 +17,7 @@ use s1post_script::{
 use serde_json::Value;
 
 use crate::{
+    cookie_gate::saved_host,
     draft::{Draft, sends_body},
     event::{
         Delivery, ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
@@ -31,6 +33,9 @@ use crate::{
     vault::{Carried, LoginSecrets, Taken, Tracer, VAULT_PREFIX, VaultSecret},
     view,
 };
+
+mod called;
+mod proxy;
 
 /// Request này đang chạy ở vòng nào, lần thử thứ mấy.
 #[derive(Clone, Debug)]
@@ -181,6 +186,9 @@ impl Session {
             response,
         } = replay;
         work.show(&filled.def, Some((&url, &headers)));
+        // Script sau vẫn có thể gửi request, và request đó phải đi đúng đường.
+        let mut settings = self.request_settings(&step.settings);
+        let _ = Box::pin(work.route(&mut settings)).await;
         let cookies = work.cookies(&url);
         work.run_scripts(Phase::Test, Some(response), cookies).await;
         Retested {
@@ -200,6 +208,10 @@ struct Work<'a> {
     step: &'a Step,
     turn: Turn,
     scopes: Scopes,
+    /// Máy mà request này gửi tới: theo URL đã lưu, rồi những máy đã thật sự nhận nó.
+    hosts: Vec<String>,
+    /// Proxy riêng của request này và của những request script nó gửi. Lỗi là lý do chưa đọc được.
+    proxy: Result<Option<ProxyOverride>, String>,
     /// Request dạng JSON v2.1, là thứ script đọc và sửa.
     request: Value,
     next: Option<NextRequest>,
@@ -248,7 +260,11 @@ impl<'a> Work<'a> {
             session,
             step,
             turn,
+            hosts: saved_host(&step.request.url.text(), &scopes)
+                .into_iter()
+                .collect(),
             scopes,
+            proxy: Ok(None),
             request: view::request(&step.request, None),
             next: None,
             tests: vec![],
@@ -261,7 +277,21 @@ impl<'a> Work<'a> {
     }
 
     async fn go(&mut self) -> ItemOutcome {
+        let step = self.step;
+        if let Some(call) = &step.call {
+            return Box::pin(self.call(call)).await;
+        }
         let original = self.request.clone();
+        if self
+            .step
+            .scripts
+            .iter()
+            .any(|one| one.phase == Phase::PreRequest)
+        {
+            // Lỗi thì để đó: script trước có thể là nơi đặt biến mà proxy cần.
+            let mut early = Box::new(self.session.request_settings(&self.step.settings));
+            let _ = Box::pin(self.route(&mut early)).await;
+        }
         let flow = self.run_scripts(Phase::PreRequest, None, vec![]).await;
         if flow == Flow::Skip {
             return ItemOutcome::Skipped;
@@ -273,9 +303,14 @@ impl<'a> Work<'a> {
             self.warn("script chạy trước đã hỏng nên request không được gửi".to_owned());
             return ItemOutcome::Skipped;
         }
-        let settings = self.session.request_settings(&self.step.settings);
+        let mut settings = self.session.request_settings(&self.step.settings);
         // Request gửi kèm chạy lồng trong request đang chờ nó, nên những phần lớn không được nằm trên ngăn xếp.
-        match Box::pin(self.build(&original, &settings)).await {
+        let routed = Box::pin(self.route(&mut settings)).await;
+        let built = match routed {
+            Ok(()) => Box::pin(self.build(&original, &settings)).await,
+            Err(reason) => Err(reason),
+        };
+        match built {
             Ok(built) => Box::pin(self.send(built, settings)).await,
             Err(reason) => {
                 self.test_without_response(vec![]).await;
@@ -368,6 +403,7 @@ impl<'a> Work<'a> {
                 request: Box::new(request),
                 unsigned: Box::new(def),
                 login,
+                proxy: settings.send.proxy.clone(),
             };
         }
         let info = &self.step.info;
@@ -397,6 +433,10 @@ impl<'a> Work<'a> {
             .first()
             .map(|hop| (&hop.request.url, &hop.request.headers));
         self.show(&def, first);
+        let reached = hops(&sent)
+            .into_iter()
+            .map(|hop| hop.request.url.host.clone());
+        self.hosts.extend(reached);
         match sent {
             Ok(exchange) => {
                 self.session.remember(self.step, &exchange);
@@ -467,7 +507,16 @@ impl<'a> Work<'a> {
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
             let context = self.context(script, response.clone(), cookies.clone());
             let turn = self.turn.clone();
-            let host = Arc::new(ScriptHost::new(self.session, &step.info, script, turn));
+            let hosts = self.hosts.clone();
+            let proxy = self.proxy.clone();
+            let host = Arc::new(ScriptHost::new(
+                self.session,
+                &step.info,
+                script,
+                turn,
+                hosts,
+                proxy,
+            ));
             let outcome = self
                 .session
                 .scripts

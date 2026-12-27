@@ -1,6 +1,7 @@
 import { GitCommitHorizontal } from 'lucide-react';
 import { type KeyboardEvent, useId } from 'react';
 import { t } from '@/i18n';
+import { contributions } from '@/shell/registry';
 import { Button } from '@/ui/Button';
 import { commit } from './actions';
 import styles from './git.module.css';
@@ -11,7 +12,7 @@ export const MESSAGE = 'git-message';
 
 export function CommitBox() {
   const note = useId();
-  const { status, toggled, message, busy } = useGit();
+  const { status, toggled, message, busy, reads } = useGit();
   const picked = (status?.changes ?? []).filter((change) => isPicked(change, toggled));
   const suggested = suggestion(picked);
   const blocked = status?.operation !== null;
@@ -41,6 +42,10 @@ export function CommitBox() {
             ? t('Để trống thì commit với lời gợi ý trong ô.')
             : ''}
       </p>
+      {contributions('commitChecks').map(
+        ({ id, component: Check }) =>
+          Check && <Check key={id} keys={picked.map(({ key }) => key)} reads={reads} />,
+      )}
       <Button
         variant="primary"
         icon={GitCommitHorizontal}

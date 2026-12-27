@@ -22,6 +22,7 @@ use crate::{
         mock::Mocks,
         response::Responses,
         run::Runs,
+        scan::ScanState,
         terminal::{Shell, Terminals},
         vault::Vaults,
         workspace::{Clones, real},
@@ -82,10 +83,15 @@ struct Inner {
     mocks: Mocks,
     imports: Imports,
     clones: Clones,
+    /// Giữ trong lúc tạo hoặc dời khu nháp, để hai cửa sổ không tạo hai khu hay dời nó hai lần.
+    scratch: tokio::sync::Mutex<()>,
     vault: Vaults,
     runs: Runs,
     datasets: Datasets,
     asks: Asks,
+    /// Cổng của server cho request đầu tiên, khi đã mở.
+    sample: tokio::sync::OnceCell<u16>,
+    scan: ScanState,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -136,10 +142,13 @@ impl App {
             mocks: Mocks::default(),
             imports: Imports::default(),
             clones: Clones::default(),
+            scratch: tokio::sync::Mutex::default(),
             vault: Vaults::default(),
             runs: Runs::default(),
             datasets,
             asks: Asks::default(),
+            sample: tokio::sync::OnceCell::new(),
+            scan: ScanState::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -297,6 +306,10 @@ impl App {
         &self.0.clones
     }
 
+    pub(crate) fn scratch(&self) -> &tokio::sync::Mutex<()> {
+        &self.0.scratch
+    }
+
     pub(crate) fn asks(&self) -> &Asks {
         &self.0.asks
     }
@@ -305,8 +318,16 @@ impl App {
         &self.0.vault
     }
 
+    pub(crate) fn sample(&self) -> &tokio::sync::OnceCell<u16> {
+        &self.0.sample
+    }
+
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
+    }
+
+    pub(crate) fn scan(&self) -> &ScanState {
+        &self.0.scan
     }
 
     pub(crate) fn datasets(&self) -> &Datasets {

@@ -4,7 +4,9 @@ use openssl::{
     ssl::SslRef,
     x509::{X509NameRef, X509Ref},
 };
-use s1post_core::{CertInfo, TlsInfo};
+use s1post_core::{CertInfo, ClientAuth, TlsInfo};
+
+use super::asked::asked;
 
 pub(super) fn describe(ssl: &SslRef, verify_error: Option<String>) -> TlsInfo {
     let chain = ssl.peer_cert_chain();
@@ -16,6 +18,9 @@ pub(super) fn describe(ssl: &SslRef, verify_error: Option<String>) -> TlsInfo {
             .map(|name| String::from_utf8_lossy(name).into_owned()),
         verify_error,
         certificates: chain.into_iter().flatten().map(certificate).collect(),
+        client: asked(ssl).then(|| ClientAuth {
+            certificate: ssl.certificate().map(|own| Box::new(certificate(own))),
+        }),
     }
 }
 

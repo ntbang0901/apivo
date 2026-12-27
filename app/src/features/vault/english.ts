@@ -81,7 +81,7 @@ export const english: Dictionary = {
   'Chép mã': 'Copy code',
   'Lưu thành file…': 'Save to a file…',
   'Tôi đã cất mã này': "I've stored this code",
-  'Mã khôi phục của két bí mật trong s1post': 'Recovery code for the s1post vault',
+  'Mã khôi phục của két bí mật trong {app}': 'Recovery code for the {app} vault',
   'Ai có mã này và máy của bạn thì mở được két. Tạo mã mới là mã này hết dùng được.':
     'Anyone with this code and your computer can open the vault. Creating a new code makes this one stop working.',
   'Chưa đặt lại được két': "Couldn't reset the vault",
@@ -128,23 +128,9 @@ export const english: Dictionary = {
   'Ghi chú': 'Note',
   'Lấy ở đâu, của ai, khi nào hết hạn': 'Where it came from, whose it is, when it expires',
   'Cho script dùng két?': 'Let a script use the vault?',
-  'Từ chối': 'Deny',
-  'Luôn cho phép với request này': 'Always allow for this request',
-  'Luôn cho phép với collection này': 'Always allow for this collection',
-  'Cho phép lần này': 'Allow this time',
   'đọc “{name}”': 'read “{name}”',
   'ghi vào “{name}”': 'write to “{name}”',
   'xóa giá trị của “{name}”': 'delete the value of “{name}”',
-  'Request này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.':
-    'This request is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
-  'Collection này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.':
-    'This collection is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
-  'Xem script': 'Show script',
-  'Nội dung script': 'Script',
-  'Script muốn': 'The script wants to',
-  '{place}, phần trước khi gửi': '{place}, before the request',
-  '{place}, phần sau khi nhận': '{place}, after the response',
-  'Đang chạy': 'Running',
   'Cũng nhắc tới': 'Also mentions',
   'Script đọc được giá trị thì có thể gửi nó đi. Danh sách máy của mục vẫn có tác dụng, trừ khi script đã biến đổi giá trị.':
     'A script that can read a value can send it somewhere. The host list still applies, unless the script has transformed the value.',
@@ -180,15 +166,14 @@ export const english: Dictionary = {
   'Chọn nơi lưu…': 'Choose where to save…',
   'Cách ghi file': 'File format',
   'Mã hóa bằng mật khẩu': 'Encrypt with a password',
-  'Máy nhận cần s1post và mật khẩu này để mở file.':
-    'The other computer needs s1post and this password to open the file.',
+  'Máy nhận cần {app} và mật khẩu này để mở file.':
+    'The other computer needs {app} and this password to open the file.',
   'Mật khẩu của file': 'File password',
   'Gõ lại mật khẩu': 'Type the password again',
   'Mọi giá trị nằm trong file dưới dạng chữ thường. Ai có file, kể cả app sao lưu hay đồng bộ thư mục, đều đọc được.':
     'Every value is written to the file as plain text. Anyone with the file can read it, including backup and folder sync apps.',
   'Chưa đọc được file két': "Couldn't read the vault file",
-  'Chọn file két xuất từ s1post hoặc Postman':
-    'Choose a vault file exported from s1post or Postman',
+  'Chọn file két xuất từ {app} hoặc Postman': 'Choose a vault file exported from {app} or Postman',
   'Đã nhập {count} mục vào két': 'Imported {count} {count:item|items} into the vault',
   '{count} mục trùng tên đã được thay.':
     '{count} {count:item|items} with the same name {count:was|were} replaced.',

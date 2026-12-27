@@ -185,6 +185,23 @@ fn reviving_needs_both_bases_and_a_forgotten_item_needs_both_parts() {
 }
 
 #[test]
+fn reviving_without_a_place_still_asks_about_the_old_place() {
+    let revive = Op {
+        base_place: Some(20),
+        ..edit("f2")
+    };
+    let mut w = world();
+    w.rows.get_mut("f2").unwrap().deleted = true;
+    w.rows.get_mut("f1").unwrap().deleted = true;
+    assert_eq!(judge(&w, &w, &revive), Err(Outcome::ParentGone));
+    // Folder cha đã sang c2, nơi người này chỉ xem: sống lại ở đó là thêm một phần tử vào c2.
+    *w.rows.get_mut("f1").unwrap() = row("c2", Some("c2"));
+    assert_eq!(judge(&w, &w, &revive), Err(Outcome::Denied));
+    w.rights.insert("c2", ALL);
+    assert_eq!(judge(&w, &w, &revive), write("c2"));
+}
+
+#[test]
 fn a_folder_with_something_inside_is_not_deleted() {
     let w = world();
     assert_eq!(judge(&w, &w, &remove("f1")), Err(Outcome::HasChildren));

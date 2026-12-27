@@ -21,8 +21,10 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("variables.visible", visible),
         Route::new("variables.local", local),
         Route::new("variables.set", set),
+        Route::new("variables.setAll", set_all),
         Route::new("variables.keep", keep),
         Route::new("variables.forget", forget),
+        Route::new("variables.forgetAll", forget_all),
         Route::new("variables.reveal", reveal),
         Route::new("variables.dynamic", dynamic),
         Route::new("variables.functions", functions),
@@ -236,21 +238,58 @@ struct SetValue {
     secret: bool,
 }
 
-async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
-    let scope = params.scope.clone();
+async fn holds_variables(ctx: &Ctx, scope: &str) -> Result<(), ApiError> {
+    let scope = scope.to_owned();
     ctx.files(move |files| match files.get(&scope)?.kind {
         Kind::Environment | Kind::Collection => Ok(()),
-        Kind::Folder | Kind::Request | Kind::Dataset | Kind::WebSocket | Kind::Mock => {
-            Err(no_variables())
-        }
+        Kind::Folder
+        | Kind::Request
+        | Kind::Dataset
+        | Kind::WebSocket
+        | Kind::Grpc
+        | Kind::Mock => Err(no_variables()),
     })
-    .await?;
+    .await
+}
+
+async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
+    holds_variables(&ctx, &params.scope).await?;
     if params.secret {
         // Biến vừa đổi thành bí mật thì không để lại bản chữ thường.
         ctx.db()
             .forget_local_value(&ctx.space()?.id, &params.scope, &params.name)?;
     }
     ctx.set_value(&params.scope, &params.name, &params.value, params.secret)?;
+    ctx.emit(AppEvent::ValuesChanged {
+        scopes: vec![params.scope],
+    });
+    Ok(())
+}
+
+/// Giá trị riêng của một biến không bí mật.
+#[derive(Deserialize, TS)]
+struct OwnValue {
+    name: String,
+    value: Value,
+    /// Trạng thái "script đã xóa biến"; `value` khi đó không được dùng.
+    removed: bool,
+}
+
+#[derive(Deserialize, TS)]
+struct SetValues {
+    scope: String,
+    values: Vec<OwnValue>,
+}
+
+/// Đặt nhiều giá trị mà chỉ báo một lần, vì mỗi lần báo là mọi bảng biến đọc lại từ đầu.
+async fn set_all(ctx: Ctx, params: SetValues) -> Result<(), ApiError> {
+    holds_variables(&ctx, &params.scope).await?;
+    let workspace = &ctx.space()?.id;
+    for one in &params.values {
+        let value = Some(&one.value).filter(|_| !one.removed);
+        ctx.db()
+            .set_local_value(workspace, &params.scope, &one.name, value)?;
+    }
     ctx.emit(AppEvent::ValuesChanged {
         scopes: vec![params.scope],
     });
@@ -309,7 +348,12 @@ fn variables_of(files: &Workspace, scope: &str) -> Result<(Doc, Vec<VariableDoc>
     let variables = match &doc {
         Doc::Environment(doc) => doc.variables.clone(),
         Doc::Collection(doc) => doc.variables.clone(),
-        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+        Doc::Folder(_)
+        | Doc::Request(_)
+        | Doc::Dataset(_)
+        | Doc::WebSocket(_)
+        | Doc::Grpc(_)
+        | Doc::Mock(_) => {
             return Err(no_variables());
         }
     };
@@ -337,10 +381,24 @@ struct VariableName {
 
 /// Bỏ giá trị riêng để dùng lại giá trị chung trong file.
 async fn forget(ctx: Ctx, params: VariableName) -> Result<(), ApiError> {
-    ctx.db()
-        .forget_local_value(&ctx.space()?.id, &params.scope, &params.name)?;
+    let names = vec![params.name];
+    let scope = params.scope;
+    forget_all(ctx, VariableNames { scope, names }).await
+}
+
+#[derive(Deserialize, TS)]
+struct VariableNames {
+    scope: String,
+    names: Vec<String>,
+}
+
+async fn forget_all(ctx: Ctx, params: VariableNames) -> Result<(), ApiError> {
     let owner = ctx.secret_owner(&params.scope)?;
-    ctx.db().remove_secret(&owner, &params.name)?;
+    for name in &params.names {
+        ctx.db()
+            .forget_local_value(&ctx.space()?.id, &params.scope, name)?;
+        ctx.db().remove_secret(&owner, name)?;
+    }
     ctx.emit(AppEvent::ValuesChanged {
         scopes: vec![params.scope],
     });

@@ -15,6 +15,7 @@ pub fn rewrite(tree: &mut Tree, text: Change, script: Change) {
         Doc::WebSocket(doc) => {
             changed(&**doc, text, script).map(|doc| Doc::WebSocket(Box::new(doc)))
         }
+        Doc::Grpc(doc) => changed(&**doc, text, script).map(|doc| Doc::Grpc(Box::new(doc))),
         Doc::Folder(doc) => changed(doc, text, script).map(Doc::Folder),
         Doc::Collection(doc) => changed(doc, text, script).map(Doc::Collection),
         Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => None,

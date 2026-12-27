@@ -6,7 +6,9 @@ use anyhow::{Context, Result, bail};
 use s1post_cookies::Jar;
 use s1post_core::{Body, Headers, Request, Scope, Variable};
 use s1post_http::{CertSource, Client, ClientCert, ClientConfig, SendOptions};
-use s1post_model::{Collection, RowFormat, UrlDef, parse_dotenv, parse_rows, parse_scope};
+use s1post_model::{
+    Collection, Encoding, RowFormat, UrlDef, parse_dotenv, parse_rows, parse_scope,
+};
 use serde_json::Value;
 
 use crate::workspace;
@@ -40,7 +42,7 @@ impl Loader {
     async fn download(&self, url: &str) -> Result<Vec<u8>> {
         let request = Request {
             method: "GET".to_owned(),
-            url: UrlDef::parse(url).to_wire(true)?,
+            url: UrlDef::parse(url).to_wire(Encoding::Standard)?,
             headers: Headers::from_iter([("Accept", "application/json, */*")]),
             body: Body::empty(),
         };

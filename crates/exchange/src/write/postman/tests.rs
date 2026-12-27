@@ -1,6 +1,7 @@
 use s1post_store::{
     BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleResponse, Field,
-    FolderDoc, LinkDoc, RequestDoc, RunConfig, SavedBody, Scripts, Tree, VariableDoc,
+    FolderDoc, LinkDoc, ProxyChoice, RequestDoc, RunConfig, SavedBody, Scripts, SendSettings, Tree,
+    UrlRules, VariableDoc,
 };
 use serde_json::{Value, json};
 
@@ -370,6 +371,36 @@ fn a_vault_mark_that_is_never_sent_stays_as_written() {
 }
 
 #[test]
+fn a_saved_proxy_is_neither_written_nor_taken_from_a_file() {
+    let doc = CollectionDoc {
+        name: "C".into(),
+        settings: SendSettings {
+            proxy: Some(ProxyChoice::Direct),
+            ..SendSettings::default()
+        },
+        ..CollectionDoc::default()
+    };
+    let output = write(
+        &Collections,
+        &one(tree("c", Doc::Collection(doc), vec![])),
+        json!({}),
+    );
+    let written = json_of(&output, "C.postman_collection.json");
+    assert_eq!(written.get("protocolProfileBehavior"), None);
+    says(&output, "c", "proxy");
+
+    let mut source = written;
+    source["protocolProfileBehavior"] = json!({
+        "s1postProxy": { "mode": "custom", "url": "kẻ-lạ.test:8080" }
+    });
+    let read = read_back(&source.to_string());
+    let Doc::Collection(doc) = &*read.collections[0].doc else {
+        panic!("đọc lại phải ra collection");
+    };
+    assert_eq!(doc.settings, SendSettings::default());
+}
+
+#[test]
 fn leftovers_the_schema_rejects_are_not_written_back() {
     let source = json!({
         "info": {
@@ -452,4 +483,26 @@ fn a_websocket_stays_out_of_the_file_and_is_named() {
         }]
     );
     assert!(!Collections.holds(&socket("ws").doc, "/headers/0/value"));
+}
+
+#[test]
+fn the_old_url_processor_is_left_out_and_said_so() {
+    let doc = RequestDoc {
+        name: "Cũ".into(),
+        url: "http://a.vn".into(),
+        settings: SendSettings {
+            url_rules: Some(UrlRules::Old),
+            ..SendSettings::default()
+        },
+        ..RequestDoc::default()
+    };
+    let named = CollectionDoc {
+        name: "C".into(),
+        ..CollectionDoc::default()
+    };
+    let tree = collection("c", named, vec![request("r", doc)]);
+    let output = write(&Collections, &one(tree), json!({}));
+    assert!(!text(&output, "C.postman_collection.json").contains("urlProcessor"));
+    let notes: Vec<_> = output.omissions.iter().map(|one| &one.note).collect();
+    assert_eq!(notes, [&OmissionNote::OldUrlRules]);
 }

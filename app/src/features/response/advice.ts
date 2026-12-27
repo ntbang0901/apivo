@@ -1,8 +1,8 @@
 import type { SendReport } from '@/engine/api';
+import { openProxy } from '@/features/parts/openProxy';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { editDoc } from '@/state/docs';
 import { showSection } from '@/state/sections';
-import { openSettings } from '@/state/settingsPage';
 import { send } from '../request/UrlBar';
 
 export interface Step {
@@ -95,7 +95,7 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
     case 407:
       return {
         text: t('Điền tên đăng nhập và mật khẩu của proxy.'),
-        steps: [{ label: t('Mở cài đặt proxy'), run: () => openSettings('proxy') }],
+        steps: [{ label: t('Mở cài đặt proxy'), run: () => void openProxy(id) }],
       };
     case 409:
       return {

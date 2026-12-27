@@ -3,7 +3,7 @@ use std::{net::SocketAddr, sync::Arc, time::Duration};
 use bytes::Bytes;
 use s1post_core::{Headers, Request, WireUrl};
 
-use crate::Upgrade;
+use crate::{Halt, ProxyRule, Upgrade};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum VersionChoice {
@@ -51,6 +51,8 @@ pub struct SendOptions {
     pub keep_authorization_on_redirect: bool,
     pub send_referer_on_redirect: bool,
     pub verify_tls: bool,
+    /// Tên dùng cho SNI và để kiểm chứng chỉ thay cho máy trong URL.
+    pub server_name: Option<String>,
     pub disabled_tls: Vec<TlsVersion>,
     /// Tên cipher của OpenSSL, gồm cả bộ của TLS 1.3. Rỗng là dùng mặc định.
     pub ciphers: Vec<String>,
@@ -69,7 +71,11 @@ pub struct SendOptions {
     /// có tên ở đây đứng cuối. Rỗng là theo thứ tự trong request.
     pub header_order: Vec<String>,
     pub connection: ConnectionUse,
+    /// `None` là theo cấu hình của client.
+    pub proxy: Option<ProxyOverride>,
     pub observer: Option<Arc<dyn Observer>>,
+    /// Bấm thì lần gửi kết thúc bằng [`HttpError::Stopped`](crate::HttpError::Stopped).
+    pub halt: Option<Arc<Halt>>,
     pub guard: Option<Arc<dyn Guard>>,
     /// Xin đổi giao thức trên chính kết nối này, như WebSocket.
     pub upgrade: Option<Upgrade>,
@@ -131,6 +137,7 @@ impl Default for SendOptions {
             keep_authorization_on_redirect: false,
             send_referer_on_redirect: true,
             verify_tls: true,
+            server_name: None,
             disabled_tls: vec![],
             ciphers: vec![],
             lenient: false,
@@ -141,7 +148,9 @@ impl Default for SendOptions {
             hidden_headers: vec![],
             header_order: vec![],
             connection: ConnectionUse::Shared,
+            proxy: None,
             observer: None,
+            halt: None,
             guard: None,
             upgrade: None,
             detours: vec![],
@@ -155,6 +164,14 @@ impl SendOptions {
         let hidden = |other: &String| other.eq_ignore_ascii_case(name);
         self.hidden_headers.iter().any(hidden)
     }
+}
+
+/// Proxy của riêng một lần gửi, gồm cả các lượt redirect của nó.
+#[derive(Clone, Debug)]
+pub enum ProxyOverride {
+    Direct,
+    /// Nằm trong `Arc` để [`SendOptions`] không phình ra: nó đi theo mọi tầng gọi lồng nhau.
+    Via(Arc<ProxyRule>),
 }
 
 /// Người gác cửa: được hỏi trước mỗi lượt đi ra mạng, kể cả lượt do redirect.

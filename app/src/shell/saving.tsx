@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { Spot } from '@/engine/api';
 import { t } from '@/i18n';
-import { detachDoc, docOf, forgetDoc, placeDoc, saveDoc } from '@/state/docs';
+import { blockedSave, detachDoc, docOf, forgetDoc, placeDoc, saveDoc } from '@/state/docs';
 import { shownName } from '@/state/drafts';
 import { itemOf } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
-import { showReport, useSends } from '@/state/send';
+import { carry, showReport, useSends } from '@/state/send';
 import { allTabs, replaceTab } from '@/state/tabs';
 import { isItem, nodeOf, useTree } from '@/state/tree';
 import { Dialog } from '@/ui/Dialog';
@@ -26,6 +26,10 @@ export async function save(id: string): Promise<string | null> {
     if (result === 'saved') return id;
     if (result === 'unplaced') return await saveAs(id);
     if (result === 'left') return null;
+    if (result === 'blocked') {
+      toast(blockedSave(), { kind: 'warn' });
+      return null;
+    }
     return (await settleConflict(id)) ? id : null;
   } catch (error) {
     toastError(t('Chưa lưu được'), error);
@@ -71,6 +75,7 @@ export async function placeAt(id: string, place: Spot, name: string): Promise<st
 
 /** Request vừa mang ID khác, còn response đang xem thì vẫn là của nó. */
 export function carryReport(from: string, to: string): void {
+  carry(from, to);
   const report = useSends.getState().reports[from];
   if (report) showReport(to, report);
 }

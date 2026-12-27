@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use s1post_local::Db;
-use s1post_store::{HttpChoice, SendSettings};
+use s1post_store::{HttpChoice, SendSettings, UrlRules};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -13,11 +13,19 @@ const KEY: &str = "settings";
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AppSettings {
+    /// Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
     pub theme: ThemeChoice,
+    /// ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
+    /// theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+    pub fixed_theme: String,
+    pub day_theme: String,
+    pub night_theme: String,
     pub language: Language,
     /// Cỡ của cả giao diện, tính bằng phần trăm.
     pub zoom: u16,
     pub request_layout: RequestLayout,
+    /// Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+    pub variable_columns: VariableColumns,
     /// Hiện tên method hoặc biểu tượng cạnh tên tab.
     pub tab_icons: bool,
     /// Hết chỗ thì xếp tab thành nhiều hàng thay vì cuộn ngang.
@@ -46,6 +54,8 @@ pub struct AppSettings {
     pub ca_files: Vec<String>,
     /// Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
     pub tls_key_log: String,
+    /// Rời ô địa chỉ của request gRPC thì tự hỏi server danh sách method.
+    pub grpc_reflection: bool,
     pub history: HistorySettings,
     pub runs: RunSettings,
     pub datasets: DatasetSettings,
@@ -58,15 +68,20 @@ pub struct AppSettings {
     pub shortcuts: BTreeMap<String, String>,
     /// Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
     pub shortcuts_on: bool,
+    pub intro: IntroSettings,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: ThemeChoice::System,
-            language: Language::System,
+            fixed_theme: String::new(),
+            day_theme: "cam-sang".into(),
+            night_theme: "cam-toi".into(),
+            language: Language::En,
             zoom: 100,
             request_layout: RequestLayout::Rows,
+            variable_columns: VariableColumns::One,
             tab_icons: true,
             wrap_tabs: false,
             preview_tabs: true,
@@ -84,6 +99,7 @@ impl Default for AppSettings {
             certificates: vec![],
             ca_files: vec![],
             tls_key_log: String::new(),
+            grpc_reflection: true,
             history: HistorySettings::default(),
             runs: RunSettings::default(),
             datasets: DatasetSettings::default(),
@@ -93,6 +109,7 @@ impl Default for AppSettings {
             trash_days: 30,
             shortcuts: BTreeMap::new(),
             shortcuts_on: true,
+            intro: IntroSettings::default(),
         }
     }
 }
@@ -108,6 +125,7 @@ fn standard_send() -> SendSettings {
         keep_method: Some(false),
         keep_authorization: Some(false),
         send_referer: Some(true),
+        url_rules: Some(UrlRules::New),
         encode_url: Some(true),
         use_cookies: Some(true),
         always_send_body: Some(false),
@@ -129,6 +147,7 @@ fn complete(send: SendSettings) -> SendSettings {
         keep_method: send.keep_method.or(standard.keep_method),
         keep_authorization: send.keep_authorization.or(standard.keep_authorization),
         send_referer: send.send_referer.or(standard.send_referer),
+        url_rules: send.url_rules.or(standard.url_rules),
         encode_url: send.encode_url.or(standard.encode_url),
         use_cookies: send.use_cookies.or(standard.use_cookies),
         always_send_body: send.always_send_body.or(standard.always_send_body),
@@ -142,6 +161,7 @@ fn complete(send: SendSettings) -> SendSettings {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ThemeChoice {
+    /// Sáng tối theo máy.
     System,
     Light,
     Dark,
@@ -165,6 +185,13 @@ pub enum RequestLayout {
     Auto,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum VariableColumns {
+    One,
+    Two,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct EditorSettings {
@@ -177,6 +204,8 @@ pub struct EditorSettings {
     pub line_numbers: bool,
     pub close_brackets: bool,
     pub close_quotes: bool,
+    /// Gợi ý tên biến và hàm khi gõ `{{`.
+    pub variable_suggestions: bool,
     pub vim: bool,
 }
 
@@ -191,6 +220,7 @@ impl Default for EditorSettings {
             line_numbers: true,
             close_brackets: true,
             close_quotes: true,
+            variable_suggestions: true,
             vim: false,
         }
     }
@@ -343,6 +373,19 @@ pub struct ResponseSettings {
     pub json_first: bool,
     /// Link mở từ response mang theo header của request, chỉ khi cùng máy chủ.
     pub keep_link_headers: bool,
+}
+
+/// Phần giới thiệu cho người mở app lần đầu. Đây là việc app nhớ chứ không phải thứ người dùng chỉnh, nên
+/// không theo file cài đặt sang máy khác.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct IntroSettings {
+    /// Bước đang đứng, để tắt giữa chừng thì lần sau vào lại đúng đó. 0 là chưa từng hiện.
+    pub step: u8,
+    /// Đã đi hết, đã bỏ qua, hoặc máy này đã dùng app từ trước.
+    pub done: bool,
+    /// Còn nợ một lời mời dạo một vòng, đưa ra sau response đầu tiên.
+    pub tour_due: bool,
 }
 
 impl HistorySettings {

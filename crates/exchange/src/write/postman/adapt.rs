@@ -2,6 +2,7 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
+use s1post_model::PROXY_KEY;
 use s1post_store::{AuthDoc, Doc, EnvironmentDoc, Tree, VariableDoc, collection_to_model};
 use serde_json::{Map, Value};
 
@@ -39,6 +40,9 @@ pub(super) fn environment(doc: &EnvironmentDoc) -> EnvironmentDoc {
 
 fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
     let mut doc = (*tree.doc).clone();
+    if let Some(common) = doc.common_mut() {
+        common.settings.url_rules = None;
+    }
     match &mut doc {
         Doc::Collection(doc) => {
             replace_auth(&mut doc.auth);
@@ -46,7 +50,8 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
         }
         Doc::Folder(doc) => replace_auth(&mut doc.auth),
         Doc::Request(doc) => replace_auth(&mut doc.auth),
-        Doc::WebSocket(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
+        Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {
+        }
     }
     if let Ok(mut value) = serde_json::to_value(&doc) {
         let mut here = BTreeSet::new();
@@ -66,7 +71,7 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
         children: tree
             .children
             .iter()
-            .filter(|child| !matches!(*child.doc, Doc::WebSocket(_)))
+            .filter(|child| !matches!(*child.doc, Doc::WebSocket(_) | Doc::Grpc(_)))
             .map(|child| node(child, vault))
             .collect(),
     }
@@ -148,10 +153,13 @@ fn drop_invalid(value: &mut Value) {
                     map.shift_remove(key);
                 }
             }
-            if map
-                .get("protocolProfileBehavior")
-                .is_some_and(|settings| !settings.is_object())
-            {
+            let is_empty = match map.get_mut("protocolProfileBehavior") {
+                Some(Value::Object(settings)) => {
+                    settings.shift_remove(PROXY_KEY).is_some() && settings.is_empty()
+                }
+                settings => settings.is_some(),
+            };
+            if is_empty {
                 map.shift_remove("protocolProfileBehavior");
             }
             // `"basic": null` cạnh kiểu đang dùng.

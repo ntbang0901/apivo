@@ -10,6 +10,11 @@ use serde_json::{Map, Value};
 
 use crate::{args::NetworkArgs, load, problem};
 
+/// Người chạy đã tự chọn đường đi trên dòng lệnh, nên proxy lưu trong collection không còn áp dụng.
+pub fn picks_proxy(args: &NetworkArgs) -> bool {
+    args.proxy.is_some() || args.no_proxy || args.system_proxy
+}
+
 pub fn client(args: &NetworkArgs) -> Result<ClientConfig> {
     Ok(ClientConfig {
         extra_ca: args.ssl_extra_ca_certs.clone(),
@@ -106,6 +111,9 @@ pub fn settings(args: &NetworkArgs) -> Settings {
     if args.no_cookies {
         set("disableCookies", true.into());
     }
+    if let Some(rules) = &args.url_rules {
+        set("urlProcessor", rules.clone().into());
+    }
     if let Some(version) = &args.http {
         let version = match version.as_str() {
             "1" => "http1",
@@ -165,6 +173,8 @@ mod tests {
             "--no-cookies",
             "--http",
             "2",
+            "--url-rules",
+            "old",
         ];
         assert_eq!(
             Value::from(settings(&network(&flags)).0),
@@ -174,6 +184,7 @@ mod tests {
                 "maxRedirects": 3,
                 "disableCookies": true,
                 "protocolVersion": "http2-direct",
+                "urlProcessor": "old",
             })
         );
     }
