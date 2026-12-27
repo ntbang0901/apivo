@@ -5278,7 +5278,11 @@ export type TrashId = { id: string, };
 /**
  * Một thứ đã xóa.
  */
-export type TrashItem = { id: string, kind: Kind, name: string, 
+export type TrashItem = { id: string, 
+/**
+ * ID của phần tử lúc còn trong cây.
+ */
+item: string, kind: Kind, name: string, 
 /**
  * Chỉ có ở request.
  */

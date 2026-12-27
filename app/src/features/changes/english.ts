@@ -18,7 +18,6 @@ export const english: Dictionary = {
   'Bản này đổi gì': 'What this version changed',
   'Khác gì với đang có': 'How it differs from now',
   'Hiện giá trị bí mật': 'Show secret values',
-  'Lấy lại': 'Bring back',
   'Đưa về bản này': 'Restore this version',
   'Đang có giống hệt bản này.': 'The current content is exactly this version.',
   'Trước bản này': 'Before this version',

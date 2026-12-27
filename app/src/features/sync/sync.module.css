@@ -102,6 +102,18 @@
   list-style: none;
 }
 
+/* Dòng có nút làm ngược: chữ chiếm phần còn lại. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.line > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

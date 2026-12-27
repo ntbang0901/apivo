@@ -163,4 +163,7 @@ export const english: Dictionary = {
   'Đã đăng xuất': 'Signed out',
   'Tự động': 'Automatic',
   '{count} mục': '{count} {count:item|items}',
+  'Chưa lấy lại được': "Couldn't bring it back",
+  'Lấy lại {name}': 'Bring back {name}',
+  'Xem lịch sử thay đổi của {name}': 'See the change history of {name}',
 };

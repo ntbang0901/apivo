@@ -540,6 +540,34 @@ async fn signing_in_at_a_new_address_keeps_the_workspace_linked() {
     );
 }
 
+/// Máy này lấy lại thứ máy kia vừa xóa: nó sống lại ở mọi máy, đúng phần tử cũ.
+#[tokio::test(flavor = "multi_thread")]
+async fn restoring_what_another_machine_removed_brings_it_back_everywhere() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    for bench in [&an, &binh] {
+        by_hand(bench).await;
+    }
+    let two = find(&an, "Hai").await;
+    an.call("item.remove", json!({ "ids": [two] })).await;
+    sync(&an).await;
+    sync(&binh).await;
+    let trash = binh.call("trash.list", json!({})).await;
+    assert_eq!(trash[0]["item"], two.as_str(), "{trash}");
+    binh.call("trash.restore", json!({ "id": trash[0]["id"] }))
+        .await;
+    let state = sync(&binh).await;
+    assert_eq!(
+        (&state["pending"], &state["held"]),
+        (&json!(0), &json!(0)),
+        "{state}"
+    );
+    sync(&an).await;
+    assert_eq!(item(&an, &two).await["doc"]["url"], "https://a.test/2");
+    assert_eq!(item(&binh, &two).await["doc"]["url"], "https://a.test/2");
+}
+
 /// Mạng cắt kết nối giữ lâu: hỏi từng lượt ngắn mà vẫn nhận được, không cần bấm gì.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "chờ hết một vòng hỏi 30 giây"]

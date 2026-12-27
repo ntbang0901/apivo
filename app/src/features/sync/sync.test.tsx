@@ -1,9 +1,17 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { KnownWorkspace, QuestionView, SyncState, WorkspaceInfo } from '@/engine/api';
+import type {
+  KnownWorkspace,
+  QuestionView,
+  SyncState,
+  TrashItem,
+  WorkspaceInfo,
+} from '@/engine/api';
 import { register } from '@/shell/registry';
 import { workspaceMenu } from '@/shell/workspaceActions';
+import { blankRequest } from '@/state/blank';
+import { recall } from '@/state/memory';
 import { useSession } from '@/state/session';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
@@ -13,6 +21,7 @@ import { openConnect } from './ConnectDialog';
 import { sync } from './index';
 import { openQuestions } from './QuestionDialog';
 import { SyncStatus } from './SyncStatus';
+import { SyncView } from './SyncView';
 import { useSync } from './state';
 import { statusOf } from './words';
 
@@ -223,4 +232,33 @@ it('menu của workspace đang mở có lối nối với server, rồi lối xe
   useSync.setState({ state: state() });
   expect(labels('w')).toContain('Mở mục Đồng bộ');
   expect(labels('w')).not.toContain('Đồng bộ với server…');
+});
+
+it('dòng vừa rồi nào làm ngược được thì có nút: lấy lại thứ bị xóa, xem bản trước', async () => {
+  const line = (id: number, what: string, item: string, name: string) => ({
+    id,
+    at: Date.now(),
+    what,
+    item,
+    kind: 'request',
+    name,
+    by: 'Lan',
+  });
+  const engine = fakeEngine({
+    'sync.state': () => state(),
+    'sync.log': () => [line(3, 'removed', 'mat', 'Hai'), line(2, 'updated', 'con', 'Một')],
+    'trash.list': () =>
+      [
+        { id: 'rac-1', item: 'mat', reason: { why: 'remote', by: 'Lan' } },
+      ] as unknown as TrashItem[],
+    'trash.restore': () => ({ id: 'mat', parent: null, workspace: 'w', left: [] }),
+  });
+  fillWorld([{ id: 'con', doc: { kind: 'request', ...blankRequest({ name: 'Một' }) } }]);
+  useSync.setState({ state: state({ syncedAt: 1 }) });
+  render(<SyncView />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Lấy lại Hai' }));
+  expect(engine.paramsOf('trash.restore')).toEqual([{ id: 'rac-1' }]);
+  await userEvent.click(screen.getByRole('button', { name: 'Xem lịch sử thay đổi của Một' }));
+  expect(engine.paramsOf('item.read')).toEqual([{ id: 'con' }]);
+  expect(recall('sidePanel', null)).toBe('changes');
 });

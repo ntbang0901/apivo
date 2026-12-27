@@ -448,4 +448,5 @@ export const en: Dictionary = {
   'Khu nháp': 'Scratch space',
   '{count} lần gửi': '{count} {count:send|sends}',
   '{count} dataset': '{count} {count:dataset|datasets}',
+  'Lấy lại': 'Bring back',
 };

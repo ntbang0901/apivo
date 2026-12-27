@@ -1,23 +1,22 @@
 import { CloudUpload, Ellipsis, Pause, Play, RefreshCw, Unplug } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { HeldItem, LogEntry, QuestionView, SyncState } from '@/engine/api';
+import { useEffect } from 'react';
+import type { HeldItem, QuestionView, SyncState } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
-import { formatDate, t } from '@/i18n';
+import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
 import { partName } from '@/shell/partNames';
-import { runCommand } from '@/shell/registry';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { openSettings } from '@/state/settingsPage';
-import { openItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Segmented } from '@/ui/Toggle';
+import { Activity } from './Activity';
 import { disconnect, setPaused, syncNow } from './actions';
 import { openConnect, openSignIn } from './ConnectDialog';
+import { Entry, Section, useListed } from './parts';
 import { openQuestions } from './QuestionDialog';
 import { openRemovals } from './RemovalDialog';
 import { isLinked, refresh, useSync } from './state';
@@ -201,32 +200,6 @@ function Mode({ state }: { state: SyncState }) {
   );
 }
 
-/** Đọc lại khi có gì của đồng bộ đổi. */
-function useListed<T>(state: SyncState, read: () => Promise<T[]>): T[] {
-  const [list, setList] = useState<T[]>([]);
-  const { syncedAt, questions, held, phase } = state;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: bốn giá trị này chỉ để biết lúc đọc lại
-  useEffect(() => {
-    let stale = false;
-    read()
-      .then((found) => !stale && setList(found))
-      .catch(() => {});
-    return () => {
-      stale = true;
-    };
-  }, [syncedAt, questions, held, phase]);
-  return list;
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className={styles.section} aria-label={title}>
-      <h3 className={styles.heading}>{title}</h3>
-      {children}
-    </section>
-  );
-}
-
 const readQuestions = () => call('sync.questions', { reveal: false });
 
 function Questions({ state }: { state: SyncState }) {
@@ -272,69 +245,6 @@ function Held({ state }: { state: SyncState }) {
           </li>
         ))}
       </ul>
-    </Section>
-  );
-}
-
-function Entry({ item, title, detail }: { item: string; title: string; detail: string }) {
-  const content = (
-    <>
-      <span className={styles.name}>{title}</span>
-      <span className={styles.dim}>{detail}</span>
-    </>
-  );
-  if (!nodeOf(item)) return <div className={styles.row}>{content}</div>;
-  return (
-    <button type="button" className={styles.row} onClick={() => openItem(item)}>
-      {content}
-    </button>
-  );
-}
-
-function lineOf({ what, name }: LogEntry): string {
-  const named = { name: namedOr(name) };
-  const count = Number(name);
-  const lines: Record<string, () => string> = {
-    added: () => t('Nhận thêm {name}', named),
-    updated: () => t('{name} được sửa', named),
-    moved: () => t('{name} đổi chỗ', named),
-    removed: () => t('{name} bị xóa', named),
-    unseen: () => t('Không còn được xem {name}', named),
-    restored: () => t('Đưa về lại {name}', named),
-    sent: () => t('Gửi {count} thay đổi', { count }),
-    revived: () => t('Đưa về lại {count} mục vì bên kia còn cần', { count }),
-    placeLost: () => t('{count} lần chuyển chỗ theo bản trên server', { count }),
-  };
-  return lines[what]?.() ?? name;
-}
-
-const readLog = () => call('sync.log', {});
-
-function Activity({ state }: { state: SyncState }) {
-  const list = useListed<LogEntry>(state, readLog);
-  if (!list.length) return null;
-  const hasTrash = list.some(({ what }) => what === 'removed' || what === 'unseen');
-  return (
-    <Section title={t('Vừa rồi')}>
-      <ul className={styles.list}>
-        {list.slice(0, 40).map((entry) => (
-          <li
-            key={entry.id}
-            title={formatDate(entry.at, { dateStyle: 'medium', timeStyle: 'short' })}
-          >
-            <Entry
-              item={entry.item}
-              title={lineOf(entry)}
-              detail={[entry.by, formatAgo(entry.at)].filter(Boolean).join(' · ')}
-            />
-          </li>
-        ))}
-      </ul>
-      {hasTrash && (
-        <Button size="sm" variant="ghost" onClick={() => runCommand('trash.open')}>
-          {t('Xem thứ đã xóa trong thùng rác')}
-        </Button>
-      )}
     </Section>
   );
 }

@@ -216,6 +216,8 @@ pub(crate) fn announce(app: &App) {
 #[serde(rename_all = "camelCase")]
 struct TrashItem {
     id: String,
+    /// ID của phần tử lúc còn trong cây.
+    item: String,
     kind: Kind,
     name: String,
     /// Chỉ có ở request.
@@ -254,6 +256,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TrashItem>, ApiError> {
         });
         items.push(TrashItem {
             id: entry.id,
+            item: origin.item,
             kind: origin.kind,
             name: entry.name,
             method: origin.method,
