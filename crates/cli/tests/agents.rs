@@ -153,9 +153,14 @@ fn completion_scripts_offer_commands_and_flags() {
         let checked = process::Command::new(checker)
             .arg("-n")
             .arg(place.path("tu-dien"))
-            .status()
-            .unwrap();
-        assert!(checked.success(), "{shell}");
+            .status();
+        // Máy Linux chạy CI thường không cài zsh; bash thì test dưới đây bắt buộc phải có.
+        if shell == "zsh"
+            && matches!(&checked, Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+        {
+            continue;
+        }
+        assert!(checked.unwrap().success(), "{shell}");
     }
     place.file("tu-dien", place.s1post(&["completion", "bash"]).out);
     let complete = |words: &str, last: usize| {
