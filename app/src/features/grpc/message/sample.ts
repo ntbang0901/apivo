@@ -20,9 +20,12 @@ export function setMessage(id: string, index: number, change: Partial<GrpcMessag
   editDoc<'grpc'>(id, { messages: next });
 }
 
+/** Mẫu đã điền cho từng tab. Tin còn y như thế là người dùng chưa soạn gì vào đó. */
+const filled = new Map<string, string>();
+
 /**
- * Điền message mẫu theo kiểu nhận của method. Không `replace` thì chỉ điền vào ô còn trống, để
- * không mất chữ người dùng đã soạn.
+ * Điền message mẫu theo kiểu nhận của method. Không `replace` thì chỉ điền vào ô còn trống hay còn
+ * nguyên mẫu của method trước, để không mất chữ người dùng đã soạn.
  */
 export async function fillSample(id: string, method: GrpcMethod, replace = false): Promise<void> {
   const key = useDefinitions.getState()[id]?.view?.key;
@@ -30,12 +33,14 @@ export async function fillSample(id: string, method: GrpcMethod, replace = false
   // Không phải luồng từ app lên thì ô soạn luôn là tin đầu.
   const index = isStreaming(method.kind) ? (useCalls.getState().chosen[id] ?? 0) : 0;
   const before = messagesOf(id)[index]?.text ?? '';
-  if (!replace && before.trim()) return;
+  const isUntouched = !before.trim() || before === filled.get(id);
+  if (!replace && !isUntouched) return;
   try {
     const text = await call('grpc.sample', { key, type: method.input });
     if ((messagesOf(id)[index]?.text ?? '') !== before) return;
     setMessage(id, index, { text });
-    if (before.trim()) {
+    filled.set(id, text);
+    if (!isUntouched) {
       undoable(t('Đã thay bằng message mẫu'), () => setMessage(id, index, { text: before }));
     }
   } catch (error) {

@@ -17,7 +17,6 @@ import { fillWorld } from '../../../tests/world';
 import { otherKinds } from '../request/otherKinds';
 import { KindMenu } from './address/KindMenu';
 import { blankGrpc } from './blank';
-import { chooseMessage } from './sending';
 import { DefinitionEditor } from './definition/DefinitionEditor';
 import { DefinitionSection } from './definition/DefinitionSection';
 import { GroupSection } from './definition/GroupSection';
@@ -25,9 +24,10 @@ import { useDefinitions } from './definitions';
 import { grpc } from './index';
 import { ComposedList } from './message/ComposedList';
 import { MessageSection } from './message/MessageSection';
-import { fillSample } from './message/sample';
+import { fillSample, setMessage } from './message/sample';
 import { MetadataSection } from './sections/MetadataSection';
 import { SettingsSection } from './sections/SettingsSection';
+import { chooseMessage } from './sending';
 
 register(grpc);
 
@@ -146,6 +146,20 @@ describe('cài đặt', () => {
 });
 
 describe('message mẫu', () => {
+  it('đổi method thì mẫu chưa sửa đổi theo, chữ đã soạn thì để nguyên', async () => {
+    let sample = '{"order_id": ""}';
+    fakeEngine({ 'grpc.sample': () => sample });
+    const id = newDraft(blankGrpc());
+    useDefinitions.setState({ [id]: { view: definitionView(), loading: false, failed: null } });
+    await fillSample(id, method('Create'));
+    sample = '{"limit": 0}';
+    await fillSample(id, method('Watch'));
+    expect(now(id).messages[0]?.text).toBe('{"limit": 0}');
+    setMessage(id, 0, { text: '{"limit": 5}' });
+    await fillSample(id, method('Create'));
+    expect(now(id).messages[0]?.text).toBe('{"limit": 5}');
+  });
+
   it('method một-một thì điền vào tin đang hiện, không đụng tin đã ẩn của luồng', async () => {
     fakeEngine({ 'grpc.sample': () => '{"order_id": ""}' });
     const text = (value: string) => ({ name: '', text: value });
