@@ -45,6 +45,9 @@ fn listed(script: &Value) -> Result<()> {
 }
 
 pub async fn allow(session: &Session, args: &VaultArgs) -> Result<u8> {
+    if args.one.json && !args.yes {
+        bail!("--json không in script ra để đọc. Xem không kèm --json, rồi thêm --yes để cho phép");
+    }
     let monitor = session.monitor(&args.one.monitor, false).await?;
     let (id, name) = (id_of(&monitor), name_of(&monitor));
     let mut waiting = of(session, id).await?;

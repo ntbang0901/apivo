@@ -40,6 +40,9 @@ fn a_script_is_read_before_it_may_use_the_vault_from_the_terminal() {
     assert!(asked.out.contains(SCRIPT), "{}", asked.out);
     assert!(asked.err.contains("--yes"), "{}", asked.err);
     command(&place, &["run", "Kho"]).exits(1);
+    // Khi in JSON thì script không được in ra, nên không có gì để hỏi "cho phép không".
+    let unread = vault(&["--allow-scripts", "--json"]).exits(2);
+    assert!(unread.err.contains("--json"), "{}", unread.err);
 
     let allowed = vault(&["--allow-scripts", "--yes"]).exits(0);
     assert!(allowed.out.contains("Hỏi kho"), "{}", allowed.out);
