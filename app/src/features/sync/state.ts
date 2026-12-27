@@ -19,16 +19,27 @@ export const isLinked = (state: SyncState | null): state is SyncState =>
   state !== null && state.phase !== 'off';
 
 let started = false;
+let later: ReturnType<typeof setTimeout> | undefined;
+
+/** Lượt đồng bộ xong ngay thì thanh dưới không chớp chữ "đang đồng bộ". */
+function receive(state: SyncState): void {
+  clearTimeout(later);
+  if (state.phase === 'working') later = setTimeout(() => useSync.setState({ state }), 200);
+  else useSync.setState({ state });
+}
 
 export function watchSync(): void {
   if (started) return;
   started = true;
-  onEngine('syncChanged', ({ state }) => useSync.setState({ state }));
+  onEngine('syncChanged', ({ state }) => receive(state));
   onEngine('resync', () => void refresh());
   onEngine('remotesChanged', () => void refresh());
   useSession.subscribe(({ workspace, phase }, before) => {
     const switched = workspace?.id !== before.workspace?.id;
-    if (switched) useSync.setState({ state: null });
+    if (switched) {
+      clearTimeout(later);
+      useSync.setState({ state: null });
+    }
     if (phase === 'open' && (before.phase !== 'open' || switched)) void refresh();
   });
   void refresh();

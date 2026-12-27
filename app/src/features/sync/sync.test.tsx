@@ -9,7 +9,7 @@ import { fillWorld } from '../../../tests/world';
 import { openConnect } from './ConnectDialog';
 import { openQuestions } from './QuestionDialog';
 import { SyncStatus } from './SyncStatus';
-import { useSync } from './state';
+import { useSync, watchSync } from './state';
 import { statusOf } from './words';
 
 const state = (change: Partial<SyncState> = {}): SyncState => ({
@@ -51,6 +51,23 @@ describe('dòng trạng thái đồng bộ', () => {
     const { container } = render(<SyncStatus />);
     expect(container).toBeEmptyDOMElement();
   });
+});
+
+it('lượt đồng bộ xong ngay thì thanh dưới không chớp chữ đang đồng bộ', async () => {
+  const engine = fakeEngine({ 'sync.state': () => state() });
+  fillWorld([]);
+  watchSync();
+  useSync.setState({ state: state() });
+  const seen: string[] = [];
+  const stop = useSync.subscribe(({ state }) => state && seen.push(state.phase));
+  engine.emit({ type: 'syncChanged', state: state({ phase: 'working' }) });
+  engine.emit({ type: 'syncChanged', state: state({ pending: 1 }) });
+  await new Promise((done) => setTimeout(done, 300));
+  expect(seen).not.toContain('working');
+  // Lượt kéo dài thì phải nói đang làm gì.
+  engine.emit({ type: 'syncChanged', state: state({ phase: 'working' }) });
+  await waitFor(() => expect(useSync.getState().state?.phase).toBe('working'));
+  stop();
 });
 
 const invite = 's1post://server?at=https://may-nhom:8443';
