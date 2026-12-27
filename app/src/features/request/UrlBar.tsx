@@ -1,8 +1,8 @@
-import { ChevronDown, Download, SendHorizontal, Square } from 'lucide-react';
+import { ChevronDown, Download, SendHorizontal } from 'lucide-react';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { VariableField } from '@/editor/VariableField';
 import { call } from '@/engine/client';
-import { formatNumber, t } from '@/i18n';
+import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { pressedKeys, useShortcut } from '@/shell/shortcuts';
 import { editDoc, useDoc } from '@/state/docs';
@@ -20,6 +20,7 @@ import { MethodMenu } from '../parts/MethodMenu';
 import { readUrl, showUrl } from '../parts/url';
 import { useAddressOffers } from './addressOffers';
 import { isCurl, isJustOpened, pasteCurl } from './curl';
+import { elapsed } from './elapsed';
 import { undoFill } from './fill';
 import { otherKinds } from './otherKinds';
 import { fileNameFor } from './save';
@@ -80,7 +81,13 @@ export function UrlBar({ id }: { id: string }) {
         />
         <ProgressBar busy={sending !== undefined} />
       </div>
-      {sending && isSlow ? <Cancel id={id} startedAt={sending.startedAt} /> : <Send id={id} />}
+      <div className={styles.action}>
+        {/* Nút Gửi vẫn giữ chỗ trong lúc gửi, để ô địa chỉ không đổi bề rộng. */}
+        <div className={styles.place} inert={isSlow} aria-hidden={isSlow || undefined}>
+          <Send id={id} />
+        </div>
+        {sending && isSlow && <Cancel id={id} startedAt={sending.startedAt} />}
+      </div>
     </div>
   );
 }
@@ -174,16 +181,15 @@ function Cancel({ id, startedAt }: { id: string; startedAt: number }) {
     const timer = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);
   }, []);
-  const seconds = Math.max(0, now - startedAt) / 1000;
   return (
     <Button
-      icon={Square}
       shortcut={useShortcut('request.cancel')}
       onClick={() => void cancel(id)}
       className={styles.cancel}
     >
       {isReceiving ? t('Dừng nhận') : t('Hủy')}
-      <span className={styles.elapsed}>{formatNumber(seconds, 1)} s</span>
+      {/* Đang nhận thì chữ trên nút đã dài, và khung response đang đếm. */}
+      {!isReceiving && <span className={styles.elapsed}>{elapsed(now - startedAt)}</span>}
     </Button>
   );
 }

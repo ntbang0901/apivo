@@ -520,3 +520,34 @@ async fn app_settings_reach_the_next_send() {
     assert_eq!(requests[1].header("cache-control"), None);
     assert!(requests[1].header("x-ma-gui").is_some());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_send_tells_where_it_is_until_the_answer_comes() {
+    // Nhận kết nối mà không bao giờ chào lại, nên bắt tay TLS không xong.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let place = silent.local_addr().unwrap().to_string();
+    let server = Server::with_replies(&json!({ "/cham": { "delay": 400 } }));
+    let bench = Bench::new().await;
+    let mut events = bench.app.events();
+    for (send, url) in [
+        ("chậm", server.url("/cham")),
+        ("kẹt", format!("https://{place}/")),
+    ] {
+        let params = json!({ "send": send, "request": { "doc": draft(url, json!({})) } });
+        let (app, workspace) = (bench.app.clone(), bench.workspace.clone());
+        tokio::spawn(async move { app.call(Some(&workspace), "request.send", params).await });
+        heard(&mut events, |event| match event {
+            AppEvent::Sending {
+                send: from,
+                connecting,
+            } if from == send => match send {
+                "chậm" => connecting.is_none(),
+                _ => connecting.as_ref() == Some(&place),
+            },
+            _ => false,
+        })
+        .await;
+    }
+    let cancelled = bench.call("request.cancel", json!({ "send": "kẹt" })).await;
+    assert_eq!(cancelled, true);
+}

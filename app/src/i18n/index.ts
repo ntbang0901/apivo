@@ -81,8 +81,10 @@ export function sentence(text: string): string {
   return /^\p{Ll}+[\s,]/u.test(text) ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
-export function formatNumber(value: number, digits = 0): string {
-  return new Intl.NumberFormat(language, { maximumFractionDigits: digits }).format(value);
+/** `least` là số chữ số lẻ luôn hiện, cho những số đổi liên tục mà không được làm chữ nhảy. */
+export function formatNumber(value: number, digits = 0, least = 0): string {
+  const options = { maximumFractionDigits: digits, minimumFractionDigits: least };
+  return new Intl.NumberFormat(language, options).format(value);
 }
 
 export function formatDate(at: number, options: Intl.DateTimeFormatOptions): string {

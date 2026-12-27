@@ -106,7 +106,11 @@ moved: boolean, } | { "type": "trashChanged" } | { "type": "monitorsChanged" } |
 /**
  * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
  */
-window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "receiving", send: string, 
+window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "sending", send: string, 
+/**
+ * `máy:cổng` đang mở kết nối tới. `null` là đã nối được và đợi server trả lời.
+ */
+connecting: string | null, } | { "type": "receiving", send: string, 
 /**
  * Tên của response trong bộ nhớ.
  */

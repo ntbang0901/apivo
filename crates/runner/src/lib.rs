@@ -49,7 +49,7 @@ pub use event::{
 };
 pub use files::{FileAccess, FileError, decode_base64};
 pub use fill::{FilledDoc, Items};
-pub use follow::{Follower, Head};
+pub use follow::{Follower, Head, Step};
 pub use item::{Replay, Retested};
 pub use options::{AwsSource, Limits, Parallel, Pick, Retry, RunOptions, RunnerConfig};
 pub use ordered::Ordered;
