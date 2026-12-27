@@ -32,16 +32,19 @@ export function FloatingSide({ side, right, children }: Props) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      // Bấm vào chỗ trống trong khung thì tiêu điểm về `body`, Esc vẫn phải đóng được.
+      const isHere = element?.contains(event.target as Node) || event.target === document.body;
+      if (!isHere) return;
       if (event.target instanceof HTMLInputElement && event.target.value) return;
       event.preventDefault();
       close();
       focusEditor();
     };
     document.addEventListener('pointerdown', press);
-    element?.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('pointerdown', press);
-      element?.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, [side]);
   return (

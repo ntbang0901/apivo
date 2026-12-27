@@ -40,8 +40,9 @@
   content: attr(data-text);
 }
 
-/* Bằng nút gom. */
+/* Bằng nút gom. Ô trống nên để co được là khung hẹp đo ra 0, rồi mục cuối đè lên nút. */
 .more {
+  flex: none;
   width: var(--control-sm);
 }
 

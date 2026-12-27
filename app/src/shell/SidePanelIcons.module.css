@@ -16,10 +16,17 @@
   align-items: center;
 }
 
+.head .row {
+  justify-content: center;
+  width: 100%;
+}
+
+/* Khung hẹp nhất là 240, không đủ 55 cho mỗi biểu tượng. */
 .head .slot {
   display: flex;
+  flex: 0 1 55px;
   justify-content: center;
-  width: 55px;
+  min-width: 0;
 }
 
 .head .slot + .slot {

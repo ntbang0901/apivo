@@ -5,8 +5,10 @@
   background: var(--border);
 }
 
+/* Lề âm để nét kẻ không ăn vào bề ngang của các khung: cỡ tính ra là cỡ vẽ ra. */
 .divider[aria-orientation='vertical'] {
   width: 1px;
+  margin-right: -1px;
 }
 
 .divider[aria-orientation='horizontal'] {
