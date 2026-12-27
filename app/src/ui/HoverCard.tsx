@@ -12,36 +12,53 @@ interface Props {
 }
 
 /**
- * Thẻ mở khi rê chuột, khi phím Tab đi tới, hoặc khi bấm. Khác `Tooltip` ở chỗ chữ trong thẻ chép
- * được và nút trong thẻ bấm được.
+ * Thẻ mở khi rê chuột, khi phím Tab đi tới, hoặc khi bấm. Bấm thì thẻ được giữ lại tới khi bấm lần
+ * nữa, bấm ra ngoài hay Esc; bấm bằng bàn phím thì con trỏ vào trong thẻ. Khác `Tooltip` ở chỗ chữ
+ * trong thẻ chép được và nút trong thẻ bấm được.
  */
 export function HoverCard({ label, children, content }: Props) {
   const [open, setOpen] = useState(false);
+  const isHeld = useRef(false);
   // Con trỏ tới nút vì vừa đóng thẻ hay vì đang bấm chuột thì không mở: lần đầu là mở lại thứ vừa
   // đóng, lần sau là chính cú bấm ấy đóng nó đi.
   const isQuiet = useRef(false);
+  const popup = useRef<HTMLDivElement>(null);
+  const hide = () => {
+    isHeld.current = false;
+    setOpen(false);
+  };
   const close = () => {
     isQuiet.current = true;
-    setOpen(false);
+    hide();
   };
   return (
     <Base.Root
       open={open}
       onOpenChange={(next, { reason }) => {
+        if (reason === 'trigger-press') {
+          if (open && isHeld.current) return hide();
+          isHeld.current = true;
+          setOpen(true);
+          return;
+        }
+        if (!next && isHeld.current && reason === 'trigger-hover') return;
         isQuiet.current = reason === 'escape-key';
-        setOpen(next);
+        if (next) setOpen(true);
+        else hide();
       }}
     >
       <Base.Trigger
         openOnHover
-        delay={250}
-        closeDelay={150}
+        delay={220}
+        closeDelay={180}
         render={children as ReactElement<Record<string, unknown>>}
         onPointerDown={() => {
           isQuiet.current = true;
         }}
-        onClick={() => {
+        onClick={({ detail }) => {
           isQuiet.current = false;
+          // Đợi thẻ vẽ xong mới có chỗ để đưa con trỏ vào.
+          if (detail === 0) requestAnimationFrame(() => firstControl(popup.current)?.focus());
         }}
         onFocus={({ currentTarget }) => {
           if (!isQuiet.current && currentTarget.matches(':focus-visible')) setOpen(true);
@@ -50,7 +67,7 @@ export function HoverCard({ label, children, content }: Props) {
       />
       <Base.Portal>
         <Base.Positioner side="bottom" align="end" sideOffset={6} className={styles.positioner}>
-          <Base.Popup aria-label={label} initialFocus={false} className={styles.popup}>
+          <Base.Popup ref={popup} aria-label={label} initialFocus={false} className={styles.popup}>
             {typeof content === 'function' ? content(close) : content}
           </Base.Popup>
         </Base.Positioner>
@@ -58,3 +75,6 @@ export function HoverCard({ label, children, content }: Props) {
     </Base.Root>
   );
 }
+
+const firstControl = (box: HTMLElement | null) =>
+  box?.querySelector<HTMLElement>('button:not(:disabled), [href], [tabindex="0"]');
