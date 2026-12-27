@@ -165,3 +165,54 @@ async fn running_a_collection_leaves_grpc_out() {
     assert_eq!(opened["entry"]["counts"]["done"], 1, "{opened}");
     assert_eq!(opened["entry"]["counts"]["failed"], 0, "{opened}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_template_brings_the_proto_files_of_its_definitions() {
+    let bench = Bench::new().await;
+    let shop = "syntax = \"proto3\"; package shop; import \"shared/money.proto\"; \
+                service Orders { rpc Create(shared.Money) returns (shared.Money); }";
+    let money = "syntax = \"proto3\"; package shared; message Money { int64 units = 1; }";
+    let root = bench.root();
+    std::fs::create_dir_all(root.join("proto/shared")).unwrap();
+    std::fs::write(root.join("proto/shop.proto"), shop).unwrap();
+    std::fs::write(root.join("proto/shared/money.proto"), money).unwrap();
+    let doc = json!({
+        "kind": "collection", "name": "Cửa hàng",
+        "grpc": { "definition": { "files": ["proto/shop.proto"] } },
+    });
+    let collection = bench.add(None, doc).await;
+    bench.add(Some(&collection), grpc("Tạo đơn")).await;
+    let params = json!({ "item": collection, "name": "Mẫu gRPC", "about": "" });
+    let template = bench.call("template.save", params).await["id"].clone();
+
+    // Workspace khác chưa có gì dưới `proto/`, trừ một file cùng tên nhưng khác nội dung.
+    std::fs::remove_dir_all(root.join("proto")).unwrap();
+    std::fs::create_dir_all(root.join("proto/shared")).unwrap();
+    let own = "syntax = \"proto3\"; package shared; message Money { int64 xu = 1; }";
+    std::fs::write(root.join("proto/shared/money.proto"), own).unwrap();
+    let params = json!({ "id": template, "name": "Từ mẫu", "values": {}, "language": "vi" });
+    let used = bench.call("template.use", params).await;
+
+    let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap();
+    assert_eq!(read("proto/shop.proto"), shop);
+    assert_eq!(read("proto/shared/money.proto"), own);
+    assert_eq!(used["kept"], json!(["proto/shared/money.proto"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_template_file_cannot_write_outside_the_workspace() {
+    let bench = Bench::new().await;
+    let folder = bench.data_dir().join("templates");
+    std::fs::create_dir_all(&folder).unwrap();
+    let template = json!({
+        "name": "Lạ",
+        "tree": { "doc": { "kind": "collection", "name": "Lạ" } },
+        "files": { "../ngoai.proto": "", "proto/../../ngoai2.proto": "", "a/b.sh": "" },
+    });
+    std::fs::write(folder.join("la.json"), template.to_string()).unwrap();
+    let params = json!({ "id": "la", "name": "Từ mẫu", "values": {}, "language": "vi" });
+    bench.call("template.use", params).await;
+    assert!(!bench.dir().join("ngoai.proto").exists());
+    assert!(!bench.dir().join("ngoai2.proto").exists());
+    assert!(!bench.root().join("a/b.sh").exists());
+}

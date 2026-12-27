@@ -1,4 +1,4 @@
-//! File định nghĩa đi theo request, folder, collection sang workspace khác.
+//! File định nghĩa đi theo request, folder, collection sang workspace khác, kể cả qua một mẫu.
 //!
 //! Đường dẫn trong định nghĩa tính từ gốc workspace, nên không chép theo thì ở nơi nhận nó trỏ vào
 //! chỗ không có gì.
@@ -79,49 +79,54 @@ fn needed(root: &Path, definitions: &[GrpcDefinition]) -> BTreeSet<String> {
     found
 }
 
-fn copy(from: &Path, to: &Path, definitions: &[GrpcDefinition]) -> Result<Carried, ApiError> {
+/// Nội dung những file các định nghĩa này cần. File không đọc được thì bỏ qua.
+pub(crate) fn pack(root: &Path, definitions: &[GrpcDefinition]) -> Vec<(String, Vec<u8>)> {
+    let read = |path: String| Some((fs::read(root.join(&path)).ok()?, path));
+    needed(root, definitions)
+        .into_iter()
+        .filter_map(read)
+        .map(|(content, path)| (path, content))
+        .collect()
+}
+
+/// Ghi vào workspace `to` những file còn thiếu ở đó. Hỏng giữa chừng thì không để lại file nào.
+pub(crate) fn unpack(to: &Path, files: Vec<(String, Vec<u8>)>) -> Result<Carried, ApiError> {
     let mut carried = Carried::default();
-    for path in needed(from, definitions) {
-        let Ok(content) = fs::read(from.join(&path)) else {
-            continue;
-        };
+    // Danh sách có thể đến từ một file mẫu bị sửa tay, nên đường dẫn phải được xét lại ở đây.
+    for (path, content) in files.into_iter().filter(|(path, _)| is_own(path)) {
         let target = to.join(&path);
-        match fs::read(&target) {
-            Ok(old) if old == content => {}
-            Ok(_) => carried.kept.push(path),
+        let failed = match fs::read(&target) {
+            Ok(old) if old == content => continue,
+            Ok(_) => {
+                carried.kept.push(path);
+                continue;
+            }
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 let written = target
                     .parent()
                     .map_or(Ok(()), fs::create_dir_all)
                     .and_then(|()| fs::write(&target, content));
-                if let Err(error) = written {
-                    remove(from, to, &carried.files);
-                    return Err(ApiError::refused(format!(
-                        "không ghi được {path} ở workspace nhận: {error}"
-                    )));
+                match written {
+                    Ok(()) => {
+                        carried.files.push(path);
+                        continue;
+                    }
+                    Err(error) => format!("không ghi được {path} ở workspace nhận: {error}"),
                 }
-                carried.files.push(path);
             }
-            Err(error) => {
-                remove(from, to, &carried.files);
-                return Err(ApiError::refused(format!(
-                    "không đọc được {path} ở workspace nhận: {error}"
-                )));
-            }
-        }
+            Err(error) => format!("không đọc được {path} ở workspace nhận: {error}"),
+        };
+        discard(to, &carried.files);
+        return Err(ApiError::refused(failed));
     }
     Ok(carried)
 }
 
-/// Bỏ những file đã chép, trừ file đã được sửa ở nơi nhận. Thư mục trống thì bỏ theo.
-fn remove(from: &Path, to: &Path, files: &[String]) {
+/// Xóa những file vừa ghi. Thư mục trống thì bỏ theo.
+pub(crate) fn discard(to: &Path, files: &[String]) {
     for path in files.iter().filter(|path| is_own(path)) {
         let target = to.join(path);
-        let is_same = matches!(
-            (fs::read(from.join(path)), fs::read(&target)),
-            (Ok(source), Ok(copied)) if source == copied
-        );
-        if !is_same || fs::remove_file(&target).is_err() {
+        if fs::remove_file(&target).is_err() {
             continue;
         }
         let folders = target.ancestors().skip(1);
@@ -133,12 +138,24 @@ fn remove(from: &Path, to: &Path, files: &[String]) {
     }
 }
 
+/// Bỏ những file đã chép, trừ file đã được sửa ở nơi nhận.
+fn remove(from: &Path, to: &Path, files: &[String]) {
+    let is_same = |path: &&String| {
+        matches!(
+            (fs::read(from.join(path)), fs::read(to.join(path))),
+            (Ok(source), Ok(copied)) if source == copied
+        )
+    };
+    let untouched: Vec<String> = files.iter().filter(is_same).cloned().collect();
+    discard(to, &untouched);
+}
+
 pub(crate) async fn carry(
     from: PathBuf,
     to: PathBuf,
     definitions: Vec<GrpcDefinition>,
 ) -> Result<Carried, ApiError> {
-    tokio::task::spawn_blocking(move || copy(&from, &to, &definitions)).await?
+    tokio::task::spawn_blocking(move || unpack(&to, pack(&from, &definitions))).await?
 }
 
 pub(crate) async fn take_back(

@@ -3150,6 +3150,12 @@ problem: string | null, };
  */
 export type TemplateLanguage = "vi" | "en";
 
+export type TemplateUsed = { id: string, 
+/**
+ * File định nghĩa mà workspace đã có với nội dung khác nên được giữ nguyên.
+ */
+kept: Array<string>, };
+
 export type TemplateView = { name: string, about: string, ask: Array<Blank>, tree: ItemTree, };
 
 export type TerminalInfo = { id: string, 
@@ -3988,7 +3994,7 @@ export interface Api {
   'template.read': { params: ReadTemplate; result: TemplateView };
   'template.remove': { params: TemplateId; result: null };
   'template.save': { params: SaveTemplate; result: SavedTemplate };
-  'template.use': { params: UseTemplate; result: Created };
+  'template.use': { params: UseTemplate; result: TemplateUsed };
   'terminal.close': { params: CloseTerminal; result: boolean };
   'terminal.list': { params: Nothing; result: Array<TerminalInfo> };
   'terminal.read': { params: ReadTerminals; result: TerminalNews };
