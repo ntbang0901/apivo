@@ -21,16 +21,19 @@ export const isGroup = (kind: Kind | undefined): boolean =>
 export const useTree = create<{
   collections: string[];
   environments: string[];
+  datasets: string[];
   mocks: string[];
   nodes: Record<string, TreeNode>;
-}>(() => ({ collections: [], environments: [], mocks: [], nodes: {} }));
+}>(() => ({ collections: [], environments: [], datasets: [], mocks: [], nodes: {} }));
 
 /** Số lần cây được thay cả, để biết một câu trả lời đang chờ đã cũ. */
 let fills = 0;
 
-export function fillTree({ collections, environments, mocks, nodes }: TreeView): void {
+export function fillTree(tree: TreeView): void {
+  const { collections, environments, datasets = [], mocks, nodes } = tree;
   fills += 1;
-  useTree.setState({ collections, environments, mocks, nodes: nodes as Record<string, TreeNode> });
+  const found = nodes as Record<string, TreeNode>;
+  useTree.setState({ collections, environments, datasets, mocks, nodes: found });
 }
 
 let reading: Promise<void> | null = null;

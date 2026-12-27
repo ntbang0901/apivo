@@ -172,6 +172,7 @@ fn rename(doc: &mut Doc, name: Option<String>) {
         Doc::Folder(doc) => doc.name = name,
         Doc::Request(doc) => doc.name = name,
         Doc::Environment(doc) => doc.name = name,
+        Doc::Dataset(doc) => doc.name = name,
         Doc::WebSocket(doc) => doc.name = name,
         Doc::Mock(doc) => doc.name = name,
     }

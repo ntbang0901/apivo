@@ -9,6 +9,7 @@ pub fn copy_name(files: &Workspace, id: &str, typed: Option<&str>) -> Result<Str
     let siblings = match &entry.parent {
         Some(parent) => files.get(parent)?.children.as_slice(),
         None if entry.kind == Kind::Environment => files.environments(),
+        None if entry.kind == Kind::Dataset => files.datasets(),
         None if entry.kind == Kind::Mock => files.mocks(),
         None => files.collections(),
     };

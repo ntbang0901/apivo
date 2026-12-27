@@ -9,6 +9,7 @@ pub(crate) mod compare;
 pub(crate) mod console;
 pub(crate) mod cookies;
 pub(crate) mod curl;
+pub(crate) mod dataset;
 pub(crate) mod example;
 pub(crate) mod export;
 pub(crate) mod facts;
@@ -52,6 +53,7 @@ pub(crate) fn routes() -> Vec<Route> {
         console::routes(),
         cookies::routes(),
         curl::routes(),
+        dataset::routes(),
         example::routes(),
         export::routes(),
         facts::routes(),

@@ -90,7 +90,7 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
             fields(&mut text, "Header", &doc.headers, mask);
             fields(&mut text, "Query param", &doc.params, mask);
         }
-        Doc::Mock(_) => {}
+        Doc::Mock(_) | Doc::Dataset(_) => {}
     }
     text
 }

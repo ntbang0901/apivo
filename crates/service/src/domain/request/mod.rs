@@ -15,6 +15,7 @@ mod retest;
 use std::{collections::HashMap, sync::Arc};
 
 use s1post_core::Scopes;
+use s1post_dataset::ids;
 use s1post_local::now;
 use s1post_model::{Collection, Event, Node, Settings};
 use s1post_runner::{ItemOutcome, Limits, RunOptions, RunOutcome, Selection, Vault};
@@ -30,6 +31,7 @@ use crate::{
     ctx::Ctx,
     domain::{
         asks::Replies,
+        dataset::{dataset_names, script_datasets},
         history,
         vault::{self, QuietVault, RunVault},
     },
@@ -178,6 +180,8 @@ impl Plan {
             answers: self.answers.clone(),
             saved_requests: Some(Arc::new(everywhere)),
             vault: Some(Arc::new(vault)),
+            datasets: script_datasets(ctx),
+            names: Arc::new(ids(dataset_names(ctx))),
             ..RunOptions::default()
         }
     }

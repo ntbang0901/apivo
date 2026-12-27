@@ -20,7 +20,7 @@ pub struct Picked {
     pub export: Export,
     pub(super) title: Title,
     pub paths: HashMap<String, String>,
-    /// Thứ được chọn mà không vào được file: file hỏng, và mock.
+    /// Thứ được chọn mà không vào được file: file hỏng, mock và dataset.
     pub left_out: Vec<Omission>,
 }
 
@@ -143,8 +143,9 @@ impl Picked {
                 None => export.globals = Some(doc.clone()),
             }
         }
-        // TODO: bỏ khi định dạng của s1post chứa được mock.
-        for id in files.mocks().iter().filter(|_| is_everything) {
+        // TODO: bỏ khi định dạng của s1post chứa được mock và dataset.
+        let homeless = files.mocks().iter().chain(files.datasets());
+        for id in homeless.filter(|_| is_everything) {
             let entry = files.get(id)?;
             paths.insert(id.clone(), entry.doc.name().to_owned());
             left_out.push(Omission {

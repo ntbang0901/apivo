@@ -26,6 +26,7 @@ use crate::{
     args::SendArgs,
     body::decode,
     broken::answer,
+    dataset,
     ledger::Ledger,
     load, network,
     output::{self, Access, Place, print},
@@ -121,17 +122,27 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
             .screen
             .warning(&format!("dùng environment \"{name}\" đang chọn trong app"));
     }
+    let scripted = dataset::for_scripts(dataset::ForScripts {
+        files: &args.variables.dataset,
+        near: args.network.working_dir.as_deref(),
+        allow_outside_files: args.network.allow_outside_files,
+        named: setup.named,
+        shelf: &setup.shelf,
+    })?;
     // Request đã lưu gửi được request khác, như lúc chạy trong app.
     let neighbours = saved.as_ref().map(|saved| {
-        let shared = Shared::new(
-            setup.runner.clone(),
-            masks.clone(),
-            None,
-            setup.vault.clone(),
-            answers.clone(),
-            network::limits(&args.network, None),
-            network::settings(&args.network),
-        );
+        let shared = Arc::new(Shared {
+            runner: setup.runner.clone(),
+            masks: masks.clone(),
+            screen: None,
+            vault: setup.vault.clone(),
+            answers: answers.clone(),
+            limits: network::limits(&args.network, None),
+            settings: network::settings(&args.network),
+            datasets: scripted.datasets.clone(),
+            names: scripted.names.clone(),
+            latest: Mutex::default(),
+        });
         let variables = (before.environment.clone(), before.globals.clone());
         (
             Neighbours::new(shared.clone(), saved.space.clone(), variables),
@@ -158,6 +169,8 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         retry: network::retry(&args.network, true),
         preview: args.network.dry_run,
         vault: Some(setup.vault),
+        datasets: Some(scripted.datasets),
+        names: scripted.names,
         answers,
         ..RunOptions::default()
     };
@@ -280,6 +293,7 @@ impl Listener for Attempts {
             Event::Warning { .. }
             | Event::Traffic { .. }
             | Event::Console { .. }
+            | Event::Query { .. }
             | Event::Test { .. } => {
                 let mut events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
                 events.push(event.clone());
@@ -328,7 +342,7 @@ fn show(
         }
     }
     for event in events {
-        if let Event::Console { .. } | Event::Test { .. } = event {
+        if let Event::Console { .. } | Event::Query { .. } | Event::Test { .. } = event {
             screen.on(event);
         }
     }

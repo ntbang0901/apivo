@@ -81,7 +81,7 @@ async fn a_lap_uses_its_own_response_before_any_other() {
         ),
     ];
     let run = RunOptions {
-        data: numbered(4),
+        data: numbered(4).into(),
         parallel: threads(4),
         ..options(&server)
     };

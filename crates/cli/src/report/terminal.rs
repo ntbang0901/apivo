@@ -371,6 +371,13 @@ impl Listener for Terminal {
             }
             Event::Console { level, values, .. } => self.console(*level, &console_text(values)),
             Event::Warning { text, .. } => self.warning(text),
+            Event::Query { query, .. } => {
+                let level = match query.error {
+                    Some(_) => LogLevel::Error,
+                    None => LogLevel::Info,
+                };
+                self.console(level, &query.to_string());
+            }
             Event::Traffic { source, result, .. } => self.traffic(*source, result, false),
             Event::Test { result, .. } => self.test(result),
             Event::ItemRetried(report) | Event::ItemFinished(report) => self.finished(report),

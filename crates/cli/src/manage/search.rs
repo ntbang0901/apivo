@@ -182,6 +182,7 @@ fn kind_of(kind: Kind) -> Option<SearchKind> {
         Kind::Folder => Some(SearchKind::Folder),
         Kind::Environment => Some(SearchKind::Environment),
         Kind::Mock => Some(SearchKind::Mock),
+        Kind::Dataset => None,
     }
 }
 

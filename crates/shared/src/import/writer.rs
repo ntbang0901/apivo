@@ -52,7 +52,11 @@ pub trait Desk {
         Ok(match self.files().get(id)?.doc.as_ref() {
             Doc::Environment(doc) => doc.variables.clone(),
             Doc::Collection(doc) => doc.variables.clone(),
-            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => vec![],
+            Doc::Folder(_)
+            | Doc::Request(_)
+            | Doc::Dataset(_)
+            | Doc::WebSocket(_)
+            | Doc::Mock(_) => vec![],
         })
     }
 }

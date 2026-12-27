@@ -65,6 +65,8 @@ pub(super) struct Version {
     pub path: String,
     /// `None` khi file không đọc được.
     pub parsed: Option<Parsed>,
+    /// Chữ nguyên văn của file dataset, vì người dùng hay viết chú thích trong đó.
+    pub written: Option<String>,
 }
 
 pub(super) struct Item {
@@ -171,10 +173,12 @@ pub(crate) fn method_of(doc: &Doc) -> Option<String> {
 }
 
 pub(super) fn read(path: &str, bytes: &[u8]) -> Version {
-    let parsed = kind_of(path).and_then(|kind| parse_file(kind, bytes).ok());
+    let kind = kind_of(path);
+    let is_dataset = kind == Some(Kind::Dataset);
     Version {
         path: path.to_owned(),
-        parsed,
+        parsed: kind.and_then(|kind| parse_file(kind, bytes).ok()),
+        written: is_dataset.then(|| String::from_utf8_lossy(bytes).into_owned()),
     }
 }
 

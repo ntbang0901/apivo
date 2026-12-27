@@ -195,7 +195,7 @@ fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem
             Doc::Collection(doc) => Some(&doc.scripts),
             Doc::Folder(doc) => Some(&doc.scripts),
             Doc::Request(doc) => Some(&doc.scripts),
-            Doc::Environment(_) | Doc::WebSocket(_) | Doc::Mock(_) => None,
+            Doc::Environment(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => None,
         };
         let Some(scripts) = scripts else {
             continue;

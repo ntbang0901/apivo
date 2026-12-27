@@ -126,7 +126,11 @@ impl<'a> Desk<'a> {
         match &mut doc {
             Doc::Environment(doc) => doc.variables = variables,
             Doc::Collection(doc) => doc.variables = variables,
-            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => {}
+            Doc::Folder(_)
+            | Doc::Request(_)
+            | Doc::Dataset(_)
+            | Doc::WebSocket(_)
+            | Doc::Mock(_) => {}
         }
         self.space.files.save(id, doc, None)?;
         Ok(())

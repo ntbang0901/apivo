@@ -11,6 +11,8 @@ export const blankConfig = (change: Partial<RunConfig> = {}): RunConfig => ({
   environment: null,
   iterations: null,
   data: '',
+  rows: null,
+  beyond: 'last',
   delayMs: 0,
   stop: 'never',
   retryTimes: 0,

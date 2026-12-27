@@ -14,6 +14,7 @@ mod sync;
 use std::path::{Path, PathBuf};
 
 use s1post_git::{Error as GitError, Git, Status, Unfinished};
+use s1post_store::Workspace;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -74,10 +75,11 @@ impl Repo {
 
 /// Đường dẫn mà app ghi ra, tính từ gốc workspace.
 fn is_own(path: &str) -> bool {
-    path == "s1post.yaml"
-        || path == "globals.yaml"
-        || path.starts_with("collections/")
-        || path.starts_with("environments/")
+    let is_under = |own: &&str| {
+        let rest = path.strip_prefix(*own);
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    };
+    path == "s1post.yaml" || Workspace::ITEM_PATHS.iter().any(is_under)
 }
 
 /// Tên file chưa ai dùng, đứng cạnh `path`.

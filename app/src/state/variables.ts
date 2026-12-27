@@ -100,9 +100,11 @@ const tried = (trials: Record<string, string>, found: VisibleVariable[]): Visibl
     }));
 
 /** Tên nơi giữ biến, để hiện cho người dùng. */
-export function originOf({ scope, scopeName }: VisibleVariable): string {
+export function originOf({ origin, scope, scopeName }: VisibleVariable): string {
   if (scope === TRIAL) return t('Giá trị thử');
-  return scope === VAULT ? t('Két') : nameOf({ id: scope, name: scopeName });
+  if (scope === VAULT) return t('Két');
+  const name = nameOf({ id: scope, name: scopeName });
+  return origin === 'dataset' ? t('Dataset {name}', { name }) : name;
 }
 
 /** Biến sẽ thật sự được dùng khi viết `{{name}}`. */

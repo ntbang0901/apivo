@@ -12,6 +12,8 @@ function kindsOf(body: ConsoleBody): Filter[] {
       return [body.level === 'error' || body.level === 'warn' ? body.level : 'log'];
     case 'warning':
       return ['warn'];
+    case 'query':
+      return [body.error ? 'error' : 'log'];
     case 'traffic':
       return body.error ? ['network', 'error'] : ['network'];
     default:
@@ -34,6 +36,8 @@ export function textOf({ body }: ConsoleEntry): string {
       return `${body.problem.name}: ${body.problem.message}`;
     case 'testFailed':
       return [body.test.name, body.test.message].filter(Boolean).join(': ');
+    case 'query':
+      return [body.dataset, body.sql, body.error ?? body.rows].join(' ');
     case 'traffic': {
       const last = body.hops.at(-1);
       return [

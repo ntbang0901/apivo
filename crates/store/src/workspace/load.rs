@@ -10,14 +10,14 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, Change, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, MOCKS, Manifest, Removed,
-    StoreError, Workspace,
+    COLLECTIONS, Change, DATASETS, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, MOCKS, Manifest,
+    Removed, StoreError, Workspace, comments,
     disk::{self, Loaded},
     link,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE},
 };
 use crate::{
-    CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc,
+    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc,
     WebSocketDoc,
 };
 
@@ -37,6 +37,7 @@ impl Workspace {
             entries: HashMap::new(),
             collections: vec![],
             environments: vec![],
+            datasets: vec![],
             mocks: vec![],
             unseen: Change::default(),
         };
@@ -85,6 +86,7 @@ impl Workspace {
             entries,
             collections: vec![id],
             environments: vec![],
+            datasets: vec![],
             mocks: vec![],
             unseen: Change::default(),
         };
@@ -106,6 +108,7 @@ impl Workspace {
         };
         let collections = scan.collections()?;
         let environments = scan.environments()?;
+        let datasets = scan.datasets()?;
         let mocks = scan.mocks()?;
         scan.globals()?;
         let mut entries = scan.entries;
@@ -132,6 +135,7 @@ impl Workspace {
             .collect();
         change.moved |= self.collections != collections
             || self.environments != environments
+            || self.datasets != datasets
             || self.mocks != mocks;
         change.added.sort();
         change.changed.sort();
@@ -139,6 +143,7 @@ impl Workspace {
         self.entries = entries;
         self.collections = collections;
         self.environments = environments;
+        self.datasets = datasets;
         self.mocks = mocks;
         self.unseen.add(&change);
         Ok(change)
@@ -243,6 +248,7 @@ impl Workspace {
                 }
             }
             None if kind == Kind::Environment => self.environments = ids,
+            None if kind == Kind::Dataset => self.datasets = ids,
             None if kind == Kind::Mock => self.mocks = ids,
             None => self.collections = ids,
         }
@@ -314,7 +320,9 @@ impl Scan<'_> {
         match kind {
             Kind::Collection | Kind::Folder => self.group(kind, home, parent),
             Kind::Mock => self.file(kind, &home.join(MOCK_FILE), parent),
-            Kind::Request | Kind::Environment | Kind::WebSocket => self.file(kind, home, parent),
+            Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket => {
+                self.file(kind, home, parent)
+            }
         }
     }
 
@@ -322,6 +330,15 @@ impl Scan<'_> {
         let mut found = vec![];
         for path in list(&self.root.join(ENVIRONMENTS))?.files {
             found.push(self.file(Kind::Environment, &path, None)?);
+        }
+        Ok(sorted(&self.entries, found))
+    }
+
+    /// Chỉ file nằm ngay trong `datasets/` là dataset; thư mục con chứa file dữ liệu.
+    fn datasets(&mut self) -> Result<Vec<String>, StoreError> {
+        let mut found = vec![];
+        for path in list(&self.root.join(DATASETS))?.files {
+            found.push(self.file(Kind::Dataset, &path, None)?);
         }
         Ok(sorted(&self.entries, found))
     }
@@ -383,6 +400,7 @@ impl Scan<'_> {
         entry.parent = parent.map(str::to_owned);
         entry.children = vec![];
         self.settle_examples(path, &mut entry.raw);
+        self.settle_parts(path, &mut entry.raw);
         entry.doc = entry.raw.clone();
         entry.revision.clone_from(&entry.file);
         entry.lost_origin = false;
@@ -408,6 +426,14 @@ impl Scan<'_> {
         self.examples.extend(example_ids(doc).map(str::to_owned));
     }
 
+    fn settle_parts(&self, path: &Path, doc: &mut Arc<Doc>) {
+        if let Doc::Dataset(_) = doc.as_ref()
+            && let Doc::Dataset(dataset) = Arc::make_mut(doc)
+        {
+            dataset.settle_ids(&relative(&self.root, path));
+        }
+    }
+
     fn id_from(&self, path: &Path) -> String {
         crate::id_from(&relative(&self.root, path))
     }
@@ -415,6 +441,40 @@ impl Scan<'_> {
 
 fn relative<'a>(root: &Path, path: &'a Path) -> Cow<'a, str> {
     path.strip_prefix(root).unwrap_or(path).to_string_lossy()
+}
+
+/// Đọc một file dataset không nằm trong `datasets/` của workspace nào.
+pub fn dataset_file(path: &Path) -> Result<DatasetDoc, StoreError> {
+    let text = fs::read_to_string(path).map_err(|source| StoreError::Io {
+        path: path.to_owned(),
+        source,
+    })?;
+    let mut doc = disk::dataset_in(&text).map_err(|problem| {
+        StoreError::Refused(match problem.line {
+            Some(line) => format!("dòng {line}: {}", problem.message),
+            None => problem.message,
+        })
+    })?;
+    // Mọi file YAML có tên đều đọc được thành dataset rỗng.
+    if doc.extra.get("kind").and_then(|kind| kind.as_str()) != Some("dataset") {
+        return Err(StoreError::Refused("không phải file dataset".into()));
+    }
+    if let Some(problem) = doc.name_clash() {
+        return Err(StoreError::Refused(problem));
+    }
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    doc.settle_ids(&name);
+    Ok(doc)
+}
+
+/// Ghi một file dataset đứng riêng. Tên file giữ nguyên, kể cả khi tên dataset đổi.
+pub fn write_dataset_file(path: &Path, id: &str, doc: &DatasetDoc) -> Result<(), StoreError> {
+    let doc = Doc::Dataset(Box::new(doc.clone()));
+    let mut text = disk::encode(id, 0, &doc)?;
+    if path.exists() {
+        text = comments::carry(&String::from_utf8_lossy(&disk::read(path)?), &text);
+    }
+    disk::write(path, &text)
 }
 
 /// ID của những ví dụ mà chính file này giữ.
@@ -496,6 +556,10 @@ fn empty(kind: Kind, name: String) -> Loaded {
             name,
             ..EnvironmentDoc::default()
         }),
+        Kind::Dataset => Doc::Dataset(Box::new(DatasetDoc {
+            name,
+            ..DatasetDoc::default()
+        })),
         Kind::WebSocket => Doc::WebSocket(Box::new(WebSocketDoc {
             name,
             ..WebSocketDoc::default()

@@ -128,7 +128,11 @@ fn level(entry: &Entry) -> Option<ParentLevel> {
             &doc.checks,
             &doc.settings,
         ),
-        Doc::Request(_) | Doc::Environment(_) | Doc::WebSocket(_) | Doc::Mock(_) => return None,
+        Doc::Request(_)
+        | Doc::Environment(_)
+        | Doc::Dataset(_)
+        | Doc::WebSocket(_)
+        | Doc::Mock(_) => return None,
     };
     Some(ParentLevel {
         id: entry.id.clone(),
@@ -183,7 +187,7 @@ fn scripts_of(doc: &Doc) -> Option<&Scripts> {
         Doc::Collection(doc) => Some(&doc.scripts),
         Doc::Folder(doc) => Some(&doc.scripts),
         Doc::Request(doc) => Some(&doc.scripts),
-        Doc::Environment(_) | Doc::Mock(_) => None,
+        Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => None,
         Doc::WebSocket(_) => None,
     }
 }

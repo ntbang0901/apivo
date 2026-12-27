@@ -8,6 +8,7 @@ mod body;
 mod broken;
 mod clock;
 mod completion;
+mod dataset;
 mod export;
 mod fail;
 mod interrupt;
@@ -129,6 +130,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::FromNewman { command, json } => translate::run(&command, json),
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
+            Command::Dataset { command, json } => Ok(dataset::command(command, json).await),
             Command::Mock {
                 command: MockCommand::Run(args),
             } => mock::run(*args).await,

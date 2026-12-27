@@ -113,8 +113,10 @@ async fn a_file_is_named_after_everything_in_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_mock_that_stays_behind_is_reported_only_when_everything_goes_out() {
+async fn what_a_backup_cannot_hold_is_reported_only_when_everything_goes_out() {
     let shop = shop().await;
+    let dataset = json!({ "kind": "dataset", "name": "Khách" });
+    let dataset = shop.bench.add(None, dataset).await;
     let from = json!({ "from": { "type": "collection", "id": shop.collection } });
     let mock = shop.bench.call("mock.make", from).await["mock"].clone();
     let draft = json!({ "id": mock, "draft": { "name": "chưa lưu" } });
@@ -124,17 +126,23 @@ async fn a_mock_that_stays_behind_is_reported_only_when_everything_goes_out() {
         let plan = shop.bench.call("export.plan", plan).await;
         assert_eq!(plan["unsaved"], json!([]), "{format}");
         let omissions = plan["omissions"].as_array().unwrap();
-        let of_mock: Vec<_> = omissions.iter().filter(|one| one["item"] == mock).collect();
-        assert_eq!(of_mock.len(), 1, "{format}: {plan}");
-        assert_ne!(of_mock[0]["name"], "", "{format}: {plan}");
-        assert_eq!(
-            of_mock[0]["note"],
-            json!({ "code": "itemNotWritten", "kind": "mock" })
-        );
+        for (item, kind) in [(&mock, "mock"), (&json!(dataset), "dataset")] {
+            let about: Vec<_> = omissions
+                .iter()
+                .filter(|one| one["item"] == *item)
+                .collect();
+            assert_eq!(about.len(), 1, "{format}: {plan}");
+            assert_ne!(about[0]["name"], "", "{format}: {plan}");
+            assert_eq!(
+                about[0]["note"],
+                json!({ "code": "itemNotWritten", "kind": kind })
+            );
+        }
     }
     let one = shop.bench.call("export.plan", postman(&[&shop.collection]));
     let omissions = one.await["omissions"].to_string();
     assert!(!omissions.contains(mock.as_str().unwrap()), "{omissions}");
+    assert!(!omissions.contains(&dataset), "{omissions}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
