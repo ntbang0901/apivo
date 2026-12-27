@@ -567,3 +567,14 @@ fn a_body_that_does_not_fit_does_not_lose_the_new_session() {
         assert!(place.read(jar).contains("\"s\""), "{jar}");
     }
 }
+
+#[test]
+fn the_old_way_of_encoding_urls_is_one_flag_away() {
+    let place = place();
+    let url = place.server.url("/json?q=a(b)*c%zz");
+    place.s1post(&["send", &url]).exits(0);
+    place.s1post(&["send", &url, "--url-rules", "old"]).exits(0);
+    let requests = place.server.requests();
+    let targets: Vec<_> = requests.iter().map(|one| one.target()).collect();
+    assert_eq!(targets, ["/json?q=a(b)*c%zz", "/json?q=a%28b%29%2Ac%25zz"]);
+}
