@@ -15,7 +15,7 @@ import { type Feature, itemKindOf } from '@/shell/registry';
 import { blankRequest, blankSettings } from '@/state/blank';
 import { docOf, useDoc } from '@/state/docs';
 import { equal } from '@/state/equal';
-import { useSends } from '@/state/send';
+import { onAnswer, useSends } from '@/state/send';
 import { activeItem } from '@/state/tabs';
 import { isItem } from '@/state/tree';
 import { NO_AUTH } from '../parts/authKinds';
@@ -24,6 +24,7 @@ import { useCommon } from '../parts/common';
 import { canFormat, format } from '../parts/formatting';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
+import { readBodyAhead } from '../response/body/reading';
 import { clearResponse } from '../response/clear';
 import { english as responseEnglish } from '../response/english';
 import { canRetest, retest } from '../response/retest';
@@ -46,6 +47,8 @@ import {
 import { startRequest } from './start';
 import { paletteReaders } from './typed';
 import { cancel, focusAddress, send, sendAndSave } from './UrlBar';
+
+onAnswer(readBodyAhead);
 
 const activeRequest = () => {
   const id = activeItem();

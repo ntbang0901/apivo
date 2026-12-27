@@ -15,7 +15,8 @@ export interface Look {
 
 const AUTO: Look = {};
 
-export const useLook = (id: string) => useMemory(`response look ${id}`, AUTO);
+export const lookKey = (id: string): string => `response look ${id}`;
+export const useLook = (id: string) => useMemory(lookKey(id), AUTO);
 
 export interface Expression {
   language: FilterLanguage;
@@ -35,7 +36,7 @@ export function useRecentFilters(id: string): [Expression[], (used: Expression) 
 
 type Tool = 'findOpen' | 'filterOpen';
 
-interface Tools {
+export interface Tools {
   findOpen: boolean;
   filterOpen: boolean;
   draft: string;
@@ -59,6 +60,7 @@ const NOTHING: Tools = {
 const useAll = create<Record<string, Tools>>(() => ({}));
 keepApart(useAll.getState, (all) => useAll.setState(all, true));
 
+export const toolsOf = (id: string): Tools => useAll.getState()[id] ?? NOTHING;
 export const useTools = (id: string): Tools => useAll((all) => all[id] ?? NOTHING);
 
 export function changeTools(id: string, change: Partial<Tools>): void {

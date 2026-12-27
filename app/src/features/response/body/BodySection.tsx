@@ -15,14 +15,15 @@ import styles from './BodySection.module.css';
 import { FilterBar } from './filter/FilterBar';
 import type { Shape } from './filter/shape';
 import { shapeOf } from './filter/shape';
-import { type FilterLanguage, guessLanguage } from './filter/suggest';
+import { guessLanguage } from './filter/suggest';
 import { parseMarkup } from './filter/xpath';
-import { firstMode, isEncoded, isJson, isText, modesFor } from './kinds';
+import { isEncoded, isJson, isText } from './kinds';
 import { LoadFailed } from './LoadFailed';
 import { Notices } from './Notices';
 import { BytesView } from './preview/BytesView';
 import { Preview } from './preview/Preview';
 import { useTableCheck, withoutIndent } from './preview/useTableCheck';
+import { baseOf, familyOf, readingOf, wantedOf } from './reading';
 import {
   changeTools,
   type Expression,
@@ -33,7 +34,7 @@ import {
   useTools,
 } from './state';
 import { TextView, useGoTo } from './text/TextView';
-import { loadBody, MOST_MARKUP, useBody, type Wanted } from './useBody';
+import { loadBody, MOST_MARKUP, useBody } from './useBody';
 import { useViewToggles } from './ViewBar';
 
 /** Lớn hơn thế này thì lọc theo từng nhịp gõ làm khựng, nên đợi người dùng bảo. */
@@ -85,46 +86,21 @@ function Shown({ id, report, response }: Props) {
   const goTo = useGoTo(view);
   const filterInput = useCalled(id, 'filterOpen');
 
-  const kind = look.kind ?? detected;
-  const isMarkup = kind === 'html' || kind === 'xml';
-  const modes = modesFor(kind, hasPreview);
-  // Lựa chọn cũ có thể thuộc về loại nội dung khác, còn bảng thì phải đọc xong body mới biết.
-  const mode =
-    look.mode && (modes.includes(look.mode) || isEncoded(look.mode)) ? look.mode : firstMode(kind);
+  const reading = readingOf({ look, tools, detected, hasPreview });
+  const { kind, isMarkup, modes, mode, language, filter } = reading;
   const views = useViewToggles(id);
-  const language: FilterLanguage = isMarkup
-    ? 'xpath'
-    : (tools.language ?? guessLanguage(tools.draft));
-  const filter =
-    tools.filter &&
-    !isEncoded(mode) &&
-    (isMarkup ? 'xpath' : 'json') === familyOf(tools.filter) &&
-    (isMarkup || isJson(kind))
-      ? tools.filter
-      : null;
-
+  const { kind: chosen, charset } = look;
   const base: ViewOf = useMemo(
-    () => ({
-      id: report.id,
-      contentType: contentTypeOf(response),
-      jsonFirst,
-      ...(look.kind ? { kind: look.kind } : {}),
-      ...(look.charset ? { charset: look.charset } : {}),
-    }),
-    [report.id, response, look.kind, look.charset, jsonFirst],
+    () =>
+      baseOf(
+        report.id,
+        response,
+        { ...(chosen ? { kind: chosen } : {}), ...(charset ? { charset } : {}) },
+        jsonFirst,
+      ),
+    [report.id, response, chosen, charset, jsonFirst],
   );
-  const wanted: Wanted = {
-    view: {
-      ...base,
-      ...(mode === 'pretty' ? { indent } : {}),
-      ...(mode === 'base64' ? { base64: true } : {}),
-      ...(filter && filter.language !== 'xpath'
-        ? { filter: { language: filter.language, text: filter.text } }
-        : {}),
-    },
-    xpath: filter?.language === 'xpath' ? filter.text : null,
-  };
-  const { body, problem, isLoading, retry } = useBody(wanted);
+  const { body, problem, isLoading, retry } = useBody(wantedOf(base, reading, indent));
   useEffect(() => {
     if (body) setDetected(body.info.detected);
   }, [body]);
@@ -220,11 +196,6 @@ function Shown({ id, report, response }: Props) {
     </div>
   );
 }
-
-const familyOf = ({ language }: Expression) => (language === 'xpath' ? 'xpath' : 'json');
-
-const contentTypeOf = ({ headers }: ResponseView) =>
-  headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value ?? '';
 
 /** Khóa để gợi ý luôn lấy từ cả body, không phải từ kết quả đang lọc. */
 async function readShape(view: ViewOf, isMarkup: boolean): Promise<Shape> {

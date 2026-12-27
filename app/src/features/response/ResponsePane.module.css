@@ -18,8 +18,10 @@
   container-type: inline-size;
 }
 
+/* Trả lời nhanh thì không mờ đi rồi sáng lại, trông như nháy. Bằng `BEFORE` trong `ui/delay.ts`. */
 .pane[aria-busy='true'] .content {
   opacity: 0.45;
+  transition-delay: 200ms;
 }
 
 .stop {
