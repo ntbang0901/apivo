@@ -67,6 +67,11 @@ impl State {
     ) -> Result<Option<Value>, String> {
         let mut inner = self.lock();
         let inner = &mut *inner;
+        // Phiên chỉ đọc cũng là phiên đang dùng.
+        inner.clock += 1;
+        if let Some(one) = inner.sessions.get_mut(session) {
+            one.used = inner.clock;
+        }
         let key = key.unwrap_or_default();
         let found = |inner: &Inner| {
             let session = inner.sessions.get(session);
@@ -104,6 +109,11 @@ impl State {
                 let (next, answer) = match method {
                     "set" => (given, None),
                     "increment" => {
+                        if !given.is_number() {
+                            return Err(format!(
+                                "pm.state.increment(\"{key}\"): số cộng thêm phải là một số"
+                            ));
+                        }
                         let next = sum(current.as_ref(), &given).ok_or_else(|| {
                             format!("pm.state.increment(\"{key}\"): giá trị đang có không phải số")
                         })?;
@@ -161,6 +171,7 @@ impl State {
     pub fn load(&self, sessions: Sessions) {
         let mut inner = self.lock();
         for (session, values) in sessions {
+            inner.clock += 1;
             for (key, value) in values {
                 // Giá trị quá cỡ chỉ có khi file lưu bị sửa tay.
                 let _ = inner.put(&session, &key, value);
@@ -183,7 +194,6 @@ impl Inner {
                 "pm.state quá {limit} MB nên không lưu được \"{key}\""
             ));
         }
-        self.clock += 1;
         self.version += 1;
         if !self.sessions.contains_key(session) && self.sessions.len() >= KEPT_SESSIONS {
             let oldest = self.sessions.iter().min_by_key(|(_, one)| one.used);
@@ -253,6 +263,16 @@ mod tests {
         let kept = state.snapshot();
         assert_eq!(kept.len(), KEPT_SESSIONS);
         assert!(!kept.contains_key("0") && kept.contains_key("1"));
+        // Phiên chỉ đọc vẫn là phiên đang dùng.
+        state.apply("1", "get", Some("k"), None).unwrap();
+        run_in(&state, "mới");
+        let kept = state.snapshot();
+        assert!(kept.contains_key("1") && !kept.contains_key("2"));
+    }
+
+    fn run_in(state: &State, session: &str) {
+        let written = state.apply(session, "set", Some("k"), Some(json!(1)));
+        written.unwrap();
     }
 
     #[test]
