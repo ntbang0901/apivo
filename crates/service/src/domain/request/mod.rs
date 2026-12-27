@@ -296,7 +296,10 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
             }
             PreviewView {
                 method: request.method.clone(),
-                url: vaulted.known(&request.url.to_string()).into_owned(),
+                // Địa chỉ này hiện ngay dưới bảng Params, nên cả biến bí mật cũng phải che.
+                url: redactor
+                    .known(&vaulted.known(&request.url.to_string()))
+                    .into_owned(),
                 headers: shown,
                 body: report::BodyPreview::of(&request.body, report::PREVIEW).without(&vaulted),
                 warnings,

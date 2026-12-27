@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {
   type KeyboardEvent,
+  type ReactNode,
   type Ref,
   useContext,
   useId,
@@ -51,6 +52,9 @@ interface Props {
   flaw?: Flaw | null | undefined;
   readOnly?: boolean;
   dim?: boolean;
+  /** Những đoạn được tô riêng ngoài biến, bấm vào giữa đoạn thì `onSpot`. */
+  spots?: readonly Spot[] | undefined;
+  onSpot?: ((spot: Spot) => void) | undefined;
   /** Gạch ngang chữ: ô thuộc một dòng không được gửi đi. */
   struck?: boolean | undefined;
   /** Che như ô mật khẩu, trừ tên các `{{biến}}`. */
@@ -65,7 +69,14 @@ interface Props {
   ref?: Ref<HTMLTextAreaElement | null>;
 }
 
+export interface Spot {
+  from: number;
+  to: number;
+  missing: boolean;
+}
+
 const MOST_ROWS = 8;
+const NO_SPOTS: readonly Spot[] = [];
 const NO_OFFERS: readonly Offer[] = [];
 
 /**
@@ -90,6 +101,8 @@ export function VariableField({
   readOnly = false,
   dim = false,
   struck = false,
+  spots = NO_SPOTS,
+  onSpot,
   masked = false,
   autoFocus = false,
   onEnter,
@@ -244,7 +257,14 @@ export function VariableField({
       onMouseLeave={leave}
     >
       <div ref={layer} className={styles.layer} aria-hidden>
-        <Marked text={value} variables={variables} caret={caret} mark={mark} masked={masked} />
+        <Marked
+          text={value}
+          variables={variables}
+          caret={caret}
+          mark={mark}
+          masked={masked}
+          spots={spots}
+        />
         {flaw && (
           <div className={styles.flaw}>
             {value.slice(0, flaw.from)}
@@ -301,6 +321,11 @@ export function VariableField({
           close();
           if (!field.current?.contains(relatedTarget)) hide();
         }}
+        onClick={({ currentTarget }) => {
+          const { selectionStart: at, selectionEnd } = currentTarget;
+          const spot = spots.find(({ from, to }) => from < at && at < to);
+          if (spot && at === selectionEnd) onSpot?.(spot);
+        }}
         onContextMenu={openMenu}
         onMouseMove={hover}
       />
@@ -339,11 +364,12 @@ interface MarkedProps {
   caret: number | null;
   mark: Ref<HTMLSpanElement>;
   masked: boolean;
+  spots: readonly Spot[];
 }
 
 const OPEN_NAME = /\{\{[^{}]*$/;
 
-function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
+function Marked({ text, variables, caret, mark, masked, spots }: MarkedProps) {
   const anchor = caret === null ? null : <span ref={mark} key="caret" />;
   const hide = (part: string, from: number, isTyped = false) => {
     if (!masked || !part) return part;
@@ -358,7 +384,11 @@ function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
       part.slice(end),
     ];
   };
-  const pieces = splitTemplate(text).flatMap(({ text: part, from, name }) => {
+  const parts = splitTemplate(text).flatMap((piece) =>
+    piece.name === undefined ? cutAt(piece.text, piece.from, spots) : [{ ...piece }],
+  );
+  const pieces = parts.flatMap((piece: Piece) => {
+    const { text: part, from, name, spot, continued } = piece;
     if (name !== undefined) {
       const inside = caret !== null && caret > from && caret < from + part.length;
       return [
@@ -373,9 +403,19 @@ function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
         inside ? anchor : null,
       ];
     }
-    if (caret === null || caret < from || caret > from + part.length) return hide(part, from);
-    const before = part.slice(0, caret - from);
-    return [hide(before, from, true), anchor, hide(part.slice(caret - from), caret)];
+    // Con trỏ ở chỗ cắt thì đã thuộc đoạn đứng trước.
+    const start = continued ? from + 1 : from;
+    let shown: (ReactNode | null)[] = [hide(part, from)].flat();
+    if (caret !== null && caret >= start && caret <= from + part.length) {
+      const before = part.slice(0, caret - from);
+      shown = [hide(before, from, true), anchor, hide(part.slice(caret - from), caret)].flat();
+    }
+    if (!spot) return shown;
+    return (
+      <span key={`spot ${from}`} className={clsx(marks.variable, marks[spot])}>
+        {shown}
+      </span>
+    );
   });
   return (
     <>
@@ -384,4 +424,34 @@ function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
       {text.endsWith('\n') && ' '}
     </>
   );
+}
+
+interface Piece {
+  text: string;
+  from: number;
+  name?: string;
+  spot?: 'known' | 'unknown';
+  /** Cắt ra từ giữa một đoạn chữ. */
+  continued?: boolean;
+}
+
+/** Cắt một đoạn chữ thường ở hai đầu của các chỗ tô riêng. */
+function cutAt(text: string, from: number, spots: readonly Spot[]): Piece[] {
+  const end = from + text.length;
+  const inside = spots.filter((spot) => spot.from >= from && spot.to <= end);
+  if (!inside.length) return [{ text, from }];
+  const pieces: Piece[] = [];
+  let at = from;
+  const push = (to: number, spot?: Piece['spot']) => {
+    if (to <= at) return;
+    const piece = { text: text.slice(at - from, to - from), from: at, continued: at > from };
+    pieces.push(spot ? { ...piece, spot } : piece);
+    at = to;
+  };
+  for (const spot of inside) {
+    push(spot.from);
+    push(spot.to, spot.missing ? 'unknown' : 'known');
+  }
+  push(end);
+  return pieces;
 }

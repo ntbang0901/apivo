@@ -306,6 +306,25 @@ async fn a_typed_header_that_the_auth_replaces_is_pointed_out() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_address_shown_before_sending_hides_secret_values() {
+    let bench = Bench::new().await;
+    let shop = shop(
+        &bench,
+        json!({ "variables": [{ "name": "khoa", "secret": true }, { "name": "trang", "value": "7" }] }),
+    )
+    .await;
+    let set = json!({ "scope": shop, "name": "khoa", "value": "kín & chuoi-rat-kin", "secret": true });
+    bench.call("variables.set", set).await;
+    let doc = draft("https://a.test/don/{{khoa}}?key={{khoa}}&page={{trang}}", json!({}));
+    let view = bench
+        .call("request.preview", json!({ "doc": doc, "parent": shop }))
+        .await;
+    let url = view["url"].as_str().unwrap();
+    assert!(url.contains("page=7"), "{url}");
+    assert!(!url.contains("chuoi-rat-kin"), "{url}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn headers_that_hold_a_secret_are_marked() {
     let headers = json!([
         ["Set-Cookie", "phien=abc"],

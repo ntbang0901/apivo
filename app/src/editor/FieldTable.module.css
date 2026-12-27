@@ -7,3 +7,11 @@
   background: transparent;
   color: var(--text-2);
 }
+
+/* Ô giá trị phải co lại để chừa chỗ, không thì lời nhắc bị đẩy ra ngoài bảng. */
+.missing {
+  display: flex;
+  flex: none;
+  padding-right: 6px;
+  color: var(--warn);
+}

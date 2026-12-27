@@ -2,9 +2,9 @@
   display: grid;
   flex: 1;
   align-content: start;
-  gap: 18px;
+  gap: 10px;
   min-height: 0;
-  padding: 12px;
+  padding: 2px 12px 12px;
   overflow: auto;
 }
 
@@ -13,4 +13,26 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
+}
+
+.sendsTo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.sendsTo span {
+  flex: none;
+}
+
+.sendsTo code {
+  overflow: hidden;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

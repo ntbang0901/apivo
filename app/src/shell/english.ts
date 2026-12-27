@@ -20,7 +20,7 @@ export const english: Dictionary = {
   'Giữ thành mục chưa lưu': 'Keep as an unsaved item',
   'Đã giữ lại thành mục chưa lưu': 'Kept as an unsaved item',
   'Hiện cả giá trị bí mật': 'Show secret values too',
-  'Biến trong đường dẫn': 'Path variables',
+  'Biến trong đường dẫn': 'Path Variables',
   'Các body đã đặt tên': 'Saved bodies',
   'Request gốc': 'Linked request',
   'Tin đang soạn': 'Current message',

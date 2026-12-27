@@ -1,7 +1,9 @@
+import { CircleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Field, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { blankField } from '@/state/blank';
+import { Tooltip } from '@/ui/Tooltip';
 import { fieldsAsText, rowsFromPaste } from './bulk';
 import styles from './FieldTable.module.css';
 import type { Flaw } from './flaws';
@@ -40,6 +42,8 @@ export interface RowFlaws {
   value: Flaw | null;
   /** Cả dòng không được gửi đi, dù đang bật. */
   unsent?: boolean;
+  /** Lời nhắc cạnh ô giá trị, khi ô không có chữ nào để khoanh. */
+  missing?: string | undefined;
 }
 
 const COLUMNS = () => [t('Tên§cột'), t('Giá trị'), t('Mô tả')];
@@ -141,6 +145,15 @@ function Rows({
                 multiline={multiline}
                 dim={dim}
               />
+              {flaws?.missing && (
+                <Tooltip content={flaws.missing}>
+                  {/* biome-ignore lint/a11y/noNoninteractiveTabindex: để lời nhắc đọc được bằng bàn phím */}
+                  <span tabIndex={0} className={styles.missing}>
+                    <CircleAlert size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
+                    <span className="sr-only">{flaws.missing}</span>
+                  </span>
+                </Tooltip>
+              )}
             </Cell>
             <Cell>
               <PlacedInput
