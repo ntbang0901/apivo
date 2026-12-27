@@ -1,3 +1,4 @@
+import { UpdateLines } from '@/features/updates/UpdateLines';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
 import { Block } from '../Line';
@@ -23,6 +24,7 @@ export function AboutPage() {
           <dd>{SYSTEMS[app.platform] ?? app.platform}</dd>
         </dl>
       </Block>
+      <UpdateLines />
     </>
   );
 }
