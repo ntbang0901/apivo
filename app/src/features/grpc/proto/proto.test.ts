@@ -57,6 +57,40 @@ describe('soát message theo kiểu của method', () => {
     expect(marked('{"card": null, "cash": "b"}')).toEqual([]);
   });
 
+  it('chỉ ra số vượt tầm, số lẻ, khóa map, byte và null mà lúc gọi sẽ bị từ chối', () => {
+    const order = { name: 'shop.v1.Order', comment: '' };
+    const scalar = (type: string) => ({ kind: 'scalar' as const, type });
+    const fields = [
+      fieldShape('count', scalar('int32')),
+      fieldShape('big', scalar('uint64')),
+      fieldShape('notes', scalar('string'), { mapKey: 'int32' }),
+      fieldShape('flags', scalar('string'), { mapKey: 'bool' }),
+      fieldShape('tags', scalar('string'), { repeated: true }),
+      fieldShape('stamp', scalar('bytes')),
+    ];
+    const shape = { ...orderShape, messages: [{ ...order, fields }] };
+    const marked = (doc: string) =>
+      protoFlaws(stateOf(doc), shape).map((flaw) => [doc.slice(flaw.from, flaw.to), flaw.message]);
+    expect(
+      marked(
+        '{"count": 3000000000, "big": "-1", "notes": {"a": "x"}, "tags": [null], "stamp": [1, 300]}',
+      ),
+    ).toEqual([
+      ['3000000000', '3000000000 vượt quá tầm của int32'],
+      ['"-1"', '-1 vượt quá tầm của uint64'],
+      ['"a"', 'Khóa “a” không phải int32'],
+      ['null', 'Trong danh sách và map không để null được'],
+      ['300', 'Mỗi byte là một số từ 0 tới 255'],
+    ]);
+    expect(marked('{"count": 1.5, "flags": {"co": "x"}}')).toEqual([
+      ['1.5', 'Cần số nguyên (int32)'],
+      ['"co"', 'Khóa “co” không phải bool'],
+    ]);
+    const fine =
+      '{"count": "2.0", "big": "18446744073709551615", "notes": {"-3": "x", "{{k}}": "y"}, "flags": {"true": "a"}, "stamp": [0, 255, {{b}}]}';
+    expect(marked(fine)).toEqual([]);
+  });
+
   it('chỗ có biến thì chưa biết được nên không gạch', () => {
     const doc = '{"order_id": "{{id}}", "state": "{{s}}", "paid": {{paid}}}';
     expect(flawsOf(doc)).toEqual([]);

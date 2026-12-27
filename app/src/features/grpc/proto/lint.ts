@@ -4,6 +4,7 @@ import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 import type { GrpcShape } from '@/engine/api';
 import { t } from '@/i18n';
+import { integerFlaw, isByte, keyFlaw } from './range';
 import {
   enumNamed,
   type Form,
@@ -42,14 +43,15 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
     if (node.name === 'Null' || textOf(state, node).startsWith('{{')) return;
     if (slot.list) {
       if (node.name !== 'Array') mark(node, t('Trường này là danh sách, cần [ ]'));
-      else for (const child of childrenOf(node)) check(child, { ...slot, list: false });
+      else for (const child of childrenOf(node)) checkItem(child, { ...slot, list: false });
       return;
     }
     if (slot.map) {
       if (node.name !== 'Object') mark(node, t('Trường này là map, cần { }'));
       for (const property of node.getChildren('Property')) {
+        checkKey(property, slot.field?.mapKey ?? 'string');
         const value = childrenOf(property)[0];
-        if (value) check(value, { ...slot, map: false });
+        if (value) checkItem(value, { ...slot, map: false });
       }
       return;
     }
@@ -58,10 +60,34 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
     else if (form === 'enum') checkEnum(node, slot.value.type);
     else checkScalar(node, form, slot.value.type);
   };
+  /** `null` đứng một mình là "để mặc định", còn trong danh sách và map thì không đọc được. */
+  const checkItem = (node: SyntaxNode, slot: Slot): void => {
+    const takesNull =
+      slot.value.type === 'google.protobuf.Value' ||
+      slot.value.type === 'google.protobuf.NullValue';
+    if (node.name === 'Null' && !takesNull) {
+      mark(node, t('Trong danh sách và map không để null được'));
+    } else check(node, slot);
+  };
+  const checkKey = (property: SyntaxNode, type: string): void => {
+    const label = property.getChild('PropertyName');
+    const key = nameOfProperty(state, property);
+    const flaw = label && !key.includes('{{') ? keyFlaw(key, type) : null;
+    if (label && flaw) mark(label, flaw);
+  };
   const checkScalar = (node: SyntaxNode, form: Form, type: string) => {
-    const raw = node.name === 'String' ? textOf(state, node) : '';
+    const raw = textOf(state, node);
     if (raw.includes('{{')) return;
-    if (!fits(node, form, unquote(raw))) mark(node, expected(form, type));
+    const text = node.name === 'String' ? unquote(raw) : raw;
+    if (!fits(node, form, text)) return mark(node, expected(form, type));
+    const flaw = form === 'number' ? integerFlaw(text, type) : null;
+    if (flaw) mark(node, flaw);
+    if (form !== 'bytes' || node.name !== 'Array') return;
+    for (const one of childrenOf(node)) {
+      const byte = textOf(state, one);
+      const isNumber = one.name === 'Number' && isByte(byte);
+      if (!isNumber && !byte.includes('{{')) mark(one, t('Mỗi byte là một số từ 0 tới 255'));
+    }
   };
   const checkEnum = (node: SyntaxNode, name: string): void => {
     if (node.name === 'Number') return;
@@ -133,7 +159,7 @@ function fits(node: SyntaxNode, form: Form, text: string): boolean {
       return (
         node.name === 'Number' ||
         (node.name === 'String' && text.trim() !== '' && !Number.isNaN(Number(text))) ||
-        ['NaN', 'Infinity', '-Infinity'].includes(text)
+        (node.name === 'String' && ['NaN', 'Infinity', '-Infinity'].includes(text))
       );
     case 'array':
       return node.name === 'Array';

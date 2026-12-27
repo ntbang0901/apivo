@@ -173,4 +173,9 @@ export const english: Dictionary = {
     "Name {name} can only use unaccented letters, digits and - _ . so the call can't be made yet.",
   'Tên metadata chỉ được gồm chữ không dấu, số và - _ .':
     'Metadata names can only use unaccented letters, digits and - _ .',
+  'Cần số nguyên ({type})': 'Needs a whole number ({type})',
+  '{value} vượt quá tầm của {type}': '{value} is out of range for {type}',
+  'Khóa “{key}” không phải {type}': 'Key “{key}” is not {type}',
+  'Trong danh sách và map không để null được': "null can't be used inside a list or map",
+  'Mỗi byte là một số từ 0 tới 255': 'Each byte is a number from 0 to 255',
 };
