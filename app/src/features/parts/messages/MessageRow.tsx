@@ -41,7 +41,7 @@ export function RowContent({ row, tags }: Props) {
       {tags(row.tags)}
       <span className={styles.preview}>{row.preview}</span>
       {row.state && <span className={styles.state}>{row.state}</span>}
-      <span className={styles.size}>{formatBytes(row.size)}</span>
+      {row.side !== 'other' && <span className={styles.size}>{formatBytes(row.size)}</span>}
     </>
   );
 }
