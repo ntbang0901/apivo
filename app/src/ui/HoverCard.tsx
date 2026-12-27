@@ -41,7 +41,9 @@ export function HoverCard({ label, children, content }: Props) {
           setOpen(true);
           return;
         }
-        if (!next && isHeld.current && reason === 'trigger-hover') return;
+        // Đang đi phím trong thẻ mà chuột lướt qua nút thì đóng thẻ là mất chỗ con trỏ đang đứng.
+        const isInUse = isHeld.current || popup.current?.querySelector(':focus-visible') != null;
+        if (!next && isInUse && reason === 'trigger-hover') return;
         isQuiet.current = reason === 'escape-key';
         if (next) setOpen(true);
         else hide();

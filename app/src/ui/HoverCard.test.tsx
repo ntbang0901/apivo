@@ -89,3 +89,18 @@ test('Enter từ bàn phím đưa con trỏ vào trong thẻ, Esc về lại nú
   await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(trigger);
 });
+
+test('đang đi phím trong thẻ thì chuột lướt qua nút không đóng thẻ', async () => {
+  const user = userEvent.setup();
+  card();
+  const trigger = screen.getByRole('button', { name: '200' });
+  await user.tab();
+  await screen.findByRole('dialog');
+  await user.tab();
+  const inside = screen.getByRole('button', { name: 'Làm' });
+  await expect.poll(() => document.activeElement).toBe(inside);
+  await user.hover(trigger);
+  await user.unhover(trigger);
+  await new Promise((done) => setTimeout(done, 400));
+  expect(inside).toHaveFocus();
+});
