@@ -8,6 +8,35 @@ pub struct Epoch {
     pub seq: i64,
 }
 
+/// Một bản cũ của phần tử, mới nhất đứng trước.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Version {
+    pub seq: i64,
+    /// Mili giây từ 1970.
+    pub at: i64,
+    /// Trống khi người xem không được biết.
+    pub by: String,
+    pub deleted: bool,
+    /// Sai khi bản này chỉ đổi chỗ đứng.
+    pub content_changed: bool,
+}
+
+/// Câu trả lời của `GET /changes`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Feed {
+    /// Chỉ chép lại ở lần hỏi sau.
+    pub tag: String,
+    pub workspaces: Vec<Head>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Head {
+    pub id: String,
+    /// Số lớn nhất của phần tử hay câu hỏi mà người hỏi thấy được.
+    pub seq: i64,
+}
+
 /// Máy khách và server còn hiểu giống nhau tới số thứ tự nào. Hai bên cùng một lịch sử thì là
 /// `i64::MAX`.
 pub fn shared_until(ours: &[Epoch], theirs: &[Epoch]) -> i64 {
