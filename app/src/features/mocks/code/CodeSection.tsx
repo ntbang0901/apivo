@@ -56,6 +56,8 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
     const at = now.state.doc.line(Math.min(Math.max(line.line, 1), now.state.doc.lines));
     now.dispatch({ selection: { anchor: at.from, head: at.to }, scrollIntoView: true });
     now.focus();
+    // Chỉ tới một lần: quay lại mục này không nhảy về chỗ cũ.
+    useMocks.setState({ line: null });
   }, [line]);
 
   const insert = (code: string) => {

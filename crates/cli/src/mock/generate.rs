@@ -234,6 +234,10 @@ fn put_here(
             doc.collection = Some(from.source.clone()).filter(|source| space.get(source).is_ok());
             doc.from = Some(from);
             apply_made(&mut doc, made);
+            // Mock cũ trả lời bằng ví dụ thì kịch bản nào cũng cần code.
+            for scenario in &mut doc.scenarios {
+                scenario.code.get_or_insert_with(|| made.main.clone());
+            }
             save(space, &id, doc)?;
             id
         }

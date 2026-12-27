@@ -135,14 +135,21 @@ impl ForRun {
 
 /// Bắt đầu nghe và trả lời cho tới khi bị dừng.
 pub async fn run(args: MockRunArgs) -> Result<u8> {
-    let loose = loose::detect(Path::new(&args.mock));
+    // Chỉ tới một file code của mock thì chạy cả mock đó.
+    let mut typed = Path::new(&args.mock);
+    if typed.extension().is_some_and(|end| end == "js")
+        && let Some(folder) = typed.parent().filter(|dir| dir.join("mock.yaml").is_file())
+    {
+        typed = folder;
+    }
+    let loose = loose::detect(typed);
     let (root, mock, loose) = match loose {
         Some(mut loose) => {
             let mock = loose.load()?;
             (loose.root().to_owned(), mock, Some(loose))
         }
         None => {
-            let (root, mock) = locate(&args.mock)?;
+            let (root, mock) = locate(&typed.to_string_lossy())?;
             (root, mock, None)
         }
     };

@@ -12,9 +12,11 @@ import { useVersion } from '../useVersion';
  */
 export function useSync(id: string, doc: MockDoc) {
   const [found, setFound] = useState<SyncState | null>(null);
-  const version = useVersion('itemsChanged', 'resync');
+  const changes = useVersion('itemsChanged', 'resync');
   const isDirty = useDocs(({ docs }) => docs[id]?.dirty ?? false);
   const from = doc.answers === 'code' && doc.from?.sync ? doc.from.ref : undefined;
+  // File hay link chỉ đọc lại khi mở trang, kẻo mỗi lần lưu ở đâu đó lại tải link một lần.
+  const version = doc.from?.kind === 'collection' ? changes : 0;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là nguồn có thể đã đổi
   useEffect(() => {

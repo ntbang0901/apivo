@@ -29,8 +29,8 @@ export const useMocks = create<{
   renaming: string | null;
   /** File code đang mở của mỗi mock. */
   files: Record<string, string>;
-  /** Dòng cần đưa mắt tới trong khung code. `asked` đổi mỗi lần, để tới lại đúng dòng cũ. */
-  line: { mock: string; line: number; asked: number } | null;
+  /** Dòng cần đưa mắt tới trong khung code, bỏ đi khi đã tới. */
+  line: { mock: string; line: number } | null;
   /** Lần chạy đã qua đang được xem state. */
   stateRuns: Record<string, number>;
 }>(() => ({
@@ -74,7 +74,7 @@ export function look(mock: string, some: Partial<Looking>): void {
 export function showCode(mock: string, file: string, line?: number): void {
   useMocks.setState((state) => ({
     files: { ...state.files, [mock]: file },
-    line: line ? { mock, line, asked: (state.line?.asked ?? 0) + 1 } : state.line,
+    line: line ? { mock, line } : state.line,
   }));
   showSection(mock, 'code');
 }

@@ -64,8 +64,11 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
     if (!sure) return;
     await attempt(t('Chưa xóa được'), async () => {
       await call('mock.clearState', { mock: id });
-      const shown = useMocks.getState().looking[id]?.run ?? running?.run;
-      if (andLog && shown) await call('mock.clear', { run: shown });
+      if (!andLog) return;
+      // Lần chạy mà mục Log đang hiện: đang chọn, đang chạy, hoặc gần nhất.
+      const chosen = useMocks.getState().looking[id]?.run ?? running?.run;
+      const shown = chosen ?? (await call('mock.runs', { mock: id }))[0]?.id;
+      if (shown !== undefined) await call('mock.clear', { run: shown });
     });
   };
 
