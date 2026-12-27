@@ -6,14 +6,17 @@ use std::{
     time::Duration,
 };
 
-use s1post_server::testing::{Person, TestServer, WORKSPACE};
+use s1post_server::{
+    config::TlsMode,
+    testing::{Person, TestServer, WORKSPACE},
+};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::support::{
     Bench,
     cutting_proxy::{CuttingProxy, Way},
-    heard, request,
+    heard, request, secure,
 };
 
 fn link(server: &TestServer) -> String {
@@ -451,6 +454,51 @@ async fn the_server_is_reached_through_the_proxy_set_in_the_app() {
         !asked.is_empty() && asked.iter().all(|to| *to == server.address.to_string()),
         "{asked:?}"
     );
+}
+
+/// Server dùng chứng chỉ do CA của công ty ký: thêm CA vào cài đặt là tin được, không phải so vân
+/// tay và không ghim.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_company_certificate_authority_set_in_the_app_is_enough() {
+    let dir = tempfile::tempdir().unwrap();
+    let pki = secure::company(dir.path());
+    let server = TestServer::start_with(
+        |config| {
+            config.tls = TlsMode::Files;
+            config.certificate = Some(pki.certificate.clone());
+            config.key = Some(pki.key.clone());
+        },
+        false,
+    )
+    .await;
+    let an = Bench::new().await;
+    let address = format!("https://{}", server.address);
+    let peeked = an.call("remote.peek", json!({ "text": address })).await;
+    assert_eq!(peeked["unconfirmed"], true, "{peeked}");
+
+    let mut settings = an.call("settings.get", json!({})).await;
+    settings["caFiles"] = json!([pki.ca]);
+    an.call("settings.set", json!({ "settings": settings }))
+        .await;
+    let peeked = an.call("remote.peek", json!({ "text": address })).await;
+    assert_eq!(
+        (&peeked["unconfirmed"], &peeked["pin"]),
+        (&json!(false), &Value::Null),
+        "{peeked}"
+    );
+    let who = &server.owner;
+    let signed = an
+        .call(
+            "remote.signIn",
+            json!({ "address": peeked["address"], "pin": null, "login": who.login,
+                    "password": who.password, "stay": true }),
+        )
+        .await;
+    shop(&an).await;
+    let state = an
+        .call("sync.connect", json!({ "server": signed["id"] }))
+        .await;
+    assert_eq!(state["phase"], "idle", "{state}");
 }
 
 /// Mạng cắt kết nối giữ lâu: hỏi từng lượt ngắn mà vẫn nhận được, không cần bấm gì.
