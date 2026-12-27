@@ -1,5 +1,5 @@
 kind: request
-id: xem-mot-cai
+id: get-one
 name: Xem một cái
 order: 2000
 method: GET
