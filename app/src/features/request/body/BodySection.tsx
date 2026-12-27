@@ -1,4 +1,4 @@
-import type { BodyDoc } from '@/engine/api';
+import type { BodyDoc, BodyKind, Field } from '@/engine/api';
 import { FormatButton } from '@/features/parts/formatting/FormatButton';
 import { t } from '@/i18n';
 import { editDoc, useDoc } from '@/state/docs';
@@ -25,7 +25,15 @@ export function BodySection({ id }: { id: string }) {
   return (
     <div className={sections.fill}>
       <div className={styles.bar}>
-        <KindRadios kind={body.type} onChange={(type) => change({ type })} />
+        <KindRadios
+          kind={body.type}
+          onChange={(type) =>
+            editDoc<'request'>(id, (now) => ({
+              body: { ...now.body, type },
+              headers: retyped(now.headers, now.body.type, type),
+            }))
+          }
+        />
         <span className={styles.tools}>
           {formatKindOf(body) && <FormatButton id={id} disabled={!body.text.trim()} />}
           <SavedBodies id={id} />
@@ -36,6 +44,29 @@ export function BodySection({ id }: { id: string }) {
       <BodyContent id={id} body={body} change={change} variables={variables} />
       <RawOffer id={id} />
     </div>
+  );
+}
+
+const RAW_TYPES: Partial<Record<BodyKind, string>> = {
+  json: 'application/json',
+  xml: 'application/xml',
+  text: 'text/plain',
+  html: 'text/html',
+  javascript: 'application/javascript',
+};
+
+/**
+ * `Content-Type` gõ tay đang ghi một kiểu raw thì đổi theo ngôn ngữ mới, không thì server nhận sai
+ * kiểu. Kiểu riêng người dùng tự viết thì giữ.
+ */
+function retyped(headers: Field[], from: BodyKind, to: BodyKind): Field[] {
+  const next = RAW_TYPES[to];
+  if (!RAW_TYPES[from] || !next) return headers;
+  const written = Object.values(RAW_TYPES);
+  return headers.map((header) =>
+    header.name.trim().toLowerCase() === 'content-type' && written.includes(header.value ?? '')
+      ? { ...header, value: next }
+      : header,
   );
 }
 

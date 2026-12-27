@@ -93,6 +93,27 @@ describe('kiểu body', () => {
     expect(kind()).toBe('xml');
   });
 
+  it('đổi ngôn ngữ raw thì Content-Type gõ tay theo kiểu cũ đổi theo, kiểu riêng thì giữ', async () => {
+    const user = userEvent.setup();
+    open({ type: 'json', text: '<a/>' });
+    const row = (name: string, value: string) => ({ name, value, description: '', enabled: true });
+    act(() =>
+      editDoc<'request'>('add', {
+        headers: [
+          row('content-type', 'application/json'),
+          row('Content-Type', 'application/vnd+json'),
+        ],
+      }),
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Ngôn ngữ raw' }));
+    await user.click(await screen.findByRole('option', { name: 'XML' }));
+    const doc = docOf('add')?.doc;
+    expect(doc?.kind === 'request' && doc.headers.map((header) => header.value)).toEqual([
+      'application/xml',
+      'application/vnd+json',
+    ]);
+  });
+
   it('đi bằng mũi tên qua các kiểu', async () => {
     const user = userEvent.setup();
     open({ type: 'none' });
