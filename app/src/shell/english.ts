@@ -2,6 +2,8 @@ import type { Dictionary } from '@/i18n';
 
 /** Chữ của tab, bố cục cửa sổ và những hộp thoại khi lưu, khi đóng. */
 export const english: Dictionary = {
+  'Mục§thanh bên': 'Items',
+  'Chiều cao mục thanh bên': 'Sidebar section height',
   'Tìm§thanh tiêu đề': 'Search',
   'Công cụ': 'Tools',
   'Biến toàn cục§thanh dưới': 'Globals',

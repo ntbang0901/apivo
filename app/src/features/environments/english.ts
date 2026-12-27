@@ -23,7 +23,6 @@ export const english: Dictionary = {
   'Mở biến toàn cục': 'Open global variables',
   'Không có môi trường': 'No environment',
   'Môi trường: {name}': 'Environment: {name}',
-  'Lọc theo tên': 'Filter by name',
   'Chưa có môi trường': 'No environments yet',
   'Tạo môi trường': 'Create environment',
   'Mỗi môi trường giữ một bộ giá trị, ví dụ địa chỉ server khi thử và khi chạy thật.':

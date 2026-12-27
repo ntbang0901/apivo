@@ -1,6 +1,8 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Đánh dấu sao cho {name}': 'Star {name}',
+  'Ẩn hiện mục': 'Show and hide sections',
   'Hiện phần tử đang mở trong cây': 'Show the open item in the tree',
   'Tên folder': 'Folder name',
   'Các mục của collection': 'Collection sections',

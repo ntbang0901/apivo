@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  '{count} đang chạy': '{count} running',
   'Địa chỉ§nhiều': 'Addresses',
   'Kịch bản§nhiều': 'Scenarios',
   'Dựng mock từ mọi lần gửi cùng ngày': 'Build a mock from all sends of that day',

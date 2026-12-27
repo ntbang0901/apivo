@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { blankCollection, blankEnvironment, blankRequest } from '../../src/state/blank';
-import { expect, test } from './app';
+import { expect, openSection, test } from './app';
 import { fillSample } from './sample';
 
 test('biến bí mật dùng được khi gửi nhưng không nằm trong file nào của workspace', async ({
@@ -11,7 +11,7 @@ test('biến bí mật dùng được khi gửi nhưng không nằm trong file n
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await openSection(page, 'Môi trường');
   await page.getByRole('button', { name: 'Dùng Máy tôi' }).click();
   await page.getByRole('button', { name: 'Máy tôi', exact: true }).first().dblclick();
 
@@ -24,7 +24,6 @@ test('biến bí mật dùng được khi gửi nhưng không nằm trong file n
   await page.keyboard.press('Meta+s');
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Collections' }).click();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
   await page

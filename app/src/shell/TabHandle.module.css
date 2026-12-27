@@ -18,14 +18,7 @@
 }
 
 /* Tab hẹp: tên mờ dần ở mép thay vì ba chấm, để còn đọc được thêm vài chữ. */
-:global([data-tab][data-narrow]) {
-  justify-content: flex-start;
-  padding: 0 0 0 7px;
-}
-
 :global([data-tab][data-narrow]) .label {
-  flex: 1;
-  margin-right: 17px;
   mask-image: linear-gradient(90deg, #000 55%, transparent);
 }
 

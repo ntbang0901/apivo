@@ -1,33 +1,47 @@
 import clsx from 'clsx';
 import { Play, Plus, Server, Square, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { TreeNode } from '@/engine/api';
 import { rename } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { useSettings } from '@/state/settings';
+import { useSidebarQuery } from '@/state/sidebarQuery';
 import { openItem, useTabs } from '@/state/tabs';
 import { nameOf, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { ContextMenu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { RenameInput } from '@/ui/RenameInput';
-import { SearchField } from '@/ui/TextField';
 import styles from './MocksView.module.css';
 import { menuFor } from './menu';
 import { newMock } from './NewMock';
 import { refresh, startMock, stopMock, useMocks, useRunningMock } from './state';
 
-/** Quá chừng này mới cần ô tìm. */
-const MANY = 10;
-
 const open = (id: string, preview = false) =>
   openItem(id, { preview: preview && useSettings.getState().previewTabs });
 
+export const useMockMatches = (query: string): number =>
+  useTree(
+    ({ mocks, nodes }) => mocks.filter((id) => score(query, nodes[id]?.name ?? '') > 0).length,
+  );
+
+/** Đầu mục đang gập vẫn cho biết có mock nào đang chạy. */
+export function RunningNote() {
+  const count = useMocks((state) => state.running.length);
+  if (!count) return null;
+  return (
+    <>
+      <span className={styles.live} aria-hidden />
+      {t('{count} đang chạy', { count })}
+    </>
+  );
+}
+
 export function MocksView() {
   const { collections, mocks, nodes } = useTree();
-  const [query, setQuery] = useState('');
+  const query = useSidebarQuery((state) => state.query);
   // Mock chạy từ terminal ngay trong app thì cửa sổ không hề mất rồi lấy lại tiêu điểm.
   useEffect(() => void refresh(), []);
   const shown = mocks
@@ -39,11 +53,6 @@ export function MocksView() {
       title={t('Mock')}
       actions={
         <IconButton label={t('Mock mới')} icon={Plus} size="sm" onClick={() => void newMock()} />
-      }
-      filter={
-        mocks.length > MANY && (
-          <SearchField label={t('Lọc theo tên')} value={query} onChange={setQuery} />
-        )
       }
     >
       <ContextMenu

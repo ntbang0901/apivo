@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { recall, remember, useMemory } from '@/state/memory';
 import { type TabData, useTabs } from '@/state/tabs';
 import { isFocusing, leaveFocusMode } from './layout';
+import { isSection, openSection } from './openSections';
 import { contributions } from './registry';
 
 export type Area = 'sidebar' | 'drawer' | 'sidePanel';
@@ -62,6 +63,13 @@ export function useSidePanel(): ReturnType<typeof useArea> {
 }
 
 export function showArea(area: Area, id: string | null): void {
+  // Đi tới một mục gập là muốn thấy bên trong nó.
+  if (area === 'sidebar' && id !== null && isSection(id)) openSection(id);
+  setArea(area, id);
+}
+
+/** Như `showArea`, nhưng không đụng tới mục nào đang gập trong thanh bên. */
+export function setArea(area: Area, id: string | null): void {
   // Đang tập trung thì không khung nào hiện ra được.
   if (id !== null) leaveFocusMode();
   if (area !== 'drawer' && isFloating(area)) {
@@ -94,7 +102,8 @@ export function toggleArea(area: Area): void {
   }[area]();
   const last = wanted(area) ?? recall<string | null>(`last ${area}`, null);
   const next = known.find(({ id }) => id === last) ?? known[0];
-  if (next) showArea(area, next.id);
+  // Mở lại thanh bên thì mục nào đang gập vẫn gập.
+  if (next) setArea(area, next.id);
 }
 
 /** Bề ngang ít nhất của phần soạn thảo, hẹp hơn thì khung bên cạnh phải nhường chỗ. */

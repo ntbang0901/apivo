@@ -56,7 +56,15 @@ export interface SidebarView {
   title: Text;
   icon: LucideIcon;
   order: number;
-  component: ComponentType;
+  /** `section` là một mục gập trong tab Mục, `tab` là một biểu tượng riêng trên hàng đầu. */
+  place: 'section' | 'tab';
+  /** Thiếu khi mục chưa có danh sách trong thanh bên, lúc đó đầu mục gọi `run`. */
+  component?: ComponentType;
+  run?: () => unknown;
+  /** Chữ báo bên phải đầu mục đang gập, khi có chuyện đáng biết. */
+  note?: ComponentType;
+  /** Đầu mục đang gập ghi bao nhiêu dòng khớp chữ đang lọc. */
+  useMatches?: (query: string) => number;
 }
 
 /** Một loại tab trong khung chính. */
@@ -437,6 +445,8 @@ export interface Feature {
   hosts?: Part[];
   commands?: Command[];
   sidebar?: SidebarView[];
+  /** Hàng đầu của tab Mục, trên các mục gập. */
+  sidebarHead?: Part[];
   tabs?: TabKind[];
   sidePanels?: SidePanel[];
   drawers?: Drawer[];

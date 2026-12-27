@@ -59,6 +59,12 @@ export const test = base.extend<Fixtures>({
 
 export { expect } from '@playwright/test';
 
+/** Mở một mục gập trong thanh bên. Đang mở rồi thì để yên. */
+export async function openSection(page: Page, name: string): Promise<void> {
+  const head = page.getByTestId('sidebar').getByRole('button', { name, exact: true }).first();
+  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+}
+
 /** Mở một việc trong menu Công cụ ở thanh dưới. */
 export async function openTool(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: 'Công cụ', exact: true }).click();

@@ -1,31 +1,41 @@
 .rail {
   display: flex;
   flex: none;
-  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 4px;
-  width: 46px;
-  padding: 6px 0;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.rail::-webkit-scrollbar {
-  display: none;
+  height: 32px;
+  background: var(--surface-2);
 }
 
 .item {
   position: relative;
   display: flex;
-  flex: none;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 24px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--text-3);
+  color: var(--text-2);
+  transition:
+    background var(--quick),
+    color var(--quick);
+}
+
+/* Gạch ngăn giữa các biểu tượng. */
+.item + .item {
+  margin-left: 14px;
+}
+
+.item + .item::before {
+  position: absolute;
+  top: 5px;
+  left: -7px;
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+  content: '';
 }
 
 .item:hover {
@@ -33,10 +43,17 @@
   color: var(--text);
 }
 
+.item:active {
+  background: var(--selected);
+}
+
 .item[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: var(--shadow-1);
+  background: var(--selected);
+  color: var(--text);
+}
+
+.item[aria-pressed='true']:hover {
+  background: var(--selected-hover);
 }
 
 /* Hình bên trong không nhận chuột, để kéo ngang qua nút chỉ tính là một lần vào và một lần ra. */

@@ -109,7 +109,7 @@ export function Tree() {
     nodes,
     order,
   });
-  const { drop, handlers } = useTreeDrag({ rowAt, choose, nodes, order });
+  const { drop, dragging, handlers } = useTreeDrag({ rowAt, choose, nodes, order });
 
   const menu = (target: Element): MenuEntry[] => {
     const row = rowAt(target);
@@ -150,11 +150,13 @@ export function Tree() {
                 row={row}
                 top={start}
                 selected={selected.includes(row.key)}
+                isCursor={cursor === row.key}
                 current={isOwn && isActive}
                 renaming={renaming === row.key}
                 unsaved={row.type === 'item' && unsaved.has(row.node.id)}
                 starred={row.type === 'item' && starred.has(row.node.id)}
                 drop={drop?.key === row.key ? drop.side : null}
+                dragging={dragging.includes(row.example?.id ?? row.node.id)}
                 menu={(one) => menuFor(chosenFrom(rows, [], one))}
               />
             );

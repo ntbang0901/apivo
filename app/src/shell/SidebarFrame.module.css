@@ -1,8 +1,8 @@
 .frame {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  height: 100%;
-  background: var(--surface-2);
+  min-height: 0;
 }
 
 .header {

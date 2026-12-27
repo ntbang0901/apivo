@@ -89,7 +89,7 @@ test('lướt qua các lần gửi chưa lưu không để lại nháp, sửa r�
   }
   await expect(tabs).toHaveCount(1);
   const drafts = page.getByRole('treeitem', { name: /Nháp/ });
-  const showTree = () => page.getByRole('button', { name: 'Collections', exact: true }).click();
+  const showTree = () => page.getByRole('button', { name: 'Mục', exact: true }).click();
   await showTree();
   await expect(page.getByText('Chưa có collection', { exact: true })).toBeVisible();
   await expect(drafts).toHaveCount(0);
@@ -210,8 +210,10 @@ test('kéo một lần gửi qua biểu tượng Collections rồi thả vào fo
   await sent(page, /login/).hover();
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Các mục chính' });
-  await rail.getByRole('button', { name: 'Collections' }).hover();
-  await rail.getByRole('button', { name: 'Collections' }).hover({ position: { x: 12, y: 12 } });
+  await rail.getByRole('button', { name: 'Mục', exact: true }).hover();
+  await rail
+    .getByRole('button', { name: 'Mục', exact: true })
+    .hover({ position: { x: 12, y: 12 } });
   const folder = page.getByRole('treeitem', { name: 'Sách' });
   await expect(folder).toBeVisible();
   await folder.hover();
@@ -234,8 +236,8 @@ test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó khô
   await sent(page, /login/).hover();
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Các mục chính' });
-  const icon = await rail.getByRole('button', { name: 'Môi trường' }).boundingBox();
-  if (!icon) throw new Error('không thấy biểu tượng Môi trường');
+  const icon = await rail.getByRole('button', { name: 'Mục', exact: true }).boundingBox();
+  if (!icon) throw new Error('không thấy biểu tượng Mục');
   const middle = icon.y + icon.height / 2;
   await page.mouse.move(icon.x + 2, middle);
   await page.mouse.move(icon.x + icon.width / 2, middle, { steps: 3 });

@@ -49,8 +49,14 @@ function barItems(bar: BarId): BarItem[] {
       side,
     }));
   }
-  if (bar === 'rail')
-    return contributions('sidebar').map(({ id, title }) => ({ id, title: title() }));
+  if (bar === 'rail') {
+    // Biểu tượng và mục gập là hai nhóm, đổi chỗ chỉ trong nhóm của nó.
+    return contributions('sidebar').map(({ id, title, place }) => ({
+      id,
+      title: title(),
+      side: place === 'tab' ? ('left' as const) : ('right' as const),
+    }));
+  }
   const { active } = useTabs.getState();
   return contributions('sidePanels').map(({ id, title, accepts }) => ({
     id,

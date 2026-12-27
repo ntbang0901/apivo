@@ -1,9 +1,9 @@
 import { Database } from 'lucide-react';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { isInUse } from '@/shell/openSections';
 import type { FileDrop } from '@/shell/registry';
 import { docOf } from '@/state/docs';
-import { recall } from '@/state/memory';
 import { useSession } from '@/state/session';
 import { useTabs } from '@/state/tabs';
 import { isDialogOpen } from '@/ui/dialogs';
@@ -65,7 +65,7 @@ export const dataDrop: FileDrop = {
   accepts: () =>
     useSession.getState().phase === 'open' &&
     !isDialogOpen() &&
-    (recall<string | null>('sidebar', 'collections') === 'datasets' || activeDataset() !== null),
+    (isInUse('datasets') || activeDataset() !== null),
   overlay: () => (
     <DropHint icon={Database} title={t('Thả file dữ liệu vào đây')}>
       {t('CSV, JSON hoặc Excel. Thả lên dataset đang mở là thêm nguồn cho nó.')}

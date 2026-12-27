@@ -6,6 +6,7 @@ import { isDraft } from '@/state/drafts';
 import { recall, remember, useMemory } from '@/state/memory';
 import { setPicked } from '@/state/picked';
 import { useSession } from '@/state/session';
+import { useSidebarQuery } from '@/state/sidebarQuery';
 import { useTabs } from '@/state/tabs';
 import { everythingIn, pathTo, useTree } from '@/state/tree';
 import { type Filter, isFiltering, NO_FILTER } from './filter';
@@ -43,6 +44,11 @@ const NOTHING: TreeViewState = {
 export const useTreeView = create<TreeViewState>(() => NOTHING);
 
 useTreeView.subscribe(({ selected }) => setPicked(selected));
+
+// Các mục khác trong thanh bên lọc theo cùng ô.
+useTreeView.subscribe(({ filter: { query } }) => {
+  if (useSidebarQuery.getState().query !== query) useSidebarQuery.setState({ query });
+});
 
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id !== before.workspace?.id) useTreeView.setState(NOTHING);

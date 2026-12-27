@@ -101,12 +101,15 @@ interface SearchProps {
   autoFocus?: boolean;
   onKeyDown?: ComponentProps<'input'>['onKeyDown'];
   ref?: Ref<HTMLInputElement>;
+  placeholder?: string;
+  /** Thay cho biểu tượng kính lúp, ví dụ nút điều kiện lọc. */
+  lead?: ReactNode;
 }
 
-export function SearchField({ label, value, onChange, className, ...rest }: SearchProps) {
+export function SearchField({ label, value, onChange, className, lead, ...rest }: SearchProps) {
   return (
     <div className={clsx(styles.search, className)}>
-      <Search size={13} aria-hidden />
+      {lead ?? <Search size={13} aria-hidden />}
       <input
         type="search"
         aria-label={label}

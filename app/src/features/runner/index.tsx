@@ -122,6 +122,16 @@ export const runner: Feature = {
       run: () => runCommand('run.open'),
     },
   ],
+  sidebar: [
+    {
+      id: 'runs',
+      title: () => t('Các lần chạy'),
+      icon: History,
+      order: 50,
+      place: 'section',
+      run: () => runCommand('run.list'),
+    },
+  ],
   runWays: [
     {
       id: 'check',

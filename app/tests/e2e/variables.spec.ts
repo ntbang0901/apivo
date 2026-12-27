@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { blankField, blankRequest } from '../../src/state/blank';
-import { expect, test } from './app';
+import { expect, openSection, test } from './app';
 import { fillSample } from './sample';
 
 const address = (page: Page) =>
@@ -200,7 +200,7 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
   const { production } = await fillSample(workspace, server.url);
   await workspace.call('state.set', { key: 'environment', value: production });
   const page = await openApp();
-  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await openSection(page, 'Môi trường');
   await page.getByRole('button', { name: 'Production', exact: true }).first().dblclick();
   await page.getByRole('checkbox', { name: 'Môi trường thật, cần cẩn thận' }).click();
   await page
@@ -208,7 +208,6 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
     .click();
   await page.keyboard.press('Meta+s');
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Collections' }).click();
   await openRequest(page, /Thêm sách/);
   await expect(page.getByTitle('Đang dùng môi trường thật: Production')).toBeVisible();
   await send(page).click();

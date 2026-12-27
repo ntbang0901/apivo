@@ -24,7 +24,7 @@ import { Rail } from './Rail';
 import { Sidebar } from './Sidebar';
 import { SidePanelArea } from './SidePanelArea';
 import { StatusBar } from './StatusBar';
-import { sizeOf } from './sizes';
+import { LIMITS, sizeOf } from './sizes';
 import { TitleBar } from './TitleBar';
 import styles from './Window.module.css';
 
@@ -43,7 +43,6 @@ export function Window() {
       )}
       <LostFolder />
       <div className={styles.body}>
-        {!isFocusing && !swapped && <Rail />}
         {isFocusing ? (
           <div className={styles.columns}>
             <EditorArea />
@@ -51,7 +50,6 @@ export function Window() {
         ) : (
           <Columns key={`${swapped} ${version}`} swapped={swapped} />
         )}
-        {!isFocusing && swapped && <Rail />}
       </div>
       {!isFocusing && <StatusBar />}
     </div>
@@ -77,9 +75,12 @@ function Columns({ swapped }: { swapped: boolean }) {
 
   const content: Record<Side, ReactNode> = {
     sidebar: (
-      <Region name="sidebar">
-        <Sidebar />
-      </Region>
+      <div className={styles.side}>
+        <Rail />
+        <Region name="sidebar">
+          <Sidebar />
+        </Region>
+      </div>
     ),
     sidePanel: (
       <Region name="side-panel">
@@ -100,8 +101,7 @@ function Columns({ swapped }: { swapped: boolean }) {
         id="sidebar"
         open={docked.sidebar}
         onClose={closeSidebar}
-        min={190}
-        max={620}
+        {...LIMITS.sidebar}
       >
         {content.sidebar}
       </FoldingPanel>,
@@ -124,8 +124,7 @@ function Columns({ swapped }: { swapped: boolean }) {
         id="side-panel"
         open={docked.sidePanel}
         onClose={closePanel}
-        min={240}
-        max={760}
+        {...LIMITS['side-panel']}
       >
         {content.sidePanel}
       </FoldingPanel>,

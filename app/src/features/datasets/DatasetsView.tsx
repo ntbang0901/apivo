@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { t } from '@/i18n';
+import { score } from '@/search/match';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { docOf, openDoc } from '@/state/docs';
+import { useSidebarQuery } from '@/state/sidebarQuery';
 import { useTabs } from '@/state/tabs';
 import { nameOf, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
@@ -36,8 +38,17 @@ const ways = (): MenuEntry[] => [
   { label: t('Sinh dữ liệu…'), icon: Wand2, onSelect: () => void openGenerate(null) },
 ];
 
+export const useDatasetMatches = (query: string): number =>
+  useTree(
+    ({ datasets, nodes }) =>
+      datasets.filter((id) => score(query, nodes[id]?.name ?? '') > 0).length,
+  );
+
 export function DatasetsView() {
   const datasets = useTree((state) => state.datasets);
+  const query = useSidebarQuery((state) => state.query);
+  const nodes = useTree((state) => state.nodes);
+  const shown = query ? datasets.filter((id) => score(query, nodes[id]?.name ?? '') > 0) : datasets;
   // Nội dung dataset đổi là phiên bản của nó trong cây đổi.
   const known = useTree((state) =>
     state.datasets.map((id) => `${id} ${state.nodes[id]?.revision}`).join(),
@@ -76,7 +87,7 @@ export function DatasetsView() {
         </EmptyState>
       ) : (
         <ul className={styles.list}>
-          {datasets.map((id) => (
+          {shown.map((id) => (
             <Row key={id} id={id} />
           ))}
         </ul>

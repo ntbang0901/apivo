@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
-import type { Feature } from '@/shell/registry';
+import { type Feature, runCommand } from '@/shell/registry';
 import { openTab } from '@/state/tabs';
 import { english } from './english';
 import { TrashLabel, TrashView } from './TrashView';
@@ -9,6 +9,16 @@ export const trash: Feature = {
   id: 'trash',
   english,
   tabs: [{ type: 'trash', component: TrashView, label: TrashLabel }],
+  sidebar: [
+    {
+      id: 'trash',
+      title: () => t('Thùng rác'),
+      icon: Trash2,
+      order: 60,
+      place: 'section',
+      run: () => runCommand('trash.open'),
+    },
+  ],
   tools: [
     {
       id: 'trash',

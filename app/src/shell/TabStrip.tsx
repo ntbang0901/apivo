@@ -22,12 +22,17 @@ function showSelected(area: Element | null): void {
   }
 }
 
-/** Tab hẹp hơn chừng này thì tên mờ dần thay vì ba chấm (xem CSS của tab). */
+/** Tab hẹp hơn chừng này mà tên bị cắt thì tên mờ dần thay vì ba chấm (xem CSS của tab). */
 const NARROW = 110;
 
+const isCut = (element: Element) => element.scrollWidth > element.clientWidth + 1;
+
+/** Chỉ đổi cách cắt chữ, không đổi lề: đổi lề là đổi bề ngang, rồi lại đo, không bao giờ dừng. */
 function markNarrow(tabs: ResizeObserverEntry[]): void {
   for (const { target } of tabs) {
-    target.toggleAttribute('data-narrow', (target as HTMLElement).offsetWidth < NARROW);
+    const tab = target as HTMLElement;
+    const clipped = tab.offsetWidth < NARROW && [...tab.querySelectorAll('span')].some(isCut);
+    tab.toggleAttribute('data-narrow', clipped);
   }
 }
 

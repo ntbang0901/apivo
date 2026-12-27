@@ -70,8 +70,15 @@
 }
 
 .on {
-  border-color: var(--ok);
-  background: var(--ok);
+  border-color: var(--ok-dot);
+  background: var(--ok-dot);
+}
+
+.live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok-dot);
 }
 
 .broken {

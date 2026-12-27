@@ -9,7 +9,7 @@ import './careful';
 import { CompareLabel, CompareTab } from './compare/CompareTab';
 import { EnvironmentEditor } from './EnvironmentEditor';
 import { EnvironmentPicker } from './EnvironmentPicker';
-import { EnvironmentsView } from './EnvironmentsView';
+import { EnvironmentsView, useEnvironmentMatches } from './EnvironmentsView';
 import { english } from './english';
 import './follow';
 import { VariablesFind } from './VariablesFind';
@@ -24,7 +24,9 @@ export const environments: Feature = {
       title: () => t('Môi trường'),
       icon: Layers,
       order: 20,
+      place: 'section',
       component: EnvironmentsView,
+      useMatches: useEnvironmentMatches,
     },
   ],
   tabs: [

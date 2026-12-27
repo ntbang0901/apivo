@@ -34,7 +34,7 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
-    await page.getByRole('button', { name: 'Collections', exact: true }).click();
+    await page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
     await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
     await page.getByRole('treeitem', { name: /Sách/ }).click();
     await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
@@ -80,7 +80,7 @@ test.describe('cửa sổ nhỏ nhất phóng 150%', () => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
-    await page.getByRole('button', { name: 'Collections', exact: true }).click();
+    await page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
     await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
     await page.getByRole('treeitem', { name: /Sách/ }).click();
     await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
@@ -245,7 +245,9 @@ test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung h
   await page.keyboard.press('Meta+Comma');
   for (const name of ['Phím tắt', 'Dữ liệu']) {
     await page.getByTestId('editor').getByRole('button', { name, exact: true }).click();
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(
+      page.getByTestId('editor').getByRole('heading', { name, exact: true }),
+    ).toBeVisible();
     const scrolled = await page.evaluate(
       () =>
         Array.from(document.querySelectorAll('*')).filter((element) => {

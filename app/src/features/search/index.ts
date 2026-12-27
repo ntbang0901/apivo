@@ -32,7 +32,14 @@ export const search: Feature = {
   id: 'search',
   english,
   sidebar: [
-    { id: 'search', title: () => t('Tìm kiếm'), icon: Search, order: 30, component: SearchView },
+    {
+      id: 'search',
+      title: () => t('Tìm kiếm'),
+      icon: Search,
+      order: 30,
+      place: 'tab',
+      component: SearchView,
+    },
   ],
   commands: [
     {
