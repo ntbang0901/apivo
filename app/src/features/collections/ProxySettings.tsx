@@ -52,7 +52,9 @@ function inheritedLabel(levels: ParentLevel[]): string {
   const from = levels.find((level) => level.settings.proxy);
   const proxy = from?.settings.proxy;
   if (!from || !proxy) return t('Theo cài đặt của app');
-  const way = proxy.mode === 'direct' ? t('không dùng proxy') : proxy.url;
+  // Tên và mật khẩu gõ liền trong địa chỉ thì không đưa ra đây.
+  const way =
+    proxy.mode === 'direct' ? t('không dùng proxy') : proxy.url.replace(/^(\w+:\/\/)?.*@/, '$1');
   return t('Theo {name}: {value}', { name: from.name, value: way });
 }
 

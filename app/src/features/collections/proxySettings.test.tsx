@@ -54,3 +54,16 @@ it('nói đang theo proxy riêng của cấp nào', () => {
     'Theo Bán lẻ: không dùng proxy',
   );
 });
+
+it('mật khẩu gõ liền trong địa chỉ proxy của cấp trên không hiện ở cấp dưới', () => {
+  const level = (url: string) =>
+    ({
+      id: 'shop',
+      name: 'Bán lẻ',
+      settings: { ...blankSettings(), proxy: { mode: 'custom', url } },
+    }) as unknown as ParentLevel;
+  start({}, [level('http://an:m@t.khau@p.test:3128')]);
+  expect(screen.getByRole('combobox', { name: 'Proxy cho request bên trong' })).toHaveTextContent(
+    /^Theo Bán lẻ: http:\/\/p\.test:3128$/,
+  );
+});
