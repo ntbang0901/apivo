@@ -51,9 +51,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Khung hẹp thì bỏ số dòng trước, hẹp nữa thì ba việc chỉ còn trong menu "…". */
+/* Khung hẹp mà đang đứng ở một giá trị thì bỏ số dòng, hẹp nữa thì ba việc chỉ còn trong menu "…". */
 @container (max-width: 560px) {
-  .size {
+  .foot:has(.act) .size {
     display: none;
   }
 }
