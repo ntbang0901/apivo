@@ -153,12 +153,12 @@ function Rows({ id, tests, names, scroll }: RowsProps) {
   );
 }
 
-function Retest({ id }: { id: string }) {
+function Retest({ id, size = 'sm' }: { id: string; size?: 'sm' | 'md' }) {
   const { can, busy, run } = useRetest(id);
   if (!can) return null;
   return (
     <Tooltip content={retestNote()}>
-      <Button size="sm" icon={RotateCcw} busy={busy} onClick={run}>
+      <Button size={size} icon={RotateCcw} busy={busy} onClick={run}>
         {t('Chạy lại test')}
       </Button>
     </Tooltip>
@@ -201,7 +201,7 @@ function Nothing({ id }: { id: string }) {
           <Button variant="ghost" onClick={insert}>
             {t('Viết bằng script')}
           </Button>
-          <Retest id={id} />
+          <Retest id={id} size="md" />
         </>
       }
     >

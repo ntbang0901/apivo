@@ -5,12 +5,15 @@
   min-height: 0;
 }
 
-/* Cửa sổ thấp mà mở cả ô tìm lẫn ô lọc thì cả khung cuộn, chứ chữ không bị ép mất hẳn. */
+/*
+ * Cửa sổ thấp mà mở cả ô tìm lẫn ô lọc thì cả khung cuộn, chứ chữ không bị ép mất hẳn. Cộng hàng công cụ
+ * và chân khung vừa bằng khung thấp nhất, để chưa mở ô nào thì chỉ chữ cuộn.
+ */
 .text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: 96px;
+  min-height: 70px;
 }
 
 .waiting {

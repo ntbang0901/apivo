@@ -88,7 +88,7 @@ export function ResponseHeader(props: Props) {
             ),
         )}
       </div>
-      <span className={styles.divider} />
+      {tools && <span className={styles.divider} />}
       {tools}
       <div className={styles.end}>{children}</div>
     </div>
