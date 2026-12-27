@@ -43,12 +43,12 @@ test('cỡ trên hàng là header cộng body nhận về, không phải body đ
   const response = { ...(sendReport().response as ResponseView), size: 5000, bodyBytes: 50 };
   showReport('a', sendReport({ response }));
   render(<Summary id="a" onNetwork={() => {}} />);
-  expect(screen.getByRole('button', { name: '150 B' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Dung lượng: 150 B' })).toBeVisible();
 });
 
 test('ví dụ chưa gửi đi đâu thì hiện cỡ của body', () => {
   const response = { ...(sendReport().response as ResponseView), size: 5000, bodyBytes: 0 };
   showReport('a', sendReport({ response, hops: [] }));
   render(<Summary id="a" onNetwork={() => {}} />);
-  expect(screen.getByRole('button', { name: '4,88 KB' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Dung lượng: 4,88 KB' })).toBeVisible();
 });

@@ -45,7 +45,7 @@ test('hiện đầu body của lần trước mà không tính đó là response
   feed(7);
   render(<LastSend id="a" />);
   expect(await screen.findByText('"lỗi": "sai kiểu"', { exact: false })).toBeVisible();
-  expect(screen.getByText('415 Unsupported Media Type')).toBeVisible();
+  expect(screen.getByText('415')).toHaveTextContent('415 Unsupported Media Type');
   expect(screen.getByText('214 B')).toBeVisible();
   expect(useSends.getState().reports).toEqual({});
   expect(engine.paramsOf('history.open')).toEqual([]);

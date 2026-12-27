@@ -13,6 +13,13 @@
   white-space: pre;
 }
 
+/* Server viết lời giải thích dài mấy cũng được, không để nó đẩy các mục khác vào menu. */
+.pill > span {
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 button.pill:hover,
 .pill[data-popup-open] {
   box-shadow: inset 0 0 0 1px currentcolor;

@@ -68,7 +68,11 @@ export function Summary({ id, onNetwork, children }: Props) {
       {wasSent && (
         <span className={styles.item} data-shed="6">
           <HoverCard label={t('Thời gian')} content={<TimeCard report={report} />}>
-            <button type="button" className={styles.number}>
+            <button
+              type="button"
+              className={styles.number}
+              aria-label={`${t('Thời gian')}: ${formatMs(report.elapsed)}`}
+            >
               {formatMs(report.elapsed)}
             </button>
           </HoverCard>
@@ -76,7 +80,11 @@ export function Summary({ id, onNetwork, children }: Props) {
       )}
       <span className={styles.item} data-shed="5">
         <HoverCard label={t('Dung lượng')} content={<SizeCard report={report} />}>
-          <button type="button" className={styles.number}>
+          <button
+            type="button"
+            className={styles.number}
+            aria-label={`${t('Dung lượng')}: ${formatBytes(receivedBytes(report))}`}
+          >
             {formatBytes(receivedBytes(report))}
           </button>
         </HoverCard>

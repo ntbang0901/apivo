@@ -90,7 +90,8 @@ function Facts({ peek: { status, reason, elapsed, received } }: { peek: PeekedSe
   return (
     <>
       <span className={pillClass(httpTone(status))}>
-        {status} {reason}
+        {status}
+        {reason && <span> {reason}</span>}
       </span>
       <span className={styles.number}>{formatMs(elapsed)}</span>
       <span className={styles.number}>{formatBytes(received)}</span>
