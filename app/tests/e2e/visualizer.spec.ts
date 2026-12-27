@@ -112,6 +112,10 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await expect(saved.getByRole('cell', { name: 'Tắt đèn' })).toBeVisible();
   await saved.close();
 
+  // Lời báo ở góc dưới đang đè lên nút. Để chuột chỗ khác cho chúng tự tắt.
+  await page.mouse.move(2, 2);
+  const notices = page.getByRole('region', { name: 'Thông báo' });
+  await expect(notices.getByRole('button', { name: 'Đóng' })).toHaveCount(0, { timeout: 10_000 });
   await page.getByRole('button', { name: 'Mở trong tab riêng' }).click();
   await expect(page.getByRole('tab', { name: 'Hiển thị · Sách', selected: true })).toBeVisible();
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
