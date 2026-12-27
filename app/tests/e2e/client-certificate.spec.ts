@@ -24,5 +24,12 @@ test('mục Mạng cho biết chứng chỉ client nào đã gửi và nó có g
   await expect(page.getByText('Chứng chỉ client đã gửi')).toBeVisible();
   await expect(page.getByText('CN=May cua toi').first()).toBeVisible();
   await expect(page.getByText(/Sắp hết hạn/).first()).toBeVisible();
+
+  // Console kể cùng chuyện đó, và không ở đâu có khóa riêng.
+  await page.getByRole('button', { name: /^Console/ }).click();
+  const log = page.getByRole('log', { name: 'Console' });
+  await log.getByText('GET').last().click();
+  await expect(log).toContainText('CN=May cua toi');
+  await expect(page.locator('body')).not.toContainText('PRIVATE KEY');
   secure.stop();
 });
