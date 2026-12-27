@@ -292,6 +292,7 @@ test('collection đổi thì code chưa sửa tự cập nhật, code đã sửa
   const dialog = page.getByRole('dialog', { name: 'Nguồn đã đổi' });
   await expect(dialog).toContainText('Cường');
   await expect(dialog).toContainText('Của tôi');
+  await expect(dialog.locator('.cm-scroller')).toHaveCSS('font-family', /mono/i);
   await page.keyboard.press('Escape');
   const file = join(workspace.path, 'mocks/don-hang/default.js');
   const mine = await readFile(file, 'utf8');

@@ -3,10 +3,12 @@ import { getOriginalDoc, unifiedMergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
 import { useEffect, useRef, useState } from 'react';
+import { codeLook } from '@/editor/look';
 import { phrases } from '@/editor/phrases';
 import { editorTheme } from '@/editor/theme';
 import type { SyncChoice, SyncFile } from '@/engine/api';
 import { t } from '@/i18n';
+import { useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
@@ -34,6 +36,7 @@ function control(type: 'accept' | 'reject', action: (event: MouseEvent) => void)
  */
 function HunkView({ file, state }: { file: SyncFile; state: Map<string, EditorState> }) {
   const box = useRef<HTMLDivElement>(null);
+  const look = codeLook(useSettings(({ editor }) => editor));
   useEffect(() => {
     if (!box.current) return;
     const extensions = [
@@ -55,7 +58,7 @@ function HunkView({ file, state }: { file: SyncFile; state: Map<string, EditorSt
       view.destroy();
     };
   }, [file, state]);
-  return <div ref={box} className={styles.view} />;
+  return <div ref={box} className={styles.view} style={look} />;
 }
 
 function MergeDialog({
