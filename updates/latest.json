@@ -1,27 +1,27 @@
 {
-  "version": "0.2.0",
-  "notes": "- **Updates from inside the app.** apivo checks for a new version when it opens and once a day, and installs it when you say so. Unsaved changes are kept. Turn the check off in Settings, About.\n- **Monitors.** Run a collection on a schedule from the command line, with results kept on your machine.\n- **Workspace commands.** Create, search, edit, import, export, lint and describe everything in a workspace from the terminal. Changes made there show up in the app right away and can be restored from its history.\n- **Calmer sending.** The striped bar shown while a request is running is now a thin line in the accent color.\n- The app and the command line no longer overwrite each other's cookies or history.",
-  "pub_date": "2026-12-27T13:42:37Z",
+  "version": "0.2.1",
+  "notes": "**Fixed**\n\n- **Linux: a gray window that could not be closed.** Opening an audio or video response in the AppImage stopped the page, and the window ignored the close button. The AppImage now carries the media components it was missing. If a page stops anyway, apivo opens it again, and asks whether to reopen or close if that keeps happening. ([#1](https://github.com/ntbang0901/apivo/issues/1))\n- **macOS: double-clicking the title bar** now zooms the window or does what you chose in System Settings.\n- **The Cancel button keeps its size** while the timer runs, and the response area says whether apivo is connecting, sending or waiting for the server.\n- **Token counts such as `max_tokens` are no longer masked** as if they were secrets.\n- Media links that return only the first part of a file now say so instead of showing an empty player.\n\n**New**\n\n- **More keyboard shortcuts.** Jump between the parts of a request and its response, move from one to the other, split a tab to the right, copy as cURL, and clear the console. Press Ctrl+/ (Cmd+/ on macOS) for the full list.\n- **Copy diagnostics**, in the Help menu and in Settings, About. It copies the version, the system and the recent log for a bug report. Request data, addresses and file paths are left out.",
+  "pub_date": "2026-12-27T15:03:31Z",
   "platforms": {
     "darwin-aarch64": {
-      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_aarch64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q1E3V0JJa1FrejBZenRNY0ZMTkwxNi9CcW5ScTNORU1mUWV6Q2RYZjVwT0l5TEd5aFp0L0NXSFR3enc4aytROUxTcDJlRVUyL0pJVllOT1E2SE5jUlEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc4MTUwCWZpbGU6YXBpdm8uYXBwLnRhci5negl2ZXJzaW9uOjAuMi4wCitQM2pKSnUvL0VSb25WRHo4azRjdllhdE5SRWZYZzFqM2RBeXdrNSt0ZVBIZmpFRFNudDc1VGhZZHpyc1pRTW4vMXpOQnpCN2hmRHBkbk50YzRrOUFBPT0K"
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.1-beta.1/apivo_0.2.1_aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q2N4ak9tYVpEek9tTUpKckFOT0o4b2htaU9jdzJ5VkE1M3NwdHJRUFk4cUhpczlkSlp2SjVDa0p4M3BxZms4Q2NyRUg3VlV6OFBtN3I0TkF1STBYY0FjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzgyMTk2CWZpbGU6YXBpdm8uYXBwLnRhci5negl2ZXJzaW9uOjAuMi4xCnRGUkRqSmdFanhoeC9MNFgreloyVGQ5YzFiaWNMdjl0L3ZTd0tuejJLamxVOEZUOE9BTGRZd2NPRmI4RmhZZFB4SisvNmRFZjFBaVdVcUlXc2tLR0RnPT0K"
     },
     "darwin-x86_64": {
-      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_x64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q2JRYi9LUjBYTmY5VjM4ZUoraWNGVkwxTHhPdlFMWnp0aGhRZXdBY2lKYnFMRU9mbEVXZTZyZkxCYno1czh1SkxNUUpyS3F6UXZZL3pKZk5Rek14Tnc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc4OTA2CWZpbGU6YXBpdm8uYXBwLnRhci5negl2ZXJzaW9uOjAuMi4wCmhGazdQdlYyZVo1K2doYi9RTm9lcEljc01SbXZNc1h1OGowaU9qQlgrSHhId0lIa0Q1dTV1bVdlRnVZYWpQVE9MZmZxZnJBbGk5blhKUmI5MmozV0JBPT0K"
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.1-beta.1/apivo_0.2.1_x64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q1VMUVVIMTVvcExkV2NNQy9HV2RKOFZzMVZhR1NvSVpQRTd0eDJtMkJpZmQvamRWR3BScXA1aHh6dDZyMzZTU2d3TzBPUVM3WGR0MWhZV0VWc09GaVFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzgzODA0CWZpbGU6YXBpdm8uYXBwLnRhci5negl2ZXJzaW9uOjAuMi4xCjZpR1VHY2tXU0gzVEk5eXBpRkV4V3VaN2ZGeERlYTFyY2M3MDhkcHNZM2xNSktFZ1hkaUx6bHQwbFg2YlJtUXhpSzcycUZzTTYyY0cycm11aGpvaUJ3PT0K"
     },
     "windows-x86_64": {
-      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q1lNTCtoZlpGeGhyNkRVVm9jUk9TN0ovU3E0b1VUSkoxMFJWaUhDZFNGSytXRi9LcEpSYmNpd0tsRU5vTCtuS2JMWS8zQjZsUlZMbDRBVElwZHhWc0FjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc2NzQ3CWZpbGU6YXBpdm9fMC4yLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMi4wCnNKNG9XNVNqWFZTVGowdDJEb0lBY2dOa2o2b0VpREZkZ2QyUG55U3VtNVo1bFNnNmlNbTVndXh2c3crcE5iTmF5N0FHZ1VWZzFRaEFNZTlVaHFXUUNBPT0K"
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.1-beta.1/apivo_0.2.1_x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q1JIMEY4aEMxaEQ0cmJZajFPMWlWVFFtcVRnTTJ5TXdNQzgxd2pGdFVjOHJJaVI5MUREZUFiOGt5dU5HRkNLSVEyTVBqYXI3L1ZuWVJKYkFBdWFzb3c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzgyMzkwCWZpbGU6YXBpdm9fMC4yLjFfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMi4xCjY3NzlvNktjajRBaEZSamcydEEzb0VsVkFad0FQSEgyanRRNjE1TVFkUUlPd1VTVEZXNjlKbnpCNDFMZ2g4UWo1bktGS0RmWkptakM5REtnNm9QM0N3PT0K"
     },
     "linux-x86_64-deb": {
-      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_amd64.deb",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q2NUa1RoSmdaVnZQbUsvREFxTUhwakVoQUl5MUVQVXlDL1RJVFFoamJkU0h2WDlSZ0wrcDdhRFJlckhpVkdSeUg0TVZEbjdNNDIyalR3OHJjNzNxYmc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc2NDEzCWZpbGU6YXBpdm9fMC4yLjBfYW1kNjQuZGViCXZlcnNpb246MC4yLjAKMzNrbW13b2ZnZG5naU8zWko2WmxVcThPMlZIWG1YbzFDWjFhNURwaGR5cW45R3cwZW5ZYTlrL2lHaHgzTXJIWXhFTkxFK1JzTS96QXFZQ2N2ZHZuQ0E9PQo="
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.1-beta.1/apivo_0.2.1_amd64.deb",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q1dyaVpxM2FKT0xVendUaEx4SklSZVVqTGQ5RjMwNzBjbXZmSHhOMWdDMk9MaXRpeUo2blcwK2YyNzNYYmpsNVg2K2hYaG9qTWZnU1ZFd1d3TFJGclFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzgyMTkxCWZpbGU6YXBpdm9fMC4yLjFfYW1kNjQuZGViCXZlcnNpb246MC4yLjEKOVJVTnhlWXc1NFlRWVJJdTczcVh6dzdRWmtxMHVPWGkzWWd4amwwV2QyMVZUSFliVlN2WWZobjRtQXcxQ1AxUGVZc0N5blpjdko5N2xpRzRzbjBUQUE9PQo="
     },
     "linux-x86_64": {
-      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_amd64.AppImage",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q2N4NDVYUFFUN2hpYVlrUjFMWFlzcldHTWlmKzN5TnFQS0Qvb2FhaHVLTHMyczM3RVVnT3pJdmNDb1p3aHJhTUpmanBnSUZkZWpDYitQRzBiZ3pRMUFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc2NDEzCWZpbGU6YXBpdm9fMC4yLjBfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjowLjIuMApQOXdCd2Q5cEhicjBYT2gwRXRLc3d5QjBONGtjTVFsT2VCYzFGckJneUtTbXN5RC82M1ZTdlgyZkM2WmxWVE5GUGVKbWtSWGp4MjNEVmZzZTZMSmVBZz09Cg=="
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.1-beta.1/apivo_0.2.1_amd64.AppImage",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q1h6WmV0ZE1tak52VHR4RmpQdDQ4bGxhUC9aZWJuZnNaNU45Ty8xekEvK3RyQW85dStRdG5SdjVTRFFUOUhqK0pIWmlsMWZEQWdBSnNPSk9nYzNXdmdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzgyMTkxCWZpbGU6YXBpdm9fMC4yLjFfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjowLjIuMQpwT3RQQ2Nvb2lUNmV1eDNYV3VVaGlPYTEwN3o1RXNtZE5STDdJYnBSR3ZZVUh3NitKcC9EazUyWkpITTN4NDZBUkJkbndWN3ZGanRNdzJxOXRsWThDQT09Cg=="
     }
   }
 }
