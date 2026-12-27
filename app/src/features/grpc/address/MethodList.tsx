@@ -67,7 +67,8 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
     else if (event.key === 'Enter') {
       const found = methods[active];
       if (found) choose(found.path, found);
-      else if (query.trim()) choose(query.trim());
+      // Đã có danh sách thì chữ gõ là chữ tìm, không phải tên method.
+      else if (query.trim() && !view?.services.length) choose(query.trim());
     } else return;
     event.preventDefault();
   };

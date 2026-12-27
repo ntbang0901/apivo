@@ -163,6 +163,23 @@ describe('thanh địa chỉ gRPC', () => {
     expect(engine.paramsOf('grpc.sample')).toEqual([]);
   });
 
+  it('đã có danh sách mà gõ không khớp method nào thì Enter không đổi method', async () => {
+    const id = show({ method: 'shop.v1.Orders/Create', messages: [{ name: '', text: '{}' }] });
+    await userEvent.click(button(/^Method gRPC/));
+    await rows();
+    await userEvent.keyboard('khôngcómethodnày{Enter}');
+    await screen.findByText('Không có method nào khớp');
+    expect(now(id).method).toBe('shop.v1.Orders/Create');
+  });
+
+  it('chưa có danh sách thì Enter nhận tên method gõ tay', async () => {
+    view = definitionView({ services: [] });
+    const id = show();
+    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.keyboard('shop.v1.Orders/Create{Enter}');
+    expect(now(id).method).toBe('shop.v1.Orders/Create');
+  });
+
   it('hỏi danh sách method hỏng vì TLS thì có nút thử lại ngay dưới câu lỗi', async () => {
     view = definitionView({
       services: [],
