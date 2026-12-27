@@ -1,11 +1,10 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
 import { FileCode, RotateCw } from 'lucide-react';
-import { type KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { GrpcDefinitionView, GrpcMethod } from '@/engine/api';
 import { sentence, t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
-import { score } from '@/search/match';
 import { editDoc } from '@/state/docs';
 import { showSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
@@ -16,8 +15,7 @@ import { readDefinition } from '../definitions';
 import { kindName } from '../kinds';
 import { fillSample } from '../message/sample';
 import styles from './MethodPicker.module.css';
-
-type Row = { service: string; comment: string } | { method: GrpcMethod; index: number };
+import { type Row, rowsOf } from './rows';
 
 const HEIGHT = { service: 26, method: 40 };
 
@@ -33,14 +31,10 @@ interface Props {
 /** Ô tìm, các method xếp theo service, và nơi danh sách lấy từ đâu. */
 export function MethodList({ id, chosen, view, loading, failed, onDone }: Props) {
   const [query, setQuery] = useState('');
-  const rows = useMemo(() => rowsOf(view, query), [view, query]);
-  const methods = rows.flatMap((row) => ('method' in row ? [row.method] : []));
-  const [active, setActive] = useState(() =>
-    Math.max(
-      0,
-      methods.findIndex((one) => one.path === chosen),
-    ),
-  );
+  const { rows, methods, best } = useMemo(() => rowsOf(view, query, chosen), [view, query, chosen]);
+  /** Dòng người dùng đã đi tới, `null` là chưa rời dòng chọn sẵn. */
+  const [moved, setActive] = useState<number | null>(null);
+  const active = Math.min(moved ?? best, Math.max(0, methods.length - 1));
   const box = useRef<HTMLDivElement>(null);
   const listId = useId();
   const list = useVirtualizer({
@@ -55,11 +49,18 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
     onDone();
     if (method) void fillSample(id, method);
   };
+  const rowOf = (method: number) =>
+    rows.findIndex((row) => 'method' in row && row.index === method);
   const move = (to: number) => {
     const next = Math.max(0, Math.min(to, methods.length - 1));
     setActive(next);
-    list.scrollToIndex(rows.findIndex((row) => 'method' in row && row.index === next));
+    list.scrollToIndex(rowOf(next));
   };
+  const count = rows.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: định nghĩa được đọc lại mỗi lần quay về cửa sổ, chỉ cuộn khi danh sách thật sự khác
+  useEffect(() => {
+    if (count && moved === null) list.scrollToIndex(rowOf(best), { align: 'center' });
+  }, [best, count, query]);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key === 'ArrowDown') move(active + 1);
@@ -79,7 +80,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
         value={query}
         onChange={(text) => {
           setQuery(text);
-          setActive(0);
+          setActive(null);
         }}
         onKeyDown={onKeyDown}
         aria-controls={listId}
@@ -219,18 +220,6 @@ function Nothing({ loading, query, known }: { loading: boolean; query: string; k
       {t('Chưa có danh sách method. Nhập địa chỉ server có bật reflection, hoặc chọn file .proto.')}
     </p>
   );
-}
-
-function rowsOf(view: GrpcDefinitionView | null, query: string): Row[] {
-  let index = 0;
-  return (view?.services ?? []).flatMap((service) => {
-    const found = service.methods.filter(
-      (method) => !query.trim() || score(query, method.path, method.comment) > 0,
-    );
-    if (!found.length) return [];
-    const rows = found.map((method) => ({ method, index: index++ }));
-    return [{ service: service.name, comment: service.comment }, ...rows];
-  });
 }
 
 /** Danh sách đang lấy từ đâu. */
