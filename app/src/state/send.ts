@@ -42,8 +42,8 @@ export const useSends = create<Sends>(() => ({ sending: {}, receiving: {}, repor
 const change = keepApart(useSends.getState, (sends) => useSends.setState(sends));
 
 /** Lần gửi nào là của tab nào. Request chưa lưu không có cách khác để tìm lại từ console. */
-const tabs = new Map<string, string>();
-export const tabOfSend = (send: string): string | undefined => tabs.get(send);
+const tabs = new Map<string, { id: string; workspace: string | null }>();
+export const tabOfSend = (send: string): string | undefined => tabs.get(send)?.id;
 
 /** Request như lúc gửi của kết quả gần nhất ở từng tab, vì người dùng có thể đã sửa tiếp. */
 const sent = new Map<string, { report: string; request: Compose }>();
@@ -109,8 +109,8 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   // Bấm gửi lần nữa là bỏ lần đang chạy.
   await cancelSend(id);
   const send = crypto.randomUUID();
-  tabs.set(send, id);
   const workspace = currentWorkspace();
+  tabs.set(send, { id, workspace });
   useSends.setState(({ sending }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
   }));
@@ -158,12 +158,15 @@ export async function stopReceiving(): Promise<void> {
 
 onEngine('receiving', ({ send, id, turn, bytes, events, done }) => {
   const tab = tabs.get(send);
-  if (tab === undefined) return;
+  if (!tab) return;
   if (done) flowing.delete(send);
   else flowing.add(send);
-  useSends.setState((sends) =>
-    sends.sending[tab]?.send === send
-      ? { receiving: { ...sends.receiving, [tab]: { send, id, turn, bytes, events, done } } }
+  change(tab.workspace, (sends) =>
+    sends.sending[tab.id]?.send === send
+      ? {
+          ...sends,
+          receiving: { ...sends.receiving, [tab.id]: { send, id, turn, bytes, events, done } },
+        }
       : sends,
   );
 });

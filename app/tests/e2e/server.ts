@@ -87,6 +87,11 @@ async function answer(
           ? `event: giá\nid: ${index}\ndata: {"sach":"Số đỏ","gia":${45000 + index}}\n\n`
           : `data: tin số ${index}\n\n`,
       );
+    // Một sự kiện duy nhất, tới trễ, rồi giữ kết nối và im mãi.
+    case '/mot-tin-tre':
+      await new Promise((done) => setTimeout(done, 1500));
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      return void response.write('data: tin duy nhất\n\n');
     // Mỗi dòng một JSON, không bao giờ đóng.
     case '/nhat-ky':
       response.writeHead(200, { 'content-type': 'application/x-ndjson' });

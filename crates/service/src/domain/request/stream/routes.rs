@@ -129,7 +129,7 @@ async fn tail(ctx: Ctx, params: ReadTail) -> Result<Option<Tail>, ApiError> {
 impl Ctx {
     pub(in crate::domain::request) fn report_incoming(&self, live: &Live) {
         if let Some(progress) = live.news() {
-            self.emit(AppEvent::Receiving {
+            let event = AppEvent::Receiving {
                 send: live.send.clone(),
                 id: live.id.clone(),
                 turn: progress.turn,
@@ -137,7 +137,9 @@ impl Ctx {
                 bytes: progress.bytes,
                 events: progress.events,
                 done: progress.done,
-            });
+            };
+            // Cửa sổ gửi có thể đang mở workspace khác. Nó nhận ra lần gửi của mình nhờ `send`.
+            self.app.emit(None, event);
         }
     }
 }

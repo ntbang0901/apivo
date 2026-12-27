@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
@@ -122,4 +123,32 @@ test('tải lại trang hay đóng tab trước khi có header thì không để
   await page.keyboard.press('Meta+w');
   await expect(page.getByRole('tab', { name: /su-kien-tre/ })).toHaveCount(0);
   await expect.poll(() => [...server.open], { timeout: 10_000 }).toEqual([]);
+});
+
+test('response bắt đầu về lúc đang ở workspace khác thì quay lại vẫn thấy và dừng nhận được', async ({
+  openApp,
+  server,
+  bridge,
+}) => {
+  const other = { path: join(bridge.folder, 'rieng'), name: 'Việc riêng' };
+  await bridge.call('workspace.create', other);
+  const page = await openApp();
+  const switcher = page.getByRole('button', { name: /^Đổi workspace, đang mở/ });
+  const here = (await switcher.getAttribute('aria-label'))?.replace(/^.*đang mở /, '') ?? '';
+  const goTo = async (name: string) => {
+    await switcher.click();
+    await page.getByRole('combobox', { name: 'Tìm workspace' }).fill(name);
+    await page.keyboard.press('Enter');
+    await expect(switcher).toHaveAccessibleName(`Đổi workspace, đang mở ${name}`);
+  };
+  await sendNew(page, `${server.url}/mot-tin-tre`);
+  await expect.poll(() => [...server.open]).toEqual(['/mot-tin-tre']);
+  await goTo(other.name);
+  // Server chỉ gửi một tin rồi im, nên quay lại không có tin nào tới để vẽ lại.
+  await page.waitForTimeout(2500);
+  await goTo(here);
+  await expect(events(page).getByRole('option')).toHaveCount(1);
+  await page.getByRole('button', { name: /^Dừng nhận/ }).click();
+  await expect(page.getByText(/^Bạn đã dừng nhận ở/)).toBeVisible();
+  await expect(events(page).getByRole('option')).toHaveCount(1);
 });
