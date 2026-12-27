@@ -313,9 +313,13 @@ async fn the_address_shown_before_sending_hides_secret_values() {
         json!({ "variables": [{ "name": "khoa", "secret": true }, { "name": "trang", "value": "7" }] }),
     )
     .await;
-    let set = json!({ "scope": shop, "name": "khoa", "value": "kín & chuoi-rat-kin", "secret": true });
+    let set =
+        json!({ "scope": shop, "name": "khoa", "value": "kín & chuoi-rat-kin", "secret": true });
     bench.call("variables.set", set).await;
-    let doc = draft("https://a.test/don/{{khoa}}?key={{khoa}}&page={{trang}}", json!({}));
+    let doc = draft(
+        "https://a.test/don/{{khoa}}?key={{khoa}}&page={{trang}}",
+        json!({}),
+    );
     let view = bench
         .call("request.preview", json!({ "doc": doc, "parent": shop }))
         .await;
@@ -334,7 +338,10 @@ async fn the_preview_keeps_the_headers_a_typed_row_stands_in_for() {
     let doc = draft("https://a.test", json!({ "headers": headers }));
     let view = bench.call("request.preview", json!({ "doc": doc })).await;
     let shadowed = view["shadowed"].as_array().unwrap();
-    let names: Vec<&str> = shadowed.iter().map(|row| row["name"].as_str().unwrap()).collect();
+    let names: Vec<&str> = shadowed
+        .iter()
+        .map(|row| row["name"].as_str().unwrap())
+        .collect();
     assert_eq!(names, ["Accept"]);
     assert_eq!(shadowed[0]["value"], "*/*");
     let plain = draft("https://a.test", json!({}));

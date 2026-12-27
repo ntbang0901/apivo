@@ -2,9 +2,11 @@ use s1post_runner::ItemOutcome;
 use s1post_store::Doc;
 
 use super::{
-    Place, rehearse, without_scripts,
+    Place,
     plan::Plan,
+    rehearse,
     report::{Pair, PreviewHeader},
+    without_scripts,
 };
 use crate::ctx::Ctx;
 
@@ -28,7 +30,10 @@ pub(super) async fn shadowed(ctx: &Ctx, doc: &Doc, place: &Place) -> Vec<Preview
         let mut rows = common.iter().flat_map(|common| common.headers);
         rows.any(|row| row.enabled && row.name.trim().eq_ignore_ascii_case(name))
     };
-    let typed: Vec<&str> = AUTOMATIC.into_iter().filter(|name| is_typed(name)).collect();
+    let typed: Vec<&str> = AUTOMATIC
+        .into_iter()
+        .filter(|name| is_typed(name))
+        .collect();
     if typed.is_empty() {
         return vec![];
     }
@@ -43,7 +48,11 @@ async fn without_typed(
     place: &Place,
     typed: &[&str],
 ) -> Option<Vec<PreviewHeader>> {
-    let is_one_of = |name: &str| typed.iter().any(|one| name.trim().eq_ignore_ascii_case(one));
+    let is_one_of = |name: &str| {
+        typed
+            .iter()
+            .any(|one| name.trim().eq_ignore_ascii_case(one))
+    };
     doc.common_mut()?
         .headers
         .retain(|row| !is_one_of(&row.name));

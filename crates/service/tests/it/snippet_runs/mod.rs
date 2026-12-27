@@ -175,7 +175,10 @@ async fn curl_keeps_the_method_across_a_redirect_when_asked() {
     });
     let view = bench.call("snippet.create", params).await;
     let code = view["code"].as_str().unwrap();
-    assert!(code.starts_with("curl --silent --location --post301 "), "{code}");
+    assert!(
+        code.starts_with("curl --silent --location --post301 "),
+        "{code}"
+    );
     language.run(code, work.path(), &bench.root()).unwrap();
     let requests = server.requests();
     let last = requests.last().unwrap();

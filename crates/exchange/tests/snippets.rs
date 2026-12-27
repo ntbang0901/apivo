@@ -4,10 +4,10 @@
 
 use std::{fs, path::PathBuf};
 
+use s1post_exchange::read_curl;
 use s1post_exchange::snippet::{
     Gap, Login, PartContent, SnippetBody, SnippetPart, SnippetRequest, target, targets,
 };
-use s1post_exchange::read_curl;
 use serde_json::{Map, Value, json};
 
 const BODY: &str = "{\n  \"tên\": \"Bún 'chả' `Hà Nội` 🙂\",\n  \"giá\": 9007199254740993,\n  \"mẫu\": \"${a} #{b} %s \\\\ \\n\"\n}";
