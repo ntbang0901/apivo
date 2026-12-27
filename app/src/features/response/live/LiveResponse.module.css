@@ -5,17 +5,6 @@
   min-height: 0;
 }
 
-.bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--border);
-}
-
 .summary {
   display: flex;
   align-items: center;

@@ -196,7 +196,11 @@ export function EventsView({ view, live }: Props) {
                 aria-selected={index === chosen}
                 className={clsx(styles.row, index === chosen && styles.chosen)}
                 style={{ transform: `translateY(${start}px)` }}
-                onClick={() => setChosen(index === chosen ? null : index)}
+                onClick={() => {
+                  // Đang đọc một sự kiện thì sự kiện mới không được kéo nó đi mất.
+                  follows.current = false;
+                  setChosen(index === chosen ? null : index);
+                }}
               >
                 <span className={styles.number}>{event ? formatNumber(event.index + 1) : ''}</span>
                 {event?.at != null && (
