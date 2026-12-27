@@ -224,6 +224,9 @@ pub(super) fn not_moved(error: &io::Error) -> ApiError {
         io::ErrorKind::CrossesDevices => "chỗ mới nằm ở ổ đĩa khác nên không chuyển thẳng được. \
              Hãy tự chép thư mục sang đó rồi bấm \"Tìm lại thư mục\""
             .to_owned(),
+        io::ErrorKind::PermissionDenied => {
+            "không có quyền chuyển thư mục sang đó. Hãy chọn một thư mục bạn được ghi".to_owned()
+        }
         _ => format!("không chuyển được thư mục: {error}"),
     })
 }
@@ -253,5 +256,12 @@ mod tests {
         assert!(refuse_home(&home).is_err());
         assert!(refuse_home(Path::new("/")).is_err());
         assert!(refuse_home(&home.join("s1post/kho")).is_ok());
+    }
+
+    #[test]
+    fn a_folder_we_may_not_write_to_is_explained_without_system_words() {
+        let shown = not_moved(&io::ErrorKind::PermissionDenied.into()).message;
+        assert!(shown.contains("không có quyền"), "{shown}");
+        assert!(!shown.contains("denied"), "{shown}");
     }
 }

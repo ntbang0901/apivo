@@ -1,7 +1,8 @@
 //! Khu nháp: chỗ thử ngay khi chưa có workspace, rồi mang cả sang một workspace thật.
 
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, time::Duration};
 
+use s1post_service::AppEvent;
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
@@ -542,4 +543,37 @@ async fn two_moves_at_once_do_not_split_the_scratch_space() {
         "{results:?} {collections:?}"
     );
     assert_eq!(collections, sends, "{results:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_still_running_finishes_in_the_new_place() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    server.reply(
+        "/cham",
+        Reply::text("xong").delay(Duration::from_millis(1500)),
+    );
+    let scratch = scratch(&bench).await;
+    let mut events = bench.app.events();
+    let params =
+        json!({ "send": "gui", "request": { "doc": request("Chậm", server.url("/cham")) } });
+    let (app, id) = (bench.app.clone(), scratch.id.clone());
+    let sending = tokio::spawn(async move { app.call(Some(&id), "request.send", params).await });
+    while server.requests().is_empty() {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let params = json!({ "path": bench.dir().join("nhanh"), "name": "Nhanh" });
+    let made = space(&bench, "workspace.adopt", params).await;
+    let sent = sending.await.unwrap();
+    assert!(sent.is_ok(), "{:?}", sent.map_err(|error| error.message));
+
+    // Bộ theo dõi thư mục cũ báo trễ một chút.
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    while let Ok(Some(envelope)) =
+        tokio::time::timeout(Duration::from_millis(50), events.next()).await
+    {
+        assert!(!matches!(envelope.event, AppEvent::WorkspaceLost));
+    }
+    assert_eq!(made.history(&bench).await, 1);
+    assert!(!PathBuf::from(&scratch.path).exists());
 }
