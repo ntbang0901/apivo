@@ -139,6 +139,7 @@
 
 /* Nối liền với bảng sửa được: cùng chữ, cùng độ cao dòng, chữ nhạt hơn một bậc. */
 .aligned {
+  container-type: inline-size;
   margin-top: 8px;
   border-radius: 0;
   font-size: var(--text-sm);
@@ -201,4 +202,16 @@
   border-color: transparent;
   background: var(--selected);
   color: var(--text);
+}
+
+/* Cột mô tả hẹp tới mức lời giải thích chỉ còn một mẩu chữ cụt thì nhường cả cột cho nút. Cỡ 0 để
+   trình đọc màn hình vẫn đọc được. */
+@container (max-width: 520px) {
+  .aligned .note > span:not(:only-child) {
+    font-size: 0;
+  }
+
+  .aligned .note > span:not(:only-child) + button {
+    margin-left: 0;
+  }
 }
