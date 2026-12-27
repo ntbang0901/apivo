@@ -12,7 +12,7 @@ import {
   Table2,
 } from 'lucide-react';
 import { type ReactNode, type RefObject, useRef } from 'react';
-import type { CharsetSource, ContentKind, ResponseView, SendReport } from '@/engine/api';
+import type { ContentKind, ResponseView, SendReport } from '@/engine/api';
 import { t } from '@/i18n';
 import { useShortcut } from '@/shell/shortcuts';
 import { useMemory } from '@/state/memory';
@@ -23,7 +23,8 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { toastError } from '@/ui/toast';
 import { useFitRow } from '../../parts/responseHeader/fitRow';
 import styles from './BodyBar.module.css';
-import { CHARSETS, CHOICES, isEncoded, isText, kindName, type Mode, modeName } from './kinds';
+import { formatMenu, formatName } from './formatMenu';
+import { isEncoded, isText, type Mode } from './kinds';
 import { saveMenu } from './save';
 import { type Look, openTool } from './state';
 import { Toggle } from './Toggle';
@@ -179,66 +180,3 @@ function Charset({ name }: { name: string }) {
   if (name === 'UTF-8') return null;
   return <> · {name}</>;
 }
-
-/** Loại không có bản làm đẹp thì viên ghi tên loại, vì "Gốc" lúc đó không nói thêm gì. */
-const formatName = (mode: Mode, kind: ContentKind, modes: Mode[]) =>
-  mode === 'hex' || mode === 'base64' || (mode === 'raw' && modes.includes('pretty'))
-    ? modeName(mode, kind)
-    : kindName(kind);
-
-function formatMenu({ body, mode, look, onLook, response, kind }: Props): MenuEntry[] {
-  const detected = kindName(body?.info.detected ?? response.language);
-  const { mode: _, kind: chosen, ...rest } = look;
-  const { charset, ...withoutCharset } = look;
-  const choose = (next: ContentKind | null) => () => onLook(next ? { ...rest, kind: next } : rest);
-  const isLaidOut = !isEncoded(mode) && mode !== 'raw';
-  const see = (next: 'raw' | 'hex' | 'base64') => ({
-    label: modeName(next, kind),
-    checked: mode === next,
-    onSelect: () => onLook({ ...look, mode: next }),
-  });
-  const source = body?.info.charsetSource;
-  const isDecoded = isText(kind) && kind !== 'msgpack';
-  return [
-    { heading: t('Đọc body như'), detail: response.mime || t('Server không khai loại nội dung') },
-    {
-      label: t('Tự nhận ({name})', { name: detected }),
-      checked: !chosen && isLaidOut,
-      onSelect: choose(null),
-    },
-    ...CHOICES.map((one) => ({
-      label: kindName(one),
-      checked: chosen === one && isLaidOut,
-      onSelect: choose(one),
-    })),
-    '-',
-    // Nội dung không phải chữ thì "gốc" của nó chính là từng byte.
-    isDecoded && see('raw'),
-    see('hex'),
-    see('base64'),
-    isDecoded && '-',
-    isDecoded && {
-      label: t('Bộ mã chữ'),
-      items: [
-        {
-          label: t('Tự nhận'),
-          checked: !charset,
-          hint: source && source !== 'chosen' ? `${body?.info.charset}, ${reasons()[source]}` : '',
-          onSelect: () => onLook(withoutCharset),
-        },
-        ...CHARSETS.map((one) => ({
-          label: one,
-          checked: charset === one,
-          onSelect: () => onLook({ ...look, charset: one }),
-        })),
-      ],
-    },
-  ];
-}
-
-const reasons = (): Record<Exclude<CharsetSource, 'chosen'>, string> => ({
-  header: t('theo header'),
-  mark: t('theo dấu ở đầu nội dung'),
-  content: t('theo lời khai trong nội dung'),
-  default: t('mặc định'),
-});
