@@ -23,7 +23,7 @@ export function EditorPage() {
   return (
     <div data-wide className={styles.beside}>
       <Group>
-        <Line of="editor.fontFamily" hint={t('Để trống là font chữ đều nét của hệ điều hành.')}>
+        <Line of="editor.fontFamily" hint={t('Để trống là IBM Plex Mono, font đi kèm app.')}>
           <TextField
             label={t('Font chữ')}
             showLabel={false}

@@ -1312,7 +1312,7 @@ parent?: string, };
 
 export type EditorSettings = { 
 /**
- * Trống là font chữ đều nét của hệ điều hành.
+ * Trống là font chữ đều nét đi kèm app.
  */
 fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, 
 /**

@@ -72,9 +72,8 @@
 
 .row [data-method] {
   flex: none;
-  margin-right: -2px;
-  font: 700 9.5px / 12px var(--font-mono);
-  letter-spacing: -0.09em;
+  font: 600 10px / 12px var(--font);
+  letter-spacing: -0.2px;
 }
 
 .current:hover [data-method],

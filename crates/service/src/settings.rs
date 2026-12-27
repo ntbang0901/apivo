@@ -200,7 +200,7 @@ pub enum VariableColumns {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct EditorSettings {
-    /// Trống là font chữ đều nét của hệ điều hành.
+    /// Trống là font chữ đều nét đi kèm app.
     pub font_family: String,
     pub font_size: u16,
     pub indent: u16,
