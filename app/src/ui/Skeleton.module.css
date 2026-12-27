@@ -1,0 +1,43 @@
+.skeleton {
+  flex: 1;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  animation: breathe 1200ms ease-in-out infinite;
+}
+
+.bars[data-shape='rows'] {
+  gap: 16px;
+  padding-top: 6px;
+}
+
+.bars[data-shape='lines'] {
+  gap: 10px;
+}
+
+.bar {
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+}
+
+.bars[data-shape='lines'] .bar {
+  height: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bars {
+    animation: none;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.5;
+  }
+}

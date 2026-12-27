@@ -6,7 +6,7 @@ import { formatNumber, t } from '@/i18n';
 import { copyText } from '@/ui/copy';
 import { ContextMenu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
+import { Skeleton } from '@/ui/Skeleton';
 import { SearchField } from '@/ui/TextField';
 import { LoadFailed } from '../LoadFailed';
 import { showValue } from './OpenedValue';
@@ -72,7 +72,7 @@ export function TableView({ view }: { view: ViewOf }) {
     );
   }
   const failure = problem !== null && <LoadFailed message={problem} onRetry={retry} />;
-  if (!info) return failure || <Waiting />;
+  if (!info) return failure || <Skeleton />;
 
   const copyCell = async (row: number, column: number) => {
     const all = await readRow(row);
@@ -216,13 +216,6 @@ export function TableView({ view }: { view: ViewOf }) {
 const NO_COLUMNS: string[] = [];
 
 /** Đợi lâu mới hiện vòng quay, để bảng nhỏ không nháy. */
-function Waiting() {
-  return (
-    <div className={styles.waiting}>
-      <Spinner size={18} />
-    </div>
-  );
-}
 
 const LETTER = 7.2;
 

@@ -148,7 +148,7 @@ export function ExportDialog({
           {sentence(plan.problem)}
         </Banner>
       )}
-      {!value && !plan.problem && plan.isSlow && <Spinner />}
+      {!value && !plan.problem && plan.isSlow && <Spinner instant />}
       {value && (
         <>
           <section className={styles.files} aria-label={t('File sẽ có')}>
