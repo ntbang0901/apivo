@@ -5,8 +5,7 @@ import { t } from '@/i18n';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
-import styles from './AddSourceDialog.module.css';
+import { Skeleton } from '@/ui/Skeleton';
 import { PreviewTable } from './PreviewTable';
 import { change } from './parts';
 import { ReadOptionFields } from './ReadOptionFields';
@@ -83,11 +82,7 @@ function ReadDialog({ id, source, close }: { id: string; source: SourceDoc; clos
           }
         />
       ) : (
-        !problem && (
-          <div className={styles.waiting}>
-            <Spinner size={18} />
-          </div>
-        )
+        !problem && <Skeleton />
       )}
     </Dialog>
   );

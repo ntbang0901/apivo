@@ -60,7 +60,7 @@ describe('đổi lệnh cURL sang mã', () => {
   it('dán là có mã, giá trị viết đúng như trong lệnh và không lấy gì từ workspace', async () => {
     void openCurlConverter();
     await waitFor(async () => expect(await command()).toHaveFocus());
-    expect(screen.getByText('Mã hiện ở đây')).toBeVisible();
+    expect(screen.getByText('Mã sẽ hiện ở đây')).toBeVisible();
     await paste("curl https://a.test/đơn -H 'Authorization: Bearer abc'");
     await waitFor(() => expect(code()).toHaveTextContent('python-requests gọi https://a.test/đơn'));
     const sent = engine.paramsOf('snippet.create').at(-1);

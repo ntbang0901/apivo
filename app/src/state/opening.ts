@@ -23,15 +23,14 @@ export async function openPath(given: string): Promise<boolean> {
       title: t('Tạo workspace trong thư mục này?'),
       message: hasFiles
         ? t(
-            '{path} chưa phải là workspace. App sẽ thêm file s1post.yaml vào đó và không đụng tới file nào khác.',
+            '{path} chưa phải là workspace. App sẽ thêm file {manifest} vào đó và không đụng tới file nào khác.',
             { path },
           )
-        : t('{path} chưa phải là workspace. App sẽ tạo file s1post.yaml trong đó.', { path }),
+        : t('{path} chưa phải là workspace. App sẽ tạo file {manifest} trong đó.', { path }),
       confirmLabel: t('Tạo workspace'),
     });
     if (!agreed) return false;
-    await createWorkspace(path, lastPart(path));
-    return true;
+    return await createWorkspace(path, lastPart(path));
   } catch (error) {
     toastError(t('Chưa mở được thư mục'), error);
     return false;

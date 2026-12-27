@@ -4,7 +4,9 @@ import { t } from '@/i18n';
 import { writeLater } from '@/state/later';
 import { lookOf } from '@/state/look';
 import { paintWorkspace, workspaceTitle } from '@/state/session';
+import { useSettings } from '@/state/settings';
 import { colorsFor, looksLikeDanger, wearLook } from '@/styles/look';
+import { otherKind, type Theme, themeFor, themeOr } from '@/styles/themes';
 import { Button } from '@/ui/Button';
 import { Segmented } from '@/ui/Toggle';
 import { toastError } from '@/ui/toast';
@@ -22,6 +24,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
   const [trying, setTrying] = useState<Look | null>(null);
   const [place, setPlace] = useState<'own' | 'shared' | null>(null);
   const isShared = (place ?? (sharedLook && !ownLook ? 'shared' : 'own')) === 'shared';
+  const themes = useSampleThemes();
   const look = trying ?? lookOf(workspace) ?? PLAIN;
 
   const paint = (next: Look | null, shared: boolean) => {
@@ -53,7 +56,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
       <Swatches accent={look.accent} onChoose={choose} />
       {look.accent && (
         <>
-          <Notes accent={look.accent} />
+          <Notes accent={look.accent} themes={themes} />
           <div className={styles.line}>
             <span>{t('Phủ màu lên nền')}</span>
             <Segmented
@@ -69,8 +72,14 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
             />
           </div>
           <div className={styles.samples}>
-            <LookSample look={look} theme="light" name={workspaceTitle(workspace)} />
-            <LookSample look={look} theme="dark" name={workspaceTitle(workspace)} />
+            {themes.map((theme) => (
+              <LookSample
+                key={theme.id}
+                look={look}
+                theme={theme}
+                name={workspaceTitle(workspace)}
+              />
+            ))}
           </div>
           <div className={styles.line}>
             <span>{t('Ai thấy màu này')}</span>
@@ -90,7 +99,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
       {ownLook && sharedLook && (
         <div className={styles.line}>
           <span className={styles.note}>
-            {t('Workspace còn có màu chung trong s1post.yaml, máy này đang không dùng nó.')}
+            {t('Workspace còn có màu chung trong {manifest}, máy này đang không dùng nó.')}
           </span>
           <Button
             size="sm"
@@ -107,8 +116,19 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
   );
 }
 
-function Notes({ accent }: { accent: string }) {
-  const isShifted = (['light', 'dark'] as const).some(
+/** Một theme sáng và một theme tối, ưu tiên những theme người dùng đang chọn. */
+function useSampleThemes(): Theme[] {
+  const settings = useSettings();
+  if (settings.theme === 'system') {
+    return [themeFor(settings, 'light'), themeFor(settings, 'dark')];
+  }
+  const own = themeFor(settings, settings.theme);
+  const other = themeOr(own.pair ?? '', otherKind(own.kind));
+  return own.kind === 'light' ? [own, other] : [other, own];
+}
+
+function Notes({ accent, themes }: { accent: string; themes: Theme[] }) {
+  const isShifted = themes.some(
     (theme) => colorsFor({ accent, tint: 'none' }, theme).accent !== accent,
   );
   return (
@@ -120,7 +140,9 @@ function Notes({ accent }: { accent: string }) {
       )}
       {isShifted && (
         <p className={styles.note}>
-          {t('App chỉnh độ sáng của màu này cho từng nền để chữ luôn đọc được, như hai mẫu dưới.')}
+          {t(
+            'App chỉnh độ sáng của màu này cho từng theme để chữ luôn đọc được, như hai mẫu dưới.',
+          )}
         </p>
       )}
     </>

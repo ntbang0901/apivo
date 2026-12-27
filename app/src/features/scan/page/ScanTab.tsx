@@ -12,7 +12,7 @@ import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
-import { Spinner } from '@/ui/Spinner';
+import { BusyLine } from '@/ui/Spinner';
 import { SearchField } from '@/ui/TextField';
 import { Checkbox, Segmented } from '@/ui/Toggle';
 import { useScan } from '../state';
@@ -117,8 +117,7 @@ function RunBar() {
       <Button size="sm" icon={Square} onClick={() => void stopScan()}>
         {t('Dừng quét')}
       </Button>
-      <span className={styles.running} role="status">
-        <Spinner size={13} />
+      <BusyLine size={13} className={styles.running}>
         {!progress
           ? t('Đang quét…')
           : isHistory
@@ -132,7 +131,7 @@ function RunBar() {
                 done: progress.done + 1,
                 total: progress.total,
               })}
-      </span>
+      </BusyLine>
     </>
   );
 }

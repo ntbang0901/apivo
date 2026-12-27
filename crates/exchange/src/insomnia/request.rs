@@ -1,3 +1,4 @@
+use s1post_core::APP_NAME;
 use s1post_store::{
     BodyDoc, BodyKind, ExampleDoc, ExampleRequest, ExampleResponse, Field, PartDoc, PartKind,
     RequestDoc, Scripts, new_id,
@@ -32,7 +33,7 @@ pub(super) fn read(request: &Value, at: &str, bundle: &mut Bundle) -> RequestDoc
     if flag_of(request, "renderRequestBody") == Some(false) && doc.body.text.contains("{{") {
         bundle.note(
             at,
-            "Insomnia không thay biến trong body của request này, còn s1post có thay",
+            format!("Insomnia không thay biến trong body của request này, còn {APP_NAME} có thay"),
         );
     }
     doc.examples = list_of(request, "examples").iter().map(example).collect();

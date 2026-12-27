@@ -127,8 +127,8 @@ export const setupEnglish: Dictionary = {
     'With several rounds together, only the last finished round keeps its variables, and pressing Stop keeps nothing from the collection still running.',
   'Đặt câu trả lời vào biến môi trường trên máy chạy trước: {names}. Câu trả lời không nằm trong lệnh.':
     'Set the answers in environment variables on the machine first: {names}. The answers are not part of the command.',
-  'Máy chạy cần két có các mục: {names}. Thêm bằng s1post secret create, mở bằng biến môi trường S1POST_VAULT_PASSWORD. Không muốn mang két theo thì đổi sang biến bí mật.':
-    'The machine needs a vault with these items: {names}. Add them with s1post secret create and unlock with the S1POST_VAULT_PASSWORD environment variable. To run without a vault, use secret variables instead.',
+  'Máy chạy cần két có các mục: {names}. Thêm bằng {cli} secret create, mở bằng biến môi trường {variable}. Không muốn mang két theo thì đổi sang biến bí mật.':
+    'The machine needs a vault with these items: {names}. Add them with {cli} secret create and unlock with the {variable} environment variable. To run without a vault, use secret variables instead.',
   'Cờ --allow-vault-scripts cho mọi script trong lần chạy đọc két. Chỉ giữ nó khi bạn tin các script đó.':
     '--allow-vault-scripts lets every script in the run read the vault. Keep it only if you trust those scripts.',
   'Máy chạy cần profile AWS trong ~/.aws: {names}.':
@@ -137,8 +137,8 @@ export const setupEnglish: Dictionary = {
     'Questions with a preset use that preset on the other machine, even if you typed something else here: {names}. Add --answer to the command to change one.',
   'Những request này phải có người đăng nhập trên trình duyệt nên máy chạy không tự lấy token được: {names}. Đổi sang Client Credentials hoặc Lấy từ request đăng nhập.':
     'These requests need someone to sign in with a browser, so the machine cannot get a token by itself: {names}. Switch to Client Credentials or From a login request.',
-  'Máy chạy cần két của nó, mở bằng biến môi trường S1POST_VAULT_PASSWORD.':
-    'The machine needs its own vault, unlocked with the S1POST_VAULT_PASSWORD environment variable.',
+  'Máy chạy cần két của nó, mở bằng biến môi trường {variable}.':
+    'The machine needs its own vault, unlocked with the {variable} environment variable.',
   'Script còn dùng những mục mà tên chỉ ghép được lúc chạy, nên chưa kể được ở đây.':
     'Scripts also use items whose names are only put together while running, so they are not listed here.',
 };

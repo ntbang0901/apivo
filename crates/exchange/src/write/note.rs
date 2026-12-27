@@ -1,6 +1,7 @@
 //! Những câu nói về thứ không đi theo file, hoặc đi theo cách khác. Giao diện dựng câu từ mã và các chỗ
 //! điền để nói được cả tiếng Anh; `text` là câu tiếng Việt cho nơi không có giao diện.
 
+use s1post_core::APP_NAME;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -115,14 +116,14 @@ impl OmissionNote {
             Self::Tags { names } => format!("nhãn không đi theo: {names}"),
             Self::UnknownKeys { names } => format!("khóa tự ghi trong file không đi theo: {names}"),
             Self::OwnSyntax { names } => {
-                format!("chỉ s1post hiểu {names}, app khác gửi đi nguyên chữ")
+                format!("chỉ {APP_NAME} hiểu {names}, app khác gửi đi nguyên chữ")
             }
             Self::VaultInText { names } => format!(
-                "Postman không đọc được két của s1post: {names} thành biến bí mật để trống, tên bắt đầu \
+                "Postman không đọc được két của {APP_NAME}: {names} thành biến bí mật để trống, tên bắt đầu \
                  bằng “vault-”, hãy điền giá trị"
             ),
             Self::VaultPointers { names } => {
-                format!("biến trỏ vào két của s1post được để trống, hãy điền giá trị: {names}")
+                format!("biến trỏ vào két của {APP_NAME} được để trống, hãy điền giá trị: {names}")
             }
             Self::PostmanAuth { kind, reason } => match kind.as_str() {
                 "loginRequest" => format!("{reason}. File ghi là không xác thực"),

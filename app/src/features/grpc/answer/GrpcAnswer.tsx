@@ -4,6 +4,7 @@ import { sectionsFor } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
+import { useSlow } from '@/ui/delay';
 import { Kbd } from '@/ui/Kbd';
 import { EmptyState } from '@/ui/Notice';
 import { NoAnswerBanner } from '../../parts/NoAnswerBanner';
@@ -20,9 +21,12 @@ export function GrpcAnswer({ id }: { id: string }) {
   const sections = sectionsFor('responseSections', 'grpc');
   const { current, choose } = useOpenSection('grpc-response', id, sections);
   const keys = useShortcut('request.send');
+  const isSlow = useSlow(!!running);
   if (!current) {
-    return running ? (
-      <EmptyState title={t('Đang chờ server trả lời…')} />
+    return isSlow ? (
+      <div role="status" className={styles.stream}>
+        <EmptyState title={t('Đã gửi, đang chờ server trả lời…')} />
+      </div>
     ) : (
       <EmptyState icon={SendHorizontal} title={t('Kết quả sẽ hiện ở đây')}>
         {keys && (

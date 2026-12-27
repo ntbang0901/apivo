@@ -1,6 +1,6 @@
 import { formatNumber, t } from '@/i18n';
 import { Banner, EmptyState } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
+import { BusyLine } from '@/ui/Spinner';
 import { listed } from '../parts/titles';
 import styles from './SearchView.module.css';
 import { useSearch } from './state';
@@ -50,10 +50,9 @@ export function Nothing() {
   const { wanted, result, busy, problem } = useSearch();
   if (busy) {
     return (
-      <div className={styles.waiting}>
-        <Spinner size={16} />
+      <BusyLine size={16} className={styles.waiting}>
         {t('Đang tìm…')}
-      </div>
+      </BusyLine>
     );
   }
   if (problem) return null;

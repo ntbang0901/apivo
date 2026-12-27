@@ -8,7 +8,7 @@ import { formatAgo } from '@/i18n/ago';
 import { editDoc } from '@/state/docs';
 import { showSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
-import { Spinner } from '@/ui/Spinner';
+import { BusyLine } from '@/ui/Spinner';
 import { SearchField } from '@/ui/TextField';
 import { withScheme } from '../address';
 import { readDefinition } from '../definitions';
@@ -210,7 +210,7 @@ function Nothing({ loading, query, known }: { loading: boolean; query: string; k
   if (loading) {
     return (
       <p className={styles.note}>
-        <Spinner size={14} /> {t('Đang đọc danh sách method…')}
+        <BusyLine size={14}>{t('Đang đọc danh sách method…')}</BusyLine>
       </p>
     );
   }

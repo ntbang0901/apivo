@@ -62,7 +62,7 @@ export function ReasonDialog({ isGone, close }: ReasonProps) {
         isGone
           ? t('Giá trị không còn nằm trong file nào, nên chỉ máy này nhớ là đã bỏ qua nó.')
           : t(
-              'Lý do được ghi vào file .s1post-scan của workspace, cả nhóm cùng đọc được. File không chứa giá trị.',
+              'Lý do được ghi vào file {scanList} của workspace, cả nhóm cùng đọc được. File không chứa giá trị.',
             )
       }
       submitLabel={t('Bỏ qua giá trị này')}

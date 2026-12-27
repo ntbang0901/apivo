@@ -1,0 +1,45 @@
+/*
+ * Màn khởi động. Mở nhanh hơn 250 ms thì không bao giờ thấy nó. Màu của theme có ngay từ lần vẽ đầu, vì
+ * trang đợi file CSS rồi mới vẽ và `public/theme-boot.js` đã ghi theme của lần mở trước.
+ */
+:root {
+  background: var(--bg);
+}
+
+#boot {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg);
+  animation: boot-show 0s 250ms backwards;
+}
+
+/* Giữ sẵn chỗ cho câu sẽ viết vào, để dấu không nhảy lên khi React chạy. */
+#boot-words {
+  min-height: 92px;
+}
+
+/* Đang mờ đi thì không chắn chuột của app đã hiện bên dưới. */
+#boot[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #boot[data-leaving] {
+    transition: none;
+  }
+}
+
+@keyframes boot-show {
+  from {
+    visibility: hidden;
+  }
+}

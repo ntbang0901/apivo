@@ -10,7 +10,7 @@ import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
-import { Spinner } from '@/ui/Spinner';
+import { Skeleton } from '@/ui/Skeleton';
 import { Inside } from './Inside';
 import styles from './TakeDialog.module.css';
 import { nodesIn, type Source, take } from './taking';
@@ -93,11 +93,7 @@ export function TakeDialog({ close }: { close: () => void }) {
           </EmptyState>
         )}
         {problem && <Banner kind="error">{problem}</Banner>}
-        {path && !tree && !problem && (
-          <div className={styles.waiting}>
-            <Spinner />
-          </div>
-        )}
+        {path && !tree && !problem && <Skeleton />}
         {tree && <Inside tree={tree} chosen={chosen} onToggle={toggle} />}
       </div>
     </Dialog>

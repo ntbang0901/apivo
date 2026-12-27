@@ -17,6 +17,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use s1post_core::APP_NAME;
 use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -172,7 +173,7 @@ async fn read(root: PathBuf) -> Result<Workspace, ApiError> {
         }
         let shown = root.display();
         Err(ApiError::not_found(if root.is_dir() {
-            format!("{shown} không phải là một workspace của s1post")
+            format!("{shown} không phải là một workspace của {APP_NAME}")
         } else {
             format!("không thấy thư mục {shown}")
         }))

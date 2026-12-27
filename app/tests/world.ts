@@ -16,6 +16,9 @@ export const appInfo: AppInfo = {
 /** Cài đặt như lúc app vừa cài xong. */
 export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => ({
   theme: 'system',
+  fixedTheme: '',
+  dayTheme: 'cam-sang',
+  nightTheme: 'cam-toi',
   language: 'vi',
   zoom: 100,
   requestLayout: 'rows',
@@ -81,6 +84,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   trashDays: 30,
   shortcuts: {},
   shortcutsOn: true,
+  intro: { step: 0, done: true, tourDue: false },
   ...change,
 });
 

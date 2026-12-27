@@ -1,3 +1,4 @@
+import { APP_NAME, COMMAND, MANIFEST, SCAN_LIST } from '@/brand/name';
 import type { Language } from '@/engine/api';
 import { en } from './en';
 
@@ -15,6 +16,14 @@ export const PLACE = /(?:(?<!\{)|(?<=\{\{))\{(\w+)(?::([^|}]+)\|([^}]+))?\}/g;
  * để tra bản dịch, không bao giờ hiện ra.
  */
 const SENSE = '§';
+
+/** Chỗ điền mà câu nào cũng dùng được, nơi gọi không phải đưa giá trị. */
+const BRAND: Record<string, string> = {
+  app: APP_NAME,
+  cli: COMMAND,
+  manifest: MANIFEST,
+  scanList: SCAN_LIST,
+};
 
 const english: Dictionary = { ...en };
 let language: Exclude<Language, 'system'> = 'vi';
@@ -45,9 +54,8 @@ export const englishOf = (text: string): string | undefined => english[text];
 export function t(text: string, values?: Record<string, string | number>): string {
   const translated = language === 'en' ? english[text] : undefined;
   const found = translated ?? text.split(SENSE, 1).join('');
-  if (!values) return found;
   return found.replace(PLACE, (whole, name: string, one?: string, many?: string) => {
-    const value = values[name];
+    const value = values?.[name] ?? BRAND[name];
     if (value === undefined) return whole;
     if (one === undefined) return String(value);
     return Number(value) === 1 ? one : String(many);

@@ -1,3 +1,4 @@
+use s1post_core::APP_NAME;
 use serde_json::Value;
 
 use super::{read_collection, scope::read_scope};
@@ -67,8 +68,10 @@ impl Format for DataDump {
         for preset in list("headerPresets") {
             bundle.note(
                 name(preset),
-                "bộ header mẫu chưa có chỗ chứa trong s1post nên không được nhập. Hãy đặt các header \
-                 dùng chung ở collection hoặc folder",
+                format!(
+                    "bộ header mẫu chưa có chỗ chứa trong {APP_NAME} nên không được nhập. Hãy đặt \
+                     các header dùng chung ở collection hoặc folder"
+                ),
             );
         }
         Ok(bundle)

@@ -111,7 +111,7 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
             ) : (
               <div>{result.names[one.item] || one.item}</div>
             )}
-            <div className={styles.why}>
+            <div>
               {kindOfSecret(one)} <code className={styles.value}>{one.masked}</code>
             </div>
           </li>

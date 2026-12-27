@@ -48,7 +48,7 @@ export function FindHere({ app, name }: { app: OtherApp; name: string }) {
       </ul>
       {found.isSlow && (
         <div className={styles.wait} role="status">
-          <Spinner />
+          <Spinner instant />
           {t('Đang tìm…')}
         </div>
       )}

@@ -44,6 +44,7 @@ export function EnvironmentPicker() {
           type="button"
           className={styles.picker}
           data-none={!node || undefined}
+          data-tour="environment"
           aria-label={t('Môi trường: {name}', { name })}
         >
           {node ? <ItemIcon node={node} /> : <Layers size={14} aria-hidden />}

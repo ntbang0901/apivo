@@ -8,10 +8,14 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail, ensure};
+use s1post_core::APP_NAME;
 use url::Url;
 
 const SCHEME: &str = "s1post";
-const NO_APP: &str = "không tìm thấy app s1post, cần cài và mở app một lần trước";
+
+fn no_app() -> String {
+    format!("không tìm thấy app {APP_NAME}, cần cài và mở app một lần trước")
+}
 
 /// `s1post .` là cách viết tắt của `s1post open .`. Tên không có gạch chéo thì vẫn là tên lệnh, để
 /// thêm lệnh mới sau này không đổi nghĩa của thứ đang gõ quen.
@@ -86,8 +90,8 @@ fn launch(program: &Path, targets: &[OsString]) -> Command {
 
 #[cfg(target_os = "macos")]
 fn call(mut command: Command) -> Result<()> {
-    let done = command.stdin(Stdio::null()).output().context(NO_APP)?;
-    ensure!(done.status.success(), NO_APP);
+    let done = command.stdin(Stdio::null()).output().with_context(no_app)?;
+    ensure!(done.status.success(), "{}", no_app());
     Ok(())
 }
 
@@ -112,7 +116,7 @@ fn call(mut command: Command) -> Result<()> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .context(NO_APP)?;
+        .with_context(no_app)?;
     Ok(())
 }
 

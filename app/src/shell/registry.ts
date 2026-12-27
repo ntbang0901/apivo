@@ -47,6 +47,8 @@ export interface Command {
   menu?: [menu: MenuName, order: number];
   enabled?: () => boolean;
   run: () => unknown;
+  /** Cho thấy trước kết quả khi bảng lệnh đang chỉ vào dòng này. Trả về việc trả lại như cũ. */
+  preview?: () => () => void;
 }
 
 export interface SidebarView {
@@ -344,6 +346,18 @@ export interface Part {
   component: ComponentType;
 }
 
+/** Ô gửi thử, hiện ở màn chào và ở bước cuối của phần giới thiệu. */
+export interface TryPart {
+  id: string;
+  order: number;
+  component: ComponentType<{
+    /** Địa chỉ điền sẵn. */
+    initial?: string;
+    /** Gọi khi request đã được mở trong app. */
+    onSent?: () => void;
+  }>;
+}
+
 /** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
 export interface RunWay {
   id: string;
@@ -393,7 +407,9 @@ export interface Feature {
   id: string;
   english?: Dictionary;
   /** Phần nằm ngay dưới tên app ở màn chào, khi chưa mở workspace nào. */
-  welcome?: Part[];
+  welcome?: TryPart[];
+  /** Phần luôn được vẽ, kể cả khi chưa mở workspace, như lời giới thiệu lần đầu. */
+  hosts?: Part[];
   commands?: Command[];
   sidebar?: SidebarView[];
   tabs?: TabKind[];

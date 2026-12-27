@@ -13,7 +13,13 @@ const KEY: &str = "settings";
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AppSettings {
+    /// Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
     pub theme: ThemeChoice,
+    /// ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
+    /// theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+    pub fixed_theme: String,
+    pub day_theme: String,
+    pub night_theme: String,
     pub language: Language,
     /// Cỡ của cả giao diện, tính bằng phần trăm.
     pub zoom: u16,
@@ -62,12 +68,16 @@ pub struct AppSettings {
     pub shortcuts: BTreeMap<String, String>,
     /// Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
     pub shortcuts_on: bool,
+    pub intro: IntroSettings,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: ThemeChoice::System,
+            fixed_theme: String::new(),
+            day_theme: "cam-sang".into(),
+            night_theme: "cam-toi".into(),
             language: Language::System,
             zoom: 100,
             request_layout: RequestLayout::Rows,
@@ -99,6 +109,7 @@ impl Default for AppSettings {
             trash_days: 30,
             shortcuts: BTreeMap::new(),
             shortcuts_on: true,
+            intro: IntroSettings::default(),
         }
     }
 }
@@ -150,6 +161,7 @@ fn complete(send: SendSettings) -> SendSettings {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ThemeChoice {
+    /// Sáng tối theo máy.
     System,
     Light,
     Dark,
@@ -358,6 +370,19 @@ pub struct ResponseSettings {
     pub json_first: bool,
     /// Link mở từ response mang theo header của request, chỉ khi cùng máy chủ.
     pub keep_link_headers: bool,
+}
+
+/// Phần giới thiệu cho người mở app lần đầu. Đây là việc app nhớ chứ không phải thứ người dùng chỉnh, nên
+/// không theo file cài đặt sang máy khác.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct IntroSettings {
+    /// Bước đang đứng, để tắt giữa chừng thì lần sau vào lại đúng đó. 0 là chưa từng hiện.
+    pub step: u8,
+    /// Đã đi hết, đã bỏ qua, hoặc máy này đã dùng app từ trước.
+    pub done: bool,
+    /// Còn nợ một lời mời dạo một vòng, đưa ra sau response đầu tiên.
+    pub tour_due: bool,
 }
 
 impl HistorySettings {

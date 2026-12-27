@@ -1,3 +1,4 @@
+import { COMMAND } from '@/brand/name';
 import type { AppSettings, ReadSettings } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -17,7 +18,7 @@ const JSON_FILE = { name: 'JSON', extensions: ['json'] };
 export async function exportSettings(): Promise<void> {
   const path = await platform.pickSavePath({
     title: t('Xuất cài đặt'),
-    name: 's1post-settings.json',
+    name: `${COMMAND}-settings.json`,
   });
   if (!path) return;
   await attempt(t('Chưa xuất được cài đặt'), async () => {
@@ -55,7 +56,8 @@ export async function resetSettings(): Promise<void> {
 
 function replaceSettings(next: AppSettings, done: string): void {
   const before = useSettings.getState();
-  changeSettings(next);
+  // Đã xem giới thiệu hay chưa không phải thứ người dùng chỉnh, nên đặt lại không đụng tới.
+  changeSettings({ ...next, intro: before.intro });
   toast(done, {
     kind: 'ok',
     action: { label: t('Hoàn tác'), run: () => changeSettings(before) },

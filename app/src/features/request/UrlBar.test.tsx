@@ -5,11 +5,12 @@ import type { AuthDoc, CurlNote, RequestDoc, UrlSuggestion } from '@/engine/api'
 import { EngineError } from '@/engine/client';
 import { blankCollection, blankField, blankRequest, blankSettings } from '@/state/blank';
 import { docOf, forgetDoc, newRequest, useDocs } from '@/state/docs';
+import { useSends } from '@/state/send';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { isCurl } from './curl';
-import { UrlBar } from './UrlBar';
+import { send, UrlBar } from './UrlBar';
 
 const read = blankRequest({ method: 'POST', url: 'https://a.test/đơn-hàng' });
 const suggestions: UrlSuggestion[] = [
@@ -261,5 +262,25 @@ describe('gợi ý địa chỉ', () => {
     await paste('https://shop.test/books');
     await new Promise((done) => setTimeout(done, 100));
     expect(engine.paramsOf('suggest.urls')).toEqual([]);
+  });
+});
+
+describe('gửi', () => {
+  it('bấm đúp vào nút Gửi chỉ gửi một lần, còn phím tắt thì gửi lại được', async () => {
+    fakeEngine({
+      'variables.visible': () => [],
+      'variables.dynamic': () => [],
+      'request.cancel': () => true,
+      'request.send': () => new Promise(() => {}),
+    });
+    const id = show({ method: 'POST', url: 'https://a.test/đơn-hàng' });
+    const button = () => screen.getByRole('button', { name: 'Gửi' });
+    await userEvent.click(button());
+    await vi.waitFor(() => expect(useSends.getState().sending[id]).toBeDefined());
+    const first = useSends.getState().sending[id]?.send;
+    await userEvent.click(button());
+    expect(useSends.getState().sending[id]?.send).toBe(first);
+    void send(id);
+    await vi.waitFor(() => expect(useSends.getState().sending[id]?.send).not.toBe(first));
   });
 });

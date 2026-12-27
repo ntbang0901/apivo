@@ -17,3 +17,9 @@
 .note {
   margin: 0;
 }
+
+.waiting {
+  justify-content: center;
+  padding: 24px;
+  color: var(--text-3);
+}

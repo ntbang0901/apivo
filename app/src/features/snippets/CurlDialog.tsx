@@ -132,7 +132,7 @@ function CurlDialog({ initial, close }: { initial: string; close: () => void }) 
             {request ? (
               <SnippetView request={request} literal />
             ) : (
-              <EmptyState icon={CodeXml} title={t('Mã hiện ở đây')}>
+              <EmptyState icon={CodeXml} title={t('Mã sẽ hiện ở đây')}>
                 {t('Dán lệnh cURL chép từ trình duyệt, tài liệu hay cửa sổ dòng lệnh.')}
               </EmptyState>
             )}

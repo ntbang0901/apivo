@@ -13,7 +13,7 @@ export const english: Dictionary = {
   'Đổi lệnh cURL sang mã…': 'Convert a cURL command to code…',
   'Lệnh cURL': 'cURL command',
   'Lệnh đang xem': 'Command shown',
-  'Mã hiện ở đây': 'The code shows up here',
+  'Mã sẽ hiện ở đây': 'The code will show up here',
   'Dán lệnh cURL chép từ trình duyệt, tài liệu hay cửa sổ dòng lệnh.':
     'Paste a cURL command copied from a browser, some docs or a terminal.',
   'Ngôn ngữ của mã': 'Code language',

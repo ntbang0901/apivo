@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/brand/name';
 import { t } from '@/i18n';
 import { type MenuBarMenu, platform, type SystemItem } from '@/platform';
 import { useDocs } from '@/state/docs';
@@ -44,17 +45,17 @@ function describe(): MenuBarMenu[] {
   return [
     {
       id: 'app',
-      title: 's1post',
+      title: APP_NAME,
       entries: withLines(
-        [system('About', t('Giới thiệu về s1post'))],
+        [system('About', t('Giới thiệu về {app}'))],
         commandsIn('app'),
         [system('Services', t('Dịch vụ§menu của macOS'))],
         [
-          system('Hide', t('Ẩn s1post')),
+          system('Hide', t('Ẩn {app}')),
           system('HideOthers', t('Ẩn các app khác')),
           system('ShowAll', t('Hiện tất cả')),
         ],
-        [system('Quit', t('Thoát s1post'))],
+        [system('Quit', t('Thoát {app}'))],
       ),
     },
     { id: 'file', title: t('Tệp'), entries: commandsIn('file') },

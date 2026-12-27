@@ -124,7 +124,16 @@ logFile: string, };
 /**
  * Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
  */
-export type AppSettings = { theme: ThemeChoice, language: Language, 
+export type AppSettings = { 
+/**
+ * Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
+ */
+theme: ThemeChoice, 
+/**
+ * ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
+ * theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+ */
+fixedTheme: string, dayTheme: string, nightTheme: string, language: Language, 
 /**
  * Cỡ của cả giao diện, tính bằng phần trăm.
  */
@@ -192,7 +201,7 @@ shortcuts: { [key in string]: string },
 /**
  * Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
  */
-shortcutsOn: boolean, };
+shortcutsOn: boolean, intro: IntroSettings, };
 
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
@@ -2056,6 +2065,24 @@ taken: boolean, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
+/**
+ * Phần giới thiệu cho người mở app lần đầu. Đây là việc app nhớ chứ không phải thứ người dùng chỉnh, nên
+ * không theo file cài đặt sang máy khác.
+ */
+export type IntroSettings = { 
+/**
+ * Bước đang đứng, để tắt giữa chừng thì lần sau vào lại đúng đó. 0 là chưa từng hiện.
+ */
+step: number, 
+/**
+ * Đã đi hết, đã bỏ qua, hoặc máy này đã dùng app từ trước.
+ */
+done: boolean, 
+/**
+ * Còn nợ một lời mời dạo một vòng, đưa ra sau response đầu tiên.
+ */
+tourDue: boolean, };
+
 export type ItemFacts = { path: string, 
 /**
  * Tính từ thư mục của workspace.
@@ -3841,6 +3868,18 @@ export type SampleMatch = {
 from: number, to: number, };
 
 export type SampleOf = { request: string, environment?: string, };
+
+export type SampleParams = { 
+/**
+ * Cổng của lần trước. Còn trống thì dùng lại, để request đã lưu vẫn nối được.
+ */
+port?: number, };
+
+export type SampleServer = { 
+/**
+ * Ví dụ `http://127.0.0.1:52011`. Thêm `/hello` thì câu trả lời bằng tiếng Anh.
+ */
+url: string, };
 
 export type SampleTable = { 
 /**
@@ -5697,6 +5736,7 @@ export interface Api {
   'import.options': { params: ChooseOptions; result: ImportFile };
   'import.read': { params: ReadSources; result: ImportPlan };
   'import.undo': { params: ImportId; result: null };
+  'intro.sample': { params: SampleParams; result: SampleServer };
   'item.compare': { params: Compare; result: Compared };
   'item.copyTo': { params: Transfer; result: Transferred };
   'item.create': { params: CreateItem; result: Created };
