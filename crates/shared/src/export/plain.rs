@@ -13,24 +13,24 @@ use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::gather::Gathered;
-use crate::domain::history::hide::{each_secret, hidden_expectation, is_template};
+use super::Gathered;
+use crate::secrets::{each_secret, hidden_expectation, is_template};
 
 #[derive(Debug, Serialize, TS)]
-pub(crate) struct PlainSecret {
-    item: String,
+pub struct PlainSecret {
+    pub item: String,
     /// Đường đi tới phần tử.
-    name: String,
+    pub name: String,
     /// JSON pointer của ô trong phần tử.
-    pointer: String,
-    part: PlainPart,
+    pub pointer: String,
+    pub part: PlainPart,
     /// Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
-    field: String,
+    pub field: String,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-enum PlainPart {
+pub enum PlainPart {
     Header,
     Param,
     Auth,
@@ -46,11 +46,11 @@ enum PlainPart {
     Message,
 }
 
-pub(super) fn find(gathered: &Gathered, known: &Redactor, writer: &dyn Writer) -> Vec<PlainSecret> {
+pub fn plain_secrets(gathered: &Gathered, writer: &dyn Writer) -> Vec<PlainSecret> {
     let export = &gathered.export;
     let mut finder = Finder {
         gathered,
-        known,
+        known: &gathered.known,
         seen: HashSet::new(),
         found: vec![],
         item: String::new(),

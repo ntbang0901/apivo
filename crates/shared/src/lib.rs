@@ -1,9 +1,11 @@
 //! Việc app và dòng lệnh cùng làm trên một workspace. Để chung một chỗ thì hai bên không thể xử lý
 //! khác nhau, nhất là với giá trị bí mật.
 
+pub mod export;
 pub mod import;
 pub mod names;
 pub mod search;
+pub mod secrets;
 pub mod trash;
 pub mod values;
 pub mod workspace;

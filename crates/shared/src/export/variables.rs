@@ -4,11 +4,15 @@ use s1post_runner::Redactor;
 use s1post_store::VariableDoc;
 use serde_json::Value;
 
-use super::super::SecretsOf;
-use crate::{ApiError, ctx::Ctx};
+use super::SecretsOf;
+use crate::{
+    Error,
+    values::{self, secret_owner},
+};
 
-pub(super) struct Values<'a> {
-    ctx: &'a Ctx,
+pub(super) struct Variables<'a> {
+    /// `None` khi máy này chưa giữ gì cho workspace.
+    store: Option<values::Values<'a>>,
     with_secrets: bool,
     with_local: bool,
     /// Các biến bí mật có giá trị trên máy này.
@@ -18,10 +22,15 @@ pub(super) struct Values<'a> {
     pub known: Redactor,
 }
 
-impl<'a> Values<'a> {
-    pub fn new(ctx: &'a Ctx, with_secrets: bool, with_local: bool, known: Redactor) -> Self {
+impl<'a> Variables<'a> {
+    pub fn new(
+        store: Option<values::Values<'a>>,
+        with_secrets: bool,
+        with_local: bool,
+        known: Redactor,
+    ) -> Self {
         Self {
-            ctx,
+            store,
             with_secrets,
             with_local,
             secrets: vec![],
@@ -31,15 +40,16 @@ impl<'a> Values<'a> {
     }
 
     /// `layer` là nơi giá trị riêng của những biến này được cất.
-    pub fn apply(&mut self, layer: &str, variables: &mut Vec<VariableDoc>) -> Result<(), ApiError> {
-        let space = self.ctx.space()?;
-        let owner = self.ctx.secret_owner(layer)?;
-        let mut local = self.ctx.db().local_values(&space.id, layer)?;
+    pub fn apply(&mut self, layer: &str, variables: &mut Vec<VariableDoc>) -> Result<(), Error> {
+        let mut local = match self.store {
+            Some(store) => store.db.local_values(store.workspace, layer)?,
+            None => Default::default(),
+        };
         let mut removed = vec![];
         for (index, variable) in variables.iter_mut().enumerate() {
             let own = local.remove(&variable.name);
             if variable.secret {
-                self.secret(&owner, layer, variable)?;
+                self.secret(layer, variable)?;
                 continue;
             }
             match own {
@@ -75,30 +85,26 @@ impl<'a> Values<'a> {
         Ok(())
     }
 
-    fn secret(
-        &mut self,
-        owner: &str,
-        layer: &str,
-        variable: &mut VariableDoc,
-    ) -> Result<(), ApiError> {
+    fn secret(&mut self, layer: &str, variable: &mut VariableDoc) -> Result<(), Error> {
         // Lời chỉ tới mục trong két không phải là bí mật.
         let pointer = variable.vault_item().is_some();
         let typed = variable.value.take().filter(|value| *value != "");
         if pointer {
             variable.value = typed.clone();
         }
-        if !self.ctx.db().has_secret(owner, &variable.name)? {
+        let Some(store) = self.store else {
+            // File đọc thẳng từ app khác mang sẵn giá trị, và vừa bị bỏ ở trên.
+            if typed.is_some() && !pointer {
+                self.note(layer, &variable.name);
+            }
+            return Ok(());
+        };
+        let owner = secret_owner(store.workspace, layer);
+        if !store.db.has_secret(&owner, &variable.name)? {
             return Ok(());
         }
-        match self.secrets.last_mut().filter(|last| last.item == layer) {
-            Some(last) => last.variables.push(variable.name.clone()),
-            None => self.secrets.push(SecretsOf {
-                item: layer.to_owned(),
-                name: String::new(),
-                variables: vec![variable.name.clone()],
-            }),
-        }
-        let value = self.ctx.secret(layer, &variable.name);
+        self.note(layer, &variable.name);
+        let value = store.secret(layer, &variable.name);
         if self.with_secrets {
             variable.value = value?.map(Value::from);
         } else if let Ok(Some(value)) = value {
@@ -106,5 +112,16 @@ impl<'a> Values<'a> {
             self.known.hide(&value);
         }
         Ok(())
+    }
+
+    fn note(&mut self, layer: &str, name: &str) {
+        match self.secrets.last_mut().filter(|last| last.item == layer) {
+            Some(last) => last.variables.push(name.to_owned()),
+            None => self.secrets.push(SecretsOf {
+                item: layer.to_owned(),
+                name: String::new(),
+                variables: vec![name.to_owned()],
+            }),
+        }
     }
 }

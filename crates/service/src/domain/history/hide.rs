@@ -6,7 +6,7 @@ mod typed;
 use s1post_core::Auth;
 use s1post_model::Collection;
 use s1post_runner::{MASK, Redactor};
-use s1post_store::{CheckDoc, Field, RequestDoc, Scripts};
+use s1post_store::{Field, RequestDoc, Scripts};
 use serde_json::Value;
 
 use crate::{
@@ -16,8 +16,8 @@ use crate::{
         report::{HopView, Pair, SendReport, VisualizerView},
     },
 };
-pub(crate) use auth::each_secret;
 use auth::{auths, every_auth, hide_param};
+use s1post_shared::secrets::{each_secret, hidden_expectation, is_template};
 use typed::{Writing, hide_typed, typed_secrets};
 
 #[derive(Clone)]
@@ -271,18 +271,6 @@ impl Hider {
     }
 }
 
-/// Giá trị mong đợi sau khi che, khi tên nào đó trên đường dẫn nghe như của một bí mật.
-pub(crate) fn hidden_expectation(check: &CheckDoc, strict: &Redactor) -> Option<String> {
-    // Kiểu và độ dài không nói ra giá trị.
-    if matches!(check.op.as_str(), "type" | "length") {
-        return None;
-    }
-    let value = check.expected();
-    let names = check.path.split(|c: char| "$.[]'\"/@()=, ".contains(c));
-    let mut shown = names.map(|name| strict.field(name, &value));
-    shown.find(|shown| *shown != value)
-}
-
 /// Mật khẩu gõ thẳng trong body hay script còn hiện lại trong lỗi và kết quả kiểm tra. Từ thông
 /// thường thì chỉ che tại chỗ, để những câu đó còn đọc được.
 fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
@@ -317,11 +305,6 @@ fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
 }
 
 /// Còn nguyên `{{biến}}` thì chưa có gì để lộ, và người dùng cần thấy nó.
-pub(crate) fn is_template(value: &str) -> bool {
-    let value = value.trim();
-    value.starts_with("{{") && value.ends_with("}}") && !value[2..].contains("{{")
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;

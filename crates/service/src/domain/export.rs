@@ -2,7 +2,6 @@
 //! trả nội dung để sao chép. Không việc nào sửa workspace.
 
 mod gather;
-mod plain;
 mod save;
 
 use std::path::PathBuf;
@@ -20,8 +19,8 @@ use crate::{
     ctx::Ctx,
     route::{Nothing, Route},
 };
-use gather::{Gathered, gather};
-use plain::PlainSecret;
+use gather::{Selected, gather};
+use s1post_shared::export::{PlainSecret, SecretsOf};
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -79,14 +78,6 @@ struct ExportNote {
     note: OmissionNote,
 }
 
-/// Các biến bí mật của một collection, một môi trường hay của biến toàn cục.
-#[derive(Serialize, TS)]
-struct SecretsOf {
-    item: String,
-    name: String,
-    variables: Vec<String>,
-}
-
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct ExportPlan {
@@ -110,7 +101,7 @@ struct ExportPlan {
 }
 
 struct Built {
-    gathered: Gathered,
+    selected: Selected,
     output: Output,
     is_archive: bool,
 }
@@ -121,14 +112,14 @@ async fn build(ctx: &Ctx, selection: Selection) -> Result<Built, ApiError> {
         .find(|writer| writer.id() == selection.format)
         .ok_or_else(|| ApiError::invalid("không có định dạng này"))?;
     let options = selection.options.clone().unwrap_or_default();
-    let gathered = gather(ctx, selection, writer).await?;
+    let selected = gather(ctx, selection, writer).await?;
     ctx.blocking(move |_| {
         let chosen = Chosen::new(writer.options(), &options);
         let output = writer
-            .write(&gathered.export, &chosen)
+            .write(&selected.gathered.export, &chosen)
             .map_err(ApiError::refused)?;
         Ok(Built {
-            gathered,
+            selected,
             output,
             is_archive: writer.is_archive(),
         })
@@ -138,10 +129,15 @@ async fn build(ctx: &Ctx, selection: Selection) -> Result<Built, ApiError> {
 
 async fn plan(ctx: Ctx, params: Selection) -> Result<ExportPlan, ApiError> {
     let Built {
-        gathered,
+        selected,
         output,
         is_archive,
     } = build(&ctx, params).await?;
+    let Selected {
+        gathered,
+        plain,
+        unsaved,
+    } = selected;
     let files: Vec<ExportFile> = output
         .files
         .iter()
@@ -176,9 +172,9 @@ async fn plan(ctx: Ctx, params: Selection) -> Result<ExportPlan, ApiError> {
         archive: is_archive,
         secrets: gathered.secrets,
         local_values: gathered.local_values,
-        plain: gathered.plain,
+        plain,
         omissions,
-        unsaved: gathered.unsaved,
+        unsaved,
     })
 }
 
@@ -205,7 +201,7 @@ struct Written {
 async fn write(ctx: Ctx, params: WriteExport) -> Result<Written, ApiError> {
     let with_secrets = params.selection.secrets == Some(true);
     let built = build(&ctx, params.selection).await?;
-    let has_secrets = with_secrets && !built.gathered.secrets.is_empty();
+    let has_secrets = with_secrets && !built.selected.gathered.secrets.is_empty();
     let workspace = ctx.space()?.root.clone();
     let (path, as_zip) = (params.path, params.as_zip == Some(true));
     let overwrite = params.overwrite == Some(true);

@@ -15,6 +15,7 @@ s1post-git.workspace = true
 s1post-http.workspace = true
 s1post-local.workspace = true
 s1post-model.workspace = true
+s1post-runner.workspace = true
 s1post-spec.workspace = true
 s1post-store.workspace = true
 serde.workspace = true

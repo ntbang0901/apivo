@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::{ApiError, ctx::Ctx};
 
 impl Ctx {
-    fn values(&self) -> Result<Values<'_>, ApiError> {
+    pub(crate) fn values(&self) -> Result<Values<'_>, ApiError> {
         Ok(Values {
             db: self.db(),
             workspace: &self.space()?.id,

@@ -8,7 +8,7 @@ use std::{
 use s1post_exchange::write::{Environment, Export, Omission, OmissionNote};
 use s1post_store::{Doc, GLOBALS, Kind, StoreError, Tree, Workspace, id_from};
 
-pub(super) struct Title {
+pub struct Title {
     pub name: String,
     /// ID gốc của các collection, theo thứ tự trong `Export`. Giá trị biến được cất theo ID này, còn
     /// collection chỉ xuất một phần thì mang ID khác.
@@ -16,15 +16,35 @@ pub(super) struct Title {
 }
 
 /// Những gì đọc từ file, trước khi ghép giá trị của máy này.
-pub(super) struct Picked {
+pub struct Picked {
     pub export: Export,
-    pub title: Title,
+    pub(super) title: Title,
     pub paths: HashMap<String, String>,
     /// Thứ được chọn mà không vào được file: file hỏng, và mock.
     pub left_out: Vec<Omission>,
 }
 
 impl Picked {
+    /// Cây đọc thẳng từ file của app khác, chưa nằm trong workspace nào.
+    pub fn loose(export: Export, title: String) -> Self {
+        let collections = export.collections.iter();
+        let collections = collections.map(|tree| (tree.id.clone(), tree.doc.name().to_owned()));
+        let environments = export.environments.iter();
+        let environments = environments.map(|one| (one.id.clone(), one.doc.name.clone()));
+        let paths = collections.chain(environments).collect();
+        let layers = export.collections.iter().map(|tree| tree.id.clone());
+        let title = Title {
+            name: title,
+            layers: layers.collect(),
+        };
+        Self {
+            export,
+            title,
+            paths,
+            left_out: vec![],
+        }
+    }
+
     pub fn read(files: &Workspace, items: Option<&[String]>) -> Result<Self, StoreError> {
         let every;
         let is_everything = items.is_none();
