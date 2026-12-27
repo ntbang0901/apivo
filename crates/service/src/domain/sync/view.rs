@@ -179,7 +179,7 @@ async fn held(ctx: Ctx, _: Nothing) -> Result<Vec<HeldItem>, ApiError> {
 #[ts(optional_fields)]
 struct LogPage {
     /// Chỉ lấy những dòng cũ hơn dòng này.
-    #[ts(type = "number")]
+    #[ts(as = "Option<f64>")]
     before: Option<i64>,
 }
 

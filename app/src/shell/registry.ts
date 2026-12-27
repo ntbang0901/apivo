@@ -399,6 +399,8 @@ export interface Feature {
   exampleMenus?: ExampleMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
+  /** Dải báo ở đầu khung soạn của một phần tử. Không có gì để nói thì vẽ ra `null`. */
+  itemNotices?: Extra[];
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
   runWays?: RunWay[];

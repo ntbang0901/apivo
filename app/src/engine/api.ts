@@ -367,7 +367,7 @@ truncated: boolean, };
 /**
  * Workspace đang ở nhánh Git khác lần đồng bộ trước.
  */
-export type BranchNote = { now: string, then: string, };
+export type BranchNote = { current: string, previous: string, };
 
 export type BranchView = { name: string, current: boolean, 
 /**
@@ -1944,7 +1944,7 @@ export type LogPage = {
 /**
  * Chỉ lấy những dòng cũ hơn dòng này.
  */
-before: number, };
+before?: number, };
 
 export type LoginAnswer = { login: string, 
 /**
@@ -3912,9 +3912,9 @@ export type ServerRef = { id: string, name: string, address: string, };
 
 export type ServerView = { id: string, name: string, address: string, 
 /**
- * Server được nhận ra bằng vân tay chứng chỉ.
+ * Vân tay chứng chỉ đang ghim, dạng hex, để đăng nhập lại không cần link mời.
  */
-pinned: boolean, 
+pin: string | null, 
 /**
  * `null` khi đã đăng xuất.
  */

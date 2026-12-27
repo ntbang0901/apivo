@@ -1,0 +1,65 @@
+import {
+  CircleCheck,
+  CircleDashed,
+  CloudOff,
+  KeyRound,
+  type LucideIcon,
+  Pause,
+  RefreshCw,
+  TriangleAlert,
+} from 'lucide-react';
+import type { SyncState } from '@/engine/api';
+import { formatDate, t } from '@/i18n';
+
+export interface StatusWords {
+  icon: LucideIcon;
+  text: string;
+  /** Cần người dùng để mắt tới. */
+  alert?: boolean;
+  spinning?: boolean;
+}
+
+const time = (at: number) => {
+  const today = new Date(at).toDateString() === new Date().toDateString();
+  return formatDate(
+    at,
+    today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' },
+  );
+};
+
+const unsent = (count: number) => t('còn {count} thay đổi chưa gửi', { count });
+
+/** Một dòng nói đang đồng bộ tới đâu, cho thanh dưới và đầu mục Đồng bộ. */
+export function statusOf(state: SyncState): StatusWords {
+  const { phase, pending, questions, why, syncedAt } = state;
+  if (phase === 'stopped' && why === 'removals') {
+    const count = state.removals.length;
+    return { icon: TriangleAlert, text: t('{count} mục biến mất', { count }), alert: true };
+  }
+  if (questions > 0) {
+    return {
+      icon: TriangleAlert,
+      text: t('{count} chỗ cần chọn', { count: questions }),
+      alert: true,
+    };
+  }
+  if (phase === 'signedOut') return { icon: KeyRound, text: t('Đã đăng xuất'), alert: true };
+  if (phase === 'stopped') {
+    const text = why === 'gone' ? t('Không còn workspace trên server') : t('Đồng bộ đang dừng');
+    return { icon: TriangleAlert, text, alert: true };
+  }
+  if (phase === 'offline') {
+    const text = pending > 0 ? `${t('Mất mạng')}, ${unsent(pending)}` : t('Mất mạng');
+    return { icon: CloudOff, text };
+  }
+  if (phase === 'paused') return { icon: Pause, text: t('Đồng bộ đang tạm dừng') };
+  if (phase === 'working') {
+    const text =
+      pending > 0 ? t('Đang gửi {count} thay đổi', { count: pending }) : t('Đang đồng bộ');
+    return { icon: RefreshCw, text, spinning: true };
+  }
+  if (pending > 0)
+    return { icon: CircleDashed, text: unsent(pending).replace(/^./, (c) => c.toUpperCase()) };
+  const text = syncedAt ? t('Đã đồng bộ {time}', { time: time(syncedAt) }) : t('Chưa đồng bộ');
+  return { icon: syncedAt ? CircleCheck : CircleDashed, text };
+}

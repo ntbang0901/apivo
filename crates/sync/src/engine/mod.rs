@@ -65,6 +65,8 @@ pub enum ChangeKind {
     Removed,
     /// Rời workspace vì không còn được thấy.
     Unseen,
+    /// Được đưa về như trên server, vì việc xóa hay chuyển ở máy này không được nhận.
+    Restored,
 }
 
 /// Một phần tử vừa đổi theo server.

@@ -61,8 +61,8 @@ pub struct ServerRef {
 /// Workspace đang ở nhánh Git khác lần đồng bộ trước.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 pub struct BranchNote {
-    pub now: String,
-    pub then: String,
+    pub current: String,
+    pub previous: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, TS)]
@@ -127,7 +127,9 @@ pub(crate) fn of(
         Phase::Idle
     };
     let branch = match (Git::branch_of(&space.root), link.branch) {
-        (Some(now), Some(then)) if now != then => Some(BranchNote { now, then }),
+        (Some(current), Some(previous)) if current != previous => {
+            Some(BranchNote { current, previous })
+        }
         _ => None,
     };
     Ok(SyncState {

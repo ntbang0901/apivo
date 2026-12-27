@@ -42,8 +42,8 @@ struct ServerView {
     id: String,
     name: String,
     address: String,
-    /// Server được nhận ra bằng vân tay chứng chỉ.
-    pinned: bool,
+    /// Vân tay chứng chỉ đang ghim, dạng hex, để đăng nhập lại không cần link mời.
+    pin: Option<String>,
     /// `null` khi đã đăng xuất.
     account: Option<Account>,
     /// Tên những workspace trên máy này đang nối với server.
@@ -62,7 +62,7 @@ fn view(ctx: &Ctx, row: RemoteRow) -> Result<ServerView, ApiError> {
         .map(|one| one.name.clone())
         .collect();
     Ok(ServerView {
-        pinned: row.pin.is_some(),
+        pin: row.pin.as_deref().map(hex),
         account: account.map(|session| Account {
             id: session.account,
             login: session.login,

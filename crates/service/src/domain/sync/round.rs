@@ -169,6 +169,7 @@ fn log(app: &App, session: &Session, report: &Report) -> Result<(), ApiError> {
                 ChangeKind::Moved => "moved",
                 ChangeKind::Removed => "removed",
                 ChangeKind::Unseen => "unseen",
+                ChangeKind::Restored => "restored",
             };
             row(what, &change.id, &change.kind, &change.name, &change.by)
         })

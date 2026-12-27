@@ -15,7 +15,8 @@ import { openConflict } from './conflict';
 import { ItemIcon, iconNode } from './ItemIcon';
 import styles from './ItemTab.module.css';
 import { NodeName } from './NodeName';
-import { editorFor, itemKindOf } from './registry';
+import { contributions, editorFor, itemKindOf } from './registry';
+import { Safe } from './Safe';
 import { keepAsNew } from './saving';
 import { useTwinPlace } from './tabNames';
 
@@ -31,6 +32,11 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
   return (
     <div className={styles.item}>
       <OutsideNotice id={id} />
+      {contributions('itemNotices').map(({ id: own, component: Notice }) => (
+        <Safe key={own} place={`notice:${own}`} of={id}>
+          <Notice id={id} />
+        </Safe>
+      ))}
       {Editor && (
         <ItemContext value={id}>
           <Editor id={id} />

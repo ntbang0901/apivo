@@ -212,6 +212,7 @@ impl Engine {
         for id in changed {
             let (before, after) = (now.get(*id), plan.target.get(*id));
             let what = match (before, after) {
+                _ if self.state.undo.contains(*id) => ChangeKind::Restored,
                 (None, Some(_)) => ChangeKind::Added,
                 (Some(_), None) if plan.aside.contains(*id) => ChangeKind::Unseen,
                 (Some(_), None) => ChangeKind::Removed,

@@ -1,0 +1,393 @@
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import type { Api, Doc, Spot } from '../../src/engine/api';
+import { test as base, expect } from './app';
+import { type Bridge, startBridge } from './bridge';
+import { type SyncServer, startSyncServer } from './syncServer';
+
+/** Một máy: phần ruột riêng, workspace riêng, cửa sổ riêng. */
+interface Machine {
+  page: Page;
+  bridge: Bridge;
+  id: string;
+  path: string;
+  call<M extends keyof Api>(method: M, params?: Api[M]['params']): Promise<Api[M]['result']>;
+  add(doc: Doc, place?: Spot): Promise<string>;
+}
+
+async function machine(bridge: Bridge, page: Page, path: string): Promise<Machine> {
+  const { id } = await bridge.call('workspace.open', { path });
+  await bridge.call('state.set', { key: 'lastWorkspace', value: path, app: true });
+  await page.goto('about:blank');
+  await page.goto(bridge.url);
+  await page.getByRole('contentinfo').waitFor();
+  const call: Machine['call'] = (method, params) => bridge.call(method, params, id);
+  return {
+    page,
+    bridge,
+    id,
+    path,
+    call,
+    add: async (doc, place = {}) => (await call('item.create', { doc, place })).id,
+  };
+}
+
+const test = base.extend<{ sync: SyncServer }>({
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright đòi tham số đầu phải là một object
+  sync: async ({}, use) => {
+    const server = await startSyncServer();
+    await use(server);
+    await server.remove();
+  },
+});
+
+async function signIn(who: Machine, sync: SyncServer): Promise<string> {
+  const peeked = await who.call('remote.peek', { text: sync.invite });
+  const { address, pin } = peeked;
+  const { login, password } = sync;
+  return (await who.call('remote.signIn', { address, pin, login, password, stay: true })).id;
+}
+
+const status = (page: Page) => page.getByRole('contentinfo');
+const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name }).first();
+const panel = (page: Page) => page.getByRole('region', { name: 'Đồng bộ' });
+const questionDialog = (page: Page) => page.getByRole('dialog', { name: /Chọn bản cho/ });
+
+async function openPanel(page: Page) {
+  await page.getByRole('button', { name: 'Đồng bộ', exact: true }).first().click();
+  await expect(panel(page)).toBeVisible();
+}
+
+const showCollections = (page: Page) =>
+  page.getByRole('button', { name: 'Collections', exact: true }).click();
+
+const request = (name: string, url: string): Doc =>
+  ({ kind: 'request', name, method: 'GET', url }) as Doc;
+
+/** Một collection "Cửa hàng 📚" có hai request. */
+async function shop(who: Machine) {
+  const collection = await who.add({ kind: 'collection', name: 'Cửa hàng 📚' } as Doc);
+  const first = await who.add(request('Danh sách sách', 'https://a.test/sach'), {
+    parent: collection,
+  });
+  await who.add(request('Tạo đơn hàng', 'https://a.test/don'), { parent: collection });
+  return { collection, first };
+}
+
+const read = async (who: Machine, id: string) => (await who.call('item.read', { id })).doc;
+
+async function change(who: Machine, id: string, part: Partial<Record<string, unknown>>) {
+  const { doc } = await who.call('item.read', { id });
+  await who.call('item.save', { id, doc: { ...doc, ...part } as Doc });
+}
+
+const url = async (who: Machine, id: string) => ((await read(who, id)) as { url: string }).url;
+
+/** Máy một đã đưa workspace lên, máy hai đã tải về. */
+async function pair(
+  { bridge, page, workspace }: { bridge: Bridge; page: Page; workspace: { path: string } },
+  sync: SyncServer,
+  second: { bridge: Bridge; page: Page },
+) {
+  const an = await machine(bridge, page, workspace.path);
+  const server = await signIn(an, sync);
+  const made = await shop(an);
+  await an.call('sync.connect', { server });
+  const spaces = await an.call('remote.workspaces', { server });
+  const shared = spaces.find(({ name }) => name === 'Cửa hàng sách')?.id ?? '';
+  const spare = join(second.bridge.folder, 'nhap');
+  await second.bridge.call('workspace.create', { path: spare, name: 'Nháp' });
+  const path = join(second.bridge.folder, 'tai-ve');
+  const draft = await second.bridge.call('workspace.open', { path: spare });
+  const other = await second.bridge.call('remote.peek', { text: sync.invite });
+  const signed = await second.bridge.call('remote.signIn', {
+    address: other.address,
+    pin: other.pin,
+    login: sync.login,
+    password: sync.password,
+    stay: true,
+  });
+  await second.bridge.call(
+    'sync.checkout',
+    { server: signed.id, workspace: shared, path },
+    draft.id,
+  );
+  const binh = await machine(second.bridge, second.page, path);
+  return { an, binh, ...made };
+}
+
+const second = test.extend<{ second: { bridge: Bridge; page: Page } }>({
+  second: async ({ browser }, use) => {
+    const bridge = await startBridge();
+    const context = await browser.newContext({
+      locale: 'vi-VN',
+      viewport: { width: 1280, height: 800 },
+    });
+    await use({ bridge, page: await context.newPage() });
+    await context.close();
+    await bridge.stop();
+  },
+});
+
+second(
+  'dán link mời, đưa workspace lên, máy kia tải về và thấy ngay chỗ vừa sửa',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const an = await machine(bridge, page, workspace.path);
+    const { first } = await shop(an);
+    await openPanel(page);
+    await panel(page).getByRole('button', { name: 'Đồng bộ với server…' }).click();
+    const connect = page.getByRole('dialog', { name: 'Đồng bộ với server' });
+    await connect.getByRole('textbox', { name: 'Link mời hoặc địa chỉ' }).fill(sync.invite);
+    await connect.getByRole('button', { name: 'Tiếp' }).click();
+    const login = page.getByRole('dialog', { name: 'Đăng nhập vào server' });
+    await login.getByRole('textbox', { name: 'Tên đăng nhập' }).fill('an');
+    await login.getByLabel('Mật khẩu').fill('sai-roi-nhe-ban');
+    await login.getByRole('button', { name: 'Đăng nhập' }).click();
+    await expect(login.getByRole('alert')).toBeVisible();
+    await expect(login.getByRole('textbox', { name: 'Tên đăng nhập' })).toHaveValue('an');
+    await login.getByLabel('Mật khẩu').fill(sync.password);
+    await login.getByRole('button', { name: 'Đăng nhập' }).click();
+    const choose = page.getByRole('dialog', { name: 'Chọn workspace' });
+    await expect(choose.getByText('đưa 3 mục lên')).toBeVisible();
+    await choose.getByRole('button', { name: 'Đưa lên' }).click();
+    await expect(status(page)).toContainText('Đã đồng bộ');
+    await expect(panel(page).getByRole('status').first()).toContainText('Đã đồng bộ');
+
+    const spare = join(second.bridge.folder, 'nhap');
+    await second.bridge.call('workspace.create', { path: spare, name: 'Nháp' });
+    await second.bridge.call('state.set', { key: 'lastWorkspace', value: spare, app: true });
+    await second.page.goto(second.bridge.url);
+    await second.page.getByRole('contentinfo').waitFor();
+    await openPanel(second.page);
+    await panel(second.page).getByRole('button', { name: 'Đồng bộ với server…' }).click();
+    await second.page.getByRole('textbox', { name: 'Link mời hoặc địa chỉ' }).fill(sync.invite);
+    await second.page.getByRole('button', { name: 'Tiếp' }).click();
+    await second.page.getByRole('textbox', { name: 'Tên đăng nhập' }).fill('an');
+    await second.page.getByLabel('Mật khẩu').fill(sync.password);
+    await second.page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    const download = second.page.getByRole('dialog', { name: 'Chọn workspace' });
+    await download.getByRole('radio', { name: 'Tải về máy' }).click();
+    await download.getByRole('combobox', { name: 'Workspace trên server' }).click();
+    await second.page.getByRole('option', { name: /Cửa hàng sách/ }).click();
+    const path = join(second.bridge.folder, 'tai-ve');
+    await download.getByRole('textbox', { name: 'Thư mục mới trên máy này' }).fill(path);
+    await download.getByRole('button', { name: 'Tải về' }).click();
+    await expect(download).toBeHidden();
+    await showCollections(second.page);
+    await tree(second.page, /Cửa hàng 📚/).click();
+    await tree(second.page, /Danh sách sách/).dblclick();
+    const address = second.page.getByRole('combobox', { name: 'Địa chỉ' });
+    await expect(address).toHaveValue('https://a.test/sach');
+
+    await showCollections(page);
+    await tree(page, /Cửa hàng 📚/).click();
+    await tree(page, /Danh sách sách/).dblclick();
+    await page.getByRole('combobox', { name: 'Địa chỉ' }).fill('https://a.test/sach-moi');
+    await page.keyboard.press('ControlOrMeta+s');
+    // Không ai bấm gì ở máy kia.
+    await expect(address).toHaveValue('https://a.test/sach-moi', { timeout: 20_000 });
+    expect(await url(an, first)).toBe('https://a.test/sach-moi');
+  },
+);
+
+second(
+  'sửa hai header khác nhau lúc mất mạng thì có mạng lại là đủ cả hai',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, first } = await pair({ bridge, page, workspace }, sync, second);
+    await sync.stop();
+    await change(an, first, { headers: [{ name: 'X-An', value: '1' }] });
+    await change(binh, first, { description: 'ghi chú của máy hai' });
+    await expect(status(page)).toContainText('Mất mạng, còn 1 thay đổi chưa gửi', {
+      timeout: 20_000,
+    });
+    await sync.start();
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    await an.call('sync.now');
+    for (const who of [an, binh]) {
+      const doc = (await read(who, first)) as { headers: { name: string }[]; description: string };
+      expect(doc.headers.map(({ name }) => name)).toEqual(['X-An']);
+      expect(doc.description).toBe('ghi chú của máy hai');
+      expect((await who.call('sync.state')).questions).toBe(0);
+    }
+    await expect(status(page)).toContainText('Đã đồng bộ');
+  },
+);
+
+/** Hai máy cùng đổi địa chỉ, máy hai gửi sau nên câu hỏi sinh ở đó. */
+async function clash(an: Machine, binh: Machine, id: string, round: number) {
+  await change(an, id, { url: `https://an.test/${round}` });
+  await change(binh, id, { url: `https://binh.test/${round}` });
+  await an.call('sync.now');
+  await binh.call('sync.now');
+  await an.call('sync.now');
+}
+
+second(
+  'cùng sửa địa chỉ thì hỏi ở cả hai máy, chọn ở một máy là xong',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, first } = await pair({ bridge, page, workspace }, sync, second);
+    for (const who of [an, binh]) await who.call('sync.setMode', { mode: 'manual' });
+    await clash(an, binh, first, 1);
+    await expect(status(page)).toContainText('1 chỗ cần chọn');
+    await expect(status(binh.page)).toContainText('1 chỗ cần chọn');
+
+    await tree(page, /Cửa hàng 📚/).click();
+    await tree(page, /Danh sách sách/).dblclick();
+    await page.getByRole('button', { name: 'Xem và chọn' }).click();
+    const dialog = questionDialog(page);
+    await expect(dialog).toContainText('binh.test/1');
+    await expect(dialog).toContainText('an.test/1');
+    await dialog.getByRole('button', { name: 'Lấy bản kia' }).click();
+    await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue('https://an.test/1');
+    await page.getByRole('button', { name: 'Hoàn tác' }).click();
+    await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue(
+      'https://binh.test/1',
+    );
+    await status(page)
+      .getByRole('button', { name: /cần chọn/ })
+      .click();
+    await questionDialog(page).getByRole('button', { name: 'Giữ bản đang dùng' }).click();
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    await expect(status(binh.page)).not.toContainText('cần chọn');
+    expect(await url(binh, first)).toBe('https://binh.test/1');
+
+    await clash(an, binh, first, 2);
+    await status(page)
+      .getByRole('button', { name: /cần chọn/ })
+      .click();
+    await questionDialog(page).getByRole('button', { name: 'Ghép tay' }).click();
+    const editor = questionDialog(page).getByRole('textbox', { name: 'Bản đang ghép' });
+    await editor.fill('name: Danh sách sách\nurl: https://ghep.test/2\n');
+    await questionDialog(page).getByRole('button', { name: 'Dùng bản vừa ghép' }).click();
+    await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue(
+      'https://ghep.test/2',
+    );
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    expect(await url(binh, first)).toBe('https://ghep.test/2');
+
+    await clash(an, binh, first, 3);
+    await status(page)
+      .getByRole('button', { name: /cần chọn/ })
+      .click();
+    await questionDialog(page).getByRole('button', { name: 'Giữ cả hai' }).click();
+    await expect(tree(page, /Danh sách sách \(bản/)).toBeVisible();
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    await binh.page
+      .getByRole('treeitem', { name: /Cửa hàng 📚/ })
+      .first()
+      .click();
+    await expect(tree(binh.page, /Danh sách sách \(bản/)).toBeVisible();
+  },
+);
+
+second(
+  'xóa folder ở máy này trong lúc máy kia thêm vào đó thì folder còn',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, collection } = await pair({ bridge, page, workspace }, sync, second);
+    const folder = await an.add({ kind: 'folder', name: 'Đơn hàng' } as Doc, {
+      parent: collection,
+    });
+    for (const who of [an, binh]) await who.call('sync.setMode', { mode: 'manual' });
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    await an.call('item.remove', { ids: [folder] });
+    await binh.add(request('Hủy đơn', 'https://a.test/huy'), { parent: folder });
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    await an.call('sync.now');
+    for (const who of [an, binh]) {
+      const nodes = (await who.call('workspace.tree')).nodes;
+      expect(nodes[folder]?.children).toHaveLength(1);
+    }
+    await openPanel(page);
+    await expect(panel(page)).toContainText('Đơn hàng');
+  },
+);
+
+second(
+  'xóa thư mục collections bằng tay thì dừng lại hỏi, lấy lại được như cũ',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, collection } = await pair({ bridge, page, workspace }, sync, second);
+    for (let at = 0; at < 9; at += 1) {
+      await an.add(request(`Request số ${at}`, 'https://a.test'), { parent: collection });
+    }
+    await an.call('sync.now');
+    await rm(join(an.path, 'collections'), { recursive: true });
+    await expect(status(page)).toContainText('12 mục biến mất', { timeout: 20_000 });
+    await openPanel(page);
+    await panel(page).getByRole('button', { name: 'Xem và chọn' }).click();
+    const dialog = page.getByRole('dialog', { name: '12 mục đã biến mất khỏi máy này' });
+    await expect(dialog).toContainText('Request số 3');
+    await dialog.getByRole('button', { name: 'Lấy lại 12 mục' }).click();
+    await expect(panel(page)).toContainText('Đưa về lại Request số 3');
+    await showCollections(page);
+    await expect(tree(page, /Cửa hàng 📚/)).toBeVisible();
+    await expect(status(page)).toContainText('Đã đồng bộ');
+    await binh.call('sync.now');
+    expect(Object.keys((await binh.call('workspace.tree')).nodes).length).toBeGreaterThan(11);
+  },
+);
+
+second(
+  'server bị chép đè bản cũ thì việc làm sau đó tự lên lại',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, first } = await pair({ bridge, page, workspace }, sync, second);
+    await sync.stop();
+    const putBack = await sync.keepCopy();
+    await sync.start();
+    await change(an, first, { url: 'https://a.test/sau-khi-chep' });
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    await sync.stop();
+    await putBack();
+    await sync.start();
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    expect(await url(an, first)).toBe('https://a.test/sau-khi-chep');
+    expect(await url(binh, first)).toBe('https://a.test/sau-khi-chep');
+    expect((await an.call('sync.state')).questions).toBe(0);
+  },
+);
+
+second(
+  'chứng chỉ của server đổi thì dừng, nói rõ, không gửi gì',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, first } = await pair({ bridge, page, workspace }, sync, second);
+    await sync.stop();
+    await sync.changeCertificate();
+    await sync.start();
+    await change(an, first, { url: 'https://a.test/khong-duoc-gui' });
+    await expect(status(page)).toContainText('Đồng bộ đang dừng', { timeout: 30_000 });
+    await openPanel(page);
+    await expect(panel(page)).toContainText('không phải server bạn đã nối');
+    expect((await an.call('sync.state')).pending).toBe(1);
+  },
+);
+
+second(
+  'cửa sổ hẹp, nền tối, tiếng Anh vẫn dùng được khung và hộp chọn',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, first } = await pair({ bridge, page, workspace }, sync, second);
+    for (const who of [an, binh]) await who.call('sync.setMode', { mode: 'manual' });
+    await clash(an, binh, first, 1);
+    const settings = await bridge.call('settings.get');
+    await bridge.call('settings.set', {
+      settings: { ...settings, theme: 'dark', language: 'en' },
+    });
+    await page.setViewportSize({ width: 880, height: 700 });
+    await page.reload();
+    await page
+      .getByRole('contentinfo')
+      .getByRole('button', { name: /to choose/ })
+      .click();
+    const dialog = page.getByRole('dialog', { name: /Choose a version of/ });
+    await dialog.getByRole('button', { name: 'Keep current' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('contentinfo')).toContainText('unsent');
+  },
+);

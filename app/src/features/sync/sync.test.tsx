@@ -1,0 +1,136 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { QuestionView, SyncState } from '@/engine/api';
+import { DialogHost } from '@/ui/dialogs';
+import { ToastHost } from '@/ui/toast';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { openConnect } from './ConnectDialog';
+import { openQuestions } from './QuestionDialog';
+import { SyncStatus } from './SyncStatus';
+import { useSync } from './state';
+import { statusOf } from './words';
+
+const state = (change: Partial<SyncState> = {}): SyncState => ({
+  mode: 'auto',
+  phase: 'idle',
+  why: null,
+  message: null,
+  pending: 0,
+  questions: 0,
+  held: 0,
+  syncedAt: null,
+  server: { id: 's', name: 'may-nhom', address: 'https://may-nhom' },
+  account: 'an',
+  removals: [],
+  branch: null,
+  asking: [],
+  git: false,
+  ...change,
+});
+
+beforeEach(() => useSync.setState({ state: null }));
+
+describe('dòng trạng thái đồng bộ', () => {
+  it.each([
+    [{ phase: 'offline', pending: 4 }, 'Mất mạng, còn 4 thay đổi chưa gửi'],
+    [{ phase: 'working', pending: 4 }, 'Đang gửi 4 thay đổi'],
+    [{ phase: 'idle', pending: 2 }, 'Còn 2 thay đổi chưa gửi'],
+    [{ phase: 'signedOut', pending: 2 }, 'Đã đăng xuất'],
+    [{ phase: 'offline', questions: 2 }, '2 chỗ cần chọn'],
+    [{ phase: 'stopped', why: 'gone' }, 'Không còn workspace trên server'],
+    [{ phase: 'idle' }, 'Chưa đồng bộ'],
+  ] as const)('%o', (change, words) => {
+    expect(statusOf(state(change)).text).toBe(words);
+  });
+
+  it('chưa nối thì thanh dưới không hiện gì', () => {
+    fillWorld([]);
+    useSync.setState({ state: state({ phase: 'off' }) });
+    const { container } = render(<SyncStatus />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+const invite = 's1post://server?at=https://may-nhom:8443';
+const fingerprint = 'ab'.repeat(32);
+
+it('chứng chỉ lạ thì bắt so vân tay rồi mới hỏi mật khẩu, sai mật khẩu thì giữ chữ đã gõ', async () => {
+  const engine = fakeEngine({
+    'remote.peek': () => ({
+      address: 'https://may-nhom:8443/',
+      pin: fingerprint,
+      unconfirmed: true,
+      known: null,
+    }),
+    'remote.signIn': () => Promise.reject(new Error('sai tên hoặc mật khẩu')),
+  });
+  fillWorld([]);
+  render(<DialogHost />);
+  void openConnect(invite);
+  const next = await screen.findByRole('button', { name: 'Tiếp' });
+  await userEvent.click(next);
+  expect(await screen.findByRole('checkbox', { name: 'Vân tay khớp' })).not.toBeChecked();
+  expect(next).toBeDisabled();
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Vân tay khớp' }));
+  await userEvent.click(next);
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Tên đăng nhập' }), 'an');
+  await userEvent.type(screen.getByLabelText('Mật khẩu'), 'abc');
+  await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Sai tên hoặc mật khẩu');
+  expect(screen.getByRole('textbox', { name: 'Tên đăng nhập' })).toHaveValue('an');
+  expect(engine.paramsOf('remote.signIn')).toEqual([
+    {
+      address: 'https://may-nhom:8443/',
+      pin: fingerprint,
+      login: 'an',
+      password: 'abc',
+      stay: true,
+    },
+  ]);
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+});
+
+const question = (id: string, name: string): QuestionView => ({
+  id,
+  item: id,
+  kind: 'request',
+  name,
+  fields: ['url'],
+  by: 'Lan',
+  at: 0,
+  current: 'url: https://toi\n',
+  other: 'url: https://lan\n',
+  hidden: false,
+});
+
+it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và hoàn tác được', async () => {
+  let list = [question('a', 'Đăng nhập'), question('b', '')];
+  const engine = fakeEngine({
+    'sync.questions': () => list,
+    'sync.answer': () => {
+      list = list.slice(1);
+      return { undo: 'u-1', added: null };
+    },
+  });
+  fillWorld([]);
+  useSync.setState({ state: state({ questions: 2 }) });
+  render(
+    <>
+      <DialogHost />
+      <ToastHost />
+    </>,
+  );
+  void openQuestions();
+  expect(await screen.findByRole('dialog', { name: 'Chọn bản cho “Đăng nhập”' })).toBeVisible();
+  expect(screen.getByText('1 trên 2')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Câu sau' }));
+  expect(screen.getByRole('dialog', { name: 'Chọn bản cho “Chưa đặt tên”' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Câu trước' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Lấy bản kia' }));
+  expect(await screen.findByRole('dialog', { name: 'Chọn bản cho “Chưa đặt tên”' })).toBeVisible();
+  expect(engine.paramsOf('sync.answer')).toEqual([{ question: 'a', take: 'theirs' }]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  await waitFor(() => expect(engine.paramsOf('sync.undoAnswer')).toEqual([{ undo: 'u-1' }]));
+});

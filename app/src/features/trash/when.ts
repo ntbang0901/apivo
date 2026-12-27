@@ -28,6 +28,13 @@ export function kindName(kind: Kind): string {
   return isItem(kind) ? kindTitle(kind) : t('Môi trường§một cái');
 }
 
+/** Vì sao đồng bộ cất nó đi. `null` khi người dùng tự xóa. */
+export function removedWhy({ reason }: TrashItem): string | null {
+  if (!reason) return null;
+  if (reason.why === 'unseen') return t('Không còn quyền xem');
+  return reason.by ? t('{name} xóa trên server', { name: reason.by }) : t('Đã xóa trên server');
+}
+
 /** Workspace rồi tới các cấp từng chứa nó. */
 export const oldPlace = ({ workspaceName, trail }: TrashItem): string =>
   [workspaceName, ...trail.map(namedOr)].join(' / ');
