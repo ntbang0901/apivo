@@ -1,16 +1,18 @@
 import { closeSearchPanel, getSearchQuery, SearchQuery, setSearchQuery } from '@codemirror/search';
 import { EditorSelection, type StateEffect } from '@codemirror/state';
 import { EditorView, type ViewUpdate } from '@codemirror/view';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FindHost } from './extension';
 import { remember, useKept } from './kept';
 import { type Hit, hits, roleAt, swapFor } from './matches';
 import { ruler } from './ruler';
 import { setZone, zone } from './zone';
 
+const AFTER_TYPING = 150;
+
 /** Những việc của ô tìm trên khung soạn nó đang mở. `json` thì tìm riêng được tên trường, giá trị. */
 export function useFind({ view, subscribe }: FindHost, json: boolean) {
-  const [, setVersion] = useState(0);
+  const [version, setVersion] = useState(0);
   const [replaced, setReplaced] = useState<number | null>(null);
   /** Chỗ bắt đầu tìm, để gõ thêm chữ không nhảy lần lượt xuống cuối. */
   const start = useRef(view.state.selection.main.from);
@@ -79,7 +81,9 @@ export function useFind({ view, subscribe }: FindHost, json: boolean) {
     if (next) go(next);
   };
 
-  const list = hits(view.state, getSearchQuery(view.state));
+  // Đếm lại chỉ khi khung báo đổi, không phải mỗi lần ô tìm vẽ lại.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi là chữ hay câu tìm đã đổi
+  const list = useMemo(() => hits(view.state, getSearchQuery(view.state)), [view, version]);
   const { from, to } = view.state.selection.main;
   const current = list.findIndex((hit) => hit.from === from && hit.to === to);
 
@@ -150,19 +154,26 @@ export function useFind({ view, subscribe }: FindHost, json: boolean) {
   useEffect(() => {
     take();
     setVersion((version) => version + 1);
-    return subscribe((update: ViewUpdate) => {
+    let later = 0;
+    const redraw = () => setVersion((version) => version + 1);
+    const unsubscribe = subscribe((update: ViewUpdate) => {
       const asked = update.transactions.some((one) =>
         one.effects.some((effect) => effect.is(setSearchQuery)),
       );
       // Phím của CodeMirror đặt câu tìm riêng, không kèm vùng và phần đang lọc.
       if (asked && !mine.current) queueMicrotask(take);
-      if (asked || update.docChanged || update.selectionSet) {
-        queueMicrotask(() => setVersion((version) => version + 1));
-      }
+      // Đang gõ vào chữ thì đợi ngừng tay mới đếm lại, để phím không khựng trên văn bản lớn.
+      clearTimeout(later);
+      if (update.docChanged) later = window.setTimeout(redraw, AFTER_TYPING);
+      else if (asked || update.selectionSet) queueMicrotask(redraw);
     });
+    return () => {
+      clearTimeout(later);
+      unsubscribe();
+    };
   }, [subscribe, take]);
 
-  useEffect(() => view.plugin(ruler)?.show(list, current));
+  useEffect(() => view.plugin(ruler)?.show(list, current), [view, list, current]);
 
   return {
     list,

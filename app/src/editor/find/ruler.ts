@@ -10,6 +10,7 @@ export const ruler = ViewPlugin.define((view) => {
   view.dom.append(dom);
   let list: Hit[] = [];
   let current = -1;
+  let later = 0;
   type Mark = [top: number, kind: 'hit' | 'now' | 'wrong', at: number];
   const read = (): Mark[] => {
     const room = view.scrollDOM.clientHeight;
@@ -19,7 +20,9 @@ export const ruler = ViewPlugin.define((view) => {
       return Math.round(Math.min(room - 4, (block.top + block.height / 2) * scale - 1));
     };
     const marks = new Map<number, Mark>();
+    const { length } = view.state.doc;
     for (const { from } of list) {
+      if (from > length) break;
       const y = top(from);
       if (!marks.has(y)) marks.set(y, [y, 'hit', from]);
     }
@@ -61,8 +64,15 @@ export const ruler = ViewPlugin.define((view) => {
     },
     update(update) {
       const effects = update.transactions.some((one) => one.effects.length > 0);
-      if (update.docChanged || update.geometryChanged || effects) draw();
+      if (!update.docChanged && !update.geometryChanged && !effects) return;
+      // Đang gõ thì vạch đứng yên, ngừng tay mới vẽ lại.
+      clearTimeout(later);
+      if (update.docChanged) later = window.setTimeout(draw, 150);
+      else draw();
     },
-    destroy: () => dom.remove(),
+    destroy: () => {
+      clearTimeout(later);
+      dom.remove();
+    },
   };
 });
