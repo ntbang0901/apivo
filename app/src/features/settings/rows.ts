@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { useSettings } from '@/state/settings';
 import { SETTING_GROUPS } from '../parts/sendSettings';
 import { type SettingPath, titleOf } from './catalog';
 
@@ -10,10 +11,15 @@ const named = (...paths: SettingPath[]): string[] => paths.map(titleOf);
  */
 export const ROWS = {
   general: () => [
-    ...named('theme', 'language', 'zoom', 'requestLayout'),
+    ...named('language', 'zoom', 'requestLayout'),
     t('Đặt lại bố cục'),
     ...named('previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
   ],
+  // Kiểu dùng quyết định trang đang có lưới nào, mà bảng lệnh chỉ kể những dòng mở ra là thấy.
+  theme: () =>
+    useSettings.getState().theme === 'system'
+      ? named('theme', 'dayTheme', 'nightTheme')
+      : named('theme', 'fixedTheme'),
   editor: () =>
     named(
       'editor.fontFamily',

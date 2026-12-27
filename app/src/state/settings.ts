@@ -6,6 +6,7 @@ import { setLanguage } from '@/i18n';
 import { platform } from '@/platform';
 import { onEngine } from './events';
 import { writeLater } from './later';
+import { applyTheme } from './theme';
 
 const SAVE_DELAY = 250;
 const KEY = 'settings';
@@ -66,8 +67,6 @@ const follow = (): void => void loadSettings();
 onEngine('settingsChanged', follow);
 onEngine('resync', follow);
 
-const dark = window.matchMedia?.('(prefers-color-scheme: dark)');
-
 function apply(settings: AppSettings): void {
   setLanguage(settings.language);
   useSettings.setState(settings, true);
@@ -75,18 +74,5 @@ function apply(settings: AppSettings): void {
   platform.setZoom(zoom);
   // Cho những chỗ phải khớp với thứ không phóng to theo, như nút đóng cửa sổ của macOS.
   document.documentElement.style.setProperty('--zoom', String(zoom));
-  platform.setTheme(settings.theme);
-  paint();
-}
-
-function paint(): void {
-  const { theme } = useSettings.getState();
-  const isDark = theme === 'dark' || (theme === 'system' && dark?.matches);
-  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-}
-
-dark?.addEventListener('change', paint);
-
-export function isDarkTheme(): boolean {
-  return document.documentElement.dataset.theme === 'dark';
+  applyTheme(settings);
 }

@@ -3,10 +3,14 @@ import { fieldOf } from '@/features/parts/SettingsEditor';
 import { SETTING_GROUPS } from '@/features/parts/sendSettings';
 import { formatNumber, t } from '@/i18n';
 import { equal } from '@/state/equal';
+import { THEMES, themeName } from '@/styles/themes';
 
 /** Tên của từng cài đặt. Dấu chấm là mục nằm trong một nhóm của `AppSettings`. */
 const TITLES = {
-  theme: () => t('Nền'),
+  theme: () => t('Cách dùng theme'),
+  fixedTheme: () => t('Theme luôn dùng'),
+  dayTheme: () => t('Theme ban ngày'),
+  nightTheme: () => t('Theme ban đêm'),
   language: () => t('Ngôn ngữ'),
   zoom: () => t('Cỡ giao diện'),
   requestLayout: () => t('Chỗ hiện response'),
@@ -103,9 +107,21 @@ export function differences(before: AppSettings, after: AppSettings): Difference
   });
 }
 
+const THEME_NAMES: Record<string, () => string> = {
+  '': () => t('Mặc định'),
+  ...Object.fromEntries(THEMES.map((theme) => [theme.id, () => themeName(theme)])),
+};
+
 /** Tên hiện trong trang cài đặt của những giá trị mà app gọi bằng một mã ngắn. */
 const NAMES: Partial<Record<string, Record<string, () => string>>> = {
-  theme: { system: () => t('Theo hệ thống'), light: () => t('Sáng'), dark: () => t('Tối') },
+  theme: {
+    system: () => t('Theo máy sáng tối'),
+    light: () => t('Một theme sáng'),
+    dark: () => t('Một theme tối'),
+  },
+  fixedTheme: THEME_NAMES,
+  dayTheme: THEME_NAMES,
+  nightTheme: THEME_NAMES,
   language: { system: () => t('Theo hệ thống'), vi: () => 'Tiếng Việt', en: () => 'English' },
   requestLayout: {
     rows: () => t('Bên dưới'),

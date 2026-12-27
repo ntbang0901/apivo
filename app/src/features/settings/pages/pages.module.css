@@ -148,3 +148,25 @@
     grid-template-columns: 1fr;
   }
 }
+
+.themes {
+  display: grid;
+  gap: 18px;
+}
+
+.heading {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.license {
+  margin: 12px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}

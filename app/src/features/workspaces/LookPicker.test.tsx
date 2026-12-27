@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import type { WorkspaceInfo } from '@/engine/api';
 import { writeNow } from '@/state/later';
 import { useSession } from '@/state/session';
+import { useSettings } from '@/state/settings';
 import { fakeEngine } from '../../../tests/engine';
 import { fillKnown, known } from '../../../tests/workspaces';
+import { appSettings } from '../../../tests/world';
 import { LookPicker } from './LookPicker';
 
 const BLUE = { accent: '#1f75d1', tint: 'soft' } as const;
@@ -18,6 +20,7 @@ function show(change: Partial<WorkspaceInfo> = {}) {
     }),
   });
   fillKnown([known('kho')], change);
+  useSettings.setState(appSettings(), true);
   render(<Connected />);
   return async () => {
     await writeNow();

@@ -12,7 +12,12 @@ it('kể ra đúng những mục khác nhau, có giá trị trước và sau khi
     caFiles: ['/tmp/ca.pem'],
   });
   expect(differences(before, after)).toEqual([
-    { path: 'theme', title: 'Nền', before: 'Theo hệ thống', after: 'Tối' },
+    {
+      path: 'theme',
+      title: 'Cách dùng theme',
+      before: 'Theo máy sáng tối',
+      after: 'Một theme tối',
+    },
     { path: 'zoom', title: 'Cỡ giao diện', before: '100', after: '130' },
     { path: 'editor.vim', title: 'Dùng phím của Vim', before: 'Tắt', after: 'Bật' },
     { path: 'caFiles', title: 'CA được tin thêm', before: 'Để trống', after: '/tmp/ca.pem' },
