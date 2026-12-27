@@ -17,7 +17,7 @@ import { fillWorld } from '../../../tests/world';
 import { otherKinds } from '../request/otherKinds';
 import { KindMenu } from './address/KindMenu';
 import { blankGrpc } from './blank';
-import { chooseMessage } from './calls';
+import { chooseMessage } from './sending';
 import { DefinitionEditor } from './definition/DefinitionEditor';
 import { DefinitionSection } from './definition/DefinitionSection';
 import { GroupSection } from './definition/GroupSection';

@@ -6,7 +6,8 @@ import { useEnvironment } from '@/state/environments';
 import { useSends } from '@/state/send';
 import { useActiveEnvironment } from '@/state/variables';
 import { Button } from '@/ui/Button';
-import { cancelCall, finishSending, keepCaret, sayChosen, startCall, useCalls } from '../calls';
+import { cancelCall, startCall, useCalls } from '../calls';
+import { finishSending, keepCaret, sayChosen } from '../sending';
 import styles from './AddressBar.module.css';
 
 /** Gọi, và khi đang chạy thì gửi thêm tin, kết thúc gửi, hủy. */

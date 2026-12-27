@@ -8,7 +8,7 @@ import { editDoc, useDoc } from '@/state/docs';
 import { IconButton } from '@/ui/Button';
 import { RenameInput } from '@/ui/RenameInput';
 import { undoable } from '../../parts/undo';
-import { chooseMessage, rearranged } from '../calls';
+import { chooseMessage, rearranged } from '../sending';
 import styles from './Message.module.css';
 import { messagesOf, setMessage } from './sample';
 

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { GrpcDefinitionView, GrpcDoc, SendReport } from '@/engine/api';
 import { register } from '@/shell/registry';
 import { docOf, useDoc } from '@/state/docs';
+import { sayGoodbye } from '@/state/farewell';
 import { showSection } from '@/state/sections';
 import { EMPTY, newDraft, useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
@@ -247,7 +248,8 @@ describe('gọi', () => {
     await userEvent.click(button('Gọi'));
     await userEvent.click(await screen.findByRole('button', { name: /^Gửi tin/ }));
     const [call] = engine.paramsOf('grpc.call');
-    expect(call).toMatchObject({ log: `grpc/${id}`, request: { doc: { url: 'localhost:50051' } } });
+    expect(call?.log).toContain(id);
+    expect(call).toMatchObject({ request: { doc: { url: 'localhost:50051' } } });
     expect(engine.paramsOf('grpc.say')).toEqual([{ send: call?.send, text: '{"order_id": "1"}' }]);
 
     await userEvent.click(button('Kết thúc gửi'));
@@ -258,15 +260,34 @@ describe('gọi', () => {
     expect(button('Gọi')).toBeVisible();
   });
 
-  it('chưa đọc định nghĩa thì đọc trước khi gọi, để biết có gửi thêm tin được không', async () => {
-    const empty = definitionView({ services: [], key: undefined });
+  it('chưa có định nghĩa vẫn gọi và hủy được ngay, luồng mở rồi mới có nút Gửi tin', async () => {
+    let kept = definitionView({ services: [], key: undefined });
     engine = fakeEngine({
-      'grpc.definition': ({ ask }) => (ask ? view : empty),
+      'grpc.definition': () => kept,
       'grpc.call': () => new Promise<SendReport>(() => {}),
     });
     show({ method: 'shop.v1.Orders/Chat' });
     await userEvent.click(button('Gọi'));
+    expect(await screen.findByRole('button', { name: /^Hủy/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Gửi tin/ })).toBeNull();
+    expect(engine.paramsOf('grpc.definition')).not.toContainEqual(
+      expect.objectContaining({ ask: true }),
+    );
+    kept = view;
+    const log = engine.paramsOf('grpc.call')[0]?.log ?? '';
+    await act(async () => engine.emit({ type: 'liveChanged', log, total: 1, last: 1, dropped: 0 }));
     expect(await screen.findByRole('button', { name: /^Gửi tin/ })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Các tin' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('rời workspace hay đóng cửa sổ thì hủy các lời gọi đang mở', async () => {
+    show({ method: 'shop.v1.Orders/Chat' });
+    await screen.findByText('hai chiều');
+    await userEvent.click(button('Gọi'));
+    await screen.findByRole('button', { name: /^Hủy/ });
+    await act(sayGoodbye);
+    const [call] = engine.paramsOf('grpc.call');
+    expect(engine.paramsOf('request.cancel')).toContainEqual({ send: call?.send });
   });
 
   it('lời gọi luồng xong thì vẫn ở danh sách tin, dù lần trước đang xem mục khác', async () => {

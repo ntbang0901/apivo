@@ -3,12 +3,16 @@ import type { GrpcCompose, GrpcMethodKind, Outgoing } from '@/engine/api';
 import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { keepApart } from '@/state/apart';
+import { onEngine } from '@/state/events';
+import { beforeLeaving } from '@/state/farewell';
 import { passGates } from '@/state/gates';
+import { beforeLeaving as beforeClosing } from '@/state/leaving';
+import { readOwn, WINDOW, writeOwn } from '@/state/own';
 import { showSection } from '@/state/sections';
 import { noteSend, onCarry, outgoingOf, showReport, useSends } from '@/state/send';
 import { allTabs, keepTab, useTabs } from '@/state/tabs';
 import { toastError } from '@/ui/toast';
-import { readDefinition, useDefinitions } from './definitions';
+import { methodsOf, readDefinition, useDefinitions } from './definitions';
 
 export interface Running {
   send: string;
@@ -43,13 +47,10 @@ export const composeGrpc = ({ doc, ...place }: Outgoing): GrpcCompose | null => 
   return { doc: grpc, ...place };
 };
 
-/** Method đang chọn thuộc kiểu nào, `null` khi chưa biết định nghĩa. */
-export function methodKind(id: string): GrpcMethodKind | null {
-  const doc = outgoingOf(id)?.doc;
-  if (doc?.kind !== 'grpc') return null;
-  const services = useDefinitions.getState()[id]?.view?.services ?? [];
-  const methods = services.flatMap((service) => service.methods);
-  return methods.find((method) => method.path === doc.method)?.kind ?? null;
+/** `null` khi chưa biết định nghĩa. */
+function kindOf(id: string, path: string): GrpcMethodKind | null {
+  const methods = methodsOf(useDefinitions.getState()[id]?.view);
+  return methods.find((method) => method.path === path)?.kind ?? null;
 }
 
 export const isStreaming = (kind: GrpcMethodKind | null): boolean =>
@@ -57,6 +58,23 @@ export const isStreaming = (kind: GrpcMethodKind | null): boolean =>
 
 const tabOf = (running: Record<string, Running>, send: string): string | undefined =>
   Object.entries(running).find(([, one]) => one.send === send)?.[0];
+
+/**
+ * Hai cửa sổ mở cùng một request thì mỗi cửa sổ có kho tin riêng, không xóa của nhau. Tải lại trang
+ * dùng lại tên cũ, nếu không kho của lần trước nằm lại trong bộ nhớ.
+ */
+function logOf(id: string): string {
+  const owner = readOwn(LOGS) ?? WINDOW;
+  writeOwn(LOGS, owner);
+  return `grpc/${owner}/${id}`;
+}
+const LOGS = 'grpcLogs';
+
+/**
+ * Những lời gọi mà phần ruột chưa trả lời. Lúc tải lại trang, trình duyệt làm hỏng lời gọi trước khi
+ * báo là trang sắp mất, nên `running` khi đó đã trống dù luồng vẫn mở.
+ */
+const unanswered = new Set<string>();
 
 /** Đang hỏi người dùng trước khi gọi, nên bấm lần nữa không mở thêm hộp thoại. */
 const asking = new Set<string>();
@@ -69,8 +87,6 @@ export async function startCall(id: string): Promise<void> {
   let request: GrpcCompose | null = null;
   try {
     const passed = await passGates(outgoing);
-    // Chưa biết method thuộc kiểu nào thì không biết có gửi thêm tin được không.
-    if (passed && methodKind(id) === null) await readDefinition(id, { ask: true });
     request = passed && isHere() ? composeGrpc(passed) : null;
   } catch (error) {
     toastError(t('Chưa gọi được'), error);
@@ -83,22 +99,24 @@ export async function startCall(id: string): Promise<void> {
   const tab = allTabs().find((one) => one.id === id && one.preview);
   if (tab) keepTab(tab);
   const send = crypto.randomUUID();
-  const log = `grpc/${id}`;
+  const log = logOf(id);
   const workspace = currentWorkspace();
-  const kind = methodKind(id);
-  const canSend = isStreaming(kind);
-  // Luồng thì xem ở danh sách tin, kể cả sau khi đóng. Không chọn sẵn thì lúc đóng khung nhảy
-  // về mục xem lần trước.
-  if (kind && kind !== 'unary') showSection('grpc-response', id, 'grpc-stream');
+  const { method } = request.doc;
+  const kind = kindOf(id, method);
   noteSend(send, id);
   useSends.setState(({ sending, reports: { [id]: old, ...reports } }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
     // Luồng hiện tin đang tới, nên kết quả của lần trước phải nhường chỗ.
-    reports: canSend || !old ? reports : { ...reports, [id]: old },
+    reports: isStreaming(kind) || !old ? reports : { ...reports, [id]: old },
   }));
-  useCalls.setState(({ running }) => ({ running: { ...running, [id]: { send, log, canSend } } }));
+  useCalls.setState(({ running }) => ({
+    running: { ...running, [id]: { send, log, canSend: isStreaming(kind) } },
+  }));
+  const stop = kind ? showStream(id, kind) : learnKind(send, log, method);
   try {
+    unanswered.add(send);
     const report = await call('grpc.call', { send, log, request });
+    unanswered.delete(send);
     change(workspace, (calls) => {
       const tab = tabOf(calls.running, send);
       if (tab === undefined) return calls;
@@ -108,6 +126,7 @@ export async function startCall(id: string): Promise<void> {
   } catch (error) {
     toastError(t('Chưa gọi được'), error);
   } finally {
+    stop?.();
     change(workspace, (calls) => {
       const tab = tabOf(calls.running, send);
       if (tab === undefined) return calls;
@@ -115,7 +134,41 @@ export async function startCall(id: string): Promise<void> {
       useSends.setState(({ sending: { [tab]: __, ...sending } }) => ({ sending }));
       return { ...calls, running };
     });
+    if (!kind && isHere()) void readDefinition(id);
   }
+}
+
+/** Không chọn sẵn thì lúc luồng đóng khung nhảy về mục xem lần trước. */
+function showStream(id: string, kind: GrpcMethodKind): void {
+  if (kind !== 'unary') showSection('grpc-response', id, 'grpc-stream');
+}
+
+/**
+ * Chưa có định nghĩa thì phần ruột hỏi server ngay trong lời gọi, nên luồng mở rồi mới biết có gửi
+ * thêm tin được không. Trả về hàm ngừng đợi.
+ */
+function learnKind(send: string, log: string, method: string): () => void {
+  let isDone = false;
+  const learn = async () => {
+    const before = tabOf(useCalls.getState().running, send);
+    if (before) await readDefinition(before);
+    const id = tabOf(useCalls.getState().running, send);
+    const kind = id && kindOf(id, method);
+    if (isDone || !kind) return;
+    stop();
+    showStream(id, kind);
+    if (!isStreaming(kind)) return;
+    useSends.setState(({ reports: { [id]: _, ...reports } }) => ({ reports }));
+    useCalls.setState(({ running }) => ({
+      running: { ...running, [id]: { send, log, canSend: true } },
+    }));
+  };
+  const unlisten = onEngine('liveChanged', (event) => event.log === log && void learn());
+  const stop = () => {
+    isDone = true;
+    unlisten();
+  };
+  return stop;
 }
 
 export async function cancelCall(id: string): Promise<void> {
@@ -128,62 +181,11 @@ export async function cancelCall(id: string): Promise<void> {
   }
 }
 
-export async function say(id: string, texts: string[]): Promise<void> {
-  const current = useCalls.getState().running[id];
-  if (!current?.canSend) return;
-  try {
-    for (const text of texts) await call('grpc.say', { send: current.send, text });
-  } catch (error) {
-    toastError(t('Chưa gửi được tin'), error);
-  }
-}
-
-/** Bấm nút gửi không được lấy con trỏ khỏi khung soạn, để gõ tiếp tin sau. */
-export const keepCaret = (event: { preventDefault: () => void }) => event.preventDefault();
-
-export function chooseMessage(id: string, index: number): void {
-  useCalls.setState(({ chosen }) => ({ chosen: { ...chosen, [id]: index } }));
-}
-
-/**
- * Gọi khi tin bị xóa hay đổi chỗ. Ô soạn đi theo vị trí, nên giữ lịch sử của nó thì Mod+Z chép
- * chữ của tin vừa rời chỗ đè lên tin đang nằm đó.
- */
-export function rearranged(id: string): void {
-  useCalls.setState(({ arranged }) => ({
-    arranged: { ...arranged, [id]: (arranged[id] ?? 0) + 1 },
-  }));
-}
-
-/** Những tin đã soạn, theo thứ tự. */
-export function composedMessages(id: string): string[] {
-  const doc = outgoingOf(id)?.doc;
-  return doc?.kind === 'grpc' ? doc.messages.map((message) => message.text) : [];
-}
-
-export function sayChosen(id: string): Promise<void> {
-  const messages = composedMessages(id);
-  const index = Math.min(useCalls.getState().chosen[id] ?? 0, messages.length - 1);
-  return say(id, [messages[index] ?? '{}']);
-}
-
-export async function finishSending(id: string): Promise<void> {
-  const current = useCalls.getState().running[id];
-  if (!current?.canSend) return;
-  const running = { ...useCalls.getState().running, [id]: { ...current, canSend: false } };
-  useCalls.setState({ running });
-  try {
-    await call('grpc.finish', { send: current.send });
-  } catch (error) {
-    toastError(t('Chưa kết thúc gửi được'), error);
-  }
-}
-
 onCarry((from, to) => {
   const { running, chosen } = useCalls.getState();
   const moved = running[from];
   const index = chosen[from];
-  if (index !== undefined) chooseMessage(to, index);
+  if (index !== undefined) useCalls.setState({ chosen: { ...chosen, [to]: index } });
   if (!moved) return;
   const { [from]: _, ...rest } = running;
   useCalls.setState({ running: { ...rest, [to]: moved } });
@@ -191,6 +193,15 @@ onCarry((from, to) => {
     sending: going ? { ...sending, [to]: going } : sending,
   }));
 });
+
+/** Không cửa sổ nào khác biết tới những luồng này, nên rời đi mà không hủy là chúng mở mãi. */
+async function hangUp(): Promise<void> {
+  const sends = [...unanswered];
+  unanswered.clear();
+  await Promise.all(sends.map((send) => call('request.cancel', { send })));
+}
+beforeLeaving(hangUp);
+beforeClosing(hangUp);
 
 // Đóng tab thì không còn chỗ nào dừng được luồng, nên dừng luôn.
 useTabs.subscribe(() => {

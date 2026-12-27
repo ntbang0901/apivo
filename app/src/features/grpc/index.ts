@@ -10,15 +10,7 @@ import { MetadataSection as ReceivedMetadata, TrailersSection } from './answer/M
 import { StreamSection } from './answer/StreamSection';
 import { useAnswered, useStreamShown } from './answer/shown';
 import { blankGrpc, grpcFromRequest } from './blank';
-import {
-  cancelCall,
-  composedMessages,
-  finishSending,
-  say,
-  sayChosen,
-  startCall,
-  useCalls,
-} from './calls';
+import { cancelCall, startCall, useCalls } from './calls';
 import { DefinitionSection } from './definition/DefinitionSection';
 import { GroupSection } from './definition/GroupSection';
 import { readDefinition, useDefinitions } from './definitions';
@@ -27,6 +19,7 @@ import { GrpcEditor } from './GrpcEditor';
 import { MessageSection } from './message/MessageSection';
 import { MetadataSection } from './sections/MetadataSection';
 import { SettingsSection } from './sections/SettingsSection';
+import { composedMessages, finishSending, say, sayChosen } from './sending';
 
 const isGrpc = (kind: string) => kind === 'grpc';
 

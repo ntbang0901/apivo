@@ -1,0 +1,58 @@
+import { type AddressInfo, createServer } from 'node:net';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import { expect, test } from './app';
+import { openSaved } from './grpcPage';
+import { startGrpc } from './grpcServer';
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: true }).filter({ visible: true });
+
+test('server nhận kết nối rồi im: gọi khi chưa có định nghĩa vẫn hủy được ngay', async ({
+  openApp,
+  workspace,
+}) => {
+  const mute = createServer((socket) => socket.on('error', () => {}));
+  await new Promise<void>((done) => mute.listen(0, '127.0.0.1', done));
+  const url = `127.0.0.1:${(mute.address() as AddressInfo).port}`;
+  const change = { name: 'Im lặng', url, method: 'shop.v1.Orders/Echo' };
+  const page = await openSaved({ workspace, openApp }, change);
+  await button(page, 'Gọi').click();
+  await button(page, /^Hủy/).click();
+  await expect(page.getByText('Đã hủy khi đang hỏi server')).toBeVisible();
+  await expect(button(page, 'Gọi')).toBeVisible();
+  mute.close();
+});
+
+test('tải lại trang hay sang workspace khác khi luồng còn mở thì server thấy hủy', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
+  await bridge.call('workspace.create', { path: join(bridge.folder, 'rieng'), name: 'Việc riêng' });
+  const server = await startGrpc();
+  const change = { name: 'Trò chuyện', url: server.host, method: 'shop.v1.Orders/Chat' };
+  const page = await openSaved({ workspace, openApp }, change);
+  const cancelled = () => server.of('Chat').map((call) => call.cancelled);
+  await button(page, 'Gọi').click();
+  await expect(button(page, 'Gửi tin')).toBeVisible();
+  await page.reload();
+  await expect.poll(cancelled).toEqual([true]);
+
+  await button(page, 'Gọi').click();
+  await expect(button(page, 'Gửi tin')).toBeVisible();
+  const switchTo = async (name: string) => {
+    await page.getByRole('button', { name: /^Đổi workspace/ }).click();
+    await page.getByRole('combobox', { name: 'Tìm workspace' }).fill(name);
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('button', { name: `Đổi workspace, đang mở ${name}` }),
+    ).toBeVisible();
+  };
+  await switchTo('Việc riêng');
+  await expect.poll(cancelled).toEqual([true, true]);
+  await switchTo('Cửa hàng sách');
+  await expect(button(page, 'Gọi')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mã trạng thái' })).toHaveText('1 CANCELLED');
+  server.stop();
+});
