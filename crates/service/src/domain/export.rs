@@ -139,8 +139,13 @@ async fn build(ctx: &Ctx, selection: Selection) -> Result<Built, ApiError> {
     .await
 }
 
+/// Chỉ những chỗ bộ quét cũng nhận ra mới chặn, vì chỗ khác không cất hay bỏ qua được.
+fn is_blocked(ctx: &Ctx, gathered: &Gathered) -> Result<bool, ApiError> {
+    Ok(gathered.plain.iter().any(PlainSecret::is_scanned) && scan::blocks(ctx)?)
+}
+
 fn refuse_blocked(ctx: &Ctx, built: &Built) -> Result<(), ApiError> {
-    if !built.gathered.plain.is_empty() && scan::blocks(ctx)? {
+    if is_blocked(ctx, &built.gathered)? {
         return Err(ApiError::refused(
             "còn bí mật viết thẳng mà workspace này đang chặn. Hãy cất vào biến bí mật hoặc nói đó \
              không phải bí mật rồi xuất lại",
@@ -182,7 +187,7 @@ async fn plan(ctx: Ctx, params: Selection) -> Result<ExportPlan, ApiError> {
         })
         .collect();
     Ok(ExportPlan {
-        blocked: !gathered.plain.is_empty() && scan::blocks(&ctx)?,
+        blocked: is_blocked(&ctx, &gathered)?,
         is_text: single.is_some(),
         file_name: single.unwrap_or_else(|| zip_name.clone()),
         zip_name,

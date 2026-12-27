@@ -35,3 +35,22 @@ async fn a_name_hidden_by_an_environment_is_never_reused() {
     let doc = read(&bench, &next).await;
     assert_eq!(doc["headers"][0]["value"], "token {{github_pat}}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_placeholder_does_not_stop_the_export_of_a_blocked_workspace() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let mut doc = request("Sách", "https://a.vn");
+    doc["headers"] = json!([{ "name": "X-Api-Key", "value": "changeme" }]);
+    bench.add(Some(&group), doc).await;
+    bench.call("scan.setMode", json!({ "mode": "block" })).await;
+    let plan = bench
+        .call("export.plan", json!({ "format": "postman" }))
+        .await;
+    assert_eq!(plan["blocked"], false, "{plan}");
+    let path = bench.dir().join("ra.json");
+    bench
+        .call("export.write", json!({ "format": "postman", "path": path }))
+        .await;
+    assert!(path.exists());
+}

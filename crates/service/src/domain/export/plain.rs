@@ -38,6 +38,12 @@ pub(crate) struct PlainSecret {
     from: Option<u32>,
 }
 
+impl PlainSecret {
+    pub(super) fn is_scanned(&self) -> bool {
+        self.from.is_some()
+    }
+}
+
 #[derive(Clone, Copy, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum PlainPart {
