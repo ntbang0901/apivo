@@ -165,9 +165,39 @@ pub struct ListArgs {
     /// Số monitor nhiều nhất được liệt kê
     #[arg(long, value_name = "SỐ")]
     pub limit: Option<usize>,
+    /// Xem tiếp từ sau monitor có ID này, được ghi ở cuối trang trước
+    #[arg(long, value_name = "ID")]
+    pub cursor: Option<String>,
+    /// Chỉ in những cột này, cách nhau bằng dấu phẩy: name, state, health, schedule, last, next,
+    /// collection, environment, id
+    #[arg(
+        long,
+        value_name = "CỘT",
+        value_delimiter = ',',
+        hide_possible_values = true,
+        conflicts_with = "json",
+        help_heading = "In kết quả"
+    )]
+    pub columns: Vec<Column>,
+    /// Không in dòng tên cột
+    #[arg(long, conflicts_with = "json", help_heading = "In kết quả")]
+    pub no_headers: bool,
     /// In ra JSON
     #[arg(long, help_heading = "In kết quả")]
     pub json: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Column {
+    Name,
+    State,
+    Health,
+    Schedule,
+    Last,
+    Next,
+    Collection,
+    Environment,
+    Id,
 }
 
 /// Những gì đặt được cho một monitor.
@@ -290,6 +320,9 @@ pub struct RunsArgs {
         help_heading = "Lọc"
     )]
     pub limit: u32,
+    /// Xem những lượt cũ hơn số này, được ghi ở cuối trang trước
+    #[arg(long, value_name = "SỐ", help_heading = "Lọc")]
+    pub cursor: Option<i64>,
     /// Chỉ những lượt hỏng
     #[arg(long, conflicts_with = "result", help_heading = "Lọc")]
     pub failed_only: bool,

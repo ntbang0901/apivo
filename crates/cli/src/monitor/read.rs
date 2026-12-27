@@ -10,7 +10,7 @@ use time::{Date, Month};
 
 use super::{
     args::{Health, ListArgs, MetricsArgs, OneArgs, RunsArgs, RunsCommand, Sort, State},
-    one,
+    columns, one,
     session::{self, Session, id_of, name_of},
     show::{self, Time, line, table},
 };
@@ -84,37 +84,29 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
     if matches!(args.sort, Sort::Next) {
         all.sort_by_key(|one| one["nextAt"].as_i64().unwrap_or(i64::MAX));
     }
-    all.truncate(args.limit.unwrap_or(usize::MAX));
-    if args.json {
-        show::json(&Value::Array(all))?;
-        return Ok(0);
+    if let Some(cursor) = &args.cursor {
+        let Some(at) = all.iter().position(|one| one["id"] == cursor.as_str()) else {
+            bail!("danh sách đang lọc không có monitor mang ID ở --cursor");
+        };
+        all.drain(..=at);
     }
-    if all.is_empty() {
+    let limit = args.limit.unwrap_or(usize::MAX);
+    let has_more = all.len() > limit;
+    all.truncate(limit);
+    if args.json {
+        show::json(&Value::Array(all.clone()))?;
+    } else if all.is_empty() {
         said("Không có monitor nào. Tạo bằng: s1post monitor create --collection <TÊN>");
         return Ok(0);
+    } else {
+        print(columns::table_of(session, &all, args, time)?.as_bytes())?;
     }
-    let head = [
-        "TÊN",
-        "LỊCH",
-        "TRÊN MÁY NÀY",
-        "SỨC KHỎE",
-        "LƯỢT CUỐI",
-        "LƯỢT TỚI",
-        "ID",
-    ];
-    let mut rows = vec![head.map(str::to_owned).to_vec()];
-    rows.extend(all.iter().map(|one| {
-        vec![
-            name_of(one),
-            show::schedule(&one["schedule"]),
-            show::state(one).to_owned(),
-            show::health(&one["health"]).to_owned(),
-            time.of(&one["last"]["at"]),
-            time.of(&one["nextAt"]),
-            id_of(one).to_owned(),
-        ]
-    }));
-    print(table(&rows).as_bytes())?;
+    if let Some(last) = all.last().filter(|_| has_more) {
+        said(&format!("Còn nữa, xem tiếp: thêm --cursor {}", id_of(last)));
+    }
+    if args.json {
+        return Ok(0);
+    }
     for one in all.iter().filter(|one| !one["problem"].is_null()) {
         line(&format!(
             "{}: {}",
@@ -287,7 +279,12 @@ pub async fn runs(session: &Session, args: &RunsArgs, time: Time) -> Result<u8> 
     }
     let typed = args.monitor.as_deref().unwrap_or_default();
     let monitor = session.monitor(typed, true).await?;
-    let mut params = json!({ "id": id_of(&monitor), "limit": args.limit });
+    // Lấy dư một lượt để biết còn lượt cũ hơn hay không.
+    let asked = args.limit.saturating_add(1);
+    let mut params = json!({ "id": id_of(&monitor), "limit": asked });
+    if let Some(cursor) = args.cursor {
+        params["before"] = json!(cursor);
+    }
     if args.failed_only {
         params["outcomes"] = json!(FAILURES);
     } else if !args.result.is_empty() {
@@ -299,12 +296,19 @@ pub async fn runs(session: &Session, args: &RunsArgs, time: Time) -> Result<u8> 
     if let Some(since) = &args.since {
         params["from"] = json!(moment(since, time)?);
     }
-    let points = session.call("monitor.points", params).await?;
+    let found = session.call("monitor.points", params).await?;
+    let mut points = found.as_array().cloned().unwrap_or_default();
+    let has_more = points.len() > args.limit as usize;
+    points.truncate(args.limit as usize);
+    let older = points
+        .last()
+        .filter(|_| has_more)
+        .map(|point| format!("Còn lượt cũ hơn, xem tiếp: thêm --cursor {}", point["id"]));
     if args.json {
-        show::json(&points)?;
+        show::json(&Value::Array(points))?;
+        older.iter().for_each(|text| said(text));
         return Ok(0);
     }
-    let points = points.as_array().cloned().unwrap_or_default();
     if points.is_empty() {
         said("Chưa có lượt nào khớp.");
         return Ok(0);
@@ -333,6 +337,7 @@ pub async fn runs(session: &Session, args: &RunsArgs, time: Time) -> Result<u8> 
         ]
     }));
     print(table(&rows).as_bytes())?;
+    older.iter().for_each(|text| said(text));
     Ok(0)
 }
 
