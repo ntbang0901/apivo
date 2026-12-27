@@ -543,6 +543,8 @@ export const english: Dictionary = {
   'Chưa đưa lại được mẫu': "Couldn't restore the preset",
   'Sửa mẫu header': 'Edit header preset',
   'Lưu mẫu header': 'Save header preset',
+  'Lưu mẫu§header': 'Save preset',
+  'Tên mẫu§header': 'Preset name',
   'Header của mẫu': 'Preset headers',
   '“{name}” đang ghi thẳng giá trị, ai mở workspace cũng đọc được.':
     '“{name}” has its value written out, so anyone who opens the workspace can read it.',

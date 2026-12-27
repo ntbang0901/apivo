@@ -51,13 +51,13 @@ export function PresetForm({ draft, variables, onChange, onDone, close }: Props)
             {t('Hủy')}
           </Button>
           <Button variant="primary" disabled={!name.trim()} onClick={() => void save()}>
-            {t('Lưu mẫu')}
+            {t('Lưu mẫu§header')}
           </Button>
         </div>
       }
     >
       <TextField
-        label={t('Tên mẫu')}
+        label={t('Tên mẫu§header')}
         value={name}
         onChange={(name) => {
           setProblem(null);
