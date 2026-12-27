@@ -29,7 +29,8 @@ function draw(view: EditorView): DecorationSet {
   const lines = [];
   if (value) {
     for (const { from, to } of view.visibleRanges) {
-      for (let at = Math.max(from, value.from); at <= Math.min(to, value.to); ) {
+      // Đoạn chọn dừng ngay đầu một dòng thì dòng đó chưa có chữ nào nằm trong.
+      for (let at = Math.max(from, value.from); at <= to && at < value.to; ) {
         const row = view.state.doc.lineAt(at);
         lines.push(line.range(row.from));
         at = row.to + 1;
