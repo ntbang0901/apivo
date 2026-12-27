@@ -96,6 +96,19 @@ pub fn run(
         });
         section("environments", "Environment", rows.collect());
     }
+    if shows(Section::Datasets) {
+        let rows = files.datasets().iter().filter_map(|id| {
+            let Ok(Doc::Dataset(doc)) = files.get(id).map(|entry| entry.doc.as_ref()) else {
+                return None;
+            };
+            let sources: Vec<&str> = doc.sources.iter().map(|one| one.name.as_str()).collect();
+            let views: Vec<&str> = doc.views.iter().map(|one| one.name.as_str()).collect();
+            let line = format!("{}: {}", doc.name, sources.join(", "));
+            let value = json!({"name": doc.name, "sources": sources, "views": views});
+            Some((value, line))
+        });
+        section("datasets", "Dataset", rows.collect());
+    }
     if shows(Section::Mocks) {
         let rows = files.mocks().iter().filter_map(|id| {
             let Ok(Doc::Mock(doc)) = files.get(id).map(|entry| entry.doc.as_ref()) else {

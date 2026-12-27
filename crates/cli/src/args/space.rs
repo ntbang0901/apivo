@@ -50,7 +50,7 @@ pub enum WorkspaceCommand {
         /// Tên hoặc thư mục. Bỏ trống là workspace chứa thư mục hiện tại
         #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
         place: Option<String>,
-        /// Chỉ phần này: collections, requests, environments, mocks, activity. Dùng được nhiều lần
+        /// Chỉ phần này: collections, requests, environments, datasets, mocks, activity. Dùng được nhiều lần
         #[arg(
             long,
             value_name = "PHẦN",
@@ -113,6 +113,7 @@ pub enum Section {
     Collections,
     Requests,
     Environments,
+    Datasets,
     Mocks,
     Activity,
 }

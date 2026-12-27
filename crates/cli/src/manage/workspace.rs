@@ -14,7 +14,7 @@ use s1post_shared::{
     trash,
     workspace::{holds_home, local_id, real},
 };
-use s1post_store::{Doc, Kind, Workspace};
+use s1post_store::{Doc, GLOBALS, Kind, Workspace};
 use serde_json::{Value, json};
 use time::UtcOffset;
 
@@ -83,7 +83,30 @@ pub fn counts(files: &Workspace) -> Value {
         "requests": count(&[Kind::Request, Kind::WebSocket]),
         "examples": examples,
         "environments": files.environments().len(),
+        "datasets": files.datasets().len(),
         "mocks": files.mocks().len(),
+    })
+}
+
+/// ID và tên của mọi phần tử, theo loại.
+fn elements(files: &Workspace) -> Value {
+    let of = |kinds: &[Kind]| -> Vec<Value> {
+        let mut all: Vec<_> = files
+            .entries()
+            .filter(|entry| kinds.contains(&entry.kind) && entry.id != GLOBALS)
+            .collect();
+        all.sort_by(|one, two| one.path.cmp(&two.path));
+        all.into_iter()
+            .map(|entry| json!({"id": entry.id, "name": entry.doc.name()}))
+            .collect()
+    };
+    json!({
+        "collections": of(&[Kind::Collection]),
+        "folders": of(&[Kind::Folder]),
+        "requests": of(&[Kind::Request, Kind::WebSocket]),
+        "environments": of(&[Kind::Environment]),
+        "datasets": of(&[Kind::Dataset]),
+        "mocks": of(&[Kind::Mock]),
     })
 }
 
@@ -170,6 +193,7 @@ fn get(space: &Space, out: &Out) -> Result<()> {
         "path": path,
         "listed": listed,
         "counts": counts,
+        "elements": elements(files),
     });
     out.emit(&json, || {
         let mut rows = vec![
@@ -185,6 +209,7 @@ fn get(space: &Space, out: &Out) -> Result<()> {
             ("Request", "requests"),
             ("Ví dụ", "examples"),
             ("Environment", "environments"),
+            ("Dataset", "datasets"),
             ("Mock", "mocks"),
         ];
         for (label, key) in shown {

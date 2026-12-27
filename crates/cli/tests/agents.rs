@@ -5,6 +5,7 @@ mod support;
 
 use std::process;
 
+use s1post_store::{DatasetDoc, Doc, SourceDoc, ViewDoc};
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -224,4 +225,50 @@ fn a_newman_command_and_pending_scripts_are_handled() {
     at(&place, &["lint", "--scripts"], "").exits(1);
     let pending = ok(&place, &["lint", "--scripts", "--allow-pending", "--json"]).json();
     assert!(pending.to_string().contains("warning"), "{pending}");
+}
+
+#[test]
+fn a_dataset_is_counted_listed_and_described() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    let doc = DatasetDoc {
+        name: "Khách hàng".to_owned(),
+        description: "Khách của quán".to_owned(),
+        sources: vec![SourceDoc {
+            id: "s1".to_owned(),
+            name: "khach".to_owned(),
+            path: "data/khach.csv".to_owned(),
+            ..SourceDoc::default()
+        }],
+        views: vec![ViewDoc {
+            id: "v1".to_owned(),
+            name: "moi".to_owned(),
+            query: "select * from khach".to_owned(),
+            ..ViewDoc::default()
+        }],
+        ..DatasetDoc::default()
+    };
+    files.add(Doc::Dataset(Box::new(doc)), &space::TOP).unwrap();
+
+    let got = ok(&place, &["workspace", "get", "--json"]).json();
+    assert_eq!(got["counts"]["datasets"], 1);
+    assert_eq!(got["elements"]["datasets"][0]["name"], "Khách hàng");
+    let context = ok(
+        &place,
+        &["workspace", "context", "--section", "datasets", "--json"],
+    )
+    .json();
+    assert_eq!(context["sections"]["datasets"][0]["sources"][0], "khach");
+    assert_eq!(context["sections"]["datasets"][0]["views"][0], "moi");
+
+    let shown = ok(&place, &["describe", "Khách hàng"]).out;
+    for part in [
+        "# dataset: Khách hàng",
+        "Khách của quán",
+        "`khach`",
+        "data/khach.csv",
+        "select * from khach",
+    ] {
+        assert!(shown.contains(part), "{part}\n{shown}");
+    }
 }

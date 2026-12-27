@@ -5,18 +5,21 @@ use std::{collections::BTreeSet, fmt::Write};
 
 use anyhow::Result;
 use s1post_runner::Redactor;
-use s1post_store::{Doc, Entry, Field, GLOBALS, Kind, RequestDoc, VariableDoc, Workspace};
+use s1post_store::{
+    DatasetDoc, Doc, Entry, Field, GLOBALS, Kind, RequestDoc, VariableDoc, Workspace,
+};
 use serde_json::{Value, json};
 
 use super::{find, out::Out, space, view};
 use crate::{args::DescribeArgs, output::print, reference};
 
-const WHAT: [Kind; 5] = [
+const WHAT: [Kind; 6] = [
     Kind::Collection,
     Kind::Folder,
     Kind::Request,
     Kind::WebSocket,
     Kind::Environment,
+    Kind::Dataset,
 ];
 /// Body ví dụ dài hơn chừng này chỉ lấy phần đầu, để mô tả không lấp mất mọi thứ khác.
 const BODY: usize = 4000;
@@ -31,7 +34,7 @@ pub fn run(args: &DescribeArgs, chosen: Option<&str>, out: &Out) -> Result<u8> {
     };
     let space = space::open(chosen, Some(place))?;
     let files = &space.files;
-    let what = "collection, folder, request hay environment";
+    let what = "collection, folder, request, environment hay dataset";
     let entry = find::item(files, place, &WHAT, what)?;
     let mask = Redactor::new();
     let text = markdown(files, entry, &mask);
@@ -90,9 +93,25 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
             fields(&mut text, "Header", &doc.headers, mask);
             fields(&mut text, "Query param", &doc.params, mask);
         }
-        Doc::Mock(_) | Doc::Dataset(_) => {}
+        Doc::Dataset(doc) => dataset(&mut text, doc, mask),
+        Doc::Mock(_) => {}
     }
     text
+}
+
+fn dataset(text: &mut String, doc: &DatasetDoc, mask: &Redactor) {
+    prose(text, &mask.text(&doc.description));
+    if !doc.sources.is_empty() {
+        let _ = writeln!(text, "\n## Nguồn (bảng trong SQL)\n");
+        for source in &doc.sources {
+            let _ = writeln!(text, "- `{}`: {}", source.name, source.path);
+        }
+    }
+    for view in &doc.views {
+        let _ = writeln!(text, "\n## View: {}", view.name);
+        prose(text, &mask.text(&view.description));
+        block(text, "sql", &mask.text(&view.query));
+    }
 }
 
 fn prose(text: &mut String, description: &str) {

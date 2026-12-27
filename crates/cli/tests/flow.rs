@@ -107,7 +107,15 @@ fn a_project_is_set_up_edited_run_and_exported_without_the_app() {
     for (args, expected) in [
         (
             &["workspace", "get"][..],
-            &["counts", "description", "id", "listed", "name", "path"][..],
+            &[
+                "counts",
+                "description",
+                "elements",
+                "id",
+                "listed",
+                "name",
+                "path",
+            ][..],
         ),
         (
             &["status"],
