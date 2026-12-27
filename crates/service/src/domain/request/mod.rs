@@ -11,6 +11,7 @@ pub(crate) mod quiet;
 pub(crate) mod recorder;
 pub(crate) mod report;
 mod retest;
+mod shadowed;
 pub(crate) mod stream;
 
 use std::{collections::HashMap, sync::Arc};
@@ -262,6 +263,7 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
     let headers = params.doc.common().map(|common| common.headers.to_vec());
     let headers = headers.unwrap_or_default();
     let is_socket = matches!(params.doc, Doc::WebSocket(_));
+    let shadowed = shadowed::shadowed(&ctx, &params.doc, &params.place).await;
     let mut plan = Plan::of(&ctx, params.doc, &params.place).await?;
     without_scripts(&mut plan.collection);
     let vault = Arc::new(QuietVault(ctx.clone()));
@@ -301,6 +303,7 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
                     .known(&vaulted.known(&request.url.to_string()))
                     .into_owned(),
                 headers: shown,
+                shadowed,
                 body: report::BodyPreview::of(&request.body, report::PREVIEW).without(&vaulted),
                 warnings,
                 error: None,

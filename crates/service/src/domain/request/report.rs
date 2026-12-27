@@ -303,6 +303,8 @@ pub struct PreviewView {
     pub method: String,
     pub url: String,
     pub headers: Vec<PreviewHeader>,
+    /// Header app đã tự thêm nếu không có dòng cùng tên mà người dùng gõ.
+    pub shadowed: Vec<PreviewHeader>,
     pub body: BodyPreview,
     pub warnings: Vec<String>,
     /// Vì sao request này chưa gửi được.

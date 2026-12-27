@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { FieldTable, type RowFlaws } from '@/editor/FieldTable';
 import { headerNameFlaw, headerValueFlaw } from '@/editor/flaws';
 import type { Field, VisibleVariable } from '@/engine/api';
@@ -18,9 +19,20 @@ interface Props {
   inherited: Inherited<Field>[];
   /** Vì sao một header người dùng gõ không được gửi. `null` là được gửi. */
   ignored?: (name: string) => string | null;
+  /** Tên, viết thường, của những dòng gõ tay mà thứ khác đè lên khi gửi. */
+  replaced?: ReadonlySet<string>;
+  /** Nút cạnh tên bảng, đứng trước các nút về mẫu header. */
+  tools?: ReactNode;
+  /** Nằm ngay dưới bảng. */
+  below?: ReactNode;
 }
 
-export function HeadersEditor({ rows, onChange, variables, inherited, ignored }: Props) {
+export function HeadersEditor(props: Props) {
+  const { rows, onChange, variables, inherited, ignored, replaced, tools, below } = props;
+  const withUnsent = (row: Field): RowFlaws => ({
+    ...flawsOf(row),
+    unsent: replaced?.has(row.name.trim().toLowerCase()),
+  });
   return (
     <>
       <FieldTable
@@ -31,10 +43,16 @@ export function HeadersEditor({ rows, onChange, variables, inherited, ignored }:
         variables={variables}
         names={HEADER_NAMES}
         valuesFor={headerValues}
-        flawsOf={flawsOf}
-        tools={<PresetTools rows={rows} onChange={onChange} variables={variables} />}
+        flawsOf={withUnsent}
+        tools={
+          <>
+            {tools}
+            <PresetTools rows={rows} onChange={onChange} variables={variables} />
+          </>
+        }
         {...(ignored && { isUnsent: (row: Field) => ignored(row.name) !== null })}
       />
+      {below}
       <Flaws rows={rows} onChange={onChange} />
       {ignored && <Unsent rows={rows} why={ignored} />}
       {inherited.length > 0 && (

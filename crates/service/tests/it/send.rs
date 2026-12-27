@@ -325,6 +325,24 @@ async fn the_address_shown_before_sending_hides_secret_values() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_preview_keeps_the_headers_a_typed_row_stands_in_for() {
+    let bench = Bench::new().await;
+    let headers = json!([
+        { "name": "accept", "value": "text/csv" },
+        { "name": "User-Agent", "value": "mine", "enabled": false },
+    ]);
+    let doc = draft("https://a.test", json!({ "headers": headers }));
+    let view = bench.call("request.preview", json!({ "doc": doc })).await;
+    let shadowed = view["shadowed"].as_array().unwrap();
+    let names: Vec<&str> = shadowed.iter().map(|row| row["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Accept"]);
+    assert_eq!(shadowed[0]["value"], "*/*");
+    let plain = draft("https://a.test", json!({}));
+    let view = bench.call("request.preview", json!({ "doc": plain })).await;
+    assert_eq!(view["shadowed"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn headers_that_hold_a_secret_are_marked() {
     let headers = json!([
         ["Set-Cookie", "phien=abc"],

@@ -137,6 +137,7 @@ it('server từ chối thì mở thẳng phần Bắt tay có lời server', asy
       hint: null,
       barred: null,
     },
+    shadowed: [],
     warnings: [],
     missingVariables: [],
     barred: [],
