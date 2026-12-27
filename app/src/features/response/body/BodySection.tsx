@@ -4,14 +4,13 @@ import { indentOf } from '@/editor/indent';
 import type { ResponseView, SendReport, ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { sectionsFor } from '@/shell/registry';
 import { useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Skeleton } from '@/ui/Skeleton';
-import { useSectionStates } from '../../parts/sections';
 import { Failed } from '../Failed';
 import { BodyBar } from './BodyBar';
+import bar from './BodyBar.module.css';
 import styles from './BodySection.module.css';
 import { FilterBar } from './filter/FilterBar';
 import type { Shape } from './filter/shape';
@@ -35,6 +34,7 @@ import {
 } from './state';
 import { TextView, useGoTo } from './text/TextView';
 import { loadBody, MOST_MARKUP, useBody, type Wanted } from './useBody';
+import { useViewToggles } from './ViewBar';
 
 /** Lớn hơn thế này thì lọc theo từng nhịp gõ làm khựng, nên đợi người dùng bảo. */
 const MOST_LIVE = 5 * 1024 * 1024;
@@ -45,14 +45,25 @@ export function BodySection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   if (!report) return null;
   if (!report.response) return <Failed id={id} report={report} />;
-  if (!report.response.size) {
-    return (
+  if (!report.response.size) return <Empty id={id} />;
+  return <Shown id={id} report={report} response={report.response} />;
+}
+
+/** Không có body thì script vẫn có thể đã dựng một trang để xem. */
+function Empty({ id }: { id: string }) {
+  const views = useViewToggles(id);
+  return (
+    <>
+      {views.length > 0 && (
+        <div className={bar.bar} data-response-row="body">
+          {views}
+        </div>
+      )}
       <EmptyState title={t('Response không có body')}>
         {t('Server chỉ trả về trạng thái và header.')}
       </EmptyState>
-    );
-  }
-  return <Shown id={id} report={report} response={report.response} />;
+    </>
+  );
 }
 
 interface Props {
@@ -80,8 +91,7 @@ function Shown({ id, report, response }: Props) {
   // Lựa chọn cũ có thể thuộc về loại nội dung khác, còn bảng thì phải đọc xong body mới biết.
   const mode =
     look.mode && (modes.includes(look.mode) || isEncoded(look.mode)) ? look.mode : firstMode(kind);
-  const views = sectionsFor('responseSections', 'request').filter(({ under }) => under === 'body');
-  const states = useSectionStates(id, views);
+  const views = useViewToggles(id);
   const language: FilterLanguage = isMarkup
     ? 'xpath'
     : (tools.language ?? guessLanguage(tools.draft));
@@ -165,7 +175,7 @@ function Shown({ id, report, response }: Props) {
         canFilter={canFilter}
         isFiltering={filter !== null}
         view={view}
-        views={views.filter((_, index) => states[index]?.isShown)}
+        views={views}
       />
       {tools.filterOpen && canFilter && (
         <FilterBar

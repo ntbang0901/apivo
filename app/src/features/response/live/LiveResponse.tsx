@@ -12,10 +12,10 @@ import { EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import { PairTable } from '../../parts/PairTable';
 import { ResponseHeader } from '../../parts/responseHeader/ResponseHeader';
-import { Toggle } from '../body/BodyBar';
 import bar from '../body/BodyBar.module.css';
 import { EventsView } from '../body/preview/EventsView';
 import { useLook } from '../body/state';
+import { Toggle } from '../body/Toggle';
 import styles from './LiveResponse.module.css';
 import { LiveText } from './LiveText';
 

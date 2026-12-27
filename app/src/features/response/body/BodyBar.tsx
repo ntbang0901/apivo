@@ -2,24 +2,20 @@ import { unfoldAll } from '@codemirror/language';
 import type { EditorView } from '@codemirror/view';
 import {
   Braces,
-  ChartColumn,
   ChevronDown,
   Copy,
   Download,
   Ellipsis,
   Eye,
   ListFilter,
-  type LucideIcon,
   Search,
   Table2,
 } from 'lucide-react';
 import { type ReactNode, type RefObject, useRef } from 'react';
 import type { CharsetSource, ContentKind, ResponseView, SendReport } from '@/engine/api';
 import { t } from '@/i18n';
-import type { EditorSection } from '@/shell/registry';
 import { useShortcut } from '@/shell/shortcuts';
 import { useMemory } from '@/state/memory';
-import { showSection } from '@/state/sections';
 import { useSettings } from '@/state/settings';
 import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
@@ -30,6 +26,7 @@ import styles from './BodyBar.module.css';
 import { CHARSETS, CHOICES, isEncoded, isText, kindName, type Mode, modeName } from './kinds';
 import { saveMenu } from './save';
 import { type Look, openTool } from './state';
+import { Toggle } from './Toggle';
 import { foldDepth } from './text/viewer';
 import type { Body } from './useBody';
 
@@ -48,8 +45,8 @@ interface Props {
   canFilter: boolean;
   isFiltering: boolean;
   view: RefObject<EditorView | null>;
-  /** Những phần xem khác nằm dưới mục body, ví dụ trang do script dựng. */
-  views: EditorSection[];
+  /** Nút sang những phần xem khác nằm dưới mục body. */
+  views: ReactNode[];
 }
 
 /** Xuống dòng khi hết chỗ, chung cho mọi response và khởi đầu theo cài đặt soạn thảo. */
@@ -124,16 +121,7 @@ export function BodyBar(props: Props) {
           {isTable ? t('Bảng') : t('Xem trước')}
         </Toggle>
       )}
-      {views.map((section) => (
-        <Toggle
-          key={section.id}
-          icon={ChartColumn}
-          pressed={false}
-          onClick={() => showSection('response', id, section.id)}
-        >
-          {section.title()}
-        </Toggle>
-      ))}
+      {views}
       <span className={styles.end}>
         {canFilter && (
           <span data-shed="5" data-action="filter">
@@ -183,25 +171,6 @@ export function BodyBar(props: Props) {
         )}
       </span>
     </div>
-  );
-}
-
-interface ToggleProps {
-  icon: LucideIcon;
-  pressed: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}
-
-/** Nút bật tắt một cách xem. Hàng hẹp thì còn biểu tượng, tên vẫn đọc được. */
-export function Toggle({ icon: Icon, pressed, onClick, children }: ToggleProps) {
-  return (
-    <button type="button" className={styles.toggle} aria-pressed={pressed} onClick={onClick}>
-      <Icon size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
-      <span className={styles.words} data-shed="1">
-        {children}
-      </span>
-    </button>
   );
 }
 
