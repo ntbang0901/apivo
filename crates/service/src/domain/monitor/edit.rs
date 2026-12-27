@@ -2,7 +2,7 @@
 
 use s1post_local::now;
 use s1post_monitor::{Schedule as Cron, local_timezone};
-use s1post_store::{MonitorDoc, Schedule};
+use s1post_store::{Kind, MonitorDoc, Schedule, StoreError};
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -12,6 +12,8 @@ use super::{
     view::{MonitorSummary, found, summary_of},
 };
 use crate::{ApiError, AppEvent, ctx::Ctx};
+
+const NOTHING_TO_RUN: &str = "chọn ít nhất một collection, folder hay request cho monitor chạy";
 
 /// Số lượt tới được tính trước cho người đang soạn lịch.
 const AHEAD: usize = 5;
@@ -60,9 +62,7 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
         return Err(ApiError::invalid("monitor cần có tên"));
     }
     if doc.targets.is_empty() {
-        return Err(ApiError::invalid(
-            "chọn ít nhất một collection, folder hay request cho monitor chạy",
-        ));
+        return Err(ApiError::invalid(NOTHING_TO_RUN));
     }
     doc.schedule.cron = doc.schedule.cron.trim().to_owned();
     // Ghi hẳn múi giờ ra file, để máy khác mở cùng workspace chạy đúng giờ đó.
@@ -74,7 +74,9 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
     let requests = ctx
         .files(move |files| {
             for target in &targets {
-                files.get(target)?;
+                if files.get(target)?.kind == Kind::Environment {
+                    return Err(StoreError::Refused(NOTHING_TO_RUN.into()));
+                }
             }
             Ok(config::requests_of(
                 files,

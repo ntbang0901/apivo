@@ -74,3 +74,15 @@ async fn a_broken_file_is_not_also_reported_as_having_nothing_to_run() {
     let found = bench.call("monitor.check", json!({ "id": "hong" })).await;
     assert_eq!(found, json!([]));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_environment_is_not_something_a_monitor_can_run() {
+    let bench = Bench::new().await;
+    let real = bench
+        .add(None, json!({ "kind": "environment", "name": "Thật" }))
+        .await;
+    let doc = json!({ "name": "Đêm", "targets": [real] });
+    let refused = bench.fails("monitor.save", json!({ "doc": doc })).await;
+    assert!(refused.message.contains("collection, folder hay request"));
+    assert_eq!(bench.call("monitor.list", json!({})).await, json!([]));
+}
