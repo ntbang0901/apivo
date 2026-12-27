@@ -93,6 +93,8 @@ export function FilterBar(props: Props) {
   useEffect(() => {
     if (!isLive || !isTyped.current) return;
     const timer = setTimeout(() => {
+      // Người dùng vừa tự bảo lọc hay bỏ lọc thì lượt theo nhịp gõ không còn việc gì.
+      if (!isTyped.current) return;
       setAsked(false);
       if (draft.trim()) latest.current.onApply({ language, text: draft.trim() }, false);
       else latest.current.onClear();

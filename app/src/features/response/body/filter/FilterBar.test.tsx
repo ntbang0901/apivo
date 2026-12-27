@@ -76,3 +76,14 @@ test('body quá lớn thì đợi Enter mới lọc', async () => {
   await user.keyboard('{Enter}');
   expect(applied).toHaveBeenCalledExactlyOnceWith('$.a', true);
 });
+
+test('bấm Enter ngay sau khi gõ thì lời báo lỗi ở lại, không bị lượt lọc theo nhịp gõ đè lên', async () => {
+  applied.mockClear();
+  const user = userEvent.setup();
+  render(<Bar />);
+  await user.type(screen.getByRole('combobox', { name: 'Biểu thức lọc' }), '$.a[[{Enter}');
+  expect(screen.getByRole('alert')).toBeVisible();
+  await new Promise((done) => setTimeout(done, 400));
+  expect(screen.getByRole('alert')).toBeVisible();
+  expect(applied.mock.calls.filter(([, isAsked]) => !isAsked)).toEqual([]);
+});
