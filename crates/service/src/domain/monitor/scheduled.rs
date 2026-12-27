@@ -46,6 +46,20 @@ async fn workspace_of(app: &App, id: &str) -> Result<Ctx, ApiError> {
     })
 }
 
+/// Mốc giờ đã nhận rồi nên lượt không chạy nổi cũng phải được ghi lại.
+fn blocked(app: &App, workspace: &str, monitor: &str, slot: i64, error: ApiError) {
+    let point = MonitorPoint {
+        at: now(),
+        slot: Some(slot),
+        outcome: PointOutcome::Blocked,
+        note: error.message,
+        ..MonitorPoint::default()
+    };
+    if let Err(error) = after(app, workspace, monitor, point) {
+        app.diary().note(&format!("monitor: {}", error.message));
+    }
+}
+
 pub(super) async fn run_due(app: App, due: Due) {
     let Due {
         workspace,
@@ -81,17 +95,7 @@ pub(super) async fn run_due(app: App, due: Due) {
         };
         let begun = match workspace_of(&app, &workspace).await {
             Ok(ctx) => begin_held(&ctx, &monitor, order, held).await,
-            Err(error) => {
-                let point = MonitorPoint {
-                    at: now(),
-                    slot: Some(slot),
-                    outcome: PointOutcome::Blocked,
-                    note: error.message,
-                    ..MonitorPoint::default()
-                };
-                let _ = after(&app, &workspace, &monitor, point);
-                return;
-            }
+            Err(error) => Err(error),
         };
         match begun {
             Ok(Begun::Running { done, .. }) => match done.await {
@@ -105,7 +109,7 @@ pub(super) async fn run_due(app: App, due: Due) {
             },
             Ok(_) => return,
             Err(error) => {
-                app.diary().note(&format!("monitor: {}", error.message));
+                blocked(&app, &workspace, &monitor, slot, error);
                 return;
             }
         }

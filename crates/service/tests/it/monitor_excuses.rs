@@ -171,3 +171,20 @@ async fn a_tick_still_running_starts_nothing_once_the_background_is_turned_off()
 
     assert_eq!(outcomes(&bench, &quick).await, ["passed"]);
 }
+
+/// Mốc giờ đã nhận rồi mới hỏng thì phải có một lượt nói ra, không thì nó biến mất không dấu vết.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scheduled_run_that_cannot_start_is_recorded_as_blocked() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let id = scheduled(&bench, &server.url("/don")).await;
+    std::fs::write(bench.data_dir().join("key"), "hỏng").unwrap();
+
+    bench.app.tick(next_slot()).await.unwrap();
+
+    assert_eq!(outcomes(&bench, &id).await, ["blocked"]);
+    let points = bench.call("monitor.points", json!({ "id": id })).await;
+    let note = points[0]["note"].as_str().unwrap();
+    assert!(note.contains("khóa mã hóa"), "{note}");
+    assert_eq!(server.requests().len(), 0);
+}
