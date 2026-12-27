@@ -4278,6 +4278,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-remote"
+version = "0.1.0"
+dependencies = [
+ "s1post-core",
+ "s1post-http",
+ "s1post-server",
+ "s1post-sync",
+ "s1post-wire",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "s1post-report"
 version = "0.1.0"
 dependencies = [

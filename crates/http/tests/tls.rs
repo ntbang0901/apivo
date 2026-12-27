@@ -6,6 +6,7 @@ use std::{path::PathBuf, sync::Arc};
 
 use common::{pki::*, *};
 use openssl::{
+    hash::MessageDigest,
     nid::Nid,
     pkcs12::Pkcs12,
     provider::Provider,
@@ -765,4 +766,40 @@ async fn large_bodies_cross_tls_both_ways() {
     )
     .await;
     assert!(exchange.response().body == body);
+}
+
+#[tokio::test]
+async fn a_pinned_certificate_replaces_name_and_expiry_checks() {
+    let expired = issue(
+        Spec {
+            name: "elsewhere.test",
+            alt: &["elsewhere.test"],
+            days: (-10, -1),
+            ..Spec::default()
+        },
+        None,
+    );
+    let pin: [u8; 32] = (&*expired.cert.digest(MessageDigest::sha256()).unwrap())
+        .try_into()
+        .unwrap();
+    let server = tls_server(acceptor(&expired, &[]), replies).await;
+    let client = Client::new(config(&[])).unwrap();
+    let pinned = |pin| SendOptions {
+        pin: Some(pin),
+        ..options()
+    };
+    let request = get(&server.https("server.test", "/"));
+    let exchange = client.send(request.clone(), &pinned(pin)).await.unwrap();
+    assert_eq!(exchange.response().body, "ok");
+
+    let other = client.send(request.clone(), &pinned([7; 32])).await;
+    let error = other.unwrap_err().error;
+    assert!(
+        matches!(error, HttpError::WrongServer { seen: Some(seen) } if seen == pin),
+        "{error}"
+    );
+    // Kết nối đã ghim đúng không được dùng lại cho lần ghim khác, và không byte nào tới server.
+    assert_eq!(server.requests().len(), 1);
+    // Không ghim thì vẫn kiểm như thường.
+    assert!(client.send(request, &options()).await.is_err());
 }

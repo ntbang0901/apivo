@@ -1,0 +1,101 @@
+//! Địa chỉ server gõ tay hay dán từ link mời.
+
+use url::Url;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Server {
+    pub address: Url,
+    /// SHA-256 của chứng chỉ server. `None` là chứng chỉ được hệ điều hành tin.
+    pub pin: Option<[u8; 32]>,
+}
+
+/// Địa chỉ như người dùng gõ. Không ghi `https://` thì thêm vào; địa chỉ khác HTTPS thì không nhận.
+pub fn address(text: &str) -> Option<Url> {
+    let text = text.trim();
+    let whole = if text.contains("://") {
+        text.to_owned()
+    } else {
+        format!("https://{text}")
+    };
+    let url = Url::parse(&whole).ok()?;
+    let is_plain = url.username().is_empty() && url.password().is_none();
+    (url.scheme() == "https" && url.host_str().is_some() && is_plain).then_some(url)
+}
+
+/// `s1post://server?at=<địa chỉ>&cert=sha256:<hex>`, do chủ server đưa.
+pub fn invite(text: &str) -> Option<Server> {
+    let url = Url::parse(text.trim()).ok()?;
+    if url.scheme() != "s1post" || url.host_str() != Some("server") {
+        return None;
+    }
+    let find = |key: &str| {
+        let mut pairs = url.query_pairs();
+        pairs
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.into_owned())
+    };
+    let pin = match find("cert") {
+        Some(cert) => Some(fingerprint(cert.strip_prefix("sha256:")?)?),
+        None => None,
+    };
+    Some(Server {
+        address: address(&find("at")?)?,
+        pin,
+    })
+}
+
+fn fingerprint(hex: &str) -> Option<[u8; 32]> {
+    let digits: Vec<u8> = hex
+        .chars()
+        .filter(|c| *c != ':')
+        .map(|c| c.to_digit(16).and_then(|d| u8::try_from(d).ok()))
+        .collect::<Option<_>>()?;
+    let bytes: Vec<u8> = digits
+        .chunks(2)
+        .map(|pair| pair.iter().fold(0, |all, d| all * 16 + d))
+        .collect();
+    (digits.len() == 64)
+        .then(|| bytes.try_into().ok())
+        .flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_invite_carries_the_address_and_the_fingerprint() {
+        let hex = "0a".repeat(32);
+        let found = invite(&format!(
+            " s1post://server?at=https://10.0.0.2:8443&cert=sha256:{hex} "
+        ))
+        .unwrap();
+        assert_eq!(found.address.as_str(), "https://10.0.0.2:8443/");
+        assert_eq!(found.pin, Some([10; 32]));
+        assert_eq!(
+            invite("s1post://server?at=https://a.test").unwrap().pin,
+            None
+        );
+        for bad in [
+            "s1post://server",
+            "s1post://server?at=http://a.test",
+            "s1post://server?at=https://a.test&cert=sha256:00",
+            "s1post://server?at=https://a.test&cert=md5:00",
+            "s1post://other?at=https://a.test",
+            "https://a.test",
+        ] {
+            assert_eq!(invite(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_typed_address_gets_https_and_nothing_else_is_taken() {
+        assert_eq!(
+            address("team.example:8443").unwrap().as_str(),
+            "https://team.example:8443/"
+        );
+        assert_eq!(address("http://team.example"), None);
+        assert_eq!(address("https://an:x@team.example"), None);
+        assert_eq!(address("  "), None);
+    }
+}

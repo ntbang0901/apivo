@@ -18,6 +18,7 @@ use std::{
 
 use openssl::{
     error::ErrorStack,
+    hash::MessageDigest,
     ssl::{Ssl, SslContext, SslContextBuilder, SslMethod, SslMode, SslOptions, SslVerifyMode},
     x509::{X509, X509StoreContextRef, verify::X509CheckFlags},
 };
@@ -44,6 +45,7 @@ pub(crate) struct TlsKey {
     choice: Choice,
     identity: Option<usize>,
     verify: bool,
+    pin: Option<[u8; 32]>,
     pub alpn: Alpn,
 }
 
@@ -62,6 +64,14 @@ impl Alpn {
             Self::Both => b"\x02h2\x08http/1.1",
         }
     }
+}
+
+fn fingerprint(ssl: &openssl::ssl::SslRef) -> Result<Option<[u8; 32]>, ErrorStack> {
+    let Some(certificate) = ssl.peer_certificate() else {
+        return Ok(None);
+    };
+    let digest = certificate.digest(MessageDigest::sha256())?;
+    Ok((&*digest).try_into().ok())
 }
 
 pub(crate) struct Tls {
@@ -110,7 +120,9 @@ impl Tls {
         Ok(TlsKey {
             choice: Choice::new(&options.disabled_tls, &options.ciphers)?,
             identity: candidates.position(|(patterns, _)| any_matches(patterns, url)),
-            verify: options.verify_tls,
+            // Ghim đã nói đúng chứng chỉ nào, nên chuỗi, tên và hạn không còn quyết định gì.
+            verify: options.verify_tls && options.pin.is_none(),
+            pin: options.pin,
             alpn,
         })
     }
@@ -134,6 +146,14 @@ impl Tls {
         let mut stream = SslStream::new(ssl, io).map_err(|e| fail(reason::from_stack(&e)))?;
         let result = Pin::new(&mut stream).connect().await;
         let verify_error = first_error.lock().ok().and_then(|mut e| e.take());
+        if result.is_ok()
+            && let Some(pin) = key.pin
+        {
+            let seen = fingerprint(stream.ssl()).map_err(|e| fail(reason::from_stack(&e)))?;
+            if seen != Some(pin) {
+                return Err(HttpError::WrongServer { seen });
+            }
+        }
         match (result, verify_error) {
             (Ok(()), verify_error) => {
                 let info = info::describe(stream.ssl(), verify_error);
