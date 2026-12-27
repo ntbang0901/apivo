@@ -89,7 +89,7 @@ fn hidden(words: &[String], notes: &mut Vec<String>) -> String {
                 ));
                 format!("{name}=\"${variable}\"")
             }
-            None if word.starts_with('$') => format!("\"{word}\""),
+            None if uses_shell_variable(word) => expanding(word),
             None => quoted(word),
         });
         previous = word;
@@ -106,6 +106,24 @@ fn quoted(word: &str) -> String {
         true => word.to_owned(),
         false => format!("'{}'", word.replace('\'', r"'\''")),
     }
+}
+
+/// `$TOKEN` hay `${TOKEN}`, là thứ shell sẽ thay lúc chạy.
+fn uses_shell_variable(word: &str) -> bool {
+    let mut parts = word.split('$').skip(1);
+    parts.any(|rest| rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_' || c == '{'))
+}
+
+/// Trong nháy đơn thì shell không thay biến, nên lệnh sẽ gửi đi đúng chữ "$TOKEN".
+fn expanding(word: &str) -> String {
+    let mut text = String::new();
+    for c in word.chars() {
+        if matches!(c, '"' | '\\' | '`') {
+            text.push('\\');
+        }
+        text.push(c);
+    }
+    format!("\"{text}\"")
 }
 
 /// Tách như shell: nháy đơn, nháy kép, và dấu `\` trước xuống dòng.
@@ -159,7 +177,12 @@ mod tests {
             ),
             (
                 "newman run c.json --env-var token=$TOKEN",
-                "s1post run c.json --env-var 'token=$TOKEN'",
+                "s1post run c.json --env-var \"token=$TOKEN\"",
+                0,
+            ),
+            (
+                r#"newman run c.json --env-var 'url=http://${HOST}/"a"' --folder 'giá $5'"#,
+                r#"s1post run c.json --env-var "url=http://${HOST}/\"a\"" --folder 'giá $5'"#,
                 0,
             ),
         ] {
