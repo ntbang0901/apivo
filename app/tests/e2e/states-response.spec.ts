@@ -108,7 +108,9 @@ async function check(page: Page, name: string, target: Locator, grounds: Grounds
   for (const state of ['rest', 'hover', 'press'] as const) {
     const wanted = grounds[state];
     const want = wanted ? await colorOf(page, wanted) : '0 0 0 0';
-    expect.soft(states[state].ground, `${name} ${state}: nền phải là ${wanted || 'trong'}`).toBe(want);
+    expect
+      .soft(states[state].ground, `${name} ${state}: nền phải là ${wanted || 'trong'}`)
+      .toBe(want);
     expect.soft(states[state].ring, `${name} ${state}: dùng chuột không có vòng`).toBe('không');
   }
   const focus = await colorOf(page, 'var(--focus)');
