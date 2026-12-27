@@ -56,6 +56,7 @@ import { type FindHost, finding } from './find/extension';
 import { FindPanel } from './find/FindPanel';
 import { useKept } from './find/kept';
 import { type FocusedText, fieldBefore, focusText } from './focused';
+import { indentGuides } from './guides';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
 import { phrases } from './phrases';
@@ -307,6 +308,7 @@ function base(latest: { current: Props }): Extension {
     highlightActiveLine(),
     highlightActiveLineGutter(),
     highlightSelectionMatches(),
+    indentGuides,
     editorTheme,
     phrases(),
     // Đưa lỗi ra ngoài như mọi lỗi khác, thay vì chỉ in vào console mà người dùng không thấy.

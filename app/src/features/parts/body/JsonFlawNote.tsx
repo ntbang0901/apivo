@@ -1,21 +1,30 @@
 import type { Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import { type RefObject, useMemo, useState } from 'react';
+import type { Wrong } from '@/editor/json/check';
 import { formatNumber, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
-import { fixAll, flawsIn, jsonLint } from './jsonFlaws';
+import { fixAll, flawsIn, jsonLint, whyWrong, wrongIn } from './jsonFlaws';
 
 interface Found {
   count: number;
   line: number;
   at: number;
+  /** Lỗi cú pháp, khi không phải lỗi chép dán. */
+  wrong?: Wrong;
 }
 
 const DELAY = 400;
 const NEAR = 200;
 
-function look({ state, hasFocus }: EditorView): Found | null {
+function look(view: EditorView): Found | null {
+  const { state, hasFocus } = view;
+  const wrong = wrongIn(view);
+  if (wrong) {
+    const line = state.doc.lineAt(wrong.line ?? wrong.from).number;
+    return { count: 1, line, at: wrong.from, wrong };
+  }
   const { head } = state.selection.main;
   // Vừa gõ dấu phẩy và sắp gõ phần tử tiếp theo thì dấu đó chưa phải là thừa.
   const isTyping = (comma: number) =>
@@ -57,7 +66,11 @@ interface Props {
 /** Vạch đỏ dưới chữ chỉ người rê chuột mới đọc được, nên còn có dải này. */
 export function JsonFlawNote({ found, view }: Props) {
   if (!found) return null;
-  const { count, line, at } = found;
+  const { count, line, at, wrong } = found;
+  const fix = () => {
+    if (wrong?.fix) view.current?.dispatch({ changes: wrong.fix, userEvent: 'input.fix' });
+    else if (view.current) fixAll(view.current);
+  };
   const show = () => {
     view.current?.dispatch({
       selection: { anchor: at },
@@ -73,13 +86,17 @@ export function JsonFlawNote({ found, view }: Props) {
           <Button size="sm" onClick={show}>
             {t('Tới dòng {line}', { line: formatNumber(line) })}
           </Button>
-          <Button size="sm" onClick={() => view.current && fixAll(view.current)}>
-            {t('Sửa hộ')}
-          </Button>
+          {(!wrong || wrong.fix) && (
+            <Button size="sm" onClick={fix}>
+              {t('Sửa hộ')}
+            </Button>
+          )}
         </>
       }
     >
-      {t('JSON có {count} chỗ hỏng: ngoặc cong, dấu phẩy thừa hoặc khoảng trắng lạ.', { count })}
+      {wrong
+        ? t('Dòng {line}: {why}', { line: formatNumber(line), why: whyWrong(wrong) })
+        : t('JSON có {count} chỗ hỏng: ngoặc cong, dấu phẩy thừa hoặc khoảng trắng lạ.', { count })}
     </Banner>
   );
 }

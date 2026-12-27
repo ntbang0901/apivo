@@ -107,3 +107,19 @@ describe('kiểu body', () => {
     expect(screen.getByRole('button', { name: 'Làm đẹp' })).toBeDisabled();
   });
 });
+
+describe('báo sai JSON', () => {
+  it('thiếu dấu phẩy thì nói dòng nào, sai gì, và sửa hộ được', async () => {
+    open({ type: 'json', text: '{\n  "a": 1\n  "b": 2\n}' });
+    expect(await screen.findByText('Dòng 2: Thiếu dấu phẩy')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Sửa hộ' }));
+    expect(text()).toBe('{\n  "a": 1,\n  "b": 2\n}');
+    await vi.waitFor(() => expect(screen.queryByText(/Dòng 2:/)).toBeNull());
+  });
+
+  it('JSON đúng có biến đứng trần và ghi chú thì không báo gì', async () => {
+    open({ type: 'json', text: '{\n  // giá\n  "price": {{price}}\n}' });
+    await new Promise((done) => setTimeout(done, 600));
+    expect(screen.queryByRole('button', { name: 'Tới dòng 2' })).toBeNull();
+  });
+});

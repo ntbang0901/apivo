@@ -12,6 +12,16 @@
 .code {
   flex: 1;
   min-height: 0;
+  margin: 0 12px 8px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 30%, var(--surface-2));
+}
+
+.code:hover {
+  border-color: color-mix(in srgb, var(--border-strong) 66%, var(--surface));
+}
+
+.code:focus-within {
+  border-color: var(--border-strong);
 }
 
 .graphql {

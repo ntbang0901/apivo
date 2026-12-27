@@ -8,6 +8,8 @@ const look = EditorView.theme({
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--code-font)', lineHeight: '1.6' },
   '.cm-content': { padding: '6px 0', caretColor: 'var(--text)' },
+  // Vạch thụt bắt đầu đúng chỗ chữ bắt đầu, sau lề trái của dòng.
+  '.cm-line.cm-guides': { backgroundRepeat: 'no-repeat', backgroundPosition: '6px 0' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--text)', borderLeftWidth: '1.5px' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
     { background: 'var(--selection)' },
