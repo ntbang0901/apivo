@@ -202,7 +202,16 @@ pub async fn one_run(
             ]
         })
         .collect();
+    let several = requests
+        .iter()
+        .any(|one| one["iteration"].as_u64() > Some(0));
+    let mut shown_iteration = None;
     for (row, request) in table(&rows).lines().zip(&requests) {
+        let iteration = request["iteration"].as_u64().filter(|_| several);
+        if let Some(iteration) = iteration.filter(|now| shown_iteration != Some(*now)) {
+            line(&format!("Vòng {}", iteration + 1))?;
+            shown_iteration = Some(iteration);
+        }
         line(row)?;
         for under in below(request) {
             line(&under)?;

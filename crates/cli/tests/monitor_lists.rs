@@ -142,3 +142,31 @@ fn every_request_of_a_very_long_run_is_listed() {
     let listed = one.json()["requests"].as_array().unwrap().len();
     assert_eq!(listed, 2002);
 }
+
+#[test]
+fn a_run_of_several_iterations_says_which_one_each_request_belongs_to() {
+    let place = workspace();
+    let create = ["create", "--collection", "c1", "-n", "2", "--no-run-now"];
+    command(&place, &create).exits(0);
+    command(&place, &["run", "Đơn hàng"]).exits(0);
+    let number = command(&place, &["runs", "Đơn hàng", "--json"])
+        .exits(0)
+        .json()[0]["id"]
+        .to_string();
+
+    let one = command(&place, &["runs", "get", &number]).exits(0);
+
+    let heads: Vec<&str> = one
+        .out
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("Vòng") || line.starts_with("Tạo đơn"))
+        .map(|line| line.split("  ").next().unwrap_or_default())
+        .collect();
+    assert_eq!(
+        heads,
+        ["Vòng 1", "Tạo đơn", "Vòng 2", "Tạo đơn"],
+        "{}",
+        one.out
+    );
+}
