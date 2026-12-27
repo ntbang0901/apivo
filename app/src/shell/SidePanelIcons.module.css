@@ -5,38 +5,41 @@
   align-items: center;
 }
 
-/* Đầu khung: cùng chiều cao với hàng tab, để hai hàng thẳng nhau qua nét kẻ. */
+/*
+ * Đầu khung: cùng chiều cao với hàng tab, để hai hàng thẳng nhau qua nét kẻ. Hàng biểu tượng nằm lệch
+ * về mép ngoài, khung hẹp thì lề co lại.
+ */
 .head {
-  justify-content: center;
+  justify-content: flex-end;
   height: 32px;
+  padding-right: clamp(6px, 100% - 216px, 57px);
+}
+
+.head[data-swapped] {
+  justify-content: flex-start;
+  padding: 0 0 0 clamp(6px, 100% - 216px, 57px);
 }
 
 .row {
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
-.head .row {
-  justify-content: center;
-  width: 100%;
-}
-
-/* Khung hẹp nhất là 240, không đủ 55 cho mỗi biểu tượng. */
 .head .slot {
   display: flex;
-  flex: 0 1 55px;
-  justify-content: center;
   min-width: 0;
 }
 
 .head .slot + .slot {
   position: relative;
+  margin-left: 2px;
 }
 
 .head .slot + .slot::before {
   position: absolute;
   top: 5px;
-  left: 0;
+  left: -1px;
   width: 1px;
   height: 14px;
   background: var(--border);

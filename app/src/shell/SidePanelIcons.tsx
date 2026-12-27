@@ -5,6 +5,7 @@ import { IconButton } from '@/ui/Button';
 import { ContextMenu, Menu } from '@/ui/Menu';
 import { useSidePanel } from './areas';
 import { barMenu, useBar } from './bars';
+import { useSwapped } from './layout';
 import { contributions } from './registry';
 import styles from './SidePanelIcons.module.css';
 
@@ -15,6 +16,7 @@ import styles from './SidePanelIcons.module.css';
 export function SidePanelIcons({ inPanel = false }: { inPanel?: boolean }) {
   const [current, choose] = useSidePanel();
   const active = useTabs((state) => state.active);
+  const swapped = useSwapped();
   const panels = useBar('panels', contributions('sidePanels')).filter((panel) =>
     panel.accepts(active),
   );
@@ -24,6 +26,7 @@ export function SidePanelIcons({ inPanel = false }: { inPanel?: boolean }) {
     <ContextMenu items={(target) => barMenu('panels', target)}>
       <nav
         className={inPanel ? styles.head : styles.closed}
+        data-swapped={swapped || undefined}
         data-region="panels"
         aria-label={t('Thông tin thêm')}
       >

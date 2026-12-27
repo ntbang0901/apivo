@@ -63,7 +63,14 @@ const onModelChanged: Props['onModelChanged'] = (model) => {
 /** Mọi cách đóng tab đều phải qua cùng một chỗ, nơi hỏi người dùng có lưu không. */
 const onBeforeModelChange: Props['onBeforeModelChange'] = ({ reason, removedTabs }) => {
   if (reason !== 'close') return true;
-  void closeTabs(removedTabs.map((tab) => tab.data));
+  // Đóng bằng phím Delete thì phím vẫn đứng ở hàng tab, để đóng tiếp hay đi sang tab khác.
+  const header = document.activeElement?.closest('[data-tab]')?.closest('[data-tabset-header]');
+  void closeTabs(removedTabs.map((tab) => tab.data)).then((isClosed) => {
+    if (!isClosed || !header) return;
+    requestAnimationFrame(() => {
+      header.querySelector<HTMLElement>('[data-tab-selected]')?.focus();
+    });
+  });
   return false;
 };
 

@@ -165,3 +165,11 @@ async function folderWith(root: string, line: string): Promise<string> {
   }
   throw new Error(`không thấy folder có ${line}`);
 }
+
+test('Delete trên một tab thì đóng tab đó, phím vẫn ở hàng tab', async ({ openApp, workspace }) => {
+  const { page } = await openThree(workspace, openApp);
+  await tabs(page).filter({ hasText: 'coupons' }).focus();
+  await page.keyboard.press('Delete');
+  await expect(tabs(page)).toHaveText([/items/, /refund/]);
+  await expect(page.locator('[data-tabset-header] [role="tab"]:focus')).toHaveCount(1);
+});
