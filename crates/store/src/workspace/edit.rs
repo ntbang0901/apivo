@@ -580,7 +580,16 @@ impl Workspace {
         let Some(dir) = home.parent() else {
             return Ok(entry.path.clone());
         };
-        let stem = free_name(name, &taken(dir));
+        // Tên file của chính nó không phải tên người khác đang giữ.
+        let own = home.file_name().map(|name| key(Path::new(name)));
+        let mut others = taken(dir);
+        if let Some(own) = &own {
+            others.remove(own);
+        }
+        let stem = free_name(name, &others);
+        if own.as_ref() == Some(&stem) {
+            return Ok(entry.path.clone());
+        }
         let target = if entry.kind.has_directory() {
             dir.join(stem)
         } else {
