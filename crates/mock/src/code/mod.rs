@@ -8,7 +8,7 @@ mod run;
 mod state;
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     sync::{Arc, Mutex, PoisonError, RwLock},
 };
 
@@ -77,7 +77,8 @@ struct Inner {
     recorder: Recorder,
     datasets: Option<Arc<dyn Datasets>>,
     port: u16,
-    problem: Mutex<Option<CodeProblem>>,
+    /// Chỗ hỏng theo tên kịch bản.
+    problems: Mutex<BTreeMap<String, CodeProblem>>,
 }
 
 /// Code của một mock đang chạy. State còn nguyên khi code được sửa.
@@ -104,7 +105,7 @@ impl Code {
             recorder,
             datasets,
             port,
-            problem: Mutex::default(),
+            problems: Mutex::default(),
         })))
     }
 
@@ -113,7 +114,7 @@ impl Code {
     }
 
     pub fn problem(&self) -> Option<CodeProblem> {
-        lock(&self.0.problem).clone()
+        lock(&self.0.problems).values().next().cloned()
     }
 
     pub fn plan(&self) -> Arc<CodePlan> {
@@ -133,15 +134,25 @@ impl Code {
         })
     }
 
-    /// Chờ môi trường mới sẵn sàng và ghi lại chỗ hỏng.
-    async fn check(&self, run: &Run, has_older: bool) -> bool {
+    /// Chờ môi trường mới sẵn sàng và ghi lại chỗ hỏng của kịch bản. Code đã được lưu lại trong lúc chờ
+    /// thì kết quả này không còn đúng: bỏ, và trả `false`.
+    async fn check(&self, run: &Run, scenario: &str, fingerprint: u64, has_older: bool) -> bool {
         let found = run.ready().await;
-        let is_ready = found.is_ok();
-        *lock(&self.0.problem) = found.err().map(|problem| CodeProblem {
-            stale: has_older,
-            ..problem
-        });
-        is_ready
+        let mut problems = lock(&self.0.problems);
+        if self.plan().fingerprint != fingerprint {
+            return false;
+        }
+        match found {
+            Ok(()) => {
+                problems.remove(scenario);
+                true
+            }
+            Err(problem) => {
+                let stale = has_older;
+                problems.insert(scenario.to_owned(), CodeProblem { stale, ..problem });
+                false
+            }
+        }
     }
 
     pub async fn answer(
@@ -169,7 +180,8 @@ impl Code {
         };
         if is_new {
             let (code, watched) = (self.clone(), run.clone());
-            tokio::spawn(async move { code.check(&watched, false).await });
+            let (name, fingerprint) = (scenario.to_owned(), plan.fingerprint);
+            tokio::spawn(async move { code.check(&watched, &name, fingerprint, false).await });
         }
         run.call(id, session, call, plan.max_body).await
     }
@@ -187,6 +199,7 @@ impl Code {
         }
         for name in names {
             let Some(source) = plan.scripts.get(&name) else {
+                lock(&self.0.problems).remove(&name);
                 if let Some(old) = lock(&self.0.runs).remove(&name) {
                     old.stop();
                 }
@@ -197,9 +210,7 @@ impl Code {
             let fingerprint = plan.fingerprint;
             let has_older = lock(&self.0.runs).contains_key(&name);
             tokio::spawn(async move {
-                // Lần lưu sau đã tới trước khi bản này kịp chạy thì bỏ bản này.
-                let is_ready = code.check(&next, has_older).await;
-                if !is_ready || code.plan().fingerprint != fingerprint {
+                if !code.check(&next, &name, fingerprint, has_older).await {
                     next.stop();
                     return;
                 }

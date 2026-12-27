@@ -593,6 +593,44 @@ async fn every_file_beside_the_mock_reloads_the_running_code() {
     live.stop().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_working_scenario_does_not_hide_the_broken_one() {
+    let mut shop = coded(vec![], "module.exports = () => ({ body: 'thường' });");
+    shop.set(|mock| {
+        mock.scenarios.push(MockScenario {
+            name: "khac".into(),
+            code: Some("module.exports = () => ({ body: 'khác' });".into()),
+            ..MockScenario::default()
+        });
+    });
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    for scenario in ["default", "khac"] {
+        send(live.port(), "GET /", &[("x-mock-scenario", scenario)], "").await;
+    }
+    // Kịch bản lành chạy xong sau kịch bản hỏng.
+    shop.set(|mock| {
+        mock.scenarios[0].code = Some("module.exports = (".into());
+        mock.scenarios[1].code = Some(
+            "const until = Date.now() + 300; while (Date.now() < until); module.exports = () => ({ body: 'mới' });".into(),
+        );
+    });
+    live.swap(shop.plan());
+    let started = Instant::now();
+    loop {
+        let answer = send(live.port(), "GET /", &[("x-mock-scenario", "khac")], "").await;
+        if body(&answer) == "mới" {
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(10), "{answer}");
+    }
+    let problem = live.code_problem().expect("kịch bản default đang hỏng");
+    assert_eq!(problem.scenario, "default");
+    shop.set(|mock| mock.scenarios[0].code = Some("module.exports = () => ({});".into()));
+    live.swap(shop.plan());
+    until(|| live.code_problem().is_none()).await;
+    live.stop().await;
+}
+
 /// Bộ nhớ đang dùng của tiến trình test, tính bằng MB.
 fn resident() -> u64 {
     let pid = std::process::id().to_string();
