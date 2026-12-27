@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 use super::{
     args::OneArgs,
+    scripts,
     session::{Session, id_of, name_of},
     show::{self, Time, line, table},
 };
@@ -105,6 +106,18 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
             "Giữ bản cho monitor: s1post monitor vault \"{}\" {}",
             name_of(&monitor),
             keep.join(" ")
+        ))?;
+    }
+    let is_script = |problem: &Value| problem["kind"] == "script";
+    if found.iter().any(is_script)
+        && scripts::of(session, id_of(&monitor))
+            .await?
+            .iter()
+            .any(scripts::is_waiting)
+    {
+        line(&format!(
+            "Xem và cho phép script: s1post monitor vault \"{}\" --allow-scripts",
+            name_of(&monitor)
         ))?;
     }
     let listed = |key: &str| {

@@ -79,3 +79,65 @@ async fn nothing_is_sent_until_the_script_may_read_the_vault() {
         Some("gia-tri-thu-4821")
     );
 }
+
+/// Máy không mở app thì không có hộp "Luôn cho phép" nào, nên quyền phải cho được bằng đường khác.
+#[tokio::test(flavor = "multi_thread")]
+async fn scripts_can_be_read_and_allowed_where_nobody_can_be_asked() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let item = json!({ "name": "ma-kho", "value": "gia-tri-thu-4821" });
+    bench.call("vault.add", item).await;
+    let doc = json!({ "kind": "collection", "name": "Kho" });
+    let shop = bench.add(None, doc).await;
+    let script = "pm.request.headers.add({ key: 'X-Ma', value: await pm.vault.get('ma-kho') });";
+    let mut asking = request("Hỏi kho", server.url("/kho"));
+    asking["scripts"] = json!({ "beforeRequest": script });
+    bench.add(Some(&shop), asking).await;
+    let schedule = json!({ "cron": "* * * * *", "timezone": "UTC" });
+    let doc = json!({ "name": "Đêm", "targets": [shop], "schedule": schedule });
+    let id = bench.call("monitor.save", json!({ "doc": doc })).await["id"].clone();
+    let first = (now() / MINUTE + 1) * MINUTE + 1000;
+
+    let found = bench
+        .call("monitor.vaultScripts", json!({ "id": id }))
+        .await;
+
+    assert_eq!(found.as_array().unwrap().len(), 1, "{found}");
+    assert_eq!(found[0]["place"], "Hỏi kho");
+    assert_eq!(found[0]["names"], json!(["ma-kho"]));
+    assert_eq!(found[0]["source"], script);
+    assert_eq!(found[0]["allowed"], false);
+
+    // Chỉ cho đúng chữ người dùng đã đọc: chữ khác thì không cho gì.
+    let unseen = json!({ "id": id, "sources": [script, "pm.vault.get('ma-kho')"] });
+    bench.fails("monitor.allowScripts", unseen).await;
+    bench.app.tick(first).await.unwrap();
+    assert_eq!(outcomes(&bench, &id).await, ["blocked"]);
+
+    let seen = json!({ "id": id, "sources": [script] });
+    bench.call("monitor.allowScripts", seen).await;
+    bench.app.tick(first + MINUTE).await.unwrap();
+
+    assert_eq!(outcomes(&bench, &id).await, ["blocked", "passed"]);
+    assert_eq!(
+        server.requests()[0].header("x-ma"),
+        Some("gia-tri-thu-4821")
+    );
+    let found = bench
+        .call("monitor.vaultScripts", json!({ "id": id }))
+        .await;
+    assert_eq!(found[0]["allowed"], true);
+
+    // Thu hồi thì lại bị chặn.
+    let grant = json!({ "workspace": bench.workspace, "owner": found[0]["owner"] });
+    bench.call("vault.revoke", grant).await;
+    bench.app.tick(first + 2 * MINUTE).await.unwrap();
+    assert_eq!(outcomes(&bench, &id).await.last().unwrap(), "blocked");
+
+    // Cài đặt cấm script dùng két thì không đường nào cho phép được.
+    let never = json!({ "change": { "vault": { "scripts": "never" } } });
+    bench.call("settings.change", never).await;
+    let seen = json!({ "id": id, "sources": [script] });
+    bench.fails("monitor.allowScripts", seen).await;
+    assert_eq!(server.requests().len(), 1);
+}

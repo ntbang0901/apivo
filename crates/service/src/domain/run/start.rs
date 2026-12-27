@@ -163,6 +163,8 @@ pub(crate) async fn launch(
 pub(crate) struct Planned {
     /// ID collection, hoặc ID request đứng riêng.
     pub owner: String,
+    /// Tên hiện cho người dùng của `owner`.
+    pub owner_name: String,
     pub collection: Collection,
     pub scopes: Scopes,
     pub data: Vec<Scope>,
@@ -178,11 +180,13 @@ pub(crate) async fn preview(ctx: &Ctx, params: StartRun) -> Result<Vec<Planned>,
     for mut stage in ready.stages {
         let scopes = stage.fill(ctx)?;
         let owner = stage.leg.tree.id.clone();
+        let owner_name = stage.leg.tree.doc.name().to_owned();
         let chosen = stage.leg.picks.iter().map(|pick| pick.id.clone()).collect();
         let data = stage.options.data.clone();
         let ahead = asked::beforehand(ctx, &stage.collection, stage.options)?;
         found.push(Planned {
             owner,
+            owner_name,
             collection: stage.collection,
             scopes,
             data,

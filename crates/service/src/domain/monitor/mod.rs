@@ -18,6 +18,7 @@ mod outcome;
 mod points;
 mod run;
 mod scheduled;
+mod scripts;
 pub(crate) mod vault;
 mod view;
 
@@ -44,6 +45,8 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("monitor.metrics", metrics::metrics),
         Route::new("monitor.allowVault", vault::allow),
         Route::new("monitor.forgetVault", vault::forget),
+        Route::new("monitor.vaultScripts", scripts::list),
+        Route::new("monitor.allowScripts", scripts::allow),
         Route::new("background.status", background::status),
         Route::new("background.on", background::on),
         Route::new("background.off", background::off),

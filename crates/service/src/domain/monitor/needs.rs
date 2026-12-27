@@ -1,24 +1,20 @@
 //! Những thứ một lượt chạy sẽ cần mà không ai ngồi đó để đưa: câu hỏi, két, đăng nhập, biến.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 
 use s1post_core::{Scopes, value_to_text};
 use s1post_local::vault_name;
-use s1post_model::{Collection, Event, Node};
 use s1post_runner::items;
-use serde_json::Value;
 
 use super::{
     check::{CheckKind, CheckProblem, blocker, note},
+    scripts::{using_vault, written_in},
     vault,
 };
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{
-        run::Planned,
-        vault::{VaultScripts, builds_names, items_named_in},
-    },
+    domain::{run::Planned, vault::VaultScripts},
     settings::ProxyMode,
 };
 
@@ -58,20 +54,20 @@ pub(super) fn of_run(
         );
         vaulted.extend(part.ahead.vault.iter().map(|name| vault_name(name)));
         logins.extend(part.ahead.logins.iter().cloned());
-        let scripts = scripts_of(&part.collection, &part.chosen);
+        let written = written_in(&part.collection, &part.chosen);
+        let scripts: Vec<String> = written.into_iter().map(|one| one.source).collect();
         unset.extend(without_value(part, &scripts));
-        for script in &scripts {
-            let mut names = BTreeSet::new();
-            items_named_in(&Value::String(script.clone()), &mut names);
-            let uses_vault = !names.is_empty() || builds_names(script);
-            scripted.extend(names.iter().map(|name| vault_name(name)));
-            turned_off |= uses_vault && never;
-            if uses_vault && !never && !db.allows_vault_script(space, &part.owner, script)? {
-                unallowed.extend(names.iter().map(|name| vault_name(name)));
-                if names.is_empty() {
-                    unallowed.insert(String::new());
-                }
-            }
+    }
+    for script in using_vault(ctx, planned)? {
+        let names: Vec<String> = script.names.iter().map(|name| vault_name(name)).collect();
+        scripted.extend(names.iter().cloned());
+        turned_off |= never;
+        if !never && !script.allowed {
+            // Tên ghép lúc chạy thì không kể được mục nào, nhưng script vẫn đang chờ.
+            unallowed.extend(match names.is_empty() {
+                true => vec![String::new()],
+                false => names,
+            });
         }
     }
     for name in questions {
@@ -121,7 +117,7 @@ pub(super) fn of_run(
             .into_iter()
             .filter(|name| !name.is_empty())
             .collect();
-        let text = "có script dùng két mà chưa được luôn cho phép. Mở app, gửi request đó một lần rồi chọn Luôn cho phép";
+        let text = "có script dùng két mà chưa được luôn cho phép. Mở app, gửi request đó một lần rồi chọn Luôn cho phép, hoặc xem và cho phép bằng: s1post monitor vault <MONITOR> --allow-scripts";
         found.push(CheckProblem {
             names,
             ..blocker(CheckKind::Script, text)
@@ -144,39 +140,6 @@ pub(super) fn of_run(
         found.push(note(CheckKind::Proxy, proxy, vec![]));
     }
     Ok(found)
-}
-
-/// Mọi script chạy cùng những request được chọn.
-fn scripts_of(collection: &Collection, chosen: &HashSet<String>) -> Vec<String> {
-    fn written(events: &[Event], found: &mut Vec<String>) {
-        let running = events.iter().filter(|event| !event.disabled);
-        let sources = running.map(|event| &event.source);
-        found.extend(sources.filter(|source| !source.trim().is_empty()).cloned());
-    }
-    fn walk(nodes: &[Node], chosen: &HashSet<String>, found: &mut Vec<String>) -> bool {
-        let mut any = false;
-        for node in nodes {
-            match node {
-                Node::Folder(folder) => {
-                    if walk(&folder.nodes, chosen, found) {
-                        written(&folder.events, found);
-                        any = true;
-                    }
-                }
-                Node::Item(item) => {
-                    if item.id.as_ref().is_some_and(|id| chosen.contains(id)) {
-                        written(&item.events, found);
-                        any = true;
-                    }
-                }
-            }
-        }
-        any
-    }
-    let mut found = vec![];
-    walk(&collection.nodes, chosen, &mut found);
-    written(&collection.events, &mut found);
-    found
 }
 
 /// Tên biến mà request dùng nhưng không nơi nào cho giá trị. Script có nhắc tới tên đó thì coi như nó

@@ -56,8 +56,8 @@ pub enum MonitorCommand {
     /// Lấy lại monitor đã xóa
     #[command(help_template = HELP, override_usage = "s1post monitor restore <MONITOR>")]
     Restore(OneArgs),
-    /// Cho monitor chạy được khi két đang khóa
-    #[command(help_template = HELP, override_usage = "s1post monitor vault <MONITOR> --keep <TÊN>... [TÙY CHỌN]\n       s1post monitor vault <MONITOR> --forget")]
+    /// Cho monitor dùng két: giữ bản khi két khóa, cho phép script đọc
+    #[command(help_template = HELP, override_usage = "s1post monitor vault <MONITOR> --keep <TÊN>... [TÙY CHỌN]\n       s1post monitor vault <MONITOR> --forget\n       s1post monitor vault <MONITOR> --allow-scripts [TÙY CHỌN]\n       s1post monitor vault <MONITOR> --revoke-scripts")]
     Vault(VaultArgs),
     /// Chạy ngay một lượt và đợi kết quả
     #[command(help_template = HELP, override_usage = "s1post monitor run <MONITOR> [TÙY CHỌN]", after_help = EXIT_CODES)]
@@ -93,7 +93,9 @@ pub struct OneArgs {
 }
 
 #[derive(Args, Debug)]
-#[command(group = ArgGroup::new("việc").required(true).args(["keep", "forget"]))]
+#[command(group = ArgGroup::new("việc")
+    .required(true)
+    .args(["keep", "forget", "allow_scripts", "revoke_scripts"]))]
 pub struct VaultArgs {
     #[command(flatten)]
     pub one: OneArgs,
@@ -104,6 +106,12 @@ pub struct VaultArgs {
     /// Xóa mọi bản đã giữ
     #[arg(long, help_heading = "Két")]
     pub forget: bool,
+    /// Đọc các script monitor chạy có dùng két, rồi luôn cho phép chúng, như nút trong app
+    #[arg(long, help_heading = "Két")]
+    pub allow_scripts: bool,
+    /// Thu lại quyền đọc két của script trong những collection monitor chạy
+    #[arg(long, help_heading = "Két")]
+    pub revoke_scripts: bool,
     /// Không hỏi lại
     #[arg(long, help_heading = "Két")]
     pub yes: bool,

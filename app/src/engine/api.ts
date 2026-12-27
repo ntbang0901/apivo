@@ -58,6 +58,12 @@ export type AllowHost = {
  */
 name: string, host: string, };
 
+export type AllowScripts = { id: string, 
+/**
+ * Đúng chữ những script người dùng vừa đọc.
+ */
+sources: Array<string>, };
+
 export type AllowVault = { id: string, 
 /**
  * Đúng những mục được chép, thay cho lần cho phép trước.
@@ -4124,6 +4130,24 @@ export type VaultItemView = { id: string, name: string, note: string,
  */
 domains: Array<string>, enabled: boolean, hasValue: boolean, usedAt: number | null, updatedAt: number, };
 
+export type VaultScript = { 
+/**
+ * ID collection, hoặc ID request đứng riêng: quyền được cho theo nơi này.
+ */
+owner: string, owner_name: string, 
+/**
+ * Tên collection, folder hoặc request chứa script.
+ */
+place: string, 
+/**
+ * Những mục két script nhắc tới. Rỗng khi tên được ghép lúc chạy.
+ */
+names: Array<string>, 
+/**
+ * Cả script, để người dùng đọc rồi mới quyết.
+ */
+source: string, allowed: boolean, };
+
 export type VaultScripts = "ask" | "never";
 
 export type VaultSettings = { 
@@ -4505,6 +4529,7 @@ export interface Api {
   'login.cancel': { params: LoginOf; result: boolean };
   'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
   'login.sample': { params: SampleOf; result: SampleView };
+  'monitor.allowScripts': { params: AllowScripts; result: null };
   'monitor.allowVault': { params: AllowVault; result: null };
   'monitor.changes': { params: MonitorId; result: MonitorChanges };
   'monitor.check': { params: CheckMonitor; result: Array<CheckProblem> };
@@ -4519,6 +4544,7 @@ export interface Api {
   'monitor.restore': { params: MonitorId; result: MonitorSummary };
   'monitor.run': { params: MonitorId; result: RunEntry };
   'monitor.save': { params: SaveMonitor; result: MonitorSummary };
+  'monitor.vaultScripts': { params: MonitorId; result: Array<VaultScript> };
   'problem.fix': { params: FixProblem; result: null };
   'problem.list': { params: Nothing; result: Array<Finding> };
   'request.cancel': { params: CancelSend; result: boolean };

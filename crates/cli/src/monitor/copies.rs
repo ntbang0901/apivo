@@ -5,12 +5,19 @@ use serde_json::json;
 
 use super::{
     args::VaultArgs,
+    scripts,
     session::{self, Session, id_of, name_of},
     show::{self, line},
 };
 use crate::ask::{self, Answer};
 
 pub async fn vault(session: &Session, args: &VaultArgs) -> Result<u8> {
+    if args.allow_scripts {
+        return scripts::allow(session, args).await;
+    }
+    if args.revoke_scripts {
+        return scripts::revoke(session, args).await;
+    }
     let monitor = session.monitor(&args.one.monitor, false).await?;
     let (id, name) = (id_of(&monitor), name_of(&monitor));
     if args.forget {

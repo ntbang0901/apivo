@@ -52,7 +52,7 @@ impl Vaults {
 }
 
 impl App {
-    fn vault_changed(&self) {
+    pub(in crate::domain) fn vault_changed(&self) {
         // Mọi thay đổi giá trị đều làm lúc két mở, nên đây là chỗ bản chép cho monitor theo kịp. Một
         // bản chép hỏng không được chặn việc đang làm: monitor sẽ tự báo bị chặn.
         if let Some(key) = self.open_vault_key() {

@@ -11,6 +11,7 @@ mod list;
 mod one;
 mod read;
 mod run;
+mod scripts;
 mod session;
 mod show;
 
