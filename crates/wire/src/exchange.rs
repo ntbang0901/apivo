@@ -72,6 +72,12 @@ pub struct Page {
     pub more: bool,
 }
 
+/// Câu trả lời cho [`At`].
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct Recalled {
+    pub items: Vec<News>,
+}
+
 /// Hỏi các phần tử như lúc server ở số thứ tự `seq`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct At {

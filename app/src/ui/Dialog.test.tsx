@@ -91,6 +91,21 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     expect(screen.getByRole('button', { name: 'Khác' })).toHaveFocus();
   });
 
+  it('tới nút chính cả khi nút bấm được ngay trước lúc hộp nhận con trỏ', async () => {
+    const box = (submitDisabled: boolean) => (
+      <Dialog title="Xuất" onClose={nothing} onSubmit={nothing} submitDisabled={submitDisabled} />
+    );
+    const { rerender } = render(box(true));
+    // Base UI chọn chỗ nhận con trỏ ở microtask, rồi một khung hình sau mới đưa tới.
+    await Promise.resolve();
+    rerender(box(false));
+    expect(screen.getByRole('dialog')).not.toHaveFocus();
+    await focused(screen.getByRole('button', { name: 'Xong' }));
+
+    screen.getByRole('dialog').focus();
+    expect(screen.getByRole('dialog')).toHaveFocus();
+  });
+
   it('nằm ở nút chính, trừ khi nút đó làm mất dữ liệu', async () => {
     const { unmount } = render(<Dialog title="Hỏi" onClose={nothing} onSubmit={nothing} />);
     await focused(screen.getByRole('button', { name: 'Xong' }));
