@@ -297,6 +297,14 @@ impl Saved {
     /// Giữ cookie và những biến script đã đổi, để lần gửi sau và app thấy được.
     pub fn keep(&self, before: &Scopes, after: &Scopes, jar: Option<&Jar>) -> Result<()> {
         let Some((db, workspace)) = &self.store else {
+            let changed = before.environment.values != after.environment.values
+                || before.globals.values != after.globals.values
+                || before.collection.values != after.collection.values;
+            if changed {
+                crate::note(
+                    "Lưu ý: máy này chưa có kho của app nên biến script vừa đặt không được giữ lại. Đặt S1POST_DATA để tạo kho",
+                );
+            }
             return Ok(());
         };
         // App mở đúng thư mục này phải thấy lại đúng những gì vừa cất.

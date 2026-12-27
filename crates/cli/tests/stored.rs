@@ -237,3 +237,27 @@ fn a_run_uses_the_stored_secret_and_no_exported_file_holds_it() {
     }
     assert!(place.read("env.json").contains("token"));
 }
+
+#[test]
+fn a_machine_without_a_store_says_what_a_script_set_is_not_kept() {
+    let place = shop();
+    ok(
+        &place,
+        &[
+            "request",
+            "update",
+            "Xem",
+            "--auth",
+            "none",
+            "--script-after",
+            "pm.environment.set('lan', '1')",
+        ],
+    );
+    let mut bare = place.command(&["send", "Xem", "-e", "Thử"]);
+    bare.current_dir(place.path("w"));
+    let ran = support::feed(bare, b"").exits(0);
+    assert!(ran.err.contains("không được giữ"), "{}", ran.err);
+
+    let ran = ok(&place, &["send", "Xem", "-e", "Thử"]);
+    assert!(!ran.err.contains("không được giữ"), "{}", ran.err);
+}
