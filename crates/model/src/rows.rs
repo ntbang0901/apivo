@@ -84,13 +84,13 @@ fn to_scope(row: Map<String, Value>) -> Scope {
     row.into_iter().collect()
 }
 
-/// Theo cách Newman đọc: bỏ khoảng trắng quanh ô, ô không có nháy mà là số thì thành số,
-/// ô có nháy luôn là chữ, `true` và `false` vẫn là chữ, dòng trống vẫn là một dòng dữ liệu.
 /// Đọc CSV giữ nguyên chữ của mọi ô, cho nơi coi dữ liệu là chuỗi như mock.
 pub fn parse_csv_text(text: &[u8]) -> Result<Vec<Scope>, ModelError> {
     read_csv(&decode(text)?, |cell| Value::String(cell.text))
 }
 
+/// Theo cách Newman đọc: bỏ khoảng trắng quanh ô, ô không có nháy mà là số thì thành số,
+/// ô có nháy luôn là chữ, `true` và `false` vẫn là chữ, dòng trống vẫn là một dòng dữ liệu.
 fn read_csv(text: &str, value: fn(Cell) -> Value) -> Result<Vec<Scope>, ModelError> {
     let mut lines = CsvReader {
         rest: text,
