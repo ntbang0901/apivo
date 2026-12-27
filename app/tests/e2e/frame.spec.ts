@@ -61,6 +61,28 @@ test('hàng biểu tượng cách đều và không tràn khi thanh bên hẹp n
   expect(last.x + last.width).toBeLessThanOrEqual(200);
 });
 
+test('mục trống mà thấp thì vẫn đọc được từ dòng đầu, nút cuộn tới được', async ({
+  openApp,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 640 });
+  await openApp();
+  for (const name of ['Môi trường', 'Mock', 'Dữ liệu']) await openSection(page, name);
+  for (const [id, title, action] of [
+    ['mocks', 'Chưa có mock', 'Mock mới…'],
+    ['datasets', 'Chưa có dataset', 'Sinh dữ liệu…'],
+  ] as const) {
+    const section = sidebar(page).locator(`[data-section="${id}"]`);
+    const top = await boxOf(section.locator('[data-body]'));
+    const words = await boxOf(section.getByText(title, { exact: true }));
+    expect(words.y - top.y, title).toBeGreaterThanOrEqual(0);
+    expect(words.y - top.y, title).toBeLessThan(40);
+    const button = section.getByRole('button', { name: action }).last();
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng của tab đang mở', async ({
   openApp,
   workspace,
