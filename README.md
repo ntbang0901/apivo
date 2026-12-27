@@ -7,6 +7,11 @@
 
 <p align="center">A native, local-first API client for HTTP, gRPC and WebSocket.</p>
 
+<p align="center">
+  <a href="https://ntbang0901.github.io/apivo/">Website</a> ·
+  <a href="https://github.com/ntbang0901/apivo/releases">Download</a>
+</p>
+
 ---
 
 apivo is a desktop app for building, sending and testing API requests. The engine is written in Rust, the window runs on Tauri, and everything you create stays in plain files on your own disk. There is no account to create.
@@ -25,9 +30,15 @@ apivo is a desktop app for building, sending and testing API requests. The engin
 - **Import** from cURL, OpenAPI, Swagger, RAML, WSDL, WADL, HAR, `.http` files and other API clients
 - **Command line** for running the same collections in CI
 
-## Status
+## Download
 
-apivo is in active development and has not had a stable release. File formats may still change.
+Installers for macOS, Windows and Linux are on the [releases page](https://github.com/ntbang0901/apivo/releases). apivo is in beta, so file formats may still change.
+
+The beta is not signed with a paid certificate, so the first launch needs one extra step:
+
+- **macOS 14 or later**: open the app once, then go to System Settings, Privacy & Security, and choose Open Anyway.
+- **Windows 10 and 11**: if SmartScreen appears, choose More info, then Run anyway.
+- **Linux**: install the `.deb`, or make the `.AppImage` executable and run it.
 
 ## Building from source
 
