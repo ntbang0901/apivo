@@ -7,6 +7,7 @@ use std::{fs, path::PathBuf};
 use s1post_exchange::snippet::{
     Gap, Login, PartContent, SnippetBody, SnippetPart, SnippetRequest, target, targets,
 };
+use s1post_exchange::read_curl;
 use serde_json::{Map, Value, json};
 
 const BODY: &str = "{\n  \"tên\": \"Bún 'chả' `Hà Nội` 🙂\",\n  \"giá\": 9007199254740993,\n  \"mẫu\": \"${a} #{b} %s \\\\ \\n\"\n}";
@@ -267,6 +268,22 @@ fn the_user_decides_how_a_command_looks() {
         ),
         "curl --location \"http://a.vn/\" \\\n\t--header \"A: b\" \\\n\t--header \"Content-Type:\" \\\n\t--data-raw \"x\"'!'\"\""
     );
+}
+
+#[test]
+fn a_command_written_for_another_terminal_reads_back_the_same() {
+    let body = "{\n  \"tên\": \"Phở 'bò' %PATH% $HOME a^b & (c) !d!\"\n}";
+    let request = posted(body);
+    for shell in ["cmd", "powershell"] {
+        let code = curl(&request, json!({ "shell": shell }));
+        let read = read_curl(&code).unwrap_or_else(|error| panic!("{error:?}\n{code}"));
+        let [one] = &read.requests[..] else {
+            panic!("{code}")
+        };
+        assert_eq!(one.url, "http://a.vn/", "{code}");
+        assert_eq!(one.body.text, body, "{code}");
+    }
+    assert!(curl(&request, json!({ "shell": "powershell" })).starts_with("curl.exe --location"));
 }
 
 #[test]

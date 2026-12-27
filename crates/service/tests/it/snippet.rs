@@ -93,7 +93,7 @@ async fn a_secret_stays_a_name_until_it_is_asked_for() {
     let hidden = create(&bench, "curl", &request).await;
     assert_eq!(
         code(&hidden),
-        "curl --location 'https://api.example.com/v1/don-hang' \\\n  \
+        "curl --location 'https://api.example.com/v1/don-hang' \\\n\
          --header 'Authorization: Bearer {{token}}'"
     );
     assert_eq!(

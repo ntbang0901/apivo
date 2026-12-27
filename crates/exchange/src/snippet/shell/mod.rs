@@ -14,11 +14,31 @@ const MULTI_LINE: OptionSpec = toggle("multiLine", true);
 const LONG_FLAGS: OptionSpec = toggle("longFlags", true);
 const QUOTES: OptionSpec = choice("quotes", "single", &["single", "double"]);
 
+/// Cửa sổ lệnh mà lệnh sẽ được dán vào: nó quyết định cả cách đặt nháy lẫn dấu nối dòng.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Terminal {
+    #[default]
+    Posix,
+    Cmd,
+    PowerShell,
+}
+
+impl Terminal {
+    fn goes_on(self) -> &'static str {
+        match self {
+            Self::Posix => " \\",
+            Self::Cmd => " ^",
+            Self::PowerShell => " `",
+        }
+    }
+}
+
 /// Một lệnh gõ trong terminal. Mỗi mục nằm một dòng khi người dùng chọn viết nhiều dòng.
 struct Command {
     items: Vec<String>,
     long: bool,
     double: bool,
+    terminal: Terminal,
 }
 
 impl Command {
@@ -27,10 +47,16 @@ impl Command {
             items: vec![name.to_owned()],
             long: chosen.toggle("longFlags"),
             double: chosen.choice("quotes") == "double",
+            terminal: Terminal::Posix,
         }
     }
 
     fn quote(&self, text: &str) -> String {
+        match self.terminal {
+            Terminal::Posix => {}
+            Terminal::Cmd => return quote::cmd(text),
+            Terminal::PowerShell => return quote::powershell(text),
+        }
         if self.double {
             quote::shell_double(text)
         } else {
@@ -75,7 +101,7 @@ impl Command {
 
     fn write(&self, chosen: &Chosen, code: &mut Code) {
         let text = if chosen.toggle("multiLine") {
-            code.hang(&self.items, " \\")
+            code.hang(&self.items, self.terminal.goes_on())
         } else {
             self.items.join(" ")
         };

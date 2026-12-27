@@ -31,6 +31,7 @@ const fn number(id: &'static str, default: u32, max: u32) -> OptionSpec {
 
 pub(super) const SPACES: OptionSpec = choice("indentType", "space", &["space", "tab"]);
 pub(super) const TABS: OptionSpec = choice("indentType", "tab", &["space", "tab"]);
+pub(super) const INDENT_0: OptionSpec = number("indentCount", 0, 8);
 pub(super) const INDENT_1: OptionSpec = number("indentCount", 1, 8);
 pub(super) const INDENT_2: OptionSpec = number("indentCount", 2, 8);
 pub(super) const INDENT_4: OptionSpec = number("indentCount", 4, 8);

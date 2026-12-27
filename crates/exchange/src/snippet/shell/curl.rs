@@ -1,9 +1,14 @@
-use super::{super::*, Command, LONG_FLAGS, MULTI_LINE, QUOTES};
+use super::{super::*, Command, LONG_FLAGS, MULTI_LINE, QUOTES, Terminal};
 use crate::snippet::{
     form::{encode, quoted},
-    option::{FOLLOW, INDENT_2, SPACES, TIMEOUT, TRIM},
+    option::{FOLLOW, INDENT_0, SPACES, TIMEOUT, TRIM, choice, toggle},
     request::file_name,
 };
+
+const SHELL: OptionSpec = choice("shell", "sh", &["sh", "cmd", "powershell"]);
+/// curl mặc định đổi POST thành GET khi theo chuyển hướng 301, 302 và 303.
+const KEEP_METHOD: OptionSpec = toggle("keepMethod", false);
+const SILENT: OptionSpec = toggle("silent", false);
 
 pub(in crate::snippet) static TARGET: Target = Target {
     id: "curl",
@@ -11,7 +16,17 @@ pub(in crate::snippet) static TARGET: Target = Target {
     library: "cURL",
     highlight: "shell",
     options: &[
-        MULTI_LINE, LONG_FLAGS, QUOTES, SPACES, INDENT_2, FOLLOW, TIMEOUT, TRIM,
+        SHELL,
+        MULTI_LINE,
+        LONG_FLAGS,
+        QUOTES,
+        SPACES,
+        INDENT_0,
+        FOLLOW,
+        KEEP_METHOD,
+        TIMEOUT,
+        TRIM,
+        SILENT,
     ],
     logins: &["basic", "digest", "ntlm", "awsv4"],
     lacks: &[],
@@ -21,9 +36,26 @@ pub(in crate::snippet) static TARGET: Target = Target {
 };
 
 fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
-    let mut curl = Command::new("curl", chosen);
+    let terminal = match chosen.choice("shell") {
+        "cmd" => Terminal::Cmd,
+        "powershell" => Terminal::PowerShell,
+        _ => Terminal::Posix,
+    };
+    // Trong PowerShell bản cũ, `curl` là tên khác của một lệnh có sẵn.
+    let name = match terminal {
+        Terminal::PowerShell => "curl.exe",
+        _ => "curl",
+    };
+    let mut curl = Command::new(name, chosen);
+    curl.terminal = terminal;
+    if chosen.toggle("silent") {
+        curl.head(curl.flag("--silent", "-s"));
+    }
     if request.follow_redirects {
         curl.head(curl.flag("--location", "-L"));
+        if chosen.toggle("keepMethod") {
+            curl.head("--post301 --post302 --post303");
+        }
     }
     method(request, &mut curl);
     // Không có cờ này curl hiểu ngoặc nhọn và ngoặc vuông là một dãy URL.
