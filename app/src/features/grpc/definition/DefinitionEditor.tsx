@@ -111,6 +111,30 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
           <span className={styles.hint}>{t('hoặc kéo file, thư mục vào đây')}</span>
         </div>
       )}
+      {/* Chỗ hỏng đứng trên danh sách file, để nút sửa không tụt xuống dưới mép khung. */}
+      {!!problems.length && (
+        <ul className={styles.problems} aria-label={t('Chỗ hỏng trong định nghĩa')}>
+          {problems.map((problem, index) => (
+            // Chỗ hỏng không có gì riêng để làm khóa.
+            <li key={index}>
+              <TriangleAlert size={13} aria-hidden />
+              <span className="selectable">
+                {problem.file &&
+                  `${problem.file}${problem.line ? `:${formatNumber(problem.line)}` : ''}: `}
+                {sentence(problem.text)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* Chỗ thiếu của file cấp trên thì sửa ở cấp đó, thêm ở đây là đè mất định nghĩa của nó. */}
+      {source === 'files' && missing.length > 0 && (
+        <div className={styles.tools}>
+          <Button size="sm" variant="primary" onClick={() => void add(pickMissing(missing))}>
+            {t('Chọn thư mục chứa {name}', { name: missing[0] ?? '' })}
+          </Button>
+        </div>
+      )}
       {source === 'files' && (
         <>
           <List
@@ -146,29 +170,6 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
             </Button>
           </div>
         </>
-      )}
-      {!!problems.length && (
-        <ul className={styles.problems} aria-label={t('Chỗ hỏng trong định nghĩa')}>
-          {problems.map((problem, index) => (
-            // Chỗ hỏng không có gì riêng để làm khóa.
-            <li key={index}>
-              <TriangleAlert size={13} aria-hidden />
-              <span className="selectable">
-                {problem.file &&
-                  `${problem.file}${problem.line ? `:${formatNumber(problem.line)}` : ''}: `}
-                {sentence(problem.text)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {/* Chỗ thiếu của file cấp trên thì sửa ở cấp đó, thêm ở đây là đè mất định nghĩa của nó. */}
-      {source === 'files' && missing.length > 0 && (
-        <div className={styles.tools}>
-          <Button size="sm" variant="primary" onClick={() => void add(pickMissing(missing))}>
-            {t('Chọn thư mục chứa {name}', { name: missing[0] ?? '' })}
-          </Button>
-        </div>
       )}
     </section>
   );

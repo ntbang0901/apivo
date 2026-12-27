@@ -93,7 +93,10 @@ test('server không bật reflection: chọn file .proto, chỉ thư mục còn 
   await page.getByRole('button', { name: 'Thêm file…' }).click();
   await pickPath(page, join(source, 'api/shop.proto'));
   await page.getByRole('button', { name: 'Chép vào workspace' }).click();
-  await page.getByRole('button', { name: 'Chọn thư mục chứa common/page.proto' }).click();
+  // Nút làm tiếp phải thấy ngay, không nằm dưới mép khung.
+  const choose = page.getByRole('button', { name: 'Chọn thư mục chứa common/page.proto' });
+  await expect(choose).toBeInViewport({ ratio: 1 });
+  await choose.click();
   await pickPath(page, join(source, 'vendor'));
   await page.getByRole('button', { name: 'Chọn thư mục chứa shared/money.proto' }).click();
   await pickPath(page, join(source, 'api'));
