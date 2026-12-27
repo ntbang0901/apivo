@@ -6,6 +6,22 @@
   overflow: auto;
 }
 
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+}
+
+.about {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.layout .actions {
+  margin-top: 0;
+}
+
 .title {
   display: flex;
   flex-wrap: wrap;
@@ -27,13 +43,6 @@
   align-items: center;
   gap: 4px 6px;
   margin-top: 6px;
-}
-
-.more {
-  margin: 0;
-  padding: 4px 12px;
-  color: var(--text-3);
-  border-bottom: 1px solid var(--border);
 }
 
 .list {

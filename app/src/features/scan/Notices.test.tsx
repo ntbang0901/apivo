@@ -153,7 +153,7 @@ test('đang chặn: nói đúng khóa đã nằm trong file hay mới chỉ ở 
   ).toBeInTheDocument();
 });
 
-test('nhiều chỗ thì lý do chỉ nói một lần, mẫu riêng được gọi theo tên', async () => {
+test('nhiều chỗ thì mỗi lúc nhắc một chỗ để không che ô đang sửa', async () => {
   const own = {
     ...finding,
     pointer: '/url',
@@ -162,8 +162,11 @@ test('nhiều chỗ thì lý do chỉ nói một lần, mẫu riêng được g�
     label: 'Token nội bộ',
     masked: '••••••',
   };
-  open('warn', { now: [finding, own] });
-  await title();
-  expect(screen.getByText('Địa chỉ đang chứa giá trị khớp mẫu “Token nội bộ”')).toBeInTheDocument();
-  expect(screen.getAllByText(/File này vào Git/)).toHaveLength(1);
+  open('warn', { now: [own, finding] });
+  await screen.findByText('Địa chỉ đang chứa giá trị khớp mẫu “Token nội bộ”');
+  expect(screen.queryByText('Header Authorization đang chứa GitHub token')).toBeNull();
+  expect(screen.getByText(/Còn 1 chỗ khác/)).toBeInTheDocument();
+  await userEvent.click(button('Để sau'));
+  expect(await title()).toBeInTheDocument();
+  expect(screen.queryByText(/chỗ khác/)).toBeNull();
 });

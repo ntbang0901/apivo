@@ -35,8 +35,7 @@ export const english: Dictionary = {
   'Không phải bí mật': 'Not a secret',
   'Để sau': 'Later',
   'Tới ô': 'Go to field',
-  'Còn {count} chỗ khác, hiện ra khi xử lý xong những chỗ trên.':
-    '{count} more {count:place|places} will show once the ones above are handled.',
+  'Còn {count} chỗ khác.': '{count} more {count:place|places}.',
   'Chưa bỏ qua được': "Couldn't ignore it",
   'Đã ghi vào .s1post-scan. Giá trị này sẽ không bị nhắc nữa.':
     'Written to .s1post-scan. This value will not be reported again.',
