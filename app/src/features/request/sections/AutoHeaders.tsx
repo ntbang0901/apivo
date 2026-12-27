@@ -1,4 +1,5 @@
 import { Eye, EyeOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { PreviewHeader, PreviewView } from '@/engine/api';
 import { ReadRow, ReadTable } from '@/features/parts/ReadTable';
 import { t } from '@/i18n';
@@ -31,6 +32,28 @@ const DECIDED_BY: Record<string, { section: string; label: () => string }> = {
   'content-length': { section: 'body', label: () => t('Mở Body') },
   'cache-control': { section: 'settings', label: () => t('Mở Cài đặt') },
 };
+
+/** Thứ tự cố định, để tắt bật một dòng thì nó đứng yên một chỗ. */
+const ORDER = [
+  'Authorization',
+  'Cookie',
+  'Content-Type',
+  'User-Agent',
+  'Accept',
+  'Cache-Control',
+  'Host',
+  'Accept-Encoding',
+  'Connection',
+  'Content-Length',
+];
+const placeOf = (name: string) =>
+  ORDER.findIndex((one) => one.toLowerCase() === name.toLowerCase());
+const rankOf = (name: string) => (placeOf(name) < 0 ? ORDER.length : placeOf(name));
+/** Tên trong danh sách đã tắt được nhớ bằng chữ thường. */
+const properName = (name: string) => ORDER[placeOf(name)] ?? name;
+
+const NONE: string[] = [];
+const NOTHING = { value: '', secret: false, auto: true, replaces: false, isShadowed: false };
 
 interface ToggleProps {
   open: boolean;
@@ -66,6 +89,10 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
   const doc = useDoc<'request'>(id);
   const levels = useLevels(id);
   const app = useAppSend();
+  /** Vừa bật lại mà bản xem trước chưa kịp có: giữ dòng đó, không thì con trỏ rơi mất. */
+  const [returning, setReturning] = useState(NONE);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: bản xem trước mới đã có đủ các dòng
+  useEffect(() => setReturning(NONE), [preview]);
   if (!doc) return null;
   const own = doc.settings.hiddenHeaders;
   const hidden = own.length
@@ -73,6 +100,7 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
     : (inheritedSetting(levels, app, 'hiddenHeaders').value as string[]);
   const toggle = (name: string, on: boolean) => {
     const key = name.toLowerCase();
+    if (on) setReturning([...returning, key]);
     const hiddenHeaders = on ? hidden.filter((one) => one !== key) : [...hidden, key];
     editDoc<'request'>(id, { settings: { ...doc.settings, hiddenHeaders } });
   };
@@ -92,9 +120,13 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
   const handshake = (name: string) => (isSocket ? HANDSHAKE[name.toLowerCase()] : undefined);
   const sent = sentByApp(preview, given);
   const shadowed = preview.shadowed.filter(({ name }) => !given.has(name.toLowerCase()));
-  const off = hidden.filter(
-    (name) => ![...sent, ...shadowed].some((one) => one.name.toLowerCase() === name),
-  );
+  const listed = new Set([...sent, ...shadowed].map(({ name }) => name.toLowerCase()));
+  const absent = [...new Set([...hidden, ...returning])].filter((name) => !listed.has(name));
+  const rows = [
+    ...sent.map((header) => ({ ...header, isShadowed: false })),
+    ...shadowed.map((header) => ({ ...header, isShadowed: true })),
+    ...absent.map((name) => ({ ...NOTHING, name: properName(name) })),
+  ].sort((a, b) => rankOf(a.name) - rankOf(b.name));
   const note = (header: PreviewHeader) => {
     const key = header.name.toLowerCase();
     const why = header.replaces
@@ -134,37 +166,38 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
         onChange: (next: boolean) => toggle(name, next),
       },
     };
-  if (!sent.length && !off.length && !shadowed.length) return null;
+  if (!rows.length) return null;
   return (
     <div className={styles.auto}>
       <ReadTable title={t('App tự thêm khi gửi')} hideTitle aligned>
-        {sent.map((header) => (
-          <ReadRow
-            key={header.name}
-            name={header.name}
-            value={header.value}
-            secret={header.secret}
-            note={note(header)}
-            {...checkbox(header.name, true)}
-          />
-        ))}
-        {shadowed.map(({ name, value, secret }) => (
-          <ReadRow
-            key={`shadowed ${name}`}
-            name={name}
-            value={value}
-            secret={secret}
-            dim
-            note={
-              <span title={t('Dòng của bạn ở trên được dùng')}>
-                {t('Dòng của bạn ở trên được dùng')}
-              </span>
-            }
-          />
-        ))}
-        {off.map((name) => (
-          <ReadRow key={name} name={name} value="" faded {...checkbox(name, false)} />
-        ))}
+        {rows.map((header) => {
+          const { name, value, secret, isShadowed } = header;
+          const on = !hidden.includes(name.toLowerCase());
+          return isShadowed ? (
+            <ReadRow
+              key={name}
+              name={name}
+              value={value}
+              secret={secret}
+              dim
+              note={
+                <span title={t('Dòng của bạn ở trên được dùng')}>
+                  {t('Dòng của bạn ở trên được dùng')}
+                </span>
+              }
+            />
+          ) : (
+            <ReadRow
+              key={name}
+              name={name}
+              value={value}
+              secret={secret}
+              faded={!on}
+              note={on && note(header)}
+              {...checkbox(name, on)}
+            />
+          );
+        })}
       </ReadTable>
     </div>
   );
