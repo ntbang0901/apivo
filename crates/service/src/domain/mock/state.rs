@@ -134,6 +134,16 @@ fn view(all: &Sessions, wanted: Option<String>) -> MockStateView {
     }
 }
 
+/// State để hiện lên màn hình: giá trị app biết là bí mật thì che, như bản ghi xuống đĩa.
+fn shown(ctx: &Ctx, mock: &str) -> Result<Sessions, ApiError> {
+    let workspace = &ctx.space()?.id;
+    let (all, live) = current(ctx, mock)?;
+    Ok(match (live, ctx.app.mocks().mask(workspace, mock)) {
+        (Some(_), Some(mask)) => sessions(rows(&all, &mask)),
+        _ => all,
+    })
+}
+
 /// State đang có: của lần chạy đang sống trong app, không thì bản đã giữ.
 fn current(ctx: &Ctx, mock: &str) -> Result<(Sessions, Option<Arc<State>>), ApiError> {
     let workspace = &ctx.space()?.id;
@@ -151,7 +161,7 @@ pub(super) async fn states(ctx: Ctx, params: MockStates) -> Result<MockStateView
                 let kept = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
                 kept.unwrap_or_default()
             }
-            None => current(ctx, &params.mock)?.0,
+            None => shown(ctx, &params.mock)?,
         };
         Ok(view(&all, params.session))
     })
@@ -191,6 +201,14 @@ fn save_kept(ctx: &Ctx, mock: &str, all: &Sessions) -> Result<(), ApiError> {
 
 pub(super) async fn set_state(ctx: Ctx, params: SetMockState) -> Result<(), ApiError> {
     ctx.blocking(move |ctx| {
+        // Lưu lại đúng chữ đang hiện thì giữ giá trị thật, không ghi đè bằng phần đã che.
+        let seen = shown(ctx, &params.mock)?;
+        let old = seen
+            .get(&params.session)
+            .and_then(|all| all.get(&params.key));
+        if params.value.is_some() && params.value.as_ref() == old {
+            return Ok(());
+        }
         let (mut all, live) = current(ctx, &params.mock)?;
         let method = if params.value.is_some() {
             "set"

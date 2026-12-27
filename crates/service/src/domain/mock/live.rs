@@ -92,6 +92,10 @@ impl Mocks {
         self.get(workspace, mock).map(|running| running.live.port())
     }
 
+    pub(super) fn mask(&self, workspace: &str, mock: &str) -> Option<Arc<Hidden>> {
+        Some(self.get(workspace, mock)?.mask.clone())
+    }
+
     /// State của mock code đang chạy trong app.
     pub fn state(&self, workspace: &str, mock: &str) -> Option<Arc<State>> {
         self.get(workspace, mock)?.live.state()

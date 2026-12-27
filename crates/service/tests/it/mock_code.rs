@@ -284,3 +284,42 @@ async fn an_example_mock_turns_into_code_that_answers_the_same() {
     let answer = until(port, "/orders/7", "Cửa hàng").await;
     assert!(!answer.contains(SECRET), "{answer}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_secret_kept_in_state_is_masked_on_screen_and_stays_real_for_the_code() {
+    let shop = Shop::new().await;
+    orders(&shop).await;
+    let mock = make(&shop.bench, from_collection(&shop, "stateful")).await;
+    let (port, _) = start(&shop.bench, &mock).await;
+    let sent = format!(r#"{{"mon":"{SECRET}"}}"#);
+    http(
+        port,
+        "POST",
+        "/orders",
+        &["Content-Type: application/json"],
+        &sent,
+    )
+    .await;
+    let state = shop
+        .bench
+        .call("mock.states", json!({ "mock": mock }))
+        .await;
+    assert!(!state.to_string().contains(SECRET), "{state}");
+    // Lưu lại đúng thứ đang hiện không được ghi phần che đè lên giá trị thật.
+    let params =
+        json!({ "mock": mock, "session": "", "key": "orders", "value": state["values"]["orders"] });
+    shop.bench.call("mock.setState", params).await;
+    let id = state["values"]["orders"][1]["id"].clone();
+    let kept = http(port, "GET", &format!("/orders/{id}"), &[], "").await.1;
+    assert!(kept.contains(SECRET), "{kept} {state}");
+
+    let home = shop.bench.root().join("mocks/don-hang");
+    fs::create_dir_all(home.join("data")).unwrap();
+    fs::write(home.join("data/mon.csv"), "ten\nphở\n").unwrap();
+    let files = shop.bench.call("mock.files", json!({ "mock": mock })).await;
+    assert_eq!(
+        (files[0]["name"].as_str(), files[0]["text"].as_str()),
+        (Some("data/mon.csv"), Some("ten\nphở\n")),
+        "{files}"
+    );
+}

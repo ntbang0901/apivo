@@ -586,7 +586,11 @@ export type CodeProblem = { scenario: string, message: string,
 /**
  * `file:dòng:cột`, đường dẫn tính từ thư mục của mock.
  */
-at: string | null, };
+at: string | null, 
+/**
+ * Bản chạy được trước đó vẫn đang trả lời.
+ */
+stale: boolean, };
 
 /**
  * Phần của collection không nằm trong các file con.
@@ -2015,6 +2019,16 @@ chaosPercent?: number, end?: FaultEnd,
  */
 only: Array<string>, };
 
+export type MockFile = { 
+/**
+ * Như `require` trong code viết: `data/…` hoặc `../_lib/…`.
+ */
+name: string, path: string, size: number, 
+/**
+ * `null` khi không phải chữ.
+ */
+text: string | null, };
+
 export type MockFrom = { kind: MockSourceKind, 
 /**
  * ID collection, đường dẫn hay link. Nhiều file dữ liệu thì mỗi dòng một đường dẫn.
@@ -2059,7 +2073,7 @@ loose: boolean, };
 
 export type MockMode = "static" | "stateful";
 
-export type MockNode = { collection: string | null, port: number, };
+export type MockNode = { collection: string | null, port: number, answers: MockAnswers, };
 
 export type MockRunId = { run: number, };
 
@@ -4823,6 +4837,7 @@ export interface Api {
   'mock.endpoints': { params: MockId; result: MockEndpoints };
   'mock.example': { params: ForRequest; result: MadeFromCall };
   'mock.exampleFrom': { params: FromCall; result: MadeFromCall };
+  'mock.files': { params: MockId; result: Array<MockFile> };
   'mock.make': { params: MakeMock; result: MadeMock };
   'mock.point': { params: Point; result: Pointed };
   'mock.removeRuns': { params: MockRunIds; result: null };

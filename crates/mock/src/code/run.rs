@@ -123,12 +123,14 @@ impl Run {
                         scenario: running.host.scenario.clone(),
                         message: format!("{}: {}", error.name, error.message),
                         at,
+                        stale: false,
                     }
                 }
                 None => CodeProblem {
                     scenario: running.host.scenario.clone(),
                     message: "code đã dừng nên mock phải chạy lại nó".into(),
                     at: None,
+                    stale: false,
                 },
             };
             running.report(&problem);
@@ -177,6 +179,7 @@ impl Run {
             scenario: self.host.scenario.clone(),
             message: "mock đã dừng".into(),
             at: None,
+            stale: false,
         };
         self.end(503, problem);
     }
@@ -202,6 +205,7 @@ impl Run {
                     scenario: self.host.scenario.clone(),
                     message: format!("code chạy quá {} giây không dừng ở {file}", STUCK.as_secs()),
                     at: None,
+                    stale: false,
                 };
                 self.report(&problem);
                 self.end(503, problem);
@@ -245,6 +249,7 @@ impl Run {
             scenario: self.host.scenario.clone(),
             message: "code đã dừng trước khi nhận request".into(),
             at: None,
+            stale: false,
         }))
     }
 

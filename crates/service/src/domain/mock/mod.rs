@@ -1,6 +1,7 @@
 //! Mock: server giả chạy trên máy này, trả lời bằng ví dụ đã lưu.
 
 mod code;
+mod files;
 mod live;
 mod make;
 mod past;
@@ -52,6 +53,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("mock.states", state::states),
         Route::new("mock.setState", state::set_state),
         Route::new("mock.clearState", state::clear_state),
+        Route::new("mock.files", files::files),
     ]
 }
 

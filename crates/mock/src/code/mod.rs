@@ -37,6 +37,8 @@ pub struct CodeProblem {
     pub message: String,
     /// `file:dòng:cột`, đường dẫn tính từ thư mục của mock.
     pub at: Option<String>,
+    /// Bản chạy được trước đó vẫn đang trả lời.
+    pub stale: bool,
 }
 
 impl CodeProblem {
@@ -123,10 +125,13 @@ impl Code {
     }
 
     /// Chờ môi trường mới sẵn sàng và ghi lại chỗ hỏng.
-    async fn check(&self, run: &Run) -> bool {
+    async fn check(&self, run: &Run, has_older: bool) -> bool {
         let found = run.ready().await;
         let is_ready = found.is_ok();
-        *lock(&self.0.problem) = found.err();
+        *lock(&self.0.problem) = found.err().map(|problem| CodeProblem {
+            stale: has_older,
+            ..problem
+        });
         is_ready
     }
 
@@ -155,7 +160,7 @@ impl Code {
         };
         if is_new {
             let (code, watched) = (self.clone(), run.clone());
-            tokio::spawn(async move { code.check(&watched).await });
+            tokio::spawn(async move { code.check(&watched, false).await });
         }
         run.call(id, session, call, plan.max_body).await
     }
@@ -181,9 +186,10 @@ impl Code {
             let next = self.start(&name, source);
             let code = self.clone();
             let fingerprint = plan.fingerprint;
+            let has_older = lock(&self.0.runs).contains_key(&name);
             tokio::spawn(async move {
                 // Lần lưu sau đã tới trước khi bản này kịp chạy thì bỏ bản này.
-                let is_ready = code.check(&next).await;
+                let is_ready = code.check(&next, has_older).await;
                 if !is_ready || code.plan().fingerprint != fingerprint {
                     next.stop();
                     return;
