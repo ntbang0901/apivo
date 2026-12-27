@@ -12,7 +12,6 @@ use std::{
     fs::File,
     io::Write,
     net::IpAddr,
-    os::unix::fs::OpenOptionsExt,
     pin::Pin,
     sync::{Arc, Mutex},
 };
@@ -87,7 +86,10 @@ impl Tls {
         let key_log = config.key_log.as_ref().map(|path| {
             // Ai đọc được file này đều giải mã được traffic.
             let mut options = File::options();
-            let file = options.create(true).append(true).mode(0o600).open(path);
+            options.create(true).append(true);
+            #[cfg(unix)]
+            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+            let file = options.open(path);
             file.map(|f| Arc::new(Mutex::new(f)))
                 .map_err(|source| HttpError::File {
                     path: path.clone(),

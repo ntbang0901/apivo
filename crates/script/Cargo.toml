@@ -15,7 +15,6 @@ chrono = { version = "0.4", default-features = false }
 chrono-tz = { version = "0.10", default-features = false }
 encoding_rs = "0.8"
 getrandom = "0.4"
-libc = "0.2"
 rquickjs = { workspace = true, features = ["allocator"] }
 serde.workspace = true
 serde_json.workspace = true
@@ -24,6 +23,9 @@ tokio.workspace = true
 
 [build-dependencies]
 rquickjs.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 s1post-webapi.workspace = true
