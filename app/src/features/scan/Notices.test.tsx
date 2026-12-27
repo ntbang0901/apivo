@@ -170,3 +170,11 @@ test('nhiều chỗ thì mỗi lúc nhắc một chỗ để không che ô đang
   expect(await title()).toBeInTheDocument();
   expect(screen.queryByText(/chỗ khác/)).toBeNull();
 });
+
+test('cất vào két một khóa khớp mẫu riêng thì tên gợi ý lấy theo ô chứa nó', async () => {
+  const own = { ...finding, rule: 'custom', label: 'Token nội bộ', field: 'X-Api-Key' };
+  open('warn', { now: [own] });
+  await userEvent.click(await screen.findByRole('button', { name: 'Cách xử lý khác' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Cất vào két…' }));
+  expect(await screen.findByRole('textbox', { name: 'Tên trong két' })).toHaveValue('x-api-key');
+});

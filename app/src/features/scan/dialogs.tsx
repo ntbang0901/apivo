@@ -18,7 +18,9 @@ interface VaultProps {
 }
 
 export function VaultDialog({ finding, host, close }: VaultProps) {
-  const [name, setName] = useState(finding.label ? finding.rule : finding.field.toLowerCase());
+  // Khóa của nhà cung cấp thì gọi theo loại, còn lại gọi theo ô đang chứa nó.
+  const isProvider = finding.label && finding.rule !== 'custom';
+  const [name, setName] = useState(isProvider ? finding.rule : finding.field.toLowerCase());
   const [hosts, setHosts] = useState(host);
   const domains = hosts.split(/[\s,]+/).filter(Boolean);
   return (
