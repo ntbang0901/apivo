@@ -1,5 +1,7 @@
 //! Những giá trị người dùng đã chỉ để cất, và tên đặt cho biến giữ chúng.
 
+use std::collections::HashSet;
+
 use s1post_scan::{Scanner, rule};
 
 use super::{
@@ -75,20 +77,20 @@ pub(super) fn chosen(
     Ok(secrets)
 }
 
+/// Tên mọi biến đang có.
+pub(super) fn names(sources: &[Source]) -> HashSet<String> {
+    let docs = sources.iter().filter_map(Source::shown);
+    let variables = docs.flat_map(replace::variables);
+    variables.map(|variable| variable.name.clone()).collect()
+}
+
 /// Tên chưa biến nào dùng, để biến mới không che hay bị che bởi biến khác.
-pub(super) fn free_name(sources: &[Source], hint: &str) -> String {
-    let taken = |name: &str| {
-        sources.iter().filter_map(Source::shown).any(|doc| {
-            replace::variables(doc)
-                .iter()
-                .any(|variable| variable.name == name)
-        })
-    };
-    if !taken(hint) {
+pub(super) fn free_name(taken: &HashSet<String>, hint: &str) -> String {
+    if !taken.contains(hint) {
         return hint.to_owned();
     }
     (2..)
         .map(|number| format!("{hint}_{number}"))
-        .find(|name| !taken(name))
+        .find(|name| !taken.contains(name))
         .unwrap_or_else(|| hint.to_owned())
 }

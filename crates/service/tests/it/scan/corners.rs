@@ -4,10 +4,10 @@ use serde_json::{Value, json};
 
 use super::*;
 
-/// File của phần tử đó, tính từ thư mục workspace.
+/// File của phần tử đó.
 async fn file_of(bench: &Bench, id: &str) -> std::path::PathBuf {
     let entry = bench.call("item.read", json!({ "id": id })).await;
-    bench.root().join(entry["path"].as_str().unwrap())
+    entry["path"].as_str().unwrap().into()
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -184,4 +184,41 @@ async fn a_body_with_thousands_of_tokens_is_read_in_a_moment() {
     let at = |name: &str| last[name].as_u64().unwrap() as usize;
     let shown = String::from_utf16(&units[at("from")..at("to")]).unwrap();
     assert_eq!(shown, "k3y-that-4999");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_hundred_keys_move_out_of_a_large_workspace_in_one_go() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let first = bench.add(Some(&group), with_key("Mẫu")).await;
+    let path = file_of(&bench, &first).await;
+    let sample = std::fs::read_to_string(&path).unwrap();
+    let mut places = vec![];
+    for number in 0..1500 {
+        let id = format!("{}{number:012}", &first[..first.len() - 12]);
+        let value = if number < 100 {
+            places.push(at(&id, "/headers/0/value", 6));
+            // Mỗi request một khóa khác nhau.
+            key().replace(&key()[key().len() - 3..], &format!("{number:03}"))
+        } else {
+            "{{khác}}".to_owned()
+        };
+        let text = sample
+            .replace(&first, &id)
+            .replace("Mẫu", &format!("Sách {number}"))
+            .replace(&key(), &value);
+        std::fs::write(path.with_file_name(format!("sach-{number}.yaml")), text).unwrap();
+    }
+
+    let work = keep_in_variable(&bench, json!([]), Value::from(places));
+    let time = std::time::Duration::from_secs(30);
+    let done = tokio::time::timeout(time, work).await.expect("cất quá lâu");
+    let names: std::collections::BTreeSet<_> = done["moved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names.len(), 100);
+    assert_eq!(run_scan(&bench).await["places"], 1);
 }

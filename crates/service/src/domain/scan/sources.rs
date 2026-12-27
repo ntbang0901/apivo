@@ -83,14 +83,41 @@ pub(super) fn sources(files: &Workspace, drafts: Vec<ScanItem>) -> Result<Vec<So
     Ok(found)
 }
 
-/// Có ô nào còn chứa giá trị này không. Bảng kiểm tra không tính vì không thay được.
-pub(super) fn mentions(doc: &Doc, value: &str) -> bool {
+/// Đọc mọi ô thay được của tài liệu. Bảng kiểm tra so đúng chữ, không điền biến, nên không tính.
+fn read(doc: &Doc, seen: &mut impl FnMut(&str)) {
     let Ok(json) = serde_json::to_value(doc) else {
-        return false;
+        return;
     };
-    let mut found = false;
     s1post_scan::walk(&json, &mut |piece| {
-        found |= !piece.pointer.starts_with("/checks/") && piece.text.contains(value);
+        if !piece.pointer.starts_with("/checks/") {
+            seen(piece.text);
+        }
     });
+}
+
+/// Có ô nào còn chứa giá trị này không.
+pub(super) fn mentions(doc: &Doc, value: &str) -> bool {
+    let mut found = false;
+    read(doc, &mut |text| found |= text.contains(value));
+    found
+}
+
+/// Với từng giá trị, số thứ tự những phần tử có nhắc tới nó. Cả workspace chỉ đọc một lượt, vì một
+/// lần cất có thể gồm hàng trăm giá trị.
+pub(super) fn users(sources: &[Source], values: &[&str]) -> Vec<Vec<usize>> {
+    let mut found = vec![vec![]; values.len()];
+    for (index, source) in sources.iter().enumerate() {
+        let file = source.file.as_ref().map(|(_, now, _)| now);
+        let draft = source.draft.as_ref().map(|(_, now)| now);
+        for doc in file.into_iter().chain(draft) {
+            read(doc, &mut |text| {
+                for (value, users) in values.iter().zip(&mut found) {
+                    if users.last() != Some(&index) && text.contains(value) {
+                        users.push(index);
+                    }
+                }
+            });
+        }
+    }
     found
 }

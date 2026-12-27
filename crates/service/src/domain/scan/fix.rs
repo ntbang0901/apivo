@@ -1,6 +1,6 @@
 //! Cất giá trị tìm được vào biến bí mật hoặc két, rồi thay mọi chỗ cùng giá trị.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use s1post_local::{Key, NewVaultItem, check_vault_name, vault_name};
 use s1post_runner::{HostRule, VAULT_PREFIX};
@@ -12,10 +12,10 @@ use ts_rs::TS;
 
 use super::{
     ScanItem,
-    chosen::{Secret, chosen, free_name},
+    chosen::{Secret, chosen, free_name, names},
     ignore::ScanSpotRef,
     replace::{self, Replacement},
-    sources::{Source, mentions, sources},
+    sources::{Source, mentions, sources, users},
     spots::spots,
     undo::{ScanChange, Undo},
 };
@@ -67,6 +67,9 @@ pub(super) struct ScanMoved {
 /// Một biến vừa đổi thành biến bí mật: nơi giữ, tên, đang bật không.
 type Held = (String, String, bool);
 
+/// Biến bí mật có sẵn từ trước: nơi giữ, tên, giá trị.
+type Kept = (String, String, String);
+
 /// Việc cất, đang làm dở.
 struct Move<'a> {
     ctx: &'a Ctx,
@@ -75,6 +78,9 @@ struct Move<'a> {
     undo: Undo,
     moved: Vec<MovedSecret>,
     left: BTreeSet<(String, String)>,
+    /// Tên mọi biến, kể cả biến vừa khai.
+    names: HashSet<String>,
+    kept: Vec<Kept>,
 }
 
 impl Move<'_> {
@@ -132,30 +138,19 @@ impl Move<'_> {
     }
 
     /// Biến bí mật đã có sẵn giá trị này ở nơi `scope` nhìn thấy được.
-    fn existing(&self, scope: &str, value: &str) -> Result<Option<String>, ApiError> {
-        for id in [scope, GLOBALS] {
-            let source = self.sources.iter().find(|source| source.id == id);
-            let Some(doc) = source.and_then(Source::shown) else {
-                continue;
-            };
-            for variable in replace::variables(doc) {
-                if variable.secret
-                    && variable.enabled
-                    && self.is_reachable(id, &variable.name)
-                    && self.ctx.secret(id, &variable.name)?.as_deref() == Some(value)
-                {
-                    return Ok(Some(variable.name.clone()));
-                }
-            }
-        }
-        Ok(None)
+    fn existing(&self, scope: &str, value: &str) -> Option<String> {
+        [scope, GLOBALS].into_iter().find_map(|id| {
+            let mut here = self.kept.iter().filter(|(owner, _, _)| owner == id);
+            here.find(|(_, name, kept)| kept == value && self.is_reachable(id, name))
+                .map(|(_, name, _)| name.clone())
+        })
     }
 
     /// Nơi khai biến cho giá trị này: collection đang dùng nó, hoặc biến toàn cục khi nhiều nơi dùng.
-    fn scope_for(&self, value: &str) -> String {
-        let homes: BTreeSet<&str> = self
-            .sources
+    fn scope_for(&self, value: &str, users: &[usize]) -> String {
+        let homes: BTreeSet<&str> = users
             .iter()
+            .map(|index| &self.sources[*index])
             .filter(|source| source.shown().is_some_and(|doc| mentions(doc, value)))
             .map(|source| source.home.as_str())
             .collect();
@@ -180,12 +175,12 @@ impl Move<'_> {
         }
     }
 
-    fn keep_in_variable(&mut self, secret: &Secret) -> Result<(), ApiError> {
+    fn keep_in_variable(&mut self, secret: &Secret, users: &[usize]) -> Result<(), ApiError> {
         // Chỗ dùng được xác định trước khi biến nào đổi thành bí mật.
-        let scope = self.scope_for(&secret.value);
+        let scope = self.scope_for(&secret.value, users);
         let held = self.hold(&secret.value, None)?;
-        let used_elsewhere = self.sources.iter().any(|source| {
-            source
+        let used_elsewhere = users.iter().any(|index| {
+            self.sources[*index]
                 .shown()
                 .is_some_and(|doc| mentions(doc, &secret.value))
         });
@@ -208,12 +203,13 @@ impl Move<'_> {
             .map(|(_, name, _)| name.clone());
         let name = match shared {
             Some(name) => name,
-            None => match self.existing(&scope, &secret.value)? {
+            None => match self.existing(&scope, &secret.value) {
                 Some(name) => name,
                 None => {
-                    let name = free_name(&self.sources, &secret.hint);
+                    let name = free_name(&self.names, &secret.hint);
                     self.remember(&scope, &name, &secret.value)?;
                     self.declare(&scope, &name);
+                    self.names.insert(name.clone());
                     name
                 }
             },
@@ -223,7 +219,7 @@ impl Move<'_> {
             reference: format!("{{{{{name}}}}}"),
             script: Some(format!("pm.variables.get('{name}')")),
         };
-        self.apply(name, &how, held.len())
+        self.apply(name, &how, held.len(), users)
     }
 
     /// Két chung cho mọi workspace, nên cùng một khóa cất từ workspace thứ hai thì dùng lại mục đã
@@ -242,6 +238,7 @@ impl Move<'_> {
     fn keep_in_vault(
         &mut self,
         secret: &Secret,
+        users: &[usize],
         key: &Key,
         name: &str,
         domains: &[String],
@@ -267,12 +264,19 @@ impl Move<'_> {
             reference,
             script: None,
         };
-        self.apply(name, &how, held.len())
+        self.apply(name, &how, held.len(), users)
     }
 
-    fn apply(&mut self, name: String, how: &Replacement, held: usize) -> Result<(), ApiError> {
+    fn apply(
+        &mut self,
+        name: String,
+        how: &Replacement,
+        held: usize,
+        users: &[usize],
+    ) -> Result<(), ApiError> {
         let mut places = held;
-        for source in &mut self.sources {
+        for index in users {
+            let source = &mut self.sources[*index];
             let mut here = 0;
             let id = source.id.clone();
             for doc in source.docs() {
@@ -422,6 +426,25 @@ pub(super) async fn keep(ctx: Ctx, params: MoveParams) -> Result<ScanMoved, ApiE
     Ok(done)
 }
 
+/// Mọi biến bí mật đang bật của collection và biến toàn cục, cùng giá trị trên máy này.
+fn kept(ctx: &Ctx, sources: &[Source]) -> Result<Vec<Kept>, ApiError> {
+    let mut found = vec![];
+    for source in sources {
+        let doc = match source.shown() {
+            Some(doc @ Doc::Collection(_)) => doc,
+            Some(doc) if source.id == GLOBALS => doc,
+            _ => continue,
+        };
+        let variables = replace::variables(doc).iter();
+        for variable in variables.filter(|one| one.secret && one.enabled) {
+            if let Some(value) = ctx.secret(&source.id, &variable.name)? {
+                found.push((source.id.clone(), variable.name.clone(), value));
+            }
+        }
+    }
+    Ok(found)
+}
+
 fn run<'a>(
     ctx: &'a Ctx,
     scanner: &'a Scanner,
@@ -437,8 +460,12 @@ fn run<'a>(
             "mỗi mục trong két giữ một giá trị. Hãy cất từng giá trị một",
         ));
     }
+    let values: Vec<&str> = secrets.iter().map(|one| one.value.as_str()).collect();
+    let users = users(&sources, &values);
     let mut work = Move {
         ctx,
+        names: names(&sources),
+        kept: kept(ctx, &sources)?,
         scanner,
         sources,
         undo: Undo::new(ctx.space()?.id.clone()),
@@ -446,12 +473,12 @@ fn run<'a>(
         left: BTreeSet::new(),
     };
     work.undo.keys = secrets.iter().flat_map(|one| one.keys.clone()).collect();
-    for secret in &secrets {
+    for (secret, users) in secrets.iter().zip(&users) {
         match target {
-            MoveTarget::Variable => work.keep_in_variable(secret)?,
+            MoveTarget::Variable => work.keep_in_variable(secret, users)?,
             MoveTarget::Vault { name, domains } => {
                 let key = key.ok_or_else(|| ApiError::internal("thiếu khóa của két"))?;
-                work.keep_in_vault(secret, key, name, domains)?;
+                work.keep_in_vault(secret, users, key, name, domains)?;
             }
         }
     }
