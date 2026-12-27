@@ -47,6 +47,7 @@ pub enum SyncMode {
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 pub struct Removal {
     pub id: String,
+    #[ts(as = "s1post_store::Kind")]
     pub kind: String,
     pub name: String,
 }

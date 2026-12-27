@@ -96,7 +96,8 @@ export const english: Dictionary = {
   'File đang hỏng, sửa xong sẽ ghép': 'The file is broken. It will merge once fixed',
   'Cần cập nhật app để thấy': 'Update the app to see it',
   'Không có chỗ đặt trong workspace': 'There is no place for it in the workspace',
-  'Bạn chỉ được xem nên thay đổi ở lại máy này': 'You can only view it, so your change stays here',
+  'Bạn không có quyền sửa nên thay đổi ở lại máy này':
+    "You don't have permission, so your change stays here",
   'Server không nhận: quá lớn hoặc có giá trị bí mật':
     'The server refused it: too large or holds a secret value',
   'Đang chờ': 'Waiting',

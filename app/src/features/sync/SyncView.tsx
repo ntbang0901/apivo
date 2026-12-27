@@ -2,6 +2,7 @@ import { CloudUpload, Ellipsis, Pause, Play, RefreshCw, Unplug } from 'lucide-re
 import { useEffect, useState } from 'react';
 import type { HeldItem, LogEntry, QuestionView, SyncState } from '@/engine/api';
 import { call } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
 import { formatDate, t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
 import { partName } from '@/shell/partNames';
@@ -179,7 +180,8 @@ const sentenceCase = (text: string) => text.replace(/^./, (first) => first.toUpp
 
 function Mode({ state }: { state: SyncState }) {
   const change = async (mode: SyncState['mode']) => {
-    useSync.setState({ state: await call('sync.setMode', { mode }) });
+    const next = await attempt(t('Chưa đổi được'), () => call('sync.setMode', { mode }));
+    if (next) useSync.setState({ state: next });
   };
   return (
     <div className={styles.mode}>
@@ -252,7 +254,7 @@ const REASONS: Record<HeldItem['reason'], () => string> = {
   broken: () => t('File đang hỏng, sửa xong sẽ ghép'),
   newer: () => t('Cần cập nhật app để thấy'),
   notTaken: () => t('Không có chỗ đặt trong workspace'),
-  denied: () => t('Bạn chỉ được xem nên thay đổi ở lại máy này'),
+  denied: () => t('Bạn không có quyền sửa nên thay đổi ở lại máy này'),
   invalid: () => t('Server không nhận: quá lớn hoặc có giá trị bí mật'),
 };
 

@@ -2882,7 +2882,7 @@ export type RemoteView = { name: string, url: string, };
 /**
  * Một phần tử đã biến mất khỏi máy, đang chờ người dùng trả lời.
  */
-export type Removal = { id: string, kind: string, name: string, };
+export type Removal = { id: string, kind: Kind, name: string, };
 
 export type RemovalPlan = { path: string, 
 /**

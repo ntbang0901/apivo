@@ -127,7 +127,7 @@ async fn stopped(
             let removals = session
                 .with_engine(app, space, move |engine, disk| {
                     let _ = disk.snapshot()?;
-                    Ok(ids
+                    let mut gone: Vec<Removal> = ids
                         .iter()
                         .filter_map(|id| {
                             let base = engine.state().base.get(id)?;
@@ -138,7 +138,15 @@ async fn stopped(
                                 name: name.unwrap_or_default().to_owned(),
                             })
                         })
-                        .collect::<Vec<_>>())
+                        .collect();
+                    // Thứ chứa thứ khác đứng trước, vì mất chúng là mất nhiều nhất.
+                    let rank = |kind: &str| match kind {
+                        "collection" => 0,
+                        "folder" => 1,
+                        _ => 2,
+                    };
+                    gone.sort_by(|a, b| (rank(&a.kind), &a.name).cmp(&(rank(&b.kind), &b.name)));
+                    Ok(gone)
                 })
                 .await?;
             session.set_status(|status| {
