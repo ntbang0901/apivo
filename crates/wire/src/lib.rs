@@ -15,8 +15,8 @@ pub use account::{
     Me, NewKey, RoleInfo, SessionInfo, SignedIn, TeamInfo, WorkspaceInfo,
 };
 pub use error::{ErrorBody, ErrorCode, ErrorInfo};
-pub use exchange::{Answer, At, News, Page, Pull, Push, Remote};
-pub use history::{Epoch, shared_until};
+pub use exchange::{Answer, At, News, Page, Pull, Push, Recalled, Remote};
+pub use history::{Epoch, Feed, Head, Version, shared_until};
 pub use item::{Asked, Content, Op, Outcome, Place, Question, digest, fault, holds_secret};
 pub use judge::{Rights, Row, Tree, Verdict, Want, judge};
 
