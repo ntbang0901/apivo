@@ -27,7 +27,7 @@ export function useTableCheck(body: Body | null, onCheck: (hasPreview: boolean) 
       count: 0,
     }).then(
       (table) => !stale && onCheck(table !== null),
-      () => {},
+      () => !stale && onCheck(false),
     );
     return () => {
       stale = true;

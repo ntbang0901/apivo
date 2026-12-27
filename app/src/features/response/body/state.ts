@@ -45,6 +45,8 @@ export interface Tools {
   filter: Expression | null;
   /** Ô người dùng vừa gọi và chưa nhận con trỏ. */
   called: Tool | null;
+  /** JSON hay SVG này xem trước được không. Chưa đọc xong body thì là `null`. */
+  hasPreview: boolean | null;
 }
 
 const NOTHING: Tools = {
@@ -54,6 +56,7 @@ const NOTHING: Tools = {
   language: null,
   filter: null,
   called: null,
+  hasPreview: null,
 };
 
 /** Ô tìm và ô lọc của từng request. Gửi lại thì cả hai còn nguyên. */

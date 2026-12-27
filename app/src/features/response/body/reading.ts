@@ -82,11 +82,12 @@ export async function readBodyAhead(
   const section = openSection('response', id);
   if (!response?.size || (section && section !== 'body')) return;
   const look = recall<Look>(lookKey(id), {});
+  const tools = toolsOf(id);
   const reading = readingOf({
     look,
-    tools: toolsOf(id),
+    tools,
     detected: response.language,
-    hasPreview: false,
+    hasPreview: tools.hasPreview === true,
   });
   const wanted = wantedOf(baseOf(name, response, look, how.jsonFirst), reading, indentOf(editor));
   const { info } = await readAhead(wanted);

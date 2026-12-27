@@ -103,6 +103,9 @@ for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
     await method.hover();
     expect((await look(method)).background).toBe(await color('var(--hover)'));
     expect((await press(page, method)).background).toBe(await color('var(--selected)'));
+    // Máy bận thì cú nhấn giữ lâu tới mức menu ở lại, che mất ô địa chỉ.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await address.click();
     await page.keyboard.press('Shift+Tab');
     await expect(method).toBeFocused();

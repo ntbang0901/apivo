@@ -80,13 +80,12 @@ function Shown({ id, report, response }: Props) {
   const indent = useSettings((settings) => indentOf(settings.editor));
   const jsonFirst = useSettings((settings) => settings.response.jsonFirst);
   const [detected, setDetected] = useState(response.language);
-  const [hasPreview, setHasPreview] = useState(false);
   const pane = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const goTo = useGoTo(view);
   const filterInput = useCalled(id, 'filterOpen');
 
-  const reading = readingOf({ look, tools, detected, hasPreview });
+  const reading = readingOf({ look, tools, detected, hasPreview: tools.hasPreview === true });
   const { kind, isMarkup, modes, mode, language, filter } = reading;
   const views = useViewToggles(id);
   const { kind: chosen, charset } = look;
@@ -104,6 +103,7 @@ function Shown({ id, report, response }: Props) {
   useEffect(() => {
     if (body) setDetected(body.info.detected);
   }, [body]);
+  const setHasPreview = useCallback((hasPreview: boolean) => changeTools(id, { hasPreview }), [id]);
   useTableCheck(body, setHasPreview);
 
   const table = body && withoutIndent(body.wanted.view);
@@ -151,7 +151,8 @@ function Shown({ id, report, response }: Props) {
         canFilter={canFilter}
         isFiltering={filter !== null}
         view={view}
-        views={views}
+        // Nút xem trước đứng trước các nút này. Hiện chúng sớm hơn thì chúng bị đẩy đi ngay dưới chuột.
+        views={tools.hasPreview === null && !problem && mode !== 'base64' ? [] : views}
       />
       {tools.filterOpen && canFilter && (
         <FilterBar
