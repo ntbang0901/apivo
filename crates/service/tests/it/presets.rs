@@ -135,3 +135,23 @@ async fn a_backup_says_that_presets_stay_behind() {
         .await;
     assert!(!notes(&part).contains("Kênh web"), "{part}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn presets_written_by_hand_without_their_own_id_are_still_told_apart() {
+    let bench = Bench::new().await;
+    bench.call("presets.save", preset("", "Một", auth())).await;
+    let path = bench.root().join("s1post.yaml");
+    let mut manifest = std::fs::read_to_string(&path).unwrap();
+    let written = "headerPresets:\n";
+    manifest = manifest.replace(
+        written,
+        &format!("{written}- name: Hai\n  headers: [{{name: A, value: a}}]\n- name: Ba\n  headers: [{{name: B, value: b}}]\n"),
+    );
+    std::fs::write(&path, manifest).unwrap();
+    let listed = bench.call("presets.list", json!({})).await;
+    assert_eq!(names(&listed), ["Hai", "Ba", "Một"]);
+    let id = listed[1]["id"].as_str().unwrap();
+    bench.call("presets.remove", json!({ "id": id })).await;
+    let left = bench.call("presets.list", json!({})).await;
+    assert_eq!(names(&left), ["Hai", "Một"]);
+}

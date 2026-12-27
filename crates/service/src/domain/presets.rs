@@ -1,5 +1,7 @@
 //! Nhóm header hay dùng, lưu trong `s1post.yaml` để cả nhóm có chung.
 
+use std::collections::HashSet;
+
 use s1post_store::{HeaderPreset, Manifest, StoreError, Workspace, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -21,7 +23,9 @@ pub(crate) fn routes() -> Vec<Route> {
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<HeaderPreset>, ApiError> {
     ctx.files(|files| {
         files.reload_manifest()?;
-        Ok::<_, StoreError>(files.manifest().header_presets.clone())
+        let mut presets = files.manifest().header_presets.clone();
+        name_apart(&mut presets);
+        Ok::<_, StoreError>(presets)
     })
     .await
 }
@@ -95,6 +99,18 @@ async fn remove(ctx: Ctx, params: RemovePreset) -> Result<Option<RemovedPreset>,
     .await
 }
 
+/// Mẫu viết tay trong file có thể thiếu ID, hoặc chép cả ID của mẫu khác. Sửa hay xóa theo ID đó thì trúng
+/// nhầm mẫu, nên đặt cho nó một ID mà lần đọc nào cũng ra như nhau.
+fn name_apart(presets: &mut [HeaderPreset]) {
+    let mut seen = HashSet::new();
+    for (index, preset) in presets.iter_mut().enumerate() {
+        if preset.id.is_empty() || !seen.insert(preset.id.clone()) {
+            preset.id = format!("{index} {}", preset.name);
+            seen.insert(preset.id.clone());
+        }
+    }
+}
+
 /// Sửa danh sách mẫu trên bản `s1post.yaml` mới nhất, giữ những gì Git vừa kéo về.
 async fn change<T: Send + 'static>(
     ctx: &Ctx,
@@ -104,6 +120,7 @@ async fn change<T: Send + 'static>(
         .files(move |files: &mut Workspace| {
             files.reload_manifest()?;
             let mut manifest = Manifest::clone(files.manifest());
+            name_apart(&mut manifest.header_presets);
             let done = edit(&mut manifest.header_presets);
             if done.is_ok() && manifest != *files.manifest() {
                 files.set_manifest(manifest)?;
