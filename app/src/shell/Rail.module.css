@@ -25,13 +25,13 @@
 
 /* Gạch ngăn giữa các biểu tượng. */
 .item + .item {
-  margin-left: 14px;
+  margin-left: 1px;
 }
 
 .item + .item::before {
   position: absolute;
   top: 5px;
-  left: -7px;
+  left: -1px;
   width: 1px;
   height: 14px;
   background: var(--border);

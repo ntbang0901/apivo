@@ -35,6 +35,32 @@ test('ô tìm đứng giữa cửa sổ, có nút đèn của macOS hay không c
   }
 });
 
+test('hàng biểu tượng cách đều và không tràn khi thanh bên hẹp nhất', async ({ openApp }) => {
+  const page = await openApp();
+  const items = rail(page).getByRole('button');
+  const lefts = async () => {
+    const boxes = await Promise.all((await items.all()).map(boxOf));
+    return boxes.map(({ x }) => x);
+  };
+  const [first = 0, ...rest] = await lefts();
+  expect(rest.length).toBeGreaterThan(1);
+  rest.forEach((x, index) => {
+    expect(Math.abs(x - first - 41 * (index + 1))).toBeLessThanOrEqual(1);
+  });
+
+  const line = await boxOf(page.getByRole('separator', { name: 'Cỡ của thanh bên' }));
+  await page.mouse.move(line.x + line.width / 2, 300);
+  await page.mouse.down();
+  await page.mouse.move(120, 300, { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(() => page.locator('#sidebar').evaluate((side) => (side as HTMLElement).offsetWidth))
+    .toBe(200);
+  const last = await boxOf(items.last());
+  expect((await lefts())[0]).toBeGreaterThanOrEqual(0);
+  expect(last.x + last.width).toBeLessThanOrEqual(200);
+});
+
 test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng của tab đang mở', async ({
   openApp,
   workspace,
