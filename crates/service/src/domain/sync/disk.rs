@@ -193,10 +193,12 @@ impl Disk for AppDisk<'_> {
     }
 
     fn explained(&mut self, ids: &[String]) -> Result<BTreeSet<String>, Trouble> {
-        let gone = trash::removed_here(&self.ctx.app, &self.workspace()?).map_err(trouble)?;
+        let workspace = self.workspace()?;
+        let gone = trash::removed_here(&self.ctx.app, &workspace).map_err(trouble)?;
+        let hub = self.ctx.app.sync();
         Ok(ids
             .iter()
-            .filter(|id| gone.contains(*id))
+            .filter(|id| gone.contains(*id) || hub.was_purged(&workspace, id))
             .cloned()
             .collect())
     }

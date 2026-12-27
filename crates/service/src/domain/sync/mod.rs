@@ -11,7 +11,7 @@ mod view;
 mod worker;
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex},
 };
 
@@ -36,6 +36,8 @@ pub(crate) struct Hub {
     clients: Clients,
     sessions: Mutex<HashMap<String, Arc<Session>>>,
     watches: Mutex<HashMap<String, watch::Sender<u64>>>,
+    /// Theo workspace, ID của những gì đã bị xóa hẳn khỏi thùng rác từ lúc mở app.
+    purged: Mutex<HashMap<String, HashSet<String>>>,
 }
 
 impl Hub {
@@ -64,6 +66,19 @@ impl Hub {
             runtime.spawn(worker::work(app.downgrade(), session.clone()));
         }
         session
+    }
+
+    pub fn purged(&self, workspace: &str, ids: Vec<String>) {
+        lock(&self.purged)
+            .entry(workspace.to_owned())
+            .or_default()
+            .extend(ids);
+    }
+
+    fn was_purged(&self, workspace: &str, id: &str) -> bool {
+        lock(&self.purged)
+            .get(workspace)
+            .is_some_and(|ids| ids.contains(id))
     }
 
     /// File trong workspace vừa đổi.

@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { QuestionView, SyncState } from '@/engine/api';
+import type { QuestionView, SyncState, WorkspaceInfo } from '@/engine/api';
+import { useSession } from '@/state/session';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
@@ -178,3 +179,29 @@ it.each([
     await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
   },
 );
+
+it('ở khu nháp chỉ tải workspace của nhóm về được, không đưa khu nháp lên', async () => {
+  fakeEngine({
+    'remote.peek': () => ({ address: 'https://may-nhom/', pin: null, unconfirmed: false, known: null }),
+    'remote.signIn': () => ({
+      id: 's',
+      name: 'may-nhom',
+      address: 'https://may-nhom/',
+      pin: null,
+      account: { id: 'a', login: 'an', name: 'An' },
+      workspaces: [],
+    }),
+    'remote.workspaces': () => [],
+  });
+  fillWorld([]);
+  useSession.setState({ workspace: { id: 'nhap', name: 'Khu nháp', scratch: true } as WorkspaceInfo });
+  render(<DialogHost />);
+  void openConnect(invite);
+  await userEvent.click(await screen.findByRole('button', { name: 'Tiếp' }));
+  await userEvent.type(screen.getByLabelText('Tên đăng nhập'), 'an');
+  await userEvent.type(screen.getByLabelText('Mật khẩu'), 'mat-khau-thu');
+  await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+  expect(await screen.findByRole('button', { name: 'Tải về' })).toBeVisible();
+  expect(screen.queryByText('Đưa lên mới')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+});

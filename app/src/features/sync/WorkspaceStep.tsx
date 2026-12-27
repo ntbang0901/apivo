@@ -28,7 +28,8 @@ interface Props {
 export function WorkspaceStep({ server, done, close }: Props) {
   const workspace = useSession((session) => session.workspace);
   const state = useSync((sync) => sync.state);
-  const canLink = workspace !== null && !isLinked(state);
+  // Khu nháp nằm trong thư mục của app, không đưa lên cho nhóm được.
+  const canLink = workspace !== null && !workspace.scratch && !isLinked(state);
   const [spaces, setSpaces] = useState<RemoteSpace[] | null>(null);
   const [choice, setChoice] = useState<Choice>(canLink ? 'new' : 'checkout');
   const [picked, setPicked] = useState('');

@@ -38,9 +38,13 @@ pub(super) fn routes() -> Vec<Route> {
 /// Mọi phần tử đang sống của một workspace trên server.
 async fn fetch(remote: &Remote, workspace: &str) -> Result<BTreeMap<String, Item>, ApiError> {
     let unexpected = || ApiError::refused("server trả lời lạ, hãy thử lại");
+    let gone =
+        || ApiError::not_found("workspace này không còn trên server, hoặc bạn không được xem");
     let call = |call| async { remote.call(workspace, call).await.map_err(failure) };
-    let Heard::Chain(chain) = call(Call::Chain).await? else {
-        return Err(unexpected());
+    let chain = match call(Call::Chain).await? {
+        Heard::Chain(chain) => chain,
+        Heard::Gone => return Err(gone()),
+        _ => return Err(unexpected()),
     };
     let epoch = chain.last().map(|one| one.id.clone()).unwrap_or_default();
     let mut pull = Pull {
@@ -67,11 +71,7 @@ async fn fetch(remote: &Remote, workspace: &str) -> Result<BTreeMap<String, Item
                 }
                 pull.after = page.next;
             }
-            Heard::Gone => {
-                return Err(ApiError::not_found(
-                    "workspace này không còn trên server, hoặc bạn không được xem",
-                ));
-            }
+            Heard::Gone => return Err(gone()),
             _ => return Err(unexpected()),
         }
     }
@@ -157,6 +157,11 @@ fn link(ctx: &Ctx, local: &str, server: &str, workspace: &str, mode: &str) -> Re
 
 async fn join(ctx: Ctx, params: Join) -> Result<SyncState, ApiError> {
     let space = ctx.space()?.clone();
+    if workspace::scratch::holds(&ctx, &space.root) {
+        return Err(ApiError::refused(
+            "đây là khu nháp nên chưa nối được. Hãy tạo workspace từ khu nháp trước",
+        ));
+    }
     if ctx.db().sync_link(&space.id)?.is_some() {
         return Err(ApiError::refused(
             "workspace này đã nối với một server. Bỏ nối trước rồi nối lại",

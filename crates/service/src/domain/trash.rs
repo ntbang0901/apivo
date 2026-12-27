@@ -137,17 +137,23 @@ pub(crate) fn removed_here(app: &App, workspace: &str) -> Result<HashSet<String>
         if entry.workspace != workspace || origin.reason.is_some() {
             continue;
         }
-        ids.insert(origin.item.clone());
-        if origin.inside > 0 {
-            let inside = Workspace::peek(&removed(&entry, &origin));
-            ids.extend(
-                inside
-                    .iter()
-                    .flat_map(|files| files.entries().map(|one| one.id.clone())),
-            );
-        }
+        ids.extend(ids_in(&entry, &origin));
     }
     Ok(ids)
+}
+
+/// ID của phần tử đã xóa và mọi thứ nằm trong nó.
+fn ids_in(entry: &TrashEntry, origin: &Origin) -> Vec<String> {
+    let mut ids = vec![origin.item.clone()];
+    if origin.inside > 0 {
+        let inside = Workspace::peek(&removed(entry, origin));
+        ids.extend(
+            inside
+                .iter()
+                .flat_map(|files| files.entries().map(|one| one.id.clone())),
+        );
+    }
+    ids
 }
 
 /// Tên các cấp chứa phần tử, collection đứng đầu.
@@ -390,6 +396,10 @@ fn own_dir(app: &App, origin: &Origin) -> Option<PathBuf> {
 
 fn discard(app: &App, id: &str) -> Result<(), ApiError> {
     let (entry, origin) = find(app, id)?;
+    // Đồng bộ còn chưa gửi lệnh xóa thì phải nhớ đây là người dùng tự xóa, sau khi dấu ở đây mất.
+    if origin.reason.is_none() {
+        app.sync().purged(&entry.workspace, ids_in(&entry, &origin));
+    }
     if let Some(dir) = own_dir(app, &origin) {
         match fs::remove_dir_all(dir) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {

@@ -663,6 +663,79 @@ async fn many_items_vanishing_stop_and_ask() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn emptying_the_trash_before_syncing_is_still_the_apps_own_deletion() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    by_hand(&an).await;
+    let shop = find(&an, "Cửa hàng 📚").await;
+    for number in 0..10 {
+        an.add(
+            Some(&shop),
+            request(&format!("R{number}"), "https://a.test"),
+        )
+        .await;
+    }
+    sync(&an).await;
+    an.call("item.remove", json!({ "ids": [shop] })).await;
+    let trash = an.call("trash.list", json!({})).await;
+    let entries: Vec<&Value> = trash
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| &one["id"])
+        .collect();
+    an.call("trash.purge", json!({ "ids": entries })).await;
+    let state = sync(&an).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    sync(&binh).await;
+    let tree = binh.call("workspace.tree", json!({})).await;
+    assert_eq!(tree["collections"], json!([]), "{tree}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_scratch_workspace_is_not_shared() {
+    let server = TestServer::start().await;
+    let mut bench = Bench::new().await;
+    let id = sign_in(&bench, &server, &server.owner).await;
+    let scratch = bench.call("workspace.scratch", json!({})).await;
+    bench.workspace = scratch["id"].as_str().unwrap().into();
+    let failed = bench.fails("sync.connect", json!({ "server": id })).await;
+    assert!(failed.message.contains("khu nháp"), "{}", failed.message);
+    assert_eq!(bench.call("sync.state", json!({})).await["phase"], "off");
+    let spaces = bench
+        .call("remote.workspaces", json!({ "server": id }))
+        .await;
+    assert!(
+        !spaces.to_string().contains("Khu nháp"),
+        "không được tạo gì trên server: {spaces}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_workspace_one_may_not_see_is_refused_in_words() {
+    let server = TestServer::start().await;
+    let (an, _, id) = pair(&server).await;
+    let shared = kho(&an, &id).await;
+    let linh = server.person("Linh", None).await;
+    let bench = Bench::new().await;
+    let server_id = sign_in(&bench, &server, &linh).await;
+    let path = bench.dir().join("khong-duoc");
+    let failed = bench
+        .fails(
+            "sync.checkout",
+            json!({ "server": server_id, "workspace": shared, "path": path }),
+        )
+        .await;
+    assert!(
+        failed.message.contains("không còn trên server"),
+        "{}",
+        failed.message
+    );
+    assert!(!path.exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn offline_work_is_sent_when_the_server_is_back() {
     let mut server = TestServer::start().await;
     let (an, binh, _) = pair(&server).await;
