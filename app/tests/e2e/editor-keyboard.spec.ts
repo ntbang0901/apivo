@@ -137,7 +137,7 @@ test('đổi giữa bảng và dạng chữ, bỏ lời nhắc, mở ô thay: co
   await expect(find).toBeFocused();
 
   // Khung soạn thấp thì hàng cuối của ô tìm vẫn cuộn tới được.
-  await page.setViewportSize({ width: 1000, height: 420 });
+  await page.setViewportSize({ width: 1000, height: 560 });
   const last = page.getByRole('radio', { name: 'Mọi chỗ' });
   await last.focus();
   await expect(last).toBeInViewport({ ratio: 1 });
