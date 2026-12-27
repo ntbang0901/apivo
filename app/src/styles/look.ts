@@ -41,7 +41,8 @@ export function colorsFor({ accent, tint }: Look, theme: Theme, isMoreContrast =
   const toward = kind === 'light' ? 'dark' : 'light';
   const backgrounds = BACKGROUNDS.map((name) => colors[name] ?? token(name));
   const strong = readable(accent, [...backgrounds, colors['accent-soft']], toward, clear);
-  const hover = shifted(strong, kind === 'light' ? -0.04 : 0.04);
+  const step = kind === 'light' ? -0.04 : 0.04;
+  const hover = shifted(strong, step);
   // Theme tương phản cao cần đen thật, `#101010` không đủ 7:1 trên vài màu.
   const inks = highContrast ? ['#ffffff', '#000000'] : ['#ffffff', token('on-accent'), '#101010'];
   const onAccent = clearest(strong, inks);
@@ -52,8 +53,13 @@ export function colorsFor({ accent, tint }: Look, theme: Theme, isMoreContrast =
     'on-accent': onAccent,
     'accent-fill': strong,
     'accent-fill-hover': hover,
+    'accent-fill-active': shifted(strong, step * 2),
     'on-accent-fill': onAccent,
+    highlight: strong,
+    'on-highlight': onAccent,
   });
+  // Ở theme Cam, chấm chưa lưu giữ màu cam của app; theme khác lấy màu nhấn làm chấm.
+  if (base.unsaved === base.accent) colors.unsaved = strong;
 
   for (const [name, color] of Object.entries(base)) {
     if (!isInk(name)) continue;

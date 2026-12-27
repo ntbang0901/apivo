@@ -38,9 +38,12 @@
   color: var(--on-accent-fill);
 }
 
-.primary:hover:not(:disabled),
-.primary:active:not(:disabled) {
+.primary:hover:not(:disabled) {
   background: var(--accent-fill-hover);
+}
+
+.primary:active:not(:disabled) {
+  background: var(--accent-fill-active);
 }
 
 .ghost {
@@ -50,13 +53,13 @@
 
 .danger {
   border-color: transparent;
-  background: var(--error);
-  color: var(--surface);
+  background: var(--danger-fill);
+  color: var(--on-danger-fill);
 }
 
 .danger:hover:not(:disabled),
 .danger:active:not(:disabled) {
-  background: var(--error);
+  background: var(--danger-fill);
   filter: brightness(0.94);
 }
 

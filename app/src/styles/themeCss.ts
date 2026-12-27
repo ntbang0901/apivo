@@ -21,6 +21,9 @@ export const THEME_VARIABLES = [
     (name) => `syntax-${name}`,
   ),
   ...['shadow-1', 'shadow-2', 'shadow-3', 'scrim', 'stamp-red', 'stamp-blue'],
+  // Nền theo trạng thái: đang rê, đang chọn, đang bấm.
+  ...['hover', 'selected', 'selected-hover', 'button', 'button-hover', 'accent-fill-active'],
+  ...['highlight', 'on-highlight', 'danger-fill', 'on-danger-fill', 'unsaved', 'ok-dot'],
 ];
 
 interface Source {

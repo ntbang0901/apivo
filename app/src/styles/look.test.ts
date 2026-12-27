@@ -47,6 +47,8 @@ describe.each(THEMES.map((one) => [one.id, one] as const))(
           ['on-accent', 'accent-hover'],
           ['on-accent-fill', 'accent-fill'],
           ['on-accent-fill', 'accent-fill-hover'],
+          ['on-accent-fill', 'accent-fill-active'],
+          ['on-highlight', 'highlight'],
         ] as const) {
           expect(worst(all, ink, [back]), `${accent} ${back}`).toBeGreaterThanOrEqual(clear);
         }
@@ -74,12 +76,19 @@ describe.each(THEMES.map((one) => [one.id, one] as const))(
   },
 );
 
-it('nút Gửi mang màu của workspace chứ không còn màu cam', () => {
+it('nút Gửi mang màu của workspace chứ không giữ màu của theme', () => {
   for (const worn of THEMES) {
     const colors = colorsFor({ accent: '#1f74d1', tint: 'none' }, worn);
     expect(colors['accent-fill'], worn.id).toBe(colors.accent);
     expect(colors['accent-fill'], worn.id).not.toBe(worn.colors['accent-fill']);
   }
+});
+
+it('chấm chưa lưu màu cam giữ nguyên trong workspace có màu, chấm theo màu nhấn thì đổi theo', () => {
+  const look = { accent: '#1f74d1', tint: 'none' as const };
+  expect(colorsFor(look, theme('cam-toi')).unsaved).toBeUndefined();
+  const colors = colorsFor(look, theme('dracula'));
+  expect(colors.unsaved).toBe(colors.accent);
 });
 
 it('màu đủ rõ thì giữ đúng màu người dùng chọn, màu quá nhạt thì đậm lên', () => {

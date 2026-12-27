@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contrast } from './color';
+import { contrast, toLch } from './color';
 import { THEME_VARIABLES, themeCss } from './themeCss';
 import { THEMES, type Theme, themeById } from './themes';
 
@@ -44,6 +44,23 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
     const fills = ['accent-fill', 'accent-fill-hover'];
     expect(weak(colors, ['on-accent-fill'], fills, clear)).toEqual([]);
     expect(weak(colors, ['surface'], ['error', 'warn'], clear)).toEqual([]);
+  });
+
+  it('chữ đọc được trên nền rê, nền đang chọn, nút phụ, nút đang bấm và nút xóa', () => {
+    expect(weak(colors, ['text', 'text-2', 'text-3', ...methods], ['hover'], clear)).toEqual([]);
+    expect(weak(colors, ['text', 'text-2', ...methods], ['selected'], clear)).toEqual([]);
+    const pressed = ['selected-hover', 'button', 'button-hover'];
+    expect(weak(colors, ['text'], pressed, clear)).toEqual([]);
+    expect(weak(colors, ['on-accent-fill'], ['accent-fill-active'], clear)).toEqual([]);
+    expect(weak(colors, ['on-danger-fill'], ['danger-fill'], clear)).toEqual([]);
+  });
+
+  it('chấm báo trạng thái và viền nhấn thấy rõ trên mọi nền', () => {
+    const rows = [...SURFACES, 'hover', 'selected', 'selected-hover'];
+    expect(weak(colors, ['unsaved', 'ok-dot'], rows, 3)).toEqual([]);
+    const marked = ['bg', 'surface', 'surface-2', 'hover', 'on-highlight'];
+    expect(weak(colors, ['highlight'], marked, 3)).toEqual([]);
+    expect(weak(colors, ['focus'], ['hover', 'selected', 'accent-soft'], 3)).toEqual([]);
   });
 
   it('vòng sáng khi nhận phím thấy rõ trên mọi nền', () => {
@@ -109,6 +126,14 @@ it('bảng màu công khai đi kèm nguyên văn giấy phép và dòng bản qu
     if (theme.copyright) expect(licenses).toContain(theme.copyright);
   }
   expect(licenses.match(/The above copyright notice and this permission notice/g)).toHaveLength(3);
+});
+
+it('hai theme Cam có nút chính màu xanh, còn chấm chưa lưu vẫn màu cam', () => {
+  for (const id of ['cam-sang', 'cam-toi']) {
+    const { colors } = themeById(id) as Theme;
+    expect(colors['accent-fill'], id).toBe('#2f67cc');
+    expect(toLch(colors.unsaved ?? '').hue, id).toBeCloseTo(toLch('#ff6c37').hue, 0);
+  }
 });
 
 it('màu xanh cũ của app không còn ở đâu trong giao diện', () => {

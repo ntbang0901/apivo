@@ -61,12 +61,24 @@
     "shadow-3": "0 18px 50px rgb(60 50 20 / 24%), 0 2px 8px rgb(60 50 20 / 12%)",
     "scrim": "rgb(28 26 25 / 36%)",
     "stamp-red": "#dc322f",
-    "stamp-blue": "#268bd2"
+    "stamp-blue": "#268bd2",
+    "hover": "#e6dfca",
+    "selected": "#cfe1f2",
+    "selected-hover": "#c4d8eb",
+    "button": "#e6dfca",
+    "button-hover": "#b9b39f",
+    "accent-fill-active": "#004b7a",
+    "highlight": "#0066a4",
+    "on-highlight": "#ffffff",
+    "danger-fill": "#c50b2d",
+    "on-danger-fill": "#ffffff",
+    "unsaved": "#0066a4",
+    "ok-dot": "#5b6900"
   },
   "moreContrast": {
     "border": "#908a76",
     "border-strong": "#6e6856",
-    "text-2": "#28424a",
-    "text-3": "#354a51"
+    "text-2": "#274149",
+    "text-3": "#344950"
   }
 }
