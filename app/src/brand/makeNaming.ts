@@ -4,7 +4,7 @@
  *
  *     node src/brand/makeNaming.ts
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { GLYPHS } from './glyphs.ts';
 import { INSET, LETTER_SCALE, ROUNDING, SHRINK, STAGE_TILE, STROKE } from './shape.ts';
 
@@ -138,10 +138,9 @@ export function buildShapes(mark: string = STROKE) {
 }
 
 if (process.argv[1]?.endsWith('makeNaming.ts')) {
-  const lists = Object.entries(buildShapes()).map(([name, list]) => `  ${name}: [${list}],\n`);
-  writeFileSync(
-    new URL('./namingShapes.ts', import.meta.url),
-    '// Do `makeNaming.ts` ghi ra, đừng sửa tay. Chữ từ JetBrains Mono Bold (SIL OFL 1.1), xem `glyphs.ts`.\n' +
-      `export const SHAPES = {\n${lists.join('')}};\n`,
-  );
+  const file = new URL('./namingShapes.ts', import.meta.url);
+  // Dòng đầu là chú thích ghi nguồn của file, giữ nguyên.
+  const [header] = readFileSync(file, 'utf8').split('\n', 1);
+  const lists = Object.entries(buildShapes()).map(([name, list]) => `  ${name}: [${list}],`);
+  writeFileSync(file, [header, 'export const SHAPES = {', ...lists, '};', ''].join('\n'));
 }
