@@ -107,6 +107,22 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await expect(headers).toHaveAttribute('aria-selected', 'true');
 });
 
+test('khung bị thu lại lúc đang nhận thì vẫn đi theo sự kiện mới nhất', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await sendNew(page, `${server.url}/su-kien`);
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Khung phải' }).click();
+  await expect(events(page)).toContainText('tin số 10');
+  await page.setViewportSize({ width: 880, height: 640 });
+  await expect(events(page)).toContainText('tin số 19');
+  const fromEnd = () =>
+    events(page).evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight);
+  await expect.poll(fromEnd).toBeLessThan(30);
+});
+
 test('tải lại trang hay đóng tab trước khi có header thì không để kết nối chạy mãi', async ({
   openApp,
   server,
