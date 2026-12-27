@@ -76,13 +76,27 @@ export function headerNameFlaw(name: string): Flaw | null {
   );
 }
 
+/** Ngoài khoảng này thì mỗi server đọc một kiểu, ví dụ chữ tiếng Việt có dấu chồng. */
+const UNREADABLE = /[^\t\x20-\x7e\x80-\xff]/u;
+
 export function headerValueFlaw(value: string): Flaw | null {
   const refused = find(value, /[\r\n\0]/);
-  if (!refused) return hiddenFlaw(value);
+  if (!refused) return hiddenFlaw(value) ?? unreadable(value);
   return flawAt(
     refused,
     (values) => t('Giá trị header có {what} ở vị trí {at} nên không gửi được.', values),
     cleaned(value),
+  );
+}
+
+function unreadable(value: string): Flaw | null {
+  const found = find(value, UNREADABLE);
+  if (!found) return null;
+  return flawAt(
+    found,
+    (values) =>
+      t('Giá trị header có {what} ở vị trí {at}, nhiều server không đọc được chữ này.', values),
+    null,
   );
 }
 

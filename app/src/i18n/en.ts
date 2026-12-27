@@ -180,6 +180,8 @@ export const en: Dictionary = {
     "A header name can't contain {what}, at position {at}.",
   'Giá trị header có {what} ở vị trí {at} nên không gửi được.':
     "The header value has {what} at position {at}, so it can't be sent.",
+  'Giá trị header có {what} ở vị trí {at}, nhiều server không đọc được chữ này.':
+    'The header value has {what} at position {at}, which many servers cannot read.',
   'URL còn thiếu tên máy chủ ở vị trí {at}.': 'The URL is missing a host at position {at}.',
   'Hiện thêm {count} mục': 'Show {count} more',
   'Thu gọn': 'Show less',
