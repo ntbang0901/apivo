@@ -133,7 +133,7 @@ fn what_cannot_be_told_apart_or_found_is_said_and_a_url_still_works() {
 #[test]
 fn a_script_value_and_a_login_cookie_are_there_for_the_next_send() {
     let place = shop();
-    let script = "pm.environment.set('ma', pm.response.json().ma);";
+    let script = "pm.environment.set('ma', pm.response.json().ma + ' ' + pm.environment.name);";
     ok(
         &place,
         &[
@@ -151,7 +151,10 @@ fn a_script_value_and_a_login_cookie_are_there_for_the_next_send() {
     );
     ok(&place, &["send", "Đăng nhập", "-e", "Thử"]);
     ok(&place, &["send", "Xem", "-e", "Thử", "-H", "X-Ma: {{ma}}"]);
-    assert_eq!(last_header(&place, "X-Ma").as_deref(), Some("m-42"));
+    assert_eq!(
+        last_header(&place, "X-Ma").as_deref(),
+        Some("m-42 Th\u{1eed}")
+    );
     assert_eq!(
         last_header(&place, "Cookie").as_deref(),
         Some("phien=abc123")

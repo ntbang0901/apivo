@@ -61,10 +61,12 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
     .await?;
     let (collection, selection) = match &saved {
         Some(saved) => {
-            let id = saved.environment.id.clone();
             let typed = mem::take(&mut setup.environment);
             setup.environment = load::merge([saved.environment.clone(), typed]);
-            setup.environment.id = id;
+            // Gộp lấy tên của lớp sau, là các cờ vốn không có tên.
+            setup.environment.id.clone_from(&saved.environment.id);
+            let name = &saved.environment.name;
+            setup.environment.name = name.clone().or(setup.environment.name.take());
             let typed = mem::take(&mut setup.globals);
             setup.globals = load::merge([saved.globals.clone(), typed]);
             let collection = saved.collection(&args, io::stdin().lock())?;
