@@ -28,6 +28,11 @@ struct Known {
 #[derive(Default)]
 pub(crate) struct Refs(Vec<Known>);
 
+/// `short` là tám ký tự đầu của `id`. Ngắn hơn thế thì tên nào có dấu `#` cũng có thể trùng.
+fn is_short(id: &str, short: &str) -> bool {
+    id == short || (short.len() == 8 && id.starts_with(short))
+}
+
 impl Refs {
     pub fn read(files: &Workspace) -> Self {
         let mut all = Self::default();
@@ -62,15 +67,11 @@ impl Refs {
         })
     }
 
-    /// Request theo ID, `Tên #a1b2c3d4` hay đường dẫn tên, kèm ví dụ khi `reference` chỉ tới ví dụ.
+    /// Request theo ID, `Tên #a1b2c3d4` hay đường dẫn tên. Thêm `/tên ví dụ` là chỉ tới ví dụ của nó; ví
+    /// dụ cũng gọi được thẳng bằng ID hay `Tên #a1b2c3d4`.
     fn find(&self, reference: &str) -> Result<(&str, &RequestDoc, Option<&ExampleDoc>), String> {
-        // Ngắn hơn thế thì tên nào cũng có thể trùng phần đầu của một ID.
-        let short = reference.rsplit_once(" #").filter(|(_, id)| id.len() == 8);
         for (known, request) in self.requests() {
-            let is_it = known.id == reference
-                || known.path == reference
-                || short.is_some_and(|(name, id)| known.id.starts_with(id) && request.name == name);
-            if is_it {
+            if known.id == reference || known.path == reference {
                 return Ok((&known.id, request, None));
             }
         }
@@ -78,15 +79,36 @@ impl Refs {
             let under = reference
                 .strip_prefix(&known.path)
                 .and_then(|rest| rest.strip_prefix('/'));
-            let found = request.examples.iter().find(|example| {
-                example.id == reference
-                    || under == Some(example.name.as_str())
-                    || short.is_some_and(|(name, id)| {
-                        example.id.starts_with(id) && example.name == name
-                    })
-            });
+            let mut examples = request.examples.iter();
+            let found =
+                examples.find(|one| one.id == reference || under == Some(one.name.as_str()));
             if let Some(example) = found {
                 return Ok((&known.id, request, Some(example)));
+            }
+        }
+        // Tên đứng trước chỉ để người đọc: đổi tên rồi thì ID vẫn đúng.
+        for (at, _) in reference.match_indices(" #") {
+            let rest = &reference[at + 2..];
+            let (id, example) = match rest.split_once('/') {
+                Some((id, example)) => (id, Some(example)),
+                None => (rest, None),
+            };
+            let mut requests = self.requests();
+            if let Some((known, request)) = requests.find(|(known, _)| is_short(&known.id, id)) {
+                let Some(name) = example else {
+                    return Ok((&known.id, request, None));
+                };
+                let found = request.examples.iter().find(|one| one.name == name);
+                let found = found.ok_or_else(|| {
+                    format!("request \"{}\" không có ví dụ \"{name}\"", request.name)
+                })?;
+                return Ok((&known.id, request, Some(found)));
+            }
+            for (known, request) in self.requests().filter(|_| example.is_none()) {
+                let mut examples = request.examples.iter();
+                if let Some(found) = examples.find(|one| is_short(&one.id, id)) {
+                    return Ok((&known.id, request, Some(found)));
+                }
             }
         }
         Err(format!(

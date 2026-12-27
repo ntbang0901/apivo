@@ -453,12 +453,19 @@ async fn match_request_follows_each_rule() {
 async fn a_saved_example_is_sent_and_a_wrong_name_fails() {
     let mut ok = example("ok", 201, "{\"id\":\"{{$body 'id'}}\"}");
     ok.response.headers = vec![Field::new("X-A", "1"), Field::new("X-B", "2")];
-    let requests = vec![request("POST", "/d", vec![ok, example("het", 409, "hết")])];
+    let mut third = example("thu-ba-va-id-dai", 418, "");
+    third.name = "ca #2/3".into();
+    let saved = vec![ok, example("het", 409, "hết"), third];
+    let requests = vec![request("POST", "/d", saved)];
     let code = "module.exports = (req, res) => {
       res.setHeader('X-B', 'code');
-      pm.mock.sendExample(req.headers['x-ref'], res);
+      const ref = req.headers['x-ref'];
+      pm.mock.sendExample(ref.startsWith('%') ? decodeURIComponent(ref) : ref, res);
     };";
-    let (live, heard) = start(coded(requests, code).plan(), PortChoice::Any).await;
+    let shop = coded(requests, code);
+    let root = shop.workspace.get(&shop.collection).unwrap();
+    let request_id = root.children[0].clone();
+    let (live, heard) = start(shop.plan(), PortChoice::Any).await;
     let port = live.port();
     let named = send(
         port,
@@ -476,6 +483,21 @@ async fn a_saved_example_is_sent_and_a_wrong_name_fails() {
     assert!(lower.contains("x-a: 1") && lower.contains("x-b: code") && !lower.contains("x-b: 2"));
     let by_id = send(port, "POST /d", &[("x-ref", "het")], "").await;
     assert_eq!(status(&by_id), "409", "{by_id}");
+    // Dạng mà nút "Chèn" viết ra. Đổi tên request sau đó vẫn đúng, và tên có dấu # hay / cũng được.
+    let id: String = request_id.chars().take(8).collect();
+    for (name, wanted) in [
+        (format!("POST /d #{id}/ok"), "201"),
+        (format!("POST /d #{id}/het"), "409"),
+        (format!("tên cũ #{id}/het"), "409"),
+        (format!("tên cũ #2 #{id}/ca #2/3"), "418"),
+        (format!("tên cũ #{id}/không có"), "500"),
+        (format!("tên cũ #{id}"), "500"),
+        ("ca #2/3 #thu-ba-v".to_owned(), "418"),
+    ] {
+        let encoded: String = name.bytes().map(|one| format!("%{one:02X}")).collect();
+        let answer = send(port, "POST /d", &[("x-ref", &encoded)], "").await;
+        assert_eq!(status(&answer), wanted, "{name}: {answer}");
+    }
     let wrong = send(port, "POST /d", &[("x-ref", "Cửa hàng/không có")], "").await;
     assert_eq!(status(&wrong), "500", "{wrong}");
     assert!(
