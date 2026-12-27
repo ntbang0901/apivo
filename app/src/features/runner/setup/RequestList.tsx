@@ -194,15 +194,7 @@ export function RequestList({ tab }: { tab: string }) {
           )}
         </List>
       ) : (
-        <EmptyState
-          title={
-            candidates.length ? t('Không request nào mang nhãn đã chọn') : t('Chưa có request nào')
-          }
-        >
-          {candidates.length
-            ? t('Bỏ bớt nhãn trong ô Nhãn ở trên.')
-            : t('Thêm request vào collection rồi quay lại đây.')}
-        </EmptyState>
+        <Nothing tagged={candidates.length > 0} passed={others.length > 0} />
       )}
       {others.map(([kind, skipped]) => (
         <p key={kind} className={styles.passed}>
@@ -213,6 +205,29 @@ export function RequestList({ tab }: { tab: string }) {
         </p>
       ))}
     </section>
+  );
+}
+
+/** Vì sao danh sách trống. Chỉ có request loại khác thì không được nói là chưa có gì. */
+function Nothing({ tagged, passed }: { tagged: boolean; passed: boolean }) {
+  if (tagged) {
+    return (
+      <EmptyState title={t('Không request nào mang nhãn đã chọn')}>
+        {t('Bỏ bớt nhãn trong ô Nhãn ở trên.')}
+      </EmptyState>
+    );
+  }
+  if (passed) {
+    return (
+      <EmptyState title={t('Chưa có gì chạy được ở đây')}>
+        {t('Chạy cả bộ mới chạy được request HTTP. Loại khác thì mở ra rồi gọi từng cái.')}
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState title={t('Chưa có request nào')}>
+      {t('Thêm request vào collection rồi quay lại đây.')}
+    </EmptyState>
   );
 }
 

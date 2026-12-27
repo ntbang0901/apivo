@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
+import { blankGrpc } from '../../src/features/grpc/blank';
 import { blankCollection, blankEnvironment, blankField, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 import { chooseMethod, code, methodBox, openSaved, pickPath, tab } from './grpcPage';
@@ -163,6 +164,10 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
   await page.getByRole('button', { name: 'Kết thúc gửi' }).click();
   await code(page, '0 OK');
   await shows(page, 'Server đóng: 0 OK');
+  // Dòng nói việc của kết nối không phải tin, nên không ghi cỡ.
+  await expect(messages(page).getByRole('option', { name: /Server đóng/ })).not.toContainText(
+    /\d B$/,
+  );
   await tab(page, /^Trailers/).click();
   await shows(page, 'x-cost');
 
@@ -322,6 +327,20 @@ test('trước khi gọi: hỏi câu hỏi nằm trong tin, rồi xác nhận �
   await expect(page.getByRole('menuitem', { name: 'Lưu vào biến…' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /kiểm tra|Chép biến lấy/ })).toHaveCount(0);
   server.stop();
+});
+
+test('collection chỉ có request gRPC thì trang chạy không nói là trống', async ({
+  openApp,
+  workspace,
+}) => {
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Chỉ gRPC') });
+  await workspace.add(blankGrpc({ name: 'Đặt đơn', url: 'localhost:1' }), { parent });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Chỉ gRPC/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
+  await shows(page, 'Bỏ qua 1 mục Request gRPC, chưa chạy được cả bộ.');
+  await shows(page, 'Chưa có gì chạy được ở đây');
+  await expect(page.getByText('Chưa có request nào')).toHaveCount(0);
 });
 
 const VALUE = 'khoa-ket-grpc/rat+bi mat=2026';
