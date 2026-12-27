@@ -206,10 +206,14 @@ impl Finder<'_> {
             return;
         };
         for (name, value) in &auth.params {
+            // `key` của API key là tên header hay tham số, không phải khóa.
+            let is_label = auth.kind == "apikey" && name == "key";
             let mut has_typed = false;
-            each_secret(&auth.kind, name, value, &mut |text| {
-                has_typed |= !text.is_empty();
-            });
+            if !is_label {
+                each_secret(&auth.kind, name, value, &mut |text| {
+                    has_typed |= !text.is_empty();
+                });
+            }
             let known = matches!(value, Value::String(text) if self.known.text(text) != *text);
             if has_typed || known {
                 let pointer = format!("/auth/{}", escape(name));

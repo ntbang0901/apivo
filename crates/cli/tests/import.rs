@@ -208,6 +208,41 @@ fn a_token_written_into_a_command_is_pointed_out_and_strict_fails_it() {
 }
 
 #[test]
+fn the_header_name_of_an_api_key_is_not_called_a_token() {
+    let place = Place::new();
+    space::workspace(&place);
+    let collection = |value: &str| {
+        json!({
+            "info": {
+                "name": "Khóa",
+                "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+            },
+            "auth": {"type": "apikey", "apikey": [
+                {"key": "key", "value": "X-API-Key"},
+                {"key": "value", "value": value},
+                {"key": "in", "value": "header"}
+            ]},
+            "item": [{"name": "Xem", "request": {"method": "GET", "url": "https://api.test/me"}}]
+        })
+    };
+    place.file("khoa.json", collection("{{khoa}}"));
+    let ran = kept(&place, &["import", "../khoa.json", "--json"], "").exits(0);
+    assert_eq!(ran.json()["plainSecrets"], json!([]));
+
+    // Khóa thật viết thẳng thì vẫn bị chỉ ra, và chỉ đúng ô giá trị.
+    place.file("khoa.json", collection(&token()));
+    let ran = kept(
+        &place,
+        &["import", "../khoa.json", "--replace", "--json"],
+        "",
+    )
+    .exits(0);
+    let plain = ran.json()["plainSecrets"].clone();
+    assert_eq!(plain.as_array().unwrap().len(), 1, "{plain}");
+    assert_eq!(plain[0]["pointer"], "/auth/value");
+}
+
+#[test]
 fn test_plans_of_jmeter_and_projects_of_soapui_are_imported_without_their_passwords() {
     for (file, format) in [
         ("jmeter/kho.jmx", "jmeter"),
