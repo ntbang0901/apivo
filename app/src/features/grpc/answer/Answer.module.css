@@ -30,6 +30,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Chấm ngăn giữa các số, đi cùng số đứng sau nó để ẩn cùng nhau. */
+.number::before {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  vertical-align: middle;
+  content: '';
+}
+
 .explain {
   max-width: 360px;
   margin: 0 0 4px;

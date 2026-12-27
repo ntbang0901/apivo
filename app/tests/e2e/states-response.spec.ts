@@ -195,6 +195,16 @@ for (const theme of THEMES) {
 
     await check(page, 'mục không chọn', headers, { rest: '', hover: HOVER, press: SELECTED });
 
+    // Bấm chuột vào chữ thì không có vòng, đi phím tới thì có.
+    await body.click();
+    const text = pane.getByRole('region', { name: 'Body của response' });
+    const ring = () => text.evaluate((element) => getComputedStyle(element).boxShadow);
+    await text.locator('.cm-line').first().click();
+    expect.soft(await ring(), 'bấm chuột vào chữ').toBe('none');
+    await text.locator('.cm-content').blur();
+    await text.locator('.cm-content').focus();
+    expect.soft(await ring(), 'phím tới chữ').not.toBe('none');
+
     await status.click();
     const value = page.getByRole('dialog', { name: 'Mã trạng thái' }).getByRole('button').first();
     await value.hover();

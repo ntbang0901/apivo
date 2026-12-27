@@ -140,7 +140,21 @@ export function TextPane(props: Props) {
     };
   }, [name]);
 
-  return <section ref={box} aria-label={label} className={styles.pane} style={look} />;
+  return (
+    <section
+      ref={box}
+      aria-label={label}
+      className={styles.pane}
+      style={look}
+      // Vòng quanh khung chỉ để cho người đi bằng phím biết mình đang ở đây.
+      onPointerDown={({ currentTarget }) => {
+        currentTarget.dataset.pointed = '';
+      }}
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (!currentTarget.contains(relatedTarget)) delete currentTarget.dataset.pointed;
+      }}
+    />
+  );
 }
 
 function listeners(latest: { current: Props }) {
