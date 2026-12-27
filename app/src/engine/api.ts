@@ -3078,9 +3078,17 @@ export type QuestionView = { id: string, item: string, kind: string, name: strin
  */
 fields: Array<string>, 
 /**
- * Người sửa bản kia. Trống khi không biết.
+ * Người ở phía bên kia chỗ đụng. Trống khi không biết.
  */
 by: string, 
+/**
+ * Ai viết bản đang dùng và ai viết bản kia, theo những gì máy này biết.
+ */
+currentBy: Who, otherBy: Who, 
+/**
+ * Lúc file của bản đang dùng được ghi lần cuối ở máy này, mili giây.
+ */
+currentAt: number | null, 
 /**
  * Lúc máy này nghe tới chỗ đụng.
  */
@@ -5776,6 +5784,8 @@ messages: Array<SavedMessage>,
  * `timeoutMs` là hạn cho lúc bắt tay.
  */
 settings: SendSettings, connection: SocketConnection, };
+
+export type Who = { "who": "you" } | { "who": "person", name: string, } | { "who": "had" } | { "who": "unknown" };
 
 export type WorkspaceAt = { 
 /**

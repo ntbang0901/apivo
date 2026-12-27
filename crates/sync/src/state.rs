@@ -99,8 +99,15 @@ pub struct Asking {
     pub unsent: bool,
     /// Server không nhận vì người này không được sửa phần tử đó. Chỉ có ở máy này.
     pub own: bool,
-    /// Người sửa bản kia. Trống khi không biết.
+    /// Người ở phía bên kia chỗ đụng. Trống khi không biết.
     pub by: String,
+    /// `by` viết `question.theirs`: máy này là bên ghép, nên `question.mine` là chữ người dùng ở đây.
+    /// Không thì `by` là người ghép và viết `question.mine`.
+    #[serde(default)]
+    pub by_theirs: bool,
+    /// Máy này từng giữ `question.theirs` trước khi nghe tới câu hỏi do máy khác gửi.
+    #[serde(default)]
+    pub had: bool,
     /// Lúc máy này nghe tới câu hỏi, mili giây.
     pub at: i64,
 }

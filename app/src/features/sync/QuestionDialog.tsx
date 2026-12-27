@@ -33,8 +33,23 @@ const DONE: Record<AnswerWith, () => string> = {
   both: () => t('Đã giữ cả hai bản'),
 };
 
-const theirSide = ({ by, at }: QuestionView) =>
-  [by ? t('Bản của {name}', { name: by }) : t('Bản kia'), formatAgo(at)].join(' · ');
+function ownerOf(who: QuestionView['currentBy']): string | null {
+  if (who.who === 'you') return t('của bạn');
+  return who.who === 'person' ? t('của {name}', { name: who.name }) : null;
+}
+
+const mySide = ({ currentBy, currentAt }: QuestionView) =>
+  [t('Bản đang dùng'), ownerOf(currentBy), currentAt === null ? null : formatAgo(currentAt)]
+    .filter(Boolean)
+    .join(' · ');
+
+function otherName(who: QuestionView['otherBy']): string {
+  if (who.who === 'you') return t('Bản của bạn');
+  if (who.who === 'person') return t('Bản của {name}', { name: who.name });
+  return who.who === 'had' ? t('Bản máy này từng có') : t('Bản kia');
+}
+
+const theirSide = ({ otherBy, at }: QuestionView) => `${otherName(otherBy)} · ${formatAgo(at)}`;
 
 /** Đọc lại mỗi khi số chỗ cần chọn đổi, ví dụ máy khác vừa chọn xong. */
 function useQuestions(reveal: boolean) {
@@ -232,7 +247,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
             <div className={styles.compare}>
               {draft === null ? (
                 <CompareView
-                  left={{ title: t('Bản đang dùng'), text: question.current }}
+                  left={{ title: mySide(question), text: question.current }}
                   right={{ title: theirSide(question), text: question.other }}
                 />
               ) : (

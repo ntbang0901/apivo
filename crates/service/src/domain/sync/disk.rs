@@ -2,7 +2,9 @@
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
+    fs,
     path::PathBuf,
+    time::UNIX_EPOCH,
 };
 
 use s1post_local::SyncRow;
@@ -62,6 +64,14 @@ impl<'a> AppDisk<'a> {
         let (thrown, error) = trash::throw(self.files, &[own], &folder);
         trash::remember(self.ctx, &thrown).map_err(trouble)?;
         error.map_or(Ok(()), |error| Err(store_trouble(error)))
+    }
+
+    /// Lúc file của phần tử được ghi lần cuối, mili giây.
+    pub fn changed_at(&self, id: &str) -> Option<i64> {
+        let entry = self.files.get(self.memory.tracked.store_id(id)).ok()?;
+        let written = fs::metadata(&entry.path).ok()?.modified().ok()?;
+        let since = written.duration_since(UNIX_EPOCH).ok()?;
+        i64::try_from(since.as_millis()).ok()
     }
 
     fn workspace(&self) -> Result<String, Trouble> {

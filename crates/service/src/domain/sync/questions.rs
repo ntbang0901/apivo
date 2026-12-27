@@ -14,7 +14,12 @@ use super::{
     state::publish,
     view::{current, linked},
 };
-use crate::{ApiError, ctx::Ctx, domain::compare::cover_value, route::Route};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::{compare::cover_value, remote::CLIENT},
+    route::Route,
+};
 
 /// Số lần chọn còn hoàn tác được.
 const UNDOS: usize = 20;
@@ -43,7 +48,57 @@ struct Shown {
     reveal: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "who", rename_all = "camelCase")]
+enum Who {
+    You,
+    Person { name: String },
+    /// Máy này từng giữ bản đó, ai viết thì không biết.
+    Had,
+    Unknown,
+}
+
+/// Một trong hai bản của câu hỏi.
+#[derive(Clone, Copy, PartialEq)]
+enum Side {
+    Mine,
+    Theirs,
+}
+
+fn has(content: &Content, question: &Question, side: Side) -> bool {
+    let version = match side {
+        Side::Mine => &question.mine,
+        Side::Theirs => &question.theirs,
+    };
+    question
+        .fields
+        .iter()
+        .all(|field| content.get(field) == version.get(field))
+}
+
+fn writer(asking: &Asking, side: Side) -> Who {
+    let named = if asking.by_theirs {
+        Side::Theirs
+    } else {
+        Side::Mine
+    };
+    if side == named {
+        if asking.by.is_empty() {
+            return Who::Unknown;
+        }
+        return Who::Person {
+            name: asking.by.clone(),
+        };
+    }
+    match (asking.by_theirs, asking.had) {
+        (true, _) => Who::You,
+        (false, true) => Who::Had,
+        (false, false) => Who::Unknown,
+    }
+}
+
 #[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 struct QuestionView {
     id: String,
     item: String,
@@ -51,8 +106,14 @@ struct QuestionView {
     name: String,
     /// Những phần hai bên sửa khác nhau.
     fields: Vec<String>,
-    /// Người sửa bản kia. Trống khi không biết.
+    /// Người ở phía bên kia chỗ đụng. Trống khi không biết.
     by: String,
+    /// Ai viết bản đang dùng và ai viết bản kia, theo những gì máy này biết.
+    current_by: Who,
+    other_by: Who,
+    /// Lúc file của bản đang dùng được ghi lần cuối ở máy này, mili giây.
+    #[ts(type = "number | null")]
+    current_at: Option<i64>,
     /// Lúc máy này nghe tới chỗ đụng.
     #[ts(type = "number")]
     at: i64,
@@ -64,18 +125,20 @@ struct QuestionView {
     hidden: bool,
 }
 
+/// Bên của câu hỏi khác với bản đang dùng.
+fn other_side(current: &Content, question: &Question) -> Side {
+    if has(current, question, Side::Theirs) && !has(current, question, Side::Mine) {
+        Side::Mine
+    } else {
+        Side::Theirs
+    }
+}
+
 /// Bản kia: những phần đụng nhau lấy từ bên khác với bản đang dùng.
 fn other_of(current: &Content, question: &Question) -> Content {
-    let is_in = |side: &Content| {
-        question
-            .fields
-            .iter()
-            .all(|field| current.get(field) == side.get(field))
-    };
-    let pick = if is_in(&question.theirs) && !is_in(&question.mine) {
-        &question.mine
-    } else {
-        &question.theirs
+    let pick = match other_side(current, question) {
+        Side::Mine => &question.mine,
+        Side::Theirs => &question.theirs,
     };
     if question.fields.iter().any(|field| field == "kind") {
         return pick.clone();
@@ -130,7 +193,15 @@ async fn questions(ctx: Ctx, params: Shown) -> Result<Vec<QuestionView>, ApiErro
                     (covered(&node.content), covered(&other))
                 };
                 let yaml = |content: &Content| content_yaml(content).map_err(failed);
+                let side = other_side(&node.content, question);
+                let current_by = [Side::Mine, Side::Theirs]
+                    .into_iter()
+                    .find(|side| has(&node.content, question, *side))
+                    .map_or(Who::Unknown, |side| writer(asking, side));
                 list.push(QuestionView {
+                    current_by,
+                    other_by: writer(asking, side),
+                    current_at: disk.changed_at(&question.item),
                     id: question.id.clone(),
                     item: question.item.clone(),
                     kind: node.kind.clone(),
@@ -195,7 +266,7 @@ fn copyable(kind: &str) -> bool {
     matches!(kind, "request" | "websocket" | "environment")
 }
 
-/// Phần tử chứa bản kia, đứng ngay sau bản đang dùng.
+/// Phần tử chứa bản kia, đứng ngay sau bản đang dùng. `by` trống khi không biết ai viết nó.
 fn beside(node: &Node, other: Content, by: &str) -> Node {
     let mut content = other;
     let name = name_of(&content);
@@ -217,6 +288,8 @@ fn beside(node: &Node, other: Content, by: &str) -> Node {
 
 async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
     let (space, session) = linked(&ctx)?;
+    // Tên bản chép nằm trong file chung, nên "bạn" phải thành tên đăng nhập của người bấm.
+    let me = signed_in_name(&ctx, &space.id)?;
     let Answering {
         question,
         take,
@@ -251,8 +324,13 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
                         "chỉ giữ được cả hai bản với request và environment".into(),
                     ));
                 }
+                let by = match writer(&asking, other_side(&node.content, &asking.question)) {
+                    Who::Person { name } => name,
+                    Who::You => me,
+                    Who::Had | Who::Unknown => String::new(),
+                };
                 let id = new_id();
-                disk.put(&id, &beside(node, other, &asking.by))?;
+                disk.put(&id, &beside(node, other, &by))?;
                 added = Some(id);
             }
             if let Some(content) = chosen.filter(|content| *content != node.content) {
@@ -283,6 +361,15 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
     session.wake.notify_one();
     publish(&ctx.app, &space, &session);
     Ok(answered)
+}
+
+fn signed_in_name(ctx: &Ctx, workspace: &str) -> Result<String, ApiError> {
+    let link = ctx.db().sync_link(workspace)?;
+    let sessions = ctx.db().sessions(CLIENT)?;
+    let found = sessions
+        .into_iter()
+        .find(|one| link.as_ref().is_some_and(|link| link.remote == one.remote));
+    Ok(found.map(|one| one.name).unwrap_or_default())
 }
 
 fn remember(list: &mut VecDeque<Undo>, undo: Undo) {

@@ -116,7 +116,10 @@ const question = (id: string, name: string): QuestionView => ({
   name,
   fields: ['url'],
   by: 'Lan',
-  at: 0,
+  currentBy: { who: 'you' },
+  otherBy: { who: 'person', name: 'Lan' },
+  currentAt: Date.now() - 2 * 60_000,
+  at: Date.now() - 3 * 60_000,
   current: 'url: https://toi\n',
   other: 'url: https://lan\n',
   hidden: false,
@@ -151,3 +154,27 @@ it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và h
   await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
   await waitFor(() => expect(engine.paramsOf('sync.undoAnswer')).toEqual([{ undo: 'u-1' }]));
 });
+
+it.each([
+  [{ who: 'you' }, { who: 'person', name: 'Lan' }, 'Bản đang dùng · của bạn', 'Bản của Lan'],
+  [
+    { who: 'person', name: 'Lan' },
+    { who: 'had' },
+    'Bản đang dùng · của Lan',
+    'Bản máy này từng có',
+  ],
+  [{ who: 'unknown' }, { who: 'unknown' }, 'Bản đang dùng', 'Bản kia'],
+] as const)(
+  'mỗi cột nói đúng bản đó của ai và từ lúc nào: %o %o',
+  async (currentBy, otherBy, left, right) => {
+    const asked = { ...question('a', 'Đăng nhập'), currentBy, otherBy };
+    fakeEngine({ 'sync.questions': () => [asked] });
+    fillWorld([]);
+    useSync.setState({ state: state({ questions: 1 }) });
+    render(<DialogHost />);
+    void openQuestions();
+    expect(await screen.findByText(`${left} · 2 phút trước`)).toBeVisible();
+    expect(screen.getByText(`${right} · 3 phút trước`)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+  },
+);

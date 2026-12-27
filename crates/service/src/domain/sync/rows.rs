@@ -16,6 +16,10 @@ struct Body {
     mine: Content,
     theirs: Content,
     by: String,
+    #[serde(default)]
+    by_theirs: bool,
+    #[serde(default)]
+    had: bool,
     at: i64,
 }
 
@@ -126,6 +130,8 @@ pub(crate) fn state(rows: SyncRows) -> Result<(State, HashMap<PathBuf, String>),
                     unsent,
                     own,
                     by: body.by,
+                    by_theirs: body.by_theirs,
+                    had: body.had,
                     at: body.at,
                 };
                 state.questions.insert(id, asking);
@@ -234,6 +240,8 @@ pub(crate) fn changes(delta: &Delta) -> Result<Vec<SyncRow>, ApiError> {
                         mine: question.mine.clone(),
                         theirs: question.theirs.clone(),
                         by: asking.by.clone(),
+                        by_theirs: asking.by_theirs,
+                        had: asking.had,
                         at: asking.at,
                     })?,
                     seq: question.seq,

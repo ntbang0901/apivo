@@ -49,10 +49,12 @@ impl Engine {
         }
     }
 
+    /// `local` là cây ở máy trước khi ghi những gì vừa kéo về.
     fn take_questions(
         &mut self,
         questions: Vec<Question>,
         got: &BTreeMap<String, News>,
+        local: &Snapshot,
         open: &mut HashSet<String>,
     ) {
         for question in questions {
@@ -67,10 +69,17 @@ impl Engine {
             }
             let by = known.map_or_else(|| author(got, &question.item), |known| known.by.clone());
             let at = known.map_or(self.now, |known| known.at);
+            let by_theirs = known.is_some_and(|known| known.by_theirs);
+            let had = known.map_or_else(
+                || held_theirs(local, &question),
+                |known| known.had,
+            );
             let asking = Asking {
                 unsent: false,
                 own: false,
                 by,
+                by_theirs,
+                had,
                 at,
                 question,
             };
@@ -137,6 +146,8 @@ impl Engine {
                 unsent: true,
                 own: own.is_some_and(|asking| asking.own),
                 by: author(&got, &question.item),
+                by_theirs: true,
+                had: false,
                 at: self.now,
             };
             self.state.questions.insert(question.id.clone(), asking);
@@ -160,7 +171,7 @@ impl Engine {
         let mut open = HashSet::new();
         let mut late = questions;
         if !broken("hoi-sau") {
-            self.take_questions(std::mem::take(&mut late), &got, &mut open);
+            self.take_questions(std::mem::take(&mut late), &got, &now, &mut open);
         }
         if !self.state.applying.is_empty() || !plan.questions.is_empty() {
             self.commit(disk)?;
@@ -177,7 +188,7 @@ impl Engine {
         self.state.seen = self.state.seen.max(next);
         self.state.view = view;
         self.drop_hidden_questions(&got, &late, &open, full);
-        self.take_questions(late, &got, &mut open);
+        self.take_questions(late, &got, &now, &mut open);
         self.pack(disk, &plan, writes)
     }
 
@@ -347,6 +358,14 @@ fn size(content: &Content) -> usize {
 fn author(got: &BTreeMap<String, News>, id: &str) -> String {
     let item = got.get(id).and_then(|news| news.item.as_ref());
     item.map(|remote| remote.by.clone()).unwrap_or_default()
+}
+
+/// Cây ở máy đang mang đúng những phần mà bên bị ghép đã sửa.
+fn held_theirs(local: &Snapshot, question: &Question) -> bool {
+    local.get(&question.item).is_some_and(|node| {
+        let same = |field: &String| node.content.get(field) == question.theirs.get(field);
+        question.fields.iter().all(same)
+    })
 }
 
 fn side(tree: &Snapshot, id: &str) -> Option<(Content, s1post_wire::Place)> {

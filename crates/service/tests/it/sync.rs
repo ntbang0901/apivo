@@ -59,15 +59,33 @@ struct Second {
 }
 
 async fn pair(server: &TestServer) -> (Bench, Second, String) {
+    pair_with(server, &server.owner).await
+}
+
+/// Máy thứ hai đăng nhập bằng `other`.
+async fn pair_with(server: &TestServer, other: &Person) -> (Bench, Second, String) {
     let first = Bench::new().await;
     let id = sign_in(&first, server, &server.owner).await;
     shop(&first).await;
     let state = first.call("sync.connect", json!({ "server": id })).await;
     assert_eq!(state["phase"], "idle", "{state}");
     let shared = kho(&first, &id).await;
+    if other.account != server.owner.account {
+        let (account, place) = (other.account.clone(), shared.as_str().unwrap().to_owned());
+        server
+            .write(move |tx| {
+                tx.db.execute(
+                    "INSERT INTO role_grant (holder, scope, place, role, owner, at)
+                     VALUES (?1, 'workspace', ?2, 'editor', ?1, ?3)",
+                    rusqlite::params![account, place, tx.now],
+                )?;
+                Ok(())
+            })
+            .await;
+    }
 
     let mut bench = Bench::new().await;
-    let server_id = sign_in(&bench, server, &server.owner).await;
+    let server_id = sign_in(&bench, server, other).await;
     let path = bench.dir().join("tai-ve");
     bench
         .call(
@@ -314,6 +332,41 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     assert_eq!(copy["name"], "Một (bản của An)");
     assert_eq!(copy["url"], "https://an.test/4");
     assert_eq!(url(&an, &one).await, "https://binh.test/4");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn each_column_says_whose_version_it_is() {
+    let server = TestServer::start().await;
+    let linh = server.person("Linh", Some("editor")).await;
+    let (an, binh, _) = pair_with(&server, &linh).await;
+    let binh = binh.bench;
+    for bench in [&an, &binh] {
+        by_hand(bench).await;
+    }
+    let one = clash(&an, &binh, 1).await;
+    let person = |name: &str| json!({ "who": "person", "name": name });
+    let you = json!({ "who": "you" });
+
+    // Linh ghép sau nên bản đang dùng là của Linh, bản kia là của An.
+    let at_binh = asked(&binh).await;
+    assert_eq!(at_binh["currentBy"], you, "{at_binh}");
+    assert_eq!(at_binh["otherBy"], person("An"), "{at_binh}");
+    assert!(at_binh["currentAt"].as_i64().unwrap() > 0, "{at_binh}");
+
+    // Ở máy An thì bản đang dùng là của Linh. Bản kia chính là chữ máy này vừa có, không phải của Linh.
+    let at_an = asked(&an).await;
+    assert_eq!(at_an["currentBy"], person("Linh"), "{at_an}");
+    assert_eq!(at_an["otherBy"], json!({ "who": "had" }), "{at_an}");
+
+    let answered = an
+        .call(
+            "sync.answer",
+            json!({ "question": at_an["id"], "take": "both" }),
+        )
+        .await;
+    let added = answered["added"].as_str().unwrap();
+    assert_eq!(item(&an, added).await["doc"]["name"], "Một (bản kia)");
+    assert_eq!(item(&an, &one).await["doc"]["url"], "https://binh.test/1");
 }
 
 #[tokio::test(flavor = "multi_thread")]
