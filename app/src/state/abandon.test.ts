@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import type { WorkspaceInfo } from '@/engine/api';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TreeView, WorkspaceInfo } from '@/engine/api';
 import { fakeEngine } from '../../tests/engine';
 import { abandonOpening, openWorkspace, useSession } from './session';
 
@@ -34,6 +34,30 @@ beforeEach(() => {
 });
 
 describe('bỏ một lượt mở treo', () => {
+  it('đang đọc cây mà bỏ thì về màn chào, và đọc xong cũng không bị kéo lại', async () => {
+    let read: (tree: TreeView) => void = () => {};
+    engine = fakeEngine({
+      'workspace.open': () => info('kho'),
+      'workspace.list': () => [],
+      'workspace.tree': () =>
+        new Promise<TreeView>((resolve) => {
+          read = resolve;
+        }),
+      'state.all': () => ({ app: {}, workspace: {} }),
+      'draft.list': () => ({}),
+    });
+    useSession.setState({ phase: 'starting' });
+    const slow = openWorkspace('/nha/kho');
+    await vi.waitFor(() => expect(useSession.getState().phase).toBe('starting'));
+    await vi.waitFor(() => expect(engine.paramsOf('workspace.tree')).toHaveLength(1));
+    abandonOpening();
+    expect(await slow).toBe(false);
+    await vi.waitFor(() => expect(useSession.getState().phase).toBe('welcome'));
+    read({ collections: [], environments: [], mocks: [], nodes: {} });
+    await vi.waitFor(() => expect(engine.paramsOf('workspace.close')).toHaveLength(1));
+    expect(useSession.getState().workspace).toBeNull();
+  });
+
   it('mở được workspace khác ngay, và cái tới muộn được trả lại', async () => {
     const slow = openWorkspace('/nha/cham');
     await Promise.resolve();
