@@ -309,7 +309,6 @@ fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
     }
 }
 
-/// Còn nguyên `{{biến}}` thì chưa có gì để lộ, và người dùng cần thấy nó.
 #[cfg(test)]
 mod tests {
     use serde_json::json;

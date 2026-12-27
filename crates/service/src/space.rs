@@ -50,9 +50,8 @@ pub(crate) struct Space {
     pub logs: Logs,
     pub latest: Latest,
     pub renames: Renames,
-    /// Giữ trong lúc chép kho cookie xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên
-    /// bản mới.
-    /// Chữ trong kho của máy ở lần đọc hay ghi cuối: mốc để biết ai đã đổi gì từ đó.
+    /// Chữ trong kho của máy ở lần đọc hay ghi cuối: mốc để biết ai đã đổi gì từ đó. Giữ khóa cả
+    /// trong lúc chép xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên bản mới.
     kept_cookies: Mutex<String>,
     files: Mutex<Workspace>,
     /// Bản gần nhất của từng phần tử, để ghi lịch sử thay đổi.
