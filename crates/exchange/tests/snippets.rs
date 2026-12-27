@@ -262,11 +262,8 @@ fn the_user_decides_how_a_command_looks() {
         "curl -L 'http://a.vn/' -H 'A: b' -H 'Content-Type:' -d 'x!'"
     );
     assert_eq!(
-        curl(
-            &request,
-            json!({ "quotes": "double", "indentType": "tab", "indentCount": 1 })
-        ),
-        "curl --location \"http://a.vn/\" \\\n\t--header \"A: b\" \\\n\t--header \"Content-Type:\" \\\n\t--data-raw \"x\"'!'\"\""
+        curl(&request, json!({ "quotes": "double" })),
+        "curl --location \"http://a.vn/\" \\\n--header \"A: b\" \\\n--header \"Content-Type:\" \\\n--data-raw \"x\"'!'\"\""
     );
 }
 

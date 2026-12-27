@@ -10,4 +10,6 @@
   flex-direction: column;
   min-height: 0;
   container-type: inline-size;
+  /* Một cỡ chữ cho mọi mục, bằng chữ trong bảng và trên hàng mục. */
+  font-size: var(--text-sm);
 }

@@ -33,6 +33,7 @@ export function PartsTable(props: Props) {
   return (
     <TableSection
       label="form-data"
+      untitled
       rows={parts}
       onChange={onChange}
       variables={variables}
@@ -77,7 +78,7 @@ function Rows({ parts, onChange, variables }: Props) {
                 value={row.name}
                 onChange={(name) => change({ name })}
                 variables={variables}
-                placeholder={extra ? t('Tên') : undefined}
+                placeholder={extra ? t('Tên§cột') : undefined}
                 dim={!row.enabled}
               />
               <Select

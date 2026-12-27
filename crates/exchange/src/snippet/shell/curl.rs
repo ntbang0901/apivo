@@ -1,7 +1,7 @@
 use super::{super::*, Command, LONG_FLAGS, MULTI_LINE, QUOTES, Terminal};
 use crate::snippet::{
     form::{encode, quoted},
-    option::{FOLLOW, INDENT_0, SPACES, TIMEOUT, TRIM, choice, toggle},
+    option::{FOLLOW, TIMEOUT, TRIM, choice, toggle},
     request::file_name,
 };
 
@@ -20,8 +20,6 @@ pub(in crate::snippet) static TARGET: Target = Target {
         MULTI_LINE,
         LONG_FLAGS,
         QUOTES,
-        SPACES,
-        INDENT_0,
         FOLLOW,
         KEEP_METHOD,
         TIMEOUT,
@@ -48,6 +46,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     };
     let mut curl = Command::new(name, chosen);
     curl.terminal = terminal;
+    curl.flush = true;
     if chosen.toggle("silent") {
         curl.head(curl.flag("--silent", "-s"));
     }

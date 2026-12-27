@@ -35,6 +35,7 @@ interface Props {
   isUnsent?: (row: Field) => boolean;
   /** Tiêu đề khác với `label`, vì `label` còn là khóa nhớ. */
   title?: string;
+  untitled?: boolean;
 }
 
 export interface RowFlaws {

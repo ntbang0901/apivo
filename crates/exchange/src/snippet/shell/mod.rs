@@ -39,6 +39,8 @@ struct Command {
     long: bool,
     double: bool,
     terminal: Terminal,
+    /// Các dòng nối tiếp đứng sát lề thay vì thụt vào.
+    flush: bool,
 }
 
 impl Command {
@@ -48,6 +50,7 @@ impl Command {
             long: chosen.toggle("longFlags"),
             double: chosen.choice("quotes") == "double",
             terminal: Terminal::Posix,
+            flush: false,
         }
     }
 
@@ -101,7 +104,12 @@ impl Command {
 
     fn write(&self, chosen: &Chosen, code: &mut Code) {
         let text = if chosen.toggle("multiLine") {
-            code.hang(&self.items, self.terminal.goes_on())
+            let goes_on = self.terminal.goes_on();
+            if self.flush {
+                self.items.join(&format!("{goes_on}\n"))
+            } else {
+                code.hang(&self.items, goes_on)
+            }
         } else {
             self.items.join(" ")
         };

@@ -49,7 +49,7 @@ export const english: Dictionary = {
   'App tự thêm khi gửi': 'Added by the app when sending',
   'Ẩn header tự thêm': 'Hide auto-generated headers',
   '{count} header tự thêm': '{count} auto-generated',
-  'Mở Xác thực': 'Open Authorization',
+  'Mở Xác thực§header': 'Open Authorization',
   'Mở Body': 'Open Body',
   'Mở Cài đặt': 'Open Settings',
   'Mở Cookies': 'Open Cookies',

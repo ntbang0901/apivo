@@ -26,7 +26,7 @@ const WHY: Record<string, () => string> = {
 
 /** Mục quyết định giá trị của một header, để đi tới đó thay vì ghi đè. */
 const DECIDED_BY: Record<string, { section: string; label: () => string }> = {
-  authorization: { section: 'auth', label: () => t('Mở Xác thực') },
+  authorization: { section: 'auth', label: () => t('Mở Xác thực§header') },
   'content-type': { section: 'body', label: () => t('Mở Body') },
   'content-length': { section: 'body', label: () => t('Mở Body') },
   'cache-control': { section: 'settings', label: () => t('Mở Cài đặt') },

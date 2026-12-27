@@ -61,7 +61,7 @@
 }
 
 .popup {
-  width: 156px;
+  min-width: 156px;
   max-height: var(--available-height);
   padding: 6px;
   overflow-y: auto;

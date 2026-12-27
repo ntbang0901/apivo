@@ -32,8 +32,9 @@ export function BodyContent({ id, body, change, variables }: Props) {
   }
   if (body.type === 'form') {
     return (
-      <div className={styles.page}>
+      <div className={styles.rows}>
         <FieldTable
+          untitled
           label="x-www-form-urlencoded"
           place="/body/form"
           rows={body.form}
@@ -46,7 +47,7 @@ export function BodyContent({ id, body, change, variables }: Props) {
   }
   if (body.type === 'multipart') {
     return (
-      <div className={styles.page}>
+      <div className={styles.rows}>
         <PartsTable
           parts={body.parts}
           onChange={(parts) => change({ parts })}

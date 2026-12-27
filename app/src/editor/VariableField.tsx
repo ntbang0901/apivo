@@ -154,7 +154,9 @@ export function VariableField({
   /** Con trỏ có thể đứng ngoài danh sách. */
   const isFree = isOffering || isWhole;
   const current = Math.min(pointed ?? (isFree ? -1 : 0), rows.length - 1);
-  const flaw = given === undefined && !multiline ? hiddenFlaw(value) : given;
+  // Ô trong bảng giữ nguyên văn khối nhiều dòng vừa dán, nên dấu xuống dòng ở đó không phải lỗi.
+  const asPasted = plain && value.includes('\n');
+  const flaw = given === undefined && !multiline && !asPasted ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
 
   const fill = async ({ from, to, text, select, picker }: Suggestion) => {

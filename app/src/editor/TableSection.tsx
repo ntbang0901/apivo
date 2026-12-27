@@ -14,6 +14,8 @@ interface Props<R> {
   label: string;
   /** Chữ trên tiêu đề khi khác `label`. */
   title?: string | undefined;
+  /** Không vẽ tiêu đề, khi ngay phía trên đã nói bảng này là gì. */
+  untitled?: boolean | undefined;
   rows: R[];
   onChange: (rows: R[]) => void;
   variables: VisibleVariable[];
@@ -29,7 +31,7 @@ interface Props<R> {
 
 /** Khung của một bảng: tiêu đề, và nút đổi giữa sửa theo từng dòng với sửa dưới dạng chữ. */
 export function TableSection<R>(props: Props<R>) {
-  const { label, title = label, format, place, tools, children } = props;
+  const { label, title = label, untitled, format, place, tools, children } = props;
   const [bulk, setBulk] = useMemory(`bulk ${label}`, false, 'app');
   // Dạng chữ không cho biết đoạn nào thuộc dòng nào, nên phải về dạng từng dòng.
   useRevealWithin(place, () => setBulk(false));
@@ -41,10 +43,12 @@ export function TableSection<R>(props: Props<R>) {
   );
   return (
     <section aria-label={title} className={styles.section}>
-      <header className={styles.header}>
-        <h3 className={styles.title}>{title}</h3>
-        {tools}
-      </header>
+      {!untitled && (
+        <header className={styles.header}>
+          <h3 className={styles.title}>{title}</h3>
+          {tools}
+        </header>
+      )}
       {bulk && format ? (
         <div className={styles.loat}>
           <div className={styles.loatHead}>
