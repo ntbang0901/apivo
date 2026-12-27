@@ -16,9 +16,10 @@ use tokio::task::JoinHandle;
 use ts_rs::TS;
 
 use super::{
-    MockId, MockRunning, PortBusy, code, plan, point,
+    MockId, MockRunning, PortBusy, plan, point,
     record::{self, Hidden},
     state::{self, Keeper},
+    sync,
 };
 use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx, domain::workspace::real, event::Events};
 
@@ -205,7 +206,7 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
     let lan = params.lan.unwrap_or(false);
     let token = running::new_token();
     // Nguồn đã đổi từ lần trước thì chạy bản mới luôn.
-    code::sync(&ctx, &params.mock, None).await;
+    sync::sync(&ctx, &params.mock, None).await;
     let stop = stopper(ctx.app.downgrade(), space.id.clone(), params.mock.clone());
     let Opened {
         live,
@@ -386,8 +387,8 @@ async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Event
             space: app.space(&workspace),
             app: app.clone(),
         };
-        if code::follows_collection(&ctx, &mock).await {
-            code::sync(&ctx, &mock, None).await;
+        if sync::follows_collection(&ctx, &mock).await {
+            sync::sync(&ctx, &mock, None).await;
         }
         match plan::build(&ctx, &mock).await {
             Ok((plan, redactor)) => {

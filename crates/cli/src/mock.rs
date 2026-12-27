@@ -4,6 +4,7 @@ mod generate;
 mod logs;
 pub mod loose;
 mod manage;
+mod stop;
 
 use std::{
     io::{self, Write},
@@ -12,7 +13,8 @@ use std::{
 
 pub use generate::generate;
 pub use logs::log;
-pub use manage::{delete, get, list, stop};
+pub use manage::{get, list};
+pub use stop::{delete, stop};
 
 use anyhow::{Context, Result, bail};
 use s1post_core::{Scope, Scopes, Variable};

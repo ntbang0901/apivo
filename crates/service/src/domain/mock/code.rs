@@ -1,19 +1,17 @@
-//! Mock viết bằng code: dựng từ nguồn, đổi từ mock trả lời bằng ví dụ, và giữ khớp với nguồn.
+//! Mock viết bằng code: dựng từ nguồn, nhập từ Postman, và đổi từ mock trả lời bằng ví dụ.
 
 use std::path::Path;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_exchange::postman_mocks;
 use s1post_mock::{
-    BLANK, Freshness, add_code_mock, add_postman, apply_made, freshness, from_source, from_spec,
-    is_link, new_code_mock, source_path, stored_path, write_made,
+    BLANK, add_code_mock, add_postman, apply_made, from_source, from_spec, is_link, new_code_mock,
+    source_path, stored_path, write_made,
 };
 use s1post_store::{
     Doc, MockAnswers, MockDoc, MockFrom, MockMode, MockSourceKind, Place, StoreError, Workspace,
 };
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use ts_rs::TS;
 
 use super::make::refused;
 use crate::{ApiError, ctx::Ctx, domain::import::Downloader};
@@ -55,7 +53,7 @@ fn spec(root: &Path, source: &Value) -> Result<Spec, ApiError> {
     })
 }
 
-async fn download(ctx: &Ctx, link: &str) -> Result<Vec<u8>, ApiError> {
+pub(super) async fn download(ctx: &Ctx, link: &str) -> Result<Vec<u8>, ApiError> {
     let downloader = Downloader::new(ctx)?.map_err(ApiError::refused)?;
     let (bytes, _) = downloader.get(link).await.map_err(ApiError::refused)?;
     Ok(bytes)
@@ -170,7 +168,7 @@ pub(super) async fn import_postman(
     .await
 }
 
-fn mock_doc(files: &Workspace, id: &str) -> Result<(MockDoc, String), StoreError> {
+pub(super) fn mock_doc(files: &Workspace, id: &str) -> Result<(MockDoc, String), StoreError> {
     let entry = files.get(id)?;
     match entry.doc.as_ref() {
         Doc::Mock(doc) if entry.problem.is_none() => {
@@ -216,163 +214,6 @@ pub(super) async fn to_code(ctx: &Ctx, mock: String) -> Result<Vec<String>, ApiE
             .collect();
         files.save(&mock, Doc::Mock(Box::new(doc)), Some(&revision))?;
         Ok(warnings)
-    })
-    .await
-}
-
-/// Code của mock so với nguồn.
-#[derive(Debug, PartialEq, Serialize, TS)]
-#[serde(tag = "state", rename_all = "camelCase")]
-pub(super) enum SyncState {
-    /// Không có gì phải làm.
-    Current,
-    /// Nguồn đổi và code vừa được sinh lại.
-    Updated,
-    /// Nguồn đổi mà code đã sửa tay, người dùng chọn.
-    Edited,
-    Failed {
-        message: String,
-    },
-}
-
-#[derive(Deserialize, TS)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub(super) enum SyncChoice {
-    /// Giữ nguyên code, và thôi hỏi tới khi nguồn đổi lần nữa.
-    Keep,
-    /// Ghi hai file như người dùng đã ghép.
-    Take { main: String, rest: String },
-}
-
-/// Nguồn của mock code.
-async fn source_of(ctx: &Ctx, mock: &str) -> Result<Option<MockFrom>, ApiError> {
-    let id = mock.to_owned();
-    ctx.files(move |files| {
-        let (doc, _) = mock_doc(files, &id)?;
-        Ok(doc.from.filter(|_| doc.answers == MockAnswers::Code))
-    })
-    .await
-}
-
-/// Nội dung tải về khi nguồn là link.
-async fn fetch(ctx: &Ctx, from: &MockFrom) -> Result<Option<Vec<u8>>, ApiError> {
-    if from.kind == MockSourceKind::Spec && is_link(&from.source) {
-        return download(ctx, &from.source).await.map(Some);
-    }
-    Ok(None)
-}
-
-async fn settle(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> Result<SyncState, ApiError> {
-    let Some(from) = source_of(ctx, mock).await? else {
-        return Ok(SyncState::Current);
-    };
-    // Tắt tự cập nhật thì không đọc lại nguồn, kẻo mỗi lần chạy lại tải link.
-    if choice.is_none() && !from.sync {
-        return Ok(SyncState::Current);
-    }
-    let fetched = fetch(ctx, &from).await?;
-    let id = mock.to_owned();
-    ctx.files(move |files| {
-        let made = from_source(files, &from, fetched.as_deref()).map_err(refused)?;
-        let (mut doc, revision) = mock_doc(files, &id)?;
-        let state = match choice {
-            Some(SyncChoice::Keep) => {
-                if let Some(from) = &mut doc.from {
-                    from.hash = made.hash();
-                }
-                SyncState::Current
-            }
-            Some(SyncChoice::Take { main, rest }) => {
-                write_made(&mut doc, &main, Some(&rest));
-                if let Some(from) = &mut doc.from {
-                    from.hash = made.hash();
-                }
-                SyncState::Updated
-            }
-            None => match freshness(&doc, &made) {
-                Freshness::Edited => return Ok(SyncState::Edited),
-                Freshness::Untouched => {
-                    apply_made(&mut doc, &made);
-                    SyncState::Updated
-                }
-                Freshness::Current if from.hash == made.hash() => return Ok(SyncState::Current),
-                // Code đã giống bản mới, chỉ cần ghi lại dấu.
-                Freshness::Current => {
-                    apply_made(&mut doc, &made);
-                    SyncState::Current
-                }
-            },
-        };
-        files.save(&id, Doc::Mock(Box::new(doc)), Some(&revision))?;
-        Ok(state)
-    })
-    .await
-}
-
-/// Sinh lại code khi nguồn đổi mà chưa ai sửa tay. Lỗi của nguồn trả về để người dùng thấy.
-pub(super) async fn sync(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> SyncState {
-    settle(ctx, mock, choice)
-        .await
-        .unwrap_or_else(|error| SyncState::Failed {
-            message: error.message,
-        })
-}
-
-/// Nguồn là collection thì đổi theo ngay khi mock đang chạy; file và link chỉ xem lúc chạy hay mở mock.
-pub(super) async fn follows_collection(ctx: &Ctx, mock: &str) -> bool {
-    let id = mock.to_owned();
-    let found = ctx.files(move |files| {
-        let (doc, _) = mock_doc(files, &id)?;
-        let follows = doc
-            .from
-            .is_some_and(|from| from.sync && from.kind == MockSourceKind::Collection);
-        Ok(follows && doc.answers == MockAnswers::Code)
-    });
-    found.await.unwrap_or(false)
-}
-
-/// Một file sinh ra khác bản đang có.
-#[derive(Serialize, TS)]
-pub(super) struct SyncFile {
-    /// Đường dẫn tính từ thư mục của mock.
-    name: String,
-    current: String,
-    generated: String,
-}
-
-pub(super) async fn preview(ctx: &Ctx, mock: &str) -> Result<Vec<SyncFile>, ApiError> {
-    let Some(from) = source_of(ctx, mock).await? else {
-        return Ok(vec![]);
-    };
-    let fetched = fetch(ctx, &from).await?;
-    let id = mock.to_owned();
-    ctx.files(move |files| {
-        let made = from_source(files, &from, fetched.as_deref()).map_err(refused)?;
-        let (doc, _) = mock_doc(files, &id)?;
-        let scenario = doc.default_scenario();
-        let main = scenario
-            .and_then(|one| one.code.clone())
-            .unwrap_or_default();
-        let name = scenario.map_or_else(|| "default".to_owned(), |one| one.name.clone());
-        let rest = doc
-            .helpers
-            .iter()
-            .flatten()
-            .find(|one| one.name == "rest")
-            .map(|one| one.code.clone())
-            .unwrap_or_default();
-        Ok(vec![
-            SyncFile {
-                name: format!("{name}.js"),
-                current: main,
-                generated: made.main,
-            },
-            SyncFile {
-                name: "lib/rest.js".into(),
-                current: rest,
-                generated: made.rest,
-            },
-        ])
     })
     .await
 }

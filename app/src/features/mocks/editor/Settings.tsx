@@ -1,4 +1,4 @@
-import { FileCode2, Server } from 'lucide-react';
+import { Server } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { MockDoc, MockMatch } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -13,7 +13,7 @@ import { Select } from '@/ui/Select';
 import { Field, NumberField, TextField } from '@/ui/TextField';
 import { Switch } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
-import { toCode } from '../toCode';
+import { CodeSettings, ToCode } from '../code/CodeSettings';
 import { useVersion } from '../useVersion';
 import styles from './Settings.module.css';
 
@@ -97,60 +97,6 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
       )}
       <Point id={id} doc={doc} />
     </div>
-  );
-}
-
-function CodeSettings({ doc, change }: { doc: MockDoc; change: (some: Partial<MockDoc>) => void }) {
-  const from = doc.from;
-  const source = !from
-    ? null
-    : from.kind === 'collection' && from.ref && nodeOf(from.ref)
-      ? named(from.ref)
-      : from.ref?.split('\n').join(', ');
-  return (
-    <>
-      <h3 className={styles.title}>{t('Code')}</h3>
-      <TextField
-        label={t('Body nhận sẵn tối đa')}
-        hint={t(
-          "Lớn hơn thì req.body trống, code vẫn đọc được bằng req.on('data'). Ví dụ 5mb, unlimited.",
-        )}
-        mono
-        placeholder="5mb"
-        value={doc.maxBody ?? ''}
-        onChange={(maxBody) => change({ maxBody: maxBody.trim() ? maxBody : undefined })}
-      />
-      <Switch
-        label={t('Mỗi phiên gọi giữ state riêng')}
-        hint={t('Phiên lấy từ header x-mock-session, không có thì từ cookie mock tự đặt.')}
-        checked={doc.sessions ?? false}
-        onChange={(sessions) => change({ sessions })}
-      />
-      {from && source && (
-        <Switch
-          label={t('Tự cập nhật khi nguồn đổi')}
-          hint={t('Sinh từ {source}. Code đã sửa tay thì không bị ghi đè.', { source })}
-          checked={from.sync ?? false}
-          onChange={(sync) => change({ from: { ...from, sync } })}
-        />
-      )}
-    </>
-  );
-}
-
-/** Đổi sang code để mock nhớ được dữ liệu hay tính theo lời gọi tới. */
-function ToCode({ id, doc }: { id: string; doc: MockDoc }) {
-  if (!doc.collection) return null;
-  return (
-    <section className={styles.point}>
-      <h3 className={styles.title}>{t('Viết thành code')}</h3>
-      <p className={styles.hint}>
-        {t('Mỗi địa chỉ thành một đoạn JavaScript trả đúng ví dụ, rồi bạn sửa tiếp.')}
-      </p>
-      <Button icon={FileCode2} onClick={() => void toCode(id)}>
-        {t('Chuyển thành code')}
-      </Button>
-    </section>
   );
 }
 

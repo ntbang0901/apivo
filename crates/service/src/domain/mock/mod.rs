@@ -10,6 +10,7 @@ mod point;
 mod record;
 mod runs;
 mod state;
+mod sync;
 
 use s1post_mock::{CodeEndpoint, CodeProblem, EndpointView, code_endpoints};
 use s1post_store::{Doc, MockFaults};
@@ -48,7 +49,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("mock.point", point::point),
         Route::new("run.bases", point::bases),
         Route::new("mock.toCode", to_code),
-        Route::new("mock.sync", sync),
+        Route::new("mock.sync", run_sync),
         Route::new("mock.syncPreview", sync_preview),
         Route::new("mock.states", state::states),
         Route::new("mock.setState", state::set_state),
@@ -149,13 +150,13 @@ async fn to_code(ctx: Ctx, params: MockId) -> Result<ToCode, ApiError> {
 struct SyncMock {
     mock: String,
     /// Bỏ trống là tự sinh lại khi được phép.
-    how: Option<code::SyncChoice>,
+    how: Option<sync::SyncChoice>,
 }
 
-async fn sync(ctx: Ctx, params: SyncMock) -> Result<code::SyncState, ApiError> {
-    Ok(code::sync(&ctx, &params.mock, params.how).await)
+async fn run_sync(ctx: Ctx, params: SyncMock) -> Result<sync::SyncState, ApiError> {
+    Ok(sync::sync(&ctx, &params.mock, params.how).await)
 }
 
-async fn sync_preview(ctx: Ctx, params: MockId) -> Result<Vec<code::SyncFile>, ApiError> {
-    code::preview(&ctx, &params.mock).await
+async fn sync_preview(ctx: Ctx, params: MockId) -> Result<Vec<sync::SyncFile>, ApiError> {
+    sync::preview(&ctx, &params.mock).await
 }
