@@ -137,13 +137,15 @@ pub fn run(
         section("mocks", "Mock", rows.collect());
     }
     if shows(Section::Specs) {
-        let rows = specs::spec_files(files)
-            .into_iter()
-            .map(|(path, name, format)| {
-                let file = find::relative(files, &path);
-                let line = format!("{name}: {file}");
-                (json!({"name": name, "file": file, "format": format}), line)
-            });
+        let rows = specs::spec_files(files).into_iter().map(|spec| {
+            let name = spec.title;
+            let file = find::relative(files, &spec.path);
+            let line = format!("{name}: {file}");
+            (
+                json!({"name": name, "file": file, "format": spec.format}),
+                line,
+            )
+        });
         section("specs", "Đặc tả", rows.collect());
     }
     if shows(Section::Activity) {

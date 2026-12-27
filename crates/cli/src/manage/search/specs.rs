@@ -2,7 +2,7 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_exchange::{Alone, Chosen, Source};
+use s1post_exchange::{Alone, Chosen, Source, Unreadable};
 use s1post_shared::search::places::Place;
 use s1post_store::Workspace;
 use serde_json::json;
@@ -14,7 +14,14 @@ use crate::{args::SearchKind, manage::find};
 const LARGEST_SPEC: u64 = 20 * 1024 * 1024;
 
 /// File OpenAPI, Swagger, RAML hay WSDL nằm trong thư mục workspace.
-pub(in crate::manage) fn spec_files(files: &Workspace) -> Vec<(PathBuf, String, &'static str)> {
+pub(in crate::manage) struct SpecFile {
+    pub path: PathBuf,
+    pub title: String,
+    pub format: &'static str,
+    pub problem: Option<Unreadable>,
+}
+
+pub(in crate::manage) fn spec_files(files: &Workspace) -> Vec<SpecFile> {
     let mut found = vec![];
     let mut waiting = vec![files.root().to_owned()];
     let own = [
@@ -66,19 +73,28 @@ pub(in crate::manage) fn spec_files(files: &Workspace) -> Vec<(PathBuf, String, 
             };
             let chosen = serde_json::Map::new();
             let bundle = format.read(&source, &Chosen::new(format.options(), &chosen), &Alone);
-            let title = bundle.ok().and_then(|bundle| {
-                let first = bundle.collections.first()?;
-                Some(first.doc.name().to_owned())
+            let first = bundle.as_ref().ok().and_then(|one| one.collections.first());
+            let title = first.map(|tree| tree.doc.name().to_owned());
+            found.push(SpecFile {
+                path,
+                title: title.unwrap_or(name),
+                format: format.id(),
+                problem: bundle.err(),
             });
-            found.push((path, title.unwrap_or(name), format.id()));
         }
     }
-    found.sort();
+    found.sort_by(|one, two| one.path.cmp(&two.path));
     found
 }
 
 pub(super) fn search(files: &Workspace, wanted: &Wanted, hits: &mut Vec<Hit>) {
-    for (path, title, format) in spec_files(files) {
+    for SpecFile {
+        path,
+        title,
+        format,
+        ..
+    } in spec_files(files)
+    {
         let file = find::relative(files, &path);
         let text = fs::read_to_string(&path).unwrap_or_default();
         // Đặc tả không có ID, đường dẫn file là thứ chỉ đúng một nó.

@@ -241,3 +241,17 @@ fn every_member_the_engine_has_passes_and_so_does_a_top_level_await() {
     let ran = run(&place, &["lint", "--scripts"]);
     assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
 }
+
+#[test]
+fn a_specification_that_cannot_be_read_is_an_error_of_the_workspace() {
+    let place = Place::new();
+    space::workspace(&place);
+    let good = "openapi: 3.0.0\ninfo: {title: Kho, version: '1'}\npaths:\n  /a:\n    get: {responses: {'200': {description: ok}}}\n";
+    place.file("w/kho.yaml", good);
+    run(&place, &["lint"]).exits(0);
+    place.file("w/hong.json", "{\"openapi\": \"3.0.0\", \"info\": {");
+    let ran = run(&place, &["lint"]).exits(1);
+    assert!(ran.out.starts_with("hong.json:"), "{}", ran.out);
+    assert!(!ran.out.contains("kho.yaml"), "{}", ran.out);
+    run(&place, &["lint", "kho.yaml"]).exits(0);
+}

@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 mod report;
 
 use self::report::report;
-use super::{find, out::Out, scripts, space::Space};
+use super::{find, out::Out, scripts, search::specs::spec_files, space::Space};
 use crate::{
     args::{LintArgs, Severity},
     fail::Fail,
@@ -59,7 +59,11 @@ pub fn run(args: &LintArgs, space: &Space, out: &Out) -> Result<u8> {
         }
         let findings = lint(&root, vault.as_deref()).into_iter();
         let findings = findings.filter(|one| inside(&one.path));
-        findings.map(problem).collect()
+        let mut all: Vec<_> = findings.map(problem).collect();
+        let mut specs = spec_problems(&space.files);
+        specs.retain(|one| inside(&one.file));
+        all.append(&mut specs);
+        all
     };
     let errors = count(&problems, Severity::Error);
     let warnings = count(&problems, Severity::Warning);
@@ -165,6 +169,24 @@ fn problem(finding: Finding) -> Problem {
         file: finding.path,
         message: finding.message,
     }
+}
+
+/// Đặc tả API nằm cạnh collection mà app không đọc nổi.
+fn spec_problems(files: &Workspace) -> Vec<Problem> {
+    let broken = spec_files(files).into_iter().filter_map(|spec| {
+        let problem = spec.problem?;
+        let (line, column) = problem.at.unwrap_or((1, 1));
+        Some(Problem {
+            file: find::relative(files, &spec.path),
+            line: line as u64,
+            column: column as u64,
+            severity: Severity::Error,
+            code: "spec".to_owned(),
+            message: format!("đặc tả không đọc được: {}", problem.message),
+            fixable: false,
+        })
+    });
+    broken.collect()
 }
 
 fn fix(
