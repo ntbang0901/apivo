@@ -37,9 +37,10 @@ pre { margin: 0; padding: 20px 0; font: inherit; overflow-x: auto; } pre code { 
 dl div { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 3.2fr); gap: 4px clamp(20px, 5vw, 88px); padding: 17px 0; border-bottom: 1px solid var(--rule); } dt { font: 700 21px/1.3 var(--display); } dd { margin: 0; max-width: 62ch; color: var(--grey); }
 
 .download { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 36px clamp(28px, 5vw, 88px); padding: clamp(56px, 7vw, 112px) var(--side); background: var(--orange); } .download div p { margin-top: 16px; font-weight: 500; max-width: 28em; }
-.download ul { list-style: none; padding: 0; border-top: 2px solid var(--ink); } .download li { display: grid; grid-template-columns: 110px 1fr auto; gap: 14px; padding: 15px 0; border-bottom: 1px solid rgb(28 13 6 / 32%); } .download li b { font: 700 21px/1.25 var(--display); } .download em { font: 14px/1.9 var(--mono); }
+.download ul { list-style: none; padding: 0; border-top: 2px solid var(--ink); } .download li { border-bottom: 1px solid rgb(28 13 6 / 32%); } .download li :is(a, div) { display: grid; grid-template-columns: 110px 1fr auto; gap: 14px; align-items: baseline; padding: 15px 14px; margin: 0 -14px; color: inherit; text-decoration: none; transition: background-color 120ms; }
+.download li a:hover { background: var(--ink); color: #fff; } .download li a:active { background: #3a1e10; } .download li a:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; border-radius: 6px; } .note a { color: inherit; font-weight: 600; white-space: nowrap; } .download li b { font: 700 21px/1.25 var(--display); } .download em { font: 14px/1.9 var(--mono); }
 .note { grid-column: 2; font-size: 15px; max-width: 56ch; }
-footer { display: flex; align-items: center; justify-content: space-between; padding: 34px var(--side); font-size: 15px; } footer .logo svg { height: 28px; }
+footer { display: flex; align-items: center; justify-content: space-between; padding: 34px var(--side); font-size: 15px; } footer .logo svg { height: 28px; } footer { gap: 24px; white-space: nowrap; } footer .logo { margin-right: auto; } footer a:not(.logo) { text-underline-offset: 4px; }
 
 @media (max-width: 860px) {
   .pitch, .themes, .files, .download { grid-template-columns: minmax(0, 1fr); } .note { grid-column: 1; } nav a:not(.logo, .get) { display: none; }
