@@ -307,3 +307,29 @@ async fn calling_too_often_is_answered_with_when_to_come_back() {
     server.clock.advance(std::time::Duration::from_secs(1));
     assert_eq!(an.get("/me").await.0, 200);
 }
+
+#[tokio::test]
+async fn pushes_are_counted_for_the_team_and_rights_are_named_as_the_app_reads_them() {
+    let server = TestServer::start().await;
+    push(&server, &server.owner, vec![request_op("c1", None, "a")]).await;
+    push(&server, &server.owner, vec![request_op("c2", None, "b")]).await;
+    let counted: i64 = server
+        .app()
+        .store
+        .runs
+        .run(|tx| {
+            Ok(tx.db.query_row(
+                "SELECT sum(count) FROM usage WHERE meter = 'push'",
+                [],
+                |r| r.get(0),
+            )?)
+        })
+        .await
+        .unwrap();
+    assert_eq!(counted, 2);
+    let (_, workspace) = server.owner.get("/workspaces/w-1").await;
+    let can = workspace["can"].as_array().unwrap();
+    for act in ["see", "edit", "teamMembers", "createWorkspace"] {
+        assert!(can.contains(&json!(act)), "{act}: {can:?}");
+    }
+}

@@ -1,22 +1,19 @@
 //! Đường HTTP của đẩy, kéo, bản cũ và workspace. Mỗi việc hỏi quyền lại trong giao dịch của nó.
 
 use axum::http::Method;
+use rusqlite::params;
 use s1post_access::{Caller, Pass, need};
-use s1post_wire::{Answer, At, Epoch, News, Page, Pull, Push, Remote, WorkspaceInfo};
+use s1post_wire::{Answer, At, Epoch, Page, Pull, Push, Recalled, Remote, Version, WorkspaceInfo};
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
-use super::{pull::Reading, push, versions::Version, workspaces};
+use super::{pull::Reading, push, workspaces};
 use crate::{
     account::{login::Done, me::Nothing},
+    clock::DAY,
     data::epoch,
     door::{Call, Endpoint, Target, error::Trouble},
 };
-
-#[derive(Serialize, JsonSchema)]
-struct Items {
-    items: Vec<News>,
-}
 
 #[derive(Deserialize, JsonSchema)]
 struct Range {
@@ -208,11 +205,40 @@ async fn restore(
 
 async fn send(call: Call, _: Pass<need::See>, pack: Push) -> Result<Answer, Trouble> {
     let workspace = call.spot.workspace.clone();
-    call.write(move |tx, access, who| {
-        let pass = access.enter(who, &workspace)?;
-        push::push(tx, who, &pass, &pack)
-    })
-    .await
+    let (answer, team) = call
+        .write(move |tx, access, who| {
+            let pass = access.enter(who, &workspace)?;
+            let answer = push::push(tx, who, &pass, &pack)?;
+            Ok((answer, pass.path.team.clone()))
+        })
+        .await?;
+    if let Some(team) = team {
+        count(&call, team, "push").await;
+    }
+    Ok(answer)
+}
+
+/// Cộng số đếm theo ngày, ở `runs.db`. Đếm hỏng thì việc đã làm vẫn là đã làm.
+async fn count(call: &Call, team: String, meter: &'static str) {
+    let now = call.app.clock.now();
+    let counted = call
+        .app
+        .store
+        .runs
+        .run(move |tx| {
+            tx.db.execute(
+                "INSERT INTO usage (team, meter, day, count) VALUES (?1, ?2, ?3, 1)
+                 ON CONFLICT (team, meter, day) DO UPDATE SET count = count + 1",
+                params![team, meter, now / DAY],
+            )?;
+            Ok(())
+        })
+        .await;
+    if let Err(error) = counted {
+        call.app
+            .log
+            .error(now, Some(&call.request_id), &error.to_string());
+    }
 }
 
 async fn pull(call: Call, _: Pass<need::See>, asked: Pull) -> Result<Page, Trouble> {
@@ -223,9 +249,9 @@ async fn chain(call: Call, _: Pass<need::See>, _: Nothing) -> Result<Vec<Epoch>,
     reading(&call, |reading| epoch::chain(reading.db)).await
 }
 
-async fn at(call: Call, _: Pass<need::See>, asked: At) -> Result<Items, Trouble> {
+async fn at(call: Call, _: Pass<need::See>, asked: At) -> Result<Recalled, Trouble> {
     let items = reading(&call, move |reading| reading.at(&asked)).await?;
-    Ok(Items { items })
+    Ok(Recalled { items })
 }
 
 async fn versions(call: Call, _: Pass<need::Read>, range: Range) -> Result<Vec<Version>, Trouble> {

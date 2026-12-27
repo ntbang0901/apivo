@@ -1,26 +1,12 @@
 //! Các bản cũ của một phần tử.
 
 use rusqlite::{OptionalExtension, params};
-use s1post_wire::Remote;
-use schemars::JsonSchema;
-use serde::Serialize;
+use s1post_wire::{Remote, Version};
 
 use super::{Names, REMOTE, Readable, line, pull::Reading, remote, space};
 use crate::door::error::Trouble;
 
 const PAGE: usize = 100;
-
-#[derive(Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct Version {
-    pub seq: i64,
-    /// Mili giây từ 1970.
-    pub at: i64,
-    pub by: String,
-    pub deleted: bool,
-    /// Sai khi bản này chỉ đổi chỗ đứng.
-    pub content_changed: bool,
-}
 
 impl Reading<'_> {
     /// Mới nhất trước. Bản từng nằm ở chỗ người này không được đọc thì không kể.

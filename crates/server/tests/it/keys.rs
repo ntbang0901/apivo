@@ -287,3 +287,36 @@ async fn the_audit_log_tells_who_did_what_and_groups_what_was_refused() {
         assert!(!csv.contains(secret.as_str()));
     }
 }
+
+#[tokio::test]
+async fn the_owner_of_a_team_sets_how_long_new_keys_may_live() {
+    let server = TestServer::start().await;
+    let an = server.owner.clone();
+    let linh = server.person("linh", Some("editor")).await;
+    confirmed(&linh).await;
+    let (_, forever) = make(&linh, json!({ "name": "cũ", "days": null })).await;
+
+    let path = "/team/key-policy";
+    assert_eq!(an.get(path).await.1, json!({ "maxDays": null }));
+    let (status, _) = linh.call("PATCH", path, json!({ "maxDays": 7 })).await;
+    assert_eq!(status, 404);
+    assert_eq!(an.call("PATCH", path, json!({ "maxDays": 0 })).await.0, 400);
+    let (status, body) = an.call("PATCH", path, json!({ "maxDays": 30 })).await;
+    assert_eq!((status, body), (200, json!({ "maxDays": 30 })));
+    assert_eq!(
+        make(&linh, json!({ "name": "dài", "days": 31 })).await.0,
+        400
+    );
+    // Khóa đã có thì không đổi.
+    assert_eq!(token(&linh, &forever).get("/me").await.0, 200);
+    let (_, lines) = an.get("/audit?act=team.keyPolicy").await;
+    assert_eq!(lines[0]["detail"]["maxDays"], 30);
+    assert_eq!(
+        an.call("PATCH", path, json!({ "maxDays": null })).await.0,
+        200
+    );
+    assert_eq!(
+        make(&linh, json!({ "name": "mãi", "days": null })).await.0,
+        200
+    );
+}

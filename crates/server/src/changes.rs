@@ -3,8 +3,9 @@
 use std::{sync::Arc, time::Duration};
 
 use s1post_access::{Caller, Denied};
+use s1post_wire::{Feed, Head};
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use tokio::{
     sync::{broadcast, watch},
@@ -64,19 +65,6 @@ pub struct Asked {
     wait: u64,
 }
 
-#[derive(Serialize, JsonSchema)]
-pub struct Mark {
-    id: String,
-    /// Số lớn nhất của phần tử hay câu hỏi mà người hỏi thấy được.
-    seq: i64,
-}
-
-#[derive(Serialize, JsonSchema)]
-pub struct Feed {
-    tag: String,
-    workspaces: Vec<Mark>,
-}
-
 pub fn endpoints() -> Vec<Endpoint> {
     vec![Endpoint::session(
         axum::http::Method::GET,
@@ -118,7 +106,7 @@ fn concerns(changes: &Changes, who: &Caller, now: &Feed) -> bool {
         || now
             .workspaces
             .iter()
-            .any(|mark| changes.workspaces.contains(&mark.id))
+            .any(|head| changes.workspaces.contains(&head.id))
 }
 
 /// Đọc lại từ đầu, kể cả khóa: khóa vừa bị thu thì câu đang chờ nhận 401.
@@ -129,7 +117,7 @@ async fn look(call: &Call) -> Result<Feed, Trouble> {
             .query_map([], |row| row.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         let mut text = epoch::current(db)?;
-        let mut marks = vec![];
+        let mut heads = vec![];
         for id in ids {
             match access.enter(who, &id) {
                 Ok(_) => {}
@@ -138,11 +126,11 @@ async fn look(call: &Call) -> Result<Feed, Trouble> {
             }
             let (seq, _) = workspaces::visible(db, access.now, who, &id)?;
             text += &format!("\n{id}:{seq}:{}", access.view(who, &id));
-            marks.push(Mark { id, seq });
+            heads.push(Head { id, seq });
         }
         Ok(Feed {
             tag: random::hex(&Sha256::digest(text.as_bytes())[..8]),
-            workspaces: marks,
+            workspaces: heads,
         })
     })
     .await

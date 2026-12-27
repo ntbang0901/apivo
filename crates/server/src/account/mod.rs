@@ -4,6 +4,7 @@ mod keys;
 pub mod login;
 pub(crate) mod me;
 pub mod password;
+mod policy;
 pub mod session;
 
 use rusqlite::{Connection, OptionalExtension, params};
@@ -21,6 +22,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         session::endpoints(),
         me::endpoints(),
         keys::endpoints(),
+        policy::endpoints(),
     ]
     .into_iter()
     .flatten()

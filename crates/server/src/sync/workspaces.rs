@@ -205,7 +205,7 @@ pub fn info(
     let can = Act::ALL_ACTS
         .iter()
         .filter(|&&act| acts.has(act))
-        .map(|act| format!("{act:?}").to_lowercase())
+        .map(|act| lower_first(&format!("{act:?}")))
         .collect();
     let (seq, items) = visible(db, now, who, workspace)?;
     Ok(WorkspaceInfo {
@@ -219,6 +219,13 @@ pub fn info(
         seq,
         items,
     })
+}
+
+/// Tên việc như app đọc: `manageSecret`, `createWorkspace`.
+fn lower_first(name: &str) -> String {
+    let mut letters = name.chars();
+    let first = letters.next().map(|letter| letter.to_ascii_lowercase());
+    first.into_iter().chain(letters).collect()
 }
 
 /// Mọi workspace người này vào được.
