@@ -4,7 +4,7 @@ mod recorded;
 mod templates;
 
 pub(super) use recorded::{example, example_from};
-use s1post_mock::Plan;
+use s1post_mock::{Plan, free_mock_name, free_mock_port};
 use s1post_store::{
     CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, MOCK_PORT, MockDoc, MockMode,
     MockSourceKind, Place, RequestDoc, StoreError, Tree, VariableDoc, Workspace, new_id,
@@ -101,23 +101,10 @@ pub(super) fn refused(message: impl Into<String>) -> StoreError {
     StoreError::Refused(message.into())
 }
 
-/// Cổng đầu tiên chưa mock nào trong workspace dùng.
-pub(super) fn free_port(files: &Workspace) -> u16 {
-    let used: Vec<u16> = files
-        .mocks()
-        .iter()
-        .filter_map(|id| Plan::doc(files, id).ok())
-        .map(|doc| doc.port)
-        .collect();
-    (MOCK_PORT..u16::MAX)
-        .find(|port| !used.contains(port))
-        .unwrap_or(MOCK_PORT)
-}
-
 /// Bản sao của một mock lấy cổng riêng và thôi trỏ vào môi trường của bản gốc, kẻo chạy nó lại đổi
 /// địa chỉ mà bản gốc đang dùng.
 pub(crate) fn detach_copy(files: &mut Workspace, id: &str) -> Result<(), StoreError> {
-    let port = free_port(files);
+    let port = free_mock_port(files);
     let mut doc = files.get(id)?.doc.as_ref().clone();
     if let Doc::Mock(mock) = &mut doc {
         mock.port = port;
@@ -125,21 +112,6 @@ pub(crate) fn detach_copy(files: &mut Workspace, id: &str) -> Result<(), StoreEr
         files.save(id, doc, None)?;
     }
     Ok(())
-}
-
-/// Tên chưa mock nào dùng.
-pub(super) fn free_name(files: &Workspace, name: &str) -> String {
-    let taken = |name: &str| {
-        let mocks = files.mocks().iter().filter_map(|id| files.get(id).ok());
-        mocks.into_iter().any(|entry| entry.doc.name() == name)
-    };
-    if !taken(name) {
-        return name.to_owned();
-    }
-    (2..)
-        .map(|number| format!("{name} {number}"))
-        .find(|name| !taken(name))
-        .unwrap_or_else(|| name.to_owned())
 }
 
 pub(super) async fn make(ctx: Ctx, params: MakeMock) -> Result<MadeMock, ApiError> {
@@ -215,10 +187,10 @@ pub(super) async fn make(ctx: Ctx, params: MakeMock) -> Result<MadeMock, ApiErro
                 return Err(refused("mock chỉ dựng được từ một collection"));
             }
             let doc = MockDoc {
-                name: free_name(files, found.doc.name()),
+                name: free_mock_name(files, found.doc.name()),
                 collection: Some(used.clone()),
                 environment: environment.filter(|id| files.get(id).is_ok()),
-                port: free_port(files),
+                port: free_mock_port(files),
                 ..MockDoc::default()
             };
             let mock = files.add(Doc::Mock(Box::new(doc)), &Place::default())?;

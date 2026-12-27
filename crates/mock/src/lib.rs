@@ -29,8 +29,9 @@ pub use log::{
     Watcher,
 };
 pub use make::{
-    BLANK, Freshness, Made, Origin, Table, apply as apply_made, code_hash, collection_operations,
-    freshness, from_source, from_spec, is_link, make, source_path, stored_path, table,
+    BLANK, Freshness, Made, Origin, Table, add_code_mock, add_postman, apply as apply_made,
+    code_hash, collection_operations, free_mock_name, free_mock_port, freshness, from_source,
+    from_spec, is_link, make, new_code_mock, source_path, stored_path, table, tree_operations,
     write as write_made,
 };
 pub use plan::{MockError, Plan};

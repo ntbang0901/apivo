@@ -1,5 +1,6 @@
 //! Sinh code cho mock từ operation của một đặc tả hay collection, từ bảng dữ liệu, hoặc giỏ hàng mẫu.
 
+mod add;
 mod collection;
 mod guess;
 mod js;
@@ -7,7 +8,8 @@ mod rows;
 mod source;
 mod stateful;
 
-pub use collection::collection_operations;
+pub use add::{add_code_mock, add_postman, free_mock_name, free_mock_port, new_code_mock};
+pub use collection::{collection_operations, tree_operations};
 pub use rows::{Table, table};
 use s1post_spec::ApiOperation;
 use s1post_store::MockMode;

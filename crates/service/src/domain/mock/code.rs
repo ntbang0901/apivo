@@ -1,12 +1,12 @@
 //! Mock viết bằng code: dựng từ nguồn, đổi từ mock trả lời bằng ví dụ, và giữ khớp với nguồn.
 
-use std::{fs, path::Path};
+use std::path::Path;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_exchange::postman_mocks;
 use s1post_mock::{
-    BLANK, Freshness, Made, apply_made, freshness, from_source, from_spec, is_link, source_path,
-    stored_path, write_made,
+    BLANK, Freshness, add_code_mock, add_postman, apply_made, freshness, from_source, from_spec,
+    is_link, new_code_mock, source_path, stored_path, write_made,
 };
 use s1post_store::{
     Doc, MockAnswers, MockDoc, MockFrom, MockMode, MockSourceKind, Place, StoreError, Workspace,
@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::make::{free_name, free_port, refused};
+use super::make::refused;
 use crate::{ApiError, ctx::Ctx, domain::import::Downloader};
 
 /// Cách người dùng muốn dựng mock code.
@@ -61,33 +61,6 @@ async fn download(ctx: &Ctx, link: &str) -> Result<Vec<u8>, ApiError> {
     Ok(bytes)
 }
 
-fn new_doc(files: &Workspace, name: &str, environment: Option<String>) -> MockDoc {
-    MockDoc {
-        name: free_name(files, name),
-        port: free_port(files),
-        environment: environment.filter(|id| files.get(id).is_ok()),
-        answers: MockAnswers::Code,
-        ..MockDoc::default()
-    }
-}
-
-/// Thêm một mock có code vừa sinh. `from` trống thì không có nguồn để giữ khớp.
-fn add(
-    files: &mut Workspace,
-    made: &Made,
-    from: Option<MockFrom>,
-    environment: Option<String>,
-) -> Result<String, StoreError> {
-    let mut doc = new_doc(files, &made.name, environment);
-    doc.collection = from
-        .as_ref()
-        .filter(|from| from.kind == MockSourceKind::Collection)
-        .map(|from| from.source.clone());
-    doc.from = from;
-    apply_made(&mut doc, made);
-    files.add(Doc::Mock(Box::new(doc)), &Place::default())
-}
-
 fn source(kind: MockSourceKind, source: String, wanted: Wanted) -> MockFrom {
     MockFrom {
         kind,
@@ -123,7 +96,7 @@ pub(super) async fn make_from(
         };
         let from = source(kind, text, wanted);
         let made = from_source(files, &from, None).map_err(refused)?;
-        add(files, &made, Some(from), environment)
+        add_code_mock(files, &made, Some(from), environment)
     })
     .await
 }
@@ -163,7 +136,7 @@ pub(super) async fn make_from_spec(
         };
         let made = made.map_err(refused)?;
         let from = (!from.source.is_empty()).then_some(from);
-        add(files, &made, from, environment)
+        add_code_mock(files, &made, from, environment)
     })
     .await
 }
@@ -171,7 +144,7 @@ pub(super) async fn make_from_spec(
 /// Mock code trống, có sẵn một địa chỉ để sửa.
 pub(super) async fn make_blank(ctx: &Ctx, environment: Option<String>) -> Result<String, ApiError> {
     ctx.files(move |files| {
-        let mut doc = new_doc(files, "Mock JavaScript", environment);
+        let mut doc = new_code_mock(files, "Mock JavaScript", environment);
         write_made(&mut doc, BLANK, None);
         files.add(Doc::Mock(Box::new(doc)), &Place::default())
     })
@@ -188,36 +161,9 @@ pub(super) async fn import_postman(
         let found = postman_mocks(&dir).map_err(|error| refused(error.message))?;
         let (mut added, mut warnings) = (vec![], vec![]);
         for one in found {
-            let mut doc = one.doc;
-            doc.name = free_name(files, &doc.name);
-            let used = files.mocks().iter();
-            let is_taken = used.filter_map(|id| files.get(id).ok()).any(
-                |entry| matches!(entry.doc.as_ref(), Doc::Mock(other) if other.port == doc.port),
-            );
-            if is_taken {
-                doc.port = free_port(files);
-            }
-            let name = doc.name.clone();
-            warnings.extend(
-                one.warnings
-                    .into_iter()
-                    .map(|warning| format!("«{name}»: {warning}")),
-            );
-            let id = files.add(Doc::Mock(Box::new(doc)), &Place::default())?;
-            let home = files.get(&id)?.path.parent().map(Path::to_owned);
-            for (file, bytes) in one.files {
-                let Some(target) = home.as_ref().map(|home| home.join(&file)) else {
-                    continue;
-                };
-                let written = target
-                    .parent()
-                    .map_or(Ok(()), fs::create_dir_all)
-                    .and_then(|()| fs::write(&target, bytes));
-                if written.is_err() {
-                    warnings.push(format!("«{name}»: chưa chép được `{}`", file.display()));
-                }
-            }
+            let (id, lost) = add_postman(files, one)?;
             added.push(id);
+            warnings.extend(lost);
         }
         Ok((added, warnings))
     })

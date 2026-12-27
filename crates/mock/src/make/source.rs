@@ -6,10 +6,13 @@ use std::{
 };
 
 use s1post_exchange::Beside;
-use s1post_spec::operations;
-use s1post_store::{MockDoc, MockFrom, MockHelper, MockSourceKind, Workspace};
+use s1post_model::Collection;
+use s1post_spec::{ApiOperation, operations};
+use s1post_store::{
+    MockDoc, MockFrom, MockHelper, MockSourceKind, Workspace, collection_from_model,
+};
 
-use super::{Made, Origin, Table, code_hash, collection_operations, make, table};
+use super::{Made, Origin, Table, code_hash, collection_operations, make, table, tree_operations};
 
 /// File nguồn lớn hơn chừng này thì không đọc.
 const LARGEST: u64 = 64 << 20;
@@ -138,6 +141,18 @@ fn from_tables(root: &Path, from: &MockFrom) -> Result<Made, String> {
     })
 }
 
+/// Tên và các operation của một file collection Postman.
+fn from_file(path: &Path) -> Result<(String, Vec<ApiOperation>), String> {
+    let gone = || "collection nguồn của mock không còn".to_owned();
+    if !path.is_file() {
+        return Err(gone());
+    }
+    let collection = Collection::parse(&read(path)?)
+        .map_err(|error| format!("không đọc được collection {}: {error}", path.display()))?;
+    let tree = collection_from_model(&collection);
+    Ok((collection.name, tree_operations(&tree)))
+}
+
 /// Sinh code theo `from`. Nguồn là link thì người gọi tải về và đưa vào `fetched`.
 pub fn from_source(
     files: &Workspace,
@@ -147,14 +162,17 @@ pub fn from_source(
     let root = files.root();
     match from.kind {
         MockSourceKind::Collection => {
-            let entry = files
-                .get(&from.source)
-                .map_err(|_| "collection nguồn của mock không còn".to_owned())?;
-            let operations = collection_operations(files, &from.source);
+            let (name, operations) = match files.get(&from.source) {
+                Ok(entry) => (
+                    entry.doc.name().to_owned(),
+                    collection_operations(files, &from.source),
+                ),
+                // Không phải ID trong workspace thì là file collection, như khi sinh bằng dòng lệnh.
+                Err(_) => from_file(&source_path(root, &from.source))?,
+            };
             if operations.is_empty() {
                 return Err("collection nguồn chưa có request nào".into());
             }
-            let name = entry.doc.name().to_owned();
             let title = format!("collection «{name}»");
             let made = make(&title, Origin::Operations(&operations), from.mode);
             Ok(Made { name, ..made })

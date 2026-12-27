@@ -2,7 +2,7 @@
 
 use s1post_model::UrlDef;
 use s1post_spec::{ApiOperation, ApiReply};
-use s1post_store::{AuthDoc, BodyKind, Doc, ExampleDoc, RequestDoc, Workspace};
+use s1post_store::{AuthDoc, BodyKind, Doc, ExampleDoc, RequestDoc, Tree, Workspace};
 use serde_json::{Map, Value, json};
 
 /// Đoạn đường dẫn: biến và số viết thẳng đều thành `:tên`.
@@ -147,12 +147,8 @@ fn operation(request: &RequestDoc, auth: Option<&AuthDoc>) -> ApiOperation {
     }
 }
 
-fn walk(files: &Workspace, id: &str, inherited: Option<&AuthDoc>, found: &mut Vec<ApiOperation>) {
-    let Ok(entry) = files.get(id) else { return };
-    if entry.problem.is_some() {
-        return;
-    }
-    let own = match entry.doc.as_ref() {
+fn walk(tree: &Tree, inherited: Option<&AuthDoc>, found: &mut Vec<ApiOperation>) {
+    let own = match tree.doc.as_ref() {
         Doc::Collection(one) => one.auth.as_ref(),
         Doc::Folder(one) => one.auth.as_ref(),
         Doc::Request(request) => {
@@ -175,13 +171,21 @@ fn walk(files: &Workspace, id: &str, inherited: Option<&AuthDoc>, found: &mut Ve
         _ => None,
     };
     let auth = own.or(inherited);
-    for child in &entry.children {
-        walk(files, child, auth, found);
+    for child in &tree.children {
+        walk(child, auth, found);
     }
 }
 
-pub fn collection_operations(files: &Workspace, collection: &str) -> Vec<ApiOperation> {
+pub fn tree_operations(tree: &Tree) -> Vec<ApiOperation> {
     let mut found = vec![];
-    walk(files, collection, None, &mut found);
+    walk(tree, None, &mut found);
     found
+}
+
+pub fn collection_operations(files: &Workspace, collection: &str) -> Vec<ApiOperation> {
+    let is_read = files
+        .get(collection)
+        .is_ok_and(|entry| entry.problem.is_none());
+    let tree = is_read.then(|| files.tree(collection).ok()).flatten();
+    tree.map_or_else(Vec::new, |tree| tree_operations(&tree))
 }
