@@ -51,6 +51,8 @@ async fn a_mock_made_from_a_dataset_follows_it() {
     assert_eq!(made["name"], "Cửa hàng");
     assert_eq!(made["from"]["kind"], "dataset");
     assert_eq!(made["from"]["ref"], dataset.as_str());
+    // Dataset không phải collection để `pm.mock` lấy ví dụ.
+    assert_eq!(made["collection"], Value::Null, "{made}");
 
     let (port, _) = start(&bench, &mock).await;
     until(port, "/khach/2", "Bình").await;

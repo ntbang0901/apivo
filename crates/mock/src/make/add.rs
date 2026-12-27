@@ -3,7 +3,9 @@
 use std::{fs, path::Path};
 
 use s1post_exchange::PostmanMock;
-use s1post_store::{Doc, MOCK_PORT, MockAnswers, MockDoc, MockFrom, Place, StoreError, Workspace};
+use s1post_store::{
+    Doc, Kind, MOCK_PORT, MockAnswers, MockDoc, MockFrom, Place, StoreError, Workspace,
+};
 
 use super::{Made, apply};
 use crate::plan::Plan;
@@ -59,7 +61,10 @@ pub fn add_code_mock(
     doc.collection = from
         .as_ref()
         .map(|from| from.source.clone())
-        .filter(|source| files.get(source).is_ok());
+        .filter(|source| {
+            let found = files.get(source);
+            found.is_ok_and(|entry| entry.kind == Kind::Collection)
+        });
     doc.from = from;
     apply(&mut doc, made);
     files.add(Doc::Mock(Box::new(doc)), &Place::default())
