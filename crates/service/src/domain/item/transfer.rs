@@ -54,13 +54,13 @@ pub(super) struct LeftVariables {
 }
 
 #[derive(Serialize, TS)]
-struct Transferred {
+pub(crate) struct Transferred {
     /// ID ở nơi nhận, cùng thứ tự với `ids` đã gửi.
-    ids: Vec<String>,
+    pub ids: Vec<String>,
     /// Mọi thứ đã thêm vào nơi nhận, gồm cả environment.
-    created: Vec<String>,
+    pub created: Vec<String>,
     /// ID trong thùng rác của những gì đã rời workspace cũ.
-    trash: Vec<String>,
+    pub trash: Vec<String>,
     /// Số bản liên kết ở lại, đã được tách ra thành request riêng.
     detached: usize,
     secrets: Vec<LeftVariables>,
@@ -79,6 +79,25 @@ async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     }
     load.items = Tree::with_new_ids(&load.items);
     deliver(&source, &target, load).await
+}
+
+/// Chuyển nguyên những phần tử này xuống cuối danh sách của workspace kia, không chép kèm gì thêm.
+pub(crate) async fn move_whole(
+    ctx: &Ctx,
+    ids: Vec<String>,
+    from: &str,
+    to: &str,
+) -> Result<Transferred, ApiError> {
+    let params = Transfer {
+        ids,
+        from: Some(from.to_owned()),
+        to: Some(to.to_owned()),
+        place: Spot::default(),
+        new_collection: None,
+        environments: Some(vec![]),
+        drafts: None,
+    };
+    move_to(ctx.clone(), params).await
 }
 
 async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
@@ -370,7 +389,7 @@ async fn undo(ctx: Ctx, params: UndoTransfer) -> Result<(), ApiError> {
     take_back(&source, &target, &params.created, &params.trash).await
 }
 
-async fn take_back(
+pub(crate) async fn take_back(
     source: &Ctx,
     target: &Ctx,
     created: &[String],

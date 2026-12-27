@@ -1,13 +1,13 @@
 use std::time::Duration;
 
 use s1post_http::{SendOptions, TlsVersion, VersionChoice};
-use s1post_model::Settings;
+use s1post_model::{Encoding, Settings};
 use serde_json::Value;
 
 /// Cài đặt gửi của một request, đọc từ `protocolProfileBehavior` đã gộp các cấp.
 pub(crate) struct RequestSettings {
     pub send: SendOptions,
-    pub encode_url: bool,
+    pub encoding: Encoding,
     /// Gửi body cả với các method thường không có body, như GET.
     pub keep_body: bool,
 }
@@ -49,7 +49,14 @@ impl RequestSettings {
                 },
                 ..base
             },
-            encode_url: !on("disableUrlEncoding"),
+            // Khóa riêng của ta. Bộ cũ luôn mã hóa nên đứng trên công tắc tự mã hóa.
+            encoding: if text(settings, "urlProcessor") == Some("old") {
+                Encoding::Old
+            } else if on("disableUrlEncoding") {
+                Encoding::Raw
+            } else {
+                Encoding::Standard
+            },
             keep_body: on("disableBodyPruning"),
         }
     }
@@ -133,7 +140,7 @@ mod tests {
         assert!(settings.send.send_referer_on_redirect && settings.send.use_cookies);
         assert!(!settings.send.keep_method_on_redirect && !settings.send.lenient);
         assert_eq!(settings.send.max_redirects, 10);
-        assert!(settings.encode_url && !settings.keep_body);
+        assert!(settings.encoding == Encoding::Standard && !settings.keep_body);
         assert!(settings.send.hidden_headers.is_empty());
     }
 
@@ -165,8 +172,16 @@ mod tests {
         assert_eq!(send.version, VersionChoice::Http2);
         assert_eq!(send.disabled_tls, [TlsVersion::Tls10, TlsVersion::Tls11]);
         assert_eq!(send.ciphers, ["AES256-SHA"]);
-        assert!(settings.keep_body && !settings.encode_url);
+        assert!(settings.keep_body && settings.encoding == Encoding::Raw);
         assert_eq!(send.hidden_headers, ["user-agent"]);
+    }
+
+    #[test]
+    fn the_old_url_processor_encodes_even_when_encoding_is_off() {
+        let settings = read(json!({"urlProcessor": "old", "disableUrlEncoding": true}));
+        assert_eq!(settings.encoding, Encoding::Old);
+        let settings = read(json!({"urlProcessor": "new"}));
+        assert_eq!(settings.encoding, Encoding::Standard);
     }
 
     #[test]

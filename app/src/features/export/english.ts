@@ -100,6 +100,8 @@ export const english: Dictionary = {
     'Only the selected body is exported; {count} other saved {count:body stays|bodies stay} behind',
   'Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường':
     'Postman has no comparison baseline, so the baseline example becomes an ordinary one',
+  'file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo cách mới':
+    'Postman files cannot record the old URL encoding, so Postman sends the request the new way',
   'file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất':
     'Only the path “{path}” of the attached file is written. Its content is not in the export',
   'kiểu xác thực “{kind}” không viết được vào file .http, request được ghi không kèm nó':

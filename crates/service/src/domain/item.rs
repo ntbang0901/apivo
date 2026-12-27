@@ -5,6 +5,8 @@ mod left;
 mod survey;
 mod transfer;
 
+pub(crate) use transfer::{move_whole, take_back};
+
 use std::collections::BTreeMap;
 
 use s1post_store::{

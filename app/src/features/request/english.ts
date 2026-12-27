@@ -153,4 +153,5 @@ export const english: Dictionary = {
     'Still here: {parts}. The other parts are empty.',
   'Request này không có phần nào viết riêng, nên đang trống.':
     'Nothing was written here, so this request is empty.',
+  'Dán địa chỉ hoặc lệnh curl': 'Paste an address or a curl command',
 };

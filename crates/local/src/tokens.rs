@@ -18,7 +18,7 @@ pub struct TokenRow {
 
 const COLUMNS: &str = "id, config, active, updated_at, info";
 
-fn owner(workspace: &str) -> String {
+pub(crate) fn owner(workspace: &str) -> String {
     format!("tokens/{workspace}")
 }
 
@@ -155,6 +155,24 @@ fn choose(connection: &Connection, workspace: &str, id: &str) -> Result<(), DbEr
         [workspace, id],
     )?;
     Ok(())
+}
+
+/// Dùng token này khi cách lấy của nó chưa có token nào được dùng.
+pub(crate) fn use_if_none(
+    connection: &Connection,
+    workspace: &str,
+    id: &str,
+) -> Result<(), DbError> {
+    let used: bool = connection.query_row(
+        "SELECT EXISTS (SELECT 1 FROM token WHERE workspace = ?1 AND active
+         AND config = (SELECT config FROM token WHERE workspace = ?1 AND id = ?2))",
+        [workspace, id],
+        |row| row.get(0),
+    )?;
+    if used {
+        return Ok(());
+    }
+    choose(connection, workspace, id)
 }
 
 fn read(row: &Row<'_>) -> rusqlite::Result<TokenRow> {

@@ -123,6 +123,10 @@ impl Space {
         work: impl FnOnce(&mut Workspace) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
         let mut files = lock(&self.files);
+        if let Some(now) = self.replacement(app) {
+            drop(files);
+            return now.edit_as(app, reason, work);
+        }
         // Thư mục đã dời đi mà vẫn đọc thì cây thành trống, còn ghi thì dựng lại một thư mục ma ở
         // chỗ cũ.
         let was_lost = self.lost.load(Ordering::Relaxed);
@@ -146,6 +150,11 @@ impl Space {
         drop(files);
         self.report(app, change);
         result
+    }
+
+    /// Chỗ mới của workspace này, khi thư mục đã được chuyển đi trong lúc một lần gửi còn đang chạy.
+    fn replacement(&self, app: &App) -> Option<Arc<Self>> {
+        app.space(&self.id).filter(|now| now.root != self.root)
     }
 
     /// Mất hay thấy lại thì báo cho các cửa sổ đúng một lần.

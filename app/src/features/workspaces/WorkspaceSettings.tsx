@@ -6,6 +6,7 @@ import { DocsEditor } from '@/features/parts/DocsEditor';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { PathText } from '@/shell/PathText';
+import { ScratchOnly } from '@/shell/Scratch';
 import { setArchived, startMoving, startRemoving } from '@/shell/workspaceActions';
 import { changeWorkspace, useSession } from '@/state/session';
 import { useTree } from '@/state/tree';
@@ -32,8 +33,8 @@ export function WorkspaceSettings() {
             {t('Thay đổi được lưu ngay vào file s1post.yaml, trừ khi có ghi chú khác.')}
           </p>
         </header>
-        <Name workspace={workspace} />
-        <Folder workspace={workspace} />
+        {workspace.scratch ? <ScratchOnly /> : <Name workspace={workspace} />}
+        {!workspace.scratch && <Folder workspace={workspace} />}
         <DefaultEnvironment workspace={workspace} />
         <Part title={t('Màu riêng')}>
           <LookPicker workspace={workspace} />
@@ -41,7 +42,7 @@ export function WorkspaceSettings() {
         <Part title={t('Mô tả')}>
           <Description workspace={workspace} />
         </Part>
-        <Leaving workspace={workspace} />
+        {!workspace.scratch && <Leaving workspace={workspace} />}
       </div>
     </div>
   );

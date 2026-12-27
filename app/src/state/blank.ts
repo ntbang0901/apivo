@@ -22,6 +22,7 @@ export const blankSettings = (): SendSettings => ({
   keepMethod: null,
   keepAuthorization: null,
   sendReferer: null,
+  urlRules: null,
   encodeUrl: null,
   useCookies: null,
   alwaysSendBody: null,

@@ -1,7 +1,7 @@
 use std::fmt;
 
 use s1post_core::WireUrl;
-use s1post_model::UrlDef;
+use s1post_model::{Encoding, UrlDef};
 
 /// Một máy được phép nhận giá trị: `api.vi-du.vn`, `*.vi-du.vn`, có thể kèm cổng.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,7 +41,7 @@ impl HostRule {
             return Err(wrong());
         }
         let url = UrlDef::parse(&format!("http://{name}/"))
-            .to_wire(true)
+            .to_wire(Encoding::Standard)
             .map_err(|_| wrong())?;
         let host = normal(&url.host);
         if host.is_empty() {
@@ -120,7 +120,7 @@ mod tests {
     use super::*;
 
     fn url(text: &str) -> WireUrl {
-        UrlDef::parse(text).to_wire(true).unwrap()
+        UrlDef::parse(text).to_wire(Encoding::Standard).unwrap()
     }
 
     #[test]

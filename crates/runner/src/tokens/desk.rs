@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use s1post_core::{Auth, Body, Exchange, Headers, Request};
 use s1post_http::{Client, ConnectionUse, Guard, SendOptions};
-use s1post_model::UrlDef;
+use s1post_model::{Encoding, UrlDef};
 use s1post_oauth::{Config, Grant, OAuthError, Token};
 
 use super::{TokenError, TokenInfo, Tokens, moment::now};
@@ -104,7 +104,7 @@ impl Desk {
         let mut request = Request {
             method: "GET".into(),
             url: UrlDef::parse(page)
-                .to_wire(true)
+                .to_wire(Encoding::Standard)
                 .map_err(TokenError::failed)?,
             headers: Headers::new(),
             body: Body::empty(),
