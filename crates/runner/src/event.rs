@@ -182,6 +182,8 @@ pub enum ItemOutcome {
     NotSent(String),
     Failed(Arc<SendError>),
     Answered(Arc<Exchange>),
+    /// Lời gọi không phải HTTP đã tới server.
+    Called(Arc<crate::call::Answer>),
     /// Chế độ xem trước: request sẽ được gửi, và chính nó lúc đã thay biến mà chưa ký.
     Preview {
         request: Box<Request>,
@@ -233,7 +235,10 @@ impl ItemReport {
         match &self.outcome {
             ItemOutcome::NotSent(reason) => Some(reason.clone()),
             ItemOutcome::Failed(error) => Some(error.to_string()),
-            ItemOutcome::Skipped | ItemOutcome::Answered(_) | ItemOutcome::Preview { .. } => None,
+            ItemOutcome::Skipped
+            | ItemOutcome::Answered(_)
+            | ItemOutcome::Called(_)
+            | ItemOutcome::Preview { .. } => None,
         }
     }
 

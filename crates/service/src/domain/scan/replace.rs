@@ -84,6 +84,7 @@ fn is_filled(doc: &Doc, pointer: &str, how: &Replacement) -> bool {
         | Doc::Folder(_)
         | Doc::Request(_)
         | Doc::WebSocket(_)
+        | Doc::Grpc(_)
         | Doc::Environment(_) => !pointer.starts_with("/checks/"),
     }
 }
@@ -133,9 +134,12 @@ pub(super) fn variables(doc: &Doc) -> &[VariableDoc] {
     match doc {
         Doc::Collection(doc) => &doc.variables,
         Doc::Environment(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Dataset(_) | Doc::Mock(_) => {
-            &[]
-        }
+        Doc::Folder(_)
+        | Doc::Request(_)
+        | Doc::WebSocket(_)
+        | Doc::Grpc(_)
+        | Doc::Dataset(_)
+        | Doc::Mock(_) => &[],
     }
 }
 
@@ -143,8 +147,11 @@ pub(super) fn variables_mut(doc: &mut Doc) -> Option<&mut Vec<VariableDoc>> {
     match doc {
         Doc::Collection(doc) => Some(&mut doc.variables),
         Doc::Environment(doc) => Some(&mut doc.variables),
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Dataset(_) | Doc::Mock(_) => {
-            None
-        }
+        Doc::Folder(_)
+        | Doc::Request(_)
+        | Doc::WebSocket(_)
+        | Doc::Grpc(_)
+        | Doc::Dataset(_)
+        | Doc::Mock(_) => None,
     }
 }

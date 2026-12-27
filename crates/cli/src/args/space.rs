@@ -155,6 +155,7 @@ pub enum ElementKind {
     Folder,
     Request,
     Websocket,
+    Grpc,
     Environment,
     Dataset,
     Mock,

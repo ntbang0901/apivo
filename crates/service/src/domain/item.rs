@@ -134,6 +134,7 @@ fn level(entry: &Entry) -> Option<ParentLevel> {
         | Doc::Environment(_)
         | Doc::Dataset(_)
         | Doc::WebSocket(_)
+        | Doc::Grpc(_)
         | Doc::Mock(_) => return None,
     };
     Some(ParentLevel {
@@ -190,7 +191,7 @@ fn scripts_of(doc: &Doc) -> Option<&Scripts> {
         Doc::Folder(doc) => Some(&doc.scripts),
         Doc::Request(doc) => Some(&doc.scripts),
         Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => None,
-        Doc::WebSocket(_) => None,
+        Doc::WebSocket(_) | Doc::Grpc(_) => None,
     }
 }
 

@@ -8,6 +8,7 @@ mod body;
 mod client;
 mod config;
 mod decode;
+mod duplex;
 mod error;
 mod failure;
 mod gate;
@@ -33,6 +34,7 @@ pub use client::Client;
 pub use config::{
     CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyKind, ProxyRule, ResolveOverride,
 };
+pub use duplex::{Download, Duplex, Upload};
 pub use error::{HttpError, SendError};
 pub use options::{
     Barred, ConnectionUse, Detour, Guard, Observer, Progress, SendOptions, TlsVersion,

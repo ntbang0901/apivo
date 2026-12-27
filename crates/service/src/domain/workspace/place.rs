@@ -215,7 +215,7 @@ pub(super) fn move_folder(space: Option<&Arc<Space>>, from: &Path, to: &Path) ->
         fs::remove_dir(to)?;
     }
     match space {
-        Some(space) => space.hold(|| fs::rename(from, to)),
+        Some(space) => space.move_away(|| fs::rename(from, to)),
         None => fs::rename(from, to),
     }
 }

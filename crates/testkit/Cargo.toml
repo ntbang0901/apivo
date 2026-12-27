@@ -8,7 +8,17 @@ publish.workspace = true
 [dependencies]
 serde_json.workspace = true
 base64.workspace = true
+bytes.workspace = true
+flate2.workspace = true
+h2 = "0.4"
+http = "1"
 openssl.workspace = true
+prost.workspace = true
+prost-reflect.workspace = true
+prost-types.workspace = true
+s1post-grpc.workspace = true
+tokio.workspace = true
+tokio-openssl = "0.6"
 tungstenite.workspace = true
 
 [lints]

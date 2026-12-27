@@ -26,7 +26,7 @@ pub(super) const FIELDS: [&str; 17] = [
 
 pub(super) fn kind_of(kind: Kind) -> Option<SearchKind> {
     match kind {
-        Kind::Request | Kind::WebSocket => Some(SearchKind::Request),
+        Kind::Request | Kind::WebSocket | Kind::Grpc => Some(SearchKind::Request),
         Kind::Collection => Some(SearchKind::Collection),
         Kind::Folder => Some(SearchKind::Folder),
         Kind::Environment => Some(SearchKind::Environment),
@@ -70,9 +70,11 @@ pub(super) fn values(files: &Workspace, entry: &Entry, field: &str) -> Vec<Strin
             _ => "http-request".to_owned(),
         }],
         ("type", Doc::WebSocket(_)) => vec!["ws-raw-request".to_owned()],
+        ("type", Doc::Grpc(_)) => vec!["grpc-request".to_owned()],
         ("method", Doc::Request(doc)) => vec![doc.method.clone()],
         ("url", Doc::Request(doc)) => vec![doc.url.clone()],
         ("url", Doc::WebSocket(doc)) => vec![doc.url.clone()],
+        ("url", Doc::Grpc(doc)) => vec![doc.url.clone()],
         ("tag", Doc::Request(doc)) => doc.tags.clone(),
         ("tag", Doc::Folder(doc)) => doc.tags.clone(),
         ("tag", Doc::Collection(doc)) => doc.tags.clone(),

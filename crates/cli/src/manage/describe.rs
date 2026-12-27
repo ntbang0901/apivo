@@ -13,11 +13,12 @@ use serde_json::{Value, json};
 use super::{find, out::Out, space, view};
 use crate::{args::DescribeArgs, output::print, reference};
 
-const WHAT: [Kind; 7] = [
+const WHAT: [Kind; 8] = [
     Kind::Collection,
     Kind::Folder,
     Kind::Request,
     Kind::WebSocket,
+    Kind::Grpc,
     Kind::Environment,
     Kind::Dataset,
     Kind::Mock,
@@ -102,6 +103,16 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
             prose(&mut text, &mask.text(&doc.description));
             fields(&mut text, "Header", &doc.headers, mask);
             fields(&mut text, "Query param", &doc.params, mask);
+        }
+        Doc::Grpc(doc) => {
+            let _ = writeln!(text, "Địa chỉ: `{}`", mask.url(&doc.url));
+            let _ = writeln!(text, "Method: `{}`", doc.method);
+            prose(&mut text, &mask.text(&doc.description));
+            fields(&mut text, "Metadata", &doc.metadata, mask);
+            for message in &doc.messages {
+                let _ = writeln!(text, "\n## Tin {}", message.name);
+                block(&mut text, "json", &mask.body(&message.text));
+            }
         }
         Doc::Dataset(doc) => dataset(&mut text, doc, mask),
         Doc::Mock(doc) => mock(&mut text, files, doc, mask),
@@ -227,6 +238,7 @@ fn contents(text: &mut String, files: &Workspace, entry: &Entry, mask: &Redactor
                 )
             }
             Doc::WebSocket(doc) => writeln!(text, "{pad}- WS {name}: `{}`", mask.url(&doc.url)),
+            Doc::Grpc(doc) => writeln!(text, "{pad}- gRPC {name}: `{}`", mask.url(&doc.url)),
             _ => writeln!(text, "{pad}- {name}/"),
         };
         waiting.extend(

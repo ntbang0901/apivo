@@ -20,6 +20,7 @@ use time::UtcOffset;
 
 use super::{
     find,
+    items::SENDABLE,
     out::{Out, table},
     space::{self, Space},
 };
@@ -96,7 +97,7 @@ pub fn counts(files: &Workspace) -> Value {
     json!({
         "collections": files.collections().len(),
         "folders": count(&[Kind::Folder]),
-        "requests": count(&[Kind::Request, Kind::WebSocket]),
+        "requests": count(&SENDABLE),
         "examples": examples,
         "environments": files.environments().len(),
         "datasets": files.datasets().len(),
@@ -119,7 +120,7 @@ fn elements(files: &Workspace) -> Value {
     json!({
         "collections": of(&[Kind::Collection]),
         "folders": of(&[Kind::Folder]),
-        "requests": of(&[Kind::Request, Kind::WebSocket]),
+        "requests": of(&SENDABLE),
         "environments": of(&[Kind::Environment]),
         "datasets": of(&[Kind::Dataset]),
         "mocks": of(&[Kind::Mock]),

@@ -23,16 +23,22 @@ export async function transfer(
     call(isMove ? 'item.moveTo' : 'item.copyTo', params),
   );
   if (!done) return null;
-  const { created, trash, detached, secrets } = done;
+  const { created, trash, detached, secrets, files, kept } = done;
   const values = { name, count, target };
   const title = name && count === 1 ? titleOfOne(isMove, values) : titleOfMany(isMove, values);
   undoable(
     title,
     () =>
       attempt(t('Chưa hoàn tác được'), () =>
-        call('item.undoTransfer', { ...(from && { from }), ...(to && { to }), created, trash }),
+        call('item.undoTransfer', {
+          ...(from && { from }),
+          ...(to && { to }),
+          created,
+          trash,
+          files,
+        }),
       ),
-    { description: leftBehind(secrets, detached) },
+    { description: leftBehind(secrets, detached, kept) },
   );
   return done.ids;
 }

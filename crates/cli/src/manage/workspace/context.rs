@@ -2,14 +2,14 @@
 
 use anyhow::Result;
 use s1post_runner::Redactor;
-use s1post_store::{Doc, Kind, Tree};
+use s1post_store::{Doc, Tree};
 use serde_json::{Map, Value, json};
 use time::UtcOffset;
 
 use super::{activity, counts};
 use crate::{
     args::Section,
-    manage::{find, out::Out, search::specs, space::Space},
+    manage::{find, items, out::Out, search::specs, space::Space},
 };
 
 /// Tăng khi một khóa đổi nghĩa hay mất đi.
@@ -69,12 +69,10 @@ pub fn run(
         let all = trees.iter().flat_map(requests);
         let rows = all.map(|tree| {
             let path = find::address(files, &tree.id);
-            let (method, url) = match tree.doc.as_request() {
-                Some(doc) if tree.doc.kind() == Kind::Request => (doc.method, doc.url),
-                Some(doc) => ("WS".to_owned(), doc.url),
-                None => (String::new(), String::new()),
-            };
-            let url = mask.url(&url);
+            let doc = tree.doc.as_ref();
+            let method = items::method(doc).unwrap_or_default();
+            let url = doc.common().map_or("", |common| common.url);
+            let url = mask.url(url);
             let value = json!({"path": path, "method": method, "url": url});
             (value, format!("{method} {path}  {url}"))
         });

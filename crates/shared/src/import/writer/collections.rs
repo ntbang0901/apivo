@@ -116,6 +116,7 @@ impl<D: Desk> Writer<'_, D> {
             scripts: doc.scripts,
             checks: doc.checks,
             settings: doc.settings,
+            grpc: doc.grpc,
             extra: doc.extra,
         };
         tree.doc = Arc::new(Doc::Folder(folder));

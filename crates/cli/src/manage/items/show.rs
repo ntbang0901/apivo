@@ -13,7 +13,7 @@ use super::{
         space::Space,
         view,
     },
-    GROUPS, id, open, socket,
+    GROUPS, grpc, id, open, socket,
 };
 use crate::text::clean;
 
@@ -36,11 +36,12 @@ pub(super) fn within(space: &Space, place: Option<&str>) -> Result<Vec<String>> 
     })
 }
 
-/// Mục WebSocket không có method, chữ `WS` đứng vào chỗ đó.
-fn method(doc: &Doc) -> Option<&str> {
+/// Mục WebSocket và gRPC không có method của HTTP, tên loại đứng vào chỗ đó.
+pub fn method(doc: &Doc) -> Option<&str> {
     match doc {
         Doc::Request(doc) => Some(&doc.method),
         Doc::WebSocket(_) => Some("WS"),
+        Doc::Grpc(_) => Some("gRPC"),
         _ => None,
     }
 }
@@ -202,6 +203,7 @@ pub(super) fn get_request(space: &Space, out: &Out, id: &str, show: bool) -> Res
     let doc = match open(space, id)?.0 {
         Doc::Request(doc) => doc,
         Doc::WebSocket(doc) => return socket::get(space, out, entry, &doc, &mask),
+        Doc::Grpc(doc) => return grpc::get(space, out, entry, &doc, &mask),
         _ => bail!("đây không phải request"),
     };
     let mut all = find::view(&space.files, entry);

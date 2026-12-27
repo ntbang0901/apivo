@@ -1,4 +1,4 @@
-//! Dataset, mock và mục WebSocket cũng chứa được khóa viết thẳng.
+//! Dataset, mock, mục WebSocket và gRPC cũng chứa được khóa viết thẳng.
 
 use serde_json::{Value, json};
 
@@ -202,4 +202,37 @@ async fn a_blocked_workspace_refuses_a_new_key_typed_as_yaml() {
     // Khóa đã có sẵn trong file không cản việc sửa chỗ khác.
     let typed = annotated(&bench, &id, "chỉ là lời ghi").await;
     bench.call("dataset.saveText", typed).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_in_every_part_of_a_grpc_item_is_found_and_becomes_one_variable() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let text = format!("{{ \"khoa\": \"{}\" }}", key());
+    let doc = json!({
+        "kind": "grpc", "name": "Đơn", "url": "localhost:1",
+        "auth": { "type": "bearer", "token": key() },
+        "metadata": [{ "name": "x-khoa", "value": key() }],
+        "messages": [{ "name": "", "text": text }],
+    });
+    let id = bench.add(Some(&group), doc).await;
+    let found = check(&bench, json!([{ "id": id }])).await;
+    let mut places = pointers(&found);
+    places.sort_unstable();
+    assert_eq!(
+        places,
+        ["/auth/token", "/messages/0/text", "/metadata/0/value"]
+    );
+
+    let places = json!([at(&id, "/metadata/0/value", 0)]);
+    let done = keep_in_variable(&bench, json!([]), places).await;
+    assert_eq!(done["left"], json!([]));
+    assert_eq!(done["moved"][0]["places"], 3, "{done}");
+    let name = done["moved"][0]["name"].as_str().unwrap();
+    let kept = format!("{{{{{name}}}}}");
+    let doc = read(&bench, &id).await;
+    assert_eq!(doc["auth"]["token"], kept.as_str());
+    assert_eq!(doc["metadata"][0]["value"], kept.as_str());
+    assert_eq!(doc["messages"][0]["text"], text.replace(&key(), &kept));
+    assert_eq!(reveal(&bench, &group, name).await, key().as_str());
 }

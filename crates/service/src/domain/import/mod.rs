@@ -284,7 +284,9 @@ async fn close(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {
 }
 
 /// Kết nối tải file theo cài đặt mạng của người dùng.
-fn downloader(ctx: &Ctx) -> Result<Result<web::Downloader, String>, s1post_shared::Error> {
+pub(crate) fn downloader(
+    ctx: &Ctx,
+) -> Result<Result<web::Downloader, String>, s1post_shared::Error> {
     let settings = ctx.app.settings();
     let client = network::client(&ctx.app, &settings)
         .map_err(|error| s1post_shared::Error::refused(error.message))?;

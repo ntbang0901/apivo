@@ -91,6 +91,8 @@ export const english: Dictionary = {
   'Header nhận được': 'Headers received',
   'Body nhận được': 'Body received',
   'Kết nối': 'Connection',
+  'Định nghĩa gRPC': 'gRPC definition',
+  'Cài đặt lời gọi': 'Call settings',
   'Không rõ': 'Unknown',
   'dùng lại kết nối cũ': 'reused an existing connection',
   'Không mã hóa': 'Not encrypted',
@@ -490,6 +492,8 @@ export const english: Dictionary = {
     "Secret values didn't come along. Enter them again: {names}.",
   '{count} request ở lại từng theo bản vừa chuyển nay đã tách riêng, nội dung còn nguyên.':
     '{count} {count:request|requests} left behind used to follow what you moved. Now detached with nothing lost.',
+  'Nơi nhận đã có {names} với nội dung khác nên giữ bản ở đó, hãy kiểm lại định nghĩa gRPC.':
+    'The destination already has {names} with different content, so its copy was kept. Check the gRPC definition.',
   'Không có gì khớp': 'Nothing matches',
   'Bỏ lọc': 'Clear filter',
   'Nơi đặt': 'Put into',

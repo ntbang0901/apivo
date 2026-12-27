@@ -124,6 +124,7 @@ fn scope(space: &Space, place: &str) -> Result<String> {
         Kind::Request,
         Kind::Environment,
         Kind::WebSocket,
+        Kind::Grpc,
         Kind::Mock,
         Kind::Dataset,
     ];
@@ -255,7 +256,11 @@ fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem
             Doc::Collection(doc) => Some(&doc.scripts),
             Doc::Folder(doc) => Some(&doc.scripts),
             Doc::Request(doc) => Some(&doc.scripts),
-            Doc::Environment(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => None,
+            Doc::Environment(_)
+            | Doc::Dataset(_)
+            | Doc::WebSocket(_)
+            | Doc::Grpc(_)
+            | Doc::Mock(_) => None,
         };
         let Some(scripts) = scripts else {
             continue;

@@ -6,7 +6,7 @@ use s1post_shared::import::{
     same_collection, same_environment,
     writer::ImportDone,
 };
-use s1post_store::{Kind, Tree};
+use s1post_store::Tree;
 use serde_json::{Value, json};
 
 use crate::{
@@ -37,7 +37,7 @@ fn errors(plan: &Plan) -> Vec<Value> {
 
 /// Số request trong một cây.
 fn requests(tree: &Tree) -> usize {
-    let own = usize::from(tree.doc.kind() == Kind::Request);
+    let own = usize::from(tree.doc.kind().is_item());
     own + tree.children.iter().map(requests).sum::<usize>()
 }
 

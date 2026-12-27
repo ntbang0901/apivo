@@ -36,6 +36,7 @@ fn name_of(kind: ElementKind) -> &'static str {
         ElementKind::Folder => "folder",
         ElementKind::Request => "request",
         ElementKind::Websocket => "websocket",
+        ElementKind::Grpc => "grpc",
         ElementKind::Environment => "environment",
         ElementKind::Dataset => "dataset",
         ElementKind::Mock => "mock",

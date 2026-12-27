@@ -24,7 +24,7 @@ use crate::{
 };
 
 /// Loại mục mà chữ đã gõ có thể chỉ tới.
-const SENDABLE: [Kind; 2] = [Kind::Request, Kind::WebSocket];
+const SENDABLE: [Kind; 3] = [Kind::Request, Kind::WebSocket, Kind::Grpc];
 /// Khóa mà app cất environment đang chọn của một workspace.
 const CHOSEN: &str = "environment";
 const METHODS: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
@@ -53,12 +53,14 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
         return Ok(None);
     };
     let entry = find::item(&files, &key, &SENDABLE, "request")?;
-    if entry.kind == Kind::WebSocket {
+    let unable = match entry.kind {
+        Kind::WebSocket => Some("mục WebSocket, dòng lệnh chưa nối được"),
+        Kind::Grpc => Some("request gRPC, dòng lệnh chưa gọi được"),
+        _ => None,
+    };
+    if let Some(what) = unable {
         let name = entry.doc.name();
-        return Err(Fail::usage(format!(
-            "\"{name}\" là mục WebSocket, dòng lệnh chưa nối được. Mở nó trong app"
-        ))
-        .into());
+        return Err(Fail::usage(format!("\"{name}\" là {what}. Mở nó trong app")).into());
     }
     if let Some(problem) = &entry.problem {
         bail!("{}: {}", entry.path.display(), problem.message);

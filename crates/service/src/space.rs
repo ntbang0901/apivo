@@ -2,6 +2,7 @@
 
 use std::{
     collections::HashMap,
+    io,
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex, MutexGuard, PoisonError, Weak,
@@ -174,6 +175,16 @@ impl Space {
     pub fn hold<T>(&self, work: impl FnOnce() -> T) -> T {
         let _files = lock(&self.files);
         work()
+    }
+
+    /// Như [`Space::hold`], cho việc dời thư mục đi. Bộ theo dõi file có thể nghe thấy trước khi chỗ
+    /// mới được mở, và lúc đó báo mất thư mục là báo nhầm.
+    pub fn move_away(&self, work: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+        self.hold(|| {
+            work()?;
+            self.lost.store(true, Ordering::Relaxed);
+            Ok(())
+        })
     }
 
     pub fn join(&self) {
@@ -355,3 +366,6 @@ fn is_hidden(path: &Path, root: &Path) -> bool {
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
+
+#[cfg(test)]
+mod tests;

@@ -209,7 +209,17 @@ impl Workspace {
     }
 
     /// Những chỗ ở gốc chứa phần tử, để hỏi Git đúng phần thuộc workspace.
-    pub const ITEM_PATHS: [&str; 5] = [COLLECTIONS, ENVIRONMENTS, DATASETS, MOCKS, "globals.yaml"];
+    /// `proto` là chỗ app chép định nghĩa gRPC vào, thiếu nó thì về máy đồng nghiệp mục gRPC hỏng.
+    /// Nó không có trong `own_paths`, vì người dùng có thể đã có sẵn thư mục cùng tên và xóa
+    /// workspace thì không được xóa theo.
+    pub const ITEM_PATHS: [&str; 6] = [
+        COLLECTIONS,
+        ENVIRONMENTS,
+        DATASETS,
+        MOCKS,
+        "proto",
+        "globals.yaml",
+    ];
 
     pub fn is_workspace(root: &Path) -> bool {
         root.join(MANIFEST).is_file()

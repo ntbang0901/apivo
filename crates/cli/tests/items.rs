@@ -368,6 +368,58 @@ fn a_websocket_is_created_read_changed_and_listed_as_one() {
 }
 
 #[test]
+fn a_grpc_call_made_in_the_app_is_read_changed_searched_and_never_sent() {
+    let place = Place::new();
+    shop(&place);
+    let home = ok(&place, &["collection", "get", "Cửa hàng 🛒"])["file"].clone();
+    let home = place.path(&format!("w/{}", home.as_str().unwrap()));
+    let file = home.with_file_name("dat-don.yaml");
+    std::fs::write(
+        &file,
+        "kind: grpc\nid: grpc-dat-don\nname: Đặt đơn\nurl: grpc://don.test:50051\n\
+         method: shop.Orders/Create\nmessages:\n  - name: Một đơn\n    text: '{\"so\": 1}'\n",
+    )
+    .unwrap();
+
+    let tree = run(&place, &["collection", "get", "Cửa hàng 🛒"]).exits(0);
+    assert!(tree.out.contains("gRPC Đặt đơn"), "{}", tree.out);
+    ok(
+        &place,
+        &[
+            "request",
+            "update",
+            "Đặt đơn",
+            "--url",
+            "grpcs://don.test:443",
+            "-H",
+            "x-kenh: web",
+        ],
+    );
+    let read = ok(&place, &["request", "get", "Đặt đơn"]);
+    assert_eq!(read["url"], "grpcs://don.test:443");
+    assert_eq!(read["grpcMethod"], "shop.Orders/Create");
+    assert_eq!(read["metadata"][0]["name"], "x-kenh");
+    assert_eq!(read["messages"][0]["name"], "Một đơn");
+    let shown = run(&place, &["request", "get", "Đặt đơn"]).exits(0);
+    assert!(shown.out.contains("shop.Orders/Create"), "{}", shown.out);
+    let told = run(&place, &["describe", "Đặt đơn"]).exits(0);
+    assert!(told.out.contains("## Tin Một đơn"), "{}", told.out);
+    let context = run(&place, &["workspace", "context"]).exits(0);
+    assert!(
+        context.out.contains("gRPC Cửa hàng 🛒/Đặt đơn"),
+        "{}",
+        context.out
+    );
+
+    let body = run(&place, &["request", "update", "Đặt đơn", "-d", "x"]).exits(2);
+    assert!(body.err.contains("gRPC"), "{}", body.err);
+    let sent = run(&place, &["send", "Đặt đơn"]).exits(2);
+    assert!(sent.err.contains("gRPC"), "{}", sent.err);
+    run(&place, &["request", "delete", "Đặt đơn", "--yes"]).exits(0);
+    assert!(!file.exists());
+}
+
+#[test]
 fn a_method_that_cannot_be_sent_is_refused_and_params_can_be_cleared() {
     let place = Place::new();
     shop(&place);

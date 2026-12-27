@@ -130,6 +130,7 @@ impl<'a> Desk<'a> {
             | Doc::Request(_)
             | Doc::Dataset(_)
             | Doc::WebSocket(_)
+            | Doc::Grpc(_)
             | Doc::Mock(_) => {}
         }
         self.space.files.save(id, doc, None)?;

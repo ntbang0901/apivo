@@ -49,7 +49,7 @@ impl Format for Own {
                 ));
             }
             Doc::Request(doc) => bundle.requests.push(*doc),
-            Doc::WebSocket(_) => bundle.others.push(file.doc),
+            Doc::WebSocket(_) | Doc::Grpc(_) => bundle.others.push(file.doc),
             Doc::Environment(mut doc) => {
                 for variable in doc.variables.iter().filter(|one| lacks_value(one)) {
                     bundle.note(variable.name.clone(), NO_VALUE);
@@ -200,6 +200,7 @@ fn outermost(folder: FolderDoc) -> CollectionDoc {
         scripts,
         checks,
         settings,
+        grpc,
         extra,
     } = folder;
     CollectionDoc {
@@ -211,6 +212,7 @@ fn outermost(folder: FolderDoc) -> CollectionDoc {
         scripts,
         checks,
         settings,
+        grpc,
         extra,
         ..CollectionDoc::default()
     }

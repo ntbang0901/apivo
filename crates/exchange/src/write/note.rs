@@ -82,6 +82,10 @@ pub enum OmissionNote {
     /// Xác thực bằng một request nằm ngoài những gì được xuất.
     LoginOutside,
     EnvironmentsOutside,
+    /// File định nghĩa gRPC nằm trong workspace, không nằm trong file xuất.
+    ProtoFiles {
+        names: String,
+    },
 }
 
 impl OmissionNote {
@@ -182,6 +186,9 @@ impl OmissionNote {
                 "môi trường mà collection này nhắc tới không nằm trong file, nhập vào \
                  workspace khác thì phải chọn lại"
                     .into()
+            }
+            Self::ProtoFiles { names } => {
+                format!("file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}")
             }
         }
     }

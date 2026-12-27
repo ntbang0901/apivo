@@ -1,0 +1,107 @@
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 12px 8px;
+}
+
+.address {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 320px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.address:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.kind {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.kind:hover {
+  background: var(--surface-2);
+}
+
+.lock {
+  flex: none;
+  margin-left: 4px;
+}
+
+.lock[data-tls='true'] {
+  color: var(--ok);
+}
+
+.url {
+  flex: 1;
+  min-width: 0;
+}
+
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--accent);
+  animation: breathe 1s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    animation: none;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.buttons button {
+  height: 34px;
+}
+
+.buttons[data-careful],
+.careful[data-careful] {
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--careful, var(--error));
+}
+
+.careful {
+  display: flex;
+}
+
+.elapsed {
+  min-width: 40px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

@@ -37,11 +37,12 @@ use crate::{
 /// Định dạng riêng của app.
 const OWN: &str = "s1post";
 
-const EXPORTABLE: [Kind; 5] = [
+const EXPORTABLE: [Kind; 6] = [
     Kind::Collection,
     Kind::Folder,
     Kind::Request,
     Kind::WebSocket,
+    Kind::Grpc,
     Kind::Environment,
 ];
 

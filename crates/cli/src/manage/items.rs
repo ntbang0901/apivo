@@ -18,14 +18,16 @@ use crate::{
     fail::{Code, Fail},
 };
 
+mod grpc;
 mod show;
 mod socket;
 
+pub use show::method;
 use show::{below, collections, get_request, group, list, within};
 
 const GROUPS: [Kind; 2] = [Kind::Collection, Kind::Folder];
-/// Những gì gửi được: request HTTP và mục WebSocket.
-const SENDABLE: [Kind; 2] = [Kind::Request, Kind::WebSocket];
+/// Những gì đứng như một request trong cây: request HTTP, mục WebSocket và request gRPC.
+pub const SENDABLE: [Kind; 3] = [Kind::Request, Kind::WebSocket, Kind::Grpc];
 
 pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out) -> Result<u8> {
     let find = |space: &Space, key: &str| id(space, key, &[Kind::Collection], "collection");
@@ -179,6 +181,7 @@ fn rename(doc: &mut Doc, name: Option<String>) {
         Doc::Environment(doc) => doc.name = name,
         Doc::Dataset(doc) => doc.name = name,
         Doc::WebSocket(doc) => doc.name = name,
+        Doc::Grpc(doc) => doc.name = name,
         Doc::Mock(doc) => doc.name = name,
     }
 }
@@ -211,6 +214,7 @@ fn edit_request(
     match &mut doc {
         Doc::Request(request) => change::request(request, change, &mut input)?,
         Doc::WebSocket(socket) => socket::change(socket, change, &mut input)?,
+        Doc::Grpc(call) => grpc::change(call, change, &mut input)?,
         _ => bail!("đây không phải request"),
     }
     save(space, out, id, &before, doc, &revision)
