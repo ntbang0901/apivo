@@ -245,7 +245,7 @@ impl Delta {
 #[derive(Debug, thiserror::Error)]
 pub enum Trouble {
     /// File đổi ngay trong lúc đồng bộ, ví dụ do trình soạn thảo. Bỏ lượt này và chụp lại.
-    #[error("file vừa bị sửa trong lúc đồng bộ")]
+    #[error("a file changed while syncing")]
     Changed,
     #[error("{0}")]
     Failed(String),

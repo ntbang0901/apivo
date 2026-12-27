@@ -36,7 +36,7 @@ pub(super) fn routes() -> Vec<Route> {
 pub(super) fn linked(ctx: &Ctx) -> Result<(Arc<Space>, Arc<Session>), ApiError> {
     let space = ctx.space()?.clone();
     if ctx.db().sync_link(&space.id)?.is_none() {
-        return Err(ApiError::refused("workspace này chưa nối với server nào"));
+        return Err(ApiError::refused("this workspace is not connected to a server"));
     }
     let session = ctx.app.sync().session(&ctx.app, &space.id);
     Ok((space, session))

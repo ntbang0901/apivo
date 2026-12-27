@@ -66,7 +66,7 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 fn failed(trouble: Trouble) -> ApiError {
     match trouble {
-        Trouble::Changed => ApiError::refused("file vừa bị sửa trong lúc đồng bộ, hãy thử lại"),
+        Trouble::Changed => ApiError::refused("a file changed while syncing, try again"),
         Trouble::Failed(message) => ApiError::refused(message),
     }
 }

@@ -5,11 +5,11 @@ use s1post_wire::ErrorInfo;
 /// Không câu nào chứa khóa đăng nhập.
 #[derive(Debug, thiserror::Error)]
 pub enum RemoteError {
-    #[error("không nối được tới server: {0}")]
+    #[error("could not reach the server: {0}")]
     Offline(String),
     #[error(
-        "server ở địa chỉ này không phải server bạn đã nối. Có thể chủ server vừa đổi chứng chỉ, \
-         cũng có thể có người đứng giữa. Hỏi chủ server rồi dán link mời mới"
+        "the server at this address is not the one you connected to. Its owner may have changed the certificate, \
+         or someone may be in between. Ask the owner, then paste a new invite link"
     )]
     WrongServer {
         /// Vân tay của chứng chỉ server vừa trình.
@@ -22,16 +22,16 @@ pub enum RemoteError {
     #[error("{}", version(*server))]
     Version { server: u32 },
     #[error(
-        "server trả về thứ app không đọc được. Kiểm tra địa chỉ có đúng là server {APP_NAME} không"
+        "the server answered with something the app cannot read. Check that the address really is an {APP_NAME} server"
     )]
     Broken,
 }
 
 fn version(server: u32) -> &'static str {
     if server > 1 {
-        "server này mới hơn app. Hãy cập nhật app"
+        "this server is newer than the app. Update the app"
     } else {
-        "server này cũ hơn app. Nhờ chủ server cập nhật"
+        "this server is older than the app. Ask its owner to update it"
     }
 }
 

@@ -44,7 +44,7 @@ pub(crate) async fn run(
 
 async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<Outcome, ApiError> {
     let link = app.db().sync_link(&session.workspace)?;
-    let link = link.ok_or_else(|| ApiError::refused("workspace này chưa nối với server nào"))?;
+    let link = link.ok_or_else(|| ApiError::refused("this workspace is not connected to a server"))?;
     let (remote, _) = match connect(app, &link.remote) {
         Ok(found) => found,
         Err(error) => {
@@ -121,7 +121,7 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
         }
     }
     Err(ApiError::refused(
-        "đồng bộ mãi không xong, app sẽ thử lại sau",
+        "syncing did not settle, the app will try again later",
     ))
 }
 

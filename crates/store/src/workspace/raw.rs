@@ -127,7 +127,7 @@ impl Workspace {
         let same_shelf = kind == entry.kind || (kind.is_item() && entry.kind.is_item());
         if !same_shelf {
             return Err(StoreError::Refused(
-                "không đổi được loại của phần tử này".into(),
+                "the type of this item cannot be changed".into(),
             ));
         }
         self.check_place(
@@ -140,7 +140,7 @@ impl Workspace {
         let inside = |target: &str| self.lineage(target).iter().any(|up| up.id == entry.id);
         if parent.is_some_and(inside) {
             return Err(StoreError::Refused(
-                "không chuyển được một folder vào chính nó".into(),
+                "a folder cannot be moved into itself".into(),
             ));
         }
         let home = entry.home().to_owned();
@@ -286,7 +286,7 @@ pub fn content_yaml(content: &Content) -> Result<String, StoreError> {
 /// khóa lạ vẫn giữ.
 pub fn content_from_yaml(kind: &str, text: &str) -> Result<Content, StoreError> {
     let bad = || {
-        StoreError::Refused("chữ này không đọc được. Kiểm tra lại dấu cách thụt đầu dòng".into())
+        StoreError::Refused("this text cannot be read. Check the indentation".into())
     };
     let mut map = parse_map(text.as_bytes()).ok_or_else(bad)?;
     map.shift_remove("kind");
@@ -296,7 +296,7 @@ pub fn content_from_yaml(kind: &str, text: &str) -> Result<Content, StoreError> 
         let whole = disk::to_yaml(&content)?;
         disk::decode(kind, whole.as_bytes()).map_err(|problem| {
             StoreError::Refused(match problem.line {
-                Some(line) => format!("dòng {line}: {}", problem.message),
+                Some(line) => format!("line {line}: {}", problem.message),
                 None => problem.message,
             })
         })?;

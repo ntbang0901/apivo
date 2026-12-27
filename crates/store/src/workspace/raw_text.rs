@@ -20,7 +20,7 @@ pub(super) fn kind_name(kind: Kind) -> String {
 pub(super) fn kind_of_content(content: &Content) -> Result<Kind, StoreError> {
     let kind = content.get("kind").cloned().unwrap_or_default();
     serde_json::from_value(kind)
-        .map_err(|_| StoreError::Refused("bản app này chưa mở được loại phần tử đó".into()))
+        .map_err(|_| StoreError::Refused("this version of the app cannot open that kind of item".into()))
 }
 
 pub(super) fn name_in(content: &Content) -> &str {

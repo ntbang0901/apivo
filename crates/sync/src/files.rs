@@ -68,7 +68,7 @@ fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError>
     fields.insert("s1post".into(), ws.manifest().s1post.into());
     fields.insert("id".into(), ws.manifest().id.clone().into());
     let manifest = serde_json::from_value(fields.into())
-        .map_err(|_| StoreError::Refused("tên và mô tả workspace gửi về không đọc được".into()))?;
+        .map_err(|_| StoreError::Refused("the workspace name and description from the server cannot be read".into()))?;
     ws.set_manifest(manifest)
 }
 
@@ -301,9 +301,9 @@ impl Tracked {
         }
         let path = beside::file_path(&node.content).filter(|path| beside::file_id(path) == id);
         let path = path
-            .ok_or_else(|| StoreError::Refused("không đổi được tên của file này ở đây".into()))?;
+            .ok_or_else(|| StoreError::Refused("this file cannot be renamed here".into()))?;
         let bytes = beside::file_bytes(&node.content)
-            .ok_or_else(|| StoreError::Refused(format!("không đọc được nội dung của {path}")))?;
+            .ok_or_else(|| StoreError::Refused(format!("could not read the contents of {path}")))?;
         // File vừa có ở đây mà lúc chụp chưa thấy thì chụp lại rồi mới ghép.
         if !self.seen.contains_key(id) && ws.definition_file(path)?.exists() {
             return Err(StoreError::Conflict { id: id.to_owned() });

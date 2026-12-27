@@ -111,7 +111,7 @@ async fn settle(session: &Session) {
 
 fn note(app: &crate::App, error: &ApiError) {
     app.diary()
-        .note(&format!("đồng bộ: {}", crate::diary::scrub(&error.message)));
+        .note(&format!("sync: {}", crate::diary::scrub(&error.message)));
 }
 
 /// Chờ tin từ một server và đánh thức các workspace nối với nó.

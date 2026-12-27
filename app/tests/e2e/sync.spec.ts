@@ -62,7 +62,9 @@ async function openPanel(page: Page) {
 
 /** Khung Đồng bộ là một tab của thanh bên, nên muốn thấy cây thì quay về tab Mục trước. */
 async function showCollections(page: Page) {
-  await page.getByRole('button', { name: 'Mục', exact: true }).click();
+  const items = page.getByRole('button', { name: 'Mục', exact: true });
+  // Bấm lại tab đang chọn là đóng thanh bên.
+  if ((await items.getAttribute('aria-pressed')) !== 'true') await items.click();
   await openSection(page, 'Collections');
 }
 
@@ -377,7 +379,7 @@ second(
     await change(an, first, { url: 'https://a.test/khong-duoc-gui' });
     await expect(status(page)).toContainText('Đồng bộ đang dừng', { timeout: 30_000 });
     await openPanel(page);
-    await expect(panel(page)).toContainText('không phải server bạn đã nối');
+    await expect(panel(page)).toContainText('is not the one you connected to');
     expect((await an.call('sync.state')).pending).toBe(1);
   },
 );

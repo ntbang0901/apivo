@@ -13,7 +13,7 @@ pub enum HttpError {
     #[error("bắt tay TLS với {host} thất bại: {reason}")]
     Tls { host: String, reason: String },
     /// Vân tay chứng chỉ khác với vân tay đã ghim. `seen` trống khi server không trình chứng chỉ.
-    #[error("server ở địa chỉ này trình một chứng chỉ khác với chứng chỉ đã ghim")]
+    #[error("the server at this address presented a certificate other than the pinned one")]
     WrongServer { seen: Option<[u8; 32]> },
     #[error("proxy {proxy} báo lỗi: {reason}")]
     Proxy { proxy: String, reason: String },

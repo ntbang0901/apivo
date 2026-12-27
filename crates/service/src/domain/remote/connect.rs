@@ -26,7 +26,7 @@ impl Clients {
         }
         let config = network::client(app, &settings)?;
         let client = s1post_http::Client::new(config)
-            .map_err(|error| ApiError::refused(format!("cài đặt mạng chưa dùng được: {error}")))?;
+            .map_err(|error| ApiError::refused(format!("the network settings cannot be used yet: {error}")))?;
         *kept = Some((settings, client.clone()));
         Ok(client)
     }
@@ -49,8 +49,8 @@ pub(crate) fn failure(error: RemoteError) -> ApiError {
 /// Đường tới server đã đăng nhập.
 pub(crate) fn connect(app: &App, id: &str) -> Result<(Remote, SessionRow), ApiError> {
     let row = app.db().remotes()?.into_iter().find(|row| row.id == id);
-    let row = row.ok_or_else(|| ApiError::not_found("server này đã bị bỏ khỏi máy"))?;
-    let signed_out = || failure(RemoteError::NoKey("đã đăng xuất khỏi server này".into()));
+    let row = row.ok_or_else(|| ApiError::not_found("this server was removed from this computer"))?;
+    let signed_out = || failure(RemoteError::NoKey("you are signed out of this server".into()));
     let sessions = app.db().sessions(CLIENT)?;
     let session = sessions.into_iter().find(|session| session.remote == id);
     let session = session.ok_or_else(signed_out)?;
@@ -61,7 +61,7 @@ pub(crate) fn connect(app: &App, id: &str) -> Result<(Remote, SessionRow), ApiEr
     let pin = row.pin.and_then(|pin| pin.try_into().ok());
     let server = Server {
         address: address(&row.address)
-            .ok_or_else(|| ApiError::refused("địa chỉ server đã lưu không còn hợp lệ"))?,
+            .ok_or_else(|| ApiError::refused("the saved server address is no longer valid"))?,
         pin,
     };
     let client = app.sync().client(app)?;

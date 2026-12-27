@@ -37,9 +37,9 @@ pub(super) fn routes() -> Vec<Route> {
 
 /// Mọi phần tử đang sống của một workspace trên server.
 async fn fetch(remote: &Remote, workspace: &str) -> Result<BTreeMap<String, Item>, ApiError> {
-    let unexpected = || ApiError::refused("server trả lời lạ, hãy thử lại");
+    let unexpected = || ApiError::refused("the server gave an unexpected answer, try again");
     let gone =
-        || ApiError::not_found("workspace này không còn trên server, hoặc bạn không được xem");
+        || ApiError::not_found("this workspace is no longer on the server, or you are not allowed to see it");
     let call = |call| async { remote.call(workspace, call).await.map_err(failure) };
     let chain = match call(Call::Chain).await? {
         Heard::Chain(chain) => chain,
@@ -159,12 +159,12 @@ async fn join(ctx: Ctx, params: Join) -> Result<LinkState, ApiError> {
     let space = ctx.space()?.clone();
     if workspace::scratch::holds(&ctx, &space.root) {
         return Err(ApiError::refused(
-            "đây là khu nháp nên chưa nối được. Hãy tạo workspace từ khu nháp trước",
+            "the scratch space cannot be connected. Create a workspace from it first",
         ));
     }
     if ctx.db().sync_link(&space.id)?.is_some() {
         return Err(ApiError::refused(
-            "workspace này đã nối với một server. Bỏ nối trước rồi nối lại",
+            "this workspace is already connected to a server. Disconnect it first",
         ));
     }
     let (remote, _) = connect(&ctx.app, &params.server)?;
@@ -210,7 +210,7 @@ async fn checkout(ctx: Ctx, params: Checkout) -> Result<CheckedOut, ApiError> {
     let is_used = fs::read_dir(&root).is_ok_and(|mut entries| entries.next().is_some());
     if is_used {
         return Err(ApiError::refused(
-            "thư mục này đang có file. Chọn một thư mục trống hoặc chưa có",
+            "this folder already has files. Choose an empty folder or one that does not exist yet",
         ));
     }
     let (remote, _) = connect(&ctx.app, &params.server)?;

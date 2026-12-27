@@ -43,7 +43,7 @@ fn put_away(ctx: &Ctx, files: &mut Workspace, id: &str, beside: &Beside) -> Resu
             let copied = fs::create_dir_all(kept.parent().unwrap_or(&kept))
                 .and_then(|()| fs::copy(&from, &kept).map(drop));
             copied
-                .map_err(|error| Trouble::Failed(format!("không giữ lại được {path}: {error}")))?;
+                .map_err(|error| Trouble::Failed(format!("could not keep a copy of {path}: {error}")))?;
             files.remove_definition(path).map_err(store_trouble)
         }
     }

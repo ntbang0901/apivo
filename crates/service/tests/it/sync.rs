@@ -332,7 +332,7 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     sync(&binh).await;
     sync(&an).await;
     let copy = item(&an, &added).await["doc"].clone();
-    assert_eq!(copy["name"], "Một (bản của An)");
+    assert_eq!(copy["name"], "Một (An's copy)");
     assert_eq!(copy["url"], "https://an.test/4");
     assert_eq!(url(&an, &one).await, "https://binh.test/4");
 }
@@ -368,7 +368,7 @@ async fn each_column_says_whose_version_it_is() {
         )
         .await;
     let added = answered["added"].as_str().unwrap();
-    assert_eq!(item(&an, added).await["doc"]["name"], "Một (bản kia)");
+    assert_eq!(item(&an, added).await["doc"]["name"], "Một (other copy)");
     assert_eq!(item(&an, &one).await["doc"]["url"], "https://binh.test/1");
 }
 
@@ -940,7 +940,7 @@ async fn the_scratch_workspace_is_not_shared() {
     let scratch = bench.call("workspace.scratch", json!({})).await;
     bench.workspace = scratch["id"].as_str().unwrap().into();
     let failed = bench.fails("sync.connect", json!({ "server": id })).await;
-    assert!(failed.message.contains("khu nháp"), "{}", failed.message);
+    assert!(failed.message.contains("scratch space"), "{}", failed.message);
     assert_eq!(bench.call("sync.state", json!({})).await["phase"], "off");
     let spaces = bench
         .call("remote.workspaces", json!({ "server": id }))
@@ -967,7 +967,7 @@ async fn a_workspace_one_may_not_see_is_refused_in_words() {
         )
         .await;
     assert!(
-        failed.message.contains("không còn trên server"),
+        failed.message.contains("no longer on the server"),
         "{}",
         failed.message
     );
@@ -1148,7 +1148,7 @@ async fn joining_two_filled_workspaces_counts_first_and_asks_only_about_differen
     let again = binh
         .fails("sync.connect", json!({ "server": server_id }))
         .await;
-    assert!(again.message.contains("đã nối"), "{}", again.message);
+    assert!(again.message.contains("already connected"), "{}", again.message);
 }
 
 #[tokio::test(flavor = "multi_thread")]

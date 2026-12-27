@@ -227,7 +227,7 @@ fn read<R: DeserializeOwned>(response: &Response) -> Result<R, RemoteError> {
     let Ok(body) = body else {
         // Một proxy ở giữa có thể trả lời thay khi server đang tắt.
         return Err(match response.status {
-            502..=504 => RemoteError::Offline(format!("server trả mã {}", response.status)),
+            502..=504 => RemoteError::Offline(format!("the server answered with status {}", response.status)),
             _ => RemoteError::Broken,
         });
     };

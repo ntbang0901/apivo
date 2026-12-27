@@ -81,7 +81,7 @@ impl Workspace {
 
     /// Chỗ trên đĩa của một file định nghĩa. Lỗi khi đường dẫn không an toàn.
     pub fn definition_file(&self, path: &str) -> Result<PathBuf, StoreError> {
-        let refused = || StoreError::Refused(format!("không ghi được file {path}"));
+        let refused = || StoreError::Refused(format!("could not write the file {path}"));
         if !is_definition_path(path) {
             return Err(refused());
         }

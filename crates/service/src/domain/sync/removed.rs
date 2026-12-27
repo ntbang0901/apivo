@@ -64,7 +64,7 @@ async fn restore(ctx: Ctx, params: RestoreFile) -> Result<(), ApiError> {
     // ID suy từ đường dẫn nên tên gửi lên không chỉ được sang file nào khác trong thư mục giữ.
     let kept = place(&ctx.app, &workspace, &file_id(&path));
     let bytes = fs::read(&kept)
-        .map_err(|_| ApiError::refused("không còn bản nào của file này để lấy lại"))?;
+        .map_err(|_| ApiError::refused("there is no kept copy of this file to bring back"))?;
     let is_taken = ctx
         .files(move |files| {
             if let Ok(there) = fs::read(files.definition_file(&path)?) {
@@ -75,7 +75,7 @@ async fn restore(ctx: Ctx, params: RestoreFile) -> Result<(), ApiError> {
         .await?;
     if is_taken {
         return Err(ApiError::refused(
-            "đã có file khác ở chỗ đó, nên không ghi đè. Đổi tên file đó rồi lấy lại",
+            "another file is already there, so nothing was overwritten. Rename that file, then bring this one back",
         ));
     }
     ctx.app.sync().changed(&workspace);

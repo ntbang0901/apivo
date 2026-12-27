@@ -182,7 +182,7 @@ struct Answered {
 }
 
 fn gone() -> Trouble {
-    Trouble::Failed("chỗ cần chọn này không còn nữa, có thể máy khác vừa chọn xong".into())
+    Trouble::Failed("this choice is gone, another computer may have just made it".into())
 }
 
 /// Chỉ những mục tự đứng được mới giữ thêm một bản: chép folder thì mất mọi thứ bên trong.
@@ -195,9 +195,9 @@ fn beside(node: &Node, other: Content, by: &str) -> Node {
     let mut content = other;
     let name = name_of(&content);
     let owner = if by.is_empty() {
-        "bản kia".to_owned()
+        "other copy".to_owned()
     } else {
-        format!("bản của {by}")
+        format!("{by}'s copy")
     };
     content.insert("name".into(), format!("{name} ({owner})").into());
     let mut place = node.place.clone();
@@ -245,7 +245,7 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
             if matches!(take, AnswerWith::Both) {
                 if !copyable(&node.kind) {
                     return Err(Trouble::Failed(
-                        "chỉ giữ được cả hai bản với request và environment".into(),
+                        "only requests and environments can keep both versions".into(),
                     ));
                 }
                 let by = match writer(&asking, other_side(&node.content, &asking.question)) {
@@ -315,7 +315,7 @@ async fn undo_answer(ctx: Ctx, params: UndoId) -> Result<(), ApiError> {
         let at = list.iter().position(|undo| undo.id == params.undo);
         at.and_then(|at| list.remove(at))
     };
-    let undo = undo.ok_or_else(|| ApiError::refused("không còn hoàn tác được lần chọn này"))?;
+    let undo = undo.ok_or_else(|| ApiError::refused("this choice can no longer be undone"))?;
     session
         .with_engine(&ctx.app, &space, move |engine, disk| {
             let local = disk.snapshot()?;

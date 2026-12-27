@@ -115,11 +115,11 @@ fn unhex(text: &str) -> Option<[u8; 32]> {
 fn parse(text: &str) -> Result<Server, ApiError> {
     if text.trim().starts_with("s1post://") {
         return invite(text).ok_or_else(|| {
-            ApiError::invalid("link mời không đọc được. Hãy chép lại cả dòng từ chủ server")
+            ApiError::invalid("the invite link cannot be read. Copy the whole line from the server owner again")
         });
     }
     let address = address(text).ok_or_else(|| {
-        ApiError::invalid("địa chỉ phải là https://, ví dụ https://192.168.1.10:8443")
+        ApiError::invalid("the address must start with https://, for example https://192.168.1.10:8443")
     })?;
     Ok(Server { address, pin: None })
 }
@@ -172,7 +172,7 @@ struct SignIn {
 async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
     let mut server = parse(&params.address)?;
     server.pin = match &params.pin {
-        Some(pin) => Some(unhex(pin).ok_or_else(|| ApiError::invalid("vân tay không hợp lệ"))?),
+        Some(pin) => Some(unhex(pin).ok_or_else(|| ApiError::invalid("the fingerprint is not valid"))?),
         None => None,
     };
     let client = ctx.app.sync().client(&ctx.app)?;
