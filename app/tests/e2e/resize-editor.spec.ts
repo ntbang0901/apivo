@@ -184,7 +184,11 @@ test('kéo vạch chia hết cỡ hai chiều thì cả hai nửa vẫn đủ ch
       await page.mouse.move(box.x + 200, to, { steps: 10 });
       await page.mouse.up();
       await expect.poll(() => height(half)).toBeGreaterThanOrEqual(least - 1);
-      expect(await height(half), `${half} ở cửa sổ cao ${window}`).toBeLessThan(least + 8);
+      // Response co tới đúng mức thấp nhất. Nửa request thì response còn có thể có mức cao nhất, giữ
+      // cho nó nhiều chỗ hơn, nên chỉ kiểm mức dưới.
+      if (half === 'response') {
+        expect(await height(half), `${half} ở cửa sổ cao ${window}`).toBeLessThan(least + 8);
+      }
     }
   }
 });
