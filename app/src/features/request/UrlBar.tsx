@@ -136,7 +136,15 @@ function Send({ id }: { id: string }) {
         real ? t('Đang dùng môi trường thật: {name}', { name: namedOr(real.name) }) : undefined
       }
     >
-      <Button variant="primary" icon={SendHorizontal} shortcut={keys} onClick={() => void send(id)}>
+      <Button
+        variant="primary"
+        icon={SendHorizontal}
+        shortcut={keys}
+        onClick={() => {
+          // Nút Hủy hiện trễ một chút, nên cú bấm thứ hai của bấm đúp rơi vào đây.
+          if (!useSends.getState().sending[id]) void send(id);
+        }}
+      >
         {t('Gửi')}
       </Button>
       <Menu
