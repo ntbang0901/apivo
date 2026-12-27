@@ -29,14 +29,33 @@ def tone():
     return head + samples
 
 
-class Sound(http.server.BaseHTTPRequestHandler):
-    asked = 0
+def clip():
+    """One second of picture and sound, as an MP4 file."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clip.mp4"), "rb") as file:
+        return file.read()
+
+
+def opening():
+    """What a range request for the start of a video returns: a description without any picture."""
+    whole = clip()
+    return whole[:whole.index(b"mdat") - 4]
+
+
+MEDIA = {
+    "/tone.wav": ("audio/wav", tone()),
+    "/opening.mp4": ("video/mp4", opening()),
+    "/clip.mp4": ("video/mp4", clip()),
+}
+
+
+class Media(http.server.BaseHTTPRequestHandler):
+    asked = []
 
     def do_GET(self):
-        Sound.asked += 1
-        body = tone()
+        Media.asked.append(self.path)
+        kind, body = MEDIA[self.path]
         self.send_response(200)
-        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -106,7 +125,7 @@ def check(name, passed):
         problems.append(name)
 
 
-server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Sound)
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Media)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
@@ -124,16 +143,21 @@ check("the app opens", opened)
 before = page()
 for window in windows():
     run("wmctrl", "-i", "-a", window)
-run("xdotool", "key", "Escape")
-run("xdotool", "key", "ctrl+t")
-time.sleep(2)
-run("xdotool", "type", "--delay", "40", f"http://127.0.0.1:{server.server_port}/tone.wav")
-run("xdotool", "key", "Return")
-sent = wait(20, lambda: Sound.asked > 0)
-time.sleep(8)
-shoot("2-sound")
-check("a request typed into the window is sent", sent)
-check("showing a sound does not kill the page", page() == before and answers())
+for number, (path, what) in enumerate([
+    ("/tone.wav", "a sound"),
+    ("/opening.mp4", "the first part of a video"),
+    ("/clip.mp4", "a video"),
+]):
+    run("xdotool", "key", "Escape")
+    run("xdotool", "key", "ctrl+t")
+    time.sleep(2)
+    run("xdotool", "type", "--delay", "40", f"http://127.0.0.1:{server.server_port}{path}")
+    run("xdotool", "key", "Return")
+    sent = wait(20, lambda: path in Media.asked)
+    time.sleep(8)
+    shoot(f"2-media-{number + 1}")
+    check(f"a request for {what} typed into the window is sent", sent)
+    check(f"showing {what} does not kill the page", page() == before and answers())
 
 if page():
     os.kill(page(), signal.SIGKILL)
