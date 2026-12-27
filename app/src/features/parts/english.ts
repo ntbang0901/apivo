@@ -549,4 +549,9 @@ export const english: Dictionary = {
   'Trả về': 'Returns',
   'Khai ở {name}': 'Declared in {name}',
   'Không nên dùng nữa': 'Deprecated',
+  'chuỗi này chưa đóng': 'this string is not closed',
+  'dấu “{bracket}” này chưa được đóng': 'this “{bracket}” is never closed',
+  'chỗ này chưa đúng cú pháp JavaScript': 'this is not valid JavaScript',
+  'lúc này request chưa được gửi nên chưa có response':
+    'the request has not been sent yet, so there is no response',
 };

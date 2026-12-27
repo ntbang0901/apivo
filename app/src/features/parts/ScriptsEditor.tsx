@@ -1,6 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { Braces } from 'lucide-react';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { useRevealWithin } from '@/editor/place';
 import type { ScriptPhase, Scripts } from '@/engine/api';
@@ -13,6 +13,7 @@ import { FormatButton } from './formatting/FormatButton';
 import { useScriptDocs } from './jsdoc/useScriptDocs';
 import styles from './ScriptsEditor.module.css';
 import { scriptCompletion } from './scriptApi';
+import { scriptLint } from './scriptLint';
 import { snippetsFor } from './snippets';
 
 interface Props {
@@ -30,6 +31,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
   const view = useRef<EditorView | null>(null);
   useFormatting(id, view, 'javascript');
   const docs = useScriptDocs(id, phase, scripts);
+  const extensions = useMemo(() => [docs, scriptLint(phase)], [docs, phase]);
   useRevealWithin('/scripts', (rest) => setPhase(rest as ScriptPhase));
   const names: Record<ScriptPhase, string> = {
     beforeRequest: t('Trước khi gửi'),
@@ -98,7 +100,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
         onChange={(code) => onChange({ ...scripts, [phase]: code })}
         language="javascript"
         completions={scriptCompletion}
-        extensions={docs}
+        extensions={extensions}
         stateKey={`${id} ${phase}`}
         place={`/scripts/${phase}`}
         placeholder={
