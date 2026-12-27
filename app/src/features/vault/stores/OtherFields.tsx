@@ -4,8 +4,9 @@ import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
-import { type Draft, sendsPlain, TEMPLATES } from './draft';
+import { type Draft, sendsPlain } from './draft';
 import { Advanced, Choice, type FieldsProps, Secret } from './fields';
+import { TEMPLATES } from './kinds';
 
 type Props = FieldsProps & { tools: KeystoreTools | null };
 

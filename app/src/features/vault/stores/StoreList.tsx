@@ -24,7 +24,7 @@ import { Waiting } from '../../parts/Waiting';
 import { useVaultView } from '../view';
 import { checkStore, forgetValues, removeStore, signOut } from './actions';
 import { addMany } from './BulkDialog';
-import { kindName } from './draft';
+import { kindName } from './kinds';
 import { addStore, editStore } from './StoreDialog';
 import { signIn } from './signIn';
 import styles from './stores.module.css';

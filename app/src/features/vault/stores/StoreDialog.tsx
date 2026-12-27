@@ -21,12 +21,9 @@ import {
   draftProblem,
   freeStoreName,
   hasSession,
-  KINDS,
-  kindAbout,
-  kindName,
-  type StoreKind,
   secretNames,
 } from './draft';
+import { KINDS, kindAbout, kindName, type StoreKind } from './kinds';
 import { AwsFields, CommandFields, OnePasswordFields } from './OtherFields';
 import { signIn } from './signIn';
 import styles from './stores.module.css';

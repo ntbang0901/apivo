@@ -1,7 +1,7 @@
 import type { Config, KeystoreTools, KeystoreView, PasswordKind } from '@/engine/api';
 import { t } from '@/i18n';
+import { type StoreKind, TEMPLATES } from './kinds';
 
-export type StoreKind = Config['kind'];
 export type VaultMethod = 'oidc' | 'token' | 'tokenFile' | 'appRole' | 'password' | 'jwt';
 
 /** Mọi ô của hộp nối kho. Ô của loại khác thì bỏ qua, nên đổi qua đổi lại không mất chữ đã gõ. */
@@ -36,50 +36,6 @@ export interface Draft {
   /** Khóa đăng nhập vừa gõ, theo tên mà phần ruột dùng. Ô trống là giữ khóa đang có. */
   secrets: Record<string, string>;
 }
-
-export const KINDS: StoreKind[] = ['hashiCorp', 'aws', 'onePassword', 'command'];
-
-export const kindName = (kind: StoreKind): string =>
-  ({
-    hashiCorp: 'HashiCorp Vault',
-    aws: 'AWS',
-    onePassword: '1Password',
-    command: t('Lệnh ngoài'),
-  })[kind];
-
-export const kindAbout = (kind: StoreKind): string =>
-  ({
-    hashiCorp: t('KV 1, KV 2 và secret động. Dùng được cả với OpenBao.'),
-    aws: t('Secrets Manager và Parameter Store.'),
-    onePassword: t('Qua lệnh op, với app 1Password trên máy hoặc service account.'),
-    command: t('Keychain của macOS, pass, Doppler, Infisical, bws hoặc lệnh bạn tự viết.'),
-  })[kind];
-
-export interface Template {
-  label: string;
-  /** Chương trình phải có trên máy. */
-  tool: string;
-  line: string;
-  field: string;
-}
-
-export const TEMPLATES: Template[] = [
-  {
-    label: 'Keychain (macOS)',
-    tool: 'security',
-    line: 'security find-generic-password -s {name} -w',
-    field: '',
-  },
-  { label: 'pass', tool: 'pass', line: 'pass show {name}', field: '' },
-  { label: 'Doppler', tool: 'doppler', line: 'doppler secrets get {name} --plain', field: '' },
-  {
-    label: 'Infisical',
-    tool: 'infisical',
-    line: 'infisical secrets get {name} --plain',
-    field: '',
-  },
-  { label: 'bws', tool: 'bws', line: 'bws secret get {name} --output json', field: 'value' },
-];
 
 /** Tên chưa kho nào dùng. */
 export function freeStoreName(base: string, taken: string[]): string {
@@ -283,12 +239,3 @@ export function fieldPlace(place: string, field: string): string {
   const pointer = `/${field.replaceAll('~', '~0').replaceAll('/', '~1')}`;
   return `${place}#${field === '' || field.startsWith('/') ? pointer : field}`;
 }
-
-/** Ví dụ về chỗ lấy, đúng kiểu viết của từng kho. */
-export const placeExample = (kind: StoreKind): string =>
-  ({
-    hashiCorp: 'secret/app/prod#password',
-    aws: 'app/prod#password',
-    onePassword: 'op://Vault/Item/password',
-    command: 'ten-muc-trong-kho',
-  })[kind];

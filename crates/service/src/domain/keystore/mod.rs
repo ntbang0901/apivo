@@ -2,6 +2,7 @@
 
 mod desk;
 mod fetch;
+mod flow;
 mod link;
 mod list;
 mod look;
@@ -25,9 +26,9 @@ use crate::{
 pub(crate) use desk::Desk;
 pub use fetch::StaleSecret;
 pub(crate) use fetch::{Outside, fetch, peek, warm};
+pub(crate) use flow::SignInFlows;
 pub(crate) use link::{describe_links, link_error};
 pub use signin::KeystoreSignInView;
-pub(crate) use signin::SignInFlows;
 
 /// Câu lỗi khi không lấy được giá trị mở đầu bằng một trong hai chữ này, theo sau là tên kho. Giao diện
 /// dựa vào đó để đưa nút sửa.

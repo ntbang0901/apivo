@@ -10,7 +10,9 @@ import { Select } from '@/ui/Select';
 import { Field, TextField } from '@/ui/TextField';
 import { withStore } from './actions';
 import { browseForPlace } from './BrowseDialog';
-import { fieldPlace, kindName, placeExample } from './draft';
+import { fieldPlace } from './draft';
+import { kindName, placeExample } from './kinds';
+import { Mount } from './Mount';
 import { addStore } from './StoreDialog';
 import styles from './stores.module.css';
 
@@ -173,45 +175,3 @@ const hintOf = (kind: KeystoreView['config']['kind']): string =>
     onePassword: t('Địa chỉ op://… mà app 1Password cho chép bằng Copy Secret Reference.'),
     command: t('Chữ được đặt vào chỗ {place} của dòng lệnh.', { place: '{name}' }),
   })[kind];
-
-/** Khi Vault không cho hỏi secret nằm ở đâu: người dùng nói rõ mount, loại và đường dẫn. */
-function Mount({ place, onPlace }: { place: string; onPlace: (place: string) => void }) {
-  // Tên trường được có dấu #.
-  const [front = '', ...fields] = place.split('#');
-  const field = fields.length ? `#${fields.join('#')}` : '';
-  const [first = '', ...rest] = front.split('/');
-  const [engine, setEngine] = useState<'kv2' | 'kv1' | 'raw'>('kv2');
-  const [mount, setMount] = useState(first);
-  const [path, setPath] = useState(rest.join('/'));
-  const id = useId();
-  const use = () => {
-    const written = engine === 'raw' ? `raw:${path}` : `${engine}:${mount}:${path}`;
-    onPlace(`${written}${field}`);
-  };
-  return (
-    <div className={styles.mount}>
-      <Field id={id} label={t('Loại')}>
-        <Select
-          id={id}
-          label={t('Loại')}
-          value={engine}
-          options={[
-            { value: 'kv2' as const, label: 'KV 2' },
-            { value: 'kv1' as const, label: 'KV 1' },
-            { value: 'raw' as const, label: t('Đọc thẳng (secret động)') },
-          ]}
-          onChange={setEngine}
-        />
-      </Field>
-      {engine !== 'raw' && <TextField label="Mount" value={mount} onChange={setMount} mono />}
-      <TextField label={t('Đường dẫn')} value={path} onChange={setPath} mono />
-      <Button
-        size="sm"
-        disabled={!path.trim() || (engine !== 'raw' && !mount.trim())}
-        onClick={use}
-      >
-        {t('Dùng chỗ này')}
-      </Button>
-    </div>
-  );
-}
