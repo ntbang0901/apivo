@@ -2,6 +2,7 @@
 
 use std::{fs, path::PathBuf};
 
+use s1post_core::APP_NAME;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use ts_rs::TS;
@@ -63,9 +64,9 @@ async fn read(ctx: Ctx, params: SettingsPath) -> Result<ReadSettings, ApiError> 
     let (Some(KIND), Some(Value::Object(given))) =
         (whole["s1post"].as_str(), whole.get("settings"))
     else {
-        return Err(ApiError::refused(
-            "đây không phải file cài đặt của s1post. Hãy chọn file được lưu bằng nút Xuất cài đặt",
-        ));
+        return Err(ApiError::refused(format!(
+            "đây không phải file cài đặt của {APP_NAME}. Hãy chọn file được lưu bằng nút Xuất cài đặt"
+        )));
     };
     let Value::Object(mut now) = serde_json::to_value(ctx.app.settings().as_ref())? else {
         return Err(ApiError::internal("cài đặt không phải là một object"));
@@ -76,7 +77,8 @@ async fn read(ctx: Ctx, params: SettingsPath) -> Result<ReadSettings, ApiError> 
             skipped.push(key.clone());
         }
     }
-    let settings: AppSettings = serde_json::from_value(Value::Object(now))?;
+    let mut settings: AppSettings = serde_json::from_value(Value::Object(now))?;
+    settings.intro = ctx.app.settings().intro;
     Ok(ReadSettings {
         settings: settings.complete(),
         skipped,

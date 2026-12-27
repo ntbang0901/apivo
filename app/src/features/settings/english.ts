@@ -131,14 +131,14 @@ export const english: Dictionary = {
   Chung: 'General',
   'Nhật ký những lần app gặp lỗi': 'Log of app errors',
   'Dòng lệnh': 'Command line',
-  'Dùng s1post trong terminal': 'Use s1post in the terminal',
+  'Dùng lệnh {cli} trong terminal': 'Use the {cli} command in the terminal',
   'Gửi request, chạy collection và mở workspace ngay trong terminal.':
     'Send requests, run collections and open workspaces right from the terminal.',
-  'Lệnh s1post cho terminal': 'The s1post command for your terminal',
+  'Lệnh {cli} cho terminal': 'The {cli} command for your terminal',
   'Đang hỏi terminal của bạn…': 'Asking your terminal…',
   'Chưa hỏi được terminal': "Couldn't ask your terminal",
-  'Bản đang chạy không kèm lệnh s1post để cài.':
-    "This version doesn't come with an s1post command to install.",
+  'Bản đang chạy không kèm lệnh {cli} để cài.':
+    "This version doesn't come with an {cli} command to install.",
   'Sẽ đặt ở {path}, không cần mật khẩu. Terminal nằm trong app thì đã có sẵn lệnh này.':
     'Will be placed at {path}, no password needed. The terminal inside the app already has it.',
   'Đã cài ở {path}. Cập nhật app thì lệnh cũng mới theo.':
@@ -150,11 +150,11 @@ export const english: Dictionary = {
   Cài: 'Install',
   Gỡ: 'Remove',
   'Kiểm tra lại': 'Check again',
-  'Đã cài lệnh s1post': 'The s1post command is installed',
-  'Mở một terminal mới rồi gõ s1post.': 'Open a new terminal and type s1post.',
-  'Chưa cài được lệnh s1post': "Couldn't install the s1post command",
-  'Đã gỡ lệnh s1post': 'The s1post command is removed',
-  'Chưa gỡ được lệnh s1post': "Couldn't remove the s1post command",
+  'Đã cài lệnh {cli}': 'The {cli} command is installed',
+  'Mở một terminal mới rồi gõ {cli}.': 'Open a new terminal and type {cli}.',
+  'Chưa cài được lệnh {cli}': "Couldn't install the {cli} command",
+  'Đã gỡ lệnh {cli}': 'The {cli} command is removed',
+  'Chưa gỡ được lệnh {cli}': "Couldn't remove the {cli} command",
   'Terminal của bạn chưa tìm lệnh ở thư mục này. Chạy lệnh dưới đây một lần rồi mở terminal mới.':
     "Your terminal doesn't look for commands in this folder yet. Run the command below once, then open a new terminal.",
   'Sao chép lệnh sửa': 'Copy this command',
@@ -162,8 +162,8 @@ export const english: Dictionary = {
   'Gõ sẵn vào terminal: {command}': 'Type in the terminal: {command}',
   'Sao chép: {command}': 'Copy: {command}',
   'Vài lệnh để bắt đầu': 'A few commands to start with',
-  'Mở thư mục đang đứng bằng app. “s1post .” là cách gõ ngắn hơn.':
-    'Opens the current folder in the app. “s1post .” is a shorter way.',
+  'Mở thư mục đang đứng bằng app. “{cli} .” là cách gõ ngắn hơn.':
+    'Opens the current folder in the app. “{cli} .” is a shorter way.',
   'Gửi một request rồi in response ra.': 'Sends a request and prints the response.',
   'Chạy một file collection của Postman. Có test hỏng thì lệnh báo lỗi, nên dùng được trong CI.':
     'Runs a Postman collection file. It fails when a test fails, so you can use it in CI.',
@@ -261,7 +261,7 @@ export const english: Dictionary = {
     'When off, commands only run from buttons, menus and the command palette.',
   'Chọn bộ khác thì những phím bạn tự đổi được thay hết.':
     'Choosing another one replaces every shortcut you changed.',
-  'Mặc định của s1post': 's1post default',
+  'Mặc định của {app}': '{app} default',
   'Giống Postman': 'Like Postman',
   'Giống VS Code': 'Like VS Code',
   'Bạn tự sắp': 'Your own',
@@ -283,8 +283,8 @@ export const english: Dictionary = {
   'File không có mật khẩu proxy và mật khẩu chứng chỉ, sang máy mới phải gõ lại.':
     'The file leaves out proxy and certificate passwords. Type them again on the new machine.',
   'Sao lưu cả workspace': 'Back up the whole workspace',
-  'File ZIP của s1post gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.':
-    'An s1post ZIP with every collection, environment and global variable. Secret values, history, cookies and the vault are not in it.',
+  'File ZIP của {app} gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.':
+    'An {app} ZIP with every collection, environment and global variable. Secret values, history, cookies and the vault are not in it.',
   'Sao lưu…': 'Back up…',
   'Data dump cho Postman': 'Data dump for Postman',
   'File ZIP theo cách Postman xuất toàn bộ dữ liệu, để đưa sang Postman.':

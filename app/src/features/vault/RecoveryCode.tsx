@@ -67,7 +67,7 @@ function RecoveryCode({ code, close }: { code: string; close: (kept?: true) => v
 
 const contentOf = (code: string) =>
   [
-    t('Mã khôi phục của két bí mật trong s1post'),
+    t('Mã khôi phục của két bí mật trong {app}'),
     '',
     code,
     '',

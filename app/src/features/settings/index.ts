@@ -16,6 +16,7 @@ import {
   Vault,
   Waypoints,
 } from 'lucide-react';
+import { followSystem } from '@/features/parts/themes';
 import { t } from '@/i18n';
 import type { Command, Feature } from '@/shell/registry';
 import { useSettings } from '@/state/settings';
@@ -38,7 +39,7 @@ import { ThemePage } from './pages/ThemePage';
 import { VaultPage } from './pages/VaultPage';
 import { ROWS } from './rows';
 import { SettingsLabel, SettingsTab } from './SettingsTab';
-import { chooseNow, followSystem } from './themes/actions';
+import { chooseNow } from './themes/actions';
 
 const themeCommands: Command[] = [
   {
@@ -85,7 +86,7 @@ export const settings: Feature = {
     },
     {
       id: 'app.commandLine',
-      title: () => t('Dùng s1post trong terminal'),
+      title: () => t('Dùng lệnh {cli} trong terminal'),
       icon: SquareTerminal,
       menu: ['help', 110],
       run: () => openSettings('commandLine'),

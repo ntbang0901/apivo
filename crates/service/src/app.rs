@@ -89,6 +89,8 @@ struct Inner {
     runs: Runs,
     datasets: Datasets,
     asks: Asks,
+    /// Cổng của server cho request đầu tiên, khi đã mở.
+    sample: tokio::sync::OnceCell<u16>,
     scan: ScanState,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
@@ -145,6 +147,7 @@ impl App {
             runs: Runs::default(),
             datasets,
             asks: Asks::default(),
+            sample: tokio::sync::OnceCell::new(),
             scan: ScanState::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
@@ -313,6 +316,10 @@ impl App {
 
     pub(crate) fn vault(&self) -> &Vaults {
         &self.0.vault
+    }
+
+    pub(crate) fn sample(&self) -> &tokio::sync::OnceCell<u16> {
+        &self.0.sample
     }
 
     pub(crate) fn runs(&self) -> &Runs {

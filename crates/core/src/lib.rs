@@ -12,6 +12,10 @@ mod number;
 mod url;
 mod variables;
 
+/// Tên app ở những câu người dùng đọc. Lệnh, file và link vẫn mang tên trong mã. Phải khớp
+/// `app/src/brand/name.ts` và `tauri.conf.json`, có test của giao diện giữ.
+pub const APP_NAME: &str = "apivo";
+
 pub use auth::Auth;
 pub use body::{Body, Part};
 pub use cookie::{CookieStore, RefusedCookie};

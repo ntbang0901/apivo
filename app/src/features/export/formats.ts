@@ -12,8 +12,8 @@ export const FORMATS: Record<string, { name: () => string; about: () => string }
     about: () => t('Mọi thứ trong một file ZIP, theo cách Postman xuất toàn bộ dữ liệu'),
   },
   s1post: {
-    name: () => t('ZIP của s1post'),
-    about: () => t('Nhập lại vào s1post không mất gì, trừ giá trị bí mật'),
+    name: () => t('ZIP của {app}'),
+    about: () => t('Nhập lại vào {app} không mất gì, trừ giá trị bí mật'),
   },
   http: {
     name: () => t('File .http'),

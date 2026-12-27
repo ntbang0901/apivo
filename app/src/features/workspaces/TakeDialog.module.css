@@ -20,19 +20,6 @@
   border-radius: var(--radius);
 }
 
-.waiting {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  animation: appear 0s 200ms both;
-}
-
-@keyframes appear {
-  from {
-    visibility: hidden;
-  }
-}
-
 .heading {
   padding: 0 4px 2px;
   color: var(--text-2);

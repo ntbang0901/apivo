@@ -1,5 +1,6 @@
-import { Columns2, Monitor, Proportions, RotateCcw, Rows2 } from 'lucide-react';
-import type { Language, RequestLayout, VariableColumns } from '@/engine/api';
+import { Columns2, Proportions, RotateCcw, Rows2 } from 'lucide-react';
+import type { RequestLayout, VariableColumns } from '@/engine/api';
+import { LanguagePicker } from '@/features/parts/lookPickers';
 import { t } from '@/i18n';
 import { runCommand } from '@/shell/registry';
 import { changeSettings, useSettings } from '@/state/settings';
@@ -18,17 +19,7 @@ export function GeneralPage() {
     <>
       <Group title={t('Giao diện')}>
         <Line of="language">
-          <Segmented<Language>
-            size="md"
-            label={t('Ngôn ngữ')}
-            value={settings.language}
-            options={[
-              { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
-              { value: 'vi', label: 'Tiếng Việt' },
-              { value: 'en', label: 'English' },
-            ]}
-            onChange={(language) => changeSettings({ language })}
-          />
+          <LanguagePicker />
         </Line>
         <Line of="zoom">
           <Select

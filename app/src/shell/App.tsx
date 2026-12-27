@@ -13,9 +13,10 @@ import styles from './App.module.css';
 import { DropOverlay } from './DropOverlay';
 import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
-import { Opening } from './Opening';
 import { reachButtonsByTab, watchRegions } from './regions';
-import { tellBrokenDialog } from './Safe';
+import { contributions } from './registry';
+import { Safe, tellBrokenDialog } from './Safe';
+import { dismissBoot, Starting } from './Starting';
 import { listenForShortcuts } from './shortcuts';
 import { Welcome } from './Welcome';
 import { Window } from './Window';
@@ -32,13 +33,20 @@ export function App() {
   useEffect(keepMenuBar, []);
   useEffect(keepDropsInside, []);
   useEffect(() => {
-    if (!isStarting) platform.ready();
+    if (isStarting) return;
+    dismissBoot();
+    platform.ready();
   }, [isStarting]);
   return (
     <TooltipProvider delay={450} closeDelay={0}>
       {/* Đổi ngôn ngữ thì vẽ lại tất cả, vì chữ được lấy ngay lúc vẽ. */}
       <Fragment key={language}>
         <Screen />
+        {contributions('hosts').map(({ id, component: Host }) => (
+          <Safe key={id} place={`host:${id}`} small>
+            <Host />
+          </Safe>
+        ))}
         <DialogHost onBroken={tellBrokenDialog} />
         <DropOverlay />
       </Fragment>
@@ -51,13 +59,7 @@ function Screen() {
   const { phase, problem } = useSession();
   if (phase === 'open') return <Window />;
   if (phase === 'welcome') return <Welcome />;
-  if (phase === 'starting') {
-    return (
-      <div className={styles.waiting}>
-        <Opening />
-      </div>
-    );
-  }
+  if (phase === 'starting') return <Starting />;
   return (
     <div className={styles.blank}>
       <EmptyState

@@ -64,7 +64,7 @@ export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
       )}
       {isBroken && (
         <p className={styles.missing}>
-          {t('Chưa mở được vì file s1post.yaml bị hỏng. Hãy sửa file đó rồi mở lại.')}
+          {t('Chưa mở được vì file {manifest} bị hỏng. Hãy sửa file đó rồi mở lại.')}
         </p>
       )}
       {isWhole && (
