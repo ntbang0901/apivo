@@ -2,6 +2,7 @@
 //! xuống đĩa, trừ phiên đăng nhập mà nơi gọi tự cất qua [`Sessions`].
 
 mod aws;
+mod cache;
 mod command;
 mod config;
 mod hashicorp;

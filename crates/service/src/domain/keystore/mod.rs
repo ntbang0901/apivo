@@ -3,6 +3,8 @@
 mod desk;
 mod fetch;
 mod link;
+mod list;
+mod look;
 mod manage;
 mod signin;
 
@@ -31,7 +33,9 @@ pub(crate) const FETCH_FAILED: &str = "chưa lấy được giá trị từ kho 
 pub(crate) const SIGN_IN_NEEDED: &str = "chưa đăng nhập kho \"";
 
 pub(crate) fn routes() -> Vec<Route> {
-    let mut routes = manage::routes();
+    let mut routes = list::routes();
+    routes.extend(manage::routes());
+    routes.extend(look::routes());
     routes.extend(signin::routes());
     routes.extend(link::routes());
     routes

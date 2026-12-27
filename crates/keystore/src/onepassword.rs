@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::{
     Entry, Keeper, OnePassword as Config, OnePasswordSignIn, Page, Place, Reach,
     SERVICE_ACCOUNT_TOKEN, Sessions, Status, Store, Trouble, TroubleKind,
-    keeper::Fetched,
+    cache::Fetched,
     process::{Output, Run},
 };
 

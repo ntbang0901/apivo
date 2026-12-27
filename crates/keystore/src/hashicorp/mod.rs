@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::{
     HashiCorp, Keeper, Place, Sessions, Store, Trouble, TroubleKind,
-    keeper::Fetched,
+    cache::Fetched,
     wire::{Wire, base, request, said},
 };
 

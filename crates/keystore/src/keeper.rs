@@ -4,7 +4,7 @@ use std::{
     collections::HashMap,
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use s1post_http::Client;
@@ -12,13 +12,12 @@ use serde_json::Value;
 use tokio::sync::Mutex as AsyncMutex;
 
 use crate::{
-    Config, Place, Session, Sessions, Store, Trouble, TroubleKind, aws, command, hashicorp, now,
-    onepassword, value::extract, wire::Wire,
+    Config, Place, Session, Sessions, Store, Trouble, TroubleKind, aws,
+    cache::{Fetched, Held},
+    command, hashicorp, onepassword,
+    value::extract,
+    wire::Wire,
 };
-
-/// Secret động sinh tài khoản mới mỗi lần đọc, nên tên và mật khẩu của một request phải lấy từ cùng một
-/// tài liệu, kể cả khi người dùng đặt không giữ.
-const PAIRED: Duration = Duration::from_secs(5);
 
 /// Thư mục để tìm chương trình. `true` là tìm lại từ đầu, vì người dùng có thể vừa cài thêm.
 pub type SearchPath = Arc<dyn Fn(bool) -> Vec<PathBuf> + Send + Sync>;
@@ -73,55 +72,6 @@ pub enum Status {
     },
     SignedOut,
     NoCredentials,
-}
-
-/// Một tài liệu lấy được từ kho.
-pub(crate) struct Fetched {
-    pub value: Value,
-    /// Kho chỉ cho giữ chừng này.
-    pub lease: Option<Duration>,
-    /// Mỗi lần đọc sinh ra một bộ khác.
-    pub dynamic: bool,
-    /// Đổi liên tục, không được giữ.
-    pub volatile: bool,
-}
-
-impl Fetched {
-    pub fn plain(value: Value) -> Self {
-        Self {
-            value,
-            lease: None,
-            dynamic: false,
-            volatile: false,
-        }
-    }
-}
-
-struct Held {
-    value: Value,
-    at: Instant,
-    /// Đồng hồ máy còn chạy khi máy ngủ, `Instant` thì không.
-    wall: i64,
-    lease: Option<Duration>,
-    dynamic: bool,
-}
-
-impl Held {
-    fn age(&self) -> Duration {
-        let wall = u64::try_from(now() - self.wall).unwrap_or_default();
-        self.at.elapsed().max(Duration::from_millis(wall))
-    }
-
-    fn is_fresh(&self, max_age: Duration) -> bool {
-        let mut limit = match self.dynamic {
-            true => max_age.max(PAIRED),
-            false => max_age,
-        };
-        if let Some(lease) = self.lease {
-            limit = limit.min(lease.mul_f64(0.9));
-        }
-        self.age() < limit
-    }
 }
 
 type Slot = Arc<AsyncMutex<Option<Held>>>;
@@ -239,13 +189,7 @@ impl Keeper {
         *held = None;
         let fetched = self.fetch(store, place, sessions).await?;
         if !fetched.volatile {
-            *held = Some(Held {
-                value: fetched.value.clone(),
-                at: Instant::now(),
-                wall: now(),
-                lease: fetched.lease,
-                dynamic: fetched.dynamic,
-            });
+            *held = Some(Held::of(&fetched));
         }
         Ok((fetched.value, Duration::ZERO))
     }

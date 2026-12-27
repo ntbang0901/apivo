@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::{
     AwsStore as Config, Entry, Keeper, Page, Place, Reach, Sessions, Store, Trouble, TroubleKind,
-    keeper::Fetched,
+    cache::Fetched,
     wire::{Wire, base, request, said},
 };
 

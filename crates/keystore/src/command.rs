@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::{
     CommandStore as Config, Keeper, Place, Reach, Sessions, Store, Trouble, TroubleKind,
-    keeper::Fetched, process::Run, value::extract,
+    cache::Fetched, process::Run, value::extract,
 };
 
 pub(crate) const NAME: &str = "{name}";
