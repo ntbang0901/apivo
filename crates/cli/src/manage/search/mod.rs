@@ -1,7 +1,7 @@
 //! `s1post search`: tìm request, collection, folder, environment, dataset, mock, spec và workspace.
 
 mod fields;
-mod specs;
+pub(super) mod specs;
 
 use std::path::Path;
 

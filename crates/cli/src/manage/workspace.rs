@@ -51,8 +51,24 @@ pub async fn run(
             place,
             limit,
             contributor,
-        } => activity::run(&open(&place)?, limit, contributor.as_deref(), out, offset)?,
-        WorkspaceCommand::Create { dir, name } => create(&dir, name.as_deref(), out)?,
+            kinds,
+            markdown,
+            brief,
+        } => {
+            let wanted = activity::Wanted {
+                limit,
+                contributor,
+                kinds,
+                markdown,
+                brief,
+            };
+            activity::run(&open(&place)?, &wanted, out, offset)?
+        }
+        WorkspaceCommand::Create {
+            dir,
+            name,
+            description,
+        } => create(&dir, name.as_deref(), description.as_deref(), out)?,
         WorkspaceCommand::Delete { place } => {
             delete(&space::open(Some(&place), None)?, out).await?
         }
@@ -255,12 +271,17 @@ pub fn folder_title(dir: &Path) -> String {
     name.unwrap_or_else(|| "Workspace".to_owned())
 }
 
-fn create(dir: &Path, name: Option<&str>, out: &Out) -> Result<()> {
+fn create(dir: &Path, name: Option<&str>, description: Option<&str>, out: &Out) -> Result<()> {
     let name = name.map_or_else(|| folder_title(dir), find::normal);
     if name.is_empty() {
         return Err(Fail::usage("workspace phải có tên").into());
     }
-    let files = start(dir, &name)?;
+    let mut files = start(dir, &name)?;
+    if let Some(text) = description {
+        let mut manifest = files.manifest().clone();
+        manifest.description = text.to_owned();
+        files.set_manifest(manifest)?;
+    }
     let path = real(files.root()).display().to_string();
     let json = json!({"id": files.manifest().id, "name": name, "path": path});
     out.emit(&json, || format!("Đã tạo workspace \"{name}\" ở {path}"))

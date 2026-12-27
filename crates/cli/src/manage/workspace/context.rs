@@ -9,7 +9,7 @@ use time::UtcOffset;
 use super::{activity, counts};
 use crate::{
     args::Section,
-    manage::{find, out::Out, space::Space},
+    manage::{find, out::Out, search::specs, space::Space},
 };
 
 /// Tăng khi một khóa đổi nghĩa hay mất đi.
@@ -135,6 +135,16 @@ pub fn run(
             Some((value, line))
         });
         section("mocks", "Mock", rows.collect());
+    }
+    if shows(Section::Specs) {
+        let rows = specs::spec_files(files)
+            .into_iter()
+            .map(|(path, name, format)| {
+                let file = find::relative(files, &path);
+                let line = format!("{name}: {file}");
+                (json!({"name": name, "file": file, "format": format}), line)
+            });
+        section("specs", "Đặc tả", rows.collect());
     }
     if shows(Section::Activity) {
         // Hỏi dư một mục để biết còn nữa hay không.

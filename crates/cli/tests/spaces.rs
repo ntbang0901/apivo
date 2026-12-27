@@ -333,7 +333,7 @@ fn activity_includes_what_the_app_kept_on_this_machine() {
     assert_eq!(all.as_array().unwrap().len(), 1, "{all}");
     assert_eq!(
         all[0]["items"],
-        json!([{"name": "Xem đơn", "action": "edited"}])
+        json!([{"name": "Xem đơn", "action": "edited", "type": "request"}])
     );
     assert_eq!(all[0]["author"], Value::Null);
     let shown = at(&place, "w", &["workspace", "activity"]).exits(0);
@@ -425,4 +425,83 @@ fn every_command_finds_the_workspace_that_init_made_in_the_repo() {
     // Mock gọi bằng tên cũng tìm trong đúng workspace đó.
     let mock = at(&place, "repo", &["mock", "run", "không có"]).exits(2);
     assert!(!mock.err.contains("đứng trong workspace"), "{}", mock.err);
+}
+
+#[test]
+fn activity_can_be_narrowed_by_type_and_written_for_reading_or_pasting() {
+    let place = Place::new();
+    space::workspace(&place);
+    ok(&place, "w", &["workspace", "add", "."]);
+    ok(&place, "w", &["collection", "create", "Cửa hàng"]);
+    ok(&place, "w", &["request", "create", "Cửa hàng", "Xem"]);
+    ok(&place, "w", &["env", "create", "Thử"]);
+
+    let only = ok(
+        &place,
+        "w",
+        &["workspace", "activity", "--type", "environment"],
+    );
+    assert_eq!(only.as_array().unwrap().len(), 1, "{only}");
+    assert_eq!(
+        only[0]["items"][0],
+        json!({"name": "Thử", "action": "created", "type": "environment"})
+    );
+
+    let shown = at(&place, "w", &["workspace", "activity", "--markdown"])
+        .exits(0)
+        .out;
+    assert!(shown.starts_with("## "), "{shown}");
+    assert!(
+        shown.contains("- ") && shown.contains("thêm request `Xem`"),
+        "{shown}"
+    );
+
+    let brief = ok(
+        &place,
+        "w",
+        &["workspace", "activity", "--brief", "--type", "request"],
+    );
+    assert_eq!(brief[0]["items"], Value::Null);
+    assert_eq!(brief[0]["counts"], json!({"created": 1}));
+    let brief = at(&place, "w", &["workspace", "activity", "--brief"])
+        .exits(0)
+        .out;
+    assert!(
+        brief.contains("thêm 1") && !brief.contains("Xem"),
+        "{brief}"
+    );
+}
+
+#[test]
+fn a_new_workspace_can_be_described_and_its_specifications_are_listed() {
+    let place = Place::new();
+    ok(
+        &place,
+        ".",
+        &[
+            "workspace",
+            "create",
+            "kho",
+            "--name",
+            "Kho",
+            "--summary",
+            "API của kho 📦",
+        ],
+    );
+    let got = ok(&place, "kho", &["workspace", "get"]);
+    assert_eq!(got["description"], "API của kho 📦");
+    fs::write(
+        place.path("kho/api.yaml"),
+        "openapi: 3.0.0\ninfo: {title: Hàng, version: '1'}\npaths:\n  /a:\n    get: {responses: {}}\n",
+    )
+    .unwrap();
+    let context = ok(
+        &place,
+        "kho",
+        &["workspace", "context", "--section", "specs"],
+    );
+    assert_eq!(
+        context["sections"]["specs"],
+        json!([{"name": "Hàng", "file": "api.yaml", "format": "openapi"}])
+    );
 }

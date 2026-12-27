@@ -14,7 +14,7 @@ use crate::{args::SearchKind, manage::find};
 const LARGEST_SPEC: u64 = 20 * 1024 * 1024;
 
 /// File OpenAPI, Swagger, RAML hay WSDL nằm trong thư mục workspace.
-fn spec_files(files: &Workspace) -> Vec<(PathBuf, String, &'static str)> {
+pub(in crate::manage) fn spec_files(files: &Workspace) -> Vec<(PathBuf, String, &'static str)> {
     let mut found = vec![];
     let mut waiting = vec![files.root().to_owned()];
     let own = [

@@ -50,7 +50,8 @@ pub enum WorkspaceCommand {
         /// Tên hoặc thư mục. Bỏ trống là workspace chứa thư mục hiện tại
         #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
         place: Option<String>,
-        /// Chỉ phần này: collections, requests, environments, datasets, mocks, activity. Dùng được nhiều lần
+        /// Chỉ phần này: collections, requests, environments, datasets, mocks, specs, activity. Dùng được
+        /// nhiều lần
         #[arg(
             long,
             value_name = "PHẦN",
@@ -71,6 +72,14 @@ pub enum WorkspaceCommand {
         /// Tên workspace. Bỏ trống là tên thư mục
         #[arg(long, value_name = "TÊN", help_heading = "Workspace mới")]
         name: Option<String>,
+        /// Ghi chú về workspace
+        #[arg(
+            long,
+            visible_alias = "summary",
+            value_name = "CHỮ",
+            help_heading = "Workspace mới"
+        )]
+        description: Option<String>,
     },
     /// Xóa workspace: file vào thùng rác của máy, bí mật và lịch sử trên máy bị xóa hẳn
     #[command(help_template = HELP, override_usage = "s1post workspace delete <WORKSPACE> [--yes]")]
@@ -91,6 +100,15 @@ pub enum WorkspaceCommand {
         /// Chỉ commit của người có tên chứa chữ này
         #[arg(long, value_name = "TÊN", help_heading = "Lọc")]
         contributor: Option<String>,
+        /// Chỉ thay đổi của loại này. Dùng được nhiều lần
+        #[arg(long = "type", value_name = "LOẠI", help_heading = "Lọc", value_enum)]
+        kinds: Vec<ElementKind>,
+        /// In dạng Markdown để dán vào mô tả bản gộp hay báo cáo
+        #[arg(long, help_heading = "In kết quả", conflicts_with = "json")]
+        markdown: bool,
+        /// Chỉ đếm số phần tử thêm, sửa, xóa của mỗi lần, không kể tên
+        #[arg(long, help_heading = "In kết quả")]
+        brief: bool,
     },
     /// Thêm một thư mục workspace vào danh sách của app
     #[command(help_template = HELP, override_usage = "s1post workspace add <THƯ MỤC>", visible_alias = "connect")]
@@ -115,7 +133,19 @@ pub enum Section {
     Environments,
     Datasets,
     Mocks,
+    Specs,
     Activity,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum ElementKind {
+    Collection,
+    Folder,
+    Request,
+    Websocket,
+    Environment,
+    Dataset,
+    Mock,
 }
 
 #[derive(Args, Debug)]
