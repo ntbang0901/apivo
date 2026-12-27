@@ -1,10 +1,6 @@
 //! Chạy một lượt của monitor, từ lúc giữ khóa tới lúc ghi kết quả.
 
-use std::{
-    collections::HashSet,
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::{collections::HashSet, sync::Arc};
 
 use s1post_local::now;
 use s1post_runner::LOGIN_NEEDED;
@@ -16,7 +12,9 @@ use ts_rs::TS;
 use super::{
     OfMonitor,
     after::after,
-    check, clock, locks,
+    check,
+    conditions::{self, Since},
+    locks,
     points::{self, MOST_ITEMS, MonitorPoint, PointItem, PointOutcome},
 };
 use crate::{
@@ -33,8 +31,6 @@ use crate::{
 const USUAL_LIMIT: u32 = 10 * 60 * 1000;
 const SHORTEST_LIMIT: u32 = 1000;
 const LONGEST_LIMIT: u32 = 60 * 60 * 1000;
-/// Đồng hồ treo tường đi xa hơn đồng hồ đơn điệu chừng này thì máy đã ngủ.
-const SLEPT: Duration = Duration::from_secs(30);
 
 pub(crate) struct Order {
     pub trigger: RunTrigger,
@@ -131,8 +127,7 @@ pub(super) async fn begin_held(
     let watch = Watch {
         note: order.note,
         slot: order.slot,
-        wall: now(),
-        steady: Instant::now(),
+        since: Since::now(),
     };
     let done = tokio::spawn(finish(ctx, of, finished, entry.clone(), watch, held));
     Ok(Begun::Running {
@@ -235,26 +230,19 @@ pub(super) fn requests_of(files: &Workspace, targets: &[String]) -> Vec<Found> {
 struct Watch {
     note: String,
     slot: Option<i64>,
-    wall: i64,
-    steady: Instant,
+    since: Since,
 }
 
 impl Watch {
-    /// Máy ngủ giữa chừng thì đồng hồ treo tường nhảy còn đồng hồ đơn điệu đứng yên.
-    fn has_slept(&self) -> bool {
-        let wall = u128::try_from(now() - self.wall).unwrap_or_default();
-        wall > self.steady.elapsed().as_millis() + SLEPT.as_millis()
-    }
-
     /// Lượt theo giờ hỏng vì máy chứ không vì server thì không được tính là server hỏng.
-    fn excuse(&self, point: &mut MonitorPoint) {
+    fn excuse(&self, app: &App, point: &mut MonitorPoint) {
         if self.slot.is_none() || point.outcome != PointOutcome::Error {
             return;
         }
-        if self.has_slept() {
+        if conditions::has_slept(app, &self.since) {
             point.outcome = PointOutcome::Slept;
             point.note = "máy ngủ giữa lúc đang chạy".into();
-        } else if point.items.iter().all(|item| item.1.is_none()) && !clock::has_route() {
+        } else if point.items.iter().all(|item| item.1.is_none()) && !conditions::has_route(app) {
             point.outcome = PointOutcome::Offline;
             point.note = "máy không có mạng".into();
         }
@@ -285,7 +273,7 @@ async fn finish(
                 },
             };
             point.slot = watch.slot;
-            watch.excuse(&mut point);
+            watch.excuse(&ctx.app, &mut point);
             if !watch.note.is_empty() {
                 point.note = match point.note.as_str() {
                     "" => watch.note,

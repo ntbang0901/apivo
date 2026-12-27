@@ -1,0 +1,117 @@
+//! Lượt theo giờ hỏng vì máy mất mạng hay vừa ngủ thì không được tính là server hỏng.
+
+use std::{
+    sync::{Arc, atomic::Ordering},
+    time::{Duration, Instant},
+};
+
+use s1post_local::now;
+use s1post_service::Conditions;
+use s1post_testkit::Server;
+use serde_json::{Value, json};
+
+use crate::support::{Bench, request};
+
+const MINUTE: i64 = 60_000;
+/// Cổng 1 không ai nghe, nên request không bao giờ tới được server.
+const NOBODY: &str = "http://127.0.0.1:1/don";
+
+fn next_slot() -> i64 {
+    (now() / MINUTE + 1) * MINUTE + 1000
+}
+
+async fn scheduled(bench: &Bench, url: &str) -> Value {
+    let doc = json!({ "kind": "collection", "name": "Đơn hàng" });
+    let shop = bench.add(None, doc).await;
+    bench.add(Some(&shop), request("Đơn", url.to_owned())).await;
+    let schedule = json!({ "cron": "* * * * *", "timezone": "UTC" });
+    let doc = json!({ "name": "Đêm", "targets": [shop], "schedule": schedule });
+    bench.call("monitor.save", json!({ "doc": doc })).await["id"].clone()
+}
+
+/// Cũ đứng trước.
+async fn outcomes(bench: &Bench, id: &Value) -> Vec<String> {
+    let found = bench.call("monitor.points", json!({ "id": id })).await;
+    let points = found.as_array().unwrap().iter().rev();
+    points
+        .map(|point| point["outcome"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+async fn health(bench: &Bench) -> (Value, Value) {
+    let list = bench.call("monitor.list", json!({})).await;
+    (list[0]["health"].clone(), list[0]["failures"].clone())
+}
+
+fn machine(bench: &Bench, conditions: Conditions) -> Arc<Conditions> {
+    let conditions = Arc::new(conditions);
+    bench.app.use_conditions(conditions.clone());
+    conditions
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_that_fails_because_there_is_no_network_is_not_counted_against_the_server() {
+    let bench = Bench::new().await;
+    let fake = machine(&bench, Conditions::default());
+    fake.offline.store(true, Ordering::SeqCst);
+    let id = scheduled(&bench, NOBODY).await;
+
+    bench.app.tick(next_slot()).await.unwrap();
+
+    assert_eq!(outcomes(&bench, &id).await, ["offline"]);
+    assert_eq!(health(&bench).await, (json!("unknown"), json!(0)));
+
+    // Có mạng lại mà vẫn không gửi được thì đó là lỗi thật.
+    fake.offline.store(false, Ordering::SeqCst);
+    bench.app.tick(next_slot() + MINUTE).await.unwrap();
+    assert_eq!(outcomes(&bench, &id).await, ["offline", "error"]);
+    assert_eq!(health(&bench).await, (json!("unhealthy"), json!(1)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_the_machine_slept_through_is_noted_and_run_once_more() {
+    let bench = Bench::new().await;
+    let fake = machine(&bench, Conditions::default());
+    fake.naps.store(5, Ordering::SeqCst);
+    let id = scheduled(&bench, NOBODY).await;
+
+    bench.app.tick(next_slot()).await.unwrap();
+
+    // Ngủ tiếp nữa cũng chỉ chạy lại một lần.
+    assert_eq!(outcomes(&bench, &id).await, ["slept", "slept"]);
+    assert_eq!(health(&bench).await, (json!("unknown"), json!(0)));
+
+    fake.naps.store(1, Ordering::SeqCst);
+    bench.app.tick(next_slot() + MINUTE).await.unwrap();
+    assert_eq!(
+        outcomes(&bench, &id).await,
+        ["slept", "slept", "slept", "error"]
+    );
+    assert_eq!(health(&bench).await, (json!("unhealthy"), json!(1)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scheduled_run_waits_for_the_network_to_come_up() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let fake = machine(
+        &bench,
+        Conditions {
+            network_wait: Duration::from_secs(20),
+            ..Conditions::default()
+        },
+    );
+    fake.offline.store(true, Ordering::SeqCst);
+    let id = scheduled(&bench, &server.url("/don")).await;
+
+    let waking = Instant::now();
+    let coming = fake.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        coming.offline.store(false, Ordering::SeqCst);
+    });
+    bench.app.tick(next_slot()).await.unwrap();
+
+    assert!(waking.elapsed() >= Duration::from_millis(500));
+    assert_eq!(outcomes(&bench, &id).await, ["passed"]);
+}

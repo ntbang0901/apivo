@@ -18,7 +18,7 @@ use crate::{
         asks::Asks,
         console::Console,
         import::Imports,
-        monitor::{Clock, background},
+        monitor::{Clock, Conditions, background},
         response::Responses,
         run::Runs,
         terminal::{Shell, Terminals},
@@ -86,6 +86,8 @@ struct Inner {
     clock: Clock,
     /// Đóng vai bộ lập lịch của hệ điều hành khi thử.
     background: OnceLock<background::Fake>,
+    /// Đóng vai mạng và giấc ngủ của máy khi thử.
+    conditions: OnceLock<Arc<Conditions>>,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -164,6 +166,7 @@ impl App {
             asks: Asks::default(),
             clock: Clock::default(),
             background: background::Fake::from_env().map_or_else(OnceLock::new, OnceLock::from),
+            conditions: OnceLock::new(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -341,6 +344,15 @@ impl App {
 
     pub(crate) fn fake_background(&self) -> Option<&background::Fake> {
         self.0.background.get()
+    }
+
+    /// Để test thử lúc mất mạng hay máy ngủ. Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_conditions(&self, conditions: Arc<Conditions>) {
+        let _ = self.0.conditions.set(conditions);
+    }
+
+    pub(crate) fn conditions(&self) -> Option<&Conditions> {
+        self.0.conditions.get().map(Arc::as_ref)
     }
 
     pub(crate) fn clock(&self) -> &Clock {

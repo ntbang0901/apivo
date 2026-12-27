@@ -25,7 +25,7 @@ pub use blob::{Blob, BlobReply};
 pub use diary::Diary;
 pub use domain::{
     command_line::usual_bin_dirs,
-    monitor::{MonitorPoint, PointItem, PointOutcome},
+    monitor::{Conditions, MonitorPoint, PointItem, PointOutcome},
     run::result::RunTrigger,
     terminal::Shell,
 };

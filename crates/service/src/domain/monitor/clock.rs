@@ -3,7 +3,6 @@
 
 use std::{
     collections::{HashMap, HashSet},
-    net::UdpSocket,
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -19,7 +18,7 @@ use tokio::{
 
 use super::{
     after::after,
-    background,
+    background, conditions,
     edit::signature,
     locks,
     points::{MonitorPoint, PointOutcome},
@@ -39,9 +38,6 @@ const RETRY: Duration = Duration::from_secs(2);
 /// Trễ hơn thế này là lượt đã lỡ.
 const LATE: i64 = 3 * 60 * 1000;
 const AT_ONCE: usize = 4;
-/// Vừa thức dậy thì mạng chưa lên ngay.
-const NETWORK_WAIT: Duration = Duration::from_secs(60);
-
 pub(crate) struct Clock {
     /// Khóa nói rằng tiến trình này đang giữ giờ.
     held: Mutex<Option<locks::Held>>,
@@ -64,13 +60,6 @@ impl Default for Clock {
             only: Mutex::default(),
         }
     }
-}
-
-/// Máy có đường ra ngoài không. Chỉ hỏi bảng định tuyến, không gói tin nào được gửi.
-pub(super) fn has_route() -> bool {
-    [("0.0.0.0:0", "192.0.2.1:9"), ("[::]:0", "[2001:db8::1]:9")]
-        .into_iter()
-        .any(|(own, far)| UdpSocket::bind(own).is_ok_and(|socket| socket.connect(far).is_ok()))
 }
 
 impl App {
@@ -469,8 +458,9 @@ async fn run_due(app: App, due: Due) {
     let _turn = at_once.acquire_owned().await;
     // Không có đường ra thì đợi một lúc rồi vẫn chạy, vì đích có thể là máy này.
     let waiting = tokio::time::Instant::now();
-    while !has_route() && waiting.elapsed() < NETWORK_WAIT {
-        tokio::time::sleep(RETRY).await;
+    let wait = conditions::network_wait(&app);
+    while !conditions::has_route(&app) && waiting.elapsed() < wait {
+        tokio::time::sleep(RETRY.min(wait / 10)).await;
     }
     let _awake = keep_awake();
     let mut held = Some(held);

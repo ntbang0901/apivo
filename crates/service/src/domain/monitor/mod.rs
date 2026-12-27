@@ -5,6 +5,7 @@ mod after;
 pub(crate) mod background;
 mod check;
 pub(crate) mod clock;
+mod conditions;
 mod context;
 mod edit;
 mod locks;
@@ -13,6 +14,7 @@ mod run;
 pub(crate) mod vault;
 
 pub(crate) use clock::Clock;
+pub use conditions::Conditions;
 pub(crate) use context::OfMonitor;
 pub use points::{MonitorPoint, PointItem, PointOutcome};
 
