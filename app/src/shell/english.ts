@@ -2,6 +2,8 @@ import type { Dictionary } from '@/i18n';
 
 /** Chữ của tab, bố cục cửa sổ và những hộp thoại khi lưu, khi đóng. */
 export const english: Dictionary = {
+  '{collections} collection, {environments} môi trường':
+    '{collections} {collections:collection|collections}, {environments} {environments:environment|environments}',
   'Mục§thanh bên': 'Items',
   'Chiều cao mục thanh bên': 'Sidebar section height',
   'Tìm§thanh tiêu đề': 'Search',
