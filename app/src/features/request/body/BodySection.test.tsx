@@ -73,3 +73,37 @@ describe('BodySection', () => {
     expect(screen.queryByRole('button', { name: 'Làm đẹp' })).not.toBeInTheDocument();
   });
 });
+
+describe('kiểu body', () => {
+  const kind = () => {
+    const doc = docOf('add')?.doc;
+    return doc?.kind === 'request' ? doc.body.type : null;
+  };
+
+  it('chọn raw thì ra JSON lần đầu, rồi nhớ ngôn ngữ vừa dùng', async () => {
+    const user = userEvent.setup();
+    open({ type: 'none' });
+    await user.click(screen.getByRole('radio', { name: 'raw' }));
+    expect(kind()).toBe('json');
+    await user.click(screen.getByRole('combobox', { name: 'Ngôn ngữ raw' }));
+    await user.click(await screen.findByRole('option', { name: 'XML' }));
+    expect(kind()).toBe('xml');
+    await user.click(screen.getByRole('radio', { name: 'form-data' }));
+    await user.click(screen.getByRole('radio', { name: 'raw' }));
+    expect(kind()).toBe('xml');
+  });
+
+  it('đi bằng mũi tên qua các kiểu', async () => {
+    const user = userEvent.setup();
+    open({ type: 'none' });
+    screen.getByRole('radio', { name: 'none' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(kind()).toBe('multipart');
+    expect(screen.getByRole('radio', { name: 'form-data' })).toHaveFocus();
+  });
+
+  it('JSON trống thì nút làm đẹp mờ chứ không biến mất', () => {
+    open({ type: 'json', text: '' });
+    expect(screen.getByRole('button', { name: 'Làm đẹp' })).toBeDisabled();
+  });
+});

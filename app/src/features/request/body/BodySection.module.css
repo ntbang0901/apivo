@@ -2,9 +2,10 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
+  gap: 16px;
+  min-height: 29px;
+  padding: 0 12px 3px;
+  font-size: var(--text-sm);
 }
 
 .tools {

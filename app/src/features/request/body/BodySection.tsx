@@ -6,12 +6,12 @@ import { inheritedSetting, useAppSend, useLevels, useParent } from '@/state/inhe
 import { useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
-import { Select } from '@/ui/Select';
 import { BodyContent, formatKindOf } from '../../parts/body/BodyContent';
-import { bodyKinds, isDropped } from '../../parts/body/kinds';
+import { isDropped } from '../../parts/body/kinds';
 import { OutsideNotice } from '../../parts/body/OutsideNotice';
 import sections from '../sections/sections.module.css';
 import styles from './BodySection.module.css';
+import { KindRadios } from './KindRadios';
 import { SavedBodies } from './SavedBodies';
 
 export function BodySection({ id }: { id: string }) {
@@ -24,15 +24,9 @@ export function BodySection({ id }: { id: string }) {
   return (
     <div className={sections.fill}>
       <div className={styles.bar}>
-        <Select
-          size="sm"
-          label={t('Kiểu body')}
-          value={body.type}
-          options={bodyKinds()}
-          onChange={(type) => change({ type })}
-        />
+        <KindRadios kind={body.type} onChange={(type) => change({ type })} />
         <span className={styles.tools}>
-          {formatKindOf(body) && body.text.trim() && <FormatButton id={id} />}
+          {formatKindOf(body) && <FormatButton id={id} disabled={!body.text.trim()} />}
           <SavedBodies id={id} />
         </span>
       </div>

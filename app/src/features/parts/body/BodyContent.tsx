@@ -26,7 +26,7 @@ export function BodyContent({ id, body, change, variables }: Props) {
   if (body.type === 'none') {
     return (
       <EmptyState title={t('Request này không có body')}>
-        {t('Chọn một kiểu ở góc trên để bắt đầu soạn.')}
+        {t('Chọn một kiểu ở hàng trên để bắt đầu soạn.')}
       </EmptyState>
     );
   }

@@ -109,8 +109,9 @@ export const english: Dictionary = {
   'Lưu body đang soạn…': 'Save the current body…',
   'Ghi đè bằng body đang soạn': 'Overwrite with the current body',
   'Kiểu body': 'Body type',
+  'Ngôn ngữ raw': 'Raw language',
   'Request này không có body': 'This request has no body',
-  'Chọn một kiểu ở góc trên để bắt đầu soạn.': 'Choose a type in the corner above to start.',
+  'Chọn một kiểu ở hàng trên để bắt đầu soạn.': 'Pick a type in the row above to start.',
   'Nội dung body': 'Body content',
   'Vẫn gửi body': 'Send the body anyway',
   '{method} thường không có body, nên body này sẽ không được gửi.':
