@@ -1,6 +1,7 @@
 //! Tab Tests của Thunder Client là một bảng, không có code: mỗi dòng thành một `pm.test` hoặc một lệnh
 //! đặt biến.
 
+use s1post_core::APP_NAME;
 use s1post_store::Scripts;
 use serde_json::Value;
 
@@ -153,7 +154,9 @@ fn code(source: &str, at: &str, bundle: &mut Bundle) -> String {
     for (_, name) in &translated.left {
         bundle.note(
             at,
-            format!("dòng test dùng {name} mà s1post chưa có, hãy sửa trong script sau khi nhận"),
+            format!(
+                "dòng test dùng {name} mà {APP_NAME} chưa có, hãy sửa trong script sau khi nhận"
+            ),
         );
     }
     let uses_json = source.contains("json.") || source.contains("json[");

@@ -30,6 +30,11 @@ const change = keepApart(useSends.getState, (sends) => useSends.setState(sends))
 const tabs = new Map<string, string>();
 export const tabOfSend = (send: string): string | undefined => tabs.get(send);
 
+/** Việc không đi qua `sendRequest` mà vẫn ghi ra console, ví dụ một phiên nối. */
+export const noteSend = (send: string, tab: string): void => {
+  tabs.set(send, tab);
+};
+
 /** Request như lúc gửi của kết quả gần nhất ở từng tab, vì người dùng có thể đã sửa tiếp. */
 const sent = new Map<string, { report: string; request: Compose }>();
 

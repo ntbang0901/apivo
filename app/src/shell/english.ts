@@ -117,4 +117,12 @@ export const english: Dictionary = {
     'The file was changed again. Take another look at both versions.',
   'Lui về tab đã xem trước đó': 'Go back to the previous tab',
   'Tới tab vừa lui khỏi': 'Go forward again',
+  'Tạo workspace từ đây…': 'Create a workspace from this…',
+  'Chuyển sang workspace có sẵn…': 'Move into an existing workspace…',
+  'Xuất ra file…': 'Export to a file…',
+  'Đang ở khu nháp, chỉ nằm trên máy này.':
+    'This is the scratch space. It only lives on this computer.',
+  'Khu nháp không dùng được phần này. Hãy tạo workspace từ khu nháp trước.':
+    "The scratch space can't do this. Create a workspace from it first.",
+  'Mang theo khu nháp: {what}': 'Bring the scratch space along: {what}',
 };

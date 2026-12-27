@@ -3,12 +3,14 @@ import type { FolderInfo } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
-import { createWorkspace, openWorkspace } from '@/state/session';
+import { adoptScratch, describeScratch, loadScratch, useScratch } from '@/state/scratch';
+import { abandonOpening, createWorkspace, openWorkspace } from '@/state/session';
 import { lastPart } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
+import { Checkbox } from '@/ui/Toggle';
 import { CloneProgress, cloneInto, useClone } from './cloning';
 import { runCommand } from './registry';
 import { type Source, Sources } from './Sources';
@@ -24,10 +26,11 @@ const repoName = (url: string) =>
 
 interface Props {
   initial: Source;
+  importWith?: string;
   close: () => void;
 }
 
-export function CreateWorkspace({ initial, close }: Props) {
+export function CreateWorkspace({ initial, importWith = 'import.migrate', close }: Props) {
   const [source, choose] = useState(initial);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
@@ -41,6 +44,10 @@ export function CreateWorkspace({ initial, close }: Props) {
   const path = chosen ?? suggested;
   const folder = useFolder(path);
   const opens = !isGit && folder?.isWorkspace === true;
+  const scratch = useScratchContents();
+  const [takes, setTakes] = useState(true);
+  // Mẫu có sẵn thì là một workspace mới tinh, còn lấy từ Git đã có nội dung của nó.
+  const offers = (source === 'empty' || source === 'import') && !opens && scratch?.something;
   const isPlaced = chosen === null || chosen.trim() !== '';
   /** Lỗi của lần trước không còn đúng khi người dùng đã sửa gì đó. */
   const afresh =
@@ -57,11 +64,14 @@ export function CreateWorkspace({ initial, close }: Props) {
     try {
       // Gõ tên rồi bấm Enter ngay thì gợi ý đang hiện vẫn là của những chữ trước đó.
       const target = chosen ?? (await suggest(title));
+      let isOpen = true;
       if (isGit) await cloneInto(url.trim(), target, clone.begin());
-      else if (opens) await openWorkspace(target);
-      else await createWorkspace(target, title, templateOf(source));
+      else if (opens) isOpen = await openWorkspace(target);
+      else if (offers && takes) isOpen = await adoptScratch(target, title);
+      // `false` là người dùng đã bỏ giữa chừng, hộp này đóng rồi.
+      else if (!(await createWorkspace(target, title, templateOf(source)))) return;
       close();
-      if (source === 'import') runCommand('import.migrate');
+      if (isOpen && source === 'import') runCommand(importWith);
     } catch (error) {
       if (!clone.isStopped()) setProblem(errorMessage(error));
       setBusy(false);
@@ -75,6 +85,9 @@ export function CreateWorkspace({ initial, close }: Props) {
   const leave = () => {
     // Đang lấy từ Git thì đóng hộp là dừng, không để nó chạy tiếp mà không ai thấy.
     clone.stop();
+    // Ổ đĩa có thể không bao giờ trả lời, không bỏ lượt tạo thì mọi lượt mở sau phải đợi nó. Đang chuyển
+    // đồ từ khu nháp thì không bỏ ngang, để dữ liệu không nằm dở hai nơi.
+    if (busy && !(offers && takes)) abandonOpening();
     close();
   };
 
@@ -126,10 +139,24 @@ export function CreateWorkspace({ initial, close }: Props) {
           </Button>
         }
       />
+      {offers && (
+        <Checkbox
+          label={t('Mang theo khu nháp: {what}', { what: describeScratch(scratch) })}
+          checked={takes}
+          disabled={busy}
+          onChange={setTakes}
+        />
+      )}
       {isGit && problem && <Banner kind="error">{problem}</Banner>}
       {clone.job && <CloneProgress job={clone.job} onStop={clone.stop} />}
     </Dialog>
   );
+}
+
+/** Hỏi một lần lúc mở hộp, để biết có gì trong khu nháp đáng mang theo. */
+function useScratchContents() {
+  useEffect(() => void loadScratch().catch(() => {}), []);
+  return useScratch((state) => state.contents);
 }
 
 /** Workspace trống và workspace sắp nhận dữ liệu từ app khác đều không có mẫu nào. */

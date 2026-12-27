@@ -63,6 +63,12 @@ describe('làm đẹp khung đang soạn', () => {
     expect(textOf(view)).toBe(start.replace(/[«»]/g, ''));
   });
 
+  it('HTML được thụt lại mà không đổi chữ nào', async () => {
+    const view = open('html', '<ul><li>Sách</li><li>Vở</li></ul>');
+    await format('a');
+    expect(textOf(view)).toBe('<ul>\n  <li>Sách</li>\n  <li>Vở</li>\n</ul>');
+  });
+
   it('chọn vài dòng của một object cũng làm được', async () => {
     const view = open('json', '{\n«  "a":1,"b":{"c":2},»\n  "d":3\n}');
     await format('a');

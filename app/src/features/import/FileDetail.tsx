@@ -5,7 +5,7 @@ import { OptionFields } from '@/features/parts/OptionFields';
 import { t } from '@/i18n';
 import { namedOr } from '@/ui/ItemName';
 import { Badge } from '@/ui/Labels';
-import { Spinner } from '@/ui/Spinner';
+import { BusyLine } from '@/ui/Spinner';
 import { Checkbox, Segmented } from '@/ui/Toggle';
 import { type Choice, describeCounts } from './choices';
 import { DotenvFields } from './DotenvFields';
@@ -127,10 +127,9 @@ export function FileDetail({ file, choice }: Props) {
 /** Đặc tả lớn mất vài giây, không báo gì thì tưởng là lựa chọn vừa đổi không có tác dụng. */
 function Rereading() {
   return (
-    <span role="status" className={styles.rereading}>
-      <Spinner size={11} />
+    <BusyLine size={11} className={styles.rereading}>
       {t('Đang đọc…')}
-    </span>
+    </BusyLine>
   );
 }
 

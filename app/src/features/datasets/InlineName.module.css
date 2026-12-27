@@ -1,0 +1,22 @@
+.name {
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  field-sizing: content;
+}
+
+.name:hover {
+  border-color: var(--border);
+}
+
+.name:focus {
+  border-color: var(--focus);
+  outline: none;
+}

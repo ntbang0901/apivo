@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use s1post_core::{Scopes, value_to_text};
 use s1post_local::vault_name;
-use s1post_runner::items;
+use s1post_runner::{Beyond, items};
 
 use super::{
     check::{CheckKind, CheckProblem, blocker, note},
@@ -145,6 +145,11 @@ pub(super) fn of_run(
 /// Tên biến mà request dùng nhưng không nơi nào cho giá trị. Script có nhắc tới tên đó mà không chỉ để
 /// đọc thì coi như nó sẽ đặt, vì báo nhầm khiến người dùng thôi đọc cả danh sách.
 fn without_value(part: &Planned, scripts: &[String]) -> BTreeSet<String> {
+    // Dòng của dataset không nằm sẵn trong bộ nhớ, mà dòng nào cũng có cùng các cột.
+    let first = match part.data.listed().is_empty() {
+        true => part.data.at(0, Beyond::Last).ok(),
+        false => None,
+    };
     let value_of = |name: &str| -> Option<String> {
         let Scopes {
             environment,
@@ -152,7 +157,12 @@ fn without_value(part: &Planned, scripts: &[String]) -> BTreeSet<String> {
             globals,
             ..
         } = &part.scopes;
-        let mut layers = part.data.iter().chain([environment, collection, globals]);
+        let mut layers =
+            part.data
+                .listed()
+                .iter()
+                .chain(&first)
+                .chain([environment, collection, globals]);
         let found = layers.find_map(|scope| scope.find(name))?;
         let value = value_to_text(&found.value);
         let empty_secret = value.is_empty() && found.kind.as_deref() == Some("secret");

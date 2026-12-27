@@ -19,7 +19,6 @@ import { NO_AUTH } from '../parts/authKinds';
 import { hasBody } from '../parts/body/kinds';
 import { useCommon } from '../parts/common';
 import { canFormat, format } from '../parts/formatting';
-import { UnsupportedItem } from '../parts/frame/UnsupportedItem';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
 import { english as responseEnglish } from '../response/english';
@@ -30,6 +29,7 @@ import { NetworkSection } from '../response/sections/NetworkSection';
 import { TestsSection, useTestMark } from '../response/sections/TestsSection';
 import { BodySection } from './body/BodySection';
 import { english } from './english';
+import { QuickTry } from './QuickTry';
 import { RequestEditor } from './RequestEditor';
 import { HeadersSection } from './sections/HeadersSection';
 import {
@@ -61,6 +61,7 @@ const enabled = (rows: { enabled: boolean }[] = []) => rows.filter((row) => row.
 export const request: Feature = {
   id: 'request',
   english: { ...english, ...responseEnglish },
+  welcome: [{ id: 'quick-try', order: 10, component: QuickTry }],
   commands: [
     {
       id: 'request.new',
@@ -164,8 +165,7 @@ export const request: Feature = {
       stop: { enabled: (id) => id in useSends.getState().sending, run: cancel },
     },
   ],
-  // `websocket` chỉ có khung báo chưa soạn được, cho tới khi có khung soạn thật.
-  editors: { request: RequestEditor, websocket: UnsupportedItem },
+  editors: { request: RequestEditor },
   requestSections: [
     {
       id: 'params',

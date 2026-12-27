@@ -1,5 +1,5 @@
 import { CircleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { t } from '@/i18n';
 import { reloadWindow } from '@/state/leaving';
 import { report, showLog } from '@/state/mishaps';
@@ -7,6 +7,7 @@ import { Button } from '@/ui/Button';
 import { Guard } from '@/ui/Guard';
 import { EmptyState } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
+import { dismissBoot } from './Starting';
 
 interface SafeProps {
   /** Tên phần này trong nhật ký, ví dụ `tab:item`. */
@@ -32,6 +33,8 @@ export function Safe({ place, of = '', small = false, children }: SafeProps) {
 }
 
 function Broken({ retry }: { retry: () => void }) {
+  // Hỏng ngay từ lần vẽ đầu thì `App` không kịp gỡ màn khởi động, và nó che luôn lời báo này.
+  useEffect(dismissBoot, []);
   return (
     <EmptyState
       icon={CircleAlert}

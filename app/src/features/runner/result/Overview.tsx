@@ -1,7 +1,7 @@
 import type { RunCertificate, RunRow, RunSummary } from '@/engine/api';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
-import { useTree } from '@/state/tree';
+import { nameOf, nodeOf, useTree } from '@/state/tree';
 import { namedOr } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
@@ -136,11 +136,13 @@ function Slowest({ loaded, seqs }: { loaded: Loaded; seqs: number[] }) {
 function Facts({ loaded: { entry, setup, summary } }: { loaded: Loaded }) {
   useTree((state) => state.nodes);
   const { config, iterations, only } = setup;
+  const dataset = nodeOf(config.rows?.dataset);
   const { counts, source, environmentName } = entry;
   const facts: [string, string | false][] = [
     [t('Môi trường§một cái'), environmentName || t('Không dùng')],
     [t('Số vòng'), formatNumber(iterations)],
     [t('File dữ liệu'), config.data || false],
+    ['Dataset', config.rows ? (dataset ? nameOf(dataset) : t('Đã bị xóa')) : false],
     [t('Cách chạy'), config.name || false],
     [t('Số vòng chạy cùng lúc'), config.threads > 1 && formatNumber(config.threads)],
     [t('Nhãn'), config.tags.join(', ') || false],

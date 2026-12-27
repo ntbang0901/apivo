@@ -41,7 +41,7 @@ export function DataPage() {
           <Line
             title={t('Sao lưu cả workspace')}
             hint={t(
-              'File ZIP của s1post gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.',
+              'File ZIP của {app} gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.',
             )}
           >
             <Button icon={Archive} onClick={() => runCommand('export.backup')}>
@@ -77,6 +77,7 @@ export function DataPage() {
         </Line>
       </Group>
       <Trash />
+      <Datasets />
       <Group title={t('Dữ liệu nằm ở đâu')}>
         {workspace && (
           <Line
@@ -110,6 +111,29 @@ export function DataPage() {
         )}
       </Group>
     </>
+  );
+}
+
+function Datasets() {
+  const saved = useSettings((settings) => settings.datasets.cacheGb);
+  const size = useTypedNumber(saved, (cacheGb) => changeSettings({ datasets: { cacheGb } }));
+  return (
+    <Group title="Dataset">
+      <Line
+        of="datasets.cacheGb"
+        hint={t('File dữ liệu được nạp vào đây để hỏi nhanh. Đầy thì bản lâu không dùng bị bỏ.')}
+      >
+        <NumberField
+          label={titleOf('datasets.cacheGb')}
+          showLabel={false}
+          min={1}
+          max={200}
+          unit="GB"
+          placeholder={String(saved)}
+          {...size}
+        />
+      </Line>
+    </Group>
   );
 }
 

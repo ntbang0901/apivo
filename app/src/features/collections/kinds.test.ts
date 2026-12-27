@@ -34,7 +34,7 @@ beforeEach(() => {
     node('xem', 'request', 'shop', { method: 'GET' }),
   ];
   const nodes = Object.fromEntries(list.map((one) => [one.id, one]));
-  fillTree({ collections: ['shop'], environments: [], nodes });
+  fillTree({ collections: ['shop'], environments: [], mocks: [], nodes });
 });
 
 test('sắp theo method thì WebSocket đứng sau các request', async () => {

@@ -1,7 +1,7 @@
 import { Minimize2 } from 'lucide-react';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
-import { useSession } from '@/state/session';
+import { useSession, workspaceTitle } from '@/state/session';
 import { Button } from '@/ui/Button';
 import styles from './FocusBar.module.css';
 import { toggleFocusMode } from './layout';
@@ -17,7 +17,7 @@ export function FocusBar() {
       data-tauri-drag-region
       data-traffic-lights={platform.hasTrafficLights || undefined}
     >
-      <span className={styles.name}>{workspace?.name}</span>
+      <span className={styles.name}>{workspaceTitle(workspace)}</span>
       <Button
         size="sm"
         variant="ghost"

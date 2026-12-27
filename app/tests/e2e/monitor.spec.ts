@@ -144,7 +144,7 @@ test('tạo, chạy, xem lại, tạm dừng, xóa, lấy lại và bật chạy
 });
 
 test('lượt chạy nền không đụng lần chạy đang dở của app, và app biết ngay', async () => {
-  const bridge = await startBridge(undefined, ['--no-clock']);
+  const bridge = await startBridge(undefined, { flags: ['--no-clock'] });
   const server = await monitored();
   const closed = new AbortController();
   try {
@@ -204,7 +204,7 @@ test('app đang giữ giờ thì tiến trình nền không chạy gì', async (
 });
 
 test('tiến trình nền bị giết giữa chừng thì lần gọi sau vẫn chạy được', async () => {
-  const bridge = await startBridge(undefined, ['--no-clock']);
+  const bridge = await startBridge(undefined, { flags: ['--no-clock'] });
   const server = await monitored();
   try {
     const { monitor, path } = await shop(bridge, server.url, true);

@@ -33,7 +33,7 @@ pub(crate) use purge::purge;
 
 use s1post_store::Problem;
 
-use crate::route::Route;
+use crate::{ApiError, App, route::Route};
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -67,6 +67,17 @@ fn unreadable_file(problem: &Problem) -> String {
         (None, _) => String::new(),
     };
     format!("{place}{}", problem.message)
+}
+
+/// Có lượt đang chạy ở bất kỳ tiến trình nào. Lần chạy còn ghi "đang chạy" mà không ai giữ khóa thì
+/// tiến trình của nó đã chết.
+pub(crate) fn is_running(app: &App, workspace: &str) -> Result<bool, ApiError> {
+    for (space, monitor) in app.db().running_monitors()? {
+        if space == workspace && locks::of_monitor(app, workspace, &monitor)?.is_none() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Nơi giá trị chép từ két cho một monitor được cất.

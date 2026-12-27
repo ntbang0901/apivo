@@ -8,6 +8,8 @@
 
 .options {
   display: grid;
+  /* Bảng xem trước dữ liệu rộng phải cuộn trong nó, không đẩy cả cột. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 20px;
   min-height: 0;

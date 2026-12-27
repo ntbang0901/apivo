@@ -113,7 +113,7 @@ test('có chỗ cần xem lại thì ở lại để hiện danh sách', async (
     'import.formats': () => [],
     'import.read': () => planOf('Đơn'),
     'import.apply': apply,
-    'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
+    'workspace.tree': () => ({ collections: [], environments: [], mocks: [], nodes: {} }),
   });
   begin();
   await addSources(text('một'));
@@ -238,7 +238,7 @@ test('bấm Nhập hai lần liền nhau chỉ nhập một lần', async () => 
     'import.formats': () => [],
     'import.read': () => planOf('Đơn'),
     'import.apply': () => ({ items: [], globals: 0, notes: [], unlisted: 0 }),
-    'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
+    'workspace.tree': () => ({ collections: [], environments: [], mocks: [], nodes: {} }),
   });
   begin();
   await addSources(text('một'));

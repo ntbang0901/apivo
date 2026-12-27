@@ -9,6 +9,7 @@ pub(crate) mod compare;
 pub(crate) mod console;
 pub(crate) mod cookies;
 pub(crate) mod curl;
+pub(crate) mod dataset;
 pub(crate) mod example;
 pub(crate) mod export;
 pub(crate) mod facts;
@@ -16,9 +17,11 @@ pub(crate) mod file;
 pub(crate) mod git;
 pub(crate) mod history;
 pub(crate) mod import;
+pub(crate) mod intro;
 pub(crate) mod item;
 pub(crate) mod live;
 pub(crate) mod login;
+pub(crate) mod mock;
 pub(crate) mod monitor;
 pub(crate) mod preferences;
 pub(crate) mod problem;
@@ -26,6 +29,7 @@ pub(crate) mod rename;
 pub(crate) mod request;
 pub(crate) mod response;
 pub(crate) mod run;
+pub(crate) mod scan;
 pub(crate) mod search;
 pub(crate) mod snippet;
 pub(crate) mod socket;
@@ -52,6 +56,7 @@ pub(crate) fn routes() -> Vec<Route> {
         console::routes(),
         cookies::routes(),
         curl::routes(),
+        dataset::routes(),
         example::routes(),
         export::routes(),
         facts::routes(),
@@ -59,9 +64,11 @@ pub(crate) fn routes() -> Vec<Route> {
         git::routes(),
         history::routes(),
         import::routes(),
+        intro::routes(),
         item::routes(),
         live::routes(),
         login::routes(),
+        mock::routes(),
         monitor::routes(),
         preferences::routes(),
         problem::routes(),
@@ -69,8 +76,10 @@ pub(crate) fn routes() -> Vec<Route> {
         request::routes(),
         response::routes(),
         run::routes(),
+        scan::routes(),
         search::routes(),
         snippet::routes(),
+        socket::routes(),
         suggest::routes(),
         template::routes(),
         terminal::routes(),

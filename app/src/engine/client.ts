@@ -47,7 +47,14 @@ export function whileHere(): () => boolean {
   return () => workspace === here;
 }
 
-export async function call<M extends Method>(
+export const call = <M extends Method>(
+  method: M,
+  ...params: Params<M>
+): Promise<Api[M]['result']> => callIn(workspace, method, ...params);
+
+/** Gọi trong một workspace khác với cái đang làm, ví dụ để trả lại một cái mở xong khi không còn cần. */
+export async function callIn<M extends Method>(
+  workspace: string | null,
   method: M,
   ...[params]: Params<M>
 ): Promise<Api[M]['result']> {

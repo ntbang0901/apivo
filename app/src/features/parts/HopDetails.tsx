@@ -78,14 +78,16 @@ function Parts({ hop, withReceivedBody }: Required<Props>) {
         </section>
       )}
       <Pairs title={t('Header đã gửi')} pairs={headers} />
-      <Body title={t('Body đã gửi')} body={body} />
+      <BodyBlock title={t('Body đã gửi')} body={body} />
       {response && <Pairs title={t('Header nhận được')} pairs={response.headers} />}
-      {response && withReceivedBody && <Body title={t('Body nhận được')} body={response.body} />}
+      {response && withReceivedBody && (
+        <BodyBlock title={t('Body nhận được')} body={response.body} />
+      )}
     </>
   );
 }
 
-function Body({ title, body }: { title: string; body: BodyPreview }) {
+export function BodyBlock({ title, body }: { title: string; body: BodyPreview }) {
   if (!body.bytes) return null;
   return (
     <section className={styles.block}>

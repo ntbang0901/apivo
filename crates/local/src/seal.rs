@@ -67,7 +67,7 @@ impl Key {
     }
 
     /// `place` được gắn vào bản mã, nên chép bản mã sang chỗ khác thì không mở được.
-    pub(crate) fn seal(&self, place: &str, text: &str) -> Result<Vec<u8>, DbError> {
+    pub fn seal(&self, place: &str, text: &str) -> Result<Vec<u8>, DbError> {
         let mut sealed = vec![0; NONCE];
         rand_bytes(&mut sealed).map_err(|_| DbError::Unsealable)?;
         let mut tag = [0; TAG];
@@ -86,7 +86,7 @@ impl Key {
         Ok(sealed)
     }
 
-    pub(crate) fn open(&self, place: &str, sealed: &[u8]) -> Result<String, DbError> {
+    pub fn open(&self, place: &str, sealed: &[u8]) -> Result<String, DbError> {
         let (nonce, rest) = sealed.split_at_checked(NONCE).ok_or(DbError::Unsealable)?;
         let (hidden, tag) = rest.split_last_chunk::<TAG>().ok_or(DbError::Unsealable)?;
         let text = decrypt_aead(

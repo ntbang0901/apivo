@@ -24,8 +24,14 @@ export interface Bridge {
   stop(): Promise<void>;
 }
 
-/** Có `kept` thì dùng thư mục đó và để nó lại sau khi tắt. */
-export async function startBridge(kept?: string, flags: string[] = []): Promise<Bridge> {
+/**
+ * Có `kept` thì dùng thư mục đó và để nó lại sau khi tắt. `firstRun` để nguyên máy mới tinh, còn mặc định
+ * thì phần giới thiệu được coi như đã xem, để không chắn các test khác.
+ */
+export async function startBridge(
+  kept?: string,
+  { firstRun = false, flags = [] }: { firstRun?: boolean; flags?: string[] } = {},
+): Promise<Bridge> {
   const folder = kept ?? (await mkdtemp(join(tmpdir(), 's1post-e2e-')));
   const child = spawn(
     program,
@@ -67,7 +73,7 @@ export async function startBridge(kept?: string, flags: string[] = []): Promise<
   });
   const { origin, hash } = new URL(url);
   const token = new URLSearchParams(hash.slice(1)).get('token');
-  return {
+  const bridge: Bridge = {
     url,
     folder,
     async call(method, params, workspace) {
@@ -86,4 +92,10 @@ export async function startBridge(kept?: string, flags: string[] = []): Promise<
       if (!kept) await rm(folder, { recursive: true, force: true });
     },
   };
+  if (!firstRun) {
+    await bridge.call('settings.change', {
+      change: { intro: { step: 0, done: true, tourDue: false } },
+    });
+  }
+  return bridge;
 }

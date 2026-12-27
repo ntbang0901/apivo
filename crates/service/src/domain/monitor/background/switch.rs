@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use s1post_core::APP_NAME;
 use s1post_local::now;
 use serde_json::Value;
 
@@ -48,10 +49,12 @@ pub(super) fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
         if waiting.elapsed() >= wait {
             status.running = false;
             status.note = Some(match kind {
-                Kind::Launchd => "macOS chưa cho chạy nền. Mở Cài đặt hệ thống, Mục đăng nhập, bật s1post",
-                _ => "hệ điều hành chưa gọi được app. Xem `systemctl --user status s1post-monitor`",
-            }
-            .to_owned());
+                Kind::Launchd => format!(
+                    "macOS chưa cho chạy nền. Mở Cài đặt hệ thống, Mục đăng nhập, bật {APP_NAME}"
+                ),
+                _ => "hệ điều hành chưa gọi được app. Xem `systemctl --user status s1post-monitor`"
+                    .to_owned(),
+            });
             return Ok(status);
         }
         std::thread::sleep(Duration::from_millis(100));

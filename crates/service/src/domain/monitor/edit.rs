@@ -74,8 +74,11 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
     let requests = ctx
         .files(move |files| {
             for target in &targets {
-                if files.get(target)?.kind == Kind::Environment {
-                    return Err(StoreError::Refused(NOTHING_TO_RUN.into()));
+                match files.get(target)?.kind {
+                    Kind::Collection | Kind::Folder | Kind::Request => {}
+                    Kind::Environment | Kind::Dataset | Kind::Mock | Kind::WebSocket => {
+                        return Err(StoreError::Refused(NOTHING_TO_RUN.into()));
+                    }
                 }
             }
             Ok(config::requests_of(

@@ -292,14 +292,14 @@ pub struct RunPart {
     pub body: Option<Vec<u8>>,
 }
 
-fn pack(bytes: &[u8]) -> Vec<u8> {
+pub(crate) fn pack(bytes: &[u8]) -> Vec<u8> {
     let mut packer = DeflateEncoder::new(vec![], Compression::fast());
     // Ghi vào bộ nhớ thì không hỏng được.
     let _ = packer.write_all(bytes);
     packer.finish().unwrap_or_default()
 }
 
-fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DbError> {
+pub(crate) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DbError> {
     let mut found = vec![];
     DeflateDecoder::new(bytes)
         .read_to_end(&mut found)

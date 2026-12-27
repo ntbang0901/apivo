@@ -17,7 +17,7 @@ pub fn rewrite(tree: &mut Tree, text: Change, script: Change) {
         }
         Doc::Folder(doc) => changed(doc, text, script).map(Doc::Folder),
         Doc::Collection(doc) => changed(doc, text, script).map(Doc::Collection),
-        Doc::Environment(_) => None,
+        Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => None,
     };
     if let Some(doc) = changed {
         tree.doc = Arc::new(doc);

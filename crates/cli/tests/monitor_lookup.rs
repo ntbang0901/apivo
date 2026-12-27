@@ -74,6 +74,44 @@ fn get_shows_how_the_monitor_sends_not_only_what_it_runs() {
 }
 
 #[test]
+fn get_names_the_dataset_and_the_mock_a_monitor_runs_with() {
+    let place = workspace();
+    command(&place, &["create", "--collection", "c1", "--no-run-now"]).exits(0);
+    std::fs::create_dir_all(place.path("kho/datasets")).unwrap();
+    let dataset = "id: d1\nname: Khách\nviews:\n  - id: v1\n    name: giỏi\n    query: SELECT 1\n";
+    std::fs::write(place.path("kho/datasets/khach.yaml"), dataset).unwrap();
+    let dir = place.path("kho/monitors");
+    let file = std::fs::read_dir(&dir)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let doc = std::fs::read_to_string(&file).unwrap();
+    let more = "  rows:\n    dataset: d1\n    view: v1\n  mocks:\n    - url: https://api.test\n      mock: m9\n";
+    let doc = match doc.contains("\nrun:\n") {
+        true => doc.replace("\nrun:\n", &format!("\nrun:\n{more}")),
+        false => format!("{doc}run:\n{more}"),
+    };
+    std::fs::write(&file, doc).unwrap();
+
+    let shown = command(&place, &["get", "Đơn hàng"]).exits(0);
+    for said in [
+        "Khách, view giỏi",
+        "(không còn nữa) trả lời thay https://api.test",
+        "mock trả lời thay cho server thật không còn nữa",
+    ] {
+        assert!(shown.out.contains(said), "{}", shown.out);
+    }
+
+    std::fs::write(place.path("kho/don.csv"), "ma\nk1\n").unwrap();
+    command(&place, &["update", "Đơn hàng", "-d", "don.csv"]).exits(0);
+    let shown = command(&place, &["get", "Đơn hàng"]).exits(0);
+    assert!(shown.out.contains("don.csv"), "{}", shown.out);
+    assert!(!shown.out.contains("view giỏi"), "{}", shown.out);
+}
+
+#[test]
 fn a_time_limit_the_monitor_would_not_keep_is_refused() {
     let place = workspace();
     command(&place, &["create", "--collection", "c1", "--no-run-now"]).exits(0);

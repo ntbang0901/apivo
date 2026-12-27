@@ -64,6 +64,8 @@ pub fn apply(
     }
     if let Some(data) = &settings.data {
         doc.run.data = data_file(data, files.root())?;
+        // Một lần chạy chỉ lấy dữ liệu từ một nơi.
+        doc.run.rows = None;
     }
     doc.run.iterations = settings.iterations.or(doc.run.iterations);
     doc.run.retry_times = settings.retry.unwrap_or(doc.run.retry_times);

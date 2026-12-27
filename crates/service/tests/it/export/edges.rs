@@ -113,6 +113,50 @@ async fn a_file_is_named_after_everything_in_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn what_a_backup_cannot_hold_is_reported_only_when_everything_goes_out() {
+    let shop = shop().await;
+    let dataset = json!({ "kind": "dataset", "name": "Khách" });
+    let dataset = shop.bench.add(None, dataset).await;
+    let from = json!({ "from": { "type": "collection", "id": shop.collection } });
+    let mock = shop.bench.call("mock.make", from).await["mock"].clone();
+    let draft = json!({ "id": mock, "draft": { "name": "chưa lưu" } });
+    shop.bench.call("draft.save", draft).await;
+    let doc = json!({ "name": "Còn sống", "targets": [shop.collection] });
+    let monitor = shop.bench.call("monitor.save", json!({ "doc": doc })).await["id"].clone();
+    for format in ["s1post", "postman-dump"] {
+        let plan = json!({ "format": format });
+        let plan = shop.bench.call("export.plan", plan).await;
+        assert_eq!(plan["unsaved"], json!([]), "{format}");
+        let omissions = plan["omissions"].as_array().unwrap();
+        let homeless = [
+            (&mock, "mock"),
+            (&json!(dataset), "dataset"),
+            (&monitor, "monitor"),
+        ];
+        for (item, kind) in homeless {
+            let about: Vec<_> = omissions
+                .iter()
+                .filter(|one| one["item"] == *item)
+                .collect();
+            assert_eq!(about.len(), 1, "{format}: {plan}");
+            assert_ne!(about[0]["name"], "", "{format}: {plan}");
+            assert_eq!(
+                about[0]["note"],
+                json!({ "code": "itemNotWritten", "kind": kind })
+            );
+        }
+    }
+    let one = shop.bench.call("export.plan", postman(&[&shop.collection]));
+    let omissions = one.await["omissions"].to_string();
+    assert!(!omissions.contains(mock.as_str().unwrap()), "{omissions}");
+    assert!(!omissions.contains(&dataset), "{omissions}");
+    assert!(
+        !omissions.contains(monitor.as_str().unwrap()),
+        "{omissions}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn asking_for_secrets_where_there_are_none_changes_nothing() {
     let bench = Bench::new().await;
     let collection = json!({ "kind": "collection", "name": "Công khai" });

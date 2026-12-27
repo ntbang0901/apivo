@@ -7,12 +7,12 @@ use std::{
 };
 
 use s1post_cookies::Jar;
-use s1post_core::{Scope, Scopes};
+use s1post_core::Scopes;
 use s1post_dynamic::expression::Question;
 use s1post_local::{NewRun, now};
 use s1post_model::Collection;
-use s1post_runner::{Ahead, Parallel, Pick, Retry, RunOptions, Selection};
-use s1post_store::{Doc, Picked, RunConfig, RunCookies, RunStop, collection_to_model};
+use s1post_runner::{Ahead, Beyond, Datasets, Parallel, Pick, Retry, Rows, RunOptions, Selection};
+use s1post_store::{Doc, Picked, RunBeyond, RunConfig, RunCookies, RunStop, collection_to_model};
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 use ts_rs::TS;
@@ -21,6 +21,7 @@ use super::{
     course::{Course, Leg},
     data,
     drive::{Drive, Stage},
+    mocked::Mocked,
     result::{
         RunCounts, RunEntry, RunItemInfo, RunPick, RunSetup, RunSource, RunState, RunTrigger,
     },
@@ -30,6 +31,7 @@ use crate::{
     ctx::Ctx,
     domain::{
         asks::Replies,
+        dataset,
         request::{
             self, Everywhere,
             questions::{self as asked, Asked},
@@ -103,6 +105,7 @@ pub(crate) async fn launch(
         setup,
         replies,
     } = Ready::new(&ctx, params).await?;
+    let mocked = Mocked::start(&ctx, &setup.config.mocks).await?;
     let space = ctx.space()?.clone();
     let runner = match jar {
         None => space.runner(&ctx.app)?,
@@ -149,6 +152,7 @@ pub(crate) async fn launch(
         ctx,
         runner,
         stages,
+        mocked,
         environment,
         config,
         counts,
@@ -167,7 +171,7 @@ pub(crate) struct Planned {
     pub owner_name: String,
     pub collection: Collection,
     pub scopes: Scopes,
-    pub data: Vec<Scope>,
+    pub data: Rows,
     /// ID những request được chọn.
     pub chosen: HashSet<String>,
     pub ahead: Ahead,
@@ -272,14 +276,26 @@ impl Ready {
                     _ => error,
                 })?
         };
-        let rows = match config.data.trim() {
-            "" => vec![],
-            path => {
+        let rows = match (&config.rows, config.data.trim()) {
+            (None, "") => Rows::default(),
+            (None, path) => {
                 let (root, path) = (ctx.space()?.root.clone(), path.to_owned());
-                tokio::task::spawn_blocking(move || data::rows(&root, &path)).await??
+                let rows = tokio::task::spawn_blocking(move || data::rows(&root, &path));
+                rows.await??.into()
+            }
+            (Some(from), "") => dataset::run_rows(ctx, from, None, environment.clone()).await?,
+            (Some(_), _) => {
+                return Err(ApiError::refused(
+                    "chỉ lấy dữ liệu cho các vòng từ một nơi: file hoặc dataset",
+                ));
             }
         };
-        let iterations = config.iterations.unwrap_or(rows.len() as u32).max(1);
+        let beyond = match config.beyond {
+            RunBeyond::Last => Beyond::Last,
+            RunBeyond::Loop => Beyond::Loop,
+            RunBeyond::Stop => Beyond::Stop,
+        };
+        let iterations = rows.laps(config.iterations, beyond).max(1);
         let only: Vec<RunPick> = only
             .unwrap_or_default()
             .into_iter()
@@ -292,9 +308,12 @@ impl Ready {
         everywhere.jar.clone_from(&jar);
         everywhere.keeps_variables = config.keep_variables;
         let common = Common {
+            datasets: dataset::script_datasets(ctx),
+            names: Arc::new(s1post_dataset::ids(dataset::dataset_names(ctx))),
             ctx,
             config: &config,
             rows,
+            beyond,
             iterations,
             everywhere,
             replies,
@@ -366,10 +385,13 @@ fn laps(leg: &Leg, only: &[RunPick]) -> Vec<Pick> {
 struct Common<'a> {
     ctx: &'a Ctx,
     config: &'a RunConfig,
-    rows: Vec<Scope>,
+    rows: Rows,
+    beyond: Beyond,
     iterations: u32,
     everywhere: Everywhere,
     replies: Replies,
+    datasets: Option<Arc<dyn Datasets>>,
+    names: Arc<HashMap<String, String>>,
 }
 
 impl Common<'_> {
@@ -392,6 +414,7 @@ impl Common<'_> {
             options: RunOptions {
                 selection: Selection::InOrder(ids(&|_| true)),
                 data: self.rows.clone(),
+                beyond: self.beyond,
                 iterations: Some(self.iterations),
                 picks,
                 parallel: Parallel {
@@ -412,6 +435,8 @@ impl Common<'_> {
                 answers: self.everywhere.answers.clone(),
                 saved_requests: Some(Arc::new(self.everywhere.clone())),
                 vault: Some(Arc::new(vault)),
+                datasets: self.datasets.clone(),
+                names: self.names.clone(),
                 ..RunOptions::default()
             },
             collection,

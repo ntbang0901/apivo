@@ -62,6 +62,7 @@ export function ExportDialog({
   const specs = formats.find(({ id }) => id === format)?.options ?? [];
   const isEmpty = value?.files.length === 0;
   const withSecrets = secrets && (value?.secrets.length ?? 0) > 0;
+  const isBlocked = Boolean(value?.blocked);
 
   const submit = async () => {
     if (!value) return;
@@ -97,12 +98,12 @@ export function ExportDialog({
       steady={isWriting}
       busy={isWriting}
       submitLabel={withSecrets ? t('Xuất kèm bí mật') : t('Xuất')}
-      submitDisabled={!value || isStale || isEmpty || plan.problem !== null}
+      submitDisabled={!value || isStale || isEmpty || isBlocked || plan.problem !== null}
       onClose={close}
       onSubmit={() => void submit()}
       extra={
         value?.isText && (
-          <Button icon={Copy} disabled={isStale} onClick={() => void copy()}>
+          <Button icon={Copy} disabled={isStale || isBlocked} onClick={() => void copy()}>
             {withSecrets ? t('Sao chép kèm bí mật') : t('Sao chép')}
           </Button>
         )
@@ -148,7 +149,7 @@ export function ExportDialog({
           {sentence(plan.problem)}
         </Banner>
       )}
-      {!value && !plan.problem && plan.isSlow && <Spinner />}
+      {!value && !plan.problem && plan.isSlow && <Spinner instant />}
       {value && (
         <>
           <section className={styles.files} aria-label={t('File sẽ có')}>
@@ -179,6 +180,7 @@ export function ExportDialog({
             onSecrets={setSecrets}
             onLocalValues={setLocalValues}
             onLeave={close}
+            onMoved={() => setAttempt((old) => old + 1)}
           />
           <Omissions notes={value.omissions} onLeave={close} />
         </>

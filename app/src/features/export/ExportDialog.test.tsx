@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { ExportPlan } from '@/engine/api';
 import { addEnglish, setLanguage } from '@/i18n';
 import { platform } from '@/platform';
-import { blankCollection } from '@/state/blank';
+import { blankCollection, blankRequest } from '@/state/blank';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
@@ -24,6 +24,7 @@ const plan = (change: Partial<ExportPlan> = {}): ExportPlan => ({
   secrets: [],
   localValues: 0,
   plain: [],
+  blocked: false,
   omissions: [],
   unsaved: [],
   ...change,
@@ -95,11 +96,26 @@ test('chỗ không chuyển được và chỗ viết thẳng đều dẫn tới
     note: { code: 'linkOutside' as const },
   }));
   open({ 'export.plan': () => plan({ omissions: notes }) });
+  fillWorld(
+    notes.map(({ item, name }) => ({
+      id: item,
+      doc: { kind: 'request', ...blankRequest({ name }) },
+    })),
+  );
   // Cùng một lý do chỉ nói một lần, và danh sách dài được gấp lại.
   expect(await screen.findByText(/^Liên kết không đi theo/)).toBeVisible();
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(4);
   await userEvent.click(button('Xem thêm 4 chỗ'));
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(8);
+});
+
+test('thứ không nằm trong cây được gọi tên nhưng không phải là nút', async () => {
+  const note = { code: 'itemNotWritten' as const, kind: 'monitor' };
+  open({ 'export.plan': () => plan({ omissions: [{ item: 'm', name: 'Còn sống', note }] }) });
+  await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
+  const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
+  expect(await dialog.findByText('Còn sống')).toBeVisible();
+  expect(dialog.queryByRole('button', { name: 'Còn sống' })).toBeNull();
 });
 
 test('không đọc được thì nói vì sao và thử lại được', async () => {
@@ -140,7 +156,7 @@ test('mất liên lạc ngay từ đầu thì thử lại lấy được cả da
   await userEvent.click(dialog.getByRole('button', { name: 'Thử lại' }));
   await dialog.findByText('a.json');
   await userEvent.click(format);
-  expect(await screen.findByRole('option', { name: 'ZIP của s1post' })).toBeVisible();
+  expect(await screen.findByRole('option', { name: 'ZIP của apivo' })).toBeVisible();
 });
 
 test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết file mới trông ra sao', async () => {
@@ -205,6 +221,44 @@ test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và
   const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
   expect(await dialog.findByRole('button', { name: 'Biến toàn cục' })).toBeVisible();
   expect(dialog.getByText('· biến token').parentElement).toHaveTextContent('Biến toàn cục');
+});
+
+test('workspace chặn thì chưa xuất được, cất vào biến ngay tại đây rồi tính lại', async () => {
+  const state = { isMoved: false };
+  const engine = open({
+    'export.plan': () =>
+      state.isMoved
+        ? plan()
+        : plan({
+            blocked: true,
+            plain: [
+              {
+                item: 'r',
+                name: 'C / R',
+                pointer: '/description',
+                part: 'text',
+                field: '',
+                from: 4,
+              },
+            ],
+          }),
+    'scan.move': () => {
+      state.isMoved = true;
+      return { moved: [{ name: 'github_pat', places: 1 }], items: [], left: [], undo: '1' };
+    },
+  });
+  const dialog = await latest();
+  expect(await dialog.findByText(/đang chặn, nên xử lý xong mới xuất được/)).toBeVisible();
+  expect(dialog.getByRole('button', { name: 'Xuất' })).toBeDisabled();
+  await userEvent.click(dialog.getByRole('button', { name: 'Cất vào biến bí mật' }));
+  await waitFor(() => expect(dialog.getByRole('button', { name: 'Xuất' })).toBeEnabled());
+  expect(engine.paramsOf('scan.move')).toEqual([
+    {
+      drafts: [],
+      places: [{ item: 'r', pointer: '/description', from: 4 }],
+      target: { kind: 'variable' },
+    },
+  ]);
 });
 
 /** Hộp thoại của những test trước còn mở, nên chỉ xét hộp mới nhất. */

@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Gửi thử§địa chỉ': 'Send it',
   'Chạy lại test với response đang hiện': 'Rerun tests on the current response',
   'Làm đẹp phần đang soạn': 'Format what you are editing',
   'Hủy hoặc ngắt': 'Cancel or disconnect',
@@ -8,6 +9,12 @@ export const english: Dictionary = {
   'Loại khác': 'Other kinds',
   'Tạo {name} từ request này': 'New {name} from this request',
   'Đã đổi sang {name}': 'Changed to {name}',
+  'Đổi thành {name}': 'Change to {name}',
+  'Xin đổi giao thức': 'Asks to switch protocols',
+  'Để server chứng minh nó hiểu WebSocket': 'Lets the server prove it speaks WebSocket',
+  'Phiên bản WebSocket': 'WebSocket version',
+  'App tự đặt header này khi xin mở WebSocket, nên dòng này không được gửi':
+    'The app sets this header itself when opening a WebSocket, so this row is not sent',
   Params: 'Params',
   Cookies: 'Cookies',
   'Kết quả test': 'Test results',
@@ -147,4 +154,5 @@ export const english: Dictionary = {
     'Still here: {parts}. The other parts are empty.',
   'Request này không có phần nào viết riêng, nên đang trống.':
     'Nothing was written here, so this request is empty.',
+  'Dán địa chỉ hoặc lệnh curl': 'Paste an address or a curl command',
 };

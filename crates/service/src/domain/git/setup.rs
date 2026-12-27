@@ -20,10 +20,11 @@ pub(super) fn routes() -> Vec<Route> {
 }
 
 /// Những thứ máy tự sinh ra và file giữ khóa, không nên vào Git.
-const IGNORED: &str = "# File của hệ điều hành và file tạm của s1post
+const IGNORED: &str = "# File của hệ điều hành và file tạm của app
 .DS_Store
 Thumbs.db
 .s1post-*
+!.s1post-scan
 # File môi trường thường chứa khóa thật
 .env
 .env.*

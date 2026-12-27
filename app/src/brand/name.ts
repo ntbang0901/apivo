@@ -1,0 +1,22 @@
+/**
+ * Tên app ở mọi chỗ người dùng nhìn thấy trong giao diện. Tên crate, lệnh, link, thư mục dữ liệu và đuôi
+ * file là chuyện khác: phần ruột còn dùng tên cũ, đổi ở đây là người dùng chép lệnh không chạy được.
+ * `tauri.conf.json` và `APP_NAME` của `s1post-core` phải khớp, có test giữ. Trong câu trên màn hình thì
+ * viết `{app}`, `{cli}`, `{manifest}`, `{scanList}`, `t()` tự điền.
+ */
+export const APP_NAME = 'apivo';
+
+/** Lệnh gõ trong terminal. */
+export const COMMAND = 's1post';
+
+/** Đầu của link chỉ tới một phần tử, ví dụ `s1post://open?…`. */
+export const LINK_SCHEME = 's1post';
+
+/** File đánh dấu một thư mục là workspace. */
+export const MANIFEST = 's1post.yaml';
+
+/** File giữ danh sách giá trị được bỏ qua khi quét bí mật. */
+export const SCAN_LIST = '.s1post-scan';
+
+/** Biến môi trường mang mật khẩu két cho dòng lệnh. */
+export const VAULT_PASSWORD_VARIABLE = 'S1POST_VAULT_PASSWORD';

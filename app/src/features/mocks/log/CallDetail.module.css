@@ -1,0 +1,91 @@
+.detail {
+  display: grid;
+  /* Khung cao cố định, không để các hàng bị ép rồi đè lên nhau. */
+  grid-auto-rows: max-content;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  border-left: 1px solid var(--border);
+}
+
+.head,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  margin: 8px 0 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.headers {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.headers div {
+  display: contents;
+}
+
+.headers dt {
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.headers dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  max-height: calc(var(--vh) * 30);
+  padding: 8px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.why {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.why th:nth-child(2),
+.why td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.why th,
+.why td {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}

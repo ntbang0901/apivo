@@ -5,14 +5,17 @@ import { fillSample } from './sample';
 test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn giữ', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
-  await page.getByRole('radio', { name: 'Tối' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
+  await page.getByRole('radio', { name: 'Một theme' }).click();
+  await page.getByRole('radio', { name: 'Cam Tối' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cam-toi');
+  await page.getByRole('button', { name: 'Chung' }).click();
   await page.getByRole('radio', { name: 'English' }).click();
   await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   await openApp();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cam-toi');
   await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
 });
 
@@ -68,8 +71,10 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
 }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
-  await page.getByRole('radio', { name: 'Tối' }).click();
-  await page.getByRole('button', { name: 'Dữ liệu' }).click();
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
+  await page.getByRole('radio', { name: 'Một theme' }).click();
+  await page.getByRole('radio', { name: 'Cam Tối' }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu' }).click();
   await page.getByRole('button', { name: 'Xuất cài đặt…' }).click();
   const path = join(bridge.folder, 'cài đặt của tôi.json');
   await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
@@ -77,15 +82,18 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await expect(page.getByText('Đã xuất cài đặt')).toBeVisible();
 
   await page.getByRole('button', { name: 'Đặt lại' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cam-sang');
 
   await page.getByRole('button', { name: 'Nhập cài đặt…' }).click();
   await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
   await page.keyboard.press('Enter');
   const review = page.getByRole('dialog', { name: 'Nhập cài đặt' });
-  await expect(review.getByRole('listitem')).toHaveText(['NềnTheo hệ thống → thànhTối']);
+  await expect(review.getByRole('listitem')).toHaveText([
+    'Cách dùng themeTheo máy sáng tối → thànhMột theme tối',
+    'Theme luôn dùngMặc định → thànhCam Tối',
+  ]);
   await review.getByRole('button', { name: 'Nhập', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cam-toi');
 });
 
 test('bộ phím sẵn có tác dụng ngay, tắt phím tắt thì chuột vẫn làm được', async ({

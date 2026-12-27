@@ -13,6 +13,8 @@ export interface TestWorkspace {
 }
 
 interface Fixtures {
+  /** Máy chưa từng mở app, nên có phần giới thiệu. */
+  firstRun: boolean;
   bridge: Bridge;
   server: TestServer;
   workspace: TestWorkspace;
@@ -21,9 +23,9 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright đòi tham số đầu phải là một object
-  bridge: async ({}, use) => {
-    const bridge = await startBridge();
+  firstRun: [false, { option: true }],
+  bridge: async ({ firstRun }, use) => {
+    const bridge = await startBridge(undefined, { firstRun });
     await use(bridge);
     await bridge.stop();
   },

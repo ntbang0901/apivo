@@ -51,6 +51,12 @@ fn ready(window: Window, windows: State<'_, Windows>) {
     frame::show_first(&window, &windows);
 }
 
+/// Mở lâu thì hiện cửa sổ cùng màn khởi động. Trang chưa mở xong nên chưa trả lại gì như `ready`.
+#[tauri::command]
+fn appear(window: Window, windows: State<'_, Windows>) {
+    frame::show_first(&window, &windows);
+}
+
 /// Người dùng chọn một mục trên thanh menu.
 fn on_menu(handle: &AppHandle, id: &str) {
     if id == menu::QUIT {
@@ -135,6 +141,7 @@ fn open_app() {
         .invoke_handler(tauri::generate_handler![
             call,
             ready,
+            appear,
             frame::open_window,
             frame::take_arrivals,
             frame::set_menu_bar,
@@ -146,6 +153,7 @@ fn open_app() {
         .invoke_handler(tauri::generate_handler![
             call,
             ready,
+            appear,
             frame::open_window,
             frame::take_arrivals,
             frame::set_menu_bar,

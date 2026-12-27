@@ -17,10 +17,13 @@ use crate::{
         self,
         asks::Asks,
         console::Console,
+        dataset::Datasets,
         import::Imports,
+        mock::Mocks,
         monitor::{Clock, Conditions, background},
         response::Responses,
         run::Runs,
+        scan::ScanState,
         terminal::{Shell, Terminals},
         vault::Vaults,
         workspace::{Clones, real},
@@ -78,16 +81,23 @@ struct Inner {
     program: Option<PathBuf>,
     bin_dirs: Vec<PathBuf>,
     terminals: Terminals,
+    mocks: Mocks,
     imports: Imports,
     clones: Clones,
+    /// Giữ trong lúc tạo hoặc dời khu nháp, để hai cửa sổ không tạo hai khu hay dời nó hai lần.
+    scratch: tokio::sync::Mutex<()>,
     vault: Vaults,
     runs: Runs,
+    datasets: Datasets,
     asks: Asks,
     clock: Clock,
     /// Đóng vai bộ lập lịch của hệ điều hành khi thử.
     background: OnceLock<background::Fake>,
     /// Đóng vai mạng và giấc ngủ của máy khi thử.
     conditions: OnceLock<Arc<Conditions>>,
+    /// Cổng của server cho request đầu tiên, khi đã mở.
+    sample: tokio::sync::OnceCell<u16>,
+    scan: ScanState,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -104,8 +114,11 @@ impl App {
         let version = env!("CARGO_PKG_VERSION");
         let system = (std::env::consts::OS, std::env::consts::ARCH);
         diary.note(&format!("mở app {version}, {} {}", system.0, system.1));
-        Self::open(options, diary.clone(), Db::open_with)
-            .inspect_err(|error| diary.note(&format!("không mở được: {}", scrub(&error.message))))
+        let app = Self::open(options, diary.clone(), Db::open_with).inspect_err(|error| {
+            diary.note(&format!("không mở được: {}", scrub(&error.message)));
+        })?;
+        app.datasets().sweep();
+        Ok(app)
     }
 
     /// Mở cạnh một app có thể đang chạy, cho dòng lệnh: không xóa hẳn những gì app kia còn hoàn tác
@@ -143,6 +156,7 @@ impl App {
         let db = database(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
+        let datasets = Datasets::new(&options.data_dir);
         Ok(Self(Arc::new(Inner {
             db,
             data_dir: options.data_dir,
@@ -161,14 +175,19 @@ impl App {
             program: options.program,
             bin_dirs: options.bin_dirs,
             terminals: Terminals::default(),
+            mocks: Mocks::default(),
             imports: Imports::default(),
             clones: Clones::default(),
+            scratch: tokio::sync::Mutex::default(),
             vault: Vaults::default(),
             runs: Runs::default(),
+            datasets,
             asks: Asks::default(),
             clock: Clock::default(),
             background: background::Fake::from_env().map_or_else(OnceLock::new, OnceLock::from),
             conditions: OnceLock::new(),
+            sample: tokio::sync::OnceCell::new(),
+            scan: ScanState::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -315,6 +334,10 @@ impl App {
         &self.0.terminals
     }
 
+    pub(crate) fn mocks(&self) -> &Mocks {
+        &self.0.mocks
+    }
+
     pub(crate) fn imports(&self) -> &Imports {
         &self.0.imports
     }
@@ -323,12 +346,20 @@ impl App {
         &self.0.clones
     }
 
+    pub(crate) fn scratch(&self) -> &tokio::sync::Mutex<()> {
+        &self.0.scratch
+    }
+
     pub(crate) fn asks(&self) -> &Asks {
         &self.0.asks
     }
 
     pub(crate) fn vault(&self) -> &Vaults {
         &self.0.vault
+    }
+
+    pub(crate) fn sample(&self) -> &tokio::sync::OnceCell<u16> {
+        &self.0.sample
     }
 
     pub(crate) fn runs(&self) -> &Runs {
@@ -359,6 +390,14 @@ impl App {
 
     pub(crate) fn clock(&self) -> &Clock {
         &self.0.clock
+    }
+
+    pub(crate) fn scan(&self) -> &ScanState {
+        &self.0.scan
+    }
+
+    pub(crate) fn datasets(&self) -> &Datasets {
+        &self.0.datasets
     }
 
     pub(crate) fn trash(&self) -> Option<&PathBuf> {
@@ -428,16 +467,18 @@ impl App {
     /// Một cửa sổ thôi dùng workspace. Cửa sổ khác còn đang mở nó thì nó vẫn mở. Collection đang chạy
     /// cũng giữ nó lại: mở thêm một bản nữa thì hai kho cookie sẽ ghi đè nhau.
     pub(crate) fn leave_space(&self, id: &str) {
-        let is_last = {
+        let left = {
             let mut spaces = self.spaces();
-            let is_last = spaces.get(id).is_some_and(|space| space.leave());
-            if is_last && !self.runs().is_busy(id) {
+            let left = spaces.get(id).filter(|space| space.leave()).cloned();
+            if left.is_some() && !self.runs().is_busy(id) {
                 spaces.remove(id);
             }
-            is_last
+            left
         };
-        if is_last {
+        if let Some(space) = left {
+            space.sockets.close_all();
             self.terminals().close_workspace(id);
+            self.mocks().stop_workspace(id);
         }
     }
 
@@ -453,8 +494,12 @@ impl App {
 
     /// Đóng ở mọi cửa sổ.
     pub(crate) fn close_space(&self, id: &str) {
-        self.spaces().remove(id);
+        let space = self.spaces().remove(id);
+        if let Some(space) = space {
+            space.sockets.close_all();
+        }
         self.terminals().close_workspace(id);
+        self.mocks().stop_workspace(id);
     }
 
     fn spaces(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Space>>> {

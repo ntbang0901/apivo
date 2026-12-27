@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACCENTS } from './accents';
 import { contrast, toHex, toLch } from './color';
-import { BACKGROUNDS, BASE, colorsFor, looksLikeDanger, type Theme, wearLook } from './look';
+import { BACKGROUNDS, colorsFor, looksLikeDanger, wearLook, wearTheme } from './look';
+import { THEMES, type Theme, themeById } from './themes';
 
-const THEMES: Theme[] = ['light', 'dark'];
 const TINTS = ['none', 'soft', 'strong'] as const;
 /** Những màu người dùng có thể chọn mà không ai nên để nguyên. */
 const EXTREMES = [
@@ -16,75 +16,119 @@ const EXTREMES = [
   '#0000ff',
   '#00ff00',
 ];
-const every = [...ACCENTS.map(({ value }) => value), ...EXTREMES].flatMap((accent) =>
-  THEMES.flatMap((theme) => TINTS.map((tint) => ({ accent, theme, tint }))),
+const every = [...ACCENTS.map(({ value }) => value), ...EXTREMES];
+const theme = (id: string) => themeById(id) as Theme;
+const styleText = () => document.getElementById('workspace-look')?.textContent ?? '';
+
+afterEach(() => {
+  wearLook(null);
+  wearTheme(theme('cam-sang'));
+});
+
+it('đổi qua lại giữa hai cách ghi mà không lệch màu', () => {
+  for (const color of [...EXTREMES, '#ff6c37', '#0e7478']) expect(toHex(toLch(color))).toBe(color);
+});
+
+describe.each(THEMES.map((one) => [one.id, one] as const))(
+  'màu riêng của workspace trên theme %s',
+  (_, worn) => {
+    const base = worn.colors;
+    const clear = worn.highContrast ? 7 : 4.5;
+    const worst = (colors: Record<string, string>, ink: string, backs = BACKGROUNDS) =>
+      Math.min(...backs.map((back) => contrast(colors[ink] ?? '', colors[back] ?? '')));
+
+    it.each(TINTS)('mức %s: màu nhấn và nút luôn đọc được', (tint) => {
+      for (const accent of every) {
+        const all = { ...base, ...colorsFor({ accent, tint }, worn) };
+        const soft = [...BACKGROUNDS, 'accent-soft'];
+        expect(worst(all, 'accent', soft), accent).toBeGreaterThanOrEqual(clear);
+        for (const [ink, back] of [
+          ['on-accent', 'accent'],
+          ['on-accent', 'accent-hover'],
+          ['on-accent-fill', 'accent-fill'],
+          ['on-accent-fill', 'accent-fill-hover'],
+          ['on-accent-fill', 'accent-fill-active'],
+          ['on-highlight', 'highlight'],
+        ] as const) {
+          expect(worst(all, ink, [back]), `${accent} ${back}`).toBeGreaterThanOrEqual(clear);
+        }
+        const text = [...soft, 'selection'];
+        const before = worst(base, 'text', text);
+        expect(worst(all, 'text', text), accent).toBeGreaterThanOrEqual(Math.min(7, before) - 0.02);
+      }
+    });
+
+    it.each(TINTS)('mức %s: chữ khác không khó đọc hơn trước', (tint) => {
+      const inks = Object.keys(base).filter((name) =>
+        /^(text|method|syntax|ok$|warn$|error$|info$)/.test(name),
+      );
+      for (const accent of every) {
+        const all = { ...base, ...colorsFor({ accent, tint }, worn) };
+        for (const ink of inks) {
+          expect(worst(all, ink), `${accent} ${ink}`).toBeGreaterThanOrEqual(
+            Math.min(clear, worst(base, ink)) - 0.02,
+          );
+        }
+        const error = all.error ?? '';
+        expect(Math.abs(toLch(error).hue - toLch(base.error ?? '').hue)).toBeLessThan(0.1);
+      }
+    });
+  },
 );
 
-afterEach(() => wearLook(null));
+it('nút Gửi mang màu của workspace chứ không giữ màu của theme', () => {
+  for (const worn of THEMES) {
+    const colors = colorsFor({ accent: '#1f74d1', tint: 'none' }, worn);
+    expect(colors['accent-fill'], worn.id).toBe(colors.accent);
+    expect(colors['accent-fill'], worn.id).not.toBe(worn.colors['accent-fill']);
+  }
+});
 
-describe('màu riêng của workspace', () => {
-  it('đọc được màu gốc từ tokens.css', () => {
-    expect(BASE.light).toMatchObject({ surface: '#ffffff', accent: '#3b5bdb' });
-    expect(BASE.dark.surface).toBe('#1a1e26');
-  });
+it('chấm chưa lưu màu cam giữ nguyên trong workspace có màu, chấm theo màu nhấn thì đổi theo', () => {
+  const look = { accent: '#1f74d1', tint: 'none' as const };
+  expect(colorsFor(look, theme('cam-toi')).unsaved).toBeUndefined();
+  const colors = colorsFor(look, theme('dracula'));
+  expect(colors.unsaved).toBe(colors.accent);
+});
 
-  it('đổi qua lại giữa hai cách ghi mà không lệch màu', () => {
-    for (const color of [...EXTREMES, '#3b5bdb', '#0e7478'])
-      expect(toHex(toLch(color))).toBe(color);
-  });
+it('màu đủ rõ thì giữ đúng màu người dùng chọn, màu quá nhạt thì đậm lên', () => {
+  const plain = { tint: 'none' as const };
+  const light = theme('cam-sang');
+  expect(colorsFor({ ...plain, accent: '#7a1fa2' }, light).accent).toBe('#7a1fa2');
+  expect(colorsFor({ ...plain, accent: '#fffde0' }, light).accent).not.toBe('#fffde0');
+});
 
-  it.each(every)('$accent, nền $theme, mức $tint: màu nhấn luôn đọc được', (look) => {
-    const { theme } = look;
-    const all = { ...BASE[theme], ...colorsFor(look, theme) } as Record<string, string>;
-    const on = (ink: string, back: string) => contrast(all[ink] ?? '', all[back] ?? '');
-    for (const back of [...BACKGROUNDS, 'accent-soft']) {
-      expect(on('accent', back), `accent trên ${back}`).toBeGreaterThanOrEqual(4.5);
-    }
-    expect(on('on-accent', 'accent')).toBeGreaterThanOrEqual(4.5);
-    expect(on('on-accent', 'accent-hover')).toBeGreaterThanOrEqual(4.5);
-    for (const back of [...BACKGROUNDS, 'accent-soft', 'selection']) {
-      expect(on('text', back), `text trên ${back}`).toBeGreaterThanOrEqual(7);
-    }
-  });
+it('nhắc khi màu chọn gần đỏ của Production, còn màu cam của app thì không', () => {
+  expect(looksLikeDanger('#e5484d')).toBe(true);
+  expect(looksLikeDanger('#ff6c37')).toBe(false);
+  expect(ACCENTS.filter(({ value }) => looksLikeDanger(value))).toEqual([]);
+});
 
-  it.each(every)('$accent, nền $theme, mức $tint: chữ khác không khó đọc hơn trước', (look) => {
-    const { theme } = look;
-    const base = BASE[theme];
-    const all = { ...base, ...colorsFor(look, theme) } as Record<string, string>;
-    const inks = Object.keys(base).filter((name) =>
-      /^(text|method|syntax|ok$|warn$|error$|info$)/.test(name),
-    );
-    for (const ink of inks) {
-      const worst = (from: Record<string, string>) =>
-        Math.min(...BACKGROUNDS.map((back) => contrast(from[ink] ?? '', from[back] ?? '')));
-      expect(worst(all), ink).toBeGreaterThanOrEqual(Math.min(4.5, worst(base)) - 0.02);
-    }
+it('không màu workspace có sẵn nào dễ lẫn với màu cam của app', () => {
+  const app = toLch('#ff6c37').hue;
+  const near = ACCENTS.filter(({ value }) => {
+    const { chroma, hue } = toLch(value);
+    return chroma > 0.08 && Math.abs(hue - app) < 0.35;
   });
+  expect(near).toEqual([]);
+});
 
-  it('màu đủ rõ thì giữ đúng màu người dùng chọn, màu quá nhạt thì đậm lên', () => {
-    const plain = { tint: 'none' as const };
-    expect(colorsFor({ ...plain, accent: '#7a1fa2' }, 'light').accent).toBe('#7a1fa2');
-    expect(colorsFor({ ...plain, accent: '#fffde0' }, 'light').accent).not.toBe('#fffde0');
-  });
+it('đổi theme thì màu workspace khoác lại theo theme mới, cởi ra là về màu của theme', () => {
+  const look = { accent: '#0f8f8c', tint: 'soft' as const };
+  wearLook(look);
+  wearTheme(theme('dracula'));
+  expect(document.documentElement.dataset.theme).toBe('dracula');
+  const expected = colorsFor(look, theme('dracula'));
+  expect(styleText()).toContain(`--accent:${expected.accent};`);
+  expect(styleText()).toContain(`--surface:${expected.surface};`);
+  wearLook({ accent: '', tint: 'none' });
+  expect(document.getElementById('workspace-look')).toBeNull();
+});
 
-  it('đỏ vẫn là đỏ: màu báo lỗi giữ nguyên sắc', () => {
-    for (const { accent, tint, theme } of every) {
-      const error = colorsFor({ accent, tint }, theme).error ?? BASE[theme].error ?? '';
-      expect(Math.abs(toLch(error).hue - toLch(BASE[theme].error ?? '').hue)).toBeLessThan(0.1);
-    }
-  });
-
-  it('nhắc khi màu chọn gần với đỏ của Production', () => {
-    expect(looksLikeDanger('#e5484d')).toBe(true);
-    expect(ACCENTS.filter(({ value }) => looksLikeDanger(value))).toEqual([]);
-  });
-
-  it('khoác lên cả hai nền, và cởi ra là về như cũ', () => {
-    wearLook({ accent: '#0f8f8c', tint: 'soft' });
-    const css = document.getElementById('workspace-look')?.textContent ?? '';
-    expect(css).toContain(':root:root {--');
-    expect(css).toContain("[data-theme='dark']");
-    wearLook({ accent: '', tint: 'none' });
-    expect(document.getElementById('workspace-look')).toBeNull();
-  });
+it('màu workspace không đè mất phần tăng tương phản của theme', () => {
+  wearTheme(theme('nord'));
+  wearLook({ accent: '#1f74d1', tint: 'none' });
+  const more = styleText().split('@media (prefers-contrast: more)')[1] ?? '';
+  expect(more).toContain(`--border:${theme('nord').moreContrast.border}`);
+  expect(more).toContain(`--text-2:${theme('nord').moreContrast['text-2']}`);
 });

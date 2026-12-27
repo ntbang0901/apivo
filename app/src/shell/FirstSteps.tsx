@@ -1,4 +1,5 @@
 import { ArrowUpFromLine, GraduationCap, Library, type LucideIcon } from 'lucide-react';
+import { Mark } from '@/brand/Mark';
 import { t } from '@/i18n';
 import { contributions } from './registry';
 import styles from './StartPage.module.css';
@@ -16,6 +17,7 @@ interface Step {
 export function FirstSteps() {
   return (
     <section className={styles.first} aria-label={t('Bắt đầu')}>
+      <Mark size={48} />
       <h2 className={styles.welcome}>{t('Bắt đầu từ đâu?')}</h2>
       <div className={styles.steps}>
         {firstSteps().map(({ id, icon: Icon, title, about, run }) => (

@@ -37,7 +37,7 @@ pub(crate) async fn run(mut tree: Tree, server: &Server, rows: Vec<Scope>) -> Ra
     let recorder = Arc::new(Recorder::default());
     let runner = Runner::new(RunnerConfig::new(FileAccess::new(std::env::temp_dir()))).unwrap();
     let options = RunOptions {
-        data: rows,
+        data: rows.into(),
         ..RunOptions::default()
     };
     runner

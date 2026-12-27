@@ -11,13 +11,26 @@ const PATH: &str = "\"#<>?`{}";
 const QUERY: &str = "\"#'<>";
 const FRAGMENT: &str = "\"<>`";
 const USERINFO: &str = "\"#/:;<=>?@[\\]^`{|}";
+/// Bộ xử lý URL cũ mã hóa nhiều ký tự hơn, riêng `?` lọt vào path thì để nguyên.
+const OLD_PATH: &str = "\"#<>`{}'^|";
+const OLD_QUERY: &str = "\"#'<>!()*\\^`{|}";
+
+/// Cách mã hóa URL khi dựng request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Encoding {
+    /// Như Postman hiện nay.
+    Standard,
+    /// Người dùng tắt tự mã hóa: path và query đi nguyên văn, trừ ký tự làm hỏng dòng đầu.
+    Raw,
+    /// Như bộ xử lý URL cũ của Postman: mã hóa nhiều ký tự hơn và bỏ khoảng trắng ở cuối URL.
+    Old,
+}
 
 impl UrlDef {
     /// URL gửi đi: thay `:ten`, thêm `http://` khi thiếu giao thức, đổi host sang punycode.
     ///
-    /// `encode` tắt thì path và query đi nguyên văn, trừ ký tự làm hỏng dòng đầu của request.
     /// `username` và `password` trong kết quả còn ở dạng mã hóa phần trăm.
-    pub fn to_wire(&self, encode: bool) -> Result<WireUrl, UrlError> {
+    pub fn to_wire(&self, encoding: Encoding) -> Result<WireUrl, UrlError> {
         if self.host.is_none() && self.text().is_empty() {
             return Err(UrlError::Empty);
         }
@@ -33,27 +46,39 @@ impl UrlDef {
                     .unwrap_or("")
                     .contains([':', '/', '@'])
             {
-                return whole.to_wire(encode);
+                return whole.to_wire(encoding);
             }
         }
 
         let scheme = self.scheme()?;
+        let encode = encoding != Encoding::Raw;
         let (username, password) = self.credentials(encode);
         let mut path = match self.filled_path() {
             Some(segments) => format!("/{}", segments.join("/")),
             None => "/".to_owned(),
         };
         let mut query = self.query_text();
-        if encode {
-            path = escape(&path, PATH);
-            query = query.map(|query| escape(&query, QUERY));
-        } else {
-            path = escape_unsafe(&path, "#");
-            query = query.map(|query| escape_unsafe(&query, "#"));
-            if let Some((before, after)) = path.split_once('?') {
-                let after = after.to_owned() + &query.map(|q| format!("?{q}")).unwrap_or_default();
-                query = Some(after);
-                path.truncate(before.len());
+        let mut fragment = self.hash.clone();
+        match encoding {
+            Encoding::Standard => {
+                path = escape(&path, PATH);
+                query = query.map(|query| escape(&query, QUERY));
+            }
+            Encoding::Old => {
+                let last = fragment.as_mut().or(query.as_mut()).unwrap_or(&mut path);
+                last.truncate(last.trim_end().len());
+                path = escape(&path, OLD_PATH);
+                query = query.map(|query| escape(&lone_percent(&query), OLD_QUERY));
+            }
+            Encoding::Raw => {
+                path = escape_unsafe(&path, "#");
+                query = query.map(|query| escape_unsafe(&query, "#"));
+                if let Some((before, after)) = path.split_once('?') {
+                    let after =
+                        after.to_owned() + &query.map(|q| format!("?{q}")).unwrap_or_default();
+                    query = Some(after);
+                    path.truncate(before.len());
+                }
             }
         }
         Ok(WireUrl {
@@ -64,11 +89,11 @@ impl UrlDef {
             port: self.wire_port()?,
             path,
             query,
-            fragment: self.hash.as_deref().map(|hash| {
+            fragment: fragment.map(|hash| {
                 if encode {
-                    escape(hash, FRAGMENT)
+                    escape(&hash, FRAGMENT)
                 } else {
-                    escape_unsafe(hash, "")
+                    escape_unsafe(&hash, "")
                 }
             }),
         })
@@ -209,6 +234,18 @@ fn escape(text: &str, special: &str) -> String {
     escape_bytes(text, |byte| {
         !byte.is_ascii_graphic() || special.as_bytes().contains(&byte)
     })
+}
+
+/// `%` không đứng trước hai chữ số hex thì viết thành `%25`, như bộ xử lý URL cũ làm với query.
+fn lone_percent(text: &str) -> String {
+    let mut parts = text.split('%');
+    let mut out = parts.next().unwrap_or("").to_owned();
+    for part in parts {
+        let coded = part.len() >= 2 && part.bytes().take(2).all(|byte| byte.is_ascii_hexdigit());
+        out.push_str(if coded { "%" } else { "%25" });
+        out.push_str(part);
+    }
+    out
 }
 
 /// Chỉ mã hóa dấu cách, ký tự điều khiển và `special`.

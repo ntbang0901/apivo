@@ -49,7 +49,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<CookieView>, ApiError> {
 
 /// Kho cookie phân biệt các cookie bằng đúng ba thứ này.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-struct CookieSlot {
+pub(crate) struct CookieSlot {
     name: String,
     domain: String,
     path: String,
@@ -117,6 +117,27 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
     let done = cookie.put_in(&space.jar, clock());
     space.save_cookies(&ctx.app)?;
     Ok(done.err())
+}
+
+/// Đặt vào `to` những cookie của `from` mà nó chưa có. Trả về chỗ của chúng để bỏ ra lại được.
+pub(crate) fn add_missing(from: &Jar, to: &Jar) -> Vec<CookieSlot> {
+    let known: Vec<CookieSlot> = everything(to)
+        .iter()
+        .map(|view| CookieSlot::of(&view.cookie))
+        .collect();
+    let mut added = vec![];
+    for view in everything(from) {
+        let slot = CookieSlot::of(&view.cookie);
+        // Cookie đã hết hạn thì kho không nhận, cũng không cần mang theo.
+        if !known.contains(&slot) && view.cookie.put_in(to, clock()).is_ok() {
+            added.push(slot);
+        }
+    }
+    added
+}
+
+pub(crate) fn drop_slots(jar: &Jar, slots: &[CookieSlot]) {
+    take_out(jar, slots);
 }
 
 fn take_out(jar: &Jar, slots: &[CookieSlot]) -> Vec<CookieView> {

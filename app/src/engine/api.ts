@@ -1,5 +1,17 @@
 // Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
 
+export type Absorb = { 
+/**
+ * Thư mục của workspace nhận.
+ */
+to: string, collections: boolean, environments: boolean, datasets: boolean, history: boolean, drafts: boolean, };
+
+export type Absorbed = { receipt: Receipt, 
+/**
+ * Biến toàn cục trùng tên khác giá trị: workspace nhận giữ giá trị của nó.
+ */
+keptGlobals: Array<string>, };
+
 export type AddRemote = { url: string, };
 
 export type AddVaultItem = { name: string, 
@@ -30,6 +42,8 @@ from: string,
  * ID của request vừa lưu.
  */
 to: string, };
+
+export type AdoptScratch = { path: string, name: string, };
 
 /**
  * Báo cho ai khi monitor hỏng.
@@ -100,7 +114,7 @@ elapsed: number,
 /**
  * Request đang chạy, là vị trí trong danh sách request của lần chạy.
  */
-now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "liveChanged", log: string, 
+now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "dataProgress", job: string, source: string, done: number, total: number, } | { "type": "dataReady", dataset: string, source: string, } | { "type": "queryProgress", job: string, rows: number, done: boolean, trouble: DatasetTrouble | null, } | { "type": "dataFilesChanged" } | { "type": "liveChanged", log: string, 
 /**
  * Số tin đã vào từ lần xóa gần nhất, kể cả những tin đã bị bỏ.
  */
@@ -108,7 +122,19 @@ total: number,
 /**
  * Số thứ tự của tin mới nhất, 0 khi đang trống.
  */
-last: number, dropped: number, } | { "type": "resync" };
+last: number, dropped: number, } | { "type": "scanChanged" } | { "type": "scanProgress", job: string, 
+/**
+ * Số workspace đã quét xong.
+ */
+done: number, total: number, 
+/**
+ * ID của workspace đang quét.
+ */
+workspace: string, } | { "type": "mocksChanged" } | { "type": "mockCalls", run: number, 
+/**
+ * Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
+ */
+rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -127,11 +153,24 @@ logFile: string, };
 /**
  * Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
  */
-export type AppSettings = { theme: ThemeChoice, language: Language, 
+export type AppSettings = { 
+/**
+ * Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
+ */
+theme: ThemeChoice, 
+/**
+ * ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
+ * theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+ */
+fixedTheme: string, dayTheme: string, nightTheme: string, language: Language, 
 /**
  * Cỡ của cả giao diện, tính bằng phần trăm.
  */
 zoom: number, requestLayout: RequestLayout, 
+/**
+ * Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+ */
+variableColumns: VariableColumns, 
 /**
  * Hiện tên method hoặc biểu tượng cạnh tên tab.
  */
@@ -175,7 +214,7 @@ caFiles: Array<string>,
 /**
  * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
  */
-tlsKeyLog: string, history: HistorySettings, runs: RunSettings, monitors: MonitorSettings, changes: ChangeSettings, vault: VaultSettings, 
+tlsKeyLog: string, history: HistorySettings, runs: RunSettings, monitors: MonitorSettings, datasets: DatasetSettings, changes: ChangeSettings, mocks: MockSettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -187,7 +226,7 @@ shortcuts: { [key in string]: string },
 /**
  * Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
  */
-shortcutsOn: boolean, };
+shortcutsOn: boolean, intro: IntroSettings, };
 
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
@@ -306,6 +345,12 @@ host: string,
  */
 redirected: boolean, };
 
+export type BaseAddress = { 
+/**
+ * Địa chỉ, hoặc tên biến ở đầu địa chỉ.
+ */
+name: string, count: number, };
+
 export type BeginLogin = { 
 /**
  * Tên do giao diện đặt, để theo dõi và hủy.
@@ -389,9 +434,106 @@ export type BuiltPage = {
  */
 name: string, };
 
+export type CallDetail = { request: Message, response: Message, candidates: Array<Candidate>, notes: Array<string>, };
+
+export type CallFilter = { 
+/**
+ * Một đoạn chữ trong đường dẫn.
+ */
+path?: string, method?: string, 
+/**
+ * `call` hoặc `system`.
+ */
+kind?: string, 
+/**
+ * Chữ số đầu của status, ví dụ 4 là mọi status 4xx, 0 là không trả lời.
+ */
+status?: number, since: number | null, until: number | null, 
+/**
+ * Tên một header của request, và đoạn chữ trong giá trị của nó.
+ */
+header?: string, headerValue?: string, };
+
+export type CallKind = "call" | "system";
+
+export type CallPage = { 
+/**
+ * Mới nhất đứng trước, không kèm phần chi tiết.
+ */
+rows: Array<CallRecord>, 
+/**
+ * Còn dòng cũ hơn.
+ */
+more: boolean, };
+
+export type CallRecord = { seq: number, 
+/**
+ * Mili giây từ 1970.
+ */
+at: number, kind: CallKind, method: string, 
+/**
+ * Kèm phần sau dấu `?`.
+ */
+path: string, 
+/**
+ * 0 khi không trả lời.
+ */
+status: number, elapsedMs: number, example: ExampleRef | null, scenario: string, 
+/**
+ * Lỗi giả đã áp.
+ */
+fault: string | null, 
+/**
+ * Một câu nói vì sao kết quả như vậy.
+ */
+note: string | null, score: number | null, 
+/**
+ * Bỏ trống khi lời gọi tới dồn dập quá mức ghi kịp.
+ */
+detail: CallDetail | null, };
+
+export type CallView = { call: CallRecord, 
+/**
+ * Có giá trị bị che, và mock còn chạy nên vẫn xem được.
+ */
+hides: boolean, 
+/**
+ * Lời gọi dựng lại thành request để gửi từ app. Header bị che đã được bỏ.
+ */
+request: RequestDoc, mock: string, };
+
+export type Calls = { run: number, filter: CallFilter, 
+/**
+ * Chỉ các lời gọi cũ hơn số này.
+ */
+before: number | null, limit?: number, };
+
+export type CancelDatasetJob = { job: string, };
+
 export type CancelSearch = { search: string, };
 
 export type CancelSend = { send: string, };
+
+/**
+ * Ví dụ đã được xét cho một lời gọi.
+ */
+export type Candidate = { request: string, example: string, 
+/**
+ * Tên request và tên ví dụ.
+ */
+name: string, 
+/**
+ * Bỏ trống ở nhật ký ghi từ trước.
+ */
+method: string, path: string, 
+/**
+ * `null` khi bị loại.
+ */
+score: number | null, 
+/**
+ * Vì sao bị loại hoặc khác lời gọi ở đâu.
+ */
+why: Array<string>, };
 
 export type CertificateProblem = "selfSigned" | "expired" | "notYetValid" | "expiresSoon" | "wrongHost";
 
@@ -437,6 +579,8 @@ path: Array<string>, };
  */
 export type CharsetSource = "chosen" | "header" | "mark" | "content" | "default";
 
+export type CheckDatasetSql = { id: string, doc?: DatasetDoc, sql: string, environment?: string, };
+
 /**
  * Một dòng của bảng kiểm tra: xem gì, so thế nào, mong đợi gì.
  *
@@ -464,7 +608,7 @@ name: string, enabled: boolean, };
 
 export type CheckFile = { path: string, text: string, };
 
-export type CheckKind = "gone" | "environment" | "data" | "question" | "vaultMissing" | "vaultLocked" | "script" | "login" | "variable" | "careful" | "proxy";
+export type CheckKind = "gone" | "environment" | "data" | "mock" | "question" | "vaultMissing" | "vaultLocked" | "script" | "login" | "variable" | "careful" | "proxy";
 
 export type CheckLine = { 
 /**
@@ -490,13 +634,15 @@ id?: string,
  */
 doc?: MonitorDoc, };
 
+export type CheckParams = { items: Array<ScanItem>, };
+
 export type CheckProblem = { kind: CheckKind, text: string, 
 /**
  * Tên những thứ được nhắc tới trong `text`.
  */
 names: Array<string>, 
 /**
- * ID phần tử cần mở ra để sửa.
+ * ID phần tử cần mở ra để sửa. Thứ không còn nữa thì không có.
  */
 item: string | null, 
 /**
@@ -540,6 +686,8 @@ export type Cloned = { path: string,
  */
 workspaces: Array<string>, };
 
+export type CloseDataset = { result: string, };
+
 export type CloseTerminal = { id: string, 
 /**
  * Đóng cả khi có lệnh đang chạy.
@@ -580,6 +728,8 @@ export type CollectionPoint = {
  * Collection hoặc folder.
  */
 id: string, reference: string, };
+
+export type ColumnKind = "text" | "number" | "boolean";
 
 export type CommandLineInfo = { state: CommandState, 
 /**
@@ -758,13 +908,31 @@ export type ConflictsLeft = {
  */
 left: number, };
 
-export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, };
+export type ConnectSocket = { 
+/**
+ * Tên do giao diện đặt.
+ */
+session: string, doc: Doc, place: Place, };
+
+export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, 
+/**
+ * Tên mock đã trả lời thay cho máy chủ trong URL.
+ */
+mock: string | null, };
 
 export type ConsoleBody = { "type": "log", level: Level, values: Array<JsonValue>, 
 /**
  * `values` sau khi che bí mật. `null` khi không có gì phải che.
  */
-masked: Array<JsonValue> | null, } | { "type": "warning", text: string, } | { "type": "scriptError", problem: ScriptProblem, } | { "type": "testFailed", test: TestView, } | { "type": "traffic", source: TrafficSource, hops: Array<HopView>, error: Failure | null, };
+masked: Array<JsonValue> | null, } | { "type": "warning", text: string, } | { "type": "query", dataset: string, source: string | null, sql: string, 
+/**
+ * `null` khi câu hỏng.
+ */
+rows: number | null, 
+/**
+ * Mili giây.
+ */
+elapsed: number, error: string | null, } | { "type": "scriptError", problem: ScriptProblem, } | { "type": "testFailed", test: TestView, } | { "type": "traffic", source: TrafficSource, hops: Array<HopView>, error: Failure | null, };
 
 export type ConsoleEntry = { id: number, at: number, 
 /**
@@ -839,6 +1007,16 @@ export type Created = { id: string, };
 
 export type CreatedItems = { ids: Array<string>, };
 
+export type CsvOptions = { 
+/**
+ * Một ký tự, hoặc `\t`.
+ */
+delimiter?: string, encoding?: string, 
+/**
+ * `false` khi dòng đầu đã là dữ liệu.
+ */
+header?: boolean, };
+
 /**
  * Chỗ không chuyển được, hoặc người dùng phải tự làm nốt.
  */
@@ -850,6 +1028,127 @@ place: string, text: string, };
 
 export type CurrentPassword = { current: string, };
 
+export type CustomPattern = { id: string, name: string, 
+/**
+ * Phần bí mật là nhóm trong ngoặc đầu tiên, không có nhóm thì là cả chỗ khớp.
+ */
+regex: string, enabled: boolean, };
+
+/**
+ * Một file dữ liệu đã chép sang workspace nhận. Bản gốc ở lại khu nháp, như khi xóa một dataset.
+ */
+export type DataCopy = { from: string, 
+/**
+ * Tính từ thư mục của workspace nhận.
+ */
+to: string, };
+
+export type DataFileKind = "csv" | "json" | "sheet";
+
+export type DatasetAnswer = { result: string, columns: Array<DatasetColumn>, 
+/**
+ * Số dòng đã có.
+ */
+rows: number, done: boolean, page: Array<TableRow>, elapsedMs: number, };
+
+export type DatasetBroken = { id: string, 
+/**
+ * Vì sao nguồn đầu tiên bị hỏng không đọc được.
+ */
+message: string, };
+
+export type DatasetColumn = { name: string, 
+/**
+ * Để hiện: `integer`, `number`, `text`, `boolean`, `json`, hoặc kiểu của CSDL.
+ */
+kind: string, };
+
+/**
+ * Bộ dữ liệu truy vấn được bằng SQL: nguồn là bảng, view là câu hỏi đã lưu.
+ */
+export type DatasetDoc = { name: string, description: string, sources: Array<SourceDoc>, views: Array<ViewDoc>, };
+
+export type DatasetExported = { rows: number, };
+
+export type DatasetFormat = "csv" | "json" | "ndjson" | "sql";
+
+export type DatasetGenerated = { name: string, 
+/**
+ * Chữ, `{{$randomFullName}}` và các biến động khác, `{{$row}}` là số thứ tự dòng.
+ */
+value: string, };
+
+/**
+ * Phần đầu của file và cách đọc đoán được, để người dùng xem và sửa trước khi thêm.
+ */
+export type DatasetLook = { kind: DataFileKind, 
+/**
+ * Đủ cả những gì app tự đoán.
+ */
+options: ReadOptions, sheets: Array<string>, columns: Array<DatasetColumn>, rows: unknown[][], 
+/**
+ * Số dòng lệch ô trong phần đã xem.
+ */
+ragged: number, size: number, };
+
+export type DatasetPart = { id: string, name: string, kind: PartOf, };
+
+/**
+ * Cùng hình dạng với `response.table`, thêm kiểu cột và việc kết quả bị cắt.
+ */
+export type DatasetRowPage = { columns: Array<string>, kinds: Array<string>, rows: number, found: number, page: Array<TableRow>, 
+/**
+ * Câu còn dòng nữa nhưng màn hình chỉ giữ `rows` dòng.
+ */
+truncated: boolean, };
+
+export type DatasetSampled = { id: string, };
+
+export type DatasetSettings = { 
+/**
+ * Tổng cỡ nhiều nhất của các bản đệm file dữ liệu, tính bằng GB.
+ */
+cacheGb: number, };
+
+export type DatasetShape = { sources: Array<SourceShape>, };
+
+export type DatasetSql = { sql: string, };
+
+export type DatasetTaken = { 
+/**
+ * Đường dẫn để ghi vào dataset.
+ */
+path: string, };
+
+export type DatasetText = { text: string, revision: string, };
+
+export type DatasetTextSaved = { revision: string, };
+
+/**
+ * Vì sao một câu hay một nguồn không dùng được, kèm chỗ sai trong câu.
+ */
+export type DatasetTrouble = { kind: TroubleKind, message: string, 
+/**
+ * Số ký tự từ đầu câu.
+ */
+at?: number, };
+
+export type DatasetUsage = { 
+/**
+ * Tên các view đang đọc nguồn này.
+ */
+views: Array<string>, 
+/**
+ * Các cách chạy đã lưu lấy dữ liệu từ đúng phần này, dạng `collection / cách chạy`.
+ */
+runs: Array<string>, };
+
+export type DatasetWhat = { view: string, } | { sql: string, 
+/**
+ * Hỏi thẳng CSDL của nguồn này.
+ */
+source?: string, };
+
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
 export type DiscardChanges = { keys: Array<string>, };
@@ -860,6 +1159,16 @@ export type DiscardedChanges = {
  */
 trashed: number, };
 
+export type DisconnectSocket = { session: string, 
+/**
+ * Mã đóng, mặc định 1000.
+ */
+code?: number, reason?: string, 
+/**
+ * Bỏ luôn phiên và các tin của nó.
+ */
+forget?: boolean, };
+
 export type Discover = { request: Compose, 
 /**
  * Địa chỉ gốc của nhà cung cấp, hoặc cả địa chỉ `.well-known`. Được chứa biến.
@@ -869,7 +1178,7 @@ address: string, };
 /**
  * Một phần tử của workspace.
  */
-export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "websocket" } & WebSocketDoc;
+export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "dataset" } & DatasetDoc | { "kind": "websocket" } & WebSocketDoc | { "kind": "mock" } & MockDoc;
 
 export type DoneNote = { file: string, place: string, text: string, 
 /**
@@ -923,6 +1232,11 @@ fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap
 export type EnableMonitor = { id: string, on: boolean, };
 
 export type EncodeText = { kind: PayloadKind, text: string, };
+
+/**
+ * Một địa chỉ mà mock trả lời được, hoặc sẽ trả lời được khi có ví dụ.
+ */
+export type EndpointView = { request: string, name: string, method: string, path: string, examples: Array<ExampleView>, };
 
 /**
  * Một dòng khác giữa lần đọc trước và file bây giờ.
@@ -1003,6 +1317,11 @@ export type ExampleNode = { id: string, name: string, status: number,
  */
 baseline: boolean, };
 
+/**
+ * Ví dụ đã được dùng để trả lời.
+ */
+export type ExampleRef = { request: string, example: string, name: string, };
+
 export type ExampleRequest = { method: string, url: string, params: Array<Field>, pathParams: Array<Field>, headers: Array<Field>, body: BodyDoc, };
 
 export type ExampleResponse = { 
@@ -1023,11 +1342,15 @@ cut: boolean,
  */
 language: string, };
 
+export type ExampleView = { id: string, name: string, status: number, };
+
 export type ExportCookies = { path: string, 
 /**
  * Trống là mọi tên miền.
  */
 domain?: string, };
+
+export type ExportDataset = { result: string, path: string, format: DatasetFormat, };
 
 export type ExportFile = { name: string, size: number, };
 
@@ -1069,7 +1392,11 @@ localValues: number,
 /**
  * Mật khẩu và token viết thẳng, sẽ nằm trong file.
  */
-plain: Array<PlainSecret>, omissions: Array<ExportNote>, 
+plain: Array<PlainSecret>, 
+/**
+ * Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+ */
+blocked: boolean, omissions: Array<ExportNote>, 
 /**
  * Tên những phần tử còn chữ chưa lưu. File xuất lấy bản đã lưu.
  */
@@ -1103,6 +1430,11 @@ hint: string | null, barred: BarredView | null, };
  * Loại lỗi, để giao diện biết nên đưa ra nút nào.
  */
 export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "unanswered" | "other";
+
+/**
+ * Cách kết thúc kết nối thay vì trả lời đủ.
+ */
+export type FaultEnd = "close" | "hang" | "cut";
 
 /**
  * Một dòng trong bảng: param, header hoặc trường của form.
@@ -1229,6 +1561,8 @@ inside: string | null, };
 
 export type FolderPath = { path: string, };
 
+export type ForRequest = { request: string, };
+
 export type ForgetWorkspace = { id: string, 
 /**
  * `false` là đưa lại vào danh sách.
@@ -1282,6 +1616,8 @@ export type FoundVariable = { name: string,
  */
 value: string | null, secret: boolean, };
 
+export type FromCall = { run: number, seq: number, };
+
 export type FromResponse = { id: string, status: number, 
 /**
  * Mili giây lần gửi đó mất.
@@ -1296,6 +1632,31 @@ contentType: string, };
  * Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
  */
 export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "emptyHeader" | "browserHeader" | "bodyOfGet";
+
+export type GenerateData = { columns: Array<DatasetGenerated>, rows: number, 
+/**
+ * Cùng số này thì ra cùng dữ liệu; bỏ trống thì mỗi lần một khác.
+ */
+seed?: number, 
+/**
+ * Tên file ghi vào `datasets/files`, không ghi đè file đang có. Đuôi file chọn dạng.
+ */
+name?: string, 
+/**
+ * Đường dẫn đầy đủ của file ghi ra ngoài workspace, thay cho `name`. Thiếu cả hai là chỉ xem
+ * trước.
+ */
+to?: string, 
+/**
+ * ID để hủy giữa chừng bằng `dataset.cancel`.
+ */
+job?: string, };
+
+export type GeneratedData = { seed: number, rows: number, 
+/**
+ * Vài dòng đầu.
+ */
+preview: unknown[][], path: string | null, };
 
 export type GitConflict = { key: string, path: string, name: string, kind: Kind | null, 
 /**
@@ -1439,6 +1800,12 @@ response: HopResponse | null, timings: TimingsView, connection: ConnectionView |
 
 export type HttpChoice = "1.1" | "2" | "auto";
 
+export type IgnoreParams = { items: Array<ScanItem>, places: Array<ScanSpotRef>, reason?: string, 
+/**
+ * Bỏ chúng ra khỏi danh sách, để hoàn tác.
+ */
+undo?: boolean, };
+
 export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, };
 
 export type ImportDone = { 
@@ -1513,6 +1880,24 @@ taken: boolean, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
+/**
+ * Phần giới thiệu cho người mở app lần đầu. Đây là việc app nhớ chứ không phải thứ người dùng chỉnh, nên
+ * không theo file cài đặt sang máy khác.
+ */
+export type IntroSettings = { 
+/**
+ * Bước đang đứng, để tắt giữa chừng thì lần sau vào lại đúng đó. 0 là chưa từng hiện.
+ */
+step: number, 
+/**
+ * Đã đi hết, đã bỏ qua, hoặc máy này đã dùng app từ trước.
+ */
+done: boolean, 
+/**
+ * Còn nợ một lời mời dạo một vòng, đưa ra sau response đầu tiên.
+ */
+tourDue: boolean, };
+
 export type ItemFacts = { path: string, 
 /**
  * Tính từ thư mục của workspace.
@@ -1546,6 +1931,12 @@ revision: string, path: string,
  */
 ancestors: Array<string>, };
 
+export type JsonOptions = { 
+/**
+ * JSONPath tới mảng chứa các dòng. Trống là mảng object đầu tiên gặp.
+ */
+rows?: string, };
+
 export type JsonPlace = { path: string, 
 /**
  * `string`, `number`, `integer`, `boolean`, `object`, `array` hoặc `null`.
@@ -1560,7 +1951,7 @@ export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
-export type Kind = "collection" | "folder" | "request" | "environment" | "websocket";
+export type Kind = "collection" | "folder" | "request" | "environment" | "dataset" | "websocket" | "mock";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
@@ -1617,6 +2008,12 @@ lost: boolean, };
 export type LinkPart = "name" | "address" | "params" | "auth" | "headers" | "body" | "scripts" | "settings" | "docs" | "examples";
 
 export type ListTemplates = { language: TemplateLanguage, };
+
+export type LoadDatasetSource = { id: string, doc?: DatasetDoc, source: string, 
+/**
+ * Đọc lại file dù đã có bản đệm.
+ */
+fresh?: boolean, job: string, };
 
 /**
  * Những gì máy này giữ cho một workspace mà thư mục của nó không có.
@@ -1689,6 +2086,12 @@ export type Look = {
  */
 accent: string, tint: Tint, };
 
+export type LookAtFile = { 
+/**
+ * Tuyệt đối, hoặc tính từ thư mục workspace.
+ */
+path: string, options?: ReadOptions, };
+
 export type MadeExample = { 
 /**
  * `null` khi body quá lớn và phải hỏi trước, xem `large`.
@@ -1702,6 +2105,18 @@ masked: number,
  * Body nhị phân có chứa bí mật nên không được giữ.
  */
 bodyDropped: boolean, large: LargeBody | null, };
+
+export type MadeFromCall = { item: string, example: string, };
+
+export type MadeMock = { mock: string, 
+/**
+ * Collection mà mock dùng.
+ */
+collection: string, 
+/**
+ * `true` khi collection vừa được tạo cùng mock.
+ */
+created: boolean, };
 
 export type MakeExample = { 
 /**
@@ -1717,7 +2132,27 @@ request: Compose, name: string,
  */
 keep?: KeepBody, };
 
+export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec", source: ImportSource, } | { "type": "json", method: string, path: string, status: number, body: string, } | { "type": "template", template: MockTemplate, } | { "type": "sends", ids: number[], };
+
+export type MakeMock = { from: MakeFrom, 
+/**
+ * Môi trường cung cấp biến cho mẫu trả lời.
+ */
+environment?: string, };
+
+export type MarkParams = { keys: Array<string>, status: ScanStatus, reason?: string, };
+
 export type MarkResolved = { key: string, };
+
+export type Message = { headers: Array<[string, string]>, body: string, 
+/**
+ * `body` là base64 vì không phải chữ.
+ */
+base64: boolean, 
+/**
+ * Chỉ giữ phần đầu.
+ */
+cut: boolean, };
 
 export type MessageFilter = { side?: MessageSide, 
 /**
@@ -1827,6 +2262,155 @@ place: string, name: string, message: string, stack: string, };
  * Làm gì với những lượt đã lỡ vì máy tắt, ngủ hay app đóng.
  */
 export type Missed = "once" | "skip";
+
+export type MockAddress = { 
+/**
+ * ID môi trường chứa biến.
+ */
+environment: string, name: string, };
+
+/**
+ * Đếm nhanh các lời gọi của một lần chạy.
+ */
+export type MockCounts = { total: number, matched: number, unmatched: number, faulted: number, 
+/**
+ * Số lời gọi không ghi kịp.
+ */
+dropped: number, 
+/**
+ * Số lần gọi của từng request.
+ */
+requests: { [key in string]: number }, };
+
+export type MockDoc = { name: string, description: string, 
+/**
+ * ID collection cung cấp ví dụ.
+ */
+collection: string | null, 
+/**
+ * ID môi trường cung cấp giá trị biến cho mẫu trả lời.
+ */
+environment: string | null, port: number, 
+/**
+ * Trả các header cho phép trình duyệt gọi từ trang khác.
+ */
+cors: boolean, match: MockMatch, 
+/**
+ * Biến địa chỉ gốc mà app trỏ vào mock này.
+ */
+address: MockAddress | null, scenarios: Array<MockScenario>, };
+
+export type MockEndpoints = { endpoints: Array<EndpointView>, warnings: Array<string>, 
+/**
+ * Vì sao mock chưa chạy được.
+ */
+problem: string | null, };
+
+/**
+ * Những điều cố ý làm sai để thử app.
+ */
+export type MockFaults = { 
+/**
+ * Mili giây chờ trước khi trả lời.
+ */
+delayMs?: number, 
+/**
+ * Có thì độ chờ là ngẫu nhiên từ `delay_ms` tới số này.
+ */
+delayMaxMs?: number, 
+/**
+ * Quá số lần gọi này trong một phút thì trả 429.
+ */
+perMinute?: number, 
+/**
+ * Chừng này lần gọi đầu của mỗi địa chỉ thì lỗi.
+ */
+failFirst?: number, 
+/**
+ * Status khi lỗi. Không có `fail_first` thì mọi lần gọi đều trả status này.
+ */
+status?: number, 
+/**
+ * Phần trăm lần gọi trả lỗi 5xx ngẫu nhiên.
+ */
+chaosPercent?: number, end?: FaultEnd, 
+/**
+ * Chỉ áp cho các địa chỉ này, ví dụ `POST /orders/*`. Trống là mọi địa chỉ.
+ */
+only: Array<string>, };
+
+export type MockId = { mock: string, };
+
+/**
+ * Cách chọn ví dụ ngoài method và đường dẫn.
+ */
+export type MockMatch = { 
+/**
+ * Body của request gửi tới phải bằng body của ví dụ.
+ */
+body: boolean, 
+/**
+ * Tên các header phải bằng header của ví dụ.
+ */
+headers: Array<string>, 
+/**
+ * Chấp nhận một đoạn đường dẫn gõ sai chút ít.
+ */
+loose: boolean, };
+
+export type MockNode = { collection: string | null, port: number, };
+
+export type MockRunId = { run: number, };
+
+export type MockRunIds = { ids: number[], };
+
+export type MockRunView = { id: number, mock: string, name: string, 
+/**
+ * `app`, `cli` hoặc `run`.
+ */
+source: string, at: number, endedAt: number | null, 
+/**
+ * `running`, `stopped` hoặc `interrupted`.
+ */
+state: string, port: number, counts: MockCounts, };
+
+export type MockRunning = { mock: string, 
+/**
+ * `null` khi một chương trình khác trên máy đang chạy mock này, ví dụ lệnh `s1post mock run`.
+ */
+run: number | null, port: number, url: string, 
+/**
+ * Địa chỉ cho máy khác trong mạng, khi lần chạy này cho phép.
+ */
+lanUrl: string | null, scenario: string, 
+/**
+ * Lỗi giả chỉnh riêng cho lần chạy này.
+ */
+faults: MockFaults | null, busy: PortBusy | null, counts: MockCounts, };
+
+export type MockRuns = { 
+/**
+ * Bỏ trống là của mọi mock.
+ */
+mock?: string, };
+
+export type MockScenario = { 
+/**
+ * Chữ thường, số, `-` và `_`, vì tên đi được trong header.
+ */
+name: string, default: boolean, 
+/**
+ * ID request tới ID ví dụ luôn trả về cho request đó.
+ */
+pins: { [key in string]: string }, faults: MockFaults, };
+
+export type MockSettings = { 
+/**
+ * Số lần chạy được giữ lại của mỗi mock.
+ */
+keep: number, };
+
+export type MockTemplate = "users" | "products" | "orders" | "posts";
 
 /**
  * Collection đã khác đi thế nào so với lúc người dùng chốt danh sách request.
@@ -1948,11 +2532,38 @@ problem: string | null, removedAt: number | null, };
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
+export type MoveParams = { 
+/**
+ * Thư mục của workspace cần làm, thiếu là workspace đang mở.
+ */
+root?: string, 
+/**
+ * Bản đang sửa của mọi phần tử khác với file.
+ */
+drafts: Array<ScanItem>, places: Array<ScanSpotRef>, target: MoveTarget, };
+
+export type MoveTarget = { "kind": "variable" } | { "kind": "vault", name: string, domains: Array<string>, };
+
 export type Moved = { 
 /**
  * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
  */
 undo: Array<Placed>, brought: Brought | null, };
+
+/**
+ * Một lần chuyển phần tử, đủ để đưa về.
+ */
+export type MovedItems = { created: Array<string>, trash: Array<string>, };
+
+export type MovedSecret = { 
+/**
+ * Tên biến hoặc tên mục trong két đang giữ giá trị.
+ */
+name: string, 
+/**
+ * Số chỗ đã thay.
+ */
+places: number, };
 
 export type NameForFolder = { name: string, };
 
@@ -1995,6 +2606,8 @@ export type NextRuns = { cron: string,
  */
 timezone: string, };
 
+export type NoParams = Record<symbol, never>;
+
 export type NodesParams = { ids: Array<string>, };
 
 /**
@@ -2002,9 +2615,15 @@ export type NodesParams = { ids: Array<string>, };
  */
 export type Nothing = Record<symbol, never>;
 
-export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
+export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "oldUrlRules" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
 
 export type OnTaken = "keep" | "replace";
+
+export type OneCall = { run: number, seq: number, 
+/**
+ * Người dùng vừa bấm xem giá trị đã che.
+ */
+open?: boolean, };
 
 export type OpenWorkspace = { path: string, };
 
@@ -2026,7 +2645,7 @@ summary: RunSummary | null, };
  */
 export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean, } | { "type": "number", default: number, max: number, } | { "type": "choice", default: string, values: Array<string>, } | { "type": "text", default: string, });
 
-export type Origin = "environment" | "collection" | "globals" | "vault";
+export type Origin = "environment" | "collection" | "globals" | "vault" | "dataset";
 
 export type OtherApp = "insomnia" | "thunderClient" | "bruno";
 
@@ -2060,6 +2679,15 @@ export type OutlineNode = { kind: Kind, name: string,
  * Chỉ có ở request.
  */
 method: string | null, children: Array<OutlineNode>, };
+
+/**
+ * Giá trị riêng của một biến không bí mật.
+ */
+export type OwnValue = { name: string, value: JsonValue, 
+/**
+ * Trạng thái "script đã xóa biến"; `value` khi đó không được dùng.
+ */
+removed: boolean, };
 
 /**
  * Màu của app đang dùng, để trang không lạc lõng.
@@ -2118,6 +2746,8 @@ content: string, contentType: string, fileName: string, description: string, ena
 
 export type PartKind = "text" | "file";
 
+export type PartOf = "source" | "view";
+
 export type PasteCookies = { 
 /**
  * Nội dung header `Cookie`, hoặc một hay nhiều dòng `Set-Cookie`.
@@ -2136,10 +2766,39 @@ problem: CookieProblem | null, done: AddedCookies | null, };
 
 export type PathPart = string | number;
 
+export type PatternId = { id: string, };
+
+export type PatternTrial = { matches: Array<SampleMatch>, workspaces: Array<TriedWorkspace>, };
+
 /**
  * Cách viết nội dung thành chữ.
  */
 export type PayloadKind = "text" | "json" | "xml" | "html" | "base64" | "hex";
+
+/**
+ * Nơi mục đang soạn lấy biến, xác thực, script.
+ */
+export type Place = { 
+/**
+ * Mục đã lưu mà tài liệu là bản đang sửa.
+ */
+item?: string, 
+/**
+ * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ */
+parent?: string, environment?: string, 
+/**
+ * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ */
+draft?: string, 
+/**
+ * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ */
+trials?: { [key in string]: string }, 
+/**
+ * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ */
+answers?: { [key in string]: string }, };
 
 export type PlaceWorkspace = { id: string, path: string, };
 
@@ -2157,7 +2816,7 @@ order: number | null, };
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
-export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message";
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message" | "text";
 
 export type PlainSecret = { item: string, 
 /**
@@ -2171,7 +2830,21 @@ pointer: string, part: PlainPart,
 /**
  * Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
  */
-field: string, };
+field: string, 
+/**
+ * Chỗ bí mật bắt đầu trong ô, để cất được bằng `scan.move`. Thiếu khi chỉ nhận ra theo tên ô.
+ */
+from?: number, };
+
+export type Point = { mock: string, 
+/**
+ * Biến địa chỉ gốc mà request dùng.
+ */
+variable: string, 
+/**
+ * Môi trường đang dùng, để môi trường mới vẫn có các biến khác của nó.
+ */
+base?: string, };
 
 /**
  * ID request, mã trả về, mili giây, kết quả.
@@ -2183,6 +2856,17 @@ export type PointItem = [string, number | null, number, PointOutcome];
  */
 export type PointOutcome = "passed" | "failed" | "error" | "timedOut" | "blocked" | "stopped" | "missed" | "offline" | "slept";
 
+export type Pointed = { environment: string, name: string, };
+
+/**
+ * Cổng muốn dùng đang bị chương trình khác giữ.
+ */
+export type PortBusy = { port: number, 
+/**
+ * `null` khi không biết chương trình nào.
+ */
+holder: string | null, };
+
 export type Presence = "ready" | "missing" | "broken" | "slow";
 
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
@@ -2190,6 +2874,12 @@ export type PreviewHeader = { name: string, value: string, secret: boolean,
  * App tự thêm, người dùng không gõ.
  */
 auto: boolean, };
+
+export type PreviewRunRows = { from: RunRows, 
+/**
+ * Bản đang sửa của dataset. Thiếu thì đọc file.
+ */
+doc?: DatasetDoc, environment?: string, };
 
 /**
  * Request sẽ được gửi, chưa chạy script.
@@ -2266,6 +2956,28 @@ export type ReadData = {
  */
 path: string, };
 
+export type ReadDatasetRow = { result: string, index: number, };
+
+export type ReadDatasetRows = { result: string, 
+/**
+ * Số thứ tự của cột dùng để xếp.
+ */
+sort?: number, descending: boolean, 
+/**
+ * Chỉ giữ những dòng có chứa chữ này.
+ */
+filter: string, from: number, count: number, };
+
+export type ReadDatasetShape = { id: string, doc?: DatasetDoc, };
+
+export type ReadDatasetText = { id: string, };
+
+export type ReadDatasetUsage = { id: string, doc?: DatasetDoc, 
+/**
+ * ID của một nguồn hoặc một view; bỏ trống là cả dataset.
+ */
+part?: string, };
+
 export type ReadEvents = { view: ViewOf, 
 /**
  * Chỉ lấy loại này.
@@ -2279,6 +2991,19 @@ filter: string, from: number, count: number, };
 export type ReadLog = { log: string, filter?: MessageFilter, from: number, count: number, };
 
 export type ReadMessage = { log: string, seq: number, limit?: number, };
+
+/**
+ * Cách đọc file, chỉ ghi những gì khác với cái app tự đoán.
+ */
+export type ReadOptions = { csv?: CsvOptions, json?: JsonOptions, sheet?: string, 
+/**
+ * Số dòng đầu sheet bỏ qua trước dòng tên cột.
+ */
+skip?: number, 
+/**
+ * Ép kiểu của cột thay cho kiểu đoán được.
+ */
+columns?: { [key in string]: ColumnKind }, };
 
 export type ReadPart = { view: ViewOf, index: number, };
 
@@ -2370,6 +3095,31 @@ column: number, };
 export type ReadVaultFile = { path: string, password?: string, };
 
 export type ReadView = { view: ViewOf, };
+
+/**
+ * Những gì đã chuyển. Giao diện giữ lại để hoàn tác.
+ */
+export type Receipt = { 
+/**
+ * Thư mục của khu nháp và của workspace nhận.
+ */
+from: string, to: string, items: Array<MovedItems>, monitors: Array<string>, 
+/**
+ * File dữ liệu của dataset đã chép sang.
+ */
+data: Array<DataCopy>, history: Array<number>, runs: Array<number>, drafts: Array<string>, tokens: Array<string>, 
+/**
+ * Nháp mất collection định lưu vào vì collection ở lại: ID nháp và ID collection.
+ */
+orphaned: Array<[string, string]>, environments: Array<string>, 
+/**
+ * Tên chủ của giá trị bí mật trước và sau khi chuyển.
+ */
+owners: Array<[string, string]>, 
+/**
+ * Biến toàn cục đã thêm vào workspace nhận.
+ */
+globals: Array<string>, cookies: Array<CookieSlot>, };
 
 export type Reconcile = { id: string, 
 /**
@@ -2466,6 +3216,8 @@ trash: Array<string>,
  * Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
  */
 detached: number, };
+
+export type RenameDatasetSource = { doc: DatasetDoc, source: string, name: string, };
 
 export type RenameItem = { id: string, name: string, };
 
@@ -2738,6 +3490,11 @@ export type Rows = { rows: Array<CheckDoc>,
 examples: Array<ExampleDoc>, };
 
 /**
+ * Số vòng nhiều hơn số dòng thì các vòng sau lấy gì.
+ */
+export type RunBeyond = "last" | "loop" | "stop";
+
+/**
  * Body của response nào được giữ lại để xem.
  */
 export type RunBodies = "all" | "failed" | "none";
@@ -2818,6 +3575,10 @@ iterations: number | null,
  */
 data: string, 
 /**
+ * Thay cho `data`: mỗi vòng một dòng của view.
+ */
+rows: RunRows | null, beyond: RunBeyond, 
+/**
  * Nghỉ giữa hai request.
  */
 delayMs: number, stop: RunStop, 
@@ -2852,7 +3613,11 @@ threadsShareCookies: boolean,
 /**
  * Giữ những gì script đổi trong biến sau khi chạy xong.
  */
-keepVariables: boolean, bodies: RunBodies, };
+keepVariables: boolean, bodies: RunBodies, 
+/**
+ * Địa chỉ gốc nào được mock trả lời thay trong lần chạy.
+ */
+mocks: Array<RunMock>, };
 
 export type RunCookies = "shared" | "own";
 
@@ -2883,6 +3648,10 @@ rows: Array<Array<JsonValue | null>>, total: number,
  * Dòng CSV đầu tiên có số ô khác số cột, và có bao nhiêu dòng như vậy.
  */
 uneven: UnevenLines | null, };
+
+export type RunDatasetQuery = { id: string, doc?: DatasetDoc, what: DatasetWhat, params: Array<unknown>, environment?: string, job: string, };
+
+export type RunDatum = { name: string, value: string, };
 
 /**
  * Một lần chạy trong danh sách.
@@ -2930,12 +3699,43 @@ export type RunItemView = { report: SendReport, lines: Array<RunLine>,
 /**
  * `false` khi response có body mà không được giữ, do cách chạy hoặc do quá lớn.
  */
-bodySaved: boolean, };
+bodySaved: boolean, 
+/**
+ * Dòng dữ liệu của vòng, đã che. Trống khi lần chạy không có dữ liệu.
+ */
+data: Array<RunDatum>, };
 
 /**
  * Một dòng console của một request trong lần chạy.
  */
 export type RunLine = { "type": "log", level: Level, values: Array<JsonValue>, } | { "type": "warning", text: string, } | { "type": "sent", source: TrafficSource, method: string, url: string, status: number | null, elapsed: number, error: string | null, } | { "type": "retried", attempt: number, problem: string, } | { "type": "more", count: number, };
+
+/**
+ * Một địa chỉ gốc được trỏ vào mock.
+ */
+export type RunMock = { 
+/**
+ * Địa chỉ gốc như ghi trong request, ví dụ `{{baseUrl}}`.
+ */
+url: string, 
+/**
+ * ID của mock.
+ */
+mock: string, 
+/**
+ * Trống là kịch bản mặc định của mock.
+ */
+scenario: string, };
+
+export type RunParams = { 
+/**
+ * Để dừng bằng `scan.stop` và nhận ra tin báo tiến độ.
+ */
+job: string, 
+/**
+ * Thư mục những workspace cần quét. Thiếu là mọi workspace trên máy.
+ */
+roots?: Array<string>, };
 
 /**
  * Một chỗ cần chạy: request nào, ở vòng nào.
@@ -2980,6 +3780,25 @@ attempt: number, warnings: number,
  * Lý do hỏng đầu tiên.
  */
 problem: string | null, };
+
+/**
+ * Dòng dữ liệu lấy từ một view của dataset trong workspace.
+ */
+export type RunRows = { 
+/**
+ * ID của dataset.
+ */
+dataset: string, 
+/**
+ * ID hoặc tên view; của nguồn thì là mọi dòng của nguồn.
+ */
+view: string, 
+/**
+ * Giá trị cho các `?` trong view, được có biến.
+ */
+params: Array<string>, };
+
+export type RunRowsPreview = { columns: Array<string>, rows: Array<Array<string>>, total: number, };
 
 export type RunSettings = { 
 /**
@@ -3062,7 +3881,25 @@ export type SameName = { scope: string, name: string, kind: Kind, };
 
 export type SampleField = { name: string, value: string, };
 
+export type SampleMatch = { 
+/**
+ * Vị trí tính theo đơn vị UTF-16.
+ */
+from: number, to: number, };
+
 export type SampleOf = { request: string, environment?: string, };
+
+export type SampleParams = { 
+/**
+ * Cổng của lần trước. Còn trống thì dùng lại, để request đã lưu vẫn nối được.
+ */
+port?: number, };
+
+export type SampleServer = { 
+/**
+ * Ví dụ `http://127.0.0.1:52011`. Thêm `/hello` thì câu trả lời bằng tiếng Anh.
+ */
+url: string, };
 
 export type SampleTable = { 
 /**
@@ -3092,6 +3929,8 @@ export type SaveConsole = { path: string,
  * Các dòng đang hiện, ở dạng chữ.
  */
 text: string, };
+
+export type SaveDatasetText = { id: string, text: string, revision: string, };
 
 export type SaveDraft = { id: string, draft: JsonValue, window?: string, };
 
@@ -3129,6 +3968,8 @@ enable?: boolean,
  * chốt khi người dùng tự xếp thứ tự.
  */
 pin?: boolean, };
+
+export type SavePattern = { pattern: CustomPattern, };
 
 export type SaveRecoveryCode = { path: string, 
 /**
@@ -3178,6 +4019,184 @@ export type SavedTemplate = { id: string,
 blanked: Array<string>, };
 
 /**
+ * Một phần tử vừa được đổi, để giao diện đưa vào tab đang mở.
+ */
+export type ScanChange = { id: string, draft: Doc | null, saved: ScanSavedDoc | null, };
+
+export type ScanCheck = { findings: Array<ScanFinding>, 
+/**
+ * Vì sao danh sách bỏ qua của workspace không đọc được.
+ */
+problem: string | null, };
+
+export type ScanCommit = { mode: ScanMode, findings: Array<ScanFinding>, 
+/**
+ * Tên những phần tử có chỗ bị nhắc. Chú thích của phần tử thì không có tên, chỉ có đường dẫn.
+ */
+names: { [key in string]: string }, };
+
+export type ScanCommitParams = { 
+/**
+ * Những mục sắp commit, như ở `git.commit`.
+ */
+keys: Array<string>, };
+
+/**
+ * Độ chắc đây là bí mật, chắc nhất đứng cuối.
+ */
+export type ScanConfidence = "low" | "medium" | "high" | "certain";
+
+export type ScanExample = { name: string, pointer: string, field: string, };
+
+/**
+ * Một chỗ nghi là bí mật, không kèm giá trị.
+ */
+export type ScanFinding = { 
+/**
+ * ID của phần tử, hoặc đường dẫn của file được xét nguyên văn.
+ */
+item: string, 
+/**
+ * Trống khi file được xét nguyên văn, lúc đó app không sửa hộ được.
+ */
+pointer: string, 
+/**
+ * Vị trí trong ô, tính theo đơn vị UTF-16.
+ */
+from: number, to: number, 
+/**
+ * Mã loại, như `github-pat` hay `field`.
+ */
+rule: string, 
+/**
+ * Tên nhà cung cấp hoặc tên mẫu riêng, trống ở các loại chung.
+ */
+label: string, confidence: ScanConfidence, masked: string, 
+/**
+ * Tên header, tham số hay biến của ô.
+ */
+field: string, };
+
+export type ScanHistory = { 
+/**
+ * Số workspace nằm trong Git đã xem.
+ */
+workspaces: number, 
+/**
+ * Số giá trị khác nhau thấy trong lịch sử.
+ */
+found: number, 
+/**
+ * Những workspace không xem được, kèm lý do.
+ */
+failed: Array<string>, stopped: boolean, };
+
+/**
+ * Một phần tử cần xét.
+ */
+export type ScanItem = { id: string, 
+/**
+ * Bản đang sửa, dùng thay cho bản trong file.
+ */
+doc?: Doc, 
+/**
+ * Chỗ sẽ lưu, khi phần tử chưa có file.
+ */
+parent?: string, };
+
+export type ScanLeft = { item: string, name: string, pointer: string, };
+
+export type ScanMode = "auto" | "warn" | "block" | "off";
+
+export type ScanMoved = { moved: Array<MovedSecret>, items: Array<ScanChange>, 
+/**
+ * Những chỗ còn giữ giá trị, người dùng phải tự sửa.
+ */
+left: Array<ScanLeft>, 
+/**
+ * Đưa lại bằng `scan.undo`.
+ */
+undo: string, };
+
+export type ScanPlace = { workspace: string, 
+/**
+ * Thư mục của workspace, để mở hoặc làm việc với nó.
+ */
+root: string, workspaceName: string, item: string, name: string, pointer: string, from: number, to: number, field: string, ignored: boolean, };
+
+export type ScanReport = { values: Array<ScanValue>, workspaces: Array<ScanWorkspace>, };
+
+export type ScanSavedDoc = { doc: Doc, revision: string, };
+
+export type ScanSettings = { mode: ScanMode, inGit: boolean, 
+/**
+ * Có xét mỗi khi lưu không.
+ */
+active: boolean, };
+
+/**
+ * Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
+ */
+export type ScanSpotRef = { item: string, pointer: string, from: number, };
+
+/**
+ * Người dùng đã làm gì với một giá trị.
+ */
+export type ScanStatus = "new" | "stored" | "revoked" | "ignored" | "accepted";
+
+export type ScanSummary = { 
+/**
+ * Số workspace đã quét.
+ */
+workspaces: number, 
+/**
+ * Số phần tử đã quét.
+ */
+items: number, 
+/**
+ * Số chỗ nghi ngờ, không tính những chỗ đã được bỏ qua.
+ */
+places: number, 
+/**
+ * Những workspace quét không được trọn vẹn, kèm lý do.
+ */
+failed: Array<string>, stopped: boolean, };
+
+export type ScanUndone = { items: Array<ScanChange>, 
+/**
+ * ID những phần tử đã được sửa tiếp nên để nguyên.
+ */
+changed: Array<string>, };
+
+export type ScanValue = { key: string, status: ScanStatus, reason: string, rule: string, label: string, confidence: ScanConfidence, masked: string, 
+/**
+ * Từng được commit, nên còn phải thu hồi khóa.
+ */
+committed: boolean, 
+/**
+ * Trang quản lý khóa của nhà cung cấp.
+ */
+manage: string | null, firstSeen: number, lastSeen: number, places: number, 
+/**
+ * ID những workspace đang có giá trị này.
+ */
+workspaces: Array<string>, 
+/**
+ * Một trong những chỗ đó. Giá trị che hết thì chỉ nhờ chỗ mới phân biệt được.
+ */
+example: ScanExample | null, };
+
+export type ScanWorkspace = { id: string, root: string, name: string, 
+/**
+ * Khu nháp: giao diện tự đặt tên theo ngôn ngữ.
+ */
+scratch: boolean, 
+/**
+ * Lần quét cả workspace gần nhất.
+ */
+at: number | null, items: number, places: number, };
+
+/**
  * Khi nào thì chạy.
  */
 export type Schedule = { 
@@ -3191,6 +4210,27 @@ cron: string,
 timezone: string, missed: Missed, };
 
 export type ScopeId = { scope: string, };
+
+/**
+ * Những gì sẽ đi theo nếu tạo workspace từ khu nháp.
+ */
+export type ScratchContents = { 
+/**
+ * `null` khi chưa có khu nháp.
+ */
+path: string | null, collections: number, 
+/**
+ * Gồm cả những request chưa lưu đã có gì đó bên trong.
+ */
+requests: number, environments: number, datasets: number, sends: number, 
+/**
+ * Request chưa lưu và chữ sửa dở.
+ */
+drafts: number, 
+/**
+ * Có thứ người dùng tự tạo ra, đáng để giữ.
+ */
+something: boolean, };
 
 export type ScriptPhase = "beforeRequest" | "afterResponse";
 
@@ -3368,7 +4408,7 @@ keepMethod: boolean | null,
 /**
  * Vẫn gửi `Authorization` khi được chuyển sang máy chủ khác.
  */
-keepAuthorization: boolean | null, sendReferer: boolean | null, encodeUrl: boolean | null, useCookies: boolean | null, 
+keepAuthorization: boolean | null, sendReferer: boolean | null, urlRules: UrlRules | null, encodeUrl: boolean | null, useCookies: boolean | null, 
 /**
  * Gửi body cả với GET, HEAD và các method thường không có body.
  */
@@ -3386,7 +4426,23 @@ disabledTls: Array<string>, ciphers: Array<string>,
  */
 hiddenHeaders: Array<string>, };
 
+export type SendSocket = { session: string, message: SocketMessage, place: Place, };
+
 export type SendState = "answered" | "failed" | "notSent" | "skipped" | "cancelled";
+
+export type SentMessage = { 
+/**
+ * Dòng của tin trong danh sách. Trống khi tin bị giữ lại.
+ */
+seq: number | null, 
+/**
+ * Biến không thay được, đã gửi nguyên `{{tên}}`.
+ */
+missing: Array<string>, 
+/**
+ * Mục trong két không được tới máy này, nên tin không được gửi.
+ */
+barred: BarredView | null, };
 
 /**
  * Request của một lần gửi, đủ để gửi lại hay lưu vào collection.
@@ -3422,6 +4478,8 @@ export type SetPassword = { password: string,
  */
 current?: string, };
 
+export type SetScanMode = { mode: ScanMode, };
+
 export type SetSecret = { name: string, 
 /**
  * `null` là xóa.
@@ -3441,6 +4499,8 @@ value?: JsonValue,
 app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
+
+export type SetValues = { scope: string, values: Array<OwnValue>, };
 
 export type SetVaultValue = { id: string, value: string, };
 
@@ -3542,13 +4602,113 @@ export type SnippetView = { code: string, notes: Array<SnippetNote>,
  */
 blank: boolean, };
 
+export type SocketClosed = { code: number | null, reason: string, by: SocketEnd, };
+
 /**
  * Cách giữ kết nối. Mục nào trống thì app dùng mặc định: không có subprotocol, không nối lại, mỗi
  * lần nối lại cách nhau 5 giây và một tin lớn nhất 64 MB.
  */
 export type SocketConnection = { protocols: Array<string>, reconnectAttempts: number | null, reconnectIntervalMs: number | null, maxMessageMb: number | null, };
 
+export type SocketEnd = "app" | "server" | "lost" | "fault" | "tooBig";
+
+/**
+ * Ping server gửi tới. Chúng không thành dòng tin.
+ */
+export type SocketHeartbeat = { pings: number, 
+/**
+ * Lần gần nhất, mili giây từ 1970.
+ */
+last: number | null, };
+
 export type SocketMessage = { type: PayloadKind, text: string, };
+
+export type SocketName = { session: string, };
+
+/**
+ * Lần nối lại đang đợi.
+ */
+export type SocketRetry = { attempt: number, of: number, 
+/**
+ * Lúc sẽ nối, mili giây từ 1970.
+ */
+at: number, };
+
+export type SocketState = "connecting" | "open" | "waiting" | "closed";
+
+/**
+ * Một phiên như giao diện thấy.
+ */
+export type SocketView = { session: string, 
+/**
+ * Tài liệu đã dùng để nối.
+ */
+doc: WebSocketDoc, state: SocketState, 
+/**
+ * Subprotocol server chọn.
+ */
+protocol: string | null, 
+/**
+ * Lúc nối được, mili giây từ 1970.
+ */
+since: number | null, 
+/**
+ * Địa chỉ đang nối, đã che bí mật lấy từ két.
+ */
+url: string | null, 
+/**
+ * Lần bắt tay gần nhất.
+ */
+report: SendReport | null, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, 
+/**
+ * Tăng dần theo mỗi lần báo. Câu trả lời và sự kiện đi hai đường nên có thể tới lệch thứ tự: bản
+ * mang số nhỏ hơn là bản cũ.
+ */
+step: number, };
+
+export type SourceDoc = { id: string, 
+/**
+ * Tên bảng trong SQL.
+ */
+name: string, kind: SourceKind, 
+/**
+ * Tính từ thư mục workspace; file nằm ngoài workspace thì là đường dẫn đầy đủ.
+ */
+path: string, csv?: CsvOptions, json?: JsonOptions, sheet?: string, 
+/**
+ * Số dòng đầu sheet bỏ qua trước dòng tên cột.
+ */
+skip?: number, 
+/**
+ * Ép kiểu của cột thay cho kiểu đoán được.
+ */
+columns?: { [key in string]: ColumnKind }, };
+
+export type SourceKind = "file";
+
+export type SourceShape = { id: string, status: SourceStatus, message: string | null, columns: Array<DatasetColumn>, 
+/**
+ * `null` khi chưa nạp.
+ */
+rows: number | null, 
+/**
+ * Số dòng lệch ô.
+ */
+ragged: number, size: number, 
+/**
+ * File nằm trong workspace, nên máy khác cũng có.
+ */
+inside: boolean, 
+/**
+ * Đường dẫn đầy đủ trên máy này.
+ */
+file: string, 
+/**
+ * Lúc nạp, tính bằng mili giây từ 1970.
+ */
+loadedAt: number | null, };
+
+export type SourceStatus = "ready" | "notLoaded" | "missing" | "broken" | "untrusted";
 
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
@@ -3556,6 +4716,12 @@ export type SocketMessage = { type: PayloadKind, text: string, };
 export type Spot = { parent?: string, index?: number, };
 
 export type StarWorkspace = { id: string, starred: boolean, };
+
+export type Start = { mock: string, 
+/**
+ * Cho máy khác trong mạng gọi, chỉ cho lần chạy này.
+ */
+lan?: boolean, };
 
 export type StartRun = { 
 /**
@@ -3582,6 +4748,8 @@ export type States = { app: { [key in string]: JsonValue },
  * Trống khi chưa mở workspace nào.
  */
 workspace: { [key in string]: JsonValue }, };
+
+export type StopParams = { job: string, };
 
 export type StopRun = { run: number, };
 
@@ -3623,6 +4791,12 @@ doc: RequestDoc,
  */
 parent: string | null, };
 
+export type Switch = { mock: string, scenario: string, 
+/**
+ * Chỉ cho lần chạy này, không ghi vào file.
+ */
+faults?: MockFaults, };
+
 export type SwitchBranch = { name: string, 
 /**
  * Tạo nhánh mới từ chỗ đang đứng.
@@ -3655,9 +4829,17 @@ index: number, cells: Array<TableCell>, };
 
 export type Take = "skip" | "add" | "replace";
 
+export type TakeDataFile = { path: string, 
+/**
+ * Tên file trong workspace, mặc định là tên đang có.
+ */
+name?: string, };
+
 export type TakeGlobals = "skip" | "missing" | "overwrite";
 
 export type TakeSuggestion = { source: UrlSource, };
+
+export type Targets = { targets: Array<string>, };
 
 export type Template = "project" | "testing" | "playground";
 
@@ -3946,6 +5128,14 @@ environments?: Array<string>,
  */
 extends?: string, 
 /**
+ * Chỉ có ở dataset: nguồn và view, để gợi ý và ô chọn khỏi phải hỏi thêm.
+ */
+parts?: Array<DatasetPart>, 
+/**
+ * Chỉ có ở mock.
+ */
+mock?: MockNode, 
+/**
  * Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
  */
 problem: FileProblem | null, };
@@ -3962,7 +5152,47 @@ export type TreeView = {
 /**
  * ID theo thứ tự hiện trong sidebar.
  */
-collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
+collections: Array<string>, environments: Array<string>, datasets?: Array<string>, mocks: Array<string>, nodes: { [key in string]: TreeNode }, };
+
+export type TriedWorkspace = { name: string, 
+/**
+ * Số chỗ khớp.
+ */
+count: number, 
+/**
+ * Vài chỗ khớp, đã che.
+ */
+examples: Array<string>, 
+/**
+ * Vì sao không quét thử được.
+ */
+problem: string | null, };
+
+export type TroubleKind = "missing" | "file" | "sql" | "refused" | "connect" | "login" | "tls" | "tunnel" | "timeout" | "stopped" | "tooBig" | "other";
+
+export type TrustDataFile = { path: string, };
+
+export type TryPattern = { pattern: CustomPattern, 
+/**
+ * Đoạn chữ người dùng dán vào để thử.
+ */
+sample?: string, 
+/**
+ * Thư mục của những workspace cần quét thử.
+ */
+roots?: Array<string>, };
+
+export type Unabsorb = { receipt: Receipt, };
+
+export type UndoParams = { 
+/**
+ * Thư mục của workspace đã cất, thiếu là workspace đang mở.
+ */
+root?: string, token: string, 
+/**
+ * Bản đang sửa của mọi phần tử khác với file.
+ */
+drafts: Array<ScanItem>, };
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
@@ -3990,6 +5220,21 @@ id?: string, name?: string, description?: string,
  * Chuỗi trống là không chọn sẵn môi trường nào.
  */
 environment?: string, };
+
+export type UploadDataFile = { 
+/**
+ * Cùng ID cho mọi mẩu của một file.
+ */
+id: string, name: string, offset: number, 
+/**
+ * Nội dung mẩu này, dạng base64.
+ */
+data: string, };
+
+/**
+ * Bộ xử lý URL của Postman mà request được gửi theo.
+ */
+export type UrlRules = "new" | "old";
 
 /**
  * Nơi lấy ra cả request khi người dùng chọn.
@@ -4026,11 +5271,15 @@ export type UsedItem = { id: string, kind: Kind, name: string, path: Array<strin
  */
 unsaved: boolean, uses: Array<VariableUse>, };
 
+export type ValueKey = { key: string, };
+
 export type ValuePlace = { 
 /**
  * `null` khi giá trị do biểu thức lọc tạo ra, hoặc response gồm nhiều giá trị nối nhau.
  */
 path: Array<PathPart> | null, };
+
+export type VariableColumns = "one" | "two";
 
 export type VariableDoc = { name: string, 
 /**
@@ -4052,6 +5301,8 @@ export type VariableFunction = { name: string,
 args: string, about: string, };
 
 export type VariableName = { scope: string, name: string, };
+
+export type VariableNames = { scope: string, names: Array<string>, };
 
 /**
  * Một chỗ dùng biến, đủ để hiện cho người dùng nhận ra.
@@ -4206,6 +5457,12 @@ author: string | null,
  * Lời nhắn của commit.
  */
 title: string | null, items: Array<VersionItem>, };
+
+export type ViewDoc = { id: string, name: string, description: string, query: string, 
+/**
+ * ID của nguồn CSDL khi câu này là SQL gốc của CSDL đó.
+ */
+source?: string, };
 
 export type ViewInfo = { kind: ContentKind, 
 /**
@@ -4372,7 +5629,11 @@ sharedLook: Look | null,
 /**
  * Màu chỉ dùng trên máy này, thắng màu chung.
  */
-ownLook: Look | null, };
+ownLook: Look | null, 
+/**
+ * Khu nháp: giao diện tự đặt tên theo ngôn ngữ và mời chuyển sang một workspace thật.
+ */
+scratch: boolean, };
 
 export type WriteExport = { 
 /**
@@ -4438,6 +5699,28 @@ export interface Api {
   'cookies.remove': { params: RemoveCookies; result: Array<CookieView> };
   'cookies.restore': { params: RestoreCookies; result: null };
   'curl.parse': { params: ParseCurl; result: ParsedCurl };
+  'dataset.broken': { params: Nothing; result: Array<DatasetBroken> };
+  'dataset.cancel': { params: CancelDatasetJob; result: null };
+  'dataset.check': { params: CheckDatasetSql; result: DatasetTrouble | null };
+  'dataset.close': { params: CloseDataset; result: null };
+  'dataset.format': { params: DatasetSql; result: DatasetSql };
+  'dataset.generate': { params: GenerateData; result: GeneratedData };
+  'dataset.load': { params: LoadDatasetSource; result: SourceShape };
+  'dataset.look': { params: LookAtFile; result: DatasetLook };
+  'dataset.preview': { params: PreviewRunRows; result: RunRowsPreview };
+  'dataset.query': { params: RunDatasetQuery; result: DatasetAnswer };
+  'dataset.renameSource': { params: RenameDatasetSource; result: DatasetDoc };
+  'dataset.row': { params: ReadDatasetRow; result: Array<JsonValue> };
+  'dataset.rows': { params: ReadDatasetRows; result: DatasetRowPage };
+  'dataset.sample': { params: Nothing; result: DatasetSampled };
+  'dataset.save': { params: ExportDataset; result: DatasetExported };
+  'dataset.saveText': { params: SaveDatasetText; result: DatasetTextSaved };
+  'dataset.shape': { params: ReadDatasetShape; result: DatasetShape };
+  'dataset.take': { params: TakeDataFile; result: DatasetTaken };
+  'dataset.text': { params: ReadDatasetText; result: DatasetText };
+  'dataset.trust': { params: TrustDataFile; result: null };
+  'dataset.upload': { params: UploadDataFile; result: DatasetTaken };
+  'dataset.usage': { params: ReadDatasetUsage; result: DatasetUsage };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.read': { params: DraftId; result: JsonValue | null };
   'draft.remove': { params: RemoveDraft; result: null };
@@ -4497,6 +5780,7 @@ export interface Api {
   'import.options': { params: ChooseOptions; result: ImportFile };
   'import.read': { params: ReadSources; result: ImportPlan };
   'import.undo': { params: ImportId; result: null };
+  'intro.sample': { params: SampleParams; result: SampleServer };
   'item.compare': { params: Compare; result: Compared };
   'item.copyTo': { params: Transfer; result: Transferred };
   'item.create': { params: CreateItem; result: Created };
@@ -4529,6 +5813,22 @@ export interface Api {
   'login.cancel': { params: LoginOf; result: boolean };
   'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
   'login.sample': { params: SampleOf; result: SampleView };
+  'mock.addresses': { params: MockId; result: Array<BaseAddress> };
+  'mock.call': { params: OneCall; result: CallView };
+  'mock.calls': { params: Calls; result: CallPage };
+  'mock.clear': { params: MockRunId; result: null };
+  'mock.endpoints': { params: MockId; result: MockEndpoints };
+  'mock.example': { params: ForRequest; result: MadeFromCall };
+  'mock.exampleFrom': { params: FromCall; result: MadeFromCall };
+  'mock.make': { params: MakeMock; result: MadeMock };
+  'mock.point': { params: Point; result: Pointed };
+  'mock.removeRuns': { params: MockRunIds; result: null };
+  'mock.restoreRuns': { params: MockRunIds; result: null };
+  'mock.runs': { params: MockRuns; result: Array<MockRunView> };
+  'mock.start': { params: Start; result: MockRunning };
+  'mock.state': { params: Nothing; result: Array<MockRunning> };
+  'mock.stop': { params: MockId; result: null };
+  'mock.use': { params: Switch; result: MockRunning };
   'monitor.allowScripts': { params: AllowScripts; result: null };
   'monitor.allowVault': { params: AllowVault; result: null };
   'monitor.changes': { params: MonitorId; result: MonitorChanges };
@@ -4565,6 +5865,7 @@ export interface Api {
   'response.text': { params: ReadResponse; result: ResponseText };
   'response.value': { params: ReadValue; result: string | null };
   'response.view': { params: ReadView; result: ViewInfo };
+  'run.bases': { params: Targets; result: Array<BaseAddress> };
   'run.command': { params: ShowCommand; result: RunCommand };
   'run.compare': { params: CompareRuns; result: RunComparison | null };
   'run.data': { params: ReadData; result: RunData };
@@ -4580,6 +5881,24 @@ export interface Api {
   'run.size': { params: StartRun; result: RunSize };
   'run.start': { params: StartRun; result: RunEntry };
   'run.stop': { params: StopRun; result: boolean };
+  'scan.check': { params: CheckParams; result: ScanCheck };
+  'scan.commit': { params: ScanCommitParams; result: ScanCommit };
+  'scan.history': { params: RunParams; result: ScanHistory };
+  'scan.ignore': { params: IgnoreParams; result: null };
+  'scan.kinds': { params: Nothing; result: Array<string> };
+  'scan.list': { params: Nothing; result: ScanReport };
+  'scan.mark': { params: MarkParams; result: null };
+  'scan.move': { params: MoveParams; result: ScanMoved };
+  'scan.patterns': { params: Nothing; result: Array<CustomPattern> };
+  'scan.places': { params: ValueKey; result: Array<ScanPlace> };
+  'scan.removePattern': { params: PatternId; result: Array<CustomPattern> };
+  'scan.run': { params: RunParams; result: ScanSummary };
+  'scan.savePattern': { params: SavePattern; result: Array<CustomPattern> };
+  'scan.setMode': { params: SetScanMode; result: ScanSettings };
+  'scan.settings': { params: Nothing; result: ScanSettings };
+  'scan.stop': { params: StopParams; result: boolean };
+  'scan.tryPattern': { params: TryPattern; result: PatternTrial };
+  'scan.undo': { params: UndoParams; result: ScanUndone };
   'search.cancel': { params: CancelSearch; result: boolean };
   'search.find': { params: SearchParams; result: SearchResult };
   'search.plan': { params: ReplaceParams; result: ReplacePlan };
@@ -4595,6 +5914,12 @@ export interface Api {
   'settings.setSecret': { params: SetSecret; result: null };
   'snippet.create': { params: SnippetParams; result: SnippetView };
   'snippet.targets': { params: Nothing; result: Array<SnippetTarget> };
+  'socket.connect': { params: ConnectSocket; result: SocketView };
+  'socket.disconnect': { params: DisconnectSocket; result: null };
+  'socket.ping': { params: SocketName; result: null };
+  'socket.retry': { params: SocketName; result: null };
+  'socket.send': { params: SendSocket; result: SentMessage };
+  'socket.sessions': { params: NoParams; result: Array<SocketView> };
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
   'suggest.request': { params: TakeSuggestion; result: SuggestedRequest };
@@ -4627,12 +5952,14 @@ export interface Api {
   'trash.restore': { params: RestoreItem; result: Restored };
   'variables.dynamic': { params: Nothing; result: Array<DynamicVariable> };
   'variables.forget': { params: VariableName; result: null };
+  'variables.forgetAll': { params: VariableNames; result: null };
   'variables.functions': { params: Nothing; result: Array<VariableFunction> };
   'variables.keep': { params: SetValue; result: null };
   'variables.local': { params: ScopeId; result: Array<LocalValue> };
   'variables.rename': { params: RenameVariable; result: Renamed };
   'variables.reveal': { params: VariableName; result: string | null };
   'variables.set': { params: SetValue; result: null };
+  'variables.setAll': { params: SetValues; result: null };
   'variables.undoRename': { params: UndoRename; result: Array<UndoneItem> };
   'variables.uses': { params: RenameVariable; result: VariableUses };
   'variables.visible': { params: VisibleParams; result: Array<VisibleVariable> };
@@ -4662,6 +5989,8 @@ export interface Api {
   'visualizer.page': { params: VisualizerParams; result: BuiltPage };
   'visualizer.sample': { params: SampleTable; result: string };
   'visualizer.save': { params: SaveVisualizer; result: null };
+  'workspace.absorb': { params: Absorb; result: Absorbed };
+  'workspace.adopt': { params: AdoptScratch; result: WorkspaceInfo };
   'workspace.archive': { params: ArchiveWorkspace; result: null };
   'workspace.clone': { params: CloneWorkspace; result: Cloned };
   'workspace.close': { params: Nothing; result: null };
@@ -4679,10 +6008,13 @@ export interface Api {
   'workspace.reload': { params: Nothing; result: null };
   'workspace.removal': { params: WorkspaceId; result: RemovalPlan };
   'workspace.remove': { params: RemoveWorkspace; result: null };
+  'workspace.scratch': { params: Nothing; result: WorkspaceInfo };
+  'workspace.scratchContents': { params: Nothing; result: ScratchContents };
   'workspace.setLook': { params: SetLook; result: WorkspaceInfo };
   'workspace.star': { params: StarWorkspace; result: null };
   'workspace.stopClone': { params: CloneJob; result: null };
   'workspace.suggest': { params: NameForFolder; result: string };
   'workspace.tree': { params: Nothing; result: TreeView };
+  'workspace.unabsorb': { params: Unabsorb; result: null };
   'workspace.update': { params: UpdateWorkspace; result: WorkspaceInfo };
 }

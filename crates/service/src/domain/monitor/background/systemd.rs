@@ -2,6 +2,8 @@
 
 use std::{fs, path::PathBuf};
 
+use s1post_core::APP_NAME;
+
 use super::{Call, System};
 
 const NAME: &str = "s1post-monitor";
@@ -38,12 +40,14 @@ fn service(call: &Call<'_>) -> String {
     let program = quoted(&call.program.to_string_lossy());
     // `@` đặt tên gọi của chương trình, để app biết mình đang là lệnh `s1post`.
     format!(
-        "[Unit]\nDescription=Monitor của s1post\n\n[Service]\nType=oneshot\n{data}ExecStart=@{program} s1post monitor tick\n"
+        "[Unit]\nDescription=Monitor của {APP_NAME}\n\n[Service]\nType=oneshot\n{data}ExecStart=@{program} s1post monitor tick\n"
     )
 }
 
 fn timing() -> String {
-    "[Unit]\nDescription=Monitor của s1post\n\n[Timer]\nOnCalendar=*:0/1\nPersistent=true\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n".to_owned()
+    format!(
+        "[Unit]\nDescription=Monitor của {APP_NAME}\n\n[Timer]\nOnCalendar=*:0/1\nPersistent=true\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n"
+    )
 }
 
 pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {

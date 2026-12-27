@@ -62,7 +62,7 @@ export function PayloadEditor(props: Props) {
   const { id, label, kinds, value, onChange, variables, place, actions } = props;
   const { type, text } = value;
   const view = useRef<EditorView | null>(null);
-  const format = type === 'json' || type === 'xml' ? type : null;
+  const format = type === 'json' || type === 'xml' || type === 'html' ? type : null;
   useFormatting(id, view, format);
   const problem = useProblem(type, text);
   return (

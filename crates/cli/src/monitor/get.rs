@@ -2,6 +2,7 @@
 
 use anyhow::Result;
 use s1post_service::RUN_LIMITS;
+use s1post_store::{Doc, Workspace};
 use serde_json::{Value, json};
 
 use super::{
@@ -67,6 +68,7 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
     if unreadable(&monitor).is_some() {
         rows.retain(|(key, _)| !["Chạy", "Environment", "Lịch"].contains(key));
     }
+    rows.extend(sources(&file["doc"]["run"], &files, named));
     rows.extend(sending(&file["doc"]));
     if monitor["last"].is_object() {
         let last = &monitor["last"];
@@ -145,6 +147,47 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
         }
     }
     Ok(0)
+}
+
+/// Mỗi vòng lấy dữ liệu từ view nào, và mock nào trả lời thay server thật.
+fn sources(
+    run: &Value,
+    files: &Workspace,
+    named: impl Fn(&Value) -> String,
+) -> Vec<(&'static str, String)> {
+    let mut found = vec![];
+    if run["rows"].is_object() {
+        let id = run["rows"]["dataset"].as_str().unwrap_or_default();
+        let view = show::text(&run["rows"]["view"]);
+        let entry = files.get(id).ok();
+        let name = entry.and_then(|entry| match entry.doc.as_ref() {
+            Doc::Dataset(doc) => {
+                let view = doc.view(&view).map(|view| &view.name);
+                let source = || {
+                    let id = run["rows"]["view"].as_str()?;
+                    doc.source(id).map(|source| &source.name)
+                };
+                view.or_else(source)
+            }
+            _ => None,
+        });
+        let view = name.map_or(view, |name| clean(name).into_owned());
+        let dataset = named(&run["rows"]["dataset"]);
+        found.push(("Dataset", format!("{dataset}, view {view}")));
+    }
+    for mock in run["mocks"].as_array().into_iter().flatten() {
+        let scenario = match show::text(&mock["scenario"]) {
+            name if name.is_empty() => name,
+            name => format!(", kịch bản {name}"),
+        };
+        let what = format!(
+            "{} trả lời thay {}{scenario}",
+            named(&mock["mock"]),
+            show::text(&mock["url"])
+        );
+        found.push(("Mock", what));
+    }
+    found
 }
 
 /// Chỉ những thứ monitor đặt khác mặc định.

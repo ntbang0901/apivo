@@ -54,8 +54,15 @@ pub enum Notice {
         reason: String,
         by: ClosedBy,
     },
-    /// Kết nối đứt ngang, kèm lý do.
+    /// Mạng đứt ngang, kèm lý do.
     Lost(String),
+    /// Server gửi thứ sai chuẩn nên app bỏ kết nối.
+    Broken(String),
+    /// Server gửi một tin lớn hơn mức chịu nhận, tính bằng byte.
+    TooBig {
+        size: usize,
+        max: usize,
+    },
 }
 
 /// Kết nối đã đóng nên không gửi được nữa.
@@ -157,19 +164,26 @@ fn give_up(farewell: &Farewell) {
     lock(farewell).get_or_insert_default();
 }
 
-/// Chạy kết nối trên task riêng. Kênh trả về kết thúc bằng đúng một `Closed` hoặc `Lost`.
+/// Chạy kết nối trên task riêng. Kênh trả về kết thúc bằng đúng một `Closed`, `Lost`, `Broken` hoặc
+/// `TooBig`.
 pub fn run<S>(stream: WebSocketStream<S>) -> (Handle, mpsc::Receiver<Notice>)
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    let max = stream.get_config().max_message_size.unwrap_or_default();
     let (sink, source) = stream.split();
     let (commands, waiting) = mpsc::channel(QUEUE);
     let (notices, heard) = mpsc::channel(QUEUE);
     let cut = Arc::new(Notify::new());
     let farewell = Farewell::default();
     let writer = tokio::spawn(write(sink, waiting, farewell.clone(), cut.clone()));
-    let reading = read(source, notices, writer, farewell.clone(), cut.clone(), max);
+    let reading = read(
+        source,
+        notices,
+        commands.downgrade(),
+        writer,
+        farewell.clone(),
+        cut.clone(),
+    );
     tokio::spawn(reading);
     let handle = Handle {
         commands,
@@ -202,10 +216,10 @@ async fn write<S>(
 async fn read<S>(
     mut source: SplitStream<S>,
     notices: mpsc::Sender<Notice>,
-    writer: JoinHandle<()>,
+    commands: mpsc::WeakSender<Message>,
+    mut writer: JoinHandle<()>,
     farewell: Farewell,
     cut: Arc<Notify>,
-    max: usize,
 ) where
     S: Stream<Item = Result<Message, Error>>,
 {
@@ -246,7 +260,7 @@ async fn read<S>(
                 }
                 Some(Ok(Message::Frame(_))) => continue,
                 Some(Err(Error::ConnectionClosed | Error::AlreadyClosed)) | None => break None,
-                Some(Err(error)) => break Some(why(&error, max)),
+                Some(Err(error)) => break Some(error),
             };
             if notices.send(notice).await.is_err() {
                 break None;
@@ -257,7 +271,23 @@ async fn read<S>(
         failed = listening => failed,
         () = cut.notified() => None,
     };
+    // RFC 6455 mục 7.1.7: bỏ kết nối vì bên kia sai thì nên nói mã, để server ghi lại được vì sao.
+    if theirs.is_none()
+        && let Some(code) = failed.as_ref().and_then(complaint)
+        && let Some(commands) = commands.upgrade()
+    {
+        let frame = CloseFrame {
+            code,
+            reason: "".into(),
+        };
+        let told = async {
+            let _ = commands.send(Message::Close(Some(frame))).await;
+            let _ = (&mut writer).await;
+        };
+        let _ = tokio::time::timeout(PARTING, told).await;
+    }
     writer.abort();
+    let failed = failed.as_ref().map(why);
     // Đã chào thì đứt ngang sau đó cũng là đóng xong.
     let last = theirs
         .or_else(|| {
@@ -269,20 +299,36 @@ async fn read<S>(
                     by: ClosedBy::App,
                 })
         })
-        .unwrap_or_else(|| Notice::Lost(failed.unwrap_or_else(|| DROPPED.into())));
+        .unwrap_or_else(|| failed.unwrap_or_else(|| Notice::Lost(DROPPED.into())));
     let _ = notices.send(last).await;
 }
 
-const DROPPED: &str = "server ngắt kết nối mà không chào";
-
-fn why(error: &Error, max: usize) -> String {
+/// Mã nói với server rằng nó gửi sai. `None` khi kết nối đã đứt.
+fn complaint(error: &Error) -> Option<CloseCode> {
     match error {
-        Error::Capacity(CapacityError::MessageTooLong { size, .. }) => format!(
-            "server gửi một tin {size} byte, quá cỡ tin lớn nhất {max} byte đặt trong Cài đặt"
-        ),
-        Error::Protocol(ProtocolError::ResetWithoutClosingHandshake) => DROPPED.into(),
-        Error::Utf8(_) => "server gửi một tin chữ không phải UTF-8".into(),
-        Error::Protocol(reason) => format!("server gửi khung sai chuẩn WebSocket: {reason}"),
-        other => format!("kết nối bị đứt: {other}"),
+        Error::Capacity(CapacityError::MessageTooLong { .. }) => Some(CloseCode::Size),
+        Error::Utf8(_) => Some(CloseCode::Invalid),
+        Error::Protocol(ProtocolError::ResetWithoutClosingHandshake) => None,
+        Error::Protocol(_) => Some(CloseCode::Protocol),
+        _ => None,
+    }
+}
+
+const DROPPED: &str = "server không nói lý do";
+
+fn why(error: &Error) -> Notice {
+    match error {
+        &Error::Capacity(CapacityError::MessageTooLong { size, max_size }) => Notice::TooBig {
+            size,
+            max: max_size,
+        },
+        Error::Protocol(ProtocolError::ResetWithoutClosingHandshake) => {
+            Notice::Lost(DROPPED.into())
+        }
+        Error::Utf8(_) => Notice::Broken("server gửi một tin chữ không phải UTF-8".into()),
+        Error::Protocol(reason) => {
+            Notice::Broken(format!("server gửi khung sai chuẩn WebSocket: {reason}"))
+        }
+        other => Notice::Lost(format!("kết nối bị đứt: {other}")),
     }
 }

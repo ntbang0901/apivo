@@ -18,7 +18,8 @@ use super::{
 };
 use crate::{MonitorDoc, compact, new_id};
 
-pub(crate) const MONITORS: &str = "monitors";
+/// Thư mục chứa monitor, tính từ gốc workspace.
+pub const MONITORS: &str = "monitors";
 
 /// Một monitor đang nằm trên đĩa.
 #[derive(Clone, Debug, PartialEq)]

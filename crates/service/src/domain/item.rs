@@ -5,6 +5,8 @@ mod left;
 mod survey;
 mod transfer;
 
+pub(crate) use transfer::{move_whole, take_back};
+
 use std::collections::BTreeMap;
 
 use s1post_store::{
@@ -126,7 +128,11 @@ fn level(entry: &Entry) -> Option<ParentLevel> {
             &doc.checks,
             &doc.settings,
         ),
-        Doc::Request(_) | Doc::Environment(_) | Doc::WebSocket(_) => return None,
+        Doc::Request(_)
+        | Doc::Environment(_)
+        | Doc::Dataset(_)
+        | Doc::WebSocket(_)
+        | Doc::Mock(_) => return None,
     };
     Some(ParentLevel {
         id: entry.id.clone(),
@@ -181,7 +187,7 @@ fn scripts_of(doc: &Doc) -> Option<&Scripts> {
         Doc::Collection(doc) => Some(&doc.scripts),
         Doc::Folder(doc) => Some(&doc.scripts),
         Doc::Request(doc) => Some(&doc.scripts),
-        Doc::Environment(_) => None,
+        Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => None,
         Doc::WebSocket(_) => None,
     }
 }
@@ -372,7 +378,9 @@ async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiErr
                 Some(name) => name,
                 None => copy_name(files, &params.id, edited.get(&params.id).map(Doc::name))?,
             };
-            files.duplicate_edited(&params.id, &name, &edited)
+            let copy = files.duplicate_edited(&params.id, &name, &edited)?;
+            super::mock::detach_copy(files, &copy)?;
+            Ok(copy)
         })
         .await?;
     let secrets = carry_values(&ctx, &ctx, &[(old, id.clone())]).await?;
@@ -390,6 +398,8 @@ pub(crate) fn copy_name(
     let siblings = match &entry.parent {
         Some(parent) => files.get(parent)?.children.as_slice(),
         None if entry.kind == Kind::Environment => files.environments(),
+        None if entry.kind == Kind::Dataset => files.datasets(),
+        None if entry.kind == Kind::Mock => files.mocks(),
         None => files.collections(),
     };
     let taken = |name: &str| {

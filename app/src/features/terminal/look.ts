@@ -1,6 +1,7 @@
 import type { ISearchOptions } from '@xterm/addon-search';
 import type { ITerminalOptions } from '@xterm/xterm';
 import { useSettings } from '@/state/settings';
+import { onRepaint } from '@/styles/look';
 
 function tokens(): (name: string) => string {
   const style = getComputedStyle(document.documentElement);
@@ -62,10 +63,7 @@ const tellAll = () => {
   for (const follower of followers) follower();
 };
 useSettings.subscribe(tellAll);
-new MutationObserver(tellAll).observe(document.documentElement, {
-  attributes: true,
-  attributeFilter: ['data-theme'],
-});
+onRepaint(tellAll);
 
 /** Gọi `follower` mỗi khi màu hay cỡ chữ của app đổi. */
 export function onLookChange(follower: () => void): () => void {

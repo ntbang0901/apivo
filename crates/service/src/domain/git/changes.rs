@@ -7,6 +7,7 @@ use std::{
 
 use s1post_git::{FileStatus, Status};
 use s1post_runner::Redactor;
+use s1post_scan::IGNORE_FILE;
 use s1post_store::{
     Doc, Kind, Parsed, PartChange, PartChangeKind, diff, id_from, kind_of, parse_file,
 };
@@ -65,6 +66,8 @@ pub(super) struct Version {
     pub path: String,
     /// `None` khi file không đọc được.
     pub parsed: Option<Parsed>,
+    /// Chữ nguyên văn của file dataset, vì người dùng hay viết chú thích trong đó.
+    pub written: Option<String>,
 }
 
 pub(super) struct Item {
@@ -77,7 +80,7 @@ pub(super) struct Item {
 fn is_scratch(path: &str) -> bool {
     path.rsplit('/')
         .next()
-        .is_some_and(|name| name.starts_with(".s1post-"))
+        .is_some_and(|name| name.starts_with(".s1post-") && name != IGNORE_FILE)
 }
 
 /// Có ở commit cuối, dưới tên này.
@@ -171,10 +174,12 @@ pub(crate) fn method_of(doc: &Doc) -> Option<String> {
 }
 
 pub(super) fn read(path: &str, bytes: &[u8]) -> Version {
-    let parsed = kind_of(path).and_then(|kind| parse_file(kind, bytes).ok());
+    let kind = kind_of(path);
+    let is_dataset = kind == Some(Kind::Dataset);
     Version {
         path: path.to_owned(),
-        parsed,
+        parsed: kind.and_then(|kind| parse_file(kind, bytes).ok()),
+        written: is_dataset.then(|| String::from_utf8_lossy(bytes).into_owned()),
     }
 }
 

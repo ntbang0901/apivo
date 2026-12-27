@@ -5,16 +5,24 @@ import {
   History,
   Info,
   Keyboard,
+  Monitor,
+  Moon,
+  Palette,
   Send,
   SlidersHorizontal,
   SquareCode,
   SquareTerminal,
+  Sun,
   Vault,
   Waypoints,
 } from 'lucide-react';
+import { followSystem } from '@/features/parts/themes';
 import { t } from '@/i18n';
-import type { Feature } from '@/shell/registry';
+import type { Command, Feature } from '@/shell/registry';
+import { useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
+import { previewTheme } from '@/state/theme';
+import { THEMES, themeName } from '@/styles/themes';
 import { english } from './english';
 import { AboutPage } from './pages/AboutPage';
 import { CertificatesPage } from './pages/CertificatesPage';
@@ -27,9 +35,40 @@ import { ProxyPage } from './pages/ProxyPage';
 import { ResponsePage } from './pages/ResponsePage';
 import { SendPage } from './pages/SendPage';
 import { ShortcutsPage } from './pages/ShortcutsPage';
+import { ThemePage } from './pages/ThemePage';
 import { VaultPage } from './pages/VaultPage';
 import { ROWS } from './rows';
 import { SettingsLabel, SettingsTab } from './SettingsTab';
+import { chooseNow } from './themes/actions';
+
+const themeCommands: Command[] = [
+  {
+    id: 'theme.choose',
+    title: () => t('Chọn theme…'),
+    icon: Palette,
+    menu: ['view', 440],
+    run: () => openSettings('theme'),
+  },
+  {
+    id: 'theme.follow',
+    title: () => t('Theme: theo máy sáng tối'),
+    icon: Monitor,
+    enabled: () => useSettings.getState().theme !== 'system',
+    run: followSystem,
+  },
+  ...THEMES.map(
+    (theme): Command => ({
+      id: `theme.use.${theme.id}`,
+      title: () => t('Theme: {name}', { name: themeName(theme) }),
+      icon: theme.kind === 'light' ? Sun : Moon,
+      preview: () => {
+        previewTheme(theme.id);
+        return () => previewTheme(null);
+      },
+      run: () => chooseNow(theme),
+    }),
+  ),
+];
 
 export const settings: Feature = {
   id: 'settings',
@@ -47,11 +86,12 @@ export const settings: Feature = {
     },
     {
       id: 'app.commandLine',
-      title: () => t('Dùng s1post trong terminal'),
+      title: () => t('Dùng lệnh {cli} trong terminal'),
       icon: SquareTerminal,
       menu: ['help', 110],
       run: () => openSettings('commandLine'),
     },
+    ...themeCommands,
   ],
   settings: [
     {
@@ -61,6 +101,14 @@ export const settings: Feature = {
       order: 10,
       component: GeneralPage,
       rows: ROWS.general,
+    },
+    {
+      id: 'theme',
+      title: () => 'Theme',
+      icon: Palette,
+      order: 15,
+      component: ThemePage,
+      rows: ROWS.theme,
     },
     {
       id: 'editor',

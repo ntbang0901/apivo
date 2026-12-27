@@ -19,6 +19,7 @@ use tokio::sync::{Notify, oneshot};
 use super::{
     course::Leg,
     live::{IDLE, Live, Message, Scene},
+    mocked::Mocked,
     past,
     result::{RunCounts, RunEntry, RunState},
     tally::RunSummary,
@@ -71,6 +72,7 @@ pub(super) struct Drive {
     pub run: i64,
     pub runner: Runner,
     pub stages: Vec<Stage>,
+    pub mocked: Mocked,
     pub environment: Option<String>,
     pub config: RunConfig,
     pub counts: RunCounts,
@@ -130,6 +132,7 @@ impl Drive {
     ) -> Result<RunState, ApiError> {
         let ctx = &self.ctx;
         let before = stage.fill(ctx)?;
+        stage.options.detours = self.mocked.detours(&before)?;
         let Stage {
             leg,
             collection,
@@ -138,7 +141,8 @@ impl Drive {
         } = stage;
         options.limits.total = left;
         let mut known = redactor(&collection, &before);
-        for row in &options.data {
+        // Dòng đọc từ dataset thì học dần, khi engine báo dòng của từng vòng.
+        for row in options.data.listed() {
             known.learn(&Scopes {
                 data: row.clone(),
                 ..Scopes::default()
@@ -157,6 +161,8 @@ impl Drive {
             environment: self.environment.clone(),
             scene: Arc::new(Scene::new(collection.clone(), hider)),
             places,
+            rows: options.data.clone(),
+            beyond: options.beyond,
             now: now.clone(),
             out: out.clone(),
             traces: Mutex::default(),
@@ -167,6 +173,9 @@ impl Drive {
         let (state, after) = tokio::select! {
             outcome = self.runner.run(&collection, options, live.clone()) => {
                 let outcome = outcome?;
+                if let Some(broken) = outcome.broken {
+                    return Err(ApiError::refused(broken));
+                }
                 (state(outcome.end), Some(outcome.scopes))
             }
             () = self.stop.notified() => (RunState::Stopped, live.take_last()),
@@ -189,9 +198,11 @@ impl Drive {
         let Self {
             ctx,
             run,
+            mocked,
             done: waiting,
             ..
         } = self;
+        mocked.stop().await;
         let (state, stopped_by) = match end {
             Ok(state) => (state, None),
             Err(error) => (RunState::Interrupted, Some(error.message)),

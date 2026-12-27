@@ -14,6 +14,7 @@ export const en: Dictionary = {
   'Thay hết': 'Replace all',
   Đóng: 'Close',
   'Để sau': 'Later',
+  'WebSocket mới': 'New WebSocket',
   'Thông báo': 'Notifications',
   'chỗ khớp hiện tại': 'current match',
   'đã thay $ chỗ': 'replaced $ matches',
@@ -35,6 +36,9 @@ export const en: Dictionary = {
   'Tắt {name}': 'Turn off {name}',
   'Bật {name}': 'Turn on {name}',
   'Xóa {name}': 'Delete {name}',
+  'Tên này được thay bằng ID ở trên.': 'This name is replaced with the ID above.',
+  'Dataset {name}': 'Dataset {name}',
+  'Mở dataset': 'Open dataset',
   'Chưa có biến này': 'No such variable yet',
   Tên: 'Name',
   'Giá trị': 'Value',
@@ -233,12 +237,12 @@ export const en: Dictionary = {
   'Không liên lạc được với phần ruột của app. Có thể nó đã tắt.':
     "Can't reach the app's engine. It may have stopped.",
   'Mục này không còn mở': 'This item is no longer open',
-  'Giới thiệu về s1post': 'About s1post',
+  'Giới thiệu về {app}': 'About {app}',
   'Dịch vụ§menu của macOS': 'Services',
-  'Ẩn s1post': 'Hide s1post',
+  'Ẩn {app}': 'Hide {app}',
   'Ẩn các app khác': 'Hide others',
   'Hiện tất cả': 'Show all',
-  'Thoát s1post': 'Quit s1post',
+  'Thoát {app}': 'Quit {app}',
   Tệp: 'File',
   Sửa: 'Edit',
   'Làm lại': 'Redo',
@@ -354,12 +358,13 @@ export const en: Dictionary = {
   'Tìm theo tên hoặc thư mục': 'Search by name or folder',
   'Workspace§nhiều cái': 'Workspaces',
   'Không có workspace nào khớp': 'No matching workspace',
+  'Chưa có workspace nào khác': 'No other workspace yet',
   'Cài đặt workspace này': 'Workspace settings',
   'đang mở': 'open',
   'Không thấy thư mục': 'Folder is missing',
-  'Không đọc được s1post.yaml': "Can't read s1post.yaml",
-  'Chưa mở được vì file s1post.yaml bị hỏng. Hãy sửa file đó rồi mở lại.':
-    "It can't be opened because the s1post.yaml file is broken. Fix that file, then open it again.",
+  'Không đọc được {manifest}': "Can't read {manifest}",
+  'Chưa mở được vì file {manifest} bị hỏng. Hãy sửa file đó rồi mở lại.':
+    "It can't be opened because the {manifest} file is broken. Fix that file, then open it again.",
   'Repo này chưa có workspace nào': 'No workspace in this repository yet',
   'Đã lấy repo về {path}. App tạo workspace ngay trong đó nhé?':
     'Cloned to {path}. Create a workspace right there?',
@@ -388,15 +393,26 @@ export const en: Dictionary = {
   'Lưu trữ': 'Archive',
   'không thấy thư mục {path}': "the folder {path} doesn't exist",
   'Tạo workspace trong thư mục này?': 'Create a workspace in this folder?',
-  '{path} chưa phải là workspace. App sẽ thêm file s1post.yaml vào đó và không đụng tới file nào khác.':
-    '{path} is not a workspace yet. The app adds an s1post.yaml file there and touches nothing else.',
-  '{path} chưa phải là workspace. App sẽ tạo file s1post.yaml trong đó.':
-    '{path} is not a workspace yet. The app creates an s1post.yaml file there.',
+  '{path} chưa phải là workspace. App sẽ thêm file {manifest} vào đó và không đụng tới file nào khác.':
+    '{path} is not a workspace yet. The app adds an {manifest} file there and touches nothing else.',
+  '{path} chưa phải là workspace. App sẽ tạo file {manifest} trong đó.':
+    '{path} is not a workspace yet. The app creates an {manifest} file there.',
   'Chưa mở được workspace': "Couldn't open the workspace",
   'Đang mở {name}…': 'Opening {name}…',
+  'Đang khởi động…': 'Starting…',
+  'Lâu hơn thường lệ. Thư mục có thể nằm ở ổ mạng hay một ổ đang ngủ.':
+    'This is taking longer than usual. The folder may be on a network drive or a sleeping disk.',
+  'Lâu hơn thường lệ. Phần ruột của app chưa trả lời.':
+    'This is taking longer than usual. The app engine has not answered yet.',
+  'Mở workspace khác': 'Open another workspace',
+  'Tải lại': 'Reload',
+  'Thôi mở': 'Stop opening',
+  'Gửi thử ngay, chưa cần tạo gì': 'Try a request now, nothing to set up',
+  'Dạo một vòng': 'Take a tour',
   'Đã xóa workspace {name}': 'Deleted the workspace {name}',
   Chàm: 'Indigo',
-  'Cam đất': 'Terracotta',
+  'Xám đá': 'Slate',
+  'Mặc định': 'Default',
   'Vàng nâu': 'Ochre',
   '{name} (sẽ được tạo)': '{name} (will be created)',
   'Mở “{name}”': 'Open “{name}”',
@@ -424,4 +440,11 @@ export const en: Dictionary = {
   'Bật lại': 'Turn on again',
   'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
   'Với chữ đang chọn': 'Selected text',
+  'Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.':
+    'Not written to the file because a secret is still in plain text. Handle it in the notice in the editor, then save again.',
+  'Phần này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Đổi mức chặn ở trang Bí mật bị lộ':
+    'This holds a secret in plain text, and the workspace blocks writing those to files. Change the level on the Exposed secrets page',
+  'Khu nháp': 'Scratch space',
+  '{count} lần gửi': '{count} {count:send|sends}',
+  '{count} dataset': '{count} {count:dataset|datasets}',
 };

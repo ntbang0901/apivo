@@ -1,5 +1,7 @@
 //! Workspace: tạo, mở, cài đặt, và cây đang hiện trong sidebar.
 
+mod absorb;
+mod adopt;
 mod clone;
 mod entry;
 mod git;
@@ -7,10 +9,15 @@ mod known;
 mod look;
 mod place;
 mod removal;
+pub(crate) mod scratch;
 mod template;
 
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
+use s1post_core::APP_NAME;
 use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -19,6 +26,7 @@ use ts_rs::TS;
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
+    domain::mock,
     route::{Nothing, Route},
 };
 
@@ -44,6 +52,11 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("workspace.clone", clone::clone),
         Route::new("workspace.stopClone", clone::stop),
         Route::new("workspace.create", create),
+        Route::new("workspace.scratch", scratch::enter),
+        Route::new("workspace.scratchContents", scratch::contents),
+        Route::new("workspace.adopt", adopt::adopt),
+        Route::new("workspace.absorb", absorb::absorb),
+        Route::new("workspace.unabsorb", absorb::unabsorb),
         Route::new("workspace.open", open),
         Route::new("workspace.peek", peek),
         Route::new("workspace.close", close),
@@ -73,6 +86,8 @@ pub(crate) struct WorkspaceInfo {
     shared_look: Option<Look>,
     /// Màu chỉ dùng trên máy này, thắng màu chung.
     own_look: Option<Look>,
+    /// Khu nháp: giao diện tự đặt tên theo ngôn ngữ và mời chuyển sang một workspace thật.
+    scratch: bool,
 }
 
 impl WorkspaceInfo {
@@ -87,12 +102,15 @@ impl WorkspaceInfo {
             environment: environment.map(str::to_owned),
             shared_look: Look::shared(manifest),
             own_look: None,
+            scratch: false,
         }
     }
 
-    fn with_own_look(mut self, ctx: &Ctx) -> Result<Self, ApiError> {
+    /// Những gì chỉ máy này biết về workspace.
+    fn on_this_machine(mut self, ctx: &Ctx) -> Result<Self, ApiError> {
         let row = ctx.db().workspace(&self.id)?;
         self.own_look = row.and_then(|row| Look::read(row.look.as_ref()?));
+        self.scratch = scratch::holds(ctx, Path::new(&self.path));
         Ok(self)
     }
 }
@@ -128,7 +146,18 @@ struct OpenWorkspace {
 
 async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError> {
     let files = read(place::expand(&params.path)?).await?;
-    enter(&ctx, files)
+    let info = enter(&ctx, files)?;
+    let opened = Ctx {
+        space: ctx.app.space(&info.id),
+        app: ctx.app.clone(),
+        monitor: None,
+    };
+    // Dọn không được thì vẫn phải mở được workspace.
+    if let Err(error) = mock::forget_stale(&opened).await {
+        let note = format!("không gỡ được địa chỉ cũ của mock: {}", error.message);
+        ctx.app.diary().note(&note);
+    }
+    Ok(info)
 }
 
 /// Cây của một workspace khác, để chọn những gì muốn lấy từ đó.
@@ -145,7 +174,7 @@ async fn read(root: PathBuf) -> Result<Workspace, ApiError> {
         }
         let shown = root.display();
         Err(ApiError::not_found(if root.is_dir() {
-            format!("{shown} không phải là một workspace của s1post")
+            format!("{shown} không phải là một workspace của {APP_NAME}")
         } else {
             format!("không thấy thư mục {shown}")
         }))
@@ -162,7 +191,7 @@ async fn close(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
 async fn info(ctx: Ctx, _: Nothing) -> Result<WorkspaceInfo, ApiError> {
     let id = ctx.space()?.id.clone();
     let info = ctx.files(move |files| Ok(WorkspaceInfo::of(&id, files)));
-    info.await?.with_own_look(&ctx)
+    info.await?.on_this_machine(&ctx)
 }
 
 #[derive(Deserialize, TS)]
@@ -185,6 +214,9 @@ async fn update(ctx: Ctx, params: UpdateWorkspace) -> Result<WorkspaceInfo, ApiE
         Some(id) => id,
         None => ctx.space()?.id.clone(),
     };
+    if name.is_some() {
+        scratch::refuse(&ctx, &known::row(&ctx, &id)?.path)?;
+    }
     change_manifest(&ctx, &id, move |manifest| {
         if let Some(name) = name {
             manifest.name = name;
@@ -233,7 +265,7 @@ async fn change_manifest(
     ctx.db().rename_workspace(&row.id, &info.name)?;
     ctx.app.emit(Some(row.id), AppEvent::WorkspaceChanged);
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
-    info.with_own_look(ctx)
+    info.on_this_machine(ctx)
 }
 
 /// Một phần tử trong cây, chỉ gồm những gì sidebar cần hiện.
@@ -264,8 +296,36 @@ pub(crate) struct TreeNode {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub extends: Option<String>,
+    /// Chỉ có ở dataset: nguồn và view, để gợi ý và ô chọn khỏi phải hỏi thêm.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<DatasetPart>>", optional)]
+    pub parts: Vec<DatasetPart>,
+    /// Chỉ có ở mock.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub mock: Option<MockNode>,
     /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
     pub problem: Option<FileProblem>,
+}
+
+#[derive(Clone, Serialize, TS)]
+pub(crate) struct DatasetPart {
+    id: String,
+    name: String,
+    kind: PartOf,
+}
+
+#[derive(Clone, Copy, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum PartOf {
+    Source,
+    View,
+}
+
+#[derive(Clone, Serialize, TS)]
+pub(crate) struct MockNode {
+    collection: Option<String>,
+    port: u16,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -312,6 +372,8 @@ impl TreeNode {
             link: None,
             environments: vec![],
             extends: None,
+            parts: vec![],
+            mock: None,
             problem: entry.problem.as_ref().map(|problem| FileProblem {
                 message: problem.message.clone(),
                 line: problem.line,
@@ -325,6 +387,12 @@ impl TreeNode {
         }
         node.tags = entry.doc.tags().to_vec();
         match entry.doc.as_ref() {
+            Doc::Mock(doc) => {
+                node.mock = Some(MockNode {
+                    collection: doc.collection.clone(),
+                    port: doc.port,
+                });
+            }
             Doc::Collection(doc) => {
                 node.status = filled(&doc.status);
                 node.environments.clone_from(&doc.environments);
@@ -351,6 +419,23 @@ impl TreeNode {
                 node.color = filled(&doc.color);
                 node.extends.clone_from(&doc.extends);
             }
+            Doc::Dataset(doc) => {
+                let sources = doc
+                    .sources
+                    .iter()
+                    .map(|one| (&one.id, &one.name, PartOf::Source));
+                let views = doc
+                    .views
+                    .iter()
+                    .map(|one| (&one.id, &one.name, PartOf::View));
+                node.parts = (sources.chain(views))
+                    .map(|(id, name, kind)| DatasetPart {
+                        id: id.clone(),
+                        name: name.clone(),
+                        kind,
+                    })
+                    .collect();
+            }
         }
         node
     }
@@ -361,6 +446,10 @@ pub(crate) struct TreeView {
     /// ID theo thứ tự hiện trong sidebar.
     collections: Vec<String>,
     environments: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    datasets: Vec<String>,
+    mocks: Vec<String>,
     nodes: BTreeMap<String, TreeNode>,
 }
 
@@ -371,6 +460,8 @@ impl TreeView {
             .collections()
             .iter()
             .chain(files.environments())
+            .chain(files.datasets())
+            .chain(files.mocks())
             .cloned()
             .collect();
         waiting.push(GLOBALS.into());
@@ -382,6 +473,8 @@ impl TreeView {
         Ok(Self {
             collections: files.collections().to_vec(),
             environments: files.environments().to_vec(),
+            datasets: files.datasets().to_vec(),
+            mocks: files.mocks().to_vec(),
             nodes,
         })
     }

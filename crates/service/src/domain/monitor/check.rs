@@ -1,6 +1,6 @@
 //! Những thứ sẽ làm một monitor không chạy được hay chạy không như ý, nói trước khi nó chạy.
 
-use s1post_store::{Doc, MonitorDoc, Workspace};
+use s1post_store::{Doc, MonitorDoc, RunMock, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -18,8 +18,10 @@ pub(super) enum CheckKind {
     Gone,
     /// Môi trường đã chọn không còn.
     Environment,
-    /// Không đọc được file dữ liệu.
+    /// Không đọc được file dữ liệu, hay không lấy được dòng nào từ dataset.
     Data,
+    /// Mock trả lời thay không còn, hay không còn kịch bản đã chọn.
+    Mock,
     /// Câu hỏi lúc gửi không có giá trị điền sẵn.
     Question,
     /// Két không có mục được dùng.
@@ -44,7 +46,7 @@ pub(super) struct CheckProblem {
     pub text: String,
     /// Tên những thứ được nhắc tới trong `text`.
     pub names: Vec<String>,
-    /// ID phần tử cần mở ra để sửa.
+    /// ID phần tử cần mở ra để sửa. Thứ không còn nữa thì không có.
     pub item: Option<String>,
     /// Lượt chạy theo giờ sẽ không gửi gì.
     pub blocks: bool,
@@ -107,9 +109,15 @@ pub(super) async fn problems(
     monitor: &str,
     doc: &MonitorDoc,
 ) -> Result<Vec<CheckProblem>, ApiError> {
-    let (targets, environment) = (doc.targets.clone(), doc.run.environment.clone());
-    let (mut found, has_requests) = ctx
-        .files(move |files| Ok(in_files(files, &targets, environment.as_deref())))
+    let (targets, run) = (doc.targets.clone(), doc.run.clone());
+    let (mut found, has_requests, dataset) = ctx
+        .files(move |files| {
+            let (mut found, has_requests) = in_files(files, &targets, run.environment.as_deref());
+            found.extend(run.mocks.iter().filter_map(|one| mock_problem(files, one)));
+            let dataset = run.rows.map(|rows| rows.dataset);
+            let dataset = dataset.filter(|id| files.get(id).is_ok());
+            Ok((found, has_requests, dataset))
+        })
         .await?;
     if !has_requests {
         let why = "collection, folder hay request mà monitor chạy không còn nữa";
@@ -125,7 +133,15 @@ pub(super) async fn problems(
     let planned = match preview(ctx, StartRun::of_monitor(doc.targets.clone(), config)).await {
         Ok(planned) => planned,
         Err(error) => {
-            found.push(blocker(CheckKind::Gone, error.message));
+            // Còn request và không vướng gì ở trên, nên có hỏi dataset thì chính nó không trả lời.
+            let kind = match doc.run.rows {
+                Some(_) => CheckKind::Data,
+                None => CheckKind::Gone,
+            };
+            found.push(CheckProblem {
+                item: dataset,
+                ..blocker(kind, error.message)
+            });
             return Ok(found);
         }
     };
@@ -167,6 +183,29 @@ fn in_files(
         None => {}
     }
     (found, !config::requests_of(files, targets).is_empty())
+}
+
+fn mock_problem(files: &Workspace, wanted: &RunMock) -> Option<CheckProblem> {
+    let mock = files.get(&wanted.mock).ok();
+    let Some((Doc::Mock(doc), entry)) = mock.map(|entry| (entry.doc.as_ref(), entry)) else {
+        let why = "mock trả lời thay cho server thật không còn nữa";
+        return Some(blocker(CheckKind::Mock, why));
+    };
+    let scenario = wanted.scenario.trim();
+    let text = if let Some(problem) = &entry.problem {
+        problem.message.clone()
+    } else if wanted.url.trim().is_empty() {
+        format!("chưa ghi địa chỉ gốc mà mock \"{}\" trả lời thay", doc.name)
+    } else if !scenario.is_empty() && doc.scenarios.iter().all(|one| one.name != scenario) {
+        format!("mock \"{}\" không có kịch bản \"{scenario}\"", doc.name)
+    } else {
+        return None;
+    };
+    Some(CheckProblem {
+        names: vec![doc.name.clone()],
+        item: Some(entry.id.clone()),
+        ..blocker(CheckKind::Mock, text)
+    })
 }
 
 async fn data_problem(ctx: &Ctx, doc: &MonitorDoc) -> Result<Option<CheckProblem>, ApiError> {

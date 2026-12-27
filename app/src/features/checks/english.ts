@@ -30,8 +30,8 @@ export const english = {
   'đúng hoặc sai': 'boolean',
   mảng: 'array',
   'Bật dòng {number}': 'Turn on row {number}',
-  'Dòng này do bản s1post mới hơn ghi, bản này chỉ giữ nguyên nó: {what}':
-    'A newer s1post wrote this row; this version only keeps it as is: {what}',
+  'Dòng này do bản {app} mới hơn ghi, bản này chỉ giữ nguyên nó: {what}':
+    'A newer {app} wrote this row; this version only keeps it as is: {what}',
   'Việc khác với dòng {number}': 'More for row {number}',
   'Xóa dòng {number}': 'Delete row {number}',
   'Xem gì ở dòng {number}': 'What to check in row {number}',

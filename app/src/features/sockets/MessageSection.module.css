@@ -1,0 +1,40 @@
+.section {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(160px, 1fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.section > :first-child {
+  border-right: 1px solid var(--border);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.off {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+/* Khung hẹp thì khung soạn cần cả bề ngang, danh sách lên trên. */
+@container (max-width: 520px) {
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(160px, 1fr);
+    overflow: auto;
+  }
+
+  .section > :first-child {
+    /* Khung thấp thì cả mục cuộn, danh sách không bị ép mất. */
+    min-height: auto;
+    max-height: 112px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}

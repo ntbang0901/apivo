@@ -1,9 +1,10 @@
+import { LINK_SCHEME } from '@/brand/name';
 import { call } from '@/engine/client';
 import { platform } from '@/platform';
 import { openLink, parseLink } from './links';
 import { openPath, startAt } from './opening';
 
-const isLink = (given: string) => /^s1post:/i.test(given);
+const isLink = (given: string) => given.toLowerCase().startsWith(`${LINK_SCHEME}:`);
 
 /** Mỗi thứ mở xong rồi mới tới thứ sau, và tất cả đợi app mở xong. */
 let turn: Promise<unknown> = Promise.resolve();

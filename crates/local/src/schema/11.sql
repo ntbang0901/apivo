@@ -1,49 +1,40 @@
--- Lần chạy của monitor nằm riêng: danh sách lần chạy, việc dọn bớt và thùng rác không đụng tới chúng.
-ALTER TABLE run ADD COLUMN monitor TEXT;
-ALTER TABLE run ADD COLUMN "trigger" TEXT;
-ALTER TABLE run ADD COLUMN slot INTEGER;
-CREATE INDEX run_by_monitor ON run (workspace, monitor, id) WHERE monitor IS NOT NULL;
+-- Kết quả quét bí mật. Không cột nào giữ giá trị: chỉ mã băm có muối của máy này và bản đã che.
+CREATE TABLE scan_value (
+    -- Mã băm của giá trị. Giá trị quá ngắn dò ngược được từ mã băm, nên dùng chỗ nó đứng.
+    key TEXT PRIMARY KEY,
+    -- new, stored, revoked, accepted, ignored
+    status TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    rule TEXT NOT NULL,
+    label TEXT NOT NULL,
+    confidence TEXT NOT NULL,
+    masked TEXT NOT NULL,
+    -- Từng thấy trong lịch sử Git, nên gỡ khỏi file là chưa đủ.
+    committed INTEGER NOT NULL DEFAULT 0,
+    first_seen INTEGER NOT NULL,
+    last_seen INTEGER NOT NULL
+);
 
--- Những gì máy này biết về một monitor. Chạy gì và khi nào thì nằm trong file của workspace.
-CREATE TABLE monitor (
+CREATE TABLE scan_place (
     workspace TEXT NOT NULL,
-    monitor TEXT NOT NULL,
-    enabled INTEGER NOT NULL DEFAULT 0,
-    -- Lượt trước mốc này không tính, vì lúc đó monitor chưa bật hoặc còn mang lịch khác.
-    since INTEGER NOT NULL DEFAULT 0,
-    -- Mốc giờ cuối đã nhận. Hai tiến trình không cùng chạy một lượt vì chỉ một bên đẩy được nó lên.
-    handled INTEGER NOT NULL DEFAULT 0,
-    -- Lịch đang theo, để biết file đã đổi lịch.
-    schedule TEXT NOT NULL DEFAULT '',
-    failures INTEGER NOT NULL DEFAULT 0,
-    health TEXT NOT NULL DEFAULT 'unknown',
-    removed_at INTEGER,
-    -- Chữ và đường dẫn trong workspace của file đã xóa, để đưa về đúng chỗ.
-    removed TEXT,
-    removed_path TEXT,
-    PRIMARY KEY (workspace, monitor)
-) STRICT, WITHOUT ROWID;
+    value TEXT NOT NULL,
+    item TEXT NOT NULL,
+    pointer TEXT NOT NULL,
+    start INTEGER NOT NULL,
+    stop INTEGER NOT NULL,
+    -- Tên phần tử, đã che những gì giống bí mật.
+    name TEXT NOT NULL,
+    field TEXT NOT NULL,
+    -- Nằm trong danh sách bỏ qua của workspace.
+    ignored INTEGER NOT NULL,
+    PRIMARY KEY (workspace, item, pointer, start)
+);
+CREATE INDEX scan_place_by_value ON scan_place (value);
 
--- Một lượt, kể cả lượt không chạy được. Giữ lâu hơn chi tiết của lần chạy.
-CREATE TABLE monitor_point (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workspace TEXT NOT NULL,
-    monitor TEXT NOT NULL,
-    run INTEGER,
+-- Lần quét cả workspace gần nhất.
+CREATE TABLE scan_run (
+    workspace TEXT PRIMARY KEY,
     at INTEGER NOT NULL,
-    slot INTEGER,
-    "trigger" TEXT NOT NULL,
-    outcome TEXT NOT NULL,
-    note TEXT NOT NULL,
-    elapsed INTEGER NOT NULL,
-    requests INTEGER NOT NULL,
-    bad INTEGER NOT NULL,
-    tests INTEGER NOT NULL,
-    tests_failed INTEGER NOT NULL,
-    average INTEGER,
-    -- JSON `[[id, mã, mili giây, kết quả], …]`.
-    items TEXT NOT NULL
-) STRICT;
-CREATE INDEX monitor_point_by_time ON monitor_point (workspace, monitor, at);
--- Lượt mới nhất được hỏi theo id ở mỗi lần đồng hồ dậy và mỗi dòng của danh sách.
-CREATE INDEX monitor_point_by_id ON monitor_point (workspace, monitor, id);
+    items INTEGER NOT NULL,
+    places INTEGER NOT NULL
+);

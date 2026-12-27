@@ -92,7 +92,7 @@ class PostmanVariableScope extends PostmanProperty {
     // Biến có đó mà chưa có giá trị thì thành chuỗi rỗng; không có biến thì giữ nguyên `{{tên}}`.
     const find = (name) => {
       const { scope, variable } = this.locate(name) ?? {};
-      if (!variable) return undefined;
+      if (!variable) return this.named?.(name) ?? undefined;
       const value = scope.valueInRequest ? scope.valueInRequest(variable) : variable.get();
       return value === undefined ? '' : value;
     };

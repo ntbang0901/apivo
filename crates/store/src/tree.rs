@@ -119,8 +119,18 @@ impl Tree {
             Doc::Folder(doc) => {
                 login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
             }
+            Doc::Dataset(_) => false,
             Doc::WebSocket(doc) => {
                 login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
+            }
+            Doc::Mock(doc) => {
+                let pins = doc.scenarios.iter().flat_map(|scenario| &scenario.pins);
+                doc.collection.iter().chain(&doc.environment).any(is_stale)
+                    || doc
+                        .address
+                        .as_ref()
+                        .is_some_and(|at| is_stale(&at.environment))
+                    || pins.into_iter().any(|(request, _)| is_stale(request))
             }
         };
         if must_change {
@@ -147,7 +157,24 @@ impl Tree {
                     renew_login(doc.auth.as_mut());
                 }
                 Doc::Folder(doc) => renew_login(doc.auth.as_mut()),
+                Doc::Dataset(_) => {}
                 Doc::WebSocket(doc) => renew_login(doc.auth.as_mut()),
+                Doc::Mock(doc) => {
+                    doc.collection.iter_mut().for_each(renew);
+                    doc.environment.iter_mut().for_each(renew);
+                    doc.address
+                        .iter_mut()
+                        .for_each(|at| renew(&mut at.environment));
+                    for scenario in &mut doc.scenarios {
+                        scenario.pins = std::mem::take(&mut scenario.pins)
+                            .into_iter()
+                            .map(|(mut request, example)| {
+                                renew(&mut request);
+                                (request, example)
+                            })
+                            .collect();
+                    }
+                }
             }
         }
         for child in &mut self.children {
