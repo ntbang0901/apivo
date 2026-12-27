@@ -6,6 +6,7 @@ import { t } from '@/i18n';
 import type { Receiving } from '@/state/send';
 import { useSettings } from '@/state/settings';
 import { useWrap } from '../body/BodyBar';
+import { useCodeLook } from '../body/text/codeLook';
 import { reading, viewerExtensions } from '../body/text/viewer';
 import { useReread } from '../useReread';
 import styles from './LiveResponse.module.css';
@@ -31,6 +32,7 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
   const view = useRef<EditorView | null>(null);
   const read = useRef({ turn: 0, next: 0 });
   const follows = useRef(true);
+  const look = useCodeLook();
   const [wrap] = useWrap();
   const lineNumbers = useSettings((settings) => settings.editor.lineNumbers);
 
@@ -85,5 +87,5 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
     }
   });
 
-  return <div ref={box} className={styles.text} />;
+  return <div ref={box} className={styles.text} style={look} />;
 }

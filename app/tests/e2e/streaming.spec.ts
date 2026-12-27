@@ -89,6 +89,7 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await page.keyboard.press('Meta+Enter');
   const text = page.getByRole('textbox', { name: 'Body đang nhận' });
   await expect(text).toContainText('tin số 10', { timeout: 15_000 });
+  await expect(text).toHaveCSS('font-family', /mono/i);
   await stop.click();
   await expect(stopped).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Body của response' })).toContainText('tin số 10');
