@@ -35,7 +35,8 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
     const states = ['text-3', 'accent', 'ok', 'warn', 'error', 'info'];
     expect(weak(colors, states, ['bg', 'surface-3'], clear)).toEqual([]);
     expect(weak(colors, ['text'], ['selection', 'accent-soft'], clear)).toEqual([]);
-    expect(weak(colors, ['text-2'], ['accent-soft'], 4.5)).toEqual([]);
+    const softs = ['accent-soft', 'ok-soft', 'warn-soft', 'error-soft', 'info-soft'];
+    expect(weak(colors, ['text-2'], softs, 4.5)).toEqual([]);
     expect(weak(colors, syntax, ['selection'], 3)).toEqual([]);
   });
 
