@@ -45,3 +45,5 @@ CREATE TABLE monitor_point (
     items TEXT NOT NULL
 ) STRICT;
 CREATE INDEX monitor_point_by_time ON monitor_point (workspace, monitor, at);
+-- Lượt mới nhất được hỏi theo id ở mỗi lần đồng hồ dậy và mỗi dòng của danh sách.
+CREATE INDEX monitor_point_by_id ON monitor_point (workspace, monitor, id);
