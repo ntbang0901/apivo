@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { Api, Doc, Spot } from '../../src/engine/api';
-import { test as base, expect } from './app';
+import { test as base, expect, openSection } from './app';
 import { type Bridge, startBridge } from './bridge';
 import { type SyncServer, startSyncServer } from './syncServer';
 
@@ -60,8 +60,11 @@ async function openPanel(page: Page) {
   await expect(panel(page)).toBeVisible();
 }
 
-const showCollections = (page: Page) =>
-  page.getByRole('button', { name: 'Collections', exact: true }).click();
+/** Khung Đồng bộ là một tab của thanh bên, nên muốn thấy cây thì quay về tab Mục trước. */
+async function showCollections(page: Page) {
+  await page.getByRole('button', { name: 'Mục', exact: true }).click();
+  await openSection(page, 'Collections');
+}
 
 const request = (name: string, url: string): Doc =>
   ({ kind: 'request', name, method: 'GET', url }) as Doc;
