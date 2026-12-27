@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -71,6 +71,33 @@ describe('bảng tên và giá trị', () => {
     expect(names()).toEqual(['a']);
     await user.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
     expect(names()).toEqual(['a', 'b']);
+  });
+
+  it('bảng bị gỡ rồi dựng lại thì không còn nút hoàn tác, để chữ gõ sau không bị chép đè', async () => {
+    fakeEngine({ 'variables.dynamic': () => [] });
+    function Switching() {
+      const [value, setValue] = useState([blankField({ name: 'cũ' })]);
+      const [shown, setShown] = useState(true);
+      rows = value;
+      return (
+        <>
+          {shown && <FieldTable label="Params" rows={value} onChange={setValue} variables={[]} />}
+          <button type="button" onClick={() => setShown(!shown)}>
+            đổi mục
+          </button>
+          <ToastHost />
+        </>
+      );
+    }
+    render(<Switching />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Xóa cũ' }));
+    await screen.findByRole('button', { name: 'Hoàn tác' });
+    await user.click(screen.getByRole('button', { name: 'đổi mục' }));
+    await user.click(screen.getByRole('button', { name: 'đổi mục' }));
+    await user.type(cell('Tên, dòng 1'), 'mới');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Hoàn tác' })).toBeNull());
+    expect(names()).toEqual(['mới']);
   });
 
   it('dán a=1&b=2 vào ô tên trống thì thành hai dòng', async () => {
