@@ -120,10 +120,14 @@ export function focusStop(page: Page): Promise<{ who: string; isVisible: boolean
           return [ring, borderColor, boxShadow, backgroundColor].join();
         })
         .join('|');
+    // Đang đổi màu dở thì đọc ngay vẫn ra màu cũ.
+    const still = document.head.appendChild(document.createElement('style'));
+    still.textContent = '*{transition:none !important}';
     const focused = look();
     element.blur();
     const plain = look();
     element.focus();
+    still.remove();
     const name = element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 40);
     return {
       who: `${element.getAttribute('role') ?? element.tagName.toLowerCase()} "${name}"`,

@@ -33,8 +33,10 @@
   border-radius: var(--radius-sm);
 }
 
+/* Chữ mờ nhất không đủ rõ trên nền đang chọn, nên lên một bậc. */
 .item[data-checked] {
   background: var(--selected);
+  --text-3: var(--text-2);
 }
 
 .item[data-highlighted],
