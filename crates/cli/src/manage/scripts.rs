@@ -3,9 +3,10 @@
 
 use s1post_exchange::syntax_error;
 
-const PM: [&str; 16] = [
+const PM: [&str; 17] = [
     "info",
     "vault",
+    "datasets",
     "globals",
     "environment",
     "collectionVariables",

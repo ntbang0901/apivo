@@ -219,3 +219,25 @@ fn every_problem_that_can_be_fixed_is_fixed_in_one_go() {
     );
     assert!(fixed["fixed"].as_u64().unwrap() >= 36, "{fixed}");
 }
+
+#[test]
+fn every_member_the_engine_has_passes_and_so_does_a_top_level_await() {
+    let place = Place::with(json!({"/a": {"status": 200}}));
+    space::workspace(&place);
+    run(&place, &["collection", "create", "C"]).exits(0);
+    let url = place.server.url("/a");
+    let list = "const has = (at, one) => Object.getOwnPropertyNames(one).map((name) => `${at}.${name};`).join(' ');\nconsole.log('[' + has('pm', pm) + has('pm.execution', pm.execution) + ']');\nawait null;";
+    run(&place, &["request", "create", "C", "R", "--url", &url]).exits(0);
+    run(&place, &["request", "update", "R", "--script-before", list]).exits(0);
+    let shown = run(&place, &["run", "C"]).exits(0).out;
+    let members = shown.split_once('[').unwrap().1.split_once(']').unwrap().0;
+    assert!(members.contains("pm.sendRequest;"), "{shown}");
+    let script = format!("{members}\nawait pm.vault.get('a');");
+    run(
+        &place,
+        &["request", "update", "R", "--script-after", &script],
+    )
+    .exits(0);
+    let ran = run(&place, &["lint", "--scripts"]);
+    assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
+}
