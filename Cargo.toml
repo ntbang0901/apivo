@@ -33,6 +33,7 @@ s1post-service = { path = "crates/service" }
 s1post-socket = { path = "crates/socket" }
 s1post-spec = { path = "crates/spec" }
 s1post-store = { path = "crates/store" }
+s1post-sync = { path = "crates/sync" }
 s1post-testkit = { path = "crates/testkit" }
 s1post-webapi = { path = "crates/webapi" }
 s1post-wire = { path = "crates/wire" }
@@ -105,6 +106,10 @@ opt-level = 3
 
 # Đọc response vài chục MB không tối ưu mất nhiều giây, làm test giao diện chờ và số đo vô nghĩa.
 [profile.dev.package.s1post-inspect]
+opt-level = 3
+
+# Bài mô phỏng đồng bộ chạy hàng nghìn chuỗi.
+[profile.dev.package.s1post-sync]
 opt-level = 3
 
 # Không tối ưu thì tách khung của một luồng tin dày chậm hơn nhiều lần.

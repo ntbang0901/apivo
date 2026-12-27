@@ -1,0 +1,29 @@
+[package]
+name = "s1post-sync"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Luật đồng bộ một workspace với server, không tự gọi mạng hay mở file"
+
+[features]
+# Chỉ cho test: bỏ từng luật một để chắc là có bài thử canh nó.
+broken-rules = []
+
+[dependencies]
+s1post-store.workspace = true
+s1post-wire.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid = { version = "1", features = ["v4", "v5"] }
+
+[dev-dependencies]
+rusqlite = { workspace = true, features = ["serialize"] }
+s1post-sync = { path = ".", features = ["broken-rules"] }
+serde-saphyr.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
