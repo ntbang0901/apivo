@@ -6,7 +6,7 @@ use std::{
 };
 
 use s1post_grpc::Schema;
-use s1post_grpc_call::{GrpcCaller, Schemas, descriptor_set};
+use s1post_grpc_call::{GrpcCaller, Hint, Schemas, descriptor_set};
 use s1post_local::now;
 use s1post_runner::{
     ItemOutcome, Redactor,
@@ -19,7 +19,7 @@ use ts_rs::TS;
 
 use super::{
     Effective, GrpcCompose,
-    report::{answered, hinted, note},
+    report::{answered, hinted, note, suggesting},
     source,
     watch::Watch,
 };
@@ -127,7 +127,12 @@ pub(super) async fn call(ctx: Ctx, params: Params) -> Result<SendReport, ApiErro
     let at = now();
     let files = match compiled(&ctx, &effective).await? {
         Ok(files) => files,
-        Err(reason) => return Ok(not_sent(at, Failure::not_sent(&reason))),
+        Err(reason) => {
+            return Ok(SendReport {
+                grpc: Some(suggesting(Hint::Definition)),
+                ..not_sent(at, Failure::not_sent(&reason))
+            });
+        }
     };
     let runner = match space.runner(&ctx.app) {
         Ok(runner) => runner,

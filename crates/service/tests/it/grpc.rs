@@ -151,6 +151,13 @@ async fn refusals_of_the_server_are_told_in_one_sentence() {
         found["error"],
         "server không bật reflection. Chọn file .proto để có danh sách method"
     );
+    let report = call(&bench, echo(&server, "{}")).await;
+    let choose_files = json!({ "kind": "definition" });
+    assert_eq!(report["grpc"]["hint"], choose_files, "{report}");
+    let mut lost = echo(&server, "{}");
+    lost["doc"]["definition"] = json!({ "files": ["proto/khong-co.proto"] });
+    let report = call(&bench, lost).await;
+    assert_eq!(report["grpc"]["hint"], choose_files, "{report}");
     let plain = request(&format!("grpcs://{}", server.host()), "a.B/C", "{}");
     let found = definition(&bench, &plain, json!({ "ask": true })).await;
     assert_eq!(found["hint"], json!({ "kind": "usePlain" }), "{found}");
@@ -158,6 +165,22 @@ async fn refusals_of_the_server_are_told_in_one_sentence() {
     assert_eq!(
         report["grpc"]["hint"],
         json!({ "kind": "usePlain" }),
+        "{report}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_method_the_server_does_not_have_leads_to_the_definition() {
+    let server = GrpcServer::start();
+    let bench = Bench::new().await;
+    let report = call(
+        &bench,
+        request(&server.url(), "shop.v1.Orders/KhongCo", "{}"),
+    )
+    .await;
+    assert_eq!(
+        report["grpc"]["hint"],
+        json!({ "kind": "definition" }),
         "{report}"
     );
 }

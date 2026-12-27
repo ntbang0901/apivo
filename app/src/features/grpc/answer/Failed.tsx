@@ -28,9 +28,9 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
   const variable = useDefinitions((all) => all[id]?.view?.address.variable);
   const hint = report.grpc?.hint;
   // Scheme lấy từ biến thì viết thêm một cái nữa vào đây là hỏng địa chỉ.
-  const offered = hint && (hint.kind === 'serverName' || !variable) ? hint : null;
+  const breaksAddress = variable && (hint?.kind === 'useTls' || hint?.kind === 'usePlain');
   const steps = [
-    ...(offered ? [hintStep(id, offered)] : []),
+    ...(hint && !breaksAddress ? [hintStep(id, hint)] : []),
     ...offers.flatMap((fix) => fix.steps(id, report)),
     ...(error ? networkSteps(id, error) : []),
   ];
@@ -94,6 +94,9 @@ function networkSteps(id: string, { kind }: Failure): Step[] {
 }
 
 function hintStep(id: string, hint: GrpcHint): Step {
+  if (hint.kind === 'definition') {
+    return { label: t('Mở Định nghĩa'), run: () => showSection('grpc', id, 'definition') };
+  }
   if (hint.kind === 'serverName') {
     return {
       label: t('Kiểm theo tên {name}', { name: hint.name }),

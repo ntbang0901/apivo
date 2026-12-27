@@ -14,6 +14,7 @@ export const english: Dictionary = {
     '{reason}. The address comes from variable {name}, change it there.',
   '{reason}. Bấm để gọi không TLS.': '{reason}. Click to call without TLS.',
   '{reason}. Bấm để gọi qua TLS.': '{reason}. Click to call over TLS.',
+  'Mở Định nghĩa': 'Open Definition',
   'Chọn method': 'Choose a method',
   'Method gRPC: {method}': 'gRPC method: {method}',
   'Định nghĩa không có method này': 'The definition has no such method',

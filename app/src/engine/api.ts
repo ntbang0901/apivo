@@ -1150,7 +1150,7 @@ export type GrpcFinishParams = { send: string, };
 /**
  * Việc app gợi ý làm ngay khi lời gọi hỏng.
  */
-export type GrpcHint = { "kind": "useTls" } | { "kind": "usePlain" } | { "kind": "serverName", "name": string };
+export type GrpcHint = { "kind": "useTls" } | { "kind": "usePlain" } | { "kind": "definition" } | { "kind": "serverName", "name": string };
 
 export type GrpcMessage = { name: string, 
 /**

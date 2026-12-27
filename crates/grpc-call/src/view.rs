@@ -59,6 +59,8 @@ pub enum ClosedBy {
 pub enum Hint {
     UseTls,
     UsePlain,
+    /// Chọn hay sửa file định nghĩa.
+    Definition,
     /// Tên có ghi trong chứng chỉ của server.
     ServerName(String),
 }

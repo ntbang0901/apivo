@@ -1,6 +1,6 @@
 //! Kết quả của một lời gọi thành báo cáo cho khung response và một dòng console.
 
-use s1post_grpc_call::{ClosedBy, Hint, NEEDS_TLS, NOT_TLS, Outcome};
+use s1post_grpc_call::{ClosedBy, Hint, NEEDS_TLS, NO_METHOD, NO_REFLECTION, NOT_TLS, Outcome};
 use s1post_runner::{ItemOutcome, ItemReport, Redactor, call::Answer};
 use serde_json::{Value, json};
 
@@ -110,6 +110,8 @@ pub(super) fn hinted(report: &SendReport) -> Option<Outcome> {
         Hint::UsePlain
     } else if message == NEEDS_TLS {
         Hint::UseTls
+    } else if message == NO_REFLECTION || message.starts_with(NO_METHOD) {
+        Hint::Definition
     } else {
         let (_, names) = message.split_once("sai tên miền: chứng chỉ cấp cho ")?;
         let (names, _) = names.split_once(", không phải ")?;
@@ -117,11 +119,15 @@ pub(super) fn hinted(report: &SendReport) -> Option<Outcome> {
         let mut names = names.split(", ").filter(|name| !name.contains(['*', '…']));
         Hint::ServerName(names.next()?.to_owned())
     };
-    Some(Outcome {
+    Some(suggesting(hint))
+}
+
+pub(super) fn suggesting(hint: Hint) -> Outcome {
+    Outcome {
         hint: Some(hint),
         closed_by: ClosedBy::Network,
         ..Outcome::default()
-    })
+    }
 }
 
 #[cfg(test)]

@@ -13,9 +13,12 @@ use crate::wire::{self, ConnectError};
 /// Câu trả lời reflection lớn hơn thế này là server đang trả lời linh tinh.
 const MAX_ANSWER: u64 = 16 << 20;
 
+pub const NO_REFLECTION: &str =
+    "server không bật reflection. Chọn file .proto để có danh sách method";
+
 #[derive(Debug, thiserror::Error)]
 pub enum ReflectFailure {
-    #[error("server không bật reflection. Chọn file .proto để có danh sách method")]
+    #[error("{NO_REFLECTION}")]
     Off,
     #[error("server đòi đăng nhập mới cho xem danh sách method")]
     Denied,

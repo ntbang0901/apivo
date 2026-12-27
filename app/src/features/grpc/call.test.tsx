@@ -299,6 +299,33 @@ describe('gọi', () => {
     expect(screen.getByRole('button', { name: 'Gọi lại' })).toBeVisible();
   });
 
+  it('hỏng vì định nghĩa thì có nút mở mục Định nghĩa', async () => {
+    show({ url: '{{shop}}', method: 'shop.v1.Orders/Create' });
+    await screen.findByText('một-một');
+    await userEvent.click(button('Gọi'));
+    await act(async () =>
+      answer(
+        sendReport({
+          state: 'notSent',
+          response: null,
+          grpc: grpcResult({ hint: { kind: 'definition' } }),
+          error: {
+            kind: 'other',
+            code: '',
+            message: 'server không bật reflection',
+            hint: null,
+            barred: null,
+          },
+        }),
+      ),
+    );
+    await userEvent.click(button('Mở Định nghĩa'));
+    expect(screen.getByRole('tab', { name: 'Định nghĩa' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
   it('một-một đang chạy chỉ có nút Hủy', async () => {
     show({ method: 'shop.v1.Orders/Create' });
     await screen.findByText('một-một');

@@ -21,6 +21,8 @@ use crate::{
     wire::{self, ConnectError},
 };
 
+/// Đầu câu lỗi, theo sau là tên method.
+pub const NO_METHOD: &str = "định nghĩa không có method";
 const DEFAULT_MAX_MB: u32 = 64;
 
 pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError> {
@@ -42,7 +44,7 @@ pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError>
         let broken = schema.unusable().first();
         let why = broken.map_or_else(String::new, |problem| format!("; {}", problem.text));
         return Err(CallError::NotSent(format!(
-            "định nghĩa không có method {}{why}",
+            "{NO_METHOD} {}{why}",
             doc.method
         )));
     };
