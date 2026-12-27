@@ -21,8 +21,12 @@ Ví dụ:
 #[derive(Subcommand, Debug)]
 pub enum EnvCommand {
     /// Liệt kê environment
-    #[command(help_template = HELP, override_usage = "s1post env list")]
-    List,
+    #[command(help_template = HELP, override_usage = "s1post env list [TÙY CHỌN]")]
+    List {
+        /// Chỉ environment có tên chứa chữ này
+        #[arg(short, long, value_name = "CHỮ", help_heading = "Lọc")]
+        filter: Option<String>,
+    },
     /// Xem một environment, hoặc giá trị một biến của nó
     #[command(help_template = HELP, override_usage = "s1post env get <ENV> [BIẾN]")]
     Get {
@@ -57,6 +61,9 @@ pub enum EnvCommand {
         /// Môi trường thật, hỏi lại trước khi gửi request có thể đổi dữ liệu
         #[arg(long, help_heading = "Environment")]
         confirm_changes: bool,
+        /// Vẫn ghi vào file giá trị trông như bí mật, khi biết chắc nó không phải
+        #[arg(long, help_heading = "Environment")]
+        plain: bool,
     },
     /// Đặt giá trị biến, thêm biến nếu chưa có
     #[command(help_template = HELP, override_usage = "s1post env set <ENV> <BIẾN=GIÁ TRỊ>... [TÙY CHỌN]", after_help = SET_EXAMPLES)]
@@ -133,6 +140,9 @@ pub struct SetArgs {
     /// Bỏ giá trị riêng mà máy này đang giữ, để giá trị vừa ghi có tác dụng
     #[arg(long, help_heading = "Biến")]
     pub forget_local: bool,
+    /// Vẫn ghi vào file giá trị trông như bí mật, khi biết chắc nó không phải
+    #[arg(long, help_heading = "Biến", conflicts_with_all = ["secret", "vault"])]
+    pub plain: bool,
 }
 
 const SET_EXAMPLES: &str = "\

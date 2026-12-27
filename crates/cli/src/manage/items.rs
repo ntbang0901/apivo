@@ -21,12 +21,16 @@ use crate::{
     text::clean,
 };
 
+mod socket;
+
 const GROUPS: [Kind; 2] = [Kind::Collection, Kind::Folder];
+/// Những gì gửi được: request HTTP và mục WebSocket.
+const SENDABLE: [Kind; 2] = [Kind::Request, Kind::WebSocket];
 
 pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out) -> Result<u8> {
     let find = |space: &Space, key: &str| id(space, key, &[Kind::Collection], "collection");
     match command {
-        CollectionCommand::List => collections(space, out)?,
+        CollectionCommand::List { filter } => collections(space, out, filter.as_deref())?,
         CollectionCommand::Get { item } => group(space, out, &find(space, &item)?)?,
         CollectionCommand::Score { item, min_score } => {
             let id = find(space, &item)?;
@@ -57,7 +61,7 @@ pub async fn folder(command: FolderCommand, space: &mut Space, out: &Out) -> Res
     match command {
         FolderCommand::List { place } => {
             let within = within(space, place.as_deref())?;
-            list(space, out, &within, Kind::Folder, None)?;
+            list(space, out, &within, &[Kind::Folder], None)?;
         }
         FolderCommand::Get { item } => group(space, out, &find(space, &item)?)?,
         FolderCommand::Create {
@@ -86,11 +90,11 @@ pub async fn folder(command: FolderCommand, space: &mut Space, out: &Out) -> Res
 }
 
 pub async fn request(command: RequestCommand, space: &mut Space, out: &Out) -> Result<u8> {
-    let find = |space: &Space, key: &str| id(space, key, &[Kind::Request], "request");
+    let find = |space: &Space, key: &str| id(space, key, &SENDABLE, "request");
     match command {
         RequestCommand::List { place, method } => {
             let within = within(space, place.as_deref())?;
-            list(space, out, &within, Kind::Request, method.as_deref())?;
+            list(space, out, &within, &SENDABLE, method.as_deref())?;
         }
         RequestCommand::Get { item, show_secrets } => {
             get_request(space, out, &find(space, &item)?, show_secrets)?;
@@ -98,11 +102,12 @@ pub async fn request(command: RequestCommand, space: &mut Space, out: &Out) -> R
         RequestCommand::Create {
             place,
             name,
+            kind,
             change,
         } => {
             let parent = id(space, &place, &GROUPS, "collection hay folder")?;
-            let doc = new_request(&name, &change)?;
-            create(space, out, Doc::Request(Box::new(doc)), Some(parent))?;
+            let doc = socket::new_item(&name, kind, &change)?;
+            create(space, out, doc, Some(parent))?;
         }
         RequestCommand::Update { item, name, change } => {
             let id = find(space, &item)?;
@@ -118,20 +123,6 @@ pub async fn request(command: RequestCommand, space: &mut Space, out: &Out) -> R
 
 pub fn id(space: &Space, key: &str, kinds: &[Kind], what: &str) -> Result<String> {
     Ok(find::item(&space.files, key, kinds, what)?.id.clone())
-}
-
-fn new_request(name: &str, change: &RequestChange) -> Result<RequestDoc> {
-    let mut doc = RequestDoc {
-        name: find::normal(name),
-        method: "GET".to_owned(),
-        ..RequestDoc::default()
-    };
-    change::request(&mut doc, change, &mut Input::default())?;
-    let has_body = change.body.is_some() || !change.form.is_empty();
-    if has_body && change.method.is_none() {
-        doc.method = "POST".to_owned();
-    }
-    Ok(doc)
 }
 
 /// Phần tử còn đọc được, cùng bản đang có trên đĩa.
@@ -202,10 +193,11 @@ fn edit_request(
     let (mut doc, revision) = open(space, id)?;
     let before = doc.clone();
     rename(&mut doc, name);
-    let Doc::Request(request) = &mut doc else {
-        bail!("đây không phải request");
-    };
-    change::request(request, change, &mut Input::default())?;
+    match &mut doc {
+        Doc::Request(request) => change::request(request, change, &mut Input::default())?,
+        Doc::WebSocket(socket) => socket::change(socket, change)?,
+        _ => bail!("đây không phải request"),
+    }
     save(space, out, id, &before, doc, &revision)
 }
 
@@ -306,9 +298,11 @@ fn within(space: &Space, place: Option<&str>) -> Result<Vec<String>> {
     })
 }
 
+/// Mục WebSocket không có method, chữ `WS` đứng vào chỗ đó.
 fn method(doc: &Doc) -> Option<&str> {
     match doc {
         Doc::Request(doc) => Some(&doc.method),
+        Doc::WebSocket(_) => Some("WS"),
         _ => None,
     }
 }
@@ -317,7 +311,7 @@ fn list(
     space: &Space,
     out: &Out,
     within: &[String],
-    kind: Kind,
+    kinds: &[Kind],
     wanted: Option<&str>,
 ) -> Result<()> {
     let files = &space.files;
@@ -325,7 +319,10 @@ fn list(
     let mut rows = vec![];
     for top in within {
         let top = files.get(top)?;
-        for entry in below(files, top).into_iter().filter(|one| one.kind == kind) {
+        for entry in below(files, top)
+            .into_iter()
+            .filter(|one| kinds.contains(&one.kind))
+        {
             if wanted.is_some_and(|wanted| {
                 !method(&entry.doc).is_some_and(|own| own.eq_ignore_ascii_case(wanted))
             }) {
@@ -333,11 +330,11 @@ fn list(
             }
             let mut json = find::view(files, entry);
             let address = find::address(files, &entry.id);
-            if let Doc::Request(doc) = entry.doc.as_ref() {
-                let url = view::mask(false).url(&doc.url);
-                json["method"] = json!(doc.method);
+            if let (Some(method), Some(common)) = (method(&entry.doc), entry.doc.common()) {
+                let url = view::mask(false).url(common.url);
+                json["method"] = json!(method);
                 json["url"] = json!(url);
-                rows.push(vec![doc.method.clone(), address, url]);
+                rows.push(vec![method.to_owned(), address, url]);
             } else {
                 rows.push(vec![address]);
             }
@@ -351,17 +348,20 @@ fn list(
     out.emit(&Value::from(all), || table(&rows))
 }
 
-fn collections(space: &Space, out: &Out) -> Result<()> {
+fn collections(space: &Space, out: &Out, filter: Option<&str>) -> Result<()> {
     let files = &space.files;
+    let wanted = filter.map(find::folded);
     let mut all = vec![];
     let mut rows = vec![["TÊN", "REQUEST", "THƯ MỤC"].map(str::to_owned).to_vec()];
     for id in files.collections() {
         let entry = files.get(id)?;
+        if let Some(wanted) = &wanted
+            && !find::folded(entry.doc.name()).contains(wanted)
+        {
+            continue;
+        }
         let inside = below(files, entry);
-        let requests = inside
-            .iter()
-            .filter(|one| one.kind == Kind::Request)
-            .count();
+        let requests = inside.iter().filter(|one| one.kind.is_item()).count();
         let mut json = find::view(files, entry);
         json["requests"] = json!(requests);
         all.push(json);
@@ -374,7 +374,10 @@ fn collections(space: &Space, out: &Out) -> Result<()> {
         ]);
     }
     if all.is_empty() && !out.json {
-        out.note("Chưa có collection nào. Tạo bằng: s1post collection create <TÊN>");
+        out.note(match filter {
+            Some(_) => "Không có collection nào khớp",
+            None => "Chưa có collection nào. Tạo bằng: s1post collection create <TÊN>",
+        });
         return Ok(());
     }
     out.emit(&Value::from(all), || table(&rows))
@@ -457,10 +460,12 @@ fn group(space: &Space, out: &Out, id: &str) -> Result<()> {
 
 fn get_request(space: &Space, out: &Out, id: &str, show: bool) -> Result<()> {
     let entry = space.files.get(id)?;
-    let (Doc::Request(doc), _) = open(space, id)? else {
-        bail!("đây không phải request");
-    };
     let mask = view::mask(show);
+    let doc = match open(space, id)?.0 {
+        Doc::Request(doc) => doc,
+        Doc::WebSocket(doc) => return socket::get(space, out, entry, &doc, &mask),
+        _ => bail!("đây không phải request"),
+    };
     let mut all = find::view(&space.files, entry);
     if let Value::Object(all) = &mut all {
         all.extend(view::request(&mask, &doc));

@@ -231,3 +231,31 @@ fn globals_work_like_an_environment() {
     let all = run(&place, &["globals", "get", "--json"]).exits(0).json();
     assert_eq!(all["variables"][0]["enabled"], false);
 }
+
+#[test]
+fn a_value_that_looks_secret_is_written_only_when_told_to() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    space::environment(&mut files, "Prod", vec![]);
+    let value = secret();
+    for args in [
+        vec!["env", "set", "Prod"],
+        vec!["globals", "set"],
+        vec!["env", "create", "Khác"],
+    ] {
+        let pair = format!("api_key={value}");
+        let mut all = args.clone();
+        all.push(&pair);
+        let refused = run(&place, &all).exits(2);
+        assert!(refused.err.contains("--secret"), "{}", refused.err);
+        assert!(refused.err.contains("--plain"), "{}", refused.err);
+        assert!(!refused.err.contains(&value), "{}", refused.err);
+        assert!(!space::everything(&place).contains(&value));
+    }
+    run(
+        &place,
+        &["env", "set", "Prod", &format!("api_key={value}"), "--plain"],
+    )
+    .exits(0);
+    assert!(space::everything(&place).contains(&value));
+}

@@ -25,7 +25,7 @@ const HIDDEN: &str = "••••";
 
 pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8> {
     match command {
-        EnvCommand::List => list(space, out)?,
+        EnvCommand::List { filter } => list(space, out, filter.as_deref())?,
         EnvCommand::Get { env, name } => {
             let id = environment(space, &env)?;
             get(space, out, &id, name.as_deref())?;
@@ -38,6 +38,7 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
             color,
             careful,
             confirm_changes,
+            plain,
         } => {
             let extends = match extends {
                 Some(key) => Some(environment(space, &key)?),
@@ -52,7 +53,7 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
                 extends,
                 ..EnvironmentDoc::default()
             };
-            create(space, out, &mut doc, &values)?;
+            create(space, out, &mut doc, &values, plain)?;
         }
         EnvCommand::Set { env, change } => {
             let id = environment(space, &env)?;
@@ -110,7 +111,8 @@ fn save(space: &mut Space, id: &str, doc: EnvironmentDoc, revision: &str) -> Res
     Ok(())
 }
 
-fn list(space: &Space, out: &Out) -> Result<()> {
+fn list(space: &Space, out: &Out, filter: Option<&str>) -> Result<()> {
+    let wanted = filter.map(find::folded);
     let mut all = vec![];
     let mut rows = vec![["TÊN", "BIẾN", "FILE"].map(str::to_owned).to_vec()];
     for id in space.files.environments() {
@@ -118,6 +120,11 @@ fn list(space: &Space, out: &Out) -> Result<()> {
         let Doc::Environment(doc) = entry.doc.as_ref() else {
             continue;
         };
+        if let Some(wanted) = &wanted
+            && !find::folded(&doc.name).contains(wanted)
+        {
+            continue;
+        }
         let file = find::relative(&space.files, &entry.path);
         all.push(json!({
             "id": entry.id,
@@ -133,7 +140,10 @@ fn list(space: &Space, out: &Out) -> Result<()> {
         ]);
     }
     if all.is_empty() && !out.json {
-        out.note("Chưa có environment nào. Tạo bằng: s1post env create <TÊN>");
+        out.note(match filter {
+            Some(_) => "Không có environment nào khớp",
+            None => "Chưa có environment nào. Tạo bằng: s1post env create <TÊN>",
+        });
         return Ok(());
     }
     out.emit(&Value::from(all), || table(&rows))
@@ -308,12 +318,15 @@ fn is_vault_pointer(value: &str) -> bool {
     VariableDoc::new("", value).vault_item().is_some()
 }
 
-fn warn_if_secret(out: &Out, name: &str, value: &str) {
-    if !value.is_empty() && !is_vault_pointer(value) && looks_secret(name, value) {
-        out.note(&format!(
-            "Lưu ý: {name} trông như bí mật mà file của workspace được commit lên Git. Dùng --secret để cất vào kho của máy"
-        ));
+/// File của workspace được commit lên Git, nên thứ trông như bí mật chỉ vào đó khi được bảo.
+fn check_plain(name: &str, value: &str, plain: bool) -> Result<()> {
+    if plain || value.is_empty() || is_vault_pointer(value) || !looks_secret(name, value) {
+        return Ok(());
     }
+    Err(Fail::refused(format!(
+        "{name} trông như bí mật nên chưa ghi gì. Đặt bằng s1post env set <ENV> {name} --secret (giá trị đưa qua stdin), hoặc thêm --plain nếu nó không phải bí mật"
+    ))
+    .into())
 }
 
 /// Biến được dùng khi có nhiều biến cùng tên: biến đang bật đứng sau cùng.
@@ -324,7 +337,13 @@ fn current(variables: &[VariableDoc], name: &str) -> Option<usize> {
         .map(|(at, _)| at)
 }
 
-fn create(space: &mut Space, out: &Out, doc: &mut EnvironmentDoc, values: &[String]) -> Result<()> {
+fn create(
+    space: &mut Space,
+    out: &Out,
+    doc: &mut EnvironmentDoc,
+    values: &[String],
+    plain: bool,
+) -> Result<()> {
     if doc.name.is_empty() {
         bail!("tên environment không được để trống");
     }
@@ -339,7 +358,7 @@ fn create(space: &mut Space, out: &Out, doc: &mut EnvironmentDoc, values: &[Stri
     }
     for text in values {
         let (name, value) = pair(text)?;
-        warn_if_secret(out, &name, &value);
+        check_plain(&name, &value, plain)?;
         doc.variables.push(VariableDoc::new(name, value));
     }
     let place = Place {
@@ -397,6 +416,7 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
                 ))
                 .into());
             }
+            check_plain(&name, &value, change.plain)?;
             wanted.push((name, Some(value)));
         }
     }
@@ -431,7 +451,6 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
             variable.secret = true;
             variable.value = Some(pointer.clone().into());
         } else if let Some(value) = value {
-            warn_if_secret(out, name, value);
             // Giữ nguyên số và true, false khi chữ gõ vào không đổi gì.
             if variable.value.as_ref().map(value_to_text).as_ref() != Some(value) {
                 variable.value = Some(value.clone().into());

@@ -1,6 +1,7 @@
 //! `s1post example`: ví dụ request và response đã lưu.
 
 use anyhow::{Result, bail};
+use s1post_runner::reason_phrase;
 use s1post_store::{Doc, ExampleDoc, ExampleRequest, ExampleResponse, Kind, RequestDoc, new_id};
 use serde_json::{Value, json};
 
@@ -178,12 +179,16 @@ fn get(space: &Space, out: &Out, key: &str, show: bool) -> Result<()> {
         },
     });
     out.emit(&all, || {
+        let reason = match response.reason.as_str() {
+            "" => reason_phrase(response.status),
+            written => written,
+        };
         let mut text = format!(
             "{}/{}\n{} {}\n",
             clean(&find::address(&space.files, &id)),
             clean(&example.name),
             response.status,
-            clean(&response.reason)
+            clean(reason)
         );
         for header in response.headers.iter().filter(|one| one.enabled) {
             let value = header.value.as_deref().unwrap_or_default();
@@ -197,10 +202,28 @@ fn get(space: &Space, out: &Out, key: &str, show: bool) -> Result<()> {
     })
 }
 
+/// Request như đang lưu, để ví dụ còn nói được response này trả cho cái gì.
+fn snapshot(doc: &RequestDoc) -> ExampleRequest {
+    ExampleRequest {
+        method: doc.method.clone(),
+        url: doc.url.clone(),
+        params: doc.params.clone(),
+        path_params: doc.path_params.clone(),
+        headers: doc.headers.clone(),
+        body: doc.body.clone(),
+    }
+}
+
 fn apply(example: &mut ExampleDoc, change: &ExampleChange) -> Result<()> {
     if let Some(status) = change.status {
         example.response.status = status;
         example.response.reason = String::new();
+    }
+    if let Some(reason) = &change.status_text {
+        example.response.reason = reason.trim().to_owned();
+    }
+    if change.clear_request {
+        example.request = None;
     }
     for text in &change.header {
         let (name, value) = header(text)?;
@@ -239,14 +262,7 @@ fn create(
     let mut example = ExampleDoc {
         id: new_id(),
         name,
-        request: Some(ExampleRequest {
-            method: doc.method.clone(),
-            url: doc.url.clone(),
-            params: doc.params.clone(),
-            path_params: doc.path_params.clone(),
-            headers: doc.headers.clone(),
-            body: doc.body.clone(),
-        }),
+        request: Some(snapshot(&doc)),
         response: ExampleResponse {
             status: 200,
             ..ExampleResponse::default()
@@ -275,6 +291,9 @@ fn update(
     let before = doc.examples[at].clone();
     if let Some(name) = name {
         doc.examples[at].name = find::normal(&name);
+    }
+    if change.copy_request {
+        doc.examples[at].request = Some(snapshot(&doc));
     }
     apply(&mut doc.examples[at], change)?;
     let changed = before != doc.examples[at];

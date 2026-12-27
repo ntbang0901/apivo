@@ -315,3 +315,113 @@ fn examples_are_added_read_edited_and_removed() {
     run(&place, &["example", "delete", &key, "--yes"]).exits(0);
     assert_eq!(ok(&place, &["example", "list", SEE]), json!([]));
 }
+
+#[test]
+fn a_websocket_is_created_read_changed_and_listed_as_one() {
+    let place = Place::new();
+    shop(&place);
+    let made = ok(
+        &place,
+        &[
+            "request",
+            "create",
+            "Đơn hàng",
+            "Nghe đơn",
+            "--type",
+            "websocket",
+            "--url",
+            "wss://x.test/don?kenh=1",
+        ],
+    );
+    assert_eq!(made["kind"], "websocket");
+    let tree = run(&place, &["collection", "get", "Cửa hàng 🛒"]).exits(0);
+    assert!(tree.out.contains("WS Nghe đơn"), "{}", tree.out);
+    let listed = ok(&place, &["request", "list"]);
+    assert_eq!(listed[1]["method"], "WS");
+    assert_eq!(ok(&place, &["collection", "list"])[0]["requests"], 2);
+
+    ok(
+        &place,
+        &["request", "update", "Nghe đơn", "-H", "X-Kênh: web"],
+    );
+    let read = ok(&place, &["request", "get", "Nghe đơn"]);
+    assert_eq!(read["url"], "wss://x.test/don");
+    assert_eq!(read["headers"][0]["name"], "X-Kênh");
+    let body = run(&place, &["request", "update", "Nghe đơn", "-d", "x"]).exits(2);
+    assert!(body.err.contains("WebSocket"), "{}", body.err);
+    run(&place, &["request", "delete", "Nghe đơn", "--yes"]).exits(0);
+    assert_eq!(
+        ok(&place, &["request", "list"]).as_array().unwrap().len(),
+        1
+    );
+}
+
+#[test]
+fn a_method_that_cannot_be_sent_is_refused_and_params_can_be_cleared() {
+    let place = Place::new();
+    shop(&place);
+    let wrong = run(&place, &["request", "update", "Xem đơn", "-X", "GE T"]).exits(2);
+    assert!(wrong.err.contains("method"), "{}", wrong.err);
+    ok(&place, &["request", "update", "Xem đơn", "-X", "{{cach}}"]);
+    ok(
+        &place,
+        &[
+            "request",
+            "update",
+            "Xem đơn",
+            "--clear-params",
+            "--rename",
+            "Đọc đơn",
+        ],
+    );
+    let read = ok(&place, &["request", "get", "Đọc đơn"]);
+    assert_eq!(read["params"], json!([]));
+}
+
+#[test]
+fn an_example_says_its_status_and_can_take_the_request_again() {
+    let place = Place::new();
+    shop(&place);
+    ok(&place, &["example", "create", "Xem đơn", "Được"]);
+    let shown = run(&place, &["example", "get", "Xem đơn/Được"]).exits(0);
+    assert!(shown.out.contains("200 OK"), "{}", shown.out);
+    ok(
+        &place,
+        &[
+            "example",
+            "update",
+            "Xem đơn/Được",
+            "--status",
+            "202",
+            "--status-text",
+            "Đã nhận",
+            "--clear-request",
+        ],
+    );
+    let read = ok(&place, &["example", "get", "Xem đơn/Được"]);
+    assert_eq!(read["response"]["reason"], "Đã nhận");
+    assert_eq!(read["request"], Value::Null);
+    ok(&place, &["request", "update", "Xem đơn", "-X", "PUT"]);
+    ok(
+        &place,
+        &["example", "update", "Xem đơn/Được", "--copy-request"],
+    );
+    let read = ok(&place, &["example", "get", "Xem đơn/Được"]);
+    assert_eq!(read["request"]["method"], "PUT");
+}
+
+#[test]
+fn lists_can_be_narrowed_by_name() {
+    let place = Place::new();
+    shop(&place);
+    run(&place, &["collection", "create", "Kho"]).exits(0);
+    run(&place, &["env", "create", "Thử"]).exits(0);
+    run(&place, &["env", "create", "Thật"]).exits(0);
+    let found = ok(&place, &["collection", "list", "--filter", "cua hang"]);
+    assert_eq!(found, json!([]));
+    let found = ok(&place, &["collection", "list", "-f", "cửa hàng"]);
+    assert_eq!(found[0]["name"], "Cửa hàng 🛒");
+    assert_eq!(found.as_array().unwrap().len(), 1);
+    let found = ok(&place, &["env", "list", "--filter", "thử"]);
+    assert_eq!(found.as_array().unwrap().len(), 1);
+}

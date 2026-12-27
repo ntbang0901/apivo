@@ -46,8 +46,12 @@ Ví dụ:
 #[derive(Subcommand, Debug)]
 pub enum CollectionCommand {
     /// Liệt kê collection
-    #[command(help_template = HELP, override_usage = "s1post collection list")]
-    List,
+    #[command(help_template = HELP, override_usage = "s1post collection list [TÙY CHỌN]")]
+    List {
+        /// Chỉ collection có tên chứa chữ này
+        #[arg(short, long, value_name = "CHỮ", help_heading = "Lọc")]
+        filter: Option<String>,
+    },
     /// Xem một collection và mọi thứ bên trong
     #[command(help_template = HELP, override_usage = "s1post collection get <COLLECTION>")]
     Get {
@@ -175,6 +179,14 @@ pub enum RequestCommand {
         /// Tên phần tử mới
         #[arg(value_name = "TÊN", help_heading = "Đối số")]
         name: String,
+        /// Loại mục: http (mặc định), graphql, websocket
+        #[arg(
+            long = "type",
+            value_name = "LOẠI",
+            help_heading = "Gửi gì",
+            hide_possible_values = true
+        )]
+        kind: Option<ItemType>,
         #[command(flatten)]
         change: Box<RequestChange>,
     },
@@ -185,7 +197,12 @@ pub enum RequestCommand {
         #[arg(value_name = "REQUEST", help_heading = "Đối số")]
         item: String,
         /// Tên mới
-        #[arg(long, value_name = "TÊN", help_heading = "Nội dung")]
+        #[arg(
+            long,
+            visible_alias = "rename",
+            value_name = "TÊN",
+            help_heading = "Nội dung"
+        )]
         name: Option<String>,
         #[command(flatten)]
         change: Box<RequestChange>,
@@ -253,6 +270,9 @@ pub struct RequestChange {
     /// Bỏ query param. Dùng được nhiều lần
     #[arg(long, value_name = "TÊN", help_heading = "Gửi gì")]
     pub remove_param: Vec<String>,
+    /// Bỏ mọi query param đang có
+    #[arg(long, help_heading = "Gửi gì", conflicts_with_all = ["param", "remove_param"])]
+    pub clear_params: bool,
     /// Giá trị cho đoạn :tên trong URL. Dùng được nhiều lần
     #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Gửi gì")]
     pub path_param: Vec<String>,
@@ -279,6 +299,13 @@ pub struct RequestChange {
     pub form: Vec<String>,
     #[command(flatten)]
     pub shared: SharedChange,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum ItemType {
+    Http,
+    Graphql,
+    Websocket,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
@@ -358,4 +385,13 @@ pub struct ExampleChange {
     /// Body của response. @file đọc từ file, - đọc từ stdin
     #[arg(short = 'd', long, value_name = "BODY", help_heading = "Ví dụ")]
     pub body: Option<String>,
+    /// Chữ đi cùng mã trạng thái. Bỏ trống là chữ chuẩn của mã đó
+    #[arg(long, value_name = "CHỮ", help_heading = "Ví dụ")]
+    pub status_text: Option<String>,
+    /// Chép request đang có vào ví dụ, thay phần request đã lưu
+    #[arg(long, help_heading = "Ví dụ", conflicts_with = "clear_request")]
+    pub copy_request: bool,
+    /// Bỏ phần request của ví dụ
+    #[arg(long, help_heading = "Ví dụ")]
+    pub clear_request: bool,
 }

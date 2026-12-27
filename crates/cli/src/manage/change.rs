@@ -161,7 +161,10 @@ pub fn request(doc: &mut RequestDoc, change: &RequestChange, input: &mut Input) 
         }
     }
     if let Some(method) = &change.method {
-        doc.method = method.trim().to_ascii_uppercase();
+        doc.method = method_of(method)?;
+    }
+    if change.clear_params {
+        doc.params.clear();
     }
     for name in &change.remove_header {
         remove_field(&mut doc.headers, name, true, "header")?;
@@ -192,6 +195,22 @@ pub fn request(doc: &mut RequestDoc, change: &RequestChange, input: &mut Input) 
         scripts: &mut doc.scripts,
     };
     shared(shared_doc, &change.shared, input)
+}
+
+/// Method là một từ theo HTTP, hoặc `{{biến}}` sẽ thành một từ như thế lúc gửi.
+fn method_of(typed: &str) -> Result<String> {
+    let typed = typed.trim();
+    if typed.contains("{{") {
+        return Ok(typed.to_owned());
+    }
+    let token = |c: char| c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~".contains(c);
+    if typed.is_empty() || !typed.chars().all(token) {
+        return Err(Fail::usage(format!(
+            "method \"{typed}\" không gửi được: chỉ gồm chữ, số và không có khoảng trắng"
+        ))
+        .into());
+    }
+    Ok(typed.to_ascii_uppercase())
 }
 
 fn kind_of(typed: BodyType) -> BodyKind {
