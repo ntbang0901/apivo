@@ -21,7 +21,7 @@ export function TitleBar() {
   return (
     <header
       className={styles.bar}
-      data-tauri-drag-region
+      data-tauri-drag-region="deep"
       data-traffic-lights={platform.hasTrafficLights || undefined}
     >
       <div className={styles.place}>
