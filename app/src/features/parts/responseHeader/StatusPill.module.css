@@ -13,7 +13,7 @@
   white-space: pre;
 }
 
-.pill:hover,
+button.pill:hover,
 .pill[data-popup-open] {
   box-shadow: inset 0 0 0 1px currentcolor;
 }

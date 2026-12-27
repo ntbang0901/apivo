@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { formatNumber, sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
+import { pillClass } from '../parts/responseHeader/StatusPill';
 import { meaningOf } from './codes';
 import { disconnect, retry } from './live';
 import { showSetting } from './SettingsSection';
@@ -13,7 +14,10 @@ export function Status({ id, live }: { id: string; live: Live }) {
   const { view } = live;
   return (
     <div className={styles.status} data-state={view.state} role="status">
-      <span className={clsx(styles.dot, styles[view.state])} aria-hidden />
+      {/* Đã nối thì viên chữ xanh đã nói. */}
+      {view.state !== 'open' && (
+        <span className={clsx(styles.dot, styles[view.state])} aria-hidden />
+      )}
       {view.state === 'connecting' && <span>{t('Đang nối…')}</span>}
       {view.state === 'open' && <Connected live={live} />}
       {view.state === 'waiting' && <Waiting id={id} live={live} />}
@@ -44,7 +48,9 @@ function Connected({ live: { view, isClosing } }: { live: Live }) {
   const now = useNow();
   return (
     <>
-      <b>{isClosing ? t('Đang ngắt…') : t('Đã nối')}</b>
+      <b className={pillClass(isClosing ? 'plain' : 'ok')}>
+        {isClosing ? t('Đang ngắt…') : t('Đã nối')}
+      </b>
       {/* Đồng hồ đổi từng giây thì không đọc lại cho người dùng trình đọc màn hình. */}
       <span className={styles.quiet} aria-hidden>
         {duration(now - (view.since ?? now))}

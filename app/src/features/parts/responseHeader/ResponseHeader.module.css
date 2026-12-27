@@ -13,6 +13,20 @@
   flex: none;
 }
 
+.wraps {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 34px;
+  padding-block: 2px;
+  white-space: normal;
+}
+
+.wraps .end {
+  flex: 1 1 200px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .row :global([data-gone]) {
   display: none;
 }
@@ -83,6 +97,10 @@
   height: 6px;
   border-radius: 50%;
   background: var(--ok-dot);
+}
+
+.dot.failing {
+  background: var(--error);
 }
 
 .divider {

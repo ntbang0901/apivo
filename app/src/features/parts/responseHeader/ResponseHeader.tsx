@@ -20,10 +20,13 @@ interface Props {
   tools?: ReactNode;
   /** Trạng thái và công cụ ở đầu bên kia của hàng. */
   children?: ReactNode;
+  /** Trạng thái là cả câu kèm nút, nên được xuống hàng thay vì bị bớt. */
+  wraps?: boolean;
 }
 
 /** Hàng đầu của khung trả lời: tên các mục bên trái, kết quả lần gửi bên phải. */
-export function ResponseHeader({ id, label, sections, current, onChange, tools, children }: Props) {
+export function ResponseHeader(props: Props) {
+  const { id, label, sections, current, onChange, tools, children, wraps } = props;
   const states = useSectionStates(id, sections);
   const row = useRef<HTMLDivElement>(null);
   useFitRow(row);
@@ -36,7 +39,7 @@ export function ResponseHeader({ id, label, sections, current, onChange, tools, 
   const opened = sections.find((section) => section.id === current)?.under ?? current;
   const open = shown.find((section) => section.id === opened);
   return (
-    <div ref={row} className={styles.row} data-response-row="head">
+    <div ref={row} className={clsx(styles.row, wraps && styles.wraps)} data-response-row="head">
       <Tabs.Root value={opened} onValueChange={(next) => onChange(String(next))}>
         <Tabs.List className={styles.tabs} aria-label={label} activateOnFocus>
           {shown.map((section) => (
@@ -98,7 +101,7 @@ interface MarkProps {
 }
 
 function Mark({ mark, isFailing }: MarkProps) {
-  if (mark === true) return <span className={styles.dot} />;
+  if (mark === true) return <span className={clsx(styles.dot, isFailing && styles.failing)} />;
   if (!mark) return null;
   return <span className={clsx(styles.count, isFailing && styles.failing)}>{mark}</span>;
 }

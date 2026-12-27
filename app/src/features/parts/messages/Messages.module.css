@@ -40,7 +40,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
+  padding: 4px 8px 4px 10px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -124,16 +124,20 @@
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .row.chosen {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
-/* Chữ mờ trên nền của dòng đang chọn thì không đủ tương phản. */
-.row.chosen .time,
-.row.chosen .size {
+.row.chosen:hover {
+  background: var(--selected-hover);
+}
+
+/* Chữ mờ trên nền của dòng đang trỏ hay đang chọn thì không đủ tương phản. */
+.row:is(:hover, .chosen) .time,
+.row:is(:hover, .chosen) .size {
   color: var(--text-2);
 }
 
