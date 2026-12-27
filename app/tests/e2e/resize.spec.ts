@@ -45,20 +45,34 @@ async function open(
   return page;
 }
 
-/** Mở lần lượt từng mục của request, soát sau mỗi lần. */
+/**
+ * Mở lần lượt từng mục của request, soát sau mỗi lần. Chạy cả vòng ngay trong trang, vì đi về từng
+ * bước thì cả bộ mất nhiều phút.
+ */
 async function sweep(page: Page, state: string, wrong: Map<string, string>) {
-  const sections = page
-    .getByRole('tablist', { name: /của request|Request sections/ })
-    .filter({ visible: true })
-    .first();
-  const tabs = sections.getByRole('tab');
-  // Mục không vừa thì gom vào nút ba chấm, nên đếm lại sau mỗi lần mở.
-  for (let at = 0; at === 0 || at < (await tabs.count()); at++) {
-    if (at < (await tabs.count())) await tabs.nth(at).click();
-    await settle(page);
-    for (const one of await page.evaluate(probeLayout)) {
-      if (!wrong.has(one)) wrong.set(one, `${state}, mục ${at}`);
+  const found = await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const tabs = () =>
+      [...document.querySelectorAll('[role="tablist"]')]
+        .find(
+          (list) =>
+            /của request|Request sections/.test(list.getAttribute('aria-label') ?? '') &&
+            list.checkVisibility(),
+        )
+        ?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [];
+    const probe = (window as unknown as { probeLayout: () => string[] }).probeLayout;
+    const all: [string, number][] = [];
+    // Mục không vừa thì gom vào nút ba chấm, nên đếm lại sau mỗi lần mở.
+    for (let at = 0; at === 0 || at < tabs().length; at++) {
+      tabs()[at]?.click();
+      await frame();
+      for (const one of probe()) all.push([one, at]);
     }
+    return all;
+  });
+  for (const [one, at] of found) {
+    if (!wrong.has(one)) wrong.set(one, `${state}, mục ${at}`);
   }
 }
 
@@ -74,10 +88,12 @@ for (const language of ['vi', 'en'] as const) {
       openApp,
       workspace,
       server,
+      page,
     }) => {
-      test.setTimeout(150_000);
+      test.setTimeout(120_000);
       await fill(workspace, server.url);
-      const page = await open(workspace, openApp, language, request);
+      await page.addInitScript({ content: `window.probeLayout = ${probeLayout.toString()}` });
+      await open(workspace, openApp, language, request);
       const wrong = new Map<string, string>();
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 800 });
