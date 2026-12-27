@@ -64,6 +64,7 @@
   position: relative;
   display: flex;
   align-items: center;
+  min-width: 0;
   padding: 0 8px;
 }
 
@@ -159,4 +160,14 @@
 
 .row[data-drop='after']::after {
   inset: auto 0 -1px;
+}
+
+/* Nút cuối dòng tiêu đề nằm đè lên cột cuối, nên tên cột đó phải nhường chỗ. */
+.row.head:has(.tool:not(:empty)) .column:last-child {
+  display: block;
+  overflow: hidden;
+  padding-right: 110px;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

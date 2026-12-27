@@ -103,7 +103,7 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
     const decided = DECIDED_BY[key];
     return (
       <>
-        {why}
+        {why && <span title={why}>{why}</span>}
         {!handshake(header.name) && decided && (
           <button type="button" onClick={() => showSection('request', id, decided.section)}>
             {decided.label()}
@@ -155,7 +155,11 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
             value={value}
             secret={secret}
             dim
-            note={t('Dòng của bạn ở trên được dùng')}
+            note={
+              <span title={t('Dòng của bạn ở trên được dùng')}>
+                {t('Dòng của bạn ở trên được dùng')}
+              </span>
+            }
           />
         ))}
         {off.map((name) => (

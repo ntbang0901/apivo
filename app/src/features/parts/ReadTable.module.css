@@ -168,7 +168,18 @@
   color: var(--text-3);
 }
 
+/* Cột mô tả hẹp thì lời giải thích cắt ngắn, còn nút vẫn nằm trọn một dòng. */
+.aligned .note {
+  white-space: nowrap;
+}
+
+.aligned .note > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .aligned .note button {
+  flex: none;
   margin-left: 12px;
 }
 
