@@ -96,6 +96,9 @@ export const setupEnglish: Dictionary = {
   'Bỏ bớt nhãn trong ô Nhãn ở trên.': 'Remove some tags in the Tags menu above.',
   'Thêm request vào collection rồi quay lại đây.':
     'Add requests to the collection, then come back.',
+  'Chưa có gì chạy được ở đây': 'Nothing here can be run yet',
+  'Chạy cả bộ mới chạy được request HTTP. Loại khác thì mở ra rồi gọi từng cái.':
+    'Collection runs only handle HTTP requests for now. Open other kinds and call them one by one.',
   'cùng lúc': 'side by side',
   'Chưa có nhãn nào': 'No tags yet',
   'Thêm nhãn cho folder ở mục Tổng quan, cho request ở mục Tài liệu.':

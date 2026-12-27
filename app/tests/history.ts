@@ -25,6 +25,7 @@ export const reportOf = (id: string, history: number | null): SendReport => ({
   state: 'answered',
   error: null,
   response: null,
+  grpc: null,
   hops: [],
   tests: [],
   scriptErrors: [],

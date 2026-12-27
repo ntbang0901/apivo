@@ -194,7 +194,7 @@ fn file_at(url: String) -> Address {
 }
 
 /// Tải nhiều file bằng cùng một kết nối. Câu lỗi là cho người dùng.
-pub(super) struct Downloader {
+pub(crate) struct Downloader {
     client: Client,
     options: SendOptions,
 }

@@ -20,6 +20,8 @@ s1post-dataset = { path = "crates/dataset" }
 s1post-dynamic = { path = "crates/dynamic" }
 s1post-exchange = { path = "crates/exchange" }
 s1post-git = { path = "crates/git" }
+s1post-grpc = { path = "crates/grpc" }
+s1post-grpc-call = { path = "crates/grpc-call" }
 s1post-http = { path = "crates/http" }
 s1post-inspect = { path = "crates/inspect" }
 s1post-local = { path = "crates/local" }
@@ -47,6 +49,7 @@ bytes = "1"
 calamine = "0.41"
 clap = { version = "4", features = ["derive", "wrap_help"] }
 encoding_rs = "0.8"
+flate2 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 http-body-util = "0.1.5"
 hyper = { version = "1.13.1", features = ["server", "http1", "http2"] }
@@ -62,6 +65,10 @@ notify-debouncer-full = "0.8"
 openssl = { version = "0.10.83", features = ["vendored"] }
 percent-encoding = "2"
 portable-pty = "0.9"
+prost = { version = "0.14", features = ["derive"] }
+prost-reflect = { version = "0.16.5", features = ["serde"] }
+prost-types = "0.14"
+protox = { version = "0.10.0", default-features = false }
 quick-xml = "0.42"
 rquickjs = "0.15"
 rusqlite = { version = "0.44", features = ["bundled", "column_metadata", "functions", "hooks"] }
@@ -118,6 +125,16 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.tokio-tungstenite]
+opt-level = 3
+
+# Đọc, mã hóa và in một tin gRPC vài MB không tối ưu mất cả giây.
+[profile.dev.package.prost]
+opt-level = 3
+
+[profile.dev.package.prost-reflect]
+opt-level = 3
+
+[profile.dev.package.s1post-grpc]
 opt-level = 3
 
 # Nhập một file HAR vài chục MB không tối ưu mất cả nửa phút.

@@ -679,7 +679,8 @@ fn parts(tree: &Tree) -> Vec<(Vec<CheckDoc>, String)> {
         }
         Doc::Folder(doc) => found.push((doc.checks.clone(), doc.scripts.after_response.clone())),
         Doc::Request(doc) => found.push((doc.checks.clone(), doc.scripts.after_response.clone())),
-        Doc::Environment(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {}
+        Doc::Environment(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Mock(_) => {
+        }
     });
     found
 }

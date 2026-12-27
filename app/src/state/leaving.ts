@@ -12,6 +12,10 @@ export function beforeLeaving(task: () => Promise<unknown>): void {
   tidying.push(task);
 }
 
+const tidy = () => {
+  for (const task of tidying) void task().catch(() => {});
+};
+
 const saveAll = () =>
   Promise.race([
     Promise.all([writeNow(), ...tidying.map((task) => task().catch(() => {}))]).then(() => {}),
@@ -31,6 +35,7 @@ export function saveBeforeLeaving(): void {
   });
   // Tải lại trang hay đóng tab trình duyệt thì không ai đợi app ghi xong.
   window.addEventListener('pagehide', writeAgain);
+  window.addEventListener('pagehide', tidy);
   // Tắt từ Dock hay tắt máy không báo trước cho app, nên rời cửa sổ là ghi luôn.
   window.addEventListener('blur', () => void writeNow());
 }

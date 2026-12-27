@@ -1,5 +1,6 @@
 import type { Absorb, Absorbed, Receipt } from '@/engine/api';
 import { call } from '@/engine/client';
+import { leftBehind } from '@/features/parts/leftBehind';
 import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { followDraft } from '@/state/docs';
@@ -27,12 +28,15 @@ export async function absorbScratch(path: string, what: Omit<Absorb, 'to'>): Pro
     toastError(t('Chưa chuyển được khu nháp'), error);
     return;
   }
-  const { receipt, keptGlobals } = done;
+  const { receipt, keptGlobals, keptFiles } = done;
   await Promise.all([reloadTree(), ...receipt.drafts.map(followDraft)]);
   const moved = what.drafts ? await bringBack(here) : { tabs: [], notes: {} };
-  const description = keptGlobals.length
-    ? t('Giữ giá trị của “{name}” cho: {names}', { name, names: keptGlobals.join(', ') })
-    : undefined;
+  const said = [
+    keptGlobals.length > 0 &&
+      t('Giữ giá trị của “{name}” cho: {names}', { name, names: keptGlobals.join(', ') }),
+    leftBehind([], 0, keptFiles),
+  ].filter(Boolean);
+  const description = said.join(' · ') || undefined;
   undoable(t('Đã chuyển khu nháp vào “{name}”', { name }), () => giveBack(receipt, here, moved), {
     description,
   });

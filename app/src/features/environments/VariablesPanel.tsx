@@ -124,8 +124,19 @@ function useUsed(id: string, variables: VisibleVariable[]): string[] {
   const doc = useDoc(id);
   const levels = useLevels(id);
   if (!doc || !('url' in doc)) return [];
-  const headers = inheritedHeaders(levels, doc.headers).map(({ value }) => value);
-  return usedNames(doc, [headers, doc.auth ? null : inheritedAuth(levels)?.value], variables);
+  // gRPC gửi metadata thay cho header, và các tin thay cho body.
+  const item =
+    doc.kind === 'grpc'
+      ? {
+          ...doc,
+          params: [],
+          pathParams: [],
+          headers: doc.metadata,
+          message: { text: doc.messages.map((one) => one.text).join('\n') },
+        }
+      : doc;
+  const headers = inheritedHeaders(levels, item.headers).map(({ value }) => value);
+  return usedNames(item, [headers, item.auth ? null : inheritedAuth(levels)?.value], variables);
 }
 
 /** Đổi môi trường và thêm biến ngay ở đây, không phải rời request đang soạn. */

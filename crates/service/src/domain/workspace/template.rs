@@ -184,6 +184,7 @@ mod tests {
                     Doc::Environment(doc) => &doc.extra,
                     Doc::Dataset(doc) => &doc.extra,
                     Doc::WebSocket(doc) => &doc.extra,
+                    Doc::Grpc(doc) => &doc.extra,
                     Doc::Mock(doc) => &doc.extra,
                 };
                 assert!(unknown.is_empty(), "{unknown:?}");

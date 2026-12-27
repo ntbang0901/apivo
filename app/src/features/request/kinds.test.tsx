@@ -55,7 +55,9 @@ describe('lệnh theo loại mục đang mở', () => {
 it('request trống đổi sang loại khác vẫn là nháp trống', () => {
   register({ id: 'fakeSocket', itemKinds: [fakeSocketKind(calls)] });
   const id = newRequest();
-  const change = otherKinds(id).find((one) => one && one !== '-' && 'onSelect' in one);
+  const change = otherKinds(id).find(
+    (one) => one && one !== '-' && 'onSelect' in one && one.label === 'WebSocket',
+  );
   (change as { onSelect: () => void }).onSelect();
   const open = docOf(id);
   expect(open?.doc.kind).toBe('websocket');

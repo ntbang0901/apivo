@@ -19,7 +19,7 @@ mod url;
 use serde_json::{Map, Value};
 
 pub use body::{BodyDef, BodyMode, FileSource, FormContent, FormPart, GraphQl};
-pub use collection::{Collection, Event, Folder, Item, Listen, Node, Settings};
+pub use collection::{CallDef, Collection, Event, Folder, Item, Listen, Node, Settings};
 pub use dotenv::parse_dotenv;
 pub use param::Param;
 pub use request::RequestDef;

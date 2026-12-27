@@ -26,7 +26,7 @@ export function requestsIn(tree: TreeView, id: string): number {
 
 /** Chép sang workspace đang mở rồi cho người dùng thấy ngay chỗ của chúng. */
 export async function take({ name, path }: Source, wanted: TreeNode[]): Promise<void> {
-  const { ids, created, secrets } = await call('item.copyTo', {
+  const { ids, created, secrets, files, kept } = await call('item.copyTo', {
     ids: wanted.map(({ id }) => id),
     from: path,
     place: {},
@@ -40,8 +40,8 @@ export async function take({ name, path }: Source, wanted: TreeNode[]): Promise<
     t('Đã thêm {count} mục từ {name}', { count: ids.length, name }),
     () =>
       attempt(t('Chưa hoàn tác được'), () =>
-        call('item.undoTransfer', { from: path, created, trash: [] }),
+        call('item.undoTransfer', { from: path, created, trash: [], files }),
       ),
-    { description: leftBehind(secrets) },
+    { description: leftBehind(secrets, 0, kept) },
   );
 }

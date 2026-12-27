@@ -129,7 +129,12 @@ fn unwritten(doc: &Doc) -> Vec<String> {
     let variables = match doc {
         Doc::Collection(doc) => &doc.variables,
         Doc::Environment(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Dataset(_) | Doc::Mock(_) => {
+        Doc::Folder(_)
+        | Doc::Request(_)
+        | Doc::WebSocket(_)
+        | Doc::Grpc(_)
+        | Doc::Dataset(_)
+        | Doc::Mock(_) => {
             return vec![];
         }
     };

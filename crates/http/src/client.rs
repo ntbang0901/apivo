@@ -10,7 +10,7 @@ use crate::{
 /// Dùng chung được giữa nhiều luồng; bản `clone` dùng chung kết nối.
 #[derive(Clone)]
 pub struct Client {
-    inner: Arc<Inner>,
+    pub(crate) inner: Arc<Inner>,
 }
 
 pub(crate) struct Inner {
@@ -122,7 +122,7 @@ impl Client {
     }
 }
 
-fn pass(
+pub(crate) fn pass(
     options: &SendOptions,
     request: &mut Request,
     redirected: bool,
