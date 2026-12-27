@@ -6,7 +6,7 @@ use crate::{Alone, Chosen, Source, formats};
 
 const SAMPLES: [&str; 2] = [
     include_str!("../../tests/fixtures/soapui/shop-soapui-project.xml"),
-    include_str!("../../tests/fixtures/jmeter/kho.jmx"),
+    include_str!("../../tests/fixtures/jmeter/shop.jmx"),
 ];
 
 /// Dãy số giả ngẫu nhiên có hạt giống cố định, để lần nào hỏng cũng hỏng lại được.

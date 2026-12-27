@@ -1,5 +1,5 @@
 kind: request
-id: tao-bai-viet
+id: create-post
 name: Tạo bài viết
 order: 1000
 method: POST

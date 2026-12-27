@@ -119,7 +119,7 @@ async fn what_other_apps_left_on_this_machine_is_found_and_imported() {
 async fn values_in_the_env_file_of_a_collection_folder_come_with_it() {
     let bench = Bench::new().await;
     for (folder, name, value) in [
-        ("bruno/kho", "API_SECRET", "bi-mat-trong-dot-env-41"),
+        ("bruno/shop", "API_SECRET", "bi-mat-trong-dot-env-41"),
         ("http", "API_USER", "lan"),
     ] {
         let plan = read(&bench, &[fixture(folder)]).await;
@@ -170,8 +170,8 @@ async fn no_secret_of_an_imported_file_reaches_a_workspace_file() {
         "bruno/open",
         "hoppscotch/collection.json",
         "hoppscotch/environments.json",
-        "thunder/thunder-collection_kho.json",
-        "thunder/thunder-environment_thu.json",
+        "thunder/thunder-collection_shop.json",
+        "thunder/thunder-environment_staging.json",
         "http",
     ];
     for name in files {

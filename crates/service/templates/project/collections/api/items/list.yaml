@@ -1,5 +1,5 @@
 kind: request
-id: danh-sach
+id: list
 name: Danh sách
 order: 1000
 method: GET

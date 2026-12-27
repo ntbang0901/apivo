@@ -1,5 +1,5 @@
 kind: environment
-id: server-thu
+id: test-server
 name: Server thử
 order: 1000
 description: Server công khai, không cần khóa.

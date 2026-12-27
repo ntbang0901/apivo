@@ -4,8 +4,9 @@ use serde_json::json;
 
 use crate::testing::*;
 
-const COLLECTION: &str = include_str!("../../tests/fixtures/thunder/thunder-collection_kho.json");
-const ENVIRONMENT: &str = include_str!("../../tests/fixtures/thunder/thunder-environment_thu.json");
+const COLLECTION: &str = include_str!("../../tests/fixtures/thunder/thunder-collection_shop.json");
+const ENVIRONMENT: &str =
+    include_str!("../../tests/fixtures/thunder/thunder-environment_staging.json");
 
 fn repo_folder() -> Files {
     Files::new(&[

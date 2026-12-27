@@ -5,8 +5,8 @@ use s1post_testkit::{Reply, Server};
 use super::{LoadPlan, ThreadGroupKind, load_plans};
 use crate::{Bundle, legacy::run_tests::run, testing};
 
-const PLAN: &str = include_str!("../../tests/fixtures/jmeter/kho.jmx");
-const DATA: &str = include_str!("../../tests/fixtures/jmeter/khach.csv");
+const PLAN: &str = include_str!("../../tests/fixtures/jmeter/shop.jmx");
+const DATA: &str = include_str!("../../tests/fixtures/jmeter/customers.csv");
 
 fn read() -> Bundle {
     let files = testing::Files::new(&[("kho.jmx", PLAN), ("khach.csv", DATA)]);

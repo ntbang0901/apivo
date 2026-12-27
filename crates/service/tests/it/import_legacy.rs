@@ -9,8 +9,8 @@ use crate::support::{Bench, runs::run};
 
 const SOAPUI: &str =
     include_str!("../../../exchange/tests/fixtures/soapui/shop-soapui-project.xml");
-const JMETER: &str = include_str!("../../../exchange/tests/fixtures/jmeter/kho.jmx");
-const CUSTOMERS: &str = include_str!("../../../exchange/tests/fixtures/jmeter/khach.csv");
+const JMETER: &str = include_str!("../../../exchange/tests/fixtures/jmeter/shop.jmx");
+const CUSTOMERS: &str = include_str!("../../../exchange/tests/fixtures/jmeter/customers.csv");
 const WSDL: &str = include_str!("../../../spec/tests/fixtures/wsdl/kho.wsdl");
 const TYPES: &str = include_str!("../../../spec/tests/fixtures/wsdl/xsd/types.xsd");
 const CODES: &str = include_str!("../../../spec/tests/fixtures/wsdl/xsd/ma.xsd");

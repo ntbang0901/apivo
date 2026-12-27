@@ -1,5 +1,5 @@
 kind: request
-id: sua
+id: update
 name: Sửa
 order: 4000
 method: PUT
