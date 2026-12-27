@@ -32,7 +32,7 @@ export function BaselineTool({ id }: { id: string }) {
     return (
       <span role="status" className={styles.busy}>
         <Spinner size={13} />
-        <span data-shed="1">{t('Đang so với mốc')}</span>
+        <span data-shed="2">{t('Đang so với mốc')}</span>
       </span>
     );
   }
@@ -64,7 +64,7 @@ export function BaselineTool({ id }: { id: string }) {
         })
       }
     >
-      <span data-shed="1">{words}</span>
+      <span data-shed="2">{words}</span>
       {state === 'different' && <span className={styles.number}>{formatNumber(count)}</span>}
     </Button>
   );
