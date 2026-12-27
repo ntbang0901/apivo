@@ -1,12 +1,55 @@
 //! Xóa phần tử khỏi workspace mà vẫn lấy lại được.
 
-use std::path::{Path, PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+};
 
 use s1post_local::{Db, TrashEntry, now};
 use s1post_store::{Doc, Kind, Removed, StoreError, Workspace, new_id};
 use serde::{Deserialize, Serialize};
 
 use crate::Error;
+
+#[cfg(target_os = "macos")]
+const SYSTEM: (&str, &[&str]) = ("/usr/bin/trash", &["-s"]);
+#[cfg(not(target_os = "macos"))]
+const SYSTEM: (&str, &[&str]) = ("/usr/bin/gio", &["trash"]);
+
+/// Máy này có thùng rác mà ta gọi được.
+pub fn has_system_bin() -> bool {
+    Path::new(SYSTEM.0).exists()
+}
+
+/// Chuyển vào thùng rác của hệ điều hành. Có `folder` thì chuyển vào đó thay thế, cho test.
+pub fn throw_away(paths: &[PathBuf], folder: Option<&Path>) -> Result<(), Error> {
+    let failed =
+        |why: String| Error::refused(format!("không đưa được vào thùng rác của máy: {why}"));
+    if let Some(folder) = folder {
+        let bin = folder.join(new_id());
+        fs::create_dir_all(&bin).map_err(|error| failed(error.to_string()))?;
+        return paths.iter().try_for_each(|path| {
+            let name = path.file_name().unwrap_or_default();
+            fs::rename(path, bin.join(name)).map_err(|error| failed(error.to_string()))
+        });
+    }
+    let (program, options) = SYSTEM;
+    let done = Command::new(program)
+        .args(options)
+        .args(paths)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|error| failed(error.to_string()))?;
+    // Lệnh báo xong mà file còn đó thì không được coi là đã xóa.
+    match paths.iter().find(|path| path.exists()) {
+        None if done.status.success() => Ok(()),
+        _ => {
+            let why = String::from_utf8_lossy(&done.stderr);
+            Err(failed(why.trim().to_owned()))
+        }
+    }
+}
 
 /// Thùng rác nằm ngoài workspace, để thứ đã xóa không bị commit lên Git.
 pub fn folder(data_dir: &Path, workspace: &str) -> PathBuf {

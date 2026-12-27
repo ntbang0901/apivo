@@ -1,7 +1,7 @@
 //! Workspace được nhận ra thế nào trên máy này.
 
 use std::{
-    fs,
+    env, fs,
     path::{Path, PathBuf},
 };
 
@@ -10,6 +10,13 @@ use s1post_store::{Workspace, id_from};
 
 pub fn real(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
+}
+
+/// Thư mục này chứa cả thư mục riêng của người dùng, nên không được biến nó thành workspace hay xóa
+/// cả nó.
+pub fn holds_home(root: &Path) -> bool {
+    let home = env::home_dir().filter(|home| home.is_absolute());
+    home.is_some_and(|home| real(&home).starts_with(real(root)))
 }
 
 /// ID mà nháp, lịch sử, giá trị riêng và bí mật của workspace này được cất theo.
