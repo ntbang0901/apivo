@@ -1,4 +1,14 @@
-import { Copy, CopyPlus, FolderOpen, PencilLine, Play, Server, Square, Trash2 } from 'lucide-react';
+import {
+  Copy,
+  CopyPlus,
+  FileCode2,
+  FolderOpen,
+  PencilLine,
+  Play,
+  Server,
+  Square,
+  Trash2,
+} from 'lucide-react';
 import type { TreeNode } from '@/engine/api';
 import { duplicateItems, removeItems, revealFile } from '@/features/parts/items';
 import { t } from '@/i18n';
@@ -7,6 +17,7 @@ import { nameOf, nodeOf } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { makeMock, mocksOf } from './make';
 import { copyUrl, runningMock, startMock, stopMock, useMocks } from './state';
+import { toCode } from './toCode';
 
 /** Địa chỉ của mock, đang chạy hay chưa. */
 export const urlOf = (id: string): string =>
@@ -14,7 +25,9 @@ export const urlOf = (id: string): string =>
 
 /** Menu của một dòng trong thanh bên. */
 export function menuFor(id: string): MenuEntry[] {
-  if (!nodeOf(id)) return [];
+  const node = nodeOf(id);
+  if (!node) return [];
+  const canBeCode = node.mock?.answers === 'examples' && Boolean(node.mock.collection);
   return [
     runningMock(id)
       ? { label: t('Dừng'), icon: Square, onSelect: () => void stopMock(id) }
@@ -29,6 +42,9 @@ export function menuFor(id: string): MenuEntry[] {
       onSelect: () => useMocks.setState({ renaming: id }),
     },
     { label: t('Nhân bản'), icon: CopyPlus, onSelect: () => void duplicateItems([id]) },
+    ...(canBeCode
+      ? [{ label: t('Chuyển thành code'), icon: FileCode2, onSelect: () => void toCode(id) }]
+      : []),
     '-',
     { label: t('Xóa'), icon: Trash2, danger: true, onSelect: () => void removeItems([id]) },
   ];

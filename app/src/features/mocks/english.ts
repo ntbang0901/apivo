@@ -212,4 +212,128 @@ export const english: Dictionary = {
   'Mặc định của mock': 'Mock default',
   'Xem các mock đang chạy': 'Show running mocks',
   '{count} {count:mock|mock} đang chạy': '{count} {count:mock|mocks} running',
+  'Giỏ hàng, viết bằng JavaScript': 'Shopping cart, written in JavaScript',
+  JavaScript: 'JavaScript',
+  'Thêm vào giỏ, xem giỏ và thanh toán. Code nhớ giỏ giữa các lần gọi.':
+    'Add to the cart, view it and check out. The code remembers the cart between calls.',
+  'Code chưa khai địa chỉ nào': 'The code declares no address',
+  'Chèn dòng khai địa chỉ': 'Insert an address line',
+  'Mock vẫn trả lời theo code. Thêm một dòng {example} phía trên mỗi địa chỉ để thấy chúng ở đây và gọi thử.':
+    'The mock still answers as the code says. Add a {example} line above each address to see them here and try them.',
+  'Mở {file} ở dòng {line}': 'Open {file} at line {line}',
+  'Gọi thử {address}': 'Try {address}',
+  'Chưa so được với nguồn': "Couldn't compare with the source",
+  'Code mới bị lỗi nên mock vẫn chạy bản trước. {problem}':
+    'The new code is broken, so the mock still runs the previous version. {problem}',
+  'Code bị lỗi. {problem}': 'The code is broken. {problem}',
+  'Xem khác biệt': 'Review differences',
+  'Giữ code của tôi': 'Keep my code',
+  'Collection đã đổi, mà code đã được bạn sửa nên chưa bị ghi đè.':
+    "The collection changed, but you edited the code so it wasn't overwritten.",
+  'Nguồn đã đổi, mà code đã được bạn sửa nên chưa bị ghi đè.':
+    "The source changed, but you edited the code so it wasn't overwritten.",
+  'Chưa sinh lại được code từ nguồn: {problem}':
+    "Couldn't regenerate the code from its source: {problem}",
+  'File dùng chung mới': 'New shared file',
+  'Tên file trong lib': 'File name in lib',
+  'Đã có file tên này': 'A file with this name already exists',
+  'Đã xóa file {name}': 'Deleted {name}',
+  'File của mock': 'Mock files',
+  'Dùng chung': 'Shared',
+  'Xóa file {name}': 'Delete {name}',
+  'Chỉ đọc': 'Read only',
+  'Code của {file}': 'Code of {file}',
+  'App chỉ cho xem file này. Sửa bằng editor của bạn, mock đọc lại ngay.':
+    'The app only shows this file. Edit it in your editor and the mock reloads it.',
+  'File này không phải chữ.': "This file isn't text.",
+  'Nội dung của {file}': 'Content of {file}',
+  'Chọn request đã lưu': 'Choose a saved request',
+  'Code so lời gọi với request này và trả ví dụ của nó.':
+    'The code matches calls against this request and answers with its example.',
+  'Request có ví dụ': 'Requests with examples',
+  'Trả ví dụ nào?': 'Which example?',
+  'So khớp một request đã lưu…': 'Match a saved request…',
+  'Trả một ví dụ…': 'Send an example…',
+  'Đọc state': 'Read state',
+  'Trả lỗi 500': 'Answer with a 500 error',
+  'Trả chậm 2 giây': 'Answer after 2 seconds',
+  'Lấy đoạn mới': 'Take new',
+  'Giữ đoạn của tôi': 'Keep mine',
+  'Nguồn đã đổi': 'The source changed',
+  'Màu đỏ là code của bạn, màu xanh là bản sinh từ nguồn mới. Đoạn nào không chọn thì giữ code của bạn.':
+    "Red is your code, green is generated from the new source. Parts you don't choose keep your code.",
+  'Lưu code': 'Save code',
+  'Lấy cả bản mới': 'Take the whole new version',
+  'Chưa cập nhật được code': "Couldn't update the code",
+  'Xem state': 'View state',
+  'Mở code': 'Open code',
+  'Collection cho pm.mock và tên lời gọi': 'Collection for pm.mock and call names',
+  'Không dùng collection nào': 'No collection',
+  'Body nhận sẵn tối đa': 'Largest body read up front',
+  "Lớn hơn thì req.body trống, code vẫn đọc được bằng req.on('data'). Ví dụ 5mb, unlimited.":
+    "Larger bodies leave req.body empty; the code can still read them with req.on('data'). For example 5mb, unlimited.",
+  'Mỗi phiên gọi giữ state riêng': 'Keep separate state per session',
+  'Phiên lấy từ header x-mock-session, không có thì từ cookie mock tự đặt.':
+    'The session comes from the x-mock-session header, or else from a cookie the mock sets.',
+  'Tự cập nhật khi nguồn đổi': 'Update automatically when the source changes',
+  'Sinh từ {source}. Code đã sửa tay thì không bị ghi đè.':
+    "Generated from {source}. Code you edited isn't overwritten.",
+  'Viết thành code': 'Turn into code',
+  'Mỗi địa chỉ thành một đoạn JavaScript trả đúng ví dụ, rồi bạn sửa tiếp.':
+    'Each address becomes a piece of JavaScript that returns its example, ready for you to edit.',
+  'Chuyển thành code': 'Convert to code',
+  'Code in ra': 'Code output',
+  'Đổi state': 'State changes',
+  Test: 'Test',
+  'Trả đúng ví dụ đã lưu, chỉnh trên màn hình, không cần viết gì.':
+    'Returns the saved examples, adjusted on screen, nothing to write.',
+  'Mỗi địa chỉ một đoạn JavaScript trả một câu cố định, để bạn sửa tiếp.':
+    'Each address gets JavaScript returning a fixed answer, for you to edit.',
+  'Tạo, sửa, xóa được và nhớ dữ liệu giữa các lần gọi, có kiểm dữ liệu gửi lên.':
+    'Create, update and delete, remembered between calls, with input checks.',
+  'Ví dụ đã lưu': 'Saved examples',
+  'Code đơn giản': 'Simple code',
+  'Code có dữ liệu': 'Code with data',
+  'Chỉ khi bạn chưa sửa code. Đã sửa thì app hỏi trước.':
+    "Only while you haven't edited the code. After that the app asks first.",
+  'Chọn file CSV hoặc JSON': 'Choose CSV or JSON files',
+  'Mỗi file thành một loại dữ liệu, liệt kê, thêm, sửa và xóa được. 20 dòng đầu là dữ liệu ban đầu.':
+    'Each file becomes a resource you can list, add, change and delete. The first 20 rows are the starting data.',
+  'File đã chọn': 'Chosen files',
+  'Chọn thư mục postman/mocks': 'Choose a postman/mocks folder',
+  'Khung code trống': 'Blank code',
+  'Thư mục mock của Postman': 'Postman mock folder',
+  'Một file JavaScript như server Node, có sẵn một địa chỉ để sửa. File nằm cạnh collection nên commit được.':
+    'One JavaScript file like a Node server, with one address to start from. It sits next to your collections, so you can commit it.',
+  'Chọn thư mục…': 'Choose folder…',
+  'Code và file dữ liệu được chép thành mock của app, thư mục gốc giữ nguyên.':
+    'The code and data files are copied into a mock of the app; the original folder is left as is.',
+  'Sửa {key}': 'Edit {key}',
+  'Giá trị JSON': 'JSON value',
+  'JSON chưa đúng: {why}': 'Invalid JSON: {why}',
+  'Chưa sửa được state': "Couldn't change the state",
+  'Đã xóa khóa {key}': 'Deleted key {key}',
+  'Xóa cả log và state?': 'Clear both log and state?',
+  'Xóa state?': 'Clear state?',
+  'State của mọi phiên và log của lần chạy đang xem mất hẳn.':
+    'The state of every session and the log of the run shown are gone for good.',
+  'State của mọi phiên mất hẳn. Mock bắt đầu lại với dữ liệu đầu.':
+    'The state of every session is gone for good. The mock starts over with its initial data.',
+  'Xóa cả hai': 'Clear both',
+  'Xóa state': 'Clear state',
+  'Xem state hiện tại': 'Show current state',
+  'Đây là state lúc một lần chạy đã qua kết thúc, chỉ để xem.':
+    'This is the state when a past run ended, read only.',
+  'Xóa cả log và state': 'Clear log and state',
+  'Chưa có state': 'No state yet',
+  'Lần chạy đó không giữ lại dữ liệu nào.': 'That run kept no data.',
+  'Code ghi bằng pm.state.set thì dữ liệu hiện ở đây, và còn lại cho lần chạy sau.':
+    'Data your code writes with pm.state.set shows here and stays for the next run.',
+  'State của mock': 'Mock state',
+  'Xóa khóa {key}': 'Delete key {key}',
+  'Chưa có phiên nào': 'No session yet',
+  Phiên: 'Session',
+  'Phiên {name}': 'Session {name}',
+  'Phiên chung': 'Shared session',
+  'Chưa chuyển được thành code': "Couldn't convert to code",
 };

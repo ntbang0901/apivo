@@ -12,7 +12,8 @@ import { useTree } from '@/state/tree';
 import { copyText } from '@/ui/copy';
 import { toast } from '@/ui/toast';
 
-export type MockSection = 'addresses' | 'scenarios' | 'log' | 'runs' | 'settings';
+export type MockSection =
+  'addresses' | 'code' | 'state' | 'scenarios' | 'log' | 'runs' | 'settings';
 
 /** Lần chạy đang xem nhật ký, và lời gọi đang chọn trong đó. */
 export interface Looking {
@@ -26,7 +27,21 @@ export const useMocks = create<{
   looking: Record<string, Looking>;
   /** Mock đang được đổi tên ở thanh bên. */
   renaming: string | null;
-}>(() => ({ running: [], sections: {}, looking: {}, renaming: null }));
+  /** File code đang mở của mỗi mock. */
+  files: Record<string, string>;
+  /** Dòng cần đưa mắt tới trong khung code. `asked` đổi mỗi lần, để tới lại đúng dòng cũ. */
+  line: { mock: string; line: number; asked: number } | null;
+  /** Lần chạy đã qua đang được xem state. */
+  stateRuns: Record<string, number>;
+}>(() => ({
+  running: [],
+  sections: {},
+  looking: {},
+  renaming: null,
+  files: {},
+  line: null,
+  stateRuns: {},
+}));
 
 export async function refresh(): Promise<void> {
   if (!useSession.getState().workspace) return;
@@ -53,6 +68,30 @@ export function look(mock: string, some: Partial<Looking>): void {
   useMocks.setState(({ looking }) => ({
     looking: { ...looking, [mock]: { run: null, seq: null, ...looking[mock], ...some } },
   }));
+}
+
+/** Mở mục Code ở một file, và ở một dòng khi biết. */
+export function showCode(mock: string, file: string, line?: number): void {
+  useMocks.setState((state) => ({
+    files: { ...state.files, [mock]: file },
+    line: line ? { mock, line, asked: (state.line?.asked ?? 0) + 1 } : state.line,
+  }));
+  showSection(mock, 'code');
+}
+
+export function showState(mock: string, run: number | null): void {
+  useMocks.setState(({ stateRuns }) => {
+    const { [mock]: _, ...others } = stateRuns;
+    return { stateRuns: run === null ? others : { ...others, [mock]: run } };
+  });
+  showSection(mock, 'state');
+}
+
+/** Gọi thử một địa chỉ của mock, chạy nó trước khi chưa chạy. */
+export async function trySend(mock: string, method: string, path: string): Promise<void> {
+  if (!runningMock(mock)) await startMock(mock);
+  const url = runningMock(mock)?.url;
+  if (url) openRequestTo(`${url}${path}`, /^[A-Z]+$/.test(method) ? method : 'GET');
 }
 
 /** Mở trang mock ở dòng nhật ký của một lời gọi. */
@@ -112,13 +151,23 @@ export const mockIds = (): string[] => useTree.getState().mocks;
 window.addEventListener('focus', () => void refresh());
 onEngine('mocksChanged', () => void refresh());
 onEngine('resync', () => void refresh());
-onEngine('mockCalls', ({ run, counts }) => {
+onEngine('mockCalls', ({ run, rows, counts }) => {
+  // Code hỏng ở lần gọi đầu thì không có tin nào khác báo.
+  if (rows.some((row) => row.kind === 'script' && row.method === 'error')) void refresh();
   useMocks.setState(({ running }) => ({
     running: running.map((one) => (one.run === run ? { ...one, counts } : one)),
   }));
 });
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id === before.workspace?.id) return;
-  useMocks.setState({ running: [], sections: {}, looking: {}, renaming: null });
+  useMocks.setState({
+    running: [],
+    sections: {},
+    looking: {},
+    renaming: null,
+    files: {},
+    line: null,
+    stateRuns: {},
+  });
   if (workspace) void refresh();
 });

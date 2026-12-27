@@ -139,3 +139,30 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
     },
   ];
 }
+
+const quoted = (text: string) => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+
+/**
+ * Các đoạn chèn vào code của mock. `ref` chỉ tới một request hay ví dụ theo cách `pm.mock` hiểu, ví dụ
+ * `Xem đơn #a1b2c3d4/200 OK`.
+ */
+export const mockSnippets = {
+  match: (request: string, example: string) =>
+    [
+      `if (pm.mock.matchRequest(${quoted(request)}, req)) {`,
+      `  return pm.mock.sendExample(${quoted(example)}, res);`,
+      '}',
+      '',
+    ].join('\n'),
+  send: (example: string) => `return pm.mock.sendExample(${quoted(example)}, res);\n`,
+  readState: "const items = (await pm.state.get('items')) ?? [];\n",
+  fail: () =>
+    [
+      'res.statusCode = 500;',
+      "res.setHeader('Content-Type', 'application/json');",
+      `res.end(JSON.stringify({ error: ${quoted(t('Lỗi để thử'))} }));`,
+      'return;',
+      '',
+    ].join('\n'),
+  slow: 'await new Promise((resolve) => setTimeout(resolve, 2000));\n',
+};

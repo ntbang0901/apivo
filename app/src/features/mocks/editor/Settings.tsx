@@ -1,4 +1,4 @@
-import { Server } from 'lucide-react';
+import { FileCode2, Server } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { MockDoc, MockMatch } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -13,6 +13,7 @@ import { Select } from '@/ui/Select';
 import { Field, NumberField, TextField } from '@/ui/TextField';
 import { Switch } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
+import { toCode } from '../toCode';
 import { useVersion } from '../useVersion';
 import styles from './Settings.module.css';
 
@@ -26,20 +27,25 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
   const own = useId();
   const change = (some: Partial<MockDoc>) => editDoc<'mock'>(id, some);
   const match = (some: Partial<MockMatch>) => change({ match: { ...doc.match, ...some } });
+  const isCode = doc.answers === 'code';
+  const collectionLabel = isCode
+    ? t('Collection cho pm.mock và tên lời gọi')
+    : t('Trả lời bằng ví dụ của');
   return (
     <div className={styles.form}>
-      <Field id={`${own}-source`} label={t('Trả lời bằng ví dụ của')}>
+      <Field id={`${own}-source`} label={collectionLabel}>
         <Select
           id={`${own}-source`}
-          label={t('Trả lời bằng ví dụ của')}
+          label={collectionLabel}
           value={doc.collection ?? ''}
           options={[
+            ...(isCode ? [{ value: '', label: t('Không dùng collection nào') }] : []),
             ...collections.map((one) => ({ value: one, label: named(one) })),
             ...(doc.collection && !nodeOf(doc.collection)
               ? [{ value: doc.collection, label: t('Collection đã bị xóa') }]
               : []),
           ]}
-          onChange={(collection) => change({ collection })}
+          onChange={(collection) => change({ collection: collection || null })}
         />
       </Field>
       <Field id={`${own}-environment`} label={t('Lấy giá trị biến từ môi trường')}>
@@ -68,22 +74,83 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
         checked={doc.cors}
         onChange={(cors) => change({ cors })}
       />
-      <h3 className={styles.title}>{t('Chọn ví dụ')}</h3>
-      <Switch
-        label={t('So cả body')}
-        hint={t('Chỉ trả ví dụ có body request giống hệt.')}
-        checked={doc.match.body}
-        onChange={(body) => match({ body })}
-      />
-      <HeaderNames headers={doc.match.headers} onChange={(headers) => match({ headers })} />
-      <Switch
-        label={t('Chấp nhận đường dẫn gõ sai chút ít')}
-        hint={t('Tắt thì đường dẫn phải đúng từng đoạn, dễ biết mình gọi sai.')}
-        checked={doc.match.loose}
-        onChange={(loose) => match({ loose })}
-      />
+      {isCode ? (
+        <CodeSettings doc={doc} change={change} />
+      ) : (
+        <>
+          <h3 className={styles.title}>{t('Chọn ví dụ')}</h3>
+          <Switch
+            label={t('So cả body')}
+            hint={t('Chỉ trả ví dụ có body request giống hệt.')}
+            checked={doc.match.body}
+            onChange={(body) => match({ body })}
+          />
+          <HeaderNames headers={doc.match.headers} onChange={(headers) => match({ headers })} />
+          <Switch
+            label={t('Chấp nhận đường dẫn gõ sai chút ít')}
+            hint={t('Tắt thì đường dẫn phải đúng từng đoạn, dễ biết mình gọi sai.')}
+            checked={doc.match.loose}
+            onChange={(loose) => match({ loose })}
+          />
+          <ToCode id={id} doc={doc} />
+        </>
+      )}
       <Point id={id} doc={doc} />
     </div>
+  );
+}
+
+function CodeSettings({ doc, change }: { doc: MockDoc; change: (some: Partial<MockDoc>) => void }) {
+  const from = doc.from;
+  const source = !from
+    ? null
+    : from.kind === 'collection' && from.ref && nodeOf(from.ref)
+      ? named(from.ref)
+      : from.ref?.split('\n').join(', ');
+  return (
+    <>
+      <h3 className={styles.title}>{t('Code')}</h3>
+      <TextField
+        label={t('Body nhận sẵn tối đa')}
+        hint={t(
+          "Lớn hơn thì req.body trống, code vẫn đọc được bằng req.on('data'). Ví dụ 5mb, unlimited.",
+        )}
+        mono
+        placeholder="5mb"
+        value={doc.maxBody ?? ''}
+        onChange={(maxBody) => change({ maxBody: maxBody.trim() ? maxBody : undefined })}
+      />
+      <Switch
+        label={t('Mỗi phiên gọi giữ state riêng')}
+        hint={t('Phiên lấy từ header x-mock-session, không có thì từ cookie mock tự đặt.')}
+        checked={doc.sessions ?? false}
+        onChange={(sessions) => change({ sessions })}
+      />
+      {from && source && (
+        <Switch
+          label={t('Tự cập nhật khi nguồn đổi')}
+          hint={t('Sinh từ {source}. Code đã sửa tay thì không bị ghi đè.', { source })}
+          checked={from.sync ?? false}
+          onChange={(sync) => change({ from: { ...from, sync } })}
+        />
+      )}
+    </>
+  );
+}
+
+/** Đổi sang code để mock nhớ được dữ liệu hay tính theo lời gọi tới. */
+function ToCode({ id, doc }: { id: string; doc: MockDoc }) {
+  if (!doc.collection) return null;
+  return (
+    <section className={styles.point}>
+      <h3 className={styles.title}>{t('Viết thành code')}</h3>
+      <p className={styles.hint}>
+        {t('Mỗi địa chỉ thành một đoạn JavaScript trả đúng ví dụ, rồi bạn sửa tiếp.')}
+      </p>
+      <Button icon={FileCode2} onClick={() => void toCode(id)}>
+        {t('Chuyển thành code')}
+      </Button>
+    </section>
   );
 }
 

@@ -1,0 +1,71 @@
+.state {
+  padding: 0 0 12px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.gap {
+  flex: 1;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.table {
+  width: calc(100% - 24px);
+  margin: 0 12px;
+  border-collapse: collapse;
+}
+
+.table tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.table th,
+.table td {
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  width: 1%;
+  max-width: 240px;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.table td {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.area {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  resize: vertical;
+}
+
+.broken {
+  margin: 4px 0 0;
+  color: var(--error);
+  font-size: var(--text-sm);
+}

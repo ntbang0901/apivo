@@ -7,8 +7,9 @@ import { editDoc } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
 import { ask } from '@/ui/dialogs';
 import { Badge } from '@/ui/Labels';
+import { scenarioFile } from '../code/files';
 import { activeScenario, scenarioName } from '../scenarios';
-import { useRunningMock, useScenario } from '../state';
+import { showCode, useRunningMock, useScenario } from '../state';
 import { Faults } from './Faults';
 import { Pins } from './Pins';
 import styles from './Scenarios.module.css';
@@ -37,7 +38,9 @@ export function Scenarios({ id, doc, found }: Props) {
     });
     if (typed === null) return;
     const name = freeName(doc, scenarioName(typed) || 'kich-ban');
-    setAll([...doc.scenarios, { name, default: false, pins: {}, faults: { only: [] } }]);
+    // Mock code: kịch bản mới là một file mới, bắt đầu từ code đang xem.
+    const code = doc.answers === 'code' ? { code: shown?.code ?? '' } : {};
+    setAll([...doc.scenarios, { name, default: false, pins: {}, faults: { only: [] }, ...code }]);
     choose(name);
   };
   const remove = (name: string) => {
@@ -76,6 +79,11 @@ export function Scenarios({ id, doc, found }: Props) {
         <div className={styles.faults}>
           <div className={styles.actions}>
             <h3 className={styles.title}>{shown.name}</h3>
+            {doc.answers === 'code' && (
+              <Button size="sm" onClick={() => showCode(id, scenarioFile(shown.name))}>
+                {t('Mở code')}
+              </Button>
+            )}
             {running && shown.name !== running.scenario && (
               <Button size="sm" icon={Play} onClick={() => void useScenario(id, shown.name)}>
                 {t('Dùng ngay')}
@@ -102,7 +110,9 @@ export function Scenarios({ id, doc, found }: Props) {
             )}
           </div>
           <Faults faults={shown.faults} onChange={(faults) => change({ faults })} />
-          <Pins scenario={shown} found={found} onChange={(pins) => change({ pins })} />
+          {doc.answers !== 'code' && (
+            <Pins scenario={shown} found={found} onChange={(pins) => change({ pins })} />
+          )}
         </div>
       )}
     </div>
