@@ -77,3 +77,26 @@ it('chèn mẫu thì nói trước header nào đổi, và hoàn tác được',
   await userEvent.click(screen.getByRole('button', { name: 'Hoàn tác' }));
   expect(table.rows).toEqual(before);
 });
+
+it('đọc mẫu hỏng thì nói rõ và cho thử lại, không nói là chưa có mẫu', async () => {
+  let isLost = true;
+  fakeEngine({
+    'presets.list': () => {
+      if (isLost) throw new Error('mất liên lạc');
+      return [];
+    },
+  });
+  fillWorld();
+  render(
+    <>
+      <HeadersEditor rows={[]} onChange={() => {}} variables={[]} inherited={[]} />
+      <DialogHost />
+    </>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Chèn mẫu…' }));
+  expect(await screen.findByText(/^Chưa đọc được các mẫu/)).toHaveTextContent('Mất liên lạc');
+  expect(screen.queryByText(/^Chưa có mẫu nào/)).toBeNull();
+  isLost = false;
+  await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(await screen.findByText(/^Chưa có mẫu nào/)).toBeVisible();
+});

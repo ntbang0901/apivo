@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { Field, HeaderPreset, VisibleVariable } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { Banner } from '@/ui/Notice';
 import { attempt } from '../items';
 import { undoable } from '../undo';
 import { Waiting } from '../Waiting';
@@ -35,11 +36,19 @@ export const openPresets = (props: Omit<Props, 'close'>): Promise<unknown> =>
 
 function usePresets() {
   const [presets, setPresets] = useState<HeaderPreset[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tries` đổi là đọc lại
   useEffect(() => {
     let isGone = false;
     const read = () =>
-      void attempt(t('Chưa đọc được các mẫu'), () => call('presets.list')).then(
-        (list) => !isGone && setPresets(list ?? []),
+      void call('presets.list').then(
+        (list) => {
+          if (isGone) return;
+          setPresets(list);
+          setProblem(null);
+        },
+        (error) => !isGone && setProblem(errorMessage(error)),
       );
     read();
     const stops = [onEngine('workspaceChanged', read), onEngine('resync', read)];
@@ -47,12 +56,12 @@ function usePresets() {
       isGone = true;
       for (const stop of stops) stop();
     };
-  }, []);
-  return presets;
+  }, [tries]);
+  return { presets, problem, retry: () => setTries((count) => count + 1) };
 }
 
 function PresetDialog({ rows, variables, onInsert, start, close }: Props) {
-  const presets = usePresets();
+  const { presets, problem, retry } = usePresets();
   const [draft, setDraft] = useState<Draft | null>(start ?? null);
   if (draft) {
     return (
@@ -79,7 +88,18 @@ function PresetDialog({ rows, variables, onInsert, start, close }: Props) {
         <Button onClick={() => setDraft({ id: '', name: '', headers: [] })}>{t('Mẫu mới')}</Button>
       }
     >
-      {!presets ? (
+      {problem !== null ? (
+        <Banner
+          kind="error"
+          actions={
+            <Button size="sm" onClick={retry}>
+              {t('Thử lại')}
+            </Button>
+          }
+        >
+          {t('Chưa đọc được các mẫu')}. {problem}
+        </Banner>
+      ) : !presets ? (
         <Waiting />
       ) : presets.length === 0 ? (
         <p className={styles.empty}>
