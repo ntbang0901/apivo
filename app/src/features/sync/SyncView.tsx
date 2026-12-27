@@ -1,4 +1,4 @@
-import { CloudUpload, Pause, Play, RefreshCw, Unplug } from 'lucide-react';
+import { CloudUpload, Ellipsis, Pause, Play, RefreshCw, Unplug } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { HeldItem, LogEntry, QuestionView, SyncState } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -67,7 +67,7 @@ function LinkedMenu({ state }: { state: SyncState }) {
         },
       ]}
     >
-      <IconButton label={t('Việc khác với đồng bộ')} icon={Unplug} size="sm" />
+      <IconButton label={t('Việc khác với đồng bộ')} icon={Ellipsis} size="sm" />
     </Menu>
   );
 }

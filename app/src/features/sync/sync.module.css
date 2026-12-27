@@ -96,6 +96,9 @@
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* Chữ của dòng thẳng với tên mục ở trên, nền khi rê chuột thì rộng hơn chữ. */
+  margin-inline: -8px;
+  padding: 0;
   list-style: none;
 }
 
@@ -153,6 +156,7 @@ button.row:hover {
   display: grid;
   max-height: calc(var(--vh) * 40);
   overflow: auto;
+  padding: 0;
   list-style: none;
 }
 
@@ -173,6 +177,7 @@ button.row:hover {
 .servers {
   display: grid;
   justify-self: stretch;
+  padding: 0;
   list-style: none;
 }
 
