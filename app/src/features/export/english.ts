@@ -85,6 +85,7 @@ export const english: Dictionary = {
     'Headers set here are written into each request inside, because Postman has no shared place for them',
   'proxy riêng không đi theo, sang app kia phải đặt lại':
     'The proxy of its own stays behind, so set it again in the other app',
+  'mẫu header không đi theo: {names}': 'Header presets stay behind: {names}',
   'nhãn không đi theo: {names}': 'Tags stay behind: {names}',
   'khóa tự ghi trong file không đi theo: {names}':
     'Keys you added to the file by hand stay behind: {names}',

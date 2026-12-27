@@ -59,6 +59,8 @@ export function noteText(note: OmissionNote): string {
       );
     case 'ownProxy':
       return t('proxy riêng không đi theo, sang app kia phải đặt lại');
+    case 'headerPresets':
+      return t('mẫu header không đi theo: {names}', { names: note.names });
     case 'tags':
       return t('nhãn không đi theo: {names}', { names: note.names });
     case 'unknownKeys':

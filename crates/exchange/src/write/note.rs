@@ -29,6 +29,10 @@ pub enum OmissionNote {
     AttachedEnvironments,
     SharedHeaders,
     OwnProxy,
+    /// Chuyện của cả workspace, không thuộc phần tử nào.
+    HeaderPresets {
+        names: String,
+    },
     Tags {
         names: String,
     },
@@ -108,6 +112,7 @@ impl OmissionNote {
                     .into()
             }
             Self::OwnProxy => "proxy riêng không đi theo, sang app kia phải đặt lại".into(),
+            Self::HeaderPresets { names } => format!("mẫu header không đi theo: {names}"),
             Self::Tags { names } => format!("nhãn không đi theo: {names}"),
             Self::UnknownKeys { names } => format!("khóa tự ghi trong file không đi theo: {names}"),
             Self::OwnSyntax { names } => {

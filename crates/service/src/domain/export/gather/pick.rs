@@ -25,6 +25,7 @@ pub(super) struct Picked {
 
 impl Picked {
     pub fn read(files: &Workspace, items: Option<&[String]>) -> Result<Self, StoreError> {
+        let is_whole = items.is_none();
         let every;
         let items = match items {
             Some(items) => items,
@@ -120,6 +121,16 @@ impl Picked {
                 }
                 None => export.globals = Some(doc.clone()),
             }
+        }
+        let presets = &files.manifest().header_presets;
+        if is_whole && !presets.is_empty() {
+            let names: Vec<&str> = presets.iter().map(|one| one.name.as_str()).collect();
+            unreadable.push(Omission {
+                item: String::new(),
+                note: OmissionNote::HeaderPresets {
+                    names: names.join(", "),
+                },
+            });
         }
         let name = match names.as_slice() {
             [only] => only.clone(),

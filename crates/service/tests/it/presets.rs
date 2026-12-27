@@ -115,3 +115,23 @@ async fn presets_pulled_from_git_show_up_and_blank_ones_are_refused() {
         bench.fails("presets.save", bad).await;
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_says_that_presets_stay_behind() {
+    let bench = Bench::new().await;
+    bench
+        .call("presets.save", preset("", "Kênh web", auth()))
+        .await;
+    let notes = |plan: &Value| plan["omissions"].to_string();
+    let whole = bench
+        .call("export.plan", json!({ "format": "s1post" }))
+        .await;
+    assert!(notes(&whole).contains("Kênh web"), "{whole}");
+    let part = bench
+        .call(
+            "export.plan",
+            json!({ "items": ["globals"], "format": "s1post" }),
+        )
+        .await;
+    assert!(!notes(&part).contains("Kênh web"), "{part}");
+}
