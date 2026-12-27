@@ -92,7 +92,7 @@
   }
 
   .side {
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
     width: auto;
     padding: 4px 8px;

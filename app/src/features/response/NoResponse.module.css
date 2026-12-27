@@ -40,6 +40,14 @@
   color: var(--text-3);
 }
 
+/* Khung hẹp thì nhãn xuống dòng, không để mất chữ hai đầu. */
+.next > button {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--control-sm);
+  white-space: normal;
+}
+
 /* Gợi ý đứng lùi lại, chỉ sáng lên khi người dùng tới gần. */
 .next button:not(:hover, :focus-visible) {
   color: var(--text-2);
