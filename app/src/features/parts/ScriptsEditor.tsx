@@ -90,9 +90,9 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
           }))}
           onChange={insert}
           display={
-            <>
+            <span className={styles.insertName}>
               <Braces size={13} aria-hidden /> {t('Chèn mẫu')}
-            </>
+            </span>
           }
           className={styles.insert}
         />
