@@ -148,9 +148,16 @@ impl Known {
         !self.exact.find(bytes, as_is).is_empty()
     }
 
-    /// Dạng mã hóa dài nhất là `\u00e9` hay `%C3%A9`, gấp ba số byte.
-    pub fn longest(&self) -> usize {
-        self.exact.longest.max(self.plain.longest.saturating_mul(3))
+    /// Số byte ở cuối `text` có thể là phần đầu của một giá trị đã biết mà phần sau chưa tới.
+    pub fn unfinished(&self, text: &str) -> usize {
+        // Một ký tự viết dạng `\u0026` dài gấp sáu.
+        let longest = self.exact.longest.max(self.plain.longest.saturating_mul(6));
+        let text = text.as_bytes();
+        let start = (text.len().saturating_sub(longest)..text.len()).find(|at| {
+            self.exact.may_start(text, *at, |_, _| false, as_is)
+                || self.plain.may_start(text, *at, may_be_cut, decode)
+        });
+        start.map_or(0, |at| text.len() - at)
     }
 }
 
@@ -199,6 +206,34 @@ impl Set {
         found
     }
 
+    /// Phần chữ từ `at` tới hết là phần đầu của một bí mật. `is_cut` cho biết ký tự ở vị trí đó có thể
+    /// còn thiếu, nên chưa đọc được.
+    fn may_start(
+        &self,
+        text: &[u8],
+        mut at: usize,
+        is_cut: impl Fn(&[u8], usize) -> bool,
+        read: impl Fn(&[u8], usize, &mut Vec<u8>) -> usize,
+    ) -> bool {
+        if self.values.is_empty() {
+            return false;
+        }
+        let mut key = vec![];
+        while at < text.len() && !is_cut(text, at) {
+            at = read(text, at, &mut key);
+            let is_known = match key.first_chunk::<HEAD>() {
+                Some(head) => self.heads.contains(head),
+                None => self.first.contains(&key[0]),
+            };
+            if !is_known || key.len() >= self.longest {
+                return false;
+            }
+        }
+        let after = (Bound::Included(key.as_slice()), Bound::Unbounded);
+        let mut longer = self.values.range::<[u8], _>(after);
+        longer.next().is_some_and(|value| value.starts_with(&key))
+    }
+
     /// Độ dài của bí mật dài nhất nằm ở đầu `key` cộng phần chữ từ `at`.
     fn match_at(
         &self,
@@ -244,6 +279,16 @@ impl Set {
             key = &key[..same];
         }
     }
+}
+
+/// Ký tự mã hóa ở `at` có thể còn thiếu phần sau, vì chữ dừng ngay trong nó. Nhận dư chỉ làm chữ ra
+/// chậm hơn vài ký tự.
+fn may_be_cut(text: &[u8], at: usize) -> bool {
+    /// Dài nhất là một cặp `\ud83d\ude00`.
+    const LONGEST: usize = 12;
+    let rest = &text[at..];
+    let is_part = |byte: &u8| byte.is_ascii_alphanumeric() || b"%\\&#;".contains(byte);
+    matches!(rest[0], b'%' | b'\\' | b'&') && rest.len() < LONGEST && rest.iter().all(is_part)
 }
 
 fn as_is(text: &[u8], at: usize, out: &mut Vec<u8>) -> usize {
@@ -429,6 +474,28 @@ mod tests {
             let text = STANDARD_NO_PAD.encode(format!("ứng dụng:{encoded}"));
             assert_eq!(known.spots(&text).len(), 1, "{encoded}");
         }
+    }
+
+    #[test]
+    fn only_the_start_of_a_secret_waits_for_the_rest() {
+        let mut known = Known::default();
+        known.add("khóa/bí&mật-9731", Trust::Sure);
+        let unfinished = |text: &str| {
+            let length = known.unfinished(text);
+            text[text.len() - length..].to_owned()
+        };
+        for (text, held) in [
+            ("data: xong rồi\n\n", ""),
+            ("data: 9731", ""),
+            ("dùng khóa/bí&", "khóa/bí&"),
+            ("dùng khóa%2Fb%C3%AD-khác", ""),
+            ("dùng khóa%2Fb%C3%AD%2", "khóa%2Fb%C3%AD%2"),
+            (r"dùng kh\u00f3a\/b\u00", r"kh\u00f3a\/b\u00"),
+            ("dùng khóa/bí&amp", "khóa/bí&amp"),
+        ] {
+            assert_eq!(unfinished(text), held, "{text}");
+        }
+        assert_eq!(Known::default().unfinished("a%2"), 0);
     }
 
     #[test]

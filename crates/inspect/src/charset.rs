@@ -1,6 +1,6 @@
 //! Đọc byte thành chữ theo bộ mã mà server khai, hoặc theo dấu vết trong nội dung.
 
-use encoding_rs::{Encoding, UTF_8, UTF_16BE, UTF_16LE, WINDOWS_1258};
+use encoding_rs::{Decoder, Encoding, UTF_8, UTF_16BE, UTF_16LE, WINDOWS_1258};
 
 /// Vì sao chọn bộ mã này.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,6 +85,53 @@ pub fn decode(body: &[u8], charset: &str) -> Option<Decoded> {
         text.into_owned()
     };
     Some(Decoded { text, broken })
+}
+
+/// Đọc dần, cho nội dung còn đang về. Chữ nằm vắt qua hai đoạn vẫn ra đúng.
+pub struct Reader {
+    decoder: Decoder,
+    /// Chữ cuối của windows-1258, dấu thanh của nó có thể nằm ở đoạn sau.
+    held: String,
+}
+
+impl Reader {
+    /// Không biết bộ mã thì đọc như UTF-8.
+    pub fn new(charset: &str) -> Self {
+        let encoding = known(charset).unwrap_or(UTF_8);
+        Self {
+            decoder: encoding.new_decoder_with_bom_removal(),
+            held: String::new(),
+        }
+    }
+
+    pub fn push(&mut self, bytes: &[u8]) -> String {
+        self.read(bytes, false)
+    }
+
+    pub fn finish(mut self) -> String {
+        self.read(&[], true)
+    }
+
+    fn read(&mut self, bytes: &[u8], last: bool) -> String {
+        let mut text = std::mem::take(&mut self.held);
+        // Một byte cho nhiều nhất ba byte UTF-8, cộng phần còn giữ từ lần trước.
+        let room = self.decoder.max_utf8_buffer_length(bytes.len());
+        text.reserve(room.unwrap_or(bytes.len()));
+        let (_, _, _) = self.decoder.decode_to_string(bytes, &mut text, last);
+        if self.decoder.encoding() != WINDOWS_1258 {
+            return text;
+        }
+        let letter = text.chars().next_back();
+        if let Some(letter) = letter.filter(|letter| !last && is_vowel(*letter)) {
+            text.pop();
+            self.held.push(letter);
+        }
+        compose(&text)
+    }
+}
+
+fn is_vowel(letter: char) -> bool {
+    VOWELS.iter().any(|(vowel, _)| *vowel == letter)
 }
 
 /// Viết chữ ra byte sao cho người đọc theo `content_type` thấy đúng chữ đó. Bộ mã được khai không viết

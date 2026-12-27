@@ -8,7 +8,7 @@ use std::{
 
 use bytes::Bytes;
 use s1post_http::{Halt, HttpError};
-use s1post_inspect::sse;
+use s1post_inspect::{charset, sse};
 use s1post_runner::{Follower, Head, Redactor};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -60,9 +60,9 @@ struct Incoming {
     head_at: Option<Instant>,
     kind: Option<ContentKind>,
     bytes: u64,
-    /// Byte của một ký tự còn thiếu.
-    broken: Vec<u8>,
-    /// Đuôi chữ có thể là nửa đầu của một giá trị phải che, nên chưa cho ra.
+    /// Có từ đoạn đầu tiên, vì bộ mã đoán theo cả nội dung.
+    reader: Option<charset::Reader>,
+    /// Đuôi chữ có thể là phần đầu của một giá trị phải che, nên chưa cho ra.
     held: String,
     /// Chữ đã che, chỉ dài thêm.
     shown: String,
@@ -132,8 +132,11 @@ impl Live {
 impl Incoming {
     /// Cho ra phần còn giữ lại. Gọi lại lần nữa cũng không sao.
     fn finish(&mut self) {
-        let held = std::mem::take(&mut self.held);
-        self.show(&held);
+        let rest = self.reader.take().map(charset::Reader::finish);
+        self.held.push_str(&rest.unwrap_or_default());
+        let last = std::mem::take(&mut self.held);
+        let last = self.vaulted.known(&last).into_owned();
+        self.show(&last);
         if self.kind == Some(ContentKind::Events) {
             self.events.finish();
             self.stamp();
@@ -155,35 +158,21 @@ impl Incoming {
     }
 
     fn take(&mut self, chunk: &[u8]) {
-        self.broken.extend_from_slice(chunk);
-        let bytes = std::mem::take(&mut self.broken);
-        let mut rest = bytes.as_slice();
-        let mut text = std::mem::take(&mut self.held);
-        loop {
-            match std::str::from_utf8(rest) {
-                Ok(all) => break text.push_str(all),
-                Err(error) => {
-                    let (good, bad) = rest.split_at(error.valid_up_to());
-                    text.push_str(&String::from_utf8_lossy(good));
-                    let Some(length) = error.error_len() else {
-                        self.broken = bad.to_vec();
-                        break;
-                    };
-                    text.push(char::REPLACEMENT_CHARACTER);
-                    rest = &bad[length..];
-                }
-            }
-        }
-        let text = self.vaulted.known(&text).into_owned();
-        // Giá trị phải che có thể nằm vắt qua hai đoạn.
-        let mut ready = text
-            .len()
-            .saturating_sub(self.vaulted.longest().saturating_sub(1));
+        let Self { reader, head, .. } = self;
+        let reader = reader.get_or_insert_with(|| {
+            let declared = head
+                .as_ref()
+                .and_then(|head| head.headers.get("content-type"));
+            charset::Reader::new(charset::detect(declared.unwrap_or_default(), chunk).0)
+        });
+        self.held.push_str(&reader.push(chunk));
+        let mut text = self.vaulted.known(&self.held).into_owned();
+        let mut ready = text.len() - self.vaulted.unfinished(&text);
         while !text.is_char_boundary(ready) {
             ready -= 1;
         }
-        self.show(&text[..ready]);
-        self.held = text[ready..].to_owned();
+        self.held = text.split_off(ready);
+        self.show(&text);
     }
 }
 

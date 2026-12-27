@@ -215,3 +215,37 @@ async fn the_end_of_the_body_is_told_while_the_script_is_still_working() {
     assert_eq!(tail["text"], "một");
     running.await.unwrap();
 }
+
+/// Khóa dài mà đợi đủ chừng đó chữ mới cho ra thì luồng ít chữ đứng im rất lâu.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_vault_value_does_not_hold_back_what_cannot_be_part_of_it() {
+    let feed = Feed::start("text/event-stream");
+    let bench = Bench::new().await;
+    let value = "Ab3x".repeat(100);
+    let params = json!({ "name": "khoa", "value": value, "domains": ["127.0.0.1"] });
+    bench.call("vault.add", params).await;
+    let mut events = bench.app.events();
+    let mut doc = request("Dòng", feed.url.clone());
+    doc["headers"] = json!([{ "name": "X-Khoa", "value": "{{vault:khoa}}" }]);
+    let running = sending(&bench, doc);
+    feed.push("data: một\n\n");
+    let (id, _) = received(&mut events, 1).await;
+    assert_eq!(event_data(&bench, &id).await, ["một"]);
+    bench.call("request.stop", json!({ "send": "gui" })).await;
+    running.await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn text_is_read_with_the_charset_the_server_names() {
+    let feed = Feed::start("text/plain; charset=windows-1258");
+    let bench = Bench::new().await;
+    let mut events = bench.app.events();
+    let running = sending(&bench, request("Dòng", feed.url.clone()));
+    feed.push(b"Vi\xea");
+    feed.push(b"\xf2t Nam\n");
+    let (id, _) = received(&mut events, 9).await;
+    let tail = bench.call("response.tail", next_of(&id)).await;
+    assert_eq!(tail["text"], "Việt Nam\n");
+    bench.call("request.stop", json!({ "send": "gui" })).await;
+    running.await.unwrap();
+}

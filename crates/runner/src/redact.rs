@@ -253,12 +253,12 @@ impl Redactor {
         !self.off && self.known.is_in(bytes)
     }
 
-    /// Đoạn chữ dài nhất, tính bằng byte, có thể bị che vì là một giá trị đã biết. Ai che chữ đang về
-    /// từng đoạn thì phải giữ lại chừng này ở đuôi.
-    pub fn longest(&self) -> usize {
+    /// Số byte ở cuối `text` có thể là phần đầu của một giá trị đã biết. Ai che chữ đang về từng đoạn
+    /// thì giữ chừng này lại, đợi đoạn sau rồi mới biết có phải che không.
+    pub fn unfinished(&self, text: &str) -> usize {
         match self.off {
             true => 0,
-            false => self.known.longest(),
+            false => self.known.unfinished(text),
         }
     }
 }
