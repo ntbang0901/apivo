@@ -405,7 +405,12 @@ pub enum ExampleCommand {
 #[derive(Args, Debug, Default)]
 pub struct ExampleChange {
     /// Mã trạng thái của response
-    #[arg(long, visible_alias = "status-code", value_name = "MÃ", help_heading = "Ví dụ")]
+    #[arg(
+        long,
+        visible_alias = "status-code",
+        value_name = "MÃ",
+        help_heading = "Ví dụ"
+    )]
     pub status: Option<u16>,
     /// Đặt header của response. Dùng được nhiều lần
     #[arg(
@@ -426,7 +431,12 @@ pub struct ExampleChange {
     #[arg(long, value_name = "URL", help_heading = "Request của ví dụ")]
     pub url: Option<String>,
     /// Method trong phần request của ví dụ
-    #[arg(short = 'X', long, value_name = "METHOD", help_heading = "Request của ví dụ")]
+    #[arg(
+        short = 'X',
+        long,
+        value_name = "METHOD",
+        help_heading = "Request của ví dụ"
+    )]
     pub method: Option<String>,
     /// Đặt header gửi đi. Dùng được nhiều lần
     #[arg(

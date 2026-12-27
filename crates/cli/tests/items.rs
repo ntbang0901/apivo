@@ -459,14 +459,23 @@ fn the_request_of_an_example_is_edited_field_by_field() {
     let named = |list: &str| {
         let rows = request[list].as_array().unwrap();
         rows.iter()
-            .map(|row| format!("{}={}", row["name"].as_str().unwrap(), row["value"].as_str().unwrap()))
+            .map(|row| {
+                format!(
+                    "{}={}",
+                    row["name"].as_str().unwrap(),
+                    row["value"].as_str().unwrap()
+                )
+            })
             .collect::<Vec<_>>()
     };
     assert_eq!(named("headers"), ["X-Ca=tối"]);
     assert_eq!(named("params"), ["du=1", "trang=2"]);
     // Request đã lưu không đổi theo ví dụ.
     let after = ok(&place, &["request", "get", "Xem đơn"]);
-    assert_eq!((&after["method"], &after["url"]), (&before["method"], &before["url"]));
+    assert_eq!(
+        (&after["method"], &after["url"]),
+        (&before["method"], &before["url"])
+    );
 
     // Cờ viết như Postman cũng hiểu, và bí mật vẫn không vào file.
     ok(
@@ -483,14 +492,40 @@ fn the_request_of_an_example_is_edited_field_by_field() {
             "X-Ra: 1",
         ],
     );
-    assert_eq!(ok(&place, &["example", "get", "Xem đơn/Đạt"])["response"]["status"], 201);
+    assert_eq!(
+        ok(&place, &["example", "get", "Xem đơn/Đạt"])["response"]["status"],
+        201
+    );
     let secret = ["Bearer s3cr3t", "-9a8b7c6d"].concat();
     let header = format!("Authorization: {secret}");
-    let refused = run(&place, &["example", "update", "Xem đơn/Đạt", "--request-header", &header]);
+    let refused = run(
+        &place,
+        &[
+            "example",
+            "update",
+            "Xem đơn/Đạt",
+            "--request-header",
+            &header,
+        ],
+    );
     let refused = refused.exits(2);
     assert!(!refused.err.contains(&secret), "{}", refused.err);
-    run(&place, &["folder", "update", "Cửa hàng 🛒/Đơn hàng", "--rename", "Đơn"]).exits(0);
-    run(&place, &["collection", "update", "Cửa hàng 🛒", "--rename", "Quầy"]).exits(0);
+    run(
+        &place,
+        &[
+            "folder",
+            "update",
+            "Cửa hàng 🛒/Đơn hàng",
+            "--rename",
+            "Đơn",
+        ],
+    )
+    .exits(0);
+    run(
+        &place,
+        &["collection", "update", "Cửa hàng 🛒", "--rename", "Quầy"],
+    )
+    .exits(0);
 }
 
 #[test]
@@ -501,25 +536,70 @@ fn graphql_variables_and_form_parts_are_set_and_shown() {
     ok(
         &place,
         &[
-            "request", "update", "Xem đơn", "--body-type", "graphql", "--body", query,
-            "--variables", "{\"id\": \"7\"}", "--operation-name", "Q",
+            "request",
+            "update",
+            "Xem đơn",
+            "--body-type",
+            "graphql",
+            "--body",
+            query,
+            "--variables",
+            "{\"id\": \"7\"}",
+            "--operation-name",
+            "Q",
         ],
     );
     let read = ok(&place, &["request", "get", "Xem đơn"]);
     assert_eq!(read["body"]["variables"], "{\"id\": \"7\"}");
     assert_eq!(read["body"]["operationName"], "Q");
     let shown = run(&place, &["request", "get", "Xem đơn"]).exits(0);
-    assert!(shown.out.contains("\"id\": \"7\"") && shown.out.contains(query), "{}", shown.out);
+    assert!(
+        shown.out.contains("\"id\": \"7\"") && shown.out.contains(query),
+        "{}",
+        shown.out
+    );
 
-    let wrong = run(&place, &["request", "update", "Xem đơn", "--body-type", "json", "--variables", "{}"]);
+    let wrong = run(
+        &place,
+        &[
+            "request",
+            "update",
+            "Xem đơn",
+            "--body-type",
+            "json",
+            "--variables",
+            "{}",
+        ],
+    );
     assert!(wrong.exits(2).err.contains("GraphQL"));
 
     // Tên loại body như Postman gọi.
-    ok(&place, &["request", "update", "Xem đơn", "--body-type", "formdata", "--form", "a=1"]);
+    ok(
+        &place,
+        &[
+            "request",
+            "update",
+            "Xem đơn",
+            "--body-type",
+            "formdata",
+            "--form",
+            "a=1",
+        ],
+    );
     let read = ok(&place, &["request", "get", "Xem đơn"]);
     assert_eq!(read["body"]["type"], "multipart");
     let shown = run(&place, &["request", "get", "Xem đơn"]).exits(0);
-    assert!(shown.out.contains("Form:") && shown.out.contains("a  1"), "{}", shown.out);
-    ok(&place, &["request", "update", "Xem đơn", "--body-type", "urlencoded"]);
-    assert_eq!(ok(&place, &["request", "get", "Xem đơn"])["body"]["type"], "form");
+    assert!(
+        shown.out.contains("Form:") && shown.out.contains("a  1"),
+        "{}",
+        shown.out
+    );
+    ok(
+        &place,
+        &["request", "update", "Xem đơn", "--body-type", "urlencoded"],
+    );
+    assert_eq!(
+        ok(&place, &["request", "get", "Xem đơn"])["body"]["type"],
+        "form"
+    );
 }
