@@ -16,6 +16,9 @@ fn describe(error: &Error) -> String {
     let value = problem::typed(raw);
     match error.kind() {
         ErrorKind::InvalidValue if value.is_empty() => format!("thiếu giá trị cho {arg}"),
+        ErrorKind::InvalidValue if arg.starts_with("--reporters") && raw.contains('=') => {
+            format!("-r chỉ nhận tên báo cáo. Muốn ghi ra file thì gõ --report {value}")
+        }
         ErrorKind::InvalidValue => format!(
             "\"{value}\" không dùng được cho {arg}, chọn một trong: {}",
             text(error, ContextKind::ValidValue)
@@ -129,6 +132,10 @@ mod tests {
             (
                 &["run", "c", "--folder", "a", "--item", "b"],
                 "không dùng --folder <TÊN> cùng với --item <TÊN>",
+            ),
+            (
+                &["run", "c", "-r", "html=bao-cao.html"],
+                "-r chỉ nhận tên báo cáo. Muốn ghi ra file thì gõ --report html=bao-cao.html",
             ),
             (&["send", "a", "b", "c"], "thừa giá trị \"c\""),
             (

@@ -7,6 +7,7 @@ mod ask;
 mod body;
 mod broken;
 mod clock;
+mod completion;
 mod export;
 mod fail;
 mod interrupt;
@@ -22,6 +23,7 @@ mod open;
 mod output;
 mod pretty;
 mod problem;
+mod reference;
 mod report;
 mod run;
 #[cfg(test)]
@@ -32,6 +34,7 @@ mod send;
 mod serving;
 mod setup;
 mod text;
+mod translate;
 mod usage;
 mod vault;
 mod workspace;
@@ -104,6 +107,11 @@ fn usage_error(error: &clap::Error, json: bool) -> ExitCode {
     UNUSABLE.into()
 }
 
+/// Điều người dùng nên biết nhưng không phải kết quả.
+fn note(text: &str) {
+    let _ = writeln!(io::stderr(), "{}", text::clean(text));
+}
+
 /// `eprintln!` làm chương trình chết với mã 101 khi terminal đã đóng hay ổ đĩa chứa log đã đầy.
 fn complain(text: &str) {
     let _ = writeln!(io::stderr(), "Lỗi: {}", text::clean(text));
@@ -115,6 +123,10 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
         match cli.command {
             Command::Manage(command) => manage::run(command, offset).await,
             Command::Run(args) => run::run(*args, offset).await,
+            Command::Completion { shell } => {
+                output::print(completion::script(shell).as_bytes()).map(|()| 0)
+            }
+            Command::FromNewman { command, json } => translate::run(&command, json),
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
             Command::Mock {

@@ -1,0 +1,227 @@
+//! Những gì coding agent và script cần: `describe`, `completion`, `collection score`, `from-newman`.
+
+mod space;
+mod support;
+
+use std::process;
+
+use serde_json::{Value, json};
+use support::{Place, Ran};
+
+fn at(place: &Place, args: &[&str], stdin: &str) -> Ran {
+    let mut command = place.command(args);
+    command.current_dir(place.path("w"));
+    support::feed(command, stdin.as_bytes())
+}
+
+fn ok(place: &Place, args: &[&str]) -> Ran {
+    at(place, args, "").exits(0)
+}
+
+fn shop(place: &Place) {
+    space::workspace(place);
+    ok(place, &["env", "create", "Thử", "base=https://thu.test"]);
+    ok(place, &["collection", "create", "Cửa hàng"]);
+    ok(
+        place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "New Request",
+            "--url",
+            "https://api.test/don",
+        ],
+    );
+    ok(
+        place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "Xem đơn 🛒",
+            "--url",
+            "{{base}}/don/{{ma}}",
+            "--description",
+            "Một đơn theo mã",
+            "--param",
+            "gon=1",
+            "-H",
+            "X-Kênh: web",
+            "--script-after",
+            "pm.test('được', () => {});",
+        ],
+    );
+}
+
+#[test]
+fn commands_are_described_from_their_own_definition() {
+    let place = Place::new();
+    let all = place.s1post(&["describe", "--json"]).exits(0).json();
+    let commands = all["commands"].as_array().unwrap();
+    let update = commands
+        .iter()
+        .find(|one| one["name"] == "request update")
+        .unwrap();
+    let args = update["args"].as_array().unwrap();
+    let header = args.iter().find(|arg| arg["name"] == "--header").unwrap();
+    assert_eq!(
+        (&header["short"], &header["repeatable"]),
+        (&json!("-H"), &json!(true))
+    );
+    assert!(commands.iter().all(|one| one["name"] != "request"));
+    let shown = place.s1post(&["describe"]).exits(0);
+    assert!(
+        shown.out.contains("s1post workspace context"),
+        "{}",
+        shown.out
+    );
+}
+
+#[test]
+fn an_item_is_described_with_what_an_agent_needs() {
+    let place = Place::new();
+    shop(&place);
+    let text = ok(&place, &["describe", "Cửa hàng/Xem đơn 🛒"]).out;
+    for part in [
+        "# request: Cửa hàng/Xem đơn 🛒",
+        "`GET {{base}}/don/{{ma}}`",
+        "- `gon` = `1`",
+        "Một đơn theo mã",
+        "- `X-Kênh` = `web`",
+        "- `{{base}}`: environment Thử",
+        "- `{{ma}}`: chưa khai báo ở đâu",
+        "pm.test('được'",
+    ] {
+        assert!(text.contains(part), "thiếu {part}:\n{text}");
+    }
+    let group = ok(&place, &["describe", "Cửa hàng", "--json"]).json();
+    assert!(
+        group["markdown"]
+            .as_str()
+            .unwrap()
+            .contains("- GET Xem đơn 🛒"),
+        "{group}"
+    );
+    let environment = ok(&place, &["describe", "Thử"]).out;
+    assert!(
+        environment.contains("`base`: `https://thu.test`"),
+        "{environment}"
+    );
+    at(&place, &["describe", "Không có"], "").exits(2);
+}
+
+#[test]
+fn a_collection_is_scored_with_what_to_fix_first() {
+    let place = Place::new();
+    shop(&place);
+    let report = ok(&place, &["collection", "score", "Cửa hàng", "--json"]).json();
+    let score = report["score"].as_u64().unwrap();
+    assert!((1..100).contains(&score), "{report}");
+    let check = |id: &str| -> Value {
+        let all = report["checks"].as_array().unwrap();
+        all.iter().find(|one| one["id"] == id).unwrap().clone()
+    };
+    assert_eq!(check("name")["missing"], json!(["Cửa hàng/New Request"]));
+    assert_eq!(check("requestDescription")["passed"], 1);
+    let shown = ok(&place, &["collection", "score", "Cửa hàng"]).out;
+    assert!(
+        shown.contains("/100") && shown.contains("Request chưa có ví dụ"),
+        "{shown}"
+    );
+    at(
+        &place,
+        &["collection", "score", "Cửa hàng", "--min-score", "90"],
+        "",
+    )
+    .exits(1);
+    at(
+        &place,
+        &["collection", "score", "Cửa hàng", "--min-score", "0"],
+        "",
+    )
+    .exits(0);
+}
+
+#[test]
+fn completion_scripts_offer_commands_and_flags() {
+    let place = Place::new();
+    for (shell, checker) in [("bash", "bash"), ("zsh", "zsh")] {
+        let script = place.s1post(&["completion", shell]).exits(0).out;
+        place.file("tu-dien", script);
+        let checked = process::Command::new(checker)
+            .arg("-n")
+            .arg(place.path("tu-dien"))
+            .status()
+            .unwrap();
+        assert!(checked.success(), "{shell}");
+    }
+    place.file("tu-dien", place.s1post(&["completion", "bash"]).out);
+    let complete = |words: &str, last: usize| {
+        let script = format!(
+            "source ./tu-dien; COMP_WORDS=({words}); COMP_CWORD={last}; _s1post; echo ${{COMPREPLY[@]}}"
+        );
+        let done = process::Command::new("bash")
+            .args(["-c", &script])
+            .current_dir(place.dir.path())
+            .output()
+            .unwrap();
+        String::from_utf8(done.stdout).unwrap()
+    };
+    assert_eq!(complete("s1post req", 1).trim(), "request");
+    assert_eq!(complete("s1post request up", 2).trim(), "update");
+    assert_eq!(
+        complete("s1post request update Xem --remove-h", 4).trim(),
+        "--remove-header"
+    );
+    let fish = place.s1post(&["completion", "fish"]).exits(0).out;
+    assert!(fish.contains("-a score"), "{fish}");
+}
+
+#[test]
+fn a_newman_command_and_pending_scripts_are_handled() {
+    let place = Place::new();
+    let ran = place
+        .s1post(&[
+            "from-newman",
+            "--json",
+            "--",
+            "newman",
+            "run",
+            "c.json",
+            "-r",
+            "cli,htmlextra",
+        ])
+        .exits(0)
+        .json();
+    assert_eq!(ran["command"], "s1post run c.json -r cli");
+    assert_eq!(ran["notes"].as_array().unwrap().len(), 1);
+    place.s1post(&["from-newman", "newman --version"]).exits(2);
+
+    let hint = place
+        .s1post(&["run", "c.json", "-r", "html=bao-cao.html"])
+        .exits(2);
+    assert!(
+        hint.err.contains("--report html=bao-cao.html"),
+        "{}",
+        hint.err
+    );
+    let old = place.s1post(&["secret", "list", "--json", "--lạ"]).exits(2);
+    assert_eq!(old.json()["error"]["code"], "usage");
+
+    shop(&place);
+    ok(
+        &place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "Cũ",
+            "--script-before",
+            "var a = '${=1+1}';",
+        ],
+    );
+    at(&place, &["lint", "--scripts"], "").exits(1);
+    let pending = ok(&place, &["lint", "--scripts", "--allow-pending", "--json"]).json();
+    assert!(pending.to_string().contains("warning"), "{pending}");
+}

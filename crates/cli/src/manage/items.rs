@@ -11,6 +11,7 @@ use super::{
     find,
     input::Input,
     out::{Out, table},
+    score,
     space::Space,
     trash, view,
 };
@@ -27,6 +28,10 @@ pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out
     match command {
         CollectionCommand::List => collections(space, out)?,
         CollectionCommand::Get { item } => group(space, out, &find(space, &item)?)?,
+        CollectionCommand::Score { item, min_score } => {
+            let id = find(space, &item)?;
+            return score::run(space, out, &id, min_score);
+        }
         CollectionCommand::Create { name, change } => {
             let mut doc = Doc::Collection(CollectionDoc {
                 name: find::normal(&name),

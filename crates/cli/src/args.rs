@@ -89,6 +89,33 @@ pub enum Command {
     /// Chạy một hoặc nhiều collection
     #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),
+    /// In bản tự điền cho shell
+    #[command(help_template = HELP, override_usage = "s1post completion <SHELL>", after_help = COMPLETION_EXAMPLES)]
+    Completion {
+        /// zsh, bash hoặc fish
+        #[arg(
+            value_name = "SHELL",
+            hide_possible_values = true,
+            help_heading = "Đối số"
+        )]
+        shell: Shell,
+    },
+    /// Đổi một lệnh Newman thành lệnh s1post tương đương
+    #[command(help_template = HELP, override_usage = "s1post from-newman [--json] -- <LỆNH NEWMAN>...", after_help = NEWMAN_EXAMPLES)]
+    FromNewman {
+        /// Cả lệnh trong một cặp nháy, hoặc viết sau dấu --
+        #[arg(
+            value_name = "LỆNH",
+            required = true,
+            trailing_var_arg = true,
+            allow_hyphen_values = true,
+            help_heading = "Đối số"
+        )]
+        command: Vec<String>,
+        /// In ra JSON
+        #[arg(long, help_heading = "In kết quả")]
+        json: bool,
+    },
     /// Gửi một request
     #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL|REQUEST> [TÙY CHỌN]", after_help = SEND_NOTES)]
     Send(Box<SendArgs>),
@@ -108,6 +135,23 @@ pub enum Command {
         command: SecretCommand,
     },
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Shell {
+    Bash,
+    Zsh,
+    Fish,
+}
+
+const COMPLETION_EXAMPLES: &str = "\
+Ví dụ:
+  echo 'source <(s1post completion zsh)' >> ~/.zshrc
+  echo 'source <(s1post completion bash)' >> ~/.bashrc
+  s1post completion fish > ~/.config/fish/completions/s1post.fish";
+
+const NEWMAN_EXAMPLES: &str = "\
+Ví dụ:
+  s1post from-newman 'newman run col.json -e env.json -r cli,junit'";
 
 #[derive(Subcommand, Debug)]
 pub enum MockCommand {
@@ -307,14 +351,19 @@ pub struct RunArgs {
 /// Tên cờ của Newman, để lệnh cũ chạy được ngay.
 #[derive(Args, Debug)]
 pub struct NewmanReportArgs {
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_json_export: Option<PathBuf>,
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_junit_export: Option<PathBuf>,
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_html_export: Option<PathBuf>,
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_har_export: Option<PathBuf>,
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_ndjson_export: Option<PathBuf>,
     #[arg(long, alias = "reporter-silent", hide = true)]

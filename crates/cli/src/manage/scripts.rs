@@ -27,6 +27,8 @@ const EXECUTION: [&str; 4] = ["setNextRequest", "runRequest", "skipRequest", "lo
 pub struct Wrong {
     pub line: u64,
     pub message: String,
+    /// Chỗ còn chờ chuyển tay, chưa phải lỗi viết sai.
+    pub pending: bool,
 }
 
 pub fn check(code: &str) -> Vec<Wrong> {
@@ -39,12 +41,14 @@ pub fn check(code: &str) -> Vec<Wrong> {
         found.push(Wrong {
             line: line_at(code, at),
             message: "còn biểu thức Groovy hoặc hàm của công cụ cũ".to_owned(),
+            pending: true,
         });
     }
     if let Some(reason) = syntax_error(code) {
         found.push(Wrong {
             line: 1,
             message: format!("lỗi cú pháp: {reason}"),
+            pending: false,
         });
     }
     let words = words(code);
@@ -69,6 +73,7 @@ pub fn check(code: &str) -> Vec<Wrong> {
             found.push(Wrong {
                 line: line_at(code, *start),
                 message: format!("không có {full}"),
+                pending: false,
             });
         }
     }

@@ -48,7 +48,7 @@ pub fn run(args: &LintArgs, space: &Space, out: &Out) -> Result<u8> {
     let mut fixed = 0;
     let problems = if args.scripts {
         let files = Workspace::open(&root)?;
-        let mut all = script_problems(&files)?;
+        let mut all = script_problems(&files, args.allow_pending)?;
         all.retain(|one| inside(&one.file));
         all
     } else {
@@ -186,7 +186,7 @@ fn fix(
     Ok(done)
 }
 
-fn script_problems(files: &Workspace) -> Result<Vec<Problem>> {
+fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem>> {
     let mut all = vec![];
     let mut entries: Vec<_> = files.entries().collect();
     entries.sort_by(|one, two| one.path.cmp(&two.path));
@@ -232,7 +232,10 @@ fn script_problems(files: &Workspace) -> Result<Vec<Problem>> {
                     file: file.clone(),
                     line: start + if block { wrong.line } else { 0 },
                     column: 1,
-                    severity: Severity::Error,
+                    severity: match allow_pending && wrong.pending {
+                        true => Severity::Warning,
+                        false => Severity::Error,
+                    },
                     code: "script".to_owned(),
                     message: format!("{title}: {}", wrong.message),
                     fixable: false,

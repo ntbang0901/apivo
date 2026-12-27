@@ -1,6 +1,6 @@
 //! In kết quả: chữ cho người đọc, hoặc JSON cho chương trình.
 
-use std::io::{self, IsTerminal, Write};
+use std::io::{self, IsTerminal};
 
 use anyhow::Result;
 use serde_json::Value;
@@ -41,7 +41,7 @@ impl Out {
 
     /// Điều người dùng nên biết nhưng không phải kết quả.
     pub fn note(&self, text: &str) {
-        let _ = writeln!(io::stderr(), "{}", clean(text));
+        crate::note(text);
     }
 
     /// Hỏi trước khi làm điều khó lấy lại. Không có ai để hỏi thì cần `--yes`.

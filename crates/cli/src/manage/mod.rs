@@ -1,6 +1,7 @@
 //! Các lệnh làm việc với workspace mà không mở app.
 
 mod change;
+mod describe;
 mod example;
 mod export;
 mod filter;
@@ -12,6 +13,7 @@ mod items;
 mod lint;
 pub(crate) mod out;
 mod safe;
+mod score;
 mod scripts;
 mod search;
 pub(crate) mod space;
@@ -35,6 +37,7 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
         ManageCommand::Workspace { command, .. } => {
             workspace::run(command, chosen, &out, offset).await
         }
+        ManageCommand::Describe(args) => describe::run(&args, chosen, &out),
         ManageCommand::Status(args) => init::status(&args, chosen, &out),
         ManageCommand::Init(args) => init::init(&args, &out).await,
         ManageCommand::Search(args) => search::run(&args, &out),

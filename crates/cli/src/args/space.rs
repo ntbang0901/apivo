@@ -47,10 +47,16 @@ pub enum WorkspaceCommand {
     /// Toàn cảnh workspace: collection, request, environment, mock và thay đổi gần đây
     #[command(help_template = HELP, override_usage = "s1post workspace context [WORKSPACE] [TÙY CHỌN]")]
     Context {
+        /// Tên hoặc thư mục. Bỏ trống là workspace chứa thư mục hiện tại
         #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
         place: Option<String>,
-        /// Chỉ phần này. Dùng được nhiều lần
-        #[arg(long, value_name = "PHẦN", help_heading = "Lọc")]
+        /// Chỉ phần này: collections, requests, environments, mocks, activity. Dùng được nhiều lần
+        #[arg(
+            long,
+            value_name = "PHẦN",
+            help_heading = "Lọc",
+            hide_possible_values = true
+        )]
         section: Vec<Section>,
         /// Số mục nhiều nhất của mỗi phần
         #[arg(long, value_name = "SỐ", default_value_t = 25, help_heading = "Lọc")]
@@ -59,6 +65,7 @@ pub enum WorkspaceCommand {
     /// Tạo workspace mới trong một thư mục
     #[command(help_template = HELP, override_usage = "s1post workspace create <THƯ MỤC> [TÙY CHỌN]")]
     Create {
+        /// Thư mục của workspace
         #[arg(value_name = "THƯ MỤC", help_heading = "Đối số")]
         dir: PathBuf,
         /// Tên workspace. Bỏ trống là tên thư mục
@@ -68,12 +75,14 @@ pub enum WorkspaceCommand {
     /// Xóa workspace: file vào thùng rác của máy, bí mật và lịch sử trên máy bị xóa hẳn
     #[command(help_template = HELP, override_usage = "s1post workspace delete <WORKSPACE> [--yes]")]
     Delete {
+        /// Tên hoặc thư mục của workspace
         #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
         place: String,
     },
     /// Ai đã đổi gì, khi nào: từ các bản app giữ trên máy và từ Git
     #[command(help_template = HELP, override_usage = "s1post workspace activity [WORKSPACE] [TÙY CHỌN]")]
     Activity {
+        /// Tên hoặc thư mục của workspace
         #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
         place: Option<String>,
         /// Số thay đổi nhiều nhất
@@ -86,12 +95,14 @@ pub enum WorkspaceCommand {
     /// Thêm một thư mục workspace vào danh sách của app
     #[command(help_template = HELP, override_usage = "s1post workspace add <THƯ MỤC>", visible_alias = "connect")]
     Add {
+        /// Thư mục của workspace
         #[arg(value_name = "THƯ MỤC", help_heading = "Đối số")]
         dir: PathBuf,
     },
     /// Gỡ khỏi danh sách của app, không đụng file
     #[command(help_template = HELP, override_usage = "s1post workspace forget <WORKSPACE>", visible_alias = "disconnect")]
     Forget {
+        /// Tên hoặc thư mục của workspace
         #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
         place: String,
     },
