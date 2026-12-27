@@ -10,6 +10,9 @@ use serde_json::{Value, json};
 
 use crate::fail::{Code, Fail};
 
+/// Số mục trùng tên được kể trong câu lỗi. `--json` luôn có đủ.
+const LISTED: usize = 10;
+
 /// Chữ để so tên: bộ gõ tiếng Việt có hai cách ghép dấu cho cùng một chữ.
 pub fn normal(text: &str) -> String {
     ComposingNormalizerBorrowed::new_nfc()
@@ -106,13 +109,17 @@ pub fn view(files: &Workspace, entry: &Entry) -> Value {
 }
 
 fn ambiguous(files: &Workspace, key: &str, what: &str, found: &[&Entry]) -> Fail {
-    let lines: Vec<_> = found
+    let mut lines: Vec<_> = found
         .iter()
+        .take(LISTED)
         .map(|entry| {
             let file = relative(files, &entry.path);
             format!("  {}  ({file}, ID {})", address(files, &entry.id), entry.id)
         })
         .collect();
+    if found.len() > LISTED {
+        lines.push(format!("  … và {} mục nữa", found.len() - LISTED));
+    }
     let mut fail = Fail::new(
         Code::Ambiguous,
         format!(
