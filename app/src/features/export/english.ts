@@ -139,6 +139,7 @@ export const english: Dictionary = {
   'tham số {field}': 'param {field}',
   'xác thực: {field}': 'auth: {field}',
   'địa chỉ': 'URL',
+  'proxy riêng': 'own proxy',
   body: 'body',
   'ô của form {field}': 'form field {field}',
   'ô của form': 'form field',

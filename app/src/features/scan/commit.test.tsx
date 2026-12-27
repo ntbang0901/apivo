@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
 import type { ScanCommit, ScanMode } from '@/engine/api';
+import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { commitCheck, useCommitScan } from './commit';
@@ -90,4 +91,28 @@ test('khung Git: mở hết danh sách rồi mới bỏ qua được cả loạt
     pointer: '',
     from: 7,
   });
+});
+
+test('khóa trong mẫu header nói rõ header nào, và mở được mẫu đó', async () => {
+  const [one] = found('auto').findings;
+  if (!one) throw new Error('thiếu mẫu');
+  const inPreset = { ...one, item: 's1post.yaml', pointer: '', field: 'X-Api-Key' };
+  const header = { name: 'X-Api-Key', value: 'viết thẳng', description: '', enabled: true };
+  fakeEngine({
+    'scan.commit': () => ({ ...found('auto'), findings: [inPreset], names: {} }),
+    'presets.list': () => [{ id: 'p', name: 'Kênh web', headers: [header] }],
+  });
+  const Check = commitCheck.component;
+  if (!Check) throw new Error('thiếu khung');
+  render(
+    <>
+      <Check keys={['s1post.yaml']} reads={1} />
+      <DialogHost />
+    </>,
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Header X-Api-Key trong “Mẫu header”' }),
+  );
+  expect(await screen.findByRole('dialog', { name: 'Sửa mẫu header' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Cất vào biến bí mật' })).not.toBeNull();
 });

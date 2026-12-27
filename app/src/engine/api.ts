@@ -2604,7 +2604,7 @@ order: number | null, };
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
-export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message" | "text";
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message" | "proxy" | "text";
 
 export type PlainSecret = { item: string, 
 /**

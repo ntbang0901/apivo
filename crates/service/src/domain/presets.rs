@@ -9,6 +9,7 @@ use ts_rs::TS;
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
+    domain::scan::refuse_new_secrets_in_preset,
     route::{Nothing, Route},
 };
 
@@ -50,6 +51,13 @@ async fn save(ctx: Ctx, params: SavePreset) -> Result<Vec<HeaderPreset>, ApiErro
     }
     if preset.headers.is_empty() {
         return Err(ApiError::invalid("mẫu chưa có header nào"));
+    }
+    // Đưa lại mẫu vừa xóa thì không thêm gì mới vào file.
+    if at.is_none() {
+        let saved = list(ctx.clone(), Nothing {}).await?;
+        let old = saved.iter().find(|one| one.id == preset.id);
+        let old = old.map_or(&[][..], |one| &one.headers);
+        refuse_new_secrets_in_preset(&ctx, old, &preset.headers).await?;
     }
     change(&ctx, move |presets| {
         let name = preset.name.to_lowercase();

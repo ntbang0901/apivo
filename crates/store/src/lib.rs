@@ -38,6 +38,6 @@ pub use merge::{Merged, merge};
 pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml, dataset_file, is_portable, write_atomically, write_dataset_file,
+    Change, Entry, GLOBALS, MANIFEST, Manifest, Place, Placed, Problem, Removed, Save, StoreError,
+    Workspace, as_yaml, dataset_file, is_portable, write_atomically, write_dataset_file,
 };

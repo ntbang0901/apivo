@@ -152,14 +152,19 @@ function Row({ preset, changes, onInsert, onEdit }: RowProps) {
       <Button size="sm" onClick={onInsert} aria-label={t('Chèn mẫu {name}', { name })}>
         {t('Chèn')}
       </Button>
-      <Button size="sm" variant="ghost" onClick={onEdit} aria-label={t('Sửa mẫu {name}', { name })}>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={onEdit}
+        aria-label={t('Sửa mẫu header {name}', { name })}
+      >
         {t('Sửa')}
       </Button>
       <Button
         size="sm"
         variant="ghost"
         onClick={() => void remove()}
-        aria-label={t('Xóa mẫu {name}', { name })}
+        aria-label={t('Xóa mẫu header {name}', { name })}
       >
         {t('Xóa')}
       </Button>
