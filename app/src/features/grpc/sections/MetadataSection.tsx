@@ -14,7 +14,7 @@ export function MetadataSection({ id }: { id: string }) {
   if (!doc) return null;
   const change = (metadata: Field[]) =>
     editDoc<'grpc'>(id, {
-      metadata: metadata.map((row) => ({ ...row, name: row.name.toLowerCase() })),
+      metadata: metadata.map((row) => ({ ...row, name: lowerName(row.name) })),
     });
   const replace = (index: number, row: Field) => change(doc.metadata.with(index, row));
   return (
@@ -36,6 +36,12 @@ export function MetadataSection({ id }: { id: string }) {
     </div>
   );
 }
+
+/** Tên biến phân biệt hoa thường nên để nguyên, kể cả lúc chưa gõ xong. */
+const lowerName = (name: string) =>
+  name.replace(/\{\{.*?(?:\}\}|$)|[^{]+|\{/g, (part) =>
+    part.startsWith('{{') ? part : part.toLowerCase(),
+  );
 
 /** Nói vì sao một dòng không đi được như đã viết, và sửa hộ khi đoán được ý. */
 function RowNote({ row, onChange }: { row: Field; onChange: (row: Field) => void }) {
@@ -86,8 +92,12 @@ const isBinary = (name: string) => name.endsWith('-bin');
 
 const hasUnicode = (value: string) => !value.includes('{{') && /[^\x20-\x7e]/.test(value);
 
-const isBase64 = (value: string) =>
-  value.includes('{{') || /^[A-Za-z0-9+/_-]*={0,2}$/.test(value.trim());
+/** Bốn chữ là ba byte, nên dư đúng một chữ thì không thành byte nào. */
+const isBase64 = (value: string) => {
+  if (value.includes('{{')) return true;
+  const digits = /^([A-Za-z0-9+/_-]*)={0,2}$/.exec(value.trim())?.[1];
+  return digits !== undefined && digits.length % 4 !== 1;
+};
 
 const toBase64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 

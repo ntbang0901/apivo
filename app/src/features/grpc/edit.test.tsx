@@ -1,6 +1,6 @@
 import { undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Doc, GrpcDoc, RequestDoc } from '@/engine/api';
@@ -112,6 +112,26 @@ describe('bảng metadata', () => {
       screen.getByRole('button', { name: 'Đổi thành x-ghi-chu-bin dạng base64' }),
     );
     expect(now(id).metadata[1]).toMatchObject({ name: 'x-ghi-chu-bin', value: 'xJHGoW4=' });
+  });
+
+  it('tên viết thường, trừ tên biến nằm trong đó', async () => {
+    const id = newDraft(blankGrpc({ metadata: [row('', '1')] }));
+    render(<Metadata id={id} />);
+    const [name] = screen.getAllByRole('combobox', { name: /Tên/ });
+    act(() => name?.focus());
+    await userEvent.paste('X-{{TenCot}}-ID');
+    expect(now(id).metadata[0]?.name).toBe('x-{{TenCot}}-id');
+  });
+
+  it.each([
+    ['aGVsbG8', true],
+    ['aGVsbG8=', true],
+    ['hello', false],
+  ])('giá trị -bin %s đúng hay sai như phần ruột đọc', (value, right) => {
+    const id = newDraft(blankGrpc({ metadata: [row('x-raw-bin', value)] }));
+    render(<Metadata id={id} />);
+    const fix = screen.queryByRole('button', { name: 'Đổi chữ này sang base64' });
+    expect(fix === null).toBe(right);
   });
 
   it('tên có dấu thì nói tên sai, không mời đổi sang một tên vẫn sai', () => {
