@@ -1,0 +1,76 @@
+.doc {
+  display: grid;
+  gap: 4px;
+  max-width: min(420px, calc(var(--vw) - 48px));
+  max-height: min(260px, calc(var(--vh) / 2));
+  overflow: auto;
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.doc dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.doc dt {
+  font-family: var(--code-font);
+  font-weight: 600;
+}
+
+.doc dd {
+  margin: 0;
+}
+
+.doc p {
+  margin: 0;
+}
+
+.doc pre {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-family: var(--code-font);
+}
+
+.doc small {
+  color: var(--text-3);
+}
+
+.signature {
+  color: var(--text-2);
+  font-family: var(--code-font);
+}
+
+.signature strong {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.type {
+  margin-left: 6px;
+  color: var(--syntax-attribute);
+  font-weight: 400;
+}
+
+.about {
+  color: var(--text);
+}
+
+.deprecated {
+  color: var(--warn);
+}
+
+.tooltip {
+  padding: 6px 9px;
+}
+
+/* Rời khung soạn thì lời nhắc tham số không được che chỗ khác. */
+:global(.cm-editor:not(.cm-focused)) .signatureTooltip {
+  display: none;
+}

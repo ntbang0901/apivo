@@ -10,6 +10,7 @@ import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { useFormatting } from './formatting';
 import { FormatButton } from './formatting/FormatButton';
+import { useScriptDocs } from './jsdoc/useScriptDocs';
 import styles from './ScriptsEditor.module.css';
 import { scriptCompletion } from './scriptApi';
 import { snippetsFor } from './snippets';
@@ -28,6 +29,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
   const [phase, setPhase] = useMemory<ScriptPhase>('script phase', 'beforeRequest', 'app');
   const view = useRef<EditorView | null>(null);
   useFormatting(id, view, 'javascript');
+  const docs = useScriptDocs(id, phase, scripts);
   useRevealWithin('/scripts', (rest) => setPhase(rest as ScriptPhase));
   const names: Record<ScriptPhase, string> = {
     beforeRequest: t('Trước khi gửi'),
@@ -96,6 +98,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
         onChange={(code) => onChange({ ...scripts, [phase]: code })}
         language="javascript"
         completions={scriptCompletion}
+        extensions={docs}
         stateKey={`${id} ${phase}`}
         place={`/scripts/${phase}`}
         placeholder={

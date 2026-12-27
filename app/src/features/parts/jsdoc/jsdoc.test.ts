@@ -1,0 +1,118 @@
+import { CompletionContext } from '@codemirror/autocomplete';
+import { javascript } from '@codemirror/lang-javascript';
+import { EditorState } from '@codemirror/state';
+import { describe, expect, it } from 'vitest';
+import { scriptCompletion } from '../scriptApi';
+import { callAt, known, type OuterScript, outerScripts } from './functions';
+
+const stateOf = (code: string, outer: OuterScript[] = []) =>
+  EditorState.create({ doc: code, extensions: [javascript(), outerScripts.of(outer)] });
+
+const names = (code: string, outer: OuterScript[] = []) =>
+  known(stateOf(code, outer)).map(({ name, params }) => `${name}(${params.join(', ')})`);
+
+describe('đọc hàm trong script', () => {
+  it('thấy hàm khai báo, hàm mũi tên và hàm trong object', () => {
+    expect(
+      names(`function add(a, b = 1, ...rest) {}
+const f = async x => x;
+const utils = { join(a, { b }) {}, d: (e) => 1, g: function (h) {}, n: 2, sâu: { hơn() {} } };
+globalThis.k = function (m) {};
+utils.sau = () => 0;`),
+    ).toEqual([
+      'add(a, b = 1, ...rest)',
+      'f(x)',
+      'utils.join(a, { b })',
+      'utils.d(e)',
+      'utils.g(h)',
+      'utils.sâu.hơn()',
+      'k(m)',
+      'utils.sau()',
+    ]);
+  });
+
+  it('script của folder, collection chỉ cho gọi những hàm thành biến toàn cục', () => {
+    const code = `function rieng() {}
+const cung = () => {};
+const kho = { dem() {} };
+kho.them = () => {};
+tong = (a) => a;
+tien = { doi(x) {} };
+globalThis.chung = function () {};`;
+    expect(names('', [{ from: 'Kho', code }])).toEqual(['tong(a)', 'tien.doi(x)', 'chung()']);
+  });
+
+  it('hàm trong script đang soạn che hàm trùng tên của cấp trên', () => {
+    const found = known(
+      stateOf('function tong(b) {}', [{ from: 'Kho', code: 'tong = (a) => a;' }]),
+    );
+    expect(found.map(({ params, from }) => [params, from])).toEqual([[['b'], null]]);
+  });
+
+  it('đọc mô tả, tham số, giá trị trả về và ví dụ từ chú thích đứng ngay trước', () => {
+    const [sum, bare] = known(
+      stateOf(`/**
+ * Cộng hai số 🧮.
+ * Dùng cho giỏ hàng.
+ *
+ * @param {number} a - số thứ nhất
+ * @param {Array<{id: string}>} [b=[]] số thứ hai,
+ *   viết dài thành hai dòng
+ * @returns {number} tổng
+ * @deprecated dùng total
+ * @example
+ * sum(1, 2);
+ *   // 3
+ */
+function sum(a, b) {}
+/* không phải tài liệu */
+function bare() {}`),
+    );
+    expect(sum?.doc).toEqual({
+      about: 'Cộng hai số 🧮.\nDùng cho giỏ hàng.',
+      params: [
+        { name: 'a', type: 'number', about: 'số thứ nhất' },
+        { name: 'b', type: 'Array<{id: string}>', about: 'số thứ hai, viết dài thành hai dòng' },
+      ],
+      returns: { type: 'number', about: 'tổng' },
+      deprecated: 'dùng total',
+      examples: ['sum(1, 2);\n  // 3'],
+    });
+    expect(bare?.doc).toBeNull();
+  });
+
+  it('đang gõ tham số thì biết đang ở hàm nào, tham số thứ mấy', () => {
+    const at = (code: string) => {
+      const state = stateOf(code.replace('|', ''));
+      const found = callAt(state, code.indexOf('|'));
+      return found && [found.name, found.index];
+    };
+    expect(at('add(|)')).toEqual(['add', 0]);
+    expect(at('add(1, |')).toEqual(['add', 1]);
+    expect(at('add(1, utils.join([1, 2], {a, b}, |))')).toEqual(['utils.join', 2]);
+    expect(at('add(1, utils.join()|)')).toEqual(['add', 1]);
+    expect(at('globalThis.k(|)')).toEqual(['k', 0]);
+    expect(at('add|(1)')).toBeNull();
+    expect(at('add(1)|')).toBeNull();
+  });
+});
+
+describe('gợi ý khi gõ', () => {
+  const options = async (code: string, outer: OuterScript[]) => {
+    const state = stateOf(code, outer);
+    const found = await scriptCompletion(new CompletionContext(state, code.length, true));
+    return (found?.options ?? []).map(({ label, detail }) => `${label}${detail ?? ''}`);
+  };
+  const outer = [{ from: 'Kho', code: '/** Cộng. */\ntong = (a, b) => a;\ntien = { doi(x) {} };' }];
+
+  it('có hàm của cấp trên kèm tham số, mỗi tên một lần', async () => {
+    const all = await options('function gap() {}\ngap(); t', outer);
+    expect(all).toContain('tong(a, b)');
+    expect(all).toContain('tien');
+    expect(all.filter((one) => one.startsWith('gap'))).toEqual(['gap()']);
+  });
+
+  it('sau dấu chấm thì gợi ý hàm trong object', async () => {
+    expect(await options('tien.', outer)).toEqual(['doi(x)']);
+  });
+});

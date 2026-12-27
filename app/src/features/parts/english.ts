@@ -546,4 +546,7 @@ export const english: Dictionary = {
   'Header của mẫu': 'Preset headers',
   '“{name}” đang ghi thẳng giá trị, ai mở workspace cũng đọc được.':
     '“{name}” has its value written out, so anyone who opens the workspace can read it.',
+  'Trả về': 'Returns',
+  'Khai ở {name}': 'Declared in {name}',
+  'Không nên dùng nữa': 'Deprecated',
 };
