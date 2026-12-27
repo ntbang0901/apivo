@@ -51,6 +51,7 @@ mod snippet_runs;
 mod socket;
 mod suggest;
 mod support;
+mod sync;
 mod template;
 mod terminal;
 mod text;

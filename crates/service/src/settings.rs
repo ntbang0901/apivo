@@ -58,6 +58,8 @@ pub struct AppSettings {
     pub shortcuts: BTreeMap<String, String>,
     /// Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
     pub shortcuts_on: bool,
+    /// Cách nghe tin từ server đồng bộ.
+    pub sync_listen: SyncListen,
 }
 
 impl Default for AppSettings {
@@ -93,6 +95,7 @@ impl Default for AppSettings {
             trash_days: 30,
             shortcuts: BTreeMap::new(),
             shortcuts_on: true,
+            sync_listen: SyncListen::Auto,
         }
     }
 }
@@ -202,6 +205,15 @@ pub struct FileSettings {
     /// Cho request gửi cả file nằm ngoài thư mục workspace. Tắt theo mặc định, vì collection của
     /// người khác có thể gửi file riêng của bạn đi.
     pub allow_outside: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum SyncListen {
+    /// Treo một câu hỏi để server báo ngay khi có gì mới.
+    Auto,
+    /// Chỉ hỏi ngắn mỗi 30 giây, cho mạng cắt kết nối dài.
+    Poll,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

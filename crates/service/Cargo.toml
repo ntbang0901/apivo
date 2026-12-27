@@ -27,12 +27,15 @@ s1post-local.workspace = true
 s1post-mock.workspace = true
 s1post-model.workspace = true
 s1post-oauth.workspace = true
+s1post-remote.workspace = true
 s1post-report.workspace = true
 s1post-runner.workspace = true
 s1post-script.workspace = true
 s1post-socket.workspace = true
 s1post-spec.workspace = true
 s1post-store.workspace = true
+s1post-sync.workspace = true
+s1post-wire.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
@@ -49,6 +52,7 @@ rustix.workspace = true
 futures-util.workspace = true
 openssl.workspace = true
 rusqlite.workspace = true
+s1post-server = { workspace = true, features = ["testing"] }
 s1post-testkit.workspace = true
 
 [lints]

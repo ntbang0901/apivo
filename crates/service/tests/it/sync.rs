@@ -1,0 +1,557 @@
+//! Hai app cùng làm một workspace qua server thật.
+
+use std::{fs, time::Duration};
+
+use s1post_server::testing::{Person, TestServer, WORKSPACE};
+use serde_json::{Value, json};
+
+use crate::support::{Bench, heard, request};
+
+fn link(server: &TestServer) -> String {
+    format!(
+        "s1post://server?at=https://{}&cert={}",
+        server.address, server.pin
+    )
+}
+
+/// Đăng nhập app này vào server, trả về ID của server.
+async fn sign_in(bench: &Bench, server: &TestServer, who: &Person) -> String {
+    let peeked = bench
+        .call("remote.peek", json!({ "text": link(server) }))
+        .await;
+    assert_eq!(peeked["unconfirmed"], false);
+    let signed = bench
+        .call(
+            "remote.signIn",
+            json!({ "address": peeked["address"], "pin": peeked["pin"], "login": who.login,
+                    "password": who.password, "stay": true }),
+        )
+        .await;
+    signed["id"].as_str().unwrap().into()
+}
+
+/// Một collection có hai request.
+async fn shop(bench: &Bench) -> (String, String, String) {
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Cửa hàng 📚" }))
+        .await;
+    let first = bench
+        .add(Some(&shop), request("Một", "https://a.test/1"))
+        .await;
+    let second = bench
+        .add(Some(&shop), request("Hai", "https://a.test/2"))
+        .await;
+    (shop, first, second)
+}
+
+/// Máy thứ hai: workspace mới tải từ server về.
+struct Second {
+    bench: Bench,
+}
+
+async fn pair(server: &TestServer) -> (Bench, Second, String) {
+    let first = Bench::new().await;
+    let id = sign_in(&first, server, &server.owner).await;
+    shop(&first).await;
+    let state = first.call("sync.connect", json!({ "server": id })).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    let shared = kho(&first, &id).await;
+
+    let mut bench = Bench::new().await;
+    let server_id = sign_in(&bench, server, &server.owner).await;
+    let path = bench.dir().join("tai-ve");
+    bench
+        .call(
+            "sync.checkout",
+            json!({ "server": server_id, "workspace": shared, "path": path }),
+        )
+        .await;
+    let opened = bench
+        .app
+        .call(None, "workspace.open", json!({ "path": path }))
+        .await
+        .unwrap();
+    bench.workspace = opened["id"].as_str().unwrap().into();
+    (first, Second { bench }, id)
+}
+
+/// ID trên server của workspace mà app thử đang mở.
+async fn kho(bench: &Bench, server: &str) -> Value {
+    let spaces = bench
+        .call("remote.workspaces", json!({ "server": server }))
+        .await;
+    let found = spaces
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["name"] == "Kho");
+    found.unwrap_or_else(|| panic!("{spaces}"))["id"].clone()
+}
+
+async fn sync(bench: &Bench) -> Value {
+    bench.call("sync.now", json!({})).await
+}
+
+async fn item(bench: &Bench, id: &str) -> Value {
+    bench.call("item.read", json!({ "id": id })).await
+}
+
+async fn find(bench: &Bench, name: &str) -> String {
+    let tree = bench.call("workspace.tree", json!({})).await;
+    let nodes = tree["nodes"].as_object().unwrap();
+    let found = nodes.values().find(|node| node["name"] == name);
+    found.unwrap_or_else(|| panic!("không có {name}: {tree}"))["id"]
+        .as_str()
+        .unwrap()
+        .into()
+}
+
+async fn set(bench: &Bench, id: &str, change: Value) {
+    let read = item(bench, id).await;
+    let mut doc = read["doc"].clone();
+    for (key, value) in change.as_object().unwrap() {
+        doc[key] = value.clone();
+    }
+    let save = json!({ "id": id, "doc": doc, "revision": read["revision"] });
+    bench.call("item.save", save).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_one_machine_changes_the_other_receives() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    let url = |doc: &Value| doc["doc"]["url"].clone();
+    let one = find(&binh, "Một").await;
+    assert_eq!(url(&item(&binh, &one).await), "https://a.test/1");
+
+    set(&an, &one, json!({ "url": "https://a.test/moi" })).await;
+    let state = sync(&an).await;
+    assert_eq!(
+        (&state["pending"], &state["phase"]),
+        (&json!(0), &json!("idle")),
+        "{state}"
+    );
+    sync(&binh).await;
+    assert_eq!(url(&item(&binh, &one).await), "https://a.test/moi");
+
+    // Hai header khác nhau sửa khi chưa gửi: ghép cả hai, không hỏi.
+    set(
+        &an,
+        &one,
+        json!({ "headers": [{ "name": "X-An", "value": "1" }] }),
+    )
+    .await;
+    set(&binh, &one, json!({ "description": "ghi chú của Bình" })).await;
+    sync(&an).await;
+    let state = sync(&binh).await;
+    sync(&an).await;
+    assert_eq!(state["questions"], 0);
+    for bench in [&an, &binh] {
+        let doc = item(bench, &one).await["doc"].clone();
+        assert_eq!(doc["headers"][0]["name"], "X-An");
+        assert_eq!(doc["description"], "ghi chú của Bình");
+    }
+
+    // Xóa ở máy này thì máy kia cất vào thùng rác, kèm tên người xóa.
+    let two = find(&an, "Hai").await;
+    an.call("item.remove", json!({ "ids": [two] })).await;
+    sync(&an).await;
+    sync(&binh).await;
+    let trash = binh.call("trash.list", json!({})).await;
+    assert_eq!(
+        trash[0]["reason"],
+        json!({ "why": "remote", "by": "An" }),
+        "{trash}"
+    );
+    let log = binh.call("sync.log", json!({})).await;
+    assert!(
+        log.as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["what"] == "removed"),
+        "{log}"
+    );
+}
+
+/// Hai máy cùng sửa địa chỉ của request "Một".
+async fn clash(an: &Bench, binh: &Bench, round: u32) -> String {
+    let one = find(an, "Một").await;
+    set(
+        an,
+        &one,
+        json!({ "url": format!("https://an.test/{round}") }),
+    )
+    .await;
+    set(
+        binh,
+        &one,
+        json!({ "url": format!("https://binh.test/{round}") }),
+    )
+    .await;
+    sync(an).await;
+    let state = sync(binh).await;
+    assert_eq!(state["questions"], 1, "{state}");
+    assert_eq!(state["asking"], json!([one]));
+    sync(an).await;
+    one
+}
+
+async fn asked(bench: &Bench) -> Value {
+    let list = bench
+        .call("sync.questions", json!({ "reveal": false }))
+        .await;
+    assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+    list[0].clone()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_clash_is_asked_everywhere_and_answered_once() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    // Chỉ gửi khi test bảo, để thứ tự hai máy gửi không tùy máy chạy nhanh hay chậm.
+    for bench in [&an, &binh] {
+        bench
+            .call("sync.setMode", json!({ "mode": "manual" }))
+            .await;
+    }
+    let url = async |bench: &Bench, id: &str| item(bench, id).await["doc"]["url"].clone();
+
+    // Giữ bản đang dùng, rồi hoàn tác: câu hỏi mở lại.
+    let one = clash(&an, &binh, 1).await;
+    let question = asked(&an).await;
+    assert_eq!(question["fields"], json!(["url"]));
+    assert!(
+        question["current"]
+            .as_str()
+            .unwrap()
+            .contains("binh.test/1"),
+        "{question}"
+    );
+    assert!(
+        question["other"].as_str().unwrap().contains("an.test/1"),
+        "{question}"
+    );
+    let answered = an
+        .call(
+            "sync.answer",
+            json!({ "question": question["id"], "take": "theirs" }),
+        )
+        .await;
+    assert_eq!(url(&an, &one).await, "https://an.test/1");
+    an.call("sync.undoAnswer", json!({ "undo": answered["undo"] }))
+        .await;
+    assert_eq!(url(&an, &one).await, "https://binh.test/1");
+    assert_eq!(asked(&an).await["id"], question["id"]);
+
+    // Trả lời ở một máy là xong cho mọi máy.
+    an.call(
+        "sync.answer",
+        json!({ "question": question["id"], "take": "mine" }),
+    )
+    .await;
+    sync(&an).await;
+    let state = sync(&binh).await;
+    assert_eq!(state["questions"], 0, "{state}");
+    assert_eq!(url(&binh, &one).await, "https://binh.test/1");
+
+    // Lấy bản kia.
+    clash(&an, &binh, 2).await;
+    let question = asked(&binh).await;
+    binh.call(
+        "sync.answer",
+        json!({ "question": question["id"], "take": "theirs" }),
+    )
+    .await;
+    sync(&binh).await;
+    sync(&an).await;
+    assert_eq!(url(&an, &one).await, "https://an.test/2");
+
+    // Ghép tay, giữ cả khóa mà app không biết.
+    clash(&an, &binh, 3).await;
+    let question = asked(&an).await;
+    let text = question["current"]
+        .as_str()
+        .unwrap()
+        .replace("binh.test/3", "ghep.test/3")
+        + "x-nhom: 7\n";
+    let merged = json!({ "question": question["id"], "take": "merged", "text": text });
+    an.call("sync.answer", merged).await;
+    sync(&an).await;
+    sync(&binh).await;
+    assert_eq!(url(&binh, &one).await, "https://ghep.test/3");
+    assert!(downloaded(&binh).contains("x-nhom: 7"));
+
+    // Giữ cả hai: bản kia thành request mới đứng ngay sau.
+    clash(&an, &binh, 4).await;
+    let question = asked(&binh).await;
+    let answered = binh
+        .call(
+            "sync.answer",
+            json!({ "question": question["id"], "take": "both" }),
+        )
+        .await;
+    let added = answered["added"].as_str().unwrap().to_owned();
+    sync(&binh).await;
+    sync(&an).await;
+    let copy = item(&an, &added).await["doc"].clone();
+    assert_eq!(copy["name"], "Một (bản của An)");
+    assert_eq!(copy["url"], "https://an.test/4");
+    assert_eq!(url(&an, &one).await, "https://binh.test/4");
+}
+
+/// Mọi chữ trong thư mục tải về của máy thứ hai.
+fn downloaded(bench: &Bench) -> String {
+    let mut text = String::new();
+    let mut waiting = vec![bench.dir().join("tai-ve")];
+    while let Some(dir) = waiting.pop() {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                waiting.push(path);
+            } else {
+                text += &fs::read_to_string(path).unwrap();
+            }
+        }
+    }
+    text
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn many_items_vanishing_stop_and_ask() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    let shop = find(&an, "Cửa hàng 📚").await;
+    for number in 0..10 {
+        an.add(
+            Some(&shop),
+            request(&format!("R{number}"), "https://a.test"),
+        )
+        .await;
+    }
+    sync(&an).await;
+    let folder = an.root().join("collections");
+    let kept = an.dir().join("ban-chep");
+    fs::rename(&folder, &kept).unwrap();
+    let state = sync(&an).await;
+    assert_eq!(
+        (&state["phase"], &state["why"]),
+        (&json!("stopped"), &json!("removals")),
+        "{state}"
+    );
+    assert_eq!(state["removals"].as_array().unwrap().len(), 13);
+    sync(&binh).await;
+    find(&binh, "R3").await;
+
+    let state = an
+        .call("sync.allowRemoval", json!({ "allow": false }))
+        .await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    find(&an, "R3").await;
+    find(&an, "Một").await;
+
+    // App tự xóa cả folder thì không phải hỏi.
+    an.call(
+        "item.remove",
+        json!({ "ids": [find(&an, "Cửa hàng 📚").await] }),
+    )
+    .await;
+    let state = sync(&an).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    sync(&binh).await;
+    let tree = binh.call("workspace.tree", json!({})).await;
+    assert_eq!(tree["collections"], json!([]), "{tree}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn offline_work_is_sent_when_the_server_is_back() {
+    let mut server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    let one = find(&an, "Một").await;
+    server.stop().await;
+    set(&an, &one, json!({ "url": "https://a.test/mat-mang" })).await;
+    let state = sync(&an).await;
+    assert_eq!(
+        (&state["phase"], &state["pending"]),
+        (&json!("offline"), &json!(1)),
+        "{state}"
+    );
+    let mut events = an.app.events();
+    server.restart().await;
+    // Không ai bấm gì: tác vụ nền tự gửi khi nối lại được.
+    heard(&mut events, |event| {
+        let event = serde_json::to_value(event).unwrap();
+        event["type"] == "syncChanged"
+            && event["state"]["pending"] == 0
+            && event["state"]["phase"] == "idle"
+    })
+    .await;
+    sync(&binh).await;
+    assert_eq!(
+        item(&binh, &one).await["doc"]["url"],
+        "https://a.test/mat-mang"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn changes_go_out_and_come_in_without_a_click() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    let one = find(&an, "Một").await;
+    let mut events = binh.app.events();
+    set(&an, &one, json!({ "url": "https://a.test/tu-gui" })).await;
+    let arrived = async {
+        loop {
+            heard(&mut events, |event| {
+                serde_json::to_value(event).unwrap()["type"] == "itemsChanged"
+            })
+            .await;
+            if item(&binh, &one).await["doc"]["url"] == "https://a.test/tu-gui" {
+                break;
+            }
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(20), arrived)
+        .await
+        .expect("máy kia phải nhận được");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn signing_out_keeps_everything_and_nothing_secret_is_written() {
+    let server = TestServer::start().await;
+    let an = Bench::new().await;
+    let id = sign_in(&an, &server, &server.owner).await;
+    let env = an
+        .add(None, json!({ "kind": "environment", "name": "Thật", "variables": [{ "name": "token", "secret": true }] }))
+        .await;
+    let typed = fs::read_to_string(an.root().join("environments/that.yaml")).unwrap();
+    let line = typed
+        .lines()
+        .find(|line| line.ends_with("secret: true"))
+        .unwrap();
+    let indent = " ".repeat(line.len() - line.trim_start_matches([' ', '-']).len());
+    let typed = typed.replace(line, &format!("{line}\n{indent}value: go-tay-bi-mat-77"));
+    fs::write(an.root().join("environments/that.yaml"), typed).unwrap();
+    an.call("sync.connect", json!({ "server": id })).await;
+
+    an.call("remote.signOut", json!({ "server": id })).await;
+    let state = sync_fails(&an).await;
+    assert_eq!(state["phase"], "signedOut", "{state}");
+    assert!(item(&an, &env).await["doc"]["variables"][0]["name"] == "token");
+
+    let token = server.owner.token.clone();
+    let db = fs::read(an.data_dir().join("s1post.db")).unwrap();
+    let diary = fs::read_to_string(an.data_dir().join("logs/s1post.log")).unwrap_or_default();
+    let server_db = fs::read(server.data().join("server.db")).unwrap();
+    for secret in [
+        server.owner.password.as_str(),
+        "go-tay-bi-mat-77",
+        token.as_str(),
+    ] {
+        assert!(!contains(&db, secret), "s1post.db");
+        assert!(!diary.contains(secret), "nhật ký");
+        assert!(!contains(&server_db, secret), "server.db");
+    }
+}
+
+fn contains(bytes: &[u8], text: &str) -> bool {
+    bytes
+        .windows(text.len())
+        .any(|part| part == text.as_bytes())
+}
+
+async fn sync_fails(bench: &Bench) -> Value {
+    let _ = bench
+        .app
+        .call(Some(&bench.workspace), "sync.now", json!({}))
+        .await;
+    bench.call("sync.state", json!({})).await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn joining_two_filled_workspaces_counts_first_and_asks_only_about_differences() {
+    let server = TestServer::start().await;
+    let (an, _second, id) = pair(&server).await;
+    let shared = kho(&an, &id).await;
+    let binh = Bench::new().await;
+    let server_id = sign_in(&binh, &server, &server.owner).await;
+    shop(&binh).await;
+    let asked = json!({ "server": server_id, "workspace": shared });
+    let found = binh.call("sync.preview", asked.clone()).await;
+    assert_eq!(
+        found,
+        json!({ "here": 3, "there": 3, "same": 0, "differ": 0 })
+    );
+    let state = binh.call("sync.connect", asked).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    // Hai cây khác ID nên giữ cả hai, không câu hỏi nào.
+    assert_eq!(state["questions"], 0, "{state}");
+    let tree = binh.call("workspace.tree", json!({})).await;
+    assert_eq!(tree["collections"].as_array().unwrap().len(), 2, "{tree}");
+    let again = binh
+        .fails("sync.connect", json!({ "server": server_id }))
+        .await;
+    assert!(again.message.contains("đã nối"), "{}", again.message);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn losing_sight_puts_things_in_the_trash_and_they_come_back_as_new_items() {
+    let server = TestServer::start().await;
+    let an = Bench::new().await;
+    let id = sign_in(&an, &server, &server.owner).await;
+    let (kept, _, _) = shop(&an).await;
+    let other = an
+        .add(None, json!({ "kind": "collection", "name": "Riêng" }))
+        .await;
+    an.add(Some(&other), request("Kín", "https://a.test/kin"))
+        .await;
+    an.call(
+        "sync.connect",
+        json!({ "server": id, "workspace": WORKSPACE }),
+    )
+    .await;
+
+    let linh = server.person("linh", Some("editor")).await;
+    let bench = Bench::new().await;
+    let server_id = sign_in(&bench, &server, &linh).await;
+    bench
+        .call(
+            "sync.connect",
+            json!({ "server": server_id, "workspace": WORKSPACE }),
+        )
+        .await;
+    let secret = find(&bench, "Riêng").await;
+    let account = linh.account.clone();
+    server
+        .write(move |tx| {
+            tx.db
+                .execute("DELETE FROM role_grant WHERE holder = ?1", [&account])?;
+            tx.db.execute(
+                "INSERT INTO role_grant (holder, scope, place, root, role, owner, at)
+                 VALUES (?1, 'root', ?2, ?3, 'editor', ?1, ?4)",
+                rusqlite::params![account, WORKSPACE, kept, tx.now],
+            )?;
+            Ok(())
+        })
+        .await;
+    sync(&bench).await;
+    let tree = bench.call("workspace.tree", json!({})).await;
+    assert_eq!(tree["nodes"][&secret], Value::Null, "{tree}");
+    let trash = bench.call("trash.list", json!({})).await;
+    let entry = trash
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["name"] == "Riêng")
+        .unwrap();
+    assert_eq!(entry["reason"], json!({ "why": "unseen" }));
+    let restored = bench
+        .call("trash.restore", json!({ "id": entry["id"] }))
+        .await;
+    assert_ne!(restored["id"], secret.as_str());
+    find(&bench, "Kín").await;
+}

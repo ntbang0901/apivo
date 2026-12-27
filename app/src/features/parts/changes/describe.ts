@@ -5,6 +5,7 @@ import {
   type LucideIcon,
   Pencil,
   Plus,
+  RefreshCw,
   RotateCcw,
   Trash2,
   TriangleAlert,
@@ -99,5 +100,6 @@ export const LOOKS: Record<ChangeAction | HistoryAction, Look> = {
   conflict: { icon: TriangleAlert, label: () => t('Xung đột'), tone: 'warn' },
   restored: { icon: RotateCcw, label: () => t('Đưa về§việc'), tone: 'info' },
   imported: { icon: FolderDown, label: () => t('Nhập§việc'), tone: 'ok' },
+  synced: { icon: RefreshCw, label: () => t('Nhận từ server'), tone: 'info' },
   baseline: { icon: CircleDot, label: () => t('Bản đầu'), tone: 'info' },
 };

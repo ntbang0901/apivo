@@ -187,6 +187,8 @@ fn kind(error: &HttpError) -> FailureKind {
             _ if reason.contains("chứng chỉ client") => FailureKind::ClientCertificate,
             _ => FailureKind::Tls,
         },
+        // Chỉ đường đồng bộ ghim chứng chỉ, request của người dùng thì không.
+        HttpError::WrongServer { .. } => FailureKind::Certificate,
         HttpError::Proxy { .. } => FailureKind::Proxy,
         HttpError::Timeout { .. } => FailureKind::Timeout,
         HttpError::TooManyRedirects { .. } => FailureKind::Redirects,

@@ -274,6 +274,35 @@ pub fn content_of(doc: &Doc) -> Result<Content, StoreError> {
     Ok(normalized(doc.kind(), map))
 }
 
+/// Nội dung dạng YAML như người dùng đọc trong file, không có dòng loại.
+pub fn content_yaml(content: &Content) -> Result<String, StoreError> {
+    let mut rest = content.clone();
+    rest.shift_remove("kind");
+    disk::to_yaml(&rest)
+}
+
+/// Đọc chữ người dùng sửa từ [`content_yaml`]. Phần tử của app được kiểm như khi đọc file, mà
+/// khóa lạ vẫn giữ.
+pub fn content_from_yaml(kind: &str, text: &str) -> Result<Content, StoreError> {
+    let bad = || {
+        StoreError::Refused("chữ này không đọc được. Kiểm tra lại dấu cách thụt đầu dòng".into())
+    };
+    let mut map = parse_map(text.as_bytes()).ok_or_else(bad)?;
+    map.shift_remove("kind");
+    let mut content = Map::from_iter([("kind".to_owned(), kind.into())]);
+    content.extend(map);
+    if let Ok(kind) = serde_json::from_value::<Kind>(kind.into()) {
+        let whole = disk::to_yaml(&content)?;
+        disk::decode(kind, whole.as_bytes()).map_err(|problem| {
+            StoreError::Refused(match problem.line {
+                Some(line) => format!("dòng {line}: {}", problem.message),
+                None => problem.message,
+            })
+        })?;
+    }
+    Ok(content)
+}
+
 /// Đợi những file này nằm thật trên đĩa.
 pub fn settle_files(paths: &[PathBuf]) -> Result<(), StoreError> {
     for path in paths {

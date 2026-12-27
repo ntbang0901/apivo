@@ -86,6 +86,7 @@ struct Inner {
     runs: Runs,
     datasets: Datasets,
     asks: Asks,
+    sync: domain::sync::Hub,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -140,6 +141,7 @@ impl App {
             runs: Runs::default(),
             datasets,
             asks: Asks::default(),
+            sync: domain::sync::Hub::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -305,6 +307,10 @@ impl App {
         &self.0.vault
     }
 
+    pub(crate) fn sync(&self) -> &domain::sync::Hub {
+        &self.0.sync
+    }
+
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
     }
@@ -389,6 +395,7 @@ impl App {
             left
         };
         if let Some(space) = left {
+            self.sync().left(id);
             space.sockets.close_all();
             self.terminals().close_workspace(id);
             self.mocks().stop_workspace(id);
@@ -411,6 +418,7 @@ impl App {
         if let Some(space) = space {
             space.sockets.close_all();
         }
+        self.sync().left(id);
         self.terminals().close_workspace(id);
         self.mocks().stop_workspace(id);
     }

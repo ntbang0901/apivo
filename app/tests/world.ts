@@ -78,6 +78,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   trashDays: 30,
   shortcuts: {},
   shortcutsOn: true,
+  syncListen: 'auto',
   ...change,
 });
 

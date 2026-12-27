@@ -26,6 +26,8 @@ pub struct Tracked {
     /// ID trong store của những file mà ID thật khác đi.
     aliases: HashMap<String, String>,
     cache: HashMap<PathBuf, (SystemTime, u64, Content)>,
+    /// Nội dung lúc chụp, theo ID trong store, để không đè lên thứ vừa sửa từ ngoài.
+    seen: HashMap<String, Content>,
     unsure: bool,
 }
 
@@ -102,6 +104,7 @@ impl Tracked {
         ws.reload_manifest()?;
         ws.write_missing_ids()?;
         self.aliases.clear();
+        self.seen.clear();
         self.unsure = false;
         let mut names: HashMap<&str, String> = HashMap::new();
         for entry in ws.entries() {
@@ -126,6 +129,9 @@ impl Tracked {
                 continue;
             }
             let content = self.content(ws, entry, &mut kept)?;
+            if let Some(content) = &content {
+                self.seen.insert(entry.id.clone(), content.clone());
+            }
             let kind = serde_json::to_value(entry.kind).unwrap_or_default();
             let node = Node {
                 kind: kind.as_str().unwrap_or_default().to_owned(),
@@ -208,6 +214,7 @@ impl Tracked {
         if ws.get(&own).is_err() {
             return Ok(None);
         }
+        self.untouched(ws, &own)?;
         if own != GLOBALS {
             return Ok(Some(ws.remove(&own, trash)?));
         }
@@ -220,6 +227,19 @@ impl Tracked {
         moved.map_err(|source| StoreError::Io { path, source })?;
         ws.reload()?;
         Ok(None)
+    }
+
+    /// Trình soạn thảo ngoài không biết tới khóa của app, nên đọc lại file ngay trước khi ghi đè hay
+    /// cất nó. Khác với lúc chụp là `Conflict`.
+    pub fn untouched(&self, ws: &Workspace, own: &str) -> Result<(), StoreError> {
+        let Some(seen) = self.seen.get(own) else {
+            return Ok(());
+        };
+        let changed = StoreError::Conflict { id: own.to_owned() };
+        match ws.raw(own) {
+            Ok(raw) if raw.content.as_ref() == Some(seen) => Ok(()),
+            _ => Err(changed),
+        }
     }
 
     /// Nhớ lại phần tử nào đang nằm ở đâu, để khi file hỏng vẫn biết nó là ai.

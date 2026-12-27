@@ -2,7 +2,11 @@
 
 mod restore;
 
-use std::{collections::HashMap, fs, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    path::PathBuf,
+};
 
 use s1post_local::{TrashEntry, now};
 use s1post_store::{Doc, Kind, Place, Removed, StoreError, Workspace};
@@ -51,6 +55,19 @@ struct Origin {
     workspace_name: String,
     #[serde(default)]
     workspace_path: Option<PathBuf>,
+    /// Trống là người dùng tự xóa ở máy này.
+    #[serde(default)]
+    reason: Option<TrashReason>,
+}
+
+/// Vì sao đồng bộ cất một thứ đi.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "why", rename_all = "camelCase")]
+pub(crate) enum TrashReason {
+    /// Đã bị xóa trên server. `by` trống khi không biết ai.
+    Remote { by: String },
+    /// Không còn quyền xem.
+    Unseen,
 }
 
 /// Một phần tử vừa rời khỏi cây mà thùng rác chưa ghi nhận.
@@ -86,6 +103,7 @@ pub(crate) fn throw(
                     inside,
                     workspace_name: files.manifest().name.clone(),
                     workspace_path: Some(files.root().to_owned()),
+                    reason: None,
                 },
                 removed,
             }),
@@ -95,6 +113,41 @@ pub(crate) fn throw(
         }
     }
     (thrown, None)
+}
+
+/// [`throw`] cho thứ mà đồng bộ cất đi chứ không phải người dùng.
+pub(crate) fn throw_away(
+    files: &mut Workspace,
+    id: &str,
+    folder: &std::path::Path,
+    reason: &TrashReason,
+) -> (Vec<Thrown>, Option<StoreError>) {
+    let (mut thrown, error) = throw(files, &[id.to_owned()], folder);
+    for one in &mut thrown {
+        one.origin.reason = Some(reason.clone());
+    }
+    (thrown, error)
+}
+
+/// ID của mọi phần tử mà chính app đã xóa khỏi workspace này, kể cả những thứ nằm bên trong.
+pub(crate) fn removed_here(app: &App, workspace: &str) -> Result<HashSet<String>, ApiError> {
+    let mut ids = HashSet::new();
+    for entry in app.db().trash()? {
+        let origin: Origin = serde_json::from_value(entry.origin.clone())?;
+        if entry.workspace != workspace || origin.reason.is_some() {
+            continue;
+        }
+        ids.insert(origin.item.clone());
+        if origin.inside > 0 {
+            let inside = Workspace::peek(&removed(&entry, &origin));
+            ids.extend(
+                inside
+                    .iter()
+                    .flat_map(|files| files.entries().map(|one| one.id.clone())),
+            );
+        }
+    }
+    Ok(ids)
 }
 
 /// Tên các cấp chứa phần tử, collection đứng đầu.
@@ -174,6 +227,8 @@ struct TrashItem {
     workspace_name: String,
     /// `null` khi không còn thấy thư mục của workspace đó.
     workspace_path: Option<String>,
+    /// `null` khi người dùng tự xóa ở máy này.
+    reason: Option<TrashReason>,
 }
 
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TrashItem>, ApiError> {
@@ -204,6 +259,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TrashItem>, ApiError> {
             workspace: entry.workspace,
             workspace_name: known.map_or(origin.workspace_name, |known| known.name.clone()),
             workspace_path: path.as_ref().map(|path| path.display().to_string()),
+            reason: origin.reason,
         });
     }
     Ok(items)

@@ -38,6 +38,6 @@ pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Content, Entry, GLOBALS, Manifest, Place, Placed, Problem, Raw, Removed, Save,
-    StoreError, Workspace, as_yaml, content_of, dataset_file, is_portable, settle_files,
-    write_atomically, write_dataset_file,
+    StoreError, Workspace, as_yaml, content_from_yaml, content_of, content_yaml, dataset_file,
+    is_portable, settle_files, write_atomically, write_dataset_file,
 };

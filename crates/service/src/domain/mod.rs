@@ -23,6 +23,7 @@ pub(crate) mod login;
 pub(crate) mod mock;
 pub(crate) mod preferences;
 pub(crate) mod problem;
+pub(crate) mod remote;
 pub(crate) mod rename;
 pub(crate) mod request;
 pub(crate) mod response;
@@ -31,6 +32,7 @@ pub(crate) mod search;
 pub(crate) mod snippet;
 pub(crate) mod socket;
 pub(crate) mod suggest;
+pub(crate) mod sync;
 pub(crate) mod template;
 pub(crate) mod terminal;
 pub(crate) mod text;
@@ -67,6 +69,7 @@ pub(crate) fn routes() -> Vec<Route> {
         mock::routes(),
         preferences::routes(),
         problem::routes(),
+        remote::routes(),
         rename::routes(),
         request::routes(),
         response::routes(),
@@ -75,6 +78,7 @@ pub(crate) fn routes() -> Vec<Route> {
         snippet::routes(),
         socket::routes(),
         suggest::routes(),
+        sync::routes(),
         template::routes(),
         terminal::routes(),
         text::routes(),

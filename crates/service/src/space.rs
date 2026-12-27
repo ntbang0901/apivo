@@ -204,6 +204,7 @@ impl Space {
             moved: change.moved,
         };
         app.emit(Some(self.id.clone()), event);
+        app.sync().changed(&self.id);
     }
 
     /// Theo dõi thư mục để thấy ngay những gì sửa từ bên ngoài. Không theo dõi được thì workspace

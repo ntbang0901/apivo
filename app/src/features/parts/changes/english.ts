@@ -16,6 +16,7 @@ export const english: Dictionary = {
   'Xung đột': 'Conflict',
   'Đưa về§việc': 'Restored',
   'Nhập§việc': 'Imported',
+  'Nhận từ server': 'Synced from the server',
   'Bản đầu': 'First copy',
   'Chỉ khác cách viết trong file': 'Only the way the file is written differs',
   'Hai cột§so sánh': 'Side by side',
