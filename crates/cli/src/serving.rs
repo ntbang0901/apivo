@@ -9,7 +9,7 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use notify_debouncer_full::{DebounceEventResult, new_debouncer, notify::RecursiveMode};
-use s1post_local::{Db, MockCallRow, NewMockRun};
+use s1post_local::{Db, MockCallRow, NewMockRun, WorkspaceRow};
 use s1post_mock::{
     CallKind, CallRecord, Live, Mask, MockCounts, Options, Plan, PortChoice, Watcher, running,
 };
@@ -23,7 +23,8 @@ use crate::{
     args::{MockOutput, VariableArgs},
     interrupt::Interrupts,
     load::Loader,
-    mock, vault,
+    mock::{self, loose::Loose, say},
+    vault,
 };
 
 /// Lời gọi đầu tiên in ra khi bắt đầu.
@@ -38,6 +39,8 @@ pub struct Source {
     variables: VariableArgs,
     loader: Loader,
     scenario: Option<String>,
+    /// Có khi mock được chép vào workspace tạm để chạy thử.
+    loose: Option<Loose>,
 }
 
 impl Source {
@@ -47,6 +50,7 @@ impl Source {
         variables: &VariableArgs,
         loader: &Loader,
         scenario: Option<String>,
+        loose: Option<Loose>,
     ) -> Result<Self> {
         Ok(Self {
             root,
@@ -54,7 +58,22 @@ impl Source {
             variables: variables.clone(),
             loader: loader.clone(),
             scenario,
+            loose,
         })
+    }
+
+    async fn reload(&mut self) -> Result<(Plan, Redactor, String)> {
+        if let Some(loose) = &mut self.loose {
+            loose.load()?;
+        }
+        self.plan().await
+    }
+
+    fn watched(&self) -> Vec<(PathBuf, bool)> {
+        match &self.loose {
+            Some(loose) => loose.watched(),
+            None => vec![(self.root.clone(), true)],
+        }
     }
 
     async fn plan(&self) -> Result<(Plan, Redactor, String)> {
@@ -117,6 +136,19 @@ impl Mask for Hidden {
     }
 }
 
+/// Thư mục đã viết theo cùng một cách, để so hai đường dẫn.
+pub fn real(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_owned())
+}
+
+/// Workspace này trong dữ liệu của app, khi app từng mở nó trên máy.
+pub fn known_space(db: &Db, root: &Path, manifest: &str) -> Option<WorkspaceRow> {
+    let spaces = db.workspaces().ok()?;
+    spaces
+        .into_iter()
+        .find(|space| space.manifest == manifest && real(Path::new(&space.path)) == real(root))
+}
+
 /// Lịch sử chạy trong dữ liệu của app, khi app từng mở workspace này trên máy.
 struct History {
     db: Db,
@@ -126,11 +158,7 @@ struct History {
 impl History {
     fn start(root: &Path, manifest: &str, mock: &str, name: &str, port: u16) -> Option<Self> {
         let db = vault::open().ok()??;
-        let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_owned());
-        let spaces = db.workspaces().ok()?;
-        let space = spaces.into_iter().find(|space| {
-            space.manifest == manifest && real(Path::new(&space.path)) == real(root)
-        })?;
+        let space = known_space(&db, root, manifest)?;
         let run = db
             .start_mock_run(
                 &space.id,
@@ -174,19 +202,13 @@ impl History {
     }
 }
 
-/// Đóng ống, ví dụ nối với `head`, thì vẫn chạy tiếp.
-fn say(line: &str) {
-    let mut out = io::stdout().lock();
-    let _ = writeln!(out, "{line}").and_then(|()| out.flush());
-}
-
 fn complain(text: &str) {
     let _ = writeln!(io::stderr(), "{text}");
 }
 
 pub async fn serve(serving: Serving) -> Result<u8> {
     let Serving {
-        source,
+        mut source,
         port,
         lan,
         output,
@@ -231,7 +253,8 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     let mut interrupts = Interrupts::listen().context("không nghe được tín hiệu dừng")?;
     let port = live.port();
     let url = format!("http://localhost:{port}");
-    let data = vault::data_dir().ok().filter(|dir| dir.is_dir());
+    // Ghi vào sổ cả khi máy chưa có app, để `mock list` và `mock stop` thấy được.
+    let data = vault::data_dir().ok();
     let _listed = data.as_ref().and_then(|data| {
         let listed = running::Running {
             mock: source.mock.clone(),
@@ -240,6 +263,8 @@ pub async fn serve(serving: Serving) -> Result<u8> {
             port,
             token,
             pid: std::process::id(),
+            command: true,
+            started: running::started_at(std::process::id()),
         };
         running::list_in(data, &listed).ok()
     });
@@ -259,7 +284,14 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     };
     let mut watcher = new_debouncer(SETTLE, None, on_change).ok();
     if let Some(watcher) = &mut watcher {
-        let _ = watcher.watch(&source.root, RecursiveMode::Recursive);
+        for (path, is_deep) in source.watched() {
+            let mode = if is_deep {
+                RecursiveMode::Recursive
+            } else {
+                RecursiveMode::NonRecursive
+            };
+            let _ = watcher.watch(&path, mode);
+        }
     }
 
     warnings
@@ -316,7 +348,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
                 }
                 print(output, verbose, offset, &call);
             }
-            Some(Heard::Changed) => match source.plan().await {
+            Some(Heard::Changed) => match source.reload().await {
                 Ok((plan, redactor, _)) => {
                     live.swap(plan);
                     *mask.0.lock().unwrap_or_else(PoisonError::into_inner) = redactor;

@@ -1,6 +1,18 @@
-//! Lệnh `s1post mock run`, và mock dùng cho `s1post run --use-mock`.
+//! Lệnh `s1post mock`, và mock dùng cho `s1post run --use-mock`.
 
-use std::path::{Path, PathBuf};
+mod generate;
+mod logs;
+pub mod loose;
+mod manage;
+
+use std::{
+    io::{self, Write},
+    path::{Path, PathBuf},
+};
+
+pub use generate::generate;
+pub use logs::log;
+pub use manage::{delete, get, list, stop};
 
 use anyhow::{Context, Result, bail};
 use s1post_core::{Scope, Scopes, Variable};
@@ -16,6 +28,12 @@ use crate::{
     serving::{self, Serving, Source},
     workspace,
 };
+
+/// Đóng ống, ví dụ nối với `head`, thì vẫn chạy tiếp.
+pub fn say(line: &str) {
+    let mut out = io::stdout().lock();
+    let _ = writeln!(out, "{line}").and_then(|()| out.flush());
+}
 
 /// Lần chạy collection không giữ nhật ký của mock.
 struct Silent;
@@ -117,7 +135,17 @@ impl ForRun {
 
 /// Bắt đầu nghe và trả lời cho tới khi bị dừng.
 pub async fn run(args: MockRunArgs) -> Result<u8> {
-    let (root, mock) = locate(&args.mock)?;
+    let loose = loose::detect(Path::new(&args.mock));
+    let (root, mock, loose) = match loose {
+        Some(mut loose) => {
+            let mock = loose.load()?;
+            (loose.root().to_owned(), mock, Some(loose))
+        }
+        None => {
+            let (root, mock) = locate(&args.mock)?;
+            (root, mock, None)
+        }
+    };
     let port = match args.port.as_deref() {
         None => None,
         Some("auto") => Some(PortChoice::Any),
@@ -128,7 +156,8 @@ pub async fn run(args: MockRunArgs) -> Result<u8> {
     };
     let network = NetworkArgs::default();
     let loader = Loader::new(network::client(&network)?, true);
-    let source = Source::read(root, mock, &args.variables, &loader, args.scenario.clone()).await?;
+    let scenario = args.scenario.clone();
+    let source = Source::read(root, mock, &args.variables, &loader, scenario, loose).await?;
     serving::serve(Serving {
         source,
         port,

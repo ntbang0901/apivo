@@ -53,6 +53,10 @@ impl Loader {
         Ok(response.body.to_vec())
     }
 
+    pub async fn bytes(&self, source: &str) -> Result<Vec<u8>> {
+        self.read(Path::new(source)).await
+    }
+
     pub async fn collection(&self, source: &Path) -> Result<Collection> {
         let text = self.read(source).await?;
         if text.trim_ascii().is_empty() {

@@ -99,9 +99,15 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::Run(args) => run::run(*args, offset).await,
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
-            Command::Mock {
-                command: MockCommand::Run(args),
-            } => mock::run(*args).await,
+            Command::Mock { command } => match command {
+                MockCommand::Run(args) => mock::run(*args).await,
+                MockCommand::Generate(args) => mock::generate(*args).await,
+                MockCommand::List(args) => mock::list(args).await,
+                MockCommand::Get(args) => mock::get(args).await,
+                MockCommand::Stop(args) => mock::stop(args).await,
+                MockCommand::Delete(args) => mock::delete(args).await,
+                MockCommand::Log(args) => mock::log(args, offset).await,
+            },
             Command::Secret { command } => secret::run(command).await,
         }
     });

@@ -239,6 +239,8 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
             port: live.port(),
             token,
             pid: std::process::id(),
+            command: false,
+            started: None,
         },
     )
     .ok();

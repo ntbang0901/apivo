@@ -26,7 +26,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 
 pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
 pub use env_files::EnvFile;
@@ -113,6 +113,14 @@ impl Db {
         Self::prepare(Connection::open(path)?, key)
     }
 
+    /// Chỉ đọc, không nâng phiên bản dữ liệu của app đang cài.
+    pub fn open_read_only(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
+        let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let connection = Connection::open_with_flags(path, flags)?;
+        connection.busy_timeout(Duration::from_secs(5))?;
+        Ok(Self::around(connection, key))
+    }
+
     /// Mất khi đóng app, dùng cho test.
     pub fn in_memory() -> Result<Self, DbError> {
         Self::prepare(Connection::open_in_memory()?, Arc::new(Key::random()?))
@@ -140,11 +148,15 @@ impl Db {
         }
         change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
         change.commit()?;
-        Ok(Self {
+        Ok(Self::around(connection, key_source))
+    }
+
+    fn around(connection: Connection, key_source: Arc<dyn KeySource>) -> Self {
+        Self {
             connection: Mutex::new(connection),
             key_source,
             key: OnceLock::new(),
-        })
+        }
     }
 
     /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.

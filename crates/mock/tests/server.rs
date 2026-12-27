@@ -381,6 +381,8 @@ async fn a_mock_too_busy_to_answer_a_ping_stays_listed() {
         port: slow.local_addr().unwrap().port(),
         token: "chia-khoa-thu".into(),
         pid: std::process::id(),
+        command: false,
+        started: None,
     };
     let listed = running::list_in(data.path(), &entry).unwrap();
     assert!(running::all(data.path()).await.is_empty());
@@ -415,6 +417,8 @@ async fn other_programs_find_running_mocks_and_dead_entries_are_dropped() {
         port: live.port(),
         token: "chia-khoa-thu".into(),
         pid: std::process::id(),
+        command: false,
+        started: None,
     };
     let listed = running::list_in(data.path(), &entry).unwrap();
     let dead = running::Running {

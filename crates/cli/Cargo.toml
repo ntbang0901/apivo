@@ -13,6 +13,7 @@ path = "src/main.rs"
 s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true
+s1post-exchange.workspace = true
 s1post-http.workspace = true
 s1post-local.workspace = true
 s1post-mock.workspace = true
@@ -30,9 +31,12 @@ notify-debouncer-full.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
+time = { version = "0.3", features = ["formatting", "local-offset", "macros", "parsing"] }
 tokio = { workspace = true, features = ["signal"] }
 url.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
 
 [dev-dependencies]
 s1post-testkit.workspace = true
