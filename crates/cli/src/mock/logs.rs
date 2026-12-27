@@ -1,6 +1,11 @@
 //! `s1post mock log`: đọc nhật ký mà app và dòng lệnh đã ghi.
 
-use std::{collections::HashSet, sync::Arc, time::Duration};
+use std::{
+    cmp::Reverse,
+    collections::{HashMap, HashSet},
+    sync::Arc,
+    time::Duration,
+};
 
 use anyhow::{Result, bail};
 use s1post_local::{DATABASE, Db, FileKey, MockCallFilter, now};
@@ -20,6 +25,8 @@ use crate::{args::MockLogArgs, interrupt::Interrupts, serving::known_space, vaul
 /// Lọc theo đường dẫn làm sau khi đọc, nên đọc hết những gì mỗi lần chạy còn giữ.
 const EVERYTHING: u32 = s1post_local::KEPT_CALLS as u32;
 const AGAIN: Duration = Duration::from_millis(500);
+/// Dòng được ghi theo nhiều luồng, nên khi theo dõi còn đọc lại chừng này mili giây trước dòng mới nhất.
+const LATE: i64 = 2_000;
 
 /// `30s`, `5m`, `2h`, `7d` là tính lùi từ bây giờ; không thì là giờ ISO. Trả mili giây từ 1970.
 fn moment(text: &str, offset: UtcOffset) -> Result<i64> {
@@ -100,6 +107,26 @@ struct Line {
     row: Value,
 }
 
+/// `at` của một lời gọi được lấy lúc nó xong, muộn hơn những dòng code của nó ghi giữa chừng. Trong
+/// một lần chạy thứ tự đúng là `seq`, giờ chỉ dùng để trộn các lần chạy với nhau.
+fn newest_first(lines: &mut [Line]) {
+    lines.sort_by_key(|one| Reverse((one.run, one.seq)));
+    let mut run = None;
+    let mut floor = i64::MAX;
+    let mut keys = HashMap::new();
+    for line in lines.iter() {
+        if run != Some(line.run) {
+            (run, floor) = (Some(line.run), i64::MAX);
+        }
+        floor = floor.min(line.at);
+        keys.insert((line.run, line.seq), floor);
+    }
+    lines.sort_by_key(|one| {
+        let at = keys.get(&(one.run, one.seq)).copied().unwrap_or(one.at);
+        Reverse((at, one.run, one.seq))
+    });
+}
+
 struct Wanted {
     space: String,
     mock: Option<String>,
@@ -140,7 +167,7 @@ impl Wanted {
                 });
             }
         }
-        lines.sort_by_key(|one| std::cmp::Reverse((one.at, one.run, one.seq)));
+        newest_first(&mut lines);
         lines.truncate(self.limit as usize);
         Ok(lines)
     }
@@ -241,13 +268,19 @@ async fn work(args: &MockLogArgs, offset: UtcOffset) -> Result<()> {
     lines.reverse();
     let mut interrupts = Interrupts::listen()?;
     let mut seen = HashSet::new();
+    // Không đọc lùi quá dòng đầu đã in, kẻo những dòng ngoài `--limit` hiện ra như mới.
+    let asked = wanted.filter.since;
+    let first = lines.iter().map(|one| one.at).min();
+    let mut newest = None;
     loop {
         for line in &lines {
             if seen.insert((line.run, line.seq)) {
                 print(line, args.json, offset);
-                wanted.filter.since = wanted.filter.since.max(Some(line.at));
+                newest = newest.max(Some(line.at));
             }
         }
+        let recent = newest.map(|at: i64| (at - LATE).max(first.unwrap_or(i64::MIN)));
+        wanted.filter.since = asked.max(recent);
         tokio::select! {
             () = tokio::time::sleep(AGAIN) => {}
             _ = interrupts.next() => return Ok(()),
@@ -264,9 +297,26 @@ pub async fn log(args: MockLogArgs, offset: UtcOffset) -> Result<u8> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::Value;
     use time::UtcOffset;
 
-    use super::{matches, moment, statuses};
+    use super::{Line, matches, moment, newest_first, statuses};
+
+    #[test]
+    fn lines_of_one_run_keep_their_order_and_runs_are_mixed_by_time() {
+        let line = |run, seq, at| Line {
+            at,
+            run,
+            seq,
+            mock: String::new(),
+            row: Value::Null,
+        };
+        // Lời gọi 5 xong sau dòng 6 mà code của nó ghi giữa chừng, nên mang giờ muộn hơn.
+        let mut lines = vec![line(1, 5, 789), line(2, 1, 790), line(1, 6, 788)];
+        newest_first(&mut lines);
+        let order: Vec<_> = lines.iter().map(|one| (one.run, one.seq)).collect();
+        assert_eq!(order, [(2, 1), (1, 6), (1, 5)]);
+    }
 
     #[test]
     fn a_path_pattern_covers_the_whole_path() {
