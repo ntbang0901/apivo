@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
-use crate::{Db, DbError, Key, now, secrets::place};
+use crate::{Db, DbError, Key, now, secrets::place, tokens};
 
 /// Một workspace đã từng mở trên máy này.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +39,8 @@ pub struct Handover {
     pub runs: Vec<i64>,
     /// ID nháp đi theo; `Some` thì đặt luôn `parent` của nháp thành giá trị đó.
     pub drafts: Vec<(String, Option<Value>)>,
+    /// Token đã đăng nhập, cái nên được dùng trước đứng trước.
+    pub tokens: Vec<String>,
     pub environments: Vec<String>,
     /// Tên chủ cũ và mới của những giá trị bí mật.
     pub owners: Vec<(String, String)>,
@@ -164,7 +166,7 @@ impl Db {
     /// Đổi chủ trong một giao dịch: hỏng ở đâu thì không dòng nào đổi. Gọi lại với `from` và `to`
     /// đảo chỗ để trả về.
     pub fn hand_over(&self, from: &str, to: &str, what: &Handover) -> Result<(), DbError> {
-        let mut sealed = false;
+        let mut sealed = !what.tokens.is_empty();
         for (owner, _) in &what.owners {
             sealed |= !self.secrets(owner)?.is_empty();
         }
@@ -191,8 +193,9 @@ impl Db {
         }
         if let Some(key) = key {
             for (old, new) in &what.owners {
-                reseal(&change, key, old, new)?;
+                reseal(&change, key, old, new, None)?;
             }
+            move_tokens(&change, key, from, to, &what.tokens)?;
         }
         change.commit()?;
         Ok(())
@@ -240,11 +243,18 @@ fn move_draft(
     Ok(())
 }
 
-/// Chỗ niêm phong có tên chủ, nên đổi chủ thì phải niêm phong lại.
-fn reseal(connection: &Connection, key: &Key, old: &str, new: &str) -> Result<(), DbError> {
+/// Chỗ niêm phong có tên chủ, nên đổi chủ thì phải niêm phong lại. `only` là tên của một giá trị,
+/// trống thì đổi mọi giá trị của chủ cũ.
+fn reseal(
+    connection: &Connection,
+    key: &Key,
+    old: &str,
+    new: &str,
+    only: Option<&str>,
+) -> Result<(), DbError> {
     let rows: Vec<(String, Vec<u8>)> = connection
-        .prepare("SELECT name, sealed FROM secret WHERE owner = ?1")?
-        .query_map([old], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .prepare("SELECT name, sealed FROM secret WHERE owner = ?1 AND (?2 IS NULL OR name = ?2)")?
+        .query_map(params![old, only], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<Result<_, _>>()?;
     for (name, sealed) in rows {
         let value = key.open(&place(old, &name), &sealed)?;
@@ -252,6 +262,31 @@ fn reseal(connection: &Connection, key: &Key, old: &str, new: &str) -> Result<()
             "UPDATE OR REPLACE secret SET owner = ?3, sealed = ?4 WHERE owner = ?1 AND name = ?2",
             params![old, name, new, key.seal(&place(new, &name), &value)?],
         )?;
+    }
+    Ok(())
+}
+
+fn move_tokens(
+    connection: &Connection,
+    key: &Key,
+    from: &str,
+    to: &str,
+    ids: &[String],
+) -> Result<(), DbError> {
+    let (old, new) = (tokens::owner(from), tokens::owner(to));
+    for id in ids {
+        // Mỗi cách lấy chỉ có một token được dùng, và nơi nhận giữ cái nó đang dùng.
+        connection.execute(
+            "UPDATE token SET workspace = ?2, active = active AND NOT EXISTS (
+                 SELECT 1 FROM token other
+                 WHERE other.workspace = ?2 AND other.config = token.config AND other.active
+             ) WHERE workspace = ?1 AND id = ?3",
+            [from, to, id],
+        )?;
+        reseal(connection, key, &old, &new, Some(id))?;
+    }
+    for id in ids {
+        tokens::use_if_none(connection, to, id)?;
     }
     Ok(())
 }

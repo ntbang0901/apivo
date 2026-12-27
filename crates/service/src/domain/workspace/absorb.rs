@@ -47,6 +47,7 @@ pub(super) struct Receipt {
     history: Vec<i64>,
     runs: Vec<i64>,
     drafts: Vec<String>,
+    tokens: Vec<String>,
     /// Nháp mất collection định lưu vào vì collection ở lại: ID nháp và ID collection.
     orphaned: Vec<(String, String)>,
     environments: Vec<String>,
@@ -136,6 +137,7 @@ pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError>
                 (id.clone(), parent.map(|(_, parent)| parent.clone().into()))
             })
             .collect(),
+        tokens: receipt.tokens.clone(),
         environments: receipt.environments.clone(),
         owners: receipt
             .owners
@@ -260,6 +262,11 @@ async fn carry_over(
         handover.history = db.history_ids(from)?;
         handover.runs = db.run_ids(from)?;
     }
+    if params.collections {
+        let mut tokens = db.tokens(from)?;
+        tokens.sort_by_key(|token| !token.active);
+        handover.tokens = tokens.into_iter().map(|token| token.id).collect();
+    }
     if params.drafts {
         let taken = db.drafts(to)?;
         for (id, draft) in db.drafts(from)? {
@@ -279,6 +286,7 @@ async fn carry_over(
     db.hand_over(from, to, &handover)?;
     receipt.history = handover.history;
     receipt.runs = handover.runs;
+    receipt.tokens = handover.tokens;
     receipt.drafts = handover.drafts.into_iter().map(|(id, _)| id).collect();
     receipt.environments = handover.environments;
     Ok(kept)

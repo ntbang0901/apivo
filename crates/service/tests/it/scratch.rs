@@ -2,7 +2,7 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_testkit::Server;
+use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
@@ -425,6 +425,44 @@ async fn a_collection_keeps_its_list_of_environments_when_both_move() {
     let params = json!({ "receipt": moved["receipt"] });
     bench.call("workspace.unabsorb", params).await;
     assert_eq!(chosen(scratch).await, json!([filled.environment]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_already_fetched_goes_along_and_comes_back() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let token = json!({ "access_token": "m1", "token_type": "Bearer", "expires_in": 3600 });
+    server.reply("/token", Reply::json(&token));
+    let filled = filled(&bench, &server).await;
+    let target = receiving(&bench, &filled).await;
+    let mut doc = request("Đơn", server.url("/don"));
+    doc["auth"] = json!({
+        "type": "oauth2", "grant_type": "client_credentials",
+        "accessTokenUrl": server.url("/token"), "clientId": "ứng dụng", "clientSecret": "b1mat",
+    });
+    let compose = json!({ "doc": doc });
+    let begin = json!({ "login": "l1", "request": compose });
+    let login = filled.scratch.call(&bench, "login.begin", begin).await;
+    assert_eq!(login["state"], "done");
+
+    let is_signed_in = async |space: &Space| {
+        let status = json!({ "request": compose });
+        let status = space.call(&bench, "token.status", status).await;
+        let Some(token) = status["tokens"].get(0) else {
+            return false;
+        };
+        let shown = space.call(&bench, "token.reveal", json!({ "id": token["id"] }));
+        token["active"] == true && shown.await["access"] == "m1"
+    };
+    assert!(is_signed_in(&filled.scratch).await);
+    let moved = bench.call("workspace.absorb", everything(&target)).await;
+    assert!(is_signed_in(&target).await);
+    assert!(!is_signed_in(&filled.scratch).await);
+    assert!(!moved.to_string().contains("m1"));
+    let params = json!({ "receipt": moved["receipt"] });
+    bench.call("workspace.unabsorb", params).await;
+    assert!(is_signed_in(&filled.scratch).await);
+    assert!(!is_signed_in(&target).await);
 }
 
 #[tokio::test(flavor = "multi_thread")]
