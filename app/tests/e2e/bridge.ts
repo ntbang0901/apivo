@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import type { Api } from '../../src/engine/api';
+import type { Api, Language } from '../../src/engine/api';
 
 const root = join(import.meta.dirname, '../..');
 const program = process.env.S1POST_BRIDGE_BIN ?? join(root, '../target/debug/s1post-bridge');
@@ -30,7 +30,11 @@ export interface Bridge {
  */
 export async function startBridge(
   kept?: string,
-  { firstRun = false, flags = [] }: { firstRun?: boolean; flags?: string[] } = {},
+  {
+    firstRun = false,
+    language = 'vi',
+    flags = [],
+  }: { firstRun?: boolean; language?: Language | ''; flags?: string[] } = {},
 ): Promise<Bridge> {
   const folder = kept ?? (await mkdtemp(join(tmpdir(), 's1post-e2e-')));
   const child = spawn(
@@ -92,10 +96,12 @@ export async function startBridge(
       if (!kept) await rm(folder, { recursive: true, force: true });
     },
   };
-  if (!firstRun) {
-    await bridge.call('settings.change', {
-      change: { intro: { step: 0, done: true, tourDue: false } },
-    });
-  }
+  // App mặc định tiếng Anh, còn các test tìm phần tử theo chữ tiếng Việt.
+  await bridge.call('settings.change', {
+    change: {
+      ...(language && { language }),
+      ...(!firstRun && { intro: { step: 0, done: true, tourDue: false } }),
+    },
+  });
   return bridge;
 }

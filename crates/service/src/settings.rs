@@ -79,7 +79,7 @@ impl Default for AppSettings {
             fixed_theme: String::new(),
             day_theme: "cam-sang".into(),
             night_theme: "cam-toi".into(),
-            language: Language::System,
+            language: Language::En,
             zoom: 100,
             request_layout: RequestLayout::Rows,
             variable_columns: VariableColumns::One,

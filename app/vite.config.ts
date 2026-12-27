@@ -16,8 +16,7 @@ const brand: Plugin = {
   name: 'brand',
   transformIndexHtml: {
     order: 'pre',
-    handler: (html) =>
-      fillPage(html, read('./src/brand/mark.css') + read('./src/brand/boot.css')),
+    handler: (html) => fillPage(html, read('./src/brand/mark.css') + read('./src/brand/boot.css')),
   },
 };
 

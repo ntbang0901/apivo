@@ -1,5 +1,5 @@
 kind: request
-id: them
+id: create
 name: Thêm
 order: 3000
 method: POST

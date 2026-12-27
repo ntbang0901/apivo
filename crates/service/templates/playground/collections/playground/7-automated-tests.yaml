@@ -1,5 +1,5 @@
 kind: request
-id: kiem-tra-tu-dong
+id: automated-tests
 name: 7. Kiểm tra tự động
 order: 7000
 description: Thời tiết ở Hà Nội lúc này. Script kiểm tra câu trả lời thay cho mắt bạn.

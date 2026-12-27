@@ -8,44 +8,44 @@ fn bru_folder() -> Files {
     Files::new(&[
         (
             "bruno.json",
-            include_str!("../../tests/fixtures/bruno/kho/bruno.json"),
+            include_str!("../../tests/fixtures/bruno/shop/bruno.json"),
         ),
-        (".env", include_str!("../../tests/fixtures/bruno/kho/.env")),
+        (".env", include_str!("../../tests/fixtures/bruno/shop/.env")),
         (
             "collection.bru",
-            include_str!("../../tests/fixtures/bruno/kho/collection.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/collection.bru"),
         ),
         (
             "environments/Thu.bru",
-            include_str!("../../tests/fixtures/bruno/kho/environments/Thu.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/environments/Staging.bru"),
         ),
         (
             "Đơn hàng/folder.bru",
-            include_str!("../../tests/fixtures/bruno/kho/Đơn hàng/folder.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/Đơn hàng/folder.bru"),
         ),
         (
             "Đơn hàng/Danh sách.bru",
-            include_str!("../../tests/fixtures/bruno/kho/Đơn hàng/Danh sách.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/Đơn hàng/Danh sách.bru"),
         ),
         (
             "Đăng nhập.bru",
-            include_str!("../../tests/fixtures/bruno/kho/Đăng nhập.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/Đăng nhập.bru"),
         ),
         (
             "Truy vấn.bru",
-            include_str!("../../tests/fixtures/bruno/kho/Truy vấn.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/Truy vấn.bru"),
         ),
         (
             "Tải lên.bru",
-            include_str!("../../tests/fixtures/bruno/kho/Tải lên.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/Tải lên.bru"),
         ),
         (
             "Hỏng.bru",
-            include_str!("../../tests/fixtures/bruno/kho/Hỏng.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/Hỏng.bru"),
         ),
         (
             "Sự kiện.bru",
-            include_str!("../../tests/fixtures/bruno/kho/Sự kiện.bru"),
+            include_str!("../../tests/fixtures/bruno/shop/Sự kiện.bru"),
         ),
     ])
 }
