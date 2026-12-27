@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { BodyDoc } from '@/engine/api';
 import { EngineError } from '@/engine/client';
 import { blankBody, blankRequest } from '@/state/blank';
-import { docOf } from '@/state/docs';
+import { docOf, editDoc } from '@/state/docs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../../tests/engine';
 import { fillWorld } from '../../../../tests/world';
@@ -139,6 +139,20 @@ describe('khối JSON nằm trong ô tên', () => {
     expect(now()?.body).toMatchObject({ type: 'json', text: json, form: [] });
     await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
     expect(now()?.body).toMatchObject({ type: 'form', form: [row(json)] });
+  });
+
+  it('hoàn tác sau khi đã sửa chữ raw thì chữ đã sửa và header thêm sau vẫn còn', async () => {
+    open({ type: 'form', form: [row(json)] });
+    await userEvent.click(screen.getByRole('button', { name: 'Chuyển sang raw JSON' }));
+    act(() =>
+      editDoc<'request'>('add', (doc) => ({
+        body: { ...doc.body, text: '{"sửa": 1}' },
+        headers: [...doc.headers, row('X-Sau', '1')],
+      })),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    expect(now()?.body).toMatchObject({ type: 'form', form: [row(json)], text: '{"sửa": 1}' });
+    expect(now()?.headers).toMatchObject([row('X-Sau', '1')]);
   });
 
   it.each([

@@ -10,10 +10,27 @@ import styles from './RawOffer.module.css';
 
 const NONE: string[] = [];
 
+const isType = (header: Field) => header.name.trim().toLowerCase() === 'content-type';
+
 const asJson = (header: Field): Field =>
-  header.name.trim().toLowerCase() === 'content-type'
-    ? { ...header, value: 'application/json' }
-    : header;
+  isType(header) ? { ...header, value: 'application/json' } : header;
+
+/**
+ * Trả lại kiểu body, bảng và `Content-Type` cũ. Chữ đã sửa và header thêm sau khi chuyển thì giữ: nút
+ * hoàn tác còn đó sau nhiều việc khác.
+ */
+function takeBack(now: RequestDoc, old: RequestDoc, written: string): Partial<RequestDoc> {
+  const { type, form, parts, text } = old.body;
+  const rows = type === 'form' ? { form } : { parts };
+  const before = old.headers.filter(isType);
+  return {
+    body: { ...now.body, ...rows, type, text: now.body.text === written ? text : now.body.text },
+    headers: now.headers.map((header) => {
+      const was = before.find(({ name }) => name === header.name);
+      return was && header.value === 'application/json' ? { ...header, value: was.value } : header;
+    }),
+  };
+}
 
 /** Lời nhắc dưới bảng khi ô tên đang chứa cả một khối JSON, kèm nút đổi sang raw. */
 export function RawOffer({ id }: { id: string }) {
@@ -30,7 +47,7 @@ export function RawOffer({ id }: { id: string }) {
       headers: headers.map(asJson),
     });
     undoable(t('Đã chuyển sang raw JSON'), () => {
-      if (docOf(id)) editDoc<'request'>(id, { body, headers });
+      if (docOf(id)) editDoc<'request'>(id, (now) => takeBack(now, doc, text));
     });
   };
   return (
