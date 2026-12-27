@@ -102,8 +102,55 @@ pub fn address(text: &str) -> Option<Address> {
             &branch.join("/"),
             "",
         )),
-        ("gitlab.com", [_, _, ..]) if !path.contains("/-/") => Some(repo(&at(&path), "", "")),
+        (host, [first, _, ..])
+            if host.starts_with("gitlab.")
+                && *first != "api"
+                && url.query().is_none()
+                && !parts
+                    .iter()
+                    .any(|part| matches!(*part, "-" | "raw" | "blob")) =>
+        {
+            Some(repo(&at(&path), "", ""))
+        }
         _ => Some(file_at(text.to_owned())),
+    }
+}
+
+/// Repo mà `link` trỏ tới, khi nơi đó đã trả về một trang web thay vì một file. Tên của máy chủ tự
+/// dựng không nói nó có phải nơi chứa repo không, còn trang của nó, kể cả trang đăng nhập, thì có.
+pub fn repo_behind(link: &str, page: &[u8]) -> Option<Repo> {
+    let page = String::from_utf8_lossy(page).to_lowercase();
+    let is_from = |names: &[&str]| names.iter().any(|name| page.contains(name));
+    let is_gitea = is_from(&["gitea", "forgejo", "gogs"]);
+    if !is_gitea && !is_from(&["gitlab", "gitbucket", "github"]) {
+        return None;
+    }
+    let url = Url::parse(link).ok()?;
+    let path = url.path().trim_matches('/');
+    let path = path.split_once("/-/").map_or(path, |(project, _)| project);
+    let parts: Vec<&str> = path.split('/').collect();
+    let at = |path: &str| {
+        let mut url = url.clone();
+        url.set_path(path);
+        url.set_query(None);
+        url.set_fragment(None);
+        url.to_string()
+    };
+    let found = match parts.as_slice() {
+        [
+            owner,
+            name,
+            "src" | "raw",
+            "branch" | "tag",
+            branch,
+            inside @ ..,
+        ] if is_gitea => folder(&at(&format!("{owner}/{name}")), branch, &inside.join("/")),
+        [_, _, ..] => repo(&at(path), "", ""),
+        _ => return None,
+    };
+    match found {
+        Address::Repo(repo) => Some(repo),
+        Address::File { .. } => None,
     }
 }
 
@@ -307,6 +354,10 @@ mod tests {
             cloned("https://gitlab.com/n/m/a"),
             whole("https://gitlab.com/n/m/a")
         );
+        assert_eq!(
+            cloned("https://gitlab.a.test:8443/n/m/a"),
+            whole("https://gitlab.a.test:8443/n/m/a")
+        );
         let part = (
             "https://github.com/a/b".to_owned(),
             "dev".to_owned(),
@@ -384,6 +435,45 @@ mod tests {
             )
         );
         assert_eq!(cloned("https://bitbucket.org/a/b/branch/dev").1, "dev");
+    }
+
+    #[test]
+    fn files_on_a_self_hosted_gitlab_are_not_taken_for_repositories() {
+        for link in [
+            "https://gitlab.a.test/api/v4/projects/1/repository/files/a.json/raw",
+            "https://gitlab.a.test/n/a/raw/main/a.json",
+            "https://gitlab.a.test/n/a/-/raw/main/a.json",
+            "https://gitlab.a.test/n/a?private_token=x",
+        ] {
+            assert_eq!(file(link).0, link);
+        }
+    }
+
+    #[test]
+    fn a_page_of_a_repository_host_leads_to_the_repository() {
+        let behind = |link: &str, page: &str| {
+            repo_behind(link, page.as_bytes()).map(|repo| (repo.url, repo.branch, repo.inside))
+        };
+        let part = |url: &str, branch: &str, inside: &str| {
+            Some((url.to_owned(), branch.to_owned(), inside.to_owned()))
+        };
+        let gitlab = "<html><meta content=\"GitLab\" property=\"og:site_name\">";
+        let gitea = "<html><meta name=\"author\" content=\"Forgejo\">";
+        let project = part("https://code.a.test/n/m/a", "", "");
+        assert_eq!(behind("https://code.a.test/n/m/a/", gitlab), project);
+        assert_eq!(
+            behind("https://code.a.test/n/m/a/-/issues?x=1#y", gitlab),
+            project
+        );
+        assert_eq!(
+            behind(
+                "http://code.a.test:3000/n/a/src/branch/dev/api/%C4%91%C6%A1n.json",
+                gitea
+            ),
+            part("http://code.a.test:3000/n/a", "dev", "api/đơn.json")
+        );
+        assert_eq!(behind("https://code.a.test/n", gitlab), None);
+        assert_eq!(behind("https://code.a.test/n/a", "<html>Swagger UI"), None);
     }
 
     #[test]

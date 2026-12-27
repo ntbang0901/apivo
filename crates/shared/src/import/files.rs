@@ -112,18 +112,19 @@ impl FileSet {
         }
     }
 
-    /// Địa chỉ trả về một trang web trong khi người dùng đưa địa chỉ của một file.
-    pub fn is_web_page(&self) -> bool {
+    /// Nội dung của trang web mà địa chỉ trả về, trong khi người dùng đưa địa chỉ của một file.
+    pub fn web_page(&self) -> Option<&[u8]> {
         let Place::Web(page) = &self.place else {
-            return false;
+            return None;
         };
         let name = page.name().to_lowercase();
         let start = String::from_utf8_lossy(&page.bytes()[..page.bytes().len().min(256)])
             .trim_start()
             .to_lowercase();
-        !name.ends_with(".html")
+        let is_page = !name.ends_with(".html")
             && !name.ends_with(".htm")
-            && (start.starts_with("<!doctype html") || start.starts_with("<html"))
+            && (start.starts_with("<!doctype html") || start.starts_with("<html"));
+        is_page.then(|| page.bytes())
     }
 
     /// Đường dẫn thật trên đĩa, để theo dõi được file. Bản chép tạm thì không có.

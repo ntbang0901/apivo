@@ -10,6 +10,8 @@ use s1post_git::{Git, Limit, RemoteRefs};
 use super::{Stop, files::FileSet, web::Repo};
 
 const LIMIT: Duration = Duration::from_secs(120);
+/// Địa chỉ SSH là do app đoán. Máy chủ không mở cổng SSH thì đừng để người dùng đợi lâu.
+const SSH_LIMIT: Duration = Duration::from_secs(15);
 const LOOK_AGAIN: Duration = Duration::from_millis(50);
 
 /// Chép commit mới nhất của một repo về thư mục tạm, bằng git và khóa đăng nhập sẵn có của người dùng.
@@ -25,6 +27,7 @@ pub fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
     let mut cloned = clone(&url, &branch, stop);
     if let Err(Failure::NoAccess) = cloned
         && let Some(ssh) = ssh_form(&url)
+        && ssh_refs(&ssh, stop).is_ok()
     {
         // Nhiều người chỉ cài khóa SSH, còn địa chỉ chép từ trình duyệt là https.
         url = ssh;
@@ -45,17 +48,25 @@ pub fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
 
 /// Những nhánh của repo, để người dùng chọn trước khi chép.
 pub fn branches(url: &str, stop: &Stop) -> Result<RemoteRefs, String> {
-    let git = Git::new(std::env::temp_dir());
-    let limit = || Limit {
+    let limit = Limit {
         timeout: LIMIT,
         stop: Some(&stop.flag),
     };
-    git.remote_refs(url, limit())
+    Git::new(std::env::temp_dir())
+        .remote_refs(url, limit)
         .or_else(|error| match ssh_form(url) {
-            Some(ssh) => git.remote_refs(&ssh, limit()).map_err(|_| error),
+            Some(ssh) => ssh_refs(&ssh, stop).map_err(|_| error),
             None => Err(error),
         })
         .map_err(|error| error.to_string())
+}
+
+fn ssh_refs(url: &str, stop: &Stop) -> Result<RemoteRefs, s1post_git::Error> {
+    let limit = Limit {
+        timeout: SSH_LIMIT,
+        stop: Some(&stop.flag),
+    };
+    Git::new(std::env::temp_dir()).remote_refs(url, limit)
 }
 
 /// Địa chỉ `…/tree/a/b/c` không cho biết tên nhánh dài tới đâu khi nhánh có dấu gạch chéo.
@@ -76,14 +87,15 @@ fn ssh_form(url: &str) -> Option<String> {
     }
     let path = parsed.path().trim_matches('/').trim_end_matches(".git");
     match parsed.host_str()? {
-        host @ ("github.com" | "gitlab.com" | "bitbucket.org") => {
-            Some(format!("git@{host}:{path}.git"))
-        }
         "dev.azure.com" => {
             let [org, project, "_git", name] = path.split('/').collect::<Vec<_>>()[..] else {
                 return None;
             };
             Some(format!("git@ssh.dev.azure.com:v3/{org}/{project}/{name}"))
+        }
+        // Máy chủ tự dựng cũng theo dạng này. Cổng SSH riêng thì nằm trong cấu hình SSH của người dùng.
+        host if path.contains('/') && !host.ends_with(".visualstudio.com") => {
+            Some(format!("git@{host}:{path}.git"))
         }
         _ => None,
     }
@@ -231,7 +243,7 @@ mod tests {
     }
 
     #[test]
-    fn web_addresses_have_an_ssh_form_on_known_hosts_only() {
+    fn web_addresses_have_an_ssh_form() {
         assert_eq!(
             ssh_form("https://github.com/a/b"),
             Some("git@github.com:a/b.git".into())
@@ -240,7 +252,12 @@ mod tests {
             ssh_form("https://dev.azure.com/o/p/_git/r"),
             Some("git@ssh.dev.azure.com:v3/o/p/r".into())
         );
-        assert_eq!(ssh_form("https://git.cong-ty.vn/a/b"), None);
+        assert_eq!(
+            ssh_form("https://git.a.test:8443/n/m/b.git"),
+            Some("git@git.a.test:n/m/b.git".into())
+        );
+        assert_eq!(ssh_form("https://o.visualstudio.com/p/_git/r"), None);
+        assert_eq!(ssh_form("http://git.a.test/a/b"), None);
         assert_eq!(ssh_form("git@github.com:a/b.git"), None);
     }
 }
