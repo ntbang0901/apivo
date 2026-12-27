@@ -568,6 +568,126 @@ async fn restoring_what_another_machine_removed_brings_it_back_everywhere() {
     assert_eq!(item(&binh, &two).await["doc"]["url"], "https://a.test/2");
 }
 
+/// Chủ server thu khóa thì app nói đã đăng xuất, giữ mọi thứ, đăng nhập lại là gửi tiếp.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_taken_back_on_the_server_keeps_everything_until_signing_in_again() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    by_hand(&an).await;
+    let account = server.owner.account.clone();
+    server
+        .write(move |tx| {
+            tx.db
+                .execute("DELETE FROM credential WHERE account = ?1", [&account])?;
+            Ok(())
+        })
+        .await;
+    let one = find(&an, "Một").await;
+    set(&an, &one, json!({ "url": "https://a.test/sau-khi-thu" })).await;
+    let state = sync_fails(&an).await;
+    assert_eq!(state["phase"], "signedOut", "{state}");
+    assert_eq!(state["pending"], 1, "{state}");
+    assert_eq!(
+        item(&an, &one).await["doc"]["url"],
+        "https://a.test/sau-khi-thu"
+    );
+
+    sign_in(&an, &server, &server.owner).await;
+    sign_in(&binh, &server, &server.owner).await;
+    sync(&an).await;
+    sync(&binh).await;
+    assert_eq!(
+        item(&binh, &one).await["doc"]["url"],
+        "https://a.test/sau-khi-thu"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn losing_the_whole_workspace_stops_and_keeps_every_file() {
+    let server = TestServer::start().await;
+    let linh = server.person("Linh", Some("editor")).await;
+    let (_, binh, _) = pair_with(&server, &linh).await;
+    let binh = binh.bench;
+    by_hand(&binh).await;
+    let account = linh.account.clone();
+    server
+        .write(move |tx| {
+            tx.db
+                .execute("DELETE FROM role_grant WHERE holder = ?1", [&account])?;
+            Ok(())
+        })
+        .await;
+    let state = sync_fails(&binh).await;
+    assert_eq!(
+        (&state["phase"], &state["why"]),
+        (&json!("stopped"), &json!("gone")),
+        "{state}"
+    );
+    find(&binh, "Một").await;
+    assert_eq!(binh.call("trash.list", json!({})).await, json!([]));
+}
+
+/// Một phần tử server không nhận thì được kể tên, phần còn lại vẫn đi.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_item_the_server_refuses_is_named_and_the_rest_still_goes() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    by_hand(&an).await;
+    let shop = find(&an, "Cửa hàng 📚").await;
+    let mut huge = request("Quá lớn", "https://a.test");
+    huge["description"] = "x".repeat(9 * 1024 * 1024).into();
+    an.add(Some(&shop), huge).await;
+    an.add(Some(&shop), request("Nhỏ", "https://a.test")).await;
+    let state = sync(&an).await;
+    assert_eq!(
+        (&state["phase"], &state["held"]),
+        (&json!("idle"), &json!(1)),
+        "{state}"
+    );
+    let held = an.call("sync.held", json!({})).await;
+    assert_eq!(
+        (&held[0]["name"], &held[0]["reason"]),
+        (&json!("Quá lớn"), &json!("invalid")),
+        "{held}"
+    );
+    sync(&binh).await;
+    find(&binh, "Nhỏ").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_git_repository_only_syncs_when_asked_and_leaving_keeps_the_files() {
+    let server = TestServer::start().await;
+    let an = Bench::new().await;
+    let id = sign_in(&an, &server, &server.owner).await;
+    shop(&an).await;
+    fs::create_dir(an.root().join(".git")).unwrap();
+    let state = an.call("sync.connect", json!({ "server": id })).await;
+    assert_eq!(
+        (&state["mode"], &state["git"], &state["phase"]),
+        (&json!("manual"), &json!(true), &json!("idle")),
+        "{state}"
+    );
+    an.call("sync.disconnect", json!({})).await;
+    assert_eq!(an.call("sync.state", json!({})).await["phase"], "off");
+    find(&an, "Một").await;
+    let shared = an.call("remote.workspaces", json!({ "server": id })).await;
+    assert!(shared.to_string().contains("Kho"), "{shared}");
+
+    let state = an
+        .call(
+            "sync.connect",
+            json!({ "server": id, "workspace": kho(&an, &id).await }),
+        )
+        .await;
+    assert_eq!(state["questions"], 0, "{state}");
+    an.call("remote.forget", json!({ "server": id })).await;
+    assert_eq!(an.call("sync.state", json!({})).await["phase"], "off");
+    assert_eq!(an.call("remote.list", json!({})).await, json!([]));
+    find(&an, "Một").await;
+}
+
 /// Mạng cắt kết nối giữ lâu: hỏi từng lượt ngắn mà vẫn nhận được, không cần bấm gì.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "chờ hết một vòng hỏi 30 giây"]
