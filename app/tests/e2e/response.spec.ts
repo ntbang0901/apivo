@@ -202,7 +202,7 @@ test('chọn một phần JSON rồi làm đẹp đúng phần đó, hoàn tác 
   await page.keyboard.press('Meta+b');
   await expect(editor).toContainText('"tên": "Bưởi"');
   const lines = async () => editor.locator('.cm-line').allTextContents();
-  expect(await lines()).toEqual(['{', '  "a":[1,2],', '  "b":{', '    "tên": "Bưởi"', '  }', '}']);
+  expect(await lines()).toEqual(['{', '  "a":[1,2],', '  "b":{', '      "tên": "Bưởi"', '  }', '}']);
   await page.keyboard.press('Meta+z');
   expect(await lines()).toEqual(text.split('\n'));
 });

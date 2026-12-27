@@ -426,7 +426,7 @@ async fn the_last_send_can_be_peeked_without_loading_it() {
     let peeked = peek(&bench, &report).await;
     assert_eq!(
         peeked["text"],
-        "{\n  \"tên\": \"Mắt biếc\",\n  \"giá\": [\n    1,\n    2\n  ]\n}"
+        "{\n    \"tên\": \"Mắt biếc\",\n    \"giá\": [\n        1,\n        2\n    ]\n}"
     );
     assert_eq!(
         (
@@ -468,7 +468,7 @@ async fn a_peek_reads_only_the_first_lines_of_a_long_body() {
     let text = peeked["text"].as_str().unwrap();
     assert_eq!(peeked["more"], true);
     assert_eq!(text.lines().count(), 200);
-    assert!(text.starts_with("[\n  \"Dế Mèn 🦗\",\n"));
+    assert!(text.starts_with("[\n    \"Dế Mèn 🦗\",\n"));
     assert!(!text.contains('\u{fffd}'));
 
     let report = bench

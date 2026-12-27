@@ -238,7 +238,7 @@ test('lưu ra file: body gốc, bản đang lọc và cả response kèm header'
   };
   const at = (name: string) => join(bridge.folder, name);
   expect(await save('Body gốc…', 'báo cáo.json', at('goc.json'))).toBe('{"total":3}');
-  expect(await save('Body đã làm đẹp…', 'báo cáo.json', at('dep.json'))).toBe('{\n  "total": 3\n}');
+  expect(await save('Body đã làm đẹp…', 'báo cáo.json', at('dep.json'))).toBe('{\n    "total": 3\n}');
   const whole = await save('Cả response, gồm header…', 'báo cáo.http', at('ca.http'));
   expect(whole).toMatch(/^HTTP\/1\.1 200 OK\r\n[\s\S]*content-type: application\/json/i);
   expect(whole.endsWith('\r\n\r\n{"total":3}')).toBe(true);
