@@ -381,7 +381,7 @@
   function takeOver(){
     if(!enabled())return;
     cancel();
-    if(!manual && position<.975){
+    if(!manual && progress()<.93){
       scrollTo(0,Math.round(data.travel*.93));
       draw(1);
     }
