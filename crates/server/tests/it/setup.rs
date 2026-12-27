@@ -144,3 +144,22 @@ fn a_proxy_that_was_not_named_is_pointed_out() {
     let (done, said) = setup(&dir.path().join("b"), &named);
     assert!(done && !said.contains("trustedProxies"), "{said}");
 }
+
+#[test]
+fn help_speaks_one_language() {
+    let dir = tempfile::tempdir().unwrap();
+    for args in [
+        &["--help"][..],
+        &["setup", "--help"],
+        &["serve", "--help"],
+        &["doors", "--help"],
+        &["reset-password", "--help"],
+    ] {
+        let said = text(&run(dir.path(), args, "").stdout);
+        for english in ["Options", "Arguments", "OPTIONS", "Usage", "Commands"] {
+            assert!(!said.contains(english), "{args:?}: {said}");
+        }
+    }
+    let said = text(&run(dir.path(), &["doors"], "").stdout);
+    assert!(said.contains("cần quyền sửa"), "{said}");
+}

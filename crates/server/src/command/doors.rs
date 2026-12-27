@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use s1post_access::Act;
 use serde_json::{Value, json};
 
 use crate::{
@@ -53,18 +54,52 @@ pub fn doors(data: &Path, as_json: bool) -> Result<String, Trouble> {
 fn lock(door: Door) -> String {
     match door {
         Door::Open(why) => format!("không khóa: {why}"),
-        Door::Session => "khóa bất kỳ, chỉ đụng thứ của mình".into(),
+        Door::Session => "khóa bất kỳ, chỉ tới được phần mình có quyền".into(),
         Door::Key(act, target) => {
             let place = match target {
-                Target::Server => "cả server",
-                Target::Team => "team",
-                Target::Workspace => "workspace",
-                Target::Removed => "workspace đã xóa",
-                Target::Inside => "trong workspace, lọc theo từng phần tử",
-                Target::Item => "phần tử",
+                Target::Server => "ở cả server",
+                Target::Team => "ở team",
+                Target::Workspace => "ở workspace",
+                Target::Removed => "ở workspace đã xóa",
+                Target::Inside => "trong workspace, hỏi theo từng phần tử",
+                Target::Item => "ở phần tử",
             };
-            format!("cần quyền {act:?} trên {place}")
+            format!("cần quyền {} {place}", name(act))
         }
+    }
+}
+
+fn name(act: Act) -> &'static str {
+    match act {
+        Act::See => "thấy tên",
+        Act::Read => "đọc",
+        Act::Run => "chạy",
+        Act::Comment => "bình luận",
+        Act::Fork => "tách bản riêng",
+        Act::Export => "xuất",
+        Act::Edit => "sửa",
+        Act::Create => "tạo",
+        Act::Remove => "xóa",
+        Act::Deploy => "triển khai",
+        Act::Share => "chia sẻ",
+        Act::Publish => "công bố",
+        Act::Settings => "đổi cài đặt",
+        Act::Members => "quản lý thành viên",
+        Act::UseSecret => "dùng bí mật",
+        Act::RevealSecret => "xem bí mật",
+        Act::ManageSecret => "quản lý bí mật",
+        Act::TeamMembers => "quản lý người",
+        Act::TeamSettings => "đổi cài đặt",
+        Act::Keys => "quản lý khóa API",
+        Act::Audit => "xem nhật ký",
+        Act::Billing => "xem chi phí",
+        Act::Groups => "quản lý nhóm",
+        Act::CreateWorkspace => "tạo workspace",
+        Act::ApprovePublic => "duyệt thứ công khai",
+        Act::Catalog => "quản lý danh mục",
+        Act::Governance => "đặt quy định",
+        Act::ServerSettings => "đổi cài đặt",
+        Act::Backup => "sao lưu",
     }
 }
 
