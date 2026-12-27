@@ -248,6 +248,16 @@ impl Drop for Gone {
 
 /// Proxy chỉ biết `CONNECT`. Trả về cổng và các đích đã được mở đường hầm.
 pub fn proxy() -> (u16, Arc<Mutex<Vec<String>>>) {
+    listening(false)
+}
+
+/// Proxy gửi câu trả lời `CONNECT` liền một mạch với những byte đầu của server, như khi hai thứ
+/// tình cờ tới cùng một gói. Server HTTP/2 nói trước ngay khi có kết nối.
+pub fn eager_proxy() -> (u16, Arc<Mutex<Vec<String>>>) {
+    listening(true)
+}
+
+fn listening(eager: bool) -> (u16, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let tunnels = Arc::new(Mutex::new(vec![]));
@@ -255,13 +265,13 @@ pub fn proxy() -> (u16, Arc<Mutex<Vec<String>>>) {
     thread::spawn(move || {
         for client in listener.incoming().flatten() {
             let seen = seen.clone();
-            thread::spawn(move || tunnel(client, &seen));
+            thread::spawn(move || tunnel(client, &seen, eager));
         }
     });
     (port, tunnels)
 }
 
-fn tunnel(mut client: TcpStream, seen: &Mutex<Vec<String>>) {
+fn tunnel(mut client: TcpStream, seen: &Mutex<Vec<String>>, eager: bool) {
     let mut head = vec![];
     let mut byte = [0];
     while !head.ends_with(b"\r\n\r\n") && client.read_exact(&mut byte).is_ok() {
@@ -273,7 +283,15 @@ fn tunnel(mut client: TcpStream, seen: &Mutex<Vec<String>>) {
         return;
     };
     seen.lock().unwrap().push(target);
-    if client.write_all(b"HTTP/1.1 200 OK\r\n\r\n").is_err() {
+    let mut answer = b"HTTP/1.1 200 OK\r\n\r\n".to_vec();
+    if eager {
+        let mut first = [0; 1024];
+        let Ok(read) = server.read(&mut first) else {
+            return;
+        };
+        answer.extend_from_slice(&first[..read]);
+    }
+    if client.write_all(&answer).is_err() {
         return;
     }
     let (Ok(mut from), Ok(mut to)) = (client.try_clone(), server.try_clone()) else {

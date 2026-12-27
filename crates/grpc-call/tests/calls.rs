@@ -6,7 +6,7 @@ use std::{fs, sync::Arc, time::Duration};
 
 use s1post_grpc_call::{NEEDS_TLS, NOT_TLS, WEB_PAGE};
 use s1post_http::{CertSource, ClientCert, HttpError, ProxyConfig, ProxyKind, ProxyRule};
-use s1post_runner::{ItemOutcome, call::Say};
+use s1post_runner::{ItemOutcome, RunnerConfig, call::Say};
 use s1post_testkit::{
     Server,
     grpc::{GrpcServer, GrpcSetup, Reflect},
@@ -320,10 +320,8 @@ async fn address_of_a_web_server_is_named_as_such() {
     assert_eq!(not_sent(&outcome), WEB_PAGE);
 }
 
-#[tokio::test]
-async fn call_goes_through_a_connect_proxy_even_without_tls() {
-    let server = GrpcServer::start();
-    let (port, tunnels) = support::proxy();
+/// Cấu hình đi qua proxy HTTP ở cổng này.
+fn proxied(port: u16) -> RunnerConfig {
     let mut config = config();
     config.client.proxy = ProxyConfig {
         rules: vec![ProxyRule {
@@ -338,7 +336,16 @@ async fn call_goes_through_a_connect_proxy_even_without_tls() {
         }],
         ..ProxyConfig::default()
     };
-    let outcome = go(config, Arc::new(Shop::ready()), echo(&server, "{}")).await;
-    assert_eq!(view(&outcome)["code"], 0);
-    assert_eq!(tunnels.lock().unwrap().as_slice(), [server.host()]);
+    config
+}
+
+#[tokio::test]
+async fn call_goes_through_a_connect_proxy_even_without_tls() {
+    let server = GrpcServer::start();
+    for (port, tunnels) in [support::proxy(), support::eager_proxy()] {
+        let config = proxied(port);
+        let outcome = go(config, Arc::new(Shop::ready()), echo(&server, "{}")).await;
+        assert_eq!(view(&outcome)["code"], 0);
+        assert_eq!(tunnels.lock().unwrap().as_slice(), [server.host()]);
+    }
 }
