@@ -1,14 +1,21 @@
 import { type Completion, CompletionContext } from '@codemirror/autocomplete';
 import { json } from '@codemirror/lang-json';
+import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import { fieldShape, orderShape } from '../../../../tests/grpc';
 import { protoCompletion } from './complete';
+import { hovered } from './hover';
 import { protoFlaws } from './lint';
 import { slotAt, typeText } from './shape';
 
-const stateOf = (doc: string) => EditorState.create({ doc, extensions: json() });
+/** CodeMirror chỉ phân tích trong một khoảng giờ ngắn, máy bận thì cây còn dở. */
+function stateOf(doc: string): EditorState {
+  const state = EditorState.create({ doc, extensions: json() });
+  ensureSyntaxTree(state, doc.length, 5000);
+  return state.update({}).state;
+}
 
 const flawsOf = (doc: string) =>
   protoFlaws(stateOf(doc), orderShape).map((flaw) => [doc.slice(flaw.from, flaw.to), flaw.message]);
@@ -93,4 +100,31 @@ it('kiểu của một chỗ viết như trong .proto', () => {
   expect(at(['items', null, 'quantity'])).toBe('int32');
   expect(at(['labels'])).toBe('map<string, string>');
   expect(at(['khong_co'])).toBeNull();
+});
+
+describe('rê chuột', () => {
+  const doc = '{"order_id": "a", "state": 1, "items": [{"quantity": 3}], "labels": {"k": "v"}}';
+  const at = (word: string) => {
+    const pos = doc.indexOf(word) + (word.startsWith('"') ? 1 : 0);
+    const found = hovered(orderShape, stateOf(doc), pos, 1);
+    return found && [doc.slice(found.from, found.to), `${typeText(found.slot)} ${found.name}`];
+  };
+
+  it('tên trường và giá trị cùng cho thấy khai báo trong .proto', () => {
+    expect(at('"order_id"')).toEqual(['"order_id"', 'string order_id']);
+    expect(at('"a"')).toEqual(['"a"', 'string order_id']);
+    expect(at('1,')?.[1]).toBe('shop.v1.State state');
+    expect(at('3}')).toEqual(['3', 'int32 quantity']);
+  });
+
+  it('khóa và giá trị của map cho thấy kiểu của cả map', () => {
+    expect(at('"k"')).toEqual(['"k"', 'map<string, string> labels']);
+    expect(at('"v"')).toEqual(['"v"', 'map<string, string> labels']);
+  });
+
+  it('chỗ không thuộc trường nào thì không hiện gì', () => {
+    const unknown = '{"ma": "x"}';
+    expect(hovered(orderShape, stateOf(unknown), unknown.indexOf('x'), 1)).toBeNull();
+    expect(hovered(orderShape, stateOf(doc), 0, 1)).toBeNull();
+  });
 });
