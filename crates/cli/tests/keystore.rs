@@ -194,3 +194,34 @@ fn a_collection_cannot_read_the_tokens_of_the_stores_from_the_environment() {
         "{header}"
     );
 }
+
+#[test]
+fn checking_goes_through_the_proxy_of_the_environment_like_a_run() {
+    let proxy = Server::start();
+    let place = Place::new();
+    let config = json!({
+        "kind": "hashiCorp", "remember": true, "address": "http://kho.vi-du.invalid",
+        "auth": { "method": "token" },
+    });
+    connect(&place, "Vault công ty", config, json!({ "token": TOKEN }));
+    let link = [
+        "secret",
+        "link",
+        "Khóa",
+        "--from",
+        "Vault công ty",
+        "--at",
+        "kv2:secret:a#b",
+    ];
+    s1post(&place, &link).exits(0);
+    let mut command = place.command(&["secret", "check"]);
+    command
+        .env("S1POST_DATA", place.path("data"))
+        .env("HTTP_PROXY", proxy.url(""));
+    command.output().unwrap();
+    assert!(
+        proxy.trail().contains("kho.vi-du.invalid"),
+        "{}",
+        proxy.trail()
+    );
+}

@@ -2,7 +2,7 @@
 
 use std::{env, path::PathBuf, sync::Arc, time::Duration};
 
-use s1post_http::{Client, ClientConfig};
+use s1post_http::{Client, ClientConfig, ProxyConfig};
 use s1post_keystore::{
     Credentials, Environment, Keeper, Place, Session, Sessions, Settings, Step, Store, Trouble,
     TroubleKind,
@@ -13,6 +13,17 @@ use crate::ask::{Answer, hidden};
 
 /// Một lần chạy dùng lại giá trị đã lấy.
 pub const KEPT_FOR: Duration = Duration::from_secs(60 * 60);
+
+/// Cho `secret link` và `secret check`, không có cờ mạng nào: proxy lấy từ biến môi trường như `run`.
+pub fn usual_network() -> ClientConfig {
+    ClientConfig {
+        proxy: ProxyConfig {
+            from_environment: true,
+            ..ProxyConfig::default()
+        },
+        ..ClientConfig::default()
+    }
+}
 
 pub fn keeper(client: ClientConfig) -> Result<Keeper, String> {
     let client = Client::new(client).map_err(|error| error.to_string())?;

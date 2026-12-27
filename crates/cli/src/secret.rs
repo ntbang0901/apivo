@@ -6,7 +6,6 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow, bail};
-use s1post_http::ClientConfig;
 use s1post_keystore::Place;
 use s1post_local::{
     DbError, NewVaultItem, VaultChange, VaultItem, VaultLink, check_vault_name, vault_name,
@@ -112,7 +111,7 @@ async fn link(args: LinkSecretArgs) -> Result<u8> {
     let key = vault::unlock(&db).await?;
     let store = keystore::store(&db, &key, row).map_err(|reason| anyhow!(reason))?;
     let mut place = Place::read(store.config.kind(), &args.at).map_err(|reason| anyhow!(reason))?;
-    let keeper = keystore::keeper(ClientConfig::default()).map_err(|reason| anyhow!(reason))?;
+    let keeper = keystore::keeper(keystore::usual_network()).map_err(|reason| anyhow!(reason))?;
     let desk = Desk {
         db: db.clone(),
         key: key.clone(),
@@ -181,7 +180,7 @@ async fn check(args: CheckSecretsArgs) -> Result<u8> {
         return Ok(0);
     }
     let key = vault::unlock(&db).await?;
-    let keeper = keystore::keeper(ClientConfig::default()).map_err(|reason| anyhow!(reason))?;
+    let keeper = keystore::keeper(keystore::usual_network()).map_err(|reason| anyhow!(reason))?;
     let desk = Desk {
         db: db.clone(),
         key,
