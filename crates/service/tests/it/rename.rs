@@ -487,3 +487,33 @@ async fn a_value_kept_only_on_this_machine_is_never_overwritten() {
         .collect();
     assert_eq!(names, ["riêng", "bản chép", "kín"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_proxy_of_a_folder_follows_the_new_name() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(
+            None,
+            json!({
+                "kind": "collection", "name": "Kho",
+                "variables": [{ "name": "cong", "value": "proxy.test:1" }],
+            }),
+        )
+        .await;
+    let folder = bench
+        .add(
+            Some(&shop),
+            json!({
+                "kind": "folder", "name": "Trong",
+                "settings": { "proxy": { "mode": "custom", "url": "http://{{cong}}" } },
+            }),
+        )
+        .await;
+    bench
+        .call("variables.rename", ask(&shop, "cong", "cong_ra", json!({})))
+        .await;
+    assert_eq!(
+        doc_of(&bench, &folder).await["settings"]["proxy"]["url"],
+        "http://{{cong_ra}}"
+    );
+}

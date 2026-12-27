@@ -10,6 +10,11 @@ use serde_json::{Map, Value};
 
 use crate::{args::NetworkArgs, load, problem};
 
+/// Người chạy đã tự chọn đường đi trên dòng lệnh, nên proxy lưu trong collection không còn áp dụng.
+pub fn picks_proxy(args: &NetworkArgs) -> bool {
+    args.proxy.is_some() || args.no_proxy || args.system_proxy
+}
+
 pub fn client(args: &NetworkArgs) -> Result<ClientConfig> {
     Ok(ClientConfig {
         extra_ca: args.ssl_extra_ca_certs.clone(),

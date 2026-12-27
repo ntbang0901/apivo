@@ -122,8 +122,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         screen.clone().filter(|_| shows_run(&args)),
         setup.vault.clone(),
         answers.clone(),
-        network::limits(&args.network, None),
-        network::settings(&args.network),
+        &args.network,
     );
     let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone()), shared.clone()];
     if let Some(screen) = screen.clone().filter(|_| shows_run(&args)) {
@@ -179,6 +178,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             delay: args.delay_request,
             limits: network::limits(&args.network, left),
             settings: network::settings(&args.network),
+            ignore_saved_proxy: network::picks_proxy(&args.network),
             stop_on_failure: args.bail.contains(&Bail::Failure),
             stop_on_error: args.bail.contains(&Bail::Folder),
             require_variables: args.variables.require_variables,

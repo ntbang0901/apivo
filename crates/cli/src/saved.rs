@@ -16,7 +16,9 @@ use s1post_runner::{
 };
 use s1post_store::{Workspace, collection_to_model};
 
-use crate::{load, masks::Masks, report::terminal::Terminal, setup::Everyone};
+use crate::{
+    args::NetworkArgs, load, masks::Masks, network, report::terminal::Terminal, setup::Everyone,
+};
 
 /// Dùng chung cho cả lệnh, qua mọi collection sẽ chạy.
 pub struct Shared {
@@ -27,6 +29,7 @@ pub struct Shared {
     pub answers: HashMap<String, String>,
     pub limits: Limits,
     pub settings: Settings,
+    pub ignore_saved_proxy: bool,
     /// Response mới nhất của mỗi request đã gửi, theo ID, để khỏi đăng nhập lại ở collection sau.
     latest: Mutex<HashMap<String, Answer>>,
 }
@@ -38,8 +41,7 @@ impl Shared {
         screen: Option<Arc<Terminal>>,
         vault: Arc<dyn Vault>,
         answers: HashMap<String, String>,
-        limits: Limits,
-        settings: Settings,
+        network: &NetworkArgs,
     ) -> Arc<Self> {
         Arc::new(Self {
             runner,
@@ -47,8 +49,9 @@ impl Shared {
             screen,
             vault,
             answers,
-            limits,
-            settings,
+            limits: network::limits(network, None),
+            settings: network::settings(network),
+            ignore_saved_proxy: network::picks_proxy(network),
             latest: Mutex::default(),
         })
     }
@@ -159,6 +162,7 @@ impl SavedRequests for Neighbours {
             selection: Selection::Only(vec![id]),
             limits: shared.limits,
             settings: shared.settings.clone(),
+            ignore_saved_proxy: shared.ignore_saved_proxy,
             answers: shared.answers.clone(),
             vault: Some(shared.vault.clone()),
             saved_requests: Some(Arc::new(self.clone())),

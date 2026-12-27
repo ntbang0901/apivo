@@ -2,6 +2,7 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
+use s1post_model::PROXY_KEY;
 use s1post_store::{AuthDoc, Doc, EnvironmentDoc, Tree, VariableDoc, collection_to_model};
 use serde_json::{Map, Value};
 
@@ -148,10 +149,13 @@ fn drop_invalid(value: &mut Value) {
                     map.shift_remove(key);
                 }
             }
-            if map
-                .get("protocolProfileBehavior")
-                .is_some_and(|settings| !settings.is_object())
-            {
+            let is_empty = match map.get_mut("protocolProfileBehavior") {
+                Some(Value::Object(settings)) => {
+                    settings.shift_remove(PROXY_KEY).is_some() && settings.is_empty()
+                }
+                settings => settings.is_some(),
+            };
+            if is_empty {
                 map.shift_remove("protocolProfileBehavior");
             }
             // `"basic": null` cạnh kiểu đang dùng.

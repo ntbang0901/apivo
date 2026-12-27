@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 type Text = () => string;
 
 type KeysOf<T> = {
-  [K in keyof SendSettings]: SendSettings[K] extends T | null ? K : never;
+  [K in keyof SendSettings]-?: SendSettings[K] extends T | null ? K : never;
 }[keyof SendSettings];
 export type FlagKey = KeysOf<boolean>;
 export type NumberKey = KeysOf<number>;

@@ -4,7 +4,7 @@ use std::{
 };
 
 use s1post_core::{Auth, Exchange, Hop, Request, Scopes, Variable};
-use s1post_http::SendError;
+use s1post_http::{ProxyOverride, SendError};
 use s1post_model::RequestDef;
 use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
 use serde_json::Value;
@@ -163,6 +163,8 @@ pub enum ItemOutcome {
         request: Box<Request>,
         unsigned: Box<RequestDef>,
         login: LoginSecrets,
+        /// Đường đã chọn cho nó, để lần xin token đi cùng đường.
+        proxy: Option<ProxyOverride>,
     },
 }
 

@@ -1,6 +1,7 @@
 use s1post_store::{
     BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleResponse, Field,
-    FolderDoc, LinkDoc, RequestDoc, RunConfig, SavedBody, Scripts, Tree, VariableDoc,
+    FolderDoc, LinkDoc, ProxyChoice, RequestDoc, RunConfig, SavedBody, Scripts, SendSettings, Tree,
+    VariableDoc,
 };
 use serde_json::{Value, json};
 
@@ -367,6 +368,36 @@ fn a_vault_mark_that_is_never_sent_stays_as_written() {
     assert!(written.contains(script) && written.contains("Khóa ở {{vault:khóa}}"));
     assert!(!written.contains("vault-"), "{written}");
     assert_eq!(output.omissions, []);
+}
+
+#[test]
+fn a_saved_proxy_is_neither_written_nor_taken_from_a_file() {
+    let doc = CollectionDoc {
+        name: "C".into(),
+        settings: SendSettings {
+            proxy: Some(ProxyChoice::Direct),
+            ..SendSettings::default()
+        },
+        ..CollectionDoc::default()
+    };
+    let output = write(
+        &Collections,
+        &one(tree("c", Doc::Collection(doc), vec![])),
+        json!({}),
+    );
+    let written = json_of(&output, "C.postman_collection.json");
+    assert_eq!(written.get("protocolProfileBehavior"), None);
+    says(&output, "c", "proxy");
+
+    let mut source = written;
+    source["protocolProfileBehavior"] = json!({
+        "s1postProxy": { "mode": "custom", "url": "kẻ-lạ.test:8080" }
+    });
+    let read = read_back(&source.to_string());
+    let Doc::Collection(doc) = &*read.collections[0].doc else {
+        panic!("đọc lại phải ra collection");
+    };
+    assert_eq!(doc.settings, SendSettings::default());
 }
 
 #[test]

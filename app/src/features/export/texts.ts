@@ -57,6 +57,8 @@ export function noteText(note: OmissionNote): string {
       return t(
         'header đặt chung ở đây được ghi thẳng vào từng request bên trong, vì Postman không có chỗ đặt chung',
       );
+    case 'ownProxy':
+      return t('proxy riêng không đi theo, sang app kia phải đặt lại');
     case 'tags':
       return t('nhãn không đi theo: {names}', { names: note.names });
     case 'unknownKeys':

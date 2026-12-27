@@ -9,7 +9,7 @@ use std::{
 
 use s1post_core::{Scope, Scopes};
 use s1post_http::{Client, ClientConfig, HttpError};
-use s1post_model::Collection;
+use s1post_model::{Collection, PROXY_KEY};
 use s1post_script::{Engine, EngineConfig, NextRequest, ScriptError};
 use tokio::{sync::Semaphore, task::yield_now, time::sleep};
 
@@ -124,10 +124,16 @@ impl Runner {
         options: &RunOptions,
         listener: Arc<dyn Listener>,
     ) -> Opened {
+        let mut steps = plan.steps;
+        if options.ignore_saved_proxy {
+            steps.iter_mut().for_each(|step| {
+                step.settings.0.shift_remove(PROXY_KEY);
+            });
+        }
         let session = Session {
             tools: self.tools.clone(),
             scripts: self.tools.engine.environment(),
-            steps: Arc::new(plan.steps),
+            steps: Arc::new(steps),
             limits: options.limits,
             settings: options.settings.clone(),
             require_variables: options.require_variables,

@@ -88,6 +88,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         globals: before.globals,
         limits: network::limits(&args.network, None),
         settings: network::settings(&args.network),
+        ignore_saved_proxy: network::picks_proxy(&args.network),
         require_variables: args.variables.require_variables,
         retry: network::retry(&args.network, true),
         preview: args.network.dry_run,

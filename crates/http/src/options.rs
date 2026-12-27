@@ -3,7 +3,7 @@ use std::{sync::Arc, time::Duration};
 use bytes::Bytes;
 use s1post_core::{Headers, Request};
 
-use crate::{Halt, Upgrade};
+use crate::{Halt, ProxyRule, Upgrade};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum VersionChoice {
@@ -69,6 +69,8 @@ pub struct SendOptions {
     /// có tên ở đây đứng cuối. Rỗng là theo thứ tự trong request.
     pub header_order: Vec<String>,
     pub connection: ConnectionUse,
+    /// `None` là theo cấu hình của client.
+    pub proxy: Option<ProxyOverride>,
     pub observer: Option<Arc<dyn Observer>>,
     /// Bấm thì lần gửi kết thúc bằng [`HttpError::Stopped`](crate::HttpError::Stopped).
     pub halt: Option<Arc<Halt>>,
@@ -98,6 +100,7 @@ impl Default for SendOptions {
             hidden_headers: vec![],
             header_order: vec![],
             connection: ConnectionUse::Shared,
+            proxy: None,
             observer: None,
             halt: None,
             guard: None,
@@ -112,6 +115,14 @@ impl SendOptions {
         let hidden = |other: &String| other.eq_ignore_ascii_case(name);
         self.hidden_headers.iter().any(hidden)
     }
+}
+
+/// Proxy của riêng một lần gửi, gồm cả các lượt redirect của nó.
+#[derive(Clone, Debug)]
+pub enum ProxyOverride {
+    Direct,
+    /// Nằm trong `Arc` để [`SendOptions`] không phình ra: nó đi theo mọi tầng gọi lồng nhau.
+    Via(Arc<ProxyRule>),
 }
 
 /// Người gác cửa: được hỏi trước mỗi lượt đi ra mạng, kể cả lượt do redirect.

@@ -5,7 +5,8 @@ use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
     AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field,
-    FolderDoc, HeaderPreset, PartKind, RequestDoc, Scripts, VariableDoc, WebSocketDoc,
+    FolderDoc, HeaderPreset, PartKind, ProxyChoice, RequestDoc, Scripts, SendSettings, VariableDoc,
+    WebSocketDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -194,6 +195,25 @@ impl Walk<'_, '_> {
         }
     }
 
+    fn proxy(&mut self, settings: &SendSettings) {
+        let Some(ProxyChoice::Custom {
+            url,
+            username,
+            password,
+        }) = &settings.proxy
+        else {
+            return;
+        };
+        let parent = ROOT.key("settings");
+        let at = parent.key("proxy");
+        // Địa chỉ có `@` thì có thể mang mật khẩu gõ liền.
+        self.give(at.key("url"), "", Cow::Borrowed(url), url.contains('@'));
+        self.text(at.key("username"), username.as_deref().unwrap_or_default());
+        let password = password.as_deref().unwrap_or_default();
+        let is_secret = !is_template(password);
+        self.give(at.key("password"), "", Cow::Borrowed(password), is_secret);
+    }
+
     fn scripts(&mut self, scripts: &Scripts) {
         let at = ROOT.key("scripts");
         self.text(at.key("beforeRequest"), &scripts.before_request);
@@ -331,6 +351,7 @@ impl Searchable for CollectionDoc {
         at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
         at(Place::Auth, visit).auth(self.auth.as_ref());
         at(Place::Variables, visit).variables(&self.variables);
+        at(Place::Address, visit).proxy(&self.settings);
         at(Place::Scripts, visit).scripts(&self.scripts);
         at(Place::Checks, visit).checks(&self.checks);
     }
@@ -343,6 +364,7 @@ impl Searchable for FolderDoc {
         at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
         at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
         at(Place::Auth, visit).auth(self.auth.as_ref());
+        at(Place::Address, visit).proxy(&self.settings);
         at(Place::Scripts, visit).scripts(&self.scripts);
         at(Place::Checks, visit).checks(&self.checks);
     }
@@ -368,6 +390,7 @@ impl Searchable for RequestDoc {
             walk.text(place.key("name"), &saved.name);
             walk.body(place.key("body"), &saved.body);
         }
+        at(Place::Address, visit).proxy(&self.settings);
         at(Place::Scripts, visit).scripts(&self.scripts);
         at(Place::Checks, visit).checks(&self.checks);
         at(Place::Docs, visit).text(ROOT.key("description"), &self.description);

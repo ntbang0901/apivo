@@ -83,6 +83,8 @@ export const english: Dictionary = {
     'The list of linked environments stays behind, so pick the environment yourself in the other app',
   'header đặt chung ở đây được ghi thẳng vào từng request bên trong, vì Postman không có chỗ đặt chung':
     'Headers set here are written into each request inside, because Postman has no shared place for them',
+  'proxy riêng không đi theo, sang app kia phải đặt lại':
+    'The proxy of its own stays behind, so set it again in the other app',
   'nhãn không đi theo: {names}': 'Tags stay behind: {names}',
   'khóa tự ghi trong file không đi theo: {names}':
     'Keys you added to the file by hand stay behind: {names}',

@@ -15,6 +15,23 @@ pub enum HttpChoice {
     Auto,
 }
 
+/// Proxy riêng của một collection hoặc folder. Tên đăng nhập và mật khẩu nên là `{{biến}}`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "mode", rename_all = "camelCase")]
+pub enum ProxyChoice {
+    /// Đi thẳng.
+    Direct,
+    Custom {
+        url: String,
+        #[serde(default, skip_serializing_if = "compact::none")]
+        #[ts(optional)]
+        username: Option<String>,
+        #[serde(default, skip_serializing_if = "compact::none")]
+        #[ts(optional)]
+        password: Option<String>,
+    },
+}
+
 /// Cách gửi. Mục nào `null` thì lấy của cấp cha, rồi tới cài đặt chung của app.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -49,6 +66,10 @@ pub struct SendSettings {
     pub server_cipher_order: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]
     pub timeout_ms: Option<u32>,
+    /// `None` là theo cấp trên, rồi tới proxy của app.
+    #[serde(skip_serializing_if = "compact::none")]
+    #[ts(optional)]
+    pub proxy: Option<ProxyChoice>,
     /// `TLSv1`, `TLSv1_1`, `TLSv1_2`, `TLSv1_3`.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub disabled_tls: Vec<String>,

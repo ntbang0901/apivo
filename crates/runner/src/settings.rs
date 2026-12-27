@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use s1post_http::{SendOptions, TlsVersion, VersionChoice};
-use s1post_model::Settings;
+use s1post_http::{ProxyOverride, SendOptions, TlsVersion, VersionChoice};
+use s1post_model::{PROXY_KEY, Settings};
 use serde_json::Value;
 
 /// Cài đặt gửi của một request, đọc từ `protocolProfileBehavior` đã gộp các cấp.
@@ -10,14 +10,39 @@ pub(crate) struct RequestSettings {
     pub encode_url: bool,
     /// Gửi body cả với các method thường không có body, như GET.
     pub keep_body: bool,
+    /// Proxy riêng đã lưu, còn nguyên `{{biến}}` nên chưa đặt được vào `send`.
+    pub saved_proxy: Option<Box<SavedProxy>>,
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct SavedProxy {
+    pub url: String,
+    pub username: String,
+    pub password: String,
 }
 
 impl RequestSettings {
     /// `base` giữ những giới hạn đặt cho cả lần chạy.
     pub fn read(settings: &Settings, base: SendOptions) -> Self {
         let on = |key| flag(settings, key).unwrap_or(false);
+        let proxy = settings.0.get(PROXY_KEY);
+        let part = |name| {
+            let value = proxy
+                .and_then(|proxy| proxy.get(name))
+                .and_then(Value::as_str);
+            value.unwrap_or_default().to_owned()
+        };
+        let mode = part("mode");
         Self {
+            saved_proxy: (mode == "custom").then(|| {
+                Box::new(SavedProxy {
+                    url: part("url"),
+                    username: part("username"),
+                    password: part("password"),
+                })
+            }),
             send: SendOptions {
+                proxy: (mode == "direct").then_some(ProxyOverride::Direct),
                 version: match text(settings, "protocolVersion") {
                     Some("auto") => VersionChoice::Auto,
                     Some("http2") => VersionChoice::Http2,

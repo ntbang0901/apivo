@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use s1post_auth::{AwsLogin, AwsSso};
 use s1post_core::{Auth, value_to_text};
+use s1post_http::ProxyOverride;
 use s1post_model::substitute;
 use s1post_oauth::{Config, KIND};
 use s1post_runner::{
@@ -43,7 +44,12 @@ pub(crate) async fn prepare(
     request: &Compose,
     send: Option<&str>,
 ) -> Result<Prepared, ApiError> {
-    let Resolved { auth, login, plan } = resolve(ctx, request, send.is_some()).await?;
+    let Resolved {
+        auth,
+        login,
+        plan,
+        proxy,
+    } = resolve(ctx, request, send.is_some()).await?;
     let config = match auth.kind.as_str() {
         KIND => Config::read(&auth).map_err(|error| ApiError::refused(error.to_string()))?,
         _ => None,
@@ -66,7 +72,7 @@ pub(crate) async fn prepare(
         auth,
         config,
         missing,
-        desk: desk.holding(&login),
+        desk: desk.holding(&login).via(proxy),
         plan,
         recorder,
     })
@@ -76,6 +82,7 @@ struct Resolved {
     auth: Auth,
     login: LoginSecrets,
     plan: Plan,
+    proxy: Option<ProxyOverride>,
 }
 
 /// Xác thực mà request sẽ dùng, kể cả khi nhận từ cấp cha. `asks` là được phép hỏi người dùng mở két.
@@ -100,17 +107,21 @@ async fn resolve(ctx: &Ctx, request: &Compose, asks: bool) -> Result<Resolved, A
         Arc::new(QuietVault(ctx.clone()))
     };
     let item = rehearse(ctx, &plan, Some(vault)).await?.rehearsed()?;
-    let (auth, login) = match &item.outcome {
+    let (auth, login, proxy) = match &item.outcome {
         ItemOutcome::Preview {
-            unsigned, login, ..
-        } => (unsigned.auth.clone(), login.clone()),
+            unsigned,
+            login,
+            proxy,
+            ..
+        } => (unsigned.auth.clone(), login.clone(), proxy.clone()),
         ItemOutcome::NotSent(reason) => return Err(ApiError::refused(reason.as_str())),
-        _ => (None, LoginSecrets::default()),
+        _ => (None, LoginSecrets::default(), None),
     };
     Ok(Resolved {
         auth: auth.unwrap_or_else(|| Auth::new("noauth")),
         login,
         plan,
+        proxy,
     })
 }
 

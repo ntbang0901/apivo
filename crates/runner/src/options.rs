@@ -87,6 +87,8 @@ pub struct RunOptions {
     pub limits: Limits,
     /// Cài đặt gửi cho cả lần chạy. Cài đặt trong collection thắng.
     pub settings: Settings,
+    /// Bỏ proxy đã lưu trong collection, khi người chạy tự chọn đường đi.
+    pub ignore_saved_proxy: bool,
     pub stop_on_failure: bool,
     /// Chỉ dừng khi không gửi được hoặc script lỗi, test hỏng vẫn chạy tiếp.
     pub stop_on_error: bool,

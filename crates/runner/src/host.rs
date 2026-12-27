@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use s1post_cookies::Cookie;
 use s1post_core::{Exchange, Hop, Scopes, Variable, WireUrl};
+use s1post_http::ProxyOverride;
 use s1post_model::{FormContent, RequestDef, Settings, UrlDef};
 use s1post_script::{
     CookieCall, CookieView, Host, HostError, LogLevel, Phase, RunCall, RunReply, SendReply,
@@ -39,6 +40,8 @@ pub(crate) struct ScriptHost {
     turn: Turn,
     /// Những máy mà request đang chạy gửi tới.
     hosts: Vec<String>,
+    /// Proxy riêng của request đang chạy script, xem `item/proxy.rs`.
+    proxy: Result<Option<ProxyOverride>, String>,
     done: Mutex<Done>,
 }
 
@@ -59,6 +62,7 @@ impl ScriptHost {
         script: &StepScript,
         turn: Turn,
         hosts: Vec<String>,
+        proxy: Result<Option<ProxyOverride>, String>,
     ) -> Self {
         Self {
             session: session.clone(),
@@ -68,6 +72,7 @@ impl ScriptHost {
             source: script.source.clone(),
             turn,
             hosts,
+            proxy,
             done: Mutex::default(),
         }
     }
@@ -201,7 +206,8 @@ impl Host for ScriptHost {
         // GET từ script vẫn giữ body, khác với request thường.
         let keep_body = json!({"disableBodyPruning": true});
         let own = Settings(keep_body.as_object().cloned().unwrap_or_default());
-        let settings = self.session.request_settings(&own);
+        let mut settings = self.session.request_settings(&own);
+        settings.send.proxy = self.proxy.clone().map_err(plain)?;
         self.done().requests += 1;
         let draft = Draft::new(&def, &settings, &self.session.tools.config.files);
         let draft = draft.map_err(|error| {

@@ -1,4 +1,4 @@
-use s1post_model::Settings;
+use s1post_model::{PROXY_KEY, Settings};
 use serde_json::{Map, Value};
 
 use crate::{HttpChoice, SendSettings};
@@ -42,6 +42,12 @@ pub fn to_model(doc: &SendSettings) -> Settings {
         doc.server_cipher_order.map(Value::Bool),
     );
     put("requestTimeout", doc.timeout_ms.map(Value::from));
+    put(
+        PROXY_KEY,
+        doc.proxy
+            .as_ref()
+            .and_then(|proxy| serde_json::to_value(proxy).ok()),
+    );
     put("tlsDisabledProtocols", texts(&doc.disabled_tls));
     put("tlsCipherSelection", texts(&doc.ciphers));
     put(
@@ -59,6 +65,8 @@ pub fn to_model(doc: &SendSettings) -> Settings {
 
 pub(super) fn from_model(settings: &Settings) -> SendSettings {
     let mut rest = settings.0.clone();
+    // Không nhận từ file: collection của người khác không được tự đưa request đi qua máy của họ.
+    rest.shift_remove(PROXY_KEY);
     // Giá trị có dạng lạ thì để yên trong phần còn lại, không đoán.
     let mut flag = |key: &str| {
         let on = match rest.get(key)? {

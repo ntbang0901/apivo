@@ -344,6 +344,7 @@ pub fn preview() -> ItemOutcome {
         body: Body::from(r#"{"a":1}"#),
     };
     ItemOutcome::Preview {
+        proxy: None,
         request: request.into(),
         unsigned: RequestDef::default().into(),
         login: LoginSecrets::default(),

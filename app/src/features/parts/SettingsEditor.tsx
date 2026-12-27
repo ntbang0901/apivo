@@ -20,12 +20,14 @@ interface Props {
   onChange: (settings: SendSettings) => void;
   /** Các cấp phía trên. Thiếu nghĩa là đang sửa cài đặt chung của app. */
   levels?: ParentLevel[];
+  /** Phần chỉ có ở một loại mục, đứng cuối. */
+  children?: ReactNode;
 }
 
 type Change = (change: Partial<SendSettings>) => void;
 
 /** Cách gửi: của request, folder, collection, hoặc mặc định của cả app. */
-export function SettingsEditor({ settings, onChange, levels }: Props) {
+export function SettingsEditor({ settings, onChange, levels, children }: Props) {
   const change: Change = (some) => onChange({ ...settings, ...some });
   return (
     <div className={clsx(styles.editor, !levels && styles.app)}>
@@ -45,6 +47,7 @@ export function SettingsEditor({ settings, onChange, levels }: Props) {
           </section>
         </SettingSearch>
       ))}
+      {children}
     </div>
   );
 }

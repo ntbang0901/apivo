@@ -28,6 +28,7 @@ pub enum OmissionNote {
     },
     AttachedEnvironments,
     SharedHeaders,
+    OwnProxy,
     Tags {
         names: String,
     },
@@ -106,6 +107,7 @@ impl OmissionNote {
                  Postman không có chỗ đặt chung"
                     .into()
             }
+            Self::OwnProxy => "proxy riêng không đi theo, sang app kia phải đặt lại".into(),
             Self::Tags { names } => format!("nhãn không đi theo: {names}"),
             Self::UnknownKeys { names } => format!("khóa tự ghi trong file không đi theo: {names}"),
             Self::OwnSyntax { names } => {
