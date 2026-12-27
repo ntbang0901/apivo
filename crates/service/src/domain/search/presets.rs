@@ -1,6 +1,7 @@
 //! Mẫu header cũng tìm được, dù chúng không phải phần tử của cây. Thay hàng loạt không sửa chúng.
 
 use s1post_inspect::find::Finder;
+use s1post_shared::search::places::Searchable;
 use s1post_store::HeaderPreset;
 use serde::Serialize;
 use ts_rs::TS;
@@ -8,7 +9,6 @@ use ts_rs::TS;
 use super::{
     SearchFilter,
     hit::{Ruler, SearchHit},
-    places::Searchable,
 };
 
 #[derive(Serialize, TS)]

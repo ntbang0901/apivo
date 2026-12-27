@@ -195,7 +195,7 @@ pub(super) struct Unabsorb {
 async fn put_back(source: &Ctx, target: &Ctx, receipt: &Receipt) -> Result<(), ApiError> {
     let space = target.space()?;
     if !receipt.cookies.is_empty() {
-        cookies::drop_slots(&space.jar, &receipt.cookies);
+        cookies::drop_slots(space.cookies(&target.app)?, &receipt.cookies);
         space.save_cookies(&target.app)?;
     }
     drop_globals(target, &receipt.globals).await?;
@@ -291,7 +291,9 @@ async fn carry_over(
     kept.globals = add_globals(source, target, &mut receipt.globals).await?;
     receipt.presets = presets::carry(source, target).await?;
     let space = target.space()?;
-    receipt.cookies = cookies::add_missing(&source.space()?.jar, &space.jar);
+    let drafts = source.space()?;
+    receipt.cookies =
+        cookies::add_missing(drafts.cookies(&source.app)?, space.cookies(&target.app)?);
     if !receipt.cookies.is_empty() {
         space.save_cookies(&target.app)?;
     }

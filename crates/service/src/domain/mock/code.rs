@@ -14,7 +14,7 @@ use s1post_store::{
 use serde_json::Value;
 
 use super::{make::refused, source};
-use crate::{ApiError, ctx::Ctx, domain::import::Downloader};
+use crate::{ApiError, ctx::Ctx, domain::import};
 
 /// Cách người dùng muốn dựng mock code.
 #[derive(Clone, Copy, Default)]
@@ -54,7 +54,7 @@ fn spec(root: &Path, source: &Value) -> Result<Spec, ApiError> {
 }
 
 pub(super) async fn download(ctx: &Ctx, link: &str) -> Result<Vec<u8>, ApiError> {
-    let downloader = Downloader::new(ctx)?.map_err(ApiError::refused)?;
+    let downloader = import::downloader(ctx)?.map_err(ApiError::refused)?;
     let (bytes, _) = downloader.get(link).await.map_err(ApiError::refused)?;
     Ok(bytes)
 }

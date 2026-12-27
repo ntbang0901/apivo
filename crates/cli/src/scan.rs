@@ -5,18 +5,17 @@ mod files;
 
 use std::{
     collections::HashMap,
-    fs,
     io::{self, Write},
     path::{Path, PathBuf},
 };
 
 use anyhow::{Context as _, Result};
-use s1post_runner::Redactor;
 use s1post_scan::{
-    Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, NamedField, PATTERNS_KEY,
-    Scanner, comments, walk,
+    Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner,
+    comments, walk,
 };
-use s1post_store::{MANIFEST, Manifest, Parsed, kind_of, parse_file};
+use s1post_shared::scan::{MockCode, mock_codes, read_ignores, scanner, spots_in_text};
+use s1post_store::{MANIFEST, Parsed, Workspace, kind_of, parse_file};
 use serde::Serialize;
 
 use crate::{args::ScanArgs, output, text::clean, vault};
@@ -81,10 +80,9 @@ fn look(target: &Path) -> Result<Report> {
     } else {
         files::under(&full)?
     };
-    // Cùng danh sách tên nhạy cảm với bộ che và với app.
-    let names = Redactor::new();
-    let scanner = Scanner::new(move |name| names.field(name, "?") != "?").custom(&own_patterns());
+    let scanner = scanner(vec![], &own_patterns());
     let mut ignored = HashMap::<PathBuf, Ignores>::new();
+    let mut codes = HashMap::<PathBuf, HashMap<String, MockCode>>::new();
     let mut report = Report {
         scanned: 0,
         skipped: 0,
@@ -113,15 +111,30 @@ fn look(target: &Path) -> Result<Report> {
             .find(|dir| dir.join("s1post.yaml").is_file());
         let home = space.unwrap_or(base);
         if !ignored.contains_key(home) {
-            ignored.insert(home.to_owned(), read_ignores(home)?);
+            let read = read_ignores(home).with_context(|| home.display().to_string())?;
+            ignored.insert(home.to_owned(), read);
         }
         let inside = slashed(&path, home);
         let parsed = space
             .and_then(|_| kind_of(&inside))
             .and_then(|kind| parse_file(kind, &bytes).ok());
         let text = String::from_utf8_lossy(&bytes);
-        let item = parsed.as_ref().and_then(|parsed| parsed.id.clone());
-        let spots = spots(&scanner, &inside, &text, parsed)?;
+        let mut item = parsed.as_ref().and_then(|parsed| parsed.id.clone());
+        let mut spots = spots(&scanner, &inside, &text, parsed)?;
+        // App gọi code của mock theo ô của mock chứa nó.
+        if !spots.is_empty() && space.is_some() && inside.ends_with(".js") {
+            let known = codes.entry(home.to_owned()).or_insert_with(|| {
+                let files = Workspace::open(home).ok();
+                let found = files.and_then(|files| mock_codes(&files).ok());
+                found.unwrap_or_default()
+            });
+            if let Some(code) = known.get(&inside) {
+                item = Some(code.mock.clone());
+                for spot in &mut spots {
+                    spot.pointer.clone_from(&code.pointer);
+                }
+            }
+        }
         let mut lines = files::Lines::new(&text);
         for spot in spots {
             // Cách gọi chỗ này trùng với app, để giá trị ngắn đã bỏ qua ở đó cũng được bỏ qua ở đây.
@@ -165,9 +178,15 @@ fn own_patterns() -> Vec<CustomPattern> {
 
 /// Phần tử của workspace và file JSON được đọc theo từng ô, file khác đọc như chữ.
 fn spots(scanner: &Scanner, path: &str, text: &str, parsed: Option<Parsed>) -> Result<Vec<Spot>> {
-    let manifest = (path == MANIFEST).then(|| Manifest::parse(text)).flatten();
-    if let Some(manifest) = manifest {
-        return Ok(in_presets(scanner, text, &manifest));
+    if path == MANIFEST {
+        let found = spots_in_text(scanner, path, text).into_iter();
+        let spots = found.map(|spot| Spot {
+            value: spot.value().to_owned(),
+            pointer: spot.pointer,
+            field: spot.field,
+            finding: spot.finding,
+        });
+        return Ok(spots.collect());
     }
     let extension = Path::new(path)
         .extension()
@@ -207,38 +226,6 @@ fn spots(scanner: &Scanner, path: &str, text: &str, parsed: Option<Parsed>) -> R
     });
     found.append(&mut aside);
     Ok(found)
-}
-
-/// `s1post.yaml` được xét nguyên văn, trừ các mẫu header: ở đó tên header cho biết ô nào giữ bí mật.
-fn in_presets(scanner: &Scanner, text: &str, manifest: &Manifest) -> Vec<Spot> {
-    let presets = manifest.header_presets.iter();
-    let fields = presets.flat_map(|preset| {
-        preset.headers.iter().map(|header| NamedField {
-            owner: &preset.name,
-            name: &header.name,
-            value: header.value.as_deref().unwrap_or_default(),
-        })
-    });
-    let found = scanner.scan_with_fields(text, fields).into_iter();
-    found
-        .map(|one| Spot {
-            pointer: String::new(),
-            field: one.field.map_or("", |field| field.name).to_owned(),
-            value: one.value,
-            finding: one.finding,
-        })
-        .collect()
-}
-
-fn read_ignores(dir: &Path) -> Result<Ignores> {
-    let path = dir.join(IGNORE_FILE);
-    match fs::read_to_string(&path) {
-        Ok(text) => Ignores::parse(&text)
-            .map_err(anyhow::Error::msg)
-            .with_context(|| format!("không dùng được {}", path.display())),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Ignores::new()),
-        Err(error) => Err(error).context(format!("không đọc được {}", path.display())),
-    }
 }
 
 fn slashed(path: &Path, base: &Path) -> String {

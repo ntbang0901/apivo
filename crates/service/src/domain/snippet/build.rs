@@ -94,7 +94,7 @@ pub(super) async fn build(
         ..transport(ctx, stage)
     };
     let cookies = if drawn.has_url && sends_cookies(ctx, stage) {
-        let found = ctx.space()?.jar.matching(&drawn.request.url);
+        let found = ctx.space()?.cookies(&ctx.app)?.matching(&drawn.request.url);
         found.into_iter().map(|cookie| cookie.name).collect()
     } else {
         vec![]

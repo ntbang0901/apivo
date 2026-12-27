@@ -2,14 +2,13 @@
 
 use std::{
     env,
-    path::PathBuf,
     time::{Duration, Instant},
 };
 
 use anyhow::{Result, bail};
-use s1post_local::{TrashEntry, now};
 use s1post_mock::{running, running::Running};
-use s1post_store::{Workspace, new_id};
+use s1post_shared::trash;
+use s1post_store::Workspace;
 use serde_json::json;
 
 use super::{
@@ -139,27 +138,13 @@ fn throw_away(space: &mut Workspace, id: &str) -> Result<bool> {
     let Some(known) = known_space(&db, space.root(), &manifest) else {
         return Ok(false);
     };
-    let folder: PathBuf = machine::data_dir()?.join("trash").join(&known.id);
-    let removed = space.remove(id, &folder)?;
-    // Cùng dạng với những gì app ghi, để app đưa về được.
-    let origin = json!({
-        "item": removed.id,
-        "kind": removed.kind,
-        "parent": removed.place.parent,
-        "index": removed.place.index,
-        "path": removed.path,
-        "workspaceName": space.manifest().name,
-        "workspacePath": space.root(),
-    });
-    db.add_trash(&TrashEntry {
-        id: new_id(),
-        workspace: known.id,
-        removed_at: now(),
-        kind: "mock".into(),
-        name: removed.name,
-        origin,
-    })?;
-    Ok(true)
+    let folder = trash::folder(&machine::data_dir()?, &known.id);
+    let (thrown, failure) = trash::throw(space, &[id.to_owned()], &folder);
+    trash::record(&db, &known.id, &thrown)?;
+    match failure {
+        Some(error) => Err(error.into()),
+        None => Ok(true),
+    }
 }
 
 async fn confirmed(name: &str) -> Result<()> {

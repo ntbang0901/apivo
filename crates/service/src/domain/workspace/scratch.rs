@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use s1post_local::WorkspaceRow;
+use s1post_shared::workspace::is_scratch;
 use s1post_store::{Doc, Workspace, new_id};
 use serde::Serialize;
 use serde_json::Value;
@@ -20,12 +21,8 @@ fn folder(ctx: &Ctx) -> PathBuf {
     ctx.app.data_dir().join(FOLDER)
 }
 
-/// Hỏi đĩa đường dẫn thật có thể rất lâu với ổ mạng, nên chỉ hỏi khi chữ trong đường dẫn còn gợi ra
-/// khu nháp.
 pub(crate) fn holds(ctx: &Ctx, path: &Path) -> bool {
-    let folder = folder(ctx);
-    let named = path.components().any(|part| part.as_os_str() == FOLDER);
-    path.starts_with(&folder) || named && entry::real(path).starts_with(entry::real(&folder))
+    is_scratch(ctx.app.data_dir(), path)
 }
 
 pub(super) fn refuse(ctx: &Ctx, path: &str) -> Result<(), ApiError> {

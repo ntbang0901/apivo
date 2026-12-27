@@ -20,18 +20,19 @@ mod sources;
 mod spots;
 mod undo;
 
+use s1post_shared::scan::ScanMode;
 use s1post_store::Doc;
 use serde::Deserialize;
 use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, route::Route};
 
-pub(crate) use check::{Judge, refuse_new_secrets, refuse_new_secrets_in_preset};
+pub(crate) use check::{judge, refuse_new_secrets, refuse_new_secrets_in_preset};
 pub(crate) use undo::ScanState;
 
 /// Workspace đang chặn những chỗ viết thẳng cho tới khi chúng được xử lý.
 pub(crate) fn blocks(ctx: &Ctx) -> Result<bool, ApiError> {
-    Ok(ctx.scan_settings()?.mode == settings::ScanMode::Block)
+    Ok(ctx.scan_settings()?.mode == ScanMode::Block)
 }
 
 pub(crate) fn routes() -> Vec<Route> {

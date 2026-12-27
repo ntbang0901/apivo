@@ -157,11 +157,7 @@ async fn a_monitor_runs_against_a_mock_written_as_code_that_asks_a_dataset() {
         "variables": [{ "name": "baseUrl", "value": "http://api.invalid" }] });
     let env = shop.bench.add(None, env).await;
     let run = json!({ "environment": env, "mocks": [{ "url": "{{baseUrl}}", "mock": mock }] });
-    let id = monitor(
-        &shop.bench,
-        every_minute("Đơn giả", &shop.collection, &run),
-    )
-    .await;
+    let id = monitor(&shop.bench, every_minute("Đơn giả", &shop.collection, &run)).await;
     let point = tick(&shop.bench, &id, 1).await;
     assert_eq!(
         (&point["outcome"], &point["tests"], &point["testsFailed"]),

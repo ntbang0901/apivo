@@ -30,11 +30,19 @@ pub struct Scripted {
 
 /// Đọc hết ngay từ đầu, để file đưa bằng `--dataset` mà sai thì dừng trước khi gửi gì.
 pub fn for_scripts(asked: ForScripts<'_>) -> Result<Scripted> {
-    let shown = visible(asked.files, asked.near, asked.near_first)?;
+    // Workspace hỏng không được chặn lần gửi chẳng đụng tới dataset, nên lý do chỉ nói khi script hỏi.
+    let (shown, unreadable) = match visible(asked.files, asked.near, asked.near_first) {
+        Ok(shown) => (shown, None),
+        Err(error) if asked.files.is_empty() => (vec![], Some(format!("{error:#}"))),
+        Err(error) => return Err(error),
+    };
     let working = shown.iter().filter(|found| found.problem.is_none());
     let table = ids(names(working.map(|found| (found.id.as_str(), &found.doc))));
     let only_given = !asked.files.is_empty();
     let find = move |wanted: &str| {
+        if let Some(reason) = &unreadable {
+            return Err(format!("chưa đọc được dataset của workspace: {reason}"));
+        }
         let picked = chosen(&shown, wanted, |found| (&found.id, &found.doc.name));
         let found: &Found = picked.map_err(|same| match same.len() {
             0 if only_given => {

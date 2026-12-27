@@ -123,7 +123,7 @@ pub(crate) fn write<'a>(entries: impl Iterator<Item = &'a Entry>) -> Value {
 }
 
 /// tough-cookie bỏ hẳn trường nào đang ở giá trị mặc định; ở đây cũng vậy.
-fn saved(entry: &Entry) -> Value {
+pub(crate) fn saved(entry: &Entry) -> Value {
     let cookie = entry.cookie();
     let mut out = Map::new();
     let mut put = |key: &str, value: Value| {

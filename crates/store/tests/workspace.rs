@@ -590,3 +590,23 @@ fn the_tree_after_removals_matches_the_files() {
     assert_eq!(change.added, gone);
     assert!(shop.workspace.reload().unwrap().is_empty());
 }
+
+/// Tên file của một phần tử có thể không giống tên nó: trùng tên, hay tên mà Windows không cho đặt.
+#[test]
+fn renaming_an_item_does_not_count_its_own_file_as_taken() {
+    let mut shop = Shop::new();
+    let device = shop.add(folder("Con"));
+    let first = shop.add(request("Đơn"));
+    let second = shop.add(request("Đơn"));
+    assert!(shop.dir().join("don-2.yaml").is_file());
+
+    shop.workspace.save(&device, folder("Con 2"), None).unwrap();
+    assert!(shop.dir().join("con-2/folder.yaml").is_file());
+    shop.workspace
+        .save(&second, request("Đơn 2"), None)
+        .unwrap();
+    assert!(shop.dir().join("don-2.yaml").is_file());
+    assert!(!shop.dir().join("don-2-2.yaml").exists());
+    assert_eq!(shop.workspace.get(&second).unwrap().doc.name(), "Đơn 2");
+    assert_eq!(shop.workspace.get(&first).unwrap().doc.name(), "Đơn");
+}

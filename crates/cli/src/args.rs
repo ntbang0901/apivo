@@ -1,6 +1,17 @@
 mod dataset;
+mod exchange;
+mod items;
+mod manage;
 mod mock;
+mod space;
 mod values;
+mod variables;
+
+pub use exchange::*;
+pub use items::*;
+pub use manage::*;
+pub use space::*;
+pub use variables::*;
 
 use std::{
     ffi::OsString,
@@ -39,7 +50,15 @@ Mã thoát:
   0  App đã được gọi
   2  Không có thư mục đó, link sai, hoặc không tìm thấy app";
 
-const SEND_EXIT_CODES: &str = "\
+const SEND_NOTES: &str = "\
+Request đã lưu dùng đúng biến, xác thực, cookie, script và két như app, lấy environment đang chọn
+trong app khi không có -e. Các cờ chỉ đè cho lần gửi này, không đổi file.
+
+Ví dụ:
+  s1post send https://api.example.com/users
+  s1post send 'Cửa hàng/Đơn/Xem' -e Staging
+  s1post send collections/cua-hang/don/xem.request.yaml -H 'X-Debug: 1'
+
 Mã thoát:
   0  Server trả lời 2xx hoặc 3xx và mọi test đều đạt
   1  Server trả lời mã khác, không gửi được, có test hỏng hoặc script lỗi
@@ -82,17 +101,52 @@ pub struct Cli {
     #[arg(short = 'h', long, global = true, action = ArgAction::Help, help_heading = "Khác")]
     help: Option<bool>,
     /// In số phiên bản
-    #[arg(short = 'V', long, action = ArgAction::Version, help_heading = "Khác")]
+    #[arg(
+        short = 'V',
+        short_alias = 'v',
+        long,
+        action = ArgAction::Version,
+        help_heading = "Khác"
+    )]
     version: Option<bool>,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    #[command(flatten)]
+    Manage(ManageCommand),
     /// Chạy một hoặc nhiều collection
     #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),
+    /// In bản tự điền cho shell
+    #[command(help_template = HELP, override_usage = "s1post completion <SHELL>", after_help = COMPLETION_EXAMPLES)]
+    Completion {
+        /// zsh, bash hoặc fish
+        #[arg(
+            value_name = "SHELL",
+            hide_possible_values = true,
+            help_heading = "Đối số"
+        )]
+        shell: Shell,
+    },
+    /// Đổi một lệnh Newman thành lệnh s1post tương đương
+    #[command(help_template = HELP, override_usage = "s1post from-newman [--json] -- <LỆNH NEWMAN>...", after_help = NEWMAN_EXAMPLES)]
+    FromNewman {
+        /// Cả lệnh trong một cặp nháy, hoặc viết sau dấu --
+        #[arg(
+            value_name = "LỆNH",
+            required = true,
+            trailing_var_arg = true,
+            allow_hyphen_values = true,
+            help_heading = "Đối số"
+        )]
+        command: Vec<String>,
+        /// In ra JSON
+        #[arg(long, help_heading = "In kết quả")]
+        json: bool,
+    },
     /// Gửi một request
-    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL> [TÙY CHỌN]", after_help = SEND_EXIT_CODES)]
+    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL|REQUEST> [TÙY CHỌN]", after_help = SEND_NOTES)]
     Send(Box<SendArgs>),
     /// Tìm mật khẩu, token và khóa viết thẳng trước khi chúng vào Git
     #[command(help_template = HELP, override_usage = "s1post scan [THƯ MỤC|FILE] [TÙY CHỌN]", after_help = SCAN_EXIT_CODES)]
@@ -126,6 +180,23 @@ pub enum Command {
     #[command(help_template = HELP, override_usage = "s1post monitor <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
     Monitor(Box<crate::monitor::MonitorArgs>),
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Shell {
+    Bash,
+    Zsh,
+    Fish,
+}
+
+const COMPLETION_EXAMPLES: &str = "\
+Ví dụ:
+  echo 'source <(s1post completion zsh)' >> ~/.zshrc
+  echo 'source <(s1post completion bash)' >> ~/.bashrc
+  s1post completion fish > ~/.config/fish/completions/s1post.fish";
+
+const NEWMAN_EXAMPLES: &str = "\
+Ví dụ:
+  s1post from-newman 'newman run col.json -e env.json -r cli,junit'";
 
 #[derive(Subcommand, Debug)]
 pub enum MockCommand {
@@ -251,8 +322,8 @@ pub struct ListSecretsArgs {
 
 #[derive(Args, Debug)]
 pub struct RunArgs {
-    /// File collection v2.1 hoặc v2.0, hoặc thư mục collection trong workspace. Nhiều collection thì
-    /// chạy lần lượt, biến được giữ sang collection sau
+    /// File collection v2.1 hoặc v2.0, hoặc collection trong workspace: tên, ID hay thư mục của nó.
+    /// Nhiều collection thì chạy lần lượt, biến được giữ sang collection sau
     #[arg(required = true, value_name = "COLLECTION", help_heading = "Đối số")]
     pub collections: Vec<PathBuf>,
 
@@ -396,14 +467,19 @@ pub struct RunArgs {
 /// Tên cờ của Newman, để lệnh cũ chạy được ngay.
 #[derive(Args, Debug)]
 pub struct NewmanReportArgs {
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_json_export: Option<PathBuf>,
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_junit_export: Option<PathBuf>,
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_html_export: Option<PathBuf>,
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_har_export: Option<PathBuf>,
+    /// File
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_ndjson_export: Option<PathBuf>,
     #[arg(long, alias = "reporter-silent", hide = true)]
@@ -426,9 +502,22 @@ pub struct NewmanReportArgs {
 
 #[derive(Args, Debug)]
 pub struct SendArgs {
-    /// Địa chỉ. ":3000/users" là http://localhost:3000/users. Ghi method ở trước nếu cần: "POST URL"
-    #[arg(required = true, num_args = 1..=2, value_name = "URL", help_heading = "Đối số")]
+    /// Địa chỉ, hoặc request đã lưu: đường dẫn file, đường dẫn tên như "Cửa hàng/Đơn/Xem", hay ID.
+    /// ":3000/users" là http://localhost:3000/users. Ghi method ở trước nếu cần: "POST URL"
+    #[arg(required = true, num_args = 1..=2, value_name = "URL|REQUEST", help_heading = "Đối số")]
     pub target: Vec<String>,
+
+    /// Workspace của request đã lưu: thư mục hoặc tên. Bỏ trống là workspace chứa thư mục hiện tại
+    #[arg(
+        short,
+        long,
+        value_name = "THƯ MỤC|TÊN",
+        help_heading = "Request đã lưu"
+    )]
+    pub workspace: Option<String>,
+    /// Đồng ý trước khi gửi vào môi trường được đánh dấu là thật
+    #[arg(short = 'y', long, help_heading = "Request đã lưu")]
+    pub yes: bool,
 
     /// Method. Mặc định là GET, có body thì POST
     #[arg(short = 'X', long, value_name = "METHOD", help_heading = "Request")]
@@ -520,7 +609,7 @@ pub struct SendArgs {
 #[derive(Args, Debug, Clone, Default)]
 #[command(next_help_heading = "Biến")]
 pub struct VariableArgs {
-    /// File environment. Dùng nhiều lần thì file sau đè file trước
+    /// File environment, hoặc tên environment của workspace. Dùng nhiều lần thì cái sau đè cái trước
     #[arg(short = 'e', long, value_name = "FILE")]
     pub environment: Vec<PathBuf>,
     /// File globals

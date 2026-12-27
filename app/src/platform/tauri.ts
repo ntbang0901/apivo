@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
@@ -72,6 +72,11 @@ export const tauriPlatform: Platform = {
   inspect: () => void invoke('inspect'),
   // Công cụ của WebKit mở cho cả cửa sổ, và xem được từng khung, kể cả khung cách ly.
   inspectVisualizer: () => void invoke('inspect'),
+  updates: {
+    check: () => invoke('check_update'),
+    install: (onProgress) => invoke('install_update', { progress: new Channel(onProgress) }),
+    restart: () => invoke('restart_to_update'),
+  },
   ready: () => void invoke('ready'),
   appear: () => void invoke('appear'),
   setTitle: (workspace) => void getCurrentWindow().setTitle(workspace ?? APP_NAME),

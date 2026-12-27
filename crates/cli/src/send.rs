@@ -4,6 +4,7 @@
 
 mod auth;
 mod request;
+mod saved;
 
 use std::{
     io::{self, IsTerminal},
@@ -15,8 +16,10 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_core::{Exchange, Response, Scopes};
-use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, RunOptions, Source};
+use s1post_core::{Exchange, Response, Scope, Scopes};
+use s1post_runner::{
+    Event, ItemOutcome, ItemReport, Listener, RunOptions, SavedRequests, Selection, Source,
+};
 
 use crate::{
     answers,
@@ -25,24 +28,53 @@ use crate::{
     broken::answer,
     dataset,
     ledger::Ledger,
-    network,
+    load, network,
     output::{self, Access, Place, print},
     pretty,
     report::{RunRecord, files, har, record, terminal::Terminal},
+    saved::{Neighbours, Shared},
     setup::{Everyone, Setup},
     text::{Style, clean, size},
 };
 
 /// Trả về mã thoát. Mã HTTP ngoài 2xx, 3xx là hỏng, như lệnh `postman request`.
-pub async fn send(args: SendArgs) -> Result<u8> {
-    let setup = Setup::new(
+pub async fn send(mut args: SendArgs) -> Result<u8> {
+    let saved = saved::find(&mut args)?;
+    let uses_app_cookies = args.network.cookie_jar.is_none() && !args.network.no_cookies;
+    let kept_cookies = match &saved {
+        Some(saved) => {
+            saved.confirm(args.yes).await?;
+            match uses_app_cookies {
+                true => saved.cookies()?,
+                false => None,
+            }
+        }
+        None => None,
+    };
+    let (kept_cookies, read_cookies) = kept_cookies.unzip();
+    let mut setup = Setup::new(
         &args.variables,
         &args.network,
         args.display.show_secrets,
         request::files(&args).map(Path::to_owned).collect(),
+        kept_cookies,
     )
     .await?;
-    let collection = request::build(&args, io::stdin().lock())?;
+    let (collection, selection) = match &saved {
+        Some(saved) => {
+            let typed = mem::take(&mut setup.environment);
+            setup.environment = load::merge([saved.environment.clone(), typed]);
+            // Gộp lấy tên của lớp sau, là các cờ vốn không có tên.
+            setup.environment.id.clone_from(&saved.environment.id);
+            let name = &saved.environment.name;
+            setup.environment.name = name.clone().or(setup.environment.name.take());
+            let typed = mem::take(&mut setup.globals);
+            setup.globals = load::merge([saved.globals.clone(), typed]);
+            let collection = saved.collection(&args, io::stdin().lock())?;
+            (collection, Selection::Only(vec![saved.target.clone()]))
+        }
+        None => (request::build(&args, io::stdin().lock())?, Selection::All),
+    };
     let mut inputs = args.inputs();
     inputs.extend(request::files(&args));
     output::check(&places(&args), &inputs)?;
@@ -50,6 +82,11 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     let before = Scopes {
         environment: setup.environment,
         globals: setup.globals,
+        collection: Scope {
+            id: saved.is_some().then(|| collection.id.clone()).flatten(),
+            values: collection.variables.clone(),
+            ..Scope::default()
+        },
         ..Scopes::default()
     };
     let masks = setup.masks;
@@ -58,6 +95,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     let asked = RunOptions {
         environment: before.environment.clone(),
         globals: before.globals.clone(),
+        selection: selection.clone(),
         ..RunOptions::default()
     };
     let questions = s1post_runner::questions(&collection, &asked, &setup.files)?;
@@ -79,10 +117,10 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         let text = format!("--answer {name}: không request nào hỏi câu này");
         attempts.screen.warning(&text);
     }
-    let ledger = Arc::new(Ledger::new(true));
-    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(masks.clone()), ledger.clone()];
-    if !args.json {
-        listeners.push(attempts.clone());
+    if let Some(name) = saved.as_ref().and_then(|saved| saved.implied.as_ref()) {
+        attempts
+            .screen
+            .warning(&format!("dùng environment \"{name}\" đang chọn trong app"));
     }
     let scripted = dataset::for_scripts(dataset::ForScripts {
         files: &args.variables.dataset,
@@ -92,9 +130,41 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         named: setup.named,
         shelf: &setup.shelf,
     })?;
+    // Request đã lưu gửi được request khác, như lúc chạy trong app.
+    let neighbours = saved.as_ref().map(|saved| {
+        let shared = Arc::new(Shared {
+            runner: setup.runner.clone(),
+            masks: masks.clone(),
+            screen: None,
+            vault: setup.vault.clone(),
+            answers: answers.clone(),
+            limits: network::limits(&args.network, None),
+            settings: network::settings(&args.network),
+            ignore_saved_proxy: network::picks_proxy(&args.network),
+            datasets: scripted.datasets.clone(),
+            names: scripted.names.clone(),
+            latest: Mutex::default(),
+        });
+        let variables = (before.environment.clone(), before.globals.clone());
+        (
+            Neighbours::new(shared.clone(), saved.space.clone(), variables),
+            shared,
+        )
+    });
+    let ledger = Arc::new(Ledger::new(true));
+    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(masks.clone()), ledger.clone()];
+    if let Some((_, shared)) = &neighbours {
+        listeners.push(shared.clone());
+    }
+    if !args.json {
+        listeners.push(attempts.clone());
+    }
     let options = RunOptions {
-        environment: before.environment,
-        globals: before.globals,
+        environment: before.environment.clone(),
+        globals: before.globals.clone(),
+        selection,
+        saved_requests: neighbours
+            .map(|(neighbours, _)| Arc::new(neighbours) as Arc<dyn SavedRequests>),
         limits: network::limits(&args.network, None),
         settings: network::settings(&args.network),
         ignore_saved_proxy: network::picks_proxy(&args.network),
@@ -111,6 +181,18 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     let timer = Instant::now();
     let listener = Arc::new(Everyone(listeners));
     let outcome = setup.runner.run(&collection, options, listener).await?;
+    if let Some(saved) = &saved
+        && !args.network.dry_run
+    {
+        let mut after = outcome.scopes.clone();
+        // Globals lấy từ file gõ sau -g thì không ghi ngược vào workspace.
+        if args.variables.globals.is_some() {
+            after.globals = before.globals.clone();
+        }
+        let jar =
+            uses_app_cookies.then(|| (&*setup.jar, read_cookies.as_deref().unwrap_or_default()));
+        saved.keep(&before, &after, jar)?;
+    }
     let run = RunRecord {
         collection,
         scopes: outcome.scopes,
