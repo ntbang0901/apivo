@@ -28,7 +28,7 @@ impl Spot {
         &self.text[self.finding.range.clone()]
     }
 
-    /// Vị trí tính theo đơn vị UTF-16 như chuỗi của JavaScript.
+    /// Vị trí tính theo đơn vị UTF-16.
     pub fn from(&self) -> u32 {
         units(&self.text[..self.finding.range.start])
     }
@@ -52,7 +52,8 @@ impl Spot {
     }
 }
 
-fn units(text: &str) -> u32 {
+/// Độ dài tính theo đơn vị UTF-16 như chuỗi của JavaScript.
+pub(super) fn units(text: &str) -> u32 {
     u32::try_from(text.encode_utf16().count()).unwrap_or(u32::MAX)
 }
 

@@ -4,11 +4,15 @@ use std::{fs, path::Path, sync::atomic::Ordering};
 
 use s1post_local::{ScanPlaceRow, ScanSeen, ScanValueRow, WorkspaceRow};
 use s1post_scan::{Confidence, Context, IGNORE_FILE, Ignores, Scanner, manage_page, walk};
-use s1post_store::{Doc, GLOBALS, StoreError, Workspace};
+use s1post_store::{Doc, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{ignore, spots::spots};
+use super::{
+    ignore,
+    sources::entries,
+    spots::{spots, units},
+};
 use crate::{ApiError, AppEvent, ErrorCode, ctx::Ctx, route::Nothing};
 
 /// Người dùng đã làm gì với một giá trị.
@@ -84,23 +88,14 @@ pub(super) enum Item {
 
 fn items(files: &mut Workspace) -> Result<Vec<Item>, StoreError> {
     files.reload()?;
-    let mut waiting: Vec<String> = files.collections().to_vec();
-    waiting.extend(files.environments().iter().cloned());
-    if files.get(GLOBALS).is_ok() && !waiting.iter().any(|id| id == GLOBALS) {
-        waiting.push(GLOBALS.to_owned());
-    }
-    waiting.reverse();
-    let mut found = vec![];
-    while let Some(id) = waiting.pop() {
-        let entry = files.get(&id)?;
-        waiting.extend(entry.children.iter().rev().cloned());
+    let found = entries(files)?.into_iter().filter_map(|(id, entry)| {
         if entry.problem.is_none() {
-            found.push(Item::Doc(id, Box::new(entry.doc.as_ref().clone())));
-        } else if let Ok(text) = fs::read_to_string(&entry.path) {
-            found.push(Item::Text(id, text));
+            return Some(Item::Doc(id, Box::new(entry.doc.as_ref().clone())));
         }
-    }
-    Ok(found)
+        let text = fs::read_to_string(&entry.path).ok()?;
+        Some(Item::Text(id, text))
+    });
+    Ok(found.collect())
 }
 
 /// Tên workspace và mọi chuỗi trong các phần tử của nó, để thử mẫu.
@@ -128,10 +123,6 @@ fn hidden_name(scanner: &Scanner, name: &str) -> String {
         shown.replace_range(found.range, &found.masked);
     }
     shown
-}
-
-fn units(text: &str) -> u32 {
-    u32::try_from(text.encode_utf16().count()).unwrap_or(u32::MAX)
 }
 
 /// Mọi chỗ nghi ngờ trong các phần tử của một workspace.

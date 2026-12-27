@@ -4,12 +4,12 @@ use crate::rule;
 const LONG: usize = 16;
 const HIDDEN: &str = "••••••";
 
-/// Bản đã che để hiện ra. Mật khẩu người đặt thì che hết, vì vài ký tự của nó đã là nhiều.
 /// Bản che của một chỗ khớp mẫu riêng.
 pub fn mask_match(value: &str) -> String {
-    mask(crate::rule::CUSTOM, value)
+    mask(rule::CUSTOM, value)
 }
 
+/// Bản đã che để hiện ra. Mật khẩu người đặt thì che hết, vì vài ký tự của nó đã là nhiều.
 pub fn mask(rule: &str, value: &str) -> String {
     if rule == rule::PRIVATE_KEY {
         return format!("PRIVATE KEY {HIDDEN}");

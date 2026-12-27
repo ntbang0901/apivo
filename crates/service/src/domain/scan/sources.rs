@@ -1,6 +1,6 @@
 //! Mọi phần tử của workspace cùng những bản đang sửa, để thay giá trị ở khắp nơi.
 
-use s1post_store::{Doc, GLOBALS, StoreError, Workspace};
+use s1post_store::{Doc, Entry, GLOBALS, StoreError, Workspace};
 
 use super::ScanItem;
 
@@ -32,8 +32,8 @@ fn home_of(files: &Workspace, id: &str) -> Option<String> {
     files.collections().contains(&root).then_some(root)
 }
 
-/// Mọi phần tử của workspace cùng những bản đang sửa.
-pub(super) fn sources(files: &Workspace, drafts: Vec<ScanItem>) -> Result<Vec<Source>, StoreError> {
+/// Mọi phần tử của workspace, cha đứng trước con, kể cả những file đang hỏng.
+pub(super) fn entries(files: &Workspace) -> Result<Vec<(String, &Entry)>, StoreError> {
     let mut waiting: Vec<String> = files.collections().to_vec();
     waiting.extend(files.environments().iter().cloned());
     if files.get(GLOBALS).is_ok() && !waiting.iter().any(|id| id == GLOBALS) {
@@ -44,16 +44,26 @@ pub(super) fn sources(files: &Workspace, drafts: Vec<ScanItem>) -> Result<Vec<So
     while let Some(id) = waiting.pop() {
         let entry = files.get(&id)?;
         waiting.extend(entry.children.iter().rev().cloned());
-        if entry.problem.is_none() {
+        found.push((id, entry));
+    }
+    Ok(found)
+}
+
+/// Mọi phần tử của workspace cùng những bản đang sửa.
+pub(super) fn sources(files: &Workspace, drafts: Vec<ScanItem>) -> Result<Vec<Source>, StoreError> {
+    let sound = entries(files)?.into_iter();
+    let sound = sound.filter(|(_, entry)| entry.problem.is_none());
+    let mut found: Vec<Source> = sound
+        .map(|(id, entry)| {
             let doc = entry.doc.as_ref().clone();
-            found.push(Source {
+            Source {
                 file: Some((doc.clone(), doc, entry.revision.clone())),
                 draft: None,
                 home: home_of(files, &id).unwrap_or_else(|| GLOBALS.to_owned()),
                 id,
-            });
-        }
-    }
+            }
+        })
+        .collect();
     for item in drafts {
         let Some(doc) = item.doc else { continue };
         let draft = Some((doc.clone(), doc));

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;
 
-use super::page;
+use super::{page, spots::units};
 use crate::{ApiError, AppEvent, ErrorCode, ctx::Ctx, route::Nothing};
 
 /// Nhiều hơn thì mỗi lần lưu phải chạy quá nhiều biểu thức.
@@ -122,15 +122,13 @@ pub(super) async fn check(ctx: Ctx, params: TryPattern) -> Result<PatternTrial, 
     let pattern = params.pattern;
     pattern.check().map_err(refuse)?;
     let sample = params.sample.unwrap_or_default();
-    let units =
-        |end: usize| u32::try_from(sample[..end].encode_utf16().count()).unwrap_or(u32::MAX);
     let matches = pattern
         .matches(&sample)
         .map_err(refuse)?
         .into_iter()
         .map(|range| SampleMatch {
-            from: units(range.start),
-            to: units(range.end),
+            from: units(&sample[..range.start]),
+            to: units(&sample[..range.end]),
         })
         .collect();
     let mut workspaces = vec![];
