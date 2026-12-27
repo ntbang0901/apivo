@@ -3,6 +3,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
+    fs,
     path::{Path, PathBuf},
     slice,
     sync::Arc,
@@ -439,8 +440,20 @@ impl Workspace {
         for copy in &mut copies {
             Arc::make_mut(&mut copy.doc).set_name(name);
         }
+        let original = self.get(id)?;
+        let mock = (original.kind == Kind::Mock).then(|| original.home().to_owned());
         let ids = self.insert_all(&copies, &place)?;
-        Ok(ids.into_iter().next().unwrap_or_default())
+        let copy = ids.into_iter().next().unwrap_or_default();
+        if let Some(from) = mock {
+            let to = self.get(&copy)?.home().to_owned();
+            if let Err(source) = mock_files::carry_mock_files(&from, &to) {
+                let _ = fs::remove_dir_all(&to);
+                self.reload()?;
+                return Err(StoreError::Io { path: to, source });
+            }
+            self.reload()?;
+        }
+        Ok(copy)
     }
 
     fn check_place(&self, kind: Kind, place: &Place) -> Result<(), StoreError> {

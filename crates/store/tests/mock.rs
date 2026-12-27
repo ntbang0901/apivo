@@ -219,6 +219,30 @@ fn code_lives_in_js_files_beside_the_yaml() {
 }
 
 #[test]
+fn a_copy_of_a_mock_has_the_files_its_code_reads() {
+    let mut shop = Shop::new();
+    let doc = code_mock("Giỏ", "module.exports = require('./data/con/mon.json')");
+    let id = shop.workspace.add(doc, &Place::default()).unwrap();
+    let mocks = shop.workspace.root().join("mocks");
+    fs::create_dir_all(mocks.join("gio/data/con")).unwrap();
+    fs::write(mocks.join("gio/data/con/mon.json"), "[1]").unwrap();
+    fs::create_dir_all(mocks.join("_lib")).unwrap();
+    fs::write(mocks.join("_lib/gia.js"), "").unwrap();
+
+    let copy = shop.workspace.duplicate(&id, "Giỏ 2").unwrap();
+
+    let home = shop.workspace.get(&copy).unwrap().path.clone();
+    let home = home.parent().unwrap();
+    let text = fs::read_to_string(home.join("data/con/mon.json")).unwrap();
+    assert_eq!(text, "[1]");
+    // Chép xong thì bản sao vẫn lưu được, không bị coi là đã đổi từ bên ngoài.
+    let entry = shop.workspace.get(&copy).unwrap();
+    let (revision, doc) = (entry.revision.clone(), entry.doc.as_ref().clone());
+    shop.workspace.save(&copy, doc, Some(&revision)).unwrap();
+    assert!(!home.join("gia.js").exists());
+}
+
+#[test]
 fn an_outside_edit_of_a_script_is_seen_and_never_overwritten() {
     let mut shop = Shop::new();
     let id = shop
