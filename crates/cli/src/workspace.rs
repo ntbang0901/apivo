@@ -1,6 +1,6 @@
 //! Đọc thẳng collection và environment từ thư mục workspace của app.
 
-use std::{collections::HashSet, path::Path, sync::Arc, time::Duration};
+use std::{collections::HashSet, env, path::Path, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, bail};
 use s1post_core::Scope;
@@ -15,7 +15,7 @@ use s1post_store::{
 use crate::{
     args::{Bail, RowsEnd, RunArgs},
     load, local,
-    manage::find,
+    manage::{find, space::root_from},
 };
 
 /// Một collection cùng phần của nó sẽ chạy.
@@ -33,6 +33,7 @@ pub struct Course {
 /// Tìm các collection nằm trong workspace, và điền vào `args` những gì cách chạy đã lưu chọn sẵn mà
 /// người dùng không gõ. Đường dẫn nào không thuộc workspace thì để trống chỗ của nó.
 pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
+    named_collections(args)?;
     let mut found = vec![];
     for path in &args.collections {
         found.push(open(path, args.run.as_deref())?);
@@ -75,6 +76,33 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
         args.notes.append(&mut course.notes);
     }
     Ok(courses)
+}
+
+/// Tên hay ID của collection trong workspace chứa thư mục hiện tại thì đổi thành file của nó.
+fn named_collections(args: &mut RunArgs) -> Result<()> {
+    let mut near = None;
+    for typed in &mut args.collections {
+        let key = typed.to_string_lossy();
+        if key == "-" || key.contains("://") || typed.exists() {
+            continue;
+        }
+        let space = match &near {
+            Some(space) => space,
+            None => {
+                let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
+                let Some(root) = root_from(&here) else {
+                    return Ok(());
+                };
+                near.insert(Workspace::open(&root).with_context(|| root.display().to_string())?)
+            }
+        };
+        let what = "file hay collection";
+        let path = find::item(space, &key, &[Kind::Collection], what)?
+            .path
+            .clone();
+        *typed = path;
+    }
+    Ok(())
 }
 
 /// `path` là thư mục của collection, file mô tả của nó, hoặc chính workspace.

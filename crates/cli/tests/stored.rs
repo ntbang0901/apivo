@@ -379,3 +379,22 @@ fn the_workspace_of_a_send_can_be_named_the_short_way() {
     outside.env("S1POST_DATA", place.path("data"));
     support::feed(outside, b"").exits(0);
 }
+
+#[test]
+fn a_collection_is_run_by_its_name_or_id() {
+    let place = shop();
+    kept(
+        &place,
+        &["env", "set", "Thử", "token", "--secret"],
+        &token(),
+    )
+    .exits(0);
+    let ran = ok(&place, &["run", "Cửa hàng", "-e", "Thử"]);
+    assert!(ran.out.contains("Xem"), "{}", ran.out);
+    let listed = ok(&place, &["collection", "list", "--json"]).json();
+    let id = listed[0]["id"].as_str().unwrap().to_owned();
+    ok(&place, &["run", &id, "-e", "Thử"]);
+
+    let missing = kept(&place, &["run", "Cửa hang", "-e", "Thử"], "").exits(2);
+    assert!(missing.err.contains("Cửa hang"), "{}", missing.err);
+}

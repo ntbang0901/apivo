@@ -262,8 +262,8 @@ pub struct ListSecretsArgs {
 
 #[derive(Args, Debug)]
 pub struct RunArgs {
-    /// File collection v2.1 hoặc v2.0, hoặc thư mục collection trong workspace. Nhiều collection thì
-    /// chạy lần lượt, biến được giữ sang collection sau
+    /// File collection v2.1 hoặc v2.0, hoặc collection trong workspace: tên, ID hay thư mục của nó.
+    /// Nhiều collection thì chạy lần lượt, biến được giữ sang collection sau
     #[arg(required = true, value_name = "COLLECTION", help_heading = "Đối số")]
     pub collections: Vec<PathBuf>,
 
