@@ -4,6 +4,7 @@ import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { keepApart } from '@/state/apart';
 import { passGates } from '@/state/gates';
+import { showSection } from '@/state/sections';
 import { noteSend, onCarry, outgoingOf, showReport, useSends } from '@/state/send';
 import { allTabs, keepTab, useTabs } from '@/state/tabs';
 import { toastError } from '@/ui/toast';
@@ -77,7 +78,11 @@ export async function startCall(id: string): Promise<void> {
   const send = crypto.randomUUID();
   const log = `grpc/${id}`;
   const workspace = currentWorkspace();
-  const canSend = isStreaming(methodKind(id));
+  const kind = methodKind(id);
+  const canSend = isStreaming(kind);
+  // Luồng thì xem ở danh sách tin, kể cả sau khi đóng. Không chọn sẵn thì lúc đóng khung nhảy
+  // về mục xem lần trước.
+  if (kind && kind !== 'unary') showSection('grpc-response', id, 'grpc-stream');
   noteSend(send, id);
   useSends.setState(({ sending, reports: { [id]: old, ...reports } }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
@@ -125,6 +130,9 @@ export async function say(id: string, texts: string[]): Promise<void> {
     toastError(t('Chưa gửi được tin'), error);
   }
 }
+
+/** Bấm nút gửi không được lấy con trỏ khỏi khung soạn, để gõ tiếp tin sau. */
+export const keepCaret = (event: { preventDefault: () => void }) => event.preventDefault();
 
 export function chooseMessage(id: string, index: number): void {
   useCalls.setState(({ chosen }) => ({ chosen: { ...chosen, [id]: index } }));

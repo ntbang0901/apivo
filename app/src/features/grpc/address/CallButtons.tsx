@@ -6,7 +6,7 @@ import { useEnvironment } from '@/state/environments';
 import { useSends } from '@/state/send';
 import { useActiveEnvironment } from '@/state/variables';
 import { Button } from '@/ui/Button';
-import { cancelCall, finishSending, sayChosen, startCall, useCalls } from '../calls';
+import { cancelCall, finishSending, keepCaret, sayChosen, startCall, useCalls } from '../calls';
 import styles from './AddressBar.module.css';
 
 /** Gọi, và khi đang chạy thì gửi thêm tin, kết thúc gửi, hủy. */
@@ -44,6 +44,7 @@ export function CallButtons({ id }: { id: string }) {
               variant="primary"
               icon={SendHorizontal}
               shortcut={keys}
+              onMouseDown={keepCaret}
               onClick={() => void sayChosen(id)}
             >
               {t('Gửi tin')}

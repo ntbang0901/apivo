@@ -6,6 +6,7 @@ import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
 import { Kbd } from '@/ui/Kbd';
 import { EmptyState } from '@/ui/Notice';
+import { NoAnswerBanner } from '../../parts/NoAnswerBanner';
 import { SectionBar, useOpenSection } from '../../parts/sections';
 import { useCalls } from '../calls';
 import styles from './Answer.module.css';
@@ -44,6 +45,9 @@ export function GrpcAnswer({ id }: { id: string }) {
         trailing={<Status id={id} />}
       />
       <Outcome id={id} />
+      {report && current.id !== 'grpc-body' && (
+        <NoAnswerBanner report={report} onFix={() => choose('grpc-body')} />
+      )}
       <div className={styles.content}>
         <Safe place={`response:${current.id}`} of={report?.id}>
           <Current key={`${current.id} ${report?.id ?? running?.send}`} id={id} />

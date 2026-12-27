@@ -2,7 +2,9 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GrpcDefinitionView, GrpcDoc, SendReport } from '@/engine/api';
+import { register } from '@/shell/registry';
 import { docOf, useDoc } from '@/state/docs';
+import { showSection } from '@/state/sections';
 import { EMPTY, newDraft, useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
@@ -13,7 +15,10 @@ import { blankGrpc } from './blank';
 import { useCalls } from './calls';
 import { readDefinition, useDefinitions } from './definitions';
 import { GrpcEditor } from './GrpcEditor';
+import { grpc } from './index';
 import { MessageSection } from './message/MessageSection';
+
+register(grpc);
 
 let engine: FakeEngine;
 let view: GrpcDefinitionView;
@@ -213,6 +218,36 @@ describe('gọi', () => {
     show({ method: 'shop.v1.Orders/Chat' });
     await userEvent.click(button('Gọi'));
     expect(await screen.findByRole('button', { name: /^Gửi tin/ })).toBeVisible();
+  });
+
+  it('lời gọi luồng xong thì vẫn ở danh sách tin, dù lần trước đang xem mục khác', async () => {
+    const id = show({ method: 'shop.v1.Orders/Chat' });
+    act(() => showSection('grpc-response', id, 'grpc-network'));
+    await screen.findByText('hai chiều');
+    await userEvent.click(button('Gọi'));
+    await screen.findByRole('button', { name: /^Hủy/ });
+    await act(async () => answer(sendReport({ grpc: grpcResult({ kind: 'bidi' }) })));
+    expect(screen.getByRole('tab', { name: 'Các tin' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('gọi không được thì đang xem mục nào cũng thấy vì sao và tới được chỗ sửa', async () => {
+    const id = show({ method: 'shop.v1.Orders/Create' });
+    act(() => showSection('grpc-response', id, 'grpc-network'));
+    await screen.findByText('một-một');
+    await userEvent.click(button('Gọi'));
+    await act(async () =>
+      answer(
+        sendReport({
+          state: 'notSent',
+          response: null,
+          error: { kind: 'other', code: '', message: 'chưa chọn method', hint: null, barred: null },
+        }),
+      ),
+    );
+    expect(screen.getByText('Chưa chọn method')).toBeVisible();
+    await userEvent.click(button('Xem cách sửa'));
+    expect(screen.getByRole('tab', { name: 'Phản hồi' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Gọi lại' })).toBeVisible();
   });
 
   it('một-một đang chạy chỉ có nút Hủy', async () => {

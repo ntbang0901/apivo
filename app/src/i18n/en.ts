@@ -140,6 +140,7 @@ export const en: Dictionary = {
   'Xuất…': 'Export…',
   'Xuất toàn bộ dữ liệu': 'Export all data',
   'Xóa ô tìm': 'Clear search',
+  'Xem cách sửa': 'See how to fix it',
   Hủy: 'Cancel',
   Xong: 'Done',
   'dấu cách': 'a space',

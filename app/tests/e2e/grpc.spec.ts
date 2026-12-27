@@ -136,6 +136,8 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
   await invoke(page);
   await expect(methodBox(page)).toContainText('hai chiều');
   for (const name of ['Một', 'Hai', 'Ba']) await send(page, `{"customer_name": "${name}"}`);
+  // Bấm nút gửi không lấy con trỏ khỏi khung soạn.
+  await expect(editor(page)).toBeFocused();
   await expect.poll(() => server.of('Chat')[0]?.messages.length).toBe(3);
   await expect(messages(page).getByRole('option', { name: /Tin nhận/ })).toHaveCount(3);
 

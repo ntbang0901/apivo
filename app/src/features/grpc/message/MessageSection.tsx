@@ -8,7 +8,7 @@ import { useParent } from '@/state/inherited';
 import { useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { FormatButton } from '../../parts/formatting/FormatButton';
-import { chooseMessage, composedMessages, isStreaming, say, useCalls } from '../calls';
+import { chooseMessage, composedMessages, isStreaming, keepCaret, say, useCalls } from '../calls';
 import { methodsOf, readDefinition, useDefinitions } from '../definitions';
 import { useShape } from '../proto/shape';
 import { ComposedList } from './ComposedList';
@@ -74,6 +74,7 @@ export function MessageSection({ id }: { id: string }) {
             size="sm"
             variant="ghost"
             icon={CheckCheck}
+            onMouseDown={keepCaret}
             onClick={() => void say(id, composedMessages(id))}
           >
             {t('Gửi hết các tin')}
