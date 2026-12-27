@@ -1,13 +1,13 @@
 import { t } from '@/i18n';
-import { showArea } from '@/shell/areas';
+import { showArea, useFolding } from '@/shell/areas';
 import { showPane } from '@/shell/layout';
 
 export interface Stop {
   id: string;
   title: () => string;
   about: () => string;
-  /** Mở chỗ này ra nếu nó đang bị cất. */
-  prepare?: () => void;
+  /** Mở chỗ này ra nếu nó đang bị cất. Hàm trả về chạy khi rời điểm này. */
+  prepare?: () => (() => void) | undefined;
   /** `null` khi trên màn hình không có. */
   find: () => HTMLElement | null;
   /** Lời chỉ đứng phía nào của chỗ đó. Hết chỗ thì tự sang phía đối diện. */
@@ -30,7 +30,11 @@ export const STOPS: Stop[] = [
     title: () => t('Thanh bên'),
     about: () =>
       t('Collection, môi trường và lịch sử nằm ở đây. Thứ bạn lưu là file trong workspace.'),
-    prepare: () => showArea('sidebar', 'collections'),
+    prepare: () => {
+      showArea('sidebar', 'collections');
+      // Cửa sổ hẹp thì khung này nằm đè lên, không cất đi thì nó che đúng những chỗ chỉ tiếp theo.
+      return () => useFolding.setState({ peek: null });
+    },
     find: () => visible('[data-region="sidebar"] > *'),
     side: 'right',
   },
@@ -53,7 +57,10 @@ export const STOPS: Stop[] = [
     id: 'response',
     title: () => t('Response'),
     about: () => t('Trạng thái, thời gian, body và kết quả test hiện ở đây.'),
-    prepare: () => showPane('both'),
+    prepare: () => {
+      showPane('both');
+      return undefined;
+    },
     find: () => inEditor('[data-half="response"]'),
     side: 'top',
   },

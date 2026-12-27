@@ -86,6 +86,8 @@ test('cửa sổ nhỏ nhất với cỡ giao diện 150% thì thẻ nào cũng 
   await fromPalette(page);
   for (const name of ['Thanh bên', 'Địa chỉ và nút Gửi', 'Môi trường', 'Response', 'Bảng lệnh']) {
     await expect(card(page, name)).toBeInViewport({ ratio: 1 });
+    // Thanh bên ở cỡ này nằm đè lên, còn đó thì nó che đúng những chỗ chỉ tiếp theo.
+    await expect(tree(page)).toBeVisible({ visible: name === 'Thanh bên' });
     await next(page).click();
   }
 });
