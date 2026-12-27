@@ -88,7 +88,13 @@ test('đã nói không phải bí mật thì mở lại app cũng không bị nh
   await openRequest(page);
   await pasteHeader(page);
   await page.keyboard.press('Meta+s');
-  await notice(page).getByRole('button', { name: 'Không phải bí mật' }).click();
+  const ignore = notice(page).getByRole('button', { name: 'Không phải bí mật' });
+  await ignore.click();
+  await expect(notice(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(notice(page)).toBeVisible();
+  expect(await readdir(workspace.path)).not.toContain('.s1post-scan');
+  await ignore.click();
   await expect(notice(page)).toHaveCount(0);
   const files = await everyFile(workspace.path);
   expect(files.split(KEY)).toHaveLength(2);
@@ -185,7 +191,7 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
     .getByRole('button', { name: 'GitHub personal access token' })
     .click();
   await expect(rows.filter({ hasText: '2 chỗ' })).toContainText('Header Authorization');
-  for (const box of await page.getByRole('checkbox', { name: /^Chọn / }).all()) await box.click();
+  await page.getByRole('checkbox', { name: 'Chọn tất cả' }).click();
   await page.getByRole('button', { name: 'Cất vào biến bí mật' }).first().click();
 
   await expect(page.getByText(/Đã cất vào .*, thay 3 chỗ/)).toBeVisible();
