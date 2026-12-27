@@ -252,6 +252,50 @@ test('lưu giá trị vào biến của môi trường rồi xóa response, phí
   await pane.getByRole('button', { name: 'Việc khác với response' }).click();
   await page.getByRole('menuitem', { name: 'Xóa response này' }).click();
   await expect(pane.getByRole('button', { name: /^200/ })).toHaveCount(0);
+  // Lần gửi trước hiện ra ngay thì nội dung vừa xóa vẫn còn trên màn hình.
+  await expect(pane.getByRole('button', { name: /^Gửi \+ / })).toHaveCount(3);
+  await expect(pane.getByText('Số đỏ')).toHaveCount(0);
   await page.keyboard.press('Meta+z');
   await expect(pane.getByRole('button', { name: /^200/ })).toBeVisible();
+});
+
+test('nút vừa bấm biến mất cùng nội dung cũ thì con trỏ vẫn ở khung response', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const request = blankRequest({
+    name: 'Sách',
+    url: `${server.url}/books`,
+    scripts: { beforeRequest: '', afterResponse: "pm.visualizer.set('<h1>Trang</h1>', {});" },
+  });
+  await workspace.add({ kind: 'request', ...request }, { parent });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Sách/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+  const pane = page.locator('[data-half="response"]').filter({ visible: true });
+  const body = pane.getByRole('tab', { name: 'Body' });
+
+  const draw = pane.getByRole('button', { name: 'Hiển thị' });
+  await draw.focus();
+  await page.keyboard.press('Enter');
+  await expect(draw).toHaveAttribute('aria-pressed', 'true');
+  await expect(draw).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(draw).toHaveAttribute('aria-pressed', 'false');
+  await expect(draw).toBeFocused();
+
+  await pane.getByRole('button', { name: 'Việc khác với response' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: 'Xóa response này' }).press('Enter');
+  await expect(pane.getByRole('button', { name: 'Các lần gửi' })).toBeFocused();
+  await page.keyboard.press('Meta+z');
+  await expect(body).toBeFocused();
+
+  await page.reload();
+  await pane.getByRole('button', { name: 'Xem lại' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(body).toBeFocused();
 });

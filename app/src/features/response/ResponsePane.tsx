@@ -12,6 +12,7 @@ import { useOpenSection } from '../parts/sections';
 import { cancel } from '../request/UrlBar';
 import { ViewBar } from './body/ViewBar';
 import { CutNotice } from './CutNotice';
+import { useKeepFocus } from './keepFocus';
 import { LiveResponse } from './live/LiveResponse';
 import { NoResponse } from './NoResponse';
 import styles from './ResponsePane.module.css';
@@ -28,9 +29,10 @@ export function ResponsePane({ id }: { id: string }) {
   const { current, choose } = useOpenSection('response', id, sections);
   const isSlow = useSlow(isSending);
   useUndoKey();
+  const focus = useKeepFocus();
   if (receiving) {
     return (
-      <div className={styles.pane}>
+      <div className={styles.pane} {...focus}>
         <Safe place="response:live" of={receiving.id}>
           <LiveResponse key={receiving.id} id={id} />
         </Safe>
@@ -39,7 +41,7 @@ export function ResponsePane({ id }: { id: string }) {
   }
   if (!report || !current) {
     return (
-      <div className={styles.pane}>
+      <div className={styles.pane} {...focus}>
         <NoResponse id={id} isSlow={isSlow} />
       </div>
     );
@@ -47,7 +49,7 @@ export function ResponsePane({ id }: { id: string }) {
   const { component: Current } = current;
   const parent = sections.find((section) => section.id === current.under);
   return (
-    <div className={styles.pane} aria-busy={isSending}>
+    <div className={styles.pane} aria-busy={isSending} {...focus}>
       <ProgressBar busy={isSending} at="top" />
       <ResponseHeader
         id={id}
