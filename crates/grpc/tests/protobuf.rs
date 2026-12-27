@@ -182,6 +182,28 @@ fn a_sample_has_every_field_once_and_reads_back() {
 }
 
 #[test]
+fn a_type_that_branches_at_every_level_still_gets_a_short_sample() {
+    let depth = 40;
+    let nested: String = (0..depth)
+        .map(|at| {
+            format!(
+                "message N{at} {{ N{0} a = 1; N{0} b = 2; int32 c = 3; }}\n",
+                at + 1
+            )
+        })
+        .collect();
+    let text = format!("syntax = \"proto3\";\n{nested}message N{depth} {{ string x = 1; }}");
+    let schema = Schema::compile(&files(&[("a.proto", &text)]), &["a.proto".into()], &[]).unwrap();
+    let sample = schema.sample("N0").unwrap();
+    assert!(sample.len() < 200_000, "{} byte", sample.len());
+    // Bớt cấp chứ không bớt trường: trường nào của message đầu cũng có mặt.
+    for name in ["a", "b", "c"] {
+        assert!(value(&sample).get(name).is_some(), "thiếu {name}");
+    }
+    json::read(&schema.message("N0").unwrap(), &sample).unwrap();
+}
+
+#[test]
 fn reading_accepts_every_form_protobuf_allows() {
     let text = r#"// chú thích
     {
