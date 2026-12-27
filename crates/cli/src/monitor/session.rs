@@ -117,11 +117,15 @@ impl Session {
         }
     }
 
-    /// Monitor đã xóa chỉ được tính khi `removed_too`.
+    /// Monitor đã xóa chỉ được tính khi `removed_too`, và chỉ khi không cái nào còn đó khớp.
     pub async fn monitor(&self, typed: &str, removed_too: bool) -> Result<Value> {
-        let mut all = self.monitors().await?;
-        all.retain(|one| removed_too || one["removedAt"].is_null());
-        pick(&all, typed)
+        let all = self.monitors().await?;
+        let (removed, mut kept): (Vec<Value>, Vec<Value>) =
+            all.into_iter().partition(|one| !one["removedAt"].is_null());
+        if removed_too && !kept.iter().any(|one| is_called(one, typed)) {
+            kept.extend(removed);
+        }
+        pick(&kept, typed)
     }
 
     /// Ưu tiên cái đã xóa, để tên trùng với một monitor còn đó vẫn lấy lại được.
@@ -134,6 +138,11 @@ impl Session {
             .collect();
         pick(&removed, typed).or_else(|_| pick(&all, typed))
     }
+}
+
+fn is_called(monitor: &Value, typed: &str) -> bool {
+    let same = |name: &str| name.to_lowercase() == typed.to_lowercase();
+    monitor["id"] == typed || monitor["name"].as_str().is_some_and(same)
 }
 
 /// Theo ID, rồi theo đúng tên, rồi theo tên không kể hoa thường.
