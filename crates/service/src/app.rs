@@ -84,6 +84,8 @@ struct Inner {
     vault: Vaults,
     runs: Runs,
     asks: Asks,
+    /// Cổng của server cho request đầu tiên, khi đã mở.
+    sample: tokio::sync::OnceCell<u16>,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -136,6 +138,7 @@ impl App {
             vault: Vaults::default(),
             runs: Runs::default(),
             asks: Asks::default(),
+            sample: tokio::sync::OnceCell::new(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -299,6 +302,10 @@ impl App {
 
     pub(crate) fn vault(&self) -> &Vaults {
         &self.0.vault
+    }
+
+    pub(crate) fn sample(&self) -> &tokio::sync::OnceCell<u16> {
+        &self.0.sample
     }
 
     pub(crate) fn runs(&self) -> &Runs {

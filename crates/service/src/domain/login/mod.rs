@@ -2,7 +2,7 @@
 
 mod browser;
 mod device;
-mod listen;
+pub(crate) mod listen;
 mod page;
 mod port;
 mod prepare;

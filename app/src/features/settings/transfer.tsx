@@ -56,7 +56,8 @@ export async function resetSettings(): Promise<void> {
 
 function replaceSettings(next: AppSettings, done: string): void {
   const before = useSettings.getState();
-  changeSettings(next);
+  // Đã xem giới thiệu hay chưa không phải thứ người dùng chỉnh, nên đặt lại không đụng tới.
+  changeSettings({ ...next, intro: before.intro });
   toast(done, {
     kind: 'ok',
     action: { label: t('Hoàn tác'), run: () => changeSettings(before) },

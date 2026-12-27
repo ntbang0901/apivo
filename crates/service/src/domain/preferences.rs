@@ -76,7 +76,8 @@ async fn read(ctx: Ctx, params: SettingsPath) -> Result<ReadSettings, ApiError> 
             skipped.push(key.clone());
         }
     }
-    let settings: AppSettings = serde_json::from_value(Value::Object(now))?;
+    let mut settings: AppSettings = serde_json::from_value(Value::Object(now))?;
+    settings.intro = ctx.app.settings().intro;
     Ok(ReadSettings {
         settings: settings.complete(),
         skipped,

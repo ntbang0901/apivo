@@ -1,0 +1,105 @@
+//! Chỗ để người mới gửi request đầu tiên mà không cần mạng: một server nhỏ chỉ nghe trên máy này,
+//! trả lại đúng những gì nó nhận được.
+
+use std::{net::Ipv4Addr, time::Duration};
+
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+use tokio::{
+    io::AsyncWriteExt,
+    net::{TcpListener, TcpStream},
+    time::timeout,
+};
+use ts_rs::TS;
+
+use super::login::listen::{self, Request};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    route::{Nothing, Route},
+};
+
+/// Kết nối mở ra mà không gửi gì thì bỏ sau chừng này.
+const SLOW: Duration = Duration::from_secs(10);
+
+pub(crate) fn routes() -> Vec<Route> {
+    vec![Route::new("intro.sample", sample)]
+}
+
+#[derive(Serialize, TS)]
+struct SampleServer {
+    /// Ví dụ `http://127.0.0.1:52011`. Thêm `/hello` thì câu trả lời bằng tiếng Anh.
+    url: String,
+}
+
+/// Server sống tới khi app tắt, nên gọi lại vẫn ra địa chỉ cũ và request đã gửi còn gửi lại được.
+async fn sample(ctx: Ctx, _: Nothing) -> Result<SampleServer, ApiError> {
+    let port = ctx.app.sample().get_or_try_init(open).await?;
+    Ok(SampleServer {
+        url: format!("http://127.0.0.1:{port}"),
+    })
+}
+
+async fn open() -> Result<u16, ApiError> {
+    let failed = |error| ApiError::refused(format!("không mở được cổng trên máy này: {error}"));
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+        .await
+        .map_err(failed)?;
+    let port = listener.local_addr().map_err(failed)?.port();
+    tokio::spawn(async move {
+        while let Ok((stream, _)) = listener.accept().await {
+            tokio::spawn(talk(stream));
+        }
+    });
+    Ok(port)
+}
+
+async fn talk(mut stream: TcpStream) {
+    let Ok(Some(request)) = timeout(SLOW, listen::read(&mut stream)).await else {
+        return;
+    };
+    let body = format!("{:#}\n", answer(&request));
+    let head = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\n\
+         Cache-Control: no-store\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(head.as_bytes()).await;
+    if request.method != "HEAD" {
+        let _ = stream.write_all(body.as_bytes()).await;
+    }
+    let _ = stream.shutdown().await;
+}
+
+fn answer(request: &Request) -> Value {
+    let (path, query) = request
+        .target
+        .split_once('?')
+        .unwrap_or((&request.target, ""));
+    let english = path.starts_with("/hello");
+    let pick = |vietnamese: &'static str, other: &'static str| {
+        if english { other } else { vietnamese }
+    };
+    let mut received = Map::new();
+    received.insert("method".into(), request.method.clone().into());
+    for (name, value) in [
+        (pick("duongDan", "path"), path),
+        (pick("thamSo", "query"), query),
+        ("body", &request.body),
+    ] {
+        if !value.is_empty() {
+            received.insert(name.into(), value.into());
+        }
+    }
+    json!({
+        pick("loiChao", "message"): pick(
+            "Chào bạn! Đây là response đầu tiên của bạn.",
+            "Hello! This is your first response.",
+        ),
+        pick("nhanDuoc", "received"): received,
+        pick("thuTiep", "next"): pick(
+            "Thêm ?ten=ban vào địa chỉ rồi gửi lại để thấy server nhận được gì.",
+            "Add ?name=you to the address and send again to see what the server receives.",
+        ),
+    })
+}

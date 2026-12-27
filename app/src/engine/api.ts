@@ -176,7 +176,7 @@ shortcuts: { [key in string]: string },
 /**
  * Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
  */
-shortcutsOn: boolean, };
+shortcutsOn: boolean, intro: IntroSettings, };
 
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
@@ -1587,6 +1587,24 @@ export type ImportedSecret = { name: string, hasValue: boolean, domains: Array<s
 taken: boolean, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
+
+/**
+ * Phần giới thiệu cho người mở app lần đầu. Đây là việc app nhớ chứ không phải thứ người dùng chỉnh, nên
+ * không theo file cài đặt sang máy khác.
+ */
+export type IntroSettings = { 
+/**
+ * Bước đang đứng, để tắt giữa chừng thì lần sau vào lại đúng đó. 0 là chưa từng hiện.
+ */
+step: number, 
+/**
+ * Đã đi hết, đã bỏ qua, hoặc máy này đã dùng app từ trước.
+ */
+done: boolean, 
+/**
+ * Còn nợ một lời mời dạo một vòng, đưa ra sau response đầu tiên.
+ */
+tourDue: boolean, };
 
 export type ItemFacts = { path: string, 
 /**
@@ -3210,6 +3228,12 @@ export type SampleField = { name: string, value: string, };
 
 export type SampleOf = { request: string, environment?: string, };
 
+export type SampleServer = { 
+/**
+ * Ví dụ `http://127.0.0.1:52011`. Thêm `/hello` thì câu trả lời bằng tiếng Anh.
+ */
+url: string, };
+
 export type SampleTable = { 
 /**
  * `SendReport.id`.
@@ -4723,6 +4747,7 @@ export interface Api {
   'import.options': { params: ChooseOptions; result: ImportFile };
   'import.read': { params: ReadSources; result: ImportPlan };
   'import.undo': { params: ImportId; result: null };
+  'intro.sample': { params: Nothing; result: SampleServer };
   'item.compare': { params: Compare; result: Compared };
   'item.copyTo': { params: Transfer; result: Transferred };
   'item.create': { params: CreateItem; result: Created };

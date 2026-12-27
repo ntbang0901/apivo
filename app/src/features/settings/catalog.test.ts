@@ -54,6 +54,7 @@ it('mọi mục của cài đặt đều được kể khi khác', () => {
       return differences(before, after).length !== 1;
     });
   });
-  // Header bị ẩn được chọn ở từng request, không có dòng nào trong trang cài đặt.
-  expect(missed).toEqual(['send.hiddenHeaders']);
+  // Header bị ẩn được chọn ở từng request, còn phần giới thiệu là việc app tự nhớ. Cả hai không có
+  // dòng nào trong trang cài đặt.
+  expect(missed).toEqual(['send.hiddenHeaders', 'intro.step', 'intro.done', 'intro.tourDue']);
 });
