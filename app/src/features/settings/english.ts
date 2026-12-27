@@ -213,6 +213,7 @@ export const english: Dictionary = {
   'Đặt lại': 'Reset',
   'Tự đóng ngoặc': 'Close brackets automatically',
   'Tự đóng dấu nháy': 'Close quotes automatically',
+  'Gợi ý biến khi gõ': 'Suggest variables while typing',
   'Loại proxy': 'Proxy type',
   'Máy chủ của proxy': 'Proxy host',
   'Cổng của proxy': 'Proxy port',

@@ -861,7 +861,11 @@ export type EditorSettings = {
 /**
  * Trống là font chữ đều nét của hệ điều hành.
  */
-fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, vim: boolean, };
+fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, 
+/**
+ * Gợi ý tên biến và hàm khi gõ `{{`.
+ */
+variableSuggestions: boolean, vim: boolean, };
 
 export type EncodeText = { kind: PayloadKind, text: string, };
 

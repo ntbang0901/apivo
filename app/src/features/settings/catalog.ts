@@ -23,6 +23,7 @@ const TITLES = {
   'editor.lineNumbers': () => t('Hiện số dòng'),
   'editor.closeBrackets': () => t('Tự đóng ngoặc'),
   'editor.closeQuotes': () => t('Tự đóng dấu nháy'),
+  'editor.variableSuggestions': () => t('Gợi ý biến khi gõ'),
   'editor.vim': () => t('Dùng phím của Vim'),
   sendNoCache: () => 'Cache-Control: no-cache',
   requestIdHeader: () => t('Mã riêng cho mỗi lần gửi'),

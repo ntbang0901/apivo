@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import type { VisibleVariable } from '@/engine/api';
+import { useSettings } from '@/state/settings';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
 import { type FocusedText, fieldBefore, focusText } from './focused';
@@ -109,12 +110,14 @@ export function VariableField({
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
   useRevealText(place, input);
 
+  // Ô nhập có thể vẽ trước khi cài đặt đọc xong.
+  const suggestsNames = useSettings((state) => state.editor?.variableSuggestions ?? true);
   const found = useMemo(
     () =>
-      caret === null
+      caret === null || (!suggestsNames && typingName(value, caret))
         ? []
         : suggestionsAt(value, caret, { variables, dynamic, functions, suggestions }),
-    [caret, value, variables, dynamic, functions, suggestions],
+    [caret, value, variables, dynamic, functions, suggestions, suggestsNames],
   );
   const isOffering = caret !== null && !found.length && !typingName(value, caret);
   const rows: readonly Offer[] = isOffering
