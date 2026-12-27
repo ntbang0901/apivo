@@ -19,7 +19,7 @@ use super::{
 };
 use crate::{
     CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, GrpcDoc, Kind, LinkPart, MockDoc,
-    RequestDoc, WebSocketDoc,
+    RequestDoc, WebSocketDoc, tree::may_be_path_id,
 };
 
 /// File không ghi thứ tự thì đứng sau những file có ghi.
@@ -380,7 +380,7 @@ impl Scan<'_> {
             fits(place, old.kind)
                 && old.stamp == stamp
                 && stamp.is_some()
-                && old.id != self.id_from(path)
+                && !(may_be_path_id(&old.id) && old.id == self.id_from(path))
         });
         let mut entry = match known {
             Some(old) => Entry::clone(old),

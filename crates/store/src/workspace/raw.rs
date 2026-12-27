@@ -20,7 +20,7 @@ use super::{
         read_or_empty, with_line, written_id,
     },
 };
-use crate::{Doc, Kind};
+use crate::{Doc, Kind, tree::may_be_path_id};
 
 /// Một file phần tử: loại đứng đầu, không có `id`, `order` và giá trị bí mật.
 pub type Content = Map<String, Value>;
@@ -227,6 +227,7 @@ impl Workspace {
         // ID suy từ đường dẫn chỉ có khi file không tự khai được ID của mình.
         let suspects: Vec<Entry> = (self.entries.values())
             .filter(|entry| entry.id != GLOBALS && entry.problem.is_none())
+            .filter(|entry| may_be_path_id(&entry.id))
             .filter(|entry| entry.id == crate::id_from(&self.relative(&entry.path)))
             .cloned()
             .collect();

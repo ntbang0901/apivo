@@ -4,6 +4,7 @@ use std::{
     collections::HashMap,
     fs,
     path::{Path, PathBuf},
+    sync::Arc,
     time::{Duration, SystemTime},
 };
 
@@ -23,6 +24,9 @@ const FRESH: Duration = Duration::from_secs(2);
 /// Loại của phần tử giữ tên và mô tả workspace.
 const WORKSPACE: &str = "workspace";
 
+/// Lúc sửa, độ dài và nội dung của file ở lần đọc trước.
+type Cached = (SystemTime, u64, Arc<Content>);
+
 #[derive(Default)]
 pub struct Tracked {
     /// Lần cuối đọc được thì phần tử nào nằm ở đâu, tính từ gốc workspace. File hỏng không còn cho
@@ -30,9 +34,10 @@ pub struct Tracked {
     paths: HashMap<PathBuf, String>,
     /// ID trong store của những file mà ID thật khác đi.
     aliases: HashMap<String, String>,
-    cache: HashMap<PathBuf, (SystemTime, u64, Content)>,
-    /// Nội dung lúc chụp, theo ID trong store, để không đè lên thứ vừa sửa từ ngoài.
-    seen: HashMap<String, Content>,
+    cache: HashMap<PathBuf, Cached>,
+    /// Nội dung lúc chụp, theo ID trong store, để không đè lên thứ vừa sửa từ ngoài. Dùng chung với
+    /// `cache`: chép sâu mười nghìn phần tử thêm một lần là thấy được trên đồng hồ.
+    seen: HashMap<String, Arc<Content>>,
     unsure: bool,
 }
 
@@ -137,6 +142,7 @@ impl Tracked {
             if let Some(content) = &content {
                 self.seen.insert(entry.id.clone(), content.clone());
             }
+            let content = content.map(|content| (*content).clone());
             let kind = serde_json::to_value(entry.kind).unwrap_or_default();
             let node = Node {
                 kind: kind.as_str().unwrap_or_default().to_owned(),
@@ -160,8 +166,8 @@ impl Tracked {
         &mut self,
         ws: &Workspace,
         entry: &Entry,
-        kept: &mut HashMap<PathBuf, (SystemTime, u64, Content)>,
-    ) -> Result<Option<Content>, StoreError> {
+        kept: &mut HashMap<PathBuf, Cached>,
+    ) -> Result<Option<Arc<Content>>, StoreError> {
         if entry.problem.is_some() {
             return Ok(None);
         }
@@ -175,9 +181,9 @@ impl Tracked {
         &mut self,
         path: &Path,
         stamp: Option<(SystemTime, u64)>,
-        kept: &mut HashMap<PathBuf, (SystemTime, u64, Content)>,
+        kept: &mut HashMap<PathBuf, Cached>,
         read: impl FnOnce() -> Result<Option<Content>, StoreError>,
-    ) -> Result<Option<Content>, StoreError> {
+    ) -> Result<Option<Arc<Content>>, StoreError> {
         if let Some((modified, size)) = stamp
             && modified.elapsed().is_ok_and(|age| age > FRESH)
             && let Some(cached) = self.cache.remove(path)
@@ -187,7 +193,7 @@ impl Tracked {
             kept.insert(path.to_owned(), cached);
             return Ok(Some(content));
         }
-        let content = read()?;
+        let content = read()?.map(Arc::new);
         if let (Some((modified, size)), Some(content)) = (stamp, &content) {
             kept.insert(path.to_owned(), (modified, size, content.clone()));
         }
@@ -200,7 +206,7 @@ impl Tracked {
             let at = relative(ws, &entry.path);
             let id = match &content {
                 Some(content) => {
-                    self.seen.insert(id.clone(), content.clone());
+                    self.seen.insert(id.clone(), Arc::new(content.clone()));
                     id
                 }
                 None => match self.paths.get(&at) {
@@ -223,7 +229,7 @@ impl Tracked {
         &mut self,
         ws: &Workspace,
         snapshot: &mut Snapshot,
-        kept: &mut HashMap<PathBuf, (SystemTime, u64, Content)>,
+        kept: &mut HashMap<PathBuf, Cached>,
     ) -> Result<(), StoreError> {
         for path in ws.definitions()? {
             let id = beside::file_id(&path);
@@ -238,6 +244,7 @@ impl Tracked {
             if let Some(content) = &content {
                 self.seen.insert(id.clone(), content.clone());
             }
+            let content = content.map(Arc::unwrap_or_clone);
             snapshot.insert(id, top_node(FILE, content));
         }
         Ok(())
@@ -356,7 +363,7 @@ impl Tracked {
             None => ws.raw(own).ok().and_then(|raw| raw.content),
         };
         match now {
-            Some(now) if now == *seen => Ok(()),
+            Some(now) if now == **seen => Ok(()),
             _ => Err(StoreError::Conflict { id: own.to_owned() }),
         }
     }
