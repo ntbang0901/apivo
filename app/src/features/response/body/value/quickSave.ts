@@ -1,5 +1,5 @@
 import type { LocalValue, VisibleVariable } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { saveToVariable } from '@/features/parts/SaveValue';
 import { looksSecret, soundsSecret } from '@/features/parts/secrets';
 import { undoable } from '@/features/parts/undo';
@@ -20,10 +20,13 @@ export async function keepInto(
     await saveToVariable({ id: item, name, value });
     return;
   }
+  const isHere = whileHere();
   try {
     const before = (await call('variables.local', { scope })).find((one) => one.name === name);
     const hidden = before?.secret ? await call('variables.reveal', { scope, name }) : null;
+    if (!isHere()) return;
     await declareVariable({ scope, name, value, secret });
+    if (!isHere()) return;
     undoable(t('Đã lưu vào {{{name}}}', { name }), () => putBack(scope, name, before, hidden));
   } catch (error) {
     toastError(t('Chưa lưu được vào biến'), error);

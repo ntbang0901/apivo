@@ -7,8 +7,10 @@ import { blankEnvironment } from '@/state/blank';
 import { chooseEnvironment } from '@/state/variables';
 import { DialogHost } from '@/ui/dialogs';
 import { type FakeEngine, fakeEngine } from '../../../../../tests/engine';
+import { moveTo } from '../../../../../tests/workspaces';
 import { fillWorld } from '../../../../../tests/world';
 import type { Body } from '../useBody';
+import { keepInto } from './quickSave';
 import { ValueFoot } from './ValueFoot';
 
 const variable = (name: string, extra: Partial<VisibleVariable> = {}): VisibleVariable => ({
@@ -100,4 +102,29 @@ it('giá trị trông như bí mật mà biến chưa đánh dấu bí mật th�
   const dialog = await screen.findByRole('dialog', { name: 'Lưu vào biến' });
   expect(dialog).toHaveTextContent('••••••••');
   expect(engine.paramsOf('variables.keep')).toEqual([]);
+});
+
+it('sang workspace khác giữa chừng thì không ghi và không để lại việc hoàn tác ở đó', async () => {
+  let leave: 'variables.local' | 'variables.keep' = 'variables.local';
+  const leaving = (method: typeof leave) => method === leave && moveTo('khác');
+  engine = fakeEngine({
+    'variables.local': () => {
+      leaving('variables.local');
+      return [];
+    },
+    'variables.keep': () => {
+      leaving('variables.keep');
+      return null;
+    },
+    'item.read': () => ({ doc: blankEnvironment('Máy tôi'), revision: '1' }) as never,
+  });
+  await act(() => keepInto('a', variable('tựa'), 'mới'));
+  expect(engine.paramsOf('variables.keep')).toEqual([]);
+
+  leave = 'variables.keep';
+  moveTo('w');
+  await act(() => keepInto('a', variable('tựa'), 'mới'));
+  expect(engine.paramsOf('variables.keep')).toHaveLength(1);
+  await act(undoLast);
+  expect(engine.paramsOf('variables.forget')).toEqual([]);
 });

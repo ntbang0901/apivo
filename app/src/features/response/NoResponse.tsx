@@ -1,5 +1,6 @@
 import { BookmarkPlus, Download, ListChecks, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { whileHere } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { Parts } from '@/shell/Parts';
 import { contributions, findCommand, runCommand } from '@/shell/registry';
@@ -89,10 +90,11 @@ const NEXT: Next[] = [
 ];
 
 async function sendThen(id: string, command: string): Promise<void> {
+  const isHere = whileHere();
   try {
     const report = await sendRequest(id);
-    // Lệnh làm việc với tab đang mở, nên đã sang tab khác thì thôi.
-    if (report?.response && activeItem() === id) runCommand(command);
+    // Lệnh làm việc với tab đang mở, nên đã sang tab hay workspace khác thì thôi.
+    if (report?.response && isHere() && activeItem() === id) runCommand(command);
   } catch (error) {
     toastError(t('Chưa gửi được'), error);
   }
