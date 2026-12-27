@@ -62,6 +62,11 @@ pub fn overlay(
     let headers = &mut item.request.headers;
     let same = |one: &Param, other: &Param| one.key.eq_ignore_ascii_case(&other.key);
     headers.retain(|saved| !typed.headers.iter().any(|new| same(saved, new)));
+    // Header gõ tay mà xác thực đã lưu vẫn ghi đè lên thì cờ coi như không có.
+    let by_hand = typed
+        .headers
+        .iter()
+        .any(|one| one.key.eq_ignore_ascii_case("authorization"));
     headers.extend(typed.headers);
     if typed.body.is_some() {
         keep_body(&mut item.settings);
@@ -69,6 +74,8 @@ pub fn overlay(
     }
     if typed.auth.is_some() {
         item.request.auth = typed.auth;
+    } else if by_hand {
+        item.request.auth = Some(Auth::new("noauth"));
     }
     let events = &mut item.events;
     events.retain(|saved| !typed.events.iter().any(|new| new.listen == saved.listen));

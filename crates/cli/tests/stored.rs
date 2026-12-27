@@ -261,3 +261,13 @@ fn a_machine_without_a_store_says_what_a_script_set_is_not_kept() {
     let ran = ok(&place, &["send", "Xem", "-e", "Thử"]);
     assert!(!ran.err.contains("không được giữ"), "{}", ran.err);
 }
+
+#[test]
+fn a_typed_authorization_header_wins_over_the_saved_authentication() {
+    let place = shop();
+    ok(
+        &place,
+        &["send", "Xem", "-e", "Thử", "-H", "authorization: tay"],
+    );
+    assert_eq!(last_header(&place, "Authorization").as_deref(), Some("tay"));
+}
