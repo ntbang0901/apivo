@@ -301,4 +301,6 @@ export const english: Dictionary = {
   'Mở Console': 'Open Console',
   'Xóa response này': 'Clear this response',
   'Đã xóa response': 'Response cleared',
+  'Chuyển body sang JSON': 'Switch the body to JSON',
+  'Đã chuyển body sang JSON': 'Body switched to JSON',
 };

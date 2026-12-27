@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ResponseView } from '@/engine/api';
-import { blankRequest } from '@/state/blank';
+import { blankBody, blankField, blankRequest } from '@/state/blank';
 import { docOf } from '@/state/docs';
 import { sendReport } from '../../../tests/report';
 import { fillWorld } from '../../../tests/world';
+import { undoLast } from '../parts/undo';
 import { adviceFor } from './advice';
 
 const answered = (status: number, headers: Record<string, string> = {}) => {
@@ -44,5 +45,53 @@ describe('lời khuyên theo mã trạng thái', () => {
     expect(textOf(429, { 'Retry-After': '120' })).toContain('120 giây');
     expect(textOf(503, { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' })).toContain('2026');
     expect(textOf(503, { 'Retry-After': 'mai' })).toContain('Chờ một lúc');
+  });
+});
+
+describe('415: chuyển body sang JSON', () => {
+  const sending = (body: Partial<ReturnType<typeof blankBody>>, headers = [] as string[][]) => {
+    const doc = blankRequest({
+      body: { ...blankBody(), ...body },
+      headers: headers.map(([name = '', value = '']) => blankField({ name, value })),
+    });
+    fillWorld([{ id: 'a', open: true, doc: { kind: 'request', ...doc } }]);
+    return adviceFor('a', answered(415))?.steps.find(
+      ({ label }) => label === 'Chuyển body sang JSON',
+    );
+  };
+  const sent = () => {
+    const doc = docOf('a')?.doc;
+    return doc?.kind === 'request' ? doc : null;
+  };
+
+  it('form thành object, tắt Content-Type đang ép kiểu khác, và hoàn tác được', async () => {
+    const form = [
+      blankField({ name: 'sách', value: 'Số đỏ' }),
+      blankField({ name: 'tag', value: 'a' }),
+      blankField({ name: 'tag', value: 'b' }),
+      blankField({ name: 'bỏ', value: 'x', enabled: false }),
+    ];
+    const step = sending({ type: 'form', form }, [
+      ['Content-Type', 'application/x-www-form-urlencoded'],
+    ]);
+    step?.run();
+    expect(sent()?.body.type).toBe('json');
+    expect(JSON.parse(sent()?.body.text ?? '')).toEqual({ sách: 'Số đỏ', tag: ['a', 'b'] });
+    expect(sent()?.headers[0]?.enabled).toBe(false);
+    await undoLast();
+    expect(sent()?.body.type).toBe('form');
+    expect(sent()?.headers[0]?.enabled).toBe(true);
+  });
+
+  it('cả khối JSON dán vào ô tên thì dùng đúng khối đó', () => {
+    const block = '{ "id": 9007199254740993 }';
+    sending({ type: 'form', form: [blankField({ name: block })] })?.run();
+    expect(sent()?.body.text).toBe(block);
+  });
+
+  it('chữ không phải JSON hay body đã là JSON thì không mời', () => {
+    expect(sending({ type: 'text', text: 'xin chào' })).toBeUndefined();
+    expect(sending({ type: 'json', text: '{}' })).toBeUndefined();
+    expect(sending({ type: 'text', text: '[1]' })).toBeDefined();
   });
 });
