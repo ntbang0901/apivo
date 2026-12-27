@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { t } from '@/i18n';
+import { datasetMenu } from '@/shell/registry';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { docOf, openDoc } from '@/state/docs';
 import { useTabs } from '@/state/tabs';
@@ -117,6 +118,7 @@ function Row({ id }: { id: string }) {
     !problem && { label: t('Đổi tên…'), onSelect: () => void ask() },
     !problem && { label: t('Nhân bản'), onSelect: () => void duplicateItems([id]) },
     { label: t('Hiện file'), onSelect: () => void revealFile(id) },
+    ...datasetMenu(node),
     '-',
     { label: t('Xóa'), danger: true, onSelect: () => void removeDataset(id) },
   ];

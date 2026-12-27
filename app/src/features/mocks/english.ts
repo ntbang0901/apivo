@@ -336,5 +336,9 @@ export const english: Dictionary = {
   'Phiên {name}': 'Session {name}',
   'Phiên chung': 'Shared session',
   'Chưa chuyển được thành code': "Couldn't convert to code",
-  'CSV, JSON': 'CSV, JSON',
+  'Lấy dữ liệu từ': 'Take the data from',
+  'một phần tử đã xóa': 'an item that was deleted',
+  'File CSV, JSON': 'CSV, JSON files',
+  'Mỗi nguồn của dataset thành một loại dữ liệu, liệt kê, thêm, sửa và xóa được. 20 dòng đầu là dữ liệu ban đầu.':
+    'Each source of the dataset becomes a resource you can list, add, edit and delete. Its first 20 rows are the initial data.',
 };

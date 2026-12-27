@@ -270,6 +270,7 @@ const MOCK: Record<string, Entry[]> = {
   pm: [
     { name: 'state', about: () => t('Dữ liệu giữ giữa các lần gọi') },
     { name: 'mock', about: () => t('So và trả theo ví dụ đã lưu') },
+    { name: 'datasets', args: "'name'", about: () => t('Hỏi một dataset bằng SQL') },
     { name: 'variables', about: () => t('Biến chỉ đọc') },
     { name: 'environment', about: () => t('Biến của môi trường mock đã chọn') },
     { name: 'collectionVariables', about: () => t('Biến của collection') },

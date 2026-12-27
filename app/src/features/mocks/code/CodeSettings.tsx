@@ -8,6 +8,17 @@ import { Switch } from '@/ui/Toggle';
 import styles from '../editor/Settings.module.css';
 import { toCode } from '../toCode';
 
+/** Nguồn gọi theo tên. Trong workspace nó được ghi bằng ID, thứ không đáng hiện ra. */
+function sourceName({ kind, ref }: NonNullable<MockDoc['from']>): string | null {
+  if (!ref) return null;
+  const node = nodeOf(ref);
+  if (node) return nameOf(node);
+  const inWorkspace = kind === 'collection' || kind === 'dataset';
+  // Không còn trong cây mà cũng không phải đường dẫn file.
+  if (inWorkspace && !/[./\\]/.test(ref)) return t('một phần tử đã xóa');
+  return ref.split('\n').join(', ');
+}
+
 export function CodeSettings({
   doc,
   change,
@@ -16,11 +27,7 @@ export function CodeSettings({
   change: (some: Partial<MockDoc>) => void;
 }) {
   const from = doc.from;
-  const source = !from
-    ? null
-    : from.kind === 'collection' && from.ref && nodeOf(from.ref)
-      ? nameOf(nodeOf(from.ref) ?? { id: from.ref, name: '' })
-      : from.ref?.split('\n').join(', ');
+  const source = from ? sourceName(from) : null;
   return (
     <>
       <h3 className={styles.title}>{t('Code')}</h3>

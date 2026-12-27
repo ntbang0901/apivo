@@ -12,7 +12,7 @@ import { Field, NumberField, TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
 import { makeMock } from './make';
 import { type Answers, CodeChoice } from './make/CodeChoice';
-import { CodeSource, type CodeStart, RowsSource } from './make/FileSources';
+import { CodeSource, type CodeStart, DataSource } from './make/FileSources';
 import styles from './NewMock.module.css';
 
 export type Source = 'collection' | 'spec' | 'data' | 'json' | 'template' | 'code';
@@ -33,7 +33,7 @@ const TEMPLATES: { value: Template; label: () => string }[] = [
 ];
 
 function NewMock({ start, close }: { start: Source | undefined; close: () => void }) {
-  const { collections, nodes } = useTree();
+  const { collections, datasets, nodes } = useTree();
   // Chưa có collection nào thì mở sẵn cách dựng dùng được ngay.
   const [source, setSource] = useState<Source>(
     start ?? (collections.length ? 'collection' : 'template'),
@@ -46,6 +46,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
   const [body, setBody] = useState('{\n  "ten": "{{$randomFullName}}"\n}');
   const [template, setTemplate] = useState<Template>('users');
   const [paths, setPaths] = useState<string[]>([]);
+  const [dataset, setDataset] = useState<string | null>(null);
   const [codeStart, setCodeStart] = useState<CodeStart>('blank');
   const [folder, setFolder] = useState('');
   const [answers, setAnswers] = useState<Answers>('examples');
@@ -58,7 +59,10 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
     if (source === 'template') {
       return template === 'cart' ? { type: 'cart' } : { type: 'template', template };
     }
-    if (source === 'data') return paths.length ? { type: 'rows', paths } : null;
+    if (source === 'data') {
+      if (dataset) return { type: 'dataset', id: dataset };
+      return paths.length ? { type: 'rows', paths } : null;
+    }
     if (source === 'code') {
       if (codeStart === 'blank') return { type: 'blank' };
       return folder.trim() ? { type: 'postman', path: folder.trim() } : null;
@@ -100,7 +104,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
         options={[
           { value: 'collection', label: t('Collection') },
           { value: 'spec', label: t('Tài liệu API') },
-          { value: 'data', label: t('CSV, JSON') },
+          { value: 'data', label: t('Dữ liệu') },
           { value: 'json', label: t('Dán JSON') },
           { value: 'template', label: t('Mẫu') },
           { value: 'code', label: t('JavaScript') },
@@ -185,7 +189,15 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
             />
           </>
         )}
-        {source === 'data' && <RowsSource paths={paths} onChange={setPaths} />}
+        {source === 'data' && (
+          <DataSource
+            datasets={datasets}
+            dataset={dataset}
+            paths={paths}
+            onDataset={setDataset}
+            onPaths={setPaths}
+          />
+        )}
         {source === 'code' && (
           <CodeSource
             start={codeStart}

@@ -6,18 +6,20 @@ import { blankCollection, blankRequest } from '@/state/blank';
 import { editDoc, useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { useSession } from '@/state/session';
+import { useTree } from '@/state/tree';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { blankConfig } from '../runner/config';
 import { mocks } from '.';
+import { CodeSettings } from './code/CodeSettings';
 import { MockEditor } from './editor/MockEditor';
 import { CallDetail } from './log/CallDetail';
 import { Filters, NO_FILTER } from './log/Filters';
 import { useCalls } from './log/useCalls';
 import { MocksView } from './MocksView';
 import { sendsOfDay } from './make';
-import { collectionEntries, urlOf } from './menu';
+import { collectionEntries, datasetEntries, urlOf } from './menu';
 import { newMock } from './NewMock';
 import { MockResponse, useFromMock } from './ResponsePart';
 import { RunMocks } from './RunOptions';
@@ -99,6 +101,79 @@ describe('thanh bên Mock', () => {
     render(<MocksView />);
     await userEvent.click(screen.getByRole('button', { name: /^Chạy/ }));
     expect(engine.paramsOf('mock.start')).toEqual([{ mock: 'gia', lan: false }]);
+  });
+});
+
+describe('mock từ dataset', () => {
+  const dataset = {
+    id: 'ds-1',
+    doc: { kind: 'dataset' as const, name: 'Cửa hàng', description: '', sources: [], views: [] },
+  };
+  const dialog = (
+    <>
+      <DialogHost />
+    </>
+  );
+
+  it('chọn dataset của workspace ở mục Dữ liệu rồi dựng', async () => {
+    const engine = fakeEngine();
+    fillWorld([collection, dataset]);
+    render(dialog);
+    act(() => void newMock('data'));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Dataset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dựng và chạy' }));
+    await waitFor(() =>
+      expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
+    );
+  });
+
+  it('chưa có dataset nào thì không hỏi lấy từ đâu', async () => {
+    fakeEngine();
+    fillWorld([collection]);
+    render(dialog);
+    act(() => void newMock('data'));
+    expect(await screen.findByRole('button', { name: 'Chọn file…' })).toBeVisible();
+    expect(screen.queryByRole('radio', { name: 'Dataset' })).toBeNull();
+  });
+
+  it('menu của dataset dựng mock bằng một lần bấm, dataset hỏng thì không mời', async () => {
+    const engine = fakeEngine();
+    fillWorld([dataset]);
+    const node = useTree.getState().nodes['ds-1'];
+    if (!node) throw new Error('thiếu dataset');
+    const [entry] = datasetEntries([node]);
+    expect(entry).toMatchObject({ label: 'Dựng mock' });
+    act(() => (entry as { onSelect: () => void }).onSelect());
+    await waitFor(() =>
+      expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
+    );
+    expect(datasetEntries([{ ...node, problem: { message: 'hỏng' } as never }])).toEqual([]);
+  });
+});
+
+describe('nguồn của mock code', () => {
+  const dataset = {
+    id: 'ds-1',
+    doc: { kind: 'dataset' as const, name: 'Cửa hàng', description: '', sources: [], views: [] },
+  };
+  const from = (ref: string) => ({
+    kind: 'dataset' as const,
+    ref,
+    mode: 'stateful' as const,
+    hash: '',
+    sync: true,
+  });
+  const doc = (ref: string): MockDoc => ({ ...mockDoc('Giả', 'kho'), from: from(ref) });
+
+  it('gọi nguồn bằng tên, không lộ ID, kể cả khi nguồn đã bị xóa', () => {
+    fakeEngine();
+    fillWorld([dataset]);
+    const { rerender } = render(<CodeSettings doc={doc('ds-1')} change={() => {}} />);
+    expect(screen.getByText(/Sinh từ Cửa hàng\./)).toBeVisible();
+    rerender(<CodeSettings doc={doc('6f1c2d3e-0000-4000-8000-1234567890ab')} change={() => {}} />);
+    expect(screen.getByText(/Sinh từ một phần tử đã xóa\./)).toBeVisible();
+    rerender(<CodeSettings doc={doc('datasets/cua-hang.yaml')} change={() => {}} />);
+    expect(screen.getByText(/Sinh từ datasets\/cua-hang\.yaml\./)).toBeVisible();
   });
 });
 

@@ -356,6 +356,48 @@ test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, wo
   await expect(page.getByText('Chưa có state')).toBeVisible();
 });
 
+test('dựng mock từ dataset, code hỏi được dataset đó', async ({ openApp, workspace, request }) => {
+  await writeFile(join(workspace.path, 'khach.csv'), 'id,ten\n1,An 🌷\n2,Bình\n');
+  await workspace.add({
+    kind: 'dataset',
+    name: 'Cửa hàng',
+    description: '',
+    sources: [{ id: 's1', name: 'khach', kind: 'file', path: 'khach.csv' }],
+    views: [],
+  });
+  const page = await openApp();
+  await page
+    .getByRole('navigation', { name: 'Các mục chính' })
+    .getByRole('button', { name: 'Dữ liệu' })
+    .click();
+  await button(page, 'Cửa hàng').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Dựng mock' }).click();
+  const url = await urlOn(page);
+  await expect.poll(() => text(request, `${url}/khach/2`)).toContain('Bình');
+  const added = await request.post(`${url}/khach`, { data: { ten: 'Chi' } });
+  expect((await added.json()).id).toBe(3);
+
+  // Tên nguồn hiện trong cài đặt của mock, không phải ID.
+  await section(page, 'Cài đặt').click();
+  await expect(page.getByText(/Sinh từ Cửa hàng\./)).toBeVisible();
+
+  await section(page, 'Code').click();
+  await retype(
+    page,
+    () =>
+      "module.exports = async (req) => {\n  const found = await pm.datasets('Cửa hàng').executeQuery('SELECT ten FROM khach WHERE id = ?', [Number(req.query.id)]);\n  return { body: (await found.toArray())[0].ten };\n};",
+  );
+  await expect.poll(() => text(request, `${url}/?id=1`)).toContain('An 🌷');
+
+  // Hộp "Mock mới" cũng chọn được dataset.
+  await openMocks(page);
+  await button(page, 'Mock mới').click();
+  await page.getByRole('radio', { name: 'Dữ liệu', exact: true }).click();
+  await page.getByRole('radio', { name: 'Dataset' }).click();
+  await button(page, 'Dựng và chạy').click();
+  await expect(button(page, /^Cửa hàng 2, đang chạy/)).toBeVisible();
+});
+
 test('dòng lệnh sinh, chạy, liệt kê, đọc nhật ký và dừng mock', async ({
   workspace,
   bridge,

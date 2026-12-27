@@ -66,3 +66,10 @@ export function collectionEntries(nodes: TreeNode[]): MenuEntry[] {
     { label: t('Dựng thêm mock'), icon: CopyPlus, onSelect: make },
   ];
 }
+
+export function datasetEntries(nodes: TreeNode[]): MenuEntry[] {
+  const [node] = nodes;
+  if (!node || node.problem) return [];
+  const make = () => void makeMock({ type: 'dataset', id: node.id });
+  return [{ label: t('Dựng mock'), icon: Server, onSelect: make }];
+}

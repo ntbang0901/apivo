@@ -1,19 +1,69 @@
 import { X } from 'lucide-react';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
-import { TextField } from '@/ui/TextField';
+import { namedOr } from '@/ui/ItemName';
+import { Select } from '@/ui/Select';
+import { Field, TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
 import styles from '../NewMock.module.css';
 
-/** File CSV, JSON làm dữ liệu cho mock. */
-export function RowsSource({
+/** Dữ liệu cho mock: file trên máy, hoặc một dataset của workspace. */
+export function DataSource({
+  datasets,
+  dataset,
   paths,
-  onChange,
+  onDataset,
+  onPaths,
 }: {
+  datasets: string[];
+  /** `null` là đang chọn file. */
+  dataset: string | null;
   paths: string[];
-  onChange: (paths: string[]) => void;
+  onDataset: (dataset: string | null) => void;
+  onPaths: (paths: string[]) => void;
 }) {
+  const nodes = useTree((state) => state.nodes);
+  const [first] = datasets;
+  return (
+    <>
+      {first && (
+        <Segmented
+          label={t('Lấy dữ liệu từ')}
+          value={dataset === null ? 'files' : 'dataset'}
+          options={[
+            { value: 'files', label: t('File CSV, JSON') },
+            { value: 'dataset', label: 'Dataset' },
+          ]}
+          onChange={(from) => onDataset(from === 'files' ? null : first)}
+        />
+      )}
+      {dataset === null ? (
+        <RowsSource paths={paths} onChange={onPaths} />
+      ) : (
+        <>
+          <Field id="mock-dataset" label="Dataset">
+            <Select
+              id="mock-dataset"
+              label="Dataset"
+              value={dataset}
+              options={datasets.map((id) => ({ value: id, label: namedOr(nodes[id]?.name) }))}
+              onChange={onDataset}
+            />
+          </Field>
+          <p className={styles.hint}>
+            {t(
+              'Mỗi nguồn của dataset thành một loại dữ liệu, liệt kê, thêm, sửa và xóa được. 20 dòng đầu là dữ liệu ban đầu.',
+            )}
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
+function RowsSource({ paths, onChange }: { paths: string[]; onChange: (paths: string[]) => void }) {
   const pick = async () => {
     const found = await platform.pickFiles({ title: t('Chọn file CSV hoặc JSON'), many: true });
     onChange([...new Set([...paths, ...found])]);
