@@ -8,6 +8,7 @@ mod guard;
 pub mod jq;
 pub mod json;
 pub mod jsonpath;
+pub mod mp4;
 pub mod msgpack;
 pub mod payload;
 pub mod shape;

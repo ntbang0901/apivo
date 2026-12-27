@@ -2492,6 +2492,8 @@ base64: boolean,
  * Chỉ giữ phần đầu.
  */
 cut: boolean, };
+export type MediaPiece = "opening" | "middle";
+
 
 export type MessageFilter = { side?: MessageSide, 
 /**
@@ -5928,7 +5930,11 @@ svg: boolean,
 /**
  * Giá trị trong chữ này có đường dẫn trong response.
  */
-hasPaths: boolean, };
+hasPaths: boolean, 
+/**
+ * Phim hoặc tiếng này chỉ là một đoạn, đứng riêng thì không phát được.
+ */
+piece: MediaPiece | null, };
 
 export type ViewOf = { 
 /**
