@@ -15,7 +15,7 @@ import styles from './BodySection.module.css';
 import { FilterBar } from './filter/FilterBar';
 import type { Shape } from './filter/shape';
 import { shapeOf } from './filter/shape';
-import type { FilterLanguage } from './filter/suggest';
+import { type FilterLanguage, guessLanguage } from './filter/suggest';
 import { parseMarkup } from './filter/xpath';
 import { firstMode, isEncoded, isJson, isText, modesFor } from './kinds';
 import { LoadFailed } from './LoadFailed';
@@ -220,10 +220,6 @@ function Shown({ id, report, response }: Props) {
     </div>
   );
 }
-
-/** JSONPath luôn bắt đầu bằng `$`. */
-const guessLanguage = (text: string): FilterLanguage =>
-  /^\s*($|\$)/.test(text) ? 'jsonpath' : 'jq';
 
 const familyOf = ({ language }: Expression) => (language === 'xpath' ? 'xpath' : 'json');
 

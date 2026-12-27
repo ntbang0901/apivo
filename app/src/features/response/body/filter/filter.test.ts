@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shapeOf } from './shape';
-import { type FilterLanguage, suggestionsFor } from './suggest';
+import { type FilterLanguage, guessLanguage, suggestionsFor } from './suggest';
 import { ExpressionError, inDefaultSpace, parseMarkup, runXPath } from './xpath';
 
 const SHAPE = {
@@ -31,6 +31,8 @@ describe('gợi ý khóa cho JSONPath', () => {
     expect(names('$.items[?@.id > 1 && @.a', 'jsonpath')).toEqual(['author']);
     expect(names('$..na', 'jsonpath')).toEqual(['name']);
     expect(names('$.total == 1', 'jsonpath')).toEqual([]);
+    expect(names('items[*].t', 'jsonpath')).toEqual(['title', 'author']);
+    expect(names('items[?@.i', 'jsonpath')).toEqual(['id', 'title']);
   });
 
   it('tên có dấu cách được viết trong ngoặc', () => {
@@ -55,6 +57,17 @@ describe('gợi ý khóa cho jq', () => {
   it('không chắc đang ở đâu thì gợi ý mọi khóa', () => {
     expect(names('to_entries | .na', 'jq')).toEqual(['name']);
   });
+});
+
+describe('đoán ngôn ngữ theo chữ đang gõ', () => {
+  it.each(['', '$', '$.items', 'items[*].title', 'tác_giả[?@.id > 1]', 'a.b[*]'])(
+    '%j là JSONPath',
+    (text) => expect(guessLanguage(text)).toBe('jsonpath'),
+  );
+  it.each(['.', '.items[]', 'keys', 'keys[0]', 'first.title', 'map(.id)', 'test("[*]")'])(
+    '%j là jq',
+    (text) => expect(guessLanguage(text)).toBe('jq'),
+  );
 });
 
 const BOOKS = `<shop xmlns:x="urn:x"><book id="1"><title>Số đỏ</title></book><book id="2" x:lang="vi"><title>Tắt &amp; đèn</title></book><x:note>ghi</x:note></shop>`;

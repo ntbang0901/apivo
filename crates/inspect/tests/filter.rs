@@ -59,7 +59,16 @@ fn a_wrong_path_says_where() {
     let fails = |text: &str| jsonpath::filter(BOOKS, text, LIMIT).unwrap_err();
     assert_eq!(fails("$.items[").at, Some(8));
     assert_eq!(fails("$.items[?@.a = 1]").at, Some(13));
-    assert!(fails("items").at.is_some());
+    assert_eq!(fails("items[").at, Some(6));
+    assert_eq!(fails("@.items").at, Some(0));
+}
+
+#[test]
+fn the_dollar_sign_can_be_left_out() {
+    assert_eq!(path("items[1].title"), ("\"Tắt đèn\"".into(), 1));
+    assert_eq!(path("items[?@.price > 10].id").1, 2);
+    assert_eq!(path(".total"), ("3".into(), 1));
+    assert_eq!(path("['tác giả'].tên"), ("\"Tô Hoài\"".into(), 1));
 }
 
 #[test]

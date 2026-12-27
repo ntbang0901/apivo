@@ -102,6 +102,7 @@ export function FilterBar(props: Props) {
     return () => clearTimeout(timer);
   }, [isLive, draft, language]);
   const clear = () => {
+    close();
     isTyped.current = false;
     onDraft('');
     onClear();

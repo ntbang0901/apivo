@@ -1,18 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import type { Expression } from '../state';
 import { FilterBar } from './FilterBar';
+import type { Shape } from './shape';
 import type { FilterLanguage } from './suggest';
 
 const applied = vi.fn();
 const closed = vi.fn();
 
-function Bar({ isLive = true }: { isLive?: boolean }) {
+const NO_KEYS: Shape = {};
+const BOOKS: Shape = { '': ['items', 'total'] };
+
+function Bar({ isLive = true, shape = NO_KEYS }: { isLive?: boolean; shape?: Shape }) {
   const [draft, setDraft] = useState('');
   const [filter, setFilter] = useState<Expression | null>(null);
   const [language, setLanguage] = useState<FilterLanguage>('jsonpath');
+  const loadShape = useCallback(async () => shape, [shape]);
   return (
     <FilterBar
       isMarkup={false}
@@ -24,7 +29,7 @@ function Bar({ isLive = true }: { isLive?: boolean }) {
       problem={filter?.text.endsWith('[') ? { message: 'thiếu dấu ]', at: null } : null}
       isLoading={false}
       recent={[]}
-      loadShape={async () => ({})}
+      loadShape={loadShape}
       input={{ current: null }}
       onDraft={setDraft}
       onLanguage={setLanguage}
@@ -64,6 +69,18 @@ test('Esc lần đầu bỏ lọc, lần nữa mới đóng ô', async () => {
   expect(input).toHaveValue('');
   expect(screen.queryByText('2 kết quả')).toBeNull();
   expect(closed).not.toHaveBeenCalled();
+  await user.keyboard('{Escape}');
+  expect(closed).toHaveBeenCalledOnce();
+});
+
+test('bỏ lọc bằng Esc thì không mở lại gợi ý, nên Esc lần nữa là đóng ô', async () => {
+  closed.mockClear();
+  const user = userEvent.setup();
+  render(<Bar shape={BOOKS} />);
+  const input = screen.getByRole('combobox', { name: 'Biểu thức lọc' });
+  await user.type(input, '$.xyz{Escape}');
+  expect(input).toHaveValue('');
+  expect(screen.queryByRole('listbox')).toBeNull();
   await user.keyboard('{Escape}');
   expect(closed).toHaveBeenCalledOnce();
 });
