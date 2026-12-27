@@ -1,0 +1,53 @@
+.positioner {
+  z-index: var(--z-popup);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(300px, calc(100 * var(--vw) - 24px));
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 8px;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.about {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 8px;
+}
+
+.count {
+  flex: 1;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+:global([data-tour-lit]) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

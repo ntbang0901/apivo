@@ -1,9 +1,10 @@
-import { Info } from 'lucide-react';
+import { Info, Map as TourMap } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { english } from './english';
 import { IntroHost } from './IntroHost';
 import { replayIntro } from './state';
+import { startTour } from './tour/state';
 
 export const intro: Feature = {
   id: 'intro',
@@ -17,6 +18,14 @@ export const intro: Feature = {
       anywhere: true,
       menu: ['help', 90],
       run: replayIntro,
+    },
+    {
+      id: 'intro.tour',
+      title: () => t('Dạo một vòng quanh app'),
+      icon: TourMap,
+      anywhere: true,
+      menu: ['help', 91],
+      run: () => startTour(),
     },
   ],
 };

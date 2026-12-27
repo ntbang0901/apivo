@@ -20,7 +20,9 @@ test.describe('máy mới', () => {
     await page.getByRole('radio', { name: 'English' }).click();
     await expect(intro(page, /^Welcome to/)).toBeVisible();
     await page.getByRole('radio', { name: 'Dark' }).click();
-    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+      .toBe('dark');
     await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
     await page.getByRole('button', { name: 'Tiếp' }).focus();
     await page.keyboard.press('Enter');

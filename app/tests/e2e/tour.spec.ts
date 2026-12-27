@@ -1,0 +1,100 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './app';
+
+const card = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
+const next = (page: Page) => page.getByRole('button', { name: /^(Tiếp|Xong)$/ });
+const lit = (page: Page) => page.locator('[data-tour-lit]');
+const tree = (page: Page) => page.getByRole('region', { name: 'Collections' });
+
+async function fromPalette(page: Page) {
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('Dạo một vòng');
+  await page.keyboard.press('Enter');
+}
+
+test('chỉ lần lượt năm chỗ thật, mở chỗ đang cất và đi được bằng bàn phím', async ({
+  openApp,
+  page,
+}) => {
+  await openApp();
+  await page.getByRole('button', { name: 'Thanh bên' }).click();
+  await expect(tree(page)).toBeHidden();
+
+  await fromPalette(page);
+  await expect(card(page, 'Thanh bên')).toBeVisible();
+  await expect(tree(page)).toBeVisible();
+  for (const name of ['Địa chỉ và nút Gửi', 'Môi trường', 'Response', 'Bảng lệnh']) {
+    await expect(next(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(card(page, name)).toBeVisible();
+    await expect(lit(page)).toHaveCount(1);
+    await expect(lit(page)).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Lùi' }).click();
+  await expect(card(page, 'Response')).toBeVisible();
+  await next(page).click();
+  await next(page).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(lit(page)).toHaveCount(0);
+});
+
+test('chuyển tab hay đổi cỡ cửa sổ thì vẫn chỉ đúng chỗ, đóng thứ đang chỉ thì kết thúc', async ({
+  openApp,
+  page,
+}) => {
+  await openApp();
+  await page.keyboard.press('Meta+t');
+  await fromPalette(page);
+  await next(page).click();
+  const address = card(page, 'Địa chỉ và nút Gửi');
+  await expect(address).toBeVisible();
+
+  await page.keyboard.press('Meta+t');
+  await expect(address).toBeVisible();
+  await expect(lit(page)).toBeVisible();
+  await expect(lit(page).getByRole('combobox', { name: 'Địa chỉ' })).toBeVisible();
+
+  await page.setViewportSize({ width: 880, height: 600 });
+  await expect(address).toBeInViewport();
+  await expect(lit(page)).toBeInViewport();
+
+  await page.keyboard.press('Meta+w');
+  await page.keyboard.press('Meta+w');
+  await expect(address).toHaveCount(0);
+  await expect(lit(page)).toHaveCount(0);
+});
+
+test('cửa sổ hẹp mở thanh bên đè lên để chỉ, Esc là thôi dạo', async ({ openApp, page }) => {
+  await page.setViewportSize({ width: 880, height: 560 });
+  await openApp();
+  await fromPalette(page);
+  await expect(card(page, 'Thanh bên')).toBeVisible();
+  await expect(lit(page)).toBeInViewport();
+  await next(page).click();
+  await expect(card(page, 'Địa chỉ và nút Gửi')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test.describe('người mới', () => {
+  test.use({ firstRun: true });
+
+  test('được mời dạo một lần sau response đầu tiên', async ({ bridge, page }) => {
+    await page.goto(bridge.url);
+    await page.getByRole('button', { name: 'Bỏ qua' }).click();
+    await page.getByRole('textbox', { name: 'Dán địa chỉ hoặc lệnh curl' }).press('Enter');
+    const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+    const sample = await bridge.call('intro.sample');
+    await address.fill(`${sample.url}/xin-chao`);
+    await expect(page.getByRole('button', { name: 'Dạo một vòng' })).toHaveCount(0);
+    await page.keyboard.press('Meta+Enter');
+    await page.getByRole('button', { name: 'Dạo một vòng' }).click();
+    await expect(card(page, 'Thanh bên')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+    await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Dạo một vòng' })).toHaveCount(0);
+  });
+});
