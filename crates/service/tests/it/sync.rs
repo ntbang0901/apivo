@@ -5,7 +5,11 @@ use std::{fs, time::Duration};
 use s1post_server::testing::{Person, TestServer, WORKSPACE};
 use serde_json::{Value, json};
 
-use crate::support::{Bench, heard, request};
+use crate::support::{
+    Bench,
+    cutting_proxy::{CuttingProxy, Way},
+    heard, request,
+};
 
 fn link(server: &TestServer) -> String {
     format!(
@@ -338,6 +342,73 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
     assert!(shown[0]["other"].as_str().unwrap().contains("an-khoa-thu"));
 }
 
+/// Mạng đứt giữa chừng, kể cả sau khi server đã ghi mà câu trả lời chưa về: gửi lại không được ghi
+/// thêm lần nữa.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_connection_cut_at_any_point_never_sends_a_change_twice() {
+    let server = TestServer::start().await;
+    let proxy = CuttingProxy::start(server.address).await;
+    let an = Bench::new().await;
+    let peeked = an
+        .call("remote.peek", json!({ "text": link(&server) }))
+        .await;
+    let id = an
+        .call(
+            "remote.signIn",
+            json!({ "address": format!("https://{}", proxy.address), "pin": peeked["pin"],
+                    "login": server.owner.login, "password": server.owner.password, "stay": true }),
+        )
+        .await["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let (shop, ..) = shop(&an).await;
+    an.call("sync.connect", json!({ "server": id })).await;
+    an.call("sync.setMode", json!({ "mode": "manual" })).await;
+
+    let mut added = vec![];
+    let cuts = [
+        (Way::Down, 0),
+        (Way::Down, 2000),
+        (Way::Down, 2600),
+        (Way::Down, 3200),
+        (Way::Down, 4000),
+        (Way::Up, 0),
+        (Way::Up, 500),
+        (Way::Up, 1500),
+        (Way::Up, 2500),
+        (Way::Up, 3500),
+    ];
+    for (round, (way, bytes)) in cuts.into_iter().enumerate() {
+        let name = format!("Lượt {round}");
+        added.push(an.add(Some(&shop), request(&name, "https://a.test")).await);
+        proxy.cut_after(way, bytes);
+        sync_fails(&an).await;
+        proxy.heal();
+        let state = sync(&an).await;
+        assert_eq!(
+            (&state["pending"], &state["phase"], &state["questions"]),
+            (&json!(0), &json!("idle"), &json!(0)),
+            "{state}"
+        );
+    }
+    assert!(
+        proxy.cuts() >= cuts.len() / 2,
+        "chỉ cắt được {}",
+        proxy.cuts()
+    );
+
+    let db = rusqlite::Connection::open(server.data().join("server.db")).unwrap();
+    let versions = |id: &str| -> i64 {
+        let query = "SELECT count(*) FROM item_version WHERE item = ?1";
+        db.query_row(query, [id], |row| row.get(0)).unwrap()
+    };
+    for id in &added {
+        assert_eq!(versions(id), 1, "{id} được ghi hơn một lần");
+    }
+    assert_eq!(versions(&shop), 1);
+}
+
 /// Mọi chữ trong thư mục tải về của máy thứ hai.
 fn downloaded(bench: &Bench) -> String {
     let mut text = String::new();
@@ -461,6 +532,7 @@ async fn changes_go_out_and_come_in_without_a_click() {
 async fn signing_out_keeps_everything_and_nothing_secret_is_written() {
     let server = TestServer::start().await;
     let an = Bench::new().await;
+    let mut events = an.app.events();
     let id = sign_in(&an, &server, &server.owner).await;
     let env = an
         .add(None, json!({ "kind": "environment", "name": "Thật", "variables": [{ "name": "token", "secret": true }] }))
@@ -492,6 +564,24 @@ async fn signing_out_keeps_everything_and_nothing_secret_is_written() {
         assert!(!contains(&db, secret), "s1post.db");
         assert!(!diary.contains(secret), "nhật ký");
         assert!(!contains(&server_db, secret), "server.db");
+    }
+    // Sự kiện đi tới mọi cửa sổ, câu lỗi hiện lên màn hình.
+    let error = an
+        .fails("sync.connect", json!({ "server": id }))
+        .await
+        .message;
+    let mut told = error;
+    let quiet = Duration::from_millis(300);
+    while let Ok(Some(event)) = tokio::time::timeout(quiet, events.next()).await {
+        told.push_str(&serde_json::to_string(&event).unwrap());
+    }
+    assert!(told.contains("syncChanged"), "không nghe được sự kiện nào");
+    for secret in [
+        server.owner.password.as_str(),
+        "go-tay-bi-mat-77",
+        token.as_str(),
+    ] {
+        assert!(!told.contains(secret), "sự kiện hoặc câu lỗi");
     }
 }
 

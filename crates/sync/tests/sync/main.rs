@@ -2,6 +2,7 @@
 //!
 //! `S1POST_SIM=100000` để chạy dài. `S1POST_SIM_ONE=back:1803` chạy lại một chuỗi.
 
+mod big;
 mod files;
 mod hand;
 mod mem;
