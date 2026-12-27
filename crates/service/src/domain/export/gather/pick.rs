@@ -20,7 +20,7 @@ pub(super) struct Picked {
     pub export: Export,
     pub title: Title,
     pub paths: HashMap<String, String>,
-    /// Thứ được chọn mà không vào được file: file hỏng, mock, dataset và mẫu header.
+    /// Thứ được chọn mà không vào được file: file hỏng, mock, dataset, monitor và mẫu header.
     pub left_out: Vec<Omission>,
 }
 
@@ -133,7 +133,7 @@ impl Picked {
                 },
             });
         }
-        // TODO: bỏ khi định dạng của s1post chứa được mock và dataset.
+        // TODO: bỏ khi định dạng của s1post chứa được mock, dataset và monitor.
         let homeless = files.mocks().iter().chain(files.datasets());
         for id in homeless.filter(|_| is_everything) {
             let entry = files.get(id)?;
@@ -142,6 +142,15 @@ impl Picked {
                 item: id.clone(),
                 note: OmissionNote::ItemNotWritten {
                     kind: entry.kind.title().to_owned(),
+                },
+            });
+        }
+        for entry in files.monitors().iter().filter(|_| is_everything) {
+            paths.insert(entry.id.clone(), entry.doc.name.clone());
+            left_out.push(Omission {
+                item: entry.id.clone(),
+                note: OmissionNote::ItemNotWritten {
+                    kind: "monitor".to_owned(),
                 },
             });
         }

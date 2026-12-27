@@ -8,6 +8,7 @@ mod group;
 mod grpc;
 mod link;
 mod mock;
+mod monitor;
 mod preset;
 mod request;
 mod run;
@@ -31,6 +32,7 @@ pub use group::{CollectionDoc, FolderDoc};
 pub use grpc::{GroupGrpc, GrpcDefinition, GrpcDoc, GrpcMessage, GrpcOptions};
 pub use link::{LinkDoc, LinkPart};
 pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario};
+pub use monitor::{AlertDoc, Missed, MonitorDoc, Schedule};
 pub use preset::HeaderPreset;
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
 pub use run::{

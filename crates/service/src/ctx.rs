@@ -3,13 +3,19 @@ use std::sync::Arc;
 use s1post_local::{ChangeKind, Db};
 use s1post_store::{StoreError, Workspace};
 
-use crate::{ApiError, App, AppEvent, ErrorCode, domain::workspace, space::Space};
+use crate::{
+    ApiError, App, AppEvent, AppSettings, ErrorCode,
+    domain::{monitor::OfMonitor, workspace},
+    space::Space,
+};
 
 /// Ai đang gọi: app, và workspace mà cửa sổ gọi đang mở.
 #[derive(Clone)]
 pub(crate) struct Ctx {
     pub app: App,
     pub(crate) space: Option<Arc<Space>>,
+    /// Đang chạy cho một monitor.
+    pub(crate) monitor: Option<Arc<OfMonitor>>,
 }
 
 impl Ctx {
@@ -17,6 +23,14 @@ impl Ctx {
         self.space
             .as_ref()
             .ok_or_else(|| ApiError::new(ErrorCode::NoWorkspace, "chưa mở workspace nào"))
+    }
+
+    /// Cài đặt áp cho việc đang làm: monitor có cách gửi riêng.
+    pub fn settings(&self) -> Arc<AppSettings> {
+        match &self.monitor {
+            Some(of) => of.settings.clone(),
+            None => self.app.settings(),
+        }
     }
 
     pub fn db(&self) -> &Db {

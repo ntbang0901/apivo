@@ -333,6 +333,7 @@ async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Event
         let ctx = Ctx {
             space: app.space(&workspace),
             app: app.clone(),
+            monitor: None,
         };
         match plan::build(&ctx, &mock).await {
             Ok((plan, redactor)) => {

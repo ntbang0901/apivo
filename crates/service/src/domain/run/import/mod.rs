@@ -135,6 +135,7 @@ fn save(ctx: &Ctx, whole: Whole, hider: &Hider) -> Result<RunEntry, ApiError> {
         config: serde_json::to_value(setup)?,
         items: serde_json::to_value(items)?,
         counts: serde_json::to_value(counts)?,
+        ..NewRun::default()
     };
     let db = ctx.db();
     let run = db.start_run(space, &new)?;

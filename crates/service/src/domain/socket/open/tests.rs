@@ -40,6 +40,7 @@ impl Bench {
         let info = app.call(None, "workspace.create", params).await.unwrap();
         let workspace = info["id"].as_str().unwrap().to_owned();
         let ctx = Ctx {
+            monitor: None,
             space: app.space(&workspace),
             app,
         };

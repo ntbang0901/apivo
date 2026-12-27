@@ -9,6 +9,7 @@ use crate::domain::{
     console::ConsoleEntry,
     dataset::DatasetTrouble,
     login::LoginView,
+    monitor::MonitorPoint,
     run::result::{RunCounts, RunEntry, RunRow},
     socket::{SocketClosed, SocketHeartbeat, SocketRetry, SocketState},
     workspace::CloneStage,
@@ -31,6 +32,13 @@ pub enum AppEvent {
         moved: bool,
     },
     TrashChanged,
+    /// Monitor của workspace được thêm, sửa, xóa, bật, tắt, hoặc tiến trình khác vừa chạy chúng.
+    MonitorsChanged,
+    /// Một monitor vừa xong một lượt.
+    MonitorRan {
+        monitor: String,
+        point: MonitorPoint,
+    },
     /// Nháp được ghi hoặc bỏ. Mọi cửa sổ cùng mở một workspace dùng chung nháp.
     DraftChanged {
         id: String,
