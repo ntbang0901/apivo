@@ -1,0 +1,65 @@
+import { execFile } from 'node:child_process';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { expect, type TestWorkspace, test } from './app';
+import { type Bridge, commandLine } from './bridge';
+
+/** Chạy `s1post` trong workspace app đang mở, cùng kho dữ liệu với app. */
+function s1post({ folder }: Bridge, { path }: TestWorkspace, args: string[], stdin = '') {
+  // Server giả chạy cùng tiến trình với test, nên không được chờ dòng lệnh theo kiểu chặn.
+  return new Promise<{ code: unknown; out: string; err: string }>((done) => {
+    const child = execFile(
+      commandLine,
+      args,
+      {
+        cwd: path,
+        env: { ...process.env, HOME: join(folder, 'nha'), S1POST_DATA: join(folder, 'data') },
+      },
+      (error, out, err) => done({ code: error?.code ?? 0, out, err }),
+    );
+    child.stdin?.end(stdin);
+  });
+}
+
+test('thứ tạo và sửa bằng dòng lệnh hiện ngay trong app, bí mật dùng chung một kho', async ({
+  openApp,
+  bridge,
+  workspace,
+  server,
+}) => {
+  const page = await openApp();
+  const run = async (args: string[], stdin?: string) => {
+    const ran = await s1post(bridge, workspace, args, stdin);
+    expect(ran.code, ran.err).toBe(0);
+    return ran;
+  };
+  await run(['collection', 'create', 'Kho sách', '--bearer', '{{token}}']);
+  await run(['request', 'create', 'Kho sách', 'Danh sách 📚', '--url', `${server.url}/books`]);
+  await run(['env', 'create', 'Máy chủ thử', 'trang=1']);
+  await run(['env', 'set', 'Máy chủ thử', 'token', '--secret'], 'khoa-tu-terminal-91');
+
+  await page.getByRole('treeitem', { name: /Kho sách/ }).click();
+  await page.getByRole('treeitem', { name: /Danh sách/ }).dblclick();
+  await page.getByRole('button', { name: /^Môi trường:/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Máy chủ thử', exact: true }).click();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(page.getByText('200 OK')).toBeVisible();
+  expect(server.received.at(-1)?.headers.authorization).toBe('Bearer khoa-tu-terminal-91');
+
+  // Request đang mở đổi theo file.
+  await run(['request', 'update', 'Danh sách 📚', '--url', `${server.url}/books?tu=dong-lenh`]);
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toContainText('tu=dong-lenh');
+
+  // Gửi từ terminal lấy đúng môi trường đang chọn trong app.
+  await expect.poll(async () => (await run(['send', 'Danh sách 📚'])).err).toContain('Máy chủ thử');
+  expect(server.received.at(-1)?.path).toBe('/books?tu=dong-lenh');
+  expect(server.received.at(-1)?.headers.authorization).toBe('Bearer khoa-tu-terminal-91');
+
+  const files = (await readdir(workspace.path, { recursive: true })).filter((name) =>
+    name.endsWith('.yaml'),
+  );
+  const texts = await Promise.all(
+    files.map((name) => readFile(join(workspace.path, name), 'utf8')),
+  );
+  expect(texts.join('\n')).not.toContain('khoa-tu-terminal-91');
+});
