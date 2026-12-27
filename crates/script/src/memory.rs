@@ -297,6 +297,7 @@ unsafe impl Allocator for LimitedAllocator {
     }
 }
 
+#[cfg(unix)]
 mod system {
     use std::ptr;
 
@@ -324,6 +325,28 @@ mod system {
     pub(super) unsafe fn give_back(at: *mut u8, size: usize) {
         // SAFETY: xem điều kiện của hàm. Chỉ hỏng khi tham số sai, nên không có gì để xử lý.
         unsafe { libc::munmap(at.cast(), size) };
+    }
+}
+
+/// The Windows heap already hands blocks this large straight to the system and returns them on free.
+#[cfg(not(unix))]
+mod system {
+    use std::alloc::{self, Layout};
+
+    /// Zeroed memory, null when there is none left.
+    pub(super) fn take(size: usize) -> *mut u8 {
+        match Layout::from_size_align(size, super::HEADER) {
+            // SAFETY: only blocks of `LARGE` bytes or more come here, so the size is never 0.
+            Ok(layout) => unsafe { alloc::alloc_zeroed(layout) },
+            Err(_) => std::ptr::null_mut(),
+        }
+    }
+
+    /// # Safety
+    /// `at` and `size` belong to a block from `take` that is not freed yet and no longer used.
+    pub(super) unsafe fn give_back(at: *mut u8, size: usize) {
+        // SAFETY: the same layout as in `take`.
+        unsafe { alloc::dealloc(at, Layout::from_size_align_unchecked(size, super::HEADER)) };
     }
 }
 
