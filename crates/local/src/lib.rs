@@ -25,7 +25,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionBehavior};
 
 pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
 pub use env_files::EnvFile;
@@ -126,17 +126,22 @@ impl Db {
         // Lịch sử và cookie đã xóa có thể chứa token, nên không được nằm lại trong file.
         connection.pragma_update(None, "secure_delete", true)?;
         connection.busy_timeout(Duration::from_secs(5))?;
-        let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        let missing = MIGRATIONS.get(version as usize..).ok_or(DbError::Newer)?;
-        let change = connection.transaction()?;
-        for step in missing {
-            change.execute_batch(step)?;
+        // App và nhiều lệnh có thể cùng ghi. Giao dịch đọc trước rồi mới ghi thì bị báo bận ngay, còn
+        // giành quyền ghi từ đầu thì được đợi tới lượt.
+        connection.set_transaction_behavior(TransactionBehavior::Immediate);
+        if !missing(&connection)?.is_empty() {
+            let change = connection.transaction()?;
+            // Trong lúc đợi, chương trình khác có thể đã nâng cấp xong.
+            let missing = missing(&change)?;
+            for step in missing {
+                change.execute_batch(step)?;
+            }
+            if !missing.is_empty() {
+                history::fold_old_rows(&change)?;
+            }
+            change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
+            change.commit()?;
         }
-        if !missing.is_empty() {
-            history::fold_old_rows(&change)?;
-        }
-        change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
-        change.commit()?;
         Ok(Self {
             connection: Mutex::new(connection),
             key_source,
@@ -166,6 +171,12 @@ impl Db {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// Các bước nâng cấp mà file này chưa có.
+fn missing(connection: &Connection) -> Result<&'static [&'static str], DbError> {
+    let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    MIGRATIONS.get(version as usize..).ok_or(DbError::Newer)
 }
 
 /// Mili giây từ 1970, đơn vị thời gian của mọi bảng.

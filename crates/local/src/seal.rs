@@ -2,9 +2,11 @@
 
 use std::{
     fmt,
-    fs::{File, OpenOptions},
-    io::{self, Read, Write},
+    fs::{self, OpenOptions},
+    io::{self, Write},
     path::PathBuf,
+    thread::sleep,
+    time::Duration,
 };
 
 use openssl::{
@@ -105,26 +107,38 @@ impl Key {
 /// Khóa nằm trong một file chỉ chủ máy đọc được. Dùng khi không có nơi cất khóa của hệ điều hành.
 pub struct FileKey(pub PathBuf);
 
+/// Số lần đọc lại khi chương trình khác đang tạo khóa, mỗi lần cách nhau `WAIT`.
+const TRIES: usize = 50;
+const WAIT: Duration = Duration::from_millis(20);
+
 impl KeySource for FileKey {
     fn key(&self) -> Result<Key, KeyError> {
-        match File::open(&self.0) {
-            Ok(mut file) => {
-                let mut bytes = vec![];
-                file.read_to_end(&mut bytes)?;
-                Key::from_bytes(&bytes)
+        for _ in 0..TRIES {
+            match fs::read(&self.0) {
+                Ok(bytes) if !bytes.is_empty() => return Key::from_bytes(&bytes),
+                // Có file mà chưa có khóa: ai đó vừa tạo nó và sắp ghi vào.
+                Ok(_) => sleep(WAIT),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => match self.create() {
+                    Err(KeyError::Io(error)) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                    created => return created,
+                },
+                Err(error) => return Err(error.into()),
             }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                let key = Key::random()?;
-                let mut options = OpenOptions::new();
-                options.write(true).create_new(true);
-                #[cfg(unix)]
-                std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-                let mut file = options.open(&self.0)?;
-                file.write_all(key.bytes())?;
-                file.sync_all()?;
-                Ok(key)
-            }
-            Err(error) => Err(error.into()),
         }
+        Err(KeyError::Damaged)
+    }
+}
+
+impl FileKey {
+    fn create(&self) -> Result<Key, KeyError> {
+        let key = Key::random()?;
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let mut file = options.open(&self.0)?;
+        file.write_all(key.bytes())?;
+        file.sync_all()?;
+        Ok(key)
     }
 }
