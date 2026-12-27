@@ -353,7 +353,7 @@ async fn an_export_holds_every_line_and_not_just_one_page() {
     let team = server.team.clone();
     server
         .write(move |tx| {
-            for n in 0..250 {
+            for n in 0..12_000 {
                 tx.db.execute(
                     "INSERT INTO audit (at, team, act, place, allowed, detail)
                      VALUES (?1, ?2, 'thu', '', 1, 'null')",
@@ -370,7 +370,11 @@ async fn an_export_holds_every_line_and_not_just_one_page() {
         .send("GET", "/api/v1/audit?act=thu&format=csv", vec![])
         .await;
     let csv = String::from_utf8(reply.body).unwrap();
-    assert_eq!(csv.lines().count(), 251);
+    assert_eq!(csv.lines().count(), 12_001);
+    let few = an
+        .send("GET", "/api/v1/audit?act=thu&format=csv&limit=5", vec![])
+        .await;
+    assert_eq!(String::from_utf8(few.body).unwrap().lines().count(), 6);
 }
 
 #[tokio::test]

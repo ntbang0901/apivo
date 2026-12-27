@@ -3,7 +3,7 @@
 use schemars::{Schema, generate::SchemaSettings};
 use serde_json::{Map, Value, json};
 
-use super::{Door, Endpoint};
+use super::{Door, Endpoint, Target};
 
 pub fn document(endpoints: &[Endpoint]) -> Value {
     let mut generator = SchemaSettings::openapi3().into_generator();
@@ -24,6 +24,10 @@ pub fn document(endpoints: &[Endpoint]) -> Value {
                 one["requestBody"] = json!({ "content": content(&takes) });
             }
         }
+        if let Some(query) = endpoint.query {
+            parameters.extend(query_parameters(&query(&mut generator)));
+        }
+        parameters.extend(asked_place(endpoint));
         if !parameters.is_empty() {
             one["parameters"] = parameters.into();
         }
@@ -56,6 +60,17 @@ fn path_parameters(path: &str) -> Vec<Value> {
             json!({ "name": name, "in": "path", "required": true, "schema": { "type": "string" } })
         })
         .collect()
+}
+
+/// Chỗ hỏi quyền mà đường đọc từ query, xem [`Target`].
+fn asked_place(endpoint: &Endpoint) -> Option<Value> {
+    let (name, required) = match endpoint.door {
+        Door::Key(_, Target::Team) => ("team", false),
+        Door::Key(_, Target::Item) if !endpoint.path.contains("{id}") => ("item", true),
+        _ => return None,
+    };
+    let schema = json!({ "type": "string" });
+    Some(json!({ "name": name, "in": "query", "required": required, "schema": schema }))
 }
 
 fn query_parameters(takes: &Schema) -> Vec<Value> {

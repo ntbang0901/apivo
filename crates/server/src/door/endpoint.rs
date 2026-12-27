@@ -47,10 +47,18 @@ pub struct Endpoint {
     pub says: &'static str,
     /// Trống ở đường nhận hay trả nội dung thô.
     pub shape: Option<Shape>,
+    /// Query của đường thô, chỉ để mô tả trong OpenAPI.
+    pub(super) query: Option<fn(&mut SchemaGenerator) -> Schema>,
     pub(super) run: Run,
 }
 
 impl Endpoint {
+    /// Kể cho OpenAPI biết đường thô này đọc gì từ query.
+    pub fn reading_query<P: JsonSchema>(mut self) -> Self {
+        self.query = Some(P::json_schema);
+        self
+    }
+
     pub fn open<P, R, F, W>(
         method: Method,
         path: &'static str,
@@ -77,6 +85,7 @@ impl Endpoint {
             door: Door::Open(why),
             says,
             shape: Some(Shape::of::<P, R>()),
+            query: None,
             run,
         }
     }
@@ -107,6 +116,7 @@ impl Endpoint {
             door: Door::Session,
             says,
             shape: Some(Shape::of::<P, R>()),
+            query: None,
             run,
         }
     }
@@ -140,6 +150,7 @@ impl Endpoint {
             door: Door::Key(N::ACT, target),
             says,
             shape: Some(Shape::of::<P, R>()),
+            query: None,
             run,
         }
     }
@@ -170,6 +181,7 @@ impl Endpoint {
             door: Door::Key(N::ACT, target),
             says,
             shape: None,
+            query: None,
             run,
         }
     }
@@ -192,6 +204,7 @@ impl Endpoint {
             door: Door::Open(why),
             says,
             shape: None,
+            query: None,
             run,
         }
     }

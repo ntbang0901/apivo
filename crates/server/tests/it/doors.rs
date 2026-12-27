@@ -266,6 +266,15 @@ async fn health_hello_and_the_description_of_every_way_in() {
         names.contains(&"ws") && names.contains(&"after"),
         "{names:?}"
     );
+    // Cả thứ đường thô đọc từ query, và chỗ hỏi quyền nằm ngoài đường dẫn.
+    for (path, method, name) in [
+        ("/api/v1/audit", "get", "format"),
+        ("/api/v1/audit", "get", "team"),
+        ("/api/v1/workspaces/{ws}/blobs/{sha256}", "put", "item"),
+    ] {
+        let told = api["paths"][path][method]["parameters"].as_array().unwrap();
+        assert!(told.iter().any(|one| one["name"] == name), "{path} {name}");
+    }
 }
 
 #[tokio::test]
