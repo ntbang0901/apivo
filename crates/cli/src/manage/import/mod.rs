@@ -126,6 +126,15 @@ async fn read(args: &ImportArgs, space: &Space) -> Result<Plan> {
     choose::read_as(plan, args.format.as_deref(), &args.option)
 }
 
+/// Đọc thử một nguồn, để không dựng gì khi rồi cũng không nhập được.
+pub async fn check(source: &str) -> Result<()> {
+    let plan = read_loose(&[source.to_owned()], None).await?;
+    match plan.rows.iter().any(|row| row.outcome.is_ok()) {
+        true => Ok(()),
+        false => Err(nothing(&plan).into()),
+    }
+}
+
 /// Đọc các nguồn khi chưa có workspace nào để ghép vào.
 pub async fn read_loose(sources: &[String], format: Option<&str>) -> Result<Plan> {
     let config = ClientConfig::default();

@@ -58,17 +58,38 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
         None if args.dir.is_some() || is_bare(&project) => project.clone(),
         None => project.join(HOME_IN_REPO),
     };
+    let mut unread = vec![];
     let spec = match (&existing, args.no_spec, &args.spec) {
         (_, true, _) => None,
         (_, _, Some(file)) => Some(path::absolute(file)?),
         // Workspace đã có thì không tự nhập thêm, kẻo chạy lại là thêm một bản.
         (Some(_), ..) => None,
-        (None, ..) => only_spec(&project)?,
+        (None, ..) => only_spec(&project, &mut unread)?,
     };
     if let Some(spec) = &spec
         && !spec.is_file()
     {
         return Err(Fail::not_found(format!("không có file {}", spec.display())).into());
+    }
+    if let Some(spec) = &spec
+        && existing.is_none()
+    {
+        import::check(&spec.display().to_string())
+            .await
+            .context("không đọc được đặc tả nên chưa tạo gì")?;
+    }
+    if !unread.is_empty() {
+        let names: Vec<_> = unread
+            .iter()
+            .map(|path| {
+                let path = path.strip_prefix(&project).unwrap_or(path);
+                path.display().to_string()
+            })
+            .collect();
+        out.note(&format!(
+            "Thấy đặc tả AsyncAPI ({}) nhưng s1post chưa đọc được định dạng này nên không nhập",
+            names.join(", ")
+        ));
     }
     let name = match &args.name {
         Some(name) => find::normal(name),
@@ -192,11 +213,16 @@ fn is_bare(dir: &Path) -> bool {
         .map_or(true, |entries| !entries.flatten().any(visible))
 }
 
-/// File đặc tả duy nhất trong dự án. Thấy nhiều thì người dùng phải chọn.
-fn only_spec(project: &Path) -> Result<Option<PathBuf>> {
+/// File đặc tả duy nhất trong dự án. Thấy nhiều thì người dùng phải chọn. `unread` nhận những đặc tả
+/// thấy được mà chưa nhập được.
+fn only_spec(project: &Path, unread: &mut Vec<PathBuf>) -> Result<Option<PathBuf>> {
     let mut found = vec![];
     specs(project, 0, &mut found);
     found.sort();
+    let (events, mut found): (Vec<_>, Vec<_>) = found
+        .into_iter()
+        .partition(|path| declares(path, &["asyncapi"]));
+    unread.extend(events);
     match found.len() {
         0 => Ok(None),
         1 => Ok(found.pop()),
@@ -248,10 +274,17 @@ fn specs(dir: &Path, depth: usize, found: &mut Vec<PathBuf>) {
 
 fn is_spec(path: &Path) -> bool {
     let extension = path.extension().and_then(|end| end.to_str());
+    let extension = extension.unwrap_or_default();
+    ["raml", "wsdl"]
+        .iter()
+        .any(|one| extension.eq_ignore_ascii_case(one))
+        || declares(path, &["openapi", "swagger", "asyncapi"])
+}
+
+/// File YAML hay JSON có khai một trong các khóa này ở cấp ngoài cùng.
+fn declares(path: &Path, words: &[&str]) -> bool {
+    let extension = path.extension().and_then(|end| end.to_str());
     let extension = extension.unwrap_or_default().to_ascii_lowercase();
-    if matches!(extension.as_str(), "raml" | "wsdl") {
-        return true;
-    }
     if !matches!(extension.as_str(), "yaml" | "yml" | "json") {
         return false;
     }
@@ -261,16 +294,16 @@ fn is_spec(path: &Path) -> bool {
         return false;
     }
     let head = String::from_utf8_lossy(&head);
-    let declares = |line: &str| {
+    let names = |line: &str| {
         let line = line.trim_start_matches(['{', ' ', '\t', '"', '\u{feff}']);
-        ["openapi", "swagger"].iter().any(|word| {
+        words.iter().any(|word| {
             line.strip_prefix(word)
                 .is_some_and(|rest| rest.trim_start_matches('"').trim_start().starts_with(':'))
         })
     };
     head.lines()
-        .any(|line| !line.starts_with([' ', '\t']) && declares(line))
-        || (extension == "json" && head.split(['{', ',']).any(declares))
+        .any(|line| !line.starts_with([' ', '\t']) && names(line))
+        || (extension == "json" && head.split(['{', ',']).any(names))
 }
 
 pub fn status(args: &StatusArgs, chosen: Option<&str>, out: &Out) -> Result<u8> {

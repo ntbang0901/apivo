@@ -505,3 +505,40 @@ fn a_new_workspace_can_be_described_and_its_specifications_are_listed() {
         json!([{"name": "Hàng", "file": "api.yaml", "format": "openapi"}])
     );
 }
+
+#[test]
+fn init_makes_nothing_when_the_specification_cannot_be_read() {
+    let place = Place::new();
+    fs::create_dir_all(place.path("repo/docs")).unwrap();
+    place.file(
+        "repo/docs/events.yaml",
+        "asyncapi: 3.0.0\ninfo: {title: Sự kiện, version: '1'}\nchannels: {}\n",
+    );
+    let ran = at(
+        &place,
+        "repo",
+        &["init", "--spec", "docs/events.yaml", "--no-agent-note"],
+    )
+    .exits(2);
+    assert!(
+        ran.err.contains("chưa tạo gì") && ran.err.contains("events.yaml"),
+        "{}",
+        ran.err
+    );
+    assert!(!place.path("repo/s1post").exists());
+    at(
+        &place,
+        "repo",
+        &["init", "--spec", "docs/events.yaml", "--dry-run"],
+    )
+    .exits(2);
+
+    // Tự tìm thì không coi nó là đặc tả nhập được, nhưng nói ra là đã thấy.
+    let ran = at(&place, "repo", &["init", "--no-agent-note"]).exits(0);
+    assert!(
+        ran.err.contains("AsyncAPI") && ran.err.contains("events.yaml"),
+        "{}",
+        ran.err
+    );
+    assert!(place.path("repo/s1post/s1post.yaml").exists());
+}
