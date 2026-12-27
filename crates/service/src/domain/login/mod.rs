@@ -4,7 +4,7 @@ mod browser;
 mod device;
 pub(crate) mod listen;
 mod page;
-mod port;
+pub(in crate::domain) mod port;
 mod prepare;
 mod profiles;
 mod quiet_polls;
@@ -51,17 +51,17 @@ struct Waiting {
 }
 
 /// Địa chỉ trình duyệt được đưa về, từ cổng app đang nghe hoặc do người dùng dán.
-struct Returned {
-    address: String,
+pub(in crate::domain) struct Returned {
+    pub address: String,
     /// Nhận kết quả để trả lời nơi gửi tới.
-    reply: oneshot::Sender<Result<(), Refusal>>,
+    pub reply: oneshot::Sender<Result<(), Refusal>>,
 }
 
 /// Vì sao không dùng được câu trả lời.
-struct Refusal {
-    reason: String,
+pub(in crate::domain) struct Refusal {
+    pub reason: String,
     /// Câu trả lời không thuộc về lần đăng nhập này nên app vẫn chờ tiếp.
-    still_waiting: bool,
+    pub still_waiting: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]

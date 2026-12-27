@@ -325,7 +325,10 @@ fn a_linked_item_holds_no_value_and_scripts_cannot_write_it() {
     // Gõ giá trị thì thôi lấy từ kho.
     db.set_vault_value(&key, &id, Some("gõ tay")).unwrap();
     assert_eq!(db.vault_item("khóa").unwrap().unwrap().link, None);
-    assert_eq!(db.vault_value(&key, &id).unwrap().as_deref(), Some("gõ tay"));
+    assert_eq!(
+        db.vault_value(&key, &id).unwrap().as_deref(),
+        Some("gõ tay")
+    );
 }
 
 #[test]
@@ -404,5 +407,8 @@ fn items_saved_before_external_stores_are_all_still_there() {
     let key = db.vault_key().unwrap().unwrap();
     let kept = db.vault_item("cũ").unwrap().unwrap();
     assert_eq!((kept.id.as_str(), kept.link), (id.as_str(), None));
-    assert_eq!(db.vault_value(&key, &id).unwrap().as_deref(), Some("giá trị cũ"));
+    assert_eq!(
+        db.vault_value(&key, &id).unwrap().as_deref(),
+        Some("giá trị cũ")
+    );
 }

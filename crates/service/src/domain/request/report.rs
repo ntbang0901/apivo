@@ -16,7 +16,7 @@ use super::{
     failure::{Barred, BarredView, Failure, FailureKind},
     owner::{self, Owners},
 };
-use crate::domain::{response::kind::ContentKind, vault};
+use crate::domain::{keystore::StaleSecret, response::kind::ContentKind, vault};
 
 /// Phần đầu của body được chép kèm theo mỗi lượt gửi, đủ để xem trong console.
 pub(crate) const PREVIEW: usize = 32 * 1024;
@@ -58,6 +58,8 @@ pub struct SendReport {
     pub barred: Vec<BarredView>,
     /// Script không lấy được mục trong két vì két đang khóa. Request thì vẫn có thể đã gửi xong.
     pub locked_script: bool,
+    /// Giá trị từ kho ngoài đã cũ mà server từ chối, nên đã được bỏ để lần sau lấy lại.
+    pub stale: Vec<StaleSecret>,
     /// Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
     pub elapsed: f64,
     /// Environment đang chọn lúc gửi, chỉ ghi trong lịch sử.

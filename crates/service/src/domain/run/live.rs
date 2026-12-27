@@ -12,7 +12,8 @@ use std::{
 use s1post_core::{Scope, Scopes};
 use s1post_model::Collection;
 use s1post_runner::{
-    Beyond, Delivery, Event, ItemReport, Lane, Listener, Redactor, Reveal, Rows, Source,
+    Beyond, Delivery, Event, ItemOutcome, ItemReport, Lane, Listener, Redactor, Reveal, Rows,
+    Source,
 };
 use s1post_script::LogLevel;
 use serde_json::Value;
@@ -22,6 +23,7 @@ use crate::{
     domain::{
         history::hide::Hider,
         request::{failure::Barred, owner::Owners},
+        vault::VaultReplies,
     },
     space::lock,
 };
@@ -113,6 +115,7 @@ pub(super) struct Live {
     pub last: Mutex<Option<Scopes>>,
     /// Nhiều vòng cùng chạy thì không có bản nào là cuối cùng.
     pub keeps_last: bool,
+    pub vault: VaultReplies,
 }
 
 impl Live {
@@ -181,6 +184,12 @@ impl Listener for Live {
                 trace.add(Line::Retried(report.clone()));
             }
             Event::ItemFinished(report) => {
+                // Giá trị cũ từ kho ngoài có thể là lý do, nên request sau lấy lại.
+                if let ItemOutcome::Answered(exchange) = &report.outcome
+                    && matches!(exchange.response().status, 401 | 403)
+                {
+                    self.vault.outside.drop_stale(&self.ctx.app);
+                }
                 let trace = lock(&self.traces).remove(&lane);
                 let Some(item) = self.places.get(&report.item.index) else {
                     return;

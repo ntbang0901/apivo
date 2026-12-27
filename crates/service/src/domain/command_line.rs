@@ -2,6 +2,8 @@
 //! nhật app là lệnh cũng mới theo.
 
 mod shell;
+
+pub(crate) use shell::search_path;
 mod shortcut;
 
 use std::{env, fs, path::PathBuf};

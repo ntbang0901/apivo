@@ -186,7 +186,7 @@ impl Keeper {
     }
 
     fn slot(&self, store: &str, place: &Place) -> Slot {
-        let key = (store.to_owned(), place.document());
+        let key = (store.to_owned(), place.document_only().to_string());
         lock(&self.documents).entry(key).or_default().clone()
     }
 
@@ -274,7 +274,7 @@ impl Keeper {
     }
 
     fn held<T>(&self, store: &str, place: &Place, read: impl FnOnce(&Held) -> T) -> Option<T> {
-        let key = (store.to_owned(), place.document());
+        let key = (store.to_owned(), place.document_only().to_string());
         let slot = lock(&self.documents).get(&key)?.clone();
         // Đang lấy thì coi như chưa có.
         let held = slot.try_lock().ok()?;
@@ -310,7 +310,7 @@ impl Keeper {
     }
 
     pub fn forget_place(&self, store: &str, place: &Place) {
-        lock(&self.documents).remove(&(store.to_owned(), place.document()));
+        lock(&self.documents).remove(&(store.to_owned(), place.document_only().to_string()));
     }
 
     /// Két vừa khóa: không còn gì của kho ngoài được ở lại bộ nhớ.

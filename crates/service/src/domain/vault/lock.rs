@@ -117,13 +117,14 @@ impl App {
 
     fn lock_vault(&self) {
         *lock(&self.vault().open) = None;
+        self.keystores().lock_up();
         self.vault_changed();
     }
 }
 
 impl Ctx {
     /// Khóa để làm việc với két ngay bây giờ, không chờ ai mở.
-    pub(super) async fn vault_key(&self) -> Result<Key, ApiError> {
+    pub(in crate::domain) async fn vault_key(&self) -> Result<Key, ApiError> {
         self.app.vault_key().await?.ok_or_else(|| {
             ApiError::new(
                 ErrorCode::VaultLocked,
@@ -300,6 +301,7 @@ async fn save_code(ctx: Ctx, params: SaveRecoveryCode) -> Result<(), ApiError> {
 async fn reset(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     ctx.vault_work(|app| Ok(app.db().reset_vault()?)).await?;
     *lock(&ctx.app.vault().open) = None;
+    ctx.app.keystores().lock_up();
     ctx.app.vault_changed();
     // Két mới không có mật khẩu nên request đang chờ mở khóa đi tiếp được, và sẽ báo mục còn trống.
     ctx.app.asks().unlocked();

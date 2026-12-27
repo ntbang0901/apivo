@@ -8,6 +8,7 @@ use crate::domain::{
     asks::Ask,
     console::ConsoleEntry,
     dataset::DatasetTrouble,
+    keystore::KeystoreSignInView,
     login::LoginView,
     run::result::{RunCounts, RunEntry, RunRow},
     socket::{SocketClosed, SocketHeartbeat, SocketRetry, SocketState},
@@ -76,8 +77,12 @@ pub enum AppEvent {
     Console {
         entries: Vec<ConsoleEntry>,
     },
-    /// Mục, khóa hoặc quyền dùng két đã đổi.
+    /// Mục, khóa, kho ngoài hoặc quyền dùng két đã đổi.
     VaultChanged,
+    /// Một lần đăng nhập kho ngoài sang bước khác.
+    KeystoreSignIn {
+        view: KeystoreSignInView,
+    },
     /// Một lần gửi hay một lần chạy đang đứng đợi người dùng. Trả lời bằng `asks.answer`, hoặc
     /// `vault.unlock` khi nó đợi két mở.
     Asked {

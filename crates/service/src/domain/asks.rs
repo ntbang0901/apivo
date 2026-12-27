@@ -10,6 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use s1post_keystore::Step;
 use s1post_runner::{Listener, Reveal};
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
@@ -104,6 +105,16 @@ pub enum AskAbout {
         request: String,
         questions: Vec<Asked>,
     },
+    /// Request đang chờ một kho ngoài. Đăng nhập xong bằng `keystore.signIn` hay `keystore.answer` thì
+    /// nó tự đi tiếp.
+    SignIn {
+        /// ID của kết nối.
+        store: String,
+        store_name: String,
+        /// Mục đang cần.
+        item: String,
+        step: Step,
+    },
     /// Request đang chờ, chưa gửi. Mở khóa bằng `vault.unlock` thì nó tự đi tiếp.
     Unlock {
         /// Mục đang cần.
@@ -168,10 +179,20 @@ struct Waiting {
 
 impl Asks {
     pub fn unlocked(&self) {
+        self.go_on(|about| matches!(about, AskAbout::Unlock { .. }));
+    }
+
+    /// Kết nối này vừa đăng nhập xong.
+    pub fn signed_in(&self, id: &str) {
+        self.go_on(|about| matches!(about, AskAbout::SignIn { store, .. } if store == id));
+    }
+
+    /// Những câu không còn gì để hỏi nữa.
+    fn go_on(&self, done: impl Fn(&AskAbout) -> bool) {
         let mut waiting = lock(&self.waiting);
         let ids: Vec<u64> = waiting
             .iter()
-            .filter(|(_, one)| matches!(one.ask.about, AskAbout::Unlock { .. }))
+            .filter(|(_, one)| done(&one.ask.about))
             .map(|(id, _)| *id)
             .collect();
         for id in ids {

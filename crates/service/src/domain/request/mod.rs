@@ -129,6 +129,7 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
     let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan));
     let replies = Replies::default();
+    let _ = replies.vault.outside.send.set(params.send.clone());
     replies.overheard.join(recorder.clone());
     let options = plan.options_among(&ctx, &replies);
     let stop = space.begin(&params.send);
@@ -147,6 +148,11 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
         space.save_cookies(&ctx.app)?;
     }
     history::remember(&ctx, &compose, &plan, &mut report, &recorder).await?;
+    // Chỉ cho lần vừa gửi, không ghi vào lịch sử.
+    let refused = report.response.as_ref();
+    if refused.is_some_and(|response| matches!(response.status, 401 | 403)) {
+        report.stale = replies.vault.outside.drop_stale(&ctx.app);
+    }
     Ok(report)
 }
 

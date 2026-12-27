@@ -4,7 +4,7 @@ use std::fmt;
 
 use crate::Kind;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Place {
     pub path: String,
     pub version: Option<String>,
@@ -76,12 +76,11 @@ impl Place {
     }
 
     /// Phần chỉ ra tài liệu, không kèm trường. Các trường của một tài liệu dùng chung một lượt lấy.
-    pub(crate) fn document(&self) -> String {
+    pub fn document_only(&self) -> Self {
         Self {
             field: None,
             ..self.clone()
         }
-        .to_string()
     }
 }
 
@@ -153,7 +152,7 @@ mod tests {
         assert_eq!(place.path, "secret/a#b");
         assert_eq!(place.version.as_deref(), Some("2"));
         assert_eq!(place.field.as_deref(), Some("k"));
-        assert_eq!(place.document(), "secret/a%23b?version=2");
+        assert_eq!(place.document_only().to_string(), "secret/a%23b?version=2");
         assert_eq!(read("secret/50%").path, "secret/50%");
     }
 

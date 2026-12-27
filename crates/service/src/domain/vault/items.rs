@@ -8,6 +8,7 @@ use ts_rs::TS;
 use crate::{
     ApiError,
     ctx::Ctx,
+    domain::keystore::{self, describe_links},
     route::{Nothing, Route},
 };
 
@@ -26,7 +27,7 @@ pub(super) fn routes() -> Vec<Route> {
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct VaultItemView {
+pub(crate) struct VaultItemView {
     id: String,
     name: String,
     note: String,
@@ -36,11 +37,28 @@ struct VaultItemView {
     has_value: bool,
     used_at: Option<i64>,
     updated_at: i64,
+    /// ID của kho ngoài mà mục lấy giá trị. `null` khi mục tự giữ giá trị.
+    pub(crate) store: Option<String>,
+    /// Chỗ lấy trong kho đó.
+    pub(crate) place: Option<String>,
+    /// `null` khi kho đã bị xóa.
+    pub(crate) store_name: Option<String>,
+    /// Lúc lấy giá trị đang giữ trong bộ nhớ, mili giây từ 1970.
+    #[ts(type = "number | null")]
+    pub(crate) fetched_at: Option<i64>,
 }
 
 impl From<VaultItem> for VaultItemView {
     fn from(item: VaultItem) -> Self {
+        let (store, place) = match item.link {
+            Some(link) => (Some(link.store), Some(link.place)),
+            None => (None, None),
+        };
         Self {
+            store,
+            place,
+            store_name: None,
+            fetched_at: None,
             id: item.id,
             name: item.name,
             note: item.note,
@@ -56,15 +74,17 @@ impl From<VaultItem> for VaultItemView {
 /// Xem được cả khi két khóa, vì ở đây không có giá trị nào.
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<VaultItemView>, ApiError> {
     let items = ctx.db().vault_items()?.into_iter();
-    Ok(items.map(VaultItemView::from).collect())
+    let mut views: Vec<VaultItemView> = items.map(VaultItemView::from).collect();
+    describe_links(&ctx, &mut views)?;
+    Ok(views)
 }
 
-pub(super) fn check_name(name: &str) -> Result<(), ApiError> {
+pub(crate) fn check_name(name: &str) -> Result<(), ApiError> {
     check_vault_name(name).map_err(ApiError::invalid)
 }
 
 /// Dạng chuẩn của từng dòng.
-pub(super) fn clean_domains(domains: &[String]) -> Result<Vec<String>, ApiError> {
+pub(crate) fn clean_domains(domains: &[String]) -> Result<Vec<String>, ApiError> {
     let rules = HostRule::list(domains).map_err(ApiError::invalid)?;
     Ok(rules.iter().map(HostRule::to_string).collect())
 }
@@ -148,9 +168,20 @@ struct VaultItemId {
     id: String,
 }
 
-/// Giá trị thật, khi người dùng bấm xem hay chép.
+/// Giá trị thật, khi người dùng bấm xem hay chép. Mục liên kết thì lấy từ kho.
 async fn reveal(ctx: Ctx, params: VaultItemId) -> Result<Option<String>, ApiError> {
     let key = ctx.vault_key().await?;
+    let items = ctx.db().vault_items()?;
+    let item = items.into_iter().find(|item| item.id == params.id);
+    if let Some(item) = &item
+        && let Some(link) = &item.link
+    {
+        let secret = keystore::fetch(&ctx, &key, item, link, None).await;
+        return match secret {
+            Ok(secret) => Ok(Some(secret.value)),
+            Err(message) => Err(keystore::link_error(&link.store, message)),
+        };
+    }
     Ok(ctx.db().vault_value(&key, &params.id)?)
 }
 

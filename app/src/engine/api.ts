@@ -12,6 +12,8 @@ export type Absorbed = { receipt: Receipt,
  */
 keptGlobals: Array<string>, };
 
+export type AddKeystore = { name: string, config: Config, credentials?: { [key in string]: string }, remember?: boolean, };
+
 export type AddRemote = { url: string, };
 
 export type AddVaultItem = { name: string, 
@@ -28,6 +30,8 @@ export type AddedCookies = { added: Array<CookieSlot>,
  * Bản cũ của những cookie bị ghi đè.
  */
 replaced: Array<CookieView>, skipped: Array<SkippedLine>, };
+
+export type AddedKeystore = { id: string, };
 
 export type AddedVaultItem = { id: string, };
 
@@ -53,6 +57,12 @@ name: string, host: string, };
 
 export type AnswerAsk = { id: number, answer: AskAnswer, };
 
+export type AnswerKeystore = { id: string, 
+/**
+ * Mã MFA, mật khẩu hoặc token mới.
+ */
+value: string, };
+
 /**
  * Lỗi hiện thẳng cho người dùng.
  */
@@ -73,7 +83,7 @@ window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspace
 /**
  * Phần trăm của chặng này.
  */
-percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "asked", ask: Ask, } | { "type": "askClosed", id: number, } | { "type": "runStarted", entry: RunEntry, } | { "type": "runProgress", run: number, rows: Array<RunRow>, counts: RunCounts, 
+percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "keystoreSignIn", view: KeystoreSignInView, } | { "type": "asked", ask: Ask, } | { "type": "askClosed", id: number, } | { "type": "runStarted", entry: RunEntry, } | { "type": "runProgress", run: number, rows: Array<RunRow>, counts: RunCounts, 
 /**
  * Mili giây từ lúc bắt đầu.
  */
@@ -205,7 +215,15 @@ export type Ask = { id: number,
  */
 run: number | null, about: AskAbout, };
 
-export type AskAbout = { "type": "questions", request: string, questions: Array<Asked>, } | { "type": "unlock", 
+export type AskAbout = { "type": "questions", request: string, questions: Array<Asked>, } | { "type": "signIn", 
+/**
+ * ID của kết nối.
+ */
+store: string, storeName: string, 
+/**
+ * Mục đang cần.
+ */
+item: string, step: Step, } | { "type": "unlock", 
 /**
  * Mục đang cần.
  */
@@ -263,6 +281,24 @@ export type AuthDoc = {
  * `none` là cố ý không xác thực. Muốn lấy của cấp cha thì để cả mục này trống.
  */
 type: string, } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });
+
+/**
+ * AWS Secrets Manager và Parameter Store.
+ */
+export type Aws = { region: string, keys: AwsKeys, 
+/**
+ * ARN hoặc số sê-ri của thiết bị MFA.
+ */
+mfaSerial: string, roleArn: string, 
+/**
+ * Thay cho địa chỉ của AWS, ví dụ LocalStack hay VPC endpoint.
+ */
+endpoint: string, };
+
+/**
+ * Khóa AWS lấy từ đâu.
+ */
+export type AwsKeys = { "source": "profile", profile: string, } | { "source": "typed", accessKeyId: string, };
 
 /**
  * Không kèm khóa nào.
@@ -376,6 +412,12 @@ remote: boolean, };
  * Những biến đã chép sang collection mới, để hoàn tác thì bỏ lại đúng chúng.
  */
 export type Brought = { scope: string, names: Array<string>, };
+
+export type BrowseKeystore = { id: string, 
+/**
+ * Chỗ đang xem, trống là gốc.
+ */
+at: string, after?: string, query?: string, };
 
 export type BuiltPage = { 
 /**
@@ -498,6 +540,12 @@ problems: Array<CertificateProblem>, };
 
 export type ChangeAction = "added" | "changed" | "removed" | "moved" | "conflict";
 
+export type ChangeKeystore = { id: string, name?: string, config?: Config, 
+/**
+ * Chỉ những khóa được thay. Chữ trống là bỏ khóa đó.
+ */
+credentials?: { [key in string]: string }, remember?: boolean, };
+
 /**
  * Lịch sử thay đổi mà app tự giữ trên máy.
  */
@@ -512,6 +560,12 @@ keep: number,
 days: number, };
 
 export type ChangeVaultItem = { id: string, name?: string, note?: string, domains?: Array<string>, enabled?: boolean, };
+
+export type ChangedKeystore = { 
+/**
+ * Khóa đăng nhập cũ đã bị bỏ vì kết nối trỏ sang nơi khác.
+ */
+cleared: boolean, };
 
 /**
  * Vì sao chọn bộ mã này.
@@ -643,6 +697,15 @@ export type CollectionPoint = {
 id: string, reference: string, };
 
 export type ColumnKind = "text" | "number" | "boolean";
+
+/**
+ * Một lệnh do người dùng gõ, có chỗ `{name}`.
+ */
+export type Command = { line: string, 
+/**
+ * Lệnh in JSON thì lấy trường này. Trống là lấy cả chữ in ra.
+ */
+field: string, };
 
 export type CommandLineInfo = { state: CommandState, 
 /**
@@ -807,6 +870,8 @@ trials?: { [key in string]: string },
  */
 answers?: { [key in string]: string }, };
 
+export type Config = { "kind": "hashiCorp" } & HashiCorp | { "kind": "aws" } & Aws | { "kind": "onePassword" } & OnePassword | { "kind": "command" } & Command;
+
 export type ConflictField = { 
 /**
  * Khóa trong file, như `url` hay `headers`.
@@ -842,6 +907,18 @@ masked: Array<JsonValue> | null, } | { "type": "warning", text: string, } | { "t
  * `null` khi câu hỏng.
  */
 rows: number | null, 
+/**
+ * Mili giây.
+ */
+elapsed: number, error: string | null, } | { "type": "keystore", 
+/**
+ * Tên kết nối.
+ */
+store: string, 
+/**
+ * Mục trong két đang cần.
+ */
+item: string | null, what: string, status: number | null, 
 /**
  * Mili giây.
  */
@@ -1199,7 +1276,7 @@ extends: string | null, variables: Array<VariableDoc>, };
 
 export type EnvironmentId = { environment: string, };
 
-export type ErrorCode = "notFound" | "conflict" | "invalid" | "refused" | "noWorkspace" | "locked" | "vaultLocked" | "internal";
+export type ErrorCode = "notFound" | "conflict" | "invalid" | "refused" | "noWorkspace" | "locked" | "vaultLocked" | "keystoreSignIn" | "internal";
 
 export type EventKind = { name: string, count: number, };
 
@@ -1325,7 +1402,11 @@ password?: string, plain?: boolean,
  */
 ids?: Array<string>, };
 
-export type ExportedVault = { count: number, };
+export type ExportedVault = { count: number, 
+/**
+ * Số mục lấy từ kho ngoài nên không nằm trong file.
+ */
+linked: number, };
 
 export type Failure = { kind: FailureKind, 
 /**
@@ -1335,12 +1416,16 @@ code: string, message: string,
 /**
  * Người dùng nên thử gì.
  */
-hint: string | null, barred: BarredView | null, };
+hint: string | null, barred: BarredView | null, 
+/**
+ * Kho ngoài không đưa được giá trị.
+ */
+keystore: KeystoreFailure | null, };
 
 /**
  * Loại lỗi, để giao diện biết nên đưa ra nút nào.
  */
-export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "unanswered" | "other";
+export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "keystore" | "keystoreSignIn" | "unanswered" | "other";
 
 /**
  * Cách kết thúc kết nối thay vì trả lời đủ.
@@ -1473,6 +1558,12 @@ inside: string | null, };
 export type FolderPath = { path: string, };
 
 export type ForRequest = { request: string, };
+
+export type ForgetValues = { 
+/**
+ * Thiếu là mọi kho.
+ */
+id?: string, };
 
 export type ForgetWorkspace = { id: string, 
 /**
@@ -1618,6 +1709,11 @@ outside: number,
  * Trong số đó, những file đã được stage sẵn.
  */
 stagedOutside: number, conflictsOutside: number, remotes: Array<RemoteView>, };
+
+/**
+ * HashiCorp Vault, hoặc OpenBao vì cùng giao thức.
+ */
+export type HashiCorp = { address: string, namespace: string, skipVerify: boolean, auth: VaultAuth, };
 
 export type HeaderDifference = { name: string, kind: DifferenceKind, left: string | null, right: string | null, 
 /**
@@ -1862,6 +1958,84 @@ export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
+export type KeystoreAwsProfile = { name: string, needsLogin: boolean, problem: string | null, };
+
+export type KeystoreEntry = { name: string, place: string, folder: boolean, 
+/**
+ * Tên mục trong két đã lấy từ đúng chỗ này.
+ */
+linked: string | null, };
+
+export type KeystoreFailure = { 
+/**
+ * Tên kết nối.
+ */
+store: string, 
+/**
+ * Tên mục trong két.
+ */
+item: string, };
+
+export type KeystoreId = { id: string, };
+
+export type KeystorePage = { entries: Array<KeystoreEntry>, next: string | null, };
+
+export type KeystoreReach = { signedIn: boolean, detail: string, };
+
+export type KeystoreSignInState = "waiting" | "done" | "failed" | "cancelled";
+
+export type KeystoreSignInView = { 
+/**
+ * ID của kết nối.
+ */
+store: string, step: Step, state: KeystoreSignInState, 
+/**
+ * Trang phải mở.
+ */
+url: string | null, 
+/**
+ * Mã phải xác nhận trên trang đó.
+ */
+code: string | null, until: number | null, error: string | null, };
+
+export type KeystoreState = { "type": "ready", 
+/**
+ * Hạn của phiên, mili giây từ 1970.
+ */
+until: number | null, } | { "type": "signedOut" } | { "type": "noCredentials" } | { "type": "signingIn" } | { "type": "failed", reason: string, at: number, } | { "type": "locked" };
+
+export type KeystoreTools = { 
+/**
+ * Những chương trình tìm thấy trên máy.
+ */
+found: Array<string>, 
+/**
+ * Có `~/.vault-token` của lệnh `vault`.
+ */
+vaultTokenFile: boolean, awsProfiles: Array<KeystoreAwsProfile>, 
+/**
+ * `false` khi bản này không được chạy chương trình.
+ */
+programs: boolean, };
+
+export type KeystoreView = { id: string, name: string, config: Config, remember: boolean, 
+/**
+ * Tên những khóa đăng nhập đã điền. Giá trị của chúng không bao giờ rời phía Rust.
+ */
+filled: Array<string>, state: KeystoreState, 
+/**
+ * Cách đăng nhập, khi có gì để đăng nhập.
+ */
+step: Step | null, 
+/**
+ * Đang giữ một phiên đăng nhập, nên đăng xuất được.
+ */
+signedIn: boolean, 
+/**
+ * Số mục trong két lấy từ kho này.
+ */
+items: number, };
+
 export type Kind = "collection" | "folder" | "request" | "environment" | "dataset" | "websocket" | "mock";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
@@ -1906,6 +2080,12 @@ to: string,
  */
 own: Array<LinkPart>, };
 
+export type LinkMany = { store: string, items: Array<NewLink>, 
+/**
+ * Chung cho mọi mục.
+ */
+domains?: Array<string>, };
+
 export type LinkNode = { to: string, 
 /**
  * Không còn thấy bản gốc trong workspace.
@@ -1917,6 +2097,14 @@ lost: boolean, };
  * thấy trong khung soạn.
  */
 export type LinkPart = "name" | "address" | "params" | "auth" | "headers" | "body" | "scripts" | "settings" | "docs" | "examples";
+
+export type LinkVaultItem = { 
+/**
+ * Thiếu là thêm mục mới.
+ */
+id?: string, name: string, store: string, place: string, domains?: Array<string>, note?: string, };
+
+export type LinkedVaultItem = { id: string, };
 
 export type ListTemplates = { language: TemplateLanguage, };
 
@@ -2355,6 +2543,8 @@ export type NeedsOf = { ids: Array<string>, from?: string, to?: string,
  */
 into?: string, };
 
+export type NewLink = { name: string, place: string, };
+
 export type NoParams = Record<symbol, never>;
 
 export type NodesParams = { ids: Array<string>, };
@@ -2373,6 +2563,14 @@ export type OneCall = { run: number, seq: number,
  * Người dùng vừa bấm xem giá trị đã che.
  */
 open?: boolean, };
+
+export type OnePassword = { signIn: OnePasswordSignIn, 
+/**
+ * Địa chỉ hoặc ID tài khoản, khi máy có nhiều tài khoản.
+ */
+account: string, };
+
+export type OnePasswordSignIn = "app" | "serviceAccount";
 
 export type OpenWorkspace = { path: string, };
 
@@ -2496,6 +2694,8 @@ content: string, contentType: string, fileName: string, description: string, ena
 export type PartKind = "text" | "file";
 
 export type PartOf = "source" | "view";
+
+export type PasswordKind = "userpass" | "ldap" | "okta";
 
 export type PasteCookies = { 
 /**
@@ -4067,6 +4267,10 @@ barred: Array<BarredView>,
  */
 lockedScript: boolean, 
 /**
+ * Giá trị từ kho ngoài đã cũ mà server từ chối, nên đã được bỏ để lần sau lấy lại.
+ */
+stale: Array<StaleSecret>, 
+/**
  * Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
  */
 elapsed: number, };
@@ -4389,6 +4593,19 @@ export type SourceStatus = "ready" | "notLoaded" | "missing" | "broken" | "untru
  */
 export type Spot = { parent?: string, index?: number, };
 
+/**
+ * Một giá trị đã bỏ khỏi bộ đệm vì server từ chối request mang nó.
+ */
+export type StaleSecret = { 
+/**
+ * Tên mục trong két.
+ */
+name: string, 
+/**
+ * Đã giữ bao lâu, mili giây.
+ */
+age: number, };
+
 export type StarWorkspace = { id: string, starred: boolean, };
 
 export type Start = { mock: string, 
@@ -4422,6 +4639,11 @@ export type States = { app: { [key in string]: JsonValue },
  * Trống khi chưa mở workspace nào.
  */
 workspace: { [key in string]: JsonValue }, };
+
+/**
+ * Người dùng phải làm gì để đăng nhập một kết nối.
+ */
+export type Step = "browser" | "device" | "code" | "password" | "token";
 
 export type StopParams = { job: string, };
 
@@ -4828,6 +5050,20 @@ export type TreeView = {
  */
 collections: Array<string>, environments: Array<string>, datasets?: Array<string>, mocks: Array<string>, nodes: { [key in string]: TreeNode }, };
 
+export type TriedPlace = { 
+/**
+ * Số ký tự của giá trị. Giá trị thì không trả về. `null` khi còn phải chọn một trường.
+ */
+length: number | null, 
+/**
+ * Tên các trường của tài liệu ở chỗ này.
+ */
+fields: Array<string>, 
+/**
+ * Chỗ viết dạng đủ.
+ */
+place: string, };
+
 export type TriedWorkspace = { name: string, 
 /**
  * Số chỗ khớp.
@@ -4855,6 +5091,8 @@ sample?: string,
  * Thư mục của những workspace cần quét thử.
  */
 roots?: Array<string>, };
+
+export type TryPlace = { store: string, place: string, };
 
 export type Unabsorb = { receipt: Receipt, };
 
@@ -5027,6 +5265,11 @@ unread: Array<string>, };
 
 export type VaultAction = "read" | "write" | "remove";
 
+/**
+ * Ô để trống là dùng mặc định của Vault.
+ */
+export type VaultAuth = { "method": "oidc", mount: string, role: string, redirect: string, } | { "method": "token", fromFile: boolean, } | { "method": "appRole", mount: string, roleId: string, } | { "method": "password", engine: PasswordKind, mount: string, username: string, } | { "method": "jwt", issuer: string, clientId: string, scope: string, mount: string, role: string, redirect: string, };
+
 export type VaultGrantView = { workspace: string, 
 /**
  * `null` khi app không còn nhớ workspace đó.
@@ -5053,7 +5296,23 @@ export type VaultItemView = { id: string, name: string, note: string,
 /**
  * Trống là gửi tới máy nào cũng được.
  */
-domains: Array<string>, enabled: boolean, hasValue: boolean, usedAt: number | null, updatedAt: number, };
+domains: Array<string>, enabled: boolean, hasValue: boolean, usedAt: number | null, updatedAt: number, 
+/**
+ * ID của kho ngoài mà mục lấy giá trị. `null` khi mục tự giữ giá trị.
+ */
+store: string | null, 
+/**
+ * Chỗ lấy trong kho đó.
+ */
+place: string | null, 
+/**
+ * `null` khi kho đã bị xóa.
+ */
+storeName: string | null, 
+/**
+ * Lúc lấy giá trị đang giữ trong bộ nhớ, mili giây từ 1970.
+ */
+fetchedAt: number | null, };
 
 export type VaultScripts = "ask" | "never";
 
@@ -5061,7 +5320,11 @@ export type VaultSettings = {
 /**
  * Số phút không dùng tới thì tự khóa, 0 là không tự khóa. Chỉ có nghĩa khi két có mật khẩu.
  */
-lockAfterMin: number, lockOnSleep: boolean, scripts: VaultScripts, };
+lockAfterMin: number, lockOnSleep: boolean, scripts: VaultScripts, 
+/**
+ * Số phút giữ giá trị lấy từ kho ngoài trong bộ nhớ, tối đa 60. 0 là mỗi request lấy lại.
+ */
+storeCacheMin: number, };
 
 export type VaultState = { 
 /**
@@ -5456,6 +5719,19 @@ export interface Api {
   'item.save': { params: SaveItem; result: Saved };
   'item.tree': { params: ItemId; result: ItemTree };
   'item.undoTransfer': { params: UndoTransfer; result: null };
+  'keystore.add': { params: AddKeystore; result: AddedKeystore };
+  'keystore.answer': { params: AnswerKeystore; result: null };
+  'keystore.browse': { params: BrowseKeystore; result: KeystorePage };
+  'keystore.cancel': { params: KeystoreId; result: null };
+  'keystore.change': { params: ChangeKeystore; result: ChangedKeystore };
+  'keystore.check': { params: KeystoreId; result: KeystoreReach };
+  'keystore.forget': { params: ForgetValues; result: null };
+  'keystore.list': { params: Nothing; result: Array<KeystoreView> };
+  'keystore.remove': { params: KeystoreId; result: null };
+  'keystore.restore': { params: KeystoreId; result: null };
+  'keystore.signIn': { params: KeystoreId; result: KeystoreSignInView };
+  'keystore.signOut': { params: KeystoreId; result: null };
+  'keystore.tools': { params: Nothing; result: KeystoreTools };
   'live.clear': { params: LogName; result: null };
   'live.message': { params: ReadMessage; result: MessageText };
   'live.page': { params: ReadLog; result: MessagePage };
@@ -5607,6 +5883,8 @@ export interface Api {
   'vault.export': { params: ExportVault; result: ExportedVault };
   'vault.grants': { params: Nothing; result: Array<VaultGrantView> };
   'vault.import': { params: ImportVault; result: VaultImported };
+  'vault.link': { params: LinkVaultItem; result: LinkedVaultItem };
+  'vault.linkMany': { params: LinkMany; result: null };
   'vault.list': { params: Nothing; result: Array<VaultItemView> };
   'vault.lock': { params: Nothing; result: null };
   'vault.newCode': { params: CurrentPassword; result: RecoveryCode };
@@ -5621,6 +5899,7 @@ export interface Api {
   'vault.setValue': { params: SetVaultValue; result: null };
   'vault.showInConsole': { params: ShowInConsole; result: null };
   'vault.state': { params: Nothing; result: VaultState };
+  'vault.tryPlace': { params: TryPlace; result: TriedPlace };
   'vault.unlock': { params: UnlockVault; result: null };
   'vault.uses': { params: Nothing; result: Array<VaultUse> };
   'visualizer.page': { params: VisualizerParams; result: BuiltPage };

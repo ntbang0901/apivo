@@ -17,7 +17,7 @@ const MOST: usize = 256 * 1024;
 const SLOW: Duration = Duration::from_secs(10);
 
 /// Chạy tới khi bị bỏ. Trang đang trả lời dở thì vẫn được gửi nốt.
-pub(super) async fn serve(
+pub(in crate::domain) async fn serve(
     mut door: Door,
     path: String,
     answers: mpsc::Sender<Returned>,

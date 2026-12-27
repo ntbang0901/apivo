@@ -103,6 +103,7 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         .await?;
     // Từ đây câu hỏi nào của lần chạy này cũng nói rõ nó thuộc lần nào.
     let _ = replies.run.set(entry.id);
+    let _ = replies.vault.outside.send.set(format!("run-{}", entry.id));
     ctx.emit(AppEvent::RunStarted {
         entry: entry.clone(),
     });

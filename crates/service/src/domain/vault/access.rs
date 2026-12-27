@@ -3,7 +3,7 @@
 use std::{collections::BTreeSet, fmt, sync::Arc};
 
 use async_trait::async_trait;
-use s1post_local::{Key, VaultItem, vault_name};
+use s1post_local::{DbError, Key, VaultItem, vault_name};
 use s1post_model::{Collection, Event, Node};
 use s1post_runner::{MASK, Vault, VaultAsker, VaultSecret};
 use s1post_script::VaultCall;
@@ -13,7 +13,10 @@ use super::{LOCKED, VaultScripts, grants::Owner, items::check_name, usage::in_sc
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::asks::{Answer, AskAbout, Replies, VaultAction, ask},
+    domain::{
+        asks::{Answer, AskAbout, Replies, VaultAction, ask},
+        keystore::{Outside, fetch, peek, warm},
+    },
 };
 
 pub(crate) struct RunVault {
@@ -26,7 +29,11 @@ pub(crate) struct RunVault {
 
 /// Những gì người dùng đã trả lời về két, nằm trong [`Replies`].
 #[derive(Clone, Default)]
-pub(crate) struct VaultReplies(Arc<Mutex<Said>>);
+pub(crate) struct VaultReplies {
+    said: Arc<Mutex<Said>>,
+    /// Chuyện về kho ngoài.
+    pub outside: Arc<Outside>,
+}
 
 #[derive(Default)]
 struct Said {
@@ -65,7 +72,7 @@ impl RunVault {
 
     async fn key(&self, name: &str) -> Result<Key, String> {
         // Giữ suốt lúc hỏi, để nhiều nơi cùng cần thì chỉ hiện một câu.
-        let mut before = self.replies.vault.0.lock().await;
+        let mut before = self.replies.vault.said.lock().await;
         loop {
             if let Some(key) = self.ctx.app.vault_key().await.map_err(said)? {
                 return Ok(key);
@@ -98,7 +105,7 @@ impl RunVault {
             let place = owner.id.clone();
             (place, asker.source.clone(), action, name.to_owned())
         };
-        let mut before = self.replies.vault.0.lock().await;
+        let mut before = self.replies.vault.said.lock().await;
         let known = |before: &Said| before.allowed.contains(&permit(name));
         if known(&before)
             || db
@@ -155,8 +162,11 @@ impl RunVault {
         Ok(())
     }
 
-    fn read(&self, key: &Key, item: &VaultItem) -> Result<Option<VaultSecret>, String> {
-        let secret = open(&self.ctx, key, item)?;
+    async fn read(&self, key: &Key, item: &VaultItem) -> Result<Option<VaultSecret>, String> {
+        let secret = match &item.link {
+            Some(link) => Some(fetch(&self.ctx, key, item, link, Some(&self.replies)).await?),
+            None => open(&self.ctx, key, item)?,
+        };
         if secret.is_some() {
             self.ctx.db().touch_vault_item(&item.id).map_err(said)?;
         }
@@ -179,7 +189,20 @@ impl Vault for RunVault {
             return Ok(None);
         };
         let key = self.key(&item.name).await?;
-        self.read(&key, &item)
+        self.read(&key, &item).await
+    }
+
+    async fn warm(&self, names: &[String]) {
+        // Két khóa thì để lượt lấy từng mục hỏi.
+        let Ok(Some(key)) = self.ctx.app.vault_key().await else {
+            return;
+        };
+        let linked = names
+            .iter()
+            .filter_map(|name| usable(&self.ctx, name).ok().flatten())
+            .filter(|item| item.link.is_some())
+            .collect();
+        warm(&self.ctx, &key, linked, &self.replies).await;
     }
 
     async fn script(
@@ -204,6 +227,9 @@ impl Vault for RunVault {
             VaultCall::Unset { .. } => {
                 self.key(&name).await?;
                 if let Some(item) = self.ctx.db().vault_item(&name).map_err(said)? {
+                    if item.link.is_some() {
+                        return Err(said(DbError::Linked(item.name)));
+                    }
                     self.ctx.db().remove_vault_items(&[item.id]).map_err(said)?;
                     self.ctx.app.vault_changed();
                 }
@@ -228,13 +254,21 @@ impl Vault for QuietVault {
         let Some(item) = usable(&self.0, name)? else {
             return Ok(None);
         };
-        match self.0.app.vault_key().await.map_err(said)? {
-            Some(key) => open(&self.0, &key, &item),
-            None => Ok(Some(VaultSecret {
-                name: item.name,
-                value: MASK.into(),
-                hosts: vec![],
-            })),
+        let masked = |name: String| VaultSecret {
+            name,
+            value: MASK.into(),
+            hosts: vec![],
+        };
+        let Some(key) = self.0.app.vault_key().await.map_err(said)? else {
+            return Ok(Some(masked(item.name)));
+        };
+        let Some(link) = &item.link else {
+            return open(&self.0, &key, &item);
+        };
+        // Xem trước không gọi mạng, chỉ dùng giá trị đang giữ.
+        match peek(&self.0, &key, &item, link) {
+            Some(value) => VaultSecret::new(&item.name, value, &item.domains).map(Some),
+            None => Ok(Some(masked(item.name))),
         }
     }
 

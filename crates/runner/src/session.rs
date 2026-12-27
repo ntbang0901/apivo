@@ -234,6 +234,14 @@ impl Session {
         self.released.hide(value);
     }
 
+    /// Báo trước những mục sắp lấy.
+    pub async fn warm(&self, names: &[String]) {
+        if let Some(vault) = &self.vault {
+            let _hold = self.scripts.hold();
+            vault.warm(names).await;
+        }
+    }
+
     /// Một mục trong két để đặt vào request. Trong lúc chờ người dùng mở khóa, script đang gọi
     /// request này không bị tính giờ.
     pub async fn secret(&self, name: &str) -> Result<Option<VaultSecret>, String> {

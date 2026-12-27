@@ -29,6 +29,7 @@ mod import_spec;
 mod intro;
 mod item_kinds;
 mod items;
+mod keystore;
 mod known_workspaces;
 mod links;
 mod mock;
