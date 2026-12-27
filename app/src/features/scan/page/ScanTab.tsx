@@ -20,7 +20,14 @@ import { keepValues } from './handle';
 import { managePatterns } from './PatternsDialog';
 import { type Filter, needsAction, shownValues } from './rows';
 import styles from './ScanTab.module.css';
-import { readReport, runScan, searchHistory, stopScan, useScanPage } from './state';
+import {
+  nameOfWorkspace,
+  readReport,
+  runScan,
+  searchHistory,
+  stopScan,
+  useScanPage,
+} from './state';
 import { actionsFor, ValueRow } from './ValueRow';
 
 export function ScanLabel() {
@@ -92,6 +99,7 @@ function RunBar() {
   const job = useScanPage((page) => page.job);
   const progress = useScanPage((page) => page.progress);
   const isHistory = useScanPage((page) => page.isHistory);
+  const name = progress ? nameOfWorkspace(progress.workspace) : '';
   if (!job) {
     return (
       <>
@@ -115,12 +123,12 @@ function RunBar() {
           ? t('Đang quét…')
           : isHistory
             ? t('Đang xem lịch sử {name}: {done}/{total} bản', {
-                name: progress.workspace,
+                name,
                 done: progress.done,
                 total: progress.total,
               })
             : t('Đang quét {name} ({done}/{total})', {
-                name: progress.workspace,
+                name,
                 done: progress.done + 1,
                 total: progress.total,
               })}

@@ -18,6 +18,7 @@ use super::{
     git,
     known::{WorkspaceId, row},
     place::precious,
+    scratch,
 };
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
 
@@ -53,6 +54,7 @@ pub(crate) struct RemovalPlan {
 
 pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan, ApiError> {
     let row = row(&ctx, &params.id)?;
+    scratch::refuse(&ctx, &row.path)?;
     let root = PathBuf::from(&row.path);
     require(&root, &row.manifest)?;
     let own = names(&own_paths(&root));

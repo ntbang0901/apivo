@@ -54,6 +54,8 @@ pub enum OmissionNote {
         count: u32,
     },
     Baseline,
+    /// Chọn bộ xử lý URL cũ: Postman không ghi lựa chọn này vào file.
+    OldUrlRules,
     Attachment {
         path: String,
     },
@@ -132,6 +134,11 @@ impl OmissionNote {
             }
             Self::Baseline => {
                 "Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường".into()
+            }
+            Self::OldUrlRules => {
+                "file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo \
+                 cách mới"
+                    .into()
             }
             Self::Attachment { path } => format!(
                 "file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất"

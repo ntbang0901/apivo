@@ -1,6 +1,6 @@
 // Sinh lại phần "postman" và "newman" trong các file JSON cạnh file này, giữ nguyên phần đầu vào.
 //
-//   node generate.mjs <thư mục có node_modules/postman-runtime> <thư mục có node_modules/newman>
+//   node generate.mjs <thư mục có node_modules/postman-runtime> <thư mục có node_modules/newman> [tên file]
 //
 // Phiên bản đã dùng: postman-runtime 7.57.0, postman-collection 5.3.1, postman-url-encoder 3.0.8,
 // newman 6.2.3. Các gói này chỉ được chạy để lấy kết quả, không nằm trong repo.
@@ -17,7 +17,9 @@ const encoder = load('postman-url-encoder');
 const runtime = load('postman-runtime');
 const newman = createRequire(join(newmanDir, 'x.js'))('newman');
 
+const only = process.argv[4];
 const update = async (name, change) => {
+  if (only && name !== only) return;
   const path = new URL(name, import.meta.url);
   const data = JSON.parse(readFileSync(path, 'utf8'));
   await change(data);
@@ -61,7 +63,7 @@ await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
 const port = String(server.address().port);
 
 // Chạy mỗi request một lần, có thay biến, bằng bộ đọc URL kiểu WHATWG như Newman và app.
-const send = async (requests, values) => {
+const send = async (requests, values, useWhatWGUrlParser = true) => {
   heads.length = 0;
   const fill = (x) => JSON.parse(JSON.stringify(x).replaceAll('__PORT__', port));
   const errors = {};
@@ -75,7 +77,7 @@ const send = async (requests, values) => {
   const environment = new sdk.VariableScope({ values: Object.entries(fill(values)).map(([key, value]) => ({ key, value })) });
   await new Promise((done) => new runtime.Runner().run(
     collection,
-    { environment, requester: { useWhatWGUrlParser: true }, timeout: { global: 0, request: 3000, script: 0 } },
+    { environment, requester: { useWhatWGUrlParser }, timeout: { global: 0, request: 3000, script: 0 } },
     (error, run) => run.start({
       request: (e, cursor, response, request, item) => { if (e) errors[item.name] = e.message; },
       done,
@@ -84,14 +86,15 @@ const send = async (requests, values) => {
   return requests.map((_, i) => ({ head: heads.find((h) => h.get('x-case') === String(i)), error: errors[i] }));
 };
 
-await update('url_sent.json', async ({ cases, values }) => {
-  const sent = await send(cases.map(({ input, encode }) => ({ method: 'GET', url: input, settings: encode === false ? { disableUrlEncoding: true } : undefined })), values);
+// Bộ mới là cách app Postman và Newman đang gửi. Bộ cũ là tùy chọn còn lại của postman-runtime.
+for (const [name, isNew] of [['url_sent.json', true], ['url_old.json', false]]) await update(name, async ({ cases, values }) => {
+  const sent = await send(cases.map(({ input, encode }) => ({ method: 'GET', url: input, settings: encode === false ? { disableUrlEncoding: true } : undefined })), values, isNew);
   cases.forEach((c, i) => {
     const { head, error } = sent[i];
     const basic = head?.get('authorization')?.replace('Basic ', '');
     c.postman = head
       ? { target: head.line.split(' ')[1].replaceAll(port, '__PORT__'), host: head.get('host').replaceAll(port, '__PORT__'), basic: basic && Buffer.from(basic, 'base64').toString() }
-      : { error: error.replaceAll(port, '__PORT__') };
+      : { error: (error ?? 'không tới server').replaceAll(port, '__PORT__') };
   });
 });
 

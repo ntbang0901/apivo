@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use s1post_core::WireUrl;
-use s1post_model::{Collection, UrlDef};
+use s1post_model::{Collection, Encoding, UrlDef};
 use s1post_runner::{Event, FilledDoc, Listener, RunOptions, Runner};
 use s1post_testkit::Server;
 use serde_json::{Value, json};
@@ -31,7 +31,7 @@ async fn fill(server: &Server, vault: &Arc<FakeVault>, doc: Value) -> Result<Fil
 }
 
 fn wire(url: &str) -> WireUrl {
-    UrlDef::parse(url).to_wire(true).unwrap()
+    UrlDef::parse(url).to_wire(Encoding::Standard).unwrap()
 }
 
 #[tokio::test]

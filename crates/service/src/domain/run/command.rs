@@ -11,8 +11,8 @@ use std::{
 use s1post_model::Collection;
 use s1post_runner::{Selection, places};
 use s1post_store::{
-    Doc, Picked, RunBeyond, RunConfig, RunCookies, RunRows, RunStop, StoreError, Tree, VariableDoc,
-    Workspace, collection_to_model,
+    Doc, Picked, RunBeyond, RunConfig, RunCookies, RunRows, RunStop, StoreError, Tree, UrlRules,
+    VariableDoc, Workspace, collection_to_model,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -466,6 +466,9 @@ fn network(line: &mut Line, settings: &AppSettings) {
     }
     if send.use_cookies == Some(false) {
         line.switch("--no-cookies");
+    }
+    if send.url_rules == Some(UrlRules::Old) {
+        line.flag("--url-rules", "old");
     }
     if let Some(limit) = send.timeout_ms.filter(|limit| *limit > 0) {
         line.flag("--timeout-request", &format!("{limit}ms"));

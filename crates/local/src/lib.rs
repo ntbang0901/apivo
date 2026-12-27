@@ -45,7 +45,7 @@ pub use vault::{
     NewVaultItem, VaultChange, VaultGrant, VaultItem, VaultKeyState, check_vault_name,
     new_recovery_code, open_with, seal_with, vault_name,
 };
-pub use workspaces::{LocalData, WorkspaceRow};
+pub use workspaces::{Handover, LocalData, WorkspaceRow};
 
 /// Tên file trong thư mục dữ liệu của app.
 pub const DATABASE: &str = "s1post.db";

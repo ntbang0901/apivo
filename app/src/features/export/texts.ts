@@ -82,6 +82,10 @@ export function noteText(note: OmissionNote): string {
       });
     case 'baseline':
       return t('Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường');
+    case 'oldUrlRules':
+      return t(
+        'file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo cách mới',
+      );
     case 'attachment':
       return t('file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất', {
         path: note.path,

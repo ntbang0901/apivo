@@ -1,12 +1,14 @@
 //! Kết quả quét trên máy này, gom theo giá trị.
 
+use std::path::Path;
+
 use s1post_local::ScanValueRow;
 use s1post_scan::{Confidence, manage_page};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::run::machine;
-use crate::{ApiError, ctx::Ctx, route::Nothing};
+use crate::{ApiError, ctx::Ctx, domain::workspace::scratch, route::Nothing};
 
 /// Người dùng đã làm gì với một giá trị.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -95,6 +97,8 @@ pub(super) struct ScanWorkspace {
     id: String,
     root: String,
     name: String,
+    /// Khu nháp: giao diện tự đặt tên theo ngôn ngữ.
+    scratch: bool,
     /// Lần quét cả workspace gần nhất.
     #[ts(type = "number | null")]
     at: Option<i64>,
@@ -119,6 +123,7 @@ pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<ScanReport, ApiError> {
                     at: run.map(|run| run.at),
                     items: run.map_or(0, |run| run.items),
                     places: run.map_or(0, |run| run.places),
+                    scratch: scratch::holds(ctx, Path::new(&row.path)),
                     id: row.id,
                     root: row.path,
                     name: row.name,

@@ -1,5 +1,5 @@
 import { Columns2, Monitor, Moon, Proportions, RotateCcw, Rows2, Sun } from 'lucide-react';
-import type { Language, RequestLayout, ThemeChoice } from '@/engine/api';
+import type { Language, RequestLayout, ThemeChoice, VariableColumns } from '@/engine/api';
 import { t } from '@/i18n';
 import { runCommand } from '@/shell/registry';
 import { changeSettings, useSettings } from '@/state/settings';
@@ -71,6 +71,18 @@ export function GeneralPage() {
           <Button icon={RotateCcw} onClick={() => runCommand('view.reset')}>
             {t('Đặt lại')}
           </Button>
+        </Line>
+        <Line of="variableColumns">
+          <Segmented<VariableColumns>
+            size="md"
+            label={t('Bảng biến')}
+            value={settings.variableColumns}
+            options={[
+              { value: 'one', label: t('Một cột giá trị') },
+              { value: 'two', label: t('Initial và Current') },
+            ]}
+            onChange={(variableColumns) => changeSettings({ variableColumns })}
+          />
         </Line>
       </Group>
       <Group title={t('Tab và lưu')}>

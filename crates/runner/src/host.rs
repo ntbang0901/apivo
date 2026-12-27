@@ -6,7 +6,7 @@ use std::{
 use async_trait::async_trait;
 use s1post_cookies::Cookie;
 use s1post_core::{Exchange, Scopes, Variable, WireUrl};
-use s1post_model::{FormContent, RequestDef, Settings, UrlDef};
+use s1post_model::{Encoding, FormContent, RequestDef, Settings, UrlDef};
 use s1post_script::{
     CookieCall, CookieView, DatasetCall, Host, HostError, LogLevel, Phase, RunCall, RunReply,
     SendReply, TestResult, VaultCall,
@@ -349,7 +349,9 @@ impl Host for ScriptHost {
 }
 
 fn wire(url: &str) -> Result<WireUrl, HostError> {
-    UrlDef::parse(url).to_wire(true).map_err(plain)
+    UrlDef::parse(url)
+        .to_wire(Encoding::Standard)
+        .map_err(plain)
 }
 
 fn cookie(view: CookieView) -> Cookie {

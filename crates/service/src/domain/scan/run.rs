@@ -239,7 +239,7 @@ async fn run_until(
                 job: params.job.clone(),
                 done: count(done),
                 total,
-                workspace: name.clone(),
+                workspace: id.clone(),
             },
         );
         let found = there.files(items).await?;

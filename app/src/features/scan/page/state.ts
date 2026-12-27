@@ -12,6 +12,7 @@ interface Page {
   job: string | null;
   /** Đang xem lịch sử Git chứ không phải file. */
   isHistory: boolean;
+  /** `workspace` là ID. */
   progress: { done: number; total: number; workspace: string } | null;
   /** Những workspace lần quét vừa rồi không mở được. */
   failed: string[];
@@ -32,9 +33,22 @@ export const useScanPage = create<Page>(() => ({
   isKeeping: false,
 }));
 
+/** Tên để hiện của một workspace trong kết quả quét. */
+export const nameOfWorkspace = (id: string): string =>
+  useScanPage.getState().report?.workspaces.find((one) => one.id === id)?.name ?? '';
+
+/** Mọi chỗ đang giữ giá trị này. Khu nháp mang tên theo ngôn ngữ đang chọn. */
+export async function placesOf(key: string): Promise<ScanPlace[]> {
+  const places = await call('scan.places', { key });
+  return places.map((place) => ({
+    ...place,
+    workspaceName: nameOfWorkspace(place.workspace) || place.workspaceName,
+  }));
+}
+
 export async function readPlaces(key: string): Promise<void> {
   try {
-    const found = await call('scan.places', { key });
+    const found = await placesOf(key);
     useScanPage.setState(({ places }) => ({ places: { ...places, [key]: found } }));
   } catch (error) {
     toastError(t('Chưa đọc được các chỗ'), error);
@@ -47,8 +61,9 @@ export function closePlaces(key: string): void {
 
 export async function readReport(): Promise<void> {
   try {
-    const report = await call('scan.list');
-    useScanPage.setState({ report, problem: null });
+    const { values, workspaces } = await call('scan.list');
+    const named = workspaces.map((one) => (one.scratch ? { ...one, name: t('Khu nháp') } : one));
+    useScanPage.setState({ report: { values, workspaces: named }, problem: null });
     await Promise.all(Object.keys(useScanPage.getState().places).map(readPlaces));
   } catch (error) {
     useScanPage.setState({ problem: errorMessage(error) });

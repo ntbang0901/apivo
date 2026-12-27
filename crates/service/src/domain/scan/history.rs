@@ -73,9 +73,8 @@ async fn walk_back(
     stopped: &AtomicBool,
     found: &mut HashSet<String>,
 ) -> Result<(), ApiError> {
-    let there = ctx.at(Some(root.clone())).await?;
+    let there = ctx.at(Some(root)).await?;
     let id = there.space()?.id.clone();
-    let name = ctx.db().workspace(&id)?.map_or(root, |row| row.name);
     let scanner = there.secret_scanner().await?;
     let folder = there.space()?.root.clone();
     let ignores = ignore::read(&folder).unwrap_or_default();
@@ -99,7 +98,7 @@ async fn walk_back(
                 job: params.job.clone(),
                 done: u32::try_from(index * AT_ONCE).unwrap_or(u32::MAX),
                 total,
-                workspace: name.clone(),
+                workspace: id.clone(),
             },
         );
         let (reading, ids): (Git, Vec<String>) = (

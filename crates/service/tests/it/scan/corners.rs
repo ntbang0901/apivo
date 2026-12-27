@@ -222,3 +222,31 @@ async fn a_hundred_keys_move_out_of_a_large_workspace_in_one_go() {
     assert_eq!(names.len(), 100);
     assert_eq!(run_scan(&bench).await["places"], 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_scratch_space_is_scanned_like_any_workspace_and_marked_as_one() {
+    let bench = Bench::new().await;
+    let scratch = bench
+        .app
+        .call(None, "workspace.scratch", json!({}))
+        .await
+        .unwrap();
+    let id = scratch["id"].as_str().unwrap();
+    let mut doc = request("Thử", "https://a.vn");
+    doc["body"] = json!({ "type": "text", "text": key() });
+    let shop = json!({ "doc": { "kind": "collection", "name": "Nháp" }, "place": {} });
+    let shop = bench.app.call(Some(id), "item.create", shop).await.unwrap();
+    add_in(&bench, id, shop["id"].as_str().unwrap(), doc).await;
+
+    assert_eq!(run_scan(&bench).await["workspaces"], 2);
+    let report = bench.call("scan.list", json!({})).await;
+    assert_eq!(report["values"][0]["workspaces"], json!([id]));
+    let marked: Vec<_> = report["workspaces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["scratch"] == true)
+        .map(|one| &one["id"])
+        .collect();
+    assert_eq!(marked, [id]);
+}

@@ -31,8 +31,8 @@ const value = (change: Partial<ScanValue>): ScanValue => ({
 });
 
 const workspaces = (at: number | null) => [
-  { id: 'w', root: '/w', name: 'Kho một', at, items: 3, places: 1 },
-  { id: 'k', root: '/k', name: 'Kho hai', at, items: 2, places: 1 },
+  { id: 'w', root: '/w', name: 'Kho một', scratch: false, at, items: 3, places: 1 },
+  { id: 'k', root: '/k', name: 'Kho hai', scratch: false, at, items: 2, places: 1 },
 ];
 
 const place = (workspace: string, item: string): ScanPlace => ({
@@ -215,4 +215,21 @@ test('đang cất thì bấm thêm không cất lần nữa', async () => {
   act(() => finish());
   expect(await screen.findAllByText('Đã cất vào khoa, thay 1 chỗ')).not.toHaveLength(0);
   expect(engine.paramsOf('scan.move')).toHaveLength(1);
+});
+
+test('khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ trong file', async () => {
+  const [first, second] = workspaces(1);
+  const all = [first, { ...second, name: 'chữ trong file', scratch: true }];
+  open({ now: { values: [value({})], workspaces: all } as ScanReport });
+  expect(await screen.findByText(/^2 chỗ · Kho một, Khu nháp · /)).toBeInTheDocument();
+  await userEvent.click(button(/^GitHub token/));
+  expect(await screen.findByText('Khu nháp')).toBeInTheDocument();
+  act(() =>
+    useScanPage.setState({
+      job: 'j',
+      isHistory: false,
+      progress: { done: 0, total: 2, workspace: 'k' },
+    }),
+  );
+  expect(screen.getByText('Đang quét Khu nháp (1/2)')).toBeInTheDocument();
 });

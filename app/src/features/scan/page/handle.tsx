@@ -10,12 +10,12 @@ import { openDialog } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
 import { showSpot } from '../actions';
 import { ReasonDialog, VaultDialog, type VaultTarget } from '../dialogs';
-import { readReport, useScanPage } from './state';
+import { placesOf, readReport, useScanPage } from './state';
 
 const currentWorkspace = () => useSession.getState().workspace?.id;
 
-async function placesOf(values: ScanValue[]): Promise<ScanPlace[]> {
-  const found = await Promise.all(values.map(({ key }) => call('scan.places', { key })));
+async function placesOfAll(values: ScanValue[]): Promise<ScanPlace[]> {
+  const found = await Promise.all(values.map(({ key }) => placesOf(key)));
   return found.flat().filter(({ ignored }) => !ignored);
 }
 
@@ -45,7 +45,7 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
   if (useScanPage.getState().isKeeping) return;
   useScanPage.setState({ isKeeping: true });
   await attempt(t('Chưa cất được'), async () => {
-    const places = await placesOf(values);
+    const places = await placesOfAll(values);
     // Chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.
     const readable = places.filter(({ pointer }) => pointer !== '');
     const work = () => moveAll(readable, target);
@@ -73,7 +73,7 @@ export const keepValues = (values: ScanValue[]): Promise<void> =>
   keep(values, { kind: 'variable' });
 
 export async function vaultValue(value: ScanValue): Promise<void> {
-  const places = await attempt(t('Chưa cất được'), () => placesOf([value]));
+  const places = await attempt(t('Chưa cất được'), () => placesOfAll([value]));
   const [first] = places ?? [];
   if (!first) return;
   const suggested = { label: value.label, rule: value.rule, field: first.field };

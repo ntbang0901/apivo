@@ -1,4 +1,4 @@
-use s1post_model::{RequestDef, substitute};
+use s1post_model::{Encoding, RequestDef, substitute};
 use serde_json::{Value, json};
 
 fn none(_: &str) -> Option<String> {
@@ -102,7 +102,7 @@ fn resolve_reaches_every_place_with_text() {
     assert!(!written.to_string().contains("{{"), "{written}");
     assert_eq!(done.method, "POST");
     assert_eq!(
-        done.url.to_wire(true).unwrap().to_string(),
+        done.url.to_wire(Encoding::Standard).unwrap().to_string(),
         "https://h.com:81/api/VAL"
     );
     assert_eq!(written["header"][0], json!({"key": "KEY", "value": "VAL"}));

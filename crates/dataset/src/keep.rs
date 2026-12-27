@@ -42,22 +42,25 @@ pub fn keep(
 
 /// Chép `from` vào workspace. File cùng tên mà khác nội dung thì bản mới thêm số ở cuối.
 pub fn keep_copy(root: &Path, from: &Path, name: &str) -> io::Result<String> {
-    keep(root, name, |target| {
-        if target.exists() {
-            return same(from, target);
-        }
-        let mut into = match File::options().write(true).create_new(true).open(target) {
-            Ok(into) => into,
-            // Một liên kết trỏ tới chỗ chưa có file: ghi qua nó là ghi ra ngoài workspace.
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(false),
-            Err(error) => return Err(error),
-        };
-        let copied = File::open(from).and_then(|mut from| io::copy(&mut from, &mut into));
-        if copied.is_err() {
-            let _ = fs::remove_file(target);
-        }
-        copied.map(|_| true)
-    })
+    keep(root, name, |target| copy_into(from, target))
+}
+
+/// `false` khi ở `target` đã có nội dung khác. Dùng làm `place` của [`keep`].
+pub fn copy_into(from: &Path, target: &Path) -> io::Result<bool> {
+    if target.exists() {
+        return same_content(from, target);
+    }
+    let mut into = match File::options().write(true).create_new(true).open(target) {
+        Ok(into) => into,
+        // Một liên kết trỏ tới chỗ chưa có file: ghi qua nó là ghi ra ngoài workspace.
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(false),
+        Err(error) => return Err(error),
+    };
+    let copied = File::open(from).and_then(|mut from| io::copy(&mut from, &mut into));
+    if copied.is_err() {
+        let _ = fs::remove_file(target);
+    }
+    copied.map(|_| true)
 }
 
 /// Một tên file trơn, không dẫn được ra khỏi thư mục chứa nó. Workspace đi qua Git sang máy khác,
@@ -85,7 +88,7 @@ pub fn safe_name(name: &str) -> String {
     }
 }
 
-fn same(a: &Path, b: &Path) -> io::Result<bool> {
+pub fn same_content(a: &Path, b: &Path) -> io::Result<bool> {
     if fs::metadata(a)?.len() != fs::metadata(b)?.len() {
         return Ok(false);
     }

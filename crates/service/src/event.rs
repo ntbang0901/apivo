@@ -142,7 +142,7 @@ pub enum AppEvent {
         /// Số workspace đã quét xong.
         done: u32,
         total: u32,
-        /// Workspace đang quét.
+        /// ID của workspace đang quét.
         workspace: String,
     },
     /// Một mock vừa bật, tắt, đổi kịch bản, hoặc lịch sử chạy của mock đã đổi.

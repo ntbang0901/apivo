@@ -76,7 +76,7 @@ impl Draft {
         Ok(Self {
             request: Request {
                 method,
-                url: def.url.to_wire(settings.encode_url)?,
+                url: def.url.to_wire(settings.encoding)?,
                 headers,
                 body: payload.body,
             },
