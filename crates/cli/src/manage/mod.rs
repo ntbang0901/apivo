@@ -23,10 +23,23 @@ mod view;
 mod workspace;
 
 use anyhow::Result;
+use s1post_local::ChangeKind;
 use time::UtcOffset;
 
 use crate::args::ManageCommand;
 use out::Out;
+
+/// Mở workspace, chạy lệnh sửa nó, rồi ghi lịch sử kể cả khi lệnh hỏng giữa chừng.
+macro_rules! edit {
+    ($chosen:expr, |$space:ident| $command:expr) => {{
+        let mut owned = space::open($chosen, None)?;
+        let before = owned.snapshot();
+        let $space = &mut owned;
+        let code = $command.await;
+        owned.keep_history(before, None);
+        code
+    }};
+}
 
 /// Trả về mã thoát.
 pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
@@ -43,7 +56,10 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
         ManageCommand::Search(args) => search::run(&args, &out),
         ManageCommand::Import(args) => {
             let mut space = space::open(chosen, None)?;
-            import::run(&args, &mut space, &out).await
+            let before = space.snapshot();
+            let code = import::run(&args, &mut space, &out).await;
+            space.keep_history(before, Some(ChangeKind::Imported));
+            code
         }
         ManageCommand::Export(args) => {
             let space = space::open(chosen, None)?;
@@ -56,28 +72,22 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
             lint::run(&args, &space, &out)
         }
         ManageCommand::Env { command, .. } => {
-            let mut space = space::open(chosen, None)?;
-            variables::env(command, &mut space, &out).await
+            edit!(chosen, |space| variables::env(command, space, &out))
         }
         ManageCommand::Globals { command, .. } => {
-            let mut space = space::open(chosen, None)?;
-            variables::globals(command, &mut space, &out).await
+            edit!(chosen, |space| variables::globals(command, space, &out))
         }
         ManageCommand::Collection { command, .. } => {
-            let mut space = space::open(chosen, None)?;
-            items::collection(command, &mut space, &out).await
+            edit!(chosen, |space| items::collection(command, space, &out))
         }
         ManageCommand::Folder { command, .. } => {
-            let mut space = space::open(chosen, None)?;
-            items::folder(command, &mut space, &out).await
+            edit!(chosen, |space| items::folder(command, space, &out))
         }
         ManageCommand::Request { command, .. } => {
-            let mut space = space::open(chosen, None)?;
-            items::request(command, &mut space, &out).await
+            edit!(chosen, |space| items::request(command, space, &out))
         }
         ManageCommand::Example { command, .. } => {
-            let mut space = space::open(chosen, None)?;
-            example::run(command, &mut space, &out).await
+            edit!(chosen, |space| example::run(command, space, &out))
         }
     }
 }

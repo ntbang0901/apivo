@@ -343,3 +343,64 @@ fn activity_includes_what_the_app_kept_on_this_machine() {
         shown.out
     );
 }
+
+#[test]
+fn what_the_command_line_changes_is_kept_in_the_history_of_this_machine() {
+    let place = Place::new();
+    space::workspace(&place);
+    // Máy đã có app: lịch sử nằm trong kho của nó.
+    ok(&place, "w", &["workspace", "add", "."]);
+    ok(&place, "w", &["collection", "create", "Cửa hàng"]);
+    ok(
+        &place,
+        "w",
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "Xem",
+            "--url",
+            "http://x.test/a",
+        ],
+    );
+    ok(&place, "w", &["request", "update", "Xem", "-X", "PUT"]);
+    ok(&place, "w", &["request", "delete", "Xem", "--yes"]);
+
+    let all = ok(&place, "w", &["workspace", "activity"]);
+    let seen: Vec<(String, String)> = all
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| {
+            let item = &change["items"][0];
+            (
+                item["action"].as_str().unwrap().to_owned(),
+                item["name"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    let pair = |action: &str, name: &str| (action.to_owned(), name.to_owned());
+    assert_eq!(
+        seen,
+        [
+            pair("removed", "Xem"),
+            pair("edited", "Xem"),
+            pair("created", "Xem"),
+            pair("created", "Cửa hàng"),
+        ]
+    );
+    // Bản trước khi sửa còn đó để app đưa về được.
+    let db = Db::open_beside(
+        &place.path("data").join(DATABASE),
+        Arc::new(FileKey(place.path("key"))),
+    )
+    .unwrap();
+    let workspace = Workspace::read_manifest(&place.path("w")).unwrap().id;
+    let rows = db.changes(&workspace).unwrap();
+    let before = rows
+        .iter()
+        .rfind(|row| row.name == "Xem" && row.action == ChangeKind::Created)
+        .unwrap();
+    let text = db.change_text(&workspace, before.id).unwrap().unwrap();
+    assert!(text.contains("method: GET"), "{text}");
+}

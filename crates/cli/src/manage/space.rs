@@ -8,8 +8,9 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_local::Db;
+use s1post_local::{ChangeKind, Db, now};
 use s1post_shared::{
+    changes::Shadow,
     values::Values,
     workspace::{local_id, real},
 };
@@ -158,6 +159,31 @@ impl Space {
             let _ = self.id.set(id);
         }
         Ok(self.id.get().map(String::as_str).unwrap_or_default())
+    }
+
+    /// Chụp lại trước khi một lệnh sửa file, để sau đó biết bản cũ của từng phần tử.
+    pub fn snapshot(&self) -> Shadow {
+        Shadow::of(&self.files)
+    }
+
+    /// Ghi những gì lệnh vừa đổi vào lịch sử trên máy, để app khôi phục được và `workspace
+    /// activity` kể ra. Máy chưa có app thì không có lịch sử. Không ghi được thì lệnh vẫn đã xong.
+    pub fn keep_history(&self, mut before: Shadow, reason: Option<ChangeKind>) {
+        let versions = before.catch_up(&self.files, reason);
+        if versions.is_empty() {
+            return;
+        }
+        let kept = self.db().and_then(|db| {
+            let Some(db) = db else {
+                return Ok(());
+            };
+            // 0 là giữ hết; app dọn theo cài đặt của nó.
+            db.record_changes(self.local_id(db)?, &versions, now(), 0)?;
+            self.remember(db)
+        });
+        if let Err(error) = kept {
+            crate::note(&format!("Không ghi được lịch sử thay đổi: {error:#}"));
+        }
     }
 
     pub fn values<'a>(&'a self, db: &'a Db) -> Result<Values<'a>> {
