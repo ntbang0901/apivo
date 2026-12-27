@@ -9,9 +9,7 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   const shop = await workspace.add({
     kind: 'collection',
     ...blankCollection('Cửa hàng'),
-    variables: [
-      { name: 'shop', value: server.url, description: '', secret: false, enabled: true },
-    ],
+    variables: [{ name: 'shop', value: server.url, description: '', secret: false, enabled: true }],
   });
   await workspace.add({ kind: 'environment', ...blankEnvironment('Thử') });
   await workspace.add(
@@ -35,13 +33,16 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   const value = paths.getByRole('combobox', { name: 'Giá trị, dòng 1' });
   const box = await address.boundingBox();
   const text = await address.inputValue();
-  const at = await address.evaluate((input, upTo) => {
-    const canvas = document.createElement('canvas').getContext('2d');
-    if (!canvas) return 0;
-    canvas.font = getComputedStyle(input).font;
-    const pad = Number.parseFloat(getComputedStyle(input).paddingLeft);
-    return pad + canvas.measureText(upTo).width;
-  }, text.slice(0, text.indexOf(':bookId') + 4));
+  const at = await address.evaluate(
+    (input, upTo) => {
+      const canvas = document.createElement('canvas').getContext('2d');
+      if (!canvas) return 0;
+      canvas.font = getComputedStyle(input).font;
+      const pad = Number.parseFloat(getComputedStyle(input).paddingLeft);
+      return pad + canvas.measureText(upTo).width;
+    },
+    text.slice(0, text.indexOf(':bookId') + 4),
+  );
   await page.mouse.click((box?.x ?? 0) + at, (box?.y ?? 0) + (box?.height ?? 0) / 2);
   await expect(value).toBeFocused();
   await page.keyboard.type('42');
