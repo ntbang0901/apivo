@@ -91,8 +91,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
           onChange={insert}
           display={
             <>
-              <Braces size={13} aria-hidden />
-              {t('Chèn mẫu')}
+              <Braces size={13} aria-hidden /> {t('Chèn mẫu')}
             </>
           }
           className={styles.insert}

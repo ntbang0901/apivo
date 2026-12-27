@@ -1,8 +1,9 @@
 .doc {
   display: grid;
   gap: 4px;
-  max-width: min(420px, calc(var(--vw) - 48px));
-  max-height: min(260px, calc(var(--vh) / 2));
+  width: max-content;
+  max-width: min(420px, calc(var(--vw) * 100 - 48px));
+  max-height: min(260px, calc(var(--vh) * 45));
   overflow: auto;
   font-family: var(--font);
   font-size: var(--text-sm);
