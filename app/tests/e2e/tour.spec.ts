@@ -90,6 +90,13 @@ test.describe('người mới', () => {
     await page.keyboard.press('Meta+Enter');
     await page.getByRole('button', { name: 'Dạo một vòng' }).click();
     await expect(card(page, 'Thanh bên')).toBeVisible();
+    // Chưa bấm vào khung nào vẫn chỉ được địa chỉ và response.
+    await next(page).click();
+    await expect(card(page, 'Địa chỉ và nút Gửi')).toBeVisible();
+    await next(page).click();
+    await next(page).click();
+    await expect(card(page, 'Response')).toBeVisible();
+    await expect(lit(page)).toBeVisible();
     await page.keyboard.press('Escape');
 
     await page.reload();
