@@ -4,6 +4,8 @@ import { expect, test } from './app';
 
 const intro = (page: Page, name: RegExp | string) => page.getByRole('dialog', { name });
 const hello = (page: Page) => intro(page, /^Chào mừng đến với/);
+/** Hộp thoại đang mở. Lời mời dạo ở góc màn hình cũng mang vai `dialog` nên không đếm theo vai. */
+const opened = (page: Page) => page.locator('[data-dialog]');
 const skip = (page: Page) => page.getByRole('button', { name: 'Bỏ qua' });
 const quick = (page: Page) => page.getByRole('textbox', { name: 'Dán địa chỉ hoặc lệnh curl' });
 const switcher = (page: Page) => page.getByRole('button', { name: /^Đổi workspace, đang mở/ });
@@ -42,10 +44,10 @@ test.describe('máy mới', () => {
     await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Khu nháp');
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByText('Đây là response đầu tiên của bạn').first()).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opened(page)).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('contentinfo')).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opened(page)).toHaveCount(0);
   });
 
   test('tắt giữa chừng thì vào lại đúng bước, Esc là bỏ qua và không hỏi lại', async ({
@@ -59,12 +61,12 @@ test.describe('máy mới', () => {
     await page.reload();
     await expect(intro(page, 'Bạn đang dùng gì?')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opened(page)).toHaveCount(0);
     await expect(quick(page)).toBeVisible();
     await expect.poll(async () => (await bridge.call('settings.get')).intro.done).toBe(true);
     await page.reload();
     await expect(quick(page)).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opened(page)).toHaveCount(0);
   });
 
   test('chuyển từ Postman: đóng hộp thì quay lại đúng chỗ, tạo xong thì tới trang hướng dẫn', async ({
@@ -99,7 +101,7 @@ test.describe('máy mới', () => {
     const address = intro(page, 'Gửi request đầu tiên').getByRole('textbox');
     await address.fill('http://127.0.0.1:1/khong-co-ai');
     await page.getByRole('button', { name: 'Gửi thử' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opened(page)).toHaveCount(0);
     await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue(/khong-co-ai$/);
     await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeVisible();
     await expect(page.getByText(/từ chối|không nối được/i).first()).toBeVisible();
@@ -117,7 +119,7 @@ test('người đã có workspace không thấy giới thiệu, mở lại đư�
   });
   await openApp();
   await expect.poll(async () => (await bridge.call('settings.get')).intro.done).toBe(true);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(opened(page)).toHaveCount(0);
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('phần giới thiệu');
@@ -126,14 +128,14 @@ test('người đã có workspace không thấy giới thiệu, mở lại đư�
   await page.getByRole('button', { name: 'Tiếp' }).click();
   await page.getByRole('button', { name: /^Bắt đầu mới/ }).click();
   await intro(page, 'Gửi request đầu tiên').getByRole('textbox').press('Enter');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(opened(page)).toHaveCount(0);
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
   await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Cửa hàng sách');
 
   const second = await page.context().newPage();
   await second.goto(bridge.url.replace('#', `#workspace=${encodeURIComponent(workspace.path)}&`));
   await expect(second.getByRole('contentinfo')).toBeVisible();
-  await expect(second.getByRole('dialog')).toHaveCount(0);
+  await expect(opened(second)).toHaveCount(0);
 });
 
 test('bỏ qua giới thiệu xong vẫn dùng màn chào như thường', async ({ bridge, page }) => {
