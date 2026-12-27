@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { platform } from '@/platform';
 import { useSession } from '@/state/session';
+import { BEFORE } from '@/ui/delay';
+import { fillPage } from '../brand/boot';
 import style from '../brand/boot.css?raw';
+import { HOLD, MORPH } from '../brand/naming';
 import { NAMING, STUCK } from './Opening';
 import { appearIfSlow, dismissBoot, QUICK, Starting } from './Starting';
 
@@ -71,6 +74,35 @@ describe('màn khởi động', () => {
     expect(boot).toHaveAttribute('data-leaving');
     pass(150);
     expect(boot).not.toBeInTheDocument();
+  });
+
+  const stage = () => {
+    const page = new DOMParser().parseFromString(fillPage('<!--boot-->', ''), 'text/html');
+    document.body.append(document.getElementById('boot') ?? (page.getElementById('boot') as Node));
+    return document.querySelector('#boot [data-part="v"]') as SVGElement;
+  };
+
+  it('tên chỉ biến thành dấu khi mở lâu hơn ngưỡng, và sẵn sàng giữa chừng thì dừng ngay', () => {
+    const v = stage();
+    const name = v.getAttribute('d');
+    const loaded = performance.now();
+    const { unmount } = render(<Starting />);
+    pass(Math.max(0, QUICK - loaded) + HOLD - 1);
+    expect(v.getAttribute('d')).toBe(name);
+    pass(MORPH / 2);
+    const halfway = v.getAttribute('d');
+    expect(halfway).not.toBe(name);
+    unmount();
+    pass(MORPH);
+    expect(v.getAttribute('d')).toBe(halfway);
+  });
+
+  it('đổi workspace xong ngay thì không có dấu nào nháy lên', () => {
+    const { container } = render(<Starting />);
+    pass(BEFORE - 1);
+    expect(container.querySelector('svg.mark')).toBeNull();
+    pass(1);
+    expect(container.querySelector('svg.mark')).not.toBeNull();
   });
 
   it('chưa kịp thấy màn khởi động thì gỡ luôn, không mờ dần', () => {

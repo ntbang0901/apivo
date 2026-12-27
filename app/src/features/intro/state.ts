@@ -10,7 +10,16 @@ export const STEPS = 3;
  */
 export const useReplay = create<{ step: number | null }>(() => ({ step: null }));
 
-export const replayIntro = (): void => useReplay.setState({ step: 1 });
+/**
+ * Những gì phải qua được một lần vẽ lại, vì đổi ngôn ngữ là vẽ lại từ đầu: đã xem tên biến thành dấu
+ * chưa, và con trỏ đang ở nhóm lựa chọn thứ mấy (`-1` là không ở nhóm nào).
+ */
+export const kept = { greeted: false, choosing: -1 };
+
+export function replayIntro(): void {
+  kept.greeted = false;
+  useReplay.setState({ step: 1 });
+}
 
 export function changeIntro(change: Partial<IntroSettings>): void {
   changeSettings({ intro: { ...useSettings.getState().intro, ...change } });
@@ -23,6 +32,7 @@ export function useStep(): number {
 }
 
 export function goTo(step: number): void {
+  kept.choosing = -1;
   if (useReplay.getState().step === null) changeIntro({ step });
   else useReplay.setState({ step });
 }

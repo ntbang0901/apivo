@@ -15,6 +15,24 @@
   }
 }
 
+/*
+ * Vừa từ tên thành dấu thì dấu phải đang đủ nét rồi mới viết lại, nên nhảy vào giữa vòng.
+ */
+.naming [id$='net'] {
+  animation-delay: -420ms;
+}
+
+/* Trang chưa có JavaScript cũng phải đứng yên ở dấu cho người muốn giảm chuyển động. */
+@media (prefers-reduced-motion: reduce) {
+  .naming [data-part='moving'] {
+    display: none;
+  }
+
+  .naming [data-part='landed'] {
+    display: inline;
+  }
+}
+
 /* Độ dày lớn dần lúc đầu để đầu nét tròn không hiện thành một chấm. */
 @keyframes mark-write {
   0% {

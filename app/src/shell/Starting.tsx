@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Mark } from '@/brand/Mark';
+import { HOLD, playNaming } from '@/brand/naming';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { abandonOpening, useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
+import { useSlow } from '@/ui/delay';
 import { openingText, useLingering } from './Opening';
 import styles from './Starting.module.css';
 
@@ -40,13 +42,27 @@ export function Starting() {
   const [boot] = useState(bootWords);
   // Màn đầu tiên tính giờ từ lúc trang bắt đầu nạp, các lần sau từ lúc nó hiện ra.
   const [since] = useState(() => (boot ? 0 : performance.now()));
+  const isSlow = useSlow(true);
+  useNaming(boot);
   if (boot) return createPortal(<Progress since={since} />, boot);
   return (
     <main className={styles.page}>
-      <Mark size={56} writing />
+      {/* Đổi workspace thường xong ngay, dấu chỉ hiện khi việc đó đáng kể là đang chờ. */}
+      {isSlow && <Mark size={56} writing />}
       <Progress since={since} />
     </main>
   );
+}
+
+/**
+ * Lúc mở app, tên ở màn khởi động biến thành dấu kể từ khi màn đó hiện ra. App sẵn sàng sớm hơn thì
+ * chuyển động bị bỏ ngang, không ai phải chờ nó.
+ */
+function useNaming(boot: Element | null): void {
+  useEffect(() => {
+    const stage = boot?.parentElement?.querySelector('.naming');
+    if (stage) return playNaming(stage, Math.max(0, QUICK - performance.now()) + HOLD);
+  }, [boot]);
 }
 
 /** Đợi lâu thì nói đang làm gì, lâu quá thì đưa lối ra. */

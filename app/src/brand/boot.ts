@@ -1,15 +1,16 @@
 import { APP_NAME } from './name.ts';
-import { MARK } from './shape.ts';
+import { namingMarkup, stageSize, VIEW_BOX } from './naming.ts';
 
 /**
  * Khung đầu tiên của app, nằm sẵn trong `index.html` để có hình trước khi JavaScript chạy. React viết
  * câu đang làm vào `#boot-words` rồi gỡ cả khối khi app dùng được.
  */
 export function bootMarkup(): string {
-  const mark = MARK.full.markup((part) => `boot-${part}`, { writing: true });
+  const stage = namingMarkup((part) => `boot-${part}`, { writing: true });
+  const { width, height } = stageSize(72);
   return (
     `<div id="boot">` +
-    `<svg class="mark" viewBox="${MARK.full.viewBox}" width="56" height="56" aria-hidden="true">${mark}</svg>` +
+    `<svg class="mark naming" viewBox="${VIEW_BOX}" width="${width}" height="${height}" role="img" aria-label="${APP_NAME}">${stage}</svg>` +
     `<div id="boot-words"></div>` +
     `</div>`
   );

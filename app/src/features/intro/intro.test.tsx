@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Fragment } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { register } from '@/shell/registry';
 import { useSession } from '@/state/session';
@@ -10,7 +11,7 @@ import { fillKnown, known } from '../../../tests/workspaces';
 import { fillWorld } from '../../../tests/world';
 import { intro } from '.';
 import { IntroHost } from './IntroHost';
-import { replayIntro, useReplay } from './state';
+import { kept, replayIntro, useReplay } from './state';
 
 register(intro);
 
@@ -22,17 +23,24 @@ function open(change = fresh, list: ReturnType<typeof known>[] = []) {
   fillWorld([], { intro: change });
   fillKnown(list);
   useSession.setState({ phase: 'welcome', workspace: null });
-  render(
-    <>
+  render(<App />);
+}
+
+/** Như `App`: đổi ngôn ngữ thì vẽ lại tất cả. */
+function App() {
+  const language = useSettings((settings) => settings.language);
+  return (
+    <Fragment key={language}>
       <IntroHost />
       <DialogHost />
-    </>,
+    </Fragment>
   );
 }
 
 beforeEach(() => {
   fakeEngine();
   useReplay.setState({ step: null });
+  Object.assign(kept, { greeted: false, choosing: -1 });
 });
 
 describe('giới thiệu lần đầu', () => {
@@ -57,6 +65,26 @@ describe('giới thiệu lần đầu', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Bỏ qua' }));
     await waitFor(() => expect(dialog()).toBeNull());
     expect(remembered()).toMatchObject({ done: true, tourDue: true });
+  });
+
+  const name = () => document.querySelector('svg.naming [data-part="landed"]') as SVGElement;
+
+  it('tên biến thành dấu một lần, đổi ngôn ngữ không chạy lại', async () => {
+    open();
+    await screen.findByRole('dialog');
+    expect(name()).toHaveAttribute('display', 'none');
+    await userEvent.click(screen.getByRole('radio', { name: 'English' }));
+    await waitFor(() => expect(name()).not.toHaveAttribute('display', 'none'));
+  });
+
+  it('đổi ngôn ngữ bằng bàn phím thì con trỏ ở lại chỗ đang chọn', async () => {
+    open();
+    await screen.findByRole('dialog');
+    screen.getAllByRole('radio', { name: 'Theo hệ thống' })[0]?.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Tiếng Việt' })).toHaveFocus());
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'English' })).toHaveFocus());
   });
 
   it('phím Esc là bỏ qua', async () => {
