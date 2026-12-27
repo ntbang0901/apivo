@@ -6,8 +6,8 @@ use serde_json::Value;
 
 use super::{
     args::{Health, ListArgs, Sort, State},
-    columns,
-    session::{self, Session, id_of, name_of},
+    columns, find,
+    session::{Session, id_of, name_of},
     show::{self, Time, line, said},
 };
 use crate::output::print;
@@ -34,11 +34,11 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
     if args.collection.is_some() || args.environment.is_some() {
         let files = session.files()?;
         if let Some(typed) = &args.collection {
-            let id = session::collection(&files, typed)?;
+            let id = find::collection(&files, typed)?;
             all.retain(|one| runs_inside(&files, one, &id));
         }
         if let Some(typed) = &args.environment {
-            let id = session::environment(&files, typed)?;
+            let id = find::environment(&files, typed)?;
             all.retain(|one| one["environment"] == id.as_str());
         }
     }

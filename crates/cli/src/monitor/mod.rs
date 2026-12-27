@@ -5,6 +5,8 @@ mod args;
 mod change;
 mod columns;
 mod copies;
+mod find;
+mod flags;
 mod get;
 mod keep;
 mod list;
