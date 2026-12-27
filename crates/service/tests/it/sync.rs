@@ -501,6 +501,45 @@ async fn a_company_certificate_authority_set_in_the_app_is_enough() {
     assert_eq!(state["phase"], "idle", "{state}");
 }
 
+/// Server đổi địa chỉ: đăng nhập lại bằng link mời mới, workspace đang nối đi theo, không phải nối
+/// lại.
+#[tokio::test(flavor = "multi_thread")]
+async fn signing_in_at_a_new_address_keeps_the_workspace_linked() {
+    let server = TestServer::start().await;
+    let (an, binh, id) = pair(&server).await;
+    let binh = binh.bench;
+    let moved = CuttingProxy::start(server.address).await;
+    let invite = format!(
+        "s1post://server?at=https://{}&cert={}",
+        moved.address, server.pin
+    );
+    let peeked = an.call("remote.peek", json!({ "text": invite })).await;
+    assert_eq!(peeked["known"], "127.0.0.1", "{peeked}");
+    let signed = an
+        .call(
+            "remote.signIn",
+            json!({ "address": peeked["address"], "pin": peeked["pin"],
+                    "login": server.owner.login, "password": server.owner.password, "stay": true }),
+        )
+        .await;
+    assert_eq!(signed["id"], id.as_str(), "{signed}");
+    assert_eq!(signed["address"], format!("https://{}/", moved.address));
+    // Cắt đường cũ thì không thử được, nên đếm byte đi qua đường mới.
+    moved.cut_after(Way::Up, 0);
+    let one = find(&an, "Một").await;
+    set(&an, &one, json!({ "url": "https://a.test/dia-chi-moi" })).await;
+    let state = sync(&an).await;
+    assert_eq!(state["phase"], "offline", "{state}");
+    moved.heal();
+    let state = sync(&an).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    sync(&binh).await;
+    assert_eq!(
+        item(&binh, &one).await["doc"]["url"],
+        "https://a.test/dia-chi-moi"
+    );
+}
+
 /// Mạng cắt kết nối giữ lâu: hỏi từng lượt ngắn mà vẫn nhận được, không cần bấm gì.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "chờ hết một vòng hỏi 30 giây"]
