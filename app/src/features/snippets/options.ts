@@ -50,7 +50,7 @@ export const OPTION_TEXTS: OptionTexts = {
     },
   },
   timeout: {
-    title: () => t('Giới hạn thời gian, tính bằng ms'),
+    title: () => t('Giới hạn thời gian, tính bằng giây'),
     hint: () => t('0 là theo cài đặt của request'),
   },
   trimBody: { title: () => t('Bỏ khoảng trắng ở hai đầu body') },

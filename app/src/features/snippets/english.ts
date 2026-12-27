@@ -62,7 +62,7 @@ export const english: Dictionary = {
   'Theo cài đặt của request': "As in the request's settings",
   Có: 'Yes',
   Không: 'No',
-  'Giới hạn thời gian, tính bằng ms': 'Time limit, in ms',
+  'Giới hạn thời gian, tính bằng giây': 'Time limit, in seconds',
   '0 là theo cài đặt của request': "0 means as in the request's settings",
   'Bỏ khoảng trắng ở hai đầu body': 'Trim spaces around the body',
   'Chưa có giá trị cho {names}.': 'No value yet for {names}.',

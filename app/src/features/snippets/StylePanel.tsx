@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { JsonValue, OptionSpec, SnippetTarget } from '@/engine/api';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
@@ -113,18 +113,45 @@ function Option({ spec, value, onChange }: OptionProps) {
           onChange={onChange}
         />
       ) : (
-        <input
+        <NumberField
           id={id}
-          className={styles.number}
-          inputMode="numeric"
-          value={String(value)}
-          onChange={(event) => {
-            const typed = Number(event.target.value.replace(/\D/g, ''));
-            const most = spec.type === 'number' ? spec.max : typed;
-            onChange(Math.min(typed, most));
-          }}
+          value={Number(value)}
+          max={spec.type === 'number' ? spec.max : Number.MAX_SAFE_INTEGER}
+          // Phần ruột tính bằng mili giây, còn người dùng nghĩ bằng giây như cờ của cURL.
+          scale={spec.id === 'timeout' ? 1000 : 1}
+          onChange={onChange}
         />
       )}
     </div>
+  );
+}
+
+interface NumberProps {
+  id: string;
+  value: number;
+  max: number;
+  /** Một đơn vị người dùng gõ bằng chừng này đơn vị được nhớ. Lớn hơn 1 thì gõ được số lẻ. */
+  scale: number;
+  onChange: (value: number) => void;
+}
+
+function NumberField({ id, value, max, scale, onChange }: NumberProps) {
+  /** Chữ đang gõ, giữ riêng để `1,` không bị đổi ngay thành `1`. */
+  const [typed, setTyped] = useState<string | null>(null);
+  const extra = scale > 1 ? /[^\d.,]/g : /\D/g;
+  return (
+    <input
+      id={id}
+      className={styles.number}
+      inputMode={scale > 1 ? 'decimal' : 'numeric'}
+      value={typed ?? String(value / scale)}
+      onChange={(event) => {
+        const text = event.target.value.replace(extra, '');
+        setTyped(text);
+        const number = Number.parseFloat(text.replace(',', '.')) || 0;
+        onChange(Math.min(Math.round(number * scale), max));
+      }}
+      onBlur={() => setTyped(null)}
+    />
   );
 }

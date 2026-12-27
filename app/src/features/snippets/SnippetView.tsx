@@ -2,7 +2,7 @@ import { Check, CodeXml, Copy, RotateCw, Settings } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { languageNamed } from '@/editor/languages';
-import type { Compose } from '@/engine/api';
+import type { Compose, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
@@ -22,10 +22,12 @@ interface Props {
   request: Compose | null;
   /** Request đọc từ một lệnh vừa dán: mọi giá trị viết ra đúng như trong lệnh, không có gì để giấu. */
   literal?: boolean;
+  /** Để tô những `{{biến}}` còn nguyên trong mã. */
+  variables?: VisibleVariable[] | undefined;
 }
 
 /** Chọn ngôn ngữ, cách viết, và code của một request bất kỳ. */
-export function SnippetView({ request, literal = false }: Props) {
+export function SnippetView({ request, literal = false, variables }: Props) {
   const { targets, problem: noTargets, retry: askTargets } = useTargets();
   const [chosen, choose] = useTarget(literal);
   const [styleOf] = useStyles();
@@ -118,6 +120,7 @@ export function SnippetView({ request, literal = false }: Props) {
             language={languageNamed(highlight)}
             className={styles.code ?? ''}
             extensions={hanging}
+            {...(variables && { variables })}
             wrap
           />
         </>

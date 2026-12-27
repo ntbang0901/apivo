@@ -24,5 +24,5 @@ export function SnippetsPanel({ tab: { id } }: { tab: TabData }) {
     () => composeOf(id),
     [id, doc, parent, levels, environment, variables, sending, cookies],
   );
-  return <SnippetView request={request} />;
+  return <SnippetView request={request} variables={variables} />;
 }
