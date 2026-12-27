@@ -33,6 +33,17 @@ it('mặc định theo cấp trên, chọn proxy riêng thì hiện chỗ ghi đ
   expect(kept.settings.proxy).toEqual({ mode: 'custom', url: 'p.test:3128' });
 });
 
+it('chọn thử cách khác rồi quay lại thì địa chỉ đã gõ còn nguyên', async () => {
+  const proxy = { mode: 'custom', url: 'p.test:3128', username: 'an' } as const;
+  const kept = start({ proxy });
+  const choice = screen.getByRole('combobox', { name: 'Proxy cho request bên trong' });
+  for (const name of ['Không dùng proxy', 'Theo cài đặt của app', 'Proxy riêng']) {
+    await userEvent.click(choice);
+    await userEvent.click(await screen.findByRole('option', { name }));
+  }
+  expect(kept.settings.proxy).toEqual(proxy);
+});
+
 it('mật khẩu ghi thẳng thì nhắc cất vào biến bí mật, ghi bằng biến thì thôi', () => {
   start({ proxy: { mode: 'custom', url: 'p.test', username: 'an', password: 'abc' } });
   const warning = screen.getByRole('status');

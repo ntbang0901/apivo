@@ -1,5 +1,5 @@
 import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { VariableField } from '@/editor/VariableField';
 import type { ParentLevel, ProxyChoice, SendSettings, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
@@ -24,8 +24,11 @@ type Mode = 'inherit' | ProxyChoice['mode'];
 export function ProxySettings({ id, settings, levels, variables, onChange }: Props) {
   const { proxy, ...rest } = settings;
   const set = (proxy: ProxyChoice | null) => onChange(proxy ? { ...rest, proxy } : rest);
+  /** Chọn thử cách khác rồi quay lại thì địa chỉ đã gõ còn đó. */
+  const typed = useRef<Custom>({ mode: 'custom', url: '' });
+  if (proxy?.mode === 'custom') typed.current = proxy;
   const choose = (mode: Mode) =>
-    set(mode === 'inherit' ? null : mode === 'direct' ? { mode } : { mode, url: '' });
+    set(mode === 'inherit' ? null : mode === 'direct' ? { mode } : typed.current);
   return (
     <section className={styles.proxy} aria-labelledby="proxy-title">
       <h3 id="proxy-title" className={styles.title}>
