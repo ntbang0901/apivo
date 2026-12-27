@@ -44,6 +44,15 @@ describe('soát message theo kiểu của method', () => {
     ]);
   });
 
+  it('soát tới cuối message dài, kể cả phần trình soạn chưa kịp phân tích', () => {
+    const items = Array.from({ length: 3000 }, (_, i) => `{"quantity": "${i}"}`).join(',\n');
+    const doc = `{"items": [${items}],\n"paid": "true"}`;
+    const state = EditorState.create({ doc, extensions: json() });
+    expect(protoFlaws(state, orderShape).map((flaw) => flaw.message)).toEqual([
+      'Cần true hoặc false (bool)',
+    ]);
+  });
+
   it('chỉ ra hai trường cùng một oneof, trường để null thì không tính', () => {
     const order = { name: 'shop.v1.Order', comment: '' };
     const pay = ['card', 'cash'].map((name) =>

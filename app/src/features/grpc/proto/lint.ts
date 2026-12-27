@@ -1,4 +1,4 @@
-import { syntaxTree } from '@codemirror/language';
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { type Diagnostic, linter } from '@codemirror/lint';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
@@ -142,7 +142,10 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
       check(value, fieldSlot(field));
     }
   };
-  const root = childrenOf(syntaxTree(state).topNode)[0];
+  // Trình soạn chỉ phân tích sẵn quanh phần đang xem. Không đòi tới cuối thì chỗ sai ở phần sau
+  // không được gạch, và linter cũng không chạy lại khi người dùng cuộn tới.
+  const tree = ensureSyntaxTree(state, state.doc.length, 500) ?? syntaxTree(state);
+  const root = childrenOf(tree.topNode)[0];
   if (root) check(root, rootSlot(shape));
   return found;
 }
