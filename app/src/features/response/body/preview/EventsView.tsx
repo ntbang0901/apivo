@@ -12,6 +12,7 @@ import { EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { SearchField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
+import { useReread } from '../../useReread';
 import { LoadFailed } from '../LoadFailed';
 import styles from './EventsView.module.css';
 import { OpenedValue } from './OpenedValue';
@@ -66,27 +67,22 @@ export function EventsView({ view, live }: Props) {
   const wanted = { view, filter, ...(kind === null ? {} : { kind }) };
   const key = JSON.stringify(wanted);
   const asked = useRef(key);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` là toàn bộ những gì đã hỏi
-  useEffect(() => {
-    let stale = false;
-    call('response.events', { ...wanted, from: 0, count: 0 }).then(
-      (page) => {
-        if (stale) return;
-        setInfo(page);
-        setProblem(null);
-        // Đổi bộ lọc thì số thứ tự cũ chỉ vào sự kiện khác.
-        if (asked.current !== key) {
-          asked.current = key;
-          setChosen(null);
-          box.current?.scrollTo({ top: 0 });
-        }
-      },
-      (error) => !stale && setProblem(errorMessage(error)),
-    );
-    return () => {
-      stale = true;
-    };
-  }, [key, attempt, live]);
+  useReread(`${attempt} ${key}`, live, async (isGone) => {
+    try {
+      const page = await call('response.events', { ...wanted, from: 0, count: 0 });
+      if (isGone()) return;
+      setInfo(page);
+      setProblem(null);
+      // Đổi bộ lọc thì số thứ tự cũ chỉ vào sự kiện khác.
+      if (asked.current !== key) {
+        asked.current = key;
+        setChosen(null);
+        if (!follows.current) box.current?.scrollTo({ top: 0 });
+      }
+    } catch (error) {
+      if (!isGone()) setProblem(errorMessage(error));
+    }
+  });
   const pages = usePages(key, PAGE, async (from, count) => {
     const { page } = await call('response.events', { ...wanted, from, count });
     return page;
@@ -102,7 +98,7 @@ export function EventsView({ view, live }: Props) {
   const [firstSeen, lastSeen] = [seen[0]?.index ?? 0, seen.at(-1)?.index ?? 0];
   // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` đổi mỗi lần vẽ
   useEffect(() => {
-    if (count) pages.want(firstSeen, lastSeen, true);
+    if (count) pages.want(firstSeen, lastSeen, live !== undefined);
   }, [firstSeen, lastSeen, count, key]);
   useEffect(() => {
     if (count && follows.current) rows.scrollToIndex(count - 1, { align: 'end' });
@@ -133,6 +129,7 @@ export function EventsView({ view, live }: Props) {
     }[event.key];
     if (!step || !count) return;
     event.preventDefault();
+    follows.current = live !== undefined && event.key === 'End';
     const next = Math.max(0, Math.min(count - 1, (chosen ?? -1) + step));
     setChosen(next);
     rows.scrollToIndex(next);

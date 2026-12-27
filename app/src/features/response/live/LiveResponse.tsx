@@ -103,10 +103,12 @@ function useHead(receiving: Receiving | undefined): Incoming | null {
   const [head, setHead] = useState<Incoming | null>(null);
   const id = receiving?.id;
   const turn = receiving?.turn;
+  // Server không khai loại nội dung thì tới đoạn đầu tiên mới đoán được đó là chữ hay không.
+  const hasBody = Boolean(receiving?.bytes);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `turn` và `hasBody` báo là có gì mới
   useEffect(() => {
     if (id === undefined) return;
     let stale = false;
-    void turn;
     call('response.incoming', { id }).then(
       (found) => !stale && found && setHead(found),
       // Vừa nhận xong thì response thường sắp hiện ra thay.
@@ -115,6 +117,6 @@ function useHead(receiving: Receiving | undefined): Incoming | null {
     return () => {
       stale = true;
     };
-  }, [id, turn]);
+  }, [id, turn, hasBody]);
   return head;
 }

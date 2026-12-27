@@ -11,7 +11,8 @@ export function usePages<T>(
   want: (from: number, to: number, grew?: boolean) => void;
 } {
   const pages = useRef(new Map<number, T[] | 'loading'>());
-  const refreshing = useRef(new Set<number>());
+  /** Trang đang được đọc, và trong lúc đó danh sách có dài thêm không. */
+  const reading = useRef(new Map<number, boolean>());
   const latest = useRef(load);
   latest.current = load;
   const [, redraw] = useState(0);
@@ -19,7 +20,7 @@ export function usePages<T>(
   if (known.current !== key) {
     known.current = key;
     pages.current = new Map();
-    refreshing.current = new Set();
+    reading.current = new Map();
   }
   const mounted = useRef(true);
   useEffect(() => {
@@ -28,6 +29,25 @@ export function usePages<T>(
       mounted.current = false;
     };
   }, []);
+  const read = async (page: number) => {
+    const [all, busy] = [pages.current, reading.current];
+    // Trang đọc lại vẫn hiện bản cũ trong lúc chờ.
+    if (!all.has(page)) all.set(page, 'loading');
+    try {
+      do {
+        busy.set(page, false);
+        const items = await latest.current(page * size, size);
+        if (!mounted.current || pages.current !== all) return;
+        all.set(page, items);
+        redraw((old) => old + 1);
+      } while (busy.get(page));
+    } catch {
+      // Cuộn lại tới đây thì thử lại.
+      all.delete(page);
+    } finally {
+      busy.delete(page);
+    }
+  };
   const want = (from: number, to: number, grew = false) => {
     const all = pages.current;
     for (let page = Math.floor(from / size); page <= Math.floor(to / size); page++) {
@@ -37,22 +57,13 @@ export function usePages<T>(
         all.delete(page);
         all.set(page, known);
       }
-      const stale = grew && Array.isArray(known) && known.length < size;
-      if (page < 0 || (known && !stale) || refreshing.current.has(page)) continue;
-      // Trang đọc lại vẫn hiện bản cũ trong lúc chờ.
-      if (!known) all.set(page, 'loading');
-      refreshing.current.add(page);
-      latest
-        .current(page * size, size)
-        .then(
-          (items) => {
-            all.set(page, items);
-            if (mounted.current && pages.current === all) redraw((old) => old + 1);
-          },
-          // Cuộn lại tới đây thì thử lại.
-          () => all.delete(page),
-        )
-        .finally(() => refreshing.current.delete(page));
+      if (page < 0) continue;
+      if (reading.current.has(page)) {
+        if (grew) reading.current.set(page, true);
+        continue;
+      }
+      const isShort = grew && Array.isArray(known) && known.length < size;
+      if (!known || isShort) void read(page);
     }
     for (const page of all.keys()) {
       if (all.size <= KEPT) break;
