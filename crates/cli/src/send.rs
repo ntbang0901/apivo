@@ -51,7 +51,7 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         }
         None => None,
     };
-    let keeps_cookies = kept_cookies.is_some();
+    let (kept_cookies, read_cookies) = kept_cookies.unzip();
     let mut setup = Setup::new(
         &args.variables,
         &args.network,
@@ -186,7 +186,8 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         if args.variables.globals.is_some() {
             after.globals = before.globals.clone();
         }
-        let jar = keeps_cookies.then_some(&*setup.jar);
+        let jar =
+            uses_app_cookies.then(|| (&*setup.jar, read_cookies.as_deref().unwrap_or_default()));
         saved.keep(&before, &after, jar)?;
     }
     let run = RunRecord {

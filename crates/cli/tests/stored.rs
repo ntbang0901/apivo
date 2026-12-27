@@ -3,7 +3,7 @@
 mod space;
 mod support;
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use s1post_local::{DATABASE, Db, FileKey};
 use s1post_store::Workspace;
@@ -270,4 +270,104 @@ fn a_typed_authorization_header_wins_over_the_saved_authentication() {
         &["send", "Xem", "-e", "Thử", "-H", "authorization: tay"],
     );
     assert_eq!(last_header(&place, "Authorization").as_deref(), Some("tay"));
+}
+
+/// App ghi kho cookie trong lúc một lần gửi còn đang chờ server.
+#[test]
+fn a_cookie_the_app_keeps_while_a_send_waits_is_not_written_over() {
+    let place = shop();
+    place.server.reply(
+        "/cham",
+        s1post_testkit::Reply::new(200)
+            .header("Set-Cookie", "dong-lenh=1; Path=/")
+            .delay(Duration::from_millis(1500)),
+    );
+    let url = "{{base}}/cham";
+    ok(
+        &place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "Chậm",
+            "--url",
+            url,
+            "--auth",
+            "none",
+        ],
+    );
+    let url = "{{base}}/login";
+    ok(
+        &place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "Vào",
+            "--url",
+            url,
+            "--auth",
+            "none",
+        ],
+    );
+    ok(&place, &["send", "Vào", "-e", "Thử"]);
+
+    let data = place.path("data");
+    let db = Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();
+    let workspace = Workspace::read_manifest(&place.path("w")).unwrap().id;
+    let mut command = place.command(&["send", "Chậm", "-e", "Thử"]);
+    command
+        .env("S1POST_DATA", place.path("data"))
+        .current_dir(place.path("w"));
+    let sending = std::thread::spawn(move || support::feed(command, b""));
+    while place.server.requests().len() < 2 {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let kept = db.cookies(&workspace).unwrap().unwrap();
+    let mut kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
+    kept["cookies"].as_array_mut().unwrap().push(json!({
+        "key": "cua-app", "value": "1", "domain": "127.0.0.1", "path": "/", "hostOnly": true,
+    }));
+    db.save_cookies(&workspace, &kept).unwrap();
+    sending.join().unwrap().exits(0);
+
+    let after = db.cookies(&workspace).unwrap().unwrap();
+    for name in ["phien", "cua-app", "dong-lenh"] {
+        assert!(after.contains(&format!("\"{name}\"")), "mất {name}");
+    }
+}
+
+#[test]
+fn a_cookie_that_cannot_be_kept_is_said_so() {
+    let place = shop();
+    let url = "{{base}}/login";
+    ok(
+        &place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "Vào",
+            "--url",
+            url,
+            "--auth",
+            "none",
+        ],
+    );
+    std::fs::remove_dir_all(place.path("data")).ok();
+    let bare = |args: &[&str]| {
+        let mut command = place.command(args);
+        command.current_dir(place.path("w"));
+        support::feed(command, b"").exits(0)
+    };
+    let ran = bare(&["send", "Vào", "-e", "Thử"]);
+    assert!(
+        ran.err.contains("cookie") && ran.err.contains("S1POST_DATA"),
+        "{}",
+        ran.err
+    );
+    assert!(!ran.err.contains("abc123"), "{}", ran.err);
+    // Đã bảo không dùng cookie thì không nhắc.
+    let ran = bare(&["send", "Vào", "-e", "Thử", "--no-cookies"]);
+    assert!(!ran.err.contains("cookie"), "{}", ran.err);
 }

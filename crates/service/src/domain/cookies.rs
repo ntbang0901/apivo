@@ -44,7 +44,7 @@ fn everything(jar: &Jar) -> Vec<CookieView> {
 }
 
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<CookieView>, ApiError> {
-    Ok(everything(&ctx.space()?.jar))
+    Ok(everything(ctx.space()?.cookies(&ctx.app)?))
 }
 
 /// Kho cookie phân biệt các cookie bằng đúng ba thứ này.
@@ -80,6 +80,7 @@ struct PutCookie {
 /// Trả về chỗ sai để giao diện báo ngay tại ô đó, hoặc `null` khi đã ghi xong.
 async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiError> {
     let space = ctx.space()?;
+    let jar = space.cookies(&ctx.app)?;
     let PutCookie { cookie, replaces } = params;
     let cookie = match cookie.checked(replaces.as_ref().is_some_and(|old| old.name.is_empty())) {
         Ok(cookie) => cookie,
@@ -101,7 +102,7 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
     }
     let slot = CookieSlot::of(&cookie);
     if replaces.as_ref() != Some(&slot) {
-        let taken = everything(&space.jar)
+        let taken = everything(jar)
             .iter()
             .any(|other| slot.holds(&other.cookie) && !other.is_expired(clock()));
         if taken {
@@ -111,10 +112,10 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
             )));
         }
         if let Some(old) = replaces {
-            take_out(&space.jar, &[old]);
+            take_out(jar, &[old]);
         }
     }
-    let done = cookie.put_in(&space.jar, clock());
+    let done = cookie.put_in(jar, clock());
     space.save_cookies(&ctx.app)?;
     Ok(done.err())
 }
@@ -138,7 +139,8 @@ struct RemoveCookies {
 /// Trả về những cookie đã xóa, để hoàn tác bằng `cookies.restore`.
 async fn remove(ctx: Ctx, params: RemoveCookies) -> Result<Vec<CookieView>, ApiError> {
     let space = ctx.space()?;
-    let removed = take_out(&space.jar, &params.slots);
+    let jar = space.cookies(&ctx.app)?;
+    let removed = take_out(jar, &params.slots);
     space.save_cookies(&ctx.app)?;
     Ok(removed)
 }
@@ -152,10 +154,11 @@ struct RestoreCookies {
 
 async fn restore(ctx: Ctx, params: RestoreCookies) -> Result<(), ApiError> {
     let space = ctx.space()?;
-    take_out(&space.jar, &params.remove);
+    let jar = space.cookies(&ctx.app)?;
+    take_out(jar, &params.remove);
     for old in params.cookies {
         // Lấy lúc tạo làm mốc để cookie về lại y như cũ, kể cả khi nó đã hết hạn.
-        let _ = old.cookie.put_in(&space.jar, old.created / 1000);
+        let _ = old.cookie.put_in(jar, old.created / 1000);
     }
     space.save_cookies(&ctx.app)
 }
@@ -209,9 +212,10 @@ struct PastedCookies {
 
 async fn paste(ctx: Ctx, params: PasteCookies) -> Result<PastedCookies, ApiError> {
     let space = ctx.space()?;
+    let jar = space.cookies(&ctx.app)?;
     Ok(match paste::read(&params.text, &params.domain, clock()) {
         Ok(cookies) => {
-            let done = add(&space.jar, cookies);
+            let done = add(jar, cookies);
             space.save_cookies(&ctx.app)?;
             PastedCookies {
                 problem: None,
@@ -233,6 +237,7 @@ struct CookieFile {
 /// Đọc `cookies.txt` của trình duyệt, curl hay wget. Dòng hỏng bị bỏ qua và được kể lại.
 async fn import(ctx: Ctx, params: CookieFile) -> Result<AddedCookies, ApiError> {
     let space = ctx.space()?;
+    let jar = space.cookies(&ctx.app)?;
     let shown = params.path.display();
     let bytes = tokio::fs::read(&params.path)
         .await
@@ -250,7 +255,7 @@ async fn import(ctx: Ctx, params: CookieFile) -> Result<AddedCookies, ApiError> 
             None => "file này không có cookie nào".into(),
         }));
     }
-    let done = add(&space.jar, cookies);
+    let done = add(jar, cookies);
     space.save_cookies(&ctx.app)?;
     Ok(AddedCookies { skipped, ..done })
 }
@@ -269,7 +274,7 @@ async fn export(ctx: Ctx, params: ExportCookies) -> Result<usize, ApiError> {
         let domain = params.domain.as_ref();
         domain.is_none_or(|domain| *domain == cookie.cookie.domain) && !cookie.is_expired(clock())
     };
-    let mut cookies = everything(&ctx.space()?.jar);
+    let mut cookies = everything(ctx.space()?.cookies(&ctx.app)?);
     cookies.retain(wanted);
     let text = netscape::write(&cookies);
     let path = params.path.clone();

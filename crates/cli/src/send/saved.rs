@@ -282,29 +282,31 @@ impl Saved {
         Ok(collection)
     }
 
-    /// Cookie mà app đang giữ cho workspace này.
-    pub fn cookies(&self) -> Result<Option<Jar>> {
+    /// Cookie mà app đang giữ cho workspace này, cùng chữ đã đọc để lúc cất biết mình đổi gì.
+    pub fn cookies(&self) -> Result<Option<(Jar, String)>> {
         let Some((db, workspace)) = &self.store else {
             return Ok(None);
         };
-        let kept = db.cookies(workspace)?;
-        // Kho cookie hỏng thì bắt đầu lại với kho trống, như app.
-        Ok(Some(kept.map_or_else(Jar::new, |text| {
-            Jar::from_json(&text).unwrap_or_default()
-        })))
+        let kept = db.cookies(workspace)?.unwrap_or_default();
+        Ok(Some((read_jar(&kept), kept)))
     }
 
     /// Giữ cookie và những biến script đã đổi, để lần gửi sau và app thấy được.
-    pub fn keep(&self, before: &Scopes, after: &Scopes, jar: Option<&Jar>) -> Result<()> {
+    pub fn keep(&self, before: &Scopes, after: &Scopes, jar: Option<(&Jar, &str)>) -> Result<()> {
         let Some((db, workspace)) = &self.store else {
             let changed = before.environment.values != after.environment.values
                 || before.globals.values != after.globals.values
                 || before.collection.values != after.collection.values;
-            if changed {
-                crate::note(
-                    "Lưu ý: máy này chưa có kho của app nên biến script vừa đặt không được giữ lại. Đặt S1POST_DATA để tạo kho",
-                );
-            }
+            let cookies = jar.is_some_and(|(jar, _)| !jar.all().is_empty());
+            let lost = match (changed, cookies) {
+                (true, true) => "biến script vừa đặt và cookie server vừa đặt",
+                (true, false) => "biến script vừa đặt",
+                (false, true) => "cookie server vừa đặt",
+                (false, false) => return Ok(()),
+            };
+            crate::note(&format!(
+                "Lưu ý: máy này chưa có kho của app nên {lost} không được giữ lại. Đặt S1POST_DATA để tạo kho"
+            ));
             return Ok(());
         };
         // App mở đúng thư mục này phải thấy lại đúng những gì vừa cất.
@@ -318,11 +320,19 @@ impl Saved {
                 &manifest.name,
             )?;
         }
-        if let Some(jar) = jar {
+        if let Some((jar, read)) = jar {
+            // App có thể đã ghi kho này trong lúc request đang chạy.
+            let now = db.cookies(workspace)?.unwrap_or_default();
+            jar.rebase(&read_jar(read), &read_jar(&now));
             db.save_cookies(workspace, &jar.to_json())?;
         }
         let values = Values { db, workspace };
         values.keep(before, after)?;
         Ok(())
     }
+}
+
+/// Kho cookie hỏng thì bắt đầu lại với kho trống, như app.
+fn read_jar(kept: &str) -> Jar {
+    Jar::from_json(kept).unwrap_or_default()
 }

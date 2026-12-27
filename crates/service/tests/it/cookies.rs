@@ -248,3 +248,54 @@ async fn editing_while_requests_are_running_loses_nothing() {
     let bench = bench.restart().await;
     assert_eq!(names(&bench).await.len(), 20);
 }
+
+/// Một tiến trình khác, như `s1post send`, ghi vào kho của máy trong lúc app đang mở.
+fn kept_from_outside(bench: &Bench, name: &str, value: &str) {
+    let db = s1post_local::Db::open_beside(
+        &bench.data_dir().join(s1post_local::DATABASE),
+        std::sync::Arc::new(s1post_local::FileKey(bench.data_dir().join("key"))),
+    )
+    .unwrap();
+    let kept = db.cookies(&bench.workspace).unwrap();
+    let mut kept: Value = kept.map_or_else(
+        || json!({ "cookies": [] }),
+        |text| serde_json::from_str(&text).unwrap(),
+    );
+    let list = kept["cookies"].as_array_mut().unwrap();
+    list.retain(|one| one["key"] != name);
+    list.push(json!({
+        "key": name, "value": value, "domain": "127.0.0.1", "path": "/", "hostOnly": true,
+    }));
+    db.save_cookies(&bench.workspace, &kept).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_another_program_keeps_is_not_written_over() {
+    let replies = json!({ "/vao": { "headers": [["Set-Cookie", "app=1; Path=/"]] } });
+    let server = Server::with_replies(&replies);
+    let bench = Bench::new().await;
+    put(&bench, cookie("cu", "1")).await;
+
+    kept_from_outside(&bench, "ngoai", "1");
+    put(&bench, cookie("moi", "1")).await;
+    let mut all = names(&bench).await;
+    all.sort();
+    assert_eq!(all, ["cu=1", "moi=1", "ngoai=1"]);
+
+    // Cookie app chưa kịp thấy vẫn đi cùng lần gửi kế tiếp.
+    kept_from_outside(&bench, "sau", "1");
+    let sent = send(&bench, server.url("/vao")).await;
+    let header = sent.to_string();
+    assert!(header.contains("sau=1"), "{header}");
+    assert!(names(&bench).await.contains(&"sau=1".to_owned()));
+
+    // Bên kia đổi giá trị, bên này xóa cái khác: cả hai việc cùng còn.
+    kept_from_outside(&bench, "cu", "2");
+    let old = cookie("moi", "1");
+    bench
+        .call("cookies.remove", json!({ "slots": [slot(&old)] }))
+        .await;
+    let left = names(&bench).await;
+    assert!(left.contains(&"cu=2".to_owned()), "{left:?}");
+    assert!(!left.contains(&"moi=1".to_owned()), "{left:?}");
+}
