@@ -448,7 +448,7 @@ impl Workspace {
                 Kind::Collection | Kind::Environment | Kind::Dataset | Kind::Mock,
                 None
             ) | (
-                Kind::Folder | Kind::Request | Kind::WebSocket,
+                Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc,
                 Some(Kind::Collection | Kind::Folder)
             )
         );
@@ -461,7 +461,7 @@ impl Workspace {
                     Kind::Environment => "environment không nằm được trong collection",
                     Kind::Dataset => "dataset không nằm được trong collection",
                     Kind::Mock => "mock không nằm được trong collection",
-                    Kind::Folder | Kind::Request | Kind::WebSocket => {
+                    Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc => {
                         "request và folder phải nằm trong một collection"
                     }
                 }
@@ -639,7 +639,9 @@ pub(super) fn path_in(kind: Kind, home: &Path) -> PathBuf {
         Kind::Collection => home.join(COLLECTION_FILE),
         Kind::Folder => home.join(FOLDER_FILE),
         Kind::Mock => home.join(MOCK_FILE),
-        Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket => home.to_owned(),
+        Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket | Kind::Grpc => {
+            home.to_owned()
+        }
     }
 }
 
@@ -647,7 +649,9 @@ pub(super) fn path_in(kind: Kind, home: &Path) -> PathBuf {
 fn top_shelf(kind: Kind) -> Kind {
     match kind {
         Kind::Environment | Kind::Dataset | Kind::Mock => kind,
-        Kind::Collection | Kind::Folder | Kind::Request | Kind::WebSocket => Kind::Collection,
+        Kind::Collection | Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc => {
+            Kind::Collection
+        }
     }
 }
 
@@ -672,7 +676,7 @@ fn write_tree(
         Kind::Collection => put(&home.join(COLLECTION_FILE), &text)?,
         Kind::Folder => put(&home.join(FOLDER_FILE), &text)?,
         Kind::Mock => return put(&home.join(MOCK_FILE), &text),
-        Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket => {
+        Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket | Kind::Grpc => {
             return put(home, &text);
         }
     }

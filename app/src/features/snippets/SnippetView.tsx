@@ -1,11 +1,12 @@
 import { CodeXml, Copy, RotateCw } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { languageNamed } from '@/editor/languages';
 import type { Compose } from '@/engine/api';
 import { t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
+import { useSlow } from '@/ui/delay';
 import { EmptyState } from '@/ui/Notice';
 import { attempt } from '../parts/items';
 import { NoteBanners } from './NoteBanners';
@@ -98,10 +99,5 @@ function Failed({ onRetry, children }: { onRetry: () => void; children: ReactNod
 
 /** Thường thì mã có ngay, nên chỉ nói khi phải chờ lâu để màn hình không nháy. */
 function Waiting() {
-  const [isLong, setLong] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setLong(true), 200);
-    return () => clearTimeout(timer);
-  }, []);
-  return isLong && <EmptyState title={t('Đang viết mã…')} />;
+  return useSlow(true) && <EmptyState title={t('Đang viết mã…')} />;
 }

@@ -9,5 +9,6 @@ mod keys;
 mod leak;
 mod measure;
 mod net;
+mod setup;
 mod support;
 mod sync;

@@ -94,7 +94,7 @@ export async function locate({ id, name }: Known): Promise<void> {
 /** Vì sao workspace này chưa mở được, nói ngắn để hiện trong các danh sách. */
 export function troubleOf({ presence }: KnownWorkspace): string | null {
   if (presence === 'missing') return t('Không thấy thư mục');
-  return presence === 'broken' ? t('Không đọc được s1post.yaml') : null;
+  return presence === 'broken' ? t('Không đọc được {manifest}') : null;
 }
 
 /** Bấm vào một dòng trong danh sách. Thư mục đã mất thì mở không được, chỉ có thể tìm lại. */

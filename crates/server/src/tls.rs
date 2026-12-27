@@ -69,13 +69,26 @@ fn generate() -> Result<(Vec<u8>, Vec<u8>), Trouble> {
 
 /// `sha256:<hex>` của chứng chỉ đầu tiên trong file.
 pub fn fingerprint(certificate: &Path) -> Result<String, Trouble> {
-    let cert = X509::from_pem(&fs::read(certificate)?)?;
+    let cert = X509::from_pem(&read(certificate)?)?;
     let digest = cert.digest(MessageDigest::sha256())?;
     Ok(format!("sha256:{}", random::hex(&digest)))
 }
 
+/// Lỗi của máy không nói file nào.
+fn read(path: &Path) -> Result<Vec<u8>, Trouble> {
+    fs::read(path)
+        .map_err(|error| Trouble::invalid(format!("không đọc được {}: {error}", path.display())))
+}
+
+/// Cặp chứng chỉ và khóa này có dùng được không.
+pub fn check(certificate: &Path, key: &Path) -> Result<(), Trouble> {
+    acceptor(certificate, key)
+        .map(drop)
+        .map_err(|error| Trouble::invalid(format!("không dùng được chứng chỉ: {error}")))
+}
+
 fn acceptor(certificate: &Path, key: &Path) -> Result<SslAcceptor, Trouble> {
-    let mut chain = X509::stack_from_pem(&fs::read(certificate)?)?.into_iter();
+    let mut chain = X509::stack_from_pem(&read(certificate)?)?.into_iter();
     let first = chain
         .next()
         .ok_or_else(|| Trouble::invalid("file chứng chỉ không có chứng chỉ nào"))?;
@@ -84,7 +97,7 @@ fn acceptor(certificate: &Path, key: &Path) -> Result<SslAcceptor, Trouble> {
     for next in chain {
         builder.add_extra_chain_cert(next)?;
     }
-    builder.set_private_key(&*PKey::private_key_from_pem(&fs::read(key)?)?)?;
+    builder.set_private_key(&*PKey::private_key_from_pem(&read(key)?)?)?;
     builder.check_private_key()?;
     // Hàng trăm kết nối đang chờ tin thì trả lại bộ đệm của chúng.
     builder.set_mode(SslMode::RELEASE_BUFFERS);

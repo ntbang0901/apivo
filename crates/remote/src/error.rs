@@ -1,3 +1,4 @@
+use s1post_core::APP_NAME;
 use s1post_http::HttpError;
 use s1post_wire::ErrorInfo;
 
@@ -21,7 +22,7 @@ pub enum RemoteError {
     #[error("{}", version(*server))]
     Version { server: u32 },
     #[error(
-        "server trả về thứ app không đọc được. Kiểm tra địa chỉ có đúng là server s1post không"
+        "server trả về thứ app không đọc được. Kiểm tra địa chỉ có đúng là server {APP_NAME} không"
     )]
     Broken,
 }

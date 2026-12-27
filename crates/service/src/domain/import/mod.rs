@@ -16,7 +16,7 @@ mod note;
 mod page;
 mod plan;
 mod view;
-mod web;
+pub(crate) mod web;
 
 use std::{
     collections::{BTreeSet, HashMap},

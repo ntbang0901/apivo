@@ -43,12 +43,17 @@ pub(super) fn ask(
     // có thể không còn.
     let settled = question.settled
         && (sent.is_some() || item.row.deleted || item.row.content_rev == question.on);
-    let known: Option<bool> = db
+    let known: Option<(String, bool)> = db
         .prepare_cached(
-            "SELECT settled_at IS NOT NULL FROM question WHERE workspace = ?1 AND id = ?2",
+            "SELECT item, settled_at IS NOT NULL FROM question WHERE workspace = ?1 AND id = ?2",
         )?
-        .query_row([workspace, &question.id], |r| r.get(0))
+        .query_row([workspace, &question.id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;
+    // Quyền vừa hỏi là của phần tử ghi trong gói, nên câu hỏi phải đúng là của phần tử đó.
+    if known.as_ref().is_some_and(|(of, _)| *of != question.item) {
+        return Ok(Asked::Refused);
+    }
+    let known = known.map(|(_, settled)| settled);
     let by = settled.then_some(&receiving.who.account);
     let at = settled.then_some(receiving.tx.now);
     if known.is_some_and(|known| known != settled) {

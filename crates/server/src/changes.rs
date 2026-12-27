@@ -46,6 +46,11 @@ impl Hub {
         })
     }
 
+    /// Số câu hỏi đang treo.
+    pub fn waiting(&self) -> usize {
+        self.news.receiver_count()
+    }
+
     pub fn stop(&self) {
         self.stopping.send_replace(true);
     }

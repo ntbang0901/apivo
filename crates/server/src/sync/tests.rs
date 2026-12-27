@@ -129,7 +129,7 @@ impl World {
                 };
                 let who = access.identify(&hash)?;
                 let pass = access.enter(&who, WS)?;
-                super::push::push(tx, &who, &pass, &push)
+                Ok(super::push::push(tx, &who, &pass, &push)?.answer)
             })
             .await
     }

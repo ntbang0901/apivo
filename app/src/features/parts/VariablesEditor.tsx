@@ -1,5 +1,6 @@
-import { Eye, EyeOff, Lock, LockOpen, X } from 'lucide-react';
-import { type ReactNode, useRef, useState } from 'react';
+import clsx from 'clsx';
+import { Columns2, Lock, LockOpen, X } from 'lucide-react';
+import { type ReactNode, useRef } from 'react';
 import { PlacedInput } from '@/editor/place';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
@@ -10,16 +11,21 @@ import type { LocalValue, VariableDoc, VisibleVariable } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { useLocalValues, valueText } from '@/state/localValues';
+import { changeSettings, useSettings } from '@/state/settings';
 import { useVaultItems, vaultTrouble } from '@/state/vault';
 import { openVault } from '@/state/vaultPage';
-import { IconButton } from '@/ui/Button';
+import { Button, IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
+import { Tooltip } from '@/ui/Tooltip';
 import { toast } from '@/ui/toast';
 import { copyValue } from './copyValue';
 import { attempt } from './items';
 import { LocalOnly } from './LocalOnly';
 import { undoable } from './undo';
 import styles from './VariablesEditor.module.css';
+import { CurrentCell } from './VariablesEditorCurrent';
+import { changeable, persist, reset } from './VariablesEditorPersist';
+import { SecretValue } from './VariablesEditorSecret';
 import { VaultPick, vaultItemIn } from './VaultPick';
 
 interface Props {
@@ -46,12 +52,15 @@ const blankVariable = (): VariableDoc => ({
 
 /**
  * Bảng biến. Giá trị chung nằm trong file; giá trị riêng do script hoặc người dùng đặt chỉ nằm trên
- * máy này và được hiện ngay dưới giá trị chung.
+ * máy này. Kiểu một cột hiện giá trị riêng ngay dưới giá trị chung, kiểu hai cột đặt chúng cạnh nhau
+ * dưới tên Initial và Current như Postman.
  */
 export function VariablesEditor({ scope, rows, onChange, variables, tools }: Props) {
   const local = useLocalValues(scope);
   const { list, update, remove, move } = useRows({ rows, onChange, blank: blankVariable });
   const localOf = (name: string) => local.find((one) => one.name === name);
+  const two = useSettings((settings) => settings.variableColumns === 'two');
+  const all = two ? changeable(rows, local) : null;
 
   const hide = (index: number, row: VariableDoc) =>
     attempt(t('Chưa cất được giá trị'), async () => {
@@ -110,8 +119,43 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
       <header className={styles.header}>
         <h3 className={styles.title}>{t('Biến')}</h3>
         {tools}
+        <div className={styles.headerEnd}>
+          {all && (
+            <>
+              <Tooltip content={t('Ghi mọi giá trị Current vào Initial')}>
+                <Button
+                  size="sm"
+                  disabled={!all.persist.length}
+                  onClick={() => void persist(scope, rows, all.persist, all.secrets)}
+                >
+                  Persist all
+                </Button>
+              </Tooltip>
+              <Tooltip content={t('Bỏ mọi giá trị Current')}>
+                <Button
+                  size="sm"
+                  disabled={!all.reset.length}
+                  onClick={() => void reset(scope, all.reset, all.secrets)}
+                >
+                  Reset all
+                </Button>
+              </Tooltip>
+            </>
+          )}
+          <IconButton
+            label={t('Hai cột Initial và Current')}
+            icon={Columns2}
+            size="sm"
+            active={two}
+            onClick={() => changeSettings({ variableColumns: two ? 'one' : 'two' })}
+          />
+        </div>
       </header>
-      <Table label={t('Biến')} columns={[t('Tên'), t('Giá trị'), t('Mô tả')]} onMove={move}>
+      <Table
+        label={t('Biến')}
+        columns={[t('Tên'), two ? { key: 'values', head: <PairHead /> } : t('Giá trị'), t('Mô tả')]}
+        onMove={move}
+      >
         {list.map(({ key, row, extra }, index) => (
           <TableRow
             key={key}
@@ -156,32 +200,54 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
               {row.secret && linkOf(row) && !localOf(row.name) ? (
                 <VaultLink place={linkOf(row)} onDrop={() => update(index, { value: null })} />
               ) : row.secret ? (
-                <SecretValue
-                  scope={scope}
-                  name={row.name}
-                  saved={localOf(row.name)}
-                  index={index}
-                />
-              ) : (
-                <>
-                  <VariableField
-                    plain
-                    multiline
-                    label={t('Giá trị, dòng {row}', { row: index + 1 })}
-                    place={`/variables/${index}/value`}
-                    value={valueText(row.value)}
-                    onChange={(text) => update(index, { value: likeBefore(text, row.value) })}
-                    variables={variables}
-                    placeholder={extra ? t('Giá trị') : undefined}
-                    dim={!row.enabled}
-                  />
-                  <LocalNote
+                <Values two={two} initial={<NotInFile />}>
+                  <SecretValue
                     scope={scope}
-                    row={row}
-                    local={localOf(row.name)}
-                    onKeep={(value) => update(index, { value })}
+                    name={row.name}
+                    saved={localOf(row.name)}
+                    index={index}
                   />
-                </>
+                </Values>
+              ) : (
+                <Values
+                  two={two}
+                  initial={
+                    <VariableField
+                      plain
+                      multiline
+                      label={
+                        two
+                          ? t('Initial, dòng {row}', { row: index + 1 })
+                          : t('Giá trị, dòng {row}', { row: index + 1 })
+                      }
+                      place={`/variables/${index}/value`}
+                      value={valueText(row.value)}
+                      onChange={(text) => update(index, { value: likeBefore(text, row.value) })}
+                      variables={variables}
+                      placeholder={extra ? t('Giá trị') : undefined}
+                      dim={!row.enabled}
+                    />
+                  }
+                >
+                  {!two && (
+                    <LocalNote
+                      scope={scope}
+                      row={row}
+                      local={localOf(row.name)}
+                      onKeep={(value) => update(index, { value })}
+                    />
+                  )}
+                  {two && !extra && (
+                    <CurrentCell
+                      scope={scope}
+                      row={row}
+                      rows={rows}
+                      index={index}
+                      local={localOf(row.name)}
+                      variables={variables}
+                    />
+                  )}
+                </Values>
               )}
             </Cell>
             <Cell>
@@ -201,6 +267,40 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
     </section>
   );
 }
+
+/** Tiêu đề của hai cột giá trị. Tên giữ tiếng Anh như Postman, lời giải thích thì dịch. */
+function PairHead() {
+  return (
+    <span className={clsx(styles.pair, styles.pairHead)}>
+      <Tooltip content={t('Nằm trong file, chia sẻ được')}>
+        <span>Initial</span>
+      </Tooltip>
+      <Tooltip content={t('Chỉ trên máy này, dùng khi gửi')}>
+        <span>Current</span>
+      </Tooltip>
+    </span>
+  );
+}
+
+/** Giá trị trong file và phần đi kèm: xếp chồng ở kiểu một cột, đặt cạnh nhau ở kiểu hai cột. */
+function Values({
+  two,
+  initial,
+  children,
+}: {
+  two: boolean;
+  initial: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={two ? styles.pair : undefined}>
+      {two ? <div>{initial}</div> : initial}
+      {children}
+    </div>
+  );
+}
+
+const NotInFile = () => <span className={styles.none}>{t('Không nằm trong file')}</span>;
 
 interface NameProps {
   row: VariableDoc;
@@ -295,62 +395,6 @@ function VaultLink({ place, onDrop }: { place: string; onDrop: () => void }) {
       </button>
       {trouble && <span className={styles.trouble}>{trouble}</span>}
       <IconButton label={t('Thôi lấy từ két')} icon={X} size="sm" onClick={onDrop} />
-    </div>
-  );
-}
-
-interface SecretProps {
-  scope: string;
-  name: string;
-  saved: LocalValue | undefined;
-  index: number;
-}
-
-/** Giá trị bí mật được cất ngay khi rời ô, không chờ lưu file vì nó không nằm trong file. */
-function SecretValue({ scope, name, saved, index }: SecretProps) {
-  const [text, setText] = useState<string | null>(null);
-  const [shown, setShown] = useState(false);
-  const has = saved !== undefined && !saved.removed;
-  const toggle = () =>
-    attempt(t('Chưa đọc được giá trị'), async () => {
-      if (!shown && text === null && has) {
-        setText((await call('variables.reveal', { scope, name })) ?? '');
-      }
-      if (shown) setText(null);
-      setShown(!shown);
-    });
-  const keep = () => {
-    if (text === null || !name) return;
-    void attempt(t('Chưa cất được giá trị'), async () => {
-      await call('variables.set', { scope, name, value: text, secret: true });
-      if (!shown) setText(null);
-    });
-  };
-  return (
-    <div className={styles.secret}>
-      <input
-        aria-label={t('Giá trị bí mật, dòng {row}', { row: index + 1 })}
-        type={shown ? 'text' : 'password'}
-        value={text ?? ''}
-        placeholder={has ? '••••••••' : t('Chưa có giá trị trên máy này')}
-        autoComplete="off"
-        spellCheck={false}
-        disabled={!name}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={keep}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) keep();
-        }}
-      />
-      <IconButton
-        label={shown ? t('Ẩn giá trị') : t('Hiện giá trị')}
-        icon={shown ? EyeOff : Eye}
-        size="sm"
-        disabled={!has && text === null}
-        // Giữ focus ở ô nhập, để bấm nút này không bị coi là đã gõ xong.
-        onPointerDown={(event) => event.preventDefault()}
-        onClick={() => void toggle()}
-      />
     </div>
   );
 }

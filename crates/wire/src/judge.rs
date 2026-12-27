@@ -79,7 +79,12 @@ pub fn judge(tree: &impl Tree, rights: &impl Rights, op: &Op) -> Result<Verdict,
     let mut root = now
         .as_ref()
         .map_or_else(|| op.id.clone(), |now| now.root.clone());
-    if let Some(place) = &op.place {
+    // Sống lại mà không nói chỗ là về chỗ cũ: cha có thể đã bị xóa, hay đã sang nơi người này không sửa được.
+    let back = now
+        .as_ref()
+        .filter(|now| now.deleted && !op.delete)
+        .map(|now| &now.place);
+    if let Some(place) = op.place.as_ref().or(back) {
         root = op.id.clone();
         let mut up = place.parent.clone();
         // Cây hỏng sẵn thành vòng thì cũng không được treo ở đây.

@@ -128,10 +128,14 @@ pub fn change(tx: &Tx, pass: &Pass<need::Settings>, change: &Change) -> Result<(
 /// Xóa chỉ là đánh dấu; dữ liệu còn nguyên tới khi quá hạn giữ.
 pub fn remove(tx: &Tx, pass: &Pass<need::Settings>, removed: bool) -> Result<(), Trouble> {
     let (workspace, team) = space(pass)?;
-    tx.db.execute(
-        "UPDATE workspace SET removed_at = ?2 WHERE id = ?1",
+    // `removed_at` bằng 0 là đã dọn dở, lấy lại thì chỉ còn một phần.
+    let done = tx.db.execute(
+        "UPDATE workspace SET removed_at = ?2 WHERE id = ?1 AND removed_at IS NOT 0",
         params![workspace, removed.then_some(tx.now)],
     )?;
+    if done == 0 {
+        return Err(Trouble::not_found());
+    }
     audit::write(
         tx.db,
         tx.now,

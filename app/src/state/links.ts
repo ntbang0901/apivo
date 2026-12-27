@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { LINK_SCHEME } from '@/brand/name';
 import { t } from '@/i18n';
 import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
@@ -22,9 +23,9 @@ export interface Link {
 /** Phần tử vừa được mở bằng link, để cây hiện nó ra. */
 export const useOpenedLink = create<{ link: Link | null }>(() => ({ link: null }));
 
-const START = 's1post://open?';
+const START = `${LINK_SCHEME}://open?`;
 /** Trình duyệt thêm gạch chéo sau `open`, còn ứng dụng soạn thảo bọc link trong `<…>`. */
-const LINK = /^<?s1post:\/\/open\/?\?([^>]*)>?$/i;
+const LINK = new RegExp(`^<?${LINK_SCHEME}://open/?\\?([^>]*)>?$`, 'i');
 
 /** `null` khi chưa mở workspace nào. */
 export function linkTo(item: string, example?: string): string | null {

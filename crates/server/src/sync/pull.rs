@@ -56,8 +56,10 @@ impl Reading<'_> {
         let more = more || cut;
         // Đọc trong cùng giao dịch với các dòng, nên không có gì lọt giữa hai lần.
         let next = if more { last } else { epoch::seq(self.db)? };
+        let (questions, cut_at) = self.questions(workspace, asked.after, next, &mut readable)?;
+        let (next, more) = cut_at.map_or((next, more), |seq| (seq, true));
+        items.retain(|news| news.item.as_ref().is_none_or(|item| item.seq <= next));
         self.gone_from_sight(workspace, asked.after, next, &mut readable, &mut items)?;
-        let questions = self.questions(workspace, asked.after, next, &mut readable)?;
         Ok(Page {
             items,
             questions,
@@ -157,49 +159,45 @@ impl Reading<'_> {
         Ok(())
     }
 
+    /// Kèm số thứ tự để dừng trang ở đó, khi các câu hỏi quá nhiều chữ cho một trang.
     fn questions(
         &self,
         workspace: &str,
         after: i64,
         next: i64,
         readable: &mut Readable,
-    ) -> Result<Vec<Question>, Trouble> {
-        type Found = (String, String, String, String, String, i64, bool, String);
-        let rows: Vec<Found> = self
-            .db
-            .prepare_cached(
-                "SELECT q.id, q.item, q.fields, q.mine, q.theirs, q.seq, q.settled_at IS NOT NULL, i.root
-                 FROM question q JOIN item i ON i.workspace = q.workspace AND i.id = q.item
-                 WHERE q.workspace = ?1 AND q.seq > ?2 AND q.seq <= ?3 ORDER BY q.seq",
-            )?
-            .query_map(params![workspace, after, next], |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get(6)?,
-                    r.get(7)?,
-                ))
-            })?
-            .collect::<rusqlite::Result<_>>()?;
-        let mut questions = vec![];
-        for (id, item, fields, mine, theirs, seq, settled, root) in rows {
-            if readable.root(&root)? {
-                questions.push(Question {
-                    id,
-                    item,
-                    fields: serde_json::from_str(&fields)?,
-                    mine: serde_json::from_str(&mine)?,
-                    theirs: serde_json::from_str(&theirs)?,
-                    seq,
-                    settled,
-                    on: 0,
-                });
+    ) -> Result<(Vec<Question>, Option<i64>), Trouble> {
+        let mut query = self.db.prepare_cached(
+            "SELECT q.id, q.item, q.fields, q.mine, q.theirs, q.seq, q.settled_at IS NOT NULL, i.root
+             FROM question q JOIN item i ON i.workspace = q.workspace AND i.id = q.item
+             WHERE q.workspace = ?1 AND q.seq > ?2 AND q.seq <= ?3 ORDER BY q.seq",
+        )?;
+        let mut rows = query.query(params![workspace, after, next])?;
+        let mut questions: Vec<Question> = vec![];
+        let mut bytes = 0;
+        while let Some(row) = rows.next()? {
+            if !readable.root(&row.get::<_, String>(7)?)? {
+                continue;
             }
+            let (mine, theirs): (String, String) = (row.get(3)?, row.get(4)?);
+            bytes += mine.len() + theirs.len();
+            if bytes > MAX_PACK_BYTES
+                && let Some(last) = questions.last()
+            {
+                let last = last.seq;
+                return Ok((questions, Some(last)));
+            }
+            questions.push(Question {
+                id: row.get(0)?,
+                item: row.get(1)?,
+                fields: serde_json::from_str(&row.get::<_, String>(2)?)?,
+                mine: serde_json::from_str(&mine)?,
+                theirs: serde_json::from_str(&theirs)?,
+                seq: row.get(5)?,
+                settled: row.get(6)?,
+                on: 0,
+            });
         }
-        Ok(questions)
+        Ok((questions, None))
     }
 }

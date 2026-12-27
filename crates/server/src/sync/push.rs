@@ -1,10 +1,8 @@
 use std::cell::RefCell;
 
-use rusqlite::{Connection, OptionalExtension, params};
-use s1post_access::{Access, Caller, On, Pass, need};
-use s1post_wire::{
-    Answer, Asked, MAX_OPS, Op, Outcome, Push, Rights, Row, Tree, Verdict, Want, fault, judge,
-};
+use rusqlite::{OptionalExtension, params};
+use s1post_access::{Access, Caller, Pass, need};
+use s1post_wire::{Answer, Asked, MAX_OPS, Op, Outcome, Push, Row, Verdict, fault, judge};
 use serde_json::json;
 
 use super::{Stored, ask, space, stored};
@@ -14,6 +12,10 @@ use crate::{
     door::error::Trouble,
 };
 
+mod judged;
+
+use judged::Judged;
+
 /// Một gói đang được nhận.
 pub(super) struct Receiving<'a, 'b> {
     pub tx: &'a Tx<'b>,
@@ -22,8 +24,19 @@ pub(super) struct Receiving<'a, 'b> {
     pub team: &'a str,
 }
 
+pub struct Received {
+    pub answer: Answer,
+    /// Gói này đã nhận từ trước, đây là câu trả lời cũ.
+    pub again: bool,
+}
+
 /// Cả gói trong một việc của luồng ghi: quyền hỏi trong chính giao dịch này.
-pub fn push(tx: &Tx, who: &Caller, pass: &Pass<need::See>, push: &Push) -> Result<Answer, Trouble> {
+pub fn push(
+    tx: &Tx,
+    who: &Caller,
+    pass: &Pass<need::See>,
+    push: &Push,
+) -> Result<Received, Trouble> {
     let (workspace, team) = space(pass)?;
     let receiving = Receiving {
         tx,
@@ -45,8 +58,11 @@ pub fn push(tx: &Tx, who: &Caller, pass: &Pass<need::See>, push: &Push) -> Resul
             "một gói tối đa 500 phần tử và 500 câu hỏi",
         ));
     }
-    if let Some(old) = receiving.answered(&push.id)? {
-        return Ok(old);
+    if let Some(answer) = receiving.answered(&push.id)? {
+        return Ok(Received {
+            answer,
+            again: true,
+        });
     }
     clean::mark_day(tx)?;
     let before = epoch::seq(tx.db)?;
@@ -110,7 +126,10 @@ pub fn push(tx: &Tx, who: &Caller, pass: &Pass<need::See>, push: &Push) -> Resul
             serde_json::to_string(&answer)?,
             seq
         ])?;
-    Ok(answer)
+    Ok(Received {
+        answer,
+        again: false,
+    })
 }
 
 impl Receiving<'_, '_> {
@@ -324,63 +343,5 @@ impl Receiving<'_, '_> {
             ..audit::Entry::default()
         };
         audit::write(self.tx.db, self.tx.now, &entry)
-    }
-}
-
-/// Cây và quyền như luật chung cần. Luật không trả lỗi, nên lỗi đọc được cất lại để hỏi sau.
-struct Judged<'a> {
-    db: &'a Connection,
-    now: i64,
-    who: &'a Caller,
-    workspace: &'a str,
-    failed: RefCell<Option<Trouble>>,
-}
-
-impl Judged<'_> {
-    fn keep<T: Default>(&self, result: Result<T, Trouble>) -> T {
-        result.unwrap_or_else(|error| {
-            *self.failed.borrow_mut() = Some(error);
-            T::default()
-        })
-    }
-}
-
-impl Tree for Judged<'_> {
-    fn row(&self, id: &str) -> Option<Row> {
-        self.keep(stored(self.db, self.workspace, id))
-            .map(|s| s.row)
-    }
-
-    fn has_children(&self, id: &str) -> bool {
-        let found = (|| -> Result<bool, Trouble> {
-            let mut query = self.db.prepare_cached(
-                "SELECT 1 FROM item WHERE workspace = ?1 AND parent = ?2 AND deleted = 0",
-            )?;
-            Ok(query.exists([self.workspace, id])?)
-        })();
-        self.keep(found)
-    }
-}
-
-impl Rights for Judged<'_> {
-    fn may(&self, root: &str, want: Want) -> bool {
-        let access = Access {
-            db: self.db,
-            now: self.now,
-        };
-        let on = On::Item(self.workspace, root);
-        let who = self.who;
-        let answer = match want {
-            Want::See => access.check::<need::See>(who, on).map(drop),
-            Want::Edit => access.check::<need::Edit>(who, on).map(drop),
-            Want::Remove => access.check::<need::Remove>(who, on).map(drop),
-            Want::Create => access
-                .check::<need::Create>(who, On::Workspace(self.workspace))
-                .map(drop),
-        };
-        if let Err(s1post_access::Denied::Broken(error)) = &answer {
-            *self.failed.borrow_mut() = Some(Trouble::Internal(error.clone()));
-        }
-        answer.is_ok()
     }
 }

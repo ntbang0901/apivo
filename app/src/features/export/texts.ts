@@ -62,14 +62,14 @@ export function noteText(note: OmissionNote): string {
     case 'unknownKeys':
       return t('khóa tự ghi trong file không đi theo: {names}', { names: note.names });
     case 'ownSyntax':
-      return t('chỉ s1post hiểu {names}, app khác gửi đi nguyên chữ', { names: note.names });
+      return t('chỉ {app} hiểu {names}, app khác gửi đi nguyên chữ', { names: note.names });
     case 'vaultInText':
       return t(
-        'Postman không đọc được két của s1post: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị',
+        'Postman không đọc được két của {app}: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị',
         { names: note.names },
       );
     case 'vaultPointers':
-      return t('biến trỏ vào két của s1post được để trống, hãy điền giá trị: {names}', {
+      return t('biến trỏ vào két của {app} được để trống, hãy điền giá trị: {names}', {
         names: note.names,
       });
     case 'link':
@@ -82,6 +82,10 @@ export function noteText(note: OmissionNote): string {
       });
     case 'baseline':
       return t('Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường');
+    case 'oldUrlRules':
+      return t(
+        'file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo cách mới',
+      );
     case 'attachment':
       return t('file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất', {
         path: note.path,
@@ -124,6 +128,10 @@ export function noteText(note: OmissionNote): string {
       return t(
         'môi trường mà collection này nhắc tới không nằm trong file, nhập vào workspace khác thì phải chọn lại',
       );
+    case 'protoFiles':
+      return t('file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}', {
+        names: note.names,
+      });
     case 'postmanAuth':
       return authText(note.kind);
   }
@@ -168,5 +176,7 @@ export function plainLabel({ part, field }: PlainSecret): string {
       return t('biến {field}', { field });
     case 'message':
       return field ? t('tin “{field}”', { field }) : t('tin đang soạn');
+    case 'text':
+      return t('tên, mô tả hoặc chữ khác');
   }
 }

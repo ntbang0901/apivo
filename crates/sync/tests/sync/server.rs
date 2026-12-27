@@ -272,16 +272,16 @@ impl Server {
     }
 
     pub fn push(&mut self, name: &str, pack: &Push) -> Reply<Answer> {
-        let answered = "SELECT 1 FROM push WHERE account = ?1 AND id = ?2";
-        let values = [&self.people[name].0, &pack.id];
-        let again = self.db.prepare_cached(answered).unwrap().exists(values);
         let done = self
             .entered(name)
             .and_then(|(who, pass)| self.write(|tx| push::push(tx, &who, &pass, pack)));
-        if let (false, Ok(answer)) = (again.unwrap(), &done) {
-            self.log.push((name.into(), pack.clone(), answer.clone()));
+        if let Ok(received) = &done
+            && !received.again
+        {
+            self.log
+                .push((name.into(), pack.clone(), received.answer.clone()));
         }
-        reply(done)
+        reply(done.map(|received| received.answer))
     }
 
     /// Quên mọi câu trả lời đã cất, để gửi lại một gói là gói được xét lại.

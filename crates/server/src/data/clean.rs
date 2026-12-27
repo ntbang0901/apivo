@@ -1,9 +1,6 @@
 //! Quên những thứ đã quá hạn giữ. Chia từng đợt nhỏ để không chặn người đang đẩy.
 
-use std::{
-    fs::File,
-    time::{Duration, SystemTime},
-};
+mod files;
 
 use rusqlite::{OptionalExtension, params};
 
@@ -42,25 +39,29 @@ pub async fn clean(store: &Store, keep: Keep) -> Result<(), Trouble> {
         .run(move |tx| due_workspaces(tx, keep.history))
         .await?;
     for workspace in removed {
-        store
-            .writer
-            .run(move |tx| forget_workspace(tx, &workspace))
-            .await?;
+        loop {
+            let id = workspace.clone();
+            let gone = store.writer.run(move |tx| forget_workspace(tx, &id));
+            if gone.await? {
+                break;
+            }
+        }
     }
-    store
-        .writer
-        .run(move |tx| forget_keys(tx, keep.audit))
-        .await?;
-    forget_blobs(store).await
+    let old_lines = move |tx: &Tx| forget_lines(tx, keep.audit);
+    while store.writer.run(old_lines).await? > 0 {}
+    store.writer.run(forget_keys).await?;
+    files::sweep(store).await
 }
 
 /// Một đợt quên, trả về số dòng vừa xóa.
 type Forgetting = fn(&Tx, i64) -> Result<usize, Trouble>;
 
 /// Thứ tự có ý nghĩa: câu trả lời cũ trước, rồi phần tử, rồi bản cũ của thứ đã quên.
-const FORGETTING: [Forgetting; 4] = [
+const FORGETTING: [Forgetting; 6] = [
     forget_questions,
+    files::hand_over,
     forget_items,
+    files::forget_uses,
     forget_versions,
     forget_marks,
 ];
@@ -80,12 +81,12 @@ pub fn forget_before(tx: &Tx, before: i64) -> Result<(), Trouble> {
 /// Nâng mốc trước khi xóa: máy nào kéo giữa hai đợt đều phải thấy mốc mới và kéo lại từ đầu.
 fn raise_floor(tx: &Tx, history: i64) -> Result<i64, Trouble> {
     mark_day(tx)?;
-    let cutoff = tx.now / DAY - history;
+    let oldest = tx.now / DAY - history;
     let before: Option<i64> = tx
         .db
         .query_row(
-            "SELECT seq FROM day WHERE day > ?1 ORDER BY day LIMIT 1",
-            [cutoff],
+            "SELECT seq FROM day WHERE day >= ?1 ORDER BY day LIMIT 1",
+            [oldest],
             |row| row.get(0),
         )
         .optional()?;
@@ -170,23 +171,38 @@ fn due_workspaces(tx: &Tx, history: i64) -> Result<Vec<String>, Trouble> {
     Ok(ids)
 }
 
-fn forget_workspace(tx: &Tx, workspace: &str) -> Result<(), Trouble> {
-    for table in [
-        "item_version",
-        "version_pin",
-        "item_left",
-        "push",
-        "question",
-        "blob_use",
-        "secret_box",
-        "secret",
-        "private_doc",
-        "item",
+/// Bỏ một phần của workspace, trả đúng khi đã hết.
+fn forget_workspace(tx: &Tx, workspace: &str) -> Result<bool, Trouble> {
+    // Đã bắt đầu dọn thì không lấy lại được nữa, xem `workspaces::remove`.
+    tx.db.execute(
+        "UPDATE workspace SET removed_at = 0 WHERE id = ?1",
+        [workspace],
+    )?;
+    for (table, key) in [
+        ("item_version", "workspace, seq"),
+        ("version_pin", "workspace, seq, why"),
+        ("item_left", "workspace, item, root"),
+        ("push", "workspace, account, id"),
+        ("question", "workspace, id"),
+        ("blob_use", "hash, workspace, root"),
+        (
+            "secret_box",
+            "workspace, secret, version, recipient_kind, recipient",
+        ),
+        ("secret", "workspace, id, version"),
+        ("private_doc", "account, workspace, kind, tag"),
+        ("item", "workspace, id"),
     ] {
-        tx.db.execute(
-            &format!("DELETE FROM {table} WHERE workspace = ?1"),
-            [workspace],
+        let some = tx.db.execute(
+            &format!(
+                "DELETE FROM {table} WHERE ({key}) IN (
+                     SELECT {key} FROM {table} WHERE workspace = ?1 LIMIT ?2)"
+            ),
+            params![workspace, ROWS],
         )?;
+        if some > 0 {
+            return Ok(false);
+        }
     }
     tx.db.execute(
         "DELETE FROM role_grant WHERE scope IN ('workspace', 'root') AND place = ?1",
@@ -194,70 +210,20 @@ fn forget_workspace(tx: &Tx, workspace: &str) -> Result<(), Trouble> {
     )?;
     tx.db
         .execute("DELETE FROM workspace WHERE id = ?1", [workspace])?;
-    Ok(())
+    Ok(true)
 }
 
-fn forget_keys(tx: &Tx, audit: i64) -> Result<(), Trouble> {
+fn forget_keys(tx: &Tx) -> Result<(), Trouble> {
     tx.db.execute(
         "DELETE FROM credential WHERE expires_at < ?1 OR revoked_at < ?1",
         [tx.now - DEAD_KEYS * DAY],
     )?;
-    tx.db
-        .execute("DELETE FROM audit WHERE at < ?1", [tx.now - audit * DAY])?;
     Ok(())
 }
 
-/// Xóa nội dung không còn ai nhắc tới. Bản sao lưu đang chép dở giữ `backup.lock`, vì nó còn cần đúng
-/// những file đó.
-async fn forget_blobs(store: &Store) -> Result<(), Trouble> {
-    let lock = File::create(store.dir.join("backup.lock"))?;
-    if lock.try_lock().is_err() {
-        return Ok(());
-    }
-    loop {
-        let files = store.writer.run(drop_unused_blobs).await?;
-        if files.is_empty() {
-            break;
-        }
-        // Xóa file trong luồng ghi, sau khi dòng đã mất hẳn: không đợt đẩy nào chen vào giữa được.
-        let blobs = store.blobs.clone();
-        store
-            .writer
-            .run(move |tx| {
-                for hash in files.iter().flatten() {
-                    if blobs.get(tx.db, hash)?.is_none() {
-                        let _ = std::fs::remove_file(blobs.path(hash));
-                    }
-                }
-                Ok(())
-            })
-            .await?;
-    }
-    let blobs = store.blobs.clone();
-    let older = SystemTime::now() - Duration::from_secs(DAY as u64 / 1000);
-    store
-        .writer
-        .run(move |tx| blobs.orphans(tx.db, older).map(drop))
-        .await
-}
-
-/// Mỗi dòng đã xóa cho một phần tử trong danh sách; có mã băm là còn file phải xóa.
-fn drop_unused_blobs(tx: &Tx) -> Result<Vec<Option<String>>, Trouble> {
-    let rows = tx
-        .db
-        .prepare(
-            "DELETE FROM blob WHERE hash IN (
-                 SELECT hash FROM blob b WHERE at < ?1
-                   AND NOT EXISTS (SELECT 1 FROM item i WHERE i.blob = b.hash)
-                   AND NOT EXISTS (SELECT 1 FROM item_version v WHERE v.blob = b.hash)
-                   AND NOT EXISTS (SELECT 1 FROM blob_use u WHERE u.hash = b.hash)
-                 LIMIT ?2)
-             RETURNING hash, data IS NULL",
-        )?
-        .query_map(params![tx.now - DAY, ROWS], |row| {
-            let in_file: bool = row.get(1)?;
-            Ok(if in_file { Some(row.get(0)?) } else { None })
-        })?
-        .collect::<rusqlite::Result<_>>()?;
-    Ok(rows)
+fn forget_lines(tx: &Tx, audit: i64) -> Result<usize, Trouble> {
+    Ok(tx.db.execute(
+        "DELETE FROM audit WHERE seq IN (SELECT seq FROM audit WHERE at < ?1 LIMIT ?2)",
+        params![tx.now - audit * DAY, ROWS],
+    )?)
 }

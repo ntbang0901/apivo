@@ -113,10 +113,14 @@ async fn changing_the_password_signs_other_machines_out_and_says_keys_stay() {
     let (status, body) = linh.call("POST", "/me/password", wrong).await;
     assert_eq!(
         (status, body["error"]["detail"]["field"].as_str()),
-        (400, Some("password"))
+        (400, Some("old"))
     );
     let short = json!({ "old": linh.password, "new": "ngắn" });
-    assert_eq!(linh.call("POST", "/me/password", short).await.0, 400);
+    let (status, body) = linh.call("POST", "/me/password", short).await;
+    assert_eq!(
+        (status, body["error"]["detail"]["field"].as_str()),
+        (400, Some("new"))
+    );
     // Khóa API không đổi được mật khẩu, kẻo khóa CI lộ là mất tài khoản.
     let change = json!({ "old": linh.password, "new": new });
     assert_eq!(
@@ -248,5 +252,28 @@ async fn a_reset_link_works_once_and_signs_everyone_out() {
     server.clock.advance(HOUR + Duration::from_secs(1));
     let late = json!({ "token": code, "password": new });
     assert_eq!(nobody.call("POST", "/password/reset", late).await.0, 400);
-    assert!(command::is_set_up(server.data()));
+    assert!(command::is_set_up(server.data()).unwrap());
+}
+
+#[tokio::test]
+async fn a_name_with_marks_signs_in_however_the_marks_were_typed() {
+    let server = TestServer::start().await;
+    let hang = server.person("Hằng", Some("editor")).await;
+    // Cùng chữ "ằ", gõ thành một ký tự hay chữ a kèm hai dấu rời.
+    for name in ["h\u{1eb1}ng", "ha\u{306}\u{300}ng"] {
+        let (status, body) = login(&server, name, &hang.password, false).await;
+        assert_eq!(status, 200, "{body}");
+    }
+}
+
+#[tokio::test]
+async fn a_machine_name_that_is_too_long_is_not_blamed_on_the_password() {
+    let server = TestServer::start().await;
+    let an = &server.owner;
+    let body = json!({ "login": an.login, "password": an.password, "name": "máy".repeat(100) });
+    let (status, body) = server.anonymous().call("POST", "/login", body).await;
+    assert_eq!(
+        (status, body["error"]["detail"]["field"].as_str()),
+        (400, Some("name"))
+    );
 }

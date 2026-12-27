@@ -1,6 +1,7 @@
 //! Những câu nói về thứ không đi theo file, hoặc đi theo cách khác. Giao diện dựng câu từ mã và các chỗ
 //! điền để nói được cả tiếng Anh; `text` là câu tiếng Việt cho nơi không có giao diện.
 
+use s1post_core::APP_NAME;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -54,6 +55,8 @@ pub enum OmissionNote {
         count: u32,
     },
     Baseline,
+    /// Chọn bộ xử lý URL cũ: Postman không ghi lựa chọn này vào file.
+    OldUrlRules,
     Attachment {
         path: String,
     },
@@ -79,6 +82,10 @@ pub enum OmissionNote {
     /// Xác thực bằng một request nằm ngoài những gì được xuất.
     LoginOutside,
     EnvironmentsOutside,
+    /// File định nghĩa gRPC nằm trong workspace, không nằm trong file xuất.
+    ProtoFiles {
+        names: String,
+    },
 }
 
 impl OmissionNote {
@@ -109,14 +116,14 @@ impl OmissionNote {
             Self::Tags { names } => format!("nhãn không đi theo: {names}"),
             Self::UnknownKeys { names } => format!("khóa tự ghi trong file không đi theo: {names}"),
             Self::OwnSyntax { names } => {
-                format!("chỉ s1post hiểu {names}, app khác gửi đi nguyên chữ")
+                format!("chỉ {APP_NAME} hiểu {names}, app khác gửi đi nguyên chữ")
             }
             Self::VaultInText { names } => format!(
-                "Postman không đọc được két của s1post: {names} thành biến bí mật để trống, tên bắt đầu \
+                "Postman không đọc được két của {APP_NAME}: {names} thành biến bí mật để trống, tên bắt đầu \
                  bằng “vault-”, hãy điền giá trị"
             ),
             Self::VaultPointers { names } => {
-                format!("biến trỏ vào két của s1post được để trống, hãy điền giá trị: {names}")
+                format!("biến trỏ vào két của {APP_NAME} được để trống, hãy điền giá trị: {names}")
             }
             Self::PostmanAuth { kind, reason } => match kind.as_str() {
                 "loginRequest" => format!("{reason}. File ghi là không xác thực"),
@@ -132,6 +139,11 @@ impl OmissionNote {
             }
             Self::Baseline => {
                 "Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường".into()
+            }
+            Self::OldUrlRules => {
+                "file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo \
+                 cách mới"
+                    .into()
             }
             Self::Attachment { path } => format!(
                 "file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất"
@@ -174,6 +186,9 @@ impl OmissionNote {
                 "môi trường mà collection này nhắc tới không nằm trong file, nhập vào \
                  workspace khác thì phải chọn lại"
                     .into()
+            }
+            Self::ProtoFiles { names } => {
+                format!("file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}")
             }
         }
     }

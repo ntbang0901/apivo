@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { LINK_SCHEME } from '@/brand/name';
 import type { Peeked, ServerView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
@@ -129,7 +130,7 @@ function Connect({ invite, known, close }: Props) {
             label={t('Link mời hoặc địa chỉ')}
             mono
             data-first-focus
-            placeholder="s1post://server?at=…"
+            placeholder={`${LINK_SCHEME}://server?at=…`}
             value={text}
             onChange={(next) => {
               setText(next);

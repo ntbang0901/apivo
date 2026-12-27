@@ -293,17 +293,19 @@ async fn a_pack_that_cannot_be_read_says_so_without_writing_anything() {
 async fn calling_too_often_is_answered_with_when_to_come_back() {
     let server = TestServer::start_with(|_| {}, true).await;
     let an = &server.owner;
-    let mut last = 200;
-    for _ in 0..130 {
-        last = an.get("/me").await.0;
-        if last != 200 {
+    // Dồn được 100 lượt rồi mỗi giây thêm 20, nên máy bận tới đâu cũng cạn trước 1.000 lượt.
+    let mut refused = None;
+    for _ in 0..1000 {
+        let reply = an.send("GET", "/api/v1/me", vec![]).await;
+        if reply.status != 200 {
+            refused = Some(reply);
             break;
         }
     }
-    assert_eq!(last, 429);
-    let reply = an.send("GET", "/api/v1/me", vec![]).await;
-    assert!(reply.headers.contains_key("retry-after"));
-    // Khóa khác không bị vạ lây, và chờ một giây thì gọi lại được.
+    let refused = refused.expect("phải có lượt bị từ chối");
+    assert_eq!(refused.status, 429);
+    assert!(refused.headers.contains_key("retry-after"));
+    // Chờ một giây thì gọi lại được.
     server.clock.advance(std::time::Duration::from_secs(1));
     assert_eq!(an.get("/me").await.0, 200);
 }
@@ -312,7 +314,16 @@ async fn calling_too_often_is_answered_with_when_to_come_back() {
 async fn pushes_are_counted_for_the_team_and_rights_are_named_as_the_app_reads_them() {
     let server = TestServer::start().await;
     push(&server, &server.owner, vec![request_op("c1", None, "a")]).await;
-    push(&server, &server.owner, vec![request_op("c2", None, "b")]).await;
+    // Gói gửi lại vì không nghe trả lời thì vẫn là một lượt.
+    let pack = json!({ "id": "gửi lại", "epoch": epoch(&server, &server.owner).await,
+        "ops": [request_op("c2", None, "b")] });
+    for _ in 0..2 {
+        let (status, _) = server
+            .owner
+            .call("POST", "/workspaces/w-1/push", pack.clone())
+            .await;
+        assert_eq!(status, 200);
+    }
     let counted: i64 = server
         .app()
         .store

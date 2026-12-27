@@ -1,10 +1,4 @@
-.blank,
-.waiting {
+.blank {
   display: flex;
   height: 100%;
-}
-
-.waiting {
-  align-items: center;
-  justify-content: center;
 }

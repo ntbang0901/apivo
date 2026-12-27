@@ -43,6 +43,7 @@ pub(super) fn problems(change: &Change) -> Vec<ReplaceProblem> {
             | Doc::Request(_)
             | Doc::Dataset(_)
             | Doc::WebSocket(_)
+            | Doc::Grpc(_)
             | Doc::Mock(_) => return vec![],
         };
         let used = variables.iter().filter(|variable| variable.enabled);
@@ -98,6 +99,11 @@ fn broken_json(doc: &Doc) -> Vec<bool> {
                 .map(|(kind, text)| kind == PayloadKind::Json && is_broken(text))
                 .collect()
         }
+        Doc::Grpc(doc) => doc
+            .messages
+            .iter()
+            .map(|one| is_broken(&one.text))
+            .collect(),
         Doc::Collection(_)
         | Doc::Folder(_)
         | Doc::Environment(_)

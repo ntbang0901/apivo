@@ -1,3 +1,4 @@
+use s1post_core::APP_NAME;
 use s1post_store::{Field, RequestDoc, Scripts};
 
 use super::{
@@ -79,7 +80,9 @@ pub(super) fn read(
     translate_scripts(&mut doc.scripts, Dialect::JetBrains, at, bundle);
     settings(block, &mut doc, &mut lost);
     if block.saves_response {
-        lost.push("dòng >> ghi response ra file chưa có trong s1post nên bị bỏ".to_owned());
+        lost.push(format!(
+            "dòng >> ghi response ra file chưa có trong {APP_NAME} nên bị bỏ"
+        ));
     }
     for text in lost {
         bundle.note(at, format!("{text} (dòng {})", block.line));

@@ -1,5 +1,6 @@
 //! Tài khoản và các khóa để gọi. Token gốc không bao giờ được lưu, chỉ SHA-256 của nó.
 
+pub mod attempts;
 mod keys;
 pub mod login;
 pub(crate) mod me;
@@ -33,9 +34,9 @@ pub fn token_hash(token: &str) -> [u8; 32] {
     Sha256::digest(token.as_bytes()).into()
 }
 
-/// Tên đăng nhập không phân biệt hoa thường.
+/// Tên đăng nhập không phân biệt hoa thường, cũng không phân biệt cách gõ dấu.
 pub fn normal_login(login: &str) -> String {
-    login.trim().to_lowercase()
+    password::normal(login).trim().to_lowercase()
 }
 
 pub struct NewAccount<'a> {

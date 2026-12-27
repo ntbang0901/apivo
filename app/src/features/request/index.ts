@@ -7,6 +7,7 @@ import {
   Square,
   WandSparkles,
 } from 'lucide-react';
+import type { Kind } from '@/engine/api';
 import { t } from '@/i18n';
 import { type Feature, itemKindOf } from '@/shell/registry';
 import { blankRequest, blankSettings } from '@/state/blank';
@@ -29,6 +30,7 @@ import { NetworkSection } from '../response/sections/NetworkSection';
 import { TestsSection, useTestMark } from '../response/sections/TestsSection';
 import { BodySection } from './body/BodySection';
 import { english } from './english';
+import { QuickTry } from './QuickTry';
 import { RequestEditor } from './RequestEditor';
 import { HeadersSection } from './sections/HeadersSection';
 import {
@@ -54,12 +56,16 @@ const activeKind = () => {
   return id && kind ? { id, kind } : null;
 };
 
+/** gRPC không có params, còn header của nó là metadata, sửa ở mục riêng. */
+const hasHeaders = (kind: Kind) => isItem(kind) && kind !== 'grpc';
+
 const useRequest = (id: string) => useDoc<'request'>(id);
 const enabled = (rows: { enabled: boolean }[] = []) => rows.filter((row) => row.enabled).length;
 
 export const request: Feature = {
   id: 'request',
   english: { ...english, ...responseEnglish },
+  welcome: [{ id: 'quick-try', order: 10, component: QuickTry }],
   commands: [
     {
       id: 'request.new',
@@ -171,7 +177,7 @@ export const request: Feature = {
       order: 10,
       component: ParamsSection,
       holds: ['params', 'pathParams'],
-      accepts: isItem,
+      accepts: hasHeaders,
       useMark: (id) => {
         const doc = useCommon(id);
         return enabled(doc?.params) + (doc?.pathParams.length ?? 0);
@@ -195,7 +201,7 @@ export const request: Feature = {
       order: 30,
       component: HeadersSection,
       holds: ['headers'],
-      accepts: isItem,
+      accepts: hasHeaders,
       useMark: (id) => enabled(useCommon(id)?.headers),
     },
     {

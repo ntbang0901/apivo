@@ -37,8 +37,12 @@ impl Drop for Borrowed {
 impl Readers {
     pub fn open(path: &Path) -> Result<Self, Trouble> {
         let idle = (0..CONNECTIONS)
-            .map(|_| super::open::connect(path, false))
-            .collect::<Result<Vec<_>, _>>()?;
+            .map(|_| {
+                let db = super::open::connect(path, false)?;
+                db.pragma_update(None, "query_only", true)?;
+                Ok(db)
+            })
+            .collect::<Result<Vec<_>, Trouble>>()?;
         Ok(Self {
             idle: Arc::new(Mutex::new(idle)),
             turns: Arc::new(Semaphore::new(CONNECTIONS)),
@@ -69,5 +73,22 @@ impl Readers {
         tokio::task::spawn_blocking(run)
             .await
             .unwrap_or_else(|_| Err(Trouble::Internal("một việc đọc bị panic".into())))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::open;
+
+    #[tokio::test]
+    async fn a_reader_cannot_write() {
+        let dir = tempfile::tempdir().unwrap();
+        drop(open::prepare(dir.path()).unwrap());
+        let readers = Readers::open(&dir.path().join(open::SERVER_DB)).unwrap();
+        let wrote = readers
+            .read(|db| Ok(db.execute("DELETE FROM meta", [])?))
+            .await;
+        assert!(wrote.is_err());
     }
 }

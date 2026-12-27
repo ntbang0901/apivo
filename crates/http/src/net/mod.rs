@@ -1,6 +1,7 @@
 //! Mở kết nối TCP: tìm địa chỉ rồi thử lần lượt.
 
 mod dns;
+mod prefixed;
 
 use std::{io, net::SocketAddr, time::Duration};
 
@@ -12,6 +13,7 @@ use tokio::{
 use tokio_openssl::SslStream;
 
 pub(crate) use dns::{lookup, normalize};
+pub(crate) use prefixed::Prefixed;
 
 use crate::{HttpError, ResolveOverride, tls, trace::Trace};
 

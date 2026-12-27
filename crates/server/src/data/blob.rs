@@ -5,6 +5,7 @@ use std::{
     fs::{self, File},
     io::Write as _,
     path::{Path, PathBuf},
+    time::SystemTime,
 };
 
 use rusqlite::{Connection, OptionalExtension, params};
@@ -49,8 +50,12 @@ impl Blobs {
         Ok(hash)
     }
 
-    /// Nhận một file đã ghi xong và đã `fsync` ở chỗ [`Blobs::draft`].
+    /// Nhận một file đã ghi xong và đã `fsync` ở chỗ [`Blobs::draft`]. File nhỏ thì chép vào DB, bản
+    /// nháp để người gọi xóa.
     pub fn adopt(&self, tx: &Tx, draft: &Path, hash: &str, size: usize) -> Result<(), Trouble> {
+        if size < INLINE {
+            return self.row(tx, hash, size, Some(&fs::read(draft)?));
+        }
         self.place(draft, hash)?;
         self.row(tx, hash, size, None)
     }
@@ -58,7 +63,11 @@ impl Blobs {
     fn place(&self, draft: &Path, hash: &str) -> Result<(), Trouble> {
         let target = self.path(hash);
         let folder = target.parent().unwrap_or(&self.dir);
-        super::open::private_dir(folder)?;
+        if !folder.exists() {
+            super::open::private_dir(folder)?;
+            // Mất điện mà tên thư mục mới chưa nằm trên đĩa thì file bên trong cũng mất.
+            File::open(&self.dir)?.sync_all()?;
+        }
         fs::rename(draft, &target)?;
         File::open(folder)?.sync_all()?;
         Ok(())
@@ -86,28 +95,31 @@ impl Blobs {
         })
     }
 
-    /// File không còn dòng nào trong DB và đã cũ: nội dung ghi dở, hay đợt ghi bị quay lui.
-    pub fn orphans(&self, db: &Connection, older: std::time::SystemTime) -> Result<usize, Trouble> {
-        let mut removed = 0;
+    /// Mọi file trong thư mục nội dung chưa ai ghi vào kể từ `moment`, kể cả file ghi dở.
+    pub fn older_than(&self, moment: SystemTime) -> Result<Vec<PathBuf>, Trouble> {
+        let mut old = vec![];
         for folder in fs::read_dir(&self.dir)? {
-            let folder = folder?.path();
-            let drafts = folder.ends_with("tmp");
-            for file in fs::read_dir(&folder)? {
+            let folder = folder?;
+            // Hệ điều hành và người dùng có thể để thứ khác vào đây.
+            if !folder.file_type()?.is_dir() {
+                continue;
+            }
+            for file in fs::read_dir(folder.path())? {
                 let file = file?;
-                if file.metadata()?.modified()? > older {
-                    continue;
-                }
-                let name = file.file_name().to_string_lossy().into_owned();
-                let known = !drafts
-                    && db
-                        .prepare_cached("SELECT 1 FROM blob WHERE hash = ?1")?
-                        .exists([&name])?;
-                if !known {
-                    fs::remove_file(file.path())?;
-                    removed += 1;
+                if file.metadata()?.modified()? <= moment {
+                    old.push(file.path());
                 }
             }
         }
-        Ok(removed)
+        Ok(old)
+    }
+
+    /// Có dòng nào trong DB cho file này không. File ghi dở thì không bao giờ có.
+    pub fn is_known(&self, db: &Connection, file: &Path) -> Result<bool, Trouble> {
+        let name = file.file_name().map(|name| name.to_string_lossy());
+        let known = db
+            .prepare_cached("SELECT 1 FROM blob WHERE hash = ?1")?
+            .exists([name.unwrap_or_default()])?;
+        Ok(known)
     }
 }

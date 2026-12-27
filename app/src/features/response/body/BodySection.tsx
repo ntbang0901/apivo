@@ -7,7 +7,7 @@ import { t } from '@/i18n';
 import { useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
 import { Banner, EmptyState } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
+import { Skeleton } from '@/ui/Skeleton';
 import { Failed } from '../Failed';
 import { BodyBar } from './BodyBar';
 import styles from './BodySection.module.css';
@@ -179,7 +179,7 @@ function Shown({ id, report, response }: Props) {
       )}
       {body && <Notices body={body} isText={showsText} goTo={goTo} />}
       {!body && !problem && (
-        <div className={styles.waiting}>{isLoading && <Spinner size={18} />}</div>
+        <div className={styles.waiting}>{isLoading && <Skeleton shape="lines" />}</div>
       )}
       {body && showsText && <TextView key={body.text.key} id={id} body={body} view={view} />}
       {(isBytes || isUnread) && <BytesView id={report.id} size={response.size} />}

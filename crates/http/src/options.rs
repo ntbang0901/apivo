@@ -54,6 +54,8 @@ pub struct SendOptions {
     /// SHA-256 của chứng chỉ server phải trình ra. Có thì thay cho mọi kiểm tra tên và hạn, và
     /// chứng chỉ khác thì không byte nào được gửi.
     pub pin: Option<[u8; 32]>,
+    /// Tên dùng cho SNI và để kiểm chứng chỉ thay cho máy trong URL.
+    pub server_name: Option<String>,
     pub disabled_tls: Vec<TlsVersion>,
     /// Tên cipher của OpenSSL, gồm cả bộ của TLS 1.3. Rỗng là dùng mặc định.
     pub ciphers: Vec<String>,
@@ -135,6 +137,7 @@ impl Default for SendOptions {
             send_referer_on_redirect: true,
             verify_tls: true,
             pin: None,
+            server_name: None,
             disabled_tls: vec![],
             ciphers: vec![],
             lenient: false,

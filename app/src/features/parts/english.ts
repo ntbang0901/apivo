@@ -91,6 +91,8 @@ export const english: Dictionary = {
   'Header nhận được': 'Headers received',
   'Body nhận được': 'Body received',
   'Kết nối': 'Connection',
+  'Định nghĩa gRPC': 'gRPC definition',
+  'Cài đặt lời gọi': 'Call settings',
   'Không rõ': 'Unknown',
   'dùng lại kết nối cũ': 'reused an existing connection',
   'Không mã hóa': 'Not encrypted',
@@ -307,6 +309,32 @@ export const english: Dictionary = {
   'Ghi vào file': 'Write to file',
   Bỏ: 'Clear',
   'Giá trị bí mật, dòng {row}': 'Secret value, row {row}',
+  'Hai cột Initial và Current': 'Initial and Current columns',
+  'Nằm trong file, chia sẻ được': 'Stored in the file, can be shared',
+  'Chỉ trên máy này, dùng khi gửi': 'Only on this computer, used when sending',
+  'Không nằm trong file': 'Not in the file',
+  'Initial, dòng {row}': 'Initial, row {row}',
+  'Current, dòng {row}': 'Current, row {row}',
+  'Script đã xóa biến trên máy này': 'A script unset this variable on this computer',
+  'Ghi giá trị Current vào Initial, tức vào file':
+    'Write the Current value into Initial, which is in the file',
+  'Bỏ giá trị Current, dùng lại Initial': 'Drop the Current value and use Initial again',
+  'Ghi mọi giá trị Current vào Initial': 'Write every Current value into Initial',
+  'Bỏ mọi giá trị Current': 'Drop every Current value',
+  'Ghi {count} giá trị Current vào Initial?':
+    'Write {count} Current {count:value|values} into Initial?',
+  'Initial nằm trong file của workspace, ai có file cũng đọc được.':
+    'Initial is stored in the workspace file, so anyone with the file can read it.',
+  'Chưa ghi được vào file': 'Could not write to the file',
+  'Đã ghi {count} giá trị vào Initial': 'Wrote {count} {count:value|values} into Initial',
+  'Đã ghi giá trị của “{name}” vào Initial': 'Wrote the value of “{name}” into Initial',
+  'Bỏ qua {count} biến bí mật, vì ghi vào file là lộ chúng.':
+    'Skipped {count} secret {count:variable|variables}: writing to the file would expose them.',
+  'Bỏ {count} giá trị Current?': 'Drop {count} Current {count:value|values}?',
+  'Máy này sẽ dùng lại Initial.': 'This computer will use Initial again.',
+  'Đã bỏ {count} giá trị Current': 'Dropped {count} Current {count:value|values}',
+  'Đã bỏ giá trị Current của “{name}”': 'Dropped the Current value of “{name}”',
+  'Giữ nguyên {count} biến bí mật.': 'Kept {count} secret {count:variable|variables}.',
   'Chưa có giá trị trên máy này': 'No value on this machine yet',
   'Ẩn giá trị': 'Hide value',
   'Đọc biến': 'Read a variable',
@@ -363,6 +391,10 @@ export const english: Dictionary = {
   'Gửi header Referer khi chuyển hướng': 'Send the Referer header on redirects',
   'Nội dung': 'Content',
   'Tự mã hóa ký tự đặc biệt trong URL': 'Encode special characters in the URL',
+  'Cách mã hóa URL': 'URL encoding rules',
+  'Mới, như Postman hiện nay': 'New, as Postman does now',
+  'Cũ, như các bản Postman trước đây': 'Old, as earlier Postman versions did',
+  'Cách cũ luôn mã hóa': 'The old rules always encode',
   'Dùng kho cookie': 'Use the cookie jar',
   'Gửi cookie đã lưu, và cất cookie mà response đặt.':
     'Sends stored cookies and stores the ones the response sets.',
@@ -460,6 +492,8 @@ export const english: Dictionary = {
     "Secret values didn't come along. Enter them again: {names}.",
   '{count} request ở lại từng theo bản vừa chuyển nay đã tách riêng, nội dung còn nguyên.':
     '{count} {count:request|requests} left behind used to follow what you moved. Now detached with nothing lost.',
+  'Nơi nhận đã có {names} với nội dung khác nên giữ bản ở đó, hãy kiểm lại định nghĩa gRPC.':
+    'The destination already has {names} with different content, so its copy was kept. Check the gRPC definition.',
   'Không có gì khớp': 'Nothing matches',
   'Bỏ lọc': 'Clear filter',
   'Nơi đặt': 'Put into',
@@ -511,4 +545,9 @@ export const english: Dictionary = {
   'Chưa tạo được kiểm tra từ response': "Couldn't create checks from the response",
   'Tạo kiểm tra từ response': 'Create checks from the response',
   'Thêm kiểm tra': 'Add a check',
+  '{count} mục đã được sửa tiếp nên để nguyên':
+    '{count} {count:item was|items were} edited since, so left as they are',
+  'Đã cất vào {name}, thay {count} chỗ': 'Kept in {name}, replaced {count} {count:place|places}',
+  'Còn {count} chỗ chưa thay được, ví dụ trong “{name}”. Hãy sửa tay.':
+    '{count} {count:place|places} could not be replaced, for example in “{name}”. Edit by hand.',
 };

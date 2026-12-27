@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import type { WorkspaceInfo } from '@/engine/api';
 import { writeNow } from '@/state/later';
 import { useSession } from '@/state/session';
+import { useSettings } from '@/state/settings';
 import { fakeEngine } from '../../../tests/engine';
 import { fillKnown, known } from '../../../tests/workspaces';
+import { appSettings } from '../../../tests/world';
 import { LookPicker } from './LookPicker';
 
 const BLUE = { accent: '#1f75d1', tint: 'soft' } as const;
@@ -18,6 +20,7 @@ function show(change: Partial<WorkspaceInfo> = {}) {
     }),
   });
   fillKnown([known('kho')], change);
+  useSettings.setState(appSettings(), true);
   render(<Connected />);
   return async () => {
     await writeNow();
@@ -67,5 +70,11 @@ describe('chọn màu riêng', () => {
     expect((await saved()).at(-1)).toMatchObject({ look: { accent: '' }, shared: false });
     await click('button', 'Dùng màu chung');
     expect((await saved()).at(-1)).toMatchObject({ look: null, shared: false });
+  });
+
+  it('hai mẫu của khu nháp mang tên khu nháp, không phải tên ghi trong file', () => {
+    show({ name: 'scratch', scratch: true, ownLook: BLUE });
+    expect(screen.getAllByText('Khu nháp')).toHaveLength(2);
+    expect(screen.queryByText('scratch')).not.toBeInTheDocument();
   });
 });

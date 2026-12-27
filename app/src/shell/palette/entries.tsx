@@ -10,7 +10,7 @@ import { GLOBALS, isItem, nameOf, pathTo, useTree } from '@/state/tree';
 import { activeEnvironment, chooseEnvironment } from '@/state/variables';
 import { inUse, useKnown } from '@/state/workspaces';
 import { ItemIcon } from '../ItemIcon';
-import { contributions, isUsable } from '../registry';
+import { type Command, contributions, isUsable } from '../registry';
 import { shortcutOf } from '../shortcuts';
 import { WorkspaceMark } from '../WorkspaceMark';
 import { troubleOf, visit } from '../workspaceActions';
@@ -32,6 +32,7 @@ export interface Entry {
   /** Mở rồi gửi luôn được bằng phím. */
   sends?: boolean;
   shortcut?: string | undefined;
+  preview?: Command['preview'];
   /** Đang được dùng, ví dụ môi trường hiện tại. */
   active?: boolean;
   text: Prepared;
@@ -97,6 +98,7 @@ function under(id: string, nodes: Record<string, TreeNode>): TreeNode[] {
 const KINDS = {
   request: 'request',
   websocket: 'request',
+  grpc: 'request',
   collection: 'container',
   folder: 'container',
   environment: 'environment',
@@ -148,6 +150,7 @@ export function commandEntries(): Entry[] {
         picture: () => <Icon size={14} aria-hidden />,
         action: t('Chạy'),
         shortcut: shortcutOf(command),
+        preview: command.preview,
         run: command.run,
       });
     });

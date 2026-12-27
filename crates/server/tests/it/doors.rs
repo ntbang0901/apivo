@@ -266,6 +266,15 @@ async fn health_hello_and_the_description_of_every_way_in() {
         names.contains(&"ws") && names.contains(&"after"),
         "{names:?}"
     );
+    // Cả thứ đường thô đọc từ query, và chỗ hỏi quyền nằm ngoài đường dẫn.
+    for (path, method, name) in [
+        ("/api/v1/audit", "get", "format"),
+        ("/api/v1/audit", "get", "team"),
+        ("/api/v1/workspaces/{ws}/blobs/{sha256}", "put", "item"),
+    ] {
+        let told = api["paths"][path][method]["parameters"].as_array().unwrap();
+        assert!(told.iter().any(|one| one["name"] == name), "{path} {name}");
+    }
 }
 
 #[tokio::test]
@@ -302,4 +311,38 @@ async fn unknown_paths_and_foreign_web_pages_are_turned_away() {
         .await
         .unwrap();
     assert_eq!(reply.status, 401);
+}
+
+#[tokio::test]
+async fn a_path_that_is_not_text_gets_the_same_kind_of_answer_as_any_other() {
+    let server = TestServer::start().await;
+    let path = "/api/v1/workspaces/%FF/pull";
+    for (who, status) in [(&server.anonymous(), 401), (&server.owner, 404)] {
+        let reply = who.send("GET", path, vec![]).await;
+        assert_eq!(reply.status, status);
+        let id = reply.json()["error"]["requestId"].clone();
+        assert_eq!(id, reply.headers["x-request-id"].to_str().unwrap());
+        assert!(server.log().join("\n").contains(id.as_str().unwrap()));
+    }
+}
+
+#[tokio::test]
+async fn made_up_names_do_not_fill_the_audit_log() {
+    let server = TestServer::start().await;
+    let long = "x".repeat(20_000);
+    let path = format!("/workspaces/{long}");
+    assert_eq!(server.owner.get(&path).await.0, 404);
+    let app = server.app();
+    app.denials
+        .flush(&app.store.writer, app.clock.now() + 120_000)
+        .await
+        .unwrap();
+    let longest: i64 = server
+        .write(|tx| {
+            Ok(tx
+                .db
+                .query_row("SELECT max(length(place)) FROM audit", [], |r| r.get(0))?)
+        })
+        .await;
+    assert!(longest < 200, "{longest}");
 }

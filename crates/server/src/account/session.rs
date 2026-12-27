@@ -241,7 +241,7 @@ async fn logout(call: Call, _: Caller, _: Nothing) -> Result<Done, Trouble> {
 }
 
 /// Kiểm mật khẩu của người đang đăng nhập, có đếm lần sai: phiên bị lấy mất không được dò thoải mái.
-async fn check_own(call: &Call, password: String) -> Result<String, Trouble> {
+async fn check_own(call: &Call, field: &str, password: String) -> Result<String, Trouble> {
     let app = &call.app;
     let (login, phc): (String, String) = call
         .read(|db, _, who| {
@@ -258,7 +258,7 @@ async fn check_own(call: &Call, password: String) -> Result<String, Trouble> {
         .map_err(Trouble::too_many)?;
     if password::verify(password, Some(phc)).await? == password::Checked::Wrong {
         app.attempts.failed(&login, call.ip, app.clock.now());
-        return Err(Trouble::invalid_field("password", "mật khẩu không đúng"));
+        return Err(Trouble::invalid_field(field, "mật khẩu không đúng"));
     }
     app.attempts.succeeded(&login, call.ip);
     Ok(login)
@@ -266,7 +266,7 @@ async fn check_own(call: &Call, password: String) -> Result<String, Trouble> {
 
 async fn confirm(call: Call, _: Caller, asked: Confirm) -> Result<Done, Trouble> {
     call.session_only()?;
-    check_own(&call, asked.password).await?;
+    check_own(&call, "password", asked.password).await?;
     call.write(|tx, _, who| {
         tx.db.execute(
             "UPDATE credential SET fresh_at = ?2 WHERE id = ?1",
@@ -279,8 +279,8 @@ async fn confirm(call: Call, _: Caller, asked: Confirm) -> Result<Done, Trouble>
 
 async fn change_password(call: Call, _: Caller, asked: Change) -> Result<Changed, Trouble> {
     call.session_only()?;
-    let login = check_own(&call, asked.old).await?;
-    password::check_policy(&asked.new, &login)?;
+    let login = check_own(&call, "old", asked.old).await?;
+    password::check_policy("new", &asked.new, &login)?;
     let phc = password::hash(asked.new).await?;
     let ip = call.ip.to_string();
     call.write(move |tx, _, who| {

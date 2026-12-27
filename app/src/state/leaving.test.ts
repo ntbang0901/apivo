@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { adoptPlatform, platform } from '@/platform';
 import { beforeLeaving } from './farewell';
 import { writeLater } from './later';
-import { saveBeforeLeaving } from './leaving';
+import { beforeLeaving as beforeClosing, saveBeforeLeaving } from './leaving';
 
 const original = { ...platform };
 let close: () => Promise<void>;
@@ -64,6 +64,14 @@ test('trang bị tải lại thì gửi lại lần ghi mà trình duyệt vừa
   expect(write).toHaveBeenCalledOnce();
   window.dispatchEvent(new Event('pagehide'));
   expect(write).toHaveBeenCalledTimes(2);
+});
+
+test('trang bị tải lại thì việc dọn dẹp vẫn được gọi, vì không ai báo trước cho app', () => {
+  saveBeforeLeaving();
+  const tidy = vi.fn(async () => {});
+  beforeClosing(tidy);
+  window.dispatchEvent(new Event('pagehide'));
+  expect(tidy).toHaveBeenCalled();
 });
 
 test('rời cửa sổ là ghi luôn, vì tắt từ Dock không báo trước cho app', () => {

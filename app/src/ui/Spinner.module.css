@@ -8,14 +8,50 @@
   animation: turn 700ms linear infinite;
 }
 
+.later {
+  animation:
+    turn 700ms linear infinite,
+    appear 0s 200ms backwards;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Chưa tới lúc hiện thì không chiếm chỗ, nhưng vẫn nằm trong trang để trình đọc màn hình theo dõi. */
+.line:empty {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Vòng hở đứng yên vẫn đọc ra là đang chờ. */
 @media (prefers-reduced-motion: reduce) {
   .spinner {
-    animation-duration: 4s;
+    animation: none;
+  }
+
+  .later {
+    animation: appear 0s 200ms backwards;
   }
 }
 
 @keyframes turn {
   to {
     transform: rotate(1turn);
+  }
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
   }
 }

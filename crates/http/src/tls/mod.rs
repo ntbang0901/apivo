@@ -46,6 +46,7 @@ pub(crate) struct TlsKey {
     identity: Option<usize>,
     verify: bool,
     pin: Option<[u8; 32]>,
+    server_name: Option<String>,
     pub alpn: Alpn,
 }
 
@@ -123,6 +124,7 @@ impl Tls {
             // Ghim đã nói đúng chứng chỉ nào, nên chuỗi, tên và hạn không còn quyết định gì.
             verify: options.verify_tls && options.pin.is_none(),
             pin: options.pin,
+            server_name: options.server_name.clone(),
             alpn,
         })
     }
@@ -133,7 +135,7 @@ impl Tls {
         host: &str,
         key: &TlsKey,
     ) -> Result<(SslStream<BoxIo>, TlsInfo), HttpError> {
-        let name = normalize(host);
+        let name = key.server_name.clone().unwrap_or_else(|| normalize(host));
         let fail = |reason: String| HttpError::Tls {
             host: name.clone(),
             reason,

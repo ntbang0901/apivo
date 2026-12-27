@@ -14,6 +14,7 @@ Cách dùng: {usage}
 #[derive(Parser)]
 #[command(
     name = "s1post-server",
+    override_usage = "s1post-server <LỆNH> [TÙY CHỌN]",
     version,
     about = "Server tự dựng của s1post: giữ bản chung của cả nhóm",
     help_template = HELP,
@@ -42,23 +43,23 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     /// Chuẩn bị một thư mục trống: cấu hình, chứng chỉ, tài khoản chủ server
-    #[command(help_template = HELP, override_usage = "s1post-server setup --login <TÊN> --password-stdin [TÙY CHỌN]")]
+    #[command(help_template = HELP, next_help_heading = "Tùy chọn", override_usage = "s1post-server setup --login <TÊN> --password-stdin [TÙY CHỌN]")]
     Setup(Box<SetupArgs>),
     /// Chạy server tới khi bấm Ctrl-C
-    #[command(help_template = HELP, override_usage = "s1post-server serve [TÙY CHỌN]")]
+    #[command(help_template = HELP, next_help_heading = "Tùy chọn", override_usage = "s1post-server serve [TÙY CHỌN]")]
     Serve,
     /// In mọi đường vào và khóa của từng đường
-    #[command(help_template = HELP, override_usage = "s1post-server doors [TÙY CHỌN]")]
+    #[command(help_template = HELP, next_help_heading = "Tùy chọn", override_usage = "s1post-server doors [TÙY CHỌN]")]
     Doors {
         /// In dạng JSON
         #[arg(long)]
         json: bool,
     },
     /// Đặt lại mật khẩu cho một tài khoản
-    #[command(help_template = HELP, override_usage = "s1post-server reset-password <TÊN> [TÙY CHỌN]")]
+    #[command(help_template = HELP, next_help_heading = "Tùy chọn", override_usage = "s1post-server reset-password <TÊN> [TÙY CHỌN]")]
     ResetPassword {
         /// Tên đăng nhập
-        #[arg(value_name = "TÊN")]
+        #[arg(value_name = "TÊN", help_heading = "Tham số")]
         login: String,
         /// Đặt thẳng mật khẩu đọc từ stdin, thay vì in link dùng một lần
         #[arg(long)]

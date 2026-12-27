@@ -55,6 +55,22 @@ describe('mô tả một phần đã đổi', () => {
     expect(told({ part: 'connection', name: 'maxMessageMb' })).toBe('Kết nối: đổi Cỡ tin lớn nhất');
   });
 
+  it('mục gRPC gọi theo tên ở khung soạn', () => {
+    expect(told({ part: 'metadata', kind: 'added', name: 'x-nguon' })).toBe(
+      'Metadata: thêm x-nguon',
+    );
+    expect(told({ part: 'definition', name: 'importPaths' })).toBe(
+      'Định nghĩa gRPC: đổi Đường import',
+    );
+    expect(told({ part: 'options', kind: 'added', name: 'deadlineMs' })).toBe(
+      'Cài đặt lời gọi: thêm Hạn chờ',
+    );
+    // Khóa con duy nhất của `grpc` ở collection là `definition`, nói ra chỉ lặp lại tên phần.
+    expect(told({ part: 'grpc', kind: 'added', name: 'definition' })).toBe(
+      'Định nghĩa gRPC: thêm mới',
+    );
+  });
+
   it('cài đặt của mock gọi theo tên ở khung soạn', () => {
     expect(told({ part: 'match', kind: 'added', name: 'body' })).toBe(
       'Chọn ví dụ: thêm So cả body',

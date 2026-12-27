@@ -17,7 +17,7 @@ import styles from './dialogs.module.css';
 export async function importVault(): Promise<void> {
   await attempt(t('Chưa đọc được file két'), async () => {
     const [path] = await platform.pickFiles({
-      title: t('Chọn file két xuất từ s1post hoặc Postman'),
+      title: t('Chọn file két xuất từ {app} hoặc Postman'),
       types: [{ name: 'JSON', extensions: ['json'] }],
     });
     if (!path) return;

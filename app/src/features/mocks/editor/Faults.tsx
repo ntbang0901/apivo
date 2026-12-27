@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
+import { flash, useRevealWithin } from '@/editor/place';
 import type { MockFaults } from '@/engine/api';
 import { t } from '@/i18n';
 import { Select } from '@/ui/Select';
@@ -6,6 +7,8 @@ import { Field, NumberField } from '@/ui/TextField';
 import styles from './Scenarios.module.css';
 
 interface Props {
+  /** Địa chỉ của phần này trong mock. */
+  place: string;
   faults: MockFaults;
   onChange: (faults: MockFaults) => void;
 }
@@ -13,8 +16,19 @@ interface Props {
 type Numeric = 'delayMs' | 'delayMaxMs' | 'failFirst' | 'status' | 'perMinute' | 'chaosPercent';
 
 /** Các lỗi giả của một kịch bản. */
-export function Faults({ faults, onChange }: Props) {
+export function Faults({ place, faults, onChange }: Props) {
   const own = useId();
+  const only = useRef<HTMLTextAreaElement>(null);
+  useRevealWithin(`${place}/only`, (rest) => {
+    const field = only.current;
+    const line = Number.parseInt(rest, 10);
+    if (!field) return;
+    const from = faults.only.slice(0, line).reduce((sum, one) => sum + one.length + 1, 0);
+    field.focus();
+    field.setSelectionRange(from, from + (faults.only[line]?.length ?? 0));
+    field.scrollIntoView({ block: 'nearest' });
+    flash(field);
+  });
   const number = (key: Numeric, label: string, hint: string, max: number, unit?: string) => (
     <NumberField
       label={label}
@@ -61,6 +75,7 @@ export function Faults({ faults, onChange }: Props) {
       <label className={styles.wide}>
         <span className={styles.label}>{t('Chỉ áp cho các địa chỉ này, mỗi dòng một cái')}</span>
         <textarea
+          ref={only}
           className={`${styles.area} mono`}
           rows={3}
           spellCheck={false}

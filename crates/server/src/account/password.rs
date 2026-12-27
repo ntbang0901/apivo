@@ -16,30 +16,31 @@ const SHORTEST: usize = 12;
 const LONGEST: usize = 1024;
 const AT_ONCE: usize = 2;
 
-pub fn check_policy(password: &str, login: &str) -> Result<(), Trouble> {
+/// `field` là tên ô người dùng đã gõ mật khẩu này vào.
+pub fn check_policy(field: &str, password: &str, login: &str) -> Result<(), Trouble> {
     let length = normal(password).chars().count();
     if length < SHORTEST {
         return Err(Trouble::invalid_field(
-            "password",
+            field,
             "mật khẩu cần ít nhất 12 ký tự",
         ));
     }
     if length > LONGEST {
-        return Err(Trouble::invalid_field("password", "mật khẩu quá dài"));
+        return Err(Trouble::invalid_field(field, "mật khẩu quá dài"));
     }
     if super::normal_login(password) == super::normal_login(login) {
         return Err(Trouble::invalid_field(
-            "password",
+            field,
             "mật khẩu không được trùng tên đăng nhập",
         ));
     }
     Ok(())
 }
 
-/// Cùng một chữ Việt gõ theo hai cách phải ra cùng một mật khẩu.
-fn normal(password: &str) -> String {
+/// Cùng một chữ Việt gõ theo hai cách phải ra cùng một chuỗi.
+pub(super) fn normal(text: &str) -> String {
     ComposingNormalizerBorrowed::new_nfkc()
-        .normalize(password)
+        .normalize(text)
         .into_owned()
 }
 
@@ -164,8 +165,8 @@ mod tests {
 
     #[test]
     fn a_short_password_or_the_login_itself_is_refused() {
-        assert!(check_policy("ngắn quá", "linh").is_err());
-        assert!(check_policy("Nguyen.Van.Linh", "nguyen.van.linh").is_err());
-        check_policy("chữ thường là đủ", "linh").unwrap();
+        assert!(check_policy("password", "ngắn quá", "linh").is_err());
+        assert!(check_policy("password", "Nguyen.Van.Linh", "nguyen.van.linh").is_err());
+        check_policy("password", "chữ thường là đủ", "linh").unwrap();
     }
 }

@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Gửi thử§địa chỉ': 'Send it',
   'Chạy lại test với response đang hiện': 'Rerun tests on the current response',
   'Làm đẹp phần đang soạn': 'Format what you are editing',
   'Hủy hoặc ngắt': 'Cancel or disconnect',
@@ -153,4 +154,5 @@ export const english: Dictionary = {
     'Still here: {parts}. The other parts are empty.',
   'Request này không có phần nào viết riêng, nên đang trống.':
     'Nothing was written here, so this request is empty.',
+  'Dán địa chỉ hoặc lệnh curl': 'Paste an address or a curl command',
 };

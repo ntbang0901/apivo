@@ -50,6 +50,10 @@ export const english: Dictionary = {
   'Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.':
     'This is a real environment, and {method} may change data on the server.',
   'Vẫn gửi': 'Send anyway',
+  'Gọi {method} trong {name}?': 'Call {method} in {name}?',
+  'Đây là môi trường thật, và lời gọi này có thể đổi dữ liệu ở server.':
+    'This is a real environment, and this call can change data on the server.',
+  'Vẫn gọi': 'Call anyway',
   'Chạy trong {name}?': 'Run in {name}?',
   'Đây là môi trường thật. Sắp gửi {requests} request, số vòng: {iterations}.':
     'This is a real environment. About to send {requests} {requests:request|requests}, iterations: {iterations}.',

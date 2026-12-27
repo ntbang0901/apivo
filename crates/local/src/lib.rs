@@ -7,10 +7,12 @@ mod changes;
 mod cookies;
 mod drafts;
 mod env_files;
+mod grpc;
 mod history;
 mod mocks;
 mod remotes;
 mod runs;
+mod scan;
 mod seal;
 mod secrets;
 mod state;
@@ -31,6 +33,7 @@ use rusqlite::Connection;
 
 pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
 pub use env_files::EnvFile;
+pub use grpc::KeptSchema;
 pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
     SentAddress, fold,
@@ -38,6 +41,7 @@ pub use history::{
 pub use mocks::{KEPT_CALLS, MockCallFilter, MockCallRow, MockRunRecord, NewMockRun};
 pub use remotes::{RemoteRow, SessionRow};
 pub use runs::{INTERRUPTED, NewRun, NewRunItem, RUNNING, RunDetail, RunPart, RunRecord};
+pub use scan::{ScanPlaceRow, ScanRunRow, ScanSeen, ScanValueRow};
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
 pub use syncing::{LogRow, SyncLink, SyncRow, SyncRows};
@@ -47,13 +51,13 @@ pub use vault::{
     NewVaultItem, VaultChange, VaultGrant, VaultItem, VaultKeyState, check_vault_name,
     new_recovery_code, open_with, seal_with, vault_name,
 };
-pub use workspaces::{LocalData, WorkspaceRow};
+pub use workspaces::{Handover, LocalData, WorkspaceRow};
 
 /// Tên file trong thư mục dữ liệu của app.
 pub const DATABASE: &str = "s1post.db";
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 11] = [
+const MIGRATIONS: [&str; 13] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -65,6 +69,8 @@ const MIGRATIONS: [&str; 11] = [
     include_str!("schema/9.sql"),
     include_str!("schema/10.sql"),
     include_str!("schema/11.sql"),
+    include_str!("schema/12.sql"),
+    include_str!("schema/13.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

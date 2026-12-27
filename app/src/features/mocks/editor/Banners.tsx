@@ -53,7 +53,7 @@ export function Banners({ id, doc, found }: Props) {
       {running?.run === null && (
         <Banner kind="info">
           {t(
-            'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh s1post mock run. Kịch bản đang dùng và số lần gọi xem ở đó.',
+            'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh {cli} mock run. Kịch bản đang dùng và số lần gọi xem ở đó.',
           )}
         </Banner>
       )}

@@ -2,13 +2,16 @@
 
 mod args;
 mod doors;
+mod folder;
 mod reset_password;
 mod serve;
+mod settings;
 mod setup;
 
 use std::{
     ffi::OsString,
     io::{self, Read, Write},
+    path::{Path, absolute},
     process::ExitCode,
 };
 
@@ -16,7 +19,8 @@ use clap::{Parser, error::ErrorKind};
 
 use crate::door::error::Trouble;
 
-pub use setup::{Made, Options, is_set_up, setup};
+pub use folder::is_set_up;
+pub use setup::{Made, Options, setup};
 
 pub fn run(typed: Vec<OsString>) -> ExitCode {
     let cli = match args::Cli::try_parse_from(typed) {
@@ -64,6 +68,15 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
             reset_password::reset_password(&data, &login, password).await
         }
     }
+}
+
+/// Lệnh để người dùng chép chạy tiếp, kèm `--data` khi thư mục không phải chỗ mặc định.
+fn typed(data: &Path, rest: &str) -> String {
+    if args::default_data().is_ok_and(|usual| usual == data) {
+        return format!("s1post-server {rest}");
+    }
+    let data = absolute(data).unwrap_or_else(|_| data.to_owned());
+    format!("s1post-server {rest} --data \"{}\"", data.display())
 }
 
 fn say(text: &str) {

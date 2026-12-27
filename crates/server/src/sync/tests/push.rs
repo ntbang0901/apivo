@@ -196,6 +196,33 @@ async fn a_question_waits_for_its_content_and_viewers_may_not_ask() {
 }
 
 #[tokio::test]
+async fn a_question_is_answered_only_through_the_item_it_belongs_to() {
+    let world = World::new().await;
+    let a = world.editor("a").await;
+    let made = world
+        .push(
+            &a,
+            vec![
+                new_item("c1", "collection", None),
+                new_item("r1", "request", Some("c1")),
+                new_item("c2", "collection", None),
+            ],
+        )
+        .await;
+    let (other, _) = revs(&made[2]);
+    world.push_with(&a, vec![], vec![question(false, 0)]).await;
+    // Người này chỉ sửa được c2, mà gửi câu trả lời mang mã câu hỏi của r1.
+    let outsider = world.person("ngoai", &[("root", "c2", "editor")]).await;
+    let borrowed = Question {
+        item: "c2".into(),
+        ..question(true, other)
+    };
+    let answer = world.push_with(&outsider, vec![], vec![borrowed]).await;
+    assert_eq!(answer.questions, [Asked::Refused]);
+    assert!(!world.everything(&a).await.questions[0].settled);
+}
+
+#[tokio::test]
 async fn a_pack_that_only_moves_does_not_bring_back_the_old_kind() {
     let world = World::new().await;
     let a = world.editor("a").await;

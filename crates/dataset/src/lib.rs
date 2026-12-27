@@ -28,7 +28,7 @@ pub use cache::{Cache, Files, Loaded, Progress, private_dir, resolve};
 pub use cell::Cell;
 pub use export::{Format, export};
 pub use generate::{Generated, MOST_GENERATED, generate};
-pub use keep::{keep, keep_copy, rename_source, safe_name};
+pub use keep::{copy_into, keep, keep_copy, rename_source, safe_name, same_content};
 pub use kinds::{cell_of_json, cell_of_text};
 pub use names::{NameKind, Named, ids, names};
 pub use pages::{Arranged, Order, Page, page};

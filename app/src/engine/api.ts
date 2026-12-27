@@ -1,5 +1,21 @@
 // Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
 
+export type Absorb = { 
+/**
+ * Thư mục của workspace nhận.
+ */
+to: string, collections: boolean, environments: boolean, datasets: boolean, history: boolean, drafts: boolean, };
+
+export type Absorbed = { receipt: Receipt, 
+/**
+ * Biến toàn cục trùng tên khác giá trị: workspace nhận giữ giá trị của nó.
+ */
+keptGlobals: Array<string>, 
+/**
+ * File định nghĩa gRPC cùng chỗ khác nội dung: workspace nhận giữ bản của nó.
+ */
+keptFiles: Array<string>, };
+
 /**
  * Người đang đăng nhập vào một server.
  */
@@ -35,6 +51,8 @@ from: string,
  * ID của request vừa lưu.
  */
 to: string, };
+
+export type AdoptScratch = { path: string, name: string, };
 
 export type AllowHost = { 
 /**
@@ -104,7 +122,15 @@ total: number,
 /**
  * Số thứ tự của tin mới nhất, 0 khi đang trống.
  */
-last: number, dropped: number, } | { "type": "mocksChanged" } | { "type": "mockCalls", run: number, 
+last: number, dropped: number, } | { "type": "scanChanged" } | { "type": "scanProgress", job: string, 
+/**
+ * Số workspace đã quét xong.
+ */
+done: number, total: number, 
+/**
+ * ID của workspace đang quét.
+ */
+workspace: string, } | { "type": "mocksChanged" } | { "type": "mockCalls", run: number, 
 /**
  * Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
  */
@@ -127,11 +153,24 @@ logFile: string, };
 /**
  * Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
  */
-export type AppSettings = { theme: ThemeChoice, language: Language, 
+export type AppSettings = { 
+/**
+ * Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
+ */
+theme: ThemeChoice, 
+/**
+ * ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
+ * theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+ */
+fixedTheme: string, dayTheme: string, nightTheme: string, language: Language, 
 /**
  * Cỡ của cả giao diện, tính bằng phần trăm.
  */
 zoom: number, requestLayout: RequestLayout, 
+/**
+ * Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+ */
+variableColumns: VariableColumns, 
 /**
  * Hiện tên method hoặc biểu tượng cạnh tên tab.
  */
@@ -175,7 +214,11 @@ caFiles: Array<string>,
 /**
  * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
  */
-tlsKeyLog: string, history: HistorySettings, runs: RunSettings, datasets: DatasetSettings, changes: ChangeSettings, mocks: MockSettings, vault: VaultSettings, 
+tlsKeyLog: string, 
+/**
+ * Rời ô địa chỉ của request gRPC thì tự hỏi server danh sách method.
+ */
+grpcReflection: boolean, history: HistorySettings, runs: RunSettings, datasets: DatasetSettings, changes: ChangeSettings, mocks: MockSettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -191,7 +234,7 @@ shortcutsOn: boolean,
 /**
  * Cách nghe tin từ server đồng bộ.
  */
-syncListen: SyncListen, };
+syncListen: SyncListen, intro: IntroSettings, };
 
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
@@ -564,6 +607,8 @@ problem: string | null,
  */
 key: string, };
 
+export type CheckParams = { items: Array<ScanItem>, };
+
 export type CheckedOut = { path: string, };
 
 export type Checkout = { server: string, workspace: string, 
@@ -643,7 +688,7 @@ environments: Array<string>,
 /**
  * Các cách chạy đã đặt tên, để cả đội và dòng lệnh dùng lại.
  */
-runs: Array<RunConfig>, };
+runs: Array<RunConfig>, grpc: GroupGrpc, };
 
 export type CollectionPoint = { 
 /**
@@ -963,6 +1008,21 @@ place: string, text: string, };
 
 export type CurrentPassword = { current: string, };
 
+export type CustomPattern = { id: string, name: string, 
+/**
+ * Phần bí mật là nhóm trong ngoặc đầu tiên, không có nhóm thì là cả chỗ khớp.
+ */
+regex: string, enabled: boolean, };
+
+/**
+ * Một file dữ liệu đã chép sang workspace nhận. Bản gốc ở lại khu nháp, như khi xóa một dataset.
+ */
+export type DataCopy = { from: string, 
+/**
+ * Tính từ thư mục của workspace nhận.
+ */
+to: string, };
+
 export type DataFileKind = "csv" | "json" | "sheet";
 
 export type DatasetAnswer = { result: string, columns: Array<DatasetColumn>, 
@@ -1098,7 +1158,7 @@ address: string, };
 /**
  * Một phần tử của workspace.
  */
-export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "dataset" } & DatasetDoc | { "kind": "websocket" } & WebSocketDoc | { "kind": "mock" } & MockDoc;
+export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "dataset" } & DatasetDoc | { "kind": "websocket" } & WebSocketDoc | { "kind": "grpc" } & GrpcDoc | { "kind": "mock" } & MockDoc;
 
 export type DoneNote = { file: string, place: string, text: string, 
 /**
@@ -1310,7 +1370,11 @@ localValues: number,
 /**
  * Mật khẩu và token viết thẳng, sẽ nằm trong file.
  */
-plain: Array<PlainSecret>, omissions: Array<ExportNote>, 
+plain: Array<PlainSecret>, 
+/**
+ * Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+ */
+blocked: boolean, omissions: Array<ExportNote>, 
 /**
  * Tên những phần tử còn chữ chưa lưu. File xuất lấy bản đã lưu.
  */
@@ -1457,7 +1521,7 @@ export type FolderDoc = { name: string, description: string, tags: Array<string>
 /**
  * Như `CollectionDoc::checks`.
  */
-checks: Array<CheckDoc>, settings: SendSettings, };
+checks: Array<CheckDoc>, settings: SendSettings, grpc: GroupGrpc, };
 
 export type FolderInfo = { 
 /**
@@ -1622,6 +1686,272 @@ outside: number,
  */
 stagedOutside: number, conflictsOutside: number, remotes: Array<RemoteView>, };
 
+/**
+ * Phần gRPC đặt chung cho mọi request trong một collection hay folder.
+ */
+export type GroupGrpc = { definition: GrpcDefinition | null, };
+
+export type GrpcAddParams = { 
+/**
+ * Những file được kéo thả vào, kèm nội dung.
+ */
+files?: Array<GrpcNewFile>, 
+/**
+ * File hoặc thư mục được chọn bằng hộp thoại.
+ */
+paths?: Array<string>, 
+/**
+ * Các file đang thiếu khi biên dịch: chỉ chép phần thư mục chứa chúng và thành đường import.
+ */
+missing?: Array<string>, 
+/**
+ * Người dùng đã đồng ý ghi đè.
+ */
+overwrite?: boolean, };
+
+export type GrpcAdded = { 
+/**
+ * Có mục nào ở đây thì chưa file nào được chép.
+ */
+conflicts: Array<GrpcConflict>, 
+/**
+ * Thêm vào `definition.files`.
+ */
+files: Array<string>, 
+/**
+ * Thêm vào `definition.importPaths`.
+ */
+importPaths: Array<string>, 
+/**
+ * Những file thiếu mà nơi vừa chọn không có.
+ */
+missed: Array<string>, };
+
+export type GrpcAddress = { reading: GrpcReading | null, 
+/**
+ * Scheme đến từ biến này nên nút khóa không đổi được.
+ */
+variable: string | null, missing: Array<string>, error: string | null, };
+
+export type GrpcCallParams = { 
+/**
+ * Tên do giao diện đặt, để gửi thêm tin và hủy.
+ */
+send: string, 
+/**
+ * Tên kho tin của tab này. Mỗi lời gọi bắt đầu với một kho trống.
+ */
+log: string, request: GrpcCompose, };
+
+export type GrpcClosedBy = "server" | "you" | "deadline" | "network" | "app";
+
+/**
+ * Request gRPC đang soạn.
+ */
+export type GrpcCompose = { doc: GrpcDoc, 
+/**
+ * Mục đã lưu mà tài liệu là bản đang sửa.
+ */
+item?: string, 
+/**
+ * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ */
+parent?: string, environment?: string, 
+/**
+ * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ */
+draft?: string, 
+/**
+ * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ */
+trials?: { [key in string]: string }, 
+/**
+ * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ */
+answers?: { [key in string]: string }, };
+
+export type GrpcConflict = { path: string, before: string, after: string, };
+
+/**
+ * Lấy định nghĩa protobuf ở đâu.
+ */
+export type GrpcDefinition = { 
+/**
+ * Hỏi server dù cấp cha có file.
+ */
+reflection: boolean, 
+/**
+ * File `.proto`, thư mục, file `.protoset` hoặc link https. Đường dẫn tính từ gốc workspace.
+ */
+files: Array<string>, importPaths: Array<string>, };
+
+export type GrpcDefinitionParams = { request: GrpcCompose, 
+/**
+ * Bỏ bản đã giữ, đọc hoặc hỏi lại.
+ */
+refresh?: boolean, 
+/**
+ * Chưa giữ bản nào thì hỏi server.
+ */
+ask?: boolean, 
+/**
+ * App tự hỏi lúc rời ô địa chỉ, không phải người dùng bấm.
+ */
+auto?: boolean, };
+
+export type GrpcDefinitionView = { address: GrpcAddress, source: GrpcSource, 
+/**
+ * Collection hay folder đặt định nghĩa.
+ */
+from?: string, 
+/**
+ * `None` khi chưa có định nghĩa.
+ */
+key?: string, services: Array<GrpcService>, problems: Array<GrpcProblem>, files: Array<string>, fetchedAt: number, 
+/**
+ * Vì sao chưa có danh sách method.
+ */
+error?: string, hint?: GrpcHint, };
+
+export type GrpcDetail = { kind: string, json: string, };
+
+/**
+ * Một lời gọi gRPC như người dùng soạn, còn nguyên `{{biến}}`.
+ */
+export type GrpcDoc = { name: string, description: string, tags: Array<string>, 
+/**
+ * `grpcs://`, `grpc://` hoặc chỉ có máy và cổng.
+ */
+url: string, 
+/**
+ * `gói.Service/Method`.
+ */
+method: string, 
+/**
+ * Trống là theo folder, collection, rồi tới reflection.
+ */
+definition: GrpcDefinition | null, 
+/**
+ * Tin đầu là tin của lời gọi một-một; các tin sau dùng cho luồng.
+ */
+messages: Array<GrpcMessage>, metadata: Array<Field>, auth: AuthDoc | null, options: GrpcOptions, 
+/**
+ * Chỉ `verifyTls`, `disabledTls`, `ciphers` có tác dụng.
+ */
+settings: SendSettings, };
+
+export type GrpcEnumShape = { name: string, comment: string, values: Array<GrpcEnumValue>, };
+
+export type GrpcEnumValue = { name: string, number: number, comment: string, deprecated: boolean, };
+
+export type GrpcFieldShape = { name: string, jsonName: string, number: number, 
+/**
+ * Kiểu của giá trị; với map là kiểu của giá trị trong map.
+ */
+value: GrpcValueShape, repeated: boolean, 
+/**
+ * Kiểu của khóa khi trường là map.
+ */
+mapKey: string | null, oneof: string | null, comment: string, deprecated: boolean, };
+
+export type GrpcFinishParams = { send: string, };
+
+/**
+ * Việc app gợi ý làm ngay khi lời gọi hỏng.
+ */
+export type GrpcHint = { "kind": "useTls" } | { "kind": "usePlain" } | { "kind": "definition" } | { "kind": "serverName", "name": string };
+
+export type GrpcMessage = { name: string, 
+/**
+ * JSON.
+ */
+text: string, };
+
+export type GrpcMessageShape = { name: string, comment: string, fields: Array<GrpcFieldShape>, };
+
+export type GrpcMethod = { 
+/**
+ * `gói.Service/Method`, đúng như đi trên dây và như ghi trong file request.
+ */
+path: string, comment: string, kind: GrpcMethodKind, input: string, output: string, deprecated: boolean, };
+
+export type GrpcMethodKind = "unary" | "serverStream" | "clientStream" | "bidi";
+
+export type GrpcNewFile = { 
+/**
+ * Tính từ nơi người dùng chọn, ví dụ `api/shop.proto` khi chọn cả thư mục `api`.
+ */
+path: string, 
+/**
+ * Base64, vì `.protoset` là byte.
+ */
+content: string, };
+
+export type GrpcOptions = { 
+/**
+ * Trống là không giới hạn.
+ */
+deadlineMs: number | null, 
+/**
+ * Tên dùng cho SNI và để kiểm chứng chỉ, khi khác máy ghi ở địa chỉ.
+ */
+serverName: string, showDefaults: boolean, 
+/**
+ * Cỡ tin nhận tối đa. Trống là 64 MB, 0 là không giới hạn.
+ */
+maxMessageMb: number | null, };
+
+/**
+ * Một chỗ sai trong định nghĩa.
+ */
+export type GrpcProblem = { 
+/**
+ * Trống khi không quy được về file nào.
+ */
+file: string, line: number | null, column: number | null, text: string, 
+/**
+ * Tên file được import mà không tìm thấy.
+ */
+missing: string | null, };
+
+/**
+ * App hiểu địa chỉ ra sao, để hiện ở nút khóa cạnh ô địa chỉ.
+ */
+export type GrpcReading = { tls: boolean, 
+/**
+ * Địa chỉ ghi scheme, không phải đoán.
+ */
+written: boolean, reason: string, };
+
+export type GrpcResult = { kind?: GrpcMethodKind, code: number, name: string, 
+/**
+ * Nghĩa của mã, bằng tiếng Việt.
+ */
+explain: string, 
+/**
+ * Câu server gửi kèm mã, hoặc câu của app khi app đóng luồng.
+ */
+message: string, details: Array<GrpcDetail>, metadata: Array<[string, string]>, trailers: Array<[string, string]>, sent: number, received: number, sentBytes: number, receivedBytes: number, 
+/**
+ * Số tin đầu bị bỏ khỏi body vì vượt chỗ giữ.
+ */
+dropped: number, closedBy: GrpcClosedBy, hint?: GrpcHint, };
+
+export type GrpcSayParams = { send: string, text: string, };
+
+export type GrpcService = { name: string, comment: string, methods: Array<GrpcMethod>, };
+
+/**
+ * Mọi kiểu đi tới được từ `root`.
+ */
+export type GrpcShape = { root: string, messages: Array<GrpcMessageShape>, enums: Array<GrpcEnumShape>, };
+
+export type GrpcSource = "files" | "server";
+
+export type GrpcTypeParams = { key: string, type: string, };
+
+export type GrpcValueShape = { "kind": "scalar", "type": string } | { "kind": "message", "type": string } | { "kind": "enum", "type": string };
+
 export type HeaderDifference = { name: string, kind: DifferenceKind, left: string | null, right: string | null, 
 /**
  * Khác nhưng không tính, vì đổi theo từng lần gửi hoặc người dùng đã bỏ qua.
@@ -1721,6 +2051,12 @@ response: HopResponse | null, timings: TimingsView, connection: ConnectionView |
 
 export type HttpChoice = "1.1" | "2" | "auto";
 
+export type IgnoreParams = { items: Array<ScanItem>, places: Array<ScanSpotRef>, reason?: string, 
+/**
+ * Bỏ chúng ra khỏi danh sách, để hoàn tác.
+ */
+undo?: boolean, };
+
 export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, };
 
 export type ImportDone = { 
@@ -1795,6 +2131,24 @@ taken: boolean, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
+/**
+ * Phần giới thiệu cho người mở app lần đầu. Đây là việc app nhớ chứ không phải thứ người dùng chỉnh, nên
+ * không theo file cài đặt sang máy khác.
+ */
+export type IntroSettings = { 
+/**
+ * Bước đang đứng, để tắt giữa chừng thì lần sau vào lại đúng đó. 0 là chưa từng hiện.
+ */
+step: number, 
+/**
+ * Đã đi hết, đã bỏ qua, hoặc máy này đã dùng app từ trước.
+ */
+done: boolean, 
+/**
+ * Còn nợ một lời mời dạo một vòng, đưa ra sau response đầu tiên.
+ */
+tourDue: boolean, };
+
 export type ItemFacts = { path: string, 
 /**
  * Tính từ thư mục của workspace.
@@ -1850,7 +2204,7 @@ export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
-export type Kind = "collection" | "folder" | "request" | "environment" | "dataset" | "websocket" | "mock";
+export type Kind = "collection" | "folder" | "request" | "environment" | "dataset" | "websocket" | "grpc" | "mock";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
@@ -2050,6 +2404,8 @@ export type MakeMock = { from: MakeFrom,
  * Môi trường cung cấp biến cho mẫu trả lời.
  */
 environment?: string, };
+
+export type MarkParams = { keys: Array<string>, status: ScanStatus, reason?: string, };
 
 export type MarkResolved = { key: string, };
 
@@ -2285,11 +2641,38 @@ export type MockTemplate = "users" | "products" | "orders" | "posts";
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
+export type MoveParams = { 
+/**
+ * Thư mục của workspace cần làm, thiếu là workspace đang mở.
+ */
+root?: string, 
+/**
+ * Bản đang sửa của mọi phần tử khác với file.
+ */
+drafts: Array<ScanItem>, places: Array<ScanSpotRef>, target: MoveTarget, };
+
+export type MoveTarget = { "kind": "variable" } | { "kind": "vault", name: string, domains: Array<string>, };
+
 export type Moved = { 
 /**
  * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
  */
 undo: Array<Placed>, brought: Brought | null, };
+
+/**
+ * Một lần chuyển phần tử, đủ để đưa về.
+ */
+export type MovedItems = { created: Array<string>, trash: Array<string>, };
+
+export type MovedSecret = { 
+/**
+ * Tên biến hoặc tên mục trong két đang giữ giá trị.
+ */
+name: string, 
+/**
+ * Số chỗ đã thay.
+ */
+places: number, };
 
 export type NameForFolder = { name: string, };
 
@@ -2335,7 +2718,7 @@ export type NodesParams = { ids: Array<string>, };
  */
 export type Nothing = Record<symbol, never>;
 
-export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
+export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "oldUrlRules" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" } | { "code": "protoFiles", names: string, };
 
 export type OnTaken = "keep" | "replace";
 
@@ -2399,6 +2782,15 @@ export type OutlineNode = { kind: Kind, name: string,
  * Chỉ có ở request.
  */
 method: string | null, children: Array<OutlineNode>, };
+
+/**
+ * Giá trị riêng của một biến không bí mật.
+ */
+export type OwnValue = { name: string, value: JsonValue, 
+/**
+ * Trạng thái "script đã xóa biến"; `value` khi đó không được dùng.
+ */
+removed: boolean, };
 
 /**
  * Màu của app đang dùng, để trang không lạc lõng.
@@ -2477,6 +2869,10 @@ problem: CookieProblem | null, done: AddedCookies | null, };
 
 export type PathPart = string | number;
 
+export type PatternId = { id: string, };
+
+export type PatternTrial = { matches: Array<SampleMatch>, workspaces: Array<TriedWorkspace>, };
+
 /**
  * Cách viết nội dung thành chữ.
  */
@@ -2548,7 +2944,7 @@ order: number | null, };
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
-export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message";
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message" | "text";
 
 export type PlainSecret = { item: string, 
 /**
@@ -2562,7 +2958,11 @@ pointer: string, part: PlainPart,
 /**
  * Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
  */
-field: string, };
+field: string, 
+/**
+ * Chỗ bí mật bắt đầu trong ô, để cất được bằng `scan.move`. Thiếu khi chỉ nhận ra theo tên ô.
+ */
+from?: number, };
 
 export type Point = { mock: string, 
 /**
@@ -2827,6 +3227,35 @@ column: number, };
 export type ReadVaultFile = { path: string, password?: string, };
 
 export type ReadView = { view: ViewOf, };
+
+/**
+ * Những gì đã chuyển. Giao diện giữ lại để hoàn tác.
+ */
+export type Receipt = { 
+/**
+ * Thư mục của khu nháp và của workspace nhận.
+ */
+from: string, to: string, items: Array<MovedItems>, 
+/**
+ * File dữ liệu của dataset đã chép sang.
+ */
+data: Array<DataCopy>, 
+/**
+ * File định nghĩa gRPC đã chép sang.
+ */
+files: Array<string>, history: Array<number>, runs: Array<number>, drafts: Array<string>, tokens: Array<string>, 
+/**
+ * Nháp mất collection định lưu vào vì collection ở lại: ID nháp và ID collection.
+ */
+orphaned: Array<[string, string]>, environments: Array<string>, 
+/**
+ * Tên chủ của giá trị bí mật trước và sau khi chuyển.
+ */
+owners: Array<[string, string]>, 
+/**
+ * Biến toàn cục đã thêm vào workspace nhận.
+ */
+globals: Array<string>, cookies: Array<CookieSlot>, };
 
 export type Reconcile = { id: string, 
 /**
@@ -3434,6 +3863,16 @@ mock: string,
  */
 scenario: string, };
 
+export type RunParams = { 
+/**
+ * Để dừng bằng `scan.stop` và nhận ra tin báo tiến độ.
+ */
+job: string, 
+/**
+ * Thư mục những workspace cần quét. Thiếu là mọi workspace trên máy.
+ */
+roots?: Array<string>, };
+
 /**
  * Một chỗ cần chạy: request nào, ở vòng nào.
  */
@@ -3573,7 +4012,25 @@ export type SameName = { scope: string, name: string, kind: Kind, };
 
 export type SampleField = { name: string, value: string, };
 
+export type SampleMatch = { 
+/**
+ * Vị trí tính theo đơn vị UTF-16.
+ */
+from: number, to: number, };
+
 export type SampleOf = { request: string, environment?: string, };
+
+export type SampleParams = { 
+/**
+ * Cổng của lần trước. Còn trống thì dùng lại, để request đã lưu vẫn nối được.
+ */
+port?: number, };
+
+export type SampleServer = { 
+/**
+ * Ví dụ `http://127.0.0.1:52011`. Thêm `/hello` thì câu trả lời bằng tiếng Anh.
+ */
+url: string, };
 
 export type SampleTable = { 
 /**
@@ -3628,6 +4085,8 @@ export type SaveLog = { log: string,
  */
 seq?: number, filter?: MessageFilter, path: string, };
 
+export type SavePattern = { pattern: CustomPattern, };
+
 export type SaveRecoveryCode = { path: string, 
 /**
  * Cả nội dung file, để lời dặn trong đó theo đúng ngôn ngữ đang dùng.
@@ -3675,7 +4134,206 @@ export type SavedTemplate = { id: string,
  */
 blanked: Array<string>, };
 
+/**
+ * Một phần tử vừa được đổi, để giao diện đưa vào tab đang mở.
+ */
+export type ScanChange = { id: string, draft: Doc | null, saved: ScanSavedDoc | null, };
+
+export type ScanCheck = { findings: Array<ScanFinding>, 
+/**
+ * Vì sao danh sách bỏ qua của workspace không đọc được.
+ */
+problem: string | null, };
+
+export type ScanCommit = { mode: ScanMode, findings: Array<ScanFinding>, 
+/**
+ * Tên những phần tử có chỗ bị nhắc. Chú thích của phần tử thì không có tên, chỉ có đường dẫn.
+ */
+names: { [key in string]: string }, };
+
+export type ScanCommitParams = { 
+/**
+ * Những mục sắp commit, như ở `git.commit`.
+ */
+keys: Array<string>, };
+
+/**
+ * Độ chắc đây là bí mật, chắc nhất đứng cuối.
+ */
+export type ScanConfidence = "low" | "medium" | "high" | "certain";
+
+export type ScanExample = { name: string, pointer: string, field: string, };
+
+/**
+ * Một chỗ nghi là bí mật, không kèm giá trị.
+ */
+export type ScanFinding = { 
+/**
+ * ID của phần tử, hoặc đường dẫn của file được xét nguyên văn.
+ */
+item: string, 
+/**
+ * Trống khi file được xét nguyên văn, lúc đó app không sửa hộ được.
+ */
+pointer: string, 
+/**
+ * Vị trí trong ô, tính theo đơn vị UTF-16.
+ */
+from: number, to: number, 
+/**
+ * Mã loại, như `github-pat` hay `field`.
+ */
+rule: string, 
+/**
+ * Tên nhà cung cấp hoặc tên mẫu riêng, trống ở các loại chung.
+ */
+label: string, confidence: ScanConfidence, masked: string, 
+/**
+ * Tên header, tham số hay biến của ô.
+ */
+field: string, };
+
+export type ScanHistory = { 
+/**
+ * Số workspace nằm trong Git đã xem.
+ */
+workspaces: number, 
+/**
+ * Số giá trị khác nhau thấy trong lịch sử.
+ */
+found: number, 
+/**
+ * Những workspace không xem được, kèm lý do.
+ */
+failed: Array<string>, stopped: boolean, };
+
+/**
+ * Một phần tử cần xét.
+ */
+export type ScanItem = { id: string, 
+/**
+ * Bản đang sửa, dùng thay cho bản trong file.
+ */
+doc?: Doc, 
+/**
+ * Chỗ sẽ lưu, khi phần tử chưa có file.
+ */
+parent?: string, };
+
+export type ScanLeft = { item: string, name: string, pointer: string, };
+
+export type ScanMode = "auto" | "warn" | "block" | "off";
+
+export type ScanMoved = { moved: Array<MovedSecret>, items: Array<ScanChange>, 
+/**
+ * Những chỗ còn giữ giá trị, người dùng phải tự sửa.
+ */
+left: Array<ScanLeft>, 
+/**
+ * Đưa lại bằng `scan.undo`.
+ */
+undo: string, };
+
+export type ScanPlace = { workspace: string, 
+/**
+ * Thư mục của workspace, để mở hoặc làm việc với nó.
+ */
+root: string, workspaceName: string, item: string, name: string, pointer: string, from: number, to: number, field: string, ignored: boolean, };
+
+export type ScanReport = { values: Array<ScanValue>, workspaces: Array<ScanWorkspace>, };
+
+export type ScanSavedDoc = { doc: Doc, revision: string, };
+
+export type ScanSettings = { mode: ScanMode, inGit: boolean, 
+/**
+ * Có xét mỗi khi lưu không.
+ */
+active: boolean, };
+
+/**
+ * Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
+ */
+export type ScanSpotRef = { item: string, pointer: string, from: number, };
+
+/**
+ * Người dùng đã làm gì với một giá trị.
+ */
+export type ScanStatus = "new" | "stored" | "revoked" | "ignored" | "accepted";
+
+export type ScanSummary = { 
+/**
+ * Số workspace đã quét.
+ */
+workspaces: number, 
+/**
+ * Số phần tử đã quét.
+ */
+items: number, 
+/**
+ * Số chỗ nghi ngờ, không tính những chỗ đã được bỏ qua.
+ */
+places: number, 
+/**
+ * Những workspace quét không được trọn vẹn, kèm lý do.
+ */
+failed: Array<string>, stopped: boolean, };
+
+export type ScanUndone = { items: Array<ScanChange>, 
+/**
+ * ID những phần tử đã được sửa tiếp nên để nguyên.
+ */
+changed: Array<string>, };
+
+export type ScanValue = { key: string, status: ScanStatus, reason: string, rule: string, label: string, confidence: ScanConfidence, masked: string, 
+/**
+ * Từng được commit, nên còn phải thu hồi khóa.
+ */
+committed: boolean, 
+/**
+ * Trang quản lý khóa của nhà cung cấp.
+ */
+manage: string | null, firstSeen: number, lastSeen: number, places: number, 
+/**
+ * ID những workspace đang có giá trị này.
+ */
+workspaces: Array<string>, 
+/**
+ * Một trong những chỗ đó. Giá trị che hết thì chỉ nhờ chỗ mới phân biệt được.
+ */
+example: ScanExample | null, };
+
+export type ScanWorkspace = { id: string, root: string, name: string, 
+/**
+ * Khu nháp: giao diện tự đặt tên theo ngôn ngữ.
+ */
+scratch: boolean, 
+/**
+ * Lần quét cả workspace gần nhất.
+ */
+at: number | null, items: number, places: number, };
+
 export type ScopeId = { scope: string, };
+
+/**
+ * Những gì sẽ đi theo nếu tạo workspace từ khu nháp.
+ */
+export type ScratchContents = { 
+/**
+ * `null` khi chưa có khu nháp.
+ */
+path: string | null, collections: number, 
+/**
+ * Gồm cả những request chưa lưu đã có gì đó bên trong.
+ */
+requests: number, environments: number, datasets: number, sends: number, 
+/**
+ * Request chưa lưu và chữ sửa dở.
+ */
+drafts: number, 
+/**
+ * Có thứ người dùng tự tạo ra, đáng để giữ.
+ */
+something: boolean, };
 
 export type ScriptPhase = "beforeRequest" | "afterResponse";
 
@@ -3822,6 +4480,10 @@ id: string,
  */
 history: number | null, at: number, state: SendState, error: Failure | null, response: ResponseView | null, 
 /**
+ * Phần riêng của một lời gọi gRPC.
+ */
+grpc: GrpcResult | null, 
+/**
  * Mọi lượt đi về, kể cả chuyển hướng và lượt hỏi đường để đăng nhập.
  */
 hops: Array<HopView>, tests: Array<TestView>, scriptErrors: Array<ScriptProblem>, warnings: Array<string>, 
@@ -3853,7 +4515,7 @@ keepMethod: boolean | null,
 /**
  * Vẫn gửi `Authorization` khi được chuyển sang máy chủ khác.
  */
-keepAuthorization: boolean | null, sendReferer: boolean | null, encodeUrl: boolean | null, useCookies: boolean | null, 
+keepAuthorization: boolean | null, sendReferer: boolean | null, urlRules: UrlRules | null, encodeUrl: boolean | null, useCookies: boolean | null, 
 /**
  * Gửi body cả với GET, HEAD và các method thường không có body.
  */
@@ -3943,6 +4605,8 @@ export type SetPassword = { password: string,
  */
 current?: string, };
 
+export type SetScanMode = { mode: ScanMode, };
+
 export type SetSecret = { name: string, 
 /**
  * `null` là xóa.
@@ -3962,6 +4626,8 @@ value?: JsonValue,
 app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
+
+export type SetValues = { scope: string, values: Array<OwnValue>, };
 
 export type SetVaultValue = { id: string, value: string, };
 
@@ -4222,6 +4888,8 @@ export type States = { app: { [key in string]: JsonValue },
  */
 workspace: { [key in string]: JsonValue }, };
 
+export type StopParams = { job: string, };
+
 export type StopReason = "removals" | "gone" | "failed";
 
 export type StopRun = { run: number, };
@@ -4371,6 +5039,12 @@ problem: string | null, };
  * hệ điều hành.
  */
 export type TemplateLanguage = "vi" | "en";
+
+export type TemplateUsed = { id: string, 
+/**
+ * File định nghĩa mà workspace đã có với nội dung khác nên được giữ nguyên.
+ */
+kept: Array<string>, };
 
 export type TemplateView = { name: string, about: string, ask: Array<Blank>, tree: ItemTree, };
 
@@ -4572,7 +5246,15 @@ trash: Array<string>,
 /**
  * Số bản liên kết ở lại, đã được tách ra thành request riêng.
  */
-detached: number, secrets: Array<LeftVariables>, };
+detached: number, secrets: Array<LeftVariables>, 
+/**
+ * File định nghĩa gRPC vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
+ */
+files: Array<string>, 
+/**
+ * File định nghĩa mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
+ */
+kept: Array<string>, };
 
 /**
  * Những gì nằm trong một thứ đã xóa, để xem trước khi đưa về.
@@ -4670,15 +5352,51 @@ export type TreeView = {
  */
 collections: Array<string>, environments: Array<string>, datasets?: Array<string>, mocks: Array<string>, nodes: { [key in string]: TreeNode }, };
 
+export type TriedWorkspace = { name: string, 
+/**
+ * Số chỗ khớp.
+ */
+count: number, 
+/**
+ * Vài chỗ khớp, đã che.
+ */
+examples: Array<string>, 
+/**
+ * Vì sao không quét thử được.
+ */
+problem: string | null, };
+
 export type TroubleKind = "missing" | "file" | "sql" | "refused" | "connect" | "login" | "tls" | "tunnel" | "timeout" | "stopped" | "tooBig" | "other";
 
 export type TrustDataFile = { path: string, };
 
+export type TryPattern = { pattern: CustomPattern, 
+/**
+ * Đoạn chữ người dùng dán vào để thử.
+ */
+sample?: string, 
+/**
+ * Thư mục của những workspace cần quét thử.
+ */
+roots?: Array<string>, };
+
+export type Unabsorb = { receipt: Receipt, };
+
 export type UndoId = { undo: string, };
+
+export type UndoParams = { 
+/**
+ * Thư mục của workspace đã cất, thiếu là workspace đang mở.
+ */
+root?: string, token: string, 
+/**
+ * Bản đang sửa của mọi phần tử khác với file.
+ */
+drafts: Array<ScanItem>, };
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
-export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, };
+export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, files?: Array<string>, };
 
 /**
  * Bản đang sửa sau khi hoàn tác.
@@ -4712,6 +5430,11 @@ id: string, name: string, offset: number,
  * Nội dung mẩu này, dạng base64.
  */
 data: string, };
+
+/**
+ * Bộ xử lý URL của Postman mà request được gửi theo.
+ */
+export type UrlRules = "new" | "old";
 
 /**
  * Nơi lấy ra cả request khi người dùng chọn.
@@ -4748,11 +5471,15 @@ export type UsedItem = { id: string, kind: Kind, name: string, path: Array<strin
  */
 unsaved: boolean, uses: Array<VariableUse>, };
 
+export type ValueKey = { key: string, };
+
 export type ValuePlace = { 
 /**
  * `null` khi giá trị do biểu thức lọc tạo ra, hoặc response gồm nhiều giá trị nối nhau.
  */
 path: Array<PathPart> | null, };
+
+export type VariableColumns = "one" | "two";
 
 export type VariableDoc = { name: string, 
 /**
@@ -4774,6 +5501,8 @@ export type VariableFunction = { name: string,
 args: string, about: string, };
 
 export type VariableName = { scope: string, name: string, };
+
+export type VariableNames = { scope: string, names: Array<string>, };
 
 /**
  * Một chỗ dùng biến, đủ để hiện cho người dùng nhận ra.
@@ -5082,7 +5811,11 @@ sharedLook: Look | null,
 /**
  * Màu chỉ dùng trên máy này, thắng màu chung.
  */
-ownLook: Look | null, };
+ownLook: Look | null, 
+/**
+ * Khu nháp: giao diện tự đặt tên theo ngôn ngữ và mời chuyển sang một workspace thật.
+ */
+scratch: boolean, };
 
 export type WriteExport = { 
 /**
@@ -5208,6 +5941,13 @@ export interface Api {
   'git.status': { params: Nothing; result: GitStatus };
   'git.stop': { params: GitJob; result: null };
   'git.switch': { params: SwitchBranch; result: null };
+  'grpc.add': { params: GrpcAddParams; result: GrpcAdded };
+  'grpc.call': { params: GrpcCallParams; result: SendReport };
+  'grpc.definition': { params: GrpcDefinitionParams; result: GrpcDefinitionView };
+  'grpc.finish': { params: GrpcFinishParams; result: null };
+  'grpc.sample': { params: GrpcTypeParams; result: string };
+  'grpc.say': { params: GrpcSayParams; result: null };
+  'grpc.shape': { params: GrpcTypeParams; result: GrpcShape };
   'history.adopt': { params: AdoptHistory; result: null };
   'history.clear': { params: Nothing; result: null };
   'history.keep': { params: KeepHistory; result: null };
@@ -5226,6 +5966,7 @@ export interface Api {
   'import.options': { params: ChooseOptions; result: ImportFile };
   'import.read': { params: ReadSources; result: ImportPlan };
   'import.undo': { params: ImportId; result: null };
+  'intro.sample': { params: SampleParams; result: SampleServer };
   'item.compare': { params: Compare; result: Compared };
   'item.copyTo': { params: Transfer; result: Transferred };
   'item.create': { params: CreateItem; result: Created };
@@ -5316,6 +6057,24 @@ export interface Api {
   'run.size': { params: StartRun; result: RunSize };
   'run.start': { params: StartRun; result: RunEntry };
   'run.stop': { params: StopRun; result: boolean };
+  'scan.check': { params: CheckParams; result: ScanCheck };
+  'scan.commit': { params: ScanCommitParams; result: ScanCommit };
+  'scan.history': { params: RunParams; result: ScanHistory };
+  'scan.ignore': { params: IgnoreParams; result: null };
+  'scan.kinds': { params: Nothing; result: Array<string> };
+  'scan.list': { params: Nothing; result: ScanReport };
+  'scan.mark': { params: MarkParams; result: null };
+  'scan.move': { params: MoveParams; result: ScanMoved };
+  'scan.patterns': { params: Nothing; result: Array<CustomPattern> };
+  'scan.places': { params: ValueKey; result: Array<ScanPlace> };
+  'scan.removePattern': { params: PatternId; result: Array<CustomPattern> };
+  'scan.run': { params: RunParams; result: ScanSummary };
+  'scan.savePattern': { params: SavePattern; result: Array<CustomPattern> };
+  'scan.setMode': { params: SetScanMode; result: ScanSettings };
+  'scan.settings': { params: Nothing; result: ScanSettings };
+  'scan.stop': { params: StopParams; result: boolean };
+  'scan.tryPattern': { params: TryPattern; result: PatternTrial };
+  'scan.undo': { params: UndoParams; result: ScanUndone };
   'search.cancel': { params: CancelSearch; result: boolean };
   'search.find': { params: SearchParams; result: SearchResult };
   'search.plan': { params: ReplaceParams; result: ReplacePlan };
@@ -5360,7 +6119,7 @@ export interface Api {
   'template.read': { params: ReadTemplate; result: TemplateView };
   'template.remove': { params: TemplateId; result: null };
   'template.save': { params: SaveTemplate; result: SavedTemplate };
-  'template.use': { params: UseTemplate; result: Created };
+  'template.use': { params: UseTemplate; result: TemplateUsed };
   'terminal.close': { params: CloseTerminal; result: boolean };
   'terminal.list': { params: Nothing; result: Array<TerminalInfo> };
   'terminal.read': { params: ReadTerminals; result: TerminalNews };
@@ -5384,12 +6143,14 @@ export interface Api {
   'trash.restore': { params: RestoreItem; result: Restored };
   'variables.dynamic': { params: Nothing; result: Array<DynamicVariable> };
   'variables.forget': { params: VariableName; result: null };
+  'variables.forgetAll': { params: VariableNames; result: null };
   'variables.functions': { params: Nothing; result: Array<VariableFunction> };
   'variables.keep': { params: SetValue; result: null };
   'variables.local': { params: ScopeId; result: Array<LocalValue> };
   'variables.rename': { params: RenameVariable; result: Renamed };
   'variables.reveal': { params: VariableName; result: string | null };
   'variables.set': { params: SetValue; result: null };
+  'variables.setAll': { params: SetValues; result: null };
   'variables.undoRename': { params: UndoRename; result: Array<UndoneItem> };
   'variables.uses': { params: RenameVariable; result: VariableUses };
   'variables.visible': { params: VisibleParams; result: Array<VisibleVariable> };
@@ -5419,6 +6180,8 @@ export interface Api {
   'visualizer.page': { params: VisualizerParams; result: BuiltPage };
   'visualizer.sample': { params: SampleTable; result: string };
   'visualizer.save': { params: SaveVisualizer; result: null };
+  'workspace.absorb': { params: Absorb; result: Absorbed };
+  'workspace.adopt': { params: AdoptScratch; result: WorkspaceInfo };
   'workspace.archive': { params: ArchiveWorkspace; result: null };
   'workspace.clone': { params: CloneWorkspace; result: Cloned };
   'workspace.close': { params: Nothing; result: null };
@@ -5436,10 +6199,13 @@ export interface Api {
   'workspace.reload': { params: Nothing; result: null };
   'workspace.removal': { params: WorkspaceId; result: RemovalPlan };
   'workspace.remove': { params: RemoveWorkspace; result: null };
+  'workspace.scratch': { params: Nothing; result: WorkspaceInfo };
+  'workspace.scratchContents': { params: Nothing; result: ScratchContents };
   'workspace.setLook': { params: SetLook; result: WorkspaceInfo };
   'workspace.star': { params: StarWorkspace; result: null };
   'workspace.stopClone': { params: CloneJob; result: null };
   'workspace.suggest': { params: NameForFolder; result: string };
   'workspace.tree': { params: Nothing; result: TreeView };
+  'workspace.unabsorb': { params: Unabsorb; result: null };
   'workspace.update': { params: UpdateWorkspace; result: WorkspaceInfo };
 }

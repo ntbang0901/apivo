@@ -10,7 +10,7 @@ use std::{
 
 use axum::{
     Router,
-    extract::{Query, RawPathParams, Request},
+    extract::{Query, RawPathParams, Request, rejection::RawPathParamsRejection},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{MethodFilter, on},
@@ -40,10 +40,14 @@ pub fn router(app: &Arc<App>, endpoints: Vec<Endpoint>) -> Router {
             .unwrap_or_else(|_| panic!("phương thức lạ ở {}", endpoint.path));
         router = router.route(
             endpoint.path,
-            on(filter, move |path: RawPathParams, request: Request| {
-                let spot = spot(endpoint.door, &path, request.uri().query());
-                dispatch(app.clone(), Some(endpoint.clone()), spot, request)
-            }),
+            on(
+                filter,
+                move |path: Result<RawPathParams, RawPathParamsRejection>, request: Request| {
+                    // Đường dẫn không phải chữ thì để trống: vẫn hỏi khóa, rồi không tìm thấy.
+                    let spot = spot(endpoint.door, path.ok().as_ref(), request.uri().query());
+                    dispatch(app.clone(), Some(endpoint.clone()), spot, request)
+                },
+            ),
         );
     }
     let app = app.clone();
@@ -66,7 +70,7 @@ fn spot_of(target: Target) -> Spot {
     }
 }
 
-fn spot(door: Door, path: &RawPathParams, query: Option<&str>) -> Spot {
+fn spot(door: Door, path: Option<&RawPathParams>, query: Option<&str>) -> Spot {
     let mut spot = spot_of(match door {
         Door::Key(_, target) => target,
         Door::Open(_) | Door::Session => Target::Server,
@@ -79,7 +83,7 @@ fn spot(door: Door, path: &RawPathParams, query: Option<&str>) -> Spot {
         .unwrap_or_default();
     spot.team = asked.get("team").cloned();
     spot.item = asked.get("item").cloned().unwrap_or_default();
-    for (name, value) in path {
+    for (name, value) in path.into_iter().flatten() {
         match name {
             "ws" => spot.workspace = value.to_owned(),
             "id" => spot.item = value.to_owned(),

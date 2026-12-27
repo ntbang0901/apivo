@@ -22,6 +22,7 @@ export const blankSettings = (): SendSettings => ({
   keepMethod: null,
   keepAuthorization: null,
   sendReferer: null,
+  urlRules: null,
   encodeUrl: null,
   useCookies: null,
   alwaysSendBody: null,
@@ -103,6 +104,7 @@ export const blankFolder = (name: string): FolderDoc => ({
   scripts: scripts(),
   checks: [],
   settings: blankSettings(),
+  grpc: { definition: null },
 });
 
 export const blankCollection = (name: string): CollectionDoc => ({

@@ -8,6 +8,7 @@ use std::{
 };
 
 use s1post_local::LocalData;
+use s1post_scan::IGNORE_FILE;
 use s1post_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -17,6 +18,7 @@ use super::{
     git,
     known::{WorkspaceId, row},
     place::precious,
+    scratch,
 };
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
 
@@ -52,9 +54,10 @@ pub(crate) struct RemovalPlan {
 
 pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan, ApiError> {
     let row = row(&ctx, &params.id)?;
+    scratch::refuse(&ctx, &row.path)?;
     let root = PathBuf::from(&row.path);
     require(&root, &row.manifest)?;
-    let own = names(&Workspace::own_paths(&root));
+    let own = names(&own_paths(&root));
     let mut rest: Vec<String> = fs::read_dir(&root)
         .into_iter()
         .flatten()
@@ -89,6 +92,13 @@ pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan
     })
 }
 
+/// Kèm danh sách bỏ qua của phần quét bí mật, thứ mà `store` không biết tới.
+fn own_paths(root: &Path) -> Vec<PathBuf> {
+    let mut own = Workspace::own_paths(root);
+    own.extend(Some(root.join(IGNORE_FILE)).filter(|path| path.exists()));
+    own
+}
+
 fn names(paths: &[PathBuf]) -> Vec<String> {
     let names = paths.iter().filter_map(|path| path.file_name());
     names
@@ -118,7 +128,7 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
     let targets = if params.whole {
         vec![real(&root)]
     } else {
-        Workspace::own_paths(&root)
+        own_paths(&root)
     };
     let space = ctx.app.space(&params.id);
     let trash = ctx.app.trash().cloned();

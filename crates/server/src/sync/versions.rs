@@ -18,38 +18,25 @@ impl Reading<'_> {
     ) -> Result<Vec<Version>, Trouble> {
         let (workspace, _) = space(self.pass)?;
         let limit = limit.unwrap_or(PAGE).clamp(1, PAGE);
-        type Found = (i64, i64, String, bool, bool, String);
-        let rows: Vec<Found> = self
-            .db
-            .prepare_cached(
-                "SELECT seq, at, changed_by, deleted, content_rev = seq, root FROM item_version
-                 WHERE workspace = ?1 AND item = ?2 AND seq < ?3 ORDER BY seq DESC LIMIT ?4",
-            )?
-            .query_map(
-                params![workspace, id, before.unwrap_or(i64::MAX), limit as i64],
-                |r| {
-                    Ok((
-                        r.get(0)?,
-                        r.get(1)?,
-                        r.get(2)?,
-                        r.get(3)?,
-                        r.get(4)?,
-                        r.get(5)?,
-                    ))
-                },
-            )?
-            .collect::<rusqlite::Result<_>>()?;
+        let mut query = self.db.prepare_cached(
+            "SELECT seq, at, changed_by, deleted, content_rev = seq, root FROM item_version
+             WHERE workspace = ?1 AND item = ?2 AND seq < ?3 ORDER BY seq DESC",
+        )?;
+        let mut rows = query.query(params![workspace, id, before.unwrap_or(i64::MAX)])?;
         let mut readable = Readable::new(self.db, self.now, self.who, workspace);
         let mut names = Names::new(self.db, self.now, self.who, self.pass);
         let mut versions = vec![];
-        for (seq, at, by, deleted, content_changed, root) in rows {
-            if readable.root(&root)? {
+        // Đếm sau khi lọc quyền: trang ngắn hơn `limit` thì người xem hiểu là đã hết.
+        while versions.len() < limit
+            && let Some(row) = rows.next()?
+        {
+            if readable.root(&row.get::<_, String>(5)?)? {
                 versions.push(Version {
-                    seq,
-                    at,
-                    by: names.of(self.db, &by)?,
-                    deleted,
-                    content_changed,
+                    seq: row.get(0)?,
+                    at: row.get(1)?,
+                    by: names.of(self.db, &row.get::<_, String>(2)?)?,
+                    deleted: row.get(3)?,
+                    content_changed: row.get(4)?,
                 });
             }
         }

@@ -10,7 +10,7 @@ use crate::{
 };
 
 /// `answered` là server đã trả lời bằng HTTP/2 rồi, nên không thể nghi nó chỉ nói HTTP/1.1.
-pub(super) fn failure(error: h2::Error, host: &str, answered: bool) -> Failure {
+pub(crate) fn failure(error: h2::Error, host: &str, answered: bool) -> Failure {
     let advice = match error.reason() {
         Some(Reason::HTTP_1_1_REQUIRED) if error.is_remote() => Advice::UseHttp1,
         Some(Reason::REFUSED_STREAM) if error.is_remote() => Advice::NotProcessed,

@@ -3,7 +3,7 @@
 use std::{path::Path, sync::OnceLock};
 
 use crate::{
-    account::login::Attempts,
+    account::attempts::Attempts,
     audit::{Denials, Refusal},
     changes::Hub,
     clock::Clock,
@@ -12,6 +12,8 @@ use crate::{
     door::{Call, error::Trouble, limit::Rates},
     log::Log,
 };
+
+const LONGEST_ID: usize = 100;
 
 pub struct App {
     pub config: Config,
@@ -72,10 +74,12 @@ impl App {
 
     /// Ghi nhớ một lượt bị từ chối ở cửa, vào nhật ký của team người gọi.
     pub fn denied(&self, call: &Call, account: &str, team: Option<String>) {
+        // ID ở đây do người gọi tự viết, dài bao nhiêu cũng được.
+        let short = |id: &str| id.chars().take(LONGEST_ID).collect::<String>();
         let place = match (call.spot.workspace.as_str(), call.spot.item.as_str()) {
             ("", "") => String::new(),
-            ("", item) => format!("item:{item}"),
-            (workspace, _) => format!("workspace:{workspace}"),
+            ("", item) => format!("item:{}", short(item)),
+            (workspace, _) => format!("workspace:{}", short(workspace)),
         };
         self.denials.note(
             self.clock.now(),

@@ -300,7 +300,14 @@ async fn the_owner_of_a_team_sets_how_long_new_keys_may_live() {
     assert_eq!(an.get(path).await.1, json!({ "maxDays": null }));
     let (status, _) = linh.call("PATCH", path, json!({ "maxDays": 7 })).await;
     assert_eq!(status, 404);
-    assert_eq!(an.call("PATCH", path, json!({ "maxDays": 0 })).await.0, 400);
+    // Thân thiếu trường không được hiểu thành "bỏ giới hạn", và số quá lớn thì không cộng vào giờ được.
+    for wrong in [
+        json!({ "maxDays": 0 }),
+        json!({}),
+        json!({ "maxDays": i64::MAX }),
+    ] {
+        assert_eq!(an.call("PATCH", path, wrong).await.0, 400);
+    }
     let (status, body) = an.call("PATCH", path, json!({ "maxDays": 30 })).await;
     assert_eq!((status, body), (200, json!({ "maxDays": 30 })));
     assert_eq!(
@@ -346,11 +353,11 @@ async fn an_export_holds_every_line_and_not_just_one_page() {
     let team = server.team.clone();
     server
         .write(move |tx| {
-            for n in 0..250 {
+            for n in 0..12_000 {
                 tx.db.execute(
                     "INSERT INTO audit (at, team, act, place, allowed, detail)
                      VALUES (?1, ?2, 'thu', '', 1, 'null')",
-                    rusqlite::params![n, team],
+                    rusqlite::params![tx.now + n, team],
                 )?;
             }
             Ok(())
@@ -363,5 +370,26 @@ async fn an_export_holds_every_line_and_not_just_one_page() {
         .send("GET", "/api/v1/audit?act=thu&format=csv", vec![])
         .await;
     let csv = String::from_utf8(reply.body).unwrap();
-    assert_eq!(csv.lines().count(), 251);
+    assert_eq!(csv.lines().count(), 12_001);
+    let few = an
+        .send("GET", "/api/v1/audit?act=thu&format=csv&limit=5", vec![])
+        .await;
+    assert_eq!(String::from_utf8(few.body).unwrap().lines().count(), 6);
+}
+
+#[tokio::test]
+async fn what_cannot_be_done_to_a_key_is_said_and_not_pretended() {
+    let server = TestServer::start().await;
+    let an = &server.owner;
+    let (_, id) = key(an, json!({})).await;
+    let path = format!("/keys/{id}");
+    assert_eq!(an.call("DELETE", &path, Value::Null).await.0, 200);
+    // Khóa đã thu không sống lại, nên không được trả lời như vừa bật xong.
+    let (status, _) = an.call("PATCH", &path, json!({ "off": false })).await;
+    assert_eq!(status, 409);
+    let (status, body) = an.get("/keys?state=hong").await;
+    assert_eq!(
+        (status, body["error"]["detail"]["field"].as_str()),
+        (400, Some("state"))
+    );
 }

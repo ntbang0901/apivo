@@ -13,7 +13,7 @@ use super::Spot;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{rename::EditedDoc, trash},
+    domain::{grpc::carry, rename::EditedDoc, trash},
     route::Route,
 };
 
@@ -54,16 +54,20 @@ pub(super) struct LeftVariables {
 }
 
 #[derive(Serialize, TS)]
-struct Transferred {
+pub(crate) struct Transferred {
     /// ID ở nơi nhận, cùng thứ tự với `ids` đã gửi.
-    ids: Vec<String>,
+    pub ids: Vec<String>,
     /// Mọi thứ đã thêm vào nơi nhận, gồm cả environment.
-    created: Vec<String>,
+    pub created: Vec<String>,
     /// ID trong thùng rác của những gì đã rời workspace cũ.
-    trash: Vec<String>,
+    pub trash: Vec<String>,
     /// Số bản liên kết ở lại, đã được tách ra thành request riêng.
     detached: usize,
     secrets: Vec<LeftVariables>,
+    /// File định nghĩa gRPC vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
+    pub files: Vec<String>,
+    /// File định nghĩa mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
+    pub kept: Vec<String>,
 }
 
 async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
@@ -79,6 +83,25 @@ async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     }
     load.items = Tree::with_new_ids(&load.items);
     deliver(&source, &target, load).await
+}
+
+/// Chuyển nguyên những phần tử này xuống cuối danh sách của workspace kia, không chép kèm gì thêm.
+pub(crate) async fn move_whole(
+    ctx: &Ctx,
+    ids: Vec<String>,
+    from: &str,
+    to: &str,
+) -> Result<Transferred, ApiError> {
+    let params = Transfer {
+        ids,
+        from: Some(from.to_owned()),
+        to: Some(to.to_owned()),
+        place: Spot::default(),
+        new_collection: None,
+        environments: Some(vec![]),
+        drafts: None,
+    };
+    move_to(ctx.clone(), params).await
 }
 
 async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
@@ -100,6 +123,8 @@ async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     if let Some(error) = failure {
         // Nơi cũ không bỏ ra được thì coi như chưa chuyển, để không thứ gì nằm ở hai nơi.
         take_back(&source, &target, &done.created, &done.trash).await?;
+        let roots = (source.space()?.root.clone(), target.space()?.root.clone());
+        carry::take_back(roots.0, roots.1, done.files).await?;
         return Err(error.into());
     }
     Ok(done)
@@ -190,6 +215,7 @@ fn environment_line(files: &Workspace, id: &str) -> Vec<String> {
 async fn deliver(source: &Ctx, target: &Ctx, load: Load) -> Result<Transferred, ApiError> {
     let bin = trash::folder(target)?.join("dang-chuyen");
     let spare = bin.clone();
+    let definitions = carry::definitions_of(&load.items);
     let added = target
         .files(move |files| {
             let mut added = Added::default();
@@ -200,8 +226,14 @@ async fn deliver(source: &Ctx, target: &Ctx, load: Load) -> Result<Transferred, 
             Ok(added)
         })
         .await?;
-    let secrets = match carry_values(source, target, &added.scopes).await {
-        Ok(secrets) => secrets,
+    let roots = (source.space()?.root.clone(), target.space()?.root.clone());
+    let carried = async {
+        let secrets = carry_values(source, target, &added.scopes).await?;
+        let definitions = carry::carry(roots.0, roots.1, definitions).await?;
+        Ok::<_, ApiError>((secrets, definitions))
+    };
+    let (secrets, carried) = match carried.await {
+        Ok(carried) => carried,
         Err(error) => {
             let undo = move |files: &mut Workspace| {
                 added.drop_all(files, &bin);
@@ -217,6 +249,8 @@ async fn deliver(source: &Ctx, target: &Ctx, load: Load) -> Result<Transferred, 
         trash: vec![],
         detached: 0,
         secrets,
+        files: carried.files,
+        kept: carried.kept,
     })
 }
 
@@ -361,16 +395,19 @@ struct UndoTransfer {
     to: Option<String>,
     created: Vec<String>,
     trash: Vec<String>,
+    files: Option<Vec<String>>,
 }
 
 /// Đưa về như trước lần chuyển. Bản ở nơi nhận vào thùng rác, vì có thể nó đã được sửa thêm.
 async fn undo(ctx: Ctx, params: UndoTransfer) -> Result<(), ApiError> {
     let source = ctx.at(params.from).await?;
     let target = ctx.at(params.to).await?;
-    take_back(&source, &target, &params.created, &params.trash).await
+    take_back(&source, &target, &params.created, &params.trash).await?;
+    let roots = (source.space()?.root.clone(), target.space()?.root.clone());
+    carry::take_back(roots.0, roots.1, params.files.unwrap_or_default()).await
 }
 
-async fn take_back(
+pub(crate) async fn take_back(
     source: &Ctx,
     target: &Ctx,
     created: &[String],

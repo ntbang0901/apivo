@@ -1,15 +1,14 @@
 import { SendHorizontal } from 'lucide-react';
-import type { SendReport } from '@/engine/api';
-import { sentence, t } from '@/i18n';
+import { t } from '@/i18n';
 import { Parts } from '@/shell/Parts';
-import { contributions } from '@/shell/registry';
+import { sectionsFor } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
-import { Button } from '@/ui/Button';
+import { useSlow } from '@/ui/delay';
 import { Kbd } from '@/ui/Kbd';
-import { LongText } from '@/ui/LongText';
-import { Banner, EmptyState } from '@/ui/Notice';
+import { EmptyState } from '@/ui/Notice';
+import { NoAnswerBanner } from '../parts/NoAnswerBanner';
 import { SectionBar, useOpenSection } from '../parts/sections';
 import styles from './ResponsePane.module.css';
 import { Summary } from './Summary';
@@ -19,7 +18,7 @@ import { Warnings } from './Warnings';
 export function ResponsePane({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const isSending = useSends((state) => id in state.sending);
-  const sections = contributions('responseSections');
+  const sections = sectionsFor('responseSections', 'request');
   const { current, choose } = useOpenSection('response', id, sections);
   if (!report || !current) {
     return (
@@ -47,8 +46,8 @@ export function ResponsePane({ id }: { id: string }) {
       />
       <Parts of="responseNotices" id={id} />
       <Warnings id={id} report={report} />
-      {/* Mục body đã nói đủ, còn ở mục khác thì không ai biết vì sao nó trống. */}
-      {current.id !== 'body' && <Problem report={report} onFix={() => choose('body')} />}
+      {/* Mục body đã tự nói. */}
+      {current.id !== 'body' && <NoAnswerBanner report={report} onFix={() => choose('body')} />}
       <div className={styles.content}>
         <Safe place={`response:${current.id}`} of={report.id}>
           <Current key={`${current.id} ${report.id}`} id={id} />
@@ -58,25 +57,16 @@ export function ResponsePane({ id }: { id: string }) {
   );
 }
 
-function Problem({ report, onFix }: { report: SendReport; onFix: () => void }) {
-  if (report.response || !report.error) return null;
-  return (
-    <Banner
-      kind="error"
-      actions={
-        <Button size="sm" onClick={onFix}>
-          {t('Xem cách sửa')}
-        </Button>
-      }
-    >
-      <LongText text={sentence(report.error.message)} limit={240} />
-    </Banner>
-  );
-}
-
 function Nothing({ id, isSending }: { id: string; isSending: boolean }) {
   const keys = useShortcut('request.send');
-  if (isSending) return <EmptyState title={t('Đang chờ server trả lời…')} />;
+  const isSlow = useSlow(isSending);
+  if (isSlow) {
+    return (
+      <div role="status" className={styles.sending}>
+        <EmptyState title={t('Đã gửi, đang chờ server trả lời…')} />
+      </div>
+    );
+  }
   return (
     <EmptyState
       icon={SendHorizontal}

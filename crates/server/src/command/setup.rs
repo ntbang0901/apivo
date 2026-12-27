@@ -3,20 +3,25 @@
 
 use std::{
     net::{IpAddr, SocketAddr},
-    path::{Path, PathBuf},
+    path::{PathBuf, absolute},
 };
 
 use rusqlite::params;
 use s1post_local::{FileKey, KeySource};
 
-use super::{args::SetupArgs, read_password};
+use super::{
+    args::SetupArgs,
+    folder::{self, is_set_up},
+    read_password, settings, typed,
+};
 use crate::{
     account::{self, NewAccount, login, password},
     audit,
     clock::Clock,
-    config::{self, Config, TlsMode},
+    config::TlsMode,
     data::{Store, open},
     door::error::Trouble,
+    invite::Invite,
     random, tls,
 };
 
@@ -40,6 +45,8 @@ pub struct Options {
 pub struct Made {
     pub address: String,
     pub listen: SocketAddr,
+    /// Đứng sau proxy mà chưa khai proxy nào.
+    pub proxy_unnamed: bool,
     /// Trống khi TLS do proxy lo.
     pub fingerprint: Option<String>,
     pub invite: String,
@@ -47,20 +54,9 @@ pub struct Made {
     pub team: String,
 }
 
-/// Đã có chủ chưa.
-pub fn is_set_up(data: &Path) -> bool {
-    let path = data.join(open::SERVER_DB);
-    path.exists()
-        && open::connect(&path, false)
-            .and_then(|db| {
-                Ok(db.query_row("SELECT count(*) FROM account", [], |r| r.get::<_, i64>(0))?)
-            })
-            .is_ok_and(|accounts| accounts > 0)
-}
-
-pub async fn setup(options: Options) -> Result<Made, Trouble> {
+pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
     let data = options.data.clone();
-    if is_set_up(&data) {
+    if is_set_up(&data)? {
         return Err(Trouble::conflict(
             "thư mục này đã có dữ liệu của một server, không chuẩn bị đè lên",
         ));
@@ -69,27 +65,35 @@ pub async fn setup(options: Options) -> Result<Made, Trouble> {
     if login.is_empty() || login.chars().count() > 100 {
         return Err(Trouble::invalid("tên đăng nhập dài từ 1 tới 100 ký tự"));
     }
-    password::check_policy(&options.password, &login)?;
-    let config = config_of(&options)?;
-    open::private_dir(&data)?;
-    write_config(&options, &data)?;
+    password::check_policy("password", &options.password, &login)?;
+    // `serve` thường chạy từ thư mục khác.
+    for file in [&mut options.certificate, &mut options.key]
+        .into_iter()
+        .flatten()
+    {
+        *file = absolute(&*file)?;
+    }
+    let config = settings::of(&options)?;
+    // Hỏng thì phải hỏng trước khi ghi gì, để sửa cờ rồi chạy lại được.
+    folder::check(&data)?;
+    if let (Some(certificate), Some(key)) = (&config.certificate, &config.key) {
+        tls::check(certificate, key)?;
+    }
+    open::private_dir(&data)
+        .map_err(|error| Trouble::invalid(format!("không tạo được {}: {error}", data.display())))?;
+    settings::write(&options, &data)?;
     FileKey(data.join("key"))
         .key()
         .map_err(|error| Trouble::Internal(error.to_string()))?;
-    let certificate = match config.tls {
-        TlsMode::Proxy => None,
-        TlsMode::Files => config.certificate.clone(),
-        TlsMode::SelfSigned => {
-            tls::ensure_own(&data)?;
-            Some(tls::own_files(&data).0)
-        }
-    };
-    let fingerprint = certificate.as_deref().map(tls::fingerprint).transpose()?;
+    if config.tls == TlsMode::SelfSigned {
+        tls::ensure_own(&data)?;
+    }
+    let invite = Invite::of(&data, &config)?;
     let phc = password::hash(options.password).await?;
     let store = Store::open(&data, Clock::default(), Box::new(|_| {}))?;
     let team = random::hex_id::<12>()?;
-    let team_name = options.team.unwrap_or_else(|| "Nhóm".into());
-    let name = options.name.unwrap_or_else(|| options.login.trim().into());
+    let team_name = written(options.team).unwrap_or_else(|| "Nhóm".into());
+    let name = written(options.name).unwrap_or_else(|| options.login.trim().into());
     let made_team = team.clone();
     // Tài khoản ghi sau cùng, trong một giao dịch: đứt giữa chừng thì chạy lại được.
     let account = store
@@ -126,101 +130,21 @@ pub async fn setup(options: Options) -> Result<Made, Trouble> {
             Ok(id)
         })
         .await?;
-    let address = config.address();
-    let invite = match (config.tls, &fingerprint) {
-        // Chứng chỉ có chuỗi tin được thì app kiểm như mọi trang HTTPS.
-        (TlsMode::SelfSigned, Some(pin)) => format!("s1post://server?at={address}&cert={pin}"),
-        _ => format!("s1post://server?at={address}"),
-    };
     Ok(Made {
+        address: config.address(),
         listen: config.listen,
-        address,
-        fingerprint,
-        invite,
+        proxy_unnamed: config.tls == TlsMode::Proxy && config.trusted_proxies.is_empty(),
+        fingerprint: invite.fingerprint,
+        invite: invite.link,
         account,
         team,
     })
 }
 
-fn flags_given(options: &Options) -> bool {
-    options.listen.is_some()
-        || options.address.is_some()
-        || options.tls.is_some()
-        || options.certificate.is_some()
-        || options.key.is_some()
-        || !options.trusted_proxies.is_empty()
-}
-
-fn config_of(options: &Options) -> Result<Config, Trouble> {
-    if options.data.join(config::FILE).exists() {
-        if flags_given(options) {
-            return Err(Trouble::invalid(
-                "đã có server.yaml trong thư mục: sửa file đó, hoặc xóa nó rồi chạy lại với các cờ",
-            ));
-        }
-        return Config::load(&options.data);
-    }
-    let defaults = Config::default();
-    let config = Config {
-        listen: options.listen.unwrap_or(defaults.listen),
-        address: options.address.clone(),
-        tls: options.tls.unwrap_or_default(),
-        certificate: options.certificate.clone(),
-        key: options.key.clone(),
-        trusted_proxies: options.trusted_proxies.clone(),
-        ..defaults
-    };
-    config.check()?;
-    if config.address.is_none() && config.listen.ip().is_unspecified() {
-        return Err(Trouble::invalid(
-            "nghe ở mọi địa chỉ thì phải ghi thêm --address, là địa chỉ người khác dùng để vào",
-        ));
-    }
-    Ok(config)
-}
-
-/// Chỉ ghi những gì người dùng đã chọn, phần còn lại là mặc định ghi sẵn thành chú thích.
-fn write_config(options: &Options, data: &Path) -> Result<(), Trouble> {
-    let path = data.join(config::FILE);
-    if path.exists() {
-        return Ok(());
-    }
-    // Chuỗi JSON cũng là chuỗi YAML hợp lệ.
-    let quoted = |text: &str| serde_json::Value::from(text).to_string();
-    let mut text = String::from(
-        "# Cấu hình của s1post-server. Sửa xong thì chạy lại server.\n\
-         # Mặc định: listen 127.0.0.1:8443, tls self,\n\
-         # keep { history: 90, audit: 180 }, session { idleDays: 30, maxDays: 180 },\n\
-         # limits { push: 8MB, blob: 100MB }\n",
-    );
-    if let Some(listen) = options.listen {
-        text += &format!("listen: {}\n", quoted(&listen.to_string()));
-    }
-    if let Some(address) = &options.address {
-        text += &format!("address: {}\n", quoted(address));
-    }
-    if let Some(mode) = options.tls {
-        let mode = match mode {
-            TlsMode::SelfSigned => "self",
-            TlsMode::Files => "files",
-            TlsMode::Proxy => "proxy",
-        };
-        text += &format!("tls: {mode}\n");
-    }
-    for (name, file) in [("certificate", &options.certificate), ("key", &options.key)] {
-        if let Some(file) = file {
-            text += &format!("{name}: {}\n", quoted(&file.display().to_string()));
-        }
-    }
-    if !options.trusted_proxies.is_empty() {
-        let list: Vec<String> = options
-            .trusted_proxies
-            .iter()
-            .map(|ip| quoted(&ip.to_string()))
-            .collect();
-        text += &format!("trustedProxies: [{}]\n", list.join(", "));
-    }
-    Ok(open::private_file(&path, text.as_bytes())?)
+/// Bỏ khoảng trắng quanh tên, tên trống coi như không ghi.
+fn written(name: Option<String>) -> Option<String> {
+    name.map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty())
 }
 
 pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Trouble> {
@@ -247,9 +171,20 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
         text += &format!("Vân tay chứng chỉ: {pin}\n");
     }
     text += &format!("Link mời: {}\n", made.invite);
-    if made.listen.ip().is_loopback() {
-        text += "\nServer chỉ nghe trên máy này. Muốn máy khác vào được, sửa listen và address trong server.yaml.\n";
+    if made.proxy_unnamed {
+        text += &format!(
+            "\nChưa khai proxy nên server thấy mọi người ở cùng một địa chỉ: một người thử sai mật khẩu nhiều lần thì cả \
+             nhóm phải chờ. Cho proxy ghi header X-Forwarded-For rồi thêm vào server.yaml dòng\n\
+             trustedProxies: [{}]\n",
+            made.listen.ip()
+        );
+    } else if made.listen.ip().is_loopback() && made.fingerprint.is_some() {
+        text += &format!(
+            "\nServer chỉ nghe trên máy này. Muốn máy khác vào được, sửa listen và address trong server.yaml, \
+                 rồi lấy link mời mới bằng: {}\n",
+            typed(&data, "doors")
+        );
     }
-    text += "\nChạy server bằng: s1post-server serve";
+    text += &format!("\nChạy server bằng: {}", typed(&data, "serve"));
     Ok(text)
 }

@@ -82,7 +82,7 @@ mod tests {
     use std::time::Duration;
 
     use s1post_core::{Body, Connection, Headers, HttpVersion, SentRequest, Timings, TlsInfo};
-    use s1post_model::UrlDef;
+    use s1post_model::{Encoding, UrlDef};
 
     use super::*;
 
@@ -122,7 +122,7 @@ mod tests {
         Hop {
             request: SentRequest {
                 method: "GET".into(),
-                url: UrlDef::parse(url).to_wire(true).unwrap(),
+                url: UrlDef::parse(url).to_wire(Encoding::Standard).unwrap(),
                 version: HttpVersion::Http11,
                 headers: Headers::new(),
                 body: Body::empty(),

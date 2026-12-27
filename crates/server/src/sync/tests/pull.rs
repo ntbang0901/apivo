@@ -217,3 +217,97 @@ async fn ten_thousand_items_are_pushed_and_pulled() {
     println!("đẩy 10.000: {pushed:?}, kéo hết: {:?}", start.elapsed());
     assert_eq!(page.items.len(), 10_000);
 }
+
+#[tokio::test]
+async fn versions_hidden_from_the_reader_do_not_end_the_list_early() {
+    let world = World::new().await;
+    let a = world.editor("a").await;
+    let made = world
+        .push(
+            &a,
+            vec![
+                new_item("c1", "collection", None),
+                new_item("c2", "collection", None),
+                new_item("r1", "request", Some("c1")),
+            ],
+        )
+        .await;
+    let (_, place) = revs(&made[2]);
+    let mut place = revs(
+        &world
+            .push(&a, vec![move_to("r1", "request", place, Some("c2"))])
+            .await[0],
+    )
+    .1;
+    for n in 0..3 {
+        let mut again = move_to("r1", "request", place, Some("c2"));
+        again.place.as_mut().unwrap().order = n + 5;
+        place = revs(&world.push(&a, vec![again]).await[0]).1;
+    }
+    world
+        .push(&a, vec![move_to("r1", "request", place, Some("c1"))])
+        .await;
+    let reader = world.person("doc", &[("root", "c1", "viewer")]).await;
+    let page = world
+        .read(&reader, |r| r.versions("r1", None, Some(2)))
+        .await
+        .unwrap();
+    assert_eq!(page.len(), 2);
+}
+
+#[tokio::test]
+async fn many_large_questions_come_in_several_pages() {
+    let world = World::new().await;
+    let a = world.editor("a").await;
+    world
+        .push(&a, vec![new_item("c1", "collection", None)])
+        .await;
+    for n in 0..5 {
+        let mut long = content("collection", "dài");
+        long.insert("x".into(), "y".repeat(3 << 20).into());
+        let question = Question {
+            id: format!("q{n}"),
+            item: "c1".into(),
+            fields: vec![],
+            mine: long,
+            theirs: content("collection", "khác"),
+            seq: 0,
+            settled: false,
+            on: 0,
+        };
+        world.push_with(&a, vec![], vec![question]).await;
+    }
+    let view = world
+        .read(&a, |r| {
+            r.pull(&Pull {
+                epoch: epoch::current(r.db)?,
+                view: String::new(),
+                after: 0,
+                limit: None,
+                began: None,
+            })
+        })
+        .await
+        .unwrap_err();
+    let Trouble::Api(view) = view else {
+        panic!("{view}")
+    };
+    let mut asked = Pull {
+        epoch: world.epoch().await,
+        view: view.detail.unwrap()["view"].as_str().unwrap().into(),
+        after: 0,
+        limit: None,
+        began: None,
+    };
+    let mut sizes = vec![];
+    loop {
+        let page = world.pull_page(&a, asked.clone()).await.unwrap();
+        sizes.push(page.questions.len());
+        assert!(page.next > asked.after);
+        asked.after = page.next;
+        if !page.more {
+            break;
+        }
+    }
+    assert_eq!(sizes, [2, 2, 1]);
+}

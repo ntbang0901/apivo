@@ -8,7 +8,7 @@ import { useLoaded } from '@/features/parts/useLoaded';
 import { Waiting } from '@/features/parts/Waiting';
 import { sentence, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
-import { contributions, type EditorSection, type FixStep } from '@/shell/registry';
+import { type EditorSection, type FixStep, sectionsFor } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import { useSection } from '@/state/sections';
 import { clearReport, reportKey, showReportOf, useSends } from '@/state/send';
@@ -121,7 +121,7 @@ export function Detail({ tab, loaded, row }: Props) {
 }
 
 /** Các mục của khung response, chỉ giữ những mục có gì để xem, và thêm những gì script in ra. */
-function sectionsFor({ report, lines, data }: RunItemView): EditorSection[] {
+function shownSections({ report, lines, data }: RunItemView): EditorSection[] {
   const has: Record<string, boolean> = {
     body: report.response !== null,
     headers: report.hops.length > 0,
@@ -148,7 +148,7 @@ function sectionsFor({ report, lines, data }: RunItemView): EditorSection[] {
     },
   ];
   return [
-    ...contributions('responseSections').filter(({ id }) => has[id] ?? true),
+    ...sectionsFor('responseSections', 'request').filter(({ id }) => has[id] ?? true),
     ...(data.length ? row : []),
     ...(lines.length ? log : []),
   ].toSorted((a, b) => a.order - b.order);
@@ -177,7 +177,7 @@ interface SectionsProps {
 
 function Sections({ name, row, view, fixes }: SectionsProps) {
   const { report, bodySaved } = view;
-  const sections = useMemo(() => sectionsFor(view), [view]);
+  const sections = useMemo(() => shownSections(view), [view]);
   // Hỏng vì script viết sai thì lỗi cũng nằm ở mục kiểm tra, dù chẳng phép kiểm tra nào chạy.
   const checked = report.tests.length + report.scriptErrors.length;
   const first = checked && row.outcome === 'failed' ? 'tests' : (sections[0]?.id ?? '');

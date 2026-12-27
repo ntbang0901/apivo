@@ -1,105 +1,40 @@
-CREATE TABLE remote (                       -- một server mà máy này biết
-    id TEXT PRIMARY KEY,                    -- mã riêng của server đó
-    address TEXT NOT NULL,
-    pin BLOB,                               -- NULL là chứng chỉ được hệ điều hành tin
-    name TEXT NOT NULL,
-    added_at INTEGER NOT NULL
-) STRICT;
+-- Kết quả quét bí mật. Không cột nào giữ giá trị: chỉ mã băm có muối của máy này và bản đã che.
+CREATE TABLE scan_value (
+    -- Mã băm của giá trị. Giá trị quá ngắn dò ngược được từ mã băm, nên dùng chỗ nó đứng.
+    key TEXT PRIMARY KEY,
+    -- new, stored, revoked, accepted, ignored
+    status TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    rule TEXT NOT NULL,
+    label TEXT NOT NULL,
+    confidence TEXT NOT NULL,
+    masked TEXT NOT NULL,
+    -- Từng thấy trong lịch sử Git, nên gỡ khỏi file là chưa đủ.
+    committed INTEGER NOT NULL DEFAULT 0,
+    first_seen INTEGER NOT NULL,
+    last_seen INTEGER NOT NULL
+);
 
-CREATE TABLE remote_session (
-    remote TEXT NOT NULL REFERENCES remote (id) ON DELETE CASCADE,
-    account TEXT NOT NULL,
-    client TEXT NOT NULL,                   -- app | cli
-    login TEXT NOT NULL,
-    name TEXT NOT NULL,
-    sealed BLOB NOT NULL,
-    at INTEGER NOT NULL,
-    PRIMARY KEY (remote, account, client)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE sync_link (
-    workspace TEXT PRIMARY KEY,             -- ID trong s1post.db, không phải ID trong s1post.yaml
-    remote TEXT NOT NULL,
-    account TEXT NOT NULL,
-    remote_workspace TEXT NOT NULL,
-    mode TEXT NOT NULL,                     -- auto | manual
-    branch TEXT,
-    cursor INTEGER NOT NULL,
-    seen INTEGER NOT NULL,
-    view TEXT NOT NULL,
-    chain TEXT NOT NULL,
-    paused TEXT,
-    synced_at INTEGER
-) STRICT;
-
-CREATE TABLE sync_base (
-    workspace TEXT NOT NULL REFERENCES sync_link (workspace) ON DELETE CASCADE,
-    item TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    parent TEXT,
-    position INTEGER NOT NULL,
-    digest BLOB NOT NULL,
-    content TEXT NOT NULL,
-    content_rev INTEGER NOT NULL,
-    place_rev INTEGER NOT NULL,
-    deleted INTEGER NOT NULL,
-    path TEXT,                              -- tìm lại ID khi file đang hỏng
-    PRIMARY KEY (workspace, item)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE sync_applying (
+CREATE TABLE scan_place (
     workspace TEXT NOT NULL,
+    value TEXT NOT NULL,
     item TEXT NOT NULL,
-    before TEXT,                            -- JSON; NULL là không có phần tử đó
-    result TEXT,
-    base TEXT,
-    PRIMARY KEY (workspace, item)
-) STRICT, WITHOUT ROWID;
+    pointer TEXT NOT NULL,
+    start INTEGER NOT NULL,
+    stop INTEGER NOT NULL,
+    -- Tên phần tử, đã che những gì giống bí mật.
+    name TEXT NOT NULL,
+    field TEXT NOT NULL,
+    -- Nằm trong danh sách bỏ qua của workspace.
+    ignored INTEGER NOT NULL,
+    PRIMARY KEY (workspace, item, pointer, start)
+);
+CREATE INDEX scan_place_by_value ON scan_place (value);
 
-CREATE TABLE sync_held (
-    workspace TEXT NOT NULL,
-    item TEXT NOT NULL,
-    reason TEXT NOT NULL,                   -- broken | newer | notTaken
-    remote TEXT NOT NULL,
-    PRIMARY KEY (workspace, item)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE sync_outbox (
+-- Lần quét cả workspace gần nhất.
+CREATE TABLE scan_run (
     workspace TEXT PRIMARY KEY,
-    id TEXT NOT NULL,
-    body TEXT NOT NULL
-) STRICT;
-
-CREATE TABLE sync_question (
-    workspace TEXT NOT NULL,
-    id TEXT NOT NULL,
-    item TEXT NOT NULL,
-    body TEXT NOT NULL,
-    seq INTEGER NOT NULL,
-    settled INTEGER NOT NULL,
-    settled_on INTEGER,
-    unsent INTEGER NOT NULL,
-    own INTEGER NOT NULL,
-    PRIMARY KEY (workspace, id)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE sync_refused (
-    workspace TEXT NOT NULL,
-    item TEXT NOT NULL,
-    why TEXT NOT NULL,                      -- denied | invalid | undo | taken
-    content TEXT,
-    parent TEXT,
-    PRIMARY KEY (workspace, item, why)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE sync_log (                     -- việc đồng bộ đã làm, để người dùng xem lại
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workspace TEXT NOT NULL,
     at INTEGER NOT NULL,
-    what TEXT NOT NULL,
-    item TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    name TEXT NOT NULL,
-    by TEXT NOT NULL
-) STRICT;
-CREATE INDEX sync_log_by_workspace ON sync_log (workspace, id DESC);
+    items INTEGER NOT NULL,
+    places INTEGER NOT NULL
+);

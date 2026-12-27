@@ -11,6 +11,7 @@ pub(super) fn tags(doc: &mut Doc) {
         Doc::Request(doc) => &mut doc.tags,
         Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => return,
         Doc::WebSocket(doc) => &mut doc.tags,
+        Doc::Grpc(doc) => &mut doc.tags,
     };
     let mut kept: Vec<String> = vec![];
     for tag in tags.drain(..) {
@@ -25,7 +26,10 @@ pub(super) fn tags(doc: &mut Doc) {
 /// `before` là URL trước khi thay. Phần sau dấu `?` về bảng param, giá trị của đoạn `:ten` đi theo tên mới.
 pub(super) fn url(before: &str, doc: CommonMut<'_>) {
     let (before, mut after) = (UrlDef::parse(before), UrlDef::parse(doc.url));
-    if before.query.is_empty() && !after.query.is_empty() {
+    if before.query.is_empty()
+        && !after.query.is_empty()
+        && let Some(params) = doc.params
+    {
         let added = std::mem::take(&mut after.query)
             .into_iter()
             .map(|param| Field {
@@ -33,7 +37,7 @@ pub(super) fn url(before: &str, doc: CommonMut<'_>) {
                 value: param.value,
                 ..Field::default()
             });
-        doc.params.splice(..0, added);
+        params.splice(..0, added);
         *doc.url = after.text();
     }
     let names = |url: &UrlDef| -> Vec<String> {
@@ -41,8 +45,10 @@ pub(super) fn url(before: &str, doc: CommonMut<'_>) {
         names.map(|variable| variable.key.clone()).collect()
     };
     let names_after = names(&after);
-    if names(&before) != names_after {
-        *doc.path_params = follow(&names_after, doc.path_params);
+    if let Some(path_params) = doc.path_params
+        && names(&before) != names_after
+    {
+        *path_params = follow(&names_after, path_params);
     }
 }
 

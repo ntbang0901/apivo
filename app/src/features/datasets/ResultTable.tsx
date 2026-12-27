@@ -6,7 +6,7 @@ import { formatBytes } from '@/i18n/units';
 import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
+import { BusyLine } from '@/ui/Spinner';
 import { type TableSource, VirtualTable } from '../parts/table/VirtualTable';
 import { exportResult } from './actions';
 import { FORMATS } from './formats';
@@ -53,29 +53,32 @@ export function ResultTable({ runKey, run, name, meanwhile }: Props) {
   );
   return (
     <div className={styles.result}>
-      <div className={styles.status} role="status">
+      <div className={styles.status}>
         {running ? (
-          <>
-            <Spinner size={14} />
-            <span>
-              {loading
-                ? t('Đang nạp {source}: {done} trên {total}', {
-                    source: loading.source,
-                    done: formatBytes(loading.done),
-                    total: formatBytes(loading.total),
-                  })
-                : run.rows
-                  ? t('Đang chạy, đã có {count} dòng', { count: formatNumber(run.rows) })
-                  : t('Đang chạy…')}
-            </span>
-            <Button size="sm" onClick={() => cancelRun(runKey)}>
-              {t('Dừng')}
-            </Button>
-          </>
+          <BusyLine
+            size={14}
+            actions={
+              <Button size="sm" onClick={() => cancelRun(runKey)}>
+                {t('Dừng')}
+              </Button>
+            }
+          >
+            {loading
+              ? t('Đang nạp {source}: {done} trên {total}', {
+                  source: loading.source,
+                  done: formatBytes(loading.done),
+                  total: formatBytes(loading.total),
+                })
+              : run.rows
+                ? t('Đang chạy, đã có {count} dòng', { count: formatNumber(run.rows) })
+                : t('Đang chạy…')}
+          </BusyLine>
         ) : (
           run.result &&
           run.elapsed !== undefined && (
-            <span>{t('Chạy trong {ms} ms', { ms: formatNumber(Math.round(run.elapsed)) })}</span>
+            <span role="status">
+              {t('Chạy trong {ms} ms', { ms: formatNumber(Math.round(run.elapsed)) })}
+            </span>
           )
         )}
       </div>

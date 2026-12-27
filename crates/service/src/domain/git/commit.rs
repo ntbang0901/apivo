@@ -72,6 +72,34 @@ async fn commit(ctx: Ctx, params: CommitChanges) -> Result<Committed, ApiError> 
     .await
 }
 
+/// Một file sẽ vào commit.
+pub(crate) struct Committing {
+    /// ID phần tử, `None` với file không phải phần tử.
+    pub item: Option<String>,
+    pub name: String,
+    /// Tính từ thư mục workspace.
+    pub path: String,
+}
+
+/// Những file có nội dung mới sẽ vào commit khi chọn `keys`, kể cả những mục phải đi cùng.
+pub(crate) async fn committing(ctx: &Ctx, keys: Vec<String>) -> Result<Vec<Committing>, ApiError> {
+    with_repo(ctx, move |ctx, repo| {
+        let (mut found, rest) = split(ctx, &repo, &keys)?;
+        company::join(&mut found, rest);
+        let files = found.into_iter().filter_map(|item| {
+            let new = item.new.map(|new| new.path);
+            let path = new.or_else(|| item.change.paths.into_iter().next())?;
+            Some(Committing {
+                item: item.change.item,
+                name: item.change.name,
+                path,
+            })
+        });
+        Ok(files.collect())
+    })
+    .await
+}
+
 /// Những thay đổi được chọn, và những thay đổi còn lại.
 pub(super) fn split(
     ctx: &Ctx,

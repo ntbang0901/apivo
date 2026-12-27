@@ -66,7 +66,7 @@ impl Writer for Http {
                 }
                 &doc.auth
             }
-            Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => return false,
+            Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Mock(_) => return false,
             Doc::Environment(_) => return true,
         };
         match (pointer.strip_prefix("/auth/"), auth) {

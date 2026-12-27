@@ -1,0 +1,112 @@
+import { FolderTree, RotateCw } from 'lucide-react';
+import type { GrpcDefinition } from '@/engine/api';
+import { t } from '@/i18n';
+import { amendItem, editDoc, useDoc } from '@/state/docs';
+import { useParent } from '@/state/inherited';
+import { showSection } from '@/state/sections';
+import { openItem } from '@/state/tabs';
+import { pathTo, useTree } from '@/state/tree';
+import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
+import { Spinner } from '@/ui/Spinner';
+import { toastError } from '@/ui/toast';
+import { undoable } from '../../parts/undo';
+import { readDefinition, useDefinitions } from '../definitions';
+import styles from './Definition.module.css';
+import { DefinitionEditor } from './DefinitionEditor';
+
+/** Mục Định nghĩa của một request gRPC. */
+export function DefinitionSection({ id }: { id: string }) {
+  const doc = useDoc<'grpc'>(id);
+  const definition = useDefinitions((all) => all[id]);
+  const parent = useParent(id);
+  const collection = useTree(({ nodes }) => (parent ? pathTo(parent, nodes)[0]?.id : undefined));
+  if (!doc) return null;
+  const view = definition?.view;
+  const own = doc.definition;
+  const from = view?.from ?? null;
+  const above =
+    from === null
+      ? t('Chưa cấp nào đặt file, nên app hỏi server')
+      : t('Dùng file của {name}', { name: namedOr(from) });
+  const shareable = collection && own && !own.reflection && own.files.length > 0;
+  const holder =
+    !own && view?.problems.length && parent
+      ? pathTo(parent, useTree.getState().nodes).findLast((node) => node.name === view.from)
+      : undefined;
+  const change = (next: GrpcDefinition | null) => {
+    editDoc<'grpc'>(id, { definition: next });
+    // Chép thêm file vào đường import đã có thì định nghĩa không đổi mà kết quả đọc thì đổi.
+    void readDefinition(id, { refresh: true });
+  };
+  const share = async () => {
+    let before: GrpcDefinition | null = null;
+    const give = (definition: GrpcDefinition | null) =>
+      amendItem<'collection'>(collection ?? '', (now) => {
+        before = now.grpc.definition;
+        return { ...now, grpc: { definition } };
+      });
+    try {
+      await give(own);
+      const old = before;
+      editDoc<'grpc'>(id, { definition: null });
+      undoable(
+        t('Cả collection đã dùng những file này'),
+        async () => {
+          await give(old);
+          editDoc<'grpc'>(id, { definition: own });
+        },
+        { description: old ? t('Định nghĩa collection đang đặt đã được thay.') : undefined },
+      );
+    } catch (error) {
+      toastError(t('Chưa đặt được cho collection'), error);
+    }
+  };
+  return (
+    <div className={styles.section}>
+      <DefinitionEditor
+        value={own}
+        onChange={change}
+        above={above}
+        // Chỗ hỏng của file cấp trên cũng hiện ở đây, vì request này không gọi được vì nó.
+        problems={view?.problems ?? []}
+      />
+      <div className={styles.tools}>
+        {holder && (
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              openItem(holder.id);
+              showSection('group', holder.id, 'grpc');
+            }}
+          >
+            {t('Sửa ở {name}', { name: namedOr(holder.name) })}
+          </Button>
+        )}
+        {shareable && (
+          <Button size="sm" icon={FolderTree} onClick={() => void share()}>
+            {t('Dùng cho cả collection')}
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={RotateCw}
+          disabled={definition?.loading}
+          onClick={() => void readDefinition(id, { ask: true, refresh: true })}
+        >
+          {t('Tải lại định nghĩa')}
+        </Button>
+        {definition?.loading && <Spinner size={14} />}
+        {view && view.services.length > 0 && (
+          <span className={styles.hint} role="status">
+            {t('{count} method', {
+              count: view.services.reduce((sum, service) => sum + service.methods.length, 0),
+            })}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

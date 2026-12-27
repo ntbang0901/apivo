@@ -25,7 +25,7 @@ pub(super) fn enter(ctx: &Ctx, files: Workspace) -> Result<WorkspaceInfo, ApiErr
         .remember_workspace(&info.id, &manifest, &info.path, &info.name)?;
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
     trash::sweep(&ctx.app);
-    info.with_own_look(ctx)
+    info.on_this_machine(ctx)
 }
 
 /// Để làm một việc với workspace ở thư mục khác. Nó đang mở thì dùng chung, chưa mở thì chỉ mở cho
@@ -110,7 +110,7 @@ pub(super) fn holds(root: &Path, id: &str) -> bool {
     matches!(manifest_at(root, id), Ok(Some(_)))
 }
 
-fn is_gone(root: &Path, id: &str) -> bool {
+pub(super) fn is_gone(root: &Path, id: &str) -> bool {
     matches!(manifest_at(root, id), Ok(None))
 }
 

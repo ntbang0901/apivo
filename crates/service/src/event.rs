@@ -135,6 +135,17 @@ pub enum AppEvent {
         last: u64,
         dropped: u64,
     },
+    /// Mức xử lý, danh sách bỏ qua, mẫu riêng hay kết quả quét bí mật đã đổi.
+    ScanChanged,
+    /// Đang quét bí mật.
+    ScanProgress {
+        job: String,
+        /// Số workspace đã quét xong.
+        done: u32,
+        total: u32,
+        /// ID của workspace đang quét.
+        workspace: String,
+    },
     /// Một mock vừa bật, tắt, đổi kịch bản, hoặc lịch sử chạy của mock đã đổi.
     MocksChanged,
     /// Những lời gọi mock vừa nhận, gom lại chừng mỗi 100 ms.

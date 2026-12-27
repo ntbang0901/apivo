@@ -42,7 +42,7 @@ export function SyncView() {
           }
         >
           {t(
-            'Nối workspace với một server s1post để làm chung với cả nhóm, hoặc tải một workspace của nhóm về máy.',
+            'Nối workspace với một server {app} để làm chung với cả nhóm, hoặc tải một workspace của nhóm về máy.',
           )}
         </EmptyState>
       )}

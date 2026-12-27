@@ -69,8 +69,8 @@ export const english: Dictionary = {
   'Đồng bộ': 'Sync',
   'Chưa nối với server nào': 'Not connected to a server',
   'Đồng bộ với server…': 'Sync with a server…',
-  'Nối workspace với một server s1post để làm chung với cả nhóm, hoặc tải một workspace của nhóm về máy.':
-    'Connect the workspace to a s1post server to work with your team, or download one of the team’s workspaces.',
+  'Nối workspace với một server {app} để làm chung với cả nhóm, hoặc tải một workspace của nhóm về máy.':
+    'Connect the workspace to an {app} server to work with your team, or download one of the team’s workspaces.',
   'Đồng bộ tiếp': 'Resume syncing',
   'Tạm dừng đồng bộ': 'Pause syncing',
   'Danh sách server': 'Servers',

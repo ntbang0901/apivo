@@ -66,7 +66,7 @@ export const CheckRow = memo(function CheckRow(props: RowProps) {
       />
       {foreign ? (
         <p className={styles.foreign}>
-          {t('Dòng này do bản s1post mới hơn ghi, bản này chỉ giữ nguyên nó: {what}', {
+          {t('Dòng này do bản {app} mới hơn ghi, bản này chỉ giữ nguyên nó: {what}', {
             what: `${row.check} ${row.path} ${row.is} ${valueText(row)}`,
           })}
         </p>

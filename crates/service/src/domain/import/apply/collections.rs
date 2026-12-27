@@ -117,6 +117,7 @@ impl Writer<'_, '_> {
             scripts: doc.scripts,
             checks: doc.checks,
             settings: doc.settings,
+            grpc: doc.grpc,
             extra: doc.extra,
         };
         tree.doc = Arc::new(Doc::Folder(folder));

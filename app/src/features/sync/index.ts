@@ -33,7 +33,7 @@ export const sync: Feature = {
   status: [
     { id: 'sync', title: () => t('Đồng bộ'), side: 'left', order: 6, component: SyncStatus },
   ],
-  itemNotices: [{ id: 'sync.question', order: 10, component: QuestionNotice }],
+  editorNotices: [{ id: 'sync.question', order: 10, component: QuestionNotice }],
   settings: [
     {
       id: 'server',

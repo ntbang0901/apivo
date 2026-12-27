@@ -2,6 +2,7 @@
 
 mod connect;
 
+use s1post_core::APP_NAME;
 use s1post_local::{RemoteRow, SessionRow, now};
 use s1post_remote::{Remote, RemoteError, Server, Token, address, invite};
 use s1post_wire::{ClientKind, Login};
@@ -181,7 +182,7 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         login: params.login.trim().to_owned(),
         password: params.password,
         client: ClientKind::App,
-        name: format!("s1post ({})", std::env::consts::OS),
+        name: format!("{APP_NAME} ({})", std::env::consts::OS),
         stay: params.stay,
         code: None,
     };

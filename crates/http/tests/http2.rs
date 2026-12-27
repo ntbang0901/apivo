@@ -16,7 +16,7 @@ use h2::{
     Reason, RecvStream,
     server::{Connection, SendResponse},
 };
-use openssl::ssl::{AlpnError, SslAcceptorBuilder, select_next_proto};
+use openssl::ssl::{AlpnError, SslAcceptorBuilder, SslVerifyMode, select_next_proto};
 use s1post_core::HttpVersion;
 use s1post_http::{Client, ClientConfig, ConnectionUse, HttpError, SendOptions, VersionChoice};
 use tokio::sync::{Barrier, Notify};
@@ -667,6 +667,26 @@ async fn dropping_one_request_leaves_the_others_and_the_client_leaves_nothing() 
         assert!(std::time::Instant::now() < deadline, "còn tác vụ sót lại");
         tokio::task::yield_now().await;
     }
+}
+
+#[tokio::test]
+async fn demand_for_a_client_certificate_is_named_after_the_handshake() {
+    let identity = issue(Spec::default(), None);
+    let trust = file("late.pem", pem(&[&identity.cert]));
+    let mut demanding = offering(acceptor(&identity, &[]), b"\x02h2");
+    demanding.set_verify(SslVerifyMode::PEER | SslVerifyMode::FAIL_IF_NO_PEER_CERT);
+    let server = tls_server(demanding, common::pki::replies).await;
+    let client = Client::new(ClientConfig {
+        extra_ca: vec![trust.0.clone()],
+        ..ClientConfig::default()
+    })
+    .unwrap();
+    let url = server.https("localhost", "/");
+    let error = fail(&client, get(&url), &options()).await;
+    assert!(
+        matches!(&error, HttpError::Tls { reason, .. } if reason.contains("chứng chỉ client")),
+        "{error:?}"
+    );
 }
 
 #[tokio::test]

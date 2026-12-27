@@ -150,3 +150,113 @@ async fn a_removed_workspace_is_gone_for_good_after_the_keeping_time() {
         assert_eq!(count(&world, sql).await, 0, "{table}");
     }
 }
+
+#[tokio::test]
+async fn a_deletion_is_kept_for_the_whole_time_the_owner_asked() {
+    let keep = Keep { history: 1, ..KEEP };
+    let world = World::new().await;
+    let a = world.editor("a").await;
+    let made = world
+        .push(&a, vec![new_item("c1", "collection", None)])
+        .await;
+    world
+        .push(&a, vec![delete("c1", "collection", revs(&made[0]))])
+        .await;
+    // Qua nửa đêm là sang ngày khác, nhưng chưa đủ một ngày.
+    let to_midnight = crate::clock::DAY - world.clock.now() % crate::clock::DAY;
+    world
+        .clock
+        .advance(Duration::from_millis(to_midnight as u64));
+    clean(&world.store, keep).await.unwrap();
+    assert_eq!(count(&world, "SELECT count(*) FROM item").await, 1);
+    world.clock.advance(Duration::from_secs(2 * 24 * 60 * 60));
+    clean(&world.store, keep).await.unwrap();
+    assert_eq!(count(&world, "SELECT count(*) FROM item").await, 0);
+}
+
+/// Ghi như thể `root` vừa nhận một file đính kèm.
+async fn attach(world: &World, hash: &'static str, root: &'static str) {
+    world
+        .store
+        .writer
+        .run(move |tx| {
+            tx.db.execute(
+                "INSERT INTO blob (hash, size, data, at) VALUES (?1, 1, x'00', ?2)",
+                rusqlite::params![hash, tx.now],
+            )?;
+            tx.db.execute(
+                "INSERT INTO blob_use (hash, workspace, root, team, owner, at)
+                 VALUES (?1, 'w-1', ?2, 't1', 'a', ?3)",
+                rusqlite::params![hash, root, tx.now],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn files_of_a_forgotten_collection_go_with_it_unless_it_was_inside_another() {
+    let world = World::new().await;
+    let a = world.editor("a").await;
+    let made = world
+        .push(
+            &a,
+            vec![
+                new_item("c1", "collection", None),
+                new_item("c2", "folder", None),
+                new_item("c3", "collection", None),
+                new_item("r1", "request", Some("c2")),
+            ],
+        )
+        .await;
+    attach(&world, "mat-theo", "c1").await;
+    attach(&world, "con-dung", "c2").await;
+    let place = |n: usize| revs(&made[n]).1;
+    // c2 vào trong c3, r1 của nó ra đứng thẳng dưới c3, rồi c1 và c2 bị xóa.
+    let moved = world
+        .push(
+            &a,
+            vec![
+                move_to("c2", "folder", place(1), Some("c3")),
+                move_to("r1", "request", place(3), Some("c3")),
+            ],
+        )
+        .await;
+    let deletes = vec![
+        delete("c1", "collection", revs(&made[0])),
+        delete("c2", "folder", revs(&moved[0])),
+    ];
+    for outcome in world.push(&a, deletes).await {
+        revs(&outcome);
+    }
+    world.clock.advance(Duration::from_secs(92 * 24 * 60 * 60));
+    clean(&world.store, KEEP).await.unwrap();
+    assert_eq!(count(&world, "SELECT count(*) FROM item").await, 2);
+    let left = count(
+        &world,
+        "SELECT count(*) FROM blob_use WHERE hash = 'con-dung' AND root = 'c3'",
+    );
+    assert_eq!(left.await, 1);
+    let gone = "SELECT count(*) FROM blob WHERE hash = 'mat-theo'";
+    assert_eq!(count(&world, gone).await, 0);
+}
+
+#[tokio::test]
+async fn half_written_files_are_swept_even_beside_something_that_is_not_ours() {
+    let world = World::new().await;
+    let blobs = world.dir.path().join("blobs");
+    std::fs::write(blobs.join(".DS_Store"), "x").unwrap();
+    std::fs::create_dir_all(blobs.join("ab")).unwrap();
+    let old = std::time::SystemTime::now() - Duration::from_secs(2 * 24 * 60 * 60);
+    let names = [blobs.join("ab/abcd"), blobs.join("tmp/do-dang")];
+    for name in &names {
+        let file = std::fs::File::create(name).unwrap();
+        file.set_modified(old).unwrap();
+    }
+    let fresh = blobs.join("tmp/dang-ghi");
+    std::fs::write(&fresh, "x").unwrap();
+    clean(&world.store, KEEP).await.unwrap();
+    assert!(names.iter().all(|name| !name.exists()));
+    assert!(fresh.exists());
+}

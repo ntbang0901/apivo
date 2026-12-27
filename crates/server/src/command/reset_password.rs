@@ -18,13 +18,13 @@ pub async fn reset_password(
     name: &str,
     new: Option<String>,
 ) -> Result<String, Trouble> {
-    if !super::is_set_up(data) {
+    if !super::is_set_up(data)? {
         return Err(Trouble::conflict("thư mục dữ liệu chưa được chuẩn bị"));
     }
     let wanted = account::normal_login(name);
     let phc = match new {
         Some(new) => {
-            password::check_policy(&new, &wanted)?;
+            password::check_policy("password", &new, &wanted)?;
             Some(password::hash(new).await?)
         }
         None => None,
@@ -49,8 +49,9 @@ pub async fn reset_password(
             let code = login::issue_reset(&tx, now, &account)?;
             format!(
                 "Link dùng một lần, trong một giờ:\n{}/reset?code={code}\n\n\
-                 Hoặc đặt thẳng: s1post-server reset-password {wanted} --password-stdin",
-                Config::load(data)?.address()
+                 Hoặc đặt thẳng: {}",
+                Config::load(data)?.address(),
+                super::typed(data, &format!("reset-password {wanted} --password-stdin"))
             )
         }
     };

@@ -7,7 +7,7 @@ use s1post_store::{DatasetDoc, Doc, Kind, StoreError};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{ApiError, ctx::Ctx, route::Route};
+use crate::{ApiError, ctx::Ctx, domain::scan::refuse_new_secrets, route::Route};
 
 pub(super) fn routes() -> Vec<Route> {
     vec![
@@ -61,6 +61,17 @@ struct DatasetTextSaved {
 }
 
 async fn save_text(ctx: Ctx, params: SaveDatasetText) -> Result<DatasetTextSaved, ApiError> {
+    let id = params.id.clone();
+    let (path, old) = ctx
+        .files(move |files| {
+            let path = &files.get(&id)?.path;
+            let old = fs::read_to_string(path).unwrap_or_default();
+            let inside = path.strip_prefix(files.root()).unwrap_or(path);
+            let parts: Vec<_> = inside.iter().map(|part| part.to_string_lossy()).collect();
+            Ok((parts.join("/"), old))
+        })
+        .await?;
+    refuse_new_secrets(&ctx, Kind::Dataset, &path, &old, &params.text).await?;
     ctx.files(move |files| {
         let revision = files.save_dataset_text(&params.id, &params.text, &params.revision)?;
         Ok(DatasetTextSaved { revision })

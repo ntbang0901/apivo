@@ -15,6 +15,18 @@ fn waiting(who: &Person, tag: &Value, wait: u64) -> JoinHandle<(u16, Value)> {
     tokio::spawn(async move { who.get(&path).await })
 }
 
+/// Chờ tới khi server đang giữ đủ `count` câu hỏi, chứ không đoán bằng thời gian.
+async fn held(server: &TestServer, count: usize) {
+    let all = async {
+        while server.app().changes.waiting() < count {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    };
+    timeout(Duration::from_secs(30), all)
+        .await
+        .expect("server không nhận đủ câu hỏi");
+}
+
 async fn now(who: &Person) -> Value {
     let (status, body) = who.get("/changes").await;
     assert_eq!(status, 200, "{body}");
@@ -36,7 +48,7 @@ async fn a_change_wakes_only_those_who_can_see_it() {
     assert_eq!(quiet["tag"], first["tag"]);
 
     let asking = waiting(&linh, &first["tag"], 20);
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    held(&server, 1).await;
     let other = json!({ "id": "p2", "epoch": crate::support::epoch(&server, &an).await,
                         "ops": [request_op("c9", None, "ở chỗ khác")] });
     assert_eq!(an.call("POST", "/workspaces/w-2/push", other).await.0, 200);
@@ -63,7 +75,7 @@ async fn a_revoked_key_stops_waiting_at_once_and_so_does_everyone_on_shutdown() 
     let linh = server.person("linh", Some("viewer")).await;
     let tag = now(&linh).await["tag"].clone();
     let asking = waiting(&linh, &tag, 25);
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    held(&server, 1).await;
     let (_, sessions) = linh.get("/sessions").await;
     let id = sessions[0]["id"].as_str().unwrap();
     let (status, _) = linh
@@ -81,7 +93,7 @@ async fn a_revoked_key_stops_waiting_at_once_and_so_does_everyone_on_shutdown() 
     let an = server.owner.clone();
     let tag = now(&an).await["tag"].clone();
     let asking = waiting(&an, &tag, 25);
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    held(&server, 1).await;
     let started = Instant::now();
     server.stop().await;
     let (status, body) = asking.await.unwrap();
@@ -100,7 +112,7 @@ async fn two_hundred_machines_wait_and_all_hear_of_one_change() {
         asking.extend((0..50).map(|_| waiting(&an, &tag, 25)));
         tokio::time::sleep(Duration::from_millis(300)).await;
     }
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    held(&server, 200).await;
     assert!(asking.iter().all(|one| !one.is_finished()));
     let started = Instant::now();
     push(&server, &an, vec![request_op("c1", None, "tin mới")]).await;

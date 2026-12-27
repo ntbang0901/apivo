@@ -7,7 +7,7 @@
 }
 
 .word {
-  color: var(--syntax-keyword);
+  color: var(--syntax-atom);
 }
 
 .key {
