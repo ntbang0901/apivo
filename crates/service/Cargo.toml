@@ -17,6 +17,7 @@ portable-pty.workspace = true
 s1post-auth.workspace = true
 s1post-cookies.workspace = true
 s1post-core.workspace = true
+s1post-dataset.workspace = true
 s1post-dynamic.workspace = true
 s1post-git.workspace = true
 s1post-exchange.workspace = true

@@ -7,7 +7,7 @@ default-members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.93"
+rust-version = "1.96"
 publish = false
 
 [workspace.dependencies]
@@ -16,6 +16,7 @@ s1post-bridge = { path = "crates/bridge" }
 s1post-cli = { path = "crates/cli" }
 s1post-cookies = { path = "crates/cookies" }
 s1post-core = { path = "crates/core" }
+s1post-dataset = { path = "crates/dataset" }
 s1post-dynamic = { path = "crates/dynamic" }
 s1post-exchange = { path = "crates/exchange" }
 s1post-git = { path = "crates/git" }
@@ -42,6 +43,7 @@ async-trait = "0.1"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
 base64 = "0.22"
 bytes = "1"
+calamine = "0.41"
 clap = { version = "4", features = ["derive", "wrap_help"] }
 encoding_rs = "0.8"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
@@ -61,7 +63,7 @@ percent-encoding = "2"
 portable-pty = "0.9"
 quick-xml = "0.42"
 rquickjs = "0.15"
-rusqlite = { version = "0.44", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled", "column_metadata", "functions", "hooks"] }
 rustix = { version = "1.1", default-features = false, features = ["fs", "std"] }
 schemars = "1.2.3"
 serde = { version = "1", features = ["derive"] }
@@ -69,6 +71,7 @@ serde-saphyr = "3.1"
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 sha2 = "0.11.3"
 similar = "3.3"
+sqlformat = "0.5.1"
 tempfile = "3"
 thiserror = "2"
 tokio-openssl = "0.6.5"
@@ -99,6 +102,10 @@ strip = "none"
 
 # QuickJS build không tối ưu chạy chậm hơn nhiều lần, làm test script mất thời gian vô ích.
 [profile.dev.package.rquickjs-sys]
+opt-level = 3
+
+# Nạp file vài trăm nghìn dòng không tối ưu mất hàng chục giây.
+[profile.dev.package.s1post-dataset]
 opt-level = 3
 
 # Đọc response vài chục MB không tối ưu mất nhiều giây, làm test giao diện chờ và số đo vô nghĩa.

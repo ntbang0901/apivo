@@ -1,0 +1,27 @@
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.presets button[aria-pressed='true'] {
+  background: var(--surface-3);
+}
+
+.columns {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(160px, 3fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}

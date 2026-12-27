@@ -2,9 +2,11 @@ import clsx from 'clsx';
 import { useRef } from 'react';
 import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
+import { openItem } from '@/state/tabs';
 import { TRIAL } from '@/state/trials';
 import { findVariable, originOf, whereOf } from '@/state/variables';
 import { useVaultItems, VAULT, vaultItemOf, vaultTrouble } from '@/state/vault';
+import { Button } from '@/ui/Button';
 import { Floating } from '@/ui/Floating';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type Expression, plainName, readExpression } from './expression';
@@ -39,7 +41,9 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
   const own = nameToEdit(name, variables);
   const variable = own === null ? undefined : findVariable(variables, own);
   /** Khai báo ở một nơi trong workspace, chứ không phải giá trị thử hay một mục trong két. */
-  const declared = variable && ![TRIAL, VAULT].includes(variable.scope) ? variable : undefined;
+  const inDataset = variable?.origin === 'dataset' ? variable : undefined;
+  const declared =
+    variable && !inDataset && ![TRIAL, VAULT].includes(variable.scope) ? variable : undefined;
   const items = useVaultItems();
   /** Biến của môi trường cũng có thể lấy giá trị từ két. */
   const inVault = own === null ? null : (vaultItemOf(own) ?? variable?.fromVault ?? null);
@@ -108,7 +112,23 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
             onDone={close}
           />
         )}
+        {inDataset && (
+          <>
+            <p className={clsx(styles.about, 'mono', 'selectable')}>{shownValue(inDataset)}</p>
+            <p className={styles.about}>{t('Tên này được thay bằng ID ở trên.')}</p>
+            <Button
+              size="sm"
+              onClick={() => {
+                close();
+                openItem(inDataset.scope);
+              }}
+            >
+              {t('Mở dataset')}
+            </Button>
+          </>
+        )}
         {own !== null &&
+          !inDataset &&
           inVault === null &&
           (declared ? (
             <ValueForm

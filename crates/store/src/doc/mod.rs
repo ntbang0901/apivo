@@ -1,6 +1,7 @@
 //! Hình dạng của từng phần tử, dùng chung cho file YAML và cho giao diện.
 
 mod check;
+mod dataset;
 mod environment;
 mod example;
 mod group;
@@ -19,13 +20,18 @@ use crate::compact;
 
 pub use check::CheckDoc;
 pub(crate) use check::same_check;
+pub use dataset::{
+    ColumnKind, CsvOptions, DatasetDoc, JsonOptions, ReadOptions, SourceDoc, SourceKind, ViewDoc,
+};
 pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
 pub use link::{LinkDoc, LinkPart};
 pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario};
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
-pub use run::{RunBodies, RunConfig, RunCookies, RunMock, RunStop, picked_by_tags};
+pub use run::{
+    RunBeyond, RunBodies, RunConfig, RunCookies, RunMock, RunRows, RunStop, picked_by_tags,
+};
 pub use s1post_inspect::payload::PayloadKind;
 pub use settings::{HttpChoice, SendSettings};
 pub use socket::{SavedMessage, SocketConnection, SocketMessage, WebSocketDoc};
@@ -38,6 +44,7 @@ pub enum Doc {
     Folder(FolderDoc),
     Request(Box<RequestDoc>),
     Environment(EnvironmentDoc),
+    Dataset(Box<DatasetDoc>),
     #[serde(rename = "websocket")]
     WebSocket(Box<WebSocketDoc>),
     Mock(Box<MockDoc>),
@@ -50,6 +57,7 @@ pub enum Kind {
     Folder,
     Request,
     Environment,
+    Dataset,
     #[serde(rename = "websocket")]
     WebSocket,
     Mock,
@@ -61,7 +69,9 @@ impl Kind {
         match self {
             Self::Request => true,
             Self::WebSocket => true,
-            Self::Collection | Self::Folder | Self::Environment | Self::Mock => false,
+            Self::Collection | Self::Folder | Self::Environment | Self::Dataset | Self::Mock => {
+                false
+            }
         }
     }
 
@@ -74,7 +84,7 @@ impl Kind {
     pub fn has_directory(self) -> bool {
         match self {
             Self::Collection | Self::Folder | Self::Mock => true,
-            Self::Request | Self::Environment | Self::WebSocket => false,
+            Self::Request | Self::Environment | Self::Dataset | Self::WebSocket => false,
         }
     }
 
@@ -85,6 +95,7 @@ impl Kind {
             Self::Folder => "folder",
             Self::Request => "request",
             Self::Environment => "environment",
+            Self::Dataset => "dataset",
             Self::WebSocket => "WebSocket",
             Self::Mock => "mock",
         }
@@ -124,12 +135,13 @@ impl Doc {
             Self::Folder(_) => Kind::Folder,
             Self::Request(_) => Kind::Request,
             Self::Environment(_) => Kind::Environment,
+            Self::Dataset(_) => Kind::Dataset,
             Self::WebSocket(_) => Kind::WebSocket,
             Self::Mock(_) => Kind::Mock,
         }
     }
 
-    /// `None` với thứ không có địa chỉ: collection, folder, environment và mock.
+    /// `None` với thứ không có địa chỉ: collection, folder, environment, dataset và mock.
     pub fn common(&self) -> Option<Common<'_>> {
         macro_rules! common {
             ($doc:ident) => {
@@ -148,7 +160,11 @@ impl Doc {
         match self {
             Self::Request(doc) => Some(common!(doc)),
             Self::WebSocket(doc) => Some(common!(doc)),
-            Self::Collection(_) | Self::Folder(_) | Self::Environment(_) | Self::Mock(_) => None,
+            Self::Collection(_)
+            | Self::Folder(_)
+            | Self::Environment(_)
+            | Self::Dataset(_)
+            | Self::Mock(_) => None,
         }
     }
 
@@ -170,7 +186,11 @@ impl Doc {
         match self {
             Self::Request(doc) => Some(common!(doc)),
             Self::WebSocket(doc) => Some(common!(doc)),
-            Self::Collection(_) | Self::Folder(_) | Self::Environment(_) | Self::Mock(_) => None,
+            Self::Collection(_)
+            | Self::Folder(_)
+            | Self::Environment(_)
+            | Self::Dataset(_)
+            | Self::Mock(_) => None,
         }
     }
 
@@ -205,13 +225,13 @@ impl Doc {
         })
     }
 
-    /// Nhãn của phần tử. Environment và mock không có nhãn.
+    /// Nhãn của phần tử. Environment, dataset và mock không có nhãn.
     pub fn tags(&self) -> &[String] {
         match self {
             Self::Collection(doc) => &doc.tags,
             Self::Folder(doc) => &doc.tags,
             Self::Request(doc) => &doc.tags,
-            Self::Environment(_) | Self::Mock(_) => &[],
+            Self::Environment(_) | Self::Dataset(_) | Self::Mock(_) => &[],
             Self::WebSocket(doc) => &doc.tags,
         }
     }
@@ -222,6 +242,7 @@ impl Doc {
             Self::Folder(doc) => &doc.name,
             Self::Request(doc) => &doc.name,
             Self::Environment(doc) => &doc.name,
+            Self::Dataset(doc) => &doc.name,
             Self::WebSocket(doc) => &doc.name,
             Self::Mock(doc) => &doc.name,
         }
@@ -233,6 +254,7 @@ impl Doc {
             Self::Folder(doc) => &mut doc.name,
             Self::Request(doc) => &mut doc.name,
             Self::Environment(doc) => &mut doc.name,
+            Self::Dataset(doc) => &mut doc.name,
             Self::WebSocket(doc) => &mut doc.name,
             Self::Mock(doc) => &mut doc.name,
         } = name.into();
@@ -246,6 +268,7 @@ impl Doc {
             Self::Environment(doc) => &doc.extra,
             Self::WebSocket(doc) => &doc.extra,
             Self::Mock(doc) => &doc.extra,
+            Self::Dataset(doc) => &doc.extra,
         }
     }
 
@@ -255,6 +278,7 @@ impl Doc {
             Self::Folder(doc) => &mut doc.extra,
             Self::Request(doc) => &mut doc.extra,
             Self::Environment(doc) => &mut doc.extra,
+            Self::Dataset(doc) => &mut doc.extra,
             Self::WebSocket(doc) => &mut doc.extra,
             Self::Mock(doc) => &mut doc.extra,
         }

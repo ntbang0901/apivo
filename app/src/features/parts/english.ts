@@ -218,6 +218,9 @@ export const english: Dictionary = {
     'Runs once there is a response. Write your tests here.',
   'Lúc chạy script': 'When to run',
   'Chèn mẫu': 'Insert snippet',
+  'Hỏi một dataset bằng SQL': 'Query a dataset with SQL',
+  'Lấy dòng từ dataset': 'Get rows from a dataset',
+  'Response khớp dữ liệu trong dataset': 'Response matches the data in a dataset',
   'Nhận từ cấp trên': 'Inherited',
   'Muốn đổi cho riêng chỗ này, ghi một header trùng tên ở bảng trên.':
     'To change one only here, add a header with the same name to the table above.',

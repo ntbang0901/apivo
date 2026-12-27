@@ -1,4 +1,4 @@
-# Tauri cần Rust 1.94 trở lên. Ghim phiên bản để máy nào build cũng ra cùng một kết quả.
+# Ghim phiên bản để máy nào build cũng ra cùng một kết quả. Đổi ở đây thì đổi cả rust-version trong Cargo.toml.
 [toolchain]
 channel = "1.96"
 components = ["clippy", "rustfmt"]

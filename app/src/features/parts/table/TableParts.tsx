@@ -3,8 +3,8 @@ import clsx from 'clsx';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { TableCell, TableRow } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
-import styles from './TableView.module.css';
 import type { Sort } from './useTable';
+import styles from './VirtualTable.module.css';
 
 interface HeadProps {
   columns: string[];

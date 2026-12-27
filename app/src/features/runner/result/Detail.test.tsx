@@ -20,7 +20,7 @@ it('đi nhanh sang dòng sau thì nút của dòng còn đang hiện vẫn chạ
   const engine = fakeEngine({
     'run.item': ({ seq }) =>
       seq === 0
-        ? { report: unanswered('một'), lines: [], bodySaved: false }
+        ? { report: unanswered('một'), lines: [], bodySaved: false, data: [] }
         : new Promise<RunItemView>(() => {}),
   });
   fillWorld([{ id: 'xem', doc: { kind: 'request', ...blankRequest({ url: 'https://a.test' }) } }]);

@@ -1,0 +1,101 @@
+id,ten,email,thanh_pho,dien_thoai,diem,hoat_dong,ngay_tao
+KH0001,Bùi Đức Nam,khach1@example.com,Đà Nẵng,0965781405,134,true,2026-10-07
+KH0002,Lê Thanh Hà,khach2@example.com,Hải Phòng,0932299808,803,false,2026-06-09
+KH0003,Đặng Hải Linh,khach3@example.com,Huế,0936694178,21,true,2026-11-28
+KH0004,Đỗ Quốc Mai,khach4@example.com,Huế,0938129870,215,true,2026-03-03
+KH0005,Hoàng Đức Phúc,khach5@example.com,Hải Phòng,0972073246,893,true,2026-05-12
+KH0006,Đặng Thanh Việt,khach6@example.com,Hà Nội,0993355785,519,true,2026-08-18
+KH0007,Phạm Quốc Khánh,khach7@example.com,Huế,0977871515,417,true,2026-05-18
+KH0008,Hồ Hải Dũng,khach8@example.com,Cần Thơ,0976026466,386,false,2026-12-12
+KH0009,Lê Thanh An,khach9@example.com,Hà Nội,0980089082,458,true,2026-12-02
+KH0010,Nguyễn Thị Quân,khach10@example.com,TP. Hồ Chí Minh,0921638744,283,true,2026-08-28
+KH0011,Đỗ Minh Quân,khach11@example.com,Huế,0928185175,520,true,2026-03-25
+KH0012,Trần Thanh Dũng,khach12@example.com,Huế,0978764689,542,false,2026-04-03
+KH0013,Vũ Minh Quân,khach13@example.com,Hà Nội,0951911260,601,true,2026-05-07
+KH0014,Phạm Thị Mai,khach14@example.com,Cần Thơ,0962923327,582,true,2026-11-10
+KH0015,Đặng Thị Việt,khach15@example.com,Cần Thơ,0915981745,458,false,2026-04-25
+KH0016,Bùi Ngọc An,khach16@example.com,Huế,0904025335,377,true,2026-07-26
+KH0017,Hồ Văn Mai,khach17@example.com,Hải Phòng,0996870584,669,false,2026-05-24
+KH0018,Vũ Thanh Yến,khach18@example.com,TP. Hồ Chí Minh,0900530108,783,true,2026-04-22
+KH0019,Trần Quốc Trang,khach19@example.com,Hải Phòng,0937040582,329,false,2026-02-05
+KH0020,Trần Ngọc Giang,khach20@example.com,Hải Phòng,0995539450,854,true,2026-05-06
+KH0021,Trần Thanh Giang,khach21@example.com,Đà Nẵng,0947021475,771,true,2026-11-02
+KH0022,Đặng Minh An,khach22@example.com,Hải Phòng,0963294226,769,true,2026-12-28
+KH0023,Phạm Thị Yến,khach23@example.com,Cần Thơ,0996716935,187,false,2026-05-04
+KH0024,Trần Hải Khánh,khach24@example.com,Huế,0999005413,259,false,2026-01-26
+KH0025,Đỗ Văn Linh,khach25@example.com,Cần Thơ,0933880079,687,true,2026-05-19
+KH0026,Phạm Văn Hà,khach26@example.com,Huế,0906437127,248,true,2026-06-04
+KH0027,Lê Hải Mai,khach27@example.com,Hà Nội,0981252833,422,true,2026-09-07
+KH0028,Đỗ Ngọc Yến,khach28@example.com,TP. Hồ Chí Minh,0900288257,233,true,2026-01-21
+KH0029,Đặng Minh Quân,khach29@example.com,Cần Thơ,0951632182,992,true,2026-04-20
+KH0030,Nguyễn Thanh Sơn,khach30@example.com,TP. Hồ Chí Minh,0908520113,970,true,2026-01-21
+KH0031,Đỗ Quốc Khánh,khach31@example.com,Cần Thơ,0974761595,107,true,2026-05-09
+KH0032,Bùi Thanh Uyên,khach32@example.com,TP. Hồ Chí Minh,0928210891,99,true,2026-08-11
+KH0033,Hồ Minh Nam,khach33@example.com,TP. Hồ Chí Minh,0949745875,969,true,2026-03-20
+KH0034,Nguyễn Hải Khánh,khach34@example.com,Huế,0918883863,824,true,2026-04-04
+KH0035,Lê Ngọc Khánh,khach35@example.com,Đà Nẵng,0985791482,219,true,2026-07-12
+KH0036,Nguyễn Ngọc Sơn,khach36@example.com,TP. Hồ Chí Minh,0987942834,908,true,2026-12-25
+KH0037,Hoàng Thanh Linh,khach37@example.com,TP. Hồ Chí Minh,0954121278,41,true,2026-04-10
+KH0038,Trần Hải An,khach38@example.com,Hà Nội,0938225047,698,false,2026-07-04
+KH0039,Hồ Thanh Bình,khach39@example.com,Cần Thơ,0907174522,954,true,2026-05-09
+KH0040,Trần Ngọc Mai,khach40@example.com,Huế,0902932771,164,false,2026-02-24
+KH0041,Phạm Minh Trang,khach41@example.com,Huế,0930692986,245,true,2026-02-19
+KH0042,Vũ Thanh Giang,khach42@example.com,Hải Phòng,0909058195,693,true,2026-09-07
+KH0043,Bùi Ngọc Trang,khach43@example.com,TP. Hồ Chí Minh,0943102153,989,true,2026-01-20
+KH0044,Hoàng Đức Hà,khach44@example.com,Huế,0961950383,80,false,2026-10-18
+KH0045,Hoàng Đức Uyên,khach45@example.com,Huế,0960413761,529,true,2026-05-03
+KH0046,Vũ Minh Giang,khach46@example.com,Hà Nội,0989595843,864,true,2026-06-08
+KH0047,Nguyễn Đức Chi,khach47@example.com,Hải Phòng,0936965907,331,false,2026-04-27
+KH0048,Bùi Văn Nam,khach48@example.com,TP. Hồ Chí Minh,0973580630,238,false,2026-08-24
+KH0049,Phạm Văn Linh,khach49@example.com,Hà Nội,0985039079,5,true,2026-01-14
+KH0050,Đỗ Hải Bình,khach50@example.com,TP. Hồ Chí Minh,0955571078,402,true,2026-04-05
+KH0051,Hoàng Thị Mai,khach51@example.com,Đà Nẵng,0915059431,760,false,2026-03-13
+KH0052,Đặng Quốc An,khach52@example.com,Hải Phòng,0901434414,149,true,2026-04-04
+KH0053,Phạm Văn Giang,khach53@example.com,Hải Phòng,0967754313,190,true,2026-03-03
+KH0054,Trần Văn Giang,khach54@example.com,TP. Hồ Chí Minh,0915845005,859,true,2026-03-10
+KH0055,Phạm Đức Giang,khach55@example.com,Đà Nẵng,0957007645,633,false,2026-03-16
+KH0056,Hồ Thị Giang,khach56@example.com,TP. Hồ Chí Minh,0947715373,43,true,2026-11-26
+KH0057,Hoàng Đức Uyên,khach57@example.com,Cần Thơ,0930267289,270,true,2026-03-24
+KH0058,Bùi Thanh Phúc,khach58@example.com,Cần Thơ,0943054767,840,true,2026-08-02
+KH0059,Đỗ Thị Dũng,khach59@example.com,Hải Phòng,0911712186,347,true,2026-02-10
+KH0060,Nguyễn Văn Hà,khach60@example.com,Cần Thơ,0958025439,382,false,2026-07-15
+KH0061,Nguyễn Hải Hà,khach61@example.com,Cần Thơ,0907136378,298,false,2026-06-12
+KH0062,Trần Thanh Yến,khach62@example.com,Huế,0957840333,612,true,2026-04-23
+KH0063,Hồ Ngọc Giang,khach63@example.com,Hà Nội,0998430337,720,true,2026-06-24
+KH0064,Trần Hải Mai,khach64@example.com,Cần Thơ,0904169489,436,true,2026-09-16
+KH0065,Lê Minh Trang,khach65@example.com,Cần Thơ,0976971100,980,true,2026-09-11
+KH0066,Đỗ Thanh Sơn,khach66@example.com,Hà Nội,0910389025,581,true,2026-05-13
+KH0067,Hồ Hải Chi,khach67@example.com,Huế,0964375685,528,true,2026-08-18
+KH0068,Trần Văn Việt,khach68@example.com,Hải Phòng,0958843575,402,false,2026-11-09
+KH0069,Nguyễn Ngọc Mai,khach69@example.com,Hà Nội,0907507386,378,true,2026-05-15
+KH0070,Hồ Hải Uyên,khach70@example.com,Cần Thơ,0975369730,280,true,2026-11-10
+KH0071,Hồ Văn Yến,khach71@example.com,Huế,0901221871,585,false,2026-01-22
+KH0072,Đỗ Ngọc Mai,khach72@example.com,Hà Nội,0983786817,840,true,2026-05-05
+KH0073,Hoàng Thanh Bình,khach73@example.com,Huế,0979013855,456,true,2026-04-10
+KH0074,Trần Thị Khánh,khach74@example.com,Đà Nẵng,0951524140,550,true,2026-05-12
+KH0075,Hoàng Minh Bình,khach75@example.com,Hải Phòng,0932373475,811,false,2026-04-01
+KH0076,Đỗ Đức Bình,khach76@example.com,Huế,0925499078,66,false,2026-01-26
+KH0077,Hoàng Thanh Khánh,khach77@example.com,TP. Hồ Chí Minh,0969367534,408,true,2026-06-09
+KH0078,Bùi Hải Phúc,khach78@example.com,Cần Thơ,0905802949,157,true,2026-02-08
+KH0079,Nguyễn Thị Quân,khach79@example.com,Đà Nẵng,0943498751,34,true,2026-11-12
+KH0080,Phạm Ngọc Yến,khach80@example.com,Hải Phòng,0992949408,175,false,2026-10-26
+KH0081,Trần Minh Bình,khach81@example.com,Hải Phòng,0937504841,592,false,2026-08-11
+KH0082,Hồ Văn Uyên,khach82@example.com,Hà Nội,0907057988,167,false,2026-04-26
+KH0083,Hoàng Quốc Trang,khach83@example.com,Đà Nẵng,0904210617,300,true,2026-11-01
+KH0084,Nguyễn Thị Chi,khach84@example.com,Cần Thơ,0944530035,28,false,2026-08-02
+KH0085,Hoàng Hải Khánh,khach85@example.com,Huế,0905505642,958,true,2026-12-11
+KH0086,Lê Minh Phúc,khach86@example.com,Huế,0940361216,87,true,2026-08-19
+KH0087,Lê Quốc Bình,khach87@example.com,Hải Phòng,0934471686,583,true,2026-10-24
+KH0088,Hoàng Văn Dũng,khach88@example.com,Huế,0984363328,645,true,2026-06-20
+KH0089,Đặng Minh Chi,khach89@example.com,Hà Nội,0908823709,46,true,2026-10-24
+KH0090,Lê Thanh Trang,khach90@example.com,Đà Nẵng,0953340085,751,true,2026-12-23
+KH0091,Đỗ Thị Bình,khach91@example.com,Hà Nội,0915993490,162,false,2026-12-06
+KH0092,Đặng Minh Uyên,khach92@example.com,Cần Thơ,0922249393,383,true,2026-03-18
+KH0093,Phạm Minh Uyên,khach93@example.com,Hà Nội,0975680363,472,true,2026-10-18
+KH0094,Phạm Thị Giang,khach94@example.com,TP. Hồ Chí Minh,0951388231,962,false,2026-01-07
+KH0095,Bùi Ngọc Yến,khach95@example.com,Hà Nội,0961404516,711,true,2026-07-11
+KH0096,Hồ Đức Việt,khach96@example.com,TP. Hồ Chí Minh,0903499430,532,true,2026-06-08
+KH0097,Trần Hải Khánh,khach97@example.com,Hà Nội,0938238386,846,true,2026-12-03
+KH0098,Hoàng Ngọc Trang,khach98@example.com,Đà Nẵng,0920258792,525,false,2026-08-13
+KH0099,Bùi Minh Giang,khach99@example.com,TP. Hồ Chí Minh,0980124151,232,false,2026-05-06
+KH0100,Trần Văn Linh,khach100@example.com,Hà Nội,0923104037,703,true,2026-06-06

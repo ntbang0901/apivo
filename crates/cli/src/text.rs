@@ -97,6 +97,32 @@ pub fn clean(text: &str) -> Cow<'_, str> {
     )
 }
 
+/// Bảng chữ, cột cuối không đệm khoảng trắng.
+pub fn table(rows: &[Vec<String>]) -> String {
+    let mut widths = vec![];
+    for row in rows {
+        widen(&mut widths, row);
+    }
+    rows.iter().map(|row| line(&widths, row)).collect()
+}
+
+pub fn widen(widths: &mut Vec<usize>, row: &[String]) {
+    widths.resize(widths.len().max(row.len()), 0);
+    for (width, cell) in widths.iter_mut().zip(row) {
+        *width = (*width).max(cell.chars().count());
+    }
+}
+
+pub fn line(widths: &[usize], row: &[String]) -> String {
+    let mut said = String::new();
+    for (width, cell) in widths.iter().zip(row) {
+        said += &format!("{cell:width$}  ");
+    }
+    said.truncate(said.trim_end().len());
+    said.push('\n');
+    said
+}
+
 pub fn size(bytes: u64) -> String {
     if bytes < 1000 {
         return format!("{bytes} B");

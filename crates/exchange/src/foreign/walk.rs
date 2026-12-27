@@ -28,7 +28,7 @@ pub(crate) fn each_script(doc: &mut Doc, change: &mut dyn FnMut(&mut String)) {
         Doc::Collection(doc) => &mut doc.scripts,
         Doc::Folder(doc) => &mut doc.scripts,
         Doc::Request(doc) => &mut doc.scripts,
-        Doc::Environment(_) | Doc::WebSocket(_) | Doc::Mock(_) => return,
+        Doc::Environment(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => return,
     };
     change(&mut scripts.before_request);
     change(&mut scripts.after_response);
@@ -80,7 +80,7 @@ pub(crate) fn each_text(doc: &mut Doc, change: &mut dyn FnMut(&mut String)) {
                 }
             }
         }
-        Doc::Mock(_) => {}
+        Doc::Dataset(_) | Doc::Mock(_) => {}
     }
 }
 
