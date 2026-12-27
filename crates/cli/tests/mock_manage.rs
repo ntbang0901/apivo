@@ -221,6 +221,24 @@ fn generate_reads_specs_tables_postman_files_and_writes_outside_the_workspace() 
     );
     let refused = s1post(&place, &args).exits(1);
     assert!(refused.err.contains("--force"), "{refused:?}");
+    fs::write(home.join("het-hang.js"), "// viết tay").unwrap();
+    let forced = [&args[..], &["--force"]].concat();
+    s1post(&place, &forced).exits(0);
+    assert!(
+        home.join("het-hang.js").is_file(),
+        "file viết thêm phải còn"
+    );
+    // Trùng tên với một thư mục không phải mock thì không được đụng vào.
+    let own = out.path().join("src/quan-trong.txt");
+    fs::create_dir_all(own.parent().unwrap()).unwrap();
+    fs::write(&own, "của người dùng").unwrap();
+    let named = [&forced[..], &["--name", "src"]].concat();
+    let refused = s1post(&place, &named).exits(2);
+    assert!(
+        refused.err.contains("không phải thư mục của một mock"),
+        "{refused:?}"
+    );
+    assert_eq!(fs::read_to_string(&own).unwrap(), "của người dùng");
     // Thư mục nằm ngoài workspace vẫn chạy được ngay.
     let served = Served::start(&place, home.to_str().unwrap());
     assert!(call(served.port, "GET /ping", "").contains("pong"));
