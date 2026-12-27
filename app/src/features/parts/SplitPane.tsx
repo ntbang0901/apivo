@@ -73,7 +73,7 @@ function Halves({ across, ...halves }: Props) {
   const own = useId();
   const [first, second] = [`${own}request`, `${own}response`];
   const key = across ? 'size request share across' : 'size request share';
-  const [share] = useState(() => recall(key, 50, 'app'));
+  const [share] = useState(() => recall<number | null>(key, null, 'app'));
   const request = useRef<PanelImperativeHandle>(null);
   const response = useRef<PanelImperativeHandle>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -90,7 +90,8 @@ function Halves({ across, ...halves }: Props) {
     <Group
       elementRef={group}
       orientation={across ? 'horizontal' : 'vertical'}
-      defaultLayout={{ [first]: share, [second]: 100 - share }}
+      // Chưa kéo bao giờ thì xếp chồng theo cỡ gốc của response, cạnh nhau thì chia đôi.
+      {...(share === null ? {} : { defaultLayout: { [first]: share, [second]: 100 - share } })}
       onLayoutChanged={(layout, { requestedLayout }) =>
         // Cửa sổ thấp ép hai nửa lệch đi, nhưng cỡ người dùng muốn vẫn là cỡ cũ.
         remember(key, (requestedLayout ?? layout)[first], 'app')
@@ -117,6 +118,7 @@ function Halves({ across, ...halves }: Props) {
         panelRef={response}
         minSize={across ? 260 : RESPONSE.min}
         {...(across ? {} : { maxSize: mostResponse })}
+        {...(across || share !== null ? {} : { defaultSize: RESPONSE.usual })}
       >
         {halves.response}
       </Panel>
