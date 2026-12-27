@@ -34,7 +34,7 @@ const DONE: Record<AnswerWith, () => string> = {
 };
 
 const theirSide = ({ by, at }: QuestionView) =>
-  `${by ? t('Bản của {name}', { name: by }) : t('Bản kia')} · ${formatAgo(at)}`;
+  [by ? t('Bản của {name}', { name: by }) : t('Bản kia'), formatAgo(at)].join(' · ');
 
 /** Đọc lại mỗi khi số chỗ cần chọn đổi, ví dụ máy khác vừa chọn xong. */
 function useQuestions(reveal: boolean) {
