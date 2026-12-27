@@ -1,9 +1,14 @@
 //! Hai app cùng làm một workspace qua server thật.
 
-use std::{fs, time::Duration};
+use std::{
+    fs,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use s1post_server::testing::{Person, TestServer, WORKSPACE};
 use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::support::{
     Bench,
@@ -344,6 +349,81 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
             .contains("binh-khoa-thu")
     );
     assert!(shown[0]["other"].as_str().unwrap().contains("an-khoa-thu"));
+}
+
+/// Một proxy `CONNECT` như của công ty, nhớ lại những nơi đã được nhờ nối tới.
+async fn company_proxy() -> (u16, Arc<Mutex<Vec<String>>>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let asked = Arc::new(Mutex::new(vec![]));
+    let seen = asked.clone();
+    tokio::spawn(async move {
+        while let Ok((mut app, _)) = listener.accept().await {
+            let seen = seen.clone();
+            tokio::spawn(async move {
+                let mut head = vec![];
+                while !head.ends_with(b"\r\n\r\n") {
+                    head.push(app.read_u8().await.ok()?);
+                }
+                let line = String::from_utf8_lossy(&head);
+                let target = line.strip_prefix("CONNECT ")?.split(' ').next()?.to_owned();
+                seen.lock().unwrap().push(target.clone());
+                let mut server = tokio::net::TcpStream::connect(target).await.ok()?;
+                app.write_all(b"HTTP/1.1 200 OK\r\n\r\n").await.ok()?;
+                tokio::io::copy_bidirectional(&mut app, &mut server)
+                    .await
+                    .ok()
+            });
+        }
+    });
+    (port, asked)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_server_is_reached_through_the_proxy_set_in_the_app() {
+    let server = TestServer::start().await;
+    let (port, asked) = company_proxy().await;
+    let an = Bench::new().await;
+    let mut settings = an.call("settings.get", json!({})).await;
+    settings["proxy"] =
+        json!({ "mode": "custom", "kind": "http", "host": "127.0.0.1", "port": port });
+    an.call("settings.set", json!({ "settings": settings }))
+        .await;
+    let id = sign_in(&an, &server, &server.owner).await;
+    shop(&an).await;
+    let state = an.call("sync.connect", json!({ "server": id })).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    let asked = asked.lock().unwrap();
+    assert!(
+        !asked.is_empty() && asked.iter().all(|to| *to == server.address.to_string()),
+        "{asked:?}"
+    );
+}
+
+/// Mạng cắt kết nối giữ lâu: hỏi từng lượt ngắn mà vẫn nhận được, không cần bấm gì.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "chờ hết một vòng hỏi 30 giây"]
+async fn asking_now_and_then_still_brings_changes_in() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    let mut settings = binh.call("settings.get", json!({})).await;
+    settings["syncListen"] = json!("poll");
+    binh.call("settings.set", json!({ "settings": settings }))
+        .await;
+    // Tác vụ nghe tin mở từ trước còn giữ một lượt chờ dài, lượt sau mới theo cài đặt mới.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let one = find(&an, "Một").await;
+    set(&an, &one, json!({ "url": "https://a.test/hoi-dinh-ky" })).await;
+    sync(&an).await;
+    let arrived = async {
+        while item(&binh, &one).await["doc"]["url"] != "https://a.test/hoi-dinh-ky" {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(70), arrived)
+        .await
+        .expect("vòng hỏi phải mang thay đổi về");
 }
 
 /// Đĩa đầy hay file không ghi được thì phải nói ra, không để thanh trạng thái như mọi thứ vẫn ổn.
