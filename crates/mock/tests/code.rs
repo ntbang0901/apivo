@@ -495,6 +495,43 @@ async fn a_saved_example_is_sent_and_a_wrong_name_fails() {
     live.stop().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_status_or_header_http_cannot_send_is_an_error_not_a_quiet_200() {
+    let code = r"module.exports = (req, res) => {
+      const by = {
+        '/so': () => { res.statusCode = 99; res.end('x'); },
+        '/chu': () => { res.statusCode = 'abc'; res.end('x'); },
+        '/lon': () => ({ status: 1000, body: 'x' }),
+        '/ten': () => { res.setHeader('X Tên', '1'); res.end('x'); },
+        '/dong': () => { res.setHeader('X-A', 'a\r\nSet-Cookie: b=1'); res.end('x'); },
+        '/trong': () => { res.setHeader('X-A', undefined); res.end('x'); },
+        '/duoc': () => { res.setHeader('X-A', 'Trà đá'); return { status: '201', body: 'x' }; },
+      };
+      return by[req.url]();
+    };";
+    let (live, _) = start(coded(vec![], code).plan(), PortChoice::Any).await;
+    for (path, wanted) in [
+        ("/so", "res.statusCode là 99"),
+        ("/chu", "res.statusCode là abc"),
+        ("/lon", "res.statusCode là 1000"),
+        ("/ten", "X Tên"),
+        ("/dong", "X-A"),
+        ("/trong", "X-A"),
+    ] {
+        let answer = send(live.port(), &format!("GET {path}"), &[], "").await;
+        assert_eq!(status(&answer), "500", "{path}: {answer}");
+        assert!(body(&answer).contains(wanted), "{path}: {answer}");
+        // Giá trị trả về được kiểm sau khi hàm đã xong nên không có dòng nào để chỉ.
+        let has_place = body(&answer).contains("default.js:");
+        assert_eq!(has_place, path != "/lon", "{path}: {answer}");
+        assert!(!answer.to_lowercase().contains("set-cookie"), "{answer}");
+    }
+    let fine = send(live.port(), "GET /duoc", &[], "").await;
+    assert_eq!(status(&fine), "201", "{fine}");
+    assert!(fine.contains("Trà đá"), "{fine}");
+    live.stop().await;
+}
+
 /// Bộ nhớ đang dùng của tiến trình test, tính bằng MB.
 fn resident() -> u64 {
     let pid = std::process::id().to_string();

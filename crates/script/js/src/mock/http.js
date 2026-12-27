@@ -37,6 +37,24 @@ function explain(target, kind) {
   }
 }
 
+function statusOf(value) {
+  const status = Number(value);
+  if (Number.isInteger(status) && status >= 200 && status <= 999) return status;
+  throw new RangeError(`res.statusCode là ${String(value)}, phải là số nguyên từ 200 tới 999`);
+}
+
+function checkHeader(name, value) {
+  if (!/^[\w!#$%&'*+.^`|~-]+$/.test(name)) {
+    throw new TypeError(`tên header "${name}" không hợp lệ: chỉ được gồm chữ không dấu, số, - và _`);
+  }
+  for (const one of [value].flat()) {
+    if (one === undefined) throw new TypeError(`header ${name} chưa có giá trị`);
+    if (/[\0-\x08\x0a-\x1f\x7f]/.test(String(one))) {
+      throw new TypeError(`giá trị của header ${name} không được có dấu xuống dòng hay ký tự điều khiển`);
+    }
+  }
+}
+
 const asBuffer = (bytes) => globalThis.Buffer?.from(bytes.buffer, bytes.byteOffset, bytes.byteLength) ?? bytes;
 
 function headersOf(list) {
@@ -135,7 +153,7 @@ function createResponse({ modules, send }) {
       const view = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
       bytes = view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);
     }
-    const head = sent ? undefined : { status: Number(res.statusCode), headers: headerList() };
+    const head = sent ? undefined : { status: statusOf(res.statusCode), headers: headerList() };
     sent = true;
     ended = isEnd;
     const answer = send({ head, text, end: isEnd, ...extra }, bytes);
@@ -160,6 +178,7 @@ function createResponse({ modules, send }) {
     statusCode: 200,
     setHeader(name, value) {
       if (sent) throw new Error('header đã gửi đi rồi nên không đặt thêm được');
+      checkHeader(String(name), value);
       headers.set(String(name).toLowerCase(), [String(name), value]);
       return res;
     },
