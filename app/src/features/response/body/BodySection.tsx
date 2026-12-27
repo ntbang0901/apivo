@@ -79,7 +79,6 @@ function Shown({ id, report, response }: Props) {
   const indent = useSettings((settings) => indentOf(settings.editor));
   const jsonFirst = useSettings((settings) => settings.response.jsonFirst);
   const [detected, setDetected] = useState(response.language);
-  const [hasPreview, setHasPreview] = useState(false);
   const pane = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const goTo = useGoTo(view);
@@ -87,7 +86,7 @@ function Shown({ id, report, response }: Props) {
 
   const kind = look.kind ?? detected;
   const isMarkup = kind === 'html' || kind === 'xml';
-  const modes = modesFor(kind, hasPreview);
+  const modes = modesFor(kind, tools.hasPreview === true);
   // Lựa chọn cũ có thể thuộc về loại nội dung khác, còn bảng thì phải đọc xong body mới biết.
   const mode =
     look.mode && (modes.includes(look.mode) || isEncoded(look.mode)) ? look.mode : firstMode(kind);
@@ -128,6 +127,7 @@ function Shown({ id, report, response }: Props) {
   useEffect(() => {
     if (body) setDetected(body.info.detected);
   }, [body]);
+  const setHasPreview = useCallback((hasPreview: boolean) => changeTools(id, { hasPreview }), [id]);
   useTableCheck(body, setHasPreview);
 
   const table = body && withoutIndent(body.wanted.view);
@@ -175,7 +175,8 @@ function Shown({ id, report, response }: Props) {
         canFilter={canFilter}
         isFiltering={filter !== null}
         view={view}
-        views={views}
+        // Nút xem trước đứng trước các nút này. Hiện chúng sớm hơn thì chúng bị đẩy đi ngay dưới chuột.
+        views={tools.hasPreview === null && !problem && mode !== 'base64' ? [] : views}
       />
       {tools.filterOpen && canFilter && (
         <FilterBar
