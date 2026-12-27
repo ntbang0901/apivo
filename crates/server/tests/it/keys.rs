@@ -339,3 +339,29 @@ async fn using_a_key_never_pushes_its_end_back() {
     s1post_server::account::session::touch(server.app(), &id, &badge, ip).await;
     assert_eq!(ci.get("/me").await.0, 401);
 }
+
+#[tokio::test]
+async fn an_export_holds_every_line_and_not_just_one_page() {
+    let server = TestServer::start().await;
+    let team = server.team.clone();
+    server
+        .write(move |tx| {
+            for n in 0..250 {
+                tx.db.execute(
+                    "INSERT INTO audit (at, team, act, place, allowed, detail)
+                     VALUES (?1, ?2, 'thu', '', 1, 'null')",
+                    rusqlite::params![n, team],
+                )?;
+            }
+            Ok(())
+        })
+        .await;
+    let an = &server.owner;
+    let (_, page) = an.get("/audit?act=thu").await;
+    assert_eq!(page.as_array().unwrap().len(), 200);
+    let reply = an
+        .send("GET", "/api/v1/audit?act=thu&format=csv", vec![])
+        .await;
+    let csv = String::from_utf8(reply.body).unwrap();
+    assert_eq!(csv.lines().count(), 251);
+}

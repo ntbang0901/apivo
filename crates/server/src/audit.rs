@@ -277,8 +277,12 @@ pub fn endpoints() -> Vec<Endpoint> {
 }
 
 async fn read(call: Call, _: Pass<need::Audit>, request: Request) -> Result<Response, Trouble> {
-    let filter: Filter = params_of(&call, request).await?;
+    let mut filter: Filter = params_of(&call, request).await?;
     let format = filter.format.clone();
+    // Xuất file là để lấy hết, không phải xem một trang.
+    if format.as_deref() == Some("csv") {
+        filter.limit.get_or_insert(LARGEST_PAGE);
+    }
     let spot = call.spot.clone();
     let lines = call
         .read(move |db, access, who| {
