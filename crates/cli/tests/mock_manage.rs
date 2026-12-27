@@ -397,6 +397,52 @@ fn the_log_is_read_back_from_the_data_of_the_app() {
 }
 
 #[test]
+fn a_running_code_mock_prints_its_addresses_and_says_who_holds_the_busy_port() {
+    let place = workspace();
+    let args = ["mock", "generate", "Đơn hàng", "--mode", "stateful"];
+    s1post(&place, &args).exits(0);
+    let first = Served::start(&place, "Đơn hàng");
+    let port = first.port.to_string();
+    let args = ["mock", "run", "Đơn hàng", "-p", &port, "--no-history"];
+    let refused = s1post(&place, &args).exits(2);
+    assert!(refused.err.contains("đang bị dùng"), "{refused:?}");
+    drop(first);
+
+    let home = place.path("mocks/don-hang/mock.yaml");
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let busy = taken.local_addr().unwrap().port();
+    let yaml = fs::read_to_string(&home).unwrap();
+    let old = yaml.lines().find(|line| line.starts_with("port:")).unwrap();
+    fs::write(&home, yaml.replace(old, &format!("port: {busy}"))).unwrap();
+    let mut child = command(&place, &["mock", "run", "Đơn hàng", "--no-history"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    let opening = lines.next().unwrap().unwrap();
+    let port: u64 = opening.rsplit(':').next().unwrap().parse().unwrap();
+    let address = lines.next().unwrap().unwrap();
+    assert!(
+        address.contains("/orders/:id  (default.js:"),
+        "{opening} {address}"
+    );
+    assert!(call(port, "GET /khong-co", "").contains("404"));
+    s1post(&place, &["mock", "stop", "Đơn hàng"]).exits(0);
+    let last = lines.map(Result::unwrap).last().unwrap();
+    assert!(last.contains("1 lời gọi, 1 trả 404"), "{last}");
+    let mut complained = String::new();
+    let mut stderr = child.stderr.take().unwrap();
+    stderr.read_to_string(&mut complained).unwrap();
+    child.wait().unwrap();
+    let busy = format!("cổng {busy} đang bị ");
+    assert!(
+        complained.contains(&busy) && !complained.contains("bị bởi"),
+        "{complained}"
+    );
+}
+
+#[test]
 fn a_script_file_and_a_postman_folder_run_without_being_imported() {
     let place = workspace();
     let loose = tempfile::tempdir().unwrap();

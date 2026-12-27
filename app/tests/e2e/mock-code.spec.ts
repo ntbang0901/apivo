@@ -342,7 +342,14 @@ test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, wo
   await page.getByRole('option', { name: 'Phiên hai' }).click();
   const table = page.getByRole('table', { name: 'State của mock' });
   await expect(table).toBeVisible();
+  expect((await request.get(`${url}/orders/khong-co`)).status()).toBe(404);
   await button(page, 'Dừng').click();
+  // State lúc kết thúc của một lần chạy đã qua xem lại được, và không sửa được.
+  await section(page, 'Các lần chạy').click();
+  await expect(page.getByRole('list', { name: 'Các lần chạy' })).toContainText('1 trả 404');
+  await button(page, 'Xem state').click();
+  await expect(table).toContainText('orders');
+  await expect(button(page, 'Sửa orders')).toHaveCount(0);
 
   page = await openApp();
   await page

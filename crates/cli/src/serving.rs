@@ -226,7 +226,11 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     }
     let choice = port.unwrap_or(PortChoice::Wanted(plan.port));
     let wanted = plan.port;
-    let endpoints = plan.endpoints();
+    let is_code = plan.declared.is_some();
+    let endpoints = match &plan.declared {
+        Some(declared) => json!(declared),
+        None => json!(plan.endpoints()),
+    };
     let warnings = plan.warnings().to_vec();
     let (heard, mut waiting) = mpsc::unbounded_channel();
     let mask = Arc::new(Hidden(Mutex::new(redactor)));
@@ -302,7 +306,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         .for_each(|warning| complain(&format!("Lưu ý: {warning}")));
     if let Some(busy) = live.busy() {
         let holder = busy.holder.as_ref();
-        let holder = holder.map_or_else(String::new, |who| format!("bởi {who} "));
+        let holder = holder.map_or_else(String::new, |who| format!("{who} "));
         complain(&format!(
             "Lưu ý: cổng {wanted} đang bị {holder}dùng nên mock chạy ở {port}"
         ));
@@ -324,9 +328,14 @@ pub async fn serve(serving: Serving) -> Result<u8> {
                     "Máy khác trong mạng gọi {lan_url}. Ai trong mạng cũng gọi được"
                 ));
             }
+            let endpoints = endpoints.as_array().map_or(&[][..], Vec::as_slice);
             for one in endpoints.iter().take(SHOWN) {
-                let count = one.examples.len();
-                say(&format!("  {:7} {}  ({count} ví dụ)", one.method, one.path));
+                let word = |key: &str| one[key].as_str().unwrap_or_default();
+                let from = match one["examples"].as_array() {
+                    Some(examples) => format!("{} ví dụ", examples.len()),
+                    None => format!("{}:{}", word("file"), one["line"]),
+                };
+                say(&format!("  {:7} {}  ({from})", word("method"), word("path")));
             }
             if endpoints.len() > SHOWN {
                 say(&format!("  và {} địa chỉ nữa", endpoints.len() - SHOWN));
@@ -366,10 +375,14 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     }
     match output {
         MockOutput::Ndjson => say(&json!({ "type": "summary", "counts": counts }).to_string()),
-        MockOutput::Auto => say(&format!(
-            "Đã dừng. {} lời gọi, {} không khớp ví dụ nào.",
-            counts.total, counts.unmatched
-        )),
+        MockOutput::Auto => {
+            // Code tự quyết 404, có khi vì không có bản ghi đó chứ không phải thiếu địa chỉ.
+            let missed = if is_code { "trả 404" } else { "không khớp ví dụ nào" };
+            say(&format!(
+                "Đã dừng. {} lời gọi, {} {missed}.",
+                counts.total, counts.unmatched
+            ));
+        }
     }
     Ok(0)
 }

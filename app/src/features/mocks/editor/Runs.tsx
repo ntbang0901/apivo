@@ -51,7 +51,12 @@ export function Runs({ mock, hasState }: { mock: string; hasState: boolean }) {
           <span>
             {t('{count} lời gọi', { count: run.counts.total })}
             {run.counts.unmatched > 0 && (
-              <> · {t('{count} không khớp', { count: run.counts.unmatched })}</>
+              <>
+                {' · '}
+                {hasState
+                  ? t('{count} trả 404', { count: run.counts.unmatched })
+                  : t('{count} không khớp', { count: run.counts.unmatched })}
+              </>
             )}
           </span>
           <span>

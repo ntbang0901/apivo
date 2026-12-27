@@ -10,7 +10,7 @@ use s1post_model::substitute;
 use s1post_store::{Doc, MockAnswers, MockDoc, MockMatch, MockScenario, Workspace};
 
 use crate::{
-    code::CodePlan,
+    code::{CodeEndpoint, CodePlan, endpoints as code_endpoints},
     examples::{Book, EndpointView},
 };
 
@@ -94,6 +94,8 @@ pub struct Plan {
     pub(crate) variables: Variables,
     /// Có khi mock trả lời bằng code.
     pub(crate) code: Option<Arc<CodePlan>>,
+    /// Địa chỉ mà code khai báo bằng `// @endpoint`. Vắng mặt khi mock trả lời bằng ví dụ.
+    pub declared: Option<Vec<CodeEndpoint>>,
 }
 
 impl Plan {
@@ -137,6 +139,7 @@ impl Plan {
             book,
             variables,
             code,
+            declared: is_code.then(|| code_endpoints(doc)),
         })
     }
 
