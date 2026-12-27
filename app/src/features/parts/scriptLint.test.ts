@@ -3,6 +3,7 @@ import { EditorState } from '@codemirror/state';
 import { expect, it } from 'vitest';
 import type { ScriptPhase } from '@/engine/api';
 import { problemsIn } from './scriptLint';
+import { snippetsFor } from './snippets';
 
 const problems = (code: string, phase: ScriptPhase = 'afterResponse') =>
   problemsIn(EditorState.create({ doc: code, extensions: javascript() }), phase).map(
@@ -36,4 +37,9 @@ it('dùng response trong script trước khi gửi thì nhắc, vì lúc đó ch
     'pm.response | lúc này request chưa được gửi nên chưa có response',
   ]);
   expect(problems(code)).toEqual([]);
+});
+
+it.each(['beforeRequest', 'afterResponse'] as const)('mẫu chèn sẵn không bị gạch: %s', (phase) => {
+  const snippets = snippetsFor(phase).flatMap((group) => group.snippets);
+  expect(snippets.flatMap(({ code }) => problems(code, phase))).toEqual([]);
 });

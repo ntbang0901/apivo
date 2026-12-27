@@ -85,6 +85,8 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
           t('Có header Content-Type'),
           "pm.response.to.have.header('Content-Type', 'application/json');",
         ),
+        test(t('Server có đặt cookie'), "pm.expect(pm.cookies.has('session')).to.be.true;"),
+        test(t('Đang chạy đúng môi trường'), "pm.expect(pm.environment.name).to.eql('Staging');"),
         test(
           t('JSON đúng với schema'),
           'const schema = {',

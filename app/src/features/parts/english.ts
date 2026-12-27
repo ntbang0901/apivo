@@ -554,4 +554,6 @@ export const english: Dictionary = {
   'chỗ này chưa đúng cú pháp JavaScript': 'this is not valid JavaScript',
   'lúc này request chưa được gửi nên chưa có response':
     'the request has not been sent yet, so there is no response',
+  'Server có đặt cookie': 'The server sets a cookie',
+  'Đang chạy đúng môi trường': 'The right environment is in use',
 };
