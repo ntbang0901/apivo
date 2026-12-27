@@ -30,6 +30,7 @@ const SENDABLE: [Kind; 2] = [Kind::Request, Kind::WebSocket];
 pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out) -> Result<u8> {
     let find = |space: &Space, key: &str| id(space, key, &[Kind::Collection], "collection");
     match command {
+        CollectionCommand::Migrate { .. } => unreachable!("migrate chạy trước khi mở workspace"),
         CollectionCommand::List { filter } => collections(space, out, filter.as_deref())?,
         CollectionCommand::Get { item } => group(space, out, &find(space, &item)?)?,
         CollectionCommand::Score {

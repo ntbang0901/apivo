@@ -6,6 +6,11 @@ use clap::{Args, Subcommand, ValueEnum};
 
 use super::HELP;
 
+const MIGRATE_EXAMPLES: &str = "\
+Ví dụ:
+  s1post collection migrate cua-hang.postman_collection.json -o api/
+  s1post collection migrate cu-v1.json -o . --skip-secrets";
+
 pub(super) const COLLECTION_EXAMPLES: &str = "\
 Ví dụ:
   s1post collection list
@@ -47,6 +52,19 @@ Ví dụ:
 
 #[derive(Subcommand, Debug)]
 pub enum CollectionCommand {
+    /// Đổi một file collection (Postman v1, v2.0, v2.1 hay định dạng khác) thành thư mục file YAML
+    #[command(help_template = HELP, override_usage = "s1post collection migrate <FILE> -o <THƯ MỤC>", after_help = MIGRATE_EXAMPLES)]
+    Migrate {
+        /// File, thư mục, địa chỉ web, hoặc - để đọc stdin
+        #[arg(value_name = "FILE", help_heading = "Đối số")]
+        source: String,
+        /// Thư mục workspace sẽ chứa nó: trống hay chưa có thì dựng mới, đã là workspace thì nhập vào
+        #[arg(short = 'o', long, value_name = "THƯ MỤC", help_heading = "Ghi ra")]
+        output: PathBuf,
+        /// Máy không có kho bí mật thì vẫn đổi, bỏ giá trị bí mật lại
+        #[arg(long, help_heading = "Ghi ra")]
+        skip_secrets: bool,
+    },
     /// Liệt kê collection
     #[command(help_template = HELP, override_usage = "s1post collection list [TÙY CHỌN]")]
     List {

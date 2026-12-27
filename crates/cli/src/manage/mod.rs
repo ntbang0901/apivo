@@ -11,6 +11,7 @@ mod init;
 mod input;
 mod items;
 mod lint;
+mod migrate;
 pub(crate) mod out;
 mod safe;
 mod score;
@@ -26,7 +27,7 @@ use anyhow::Result;
 use s1post_local::ChangeKind;
 use time::UtcOffset;
 
-use crate::args::ManageCommand;
+use crate::args::{CollectionCommand, ManageCommand};
 use out::Out;
 
 /// Mở workspace, chạy lệnh sửa nó, rồi ghi lịch sử kể cả khi lệnh hỏng giữa chừng.
@@ -77,6 +78,16 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
         ManageCommand::Globals { command, .. } => {
             edit!(chosen, |space| variables::globals(command, space, &out))
         }
+        // Dựng workspace ở chỗ được chỉ, nên không cần đang đứng trong workspace nào.
+        ManageCommand::Collection {
+            command:
+                CollectionCommand::Migrate {
+                    source,
+                    output,
+                    skip_secrets,
+                },
+            ..
+        } => migrate::run(&source, &output, skip_secrets, &common, &out).await,
         ManageCommand::Collection { command, .. } => {
             edit!(chosen, |space| items::collection(command, space, &out))
         }

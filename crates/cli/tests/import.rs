@@ -313,3 +313,37 @@ fn a_script_that_will_not_run_is_pointed_out_after_importing() {
     let strict = kept(&place, &["import", "../hong.json", "--strict"], "").exits(1);
     assert!(strict.err.contains("Script"), "{}", strict.err);
 }
+
+#[test]
+fn a_collection_file_is_migrated_into_a_folder_of_yaml() {
+    let place = Place::new();
+    postman(&place);
+    let migrate = |args: &[&str]| {
+        let mut command = place.command(args);
+        command.env("S1POST_DATA", place.path("data"));
+        support::feed(command, b"")
+    };
+    let ran = migrate(&["collection", "migrate", "shop.json", "-o", "moi", "--json"]).exits(0);
+    assert_eq!(names(&ran.json()), ["Cửa hàng 🛒"]);
+    assert!(place.path("moi/s1post.yaml").exists());
+    let request = place.path("moi/collections/cua-hang-shopping-cart/don/xem-don.yaml");
+    let text = std::fs::read_to_string(&request).unwrap();
+    assert!(text.contains("https://api.test/don"), "{text}");
+    assert!(!ran.out.contains(&token()));
+
+    // Thư mục đã có thứ khác thì không trộn vào, và file hỏng thì không để lại gì.
+    std::fs::create_dir_all(place.path("day")).unwrap();
+    place.file("day/ghi-chu.txt", "của tôi");
+    let refused = migrate(&["collection", "migrate", "shop.json", "-o", "day"]).exits(2);
+    assert!(refused.err.contains("trống"), "{}", refused.err);
+    assert!(!place.path("day/s1post.yaml").exists());
+    place.file("hong.json", "{");
+    migrate(&["collection", "migrate", "hong.json", "-o", "khong"]).exits(2);
+    assert!(!place.path("khong").exists());
+
+    // Máy không có kho bí mật: dừng, và thư mục đang dở cũng được dọn.
+    let mut command = place.command(&["collection", "migrate", "shop.json", "-o", "ci"]);
+    command.env_clear().env("HOME", place.path("nha"));
+    support::feed(command, b"").exits(2);
+    assert!(!place.path("ci").exists());
+}
