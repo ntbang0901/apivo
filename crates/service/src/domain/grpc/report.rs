@@ -112,12 +112,37 @@ pub(super) fn hinted(report: &SendReport) -> Option<Outcome> {
         Hint::UseTls
     } else {
         let (_, names) = message.split_once("sai tên miền: chứng chỉ cấp cho ")?;
-        let name = names.split([',', ' ']).next()?;
-        Hint::ServerName(name.to_owned())
+        let (names, _) = names.split_once(", không phải ")?;
+        // Tên dạng `*.máy` không phải thứ điền vào được để kiểm.
+        let mut names = names.split(", ").filter(|name| !name.contains(['*', '…']));
+        Hint::ServerName(names.next()?.to_owned())
     };
     Some(Outcome {
         hint: Some(hint),
         closed_by: ClosedBy::Network,
         ..Outcome::default()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::request::Failure;
+
+    fn suggested(names: &str) -> Option<Hint> {
+        let message = format!("sai tên miền: chứng chỉ cấp cho {names}, không phải 10.0.0.1");
+        let report = SendReport {
+            error: Some(Failure::not_sent(&message)),
+            ..SendReport::default()
+        };
+        hinted(&report).and_then(|outcome| outcome.hint)
+    }
+
+    #[test]
+    fn only_a_concrete_name_of_the_certificate_is_offered() {
+        let name = |name: &str| Some(Hint::ServerName(name.to_owned()));
+        assert_eq!(suggested("shop.test, api.shop.test"), name("shop.test"));
+        assert_eq!(suggested("*.shop.test, shop.test, …"), name("shop.test"));
+        assert_eq!(suggested("*.shop.test"), None);
+    }
 }
