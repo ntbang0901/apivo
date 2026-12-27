@@ -209,12 +209,15 @@ export async function openRequestPage(): Promise<void> {
   const isPushed = status.upstream !== null && status.ahead === 0;
   if (!isPushed && !(await push())) return;
   try {
-    const url = await call('git.requestPage');
-    if (url) await platform.openExternal(url);
-    else {
-      toast(t('Chưa biết trang tạo pull request của máy chủ này'), {
-        kind: 'warn',
-        description: t('App hiểu GitHub, GitLab, Bitbucket và Azure DevOps.'),
+    const page = await call('git.requestPage');
+    if (!page) {
+      toast(t('Remote này không có trang web để tạo pull request'), { kind: 'warn' });
+      return;
+    }
+    await platform.openExternal(page.url);
+    if (!page.isForm) {
+      toast(t('Đã mở trang của repo'), {
+        description: t('Hãy tạo pull request ở đó. Từ lần push sau, app sẽ mở thẳng trang tạo.'),
       });
     }
   } catch (error) {
