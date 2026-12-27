@@ -82,7 +82,9 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
         Doc::Request(doc) => request(&mut text, files, entry, doc, mask),
         Doc::Collection(doc) => {
             prose(&mut text, &mask.text(&doc.description));
-            auth(&mut text, doc.auth.as_ref().map(|auth| auth.kind.as_str()));
+            // Trên collection không còn cấp nào để lấy.
+            let kind = doc.auth.as_ref().map_or("noauth", |auth| &auth.kind);
+            auth(&mut text, Some(kind));
             variables(&mut text, &doc.variables, mask);
             contents(&mut text, files, entry, mask);
         }
