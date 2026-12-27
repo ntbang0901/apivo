@@ -6,7 +6,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use bytes::Bytes;
 use s1post_core::{Body, Headers, Request, WireUrl};
 use s1post_grpc::{MethodKind, Schema, status};
 use s1post_http::{Duplex, HttpError, SendOptions};
@@ -14,11 +13,11 @@ use s1post_runner::call::{Answer, Call, CallError, Signal, Viewer};
 use s1post_store::{GrpcDoc, GrpcOptions};
 
 use crate::{
-    Schemas, address, head,
+    Schemas, address, answer, head,
     pump::{Refusal, Talk},
-    record::{End, Record},
+    record::End,
     reflect::{ReflectFailure, reflect},
-    view::{ClosedBy, Detail, Hint, Outcome},
+    view::ClosedBy,
     wire::{self, ConnectError},
 };
 
@@ -144,19 +143,18 @@ pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError>
     if ended.by != ClosedBy::Server {
         upload.cancel();
     }
-    talk.notice(&closing(&ended, deadline));
+    talk.notice(&answer::closing(&ended, deadline));
 
     let total = started.elapsed();
     let record = talk.record.into_inner();
     let record = record.unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut notes = head.notes;
-    notes.extend(unknown_fields(&record));
-    notes.extend(undecoded(&record));
+    notes.extend(answer::notes(&record));
     let headers = record.headers.clone();
     let first_byte = record.first_byte;
     let trailers = ended.trailers.clone();
-    let body = body(kind, &record);
-    let view = outcome(kind, ended, &record, &schema);
+    let body = answer::body(kind, &record);
+    let view = answer::outcome(kind, ended, &record, &schema);
     Ok(Answer {
         view: serde_json::to_value(view).unwrap_or_default(),
         body,
@@ -234,92 +232,5 @@ async fn until(moment: Option<Instant>) {
     match moment {
         Some(moment) => tokio::time::sleep_until(moment.into()).await,
         None => std::future::pending().await,
-    }
-}
-
-/// Dòng cuối của luồng.
-fn closing(ended: &End, deadline: Option<Duration>) -> String {
-    match ended.by {
-        ClosedBy::Server => format!("Server đóng: {} {}", ended.code, status::name(ended.code)),
-        ClosedBy::You => "Bạn đã hủy".into(),
-        ClosedBy::Deadline => {
-            let millis = deadline.unwrap_or_default().as_millis();
-            format!("Hết hạn {millis} ms, app đóng luồng")
-        }
-        ClosedBy::Network => format!("Mất kết nối: {}", ended.message),
-        ClosedBy::App => format!("App đóng luồng: {}", ended.message),
-    }
-}
-
-fn unknown_fields(record: &Record) -> Option<String> {
-    if record.unknown.is_empty() {
-        return None;
-    }
-    let numbers: Vec<_> = record.unknown.iter().map(u32::to_string).collect();
-    Some(format!(
-        "server gửi field số {} mà định nghĩa không có; thử tải lại định nghĩa",
-        numbers.join(", ")
-    ))
-}
-
-fn undecoded(record: &Record) -> Option<String> {
-    (record.undecoded > 0).then(|| {
-        format!(
-            "{} tin không đọc được theo định nghĩa nên hiện byte thô; thử tải lại định nghĩa",
-            record.undecoded
-        )
-    })
-}
-
-/// Server trả một tin thì body là tin đó; trả luồng thì body là mảng các tin còn giữ.
-fn body(kind: MethodKind, record: &Record) -> Bytes {
-    if !kind.server_streams() {
-        return record.kept.back().cloned().unwrap_or_default().into();
-    }
-    if record.kept.is_empty() {
-        return Bytes::from_static(b"[]");
-    }
-    let mut text = String::from("[");
-    for (at, message) in record.kept.iter().enumerate() {
-        text.push_str(if at == 0 { "\n" } else { ",\n" });
-        text.push_str(message);
-    }
-    text.push_str("\n]");
-    text.into()
-}
-
-fn outcome(kind: MethodKind, ended: End, record: &Record, schema: &Schema) -> Outcome {
-    let hint = match ended.message.as_str() {
-        wire::NEEDS_TLS => Some(Hint::UseTls),
-        _ => None,
-    };
-    let listed = |headers: &Headers| {
-        wire::pairs(headers)
-            .map(|(name, value)| (name.to_owned(), value.to_owned()))
-            .collect()
-    };
-    let details = status::details(&ended.details, Some(schema));
-    Outcome {
-        kind: Some(kind),
-        code: ended.code,
-        name: status::name(ended.code).into(),
-        explain: status::explain(ended.code).into(),
-        message: ended.message,
-        details: details
-            .into_iter()
-            .map(|detail| Detail {
-                kind: detail.kind,
-                json: detail.json,
-            })
-            .collect(),
-        metadata: listed(&record.headers),
-        trailers: listed(&ended.trailers),
-        sent: record.sent,
-        received: record.received,
-        sent_bytes: record.sent_bytes,
-        received_bytes: record.received_bytes,
-        dropped: record.dropped,
-        closed_by: ended.by,
-        hint,
     }
 }
