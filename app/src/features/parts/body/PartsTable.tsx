@@ -1,11 +1,12 @@
 import { Download, File as FileIcon, FolderOpen, X } from 'lucide-react';
 import { useRef } from 'react';
+import { pasteIntoName } from '@/editor/bulk';
 import { PlacedInput, useRevealMark } from '@/editor/place';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
 import { TableSection } from '@/editor/TableSection';
 import { VariableField } from '@/editor/VariableField';
-import type { PartDoc, VisibleVariable } from '@/engine/api';
+import type { Field, PartDoc, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { blankPart } from '@/state/blank';
@@ -45,8 +46,17 @@ export function PartsTable(props: Props) {
   );
 }
 
+const asPart = ({ value, ...field }: Field) => blankPart({ ...field, value: value ?? '' });
+
+const isEmpty = ({ value, files, content, description }: PartDoc) =>
+  !value && !files.length && !content && !description;
+
 function Rows({ parts, onChange, variables }: Props) {
-  const { list, update, remove, move } = useRows({ rows: parts, onChange, blank: blankPart });
+  const { list, update, remove, insert, move } = useRows({
+    rows: parts,
+    onChange,
+    blank: blankPart,
+  });
   const columns = [t('Tên§cột'), t('Giá trị'), 'Content-Type', t('Mô tả')];
   const on = parts.filter((part) => part.enabled).length;
   const all = parts.length > 0 && {
@@ -80,6 +90,13 @@ function Rows({ parts, onChange, variables }: Props) {
                 variables={variables}
                 placeholder={extra ? t('Tên§cột') : undefined}
                 dim={!row.enabled}
+                onPasteText={(text) =>
+                  !row.name &&
+                  pasteIntoName(text, {
+                    insert: (added) => insert(index, added.map(asPart), isEmpty(row)),
+                    keep: (name) => change({ name }),
+                  })
+                }
               />
               <Select
                 plain

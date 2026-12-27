@@ -4,7 +4,7 @@ import type { Field, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { blankField } from '@/state/blank';
 import { Tooltip } from '@/ui/Tooltip';
-import { fieldsAsText, rowsFromPaste } from './bulk';
+import { fieldsAsText, pasteIntoName } from './bulk';
 import styles from './FieldTable.module.css';
 import type { Flaw } from './flaws';
 import { PlacedInput } from './place';
@@ -119,16 +119,13 @@ function Rows({
                 placeholder={extra ? t('Tên§cột') : undefined}
                 readOnly={fixed}
                 dim={dim}
-                onPasteText={(text) => {
-                  if (row.name) return false;
-                  const pasted = rowsFromPaste(text);
-                  if (pasted) insert(index, pasted);
-                  // Ô một dòng bỏ mất dấu xuống dòng khi dán; giữ nguyên văn để còn chuyển sang
-                  // raw được.
-                  else if (text.includes('\n')) update(index, { name: text });
-                  else return false;
-                  return true;
-                }}
+                onPasteText={(text) =>
+                  !row.name &&
+                  pasteIntoName(text, {
+                    insert: (added) => insert(index, added, !row.value && !row.description),
+                    keep: (name) => update(index, { name }),
+                  })
+                }
               />
             </Cell>
             <Cell>

@@ -68,9 +68,11 @@ export function useRows<T extends object>({ rows, onChange, blank, fixed = false
       const action = { label: t('Hoàn tác'), run };
       offers.current.push(toast(t('Đã xóa một dòng'), { action }));
     },
-    insert(index: number, added: T[]): void {
-      keys.current.splice(index, 0, ...added.map(newKey));
-      onChange(rows.toSpliced(index, 0, ...added));
+    /** `over` thì những dòng mới thế chỗ dòng đang đứng, vì dòng đó còn trống. */
+    insert(index: number, added: T[], over = false): void {
+      const gone = over && index < rows.length ? 1 : 0;
+      keys.current.splice(index, gone, ...added.map(newKey));
+      onChange(rows.toSpliced(index, gone, ...added));
     },
     move(from: number, to: number): void {
       if (from === to || from >= rows.length) return;
