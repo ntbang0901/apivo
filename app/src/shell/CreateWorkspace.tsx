@@ -4,7 +4,7 @@ import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { adoptScratch, describeScratch, loadScratch, useScratch } from '@/state/scratch';
-import { createWorkspace, openWorkspace } from '@/state/session';
+import { abandonOpening, createWorkspace, openWorkspace } from '@/state/session';
 import { lastPart } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -67,7 +67,8 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
       if (isGit) await cloneInto(url.trim(), target, clone.begin());
       else if (opens) await openWorkspace(target);
       else if (offers && takes) await adoptScratch(target, title);
-      else await createWorkspace(target, title, templateOf(source));
+      // `false` là người dùng đã bỏ giữa chừng, hộp này đóng rồi.
+      else if (!(await createWorkspace(target, title, templateOf(source)))) return;
       close();
       if (source === 'import') runCommand(importWith);
     } catch (error) {
@@ -83,6 +84,9 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
   const leave = () => {
     // Đang lấy từ Git thì đóng hộp là dừng, không để nó chạy tiếp mà không ai thấy.
     clone.stop();
+    // Ổ đĩa có thể không bao giờ trả lời, không bỏ lượt tạo thì mọi lượt mở sau phải đợi nó. Đang chuyển
+    // đồ từ khu nháp thì không bỏ ngang, để dữ liệu không nằm dở hai nơi.
+    if (busy && !(offers && takes)) abandonOpening();
     close();
   };
 

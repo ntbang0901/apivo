@@ -16,7 +16,7 @@ let engine: FakeEngine;
 let folder: Partial<FolderInfo>;
 
 beforeEach(() => {
-  create = vi.spyOn(session, 'createWorkspace').mockResolvedValue(undefined as never);
+  create = vi.spyOn(session, 'createWorkspace').mockResolvedValue(true);
   open = vi.spyOn(session, 'openWorkspace').mockResolvedValue(undefined as never);
   close.mockClear();
   folder = {};
@@ -113,5 +113,21 @@ describe('hộp tạo workspace', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
     await userEvent.click(screen.getByRole('button', { name: 'Dừng' }));
     expect(engine.paramsOf('workspace.stopClone')).toEqual([{ job }]);
+  });
+
+  it('đang tạo ở ổ không trả lời mà bấm Hủy thì bỏ lượt tạo, không mở chỗ nhập', async () => {
+    let made: (isMade: boolean) => void = () => {};
+    create.mockReturnValue(new Promise((resolve) => (made = resolve)));
+    const abandon = vi.spyOn(session, 'abandonOpening').mockImplementation(() => made(false));
+    const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
+    render(<CreateWorkspace initial="import" close={close} />);
+    await userEvent.type(field('Tên'), 'kho');
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    expect(abandon).toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
+    await new Promise((done) => setTimeout(done));
+    expect(run).not.toHaveBeenCalled();
   });
 });

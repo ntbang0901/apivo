@@ -30,8 +30,7 @@ export async function openPath(given: string): Promise<boolean> {
       confirmLabel: t('Tạo workspace'),
     });
     if (!agreed) return false;
-    await createWorkspace(path, lastPart(path));
-    return true;
+    return await createWorkspace(path, lastPart(path));
   } catch (error) {
     toastError(t('Chưa mở được thư mục'), error);
     return false;
