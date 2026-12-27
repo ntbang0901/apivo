@@ -3,7 +3,7 @@
 use std::{path::Path, sync::OnceLock};
 
 use crate::{
-    account::login::Attempts,
+    account::attempts::Attempts,
     audit::{Denials, Refusal},
     changes::Hub,
     clock::Clock,

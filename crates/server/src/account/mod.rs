@@ -1,5 +1,6 @@
 //! Tài khoản và các khóa để gọi. Token gốc không bao giờ được lưu, chỉ SHA-256 của nó.
 
+pub mod attempts;
 mod keys;
 pub mod login;
 pub(crate) mod me;
