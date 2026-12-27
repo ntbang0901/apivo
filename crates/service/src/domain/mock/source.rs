@@ -5,7 +5,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_mock::{Fetched, dataset_of, dataset_tables, is_link};
+use s1post_mock::{DATASET_GONE, Fetched, dataset_of, dataset_tables, is_link};
 use s1post_runner::Datasets;
 use s1post_store::{MockFrom, MockSourceKind};
 
@@ -58,7 +58,10 @@ pub(super) async fn fetch(ctx: &Ctx, from: &MockFrom) -> Result<Fetched, ApiErro
             let may_read = may_read(ctx)?;
             let wanted = from.source.clone();
             let pick = ctx
-                .files(move |files| dataset_of(files, &wanted, &may_read).map_err(refused))
+                .files(move |files| {
+                    let found = dataset_of(files, &wanted, &may_read).map_err(refused)?;
+                    found.ok_or_else(|| refused(DATASET_GONE.to_owned()))
+                })
                 .await?;
             let (cache, trusted) = (ctx.dataset_cache(), ctx.trusted_files()?);
             tokio::task::spawn_blocking(move || {

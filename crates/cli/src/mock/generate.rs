@@ -7,8 +7,8 @@ use std::{
 
 use anyhow::{Context, Result, anyhow, bail};
 use s1post_mock::{
-    Fetched, Freshness, Made, add_code_mock, apply_made, dataset_of, dataset_tables, freshness,
-    from_source, is_link, running, source_path, stored_path,
+    DATASET_GONE, Fetched, Freshness, Made, add_code_mock, apply_made, dataset_of, dataset_tables,
+    freshness, from_source, is_link, running, source_path, stored_path,
 };
 use s1post_model::Collection;
 use s1post_store::{
@@ -181,12 +181,19 @@ fn detect(space: &Workspace, sources: &[String]) -> Result<(MockSourceKind, Stri
         return Ok((MockSourceKind::Collection, id));
     }
     let pick = dataset_of(space, one, &|_| true)
-        .map_err(|_| anyhow!("{one}: không thấy file, collection hay dataset tên này"))?;
-    let listed = space.datasets().iter().find(|id| {
+        .map_err(refused)?
+        .with_context(|| format!("{one}: không thấy file, collection hay dataset tên này"))?;
+    let datasets = space.datasets();
+    // Gõ ID thì giữ đúng ID đó, vì hai dataset có thể trùng tên.
+    let named = |id: &&String| {
         space
             .get(id)
             .is_ok_and(|entry| entry.doc.name() == pick.name)
-    });
+    };
+    let listed = datasets
+        .iter()
+        .find(|id| *id == one)
+        .or_else(|| datasets.iter().find(named));
     Ok((
         MockSourceKind::Dataset,
         listed.cloned().unwrap_or_else(|| one.clone()),
@@ -202,7 +209,9 @@ async fn made(space: &Workspace, from: &MockFrom, typed: bool, outside: bool) ->
             Fetched::Document(loader().await?.bytes(&from.source).await?)
         }
         MockSourceKind::Dataset => {
-            let pick = dataset_of(space, &from.source, &may_read).map_err(refused)?;
+            let pick = dataset_of(space, &from.source, &may_read)
+                .map_err(refused)?
+                .with_context(|| DATASET_GONE)?;
             let shelf = Shelf::new();
             // Nguồn của dataset theo đúng luật của `s1post run`.
             let tables = dataset_tables(&pick, &shelf.cache(), &|_| outside).map_err(refused)?;

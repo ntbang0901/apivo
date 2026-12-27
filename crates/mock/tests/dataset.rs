@@ -11,7 +11,7 @@ use std::{
 
 use s1post_dataset::{Cache, Given, ResultStore, ScriptData, Shown};
 use s1post_mock::{
-    DatasetPick, Fetched, Made, PortChoice, dataset_of, dataset_tables, from_source,
+    DATASET_GONE, DatasetPick, Fetched, Made, PortChoice, dataset_of, dataset_tables, from_source,
 };
 use s1post_store::{
     DatasetDoc, Doc, MockAnswers, MockFrom, MockHelper, MockMode, MockSourceKind, Place, SourceDoc,
@@ -78,7 +78,8 @@ fn never(_: &Path) -> bool {
 fn made(shop: &Shop, reference: &str, outside: &dyn Fn(&Path) -> bool) -> Result<Made, String> {
     let cache = TempDir::new().unwrap();
     let cache = Cache::new(cache.path().join("dem"), 1 << 30);
-    let pick: DatasetPick = dataset_of(&shop.workspace, reference, &never)?;
+    let found = dataset_of(&shop.workspace, reference, &never)?;
+    let pick: DatasetPick = found.ok_or(DATASET_GONE)?;
     let tables = dataset_tables(&pick, &cache, outside)?;
     let fetched = Fetched::Tables {
         name: pick.name,
@@ -165,8 +166,8 @@ fn a_dataset_never_copies_a_file_outside_the_workspace_into_code() {
     let empty = add_dataset(&mut shop, "Trống", vec![]);
     let refused = made(&shop, &empty, &never).unwrap_err();
     assert!(refused.contains("chưa có nguồn"), "{refused}");
-    let refused = made(&shop, "không có", &never).unwrap_err();
-    assert!(refused.contains("không có"), "{refused}");
+    let found = dataset_of(&shop.workspace, "không có", &never).unwrap();
+    assert!(found.is_none());
 }
 
 #[test]
@@ -209,7 +210,8 @@ async fn code_queries_a_dataset_with_what_the_request_asked_for() {
     });
     let temp = TempDir::new().unwrap();
     let root = shop.workspace.root().to_owned();
-    let pick = dataset_of(&shop.workspace, "Cửa hàng", &never).unwrap();
+    let found = dataset_of(&shop.workspace, "Cửa hàng", &never).unwrap();
+    let pick = found.unwrap();
     let results = ResultStore::new(temp.path().join("kq"));
     let cache = temp.path().join("dem");
     let datasets = ScriptData::new(Given {

@@ -11,7 +11,7 @@ mod stateful;
 
 pub use add::{add_code_mock, add_postman, free_mock_name, free_mock_port, new_code_mock};
 pub use collection::{collection_operations, tree_operations};
-pub use dataset::{DatasetPick, dataset_of, dataset_tables};
+pub use dataset::{DATASET_GONE, DatasetPick, dataset_of, dataset_tables};
 pub use rows::{Table, table};
 use s1post_spec::ApiOperation;
 use s1post_store::MockMode;

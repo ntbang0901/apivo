@@ -542,3 +542,21 @@ fn follow_prints_the_calls_that_arrive_later() {
     following.kill().unwrap();
     following.wait().unwrap();
 }
+
+#[test]
+fn two_datasets_of_one_name_are_told_apart_by_id() {
+    let place = workspace();
+    shop_dataset(&place, "khach.csv");
+    put(&place, "hang.csv", "id,ten\n1,Táo\n");
+    put(
+        &place,
+        "datasets/cua-hang-2.yaml",
+        "kind: dataset\nid: d2\nname: Kho khách\nsources:\n  - id: n2\n    name: hang\n    path: hang.csv\n",
+    );
+    let refused = s1post(&place, &["mock", "generate", "Kho khách"]).exits(2);
+    assert!(refused.err.contains("nhiều dataset"), "{refused:?}");
+    for id in ["d1", "d2"] {
+        let args = ["mock", "generate", id, "--name", id, "--json"];
+        assert_eq!(s1post(&place, &args).exits(0).json()["source"], id);
+    }
+}

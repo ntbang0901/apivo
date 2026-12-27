@@ -128,3 +128,17 @@ async fn a_file_the_user_picked_outside_the_workspace_keeps_being_followed() {
     let code = doc(&bench, &mock).await["scenarios"][0]["code"].clone();
     assert!(code.as_str().unwrap().contains("Lê"), "{code}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deleted_dataset_is_reported_without_its_id() {
+    let bench = Bench::new().await;
+    let dataset = shop_data(&bench).await;
+    let mock = make(&bench, json!({ "type": "dataset", "id": dataset })).await;
+    bench
+        .call("item.remove", json!({ "ids": [dataset.as_str()] }))
+        .await;
+    let state = bench.call("mock.sync", json!({ "mock": mock })).await;
+    let message = state["message"].as_str().unwrap();
+    assert!(message.contains("dataset nguồn"), "{state}");
+    assert!(!message.contains(&dataset), "{state}");
+}

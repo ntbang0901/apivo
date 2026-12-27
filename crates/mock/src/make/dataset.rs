@@ -32,12 +32,13 @@ fn picked(root: &Path, doc: &DatasetDoc) -> DatasetPick {
     }
 }
 
-/// `wanted` là ID hay tên dataset của workspace, hoặc đường dẫn tới một file dataset.
+/// `wanted` là ID hay tên dataset của workspace, hoặc đường dẫn tới một file dataset. `None` là không
+/// có dataset nào như vậy.
 pub fn dataset_of(
     files: &Workspace,
     wanted: &str,
     may_read: MayRead<'_>,
-) -> Result<DatasetPick, String> {
+) -> Result<Option<DatasetPick>, String> {
     let root = files.root();
     let entries = files.datasets().iter().filter_map(|id| files.get(id).ok());
     let path = source_path(root, wanted);
@@ -52,16 +53,15 @@ pub fn dataset_of(
             let doc = dataset_file(&path)
                 .map_err(|error| format!("không đọc được dataset {wanted}: {error}"))?;
             // File đứng ngoài `datasets/` thì đường dẫn nguồn tính từ thư mục của nó.
-            return Ok(picked(path.parent().unwrap_or(root), &doc));
+            return Ok(Some(picked(path.parent().unwrap_or(root), &doc)));
         };
         entry
     } else {
-        chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())).map_err(|same| match same
-            .len()
-        {
-            0 => format!("không có dataset nào tên {wanted}"),
-            _ => format!("có nhiều dataset tên {wanted}, hãy dùng ID"),
-        })?
+        match chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())) {
+            Ok(entry) => entry,
+            Err(same) if same.is_empty() => return Ok(None),
+            Err(_) => return Err(format!("có nhiều dataset tên {wanted}, hãy dùng ID")),
+        }
     };
     if let Some(problem) = &found.problem {
         return Err(format!(
@@ -70,7 +70,7 @@ pub fn dataset_of(
         ));
     }
     match found.doc.as_ref() {
-        Doc::Dataset(doc) => Ok(picked(root, doc)),
+        Doc::Dataset(doc) => Ok(Some(picked(root, doc))),
         _ => Err(format!("{wanted} không phải dataset")),
     }
 }
@@ -98,3 +98,6 @@ pub fn dataset_tables(
     });
     tables.collect()
 }
+
+/// Câu lỗi khi nguồn ghi trong mock trỏ tới dataset đã mất. Chỗ đó thường là một ID, không đáng hiện.
+pub const DATASET_GONE: &str = "dataset nguồn của mock không còn";
