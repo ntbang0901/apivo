@@ -38,6 +38,7 @@ pub use dotenv::{DOTENV, looks_secret};
 pub use format::{Alone, Beside, Format, Source, Unreadable};
 pub use jmeter::{LoadPlan, ThreadGroupKind, load_plans};
 pub use legacy::address::{Addresses, Endpoint};
+pub use legacy::check::syntax_error;
 pub use legacy::clash::avoid_environments;
 pub use legacy::path;
 pub use legacy::report::{add as add_review_notes, check_scripts};

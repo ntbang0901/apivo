@@ -5,7 +5,7 @@ members = ["crates/*", "app/src-tauri"]
 default-members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.96"
 publish = false
@@ -35,6 +35,7 @@ s1post-runner = { path = "crates/runner" }
 s1post-scan = { path = "crates/scan" }
 s1post-script = { path = "crates/script" }
 s1post-service = { path = "crates/service" }
+s1post-shared = { path = "crates/shared" }
 s1post-socket = { path = "crates/socket" }
 s1post-spec = { path = "crates/spec" }
 s1post-store = { path = "crates/store" }

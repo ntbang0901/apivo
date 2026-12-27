@@ -4,6 +4,7 @@ use std::{io::Read, path::Path};
 
 use anyhow::{Context, Result, bail};
 use base64::{Engine, engine::general_purpose::STANDARD};
+use s1post_core::Auth;
 use s1post_model::{
     BodyDef, BodyMode, Collection, Event, FileSource, FormContent, FormPart, Item, Listen, Node,
     Param, RequestDef, Settings, UrlDef,
@@ -15,21 +16,85 @@ use crate::{args::SendArgs, load, problem::typed as typed_wrong};
 const JSON: &str = "application/json";
 const FORM: &str = "application/x-www-form-urlencoded";
 
+/// Những gì các cờ nói về request, ngoài method và địa chỉ.
+struct Typed {
+    headers: Vec<Param>,
+    body: Option<BodyDef>,
+    auth: Option<Auth>,
+    events: Vec<Event>,
+}
+
+impl Typed {
+    fn read(args: &SendArgs, stdin: impl Read) -> Result<Self> {
+        let mut headers = args
+            .header
+            .iter()
+            .map(|text| header(text))
+            .collect::<Result<Vec<_>>>()?;
+        let body = body(args, stdin, &mut headers)?;
+        Ok(Self {
+            headers,
+            body,
+            auth: auth(args)?,
+            events: events(args)?,
+        })
+    }
+}
+
+/// Collection chạy như Postman nên bỏ body của GET. Ở đây người dùng vừa tự gõ body đó.
+fn keep_body(settings: &mut Settings) {
+    settings
+        .0
+        .insert("disableBodyPruning".to_owned(), true.into());
+}
+
+/// Đè những gì vừa gõ lên một request đã lưu, chỉ cho lần gửi này.
+pub fn overlay(
+    item: &mut Item,
+    method: Option<&str>,
+    args: &SendArgs,
+    stdin: impl Read,
+) -> Result<()> {
+    let typed = Typed::read(args, stdin)?;
+    if let Some(method) = method {
+        item.request.method = method.to_ascii_uppercase();
+    }
+    let headers = &mut item.request.headers;
+    let same = |one: &Param, other: &Param| one.key.eq_ignore_ascii_case(&other.key);
+    headers.retain(|saved| !typed.headers.iter().any(|new| same(saved, new)));
+    // Header gõ tay mà xác thực đã lưu vẫn ghi đè lên thì cờ coi như không có.
+    let by_hand = typed
+        .headers
+        .iter()
+        .any(|one| one.key.eq_ignore_ascii_case("authorization"));
+    headers.extend(typed.headers);
+    if typed.body.is_some() {
+        keep_body(&mut item.settings);
+        item.request.body = typed.body;
+    }
+    if typed.auth.is_some() {
+        item.request.auth = typed.auth;
+    } else if by_hand {
+        item.request.auth = Some(Auth::new("noauth"));
+    }
+    let events = &mut item.events;
+    events.retain(|saved| !typed.events.iter().any(|new| new.listen == saved.listen));
+    events.extend(typed.events);
+    Ok(())
+}
+
 /// Collection chỉ có một request, để đi đúng con đường của `s1post run`.
 pub fn build(args: &SendArgs, stdin: impl Read) -> Result<Collection> {
-    let mut headers = args
-        .header
-        .iter()
-        .map(|text| header(text))
-        .collect::<Result<Vec<_>>>()?;
-    let body = body(args, stdin, &mut headers)?;
+    let Typed {
+        headers,
+        body,
+        auth,
+        events,
+    } = Typed::read(args, stdin)?;
     let (method, url) = target(args, body.is_some())?;
     let mut settings = Settings::default();
     if body.is_some() {
-        // Collection chạy như Postman nên bỏ body của GET. Ở đây người dùng vừa tự gõ body đó.
-        settings
-            .0
-            .insert("disableBodyPruning".to_owned(), true.into());
+        keep_body(&mut settings);
     }
     let item = Item {
         name: name(&method, &url),
@@ -38,10 +103,10 @@ pub fn build(args: &SendArgs, stdin: impl Read) -> Result<Collection> {
             url: UrlDef::parse(&url),
             headers,
             body,
-            auth: auth(args)?,
+            auth,
             ..RequestDef::default()
         },
-        events: events(args)?,
+        events,
         settings,
         ..Item::default()
     };
@@ -119,16 +184,16 @@ fn param(key: &str, value: &str) -> Param {
 }
 
 /// Chữ gõ sau một cờ: `@tên` là file, `@@chữ` là chữ bắt đầu bằng "@".
-enum Typed<'a> {
+enum Word<'a> {
     Text(&'a str),
     File(&'a str),
 }
 
-fn typed(text: &str) -> Typed<'_> {
+fn typed(text: &str) -> Word<'_> {
     match text.strip_prefix('@') {
-        Some(rest) if rest.starts_with('@') => Typed::Text(rest),
-        Some(path) => Typed::File(path),
-        None => Typed::Text(text),
+        Some(rest) if rest.starts_with('@') => Word::Text(rest),
+        Some(path) => Word::File(path),
+        None => Word::Text(text),
     }
 }
 
@@ -137,8 +202,8 @@ pub fn files(args: &SendArgs) -> impl Iterator<Item = &Path> {
     let form = args.form.iter().filter_map(|cell| cell.split_once('='));
     let values = form.map(|(_, value)| value).chain(args.body.as_deref());
     values.filter_map(|value| match typed(value) {
-        Typed::File(path) => Some(Path::new(path)),
-        Typed::Text(_) => None,
+        Word::File(path) => Some(Path::new(path)),
+        Word::Text(_) => None,
     })
 }
 
@@ -167,11 +232,11 @@ fn body(
         body.file = Some(FileSource::Content(STANDARD.encode(content)));
     } else {
         match typed(text) {
-            Typed::File(path) => {
+            Word::File(path) => {
                 body.mode = Some(BodyMode::File);
                 body.file = Some(FileSource::Path(path.to_owned()));
             }
-            Typed::Text(text) => {
+            Word::Text(text) => {
                 body.mode = Some(BodyMode::Raw);
                 body.raw = Some(text.to_owned());
                 match looks_like(text) {
@@ -217,15 +282,15 @@ fn form(args: &SendArgs) -> Result<BodyDef> {
             );
         };
         let content = match typed(value) {
-            Typed::Text(text) if args.urlencoded => {
+            Word::Text(text) if args.urlencoded => {
                 body.urlencoded.push(param(name, text));
                 continue;
             }
-            Typed::File(_) if args.urlencoded => bail!(
+            Word::File(_) if args.urlencoded => bail!(
                 "--urlencoded không gửi được file (ô \"{name}\"). Muốn gửi đúng chữ \"{value}\" thì gõ \"@{value}\""
             ),
-            Typed::Text(text) => FormContent::Text(text.to_owned()),
-            Typed::File(path) => FormContent::Files(vec![path.to_owned()]),
+            Word::Text(text) => FormContent::Text(text.to_owned()),
+            Word::File(path) => FormContent::Files(vec![path.to_owned()]),
         };
         body.formdata.push(FormPart {
             key: name.to_owned(),

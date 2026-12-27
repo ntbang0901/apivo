@@ -260,7 +260,11 @@ shortcuts: { [key in string]: string },
 /**
  * Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
  */
-shortcutsOn: boolean, intro: IntroSettings, };
+shortcutsOn: boolean, 
+/**
+ * Tự hỏi nơi phát hành xem có bản mới không. Chỉ hỏi, không tự tải.
+ */
+checkUpdates: boolean, intro: IntroSettings, };
 
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 

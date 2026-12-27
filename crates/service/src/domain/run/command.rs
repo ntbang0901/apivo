@@ -268,7 +268,8 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
             RunCommandGap::DataOutside,
         ),
         (
-            config.cookies == RunCookies::Shared && !ctx.space()?.jar.all().is_empty(),
+            config.cookies == RunCookies::Shared
+                && !ctx.space()?.cookies(&ctx.app)?.all().is_empty(),
             RunCommandGap::Cookies,
         ),
         (

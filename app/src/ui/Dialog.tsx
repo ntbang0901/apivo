@@ -16,6 +16,8 @@ interface Props {
   /** Có `onSubmit` thì cả hộp là một form, Enter là bấm nút chính. */
   onSubmit?: (() => void) | undefined;
   submitLabel?: string;
+  /** Chữ của nút đóng khi đóng lại chưa phải là hủy. */
+  cancelLabel?: string;
   submitDisabled?: boolean;
   danger?: boolean;
   busy?: boolean;
@@ -53,6 +55,7 @@ export function Dialog({
   onDismiss = onClose,
   onSubmit,
   submitLabel,
+  cancelLabel,
   submitDisabled,
   danger = false,
   busy,
@@ -103,7 +106,7 @@ export function Dialog({
           {onSubmit && (
             <>
               <Button data-cancel onClick={onClose}>
-                {t('Hủy')}
+                {cancelLabel ?? t('Hủy')}
               </Button>
               <Button
                 type="submit"

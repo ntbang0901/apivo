@@ -47,6 +47,21 @@ export interface MenuBarMenu {
   entries: ('-' | { system: SystemItem; label: string } | MenuBarItem)[];
 }
 
+/** Một bản app mới hơn bản đang chạy. */
+export interface AppNews {
+  version: string;
+  /** Có gì mới, viết bằng Markdown. */
+  notes: string;
+  /** Đã cài xong, chỉ còn chờ mở lại. */
+  ready: boolean;
+}
+
+/** Lý do chưa cập nhật được. `detail` là câu của máy, chỉ để tìm hiểu thêm. */
+export interface UpdateProblem {
+  kind: 'offline' | 'untrusted' | 'unsupported' | 'readOnly' | 'denied' | 'busy' | 'other';
+  detail: string;
+}
+
 /** Những việc phải nhờ hệ điều hành: hộp chọn file, trình duyệt, bộ nhớ tạm, thông báo. */
 export interface Platform {
   /** Nút đóng và thu nhỏ của macOS nằm đè lên thanh tiêu đề của app. */
@@ -100,6 +115,15 @@ export interface Platform {
   setTitle(workspace: string | null): void;
   /** Màu của khung cửa sổ, hộp chọn file và menu chuột phải của hệ điều hành. */
   setTheme(theme: ThemeChoice): void;
+  /** App tự thay mình bằng bản mới. Thiếu khi đang chạy trong trình duyệt. */
+  updates?: {
+    /** `null` khi đang dùng bản mới nhất. */
+    check(): Promise<AppNews | null>;
+    /** Tải và cài, `onProgress` nhận số phần trăm đã tải. Hỏng thì ném ra một `UpdateProblem`. */
+    install(onProgress: (percent: number) => void): Promise<void>;
+    /** Lưu mọi cửa sổ, tắt app rồi mở bản mới. */
+    restart(): Promise<void>;
+  };
   /** Thanh menu ở cạnh trên màn hình của macOS. */
   setMenuBar(menus: MenuBarMenu[]): void;
 }

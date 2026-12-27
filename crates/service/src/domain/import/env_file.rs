@@ -14,14 +14,16 @@ use s1post_exchange::{Alone, Chosen, DOTENV, Source, Unreadable, looks_secret};
 use s1post_local::{EnvFile, SecretInfo};
 use s1post_store::{VariableDoc, new_id};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Map;
 use ts_rs::TS;
 
-use super::{
-    all,
+use s1post_shared::import::{
+    formats,
     gather::explain,
-    journal::{self, Desk},
+    writer::{EnvValue, fill},
 };
+
+use super::journal;
 use crate::{
     ApiError, App, AppEvent,
     ctx::Ctx,
@@ -51,14 +53,6 @@ impl Snapshot {
         let row = |one: &VariableDoc| (one.name.clone(), text(one));
         Self(variables.iter().map(row).collect())
     }
-}
-
-/// Một biến lấy từ file `.env`, giá trị ở lại trên máy này.
-#[derive(Clone, Deserialize, TS)]
-pub(super) struct EnvValue {
-    pub name: String,
-    pub value: String,
-    pub secret: bool,
 }
 
 const SAVED: &str = "values";
@@ -111,7 +105,7 @@ fn read(path: &Path) -> Result<(String, Snapshot), ApiError> {
 }
 
 fn parse(bytes: &[u8]) -> Result<Vec<VariableDoc>, Unreadable> {
-    let format = all()
+    let format = formats()
         .find(|format| format.id() == DOTENV)
         .ok_or_else(|| Unreadable::new("không đọc được file .env"))?;
     let source = Source {
@@ -133,42 +127,6 @@ fn stamp(path: &Path) -> std::io::Result<String> {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
     Ok(format!("{}:{}", since.as_nanos(), info.len()))
-}
-
-/// Đặt giá trị cho các biến của một environment. File của workspace chỉ ghi rằng biến có mặt.
-pub(super) fn fill(
-    desk: &mut Desk,
-    environment: &str,
-    values: &[EnvValue],
-) -> Result<(), ApiError> {
-    let mut variables = desk.variables(environment)?;
-    let mut secrets = vec![];
-    for one in values {
-        let known = variables.iter().position(|known| known.name == one.name);
-        let at = known.unwrap_or_else(|| {
-            variables.push(VariableDoc {
-                name: one.name.clone(),
-                ..VariableDoc::default()
-            });
-            variables.len() - 1
-        });
-        let variable = &mut variables[at];
-        if one.secret && !variable.secret {
-            variable.secret = true;
-            variable.value = None;
-        }
-        secrets.push(variable.secret);
-    }
-    desk.set_variables(environment, variables)?;
-    for (one, secret) in values.iter().zip(secrets) {
-        desk.set_value(
-            environment,
-            &one.name,
-            &Value::from(one.value.clone()),
-            secret,
-        )?;
-    }
-    Ok(())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, TS)]

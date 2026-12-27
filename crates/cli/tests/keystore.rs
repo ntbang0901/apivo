@@ -227,7 +227,7 @@ fn checking_goes_through_the_proxy_of_the_environment_like_a_run() {
 }
 
 #[test]
-fn a_monitor_run_from_the_terminal_reads_a_store_that_is_a_command() {
+fn a_monitor_and_a_saved_request_read_a_store_that_is_a_command() {
     let place = support::monitors::workspace();
     let config =
         json!({ "kind": "command", "remember": true, "line": "/usr/bin/printf %s-tu-lenh {name}" });
@@ -265,4 +265,10 @@ fn a_monitor_run_from_the_terminal_reads_a_store_that_is_a_command() {
     ran(&["monitor", "run", "Đơn hàng"]).exits(0);
     let sent = place.server.requests();
     assert_eq!(sent[0].header("x-khoa"), Some("prod-tu-lenh"));
+
+    let ran = ran(&["send", "Tạo đơn", "--verbose"]).exits(0);
+    let sent = place.server.requests();
+    let last = sent.last().unwrap().header("x-khoa");
+    assert_eq!(last, Some("prod-tu-lenh"));
+    assert!(!ran.err.contains("prod-tu-lenh"), "{}", ran.err);
 }

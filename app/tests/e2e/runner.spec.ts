@@ -176,6 +176,7 @@ test('chọn nhãn thì chỉ chạy request mang nhãn, bốn vòng cùng lúc 
 });
 
 test('lưu cách chạy vào collection, lệnh cho CI chạy ra cùng kết quả', async ({
+  bridge,
   openApp,
   workspace,
   server,
@@ -198,7 +199,8 @@ test('lưu cách chạy vào collection, lệnh cho CI chạy ra cùng kết qu�
   const run = promisify(execFile)(
     '/bin/sh',
     ['-c', `s1post() { "${program}" "$@"; }; ${command} --report json=${report}`],
-    { cwd: workspace.path },
+    // Không có dòng này thì lệnh mở kho thật trong thư mục nhà của người chạy test.
+    { cwd: workspace.path, env: { ...process.env, S1POST_DATA: join(bridge.folder, 'data') } },
   );
   // Có test hỏng thì dòng lệnh phải thoát với mã khác 0, không thì CI không biết.
   await expect(run).rejects.toMatchObject({ code: 1 });

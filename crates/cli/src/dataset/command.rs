@@ -15,6 +15,7 @@ use s1post_store::{
 use serde_json::{Map, Value, json};
 
 use super::{Found, Shelf, find, find_even_broken, located, source, view, workspace_near};
+use crate::manage::space::root_from;
 use crate::{
     args::{
         CreateDatasetArgs, DatasetCommand, DeleteDatasetArgs, GetDatasetArgs, ListDatasetsArgs,
@@ -183,10 +184,11 @@ fn list(args: &ListDatasetsArgs, out: &Out) -> Result<()> {
     let start = start
         .canonicalize()
         .map_err(|_| Trouble::missing(format!("không thấy thư mục {}", start.display())))?;
-    let Some(root) = start.ancestors().find(|dir| Workspace::is_workspace(dir)) else {
+    let Some(root) = root_from(&start) else {
         let said = format!("{} không nằm trong workspace nào", start.display());
         return Err(Trouble::missing(said).into());
     };
+    let root = root.as_path();
     let space = Workspace::open(root)?;
     let mut all = vec![];
     for entry in space.datasets().iter().filter_map(|id| space.get(id).ok()) {
