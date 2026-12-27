@@ -14,7 +14,14 @@ export const KEYBOARD_SETS: KeyboardSet[] = [
     id: 'postman',
     title: () => t('Giống Postman'),
     // Phím gốc của app vốn đã theo Postman ở hầu hết các lệnh.
-    keys: { 'app.shortcuts': 'Mod+/' },
+    keys: {
+      'request.sendAndSave': 'Mod+Alt+Enter',
+      'view.toRequest': 'Mod+Alt+Up',
+      'view.toResponse': 'Mod+Alt+Down',
+      'tab.back': 'Mod+[',
+      'tab.forward': 'Mod+]',
+      'console.clear': 'Mod+Shift+K',
+    },
   },
   {
     id: 'vscode',

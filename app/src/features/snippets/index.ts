@@ -47,6 +47,7 @@ export const snippets: Feature = {
     {
       id: 'snippets.copyCurl',
       title: () => t('Sao chép thành cURL'),
+      shortcut: 'Mod+Shift+C',
       icon: SquareTerminal,
       menu: ['request', 220],
       enabled: () => activeRequest() !== null,

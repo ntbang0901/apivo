@@ -106,7 +106,11 @@ moved: boolean, } | { "type": "trashChanged" } | { "type": "monitorsChanged" } |
 /**
  * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
  */
-window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "receiving", send: string, 
+window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "sending", send: string, 
+/**
+ * `máy:cổng` đang mở kết nối tới. `null` là đã nối được và đợi server trả lời.
+ */
+connecting: string | null, } | { "type": "receiving", send: string, 
 /**
  * Tên của response trong bộ nhớ.
  */
@@ -1194,6 +1198,15 @@ export type DatasetWhat = { view: string, } | { sql: string,
  * Hỏi thẳng CSDL của nguồn này.
  */
 source?: string, };
+
+/**
+ * Đủ để người khác tìm ra lỗi trên máy này, và dán được ở nơi công khai.
+ */
+export type Diagnostics = { version: string, system: string, 
+/**
+ * Chỉ có trên Linux.
+ */
+desktop: string | null, log: string, };
 
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
@@ -2478,6 +2491,8 @@ environment?: string, };
 export type MarkParams = { keys: Array<string>, status: ScanStatus, reason?: string, };
 
 export type MarkResolved = { key: string, };
+
+export type MediaPiece = "opening" | "middle";
 
 export type Message = { headers: Array<[string, string]>, body: string, 
 /**
@@ -5924,7 +5939,11 @@ svg: boolean,
 /**
  * Giá trị trong chữ này có đường dẫn trong response.
  */
-hasPaths: boolean, };
+hasPaths: boolean, 
+/**
+ * Phim hoặc tiếng này chỉ là một đoạn, đứng riêng thì không phát được.
+ */
+piece: MediaPiece | null, };
 
 export type ViewOf = { 
 /**
@@ -6092,6 +6111,7 @@ clashes: Array<string>, };
 
 /** Tham số và kết quả của từng phương thức. */
 export interface Api {
+  'app.diagnostics': { params: Nothing; result: Diagnostics };
   'app.info': { params: Nothing; result: AppInfo };
   'app.report': { params: Mishap; result: null };
   'asks.answer': { params: AnswerAsk; result: null };

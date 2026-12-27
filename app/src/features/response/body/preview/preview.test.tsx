@@ -62,3 +62,17 @@ test('tiếng và phim không phát được thì nói rõ thay vì để trình
     unmount();
   }
 });
+
+test('chỉ nhận được một đoạn của phim thì nói vậy thay vì để khung đen', () => {
+  fakeEngine();
+  for (const [piece, words] of [
+    ['opening', 'Response này chỉ là phần đầu của file'],
+    ['middle', 'Response này chỉ là một đoạn giữa của file'],
+  ] as const) {
+    const info = { kind: 'video', charset: '', svg: false, piece } as ViewInfo;
+    const { container, unmount } = render(<Preview view={view} info={info} />);
+    expect(screen.getByText(words)).toBeVisible();
+    expect(container.querySelector('video')).toBeNull();
+    unmount();
+  }
+});

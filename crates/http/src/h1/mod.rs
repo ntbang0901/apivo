@@ -97,7 +97,7 @@ impl H1 {
         let (mut reader, mut writer) = tokio::io::split(io);
         let gate = Gate::new(job.outgoing.expect_continue);
         let keep_alive = job.outgoing.keep_alive;
-        trace.with(|c| c.send_from = Some(Instant::now()));
+        trace.send();
 
         let mut sent_all = false;
         let received = {

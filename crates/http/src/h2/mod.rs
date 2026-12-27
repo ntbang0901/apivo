@@ -125,7 +125,7 @@ impl H2 {
     ) -> Result<(), Failure> {
         let fail = |error| failure(error, host, false);
         let mut sender = self.sender.clone().ready().await.map_err(fail)?;
-        trace.with(|c| c.send_from = Some(Instant::now()));
+        trace.send();
         let has_body = outgoing.framing != Framing::None;
         let (response, stream) = sender.send_request(request, !has_body).map_err(fail)?;
         let gate = Gate::new(outgoing.expect_continue);

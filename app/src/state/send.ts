@@ -14,6 +14,8 @@ interface Sending {
   /** Tên của lần gửi, để hủy đúng lần này. */
   send: string;
   startedAt: number;
+  /** `máy:cổng` đang mở kết nối tới, `null` là đã nối được và đợi trả lời. Chưa có khi còn chuẩn bị. */
+  connecting?: string | null;
 }
 
 /** Response đang về của một lần gửi, đã có header. */
@@ -170,6 +172,16 @@ const flowing = new Set<string>();
 export async function stopReceiving(): Promise<void> {
   await Promise.all([...flowing].map((send) => call('request.stop', { send }).catch(() => {})));
 }
+
+onEngine('sending', ({ send, connecting }) => {
+  const tab = tabs.get(send);
+  if (!tab) return;
+  change(tab.workspace, (sends) => {
+    const current = sends.sending[tab.id];
+    if (current?.send !== send) return sends;
+    return { ...sends, sending: { ...sends.sending, [tab.id]: { ...current, connecting } } };
+  });
+});
 
 onEngine('receiving', ({ send, id, turn, bytes, events, done }) => {
   const tab = tabs.get(send);

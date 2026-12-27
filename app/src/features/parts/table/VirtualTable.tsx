@@ -222,6 +222,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
           aria-activedescendant={count ? `${cellId}-${chosen.row}-${chosen.column}` : undefined}
           className={styles.scroll}
           onKeyDown={keyDown}
+          data-own-keys="Mod+Shift+C"
         >
           <div
             role="presentation"

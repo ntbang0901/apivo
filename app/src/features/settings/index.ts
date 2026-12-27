@@ -80,6 +80,7 @@ export const settings: Feature = {
     {
       id: 'app.shortcuts',
       title: () => t('Xem các phím tắt'),
+      shortcut: 'Mod+/',
       icon: Keyboard,
       menu: ['help', 100],
       run: () => openSettings('shortcuts'),

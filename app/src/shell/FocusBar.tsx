@@ -14,7 +14,7 @@ export function FocusBar() {
     <header
       className={styles.bar}
       data-region="title"
-      data-tauri-drag-region
+      data-tauri-drag-region="deep"
       data-traffic-lights={platform.hasTrafficLights || undefined}
     >
       <span className={styles.name}>{workspaceTitle(workspace)}</span>

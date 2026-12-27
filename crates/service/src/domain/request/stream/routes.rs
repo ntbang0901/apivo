@@ -1,6 +1,6 @@
 //! Cửa để giao diện đọc phần đang về và bảo ngừng nhận.
 
-use s1post_runner::reason_phrase;
+use s1post_runner::{Step, reason_phrase};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -128,6 +128,14 @@ async fn tail(ctx: Ctx, params: ReadTail) -> Result<Option<Tail>, ApiError> {
 
 impl Ctx {
     pub(in crate::domain::request) fn report_incoming(&self, live: &Live) {
+        if let Some(step) = live.step() {
+            let connecting = match step {
+                Step::Connecting { to } => Some(to),
+                Step::Waiting => None,
+            };
+            let send = live.send.clone();
+            self.app.emit(None, AppEvent::Sending { send, connecting });
+        }
         if let Some(progress) = live.news() {
             let event = AppEvent::Receiving {
                 send: live.send.clone(),

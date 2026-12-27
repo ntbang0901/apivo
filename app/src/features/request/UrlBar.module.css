@@ -26,6 +26,19 @@
   flex: 1;
 }
 
+.action {
+  display: grid;
+  flex: none;
+}
+
+.action > * {
+  grid-area: 1 / 1;
+}
+
+.place[inert] {
+  visibility: hidden;
+}
+
 .send {
   display: flex;
 }
@@ -56,10 +69,11 @@
 
 .cancel {
   height: 34px;
+  justify-content: center;
 }
 
 .elapsed {
-  min-width: 38px;
+  min-width: 5ch;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
   text-align: right;

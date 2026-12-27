@@ -25,6 +25,11 @@ pub fn answer(app: Option<App>, request: &Request<Vec<u8>>) -> Response<Body> {
     for (name, value) in reply.headers {
         response = response.header(name, value);
     }
+    // Trang của app phải tự đọc được tiếng và phim trên Linux. Trang mà server trả về thì có nguồn gốc
+    // khác, nên vẫn không đọc được.
+    if cfg!(target_os = "linux") {
+        response = response.header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "tauri://localhost");
+    }
     // Loại nội dung là chữ do server lạ đặt, có thể không ghi được vào header.
     response
         .body(reply.body.to_vec().into())

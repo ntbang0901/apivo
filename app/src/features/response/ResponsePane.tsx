@@ -14,6 +14,7 @@ import { CutNotice } from './CutNotice';
 import { LiveResponse } from './live/LiveResponse';
 import styles from './ResponsePane.module.css';
 import { Summary } from './Summary';
+import { Waiting } from './Waiting';
 import { Warnings } from './Warnings';
 
 /** Kết quả của lần gửi gần nhất. Gửi lại thì kết quả cũ mờ đi chứ chưa mất. */
@@ -45,6 +46,7 @@ export function ResponsePane({ id }: { id: string }) {
     <div className={styles.pane} aria-busy={isSending}>
       <SectionBar
         id={id}
+        row="answer"
         label={t('Các mục của response')}
         sections={sections}
         current={current.id}
@@ -76,7 +78,7 @@ function Nothing({ id, isSending }: { id: string; isSending: boolean }) {
   if (isSlow) {
     return (
       <div role="status" className={styles.sending}>
-        <EmptyState title={t('Đã gửi, đang chờ server trả lời…')} />
+        <Waiting id={id} />
       </div>
     );
   }

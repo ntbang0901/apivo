@@ -14,7 +14,7 @@ pub(crate) fn save(app: &App, workspace: &str, versions: &[ItemVersion]) {
     if let Err(error) = app.db().record_changes(workspace, versions, now(), keep) {
         let why = crate::diary::scrub(&error.to_string());
         app.diary()
-            .note(&format!("không ghi được lịch sử thay đổi: {why}"));
+            .note(&format!("could not write the change history: {why}"));
     }
 }
 

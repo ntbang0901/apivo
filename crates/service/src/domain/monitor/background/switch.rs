@@ -101,6 +101,9 @@ pub(crate) fn repoint(app: &App) {
         Kind::None => false,
     };
     if stale && let Err(error) = install(app) {
-        app.diary().note(&format!("chạy nền: {}", error.message));
+        app.diary().note(&format!(
+            "background run: {}",
+            crate::diary::scrub(&error.message)
+        ));
     }
 }
