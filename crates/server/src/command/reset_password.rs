@@ -49,8 +49,9 @@ pub async fn reset_password(
             let code = login::issue_reset(&tx, now, &account)?;
             format!(
                 "Link dùng một lần, trong một giờ:\n{}/reset?code={code}\n\n\
-                 Hoặc đặt thẳng: s1post-server reset-password {wanted} --password-stdin",
-                Config::load(data)?.address()
+                 Hoặc đặt thẳng: {}",
+                Config::load(data)?.address(),
+                super::typed(data, &format!("reset-password {wanted} --password-stdin"))
             )
         }
     };

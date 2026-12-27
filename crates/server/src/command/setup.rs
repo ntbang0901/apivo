@@ -12,7 +12,7 @@ use s1post_local::{FileKey, KeySource};
 use super::{
     args::SetupArgs,
     folder::{self, is_set_up},
-    read_password, settings,
+    read_password, settings, typed,
 };
 use crate::{
     account::{self, NewAccount, login, password},
@@ -179,9 +179,12 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
             made.listen.ip()
         );
     } else if made.listen.ip().is_loopback() && made.fingerprint.is_some() {
-        text += "\nServer chỉ nghe trên máy này. Muốn máy khác vào được, sửa listen và address trong server.yaml, \
-                 rồi lấy link mời mới bằng: s1post-server doors\n";
+        text += &format!(
+            "\nServer chỉ nghe trên máy này. Muốn máy khác vào được, sửa listen và address trong server.yaml, \
+                 rồi lấy link mời mới bằng: {}\n",
+            typed(&data, "doors")
+        );
     }
-    text += "\nChạy server bằng: s1post-server serve";
+    text += &format!("\nChạy server bằng: {}", typed(&data, "serve"));
     Ok(text)
 }

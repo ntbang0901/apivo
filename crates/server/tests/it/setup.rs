@@ -118,6 +118,17 @@ fn blank_names_fall_back_to_the_usual_ones() {
 }
 
 #[test]
+fn the_next_command_names_the_folder_unless_it_is_the_usual_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let (done, said) = setup(&dir.path().join("a"), &[]);
+    assert!(done && said.ends_with("s1post-server serve\n"), "{said}");
+    let data = dir.path().join("b c");
+    let (done, said) = setup(&dir.path().join("a"), &["--data", data.to_str().unwrap()]);
+    let next = format!("s1post-server serve --data \"{}\"\n", data.display());
+    assert!(done && said.ends_with(&next), "{said}");
+}
+
+#[test]
 fn the_invite_follows_the_address_in_the_settings() {
     let dir = tempfile::tempdir().unwrap();
     set_up(dir.path(), PASSWORD);
