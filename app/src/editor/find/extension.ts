@@ -32,7 +32,7 @@ export function finding(onPanel: (host: FindHost | null) => void): Extension {
         for (const listen of listeners) listen(update);
       },
       destroy: () => {
-        view.plugin(ruler)?.show([], -1);
+        view.plugin(ruler)?.show([], [], -1);
         onPanel(null);
         // Đang giữa lượt cập nhật thì chưa được gửi thay đổi mới.
         queueMicrotask(() => {

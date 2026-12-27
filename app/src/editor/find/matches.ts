@@ -1,44 +1,18 @@
 import type { SearchQuery } from '@codemirror/search';
 import type { EditorState, Text } from '@codemirror/state';
-import { tokens } from '../json/tokens';
+import { type Part, type Role, roleIn, roleParts } from '../json/roles';
 
-export type Role = 'all' | 'keys' | 'values';
-
-interface Part {
-  from: number;
-  to: number;
-  role: Exclude<Role, 'all'>;
-}
+export type { Role };
 
 const read = new WeakMap<Text, Part[]>();
 
-function partsOf(doc: Text): Part[] {
+export function roleAt(doc: Text, from: number, to: number): Exclude<Role, 'all'> | null {
   let parts = read.get(doc);
   if (!parts) {
-    const list = tokens(doc.toString()).filter(({ kind }) => kind !== 'note');
-    parts = list.flatMap(({ kind, from, to }, index) =>
-      /^[{}[\]:,]$/.test(kind)
-        ? []
-        : [{ from, to, role: list[index + 1]?.kind === ':' ? 'keys' : 'values' } as Part],
-    );
+    parts = roleParts(doc.toString());
     read.set(doc, parts);
   }
-  return parts;
-}
-
-/** Chỗ khớp nằm trọn trong một tên trường hay một giá trị; vắt qua cả hai thì không thuộc bên nào. */
-export function roleAt(doc: Text, from: number, to: number): Exclude<Role, 'all'> | null {
-  const parts = partsOf(doc);
-  let low = 0;
-  let high = parts.length - 1;
-  while (low <= high) {
-    const middle = (low + high) >> 1;
-    const part = parts[middle] as Part;
-    if (part.to <= from) low = middle + 1;
-    else if (part.from > from) high = middle - 1;
-    else return to <= part.to ? part.role : null;
-  }
-  return null;
+  return roleIn(parts, from, to);
 }
 
 export interface Hit {

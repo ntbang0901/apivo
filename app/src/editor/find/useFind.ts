@@ -2,16 +2,18 @@ import { closeSearchPanel, getSearchQuery, SearchQuery, setSearchQuery } from '@
 import { EditorSelection, type StateEffect } from '@codemirror/state';
 import { EditorView, type ViewUpdate } from '@codemirror/view';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { t } from '@/i18n';
 import type { FindHost } from './extension';
+import type { Finder } from './FindBox';
 import { remember, useKept } from './kept';
-import { type Hit, hits, roleAt, swapFor } from './matches';
+import { type Hit, hits, MOST, roleAt, swapFor } from './matches';
 import { ruler } from './ruler';
 import { setZone, zone } from './zone';
 
 const AFTER_TYPING = 150;
 
 /** Những việc của ô tìm trên khung soạn nó đang mở. `json` thì tìm riêng được tên trường, giá trị. */
-export function useFind({ view, subscribe }: FindHost, json: boolean) {
+export function useFind({ view, subscribe }: FindHost, json: boolean, readOnly: boolean): Finder {
   const [version, setVersion] = useState(0);
   const [replaced, setReplaced] = useState<number | null>(null);
   /** Chỗ bắt đầu tìm, để gõ thêm chữ không nhảy lần lượt xuống cuối. */
@@ -173,21 +175,38 @@ export function useFind({ view, subscribe }: FindHost, json: boolean) {
     };
   }, [subscribe, take]);
 
-  useEffect(() => view.plugin(ruler)?.show(list, current), [view, list, current]);
+  useEffect(() => {
+    const from = list.map((hit) => hit.from);
+    const to = list.map((hit) => hit.to);
+    view.plugin(ruler)?.show(from, to, current);
+  }, [view, list, current]);
+
+  const asked = getSearchQuery(view.state);
 
   return {
-    list,
+    count: list.length,
+    more: list.length >= MOST,
     current,
-    query: getSearchQuery(view.state),
+    problem:
+      asked.search && !asked.valid
+        ? { short: t('Biểu thức sai'), why: reason(asked.search) }
+        : null,
     zoned: view.state.field(zone, false) != null,
     replaced,
     seek,
     step,
-    replaceOne,
-    replaceAll,
     selectAll,
     toggleZone,
     close,
-    send,
+    replace: readOnly ? undefined : { one: replaceOne, all: replaceAll, preview: () => send() },
   };
+}
+
+function reason(pattern: string): string {
+  try {
+    new RegExp(pattern, 'u');
+    return '';
+  } catch (error) {
+    return error instanceof Error ? error.message.replace(/^Invalid regular expression: /, '') : '';
+  }
 }

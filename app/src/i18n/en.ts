@@ -52,6 +52,7 @@ export const en: Dictionary = {
   'Thay tất cả': 'Replace all',
   'Mở thẻ biến {name}': 'Open variable {name}',
   'Tới giá trị của đoạn {name}': 'Go to the value of {name}',
+  'Thêm lựa chọn tìm': 'More find options',
   'Chọn mọi chỗ': 'Select all',
   'Đóng ô tìm': 'Close find',
   'Không có chỗ khớp': 'No results',

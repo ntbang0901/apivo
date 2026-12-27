@@ -14,7 +14,10 @@
 
 .row {
   display: flex;
+  /* Khung chữ hẹp thì nút xuống dòng dưới, thay vì đè lên nhau trong ô gõ. */
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 2px;
 }
 
@@ -32,7 +35,7 @@
 
 .field {
   display: flex;
-  flex: 1;
+  flex: 1 1 190px;
   align-items: center;
   gap: 1px;
   min-width: 0;
@@ -131,4 +134,17 @@
 
 .grip:hover {
   background: linear-gradient(var(--highlight), var(--highlight)) center / 2px 100% no-repeat;
+}
+
+/* Ô tìm đặt trên một khung chữ không phải CodeMirror tự dựng khung cho nó. */
+.holder {
+  position: relative;
+}
+
+.corner {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  right: 14px;
+  max-width: calc(100% - 28px);
 }

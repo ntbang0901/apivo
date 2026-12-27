@@ -1,6 +1,8 @@
 import { forEachDiagnostic } from '@codemirror/lint';
 import { EditorView, ViewPlugin } from '@codemirror/view';
-import type { Hit } from './matches';
+
+/** Cả vạn chỗ khớp thì chỉ cần vạch thưa hơn: dải chỉ cao chừng một nghìn điểm ảnh. */
+const MOST_READ = 4000;
 
 /** Dải vạch ở mép phải: chỗ khớp và chỗ sai nằm đâu trong cả văn bản, bấm vào là tới. */
 export const ruler = ViewPlugin.define((view) => {
@@ -8,7 +10,8 @@ export const ruler = ViewPlugin.define((view) => {
   dom.className = 'cm-ruler';
   dom.setAttribute('aria-hidden', 'true');
   view.dom.append(dom);
-  let list: Hit[] = [];
+  let starts: ArrayLike<number> = [];
+  let ends: ArrayLike<number> = [];
   let current = -1;
   let later = 0;
   type Mark = [top: number, kind: 'hit' | 'now' | 'wrong', at: number];
@@ -21,13 +24,15 @@ export const ruler = ViewPlugin.define((view) => {
     };
     const marks = new Map<number, Mark>();
     const { length } = view.state.doc;
-    for (const { from } of list) {
+    const step = Math.max(1, Math.ceil(starts.length / MOST_READ));
+    for (let index = 0; index < starts.length; index += step) {
+      const from = starts[index] ?? 0;
       if (from > length) break;
       const y = top(from);
       if (!marks.has(y)) marks.set(y, [y, 'hit', from]);
     }
-    const now = list[current];
-    if (now) marks.set(top(now.from), [top(now.from), 'now', now.from]);
+    const now = starts[current];
+    if (now !== undefined && now <= length) marks.set(top(now), [top(now), 'now', now]);
     const wrong: Mark[] = [];
     forEachDiagnostic(view.state, (_, from) => wrong.push([top(from), 'wrong', from]));
     return [...marks.values(), ...wrong];
@@ -48,17 +53,18 @@ export const ruler = ViewPlugin.define((view) => {
     if (!mark.dataset.at) return;
     event.preventDefault();
     const at = Number(mark.dataset.at);
-    const hit = mark.dataset.kind === 'wrong' ? undefined : list.find((one) => one.from === at);
+    const hit = mark.dataset.kind === 'wrong' ? -1 : Array.prototype.indexOf.call(starts, at);
     view.dispatch({
-      selection: hit ? { anchor: hit.from, head: hit.to } : { anchor: at },
+      selection: { anchor: at, head: ends[hit] ?? at },
       effects: EditorView.scrollIntoView(at, { y: 'center' }),
       userEvent: 'select.search',
     });
   });
   draw();
   return {
-    show(next: Hit[], at: number) {
-      list = next;
+    show(from: ArrayLike<number>, to: ArrayLike<number>, at: number) {
+      starts = from;
+      ends = to;
       current = at;
       draw();
     },

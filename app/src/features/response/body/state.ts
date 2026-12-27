@@ -5,7 +5,6 @@ import { keepApart } from '@/state/apart';
 import { useMemory } from '@/state/memory';
 import type { FilterLanguage } from './filter/suggest';
 import type { Mode } from './kinds';
-import type { Query } from './text/find';
 
 /** Cách xem người dùng đã chọn cho một request. Thiếu mục nào thì app tự quyết mục đó. */
 export interface Look {
@@ -38,7 +37,6 @@ type Tool = 'findOpen' | 'filterOpen';
 
 interface Tools {
   findOpen: boolean;
-  query: Query;
   filterOpen: boolean;
   draft: string;
   /** Người dùng chọn ngôn ngữ thay cho app. */
@@ -50,7 +48,6 @@ interface Tools {
 
 const NOTHING: Tools = {
   findOpen: false,
-  query: { text: '', matchCase: false, wholeWord: false, regexp: false },
   filterOpen: false,
   draft: '',
   language: null,
