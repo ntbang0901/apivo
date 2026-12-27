@@ -4212,6 +4212,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-keystore"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "percent-encoding",
+ "quick-xml 0.42.0",
+ "s1post-auth",
+ "s1post-core",
+ "s1post-http",
+ "s1post-model",
+ "s1post-oauth",
+ "s1post-runner",
+ "s1post-testkit",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
 name = "s1post-local"
 version = "0.1.0"
 dependencies = [
