@@ -147,3 +147,27 @@ async fn slots_slept_through_while_a_run_is_still_going_are_noted() {
     let note = points[1]["note"].as_str().unwrap();
     assert!(note.starts_with("lỡ 10 lượt"), "{note}");
 }
+
+/// Tiến trình nền còn sống nhờ một lượt chạy lâu. Tắt chạy nền rồi thì nó không được mở lượt mới:
+/// crontab và systemd không dừng được tiến trình đã gọi.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tick_still_running_starts_nothing_once_the_background_is_turned_off() {
+    let server = Server::start();
+    server.reply("/cham", Reply::new(200).delay(Duration::from_secs(4)));
+    let bench = Bench::with(|_, options| options.program = Some("/opt/s1post".into())).await;
+    let fake = machine(&bench, Conditions::default());
+    let home = tempfile::tempdir().unwrap();
+    bench.app.use_background(home.path().to_owned());
+    scheduled(&bench, &server.url("/cham")).await;
+    let quick = scheduled(&bench, &server.url("/nhanh")).await;
+    bench.call("background.on", json!({})).await;
+    let app = bench.app.clone();
+    let tick = tokio::spawn(async move { app.tick(next_slot()).await });
+    tokio::time::sleep(Duration::from_secs(1)).await;
+
+    bench.call("background.off", json!({})).await;
+    fake.asleep.store(10 * MINUTE, Ordering::SeqCst);
+    tick.await.unwrap().unwrap();
+
+    assert_eq!(outcomes(&bench, &quick).await, ["passed"]);
+}

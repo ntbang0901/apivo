@@ -215,6 +215,13 @@ fn uninstall(app: &App) -> Result<BackgroundStatus, ApiError> {
     Ok(read(app))
 }
 
+/// Công tắc chạy nền đang bật hay không. Hỏi hệ điều hành nên chạy ở luồng riêng.
+pub(super) async fn is_on(app: &App) -> bool {
+    let app = app.clone();
+    let asked = tokio::task::spawn_blocking(move || read(&app).on);
+    asked.await.unwrap_or_default()
+}
+
 /// App đã đổi chỗ, chẳng hạn vừa được cập nhật sang thư mục khác, thì trỏ lại cho đúng.
 pub(super) fn repoint(app: &App) {
     let Some((system, _)) = system(app) else {
