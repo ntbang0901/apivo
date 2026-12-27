@@ -15,6 +15,7 @@ use super::{
 pub struct Common {
     /// Thư mục workspace, hoặc tên workspace app đã mở. Bỏ trống là workspace chứa thư mục hiện tại
     #[arg(
+        short,
         long,
         global = true,
         value_name = "THƯ MỤC|TÊN",
@@ -108,14 +109,14 @@ pub enum ManageCommand {
     /// Kiểm tra file của workspace trước khi commit hay gộp
     #[command(help_template = HELP, override_usage = "s1post lint [CHỖ] [TÙY CHỌN]", after_help = LINT_EXAMPLES)]
     Lint(Box<LintArgs>),
-    /// Tìm request, collection, folder, environment, mock, spec và workspace
+    /// Tìm request, collection, folder, environment, dataset, mock, spec và workspace
     #[command(help_template = HELP, override_usage = "s1post search [CHỮ] [TÙY CHỌN]", after_help = SEARCH_EXAMPLES)]
     Search(Box<SearchArgs>),
 }
 
 #[derive(Args, Debug)]
 pub struct DescribeArgs {
-    /// Collection, folder, request hay environment. Bỏ trống là tả các lệnh
+    /// Collection, folder, request, environment hay dataset. Bỏ trống là tả các lệnh
     #[arg(value_name = "CHỖ", help_heading = "Đối số")]
     pub place: Option<String>,
     /// In tài liệu mọi lệnh dạng Markdown
@@ -135,8 +136,8 @@ pub struct SearchArgs {
     /// Chữ cần tìm ở mọi chỗ, không phân biệt hoa thường và dấu
     #[arg(value_name = "CHỮ", help_heading = "Đối số")]
     pub text: Option<String>,
-    /// Chỉ tìm loại này: request, collection, folder, environment, mock, workspace, spec. Dùng được
-    /// nhiều lần
+    /// Chỉ tìm loại này: request, collection, folder, environment, dataset, mock, workspace, spec.
+    /// Dùng được nhiều lần
     #[arg(
         long,
         value_name = "LOẠI",
@@ -153,9 +154,13 @@ pub struct SearchArgs {
     /// Chỉ tìm trong collection hay folder này
     #[arg(long = "in", value_name = "NƠI", help_heading = "Lọc")]
     pub within: Option<String>,
-    /// Biểu thức trên các trường kind, name, method, url, tag, auth, collection, path, variable
+    /// Biểu thức trên các trường kind, name, method, url, tag, auth, collection, path, variable,
+    /// type, id, workspaceId, collectionId, requestId, environmentId, datasetId, mockId
     #[arg(long, value_name = "BIỂU THỨC", help_heading = "Lọc")]
     pub filter: Option<String>,
+    /// Cùng điều kiện đó ở dạng JSON, thắng --filter: {"$and":[{"method":{"$eq":"GET"}}]}
+    #[arg(long, value_name = "JSON", help_heading = "Lọc")]
+    pub filter_json: Option<String>,
     /// Phân biệt hoa thường
     #[arg(long, help_heading = "Lọc")]
     pub case: bool,
@@ -167,6 +172,7 @@ pub struct SearchArgs {
     pub all_workspaces: bool,
     /// Số kết quả nhiều nhất được in
     #[arg(
+        short = 'n',
         long,
         value_name = "SỐ",
         default_value_t = 50,
@@ -184,6 +190,7 @@ pub enum SearchKind {
     Collection,
     Folder,
     Environment,
+    Dataset,
     Mock,
     Workspace,
     Spec,

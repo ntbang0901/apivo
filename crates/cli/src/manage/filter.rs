@@ -1,5 +1,7 @@
 //! Biểu thức lọc của `s1post search --filter`, ví dụ `method IN (POST, PUT) AND tag != cũ`.
 
+use serde_json::Value;
+
 use crate::fail::Fail;
 
 use super::find::folded;
@@ -74,6 +76,10 @@ fn wrong(why: &str) -> Fail {
     Fail::usage(format!(
         "biểu thức lọc sai: {why}. Ví dụ: method IN (POST, PUT) AND name ~ đơn"
     ))
+}
+
+fn wrong_json(why: &str) -> Fail {
+    Fail::usage(format!("--filter-json sai: {why}"))
 }
 
 struct Reader {
@@ -201,6 +207,57 @@ impl Filter {
             true => Ok(filter),
             false => Err(wrong("thừa chữ ở cuối, nối hai điều kiện bằng AND hoặc OR")),
         }
+    }
+
+    /// Dạng JSON: một điều kiện, hoặc `$and` của nhiều điều kiện, mỗi cái là
+    /// `{"trường": {"$eq"|"$ne"|"$in"|"$nin": …}}`. Không lồng nhau và không có `$or`.
+    pub fn read_json(text: &str, fields: &[&str]) -> Result<Self, Fail> {
+        let shape = || wrong_json("cần {\"$and\": [{\"trường\": {\"$eq\": \"giá trị\"}}]}");
+        let value: Value = serde_json::from_str(text).map_err(|_| shape())?;
+        let all = match value.get("$and") {
+            Some(all) => all.as_array().ok_or_else(shape)?.clone(),
+            None => vec![value],
+        };
+        let one = |condition: &Value| {
+            let object = condition.as_object().filter(|one| one.len() == 1);
+            let (name, test) = object.and_then(|one| one.iter().next()).ok_or_else(shape)?;
+            let field = name.to_lowercase();
+            if !fields.contains(&field.as_str()) {
+                return Err(wrong_json(&format!(
+                    "không có trường \"{name}\", chỉ có {}",
+                    fields.join(", ")
+                )));
+            }
+            let test = test.as_object().filter(|one| one.len() == 1);
+            let (operator, wanted) = test.and_then(|one| one.iter().next()).ok_or_else(shape)?;
+            let (many, not) = match operator.as_str() {
+                "$eq" => (false, false),
+                "$ne" => (false, true),
+                "$in" => (true, false),
+                "$nin" => (true, true),
+                _ => return Err(wrong_json("chỉ có $eq, $ne, $in và $nin")),
+            };
+            let wanted = match (many, wanted) {
+                (true, Value::Array(all)) => all.iter().collect(),
+                (false, one) => vec![one],
+                (true, _) => return Err(wrong_json("$in và $nin cần một mảng")),
+            };
+            let values = wanted
+                .into_iter()
+                .map(|one| match one {
+                    Value::String(text) => Ok(text.clone()),
+                    Value::Bool(_) | Value::Number(_) => Ok(one.to_string()),
+                    _ => Err(shape()),
+                })
+                .collect::<Result<_, _>>()?;
+            Ok(Self::Is {
+                field,
+                test: Test::Equals,
+                values,
+                not,
+            })
+        };
+        Ok(Self::All(all.iter().map(one).collect::<Result<_, _>>()?))
     }
 
     /// `values` trả về mọi giá trị của một trường, ví dụ mọi nhãn. Khớp khi có một giá trị khớp.

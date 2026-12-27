@@ -1,14 +1,17 @@
-//! `s1post search`: tìm request, collection, folder, environment, spec và workspace.
+//! `s1post search`: tìm request, collection, folder, environment, dataset, mock, spec và workspace.
 
-use std::{fs, path::Path};
+mod fields;
+mod specs;
+
+use std::path::Path;
 
 use anyhow::Result;
-use s1post_exchange::{Alone, Chosen, Source};
 use s1post_inspect::find::{Finder, Query};
 use s1post_shared::search::places::{Place, parts_of};
-use s1post_store::{Doc, Entry, Kind, Workspace};
+use s1post_store::{Doc, Kind, Workspace};
 use serde_json::{Value, json};
 
+use self::fields::{FIELDS, kind_of, values};
 use super::{
     filter::Filter,
     find, items,
@@ -22,22 +25,9 @@ use crate::{
     vault,
 };
 
-const FIELDS: [&str; 9] = [
-    "kind",
-    "name",
-    "method",
-    "url",
-    "tag",
-    "auth",
-    "collection",
-    "path",
-    "variable",
-];
 /// Số chỗ khớp được kể cho mỗi kết quả.
 const SHOWN: usize = 3;
 const WIDEST: usize = 120;
-/// File lớn hơn thế này không phải là tài liệu API viết tay.
-const LARGEST_SPEC: u64 = 20 * 1024 * 1024;
 
 struct Hit {
     kind: SearchKind,
@@ -68,8 +58,11 @@ pub fn run(args: &SearchArgs, out: &Out) -> Result<u8> {
         None => None,
     };
     let mut conditions = vec![];
-    if let Some(text) = &args.filter {
-        conditions.push(Filter::read(text, &FIELDS)?);
+    // Bản JSON thắng bản chữ, để script dựng điều kiện bằng máy không phải lo phần gõ tay.
+    match (&args.filter_json, &args.filter) {
+        (Some(json), _) => conditions.push(Filter::read_json(json, &FIELDS)?),
+        (None, Some(text)) => conditions.push(Filter::read(text, &FIELDS)?),
+        (None, None) => {}
     }
     for (field, value) in [("method", &args.method), ("tag", &args.tag)] {
         if let Some(value) = value {
@@ -104,7 +97,7 @@ pub fn run(args: &SearchArgs, out: &Out) -> Result<u8> {
             };
             elements(&space.files, within.as_deref(), &wanted, &mut hits);
             if asked(SearchKind::Spec) && within.is_none() {
-                specs(&space.files, &wanted, &mut hits);
+                specs::search(&space.files, &wanted, &mut hits);
             }
         }
     }
@@ -173,51 +166,6 @@ fn pieces(doc: &Doc) -> Vec<(Place, String, bool)> {
         all.push((piece.place, piece.text.into_owned(), piece.secret));
     });
     all
-}
-
-fn kind_of(kind: Kind) -> Option<SearchKind> {
-    match kind {
-        Kind::Request | Kind::WebSocket => Some(SearchKind::Request),
-        Kind::Collection => Some(SearchKind::Collection),
-        Kind::Folder => Some(SearchKind::Folder),
-        Kind::Environment => Some(SearchKind::Environment),
-        Kind::Mock => Some(SearchKind::Mock),
-        Kind::Dataset => None,
-    }
-}
-
-fn values(files: &Workspace, entry: &Entry, field: &str) -> Vec<String> {
-    let doc = entry.doc.as_ref();
-    let trail = find::trail(files, &entry.id);
-    match (field, doc) {
-        ("kind", _) => kind_of(entry.kind)
-            .and_then(|kind| serde_json::to_value(kind).ok())
-            .and_then(|kind| kind.as_str().map(str::to_owned))
-            .into_iter()
-            .collect(),
-        ("name", _) => vec![doc.name().to_owned()],
-        ("path", _) => vec![trail.join("/")],
-        ("collection", _) => match entry.kind {
-            Kind::Environment | Kind::Mock => vec![],
-            _ => trail.into_iter().take(1).collect(),
-        },
-        ("method", Doc::Request(doc)) => vec![doc.method.clone()],
-        ("url", Doc::Request(doc)) => vec![doc.url.clone()],
-        ("url", Doc::WebSocket(doc)) => vec![doc.url.clone()],
-        ("tag", Doc::Request(doc)) => doc.tags.clone(),
-        ("tag", Doc::Folder(doc)) => doc.tags.clone(),
-        ("tag", Doc::Collection(doc)) => doc.tags.clone(),
-        ("auth", Doc::Request(doc)) => doc.auth.iter().map(|auth| auth.kind.clone()).collect(),
-        ("auth", Doc::Folder(doc)) => doc.auth.iter().map(|auth| auth.kind.clone()).collect(),
-        ("auth", Doc::Collection(doc)) => doc.auth.iter().map(|auth| auth.kind.clone()).collect(),
-        ("variable", Doc::Environment(doc)) => {
-            doc.variables.iter().map(|one| one.name.clone()).collect()
-        }
-        ("variable", Doc::Collection(doc)) => {
-            doc.variables.iter().map(|one| one.name.clone()).collect()
-        }
-        _ => vec![],
-    }
 }
 
 fn elements(files: &Workspace, within: Option<&str>, wanted: &Wanted, hits: &mut Vec<Hit>) {
@@ -289,108 +237,6 @@ fn workspaces(wanted: &Wanted, hits: &mut Vec<Hit>) -> Result<()> {
         });
     }
     Ok(())
-}
-
-/// File OpenAPI, Swagger, RAML hay WSDL nằm trong thư mục workspace.
-pub fn spec_files(files: &Workspace) -> Vec<(std::path::PathBuf, String, &'static str)> {
-    let mut found = vec![];
-    let mut waiting = vec![files.root().to_owned()];
-    let own = [
-        files.root().join("collections"),
-        files.root().join("environments"),
-    ];
-    while let Some(folder) = waiting.pop() {
-        let Ok(entries) = fs::read_dir(&folder) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let Ok(kind) = entry.file_type() else {
-                continue;
-            };
-            if name.starts_with('.') || ["node_modules", "target", "mocks"].contains(&name.as_str())
-            {
-                continue;
-            }
-            if kind.is_dir() {
-                if !own.contains(&path) {
-                    waiting.push(path);
-                }
-                continue;
-            }
-            let extension = path
-                .extension()
-                .and_then(|end| end.to_str())
-                .unwrap_or_default();
-            if !["yaml", "yml", "json", "raml", "wsdl", "wadl"].contains(&extension) {
-                continue;
-            }
-            if entry.metadata().is_ok_and(|data| data.len() > LARGEST_SPEC) {
-                continue;
-            }
-            let Ok(bytes) = fs::read(&path) else {
-                continue;
-            };
-            let source = Source {
-                name: &name,
-                bytes: &bytes,
-            };
-            let format = s1post_spec::formats()
-                .iter()
-                .find(|format| format.recognizes(&source));
-            let Some(format) = format else {
-                continue;
-            };
-            let chosen = serde_json::Map::new();
-            let bundle = format.read(&source, &Chosen::new(format.options(), &chosen), &Alone);
-            let title = bundle.ok().and_then(|bundle| {
-                let first = bundle.collections.first()?;
-                Some(first.doc.name().to_owned())
-            });
-            found.push((path, title.unwrap_or(name), format.id()));
-        }
-    }
-    found.sort();
-    found
-}
-
-fn specs(files: &Workspace, wanted: &Wanted, hits: &mut Vec<Hit>) {
-    for (path, title, format) in spec_files(files) {
-        let file = find::relative(files, &path);
-        let text = fs::read_to_string(&path).unwrap_or_default();
-        let values = |field: &str| match field {
-            "kind" => vec!["spec".to_owned()],
-            "name" => vec![title.clone()],
-            "path" => vec![file.clone()],
-            _ => vec![],
-        };
-        if !wanted.passes(&values) {
-            continue;
-        }
-        let pieces = [
-            (Place::Name, title.clone(), false),
-            (Place::Address, file.clone(), false),
-            (Place::Body, text, false),
-        ];
-        let Some(matches) = wanted.matches(&pieces) else {
-            continue;
-        };
-        hits.push(Hit {
-            kind: SearchKind::Spec,
-            by_name: matches.iter().any(|one| one["place"] == "name"),
-            path: file.clone(),
-            json: json!({
-                "kind": "spec",
-                "name": title,
-                "format": format,
-                "path": file,
-                "file": file,
-                "workspace": files.manifest().name,
-                "matches": matches,
-            }),
-        });
-    }
 }
 
 fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {

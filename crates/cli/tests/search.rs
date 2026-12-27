@@ -3,7 +3,7 @@
 mod space;
 mod support;
 
-use s1post_store::{Doc, MockDoc, VariableDoc};
+use s1post_store::{DatasetDoc, Doc, MockDoc, VariableDoc, ViewDoc};
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -193,4 +193,64 @@ fn a_mock_is_found_by_its_name() {
         found(&place, &["don gia", "--kind", "mock"]),
         ["Server đơn giả"]
     );
+}
+
+#[test]
+fn a_dataset_is_found_by_its_name_and_by_the_sql_of_a_view() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    let doc = DatasetDoc {
+        name: "Khách hàng".to_owned(),
+        views: vec![ViewDoc {
+            id: "v1".to_owned(),
+            name: "Khách mới".to_owned(),
+            query: "select * from khach where moi = 1".to_owned(),
+            ..ViewDoc::default()
+        }],
+        ..DatasetDoc::default()
+    };
+    let id = files.add(Doc::Dataset(Box::new(doc)), &space::TOP).unwrap();
+    assert_eq!(
+        found(&place, &["khach hang", "--kind", "dataset"]),
+        ["Khách hàng"]
+    );
+    assert_eq!(found(&place, &["from khach"]), ["Khách hàng"]);
+    assert_eq!(
+        found(&place, &["--filter", &format!("datasetId = {id}")]),
+        ["Khách hàng"]
+    );
+}
+
+#[test]
+fn results_are_filtered_by_ids_types_and_a_json_expression() {
+    let place = Place::new();
+    shop(&place);
+    let id = |args: &[&str]| {
+        let mut all = args.to_vec();
+        all.push("--json");
+        let shown = run(&place, &all).exits(0).json();
+        shown["id"].as_str().unwrap().to_owned()
+    };
+    let collection = id(&["collection", "get", "Cửa hàng 🛒"]);
+    let request = id(&["request", "get", READ]);
+    let requests = format!("collectionId = {collection} AND kind = request");
+    assert_eq!(found(&place, &["--filter", &requests]), [CREATE, READ]);
+    let one = format!("requestId IN ({request})");
+    assert_eq!(found(&place, &["--filter", &one]), [READ]);
+    assert_eq!(
+        found(&place, &["--filter", "type = http-request"]),
+        [CREATE, READ]
+    );
+    let json = r#"{"$and": [{"method": {"$in": ["post", "put"]}}, {"tag": {"$ne": "cũ"}}]}"#;
+    // Bản JSON thắng bản chữ.
+    assert_eq!(
+        found(&place, &["--filter-json", json, "--filter", "method = get"]),
+        [CREATE]
+    );
+    let nested = r#"{"$or": []}"#;
+    let wrong = run(&place, &["search", "--filter-json", nested, "--json"]).exits(2);
+    assert_eq!(wrong.json()["error"]["code"], "usage");
+    assert_eq!(found(&place, &["--kind", "request", "-n", "1"]).len(), 1);
+    let elsewhere = run(&place, &["search", "-w", ".", "giao", "--json"]).exits(0);
+    assert_eq!(elsewhere.json()["total"], 1);
 }
