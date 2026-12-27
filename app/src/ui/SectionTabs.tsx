@@ -1,11 +1,13 @@
 import { Tabs as Base } from '@base-ui/react/tabs';
-import { MoreHorizontal } from 'lucide-react';
+import { type LucideIcon, MoreHorizontal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { t } from '@/i18n';
 import { IconButton } from './Button';
 import { Menu } from './Menu';
 import styles from './SectionTabs.module.css';
 import { useFit } from './useFit';
+
+const ICON = { size: 15, strokeWidth: 1.2, absoluteStrokeWidth: true };
 
 export interface Section {
   id: string;
@@ -14,6 +16,7 @@ export interface Section {
   count?: number | string | undefined;
   /** Chấm nhỏ báo mục này có nội dung. */
   marked?: boolean | undefined;
+  icon?: LucideIcon | undefined;
 }
 
 interface Props {
@@ -48,6 +51,7 @@ export function SectionTabs({ label, value, sections, onChange, trailing }: Prop
             const section = sections[index] as Section;
             return (
               <Base.Tab key={section.id} value={section.id} className={styles.tab}>
+                {section.icon && <section.icon {...ICON} aria-hidden />}
                 {section.label}
                 {section.count ? <span className={styles.count}>{section.count}</span> : null}
                 {section.marked && !section.count && <span className={styles.dot} />}
@@ -69,9 +73,10 @@ export function SectionTabs({ label, value, sections, onChange, trailing }: Prop
           </Menu>
         )}
         <div ref={ruler} className={styles.ruler} aria-hidden>
-          {sections.map(({ id, label, count, marked }) => (
+          {sections.map(({ id, label, count, marked, icon: Icon }) => (
             // Chữ nằm trong `data-text` để không có hai bản trong trang.
             <span key={id} className={styles.tab} data-active>
+              {Icon && <Icon {...ICON} />}
               <span data-text={label} />
               {count ? <span className={styles.count} data-text={count} /> : null}
               {marked && !count && <span className={styles.dot} />}

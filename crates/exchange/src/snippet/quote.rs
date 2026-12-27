@@ -195,6 +195,48 @@ pub(super) fn ocaml(text: &str) -> String {
     format!("\"{}\"", escaped(text, &['"'], decimal))
 }
 
+/// `cmd.exe` trên Windows. Chuỗi mở bằng `^"` nên cmd không bao giờ coi phần trong là đã nằm trong
+/// nháy, và mọi ký tự nó hiểu riêng đều được che bằng `^`. Chương trình nhận vẫn thấy cặp nháy
+/// thường, đọc theo luật gạch chéo của Windows.
+pub(super) fn cmd(text: &str) -> String {
+    let text = text.replace('\0', "").replace("\r\n", "\n");
+    let mut quoted = String::new();
+    let mut slashes = 0;
+    for c in text.chars() {
+        match c {
+            '\\' => slashes += 1,
+            // Gạch chéo đứng trước dấu nháy phải viết đôi, rồi thêm một để che dấu nháy.
+            '"' => {
+                quoted.extend(std::iter::repeat_n('\\', slashes * 2 + 1));
+                slashes = 0;
+                quoted.push('"');
+                continue;
+            }
+            _ => {
+                quoted.extend(std::iter::repeat_n('\\', slashes));
+                slashes = 0;
+                quoted.push(c);
+                continue;
+            }
+        }
+    }
+    quoted.extend(std::iter::repeat_n('\\', slashes * 2));
+    let mut out = String::from("^\"");
+    for c in quoted.chars() {
+        match c {
+            // Một dòng trống sau dấu `^` là một lần xuống dòng nằm trong chuỗi.
+            '\n' => out.push_str("^\n\n"),
+            '&' | '|' | '<' | '>' | '^' | '"' | '(' | ')' | '%' | '!' => {
+                out.push('^');
+                out.push(c);
+            }
+            c => out.push(c),
+        }
+    }
+    out.push_str("^\"");
+    out
+}
+
 /// PowerShell coi các dấu nháy cong cũng là dấu nháy.
 pub(super) fn powershell(text: &str) -> String {
     let odd = is_odd(text);
@@ -256,6 +298,61 @@ mod tests {
             shell_double("\"$(x)\" `y` \\ !"),
             "\"\\\"\\$(x)\\\" \\`y\\` \\\\ \"'!'\"\""
         );
+    }
+
+    /// Đọc lại như cmd rồi như chương trình C trên Windows: bỏ `^`, rồi tách tham số trong nháy.
+    fn read_by_windows(written: &str) -> String {
+        let mut after_cmd = String::new();
+        let mut chars = written.chars().peekable();
+        while let Some(c) = chars.next() {
+            if c != '^' {
+                after_cmd.push(c);
+                continue;
+            }
+            match chars.next() {
+                // Xuống dòng sau `^` bị bỏ, ký tự kế tiếp (dòng trống) được giữ.
+                Some('\n') => after_cmd.extend(chars.next()),
+                Some(other) => after_cmd.push(other),
+                None => {}
+            }
+        }
+        let inner = &after_cmd[1..after_cmd.len() - 1];
+        let mut out = String::new();
+        let mut slashes = 0;
+        for c in inner.chars() {
+            match c {
+                '\\' => slashes += 1,
+                '"' => {
+                    assert_eq!(slashes % 2, 1, "nháy không được che: {written}");
+                    out.extend(std::iter::repeat_n('\\', slashes / 2));
+                    out.push('"');
+                    slashes = 0;
+                }
+                c => {
+                    out.extend(std::iter::repeat_n('\\', slashes));
+                    out.push(c);
+                    slashes = 0;
+                }
+            }
+        }
+        assert_eq!(slashes % 2, 0, "gạch chéo che mất nháy đóng: {written}");
+        out.extend(std::iter::repeat_n('\\', slashes / 2));
+        out
+    }
+
+    #[test]
+    fn cmd_gives_the_program_exactly_what_was_written() {
+        for text in [
+            "",
+            "a b",
+            "{\"tên\": \"Phở\"}",
+            "%PATH% 100% !x! a^b & del | more > x < y (z)",
+            "C:\\thư mục\\",
+            "\\\"",
+            "một\nhai\n",
+        ] {
+            assert_eq!(read_by_windows(&cmd(text)), text, "{text:?}");
+        }
     }
 
     #[test]

@@ -1,7 +1,22 @@
+import type { Page } from '@playwright/test';
 import { blankCollection, blankRequest, type DocOf } from '../../src/state/blank';
 import { exampleOf } from '../examples';
 import { expect, openTool, test } from './app';
 import { fillSample } from './sample';
+
+/** Hàng đầu của response: khung hẹp thì các mục gom thành một nút, rộng thì là hàng tab. */
+const head = (page: Page) => page.locator('[data-response-row="head"]').filter({ visible: true });
+const folded = (page: Page, name = '') =>
+  head(page).getByRole('button', { name: new RegExp(`^Mục của response: ${name}`) });
+
+async function openSection(page: Page, name: string) {
+  const tab = head(page).getByRole('tab', { name: new RegExp(`^${name}`) });
+  // Vừa gửi xong thì hàng mục chưa có, phải đợi nó ra dạng nào đã.
+  await expect(tab.or(folded(page)).first()).toBeVisible();
+  if (await tab.isVisible()) return tab.click();
+  await folded(page).click();
+  await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
+}
 
 test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, bấm ra nền mới đóng', async ({
   openApp,
@@ -40,35 +55,18 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
     await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Meta+Enter');
-    const bar = page.getByRole('tablist', { name: 'Các mục của response' });
-    await expect(page.getByText('200 OK', { exact: true }).first()).toBeVisible();
+    await expect(head(page).getByRole('button', { name: /^200/ })).toBeVisible();
 
-    const more = bar.locator('..').getByRole('button', { name: 'Mục khác' });
     for (const name of ['Cookies', 'Kết quả test', 'Mạng']) {
-      const tab = bar.getByRole('tab', { name: new RegExp(`^${name}`) });
-      if (await tab.isVisible()) {
-        await tab.click();
-      } else {
-        await more.click();
-        await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
-      }
-      await expect(tab).toHaveAttribute('aria-selected', 'true');
-      await expect(tab).toBeInViewport({ ratio: 1 });
+      await openSection(page, name);
+      await expect(folded(page, name)).toBeInViewport({ ratio: 1 });
     }
 
-    await bar.getByRole('tab', { selected: true }).focus();
+    await folded(page).focus();
+    await page.keyboard.press('Enter');
     await page.keyboard.press('Home');
-    const first = bar.getByRole('tab').first();
-    await expect(first).toHaveAttribute('aria-selected', 'true');
-    if (await more.isVisible()) {
-      await page.keyboard.press('Tab');
-      await expect(more).toBeFocused();
-      await page.keyboard.press('Enter');
-      await page.keyboard.press('End');
-      await page.keyboard.press('Enter');
-      await expect(bar.getByRole('tab', { selected: true })).toBeInViewport({ ratio: 1 });
-      await expect(first).toHaveAttribute('aria-selected', 'false');
-    }
+    await page.keyboard.press('Enter');
+    await expect(folded(page, 'Body')).toBeFocused();
   });
 });
 
@@ -85,8 +83,7 @@ test.describe('cửa sổ nhỏ nhất phóng 150%', () => {
     await page.getByRole('treeitem', { name: /Sách/ }).click();
     await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
     await page.keyboard.press('Meta+Enter');
-    const bar = page.getByRole('tablist', { name: 'Các mục của response' });
-    const place = await bar.boundingBox();
+    const place = await head(page).boundingBox();
     await page.mouse.move((place?.x ?? 0) + 60, (place?.y ?? 0) + 20);
     const line = page.getByText('"items": [').filter({ visible: true });
     await expect(async () => {
@@ -112,11 +109,10 @@ test.describe('cửa sổ phóng 150%', () => {
     await page.getByRole('treeitem', { name: /Sách/ }).click();
     await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
     await page.keyboard.press('Meta+Enter');
-    const bar = page.getByRole('tablist', { name: 'Các mục của response' });
-    await bar.getByRole('tab', { name: 'Headers' }).click();
-    const place = () => bar.locator('../..').boundingBox();
+    await openSection(page, 'Headers');
+    const place = () => head(page).boundingBox();
     const before = await place();
-    await bar.getByRole('tab', { name: 'Body' }).click();
+    await openSection(page, 'Body');
     await expect(
       page.getByRole('button', { name: 'JSON' }).filter({ visible: true }),
     ).toBeVisible();

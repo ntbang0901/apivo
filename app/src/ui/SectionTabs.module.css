@@ -4,9 +4,9 @@
   flex-wrap: wrap;
   align-items: center;
   column-gap: 8px;
-  min-height: 34px;
-  padding: 0 8px 0 4px;
-  border-bottom: 1px solid var(--border);
+  min-height: 39px;
+  padding: 0 8px 0 6px;
+  font-size: var(--text-sm);
 }
 
 /* Hẹp hơn chừng này thì phần bên phải xuống hàng riêng, để các mục được cả hàng. */
@@ -17,14 +17,24 @@
   align-items: center;
   align-self: stretch;
   min-width: 0;
+  /* Hàng đơn cao 39 nhờ khung ngoài; phần bên phải phải xuống hàng thì hai hàng đều thấp. */
   min-height: 33px;
+  /* Chừa chỗ cho vòng bàn phím, không thì `overflow` cắt mất. */
+  margin: 0 -3px;
+  padding: 0 3px;
   overflow: hidden;
 }
 
 .list {
   display: flex;
-  align-self: stretch;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
+}
+
+/* Hàng có phần tổng kết bên phải, như hàng của response, thấp hơn để chừa chỗ cho nội dung. */
+.bar:has(> .trailing) {
+  min-height: 34px;
 }
 
 .ruler {
@@ -32,6 +42,7 @@
   top: 0;
   left: 0;
   display: flex;
+  gap: 4px;
   visibility: hidden;
   pointer-events: none;
 }
@@ -47,48 +58,54 @@
 }
 
 .tab {
-  position: relative;
   display: flex;
   flex: none;
   align-items: center;
-  gap: 5px;
-  padding: 0 9px;
+  gap: 6px;
+  height: 24px;
+  padding: 0 6px;
   border: 0;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-2);
+  white-space: nowrap;
+  transition:
+    background var(--quick),
+    color var(--quick);
 }
 
 .tab:hover {
+  background: var(--hover);
   color: var(--text);
+}
+
+.tab:active {
+  background: var(--selected);
 }
 
 .tab[data-active] {
+  background: color-mix(in srgb, var(--hover) 67%, var(--surface));
   color: var(--text);
-  font-weight: 600;
 }
 
-.tab[data-active]::after {
-  position: absolute;
-  right: 9px;
-  bottom: -1px;
-  left: 9px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-  content: '';
+.tab[data-active]:hover {
+  background: var(--selected);
 }
 
 .count {
   color: var(--text-3);
-  font-size: var(--text-xs);
-  font-weight: 500;
+}
+
+.tab:hover .count,
+.tab[data-active] .count {
+  color: var(--text-2);
 }
 
 .dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--ok-dot);
 }
 
 .trailing {

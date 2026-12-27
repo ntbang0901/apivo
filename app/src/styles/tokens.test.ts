@@ -16,7 +16,7 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
   const { colors, highContrast } = theme;
   const clear = highContrast ? 7 : 4.5;
   const methods = THEME_VARIABLES.filter((name) => name.startsWith('method-'));
-  const syntax = THEME_VARIABLES.filter((name) => name.startsWith('syntax-'));
+  const syntax = THEME_VARIABLES.filter((name) => /^(syntax|code)-/.test(name));
 
   it('có đúng những biến màu mà app dùng', () => {
     expect(Object.keys(colors).toSorted()).toEqual(THEME_VARIABLES.toSorted());

@@ -1,15 +1,12 @@
-import { useState } from 'react';
 import { t } from '@/i18n';
 import { docOf } from '@/state/docs';
 import { isDraft, shownName } from '@/state/drafts';
 import { itemOf } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
 import type { TabData } from '@/state/tabs';
-import { useTree } from '@/state/tree';
-import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
-import { PlacePicker } from './PlacePicker';
+import { PlaceDialog } from './place/PlaceDialog';
 import { LAST_PLACE, placeAt, save } from './saving';
 
 /** Lưu nhiều tab một lượt, tab vẫn mở. Request chưa có chỗ thì hỏi chỗ một lần cho cả nhóm. */
@@ -42,22 +39,15 @@ export async function saveTabs(tabs: TabData[]): Promise<void> {
 }
 
 function AskPlace({ count, close }: { count: number; close: (parent?: string) => void }) {
-  const [chosen, setChosen] = useState(() => recall<string | null>(LAST_PLACE, null));
-  // Collection vừa tạo ngay trong hộp thoại phải một lúc mới có trong cây, nên phải theo dõi cây.
-  const parent = useTree(({ nodes }) => (chosen && nodes[chosen] ? chosen : null));
   return (
-    <Dialog
+    <PlaceDialog
       title={t('Lưu request chưa lưu vào đâu?')}
       description={t('{count} request chưa nằm trong collection nào sẽ vào chỗ bạn chọn.', {
         count,
       })}
-      size="md"
-      submitLabel={t('Lưu')}
-      submitDisabled={!parent}
+      initial={recall<string | null>(LAST_PLACE, null)}
       onClose={() => close()}
-      onSubmit={() => parent && close(parent)}
-    >
-      <PlacePicker value={parent} onChange={setChosen} />
-    </Dialog>
+      onSubmit={close}
+    />
   );
 }

@@ -6,6 +6,9 @@ import { recall, remember } from '@/state/memory';
 import { useSettings } from '@/state/settings';
 import { Divider } from '@/ui/Divider';
 
+/** Nửa request thấp nhất: hàng mục, hàng kiểu body, ba dòng soạn và dòng báo lỗi. */
+const LOWEST_REQUEST = 190;
+const LOWEST = 90;
 /** Rộng từ chừng này thì hai nửa đứng cạnh nhau mà vẫn đọc được. */
 const WIDE = 900;
 /** Kéo cửa sổ quanh mức đó thì bố cục không nhảy qua nhảy lại. */
@@ -86,6 +89,7 @@ function Halves({ across, ...halves }: Props) {
     const now = response.current?.getSize().inPixels ?? 0;
     response.current?.resize(now - by);
   };
+  const isShort = useShort(top, !across);
   return (
     <Group
       elementRef={group}
@@ -102,7 +106,7 @@ function Halves({ across, ...halves }: Props) {
         data-half="request"
         elementRef={top}
         panelRef={request}
-        minSize={across ? 300 : 90}
+        minSize={across ? 300 : isShort ? LOWEST : LOWEST_REQUEST}
       >
         {halves.request}
       </Panel>
@@ -116,7 +120,7 @@ function Halves({ across, ...halves }: Props) {
         data-half="response"
         elementRef={bottom}
         panelRef={response}
-        minSize={across ? 260 : RESPONSE.min}
+        minSize={across ? 260 : isShort ? LOWEST : RESPONSE.min}
         {...(across ? {} : { maxSize: mostResponse })}
         {...(across || share !== null ? {} : { defaultSize: RESPONSE.usual })}
       >
@@ -124,4 +128,25 @@ function Halves({ across, ...halves }: Props) {
       </Panel>
     </Group>
   );
+}
+
+/**
+ * Cửa sổ thấp hay phóng to thì giữ mức thấp nhất của cả hai nửa sẽ bóp nửa kia, nên khi đó chỉ giữ
+ * mức tối thiểu để còn bấm được.
+ */
+function useShort(half: RefObject<HTMLElement | null>, isStacked: boolean): boolean {
+  const [isShort, setShort] = useState(false);
+  useLayoutEffect(() => {
+    const group = half.current?.parentElement;
+    if (!group || !isStacked) return;
+    const check = () => {
+      // Tab đang ẩn thì đo ra 0.
+      if (group.offsetHeight) setShort(group.offsetHeight < 2 * LOWEST_REQUEST);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(group);
+    return () => observer.disconnect();
+  }, [half, isStacked]);
+  return isShort;
 }

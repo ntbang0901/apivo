@@ -1,21 +1,144 @@
 .trigger {
+  position: relative;
   display: flex;
   flex: none;
+  align-self: stretch;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  min-width: 92px;
-  padding: 0 8px 0 12px;
+  width: 111px;
+  padding: 0 14px 0 11px;
   border: 0;
   border-right: 1px solid var(--border);
-  background: var(--surface-2);
+  border-radius: 5px 0 0 5px;
+  background: transparent;
 }
 
-.trigger:hover,
-.trigger[data-popup-open] {
-  background: var(--surface-3);
+.trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trigger:hover {
+  background: var(--hover);
+}
+
+.trigger:active {
+  background: var(--selected);
+}
+
+/* Viền riêng của ô method, vẽ đè lên viền của hộp nên chữ không xê dịch. */
+.trigger:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: -1px;
+}
+
+.trigger[data-popup-open]::after {
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 2px var(--highlight);
+  content: '';
+  pointer-events: none;
 }
 
 .trigger svg {
-  color: var(--text-3);
+  flex: none;
+  color: var(--text-2);
+}
+
+.trigger > span,
+.item > span {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.positioner {
+  z-index: var(--z-popup);
+}
+
+.popup {
+  min-width: 156px;
+  max-height: var(--available-height);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-sm);
+}
+
+.popup:focus-visible {
+  outline: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 7px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item[data-checked] {
+  background: var(--selected);
+}
+
+.item[data-highlighted] {
+  outline: none;
+  background: var(--hover);
+}
+
+.item[data-checked][data-highlighted] {
+  background: var(--selected-hover);
+}
+
+.separator {
+  height: 1px;
+  margin: 7px 7px 6px;
+  background: var(--border);
+}
+
+.other {
+  width: 100%;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--text-xs);
+}
+
+.other:hover {
+  border-color: var(--border-strong);
+}
+
+.other:focus {
+  border-color: var(--highlight);
+  outline: none;
+}
+
+.other[aria-invalid] {
+  border-color: var(--error);
+}
+
+.wrong {
+  padding: 4px 7px 2px;
+  color: var(--error);
+  font-size: var(--text-xs);
+}
+
+/* Ô địa chỉ hẹp thì ô method chỉ rộng bằng chữ của nó, nhường chỗ cho địa chỉ. */
+@container address (max-width: 240px) {
+  .trigger {
+    gap: 2px;
+    width: auto;
+    padding: 0 6px;
+  }
 }

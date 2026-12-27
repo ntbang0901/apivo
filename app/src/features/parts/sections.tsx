@@ -11,7 +11,11 @@ import { SectionTabs } from '@/ui/SectionTabs';
 export function useOpenSection(group: string, id: string, sections: EditorSection[]) {
   const shown = sections.filter(({ useShown }) => useShown?.(id) ?? true);
   const [wanted, choose] = useSection(group, id, '');
-  return { current: shown.find((section) => section.id === wanted) ?? shown[0], choose };
+  const current =
+    shown.find((section) => section.id === wanted) ??
+    shown.find((section) => section.first) ??
+    shown[0];
+  return { current, choose };
 }
 
 interface Props {
@@ -25,12 +29,18 @@ interface Props {
   row?: SectionRow;
 }
 
-/** Hàng tên các mục. Đứng riêng để số đếm đổi theo từng chữ gõ mà không vẽ lại nội dung mục. */
-export function SectionBar({ id, sections, current, row, ...rest }: Props) {
-  const states = sections.map(({ useMark, useShown }) => ({
+/** Số cạnh tên và việc có hiện hay không của từng mục, đọc lại mỗi khi response đổi. */
+export function useSectionStates(id: string, sections: EditorSection[]) {
+  return sections.map(({ useMark, useShown, useFailing }) => ({
     mark: useMark?.(id),
     isShown: useShown?.(id) ?? true,
+    isFailing: useFailing?.(id) ?? false,
   }));
+}
+
+/** Hàng tên các mục. Đứng riêng để số đếm đổi theo từng chữ gõ mà không vẽ lại nội dung mục. */
+export function SectionBar({ id, sections, current, row, ...rest }: Props) {
+  const states = useSectionStates(id, sections);
   const reachable = sections.filter((_, index) => states[index]?.isShown).map((one) => one.id);
   useSectionJump(row, id, reachable, rest.onChange);
   return (
@@ -45,6 +55,7 @@ export function SectionBar({ id, sections, current, row, ...rest }: Props) {
           label: section.title(),
           count: typeof mark === 'boolean' ? undefined : mark,
           marked: mark === true,
+          icon: section.icon,
         };
       })}
     />

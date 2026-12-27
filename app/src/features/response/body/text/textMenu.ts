@@ -56,11 +56,8 @@ function isHttp(id: string): boolean {
   return kind === undefined || kind === 'request';
 }
 
-/** Những việc làm được với một giá trị JSON. */
-function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
-  const { hasPaths, kind } = body.info;
-  // Chỉ request đã nằm trong cây mới gọi tên được từ request khác.
-  const saved = kind === 'json' && isHttp(id) ? nodeOf(requestOf(id)) : undefined;
+/** Đọc giá trị ở một chỗ rồi làm một việc với nó, báo cho người dùng khi không đọc được. */
+export function valueWork(id: string, body: Body, place: Place) {
   const withValue = (run: (value: Value) => unknown) => async () => {
     try {
       const value = await readValue(body.wanted.view, place);
@@ -76,16 +73,27 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
         ? run(path, raw)
         : toast(t('Giá trị này do bộ lọc tính ra nên không có đường dẫn trong response')),
     );
+  return {
+    withValue,
+    withPath,
+    copyValue: withValue(({ text }) => copyText(text)),
+    copyPath: withPath((path) => copyText(jsonPath(path))),
+    saveToVariable: withValue(({ path, text }) =>
+      saveToVariable({ id: requestOf(id), name: lastName(path ?? []), value: text }),
+    ),
+  };
+}
+
+/** Những việc làm được với một giá trị JSON. */
+function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
+  const { hasPaths, kind } = body.info;
+  // Chỉ request đã nằm trong cây mới gọi tên được từ request khác.
+  const saved = kind === 'json' && isHttp(id) ? nodeOf(requestOf(id)) : undefined;
+  const work = valueWork(id, body, place);
+  const { withValue, withPath } = work;
   return [
-    {
-      label: t('Chép giá trị'),
-      icon: Copy,
-      onSelect: withValue(({ text }) => copyText(text)),
-    },
-    hasPaths && {
-      label: t('Chép đường dẫn'),
-      onSelect: withPath((path) => copyText(jsonPath(path))),
-    },
+    { label: t('Chép giá trị'), icon: Copy, onSelect: work.copyValue },
+    hasPaths && { label: t('Chép đường dẫn'), onSelect: work.copyPath },
     hasPaths &&
       saved && {
         label: t('Chép biến lấy giá trị này'),
@@ -109,12 +117,7 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
       }),
     },
     '-',
-    {
-      label: t('Lưu vào biến…'),
-      onSelect: withValue(({ path, text }) =>
-        saveToVariable({ id: requestOf(id), name: lastName(path ?? []), value: text }),
-      ),
-    },
+    { label: t('Lưu vào biến…'), onSelect: work.saveToVariable },
     {
       label: t('Cất vào két…'),
       onSelect: withValue(({ path, text }) =>

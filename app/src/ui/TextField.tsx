@@ -93,6 +93,31 @@ export function Field({
   );
 }
 
+interface AreaProps extends FieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  autoFocus?: boolean;
+}
+
+/** Ô nhiều dòng, cao dần theo chữ tới một mức rồi cuộn. */
+export function TextArea({ label, hint, error, showLabel = true, onChange, ...rest }: AreaProps) {
+  const id = useId();
+  return (
+    <Field id={id} label={label} hint={hint} error={error} showLabel={showLabel}>
+      <textarea
+        id={id}
+        rows={3}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? `${id}-note` : undefined}
+        className={clsx(styles.input, styles.area)}
+        {...rest}
+      />
+    </Field>
+  );
+}
+
 interface SearchProps {
   label: string;
   value: string;

@@ -306,6 +306,50 @@ async fn a_typed_header_that_the_auth_replaces_is_pointed_out() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_address_shown_before_sending_hides_secret_values() {
+    let bench = Bench::new().await;
+    let shop = shop(
+        &bench,
+        json!({ "variables": [{ "name": "khoa", "secret": true }, { "name": "trang", "value": "7" }] }),
+    )
+    .await;
+    let set =
+        json!({ "scope": shop, "name": "khoa", "value": "kín & chuoi-rat-kin", "secret": true });
+    bench.call("variables.set", set).await;
+    let doc = draft(
+        "https://a.test/don/{{khoa}}?key={{khoa}}&page={{trang}}",
+        json!({}),
+    );
+    let view = bench
+        .call("request.preview", json!({ "doc": doc, "parent": shop }))
+        .await;
+    let url = view["url"].as_str().unwrap();
+    assert!(url.contains("page=7"), "{url}");
+    assert!(!url.contains("chuoi-rat-kin"), "{url}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_preview_keeps_the_headers_a_typed_row_stands_in_for() {
+    let bench = Bench::new().await;
+    let headers = json!([
+        { "name": "accept", "value": "text/csv" },
+        { "name": "User-Agent", "value": "mine", "enabled": false },
+    ]);
+    let doc = draft("https://a.test", json!({ "headers": headers }));
+    let view = bench.call("request.preview", json!({ "doc": doc })).await;
+    let shadowed = view["shadowed"].as_array().unwrap();
+    let names: Vec<&str> = shadowed
+        .iter()
+        .map(|row| row["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Accept"]);
+    assert_eq!(shadowed[0]["value"], "*/*");
+    let plain = draft("https://a.test", json!({}));
+    let view = bench.call("request.preview", json!({ "doc": plain })).await;
+    assert_eq!(view["shadowed"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn headers_that_hold_a_secret_are_marked() {
     let headers = json!([
         ["Set-Cookie", "phien=abc"],

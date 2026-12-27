@@ -7,7 +7,7 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import { isFresh, reached, type Target, useTarget } from '@/state/reveal';
+import { isFresh, reached, reveal, type Target, useTarget } from '@/state/reveal';
 import { TextField } from '@/ui/TextField';
 
 /** Phần tử mà các ô nhập bên trong đang sửa. */
@@ -43,6 +43,15 @@ export function useReveal(place: string | undefined, show: (target: Target) => v
     latest.current(target);
     reached(target);
   }, [target]);
+}
+
+/** Đưa con trỏ tới một ô của phần tử đang sửa, ví dụ sau khi nút sửa hộ biến mất cùng với lỗi. */
+export function useGoTo(): (place: string, at: number) => void {
+  const id = useContext(ItemContext);
+  const within = useContext(WithinContext);
+  return (place, at) => {
+    if (id) reveal({ id, pointer: `${within}${place}`, from: at, to: at, focus: true });
+  };
 }
 
 /** Như trên cho khung chứa nhiều ô: mở phần đang đóng ra để ô cần tới hiện lên. */

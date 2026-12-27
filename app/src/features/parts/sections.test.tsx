@@ -60,3 +60,14 @@ test('mục đang mở biến mất thì về mục đầu, có lại thì mở 
   act(() => useCharts.setState({ count: 1 }));
   expect(screen.getByText('đang xem biểu đồ')).toBeVisible();
 });
+
+test('mục được đánh dấu mở đầu tiên vẫn mở ra dù có mục đứng trước', () => {
+  const [body, chart] = SECTIONS as [EditorSection, EditorSection];
+  const sections = [body, { ...chart, first: true, useShown: () => true }];
+  function Wanted() {
+    const { current } = useOpenSection('mới', 'b', sections);
+    return <p>{current?.id}</p>;
+  }
+  render(<Wanted />);
+  expect(screen.getByText('chart')).toBeVisible();
+});

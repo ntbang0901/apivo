@@ -2,7 +2,7 @@ import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 're
 import type { VisibleVariable } from '@/engine/api';
 import { VariableCard } from './VariableCard';
 
-const HOVER_DELAY = 350;
+const HOVER_DELAY = 300;
 
 interface Opened {
   name: string;
@@ -43,27 +43,39 @@ export function useVariableCard(
     if (opened?.editNow && isInside) before.current?.focus();
     setOpened(null);
   };
+  /** Chữ biến đang nằm dưới chuột. */
+  const under = useRef<HTMLElement | null>(null);
+  const mark = (chip: HTMLElement | null) => {
+    if (under.current === chip) return;
+    under.current?.removeAttribute('data-hover');
+    under.current = chip;
+    // Lớp chữ nằm dưới ô gõ nên `:hover` không tới được. CodeMirror thì tự nhận `:hover`, và vẽ
+    // lại những phần tử bị sửa từ ngoài.
+    if (chip && !chip.closest('.cm-content')) chip.setAttribute('data-hover', '');
+  };
   const hover = ({ clientX, clientY, buttons }: MouseEvent) => {
     clearTimeout(timer.current);
     // Đang gõ trong một thẻ thì rê chuột qua biến khác không được làm mất chữ.
-    if (buttons || !variables || document.activeElement?.closest('[popover]')) return;
+    if (buttons || !variables || document.activeElement?.closest('[popover]')) return mark(null);
+    // Lớp chữ màu có thể nằm dưới ô nhập nên phải tự dò xem chuột đang ở trên biến nào.
+    const found = document
+      .elementsFromPoint?.(clientX, clientY)
+      .map((one) => one.closest<HTMLElement>('[data-variable], [data-from]'))
+      .find((one) => one !== null);
+    const chip = found && marksIn()?.contains(found) ? found : null;
+    mark(chip);
+    const name = chip?.dataset.variable;
+    if (!chip || name === undefined) return;
     timer.current = setTimeout(() => {
-      // Lớp chữ màu có thể nằm dưới ô nhập nên phải tự dò xem chuột đang ở trên biến nào.
-      const place = document
-        .elementsFromPoint?.(clientX, clientY)
-        .map((one) => one.closest<HTMLElement>('[data-variable]'))
-        .find((one) => one !== null);
-      if (place && marksIn()?.contains(place)) {
-        setOpened((now) =>
-          now?.place === place
-            ? now
-            : { name: place.dataset.variable ?? '', place, editNow: false },
-        );
-      }
+      setOpened((now) => (now?.place === chip ? now : { name, place: chip, editNow: false }));
     }, HOVER_DELAY);
+  };
+  const leave = () => {
+    clearTimeout(timer.current);
+    mark(null);
   };
   const card = opened && variables && (
     <VariableCard key={opened.name} {...opened} variables={variables} onClose={close} />
   );
-  return { hover, leave: () => clearTimeout(timer.current), open, card };
+  return { hover, leave, open, card };
 }

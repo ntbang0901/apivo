@@ -32,7 +32,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   editor: {
     fontFamily: '',
     fontSize: 12,
-    indent: 2,
+    indent: 4,
     useTabs: false,
     wordWrap: true,
     lineNumbers: true,

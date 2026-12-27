@@ -221,7 +221,8 @@ export const english: Dictionary = {
   'Dùng phím của Vim': 'Use Vim keys',
   'Chỉ trong các khung soạn nhiều dòng.': 'Only in multi-line editors.',
   'Font chữ': 'Font',
-  'Để trống là font chữ đều nét của hệ điều hành.': "Leave empty for the system's monospace font.",
+  'Để trống là IBM Plex Mono, font đi kèm app.':
+    'Leave empty for IBM Plex Mono, which comes with the app.',
   'Cỡ chữ': 'Font size',
   'Mỗi cấp thụt vào': 'Indent size',
   '{count} dấu cách': '{count} spaces',

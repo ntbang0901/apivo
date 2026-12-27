@@ -5,40 +5,16 @@
   min-height: 0;
 }
 
-.bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  min-height: 34px;
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--border);
-}
-
-.kind {
-  min-width: 0;
-  color: var(--text-2);
-}
-
-.kind span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tools {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  margin-left: auto;
-}
-
-/* Cửa sổ thấp mà mở cả ô tìm lẫn ô lọc thì cả khung cuộn, chứ chữ không bị ép mất hẳn. */
+/* Cộng hàng công cụ và chân khung vừa bằng khung thấp nhất, để chưa mở ô nào thì chỉ chữ cuộn. */
 .text {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-height: 70px;
+}
+
+/* Cửa sổ thấp mà mở cả ô tìm lẫn ô lọc thì cả khung cuộn, chứ chữ không bị ép mất hẳn. */
+.body:has(search) .text {
   min-height: 96px;
 }
 

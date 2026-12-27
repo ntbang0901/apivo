@@ -109,6 +109,9 @@ export interface EditorSection {
   title: Text;
   order: number;
   component: ComponentType<{ id: string }>;
+  icon?: LucideIcon;
+  /** Mục mở ra khi người dùng chưa chọn gì. Không có mục nào đánh dấu thì là mục đứng đầu. */
+  first?: boolean;
   /** Các phần của tài liệu sửa ở mục này, như `headers`. Nhờ vậy kết quả tìm mở được đúng mục. */
   holds?: string[];
   /**
@@ -120,6 +123,14 @@ export interface EditorSection {
   useShown?: (id: string) => boolean;
   /** Số, chữ ngắn hoặc chấm nhỏ cạnh tên mục. */
   useMark?: (id: string) => number | string | boolean;
+  /** Mục đang báo có chuyện, nên số cạnh tên được tô màu lỗi. */
+  useFailing?: (id: string) => boolean;
+  /** Tên ngắn của mục còn đứng riêng khi hàng hẹp và các mục đã gom lại. */
+  brief?: Text;
+  /** Có đó để hàng mục không đổi chỗ, nhưng chưa mở được: lời giải thích hiện khi trỏ vào. */
+  notYet?: Text;
+  /** Không đứng trên hàng mục mà là một nút ở hàng thứ hai của mục này. */
+  under?: string;
 }
 
 /** Một loại mục lá của collection, do tính năng soạn được nó khai. */
@@ -219,6 +230,14 @@ export interface ResponsePart {
   id: string;
   order: number;
   component: ComponentType<{ id: string }>;
+  /** Đầu nào của hàng công cụ. Thiếu là bên phải. */
+  side?: 'left' | 'right';
+}
+
+/** Chiếm chỗ các gợi ý của khung response còn trống, khi tính năng có thứ đáng xem hơn. */
+export interface ResponsePlaceholder extends ResponsePart {
+  /** `null` khi chưa biết: khung để trống một nhịp, kẻo gợi ý nháy lên rồi bị thay. */
+  useShown: (id: string) => boolean | null;
 }
 
 /** Khung sửa riêng cho một phần của phần tử, nằm ở tab khác với phần tử đó. */
@@ -479,6 +498,7 @@ export interface Feature {
   responseNotices?: ResponsePart[];
   /** Việc làm được khi khung response còn trống. */
   emptyResponses?: ResponsePart[];
+  responsePlaceholders?: ResponsePlaceholder[];
   /** Nút nằm cạnh trạng thái của response. */
   responseTools?: ResponsePart[];
   sendFixes?: SendFix[];
@@ -529,6 +549,12 @@ export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
 export function datasetMenu(node: TreeNode): MenuEntry[] {
   return grouped(contributions('datasetMenus').map(({ entries }) => entries([node])));
 }
+
+/** Các dòng một tính năng góp vào menu của cây, cho nút chỉ cần đúng những dòng đó. */
+export const itemEntries = (id: string, nodes: TreeNode[]): MenuEntry[] =>
+  contributions('itemMenus')
+    .filter((menu) => menu.id === id)
+    .flatMap(({ entries }) => entries(nodes));
 
 export function responseMenu(id: string, report: SendReport): MenuEntry[] {
   // Đứng một mình trong menu nên không cần đường kẻ ở đầu.

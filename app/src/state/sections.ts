@@ -16,6 +16,12 @@ export function useSection(
   return [current, (section) => showSection(kind, id, section)];
 }
 
+/** Mục đang mở, hoặc sẽ mở, của một khung. `undefined` là chưa ai chọn mục nào. */
+export function openSection(kind: string, id: string): string | undefined {
+  const { own, last } = useSections.getState();
+  return own[`${kind} ${id}`] ?? last[kind];
+}
+
 export function showSection(kind: string, id: string, section: string): void {
   useSections.setState(({ own, last }) => ({
     own: { ...own, [`${kind} ${id}`]: section },

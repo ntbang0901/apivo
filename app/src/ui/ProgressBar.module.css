@@ -1,47 +1,36 @@
-.top,
-.bottom {
+.bar {
   position: absolute;
+  top: 0;
   right: 0;
   left: 0;
-  z-index: 1;
+  z-index: 2;
   height: 2px;
   overflow: hidden;
   pointer-events: none;
 }
 
-.top {
-  top: 0;
-}
-
-.bottom {
-  bottom: 0;
-}
-
-.top::after,
-.bottom::after {
+.bar::after {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 40%;
-  background: var(--highlight);
+  inset: 0 50% 0 0;
+  background: linear-gradient(90deg, transparent, var(--highlight) 50%, transparent);
   animation: slide 1s ease-in-out infinite;
   content: '';
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .top::after,
-  .bottom::after {
-    width: 100%;
+  .bar::after {
+    right: 0;
+    background: var(--highlight);
     animation: none;
   }
 }
 
 @keyframes slide {
   from {
-    left: -40%;
+    transform: translateX(-100%);
   }
 
   to {
-    left: 100%;
+    transform: translateX(200%);
   }
 }

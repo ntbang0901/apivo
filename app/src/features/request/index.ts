@@ -1,19 +1,22 @@
 import {
   ArrowUpFromLine,
   Download,
+  Eraser,
   Link,
   Plus,
   RotateCcw,
   Square,
+  TextAlignStart,
   WandSparkles,
 } from 'lucide-react';
 import type { Kind } from '@/engine/api';
+import { splitQuery } from '@/features/parts/url';
 import { t } from '@/i18n';
 import { type Feature, itemKindOf } from '@/shell/registry';
 import { blankRequest, blankSettings } from '@/state/blank';
 import { docOf, useDoc } from '@/state/docs';
 import { equal } from '@/state/equal';
-import { useSends } from '@/state/send';
+import { onAnswer, useSends } from '@/state/send';
 import { activeItem } from '@/state/tabs';
 import { isItem } from '@/state/tree';
 import { NO_AUTH } from '../parts/authKinds';
@@ -22,17 +25,19 @@ import { useCommon } from '../parts/common';
 import { canFormat, format } from '../parts/formatting';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
+import { readBodyAhead } from '../response/body/reading';
+import { clearResponse } from '../response/clear';
 import { english as responseEnglish } from '../response/english';
 import { canRetest, retest } from '../response/retest';
 import { CookiesSection, useCookieCount } from '../response/sections/CookiesSection';
 import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersSection';
 import { NetworkSection } from '../response/sections/NetworkSection';
-import { TestsSection, useTestMark } from '../response/sections/TestsSection';
+import { TestsSection, useTestFailing, useTestMark } from '../response/sections/TestsSection';
 import { BodySection } from './body/BodySection';
 import { english } from './english';
 import { QuickTry } from './QuickTry';
 import { RequestEditor } from './RequestEditor';
-import { HeadersSection } from './sections/HeadersSection';
+import { HeadersSection, useHeaderCount } from './sections/HeadersSection';
 import {
   AuthSection,
   DocsSection,
@@ -43,6 +48,8 @@ import {
 import { startRequest } from './start';
 import { paletteReaders } from './typed';
 import { cancel, focusAddress, send, sendAndSave } from './UrlBar';
+
+onAnswer(readBodyAhead);
 
 const activeRequest = () => {
   const id = activeItem();
@@ -175,12 +182,13 @@ export const request: Feature = {
       id: 'params',
       title: () => t('Params'),
       order: 10,
+      first: true,
       component: ParamsSection,
       holds: ['params', 'pathParams'],
       accepts: hasHeaders,
       useMark: (id) => {
         const doc = useCommon(id);
-        return enabled(doc?.params) + (doc?.pathParams.length ?? 0);
+        return enabled(doc && splitQuery(doc).params) + (doc?.pathParams.length ?? 0);
       },
     },
     {
@@ -202,7 +210,7 @@ export const request: Feature = {
       component: HeadersSection,
       holds: ['headers'],
       accepts: hasHeaders,
-      useMark: (id) => enabled(useCommon(id)?.headers),
+      useMark: useHeaderCount,
     },
     {
       id: 'body',
@@ -236,11 +244,22 @@ export const request: Feature = {
     {
       id: 'docs',
       title: () => t('Tài liệu'),
-      order: 70,
+      order: 5,
+      icon: TextAlignStart,
       component: DocsSection,
       holds: ['description', 'tags'],
       accepts: isItem,
       useMark: (id) => Boolean(useCommon(id)?.description),
+    },
+  ],
+  responseMenus: [
+    {
+      id: 'clear',
+      order: 95,
+      entries: (id, report) => [
+        '-',
+        { label: t('Xóa response này'), icon: Eraser, onSelect: () => clearResponse(id, report) },
+      ],
     },
   ],
   responseSections: [
@@ -248,14 +267,14 @@ export const request: Feature = {
     {
       id: 'headers',
       title: () => t('Headers'),
-      order: 20,
+      order: 30,
       component: ResponseHeaders,
       useMark: (id) => useSends((state) => state.reports[id]?.response?.headers.length ?? 0),
     },
     {
       id: 'cookies',
       title: () => t('Cookies'),
-      order: 30,
+      order: 20,
       component: CookiesSection,
       useMark: useCookieCount,
     },
@@ -265,6 +284,8 @@ export const request: Feature = {
       order: 40,
       component: TestsSection,
       useMark: useTestMark,
+      useFailing: useTestFailing,
+      brief: () => 'Test',
     },
     { id: 'network', title: () => t('Mạng'), order: 50, component: NetworkSection },
   ],

@@ -1,21 +1,32 @@
 import type { Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import { type RefObject, useMemo, useState } from 'react';
+import type { Wrong } from '@/editor/json/check';
 import { formatNumber, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
-import { fixAll, flawsIn, jsonLint } from './jsonFlaws';
+import { fixAll, flawsIn, jsonLint, whyFlawed, whyWrong, wrongIn } from './jsonFlaws';
 
 interface Found {
   count: number;
   line: number;
   at: number;
+  /** Sai gì, khi chỉ có một chỗ. */
+  what?: string;
+  /** Lỗi cú pháp, khi không phải lỗi chép dán. */
+  wrong?: Wrong;
 }
 
 const DELAY = 400;
 const NEAR = 200;
 
-function look({ state, hasFocus }: EditorView): Found | null {
+function look(view: EditorView): Found | null {
+  const { state, hasFocus } = view;
+  const wrong = wrongIn(view);
+  if (wrong) {
+    const line = state.doc.lineAt(wrong.line ?? wrong.from).number;
+    return { count: 1, line, at: wrong.from, what: whyWrong(wrong), wrong };
+  }
   const { head } = state.selection.main;
   // Vừa gõ dấu phẩy và sắp gõ phần tử tiếp theo thì dấu đó chưa phải là thừa.
   const isTyping = (comma: number) =>
@@ -23,7 +34,9 @@ function look({ state, hasFocus }: EditorView): Found | null {
   const flaws = flawsIn(state.doc).filter(({ kind, to }) => kind !== 'comma' || !isTyping(to));
   const [first] = flaws;
   if (!first) return null;
-  return { count: flaws.length, line: state.doc.lineAt(first.from).number, at: first.from };
+  const line = state.doc.lineAt(first.from).number;
+  const what = whyFlawed(first, state.sliceDoc(first.from, first.from + 1));
+  return { count: flaws.length, line, at: first.from, ...(flaws.length === 1 && { what }) };
 }
 
 const watch = (report: (found: Found | null) => void): Extension =>
@@ -57,7 +70,13 @@ interface Props {
 /** Vạch đỏ dưới chữ chỉ người rê chuột mới đọc được, nên còn có dải này. */
 export function JsonFlawNote({ found, view }: Props) {
   if (!found) return null;
-  const { count, line, at } = found;
+  const { count, line, at, what, wrong } = found;
+  const fix = () => {
+    if (wrong?.fix) view.current?.dispatch({ changes: wrong.fix, userEvent: 'input.fix' });
+    else if (view.current) fixAll(view.current);
+    // Nút biến mất cùng với lỗi, nên con trỏ về chỗ đang soạn.
+    view.current?.focus();
+  };
   const show = () => {
     view.current?.dispatch({
       selection: { anchor: at },
@@ -73,13 +92,17 @@ export function JsonFlawNote({ found, view }: Props) {
           <Button size="sm" onClick={show}>
             {t('Tới dòng {line}', { line: formatNumber(line) })}
           </Button>
-          <Button size="sm" onClick={() => view.current && fixAll(view.current)}>
-            {t('Sửa hộ')}
-          </Button>
+          {(!wrong || wrong.fix) && (
+            <Button size="sm" onClick={fix}>
+              {t('Sửa hộ')}
+            </Button>
+          )}
         </>
       }
     >
-      {t('JSON có {count} chỗ hỏng: ngoặc cong, dấu phẩy thừa hoặc khoảng trắng lạ.', { count })}
+      {what
+        ? t('Dòng {line}: {why}', { line: formatNumber(line), why: what })
+        : t('JSON có {count} chỗ hỏng: ngoặc cong, dấu phẩy thừa hoặc khoảng trắng lạ.', { count })}
     </Banner>
   );
 }

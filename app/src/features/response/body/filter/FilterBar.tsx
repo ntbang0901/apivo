@@ -1,6 +1,14 @@
 import clsx from 'clsx';
 import { History, X } from 'lucide-react';
-import { type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { replaceText } from '@/editor/replaceText';
 import { SuggestionRow, Suggestions } from '@/editor/Suggestions';
 import type { Suggestion } from '@/editor/suggest';
@@ -14,8 +22,13 @@ import type { BodyProblem } from '../useBody';
 import type { Shape } from './shape';
 import { type FilterLanguage, suggestionsFor } from './suggest';
 
+/** Ngừng gõ chừng này thì lọc. */
+const PAUSE = 250;
+
 interface Props {
   isMarkup: boolean;
+  /** Body đủ nhỏ để lọc ngay trong lúc gõ. */
+  isLive: boolean;
   draft: string;
   language: FilterLanguage;
   /** Biểu thức đang áp dụng. */
@@ -28,14 +41,15 @@ interface Props {
   input: RefObject<HTMLInputElement | null>;
   onDraft: (draft: string) => void;
   onLanguage: (language: FilterLanguage) => void;
-  onApply: (expression: Expression) => void;
+  /** `isAsked` khi người dùng tự bảo lọc, không phải lọc theo chữ đang gõ. */
+  onApply: (expression: Expression, isAsked: boolean) => void;
   onClear: () => void;
   onClose: () => void;
 }
 
 export function FilterBar(props: Props) {
   const { isMarkup, draft, language, filter, results, problem, isLoading, recent, input } = props;
-  const { loadShape, onDraft, onLanguage, onApply, onClear, onClose } = props;
+  const { isLive, loadShape, onDraft, onLanguage, onApply, onClear, onClose } = props;
   const list = useId();
   const [shape, setShape] = useState<Shape>({});
   const [caret, setCaret] = useState<number | null>(null);
@@ -64,10 +78,34 @@ export function FilterBar(props: Props) {
     if (input.current) replaceText(input.current, from, to, text);
     close();
   };
+  // Đang gõ dở thì chỗ sai là chuyện thường, chỉ khi người dùng tự bảo lọc mới nói rõ.
+  const [isAsked, setAsked] = useState(true);
+  const isTyped = useRef(false);
   const apply = () => {
     close();
-    if (draft.trim()) onApply({ language, text: draft.trim() });
+    isTyped.current = false;
+    setAsked(true);
+    if (draft.trim()) onApply({ language, text: draft.trim() }, true);
     else onClear();
+  };
+  const latest = useRef({ onApply, onClear });
+  latest.current = { onApply, onClear };
+  useEffect(() => {
+    if (!isLive || !isTyped.current) return;
+    const timer = setTimeout(() => {
+      // Người dùng vừa tự bảo lọc hay bỏ lọc thì lượt theo nhịp gõ không còn việc gì.
+      if (!isTyped.current) return;
+      setAsked(false);
+      if (draft.trim()) latest.current.onApply({ language, text: draft.trim() }, false);
+      else latest.current.onClear();
+    }, PAUSE);
+    return () => clearTimeout(timer);
+  }, [isLive, draft, language]);
+  const clear = () => {
+    close();
+    isTyped.current = false;
+    onDraft('');
+    onClear();
   };
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -77,12 +115,15 @@ export function FilterBar(props: Props) {
     else if (step) setCaret(event.currentTarget.selectionStart);
     else if (event.key === 'Tab' && chosen) pick(chosen);
     else if (event.key === 'Enter') apply();
-    else if (event.key === 'Escape') open ? close() : onClose();
-    else return;
+    else if (event.key === 'Escape') {
+      if (open) close();
+      else if (draft) clear();
+      else onClose();
+    } else return;
     event.preventDefault();
   };
 
-  const isApplied = filter !== null && filter.text === draft.trim();
+  const isApplied = filter?.text === draft.trim() && filter.language === language;
   return (
     <>
       <search className={styles.bar} aria-label={t('Lọc body')}>
@@ -94,7 +135,11 @@ export function FilterBar(props: Props) {
               { value: 'jsonpath', label: 'JSONPath' },
               { value: 'jq', label: 'jq' },
             ]}
-            onChange={onLanguage}
+            onChange={(next) => {
+              // Cùng một chữ mà đọc bằng ngôn ngữ kia là một biểu thức khác, nên lọc lại.
+              isTyped.current = true;
+              onLanguage(next);
+            }}
           />
         )}
         <div className={clsx(styles.box, styles.wide, problem && styles.wrong)}>
@@ -117,6 +162,7 @@ export function FilterBar(props: Props) {
             onChange={(event) => {
               setCurrent(0);
               setCaret(event.target.selectionStart);
+              isTyped.current = true;
               onDraft(event.target.value);
             }}
             onKeyDown={keyDown}
@@ -128,7 +174,10 @@ export function FilterBar(props: Props) {
               items={recent.map((one) => ({
                 label: one.text,
                 hint: NAMES[one.language],
-                onSelect: () => onApply(one),
+                onSelect: () => {
+                  setAsked(true);
+                  onApply(one, true);
+                },
               }))}
             >
               <IconButton label={t('Biểu thức vừa dùng')} icon={History} size="sm" />
@@ -143,6 +192,11 @@ export function FilterBar(props: Props) {
             {t('{count} kết quả', { count: formatNumber(results) })}
           </span>
         )}
+        {problem && !isAsked && (
+          <span role="status" className={clsx(styles.status, styles.error)} title={problem.message}>
+            {t('Chưa lọc được')}
+          </span>
+        )}
         {filter && (
           <Button size="sm" onClick={onClear}>
             {t('Bỏ lọc')}
@@ -150,7 +204,7 @@ export function FilterBar(props: Props) {
         )}
         <IconButton label={t('Đóng ô lọc')} icon={X} size="sm" onClick={onClose} />
       </search>
-      {problem && <Fault text={filter?.text ?? draft} problem={problem} />}
+      {problem && isAsked && <Fault text={filter?.text ?? draft} problem={problem} />}
       {open && (
         <Suggestions
           id={list}

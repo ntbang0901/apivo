@@ -12,9 +12,16 @@ use crate::{
     json::{self, Node, Value},
 };
 
-/// Biểu thức chỉ trỏ tới một chỗ thì kết quả là chính giá trị đó, còn lại là một danh sách.
+/// Biểu thức chỉ trỏ tới một chỗ thì kết quả là chính giá trị đó, còn lại là một danh sách. Thiếu `$`
+/// ở đầu cũng được.
 pub fn filter(text: &str, expression: &str, limit: Duration) -> Result<Filtered, BadExpression> {
-    let query = parse_json_path(expression).map_err(|error| explain(expression, error))?;
+    let added = missing_root(expression);
+    let rooted = format!("{added}{expression}");
+    let query = parse_json_path(&rooted).map_err(|error| {
+        let mut bad = explain(&rooted, error);
+        bad.at = bad.at.map(|at| at.saturating_sub(added.len()));
+        bad
+    })?;
     guard::within(limit, || {
         if json::is_deeper_than(text, json::DEEPEST) {
             return Err(BadExpression::too_deep());
@@ -54,6 +61,14 @@ pub fn filter(text: &str, expression: &str, limit: Duration) -> Result<Filtered,
             )),
         })
     })?
+}
+
+fn missing_root(expression: &str) -> &'static str {
+    match expression.chars().next() {
+        Some('.' | '[') => "$",
+        Some(first) if first.is_alphabetic() || first == '_' => "$.",
+        _ => "",
+    }
 }
 
 fn is_exact(segment: &Segment) -> bool {

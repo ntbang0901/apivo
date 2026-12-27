@@ -11,10 +11,10 @@ function show(extra: Partial<ResponseView>) {
 }
 const packed = [{ name: 'Content-Encoding', value: 'gzip', secret: false }];
 
-test('mỗi chiều có header, body và tổng', () => {
+test('mỗi chiều có header, body và tổng, phần nhận về đứng trước', () => {
   show({ headerBytes: 100, bodyBytes: 500, size: 500 });
-  const sum = within(screen.getByRole('row', { name: /^Cộng/ }));
-  expect(sum.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['250 B', '600 B']);
+  const sum = within(screen.getByRole('row', { name: /^Tổng cộng/ }));
+  expect(sum.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['600 B', '250 B']);
   expect(screen.queryByText(/nén/)).toBeNull();
 });
 

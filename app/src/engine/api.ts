@@ -1312,7 +1312,7 @@ parent?: string, };
 
 export type EditorSettings = { 
 /**
- * Trống là font chữ đều nét của hệ điều hành.
+ * Trống là font chữ đều nét đi kèm app.
  */
 fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, 
 /**
@@ -3249,6 +3249,35 @@ export type PatternTrial = { matches: Array<SampleMatch>, workspaces: Array<Trie
 export type PayloadKind = "text" | "json" | "xml" | "html" | "base64" | "hex";
 
 /**
+ * Phần đầu của một lần gửi cũ, đủ để đọc lướt mà không nạp nó vào khung response.
+ */
+export type PeekedSend = { 
+/**
+ * `null` khi không nhận được response.
+ */
+status: number | null, reason: string, 
+/**
+ * Vì sao không nhận được response.
+ */
+error: string | null, elapsed: number, 
+/**
+ * Header cộng body như đã đi qua mạng.
+ */
+received: number, 
+/**
+ * `false` khi body không được lưu, do cài đặt hoặc do quá lớn.
+ */
+saved: boolean, 
+/**
+ * Những dòng đầu của body. `null` khi body không phải là chữ hoặc không được lưu.
+ */
+text: string | null, 
+/**
+ * Body còn nữa sau `text`.
+ */
+more: boolean, };
+
+/**
  * Nơi mục đang soạn lấy biến, xác thực, script.
  */
 export type Place = { 
@@ -3363,7 +3392,11 @@ doc?: DatasetDoc, environment?: string, };
 /**
  * Request sẽ được gửi, chưa chạy script.
  */
-export type PreviewView = { method: string, url: string, headers: Array<PreviewHeader>, body: BodyPreview, warnings: Array<string>, 
+export type PreviewView = { method: string, url: string, headers: Array<PreviewHeader>, 
+/**
+ * Header app đã tự thêm nếu không có dòng cùng tên mà người dùng gõ.
+ */
+shadowed: Array<PreviewHeader>, body: BodyPreview, warnings: Array<string>, 
 /**
  * Vì sao request này chưa gửi được.
  */
@@ -6130,7 +6163,11 @@ indent?: string, filter?: Filter,
 /**
  * Thử đọc như JSON trước, bất kể server khai loại gì.
  */
-jsonFirst: boolean, };
+jsonFirst: boolean, 
+/**
+ * Chữ là byte của body viết bằng base64, không đọc theo bộ mã và không làm đẹp.
+ */
+base64?: boolean, };
 
 /**
  * Chỗ đầu tiên không làm đẹp được.
@@ -6381,6 +6418,7 @@ export interface Api {
   'history.keep': { params: KeepHistory; result: null };
   'history.list': { params: HistoryFilter; result: Array<HistoryEntry> };
   'history.open': { params: HistoryId; result: OpenedHistory };
+  'history.peek': { params: HistoryId; result: PeekedSend };
   'history.remove': { params: HistoryIds; result: null };
   'history.request': { params: HistoryId; result: SentRequest };
   'history.restore': { params: HistoryIds; result: null };

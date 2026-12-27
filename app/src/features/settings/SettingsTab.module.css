@@ -62,7 +62,8 @@
   gap: 22px;
   min-width: 0;
   padding: 18px 24px 40px 36px;
-  overflow: auto;
+  /* Luôn chừa chỗ thanh cuộn: nội dung dài ra lúc đang xem thì các nút không bị đẩy sang trái. */
+  overflow: auto scroll;
   container-type: inline-size;
 }
 

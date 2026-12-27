@@ -63,7 +63,7 @@ describe('khung chung của một mục', () => {
       within(bar)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Params', 'Xác thực', 'Headers', 'Tài liệu']);
+    ).toEqual(['Tài liệu', 'Params', 'Xác thực', 'Headers']);
     await userEvent.click(within(bar).getByRole('tab', { name: 'Headers' }));
     await userEvent.type(screen.getByRole('combobox', { name: 'Tên, dòng 1' }), 'X-Phòng');
     expect(current(id).headers.map(({ name }) => name)).toEqual(['X-Phòng']);

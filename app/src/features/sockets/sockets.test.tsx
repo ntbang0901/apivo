@@ -113,6 +113,17 @@ it('bấm Nối thì mở phiên theo những gì đang soạn, rồi bấm Ng�
   expect(fake.paramsOf('socket.disconnect')).toEqual([{ session: fake.session() }]);
 });
 
+it('tên mục bên trái, trạng thái kết nối nằm cùng hàng đầu', async () => {
+  engine();
+  open();
+  await click('Nối');
+  const state = await screen.findByText('Đã nối');
+  const row = state.closest('[data-response-row="head"]') as HTMLElement;
+  expect(row).not.toBeNull();
+  const tabs = within(row).getAllByRole('tab');
+  expect(tabs.map((tab) => tab.textContent)).toEqual(['Tin nhắn', 'Bắt tay']);
+});
+
 it('chưa nối mà bấm gửi thì nối trước rồi gửi đúng tin đang soạn', async () => {
   const fake = engine();
   open(socket({ message: { type: 'json', text: '{"chào": 1}' } }));
@@ -137,6 +148,7 @@ it('server từ chối thì mở thẳng phần Bắt tay có lời server', asy
       hint: null,
       barred: null,
     },
+    shadowed: [],
     warnings: [],
     missingVariables: [],
     barred: [],

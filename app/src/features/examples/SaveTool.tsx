@@ -3,7 +3,6 @@ import { t } from '@/i18n';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
-import styles from './SaveTool.module.css';
 import { saveAsExample, useSaves } from './save';
 import { useShown } from './show';
 
@@ -22,9 +21,11 @@ export function SaveTool({ id }: { id: string }) {
       shortcut={shortcut}
       busy={isBusy}
       aria-label={t('Lưu làm ví dụ')}
+      // Hẹp quá thì còn trong menu "…".
+      data-shed="8"
       onClick={() => void saveAsExample(id)}
     >
-      <span className={styles.words}>{t('Lưu làm ví dụ')}</span>
+      <span data-shed="1">{t('Lưu làm ví dụ')}</span>
     </Button>
   );
 }

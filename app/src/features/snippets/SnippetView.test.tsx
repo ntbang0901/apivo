@@ -1,7 +1,13 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Compose, SnippetParams, SnippetTarget, SnippetView as View } from '@/engine/api';
+import type {
+  Compose,
+  SnippetParams,
+  SnippetTarget,
+  SnippetView as View,
+  VisibleVariable,
+} from '@/engine/api';
 import { platform } from '@/platform';
 import { blankRequest } from '@/state/blank';
 import { fillMemory, recall } from '@/state/memory';
@@ -19,6 +25,7 @@ const target = (id: string, language: string, library: string): SnippetTarget =>
   options: [
     { id: 'multiLine', type: 'toggle', default: true },
     { id: 'indentCount', type: 'number', default: 2, max: 8 },
+    { id: 'timeout', type: 'number', default: 0, max: 3_600_000 },
   ],
 });
 const TARGETS = [
@@ -161,6 +168,29 @@ describe('khung Mã', () => {
     names = [];
     rerender(<SnippetView request={compose('b')} />);
     expect(await screen.findByText(/Body chưa chọn file/)).toHaveTextContent('/path/to/file');
+  });
+
+  it('giới hạn thời gian gõ bằng giây, phần ruột vẫn nhận mili giây', async () => {
+    fillMemory({ app: { 'snippet styles': { curl: { timeout: 2000 } } }, workspace: {} });
+    start(() => ({ code: 'x' }));
+    render(<SnippetView request={compose('a')} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Cách viết mã' }));
+    const field = screen.getByRole('textbox', { name: 'Giới hạn thời gian, tính bằng giây' });
+    expect(field).toHaveValue('2');
+    await userEvent.clear(field);
+    await userEvent.type(field, '1,5');
+    expect(field).toHaveValue('1,5');
+    expect(recall('snippet styles', {}, 'app')).toEqual({ curl: { timeout: 1500 } });
+    await userEvent.tab();
+    expect(field).toHaveValue('1.5');
+  });
+
+  it('biến còn nguyên trong mã thì được tô như ở chỗ khác', async () => {
+    start(() => ({ code: "curl '{{host}}/a'" }));
+    const host = { name: 'host', value: 'a.test', secret: false } as VisibleVariable;
+    render(<SnippetView request={compose('a')} variables={[host]} />);
+    await waitFor(() => expect(code()).toHaveTextContent('{{host}}'));
+    expect(code().querySelector('[data-variable="host"]')).toHaveTextContent('{{host}}');
   });
 
   it('request chưa có địa chỉ thì nói cần làm gì', async () => {

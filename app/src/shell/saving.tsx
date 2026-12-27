@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import type { Spot } from '@/engine/api';
 import { t } from '@/i18n';
-import { blockedSave, detachDoc, docOf, forgetDoc, placeDoc, saveDoc } from '@/state/docs';
+import { blockedSave, detachDoc, docOf, editDoc, forgetDoc, placeDoc, saveDoc } from '@/state/docs';
 import { shownName } from '@/state/drafts';
 import { itemOf } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
 import { carry, showReport, useSends } from '@/state/send';
 import { allTabs, replaceTab } from '@/state/tabs';
-import { isItem, nodeOf, useTree } from '@/state/tree';
-import { Dialog } from '@/ui/Dialog';
+import { isItem, nodeOf } from '@/state/tree';
+import { Button } from '@/ui/Button';
 import { openDialog } from '@/ui/dialogs';
-import { TextField } from '@/ui/TextField';
+import { TextArea, TextField } from '@/ui/TextField';
 import { toast, toastError } from '@/ui/toast';
 import { settleConflict } from './conflict';
-import { PlacePicker } from './PlacePicker';
+import { PlaceDialog } from './place/PlaceDialog';
 import { itemKindOf } from './registry';
+import styles from './saving.module.css';
 
 /** Nơi lưu lần trước, để lần sau khỏi phải chọn lại. */
 export const LAST_PLACE = 'last place';
@@ -45,6 +46,7 @@ export async function saveAs(id: string): Promise<string | null> {
   const title = isRequest ? t('Lưu request') : t('Lưu mục');
   const initial = {
     name: shownName(open),
+    description: open.doc.description,
     parent: nodeOf(id)?.parent ?? open.parent ?? recall<string | null>(LAST_PLACE, null),
   };
   const answer = await openDialog<Place>((close) => (
@@ -52,6 +54,9 @@ export async function saveAs(id: string): Promise<string | null> {
   ));
   if (!answer) return null;
   try {
+    if (answer.description !== open.doc.description) {
+      editDoc<'request'>(id, { description: answer.description });
+    }
     const placed = await placeAt(id, { parent: answer.parent }, answer.name);
     remember(LAST_PLACE, answer.parent);
     return placed;
@@ -82,32 +87,49 @@ export function carryReport(from: string, to: string): void {
 
 interface Place {
   name: string;
+  description: string;
   parent: string;
 }
 
 interface SaveDialogProps {
   title: string;
-  initial: { name: string; parent: string | null };
+  initial: { name: string; description: string; parent: string | null };
   close: (place?: Place) => void;
 }
 
 function SaveDialog({ title, initial, close }: SaveDialogProps) {
   const [name, setName] = useState(initial.name);
-  const [chosen, setChosen] = useState(initial.parent);
-  // Collection vừa tạo ngay trong hộp thoại phải một lúc mới có trong cây, nên phải theo dõi cây.
-  const parent = useTree(({ nodes }) => (chosen && nodes[chosen] ? chosen : null));
+  const [description, setDescription] = useState(initial.description);
+  const [isDescribing, setDescribing] = useState(initial.description !== '');
   return (
-    <Dialog
+    <PlaceDialog
       title={title}
-      size="md"
-      submitLabel={t('Lưu')}
-      submitDisabled={!name.trim() || !parent}
+      initial={initial.parent}
+      disabled={!name.trim()}
       onClose={() => close()}
-      onSubmit={() => parent && close({ name: name.trim(), parent })}
+      onSubmit={(parent) => close({ name: name.trim(), description, parent })}
     >
       <TextField label={t('Tên')} value={name} onChange={setName} autoFocus selectOnFocus />
-      <PlacePicker value={parent} onChange={setChosen} />
-    </Dialog>
+      {isDescribing ? (
+        <TextArea
+          label={t('Mô tả')}
+          placeholder={t('Viết được Markdown')}
+          value={description}
+          onChange={setDescription}
+          // Đã có sẵn mô tả thì con trỏ vẫn ở ô tên.
+          autoFocus={!initial.description}
+        />
+      ) : (
+        <Button
+          size="sm"
+          variant="ghost"
+          className={styles.add}
+          onClick={() => setDescribing(true)}
+        >
+          {t('Thêm mô tả')}
+        </Button>
+      )}
+    </PlaceDialog>
   );
 }
 

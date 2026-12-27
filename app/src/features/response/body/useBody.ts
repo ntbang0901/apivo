@@ -76,6 +76,14 @@ export async function loadBody(wanted: Wanted): Promise<Body> {
   return { ...plain, isPlain: view.indent !== undefined && info.problem !== null };
 }
 
+/** Đọc trước, để khung body mở ra là có chữ ngay. */
+export async function readAhead(wanted: Wanted): Promise<Body> {
+  const key = JSON.stringify(wanted);
+  const body = cache.get(key) ?? (await loadBody(wanted));
+  remember(key, body);
+  return body;
+}
+
 interface Reading {
   body: Body | null;
   problem: BodyProblem | null;
@@ -110,9 +118,7 @@ export function useBody(wanted: Wanted): Reading & { retry: () => void } {
       const wanted: Wanted = JSON.parse(key);
       const { view, xpath } = wanted;
       try {
-        const body = cache.get(key) ?? (await loadBody(wanted));
-        remember(key, body);
-        settle(body, null);
+        settle(await readAhead(wanted), null);
       } catch (error) {
         const old = latest.current.body;
         const { filter: _, ...unfiltered } = view;
