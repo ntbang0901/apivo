@@ -99,14 +99,27 @@ struct Recent {
     bytes: usize,
 }
 
-impl Responses {
-    pub fn begin(&self, live: Arc<Live>) {
-        lock(&self.live).insert(live.id.clone(), live);
-    }
+pub(crate) struct Arriving<'a> {
+    responses: &'a Responses,
+    id: String,
+}
 
-    /// Gọi sau khi bản trọn đã được giữ, để không lúc nào response biến mất.
-    pub fn end(&self, id: &str) {
-        lock(&self.live).remove(id);
+impl Drop for Arriving<'_> {
+    fn drop(&mut self) {
+        lock(&self.responses.live).remove(&self.id);
+    }
+}
+
+impl Responses {
+    /// Thả ra là thôi coi response này còn đang về. Bản trọn phải được giữ trước đó, để không lúc nào
+    /// response biến mất.
+    pub fn begin(&self, live: Arc<Live>) -> Arriving<'_> {
+        let id = live.id.clone();
+        lock(&self.live).insert(id.clone(), live);
+        Arriving {
+            responses: self,
+            id,
+        }
     }
 
     pub fn live(&self, id: &str) -> Option<Arc<Live>> {

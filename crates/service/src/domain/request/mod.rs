@@ -135,7 +135,7 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     replies.overheard.join(recorder.clone());
     let options = plan.options_among(&ctx, &replies);
     let stop = space.begin(&params.send);
-    ctx.app.responses().begin(live.clone());
+    let arriving = ctx.app.responses().begin(live.clone());
     let mut running = std::pin::pin!(runner.run(&plan.collection, options, recorder.clone()));
     let mut tick = tokio::time::interval(stream::EVERY);
     let outcome = loop {
@@ -153,17 +153,13 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
         response.cut = cut;
     }
     match outcome {
-        Some(Ok(outcome)) => plan.absorb(&ctx, &outcome)?,
-        Some(Err(error)) => {
-            ctx.app.responses().end(&live.id);
-            return Err(error.into());
-        }
+        Some(outcome) => plan.absorb(&ctx, &outcome?)?,
         None => report.state = SendState::Cancelled,
     }
     if let Some(item) = recorder.answer() {
         ctx.app.responses().add(&report.id, &item, &arrivals);
     }
-    ctx.app.responses().end(&live.id);
+    drop(arriving);
     report.arrivals = arrivals;
     if recorder.answer().is_some() {
         space.save_cookies(&ctx.app)?;
