@@ -1,8 +1,8 @@
 .table {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  font-size: var(--text-sm);
 }
 
 /* Mọi dòng dùng chung các cột của bảng, để tiêu đề thẳng hàng dù dòng có mấy nút ở cuối. */
@@ -15,17 +15,19 @@
 
 .row {
   position: relative;
-  min-height: var(--row);
+  min-height: 25px;
   border-top: 1px solid var(--border);
 }
 
+.group + .group > .row:hover {
+  background: color-mix(in srgb, var(--hover) 33%, var(--surface));
+}
+
 .row.head {
-  min-height: 26px;
+  min-height: 24px;
   border-top: 0;
-  border-radius: var(--radius) var(--radius) 0 0;
-  background: var(--surface-2);
   color: var(--text-2);
-  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .cells {
@@ -37,6 +39,11 @@
   display: flex;
   align-items: center;
   min-width: 0;
+}
+
+/* Không kẻ giữa ô đánh dấu và cột tên. */
+.cell + .cell,
+.column + .column {
   border-left: 1px solid var(--border);
 }
 
@@ -44,8 +51,13 @@
   flex: 1;
 }
 
+.table .cell > * {
+  font-family: var(--font);
+}
+
 .cell:focus-within {
-  box-shadow: inset 0 0 0 1px var(--focus);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--highlight);
 }
 
 .column {
@@ -53,7 +65,6 @@
   display: flex;
   align-items: center;
   padding: 0 8px;
-  border-left: 1px solid var(--border);
 }
 
 .resizer {
@@ -64,19 +75,23 @@
   cursor: col-resize;
 }
 
-.resizer:hover {
-  background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat;
+.resizer:hover,
+.resizer:active,
+.resizer:focus-visible {
+  outline: none;
+  background: linear-gradient(var(--highlight), var(--highlight)) center / 2px 100% no-repeat;
 }
 
 .lead {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  padding-right: 7px;
+  justify-content: center;
 }
 
 .grip {
+  position: absolute;
+  left: 3px;
   display: flex;
   color: var(--text-3);
   cursor: grab;
@@ -84,9 +99,21 @@
   touch-action: none;
 }
 
+/* Ô tích trong bảng dịu hơn chỗ khác, để không tranh chỗ với chữ. */
+.table .lead [role='checkbox']:is([data-checked], [data-indeterminate]) {
+  border-color: transparent;
+  background: var(--selected);
+  color: var(--text);
+}
+
+.table .lead [role='checkbox']:is([data-checked], [data-indeterminate]):hover {
+  background: var(--selected-hover);
+}
+
 .actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   min-width: 30px;
   padding: 0 3px;
 }
@@ -95,22 +122,32 @@
   opacity: 0;
 }
 
+.tool {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tool:not(:empty) {
+  border-left: 1px solid var(--border);
+}
+
 .row:hover .grip,
+.row:focus-within .grip,
 .row:hover .actions > *,
-.actions > :focus-visible,
+.row:focus-within .actions > *,
 .actions > [data-popup-open] {
   opacity: 1;
 }
 
 .dragging {
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 .row[data-drop]::after {
   position: absolute;
   inset: -2px 0 auto;
   height: 2px;
-  background: var(--accent);
+  background: var(--unsaved);
   content: '';
 }
 

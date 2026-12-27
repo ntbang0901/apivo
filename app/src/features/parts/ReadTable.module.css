@@ -21,7 +21,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 30px;
+  grid-template-columns: 46px minmax(0, 1fr) 30px;
   align-items: start;
   min-height: 28px;
   padding: 4px 0;

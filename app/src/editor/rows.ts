@@ -1,4 +1,6 @@
 import { useRef } from 'react';
+import { t } from '@/i18n';
+import { toast } from '@/ui/toast';
 
 export interface RowSlot<T> {
   key: string;
@@ -24,6 +26,9 @@ const newKey = () => `row-${nextKey++}`;
  */
 export function useRows<T extends object>({ rows, onChange, blank, fixed = false }: Options<T>) {
   const keys = useRef<string[]>([]);
+  // Nút hoàn tác còn đó sau khi người dùng sửa tiếp, nên phải chèn lại vào bảng mới nhất.
+  const latest = useRef({ rows, onChange });
+  latest.current = { rows, onChange };
   const wanted = rows.length + (fixed ? 0 : 1);
   while (keys.current.length < wanted) keys.current.push(newKey());
   keys.current.length = wanted;
@@ -43,9 +48,15 @@ export function useRows<T extends object>({ rows, onChange, blank, fixed = false
       else onChange(rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
     },
     remove(index: number): void {
-      if (index >= rows.length) return;
+      const removed = rows[index];
+      if (!removed) return;
       keys.current.splice(index, 1);
       onChange(rows.filter((_, at) => at !== index));
+      const run = () => {
+        const now = latest.current;
+        now.onChange(now.rows.toSpliced(index, 0, removed));
+      };
+      toast(t('Đã xóa một dòng'), { action: { label: t('Hoàn tác'), run } });
     },
     insert(index: number, added: T[]): void {
       keys.current.splice(index, 0, ...added.map(newKey));

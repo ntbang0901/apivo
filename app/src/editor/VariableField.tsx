@@ -103,6 +103,7 @@ export function VariableField({
   const layer = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLSpanElement>(null);
   const [caret, setCaret] = useState<number | null>(null);
+  const [focused, setFocused] = useState(false);
   /** `null` khi người dùng chưa đi vào danh sách. */
   const [pointed, setPointed] = useState<number | null>(null);
   const item = useContext(ItemContext);
@@ -223,7 +224,11 @@ export function VariableField({
   const { openMenu, menu } = useSelectionMenu(read);
   const { look, hide, bar } = useSelectionBar(read, () => field.current?.getBoundingClientRect());
 
-  const lines = multiline ? Math.min(MOST_ROWS, value.split('\n').length) : 1;
+  const all = value.split('\n').length;
+  /** Trong bảng, giá trị nhiều dòng chỉ bung ra khi đang sửa. */
+  const folded = plain && all > 1 && !focused;
+  // Chữ nguyên văn nhiều dòng nằm trong ô một dòng, như khối JSON vừa dán, cũng phải xem được.
+  const lines = folded || (!multiline && !plain) ? 1 : Math.min(MOST_ROWS, all);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: chỉ để biết chuột rời đi, thẻ của biến cũng mở được bằng phím tắt
     <div
@@ -272,7 +277,7 @@ export function VariableField({
           const { value: next, selectionStart } = event.target;
           setPointed(null);
           setCaret(selectionStart);
-          onChange(multiline ? next : next.replace(/[\r\n]+/g, ''));
+          onChange(multiline || value.includes('\n') ? next : next.replace(/[\r\n]+/g, ''));
         }}
         onPaste={(event) => {
           const text = event.clipboardData.getData('text/plain');
@@ -285,17 +290,25 @@ export function VariableField({
         }}
         onKeyDown={keyDown}
         onFocus={() => {
+          setFocused(true);
           const text = read();
           if (text) focusText(text);
         }}
         onSelect={look}
-        onBlur={({ relatedTarget }) => {
+        onBlur={({ relatedTarget, currentTarget }) => {
+          setFocused(false);
+          currentTarget.scrollTop = 0;
           close();
           if (!field.current?.contains(relatedTarget)) hide();
         }}
         onContextMenu={openMenu}
         onMouseMove={hover}
       />
+      {folded && (
+        <span className={styles.folded} aria-hidden>
+          ↵ …
+        </span>
+      )}
       {open && (
         <Suggestions
           id={list}

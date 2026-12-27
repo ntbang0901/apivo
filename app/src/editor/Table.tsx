@@ -21,34 +21,80 @@ interface TableProps {
   columns: (string | { key: string; head: ReactNode })[];
   /** Có thì kéo đổi chỗ được các dòng. */
   onMove?: ((from: number, to: number) => void) | undefined;
+  /** Ô tích chung ở đầu bảng, cho bảng có dòng tắt được. */
+  all?: AllRows | undefined;
   children: ReactNode;
 }
+
+export interface AllRows {
+  checked: boolean;
+  /** Chỉ một phần số dòng đang bật. */
+  mixed: boolean;
+  onToggle: (enabled: boolean) => void;
+}
+
+/** Nút đứng cuối dòng tiêu đề, do khung chứa bảng đặt vào. */
+export const HeadTool = createContext<ReactNode>(null);
 
 type Reorder = ReturnType<typeof useReorder>;
 const ReorderContext = createContext<Reorder | null>(null);
 
 const NARROWEST = 0.35;
+/** Mỗi lần bấm mũi tên trên vạch chia cột đổi chừng này điểm ảnh. */
+const STEP = 16;
 
 /** Khung chung của mọi bảng sửa được: tiêu đề cột kéo giãn được, dòng kéo đổi chỗ được. */
-export function Table({ label, columns, onMove, children }: TableProps) {
-  const { widths: saved, setWidths, style } = useColumns(columns.length);
+export function Table({ label, columns, onMove, all, children }: TableProps) {
+  const { widths: saved, setWidths, style, reset } = useColumns(columns.length);
   const reorder = useReorder((from, to) => onMove?.(from, to));
+  const tool = use(HeadTool);
   const head = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; widths: number[]; unit: number } | null>(null);
 
-  const grab = (event: PointerEvent<HTMLElement>, index: number) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
+  const unitOf = (index: number) => {
     const cell = head.current?.children[index]?.getBoundingClientRect();
-    if (cell)
-      start.current = { x: event.clientX, widths: saved, unit: cell.width / (saved[index] ?? 1) };
+    return cell ? cell.width / (saved[index] ?? 1) : 0;
   };
-  const drag = (event: PointerEvent, index: number) => {
-    if (!start.current) return;
-    const { x, widths, unit } = start.current;
+  /** Dời vạch giữa hai cột đi `wanted` đơn vị, tính từ bộ độ rộng `widths`. */
+  const shift = (index: number, wanted: number, widths = saved) => {
     const [left = 1, right = 1] = widths.slice(index, index + 2);
-    const wanted = (event.clientX - x) / unit;
     const moved = Math.max(NARROWEST - left, Math.min(wanted, right - NARROWEST));
     setWidths(widths.toSpliced(index, 2, left + moved, right - moved));
+  };
+  const grab = (event: PointerEvent<HTMLElement>, index: number) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    start.current = { x: event.clientX, widths: saved, unit: unitOf(index) };
+  };
+  const drag = (event: PointerEvent, index: number) => {
+    if (!start.current?.unit) return;
+    const { x, widths, unit } = start.current;
+    shift(index, (event.clientX - x) / unit, widths);
+  };
+  const nudge = (event: KeyboardEvent, index: number) => {
+    const way = { ArrowLeft: -STEP, ArrowRight: STEP }[event.key];
+    if (!way) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const unit = unitOf(index);
+    if (unit) shift(index, way / unit);
+  };
+  const nameOf = (column: (typeof columns)[number]) =>
+    typeof column === 'string' ? column : column.key;
+
+  /** Alt+mũi tên đổi chỗ dòng đang đứng. Bắt trước ô gõ, vì ô gõ dùng phím đó để mở gợi ý. */
+  const moveRow = (event: KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step || !event.altKey || !onMove || event.nativeEvent.isComposing) return;
+    const target = event.target as HTMLElement;
+    const from = Number(target.closest<HTMLElement>('[data-row]')?.dataset.row ?? Number.NaN);
+    const count = event.currentTarget.querySelectorAll('[data-row]').length;
+    if (Number.isNaN(from)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (from + step < 0 || from + step >= count) return;
+    onMove(from, from + step);
+    // Dòng đổi chỗ trong trang thì ô đang gõ mất con trỏ.
+    requestAnimationFrame(() => target.focus());
   };
 
   return (
@@ -59,11 +105,22 @@ export function Table({ label, columns, onMove, children }: TableProps) {
         data-rows
         className={styles.table}
         style={style}
+        onKeyDownCapture={moveRow}
         onKeyDown={moveFocus}
       >
         <div role="rowgroup" className={styles.group}>
           <div role="row" className={clsx(styles.row, styles.head)}>
-            <span />
+            <span role={all ? 'columnheader' : undefined} className={styles.lead}>
+              {all && (
+                <Checkbox
+                  checked={all.checked}
+                  indeterminate={all.mixed}
+                  onChange={() => all.onToggle(!all.checked)}
+                  label={t('Dùng mọi dòng')}
+                  hideLabel
+                />
+              )}
+            </span>
             <div ref={head} className={styles.cells}>
               {columns.map((column, index) => (
                 <span
@@ -74,18 +131,25 @@ export function Table({ label, columns, onMove, children }: TableProps) {
                   {typeof column === 'string' ? column : column.head}
                   {index < columns.length - 1 && (
                     <span
+                      role="separator"
+                      tabIndex={0}
+                      aria-orientation="vertical"
+                      aria-label={t('Bề rộng cột {name}', { name: nameOf(column) })}
+                      aria-valuenow={Math.round((saved[index] ?? 1) * 100)}
                       className={styles.resizer}
                       onPointerDown={(event) => grab(event, index)}
                       onPointerMove={(event) => drag(event, index)}
                       onPointerUp={() => {
                         start.current = null;
                       }}
+                      onDoubleClick={reset}
+                      onKeyDown={(event) => nudge(event, index)}
                     />
                   )}
                 </span>
               ))}
             </div>
-            <span />
+            <span className={styles.tool}>{tool}</span>
           </div>
         </div>
         <div role="rowgroup" className={styles.group}>
@@ -96,23 +160,34 @@ export function Table({ label, columns, onMove, children }: TableProps) {
   );
 }
 
-/** Mũi tên lên xuống đi sang dòng bên cạnh, cùng cột. */
+type FieldElement = HTMLInputElement | HTMLTextAreaElement;
+
+const fieldsIn = (row: Element | null | undefined): FieldElement[] => [
+  ...(row?.querySelectorAll<FieldElement>('textarea, input:not([type="checkbox"])') ?? []),
+];
+
+/** Mũi tên lên xuống đi sang dòng bên cạnh, cùng cột. Enter đi tiếp: tên, giá trị, rồi dòng sau. */
 function moveFocus(event: KeyboardEvent<HTMLElement>): void {
-  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-  const { target } = event;
-  if (!step || event.defaultPrevented || event.nativeEvent.isComposing) return;
+  const { target, key } = event;
+  const step = { ArrowDown: 1, ArrowUp: -1 }[key];
+  if (event.nativeEvent.isComposing || event.altKey) return;
   if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
-  if (target.type === 'checkbox' || target.value.includes('\n')) return;
-  const row = target.closest('[data-row]');
-  const fields = (one: Element | null | undefined) => [
-    ...(one?.querySelectorAll<HTMLElement>('textarea, input:not([type="checkbox"])') ?? []),
-  ];
-  const column = fields(row).indexOf(target);
-  const rows = [...event.currentTarget.querySelectorAll('[data-row]')];
-  const next = fields(rows[rows.indexOf(row as Element) + step])[column];
+  if (target.type === 'checkbox') return;
+  const row = target.closest('[role="row"]');
+  const rows = [...event.currentTarget.querySelectorAll('[role="row"]')];
+  const at = rows.indexOf(row as Element);
+  const column = fieldsIn(row).indexOf(target);
+  let next: FieldElement | undefined;
+  if (step) {
+    if (event.defaultPrevented || target.value.includes('\n')) return;
+    next = fieldsIn(rows[at + step])[column];
+  } else if (key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+    next = column === 0 ? fieldsIn(row)[1] : fieldsIn(rows[at + 1])[0];
+  }
   if (!next) return;
   event.preventDefault();
   next.focus();
+  if (!step) next.select();
 }
 
 interface RowProps {
@@ -142,9 +217,18 @@ export function TableRow({
 }: RowProps) {
   const reorder = use(ReorderContext);
   const what = name || t('dòng {row}', { row: index + 1 });
+  // Ô còn chữ thì tổ hợp này xóa chữ như mọi ô gõ; ô đã trống mới xóa cả dòng.
+  const removeByKey = (event: KeyboardEvent) => {
+    const { key, metaKey, ctrlKey } = event;
+    if (key !== 'Backspace' || !(metaKey || ctrlKey) || extra || !onRemove) return;
+    if ((event.target as FieldElement).value !== '') return;
+    event.preventDefault();
+    onRemove();
+  };
   return (
     <div
       role="row"
+      onKeyDown={removeByKey}
       data-row={extra ? undefined : index}
       data-drop={reorder?.dropMark(index)}
       className={clsx(styles.row, reorder?.dragging === index && styles.dragging)}

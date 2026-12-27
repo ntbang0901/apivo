@@ -31,6 +31,8 @@ interface Props {
   tools?: ReactNode;
   /** Dòng đang bật mà vẫn không được gửi, nên hiện mờ. */
   isUnsent?: (row: Field) => boolean;
+  /** Tiêu đề khác với `label`, vì `label` còn là khóa nhớ. */
+  title?: string;
 }
 
 export interface RowFlaws {
@@ -40,7 +42,7 @@ export interface RowFlaws {
   unsent?: boolean;
 }
 
-const COLUMNS = () => [t('Tên'), t('Giá trị'), t('Mô tả')];
+const COLUMNS = () => [t('Tên§cột'), t('Giá trị'), t('Mô tả')];
 
 /** Bảng tên và giá trị, dùng cho param, header và form. */
 export function FieldTable(props: Props) {
@@ -71,8 +73,20 @@ function Rows({
     blank: blankField,
     fixed,
   });
+  const on = rows.filter((row) => row.enabled).length;
+  const all = !fixed &&
+    rows.length > 0 && {
+      checked: on === rows.length,
+      mixed: on > 0 && on < rows.length,
+      onToggle: (enabled: boolean) => onChange(rows.map((row) => ({ ...row, enabled }))),
+    };
   return (
-    <Table label={label} columns={COLUMNS()} onMove={fixed ? undefined : move}>
+    <Table
+      label={label}
+      columns={COLUMNS()}
+      onMove={fixed ? undefined : move}
+      all={all || undefined}
+    >
       {list.map(({ key, row, extra }, index) => {
         const flaws = row.enabled ? flawsOf?.(row) : undefined;
         const dim = !row.enabled || isUnsent?.(row);
@@ -97,13 +111,18 @@ function Rows({
                 suggestions={names}
                 flaw={flaws?.name}
                 struck={flaws?.unsent}
-                placeholder={extra ? t('Tên') : undefined}
+                placeholder={extra ? t('Tên§cột') : undefined}
                 readOnly={fixed}
                 dim={dim}
                 onPasteText={(text) => {
-                  const pasted = row.name ? null : rowsFromPaste(text);
+                  if (row.name) return false;
+                  const pasted = rowsFromPaste(text);
                   if (pasted) insert(index, pasted);
-                  return pasted !== null;
+                  // Ô một dòng bỏ mất dấu xuống dòng khi dán; giữ nguyên văn để còn chuyển sang
+                  // raw được.
+                  else if (text.includes('\n')) update(index, { name: text });
+                  else return false;
+                  return true;
                 }}
               />
             </Cell>

@@ -46,9 +46,15 @@ export function PartsTable(props: Props) {
 
 function Rows({ parts, onChange, variables }: Props) {
   const { list, update, remove, move } = useRows({ rows: parts, onChange, blank: blankPart });
-  const columns = [t('Tên'), t('Giá trị'), 'Content-Type', t('Mô tả')];
+  const columns = [t('Tên§cột'), t('Giá trị'), 'Content-Type', t('Mô tả')];
+  const on = parts.filter((part) => part.enabled).length;
+  const all = parts.length > 0 && {
+    checked: on === parts.length,
+    mixed: on > 0 && on < parts.length,
+    onToggle: (enabled: boolean) => onChange(parts.map((part) => ({ ...part, enabled }))),
+  };
   return (
-    <Table label="form-data" columns={columns} onMove={move}>
+    <Table label="form-data" columns={columns} onMove={move} all={all || undefined}>
       {list.map(({ key, row, extra }, index) => {
         const number = index + 1;
         const place = `${PLACE}/${index}`;

@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 30px;
+  min-height: 26px;
 }
 
 .title {
@@ -17,11 +17,48 @@
 }
 
 .bulk {
-  margin-left: auto;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.bulk:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.bulk:active {
+  background: var(--selected);
+}
+
+.loat {
+  border: 1px solid var(--border);
+}
+
+.loatHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  padding-left: 8px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.loatHead .bulk {
+  height: 24px;
 }
 
 .text {
-  min-height: 160px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  min-height: 118px;
+  border-top: 1px solid var(--border);
 }

@@ -1,17 +1,19 @@
-import { AlignJustify, TableProperties } from 'lucide-react';
+import { TableProperties, TextAlignStart } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
-import { IconButton } from '@/ui/Button';
 import type { TextFormat } from './bulk';
 import { CodeEditor } from './CodeEditor';
 import { useRevealWithin } from './place';
+import { HeadTool } from './Table';
 import styles from './TableSection.module.css';
 
 interface Props<R> {
   /** Tên của bảng: Params, Headers… Cũng là khóa để nhớ bảng đang ở dạng chữ hay dạng dòng. */
   label: string;
+  /** Chữ trên tiêu đề khi khác `label`. */
+  title?: string | undefined;
   rows: R[];
   onChange: (rows: R[]) => void;
   variables: VisibleVariable[];
@@ -27,29 +29,38 @@ interface Props<R> {
 
 /** Khung của một bảng: tiêu đề, và nút đổi giữa sửa theo từng dòng với sửa dưới dạng chữ. */
 export function TableSection<R>(props: Props<R>) {
-  const { label, format, place, tools, children } = props;
+  const { label, title = label, format, place, tools, children } = props;
   const [bulk, setBulk] = useMemory(`bulk ${label}`, false, 'app');
   // Dạng chữ không cho biết đoạn nào thuộc dòng nào, nên phải về dạng từng dòng.
   useRevealWithin(place, () => setBulk(false));
+  const toggle = format && (
+    <button type="button" className={styles.bulk} onClick={() => setBulk(!bulk)}>
+      {bulk ? <TableProperties {...ICON} aria-hidden /> : <TextAlignStart {...ICON} aria-hidden />}
+      {bulk ? t('Sửa theo từng dòng') : t('Sửa hàng loạt')}
+    </button>
+  );
   return (
-    <section aria-label={label} className={styles.section}>
+    <section aria-label={title} className={styles.section}>
       <header className={styles.header}>
-        <h3 className={styles.title}>{label}</h3>
+        <h3 className={styles.title}>{title}</h3>
         {tools}
-        {format && (
-          <IconButton
-            label={bulk ? t('Sửa theo từng dòng') : t('Sửa dưới dạng chữ')}
-            icon={bulk ? TableProperties : AlignJustify}
-            size="sm"
-            className={styles.bulk}
-            onClick={() => setBulk(!bulk)}
-          />
-        )}
       </header>
-      {bulk && format ? <AsText {...props} format={format} /> : children}
+      {bulk && format ? (
+        <div className={styles.loat}>
+          <div className={styles.loatHead}>
+            <span>{t('Mỗi dòng một cặp tên: giá trị. Thêm // ở đầu để tắt dòng.')}</span>
+            {toggle}
+          </div>
+          <AsText {...props} format={format} />
+        </div>
+      ) : (
+        <HeadTool value={toggle}>{children}</HeadTool>
+      )}
     </section>
   );
 }
+
+const ICON = { size: 14, strokeWidth: 1.2, absoluteStrokeWidth: true };
 
 function AsText<R>({
   label,

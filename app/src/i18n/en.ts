@@ -43,8 +43,14 @@ export const en: Dictionary = {
   Tên: 'Name',
   'Giá trị': 'Value',
   'Mô tả': 'Description',
-  'Sửa theo từng dòng': 'Edit row by row',
-  'Sửa dưới dạng chữ': 'Edit as text',
+  'Sửa theo từng dòng': 'Key-Value Edit',
+  'Sửa hàng loạt': 'Bulk Edit',
+  'Mỗi dòng một cặp tên: giá trị. Thêm // ở đầu để tắt dòng.':
+    'One key: value per line. Start a line with // to turn it off.',
+  'Tên§cột': 'Key',
+  'Dùng mọi dòng': 'Use all rows',
+  'Bề rộng cột {name}': 'Width of column {name}',
+  'Đã xóa một dòng': 'Row deleted',
   '{table} dưới dạng chữ': '{table} as text',
   'Tên: giá trị\n// Dòng có hai gạch ở đầu là đang tắt':
     'Name: value\n// A row starting with two slashes is off',
