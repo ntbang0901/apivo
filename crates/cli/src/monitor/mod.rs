@@ -5,7 +5,9 @@ mod args;
 mod change;
 mod columns;
 mod copies;
+mod get;
 mod keep;
+mod list;
 mod one;
 mod read;
 mod run;
@@ -25,8 +27,8 @@ pub async fn run(args: MonitorArgs, offset: UtcOffset) -> Result<u8> {
     let time = show::Time(offset);
     let open = || Session::open(&at);
     match args.command {
-        Command::List(args) => read::list(&open().await?, &args, time).await,
-        Command::Get(args) => read::get(&open().await?, &args, time).await,
+        Command::List(args) => list::list(&open().await?, &args, time).await,
+        Command::Get(args) => get::get(&open().await?, &args, time).await,
         Command::Create(args) => change::create(&open().await?, *args, time).await,
         Command::Update(args) => change::update(&open().await?, *args).await,
         Command::Pause(args) => change::enable(&open().await?, &args, false).await,

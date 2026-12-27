@@ -1,6 +1,9 @@
 //! Viết ra chữ cho người đọc.
 
-use std::fmt::Write as _;
+use std::{
+    fmt::Write as _,
+    io::{self, Write as _},
+};
 
 use anyhow::Result;
 use serde_json::Value;
@@ -24,6 +27,11 @@ impl Time {
     pub fn of(self, value: &Value) -> String {
         value.as_i64().map_or_else(|| "-".into(), |at| self.at(at))
     }
+}
+
+/// Ra stderr, để không lẫn vào dữ liệu mà script đọc.
+pub fn said(text: &str) {
+    let _ = writeln!(io::stderr(), "{text}");
 }
 
 pub fn line(text: &str) -> Result<()> {

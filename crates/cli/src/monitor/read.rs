@@ -1,23 +1,22 @@
-//! Xem monitor, các lượt đã chạy và số liệu.
-
-use std::io::{self, Write as _};
+//! Xem các lượt đã chạy và số liệu.
 
 use anyhow::{Result, bail};
 use s1post_local::now;
-use s1post_store::Workspace;
 use serde_json::{Value, json};
 use time::{Date, Month};
 
 use super::{
-    args::{Health, ListArgs, MetricsArgs, OneArgs, RunsArgs, RunsCommand, Sort, State},
-    columns, one,
-    session::{self, Session, id_of, name_of},
-    show::{self, Time, line, table},
+    args::{MetricsArgs, RunsArgs, RunsCommand},
+    one,
+    session::{Session, id_of, name_of},
+    show::{self, Time, line, said, table},
 };
-use crate::{output::print, text::clean};
+use crate::output::print;
 
 const HOUR: i64 = 60 * 60 * 1000;
+
 const DAY: i64 = 24 * HOUR;
+
 const FAILURES: [&str; 4] = ["failed", "error", "timedOut", "blocked"];
 
 fn day(typed: &str) -> Option<Date> {
@@ -45,211 +44,6 @@ fn moment(typed: &str, time: Time) -> Result<i64> {
     };
     let start = date.midnight().assume_offset(time.0);
     Ok(start.unix_timestamp() * 1000)
-}
-
-fn said(text: &str) {
-    let _ = writeln!(io::stderr(), "{text}");
-}
-
-pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> {
-    let mut all = session.monitors().await?;
-    all.retain(|one| {
-        let removed = !one["removedAt"].is_null();
-        match args.state {
-            Some(State::Removed) => removed,
-            Some(State::Active) => !removed && one["enabled"] == true,
-            Some(State::Paused) => !removed && one["enabled"] == false,
-            None => !removed,
-        }
-    });
-    if let Some(health) = args.health {
-        let wanted = match health {
-            Health::Healthy => "healthy",
-            Health::Unhealthy => "unhealthy",
-            Health::Unknown => "unknown",
-        };
-        all.retain(|one| one["health"] == wanted);
-    }
-    if args.collection.is_some() || args.environment.is_some() {
-        let files = session.files()?;
-        if let Some(typed) = &args.collection {
-            let id = session::collection(&files, typed)?;
-            all.retain(|one| runs_inside(&files, one, &id));
-        }
-        if let Some(typed) = &args.environment {
-            let id = session::environment(&files, typed)?;
-            all.retain(|one| one["environment"] == id.as_str());
-        }
-    }
-    if matches!(args.sort, Sort::Next) {
-        all.sort_by_key(|one| one["nextAt"].as_i64().unwrap_or(i64::MAX));
-    }
-    if let Some(cursor) = &args.cursor {
-        let Some(at) = all.iter().position(|one| one["id"] == cursor.as_str()) else {
-            bail!("danh sách đang lọc không có monitor mang ID ở --cursor");
-        };
-        all.drain(..=at);
-    }
-    let limit = args.limit.unwrap_or(usize::MAX);
-    let has_more = all.len() > limit;
-    all.truncate(limit);
-    if args.json {
-        show::json(&Value::Array(all.clone()))?;
-    } else if all.is_empty() {
-        said("Không có monitor nào. Tạo bằng: s1post monitor create --collection <TÊN>");
-        return Ok(0);
-    } else {
-        print(columns::table_of(session, &all, args, time)?.as_bytes())?;
-    }
-    if let Some(last) = all.last().filter(|_| has_more) {
-        said(&format!("Còn nữa, xem tiếp: thêm --cursor {}", id_of(last)));
-    }
-    if args.json {
-        return Ok(0);
-    }
-    for one in all.iter().filter(|one| !one["problem"].is_null()) {
-        line(&format!(
-            "{}: {}",
-            name_of(one),
-            show::text(&one["problem"])
-        ))?;
-    }
-    Ok(0)
-}
-
-/// Tên nêu trong những điều thuộc loại này.
-fn problems_of(found: &[Value], kind: &str) -> Vec<String> {
-    let of_kind = found.iter().filter(|problem| problem["kind"] == kind);
-    of_kind
-        .flat_map(|problem| problem["names"].as_array().into_iter().flatten())
-        .map(show::text)
-        .collect()
-}
-
-fn runs_inside(files: &Workspace, monitor: &Value, collection: &str) -> bool {
-    let targets = monitor["targets"].as_array().into_iter().flatten();
-    targets
-        .filter_map(Value::as_str)
-        .any(|id| files.lineage(id).iter().any(|entry| entry.id == collection))
-}
-
-pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
-    let monitor = session.monitor(&args.monitor, true).await?;
-    if !monitor["removedAt"].is_null() {
-        match args.json {
-            true => show::json(&json!({ "monitor": monitor }))?,
-            false => line(&format!(
-                "\"{}\" đã xóa lúc {}. Lấy lại bằng: s1post monitor restore {}",
-                name_of(&monitor),
-                time.of(&monitor["removedAt"]),
-                id_of(&monitor)
-            ))?,
-        }
-        return Ok(0);
-    }
-    let id = json!({ "id": id_of(&monitor) });
-    let file = session.call("monitor.read", id.clone()).await?;
-    let problems = session.call("monitor.check", id.clone()).await?;
-    let changes = session.call("monitor.changes", id).await?;
-    if args.json {
-        show::json(&json!({
-            "monitor": monitor,
-            "doc": file["doc"],
-            "vaultCopies": file["vaultCopies"],
-            "problems": problems,
-            "changes": changes,
-        }))?;
-        return Ok(0);
-    }
-    let files = session.files()?;
-    let named = |id: &Value| {
-        let entry = id.as_str().and_then(|id| files.get(id).ok());
-        entry.map_or_else(
-            || "(không còn nữa)".into(),
-            |entry| clean(entry.doc.name()).into_owned(),
-        )
-    };
-    let targets = monitor["targets"].as_array().into_iter().flatten();
-    let targets: Vec<String> = targets.map(&named).collect();
-    let environment = match monitor["environment"].is_null() {
-        true => "không dùng".into(),
-        false => named(&monitor["environment"]),
-    };
-    let mut rows = vec![
-        ("Tên", name_of(&monitor)),
-        ("ID", id_of(&monitor).to_owned()),
-        ("File", show::text(&monitor["path"])),
-        ("Chạy", targets.join(", ")),
-        ("Environment", environment),
-        ("Lịch", show::schedule(&monitor["schedule"])),
-        ("Trên máy này", show::state(&monitor).to_owned()),
-        ("Sức khỏe", show::health(&monitor["health"]).to_owned()),
-    ];
-    if monitor["last"].is_object() {
-        let last = &monitor["last"];
-        let what = format!(
-            "{}, {}",
-            time.of(&last["at"]),
-            show::outcome(&last["outcome"])
-        );
-        rows.push(("Lượt cuối", what));
-    }
-    if !monitor["nextAt"].is_null() {
-        rows.push(("Lượt tới", time.of(&monitor["nextAt"])));
-    }
-    if monitor["running"] == true {
-        rows.push(("Đang chạy", "có".into()));
-    }
-    let rows: Vec<Vec<String>> = rows
-        .into_iter()
-        .map(|(key, value)| vec![format!("{key}:"), value])
-        .collect();
-    print(table(&rows).as_bytes())?;
-
-    let mut wrong: Vec<String> = vec![];
-    if !monitor["problem"].is_null() {
-        wrong.push(show::text(&monitor["problem"]));
-    }
-    let found = problems.as_array().cloned().unwrap_or_default();
-    wrong.extend(found.iter().map(|problem| show::text(&problem["text"])));
-    if !wrong.is_empty() {
-        line("Cần xem:")?;
-        for text in wrong {
-            line(&format!("  - {text}"))?;
-        }
-    }
-    let locked = problems_of(&found, "vaultLocked");
-    if !locked.is_empty() {
-        let keep: Vec<String> = locked
-            .iter()
-            .map(|one| format!("--keep \"{one}\""))
-            .collect();
-        line(&format!(
-            "Giữ bản cho monitor: s1post monitor vault \"{}\" {}",
-            name_of(&monitor),
-            keep.join(" ")
-        ))?;
-    }
-    let listed = |key: &str| {
-        let requests = changes[key].as_array().into_iter().flatten();
-        let names: Vec<String> = requests
-            .map(|request| match show::text(&request["name"]) {
-                name if name.is_empty() => show::text(&request["id"]),
-                name => name,
-            })
-            .collect();
-        names.join(", ")
-    };
-    for (key, said) in [
-        ("added", "Request mới, monitor chưa chạy"),
-        ("removed", "Request đã xóa"),
-    ] {
-        let names = listed(key);
-        if !names.is_empty() {
-            line(&format!("{said}: {names}"))?;
-        }
-    }
-    Ok(0)
 }
 
 pub fn caller(trigger: &Value) -> &'static str {
