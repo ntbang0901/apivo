@@ -28,6 +28,20 @@ export function readUrl(text: string, old: UrlParts): UrlParts {
   };
 }
 
+/**
+ * File viết tay hoặc sửa từ ngoài có thể để cả query trong `url`. Bảng phải thấy đúng những param mà
+ * ô địa chỉ đang hiện.
+ */
+export function splitQuery({ url, params }: Pick<RequestDoc, 'url' | 'params'>) {
+  const [front, hash] = cut(url, '#');
+  const [address, query] = cut(front, '?');
+  if (query === null) return { url, params };
+  return {
+    url: hash === null ? address : `${address}#${hash}`,
+    params: [...parseQuery(query), ...params],
+  };
+}
+
 /** Các đoạn `:tên` trong đường dẫn, kèm giá trị đã điền trước đó. */
 export function readPathParams(url: string, old: Field[]): Field[] {
   const names = [...new Set(pathOf(url).flatMap((part) => /^:([^.]+)/.exec(part)?.[1] ?? []))];

@@ -5,6 +5,7 @@ import { editCommon, useCommon } from '@/features/parts/common';
 import { DocsEditor } from '@/features/parts/DocsEditor';
 import { ScriptsEditor } from '@/features/parts/ScriptsEditor';
 import { SettingsEditor } from '@/features/parts/SettingsEditor';
+import { splitQuery } from '@/features/parts/url';
 import { t } from '@/i18n';
 import { editDoc, useDoc } from '@/state/docs';
 import { inheritedAuth, useLevels, useParent } from '@/state/inherited';
@@ -20,14 +21,15 @@ export function ParamsSection({ id }: Props) {
   const doc = useCommon(id);
   const variables = useVariables(useParent(id));
   if (!doc) return null;
+  const { url, params } = splitQuery(doc);
   return (
     <div className={styles.page}>
       <FieldTable
         label={t('Params')}
         title={t('Query Params')}
         place="/params"
-        rows={doc.params}
-        onChange={(params) => editCommon(id, { params })}
+        rows={params}
+        onChange={(params) => editCommon(id, { url, params })}
         variables={variables}
       />
       {doc.pathParams.length > 0 && (
