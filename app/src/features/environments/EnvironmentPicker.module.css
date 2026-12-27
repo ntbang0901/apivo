@@ -53,7 +53,7 @@
 }
 
 .picker:hover,
-.picker[data-popup-open],
+.picker[aria-expanded='true'],
 .variables:hover {
   background: var(--selected);
   color: var(--text);

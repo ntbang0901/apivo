@@ -16,12 +16,15 @@
     color var(--quick);
 }
 
-/* `aria-disabled` là nút mờ mà phím Tab vẫn tới được, để còn đọc được lý do. */
+/*
+ * `aria-disabled` là nút mờ mà phím Tab vẫn tới được, để còn đọc được lý do. Đang mở menu thì nhận ra
+ * bằng `aria-expanded`: `data-popup-open` còn hiện cả khi chỉ có lời nhắc đang mở.
+ */
 .button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--button-hover);
 }
 
-.button:is(:active, [data-popup-open]):not(:disabled, [aria-disabled='true']) {
+.button:is(:active, [aria-expanded='true']):not(:disabled, [aria-disabled='true']) {
   background: color-mix(in srgb, var(--button) 60%, var(--surface));
 }
 
@@ -42,7 +45,7 @@
 }
 
 .primary:hover:not(:disabled, [aria-disabled='true']),
-.primary[data-popup-open] {
+.primary[aria-expanded='true'] {
   background: var(--accent-fill-hover);
 }
 
@@ -63,7 +66,7 @@
 
 /* Trộn với đen chứ không với màu chữ: ở theme tối, trộn với chữ trắng làm chữ trên nút khó đọc. */
 .danger:hover:not(:disabled, [aria-disabled='true']),
-.danger[data-popup-open] {
+.danger[aria-expanded='true'] {
   background: color-mix(in srgb, var(--danger-fill) 88%, black);
 }
 
@@ -98,7 +101,7 @@
   color: var(--text);
 }
 
-:is(.ghost, .icon):is(:active, [data-popup-open]):not(:disabled, [aria-disabled='true']) {
+:is(.ghost, .icon):is(:active, [aria-expanded='true']):not(:disabled, [aria-disabled='true']) {
   background: var(--selected);
   color: var(--text);
 }

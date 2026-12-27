@@ -69,7 +69,7 @@
   color: var(--text);
 }
 
-:is(button.item, .toggle):is(:active, [data-popup-open]):not(:disabled) {
+:is(button.item, .toggle):is(:active, [aria-expanded='true']):not(:disabled) {
   background: var(--selected);
   color: var(--text);
 }
@@ -84,7 +84,8 @@
   color: var(--text);
 }
 
-:is(.item, .toggle)[aria-pressed='true']:hover {
+button.item[aria-pressed='true']:hover,
+.toggle[aria-pressed='true']:hover:not(:disabled) {
   background: var(--selected-hover);
 }
 
