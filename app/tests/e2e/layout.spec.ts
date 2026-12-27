@@ -8,7 +8,7 @@ const box = async (page: Page, selector: string) => {
   if (!found) throw new Error(`không thấy ${selector}`);
   return found;
 };
-const response = (page: Page) => page.getByText('Response sẽ hiện ở đây');
+const response = (page: Page) => page.getByRole('button', { name: 'Gửi + Lưu làm ví dụ' });
 const layoutMenu = async (page: Page, item: string) => {
   await page.getByRole('button', { name: 'Bố cục', exact: true }).click();
   await page.getByRole('menuitem', { name: item }).click();

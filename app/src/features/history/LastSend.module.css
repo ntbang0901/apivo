@@ -1,0 +1,79 @@
+.last {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.line {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 32px;
+  padding: 0 8px 0 12px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.why {
+  padding: 4px 12px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+/* Chữ xám đủ đọc, không làm mờ bằng opacity: mờ thì vài theme không còn đủ tương phản. */
+.preview {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.preview:hover {
+  background: color-mix(in srgb, var(--hover) 33%, var(--surface));
+}
+
+.preview pre {
+  margin: 0;
+  padding: 4px 12px 4px 0;
+  counter-reset: line;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 19px;
+  white-space: pre;
+}
+
+.preview pre span {
+  display: block;
+  min-height: 19px;
+  counter-increment: line;
+}
+
+.preview pre span::before {
+  display: inline-block;
+  width: 40px;
+  margin-right: 12px;
+  color: var(--text-3);
+  text-align: right;
+  content: counter(line);
+  user-select: none;
+}
+
+.more {
+  padding: 4px 12px 8px;
+  font-size: var(--text-sm);
+}

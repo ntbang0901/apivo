@@ -1,6 +1,7 @@
 import {
   ArrowUpFromLine,
   Download,
+  Eraser,
   Link,
   Plus,
   RotateCcw,
@@ -23,12 +24,13 @@ import { useCommon } from '../parts/common';
 import { canFormat, format } from '../parts/formatting';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
+import { clearResponse } from '../response/clear';
 import { english as responseEnglish } from '../response/english';
 import { canRetest, retest } from '../response/retest';
 import { CookiesSection, useCookieCount } from '../response/sections/CookiesSection';
 import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersSection';
 import { NetworkSection } from '../response/sections/NetworkSection';
-import { TestsSection, useTestMark } from '../response/sections/TestsSection';
+import { TestsSection, useTestFailing, useTestMark } from '../response/sections/TestsSection';
 import { BodySection } from './body/BodySection';
 import { english } from './english';
 import { QuickTry } from './QuickTry';
@@ -246,19 +248,29 @@ export const request: Feature = {
       useMark: (id) => Boolean(useCommon(id)?.description),
     },
   ],
+  responseMenus: [
+    {
+      id: 'clear',
+      order: 95,
+      entries: (id, report) => [
+        '-',
+        { label: t('Xóa response này'), icon: Eraser, onSelect: () => clearResponse(id, report) },
+      ],
+    },
+  ],
   responseSections: [
     { id: 'body', title: () => t('Body'), order: 10, component: ResponseBody },
     {
       id: 'headers',
       title: () => t('Headers'),
-      order: 20,
+      order: 30,
       component: ResponseHeaders,
       useMark: (id) => useSends((state) => state.reports[id]?.response?.headers.length ?? 0),
     },
     {
       id: 'cookies',
       title: () => t('Cookies'),
-      order: 30,
+      order: 20,
       component: CookiesSection,
       useMark: useCookieCount,
     },
@@ -268,6 +280,8 @@ export const request: Feature = {
       order: 40,
       component: TestsSection,
       useMark: useTestMark,
+      useFailing: useTestFailing,
+      brief: () => 'Test',
     },
     { id: 'network', title: () => t('Mạng'), order: 50, component: NetworkSection },
   ],

@@ -60,7 +60,9 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   await expect(sent(page, /./)).toHaveCount(1);
   await sent(page, /echo/).click();
   await expect(address(page)).toHaveText(`${server.url}/echo?ma=42`);
-  await expect(page.getByText(/Bạn đang xem lần gửi lúc .* hôm nay/)).toBeVisible();
+  // Đúng lần mới nhất và không có gì phải cảnh báo, nên chỉ ghi giờ trên hàng đầu.
+  await expect(page.getByText(/^Gửi lúc .*hôm nay/)).toBeVisible();
+  await expect(page.getByText(/Bạn đang xem lần gửi lúc/)).toHaveCount(0);
 
   const before = server.received.length;
   await sent(page, /echo/).click({ button: 'right' });
@@ -184,7 +186,11 @@ test('mở lại app vẫn xem được kết quả lần trước; xóa một l
   // Tab và khung đang mở được ghi trễ một chút.
   await page.waitForTimeout(600);
   await page.reload();
-  await expect(page.getByText(/Gửi lần gần nhất lúc/)).toBeVisible();
+  await expect(page.getByText(/Lần gửi gần nhất,/)).toBeVisible();
+  // Chỉ để đọc lướt: chữ của body đã thấy, mà chưa có response nào đang xem.
+  const last = page.getByRole('region', { name: 'Body của lần gửi gần nhất' });
+  await expect(last).toContainText('"token": "abc123"');
+  await expect(page.getByRole('tablist', { name: 'Các mục của response' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xem lại' }).click();
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(page.getByText('abc123')).toBeVisible();

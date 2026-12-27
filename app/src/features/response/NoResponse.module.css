@@ -1,0 +1,62 @@
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  font-size: var(--text-sm);
+}
+
+/* Khung thấp thì cuộn, chứ không ép các gợi ý chồng lên nhau. */
+.middle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 12px;
+  min-height: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.middle > * {
+  flex: none;
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 460px;
+  overflow-wrap: anywhere;
+}
+
+.what p + p {
+  color: var(--text-3);
+}
+
+/* Gợi ý đứng lùi lại, chỉ sáng lên khi người dùng tới gần. */
+.next button:not(:hover, :focus-visible) {
+  color: var(--text-2);
+}
+
+.clock {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.also {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.also:empty {
+  display: none;
+}

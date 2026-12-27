@@ -22,11 +22,12 @@ test('hai request đặt cạnh nhau, sửa và gửi từng bên', async ({ ope
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('?ben=phai');
   await page.keyboard.press('Meta+Enter');
-  await expect(pane(1).getByRole('tablist', { name: 'Các mục của response' })).toBeVisible();
-  await expect(pane(0).getByText('Response sẽ hiện ở đây')).toBeVisible();
+  // Khung hẹp nên các mục gom lại, mã trạng thái thì vẫn thấy.
+  await expect(pane(1).getByRole('button', { name: /^200/ })).toBeVisible();
+  await expect(pane(0).getByRole('button', { name: 'Gửi + Lưu làm ví dụ' })).toBeVisible();
 
   await address(0).click();
   await page.keyboard.press('Meta+Enter');
-  await expect(pane(0).getByRole('tablist', { name: 'Các mục của response' })).toBeVisible();
+  await expect(pane(0).getByRole('button', { name: /^200/ })).toBeVisible();
   await expect(address(1)).toHaveText('{{host}}/login?ben=phai');
 });

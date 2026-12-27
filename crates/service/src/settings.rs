@@ -219,7 +219,7 @@ impl Default for EditorSettings {
         Self {
             font_family: String::new(),
             font_size: 12,
-            indent: 2,
+            indent: 4,
             use_tabs: false,
             word_wrap: true,
             line_numbers: true,

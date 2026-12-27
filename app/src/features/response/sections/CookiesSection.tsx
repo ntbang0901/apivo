@@ -36,68 +36,72 @@ export function CookiesSection({ id }: { id: string }) {
   };
   return (
     <div className={styles.page}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>{t('Tên')}</th>
-            <th>{t('Giá trị')}</th>
-            <th>Domain</th>
-            <th>Path</th>
-            <th>{t('Hết hạn')}</th>
-            <th>HttpOnly</th>
-            <th>Secure</th>
-            <th>SameSite</th>
-          </tr>
-        </thead>
-        <ContextMenu
-          items={(target) => {
-            const name = target.closest<HTMLElement>('[data-cookie]')?.dataset.cookie;
-            return name ? [checkCookie(id, name)] : [];
-          }}
-        >
-          <tbody className="selectable">
-            {cookies.map((cookie, index) => (
-              <tr key={index} data-cookie={cookie.name}>
-                <td className="mono">
-                  <div className={styles.long}>
-                    <LongText text={cookie.name} />
-                    {cookie.refused && (
-                      <div className={styles.refused}>
-                        {cookie.isUnsure
-                          ? t('Có cookie cùng tên không được nhận: {why}', { why: cookie.refused })
-                          : t('Không được nhận: {why}', { why: cookie.refused })}
-                      </div>
-                    )}
-                  </div>
-                </td>
-                <td className="mono">
-                  <div className={clsx(styles.long, styles.cookie)}>
-                    <span>
-                      <LongText text={cookie.value} />
-                    </span>
-                    {cookie.value && (
-                      <IconButton
-                        label={t('Chép giá trị')}
-                        icon={Copy}
-                        size="sm"
-                        onClick={() => void copyText(cookie.value)}
-                      />
-                    )}
-                  </div>
-                </td>
-                <td>{cookie.domain}</td>
-                <td>
-                  <LongText text={cookie.path} limit={60} />
-                </td>
-                <td>{expiry(cookie.expiresAt)}</td>
-                <td>{yes(cookie.httpOnly)}</td>
-                <td>{yes(cookie.secure)}</td>
-                <td>{cookie.sameSite}</td>
-              </tr>
-            ))}
-          </tbody>
-        </ContextMenu>
-      </table>
+      <div className={styles.frame}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>{t('Tên')}</th>
+              <th>{t('Giá trị')}</th>
+              <th>Domain</th>
+              <th>Path</th>
+              <th>{t('Hết hạn')}</th>
+              <th>HttpOnly</th>
+              <th>Secure</th>
+              <th>SameSite</th>
+            </tr>
+          </thead>
+          <ContextMenu
+            items={(target) => {
+              const name = target.closest<HTMLElement>('[data-cookie]')?.dataset.cookie;
+              return name ? [checkCookie(id, name)] : [];
+            }}
+          >
+            <tbody className="selectable">
+              {cookies.map((cookie, index) => (
+                <tr key={index} data-cookie={cookie.name}>
+                  <td className="mono">
+                    <div className={styles.long}>
+                      <LongText text={cookie.name} />
+                      {cookie.refused && (
+                        <div className={styles.refused}>
+                          {cookie.isUnsure
+                            ? t('Có cookie cùng tên không được nhận: {why}', {
+                                why: cookie.refused,
+                              })
+                            : t('Không được nhận: {why}', { why: cookie.refused })}
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                  <td className="mono">
+                    <div className={clsx(styles.long, styles.cookie)}>
+                      <span>
+                        <LongText text={cookie.value} />
+                      </span>
+                      {cookie.value && (
+                        <IconButton
+                          label={t('Chép giá trị')}
+                          icon={Copy}
+                          size="sm"
+                          onClick={() => void copyText(cookie.value)}
+                        />
+                      )}
+                    </div>
+                  </td>
+                  <td>{cookie.domain}</td>
+                  <td>
+                    <LongText text={cookie.path} limit={60} />
+                  </td>
+                  <td>{expiry(cookie.expiresAt)}</td>
+                  <td>{yes(cookie.httpOnly)}</td>
+                  <td>{yes(cookie.secure)}</td>
+                  <td>{cookie.sameSite}</td>
+                </tr>
+              ))}
+            </tbody>
+          </ContextMenu>
+        </table>
+      </div>
       <div>{jar}</div>
     </div>
   );

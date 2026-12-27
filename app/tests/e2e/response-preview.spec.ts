@@ -16,6 +16,14 @@ async function get(page: Page, url: string, arrives = 5000) {
   await expect(status).toBeVisible({ timeout: arrives });
 }
 
+/** Chọn cách đọc body trong menu ở viên đầu hàng thứ hai. */
+async function readAs(page: Page, name: string) {
+  await page
+    .getByRole('button', { name: /^(JSON|XML|HTML|Server-Sent Events|Chữ thường)/ })
+    .click();
+  await page.getByRole('menuitem', { name, exact: true }).click();
+}
+
 test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở một ô', async ({
   openApp,
   server,
@@ -51,7 +59,7 @@ test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở
 test('JSON có danh sách object xem được thành bảng', async ({ openApp, server }) => {
   const page = await openApp();
   await get(page, `${server.url}/books`);
-  await page.getByRole('radio', { name: 'Xem trước' }).check();
+  await page.getByRole('button', { name: 'Bảng' }).click();
   const table = page.getByRole('grid', { name: 'Bảng' });
   await expect(table.getByRole('columnheader', { name: 'author' })).toBeVisible();
   await table
@@ -77,7 +85,7 @@ test('server-sent events hiện thành danh sách, lọc theo loại và mở ch
 
   await page.getByRole('searchbox', { name: 'Tìm trong sự kiện' }).fill('chào');
   await expect(page.getByText('1 trong 5 sự kiện')).toBeVisible();
-  await page.getByRole('radio', { name: 'Gốc' }).check();
+  await readAs(page, 'Gốc');
   await expect(body(page)).toContainText('data: dòng hai');
 });
 
@@ -85,12 +93,15 @@ test('ảnh SVG chỉ được vẽ, trang HTML không chạy được script', 
   const page = await openApp();
   await get(page, `${server.url}/logo.svg`);
   await expect(body(page)).toContainText('<circle');
-  await page.getByRole('radio', { name: 'Xem trước' }).check();
+  await page.getByRole('button', { name: 'Xem trước', exact: true }).click();
   await expect(page.getByText('120 × 80 px')).toBeVisible();
 
   await get(page, `${server.url}/site`);
   await expect(body(page)).toContainText('    <li class="book">Số đỏ</li>');
-  await page.getByRole('radio', { name: 'Xem trước' }).filter({ visible: true }).check();
+  await page
+    .getByRole('button', { name: 'Xem trước', exact: true })
+    .filter({ visible: true })
+    .click();
   const frame = page.frameLocator('iframe[title="Trang mà server trả về"]');
   await expect(frame.getByRole('heading', { name: 'Cửa hàng sách' })).toBeVisible();
   expect(await page.evaluate(() => 'hacked' in window)).toBe(false);

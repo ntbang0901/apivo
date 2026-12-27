@@ -103,7 +103,7 @@ test('cất token chọn trong response vào biến bí mật rồi dùng ở re
     .getByText('"abc123"')
     .filter({ visible: true });
   await token.click();
-  await expect(page.getByRole('button', { name: 'Đường dẫn $.token' })).toBeVisible();
+  await expect(page.getByText('$.token', { exact: true })).toBeVisible();
   await token.dblclick({ position: { x: 20, y: 6 } });
   await token.click({ button: 'right', position: { x: 20, y: 6 } });
   await page.getByRole('menuitem', { name: 'Lưu đoạn đang chọn vào biến…' }).click();

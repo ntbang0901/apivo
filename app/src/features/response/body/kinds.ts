@@ -2,8 +2,11 @@ import type { CodeLanguage } from '@/editor/languages';
 import type { ContentKind } from '@/engine/api';
 import { t } from '@/i18n';
 
-/** `raw` của nội dung không phải chữ là từng byte. */
-export type Mode = 'pretty' | 'raw' | 'preview';
+/** `raw` của nội dung không phải chữ là từng byte, còn `hex` là từng byte của mọi loại. */
+export type Mode = 'pretty' | 'raw' | 'preview' | 'hex' | 'base64';
+
+/** Cách xem nào cũng chọn được trong menu, dù nội dung thuộc loại gì. */
+export const isEncoded = (mode: Mode) => mode === 'hex' || mode === 'base64';
 
 const MEDIA: ContentKind[] = ['image', 'audio', 'video', 'pdf'];
 const LAID_OUT: ContentKind[] = ['json', 'xml', 'html', 'javascript', 'css', 'msgpack'];
@@ -29,9 +32,10 @@ export function firstMode(kind: ContentKind): Mode {
   return LAID_OUT.includes(kind) ? 'pretty' : 'raw';
 }
 
-export function modeName(mode: Mode, kind: ContentKind): string {
-  if (mode === 'pretty') return t('Đẹp');
-  if (mode === 'preview') return t('Xem trước');
+/** Tên của những cách xem không đọc theo loại nội dung. */
+export function modeName(mode: 'raw' | 'hex' | 'base64', kind: ContentKind): string {
+  if (mode === 'hex') return 'Hex';
+  if (mode === 'base64') return 'Base64';
   return isText(kind) && kind !== 'msgpack' ? t('Gốc') : t('Byte');
 }
 

@@ -32,7 +32,7 @@ export function BaselineTool({ id }: { id: string }) {
     return (
       <span role="status" className={styles.busy}>
         <Spinner size={13} />
-        <span className={styles.words}>{t('Đang so với mốc')}</span>
+        <span data-shed="2">{t('Đang so với mốc')}</span>
       </span>
     );
   }
@@ -51,6 +51,7 @@ export function BaselineTool({ id }: { id: string }) {
       variant="ghost"
       icon={state === 'different' ? FlagTriangleRight : Flag}
       className={styles[state]}
+      data-shed="10"
       title={
         problem ??
         t('Mốc là ví dụ “{name}”. Bấm để xem từng chỗ.', { name: namedOr(baseline.name) })
@@ -63,7 +64,7 @@ export function BaselineTool({ id }: { id: string }) {
         })
       }
     >
-      <span className={styles.words}>{words}</span>
+      <span data-shed="2">{words}</span>
       {state === 'different' && <span className={styles.number}>{formatNumber(count)}</span>}
     </Button>
   );

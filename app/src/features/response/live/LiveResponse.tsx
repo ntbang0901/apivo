@@ -1,18 +1,21 @@
+import { Eye } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Api, ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
+import { httpTone, pillClass } from '@/features/parts/responseHeader/StatusPill';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
+import type { EditorSection } from '@/shell/registry';
 import { useSection } from '@/state/sections';
 import { type Receiving, useSends } from '@/state/send';
-import { StatusBadge } from '@/ui/Labels';
 import { EmptyState } from '@/ui/Notice';
-import { SectionTabs } from '@/ui/SectionTabs';
 import { Spinner } from '@/ui/Spinner';
-import { Segmented } from '@/ui/Toggle';
-import { modeName, modesFor } from '../body/kinds';
+import { PairTable } from '../../parts/PairTable';
+import { ResponseHeader } from '../../parts/responseHeader/ResponseHeader';
+import bar from '../body/BodyBar.module.css';
 import { EventsView } from '../body/preview/EventsView';
 import { useLook } from '../body/state';
+import { Toggle } from '../body/Toggle';
 import styles from './LiveResponse.module.css';
 import { LiveText } from './LiveText';
 
@@ -30,38 +33,33 @@ export function LiveResponse({ id }: { id: string }) {
   const isEvents = response.language === 'events';
   return (
     <div className={styles.live}>
-      <SectionTabs
+      <ResponseHeader
+        id={id}
         label={t('Các mục của response')}
-        sections={[
-          { id: 'body', label: 'Body' },
-          { id: 'headers', label: 'Headers', count: response.headers.length },
-        ]}
-        value={section}
+        sections={liveSections(response.headers.length)}
+        current={section}
         onChange={choose}
-        trailing={
-          <div className={styles.summary}>
-            <span className={styles.receiving}>
-              {receiving.done ? t('Đang chạy script') : t('Đang nhận')}
-            </span>
-            <StatusBadge status={response.status} reason={response.reason} />
-            <span title={t('Chờ tới lúc có header')}>{formatMs(waited)}</span>
-            <span role="status">
-              {isEvents
-                ? t('{count} sự kiện', { count: formatNumber(receiving.events) })
-                : formatBytes(receiving.bytes)}
-            </span>
-          </div>
-        }
-      />
+      >
+        <span className={styles.receiving} data-shed="2">
+          {receiving.done ? t('Đang chạy script') : t('Đang nhận')}
+        </span>
+        <span className={pillClass(httpTone(response.status))}>
+          {response.status}
+          {response.reason && <span data-shed="4"> {response.reason}</span>}
+        </span>
+        <span className={styles.number} title={t('Chờ tới lúc có header')} data-shed="6">
+          {formatMs(waited)}
+        </span>
+        <span role="status" className={styles.number} data-shed="5">
+          {isEvents
+            ? t('{count} sự kiện', { count: formatNumber(receiving.events) })
+            : formatBytes(receiving.bytes)}
+        </span>
+      </ResponseHeader>
       {section === 'headers' ? (
-        <dl className={styles.headers}>
-          {response.headers.map(({ name, value, secret }, index) => (
-            <div key={index}>
-              <dt>{name}</dt>
-              <dd>{secret ? '••••••' : value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className={styles.headers}>
+          <PairTable pairs={response.headers} />
+        </div>
       ) : textual ? (
         <Body id={id} receiving={receiving} isEvents={isEvents} />
       ) : (
@@ -72,6 +70,20 @@ export function LiveResponse({ id }: { id: string }) {
     </div>
   );
 }
+
+const liveSections = (headers: number): EditorSection[] => [
+  { id: 'body', order: 10, title: () => 'Body', component: Nothing },
+  {
+    id: 'headers',
+    order: 30,
+    title: () => 'Headers',
+    component: Nothing,
+    useMark: () => headers,
+  },
+];
+
+/** Nội dung của response đang về do chính khung này vẽ. */
+const Nothing = () => null;
 
 interface BodyProps {
   id: string;
@@ -90,14 +102,14 @@ function Body({ id, receiving, isEvents }: BodyProps) {
   const mode = look.mode === 'raw' ? 'raw' : 'preview';
   return (
     <>
-      <div className={styles.modes}>
-        <Segmented
-          size="sm"
-          label={t('Cách xem body')}
-          value={mode}
-          options={modesFor('events').map((value) => ({ value, label: modeName(value, 'events') }))}
-          onChange={(mode) => setLook({ ...look, mode })}
-        />
+      <div className={bar.bar}>
+        <Toggle
+          icon={Eye}
+          pressed={mode === 'preview'}
+          onClick={() => setLook({ ...look, mode: mode === 'preview' ? 'raw' : 'preview' })}
+        >
+          {t('Xem trước')}
+        </Toggle>
       </div>
       {mode === 'preview' ? (
         <EventsView view={view} live={receiving.events} />

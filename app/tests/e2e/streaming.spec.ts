@@ -86,7 +86,8 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await expect(events(page)).toContainText('tin số 19');
   await expect(events(page).getByRole('option').last()).toBeInViewport();
 
-  await page.getByRole('radio', { name: 'Gốc' }).click();
+  await page.getByRole('button', { name: 'Server-Sent Events' }).click();
+  await page.getByRole('menuitem', { name: 'Gốc', exact: true }).click();
   await page.keyboard.press('Meta+Enter');
   const text = page.getByRole('textbox', { name: 'Body đang nhận' });
   // Nhận chưa đủ lâu để kịp đọc thì khung response mở từ đầu.

@@ -1,6 +1,7 @@
-import { Ban, CircleSlash, FileWarning, PlugZap, RotateCw } from 'lucide-react';
+import { Ban, CircleSlash, FileWarning, Logs, PlugZap, RotateCw } from 'lucide-react';
 import type { SendReport, SendState } from '@/engine/api';
 import { sentence, t } from '@/i18n';
+import { showArea } from '@/shell/areas';
 import { contributions } from '@/shell/registry';
 import { showSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
@@ -55,6 +56,11 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
               {label}
             </Button>
           ))}
+          {state === 'failed' && contributions('drawers').some((one) => one.id === 'console') && (
+            <Button variant="ghost" icon={Logs} onClick={() => showArea('drawer', 'console')}>
+              {t('Mở Console')}
+            </Button>
+          )}
         </>
       }
     >
