@@ -38,8 +38,11 @@ pub(super) fn routes() -> Vec<Route> {
 /// Mọi phần tử đang sống của một workspace trên server.
 async fn fetch(remote: &Remote, workspace: &str) -> Result<BTreeMap<String, Item>, ApiError> {
     let unexpected = || ApiError::refused("the server gave an unexpected answer, try again");
-    let gone =
-        || ApiError::not_found("this workspace is no longer on the server, or you are not allowed to see it");
+    let gone = || {
+        ApiError::not_found(
+            "this workspace is no longer on the server, or you are not allowed to see it",
+        )
+    };
     let call = |call| async { remote.call(workspace, call).await.map_err(failure) };
     let chain = match call(Call::Chain).await? {
         Heard::Chain(chain) => chain,

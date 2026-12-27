@@ -44,7 +44,8 @@ pub(crate) async fn run(
 
 async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<Outcome, ApiError> {
     let link = app.db().sync_link(&session.workspace)?;
-    let link = link.ok_or_else(|| ApiError::refused("this workspace is not connected to a server"))?;
+    let link =
+        link.ok_or_else(|| ApiError::refused("this workspace is not connected to a server"))?;
     let (remote, _) = match connect(app, &link.remote) {
         Ok(found) => found,
         Err(error) => {

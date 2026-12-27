@@ -25,8 +25,9 @@ impl Clients {
             return Ok(client.clone());
         }
         let config = network::client(app, &settings)?;
-        let client = s1post_http::Client::new(config)
-            .map_err(|error| ApiError::refused(format!("the network settings cannot be used yet: {error}")))?;
+        let client = s1post_http::Client::new(config).map_err(|error| {
+            ApiError::refused(format!("the network settings cannot be used yet: {error}"))
+        })?;
         *kept = Some((settings, client.clone()));
         Ok(client)
     }
@@ -49,8 +50,13 @@ pub(crate) fn failure(error: RemoteError) -> ApiError {
 /// Đường tới server đã đăng nhập.
 pub(crate) fn connect(app: &App, id: &str) -> Result<(Remote, SessionRow), ApiError> {
     let row = app.db().remotes()?.into_iter().find(|row| row.id == id);
-    let row = row.ok_or_else(|| ApiError::not_found("this server was removed from this computer"))?;
-    let signed_out = || failure(RemoteError::NoKey("you are signed out of this server".into()));
+    let row =
+        row.ok_or_else(|| ApiError::not_found("this server was removed from this computer"))?;
+    let signed_out = || {
+        failure(RemoteError::NoKey(
+            "you are signed out of this server".into(),
+        ))
+    };
     let sessions = app.db().sessions(CLIENT)?;
     let session = sessions.into_iter().find(|session| session.remote == id);
     let session = session.ok_or_else(signed_out)?;

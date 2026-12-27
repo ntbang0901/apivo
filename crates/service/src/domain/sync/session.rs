@@ -15,7 +15,7 @@ use tokio::sync::Notify;
 use super::{
     disk::{AppDisk, Memory},
     questions::Undo,
-    state::{Removal, StopReason, LinkState},
+    state::{LinkState, Removal, StopReason},
 };
 use crate::{ApiError, App, ctx::Ctx, space::Space};
 

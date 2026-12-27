@@ -940,7 +940,11 @@ async fn the_scratch_workspace_is_not_shared() {
     let scratch = bench.call("workspace.scratch", json!({})).await;
     bench.workspace = scratch["id"].as_str().unwrap().into();
     let failed = bench.fails("sync.connect", json!({ "server": id })).await;
-    assert!(failed.message.contains("scratch space"), "{}", failed.message);
+    assert!(
+        failed.message.contains("scratch space"),
+        "{}",
+        failed.message
+    );
     assert_eq!(bench.call("sync.state", json!({})).await["phase"], "off");
     let spaces = bench
         .call("remote.workspaces", json!({ "server": id }))
@@ -1148,7 +1152,11 @@ async fn joining_two_filled_workspaces_counts_first_and_asks_only_about_differen
     let again = binh
         .fails("sync.connect", json!({ "server": server_id }))
         .await;
-    assert!(again.message.contains("already connected"), "{}", again.message);
+    assert!(
+        again.message.contains("already connected"),
+        "{}",
+        again.message
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
