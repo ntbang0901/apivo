@@ -382,12 +382,14 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
   if (!(await page.getByRole('combobox', { name: 'Môi trường đang dùng' }).isVisible())) {
     await page.getByRole('button', { name: 'Biến', exact: true }).last().click();
   }
-  const lacking = page.getByRole('region', { name: 'Cần điền' });
-  await expect(lacking.getByRole('button')).toHaveCount(2);
-  await expect(lacking.getByText('token')).toBeVisible();
+  const used = page.getByRole('region', { name: 'Request này dùng' });
+  const lacking = used.locator('[data-lacking]');
+  await expect(lacking).toHaveCount(2);
+  await expect(used.getByText('2 cần giá trị')).toBeVisible();
+  await expect(lacking.filter({ hasText: 'token' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Môi trường đang dùng' }).click();
   await page.getByRole('option', { name: 'Máy tôi' }).click();
-  await expect(lacking.getByRole('button')).toHaveCount(1);
+  await expect(lacking).toHaveCount(1);
   await expect(lacking.getByText('mã', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Thêm biến hoặc bí mật' }).click();
@@ -396,7 +398,7 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
   await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('mã');
   await dialog.getByRole('textbox', { name: 'Giá trị' }).fill('A42');
   await page.keyboard.press('Enter');
-  await expect(lacking).toBeHidden();
+  await expect(lacking).toHaveCount(0);
   const read = async () => (await workspace.call('item.read', { id: local })).doc;
   expect(JSON.stringify(await read())).not.toContain('A42');
 

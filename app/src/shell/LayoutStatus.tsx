@@ -1,4 +1,4 @@
-import { LayoutDashboard } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import type { RequestLayout } from '@/engine/api';
 import { t } from '@/i18n';
 import { changeSettings, useSettings } from '@/state/settings';
@@ -63,9 +63,8 @@ export function LayoutStatus() {
         command('view.reset', t('Đặt lại bố cục')),
       ]}
     >
-      <button type="button" className={styles.item}>
-        <LayoutDashboard size={13} aria-hidden />
-        {t('Bố cục')}
+      <button type="button" className={styles.item} aria-label={t('Bố cục')}>
+        <SlidersHorizontal size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
       </button>
     </Menu>
   );

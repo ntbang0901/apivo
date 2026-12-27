@@ -11,8 +11,9 @@
 }
 
 /* Hai tab trùng tên mà cụt chữ thì vẫn không phân biệt được. */
-:global([data-tab]):has(> .place) {
-  min-width: 196px;
+:global([data-tab]):has(.place) {
+  min-width: 150px;
+  max-width: 220px;
 }
 
 /* Danh sách tab đã ghi cả đường dẫn thì tự tắt phần này. */

@@ -1,0 +1,19 @@
+import { t } from '@/i18n';
+import type { TabData } from '@/state/tabs';
+import { SearchField } from '@/ui/TextField';
+import { findVariables, useFind } from './find';
+import styles from './VariablesPanel.module.css';
+
+/** Ô tìm cạnh tên khung. */
+export function VariablesFind({ tab: { id } }: { tab: TabData }) {
+  const query = useFind((state) => state.queries[id] ?? '');
+  return (
+    <div className={styles.find}>
+      <SearchField
+        label={t('Tìm biến')}
+        value={query}
+        onChange={(next) => findVariables(id, next)}
+      />
+    </div>
+  );
+}

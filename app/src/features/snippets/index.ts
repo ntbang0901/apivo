@@ -29,7 +29,7 @@ export const snippets: Feature = {
       id: PANEL,
       title: () => t('Mã'),
       icon: CodeXml,
-      order: 10,
+      order: 20,
       accepts: (tab) => tab?.type === 'item' && isRequest(tab.id),
       component: SnippetsPanel,
     },

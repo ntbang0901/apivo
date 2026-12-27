@@ -1,6 +1,6 @@
 import { blankCollection, blankRequest, type DocOf } from '../../src/state/blank';
 import { exampleOf } from '../examples';
-import { expect, test } from './app';
+import { expect, openTool, test } from './app';
 import { fillSample } from './sample';
 
 test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, bấm ra nền mới đóng', async ({
@@ -138,7 +138,7 @@ test.describe('thông báo ở cửa sổ hẹp', () => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
-    await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+    await openTool(page, 'Kho cookie');
     const dialog = page.getByRole('dialog', { name: 'Thêm cookie' });
     const add = async (name: string) => {
       await page.getByRole('button', { name: 'Thêm cookie' }).click();
@@ -163,7 +163,7 @@ test.describe('thông báo dài ở cửa sổ thấp', () => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
-    await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+    await openTool(page, 'Kho cookie');
     const dialog = page.getByRole('dialog', { name: 'Thêm cookie', exact: true });
     await page.getByRole('button', { name: 'Thêm cookie' }).click();
     await dialog.getByLabel('Tên', { exact: true }).fill('ten-cookie-rat-dai-'.repeat(8));

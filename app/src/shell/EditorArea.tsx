@@ -10,14 +10,25 @@ import {
 import { t } from '@/i18n';
 import { togglePaneSize } from '@/state/panes';
 import { useSettings } from '@/state/settings';
-import { attachTabs, followModel, savedLayout, type TabData, useTabs } from '@/state/tabs';
+import {
+  attachTabs,
+  cornerSet,
+  followModel,
+  savedLayout,
+  type TabData,
+  useTabs,
+} from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
+import { useSidePanel } from './areas';
 import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
 import { keepScroll } from './keepScroll';
+import { useFocusMode, useSwapped } from './layout';
+import { contributions } from './registry';
 import { Safe } from './Safe';
+import { SidePanelIcons } from './SidePanelIcons';
 import { StartPage } from './StartPage';
 import { useShortcut } from './shortcuts';
 import { NewMenu, TabHandle } from './TabHandle';
@@ -87,6 +98,36 @@ function Toolbar({ tabset }: { tabset: string }) {
         className={styles.all}
         onClick={() => void openTabSearch()}
       />
+      <Corner tabset={tabset} />
+    </>
+  );
+}
+
+/**
+ * Những thứ của cả cửa sổ nằm cuối hàng tab của khung trên cùng bên phải. Đổi chỗ hai bên thì các biểu
+ * tượng của khung bên đứng đầu hàng tab của khung bên trái.
+ */
+function Corner({ tabset }: { tabset: string }) {
+  const model = useTabs((state) => state.model);
+  const swapped = useSwapped();
+  const isFocusing = useFocusMode();
+  const [panel] = useSidePanel();
+  const hasIcons =
+    !isFocusing && panel === null && cornerSet(model, swapped ? 'left' : 'right') === tabset;
+  const isRight = cornerSet(model, 'right') === tabset;
+  return (
+    <>
+      {isRight &&
+        contributions('tabTools').map(({ id, component: Item }) => (
+          <Safe key={id} place={`tabTool:${id}`} small>
+            <Item />
+          </Safe>
+        ))}
+      {hasIcons && (
+        <span className={swapped ? styles.lead : undefined}>
+          <SidePanelIcons />
+        </span>
+      )}
     </>
   );
 }

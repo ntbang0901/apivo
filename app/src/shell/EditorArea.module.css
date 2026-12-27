@@ -13,14 +13,20 @@
   display: flex;
   flex: none;
   align-items: center;
-  height: 36px;
+  height: 32px;
   background: var(--surface-2);
+  font-size: var(--text-sm);
+  /* Để những thứ cuối hàng tự thu lại khi khung hẹp. */
+  container: tabs / inline-size;
 }
 
 .list {
   display: flex;
+  align-items: center;
+  gap: 3px;
   min-width: 0;
   height: 100%;
+  padding-left: 4px;
   overflow-x: auto;
 }
 
@@ -30,20 +36,23 @@
 
 .wrap .header {
   height: auto;
-  min-height: 36px;
+  min-height: 32px;
 }
 
 .wrap .list {
   flex-wrap: wrap;
+  align-content: flex-start;
+  row-gap: 8px;
   height: auto;
   /* Quá ba hàng thì cuộn, không thì hàng tab lấn hết chỗ của request. */
-  max-height: 108px;
+  max-height: 96px;
+  padding-block: 4px;
   overflow: hidden auto;
 }
 
 .wrap .toolbar {
   align-self: flex-start;
-  height: 36px;
+  height: 32px;
 }
 
 .tab {
@@ -51,37 +60,69 @@
   display: flex;
   flex: 0 1 auto;
   align-items: center;
-  gap: 6px;
-  min-width: 148px;
-  max-width: 230px;
-  height: 36px;
-  padding: 0 4px 0 10px;
-  border-right: 1px solid var(--border);
+  justify-content: center;
+  gap: 5px;
+  min-width: 73px;
+  max-width: 180px;
+  height: 24px;
+  padding: 0 22px 0 10px;
+  border-radius: var(--radius);
   color: var(--text-2);
+  transition:
+    background var(--quick),
+    color var(--quick);
 }
 
 .tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tab:active {
+  background: var(--selected);
   color: var(--text);
 }
 
 .tab[data-tab-selected] {
-  height: 36px;
-  background: var(--surface);
+  background: var(--selected);
   color: var(--text);
-  /* Che nét kẻ dưới, để tab đang mở liền với nội dung của nó. */
-  box-shadow: 0 1px 0 var(--surface);
+  --text-3: var(--text-2);
 }
 
-.tab[data-tab-selected]::before {
+.tab[data-tab-selected]:hover {
+  background: var(--selected-hover);
+  --text-2: var(--text);
+  --text-3: var(--text);
+}
+
+/* Khung không nhận phím thì tab đang xem dịu đi, để còn biết phím đi vào khung nào. */
+[data-tabset]:not([data-tabset-active]) .tab[data-tab-selected]:not(:hover) {
+  color: var(--text-2);
+}
+
+/* Gạch ngăn giữa hai tab không được chọn. */
+.tab:not([data-tab-selected]) + .tab:not([data-tab-selected])::before {
   position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: var(--border-strong);
+  top: 5px;
+  left: -2px;
+  width: 1px;
+  height: 14px;
+  background: var(--border);
   content: '';
 }
 
-[data-tabset-active] .tab[data-tab-selected]::before {
-  background: var(--accent);
+/* Trong tab, method là chữ thường và dịu; tab đang xem hay đang rê mới đủ màu. */
+.tab [data-method] {
+  font: 400 10px / 18px var(--font);
+  letter-spacing: 0;
+}
+
+.tab:not([data-tab-selected], :hover) [data-method] {
+  color: color-mix(in srgb, var(--m, currentcolor) 57%, var(--text-3));
+}
+
+.tab[data-tab-selected]:hover [data-method] {
+  color: color-mix(in srgb, var(--m, currentcolor) 70%, var(--text));
 }
 
 .tab[data-tab-dragging] {
@@ -91,23 +132,38 @@
 .tab[data-drop-before]::after,
 .tab[data-drop-after]::after {
   position: absolute;
-  inset: 4px auto 4px -1px;
+  inset: 0 auto 0 -2px;
   z-index: 1;
   width: 2px;
   border-radius: 1px;
-  background: var(--accent);
+  background: var(--unsaved);
   content: '';
 }
 
 .tab[data-drop-after]::after {
-  inset: 4px -1px 4px auto;
+  inset: 0 -2px 0 auto;
 }
 
 .toolbar {
   display: flex;
   flex: 1 0 auto;
   align-items: center;
-  padding: 0 6px;
+  gap: 2px;
+  padding: 0 0 0 2px;
+}
+
+.toolbar > :last-child {
+  margin-right: 6px;
+}
+
+/* Biểu tượng của khung bên đứng đầu hàng, nên các con của thanh công cụ phải xếp chung với hàng tab. */
+.toolbar:has(.lead) {
+  display: contents;
+}
+
+.lead {
+  order: -1;
+  margin-left: 6px;
 }
 
 .all {
@@ -126,9 +182,9 @@
 
 .indicator {
   z-index: 5;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--highlight);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: color-mix(in srgb, var(--highlight) 14%, transparent);
   transition: inset var(--quick);
 }
 

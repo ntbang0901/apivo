@@ -22,7 +22,7 @@ import { LostFolder } from './LostFolder';
 import { useFocusMode, useLayoutVersion, useSwapped } from './layout';
 import { Rail } from './Rail';
 import { Sidebar } from './Sidebar';
-import { SidePanelArea, SidePanelRail } from './SidePanelArea';
+import { SidePanelArea } from './SidePanelArea';
 import { StatusBar } from './StatusBar';
 import { sizeOf } from './sizes';
 import { TitleBar } from './TitleBar';
@@ -32,9 +32,6 @@ export function Window() {
   const isFocusing = useFocusMode();
   const swapped = useSwapped();
   const { version } = useLayoutVersion();
-  const rails = [<Rail key="rail" />, <SidePanelRail key="panels" />];
-  if (swapped) rails.reverse();
-  const [left, right] = rails;
   return (
     <div className={styles.window}>
       {isFocusing ? (
@@ -46,7 +43,7 @@ export function Window() {
       )}
       <LostFolder />
       <div className={styles.body}>
-        {!isFocusing && left}
+        {!isFocusing && !swapped && <Rail />}
         {isFocusing ? (
           <div className={styles.columns}>
             <EditorArea />
@@ -54,7 +51,7 @@ export function Window() {
         ) : (
           <Columns key={`${swapped} ${version}`} swapped={swapped} />
         )}
-        {!isFocusing && right}
+        {!isFocusing && swapped && <Rail />}
       </div>
       {!isFocusing && <StatusBar />}
     </div>

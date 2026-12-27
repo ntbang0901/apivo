@@ -1,8 +1,13 @@
+.find {
+  flex: none;
+  width: 148px;
+}
+
 .tools {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 8px 10px 0;
+  padding: 0 8px 6px 12px;
 }
 
 .tools > :first-child {
@@ -10,69 +15,162 @@
   min-width: 0;
 }
 
-.filter {
-  padding: 8px 10px 4px;
-}
-
-.group {
-  padding: 4px 6px;
-}
-
-.group + .group {
-  border-top: 1px solid var(--border);
+.list {
+  padding: 0 13px 16px 18px;
+  font-size: var(--text-sm);
 }
 
 .header {
   display: flex;
   align-items: center;
-  height: 28px;
-  padding: 0 4px 0 6px;
+  gap: 7px;
+  height: 24px;
+  margin-bottom: 6px;
+}
+
+.group {
+  margin-top: 18px;
+}
+
+.all + .group {
+  margin-top: 11px;
+}
+
+.number,
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--selected);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.badge[data-tone='environment'] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.badge[data-tone='collection'] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.badge[data-tone='globals'] {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.badge[data-tone='vault'] {
+  background: var(--error-soft);
+  color: var(--error);
 }
 
 .title {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.needs {
+  flex: none;
+  color: var(--warn);
+  font-size: var(--text-xs);
+}
+
+/* Chỉ hiện khi rê hay đi phím tới nhóm, nhưng vẫn giữ chỗ. */
+.open {
+  opacity: 0;
+}
+
+.group:is(:hover, :focus-within) .open {
+  opacity: 1;
+}
+
+.all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  margin-top: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-weight: 500;
+  text-align: left;
+}
+
+.all[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
 }
 
 .row {
   display: grid;
-  grid-template-columns: minmax(80px, 2fr) minmax(0, 3fr);
-  gap: 0 10px;
+  grid-template-columns: minmax(80px, 154px) minmax(0, 1fr);
   width: 100%;
-  min-height: 26px;
-  padding: 4px 6px;
+  min-height: 35px;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-top: 1px solid var(--border);
   background: none;
   text-align: left;
 }
 
-.row:hover {
-  background: var(--hover);
+.row:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+
+button.row:focus-visible {
+  outline-offset: -2px;
 }
 
 .name,
-.value {
+.value,
+.origin {
   min-width: 0;
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.value {
-  color: var(--text-2);
+.name {
+  align-self: center;
+  padding-left: 6px;
+  font-weight: 500;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 18px 0 9px;
+  border-left: 1px solid var(--border);
+  transition: background var(--quick);
+}
+
+button.row:hover .cell {
+  background: var(--hover);
+}
+
+.row[data-lacking] .cell {
+  box-shadow: inset 0 0 0 1px var(--warn);
 }
 
 .value em {
   color: var(--text-3);
-  font-family: var(--font);
   font-style: normal;
 }
 
@@ -82,21 +180,62 @@
 }
 
 .origin {
-  grid-column: 2;
-  overflow: hidden;
   color: var(--text-3);
   font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 14px;
+}
+
+.lack {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.editing .name {
+  color: var(--text);
+}
+
+.input {
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--highlight);
+  font-size: var(--text-sm);
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: none;
 }
 
 .missing {
   color: var(--error);
-  font-size: var(--text-sm);
 }
 
 .hidden .name,
 .hidden .value {
   color: var(--text-3);
   text-decoration: line-through;
+}
+
+.none {
+  height: 24px;
+  margin-top: 18px;
+  padding-left: 6px;
+  color: var(--text-2);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
 }

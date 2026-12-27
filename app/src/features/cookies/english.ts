@@ -1,12 +1,11 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  tắt: 'off',
   Cookie: 'Cookies',
-  'Cookie: tắt': 'Cookies: off',
   'Kho cookie': 'Cookie jar',
   'Mở kho cookie': 'Open cookie jar',
   'Nhập cookie từ cookies.txt': 'Import cookies from cookies.txt',
-  'Kho cookie đang tắt. Bấm để mở.': 'The cookie jar is off. Click to open it.',
   'Chưa đọc được kho cookie': "Couldn't read the cookie jar",
   'Dùng kho cookie khi gửi': 'Use the cookie jar when sending',
   'Đang tắt: cookie ở đây không được gửi, cookie mới không được cất.':

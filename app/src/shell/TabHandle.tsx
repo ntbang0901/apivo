@@ -56,7 +56,9 @@ function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>
         onAuxClick={(event) => event.button === 1 && void tabWork.close(tab)}
         onDoubleClick={() => keepTab(tab)}
       >
-        <TabLabel tab={tab} />
+        <span className={styles.label}>
+          <TabLabel tab={tab} />
+        </span>
         <CornerButton tab={tab} />
       </div>
     </Tooltip>

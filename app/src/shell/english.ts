@@ -2,6 +2,9 @@ import type { Dictionary } from '@/i18n';
 
 /** Chữ của tab, bố cục cửa sổ và những hộp thoại khi lưu, khi đóng. */
 export const english: Dictionary = {
+  'Tìm§thanh tiêu đề': 'Search',
+  'Công cụ': 'Tools',
+  'Biến toàn cục§thanh dưới': 'Globals',
   'Đã ghép bản mới trong file vào “{name}”': "Merged the file's new version into “{name}”",
   'File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.':
     'The file was just changed outside the app, but not in the parts you are editing.',

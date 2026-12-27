@@ -80,6 +80,10 @@ export interface SidePanel {
   order: number;
   accepts: (tab: TabData | null) => boolean;
   component: ComponentType<{ tab: TabData }>;
+  /** Tên trên đầu khung, khi cần nói rõ hơn `title` là tên của biểu tượng. */
+  heading?: Text;
+  /** Nằm cạnh tên khung, ví dụ ô tìm. */
+  tools?: ComponentType<{ tab: TabData }>;
 }
 
 /** Khung kéo lên từ dưới cửa sổ. */
@@ -382,11 +386,32 @@ export interface RunSource {
   }>;
 }
 
-/** Phần thêm vào bên phải thanh tiêu đề. */
+/** Phần thêm vào thanh tiêu đề, bên trái hoặc bên phải ô tìm. */
 export interface TitleItem {
+  id: string;
+  side: 'left' | 'right';
+  order: number;
+  component: ComponentType;
+}
+
+/** Phần nằm cuối hàng tab của khung ở góc trên bên phải. */
+export interface TabTool {
   id: string;
   order: number;
   component: ComponentType;
+}
+
+/** Một dòng trong menu Công cụ ở thanh dưới, cho việc thỉnh thoảng mới cần. */
+export interface ToolEntry {
+  id: string;
+  order: number;
+  title: Text;
+  icon: LucideIcon;
+  run: () => unknown;
+  /** Lệnh làm cùng việc này, để hiện phím tắt và biết lúc nào chưa dùng được. */
+  command?: string;
+  /** Chữ nhỏ cạnh tên, ví dụ việc này đang bị tắt. */
+  note?: () => string | undefined;
 }
 
 /** Soát những gì sắp commit, ví dụ tìm khóa bí mật viết thẳng trong file. */
@@ -423,6 +448,8 @@ export interface Feature {
   settings?: SettingsPage[];
   status?: StatusItem[];
   title?: TitleItem[];
+  tabTools?: TabTool[];
+  tools?: ToolEntry[];
   creators?: Creator[];
   itemMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];

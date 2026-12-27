@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
-import type { Feature } from '@/shell/registry';
+import { type Feature, findCommand, isUsable, runCommand } from '@/shell/registry';
 import { isInTree, pickedItems } from '@/state/picked';
 import { openTab, useTabs } from '@/state/tabs';
 import { isGroup, nodeOf, outermost, useTree } from '@/state/tree';
@@ -104,8 +104,22 @@ export const runner: Feature = {
       id: 'runs',
       title: () => t('Lần chạy collection'),
       side: 'left',
-      order: 20,
+      order: 22,
       component: RunStatus,
+    },
+  ],
+  tools: [
+    {
+      id: 'run',
+      order: 30,
+      title: () => t('Chạy cả collection'),
+      icon: Play,
+      command: 'run.open',
+      note: () => {
+        const command = findCommand('run.open');
+        return command && !isUsable(command) ? t('chọn trong cây trước') : undefined;
+      },
+      run: () => runCommand('run.open'),
     },
   ],
   runWays: [

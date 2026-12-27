@@ -1,7 +1,7 @@
 import { Replace, ReplaceAll, Search, Undo2 } from 'lucide-react';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
-import type { Feature } from '@/shell/registry';
+import { type Feature, runCommand } from '@/shell/registry';
 import type { MenuEntry } from '@/ui/Menu';
 import { english } from './english';
 import { searchPlaces } from './places';
@@ -95,6 +95,16 @@ export const search: Feature = {
           },
         ];
       },
+    },
+  ],
+  tools: [
+    {
+      id: 'replace',
+      order: 20,
+      title: () => t('Tìm và thay'),
+      icon: Replace,
+      command: 'search.replace',
+      run: () => runCommand('search.replace'),
     },
   ],
   paletteFallbacks: [

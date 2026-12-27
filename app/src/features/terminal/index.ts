@@ -20,7 +20,7 @@ export const terminal: Feature = {
     },
   ],
   status: [
-    { id: 'terminal', title: () => 'Terminal', side: 'left', order: 20, component: TerminalStatus },
+    { id: 'terminal', title: () => 'Terminal', side: 'left', order: 5, component: TerminalStatus },
   ],
   commands: [
     {

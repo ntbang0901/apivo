@@ -9,6 +9,16 @@ export const trash: Feature = {
   id: 'trash',
   english,
   tabs: [{ type: 'trash', component: TrashView, label: TrashLabel }],
+  tools: [
+    {
+      id: 'trash',
+      order: 50,
+      title: () => t('Thùng rác'),
+      icon: Trash2,
+      command: 'trash.open',
+      run: () => openTab({ type: 'trash', id: 'trash' }),
+    },
+  ],
   commands: [
     {
       id: 'trash.open',

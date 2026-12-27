@@ -93,6 +93,15 @@ export const settings: Feature = {
     },
     ...themeCommands,
   ],
+  tools: [
+    {
+      id: 'proxy',
+      order: 40,
+      title: () => 'Proxy',
+      icon: Waypoints,
+      run: () => openSettings('proxy'),
+    },
+  ],
   settings: [
     {
       id: 'general',

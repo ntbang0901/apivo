@@ -2,41 +2,92 @@
   display: flex;
   flex: none;
   justify-content: space-between;
+  gap: 8px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 6px;
   border-top: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-2);
   font-size: var(--text-sm);
+  white-space: nowrap;
+  container: status / inline-size;
 }
 
 .side {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
+  min-width: 0;
+}
+
+.side:first-child {
+  overflow: hidden;
 }
 
 .slot {
   display: contents;
 }
 
-.item {
+/* Hẹp thì hai nút này nằm trong menu Công cụ. */
+@container status (max-width: 639px) {
+  :is([data-bar-item='globals'], [data-bar-item='vault']) {
+    display: none;
+  }
+}
+
+.item,
+.toggle {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 5px;
   height: 20px;
-  padding: 0 7px;
+  padding: 0 6px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
+  transition:
+    background var(--quick),
+    color var(--quick);
 }
 
-button.item:hover {
+.toggle {
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+}
+
+/* Vòng nằm trong nút, vì thanh chỉ cao hơn nút vài pixel. */
+.item:focus-visible,
+.toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+:is(button.item, .toggle):hover:not(:disabled) {
   background: var(--hover);
   color: var(--text);
 }
 
+:is(button.item, .toggle):is(:active, [data-popup-open]):not(:disabled) {
+  background: var(--selected);
+  color: var(--text);
+}
+
 .item[aria-pressed='true'] {
-  color: var(--accent);
+  background: var(--selected);
+  color: var(--text);
+}
+
+/* Nút ẩn hiện khung nói trạng thái bằng hình tô đặc, nên lúc nghỉ không cần nền. */
+.toggle[aria-pressed='true'] {
+  color: var(--text);
+}
+
+:is(.item, .toggle)[aria-pressed='true']:hover {
+  background: var(--selected-hover);
+}
+
+.toggle:disabled {
+  color: var(--off);
 }

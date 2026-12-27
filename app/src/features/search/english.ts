@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Tìm và thay': 'Find and replace',
   Tin: 'Message',
   'Tìm kiếm': 'Search',
   'Tìm trong workspace': 'Search the workspace',

@@ -17,39 +17,48 @@
 }
 
 .get {
-  color: var(--method-get);
+  --m: var(--method-get);
+  color: var(--m);
 }
 
 .post {
-  color: var(--method-post);
+  --m: var(--method-post);
+  color: var(--m);
 }
 
 .put {
-  color: var(--method-put);
+  --m: var(--method-put);
+  color: var(--m);
 }
 
 .patch {
-  color: var(--method-patch);
+  --m: var(--method-patch);
+  color: var(--m);
 }
 
 .delete {
-  color: var(--method-delete);
+  --m: var(--method-delete);
+  color: var(--m);
 }
 
 .head {
-  color: var(--method-head);
+  --m: var(--method-head);
+  color: var(--m);
 }
 
 .options {
-  color: var(--method-options);
+  --m: var(--method-options);
+  color: var(--m);
 }
 
 .ws {
-  color: var(--method-head);
+  --m: var(--method-head);
+  color: var(--m);
 }
 
 .other {
-  color: var(--text-2);
+  --m: var(--text-2);
+  color: var(--m);
 }
 
 .badge {

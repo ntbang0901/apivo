@@ -22,6 +22,15 @@ function showSelected(area: Element | null): void {
   }
 }
 
+/** Tab hẹp hơn chừng này thì tên mờ dần thay vì ba chấm (xem CSS của tab). */
+const NARROW = 110;
+
+function markNarrow(tabs: ResizeObserverEntry[]): void {
+  for (const { target } of tabs) {
+    target.toggleAttribute('data-narrow', (target as HTMLElement).offsetWidth < NARROW);
+  }
+}
+
 /** Những gì hàng tab cần thêm mà thư viện không tự làm. */
 export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> }) {
   const model = useTabs((state) => state.model);
@@ -36,7 +45,12 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
       observer.observe(list);
     });
     showSelected(area.current);
-    return () => observer.disconnect();
+    const widths = new ResizeObserver(markNarrow);
+    for (const tab of area.current?.querySelectorAll('[data-tab]') ?? []) widths.observe(tab);
+    return () => {
+      observer.disconnect();
+      widths.disconnect();
+    };
   }, [area, model]);
   useEffect(() => {
     const box = area.current;

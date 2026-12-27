@@ -20,6 +20,7 @@ export function MethodLabel({ method, short = false, column = false }: MethodPro
     <span
       className={clsx(styles.method, styles[known], short && styles.short, column && styles.column)}
       title={short ? name : undefined}
+      data-method={name}
     >
       {short ? (SHORT[name] ?? name.slice(0, 5)) : name}
     </span>

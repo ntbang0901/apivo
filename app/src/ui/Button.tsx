@@ -8,6 +8,9 @@ import { Tooltip } from './Tooltip';
 
 type Size = 'sm' | 'md';
 
+/** Nét 1,2 px ở mọi cỡ, để biểu tượng không trông đậm hơn chữ cạnh nó. */
+const THIN = { strokeWidth: 1.2, absoluteStrokeWidth: true };
+
 interface ButtonProps extends ComponentProps<'button'> {
   variant?: 'default' | 'primary' | 'ghost' | 'danger';
   size?: Size;
@@ -36,7 +39,7 @@ export function Button({
   onClick,
   ...rest
 }: ButtonProps) {
-  const pixels = size === 'sm' ? 13 : 15;
+  const pixels = size === 'sm' ? 14 : 15;
   const spins = useBusy(busy);
   const button = (
     <button
@@ -48,7 +51,11 @@ export function Button({
       {...rest}
       onClick={unavailable ? (event) => event.preventDefault() : onClick}
     >
-      {spins ? <Spinner size={pixels} instant /> : Icon && <Icon size={pixels} aria-hidden />}
+      {spins ? (
+        <Spinner size={pixels} instant />
+      ) : (
+        Icon && <Icon size={pixels} {...THIN} aria-hidden />
+      )}
       {children}
     </button>
   );
@@ -96,7 +103,7 @@ export function IconButton({
         )}
         {...rest}
       >
-        <Icon size={size === 'sm' ? 14 : 16} aria-hidden />
+        <Icon size={size === 'sm' ? 15 : 16} {...THIN} aria-hidden />
       </button>
     </Tooltip>
   );

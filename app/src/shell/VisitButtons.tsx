@@ -12,6 +12,7 @@ export function VisitButtons() {
       <IconButton
         label={t('Lui về tab đã xem trước đó')}
         icon={ArrowLeft}
+        size="sm"
         disabled={!useCanStep(-1)}
         shortcut={useShortcut('tab.back')}
         onClick={() => stepVisit(-1)}
@@ -19,6 +20,7 @@ export function VisitButtons() {
       <IconButton
         label={t('Tới tab vừa lui khỏi')}
         icon={ArrowRight}
+        size="sm"
         disabled={!useCanStep(1)}
         shortcut={useShortcut('tab.forward')}
         onClick={() => stepVisit(1)}
