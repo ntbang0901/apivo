@@ -145,6 +145,22 @@
       choose(target);
     });
   });
+  // Fetch the other captures once the reader starts scrolling, so the first brush stroke never waits.
+  const warmed=new Map();
+  function warm(){
+    if(window.SHOTS || navigator.connection?.saveData)return;
+    const other=size()==="20"?"50":"20";
+    for(const [id,n] of [[active,other],...buttons.map(b=>[b.dataset.theme,size()])]){
+      const url=source(id,n,narrow.matches);
+      if(warmed.has(url))continue;
+      const image=new Image();
+      image.fetchPriority="low";
+      image.src=url;
+      warmed.set(url,image);
+    }
+  }
+  window.addEventListener("scroll",warm,{passive:true,once:true});
+  document.querySelector(".sizes").addEventListener("change",warm);
   const sync=()=>choose(buttons.find(b=>b.tabIndex===0),true);
   document.querySelector(".sizes").addEventListener("change",sync);
   motion.addEventListener("change",sync);
