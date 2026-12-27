@@ -53,6 +53,8 @@ export function Filters({
           { value: '', label: t('Mọi loại') },
           { value: 'call', label: t('Lời gọi') },
           { value: 'system', label: t('Mock tự trả lời') },
+          { value: 'script', label: t('Code in ra') },
+          { value: 'state', label: t('Đổi state') },
         ]}
         onChange={(kind) => change({ kind })}
       />

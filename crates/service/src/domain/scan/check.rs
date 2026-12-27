@@ -3,12 +3,12 @@
 use std::{collections::BTreeMap, fs};
 
 use s1post_scan::{Confidence, IGNORE_FILE};
-use s1post_shared::scan::{Judge, ScanMode, Spot};
+use s1post_shared::scan::{Judge, ScanMode, Spot, mock_codes};
 use s1post_store::{Field, Kind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{ScanItem, docs};
+use super::{ScanItem, code::is_mock_code, docs};
 use crate::{ApiError, ctx::Ctx, domain::git::committing};
 
 #[derive(Deserialize, TS)]
@@ -159,13 +159,27 @@ pub(super) async fn commit(ctx: Ctx, params: ScanCommitParams) -> Result<ScanCom
     });
     let docs = docs(&ctx, items.collect()).await?;
     let root = ctx.space()?.root.clone();
+    let codes = ctx.files(|files| mock_codes(files)).await?;
     for file in files {
         let doc = docs.iter().find(|(id, _)| Some(id) == file.item.as_ref());
         let text = || fs::read_to_string(root.join(&file.path)).unwrap_or_default();
+        if let Some(code) = codes.get(&file.path) {
+            let mut inside = judge.in_doc(&code.mock, &code.doc)?;
+            inside.retain(|spot| spot.pointer == code.pointer);
+            if !inside.is_empty() {
+                let name = code.doc.name().to_owned();
+                done.names.insert(code.mock.clone(), name);
+            }
+            done.findings.extend(findings(&code.mock, inside));
+            continue;
+        }
         let found: Vec<ScanFinding> = match doc {
             Some((id, doc)) => {
+                let mut inside = judge.in_doc(id, doc)?;
+                // Mỗi file `.js` là một mục riêng trong danh sách, chọn mục nào thì xét file đó.
+                inside.retain(|spot| !is_mock_code(&spot.pointer));
                 let aside = judge.in_comments(&file.path, &text(), doc)?;
-                findings(id, judge.in_doc(id, doc)?)
+                findings(id, inside)
                     .chain(findings(&file.path, aside))
                     .collect()
             }

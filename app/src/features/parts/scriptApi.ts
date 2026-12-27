@@ -229,11 +229,83 @@ const API: Record<string, Entry[]> = {
   ],
 };
 
-const AFTER_CALL = 'after a call';
-
-function entriesFor(path: string): Entry[] | undefined {
-  return path === AFTER_CALL ? ASSERTIONS : API[path];
-}
+/** Code của mock chỉ có những thứ này, khác script của request. */
+const MOCK: Record<string, Entry[]> = {
+  '': [
+    { name: 'req', about: () => t('Lời gọi đang tới') },
+    { name: 'res', about: () => t('Câu trả lời đang viết') },
+    { name: 'pm', about: () => t('State, ví dụ đã lưu và biến') },
+    {
+      name: 'require',
+      args: "'./lib/rest'",
+      about: () => t('Dùng file cạnh mock hay thư viện có sẵn'),
+    },
+    { name: 'http', about: () => t('Như module http của Node') },
+    { name: 'console', about: () => t('Ghi ra log của mock') },
+    { name: 'setTimeout', args: '() => {}, ms' },
+    ...words('URL', 'URLSearchParams', 'Buffer', 'crypto', 'process'),
+  ],
+  console: ['log', 'info', 'warn', 'error'].map((name) => ({ name, args: 'value' })),
+  http: [{ name: 'createServer', args: '(req, res) => {}' }, { name: 'STATUS_CODES' }],
+  req: [
+    { name: 'method', about: () => t('Method') },
+    { name: 'url', about: () => t('Đường dẫn kèm query') },
+    { name: 'headers', about: () => t('Header, tên viết thường') },
+    { name: 'rawHeaders' },
+    { name: 'query', about: () => t('Query đã đọc thành object') },
+    { name: 'body', about: () => t('Body đã đọc theo Content-Type') },
+    { name: 'text', args: '', about: () => t('Body dưới dạng chữ') },
+    { name: 'on', args: "'data', (chunk) => {}" },
+    { name: 'once', args: "'end', () => {}" },
+  ],
+  res: [
+    { name: 'statusCode', about: () => t('Mã trạng thái') },
+    { name: 'setHeader', args: 'name, value' },
+    { name: 'getHeader', args: 'name' },
+    { name: 'removeHeader', args: 'name' },
+    { name: 'writeHead', args: 'status, headers' },
+    { name: 'write', args: 'chunk', about: () => t('Gửi đi ngay một phần body') },
+    { name: 'end', args: 'body', about: () => t('Gửi phần cuối và kết thúc') },
+    { name: 'headersSent' },
+    { name: 'writableEnded' },
+  ],
+  pm: [
+    { name: 'state', about: () => t('Dữ liệu giữ giữa các lần gọi') },
+    { name: 'mock', about: () => t('So và trả theo ví dụ đã lưu') },
+    { name: 'datasets', args: "'name'", about: () => t('Hỏi một dataset bằng SQL') },
+    { name: 'variables', about: () => t('Biến chỉ đọc') },
+    { name: 'environment', about: () => t('Biến của môi trường mock đã chọn') },
+    { name: 'collectionVariables', about: () => t('Biến của collection') },
+    { name: 'globals', about: () => t('Biến toàn cục') },
+    { name: 'test', args: "'name', () => {}", about: () => t('Phép kiểm tra, ghi vào log') },
+    { name: 'expect', args: 'value', about: () => t('So sánh một giá trị') },
+  ],
+  'pm.mock': [
+    {
+      name: 'matchRequest',
+      args: "'Name #id', req",
+      about: () => t('Lời gọi có khớp request đã lưu không'),
+    },
+    {
+      name: 'sendExample',
+      args: "'Name #id/Example', res",
+      about: () => t('Trả một ví dụ đã lưu'),
+    },
+  ],
+  'pm.state': [
+    { name: 'get', args: 'key', about: () => t('Đọc, trả về Promise') },
+    { name: 'set', args: 'key, value', about: () => t('Ghi, trả về Promise') },
+    { name: 'delete', args: 'key' },
+    { name: 'has', args: 'key' },
+    { name: 'keys', args: '' },
+    { name: 'size', args: '' },
+    { name: 'clear', args: '' },
+    { name: 'toObject', args: '' },
+    { name: 'increment', args: 'key, 1', about: () => t('Cộng vào một số') },
+    { name: 'push', args: 'key, item', about: () => t('Thêm vào cuối mảng') },
+    { name: 'addToSet', args: 'key, item', about: () => t('Thêm vào mảng nếu chưa có') },
+  ],
+};
 
 function toCompletion({ name, args, about }: Entry): Completion {
   return {
@@ -264,32 +336,37 @@ function ownCompletions(functions: Documented[], prefix: string): Completion[] {
   return [...found.values()];
 }
 
+const completionOf =
+  (api: Record<string, Entry[]>, afterCall: Entry[]) =>
+  async (context: CompletionContext): Promise<CompletionResult | null> => {
+    const chain = context.matchBefore(/[\w$]+(?:\.[\w$]*)+$/);
+    const call = context.matchBefore(/\)(?:\s*\.[\w$]*)+$/);
+    const found = call ?? chain;
+    if (!found) {
+      const word = context.matchBefore(/[\w$]+$/);
+      if (!word && !context.explicit) return null;
+      const { localCompletionSource } = await import('@codemirror/lang-javascript');
+      const local = localCompletionSource(context)?.options ?? [];
+      const own = ownCompletions(known(context.state), '');
+      const taken = new Set(own.map(({ label }) => label));
+      const options = [
+        ...(api[''] ?? []).map(toCompletion),
+        ...own,
+        ...local.filter(({ label }) => !taken.has(label)),
+      ];
+      return { from: word?.from ?? context.pos, options, validFor: /^[\w$]*$/ };
+    }
+    const dot = found.text.lastIndexOf('.');
+    const prefix = found.text.slice(0, dot);
+    const options = call
+      ? afterCall.map(toCompletion)
+      : (api[prefix]?.map(toCompletion) ?? ownCompletions(known(context.state), `${prefix}.`));
+    if (!options.length) return null;
+    return { from: found.from + dot + 1, options, validFor: /^[\w$]*$/ };
+  };
+
 /** Gợi ý `pm.*`, các phép so sánh sau `pm.expect(…)`, hàm và tên biến của script. */
-export async function scriptCompletion(
-  context: CompletionContext,
-): Promise<CompletionResult | null> {
-  const chain = context.matchBefore(/[\w$]+(?:\.[\w$]*)+$/);
-  const call = context.matchBefore(/\)(?:\s*\.[\w$]*)+$/);
-  const found = call ?? chain;
-  if (!found) {
-    const word = context.matchBefore(/[\w$]+$/);
-    if (!word && !context.explicit) return null;
-    const { localCompletionSource } = await import('@codemirror/lang-javascript');
-    const local = localCompletionSource(context)?.options ?? [];
-    const own = ownCompletions(known(context.state), '');
-    const taken = new Set(own.map(({ label }) => label));
-    const options = [
-      ...(API[''] ?? []).map(toCompletion),
-      ...own,
-      ...local.filter(({ label }) => !taken.has(label)),
-    ];
-    return { from: word?.from ?? context.pos, options, validFor: /^[\w$]*$/ };
-  }
-  const dot = found.text.lastIndexOf('.');
-  const prefix = found.text.slice(0, dot);
-  const entries = entriesFor(call ? AFTER_CALL : prefix);
-  const options =
-    entries?.map(toCompletion) ?? (call ? [] : ownCompletions(known(context.state), `${prefix}.`));
-  if (!options.length) return null;
-  return { from: found.from + dot + 1, options, validFor: /^[\w$]*$/ };
-}
+export const scriptCompletion = completionOf(API, ASSERTIONS);
+
+/** Gợi ý cho code của mock: `req`, `res`, `pm.mock`, `pm.state`, hàm và tên biến trong file. */
+export const mockCompletion = completionOf(MOCK, []);

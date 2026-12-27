@@ -258,7 +258,7 @@ test('khóa trong mẫu header thì mở đúng mẫu để sửa, app không t�
   await userEvent.click(button('Cất vào biến bí mật'));
   expect(
     await screen.findByText(
-      '1 chỗ nằm trong mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay',
+      '1 chỗ nằm trong code của mock, mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay',
     ),
   ).toBeInTheDocument();
   expect(engine.paramsOf('scan.move')).toEqual([]);

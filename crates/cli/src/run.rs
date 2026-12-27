@@ -109,6 +109,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     let scripted = dataset::for_scripts(dataset::ForScripts {
         files: &args.variables.dataset,
         near: args.network.working_dir.as_deref(),
+        near_first: false,
         allow_outside_files: args.network.allow_outside_files,
         named: setup.named.clone(),
         shelf: &setup.shelf,

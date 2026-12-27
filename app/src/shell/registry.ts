@@ -462,6 +462,8 @@ export interface Feature {
   tools?: ToolEntry[];
   creators?: Creator[];
   itemMenus?: ItemMenu[];
+  /** Mục thêm vào menu của một dataset ở thanh Dữ liệu. */
+  datasetMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
   exampleMenus?: ExampleMenu[];
   sendMenus?: SendMenu[];
@@ -522,6 +524,10 @@ const grouped = (groups: MenuEntry[][]): MenuEntry[] =>
 
 export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
   return grouped(contributions('itemMenus').map(({ entries }) => entries(nodes)));
+}
+
+export function datasetMenu(node: TreeNode): MenuEntry[] {
+  return grouped(contributions('datasetMenus').map(({ entries }) => entries([node])));
 }
 
 export function responseMenu(id: string, report: SendReport): MenuEntry[] {

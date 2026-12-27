@@ -457,6 +457,7 @@ export const en: Dictionary = {
     'This holds a secret in plain text, and the workspace blocks writing those to files. Change the level on the Exposed secrets page',
   'Khu nháp': 'Scratch space',
   '{count} lần gửi': '{count} {count:send|sends}',
+  '{count} mock': '{count} {count:mock|mocks}',
   '{count} dataset': '{count} {count:dataset|datasets}',
   '{count} mẫu header': '{count} {count:header preset|header presets}',
 };

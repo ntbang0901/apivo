@@ -14,8 +14,8 @@ use s1post_scan::{
     Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner,
     comments, walk,
 };
-use s1post_shared::scan::{read_ignores, scanner, spots_in_text};
-use s1post_store::{MANIFEST, Parsed, kind_of, parse_file};
+use s1post_shared::scan::{MockCode, mock_codes, read_ignores, scanner, spots_in_text};
+use s1post_store::{MANIFEST, Parsed, Workspace, kind_of, parse_file};
 use serde::Serialize;
 
 use crate::{args::ScanArgs, output, text::clean, vault};
@@ -82,6 +82,7 @@ fn look(target: &Path) -> Result<Report> {
     };
     let scanner = scanner(vec![], &own_patterns());
     let mut ignored = HashMap::<PathBuf, Ignores>::new();
+    let mut codes = HashMap::<PathBuf, HashMap<String, MockCode>>::new();
     let mut report = Report {
         scanned: 0,
         skipped: 0,
@@ -118,8 +119,22 @@ fn look(target: &Path) -> Result<Report> {
             .and_then(|_| kind_of(&inside))
             .and_then(|kind| parse_file(kind, &bytes).ok());
         let text = String::from_utf8_lossy(&bytes);
-        let item = parsed.as_ref().and_then(|parsed| parsed.id.clone());
-        let spots = spots(&scanner, &inside, &text, parsed)?;
+        let mut item = parsed.as_ref().and_then(|parsed| parsed.id.clone());
+        let mut spots = spots(&scanner, &inside, &text, parsed)?;
+        // App gọi code của mock theo ô của mock chứa nó.
+        if !spots.is_empty() && space.is_some() && inside.ends_with(".js") {
+            let known = codes.entry(home.to_owned()).or_insert_with(|| {
+                let files = Workspace::open(home).ok();
+                let found = files.and_then(|files| mock_codes(&files).ok());
+                found.unwrap_or_default()
+            });
+            if let Some(code) = known.get(&inside) {
+                item = Some(code.mock.clone());
+                for spot in &mut spots {
+                    spot.pointer.clone_from(&code.pointer);
+                }
+            }
+        }
         let mut lines = files::Lines::new(&text);
         for spot in spots {
             // Cách gọi chỗ này trùng với app, để giá trị ngắn đã bỏ qua ở đó cũng được bỏ qua ở đây.

@@ -9,6 +9,10 @@ type Place = Pick<ScanFinding, 'item' | 'field'>;
 
 export const isManifest = ({ item }: Pick<Place, 'item'>): boolean => item === MANIFEST;
 
+/** File không thuộc phần tử nào thì gọi bằng đường dẫn, và app không mở được. */
+export const isPlainFile = (place: Pick<Place, 'item'>): boolean =>
+  isManifest(place) || place.item.includes('/');
+
 /** Chỗ này là một header của một mẫu. Mẫu nằm ngay trong file của workspace, không phải một phần tử. */
 export const isInPreset = (place: Place): boolean => isManifest(place) && place.field !== '';
 

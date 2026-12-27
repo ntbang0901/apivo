@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, path::Path, sync::Arc};
 
-use s1post_dataset::{Given, Named, ScriptData, Shown, chosen, names};
+use s1post_dataset::{Cache, Given, Named, ResultStore, ScriptData, Shown, chosen, names};
 use s1post_runner::Datasets;
 use s1post_store::{Doc, Entry};
 
@@ -26,33 +26,45 @@ pub(crate) fn dataset_names(ctx: &Ctx) -> Vec<Named> {
 
 /// Script hỏi tới đâu thì đọc tới đó, nên dataset vừa sửa cũng thấy ngay.
 pub(crate) fn script_datasets(ctx: &Ctx) -> Option<Arc<dyn Datasets>> {
-    let space = ctx.space.clone()?;
-    let app = ctx.app.clone();
-    let trusting = ctx.clone();
+    ctx.space.as_ref()?;
+    let held = ctx.clone();
+    Some(datasets_through(ctx.app.datasets().results(), move || {
+        Some(held.clone())
+    }))
+}
+
+/// Như [`script_datasets`] cho thứ mà chính app giữ lâu, nên mỗi lần hỏi mới lấy `ctx`.
+pub(crate) fn datasets_through(
+    results: ResultStore,
+    now: impl Fn() -> Option<Ctx> + Clone + Send + Sync + 'static,
+) -> Arc<dyn Datasets> {
+    let (find_in, cache_of, trusting) = (now.clone(), now.clone(), now);
     let find = move |wanted: &str| {
+        let ctx = find_in().ok_or("app đã tắt")?;
+        let space = ctx.space.clone().ok_or("workspace đã đóng")?;
         let root = space.root.clone();
         space
-            .edit(&app, |files| {
+            .edit(&ctx.app, |files| {
                 let entries = files.datasets().iter().filter_map(|id| files.get(id).ok());
                 Ok(shown(entries, wanted))
             })
             .map_err(|error| error.to_string())?
             .map(|(id, doc)| Shown { id, doc, root })
     };
-    Some(Arc::new(ScriptData::new(Given {
+    Arc::new(ScriptData::new(Given {
         find: Box::new(find),
-        cache: {
-            let ctx = ctx.clone();
-            Box::new(move || ctx.dataset_cache())
-        },
-        store: ctx.app.datasets().results(),
+        cache: Box::new(move || match cache_of() {
+            Some(ctx) => ctx.dataset_cache(),
+            // App đã tắt thì câu hỏi dừng ở `find`, không tới đây.
+            None => Cache::new(std::env::temp_dir(), 0),
+        }),
+        store: results,
         outside: Box::new(move |file: &Path| {
-            trusting
-                .trusted_files()
-                .is_ok_and(|trusted| trusted.allows(file))
+            let trusted = trusting().and_then(|ctx| ctx.trusted_files().ok());
+            trusted.is_some_and(|trusted| trusted.allows(file))
         }),
         named: HashMap::new(),
-    })))
+    }))
 }
 
 fn shown<'a>(

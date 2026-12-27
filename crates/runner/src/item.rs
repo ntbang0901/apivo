@@ -584,7 +584,7 @@ impl<'a> Work<'a> {
                 self.request = outcome.request;
                 self.scripts.before_request += 1;
             }
-            Phase::Test => self.scripts.test += 1,
+            Phase::Test | Phase::Mock => self.scripts.test += 1,
         }
         self.next = outcome.next_request.or(self.next.take());
         self.visualizer = outcome.visualizer.or(self.visualizer.take());
@@ -776,7 +776,7 @@ fn is_refused(sent: &Delivery) -> bool {
 fn script_name(script: &StepScript) -> String {
     let phase = match script.phase {
         Phase::PreRequest => "prerequest",
-        Phase::Test => "test",
+        Phase::Test | Phase::Mock => "test",
     };
     format!("{}/{phase}", script.owner)
 }

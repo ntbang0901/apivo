@@ -3,9 +3,10 @@
 use std::{collections::HashSet, path::Path};
 
 use anyhow::Result;
+use s1post_exchange::syntax_error;
 use s1post_shared::workspace::real;
 use s1post_store::{
-    Doc, Finding, FindingCode, Fix, GLOBALS, Kind, Scripts, Workspace, apply_fix, lint,
+    Doc, Finding, FindingCode, Fix, GLOBALS, Kind, MockDoc, Scripts, Workspace, apply_fix, lint,
 };
 use serde_json::{Value, json};
 
@@ -252,6 +253,10 @@ fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem
     let mut entries: Vec<_> = files.entries().collect();
     entries.sort_by(|one, two| one.path.cmp(&two.path));
     for entry in entries {
+        if let Doc::Mock(doc) = entry.doc.as_ref() {
+            all.extend(mock_problems(files, &entry.path, doc));
+            continue;
+        }
         let scripts: Option<&Scripts> = match entry.doc.as_ref() {
             Doc::Collection(doc) => Some(&doc.scripts),
             Doc::Folder(doc) => Some(&doc.scripts),
@@ -309,4 +314,27 @@ fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem
         }
     }
     Ok(all)
+}
+
+/// Code của mock nằm ở các file `.js` cạnh file mô tả, và có bộ `pm.*` riêng nên chỉ xem cú pháp.
+fn mock_problems(files: &Workspace, path: &Path, doc: &MockDoc) -> Vec<Problem> {
+    let own = doc.scenarios.iter().filter_map(|scenario| {
+        let code = scenario.code.as_deref()?;
+        Some((format!("{}.js", scenario.name), code))
+    });
+    let shared = doc.helpers.iter().flatten();
+    let shared = shared.map(|one| (format!("lib/{}.js", one.name), one.code.as_str()));
+    let wrong = own.chain(shared).filter_map(|(file, code)| {
+        let reason = syntax_error(code)?;
+        Some(Problem {
+            file: find::relative(files, &path.with_file_name(file)),
+            line: 1,
+            column: 1,
+            severity: Severity::Error,
+            code: "script".to_owned(),
+            message: format!("lỗi cú pháp: {reason}"),
+            fixable: false,
+        })
+    });
+    wrong.collect()
 }

@@ -8,7 +8,7 @@ import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { ignore, ignoreWithReason, keepInVariable, keepInVault, showSpot } from './actions';
-import { kindOfSecret, placeOfSecret } from './describe';
+import { isMockCode, kindOfSecret, placeOfSecret } from './describe';
 import styles from './Notices.module.css';
 import { laterKey, putOff, useScan } from './state';
 
@@ -71,6 +71,7 @@ function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
   // Dataset chạy bằng SQL, mà SQL không đọc được từ két.
   const isDataset = useDocs(({ docs }) => docs[first?.item ?? '']?.doc.kind === 'dataset');
   if (!first) return null;
+  const isCode = group.some(isMockCode);
   const run = async (work: () => Promise<unknown>, what: 'variable' | 'other' = 'other') => {
     setBusy(what);
     try {
@@ -96,19 +97,21 @@ function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
           <Why id={first.item} others={others} />
         </div>
         <div className={styles.actions}>
-          <Button
-            size="sm"
-            variant="primary"
-            icon={KeyRound}
-            busy={busy === 'variable'}
-            disabled={busy !== null}
-            onClick={() => void run(() => keepInVariable(group), 'variable')}
-          >
-            {t('Cất vào biến bí mật')}
-          </Button>
+          {!isCode && (
+            <Button
+              size="sm"
+              variant="primary"
+              icon={KeyRound}
+              busy={busy === 'variable'}
+              disabled={busy !== null}
+              onClick={() => void run(() => keepInVariable(group), 'variable')}
+            >
+              {t('Cất vào biến bí mật')}
+            </Button>
+          )}
           <Menu
             items={() => [
-              !isDataset && {
+              !(isDataset || isCode) && {
                 label: t('Cất vào két…'),
                 onSelect: () => void run(() => keepInVault(first)),
               },

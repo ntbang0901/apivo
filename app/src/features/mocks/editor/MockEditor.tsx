@@ -9,14 +9,20 @@ import { Parts } from '@/shell/Parts';
 import { editDoc, useDoc, useDocs } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
+import { Banner } from '@/ui/Notice';
 import { SectionTabs } from '@/ui/SectionTabs';
 import { Select } from '@/ui/Select';
+import { CodeAddresses } from '../code/CodeAddresses';
+import { CodeBanners } from '../code/CodeBanners';
+import { CodeSection } from '../code/CodeSection';
+import { fileAt } from '../code/files';
 import { Log } from '../log/Log';
 import { activeScenario } from '../scenarios';
 import {
   copyUrl,
   type MockSection,
   openRequestTo,
+  showCode,
   showSection,
   startMock,
   stopMock,
@@ -24,6 +30,7 @@ import {
   useRunningMock,
   useScenario,
 } from '../state';
+import { StateSection } from '../state/StateSection';
 import { useVersion } from '../useVersion';
 import { Addresses } from './Addresses';
 import { Banners } from './Banners';
@@ -38,11 +45,17 @@ export function MockEditor({ id }: { id: string }) {
   const running = useRunningMock(id);
   const section = useMocks(({ sections }) => sections[id] ?? 'addresses');
   const version = useVersion('itemsChanged', 'valuesChanged', 'mocksChanged', 'resync');
-  const { value: found } = useRefreshed(`${id} ${revision} ${version}`, () =>
+  const { value: found, problem: unread } = useRefreshed(`${id} ${revision} ${version}`, () =>
     call('mock.endpoints', { mock: id }),
   );
   const run = useRef<HTMLDivElement>(null);
-  useRevealWithin('/scenarios', () => showSection(id, 'scenarios'));
+  const reveal = (pointer: string) => {
+    const file = doc && fileAt(doc, pointer);
+    if (file) showCode(id, file);
+    else showSection(id, 'scenarios');
+  };
+  useRevealWithin('/scenarios', (rest) => reveal(`/scenarios/${rest}`));
+  useRevealWithin('/helpers', (rest) => reveal(`/helpers/${rest}`));
   if (!doc) return null;
   const url = running?.url ?? `http://localhost:${doc.port}`;
   // Chương trình khác chạy mock thì kịch bản và số đếm nằm ở đó, app không biết.
@@ -54,11 +67,23 @@ export function MockEditor({ id }: { id: string }) {
       scenarios: doc.scenarios.map((one) => ({ ...one, default: one.name === name })),
     });
   };
+  const isCode = doc.answers === 'code';
   // Gửi thử tới chỗ mock trả lời được, ưu tiên GET vì gọi nó không đổi gì.
-  const answered = found?.endpoints.filter((one) => one.examples.length) ?? [];
+  const answered = isCode
+    ? (found?.code ?? [])
+    : (found?.endpoints.filter((one) => one.examples.length) ?? []);
   const sample = answered.find((one) => one.method === 'GET') ?? answered[0];
+  const code: { id: MockSection; label: string }[] = [
+    { id: 'code', label: t('Code') },
+    { id: 'state', label: t('State') },
+  ];
   const sections: { id: MockSection; label: string; count?: number | undefined }[] = [
-    { id: 'addresses', label: t('Địa chỉ§nhiều'), count: found?.endpoints.length },
+    {
+      id: 'addresses',
+      label: t('Địa chỉ§nhiều'),
+      count: isCode ? found?.code.length : found?.endpoints.length,
+    },
+    ...(isCode ? code : []),
     { id: 'scenarios', label: t('Kịch bản§nhiều'), count: doc.scenarios.length },
     { id: 'log', label: t('Log'), count: running?.counts.total || undefined },
     { id: 'runs', label: t('Các lần chạy') },
@@ -119,6 +144,7 @@ export function MockEditor({ id }: { id: string }) {
       </div>
       <Parts of="editorNotices" id={id} />
       <Banners id={id} doc={doc} found={found} />
+      {isCode && <CodeBanners id={id} doc={doc} />}
       <SectionTabs
         label={t('Mục của mock')}
         value={section}
@@ -126,10 +152,18 @@ export function MockEditor({ id }: { id: string }) {
         onChange={(next) => showSection(id, next as MockSection)}
       />
       <div className={styles.body}>
-        {section === 'addresses' && <Addresses id={id} doc={doc} url={url} found={found} />}
+        {section === 'addresses' && unread && <Banner kind="error">{unread}</Banner>}
+        {section === 'addresses' &&
+          (isCode ? (
+            <CodeAddresses id={id} doc={doc} url={url} found={found} />
+          ) : (
+            <Addresses id={id} doc={doc} url={url} found={found} />
+          ))}
+        {isCode && section === 'code' && <CodeSection id={id} doc={doc} />}
+        {isCode && section === 'state' && <StateSection id={id} doc={doc} />}
         {section === 'scenarios' && <Scenarios id={id} doc={doc} found={found} />}
         {section === 'log' && <Log mock={id} />}
-        {section === 'runs' && <Runs mock={id} />}
+        {section === 'runs' && <Runs mock={id} hasState={isCode} />}
         {section === 'settings' && <Settings id={id} doc={doc} />}
       </div>
     </div>

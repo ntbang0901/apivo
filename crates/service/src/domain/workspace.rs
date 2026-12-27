@@ -18,7 +18,7 @@ use std::{
 };
 
 use s1post_core::APP_NAME;
-use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, StoreError, Workspace};
+use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, MockAnswers, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -329,6 +329,7 @@ pub(crate) enum PartOf {
 pub(crate) struct MockNode {
     collection: Option<String>,
     port: u16,
+    answers: MockAnswers,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -394,6 +395,7 @@ impl TreeNode {
                 node.mock = Some(MockNode {
                     collection: doc.collection.clone(),
                     port: doc.port,
+                    answers: doc.answers,
                 });
             }
             Doc::Collection(doc) => {

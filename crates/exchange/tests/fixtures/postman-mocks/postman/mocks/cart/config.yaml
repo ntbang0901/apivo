@@ -1,0 +1,16 @@
+version: "1"
+name: Giỏ hàng
+port: 4600
+origin: api.example.com
+interceptRequests: false
+mockSrc: default.js
+maxRequestBodySize: 2mb
+publishedId: chua-co
+scenarios:
+  - name: default
+    implementation: default.js
+    default: true
+  - name: Out Of Stock
+    implementation: ./out-of-stock.js
+    behaviors:
+      - header: x-thu

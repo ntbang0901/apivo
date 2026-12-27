@@ -1,4 +1,4 @@
-import type { MadeMock, MakeFrom } from '@/engine/api';
+import type { MadeMock, MakeFrom, MockMode } from '@/engine/api';
 import { call } from '@/engine/client';
 import { dayAround } from '@/features/parts/days';
 import { attempt } from '@/features/parts/items';
@@ -6,21 +6,30 @@ import { t } from '@/i18n';
 import { openItem } from '@/state/tabs';
 import { nodeOf, reloadTree, useTree } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
+import { toast } from '@/ui/toast';
 import { showSection, startMock } from './state';
 
 /**
  * Dựng mock rồi mở trang của nó, đã chạy sẵn: từ collection tới URL gọi được là một lần bấm.
  * `open: false` để người dùng ở lại chỗ đang làm, ví dụ đang cấu hình một lần chạy.
  */
-export async function makeMock(from: MakeFrom, { open = true } = {}): Promise<MadeMock | null> {
+export async function makeMock(
+  from: MakeFrom,
+  { open = true, code }: { open?: boolean; code?: { mode: MockMode; sync: boolean } } = {},
+): Promise<MadeMock | null> {
   const environment = activeEnvironment() ?? undefined;
   const made = await attempt(t('Chưa dựng được mock'), () =>
-    call('mock.make', { from, ...(environment ? { environment } : {}) }),
+    call('mock.make', {
+      from,
+      ...(environment ? { environment } : {}),
+      ...(code ? { code: code.mode, sync: code.sync } : {}),
+    }),
   );
   if (!made) return null;
   await reloadTree();
+  for (const warning of made.warnings) toast(warning, { kind: 'warn', timeout: 8_000 });
   if (!open) return made;
-  showSection(made.mock, 'addresses');
+  showSection(made.mock, from.type === 'blank' ? 'code' : 'addresses');
   openItem(made.mock);
   await startMock(made.mock);
   return made;

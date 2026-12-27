@@ -8,7 +8,7 @@ import { MockEditor } from './editor/MockEditor';
 import { english } from './english';
 import { MocksView, RunningNote, useMockMatches } from './MocksView';
 import { makeFromDay, makeMock } from './make';
-import { collectionEntries } from './menu';
+import { collectionEntries, datasetEntries } from './menu';
 import { newMock } from './NewMock';
 import { MockResponse, useFromMock } from './ResponsePart';
 import { RunMocks } from './RunOptions';
@@ -59,6 +59,7 @@ export const mocks: Feature = {
     },
   ],
   itemMenus: [{ id: 'mock', order: 50, entries: collectionEntries }],
+  datasetMenus: [{ id: 'mock', order: 50, entries: datasetEntries }],
   sendMenus: [
     {
       id: 'mock',

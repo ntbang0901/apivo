@@ -10,6 +10,7 @@ mod drafts;
 mod env_files;
 mod grpc;
 mod history;
+mod mock_state;
 mod mocks;
 mod monitor_points;
 mod monitors;
@@ -31,7 +32,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use rusqlite::{Connection, ErrorCode, TransactionBehavior};
+use rusqlite::{Connection, ErrorCode, OpenFlags, TransactionBehavior};
 
 pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
 pub use cookie_grants::CookieGrant;
@@ -41,6 +42,7 @@ pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
     SentAddress, fold,
 };
+pub use mock_state::MockStateRow;
 pub use mocks::{KEPT_CALLS, MockCallFilter, MockCallRow, MockRunRecord, NewMockRun};
 pub use monitor_points::{NewPoint, PointFilter, PointRow};
 pub use monitors::MonitorRow;
@@ -63,7 +65,7 @@ pub const DATABASE: &str = "s1post.db";
 const BUSY: Duration = Duration::from_secs(5);
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 14] = [
+const MIGRATIONS: [&str; 15] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -78,6 +80,7 @@ const MIGRATIONS: [&str; 14] = [
     include_str!("schema/12.sql"),
     include_str!("schema/13.sql"),
     include_str!("schema/14.sql"),
+    include_str!("schema/15.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -128,6 +131,14 @@ impl Db {
         Self::prepare(Connection::open(path)?, key)
     }
 
+    /// Chỉ đọc, không nâng phiên bản dữ liệu của app đang cài.
+    pub fn open_read_only(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
+        let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let connection = Connection::open_with_flags(path, flags)?;
+        connection.busy_timeout(Duration::from_secs(5))?;
+        Ok(Self::around(connection, key))
+    }
+
     /// Mất khi đóng app, dùng cho test.
     pub fn in_memory() -> Result<Self, DbError> {
         Self::prepare(Connection::open_in_memory()?, Arc::new(Key::random()?))
@@ -160,11 +171,15 @@ impl Db {
             change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
             change.commit()?;
         }
-        Ok(Self {
+        Ok(Self::around(connection, key_source))
+    }
+
+    fn around(connection: Connection, key_source: Arc<dyn KeySource>) -> Self {
+        Self {
             connection: Mutex::new(connection),
             key_source,
             key: OnceLock::new(),
-        })
+        }
     }
 
     /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.

@@ -13,7 +13,7 @@ import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { toast, toastError } from '@/ui/toast';
 import { ignore, showSpot } from './actions';
-import { kindOfSecret, placeOfSecret } from './describe';
+import { isMockCode, kindOfSecret, placeOfSecret } from './describe';
 import styles from './Notices.module.css';
 import { isInPreset, openPresetWith } from './presets';
 
@@ -86,8 +86,8 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
   if (!result || !findings.length) return null;
   const shown = isWhole ? findings : findings.slice(0, SHOWN);
   const hidden = findings.length - shown.length;
-  // File không phải phần tử thì app không sửa hộ được.
-  const movable = findings.filter(({ pointer }) => pointer !== '');
+  // File không phải phần tử và code của mock thì app không sửa hộ được.
+  const movable = findings.filter((one) => one.pointer !== '' && !isMockCode(one));
   const keep = () =>
     attempt(t('Chưa cất được'), async () => {
       announce([{ moved: await move(movable, { kind: 'variable' }) }]);

@@ -13,7 +13,7 @@ use super::{
     COLLECTIONS, Change, DATASETS, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, MOCKS, Manifest,
     Removed, StoreError, Workspace, comments,
     disk::{self, Loaded},
-    link,
+    link, mock_files,
     monitor::read_monitors,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE},
 };
@@ -26,6 +26,7 @@ use crate::{
 const LAST: i64 = i64::MAX;
 
 /// Lúc sửa và độ dài của file, để lần đọc sau bỏ qua những file không đổi.
+/// Với mock, số thứ hai là băm của độ dài và lúc sửa mọi file trong thư mục.
 pub(super) type Stamp = Option<(SystemTime, u64)>;
 
 impl Workspace {
@@ -352,6 +353,13 @@ impl Scan<'_> {
     fn mocks(&mut self) -> Result<Vec<String>, StoreError> {
         let mut found = vec![];
         for dir in list(&self.root.join(MOCKS))?.dirs {
+            // `mocks/_lib` giữ code dùng chung cho nhiều mock, không phải một mock.
+            if dir
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with('_'))
+            {
+                continue;
+            }
             found.push(self.file(Kind::Mock, &dir.join(MOCK_FILE), None)?);
         }
         Ok(sorted(&self.entries, found))
@@ -375,7 +383,7 @@ impl Scan<'_> {
         path: &Path,
         parent: Option<&str>,
     ) -> Result<String, StoreError> {
-        let stamp = stamp(path);
+        let stamp = stamp(place, path);
         // File đang mang ID suy từ đường dẫn có thể là vì trùng ID với file khác, nên đọc lại để nó
         // lấy lại ID của mình khi hết trùng.
         let known = self.old.get(path).filter(|old| {
@@ -494,7 +502,7 @@ fn example_ids(doc: &Doc) -> impl Iterator<Item = &str> {
 
 /// Đọc riêng một file, chưa đặt vào cây nên `id` trống khi file không ghi ID.
 pub(super) fn read_file(kind: Kind, path: &Path) -> Result<Entry, StoreError> {
-    read(kind, path, stamp(path))
+    read(kind, path, stamp(kind, path))
 }
 
 /// File nằm ở chỗ của `place` có thể đang giữ phần tử loại `kind`.
@@ -514,7 +522,7 @@ fn read(place: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
         path.file_stem()
     };
     let shown = shown.unwrap_or_default().to_string_lossy().into_owned();
-    let (loaded, problem) = if bytes.is_empty() {
+    let (mut loaded, problem) = if bytes.is_empty() {
         (empty(place, shown), None)
     } else {
         match disk::decode(place, &bytes) {
@@ -525,8 +533,19 @@ fn read(place: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
             }
         }
     };
+    let file = match place {
+        Kind::Mock => {
+            if let Doc::Mock(mock) = &mut loaded.doc
+                && let Some(home) = path.parent()
+                && problem.is_none()
+            {
+                mock_files::fill(mock, home);
+            }
+            disk::revision(&mock_files::combined(path, bytes))
+        }
+        _ => disk::revision(&bytes),
+    };
     let doc = Arc::new(loaded.doc);
-    let file = disk::revision(&bytes);
     Ok(Entry {
         id: loaded.id.unwrap_or_default(),
         parent: None,
@@ -586,7 +605,10 @@ fn empty(kind: Kind, name: String) -> Loaded {
     }
 }
 
-fn stamp(path: &Path) -> Stamp {
+fn stamp(place: Kind, path: &Path) -> Stamp {
+    if place == Kind::Mock {
+        return mock_files::stamp(path);
+    }
     let meta = fs::metadata(path).ok()?;
     Some((meta.modified().ok()?, meta.len()))
 }

@@ -1,5 +1,7 @@
 //! Khu nháp: chỗ thử ngay khi chưa có workspace, rồi mang cả sang một workspace thật.
 
+mod mocks;
+
 use std::{fs, path::PathBuf, time::Duration};
 
 use s1post_service::AppEvent;

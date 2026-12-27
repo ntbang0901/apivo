@@ -32,6 +32,10 @@ pub enum AppEvent {
         moved: bool,
     },
     TrashChanged,
+    /// `pm.state` của một mock code vừa đổi.
+    MockStateChanged {
+        id: String,
+    },
     /// Monitor của workspace được thêm, sửa, xóa, bật, tắt, hoặc tiến trình khác vừa chạy chúng.
     MonitorsChanged,
     /// Một monitor vừa xong một lượt.

@@ -1,10 +1,15 @@
 //! Quét cả workspace trên máy này.
 
-use std::{fs, path::Path, sync::atomic::Ordering};
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Path, PathBuf},
+    sync::atomic::Ordering,
+};
 
 use s1post_local::{ScanPlaceRow, ScanSeen, WorkspaceRow};
 use s1post_scan::{Confidence, Context, Ignores, Scanner, walk};
-use s1post_store::{Doc, MANIFEST, StoreError, Workspace};
+use s1post_store::{Doc, MANIFEST, StoreError, Workspace, mock_files_at_run};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -60,6 +65,11 @@ impl Item {
         }
     }
 
+    /// File không phải phần tử nào, nên được gọi bằng đường dẫn.
+    fn is_plain(&self) -> bool {
+        self.id == self.path
+    }
+
     /// Cách gọi một chỗ trong danh sách bỏ qua. Chỗ không thuộc ô nào thì gọi theo file.
     pub fn place(&self, spot: &Spot) -> String {
         let is_in_doc = !spot.pointer.is_empty();
@@ -111,7 +121,32 @@ pub(super) fn items(files: &mut Workspace) -> Result<Vec<Item>, StoreError> {
             content: Content::Text(text),
         });
     }
+    found.extend(loose_code(files)?);
     Ok(found)
+}
+
+/// Code mà mock nạp được nhưng không phải ô nào của nó: `mocks/_lib` và file `.js` nằm khác chỗ.
+fn loose_code(files: &Workspace) -> Result<Vec<Item>, StoreError> {
+    let root = files.root();
+    let mut paths = BTreeSet::new();
+    for id in files.mocks() {
+        let yaml = &files.get(id)?.path;
+        let nearby = mock_files_at_run(yaml.parent().unwrap_or(yaml)).into_iter();
+        let nearby = nearby.map(|(path, ..)| path);
+        paths.extend(nearby.filter(|path| path.extension().is_some_and(|end| end == "js")));
+    }
+    let read = |path: PathBuf| {
+        let text = fs::read_to_string(&path).ok()?;
+        let inside = path.strip_prefix(root).ok()?.iter();
+        let inside: Vec<_> = inside.map(|part| part.to_string_lossy()).collect();
+        let path = inside.join("/");
+        Some(Item {
+            id: path.clone(),
+            path,
+            content: Content::Text(text),
+        })
+    };
+    Ok(paths.into_iter().filter_map(read).collect())
 }
 
 /// Tên workspace và mọi chuỗi trong các phần tử của nó, để thử mẫu.
@@ -266,7 +301,7 @@ async fn run_until(
             Ignores::default()
         });
         let (salt, workspace) = (salt.clone(), id.clone());
-        let elements = found.iter().filter(|item| item.id != MANIFEST).count();
+        let elements = found.iter().filter(|item| !item.is_plain()).count();
         let work = move || {
             scan_items(&scanner, &ignores, &salt, &workspace, &found).map(|seen| (elements, seen))
         };

@@ -7,8 +7,10 @@ use std::{
 };
 
 use s1post_local::NewMockRun;
-use s1post_mock::{Live, MockCounts, Options, Plan, PortChoice, RawCall, running};
-use s1post_store::{MockAddress, MockFaults};
+use s1post_mock::{
+    CodeProblem, Live, MockCounts, Options, Plan, PortChoice, RawCall, State, running,
+};
+use s1post_store::{MockAddress, MockAnswers, MockFaults};
 use serde::Deserialize;
 use tokio::task::JoinHandle;
 use ts_rs::TS;
@@ -16,11 +18,16 @@ use ts_rs::TS;
 use super::{
     MockId, MockRunning, PortBusy, plan, point,
     record::{self, Hidden},
+    source,
+    state::{self, Keeper},
+    sync,
 };
 use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx, domain::workspace::real, event::Events};
 
 /// Gom những thay đổi tới liền nhau trong chừng này.
 const SETTLE: Duration = Duration::from_millis(50);
+/// Code của mock phải chạy được trong chừng này nhịp `SETTLE`, bằng mức canh code chạy lâu.
+const PROBLEM_CHECKS: u32 = 220;
 
 struct Running {
     live: Live,
@@ -32,6 +39,9 @@ struct Running {
     written: Mutex<Option<JoinHandle<()>>>,
     /// Môi trường đang có giá trị riêng trỏ vào cổng của lần chạy này.
     pointed: Mutex<Option<MockAddress>>,
+    /// Ghi `pm.state` của mock code khi nó đổi.
+    keeper: Keeper,
+    keeping: Mutex<Option<JoinHandle<()>>>,
     app: WeakApp,
     workspace: String,
     /// Mất theo mock: chương trình khác thôi thấy nó.
@@ -42,6 +52,15 @@ impl Drop for Running {
     fn drop(&mut self) {
         if let Some(follow) = lock(&self.follow).take() {
             follow.abort();
+        }
+        if let Some(keeping) = lock(&self.keeping).take() {
+            keeping.abort();
+        }
+        if let Some(state) = self.live.state()
+            && let Some(app) = self.app.upgrade()
+        {
+            // Không ghi được thì lần chạy sau bắt đầu từ bản ghi gần nhất.
+            let _ = self.keeper.close(app.db(), &state);
         }
         // Mock tắt bằng đường nào (dừng, xóa, đóng workspace) thì cổng dự phòng cũng hết dùng được.
         if let Some(address) = lock(&self.pointed).take()
@@ -73,6 +92,15 @@ impl Mocks {
     /// Cổng mock đang chạy trong app.
     pub fn port(&self, workspace: &str, mock: &str) -> Option<u16> {
         self.get(workspace, mock).map(|running| running.live.port())
+    }
+
+    pub(super) fn mask(&self, workspace: &str, mock: &str) -> Option<Arc<Hidden>> {
+        Some(self.get(workspace, mock)?.mask.clone())
+    }
+
+    /// State của mock code đang chạy trong app.
+    pub fn state(&self, workspace: &str, mock: &str) -> Option<Arc<State>> {
+        self.get(workspace, mock)?.live.state()
     }
 
     /// Lời gọi chưa che của một lần chạy còn sống.
@@ -120,6 +148,7 @@ fn view(mock: &str, running: &Running) -> MockRunning {
             holder: busy.holder.clone(),
         }),
         counts: lock(&running.counts).clone(),
+        problem: running.live.code_problem(),
     }
 }
 
@@ -150,6 +179,7 @@ pub(super) async fn all(ctx: &Ctx) -> Result<Vec<MockRunning>, ApiError> {
                 faults: None,
                 busy: None,
                 counts: MockCounts::default(),
+                problem: None,
             });
         }
     }
@@ -176,6 +206,8 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
     let events = ctx.app.events();
     let lan = params.lan.unwrap_or(false);
     let token = running::new_token();
+    // Nguồn đã đổi từ lần trước thì chạy bản mới luôn.
+    sync::sync(&ctx, &params.mock, None).await;
     let stop = stopper(ctx.app.downgrade(), space.id.clone(), params.mock.clone());
     let Opened {
         live,
@@ -193,6 +225,17 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
         Box::new(stop),
     )
     .await?;
+    let keeper = Keeper {
+        workspace: space.id.clone(),
+        mock: params.mock.clone(),
+        run,
+        mask: mask.clone(),
+    };
+    let mut seen = 0;
+    if let Some(state) = live.state() {
+        state.load(state::kept(ctx.db(), &space.id, &params.mock)?);
+        seen = state.version();
+    }
     let listed = running::list_in(
         ctx.app.data_dir(),
         &running::Running {
@@ -202,6 +245,8 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
             port: live.port(),
             token,
             pid: std::process::id(),
+            command: false,
+            started: None,
         },
     )
     .ok();
@@ -214,6 +259,8 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
         follow: Mutex::default(),
         written: Mutex::new(Some(written)),
         pointed: Mutex::default(),
+        keeper,
+        keeping: Mutex::default(),
         app: ctx.app.downgrade(),
         workspace: space.id.clone(),
         _listed: listed,
@@ -227,6 +274,13 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
         events,
     );
     *lock(&running.follow) = Some(tokio::spawn(follow));
+    if let Some(state) = running.live.state() {
+        let keeping = running
+            .keeper
+            .clone()
+            .follow(ctx.app.downgrade(), state, seen);
+        *lock(&running.keeping) = Some(tokio::spawn(keeping));
+    }
     point::follow_port(&ctx, &params.mock, Some(running.live.port())).await?;
     ctx.emit(AppEvent::MocksChanged);
     Ok(view(&params.mock, &running))
@@ -279,6 +333,7 @@ pub(crate) async fn open(
         run: u64::try_from(run).unwrap_or_default(),
         lan,
         token,
+        datasets: source::datasets(ctx),
     };
     let live = match Live::start(plan, choice, options, Arc::new(recorder), mask.clone()).await {
         Ok(live) => live,
@@ -335,10 +390,15 @@ async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Event
             app: app.clone(),
             monitor: None,
         };
+        if sync::follows_workspace(&ctx, &mock).await {
+            sync::sync(&ctx, &mock, None).await;
+        }
         match plan::build(&ctx, &mock).await {
             Ok((plan, redactor)) => {
+                let before = running.live.code_problem();
                 running.live.swap(plan);
                 running.mask.replace(redactor);
+                tell_problem(app.downgrade(), workspace.clone(), running.clone(), before);
             }
             Err(_) if is_gone(&ctx, &mock).await => {
                 app.mocks().remove(&workspace, &mock);
@@ -349,6 +409,26 @@ async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Event
             Err(_) => {}
         }
     }
+}
+
+/// Code mới dựng ở việc nền, nên đợi một lúc rồi báo khi chỗ hỏng đã khác trước.
+fn tell_problem(
+    app: WeakApp,
+    workspace: String,
+    running: Arc<Running>,
+    before: Option<CodeProblem>,
+) {
+    tokio::spawn(async move {
+        for _ in 0..PROBLEM_CHECKS {
+            tokio::time::sleep(SETTLE).await;
+            if running.live.code_problem() != before {
+                if let Some(app) = app.upgrade() {
+                    app.emit(Some(workspace), AppEvent::MocksChanged);
+                }
+                return;
+            }
+        }
+    });
 }
 
 /// Đợi tới khi có thứ mà câu trả lời của mock phụ thuộc vào vừa đổi. `None` khi app đã đóng.
@@ -377,10 +457,13 @@ async fn is_gone(ctx: &Ctx, mock: &str) -> bool {
     let id = mock.to_owned();
     let gone = ctx.files(move |files| {
         Ok(match Plan::doc(files, &id) {
-            Ok(doc) => doc
-                .collection
-                .as_deref()
-                .is_none_or(|collection| files.get(collection).is_err()),
+            Ok(doc) => {
+                doc.answers == MockAnswers::Examples
+                    && doc
+                        .collection
+                        .as_deref()
+                        .is_none_or(|collection| files.get(collection).is_err())
+            }
             Err(s1post_mock::MockError::NotFound) => true,
             Err(_) => false,
         })
@@ -416,6 +499,17 @@ pub(super) async fn stop(ctx: Ctx, params: MockId) -> Result<(), ApiError> {
         }
     }
     ctx.emit(AppEvent::MocksChanged);
+    Ok(())
+}
+
+/// Dừng những mock này nếu app đang chạy chúng, khi chúng sắp rời workspace.
+pub(crate) async fn stop_here(ctx: &Ctx, mocks: &[String]) -> Result<(), ApiError> {
+    let space = ctx.space()?.id.clone();
+    for mock in mocks {
+        if ctx.app.mocks().port(&space, mock).is_some() {
+            stop(ctx.clone(), MockId { mock: mock.clone() }).await?;
+        }
+    }
     Ok(())
 }
 

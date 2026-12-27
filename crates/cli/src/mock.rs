@@ -1,22 +1,45 @@
-//! Lệnh `s1post mock run`, và mock dùng cho `s1post run --use-mock`.
+//! Lệnh `s1post mock`, và mock dùng cho `s1post run --use-mock`.
 
-use std::path::{Path, PathBuf};
+mod generate;
+mod logs;
+pub mod loose;
+mod manage;
+mod stop;
+
+use std::{
+    collections::HashMap,
+    io::{self, Write},
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+pub use generate::generate;
+pub use logs::log;
+pub use manage::{get, list};
+pub use stop::{delete, stop};
 
 use anyhow::{Context, Result, bail};
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_mock::{CallRecord, Live, Mask, Options, Plan, PortChoice, Watcher};
 use s1post_model::{Encoding, UrlDef};
-use s1post_runner::{Detour, Redactor};
+use s1post_runner::{Datasets, Detour, Redactor};
 use s1post_store::{GLOBALS, RunMock, Workspace, collection_to_model};
 
 use crate::{
     args::{MockRunArgs, NetworkArgs, RunArgs, VariableArgs},
+    dataset::{self, Shelf},
     load::{self, Loader},
     manage::space::root_from,
     network,
     serving::{self, Serving, Source},
     workspace,
 };
+
+/// Đóng ống, ví dụ nối với `head`, thì vẫn chạy tiếp.
+pub fn say(line: &str) {
+    let mut out = io::stdout().lock();
+    let _ = writeln!(out, "{line}").and_then(|()| out.flush());
+}
 
 /// Lần chạy collection không giữ nhật ký của mock.
 struct Silent;
@@ -83,6 +106,11 @@ impl ForRun {
             environment: vec![],
             ..args.variables.clone()
         };
+        let datasets = datasets(
+            &args.variables,
+            Path::new(root),
+            args.network.allow_outside_files,
+        )?;
         for one in mocks {
             let (scopes, _) = scopes(&space, &one.mock, &variables, loader).await?;
             let plan = Plan::read(&space, &one.mock, &scopes)?;
@@ -94,6 +122,7 @@ impl ForRun {
                 run: 0,
                 lan: false,
                 token: s1post_mock::running::new_token(),
+                datasets: Some(datasets.clone()),
             };
             let silent = std::sync::Arc::new(Silent);
             let live = Live::start(plan, PortChoice::Any, options, silent.clone(), silent)
@@ -118,9 +147,43 @@ impl ForRun {
     }
 }
 
+/// `pm.datasets` của mock: các file đưa bằng `--dataset`, không có thì dataset của workspace `root`.
+fn datasets(
+    variables: &VariableArgs,
+    root: &Path,
+    allow_outside_files: bool,
+) -> Result<Arc<dyn Datasets>> {
+    let scripted = dataset::for_scripts(dataset::ForScripts {
+        files: &variables.dataset,
+        near: Some(root),
+        near_first: true,
+        allow_outside_files,
+        named: HashMap::new(),
+        shelf: &Shelf::new(),
+    })?;
+    Ok(scripted.datasets)
+}
+
 /// Bắt đầu nghe và trả lời cho tới khi bị dừng.
 pub async fn run(args: MockRunArgs) -> Result<u8> {
-    let (root, mock) = locate(&args.mock)?;
+    // Chỉ tới một file code của mock thì chạy cả mock đó.
+    let mut typed = Path::new(&args.mock);
+    if typed.extension().is_some_and(|end| end == "js")
+        && let Some(folder) = typed.parent().filter(|dir| dir.join("mock.yaml").is_file())
+    {
+        typed = folder;
+    }
+    let loose = loose::detect(typed);
+    let (root, mock, loose) = match loose {
+        Some(mut loose) => {
+            let mock = loose.load()?;
+            (loose.root().to_owned(), mock, Some(loose))
+        }
+        None => {
+            let (root, mock) = locate(&typed.to_string_lossy())?;
+            (root, mock, None)
+        }
+    };
     let port = match args.port.as_deref() {
         None => None,
         Some("auto") => Some(PortChoice::Any),
@@ -131,7 +194,9 @@ pub async fn run(args: MockRunArgs) -> Result<u8> {
     };
     let network = NetworkArgs::default();
     let loader = Loader::new(network::client(&network)?, true);
-    let source = Source::read(root, mock, &args.variables, &loader, args.scenario.clone()).await?;
+    let scenario = args.scenario.clone();
+    let datasets = datasets(&args.variables, &root, args.allow_outside_files)?;
+    let source = Source::read(root, mock, &args.variables, &loader, scenario, loose).await?;
     serving::serve(Serving {
         source,
         port,
@@ -139,6 +204,7 @@ pub async fn run(args: MockRunArgs) -> Result<u8> {
         output: args.output,
         verbose: args.verbose,
         history: !args.no_history,
+        datasets,
     })
     .await
 }

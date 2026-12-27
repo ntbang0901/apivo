@@ -294,7 +294,7 @@ impl View<'_> {
     fn failures(&self, report: &ItemReport) -> Vec<Value> {
         let script = |phase| match phase {
             Phase::PreRequest => "prerequest-script",
-            Phase::Test => "test-script",
+            Phase::Test | Phase::Mock => "test-script",
         };
         let describe = |problem| match problem {
             Broken::Test(test, error) => {

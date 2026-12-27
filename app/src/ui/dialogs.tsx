@@ -86,6 +86,8 @@ interface AskOptions {
   submitLabel?: string;
   /** Trả về lời nhắc khi giá trị chưa dùng được. */
   check?: (value: string) => string | null;
+  /** Lời nói thêm về giá trị đang gõ. */
+  hint?: (value: string) => string;
 }
 
 /** Hỏi một dòng chữ. `null` khi người dùng hủy. */
@@ -101,6 +103,7 @@ function AskDialog({
   placeholder,
   submitLabel,
   check,
+  hint,
   close,
 }: AskOptions & { close: (value?: string) => void }) {
   const [value, setValue] = useState(initial);
@@ -119,6 +122,7 @@ function AskDialog({
         onChange={setValue}
         placeholder={placeholder}
         error={problem}
+        hint={hint?.(value)}
         autoFocus
         selectOnFocus
       />

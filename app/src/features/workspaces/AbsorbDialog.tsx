@@ -19,14 +19,17 @@ type Part = 'collections' | 'environments' | 'datasets' | 'history' | 'drafts';
 interface Choice {
   id: Part;
   count: (contents: ScratchContents) => number;
-  label: (count: number) => string;
+  label: (count: number, contents: ScratchContents) => string;
 }
 
 const PARTS: Choice[] = [
   {
     id: 'collections',
-    count: ({ collections }) => collections,
-    label: (count) => t('Collections ({count})', { count }),
+    count: ({ collections, mocks }) => collections + mocks,
+    label: (_, { collections: count, mocks }) =>
+      mocks
+        ? t('Collections ({count}) và mock ({mocks})', { count, mocks })
+        : t('Collections ({count})', { count }),
   },
   {
     id: 'environments',
@@ -113,7 +116,7 @@ export function AbsorbDialog({ close }: { close: () => void }) {
           {PARTS.map(({ id, count, label }) => (
             <Checkbox
               key={id}
-              label={label(count(contents))}
+              label={label(count(contents), contents)}
               checked={count(contents) > 0 && moves(id)}
               disabled={count(contents) === 0}
               onChange={(on) =>

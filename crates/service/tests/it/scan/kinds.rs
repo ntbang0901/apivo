@@ -147,6 +147,69 @@ async fn views_mocks_and_data_files_are_checked_before_a_commit() {
     assert_eq!(found["names"][&view], "Khách");
 }
 
+/// Mock bằng code có khóa ở kịch bản, ở `lib/` và ở `mocks/_lib/`.
+async fn code_mock(bench: &Bench) -> String {
+    let code = format!("const a = '{}';", key());
+    let doc = json!({ "kind": "mock", "name": "Giỏ", "port": 4502, "answers": "code",
+        "scenarios": [{ "name": "default", "default": true, "code": code }],
+        "helpers": [{ "name": "kho", "code": code }] });
+    let id = bench.add(None, doc).await;
+    let shared = bench.root().join("mocks/_lib");
+    std::fs::create_dir_all(&shared).unwrap();
+    std::fs::write(shared.join("chung.js"), code).unwrap();
+    id
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_in_the_code_of_a_mock_is_found_by_every_way_of_scanning() {
+    let kit = crate::git::Kit::new().await;
+    kit.committed().await;
+    let bench = &kit.bench;
+    let mock = code_mock(bench).await;
+    let found = check(bench, json!([{ "id": mock }])).await;
+    assert_eq!(pointers(&found), ["/scenarios/0/code", "/helpers/0/code"]);
+    assert_eq!(run_scan(bench).await["places"], 3);
+
+    // Chọn file nào thì chỉ nhắc chỗ trong file đó, và gọi nó theo ô để bấm tới được.
+    for (path, item, pointer) in [
+        ("mocks/gio/default.js", mock.as_str(), "/scenarios/0/code"),
+        ("mocks/gio/lib/kho.js", mock.as_str(), "/helpers/0/code"),
+        ("mocks/_lib/chung.js", "mocks/_lib/chung.js", ""),
+    ] {
+        let found = bench.call("scan.commit", json!({ "keys": [path] })).await;
+        let findings = found["findings"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{path}: {found}");
+        assert_eq!(findings[0]["item"], item);
+        assert_eq!(findings[0]["pointer"], pointer);
+        assert!(!found.to_string().contains(&key()));
+    }
+    let found = bench.call("scan.commit", json!({ "keys": [mock] })).await;
+    assert_eq!(found["findings"], json!([]));
+    let found = bench
+        .call("scan.commit", json!({ "keys": ["mocks/gio/default.js"] }))
+        .await;
+    assert_eq!(found["names"][&mock], "Giỏ");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_once_committed_in_the_code_of_a_mock_is_found_in_the_history() {
+    let kit = crate::git::Kit::new().await;
+    kit.committed().await;
+    let folder = kit.bench.root().join("mocks");
+    code_mock(&kit.bench).await;
+    // Mã nguồn khác nằm chung repo thì không phải của app.
+    std::fs::write(kit.bench.root().join("khac.js"), key().replace("q7", "z8")).unwrap();
+    kit.git(&["add", "-A"]);
+    kit.git(&["commit", "-m", "Thêm khóa"]);
+    std::fs::remove_dir_all(&folder).unwrap();
+    kit.git(&["add", "-A"]);
+    kit.git(&["commit", "-m", "Bỏ khóa"]);
+
+    let done = kit.bench.call("scan.history", json!({ "job": "h" })).await;
+    assert_eq!(done["found"], 1, "{done}");
+    assert_eq!(values(&kit.bench).await[0]["committed"], true);
+}
+
 async fn dataset_text(bench: &Bench, id: &str) -> Value {
     bench.call("dataset.text", json!({ "id": id })).await
 }

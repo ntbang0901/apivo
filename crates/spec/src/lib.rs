@@ -9,6 +9,7 @@ mod format;
 mod fuzz;
 mod model;
 mod openapi;
+mod operations;
 mod raml;
 mod read;
 mod refs;
@@ -20,6 +21,8 @@ mod wsdl;
 mod xsd;
 
 use s1post_exchange::Format;
+
+pub use operations::{ApiOperation, ApiReply, Described, operations};
 
 use format::{OpenApi, Raml, Swagger};
 
