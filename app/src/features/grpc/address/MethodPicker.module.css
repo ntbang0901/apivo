@@ -158,3 +158,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.retry {
+  align-self: flex-start;
+  margin: 0 12px 4px;
+}

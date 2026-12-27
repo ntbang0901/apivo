@@ -3,6 +3,7 @@ import type { GrpcAddress } from '@/engine/api';
 import { sentence, t } from '@/i18n';
 import { editDoc } from '@/state/docs';
 import { IconButton } from '@/ui/Button';
+import { withScheme } from '../address';
 import styles from './AddressBar.module.css';
 
 /** App hiểu địa chỉ là TLS hay không, và vì sao. Bấm để ghi hẳn scheme vào địa chỉ. */
@@ -18,10 +19,7 @@ export function LockButton({ id, address }: { id: string; address: GrpcAddress |
       : t('{reason}. Bấm để gọi qua TLS.', { reason: why });
   const toggle = () => {
     if (variable) return;
-    const scheme = reading.tls ? 'grpc://' : 'grpcs://';
-    editDoc<'grpc'>(id, ({ url }) => ({
-      url: scheme + url.trim().replace(/^[a-z][\w+.-]*:\/\//i, ''),
-    }));
+    editDoc<'grpc'>(id, ({ url }) => ({ url: withScheme(url, !reading.tls) }));
   };
   return (
     <IconButton

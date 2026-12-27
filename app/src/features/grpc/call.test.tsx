@@ -163,6 +163,38 @@ describe('thanh địa chỉ gRPC', () => {
     expect(engine.paramsOf('grpc.sample')).toEqual([]);
   });
 
+  it('hỏi danh sách method hỏng vì TLS thì có nút thử lại ngay dưới câu lỗi', async () => {
+    view = definitionView({
+      services: [],
+      error: 'server đóng kết nối ngay, có thể nó cần TLS',
+      hint: { kind: 'useTls' },
+    });
+    const id = show();
+    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.click(await screen.findByRole('button', { name: 'Thử lại với TLS' }));
+    expect(now(id).url).toBe('grpcs://localhost:50051');
+    await waitFor(() =>
+      expect(engine.paramsOf('grpc.definition').at(-1)).toMatchObject({
+        ask: true,
+        request: { doc: { url: 'grpcs://localhost:50051' } },
+      }),
+    );
+  });
+
+  it('scheme lấy từ biến thì không mời đổi TLS, vì sửa ở đây là hỏng địa chỉ', async () => {
+    view = definitionView({
+      services: [],
+      error: 'server này không dùng TLS',
+      hint: { kind: 'usePlain' },
+      address: { reading: null, variable: 'shop', missing: [], error: null },
+    });
+    const id = show({ url: '{{shop}}', method: 'shop.v1.Orders/Create' });
+    await waitFor(() => expect(useDefinitions.getState()[id]?.view).toBeDefined());
+    await userEvent.click(button(/^Method gRPC/));
+    await screen.findByText('Server này không dùng TLS', { selector: 'p' });
+    expect(screen.queryByRole('button', { name: 'Thử lại không TLS' })).toBeNull();
+  });
+
   it('nút khóa nói vì sao đoán vậy, bấm thì ghi scheme vào địa chỉ', async () => {
     const id = show();
     const lock = await screen.findByRole('button', {

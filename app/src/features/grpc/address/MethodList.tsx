@@ -11,6 +11,7 @@ import { showSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
 import { Spinner } from '@/ui/Spinner';
 import { SearchField } from '@/ui/TextField';
+import { withScheme } from '../address';
 import { readDefinition } from '../definitions';
 import { kindName } from '../kinds';
 import { fillSample } from '../message/sample';
@@ -88,6 +89,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
       {(view?.error ?? failed) && (
         <p className={clsx(styles.note, styles.error)}>{sentence(view?.error ?? failed ?? '')}</p>
       )}
+      <RetryOtherWay id={id} view={view} />
       {!!view?.problems.length && (
         <p className={clsx(styles.note, styles.error)}>
           {t('Định nghĩa có {count} chỗ hỏng, xem ở mục Định nghĩa.', {
@@ -179,6 +181,26 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
         </Button>
       </footer>
     </div>
+  );
+}
+
+/** Hỏi server hỏng vì chọn nhầm TLS thì đổi scheme và hỏi lại ngay. */
+function RetryOtherWay({ id, view }: { id: string; view: GrpcDefinitionView | null }) {
+  const kind = view?.hint?.kind;
+  if (view?.address.variable || (kind !== 'useTls' && kind !== 'usePlain')) return null;
+  const tls = kind === 'useTls';
+  return (
+    <Button
+      size="sm"
+      variant="primary"
+      className={styles.retry}
+      onClick={() => {
+        editDoc<'grpc'>(id, ({ url }) => ({ url: withScheme(url, tls) }));
+        void readDefinition(id, { ask: true });
+      }}
+    >
+      {tls ? t('Thử lại với TLS') : t('Thử lại không TLS')}
+    </Button>
   );
 }
 

@@ -7,7 +7,9 @@ import { showSection } from '@/state/sections';
 import { openSettings } from '@/state/settingsPage';
 import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
+import { withScheme } from '../address';
 import { startCall } from '../calls';
+import { useDefinitions } from '../definitions';
 import styles from './Answer.module.css';
 
 const ICONS = {
@@ -23,8 +25,12 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
   const { error, state } = report;
   // Lời mời đăng nhập của HTTP không chạy được cho gRPC, nên mở mục Xác thực thay vào.
   const offers = contributions('sendFixes').filter((fix) => fix.id !== 'token');
+  const variable = useDefinitions((all) => all[id]?.view?.address.variable);
+  const hint = report.grpc?.hint;
+  // Scheme lấy từ biến thì viết thêm một cái nữa vào đây là hỏng địa chỉ.
+  const offered = hint && (hint.kind === 'serverName' || !variable) ? hint : null;
   const steps = [
-    ...(report.grpc?.hint ? [hintStep(id, report.grpc.hint)] : []),
+    ...(offered ? [hintStep(id, offered)] : []),
     ...offers.flatMap((fix) => fix.steps(id, report)),
     ...(error ? networkSteps(id, error) : []),
   ];
@@ -88,8 +94,6 @@ function networkSteps(id: string, { kind }: Failure): Step[] {
 }
 
 function hintStep(id: string, hint: GrpcHint): Step {
-  const scheme = (next: string) => (url: string) =>
-    next + url.trim().replace(/^[a-z][\w+.-]*:\/\//i, '');
   if (hint.kind === 'serverName') {
     return {
       label: t('Kiểm theo tên {name}', { name: hint.name }),
@@ -99,6 +103,6 @@ function hintStep(id: string, hint: GrpcHint): Step {
   const isTls = hint.kind === 'useTls';
   return {
     label: isTls ? t('Thử lại với TLS') : t('Thử lại không TLS'),
-    run: retryWith(id, ({ url }) => ({ url: scheme(isTls ? 'grpcs://' : 'grpc://')(url) })),
+    run: retryWith(id, ({ url }) => ({ url: withScheme(url, isTls) })),
   };
 }
