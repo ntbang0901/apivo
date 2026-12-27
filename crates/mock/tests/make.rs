@@ -9,8 +9,8 @@ use s1post_mock::{
 };
 use s1post_spec::{ApiOperation, operations};
 use s1post_store::{
-    BodyDoc, BodyKind, MockAnswers, MockDoc, MockFrom, MockHelper, MockMode, MockSourceKind,
-    RequestDoc,
+    AuthDoc, BodyDoc, BodyKind, MockAnswers, MockDoc, MockFrom, MockHelper, MockMode,
+    MockSourceKind, RequestDoc,
 };
 use serde_json::{Value, json};
 use support::{Shop, example, request, send, start};
@@ -330,6 +330,41 @@ async fn every_answer_of_both_modes_fits_its_schema() {
         live.live.stop().await;
     }
     checker.live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_is_accepted_under_the_name_the_source_gives_it() {
+    let spec = r#"{ "openapi": "3.0.3", "info": { "title": "Kho", "version": "1" },
+      "components": { "securitySchemes": {
+        "header": { "type": "apiKey", "name": "X-Khoa", "in": "header" },
+        "query": { "type": "apiKey", "name": "k", "in": "query" } } },
+      "security": [{ "header": [] }, { "query": [] }],
+      "paths": { "/a": { "get": { "responses": { "200": { "description": "" } } } } } }"#;
+    let ops = operations(spec.as_bytes(), &Alone).unwrap().operations;
+    let made = make("Kho", Origin::Operations(&ops), MockMode::Stateful);
+    let live = run(&made).await;
+    assert_eq!(call(&live, "GET /a", &[], "").await.0, 401);
+    assert_eq!(call(&live, "GET /a?khac=1", &[], "").await.0, 401);
+    assert_eq!(call(&live, "GET /a", &[("x-khoa", "1")], "").await.0, 200);
+    assert_eq!(call(&live, "GET /a?k=1", &[], "").await.0, 200);
+    live.live.stop().await;
+
+    let mut private = request("GET", "{{baseUrl}}/rieng", vec![]);
+    let params = serde_json::from_value(json!({ "key": "X-Khoa", "value": "{{khoa}}" })).unwrap();
+    private.auth = Some(AuthDoc {
+        kind: "apikey".into(),
+        params,
+    });
+    let shop = Shop::new(vec![private]);
+    let ops = collection_operations(&shop.workspace, &shop.collection);
+    let made = make("kho", Origin::Operations(&ops), MockMode::Stateful);
+    let live = run(&made).await;
+    assert_eq!(call(&live, "GET /rieng", &[], "").await.0, 401);
+    assert_eq!(
+        call(&live, "GET /rieng", &[("X-Khoa", "1")], "").await.0,
+        200
+    );
+    live.live.stop().await;
 }
 
 fn with_body(mut request: RequestDoc, text: &str) -> RequestDoc {

@@ -58,12 +58,14 @@ function router(routes) {
 const CREDENTIAL = /auth|token|api[-_]?key/i;
 
 // Có gửi kèm thông tin xác thực gì cũng được chấp nhận, thiếu hẳn thì trả 401.
-function secured(handle) {
+function secured(handle, keys = []) {
+  const known = new Set(keys.map((name) => name.toLowerCase()));
   return (req, params, res) => {
     const cookies = String(req.headers.cookie ?? '').split(';').map((one) => one.trim());
     const hasCookie = cookies.some((one) => one && !one.startsWith('pm_mock_session='));
     const names = [...Object.keys(req.headers), ...Object.keys(req.query)];
-    if (!hasCookie && !names.some((name) => CREDENTIAL.test(name))) {
+    const isKey = (name) => CREDENTIAL.test(name) || known.has(name.toLowerCase());
+    if (!hasCookie && !names.some(isKey)) {
       return failure(401, 'unauthorized', 'thiếu thông tin xác thực');
     }
     return handle(req, params, res);

@@ -141,6 +141,13 @@ fn operation(request: &RequestDoc, auth: Option<&AuthDoc>) -> ApiOperation {
         path: path(&request.url),
         name: request.name.clone(),
         needs_auth: auth.is_some_and(|auth| !matches!(auth.kind.as_str(), "" | "none")),
+        keys: auth
+            .filter(|auth| auth.kind == "apikey")
+            .and_then(|auth| auth.params.get("key"))
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .into_iter()
+            .collect(),
         body,
         replies,
         method,

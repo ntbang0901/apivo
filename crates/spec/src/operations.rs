@@ -6,7 +6,7 @@ use serde_json::{Map, Value as Json, json};
 
 use crate::{
     files::Files,
-    model::{self, Content, ExampleValue, essence, is_json},
+    model::{self, Content, ExampleValue, Scheme, essence, is_json},
     openapi, raml,
     read::Node,
     refs::{Refs, reference},
@@ -30,6 +30,8 @@ pub struct ApiOperation {
     pub path: String,
     pub name: String,
     pub needs_auth: bool,
+    /// Tên header hay query mà nguồn dùng để gửi khóa.
+    pub keys: Vec<String>,
     /// JSON Schema của body gửi lên, khi nó là JSON.
     pub body: Option<Json>,
     pub replies: Vec<ApiReply>,
@@ -76,6 +78,14 @@ pub fn operations(bytes: &[u8], beside: &dyn Beside) -> Result<Described, Unread
             .and_then(|body| json_content(&body.contents))
             .and_then(|content| content.schema)
             .map(|node| standalone(&schemas.refs, node, Side::Request));
+        let needed = security.into_iter().flatten().flatten();
+        let keys = needed.filter_map(|need| {
+            let scheme = api.schemes.iter().find(|one| one.name == need.scheme)?;
+            match scheme.kind {
+                Scheme::ApiKey { name, .. } => Some(name.to_owned()),
+                _ => None,
+            }
+        });
         ApiOperation {
             method: one.method.clone(),
             path: colon_path(one.path),
@@ -85,6 +95,7 @@ pub fn operations(bytes: &[u8], beside: &dyn Beside) -> Result<Described, Unread
                 one.summary.to_owned()
             },
             needs_auth,
+            keys: keys.collect(),
             body,
             replies: replies(&schemas, &mut sampler, &one.responses),
         }

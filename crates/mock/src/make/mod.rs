@@ -73,10 +73,13 @@ struct Route {
 
 impl Route {
     fn of(operation: &ApiOperation, path: String, handler: String) -> Self {
-        let handler = if operation.needs_auth {
+        let handler = if !operation.needs_auth {
+            handler
+        } else if operation.keys.is_empty() {
             format!("rest.secured({handler})")
         } else {
-            handler
+            let keys: Vec<_> = operation.keys.iter().map(|key| js::text(key)).collect();
+            format!("rest.secured({handler}, [{}])", keys.join(", "))
         };
         Self {
             method: operation.method.clone(),
