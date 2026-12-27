@@ -1,5 +1,6 @@
 import { defaultKeymap } from '@codemirror/commands';
 import {
+  bracketMatching,
   codeFolding,
   foldEffect,
   foldGutter,
@@ -34,6 +35,7 @@ import { phrases } from '@/editor/phrases';
 import { editorTheme } from '@/editor/theme';
 import { t } from '@/i18n';
 import type { Found } from './find';
+import { indentGuides } from './guides';
 import { type Link, linksIn } from './links';
 import type { Outline } from './outline';
 
@@ -72,6 +74,8 @@ export function viewerExtensions(label: string, look: Extension): Extension {
     codeFolding(),
     highlightActiveLine(),
     highlightActiveLineGutter(),
+    bracketMatching(),
+    indentGuides,
     outlineField,
     marksField,
     foldService.of(foldAt),

@@ -23,3 +23,29 @@
 .pane :global(.cm-body-link):hover {
   text-decoration-color: currentcolor;
 }
+
+/* Vạch thụt: mỗi cấp một nét, bề rộng theo số ô chữ mà chữ này thụt. */
+.pane :global(.cm-guides) {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--border) 0 1px,
+    transparent 1px calc(var(--unit) * 1ch)
+  );
+  background-origin: content-box;
+  background-size: calc(var(--depth) * var(--unit) * 1ch) 100%;
+  background-repeat: no-repeat;
+}
+
+/* Chưa bấm vào thì không tô dòng đang đứng, không khoanh ngoặc: chẳng có con trỏ nào ở đó. */
+.pane :global(.cm-editor:not(.cm-focused) :is(.cm-activeLine, .cm-activeLineGutter)) {
+  background-color: transparent;
+}
+
+.pane :global(.cm-editor:not(.cm-focused) .cm-matchingBracket) {
+  background: none;
+  outline: none;
+}
+
+.pane:focus-within {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}

@@ -129,7 +129,7 @@ test('lưu một giá trị vào biến bí mật rồi dùng ở request khác'
   const page = await openApp();
   await get(page, `${server.url}/login`);
   await body(page).getByText('"abc123"').click();
-  await expect(page.getByRole('button', { name: 'Đường dẫn $.token' })).toBeVisible();
+  await expect(page.getByText('$.token', { exact: true })).toBeVisible();
   await body(page).getByText('"abc123"').click({ button: 'right' });
   await menuItem(page, 'Lưu vào biến…').click();
   const dialog = page.getByRole('dialog', { name: 'Lưu vào biến' });
@@ -278,7 +278,7 @@ test('gửi lại khi đang mở ô tìm thì con trỏ ở yên ô địa chỉ
   await page.keyboard.press('Meta+Alt+f');
   const filter = page.getByRole('combobox', { name: 'Biểu thức lọc' });
   await expect(filter).toBeFocused();
-  await page.keyboard.type('$.page');
+  await page.keyboard.type('$.items');
   await page.keyboard.press('Meta+f');
   await expect(page.getByRole('textbox', { name: 'Chữ cần tìm' })).toBeFocused();
 
@@ -306,7 +306,7 @@ test('chỉ dùng bàn phím vẫn mở được link và làm việc với giá
   await page.keyboard.press('End');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('button', { name: 'Đường dẫn $.next' })).toBeVisible();
+  await expect(page.getByText('$.next', { exact: true })).toBeVisible();
   const actions = page.getByRole('button', { name: 'Làm gì với chỗ này' });
   await actions.focus();
   await page.keyboard.press('Enter');

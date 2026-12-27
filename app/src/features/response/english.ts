@@ -174,7 +174,6 @@ export const english: Dictionary = {
   'Là bí mật': 'Secret',
   'Cất trong kho mã hóa của máy này và bị che trên màn hình.':
     "Kept in this computer's encrypted storage and masked on screen.",
-  'Đường dẫn {path}': 'Path {path}',
   'Dài {count} dòng': '{count} {count:line|lines}',
   'Xem đúng cỡ ảnh': 'Actual size',
   'Làm gì với chỗ này': 'Actions at the cursor',
@@ -296,4 +295,5 @@ export const english: Dictionary = {
   'Chứng chỉ cấp cho': 'Certificate CN',
   'Nơi cấp': 'Issuer CN',
   'còn {count} ngày': '{count} {count:day|days} left',
+  'Chưa lọc được': "Can't filter yet",
 };

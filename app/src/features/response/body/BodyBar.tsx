@@ -125,6 +125,7 @@ export function BodyBar(props: Props) {
             size="sm"
             shortcut={filter}
             className={isFiltering ? styles.filtering : undefined}
+            data-filter-button
             onClick={() => openTool(id, 'filterOpen')}
           />
         )}

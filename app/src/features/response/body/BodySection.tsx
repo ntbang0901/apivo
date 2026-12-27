@@ -36,6 +36,11 @@ import {
 import { TextView, useGoTo } from './text/TextView';
 import { loadBody, MOST_MARKUP, useBody, type Wanted } from './useBody';
 
+/** Lớn hơn thế này thì lọc theo từng nhịp gõ làm khựng, nên đợi người dùng bảo. */
+const MOST_LIVE = 5 * 1024 * 1024;
+/** XPath đọc cả tài liệu trên luồng của giao diện, nên mức thấp hơn. */
+const MOST_LIVE_MARKUP = 1024 * 1024;
+
 export function BodySection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   if (!report) return null;
@@ -127,9 +132,11 @@ function Shown({ id, report, response }: Props) {
   }, [id, showsText, canFilter]);
 
   const loadShape = useCallback(() => readShape(base, isMarkup), [base, isMarkup]);
-  const applyFilter = (used: Expression) => {
-    if (problem) retry();
-    addRecent(used);
+  const applyFilter = (used: Expression, isAsked: boolean) => {
+    if (isAsked) {
+      if (problem) retry();
+      addRecent(used);
+    }
     const isPage = isMarkup && mode === 'preview';
     if (isPage) setLook({ ...look, mode: 'pretty' });
     changeTools(id, {
@@ -163,6 +170,7 @@ function Shown({ id, report, response }: Props) {
       {tools.filterOpen && canFilter && (
         <FilterBar
           isMarkup={isMarkup}
+          isLive={response.size <= (isMarkup ? MOST_LIVE_MARKUP : MOST_LIVE)}
           draft={tools.draft}
           language={language}
           filter={filter}
@@ -178,7 +186,7 @@ function Shown({ id, report, response }: Props) {
           onClear={clearFilter}
           onClose={() => {
             changeTools(id, { filterOpen: false, filter: null });
-            view.current?.focus();
+            pane.current?.querySelector<HTMLElement>('[data-filter-button]')?.focus();
           }}
         />
       )}

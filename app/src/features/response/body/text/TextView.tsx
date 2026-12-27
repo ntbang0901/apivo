@@ -135,6 +135,7 @@ export function TextView({ id, body, view }: Props) {
         </ContextMenu>
       </div>
       <ValueFoot
+        id={id}
         body={body}
         place={(hasValues && info.hasPaths && caret?.place) || null}
         menu={caret?.hasMenu ? caretMenu : null}
