@@ -1,6 +1,7 @@
 import {
   ArrowUpFromLine,
   Download,
+  Eraser,
   Link,
   Plus,
   RotateCcw,
@@ -22,6 +23,7 @@ import { useCommon } from '../parts/common';
 import { canFormat, format } from '../parts/formatting';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
+import { clearResponse } from '../response/clear';
 import { english as responseEnglish } from '../response/english';
 import { canRetest, retest } from '../response/retest';
 import { CookiesSection, useCookieCount } from '../response/sections/CookiesSection';
@@ -241,6 +243,16 @@ export const request: Feature = {
       holds: ['description', 'tags'],
       accepts: isItem,
       useMark: (id) => Boolean(useCommon(id)?.description),
+    },
+  ],
+  responseMenus: [
+    {
+      id: 'clear',
+      order: 95,
+      entries: (id, report) => [
+        '-',
+        { label: t('Xóa response này'), icon: Eraser, onSelect: () => clearResponse(id, report) },
+      ],
     },
   ],
   responseSections: [

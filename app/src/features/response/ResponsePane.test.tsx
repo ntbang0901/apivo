@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { register } from '@/shell/registry';
 import { showSection } from '@/state/sections';
-import { showReport } from '@/state/send';
+import { showReport, useSends } from '@/state/send';
 import { hop, sendReport } from '../../../tests/report';
+import { undoLast } from '../parts/undo';
+import { clearResponse } from './clear';
 import { ResponsePane } from './ResponsePane';
 import { HeadersSection } from './sections/HeadersSection';
 
@@ -36,4 +38,12 @@ test('gửi hỏng khi đang xem mục khác thì vẫn thấy lý do và đư�
   expect(screen.getByText('phần body')).toBeVisible();
   // Mục body tự nói lý do, không lặp lại.
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('xóa response rồi hoàn tác thì kết quả về lại', async () => {
+  showReport('b', sendReport({ id: 'lần 2' }));
+  clearResponse('b', sendReport({ id: 'lần 2' }));
+  expect(useSends.getState().reports.b).toBeUndefined();
+  await undoLast();
+  expect(useSends.getState().reports.b?.id).toBe('lần 2');
 });

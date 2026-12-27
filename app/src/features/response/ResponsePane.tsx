@@ -1,19 +1,19 @@
-import { SendHorizontal } from 'lucide-react';
 import { t } from '@/i18n';
 import { Parts } from '@/shell/Parts';
 import { sectionsFor } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
-import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
+import { Button } from '@/ui/Button';
 import { useSlow } from '@/ui/delay';
-import { Kbd } from '@/ui/Kbd';
-import { EmptyState } from '@/ui/Notice';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { NoAnswerBanner } from '../parts/NoAnswerBanner';
 import { ResponseHeader } from '../parts/responseHeader/ResponseHeader';
 import { useOpenSection } from '../parts/sections';
+import { cancel } from '../request/UrlBar';
 import { ViewBar } from './body/ViewBar';
 import { CutNotice } from './CutNotice';
 import { LiveResponse } from './live/LiveResponse';
+import { NoResponse } from './NoResponse';
 import styles from './ResponsePane.module.css';
 import { Summary } from './Summary';
 import { Warnings } from './Warnings';
@@ -25,6 +25,7 @@ export function ResponsePane({ id }: { id: string }) {
   const receiving = useSends((state) => state.receiving[id]);
   const sections = sectionsFor('responseSections', 'request');
   const { current, choose } = useOpenSection('response', id, sections);
+  const isSlow = useSlow(isSending);
   if (receiving) {
     return (
       <div className={styles.pane}>
@@ -37,8 +38,7 @@ export function ResponsePane({ id }: { id: string }) {
   if (!report || !current) {
     return (
       <div className={styles.pane}>
-        <Parts of="responseNotices" id={id} />
-        <Nothing id={id} isSending={isSending} />
+        <NoResponse id={id} isSlow={isSlow} />
       </div>
     );
   }
@@ -46,6 +46,7 @@ export function ResponsePane({ id }: { id: string }) {
   const parent = sections.find((section) => section.id === current.under);
   return (
     <div className={styles.pane} aria-busy={isSending}>
+      <ProgressBar busy={isSending} at="top" />
       <ResponseHeader
         id={id}
         label={t('Các mục của response')}
@@ -69,31 +70,14 @@ export function ResponsePane({ id }: { id: string }) {
           <Current key={`${current.id} ${report.id}`} id={id} />
         </Safe>
       </div>
-    </div>
-  );
-}
-
-function Nothing({ id, isSending }: { id: string; isSending: boolean }) {
-  const keys = useShortcut('request.send');
-  const isSlow = useSlow(isSending);
-  if (isSlow) {
-    return (
-      <div role="status" className={styles.sending}>
-        <EmptyState title={t('Đã gửi, đang chờ server trả lời…')} />
-      </div>
-    );
-  }
-  return (
-    <EmptyState
-      icon={SendHorizontal}
-      title={t('Response sẽ hiện ở đây')}
-      actions={<Parts of="emptyResponses" id={id} />}
-    >
-      {keys && (
-        <>
-          {t('Bấm Gửi, hoặc')} <Kbd keys={keys} />
-        </>
+      {/* Đứng ngoài phần mờ đi, để còn bấm và đọc được. */}
+      {isSlow && (
+        <div className={styles.stop}>
+          <Button size="sm" onClick={() => void cancel(id)}>
+            {t('Hủy lần gửi')}
+          </Button>
+        </div>
       )}
-    </EmptyState>
+    </div>
   );
 }
