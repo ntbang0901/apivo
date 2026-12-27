@@ -45,7 +45,7 @@ export function Window() {
         </Region>
       )}
       <LostFolder />
-      <div className={styles.body} data-bare={isFocusing || undefined}>
+      <div className={styles.body}>
         {!isFocusing && left}
         {isFocusing ? (
           <div className={styles.columns}>

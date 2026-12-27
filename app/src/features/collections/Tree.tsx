@@ -18,7 +18,7 @@ import { useTreeDrag } from './useTreeDrag';
 import { useTreeKeys } from './useTreeKeys';
 import { select, setOpen, useOpenItems, useRoots, useTreeView } from './view';
 
-const ROW = 28;
+const ROW = 24;
 
 function activate(row: Row, preview: boolean): void {
   const { type, node, example, open } = row;

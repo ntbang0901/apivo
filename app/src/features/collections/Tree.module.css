@@ -2,6 +2,7 @@
   position: relative;
   height: 100%;
   overflow: auto;
+  font-size: var(--text-sm);
 }
 
 .tree:focus-visible {
@@ -26,7 +27,7 @@
   align-items: center;
   gap: 5px;
   width: calc(100% - 8px);
-  height: 28px;
+  height: 24px;
   padding-right: 4px;
   border-radius: var(--radius);
 }
@@ -63,7 +64,7 @@
   flex: none;
   place-items: center;
   width: 16px;
-  height: 28px;
+  height: 24px;
   color: var(--text-3);
 }
 

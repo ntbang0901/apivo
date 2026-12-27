@@ -38,7 +38,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  height: var(--row);
+  height: var(--row-lg);
   padding-right: 8px;
   border-radius: var(--radius);
 }
