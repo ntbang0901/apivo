@@ -53,6 +53,11 @@
   --text-3: var(--text-2);
 }
 
+/* Phím đang ở chỗ khác thì dòng đã chọn lùi lại, để chỉ dòng của tab đang mở là nổi. */
+.tree:not(:focus-within) .row[aria-selected='true']:not(.current, :hover) {
+  background: var(--hover);
+}
+
 .current:hover,
 .row[aria-selected='true']:hover {
   background: var(--selected-hover);
