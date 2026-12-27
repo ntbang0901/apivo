@@ -190,6 +190,29 @@ fn a_source_file_outside_the_workspace_is_read_only_when_allowed() {
     assert!(made.main.contains("chi-rieng-may-nay"));
 }
 
+/// Dataset "Cửa hàng" cho code hỏi, kết quả để trong `home`.
+fn script_data(shop: &Shop, home: &Path) -> ScriptData {
+    let root = shop.workspace.root().to_owned();
+    let found = dataset_of(&shop.workspace, "Cửa hàng", &never).unwrap();
+    let pick = found.unwrap();
+    let results = ResultStore::new(home.join("kq"));
+    let cache = home.join("dem");
+    ScriptData::new(Given {
+        find: Box::new(move |wanted| {
+            assert_eq!(wanted, "Cửa hàng");
+            Ok(Shown {
+                id: "d".into(),
+                doc: pick.doc.clone(),
+                root: root.clone(),
+            })
+        }),
+        cache: Box::new(move || Cache::new(cache.clone(), 1 << 30)),
+        store: results,
+        outside: Box::new(|_| false),
+        named: HashMap::new(),
+    })
+}
+
 const ASKS: &str = "require('http').createServer(async (req, res) => {
   const limit = Number(req.query.tu ?? 0);
   const found = await pm.datasets('Cửa hàng').executeQuery('SELECT ten FROM khach WHERE id > ? ORDER BY id', [limit]);
@@ -209,25 +232,7 @@ async fn code_queries_a_dataset_with_what_the_request_asked_for() {
         mock.scenarios[0].code = Some(ASKS.into());
     });
     let temp = TempDir::new().unwrap();
-    let root = shop.workspace.root().to_owned();
-    let found = dataset_of(&shop.workspace, "Cửa hàng", &never).unwrap();
-    let pick = found.unwrap();
-    let results = ResultStore::new(temp.path().join("kq"));
-    let cache = temp.path().join("dem");
-    let datasets = ScriptData::new(Given {
-        find: Box::new(move |wanted| {
-            assert_eq!(wanted, "Cửa hàng");
-            Ok(Shown {
-                id: "d".into(),
-                doc: pick.doc.clone(),
-                root: root.clone(),
-            })
-        }),
-        cache: Box::new(move || Cache::new(cache.clone(), 1 << 30)),
-        store: results,
-        outside: Box::new(|_| false),
-        named: HashMap::new(),
-    });
+    let datasets = script_data(&shop, temp.path());
     let live = start_with(shop.plan(), PortChoice::Any, Some(Arc::new(datasets)))
         .await
         .0;
@@ -242,4 +247,40 @@ async fn code_queries_a_dataset_with_what_the_request_asked_for() {
     // Kết quả đọc dở của các lần hỏi không nằm lại trên đĩa.
     let left = fs::read_dir(temp.path().join("kq")).map_or(0, Iterator::count);
     assert_eq!(left, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn waiting_for_a_dataset_keeps_the_session_of_the_call() {
+    let (mut shop, _) = shop();
+    let temp = TempDir::new().unwrap();
+    let code = "module.exports = async (req, res) => {
+      await pm.datasets('Cửa hàng').executeQuery('SELECT 1 AS mot');
+      await pm.state.set('của', req.headers['x-mock-session']);
+      res.end(await pm.state.get('của'));
+    };";
+    shop.set(|mock| {
+        mock.answers = MockAnswers::Code;
+        mock.sessions = true;
+        mock.scenarios[0].code = Some(code.into());
+    });
+    let datasets = script_data(&shop, temp.path());
+    let (live, _) = start_with(shop.plan(), PortChoice::Any, Some(Arc::new(datasets))).await;
+    let port = live.port();
+    let waiting: Vec<_> = (0..30)
+        .map(|at| {
+            tokio::spawn(async move {
+                let session = format!("phien-{at}");
+                send(port, "GET /", &[("X-Mock-Session", &session)], "").await
+            })
+        })
+        .collect();
+    for one in waiting {
+        one.await.unwrap();
+    }
+    let kept = live.state().unwrap().snapshot();
+    assert_eq!(kept.len(), 30, "{kept:?}");
+    for (session, values) in &kept {
+        assert_eq!(values["của"], json!(session));
+    }
+    live.stop().await;
 }

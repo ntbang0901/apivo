@@ -20,10 +20,17 @@ const isThenable = (value) => typeof value?.then === 'function';
 
 function createMock({ native, input, modules, current }) {
   const state = { done: false, isOver: false, error: undefined, serving: false, server: undefined };
-  // Request mà đoạn code đang chạy thuộc về. Timer giữ lại nó, nên sau `await` vẫn đúng phiên.
+  // Request mà đoạn code đang chạy thuộc về. Timer và lời gọi ra ngoài giữ lại nó, nên sau `await` vẫn
+  // đúng phiên.
   let call;
   const console = createConsole(current);
-  const host = createHost(native);
+  const host = createHost(native, (run) => {
+    const at = call;
+    return (value) => {
+      call = at;
+      run(value);
+    };
+  });
   const scopes = createScopes(input, native);
   const tests = createTests(native);
   const perform = (operation, bytes) =>
