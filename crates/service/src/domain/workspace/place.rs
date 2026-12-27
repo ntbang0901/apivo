@@ -6,6 +6,7 @@ use std::{
     sync::Arc,
 };
 
+use s1post_shared::workspace::holds_home;
 use s1post_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -80,7 +81,7 @@ pub(super) async fn inspect(_: Ctx, params: FolderPath) -> Result<FolderInfo, Ap
 
 /// Workspace đặt thẳng ở thư mục riêng của người dùng sẽ ôm luôn mọi thư mục khác bên trong.
 pub(super) fn refuse_home(root: &Path) -> Result<(), ApiError> {
-    if home().is_ok_and(|home| real(&home).starts_with(real(root))) {
+    if holds_home(root) {
         return Err(ApiError::refused(
             "thư mục này chứa mọi thứ khác của bạn. Hãy chọn hoặc tạo một thư mục bên trong nó",
         ));

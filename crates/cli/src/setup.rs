@@ -50,6 +50,7 @@ impl Setup {
         network: &NetworkArgs,
         show_secrets: bool,
         typed_files: Vec<PathBuf>,
+        kept_cookies: Option<Jar>,
     ) -> Result<Self> {
         let client = network::client(network)?;
         let loader = Loader::new(client.clone(), !network.insecure);
@@ -79,7 +80,10 @@ impl Setup {
             }
         }
 
-        let jar = Arc::new(jar(network)?);
+        let jar = Arc::new(match kept_cookies {
+            Some(jar) => jar,
+            None => jar(network)?,
+        });
         let files = file_access(network, typed_files)?;
         let mut config = RunnerConfig::new(files.clone());
         config.client = client;

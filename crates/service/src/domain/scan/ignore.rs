@@ -8,24 +8,13 @@ use std::{
 
 use s1post_git::{Git, Limit};
 use s1post_scan::{IGNORE_FILE, Ignores};
+pub(super) use s1post_shared::scan::read_ignores as read;
 use s1post_store::{kind_of, parse_file, write_atomically};
 use serde::Deserialize;
 use ts_rs::TS;
 
 use super::{ScanItem, docs, spots};
 use crate::{ApiError, AppEvent, ctx::Ctx};
-
-/// Chưa có file thì là danh sách trống với muối mới.
-pub(super) fn read(root: &Path) -> Result<Ignores, ApiError> {
-    match fs::read_to_string(root.join(IGNORE_FILE)) {
-        Ok(text) => Ignores::parse(&text)
-            .map_err(|why| ApiError::refused(format!("{why}. Sửa hoặc xóa file rồi làm lại"))),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Ignores::new()),
-        Err(error) => Err(ApiError::refused(format!(
-            "không đọc được file {IGNORE_FILE}: {error}"
-        ))),
-    }
-}
 
 /// Ghi danh sách. File này để cả nhóm dùng chung, nên repo đang bỏ qua nó (mẫu `.s1post-*` của file
 /// tạm) thì thêm ngoại lệ.

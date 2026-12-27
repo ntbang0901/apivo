@@ -1,19 +1,21 @@
 //! Đọc thẳng collection và environment từ thư mục workspace của app.
 
-use std::{collections::HashSet, path::Path, sync::Arc, time::Duration};
+use std::{collections::HashSet, env, path::Path, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, bail};
 use s1post_core::Scope;
 use s1post_model::Collection;
 use s1post_runner::{Selection, items, places};
+use s1post_shared::values::Layer;
 use s1post_store::{
-    Doc, Entry, GLOBALS, RunBeyond, RunConfig, RunStop, Tree, Workspace, collection_to_model,
+    Doc, Entry, GLOBALS, Kind, RunBeyond, RunConfig, RunStop, Tree, Workspace, collection_to_model,
     passed_over, picks, scope_from_environment,
 };
 
 use crate::{
     args::{Bail, RowsEnd, RunArgs},
-    load,
+    load, local,
+    manage::{find, space::root_from},
 };
 
 /// Một collection cùng phần của nó sẽ chạy.
@@ -31,6 +33,7 @@ pub struct Course {
 /// Tìm các collection nằm trong workspace, và điền vào `args` những gì cách chạy đã lưu chọn sẵn mà
 /// người dùng không gõ. Đường dẫn nào không thuộc workspace thì để trống chỗ của nó.
 pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
+    named_collections(args)?;
     let mut found = vec![];
     for path in &args.collections {
         found.push(open(path, args.run.as_deref())?);
@@ -51,6 +54,7 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
         fill(args, &config, space)?;
     }
     for (space, _) in found.iter().flatten() {
+        named_environments(args, space)?;
         args.network
             .working_dir
             .get_or_insert_with(|| space.root().to_owned());
@@ -72,6 +76,33 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
         args.notes.append(&mut course.notes);
     }
     Ok(courses)
+}
+
+/// Tên hay ID của collection trong workspace chứa thư mục hiện tại thì đổi thành file của nó.
+fn named_collections(args: &mut RunArgs) -> Result<()> {
+    let mut near = None;
+    for typed in &mut args.collections {
+        let key = typed.to_string_lossy();
+        if key == "-" || key.contains("://") || typed.exists() {
+            continue;
+        }
+        let space = match &near {
+            Some(space) => space,
+            None => {
+                let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
+                let Some(root) = root_from(&here) else {
+                    return Ok(());
+                };
+                near.insert(Workspace::open(&root).with_context(|| root.display().to_string())?)
+            }
+        };
+        let what = "file hay collection";
+        let path = find::item(space, &key, &[Kind::Collection], what)?
+            .path
+            .clone();
+        *typed = path;
+    }
+    Ok(())
 }
 
 /// `path` là thư mục của collection, file mô tả của nó, hoặc chính workspace.
@@ -205,7 +236,7 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
 }
 
 fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> Result<Course> {
-    let collection = collection_to_model(tree);
+    let collection = with_local_values(&space, tree)?;
     let named = |names: &[String], selection: Selection| -> Result<Vec<String>> {
         if names.is_empty() {
             return Ok(vec![]);
@@ -224,13 +255,14 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
     if wanted.is_empty() {
         wanted.insert(&tree.id);
     }
-    let notes = passed_over(tree, &wanted, config)
-        .into_iter()
+    let passed = passed_over(tree, &wanted, config).into_iter();
+    let mut notes: Vec<_> = passed
         .map(|(kind, count)| {
             let title = kind.title();
             format!("Bỏ qua {count} mục {title}, chưa chạy được cả bộ")
         })
         .collect();
+    notes.extend(unreadable(&space, &wanted));
     let picked = picks(tree, &wanted, config);
     if picked.is_empty() && !(config.tags.is_empty() && config.skip_tags.is_empty()) {
         bail!("không có request nào mang nhãn đã chọn");
@@ -251,6 +283,57 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
     })
 }
 
+/// File hỏng thì không vào được cây để chạy. Không nói ra thì CI báo đạt khi thiếu request.
+fn unreadable(space: &Workspace, wanted: &HashSet<&str>) -> Vec<String> {
+    let broken = space.entries().filter_map(|entry| {
+        let problem = entry.problem.as_ref()?;
+        let line = space.lineage(&entry.id);
+        line.iter()
+            .any(|above| wanted.contains(above.id.as_str()))
+            .then(|| {
+                let file = find::relative(space, &entry.path);
+                format!(
+                    "Không chạy được {file}, file đang hỏng: {}",
+                    problem.message
+                )
+            })
+    });
+    let mut notes: Vec<_> = broken.collect();
+    notes.sort();
+    notes
+}
+
+/// Collection để chạy, biến của nó đã gồm giá trị riêng của máy này.
+pub fn with_local_values(space: &Workspace, tree: &Tree) -> Result<Collection> {
+    let mut collection = collection_to_model(tree);
+    let own = Layer::read(space, &tree.id);
+    if let Some(own) = own
+        && let Some(scope) = local::stacked(space, &[own])?
+    {
+        collection.variables = scope.values;
+    }
+    Ok(collection)
+}
+
+/// File xuất ra từ file của workspace thì không mang giá trị bí mật, vì file gốc cũng không mang.
+pub fn is_inside(path: &Path) -> bool {
+    let place = path.canonicalize().unwrap_or_else(|_| path.to_owned());
+    root_of(&place).is_some()
+}
+
+/// `-e` và `-g` ghi tên hay ID thay cho đường dẫn thì đổi thành file trong workspace của collection.
+fn named_environments(args: &mut RunArgs, space: &Workspace) -> Result<()> {
+    for typed in &mut args.variables.environment {
+        if typed.exists() || typed.to_string_lossy().contains("://") {
+            continue;
+        }
+        let key = typed.to_string_lossy();
+        let entry = find::item(space, &key, &[Kind::Environment], "environment")?;
+        typed.clone_from(&entry.path);
+    }
+    Ok(())
+}
+
 /// Biến của một environment hay của `globals.yaml`, gồm cả biến lấy từ environment khác. `None` là
 /// file này không phải của app.
 pub fn scope(path: &Path) -> Result<Option<Scope>> {
@@ -269,6 +352,13 @@ pub fn scope(path: &Path) -> Result<Option<Scope>> {
         .with_context(missing)?;
     if let Some(problem) = &own.problem {
         bail!("{}: {}", path.display(), problem.message);
+    }
+    let layers = match own.id == GLOBALS {
+        true => vec![Layer::globals(&space)],
+        false => Layer::environments(&space, &own.id),
+    };
+    if let Some(scope) = local::stacked(&space, &layers)? {
+        return Ok(Some(scope));
     }
     let mut chain: Vec<&Entry> = vec![];
     let mut next = Some(own);

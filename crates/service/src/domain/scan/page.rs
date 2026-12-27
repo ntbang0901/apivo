@@ -2,54 +2,13 @@
 
 use std::path::Path;
 
-use s1post_local::ScanValueRow;
 use s1post_scan::{Confidence, manage_page};
+pub(super) use s1post_shared::scan::ScanStatus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::run::machine;
 use crate::{ApiError, ctx::Ctx, domain::workspace::scratch, route::Nothing};
-
-/// Người dùng đã làm gì với một giá trị.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub(super) enum ScanStatus {
-    New,
-    /// Đã cất vào biến bí mật hoặc két.
-    Stored,
-    /// Đã thu hồi khóa ở nơi cấp.
-    Revoked,
-    /// Không phải bí mật.
-    Ignored,
-    /// Biết và chấp nhận để vậy.
-    Accepted,
-}
-
-impl ScanStatus {
-    pub(super) fn saved(self) -> &'static str {
-        match self {
-            Self::New => "new",
-            Self::Ignored => "ignored",
-            Self::Stored => "stored",
-            Self::Revoked => "revoked",
-            Self::Accepted => "accepted",
-        }
-    }
-
-    pub(super) fn of(row: &ScanValueRow) -> Self {
-        // Còn nằm trong file thì danh sách bỏ qua của workspace quyết định. Giá trị chỉ còn trong lịch
-        // sử Git thì không workspace nào nhớ hộ.
-        if row.ignored == row.places && (row.places > 0 || row.status == "ignored") {
-            return Self::Ignored;
-        }
-        match row.status.as_str() {
-            "stored" => Self::Stored,
-            "revoked" => Self::Revoked,
-            "accepted" => Self::Accepted,
-            _ => Self::New,
-        }
-    }
-}
 
 fn confidence_of(text: &str) -> Confidence {
     match text {

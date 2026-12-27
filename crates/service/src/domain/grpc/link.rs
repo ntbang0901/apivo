@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use s1post_grpc::{Schema, Sources};
 
 use super::source::{MOST_FILES, is_set};
-use crate::{ApiError, ctx::Ctx, domain::import::web::Downloader};
+use crate::{ApiError, ctx::Ctx, domain::import::downloader};
 
 /// Các file tải được từ link, cùng những file chúng import, tính từ chỗ của link.
 struct Fetched(HashMap<String, Vec<u8>>);
@@ -18,7 +18,7 @@ impl Sources for Fetched {
 
 /// Lỗi trong là câu cho người dùng.
 pub(super) async fn download(ctx: &Ctx, link: &str) -> Result<Result<Vec<u8>, String>, ApiError> {
-    let downloader = match Downloader::new(ctx)? {
+    let downloader = match downloader(ctx)? {
         Ok(downloader) => downloader,
         Err(reason) => return Ok(Err(reason)),
     };

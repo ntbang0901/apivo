@@ -262,7 +262,7 @@ async fn run_until(
         let found = there.files(items).await?;
         let scanner = there.secret_scanner_with(known.clone())?;
         let ignores = ignore::read(&there.space()?.root).unwrap_or_else(|error| {
-            summary.failed.push(format!("{name}: {}", error.message));
+            summary.failed.push(format!("{name}: {}", error));
             Ignores::default()
         });
         let (salt, workspace) = (salt.clone(), id.clone());

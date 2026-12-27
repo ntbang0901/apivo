@@ -42,7 +42,7 @@ pub(crate) type Watcher = Debouncer<RecommendedWatcher, RecommendedCache>;
 pub(crate) struct Space {
     pub id: String,
     pub root: PathBuf,
-    pub jar: Arc<Jar>,
+    jar: Arc<Jar>,
     /// Sống lâu hơn `runner`, để hai lần gửi quanh lúc đổi cài đặt vẫn chờ nhau khi làm mới token.
     tokens: Arc<Tokens>,
     pub logins: Logins,
@@ -51,9 +51,9 @@ pub(crate) struct Space {
     pub logs: Logs,
     pub latest: Latest,
     pub renames: Renames,
-    /// Giữ trong lúc chép kho cookie xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên
-    /// bản mới.
-    saving_cookies: Mutex<()>,
+    /// Chữ trong kho của máy ở lần đọc hay ghi cuối: mốc để biết ai đã đổi gì từ đó. Giữ khóa cả
+    /// trong lúc chép xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên bản mới.
+    kept_cookies: Mutex<String>,
     files: Mutex<Workspace>,
     /// Bản gần nhất của từng phần tử, để ghi lịch sử thay đổi.
     shadow: Mutex<Shadow>,
@@ -81,11 +81,8 @@ impl Space {
 
     /// Như [`Space::open`] nhưng không nghe những gì đổi từ bên ngoài, dành cho một việc rồi bỏ.
     pub fn quiet(app: &App, id: String, files: Workspace) -> Result<Arc<Self>, ApiError> {
-        let jar = match app.db().cookies(&id)? {
-            // Kho cookie hỏng thì bắt đầu lại với kho trống, còn hơn không mở được workspace.
-            Some(text) => Jar::from_json(&text).unwrap_or_default(),
-            None => Jar::new(),
-        };
+        let kept = app.db().cookies(&id)?.unwrap_or_default();
+        let jar = read_jar(&kept);
         record::prune(app, &id)?;
         Ok(Arc::new(Self {
             tokens: Arc::new(Tokens::new(SpaceTokens::new(app, &id))),
@@ -97,7 +94,7 @@ impl Space {
             jar: Arc::new(jar),
             latest: Latest::default(),
             renames: Renames::default(),
-            saving_cookies: Mutex::default(),
+            kept_cookies: Mutex::new(kept),
             shadow: Mutex::new(Shadow::of(&files)),
             files: Mutex::new(files),
             runner: Mutex::default(),
@@ -284,6 +281,7 @@ impl Space {
     }
 
     pub fn runner(&self, app: &App) -> Result<Runner, ApiError> {
+        self.cookies(app)?;
         let mut kept = lock(&self.runner);
         if let Some(runner) = &*kept {
             return Ok(runner.clone());
@@ -337,13 +335,36 @@ impl Space {
         stop.inspect(|stop| stop.notify_one()).is_some()
     }
 
+    /// Kho cookie, đã gồm cả những gì chương trình khác (`s1post send`) ghi vào từ lần trước.
+    pub fn cookies(&self, app: &App) -> Result<&Arc<Jar>, ApiError> {
+        self.take_in(app, &mut lock(&self.kept_cookies))?;
+        Ok(&self.jar)
+    }
+
+    fn take_in(&self, app: &App, seen: &mut String) -> Result<(), ApiError> {
+        let kept = app.db().cookies(&self.id)?.unwrap_or_default();
+        if kept != *seen {
+            self.jar.rebase(&read_jar(seen), &read_jar(&kept));
+            *seen = kept;
+        }
+        Ok(())
+    }
+
     pub fn save_cookies(&self, app: &App) -> Result<(), ApiError> {
-        let saving = lock(&self.saving_cookies);
-        app.db().save_cookies(&self.id, &self.jar.to_json())?;
-        drop(saving);
+        let mut seen = lock(&self.kept_cookies);
+        self.take_in(app, &mut seen)?;
+        let jar = self.jar.to_json();
+        app.db().save_cookies(&self.id, &jar)?;
+        *seen = jar.to_string();
+        drop(seen);
         app.emit(Some(self.id.clone()), AppEvent::CookiesChanged);
         Ok(())
     }
+}
+
+/// Kho cookie hỏng thì bắt đầu lại với kho trống, còn hơn không mở được workspace.
+fn read_jar(kept: &str) -> Jar {
+    Jar::from_json(kept).unwrap_or_default()
 }
 
 /// File trong `.git` đổi liên tục mà không liên quan tới workspace.

@@ -51,6 +51,7 @@ fn step<'v>(
                 if IDENTIFIERS.contains(&key.as_str())
                     || is_encoded(fields, key)
                     || is_column_kinds(key, child)
+                    || is_cookie_jar(key, child)
                 {
                     continue;
                 }
@@ -102,6 +103,11 @@ fn is_column_kinds(key: &str, value: &Value) -> bool {
         })
 }
 
+/// Kho cookie mà một cấu hình chạy chọn dùng: chữ này là lựa chọn, không phải cookie.
+fn is_cookie_jar(key: &str, value: &Value) -> bool {
+    key == "cookies" && matches!(value.as_str(), Some("own" | "shared"))
+}
+
 fn context_of<'a>(key: &'a str, around: Context<'a>) -> Context<'a> {
     match key {
         "url" | "uri" => Context::Url,
@@ -144,6 +150,8 @@ mod tests {
             "sources": [{"columns": {"password": "text", "tuổi": "number"}}],
             "views": [{"query": "SELECT 1"}],
             "table": {"columns": {"password": "text", "token": "t"}},
+            "runs": [{"cookies": "own"}, {"cookies": "shared"}],
+            "response": {"cookies": "sid=a"},
         });
         let mut seen = vec![];
         walk(&value, &mut |piece| {
@@ -161,11 +169,13 @@ mod tests {
             "/postman/apikey/1/value Secret(\"value\")",
             "/views/0/query Code",
             "/table/columns/token Field(\"token\")",
+            "/response/cookies Field(\"cookies\")",
         ] {
             assert!(seen.iter().any(|line| line == wanted), "{wanted}: {seen:?}");
         }
         assert!(!seen.iter().any(|line| line.contains("base64")
             || line.starts_with("/id")
-            || line.starts_with("/sources")));
+            || line.starts_with("/sources")
+            || line.starts_with("/runs")));
     }
 }

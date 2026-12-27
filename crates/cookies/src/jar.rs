@@ -19,7 +19,7 @@ use crate::{date, domain, file, parse};
 pub struct Jar {
     /// Xếp theo lúc tạo. Ghi đè giữ nguyên chỗ cũ, nên không cần so `created` khi hai cookie
     /// được tạo trong cùng một giây.
-    entries: Mutex<Vec<Entry>>,
+    pub(crate) entries: Mutex<Vec<Entry>>,
 }
 
 impl Jar {
@@ -151,7 +151,7 @@ impl Jar {
 
     /// Không có thao tác nào để danh sách dở dang giữa chừng, nên một luồng khác từng panic
     /// không làm kho hỏng.
-    fn lock(&self) -> MutexGuard<'_, Vec<Entry>> {
+    pub(crate) fn lock(&self) -> MutexGuard<'_, Vec<Entry>> {
         self.entries.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
@@ -238,7 +238,7 @@ fn millis(seconds: i64) -> i64 {
 }
 
 /// Mili giây từ 1970.
-fn clock() -> i64 {
+pub(crate) fn clock() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |passed| passed.as_millis() as i64)
