@@ -121,7 +121,7 @@ pub(super) fn of_run(
             .into_iter()
             .filter(|name| !name.is_empty())
             .collect();
-        let text = "có script dùng két mà chưa được luôn cho phép. Chạy tay một lần rồi chọn Luôn cho phép";
+        let text = "có script dùng két mà chưa được luôn cho phép. Mở app, gửi request đó một lần rồi chọn Luôn cho phép";
         found.push(CheckProblem {
             names,
             ..blocker(CheckKind::Script, text)
