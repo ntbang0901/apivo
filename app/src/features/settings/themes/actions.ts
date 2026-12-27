@@ -43,10 +43,14 @@ export function followSystem(): void {
   if (settings.theme === 'system') return;
   const shown = themeFor(settings, settings.theme);
   const change: Partial<AppSettings> = { theme: 'system' };
-  // Phía nào người dùng chưa chọn gì thì lấy theo theme đang dùng, để bật lên không nhảy sang màu lạ.
-  for (const theme of [shown, themeById(shown.pair ?? '')]) {
-    if (theme && settings[slotOf(theme.kind)] === DEFAULT_THEMES[theme.kind]) {
-      change[slotOf(theme.kind)] = theme.id;
+  // Chưa chọn phía nào thì lấy theo theme đang dùng, để bật lên không nhảy sang màu lạ. Đã chọn một
+  // phía thì để yên cả hai, vì phía kia có thể cũng là ý người dùng.
+  const isUntouched = (['light', 'dark'] as const).every(
+    (kind) => settings[slotOf(kind)] === DEFAULT_THEMES[kind],
+  );
+  if (isUntouched) {
+    for (const theme of [shown, themeById(shown.pair ?? '')]) {
+      if (theme) change[slotOf(theme.kind)] = theme.id;
     }
   }
   changeSettings(change);

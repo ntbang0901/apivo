@@ -51,3 +51,9 @@ test('bật theo máy không đè lên theme ban ngày, ban đêm người dùng
   followSystem();
   expect(chosen()).toMatchObject({ theme: 'system', dayTheme: 'suong-som', nightTheme: 'nord' });
 });
+
+test('đang ban đêm, chuyển sang một theme rồi quay lại theo máy thì theme ban ngày không đổi', () => {
+  start({ theme: 'dark', fixedTheme: 'dracula', nightTheme: 'dracula' });
+  followSystem();
+  expect(chosen()).toMatchObject({ theme: 'system', dayTheme: 'cam-sang', nightTheme: 'dracula' });
+});
