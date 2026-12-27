@@ -1,0 +1,130 @@
+import { useId } from 'react';
+import type { JsonValue, OptionSpec, SnippetTarget } from '@/engine/api';
+import { t } from '@/i18n';
+import { Button } from '@/ui/Button';
+import { Select } from '@/ui/Select';
+import { Switch } from '@/ui/Toggle';
+import { OPTION_TEXTS } from './options';
+import styles from './StylePanel.module.css';
+import { useResolve, useStyles } from './state';
+
+interface Props {
+  /** `id` của khung, để nút mở khung trỏ tới. */
+  id: string;
+  target: SnippetTarget;
+  secrets: boolean;
+  /** `null` khi mã luôn viết giá trị đúng như trong request, không có gì để chọn. */
+  onSecrets: ((secrets: boolean) => void) | null;
+  onClose: () => void;
+}
+
+/** Cách viết mã, mở ngay trên mã để thấy mã đổi theo từng lần gạt. */
+export function StylePanel({ id, target, secrets, onSecrets, onClose }: Props) {
+  const [resolve, setResolve] = useResolve();
+  const [all, setAll] = useStyles();
+  const values = all[target.id] ?? {};
+  const change = (option: string, value: JsonValue) => {
+    const { [option]: _, ...rest } = values;
+    const isDefault = target.options.some((spec) => spec.id === option && spec.default === value);
+    setAll({ ...all, [target.id]: isDefault ? rest : { ...rest, [option]: value } });
+  };
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ bắt Escape của các ô bên trong
+    <div
+      id={id}
+      className={styles.panel}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        event.stopPropagation();
+        onClose();
+      }}
+    >
+      {onSecrets && (
+        <>
+          <Switch
+            label={t('Thay biến bằng giá trị')}
+            hint={t('Tắt thì giữ nguyên mọi {{biến}}')}
+            checked={resolve}
+            onChange={setResolve}
+          />
+          <Switch
+            label={t('Kèm giá trị bí mật')}
+            hint={t('Tự tắt khi chuyển sang request khác')}
+            checked={secrets}
+            onChange={onSecrets}
+          />
+          <hr className={styles.line} />
+        </>
+      )}
+      {target.options.map((spec) => (
+        <Option
+          key={spec.id}
+          spec={spec}
+          value={values[spec.id] ?? spec.default}
+          onChange={(value) => change(spec.id, value)}
+        />
+      ))}
+      {Object.keys(values).length > 0 && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className={styles.reset}
+          onClick={() => setAll({ ...all, [target.id]: {} })}
+        >
+          {t('Về cách viết mặc định')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface OptionProps {
+  spec: OptionSpec;
+  value: JsonValue;
+  onChange: (value: JsonValue) => void;
+}
+
+function Option({ spec, value, onChange }: OptionProps) {
+  const id = useId();
+  const text = OPTION_TEXTS[spec.id];
+  const label = text?.title() ?? spec.id;
+  const hint = text?.hint?.();
+  if (spec.type === 'toggle') {
+    return (
+      <div className={styles.row} title={hint}>
+        <Switch label={label} checked={value === true} onChange={onChange} />
+      </div>
+    );
+  }
+  return (
+    <div className={styles.row} title={hint}>
+      <label htmlFor={id}>{label}</label>
+      {spec.type === 'choice' ? (
+        <Select
+          plain
+          size="sm"
+          id={id}
+          label={label}
+          value={String(value)}
+          options={spec.values.map((one) => ({
+            value: one,
+            label: text?.values?.[one]?.() ?? one,
+          }))}
+          onChange={onChange}
+        />
+      ) : (
+        <input
+          id={id}
+          className={styles.number}
+          inputMode="numeric"
+          value={String(value)}
+          onChange={(event) => {
+            const typed = Number(event.target.value.replace(/\D/g, ''));
+            const most = spec.type === 'number' ? spec.max : typed;
+            onChange(Math.min(typed, most));
+          }}
+        />
+      )}
+    </div>
+  );
+}

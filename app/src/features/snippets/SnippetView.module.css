@@ -10,14 +10,15 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
-  padding: 8px 6px 8px 10px;
-  border-bottom: 1px solid var(--border);
+  gap: 2px;
+  height: 28px;
+  margin-bottom: 4px;
+  padding: 0 10px 0 12px;
 }
 
 .target {
-  flex: 1;
-  margin-right: 4px;
+  margin-right: auto;
+  border-color: transparent;
 }
 
 .language {
@@ -34,21 +35,28 @@
 .code {
   flex: 1;
   min-height: 0;
+  --syntax-string: var(--code-string);
+  --syntax-key: var(--code-string);
+  --syntax-attribute: var(--code-flag);
+  --syntax-keyword: var(--code-flag);
 }
 
-.options {
-  display: grid;
-  gap: 12px;
+/* Mã để đọc và chép: không viền, không nền riêng, không tô dòng đang đứng. */
+.code :global(.cm-gutters) {
+  background: transparent;
 }
 
-.line {
-  width: 100%;
-  height: 1px;
-  margin: 0;
-  border: 0;
-  background: var(--border);
+.code :global(.cm-activeLine),
+.code :global(.cm-activeLineGutter) {
+  background: transparent;
+  color: inherit;
 }
 
-.reset {
-  justify-self: start;
+.code :global(.cm-foldGutter) {
+  display: none;
+}
+
+.code :global(.cm-line.cm-hung) {
+  padding-left: calc(4ch + 6px);
+  text-indent: -4ch;
 }

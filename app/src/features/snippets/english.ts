@@ -1,6 +1,15 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Chạy ở': 'Run in',
+  'Đổi dấu nháy và dấu nối dòng cho đúng cửa sổ lệnh':
+    'Uses the quotes and line breaks that terminal expects',
+  'Giữ method khi chuyển hướng': 'Keep the method on redirect',
+  'Không thì POST có thể thành GET ở địa chỉ mới':
+    'Otherwise POST may turn into GET at the new address',
+  'Ẩn thanh tiến độ': 'Hide the progress meter',
+  'Chỉ in nội dung trả về, không in tiến độ hay lỗi':
+    'Prints only the response, no progress or errors',
   Mã: 'Code',
   'Hiện mã của request': 'Show code for the request',
   'Sao chép thành cURL': 'Copy as cURL',
