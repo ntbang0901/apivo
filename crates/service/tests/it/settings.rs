@@ -141,3 +141,28 @@ async fn a_settings_file_from_elsewhere_gives_what_it_can() {
         bench.fails("settings.read", json!({ "path": path })).await;
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_chosen_light_or_dark_from_before_themes_keeps_its_side() {
+    let bench = Bench::new().await;
+    let path = bench.data_dir().join("cu.json");
+    let text = r#"{ "s1post": "settings", "version": 1, "settings": { "theme": "dark" } }"#;
+    std::fs::write(&path, text).unwrap();
+    let read = bench.call("settings.read", json!({ "path": path })).await;
+    assert_eq!(read["settings"]["theme"], "dark");
+    assert_eq!(read["settings"]["fixedTheme"], "");
+    assert_eq!(read["settings"]["dayTheme"], "cam-sang");
+    assert_eq!(read["settings"]["nightTheme"], "cam-toi");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_theme_this_build_does_not_know_is_kept() {
+    let bench = Bench::new().await;
+    let newer = json!({ "change": { "theme": "dark", "fixedTheme": "cua-ban-sau" } });
+    bench.call("settings.change", newer).await;
+    let zoom = json!({ "change": { "zoom": 130 } });
+    bench.call("settings.change", zoom).await;
+    let kept = bench.call("settings.get", json!({})).await;
+    assert_eq!(kept["theme"], "dark");
+    assert_eq!(kept["fixedTheme"], "cua-ban-sau");
+}

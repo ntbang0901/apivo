@@ -16,6 +16,9 @@ export const appInfo: AppInfo = {
 /** Cài đặt như lúc app vừa cài xong. */
 export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => ({
   theme: 'system',
+  fixedTheme: '',
+  dayTheme: 'cam-sang',
+  nightTheme: 'cam-toi',
   language: 'vi',
   zoom: 100,
   requestLayout: 'rows',
