@@ -156,3 +156,53 @@ for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
     await expect.poll(width).toBeCloseTo(start, 0);
   });
 }
+
+test('biến trong ô địa chỉ: rê thì mờ rồi mở thẻ, thiếu giá trị thì tô lỗi, Tab tới được', async ({
+  openApp,
+  workspace,
+}) => {
+  const shop = await workspace.add({
+    kind: 'collection',
+    ...blankCollection('Cửa hàng'),
+    variables: [
+      { name: 'host', value: 'https://a.test', description: '', secret: false, enabled: true },
+    ],
+  });
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Thử', url: '{{host}}/{{thieu}}/sach' }) },
+    { parent: shop },
+  );
+  const page = await openApp();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
+  await page.getByRole('treeitem', { name: /Thử/ }).dblclick();
+  const box = page.locator('[data-address]');
+  const known = box.locator('[data-variable="host"]');
+  const missing = box.locator('[data-variable="thieu"]');
+  await expect(missing).toHaveCSS('background-color', await themed(page, 'var(--error-soft)'));
+
+  await expect(known).toHaveCSS('opacity', '1');
+  const at = await known.boundingBox();
+  await page.mouse.move((at?.x ?? 0) + 8, (at?.y ?? 0) + 4);
+  await expect(known).toHaveCSS('opacity', '0.7');
+  await expect(page.getByRole('dialog', { name: 'Biến host' })).toBeVisible();
+  await page.mouse.move(2, 2);
+  await expect(known).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Escape');
+
+  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  await address.click();
+  await page.keyboard.press('Alt+Tab');
+  const stop = page.getByRole('button', { name: 'Mở thẻ biến host' });
+  await expect(stop).toBeFocused();
+  // Vòng nằm đúng trên chữ của biến.
+  const [ring, chip] = [await stop.boundingBox(), await known.boundingBox()];
+  expect(Math.abs((ring?.x ?? 0) - (chip?.x ?? 99))).toBeLessThan(2);
+  expect(Math.abs((ring?.width ?? 0) - (chip?.width ?? 99))).toBeLessThan(2);
+  await expect(stop).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  const card = page.getByRole('dialog', { name: 'Biến host' });
+  await expect(card.getByRole('textbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(stop).toBeFocused();
+});

@@ -25,6 +25,7 @@ import { variableTools } from './tools';
 import { useSelectionMenu } from './useSelectionMenu';
 import { useVariableCard } from './useVariableCard';
 import styles from './VariableField.module.css';
+import { VariableStops } from './VariableStops';
 import marks from './variables.module.css';
 
 interface Props {
@@ -337,6 +338,16 @@ export function VariableField({
           ↵ …
         </span>
       )}
+      {!asPasted && (
+        <VariableStops
+          text={value}
+          layer={layer}
+          input={input}
+          spots={spots}
+          onVariable={(chip) => openCard(chip, true)}
+          onSpot={onSpot}
+        />
+      )}
       {open && (
         <Suggestions
           id={list}
@@ -415,7 +426,7 @@ function Marked({ text, variables, caret, mark, masked, spots }: MarkedProps) {
     }
     if (!spot) return shown;
     return (
-      <span key={`spot ${from}`} className={clsx(marks.variable, marks[spot])}>
+      <span key={`spot ${from}`} data-from={from} className={clsx(marks.variable, marks[spot])}>
         {shown}
       </span>
     );

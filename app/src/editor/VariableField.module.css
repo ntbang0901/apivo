@@ -122,3 +122,18 @@
   background: color-mix(in srgb, var(--error) 16%, transparent);
   box-shadow: 0 0 0 1.5px var(--error);
 }
+
+/* Chỗ dừng của phím Tab trên một biến: chỉ có vòng khi được đứng vào, chuột vẫn tới ô gõ. */
+.stop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  pointer-events: none;
+}

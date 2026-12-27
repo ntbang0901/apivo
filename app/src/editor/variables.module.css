@@ -1,5 +1,10 @@
 .variable {
   border-radius: 3px;
+  transition: opacity var(--quick);
+}
+
+.variable:is(:hover, [data-hover]) {
+  opacity: 0.7;
 }
 
 /* Viền bằng bóng: viền thật hay lề ngang sẽ làm chữ lệch khỏi con trỏ. */
@@ -24,21 +29,12 @@
   color: var(--warn);
 }
 
-.empty {
-  background: var(--surface-2);
-  box-shadow: 0 0 0 1px var(--border);
-  color: var(--accent);
-}
-
-.unknown {
-  background: var(--error-soft);
-  box-shadow: inset 0 -1px var(--error);
-  color: var(--error);
-}
-
-/* Gạch bằng nét liền: nét lượn bị cắt mất ở mép dưới của ô một dòng. */
 .empty,
 .unknown {
+  background: var(--error-soft);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--error) 45%, var(--surface));
+  color: var(--error);
+  /* Gạch bằng nét liền: nét lượn bị cắt mất ở mép dưới của ô một dòng. */
   text-decoration: underline var(--error) 1.5px;
   text-underline-offset: 3px;
 }

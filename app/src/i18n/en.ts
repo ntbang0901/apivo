@@ -50,6 +50,8 @@ export const en: Dictionary = {
   'Mở ô thay': 'Show the replace field',
   'Thay§một': 'Replace',
   'Thay tất cả': 'Replace all',
+  'Mở thẻ biến {name}': 'Open variable {name}',
+  'Tới giá trị của đoạn {name}': 'Go to the value of {name}',
   'Chọn mọi chỗ': 'Select all',
   'Đóng ô tìm': 'Close find',
   'Không có chỗ khớp': 'No results',
