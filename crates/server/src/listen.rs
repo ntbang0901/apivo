@@ -8,7 +8,7 @@ use hyper_util::rt::{TokioIo, TokioTimer};
 use openssl::ssl::Ssl;
 use tokio::{
     io::{AsyncRead, AsyncWrite},
-    net::{TcpListener, TcpStream},
+    net::{TcpListener, TcpSocket, TcpStream},
     sync::{Semaphore, watch},
     task::JoinHandle,
 };
@@ -49,11 +49,9 @@ pub async fn listen(
     router: Router,
     tls: Option<Arc<Tls>>,
 ) -> Result<Listening, Trouble> {
-    let listener = TcpListener::bind(app.config.listen)
-        .await
-        .map_err(|error| {
-            Trouble::conflict(&format!("không nghe được ở {}: {error}", app.config.listen))
-        })?;
+    let listener = bind(app.config.listen).map_err(|error| {
+        Trouble::conflict(&format!("không nghe được ở {}: {error}", app.config.listen))
+    })?;
     let address = listener.local_addr()?;
     let own = match &app.config.address {
         Some(address) => origin(address),
@@ -68,6 +66,19 @@ pub async fn listen(
         accepting,
         open,
     })
+}
+
+/// Hàng chờ dài hơn mặc định: cả nhóm cùng nối lại sau khi server khởi động. macOS tự cắt còn 128.
+fn bind(address: SocketAddr) -> std::io::Result<TcpListener> {
+    let socket = match address {
+        SocketAddr::V4(_) => TcpSocket::new_v4()?,
+        SocketAddr::V6(_) => TcpSocket::new_v6()?,
+    };
+    // Khởi động lại ngay thì cổng cũ còn kết nối đang đóng dở.
+    #[cfg(unix)]
+    socket.set_reuseaddr(true)?;
+    socket.bind(address)?;
+    socket.listen(1024)
 }
 
 async fn accept(

@@ -87,6 +87,8 @@ impl TestServer {
             name: Some("An".into()),
             listen: Some(config.listen),
             tls: (config.tls != Default::default()).then_some(config.tls),
+            certificate: config.certificate.clone(),
+            key: config.key.clone(),
             trusted_proxies: config.trusted_proxies.clone(),
             ..Options::default()
         };

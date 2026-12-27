@@ -94,7 +94,12 @@ async fn two_hundred_machines_wait_and_all_hear_of_one_change() {
     let server = TestServer::start().await;
     let an = server.owner.clone();
     let tag = now(&an).await["tag"].clone();
-    let asking: Vec<_> = (0..200).map(|_| waiting(&an, &tag, 25)).collect();
+    // Hàng chờ kết nối của macOS chỉ 128 chỗ, nên nối từng đợt như máy khách thật tự giãn ra.
+    let mut asking = vec![];
+    for _ in 0..4 {
+        asking.extend((0..50).map(|_| waiting(&an, &tag, 25)));
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert!(asking.iter().all(|one| !one.is_finished()));
     let started = Instant::now();
