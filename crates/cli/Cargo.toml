@@ -16,6 +16,7 @@ s1post-dataset.workspace = true
 s1post-dynamic.workspace = true
 s1post-git.workspace = true
 s1post-http.workspace = true
+s1post-keystore.workspace = true
 s1post-local.workspace = true
 s1post-mock.workspace = true
 s1post-model.workspace = true

@@ -4052,6 +4052,7 @@ dependencies = [
  "s1post-dynamic",
  "s1post-git",
  "s1post-http",
+ "s1post-keystore",
  "s1post-local",
  "s1post-mock",
  "s1post-model",

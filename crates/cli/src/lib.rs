@@ -10,6 +10,7 @@ mod clock;
 mod dataset;
 mod export;
 mod interrupt;
+mod keystore;
 mod ledger;
 mod load;
 mod masks;

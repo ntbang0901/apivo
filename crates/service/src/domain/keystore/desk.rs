@@ -2,21 +2,12 @@
 
 use std::sync::Arc;
 
-use s1post_keystore::{Call, Config, Credentials, Session, Sessions, Store};
+use s1post_keystore::{Call, Credentials, Session, Sessions, Settings, Store};
 use s1post_local::{Key, StoreSecret, VaultStore};
-use serde::{Deserialize, Serialize};
 
 use crate::{ApiError, App, ErrorCode, ctx::Ctx, domain::console::ConsoleBody, space::Space};
 
-/// Cột `config` của một kết nối.
-#[derive(Serialize, Deserialize)]
-pub(super) struct Saved {
-    pub remember: bool,
-    #[serde(flatten)]
-    pub config: Config,
-}
-
-pub(super) fn saved(row: &VaultStore) -> Result<Saved, ApiError> {
+pub(super) fn saved(row: &VaultStore) -> Result<Settings, ApiError> {
     serde_json::from_str(&row.config).map_err(|_| {
         ApiError::refused(format!(
             "kho \"{}\" có cấu hình mà bản app này không đọc được. Hãy cập nhật app",
@@ -27,7 +18,7 @@ pub(super) fn saved(row: &VaultStore) -> Result<Saved, ApiError> {
 
 /// Kết nối kèm khóa đăng nhập đã mở.
 pub(super) fn store(app: &App, key: &Key, row: &VaultStore) -> Result<Store, ApiError> {
-    let Saved { remember, config } = saved(row)?;
+    let Settings { remember, config } = saved(row)?;
     let sealed = app
         .db()
         .store_secret(key, &row.id, StoreSecret::Credentials)?;

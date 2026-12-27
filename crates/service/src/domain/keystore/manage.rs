@@ -2,15 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use s1post_keystore::{Config, Credentials, Status, Step, locate};
+use s1post_keystore::{Config, Credentials, Settings, Status, Step, locate};
 use s1post_local::{NewVaultStore, StoreSecret, VaultStore};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{
-    Desk,
-    desk::{self, Saved},
-};
+use super::{Desk, desk};
 use crate::{
     ApiError, ErrorCode,
     ctx::Ctx,
@@ -88,7 +85,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<KeystoreView>, ApiError> {
     ctx.blocking(move |ctx| {
         let mut all = vec![];
         for row in rows {
-            let Saved { remember, config } = desk::saved(&row)?;
+            let Settings { remember, config } = desk::saved(&row)?;
             let used = items
                 .iter()
                 .filter(|item| item.link.as_ref().is_some_and(|link| link.store == row.id))
@@ -197,7 +194,7 @@ async fn add(ctx: Ctx, params: AddKeystore) -> Result<AddedKeystore, ApiError> {
     credentials.0.retain(|_, value| !value.is_empty());
     let key = ctx.vault_key().await?;
     let kind = params.config.kind().name().to_owned();
-    let saved = Saved {
+    let saved = Settings {
         remember: params.remember.unwrap_or(true),
         config: params.config,
     };
@@ -262,7 +259,7 @@ async fn change(ctx: Ctx, params: ChangeKeystore) -> Result<ChangedKeystore, Api
         };
     }
     let cleared = moved && !old.credentials.0.is_empty();
-    let saved = Saved {
+    let saved = Settings {
         remember: params.remember.unwrap_or(old.remember),
         config,
     };

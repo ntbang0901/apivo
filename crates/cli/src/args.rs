@@ -196,6 +196,35 @@ pub enum SecretCommand {
     /// Liệt kê các mục trong két, không kèm giá trị
     #[command(help_template = HELP, override_usage = "s1post secret list [TÙY CHỌN]", after_help = VAULT_NOTES)]
     List(ListSecretsArgs),
+    /// Cho một mục lấy giá trị từ kho ngoài đã nối trong app
+    #[command(help_template = HELP, override_usage = "s1post secret link <TÊN> --from <KẾT NỐI> --at <CHỖ>", after_help = VAULT_NOTES)]
+    Link(LinkSecretArgs),
+    /// Thử lấy giá trị của các mục lấy từ kho ngoài. Không in giá trị
+    #[command(help_template = HELP, override_usage = "s1post secret check [TÊN]", after_help = VAULT_NOTES)]
+    Check(CheckSecretsArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct LinkSecretArgs {
+    /// Tên mục. Chưa có thì thêm mới
+    #[arg(value_name = "TÊN", help_heading = "Đối số")]
+    pub name: String,
+    /// Tên kết nối tới kho, như trong app
+    #[arg(long, value_name = "KẾT NỐI", help_heading = "Mục")]
+    pub from: String,
+    /// Chỗ lấy trong kho, ví dụ secret/app/prod#password hoặc op://Kho/Mục/mật khẩu
+    #[arg(long, value_name = "CHỖ", help_heading = "Mục")]
+    pub at: String,
+    /// Chỉ cho gửi tới máy này. Dùng được nhiều lần
+    #[arg(long, value_name = "MÁY", help_heading = "Mục")]
+    pub domain: Vec<String>,
+}
+
+#[derive(Args, Debug)]
+pub struct CheckSecretsArgs {
+    /// Chỉ thử mục này
+    #[arg(value_name = "TÊN", help_heading = "Đối số")]
+    pub name: Option<String>,
 }
 
 #[derive(Args, Debug)]

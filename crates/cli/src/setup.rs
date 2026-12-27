@@ -52,6 +52,7 @@ impl Setup {
         typed_files: Vec<PathBuf>,
     ) -> Result<Self> {
         let client = network::client(network)?;
+        let vault_network = client.clone();
         let loader = Loader::new(client.clone(), !network.insecure);
         let mut redactor = if show_secrets {
             Redactor::off()
@@ -100,7 +101,10 @@ impl Setup {
             loader,
             jar,
             masks: Masks::new(redactor),
-            vault: Arc::new(MachineVault::new(variables.allow_vault_scripts)),
+            vault: Arc::new(MachineVault::new(
+                variables.allow_vault_scripts,
+                vault_network,
+            )),
             files,
             environment,
             globals,
@@ -134,8 +138,10 @@ fn named_values(
         values.extend(
             known.filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?))),
         );
-        // Collection đọc được mật khẩu này thì nó mở được cả két.
-        values.remove(vault::PASSWORD);
+        // Collection đọc được mật khẩu này thì nó mở được cả két, còn hai token kia mở được cả kho.
+        for name in [vault::PASSWORD, "VAULT_TOKEN", "OP_SERVICE_ACCOUNT_TOKEN"] {
+            values.remove(name);
+        }
     }
     for path in &variables.env_file {
         values.extend(load::dotenv(path)?);

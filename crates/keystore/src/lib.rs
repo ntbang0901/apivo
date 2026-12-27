@@ -38,6 +38,14 @@ pub struct Store {
     pub remember: bool,
 }
 
+/// Phần không bí mật của một kết nối, dạng app và dòng lệnh cùng cất.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Settings {
+    pub remember: bool,
+    #[serde(flatten)]
+    pub config: Config,
+}
+
 /// Token, mật khẩu, secret key… tên do từng kho đặt.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
