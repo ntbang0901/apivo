@@ -1,9 +1,9 @@
 import type { EditorView } from '@codemirror/view';
 import clsx from 'clsx';
-import { Plus, Trash2 } from 'lucide-react';
+import { FileWarning, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
-import type { MockDoc } from '@/engine/api';
+import type { MockDoc, MockHelper } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useFormatting } from '@/features/parts/formatting';
 import { FormatButton } from '@/features/parts/formatting/FormatButton';
@@ -11,10 +11,12 @@ import { mockCompletion } from '@/features/parts/scriptApi';
 import { undoable } from '@/features/parts/undo';
 import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
+import { editDoc } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
 import { ask } from '@/ui/dialogs';
 import { Badge } from '@/ui/Labels';
-import { scenarioName } from '../scenarios';
+import { EmptyState } from '@/ui/Notice';
+import { nameHint, needsLetter, scenarioName } from '../scenarios';
 import { showCode, trySend, useMocks, useRunningMock } from '../state';
 import { useVersion } from '../useVersion';
 import styles from './Code.module.css';
@@ -22,6 +24,8 @@ import { codeOf, helperFile, scenarioFile, setHelpers, writeCode } from './files
 import { sendGutter } from './gutter';
 import { InsertMenu } from './InsertMenu';
 import { ReadOnlyFile } from './ReadOnlyFile';
+
+const BLANK = "module.exports = (req, res) => {\n  res.end('');\n};\n";
 
 export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
   const running = useRunningMock(id);
@@ -38,6 +42,9 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
     chosen && (data || codeOf(doc, chosen) !== undefined)
       ? chosen
       : scenarioFile(fallback?.name ?? 'default');
+  const isUnread = doc.scenarios.some(
+    (one) => scenarioFile(one.name) === file && typeof one.code !== 'string',
+  );
   const view = useRef<EditorView | null>(null);
   useFormatting(id, view, 'javascript');
   const gutter = useMemo(
@@ -78,20 +85,28 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
       placeholder: 'tinh-tien',
       submitLabel: t('Thêm'),
       check: (value) =>
-        helpers.some((one) => one.name === scenarioName(value)) ? t('Đã có file tên này') : null,
+        helpers.some((one) => one.name.toLowerCase() === scenarioName(value))
+          ? t('Đã có file tên này')
+          : needsLetter(value),
+      hint: (value) => nameHint(value, helperFile),
     });
-    const name = typed === null ? '' : scenarioName(typed);
-    if (!name) return;
+    if (typed === null) return;
+    const name = scenarioName(typed);
     setHelpers(id, [...helpers, { name, code: 'module.exports = {};\n' }]);
     showCode(id, helperFile(name));
   };
 
-  const removeHelper = (name: string) => {
+  const removeHelper = (gone: MockHelper) => {
+    const isGone = (one: MockHelper) => one.name === gone.name;
     setHelpers(
       id,
-      helpers.filter((one) => one.name !== name),
+      helpers.filter((one) => !isGone(one)),
     );
-    undoable(t('Đã xóa file {name}', { name: helperFile(name) }), () => setHelpers(id, helpers));
+    undoable(t('Đã xóa file {name}', { name: helperFile(gone.name) }), () =>
+      editDoc<'mock'>(id, ({ helpers: now }) =>
+        now?.some(isGone) ? {} : { helpers: [...(now ?? []), gone] },
+      ),
+    );
   };
 
   const item = (name: string, badge?: string) => (
@@ -133,7 +148,7 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
                 label={t('Xóa file {name}', { name: helperFile(one.name) })}
                 icon={Trash2}
                 size="sm"
-                onClick={() => removeHelper(one.name)}
+                onClick={() => removeHelper(one)}
               />
             </li>
           ))}
@@ -158,21 +173,41 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
         <div className={styles.main}>
           <div className={styles.bar}>
             <code className={clsx(styles.name, 'selectable')}>{file}</code>
-            <FormatButton id={id} />
-            <InsertMenu insert={insert} />
+            {!isUnread && (
+              <>
+                <FormatButton id={id} />
+                <InsertMenu insert={insert} />
+              </>
+            )}
           </div>
-          <CodeEditor
-            key={file}
-            ref={view}
-            label={t('Code của {file}', { file })}
-            value={codeOf(doc, file) ?? ''}
-            onChange={(code) => writeCode(id, file, code)}
-            language="javascript"
-            completions={mockCompletion}
-            extensions={gutter}
-            stateKey={`${id} ${file}`}
-            className={styles.editor}
-          />
+          {isUnread ? (
+            <EmptyState
+              icon={FileWarning}
+              title={t('Chưa đọc được {file}', { file })}
+              actions={
+                <Button size="sm" onClick={() => writeCode(id, file, BLANK)}>
+                  {t('Viết lại từ đầu')}
+                </Button>
+              }
+            >
+              {t(
+                'File không có trong thư mục của mock, không phải chữ UTF-8, hoặc là một symlink. App chưa đụng tới nó.',
+              )}
+            </EmptyState>
+          ) : (
+            <CodeEditor
+              key={file}
+              ref={view}
+              label={t('Code của {file}', { file })}
+              value={codeOf(doc, file) ?? ''}
+              onChange={(code) => writeCode(id, file, code)}
+              language="javascript"
+              completions={mockCompletion}
+              extensions={gutter}
+              stateKey={`${id} ${file}`}
+              className={styles.editor}
+            />
+          )}
         </div>
       )}
     </div>

@@ -13,7 +13,7 @@ import { Menu } from '@/ui/Menu';
 import styles from './Code.module.css';
 
 /** Cách `pm.mock` chỉ tới một request mà đổi tên folder hay trùng tên vẫn đúng. */
-const refOf = (node: TreeNode) => `${node.name} #${node.id.slice(0, 8)}`;
+const refOf = ({ name, id }: { name: string; id: string }) => `${name} #${id.slice(0, 8)}`;
 
 const hasExamples = (node: TreeNode) => node.examples.length > 0;
 
@@ -30,7 +30,11 @@ async function pick(): Promise<{ request: string; example: string } | null> {
   const request = refOf(node);
   if (node.examples.length === 1) return { request, example: request };
   const example = await chooseExample(node.examples);
-  return example ? { request, example: `${request}/${example.name}` } : null;
+  if (!example) return null;
+  // Chưa đặt tên hay trùng tên thì chỉ ID mới nói đúng ví dụ nào.
+  const isAlone = node.examples.filter(({ name }) => name === example.name).length === 1;
+  const isClear = example.name && isAlone;
+  return { request, example: isClear ? `${request}/${example.name}` : refOf(example) };
 }
 
 const chooseExample = (examples: ExampleNode[]): Promise<ExampleNode | undefined> =>

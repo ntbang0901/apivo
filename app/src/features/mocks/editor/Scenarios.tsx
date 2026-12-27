@@ -8,7 +8,7 @@ import { Button, IconButton } from '@/ui/Button';
 import { ask } from '@/ui/dialogs';
 import { Badge } from '@/ui/Labels';
 import { scenarioFile } from '../code/files';
-import { activeScenario, scenarioName } from '../scenarios';
+import { activeScenario, nameHint, needsLetter, scenarioName } from '../scenarios';
 import { showCode, useRunningMock, useScenario } from '../state';
 import { Faults } from './Faults';
 import { Pins } from './Pins';
@@ -35,9 +35,11 @@ export function Scenarios({ id, doc, found }: Props) {
       title: t('Kịch bản mới'),
       label: t('Tên kịch bản'),
       submitLabel: t('Thêm'),
+      check: needsLetter,
+      hint: (value) => nameHint(value, doc.answers === 'code' ? scenarioFile : undefined),
     });
     if (typed === null) return;
-    const name = freeName(doc, scenarioName(typed) || 'kich-ban');
+    const name = freeName(doc, scenarioName(typed));
     // Mock code: kịch bản mới là một file mới, bắt đầu từ code đang xem.
     const code = doc.answers === 'code' ? { code: shown?.code ?? '' } : {};
     setAll([...doc.scenarios, { name, default: false, pins: {}, faults: { only: [] }, ...code }]);
@@ -48,7 +50,18 @@ export function Scenarios({ id, doc, found }: Props) {
     const left = before.filter((one) => one.name !== name);
     if (!left.some((one) => one.default) && left[0]) left[0] = { ...left[0], default: true };
     setAll(left);
-    undoable(t('Đã xóa kịch bản "{name}"', { name }), () => setAll(before));
+    // Chỉ trả lại kịch bản này, kẻo mất những gì sửa trong lúc lời báo còn hiện.
+    const at = before.findIndex((one) => one.name === name);
+    const gone = before[at];
+    undoable(t('Đã xóa kịch bản "{name}"', { name }), () =>
+      editDoc<'mock'>(id, ({ scenarios }) => {
+        if (!gone || scenarios.some((one) => one.name === name)) return {};
+        const others = gone.default
+          ? scenarios.map((one) => ({ ...one, default: false }))
+          : scenarios;
+        return { scenarios: others.toSpliced(at, 0, gone) };
+      }),
+    );
   };
   return (
     <div className={styles.layout}>
