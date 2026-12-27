@@ -183,6 +183,20 @@ describe('nguồn của mock code', () => {
     rerender(<CodeSettings doc={doc('datasets/cua-hang.yaml')} change={() => {}} />);
     expect(screen.getByText(/Sinh từ datasets\/cua-hang\.yaml\./)).toBeVisible();
   });
+
+  it('cỡ body gõ sai thì báo ngay, vì mock sẽ bỏ qua nó', () => {
+    const doc = { ...mockDoc('Kho giả', 'kho'), answers: 'code' as const };
+    const error = () => screen.queryByText(/^Gõ một số kèm đơn vị/);
+    const { rerender } = render(<CodeSettings doc={doc} change={() => {}} />);
+    for (const maxBody of ['', '5mb', '200 KB', '1048576', 'Unlimited']) {
+      rerender(<CodeSettings doc={{ ...doc, maxBody }} change={() => {}} />);
+      expect(error()).toBeNull();
+    }
+    for (const maxBody of ['nhiều', '-1', '5 tb', '1.5mb']) {
+      rerender(<CodeSettings doc={{ ...doc, maxBody }} change={() => {}} />);
+      expect(error()).toBeVisible();
+    }
+  });
 });
 
 describe('cấu hình lần chạy', () => {

@@ -8,6 +8,10 @@ import { Switch } from '@/ui/Toggle';
 import styles from '../editor/Settings.module.css';
 import { toCode } from '../toCode';
 
+/** Phần ruột bỏ qua chữ nó không hiểu và lấy mức sẵn có, nên phải nói ngay ở đây. */
+const isSize = (text: string | null | undefined) =>
+  !text || /^\s*(unlimited|\d+\s*(b|kb|mb|gb)?)\s*$/i.test(text);
+
 /** Nguồn gọi theo tên. Trong workspace nó được ghi bằng ID, thứ không đáng hiện ra. */
 function sourceName({ kind, ref }: NonNullable<MockDoc['from']>): string | null {
   if (!ref) return null;
@@ -38,6 +42,9 @@ export function CodeSettings({
         )}
         mono
         placeholder="5mb"
+        error={
+          isSize(doc.maxBody) ? null : t('Gõ một số kèm đơn vị như 200kb hay 5mb, hoặc unlimited')
+        }
         value={doc.maxBody ?? ''}
         onChange={(maxBody) => change({ maxBody: maxBody.trim() ? maxBody : undefined })}
       />

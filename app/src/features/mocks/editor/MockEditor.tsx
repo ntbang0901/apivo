@@ -7,6 +7,7 @@ import { t } from '@/i18n';
 import { editDoc, useDoc, useDocs } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
+import { Banner } from '@/ui/Notice';
 import { SectionTabs } from '@/ui/SectionTabs';
 import { Select } from '@/ui/Select';
 import { CodeAddresses } from '../code/CodeAddresses';
@@ -40,7 +41,7 @@ export function MockEditor({ id }: { id: string }) {
   const running = useRunningMock(id);
   const section = useMocks(({ sections }) => sections[id] ?? 'addresses');
   const version = useVersion('itemsChanged', 'valuesChanged', 'mocksChanged', 'resync');
-  const { value: found } = useRefreshed(`${id} ${revision} ${version}`, () =>
+  const { value: found, problem: unread } = useRefreshed(`${id} ${revision} ${version}`, () =>
     call('mock.endpoints', { mock: id }),
   );
   const run = useRef<HTMLDivElement>(null);
@@ -139,6 +140,7 @@ export function MockEditor({ id }: { id: string }) {
         onChange={(next) => showSection(id, next as MockSection)}
       />
       <div className={styles.body}>
+        {section === 'addresses' && unread && <Banner kind="error">{unread}</Banner>}
         {section === 'addresses' &&
           (isCode ? (
             <CodeAddresses id={id} doc={doc} url={url} found={found} />

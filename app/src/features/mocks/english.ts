@@ -350,6 +350,8 @@ export const english: Dictionary = {
   'Viết lại từ đầu': 'Start over',
   'File không có trong thư mục của mock, không phải chữ UTF-8, hoặc là một symlink. App chưa đụng tới nó.':
     "The file is missing from the mock's folder, isn't UTF-8 text, or is a symlink. The app hasn't touched it.",
+  'Gõ một số kèm đơn vị như 200kb hay 5mb, hoặc unlimited':
+    'Enter a number with a unit, like 200kb or 5mb, or unlimited',
   'Tìm theo khóa': 'Find by key',
   'Không có khóa nào khớp': 'No matching keys',
   'Đang đọc state…': 'Reading state…',
