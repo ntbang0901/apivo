@@ -271,3 +271,29 @@ test('tìm trong cài đặt ra đúng phần của theme', async ({ openApp }) 
   await expect(licenses).toBeVisible();
   await expect(card(page, 'Rõ Nét Tối')).toBeHidden();
 });
+
+test('chuột nằm yên trên một thẻ thì theme chọn bằng bảng lệnh không bị thẻ đó đè', async ({
+  openApp,
+}) => {
+  const page = await openApp();
+  await openThemes(page);
+  await page.getByRole('radio', { name: 'Một theme' }).click();
+  // Bảng lệnh đang mở thì lưới không còn trong cây trợ năng, nên tìm thẻ bằng CSS.
+  const nord = page.locator('[role="radio"][data-theme="nord"]');
+  await nord.hover();
+  await wears(page, 'nord');
+  await nord.evaluate((one) => {
+    one.addEventListener('pointerout', () => one.setAttribute('data-mouse', 'away'));
+    one.addEventListener('pointerover', () => one.setAttribute('data-mouse', 'back'));
+  });
+  await page.keyboard.press('Meta+k');
+  const search = page.getByRole('combobox', { name: 'Tìm request, môi trường, lệnh, cài đặt' });
+  await expect(search).toBeFocused();
+  await search.fill('theme dracula');
+  await expect(nord).toHaveAttribute('data-mouse', 'away');
+  await page.keyboard.press('Enter');
+  // Bảng lệnh đóng thì trình duyệt tự báo chuột lại nằm trên thẻ, dù không ai động tới chuột.
+  await expect(nord).toHaveAttribute('data-mouse', 'back');
+  await expect(card(page, 'Dracula')).toBeChecked();
+  await wears(page, 'dracula');
+});

@@ -36,7 +36,8 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
     cards[next]?.focus();
     previewTheme(themes[next]?.id ?? null);
   };
-  // Không xem thử theo `onFocus`: đóng bảng lệnh hay quay lại cửa sổ cũng đưa con trỏ về thẻ cũ.
+  // Không xem thử theo `onFocus` hay `onPointerEnter`: đóng bảng lệnh hay quay lại cửa sổ cũng gây ra
+  // hai sự kiện đó, dù người dùng không đụng gì tới lưới.
   const onKeyUp = ({ key, target, metaKey, ctrlKey, altKey }: KeyboardEvent<HTMLDivElement>) => {
     if (key !== 'Tab' || metaKey || ctrlKey || altKey) return;
     previewTheme((target as HTMLElement).dataset.theme ?? null);
@@ -65,7 +66,7 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
           tabIndex={theme.id === selected || (!hasSelected && index === 0) ? 0 : -1}
           data-theme={theme.id}
           className={styles.card}
-          onPointerEnter={() => previewTheme(theme.id)}
+          onPointerMove={() => previewTheme(theme.id)}
           onClick={() => onChoose(theme)}
         >
           <ThemeSample theme={theme} />
