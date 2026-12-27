@@ -58,6 +58,7 @@ export const collections: Feature = {
     {
       id: 'collection.new',
       title: () => t('Collection mới'),
+      shortcut: 'Mod+Alt+N',
       icon: Library,
       menu: ['file', 110],
       run: () => addCollection(),
@@ -81,6 +82,7 @@ export const collections: Feature = {
     {
       id: 'view.revealInTree',
       title: () => t('Hiện phần tử đang mở trong cây'),
+      shortcut: 'Mod+Shift+J',
       icon: LocateFixed,
       enabled: () => activeNode() !== undefined,
       menu: ['view', 300],

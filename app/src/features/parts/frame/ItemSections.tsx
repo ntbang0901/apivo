@@ -30,6 +30,7 @@ function Sections({ id, kind, under }: Props & { kind: Kind }) {
     <div className={styles.sections}>
       <SectionBar
         id={id}
+        row="edit"
         label={
           kind === 'request'
             ? t('Các mục của request')

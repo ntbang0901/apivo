@@ -46,6 +46,7 @@ export function ResponsePane({ id }: { id: string }) {
     <div className={styles.pane} aria-busy={isSending}>
       <SectionBar
         id={id}
+        row="answer"
         label={t('Các mục của response')}
         sections={sections}
         current={current.id}

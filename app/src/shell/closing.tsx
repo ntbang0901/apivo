@@ -29,14 +29,20 @@ const nameIn = (tab: TabData): string => {
   return open ? nameOf({ id: open.id, name: shownName(open) }) : '';
 };
 
-/** Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. */
-export async function closeTabs(tabs: TabData[]): Promise<boolean> {
+/**
+ * Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. Không hỏi thì thay đổi được
+ * giữ lại, mở lại tab là thấy tiếp.
+ */
+export async function closeTabs(
+  tabs: TabData[],
+  asks = useSettings.getState().confirmClose,
+): Promise<boolean> {
   for (const kind of new Set(tabs.map(kindOf))) {
     const own = tabs.filter((tab) => kindOf(tab) === kind);
     if (kind?.leave && !(await kind.leave(own))) return false;
   }
   const unsaved = endangered(tabs);
-  if (unsaved.length && useSettings.getState().confirmClose) {
+  if (unsaved.length && asks) {
     const names = unsaved.map(nameIn);
     const answer = await openDialog<Answer>((close) => <Unsaved names={names} close={close} />);
     if (!answer) return false;
@@ -44,7 +50,7 @@ export async function closeTabs(tabs: TabData[]): Promise<boolean> {
       for (const tab of unsaved) if (!(await save(itemOf(tab) ?? ''))) return false;
     }
   }
-  const keeps = !useSettings.getState().confirmClose;
+  const keeps = !asks;
   for (const tab of tabs) removeTab(tab, keeps);
   if (keeps && unsaved.length) {
     toast(t('Đã giữ lại thay đổi chưa lưu của {count} tab', { count: unsaved.length }), {
