@@ -15,7 +15,7 @@ use ts_rs::TS;
 
 use super::{
     ignore,
-    page::{RunParams, confidence_text, roots_of},
+    run::{RunParams, confidence_text, roots_of},
     spots::{spots, spots_in_text},
 };
 use crate::{ApiError, AppEvent, ctx::Ctx};

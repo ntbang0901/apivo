@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;
 
-use super::{page, spots::units};
+use super::{run, spots::units};
 use crate::{ApiError, AppEvent, ErrorCode, ctx::Ctx, route::Nothing};
 
 /// Nhiều hơn thì mỗi lần lưu phải chạy quá nhiều biểu thức.
@@ -133,7 +133,7 @@ pub(super) async fn check(ctx: Ctx, params: TryPattern) -> Result<PatternTrial, 
         .collect();
     let mut workspaces = vec![];
     for root in params.roots.unwrap_or_default() {
-        let tried = match page::strings(&ctx, root.clone()).await {
+        let tried = match run::strings(&ctx, root.clone()).await {
             Ok((name, texts)) => {
                 let pattern = pattern.clone();
                 tokio::task::spawn_blocking(move || tally(name, &pattern, &texts)).await?
