@@ -188,6 +188,7 @@ pub fn request(doc: &mut RequestDoc, change: &RequestChange, input: &mut Input) 
         set_field(&mut doc.path_params, &name, value, false);
     }
     body(&mut doc.body, change, input)?;
+    graphql(&mut doc.body, change, input)?;
     let shared_doc = Shared {
         description: &mut doc.description,
         tags: &mut doc.tags,
@@ -267,6 +268,28 @@ fn body(body: &mut BodyDoc, change: &RequestChange, input: &mut Input) -> Result
             body.kind = guess(&text);
             body.text = text;
         }
+    }
+    Ok(())
+}
+
+fn graphql(body: &mut BodyDoc, change: &RequestChange, input: &mut Input) -> Result<()> {
+    if change.variables.is_none() && change.operation_name.is_none() {
+        return Ok(());
+    }
+    if body.kind == BodyKind::None {
+        body.kind = BodyKind::GraphQl;
+    }
+    if body.kind != BodyKind::GraphQl {
+        return Err(Fail::usage(
+            "--variables và --operation-name chỉ dùng với body GraphQL, thêm --body-type graphql",
+        )
+        .into());
+    }
+    if let Some(typed) = &change.variables {
+        body.variables = input.read(typed)?;
+    }
+    if let Some(name) = &change.operation_name {
+        body.operation_name = name.trim().to_owned();
     }
     Ok(())
 }

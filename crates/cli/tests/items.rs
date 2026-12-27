@@ -492,3 +492,34 @@ fn the_request_of_an_example_is_edited_field_by_field() {
     run(&place, &["folder", "update", "Cửa hàng 🛒/Đơn hàng", "--rename", "Đơn"]).exits(0);
     run(&place, &["collection", "update", "Cửa hàng 🛒", "--rename", "Quầy"]).exits(0);
 }
+
+#[test]
+fn graphql_variables_and_form_parts_are_set_and_shown() {
+    let place = Place::new();
+    shop(&place);
+    let query = "query Q($id: ID!) { don(id: $id) { ten } }";
+    ok(
+        &place,
+        &[
+            "request", "update", "Xem đơn", "--body-type", "graphql", "--body", query,
+            "--variables", "{\"id\": \"7\"}", "--operation-name", "Q",
+        ],
+    );
+    let read = ok(&place, &["request", "get", "Xem đơn"]);
+    assert_eq!(read["body"]["variables"], "{\"id\": \"7\"}");
+    assert_eq!(read["body"]["operationName"], "Q");
+    let shown = run(&place, &["request", "get", "Xem đơn"]).exits(0);
+    assert!(shown.out.contains("\"id\": \"7\"") && shown.out.contains(query), "{}", shown.out);
+
+    let wrong = run(&place, &["request", "update", "Xem đơn", "--body-type", "json", "--variables", "{}"]);
+    assert!(wrong.exits(2).err.contains("GraphQL"));
+
+    // Tên loại body như Postman gọi.
+    ok(&place, &["request", "update", "Xem đơn", "--body-type", "formdata", "--form", "a=1"]);
+    let read = ok(&place, &["request", "get", "Xem đơn"]);
+    assert_eq!(read["body"]["type"], "multipart");
+    let shown = run(&place, &["request", "get", "Xem đơn"]).exits(0);
+    assert!(shown.out.contains("Form:") && shown.out.contains("a  1"), "{}", shown.out);
+    ok(&place, &["request", "update", "Xem đơn", "--body-type", "urlencoded"]);
+    assert_eq!(ok(&place, &["request", "get", "Xem đơn"])["body"]["type"], "form");
+}

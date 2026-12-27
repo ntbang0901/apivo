@@ -512,7 +512,7 @@ fn describe(
     section("Param", &all["params"]);
     section("Path param", &all["pathParams"]);
     section("Header", &all["headers"]);
-    section("Form", &all["body"]["form"]);
+    section("Form", &form_rows(&all["body"]));
     if let Some(auth) = &doc.auth {
         text += &format!("Xác thực: {}\n", clean(&auth.kind));
     }
@@ -521,6 +521,14 @@ fn describe(
         if let Some(value) = body[key].as_str().filter(|value| !value.is_empty()) {
             let kind = body["type"].as_str().unwrap_or_default();
             text += &format!("Body ({kind}):\n{}\n", clean(value));
+        }
+    }
+    for (key, title) in [
+        ("variables", "Biến GraphQL"),
+        ("operationName", "Thao tác được gửi"),
+    ] {
+        if let Some(value) = body[key].as_str().filter(|value| !value.is_empty()) {
+            text += &format!("{title}:\n{}\n", clean(value));
         }
     }
     for (title, script) in [
@@ -539,4 +547,25 @@ fn describe(
         text += &format!("Ví dụ: {}\n", clean(&names.join(", ")));
     }
     text
+}
+
+/// Form và multipart cùng in thành một bảng; ô file ghi đường dẫn sau dấu "@".
+fn form_rows(body: &Value) -> Value {
+    let Some(parts) = body["parts"].as_array() else {
+        return body["form"].clone();
+    };
+    let rows = parts.iter().map(|part| {
+        let files = part["files"].as_array().into_iter().flatten();
+        let files: Vec<_> = files
+            .filter_map(Value::as_str)
+            .map(|path| format!("@{path}"))
+            .collect();
+        let value = part["value"].as_str().map(str::to_owned);
+        json!({
+            "name": part["name"],
+            "value": value.unwrap_or_else(|| files.join(" ")),
+            "enabled": part["enabled"],
+        })
+    });
+    rows.collect()
 }

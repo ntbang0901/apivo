@@ -309,6 +309,12 @@ pub struct RequestChange {
         hide_possible_values = true
     )]
     pub body_type: Option<BodyType>,
+    /// Biến của câu GraphQL, dạng JSON. @file đọc từ file, - đọc từ stdin
+    #[arg(long, value_name = "JSON", help_heading = "Body")]
+    pub variables: Option<String>,
+    /// Thao tác GraphQL sẽ gửi khi câu query có nhiều thao tác. Chữ trống là bỏ
+    #[arg(long, value_name = "TÊN", help_heading = "Body")]
+    pub operation_name: Option<String>,
     /// Một ô của form, tên=giá trị hoặc tên=@đường-dẫn-file. Dùng được nhiều lần
     #[arg(short = 'F', long, value_name = "Ô", help_heading = "Body")]
     pub form: Vec<String>,
@@ -331,7 +337,9 @@ pub enum BodyType {
     Html,
     Javascript,
     Text,
+    #[value(alias = "urlencoded")]
     Form,
+    #[value(alias = "formdata")]
     Multipart,
     File,
     Graphql,
