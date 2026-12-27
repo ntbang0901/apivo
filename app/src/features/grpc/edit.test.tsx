@@ -21,6 +21,7 @@ import { DefinitionSection } from './definition/DefinitionSection';
 import { GroupSection } from './definition/GroupSection';
 import { useDefinitions } from './definitions';
 import { grpc } from './index';
+import { ComposedList } from './message/ComposedList';
 import { fillSample } from './message/sample';
 import { MetadataSection } from './sections/MetadataSection';
 
@@ -122,6 +123,36 @@ describe('message mẫu', () => {
       '{"order_id": ""}',
       'hai',
       'ba',
+    ]);
+  });
+});
+
+function Composed({ id }: { id: string }) {
+  return useDoc(id) ? <ComposedList id={id} chosen={0} /> : null;
+}
+
+describe('tin đã soạn', () => {
+  it('hoàn tác xóa chỉ đưa tin đã xóa về, giữ chữ sửa sau đó', async () => {
+    const id = newDraft(
+      blankGrpc({
+        messages: [
+          { name: 'A', text: 'a' },
+          { name: 'B', text: 'b' },
+        ],
+      }),
+    );
+    render(
+      <>
+        <Composed id={id} />
+        <ToastHost />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Xóa B' }));
+    editDoc<'grpc'>(id, { messages: [{ name: 'A', text: 'a đã sửa' }] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    expect(now(id).messages).toEqual([
+      { name: 'A', text: 'a đã sửa' },
+      { name: 'B', text: 'b' },
     ]);
   });
 });

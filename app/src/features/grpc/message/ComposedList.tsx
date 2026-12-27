@@ -43,11 +43,11 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
   };
   const remove = (index: number) => {
     const before = messagesOf(id);
-    put(
-      before.filter((_, at) => at !== index),
-      index,
-    );
-    undoable(t('Đã xóa tin'), () => put(before, index));
+    const removed = before[index];
+    if (!removed) return;
+    put(before.toSpliced(index, 1), index);
+    // Chỉ đưa tin đã xóa về, vì các tin còn lại có thể đã được sửa thêm.
+    undoable(t('Đã xóa tin'), () => put(messagesOf(id).toSpliced(index, 0, removed), index));
   };
   const { dragging, handleProps, dropMark } = useReorder(move);
   const onKeyDown = (event: KeyboardEvent, index: number) => {
