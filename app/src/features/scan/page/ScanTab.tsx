@@ -274,6 +274,7 @@ function Page({ report }: { report: ScanReport }) {
 }
 
 function Nothing({ report, onShowAll }: { report: ScanReport; onShowAll: () => void }) {
+  const isRunning = useScanPage((page) => page.job !== null);
   const hasScanned = report.workspaces.some(({ at }) => at !== null);
   if (report.values.length) {
     return (
@@ -286,7 +287,7 @@ function Nothing({ report, onShowAll }: { report: ScanReport; onShowAll: () => v
   }
   if (!hasScanned) {
     return (
-      <EmptyState icon={ScanSearch} title={t('Chưa quét lần nào')}>
+      <EmptyState icon={ScanSearch} title={isRunning ? t('Đang quét…') : t('Chưa quét lần nào')}>
         {t(
           'Quét để tìm mật khẩu, token và khóa nằm trần trong mọi workspace trên máy này. Kết quả chỉ giữ mã băm và bản đã che.',
         )}
