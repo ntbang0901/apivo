@@ -10,6 +10,7 @@ mod tables;
 
 pub(crate) use lexer::{Kind, Token, tokens};
 
+use s1post_core::APP_NAME;
 use s1post_store::Scripts;
 
 use crate::Bundle;
@@ -72,7 +73,7 @@ pub(crate) fn translate_scripts(
             bundle.note(
                 place,
                 format!(
-                    "script {when} còn dùng {} mà s1post chưa có. Script được giữ nguyên chỗ đó, hãy \
+                    "script {when} còn dùng {} mà {APP_NAME} chưa có. Script được giữ nguyên chỗ đó, hãy \
                      sửa tay",
                     left.join(", ")
                 ),

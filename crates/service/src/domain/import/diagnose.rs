@@ -1,3 +1,4 @@
+use s1post_core::APP_NAME;
 use s1post_exchange::{Unreadable, xml};
 
 use super::all;
@@ -41,7 +42,7 @@ pub(super) fn unknown(bytes: &[u8]) -> Unreadable {
         }
     }
     Unreadable::new(format!(
-        "không nhận ra định dạng. s1post đọc được: {}",
+        "không nhận ra định dạng. {APP_NAME} đọc được: {}",
         names.join(", ")
     ))
 }

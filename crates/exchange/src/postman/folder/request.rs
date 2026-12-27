@@ -1,3 +1,4 @@
+use s1post_core::APP_NAME;
 use serde_json::{Map, Value, json};
 
 use crate::Note;
@@ -108,8 +109,9 @@ pub(super) fn auth(file: &Value, place: &str, notes: &mut Vec<Note>) -> Value {
             if list.len() > 1 {
                 notes.push(Note {
                     place: place.to_owned(),
-                    text: "có nhiều cách xác thực, chọn theo địa chỉ. s1post chỉ giữ cách đầu tiên"
-                        .into(),
+                    text: format!(
+                        "có nhiều cách xác thực, chọn theo địa chỉ. {APP_NAME} chỉ giữ cách đầu tiên"
+                    ),
                 });
             }
             list.first()
@@ -150,7 +152,7 @@ pub(super) fn events(file: &Value, place: &str, notes: &mut Vec<Note>) -> Vec<Va
             "beforeRequest" | "http:beforeRequest" | "beforeQuery" => "prerequest",
             "afterResponse" | "http:afterResponse" => "test",
             _ => {
-                let text = format!("script chạy ở lúc “{kind}” chưa có trong s1post nên bị bỏ");
+                let text = format!("script chạy ở lúc “{kind}” chưa có trong {APP_NAME} nên bị bỏ");
                 notes.push(Note {
                     place: place.to_owned(),
                     text,

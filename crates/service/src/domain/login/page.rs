@@ -1,5 +1,7 @@
 //! Trang trình duyệt hiện sau khi đăng nhập. Không tải gì từ nơi khác.
 
+use s1post_core::APP_NAME;
+
 use super::Refusal;
 
 const FRAME: &str = r#"<!doctype html>
@@ -46,7 +48,7 @@ fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn pick<'a>(english: bool, vi: &'a str, en: &'a str) -> &'a str {
+fn pick<T>(english: bool, vi: T, en: T) -> T {
     if english { en } else { vi }
 }
 
@@ -54,10 +56,10 @@ pub(super) fn done(english: bool) -> String {
     let title = pick(english, "Đăng nhập xong", "Signed in");
     let text = pick(
         english,
-        "s1post đã nhận được token. Bạn có thể đóng trang này.",
-        "s1post has the token. You can close this page.",
+        format!("{APP_NAME} đã nhận được token. Bạn có thể đóng trang này."),
+        format!("{APP_NAME} has the token. You can close this page."),
     );
-    page(english, title, text, "")
+    page(english, title, &text, "")
 }
 
 pub(super) fn failed(english: bool, refusal: &Refusal) -> String {
@@ -65,14 +67,14 @@ pub(super) fn failed(english: bool, refusal: &Refusal) -> String {
     let next = if refusal.still_waiting {
         pick(
             english,
-            "s1post vẫn đang chờ đăng nhập.",
-            "s1post is still waiting for the sign-in.",
+            format!("{APP_NAME} vẫn đang chờ đăng nhập."),
+            format!("{APP_NAME} is still waiting for the sign-in."),
         )
     } else {
         pick(
             english,
-            "Quay lại s1post để xem chi tiết.",
-            "Go back to s1post for the details.",
+            format!("Quay lại {APP_NAME} để xem chi tiết."),
+            format!("Go back to {APP_NAME} for the details."),
         )
     };
     let reason = refusal.reason.trim_end_matches('.');
@@ -93,20 +95,20 @@ pub(super) fn over(english: bool) -> String {
     );
     let text = pick(
         english,
-        "Quay lại s1post và bấm lấy token lại.",
-        "Go back to s1post and get the token again.",
+        format!("Quay lại {APP_NAME} và bấm lấy token lại."),
+        format!("Go back to {APP_NAME} and get the token again."),
     );
-    page(english, title, text, "")
+    page(english, title, &text, "")
 }
 
 pub(super) fn other(english: bool) -> String {
     let title = pick(english, "Không có gì ở đây", "Nothing here");
     let text = pick(
         english,
-        "Cổng này chỉ dùng để s1post nhận câu trả lời đăng nhập.",
-        "s1post only uses this port to receive the sign-in answer.",
+        format!("Cổng này chỉ dùng để {APP_NAME} nhận câu trả lời đăng nhập."),
+        format!("{APP_NAME} only uses this port to receive the sign-in answer."),
     );
-    page(english, title, text, "")
+    page(english, title, &text, "")
 }
 
 /// Hiện khi trang được mở mà chưa thấy câu trả lời ở phần app đọc được.
@@ -118,10 +120,14 @@ pub(super) fn forward(english: bool) -> String {
     );
     let text = pick(
         english,
-        "Nếu trang này đứng yên thì địa chỉ không mang mã đăng nhập. Hãy đăng nhập lại từ s1post.",
-        "If this page does not change, the address carries no sign-in code. Sign in again from s1post.",
+        format!(
+            "Nếu trang này đứng yên thì địa chỉ không mang mã đăng nhập. Hãy đăng nhập lại từ {APP_NAME}."
+        ),
+        format!(
+            "If this page does not change, the address carries no sign-in code. Sign in again from {APP_NAME}."
+        ),
     );
-    page(english, title, text, FORWARD)
+    page(english, title, &text, FORWARD)
 }
 
 #[cfg(test)]

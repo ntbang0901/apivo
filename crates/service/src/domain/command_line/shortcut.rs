@@ -5,6 +5,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use s1post_core::APP_NAME;
+
 use crate::{ApiError, domain::workspace::real};
 
 /// Tên người dùng gõ trong terminal. App chỉ đóng vai lệnh khi được gọi bằng đúng tên này.
@@ -70,10 +72,10 @@ impl Shortcuts {
 
     pub fn install(&self) -> Result<(), ApiError> {
         if is_temporary(&self.program) {
-            return Err(ApiError::refused(
-                "macOS đang chạy app ở một chỗ tạm. Hãy kéo s1post vào thư mục Ứng dụng, mở lại từ \
-                 đó rồi cài",
-            ));
+            return Err(ApiError::refused(format!(
+                "macOS đang chạy app ở một chỗ tạm. Hãy kéo {APP_NAME} vào thư mục Ứng dụng, mở lại \
+                 từ đó rồi cài"
+            )));
         }
         let path = match self.found() {
             Some((_, Owner::ThisApp)) => return Ok(()),
