@@ -77,12 +77,26 @@ impl Db {
             "INSERT OR REPLACE INTO scan_run (workspace, at, items, places) VALUES (?1, ?2, ?3, ?4)",
             params![workspace, at, items, u32::try_from(seen.len()).unwrap_or(u32::MAX)],
         )?;
-        // Sửa tay xong thì không còn gì để nhắc. Những gì đã xử lý thì giữ để còn xem lại.
-        change.execute(
-            "DELETE FROM scan_value WHERE status = ?1 AND committed = 0
-             AND NOT EXISTS (SELECT 1 FROM scan_place WHERE value = scan_value.key)",
-            [NEW],
-        )?;
+        drop_vanished(&change)?;
+        change.commit()?;
+        Ok(())
+    }
+
+    /// Bỏ kết quả của những workspace không nằm trong `workspaces`, để chúng không đứng mãi ở việc
+    /// cần xử lý sau khi bị gỡ khỏi máy.
+    pub fn keep_scan_workspaces(&self, workspaces: &[String]) -> Result<(), DbError> {
+        let kept = serde_json::to_string(workspaces)?;
+        let mut connection = self.lock();
+        let change = connection.transaction()?;
+        for table in ["scan_place", "scan_run"] {
+            change.execute(
+                &format!(
+                    "DELETE FROM {table} WHERE workspace NOT IN (SELECT value FROM json_each(?1))"
+                ),
+                [&kept],
+            )?;
+        }
+        drop_vanished(&change)?;
         change.commit()?;
         Ok(())
     }
@@ -258,6 +272,16 @@ impl Db {
         )?;
         Ok(())
     }
+}
+
+/// Sửa tay xong thì không còn gì để nhắc. Những gì đã xử lý thì giữ để còn xem lại.
+fn drop_vanished(change: &Transaction<'_>) -> Result<(), DbError> {
+    change.execute(
+        "DELETE FROM scan_value WHERE status = ?1 AND committed = 0
+         AND NOT EXISTS (SELECT 1 FROM scan_place WHERE value = scan_value.key)",
+        [NEW],
+    )?;
+    Ok(())
 }
 
 fn insert_place(

@@ -490,6 +490,24 @@ async fn every_workspace_is_scanned_and_values_are_grouped_without_being_stored(
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_workspace_taken_off_the_list_takes_its_results_with_it() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    bench.add(Some(&group), with_key("Sách")).await;
+    let (other, _, films) = second(&bench).await;
+    add_in(&bench, &other, &films, with_key("Phim")).await;
+    run_scan(&bench).await;
+    assert_eq!(values(&bench).await[0]["places"], 2);
+
+    let params = json!({ "id": other, "forgotten": true });
+    bench.call("workspace.forget", params).await;
+    run_scan(&bench).await;
+    let found = values(&bench).await;
+    assert_eq!(found[0]["places"], 1);
+    assert_eq!(found[0]["workspaces"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_value_marked_as_not_secret_is_written_to_every_workspace_and_can_be_reopened() {
     let bench = Bench::new().await;
     let group = collection(&bench).await;

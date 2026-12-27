@@ -246,6 +246,10 @@ async fn run_until(
     stopped: &std::sync::atomic::AtomicBool,
 ) -> Result<ScanSummary, ApiError> {
     let roots = roots_of(ctx, params.roots.as_ref())?;
+    if params.roots.is_none() {
+        let here: Vec<String> = machine(ctx)?.into_iter().map(|row| row.id).collect();
+        ctx.db().keep_scan_workspaces(&here)?;
+    }
     let mut summary = ScanSummary::default();
     let mut opened = vec![];
     let mut known = vec![];
