@@ -5,6 +5,7 @@ import {
   Plus,
   RotateCcw,
   Square,
+  TextAlignStart,
   WandSparkles,
 } from 'lucide-react';
 import type { Kind } from '@/engine/api';
@@ -175,6 +176,7 @@ export const request: Feature = {
       id: 'params',
       title: () => t('Params'),
       order: 10,
+      first: true,
       component: ParamsSection,
       holds: ['params', 'pathParams'],
       accepts: hasHeaders,
@@ -236,7 +238,8 @@ export const request: Feature = {
     {
       id: 'docs',
       title: () => t('Tài liệu'),
-      order: 70,
+      order: 5,
+      icon: TextAlignStart,
       component: DocsSection,
       holds: ['description', 'tags'],
       accepts: isItem,

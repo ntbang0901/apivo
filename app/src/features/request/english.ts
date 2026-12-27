@@ -32,7 +32,7 @@ export const english: Dictionary = {
   'Giữ kết nối để gửi lần sau nhanh hơn': 'Keeps the connection so the next send is faster',
   'Bật trong Cài đặt': 'Turned on in Settings',
   'Từ kho cookie': 'From the cookie jar',
-  'Từ mục Xác thực': 'From the Auth section',
+  'Từ mục Xác thực': 'From Authorization',
   'App tự thêm khi gửi': 'Added by the app when sending',
   'Gõ URL hoặc dán lệnh cURL': 'Type a URL or paste a cURL command',
   'Đã đọc lệnh cURL': 'cURL command read',

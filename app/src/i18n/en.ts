@@ -193,7 +193,7 @@ export const en: Dictionary = {
   Body: 'Body',
   Headers: 'Headers',
   'Gửi request': 'Send request',
-  'Xác thực': 'Auth',
+  'Xác thực': 'Authorization',
   Scripts: 'Scripts',
   'Tài liệu': 'Docs',
   'Kiểm tra': 'Tests',

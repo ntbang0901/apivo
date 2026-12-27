@@ -15,9 +15,11 @@ export function useFit(count: number, current: number): Fit {
   const ruler = useRef<HTMLDivElement>(null);
   const [fitted, setFitted] = useState('');
   const measure = () => {
+    // Khoảng cách giữa các mục cũng chiếm chỗ, mà `offsetWidth` không tính.
+    const gap = ruler.current ? Number.parseFloat(getComputedStyle(ruler.current).columnGap) : 0;
     const widths = Array.from(
       ruler.current?.children ?? [],
-      (one) => (one as HTMLElement).offsetWidth,
+      (one) => (one as HTMLElement).offsetWidth + (gap || 0),
     );
     const more = widths.pop() ?? 0;
     setFitted(fitting(widths, room.current?.clientWidth ?? 0, more, current).join());

@@ -97,6 +97,9 @@ export interface EditorSection {
   title: Text;
   order: number;
   component: ComponentType<{ id: string }>;
+  icon?: LucideIcon;
+  /** Mục mở ra khi người dùng chưa chọn gì. Không có mục nào đánh dấu thì là mục đứng đầu. */
+  first?: boolean;
   /** Các phần của tài liệu sửa ở mục này, như `headers`. Nhờ vậy kết quả tìm mở được đúng mục. */
   holds?: string[];
   /**
