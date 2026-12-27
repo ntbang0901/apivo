@@ -159,10 +159,16 @@ pub(super) async fn list(
 }
 
 fn removed_entry(root: &Path, row: &MonitorRow, text: &str) -> MonitorEntry {
+    let place = Path::new(row.removed_path.as_deref().unwrap_or_default());
+    let mut doc = parse_monitor(text);
+    if doc.name.is_empty() {
+        let stem = place.file_stem().unwrap_or_default();
+        doc.name = stem.to_string_lossy().into_owned();
+    }
     MonitorEntry {
         id: row.monitor.clone(),
         path: root.to_owned(),
-        doc: parse_monitor(text).into(),
+        doc: doc.into(),
         revision: String::new(),
         problem: None,
     }
@@ -325,11 +331,12 @@ pub(super) async fn enable(ctx: Ctx, params: EnableMonitor) -> Result<MonitorSum
 /// File bị xóa, nội dung nằm trong máy để khôi phục được trong hạn của thùng rác.
 pub(super) async fn remove(ctx: Ctx, params: MonitorId) -> Result<(), ApiError> {
     let id = found(&ctx, &params.id).await?.id;
-    let text = {
+    let (text, path) = {
         let id = id.clone();
         ctx.files(move |files| files.take_monitor(&id)).await?
     };
-    ctx.db().bin_monitor(&ctx.space()?.id, &id, &text, now())?;
+    ctx.db()
+        .bin_monitor(&ctx.space()?.id, &id, &text, &path, now())?;
     ctx.emit(AppEvent::MonitorsChanged);
     Ok(())
 }
@@ -337,16 +344,14 @@ pub(super) async fn remove(ctx: Ctx, params: MonitorId) -> Result<(), ApiError> 
 pub(super) async fn restore(ctx: Ctx, params: MonitorId) -> Result<MonitorSummary, ApiError> {
     let id = params.id;
     let space = ctx.space()?.id.clone();
-    let text = ctx
-        .db()
-        .monitor_row(&space, &id)?
-        .and_then(|row| row.removed);
-    if let Some(text) = text {
+    let row = ctx.db().monitor_row(&space, &id)?;
+    let removed = row.and_then(|row| Some((row.removed?, row.removed_path.unwrap_or_default())));
+    if let Some((text, path)) = removed {
         let wanted = id.clone();
         ctx.files(move |files| match files.monitor(&wanted) {
             // Git đã đưa file về trước rồi.
             Ok(_) => Ok(()),
-            Err(_) => files.put_monitor(&text),
+            Err(_) => files.put_monitor(&text, &path),
         })
         .await?;
         ctx.db().unbin_monitor(&space, &id, now())?;

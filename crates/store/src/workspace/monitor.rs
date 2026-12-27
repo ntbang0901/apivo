@@ -167,21 +167,36 @@ impl Workspace {
         Ok(id)
     }
 
-    /// Xóa file của monitor và trả lại nội dung, để khôi phục được bằng [`Workspace::put_monitor`].
-    pub fn take_monitor(&mut self, id: &str) -> Result<String, StoreError> {
+    /// Xóa file của monitor và trả lại nội dung cùng đường dẫn trong workspace, để khôi phục được
+    /// bằng [`Workspace::put_monitor`].
+    pub fn take_monitor(&mut self, id: &str) -> Result<(String, String), StoreError> {
         let path = self.monitor(id)?.path.clone();
         let bytes = disk::read(&path)?;
         disk::discard(&path).map_err(disk::at(&path))?;
         self.reload_monitors()?;
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+        let place = path.strip_prefix(&self.root).unwrap_or(&path);
+        Ok((
+            String::from_utf8_lossy(&bytes).into_owned(),
+            place.to_string_lossy().into_owned(),
+        ))
     }
 
-    /// Ghi lại đúng nội dung một monitor đã xóa.
-    pub fn put_monitor(&mut self, text: &str) -> Result<(), StoreError> {
+    /// Ghi lại đúng nội dung một monitor đã xóa, về file cũ nếu chỗ đó còn trống.
+    pub fn put_monitor(&mut self, text: &str, place: &str) -> Result<(), StoreError> {
         let dir = self.root.join(MONITORS);
-        let name = disk::parse::<MonitorDoc>(text).map(|doc| doc.name);
-        let stem = free_name(&name.unwrap_or_else(|_| "monitor".into()), &taken(&dir));
-        disk::write(&dir.join(stem).with_extension(EXTENSION), text)?;
+        let old = self.root.join(place);
+        let path = if old.starts_with(&dir) && old != dir && !old.exists() {
+            old
+        } else {
+            let name = disk::parse::<MonitorDoc>(text).map(|doc| doc.name);
+            let stem = old
+                .file_stem()
+                .map(|stem| stem.to_string_lossy().into_owned());
+            let name = name.ok().filter(|name| !name.is_empty()).or(stem);
+            let free = free_name(&name.unwrap_or_default(), &taken(&dir));
+            dir.join(free).with_extension(EXTENSION)
+        };
+        disk::write(&path, text)?;
         self.reload_monitors()
     }
 

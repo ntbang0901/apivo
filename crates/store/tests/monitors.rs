@@ -166,10 +166,10 @@ fn a_renamed_monitor_moves_its_file_and_a_taken_one_comes_back() {
     assert_eq!(shop.workspace.monitors().len(), 1);
 
     let written = fs::read_to_string(&path).unwrap();
-    let text = shop.workspace.take_monitor(&id).unwrap();
+    let (text, place) = shop.workspace.take_monitor(&id).unwrap();
     assert_eq!(text, written);
     assert!(shop.workspace.monitors().is_empty());
-    shop.workspace.put_monitor(&text).unwrap();
+    shop.workspace.put_monitor(&text, &place).unwrap();
     assert_eq!(*shop.workspace.monitor(&id).unwrap().doc, doc);
 }
 

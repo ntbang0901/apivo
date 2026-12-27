@@ -96,7 +96,8 @@ fn a_binned_monitor_keeps_its_points_until_it_is_purged() {
     let id = run(&db, Some("m"), 2);
     db.add_point("w", "m", &point(Some(id), 2, "passed"))
         .unwrap();
-    db.bin_monitor("w", "m", "id: m\n", 10).unwrap();
+    db.bin_monitor("w", "m", "id: m\n", "monitors/m.yaml", 10)
+        .unwrap();
     assert!(db.enabled_monitors().unwrap().is_empty());
     db.purge_monitors(9).unwrap();
     let row = db.monitor_row("w", "m").unwrap().unwrap();
@@ -108,7 +109,8 @@ fn a_binned_monitor_keeps_its_points_until_it_is_purged() {
 
     db.unbin_monitor("w", "m", 20).unwrap();
     assert_eq!(db.enabled_monitors().unwrap().len(), 1);
-    db.bin_monitor("w", "m", "id: m\n", 30).unwrap();
+    db.bin_monitor("w", "m", "id: m\n", "monitors/m.yaml", 30)
+        .unwrap();
     db.purge_monitors(30).unwrap();
     assert_eq!(db.monitor_row("w", "m").unwrap(), None);
     assert!(

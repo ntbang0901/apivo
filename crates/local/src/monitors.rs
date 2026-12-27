@@ -17,6 +17,8 @@ pub struct MonitorRow {
     pub health: String,
     pub removed_at: Option<i64>,
     pub removed: Option<String>,
+    /// Đường dẫn trong workspace của file đã xóa.
+    pub removed_path: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -58,7 +60,7 @@ pub struct PointFilter {
 }
 
 const MONITOR: &str = "workspace, monitor, enabled, since, handled, schedule, failures, health,
-    removed_at, removed";
+    removed_at, removed, removed_path";
 const POINT: &str =
     "id, monitor, run, at, slot, \"trigger\", outcome, note, elapsed, requests, bad,
     tests, tests_failed, average, items";
@@ -160,12 +162,15 @@ impl Db {
         workspace: &str,
         monitor: &str,
         text: &str,
+        path: &str,
         now: i64,
     ) -> Result<(), DbError> {
         self.lock().execute(
-            "INSERT INTO monitor (workspace, monitor, removed_at, removed) VALUES (?1, ?2, ?3, ?4)
-             ON CONFLICT (workspace, monitor) DO UPDATE SET removed_at = ?3, removed = ?4",
-            params![workspace, monitor, now, text],
+            "INSERT INTO monitor (workspace, monitor, removed_at, removed, removed_path)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT (workspace, monitor)
+             DO UPDATE SET removed_at = ?3, removed = ?4, removed_path = ?5",
+            params![workspace, monitor, now, text, path],
         )?;
         Ok(())
     }
@@ -173,7 +178,8 @@ impl Db {
     /// Bỏ dấu đã xóa. Lượt lỡ trong lúc nằm trong thùng không chạy bù.
     pub fn unbin_monitor(&self, workspace: &str, monitor: &str, now: i64) -> Result<(), DbError> {
         self.lock().execute(
-            "UPDATE monitor SET removed_at = NULL, removed = NULL, since = ?3, handled = ?3
+            "UPDATE monitor
+             SET removed_at = NULL, removed = NULL, removed_path = NULL, since = ?3, handled = ?3
              WHERE workspace = ?1 AND monitor = ?2",
             params![workspace, monitor, now],
         )?;
@@ -359,6 +365,7 @@ fn read_monitor(row: &Row<'_>) -> rusqlite::Result<MonitorRow> {
         health: row.get(7)?,
         removed_at: row.get(8)?,
         removed: row.get(9)?,
+        removed_path: row.get(10)?,
     })
 }
 

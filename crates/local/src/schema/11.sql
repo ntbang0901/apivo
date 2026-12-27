@@ -18,8 +18,9 @@ CREATE TABLE monitor (
     failures INTEGER NOT NULL DEFAULT 0,
     health TEXT NOT NULL DEFAULT 'unknown',
     removed_at INTEGER,
-    -- Chữ của file đã xóa, để đưa về.
+    -- Chữ và đường dẫn trong workspace của file đã xóa, để đưa về đúng chỗ.
     removed TEXT,
+    removed_path TEXT,
     PRIMARY KEY (workspace, monitor)
 ) STRICT, WITHOUT ROWID;
 

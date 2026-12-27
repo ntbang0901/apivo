@@ -214,6 +214,7 @@ async fn pass(app: &App, at: i64) -> Result<Pass, ApiError> {
                 health: "unknown".into(),
                 removed_at: None,
                 removed: None,
+                removed_path: None,
             });
         }
     }
