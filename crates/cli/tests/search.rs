@@ -273,3 +273,17 @@ fn a_long_result_list_is_read_page_by_page() {
     let shown = run(&place, &["search", "", "--kind", "request", "-n", "1"]).exits(0);
     assert!(shown.err.contains("--cursor 1"), "{}", shown.err);
 }
+
+#[test]
+fn the_same_line_is_shown_once_for_a_request_and_its_examples() {
+    let place = Place::new();
+    shop(&place);
+    run(
+        &place,
+        &["example", "create", "Tạo đơn", "Được", "--status", "201"],
+    )
+    .exits(0);
+    let shown = run(&place, &["search", "api/don", "--method", "POST"]).exits(0);
+    let count = shown.out.matches("{{gốc}}/api/don").count();
+    assert_eq!(count, 1, "{}", shown.out);
+}

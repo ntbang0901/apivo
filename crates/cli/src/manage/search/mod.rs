@@ -3,7 +3,7 @@
 mod fields;
 pub(super) mod specs;
 
-use std::path::Path;
+use std::{collections::HashSet, path::Path};
 
 use anyhow::Result;
 use s1post_inspect::find::{Finder, Query};
@@ -254,13 +254,16 @@ fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {
             .iter()
             .map(|hit| {
                 let text = |key: &str| hit[key].as_str().unwrap_or_default().to_owned();
+                // Ví dụ thường chép lại địa chỉ của request, kể một lần là đủ.
+                let mut seen = HashSet::new();
                 let matched = hit["matches"]
                     .as_array()
                     .into_iter()
                     .flatten()
                     .filter(|one| one["place"] != "name")
-                    .take(SHOWN)
                     .filter_map(|one| one["text"].as_str())
+                    .filter(|text| seen.insert(*text))
+                    .take(SHOWN)
                     .collect::<Vec<_>>()
                     .join(" | ");
                 let mut path = text("path");
