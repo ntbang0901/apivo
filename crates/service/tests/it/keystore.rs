@@ -1,6 +1,9 @@
 //! Kho bí mật ngoài nhìn từ phía giao diện, với Vault giả.
 
-use std::{fs, time::Duration};
+use std::{
+    fs,
+    time::{Duration, Instant},
+};
 
 use s1post_service::{AppEvent, ErrorCode};
 use s1post_testkit::{Reply, Server};
@@ -505,4 +508,30 @@ async fn trying_a_place_reads_the_store_once_even_when_nothing_is_kept() {
     let tried = bench.call("vault.tryPlace", tried).await;
     assert_eq!(tried["fields"], json!(["password", "note"]));
     assert_eq!(reads(&store_server), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_with_many_secrets_reads_them_side_by_side() {
+    const SLOW: Duration = Duration::from_millis(250);
+    let store_server = Server::start();
+    let bench = Bench::new().await;
+    let store = connect(&bench, &store_server.url(""), json!({ "method": "token" })).await;
+    let mut headers = vec![];
+    for at in 0..8 {
+        let path = format!("/v1/secret/data/nhieu/{at}");
+        store_server.reply(&path, kv2(&format!("gia-tri-so-{at}")).delay(SLOW));
+        let place = json!({ "place": format!("kv2:secret:nhieu/{at}#password") });
+        link(&bench, &store, &format!("Khóa {at}"), place).await;
+        headers.push(
+            json!({ "name": format!("X-{at}"), "value": format!("{{{{vault:Khóa {at}}}}}") }),
+        );
+    }
+    let server = Server::start();
+    let mut request = draft(server.url("/a"));
+    request["doc"]["headers"] = json!(headers);
+    let started = Instant::now();
+    let report = bench.send(request).await;
+    assert_eq!(report["state"], "answered", "{report}");
+    assert!(started.elapsed() < SLOW * 4, "{:?}", started.elapsed());
+    assert_eq!(server.requests()[0].header("x-7"), Some("gia-tri-so-7"));
 }
