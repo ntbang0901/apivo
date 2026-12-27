@@ -231,5 +231,5 @@ test('khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ trong
       progress: { done: 0, total: 2, workspace: 'k' },
     }),
   );
-  expect(screen.getByText('Đang quét Khu nháp (1/2)')).toBeInTheDocument();
+  expect(await screen.findByText('Đang quét Khu nháp (1/2)')).toBeInTheDocument();
 });

@@ -1,12 +1,4 @@
-import { t } from '@/i18n';
-import { Spinner } from '@/ui/Spinner';
-import styles from './Waiting.module.css';
+import { Skeleton } from '@/ui/Skeleton';
 
-/** Vòng quay chỉ hiện khi phải đợi thật, để việc xong ngay không làm màn hình nháy. */
-export function Waiting() {
-  return (
-    <div role="status" aria-label={t('Đang tải')} className={styles.waiting}>
-      <Spinner size={18} />
-    </div>
-  );
-}
+/** Một khung hay một tab đang đọc danh sách của nó. */
+export const Waiting = () => <Skeleton />;

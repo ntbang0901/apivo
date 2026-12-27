@@ -99,12 +99,6 @@
   max-height: none;
 }
 
-.waiting {
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
-
 .copy {
   display: flex;
   flex-direction: column;

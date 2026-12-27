@@ -17,7 +17,7 @@ export const THEME_VARIABLES = [
   ...['accent-fill', 'accent-fill-hover', 'on-accent-fill', 'focus', 'selection'],
   ...['ok', 'warn', 'error', 'info'].flatMap((kind) => [kind, `${kind}-soft`]),
   ...['get', 'post', 'put', 'patch', 'delete', 'head', 'options'].map((name) => `method-${name}`),
-  ...['key', 'string', 'number', 'keyword', 'comment', 'tag', 'attribute'].map(
+  ...['key', 'string', 'number', 'atom', 'keyword', 'comment', 'tag', 'attribute'].map(
     (name) => `syntax-${name}`,
   ),
   ...['shadow-1', 'shadow-2', 'shadow-3', 'scrim', 'stamp-red', 'stamp-blue'],

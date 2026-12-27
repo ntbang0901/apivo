@@ -30,7 +30,7 @@ export function WorkspaceSettings() {
         <header>
           <h2 className={styles.title}>{t('Cài đặt workspace')}</h2>
           <p className={styles.about}>
-            {t('Thay đổi được lưu ngay vào file s1post.yaml, trừ khi có ghi chú khác.')}
+            {t('Thay đổi được lưu ngay vào file {manifest}, trừ khi có ghi chú khác.')}
           </p>
         </header>
         {workspace.scratch ? <ScratchOnly /> : <Name workspace={workspace} />}

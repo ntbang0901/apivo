@@ -7,7 +7,14 @@ import type {
   UpdateWorkspace,
   WorkspaceInfo,
 } from '@/engine/api';
-import { call, currentWorkspace, enterWorkspace, errorMessage, listen } from '@/engine/client';
+import {
+  call,
+  callIn,
+  currentWorkspace,
+  enterWorkspace,
+  errorMessage,
+  listen,
+} from '@/engine/client';
 import { setLanguage, t } from '@/i18n';
 import { toast, toastError } from '@/ui/toast';
 import { checkDrafts, fillDrafts } from './docs';
@@ -111,37 +118,102 @@ export const openScratch = (): Promise<boolean> =>
     return switchTo(t('Khu nháp'), () => call('workspace.scratch'));
   });
 
+/** Bỏ lượt mở đang chờ. `null` khi không có lượt nào. */
+let giveUp: (() => void) | null = null;
+
+/**
+ * Thư mục ở ổ mạng hay ổ đang ngủ có thể không bao giờ trả lời, nên lượt mở bỏ được giữa chừng.
+ * Đang chờ ở màn khởi động thì về màn chào, nơi chọn được workspace khác.
+ */
+export function abandonOpening(): void {
+  giveUp?.();
+  const { opening, phase } = useSession.getState();
+  useSession.setState({ opening: null });
+  if (phase !== 'starting') return;
+  // Không quên thì lần mở app sau lại chờ đúng thư mục vừa bỏ. Nó vẫn nằm trong danh sách gần đây.
+  if (opening !== null) {
+    // Hai cửa sổ có thể nhớ hai thư mục khác nhau, nên xét riêng từng chỗ nhớ.
+    if (recall<string | null>(LAST, null, 'app') === opening) remember(LAST, null, 'app');
+    if (readOwn(LAST) === opening) writeOwn(LAST, null);
+  }
+  enterWorkspace(null);
+  void welcome();
+}
+
+type Abandoned = () => boolean;
+
+/**
+ * Chạy một lượt mà `abandonOpening` bỏ ngang được: lượt đó trả `false` ngay và nhường hàng đợi, còn
+ * `work` hỏi `isAbandoned` sau mỗi lần chờ để không kéo người dùng theo.
+ */
+async function abandonable(work: (isAbandoned: Abandoned) => Promise<boolean>): Promise<boolean> {
+  let isAbandoned = false;
+  const abandoned = new Promise<boolean>((resolve) => {
+    giveUp = () => {
+      isAbandoned = true;
+      resolve(false);
+    };
+  });
+  try {
+    return await Promise.race([work(() => isAbandoned), abandoned]);
+  } finally {
+    giveUp = null;
+  }
+}
+
 async function switchTo(shown: string, load: () => Promise<WorkspaceInfo>): Promise<boolean> {
   useSession.setState({ opening: shown });
   try {
-    await enter(await load());
-    return true;
-  } catch (error) {
-    if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
-    else await welcome(errorMessage(error));
-    return false;
+    return await abandonable(async (isAbandoned) => {
+      try {
+        const workspace = await load();
+        if (isAbandoned()) release(workspace.id);
+        else await enter(workspace, isAbandoned);
+        return !isAbandoned();
+      } catch (error) {
+        if (isAbandoned()) return false;
+        if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
+        else await welcome(errorMessage(error));
+        return false;
+      }
+    });
   } finally {
     useSession.setState({ opening: null });
   }
 }
 
-export const createWorkspace = (path: string, name: string, template?: Template): Promise<void> =>
-  inTurn(async () => {
-    const params = template ? { path, name, template } : { path, name };
-    await enter(await call('workspace.create', params));
-  });
+/** Phần ruột vẫn giữ workspace mở muộn cho tới khi được trả lại. */
+const release = (id: string): void => void callIn(id, 'workspace.close').catch(() => {});
 
-async function enter(workspace: WorkspaceInfo): Promise<void> {
+/** `false` khi người dùng bỏ giữa chừng. Lỗi thì ném ra để hộp tạo nói tại chỗ. */
+export const createWorkspace = (
+  path: string,
+  name: string,
+  template?: Template,
+): Promise<boolean> =>
+  inTurn(() =>
+    abandonable(async (isAbandoned) => {
+      const params = template ? { path, name, template } : { path, name };
+      const workspace = await call('workspace.create', params);
+      if (isAbandoned()) release(workspace.id);
+      else await enter(workspace, isAbandoned);
+      return !isAbandoned();
+    }),
+  );
+
+async function enter(workspace: WorkspaceInfo, isAbandoned?: Abandoned): Promise<void> {
   try {
-    await fill(workspace);
+    await fill(workspace, isAbandoned);
   } catch (error) {
+    if (isAbandoned?.()) return;
     await welcome(errorMessage(error));
     throw error;
   }
 }
 
-async function fill(workspace: WorkspaceInfo): Promise<void> {
+async function fill(workspace: WorkspaceInfo, isAbandoned?: Abandoned): Promise<void> {
   await writeNow();
+  if (isAbandoned?.()) return release(workspace.id);
   // Bỏ cây cũ xuống trước, để không khung nào vẽ dữ liệu của workspace này bằng tab của workspace kia.
   const left = useSession.getState().workspace;
   useSession.setState({ phase: 'starting', workspace: null, lost: false });
@@ -149,6 +221,8 @@ async function fill(workspace: WorkspaceInfo): Promise<void> {
     await sayGoodbye();
     await call('workspace.close').catch(() => {});
   }
+  // Lúc này người dùng có thể đã ở màn chào, không được kéo họ sang workspace vừa bỏ.
+  if (isAbandoned?.()) return release(workspace.id);
   enterWorkspace(workspace.id);
   early = [];
   const [tree, states, drafts] = await Promise.all([
@@ -157,6 +231,7 @@ async function fill(workspace: WorkspaceInfo): Promise<void> {
     call('draft.list'),
     loadKnown(),
   ]);
+  if (isAbandoned?.()) return release(workspace.id);
   fillMemory(states, workspace.id);
   fillTree(tree);
   fillDrafts(drafts as Parameters<typeof fillDrafts>[0]);
@@ -223,11 +298,7 @@ onEngine('workspaceMoved', ({ path }) => {
     // Trong lúc đợi tới lượt, người dùng có thể đã sang workspace khác, hoặc đã mở chỗ mới rồi.
     const now = useSession.getState().workspace;
     if (now?.id !== id || now?.path === path) return;
-    try {
-      await enter(await call('workspace.open', { path }));
-    } catch (error) {
-      toastError(t('Chưa mở được workspace'), error);
-    }
+    await switchTo(path, () => call('workspace.open', { path }));
   });
 });
 onEngine('workspaceRemoved', () => {

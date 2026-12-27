@@ -20,8 +20,8 @@ export const english: Dictionary = {
   Log: 'Log',
   'Tên mock': 'Mock name',
   'Kịch bản đang dùng': 'Active scenario',
-  'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh s1post mock run. Kịch bản đang dùng và số lần gọi xem ở đó.':
-    'Another program on this computer is running this mock, such as s1post mock run. See the active scenario and call counts there.',
+  'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh {cli} mock run. Kịch bản đang dùng và số lần gọi xem ở đó.':
+    'Another program on this computer is running this mock, such as {cli} mock run. See the active scenario and call counts there.',
   'Chạy trên máy này': 'Run on this machine',
   'Cho máy khác trong mạng gọi': 'Allow other machines on the network',
   'Chép URL': 'Copy URL',

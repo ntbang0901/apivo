@@ -16,7 +16,7 @@ import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { ContextMenu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
-import { Spinner } from '@/ui/Spinner';
+import { Skeleton } from '@/ui/Skeleton';
 import { SearchField } from '@/ui/TextField';
 import { showValue } from './OpenedValue';
 import { TableHead, TableLine } from './TableParts';
@@ -99,7 +99,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
       {problem}
     </Banner>
   );
-  if (!info) return failure || <Waiting />;
+  if (!info) return failure || <Skeleton />;
 
   const copyCell = async (at: number, column: number) => {
     const all = await readRow(at, source.row);
@@ -262,15 +262,6 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
 }
 
 const NO_COLUMNS: string[] = [];
-
-/** Đợi lâu mới hiện vòng quay, để bảng nhỏ không nháy. */
-function Waiting() {
-  return (
-    <div className={styles.waiting}>
-      <Spinner size={18} />
-    </div>
-  );
-}
 
 const LETTER = 7.2;
 

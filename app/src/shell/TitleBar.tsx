@@ -78,7 +78,12 @@ export function TitleBar() {
 function SearchButton() {
   const shortcut = useShortcut('app.search');
   return (
-    <button type="button" className={styles.search} onClick={() => runCommand('app.search')}>
+    <button
+      type="button"
+      className={styles.search}
+      data-tour="palette"
+      onClick={() => runCommand('app.search')}
+    >
       <Search size={13} aria-hidden />
       {t('Tìm request, lệnh, cài đặt')}
       {shortcut && <Kbd keys={shortcut} />}

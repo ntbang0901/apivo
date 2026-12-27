@@ -7,6 +7,7 @@ import { Safe } from '@/shell/Safe';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
+import { useSlow } from '@/ui/delay';
 import { Kbd } from '@/ui/Kbd';
 import { LongText } from '@/ui/LongText';
 import { Banner, EmptyState } from '@/ui/Notice';
@@ -76,7 +77,14 @@ function Problem({ report, onFix }: { report: SendReport; onFix: () => void }) {
 
 function Nothing({ id, isSending }: { id: string; isSending: boolean }) {
   const keys = useShortcut('request.send');
-  if (isSending) return <EmptyState title={t('Đang chờ server trả lời…')} />;
+  const isSlow = useSlow(isSending);
+  if (isSlow) {
+    return (
+      <div role="status" className={styles.sending}>
+        <EmptyState title={t('Đã gửi, đang chờ server trả lời…')} />
+      </div>
+    );
+  }
   return (
     <EmptyState
       icon={SendHorizontal}

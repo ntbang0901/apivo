@@ -41,7 +41,7 @@ export function DataPage() {
           <Line
             title={t('Sao lưu cả workspace')}
             hint={t(
-              'File ZIP của s1post gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.',
+              'File ZIP của {app} gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.',
             )}
           >
             <Button icon={Archive} onClick={() => runCommand('export.backup')}>

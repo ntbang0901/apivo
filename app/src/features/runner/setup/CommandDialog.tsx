@@ -1,5 +1,6 @@
 import { Copy } from 'lucide-react';
 import { useState } from 'react';
+import { VAULT_PASSWORD_VARIABLE } from '@/brand/name';
 import type { RunCommandGap } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useLoaded } from '@/features/parts/useLoaded';
@@ -70,10 +71,12 @@ function CommandDialog({ state, onClose }: { state: RunState; onClose: () => voi
 function vaultText({ names, unlisted }: Extract<RunCommandGap, { kind: 'vault' }>): string {
   const listed = names.length
     ? t(
-        'Máy chạy cần két có các mục: {names}. Thêm bằng s1post secret create, mở bằng biến môi trường S1POST_VAULT_PASSWORD. Không muốn mang két theo thì đổi sang biến bí mật.',
-        { names: names.join(', ') },
+        'Máy chạy cần két có các mục: {names}. Thêm bằng {cli} secret create, mở bằng biến môi trường {variable}. Không muốn mang két theo thì đổi sang biến bí mật.',
+        { names: names.join(', '), variable: VAULT_PASSWORD_VARIABLE },
       )
-    : t('Máy chạy cần két của nó, mở bằng biến môi trường S1POST_VAULT_PASSWORD.');
+    : t('Máy chạy cần két của nó, mở bằng biến môi trường {variable}.', {
+        variable: VAULT_PASSWORD_VARIABLE,
+      });
   if (!unlisted) return listed;
   return `${listed} ${t('Script còn dùng những mục mà tên chỉ ghép được lúc chạy, nên chưa kể được ở đây.')}`;
 }

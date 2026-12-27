@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Gửi thử§địa chỉ': 'Send it',
   'Chạy lại test với response đang hiện': 'Rerun tests on the current response',
   'Làm đẹp phần đang soạn': 'Format what you are editing',
   'Hủy hoặc ngắt': 'Cancel or disconnect',

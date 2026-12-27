@@ -4288,6 +4288,7 @@ dependencies = [
 name = "s1post-report"
 version = "0.1.0"
 dependencies = [
+ "s1post-core",
  "serde_json",
  "time",
 ]

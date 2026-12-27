@@ -201,7 +201,7 @@ mod tests {
             { "id": "send", "label": label, "shortcut": "Mod+Enter", "enabled": true },
             { "id": "stop", "label": "Dừng", "enabled": false },
         ]);
-        serde_json::from_value(json!([{ "id": "app", "title": "s1post", "entries": entries }]))
+        serde_json::from_value(json!([{ "id": "app", "title": "apivo", "entries": entries }]))
             .unwrap()
     }
 

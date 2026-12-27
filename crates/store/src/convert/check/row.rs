@@ -27,7 +27,7 @@ enum Problem {
     Unknown,
 }
 
-const UNKNOWN: &str = "bản s1post này chưa biết kiểu kiểm tra đó";
+const UNKNOWN: &str = "bản app này chưa biết kiểu kiểm tra đó";
 
 /// Tên dài hơn mức này thì giá trị mong đợi bị cắt.
 const SHOWN: usize = 60;

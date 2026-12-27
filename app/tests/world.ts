@@ -83,6 +83,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   trashDays: 30,
   shortcuts: {},
   shortcutsOn: true,
+  intro: { step: 0, done: true, tourDue: false },
   ...change,
 });
 

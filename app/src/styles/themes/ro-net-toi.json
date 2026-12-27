@@ -49,6 +49,7 @@
     "method-delete": "#ff94aa",
     "method-head": "#6fe8ea",
     "method-options": "#ffa8d8",
+    "syntax-atom": "#ffe27a",
     "syntax-key": "#a6ccff",
     "syntax-string": "#8ceab8",
     "syntax-number": "#ffe27a",

@@ -38,16 +38,16 @@ export const english: Dictionary = {
   'Tới ô': 'Go to field',
   'Còn {count} chỗ khác.': '{count} more {count:place|places}.',
   'Chưa bỏ qua được': "Couldn't ignore it",
-  'Đã ghi vào .s1post-scan. Giá trị này sẽ không bị nhắc nữa.':
-    'Written to .s1post-scan. This value will not be reported again.',
+  'Đã ghi vào {scanList}. Giá trị này sẽ không bị nhắc nữa.':
+    'Written to {scanList}. This value will not be reported again.',
   'Két chỉ nằm trên máy này. Mọi chỗ đang viết giá trị này sẽ được thay bằng {reference}.':
     'The vault stays on this machine. Every place holding this value will use {reference} instead.',
   'Tên trong két': 'Name in the vault',
   'Máy được nhận giá trị này': 'Hosts allowed to receive this value',
   'Cách nhau bằng dấu phẩy. Để trống là gửi tới máy nào cũng được.':
     'Separate with commas. Leave empty to allow any host.',
-  'Lý do được ghi vào file .s1post-scan của workspace, cả nhóm cùng đọc được. File không chứa giá trị.':
-    "The reason goes into the workspace's .s1post-scan file, readable by the whole team. The file holds no values.",
+  'Lý do được ghi vào file {scanList} của workspace, cả nhóm cùng đọc được. File không chứa giá trị.':
+    "The reason goes into the workspace's {scanList} file, readable by the whole team. The file holds no values.",
   'Giá trị không còn nằm trong file nào, nên chỉ máy này nhớ là đã bỏ qua nó.':
     'The value is no longer in any file, so only this machine remembers that it is ignored.',
   'Bỏ qua giá trị này': 'Ignore this value',

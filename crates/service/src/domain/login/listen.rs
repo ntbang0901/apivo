@@ -58,13 +58,13 @@ async fn talk(mut stream: TcpStream, path: String, answers: mpsc::Sender<Returne
     let _ = stream.shutdown().await;
 }
 
-struct Request {
-    method: String,
-    target: String,
-    body: String,
+pub(crate) struct Request {
+    pub method: String,
+    pub target: String,
+    pub body: String,
 }
 
-async fn read(stream: &mut TcpStream) -> Option<Request> {
+pub(crate) async fn read(stream: &mut TcpStream) -> Option<Request> {
     let mut data = vec![];
     let end = loop {
         if let Some(at) = data.windows(4).position(|part| part == b"\r\n\r\n") {
