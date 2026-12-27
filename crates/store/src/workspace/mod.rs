@@ -109,6 +109,11 @@ impl Entry {
     pub fn written(&self) -> &Arc<Doc> {
         &self.raw
     }
+
+    /// Giờ sửa và cỡ của file lúc đọc, để khỏi hỏi đĩa lần nữa. Trống khi file không có.
+    pub fn stamp(&self) -> Option<(std::time::SystemTime, u64)> {
+        self.stamp
+    }
 }
 
 /// Lý do một file không dùng được, kèm chỗ sai để người dùng tự sửa.

@@ -158,9 +158,7 @@ impl Tracked {
         if entry.problem.is_some() {
             return Ok(None);
         }
-        let stamp = fs::metadata(&entry.path)
-            .ok()
-            .and_then(|meta| Some((meta.modified().ok()?, meta.len())));
+        let stamp = entry.stamp();
         if let Some((modified, size)) = stamp
             && modified.elapsed().is_ok_and(|age| age > FRESH)
             && let Some(cached) = self.cache.remove(&entry.path)
