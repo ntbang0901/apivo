@@ -32,6 +32,7 @@ export const ROWS = {
       'editor.lineNumbers',
       'editor.closeBrackets',
       'editor.closeQuotes',
+      'editor.variableSuggestions',
       'editor.vim',
     ),
   send: () => [

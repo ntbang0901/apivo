@@ -1,0 +1,9 @@
+kind: environment
+id: test-server
+name: Server thử
+order: 1000
+description: Server công khai, không cần khóa.
+color: "#3d7be8"
+variables:
+- name: baseUrl
+  value: https://jsonplaceholder.typicode.com

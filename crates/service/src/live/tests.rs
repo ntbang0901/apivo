@@ -34,6 +34,7 @@ impl Bench {
         let workspace = info["id"].as_str().unwrap().to_owned();
         let events = app.events();
         let ctx = Ctx {
+            monitor: None,
             space: app.space(&workspace),
             app,
         };

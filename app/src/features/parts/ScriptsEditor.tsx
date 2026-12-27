@@ -1,17 +1,18 @@
 import type { EditorView } from '@codemirror/view';
 import { Braces } from 'lucide-react';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { useRevealWithin } from '@/editor/place';
 import type { ScriptPhase, Scripts } from '@/engine/api';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
-import { Button } from '@/ui/Button';
-import { Menu } from '@/ui/Menu';
+import { SearchSelect } from '@/ui/SearchSelect';
 import { useFormatting } from './formatting';
 import { FormatButton } from './formatting/FormatButton';
+import { useScriptDocs } from './jsdoc/useScriptDocs';
 import styles from './ScriptsEditor.module.css';
 import { scriptCompletion } from './scriptApi';
+import { scriptLint } from './scriptLint';
 import { snippetsFor } from './snippets';
 
 interface Props {
@@ -28,6 +29,8 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
   const [phase, setPhase] = useMemory<ScriptPhase>('script phase', 'beforeRequest', 'app');
   const view = useRef<EditorView | null>(null);
   useFormatting(id, view, 'javascript');
+  const docs = useScriptDocs(id, phase, scripts);
+  const extensions = useMemo(() => [docs, scriptLint(phase)], [docs, phase]);
   useRevealWithin('/scripts', (rest) => setPhase(rest as ScriptPhase));
   const names: Record<ScriptPhase, string> = {
     beforeRequest: t('Trước khi gửi'),
@@ -71,21 +74,28 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
           ))}
         </div>
         <p className={styles.hint}>{hints[phase]}</p>
-        <Menu
-          items={() =>
-            snippetsFor(phase).map(({ title, snippets }) => ({
+        <SearchSelect
+          label={t('Chèn mẫu')}
+          search={t('Tìm đoạn mẫu')}
+          nothing={t('Không có đoạn nào khớp')}
+          value=""
+          groups={snippetsFor(phase).map(({ title, snippets }) => ({
+            label: title,
+            // Tìm được cả bằng tên hàm trong đoạn mã, như `setNextRequest`.
+            options: snippets.map(({ title, code }) => ({
+              value: code,
               label: title,
-              items: snippets.map((snippet) => ({
-                label: snippet.title,
-                onSelect: () => insert(snippet.code),
-              })),
-            }))
+              keywords: code,
+            })),
+          }))}
+          onChange={insert}
+          display={
+            <span className={styles.insertName}>
+              <Braces size={13} aria-hidden /> {t('Chèn mẫu')}
+            </span>
           }
-        >
-          <Button size="sm" icon={Braces} className={styles.insert}>
-            {t('Chèn mẫu')}
-          </Button>
-        </Menu>
+          className={styles.insert}
+        />
         {scripts[phase].trim() && <FormatButton id={id} className={styles.format} />}
       </div>
       <CodeEditor
@@ -96,6 +106,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
         onChange={(code) => onChange({ ...scripts, [phase]: code })}
         language="javascript"
         completions={scriptCompletion}
+        extensions={extensions}
         stateKey={`${id} ${phase}`}
         place={`/scripts/${phase}`}
         placeholder={

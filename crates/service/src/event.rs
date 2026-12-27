@@ -9,6 +9,7 @@ use crate::domain::{
     console::ConsoleEntry,
     dataset::DatasetTrouble,
     login::LoginView,
+    monitor::MonitorPoint,
     run::result::{RunCounts, RunEntry, RunRow},
     socket::{SocketClosed, SocketHeartbeat, SocketRetry, SocketState},
     sync::SyncState,
@@ -32,6 +33,13 @@ pub enum AppEvent {
         moved: bool,
     },
     TrashChanged,
+    /// Monitor của workspace được thêm, sửa, xóa, bật, tắt, hoặc tiến trình khác vừa chạy chúng.
+    MonitorsChanged,
+    /// Một monitor vừa xong một lượt.
+    MonitorRan {
+        monitor: String,
+        point: MonitorPoint,
+    },
     /// Nháp được ghi hoặc bỏ. Mọi cửa sổ cùng mở một workspace dùng chung nháp.
     DraftChanged {
         id: String,
@@ -50,6 +58,20 @@ pub enum AppEvent {
     WorkspaceLost,
     /// Workspace đang mở vừa bị xóa.
     WorkspaceRemoved,
+    /// Response của một lần gửi đang về và vừa có thêm. Đọc bằng `response.incoming`.
+    Receiving {
+        send: String,
+        /// Tên của response trong bộ nhớ.
+        id: String,
+        /// Tăng khi server được hỏi lại, ví dụ Digest: phần đã đọc trước đó bỏ đi.
+        turn: u32,
+        status: u16,
+        bytes: u64,
+        /// Số sự kiện SSE đã trọn.
+        events: u64,
+        /// Đã nhận xong, lần gửi chỉ còn chạy script sau response.
+        done: bool,
+    },
     CloneProgress {
         job: String,
         stage: CloneStage,

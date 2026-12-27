@@ -1,0 +1,12 @@
+kind: request
+id: create
+name: Thêm
+order: 3000
+method: POST
+url: "{{baseUrl}}/items"
+body:
+  type: json
+  text: |-
+    {
+      "name": "Tên mới"
+    }

@@ -47,6 +47,7 @@ pub(super) fn answered(ctx: &Ctx, report: &mut SendReport, answer: &Answer, vaul
             mime: "application/json".into(),
             kind: ContentKind::Json,
             body,
+            arrivals: [].into(),
         },
     );
 }

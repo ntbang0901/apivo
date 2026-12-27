@@ -26,6 +26,8 @@ pub enum HttpError {
     Protocol(String),
     #[error("server đóng kết nối trước khi trả lời xong")]
     Closed,
+    #[error("người dùng đã dừng nhận")]
+    Stopped,
     #[error("response lớn hơn giới hạn {}", size(*limit))]
     BodyTooLarge { limit: u64 },
     #[error("header của response lớn hơn giới hạn {}", size(*limit as u64))]
@@ -58,6 +60,7 @@ impl HttpError {
             Self::TooManyRedirects { .. } => "ERR_TOO_MANY_REDIRECTS",
             Self::Protocol(reason) => tagged_code(reason).unwrap_or("HPE_INVALID_CONSTANT"),
             Self::Closed => "ECONNRESET",
+            Self::Stopped => "ECONNABORTED",
             Self::BodyTooLarge { .. } => "ERR_BODY_TOO_LARGE",
             Self::HeadersTooLarge { .. } => "HPE_HEADER_OVERFLOW",
             Self::Barred(_) => "ERR_SECRET_BARRED",

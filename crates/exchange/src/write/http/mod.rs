@@ -47,8 +47,9 @@ impl Writer for Http {
     }
 
     fn holds(&self, doc: &Doc, pointer: &str) -> bool {
-        // Ví dụ không được ghi, script và bảng kiểm tra chung của collection và folder cũng vậy.
-        if pointer.starts_with("/examples/") {
+        // Ví dụ và proxy riêng không được ghi, script và bảng kiểm tra chung của collection và folder
+        // cũng vậy.
+        if pointer.starts_with("/examples/") || pointer.starts_with("/settings/proxy/") {
             return false;
         }
         if pointer.starts_with("/scripts/") || pointer.starts_with("/checks/") {

@@ -9,6 +9,7 @@ mod disk;
 mod edit;
 mod link;
 mod load;
+mod monitor;
 mod naming;
 mod raw;
 mod raw_text;
@@ -28,7 +29,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Doc, Kind, Tree, tree::new_id};
+use crate::{Doc, HeaderPreset, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
 pub(crate) use comments::carry;
@@ -36,9 +37,11 @@ pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
+pub use monitor::{MONITORS, MonitorEntry, parse_monitor, read_monitors};
 pub use raw::{Content, Raw, content_from_yaml, content_of, content_yaml, settle_files};
 
-pub(crate) const MANIFEST: &str = "s1post.yaml";
+/// File ở gốc giữ tên và những gì cả workspace dùng chung.
+pub const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
 pub(crate) const ENVIRONMENTS: &str = "environments";
 pub(crate) const DATASETS: &str = "datasets";
@@ -76,8 +79,17 @@ pub struct Manifest {
     pub name: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub description: String,
+    #[serde(rename = "headerPresets", skip_serializing_if = "Vec::is_empty")]
+    pub header_presets: Vec<HeaderPreset>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+impl Manifest {
+    /// Đọc chữ của một `s1post.yaml`. `None` khi nó hỏng.
+    pub fn parse(text: &str) -> Option<Self> {
+        disk::parse(text).ok()
+    }
 }
 
 /// Một phần tử đang nằm trên đĩa.
@@ -141,6 +153,8 @@ pub struct Change {
     pub removed: Vec<String>,
     /// Thứ tự hoặc chỗ đứng trong cây đã đổi.
     pub moved: bool,
+    /// Có monitor được thêm, sửa hay xóa.
+    pub monitors: bool,
 }
 
 impl Change {
@@ -153,6 +167,7 @@ impl Change {
         let (replaced, added) = split(&next.added, &self.removed);
         let (never_seen, removed) = split(&next.removed, &self.added);
         self.moved |= next.moved || !replaced.is_empty();
+        self.monitors |= next.monitors;
         for (all, gone) in [
             (&mut self.removed, &replaced),
             (&mut self.added, &never_seen),
@@ -188,6 +203,7 @@ pub struct Workspace {
     entries: HashMap<String, Entry>,
     collections: Vec<String>,
     environments: Vec<String>,
+    monitors: Vec<MonitorEntry>,
     datasets: Vec<String>,
     mocks: Vec<String>,
     /// Khác biệt chưa ai lấy đi.
@@ -240,6 +256,7 @@ impl Workspace {
             Path::new(MANIFEST),
             Path::new(COLLECTIONS),
             Path::new(ENVIRONMENTS),
+            Path::new(MONITORS),
             Path::new(DATASETS),
             Path::new(MOCKS),
             globals.as_path(),

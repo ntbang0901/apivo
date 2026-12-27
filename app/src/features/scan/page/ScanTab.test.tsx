@@ -233,3 +233,36 @@ test('khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ trong
   );
   expect(await screen.findByText('Đang quét Khu nháp (1/2)')).toBeInTheDocument();
 });
+
+test('khóa trong mẫu header thì mở đúng mẫu để sửa, app không tự cất', async () => {
+  const inPreset: ScanPlace = {
+    ...place('w', 's1post.yaml'),
+    name: 'Kênh web',
+    pointer: '',
+    field: 'X-Api-Key',
+  };
+  const header = (name: string, value: string) => ({ name, value, description: '', enabled: true });
+  const engine = open(
+    { now: { values: [value({ places: 1, workspaces: ['w'] })], workspaces: workspaces(1) } },
+    {
+      'scan.places': () => [inPreset],
+      'presets.list': () => [
+        { id: 'p1', name: 'Kênh app', headers: [header('X-Api-Key', '{{khóa}}')] },
+        { id: 'p2', name: 'Kênh web', headers: [header('X-Api-Key', 'viết thẳng')] },
+      ],
+    },
+  );
+  await userEvent.click(await screen.findByRole('button', { name: /^GitHub token/ }));
+  expect(await screen.findByText('Mẫu header “Kênh web”')).toBeInTheDocument();
+  expect(screen.getByText('Header X-Api-Key')).toBeInTheDocument();
+  await userEvent.click(button('Cất vào biến bí mật'));
+  expect(
+    await screen.findByText(
+      '1 chỗ nằm trong mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay',
+    ),
+  ).toBeInTheDocument();
+  expect(engine.paramsOf('scan.move')).toEqual([]);
+  await userEvent.click(button('Mở Kênh web'));
+  const dialog = await screen.findByRole('dialog', { name: 'Sửa mẫu header' });
+  expect(within(dialog).getByRole('textbox', { name: 'Tên mẫu' })).toHaveValue('Kênh web');
+});

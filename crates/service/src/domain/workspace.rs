@@ -151,6 +151,7 @@ async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError
     let opened = Ctx {
         space: ctx.app.space(&info.id),
         app: ctx.app.clone(),
+        monitor: None,
     };
     // Dọn không được thì vẫn phải mở được workspace.
     if let Err(error) = mock::forget_stale(&opened).await {

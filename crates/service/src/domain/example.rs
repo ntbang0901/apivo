@@ -125,6 +125,7 @@ async fn show(ctx: Ctx, params: ShowExample) -> Result<SendReport, ApiError> {
         mime,
         kind,
         body: bytes.into(),
+        ..StoredResponse::default()
     };
     ctx.app.responses().put(&id, stored);
     Ok(SendReport {

@@ -9,8 +9,8 @@
 // hơn chỉ nối thêm vào cuối. Mỗi ca mở vài cổng, và máy còn giữ cổng một lúc sau khi đóng, nên chạy từng lô vài trăm ca
 // và không chạy nhiều lô cùng lúc: hết cổng thì ca nào cũng đỏ vì lỗi kết nối.
 //
-// Những chỗ cố ý khác trong docs/technical/khac-postman.md được tránh ngay khi sinh. Vì vậy ca đỏ là lỗi của s1post,
-// hoặc là một dòng còn thiếu trong tài liệu đó. Thu nhỏ một ca đỏ về ca bé nhất còn đỏ:
+// Những chỗ cố ý khác được tránh ngay khi sinh. Vì vậy ca đỏ là lỗi của s1post,
+// hoặc là một khác biệt cố ý chưa được tránh. Thu nhỏ một ca đỏ về ca bé nhất còn đỏ:
 //   ORACLE=<như trên> node random/shrink.mjs <thư mục ra>/random-<hạt giống>.json '<tên ca>' ['<chữ>']
 //
 // <chữ> là một đoạn phải còn thấy ở chỗ khác nhau, để việc thu nhỏ không trượt sang nguyên nhân khác của cùng ca đó.

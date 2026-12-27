@@ -443,3 +443,41 @@ fn an_api_key_is_reported_whatever_its_name() {
         [("/auth/value".to_owned(), "field", "appid".to_owned())]
     );
 }
+
+#[test]
+fn named_fields_tell_what_the_text_of_a_file_does_not() {
+    let field = |name, value| NamedField {
+        owner: "Kênh web",
+        name,
+        value,
+    };
+    let quoted = "Ong\"Vàng_91x";
+    let text = "- name: X-Api-Key\n  value: Ong-Vang_91x\n- name: X-Auth-Token\n  value: \"Ong\\\"Vàng_91x\"\n# postgres://kho:Mua-Dong-88@db.cong-ty.vn/kho\n";
+    assert!(
+        scanner()
+            .scan(text, Context::Text)
+            .iter()
+            .all(|one| one.rule == rule::CONNECTION)
+    );
+
+    let fields = [
+        field("X-Api-Key", "Ong-Vang_91x"),
+        field("X-Auth-Token", quoted),
+    ];
+    let scanner = scanner();
+    let found = scanner.scan_with_fields(text, fields);
+    let seen: Vec<_> = found
+        .iter()
+        .map(|one| (one.field.map(|field| field.name), one.value.as_str()))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (Some("X-Api-Key"), "Ong-Vang_91x"),
+            // Trong file nó có ký tự thoát nên không chỉ ra được đúng đoạn, nhưng vẫn phải nhắc.
+            (Some("X-Auth-Token"), quoted),
+            (None, "Mua-Dong-88"),
+        ]
+    );
+    assert_eq!(&text[found[0].finding.range.clone()], "Ong-Vang_91x");
+}

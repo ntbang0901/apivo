@@ -54,15 +54,19 @@ pub(crate) struct Datasets {
 impl Datasets {
     pub fn new(data_dir: &Path) -> Self {
         let dir = data_dir.join("datasets");
-        let datasets = Self {
+        Self {
             results: ResultStore::new(dir.join("results")),
             dir,
             jobs: Mutex::default(),
             kept: Mutex::default(),
-        };
-        datasets.results().clear();
-        let _ = std::fs::remove_dir_all(datasets.dropped());
-        datasets
+        }
+    }
+
+    /// Bỏ những gì lần mở trước để lại. Chỉ app được gọi: lượt chạy nền mở cùng thư mục này khi app
+    /// có thể đang hiện các kết quả đó.
+    pub fn sweep(&self) {
+        self.results.clear();
+        let _ = std::fs::remove_dir_all(self.dropped());
     }
 
     pub fn cache(&self, limit_gb: u16) -> Cache {

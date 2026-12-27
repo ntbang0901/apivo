@@ -116,6 +116,32 @@ pub struct RunEntry {
     /// Mili giây.
     pub elapsed: f64,
     pub counts: RunCounts,
+    /// ID monitor đã chạy lần này, `null` khi người dùng tự chạy.
+    pub monitor: Option<String>,
+    /// Vì sao monitor chạy.
+    pub trigger: Option<RunTrigger>,
+}
+
+/// Vì sao một monitor chạy.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RunTrigger {
+    #[default]
+    Schedule,
+    /// Người dùng bấm chạy trong app.
+    Manual,
+    /// Gọi từ dòng lệnh, chẳng hạn trong CI.
+    Cli,
+}
+
+impl RunTrigger {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Schedule => "schedule",
+            Self::Manual => "manual",
+            Self::Cli => "cli",
+        }
+    }
 }
 
 impl RunEntry {
@@ -131,6 +157,8 @@ impl RunEntry {
             state,
             elapsed,
             counts,
+            monitor,
+            trigger,
         } = record;
         Ok(Self {
             id,
@@ -143,6 +171,10 @@ impl RunEntry {
             state: serde_json::from_value(state.into())?,
             elapsed,
             counts: serde_json::from_value(counts)?,
+            monitor,
+            trigger: trigger
+                .map(|name| serde_json::from_value(name.into()))
+                .transpose()?,
         })
     }
 }

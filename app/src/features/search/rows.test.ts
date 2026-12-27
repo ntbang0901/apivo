@@ -35,6 +35,7 @@ const result: SearchResult = {
   replaceable: 3,
   skipped: [],
   unread: [],
+  presets: [],
   stamp: 's',
 };
 const row = (of: SearchItem, at?: number) => {

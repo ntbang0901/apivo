@@ -1,14 +1,15 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it } from 'vitest';
 import { ItemContext } from '@/editor/place';
 import type { Doc, SendReport, SocketView, WebSocketDoc, WorkspaceInfo } from '@/engine/api';
 import { enterWorkspace } from '@/engine/client';
 import { contributions, editorFor, register, runCommand } from '@/shell/registry';
+import { blankCollection, blankSettings } from '@/state/blank';
 import { docOf, editDoc, newRequest, useDocs } from '@/state/docs';
 import { sayGoodbye } from '@/state/farewell';
 import { reveal } from '@/state/reveal';
-import { showSection } from '@/state/sections';
+import { showSection, useSection } from '@/state/sections';
 import { useSession } from '@/state/session';
 import { useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
@@ -16,6 +17,7 @@ import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { FEATURES } from '..';
 import { blankSocket } from './doc';
+import { fixesFor } from './fixes';
 import { SocketEditor } from './SocketEditor';
 import { restore } from './sessions';
 import { useSockets } from './store';
@@ -395,6 +397,19 @@ it('lệnh lưu tin đang ở mục khác thì quay về mục Tin và mở ô �
   await userEvent.click(screen.getByRole('tab', { name: 'Params' }));
   act(() => runCommand('socket.saveMessage'));
   expect(screen.getByRole('textbox', { name: /Tên mới/ })).toHaveValue('xin giá');
+});
+
+it('nối hỏng vì proxy riêng của collection thì mở đúng cài đặt của collection đó', async () => {
+  const settings = { ...blankSettings(), proxy: { mode: 'custom' as const, url: 'p.test:1' } };
+  engine({}, { 'item.lineage': () => [{ id: 'kho', name: 'Kho', settings }] as never });
+  fillWorld([
+    { id: 'kho', open: true, doc: { kind: 'collection', ...blankCollection('Kho'), settings } },
+    { id: 'a', parent: 'kho', open: true, doc: socket() },
+  ]);
+  const error = { kind: 'proxy', code: '', message: 'hỏng', hint: null, barred: null } as const;
+  const shown = renderHook(() => useSection('group', 'kho', 'overview'));
+  fixesFor('a', { error, response: null } as SendReport)[0]?.run();
+  await waitFor(() => expect(shown.result.current[0]).toBe('settings'));
 });
 
 it('lệnh Tạo WebSocket mở một nháp trống', () => {

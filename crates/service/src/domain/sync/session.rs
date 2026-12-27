@@ -121,6 +121,7 @@ impl Session {
             let ctx = Ctx {
                 app: app.clone(),
                 space: Some(space.clone()),
+                monitor: None,
             };
             let mut core = lock(&session.core);
             let Core { engine, memory } = &mut *core;

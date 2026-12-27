@@ -1,0 +1,9 @@
+kind: request
+id: delete
+name: Xóa
+order: 5000
+method: DELETE
+url: "{{baseUrl}}/items/:id"
+pathParams:
+- name: id
+  value: "1"

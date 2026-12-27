@@ -27,7 +27,7 @@ enum CompareSide {
     /// Response còn trong bộ nhớ.
     Report {
         id: String,
-        response: ResponseView,
+        response: Box<ResponseView>,
     },
     /// Một lần gửi trong lịch sử.
     History {
@@ -167,7 +167,7 @@ impl Side {
             }
             CompareSide::Report { id, response } => {
                 let stored = ctx.app.responses().get(&id);
-                (response, stored.map(|stored| stored.body.clone()))
+                (*response, stored.map(|stored| stored.body.clone()))
             }
             CompareSide::History { id } => history::answer(ctx, id).await?,
         };

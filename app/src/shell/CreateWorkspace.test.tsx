@@ -93,7 +93,13 @@ describe('hộp tạo workspace', () => {
     const contents = { path: '/nhap', collections: 1, requests: 1, environments: 0, datasets: 0 };
     engine = fakeEngine({
       'workspace.suggest': ({ name }) => `/nha/s1post/${name}`,
-      'workspace.scratchContents': () => ({ ...contents, sends: 0, drafts: 0, something: true }),
+      'workspace.scratchContents': () => ({
+        ...contents,
+        headerPresets: 0,
+        sends: 0,
+        drafts: 0,
+        something: true,
+      }),
       'workspace.adopt': ({ path }) => ({ path }) as WorkspaceInfo,
     });
     render(<CreateWorkspace initial="import" close={close} />);
