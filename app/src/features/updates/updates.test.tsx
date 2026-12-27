@@ -91,7 +91,7 @@ describe('cập nhật app', () => {
     show();
     await act(checkForUpdate);
     const main = await screen.findByRole('button', { name: 'Tải và cài' });
-    expect(screen.getByText('Faster search')).toBeInTheDocument();
+    expect(await screen.findByText('Faster search')).toBeInTheDocument();
     expect(updates.install).not.toHaveBeenCalled();
     await userEvent.click(main);
     act(() => held.report(42));

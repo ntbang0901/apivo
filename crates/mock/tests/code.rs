@@ -706,6 +706,21 @@ async fn exchange(stream: &mut TcpStream, buffer: &mut Vec<u8>) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn fifty_thousand_calls_do_not_pile_up_memory() {
+    // Bộ nhớ đo được là của cả tiến trình, nên bài này phải ở riêng một mình.
+    if std::env::var_os("ALONE").is_none() {
+        let name = "fifty_thousand_calls_do_not_pile_up_memory";
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name])
+            .env("ALONE", "1")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        return;
+    }
     let code = "module.exports = async (req) => { await pm.state.set('last', req.body); return { body: String(req.body.n) }; };";
     let (live, heard) = start(coded(vec![], code).plan(), PortChoice::Any).await;
     let mut stream = TcpStream::connect(("127.0.0.1", live.port()))
