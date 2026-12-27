@@ -50,7 +50,6 @@ export const english: Dictionary = {
   'Kịch bản mới': 'New scenario',
   'Tên kịch bản': 'Scenario name',
   'Đã xóa kịch bản "{name}"': 'Deleted scenario "{name}"',
-  'Mặc định': 'Default',
   'Thêm kịch bản': 'Add scenario',
   'Dùng ngay': 'Use now',
   'Đặt làm mặc định': 'Make default',

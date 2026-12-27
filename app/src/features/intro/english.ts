@@ -34,4 +34,7 @@ export const english = {
     'Status, time, body and test results show up here.',
   'Chưa biết thứ gì nằm đâu thì tìm request, lệnh và cài đặt ở đây.':
     "Can't find something? Search requests, commands and settings here.",
+  Nền: 'Theme',
+  Sáng: 'Light',
+  Tối: 'Dark',
 };

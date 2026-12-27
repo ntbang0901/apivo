@@ -1,10 +1,16 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { t } from '@/i18n';
 import { changeSettings, useSettings } from '@/state/settings';
+import { themeFor } from '@/styles/themes';
 import { Segmented } from '@/ui/Toggle';
+import { chooseKind, followSystem } from './themes';
 
+/** Chỉ hỏi sáng hay tối. Từng theme thì chọn ở trang cài đặt. */
 export function ThemePicker() {
-  const theme = useSettings((settings) => settings.theme);
+  const theme = useSettings((settings) =>
+    // Sáng hay tối của máy không đổi được câu trả lời khi app đang luôn dùng một theme.
+    settings.theme === 'system' ? 'system' : themeFor(settings, 'light').kind,
+  );
   return (
     <Segmented
       size="md"
@@ -15,7 +21,7 @@ export function ThemePicker() {
         { value: 'light', label: t('Sáng'), icon: Sun },
         { value: 'dark', label: t('Tối'), icon: Moon },
       ]}
-      onChange={(theme) => changeSettings({ theme })}
+      onChange={(kind) => (kind === 'system' ? followSystem() : chooseKind(kind))}
     />
   );
 }

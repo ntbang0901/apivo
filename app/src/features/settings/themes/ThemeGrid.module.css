@@ -1,0 +1,56 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: grid;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.card:hover {
+  border-color: var(--text-3);
+}
+
+.card:focus-visible {
+  outline-offset: 2px;
+}
+
+.card[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-top: 1px solid var(--border);
+}
+
+.name {
+  overflow: hidden;
+  flex: 1;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.foot svg {
+  flex: none;
+  color: var(--accent);
+}

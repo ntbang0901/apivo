@@ -15,8 +15,8 @@ const sources = import.meta.glob<string>(
   { query: '?raw', import: 'default', eager: true },
 );
 
-/** Tên dùng nội bộ: kiểu kéo thả, tên header, mã của định dạng. Người dùng không nhìn thấy. */
-const INTERNAL = /^'(x-s1post[\w-]*|application\/x-s1post-[\w-]+|s1post )'$/;
+/** Tên dùng nội bộ: kiểu kéo thả, tên header, khóa nhớ, mã của định dạng. Người dùng không nhìn thấy. */
+const INTERNAL = /^'(x-s1post[\w-]*|application\/x-s1post-[\w-]+|s1post |s1post\.theme)'$/;
 /** Ở những file này chữ `'s1post'` đứng một mình là mã của một lựa chọn, không phải chữ để đọc. */
 const IDS = ['/src/features/export/index.ts', '/src/features/settings/keyboards.ts'];
 

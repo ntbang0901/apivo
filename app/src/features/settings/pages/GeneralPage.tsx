@@ -1,6 +1,6 @@
 import { Columns2, Proportions, RotateCcw, Rows2 } from 'lucide-react';
 import type { RequestLayout, VariableColumns } from '@/engine/api';
-import { LanguagePicker, ThemePicker } from '@/features/parts/lookPickers';
+import { LanguagePicker } from '@/features/parts/lookPickers';
 import { t } from '@/i18n';
 import { runCommand } from '@/shell/registry';
 import { changeSettings, useSettings } from '@/state/settings';
@@ -18,9 +18,6 @@ export function GeneralPage() {
   return (
     <>
       <Group title={t('Giao diện')}>
-        <Line of="theme">
-          <ThemePicker />
-        </Line>
         <Line of="language">
           <LanguagePicker />
         </Line>

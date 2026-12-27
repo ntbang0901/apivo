@@ -1,11 +1,9 @@
-/* Màn khởi động. Mở nhanh hơn 250 ms thì không bao giờ thấy nó. */
+/*
+ * Màn khởi động. Mở nhanh hơn 250 ms thì không bao giờ thấy nó. Màu của theme có ngay từ lần vẽ đầu, vì
+ * trang đợi file CSS rồi mới vẽ và `public/theme-boot.js` đã ghi theme của lần mở trước.
+ */
 :root {
-  background: var(--bg, #eceff4);
-}
-
-:root[data-theme='dark'] {
-  background: var(--bg, #12151b);
-  color-scheme: dark;
+  background: var(--bg);
 }
 
 #boot {
@@ -18,7 +16,7 @@
   justify-content: center;
   gap: 16px;
   padding: 24px;
-  background: var(--bg, inherit);
+  background: var(--bg);
   animation: boot-show 0s 250ms backwards;
 }
 

@@ -164,6 +164,7 @@ test.describe('người mới', () => {
     await page.keyboard.press('Meta+Enter');
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dạo một vòng' })).toHaveCount(0);
-    expect((await bridge.call('settings.get')).intro.tourDue).toBe(false);
+    // Cài đặt được ghi sau một nhịp, đọc ngay thì có thể còn là bản cũ.
+    await expect.poll(async () => (await bridge.call('settings.get')).intro.tourDue).toBe(false);
   });
 });

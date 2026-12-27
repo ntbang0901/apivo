@@ -44,8 +44,8 @@ test('mở lâu thì thấy màn khởi động đúng nền tối, nói đang m
   await expect(page.getByRole('status').filter({ hasText: 'Đang mở o-mang…' })).toBeVisible();
   // Cài đặt đọc được sau khi trang chạy, nên lần tải sau nền tối có ngay từ lần vẽ đầu.
   await page.reload();
-  await expect.poll(() => background(page)).toBe('rgb(18, 21, 27)');
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  await expect.poll(() => background(page)).toBe('rgb(38, 38, 38)');
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('cam-toi');
 
   const leave = page.getByRole('button', { name: 'Mở workspace khác' });
   await leave.click({ timeout: 15_000 });

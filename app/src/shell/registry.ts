@@ -47,6 +47,8 @@ export interface Command {
   menu?: [menu: MenuName, order: number];
   enabled?: () => boolean;
   run: () => unknown;
+  /** Cho thấy trước kết quả khi bảng lệnh đang chỉ vào dòng này. Trả về việc trả lại như cũ. */
+  preview?: () => () => void;
 }
 
 export interface SidebarView {
