@@ -66,13 +66,16 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
     }
     let timer_name = format!("{NAME}.timer");
     system.run("systemctl", &["--user", "disable", "--now", &timer_name])?;
-    for name in [timer(system), dir(system).join(format!("{NAME}.service"))] {
-        let _ = fs::remove_file(name);
-    }
+    // Giữ file service: bỏ nó rồi `daemon-reload` giữa một lượt là systemd quên nó là `oneshot`, áp
+    // hạn khởi động mặc định và giết lượt đang chạy. Không có timer thì không ai gọi nó.
+    let _ = fs::remove_file(timer(system));
     system.run("systemctl", &["--user", "daemon-reload"])
 }
 
 pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
+    if !timer(system).is_file() {
+        return false;
+    }
     let path = dir(system).join(format!("{NAME}.service"));
     let ours = data_line(call);
     fs::read_to_string(path)
@@ -120,5 +123,32 @@ mod tests {
             ran.contains("systemctl --user start --no-block s1post-monitor.service"),
             "{ran}"
         );
+    }
+
+    /// Bỏ file service rồi `daemon-reload` giữa một lượt là systemd quên nó là `oneshot`, áp hạn khởi
+    /// động mặc định và giết lượt đang chạy. Còn file service mà không có timer thì không ai gọi.
+    #[test]
+    fn turning_it_off_keeps_the_service_file_so_a_run_in_progress_is_not_killed() {
+        let home = tempfile::tempdir().unwrap();
+        let system = System {
+            home: home.path().to_owned(),
+            record: true,
+        };
+        let call = Call {
+            program: Path::new("/opt/s1post"),
+            data: Path::new("/du-lieu"),
+        };
+        install(&system, &call).unwrap();
+
+        uninstall(&system).unwrap();
+
+        assert!(!timer(&system).exists());
+        assert!(dir(&system).join("s1post-monitor.service").is_file());
+        // File còn lại không được làm app tự bật lại khi nó đổi chỗ.
+        let moved = Call {
+            program: Path::new("/opt/moi/s1post"),
+            data: call.data,
+        };
+        assert!(!is_stale(&system, &moved));
     }
 }
