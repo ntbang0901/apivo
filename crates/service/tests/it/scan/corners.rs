@@ -250,3 +250,50 @@ async fn the_scratch_space_is_scanned_like_any_workspace_and_marked_as_one() {
         .collect();
     assert_eq!(marked, [id]);
 }
+
+/// Biến có Initial là khóa bị lộ, còn Current là giá trị riêng mà máy này đang gửi đi.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_variable_with_its_own_value_on_this_machine_keeps_sending_that_value() {
+    let bench = Bench::new().await;
+    let variables = json!([{ "name": "token", "value": key() }]);
+    let shop = json!({ "kind": "collection", "name": "Kho", "variables": variables });
+    let shop = bench.add(None, shop).await;
+    let mut doc = request("Ghi", "https://a.vn");
+    doc["body"] = json!({ "type": "text", "text": key() });
+    let item = bench.add(Some(&shop), doc).await;
+    let own = json!({ "scope": shop, "name": "token", "value": "cua-rieng-toi", "secret": false });
+    bench.call("variables.set", own).await;
+    let local = async || {
+        let local = bench
+            .call("variables.local", json!({ "scope": shop }))
+            .await;
+        let local = local.as_array().unwrap().clone();
+        let one = |one: &Value| (one["name"].clone(), one["value"].clone());
+        local.iter().map(one).collect::<Vec<_>>()
+    };
+
+    let place = json!([at(&shop, "/variables/0/value", 0)]);
+    let done = keep_in_variable(&bench, json!([]), place.clone()).await;
+    assert_eq!(reveal(&bench, &shop, "token").await, "cua-rieng-toi");
+    // Chỗ viết thẳng khóa cũ vẫn phải gửi khóa cũ, nên không được trỏ vào `token`.
+    let text = read(&bench, &item).await["body"]["text"].clone();
+    assert_eq!(text, "{{github_pat}}");
+    assert_eq!(reveal(&bench, &shop, "github_pat").await, key().as_str());
+    assert!(
+        !app_data(&bench)
+            .windows(13)
+            .any(|part| part == b"cua-rieng-toi")
+    );
+
+    let undo = json!({ "token": done["undo"], "drafts": [] });
+    bench.call("scan.undo", undo).await;
+    assert_eq!(local().await, [(json!("token"), json!("cua-rieng-toi"))]);
+    assert_eq!(read(&bench, &shop).await["variables"][0]["value"], key());
+
+    // Vào két cũng vậy: giá trị riêng thắng mục trong két.
+    let target = json!({ "kind": "vault", "name": "khoa", "domains": [] });
+    let params = json!({ "drafts": [], "places": place, "target": target });
+    bench.call("scan.move", params).await;
+    assert_eq!(reveal(&bench, &shop, "token").await, "cua-rieng-toi");
+    assert_eq!(read(&bench, &item).await["body"]["text"], "{{vault:khoa}}");
+}

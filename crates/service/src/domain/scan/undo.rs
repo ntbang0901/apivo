@@ -11,6 +11,7 @@ use std::{
 use s1post_local::ScanPlaceRow;
 use s1post_store::{Doc, Save, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 
 use super::ScanItem;
@@ -82,6 +83,8 @@ pub(super) struct Undo {
     pub drafts: Vec<(String, Doc, Doc)>,
     /// Những giá trị bí mật mới được tạo, theo chủ và tên.
     pub secrets: Vec<(String, String)>,
+    /// Giá trị riêng dạng chữ thường đã chuyển sang kho mã hóa: nơi giữ, tên, giá trị.
+    pub locals: Vec<(String, String, Value)>,
     /// Những nơi giữ biến có giá trị đổi.
     pub scopes: BTreeSet<String>,
     /// ID mục mới thêm vào két.
@@ -101,6 +104,7 @@ impl Undo {
             files: vec![],
             drafts: vec![],
             secrets: vec![],
+            locals: vec![],
             scopes: BTreeSet::new(),
             vault: None,
             borrowed: None,
@@ -173,6 +177,9 @@ pub(super) async fn undo(ctx: Ctx, params: UndoParams) -> Result<ScanUndone, Api
     if done.changed.is_empty() {
         for (owner, name) in &undo.secrets {
             ctx.db().remove_secret(owner, name)?;
+        }
+        for (scope, name, value) in &undo.locals {
+            ctx.db().set_local_value(&space, scope, name, Some(value))?;
         }
         if let Some(id) = undo.vault
             && !ctx.app.scan().is_needed(&id)

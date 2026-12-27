@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
+use s1post_core::value_to_text;
 use s1post_local::{Key, NewVaultItem, check_vault_name, vault_name};
 use s1post_runner::{HostRule, VAULT_PREFIX};
 use s1post_scan::Scanner;
@@ -18,7 +19,7 @@ use super::{
 };
 use crate::{ApiError, ctx::Ctx};
 
-/// Một biến vừa đổi thành biến bí mật: nơi giữ, tên, đang bật không.
+/// Một biến vừa đổi thành biến bí mật: nơi giữ, tên, chỗ khác có trỏ vào nó được không.
 type Held = (String, String, bool);
 
 /// Biến bí mật có sẵn từ trước: nơi giữ, tên, giá trị.
@@ -63,7 +64,8 @@ impl<'a> Move<'a> {
     }
 
     /// Biến mà cả giá trị là bí mật thì chính nó thành biến bí mật. `reference` có là khi giá trị vào
-    /// két. Trả về nơi giữ, tên và trạng thái bật của những biến đó.
+    /// két. Biến có giá trị riêng trên máy này thì vẫn gửi giá trị đó, nên giá trị đó mới là thứ được
+    /// cất, và chỗ đang viết `value` không được trỏ vào nó.
     fn hold(&mut self, value: &str, reference: Option<&str>) -> Result<Vec<Held>, ApiError> {
         let mut held: Vec<Held> = vec![];
         for source in &mut self.sources {
@@ -79,9 +81,20 @@ impl<'a> Move<'a> {
                 }
             }
         }
-        if reference.is_none() {
-            for (scope, name, _) in &held {
-                self.remember(scope, name, value)?;
+        for (scope, name, is_usable) in &mut held {
+            let space = &self.ctx.space()?.id;
+            let own = self.ctx.db().local_value(space, scope, name)?.flatten();
+            let own_text = own.as_ref().map(value_to_text);
+            if let Some(own) = own {
+                self.undo.locals.push((scope.clone(), name.clone(), own));
+            }
+            match own_text.filter(|own| own != value) {
+                Some(own) => {
+                    *is_usable = false;
+                    self.remember(scope, name, &own)?;
+                }
+                None if reference.is_none() => self.remember(scope, name, value)?,
+                None => {}
             }
         }
         Ok(held)
@@ -168,8 +181,10 @@ impl<'a> Move<'a> {
         // Biến vừa đổi thành bí mật ở nơi mọi chỗ đều thấy thì dùng luôn nó.
         let shared = held
             .iter()
-            .find(|(owner, name, enabled)| {
-                *enabled && (owner == &scope || owner == GLOBALS) && self.is_reachable(owner, name)
+            .find(|(owner, name, is_usable)| {
+                *is_usable
+                    && (owner == &scope || owner == GLOBALS)
+                    && self.is_reachable(owner, name)
             })
             .map(|(_, name, _)| name.clone());
         let name = match shared {
@@ -312,6 +327,11 @@ impl<'a> Move<'a> {
                 let _ = self.ctx.db().remove_vault_items(&[id]);
             }
         })?;
+        // Biến đã là bí mật trong file rồi mới bỏ bản chữ thường, để hỏng giữa chừng không mất giá trị.
+        let space = &self.ctx.space()?.id;
+        for (scope, name, _) in &self.undo.locals {
+            self.ctx.db().forget_local_value(space, scope, name)?;
+        }
         self.undo.files = ids
             .iter()
             .cloned()
