@@ -100,10 +100,34 @@ pub(crate) struct View {
     pub order: Mutex<Option<(Order, Arc<[u32]>)>>,
 }
 
+/// Chữ của phần đầu một body, làm đẹp nếu đó là JSON. `None` khi nội dung không phải là chữ.
+pub(crate) fn head_text(
+    mime: &str,
+    content_type: &str,
+    head: &[u8],
+    is_cut: bool,
+    indent: &str,
+) -> Option<String> {
+    let kind = ContentKind::guess(mime, head);
+    if !kind.is_text() || kind == ContentKind::MsgPack {
+        return None;
+    }
+    let (charset, _) = charset::detect(content_type, head);
+    let text = charset::decode(head, charset)?.text;
+    Some(match kind {
+        ContentKind::Json if is_cut => json::pretty_head(&text, indent),
+        ContentKind::Json => json::pretty(&text, indent).unwrap_or_else(|_| text.to_string()),
+        _ => text.to_string(),
+    })
+}
+
 /// Ngắt dòng ở 76 ký tự như MIME, để dài mấy khung chữ vẫn cuộn được.
 fn base64_lines(body: &[u8]) -> String {
     // 57 byte thành đúng 76 ký tự.
-    let lines: Vec<_> = body.chunks(57).map(|chunk| STANDARD.encode(chunk)).collect();
+    let lines: Vec<_> = body
+        .chunks(57)
+        .map(|chunk| STANDARD.encode(chunk))
+        .collect();
     lines.join("\n")
 }
 

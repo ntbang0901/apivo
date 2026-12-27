@@ -404,3 +404,115 @@ async fn sends_of_an_unsaved_request_follow_it_once_it_is_saved() {
         .await;
     assert_eq!(request["doc"]["url"], server.url("/"));
 }
+
+async fn peek(bench: &Bench, report: &Value) -> Value {
+    bench
+        .call("history.peek", json!({ "id": report["history"] }))
+        .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_last_send_can_be_peeked_without_loading_it() {
+    let server = Server::start();
+    let reply = Reply::new(201)
+        .body("{\"tên\":\"Mắt biếc\",\"giá\":[1,2]}")
+        .header("Content-Type", "application/json");
+    server.reply("/sach", reply);
+    let bench = Bench::new().await;
+    let report = bench
+        .send(json!({ "doc": draft(server.url("/sach"), json!({})) }))
+        .await;
+
+    let peeked = peek(&bench, &report).await;
+    assert_eq!(
+        peeked["text"],
+        "{\n  \"tên\": \"Mắt biếc\",\n  \"giá\": [\n    1,\n    2\n  ]\n}"
+    );
+    assert_eq!(
+        (
+            &peeked["status"],
+            &peeked["reason"],
+            &peeked["more"],
+            &peeked["saved"]
+        ),
+        (&json!(201), &json!("Created"), &json!(false), &json!(true))
+    );
+    let response = &report["response"];
+    let received =
+        response["headerBytes"].as_u64().unwrap() + response["bodyBytes"].as_u64().unwrap();
+    assert_eq!(peeked["received"], received);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_peek_reads_only_the_first_lines_of_a_long_body() {
+    let server = Server::start();
+    // Phần đầu bị cắt giữa một chuỗi, và giữa một chữ nhiều byte.
+    let body = format!("[{}0]", "\"Dế Mèn 🦗\",".repeat(20_000));
+    let reply = Reply::new(200)
+        .body(body)
+        .header("Content-Type", "application/json");
+    server.reply("/dai", reply);
+    let lines = "dòng\n".repeat(5_000);
+    let reply = Reply::new(200)
+        .body(lines)
+        .header("Content-Type", "text/plain; charset=utf-8");
+    server.reply("/chu", reply);
+    let bench = Bench::new().await;
+
+    let report = bench
+        .send(json!({ "doc": draft(server.url("/dai"), json!({})) }))
+        .await;
+    let peeked = peek(&bench, &report).await;
+    let text = peeked["text"].as_str().unwrap();
+    assert_eq!(peeked["more"], true);
+    assert_eq!(text.lines().count(), 200);
+    assert!(text.starts_with("[\n  \"Dế Mèn 🦗\",\n"));
+    assert!(!text.contains('\u{fffd}'));
+
+    let report = bench
+        .send(json!({ "doc": draft(server.url("/chu"), json!({})) }))
+        .await;
+    let peeked = peek(&bench, &report).await;
+    assert_eq!(peeked["text"].as_str().unwrap().lines().count(), 200);
+    assert_eq!(peeked["more"], true);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_peek_says_why_there_is_nothing_to_read() {
+    let server = Server::start();
+    let reply = Reply::new(200)
+        .body(vec![0_u8, 1, 2, 255])
+        .header("Content-Type", "application/octet-stream");
+    server.reply("/byte", reply);
+    server.reply("/trong", Reply::new(204));
+    let bench = Bench::new().await;
+    let send = |path: &str| {
+        let doc = draft(server.url(path), json!({}));
+        bench.send(json!({ "doc": doc }))
+    };
+
+    let peeked = peek(&bench, &send("/byte").await).await;
+    assert_eq!(
+        (&peeked["text"], &peeked["saved"]),
+        (&json!(null), &json!(true))
+    );
+    let peeked = peek(&bench, &send("/trong").await).await;
+    assert_eq!(
+        (&peeked["text"], &peeked["saved"]),
+        (&json!(""), &json!(true))
+    );
+
+    let refused = draft("http://127.0.0.1:1/x", json!({}));
+    let report = bench.send(json!({ "doc": refused })).await;
+    let peeked = peek(&bench, &report).await;
+    assert_eq!(peeked["status"], json!(null));
+    assert!(peeked["error"].as_str().unwrap().contains("127.0.0.1:1"));
+
+    let change = json!({ "change": { "history": { "saveResponses": false } } });
+    bench.call("settings.change", change).await;
+    let peeked = peek(&bench, &send("/byte").await).await;
+    assert_eq!(
+        (&peeked["text"], &peeked["saved"]),
+        (&json!(null), &json!(false))
+    );
+}

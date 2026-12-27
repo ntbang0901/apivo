@@ -237,6 +237,23 @@ impl Db {
             .optional()?)
     }
 
+    /// Nhiều nhất `most` byte đầu của body, kèm độ dài cả body. `None` như [`Db::history_body`].
+    pub fn history_body_head(
+        &self,
+        id: i64,
+        most: usize,
+    ) -> Result<Option<(Vec<u8>, usize)>, DbError> {
+        Ok(self
+            .lock()
+            .prepare_cached(
+                "SELECT substr(body, 1, ?2), length(body) FROM history_body WHERE history = ?1",
+            )?
+            .query_row(params![id, most as i64], |row| {
+                Ok((row.get(0)?, row.get::<_, i64>(1)? as usize))
+            })
+            .optional()?)
+    }
+
     /// Bỏ khỏi danh sách nhưng còn đưa lại được bằng [`Db::restore_history`], cho tới khi
     /// [`Db::purge_history`] xóa hẳn.
     pub fn remove_history(&self, workspace: &str, ids: &[i64]) -> Result<(), DbError> {
