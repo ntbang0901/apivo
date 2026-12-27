@@ -646,6 +646,7 @@ async fn an_item_the_server_refuses_is_named_and_the_rest_still_goes() {
         (&json!("idle"), &json!(1)),
         "{state}"
     );
+    assert_eq!(state["pending"], 0, "{state}");
     let held = an.call("sync.held", json!({})).await;
     assert_eq!(
         (&held[0]["name"], &held[0]["reason"]),

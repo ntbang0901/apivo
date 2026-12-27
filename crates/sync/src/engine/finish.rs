@@ -323,20 +323,25 @@ impl Engine {
         self.commit(disk)
     }
 
-    /// Chưa vừa gói này thì để gói sau. Phần tử to hơn cả một gói thì không bao giờ gửi được.
+    /// Chưa vừa gói này thì để gói sau. Phần tử to hơn cả một gói thì không bao giờ gửi được, nên nó
+    /// và những thứ nằm trong nó đứng riêng ra, không giữ chân ai.
     fn fill(&mut self, ops: Vec<Op>) -> (Vec<Op>, Vec<Op>, usize) {
         let mut room = PACK_ROOM;
         let (mut going, mut rest) = (vec![], vec![]);
+        let mut never: HashSet<String> = HashSet::new();
         for op in ops {
             let size = op.content.as_ref().map_or(0, size) + 200;
+            let parent = op.place.as_ref().and_then(|place| place.parent.clone());
             if size > PACK_ROOM {
                 let refused = Refused {
                     content: op.content.clone().unwrap_or_default(),
-                    parent: op.place.as_ref().and_then(|place| place.parent.clone()),
+                    parent,
                     why: Refusal::Invalid,
                 };
                 self.state.refused.insert(op.id.clone(), refused);
-                rest.push(op);
+                never.insert(op.id);
+            } else if parent.is_some_and(|parent| never.contains(&parent)) {
+                never.insert(op.id);
             } else if rest.is_empty() && going.len() < self.pack && size <= room {
                 room -= size;
                 going.push(op);

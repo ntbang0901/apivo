@@ -346,6 +346,24 @@ fn a_move_into_a_collection_that_may_not_be_made_is_taken_back() {
     assert_eq!(Team::url(&mut team.an, FIRST), "https://binh.test");
 }
 
+/// Phần tử to hơn cả một gói đứng đầu hàng không được giữ chân những thứ đứng sau: báo xong là
+/// mọi thứ gửi được đã lên.
+#[test]
+fn an_item_too_big_to_send_does_not_hold_back_the_rest() {
+    let mut team = Team::new();
+    let huge = canonical(json!({
+        "kind": "request",
+        "name": "Quá lớn",
+        "description": "x".repeat(9 * 1024 * 1024),
+    }));
+    team.an.disk.create("a-lon", Some(COLLECTION), 2, &huge);
+    let small = request("Nhỏ", "https://a.test/nho");
+    team.an.disk.create("z-nho", Some(COLLECTION), 3, &small);
+    team.an();
+    assert!(team.on_server("z-nho"));
+    assert!(!team.on_server("a-lon"));
+}
+
 pub fn all() -> [(&'static str, fn()); 13] {
     [
         ("picked again", an_item_picked_again_survives_its_deletion),
