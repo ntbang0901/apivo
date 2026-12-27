@@ -553,3 +553,19 @@ async fn functions_are_worked_out_unless_they_would_reveal_a_secret() {
     let plain = with(&bench, "curl", &request, false, false).await;
     assert!(code(&plain).contains("'A: {{user | base64}}'"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_count_is_not_a_secret() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench, json!({})).await;
+    let text = r#"{"max_tokens": 16, "refresh_token": "rt-8842-aa"}"#;
+    let body = json!({ "type": "json", "text": text });
+    let request = compose(&shop, json!({ "method": "POST", "body": body }));
+    let view = create(&bench, "curl", &request).await;
+    assert!(
+        code(&view).contains(r#""max_tokens": 16"#),
+        "{}",
+        code(&view)
+    );
+    assert!(!code(&view).contains("rt-8842-aa"), "{}", code(&view));
+}

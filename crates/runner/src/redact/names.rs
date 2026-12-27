@@ -54,6 +54,32 @@ const HARMLESS: [&str; 5] = [
     "canceltoken",
 ];
 
+/// Đứng ngay trước `tokens` thì cả tên là một số đếm: `max_tokens`, `prompt_tokens` của các API mô hình
+/// ngôn ngữ. Chỉ xét số nhiều, vì `new_token` hay `input_token` vẫn có thể là một khóa.
+const COUNTED: [&str; 21] = [
+    "max",
+    "min",
+    "num",
+    "total",
+    "prompt",
+    "completion",
+    "input",
+    "output",
+    "reasoning",
+    "thinking",
+    "cached",
+    "prediction",
+    "budget",
+    "context",
+    "text",
+    "audio",
+    "image",
+    "generated",
+    "used",
+    "remaining",
+    "creation",
+];
+
 /// Đứng sau tên thật mà không đổi nghĩa: `password_confirmation`, `tokenValue`.
 const TAILS: [&str; 10] = [
     "confirm",
@@ -110,6 +136,9 @@ pub(super) fn is_secret(name: &str) -> bool {
     let Some(last) = words.last() else {
         return false;
     };
+    if is_count(words) {
+        return false;
+    }
     let joined = words.concat();
     let joined = joined.strip_suffix('s').unwrap_or(&joined);
     let last = last.strip_suffix('s').filter(|word| word.len() > 2);
@@ -118,6 +147,16 @@ pub(super) fn is_secret(name: &str) -> bool {
         || is_named_so(joined)
         // Tên viết liền như `TOKENVALUE` thì không tách được thành từ.
         || TAILS.iter().chain(&OWNERS).any(|tail| joined.strip_suffix(tail).is_some_and(is_named_so))
+}
+
+fn is_count(words: &[String]) -> bool {
+    let counted = |word: &str| COUNTED.contains(&word);
+    match words {
+        [.., limit, new, last] if new == "new" && last == "tokens" => counted(limit),
+        [.., before, last] if last == "tokens" => counted(before),
+        [only] => only.strip_suffix("tokens").is_some_and(counted),
+        _ => false,
+    }
 }
 
 fn is_named_so(joined: &str) -> bool {
@@ -210,6 +249,9 @@ mod tests {
             "accessKeyId",
             "PWD",
             "GH_PAT",
+            "new_token",
+            "admin_tokens",
+            "refreshTokens",
         ] {
             assert!(is_secret(name), "{name}");
         }
@@ -225,6 +267,14 @@ mod tests {
             "session_user",
             "nextPageTokenValue",
             "tokenCount",
+            "max_tokens",
+            "maxOutputTokens",
+            "max_new_tokens",
+            "prompt_tokens",
+            "completion_tokens",
+            "total_tokens",
+            "cache_read_input_tokens",
+            "budget_tokens",
             "password_policy",
             "secretary",
             "api_client",
