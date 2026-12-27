@@ -104,6 +104,11 @@ async fn definition_is_asked_from_the_server_once_and_survives_a_restart() {
         "{asked}"
     );
     let calls = server.calls().len();
+    // Console nói request nào vừa làm app hỏi server.
+    let console = bench.call("console.list", json!({})).await;
+    let asked_line = console[0].clone();
+    assert_eq!(asked_line["name"], "Đơn", "{console}");
+    assert_eq!(asked_line["send"], "");
     let bench = bench.restart().await;
     drop(server);
     let kept = definition(&bench, &request, json!({ "ask": true })).await;

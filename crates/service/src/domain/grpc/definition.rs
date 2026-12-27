@@ -120,7 +120,7 @@ pub(super) async fn definition(ctx: Ctx, params: Params) -> Result<View, ApiErro
     {
         return Ok(view);
     }
-    match ask(&ctx, &plan, &effective).await? {
+    match ask(&ctx, &plan).await? {
         Ok(files) => {
             let set = descriptor_set(&files);
             ctx.db().keep_grpc_schema(&space, &origin, &set)?;

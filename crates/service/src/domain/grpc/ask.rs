@@ -9,7 +9,6 @@ use s1post_runner::{
     call::{Answer, Call, CallError, Caller},
 };
 
-use super::Effective;
 use crate::{
     ApiError,
     ctx::Ctx,
@@ -58,32 +57,29 @@ impl Caller for Asked {
 }
 
 /// Lỗi trong là câu cho người dùng.
-pub(super) async fn ask(
-    ctx: &Ctx,
-    plan: &Plan,
-    effective: &Effective,
-) -> Result<Result<Vec<Vec<u8>>, String>, ApiError> {
+pub(super) async fn ask(ctx: &Ctx, plan: &Plan) -> Result<Result<Vec<Vec<u8>>, String>, ApiError> {
     let space = ctx.space()?;
     let asked = Arc::new(Asked::default());
     let runner = space.runner(&ctx.app)?;
     let mut options = plan.options(ctx);
     options.callers = vec![asked.clone()];
     let listener = Arc::new(Recorder::new(ctx.clone(), None, plan));
+    runner
+        .run(&plan.collection, options, listener.clone())
+        .await?;
+    let item = listener.answer();
     let text = "App hỏi danh sách method của server này";
     let note = ConsoleBody::Log {
         level: Level::Info,
         values: vec![text.into()],
         masked: None,
     };
-    let from = effective.from.as_deref().unwrap_or("grpc");
-    ctx.app.console().write(ctx, from, None, note);
-    runner
-        .run(&plan.collection, options, listener.clone())
-        .await?;
+    let about = item.as_ref().map(|item| &*item.item);
+    ctx.app.console().write(ctx, "", about, note);
     if let Some(files) = lock(&asked.0).take() {
         return Ok(Ok(files));
     }
-    let outcome = listener.answer().map(|item| item.outcome.clone());
+    let outcome = item.map(|item| item.outcome.clone());
     let reason = match outcome {
         Some(ItemOutcome::NotSent(reason)) => reason,
         Some(ItemOutcome::Failed(error)) => error.to_string(),
