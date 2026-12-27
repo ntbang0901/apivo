@@ -5,23 +5,38 @@ import { PlacedTextField, PlaceWithin } from '@/editor/place';
 import type { ExampleResponse } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
+import type { EditorSection } from '@/shell/registry';
 import { editExample, type OwnedExample } from '@/state/examples';
 import { useSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
 import { statusTone } from '@/ui/Labels';
 import { Banner, EmptyState } from '@/ui/Notice';
-import { SectionTabs } from '@/ui/SectionTabs';
 import { Select } from '@/ui/Select';
 import { saveEmbedded } from '../parts/body/embedded';
 import { type FormatKind, useFormatting } from '../parts/formatting';
 import { FormatButton } from '../parts/formatting/FormatButton';
 import { HeadersEditor } from '../parts/HeadersEditor';
+import { ResponseHeader } from '../parts/responseHeader/ResponseHeader';
 import styles from './ExampleTab.module.css';
 import { extensionOf, languageOf, type ResponseLanguage } from './languages';
 import { readStatus, STATUSES, showStatus } from './reasons';
 
 const NONE: never[] = [];
 export const RESPONSE_SECTIONS = 'example response';
+
+const sectionsOf = (headers: number): EditorSection[] => [
+  { id: 'body', order: 10, title: () => t('Body'), component: Nothing },
+  {
+    id: 'headers',
+    order: 30,
+    title: () => t('Headers'),
+    component: Nothing,
+    useMark: () => headers,
+  },
+];
+
+/** Nội dung từng mục do chính khung này vẽ. */
+const Nothing = () => null;
 
 /** Nửa ghi response của ví dụ. */
 export function ResponseHalf({ owned: { example } }: { owned: OwnedExample }) {
@@ -32,20 +47,15 @@ export function ResponseHalf({ owned: { example } }: { owned: OwnedExample }) {
   return (
     <PlaceWithin at="/response">
       <div className={styles.half}>
-        <SectionTabs
+        <ResponseHeader
+          id={id}
           label={t('Các mục của response trong ví dụ')}
-          value={section}
+          sections={sectionsOf(response.headers.filter((row) => row.enabled).length)}
+          current={section}
           onChange={choose}
-          sections={[
-            { id: 'body', label: t('Body') },
-            {
-              id: 'headers',
-              label: t('Headers'),
-              count: response.headers.filter((row) => row.enabled).length,
-            },
-          ]}
-          trailing={<StatusField response={response} onChange={change} />}
-        />
+        >
+          <StatusField response={response} onChange={change} />
+        </ResponseHeader>
         <div className={styles.content}>
           {section === 'body' ? (
             <Body id={id} response={response} change={change} />
@@ -135,7 +145,7 @@ function Body({ id, response, change }: BodyProps) {
   if (response.base64) return <Binary response={response} change={change} />;
   return (
     <>
-      <div className={styles.bar}>
+      <div className={styles.answerBar}>
         <Select<ResponseLanguage>
           size="sm"
           label={t('Kiểu nội dung của body')}
