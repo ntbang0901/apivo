@@ -23,7 +23,8 @@ fn is_scenario(name: &str) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"-_".contains(&byte))
 }
 
-fn is_helper(name: &str) -> bool {
+/// Tên một file `lib/<tên>.js` mà app cho xem và sửa.
+pub fn is_mock_helper(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 100
         && name
@@ -59,7 +60,7 @@ fn scripts(dir: &Path, is_named_well: fn(&str) -> bool) -> Vec<(String, PathBuf)
 }
 
 fn all_scripts(home: &Path) -> impl Iterator<Item = PathBuf> {
-    let lib = scripts(&home.join(LIB), is_helper);
+    let lib = scripts(&home.join(LIB), is_mock_helper);
     let own = scripts(home, is_scenario).into_iter();
     own.chain(lib).map(|(_, path)| path)
 }
@@ -169,7 +170,7 @@ pub(super) fn fill(doc: &mut MockDoc, home: &Path) {
             });
         }
     }
-    let helpers = scripts(&home.join(LIB), is_helper)
+    let helpers = scripts(&home.join(LIB), is_mock_helper)
         .into_iter()
         .filter_map(|(name, path)| {
             Some(MockHelper {
@@ -199,7 +200,7 @@ pub(super) fn texts(doc: &Doc) -> Result<Vec<(PathBuf, &str)>, StoreError> {
         }
     }
     for helper in doc.helpers.iter().flatten() {
-        if !is_helper(&helper.name) {
+        if !is_mock_helper(&helper.name) {
             return Err(StoreError::Refused(format!(
                 "tên file dùng chung \"{}\" chỉ được gồm chữ không dấu, số, - và _",
                 helper.name

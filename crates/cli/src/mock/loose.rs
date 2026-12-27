@@ -9,7 +9,7 @@ use std::{
 use anyhow::{Context, Result, bail};
 use s1post_exchange::{PostmanMock, postman_mocks};
 use s1post_mock::{add_postman, new_code_mock, running, write_made};
-use s1post_store::{Doc, MockHelper, Place, Workspace};
+use s1post_store::{Doc, Place, Workspace};
 
 use crate::workspace;
 
@@ -88,7 +88,8 @@ fn is_folder(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir())
 }
 
-fn copy_folder(from: &Path, to: &Path) -> io::Result<()> {
+/// Chép đè lên `to`, giữ những file chỉ `to` có.
+pub(super) fn copy_folder(from: &Path, to: &Path) -> io::Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
@@ -183,25 +184,17 @@ impl Loose {
         let mut doc = new_code_mock(&space, &name, None);
         write_made(&mut doc, &code, None);
         let beside = self.from.parent().unwrap_or(&self.from);
-        // `lib/` đi theo tài liệu mock, nên đọc thẳng vào đó.
-        let helpers = fs::read_dir(beside.join("lib")).into_iter().flatten();
-        doc.helpers = Some(
-            helpers
-                .filter_map(Result::ok)
-                .filter_map(|entry| {
-                    let path = entry.path();
-                    let is_script = path.extension().is_some_and(|end| end == "js");
-                    let name = path.file_stem()?.to_string_lossy().into_owned();
-                    let code = fs::read_to_string(&path).ok()?;
-                    is_script.then_some(MockHelper { name, code })
-                })
-                .collect(),
-        );
         let id = self.put(&mut space, Doc::Mock(Box::new(doc)))?;
-        let data = beside.join("data");
-        if is_folder(&data) {
-            let home = space.get(&id)?.path.parent().map(Path::to_owned);
-            copy_folder(&data, &home.context("mock không có thư mục")?.join("data"))?;
+        let home = space.get(&id)?.path.parent().map(Path::to_owned);
+        let home = home.context("mock không có thư mục")?;
+        for name in ["lib", "data"] {
+            let (from, to) = (beside.join(name), home.join(name));
+            if to.exists() {
+                fs::remove_dir_all(&to)?;
+            }
+            if is_folder(&from) {
+                copy_folder(&from, &to)?;
+            }
         }
         Ok(id)
     }

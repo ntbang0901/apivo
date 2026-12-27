@@ -5,7 +5,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use s1post_store::{MockAnswers, MockDoc, MockHelper, MockScenario};
+use s1post_store::{MockAnswers, MockDoc, MockHelper, MockScenario, is_mock_helper};
 use serde_json::{Map, Value};
 
 use crate::{Unreadable, yaml};
@@ -19,7 +19,7 @@ const MOST_FILES: usize = 500;
 #[derive(Debug)]
 pub struct PostmanMock {
     pub doc: MockDoc,
-    /// File dữ liệu phải chép theo, đường dẫn tính từ thư mục của mock.
+    /// File phải chép nguyên theo, đường dẫn tính từ thư mục của mock.
     pub files: Vec<(PathBuf, Vec<u8>)>,
     /// Những gì không chuyển được.
     pub warnings: Vec<String>,
@@ -205,7 +205,8 @@ fn one_mock(home: &Path) -> Result<PostmanMock, Unreadable> {
     })
 }
 
-/// File cạnh các kịch bản: `lib/*.js` thành file dùng chung, file dữ liệu chép nguyên.
+/// File cạnh các kịch bản: `lib/*.js` thành file dùng chung, `.js` có tên hay chỗ nằm khác thường và file dữ
+/// liệu thì chép nguyên.
 fn beside(
     home: &Path,
     used: &[PathBuf],
@@ -228,7 +229,7 @@ fn beside(
             .unwrap_or_default();
         let parent = path.parent().unwrap_or(Path::new(""));
         match extension {
-            "js" if parent == Path::new("lib") => {
+            "js" if parent == Path::new("lib") && is_mock_helper(stem) => {
                 if let (Some(code), Some(helpers)) = (text(home, &shown), &mut doc.helpers) {
                     helpers.push(MockHelper {
                         name: stem.to_owned(),
@@ -237,23 +238,26 @@ fn beside(
                 }
             }
             // File `.js` cạnh các kịch bản thành một kịch bản nữa, và `require` nó vẫn chạy.
-            "js" if parent == Path::new("") => {
-                let name = scenario_name(stem);
-                if name == stem && !doc.scenarios.iter().any(|one| one.name == name) {
-                    let code = text(home, &shown);
-                    doc.scenarios.push(MockScenario {
-                        name,
-                        code,
-                        ..MockScenario::default()
-                    });
-                } else {
-                    warnings.push(format!("chưa chép được `{shown}`"));
+            "js" if parent == Path::new("") && scenario_name(stem) == stem => {
+                if doc.scenarios.iter().any(|one| one.name == stem) {
+                    warnings.push(format!(
+                        "chưa chép được `{shown}` vì trùng tên file của kịch bản «{stem}»"
+                    ));
+                    continue;
+                }
+                let code = text(home, &shown);
+                doc.scenarios.push(MockScenario {
+                    name: stem.to_owned(),
+                    code,
+                    ..MockScenario::default()
+                });
+            }
+            "js" | "json" | "csv" => {
+                match inside(home, &shown).and_then(|path| fs::read(path).ok()) {
+                    Some(bytes) if bytes.len() as u64 <= LARGEST => files.push((path, bytes)),
+                    _ => warnings.push(format!("chưa chép được `{shown}` vì lớn hơn 16 MB")),
                 }
             }
-            "json" | "csv" => match inside(home, &shown).and_then(|path| fs::read(path).ok()) {
-                Some(bytes) if bytes.len() as u64 <= LARGEST => files.push((path, bytes)),
-                _ => warnings.push(format!("chưa chép được `{shown}` vì lớn hơn 16 MB")),
-            },
             _ => warnings.push(format!("chưa chép được `{shown}`")),
         }
     }

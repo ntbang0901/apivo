@@ -39,5 +39,6 @@ pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml, dataset_file, is_portable, mock_files_at_run, write_atomically, write_dataset_file,
+    as_yaml, dataset_file, is_mock_helper, is_portable, mock_files_at_run, write_atomically,
+    write_dataset_file,
 };

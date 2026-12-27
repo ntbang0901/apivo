@@ -386,7 +386,12 @@ fn a_script_file_and_a_postman_folder_run_without_being_imported() {
     fs::create_dir_all(loose.path().join("lib")).unwrap();
     fs::write(
         loose.path().join("lib/chao.js"),
-        "module.exports = 'xin chào';\n",
+        "module.exports = require('./lời chào.vi').chao;\n",
+    )
+    .unwrap();
+    fs::write(
+        loose.path().join("lib/lời chào.vi.js"),
+        "exports.chao = 'xin chào';\n",
     )
     .unwrap();
     fs::write(
