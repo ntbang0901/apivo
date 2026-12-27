@@ -5602,7 +5602,11 @@ indent?: string, filter?: Filter,
 /**
  * Thử đọc như JSON trước, bất kể server khai loại gì.
  */
-jsonFirst: boolean, };
+jsonFirst: boolean, 
+/**
+ * Chữ là byte của body viết bằng base64, không đọc theo bộ mã và không làm đẹp.
+ */
+base64?: boolean, };
 
 /**
  * Chỗ đầu tiên không làm đẹp được.

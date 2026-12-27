@@ -1,3 +1,4 @@
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use s1post_service::ErrorCode;
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
@@ -64,6 +65,22 @@ async fn a_body_is_read_the_way_the_user_chose() {
         (&json!("text"), &json!("json"))
     );
     assert_eq!(info["pretty"], false);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_body_can_be_read_as_base64() {
+    let bench = Bench::new().await;
+    let body: Vec<u8> = (0..=255).collect();
+    let view = receive(&bench, "image/png", body.clone()).await;
+    let encoded = with(&view, json!({ "base64": true }));
+    let info = bench.call("response.view", json!({ "view": encoded })).await;
+    assert_eq!(
+        (&info["kind"], &info["detected"], &info["lines"]),
+        (&json!("text"), &json!("image"), &json!(5))
+    );
+    let shown = text(&bench, &encoded).await;
+    assert!(shown.lines().all(|line| line.len() <= 76));
+    assert_eq!(STANDARD.decode(shown.replace('\n', "")).unwrap(), body);
 }
 
 #[tokio::test(flavor = "multi_thread")]

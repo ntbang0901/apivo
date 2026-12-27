@@ -6,6 +6,7 @@ use std::{
     time::Duration,
 };
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use s1post_inspect::{
     BadExpression, Filtered, Origins, Problem,
     charset::{self, Source},
@@ -43,6 +44,8 @@ pub(crate) struct ViewOf {
     /// Thử đọc như JSON trước, bất kể server khai loại gì.
     #[serde(default)]
     pub json_first: bool,
+    /// Chữ là byte của body viết bằng base64, không đọc theo bộ mã và không làm đẹp.
+    pub base64: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, TS)]
@@ -97,6 +100,13 @@ pub(crate) struct View {
     pub order: Mutex<Option<(Order, Arc<[u32]>)>>,
 }
 
+/// Ngắt dòng ở 76 ký tự như MIME, để dài mấy khung chữ vẫn cuộn được.
+fn base64_lines(body: &[u8]) -> String {
+    // 57 byte thành đúng 76 ký tự.
+    let lines: Vec<_> = body.chunks(57).map(|chunk| STANDARD.encode(chunk)).collect();
+    lines.join("\n")
+}
+
 /// Cách xếp và lọc của bảng: cột, xếp giảm dần, chữ phải có.
 pub(crate) type Order = (Option<(usize, bool)>, String);
 
@@ -148,6 +158,13 @@ impl View {
             events: OnceLock::new(),
             order: Mutex::default(),
         };
+        if of.base64 == Some(true) {
+            view.kind = ContentKind::Text;
+            view.text = base64_lines(body).into();
+            view.source = view.text.clone();
+            view.parts = parts(&view.text);
+            return Ok(view);
+        }
         if !kind.is_text() {
             return Ok(view);
         }
