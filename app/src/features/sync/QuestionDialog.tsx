@@ -5,6 +5,7 @@ import { CompareView } from '@/editor/CompareView';
 import type { AnswerWith, QuestionView } from '@/engine/api';
 import { call, currentWorkspace, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
+import { formatAgo } from '@/i18n/ago';
 import { partName } from '@/shell/partNames';
 import { openItem } from '@/state/tabs';
 import { isItem, nodeOf } from '@/state/tree';
@@ -32,7 +33,8 @@ const DONE: Record<AnswerWith, () => string> = {
   both: () => t('Đã giữ cả hai bản'),
 };
 
-const theirSide = ({ by }: QuestionView) => (by ? t('Bản của {name}', { name: by }) : t('Bản kia'));
+const theirSide = ({ by, at }: QuestionView) =>
+  `${by ? t('Bản của {name}', { name: by }) : t('Bản kia')} · ${formatAgo(at)}`;
 
 /** Đọc lại mỗi khi số chỗ cần chọn đổi, ví dụ máy khác vừa chọn xong. */
 function useQuestions(reveal: boolean) {
