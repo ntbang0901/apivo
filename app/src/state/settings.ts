@@ -33,6 +33,9 @@ export function useDefaultSettings(): AppSettings | null {
 /** Những mục người dùng đã đổi mà phần ruột chưa nhận. */
 const unsent: Partial<AppSettings> = {};
 
+/** Có tin cài đặt vừa đổi tới trong lúc `unsent` còn che một phần bản đọc về. */
+let isBehind = false;
+
 /** Mỗi lượt đang đọc gom những mục người dùng đổi mà bản đọc về có thể chưa có. */
 const reading = new Set<Partial<AppSettings>>();
 
@@ -61,9 +64,16 @@ async function send(): Promise<void> {
   for (const key of Object.keys(change) as (keyof AppSettings)[]) {
     if (unsent[key] === change[key]) delete unsent[key];
   }
+  // Cửa sổ khác có thể đã ghi đè đúng mục này, không đọc lại thì hai cửa sổ khác nhau mãi.
+  if (!isBehind || Object.keys(unsent).length) return;
+  isBehind = false;
+  void loadSettings();
 }
 
-const follow = (): void => void loadSettings();
+function follow(): void {
+  if (Object.keys(unsent).length) isBehind = true;
+  void loadSettings();
+}
 onEngine('settingsChanged', follow);
 onEngine('resync', follow);
 
