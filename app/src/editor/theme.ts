@@ -2,8 +2,16 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
-/** Phần trăm màu cảnh báo pha vào nền của một chỗ khớp. */
-export const MATCH_TINT = 10;
+/**
+ * Vàng của bút đánh dấu, giống nhau ở mọi theme: không theme nào lấy nó làm màu chữ, nên chỗ khớp không
+ * lẫn với chuỗi hay số trong JSON.
+ */
+export const MATCH = '#ffd43b';
+/** Chữ ở chỗ khớp đang đứng. */
+export const MATCH_INK = '#1d1a10';
+/** Phần trăm vàng pha vào nền của những chỗ khớp còn lại. */
+export const MATCH_TINT = 30;
+const MATCH_EDGE = `color-mix(in srgb, ${MATCH} 60%, var(--text))`;
 
 /** Màu lấy từ biến CSS nên đổi sáng tối không phải dựng lại khung soạn. */
 const look = EditorView.theme({
@@ -39,19 +47,19 @@ const look = EditorView.theme({
   },
   '.cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket': { color: 'var(--error)' },
   '.cm-selectionMatch': { backgroundColor: 'var(--surface-3)' },
-  // Nền đậm hơn thì chữ có màu cú pháp không còn đọc được ở vài theme, nên viền giữ phần nổi bật.
+  // Màu cú pháp trên nền vàng không đủ tương phản ở vài theme, nên chữ khớp dùng màu chữ thường.
   '.cm-searchMatch': {
     borderRadius: '2px',
-    backgroundColor: `color-mix(in srgb, var(--warn) ${MATCH_TINT}%, transparent)`,
-    boxShadow: '0 0 0 1px color-mix(in srgb, var(--warn) 70%, transparent)',
+    backgroundColor: `color-mix(in srgb, ${MATCH} ${MATCH_TINT}%, transparent)`,
   },
-  // Chữ ở chỗ đang đứng đổi sang màu nền, để đọc được trên mọi theme. Chữ `{{biến}}` nằm bên
-  // trong có nền riêng, nên phải đè cả nền.
+  '.cm-searchMatch, .cm-searchMatch *': { color: 'var(--text) !important' },
+  // Chữ `{{biến}}` nằm bên trong có nền riêng, nên phải đè cả nền.
   '.cm-searchMatch-selected, .cm-searchMatch-selected *': {
-    backgroundColor: 'var(--warn) !important',
+    backgroundColor: `${MATCH} !important`,
     boxShadow: 'none !important',
-    color: 'var(--surface) !important',
+    color: `${MATCH_INK} !important`,
   },
+  '.cm-searchMatch-selected': { boxShadow: `0 0 0 1px ${MATCH_EDGE} !important` },
   '.cm-findZone': { backgroundColor: 'color-mix(in srgb, var(--highlight) 12%, transparent)' },
   '.cm-ruler': {
     position: 'absolute',
@@ -68,14 +76,14 @@ const look = EditorView.theme({
     width: '6px',
     height: '3px',
     borderRadius: '1px',
-    backgroundColor: 'color-mix(in srgb, var(--warn) 60%, transparent)',
+    backgroundColor: `color-mix(in srgb, ${MATCH_EDGE} 60%, transparent)`,
     cursor: 'pointer',
     pointerEvents: 'auto',
   },
   '.cm-ruler i:hover, .cm-ruler i[data-kind=now]': {
     right: '1px',
     width: '9px',
-    backgroundColor: 'var(--warn)',
+    backgroundColor: MATCH_EDGE,
   },
   '.cm-ruler i[data-kind=wrong]': { backgroundColor: 'var(--error)' },
   '.cm-placeholder': { color: 'var(--text-3)' },

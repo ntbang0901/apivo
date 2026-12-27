@@ -8,12 +8,15 @@ import { ruler } from '@/editor/find/ruler';
 import { setZone, type Zone, zone } from '@/editor/find/zone';
 import { t } from '@/i18n';
 import type { BodyText } from '../bodyText';
-import { type Found, nearest, type Query } from './find';
+import { type Found, findAll, nearest, type Query } from './find';
 import { Reader, TooSlow } from './reader';
-import { reveal, setMarks, setOutline } from './viewer';
+import { matchIn, reveal, setMarks, setOutline } from './viewer';
 
-/** Người dùng gõ nhanh thì chỉ tìm chữ cuối cùng. */
+/** Chữ dài thế này thì mỗi lần tìm mất cả trăm ms, nên gõ nhanh chỉ tìm chữ cuối cùng. */
+const LONG = 5_000_000;
 const TYPING = 100;
+/** Một dòng dài hàng MB thì chỉ quét chừng này trước khi có kết quả thật. */
+const GLANCE = 200_000;
 
 interface Options {
   /** Khung chữ đã có đủ những phần cần hiện. */
@@ -76,25 +79,42 @@ export function useFind(
     };
   }, [text, shown, isReady, view]);
 
-  const mark = useCallback(
-    (found: Found | null, index: number) => {
-      const now = view.current;
-      if (!now) return;
-      now.dispatch({ effects: setMarks.of({ found, current: index }) });
-      now.plugin(ruler)?.show(found?.starts ?? [], found?.ends ?? [], index);
-    },
-    [view],
-  );
+  /** Nơi bắt đầu tìm, và chỗ khớp đang chọn từ đó. */
+  const origin = useRef({ from: 0, hit: -1 });
+  /** Gõ thêm hay xóa bớt một chữ vẫn tìm từ chỗ cũ, chỉ dời khi người dùng tự đặt con trỏ đi nơi khác. */
+  const startOf = useCallback(() => {
+    const at = view.current?.state.selection.main.from ?? 0;
+    if (at !== origin.current.hit) origin.current = { from: at, hit: -1 };
+    return origin.current.from;
+  }, [view]);
+
   const show = useCallback(
     (found: Found, index: number) => {
       const now = view.current;
       if (!now) return;
-      mark(found, index);
       const from = found.starts[index];
-      if (from !== undefined) reveal(now, from, found.ends[index] ?? from);
+      const marks = setMarks.of({ found, current: index });
+      if (from === undefined) now.dispatch({ effects: marks });
+      else {
+        origin.current.hit = from;
+        reveal(now, from, found.ends[index] ?? from, marks);
+      }
+      now.plugin(ruler)?.show(found.starts, found.ends, index);
       setState({ found, current: index, problem: null });
     },
-    [view, mark],
+    [view],
+  );
+  /** Tô ngay phần đang nhìn thấy theo chữ vừa gõ, để màu cũ không nằm lại trong lúc tìm cả body. */
+  const glance = useCallback(
+    (wanted: Query) => {
+      const now = view.current;
+      if (!now) return;
+      const start = startOf();
+      const found = matchIn(now, GLANCE, (seen) => findAll(seen, wanted));
+      const index = found.starts.findIndex((from) => from >= start);
+      now.dispatch({ effects: setMarks.of({ found, current: index }) });
+    },
+    [view, startOf],
   );
 
   /** Đặt hay bỏ vùng đang giới hạn, cả phần tô trên chữ. */
@@ -124,7 +144,9 @@ export function useFind(
 
   useEffect(() => {
     const clear = (problem: State['problem'] = null) => {
-      mark(null, -1);
+      const now = view.current;
+      now?.dispatch({ effects: setMarks.of({ found: null, current: -1 }) });
+      now?.plugin(ruler)?.show([], [], -1);
       setState({ ...NOTHING, problem });
     };
     if (!query) {
@@ -133,13 +155,14 @@ export function useFind(
     }
     if (!loaded) return;
     let stale = false;
-    const timer = setTimeout(() => {
+    // Biểu thức chính quy có thể chạy mãi, còn tên trường và vùng giới hạn thì phải đọc cả body mới biết.
+    if (!query.regexp && query.role === 'all' && !limit) glance(query);
+    const search = () => {
       loaded.find(query).then(
         (all) => {
           if (stale) return;
           const found = limit ? within(all, limit) : all;
-          const at = view.current?.state.selection.main.from ?? 0;
-          show(found, found.starts.length ? nearest(found.starts, at) : -1);
+          show(found, found.starts.length ? nearest(found.starts, startOf()) : -1);
         },
         (error) => {
           if (stale) return;
@@ -153,19 +176,25 @@ export function useFind(
           );
         },
       );
-    }, TYPING);
+    };
+    const timer = text.length > LONG ? setTimeout(search, TYPING) : undefined;
+    if (timer === undefined) search();
     return () => {
       stale = true;
       clearTimeout(timer);
     };
-  }, [loaded, query, limit, show, mark, view]);
+  }, [loaded, query, limit, show, glance, startOf, view, text]);
 
   const step = useCallback(
     (way: 1 | -1) => {
       const { found, current: index } = current.current;
       const count = found?.starts.length;
       remember();
-      if (found && count) show(found, (index + way + count) % count);
+      if (!found || !count) return;
+      const next = (index + way + count) % count;
+      const from = found.starts[next] ?? 0;
+      origin.current = { from, hit: from };
+      show(found, next);
     },
     [show],
   );

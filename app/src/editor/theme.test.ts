@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrast } from '@/styles/color';
 import { THEMES } from '@/styles/themes';
-import { MATCH_TINT } from './theme';
+import { MATCH, MATCH_INK, MATCH_TINT } from './theme';
 
 /** `color-mix` trong sRGB của `share` phần trăm màu `top` trên nền `back`. */
 const mixed = (top: string, back: string, share: number) =>
@@ -17,12 +17,12 @@ describe('chỗ khớp của ô tìm', () => {
   it.each(THEMES.map((theme) => [theme.id, theme] as const))(
     'chữ vẫn đọc được trên nền của nó ở theme %s',
     (_, { colors }) => {
-      const inks = Object.keys(colors).filter((name) => /^(syntax|code)-|^text$/.test(name));
-      const back = mixed(colors.warn ?? '', colors.surface ?? '', MATCH_TINT);
-      const weak = inks.filter((ink) => contrast(colors[ink] ?? '', back) < 4.5);
-      expect(weak).toEqual([]);
-      // Chỗ đang đứng đổi chữ sang màu nền trên nền màu cảnh báo.
-      expect(contrast(colors.surface ?? '', colors.warn ?? '')).toBeGreaterThanOrEqual(4.5);
+      const back = mixed(MATCH, colors.surface ?? '', MATCH_TINT);
+      expect(contrast(colors.text ?? '', back)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  it('chữ ở chỗ đang đứng nổi hẳn trên nền vàng', () => {
+    expect(contrast(MATCH_INK, MATCH)).toBeGreaterThanOrEqual(7);
+  });
 });
