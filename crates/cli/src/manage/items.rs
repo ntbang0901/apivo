@@ -485,10 +485,14 @@ fn describe(
             .as_array()
             .into_iter()
             .flatten()
-            .filter(|row| row["enabled"] != false)
             .map(|row| {
                 let cell = |key: &str| row[key].as_str().unwrap_or_default().to_owned();
-                vec![format!("  {}", cell("name")), cell("value")]
+                let off = if row["enabled"] == false {
+                    "(đang tắt)"
+                } else {
+                    ""
+                };
+                vec![format!("  {}", cell("name")), cell("value"), off.to_owned()]
             })
             .collect();
         if !rows.is_empty() {

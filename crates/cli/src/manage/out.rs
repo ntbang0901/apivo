@@ -58,9 +58,10 @@ impl Out {
             Answer::Typed(_) | Answer::Cancelled => {
                 Err(Fail::refused("đã thôi, chưa làm gì").into())
             }
-            Answer::Nobody => {
-                Err(Fail::usage("không có terminal để hỏi, thêm --yes nếu chắc chắn").into())
-            }
+            Answer::Nobody => Err(Fail::usage(format!(
+                "{question}\nKhông có terminal để hỏi, thêm --yes nếu chắc chắn"
+            ))
+            .into()),
         }
     }
 }

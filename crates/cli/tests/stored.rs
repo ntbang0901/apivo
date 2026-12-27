@@ -186,7 +186,12 @@ fn the_environment_chosen_in_the_app_is_used_and_a_careful_one_asks_first() {
     assert!(ran.err.contains("Thật"), "{}", ran.err);
     // GET không đổi gì ở server nên không hỏi, còn DELETE thì phải đồng ý trước.
     let refused = kept(&place, &["send", "DELETE Xem"], "").exits(2);
-    assert!(refused.err.contains("--yes"), "{}", refused.err);
+    let why = "Thật là môi trường thật, và DELETE có thể đổi dữ liệu ở server";
+    assert!(
+        refused.err.contains(why) && refused.err.contains("--yes"),
+        "{}",
+        refused.err
+    );
     assert_eq!(place.server.requests().len(), 1);
     ok(&place, &["send", "DELETE Xem", "--yes"]);
     assert_eq!(place.server.requests().len(), 2);
