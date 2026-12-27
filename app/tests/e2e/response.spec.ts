@@ -306,3 +306,38 @@ test('nút vừa bấm biến mất cùng nội dung cũ thì con trỏ vẫn �
   await page.keyboard.press('Enter');
   await expect(body).toBeFocused();
 });
+
+test('đi qua nhiều lượt với địa chỉ dài thì thẻ nào cũng nằm gọn, tên các test thẳng cột', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const to = encodeURIComponent(`/books?${'very-long-'.repeat(60)}`);
+  const afterResponse = "pm.test('một', () => {}); pm.test('hai', () => { throw new Error('x') });";
+  const request = blankRequest({
+    name: 'Vòng',
+    url: `${server.url}/go?to=${to}`,
+    scripts: { beforeRequest: '', afterResponse },
+  });
+  await workspace.add({ kind: 'request', ...request }, { parent: collection });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Vòng/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+  const pane = page.locator('[data-half="response"]');
+  await expect(pane.getByRole('button', { name: /^200/ })).toBeVisible();
+  for (const name of [/^200/, /^Thời gian/, /^Dung lượng/, /^Kết nối/]) {
+    await pane.getByRole('button', { name }).click();
+    const card = page.getByRole('dialog');
+    await expect(card).toBeVisible();
+    const over = await card.evaluate((one) => one.scrollWidth - one.clientWidth);
+    expect(over, `thẻ ${name} tràn ngang`).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+  }
+  await pane.getByRole('tab', { name: /Kết quả test/ }).click();
+  const starts = async (text: string) =>
+    (await pane.getByText(text, { exact: true }).boundingBox())?.x;
+  expect(await starts('một')).toBe(await starts('hai'));
+});

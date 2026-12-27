@@ -1,3 +1,9 @@
+/* Cột không được nở theo chữ, nếu không địa chỉ dài đẩy con số ra ngoài thẻ. */
+.card,
+.hops {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .card {
   display: grid;
   gap: 6px;
