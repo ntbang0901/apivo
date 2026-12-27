@@ -60,3 +60,17 @@ async fn a_restored_monitor_takes_another_file_when_its_own_is_taken() {
     assert_ne!(back["path"], second["path"]);
     assert_eq!(back["name"], "Đêm");
 }
+
+/// File hỏng thì chỉ có một chuyện để nói, không phải thêm "không còn gì để chạy".
+#[tokio::test(flavor = "multi_thread")]
+async fn a_broken_file_is_not_also_reported_as_having_nothing_to_run() {
+    let bench = Bench::new().await;
+    let dir = bench.root().join("monitors");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("hong.yaml"), "id: hong\nname: [chưa đóng\n").unwrap();
+    bench.call("workspace.reload", json!({})).await;
+    let problem = listed(&bench, "hong").await["problem"].clone();
+    assert!(problem.is_string(), "{problem}");
+    let found = bench.call("monitor.check", json!({ "id": "hong" })).await;
+    assert_eq!(found, json!([]));
+}

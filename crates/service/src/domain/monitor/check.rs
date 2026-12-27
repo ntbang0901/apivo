@@ -97,6 +97,10 @@ pub(super) async fn check(ctx: Ctx, params: CheckMonitor) -> Result<Vec<CheckPro
         None => {
             let id = id.clone();
             let entry = ctx.files(move |files| files.monitor(&id).cloned()).await?;
+            // File hỏng đã nói ở `problem` của monitor; nội dung trống của nó không nói thêm được gì.
+            if entry.problem.is_some() {
+                return Ok(vec![]);
+            }
             (*entry.doc).clone()
         }
     };
