@@ -1,0 +1,10 @@
+kind: request
+id: missing-post
+name: Bài không có
+order: 3000
+description: Trường hợp lỗi cũng cần kiểm tra.
+method: GET
+url: "{{baseUrl}}/posts/999999"
+scripts:
+  afterResponse: |-
+    pm.test('Báo là không có', () => pm.response.to.have.status(404));

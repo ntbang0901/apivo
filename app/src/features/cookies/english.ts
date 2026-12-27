@@ -67,6 +67,18 @@ export const english: Dictionary = {
   'Xuất cookie thành file': 'Export cookies to a file',
   'Chưa xuất được cookie': "Couldn't export cookies",
   'Đã xuất {count} cookie': 'Exported {count} {count:cookie|cookies}',
+  'Cho script đọc cookie?': 'Let a script read cookies?',
+  'đọc cookie của {host}': 'read the cookies of {host}',
+  'Cookie thường là phiên đăng nhập. Script đọc được thì có thể gửi nó đi và dùng tài khoản của bạn ở {host}.':
+    'Cookies are often signed-in sessions. A script that reads them can send them elsewhere and use your account on {host}.',
+  'Script được đọc cookie không cần hỏi ({count})':
+    'Scripts that can read cookies without asking ({count})',
+  'Quyền đọc cookie của script': 'Script access to cookies',
+  '“{name}” đọc được cookie của {host}': '“{name}” can read the cookies of {host}',
+  '“{name}” không còn đọc được cookie của {host}':
+    '“{name}” can no longer read the cookies of {host}',
+  'cho phép {when}': 'allowed {when}',
+  'Thu hồi quyền đọc cookie {host} của {name}': 'Revoke access to {host} cookies for {name}',
   'Ai có file này thì dùng được phiên đăng nhập trong đó. SameSite và cookie đã hết hạn không có trong file.':
     "Anyone with this file can use the sessions in it. SameSite and expired cookies aren't in the file.",
 };

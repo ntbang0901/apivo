@@ -5,7 +5,7 @@ use std::time::Instant;
 use s1post_core::{Connection, Headers, WireUrl};
 
 use crate::{
-    ConnectionUse, Detour, HttpError, ProxyKind, SendOptions, VersionChoice,
+    ConnectionUse, Detour, HttpError, ProxyKind, ProxyOverride, SendOptions, VersionChoice,
     client::Inner,
     h1::H1,
     h2::H2,
@@ -32,7 +32,11 @@ impl Route {
         options: &SendOptions,
         http1_only: bool,
     ) -> Result<Self, HttpError> {
-        let mut proxy = inner.proxies.choose(url).await?;
+        let mut proxy = match &options.proxy {
+            None => inner.proxies.choose(url).await?,
+            Some(ProxyOverride::Direct) => None,
+            Some(ProxyOverride::Via(rule)) => Some(Proxy::new(rule)),
+        };
         // Chỉ HTTP/1.1 đổi được giao thức, và proxy chuyển tiếp thì không giữ kết nối lại cho ai.
         let upgrades = options.upgrade.is_some();
         let alpn = match (options.version, options.connection) {

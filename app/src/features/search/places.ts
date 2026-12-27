@@ -55,7 +55,13 @@ function authParam({ pointer, names }: Hit): string[] {
 
 export const searchPlaces: SearchPlaceInfo[] = [
   { id: 'name', title: () => t('Tên'), order: 10, describe: () => [t('Tên')] },
-  { id: 'address', title: () => t('Địa chỉ'), order: 20, describe: () => [t('Địa chỉ')] },
+  {
+    id: 'address',
+    title: () => t('Địa chỉ'),
+    order: 20,
+    describe: ({ pointer }) =>
+      pointer.startsWith('/settings/proxy/') ? [t('Proxy riêng')] : [t('Địa chỉ')],
+  },
   {
     id: 'params',
     title: () => 'Params',

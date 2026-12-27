@@ -152,6 +152,7 @@ mod tests {
                     alpn: None,
                     verify_error: None,
                     certificates: vec![cert],
+                    client: None,
                 }),
             }),
             refused_cookies: vec![],

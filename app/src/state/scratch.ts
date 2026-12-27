@@ -28,13 +28,14 @@ export async function loadScratch(): Promise<void> {
   useScratch.setState({ contents: await call('workspace.scratchContents') });
 }
 
-/** Ví dụ "3 request, 1 môi trường, 2 dataset, 12 lần gửi". */
+/** Ví dụ "3 request, 1 môi trường, 2 dataset, 1 mẫu header, 12 lần gửi". */
 export function describeScratch(contents: ScratchContents): string {
-  const { collections, requests, environments, datasets, sends } = contents;
+  const { collections, requests, environments, datasets, headerPresets, sends } = contents;
   const parts = [
     requests && t('{count} request', { count: requests }),
     environments && t('{count} môi trường', { count: environments }),
     datasets && t('{count} dataset', { count: datasets }),
+    headerPresets && t('{count} mẫu header', { count: headerPresets }),
     sends && t('{count} lần gửi', { count: sends }),
   ].filter(Boolean);
   if (parts.length) return parts.join(', ');

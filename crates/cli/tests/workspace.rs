@@ -243,3 +243,23 @@ fn what_cannot_run_yet_is_said_not_silently_left_out() {
     );
     assert_eq!(sent(&place).len(), 3);
 }
+
+#[test]
+fn the_proxy_saved_on_a_collection_is_used_unless_the_command_picks_its_own() {
+    let proxy = s1post_testkit::Server::start();
+    let saved = format!(
+        "settings:\n  proxy:\n    mode: custom\n    url: '{}'\n",
+        proxy.url("")
+    );
+    let place = workspace(&saved);
+    let args = ["run", "collections/dat-hang", "-e", "environments/goc.yaml"];
+    place.s1post(&args).exits(0);
+    assert!(sent(&place).is_empty());
+    assert_eq!(proxy.requests().len(), 3);
+
+    place
+        .s1post(&[&args[..], &["--no-proxy"]].concat())
+        .exits(0);
+    assert_eq!(sent(&place).len(), 3);
+    assert_eq!(proxy.requests().len(), 3);
+}

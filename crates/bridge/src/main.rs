@@ -31,6 +31,9 @@ struct Args {
     /// Tự tắt khi stdin đóng, để không còn chạy sau khi chương trình gọi nó đã tắt.
     #[arg(long)]
     stop_with_stdin: bool,
+    /// Không tự chạy monitor theo giờ, để test tự gọi từng lượt bằng `s1post monitor tick`.
+    #[arg(long)]
+    no_clock: bool,
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -51,6 +54,11 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
         bin_dirs: args.bin,
     })?;
     app.diary().watch_panics();
+    match args.no_clock {
+        // Vẫn phải báo cho giao diện khi tiến trình khác vừa chạy monitor.
+        true => app.hear_others(),
+        false => app.keep_time(),
+    }
     let token = match args.token {
         Some(token) => token,
         None => new_token()?,

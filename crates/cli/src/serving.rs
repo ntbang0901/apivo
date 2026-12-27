@@ -23,7 +23,7 @@ use crate::{
     args::{MockOutput, VariableArgs},
     interrupt::Interrupts,
     load::Loader,
-    mock, vault,
+    machine, mock, vault,
 };
 
 /// Lời gọi đầu tiên in ra khi bắt đầu.
@@ -235,7 +235,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     let mut interrupts = Interrupts::listen().context("không nghe được tín hiệu dừng")?;
     let port = live.port();
     let url = format!("http://localhost:{port}");
-    let data = vault::data_dir().ok().filter(|dir| dir.is_dir());
+    let data = machine::data_dir().ok().filter(|dir| dir.is_dir());
     let _listed = data.as_ref().and_then(|data| {
         let listed = running::Running {
             mock: source.mock.clone(),

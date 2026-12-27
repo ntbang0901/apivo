@@ -151,7 +151,10 @@ function useUsed(id: string, variables: VisibleVariable[]): string[] {
         }
       : doc;
   const headers = inheritedHeaders(levels, item.headers).map(({ value }) => value);
-  return usedNames(item, [headers, item.auth ? null : inheritedAuth(levels)?.value], variables);
+  const auth = item.auth ? null : inheritedAuth(levels)?.value;
+  // Proxy riêng của cấp trên mà thiếu biến thì request cũng không gửi được.
+  const proxy = [item, ...levels].find(({ settings }) => settings.proxy)?.settings.proxy;
+  return usedNames(item, [headers, auth, proxy], variables);
 }
 
 /** Đổi môi trường và thêm biến ngay ở đây, không phải rời request đang soạn. */

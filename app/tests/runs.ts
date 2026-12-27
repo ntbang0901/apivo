@@ -49,6 +49,8 @@ export const runEntry = (id: number, change: Partial<RunEntry> = {}): RunEntry =
   state: 'completed',
   elapsed: 1200,
   counts: runCounts(),
+  monitor: null,
+  trigger: null,
   ...change,
 });
 

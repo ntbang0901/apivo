@@ -1,0 +1,7 @@
+kind: request
+id: use-the-value
+name: 6. Dùng giá trị vừa giữ
+order: 6000
+description: Gửi request số 5 trước. Địa chỉ của request này lấy mã sản phẩm từ biến `maSanPham`.
+method: GET
+url: https://dummyjson.com/products/{{maSanPham}}

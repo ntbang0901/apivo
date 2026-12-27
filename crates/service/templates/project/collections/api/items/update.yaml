@@ -1,0 +1,15 @@
+kind: request
+id: update
+name: Sửa
+order: 4000
+method: PUT
+url: "{{baseUrl}}/items/:id"
+pathParams:
+- name: id
+  value: "1"
+body:
+  type: json
+  text: |-
+    {
+      "name": "Tên đã sửa"
+    }

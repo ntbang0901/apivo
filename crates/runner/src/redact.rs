@@ -252,6 +252,15 @@ impl Redactor {
     pub fn is_in(&self, bytes: &[u8]) -> bool {
         !self.off && self.known.is_in(bytes)
     }
+
+    /// Số byte ở cuối `text` có thể là phần đầu của một giá trị đã biết. Ai che chữ đang về từng đoạn
+    /// thì giữ chừng này lại, đợi đoạn sau rồi mới biết có phải che không.
+    pub fn unfinished(&self, text: &str) -> usize {
+        match self.off {
+            true => 0,
+            false => self.known.unfinished(text),
+        }
+    }
 }
 
 #[cfg(test)]

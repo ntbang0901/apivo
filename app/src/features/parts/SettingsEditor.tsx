@@ -26,6 +26,8 @@ interface Props {
   onChange: (settings: SendSettings) => void;
   /** Các cấp phía trên. Thiếu nghĩa là đang sửa cài đặt chung của app. */
   levels?: ParentLevel[];
+  /** Phần chỉ có ở một loại mục, đứng cuối. */
+  children?: ReactNode;
   /** Chỉ những ô này, cho loại mục không dùng được hết. */
   only?: readonly (keyof SendSettings)[];
 }
@@ -33,7 +35,7 @@ interface Props {
 type Change = (change: Partial<SendSettings>) => void;
 
 /** Cách gửi: của request, folder, collection, hoặc mặc định của cả app. */
-export function SettingsEditor({ settings, onChange, levels, only }: Props) {
+export function SettingsEditor({ settings, onChange, levels, only, children }: Props) {
   const change: Change = (some) => onChange({ ...settings, ...some });
   const groups = SETTING_GROUPS.map(({ title, rows }) => ({
     title,
@@ -57,6 +59,7 @@ export function SettingsEditor({ settings, onChange, levels, only }: Props) {
           </section>
         </SettingSearch>
       ))}
+      {children}
     </div>
   );
 }

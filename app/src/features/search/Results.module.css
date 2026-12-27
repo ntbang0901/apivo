@@ -161,3 +161,46 @@
   font-style: italic;
   line-height: 18px;
 }
+
+.presets {
+  flex: none;
+  max-height: 40%;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+
+.presets button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.presets button:hover {
+  background: var(--hover);
+}
+
+.presets button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.where {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where mark {
+  border-radius: 2px;
+  background: var(--warn-soft);
+  color: inherit;
+}

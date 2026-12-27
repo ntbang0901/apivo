@@ -6,3 +6,5 @@ app/dist/
 app/src-tauri/gen/
 app/test-results/
 app/playwright-report/
+# Internal notes, kept on the local machine only.
+/docs/

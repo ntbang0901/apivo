@@ -14,6 +14,7 @@ use crate::{
     options::RunOptions,
     plan::{self, Plan, PlanError, Selection},
     responses::pick,
+    settings::SavedProxy,
     tokens::{LOGIN_REQUEST, aws_profile_of, needs_person},
     variables::Variables,
     vault::Taken,
@@ -84,6 +85,7 @@ pub fn ahead(
             answers: options.answers.clone(),
             names: options.names.clone(),
             selection: Selection::Only(vec![id]),
+            ignore_saved_proxy: options.ignore_saved_proxy,
             ..RunOptions::default()
         };
         elsewhere.extend(found.read(&collection, &options, outside)?);
@@ -116,6 +118,7 @@ impl Ahead {
             },
             ..Scopes::default()
         };
+        let ignores_proxy = options.ignore_saved_proxy;
         let nothing = HashMap::new();
         let taken = Taken::default();
         let mut elsewhere = vec![];
@@ -135,6 +138,10 @@ impl Ahead {
             if let Some(call) = &step.call {
                 let mut texts = json!([call.doc, call.raw]);
                 def.headers.extend(carrier(&mut texts).headers);
+            }
+            // Mọi request, kể cả lần xin token, đi qua proxy riêng nên câu hỏi ở đó cũng phải hỏi trước.
+            if let Some(proxy) = SavedProxy::read(&step.settings).filter(|_| !ignores_proxy) {
+                def.headers.extend(proxy.fields());
             }
             let variables = Variables {
                 scopes: &scopes,

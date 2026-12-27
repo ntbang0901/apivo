@@ -33,6 +33,9 @@ impl Engine {
             bin_dirs: usual_bin_dirs(),
         })?;
         tauri::async_runtime::spawn(forward(app.events(), handle.clone()));
+        // Đồng hồ của monitor cần runtime, mà lời gọi đầu tiên có thể tới từ luồng thường.
+        let clock = app.clone();
+        tauri::async_runtime::spawn(async move { clock.keep_time() });
         *opened = Some(app.clone());
         Ok(app)
     }

@@ -82,7 +82,10 @@ fn is_own(path: &str) -> bool {
     };
     path == "s1post.yaml"
         || path == s1post_scan::IGNORE_FILE
-        || Workspace::ITEM_PATHS.iter().any(is_under)
+        || Workspace::ITEM_PATHS
+            .iter()
+            .chain([&s1post_store::MONITORS])
+            .any(is_under)
 }
 
 /// Tên file chưa ai dùng, đứng cạnh `path`.

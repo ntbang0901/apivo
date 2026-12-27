@@ -9,11 +9,15 @@ use std::{
 };
 
 use s1post_local::{ChangeKind, EnvFile, SecretInfo};
-use s1post_store::{Doc, Place, Removed, RunConfig, Tree, VariableDoc, Workspace};
+use s1post_store::{Doc, HeaderPreset, Place, Removed, RunConfig, Tree, VariableDoc, Workspace};
 use serde_json::Value;
 
 use super::env_file::{self, Snapshot};
-use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
+use crate::{
+    ApiError, AppEvent,
+    ctx::Ctx,
+    domain::{presets, trash},
+};
 
 /// Một lần nhập đã xong, đủ để đưa mọi thứ về như trước.
 pub(super) struct Done {
@@ -46,6 +50,8 @@ enum Step {
         before: Vec<VariableDoc>,
         after: Vec<VariableDoc>,
     },
+    /// ID những mẫu header đã thêm.
+    Presets(Vec<String>),
     /// Cách chạy đã thêm vào một collection có sẵn.
     Runs {
         id: String,
@@ -89,6 +95,7 @@ struct Touched {
     scopes: BTreeSet<String>,
     trash: bool,
     env_files: bool,
+    manifest: bool,
 }
 
 /// Làm trọn một việc: hỏng ở đâu thì những gì làm trước đó được đưa về như cũ.
@@ -155,6 +162,9 @@ async fn at_desk<T: Send + 'static>(
             Ok((result, desk.steps, desk.touched))
         })
         .await?;
+    if touched.manifest {
+        ctx.emit(AppEvent::WorkspaceChanged);
+    }
     if !touched.scopes.is_empty() {
         let scopes = touched.scopes.into_iter().collect();
         ctx.emit(AppEvent::ValuesChanged { scopes });
@@ -236,6 +246,23 @@ impl Desk<'_> {
             after,
         });
         Ok(())
+    }
+
+    /// Trả về số mẫu header đã thêm.
+    pub fn add_presets(&mut self, incoming: &[HeaderPreset]) -> Result<usize, ApiError> {
+        if incoming.is_empty() {
+            return Ok(0);
+        }
+        self.files.reload_manifest()?;
+        let mut manifest = self.files.manifest().clone();
+        let added = presets::add_missing(&mut manifest.header_presets, incoming);
+        let count = added.len();
+        if count > 0 {
+            self.files.set_manifest(manifest)?;
+            self.steps.push(Step::Presets(added));
+            self.touched.manifest = true;
+        }
+        Ok(count)
     }
 
     /// Thêm cách chạy vào một collection có sẵn. Tên đã có thì ghi thêm `from`.
@@ -428,6 +455,15 @@ impl Desk<'_> {
                 Err(_) if !discard => {}
                 Err(error) => return Err(error),
             },
+            Step::Presets(added) => {
+                self.files.reload_manifest()?;
+                let mut manifest = self.files.manifest().clone();
+                manifest
+                    .header_presets
+                    .retain(|preset| !added.contains(&preset.id));
+                self.files.set_manifest(manifest)?;
+                self.touched.manifest = true;
+            }
             // Collection đã bị xóa, hoặc người dùng đã sửa cách chạy đó.
             Step::Runs { id, .. } if self.files.get(id).is_err() => {}
             Step::Runs { id, added } => {

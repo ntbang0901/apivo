@@ -2,6 +2,8 @@ import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
   'Tìm và thay': 'Find and replace',
+  'Mẫu header khớp': 'Matching header presets',
+  'Mẫu header “{name}”': 'Header preset “{name}”',
   Tin: 'Message',
   'Tìm kiếm': 'Search',
   'Tìm trong workspace': 'Search the workspace',

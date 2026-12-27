@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { test as base, type Page } from '@playwright/test';
-import type { Api, Doc, Spot } from '../../src/engine/api';
+import type { Api, Doc, Language, Spot } from '../../src/engine/api';
 import { type Bridge, startBridge } from './bridge';
 import { startServer, type TestServer } from './server';
 
@@ -15,6 +15,8 @@ export interface TestWorkspace {
 interface Fixtures {
   /** Máy chưa từng mở app, nên có phần giới thiệu. */
   firstRun: boolean;
+  /** Rỗng là để nguyên mặc định của app. */
+  language: Language | '';
   bridge: Bridge;
   server: TestServer;
   workspace: TestWorkspace;
@@ -24,8 +26,9 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   firstRun: [false, { option: true }],
-  bridge: async ({ firstRun }, use) => {
-    const bridge = await startBridge(undefined, { firstRun });
+  language: ['vi', { option: true }],
+  bridge: async ({ firstRun, language }, use) => {
+    const bridge = await startBridge(undefined, { firstRun, language });
     await use(bridge);
     await bridge.stop();
   },

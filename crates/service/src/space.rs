@@ -214,7 +214,14 @@ impl Space {
     }
 
     fn report(&self, app: &App, change: Change) {
-        if change.is_empty() {
+        if change.monitors {
+            app.emit(Some(self.id.clone()), AppEvent::MonitorsChanged);
+        }
+        let monitors_only = Change {
+            monitors: change.monitors,
+            ..Change::default()
+        };
+        if change == monitors_only {
             return;
         }
         let event = AppEvent::ItemsChanged {
@@ -265,6 +272,11 @@ impl Space {
         if watcher.watch(&self.root, RecursiveMode::Recursive).is_ok() {
             *lock(&self.watcher) = Some(watcher);
         }
+    }
+
+    /// Có đang nghe thư mục để đọc lại khi nó đổi từ bên ngoài không.
+    pub fn is_watched(&self) -> bool {
+        lock(&self.watcher).is_some()
     }
 
     pub fn watch_env_files(&self, watcher: Option<Watcher>) {

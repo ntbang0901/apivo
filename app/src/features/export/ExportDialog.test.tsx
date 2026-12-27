@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { ExportPlan } from '@/engine/api';
 import { addEnglish, setLanguage } from '@/i18n';
 import { platform } from '@/platform';
-import { blankCollection } from '@/state/blank';
+import { blankCollection, blankRequest } from '@/state/blank';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
@@ -96,11 +96,26 @@ test('chỗ không chuyển được và chỗ viết thẳng đều dẫn tới
     note: { code: 'linkOutside' as const },
   }));
   open({ 'export.plan': () => plan({ omissions: notes }) });
+  fillWorld(
+    notes.map(({ item, name }) => ({
+      id: item,
+      doc: { kind: 'request', ...blankRequest({ name }) },
+    })),
+  );
   // Cùng một lý do chỉ nói một lần, và danh sách dài được gấp lại.
   expect(await screen.findByText(/^Liên kết không đi theo/)).toBeVisible();
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(4);
   await userEvent.click(button('Xem thêm 4 chỗ'));
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(8);
+});
+
+test('thứ không nằm trong cây được gọi tên nhưng không phải là nút', async () => {
+  const note = { code: 'itemNotWritten' as const, kind: 'monitor' };
+  open({ 'export.plan': () => plan({ omissions: [{ item: 'm', name: 'Còn sống', note }] }) });
+  await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
+  const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
+  expect(await dialog.findByText('Còn sống')).toBeVisible();
+  expect(dialog.queryByRole('button', { name: 'Còn sống' })).toBeNull();
 });
 
 test('không đọc được thì nói vì sao và thử lại được', async () => {

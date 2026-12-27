@@ -8,6 +8,7 @@ import { namedOr } from '@/ui/ItemName';
 import { FlawNote } from './FlawNote';
 import styles from './HeadersEditor.module.css';
 import { HEADER_NAMES, headerValues } from './headerNames';
+import { PresetTools } from './headerPresets/PresetTools';
 import { ReadRow, ReadTable } from './ReadTable';
 
 interface Props {
@@ -31,6 +32,7 @@ export function HeadersEditor({ rows, onChange, variables, inherited, ignored }:
         names={HEADER_NAMES}
         valuesFor={headerValues}
         flawsOf={flawsOf}
+        tools={<PresetTools rows={rows} onChange={onChange} variables={variables} />}
         {...(ignored && { isUnsent: (row: Field) => ignored(row.name) !== null })}
       />
       <Flaws rows={rows} onChange={onChange} />

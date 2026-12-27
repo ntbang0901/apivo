@@ -12,6 +12,7 @@ const contents = (change: Partial<ScratchContents>): ScratchContents => ({
   requests: 0,
   environments: 0,
   datasets: 0,
+  headerPresets: 0,
   sends: 0,
   drafts: 0,
   something: false,

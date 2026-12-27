@@ -1,17 +1,19 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GrpcDefinitionView, GrpcDoc, SendReport } from '@/engine/api';
 import { register } from '@/shell/registry';
+import { blankCollection, blankSettings } from '@/state/blank';
 import { docOf, useDoc } from '@/state/docs';
 import { sayGoodbye } from '@/state/farewell';
-import { showSection } from '@/state/sections';
+import { showSection, useSection } from '@/state/sections';
 import { EMPTY, newDraft, useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { definitionView, grpcResult, method, orderShape } from '../../../tests/grpc';
 import { sendReport } from '../../../tests/report';
 import { fillWorld } from '../../../tests/world';
+import { Failed } from './answer/Failed';
 import { blankGrpc } from './blank';
 import { useCalls } from './calls';
 import { readDefinition, useDefinitions } from './definitions';
@@ -370,4 +372,27 @@ describe('gọi', () => {
     act(() => useTabs.setState({ model: EMPTY, active: null }));
     await waitFor(() => expect(engine.paramsOf('request.cancel')).toHaveLength(1));
   });
+});
+
+it('gọi hỏng vì proxy riêng của collection thì mở đúng cài đặt của collection đó', async () => {
+  const settings = { ...blankSettings(), proxy: { mode: 'custom' as const, url: 'p.test:1' } };
+  engine = fakeEngine({
+    'variables.visible': () => [],
+    'item.lineage': () => [{ id: 'kho', name: 'Kho', settings }] as never,
+  });
+  fillWorld([
+    { id: 'kho', open: true, doc: { kind: 'collection', ...blankCollection('Kho'), settings } },
+    { id: 'a', parent: 'kho', open: true, doc: blankGrpc() },
+  ]);
+  register({
+    id: 'thử',
+    groupSections: [
+      { id: 'settings', title: () => 'x', order: 1, component: () => null, holds: ['settings'] },
+    ],
+  });
+  const error = { kind: 'proxy', code: '', message: 'hỏng', hint: null, barred: null } as const;
+  const shown = renderHook(() => useSection('group', 'kho', 'overview'));
+  render(<Failed id="a" report={sendReport({ state: 'failed', response: null, error })} />);
+  await userEvent.click(button('Mở cài đặt proxy'));
+  await waitFor(() => expect(shown.result.current[0]).toBe('settings'));
 });

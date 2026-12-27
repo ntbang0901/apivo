@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 type Text = () => string;
 
 type KeysOf<T> = {
-  [K in keyof SendSettings]: SendSettings[K] extends T | null ? K : never;
+  [K in keyof SendSettings]-?: SendSettings[K] extends T | null ? K : never;
 }[keyof SendSettings];
 export type FlagKey = KeysOf<boolean>;
 export type NumberKey = KeysOf<number>;
@@ -53,7 +53,10 @@ export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
         key: 'timeoutMs',
         unit: 'ms',
         title: () => t('Chờ tối đa'),
-        hint: () => t('Quá thời gian này thì dừng. 0 là chờ mãi.'),
+        hint: () =>
+          t(
+            'Server im lặng quá chừng này thì dừng. Response đang về đều thì không bị cắt. 0 là chờ mãi.',
+          ),
       },
       {
         kind: 'flag',
@@ -142,6 +145,7 @@ const OWN_KEYS = {
 /** Tên của một khóa trong `settings`, như ở khung soạn. */
 export function settingTitle(key: string): string | undefined {
   if (key === 'hiddenHeaders') return t('Header tự thêm đã tắt');
+  if (key === 'proxy') return t('Proxy');
   const rows = SETTING_GROUPS.flatMap((group) => group.rows);
   return rows.find((row) => ('key' in row ? row.key : OWN_KEYS[row.kind]) === key)?.title();
 }

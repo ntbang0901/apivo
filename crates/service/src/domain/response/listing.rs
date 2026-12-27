@@ -1,8 +1,11 @@
 //! Nội dung hiện thành từng dòng: bảng, và các sự kiện của `text/event-stream`.
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
-use s1post_inspect::table::{CellKind, Table};
+use s1post_inspect::{
+    sse,
+    table::{CellKind, Table},
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -207,6 +210,8 @@ struct StreamEvent {
     retry: Option<u64>,
     /// Kết nối đóng khi sự kiện này chưa gửi xong.
     unfinished: bool,
+    /// Về sau header bao nhiêu mili giây. `null` khi không biết.
+    at: Option<u32>,
 }
 
 async fn events(ctx: Ctx, params: ReadEvents) -> Result<EventPage, ApiError> {
@@ -217,17 +222,18 @@ async fn events(ctx: Ctx, params: ReadEvents) -> Result<EventPage, ApiError> {
         from,
         count,
     } = params;
-    ctx.look(view, move |view| {
-        let events = view.events();
+    ctx.events_of(view, move |events, arrivals| {
         let mut kinds: Vec<EventKind> = vec![];
+        let mut places: HashMap<&str, usize> = HashMap::new();
         for event in events {
-            match kinds.iter_mut().find(|known| known.name == event.kind) {
-                Some(known) => known.count += 1,
-                None => kinds.push(EventKind {
+            let place = *places.entry(&event.kind).or_insert_with(|| {
+                kinds.push(EventKind {
                     name: event.kind.clone(),
-                    count: 1,
-                }),
-            }
+                    count: 0,
+                });
+                kinds.len() - 1
+            });
+            kinds[place].count += 1;
         }
         let wanted = filter.trim().to_lowercase();
         let has = |text: &str| text.to_lowercase().contains(&wanted);
@@ -250,6 +256,7 @@ async fn events(ctx: Ctx, params: ReadEvents) -> Result<EventPage, ApiError> {
                 cut,
                 retry: event.retry,
                 unfinished: event.cut,
+                at: arrivals.get(*index).copied(),
             }
         });
         Ok(EventPage {
@@ -262,11 +269,27 @@ async fn events(ctx: Ctx, params: ReadEvents) -> Result<EventPage, ApiError> {
     .await
 }
 
+impl Ctx {
+    /// Sự kiện của một response, kể cả khi nó còn đang về.
+    async fn events_of<T, F>(&self, of: ViewOf, work: F) -> Result<T, ApiError>
+    where
+        T: Send + 'static,
+        F: FnOnce(&[sse::Event], &[u32]) -> Result<T, ApiError> + Send + 'static,
+    {
+        if let Some(live) = self.app.responses().live(&of.id) {
+            return tokio::task::spawn_blocking(move || live.events(work)).await?;
+        }
+        let response = self.response(&of.id)?;
+        self.look(of, move |view| work(view.events(), &response.arrivals))
+            .await
+    }
+}
+
 /// Dữ liệu của một sự kiện, nguyên vẹn.
 async fn event(ctx: Ctx, params: ReadRow) -> Result<String, ApiError> {
     let ReadRow { view, index } = params;
-    ctx.look(view, move |view| {
-        let event = view.events().get(index);
+    ctx.events_of(view, move |events, _| {
+        let event = events.get(index);
         let event = event.ok_or_else(|| ApiError::invalid(format!("không có sự kiện {index}")))?;
         Ok(event.data.clone())
     })

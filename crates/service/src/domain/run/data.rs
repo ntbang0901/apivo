@@ -68,7 +68,7 @@ pub(super) async fn read(ctx: Ctx, params: ReadData) -> Result<RunData, ApiError
     .await?
 }
 
-pub(super) fn rows(root: &Path, path: &str) -> Result<Vec<Scope>, ApiError> {
+pub(crate) fn rows(root: &Path, path: &str) -> Result<Vec<Scope>, ApiError> {
     Ok(open(root, path)?.rows)
 }
 

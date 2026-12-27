@@ -1,9 +1,0 @@
-kind: request
-id: xem-mot-cai
-name: Xem một cái
-order: 2000
-method: GET
-url: "{{baseUrl}}/items/:id"
-pathParams:
-- name: id
-  value: "1"

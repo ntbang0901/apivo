@@ -1,0 +1,23 @@
+kind: request
+id: automated-tests
+name: 7. Kiểm tra tự động
+order: 7000
+description: Thời tiết ở Hà Nội lúc này. Script kiểm tra câu trả lời thay cho mắt bạn.
+method: GET
+url: https://api.open-meteo.com/v1/forecast
+params:
+- name: latitude
+  value: "21.03"
+- name: longitude
+  value: "105.85"
+- name: current
+  value: temperature_2m,wind_speed_10m
+- name: timezone
+  value: Asia/Bangkok
+scripts:
+  afterResponse: |-
+    pm.test('Có nhiệt độ', () => {
+      const { current } = pm.response.json();
+      pm.expect(current.temperature_2m).to.be.a('number');
+      console.log(`Hà Nội đang ${current.temperature_2m} độ`);
+    });

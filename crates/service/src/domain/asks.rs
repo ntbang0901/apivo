@@ -1,5 +1,5 @@
-//! Những câu đang chờ người dùng trả lời giữa lúc gửi: mở khóa két, cho script dùng két, hoặc điền
-//! câu hỏi của một request được gửi kèm.
+//! Những câu đang chờ người dùng trả lời giữa lúc gửi: mở khóa két, cho script dùng két hay đọc
+//! cookie của máy khác, hoặc điền câu hỏi của một request được gửi kèm.
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
@@ -19,6 +19,7 @@ use crate::{
     ApiError, App, AppEvent,
     ctx::Ctx,
     domain::{
+        cookies::CookieReplies,
         request::{questions::Asked, report::ScriptPhase},
         vault::VaultReplies,
     },
@@ -40,6 +41,7 @@ pub(crate) struct Replies {
     /// Lần chạy đang hỏi. Trống khi là một lần gửi.
     pub run: Arc<OnceLock<i64>>,
     pub vault: VaultReplies,
+    pub cookies: CookieReplies,
     /// Câu trả lời cho những request được gửi kèm. `None` là người dùng không chịu trả lời.
     pub filled: Arc<tokio::sync::Mutex<HashMap<String, Option<String>>>>,
     pub overheard: Overheard,
@@ -125,6 +127,17 @@ pub enum AskAbout {
         /// Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
         names: Vec<String>,
         /// Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
+        changed: bool,
+    },
+    /// Script đòi đọc cookie của máy khác máy request gửi tới. Các trường như của `Script`.
+    Cookies {
+        owner: String,
+        single: bool,
+        place: String,
+        source: String,
+        phase: ScriptPhase,
+        request: String,
+        host: String,
         changed: bool,
     },
 }
@@ -222,13 +235,14 @@ impl Drop for Pending<'_> {
 }
 
 /// Hỏi các cửa sổ đang mở workspace này. Không có ai nghe, hoặc cửa sổ cuối cùng đã đóng, thì coi
-/// như từ chối.
-pub(crate) async fn ask(
-    app: &App,
-    workspace: Option<String>,
-    replies: &Replies,
-    about: AskAbout,
-) -> Answer {
+/// như từ chối. Monitor chạy một mình thì không hỏi, kể cả khi app đang mở.
+pub(crate) async fn ask(ctx: &Ctx, replies: &Replies, about: AskAbout) -> Answer {
+    let app = &ctx.app;
+    let workspace = ctx.space.as_ref().map(|space| space.id.clone());
+    if let Some(of) = ctx.monitor.as_ref().filter(|of| of.alone) {
+        of.refuse(unanswered(&about));
+        return Answer::Deny;
+    }
     if !app.is_heard() {
         return Answer::Deny;
     }
@@ -252,6 +266,26 @@ pub(crate) async fn ask(
     tokio::select! {
         answer = answered => answer.unwrap_or(Answer::Deny),
         () = asks.abandoned(app, &workspace) => Answer::Deny,
+    }
+}
+
+/// Vì sao lượt chạy không có người ngồi đó bị chặn ở câu này.
+fn unanswered(about: &AskAbout) -> String {
+    match about {
+        AskAbout::Questions { request, questions } => {
+            let names: Vec<&str> = questions.iter().map(|one| one.name.as_str()).collect();
+            format!("{request} hỏi {} lúc gửi", names.join(", "))
+        }
+        AskAbout::Unlock { name } => format!("két đang khóa nên chưa lấy được \"{name}\""),
+        AskAbout::Script { place, names, .. } => format!(
+            "script của \"{place}\" chưa được luôn cho phép dùng \"{}\" trong két",
+            names.first().map(String::as_str).unwrap_or_default()
+        ),
+        AskAbout::Cookies { place, host, .. } => {
+            format!(
+                "script của \"{place}\" chưa được luôn cho phép đọc cookie của {host}. Mở app, gửi request đó rồi chọn Luôn cho phép"
+            )
+        }
     }
 }
 

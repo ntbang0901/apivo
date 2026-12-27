@@ -116,6 +116,10 @@ export const english: Dictionary = {
   'Tính riêng cho từng mock. Cũ hơn thì xóa cùng log của nó.':
     'Counted per mock. Older runs are deleted with their logs.',
   'Số lần chạy collection được giữ': 'Number of collection runs to keep',
+  'Số lượt chạy gần nhất của mỗi monitor còn giữ chi tiết':
+    'Recent runs of each monitor kept in detail',
+  'Số lượt hỏng của mỗi monitor còn giữ chi tiết': 'Failed runs of each monitor kept in detail',
+  'Số ngày giữ kết quả monitor': 'Days to keep monitor results',
   'Cũ hơn thì tự xóa. Body của response theo hai mục về body ở trên.':
     'Older ones are deleted. Response bodies follow the two body settings above.',
   'Đang giữ': 'Stored now',
@@ -254,6 +258,7 @@ export const english: Dictionary = {
   'Đặt lại': 'Reset',
   'Tự đóng ngoặc': 'Close brackets automatically',
   'Tự đóng dấu nháy': 'Close quotes automatically',
+  'Gợi ý biến khi gõ': 'Suggest variables while typing',
   'Loại proxy': 'Proxy type',
   'Máy chủ của proxy': 'Proxy host',
   'Cổng của proxy': 'Proxy port',

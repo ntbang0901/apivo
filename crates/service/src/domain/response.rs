@@ -23,7 +23,10 @@ use self::{
     kind::{ContentKind, media},
     view::{View, ViewOf},
 };
-use super::{request::report::mime, text::pretty};
+use super::{
+    request::{report::mime, stream::Live},
+    text::pretty,
+};
 use crate::{ApiError, Blob, blob::UNTRUSTED, ctx::Ctx, route::Route, space::lock};
 
 /// Tổng dung lượng body được giữ. Vượt quá thì bỏ response cũ nhất.
@@ -38,11 +41,13 @@ pub(crate) fn routes() -> Vec<Route> {
 }
 
 /// Một response đã nhận xong.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct StoredResponse {
     pub mime: String,
     pub kind: ContentKind,
     pub body: Bytes,
+    /// Mỗi sự kiện SSE về sau header bao nhiêu mili giây. Rỗng khi không biết.
+    pub arrivals: Arc<[u32]>,
 }
 
 impl StoredResponse {
@@ -82,6 +87,8 @@ impl StoredResponse {
 pub(crate) struct Responses {
     recent: Mutex<Recent>,
     views: Cache<ViewOf, View>,
+    /// Response còn đang về, theo tên.
+    live: Mutex<HashMap<String, Arc<Live>>>,
 }
 
 #[derive(Default)]
@@ -92,8 +99,41 @@ struct Recent {
     bytes: usize,
 }
 
+pub(crate) struct Arriving<'a> {
+    responses: &'a Responses,
+    id: String,
+}
+
+impl Drop for Arriving<'_> {
+    fn drop(&mut self) {
+        lock(&self.responses.live).remove(&self.id);
+    }
+}
+
 impl Responses {
-    pub fn add(&self, id: &str, item: &ItemReport) {
+    /// Thả ra là thôi coi response này còn đang về. Bản trọn phải được giữ trước đó, để không lúc nào
+    /// response biến mất.
+    pub fn begin(&self, live: Arc<Live>) -> Arriving<'_> {
+        let id = live.id.clone();
+        lock(&self.live).insert(id.clone(), live);
+        Arriving {
+            responses: self,
+            id,
+        }
+    }
+
+    pub fn live(&self, id: &str) -> Option<Arc<Live>> {
+        lock(&self.live).get(id).cloned()
+    }
+
+    pub fn sending(&self, send: &str) -> Option<Arc<Live>> {
+        lock(&self.live)
+            .values()
+            .find(|live| live.send == send)
+            .cloned()
+    }
+
+    pub fn add(&self, id: &str, item: &ItemReport, arrivals: &[u32]) {
         if let Some(exchange) = item.exchange() {
             let response = exchange.response();
             let mime = mime(&response.headers);
@@ -103,6 +143,7 @@ impl Responses {
                     kind: ContentKind::guess(&mime, &response.body),
                     mime,
                     body: response.body.clone(),
+                    arrivals: arrivals.into(),
                 },
             );
         }
