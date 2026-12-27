@@ -122,7 +122,7 @@ export function FilterBar(props: Props) {
     event.preventDefault();
   };
 
-  const isApplied = filter !== null && filter.text === draft.trim();
+  const isApplied = filter?.text === draft.trim() && filter.language === language;
   return (
     <>
       <search className={styles.bar} aria-label={t('Lọc body')}>
@@ -134,7 +134,11 @@ export function FilterBar(props: Props) {
               { value: 'jsonpath', label: 'JSONPath' },
               { value: 'jq', label: 'jq' },
             ]}
-            onChange={onLanguage}
+            onChange={(next) => {
+              // Cùng một chữ mà đọc bằng ngôn ngữ kia là một biểu thức khác, nên lọc lại.
+              isTyped.current = true;
+              onLanguage(next);
+            }}
           />
         )}
         <div className={clsx(styles.box, styles.wide, problem && styles.wrong)}>

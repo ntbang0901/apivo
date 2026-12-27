@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import type { Expression } from '../state';
 import { FilterBar } from './FilterBar';
+import type { FilterLanguage } from './suggest';
 
 const applied = vi.fn();
 const closed = vi.fn();
@@ -11,12 +12,13 @@ const closed = vi.fn();
 function Bar({ isLive = true }: { isLive?: boolean }) {
   const [draft, setDraft] = useState('');
   const [filter, setFilter] = useState<Expression | null>(null);
+  const [language, setLanguage] = useState<FilterLanguage>('jsonpath');
   return (
     <FilterBar
       isMarkup={false}
       isLive={isLive}
       draft={draft}
-      language="jsonpath"
+      language={language}
       filter={filter}
       results={filter ? 2 : null}
       problem={filter?.text.endsWith('[') ? { message: 'thiếu dấu ]', at: null } : null}
@@ -25,9 +27,9 @@ function Bar({ isLive = true }: { isLive?: boolean }) {
       loadShape={async () => ({})}
       input={{ current: null }}
       onDraft={setDraft}
-      onLanguage={() => {}}
+      onLanguage={setLanguage}
       onApply={(used, isAsked) => {
-        applied(used.text, isAsked);
+        applied(used.text, isAsked, used.language);
         setFilter(used);
       }}
       onClear={() => setFilter(null)}
@@ -42,12 +44,12 @@ test('gõ là lọc ngay, gõ dở thì chỉ nói chưa chạy được', async
   render(<Bar />);
   const input = screen.getByRole('combobox', { name: 'Biểu thức lọc' });
   await user.type(input, '$.items');
-  await expect.poll(() => applied.mock.calls.at(-1)).toEqual(['$.items', false]);
+  await expect.poll(() => applied.mock.calls.at(-1)).toEqual(['$.items', false, 'jsonpath']);
   await user.type(input, '[[');
   await expect.poll(() => screen.queryByText('Chưa lọc được')).not.toBeNull();
   expect(screen.queryByRole('alert')).toBeNull();
   await user.keyboard('{Enter}');
-  expect(applied.mock.calls.at(-1)).toEqual(['$.items[', true]);
+  expect(applied.mock.calls.at(-1)).toEqual(['$.items[', true, 'jsonpath']);
   expect(screen.getByRole('alert')).toHaveTextContent('thiếu dấu ]');
 });
 
@@ -74,7 +76,7 @@ test('body quá lớn thì đợi Enter mới lọc', async () => {
   await new Promise((done) => setTimeout(done, 400));
   expect(applied).not.toHaveBeenCalled();
   await user.keyboard('{Enter}');
-  expect(applied).toHaveBeenCalledExactlyOnceWith('$.a', true);
+  expect(applied).toHaveBeenCalledExactlyOnceWith('$.a', true, 'jsonpath');
 });
 
 test('bấm Enter ngay sau khi gõ thì lời báo lỗi ở lại, không bị lượt lọc theo nhịp gõ đè lên', async () => {
@@ -86,4 +88,23 @@ test('bấm Enter ngay sau khi gõ thì lời báo lỗi ở lại, không bị 
   await new Promise((done) => setTimeout(done, 400));
   expect(screen.getByRole('alert')).toBeVisible();
   expect(applied.mock.calls.filter(([, isAsked]) => !isAsked)).toEqual([]);
+});
+
+test('đổi ngôn ngữ sau khi đã lọc thì lọc lại bằng ngôn ngữ mới', async () => {
+  applied.mockClear();
+  const user = userEvent.setup();
+  render(<Bar />);
+  await user.type(screen.getByRole('combobox', { name: 'Biểu thức lọc' }), '.a{Enter}');
+  await user.click(screen.getByText('jq'));
+  await expect.poll(() => applied.mock.calls.at(-1)).toEqual(['.a', false, 'jq']);
+});
+
+test('body lớn không lọc theo nhịp gõ thì đổi ngôn ngữ xong nút Lọc bấm được', async () => {
+  const user = userEvent.setup();
+  render(<Bar isLive={false} />);
+  await user.type(screen.getByRole('combobox', { name: 'Biểu thức lọc' }), '.a{Enter}');
+  const button = screen.getByRole('button', { name: 'Lọc' });
+  expect(button).toBeDisabled();
+  await user.click(screen.getByText('jq'));
+  expect(button).toBeEnabled();
 });
