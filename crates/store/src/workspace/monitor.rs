@@ -4,6 +4,7 @@
 use std::{
     collections::HashSet,
     fs,
+    io::ErrorKind,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -101,6 +102,29 @@ fn path_id(root: &Path, path: &Path) -> String {
     crate::id_from(&relative.to_string_lossy())
 }
 
+/// Một file mới mang tên này, đã tạo sẵn: app và lệnh ở terminal có thể cùng tạo monitor trùng tên, mà
+/// tên chỉ mới chọn chứ chưa giữ thì bên ghi sau đè mất file của bên ghi trước.
+fn claim(dir: &Path, name: &str) -> Result<PathBuf, StoreError> {
+    disk::make_dir(dir)?;
+    loop {
+        let path = dir
+            .join(free_name(name, &taken(dir)))
+            .with_extension(EXTENSION);
+        match fs::File::create_new(&path) {
+            Ok(_) => return Ok(path),
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(disk::at(&path)(error)),
+        }
+    }
+}
+
+/// Đưa nội dung vào file vừa giữ. Không được, chẳng hạn hết đĩa, thì không để lại một monitor trống.
+fn fill(path: &Path, put: impl FnOnce(&Path) -> Result<(), StoreError>) -> Result<(), StoreError> {
+    put(path).inspect_err(|_| {
+        let _ = fs::remove_file(path);
+    })
+}
+
 /// `id` đứng đầu file.
 fn text_of(id: &str, doc: &MonitorDoc) -> Result<String, StoreError> {
     let mut map = Map::from_iter([("id".to_owned(), Value::String(id.to_owned()))]);
@@ -134,8 +158,11 @@ impl Workspace {
         let dir = self.root.join(MONITORS);
         let (id, path) = match id {
             None => {
-                let stem = free_name(&doc.name, &taken(&dir));
-                (new_id(), dir.join(stem).with_extension(EXTENSION))
+                let id = new_id();
+                let text = text_of(&id, doc)?;
+                fill(&claim(&dir, &doc.name)?, |path| disk::write(path, &text))?;
+                self.reload_monitors()?;
+                return Ok(id);
             }
             Some(id) => {
                 let entry = self.monitor(id)?;
@@ -154,9 +181,8 @@ impl Workspace {
                 let path = if slug(&doc.name) == slug(&entry.doc.name) {
                     entry.path.clone()
                 } else {
-                    let stem = free_name(&doc.name, &taken(&dir));
-                    let target = dir.join(stem).with_extension(EXTENSION);
-                    disk::relocate(&entry.path, &target)?;
+                    let target = claim(&dir, &doc.name)?;
+                    fill(&target, |target| disk::relocate(&entry.path, target))?;
                     target
                 };
                 (id.to_owned(), path)
@@ -193,10 +219,9 @@ impl Workspace {
                 .file_stem()
                 .map(|stem| stem.to_string_lossy().into_owned());
             let name = name.ok().filter(|name| !name.is_empty()).or(stem);
-            let free = free_name(&name.unwrap_or_default(), &taken(&dir));
-            dir.join(free).with_extension(EXTENSION)
+            claim(&dir, &name.unwrap_or_default())?
         };
-        disk::write(&path, text)?;
+        fill(&path, |path| disk::write(path, text))?;
         self.reload_monitors()
     }
 

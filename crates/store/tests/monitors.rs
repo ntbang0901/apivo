@@ -130,6 +130,34 @@ fn of_two_files_with_one_id_the_first_by_name_keeps_it() {
     );
 }
 
+/// App và lệnh ở terminal là hai tiến trình, mỗi bên giữ một `Workspace` riêng.
+#[test]
+fn monitors_of_one_name_made_at_the_same_time_each_keep_their_file() {
+    let shop = Shop::new();
+    let root = shop.workspace.root().to_owned();
+    let start = std::sync::Barrier::new(12);
+    let made: Vec<String> = std::thread::scope(|scope| {
+        let all: Vec<_> = (0..12)
+            .map(|number| {
+                let (root, start) = (&root, &start);
+                scope.spawn(move || {
+                    let mut own = Workspace::open(root.clone()).unwrap();
+                    start.wait();
+                    own.save_monitor(None, &alive(&number.to_string()), None)
+                        .unwrap()
+                })
+            })
+            .collect();
+        all.into_iter().map(|one| one.join().unwrap()).collect()
+    });
+    let found = read_monitors(&root).unwrap();
+    assert_eq!(found.len(), 12);
+    for id in made {
+        let kept = found.iter().find(|entry| entry.id == id).unwrap();
+        assert_eq!(kept.doc.name, "Thanh toán còn sống");
+    }
+}
+
 #[test]
 fn a_file_changed_outside_is_not_overwritten() {
     let mut shop = Shop::new();
