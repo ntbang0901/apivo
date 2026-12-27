@@ -206,6 +206,19 @@ impl Move<'_> {
         self.apply(name, &how, held.len())
     }
 
+    /// Két chung cho mọi workspace, nên cùng một khóa cất từ workspace thứ hai thì dùng lại mục đã
+    /// có. Khác giá trị hay khác máy được nhận thì không phải mục đó.
+    fn same_entry(&self, key: &Key, new: &NewVaultItem) -> Result<Option<String>, ApiError> {
+        let db = self.ctx.db();
+        let Some(item) = db.vault_item(&new.name)? else {
+            return Ok(None);
+        };
+        let is_same = item.enabled
+            && item.domains == new.domains
+            && db.vault_value(key, &item.id)? == new.value;
+        Ok(is_same.then_some(item.id))
+    }
+
     fn keep_in_vault(
         &mut self,
         secret: &Secret,
@@ -216,17 +229,17 @@ impl Move<'_> {
         let name = vault_name(name);
         check_vault_name(&name).map_err(ApiError::invalid)?;
         let rules = HostRule::list(domains).map_err(ApiError::invalid)?;
-        let id = self.ctx.db().add_vault_item(
-            key,
-            &NewVaultItem {
-                name: name.clone(),
-                value: Some(secret.value.clone()),
-                note: String::new(),
-                domains: rules.iter().map(HostRule::to_string).collect(),
-                enabled: true,
-            },
-        )?;
-        self.undo.vault = Some(id);
+        let new = NewVaultItem {
+            name: name.clone(),
+            value: Some(secret.value.clone()),
+            note: String::new(),
+            domains: rules.iter().map(HostRule::to_string).collect(),
+            enabled: true,
+        };
+        match self.same_entry(key, &new)? {
+            Some(id) => self.undo.borrowed = Some(id),
+            None => self.undo.vault = Some(self.ctx.db().add_vault_item(key, &new)?),
+        }
         let reference = format!("{{{{{VAULT_PREFIX}{name}}}}}");
         let held = self.hold(&secret.value, Some(&reference))?;
         let how = Replacement {

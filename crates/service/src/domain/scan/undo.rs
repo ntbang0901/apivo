@@ -1,7 +1,7 @@
 //! Đưa lại như trước khi cất. Bản cũ có giá trị nên chỉ nằm trong bộ nhớ của phần ruột.
 
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     sync::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -21,6 +21,8 @@ use crate::{ApiError, AppEvent, ctx::Ctx};
 pub(crate) struct ScanState {
     undos: Mutex<HashMap<String, Undo>>,
     next: AtomicU64,
+    /// Mục trong két còn được một workspace dùng nhờ sau khi hoàn tác không trọn, nên đừng xóa.
+    needed: Mutex<HashSet<String>>,
     /// Cờ dừng của những lần quét đang chạy.
     jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
@@ -55,6 +57,18 @@ impl ScanState {
         token
     }
 
+    fn need(&self, vault: String) {
+        self.needed().insert(vault);
+    }
+
+    fn is_needed(&self, vault: &str) -> bool {
+        self.needed().contains(vault)
+    }
+
+    fn needed(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
+        self.needed.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn undos(&self) -> std::sync::MutexGuard<'_, HashMap<String, Undo>> {
         self.undos.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -72,6 +86,8 @@ pub(super) struct Undo {
     pub scopes: BTreeSet<String>,
     /// ID mục mới thêm vào két.
     pub vault: Option<String>,
+    /// ID mục đã có sẵn trong két mà lần cất này dùng lại.
+    pub borrowed: Option<String>,
     /// Cách gọi những giá trị vừa cất trong kết quả quét.
     pub keys: Vec<String>,
     /// Những chỗ vừa bỏ khỏi kết quả quét.
@@ -87,6 +103,7 @@ impl Undo {
             secrets: vec![],
             scopes: BTreeSet::new(),
             vault: None,
+            borrowed: None,
             keys: vec![],
             places: vec![],
         }
@@ -157,10 +174,14 @@ pub(super) async fn undo(ctx: Ctx, params: UndoParams) -> Result<ScanUndone, Api
         for (owner, name) in &undo.secrets {
             ctx.db().remove_secret(owner, name)?;
         }
-        if let Some(id) = undo.vault {
+        if let Some(id) = undo.vault
+            && !ctx.app.scan().is_needed(&id)
+        {
             ctx.db().remove_vault_items(&[id])?;
             ctx.app.emit(None, AppEvent::VaultChanged);
         }
+    } else if let Some(id) = undo.borrowed {
+        ctx.app.scan().need(id);
     }
     let mut places = undo.places;
     places.retain(|(_, place)| !done.changed.contains(&place.item));

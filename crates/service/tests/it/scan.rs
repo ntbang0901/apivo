@@ -319,6 +319,49 @@ async fn undo_leaves_what_was_edited_since_and_keeps_the_secret_it_needs() {
     assert_eq!(reveal(&bench, &group, "github_pat").await, key().as_str());
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn one_vault_entry_serves_the_same_key_in_two_workspaces() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let here = bench.add(Some(&group), with_key("Sách")).await;
+    let (other, root, films) = second(&bench).await;
+    let there = add_in(&bench, &other, &films, with_key("Phim")).await;
+    let target = json!({ "kind": "vault", "name": "khoa-github", "domains": ["api.cong-ty.vn"] });
+    let cat = |id: &str| json!({ "drafts": [], "places": [at(id, "/headers/0/value", 6)], "target": target });
+    let first = bench.call("scan.move", cat(&here)).await;
+    let mut params = cat(&there);
+    params["root"] = json!(root);
+    let second = bench.call("scan.move", params).await;
+    assert_eq!(second["moved"][0]["name"], "khoa-github");
+    let entries = bench.call("vault.list", json!({})).await;
+    assert_eq!(entries.as_array().unwrap().len(), 1);
+
+    // Workspace dùng nhờ mục đã bị sửa tiếp thì vẫn cần nó.
+    let read_there = json!({ "id": there });
+    let mut doc = bench
+        .app
+        .call(Some(&other), "item.read", read_there)
+        .await
+        .unwrap()["doc"]
+        .clone();
+    assert_eq!(doc["headers"][0]["value"], "token {{vault:khoa-github}}");
+    doc["name"] = json!("Đổi tên");
+    let save = json!({ "id": there, "doc": doc });
+    bench
+        .app
+        .call(Some(&other), "item.save", save)
+        .await
+        .unwrap();
+    let params = json!({ "root": root, "token": second["undo"], "drafts": [] });
+    let undone = bench.call("scan.undo", params).await;
+    assert_eq!(undone["changed"], json!([there]));
+    bench
+        .call("scan.undo", json!({ "token": first["undo"], "drafts": [] }))
+        .await;
+    let entries = bench.call("vault.list", json!({})).await;
+    assert_eq!(entries[0]["name"], "khoa-github");
+}
+
 /// Workspace thứ hai trên cùng máy, có một collection.
 async fn second(bench: &Bench) -> (String, String, String) {
     let path = bench.dir().join("kho-hai");
@@ -717,6 +760,36 @@ async fn export_points_at_leaks_and_stops_when_the_workspace_blocks_them() {
     );
     bench.call("export.write", params).await;
     assert!(path.exists());
+}
+
+#[tokio::test]
+async fn a_global_variable_can_be_dealt_with_before_exporting_a_blocked_workspace() {
+    let bench = Bench::new().await;
+    collection(&bench).await;
+    let mut doc = read(&bench, "globals").await;
+    doc["variables"] = json!([{ "name": "api_token", "value": "Mk-9-that-dai", "enabled": true }]);
+    bench
+        .call("item.save", json!({ "id": "globals", "doc": doc }))
+        .await;
+    bench.call("scan.setMode", json!({ "mode": "block" })).await;
+    let ask = json!({ "format": "s1post" });
+
+    let plan = bench.call("export.plan", ask.clone()).await;
+    assert_eq!(plan["blocked"], true);
+    let one = &plan["plain"][0];
+    assert_eq!((&one["item"], &one["from"]), (&json!("globals"), &json!(0)));
+    let places = json!([at("globals", "/variables/0/value", 0)]);
+    bench
+        .call(
+            "scan.ignore",
+            json!({ "items": [{ "id": "globals" }], "places": places }),
+        )
+        .await;
+    let plan = bench.call("export.plan", ask).await;
+    assert_eq!(
+        (&plan["plain"], &plan["blocked"]),
+        (&json!([]), &json!(false))
+    );
 }
 
 #[tokio::test]

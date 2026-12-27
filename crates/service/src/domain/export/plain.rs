@@ -6,8 +6,8 @@ use std::collections::HashSet;
 use s1post_exchange::{looks_secret, write::Writer};
 use s1post_runner::Redactor;
 use s1post_store::{
-    AuthDoc, BodyDoc, CheckDoc, Doc, ExampleDoc, Field, RequestDoc, Scripts, VariableDoc,
-    WebSocketDoc,
+    AuthDoc, BodyDoc, CheckDoc, Doc, EnvironmentDoc, ExampleDoc, Field, RequestDoc, Scripts,
+    VariableDoc, WebSocketDoc,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -119,7 +119,13 @@ pub(super) fn find(
     }
     if let Some(globals) = &export.globals {
         finder.item = s1post_store::GLOBALS.into();
+        let before = finder.found.len();
         finder.variables(&globals.variables);
+        let doc = Doc::Environment(EnvironmentDoc {
+            variables: globals.variables.clone(),
+            ..EnvironmentDoc::default()
+        });
+        finder.weigh(before, &doc, judge)?;
     }
     Ok(finder.found)
 }
