@@ -326,3 +326,38 @@ fn a_script_name_cannot_point_outside_the_folder() {
     );
     assert!(shop.workspace.mocks().is_empty());
 }
+
+/// Ghi hỏng ở một file giữa chừng, như ổ đầy hay mất quyền: không file code nào bị cụt hay mất.
+#[cfg(unix)]
+#[test]
+fn a_save_stopped_halfway_loses_no_code() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut shop = Shop::new();
+    let id = shop
+        .workspace
+        .add(code_mock("Giỏ", "return 1"), &Place::default())
+        .unwrap();
+    let home = shop.workspace.root().join("mocks/gio");
+    let before = mock_of(&shop.workspace, &id);
+    let yaml = fs::read_to_string(home.join("mock.yaml")).unwrap();
+    let mut doc = before.clone();
+    doc.port = 4999;
+    doc.scenarios[0].code = Some("return 2".into());
+    doc.helpers.as_mut().unwrap()[0].code = "// mới".into();
+
+    let lock = |mode| fs::set_permissions(home.join("lib"), fs::Permissions::from_mode(mode));
+    lock(0o500).unwrap();
+    let failed = shop.workspace.save(&id, Doc::Mock(Box::new(doc)), None);
+    lock(0o700).unwrap();
+    assert!(failed.is_err());
+    // Bản nháp còn sót của một lần ghi bị ngắt không phải là code.
+    fs::write(home.join(".s1post-1-1.tmp"), "retu").unwrap();
+
+    shop.workspace.reload().unwrap();
+    let after = mock_of(&shop.workspace, &id);
+    assert_eq!(fs::read_to_string(home.join("mock.yaml")).unwrap(), yaml);
+    assert_eq!(after.scenarios.len(), 1);
+    assert_eq!(after.scenarios[0].code.as_deref(), Some("return 2"));
+    assert_eq!(after.helpers, before.helpers);
+}
