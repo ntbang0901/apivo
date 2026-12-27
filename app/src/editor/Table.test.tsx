@@ -73,6 +73,18 @@ describe('bảng tên và giá trị', () => {
     expect(names()).toEqual(['a', 'b']);
   });
 
+  it('xóa dòng xong thì con trỏ sang dòng thế chỗ, cùng cột', async () => {
+    const user = show({ name: 'a', value: '' }, { name: 'b', value: '2' });
+    cell('Giá trị, dòng 1').focus();
+    await user.keyboard('{Meta>}{Backspace}{/Meta}');
+    await waitFor(() => expect(cell('Giá trị, dòng 1')).toHaveFocus());
+    expect(cell('Giá trị, dòng 1')).toHaveValue('2');
+    screen.getByRole('button', { name: 'Xóa b' }).focus();
+    await user.keyboard('{Enter}');
+    // Không còn dòng nào thì đứng ở dòng trống.
+    await waitFor(() => expect(cell('Tên, dòng 1')).toHaveFocus());
+  });
+
   it('bảng bị gỡ rồi dựng lại thì không còn nút hoàn tác, để chữ gõ sau không bị chép đè', async () => {
     fakeEngine({ 'variables.dynamic': () => [] });
     function Switching() {

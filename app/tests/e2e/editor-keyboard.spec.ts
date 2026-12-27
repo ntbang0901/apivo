@@ -1,0 +1,176 @@
+import type { Page } from '@playwright/test';
+import { blankBody, blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { expect, type TestWorkspace, test } from './app';
+
+/** Nút vừa bấm biến mất ngay sau đó, nên con trỏ phải có chỗ mới thay vì rơi về thân trang. */
+async function open(
+  page: Page,
+  workspace: TestWorkspace,
+  request: Parameters<typeof blankRequest>[0],
+) {
+  const shop = await workspace.add({ kind: 'collection', ...blankCollection('Cửa hàng') });
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Thử', ...request }) },
+    { parent: shop },
+  );
+  return async () => {
+    await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
+    await page.getByRole('treeitem', { name: /Thử/ }).dblclick();
+  };
+}
+
+const section = (page: Page, name: RegExp) =>
+  page.getByRole('tablist', { name: 'Các mục của request' }).getByRole('tab', { name });
+
+test('tắt rồi bật header tự thêm bằng phím cách: dòng đứng yên, còn tên, còn con trỏ', async ({
+  openApp,
+  workspace,
+  page,
+}) => {
+  const show = await open(page, workspace, { url: 'https://a.test/x' });
+  await openApp();
+  await show();
+  await section(page, /^Headers/).click();
+  await page.getByRole('button', { name: /header tự thêm/ }).click();
+  const added = page.getByRole('region', { name: 'App tự thêm khi gửi' });
+  const names = () => added.getByText(/^(User-Agent|Accept|Host)$/).allTextContents();
+  await expect.poll(names).toEqual(['User-Agent', 'Accept', 'Host']);
+
+  await added.getByRole('checkbox', { name: 'Tắt User-Agent' }).focus();
+  await page.keyboard.press('Space');
+  const off = added.getByRole('checkbox', { name: 'Bật User-Agent' });
+  await expect(off).toBeFocused();
+  await expect(section(page, /^Headers/)).toHaveText('Headers5');
+  await expect(off).toBeFocused();
+  expect(await names()).toEqual(['User-Agent', 'Accept', 'Host']);
+
+  await page.keyboard.press('Space');
+  await expect(section(page, /^Headers/)).toHaveText('Headers6');
+  await expect(added.getByRole('checkbox', { name: 'Tắt User-Agent' })).toBeFocused();
+});
+
+test('sửa hộ, thay máy chủ, xóa dòng, chuyển sang raw JSON: con trỏ sang đúng chỗ kế tiếp', async ({
+  openApp,
+  workspace,
+  page,
+}) => {
+  await workspace.call('variables.set', {
+    scope: 'globals',
+    name: 'shop',
+    value: 'https://a.test',
+    secret: false,
+  });
+  const show = await open(page, workspace, {
+    method: 'POST',
+    url: 'https://a.test/x',
+    headers: [blankField({ name: 'Conten-Type', value: 'text/csv' }), blankField({ name: 'X-A' })],
+    body: { ...blankBody(), type: 'form', form: [blankField({ name: '{\n  "a": 1,\n}' })] },
+  });
+  await openApp();
+  await show();
+  await section(page, /^Headers/).click();
+  await page.getByRole('button', { name: 'Sửa hộ' }).focus();
+  await page.keyboard.press('Enter');
+  const headers = page.getByRole('table', { name: 'Headers' });
+  const name = headers.getByRole('combobox', { name: 'Tên, dòng 1' });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Content-Type');
+
+  await headers.getByRole('button', { name: 'Xóa Content-Type' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('X-A');
+
+  await page.getByRole('button', { name: 'Thay máy chủ bằng {{shop}}' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue('{{shop}}/x');
+});
+
+test('mở khung mã lúc chưa có địa chỉ rồi gõ địa chỉ thì con trỏ ở yên trong ô', async ({
+  openApp,
+  page,
+}) => {
+  await openApp();
+  await page.keyboard.press('Meta+t');
+  await page.keyboard.press('Meta+Alt+c');
+  await expect(page.getByText('Request chưa có địa chỉ')).toBeVisible();
+  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  await address.fill('https://a.test');
+  await expect(page.getByRole('region', { name: 'Mã của request' })).toContainText('a.test');
+  await expect(address).toBeFocused();
+});
+
+test('đổi giữa bảng và dạng chữ, bỏ lời nhắc, mở ô thay: con trỏ không rơi mất', async ({
+  openApp,
+  workspace,
+  page,
+}) => {
+  const show = await open(page, workspace, {
+    method: 'POST',
+    url: 'https://a.test/x',
+    body: { ...blankBody(), type: 'form', form: [blankField({ name: '{\n  "a": 1\n}' })] },
+  });
+  await openApp();
+  await show();
+  await section(page, /^Body/).click();
+  await page.getByRole('button', { name: 'Sửa hàng loạt' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Sửa theo từng dòng' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Sửa hàng loạt' })).toBeFocused();
+
+  await page.getByRole('button', { name: 'Đừng nhắc cho request này' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('combobox', { name: 'Tên, dòng 1' })).toBeFocused();
+
+  await page.getByRole('radio', { name: 'raw' }).click();
+  await page.getByRole('textbox', { name: 'Nội dung body' }).click();
+  await page.keyboard.press('Meta+Alt+f');
+  await expect(page.getByRole('textbox', { name: 'Thay bằng' })).toBeFocused();
+  await page.keyboard.press('Meta+f');
+  await expect(page.getByRole('textbox', { name: 'Tìm', exact: true })).toBeFocused();
+});
+
+test('đổi ngôn ngữ raw là một bước hoàn tác, còn cả sau khi sang mục khác', async ({
+  openApp,
+  workspace,
+  page,
+}) => {
+  const show = await open(page, workspace, {
+    method: 'POST',
+    url: 'https://a.test/x',
+    headers: [blankField({ name: 'Content-Type', value: 'application/json' })],
+    body: { ...blankBody(), type: 'json', text: '' },
+  });
+  await openApp();
+  await show();
+  await section(page, /^Body/).click();
+  const body = page.getByRole('textbox', { name: 'Nội dung body' });
+  const language = page.getByRole('combobox', { name: 'Ngôn ngữ raw' });
+  await expect(page.locator('.cm-placeholder')).toBeVisible();
+  await body.click();
+  await page.keyboard.type('1');
+  await language.click();
+  await page.getByRole('option', { name: 'XML' }).click();
+  await expect(language).toHaveText('XML');
+  await body.click();
+  await page.keyboard.type('2');
+
+  await section(page, /^Params/).click();
+  await section(page, /^Body/).click();
+  await body.click();
+  await page.keyboard.press('Meta+z');
+  await expect(body).toHaveText('1');
+  await expect(language).toHaveText('XML');
+  await page.keyboard.press('Meta+z');
+  await expect(language).toHaveText('JSON');
+  await expect(body).toHaveText('1');
+  await page.keyboard.press('Meta+Shift+z');
+  await expect(language).toHaveText('XML');
+  await body.click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.press('Delete');
+  // Lời nhắc của JSON không được ở lại khi đã sang ngôn ngữ khác.
+  await expect(page.locator('.cm-placeholder')).toHaveCount(0);
+});

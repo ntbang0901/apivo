@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type SyntheticEvent,
   use,
   useRef,
 } from 'react';
@@ -218,12 +219,23 @@ export function TableRow({
   const reorder = use(ReorderContext);
   const what = name || t('dòng {row}', { row: index + 1 });
   // Ô còn chữ thì tổ hợp này xóa chữ như mọi ô gõ; ô đã trống mới xóa cả dòng.
-  const removeByKey = (event: KeyboardEvent) => {
+  const removeByKey = (event: KeyboardEvent<HTMLElement>) => {
     const { key, metaKey, ctrlKey } = event;
     if (key !== 'Backspace' || !(metaKey || ctrlKey) || extra || !onRemove) return;
     if ((event.target as FieldElement).value !== '') return;
     event.preventDefault();
-    onRemove();
+    remove(event);
+  };
+  /** Con trỏ sang dòng thế chỗ, không thì nó rơi khỏi bảng cùng với dòng vừa xóa. */
+  const remove = ({ currentTarget, target }: SyntheticEvent<HTMLElement>) => {
+    const table = currentTarget.closest('[role="table"]');
+    const row = currentTarget.closest('[role="row"]');
+    const column = Math.max(0, fieldsIn(row).indexOf(target as FieldElement));
+    onRemove?.();
+    requestAnimationFrame(() => {
+      const rows = [...(table?.querySelectorAll('[role="row"]') ?? [])].slice(1);
+      fieldsIn(rows[Math.min(index, rows.length - 1)])[column]?.focus();
+    });
   };
   return (
     <div
@@ -256,7 +268,7 @@ export function TableRow({
             label={t('Xóa {name}', { name: what })}
             icon={Trash2}
             size="sm"
-            onClick={onRemove}
+            onClick={remove}
           />
         )}
       </span>

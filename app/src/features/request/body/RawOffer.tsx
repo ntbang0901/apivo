@@ -3,6 +3,7 @@ import type { Field, RequestDoc } from '@/engine/api';
 import { t } from '@/i18n';
 import { docOf, editDoc, useDoc } from '@/state/docs';
 import { useMemory } from '@/state/memory';
+import { reveal } from '@/state/reveal';
 import { Button, IconButton } from '@/ui/Button';
 import { undoable } from '../../parts/undo';
 import { jsonInKey } from './jsonInKey';
@@ -46,9 +47,18 @@ export function RawOffer({ id }: { id: string }) {
       body: { ...body, ...rest, type: 'json', text },
       headers: headers.map(asJson),
     });
+    reveal({ id, pointer: '/body/text', from: 0, to: 0, focus: true });
     undoable(t('Đã chuyển sang raw JSON'), () => {
       if (docOf(id)) editDoc<'request'>(id, (now) => takeBack(now, doc, text));
     });
+  };
+  const refuse = () => {
+    setRefused([...refused, id]);
+    // Lời nhắc biến mất cùng nút vừa bấm, nên con trỏ về đúng ô nó đang nói tới.
+    const { type, form, parts } = doc.body;
+    const at = (type === 'form' ? form : parts).findIndex(({ name }) => name === text);
+    const list = type === 'form' ? 'form' : 'parts';
+    reveal({ id, pointer: `/body/${list}/${at}/name`, from: 0, to: 0, focus: true });
   };
   return (
     <div className={styles.offer} role="status">
@@ -57,12 +67,7 @@ export function RawOffer({ id }: { id: string }) {
       <Button size="sm" variant="ghost" className={styles.change} onClick={change}>
         {t('Chuyển sang raw JSON')}
       </Button>
-      <IconButton
-        label={t('Đừng nhắc cho request này')}
-        icon={X}
-        size="sm"
-        onClick={() => setRefused([...refused, id])}
-      />
+      <IconButton label={t('Đừng nhắc cho request này')} icon={X} size="sm" onClick={refuse} />
     </div>
   );
 }

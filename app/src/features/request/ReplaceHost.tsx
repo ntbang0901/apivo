@@ -1,5 +1,5 @@
 import { Variable } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 import { t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
 import { Tooltip } from '@/ui/Tooltip';
@@ -27,9 +27,11 @@ export function ReplaceHost({ id, url, host, busy }: Props) {
   }, [url]);
   const token = `{{${host.name}}}`;
   const change = (next: string) => editDoc<'request'>(id, (now) => readUrl(next, now));
-  const replace = () => {
+  const replace = ({ currentTarget }: MouseEvent<HTMLElement>) => {
     if (busy) return;
     change(swapped(url, host));
+    // Nút biến mất ngay sau đó, nên con trỏ về ô địa chỉ.
+    currentTarget.closest('[data-address]')?.querySelector('textarea')?.focus();
     undoable(t('Đã thay máy chủ bằng {name}', { name: token }), () => {
       const doc = docOf(id)?.doc;
       const back = doc?.kind === 'request' && swappedBack(showUrl(doc), host);

@@ -1,5 +1,5 @@
 import { TableProperties, TextAlignStart } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
@@ -35,8 +35,24 @@ export function TableSection<R>(props: Props<R>) {
   const [bulk, setBulk] = useMemory(`bulk ${label}`, false, 'app');
   // Dạng chữ không cho biết đoạn nào thuộc dòng nào, nên phải về dạng từng dòng.
   useRevealWithin(place, () => setBulk(false));
+  const button = useRef<HTMLButtonElement>(null);
+  const pressed = useRef(false);
+  // Hai dạng đặt nút ở hai chỗ, nên nút vừa bấm bằng bàn phím biến mất cùng con trỏ.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ xét đúng lúc đổi dạng
+  useEffect(() => {
+    if (pressed.current) button.current?.focus();
+    pressed.current = false;
+  }, [bulk]);
   const toggle = format && (
-    <button type="button" className={styles.bulk} onClick={() => setBulk(!bulk)}>
+    <button
+      ref={button}
+      type="button"
+      className={styles.bulk}
+      onClick={(event) => {
+        pressed.current = document.activeElement === event.currentTarget;
+        setBulk(!bulk);
+      }}
+    >
       {bulk ? <TableProperties {...ICON} aria-hidden /> : <TextAlignStart {...ICON} aria-hidden />}
       <span className={styles.bulkName}>{bulk ? t('Sửa theo từng dòng') : t('Sửa hàng loạt')}</span>
     </button>
