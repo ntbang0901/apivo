@@ -1,5 +1,7 @@
 //! Đọc theo định dạng và lựa chọn người dùng ghi, rồi chọn nhập những gì.
 
+use std::{collections::HashSet, sync::Arc};
+
 use anyhow::Result;
 use s1post_exchange::{Format, OptionKind, OptionSpec};
 use s1post_shared::import::{
@@ -11,7 +13,7 @@ use s1post_shared::import::{
 use s1post_store::Workspace;
 use serde_json::{Map, Value};
 
-use crate::fail::Fail;
+use crate::{fail::Fail, manage::find};
 
 /// Tên collection chứa request lẻ, giống app.
 pub const GROUP: &str = "Đã nhập";
@@ -99,10 +101,51 @@ pub fn chosen(
     Ok(chosen)
 }
 
+/// `--replace` thay cả collection cùng tên, vì nhiều định dạng không có ID để nhận ra bản cũ. Cây nhập
+/// vào nhận ID của bản nó sẽ thay. `name` là tên đã gõ ở `--name`.
+pub fn aim_at_same_name(plan: &mut Plan, files: &Workspace, name: Option<&str>) -> Result<()> {
+    let mut aimed = HashSet::new();
+    for row in &mut plan.rows {
+        let Some(Ok(bundle)) = Arc::get_mut(row).map(|row| &mut row.outcome) else {
+            continue;
+        };
+        for tree in &mut bundle.collections {
+            if same_collection(tree, files).is_some() {
+                continue;
+            }
+            let wanted = find::normal(name.unwrap_or(tree.doc.name()));
+            let known = files.collections().iter();
+            let same: Vec<_> = known
+                .filter(|id| {
+                    let entry = files.get(id);
+                    entry.is_ok_and(|entry| find::normal(entry.doc.name()) == wanted)
+                })
+                .collect();
+            match same[..] {
+                [] => {}
+                // Nguồn có hai collection cùng tên thì cái sau vẫn là collection mới.
+                [id] => {
+                    if aimed.insert(id.clone()) {
+                        tree.id.clone_from(id);
+                    }
+                }
+                _ => {
+                    return Err(Fail::refused(format!(
+                        "workspace có {} collection tên \"{wanted}\" nên không biết thay cái nào",
+                        same.len()
+                    ))
+                    .into());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Nhập hết những gì đọc được, giống lựa chọn đặt sẵn của app.
 pub fn all(plan: &Plan, files: &Workspace, place: Option<&str>, replace: bool) -> Vec<FileChoice> {
     let names = plan.environment_names();
-    let one = |row: &std::sync::Arc<Row>| {
+    let one = |row: &Arc<Row>| {
         let bundle = row.outcome.as_ref().ok()?;
         if row.covered_by.is_some() {
             return None;

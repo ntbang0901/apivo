@@ -347,3 +347,50 @@ fn a_collection_file_is_migrated_into_a_folder_of_yaml() {
     support::feed(command, b"").exits(2);
     assert!(!place.path("ci").exists());
 }
+
+#[test]
+fn a_source_without_an_id_replaces_the_collection_of_the_same_name() {
+    let place = Place::new();
+    space::workspace(&place);
+    let shop = |request: &str| {
+        json!({
+            "info": {
+                "name": "Kho hàng",
+                "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+            },
+            "item": [{"name": request, "request": {"method": "GET", "url": "https://kho.test"}}]
+        })
+    };
+    place.file("kho.json", shop("Cũ"));
+    kept(&place, &["import", "../kho.json"], "").exits(0);
+    place.file("kho.json", shop("Mới"));
+    let args = ["import", "../kho.json", "--replace", "--json"];
+    let seen = kept(&place, &[&args[..], &["--dry-run"]].concat(), "").exits(0);
+    let clash = seen.json()["files"][0]["collections"][0]["clash"].clone();
+    assert_eq!(clash, "Kho hàng");
+
+    let ran = kept(&place, &args, "").exits(0);
+    assert_eq!(names(&ran.json()), ["Kho hàng"]);
+    let listed = kept(&place, &["request", "list", "--json"], "").exits(0);
+    let listed = listed.json();
+    let listed = listed.as_array().unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0]["path"], "Kho hàng/Mới");
+
+    // Không rõ thay cái nào thì không đoán.
+    kept(&place, &["import", "../kho.json"], "").exits(0);
+    let all = kept(&place, &["collection", "list", "--json"], "")
+        .exits(0)
+        .json();
+    let other = all.as_array().unwrap()[1]["id"].as_str().unwrap();
+    kept(
+        &place,
+        &["collection", "update", other, "--name", "Kho hàng"],
+        "",
+    )
+    .exits(0);
+    let before = space::everything(&place);
+    let refused = kept(&place, &args, "").exits(2);
+    assert!(refused.out.contains("2 collection") || refused.err.contains("2 collection"));
+    assert_eq!(space::everything(&place), before);
+}

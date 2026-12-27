@@ -28,7 +28,8 @@ pub struct ImportArgs {
     /// Lựa chọn của định dạng. Dùng được nhiều lần
     #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Nhập thế nào")]
     pub option: Vec<String>,
-    /// Thay collection và environment trùng tên, thay vì tạo bản sao
+    /// Thay collection và environment đang có cùng ID hay cùng tên, thay vì tạo bản nữa. Bản cũ vào
+    /// thùng rác
     #[arg(long, help_heading = "Nhập thế nào", conflicts_with = "into")]
     pub replace: bool,
     /// Máy không có kho bí mật thì vẫn nhập, bỏ giá trị bí mật lại

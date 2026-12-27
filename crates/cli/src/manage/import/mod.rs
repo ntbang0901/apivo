@@ -47,7 +47,10 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
         }
         None => None,
     };
-    let plan = read(args, space).await?;
+    let mut plan = read(args, space).await?;
+    if args.replace && place.is_none() {
+        choose::aim_at_same_name(&mut plan, &space.files, args.name.as_deref())?;
+    }
     if args.dry_run {
         return report::preview(args, space, &plan, out);
     }
