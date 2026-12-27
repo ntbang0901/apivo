@@ -171,6 +171,57 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
   server.stop();
 });
 
+test('tin đã soạn: đổi tên, đổi chỗ, xóa bằng phím, rồi gửi nhiều tin cho server', async ({
+  openApp,
+  workspace,
+}) => {
+  const server = await startGrpc();
+  const collect = {
+    name: 'Gom đơn',
+    url: server.host,
+    method: 'shop.v1.Orders/Collect',
+    messages: [
+      { name: '', text: '{"customer_name": "Một"}' },
+      { name: 'Hai', text: '{"customer_name": "Hai"}' },
+    ],
+  };
+  const page = await openSaved({ workspace, openApp }, collect);
+  // Mở request đã lưu chưa hỏi server; hỏi ở đây để biết method nhận nhiều tin.
+  await page.getByRole('button', { name: 'Tải định nghĩa' }).click();
+  await expect(methodBox(page)).toContainText('client gửi nhiều');
+  const list = page.getByRole('list', { name: 'Các tin đã soạn' });
+  const named = (name: string) => list.getByRole('button', { name, exact: true });
+
+  // Bấm chuột rồi dùng phím ngay, không phải Tab tới lại.
+  await named('Hai').click();
+  await page.keyboard.press('F2');
+  await page.getByRole('textbox', { name: 'Tên mới' }).fill('Đơn gấp 🚚');
+  await page.keyboard.press('Enter');
+  // Con trỏ ở lại trên tin, và đi theo tin khi đổi chỗ.
+  const first = list.getByRole('listitem').first();
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect(first).toContainText('Đơn gấp');
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(first).toContainText('Tin 1');
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect(named('Đơn gấp 🚚')).toBeFocused();
+  await page.keyboard.press('Delete');
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+
+  await page.keyboard.press('Meta+Enter');
+  await page.getByRole('button', { name: 'Gửi hết các tin' }).click();
+  await expect.poll(() => server.of('Collect')[0]?.messages.length).toBe(2);
+  await page.getByRole('button', { name: 'Kết thúc gửi' }).click();
+  await code(page, '0 OK');
+  await expect(page.getByRole('tab', { name: 'Phản hồi' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  server.stop();
+});
+
 test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử lại đúng cách', async ({
   openApp,
   workspace,

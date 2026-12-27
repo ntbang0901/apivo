@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { GripVertical, Trash2 } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useReorder } from '@/editor/reorder';
 import type { GrpcMessage } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
@@ -16,9 +16,23 @@ import { messagesOf } from './sample';
 export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
   const messages = useDoc<'grpc'>(id)?.messages ?? [];
   const [renaming, setRenaming] = useState<number | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const toFocus = useRef<number | null>(null);
   const put = (next: GrpcMessage[], at: number) => {
     editDoc<'grpc'>(id, { messages: next });
     chooseMessage(id, Math.max(0, Math.min(at, next.length - 1)));
+  };
+  // Dòng xếp theo vị trí, nên sau khi đổi chỗ hay xóa thì con trỏ phải được đặt lại đúng tin.
+  useEffect(() => {
+    const at = toFocus.current;
+    toFocus.current = null;
+    // Người dùng đã bấm sang chỗ khác thì không giành lại.
+    if (at === null || (document.activeElement ?? document.body) !== document.body) return;
+    list.current?.querySelectorAll<HTMLElement>('[data-name]')[at]?.focus();
+  });
+  const stay = (at: number) => {
+    toFocus.current = at;
+    (document.activeElement as HTMLElement | null)?.blur();
   };
   const move = (from: number, to: number) => {
     const next = [...messagesOf(id)];
@@ -38,15 +52,23 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
   const { dragging, handleProps, dropMark } = useReorder(move);
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (step && event.altKey) move(index, index + step);
-    else if (step) chooseMessage(id, Math.max(0, Math.min(index + step, messages.length - 1)));
-    else if (event.key === 'F2') setRenaming(index);
-    else if (event.key === 'Delete' || event.key === 'Backspace') remove(index);
-    else return;
+    const within = (at: number, count: number) => Math.max(0, Math.min(at, count - 1));
+    if (step && event.altKey) {
+      move(index, index + step);
+      stay(within(index + step, messages.length));
+    } else if (step) {
+      const next = within(index + step, messages.length);
+      chooseMessage(id, next);
+      stay(next);
+    } else if (event.key === 'F2') setRenaming(index);
+    else if (event.key === 'Delete' || event.key === 'Backspace') {
+      remove(index);
+      stay(within(index, messages.length - 1));
+    } else return;
     event.preventDefault();
   };
   return (
-    <ul className={styles.list} aria-label={t('Các tin đã soạn')} data-rows>
+    <ul ref={list} className={styles.list} aria-label={t('Các tin đã soạn')} data-rows>
       {messages.map((message, index) => {
         const name = message.name || t('Tin {number}', { number: formatNumber(index + 1) });
         return (
@@ -69,6 +91,7 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
                 name={name}
                 onDone={(next) => {
                   setRenaming(null);
+                  toFocus.current = index;
                   if (next === null) return;
                   const all = messagesOf(id);
                   put(
@@ -81,11 +104,16 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
               <button
                 type="button"
                 className={styles.name}
+                data-name
                 aria-current={index === chosen}
                 title={t('{name}. F2 đổi tên, Alt cùng mũi tên để đổi chỗ, Delete để xóa.', {
                   name,
                 })}
-                onClick={() => chooseMessage(id, index)}
+                onClick={(event) => {
+                  // WebKit không tự đưa con trỏ vào nút vừa bấm, mà phím tắt của dòng nằm ở đó.
+                  event.currentTarget.focus();
+                  chooseMessage(id, index);
+                }}
                 onDoubleClick={() => setRenaming(index)}
                 onKeyDown={(event) => onKeyDown(event, index)}
               >
