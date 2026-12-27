@@ -8,6 +8,7 @@ mod cookies;
 mod drafts;
 mod env_files;
 mod history;
+mod monitor_points;
 mod monitors;
 mod runs;
 mod seal;
@@ -33,7 +34,8 @@ pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
     SentAddress, fold,
 };
-pub use monitors::{MonitorRow, NewPoint, PointFilter, PointRow};
+pub use monitor_points::{NewPoint, PointFilter, PointRow};
+pub use monitors::MonitorRow;
 pub use runs::{INTERRUPTED, NewRun, NewRunItem, RUNNING, RunDetail, RunPart, RunRecord};
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
