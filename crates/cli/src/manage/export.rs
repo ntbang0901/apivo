@@ -318,8 +318,24 @@ fn options(writer: &dyn Writer, typed: &[String]) -> Result<Map<String, Value>> 
     }
 }
 
+/// Mật khẩu và token viết thẳng nằm trong những phần tử này hay bên trong chúng.
+pub fn written_in(space: &Space, ids: &[String]) -> Result<Vec<PlainSecret>> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    let picked = Picked::read(&space.files, Some(ids))?;
+    let gathered = export::gather(picked, None, Allowed::default(), Redactor::new())?;
+    let mut found = export::plain_secrets(&gathered, writer("s1post")?);
+    // Gom một request thì kèm cả cấp chứa nó, mà cấp chứa không phải thứ vừa được nói tới.
+    found.retain(|one| {
+        let line = space.files.lineage(&one.item);
+        line.iter().any(|above| ids.contains(&above.id))
+    });
+    Ok(found)
+}
+
 /// Chỗ có chữ bí mật, nói bằng tên người dùng thấy trong app.
-fn spot(secret: &PlainSecret) -> String {
+pub fn spot(secret: &PlainSecret) -> String {
     let part = match secret.part {
         PlainPart::Header => "header",
         PlainPart::Param => "tham số",

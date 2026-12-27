@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::{
     args::ImportArgs,
-    manage::{find, out::Out, space::Space},
+    manage::{export, find, out::Out, space::Space},
 };
 
 /// Tên nguồn đứng trước một câu, trống khi là chữ dán vào.
@@ -187,6 +187,16 @@ pub fn done(
         }
         lines.push("Khi chạy, đưa giá trị vào bằng --env-var TÊN=\"$BIẾN\"".to_owned());
     }
+    let ids: Vec<String> = done.items.iter().map(|item| item.id.clone()).collect();
+    let plain = export::written_in(space, &ids)?;
+    if !plain.is_empty() {
+        out.note(
+            "Mật khẩu hoặc token viết thẳng đang nằm trong file của workspace, hãy đổi thành biến bí mật trước khi commit:",
+        );
+        for secret in &plain {
+            out.note(&format!("  {}", export::spot(secret)));
+        }
+    }
     let notes: Vec<_> = done
         .notes
         .iter()
@@ -206,12 +216,17 @@ pub fn done(
         "errors": errors,
         "ignored": plan.ignored,
         "secretsSkipped": secrets,
+        "plainSecrets": plain
+            .iter()
+            .map(|one| json!({"name": one.name, "pointer": one.pointer}))
+            .collect::<Vec<_>>(),
     });
     out.emit(&json, || lines.join("\n"))?;
     let clean = done.notes.is_empty()
         && done.unlisted == 0
         && errors.is_empty()
         && plan.ignored.is_empty()
-        && skipped.is_empty();
+        && skipped.is_empty()
+        && plain.is_empty();
     Ok(u8::from(args.strict && !clean))
 }

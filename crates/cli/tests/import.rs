@@ -187,3 +187,43 @@ fn a_link_is_downloaded_and_read() {
     let ran = kept(&place, &["import", &link, "--json"], "").exits(0);
     assert_eq!(names(&ran.json()), ["Từ mạng"]);
 }
+
+#[test]
+fn a_token_written_into_a_command_is_pointed_out_and_strict_fails_it() {
+    let place = Place::new();
+    space::workspace(&place);
+    let curl = format!(
+        "curl https://api.test/me -H 'Authorization: Bearer {}'",
+        token()
+    );
+    let ran = kept(&place, &["import", "-", "--json"], &curl).exits(0);
+    let plain = ran.json()["plainSecrets"].clone();
+    assert_eq!(plain.as_array().unwrap().len(), 1, "{plain}");
+    assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
+
+    let again = kept(&place, &["import", "-", "--strict"], &curl).exits(1);
+    assert!(again.err.contains("viết thẳng"), "{}", again.err);
+    assert!(again.err.contains("xác thực"), "{}", again.err);
+    assert!(!again.out.contains(&token()) && !again.err.contains(&token()));
+}
+
+#[test]
+fn test_plans_of_jmeter_and_projects_of_soapui_are_imported_without_their_passwords() {
+    for (file, format) in [
+        ("jmeter/kho.jmx", "jmeter"),
+        ("soapui/shop-soapui-project.xml", "soapui"),
+    ] {
+        let place = Place::new();
+        space::workspace(&place);
+        let source = concat!(env!("CARGO_MANIFEST_DIR"), "/../exchange/tests/fixtures/");
+        let source = format!("{source}{file}");
+        let seen = kept(&place, &["import", &source, "--dry-run", "--json"], "").exits(0);
+        assert_eq!(seen.json()["files"][0]["format"], format);
+        let ran = kept(&place, &["import", &source, "--json"], "").exits(0);
+        let report = ran.json();
+        assert_eq!(report["imported"][0]["kind"], "collection", "{report}");
+        assert!(!report["notes"].as_array().unwrap().is_empty(), "{report}");
+        assert_eq!(report["plainSecrets"], json!([]));
+        kept(&place, &["lint", "--scripts"], "").exits(0);
+    }
+}
