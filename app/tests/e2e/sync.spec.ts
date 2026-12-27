@@ -471,3 +471,38 @@ second(
     await expect(page.getByRole('contentinfo')).toContainText('unsent');
   },
 );
+
+second(
+  'monitor và file proto đi theo workspace, máy này xóa thì máy kia lấy lại được từ khung',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, collection } = await pair({ bridge, page, workspace }, sync, second);
+    const content = Buffer.from('syntax = "proto3";\nmessage Order {}\n').toString('base64');
+    await an.call('grpc.add', { files: [{ path: 'shop.proto', content }] });
+    const doc = { name: 'Nightly check', targets: [collection] };
+    const monitor = await an.call('monitor.save', {
+      doc: doc as Api['monitor.save']['params']['doc'],
+      enable: false,
+    });
+    await an.call('sync.now');
+    await openPanel(binh.page);
+    await expect(panel(binh.page)).toContainText('Nhận thêm Nightly check');
+    await expect(panel(binh.page)).toContainText('Nhận thêm proto/shop.proto');
+    const proto = join(binh.path, 'proto/shop.proto');
+    expect(await readFile(proto, 'utf8')).toContain('message Order');
+
+    await an.call('monitor.remove', { id: monitor.id });
+    await rm(join(an.path, 'proto/shop.proto'));
+    await an.call('sync.now');
+    for (const name of ['Nightly check', 'proto/shop.proto']) {
+      const back = panel(binh.page).getByRole('button', { name: `Lấy lại ${name}` });
+      await back.click();
+      await expect(back).toBeHidden();
+    }
+    expect(await readFile(proto, 'utf8')).toContain('message Order');
+    await an.call('sync.now');
+    await expect
+      .poll(async () => (await an.call('monitor.list')).filter((one) => !one.removedAt).length)
+      .toBe(1);
+    await expect.poll(() => readdir(join(an.path, 'proto'))).toContain('shop.proto');
+  },
+);
