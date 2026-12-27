@@ -273,6 +273,20 @@ impl Access<'_> {
             .map(|g| format!("{:?}", (&g.scope, &g.place, &g.root, &g.role, &g.party)))
             .collect();
         lines.sort_unstable();
+        // Phần tử được cấp quyền riêng mà chui vào trong phần tử khác thì quyền đó hết tác dụng, còn
+        // các dòng cấp vẫn y nguyên, nên phải băm cả chuyện nó còn ở ngoài cùng hay không.
+        for grant in &who.grants {
+            if grant.scope == "root" && grant.place == workspace {
+                let nested = self.db.query_row(
+                    "SELECT parent IS NOT NULL FROM item WHERE workspace = ?1 AND id = ?2",
+                    [workspace, &grant.root],
+                    |r| r.get::<_, bool>(0),
+                );
+                if nested == Ok(true) {
+                    lines.push(format!("{:?}", ("nested", &grant.root)));
+                }
+            }
+        }
         lines.push(format!(
             "{:?}",
             (&path.workspace, path.frozen, &path.policy, &who.limits)
