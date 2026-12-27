@@ -49,7 +49,14 @@ const place = (workspace: string, item: string): ScanPlace => ({
 });
 
 beforeEach(() => {
-  useScanPage.setState({ report: null, problem: null, job: null, failed: [], places: {} });
+  useScanPage.setState({
+    report: null,
+    problem: null,
+    job: null,
+    failed: [],
+    places: {},
+    isKeeping: false,
+  });
   useSession.setState({ workspace: null });
 });
 
@@ -134,7 +141,8 @@ test('giá trị đã commit nói phải thu hồi, chọn nhiều dòng thì đ
   expect(screen.getByText('Đã cất, chưa thu hồi')).toBeInTheDocument();
   expect(screen.queryByText('xx_••••••11')).not.toBeInTheDocument();
   expect(screen.getByRole('radio', { name: 'Cần xử lý (2)' })).toBeChecked();
-  for (const box of screen.getAllByRole('checkbox', { name: /^Chọn / })) await userEvent.click(box);
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Chọn tất cả' }));
+  expect(screen.getByText('Đang chọn 2')).toBeInTheDocument();
   await userEvent.click(button('Đánh dấu…'));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Đã thu hồi khóa' }));
   expect(engine.paramsOf('scan.mark')).toEqual([
@@ -186,4 +194,25 @@ test('file đã đổi từ lần quét trước thì quét lại đúng workspa
   // Vừa hiện ở góc màn hình, vừa đọc cho trình đọc màn hình.
   expect(await screen.findAllByText(/Kho hai: Chỗ này đã đổi/)).not.toHaveLength(0);
   expect(engine.paramsOf('scan.run').map(({ roots }) => roots)).toEqual([['/w', '/k']]);
+});
+
+test('đang cất thì bấm thêm không cất lần nữa', async () => {
+  let finish = () => {};
+  const engine = open(
+    { now: { values: [value({ workspaces: ['w'] })], workspaces: workspaces(1) } },
+    {
+      'scan.places': () => [place('w', 'r')],
+      'scan.move': () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({ moved: [{ name: 'khoa', places: 1 }], items: [], left: [], undo: '1' });
+        }),
+    },
+  );
+  const keep = await screen.findByRole('button', { name: 'Cất vào biến bí mật' });
+  await userEvent.dblClick(keep);
+  expect(keep).toBeDisabled();
+  act(() => finish());
+  expect(await screen.findAllByText('Đã cất vào khoa, thay 1 chỗ')).not.toHaveLength(0);
+  expect(engine.paramsOf('scan.move')).toHaveLength(1);
 });

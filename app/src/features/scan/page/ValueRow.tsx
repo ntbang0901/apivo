@@ -50,6 +50,7 @@ interface Props {
 
 export function ValueRow({ value, workspaces, picked, onPick }: Props) {
   const places = useScanPage((page) => page.places[value.key]);
+  const isKeeping = useScanPage((page) => page.isKeeping);
   const isOpen = places !== undefined;
   const kind = kindOfSecret(value);
   const toggle = () => (isOpen ? closePlaces(value.key) : void readPlaces(value.key));
@@ -97,7 +98,7 @@ export function ValueRow({ value, workspaces, picked, onPick }: Props) {
         </span>
         <span className={styles.act}>
           {value.status === 'new' && value.places > 0 && (
-            <Button size="sm" onClick={() => void keepValues([value])}>
+            <Button size="sm" disabled={isKeeping} onClick={() => void keepValues([value])}>
               {t('Cất vào biến bí mật')}
             </Button>
           )}

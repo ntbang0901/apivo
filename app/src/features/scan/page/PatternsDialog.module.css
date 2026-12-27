@@ -117,3 +117,10 @@
   margin: 0;
   color: var(--error);
 }
+
+.marked mark {
+  border-radius: 2px;
+  background: var(--warn-soft);
+  box-shadow: inset 0 -1px 0 var(--warn);
+  color: inherit;
+}

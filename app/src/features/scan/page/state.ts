@@ -17,6 +17,8 @@ interface Page {
   failed: string[];
   /** Chỗ của những giá trị đang mở ra xem. */
   places: Record<string, ScanPlace[]>;
+  /** Đang cất, có thể lâu khi chọn hàng trăm giá trị. */
+  isKeeping: boolean;
 }
 
 export const useScanPage = create<Page>(() => ({
@@ -27,6 +29,7 @@ export const useScanPage = create<Page>(() => ({
   progress: null,
   failed: [],
   places: {},
+  isKeeping: false,
 }));
 
 export async function readPlaces(key: string): Promise<void> {

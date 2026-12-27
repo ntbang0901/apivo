@@ -10,7 +10,7 @@ import { openDialog } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
 import { showSpot } from '../actions';
 import { ReasonDialog, VaultDialog, type VaultTarget } from '../dialogs';
-import { readReport } from './state';
+import { readReport, useScanPage } from './state';
 
 const currentWorkspace = () => useSession.getState().workspace?.id;
 
@@ -42,6 +42,8 @@ async function moveAll(places: ScanPlace[], target: MoveTarget) {
 }
 
 async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
+  if (useScanPage.getState().isKeeping) return;
+  useScanPage.setState({ isKeeping: true });
   await attempt(t('Chưa cất được'), async () => {
     const places = await placesOf(values);
     // File đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.
@@ -61,6 +63,7 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
     }
   });
   await readReport();
+  useScanPage.setState({ isKeeping: false });
 }
 
 export const keepValues = (values: ScanValue[]): Promise<void> =>

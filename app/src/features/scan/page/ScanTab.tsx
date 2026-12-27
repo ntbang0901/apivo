@@ -14,7 +14,7 @@ import { Banner, EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { Spinner } from '@/ui/Spinner';
 import { SearchField } from '@/ui/TextField';
-import { Segmented } from '@/ui/Toggle';
+import { Checkbox, Segmented } from '@/ui/Toggle';
 import { useScan } from '../state';
 import { keepValues } from './handle';
 import { managePatterns } from './PatternsDialog';
@@ -150,6 +150,7 @@ function LastScan({ report }: { report: ScanReport }) {
 
 function Page({ report }: { report: ScanReport }) {
   const failed = useScanPage((page) => page.failed);
+  const isKeeping = useScanPage((page) => page.isKeeping);
   const [filter, setFilter] = useState<Filter>('open');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -192,6 +193,14 @@ function Page({ report }: { report: ScanReport }) {
       )}
       {report.values.length > 0 && (
         <div className={styles.toolbar}>
+          <Checkbox
+            label={t('Chọn tất cả')}
+            hideLabel
+            checked={shown.length > 0 && chosen.length === shown.length}
+            indeterminate={chosen.length > 0 && chosen.length < shown.length}
+            disabled={!shown.length}
+            onChange={(on) => setPicked(new Set(on ? shown.map(({ key }) => key) : []))}
+          />
           <Segmented
             label={t('Lọc kết quả')}
             value={filter}
@@ -216,6 +225,7 @@ function Page({ report }: { report: ScanReport }) {
               </span>
               <Button
                 size="sm"
+                busy={isKeeping}
                 onClick={() => void keepValues(chosen.filter(({ places }) => places > 0))}
               >
                 {t('Cất vào biến bí mật')}
