@@ -38,6 +38,9 @@ test('mở lâu thì thấy màn khởi động đúng nền tối, nói đang m
   const stuck = await stuckWorkspace(bridge);
   await page.goto(bridge.url);
   await expect(boot(page)).toBeVisible();
+  // Mở lâu thì tên đã biến thành dấu, và trình đọc màn hình chỉ nghe tên đúng một lần.
+  await expect(boot(page).locator('[data-part="landed"]')).toHaveAttribute('display', 'inline');
+  await expect(page.getByRole('img', { name: 'apivo' })).toHaveCount(1);
   await expect(page.getByRole('status').filter({ hasText: 'Đang mở o-mang…' })).toBeVisible();
   // Cài đặt đọc được sau khi trang chạy, nên lần tải sau nền tối có ngay từ lần vẽ đầu.
   await page.reload();

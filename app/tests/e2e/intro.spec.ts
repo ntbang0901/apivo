@@ -1,6 +1,9 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './app';
+import { startBridge } from './bridge';
 
 const intro = (page: Page, name: RegExp | string) => page.getByRole('dialog', { name });
 const hello = (page: Page) => intro(page, /^Chào mừng đến với/);
@@ -21,6 +24,8 @@ test.describe('máy mới', () => {
     await expect(hello(page)).toBeVisible();
     await page.getByRole('radio', { name: 'English' }).click();
     await expect(intro(page, /^Welcome to/)).toBeVisible();
+    // Đổi ngôn ngữ vẽ lại cả trang, con trỏ vẫn phải ở lại chỗ vừa chọn.
+    await expect(page.getByRole('radio', { name: 'English' })).toBeFocused();
     await page.getByRole('radio', { name: 'Dark' }).click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
@@ -48,6 +53,34 @@ test.describe('máy mới', () => {
     await page.reload();
     await expect(page.getByRole('contentinfo')).toBeVisible();
     await expect(opened(page)).toHaveCount(0);
+  });
+
+  test('tắt hẳn app rồi mở lại vẫn gửi lại được request đầu tiên', async ({ page }) => {
+    const folder = await mkdtemp(join(tmpdir(), 's1post-e2e-'));
+    const answered = page.getByText('200 OK').filter({ visible: true });
+    let app = await startBridge(folder, { firstRun: true });
+    try {
+      await page.goto(app.url);
+      await page.getByRole('button', { name: 'Tiếp' }).click();
+      await page.getByRole('button', { name: /^Bắt đầu mới/ }).click();
+      await intro(page, 'Gửi request đầu tiên').getByRole('textbox').press('Enter');
+      await expect(answered).toBeVisible();
+      // Đợi bản nháp và cổng đã nhớ được ghi xuống rồi mới tắt.
+      await expect
+        .poll(async () => (await app.call('state.all')).app.introSample)
+        .toBeGreaterThan(0);
+      await page.waitForTimeout(800);
+      await page.goto('about:blank');
+      await app.stop();
+
+      app = await startBridge(folder);
+      await page.goto(app.url);
+      await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+      await expect(answered).toBeVisible();
+    } finally {
+      await app.stop();
+      await rm(folder, { recursive: true, force: true });
+    }
   });
 
   test('tắt giữa chừng thì vào lại đúng bước, Esc là bỏ qua và không hỏi lại', async ({
