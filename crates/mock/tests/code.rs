@@ -532,6 +532,25 @@ async fn a_status_or_header_http_cannot_send_is_an_error_not_a_quiet_200() {
     live.stop().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_returned_value_that_is_not_an_answer_is_explained_in_the_log() {
+    let code = "module.exports = (req, res) => {
+      if (req.url === '/hen') return setTimeout(() => res.end('đủ'), 1);
+      setTimeout(() => res.end('muộn'), 50);
+      return { ten: 'Trà' };
+    };";
+    let (live, heard) = start(coded(vec![], code).plan(), PortChoice::Any).await;
+    let warned = || {
+        let rows = heard.0.lock().unwrap();
+        rows.iter().filter(|row| row.method == "warn").count()
+    };
+    assert_eq!(get(&live, "GET /hen").await, "đủ");
+    assert_eq!(warned(), 0);
+    assert_eq!(get(&live, "GET /").await, "muộn");
+    assert_eq!(warned(), 1);
+    live.stop().await;
+}
+
 /// Bộ nhớ đang dùng của tiến trình test, tính bằng MB.
 fn resident() -> u64 {
     let pid = std::process::id().to_string();

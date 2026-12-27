@@ -225,11 +225,17 @@ function createMock({ native, input, modules, current }) {
     return { target, req, res };
   }
 
-  // Trả về `{ status, headers, body }` thay cho gọi `res`. Giá trị khác thì bỏ qua, vì `(req, res) => setTimeout(…)`
-  // cũng trả về một thứ gì đó.
+  // Trả về `{ status, headers, body }` thay cho gọi `res`. Giá trị khác thì vẫn đợi `res.end()`, vì
+  // `(req, res) => setTimeout(…)` cũng trả về một thứ gì đó.
   function answer(res, out) {
-    const isAnswer = out && Object.getPrototypeOf(out) === Object.prototype && ['status', 'headers', 'body'].some((key) => key in out);
-    if (!isAnswer || res.writableEnded || res.headersSent) return;
+    if (res.writableEnded || res.headersSent) return;
+    const isPlain = out && Object.getPrototypeOf(out) === Object.prototype;
+    if (!isPlain || !['status', 'headers', 'body'].some((key) => key in out)) {
+      if (isPlain || typeof out === 'string' || Array.isArray(out)) {
+        console.warn('hàm trả về một giá trị không phải câu trả lời nên mock vẫn đợi res.end(); muốn trả nó thì viết return { body: … }');
+      }
+      return;
+    }
     const { status = 200, headers = {}, body } = out;
     res.writeHead(status, headers);
     const isData = typeof body === 'string' || ArrayBuffer.isView(body) || body instanceof ArrayBuffer;
