@@ -64,7 +64,7 @@
 }
 
 .close:hover {
-  background: var(--surface-3);
+  background: var(--hover);
   color: var(--text);
 }
 

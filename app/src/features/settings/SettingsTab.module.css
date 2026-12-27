@@ -42,11 +42,11 @@
 }
 
 .link:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .link[aria-current] {
-  background: var(--accent-soft);
+  background: var(--selected);
   font-weight: 600;
 }
 

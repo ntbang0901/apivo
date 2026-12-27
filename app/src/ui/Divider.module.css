@@ -24,8 +24,23 @@
 .divider[data-separator='active'],
 .divider:focus-visible {
   outline: none;
-  background: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--highlight);
+}
+
+.divider[aria-orientation='vertical']:is(
+  [data-separator='hover'],
+  [data-separator='active'],
+  :focus-visible
+) {
+  box-shadow: 1px 0 0 var(--highlight);
+}
+
+.divider[aria-orientation='horizontal']:is(
+  [data-separator='hover'],
+  [data-separator='active'],
+  :focus-visible
+) {
+  box-shadow: 0 1px 0 var(--highlight);
 }
 
 .hidden {

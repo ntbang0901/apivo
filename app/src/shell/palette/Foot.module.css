@@ -27,11 +27,11 @@
 }
 
 .prefixes button:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .prefixes button[aria-pressed='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
   color: var(--accent);
 }
 

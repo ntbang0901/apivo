@@ -44,7 +44,7 @@
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .row label {

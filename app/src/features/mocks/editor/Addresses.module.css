@@ -24,7 +24,7 @@
 }
 
 .path:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .path:hover .name {

@@ -45,7 +45,7 @@
 }
 
 .current {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .row[aria-disabled='true'] .title {

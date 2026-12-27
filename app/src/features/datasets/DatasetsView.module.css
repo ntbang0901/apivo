@@ -16,7 +16,7 @@
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .row[data-active='true'] {
@@ -94,11 +94,11 @@
 }
 
 .parts button:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .parts button[aria-current='true'] {
-  background: var(--surface-3);
+  background: var(--selected);
 }
 
 .none {

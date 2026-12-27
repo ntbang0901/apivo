@@ -70,9 +70,10 @@ p {
   outline: none;
 }
 
+/* Vòng cách phần tử 1 px, nên nổi cả khi nằm quanh nút cùng màu với nó. */
 :focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: -1px;
+  outline-offset: 1px;
 }
 
 @media (prefers-contrast: more) {
@@ -116,11 +117,12 @@ a:hover {
   ::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
     border-radius: 6px;
-    background: var(--border-strong) content-box;
+    background: var(--selected) content-box;
   }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--text-3) content-box;
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background: var(--button-hover) content-box;
   }
 
   ::-webkit-scrollbar-corner {

@@ -6,18 +6,26 @@
   min-width: 0;
   height: var(--control);
   padding: 0 8px 0 10px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-input);
   border-radius: var(--radius);
   background: var(--surface);
   text-align: left;
+  transition:
+    border-color var(--quick),
+    background var(--quick);
 }
 
 .trigger:hover:not([data-disabled]) {
-  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.trigger[data-popup-open] {
+  border-color: var(--highlight);
 }
 
 .trigger[data-disabled] {
-  opacity: 0.5;
+  background: color-mix(in srgb, var(--hover) 67%, var(--surface));
+  color: var(--off);
 }
 
 .sm {
@@ -26,9 +34,16 @@
   font-size: var(--text-sm);
 }
 
-.plain {
+.plain,
+.plain:hover:not([data-disabled]),
+.plain[data-popup-open] {
   border-color: transparent;
   background: transparent;
+}
+
+.plain:hover:not([data-disabled]),
+.plain[data-popup-open] {
+  background: var(--hover);
 }
 
 .value {
@@ -71,9 +86,21 @@
   border-radius: var(--radius-sm);
 }
 
+.item[data-selected] {
+  background: var(--selected);
+}
+
 .item[data-highlighted] {
   outline: none;
-  background: var(--accent-soft);
+  background: var(--hover);
+}
+
+.item[data-selected][data-highlighted] {
+  background: var(--selected-hover);
+}
+
+.item[data-disabled] {
+  opacity: 0.4;
 }
 
 .lead {

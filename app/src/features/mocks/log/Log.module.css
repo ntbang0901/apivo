@@ -66,11 +66,11 @@
 }
 
 .row:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .row[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .row:is(:hover, [aria-selected='true']) :is(.time, .used),

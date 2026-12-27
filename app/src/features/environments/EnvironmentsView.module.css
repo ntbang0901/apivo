@@ -22,11 +22,11 @@
 }
 
 .row:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .current {
-  background: var(--surface-3);
+  background: var(--selected);
   font-weight: 600;
 }
 

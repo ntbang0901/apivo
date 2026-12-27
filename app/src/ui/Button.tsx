@@ -16,6 +16,11 @@ interface ButtonProps extends ComponentProps<'button'> {
   busy?: boolean;
   /** Phím tắt dạng `Mod+S`, hiện khi rê chuột. */
   shortcut?: string | undefined;
+  /**
+   * Chưa bấm được, và lý do không hiển nhiên. Nút mờ đi nhưng vẫn nhận phím, rê hay Tab tới thì thấy
+   * lý do.
+   */
+  unavailable?: string | undefined;
 }
 
 export function Button({
@@ -24,9 +29,11 @@ export function Button({
   icon: Icon,
   busy = false,
   shortcut,
+  unavailable,
   disabled,
   className,
   children,
+  onClick,
   ...rest
 }: ButtonProps) {
   const pixels = size === 'sm' ? 13 : 15;
@@ -36,16 +43,18 @@ export function Button({
       type="button"
       className={clsx(styles.button, styles[variant], size === 'sm' && styles.sm, className)}
       disabled={disabled || busy}
+      aria-disabled={unavailable ? true : undefined}
       data-primary={variant === 'primary' || undefined}
       {...rest}
+      onClick={unavailable ? (event) => event.preventDefault() : onClick}
     >
       {spins ? <Spinner size={pixels} instant /> : Icon && <Icon size={pixels} aria-hidden />}
       {children}
     </button>
   );
-  if (!shortcut) return button;
+  if (!shortcut && !unavailable) return button;
   return (
-    <Tooltip content={children} shortcut={shortcut}>
+    <Tooltip content={unavailable ?? children} shortcut={unavailable ? undefined : shortcut}>
       {button}
     </Tooltip>
   );

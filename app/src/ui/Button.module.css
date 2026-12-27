@@ -5,25 +5,29 @@
   gap: 6px;
   height: var(--control);
   padding: 0 12px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--button);
   color: var(--text);
   font-weight: 500;
   white-space: nowrap;
-  transition: background var(--quick);
+  transition:
+    background var(--quick),
+    color var(--quick);
 }
 
-.button:hover:not(:disabled) {
-  background: var(--surface-2);
+/* `aria-disabled` là nút mờ mà phím Tab vẫn tới được, để còn đọc được lý do. */
+.button:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--button-hover);
 }
 
-.button:active:not(:disabled) {
-  background: var(--surface-3);
+.button:is(:active, [data-popup-open]):not(:disabled, [aria-disabled='true']) {
+  background: color-mix(in srgb, var(--button) 60%, var(--surface));
 }
 
-.button:disabled {
-  opacity: 0.5;
+.button:is(:disabled, [aria-disabled='true']) {
+  background: var(--hover);
+  color: var(--off);
 }
 
 .sm {
@@ -33,57 +37,84 @@
 }
 
 .primary {
-  border-color: transparent;
   background: var(--accent-fill);
   color: var(--on-accent-fill);
 }
 
-.primary:hover:not(:disabled) {
+.primary:hover:not(:disabled, [aria-disabled='true']),
+.primary[data-popup-open] {
   background: var(--accent-fill-hover);
 }
 
-.primary:active:not(:disabled) {
+.primary:active:not(:disabled, [aria-disabled='true']) {
   background: var(--accent-fill-active);
 }
 
-.ghost {
-  border-color: transparent;
-  background: transparent;
+.primary:is(:disabled, [aria-disabled='true']) {
+  background: var(--accent-fill);
+  color: var(--on-accent-fill);
+  opacity: 0.5;
 }
 
 .danger {
-  border-color: transparent;
   background: var(--danger-fill);
   color: var(--on-danger-fill);
 }
 
-.danger:hover:not(:disabled),
-.danger:active:not(:disabled) {
+/* Trộn với đen chứ không với màu chữ: ở theme tối, trộn với chữ trắng làm chữ trên nút khó đọc. */
+.danger:hover:not(:disabled, [aria-disabled='true']),
+.danger[data-popup-open] {
+  background: color-mix(in srgb, var(--danger-fill) 88%, black);
+}
+
+.danger:active:not(:disabled, [aria-disabled='true']) {
+  background: color-mix(in srgb, var(--danger-fill) 76%, black);
+}
+
+.danger:is(:disabled, [aria-disabled='true']) {
   background: var(--danger-fill);
-  filter: brightness(0.94);
+  color: var(--on-danger-fill);
+  opacity: 0.5;
 }
 
 .icon {
   flex: none;
   width: var(--control);
   padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: var(--text-2);
 }
 
 .icon.sm {
   width: var(--control-sm);
 }
 
-.icon:hover:not(:disabled) {
+.ghost,
+.icon {
+  background: transparent;
+  color: var(--text-2);
+}
+
+:is(.ghost, .icon):hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--hover);
   color: var(--text);
 }
 
-.active,
-.active:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--accent);
+:is(.ghost, .icon):is(:active, [data-popup-open]):not(:disabled, [aria-disabled='true']) {
+  background: var(--selected);
+  color: var(--text);
+}
+
+:is(.ghost, .icon):is(:disabled, [aria-disabled='true']) {
+  background: transparent;
+  color: var(--off);
+}
+
+.active.active {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.active.active:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--selected-hover);
 }
 
 .button svg {

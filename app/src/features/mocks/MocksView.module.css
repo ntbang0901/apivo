@@ -16,9 +16,16 @@
   border-radius: var(--radius);
 }
 
-.row:hover,
+.row:hover {
+  background: var(--hover);
+}
+
 .current {
-  background: var(--surface-3);
+  background: var(--selected);
+}
+
+.current:hover {
+  background: var(--selected-hover);
 }
 
 /* Chữ phụ nhạt không đủ tương phản trên nền của dòng đang trỏ hay đang mở. */

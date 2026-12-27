@@ -13,7 +13,7 @@
 
 .trigger:hover,
 .trigger[data-popup-open] {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .arrow {
@@ -92,7 +92,7 @@
 }
 
 .pointed {
-  background: var(--accent-soft);
+  background: var(--hover);
 }
 
 .words {
@@ -181,7 +181,7 @@
 }
 
 .scratch:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .footer {

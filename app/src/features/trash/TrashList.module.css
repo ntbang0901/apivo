@@ -49,15 +49,16 @@
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .row[aria-selected='true'] {
-  background: var(--surface-3);
+  background: var(--selected);
 }
 
 .list:focus-visible .row[aria-selected='true'] {
-  background: var(--accent-soft);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 /* Hẹp quá thì nhường chỗ cho tên. Ngày xóa còn ở phần chi tiết. */

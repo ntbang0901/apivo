@@ -52,7 +52,7 @@
 
 .level:hover,
 .line:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .facts {

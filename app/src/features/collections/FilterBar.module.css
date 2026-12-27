@@ -46,7 +46,7 @@
 
 .chip[aria-pressed='true'] {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: var(--selected);
   color: var(--accent);
 }
 

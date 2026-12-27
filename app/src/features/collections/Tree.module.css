@@ -33,15 +33,16 @@
 }
 
 .row:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .row[aria-selected='true'] {
-  background: var(--surface-3);
+  background: var(--selected);
 }
 
 .tree:focus-visible .row[aria-selected='true'] {
-  background: var(--accent-soft);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .current {
