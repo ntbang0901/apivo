@@ -88,6 +88,7 @@ impl Attempt {
             // Không còn ai chờ, đừng để kho hiện "Đang đăng nhập" mãi.
             Err(error) => {
                 self.ctx.app.keystores().flows.end(&self.store.id, &stop);
+                self.ctx.app.vault_changed();
                 return Err(error);
             }
         };

@@ -251,8 +251,10 @@ async fn a_sign_in_that_cannot_begin_leaves_nothing_waiting() {
     );
     let bench = Bench::new().await;
     let store = browser_store(&bench, &server).await;
+    let mut events = bench.app.events();
     let error = bench.fails("keystore.signIn", json!({ "id": store })).await;
     assert!(error.message.contains("allowed_redirect_uris"), "{error}");
+    heard(&mut events, |event| matches!(event, AppEvent::VaultChanged)).await;
     let listed = bench.call("keystore.list", json!({})).await;
     assert_eq!(listed["stores"][0]["state"]["type"], "signedOut");
 }
