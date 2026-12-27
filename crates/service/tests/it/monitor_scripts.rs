@@ -65,4 +65,17 @@ async fn nothing_is_sent_until_the_script_may_read_the_vault() {
     bench.app.tick(first + 2 * MINUTE).await.unwrap();
     assert_eq!(outcomes(&bench, &id).await.last().unwrap(), "blocked");
     assert_eq!(server.requests().len(), 2);
+
+    // Cho monitor giữ một bản, đúng như câu chặn gợi ý, thì script đọc được lại.
+    let unlock = json!({ "words": "mật khẩu két đủ dài", "recovery": false });
+    bench.call("vault.unlock", unlock).await;
+    let allow = json!({ "id": id, "names": ["ma-kho"] });
+    bench.call("monitor.allowVault", allow).await;
+    bench.call("vault.lock", json!({})).await;
+    bench.app.tick(first + 3 * MINUTE).await.unwrap();
+    assert_eq!(outcomes(&bench, &id).await.last().unwrap(), "passed");
+    assert_eq!(
+        server.requests()[2].header("x-ma"),
+        Some("gia-tri-thu-4821")
+    );
 }
