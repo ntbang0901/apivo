@@ -16,6 +16,7 @@ async fn every_way_of_sending_has_a_stated_default() {
             "keepMethod": false,
             "keepAuthorization": false,
             "sendReferer": true,
+            "urlRules": "new",
             "encodeUrl": true,
             "useCookies": true,
             "alwaysSendBody": false,
@@ -70,6 +71,27 @@ async fn settings_travel_in_a_file_without_any_password() {
     assert_eq!(read["skipped"], json!([]));
     let kept = bench.call("settings.get", json!({})).await;
     assert_eq!(kept["zoom"], 100, "đọc file chưa phải là áp dụng");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn changing_one_thing_leaves_what_another_window_changed() {
+    let bench = Bench::new().await;
+    let zoom = json!({ "change": { "zoom": 130 } });
+    let theme = json!({ "change": { "theme": "dark" } });
+    let shortcuts = json!({ "change": { "shortcuts": { "tab.close": "" } } });
+    tokio::join!(
+        bench.call("settings.change", zoom),
+        bench.call("settings.change", theme),
+        bench.call("settings.change", shortcuts),
+    );
+    let saved = bench.call("settings.get", json!({})).await;
+    assert_eq!(saved["zoom"], 130);
+    assert_eq!(saved["theme"], "dark");
+    assert_eq!(saved["shortcuts"], json!({ "tab.close": "" }));
+    let wrong = json!({ "change": { "theme": "tím", "zoom": 70 } });
+    bench.fails("settings.change", wrong).await;
+    let kept = bench.call("settings.get", json!({})).await;
+    assert_eq!(kept["zoom"], 130);
 }
 
 #[tokio::test(flavor = "multi_thread")]

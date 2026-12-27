@@ -15,7 +15,8 @@ interface App {
   name: string;
   /** Lấy dữ liệu ra khỏi app đó thế nào. */
   steps: () => ReactNode[];
-  folder?: boolean;
+  /** App đó lưu thẳng ra thư mục. `both` là file hay thư mục đều có. */
+  folder?: 'only' | 'both';
   /** Tên định dạng, khi tên app không chứa nó. */
   format?: string;
   /** App cất dữ liệu ở chỗ mà phần ruột biết. */
@@ -67,7 +68,7 @@ const APPS: App[] = [
       t('Bruno đã lưu mỗi collection thành một thư mục. Chọn thẳng thư mục đó, không cần xuất.'),
       t('Giá trị của biến bí mật không nằm trong thư mục, nên phải nhập lại sau.'),
     ],
-    folder: true,
+    folder: 'only',
     here: 'bruno',
   },
   {
@@ -78,7 +79,22 @@ const APPS: App[] = [
         'Chọn thư mục chứa các file .http hoặc .rest trong dự án, kể cả http-client.env.json. Không cần xuất.',
       ),
     ],
-    folder: true,
+    folder: 'only',
+  },
+  {
+    name: 'SoapUI',
+    steps: () => [
+      t('SoapUI và ReadyAPI lưu mỗi project thành một file .xml. Chọn thẳng file đó.'),
+      t('Project lưu dạng thư mục (composite) thì chọn cả thư mục.'),
+    ],
+    folder: 'both',
+  },
+  {
+    name: 'JMeter',
+    steps: () => [
+      t('Chọn file .jmx của test plan.'),
+      t('File dữ liệu mà CSV Data Set đọc thì để cạnh file .jmx để app mang theo.'),
+    ],
   },
 ];
 
@@ -106,16 +122,28 @@ export function MigratePage() {
               <li key={index}>{step}</li>
             ))}
           </ul>
-          <Button
-            size="sm"
-            icon={folder ? FolderOpen : File}
-            aria-label={
-              folder ? t('Chọn thư mục của {name}', { name }) : t('Chọn file của {name}', { name })
-            }
-            onClick={() => void (folder ? pickFolder() : pickFiles())}
-          >
-            {folder ? t('Chọn thư mục') : t('Chọn file')}
-          </Button>
+          <div className={styles.buttons}>
+            {folder !== 'only' && (
+              <Button
+                size="sm"
+                icon={File}
+                aria-label={t('Chọn file của {name}', { name })}
+                onClick={() => void pickFiles()}
+              >
+                {t('Chọn file')}
+              </Button>
+            )}
+            {folder && (
+              <Button
+                size="sm"
+                icon={FolderOpen}
+                aria-label={t('Chọn thư mục của {name}', { name })}
+                onClick={() => void pickFolder()}
+              >
+                {t('Chọn thư mục')}
+              </Button>
+            )}
+          </div>
           {here && <FindHere app={here} name={name} />}
         </section>
       ))}

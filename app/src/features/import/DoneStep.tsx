@@ -3,21 +3,23 @@ import type { DoneNote } from '@/engine/api';
 import { sentence, t } from '@/i18n';
 import { toast } from '@/ui/toast';
 import styles from './DoneStep.module.css';
+import { unlistedWords } from './FileNotes';
 import { openReview } from './open';
 import { reveal } from './state';
 
 interface Props {
   notes: DoneNote[];
+  unlisted: number;
   onLeave: () => void;
 }
 
 /** Những chỗ không chuyển được trọn vẹn. Bấm một dòng để tới đúng phần tử đó. */
-export function DoneStep({ notes, onLeave }: Props) {
+export function DoneStep({ notes, unlisted, onLeave }: Props) {
   const files = [...new Set(notes.map(({ file }) => file))];
   const go = (id: string) => {
     onLeave();
     reveal(id);
-    toast(t('Còn {count} chỗ cần xem lại', { count: notes.length }), {
+    toast(t('Còn {count} chỗ cần xem lại', { count: notes.length + unlisted }), {
       action: { label: t('Mở lại danh sách'), run: openReview },
     });
   };
@@ -36,6 +38,7 @@ export function DoneStep({ notes, onLeave }: Props) {
             ))}
         </section>
       ))}
+      {unlisted > 0 && <p className={styles.about}>{unlistedWords(unlisted)}</p>}
     </>
   );
 }

@@ -59,6 +59,17 @@ pub enum ConsoleBody {
     Warning {
         text: String,
     },
+    /// Câu script hỏi một dataset.
+    Query {
+        dataset: String,
+        source: Option<String>,
+        sql: String,
+        /// `null` khi câu hỏng.
+        rows: Option<u32>,
+        /// Mili giây.
+        elapsed: u32,
+        error: Option<String>,
+    },
     ScriptError {
         problem: ScriptProblem,
     },

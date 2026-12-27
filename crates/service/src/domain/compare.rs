@@ -72,15 +72,17 @@ struct Compared {
     hidden: bool,
 }
 
+/// Dạng YAML của phần tử để đem so, và có giá trị nào đang bị che không.
+pub(crate) fn shown(doc: &Doc, reveal: bool) -> Result<(String, bool), ApiError> {
+    let open = as_yaml(doc)?;
+    let covered = as_yaml(&cover(doc)?)?;
+    let hidden = open != covered;
+    Ok((if reveal { open } else { covered }, hidden))
+}
+
 async fn compare(_: Ctx, params: Compare) -> Result<Compared, ApiError> {
-    let shown = |doc: &Doc| -> Result<(String, bool), ApiError> {
-        let open = as_yaml(doc)?;
-        let covered = as_yaml(&cover(doc)?)?;
-        let hidden = open != covered;
-        Ok((if params.reveal { open } else { covered }, hidden))
-    };
-    let (mine, first) = shown(&params.mine)?;
-    let (theirs, second) = shown(&params.theirs)?;
+    let (mine, first) = shown(&params.mine, params.reveal)?;
+    let (theirs, second) = shown(&params.theirs, params.reveal)?;
     Ok(Compared {
         mine,
         theirs,
@@ -88,7 +90,8 @@ async fn compare(_: Ctx, params: Compare) -> Result<Compared, ApiError> {
     })
 }
 
-fn cover(doc: &Doc) -> Result<Doc, serde_json::Error> {
+/// Bản đã che những giá trị trông như bí mật gõ thẳng vào.
+pub(crate) fn cover(doc: &Doc) -> Result<Doc, serde_json::Error> {
     let mut value = serde_json::to_value(doc)?;
     walk(&mut value, "", &Redactor::new());
     serde_json::from_value(value)
@@ -122,7 +125,7 @@ fn hide_row(row: &mut Map<String, Value>, place: &str, redactor: &Redactor) {
     };
     if let Some(value) = row.get_mut("value") {
         hide(value, |text| match place {
-            "headers" => redactor.field(&name, text),
+            "headers" | "metadata" => redactor.field(&name, text),
             _ => redactor.named(&name, text),
         });
     }

@@ -1,5 +1,6 @@
 import type { Kind, RunConfig, TreeNode } from '@/engine/api';
 import { isItem, pathTo } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 
 type Nodes = Record<string, TreeNode>;
 
@@ -103,8 +104,8 @@ export function linesOf(plan: Candidate[], nodes: Nodes): Line[] {
     if (inner !== place) {
       place = inner;
       ids = [];
-      const names = folders.map(({ name }) => name);
-      if (hasRoots) names.unshift(nodes[root]?.name ?? '');
+      const names = folders.map(({ name }) => namedOr(name));
+      if (hasRoots) names.unshift(namedOr(nodes[root]?.name));
       if (inner) lines.push({ type: 'group', key: `${inner} ${at}`, id: inner, names, ids });
     }
     ids.push(node.id);

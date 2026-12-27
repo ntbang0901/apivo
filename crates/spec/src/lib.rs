@@ -15,6 +15,9 @@ mod refs;
 mod schema;
 #[cfg(test)]
 mod testing;
+mod wadl;
+mod wsdl;
+mod xsd;
 
 use s1post_exchange::Format;
 
@@ -22,5 +25,5 @@ use format::{OpenApi, Raml, Swagger};
 
 /// Các định dạng đọc được, cái cụ thể đứng trước cái chung chung.
 pub fn formats() -> &'static [&'static dyn Format] {
-    &[&OpenApi, &Swagger, &Raml]
+    &[&OpenApi, &Swagger, &Raml, &wsdl::Wsdl, &wadl::Wadl]
 }

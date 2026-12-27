@@ -10,6 +10,7 @@ import { useMemory } from '@/state/memory';
 import { sendRequest, useSends } from '@/state/send';
 import type { TabData } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { attempt } from '../../parts/items';
 import { useLoaded, useRefreshed } from '../../parts/useLoaded';
@@ -191,5 +192,5 @@ export function CompareLabel({ tab }: { tab: TabData }) {
 
 export function compareName({ id }: TabData): string {
   const open = useDocs.getState().docs[id];
-  return open ? t('So: {name}', { name: shownName(open) }) : t('So hai response');
+  return open ? t('So: {name}', { name: namedOr(shownName(open)) }) : t('So hai response');
 }

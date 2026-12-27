@@ -2,6 +2,12 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { EngineError } from './client';
 import { httpTransport, lines } from './http';
 
+test('the address of a visualizer page does not carry the token', () => {
+  const transport = httpTransport('mã');
+  expect(transport.blobUrl('response/a')).toBe('/blob/response/a?token=mã');
+  expect(transport.blobUrl('visualizer/a')).toBe('/blob/visualizer/a');
+});
+
 afterEach(() => vi.unstubAllGlobals());
 
 function reply(body: unknown, status = 200) {

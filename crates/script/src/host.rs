@@ -26,6 +26,11 @@ pub trait Host: Send + Sync {
     /// `console.clear()`. Bên gọi không xóa được thì bỏ qua.
     fn console_clear(&self) {}
 
+    /// Giá trị cho `{{tên}}` mà không biến nào có, cho `pm.variables.replaceIn`.
+    fn named(&self, _name: &str) -> Option<String> {
+        None
+    }
+
     /// Gọi ngay khi script đặt một biến, trước mọi thứ script in ra sau đó.
     fn variable_set(&self, _variable: Variable) {}
 
@@ -42,6 +47,45 @@ pub trait Host: Send + Sync {
 
     /// Trả về giá trị secret với `Get`, `None` với hai lệnh còn lại hoặc khi không có secret.
     async fn vault(&self, call: VaultCall) -> Result<Option<String>, HostError>;
+
+    /// `pm.datasets`. Trả về JSON mà script nhận nguyên như vậy.
+    async fn dataset(&self, _call: DatasetCall) -> Result<Value, HostError> {
+        Err(HostError {
+            message: "ở đây không có dataset nào cho pm.datasets dùng".into(),
+            ..HostError::default()
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum DatasetCall {
+    Open(Box<DatasetQuery>),
+    /// Phần dòng kế tiếp của kết quả đã mở.
+    Next {
+        cursor: u32,
+    },
+    Close {
+        cursor: u32,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct DatasetQuery {
+    /// ID hoặc tên dataset.
+    pub dataset: String,
+    pub what: DatasetAsked,
+    /// Giá trị cho các `?`.
+    pub params: Vec<Value>,
+    /// Biến tại lúc gọi, cho `{{tên}}` trong view đã lưu.
+    pub scopes: Scopes,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DatasetAsked {
+    /// ID hoặc tên view hay nguồn.
+    View(String),
+    /// SQL script tự viết, không được thay biến. `source` là hỏi thẳng CSDL của nguồn đó.
+    Sql { sql: String, source: Option<String> },
 }
 
 #[derive(Clone, Debug, PartialEq)]

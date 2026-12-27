@@ -12,10 +12,10 @@ import { EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { SearchField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
+import { OpenedValue } from '../../../parts/table/OpenedValue';
+import { usePages } from '../../../parts/table/pages';
 import { LoadFailed } from '../LoadFailed';
 import styles from './EventsView.module.css';
-import { OpenedValue } from './OpenedValue';
-import { usePages } from './pages';
 
 const PAGE = 100;
 const ROW = 28;

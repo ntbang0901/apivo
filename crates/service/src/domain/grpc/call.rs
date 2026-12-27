@@ -142,7 +142,7 @@ pub(super) async fn call(ctx: Ctx, params: Params) -> Result<SendReport, ApiErro
         Err(error) => return Err(error),
     };
     let recorder = Arc::new(Recorder::new(ctx.clone(), Some(params.send.clone()), &plan));
-    space.logs.forget(&params.log);
+    space.logs.remove(&params.log);
     let log = space.logs.open(&ctx, &params.log)?;
     let watch = Watch {
         log,

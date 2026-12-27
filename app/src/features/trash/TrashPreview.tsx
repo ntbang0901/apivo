@@ -5,6 +5,7 @@ import { ContentPreview, type PreviewNode } from '@/features/parts/ContentPrevie
 import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
+import { ItemName } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { purge, restore, restoreElsewhere } from './actions';
 import { canGoTogether, TrashIcon } from './TrashList';
@@ -20,7 +21,13 @@ export function TrashPreview({ items }: { items: TrashItem[] }) {
     <section aria-label={t('Xem trước')} className={styles.preview}>
       <header className={styles.head}>
         {isOne && <TrashIcon item={first} />}
-        <h2>{isOne ? first.name : t('Đang chọn {count} mục', { count: items.length })}</h2>
+        <h2>
+          {isOne ? (
+            <ItemName name={first.name} />
+          ) : (
+            t('Đang chọn {count} mục', { count: items.length })
+          )}
+        </h2>
       </header>
       <div className={styles.actions}>
         <Button variant="primary" icon={RotateCcw} onClick={() => void restore(items)}>

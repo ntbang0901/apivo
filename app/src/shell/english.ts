@@ -22,6 +22,16 @@ export const english: Dictionary = {
   'Hiện cả giá trị bí mật': 'Show secret values too',
   'Biến trong đường dẫn': 'Path variables',
   'Các body đã đặt tên': 'Saved bodies',
+  'Request gốc': 'Linked request',
+  'Tin đang soạn': 'Current message',
+  'Tin đã lưu': 'Saved messages',
+  'Môi trường đi kèm': 'Environments',
+  'Cách chạy§đã lưu': 'Saved runs',
+  'Đánh dấu môi trường thật': 'Real environment mark',
+  'Hỏi lại trước khi gửi': 'Ask before sending',
+  'Kế thừa§phần': 'Extends',
+  'Thứ tự§phần': 'Order',
+  'Kiểm tra§bảng': 'Checks',
   'Xem hai bản và chọn': 'Compare and choose',
   'File này vừa bị sửa ở ngoài app, đúng vào chỗ bạn đang sửa.':
     'This file was just changed outside the app, right where you are editing.',
@@ -107,4 +117,12 @@ export const english: Dictionary = {
     'The file was changed again. Take another look at both versions.',
   'Lui về tab đã xem trước đó': 'Go back to the previous tab',
   'Tới tab vừa lui khỏi': 'Go forward again',
+  'Tạo workspace từ đây…': 'Create a workspace from this…',
+  'Chuyển sang workspace có sẵn…': 'Move into an existing workspace…',
+  'Xuất ra file…': 'Export to a file…',
+  'Đang ở khu nháp, chỉ nằm trên máy này.':
+    'This is the scratch space. It only lives on this computer.',
+  'Khu nháp không dùng được phần này. Hãy tạo workspace từ khu nháp trước.':
+    "The scratch space can't do this. Create a workspace from it first.",
+  'Mang theo khu nháp: {what}': 'Bring the scratch space along: {what}',
 };

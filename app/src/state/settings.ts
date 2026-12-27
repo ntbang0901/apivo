@@ -5,7 +5,7 @@ import { call } from '@/engine/client';
 import { setLanguage } from '@/i18n';
 import { platform } from '@/platform';
 import { onEngine } from './events';
-import { isWaiting, writeLater } from './later';
+import { writeLater } from './later';
 
 const SAVE_DELAY = 250;
 const KEY = 'settings';
@@ -29,19 +29,40 @@ export function useDefaultSettings(): AppSettings | null {
   return defaults;
 }
 
+/** Những mục người dùng đã đổi mà phần ruột chưa nhận. */
+const unsent: Partial<AppSettings> = {};
+
+/** Mỗi lượt đang đọc gom những mục người dùng đổi mà bản đọc về có thể chưa có. */
+const reading = new Set<Partial<AppSettings>>();
+
 export async function loadSettings(): Promise<void> {
-  apply(await call('settings.get'));
+  const since: Partial<AppSettings> = { ...unsent };
+  reading.add(since);
+  try {
+    apply({ ...(await call('settings.get')), ...since });
+  } finally {
+    reading.delete(since);
+  }
 }
 
 export function changeSettings(change: Partial<AppSettings>): void {
+  Object.assign(unsent, change);
+  for (const since of reading) Object.assign(since, change);
   apply({ ...useSettings.getState(), ...change });
-  writeLater(KEY, SAVE_DELAY, () => call('settings.set', { settings: useSettings.getState() }));
+  writeLater(KEY, SAVE_DELAY, send);
 }
 
-/** Người dùng vừa đổi mà chưa kịp lưu thì bản của họ mới hơn bản phần ruột vừa báo. */
-function follow(): void {
-  if (!isWaiting(KEY)) void loadSettings();
+/** Chỉ gửi mục đã đổi, không gửi cả bộ: bộ đang giữ có thể cũ hơn thứ cửa sổ khác vừa ghi. */
+async function send(): Promise<void> {
+  const change = { ...unsent };
+  await call('settings.change', { change });
+  // Mục bị đổi tiếp trong lúc đang gửi thì còn phải gửi nữa.
+  for (const key of Object.keys(change) as (keyof AppSettings)[]) {
+    if (unsent[key] === change[key]) delete unsent[key];
+  }
 }
+
+const follow = (): void => void loadSettings();
 onEngine('settingsChanged', follow);
 onEngine('resync', follow);
 

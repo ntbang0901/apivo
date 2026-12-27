@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Kind, TreeNode, TreeView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { namedOr } from '@/ui/ItemName';
 import { onEngine } from './events';
 
 /** ID của file giữ biến toàn cục. File này luôn có và không đổi tên được. */
@@ -20,15 +21,19 @@ export const isGroup = (kind: Kind | undefined): boolean =>
 export const useTree = create<{
   collections: string[];
   environments: string[];
+  datasets: string[];
+  mocks: string[];
   nodes: Record<string, TreeNode>;
-}>(() => ({ collections: [], environments: [], nodes: {} }));
+}>(() => ({ collections: [], environments: [], datasets: [], mocks: [], nodes: {} }));
 
 /** Số lần cây được thay cả, để biết một câu trả lời đang chờ đã cũ. */
 let fills = 0;
 
-export function fillTree({ collections, environments, nodes }: TreeView): void {
+export function fillTree(tree: TreeView): void {
+  const { collections, environments, datasets = [], mocks, nodes } = tree;
   fills += 1;
-  useTree.setState({ collections, environments, nodes: nodes as Record<string, TreeNode> });
+  const found = nodes as Record<string, TreeNode>;
+  useTree.setState({ collections, environments, datasets, mocks, nodes: found });
 }
 
 let reading: Promise<void> | null = null;
@@ -75,7 +80,7 @@ export function nodeOf(id: string | null | undefined): TreeNode | undefined {
 }
 
 export const nameOf = ({ id, name }: Pick<TreeNode, 'id' | 'name'>): string =>
-  id === GLOBALS ? t('Biến toàn cục') : name;
+  id === GLOBALS ? t('Biến toàn cục') : namedOr(name);
 
 /** Từ collection xuống tới chính phần tử đó. */
 export function pathTo(id: string, nodes = useTree.getState().nodes): TreeNode[] {

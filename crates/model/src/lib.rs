@@ -26,7 +26,7 @@ pub use request::RequestDef;
 pub use rows::{RowFormat, parse_rows, uneven_lines};
 pub use scope::{ScopeFile, parse_scope, scope_to_value};
 pub use substitute::{Lookup, substitute, variable_names};
-pub use url::{UrlDef, UrlError};
+pub use url::{Encoding, UrlDef, UrlError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ModelError {

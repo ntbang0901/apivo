@@ -4,6 +4,13 @@ export const english: Dictionary = {
   'Tự hỏi server danh sách method': 'Ask servers for their method list',
   'Gõ xong địa chỉ request gRPC thì hỏi server bật reflection. Tắt thì chỉ hỏi khi bấm Tải lại.':
     'After you enter a gRPC address, the app asks servers that have reflection. When off, it asks only when you click Reload.',
+  'Số bản cũ được giữ cho mỗi phần tử': 'Old versions kept per item',
+  'Giữ bản cũ trong': 'Keep old versions for',
+  'Lịch sử thay đổi': 'Change history',
+  'Bản app tự giữ trên máy này. Để 0 là không giới hạn.':
+    'Copies the app keeps on this computer. 0 means no limit.',
+  'Cũ hơn thì tự xóa khi mở workspace. Để 0 là giữ mãi.':
+    'Older ones are removed when the workspace is opened. 0 keeps them forever.',
   'Đi qua proxy': 'Use a proxy',
   'Dùng proxy của hệ điều hành và các biến HTTP_PROXY, HTTPS_PROXY.':
     "Uses the operating system's proxy and the HTTP_PROXY and HTTPS_PROXY variables.",
@@ -28,6 +35,9 @@ export const english: Dictionary = {
   'Ngôn ngữ': 'Language',
   'Cỡ giao diện': 'Interface size',
   'Chỗ hiện response': 'Response position',
+  'Bảng biến': 'Variable table',
+  'Một cột giá trị': 'One value column',
+  'Initial và Current': 'Initial and Current',
   'Bên dưới': 'Below',
   'Bên phải': 'Right',
   'Tab và lưu': 'Tabs and saving',
@@ -62,8 +72,8 @@ export const english: Dictionary = {
     'Leave empty if the key is in the same file as the certificate.',
   'Mật khẩu của file, nếu có': 'File password, if any',
   'Ghi lại mỗi lần gửi': 'Record every send',
-  'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi.':
-    'Stays on this machine. Secret variables and passwords in the request are masked before they are written.',
+  'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi. Tắt đi thì kết quả chạy collection vẫn được giữ, theo mục “Số lần chạy collection được giữ” ở dưới.':
+    'Stays on this machine. Secret variables and passwords in the request are masked before they are written. Turning it off still keeps collection run results, as set in “Number of collection runs to keep” below.',
   'Giữ cả body của response': 'Keep response bodies too',
   'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái, header và kết quả kiểm tra.':
     'Bodies are stored as they are. If the server returns tokens or private data, those are in the history too. Turn this off to keep only the status, headers and test results.',
@@ -73,6 +83,9 @@ export const english: Dictionary = {
   'Số lần gửi được giữ': 'Number of sends to keep',
   'Cũ hơn thì tự xóa, trừ những lần đã ghim.': 'Older ones are deleted, except the pinned ones.',
   'Chạy collection': 'Collection runs',
+  'Số lần chạy mock được giữ': 'Mock runs kept',
+  'Tính riêng cho từng mock. Cũ hơn thì xóa cùng log của nó.':
+    'Counted per mock. Older runs are deleted with their logs.',
   'Số lần chạy collection được giữ': 'Number of collection runs to keep',
   'Cũ hơn thì tự xóa. Body của response theo hai mục về body ở trên.':
     'Older ones are deleted. Response bodies follow the two body settings above.',
@@ -134,6 +147,9 @@ export const english: Dictionary = {
   'Chứng chỉ': 'Certificates',
   'Phím tắt': 'Shortcuts',
   'Dữ liệu': 'Data',
+  'Bản đệm của dataset được chiếm nhiều nhất': 'Largest size of the dataset cache',
+  'File dữ liệu được nạp vào đây để hỏi nhanh. Đầy thì bản lâu không dùng bị bỏ.':
+    'Data files are loaded here so queries are fast. When it is full, the least used copies are dropped.',
   'Giới thiệu': 'About',
   'Tìm theo tên lệnh': 'Search by command name',
   'Không có lệnh nào khớp': 'No matching commands',

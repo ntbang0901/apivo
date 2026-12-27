@@ -2,28 +2,35 @@
 
 use std::{
     io::{self, IsTerminal, Write},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant, SystemTime},
 };
 
 use anyhow::{Context, Error, Result, bail};
 use s1post_core::{Scope, Scopes};
-use s1post_runner::{Listener, Ordered, Parallel, RunEnd, RunOptions, Selection, places};
+use s1post_dynamic::expression::Question;
+use s1post_runner::{
+    Beyond, Listener, Ordered, Outside, Parallel, Rows, RunEnd, RunOptions, SavedRequests,
+    Selection, ahead, places, split_key,
+};
 use time::UtcOffset;
 
 use crate::{
-    args::{Bail, ReporterKind, RunArgs},
-    clock,
+    answers,
+    args::{Bail, ReporterKind, RowsEnd, RunArgs},
+    clock, dataset,
     export::Exports,
     interrupt::{Interrupt, Interrupts},
     ledger::Ledger,
     masks::Masks,
+    mock::ForRun,
     network, output, problem,
     report::{
         RunRecord,
         files::{self, Files},
         terminal::{Terminal, Trim},
     },
+    saved::{Neighbours, Shared},
     setup::{Everyone, Setup},
     text::Style,
     workspace::{self, Course},
@@ -71,6 +78,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
                 selection: selection(&args),
                 together: vec![],
                 notes: vec![],
+                space: None,
             },
         };
         let places = places(&course.collection, &course.selection)
@@ -80,10 +88,44 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             course,
         });
     }
-    let rows = match &args.iteration_data {
-        Some(path) => setup.loader.rows(path).await?,
-        None => vec![],
+    let mocks = ForRun::start(&args, &setup.loader).await?;
+    let rows = match (&args.iteration_data_dataset, &args.iteration_data_view) {
+        (Some(dataset), Some(view)) => {
+            let asked = dataset::RowsAsked {
+                dataset,
+                view,
+                params: &args.iteration_data_param,
+                near: args.network.working_dir.as_deref(),
+                allow_outside_files: args.network.allow_outside_files,
+            };
+            dataset::run_rows(&asked, &setup)?
+        }
+        _ => match &args.iteration_data {
+            Some(path) => setup.loader.rows(path).await?.into(),
+            None => Rows::default(),
+        },
     };
+    let scripted = dataset::for_scripts(dataset::ForScripts {
+        files: &args.variables.dataset,
+        near: args.network.working_dir.as_deref(),
+        allow_outside_files: args.network.allow_outside_files,
+        named: setup.named.clone(),
+        shelf: &setup.shelf,
+    })?;
+    let beyond = match args.when_rows_end {
+        Some(RowsEnd::Loop) => Beyond::Loop,
+        Some(RowsEnd::Stop) => Beyond::Stop,
+        Some(RowsEnd::Last) | None => Beyond::Last,
+    };
+    let questions = questions(&jobs, &rows, &setup)?;
+    let preview = args.network.dry_run;
+    let given = &args.variables.answer;
+    let answers = answers::collect(&questions, given, preview, &setup.masks).await?;
+    let unused = answers::unused(&questions, given).into_iter();
+    let unused: Vec<_> = unused
+        .map(|name| format!("--answer {name}: không request nào hỏi câu này"))
+        .collect();
+    args.notes.extend(unused);
 
     let now = clock::for_file_name(SystemTime::now(), offset);
     let stem = format!(
@@ -100,7 +142,19 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     if let Some(screen) = &screen {
         args.notes.iter().for_each(|note| screen.warning(note));
     }
-    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone())];
+    let shared = Arc::new(Shared {
+        runner: setup.runner.clone(),
+        masks: setup.masks.clone(),
+        screen: screen.clone().filter(|_| shows_run(&args)),
+        vault: setup.vault.clone(),
+        answers: answers.clone(),
+        limits: network::limits(&args.network, None),
+        settings: network::settings(&args.network),
+        datasets: scripted.datasets.clone(),
+        names: scripted.names.clone(),
+        latest: Mutex::default(),
+    });
+    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone()), shared.clone()];
     if let Some(screen) = screen.clone().filter(|_| shows_run(&args)) {
         listeners.push(screen);
     }
@@ -111,6 +165,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     let deadline = total.map(|limit| Instant::now() + limit);
     let mut interrupts = Interrupts::listen().context("không nghe được tín hiệu dừng")?;
     let mut stopped_by = None;
+    let mut broken = None;
     let mut runs: Vec<RunRecord> = vec![];
     let mut waiting = jobs.into_iter();
     for job in waiting.by_ref() {
@@ -118,6 +173,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             collection,
             selection,
             together,
+            space,
             ..
         } = job.course;
         let ledger = Arc::new(Ledger::new(reports.needs_records()));
@@ -135,6 +191,10 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         setup.masks.learn_collection(&collection);
         setup.masks.learn(&before);
         warn(&setup.masks, screen.as_deref());
+        let variables = (before.environment.clone(), before.globals.clone());
+        let neighbours = space.map(|space| Neighbours::new(shared.clone(), space, variables));
+        let saved_requests = neighbours.clone();
+        let saved_requests = saved_requests.map(|all| Arc::new(all) as Arc<dyn SavedRequests>);
         // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
         let left = deadline.map(|deadline| {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -145,6 +205,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             globals: before.globals.clone(),
             selection,
             data: rows.clone(),
+            beyond,
             iterations: args.iteration_count,
             delay: args.delay_request,
             limits: network::limits(&args.network, left),
@@ -155,6 +216,11 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             retry: network::retry(&args.network, args.retry_on_error_status),
             preview: args.network.dry_run,
             vault: Some(setup.vault.clone()),
+            datasets: Some(scripted.datasets.clone()),
+            names: scripted.names.clone(),
+            answers: answers.clone(),
+            saved_requests,
+            detours: mocks.detours(&before)?,
             parallel: Parallel {
                 threads: args.threads.unwrap_or(1),
                 together,
@@ -162,7 +228,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             },
             ..RunOptions::default()
         };
-        let iterations = args.iteration_count.unwrap_or(rows.len().max(1) as u32);
+        let iterations = rows.laps(args.iteration_count, beyond);
         // Các vòng xen vào nhau thì màn hình và báo cáo đều không đọc được.
         let ordered = Arc::new(Ordered::new(Arc::new(Everyone(listeners)), 0..iterations));
         let started_at = SystemTime::now();
@@ -175,6 +241,8 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             }
         };
         ordered.finish();
+        // Không đọc được dòng dữ liệu thì runner đã dừng lần chạy, chỉ còn nói lý do.
+        broken = outcome.as_ref().and_then(|outcome| outcome.broken.clone());
         let results = ledger.take();
         let (end, scopes) = match outcome {
             // Hết giờ thì `outcome` không có những gì script của request đang dở vừa đặt.
@@ -185,8 +253,12 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             Some(outcome) => (Some(outcome.end), outcome.scopes),
             None => (None, results.scopes.clone().unwrap_or(before)),
         };
+        let start = (&setup.environment.clone(), &setup.globals.clone());
         setup.environment = scopes.environment.clone();
         setup.globals = scopes.globals.clone();
+        if let Some(neighbours) = neighbours {
+            neighbours.keep(start, (&mut setup.environment, &mut setup.globals));
+        }
         let run = RunRecord {
             collection,
             scopes,
@@ -243,12 +315,41 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         bail!("{}", errors.join("\nLỗi: "));
     }
 
+    if let Some(reason) = broken {
+        bail!(reason);
+    }
+
     let passed = runs.iter().all(RunRecord::passed);
     Ok(match stopped_by {
         Some(interrupt) => interrupt.code(),
         None if passed || args.suppress_exit_code => 0,
         None => FAILED,
     })
+}
+
+/// Mọi câu hỏi của các collection sẽ chạy và của những request sẽ bị gửi kèm, mỗi tên một lần.
+fn questions(jobs: &[Job], rows: &Rows, setup: &Setup) -> Result<Vec<Question>> {
+    let mut all: Vec<Question> = vec![];
+    for Job { course, .. } in jobs {
+        let options = RunOptions {
+            environment: setup.environment.clone(),
+            globals: setup.globals.clone(),
+            selection: course.selection.clone(),
+            data: rows.clone(),
+            ..RunOptions::default()
+        };
+        let outside = Outside {
+            files: &setup.files,
+            is_logged_in: &|_| false,
+            find: &|key| course.space.as_ref()?.request_at_home(key, split_key),
+        };
+        for question in ahead(&course.collection, &options, &outside)?.questions {
+            if all.iter().all(|known| known.name != question.name) {
+                all.push(question);
+            }
+        }
+    }
+    Ok(all)
 }
 
 /// Báo những chỗ không che được bí mật.

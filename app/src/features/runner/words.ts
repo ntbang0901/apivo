@@ -58,7 +58,7 @@ export function outcomeWords(outcome: RowOutcome): Words {
     case 'failed':
       return { label: t('Hỏng'), tone: 'error', icon: CircleX };
     case 'error':
-      return { label: t('Lỗi gửi'), tone: 'error', icon: Send };
+      return { label: t('Lỗi gửi§của một dòng'), tone: 'error', icon: Send };
     case 'skipped':
       return { label: t('Bỏ qua'), tone: 'plain', icon: CircleSlash };
   }

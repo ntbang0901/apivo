@@ -9,6 +9,7 @@ import { openVariable } from './open';
 import './questions';
 import { followRename, renameVariable, showUses } from './rename';
 import { pickResponse } from './response/ResponsePicker';
+import './sentAlong';
 
 provideTools({
   open: openVariable,

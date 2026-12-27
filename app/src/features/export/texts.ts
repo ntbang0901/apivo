@@ -82,6 +82,10 @@ export function noteText(note: OmissionNote): string {
       });
     case 'baseline':
       return t('Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường');
+    case 'oldUrlRules':
+      return t(
+        'file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo cách mới',
+      );
     case 'attachment':
       return t('file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất', {
         path: note.path,
@@ -101,6 +105,10 @@ export function noteText(note: OmissionNote): string {
       return t('script không chạy được trong file .http, chỉ được ghi thành chú thích');
     case 'sharedScripts':
       return t('script chung ở đây không đi theo vào file .http');
+    case 'requestChecks':
+      return t('bảng kiểm tra không chạy được trong file .http, chỉ được ghi thành chú thích');
+    case 'sharedChecks':
+      return t('bảng kiểm tra chung ở đây không đi theo vào file .http');
     case 'readerMayNotKnow':
       return t('trình đọc file .http có thể không hiểu {names}', { names: note.names });
     case 'examplesNotWritten':
@@ -160,11 +168,15 @@ export function plainLabel({ part, field }: PlainSecret): string {
       return t('script chạy trước');
     case 'scriptAfter':
       return t('script chạy sau');
+    case 'check':
+      return field ? t('dòng kiểm tra {field}', { field }) : t('dòng kiểm tra');
     case 'example':
       return t('ví dụ “{field}”', { field });
     case 'variable':
       return t('biến {field}', { field });
     case 'message':
       return field ? t('tin “{field}”', { field }) : t('tin đang soạn');
+    case 'text':
+      return t('tên, mô tả hoặc chữ khác');
   }
 }

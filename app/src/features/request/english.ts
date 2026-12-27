@@ -8,8 +8,15 @@ export const english: Dictionary = {
   'Loại khác': 'Other kinds',
   'Tạo {name} từ request này': 'New {name} from this request',
   'Đã đổi sang {name}': 'Changed to {name}',
+  'Đổi thành {name}': 'Change to {name}',
+  'Xin đổi giao thức': 'Asks to switch protocols',
+  'Để server chứng minh nó hiểu WebSocket': 'Lets the server prove it speaks WebSocket',
+  'Phiên bản WebSocket': 'WebSocket version',
+  'App tự đặt header này khi xin mở WebSocket, nên dòng này không được gửi':
+    'The app sets this header itself when opening a WebSocket, so this row is not sent',
   Params: 'Params',
   Cookies: 'Cookies',
+  'Kết quả test': 'Test results',
   'Nằm trong': 'Located in',
   'Lưu thành request khác…': 'Save as another request…',
   'Việc khác với request này': 'More actions for this request',
@@ -129,6 +136,7 @@ export const english: Dictionary = {
     'Save the original first, then choose again. What you typed is still in the other request.',
   'Chưa đọc được bản gốc': "Couldn't read the original",
   'Đã dùng lại “{part}” của bản gốc': 'Now using “{part}” from the original',
+  'Scripts và Kiểm tra': 'Scripts and Checks',
   'Dùng lại “{part}” của bản gốc': 'Use “{part}” from the original',
   'Viết riêng ở đây, không theo “{name}”': 'Written here, not following “{name}”',
   'Dùng lại bản gốc': 'Use the original',
@@ -145,4 +153,5 @@ export const english: Dictionary = {
     'Still here: {parts}. The other parts are empty.',
   'Request này không có phần nào viết riêng, nên đang trống.':
     'Nothing was written here, so this request is empty.',
+  'Dán địa chỉ hoặc lệnh curl': 'Paste an address or a curl command',
 };

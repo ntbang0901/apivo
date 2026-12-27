@@ -89,6 +89,7 @@ export const english: Dictionary = {
   'Token khác': 'Other tokens',
   'Chi tiết': 'Details',
   'Đăng nhập rồi gửi lại': 'Sign in and send again',
+  'Đăng nhập rồi chạy lại dòng này': 'Sign in and rerun this row',
   'Token đã lấy': 'Tokens',
   'Xem token đã lấy': 'View tokens',
   'Chưa mở được cửa sổ đăng nhập': "Couldn't open the sign-in window",

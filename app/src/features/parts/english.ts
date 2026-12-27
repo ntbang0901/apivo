@@ -4,6 +4,9 @@ import { english as oauthKinds } from './oauth/english';
 import { english as statuses } from './statuses/english';
 
 export const english: Dictionary = {
+  'Trả lời bởi': 'Answered by',
+  'mock «{name}» trên máy này, không tới server thật':
+    'the “{name}” mock on this computer, not the real server',
   ...headerDocs,
   ...oauthKinds,
   ...statuses,
@@ -35,6 +38,8 @@ export const english: Dictionary = {
   'Sau tin trước {time} giây': '{time} s after the previous message',
   'Đóng chi tiết': 'Close details',
   'Tin này đã bị bỏ để nhường chỗ': 'This message was dropped to make room',
+  'Shift+bấm một tin khác, hoặc Shift+mũi tên, để xem hai tin cách nhau bao lâu.':
+    'Shift+click another message, or use Shift+arrows, to see the time between two messages.',
   'Đã xóa các tin': 'Messages cleared',
   'Không còn đưa lại được các tin đã xóa': "The cleared messages can't be brought back anymore",
   'Chưa xóa được các tin': "Couldn't clear the messages",
@@ -70,7 +75,10 @@ export const english: Dictionary = {
   'Hiện lại phần soạn': 'Show the editor again',
   'Hiện lại phần trả lời': 'Show the replies again',
   'Bản app này chưa soạn được {name}.': "This version of the app can't edit {name} yet.",
+  'Xem thêm {count} mục': 'Show {count} more',
   'Che giá trị': 'Hide value',
+  'dòng {line}, cột {column}: ngoặc hoặc chuỗi không đóng đúng chỗ':
+    'line {line}, column {column}: a bracket or string is not closed correctly',
   'Chép giá trị': 'Copy value',
   'Cất vào biến bí mật': 'Move to a secret variable',
   'Tên biến trong {scope}': 'Variable name in {scope}',
@@ -83,6 +91,8 @@ export const english: Dictionary = {
   'Header nhận được': 'Headers received',
   'Body nhận được': 'Body received',
   'Kết nối': 'Connection',
+  'Định nghĩa gRPC': 'gRPC definition',
+  'Cài đặt lời gọi': 'Call settings',
   'Không rõ': 'Unknown',
   'dùng lại kết nối cũ': 'reused an existing connection',
   'Không mã hóa': 'Not encrypted',
@@ -144,7 +154,7 @@ export const english: Dictionary = {
   'Ghi ra bảng điều khiển': 'Print to the console',
   'Dùng một thư viện có sẵn': 'Use a bundled library',
   'Băm và mã hóa': 'Hashing and encryption',
-  'Một phép kiểm tra, hiện ở mục Kiểm tra': 'One test, shown under Tests',
+  'Một phép kiểm tra, hiện ở mục Kết quả test': 'One test, shown under Test results',
   'So sánh một giá trị': 'Check a value',
   'Response vừa nhận. Chỉ có sau khi gửi':
     'The response just received. Only available after sending',
@@ -197,6 +207,7 @@ export const english: Dictionary = {
   'Chờ server xử lý': 'Wait for the server',
   'Nhận response': 'Receive the response',
   'Tổng cộng': 'Total',
+  'Header tự thêm đã tắt': 'Auto headers turned off',
   'Trước khi gửi': 'Pre-request',
   'Sau khi nhận': 'Post-response',
   'Chạy trước script của từng request bên trong. Sửa được request sắp gửi.':
@@ -209,6 +220,9 @@ export const english: Dictionary = {
     'Runs once there is a response. Write your tests here.',
   'Lúc chạy script': 'When to run',
   'Chèn mẫu': 'Insert snippet',
+  'Hỏi một dataset bằng SQL': 'Query a dataset with SQL',
+  'Lấy dòng từ dataset': 'Get rows from a dataset',
+  'Response khớp dữ liệu trong dataset': 'Response matches the data in a dataset',
   'Nhận từ cấp trên': 'Inherited',
   'Muốn đổi cho riêng chỗ này, ghi một header trùng tên ở bảng trên.':
     'To change one only here, add a header with the same name to the table above.',
@@ -227,6 +241,12 @@ export const english: Dictionary = {
   'Chưa hoàn tác được': "Couldn't undo",
   'Không còn gì để hoàn tác': 'Nothing left to undo',
   'Đã chuyển “{name}” vào “{target}”': 'Moved “{name}” to “{target}”',
+  'Chuyển “{name}” vào “{target}”': 'Move “{name}” to “{target}”',
+  'Chuyển {count} mục vào “{target}”': 'Move {count} {count:item|items} to “{target}”',
+  'Biến đang dùng mà “{target}” chưa có: {names}.':
+    'Variables in use that “{target}” doesn’t have: {names}.',
+  'Chép các biến này sang “{target}”': 'Copy these variables to “{target}”',
+  'Biến không đi theo: {names}.': 'Variables left behind: {names}.',
   'Đã chuyển {count} mục vào “{target}”': 'Moved {count} {count:item|items} to “{target}”',
   '{count} request đang theo bản gốc bị xóa đã tách riêng, nội dung còn nguyên.':
     '{count} {count:request that followed the deleted original is|requests that followed the deleted original are} now separate, with all content intact.',
@@ -289,6 +309,32 @@ export const english: Dictionary = {
   'Ghi vào file': 'Write to file',
   Bỏ: 'Clear',
   'Giá trị bí mật, dòng {row}': 'Secret value, row {row}',
+  'Hai cột Initial và Current': 'Initial and Current columns',
+  'Nằm trong file, chia sẻ được': 'Stored in the file, can be shared',
+  'Chỉ trên máy này, dùng khi gửi': 'Only on this computer, used when sending',
+  'Không nằm trong file': 'Not in the file',
+  'Initial, dòng {row}': 'Initial, row {row}',
+  'Current, dòng {row}': 'Current, row {row}',
+  'Script đã xóa biến trên máy này': 'A script unset this variable on this computer',
+  'Ghi giá trị Current vào Initial, tức vào file':
+    'Write the Current value into Initial, which is in the file',
+  'Bỏ giá trị Current, dùng lại Initial': 'Drop the Current value and use Initial again',
+  'Ghi mọi giá trị Current vào Initial': 'Write every Current value into Initial',
+  'Bỏ mọi giá trị Current': 'Drop every Current value',
+  'Ghi {count} giá trị Current vào Initial?':
+    'Write {count} Current {count:value|values} into Initial?',
+  'Initial nằm trong file của workspace, ai có file cũng đọc được.':
+    'Initial is stored in the workspace file, so anyone with the file can read it.',
+  'Chưa ghi được vào file': 'Could not write to the file',
+  'Đã ghi {count} giá trị vào Initial': 'Wrote {count} {count:value|values} into Initial',
+  'Đã ghi giá trị của “{name}” vào Initial': 'Wrote the value of “{name}” into Initial',
+  'Bỏ qua {count} biến bí mật, vì ghi vào file là lộ chúng.':
+    'Skipped {count} secret {count:variable|variables}: writing to the file would expose them.',
+  'Bỏ {count} giá trị Current?': 'Drop {count} Current {count:value|values}?',
+  'Máy này sẽ dùng lại Initial.': 'This computer will use Initial again.',
+  'Đã bỏ {count} giá trị Current': 'Dropped {count} Current {count:value|values}',
+  'Đã bỏ giá trị Current của “{name}”': 'Dropped the Current value of “{name}”',
+  'Giữ nguyên {count} biến bí mật.': 'Kept {count} secret {count:variable|variables}.',
   'Chưa có giá trị trên máy này': 'No value on this machine yet',
   'Ẩn giá trị': 'Hide value',
   'Đọc biến': 'Read a variable',
@@ -345,6 +391,10 @@ export const english: Dictionary = {
   'Gửi header Referer khi chuyển hướng': 'Send the Referer header on redirects',
   'Nội dung': 'Content',
   'Tự mã hóa ký tự đặc biệt trong URL': 'Encode special characters in the URL',
+  'Cách mã hóa URL': 'URL encoding rules',
+  'Mới, như Postman hiện nay': 'New, as Postman does now',
+  'Cũ, như các bản Postman trước đây': 'Old, as earlier Postman versions did',
+  'Cách cũ luôn mã hóa': 'The old rules always encode',
   'Dùng kho cookie': 'Use the cookie jar',
   'Gửi cookie đã lưu, và cất cookie mà response đặt.':
     'Sends stored cookies and stores the ones the response sets.',
@@ -490,4 +540,14 @@ export const english: Dictionary = {
   'Giá trị trong két:': 'Value in the vault:',
   'Cất vào két': 'Move to the vault',
   'Chưa đổi được danh sách máy': "Couldn't change the host list",
+  'Bảng Kiểm tra đã có dòng này': 'The Checks table already has this row',
+  'Đã thêm {count} dòng vào bảng Kiểm tra': 'Added {count} {count:row|rows} to the Checks table',
+  'Chưa tạo được kiểm tra từ response': "Couldn't create checks from the response",
+  'Tạo kiểm tra từ response': 'Create checks from the response',
+  'Thêm kiểm tra': 'Add a check',
+  '{count} mục đã được sửa tiếp nên để nguyên':
+    '{count} {count:item was|items were} edited since, so left as they are',
+  'Đã cất vào {name}, thay {count} chỗ': 'Kept in {name}, replaced {count} {count:place|places}',
+  'Còn {count} chỗ chưa thay được, ví dụ trong “{name}”. Hãy sửa tay.':
+    '{count} {count:place|places} could not be replaced, for example in “{name}”. Edit by hand.',
 };

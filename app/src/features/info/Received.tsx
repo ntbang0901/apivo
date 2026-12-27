@@ -9,6 +9,7 @@ import { equal } from '@/state/equal';
 import { inheritedAuth, inheritedHeaders, useLevels } from '@/state/inherited';
 import { showSection } from '@/state/sections';
 import { openItem } from '@/state/tabs';
+import { namedOr } from '@/ui/ItemName';
 import { Group } from './InfoPanel';
 import styles from './InfoPanel.module.css';
 
@@ -95,7 +96,7 @@ function Line({ section, what, from, children }: LineProps) {
       <button type="button" className={styles.line} onClick={open}>
         <span className={styles.what}>{what}</span>
         <span className={styles.which}>{children}</span>
-        <span className={styles.from}>{t('từ {name}', { name: from.name })}</span>
+        <span className={styles.from}>{t('từ {name}', { name: namedOr(from.name) })}</span>
       </button>
     </li>
   );

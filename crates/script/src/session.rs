@@ -12,10 +12,11 @@ use serde_json::{Value, json};
 use tokio::{runtime::Handle, task::JoinSet};
 
 use crate::{
-    CookieView, Host, HostError, RunCall, SendReply, TestResult,
+    CookieView, DatasetAsked, DatasetCall, DatasetQuery, Host, HostError, RunCall, SendReply,
+    TestResult,
     control::Control,
     timers::Timers,
-    wire::{self, ChangedScopes, CookiePayload, RunPayload, VaultPayload},
+    wire::{self, ChangedScopes, CookiePayload, DatasetPayload, RunPayload, VaultPayload},
     worker::{Answered, Job, Message, Shared},
 };
 
@@ -28,6 +29,7 @@ pub(crate) enum Reply {
     },
     Cookies(Vec<CookieView>),
     Vault(Option<String>),
+    Dataset(Value),
 }
 
 pub(crate) struct Session {
@@ -151,6 +153,7 @@ impl Session {
             }
             Ok(Reply::Cookies(cookies)) => (true, json!(cookies)),
             Ok(Reply::Vault(value)) => (true, json!(value)),
+            Ok(Reply::Dataset(value)) => (true, value),
         };
         (is_ok, value.to_string())
     }
@@ -206,6 +209,7 @@ enum Call {
     Run(Box<RunCall>),
     Cookies(CookiePayload),
     Vault(VaultPayload),
+    Dataset(DatasetCall),
 }
 
 impl Call {
@@ -222,6 +226,7 @@ impl Call {
                 }))
             }
             "cookies" => Self::Cookies(wire::parse(payload)?),
+            "dataset" => Self::Dataset(dataset_call(wire::parse(payload)?, scopes)),
             _ => Self::Vault(wire::parse(payload)?),
         })
     }
@@ -239,6 +244,29 @@ impl Call {
             }
             Self::Cookies(call) => Reply::Cookies(host.cookies(call.into()).await?),
             Self::Vault(call) => Reply::Vault(host.vault(call.into()).await?),
+            Self::Dataset(call) => Reply::Dataset(host.dataset(call).await?),
         })
+    }
+}
+
+fn dataset_call(payload: DatasetPayload, scopes: &mut Scopes) -> DatasetCall {
+    match payload {
+        DatasetPayload::Open(open) => {
+            open.scopes.apply(scopes);
+            DatasetCall::Open(Box::new(DatasetQuery {
+                dataset: open.dataset,
+                what: match open.view {
+                    Some(view) => DatasetAsked::View(view),
+                    None => DatasetAsked::Sql {
+                        sql: open.sql,
+                        source: open.source,
+                    },
+                },
+                params: open.params,
+                scopes: scopes.clone(),
+            }))
+        }
+        DatasetPayload::Next { cursor } => DatasetCall::Next { cursor },
+        DatasetPayload::Close { cursor } => DatasetCall::Close { cursor },
     }
 }

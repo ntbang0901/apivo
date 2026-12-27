@@ -111,7 +111,7 @@ const API: Record<string, Entry[]> = {
     {
       name: 'test',
       args: "'name', () => {}",
-      about: () => t('Một phép kiểm tra, hiện ở mục Kiểm tra'),
+      about: () => t('Một phép kiểm tra, hiện ở mục Kết quả test'),
     },
     { name: 'expect', args: 'value', about: () => t('So sánh một giá trị') },
     { name: 'response', about: () => t('Response vừa nhận. Chỉ có sau khi gửi') },
@@ -123,6 +123,7 @@ const API: Record<string, Entry[]> = {
     { name: 'iterationData', about: () => t('Dòng dữ liệu của vòng chạy này') },
     { name: 'cookies', about: () => t('Cookie của địa chỉ này') },
     { name: 'vault', about: () => t('Kho bí mật') },
+    { name: 'datasets', args: "'name'", about: () => t('Hỏi một dataset bằng SQL') },
     { name: 'info', about: () => t('Tên request và số vòng chạy') },
     {
       name: 'sendRequest',

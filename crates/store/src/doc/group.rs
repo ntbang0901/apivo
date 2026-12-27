@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::{AuthDoc, Field, GroupGrpc, RunConfig, Scripts, SendSettings, VariableDoc};
+use super::{AuthDoc, CheckDoc, Field, GroupGrpc, RunConfig, Scripts, SendSettings, VariableDoc};
 use crate::compact;
 
 /// Phần của collection không nằm trong các file con.
@@ -26,6 +26,9 @@ pub struct CollectionDoc {
     pub auth: Option<AuthDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub scripts: Scripts,
+    /// Áp cho mọi request bên trong.
+    #[serde(skip_serializing_if = "compact::no_items")]
+    pub checks: Vec<CheckDoc>,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub variables: Vec<VariableDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
@@ -59,6 +62,9 @@ pub struct FolderDoc {
     pub auth: Option<AuthDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub scripts: Scripts,
+    /// Như `CollectionDoc::checks`.
+    #[serde(skip_serializing_if = "compact::no_items")]
+    pub checks: Vec<CheckDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub settings: SendSettings,
     #[serde(skip_serializing_if = "compact::is_default")]

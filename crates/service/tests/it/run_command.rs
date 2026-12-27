@@ -82,7 +82,7 @@ async fn a_plain_run_is_a_short_command() {
         "--retry-delay 1500ms",
         "--threads 4",
         "-e environments/thu.yaml",
-        "--env-var khóa-api=\"$KH_A_API\"",
+        "--env-var khóa-api=\"${KH_A_API:?}\"",
         "--report junit=s1post-junit.xml",
     ];
     assert_eq!(command, expected.join(" \\\n  "));
@@ -125,7 +125,7 @@ async fn an_untouched_saved_run_is_named() {
     let (named, gaps) = command(&bench, params).await;
     assert_eq!(
         named,
-        "s1post run collections/dat-hang --run 'Chạy nhanh' --env-var khóa-api=\"$KH_A_API\""
+        "s1post run collections/dat-hang --run 'Chạy nhanh' --env-var khóa-api=\"${KH_A_API:?}\""
     );
     assert_eq!(gaps, ["secrets"]);
 
@@ -165,4 +165,166 @@ async fn what_the_command_line_cannot_see_is_said() {
     assert_eq!(command.matches("s1post run").count(), 2, "{command}");
     assert_eq!(gaps, ["secrets", "localValues", "split", "dataOutside"]);
     assert!(!command.contains("nam"), "{command}");
+}
+
+#[tokio::test]
+async fn what_another_machine_lacks_is_added_to_the_command_and_said() {
+    let bench = Bench::new().await;
+    let accounts = json!({ "kind": "collection", "name": "Tài khoản" });
+    let accounts = bench.add(None, accounts).await;
+    let mut login = request("Đăng nhập", "http://a.vn/vao");
+    login["headers"] = json!([
+        { "name": "X-Ma", "value": "{{?Mã OTP}}" },
+        { "name": "X-Kho", "value": "{{?Kho=HN}}" },
+        { "name": "X-Khoa", "value": "{{vault:khóa đăng nhập}}" },
+    ]);
+    let login = bench.add(Some(&accounts), login).await;
+    let orders = json!({ "kind": "collection", "name": "Đơn hàng" });
+    let orders = bench.add(None, orders).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["auth"] = json!({ "type": "loginRequest", "request": login, "path": "$.token" });
+    look["scripts"] = json!({ "afterResponse": "await pm.vault.get('khóa script')" });
+    bench.add(Some(&orders), look).await;
+    let mut upload = request("Tải lên", "http://a.vn/tai");
+    upload["auth"] = json!({ "type": "awsv4", "profile": "ci" });
+    bench.add(Some(&orders), upload).await;
+
+    let shown = bench
+        .call("run.command", json!({ "targets": [orders], "config": {} }))
+        .await;
+    let line = shown["command"].as_str().unwrap();
+    for part in [
+        "--answer='Mã OTP'=\"${M__OTP:?}\"",
+        "--allow-vault-scripts",
+        "--aws-profile ci",
+    ] {
+        assert!(line.contains(part), "{part}: {line}");
+    }
+    assert!(!line.contains("Kho="), "{line}");
+    let gaps = &shown["gaps"];
+    let gap = |kind: &str| {
+        let all = gaps.as_array().unwrap();
+        all.iter().find(|one| one["kind"] == kind).cloned()
+    };
+    assert_eq!(
+        gap("questions").unwrap(),
+        json!({ "kind": "questions", "names": ["Mã OTP"], "variables": ["M__OTP"] })
+    );
+    assert_eq!(
+        gap("vault").unwrap()["names"],
+        json!(["khóa script", "khóa đăng nhập"])
+    );
+    assert!(gap("vaultScripts").is_some(), "{gaps}");
+    assert_eq!(gap("aws").unwrap()["profiles"], json!(["ci"]));
+}
+
+#[tokio::test]
+async fn what_the_command_cannot_carry_over_is_still_said() {
+    let bench = Bench::new().await;
+    let orders = json!({ "kind": "collection", "name": "Đơn hàng" });
+    let orders = bench.add(None, orders).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["headers"] = json!([{ "name": "X-Kho", "value": "{{?Kho=HN}}" }]);
+    look["scripts"] = json!({ "afterResponse": "await pm.vault.get('khóa-' + pm.info.iteration)" });
+    bench.add(Some(&orders), look).await;
+    let mut pay = request("Trả tiền", "http://a.vn/tra");
+    pay["auth"] = json!({ "type": "oauth2", "grant_type": "authorization_code" });
+    bench.add(Some(&orders), pay).await;
+    let mut ship = request("Giao hàng", "http://a.vn/giao");
+    ship["auth"] = json!({ "type": "oauth2", "grant_type": "client_credentials" });
+    bench.add(Some(&orders), ship).await;
+
+    let shown = bench
+        .call("run.command", json!({ "targets": [orders], "config": {} }))
+        .await;
+    let gaps = &shown["gaps"];
+    let gap = |kind: &str| {
+        let all = gaps.as_array().unwrap();
+        all.iter().find(|one| one["kind"] == kind).cloned()
+    };
+    assert_eq!(gap("logins").unwrap()["requests"], json!(["Trả tiền"]));
+    // Câu có sẵn giá trị thì máy chạy dùng giá trị đó, không phải cái người dùng vừa gõ trong app.
+    assert_eq!(gap("presets").unwrap()["names"], json!(["Kho"]), "{gaps}");
+    assert_eq!(
+        gap("vault").unwrap(),
+        json!({ "kind": "vault", "names": [], "unlisted": true }),
+        "{gaps}"
+    );
+}
+
+async fn gaps_of(bench: &Bench, params: Value) -> (String, Value) {
+    let shown = bench.call("run.command", params).await;
+    let command = shown["command"].as_str().unwrap().to_owned();
+    (command, shown["gaps"].clone())
+}
+
+#[tokio::test]
+async fn only_what_is_really_sent_counts_as_missing() {
+    let bench = Bench::new().await;
+    let shop = json!({ "kind": "collection", "name": "Kho",
+        "auth": { "type": "bearer", "token": "{{vault:chung}}" },
+        "variables": [{ "name": "thừa", "value": "{{vault:không ai dùng}}" }] });
+    let shop = bench.add(None, shop).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["auth"] = json!({ "type": "noauth" });
+    look["headers"] = json!([
+        { "name": "X", "value": "{{khoa | base64}}" },
+        { "name": "Y", "value": "{{vault:đã tắt}} {{?Đã tắt}}", "enabled": false },
+    ]);
+    bench.add(Some(&shop), look).await;
+    let env = json!({ "kind": "environment", "name": "Thử",
+        "variables": [{ "name": "khoa", "value": "{{vault:khóa}}", "secret": true }] });
+    let env = bench.add(None, env).await;
+    let params = json!({ "targets": [shop], "config": {}, "environment": env });
+    let (command, gaps) = gaps_of(&bench, params).await;
+    // Biến bí mật lấy từ két thì máy khác chỉ cần két, không cần thêm biến môi trường.
+    assert_eq!(
+        command,
+        "s1post run collections/kho -e environments/thu.yaml"
+    );
+    let vault = json!([{ "kind": "vault", "names": ["khóa"], "unlisted": false }]);
+    assert_eq!(gaps, vault);
+}
+
+#[tokio::test]
+async fn a_value_only_this_machine_has_does_not_answer_for_the_other() {
+    let bench = Bench::new().await;
+    let shop = json!({ "kind": "collection", "name": "Kho",
+        "variables": [{ "name": "ma", "value": "của collection" }] });
+    let shop = bench.add(None, shop).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["headers"] = json!([{ "name": "X", "value": "{{ma}} {{?user}}" }]);
+    bench.add(Some(&shop), look).await;
+    let env = json!({ "kind": "environment", "name": "Thử",
+        "variables": [{ "name": "ma", "value": "{{?Mã}}" }] });
+    let env = bench.add(None, env).await;
+    let value = json!({ "scope": env, "name": "ma", "value": "123", "secret": false });
+    bench.call("variables.set", value).await;
+    let params = json!({ "targets": [shop], "config": {}, "environment": env });
+    let (command, _) = gaps_of(&bench, params).await;
+    assert!(command.contains("--answer=Mã=\"${M_:?}\""), "{command}");
+    // Máy nào cũng có sẵn USER, nên lấy tên đó là gửi nhầm tên người dùng của máy chạy.
+    assert!(
+        command.contains("--answer=user=\"${MY_USER:?}\""),
+        "{command}"
+    );
+}
+
+#[tokio::test]
+async fn the_old_url_processor_of_the_app_goes_into_the_command() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    bench
+        .add(Some(&shop), request("Xem", "http://a.vn/xem"))
+        .await;
+    let params = json!({ "targets": [shop], "config": {} });
+    let (command, _) = gaps_of(&bench, params.clone()).await;
+    assert!(!command.contains("--url-rules"), "{command}");
+
+    let change = json!({ "change": { "send": { "urlRules": "old" } } });
+    bench.call("settings.change", change).await;
+    let (command, _) = gaps_of(&bench, params).await;
+    assert!(command.contains("--url-rules old"), "{command}");
 }

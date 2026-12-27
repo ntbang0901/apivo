@@ -83,7 +83,7 @@ pub(crate) fn hide_secrets(tree: &mut Tree, beside: &dyn Beside, bundle: &mut Bu
             Doc::Request(doc) => request(doc, &mut vault),
             Doc::WebSocket(doc) => socket(doc, &mut vault),
             Doc::Grpc(doc) => grpc(doc, &mut vault),
-            Doc::Environment(_) => {}
+            Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
         }
         each_script(doc, &mut |source| script::hide(source, &mut vault));
     });
@@ -105,7 +105,7 @@ pub(crate) fn hide_secrets(tree: &mut Tree, beside: &dyn Beside, bundle: &mut Bu
             }
             Doc::WebSocket(doc) => vault.scrub(&mut doc.description),
             Doc::Grpc(doc) => vault.scrub(&mut doc.description),
-            Doc::Environment(_) => {}
+            Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
         }
     });
     add_to_collection(tree, bundle, vault);

@@ -64,11 +64,14 @@ export const sendReport = (extra: Partial<SendReport> = {}): SendReport => ({
   missingVariables: [],
   visualizer: null,
   barred: [],
+  lockedScript: false,
   elapsed: 20,
   ...extra,
 });
 
 export const testView = (extra: Partial<TestView> = {}): TestView => ({
+  check: false,
+  row: null,
   name: 'Trả về 200',
   state: 'passed',
   message: null,

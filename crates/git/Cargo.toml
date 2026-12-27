@@ -1,0 +1,17 @@
+[package]
+name = "s1post-git"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Gọi lệnh git của người dùng và đọc những gì nó in ra"
+
+[dependencies]
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

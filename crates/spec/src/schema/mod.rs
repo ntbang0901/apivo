@@ -1,7 +1,7 @@
 //! JSON Schema như đặc tả API dùng: gộp các phần của nó, kiểm một giá trị, và dựng giá trị mẫu.
 
 mod check;
-mod pattern;
+pub(crate) mod pattern;
 mod sample;
 mod shape;
 mod strings;

@@ -172,7 +172,12 @@ impl Source {
             let own = match entry.doc.as_ref() {
                 Doc::Collection(doc) => doc.settings.timeout_ms,
                 Doc::Folder(doc) => doc.settings.timeout_ms,
-                Doc::Request(_) | Doc::Environment(_) | Doc::WebSocket(_) | Doc::Grpc(_) => None,
+                Doc::Request(_)
+                | Doc::Environment(_)
+                | Doc::Dataset(_)
+                | Doc::WebSocket(_)
+                | Doc::Grpc(_)
+                | Doc::Mock(_) => None,
             };
             timeout = timeout.or(own);
         }

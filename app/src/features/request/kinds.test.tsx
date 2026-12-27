@@ -11,7 +11,8 @@ import { FEATURES } from '..';
 import { otherKinds } from './otherKinds';
 
 const calls: string[] = [];
-register(...FEATURES);
+// Thử việc chung của một loại mục bằng loại giả, nên để tính năng WebSocket thật ra ngoài.
+register(...FEATURES.filter(({ id }) => id !== 'sockets'));
 
 beforeEach(() => {
   calls.length = 0;

@@ -106,6 +106,9 @@ pub fn settings(args: &NetworkArgs) -> Settings {
     if args.no_cookies {
         set("disableCookies", true.into());
     }
+    if let Some(rules) = &args.url_rules {
+        set("urlProcessor", rules.clone().into());
+    }
     if let Some(version) = &args.http {
         let version = match version.as_str() {
             "1" => "http1",
@@ -165,6 +168,8 @@ mod tests {
             "--no-cookies",
             "--http",
             "2",
+            "--url-rules",
+            "old",
         ];
         assert_eq!(
             Value::from(settings(&network(&flags)).0),
@@ -174,6 +179,7 @@ mod tests {
                 "maxRedirects": 3,
                 "disableCookies": true,
                 "protocolVersion": "http2-direct",
+                "urlProcessor": "old",
             })
         );
     }

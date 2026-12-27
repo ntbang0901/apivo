@@ -1,8 +1,8 @@
 //! Collection, folder và request của một lần nhập.
 
-use std::{collections::HashSet, sync::Arc};
+use std::{collections::HashSet, slice, sync::Arc};
 
-use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, Place, Tree, new_id};
+use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, Place, Tree};
 use serde_json::Value;
 
 use super::{DoneNote, Take, Writer, take_secrets};
@@ -28,14 +28,18 @@ impl Writer<'_, '_> {
             return Err(ApiError::internal("bản nhập không phải collection"));
         };
         let secrets = take_secrets(&mut doc.variables);
+        for run in &mut doc.runs {
+            if let Some(name) = self.renamed.get(&run.data) {
+                run.data.clone_from(name);
+            }
+        }
         doc.environments = doc
             .environments
             .iter()
             .filter_map(|id| self.environment_id(id))
             .collect();
         if let Some(place) = place {
-            let doc = doc.clone();
-            return self.folder(&tree, doc, secrets, place, file);
+            return self.folder(&tree, secrets, place, file);
         }
         let old = same_collection(&tree, self.desk.files);
         let id = match old {
@@ -60,7 +64,6 @@ impl Writer<'_, '_> {
     fn folder(
         &mut self,
         tree: &Tree,
-        doc: CollectionDoc,
         secrets: Vec<(String, Value)>,
         place: &str,
         file: &str,
@@ -73,6 +76,11 @@ impl Writer<'_, '_> {
             .map(|entry| entry.id.clone());
         let root =
             root.ok_or_else(|| ApiError::not_found("nơi đã chọn không còn trong workspace"))?;
+        // Cách chạy chuyển lên collection ngoài cùng, nên phải trỏ đúng những phần tử sắp thêm.
+        let mut tree = Tree::with_new_ids(slice::from_ref(tree)).remove(0);
+        let Doc::Collection(doc) = doc_mut(&mut tree).clone() else {
+            return Err(ApiError::internal("bản nhập không phải collection"));
+        };
         let mut variables = self.desk.variables(&root)?;
         let known: HashSet<String> = variables.iter().map(|one| one.name.clone()).collect();
         let (taken, fresh): (Vec<_>, Vec<_>) = doc
@@ -107,16 +115,21 @@ impl Writer<'_, '_> {
                 })
             }),
             scripts: doc.scripts,
+            checks: doc.checks,
             settings: doc.settings,
             grpc: doc.grpc,
             extra: doc.extra,
         };
-        let tree = Tree {
-            id: new_id(),
-            doc: Arc::new(Doc::Folder(folder)),
-            children: tree.children.clone(),
-        };
+        tree.doc = Arc::new(Doc::Folder(folder));
         let id = self.desk.insert(&tree, &inside(place))?;
+        let mut runs = doc.runs;
+        for run in &mut runs {
+            // Không kê phần tử nào nghĩa là cả collection, mà collection giờ là folder này.
+            if run.items.is_empty() {
+                run.items.push(id.clone());
+            }
+        }
+        self.desk.add_runs(&root, runs, tree.doc.name())?;
         self.imported(&id, tree.doc.name())
     }
 

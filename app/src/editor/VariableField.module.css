@@ -83,6 +83,11 @@
   text-decoration: line-through;
 }
 
+/* Chữ rộng đều nên chấm tròn chiếm đúng chỗ của chữ, con trỏ của ô nhập không lệch. */
+.masked {
+  -webkit-text-security: disc;
+}
+
 /* Trùng khít với lớp chữ, chỉ để khoanh đúng chỗ. */
 .flaw {
   position: absolute;

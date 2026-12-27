@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use s1post_core::Headers;
-use s1post_model::UrlDef;
+use s1post_model::{Encoding, UrlDef};
 use s1post_runner::Replay;
 use s1post_script::ResponseView;
 use serde::Deserialize;
@@ -52,10 +52,9 @@ async fn retest(ctx: Ctx, params: RetestParams) -> Result<SendReport, ApiError> 
     let before = ScriptPhase::BeforeRequest;
     report.tests.retain(|test| test.phase == before);
     report.script_errors.retain(|one| one.phase == before);
-    let tests = done.tests.iter();
     report
         .tests
-        .extend(tests.map(|test| TestView::of(test, &owners, &redactor)));
+        .extend(TestView::list(&done.tests, &owners, &redactor));
     let problems = done.script_errors.iter();
     report
         .script_errors
@@ -66,10 +65,12 @@ async fn retest(ctx: Ctx, params: RetestParams) -> Result<SendReport, ApiError> 
             report.warnings.push(text);
         }
     }
-    report.visualizer = done.visualizer.map(|view| VisualizerView {
-        template: view.template,
-        data: view.data,
-        options: view.options,
+    report.visualizer = done.visualizer.map(|view| {
+        recorder.veil(VisualizerView {
+            template: view.template,
+            data: view.data,
+            options: view.options,
+        })
     });
     Ok(report)
 }
@@ -83,7 +84,7 @@ fn replay(ctx: &Ctx, report: &SendReport) -> Result<Replay, ApiError> {
     let hop = report.hops.first();
     let url = hop.map_or("", |hop| hop.url.as_str());
     let url = UrlDef::parse(url)
-        .to_wire(false)
+        .to_wire(Encoding::Raw)
         .map_err(|error| ApiError::refused(error.to_string()))?;
     Ok(Replay {
         url,

@@ -95,7 +95,7 @@ async function expectPassed(page: Page, count: number): Promise<void> {
   const response = page
     .getByRole('tablist', { name: 'Các mục của response' })
     .filter({ visible: true });
-  await response.getByRole('tab', { name: /Kiểm tra/ }).click();
+  await response.getByRole('tab', { name: /Kết quả test/ }).click();
   await expect(page.getByRole('radio', { name: `Đạt ${count}` })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Hỏng 0' })).toBeVisible();
 }

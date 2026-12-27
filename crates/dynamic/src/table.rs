@@ -9,7 +9,11 @@ macro_rules! variables {
 
         /// Sinh một giá trị mới. `name` gồm cả dấu `$`. `None` khi không có biến động nào tên như vậy.
         pub fn generate(name: &str) -> Option<String> {
-            let $dice = &mut Dice::new();
+            generate_with(&mut Dice::new(), name)
+        }
+
+        /// Như [`generate`], lấy ngẫu nhiên từ `dice` để lần sau sinh lại được đúng giá trị đó.
+        pub fn generate_with($dice: &mut Dice, name: &str) -> Option<String> {
             Some(match name {
                 $($name => $make,)*
                 _ => return None,

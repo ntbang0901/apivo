@@ -14,20 +14,40 @@ use std::{
     time::Duration,
 };
 
+use s1post_git::hide_passwords;
 use s1post_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{git, place};
+use super::place;
 use crate::{ApiError, App, AppEvent, ctx::Ctx, space::lock};
 
 const TICK: Duration = Duration::from_millis(40);
 /// Workspace có thể nằm sâu trong repo code, ví dụ `services/pay/api`.
 const DEPTH: usize = 3;
 
-/// Các lần lấy về đang chạy. Giá trị thành `true` là phải dừng.
+/// Các lần lấy về, pull và push đang chạy. Giá trị thành `true` là phải dừng.
 #[derive(Default)]
 pub(crate) struct Clones(Mutex<HashMap<String, Arc<AtomicBool>>>);
+
+impl Clones {
+    /// Đăng ký một việc dừng được. Việc xong thì phải gọi [`Clones::finish`].
+    pub fn begin(&self, job: &str) -> Arc<AtomicBool> {
+        let stop = Arc::new(AtomicBool::new(false));
+        lock(&self.0).insert(job.to_owned(), stop.clone());
+        stop
+    }
+
+    pub fn finish(&self, job: &str) {
+        lock(&self.0).remove(job);
+    }
+
+    pub fn stop(&self, job: &str) {
+        if let Some(stop) = lock(&self.0).get(job) {
+            stop.store(true, Ordering::Relaxed);
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -57,12 +77,11 @@ pub(super) async fn clone(ctx: Ctx, params: CloneWorkspace) -> Result<Cloned, Ap
         return Err(ApiError::invalid("địa chỉ Git chưa đúng"));
     }
     let path = place::expand(&params.path)?;
-    let stop = Arc::new(AtomicBool::new(false));
-    lock(&ctx.app.clones().0).insert(params.job.clone(), stop.clone());
+    let stop = ctx.app.clones().begin(&params.job);
     let app = ctx.app.clone();
     let job = params.job.clone();
     let result = tokio::task::spawn_blocking(move || fetch(&app, &job, &url, &path, &stop)).await;
-    lock(&ctx.app.clones().0).remove(&params.job);
+    ctx.app.clones().finish(&params.job);
     result?
 }
 
@@ -72,9 +91,7 @@ pub(crate) struct CloneJob {
 }
 
 pub(super) async fn stop(ctx: Ctx, params: CloneJob) -> Result<(), ApiError> {
-    if let Some(stop) = lock(&ctx.app.clones().0).get(&params.job) {
-        stop.store(true, Ordering::Relaxed);
-    }
+    ctx.app.clones().stop(&params.job);
     Ok(())
 }
 
@@ -127,7 +144,7 @@ impl Drop for Draft {
 }
 
 fn run(app: &App, job: &str, url: &str, to: &Path, stop: &AtomicBool) -> Result<(), ApiError> {
-    let mut child = git::command()
+    let mut child = s1post_git::command()
         .args(["clone", "--progress", "--", url])
         .arg(to)
         .stdout(Stdio::null())
@@ -252,23 +269,6 @@ fn explain(said: &str) -> String {
     }
 }
 
-/// Git in lại địa chỉ, mà địa chỉ có thể kèm `tên:mật khẩu@`.
-fn hide_passwords(text: &str) -> String {
-    let mut parts = text.split("://");
-    let mut out = parts.next().unwrap_or_default().to_owned();
-    for part in parts {
-        out.push_str("://");
-        let end = part
-            .find(|c: char| c.is_whitespace() || matches!(c, '/' | '\'' | '"'))
-            .unwrap_or(part.len());
-        out.push_str(match part[..end].rfind('@') {
-            Some(at) => &part[at + 1..],
-            None => part,
-        });
-    }
-    out
-}
-
 fn search(dir: &Path, depth: usize, found: &mut Vec<String>) {
     if Workspace::is_workspace(dir) {
         found.push(dir.display().to_string());
@@ -299,7 +299,5 @@ mod tests {
         let text = explain(said);
         assert!(!text.contains("khau"), "{text}");
         assert!(text.contains("https://git.test/kho.git/"), "{text}");
-        assert_eq!(hide_passwords("git@git.test:kho"), "git@git.test:kho");
-        assert_eq!(hide_passwords("https://đ@@é"), "https://é");
     }
 }

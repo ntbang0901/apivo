@@ -1,5 +1,6 @@
 //! Những workspace máy này đã biết.
 
+use s1post_git::Git;
 use std::{fs, path::Path, path::PathBuf, time::Duration};
 
 use s1post_local::WorkspaceRow;
@@ -7,7 +8,7 @@ use s1post_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{entry, git, look::Look, read};
+use super::{entry, git, look::Look, read, scratch};
 use crate::{ApiError, AppEvent, ctx::Ctx, route::Nothing};
 
 /// Ổ mạng ngủ quên không được làm cả danh sách phải chờ.
@@ -75,7 +76,7 @@ impl KnownWorkspace {
                 known
             }
         };
-        known.branch = git::branch(root);
+        known.branch = Git::branch_of(root);
         known
     }
 }
@@ -86,7 +87,7 @@ pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<KnownWorkspace>, Ap
         .db()
         .workspaces()?
         .into_iter()
-        .filter(|row| row.listed)
+        .filter(|row| row.listed && !scratch::holds(&ctx, Path::new(&row.path)))
         .map(|row| {
             let copy = row.clone();
             let look = tokio::task::spawn_blocking(move || KnownWorkspace::look_at(&copy));
@@ -146,11 +147,11 @@ pub(super) async fn details(ctx: Ctx, params: WorkspaceId) -> Result<WorkspaceDe
     Ok(found.await?)
 }
 
-fn count(length: usize) -> u32 {
+pub(super) fn count(length: usize) -> u32 {
     u32::try_from(length).unwrap_or(u32::MAX)
 }
 
-fn requests(files: &Workspace, id: &str) -> u32 {
+pub(super) fn requests(files: &Workspace, id: &str) -> u32 {
     let Ok(entry) = files.get(id) else { return 0 };
     let inside: u32 = entry.children.iter().map(|id| requests(files, id)).sum();
     inside + u32::from(entry.kind.is_item())

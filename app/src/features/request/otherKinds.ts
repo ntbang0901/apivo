@@ -1,6 +1,6 @@
-import type { Doc, RequestDoc } from '@/engine/api';
+import type { Doc, Kind, RequestDoc } from '@/engine/api';
 import { t } from '@/i18n';
-import { contributions } from '@/shell/registry';
+import { contributions, itemKindOf } from '@/shell/registry';
 import { blankRequest } from '@/state/blank';
 import { docOf, type OpenDoc, rewrite } from '@/state/docs';
 import { newDraft } from '@/state/tabs';
@@ -15,19 +15,25 @@ type From = (request: RequestDoc) => Doc;
 export function otherKinds(id: string): MenuEntry[] {
   const open = docOf(id);
   if (open?.doc.kind !== 'request') return [];
-  const request = open.doc;
-  const entries = contributions('itemKinds').flatMap(({ from, title }) => {
+  const entries = contributions('itemKinds').flatMap(({ kind, from, title }) => {
     if (!from) return [];
     const name = title();
-    // Request đã có file thì không đổi tại chỗ, vì những gì loại kia không có sẽ mất theo.
-    return open.saved
-      ? {
-          label: t('Tạo {name} từ request này', { name }),
-          onSelect: () => beside(open, from(request)),
-        }
-      : { label: name, onSelect: () => change(id, from, name) };
+    const label = open.saved ? t('Tạo {name} từ request này', { name }) : name;
+    return { label, onSelect: () => turnInto(id, kind) };
   });
   return entries.length ? ['-', { heading: t('Loại khác') }, ...entries] : [];
+}
+
+/**
+ * Đổi request đang mở thành loại khác. Request đã có file thì không đổi tại chỗ, vì những gì loại kia
+ * không có sẽ mất theo: mở thêm một bản nháp bên cạnh.
+ */
+export function turnInto(id: string, kind: Kind): void {
+  const open = docOf(id);
+  const { from, title } = itemKindOf(kind) ?? {};
+  if (open?.doc.kind !== 'request' || !from) return;
+  if (open.saved) beside(open, from(open.doc));
+  else change(id, from, title?.() ?? '');
 }
 
 function beside({ id }: OpenDoc, doc: Doc): void {

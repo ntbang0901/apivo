@@ -33,6 +33,7 @@ export const reportOf = (id: string, history: number | null): SendReport => ({
   missingVariables: [],
   visualizer: null,
   barred: [],
+  lockedScript: false,
   elapsed: 12,
 });
 

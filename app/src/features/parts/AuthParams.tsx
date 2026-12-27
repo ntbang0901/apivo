@@ -1,12 +1,13 @@
-import { ChevronRight, ShieldAlert, Vault } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, ShieldAlert, Vault } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
+import { maskText } from '@/editor/maskText';
 import { useRevealWithin } from '@/editor/place';
 import { VariableField } from '@/editor/VariableField';
 import type { AuthDoc, JsonValue, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { askForVaultItem, vaultPlace } from '@/state/vault';
-import { Button } from '@/ui/Button';
+import { Button, IconButton } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { Checkbox } from '@/ui/Toggle';
@@ -83,6 +84,7 @@ interface ParamProps extends Omit<ParamsProps, 'params' | 'children'> {
 function Param({ param, auth, variables, place, onChange }: ParamProps) {
   const { key, kind = 'text', hint, placeholder, choices = [], initial } = param;
   const label = param.label();
+  const [seen, setSeen] = useState(false);
   const value = auth[key] ?? initial ?? '';
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   if (kind === 'flag') {
@@ -112,12 +114,19 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
   const isCode = kind === 'code' || kind === 'secretCode';
   const isSecret = kind === 'secret' || kind === 'secretCode';
   const suggestedName = `${authName(auth)} ${label}`;
-  const pick = isSecret && (
-    <VaultPick
-      value={text}
-      onPick={(place) => onChange(key, place)}
-      suggestedName={suggestedName}
-    />
+  const controls = isSecret && (
+    <>
+      <IconButton
+        label={seen ? t('Che giá trị') : t('Hiện giá trị')}
+        icon={seen ? EyeOff : Eye}
+        onClick={() => setSeen(!seen)}
+      />
+      <VaultPick
+        value={text}
+        onPick={(place) => onChange(key, place)}
+        suggestedName={suggestedName}
+      />
+    </>
   );
   return (
     <AuthRow label={label}>
@@ -142,10 +151,11 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
             language={kind === 'code' ? 'json' : 'text'}
             place={`/auth/${key}`}
             variables={variables}
+            extensions={isSecret && !seen ? maskText : undefined}
             fit
             className={styles.code}
           />
-          {pick}
+          {controls}
         </div>
       )}
       {(kind === 'text' || kind === 'secret') && (
@@ -157,8 +167,9 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
             variables={variables}
             placeholder={placeholder}
             place={`/auth/${key}`}
+            masked={isSecret && !seen}
           />
-          {pick}
+          {controls}
         </div>
       )}
       {isSecret && <VaultValue value={text} />}

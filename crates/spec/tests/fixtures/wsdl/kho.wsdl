@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="Kho" targetNamespace="urn:kho"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/"
+    xmlns:http="http://schemas.xmlsoap.org/wsdl/http/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="urn:kho"
+    xmlns:k="urn:kho:types">
+  <wsdl:documentation>Dịch vụ kho hàng 📦</wsdl:documentation>
+  <wsdl:types>
+    <xs:schema targetNamespace="urn:kho">
+      <xs:import namespace="urn:kho:types" schemaLocation="xsd/types.xsd"/>
+      <xs:element name="TraCuu">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="ma" type="k:MaHang"/>
+            <xs:element name="kho" type="xs:string" minOccurs="0"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="TraCuuResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element ref="k:hang"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="Phien" type="xs:string"/>
+      <xs:element name="LoiHang">
+        <xs:complexType><xs:sequence><xs:element name="lyDo" type="xs:string"/></xs:sequence></xs:complexType>
+      </xs:element>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="TraCuuIn">
+    <wsdl:part name="parameters" element="tns:TraCuu"/>
+    <wsdl:part name="phien" element="tns:Phien"/>
+  </wsdl:message>
+  <wsdl:message name="TraCuuOut"><wsdl:part name="parameters" element="tns:TraCuuResponse"/></wsdl:message>
+  <wsdl:message name="LoiHang"><wsdl:part name="fault" element="tns:LoiHang"/></wsdl:message>
+  <wsdl:portType name="KhoPort">
+    <wsdl:operation name="TraCuu">
+      <wsdl:documentation>Tra một mã hàng.</wsdl:documentation>
+      <wsdl:input message="tns:TraCuuIn"/>
+      <wsdl:output message="tns:TraCuuOut"/>
+      <wsdl:fault name="LoiHang" message="tns:LoiHang"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="KhoSoap" type="tns:KhoPort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="TraCuu">
+      <soap:operation soapAction="urn:kho/TraCuu"/>
+      <wsdl:input>
+        <soap:body use="literal" parts="parameters"/>
+        <soap:header message="tns:TraCuuIn" part="phien" use="literal"/>
+      </wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="LoiHang"><soap:fault name="LoiHang" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="KhoSoap12" type="tns:KhoPort">
+    <soap12:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="TraCuu">
+      <soap12:operation soapAction="urn:kho/TraCuu"/>
+      <wsdl:input><soap12:body use="literal" parts="parameters"/></wsdl:input>
+      <wsdl:output><soap12:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="KhoGet" type="tns:KhoPort">
+    <http:binding verb="GET"/>
+  </wsdl:binding>
+  <wsdl:service name="KhoService">
+    <wsdl:port name="Soap" binding="tns:KhoSoap"><soap:address location="http://kho.example:8080/ws/kho"/></wsdl:port>
+    <wsdl:port name="Soap12" binding="tns:KhoSoap12"><soap12:address location="http://kho.example:8080/ws/kho12"/></wsdl:port>
+    <wsdl:port name="Get" binding="tns:KhoGet"><http:address location="http://kho.example:8080/ws/kho"/></wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

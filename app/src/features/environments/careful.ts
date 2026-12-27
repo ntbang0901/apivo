@@ -1,16 +1,38 @@
 import type { Doc } from '@/engine/api';
-import { t } from '@/i18n';
+import { call } from '@/engine/client';
+import { formatNumber, t } from '@/i18n';
 import { readEnvironment } from '@/state/environments';
-import { addGate } from '@/state/gates';
-import { confirm } from '@/ui/dialogs';
+import { type Asking, addGate, type Departure, type Warning } from '@/state/gates';
+import { namedOr } from '@/ui/ItemName';
 
 /** Những method mà theo chuẩn HTTP không đổi gì ở server. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 
-/** Câu hỏi lại cho mục có thể đổi dữ liệu ở server, `null` cho mục không cần hỏi. */
-function question(doc: Doc, name: string) {
+/** Hỏi lại trước khi chạm vào môi trường được đánh dấu là thật. */
+addGate('careful', async (departure, asking) => {
+  const warning =
+    'send' in departure ? await beforeSend(departure, asking) : await beforeRun(departure, asking);
+  return warning && { warning };
+});
+
+async function beforeSend(
+  { send }: Extract<Departure, { send: unknown }>,
+  asking: Asking,
+): Promise<Warning | null> {
+  if (asking.isConfirmed || !send.environment || !canChange(send.doc)) return null;
+  const environment = await readEnvironment(send.environment);
+  if (!environment?.careful || !environment.confirmChanges) return null;
+  return warningOf(send.doc, namedOr(environment.name));
+}
+
+/** gRPC không nói method nào chỉ đọc, nên lời gọi nào cũng tính là có thể đổi dữ liệu. */
+function canChange(doc: Doc): boolean {
+  if (doc.kind === 'grpc') return true;
+  return doc.kind === 'request' && !SAFE.has(doc.method.trim().toUpperCase());
+}
+
+function warningOf(doc: Doc, name: string): Warning | null {
   if (doc.kind === 'grpc') {
-    // gRPC không nói method nào chỉ đọc, nên lời gọi nào cũng hỏi.
     const method = doc.method.trim().split('/').at(-1) ?? '';
     return {
       title: t('Gọi {method} trong {name}?', { method, name }),
@@ -20,7 +42,6 @@ function question(doc: Doc, name: string) {
   }
   if (doc.kind !== 'request') return null;
   const method = doc.method.trim().toUpperCase();
-  if (SAFE.has(method)) return null;
   return {
     title: t('Gửi {method} trong {name}?', { method, name }),
     message: t('Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.', { method }),
@@ -28,13 +49,22 @@ function question(doc: Doc, name: string) {
   };
 }
 
-/** Hỏi lại trước khi gửi hay gọi trong môi trường được đánh dấu là thật. */
-addGate('careful', async (outgoing, asking) => {
-  if (asking.isConfirmed || !outgoing.environment) return outgoing;
-  const environment = await readEnvironment(outgoing.environment);
-  if (!environment?.careful || !environment.confirmChanges) return outgoing;
-  const asked = question(outgoing.doc, environment.name);
-  if (!asked) return outgoing;
-  asking.isConfirmed = await confirm({ ...asked, danger: true });
-  return asking.isConfirmed ? outgoing : null;
-});
+/** Một lần chạy là rất nhiều request, nên hỏi dù chúng chỉ đọc. */
+async function beforeRun(
+  { run }: Extract<Departure, { run: unknown }>,
+  asking: Asking,
+): Promise<Warning | null> {
+  const chosen = run.config.environment ?? run.environment;
+  if (asking.isConfirmed || !chosen) return null;
+  const environment = await readEnvironment(chosen);
+  if (!environment?.careful) return null;
+  const { requests, iterations } = await call('run.size', run);
+  return {
+    title: t('Chạy trong {name}?', { name: namedOr(environment.name) }),
+    message: t('Đây là môi trường thật. Sắp gửi {requests} request, số vòng: {iterations}.', {
+      requests: formatNumber(requests),
+      iterations: formatNumber(iterations),
+    }),
+    confirmLabel: t('Vẫn chạy'),
+  };
+}

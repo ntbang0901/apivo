@@ -7,6 +7,7 @@ import { openItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
+import { namedOr } from '@/ui/ItemName';
 import { ContextMenu } from '@/ui/Menu';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { ShowSecrets } from '../parts/Masked';
@@ -103,7 +104,7 @@ export function ConsoleView() {
                   onSelect: () => void copyText(textOf(entry)),
                 },
                 source && {
-                  label: t('Mở {name}', { name: source.name }),
+                  label: t('Mở {name}', { name: namedOr(source.name) }),
                   onSelect: () => openItem(source.id),
                 },
               ]

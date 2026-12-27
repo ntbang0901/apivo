@@ -12,6 +12,8 @@ const NAME: &str = "oauth_token";
 
 pub(super) fn hide(model: &mut Collection, beside: &dyn Beside, bundle: &mut Bundle) {
     let mut taken = beside.environment_variables();
+    let environments = bundle.environments.iter().flat_map(|one| &one.variables);
+    taken.extend(environments.map(|one| one.name.clone()));
     taken.extend(model.variables.iter().map(|one| one.key.clone()));
     let mut found: Vec<(String, String)> = vec![];
     let mut hide = |auth: Option<&mut Auth>| {

@@ -20,6 +20,7 @@ import { openItem, useTabs } from '@/state/tabs';
 import { GLOBALS, useTree } from '@/state/tree';
 import { chooseEnvironment, useActiveEnvironment } from '@/state/variables';
 import { Button, IconButton } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { ContextMenu, Menu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { RenameInput } from '@/ui/RenameInput';
@@ -109,7 +110,7 @@ function Row({ node, used }: { node: TreeNode; used: boolean }) {
         <button
           type="button"
           aria-pressed={used}
-          aria-label={t('Dùng {name}', { name })}
+          aria-label={t('Dùng {name}', { name: namedOr(name) })}
           className={clsx(styles.use, used && styles.used)}
           onClick={() => chooseEnvironment(used ? null : id)}
         >
@@ -126,13 +127,15 @@ function Row({ node, used }: { node: TreeNode; used: boolean }) {
           onDoubleClick={() => open(id)}
         >
           <ItemIcon node={node} />
-          <span className={styles.name}>{name}</span>
+          <span className={styles.name}>
+            <ItemName name={name} />
+          </span>
           {problem && (
             <TriangleAlert size={13} aria-label={t('File bị hỏng')} className={styles.broken} />
           )}
         </button>
       )}
-      {!renaming && <More id={id} name={name} />}
+      {!renaming && <More id={id} name={namedOr(name)} />}
     </li>
   );
 }

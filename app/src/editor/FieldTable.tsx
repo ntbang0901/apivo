@@ -29,6 +29,8 @@ interface Props {
   place?: string;
   /** Phần nằm cạnh tiêu đề của bảng. */
   tools?: ReactNode;
+  /** Dòng đang bật mà vẫn không được gửi, nên hiện mờ. */
+  isUnsent?: (row: Field) => boolean;
 }
 
 export interface RowFlaws {
@@ -60,6 +62,7 @@ function Rows({
   fixed = false,
   multiline = false,
   place,
+  isUnsent,
 }: Props) {
   const placeOf = (index: number, cell: string) => place && `${place}/${index}/${cell}`;
   const { list, update, remove, insert, move } = useRows({
@@ -72,6 +75,7 @@ function Rows({
     <Table label={label} columns={COLUMNS()} onMove={fixed ? undefined : move}>
       {list.map(({ key, row, extra }, index) => {
         const flaws = row.enabled ? flawsOf?.(row) : undefined;
+        const dim = !row.enabled || isUnsent?.(row);
         return (
           <TableRow
             key={key}
@@ -95,7 +99,7 @@ function Rows({
                 struck={flaws?.unsent}
                 placeholder={extra ? t('Tên') : undefined}
                 readOnly={fixed}
-                dim={!row.enabled}
+                dim={dim}
                 onPasteText={(text) => {
                   const pasted = row.name ? null : rowsFromPaste(text);
                   if (pasted) insert(index, pasted);
@@ -116,7 +120,7 @@ function Rows({
                 struck={flaws?.unsent}
                 placeholder={extra ? t('Giá trị') : undefined}
                 multiline={multiline}
-                dim={!row.enabled}
+                dim={dim}
               />
             </Cell>
             <Cell>

@@ -3,6 +3,7 @@ import { t } from '@/i18n';
 import { useDoc } from '@/state/docs';
 import { useSends } from '@/state/send';
 import type { TabData } from '@/state/tabs';
+import { namedOr } from '@/ui/ItemName';
 import { type OptionGroup, SearchSelect } from '@/ui/SearchSelect';
 import { useToday } from '../../parts/days';
 import { useShown } from '../show';
@@ -48,7 +49,10 @@ export function SidePicker({ tab, label, title, choice, choices, sends, onChange
     {
       label: t('Ví dụ'),
       options: examples.map(({ id, name, baseline }) =>
-        option({ type: 'example', id }, baseline ? t('{name} (mốc)', { name }) : name),
+        option(
+          { type: 'example', id },
+          baseline ? t('{name} (mốc)', { name: namedOr(name) }) : namedOr(name),
+        ),
       ),
     },
     {

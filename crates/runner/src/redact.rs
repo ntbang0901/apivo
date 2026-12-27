@@ -495,6 +495,9 @@ mod tests {
             ("https://an:pw@a.vn/x", "https://an:****@a.vn/x"),
             ("https://a1b2c3d4e5@a.vn/x", "https://****@a.vn/x"),
             ("/x?token=a, b;c&q=1", "/x?token=****&q=1"),
+            ("/maps?key=q7Rm2Kx9Tb4Wn8Lp3Vd6", "/maps?key=****"),
+            ("/cb?code=4%2F0AX4XfWhLp9q&state=1", "/cb?code=****&state=1"),
+            ("/x?KEY=f47ac10b-58cc-4372-a567-0e02b2c3d479", "/x?KEY=****"),
         ] {
             assert_eq!(redactor.url(url), shown);
         }
@@ -506,6 +509,9 @@ mod tests {
             "/x?next_page_token=abc",
             "https://an@a.vn/x",
             "https://a.vn/@an:x",
+            "/x?code=404&key=ten-san-pham",
+            "/x?key={{khoa}}&code=SKU2024",
+            "/x?sort_key=ngay2024tao",
         ] {
             assert_eq!(redactor.url(same), same);
         }

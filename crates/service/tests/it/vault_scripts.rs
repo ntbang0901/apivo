@@ -59,12 +59,12 @@ impl Shop {
 }
 
 async fn answer(bench: &Bench, events: &mut Events, reply: &str) -> Value {
-    let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
-    let AppEvent::VaultAsked { ask } = heard(events, asked).await else {
+    let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
+    let AppEvent::Asked { ask } = heard(events, asked).await else {
         unreachable!()
     };
     let params = json!({ "id": ask.id, "answer": reply });
-    bench.call("vault.answer", params).await;
+    bench.call("asks.answer", params).await;
     serde_json::to_value(ask.about).unwrap()
 }
 
@@ -197,4 +197,18 @@ async fn a_value_a_script_was_given_still_stays_on_its_hosts() {
         report["barred"],
         json!([{ "name": "hẹp", "host": other.host(), "redirected": false }])
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_value_read_by_a_script_stays_out_of_the_page_after_a_rerun() {
+    let shop = shop("pm.visualizer.set('{{k}}', { k: await pm.vault.get('khóa') });").await;
+    let doc = shop.doc().await;
+    let (report, _) = shop.send_and(&doc, "always").await;
+    assert_eq!(report["visualizer"]["data"]["k"], "****", "{report}");
+    let mut request = doc.clone();
+    request.as_object_mut().unwrap().remove("kind");
+    let params = json!({ "request": { "doc": request, "item": shop.item }, "report": report });
+    let again = shop.bench.call("request.retest", params).await;
+    assert!(again["visualizer"] != Value::Null, "{again}");
+    assert!(!again.to_string().contains(VALUE), "{again}");
 }

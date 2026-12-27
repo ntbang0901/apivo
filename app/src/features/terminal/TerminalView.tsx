@@ -10,6 +10,7 @@ import {
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { ScratchOnly } from '@/shell/Scratch';
 import { pressedKeys, useShortcut } from '@/shell/shortcuts';
 import { useSession } from '@/state/session';
 import { Button, IconButton } from '@/ui/Button';
@@ -28,6 +29,11 @@ import styles from './TerminalView.module.css';
 
 /** Shell thật của người dùng, đứng sẵn ở thư mục workspace. */
 export function TerminalView() {
+  const isScratch = useSession((state) => state.workspace?.scratch);
+  return isScratch ? <ScratchOnly /> : <Terminals />;
+}
+
+function Terminals() {
   const { sessions, active, problem } = useTerminals();
   const workspace = useSession((state) => state.workspace?.id);
   const session = sessions.find(({ id }) => id === active);

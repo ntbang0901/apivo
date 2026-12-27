@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { addTextActions, type TextAction } from '@/editor/textActions';
 import type {
   AuthDoc,
+  Compose,
   Doc,
   HistoryEntry,
   Kind,
@@ -123,6 +124,12 @@ export interface ItemKind {
     run: (id: string) => unknown;
   };
   stop: { enabled: (id: string) => boolean; run: (id: string) => unknown };
+  /** Dấu cạnh tên tab, ví dụ đang giữ kết nối. */
+  tabMark?: ComponentType<{ id: string }>;
+  /** Mục chưa lưu vừa được lưu và mang ID mới, còn việc đang chạy của nó thì đi theo. */
+  moved?: (from: string, to: string) => void;
+  /** Câu báo khi `url` gõ ở loại mục khác thật ra là của loại này. `null` khi không phải. */
+  claims?: (url: string) => string | null;
 }
 
 export interface SettingsPage {
@@ -166,11 +173,16 @@ export interface ItemMenu {
   entries: (nodes: TreeNode[]) => MenuEntry[];
 }
 
+/** Chỗ menu của ví dụ được mở ra, để không lặp lại thứ đã có ngay đó. */
+export interface ExampleMenuPlace {
+  hasTryButton?: boolean;
+}
+
 /** Mục thêm vào menu của những ví dụ đang chọn trong một request. */
 export interface ExampleMenu {
   id: string;
   order: number;
-  entries: (request: string, ids: string[]) => MenuEntry[];
+  entries: (request: string, ids: string[], place?: ExampleMenuPlace) => MenuEntry[];
 }
 
 /** Mục thêm vào menu của những lần gửi đang chọn trong lịch sử. */
@@ -205,19 +217,26 @@ export interface PartEditor {
 }
 
 /** Cách sửa ngay được khi một lần gửi hỏng, hiện thành nút dưới lời báo lỗi. */
+export interface FixStep {
+  label: string;
+  /** Đây là việc phải làm, gửi lại suông thì vẫn hỏng. */
+  primary?: boolean;
+  run: () => void;
+}
+
+/** Một dòng lỗi của lần chạy collection, sửa xong thì chạy lại đúng dòng đó. */
+export interface RowRedo {
+  run: () => Promise<unknown>;
+  /** Request của dòng này, trong môi trường của lần chạy. */
+  compose: () => Promise<Compose>;
+}
+
 export interface SendFix {
   id: string;
   order: number;
   /** Trả về danh sách trống khi không giúp được với lỗi này. */
-  steps: (
-    id: string,
-    report: SendReport,
-  ) => {
-    label: string;
-    /** Đây là việc phải làm, gửi lại suông thì vẫn hỏng. */
-    primary?: boolean;
-    run: () => void;
-  }[];
+  steps: (id: string, report: SendReport) => FixStep[];
+  rowSteps?: (report: SendReport, row: RowRedo) => FixStep[];
 }
 
 export interface AuthPanelProps {
@@ -306,6 +325,25 @@ export interface Extra {
   component: ComponentType<{ id: string }>;
 }
 
+/** Phần thêm vào cuối cấu hình của một lần chạy nhiều request. */
+export interface RunOption {
+  id: string;
+  order: number;
+  component: ComponentType<{
+    /** ID của những thứ được chạy. */
+    targets: string[];
+    config: RunConfig;
+    onChange: (change: Partial<RunConfig>) => void;
+  }>;
+}
+
+/** Một phần tự đứng được, không gắn với phần tử nào. */
+export interface Part {
+  id: string;
+  order: number;
+  component: ComponentType;
+}
+
 /** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
 export interface RunWay {
   id: string;
@@ -316,6 +354,20 @@ export interface RunWay {
   run: (tab: string, what: { targets: string[]; config: RunConfig }) => unknown;
 }
 
+/** Nơi lấy dòng dữ liệu cho các vòng chạy, ngoài file. */
+export interface RunSource {
+  id: string;
+  title: Text;
+  /** Cấu hình này có đang lấy dữ liệu từ đây không. */
+  uses: (config: RunConfig) => boolean;
+  component: ComponentType<{
+    config: RunConfig;
+    change: (patch: Partial<RunConfig>) => void;
+    /** Số dòng sẽ có, `null` khi chưa biết. */
+    onRows: (rows: number | null) => void;
+  }>;
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -323,10 +375,25 @@ export interface TitleItem {
   component: ComponentType;
 }
 
+/** Soát những gì sắp commit, ví dụ tìm khóa bí mật viết thẳng trong file. */
+export interface CommitCheck {
+  id: string;
+  order: number;
+  /**
+   * `keys` là các mục sắp commit. Trả về `false` để không commit. `quiet` là việc máy tự làm, không ai
+   * đang xem.
+   */
+  allows: (keys: string[], quiet?: boolean) => Promise<boolean>;
+  /** Nói trong khung Git về những gì sắp commit. `reads` tăng khi file có thể đã đổi. */
+  component?: ComponentType<{ keys: string[]; reads: number }>;
+}
+
 /** Mọi thứ một tính năng góp vào cửa sổ. Khung cửa sổ không biết tên tính năng nào. */
 export interface Feature {
   id: string;
   english?: Dictionary;
+  /** Phần nằm ngay dưới tên app ở màn chào, khi chưa mở workspace nào. */
+  welcome?: Part[];
   commands?: Command[];
   sidebar?: SidebarView[];
   tabs?: TabKind[];
@@ -346,9 +413,13 @@ export interface Feature {
   exampleMenus?: ExampleMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
+  /** Dải nhắc nằm ngay trên nội dung đang soạn. */
+  editorNotices?: Extra[];
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
   runWays?: RunWay[];
+  runSources?: RunSource[];
+  runOptions?: RunOption[];
   /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
   responseNotices?: ResponsePart[];
   /** Việc làm được khi khung response còn trống. */
@@ -358,6 +429,7 @@ export interface Feature {
   sendFixes?: SendFix[];
   authPanels?: AuthPanel[];
   fileDrops?: FileDrop[];
+  commitChecks?: CommitCheck[];
   environmentFacts?: EnvironmentFact[];
   searchPlaces?: SearchPlaceInfo[];
   paletteReaders?: PaletteReader[];
@@ -404,8 +476,8 @@ export function responseMenu(id: string, report: SendReport): MenuEntry[] {
   return grouped(contributions('responseMenus').map(({ entries }) => entries(id, report))).slice(1);
 }
 
-export function exampleMenu(request: string, ids: string[]): MenuEntry[] {
-  return grouped(contributions('exampleMenus').map(({ entries }) => entries(request, ids)));
+export function exampleMenu(request: string, ids: string[], place?: ExampleMenuPlace): MenuEntry[] {
+  return grouped(contributions('exampleMenus').map(({ entries }) => entries(request, ids, place)));
 }
 
 export const sendMenu = (sends: HistoryEntry[]): MenuAction[] =>

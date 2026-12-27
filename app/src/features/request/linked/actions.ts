@@ -7,6 +7,7 @@ import { editOrigin, followAgain } from '@/state/linked';
 import { showSection } from '@/state/sections';
 import { openItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 import { toast } from '@/ui/toast';
 import { partName } from './parts';
 
@@ -24,7 +25,7 @@ export async function editThere(id: string, parts: LinkPart[], section: string):
   showSection('request', origin.id, section);
   openItem(origin.id);
   if (moved) return;
-  toast(t('“{name}” đang có thay đổi khác chưa lưu ở phần này', { name: origin.name }), {
+  toast(t('“{name}” đang có thay đổi khác chưa lưu ở phần này', { name: namedOr(origin.name) }), {
     kind: 'warn',
     description: t('Lưu bản gốc trước rồi chọn lại. Chữ vừa gõ vẫn còn ở request kia.'),
   });

@@ -48,6 +48,8 @@ interface RowProps {
   /** Tên viết thành chữ. Có thì chép được cả dòng `tên: giá trị`. */
   line?: string;
   dim?: boolean;
+  /** Số thứ tự của dòng, cho menu chuột phải đặt chung trên cả bảng. */
+  index?: number;
   /** Có thì dòng bật tắt được. */
   toggle?: { checked: boolean; label: string; onChange: (checked: boolean) => void };
 }
@@ -59,13 +61,14 @@ export function ReadRow({
   note,
   line,
   dim = false,
+  index,
   toggle,
 }: RowProps) {
   const bare = use(BareContext);
   const secret = !use(ShowSecrets) && isSecret;
   const [shown, setShown] = useState(false);
   return (
-    <div className={clsx(styles.row, dim && styles.dim)}>
+    <div className={clsx(styles.row, dim && styles.dim)} data-row={index}>
       {!bare && <span className={styles.lead}>{toggle && <Checkbox hideLabel {...toggle} />}</span>}
       <div className={styles.cells}>
         <span className={clsx(styles.name, 'selectable')}>{name}</span>

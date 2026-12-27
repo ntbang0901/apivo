@@ -11,6 +11,7 @@ const SKIPPED = new Set([
   'examples',
   'savedBodies',
   'scripts',
+  'checks',
   'settings',
   'link',
   'type',

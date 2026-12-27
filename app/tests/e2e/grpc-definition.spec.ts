@@ -110,10 +110,12 @@ test('kéo file .proto vào thì chép vào workspace', async ({ openApp, worksp
 /** Nơi đăng file định nghĩa, các file nó import nằm cùng chỗ. */
 async function publish(folder: string) {
   const paths = new Map(FILES.map((file) => [`/${file.replace('vendor/', 'api/')}`, file]));
-  return startSelfSigned(folder, (request, response) => {
-    const file = paths.get(request.url ?? '');
-    if (!file) return void response.writeHead(404).end();
-    void readFile(join(PROTO, file)).then((content) => response.writeHead(200).end(content));
+  return startSelfSigned(folder, {
+    answer: (request, response) => {
+      const file = paths.get(request.url ?? '');
+      if (!file) return void response.writeHead(404).end();
+      void readFile(join(PROTO, file)).then((content) => response.writeHead(200).end(content));
+    },
   });
 }
 

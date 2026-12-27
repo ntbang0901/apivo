@@ -19,6 +19,7 @@ import { openItem } from '@/state/tabs';
 import { GLOBALS, nameOf, useTree } from '@/state/tree';
 import { chooseEnvironment, useActiveEnvironment } from '@/state/variables';
 import { Button, IconButton } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { Popover } from '@/ui/Popover';
 import { SearchField } from '@/ui/TextField';
@@ -31,7 +32,7 @@ export function EnvironmentPicker() {
   const active = useActiveEnvironment();
   const node = useTree(({ nodes }) => (active ? nodes[active] : undefined));
   const open = useEnvironmentsView(({ picking }) => picking);
-  const name = node?.name ?? t('Không có môi trường');
+  const name = node ? namedOr(node.name) : t('Không có môi trường');
   return (
     <Popover
       bare
@@ -99,7 +100,7 @@ function Choices() {
       </div>
       <div className={styles.list}>
         {pinned.length > 0 && collection && (
-          <Group title={t('Ghim vào {name}§đã ghim', { name: nodes[collection]?.name ?? '' })}>
+          <Group title={t('Ghim vào {name}§đã ghim', { name: namedOr(nodes[collection]?.name) })}>
             {pinned.map(row)}
           </Group>
         )}
@@ -179,13 +180,15 @@ function Row({ node, active, note }: RowProps) {
         onClick={() => choose(id)}
       >
         <ItemIcon node={node} />
-        <span className={styles.name}>{name}</span>
+        <span className={styles.name}>
+          <ItemName name={name} />
+        </span>
         {note && <span className={styles.note}>{note}</span>}
         {active && <Check size={14} aria-hidden className={styles.check} />}
       </button>
       <Menu align="end" items={() => pickerMenu(id)}>
         <IconButton
-          label={t('Việc khác với {name}', { name })}
+          label={t('Việc khác với {name}', { name: namedOr(name) })}
           icon={MoreHorizontal}
           size="sm"
           className={styles.more}

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
 
-fn socket(name: &str) -> Value {
+pub fn socket(name: &str) -> Value {
     json!({
         "kind": "websocket",
         "name": name,

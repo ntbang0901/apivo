@@ -17,6 +17,7 @@ mod route;
 mod settings;
 mod space;
 mod values;
+mod visualizer;
 
 pub use app::{App, Options};
 pub use bindings::bindings;

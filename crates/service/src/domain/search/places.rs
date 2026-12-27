@@ -4,8 +4,9 @@
 use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
-    AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field, FolderDoc,
-    GrpcDoc, PartKind, RequestDoc, Scripts, VariableDoc, WebSocketDoc,
+    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, DatasetDoc, Doc, EnvironmentDoc,
+    ExampleDoc, Field, FolderDoc, GrpcDoc, MockDoc, PartKind, RequestDoc, Scripts, VariableDoc,
+    WebSocketDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -29,6 +30,7 @@ pub(crate) enum Place {
     Examples,
     Auth,
     Variables,
+    Checks,
 }
 
 /// Đường tới một ô trong tài liệu, viết ra thành JSON pointer.
@@ -112,8 +114,10 @@ pub(crate) fn parts_of(doc: &Doc) -> &dyn Searchable {
         Doc::Folder(doc) => doc,
         Doc::Request(doc) => doc.as_ref(),
         Doc::Environment(doc) => doc,
+        Doc::Dataset(doc) => doc.as_ref(),
         Doc::WebSocket(doc) => doc.as_ref(),
         Doc::Grpc(doc) => doc.as_ref(),
+        Doc::Mock(doc) => doc.as_ref(),
     }
 }
 
@@ -198,6 +202,18 @@ impl Walk<'_, '_> {
         let at = ROOT.key("scripts");
         self.text(at.key("beforeRequest"), &scripts.before_request);
         self.text(at.key("afterResponse"), &scripts.after_response);
+    }
+
+    fn checks(&mut self, checks: &[CheckDoc]) {
+        let at = ROOT.key("checks");
+        for (index, row) in checks.iter().enumerate() {
+            let at = at.index(index);
+            self.named(at.key("name"), &row.path, &row.name);
+            self.named(at.key("path"), &row.path, &row.path);
+            if let Some(value) = &row.value {
+                self.give(at.key("value"), &row.path, value_text(value), false);
+            }
+        }
     }
 
     fn auth(&mut self, auth: Option<&AuthDoc>) {
@@ -313,6 +329,14 @@ impl Searchable for CollectionDoc {
         at(Place::Auth, visit).auth(self.auth.as_ref());
         at(Place::Variables, visit).variables(&self.variables);
         at(Place::Scripts, visit).scripts(&self.scripts);
+        at(Place::Checks, visit).checks(&self.checks);
+    }
+}
+
+impl Searchable for MockDoc {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
     }
 }
 
@@ -324,6 +348,21 @@ impl Searchable for FolderDoc {
         at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
         at(Place::Auth, visit).auth(self.auth.as_ref());
         at(Place::Scripts, visit).scripts(&self.scripts);
+        at(Place::Checks, visit).checks(&self.checks);
+    }
+}
+
+impl Searchable for DatasetDoc {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
+        let views = ROOT.key("views");
+        for (index, view) in self.views.iter().enumerate() {
+            let one = views.index(index);
+            at(Place::Name, visit).text(one.key("name"), &view.name);
+            at(Place::Docs, visit).text(one.key("description"), &view.description);
+            at(Place::Body, visit).named(one.key("query"), &view.name, &view.query);
+        }
     }
 }
 
@@ -348,6 +387,7 @@ impl Searchable for RequestDoc {
             walk.body(place.key("body"), &saved.body);
         }
         at(Place::Scripts, visit).scripts(&self.scripts);
+        at(Place::Checks, visit).checks(&self.checks);
         at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
         let examples = ROOT.key("examples");
         for (index, saved) in self.examples.iter().enumerate() {

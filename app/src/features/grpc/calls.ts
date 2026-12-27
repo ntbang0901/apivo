@@ -86,8 +86,8 @@ export async function startCall(id: string): Promise<void> {
   asking.add(id);
   let request: GrpcCompose | null = null;
   try {
-    const passed = await passGates(outgoing);
-    request = passed && isHere() ? composeGrpc(passed) : null;
+    const passed = await passGates({ send: outgoing });
+    request = passed && isHere() ? composeGrpc({ ...outgoing, ...passed }) : null;
   } catch (error) {
     toastError(t('Chưa gọi được'), error);
   } finally {

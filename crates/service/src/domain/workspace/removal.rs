@@ -1,5 +1,6 @@
 //! Xóa workspace: thư mục vào thùng rác của hệ điều hành, dữ liệu trên máy này bị xóa hẳn.
 
+use s1post_git::Git;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -7,6 +8,7 @@ use std::{
 };
 
 use s1post_local::LocalData;
+use s1post_scan::IGNORE_FILE;
 use s1post_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -16,6 +18,7 @@ use super::{
     git,
     known::{WorkspaceId, row},
     place::precious,
+    scratch,
 };
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
 
@@ -51,9 +54,10 @@ pub(crate) struct RemovalPlan {
 
 pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan, ApiError> {
     let row = row(&ctx, &params.id)?;
+    scratch::refuse(&ctx, &row.path)?;
     let root = PathBuf::from(&row.path);
     require(&root, &row.manifest)?;
-    let own = names(&Workspace::own_paths(&root));
+    let own = names(&own_paths(&root));
     let mut rest: Vec<String> = fs::read_dir(&root)
         .into_iter()
         .flatten()
@@ -65,7 +69,7 @@ pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan
     let (companions, others): (Vec<_>, Vec<_>) = rest
         .into_iter()
         .partition(|name| COMPANIONS.contains(&name.as_str()));
-    let repo = git::repo(&root);
+    let repo = Git::repo_of(&root);
     let only_entries = match precious(&ctx, &root)? {
         Some(reason) => Some(reason),
         None if repo.is_some() && !others.is_empty() => {
@@ -86,6 +90,13 @@ pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan
         data: ctx.db().local_data(&row.id)?,
         can_trash: ctx.app.trash().is_some() || Path::new(TRASH.0).exists(),
     })
+}
+
+/// Kèm danh sách bỏ qua của phần quét bí mật, thứ mà `store` không biết tới.
+fn own_paths(root: &Path) -> Vec<PathBuf> {
+    let mut own = Workspace::own_paths(root);
+    own.extend(Some(root.join(IGNORE_FILE)).filter(|path| path.exists()));
+    own
 }
 
 fn names(paths: &[PathBuf]) -> Vec<String> {
@@ -117,7 +128,7 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
     let targets = if params.whole {
         vec![real(&root)]
     } else {
-        Workspace::own_paths(&root)
+        own_paths(&root)
     };
     let space = ctx.app.space(&params.id);
     let trash = ctx.app.trash().cloned();

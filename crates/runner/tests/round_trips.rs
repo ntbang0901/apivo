@@ -15,8 +15,8 @@ use std::{
 use generate::Random;
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_model::{
-    Collection, Lookup, RequestDef, RowFormat, ScopeFile, UrlDef, parse_dotenv, parse_rows,
-    parse_scope, scope_to_value, substitute,
+    Collection, Encoding, Lookup, RequestDef, RowFormat, ScopeFile, UrlDef, parse_dotenv,
+    parse_rows, parse_scope, scope_to_value, substitute,
 };
 use s1post_runner::Redactor;
 use serde_json::json;
@@ -121,7 +121,9 @@ fn loose_text_does_not_panic() {
 #[test]
 fn urls_are_sent_the_same_after_being_saved() {
     let sent = |url: &UrlDef| {
-        let wire = url.to_wire(true).map_err(|error| error.to_string());
+        let wire = url
+            .to_wire(Encoding::Standard)
+            .map_err(|error| error.to_string());
         wire.map(|wire| (wire.host_header(), wire.target()))
     };
     every_round(|random| {
@@ -138,8 +140,8 @@ fn urls_are_sent_the_same_after_being_saved() {
         let resolved = request.resolve(&awkward, &mut vec![]).url;
         let _ = (
             resolved.text(),
-            resolved.to_wire(true),
-            resolved.to_wire(false),
+            resolved.to_wire(Encoding::Standard),
+            resolved.to_wire(Encoding::Raw),
         );
     });
 }

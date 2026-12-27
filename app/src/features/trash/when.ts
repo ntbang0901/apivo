@@ -2,6 +2,7 @@ import type { Kind, TrashItem } from '@/engine/api';
 import { formatDate, t } from '@/i18n';
 import { kindTitle } from '@/shell/kinds';
 import { isItem } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -22,9 +23,11 @@ export function timeLeft({ expiresAt }: TrashItem, now = Date.now()): string {
 export function kindName(kind: Kind): string {
   if (kind === 'collection') return 'Collection';
   if (kind === 'folder') return 'Folder';
+  if (kind === 'dataset') return 'Dataset';
+  if (kind === 'mock') return 'Mock';
   return isItem(kind) ? kindTitle(kind) : t('Môi trường§một cái');
 }
 
 /** Workspace rồi tới các cấp từng chứa nó. */
 export const oldPlace = ({ workspaceName, trail }: TrashItem): string =>
-  [workspaceName, ...trail].join(' / ');
+  [workspaceName, ...trail.map(namedOr)].join(' / ');

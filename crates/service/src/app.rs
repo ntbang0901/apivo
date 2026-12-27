@@ -6,7 +6,7 @@ use std::{
 };
 
 use s1post_local::{DATABASE, Db, Key, KeySource};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use tokio::sync::broadcast;
 
 use crate::{
@@ -15,16 +15,21 @@ use crate::{
     diary::scrub,
     domain::{
         self,
+        asks::Asks,
         console::Console,
+        dataset::Datasets,
         import::Imports,
+        mock::Mocks,
         response::Responses,
         run::Runs,
+        scan::ScanState,
         terminal::{Shell, Terminals},
         vault::Vaults,
         workspace::{Clones, real},
     },
     route::Route,
     space::Space,
+    visualizer::Pages,
 };
 
 /// Khi thử app thì thứ bị xóa vào thư mục này, không vào thùng rác thật của máy.
@@ -69,21 +74,30 @@ struct Inner {
     settings: RwLock<Arc<AppSettings>>,
     events: broadcast::Sender<Envelope>,
     responses: Responses,
+    pages: Pages,
     console: Console,
     shell: Shell,
     program: Option<PathBuf>,
     bin_dirs: Vec<PathBuf>,
     terminals: Terminals,
+    mocks: Mocks,
     imports: Imports,
     clones: Clones,
+    /// Giữ trong lúc tạo hoặc dời khu nháp, để hai cửa sổ không tạo hai khu hay dời nó hai lần.
+    scratch: tokio::sync::Mutex<()>,
     vault: Vaults,
     runs: Runs,
+    datasets: Datasets,
+    asks: Asks,
+    scan: ScanState,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
     aws: OnceLock<PathBuf>,
     /// Thư mục dùng thay thư mục nhà khi tìm dữ liệu của app khác.
     home: OnceLock<PathBuf>,
+    /// File dùng thay cấu hình git của người dùng.
+    git_config: OnceLock<PathBuf>,
 }
 
 impl App {
@@ -104,6 +118,7 @@ impl App {
         let db = Db::open_with(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
+        let datasets = Datasets::new(&options.data_dir);
         Ok(Self(Arc::new(Inner {
             db,
             data_dir: options.data_dir,
@@ -116,19 +131,26 @@ impl App {
             settings: RwLock::new(Arc::new(settings)),
             events: broadcast::channel(EVENTS).0,
             responses: Responses::default(),
+            pages: Pages::default(),
             console: Console::default(),
             shell: options.shell,
             program: options.program,
             bin_dirs: options.bin_dirs,
             terminals: Terminals::default(),
+            mocks: Mocks::default(),
             imports: Imports::default(),
             clones: Clones::default(),
+            scratch: tokio::sync::Mutex::default(),
             vault: Vaults::default(),
             runs: Runs::default(),
+            datasets,
+            asks: Asks::default(),
+            scan: ScanState::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
             home: OnceLock::new(),
+            git_config: OnceLock::new(),
         })))
     }
 
@@ -140,6 +162,15 @@ impl App {
     /// Để test không đọc khóa AWS thật của máy. Chỉ có tác dụng ở lần gọi đầu.
     pub fn use_aws(&self, dir: PathBuf) {
         let _ = self.0.aws.set(dir);
+    }
+
+    /// Để test không đọc cấu hình git thật của máy. Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_git_config(&self, file: PathBuf) {
+        let _ = self.0.git_config.set(file);
+    }
+
+    pub(crate) fn git_config(&self) -> Option<PathBuf> {
+        self.0.git_config.get().cloned()
     }
 
     /// Thư mục cấu hình của AWS CLI.
@@ -193,9 +224,14 @@ impl App {
         Events(self.0.events.subscribe())
     }
 
-    /// Nội dung có tên như `response/<id>`.
+    /// Nội dung có tên như `response/<id>` hoặc `visualizer/<id>`.
     pub fn blob(&self, name: &str) -> Option<Blob> {
-        self.responses().blob(name)
+        let response = || self.responses().blob(name);
+        self.pages().blob(name).or_else(response)
+    }
+
+    pub(crate) fn pages(&self) -> &Pages {
+        &self.0.pages
     }
 
     pub(crate) fn downgrade(&self) -> WeakApp {
@@ -210,6 +246,12 @@ impl App {
     /// Có cửa sổ nào đang nghe để trả lời câu hỏi không.
     pub(crate) fn is_heard(&self) -> bool {
         self.0.events.receiver_count() > 0
+    }
+
+    /// Có cửa sổ nào đang mở workspace này không. `None` là cửa sổ nào cũng được.
+    pub(crate) fn is_watched(&self, workspace: Option<&str>) -> bool {
+        let is_open = |id| self.space(id).is_some_and(|space| !space.is_unused());
+        self.is_heard() && workspace.is_none_or(is_open)
     }
 
     pub(crate) fn db(&self) -> &Db {
@@ -249,6 +291,10 @@ impl App {
         &self.0.terminals
     }
 
+    pub(crate) fn mocks(&self) -> &Mocks {
+        &self.0.mocks
+    }
+
     pub(crate) fn imports(&self) -> &Imports {
         &self.0.imports
     }
@@ -257,12 +303,28 @@ impl App {
         &self.0.clones
     }
 
+    pub(crate) fn scratch(&self) -> &tokio::sync::Mutex<()> {
+        &self.0.scratch
+    }
+
+    pub(crate) fn asks(&self) -> &Asks {
+        &self.0.asks
+    }
+
     pub(crate) fn vault(&self) -> &Vaults {
         &self.0.vault
     }
 
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
+    }
+
+    pub(crate) fn scan(&self) -> &ScanState {
+        &self.0.scan
+    }
+
+    pub(crate) fn datasets(&self) -> &Datasets {
+        &self.0.datasets
     }
 
     pub(crate) fn trash(&self) -> Option<&PathBuf> {
@@ -278,13 +340,34 @@ impl App {
     }
 
     pub(crate) fn set_settings(&self, settings: AppSettings) -> Result<(), ApiError> {
-        let settings = settings.complete();
-        settings.save(self.db())?;
-        *self
+        self.rewrite_settings(|_| Ok(settings))
+    }
+
+    /// Thay những mục có trong `change`, giữ nguyên các mục còn lại.
+    pub(crate) fn change_settings(&self, change: Map<String, Value>) -> Result<(), ApiError> {
+        self.rewrite_settings(|now| {
+            let mut merged = serde_json::to_value(now)?;
+            if let Value::Object(fields) = &mut merged {
+                fields.extend(change);
+            }
+            Ok(serde_json::from_value(merged)?)
+        })
+    }
+
+    fn rewrite_settings(
+        &self,
+        next: impl FnOnce(&AppSettings) -> Result<AppSettings, ApiError>,
+    ) -> Result<(), ApiError> {
+        // Giữ khóa từ lúc đọc tới lúc ghi, không thì hai lần đổi cùng lúc làm mất một.
+        let mut current = self
             .0
             .settings
             .write()
-            .unwrap_or_else(PoisonError::into_inner) = Arc::new(settings);
+            .unwrap_or_else(PoisonError::into_inner);
+        let settings = next(&current)?.complete();
+        settings.save(self.db())?;
+        *current = Arc::new(settings);
+        drop(current);
         for space in self.spaces().values() {
             space.forget_runner();
         }
@@ -311,16 +394,18 @@ impl App {
     /// Một cửa sổ thôi dùng workspace. Cửa sổ khác còn đang mở nó thì nó vẫn mở. Collection đang chạy
     /// cũng giữ nó lại: mở thêm một bản nữa thì hai kho cookie sẽ ghi đè nhau.
     pub(crate) fn leave_space(&self, id: &str) {
-        let is_last = {
+        let left = {
             let mut spaces = self.spaces();
-            let is_last = spaces.get(id).is_some_and(|space| space.leave());
-            if is_last && !self.runs().is_busy(id) {
+            let left = spaces.get(id).filter(|space| space.leave()).cloned();
+            if left.is_some() && !self.runs().is_busy(id) {
                 spaces.remove(id);
             }
-            is_last
+            left
         };
-        if is_last {
+        if let Some(space) = left {
+            space.sockets.close_all();
             self.terminals().close_workspace(id);
+            self.mocks().stop_workspace(id);
         }
     }
 
@@ -336,8 +421,12 @@ impl App {
 
     /// Đóng ở mọi cửa sổ.
     pub(crate) fn close_space(&self, id: &str) {
-        self.spaces().remove(id);
+        let space = self.spaces().remove(id);
+        if let Some(space) = space {
+            space.sockets.close_all();
+        }
         self.terminals().close_workspace(id);
+        self.mocks().stop_workspace(id);
     }
 
     fn spaces(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Space>>> {

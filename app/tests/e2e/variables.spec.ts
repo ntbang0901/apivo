@@ -180,7 +180,7 @@ test('request có câu hỏi thì hỏi rồi mới gửi, và gửi lại từ 
   await expect(dialog).toBeHidden();
   expect(server.received).toHaveLength(1);
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
   await page
     .getByRole('listbox', { name: 'Các lần gửi', exact: true })
     .getByRole('option')
@@ -236,6 +236,7 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await page.getByRole('option', { name: /\$response/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Lấy từ response của request khác' });
   await dialog.getByRole('combobox', { name: 'Request' }).click();
+  await expect(page.getByRole('combobox', { name: 'Tìm request' })).toBeFocused();
   await page.keyboard.type('dang nhap');
   await page.keyboard.press('Enter');
   await expect(dialog.getByText('Request này chưa có response nào.')).toBeVisible();

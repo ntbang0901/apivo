@@ -35,13 +35,22 @@ export function HistoryPage() {
     changeSettings({ history: { ...useSettings.getState().history, ...some } });
   const keep = useTypedNumber(history.keep, (keep) => change({ keep }));
   const keepRuns = useTypedNumber(runs.keep, (keep) => changeSettings({ runs: { keep } }));
+  const changes = useSettings((settings) => settings.changes);
+  const keepChanges = useTypedNumber(changes.keep, (keep) =>
+    changeSettings({ changes: { ...useSettings.getState().changes, keep } }),
+  );
+  const keepDays = useTypedNumber(changes.days, (days) =>
+    changeSettings({ changes: { ...useSettings.getState().changes, days } }),
+  );
+  const mocks = useSettings((settings) => settings.mocks);
+  const keepMocks = useTypedNumber(mocks.keep, (keep) => changeSettings({ mocks: { keep } }));
   return (
     <>
       <Group>
         <FlagLine
           of="history.enabled"
           hint={t(
-            'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi.',
+            'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi. Tắt đi thì kết quả chạy collection vẫn được giữ, theo mục “Số lần chạy collection được giữ” ở dưới.',
           )}
         />
         <FlagLine
@@ -49,7 +58,6 @@ export function HistoryPage() {
           hint={t(
             'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái, header và kết quả kiểm tra.',
           )}
-          disabled={!history.enabled}
         />
         <Line
           of="history.maxResponseMb"
@@ -84,6 +92,36 @@ export function HistoryPage() {
             min={1}
             placeholder={String(runs.keep)}
             {...keepRuns}
+          />
+        </Line>
+      </Group>
+      <Group title={t('Lịch sử thay đổi')}>
+        <Line of="changes.keep" hint={t('Bản app tự giữ trên máy này. Để 0 là không giới hạn.')}>
+          <NumberField
+            label={titleOf('changes.keep')}
+            showLabel={false}
+            placeholder={String(changes.keep)}
+            {...keepChanges}
+          />
+        </Line>
+        <Line of="changes.days" hint={t('Cũ hơn thì tự xóa khi mở workspace. Để 0 là giữ mãi.')}>
+          <NumberField
+            label={titleOf('changes.days')}
+            showLabel={false}
+            placeholder={String(changes.days)}
+            unit={t('ngày')}
+            {...keepDays}
+          />
+        </Line>
+      </Group>
+      <Group title="Mock">
+        <Line of="mocks.keep" hint={t('Tính riêng cho từng mock. Cũ hơn thì xóa cùng log của nó.')}>
+          <NumberField
+            label={titleOf('mocks.keep')}
+            showLabel={false}
+            min={1}
+            placeholder={String(mocks.keep)}
+            {...keepMocks}
           />
         </Line>
       </Group>

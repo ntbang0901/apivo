@@ -1,11 +1,15 @@
 //! Đổi qua lại giữa dạng lưu của app và dạng Postman mà engine chạy.
 
 mod body;
+mod check;
 mod example;
 mod fields;
 mod request;
 mod settings;
 
+pub use check::{
+    CheckNote, describe as describe_check, script as check_script, split as split_checks,
+};
 pub use settings::to_model as settings_to_model;
 
 use std::sync::Arc;
@@ -15,8 +19,8 @@ use s1post_model::{CallDef, Collection, Event, Extra, Folder, Item, Listen, Node
 use serde_json::{Map, Value};
 
 use crate::{
-    CollectionDoc, Doc, EnvironmentDoc, Field, FolderDoc, GrpcDoc, RequestDoc, Scripts, Tree,
-    VariableDoc, tree::new_id,
+    CheckDoc, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field, FolderDoc, GrpcDoc,
+    RequestDoc, Scripts, Tree, VariableDoc, tree::new_id,
 };
 use fields::{auth_from_model, auth_to_model, describe, description, own_headers_over};
 
@@ -40,7 +44,7 @@ pub fn collection_to_model(tree: &Tree) -> Collection {
         name: doc.name.clone(),
         description: describe(&doc.description),
         nodes: nodes(&tree.children, &doc.headers),
-        events: events(&doc.scripts),
+        events: events(&doc.scripts, &doc.checks, &[]),
         variables: doc.variables.iter().map(variable_to_model).collect(),
         auth: doc.auth.as_ref().map(auth_to_model),
         settings: settings::to_model(&doc.settings),
@@ -64,14 +68,14 @@ fn node(tree: &Tree, inherited: &[Field]) -> Option<Node> {
                 name: doc.name.clone(),
                 description: describe(&doc.description),
                 nodes: nodes(&tree.children, &headers),
-                events: events(&doc.scripts),
+                events: events(&doc.scripts, &doc.checks, &[]),
                 auth: doc.auth.as_ref().map(auth_to_model),
                 settings: settings::to_model(&doc.settings),
                 extra: extra(&doc.extra),
             }))
         }
         Doc::Request(doc) => Some(Node::Item(Box::new(item(&tree.id, doc, inherited)))),
-        Doc::Collection(_) | Doc::Environment(_) => None,
+        Doc::Collection(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => None,
         Doc::Grpc(doc) => Some(Node::Item(Box::new(call(&tree.id, doc, inherited)))),
         Doc::WebSocket(_) => None,
     }
@@ -90,7 +94,7 @@ fn item(id: &str, doc: &RequestDoc, inherited: &[Field]) -> Item {
         name: doc.name.clone(),
         description: None,
         request,
-        events: events(&doc.scripts),
+        events: events(&doc.scripts, &doc.checks, &doc.examples),
         settings: settings::to_model(&doc.settings),
         responses: doc.examples.iter().map(example::to_model).collect(),
         extra,
@@ -136,11 +140,13 @@ fn item_extra(item: &Item) -> Extra {
 
 /// Đọc một collection Postman. Phần tử thiếu ID được cấp ID mới.
 pub fn collection_from_model(collection: &Collection) -> Tree {
+    let (scripts, checks) = read_scripts(&collection.events, &[]);
     let doc = CollectionDoc {
         name: collection.name.clone(),
         description: description(collection.description.as_ref()),
         auth: collection.auth.as_ref().map(auth_from_model),
-        scripts: scripts(&collection.events),
+        scripts,
+        checks,
         variables: collection
             .variables
             .iter()
@@ -159,37 +165,47 @@ pub fn collection_from_model(collection: &Collection) -> Tree {
 
 fn tree_from_node(node: &Node) -> Tree {
     match node {
-        Node::Folder(folder) => Tree {
-            id: folder.id.clone().unwrap_or_else(new_id),
-            doc: Arc::new(Doc::Folder(FolderDoc {
-                name: folder.name.clone(),
-                description: description(folder.description.as_ref()),
-                auth: folder.auth.as_ref().map(auth_from_model),
-                scripts: scripts(&folder.events),
-                settings: settings::from_model(&folder.settings),
-                extra: keep(&folder.extra),
-                ..FolderDoc::default()
-            })),
-            children: folder.nodes.iter().map(tree_from_node).collect(),
-        },
-        Node::Item(item) => Tree {
-            id: item.id.clone().unwrap_or_else(new_id),
-            doc: Arc::new(Doc::Request(Box::new(RequestDoc {
-                name: item.name.clone(),
-                description: description(
-                    item.request
-                        .description
-                        .as_ref()
-                        .or(item.description.as_ref()),
-                ),
-                scripts: scripts(&item.events),
-                settings: settings::from_model(&item.settings),
-                examples: item.responses.iter().map(example::from_model).collect(),
-                extra: keep(&item_extra(item)),
-                ..request::from_model(&item.request)
-            }))),
-            children: vec![],
-        },
+        Node::Folder(folder) => {
+            let (scripts, checks) = read_scripts(&folder.events, &[]);
+            Tree {
+                id: folder.id.clone().unwrap_or_else(new_id),
+                doc: Arc::new(Doc::Folder(FolderDoc {
+                    name: folder.name.clone(),
+                    description: description(folder.description.as_ref()),
+                    auth: folder.auth.as_ref().map(auth_from_model),
+                    scripts,
+                    checks,
+                    settings: settings::from_model(&folder.settings),
+                    extra: keep(&folder.extra),
+                    ..FolderDoc::default()
+                })),
+                children: folder.nodes.iter().map(tree_from_node).collect(),
+            }
+        }
+        Node::Item(item) => {
+            let examples: Vec<ExampleDoc> =
+                item.responses.iter().map(example::from_model).collect();
+            let (scripts, checks) = read_scripts(&item.events, &examples);
+            Tree {
+                id: item.id.clone().unwrap_or_else(new_id),
+                doc: Arc::new(Doc::Request(Box::new(RequestDoc {
+                    name: item.name.clone(),
+                    description: description(
+                        item.request
+                            .description
+                            .as_ref()
+                            .or(item.description.as_ref()),
+                    ),
+                    scripts,
+                    checks,
+                    settings: settings::from_model(&item.settings),
+                    examples,
+                    extra: keep(&item_extra(item)),
+                    ..request::from_model(&item.request)
+                }))),
+                children: vec![],
+            }
+        }
     }
 }
 
@@ -236,20 +252,54 @@ fn variable_from_model(variable: &Variable) -> VariableDoc {
     }
 }
 
-fn events(scripts: &Scripts) -> Vec<Event> {
+/// Đoạn chạy bảng kiểm tra đi ngay sau script sau response, trong cùng một script.
+fn events(scripts: &Scripts, checks: &[CheckDoc], examples: &[ExampleDoc]) -> Vec<Event> {
     [
-        (Listen::PreRequest, &scripts.before_request),
-        (Listen::Test, &scripts.after_response),
+        (Listen::PreRequest, scripts.before_request.clone()),
+        (
+            Listen::Test,
+            check::with_checks(&scripts.after_response, checks, examples),
+        ),
     ]
     .into_iter()
     .filter(|(_, source)| !source.trim().is_empty())
     .map(|(listen, source)| Event {
         listen,
-        source: source.clone(),
+        source,
         disabled: false,
         extra: Extra::new(),
     })
     .collect()
+}
+
+/// Đoạn do bảng kiểm tra sinh ra thì dựng lại thành bảng, miễn là còn nguyên.
+fn read_scripts(events: &[Event], examples: &[ExampleDoc]) -> (Scripts, Vec<CheckDoc>) {
+    let mut scripts = scripts(events);
+    let Some((user, checks)) = check::split(&scripts.after_response, examples) else {
+        return (scripts, vec![]);
+    };
+    scripts.after_response = user;
+    (scripts, checks)
+}
+
+/// Script và bảng kiểm tra của một request mà [`collection_to_model`] đã gộp vào `events`.
+/// `responses` là các ví dụ của request đó.
+pub fn split_events(events: &[Event], responses: &[Value]) -> (Scripts, Vec<CheckDoc>) {
+    let examples: Vec<ExampleDoc> = responses.iter().map(example::from_model).collect();
+    read_scripts(events, &examples)
+}
+
+/// Tên các test mà bảng kiểm tra trong `events` sẽ báo, mỗi tên kèm khóa của dòng.
+pub fn check_reported(events: &[Event], responses: &[Value]) -> Vec<(String, String)> {
+    let after = events.iter().filter(|event| event.listen == Listen::Test);
+    let rows = after.flat_map(|event| {
+        let examples: Vec<ExampleDoc> = match check::needs_examples(&event.source) {
+            true => responses.iter().map(example::from_model).collect(),
+            false => vec![],
+        };
+        check::reported(&event.source, &examples)
+    });
+    rows.collect()
 }
 
 /// File cũ có thể có nhiều script cho cùng một lúc; Postman chạy lần lượt nên ghép lại là như nhau.

@@ -6,7 +6,7 @@ mod typed;
 use s1post_core::Auth;
 use s1post_model::Collection;
 use s1post_runner::{MASK, Redactor};
-use s1post_store::{Field, RequestDoc, Scripts};
+use s1post_store::{CheckDoc, Field, RequestDoc, Scripts};
 use serde_json::Value;
 
 use crate::{
@@ -80,6 +80,11 @@ impl Hider {
     pub fn values(&self, values: &[Value]) -> Vec<Value> {
         let hide = |value: &Value| self.strict.value(value.clone());
         values.iter().map(hide).collect()
+    }
+
+    /// Một ô tên `name`: tên như `password` thì che cả giá trị.
+    pub fn field(&self, name: &str, value: &str) -> String {
+        self.strict.field(name, value)
     }
 
     pub fn name(&self, name: &str) -> String {
@@ -228,6 +233,11 @@ impl Hider {
                 part.value = self.strict.field(&part.name, &part.value);
             }
         }
+        for check in &mut doc.checks {
+            if let Some(shown) = hidden_expectation(check, &self.strict) {
+                check.value = Some(shown.into());
+            }
+        }
         let Scripts {
             before_request,
             after_response,
@@ -266,6 +276,18 @@ impl Hider {
     }
 }
 
+/// Giá trị mong đợi sau khi che, khi tên nào đó trên đường dẫn nghe như của một bí mật.
+pub(crate) fn hidden_expectation(check: &CheckDoc, strict: &Redactor) -> Option<String> {
+    // Kiểu và độ dài không nói ra giá trị.
+    if matches!(check.op.as_str(), "type" | "length") {
+        return None;
+    }
+    let value = check.expected();
+    let names = check.path.split(|c: char| "$.[]'\"/@()=, ".contains(c));
+    let mut shown = names.map(|name| strict.field(name, &value));
+    shown.find(|shown| *shown != value)
+}
+
 /// Mật khẩu gõ thẳng trong body hay script còn hiện lại trong lỗi và kết quả kiểm tra. Từ thông
 /// thường thì chỉ che tại chỗ, để những câu đó còn đọc được.
 fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
@@ -285,6 +307,16 @@ fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
             if value.chars().count() >= 8 && value.contains(|c: char| c.is_ascii_digit()) {
                 strict.hide(value);
             }
+        }
+    }
+    for check in &doc.checks {
+        let value = check.expected();
+        // Giá trị này nằm trong tên test, và trong câu báo hỏng.
+        if hidden_expectation(check, strict).is_some()
+            && value.chars().count() >= 8
+            && value.contains(|c: char| c.is_ascii_digit())
+        {
+            strict.hide(&value);
         }
     }
 }

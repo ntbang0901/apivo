@@ -1,6 +1,9 @@
 //! Chuyển và chép phần tử giữa hai workspace.
 
-use std::{collections::HashSet, path::Path};
+use std::{
+    collections::{BTreeMap, HashSet},
+    path::Path,
+};
 
 use s1post_store::{CollectionDoc, Doc, Kind, Place, StoreError, Tree, Workspace};
 use serde::{Deserialize, Serialize};
@@ -10,7 +13,7 @@ use super::Spot;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{grpc::carry, trash},
+    domain::{grpc::carry, rename::EditedDoc, trash},
     route::Route,
 };
 
@@ -37,6 +40,9 @@ struct Transfer {
     /// Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận. Bỏ trống là
     /// những environment mà các environment trong `ids` lấy biến từ đó.
     environments: Option<Vec<String>>,
+    /// Những bản đang sửa ở workspace đang mở: bản chép lấy đúng chữ người dùng đang thấy. Chuyển
+    /// thì không dùng, vì giao diện đã hỏi lưu trước.
+    drafts: Option<Vec<EditedDoc>>,
 }
 
 /// Các biến không đi theo, hoặc đi theo mà không có giá trị.
@@ -48,27 +54,54 @@ pub(super) struct LeftVariables {
 }
 
 #[derive(Serialize, TS)]
-struct Transferred {
+pub(crate) struct Transferred {
     /// ID ở nơi nhận, cùng thứ tự với `ids` đã gửi.
-    ids: Vec<String>,
+    pub ids: Vec<String>,
     /// Mọi thứ đã thêm vào nơi nhận, gồm cả environment.
-    created: Vec<String>,
+    pub created: Vec<String>,
     /// ID trong thùng rác của những gì đã rời workspace cũ.
-    trash: Vec<String>,
+    pub trash: Vec<String>,
     /// Số bản liên kết ở lại, đã được tách ra thành request riêng.
     detached: usize,
     secrets: Vec<LeftVariables>,
     /// File định nghĩa gRPC vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
-    files: Vec<String>,
+    pub files: Vec<String>,
     /// File định nghĩa mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
-    kept: Vec<String>,
+    pub kept: Vec<String>,
 }
 
 async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     let (source, target) = ends(&ctx, &params).await?;
     let mut load = pack(&source, &params).await?;
+    // Workspace khác có thể có phần tử trùng ID với phần tử đang mở ở đây.
+    if params.from.is_none() {
+        let drafts = params.drafts.iter().flatten();
+        let edited: BTreeMap<_, _> = drafts
+            .map(|draft| (draft.id.clone(), draft.doc.clone()))
+            .collect();
+        load.items.iter_mut().for_each(|item| item.overlay(&edited));
+    }
     load.items = Tree::with_new_ids(&load.items);
     deliver(&source, &target, load).await
+}
+
+/// Chuyển nguyên những phần tử này xuống cuối danh sách của workspace kia, không chép kèm gì thêm.
+pub(crate) async fn move_whole(
+    ctx: &Ctx,
+    ids: Vec<String>,
+    from: &str,
+    to: &str,
+) -> Result<Transferred, ApiError> {
+    let params = Transfer {
+        ids,
+        from: Some(from.to_owned()),
+        to: Some(to.to_owned()),
+        place: Spot::default(),
+        new_collection: None,
+        environments: Some(vec![]),
+        drafts: None,
+    };
+    move_to(ctx.clone(), params).await
 }
 
 async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
@@ -90,6 +123,8 @@ async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     if let Some(error) = failure {
         // Nơi cũ không bỏ ra được thì coi như chưa chuyển, để không thứ gì nằm ở hai nơi.
         take_back(&source, &target, &done.created, &done.trash).await?;
+        let roots = (source.space()?.root.clone(), target.space()?.root.clone());
+        carry::take_back(roots.0, roots.1, done.files).await?;
         return Err(error.into());
     }
     Ok(done)
@@ -372,7 +407,7 @@ async fn undo(ctx: Ctx, params: UndoTransfer) -> Result<(), ApiError> {
     carry::take_back(roots.0, roots.1, params.files.unwrap_or_default()).await
 }
 
-async fn take_back(
+pub(crate) async fn take_back(
     source: &Ctx,
     target: &Ctx,
     created: &[String],

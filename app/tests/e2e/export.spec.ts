@@ -132,7 +132,7 @@ test('xuất toàn bộ dữ liệu từ Cài đặt rồi nhập vào workspace
   });
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
-  await page.getByRole('button', { name: 'Dữ liệu', exact: true }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu', exact: true }).click();
 
   for (const [button, name] of [
     ['Sao lưu…', 'sao-luu.zip'],

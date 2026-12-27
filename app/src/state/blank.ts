@@ -22,6 +22,7 @@ export const blankSettings = (): SendSettings => ({
   keepMethod: null,
   keepAuthorization: null,
   sendReferer: null,
+  urlRules: null,
   encodeUrl: null,
   useCookies: null,
   alwaysSendBody: null,
@@ -65,8 +66,15 @@ export const blankPart = (part: Partial<PartDoc> = {}): PartDoc => ({
   ...part,
 });
 
+/** Tên đặt sẵn cho mục mới của từng loại, ở ngôn ngữ đang dùng. */
+const NEW_NAMES = [() => t('Request mới'), () => t('WebSocket mới')];
+
+/** Tên đặt sẵn mà `name` đang mang, `undefined` khi người dùng đã đặt tên. */
+export const newNameOf = (name: string): (() => string) | undefined =>
+  NEW_NAMES.find((said) => isSaying(name, said));
+
 /** Người dùng chưa đặt tên. */
-export const isUnnamed = (name: string): boolean => isSaying(name, () => t('Request mới'));
+export const isUnnamed = (name: string): boolean => newNameOf(name) !== undefined;
 
 export const blankRequest = (request: Partial<RequestDoc> = {}): RequestDoc => ({
   name: t('Request mới'),
@@ -81,6 +89,7 @@ export const blankRequest = (request: Partial<RequestDoc> = {}): RequestDoc => (
   body: blankBody(),
   savedBodies: [],
   scripts: scripts(),
+  checks: [],
   settings: blankSettings(),
   examples: [],
   ...request,
@@ -93,6 +102,7 @@ export const blankFolder = (name: string): FolderDoc => ({
   headers: [],
   auth: null,
   scripts: scripts(),
+  checks: [],
   settings: blankSettings(),
   grpc: { definition: null },
 });

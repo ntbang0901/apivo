@@ -1,4 +1,13 @@
-import { ChevronsDown, ChevronsUp, FileUp, History, Play, RotateCw, Square } from 'lucide-react';
+import {
+  ChevronsDown,
+  ChevronsUp,
+  CircleHelp,
+  FileUp,
+  History,
+  Play,
+  RotateCw,
+  Square,
+} from 'lucide-react';
 import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
@@ -21,6 +30,7 @@ import { type Loaded, useRuns } from './runs';
 import { Options } from './setup/Options';
 import { canRunAgain, runAgain, runNow, runTab, startRun, stopRun } from './start';
 import { changeTab, LIST, openSetup, stateOf, TYPE, tabFor } from './tab';
+import { answerWaiting, isWaiting } from './waiting';
 
 /** Tab chạy đang mở và kết quả đang hiện trong đó. */
 function activeRun(): { tab: string; run: Loaded | null } | null {
@@ -165,6 +175,13 @@ export const runner: Feature = {
         const open = activeRun();
         if (open?.run) return runAgain(open.tab, open.run);
       },
+    },
+    {
+      id: 'run.answer',
+      title: () => t('Trả lời lần chạy đang chờ'),
+      icon: CircleHelp,
+      enabled: isWaiting,
+      run: answerWaiting,
     },
     {
       id: 'run.stop',

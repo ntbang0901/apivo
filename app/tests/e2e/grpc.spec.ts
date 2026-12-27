@@ -278,7 +278,7 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   secure.stop();
 });
 
-test('trước khi gọi: hỏi câu hỏi nằm trong tin, rồi xác nhận ở môi trường thật', async ({
+test('trước khi gọi: một hộp thoại vừa hỏi câu nằm trong tin vừa xác nhận môi trường thật', async ({
   openApp,
   workspace,
 }) => {
@@ -312,10 +312,8 @@ test('trước khi gọi: hỏi câu hỏi nằm trong tin, rồi xác nhận �
   expect(server.of('Echo')).toHaveLength(0);
 
   await invoke(page);
+  await confirm.getByRole('textbox', { name: 'Tên khách' }).fill('Lan');
   await confirm.getByRole('button', { name: 'Vẫn gọi' }).click();
-  const asked = page.getByRole('dialog', { name: 'Điền trước khi gửi' });
-  await asked.getByRole('textbox', { name: 'Tên khách' }).fill('Lan');
-  await asked.getByRole('button', { name: 'Gửi' }).click();
   await code(page, '0 OK');
   expect(server.of('Echo')).toHaveLength(1);
   expect(server.of('Echo')[0]?.messages[0]?.includes('Lan')).toBe(true);

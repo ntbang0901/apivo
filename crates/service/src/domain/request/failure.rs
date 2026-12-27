@@ -46,6 +46,8 @@ pub enum FailureKind {
     VaultHost,
     /// Két đang khóa và người dùng không mở.
     VaultLocked,
+    /// Còn câu hỏi dạng `{{?Mã OTP}}` chưa ai trả lời.
+    Unanswered,
     #[default]
     Other,
 }
@@ -213,6 +215,8 @@ fn kind_of_reason(reason: &str) -> FailureKind {
     // Hỏi trước, vì lý do có thể kèm chữ của nhà cung cấp, và két có thể khóa ở giữa bước đăng nhập.
     if reason.contains(vault::LOCKED) {
         FailureKind::VaultLocked
+    } else if reason.contains("chưa trả lời: ") {
+        FailureKind::Unanswered
     } else if reason.starts_with(LOGIN_NEEDED) {
         FailureKind::LoginNeeded
     } else if reason.starts_with(NO_TOKEN) || reason.starts_with(NO_KEYS) {

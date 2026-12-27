@@ -67,6 +67,9 @@ export const english: Dictionary = {
   '{count} chỗ viết thẳng mật khẩu hay token, chúng sẽ nằm trong file. Muốn giữ lại thì cất vào biến bí mật trước.':
     '{count} {count:place has|places have} a password or token typed straight in, and it will be in the file. Move it into a secret variable first to keep it out.',
   'Tới chỗ đó': 'Go there',
+  'tên, mô tả hoặc chữ khác': 'name, description or other text',
+  '{count} chỗ viết thẳng mật khẩu hay token. Workspace này đang chặn, nên xử lý xong mới xuất được.':
+    '{count} {count:place holds|places hold} plain-text passwords or tokens. This workspace blocks them, so deal with them before exporting.',
   'Xem thêm {count} chỗ': 'Show {count} more',
   'Không đi theo file': 'Not carried into the file',
   'Không đi theo file, hoặc đi theo cách khác': 'Left out, or carried differently',
@@ -75,7 +78,7 @@ export const english: Dictionary = {
   'lấy biến từ “{base}”: file đã gộp đủ biến, nhưng sau này sửa “{base}” thì không đổi theo':
     'Takes variables from “{base}”: the file holds all of them, but later changes to “{base}” do not reach it',
   'màu và đánh dấu môi trường thật không đi theo':
-    'The color and the live environment marks stay behind',
+    'The color and the real environment marks stay behind',
   'mô tả của môi trường không đi theo': 'The environment description stays behind',
   'trạng thái “{status}” không đi theo': 'The status “{status}” stays behind',
   'cách chạy đã lưu không đi theo: {names}': 'Saved run setups stay behind: {names}',
@@ -100,6 +103,8 @@ export const english: Dictionary = {
     'Only the selected body is exported; {count} other saved {count:body stays|bodies stay} behind',
   'Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường':
     'Postman has no comparison baseline, so the baseline example becomes an ordinary one',
+  'file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo cách mới':
+    'Postman files cannot record the old URL encoding, so Postman sends the request the new way',
   'file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất':
     'Only the path “{path}” of the attached file is written. Its content is not in the export',
   'kiểu xác thực “{kind}” không viết được vào file .http, request được ghi không kèm nó':
@@ -112,6 +117,10 @@ export const english: Dictionary = {
     'Scripts cannot run in a .http file, they are only written as comments',
   'script chung ở đây không đi theo vào file .http':
     'Shared scripts here are not written to the .http file',
+  'bảng kiểm tra không chạy được trong file .http, chỉ được ghi thành chú thích':
+    'Checks cannot run in a .http file, they are only written as comments',
+  'bảng kiểm tra chung ở đây không đi theo vào file .http':
+    'Shared checks here are not written to the .http file',
   'trình đọc file .http có thể không hiểu {names}':
     'A .http file reader may not understand {names}',
   'ví dụ đã lưu không đi theo vào file .http': 'Saved examples are not written to the .http file',
@@ -132,6 +141,8 @@ export const english: Dictionary = {
   'ô của form': 'form field',
   'script chạy trước': 'pre-request script',
   'script chạy sau': 'post-response script',
+  'dòng kiểm tra {field}': 'check on {field}',
+  'dòng kiểm tra': 'check',
   'ví dụ “{field}”': 'example “{field}”',
   'biến {field}': 'variable {field}',
   'file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}':

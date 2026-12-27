@@ -11,12 +11,13 @@ use std::{
 use s1post_auth::{SignContext, Signer, Verdict};
 use s1post_cookies::Jar;
 use s1post_core::{Auth, Exchange, Header, Request};
-use s1post_http::{Client, ConnectionUse, Guard, SendOptions, Upgrade};
+use s1post_http::{Client, ConnectionUse, Detour, Guard, SendOptions, Upgrade};
 use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
 
 use crate::{
     call::{Caller, Viewer},
+    datasets::Datasets,
     draft::{Draft, Identity},
     event::{Delivery, Event, ItemReport, Lane, Listener, Reveal, Source, hops},
     logins::Logins,
@@ -119,6 +120,8 @@ pub(crate) struct Session {
     pub stop_on_error: bool,
     pub preview: bool,
     pub vault: Option<Arc<dyn Vault>>,
+    pub datasets: Option<Arc<dyn Datasets>>,
+    pub names: Arc<HashMap<String, String>>,
     /// Chỉ request ở lượt ngoài cùng mang theo, xem [`crate::RunOptions::upgrade`].
     pub upgrade: Option<Upgrade>,
     /// Như `upgrade`, chỉ request ở lượt ngoài cùng dùng.
@@ -135,6 +138,7 @@ pub(crate) struct Session {
     /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
     pub warnings: Mutex<Vec<String>>,
     pub saved_requests: Option<Arc<dyn SavedRequests>>,
+    pub detours: Vec<Detour>,
     pub questions: Arc<HashMap<String, String>>,
     pub answers: Arc<Mutex<Heard>>,
     pub fetched: Arc<Fetched>,
@@ -194,6 +198,8 @@ impl Session {
             stop_on_error: self.stop_on_error,
             preview: self.preview,
             vault: self.vault.clone(),
+            datasets: self.datasets.clone(),
+            names: self.names.clone(),
             upgrade: None,
             viewer: None,
             callers: vec![],
@@ -205,6 +211,7 @@ impl Session {
             beside,
             warnings: Mutex::default(),
             saved_requests: self.saved_requests.clone(),
+            detours: self.detours.clone(),
             questions: self.questions.clone(),
             // Chạy cùng lúc trong một vòng thì vẫn là một vòng, còn vòng khác thì bắt đầu lại từ đầu.
             answers: match beside {
@@ -298,6 +305,7 @@ impl Session {
             let pin = self.tools.pins.fetch_add(1, Ordering::Relaxed);
             options.connection = ConnectionUse::Pinned(pin);
         }
+        options.detours.clone_from(&self.detours);
         let mut replays = 0;
         loop {
             let Sealed {

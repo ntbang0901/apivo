@@ -13,6 +13,8 @@ export const en: Dictionary = {
   Thay: 'Replace',
   'Thay hết': 'Replace all',
   Đóng: 'Close',
+  'Để sau': 'Later',
+  'WebSocket mới': 'New WebSocket',
   'Thông báo': 'Notifications',
   'chỗ khớp hiện tại': 'current match',
   'đã thay $ chỗ': 'replaced $ matches',
@@ -34,6 +36,9 @@ export const en: Dictionary = {
   'Tắt {name}': 'Turn off {name}',
   'Bật {name}': 'Turn on {name}',
   'Xóa {name}': 'Delete {name}',
+  'Tên này được thay bằng ID ở trên.': 'This name is replaced with the ID above.',
+  'Dataset {name}': 'Dataset {name}',
+  'Mở dataset': 'Open dataset',
   'Chưa có biến này': 'No such variable yet',
   Tên: 'Name',
   'Giá trị': 'Value',
@@ -57,6 +62,7 @@ export const en: Dictionary = {
   'Chưa lưu được': "Couldn't save",
   'Request mới': 'New request',
   'Chưa đặt tên': 'Untitled',
+  'Mục khác': 'More sections',
   'Lưu request': 'Save request',
   Lưu: 'Save',
   '“{name}” vừa bị sửa ở ngoài app': '“{name}” was just changed outside the app',
@@ -283,8 +289,8 @@ export const en: Dictionary = {
   'Collection giữ các request của một API, dùng chung địa chỉ và cách xác thực.':
     'A collection holds the requests of one API, sharing an address and authorization.',
   'Đưa dữ liệu cũ vào': 'Bring in what you have',
-  'Đọc file từ Postman, Insomnia, OpenAPI và lệnh curl.':
-    'Reads files from Postman, Insomnia and OpenAPI, and curl commands.',
+  'Đọc file từ Postman, Insomnia, SoapUI, OpenAPI, WSDL và lệnh curl.':
+    'Reads files from Postman, Insomnia, SoapUI, OpenAPI and WSDL, and curl commands.',
   'Học qua ví dụ': 'Learn from examples',
   'Tạo một workspace có sẵn bảy bài ngắn, gửi được ngay.':
     'Creates a workspace with seven short lessons, ready to send.',
@@ -347,10 +353,13 @@ export const en: Dictionary = {
   'Gắn sao': 'Star',
   'Đổi workspace, đang mở {name}': 'Switch workspace, {name} is open',
   'Đổi workspace': 'Switch workspace',
+  'Bạn đã sang workspace khác trước khi app kịp ghi':
+    'You switched to another workspace before the app could save',
   'Tìm workspace': 'Find a workspace',
   'Tìm theo tên hoặc thư mục': 'Search by name or folder',
   'Workspace§nhiều cái': 'Workspaces',
   'Không có workspace nào khớp': 'No matching workspace',
+  'Chưa có workspace nào khác': 'No other workspace yet',
   'Cài đặt workspace này': 'Workspace settings',
   'đang mở': 'open',
   'Không thấy thư mục': 'Folder is missing',
@@ -421,4 +430,11 @@ export const en: Dictionary = {
   'Bật lại': 'Turn on again',
   'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
   'Với chữ đang chọn': 'Selected text',
+  'Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.':
+    'Not written to the file because a secret is still in plain text. Handle it in the notice in the editor, then save again.',
+  'Phần này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Đổi mức chặn ở trang Bí mật bị lộ':
+    'This holds a secret in plain text, and the workspace blocks writing those to files. Change the level on the Exposed secrets page',
+  'Khu nháp': 'Scratch space',
+  '{count} lần gửi': '{count} {count:send|sends}',
+  '{count} dataset': '{count} {count:dataset|datasets}',
 };

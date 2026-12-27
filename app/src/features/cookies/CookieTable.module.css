@@ -33,6 +33,13 @@
   vertical-align: top;
 }
 
+.table td.gap {
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .table tr:hover td {
   background: var(--surface-2);
 }

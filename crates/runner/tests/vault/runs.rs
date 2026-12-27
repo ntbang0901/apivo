@@ -1,7 +1,7 @@
 //! Két khi nhiều phần của lần chạy cùng chạy một lúc, và khi chỉ chạy lại test.
 
 use s1post_core::Headers;
-use s1post_model::{Collection, UrlDef};
+use s1post_model::{Collection, Encoding, UrlDef};
 use s1post_runner::{Event, Listener, Parallel, Replay, Runner, Selection};
 use s1post_script::ResponseView;
 
@@ -93,7 +93,9 @@ async fn testing_again_leaves_the_vault_alone() {
     let items = [item("A", request, json!([show])), get("Khác", "/other")];
     let collection = Collection::from_value(&collection(&items)).unwrap();
     let replay = Replay {
-        url: UrlDef::parse("http://cu.vn/a").to_wire(true).unwrap(),
+        url: UrlDef::parse("http://cu.vn/a")
+            .to_wire(Encoding::Standard)
+            .unwrap(),
         headers: Headers::new(),
         response: ResponseView {
             status: 200,

@@ -1,5 +1,6 @@
 //! Dựng lệnh `s1post run` cho cùng những lựa chọn trên màn hình, để đưa vào CI.
 
+mod needs;
 mod shell;
 
 use std::{
@@ -10,14 +11,15 @@ use std::{
 use s1post_model::Collection;
 use s1post_runner::{Selection, places};
 use s1post_store::{
-    Doc, Picked, RunConfig, RunCookies, RunStop, StoreError, Tree, VariableDoc, Workspace,
-    collection_to_model,
+    Doc, Picked, RunBeyond, RunConfig, RunCookies, RunRows, RunStop, StoreError, Tree, UrlRules,
+    VariableDoc, Workspace, collection_to_model,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::course::{Course, Leg};
 use crate::{ApiError, AppSettings, ctx::Ctx, settings::ProxyMode};
+use needs::Needs;
 use shell::Line;
 
 #[derive(Deserialize, TS)]
@@ -42,6 +44,31 @@ pub(super) enum RunCommandGap {
     /// Biến đang có giá trị riêng trên máy này, dòng lệnh chỉ thấy giá trị trong file.
     LocalValues {
         variables: Vec<String>,
+    },
+    /// Câu phải trả lời mà không có sẵn giá trị. Lệnh lấy câu trả lời từ biến môi trường.
+    Questions {
+        names: Vec<String>,
+        variables: Vec<String>,
+    },
+    /// Câu có sẵn giá trị. Lệnh không kèm `--answer` cho chúng.
+    Presets {
+        names: Vec<String>,
+    },
+    /// Mục trong két. Máy chạy phải có két chứa đúng những tên này.
+    Vault {
+        names: Vec<String>,
+        /// Script còn đọc những mục mà tên chỉ biết được lúc chạy.
+        unlisted: bool,
+    },
+    /// Lệnh cho mọi script dùng két.
+    VaultScripts,
+    /// Profile phải có trong `~/.aws` của máy chạy.
+    Aws {
+        profiles: Vec<String>,
+    },
+    /// Request phải có người đăng nhập trên trình duyệt, máy chạy thì không có ai.
+    Logins {
+        requests: Vec<String>,
     },
     /// Chọn chạy cùng lúc theo folder thì chỉ có trong cách chạy đã lưu.
     Together,
@@ -69,6 +96,43 @@ struct Found {
     /// Thư mục của từng collection.
     homes: Vec<PathBuf>,
     environment: Option<PathBuf>,
+    rows: Option<RowsNamed>,
+    needs: Needs,
+    /// Giá trị của từng cờ `--use-mock`.
+    mocks: Vec<String>,
+}
+
+/// Dataset và view của `config.rows`, gọi theo cách dòng lệnh hiểu.
+struct RowsNamed {
+    dataset: PathBuf,
+    view: String,
+    /// Dataset đọc file nằm ngoài workspace.
+    outside: bool,
+}
+
+impl RowsNamed {
+    fn of(files: &Workspace, from: &RunRows) -> Result<Self, StoreError> {
+        let entry = files.get(&from.dataset)?;
+        let Doc::Dataset(doc) = entry.doc.as_ref() else {
+            return Err(StoreError::NotFound(from.dataset.clone()));
+        };
+        // Tên đọc dễ hơn ID, trừ khi nó trùng với ID của một view khác.
+        let view = doc
+            .view(&from.view)
+            .filter(|view| {
+                doc.view(&view.name)
+                    .is_some_and(|named| named.id == view.id)
+            })
+            .map_or(&from.view, |view| &view.name);
+        Ok(Self {
+            dataset: entry.path.clone(),
+            view: view.clone(),
+            outside: doc
+                .sources
+                .iter()
+                .any(|source| Path::new(&source.path).is_absolute()),
+        })
+    }
 }
 
 impl Found {
@@ -83,6 +147,26 @@ impl Found {
         Ok(Self {
             homes: course.legs.iter().map(home).collect::<Result<_, _>>()?,
             environment: environment.map(path).transpose()?,
+            rows: (params.config.rows.as_ref())
+                .map(|from| RowsNamed::of(files, from))
+                .transpose()?,
+            needs: Needs::read(files, &course.legs)?,
+            mocks: params
+                .config
+                .mocks
+                .iter()
+                .map(|wanted| {
+                    let name = files.get(&wanted.mock)?.doc.name();
+                    let same = files
+                        .mocks()
+                        .iter()
+                        .filter(|id| files.get(id).is_ok_and(|entry| entry.doc.name() == name));
+                    // Dòng lệnh không chọn được giữa hai mock trùng tên.
+                    let mock = if same.count() > 1 { &wanted.mock } else { name };
+                    let whole = format!("{} {mock} {}", wanted.url.trim(), wanted.scenario.trim());
+                    Ok::<_, StoreError>(whole.trim_end().to_owned())
+                })
+                .collect::<Result<_, _>>()?,
             course,
         })
     }
@@ -111,6 +195,8 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
     let settings = ctx.app.settings();
     let mut gaps = vec![];
     let secrets = variables(ctx, legs, &mut gaps)?;
+    let needs = &found.needs;
+    let answers = asked(&needs.questions, &secrets);
     let saved = saved(legs, params);
     let as_is = config.order.is_empty() && config.skip.is_empty();
     let whole = as_is && legs.iter().all(|leg| targets.contains(&leg.tree.id));
@@ -132,6 +218,16 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
                     items(&mut line, &group[0], params);
                 }
                 choices(&mut line, config);
+                if let Some(rows) = &found.rows {
+                    line.flag("--iteration-data-dataset", &place(&rows.dataset));
+                    line.flag("--iteration-data-view", &rows.view);
+                    for param in config.rows.iter().flat_map(|from| &from.params) {
+                        line.flag("--iteration-data-param", param);
+                    }
+                }
+                for mock in &found.mocks {
+                    line.flag("--use-mock", mock);
+                }
             }
         }
         let environment = found.environment.as_ref();
@@ -141,6 +237,16 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
         }
         for (name, holder) in &secrets {
             line.variable(name, holder);
+        }
+        for (name, holder) in &answers {
+            line.answer(name, holder);
+        }
+        if needs.vault_scripts {
+            line.switch("--allow-vault-scripts");
+        }
+        // Cờ này đè lên profile của mọi request, nên chỉ thêm khi cả lần chạy dùng một profile.
+        if let Some(profile) = needs.aws.first().filter(|_| needs.aws.len() == 1) {
+            line.flag("--aws-profile", profile);
         }
         network(&mut line, &settings);
         if params.junit {
@@ -157,7 +263,8 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
     let missing = [
         (beside && saved.is_none(), RunCommandGap::Together),
         (
-            Path::new(&config.data).is_absolute(),
+            Path::new(&config.data).is_absolute()
+                || found.rows.as_ref().is_some_and(|rows| rows.outside),
             RunCommandGap::DataOutside,
         ),
         (
@@ -173,6 +280,7 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
             RunCommandGap::Certificates,
         ),
     ];
+    gaps.extend(needs.gaps(answers));
     gaps.extend(
         missing
             .into_iter()
@@ -203,6 +311,10 @@ fn variables(
             };
             for variable in layer.variables.iter().filter(|variable| variable.enabled) {
                 let name = &variable.name;
+                // Lấy từ két thì file đã ghi sẵn chỗ lấy, máy khác chỉ cần két.
+                if variable.secret && variable.vault_item().is_some() {
+                    continue;
+                }
                 if variable.secret && !secrets.iter().any(|(known, _)| known == name) {
                     secrets.push((name.clone(), shell::holder(name, &secrets)));
                 } else if !variable.secret && differs(&variable) && !local.contains(name) {
@@ -220,6 +332,16 @@ fn variables(
         gaps.push(RunCommandGap::LocalValues { variables: local });
     }
     Ok(secrets)
+}
+
+/// Mỗi câu hỏi kèm tên biến môi trường sẽ chứa câu trả lời, không trùng tên nào của biến bí mật.
+fn asked(questions: &[String], secrets: &[(String, String)]) -> Vec<(String, String)> {
+    let mut taken = secrets.to_vec();
+    for name in questions {
+        let holder = shell::holder(name, &taken);
+        taken.push((name.clone(), holder));
+    }
+    taken.split_off(secrets.len())
 }
 
 /// Tên cách chạy đã lưu mà màn hình đang giữ nguyên.
@@ -299,6 +421,11 @@ fn choices(line: &mut Line, config: &RunConfig) {
     if let Some(count) = config.iterations {
         line.flag("-n", &count.to_string());
     }
+    match config.beyond {
+        RunBeyond::Last => {}
+        RunBeyond::Loop => line.flag("--when-rows-end", "loop"),
+        RunBeyond::Stop => line.flag("--when-rows-end", "stop"),
+    }
     if config.delay_ms > 0 {
         line.flag("--delay-request", &millis(config.delay_ms));
     }
@@ -339,6 +466,9 @@ fn network(line: &mut Line, settings: &AppSettings) {
     }
     if send.use_cookies == Some(false) {
         line.switch("--no-cookies");
+    }
+    if send.url_rules == Some(UrlRules::Old) {
+        line.flag("--url-rules", "old");
     }
     if let Some(limit) = send.timeout_ms.filter(|limit| *limit > 0) {
         line.flag("--timeout-request", &format!("{limit}ms"));

@@ -1,12 +1,14 @@
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { FlaskConical, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
-import type { TestState } from '@/engine/api';
+import { useRef, useState } from 'react';
+import type { TestState, TestView } from '@/engine/api';
+import { addChecks, blankCheck, checksFromResponse, showChecks } from '@/features/parts/checks';
 import { showScript } from '@/features/parts/scriptPlace';
 import { snippetsFor } from '@/features/parts/snippets';
 import { t } from '@/i18n';
 import { fold } from '@/search/match';
 import { docOf, editDoc } from '@/state/docs';
-import { useSends } from '@/state/send';
+import { requestOf, useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
 import { SearchField } from '@/ui/TextField';
@@ -18,6 +20,8 @@ import styles from './TestsSection.module.css';
 
 type Filter = TestState | 'all';
 const STATES: TestState[] = ['failed', 'skipped', 'passed'];
+/** Chiều cao một dòng không có lời nhắn. */
+const ROW = 29;
 
 /** `3/4` là ba phép kiểm tra đạt trong bốn. Có thêm chữ khi script bị lỗi. */
 export function useTestMark(id: string): string | boolean {
@@ -39,6 +43,8 @@ export function TestsSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const [wanted, setWanted] = useState<Filter>('all');
   const [query, setQuery] = useState('');
+  // Giữ bằng state: khung cuộn gắn sau danh sách bên trong, danh sách cần được vẽ lại khi có nó.
+  const [page, setPage] = useState<HTMLDivElement | null>(null);
   if (!report) return null;
   const { tests, scriptErrors } = report;
   if (!tests.length && !scriptErrors.length) return <Nothing id={id} />;
@@ -53,7 +59,7 @@ export function TestsSection({ id }: { id: string }) {
     ({ state, name }) => (wanted === 'all' || state === wanted) && fold(name).includes(words),
   );
   return (
-    <div className={styles.page}>
+    <div ref={setPage} className={styles.page}>
       {scriptErrors.map((problem, index) => (
         <ScriptError key={index} id={id} problem={problem} />
       ))}
@@ -85,15 +91,57 @@ export function TestsSection({ id }: { id: string }) {
           <Retest id={id} />
         </div>
       )}
-      <ul className={styles.list}>
-        {shown.map((test, index) => (
-          <TestRow key={index} id={id} test={test} label={names[test.state]} />
-        ))}
-      </ul>
+      <Rows id={id} tests={shown} names={names} scroll={page} />
       {tests.length > 0 && !shown.length && (
         <EmptyState title={t('Không có phép kiểm tra nào khớp')} />
       )}
     </div>
+  );
+}
+
+interface RowsProps {
+  id: string;
+  tests: TestView[];
+  names: Record<TestState, string>;
+  scroll: HTMLDivElement | null;
+}
+
+/** Script chạy vòng lặp có thể sinh ra hàng nghìn phép, nên chỉ vẽ những dòng gần chỗ đang xem. */
+function Rows({ id, tests, names, scroll }: RowsProps) {
+  const list = useRef<HTMLUListElement>(null);
+  const rows = useVirtualizer({
+    count: tests.length,
+    getScrollElement: () => scroll,
+    estimateSize: () => ROW,
+    scrollMargin: list.current?.offsetTop ?? 0,
+    overscan: 12,
+    measureElement: (row) => row.getBoundingClientRect().height || ROW,
+  });
+  const shown = rows.getVirtualItems();
+  const before = (shown[0]?.start ?? 0) - (shown[0] ? rows.options.scrollMargin : 0);
+  return (
+    <ul
+      ref={list}
+      className={styles.list}
+      style={{ height: rows.getTotalSize(), paddingTop: before }}
+    >
+      {shown.map(({ index, key }) => {
+        const test = tests[index];
+        return (
+          test && (
+            <TestRow
+              key={key}
+              ref={rows.measureElement}
+              index={index}
+              count={tests.length}
+              id={id}
+              test={test}
+              label={names[test.state]}
+            />
+          )
+        );
+      })}
+    </ul>
   );
 }
 
@@ -109,7 +157,15 @@ function Retest({ id }: { id: string }) {
   );
 }
 
+/** Thêm dòng "mã trạng thái" theo response đang xem, rồi mở bảng để sửa tiếp. */
+async function addRow(id: string): Promise<void> {
+  const status = useSends.getState().reports[id]?.response?.status ?? 200;
+  await addChecks(id, [blankCheck({ value: String(status) })]);
+  showChecks(requestOf(id));
+}
+
 function Nothing({ id }: { id: string }) {
+  const hasResponse = useSends((state) => Boolean(state.reports[id]?.response));
   const script = { owner: id, phase: 'afterResponse' } as const;
   const insert = () => {
     const code = snippetsFor('afterResponse')[0]?.snippets[0]?.code ?? '';
@@ -126,18 +182,23 @@ function Nothing({ id }: { id: string }) {
       title={t('Chưa có phép kiểm tra nào')}
       actions={
         <>
-          <Button variant="primary" onClick={insert}>
-            {t('Chèn phép kiểm tra đầu tiên')}
+          <Button variant="primary" onClick={() => void addRow(id)}>
+            {t('Thêm kiểm tra')}
           </Button>
-          <Button onClick={() => showScript(id, { ...script, line: null })}>
-            {t('Mở Scripts')}
+          {hasResponse && (
+            <Button onClick={() => void checksFromResponse(id)}>
+              {t('Tạo kiểm tra từ response')}
+            </Button>
+          )}
+          <Button variant="ghost" onClick={insert}>
+            {t('Viết bằng script')}
           </Button>
           <Retest id={id} />
         </>
       }
     >
       {t(
-        'Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại hoặc bấm Chạy lại test để xem kết quả.',
+        'Thêm một dòng vào bảng Kiểm tra của request, hoặc viết pm.test trong script Sau khi nhận. Gửi lại hoặc bấm Chạy lại test để xem kết quả.',
       )}
     </EmptyState>
   );

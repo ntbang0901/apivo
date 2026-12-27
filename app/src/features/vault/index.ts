@@ -9,7 +9,7 @@ import { listenForAsks } from './asks';
 import { BarredNotice } from './BarredNotice';
 import { exportVault } from './ExportDialog';
 import { english } from './english';
-import { barredFixes } from './fixes';
+import { barredFixes, barredRowFixes } from './fixes';
 import { importVault } from './ImportDialog';
 import { addItem } from './ItemDialog';
 import { keepSelected } from './keep';
@@ -19,7 +19,7 @@ import { VaultStatus } from './VaultStatus';
 import { VaultLabel, VaultTab } from './VaultTab';
 import { useVaultView } from './view';
 
-setVaultPrompts({ unlock: () => askToUnlock(), add: addItem });
+setVaultPrompts({ unlock: async () => (await askToUnlock()) === true, add: addItem });
 listenForAsks();
 
 const stateNow = () => useVault.getState().state;
@@ -35,7 +35,7 @@ export const vault: Feature = {
     { id: 'vault', order: 20, title: () => t('Cất vào két…'), icon: Vault, run: keepSelected },
   ],
   responseNotices: [{ id: 'vault', order: 30, component: BarredNotice }],
-  sendFixes: [{ id: 'vault', order: 20, steps: barredFixes }],
+  sendFixes: [{ id: 'vault', order: 20, steps: barredFixes, rowSteps: barredRowFixes }],
   commands: [
     {
       id: 'vault.open',

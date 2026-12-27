@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import type { RunItemInfo, RunRow } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
+import { ItemName } from '@/ui/ItemName';
 import { Badge, MethodLabel, StatusBadge } from '@/ui/Labels';
 import { outcomeWords, problemText, roughMs } from '../words';
 import styles from './RowList.module.css';
@@ -40,7 +41,7 @@ export function Row({ row, item }: { row: RunRow; item: RunItemInfo | undefined 
       <Icon size={14} role="img" aria-label={label} className={clsx(styles.icon, styles[tone])} />
       <MethodLabel method={item?.method ?? 'GET'} short column />
       <span className={styles.title}>
-        <span className={styles.own}>{item?.name}</span>
+        <span className={styles.own}>{item && <ItemName name={item.name} />}</span>
         {problem && <span className={styles.problem}>{problemText(row)}</span>}
       </span>
       {attempt > 1 && (

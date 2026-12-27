@@ -8,7 +8,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_exchange::{Bundle, Note};
+use s1post_exchange::{Bundle, DataFile, Note};
 use s1post_store::{Doc, Kind, Tree, VariableDoc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -86,6 +86,8 @@ pub(super) struct ImportDone {
     /// Số biến toàn cục đã thêm hoặc sửa.
     globals: usize,
     notes: Vec<DoneNote>,
+    /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
+    unlisted: usize,
 }
 
 #[derive(Serialize, TS)]
@@ -190,6 +192,8 @@ struct Writer<'d, 'a> {
     landed: Vec<Landed>,
     /// File đang được nhập, `None` khi là collection gom request của nhiều file.
     job: Option<usize>,
+    /// File dữ liệu của file đang nhập phải ghi dưới tên khác: tên trong bản đọc, tên trên đĩa.
+    renamed: HashMap<String, String>,
 }
 
 /// Một phần tử đã nằm trong workspace, và tên của nó lúc còn trong file.
@@ -209,6 +213,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             environments: HashMap::new(),
             landed: vec![],
             job: None,
+            renamed: HashMap::new(),
         }
     }
 
@@ -227,6 +232,9 @@ impl<'d, 'a> Writer<'d, 'a> {
         let mut groups: BTreeMap<&str, Vec<Doc>> = BTreeMap::new();
         for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
             self.job = Some(job);
+            if choice.collections.iter().any(|take| *take != Take::Skip) {
+                self.data_files(&row.name, &bundle.files)?;
+            }
             for (tree, take) in bundle.collections.iter().zip(&choice.collections) {
                 self.collection(tree, *take, choice.place.as_deref(), &row.name)?;
             }
@@ -252,6 +260,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         }
         for (job, (row, bundle, _)) in jobs.iter().enumerate() {
             self.notes(job, &row.name, &bundle.notes);
+            self.done.unlisted += bundle.unlisted;
         }
         Ok(())
     }
@@ -261,7 +270,24 @@ impl<'d, 'a> Writer<'d, 'a> {
         if let Some(old) = old
             && self.desk.files.get(old)?.doc.name() == name
         {
-            *name = copy_name(self.desk.files, old)?;
+            *name = copy_name(self.desk.files, old, None)?;
+        }
+        Ok(())
+    }
+
+    fn data_files(&mut self, file: &str, data: &[DataFile]) -> Result<(), ApiError> {
+        self.renamed.clear();
+        for one in data {
+            let name = self.desk.add_file(&one.path, &one.text)?;
+            if name != one.path {
+                self.done.notes.push(DoneNote {
+                    file: file.to_owned(),
+                    place: one.path.clone(),
+                    text: format!("workspace đã có file cùng tên nên dữ liệu được ghi vào {name}"),
+                    item: None,
+                });
+                self.renamed.insert(one.path.clone(), name);
+            }
         }
         Ok(())
     }

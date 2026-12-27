@@ -15,7 +15,7 @@ use crate::{
     ask::{Answer, hidden},
     interrupt::Interrupt,
     output::print,
-    text::clean,
+    text::{self, clean},
     vault,
 };
 
@@ -88,7 +88,7 @@ fn list(args: &ListSecretsArgs) -> Result<u8> {
             "Két đang trống. Thêm bằng: s1post secret create <TÊN>"
         );
     } else {
-        print(table(&items).as_bytes())?;
+        print(listing(&items).as_bytes())?;
     }
     Ok(0)
 }
@@ -106,8 +106,12 @@ fn view(item: &VaultItem) -> Value {
     })
 }
 
-fn table(items: &[VaultItem]) -> String {
-    let mut rows = vec![["TÊN", "GỬI TỚI", "TRẠNG THÁI", "ID"].map(str::to_owned)];
+fn listing(items: &[VaultItem]) -> String {
+    let mut rows = vec![
+        ["TÊN", "GỬI TỚI", "TRẠNG THÁI", "ID"]
+            .map(str::to_owned)
+            .to_vec(),
+    ];
     rows.extend(items.iter().map(|item| {
         let hosts = if item.domains.is_empty() {
             "máy nào cũng được".to_owned()
@@ -119,24 +123,12 @@ fn table(items: &[VaultItem]) -> String {
             (true, false) => "chưa có giá trị",
             (false, _) => "đang tắt",
         };
-        [
+        vec![
             clean(&item.name).into_owned(),
             hosts,
             state.to_owned(),
             item.id.clone(),
         ]
     }));
-    let widths = [0, 1, 2].map(|column| {
-        let all = rows
-            .iter()
-            .map(|row: &[String; 4]| row[column].chars().count());
-        all.max().unwrap_or_default()
-    });
-    let lines = rows.iter().map(|[name, hosts, state, id]| {
-        format!(
-            "{name:0$}  {hosts:1$}  {state:2$}  {id}\n",
-            widths[0], widths[1], widths[2]
-        )
-    });
-    lines.collect()
+    text::table(&rows)
 }

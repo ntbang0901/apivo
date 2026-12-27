@@ -2,13 +2,13 @@
 
 use s1post_core::Auth;
 use s1post_grpc_call::{Head, build_head};
-use s1post_model::UrlDef;
+use s1post_model::{Encoding, UrlDef};
 use serde_json::{Value, json};
 
 fn head(kind: &str, params: Value) -> Result<Head, String> {
     let mut auth = Auth::new(kind);
     auth.params = params.as_object().unwrap().clone();
-    let url = UrlDef::parse("https://api.shop.test/a.B/C").to_wire(true);
+    let url = UrlDef::parse("https://api.shop.test/a.B/C").to_wire(Encoding::Standard);
     build_head(&[], Some(&auth), &url.unwrap(), None)
 }
 

@@ -30,7 +30,10 @@ let isStopped = false;
 export async function stopResending(): Promise<void> {
   isStopped = true;
   const { now } = useResending.getState();
-  if (now) await call('request.cancel', { send: now.send }).catch(() => {});
+  if (!now) return;
+  await call('request.cancel', { send: now.send }).catch((error) =>
+    toastError(t('Chưa dừng được'), error),
+  );
 }
 
 function outgoingFor({ entry: { item }, doc, parent }: SentRequest): Outgoing {
@@ -53,8 +56,9 @@ async function sendAgain(
       t('Mật khẩu gõ thẳng trong request không đọc lại được. Mở request ra, điền lại rồi gửi.'),
     );
   }
-  const passed = await passGates(outgoingFor(sent), asking);
-  const request = passed && composed(passed);
+  const outgoing = outgoingFor(sent);
+  const passed = await passGates({ send: outgoing }, asking);
+  const request = passed && composed({ ...outgoing, ...passed });
   if (!request) return null;
   const send = crypto.randomUUID();
   useResending.setState({ now: { done, total, send } });

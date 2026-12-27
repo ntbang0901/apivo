@@ -1,0 +1,37 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Finding } from '@/engine/api';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { ProblemsTab } from './ProblemsTab';
+import { useProblems } from './state';
+
+const finding: Finding = {
+  path: 'environments/thử 😀.yaml',
+  line: 3,
+  column: null,
+  code: 'unknownKey',
+  message: 'khóa “mau” không có trong môi trường',
+  fix: { type: 'dropKey', key: 'mau' },
+};
+
+beforeEach(() => useProblems.setState({ list: null, problem: null, checking: false }));
+
+describe('tab Vấn đề', () => {
+  it('bấm sửa xong thì soát lại và hết dòng đó', async () => {
+    let left = [finding];
+    const engine = fakeEngine({
+      'problem.list': () => left,
+      'problem.fix': () => {
+        left = [];
+        return null;
+      },
+    });
+    fillWorld([]);
+    render(<ProblemsTab />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ khóa mau' }));
+    expect(engine.paramsOf('problem.fix')).toEqual([{ path: finding.path, fix: finding.fix }]);
+    expect(await screen.findByText('Không thấy vấn đề nào')).toBeVisible();
+  });
+});

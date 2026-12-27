@@ -33,15 +33,19 @@ pub(crate) fn definitions_of(trees: &[Tree]) -> Vec<GrpcDefinition> {
     let mut queue: Vec<&Tree> = trees.iter().collect();
     while let Some(tree) = queue.pop() {
         queue.extend(&tree.children);
-        let definition = match tree.doc.as_ref() {
-            Doc::Grpc(doc) => &doc.definition,
-            Doc::Collection(doc) => &doc.grpc.definition,
-            Doc::Folder(doc) => &doc.grpc.definition,
-            _ => continue,
-        };
-        found.extend(definition.clone());
+        found.extend(definition_of(&tree.doc).cloned());
     }
     found
+}
+
+/// Định nghĩa đặt ở chính phần tử này.
+pub(crate) fn definition_of(doc: &Doc) -> Option<&GrpcDefinition> {
+    match doc {
+        Doc::Grpc(doc) => doc.definition.as_ref(),
+        Doc::Collection(doc) => doc.grpc.definition.as_ref(),
+        Doc::Folder(doc) => doc.grpc.definition.as_ref(),
+        _ => None,
+    }
 }
 
 /// Chỉ file định nghĩa nằm trong workspace: collection của người khác không được kéo file nào khác.

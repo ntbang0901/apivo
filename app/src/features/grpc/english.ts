@@ -51,7 +51,6 @@ export const english: Dictionary = {
   'Không có kết quả': 'No result',
   'gửi {sent}, nhận {received} tin': 'messages: {sent} sent, {received} received',
   'Dung lượng nhận': 'Received size',
-  'Chưa gửi được tin': 'The message was not sent',
   'Chưa kết thúc gửi được': 'Could not finish sending',
   'Ghi đè {count} file trong workspace?': 'Overwrite {count} {count:file|files} in the workspace?',
   'Những file này đã có trong workspace và nội dung khác với file vừa chọn.':
@@ -66,7 +65,6 @@ export const english: Dictionary = {
   'Lấy định nghĩa từ': 'Get the definition from',
   'Hỏi server (reflection)': 'Server reflection',
   'File .proto': '.proto files',
-  'Thêm file…': 'Add files…',
   'Thêm thư mục…': 'Add folder…',
   'Thêm link…': 'Add link…',
   'hoặc kéo file, thư mục vào đây': 'or drag files and folders here',

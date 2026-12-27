@@ -1,0 +1,173 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 16px;
+  container-type: inline-size;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.table {
+  display: grid;
+  gap: 8px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 3fr) 148px minmax(0, 2fr) 16px auto;
+  align-items: start;
+  gap: 0 8px;
+  padding: 4px 4px 4px 8px;
+}
+
+.row > :first-child {
+  margin-top: 6px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.off .what,
+.off .value,
+.off .range,
+.off .fixed {
+  opacity: 0.55;
+}
+
+.what {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.subject {
+  flex: 0 0 152px;
+}
+
+.path {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.value {
+  min-width: 0;
+}
+
+.range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px;
+}
+
+.fixed {
+  align-self: center;
+  color: var(--text-2);
+}
+
+.result {
+  display: inline-flex;
+  margin-top: 7px;
+}
+
+.passed {
+  color: var(--ok);
+}
+
+.failed {
+  color: var(--error);
+}
+
+.skipped {
+  color: var(--text-3);
+}
+
+.actions {
+  display: inline-flex;
+}
+
+.note {
+  grid-column: 2 / -1;
+  padding: 2px 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: var(--warn);
+}
+
+.note.failed {
+  color: var(--error);
+}
+
+.foreign {
+  grid-column: 2 / 5;
+  padding-top: 5px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.inherited {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.choices {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Khung hẹp thì phép so và giá trị xuống dòng dưới chỗ xem. */
+@container (width < 600px) {
+  .row {
+    grid-template-columns: 20px 132px minmax(0, 1fr) 16px auto;
+    row-gap: 4px;
+  }
+
+  .what {
+    grid-column: 2 / 4;
+  }
+
+  .what + * {
+    grid-column: 2;
+  }
+
+  .what + * + * {
+    grid-column: 3;
+  }
+
+  .row > .result {
+    grid-area: 1 / 4;
+  }
+
+  .row > .actions {
+    grid-area: 1 / 5;
+  }
+}

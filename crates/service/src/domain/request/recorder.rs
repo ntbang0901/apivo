@@ -6,7 +6,7 @@ use std::{
     },
 };
 
-use s1post_core::{Scopes, value_to_text};
+use s1post_core::{Scopes, Variable, value_to_text};
 use s1post_runner::{
     Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Redactor, Reveal, TestReport,
 };
@@ -18,7 +18,7 @@ use super::{
     failure::{Barred, Failure},
     owner::{self, Owners},
     plan::Plan,
-    report::{HopView, ScriptProblem, SendReport, SendState, TestView},
+    report::{HopView, ScriptProblem, SendReport, SendState, TestView, VisualizerView},
 };
 use crate::{
     ApiError,
@@ -41,6 +41,9 @@ pub(crate) struct Recorder {
     /// Chỉ những giá trị lấy từ két. Thứ khác thì người dùng bấm để xem được, còn giá trị trong két
     /// không rời khỏi phía Rust.
     vaulted: Mutex<Redactor>,
+    /// Như `vaulted`, thêm các biến người dùng đánh dấu bí mật. Dành cho trang hiển thị: ở đó không có
+    /// nút bấm để xem, mà trang lại lưu được thành file.
+    veiled: Mutex<Redactor>,
     /// Đã biết thêm bí mật từ lần cuối soát lại các dòng đã ghi.
     learned: AtomicBool,
     owners: Owners,
@@ -61,6 +64,7 @@ impl Recorder {
             send,
             redactor: Mutex::new(plan.redactor()),
             vaulted: Mutex::default(),
+            veiled: Mutex::new(declared(&plan.scopes())),
             learned: AtomicBool::default(),
             owners: Owners::of(&plan.collection, &plan.target),
             target: plan.target.clone(),
@@ -69,6 +73,14 @@ impl Recorder {
             barred: Mutex::default(),
             own: Mutex::default(),
             written: Mutex::default(),
+        }
+    }
+
+    /// Che thêm những giá trị két mà các lượt trước của cùng một kết nối đã dùng.
+    pub fn seeded(self, vaulted: Redactor) -> Self {
+        Self {
+            vaulted: Mutex::new(vaulted),
+            ..self
         }
     }
 
@@ -110,8 +122,13 @@ impl Recorder {
             },
         };
         let mut report = report.without(&vaulted);
+        report.visualizer = report.visualizer.map(|view| self.veil(view));
         report.bar(&lock(&self.barred));
         report
+    }
+
+    pub fn veil(&self, view: VisualizerView) -> VisualizerView {
+        view.without(&lock(&self.veiled))
     }
 
     /// Request mà script gọi chạy kèm nằm ở chỗ khác trong collection.
@@ -141,6 +158,19 @@ impl Recorder {
             }],
             Event::Warning { text, .. } => vec![ConsoleBody::Warning {
                 text: redactor.text(text).into_owned(),
+            }],
+            Event::Query { query, .. } => vec![ConsoleBody::Query {
+                dataset: query.dataset.clone(),
+                source: query.source.clone(),
+                sql: redactor.text(&query.sql).into_owned(),
+                rows: query
+                    .rows
+                    .map(|rows| u32::try_from(rows).unwrap_or(u32::MAX)),
+                elapsed: u32::try_from(query.elapsed.as_millis()).unwrap_or(u32::MAX),
+                error: query
+                    .error
+                    .as_ref()
+                    .map(|error| redactor.text(error).into_owned()),
             }],
             Event::Traffic { source, result, .. } => vec![ConsoleBody::Traffic {
                 source: TrafficSource::from(*source),
@@ -229,12 +259,18 @@ impl Listener for Recorder {
     fn reveal(&self, found: Reveal<'_>) {
         match found {
             Reveal::Scopes(scopes) => {
+                hide_declared(&mut lock(&self.veiled), scopes);
                 self.learn(&texts(scopes), |redactor| redactor.learn(scopes));
                 self.hide_again();
             }
-            Reveal::Variable(variable) => self.learn(&value_to_text(&variable.value), |redactor| {
-                redactor.learn_variable(variable);
-            }),
+            Reveal::Variable(variable) => {
+                if is_declared(variable) {
+                    lock(&self.veiled).learn_variable(variable);
+                }
+                self.learn(&value_to_text(&variable.value), |redactor| {
+                    redactor.learn_variable(variable);
+                });
+            }
             Reveal::Login(auth) => {
                 let values = auth.params.values().map(value_to_text);
                 let values = values.collect::<Vec<_>>().join("\n");
@@ -242,6 +278,7 @@ impl Listener for Recorder {
             }
             Reveal::Secret(value) => {
                 lock(&self.vaulted).hide_encoded(value);
+                lock(&self.veiled).hide_encoded(value);
                 self.learn(value, |redactor| redactor.hide_encoded(value));
                 self.hide_again();
             }
@@ -270,7 +307,8 @@ impl Listener for Recorder {
         let item = match event {
             Event::Console { item, .. }
             | Event::Traffic { item, .. }
-            | Event::Test { item, .. } => Some(&**item),
+            | Event::Test { item, .. }
+            | Event::Query { item, .. } => Some(&**item),
             Event::Warning { item, .. } => item.as_deref(),
             Event::ItemFinished(report) => Some(&*report.item),
             _ => None,
@@ -310,6 +348,13 @@ fn hide(values: &[Value], redactor: &Redactor) -> Option<Vec<Value>> {
 
 /// Giá trị của mọi biến, mỗi biến một dòng.
 fn texts(scopes: &Scopes) -> String {
+    let lines: Vec<String> = variables(scopes)
+        .map(|variable| value_to_text(&variable.value))
+        .collect();
+    lines.join("\n")
+}
+
+fn variables(scopes: &Scopes) -> impl Iterator<Item = &Variable> {
     let Scopes {
         local,
         data,
@@ -318,9 +363,21 @@ fn texts(scopes: &Scopes) -> String {
         globals,
     } = scopes;
     let all = [local, data, environment, collection, globals];
-    let values = all.into_iter().flat_map(|scope| &scope.values);
-    let lines: Vec<String> = values
-        .map(|variable| value_to_text(&variable.value))
-        .collect();
-    lines.join("\n")
+    all.into_iter().flat_map(|scope| &scope.values)
+}
+
+fn is_declared(variable: &Variable) -> bool {
+    variable.kind.as_deref() == Some("secret")
+}
+
+fn hide_declared(redactor: &mut Redactor, scopes: &Scopes) {
+    for variable in variables(scopes).filter(|variable| is_declared(variable)) {
+        redactor.learn_variable(variable);
+    }
+}
+
+fn declared(scopes: &Scopes) -> Redactor {
+    let mut redactor = Redactor::new();
+    hide_declared(&mut redactor, scopes);
+    redactor
 }

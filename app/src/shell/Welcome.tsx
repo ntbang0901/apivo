@@ -1,16 +1,18 @@
 import { FolderInput, FolderOpen, GraduationCap, Plus, Star, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { KnownWorkspace } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
 import { platform } from '@/platform';
-import { useSession } from '@/state/session';
+import { describeScratch, loadScratch, useScratch } from '@/state/scratch';
+import { openScratch, useSession } from '@/state/session';
 import { inUse, useKnown } from '@/state/workspaces';
 import { Button, IconButton } from '@/ui/Button';
 import { ContextMenu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { Opening } from './Opening';
 import { PathText } from './PathText';
+import { contributions } from './registry';
 import styles from './Welcome.module.css';
 import { WorkspaceMark } from './WorkspaceMark';
 import { forget, troubleOf, visit, workspaceMenu } from './workspaceActions';
@@ -40,6 +42,9 @@ export function Welcome() {
           </div>
         </header>
         {problem && <Banner kind="error">{problem}</Banner>}
+        {contributions('welcome').map(({ id, component: Part }) => (
+          <Part key={id} />
+        ))}
         <div className={styles.actions}>
           <Button variant="primary" icon={Plus} onClick={() => void startCreating()}>
             {t('Tạo workspace')}
@@ -56,9 +61,28 @@ export function Welcome() {
         </div>
         <Opening />
         {list.length > 0 && <Listed title={t('Mở gần đây')} list={list} />}
+        <Unfinished />
         {archived.length > 0 && <Archived list={archived} />}
       </div>
     </main>
+  );
+}
+
+/** Lối quay lại khu nháp, chỉ có khi lần trước để lại gì đó. */
+function Unfinished() {
+  const contents = useScratch((state) => state.contents);
+  useEffect(() => void loadScratch().catch(() => {}), []);
+  if (!contents?.something) return null;
+  return (
+    <div className={styles.list}>
+      <div className={styles.item}>
+        <button type="button" className={styles.open} onClick={() => void openScratch()}>
+          <WorkspaceMark name={t('Khu nháp')} look={null} />
+          <span className={styles.title}>{t('Khu nháp')}</span>
+          <span className={styles.path}>{describeScratch(contents)}</span>
+        </button>
+      </div>
+    </div>
   );
 }
 

@@ -54,6 +54,8 @@ pub enum OmissionNote {
         count: u32,
     },
     Baseline,
+    /// Chọn bộ xử lý URL cũ: Postman không ghi lựa chọn này vào file.
+    OldUrlRules,
     Attachment {
         path: String,
     },
@@ -64,6 +66,9 @@ pub enum OmissionNote {
     RestClientSkipsEnvFiles,
     RequestScripts,
     SharedScripts,
+    /// Bảng kiểm tra của request, và của collection hay folder.
+    RequestChecks,
+    SharedChecks,
     ReaderMayNotKnow {
         names: String,
     },
@@ -134,6 +139,11 @@ impl OmissionNote {
             Self::Baseline => {
                 "Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường".into()
             }
+            Self::OldUrlRules => {
+                "file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo \
+                 cách mới"
+                    .into()
+            }
             Self::Attachment { path } => format!(
                 "file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất"
             ),
@@ -150,6 +160,11 @@ impl OmissionNote {
                 "script không chạy được trong file .http, chỉ được ghi thành chú thích".into()
             }
             Self::SharedScripts => "script chung ở đây không đi theo vào file .http".into(),
+            Self::RequestChecks => {
+                "bảng kiểm tra không chạy được trong file .http, chỉ được ghi thành chú thích"
+                    .into()
+            }
+            Self::SharedChecks => "bảng kiểm tra chung ở đây không đi theo vào file .http".into(),
             Self::ReaderMayNotKnow { names } => {
                 format!("trình đọc file .http có thể không hiểu {names}")
             }

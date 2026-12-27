@@ -12,11 +12,10 @@ use s1post_core::Exchange;
 use s1post_runner::{
     Answer, Errand, Event, ItemReport, SavedRequests, Source, plain_name, split_key,
 };
-use s1post_store::{Doc, StoreError, Workspace};
 
 use crate::{
     ctx::Ctx,
-    domain::{history, vault::VaultReplies},
+    domain::{asks::Replies, history},
     space::lock,
 };
 
@@ -87,7 +86,7 @@ pub(crate) struct Everywhere {
     pub(super) ctx: Ctx,
     pub(super) environment: Option<String>,
     pub answers: HashMap<String, String>,
-    pub(super) vault: VaultReplies,
+    pub(super) replies: Replies,
     /// Kho cookie riêng của lần chạy. `None` là kho chung của app.
     pub jar: Option<Arc<Jar>>,
     /// Giữ lại những biến mà script của request được gửi kèm đã đặt.
@@ -101,19 +100,19 @@ impl std::fmt::Debug for Everywhere {
 }
 
 impl Everywhere {
-    /// `answers` và `vault` là những gì người dùng đã trả lời cho request đang chờ, vì mỗi câu chỉ hỏi
+    /// `answers` và `replies` là những gì người dùng đã trả lời cho request đang chờ, vì mỗi câu chỉ hỏi
     /// một lần.
     pub fn new(
         ctx: &Ctx,
         environment: Option<String>,
         answers: HashMap<String, String>,
-        vault: VaultReplies,
+        replies: Replies,
     ) -> Self {
         Self {
             ctx: ctx.clone(),
             environment,
             answers,
-            vault,
+            replies,
             jar: None,
             keeps_variables: true,
         }
@@ -121,7 +120,10 @@ impl Everywhere {
 
     async fn find(&self, key: &str) -> Result<Option<String>, String> {
         let key = key.to_owned();
-        let found = self.ctx.files(move |files| find(files, &key)).await;
+        let found = self
+            .ctx
+            .files(move |files| files.find_request(&key, split_key))
+            .await;
         found.map_err(|error| error.message)
     }
 }
@@ -162,40 +164,4 @@ impl SavedRequests for Everywhere {
         }
         self.run(&id, errand).await.map_err(|error| error.message)
     }
-}
-
-/// ID thắng, rồi tới phần đầu của ID mà bộ chọn ghi sau tên, rồi mới tới tên.
-fn find(files: &Workspace, key: &str) -> Result<Option<String>, StoreError> {
-    if files.get(key).is_ok() {
-        return Ok(Some(key.to_owned()));
-    }
-    let (name, prefix) = split_key(key).map_or((key, None), |(name, id)| (name, Some(id)));
-    let mut by_id = vec![];
-    let mut by_name = vec![];
-    let mut waiting = files.collections().to_vec();
-    while let Some(id) = waiting.pop() {
-        let entry = files.get(&id)?;
-        waiting.extend(entry.children.iter().cloned());
-        let Doc::Request(doc) = entry.doc.as_ref() else {
-            continue;
-        };
-        if prefix.is_some_and(|prefix| id.starts_with(prefix)) {
-            by_id.push(id.clone());
-        }
-        if doc.name == name {
-            by_name.push(id);
-        }
-    }
-    for found in [by_id, by_name] {
-        match found.as_slice() {
-            [] => {}
-            [only] => return Ok(Some(only.clone())),
-            _ => {
-                return Err(StoreError::Refused(format!(
-                    "có nhiều request tên \"{name}\". Chọn lại bằng bộ chọn response để chỉ đúng một request"
-                )));
-            }
-        }
-    }
-    Ok(None)
 }

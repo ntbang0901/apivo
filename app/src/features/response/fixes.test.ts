@@ -50,8 +50,8 @@ it('cho phép file ở ngoài thì phải lưu cài đặt xong rồi mới gử
   fixes('outsideFile')[0]?.run();
   await expect.poll(sent).toHaveLength(1);
   const methods = engine.calls.map(({ method }) => method);
-  expect(methods.indexOf('settings.set')).toBeGreaterThanOrEqual(0);
-  expect(methods.indexOf('settings.set')).toBeLessThan(methods.indexOf('request.send'));
+  expect(methods.indexOf('settings.change')).toBeGreaterThanOrEqual(0);
+  expect(methods.indexOf('settings.change')).toBeLessThan(methods.indexOf('request.send'));
 });
 
 it('server từ chối nối thì không đổ cho proxy', () => {

@@ -10,6 +10,7 @@ import { shownName } from '@/state/drafts';
 import { editExample, type OwnedExample } from '@/state/examples';
 import { openExample, openItem } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { duplicateExamples, removeExamples } from '../parts/examples';
 import { BaselineMark } from './BaselineMark';
@@ -30,7 +31,7 @@ export function ExampleHead({ owned: { request, example } }: { owned: OwnedExamp
     <header className={styles.head}>
       <nav aria-label={t('Nằm trong')} className={styles.path}>
         <button type="button" className={styles.owner} onClick={() => openItem(request)}>
-          {shownName(open)}
+          <ItemName name={shownName(open)} />
         </button>
         <ChevronRight size={12} aria-hidden />
         <Name value={name} onChange={(next) => editExample(id, { name: next })} />
@@ -51,7 +52,7 @@ export function ExampleHead({ owned: { request, example } }: { owned: OwnedExamp
       <Menu
         align="end"
         items={() => [
-          ...exampleMenu(request, [id]).slice(1),
+          ...exampleMenu(request, [id], { hasTryButton: true }),
           '-',
           { label: t('Nhân bản'), onSelect: () => void copy() },
           { label: t('Xóa'), danger: true, onSelect: () => void removeExamples(request, [id]) },
@@ -70,11 +71,12 @@ function Name({ value, onChange }: { value: string; onChange: (name: string) => 
     setText(null);
   };
   return (
-    <span className={styles.name} data-text={text ?? value}>
+    <span className={styles.name} data-text={(text ?? value) || namedOr('')}>
       <PlacedInput
         place="/name"
         aria-label={t('Tên ví dụ')}
         value={text ?? value}
+        placeholder={namedOr('')}
         spellCheck={false}
         autoComplete="off"
         onChange={(event) => setText(event.target.value)}

@@ -2,13 +2,15 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
 use s1post_cookies::Jar;
 use s1post_core::Scope;
-use s1post_http::{ClientConfig, Upgrade};
+use s1post_http::{ClientConfig, Detour, Upgrade};
 use s1post_model::Settings;
 
 use crate::{
     call::{Caller, Viewer},
+    datasets::Datasets,
     files::FileAccess,
     plan::Selection,
+    rows::{Beyond, Rows},
     saved::{Errand, SavedRequests},
     tokens::{MemoryTokens, Tokens},
     vault::Vault,
@@ -75,8 +77,9 @@ pub struct RunOptions {
     pub environment: Scope,
     pub globals: Scope,
     pub selection: Selection,
-    /// Mỗi vòng lặp dùng một dòng. Hết dòng thì dùng lại dòng cuối.
-    pub data: Vec<Scope>,
+    /// Mỗi vòng lặp dùng một dòng.
+    pub data: Rows,
+    pub beyond: Beyond,
     /// `None` là theo số dòng dữ liệu, không có dữ liệu thì một vòng.
     pub iterations: Option<u32>,
     /// Chỉ chạy những chỗ này, dùng để chạy lại cái hỏng. Trống là chạy hết.
@@ -103,6 +106,10 @@ pub struct RunOptions {
     pub errand: Errand,
     /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
     pub vault: Option<Arc<dyn Vault>>,
+    /// Nơi `pm.datasets` hỏi. `None` là không có dataset.
+    pub datasets: Option<Arc<dyn Datasets>>,
+    /// Giá trị cho `{{tên}}` mà không biến nào có: tên dataset, nguồn, view ra ID của chúng.
+    pub names: Arc<HashMap<String, String>>,
     /// Lần gửi của chính request được chọn xin đổi giao thức. Request do script gửi và lần xin token
     /// vẫn là HTTP thường.
     pub upgrade: Option<Upgrade>,
@@ -113,6 +120,8 @@ pub struct RunOptions {
     pub asks_calls: bool,
     /// Ai gọi được các mục không phải HTTP. Không có thì mục đó bị bỏ qua.
     pub callers: Vec<Arc<dyn Caller>>,
+    /// Địa chỉ gốc được trả lời ở nơi khác, ví dụ mock chạy riêng cho lần chạy này.
+    pub detours: Vec<Detour>,
 }
 
 /// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.

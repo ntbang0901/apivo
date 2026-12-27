@@ -21,6 +21,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("app.report", report),
         Route::new("settings.get", settings),
         Route::new("settings.set", set_settings),
+        Route::new("settings.change", change_settings),
         Route::new("settings.secrets", secrets),
         Route::new("settings.setSecret", set_secret),
         Route::new("state.all", states),
@@ -86,6 +87,17 @@ struct SetSettings {
 
 async fn set_settings(ctx: Ctx, params: SetSettings) -> Result<(), ApiError> {
     ctx.app.set_settings(params.settings)
+}
+
+#[derive(Deserialize, TS)]
+struct SettingsChange {
+    /// Chỉ những mục người dùng vừa đổi, để không đè lên mục mà cửa sổ khác vừa đổi.
+    #[ts(type = "Partial<AppSettings>")]
+    change: serde_json::Map<String, Value>,
+}
+
+async fn change_settings(ctx: Ctx, params: SettingsChange) -> Result<(), ApiError> {
+    ctx.app.change_settings(params.change)
 }
 
 /// Tên các mật khẩu đã lưu: `proxy`, hoặc ID của một chứng chỉ.

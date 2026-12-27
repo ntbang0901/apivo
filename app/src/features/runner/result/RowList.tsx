@@ -3,6 +3,7 @@ import { Folder, RotateCw } from 'lucide-react';
 import { useMemo } from 'react';
 import type { RunItemInfo } from '@/engine/api';
 import { t } from '@/i18n';
+import { namedOr } from '@/ui/ItemName';
 import type { MenuEntry } from '@/ui/Menu';
 import { resultList } from '../aim';
 import { List, stepTo } from '../List';
@@ -143,7 +144,7 @@ function wordsOf(line: Line, items: RunItemInfo[]): string {
   if (line.type === 'folder') return line.name;
   if (line.type === 'lap') return lapName(line);
   const { item, outcome, status, problem } = line.row;
-  return [outcomeWords(outcome).label, items[item]?.name, status, problem]
+  return [outcomeWords(outcome).label, namedOr(items[item]?.name), status, problem]
     .filter(Boolean)
     .join(', ');
 }

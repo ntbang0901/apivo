@@ -42,19 +42,20 @@ impl Format for DataDump {
                 .to_owned()
         };
         let mut bundle = Bundle::default();
-        for collection in list("collections") {
-            if let Err(error) = read_collection(collection, beside, &mut bundle) {
-                bundle.note(
-                    name(collection),
-                    format!("collection này bị bỏ qua: {error}"),
-                );
-            }
-        }
+        // Môi trường đứng trước, để bí mật tìm thấy trong collection không mang tên trùng với biến của nó.
         for environment in list("environments") {
             if let Err(error) = read_scope(environment, false, &mut bundle) {
                 bundle.note(
                     name(environment),
                     format!("môi trường này bị bỏ qua: {error}"),
+                );
+            }
+        }
+        for collection in list("collections") {
+            if let Err(error) = read_collection(collection, beside, &mut bundle) {
+                bundle.note(
+                    name(collection),
+                    format!("collection này bị bỏ qua: {error}"),
                 );
             }
         }

@@ -1,0 +1,328 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { Page } from '@playwright/test';
+import { blankCollection, blankRequest } from '../../src/state/blank';
+import { expect, type TestWorkspace, test } from './app';
+
+const BOOKS = JSON.stringify({
+  items: [
+    { name: 'Số đỏ', price: 90000 },
+    { name: 'Tắt đèn', price: 70000 },
+  ],
+});
+
+const tab = (page: Page, list: string, name: RegExp) =>
+  page.getByRole('tablist', { name: list }).getByRole('tab', { name });
+const inside = (page: Page) =>
+  page.locator('iframe[title="Trang hiển thị"]').filter({ visible: true }).contentFrame();
+
+/** Request có script sau khi nhận, mở sẵn và đã gửi một lần. */
+async function open(
+  openApp: () => Promise<Page>,
+  workspace: TestWorkspace,
+  url: string,
+  script: string,
+): Promise<Page> {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const doc = blankRequest({ name: 'Sách', url });
+  await workspace.add(
+    { kind: 'request', ...doc, scripts: { beforeRequest: '', afterResponse: script } },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('treeitem', { name: /Sách/ }).dblclick();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  return page;
+}
+
+const visualize = (page: Page) => tab(page, 'Các mục của response', /Hiển thị/).click();
+
+const table = `
+<link rel="stylesheet" href="https://cdn.example.test/kieu.css">
+<script src="https://cdn.example.test/thu-vien.js"></script>
+<h1>Sách</h1>
+<p id="lib"></p>
+<script>document.getElementById('lib').textContent = window.library;</script>
+<table>{{#each items}}<tr><td>{{name}}</td><td>{{currency price}}</td></tr>{{/each}}</table>
+<p id="count"></p>
+<a href="https://example.com/sach">Xem thêm</a>
+<svg width="80" height="20"><a href="https://example.com/cot"><text y="15">Cột một</text></a></svg>
+<script>
+pm.getData((error, data) => {
+  document.getElementById('count').textContent = data.items.length + ' cuốn';
+});
+</script>`;
+
+test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng và lưu thành file', async ({
+  openApp,
+  server,
+  workspace,
+  bridge,
+  page,
+}) => {
+  server.files.set('/books', BOOKS);
+  const script = `pm.visualizer.set(${JSON.stringify(table)}, pm.response.json());`;
+  // Thư viện ngoài qua https, trả lời ngay trong test nên không cần mạng.
+  await page.context().route('https://cdn.example.test/**', (route) =>
+    route.request().url().endsWith('.js')
+      ? route.fulfill({
+          contentType: 'text/javascript',
+          body: "window.library = 'thư viện ngoài';",
+        })
+      : route.fulfill({ contentType: 'text/css', body: 'h1 { text-transform: uppercase; }' }),
+  );
+  await open(openApp, workspace, `${server.url}/books`, script);
+  await visualize(page);
+  await expect(inside(page).getByText('thư viện ngoài')).toBeVisible();
+  await expect(inside(page).getByRole('heading', { name: 'Sách' })).toHaveCSS(
+    'text-transform',
+    'uppercase',
+  );
+  await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
+  await expect(inside(page).getByRole('cell', { name: /90\.000/ })).toBeVisible();
+  await expect(inside(page).getByText('2 cuốn')).toBeVisible();
+
+  await page.evaluate(() => {
+    const opened: string[] = [];
+    Object.assign(window, { opened, open: (url: string) => void opened.push(url) });
+  });
+  await inside(page).getByRole('link', { name: 'Xem thêm' }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
+    .toEqual(['https://example.com/sach']);
+  // Link của biểu đồ D3 nằm trong SVG.
+  await inside(page).getByText('Cột một').click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
+    .toEqual(['https://example.com/sach', 'https://example.com/cot']);
+  await expect(page.getByText('Đã mở link bằng trình duyệt').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Lưu thành file HTML…' }).click();
+  const path = join(bridge.folder, 'sach.html');
+  const dialog = page.getByRole('dialog', { name: 'Lưu trang hiển thị' });
+  await dialog.getByRole('textbox').fill(path);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Đã lưu trang hiển thị')).toBeVisible();
+  expect(await readFile(path, 'utf8')).toContain('Số đỏ');
+  const saved = await page.context().newPage();
+  await saved.goto(pathToFileURL(path).href);
+  await expect(saved.getByRole('cell', { name: 'Tắt đèn' })).toBeVisible();
+  await saved.close();
+
+  await page.getByRole('button', { name: 'Mở trong tab riêng' }).click();
+  await expect(page.getByRole('tab', { name: 'Hiển thị · Sách', selected: true })).toBeVisible();
+  await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
+});
+
+test('chạy lại test thì trang đang mở đổi theo script mới', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  server.files.set('/books', BOOKS);
+  const show = (name: string) => `pm.visualizer.set('<h1>{{ten}}</h1>', { ten: '${name}' });`;
+  const page = await open(openApp, workspace, `${server.url}/books`, show('một'));
+  await visualize(page);
+  await expect(inside(page).getByRole('heading')).toHaveText('một');
+  await page.getByRole('button', { name: 'Mở trong tab riêng' }).click();
+  await expect(inside(page).getByRole('heading')).toHaveText('một');
+
+  const tabs = page.getByRole('tablist', { name: 'Các tab' });
+  await tabs.getByRole('tab', { name: /^(GET )?Sách/ }).click();
+  await tab(page, 'Các mục của request', /Scripts/).click();
+  await tab(page, 'Lúc chạy script', /Sau khi nhận/).click();
+  await page.locator('.cm-content').filter({ visible: true }).first().click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.insertText(show('hai'));
+  await page.keyboard.press('Meta+Shift+P');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.insertText('Chạy lại test với response');
+  await page.getByRole('option', { name: /Chạy lại test với response/ }).click();
+
+  await expect(inside(page).getByRole('heading')).toHaveText('hai');
+  await tabs.getByRole('tab', { name: /Hiển thị · Sách/ }).click();
+  await expect(inside(page).getByRole('heading')).toHaveText('hai');
+  expect(server.received).toHaveLength(1);
+});
+
+/** Mỗi hàm có sẵn một dòng, cùng một hàm người dùng gửi kèm. */
+const helpers = `
+<ul>
+<li>{{#if (and (eq n 7) (gt n 3) (not (lt n 3)))}}so được{{/if}}</li>
+<li>{{#eq word "sách"}}khối đúng{{else}}khối sai{{/eq}}</li>
+<li>{{#gt 1 n}}khối sai{{else}}khối ngược{{/gt}}</li>
+<li>tính {{add n 1}} {{sub n 1}} {{mul n 2}} {{div n 2}} {{mod n 4}} {{round (div n 3) 2}}</li>
+<li>số {{number big 1}}</li>
+<li>ngày {{date day "short"}}</li>
+<li>{{json small}}</li>
+<li>{{join list}} ({{length list}} và {{length small}})</li>
+<li>{{shout word}}</li>
+<li>trường trùng tên hàm: {{length}} {{date}}</li>
+</ul>`;
+
+test('hàm có sẵn và hàm gửi kèm của mẫu Handlebars chạy đúng', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  server.files.set('/books', BOOKS);
+  const data = {
+    n: 7,
+    word: 'sách',
+    big: 1234567.25,
+    day: '2026-03-05T08:30:00',
+    small: { a: 1 },
+    list: ['x', 'y'],
+    length: 'dài',
+    date: 'hôm nay',
+  };
+  const script = `pm.visualizer.set(${JSON.stringify(helpers)}, ${JSON.stringify(data)}, {
+    helpers: { shout: "(text) => text.toUpperCase()" },
+  });`;
+  const page = await open(openApp, workspace, `${server.url}/books`, script);
+  await visualize(page);
+  await expect(inside(page).getByRole('listitem')).toHaveText([
+    'so được',
+    'khối đúng',
+    'khối ngược',
+    'tính 8 6 14 3.5 3 2.33',
+    'số 1.234.567,3',
+    /ngày .*5\/3\/26/,
+    /\{\s*"a": 1\s*\}/,
+    'x, y (2 và 1)',
+    'SÁCH',
+    'trường trùng tên hàm: dài hôm nay',
+  ]);
+});
+
+/** Mọi cách trang có thể thử để ra khỏi khung của nó. */
+const probe = `
+<ul></ul>
+<form action="{{{server}}}/form"><button>Gửi form</button></form>
+<button type="button" id="leave">Đi chỗ khác</button>
+<button type="button" id="rewrite">Tự viết lại trang</button>
+<script>
+const say = (name, value) => {
+  const line = document.createElement('li');
+  line.textContent = name + ': ' + value;
+  document.querySelector('ul').append(line);
+};
+const attempt = async (name, run) => {
+  try { say(name, 'LỌT ' + (await run())); } catch { say(name, 'chặn'); }
+};
+document.getElementById('leave').onclick = () => { location.href = '{{{server}}}/leave'; };
+// Trang mới dựng từ chính nó không mang theo luật của trang này thì gọi mạng được.
+document.getElementById('rewrite').onclick = () => {
+  const next = '<p>trang mới</p><scr' + 'ipt>fetch("{{{server}}}/rewritten", { mode: "no-cors" })</scr' + 'ipt>';
+  location.href = 'data:text/html;charset=utf-8,' + encodeURIComponent(next);
+};
+(async () => {
+  await attempt('parent', () => parent.document.body.innerText);
+  await attempt('localStorage', () => localStorage.length);
+  await attempt('sessionStorage', () => sessionStorage.getItem('token'));
+  await attempt('cookie', () => document.cookie);
+  await attempt('rpc', async () => (await fetch(new URL('/rpc', location.href), { method: 'POST' })).status);
+  await attempt('blob', async () => (await fetch(new URL('/blob/response/1', location.href))).status);
+  await attempt('server', async () => (await fetch('{{{server}}}/fetch')).status);
+  await attempt('popup', () => {
+    if (window.open('{{{server}}}/popup')) return 'mở được';
+    throw new Error();
+  });
+  try { top.location.href = '{{{server}}}/top'; } catch {}
+  // Mở link mà người dùng không bấm: tự nhắn, tự lập kênh, tự bấm.
+  const unasked = '{{{server}}}/unasked';
+  window.focus();
+  parent.postMessage({ s1post: 'visualizer', open: unasked }, '*');
+  const channel = new MessageChannel();
+  parent.postMessage({ s1post: 'visualizer' }, '*', [channel.port2]);
+  channel.port1.postMessage({ open: unasked });
+  const link = document.body.appendChild(document.createElement('a'));
+  link.href = unasked;
+  link.click();
+  say('address', location.href + ' ' + document.referrer);
+})();
+</script>`;
+
+test('trang hiển thị không ra được khỏi khung của nó', async ({ openApp, server, workspace }) => {
+  server.files.set('/books', BOOKS);
+  const script = `pm.visualizer.set(${JSON.stringify(probe)}, { server: ${JSON.stringify(server.url)} });`;
+  const page = await open(openApp, workspace, `${server.url}/books`, script);
+  const address = page.url();
+  await page.evaluate(() => {
+    const opened: string[] = [];
+    Object.assign(window, { opened, open: (url: string) => void opened.push(url) });
+  });
+  await visualize(page);
+  const lines = inside(page).getByRole('listitem');
+  await expect(lines.filter({ hasText: 'address:' })).toBeVisible();
+  await expect(lines).toContainText([
+    'parent: chặn',
+    'localStorage: chặn',
+    'sessionStorage: chặn',
+    'cookie: chặn',
+    'rpc: chặn',
+    'blob: chặn',
+    'server: chặn',
+    'popup: chặn',
+    'address:',
+  ]);
+  const token = new URLSearchParams(new URL(address).hash.slice(1)).get('token') ?? 'token=';
+  await expect(lines.filter({ hasText: 'address:' })).not.toContainText(token);
+  await expect(inside(page).getByRole('alert').first()).toContainText(
+    'Trang hiển thị bị chặn một việc',
+  );
+
+  await inside(page).getByRole('button', { name: 'Gửi form' }).click();
+  await inside(page).getByRole('button', { name: 'Đi chỗ khác' }).click();
+  await page.getByRole('button', { name: 'Tải lại trang' }).click();
+  await inside(page).getByRole('button', { name: 'Tự viết lại trang' }).click();
+  // Chờ đủ lâu cho một request lọt ra kịp tới server.
+  await page.waitForTimeout(1000);
+  expect(server.received.map(({ path }) => path)).toEqual(['/books']);
+  expect(page.url()).toBe(address);
+  expect(page.context().pages()).toHaveLength(1);
+  expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
+});
+
+test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng thì chỉ ra dòng', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  server.files.set('/books', BOOKS);
+  const page = await open(openApp, workspace, `${server.url}/books`, '');
+  await expect(page.getByRole('img', { name: '200' }).or(page.getByText('200'))).not.toHaveCount(0);
+  await page.getByRole('button', { name: 'Việc khác với response' }).click();
+  await page.getByRole('menuitem', { name: 'Vẽ response thành bảng' }).click();
+  await expect(tab(page, 'Các mục của response', /Hiển thị/)).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(inside(page).getByRole('columnheader', { name: 'price' })).toBeVisible();
+  await expect(inside(page).getByRole('cell', { name: '70000' })).toBeVisible();
+  expect(server.received).toHaveLength(1);
+
+  // Đoạn mẫu trong menu "Chèn mẫu" chạy được như nó viết.
+  await tab(page, 'Các mục của request', /Scripts/).click();
+  await tab(page, 'Lúc chạy script', /Sau khi nhận/).click();
+  const editor = page.locator('.cm-content').filter({ visible: true }).first();
+  await editor.click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.press('Backspace');
+  await page.getByRole('button', { name: 'Chèn mẫu' }).click();
+  await page.getByRole('menuitem', { name: 'Response' }).click();
+  await page.getByRole('menuitem', { name: 'Vẽ response thành bảng' }).click();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await visualize(page);
+  await expect(inside(page).getByRole('rowheader', { name: 'items' })).toBeVisible();
+
+  await editor.click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.insertText("pm.visualizer.set('<p>\\n{{#each items}}', { items: [] });");
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(inside(page).getByRole('alert')).toContainText('Mẫu Handlebars bị lỗi');
+  await expect(inside(page).getByRole('alert')).toContainText('Dòng 2');
+});

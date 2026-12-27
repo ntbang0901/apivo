@@ -9,7 +9,7 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { Select } from '@/ui/Select';
 import { SearchField } from '@/ui/TextField';
 import { toast, toastError } from '@/ui/toast';
-import { undoable } from '../undo';
+import { clearMessages } from './clear';
 import { sideName } from './MessageRow';
 import styles from './Messages.module.css';
 
@@ -41,18 +41,6 @@ export function MessageBar({ log, labels, filter, chosen, onChoose, found, more 
     return () => clearTimeout(timer);
   }, [typed, chosen, onChoose]);
   const isFiltered = Object.keys(filter).length > 0;
-
-  const clear = async () => {
-    try {
-      await call('live.clear', { log });
-      undoable(t('Đã xóa các tin'), async () => {
-        if (await call('live.restore', { log })) return;
-        toast(t('Không còn đưa lại được các tin đã xóa'), { kind: 'warn' });
-      });
-    } catch (error) {
-      toastError(t('Chưa xóa được các tin'), error);
-    }
-  };
 
   const save = async () => {
     try {
@@ -110,7 +98,7 @@ export function MessageBar({ log, labels, filter, chosen, onChoose, found, more 
           icon={Trash2}
           size="sm"
           disabled={!found && !isFiltered}
-          onClick={() => void clear()}
+          onClick={() => void clearMessages(log)}
         />
         <Menu
           align="end"

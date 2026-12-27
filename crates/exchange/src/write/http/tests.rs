@@ -1,6 +1,6 @@
 use s1post_store::{
-    BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, Field, FolderDoc, PartDoc, PartKind,
-    RequestDoc, Scripts, SendSettings, Tree, VariableDoc,
+    BodyDoc, BodyKind, CheckDoc, CollectionDoc, Doc, EnvironmentDoc, Field, FolderDoc, PartDoc,
+    PartKind, RequestDoc, Scripts, SendSettings, Tree, VariableDoc,
 };
 use serde_json::{Value, json};
 
@@ -357,6 +357,80 @@ fn a_name_that_an_at_line_cannot_hold_goes_to_the_environment_file() {
     assert_eq!(
         public,
         json!({ "default": { "mã khách": "7", "a=b": "8" } })
+    );
+}
+
+#[test]
+fn check_rows_become_readable_comments_instead_of_generated_code() {
+    let rows = vec![
+        CheckDoc::new("status", "", "equals", "200"),
+        CheckDoc {
+            enabled: false,
+            ..CheckDoc::new("json", "$.id", "exists", "")
+        },
+    ];
+    let doc = CollectionDoc {
+        name: "Kho".into(),
+        checks: rows.clone(),
+        ..CollectionDoc::default()
+    };
+    let list = RequestDoc {
+        name: "Xem".into(),
+        url: "https://a.vn".into(),
+        scripts: Scripts {
+            before_request: String::new(),
+            after_response: "pm.test('ổn')".into(),
+        },
+        checks: rows.clone(),
+        ..RequestDoc::default()
+    };
+    let only_rows = RequestDoc {
+        name: "Chỉ có bảng".into(),
+        url: "https://a.vn/b".into(),
+        checks: rows,
+        ..RequestDoc::default()
+    };
+    let export = Export {
+        collections: vec![collection(
+            "c",
+            doc,
+            vec![request("r1", list), request("r2", only_rows)],
+        )],
+        ..Export::default()
+    };
+    let output = write(&Http, &export, json!({}));
+    let file = text(&output, &output.files[0].path);
+    let table = "# Kiểm tra sau response, file .http không chạy được:\n\
+                 #   Mã trạng thái bằng 200\n\
+                 #   (đang tắt) Có $.id\n";
+    assert!(
+        file.contains(&format!("#   pm.test('ổn')\n{table}")),
+        "{file}"
+    );
+    assert_eq!(file.matches(table).count(), 2, "{file}");
+    assert_eq!(file.matches("# Script chạy").count(), 1, "{file}");
+    assert!(!file.contains("s1post:checks"), "{file}");
+    let notes: Vec<(&str, &str)> = output
+        .omissions
+        .iter()
+        .map(|one| {
+            let kind = match one.note {
+                OmissionNote::SharedChecks => "bảng chung",
+                OmissionNote::RequestChecks => "bảng",
+                OmissionNote::RequestScripts => "script",
+                _ => "khác",
+            };
+            (one.item.as_str(), kind)
+        })
+        .collect();
+    assert_eq!(
+        notes,
+        [
+            ("c", "bảng chung"),
+            ("r1", "script"),
+            ("r1", "bảng"),
+            ("r2", "bảng"),
+        ]
     );
 }
 

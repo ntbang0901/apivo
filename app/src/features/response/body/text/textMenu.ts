@@ -1,7 +1,8 @@
 import type { EditorView } from '@codemirror/view';
-import { Copy } from 'lucide-react';
+import { Copy, ListChecks } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { transformItems } from '@/editor/selectionMenu';
+import { addChecks, checkOfValue, jsonCheck } from '@/features/parts/checks';
 import { jsonPath } from '@/features/parts/jsonPath';
 import { keepInVault } from '@/features/parts/keepInVault';
 import { responseRef } from '@/features/parts/responseRef';
@@ -16,7 +17,6 @@ import { toast, toastError } from '@/ui/toast';
 import { openLink } from '../openLink';
 import { changeTools, openTool } from '../state';
 import type { Body } from '../useBody';
-import { addCheck } from '../value/addCheck';
 import { lastName } from '../value/path';
 import { readValue, type Value } from '../value/read';
 import type { Place } from './TextPane';
@@ -121,12 +121,26 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
         keepInVault({ name: lastName(path ?? []), value: text }),
       ),
     },
-    // Script chỉ đọc được body là JSON.
+    // Bảng kiểm tra đọc body bằng JSONPath, nên chỉ có ở body JSON.
+    hasPaths && kind === 'json' && '-',
     hasPaths &&
       kind === 'json' &&
       isHttp(id) && {
-        label: t('Thêm bước kiểm tra giá trị này'),
-        onSelect: withPath((path, raw) => addCheck(id, path, raw)),
+        label: t('Kiểm tra giá trị này'),
+        icon: ListChecks,
+        onSelect: withPath((path, raw) => {
+          const { row, onlyKind } = checkOfValue(path, raw);
+          const note = onlyKind
+            ? t('Chỉ kiểm tra kiểu dữ liệu, vì giá trị quá dài hoặc trông như bí mật.')
+            : undefined;
+          return addChecks(id, [row], note);
+        }),
+      },
+    hasPaths &&
+      kind === 'json' &&
+      isHttp(id) && {
+        label: t('Kiểm tra trường này luôn có'),
+        onSelect: withPath((path) => addChecks(id, [jsonCheck(jsonPath(path), 'exists')])),
       },
   ];
 }

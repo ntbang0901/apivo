@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::support::{Bench, heard, request};
 use s1post_service::AppEvent;
 
-fn grpc(name: &str) -> Value {
+pub fn grpc(name: &str) -> Value {
     json!({
         "kind": "grpc",
         "name": name,

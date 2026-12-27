@@ -54,7 +54,7 @@ function firstSteps(): Step[] {
           id: 'import',
           icon: importer.icon,
           title: t('Đưa dữ liệu cũ vào'),
-          about: t('Đọc file từ Postman, Insomnia, OpenAPI và lệnh curl.'),
+          about: t('Đọc file từ Postman, Insomnia, SoapUI, OpenAPI, WSDL và lệnh curl.'),
           run: importer.run,
         }
       : {

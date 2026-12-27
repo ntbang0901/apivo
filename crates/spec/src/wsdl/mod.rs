@@ -1,0 +1,104 @@
+//! Dịch vụ SOAP tả bằng WSDL 1.1 hoặc 2.0.
+
+mod build;
+mod envelope;
+mod model;
+mod policy;
+#[cfg(test)]
+mod tests;
+mod v11;
+mod v20;
+
+use s1post_exchange::{Beside, Bundle, Chosen, Format, OptionSpec, Source, Unreadable, xml};
+
+use crate::{
+    format::{choice, toggle},
+    xsd::{self, WSDL_11, WSDL_20},
+};
+use model::Soap;
+
+pub struct Wsdl;
+
+const OPTIONS: &[OptionSpec] = &[
+    choice("soapVersion", &["1.1", "1.2"]),
+    toggle("optionalElements", true),
+    toggle("examples", true),
+];
+
+impl Format for Wsdl {
+    fn id(&self) -> &'static str {
+        "wsdl"
+    }
+
+    fn name(&self) -> &'static str {
+        "WSDL"
+    }
+
+    fn options(&self) -> &'static [OptionSpec] {
+        OPTIONS
+    }
+
+    fn recognizes(&self, source: &Source) -> bool {
+        xml::root(source.bytes).is_some_and(|(namespace, name)| {
+            (namespace == WSDL_11 && name == "definitions")
+                || (namespace == WSDL_20 && name == "description")
+        })
+    }
+
+    fn read(
+        &self,
+        source: &Source,
+        options: &Chosen,
+        beside: &dyn Beside,
+    ) -> Result<Bundle, Unreadable> {
+        let sources = xsd::load(source.bytes, beside)?;
+        let api = match &*sources.files[0].document.root.namespace {
+            WSDL_20 => v20::read(&sources),
+            _ => v11::read(&sources),
+        };
+        if api.ports.iter().all(|port| port.operations.is_empty()) {
+            let reason = api.notes.first().or(sources.missing.first());
+            return Err(Unreadable::new(match reason {
+                Some(reason) => format!("WSDL này không có operation SOAP nào dùng được. {reason}"),
+                None => "WSDL này không khai operation SOAP nào".into(),
+            }));
+        }
+        let schemas = sources.schemas();
+        let prefixes = sources.prefixes();
+        let name = [
+            &api.name,
+            api.ports.first().map_or(&api.name, |port| &port.service),
+        ]
+        .into_iter()
+        .rev()
+        .find(|name| !name.is_empty())
+        .cloned()
+        .unwrap_or_else(|| file_stem(source.name));
+        let input = build::Input {
+            api: &api,
+            schemas: &schemas,
+            prefixes: &prefixes,
+            beside,
+            name,
+        };
+        let settings = build::Settings {
+            soap: match options.choice("soapVersion") {
+                "1.2" => Soap::V12,
+                _ => Soap::V11,
+            },
+            fill_optional: options.toggle("optionalElements"),
+            examples: options.toggle("examples"),
+        };
+        let mut bundle = build::build(&input, settings);
+        for reason in &sources.missing {
+            bundle.note("", reason.clone());
+        }
+        Ok(bundle)
+    }
+}
+
+/// Tên file không kèm đuôi, khi WSDL không tự đặt tên.
+fn file_stem(name: &str) -> String {
+    let stem = name.split(['.', '?']).find(|part| !part.is_empty());
+    stem.unwrap_or("WSDL").to_owned()
+}

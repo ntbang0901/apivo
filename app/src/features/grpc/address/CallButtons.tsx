@@ -6,6 +6,7 @@ import { useEnvironment } from '@/state/environments';
 import { useSends } from '@/state/send';
 import { useActiveEnvironment } from '@/state/variables';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { cancelCall, startCall, useCalls } from '../calls';
 import { finishSending, keepCaret, sayChosen } from '../sending';
 import styles from './AddressBar.module.css';
@@ -20,7 +21,7 @@ export function CallButtons({ id }: { id: string }) {
   const careful = {
     'data-careful': real ? true : undefined,
     style: real?.color ? ({ '--careful': real.color } as CSSProperties) : undefined,
-    title: real ? t('Đang dùng môi trường thật: {name}', { name: real.name }) : undefined,
+    title: real ? t('Đang dùng môi trường thật: {name}', { name: namedOr(real.name) }) : undefined,
   };
   if (!running) {
     return (

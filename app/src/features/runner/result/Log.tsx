@@ -68,7 +68,8 @@ function Line({ line }: { line: RunLine }) {
             <LongText text={line.url} limit={LONG} />
             {line.status !== null && <StatusBadge status={line.status} />}
             {line.error && <span>{sentence(line.error)}</span>}
-            <span className={styles.about}>{formatMs(line.elapsed)}</span>
+            {/* Chưa gửi được thì không có thời gian nào để nói, mà con số còn lại là -0. */}
+            {line.elapsed > 0 && <span className={styles.about}>{formatMs(line.elapsed)}</span>}
           </span>
         </Row>
       );

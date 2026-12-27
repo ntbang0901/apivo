@@ -2,11 +2,12 @@
 
 use std::time::UNIX_EPOCH;
 
+use s1post_core::{Scope, Variable, value_in_request};
 use s1post_runner::{Delivery, ItemOutcome, ItemReport, SendFailure, Source};
 
 use super::{
     live::{Done, Line},
-    result::{Detail, LostSend, RowOutcome, RunLine, RunRow},
+    result::{Detail, LostSend, RowOutcome, RunDatum, RunLine, RunRow},
 };
 use crate::{
     domain::{
@@ -32,6 +33,7 @@ pub(super) fn record(done: &Done, seq: u32) -> Recorded {
         scene,
         item,
         report,
+        row: cells,
         trace,
     } = done;
     let owners = scene.owners(&report.item.id);
@@ -78,6 +80,7 @@ pub(super) fn record(done: &Done, seq: u32) -> Recorded {
         detail: Detail {
             report: shown,
             lines,
+            data: data(cells, hider),
             body_dropped: false,
             lost_sends: report
                 .send_failures
@@ -86,6 +89,17 @@ pub(super) fn record(done: &Done, seq: u32) -> Recorded {
                 .collect(),
         },
     }
+}
+
+fn data(row: &Scope, hider: &Hider) -> Vec<RunDatum> {
+    let cell = |variable: &Variable| {
+        let value = value_in_request(&variable.value);
+        RunDatum {
+            name: hider.name(&variable.key),
+            value: hider.field(&variable.key, &value),
+        }
+    };
+    row.values.iter().map(cell).collect()
 }
 
 fn outcome(report: &ItemReport) -> RowOutcome {

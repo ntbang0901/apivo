@@ -34,7 +34,12 @@ impl Layer {
         let variables = match entry.doc.as_ref() {
             Doc::Environment(doc) => doc.variables.clone(),
             Doc::Collection(doc) => doc.variables.clone(),
-            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Grpc(_) => return None,
+            Doc::Folder(_)
+            | Doc::Request(_)
+            | Doc::Dataset(_)
+            | Doc::WebSocket(_)
+            | Doc::Grpc(_)
+            | Doc::Mock(_) => return None,
         };
         Some(Self {
             id: entry.id.clone(),

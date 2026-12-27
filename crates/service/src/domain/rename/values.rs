@@ -1,9 +1,10 @@
 //! Giá trị trên máy này, thứ không file nào nhắc tới: giá trị riêng và bí mật.
 
+use s1post_exchange::uses;
 use s1post_store::Kind;
 use serde_json::Value;
 
-use super::{reach::Reach, text, undo::Undo};
+use super::{reach::Reach, undo::Undo};
 use crate::{ApiError, ctx::Ctx};
 
 /// Một giá trị trên máy này có `{{tên}}` bên trong.
@@ -68,7 +69,7 @@ pub(super) fn mentions(ctx: &Ctx, places: &[String], name: &str) -> Result<Vec<M
     let mut found = vec![];
     for scope in places {
         let mut add = |name_of: String, value: String, secret| {
-            if !text::in_template(&value, name).is_empty() {
+            if !uses::in_template(&value, name).is_empty() {
                 found.push(Mention {
                     scope: scope.clone(),
                     name: name_of,
@@ -132,8 +133,8 @@ pub(super) fn move_values(
         move_value(ctx, scope, name, to)?;
     }
     for one in mentions(ctx, layers, name)? {
-        let uses = text::in_template(&one.value, name);
-        let after = text::renamed(&one.value, &uses, to);
+        let uses = uses::in_template(&one.value, name);
+        let after = uses::renamed(&one.value, &uses, to);
         one.write(ctx, &after)?;
         undo.value(one, after);
     }

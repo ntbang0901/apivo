@@ -1,7 +1,6 @@
 //! Đổi tên một biến ở nơi khai báo và mọi chỗ đang dùng nó, như một việc: xong hết hoặc không đổi gì.
 
 mod reach;
-mod text;
 mod undo;
 mod values;
 mod work;
@@ -31,8 +30,8 @@ pub(crate) fn routes() -> Vec<Route> {
 #[derive(Clone, Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct EditedDoc {
-    id: String,
-    doc: Doc,
+    pub(super) id: String,
+    pub(super) doc: Doc,
     /// Chỗ sẽ lưu, khi phần tử chưa có file.
     parent: Option<String>,
 }

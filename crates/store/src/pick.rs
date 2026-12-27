@@ -70,7 +70,7 @@ impl<'a> Level<'a> {
 
     fn walk(&self, tree: &Tree, found: &mut Found) {
         let kind = tree.doc.kind();
-        if kind == Kind::Environment {
+        if matches!(kind, Kind::Environment | Kind::Dataset | Kind::Mock) {
             return;
         }
         let config = self.config;

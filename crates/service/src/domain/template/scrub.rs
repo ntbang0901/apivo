@@ -62,7 +62,7 @@ impl Scrub {
                 self.auth(doc.auth.as_mut());
             }
             Doc::Request(doc) => self.request(doc),
-            Doc::Environment(_) => {}
+            Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
             Doc::Grpc(doc) => {
                 for message in &mut doc.messages {
                     self.text(&mut message.text);

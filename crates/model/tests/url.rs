@@ -1,7 +1,7 @@
 //! So với cách Postman tách, ghép và mã hóa URL. Kết quả mong đợi nằm trong `fixtures/`.
 
 use s1post_core::{Variable, WireUrl, value_to_text};
-use s1post_model::{RequestDef, UrlDef, UrlError};
+use s1post_model::{Encoding, RequestDef, UrlDef, UrlError};
 use serde_json::{Value, json};
 
 fn fixture(text: &str) -> Value {
@@ -188,7 +188,11 @@ fn parses_prints_and_encodes_like_postman() {
             report.check(input, "ghép", &json!(url.text()), &want["text"]);
         }
         for (encode, key) in [(true, "wire"), (false, "raw")] {
-            let got = match url.to_wire(encode) {
+            let got = match url.to_wire(if encode {
+                Encoding::Standard
+            } else {
+                Encoding::Raw
+            }) {
                 Ok(wire) => wire_json(&wire),
                 Err(error) => json!(error_name(&error)),
             };
@@ -206,7 +210,23 @@ fn parses_prints_and_encodes_like_postman() {
 
 #[test]
 fn sends_the_same_request_line_as_postman() {
-    let data = fixture(include_str!("fixtures/url_sent.json"));
+    compare_sent(include_str!("fixtures/url_sent.json"), |case| {
+        match case["encode"] != false {
+            true => Encoding::Standard,
+            false => Encoding::Raw,
+        }
+    });
+}
+
+/// Bộ cũ mã hóa cả khi người dùng tắt tự mã hóa, nên `encode` của ca không đổi gì.
+#[test]
+fn old_rules_send_the_same_request_line_as_the_old_processor_of_postman() {
+    compare_sent(include_str!("fixtures/url_old.json"), |_| Encoding::Old);
+}
+
+/// Gửi từng ca của fixture và so dòng đầu, header `Host` và xác thực lấy từ URL.
+fn compare_sent(fixtures: &str, encoding: impl Fn(&Value) -> Encoding) {
+    let data = fixture(fixtures);
     let real = |text: &str| text.replace("__PORT__", "8123");
     let values = data["values"].as_object().unwrap();
     let lookup = |name: &str| {
@@ -227,7 +247,7 @@ fn sends_the_same_request_line_as_postman() {
         let url: Value = serde_json::from_str(&real(&input.to_string())).unwrap();
         let request = RequestDef::from_value(&json!({ "url": url })).unwrap();
         let resolved = request.resolve(&lookup, &mut vec![]);
-        let got = match resolved.url.to_wire(case["encode"] != false) {
+        let got = match resolved.url.to_wire(encoding(case)) {
             Ok(wire) => {
                 let decode = |text: &Option<String>| percent_decode(text.as_deref().unwrap_or(""));
                 let basic = wire
@@ -289,8 +309,8 @@ fn request_line_never_contains_spaces_or_control_characters() {
         variables: vec![Variable::new("id", nasty.clone())],
         ..Default::default()
     };
-    for encode in [true, false] {
-        let wire = url.to_wire(encode).unwrap();
+    for encoding in [Encoding::Standard, Encoding::Raw, Encoding::Old] {
+        let wire = url.to_wire(encoding).unwrap();
         for part in [
             &wire.path,
             &wire.query.unwrap(),
@@ -300,7 +320,7 @@ fn request_line_never_contains_spaces_or_control_characters() {
         ] {
             assert!(
                 part.bytes().all(|b| b > 0x20 && b != 0x7f),
-                "{encode} {part:?}"
+                "{encoding:?} {part:?}"
             );
         }
     }
@@ -309,7 +329,7 @@ fn request_line_never_contains_spaces_or_control_characters() {
 #[test]
 fn raw_mode_keeps_everything_else_untouched() {
     let wire = UrlDef::parse("http://h.com/tiếng\"<>?q=việt'{}")
-        .to_wire(false)
+        .to_wire(Encoding::Raw)
         .unwrap();
     assert_eq!(wire.target(), "/tiếng\"<>?q=việt'{}");
 }
@@ -324,7 +344,10 @@ fn path_values_go_through_when_the_url_is_not_resolved_first() {
         ]
     }));
     assert_eq!(url.text(), "http://h.com/:a/:b.json/:c");
-    assert_eq!(url.to_wire(true).unwrap().path, "/x/y%20z/%3F%23.json/:c");
+    assert_eq!(
+        url.to_wire(Encoding::Standard).unwrap().path,
+        "/x/y%20z/%3F%23.json/:c"
+    );
 }
 
 #[test]
@@ -343,7 +366,7 @@ fn password_from_a_variable_does_not_change_the_host() {
     let wire = request
         .resolve(&lookup, &mut vec![])
         .url
-        .to_wire(true)
+        .to_wire(Encoding::Standard)
         .unwrap();
     assert_eq!(wire.host, "h.com");
     assert_eq!(wire.path, "/a");
@@ -360,14 +383,19 @@ fn url_errors_never_repeat_the_password() {
         "http://user@bimat bimat/",
         "http://{{x}}:bimat@{{y}}/",
     ] {
-        let error = UrlDef::parse(text).to_wire(true).unwrap_err().to_string();
+        let error = UrlDef::parse(text)
+            .to_wire(Encoding::Standard)
+            .unwrap_err()
+            .to_string();
         assert!(!error.contains("bimat"), "{text}: {error}");
     }
 }
 
 #[test]
 fn missing_host_value_names_the_variable() {
-    let error = UrlDef::parse("{{base}}/x").to_wire(true).unwrap_err();
+    let error = UrlDef::parse("{{base}}/x")
+        .to_wire(Encoding::Standard)
+        .unwrap_err();
     assert!(error.to_string().contains("{{base}}"), "{error}");
 }
 
@@ -375,7 +403,10 @@ fn missing_host_value_names_the_variable() {
 fn ipv6_zone_is_kept_for_link_local_hosts() {
     for text in ["http://[fe80::1%25en0]:80/", "http://[fe80::1%en0]:80/"] {
         assert_eq!(
-            UrlDef::parse(text).to_wire(true).unwrap().host,
+            UrlDef::parse(text)
+                .to_wire(Encoding::Standard)
+                .unwrap()
+                .host,
             "fe80::1%en0"
         );
     }
@@ -390,7 +421,7 @@ fn url_object_without_parts_falls_back_to_raw() {
         "la": true
     }));
     assert_eq!(
-        url.to_wire(true).unwrap().to_string(),
+        url.to_wire(Encoding::Standard).unwrap().to_string(),
         "https://h.com/7?a=1"
     );
     assert_eq!(url.query.len(), 2);

@@ -84,6 +84,16 @@ export const english: Dictionary = {
   'Đây là một địa chỉ. App sẽ tải nội dung ở đó về để xem trước.':
     'This is an address. The app will download its content for a preview.',
   'Tải về': 'Download',
+  'Đây là một repo Git. App chép về bằng git và khóa đăng nhập có sẵn trên máy này.':
+    'This is a Git repository. The app copies it with git and the sign-in keys already on this machine.',
+  Nhánh: 'Branch',
+  'Thư mục trong repo': 'Folder in the repository',
+  'cả repo': 'the whole repository',
+  'nhánh mặc định': 'default branch',
+  'Nhánh mặc định ({name})': 'Default branch ({name})',
+  'Xem các nhánh': 'List branches',
+  'Tìm nhánh': 'Search branches',
+  'Không thấy nhánh nào': 'No branch found',
   'Đọc được: {names}': 'Reads: {names}',
   'Lấy hết: vào Settings, Account settings, Account, bấm Export Data rồi Request Data Export. Postman gửi email có link tải file ZIP, link dùng được 2 ngày.':
     'Everything: go to Settings, Account settings, Account, press Export Data, then Request Data Export. Postman emails a link to a ZIP file. The link works for 2 days.',
@@ -91,6 +101,13 @@ export const english: Dictionary = {
     'One collection: open its three-dot menu, choose More, Export collection. Environments also have Export in their three-dot menu.',
   'Tài khoản nhóm thì chỉ người quản trị mới xuất được tất cả dữ liệu.':
     'On a team account only admins can export all data.',
+  'SoapUI và ReadyAPI lưu mỗi project thành một file .xml. Chọn thẳng file đó.':
+    'SoapUI and ReadyAPI save each project as one .xml file. Choose that file.',
+  'Project lưu dạng thư mục (composite) thì chọn cả thư mục.':
+    'For a project saved as a folder (composite), choose the whole folder.',
+  'Chọn file .jmx của test plan.': 'Choose the .jmx file of the test plan.',
+  'File dữ liệu mà CSV Data Set đọc thì để cạnh file .jmx để app mang theo.':
+    'Keep the files read by CSV Data Set next to the .jmx file so the app brings them in.',
   'Mở Preferences, mục Data, bấm Export all data rồi chọn định dạng Insomnia v5.':
     'Open Preferences, Data, press Export all data and choose the Insomnia v5 format.',
   'Chỉ cần một collection thì dùng Export trong menu của collection đó.':
@@ -123,6 +140,7 @@ export const english: Dictionary = {
   'Tạo bản sao hết': 'Copy all',
   'Cách xử lý {count} mục đã có': 'What to do with {count} existing {count:item|items}',
   'Xem thêm {count} chỗ': 'Show {count} more',
+  'Còn {count} lời chú nữa không hiện ở đây': '{count} more {count:note|notes} not listed here',
   'Ở dòng {line}': 'On line {line}',
   'Ở dòng {line}, cột {column}': 'On line {line}, column {column}',
   'Đang đọc…': 'Reading…',
@@ -196,4 +214,9 @@ export const english: Dictionary = {
   'Sửa lúc {when}': 'Changed {when}',
   'Xem trước': 'Preview',
   'Xem trước {path}': 'Preview {path}',
+  'Phiên bản SOAP': 'SOAP version',
+  'Dùng khi service khai cả hai phiên bản': 'Used when the service declares both versions',
+  'Điền cả phần tử không bắt buộc': 'Fill in optional elements too',
+  'Tắt thì phong bì mẫu chỉ có phần tử bắt buộc':
+    'When off, the sample envelope only has the required elements',
 };

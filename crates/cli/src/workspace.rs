@@ -1,18 +1,18 @@
 //! Đọc thẳng collection và environment từ thư mục workspace của app.
 
-use std::{collections::HashSet, path::Path, time::Duration};
+use std::{collections::HashSet, path::Path, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, bail};
 use s1post_core::Scope;
 use s1post_model::Collection;
 use s1post_runner::{Selection, items, places};
 use s1post_store::{
-    Doc, Entry, GLOBALS, RunConfig, RunStop, Tree, Workspace, collection_to_model, passed_over,
-    picks, scope_from_environment,
+    Doc, Entry, GLOBALS, RunBeyond, RunConfig, RunStop, Tree, Workspace, collection_to_model,
+    passed_over, picks, scope_from_environment,
 };
 
 use crate::{
-    args::{Bail, RunArgs},
+    args::{Bail, RowsEnd, RunArgs},
     load,
 };
 
@@ -24,6 +24,8 @@ pub struct Course {
     pub together: Vec<String>,
     /// Điều người chạy nên biết về phần không chạy.
     pub notes: Vec<String>,
+    /// Workspace chứa collection, để tới được request ở collection khác.
+    pub space: Option<Arc<Workspace>>,
 }
 
 /// Tìm các collection nằm trong workspace, và điền vào `args` những gì cách chạy đã lưu chọn sẵn mà
@@ -62,7 +64,7 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
         config.skip_tags = args.skip_tag.clone();
     }
     let course = |chosen: Option<(Workspace, Tree)>| match chosen {
-        Some((_, tree)) => course(args, &tree, &config).map(Some),
+        Some((space, tree)) => course(args, space, &tree, &config).map(Some),
         None => Ok(None),
     };
     let mut courses: Vec<Option<Course>> = found.into_iter().map(course).collect::<Result<_>>()?;
@@ -121,7 +123,7 @@ fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
     Ok(Some((space, tree)))
 }
 
-fn root_of(place: &Path) -> Option<&Path> {
+pub(crate) fn root_of(place: &Path) -> Option<&Path> {
     place.ancestors().find(|dir| Workspace::is_workspace(dir))
 }
 
@@ -160,9 +162,23 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
             .context("cách chạy này dùng một environment không còn nữa")?;
         args.variables.environment.push(entry.path.clone());
     }
-    if args.iteration_data.is_none() && !config.data.is_empty() {
-        args.iteration_data = Some(space.root().join(&config.data));
+    if args.iteration_data.is_none() && args.iteration_data_dataset.is_none() {
+        if let Some(rows) = &config.rows {
+            let entry = space
+                .get(&rows.dataset)
+                .context("cách chạy này dùng một dataset không còn nữa")?;
+            args.iteration_data_dataset = Some(entry.path.display().to_string());
+            args.iteration_data_view = Some(rows.view.clone());
+            args.iteration_data_param = rows.params.clone();
+        } else if !config.data.is_empty() {
+            args.iteration_data = Some(space.root().join(&config.data));
+        }
     }
+    args.when_rows_end = args.when_rows_end.or(Some(match config.beyond {
+        RunBeyond::Last => RowsEnd::Last,
+        RunBeyond::Loop => RowsEnd::Loop,
+        RunBeyond::Stop => RowsEnd::Stop,
+    }));
     args.iteration_count = args.iteration_count.or(config.iterations);
     args.threads = args.threads.or(Some(config.threads.max(1)));
     args.share_cookies |= config.threads_share_cookies;
@@ -184,10 +200,11 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
         args.network.retry_delay = millis(config.retry_wait_ms);
     }
     args.retry_on_error_status |= config.retry_on_error_status;
+    args.mocks.clone_from(&config.mocks);
     Ok(())
 }
 
-fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
+fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> Result<Course> {
     let collection = collection_to_model(tree);
     let named = |names: &[String], selection: Selection| -> Result<Vec<String>> {
         if names.is_empty() {
@@ -230,6 +247,7 @@ fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
         selection: Selection::InOrder(ids),
         together,
         notes,
+        space: Some(Arc::new(space)),
     })
 }
 

@@ -29,9 +29,6 @@ const change = keepApart(useSends.getState, (sends) => useSends.setState(sends))
 /** Lần gửi nào là của tab nào. Request chưa lưu không có cách khác để tìm lại từ console. */
 const tabs = new Map<string, string>();
 export const tabOfSend = (send: string): string | undefined => tabs.get(send);
-export const noteSend = (send: string, tab: string): void => {
-  tabs.set(send, tab);
-};
 
 type Carried = (from: string, to: string) => void;
 const carried = new Set<Carried>();
@@ -41,6 +38,11 @@ export const onCarry = (move: Carried): void => {
 };
 export const carry = (from: string, to: string): void => {
   for (const move of carried) move(from, to);
+};
+
+/** Việc không đi qua `sendRequest` mà vẫn ghi ra console, ví dụ một phiên nối hay một lời gọi gRPC. */
+export const noteSend = (send: string, tab: string): void => {
+  tabs.set(send, tab);
 };
 
 /** Request như lúc gửi của kết quả gần nhất ở từng tab, vì người dùng có thể đã sửa tiếp. */
@@ -93,8 +95,8 @@ async function ready(id: string): Promise<Compose | null> {
   const isHere = whileHere();
   asking.add(id);
   try {
-    const passed = await passGates(outgoing);
-    return passed && isHere() ? composed(passed) : null;
+    const passed = await passGates({ send: outgoing });
+    return passed && isHere() ? composed({ ...outgoing, ...passed }) : null;
   } finally {
     asking.delete(id);
   }

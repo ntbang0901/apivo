@@ -30,12 +30,19 @@ export const setupEnglish: Dictionary = {
   'Đọc lại file': 'Read the file again',
   'Bỏ file dữ liệu': 'Remove the data file',
   'Chọn file CSV hoặc JSON…': 'Choose a CSV or JSON file…',
-  'Chạy {count} vòng, mỗi vòng một dòng của file.':
-    'Runs {count} {count:iteration|iterations}, one per row of the file.',
-  'Chỉ dùng {count} dòng đầu trong {total} dòng của file.':
-    'Uses only the first {count} of {total} rows.',
-  'File có {total} dòng, các vòng sau đó dùng lại dòng cuối.':
-    'The file has {total} {total:row|rows}, later iterations reuse the last one.',
+  'Chạy {count} vòng, mỗi vòng một dòng.':
+    'Runs {count} {count:iteration|iterations}, one per row.',
+  'Chỉ dùng {count} dòng đầu trong {total} dòng.': 'Uses only the first {count} of {total} rows.',
+  'Dữ liệu có {total} dòng, hết thì quay lại dòng đầu.':
+    'The data has {total} {total:row|rows}, then starts over from the first one.',
+  'Dữ liệu có {total} dòng, các vòng sau đó dùng lại dòng cuối.':
+    'The data has {total} {total:row|rows}, later iterations reuse the last one.',
+  'Dữ liệu cho từng vòng': 'Data for each iteration',
+  'File CSV hoặc JSON': 'CSV or JSON file',
+  'Vòng nhiều hơn số dòng': 'More iterations than rows',
+  'Dùng lại dòng cuối': 'Reuse the last row',
+  'Quay lại dòng đầu': 'Start over',
+  'Dừng khi hết dòng': 'Stop when rows run out',
   '{rows} dòng, {columns} cột': '{rows} {rows:row|rows}, {columns} {columns:column|columns}',
   '{count} dòng có số ô khác số cột, đầu tiên là dòng {first}. Ô thừa bị bỏ, ô thiếu thì không có biến.':
     "{count} {count:line has|lines have} a different number of cells than the header, starting with line {first}. Extra cells are dropped, and missing cells don't become variables.",
@@ -116,4 +123,22 @@ export const setupEnglish: Dictionary = {
     'Collection runs use what is saved in the files.',
   'Chưa chạy được': "Couldn't start the run",
   'Chưa dừng được': "Couldn't stop the run",
+  'Nhiều vòng cùng lúc thì chỉ giữ biến của vòng cuối đã xong, và bấm Dừng giữa chừng thì không giữ gì của collection đang chạy.':
+    'With several rounds together, only the last finished round keeps its variables, and pressing Stop keeps nothing from the collection still running.',
+  'Đặt câu trả lời vào biến môi trường trên máy chạy trước: {names}. Câu trả lời không nằm trong lệnh.':
+    'Set the answers in environment variables on the machine first: {names}. The answers are not part of the command.',
+  'Máy chạy cần két có các mục: {names}. Thêm bằng s1post secret create, mở bằng biến môi trường S1POST_VAULT_PASSWORD. Không muốn mang két theo thì đổi sang biến bí mật.':
+    'The machine needs a vault with these items: {names}. Add them with s1post secret create and unlock with the S1POST_VAULT_PASSWORD environment variable. To run without a vault, use secret variables instead.',
+  'Cờ --allow-vault-scripts cho mọi script trong lần chạy đọc két. Chỉ giữ nó khi bạn tin các script đó.':
+    '--allow-vault-scripts lets every script in the run read the vault. Keep it only if you trust those scripts.',
+  'Máy chạy cần profile AWS trong ~/.aws: {names}.':
+    'The machine needs these AWS profiles in ~/.aws: {names}.',
+  'Câu có sẵn giá trị thì máy chạy dùng giá trị đó, dù trong app bạn đã gõ khác: {names}. Muốn đổi thì thêm --answer vào lệnh.':
+    'Questions with a preset use that preset on the other machine, even if you typed something else here: {names}. Add --answer to the command to change one.',
+  'Những request này phải có người đăng nhập trên trình duyệt nên máy chạy không tự lấy token được: {names}. Đổi sang Client Credentials hoặc Lấy từ request đăng nhập.':
+    'These requests need someone to sign in with a browser, so the machine cannot get a token by itself: {names}. Switch to Client Credentials or From a login request.',
+  'Máy chạy cần két của nó, mở bằng biến môi trường S1POST_VAULT_PASSWORD.':
+    'The machine needs its own vault, unlocked with the S1POST_VAULT_PASSWORD environment variable.',
+  'Script còn dùng những mục mà tên chỉ ghép được lúc chạy, nên chưa kể được ở đây.':
+    'Scripts also use items whose names are only put together while running, so they are not listed here.',
 };

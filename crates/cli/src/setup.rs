@@ -16,6 +16,7 @@ use s1post_runner::{
 
 use crate::{
     args::{NetworkArgs, VariableArgs},
+    dataset::Shelf,
     load::{self, Loader},
     masks::Masks,
     network, output,
@@ -26,13 +27,20 @@ const LOGIN_HINT: &str = "Dòng lệnh không mở trình duyệt để đăng n
      accessToken của request là {{token}} rồi đưa giá trị của biến token vào bằng --env-var";
 
 pub struct Setup {
-    pub runner: Runner,
+    /// Request gửi kèm chạy trên cùng engine, nên chung cookie và token.
+    pub runner: Arc<Runner>,
     pub loader: Loader,
     pub jar: Arc<Jar>,
     pub masks: Masks,
     pub vault: Arc<dyn Vault>,
+    /// Để đọc câu hỏi nằm trong file mà request gửi đi.
+    pub files: FileAccess,
     pub environment: Scope,
     pub globals: Scope,
+    /// Các giá trị dùng được qua `{{env:TÊN}}`.
+    pub named: HashMap<String, String>,
+    /// Chỗ đệm và kết quả của dataset.
+    pub shelf: Shelf,
 }
 
 impl Setup {
@@ -72,11 +80,13 @@ impl Setup {
         }
 
         let jar = Arc::new(jar(network)?);
-        let mut config = RunnerConfig::new(files(network, typed_files)?);
+        let files = file_access(network, typed_files)?;
+        let mut config = RunnerConfig::new(files.clone());
         config.client = client;
         config.jar = jar.clone();
         config.request_id_header = network.request_id_header.clone();
-        config.environment = named_values(variables, &mut redactor)?;
+        let named = named_values(variables, &mut redactor)?;
+        config.environment = named.clone();
         config.aws = aws(network)?;
         config.login_hint = Some(LOGIN_HINT);
         config.max_body = network.max_response_size.filter(|max| *max > 0);
@@ -86,13 +96,16 @@ impl Setup {
             .filter(|max| *max > 0)
             .map(|max| usize::try_from(max).unwrap_or(usize::MAX));
         Ok(Self {
-            runner: Runner::new(config)?,
+            runner: Arc::new(Runner::new(config)?),
             loader,
             jar,
             masks: Masks::new(redactor),
             vault: Arc::new(MachineVault::new(variables.allow_vault_scripts)),
+            files,
             environment,
             globals,
+            named,
+            shelf: Shelf::new(),
         })
     }
 }
@@ -151,7 +164,7 @@ fn jar(network: &NetworkArgs) -> Result<Jar> {
     }
 }
 
-fn files(network: &NetworkArgs, typed_files: Vec<PathBuf>) -> Result<FileAccess> {
+fn file_access(network: &NetworkArgs, typed_files: Vec<PathBuf>) -> Result<FileAccess> {
     let root = match &network.working_dir {
         Some(dir) if dir.is_dir() => dir.clone(),
         Some(dir) => bail!("không có thư mục {}", dir.display()),

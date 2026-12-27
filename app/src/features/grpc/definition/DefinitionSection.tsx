@@ -7,6 +7,7 @@ import { showSection } from '@/state/sections';
 import { openItem } from '@/state/tabs';
 import { pathTo, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Spinner } from '@/ui/Spinner';
 import { toastError } from '@/ui/toast';
 import { undoable } from '../../parts/undo';
@@ -23,9 +24,11 @@ export function DefinitionSection({ id }: { id: string }) {
   if (!doc) return null;
   const view = definition?.view;
   const own = doc.definition;
-  const above = view?.from
-    ? t('Dùng file của {name}', { name: view.from })
-    : t('Chưa cấp nào đặt file, nên app hỏi server');
+  const from = view?.from ?? null;
+  const above =
+    from === null
+      ? t('Chưa cấp nào đặt file, nên app hỏi server')
+      : t('Dùng file của {name}', { name: namedOr(from) });
   const shareable = collection && own && !own.reflection && own.files.length > 0;
   const holder =
     !own && view?.problems.length && parent
@@ -78,7 +81,7 @@ export function DefinitionSection({ id }: { id: string }) {
               showSection('group', holder.id, 'grpc');
             }}
           >
-            {t('Sửa ở {name}', { name: holder.name })}
+            {t('Sửa ở {name}', { name: namedOr(holder.name) })}
           </Button>
         )}
         {shareable && (

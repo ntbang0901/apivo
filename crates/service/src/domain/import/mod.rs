@@ -55,9 +55,55 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("import.undo", apply::undo),
         Route::new("import.close", close),
         Route::new("import.find", find::find),
+        Route::new("import.address", address),
+        Route::new("import.branches", branches),
     ];
     routes.extend(env_file::routes());
     routes
+}
+
+#[derive(Deserialize, TS)]
+struct AddressText {
+    text: String,
+}
+
+/// Phần của một địa chỉ repo mà người dùng được đổi trước khi chép.
+#[derive(Serialize, TS)]
+struct RepoAddress {
+    branch: String,
+    folder: String,
+}
+
+/// `null` khi chữ này không phải địa chỉ repo. Chỉ đọc chữ, không gọi mạng.
+async fn address(_: Ctx, params: AddressText) -> Result<Option<RepoAddress>, ApiError> {
+    Ok(match web::address(params.text.trim()) {
+        Some(web::Address::Repo(repo)) => Some(RepoAddress {
+            branch: repo.branch,
+            folder: repo.inside,
+        }),
+        _ => None,
+    })
+}
+
+#[derive(Serialize, TS)]
+struct RepoBranches {
+    /// Nhánh được chép khi không chọn gì.
+    default: Option<String>,
+    branches: Vec<String>,
+}
+
+async fn branches(_: Ctx, params: AddressText) -> Result<RepoBranches, ApiError> {
+    let repo = match web::address(params.text.trim()) {
+        Some(web::Address::Repo(repo)) => repo,
+        _ => return Err(ApiError::invalid("đây không phải địa chỉ repo Git")),
+    };
+    let found = tokio::task::spawn_blocking(move || git::branches(&repo.url, &Stop::default()))
+        .await?
+        .map_err(ApiError::refused)?;
+    Ok(RepoBranches {
+        default: found.default,
+        branches: found.branches,
+    })
 }
 
 /// Các lần nhập đang mở và những lần vừa xong còn hoàn tác được.
