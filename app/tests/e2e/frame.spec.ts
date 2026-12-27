@@ -20,6 +20,21 @@ async function set({ call }: TestWorkspace, more: object) {
   await call('settings.set', { settings: { ...settings, ...more } });
 }
 
+test('ô tìm đứng giữa cửa sổ, có nút đèn của macOS hay không cũng vậy', async ({ openApp }) => {
+  const page = await openApp();
+  const palette = page.locator('[data-tour="palette"]');
+  for (const width of [1512, 1100, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const lights of [false, true]) {
+      await page
+        .locator('header[data-tauri-drag-region]')
+        .evaluate((bar, on) => bar.toggleAttribute('data-traffic-lights', on), lights);
+      const away = Math.abs((await middle(palette)) - width / 2);
+      expect(away, `rộng ${width}, nút đèn ${lights}`).toBeLessThanOrEqual(5);
+    }
+  }
+});
+
 test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng của tab đang mở', async ({
   openApp,
   workspace,

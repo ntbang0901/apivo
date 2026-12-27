@@ -8,7 +8,7 @@
   align-items: center;
   gap: 12px;
   height: 37px;
-  padding: 0 8px 0 12px;
+  padding-right: 8px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
   font-size: var(--text-sm);
@@ -19,12 +19,6 @@
 /* Nút đóng của macOS không phóng to theo giao diện, nên chỗ dành cho nó phải tính ngược lại. */
 .bar[data-traffic-lights] {
   height: max(31px, calc(37px / var(--zoom, 1)));
-  padding-left: calc(84px / var(--zoom, 1));
-}
-
-/* Toàn màn hình thì macOS giấu các nút đó đi. */
-:global(:root[data-fullscreen]) .bar[data-traffic-lights] {
-  padding-left: 12px;
 }
 
 .place {
@@ -32,6 +26,17 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+  /* Lề nằm trong cột này chứ không ở cả thanh, để ô tìm vẫn đứng giữa cửa sổ. */
+  padding-left: 12px;
+}
+
+.bar[data-traffic-lights] .place {
+  padding-left: calc(84px / var(--zoom, 1));
+}
+
+/* Toàn màn hình thì macOS giấu các nút đó đi. */
+:global(:root[data-fullscreen]) .bar[data-traffic-lights] .place {
+  padding-left: 12px;
 }
 
 .search {
