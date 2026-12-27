@@ -181,9 +181,16 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   await page.keyboard.press('Meta+Shift+\\');
   await expect(page.locator('aside')).toHaveCount(0);
   await toggle(page, 'Khung phải').click();
-  await page.locator('[data-floating="right"] aside').getByRole('heading').click();
+  await page.locator('[data-floating="right"] aside').getByRole('heading', { level: 2 }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('aside')).toHaveCount(0);
+  // Phím còn ở nút vừa mở khung thì Esc cũng đóng được nó.
+  await toggle(page, 'Khung phải').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-floating="right"] aside')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('aside')).toHaveCount(0);
+  await toggle(page, 'Khung phải').click();
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect.poll(() => width(page, 'side-panel')).toBe(340);
   await expect.poll(() => width(page, 'sidebar')).toBe(279);

@@ -1,7 +1,7 @@
 import { isDialogOpen } from '@/ui/dialogs';
 
 /** Mỗi khung tab là một vùng riêng, nên hai request cạnh nhau thì đi qua lại được. */
-const REGIONS = '[data-region], [data-tabset]';
+export const REGIONS = '[data-region], [data-tabset]';
 const EDITOR = '[data-tabset]';
 const FOCUSABLE = [
   '[role="tab"][aria-selected="true"]',
