@@ -80,3 +80,28 @@ async fn metrics_still_name_a_request_the_monitor_no_longer_runs() {
     named.sort_unstable();
     assert_eq!(named, ["Thanh toán", "Tạo đơn", "Đăng nhập"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_variable_is_not_hidden_by_a_longer_name_in_a_script() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let doc = json!({ "kind": "collection", "name": "Đơn hàng" });
+    let shop = bench.add(None, doc).await;
+    let asking = json!({
+        "kind": "request", "name": "Tạo đơn", "method": "GET",
+        "url": server.url("/don?a={{token}}&b={{ma}}"),
+        "scripts": { "afterResponse": "pm.environment.set('access_token', 1); pm.variables.set('ma', 2);" },
+    });
+    bench.add(Some(&shop), asking).await;
+    let doc = json!({ "name": "Đêm", "targets": [shop] });
+    let saved = bench.call("monitor.save", json!({ "doc": doc })).await;
+
+    let check = bench
+        .call("monitor.check", json!({ "id": saved["id"] }))
+        .await;
+
+    let unset = check.as_array().unwrap().iter();
+    let unset: Vec<&Value> = unset.filter(|one| one["kind"] == "variable").collect();
+    assert_eq!(unset.len(), 1, "{check}");
+    assert_eq!(unset[0]["names"], json!(["token"]), "{check}");
+}

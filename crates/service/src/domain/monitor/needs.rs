@@ -167,12 +167,22 @@ fn without_value(part: &Planned, scripts: &[String]) -> BTreeSet<String> {
     let from_elsewhere = |name: &str| {
         name.starts_with(['$', '?'])
             || name.contains([':', '(', ' '])
-            || scripts.iter().any(|script| script.contains(name))
+            || scripts.iter().any(|script| mentions(script, name))
     };
     missing
         .into_iter()
         .filter(|name| !from_elsewhere(name))
         .collect()
+}
+
+/// Tên đứng riêng trong script: `token` không nằm trong `access_token`.
+fn mentions(script: &str, name: &str) -> bool {
+    let part_of_a_word =
+        |next: Option<char>| next.is_some_and(|next| next.is_alphanumeric() || next == '_');
+    script.match_indices(name).any(|(at, _)| {
+        !part_of_a_word(script[..at].chars().next_back())
+            && !part_of_a_word(script[at + name.len()..].chars().next())
+    })
 }
 
 fn terminal_proxy(ctx: &Ctx) -> Option<String> {
