@@ -129,6 +129,15 @@ export function useDiffers(id: string): boolean {
   return Boolean(viewing && doc?.kind === 'request' && !isSame(doc, viewing.opened.request.doc));
 }
 
+/** Đang xem một lần gửi mà chỉ ghi giờ thôi thì chưa đủ. */
+export function useNews(id: string): boolean {
+  const viewing = useViewing(id);
+  const differs = useDiffers(id);
+  if (!viewing) return false;
+  const { latest, isNewest, opened } = viewing;
+  return Boolean(latest) || !isNewest || differs || !opened.bodySaved || !opened.request.exact;
+}
+
 /** Tab của `id` đang mở và nội dung trong khung soạn đúng như lúc gửi. */
 export function holdsNow(id: string, sent: RequestDoc): boolean {
   const doc = docOf(id)?.doc;

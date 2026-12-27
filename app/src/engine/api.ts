@@ -12,7 +12,7 @@ export type Absorbed = { receipt: Receipt,
  */
 keptGlobals: Array<string>, 
 /**
- * File định nghĩa gRPC cùng chỗ khác nội dung: workspace nhận giữ bản của nó.
+ * File như vậy cùng chỗ khác nội dung: workspace nhận giữ bản của nó.
  */
 keptFiles: Array<string>, };
 
@@ -131,11 +131,15 @@ export type AppEvent = { "type": "itemsChanged", added: Array<string>, changed: 
 /**
  * Thứ tự hoặc chỗ đứng trong cây đã đổi.
  */
-moved: boolean, } | { "type": "trashChanged" } | { "type": "monitorsChanged" } | { "type": "monitorRan", monitor: string, point: MonitorPoint, } | { "type": "draftChanged", id: string, 
+moved: boolean, } | { "type": "trashChanged" } | { "type": "mockStateChanged", id: string, } | { "type": "monitorsChanged" } | { "type": "monitorRan", monitor: string, point: MonitorPoint, } | { "type": "draftChanged", id: string, 
 /**
  * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
  */
-window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "receiving", send: string, 
+window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "sending", send: string, 
+/**
+ * `máy:cổng` đang mở kết nối tới. `null` là đã nối được và đợi server trả lời.
+ */
+connecting: string | null, } | { "type": "receiving", send: string, 
 /**
  * Tên của response trong bộ nhớ.
  */
@@ -183,7 +187,7 @@ workspace: string, } | { "type": "mocksChanged" } | { "type": "mockCalls", run: 
 /**
  * Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
  */
-rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "remotesChanged" } | { "type": "syncChanged", state: SyncState, } | { "type": "resync" };
+rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "remotesChanged" } | { "type": "syncChanged", state: LinkState, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -520,7 +524,7 @@ status?: number, since: number | null, until: number | null,
  */
 header?: string, headerValue?: string, };
 
-export type CallKind = "call" | "system";
+export type CallKind = "call" | "system" | "script" | "state";
 
 export type CallPage = { 
 /**
@@ -556,7 +560,11 @@ note: string | null, score: number | null,
 /**
  * Bỏ trống khi lời gọi tới dồn dập quá mức ghi kịp.
  */
-detail: CallDetail | null, };
+detail: CallDetail | null, 
+/**
+ * Số thứ tự của lời gọi mà dòng `script` hay `state` này thuộc về.
+ */
+call: number | null, };
 
 export type CallView = { call: CallRecord, 
 /**
@@ -731,6 +739,8 @@ export type ChooseOptions = { id: string, file: string, options: Record<string, 
  */
 export type Clash = { id: string, name: string, };
 
+export type ClearMockState = { mock: string, };
+
 export type ClientAuthView = { 
 /**
  * Chứng chỉ đã gửi. `null` khi app không có cái nào khớp địa chỉ.
@@ -773,6 +783,28 @@ export type CloseTerminal = { id: string,
  * Đóng cả khi có lệnh đang chạy.
  */
 force?: boolean, };
+
+/**
+ * Địa chỉ khai bằng dòng `// @endpoint`.
+ */
+export type CodeEndpoint = { 
+/**
+ * Đường dẫn tính từ thư mục của mock.
+ */
+file: string, line: number, method: string, path: string, };
+
+/**
+ * Chỗ code đang hỏng.
+ */
+export type CodeProblem = { scenario: string, message: string, 
+/**
+ * `file:dòng:cột`, đường dẫn tính từ thư mục của mock.
+ */
+at: string | null, 
+/**
+ * Bản chạy được trước đó vẫn đang trả lời.
+ */
+stale: boolean, };
 
 /**
  * Phần của collection không nằm trong các file con.
@@ -1254,6 +1286,15 @@ export type DatasetWhat = { view: string, } | { sql: string,
  */
 source?: string, };
 
+/**
+ * Đủ để người khác tìm ra lỗi trên máy này, và dán được ở nơi công khai.
+ */
+export type Diagnostics = { version: string, system: string, 
+/**
+ * Chỉ có trên Linux.
+ */
+desktop: string | null, log: string, };
+
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
 export type DiscardChanges = { keys: Array<string>, };
@@ -1330,7 +1371,7 @@ parent?: string, };
 
 export type EditorSettings = { 
 /**
- * Trống là font chữ đều nét của hệ điều hành.
+ * Trống là font chữ đều nét đi kèm app.
  */
 fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, 
 /**
@@ -2410,6 +2451,36 @@ lost: boolean, };
  */
 export type LinkPart = "name" | "address" | "params" | "auth" | "headers" | "body" | "scripts" | "settings" | "docs" | "examples";
 
+export type LinkState = { mode: SyncMode, phase: Phase, why: StopReason | null, 
+/**
+ * Câu nói vì sao đang dừng hay mất mạng.
+ */
+message: string | null, 
+/**
+ * Số thay đổi server chưa nhận.
+ */
+pending: number, 
+/**
+ * Số chỗ đụng nhau đang chờ chọn.
+ */
+questions: number, 
+/**
+ * Số thứ đang chờ: file hỏng, cần app mới hơn, không được sửa.
+ */
+held: number, syncedAt: number | null, server: ServerRef | null, 
+/**
+ * Tên đăng nhập đang dùng với server đó.
+ */
+account: string | null, removals: Array<Removal>, branch: BranchNote | null, 
+/**
+ * ID những phần tử đang có câu hỏi.
+ */
+asking: Array<string>, 
+/**
+ * Workspace nằm trong một repo Git.
+ */
+git: boolean, };
+
 export type ListTemplates = { language: TemplateLanguage, };
 
 export type LoadDatasetSource = { id: string, doc?: DatasetDoc, source: string, 
@@ -2525,13 +2596,17 @@ export type MadeFromCall = { item: string, example: string, };
 
 export type MadeMock = { mock: string, 
 /**
- * Collection mà mock dùng.
+ * Collection mà mock dùng, khi có.
  */
-collection: string, 
+collection: string | null, 
 /**
  * `true` khi collection vừa được tạo cùng mock.
  */
-created: boolean, };
+created: boolean, 
+/**
+ * Những gì không chuyển được.
+ */
+warnings: Array<string>, };
 
 export type MakeExample = { 
 /**
@@ -2547,17 +2622,27 @@ request: Compose, name: string,
  */
 keep?: KeepBody, };
 
-export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec", source: ImportSource, } | { "type": "json", method: string, path: string, status: number, body: string, } | { "type": "template", template: MockTemplate, } | { "type": "sends", ids: number[], };
+export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec", source: ImportSource, } | { "type": "json", method: string, path: string, status: number, body: string, } | { "type": "template", template: MockTemplate, } | { "type": "sends", ids: number[], } | { "type": "rows", paths: Array<string>, } | { "type": "dataset", id: string, } | { "type": "blank" } | { "type": "cart" } | { "type": "postman", path: string, };
 
 export type MakeMock = { from: MakeFrom, 
 /**
  * Môi trường cung cấp biến cho mẫu trả lời.
  */
-environment?: string, };
+environment?: string, 
+/**
+ * Trả lời bằng code. Chỉ dùng cho collection và tài liệu API; bỏ trống là trả lời bằng ví dụ.
+ */
+code?: MockMode, 
+/**
+ * Code tự sinh lại khi nguồn đổi mà chưa ai sửa tay.
+ */
+sync?: boolean, };
 
 export type MarkParams = { keys: Array<string>, status: ScanStatus, reason?: string, };
 
 export type MarkResolved = { key: string, };
+
+export type MediaPiece = "opening" | "middle";
 
 export type Message = { headers: Array<[string, string]>, body: string, 
 /**
@@ -2685,6 +2770,11 @@ export type MockAddress = {
 environment: string, name: string, };
 
 /**
+ * Mock trả lời bằng gì.
+ */
+export type MockAnswers = "examples" | "code";
+
+/**
  * Đếm nhanh các lời gọi của một lần chạy.
  */
 export type MockCounts = { total: number, matched: number, unmatched: number, faulted: number, 
@@ -2713,9 +2803,30 @@ cors: boolean, match: MockMatch,
 /**
  * Biến địa chỉ gốc mà app trỏ vào mock này.
  */
-address: MockAddress | null, scenarios: Array<MockScenario>, };
+address: MockAddress | null, answers?: MockAnswers, 
+/**
+ * Body lớn hơn mức này thì code không nhận sẵn trong `req.body`, ví dụ `5mb` hay `unlimited`.
+ */
+maxBody?: string, 
+/**
+ * Mỗi phiên gọi giữ state riêng.
+ */
+sessions?: boolean, 
+/**
+ * Nguồn mà code được sinh ra từ đó.
+ */
+from?: MockFrom, scenarios: Array<MockScenario>, 
+/**
+ * Các file trong `lib/`. Chỉ có ở bản đọc từ thư mục của mock; bản đọc riêng từ YAML để
+ * `null`, và ghi bản đó không đụng tới file nào.
+ */
+helpers?: Array<MockHelper>, };
 
-export type MockEndpoints = { endpoints: Array<EndpointView>, warnings: Array<string>, 
+export type MockEndpoints = { endpoints: Array<EndpointView>, 
+/**
+ * Địa chỉ khai bằng `// @endpoint` trong code.
+ */
+code: Array<CodeEndpoint>, warnings: Array<string>, 
 /**
  * Vì sao mock chưa chạy được.
  */
@@ -2754,6 +2865,39 @@ chaosPercent?: number, end?: FaultEnd,
  */
 only: Array<string>, };
 
+export type MockFile = { 
+/**
+ * Như `require` trong code viết: `data/…` hoặc `../_lib/…`.
+ */
+name: string, path: string, size: number, 
+/**
+ * `null` khi không phải chữ.
+ */
+text: string | null, };
+
+export type MockFrom = { kind: MockSourceKind, 
+/**
+ * ID collection, đường dẫn hay link. Nhiều file dữ liệu thì mỗi dòng một đường dẫn.
+ */
+ref: string, mode: MockMode, 
+/**
+ * Băm của các file đã sinh lần gần nhất.
+ */
+hash: string, 
+/**
+ * Nguồn đổi mà code chưa bị sửa tay thì sinh lại luôn.
+ */
+sync: boolean, };
+
+/**
+ * Một file dùng chung trong `lib/`.
+ */
+export type MockHelper = { 
+/**
+ * Tên file không kèm `.js`.
+ */
+name: string, code: string, };
+
 export type MockId = { mock: string, };
 
 /**
@@ -2773,7 +2917,9 @@ headers: Array<string>,
  */
 loose: boolean, };
 
-export type MockNode = { collection: string | null, port: number, };
+export type MockMode = "static" | "stateful";
+
+export type MockNode = { collection: string | null, port: number, answers: MockAnswers, };
 
 export type MockRunId = { run: number, };
 
@@ -2801,7 +2947,11 @@ lanUrl: string | null, scenario: string,
 /**
  * Lỗi giả chỉnh riêng cho lần chạy này.
  */
-faults: MockFaults | null, busy: PortBusy | null, counts: MockCounts, };
+faults: MockFaults | null, busy: PortBusy | null, counts: MockCounts, 
+/**
+ * Chỗ code đang hỏng; bản chạy được gần nhất vẫn trả lời.
+ */
+problem: CodeProblem | null, };
 
 export type MockRuns = { 
 /**
@@ -2817,13 +2967,31 @@ name: string, default: boolean,
 /**
  * ID request tới ID ví dụ luôn trả về cho request đó.
  */
-pins: { [key in string]: string }, faults: MockFaults, };
+pins: { [key in string]: string }, faults: MockFaults, 
+/**
+ * Nội dung file `<tên>.js`. `null` khi chưa đọc từ thư mục, hoặc kịch bản không có code.
+ */
+code?: string, };
 
 export type MockSettings = { 
 /**
  * Số lần chạy được giữ lại của mỗi mock.
  */
 keep: number, };
+
+export type MockSourceKind = "collection" | "spec" | "rows" | "sample" | "dataset";
+
+export type MockStateView = { 
+/**
+ * Phiên đang có dữ liệu. Phiên trống là phiên chung.
+ */
+sessions: Array<string>, session: string, values: Record<string, unknown>, };
+
+export type MockStates = { mock: string, session?: string, 
+/**
+ * Xem state lúc một lần chạy đã qua kết thúc.
+ */
+run?: number, };
 
 export type MockTemplate = "users" | "products" | "orders" | "posts";
 
@@ -3213,6 +3381,35 @@ unconfirmed: boolean,
  */
 known: string | null, };
 
+/**
+ * Phần đầu của một lần gửi cũ, đủ để đọc lướt mà không nạp nó vào khung response.
+ */
+export type PeekedSend = { 
+/**
+ * `null` khi không nhận được response.
+ */
+status: number | null, reason: string, 
+/**
+ * Vì sao không nhận được response.
+ */
+error: string | null, elapsed: number, 
+/**
+ * Header cộng body như đã đi qua mạng.
+ */
+received: number, 
+/**
+ * `false` khi body không được lưu, do cài đặt hoặc do quá lớn.
+ */
+saved: boolean, 
+/**
+ * Những dòng đầu của body. `null` khi body không phải là chữ hoặc không được lưu.
+ */
+text: string | null, 
+/**
+ * Body còn nữa sau `text`.
+ */
+more: boolean, };
+
 export type Phase = "off" | "idle" | "working" | "offline" | "signedOut" | "paused" | "stopped";
 
 /**
@@ -3336,7 +3533,11 @@ doc?: DatasetDoc, environment?: string, };
 /**
  * Request sẽ được gửi, chưa chạy script.
  */
-export type PreviewView = { method: string, url: string, headers: Array<PreviewHeader>, body: BodyPreview, warnings: Array<string>, 
+export type PreviewView = { method: string, url: string, headers: Array<PreviewHeader>, 
+/**
+ * Header app đã tự thêm nếu không có dòng cùng tên mà người dùng gõ.
+ */
+shadowed: Array<PreviewHeader>, body: BodyPreview, warnings: Array<string>, 
 /**
  * Vì sao request này chưa gửi được.
  */
@@ -3608,7 +3809,7 @@ from: string, to: string, items: Array<MovedItems>, monitors: Array<string>,
  */
 data: Array<DataCopy>, 
 /**
- * File định nghĩa gRPC đã chép sang.
+ * File định nghĩa gRPC và code dùng chung của mock đã chép sang.
  */
 files: Array<string>, history: Array<number>, runs: Array<number>, drafts: Array<string>, tokens: Array<string>, 
 /**
@@ -3619,6 +3820,10 @@ orphaned: Array<[string, string]>, environments: Array<string>,
  * Tên chủ của giá trị bí mật trước và sau khi chuyển.
  */
 owners: Array<[string, string]>, 
+/**
+ * ID của những mock trước và sau khi chuyển.
+ */
+mocks: Array<[string, string]>, 
 /**
  * Biến toàn cục đã thêm vào workspace nhận.
  */
@@ -3883,6 +4088,12 @@ export type RequestMetrics = { id: string,
  * Rỗng khi request không còn trong workspace.
  */
 name: string, runs: number, failed: number, median: number | null, p95: number | null, };
+
+export type RequestPage = { url: string, 
+/**
+ * `false` khi chỉ biết trang của repo, người dùng phải tự bấm tạo yêu cầu gộp ở đó.
+ */
+isForm: boolean, };
 
 export type ResizeTerminal = { id: string, cols: number, rows: number, };
 
@@ -4769,7 +4980,7 @@ export type ScratchContents = {
 /**
  * `null` khi chưa có khu nháp.
  */
-path: string | null, collections: number, 
+path: string | null, collections: number, mocks: number, 
 /**
  * Gồm cả những request chưa lưu đã có gì đó bên trong.
  */
@@ -5052,6 +5263,12 @@ look: Look | null,
  * màu chung.
  */
 shared: boolean, };
+
+export type SetMockState = { mock: string, session: string, key: string, 
+/**
+ * Bỏ trống là xóa khóa này.
+ */
+value?: unknown, };
 
 export type SetMode = { mode: SyncMode, };
 
@@ -5406,39 +5623,31 @@ export type SwitchBranch = { name: string,
  */
 create: boolean, };
 
+export type SyncChoice = { "type": "keep" } | { "type": "take", main: string, rest: string, };
+
+/**
+ * Một file sinh ra khác bản đang có.
+ */
+export type SyncFile = { 
+/**
+ * Đường dẫn tính từ thư mục của mock.
+ */
+name: string, current: string, generated: string, };
+
 export type SyncListen = "auto" | "poll";
+
+export type SyncMock = { mock: string, 
+/**
+ * Bỏ trống là tự sinh lại khi được phép.
+ */
+how?: SyncChoice, };
 
 export type SyncMode = "auto" | "manual";
 
-export type SyncState = { mode: SyncMode, phase: Phase, why: StopReason | null, 
 /**
- * Câu nói vì sao đang dừng hay mất mạng.
+ * Code của mock so với nguồn.
  */
-message: string | null, 
-/**
- * Số thay đổi server chưa nhận.
- */
-pending: number, 
-/**
- * Số chỗ đụng nhau đang chờ chọn.
- */
-questions: number, 
-/**
- * Số thứ đang chờ: file hỏng, cần app mới hơn, không được sửa.
- */
-held: number, syncedAt: number | null, server: ServerRef | null, 
-/**
- * Tên đăng nhập đang dùng với server đó.
- */
-account: string | null, removals: Array<Removal>, branch: BranchNote | null, 
-/**
- * ID những phần tử đang có câu hỏi.
- */
-asking: Array<string>, 
-/**
- * Workspace nằm trong một repo Git.
- */
-git: boolean, };
+export type SyncState = { "state": "current" } | { "state": "updated" } | { "state": "edited" } | { "state": "failed", message: string, };
 
 export type TableCell = { kind: TableCellKind, text: string, 
 /**
@@ -5598,6 +5807,12 @@ certificates: Array<CertificateView>,
  */
 client: ClientAuthView | null, };
 
+export type ToCode = { 
+/**
+ * Những gì code không làm như mock cũ.
+ */
+warnings: Array<string>, };
+
 export type TokenDetails = { token: TokenView, 
 /**
  * Phần đọc được khi token là JWT.
@@ -5720,11 +5935,11 @@ trash: Array<string>,
  */
 detached: number, secrets: Array<LeftVariables>, 
 /**
- * File định nghĩa gRPC vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
+ * File định nghĩa gRPC và code dùng chung của mock vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
  */
 files: Array<string>, 
 /**
- * File định nghĩa mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
+ * Những file như vậy mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
  */
 kept: Array<string>, };
 
@@ -6176,7 +6391,11 @@ svg: boolean,
 /**
  * Giá trị trong chữ này có đường dẫn trong response.
  */
-hasPaths: boolean, };
+hasPaths: boolean, 
+/**
+ * Phim hoặc tiếng này chỉ là một đoạn, đứng riêng thì không phát được.
+ */
+piece: MediaPiece | null, };
 
 export type ViewOf = { 
 /**
@@ -6202,7 +6421,11 @@ indent?: string, filter?: Filter,
 /**
  * Thử đọc như JSON trước, bất kể server khai loại gì.
  */
-jsonFirst: boolean, };
+jsonFirst: boolean, 
+/**
+ * Chữ là byte của body viết bằng base64, không đọc theo bộ mã và không làm đẹp.
+ */
+base64?: boolean, };
 
 /**
  * Chỗ đầu tiên không làm đẹp được.
@@ -6346,6 +6569,7 @@ clashes: Array<string>, };
 
 /** Tham số và kết quả của từng phương thức. */
 export interface Api {
+  'app.diagnostics': { params: Nothing; result: Diagnostics };
   'app.info': { params: Nothing; result: AppInfo };
   'app.report': { params: Mishap; result: null };
   'asks.answer': { params: AnswerAsk; result: null };
@@ -6437,7 +6661,7 @@ export interface Api {
   'git.markResolved': { params: MarkResolved; result: ConflictsLeft };
   'git.pull': { params: GitJob; result: Pulled };
   'git.push': { params: GitJob; result: Pushed };
-  'git.requestPage': { params: Nothing; result: string | null };
+  'git.requestPage': { params: Nothing; result: RequestPage | null };
   'git.resolve': { params: ResolveConflict; result: ConflictsLeft };
   'git.status': { params: Nothing; result: GitStatus };
   'git.stop': { params: GitJob; result: null };
@@ -6454,6 +6678,7 @@ export interface Api {
   'history.keep': { params: KeepHistory; result: null };
   'history.list': { params: HistoryFilter; result: Array<HistoryEntry> };
   'history.open': { params: HistoryId; result: OpenedHistory };
+  'history.peek': { params: HistoryId; result: PeekedSend };
   'history.remove': { params: HistoryIds; result: null };
   'history.request': { params: HistoryId; result: SentRequest };
   'history.restore': { params: HistoryIds; result: null };
@@ -6504,17 +6729,24 @@ export interface Api {
   'mock.call': { params: OneCall; result: CallView };
   'mock.calls': { params: Calls; result: CallPage };
   'mock.clear': { params: MockRunId; result: null };
+  'mock.clearState': { params: ClearMockState; result: null };
   'mock.endpoints': { params: MockId; result: MockEndpoints };
   'mock.example': { params: ForRequest; result: MadeFromCall };
   'mock.exampleFrom': { params: FromCall; result: MadeFromCall };
+  'mock.files': { params: MockId; result: Array<MockFile> };
   'mock.make': { params: MakeMock; result: MadeMock };
   'mock.point': { params: Point; result: Pointed };
   'mock.removeRuns': { params: MockRunIds; result: null };
   'mock.restoreRuns': { params: MockRunIds; result: null };
   'mock.runs': { params: MockRuns; result: Array<MockRunView> };
+  'mock.setState': { params: SetMockState; result: null };
   'mock.start': { params: Start; result: MockRunning };
   'mock.state': { params: Nothing; result: Array<MockRunning> };
+  'mock.states': { params: MockStates; result: MockStateView };
   'mock.stop': { params: MockId; result: null };
+  'mock.sync': { params: SyncMock; result: SyncState };
+  'mock.syncPreview': { params: MockId; result: Array<SyncFile> };
+  'mock.toCode': { params: MockId; result: ToCode };
   'mock.use': { params: Switch; result: MockRunning };
   'monitor.allowScripts': { params: AllowScripts; result: null };
   'monitor.allowVault': { params: AllowVault; result: null };
@@ -6623,22 +6855,22 @@ export interface Api {
   'state.set': { params: SetState; result: null };
   'suggest.request': { params: TakeSuggestion; result: SuggestedRequest };
   'suggest.urls': { params: SuggestUrls; result: Array<UrlSuggestion> };
-  'sync.allowRemoval': { params: AllowRemoval; result: SyncState };
+  'sync.allowRemoval': { params: AllowRemoval; result: LinkState };
   'sync.answer': { params: Answering; result: Answered };
   'sync.checkout': { params: Checkout; result: CheckedOut };
-  'sync.connect': { params: Join; result: SyncState };
+  'sync.connect': { params: Join; result: LinkState };
   'sync.disconnect': { params: Nothing; result: null };
   'sync.held': { params: Nothing; result: Array<HeldItem> };
   'sync.log': { params: LogPage; result: Array<LogEntry> };
-  'sync.now': { params: Nothing; result: SyncState };
-  'sync.pause': { params: Nothing; result: SyncState };
+  'sync.now': { params: Nothing; result: LinkState };
+  'sync.pause': { params: Nothing; result: LinkState };
   'sync.preview': { params: Preview; result: Comparison };
   'sync.questions': { params: Shown; result: Array<QuestionView> };
   'sync.removedBeside': { params: Nothing; result: Array<string> };
   'sync.restoreFile': { params: RestoreFile; result: null };
-  'sync.resume': { params: Nothing; result: SyncState };
-  'sync.setMode': { params: SetMode; result: SyncState };
-  'sync.state': { params: Nothing; result: SyncState };
+  'sync.resume': { params: Nothing; result: LinkState };
+  'sync.setMode': { params: SetMode; result: LinkState };
+  'sync.state': { params: Nothing; result: LinkState };
   'sync.undoAnswer': { params: UndoId; result: null };
   'template.list': { params: ListTemplates; result: Array<TemplateInfo> };
   'template.read': { params: ReadTemplate; result: TemplateView };

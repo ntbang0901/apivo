@@ -513,6 +513,9 @@ onEngine('itemsChanged', ({ added, changed, removed }) => {
   removed.forEach(lose);
   void follow([...added, ...changed]);
 });
+/** So lại một phần tử với file của nó, khi bản đang sửa vừa được đặt lại từ trí nhớ. */
+export const followFile = (id: string): Promise<void> => follow([id]);
+
 /** File có thể đã đổi trong lúc app tắt, hoặc trong lúc mất liên lạc với phần ruột. */
 export const checkDrafts = (): Promise<void> => follow(Object.keys(useDocs.getState().docs));
 onEngine('resync', () => void checkDrafts());

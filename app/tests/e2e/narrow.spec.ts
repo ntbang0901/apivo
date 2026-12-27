@@ -26,7 +26,7 @@ test('khung hẹp: nút lọc còn trong tầm với, câu hỏi và method đ�
   const page = await openApp();
   const sidebar = page.getByRole('region', { name: 'Collections' });
   // Cửa sổ hẹp thì thanh bên tự gấp lại, bấm mục của nó mới nằm đè lên.
-  const openTree = () => page.getByRole('button', { name: 'Collections', exact: true }).click();
+  const openTree = () => page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
   await openTree();
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   const right = async (box: Locator) => {

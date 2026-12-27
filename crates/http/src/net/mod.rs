@@ -38,6 +38,9 @@ impl Io for SslStream<BoxIo> {
 
 /// Còn địa chỉ khác để thử thì không đợi một địa chỉ câm quá lâu.
 const PER_ADDRESS: Duration = Duration::from_secs(3);
+/// Địa chỉ cuối cùng thì đợi lâu hơn, nhưng không theo hệ điều hành: macOS đợi 75 giây, Linux hơn hai
+/// phút mới chịu nói là máy đó không trả lời.
+const LAST_ADDRESS: Duration = Duration::from_secs(30);
 /// Đủ cho một vòng đi về tới server ở bên kia trái đất.
 const ROUND_TRIP: Duration = Duration::from_millis(500);
 
@@ -48,6 +51,7 @@ pub(crate) async fn dial(
     overrides: &[ResolveOverride],
     trace: &Trace,
 ) -> Result<TcpStream, HttpError> {
+    trace.connect(host, port);
     let started = Instant::now();
     let found = lookup(host, port, overrides).await?;
     if found.asked_system {
@@ -73,22 +77,25 @@ async fn first_reachable(
 ) -> Result<TcpStream, (Option<SocketAddr>, io::Error)> {
     let mut failed = (None, io::Error::from(io::ErrorKind::AddrNotAvailable));
     for (at, address) in addresses.iter().enumerate() {
-        let connecting = TcpStream::connect(address);
-        let result = if at + 1 < addresses.len() {
-            let limit = first_limit.unwrap_or(PER_ADDRESS);
-            match tokio::time::timeout(limit, connecting).await {
-                Ok(result) => result,
-                Err(_) => Err(io::ErrorKind::TimedOut.into()),
-            }
-        } else {
-            connecting.await
+        let limit = match at + 1 < addresses.len() {
+            true => first_limit.unwrap_or(PER_ADDRESS),
+            false => LAST_ADDRESS,
         };
+        let result = within(limit, TcpStream::connect(address)).await;
         match result {
             Ok(stream) => return Ok(stream),
             Err(error) => failed = (Some(*address), error),
         }
     }
     Err(failed)
+}
+
+async fn within<T>(
+    limit: Duration,
+    connecting: impl Future<Output = io::Result<T>>,
+) -> io::Result<T> {
+    let result = tokio::time::timeout(limit, connecting).await;
+    result.unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into()))
 }
 
 /// Gọi sau khi server đã đóng kết nối đàng hoàng (FIN): nó đóng trước khi request tới nơi, hay
@@ -133,5 +140,18 @@ pub(crate) fn read_error(error: io::Error, host: &str) -> HttpError {
             HttpError::Closed
         }
         _ => HttpError::Io(error),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_machine_that_never_answers_is_given_up_on() {
+        let started = Instant::now();
+        let error = within(LAST_ADDRESS, std::future::pending::<io::Result<()>>()).await;
+        assert_eq!(error.unwrap_err().kind(), io::ErrorKind::TimedOut);
+        assert_eq!(started.elapsed(), LAST_ADDRESS);
     }
 }

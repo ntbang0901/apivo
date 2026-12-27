@@ -22,7 +22,7 @@ const useCount = (id: string) =>
     return doc && 'checks' in doc ? doc.checks.length : 0;
   });
 
-const section = { id: 'checks', title: () => t('Kiểm tra§bảng'), order: 45, holds: ['checks'] };
+const section = { id: 'checks', title: () => t('Kiểm tra§bảng'), order: 70, holds: ['checks'] };
 
 export const checks: Feature = {
   id: 'checks',

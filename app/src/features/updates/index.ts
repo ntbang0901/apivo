@@ -4,7 +4,7 @@ import type { Feature } from '@/shell/registry';
 import { english } from './english';
 import { askForUpdate } from './open';
 import { canUpdate } from './state';
-import { UpdateStatus, UpdateWatch } from './UpdateStatus';
+import { UpdateButton, UpdateWatch } from './UpdateButton';
 
 export const updates: Feature = {
   id: 'updates',
@@ -21,13 +21,5 @@ export const updates: Feature = {
       run: askForUpdate,
     },
   ],
-  status: [
-    {
-      id: 'update',
-      side: 'right',
-      order: 5,
-      title: () => t('Cập nhật app'),
-      component: UpdateStatus,
-    },
-  ],
+  title: [{ id: 'update', side: 'right', order: 90, component: UpdateButton }],
 };

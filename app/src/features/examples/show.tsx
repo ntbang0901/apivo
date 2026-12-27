@@ -48,7 +48,12 @@ export function ShowExample({ id }: { id: string }) {
   if (!first) return null;
   if (examples.length === 1) {
     return (
-      <Button icon={BookOpen} onClick={() => void showExample(id, first.id)}>
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={BookOpen}
+        onClick={() => void showExample(id, first.id)}
+      >
         {t('Xem ví dụ “{name}”', { name: namedOr(first.name) })}
       </Button>
     );
@@ -61,7 +66,9 @@ export function ShowExample({ id }: { id: string }) {
         onSelect: () => void showExample(id, example),
       }))}
     >
-      <Button icon={BookOpen}>{t('Xem một ví dụ')}</Button>
+      <Button size="sm" variant="ghost" icon={BookOpen}>
+        {t('Xem một ví dụ')}
+      </Button>
     </Menu>
   );
 }

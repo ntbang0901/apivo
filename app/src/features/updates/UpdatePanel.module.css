@@ -1,0 +1,176 @@
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* Trong hộp thoại thì viền của hộp đã là khung. */
+.bare {
+  border: 0;
+  border-radius: 0;
+}
+
+/* Cao như nhau ở mọi bước, kể cả khi câu báo lỗi dài hai dòng, nên nút luôn nằm yên dưới con trỏ. */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 76px;
+  padding: 10px 14px 10px 16px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+
+.icon.ok {
+  color: var(--ok);
+}
+
+.icon.error {
+  color: var(--error);
+}
+
+.icon.accent {
+  color: var(--accent);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Đủ cho nhãn dài nhất, để nút không co giãn khi đổi việc. */
+.act {
+  justify-content: center;
+  min-width: 156px;
+}
+
+.fresh {
+  animation: arrive 180ms ease-out;
+}
+
+.track {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  overflow: hidden;
+  background: var(--surface-3);
+}
+
+.done {
+  height: 100%;
+  background: var(--highlight);
+  transform-origin: left;
+  transition: transform 300ms ease-out;
+}
+
+.uncounted::after {
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: linear-gradient(90deg, transparent, var(--highlight) 50%, transparent);
+  animation: slide 1s ease-in-out infinite;
+  content: '';
+}
+
+.uncounted .done {
+  opacity: 0;
+  transition:
+    transform 300ms ease-out,
+    opacity 200ms 300ms;
+}
+
+/* Phần ghi chú mở dần ra bên dưới, đẩy các dòng cài đặt xuống êm thay vì nhảy. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms ease-out;
+}
+
+.fold[data-open] {
+  grid-template-rows: 1fr;
+}
+
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.notes {
+  padding: 10px 16px 8px 50px;
+  border-top: 1px solid var(--border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.head h4 {
+  margin: 0;
+  font-weight: 600;
+}
+
+@container (max-width: 460px) {
+  .row {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .act {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .notes {
+    padding-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh,
+  .uncounted::after {
+    animation: none;
+  }
+
+  .done,
+  .fold,
+  .uncounted .done {
+    transition: none;
+  }
+
+  .uncounted .done {
+    opacity: 1;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(200%);
+  }
+}

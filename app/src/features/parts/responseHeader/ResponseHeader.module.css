@@ -1,0 +1,122 @@
+.row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 8px 0 7px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.row > * {
+  flex: none;
+}
+
+.wraps {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 34px;
+  padding-block: 2px;
+  white-space: normal;
+}
+
+.wraps .end {
+  flex: 1 1 200px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.row :global([data-gone]) {
+  display: none;
+}
+
+.tabs,
+.collapsed {
+  display: flex;
+  gap: 2px;
+}
+
+.collapsed,
+.row[data-collapsed] .tabs {
+  display: none;
+}
+
+.row[data-collapsed] .collapsed {
+  display: flex;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--control-sm);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  transition:
+    background var(--quick),
+    color var(--quick);
+}
+
+.tab[data-disabled] {
+  color: var(--text-3);
+}
+
+.tab:not([data-disabled]):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tab:not([data-disabled]):active,
+.tab[data-popup-open] {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.tab[data-active] {
+  background: color-mix(in srgb, var(--hover) 67%, var(--surface));
+  color: var(--text);
+}
+
+.tab[data-active]:hover {
+  background: var(--selected);
+}
+
+.count {
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+
+.failing {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok-dot);
+}
+
+.dot.failing {
+  background: var(--error);
+}
+
+.divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--border);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}

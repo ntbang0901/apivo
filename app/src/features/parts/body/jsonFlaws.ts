@@ -2,6 +2,7 @@ import { type Action, type Diagnostic, linter } from '@codemirror/lint';
 import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { charName, INVISIBLE, ODD_SPACE } from '@/editor/flaws';
+import { check, isUnfinished, straight, type Why, type Wrong } from '@/editor/json/check';
 import { t } from '@/i18n';
 
 interface Flaw {
@@ -39,7 +40,7 @@ export function findFlaws(text: string): Flaw[] {
     const inside = inDouble ?? inSingle;
     if (inside !== undefined) {
       const isClosed = token.length > inside.length + 1;
-      const insert = isClosed ? JSON.stringify(inside) : `"${inside}`;
+      const insert = isClosed ? straight(inside) : `"${inside}`;
       flaws.push({ from, to, kind: 'quote', insert });
     } else if (space !== undefined) {
       const insert = new RegExp(`[${ODD_SPACE}]`).test(space) ? ' ' : '';
@@ -68,6 +69,45 @@ export function flawsIn(doc: Text): Flaw[] {
   return flaws;
 }
 
+const checked = new WeakMap<Text, Wrong | null>();
+
+/**
+ * Chỗ sai cú pháp đầu tiên, khi không còn lỗi chép dán nào. `null` khi con trỏ còn ở chỗ đang gõ.
+ */
+export function wrongIn({ state, hasFocus }: EditorView): Wrong | null {
+  const { doc } = state;
+  if (doc.length > MOST || flawsIn(doc).length) return null;
+  let wrong = checked.get(doc);
+  if (wrong === undefined) {
+    wrong = check(doc.toString());
+    checked.set(doc, wrong);
+  }
+  const typing =
+    wrong && hasFocus && isUnfinished(doc.toString(), state.selection.main.head, wrong);
+  return typing ? null : wrong;
+}
+
+const WHY: Record<Why, (what: string) => string> = {
+  unclosed: (what) => t('Thiếu dấu đóng cho {what}', { what }),
+  string: () => t('Chuỗi thiếu dấu ngoặc kép đóng'),
+  quote: () => t('JSON chỉ nhận ngoặc kép thẳng'),
+  key: () => t('Tên trường phải nằm trong ngoặc kép'),
+  word: (what) => t('{what} không phải giá trị JSON', { what }),
+  value: () => t('Thiếu giá trị'),
+  name: () => t('Thiếu tên trường'),
+  colon: () => t('Thiếu dấu hai chấm'),
+  comma: () => t('Thiếu dấu phẩy'),
+  extra: () => t('Dấu phẩy thừa'),
+  wrong: (what) => t('Thiếu dấu {what}', { what }),
+  escape: (what) =>
+    what === '\t'
+      ? t('Dấu tab trong chuỗi JSON phải viết là {code}', { code: '\\t' })
+      : t('Dấu gạch chéo trong chuỗi JSON phải viết đôi'),
+  after: () => t('Còn chữ thừa sau JSON'),
+};
+
+export const whyWrong = ({ why, what = '' }: Wrong): string => WHY[why](what);
+
 /** Sửa hết trong một lần, để hoàn tác cũng chỉ một lần. */
 export function fixAll(view: EditorView): void {
   view.dispatch({ changes: flawsIn(view.state.doc), userEvent: 'input.fix' });
@@ -90,8 +130,13 @@ function wordsFor(kind: Flaw['kind'], text: string): { message: string; fix: str
   }
 }
 
-function diagnose({ state }: EditorView): Diagnostic[] {
+export const whyFlawed = ({ kind }: Flaw, text: string): string => wordsFor(kind, text).message;
+
+function diagnose(view: EditorView): Diagnostic[] {
+  const { state } = view;
   const flaws = flawsIn(state.doc);
+  const wrong = wrongIn(view);
+  if (wrong) return [structural(wrong)];
   const all: Action = { name: t('Sửa cả {count} chỗ', { count: flaws.length }), apply: fixAll };
   return flaws.slice(0, MOST_MARKS).map(({ from, to, kind, insert }) => {
     const { message, fix: name } = wordsFor(kind, state.sliceDoc(from, from + 1));
@@ -104,4 +149,23 @@ function diagnose({ state }: EditorView): Diagnostic[] {
   });
 }
 
-export const jsonLint = linter(diagnose, { delay: 400 });
+function structural(wrong: Wrong): Diagnostic {
+  const { from, to, fix } = wrong;
+  const actions: Action[] = fix
+    ? [
+        {
+          name: t('Sửa hộ'),
+          apply: (view) => view.dispatch({ changes: fix, userEvent: 'input.fix' }),
+        },
+      ]
+    : [];
+  // Lỗi ở cuối chữ thì không có gì để gạch, gạch ký tự đứng trước.
+  const at = to > from ? from : Math.max(0, from - 1);
+  return { from: at, to: Math.max(to, from), severity: 'error', message: whyWrong(wrong), actions };
+}
+
+export const jsonLint = linter(diagnose, {
+  delay: 400,
+  // Rời chỗ đang gõ thì mới báo, nên con trỏ dời cũng phải xét lại.
+  needsRefresh: (update) => update.selectionSet || update.focusChanged,
+});

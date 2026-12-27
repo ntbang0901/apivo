@@ -18,7 +18,7 @@
 }
 
 .request:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .name {

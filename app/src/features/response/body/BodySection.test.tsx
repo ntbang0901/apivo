@@ -1,0 +1,94 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test } from 'vitest';
+import { register } from '@/shell/registry';
+import { showReport, showReportOf } from '@/state/send';
+import { useSettings } from '@/state/settings';
+import { fakeEngine } from '../../../../tests/engine';
+import { sendReport } from '../../../../tests/report';
+import { ResponsePane } from '../ResponsePane';
+import { BodySection } from './BodySection';
+
+register({
+  id: 'thử',
+  responseSections: [
+    { id: 'body', order: 10, title: () => 'Body', component: BodySection },
+    { id: 'vẽ', order: 15, title: () => 'Trang vẽ', under: 'body', component: () => 'trang đã vẽ' },
+  ],
+});
+
+useSettings.setState({
+  editor: { useTabs: false, indent: 4, wordWrap: false },
+  response: { jsonFirst: false },
+} as never);
+
+const JSON_INFO = {
+  kind: 'json',
+  detected: 'json',
+  charset: 'UTF-8',
+  problem: null,
+  parts: 0,
+  length: 9,
+  results: null,
+} as never;
+
+const blank = () => {
+  const report = sendReport();
+  return { ...report, response: report.response && { ...report.response, size: 0 } };
+};
+
+test('response không có body vẫn mở được trang do script dựng', async () => {
+  showReport('a', blank());
+  render(<ResponsePane id="a" />);
+  expect(screen.getByText('Response không có body')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Trang vẽ' }));
+  expect(screen.getByText('trang đã vẽ')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Body' }));
+  expect(screen.getByText('Response không có body')).toBeVisible();
+});
+
+test('trong kết quả chạy collection, trang đó là một mục riêng nên không có nút chẳng làm gì', () => {
+  fakeEngine({});
+  showReportOf('run 1', 'a', blank());
+  render(<BodySection id="run 1" />);
+  expect(screen.getByText('Response không có body')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Trang vẽ' })).toBeNull();
+});
+
+test('nút sang trang vẽ chỉ hiện khi đã biết có nút Bảng, nên không bị đẩy đi dưới chuột', async () => {
+  let answer = (_: unknown) => {};
+  const checked = new Promise((resolve) => {
+    answer = resolve;
+  });
+  const { paramsOf } = fakeEngine({
+    'response.view': () => JSON_INFO,
+    'response.table': () => checked as never,
+  });
+  showReport('c', sendReport());
+  const { unmount } = render(<ResponsePane id="c" />);
+  await waitFor(() => expect(paramsOf('response.table')).toHaveLength(1));
+  expect(screen.queryByRole('button', { name: 'Trang vẽ' })).toBeNull();
+
+  answer({ columns: ['mã'], rows: 1, found: 1, page: [] });
+  const table = await screen.findByRole('button', { name: 'Bảng' });
+  const drawn = screen.getByRole('button', { name: 'Trang vẽ' });
+  expect(table.compareDocumentPosition(drawn)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+  // Quay lại tab thì đã biết sẵn, cả hai nút đứng đúng chỗ ngay từ đầu.
+  unmount();
+  render(<ResponsePane id="c" />);
+  expect(screen.getByRole('button', { name: 'Bảng' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Trang vẽ' })).toBeVisible();
+});
+
+test('không biết được có bảng hay không thì nút sang trang vẽ vẫn hiện', async () => {
+  fakeEngine({
+    'response.view': () => JSON_INFO,
+    'response.table': () => {
+      throw new Error('mất liên lạc');
+    },
+  });
+  showReport('d', sendReport({ id: 'lần khác' }));
+  render(<ResponsePane id="d" />);
+  expect(await screen.findByRole('button', { name: 'Trang vẽ' })).toBeVisible();
+});

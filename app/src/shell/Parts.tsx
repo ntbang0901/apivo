@@ -11,8 +11,11 @@ type Slot =
   | 'editorNotices';
 
 /** Mọi phần gắn vào một chỗ. Phần nào hỏng thì chỉ phần đó biến mất. */
-export function Parts({ of, id }: { of: Slot; id: string }) {
-  return contributions(of).map(({ id: part, component: Part }) => (
+export function Parts({ of, id, side }: { of: Slot; id: string; side?: 'left' | 'right' }) {
+  const parts = contributions(of).filter(
+    (part) => !side || (('side' in part && part.side) || 'right') === side,
+  );
+  return parts.map(({ id: part, component: Part }) => (
     <Safe key={part} place={`${of}:${part}`} of={id} small>
       <Part id={id} />
     </Safe>

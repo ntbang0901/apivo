@@ -1,13 +1,16 @@
 .row {
   display: flex;
   align-items: center;
-  height: 32px;
-  padding-right: 4px;
-  border-radius: var(--radius);
+  height: 24px;
+  border-radius: var(--radius-sm);
 }
 
 .current {
-  background: var(--accent-soft);
+  background: var(--hover);
+}
+
+.row:active {
+  background: var(--selected);
 }
 
 .option {
@@ -16,10 +19,10 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
   height: 100%;
-  padding: 0 10px;
+  padding: 0 6px;
 }
 
 .place {
@@ -34,8 +37,9 @@
 
 .dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
   border-radius: 50%;
   background: var(--unsaved);
 }
@@ -45,8 +49,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -55,6 +59,22 @@
 }
 
 .close:hover {
-  background: var(--surface-3);
+  background: var(--hover);
   color: var(--text);
+}
+
+.box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--line-input);
+  border-radius: 4px;
+}
+
+.box[data-checked] {
+  border-color: var(--highlight);
+  background: var(--highlight);
+  color: var(--on-highlight);
 }

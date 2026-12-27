@@ -74,7 +74,9 @@
     "danger-fill": "#b35879",
     "on-danger-fill": "#ffffff",
     "unsaved": "#8ec6d6",
-    "ok-dot": "#a4bf8d"
+    "ok-dot": "#a4bf8d",
+    "code-string": "#a3be8c",
+    "code-flag": "#92b3d3"
   },
   "moreContrast": {
     "border": "#7c8699",

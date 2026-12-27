@@ -306,6 +306,50 @@ async fn a_typed_header_that_the_auth_replaces_is_pointed_out() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_address_shown_before_sending_hides_secret_values() {
+    let bench = Bench::new().await;
+    let shop = shop(
+        &bench,
+        json!({ "variables": [{ "name": "khoa", "secret": true }, { "name": "trang", "value": "7" }] }),
+    )
+    .await;
+    let set =
+        json!({ "scope": shop, "name": "khoa", "value": "kín & chuoi-rat-kin", "secret": true });
+    bench.call("variables.set", set).await;
+    let doc = draft(
+        "https://a.test/don/{{khoa}}?key={{khoa}}&page={{trang}}",
+        json!({}),
+    );
+    let view = bench
+        .call("request.preview", json!({ "doc": doc, "parent": shop }))
+        .await;
+    let url = view["url"].as_str().unwrap();
+    assert!(url.contains("page=7"), "{url}");
+    assert!(!url.contains("chuoi-rat-kin"), "{url}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_preview_keeps_the_headers_a_typed_row_stands_in_for() {
+    let bench = Bench::new().await;
+    let headers = json!([
+        { "name": "accept", "value": "text/csv" },
+        { "name": "User-Agent", "value": "mine", "enabled": false },
+    ]);
+    let doc = draft("https://a.test", json!({ "headers": headers }));
+    let view = bench.call("request.preview", json!({ "doc": doc })).await;
+    let shadowed = view["shadowed"].as_array().unwrap();
+    let names: Vec<&str> = shadowed
+        .iter()
+        .map(|row| row["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Accept"]);
+    assert_eq!(shadowed[0]["value"], "*/*");
+    let plain = draft("https://a.test", json!({}));
+    let view = bench.call("request.preview", json!({ "doc": plain })).await;
+    assert_eq!(view["shadowed"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn headers_that_hold_a_secret_are_marked() {
     let headers = json!([
         ["Set-Cookie", "phien=abc"],
@@ -519,4 +563,35 @@ async fn app_settings_reach_the_next_send() {
     assert_eq!(requests[0].header("x-ma-gui"), None);
     assert_eq!(requests[1].header("cache-control"), None);
     assert!(requests[1].header("x-ma-gui").is_some());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_send_tells_where_it_is_until_the_answer_comes() {
+    // Nhận kết nối mà không bao giờ chào lại, nên bắt tay TLS không xong.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let place = silent.local_addr().unwrap().to_string();
+    let server = Server::with_replies(&json!({ "/cham": { "delay": 400 } }));
+    let bench = Bench::new().await;
+    let mut events = bench.app.events();
+    for (send, url) in [
+        ("chậm", server.url("/cham")),
+        ("kẹt", format!("https://{place}/")),
+    ] {
+        let params = json!({ "send": send, "request": { "doc": draft(url, json!({})) } });
+        let (app, workspace) = (bench.app.clone(), bench.workspace.clone());
+        tokio::spawn(async move { app.call(Some(&workspace), "request.send", params).await });
+        heard(&mut events, |event| match event {
+            AppEvent::Sending {
+                send: from,
+                connecting,
+            } if from == send => match send {
+                "chậm" => connecting.is_none(),
+                _ => connecting.as_ref() == Some(&place),
+            },
+            _ => false,
+        })
+        .await;
+    }
+    let cancelled = bench.call("request.cancel", json!({ "send": "kẹt" })).await;
+    assert_eq!(cancelled, true);
 }

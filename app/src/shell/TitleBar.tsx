@@ -1,33 +1,31 @@
-import { House, PanelBottom, PanelLeft, PanelRight, Search, Settings } from 'lucide-react';
+import { House, Search, Settings } from 'lucide-react';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { useTabs } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
 import { Kbd } from '@/ui/Kbd';
-import { hasSidePanel, useDrawer, useSidebar, useSidePanel } from './areas';
 import { Opening } from './Opening';
-import { contributions, runCommand } from './registry';
+import { contributions, runCommand, type TitleItem } from './registry';
 import { Safe } from './Safe';
 import { useShortcut } from './shortcuts';
 import styles from './TitleBar.module.css';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 export function TitleBar() {
-  const [sidebar] = useSidebar();
-  const [drawer] = useDrawer();
-  const [sidePanel] = useSidePanel();
-  // Theo cả tab chứ không chỉ loại của nó, vì đổi tab là đổi những khung dùng được.
   const atHome = useTabs((state) => state.active)?.type === 'home';
+  const items = contributions('title');
   return (
     <header
       className={styles.bar}
-      data-tauri-drag-region
+      data-tauri-drag-region="deep"
       data-traffic-lights={platform.hasTrafficLights || undefined}
     >
       <div className={styles.place}>
+        <Items list={items.filter(({ side }) => side === 'left')} />
         <IconButton
           label={t('Trang chủ')}
           icon={House}
+          size="sm"
           active={atHome}
           shortcut={useShortcut('app.home')}
           onClick={() => runCommand('app.home')}
@@ -37,36 +35,11 @@ export function TitleBar() {
       </div>
       <SearchButton />
       <div className={styles.tools}>
-        {contributions('title').map(({ id, component: Item }) => (
-          <Safe key={id} place={`title:${id}`} small>
-            <Item />
-          </Safe>
-        ))}
-        <IconButton
-          label={t('Thanh bên')}
-          icon={PanelLeft}
-          active={sidebar !== null}
-          shortcut={useShortcut('view.sidebar')}
-          onClick={() => runCommand('view.sidebar')}
-        />
-        <IconButton
-          label={t('Khung dưới')}
-          icon={PanelBottom}
-          active={drawer !== null}
-          shortcut={useShortcut('view.drawer')}
-          onClick={() => runCommand('view.drawer')}
-        />
-        <IconButton
-          label={t('Khung phải')}
-          icon={PanelRight}
-          active={sidePanel !== null}
-          disabled={!hasSidePanel()}
-          shortcut={useShortcut('view.sidePanel')}
-          onClick={() => runCommand('view.sidePanel')}
-        />
+        <Items list={items.filter(({ side }) => side === 'right')} />
         <IconButton
           label={t('Cài đặt')}
           icon={Settings}
+          size="sm"
           shortcut={useShortcut('app.settings')}
           onClick={() => runCommand('app.settings')}
         />
@@ -75,6 +48,13 @@ export function TitleBar() {
   );
 }
 
+const Items = ({ list }: { list: TitleItem[] }) =>
+  list.map(({ id, component: Item }) => (
+    <Safe key={id} place={`title:${id}`} small>
+      <Item />
+    </Safe>
+  ));
+
 function SearchButton() {
   const shortcut = useShortcut('app.search');
   return (
@@ -82,10 +62,11 @@ function SearchButton() {
       type="button"
       className={styles.search}
       data-tour="palette"
+      aria-label={t('Tìm request, lệnh, cài đặt')}
       onClick={() => runCommand('app.search')}
     >
-      <Search size={13} aria-hidden />
-      {t('Tìm request, lệnh, cài đặt')}
+      <Search size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
+      {t('Tìm§thanh tiêu đề')}
       {shortcut && <Kbd keys={shortcut} />}
     </button>
   );

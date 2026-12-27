@@ -14,12 +14,12 @@
         "title": "apivo",
         "width": 1280,
         "height": 820,
-        "minWidth": 880,
+        "minWidth": 640,
         "minHeight": 560,
         "visible": false,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 16, "y": 24 },
+        "trafficLightPosition": { "x": 16, "y": 20 },
         "dragDropEnabled": false,
         "backgroundThrottling": "disabled"
       }
@@ -32,7 +32,7 @@
         "img-src": "'self' data: blob: s1blob: http://s1blob.localhost",
         "font-src": "'self' data:",
         "media-src": "'self' blob: s1blob: http://s1blob.localhost",
-        "connect-src": "'self' ipc: http://ipc.localhost",
+        "connect-src": "'self' ipc: http://ipc.localhost s1blob:",
         "frame-src": "'self' blob: data: s1blob: http://s1blob.localhost",
         "object-src": "'none'",
         "base-uri": "'none'",
@@ -56,6 +56,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "linux": {
+      "appimage": { "bundleMediaFramework": true }
+    },
     "macOS": {
       "minimumSystemVersion": "14.0",
       "signingIdentity": "-"

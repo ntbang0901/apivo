@@ -13,7 +13,8 @@ const MOST_TABLE = 60 * 1024 * 1024;
 /** JSON và SVG chỉ xem trước được khi nội dung cụ thể cho phép. */
 export function useTableCheck(body: Body | null, onCheck: (hasPreview: boolean) => void): void {
   useEffect(() => {
-    if (!body) return;
+    // Chữ base64 không nói gì về việc nội dung có xem trước được không.
+    if (!body || body.wanted.view.base64) return;
     const { info, wanted } = body;
     if (!isJson(info.kind)) return onCheck(info.svg);
     if (info.length > MOST_TABLE) return onCheck(false);
@@ -26,7 +27,7 @@ export function useTableCheck(body: Body | null, onCheck: (hasPreview: boolean) 
       count: 0,
     }).then(
       (table) => !stale && onCheck(table !== null),
-      () => {},
+      () => !stale && onCheck(false),
     );
     return () => {
       stale = true;

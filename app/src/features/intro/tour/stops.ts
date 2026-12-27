@@ -35,7 +35,7 @@ export const STOPS: Stop[] = [
       // Cửa sổ hẹp thì khung này nằm đè lên, không cất đi thì nó che đúng những chỗ chỉ tiếp theo.
       return () => useFolding.setState({ peek: null });
     },
-    find: () => visible('[data-region="sidebar"] > *'),
+    find: () => visible('[data-tour="sidebar"]'),
     side: 'right',
   },
   {

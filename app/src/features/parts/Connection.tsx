@@ -7,14 +7,11 @@ interface Props {
   connection: ConnectionView;
   /** Phiên bản HTTP đã dùng. */
   version: string;
-  /** Chỉ nói tên chứng chỉ của server và những cảnh báo. */
-  brief?: boolean;
 }
 
 /** Đã nối từ đâu tới đâu, bằng gì. */
-export function Connection({ connection, version, brief = false }: Props) {
+export function Connection({ connection, version }: Props) {
   const { local, remote, reused, proxy, tls, mock } = connection;
-  const [leaf] = tls?.certificates ?? [];
   const client = tls?.client;
   const own = client?.certificate;
   const Icon = tls?.verifyError ? LockOpen : Lock;
@@ -72,21 +69,11 @@ export function Connection({ connection, version, brief = false }: Props) {
             </dd>
           </>
         )}
-        {brief && leaf && (
-          <>
-            <dt>{t('Chứng chỉ')}</dt>
-            <dd>
-              {leaf.subject || t('Chứng chỉ không tên')}
-              <Problems certificate={leaf} />
-            </dd>
-          </>
-        )}
       </dl>
-      {!brief && own && <Certificate certificate={own} title={t('Chứng chỉ client đã gửi')} />}
-      {!brief &&
-        tls?.certificates.map((certificate) => (
-          <Certificate key={certificate.sha256} certificate={certificate} />
-        ))}
+      {own && <Certificate certificate={own} title={t('Chứng chỉ client đã gửi')} />}
+      {tls?.certificates.map((certificate) => (
+        <Certificate key={certificate.sha256} certificate={certificate} />
+      ))}
     </>
   );
 }
@@ -106,7 +93,7 @@ function describe(problem: CertificateProblem, { validTo }: CertificateView): st
 
 const day = (at: number) => formatDate(at, { dateStyle: 'medium' });
 
-function Problems({ certificate }: { certificate: CertificateView }) {
+export function Problems({ certificate }: { certificate: CertificateView }) {
   return certificate.problems.map((problem) => (
     <div key={problem} className={styles.warn}>
       <TriangleAlert size={12} aria-hidden /> {describe(problem, certificate)}

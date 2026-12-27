@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { ChevronDown, Minimize2, Plus } from 'lucide-react';
+import { ChevronDown, Minimize2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   type TabNode,
@@ -10,22 +10,34 @@ import {
 import { t } from '@/i18n';
 import { togglePaneSize } from '@/state/panes';
 import { useSettings } from '@/state/settings';
-import { attachTabs, followModel, savedLayout, type TabData, useTabs } from '@/state/tabs';
+import {
+  attachTabs,
+  cornerSet,
+  followModel,
+  savedLayout,
+  type TabData,
+  useTabs,
+} from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
+import { useSidePanel } from './areas';
 import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
 import { keepScroll } from './keepScroll';
+import { useFocusMode, useSwapped } from './layout';
+import { contributions } from './registry';
 import { Safe } from './Safe';
+import { SidePanelIcons } from './SidePanelIcons';
 import { StartPage } from './StartPage';
 import { useShortcut } from './shortcuts';
-import { NewMenu, TabHandle } from './TabHandle';
+import { NewTabButton, TabHandle } from './TabHandle';
 import { TabLabel } from './TabLabel';
 import { openTabSearch } from './TabSearch';
 import { describeMove, TabStripCare } from './TabStrip';
 import { TabSwitcher } from './TabSwitcher';
 import { kindOf } from './tabNames';
+import { useUnsavedCount } from './unsavedTabs';
 
 type Props = WorkspaceProps<TabData>;
 
@@ -51,7 +63,14 @@ const onModelChanged: Props['onModelChanged'] = (model) => {
 /** Mọi cách đóng tab đều phải qua cùng một chỗ, nơi hỏi người dùng có lưu không. */
 const onBeforeModelChange: Props['onBeforeModelChange'] = ({ reason, removedTabs }) => {
   if (reason !== 'close') return true;
-  void closeTabs(removedTabs.map((tab) => tab.data));
+  // Đóng bằng phím Delete thì phím vẫn đứng ở hàng tab, để đóng tiếp hay đi sang tab khác.
+  const header = document.activeElement?.closest('[data-tab]')?.closest('[data-tabset-header]');
+  void closeTabs(removedTabs.map((tab) => tab.data)).then((isClosed) => {
+    if (!isClosed || !header) return;
+    requestAnimationFrame(() => {
+      header.querySelector<HTMLElement>('[data-tab-selected]')?.focus();
+    });
+  });
   return false;
 };
 
@@ -68,25 +87,61 @@ const renderTabsetToolbar: Props['renderTabsetToolbar'] = ({ id }) => <Toolbar t
 
 function Toolbar({ tabset }: { tabset: string }) {
   const search = useShortcut('tab.search');
+  const unsaved = useUnsavedCount();
   const isCovering = useTabs(({ model }) => model.maximizedTabsetId === tabset);
   return (
     <>
-      <NewMenu>
-        <IconButton label={t('Mở tab mới')} icon={Plus} size="sm" />
-      </NewMenu>
+      <NewTabButton />
       {isCovering && (
         <Button size="sm" variant="ghost" icon={Minimize2} onClick={togglePaneSize}>
           {t('Hiện lại các khung khác')}
         </Button>
       )}
-      <IconButton
-        label={t('Tìm trong các tab')}
-        icon={ChevronDown}
-        size="sm"
-        shortcut={search}
-        className={styles.all}
-        onClick={() => void openTabSearch()}
-      />
+      <span className={styles.all}>
+        <IconButton
+          label={t('Tìm trong các tab')}
+          icon={ChevronDown}
+          size="sm"
+          shortcut={search}
+          data-tab-search
+          onClick={() => void openTabSearch()}
+        />
+        {unsaved > 0 && (
+          <span className={styles.unsaved} title={t('{count} tab chưa lưu', { count: unsaved })}>
+            {unsaved}
+          </span>
+        )}
+      </span>
+      <Corner tabset={tabset} />
+    </>
+  );
+}
+
+/**
+ * Những thứ của cả cửa sổ nằm cuối hàng tab của khung trên cùng bên phải. Đổi chỗ hai bên thì các biểu
+ * tượng của khung bên đứng đầu hàng tab của khung bên trái.
+ */
+function Corner({ tabset }: { tabset: string }) {
+  const model = useTabs((state) => state.model);
+  const swapped = useSwapped();
+  const isFocusing = useFocusMode();
+  const [panel] = useSidePanel();
+  const hasIcons =
+    !isFocusing && panel === null && cornerSet(model, swapped ? 'left' : 'right') === tabset;
+  const isRight = cornerSet(model, 'right') === tabset;
+  return (
+    <>
+      {isRight &&
+        contributions('tabTools').map(({ id, component: Item }) => (
+          <Safe key={id} place={`tabTool:${id}`} small>
+            <Item />
+          </Safe>
+        ))}
+      {hasIcons && (
+        <span className={swapped ? styles.lead : undefined}>
+          <SidePanelIcons />
+        </span>
+      )}
     </>
   );
 }

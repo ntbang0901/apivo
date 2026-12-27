@@ -21,7 +21,7 @@ async function watchWaiting(page: Page) {
   return () => page.evaluate(() => (window as unknown as { waited: string[] }).waited);
 }
 
-test('việc xong dưới 200 ms thì không thứ gì nháy lên, việc lâu thì có', async ({
+test('việc xong dưới 200 ms thì chỉ có vạch chạy, việc lâu thì có thêm nút Hủy và thời gian', async ({
   openApp,
   page,
   server,
@@ -39,11 +39,11 @@ test('việc xong dưới 200 ms thì không thứ gì nháy lên, việc lâu t
   await page.keyboard.press('Enter');
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
   await page.waitForTimeout(400);
-  expect([...before, ...(await waited()).slice(before.length)]).toEqual([]);
+  expect([...before, ...(await waited()).slice(before.length)]).toEqual(['bar']);
 
   await page.getByRole('combobox', { name: 'Địa chỉ' }).fill(`${server.url}/slow?ms=1500`);
   await page.keyboard.press('Meta+Enter');
-  await expect.poll(waited).toContain('bar');
+  await expect(page.locator('[data-waiting="bar"]')).toBeVisible();
   // Response cũ vẫn ở đó trong lúc chờ, cùng nút Hủy và thời gian đang trôi.
   await expect(page.getByRole('button', { name: /^Hủy/ })).toContainText(' s');
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();

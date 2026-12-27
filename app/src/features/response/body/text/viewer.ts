@@ -1,5 +1,6 @@
 import { defaultKeymap } from '@codemirror/commands';
 import {
+  bracketMatching,
   codeFolding,
   foldEffect,
   foldGutter,
@@ -30,12 +31,16 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
+import { ruler } from '@/editor/find/ruler';
+import { zone, zoneMark } from '@/editor/find/zone';
 import { phrases } from '@/editor/phrases';
 import { editorTheme } from '@/editor/theme';
 import { t } from '@/i18n';
 import type { Found } from './find';
+import { indentGuides } from './guides';
 import { type Link, linksIn } from './links';
 import type { Outline } from './outline';
+import { parseAhead } from './parseAhead';
 
 export const language = new Compartment();
 export const preferences = new Compartment();
@@ -72,15 +77,23 @@ export function viewerExtensions(label: string, look: Extension): Extension {
     codeFolding(),
     highlightActiveLine(),
     highlightActiveLineGutter(),
+    bracketMatching(),
+    indentGuides,
     outlineField,
     marksField,
     foldService.of(foldAt),
+    parseAhead,
     marksInView,
     linksInView,
     editorTheme,
     phrases(),
     EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
     EditorState.readOnly.of(true),
+    // Cho ô tìm: chọn mọi chỗ khớp, tô đoạn đang giới hạn, vạch chỗ khớp ở mép phải.
+    EditorState.allowMultipleSelections.of(true),
+    zone,
+    zoneMark,
+    ruler,
     keymap.of([...defaultKeymap, ...foldKeymap]),
     language.of([]),
     preferences.of(look),
@@ -136,13 +149,48 @@ export function foldDepth(view: EditorView, depth?: number): void {
   view.dispatch({ effects: folds });
 }
 
-/** Đưa một đoạn vào tầm nhìn, mở những chỗ đang gấp che mất nó. */
-export function reveal(view: EditorView, from: number, to: number): void {
-  const effects: StateEffect<unknown>[] = [EditorView.scrollIntoView(from, { y: 'center' })];
+/** Ô tìm nằm đè lên chừng này điểm ảnh ở đầu khung. */
+const COVERED = 56;
+
+/** Chỗ này đã nằm gọn trong tầm nhìn, không bị ô tìm che. */
+function isSeen(view: EditorView, at: number): boolean {
+  const { from, to } = view.viewport;
+  const spot = at >= from && at <= to ? view.coordsAtPos(at) : null;
+  if (!spot) return false;
+  const { top, left } = view.scrollDOM.getBoundingClientRect();
+  const { clientHeight, clientWidth } = view.scrollDOM;
+  return (
+    spot.top >= top + COVERED &&
+    spot.bottom <= top + clientHeight &&
+    spot.left >= left &&
+    spot.left <= left + clientWidth
+  );
+}
+
+/** Chọn một đoạn và mở những chỗ đang gấp che mất nó. Đã thấy rồi thì chữ đứng yên, không cuộn. */
+export function reveal(
+  view: EditorView,
+  from: number,
+  to: number,
+  ...effects: StateEffect<unknown>[]
+): void {
+  if (!isSeen(view, from)) effects.push(EditorView.scrollIntoView(from, { y: 'center' }));
   view.state.field(foldState, false)?.between(from, to, (start, end) => {
     if (start < to && end > from) effects.push(unfoldEffect.of({ from: start, to: end }));
   });
   view.dispatch({ selection: { anchor: from, head: to }, effects });
+}
+
+/** Tìm riêng trong phần đang nhìn thấy, vị trí trả về tính theo cả chữ. */
+export function matchIn(view: EditorView, most: number, find: (text: string) => Found): Found {
+  const starts: number[] = [];
+  const ends: number[] = [];
+  for (const { from, to } of view.visibleRanges) {
+    const found = find(view.state.sliceDoc(from, Math.min(to, from + most)));
+    for (const start of found.starts) starts.push(from + start);
+    for (const end of found.ends) ends.push(from + end);
+  }
+  return { starts: Uint32Array.from(starts), ends: Uint32Array.from(ends), more: false };
 }
 
 const match = Decoration.mark({ class: 'cm-searchMatch' });

@@ -20,7 +20,17 @@ fn next_slot() -> i64 {
     (now() / MINUTE + 1) * MINUTE + 1000
 }
 
+/// Lịch chạy theo phút thật, nên bài thử bắt đầu sát cuối phút sẽ thấy thêm một lượt bị lỡ.
+async fn away_from_minute_end() {
+    const ROOM: i64 = 15_000;
+    let left = MINUTE - now() % MINUTE;
+    if left < ROOM {
+        tokio::time::sleep(Duration::from_millis(left as u64 + 50)).await;
+    }
+}
+
 async fn scheduled(bench: &Bench, url: &str) -> Value {
+    away_from_minute_end().await;
     let doc = json!({ "kind": "collection", "name": "Đơn hàng" });
     let shop = bench.add(None, doc).await;
     bench.add(Some(&shop), request("Đơn", url.to_owned())).await;

@@ -7,7 +7,11 @@ mod arrivals;
 mod blob;
 mod engine;
 mod frame;
+#[cfg(target_os = "linux")]
+mod linux;
 mod menu;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod recover;
 #[cfg(feature = "selftest")]
 mod selftest;
 mod updates;
@@ -76,6 +80,7 @@ fn on_window(window: &Window, event: &WindowEvent) {
             handle.state::<Windows>().bring_forward(window.label());
             menu::refresh(handle);
         }
+        WindowEvent::CloseRequested { .. } => frame::insist_on_closing(window),
         WindowEvent::Destroyed => frame::closed(handle, window.label()),
         _ => {}
     }
@@ -178,7 +183,10 @@ fn open_app() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(stay_home())
+        .plugin(stay_home());
+    #[cfg(target_os = "linux")]
+    let app = app.plugin(linux::watch_pages());
+    let app = app
         .manage(Engine::default())
         .manage(Windows::default())
         .manage(MenuBar::default())
@@ -213,16 +221,10 @@ fn open_app() {
                 frame::show_first(&window, &window.state::<Windows>());
             });
         });
-    // Trang chết vì thiếu bộ nhớ thì mở lại: chữ chưa lưu nằm trong bản nháp nên không mất.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    let app = app.manage(recover::Reopened::default());
     #[cfg(target_os = "macos")]
-    let app = app.on_web_content_process_terminate(|webview| {
-        let what = format!(
-            "trang của cửa sổ {} bị tắt ngang, đang mở lại",
-            webview.label()
-        );
-        note(webview.app_handle(), &what);
-        let _ = webview.reload();
-    });
+    let app = app.on_web_content_process_terminate(|webview| recover::page_died(webview, ""));
 
     #[allow(unused_mut, reason = "chỉ bản tự kiểm tra mới đổi")]
     let mut app = app
@@ -235,7 +237,7 @@ fn open_app() {
         RunEvent::Opened { urls } => arrivals::receive(handle, arrivals::from_urls(&urls)),
         // Thiếu dòng này trong nhật ký nghĩa là lần đó app bị tắt ngang.
         RunEvent::Exit => {
-            note(handle, "tắt app");
+            note(handle, "app closed");
             updates::finish(handle);
         }
         _ => {}

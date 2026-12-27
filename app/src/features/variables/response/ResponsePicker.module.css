@@ -65,7 +65,7 @@
 }
 
 .chosen {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .toggle {
@@ -100,11 +100,11 @@
 }
 
 .pick:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .pick[aria-pressed='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .key {

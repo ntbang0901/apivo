@@ -28,6 +28,7 @@ export const console: Feature = {
     {
       id: 'console.clear',
       title: () => t('Xóa console'),
+      shortcut: 'Mod+Alt+K',
       icon: Trash2,
       menu: ['view', 235],
       run: clearConsole,

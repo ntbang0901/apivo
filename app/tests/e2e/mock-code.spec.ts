@@ -1,0 +1,548 @@
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { readFile, symlink, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { exampleOf } from '../examples';
+import { expect, type TestWorkspace, test } from './app';
+import { commandLine } from './bridge';
+
+const shown = { visible: true } as const;
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' }).filter(shown);
+const section = (page: Page, name: string | RegExp) =>
+  page.getByRole('tab', { name }).filter(shown).first();
+const editor = (page: Page, file = 'default.js') =>
+  page.getByRole('textbox', { name: `Code của ${file}` });
+
+const order = { khach: 'Lan 🌷', tong: 120 };
+
+/** Collection đủ để mock có dữ liệu thêm, liệt kê, đọc, sửa và xóa được đơn. */
+async function shop({ add }: TestWorkspace, list = '{"data":[{"id":1,"khach":"An","tong":50}]}') {
+  const collection = await add({
+    kind: 'collection',
+    ...blankCollection('Đơn hàng'),
+    variables: [
+      {
+        name: 'baseUrl',
+        value: 'http://api.invalid',
+        description: '',
+        secret: false,
+        enabled: true,
+      },
+    ],
+  });
+  const json = (text: string) => ({ ...blankRequest({}).body, type: 'json' as const, text });
+  const request = async (name: string, method: string, path: string, extra = {}) =>
+    add(
+      {
+        kind: 'request',
+        ...blankRequest({ name, method, url: `{{baseUrl}}${path}` }),
+        ...extra,
+      },
+      { parent: collection },
+    );
+  const listed = await request('Danh sách đơn', 'GET', '/orders', {
+    examples: [
+      exampleOf('ds', {
+        name: '200 OK',
+        response: {
+          status: 200,
+          reason: '',
+          headers: [blankField({ name: 'Content-Type', value: 'application/json' })],
+          body: list,
+          base64: false,
+          cut: false,
+          language: 'json',
+        },
+      }),
+    ],
+  });
+  await request('Tạo đơn', 'POST', '/orders', { body: json(JSON.stringify(order)) });
+  await request('Xem đơn', 'GET', '/orders/:id');
+  await request('Sửa đơn', 'PATCH', '/orders/:id', { body: json(JSON.stringify(order)) });
+  await request('Xóa đơn', 'DELETE', '/orders/:id');
+  return { collection, listed };
+}
+
+const urlOn = async (page: Page) => {
+  await expect(page.getByText('Đang chạy', { exact: true }).filter(shown).first()).toBeVisible();
+  const code = page
+    .locator('code')
+    .filter({ hasText: /^http:\/\/localhost:\d+$/ })
+    .filter(shown)
+    .first();
+  return (await code.innerText()).trim();
+};
+
+async function openMocks(page: Page) {
+  await page.getByRole('button', { name: 'Mock', exact: true }).first().click();
+}
+
+/** Dựng mock code từ collection qua hộp "Mock mới", trả URL của nó. */
+async function build(page: Page, answers: 'Code đơn giản' | 'Code có dữ liệu') {
+  await openMocks(page);
+  await button(page, 'Mock mới…').click();
+  await page.getByRole('radio', { name: answers }).click();
+  await button(page, 'Dựng và chạy').click();
+  return urlOn(page);
+}
+
+const text = async (request: APIRequestContext, url: string) => (await request.get(url)).text();
+
+/** Thay một đoạn code rồi lưu, như người dùng gõ. */
+async function retype(page: Page, change: (code: string) => string, file = 'default.js') {
+  const box = editor(page, file);
+  await expect(box).toBeVisible();
+  const lines = await box.locator('.cm-line').allTextContents();
+  await box.fill(change(lines.join('\n')));
+  await page.keyboard.press('Meta+s');
+}
+
+test('từ collection ra mock nhớ được đơn, thiếu trường thì kể đúng trường, reset về ban đầu', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
+  await shop(workspace);
+  const page = await openApp();
+  const url = await build(page, 'Code có dữ liệu');
+
+  const made = await request.post(`${url}/orders`, { data: order });
+  expect(made.status()).toBe(201);
+  const { id } = await made.json();
+  expect((await (await request.get(`${url}/orders`)).json()).data).toHaveLength(2);
+  const edited = await request.patch(`${url}/orders/${id}`, { data: { tong: 99 } });
+  expect((await edited.json()).tong).toBe(99);
+  expect((await request.delete(`${url}/orders/${id}`)).status()).toBe(204);
+  expect((await request.get(`${url}/orders/${id}`)).status()).toBe(404);
+
+  const wrong = await request.post(`${url}/orders`, { data: { khach: 'Bình' } });
+  expect(wrong.status()).toBe(400);
+  expect(await wrong.text()).toContain('tong');
+
+  await request.post(`${url}/orders`, { data: order });
+  await request.post(`${url}/__mock/reset`);
+  expect((await (await request.get(`${url}/orders`)).json()).data).toHaveLength(1);
+
+  // Nút ở lề dòng khai địa chỉ mở request nháp gọi tới đó.
+  await section(page, 'Code').click();
+  await page.getByTitle('Gọi thử GET /orders/:id').click();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' }).filter(shown)).toHaveText(
+    `${url}/orders/:id`,
+  );
+  await page
+    .getByRole('tab', { name: /Đơn hàng/ })
+    .filter(shown)
+    .last()
+    .click();
+
+  // State hiện trên màn hình, sửa một khóa thì lần gọi sau thấy.
+  await section(page, 'State').click();
+  const table = page.getByRole('table', { name: 'State của mock' });
+  await expect(table).toContainText('orders');
+  await button(page, 'Sửa orders').click();
+  await page.getByRole('textbox', { name: 'Giá trị JSON' }).fill('[{"id":7,"khach":"Đào"}]');
+  await button(page, 'Lưu').click();
+  await expect.poll(() => text(request, `${url}/orders/7`)).toContain('Đào');
+  await button(page, 'Xóa state').click();
+  await page.getByRole('button', { name: 'Xóa state', exact: true }).last().click();
+  await expect.poll(async () => (await request.get(`${url}/orders/7`)).status()).toBe(404);
+
+  // Địa chỉ đọc từ code, bấm thì tới đúng dòng.
+  await section(page, /^Địa chỉ/).click();
+  const addresses = page.getByRole('list', { name: 'Địa chỉ mock trả lời' });
+  await expect(addresses.getByRole('listitem')).toHaveCount(5);
+  await addresses
+    .getByRole('button', { name: /^\/orders\/:id default\.js/ })
+    .first()
+    .click();
+  await expect(editor(page)).toBeFocused();
+});
+
+test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy tiếp và chỉ đúng dòng', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
+  const page = await openApp();
+  await openMocks(page);
+  await button(page, 'Mock mới…').click();
+  await page.getByRole('radio', { name: 'JavaScript' }).click();
+  await button(page, 'Dựng và chạy').click();
+  const url = await urlOn(page);
+  await expect.poll(() => text(request, `${url}/hello`)).toContain('Xin chào');
+
+  await section(page, 'Code').click();
+  await retype(page, (code) => code.replace('Xin chào', 'Chào bạn'));
+  await expect.poll(() => text(request, `${url}/hello`)).toContain('Chào bạn');
+
+  await retype(page, (code) => `${code}\nconst x = (;\n`);
+  await expect(page.getByText(/^Code mới bị lỗi/)).toBeVisible();
+  expect(await text(request, `${url}/hello`)).toContain('Chào bạn');
+  await section(page, /^Địa chỉ/).click();
+  await button(page, /^Tới dòng \d+/).click();
+  await expect(editor(page)).toBeFocused();
+
+  // Sửa bằng editor bên ngoài.
+  const file = join(workspace.path, 'mocks/mock-javascript/default.js');
+  const good = (await readFile(file, 'utf8')).replace('const x = (;', '');
+  await writeFile(file, good.replace('Chào bạn', 'Tạm biệt'));
+  await expect.poll(() => text(request, `${url}/hello`)).toContain('Tạm biệt');
+  await expect(page.getByText(/^Code mới bị lỗi/)).toBeHidden();
+  await expect(editor(page)).toContainText('Tạm biệt');
+
+  // Vòng lặp vô tận bị cắt, state còn nguyên.
+  await writeFile(
+    file,
+    [
+      "const http = require('http');",
+      'http.createServer(async (req, res) => {',
+      "  if (req.url === '/treo') for (;;);",
+      "  res.end(String(await pm.state.increment('n')));",
+      '}).listen(process.env.PORT);',
+    ].join('\n'),
+  );
+  await expect.poll(() => text(request, `${url}/dem`)).toBe('1');
+  expect((await request.get(`${url}/treo`, { timeout: 30_000 })).status()).toBe(503);
+  await expect.poll(() => text(request, `${url}/dem`)).toBe('2');
+});
+
+test('code không đọc được file, không gửi được request, không ra ngoài thư mục mock', async ({
+  openApp,
+  workspace,
+  request,
+  bridge,
+}) => {
+  const page = await openApp();
+  await openMocks(page);
+  await button(page, 'Mock mới…').click();
+  await page.getByRole('radio', { name: 'JavaScript' }).click();
+  await button(page, 'Dựng và chạy').click();
+  const url = await urlOn(page);
+  const outside = join(bridge.folder, 'ngoai.js');
+  await writeFile(outside, "module.exports = 'chuyen-rieng-tu';\n");
+  await symlink(outside, join(workspace.path, 'mocks/mock-javascript/loi-tat.js'));
+  await writeFile(
+    join(workspace.path, 'mocks/mock-javascript/default.js'),
+    [
+      'module.exports = async (req) => {',
+      '  const tries = {',
+      "    fs: () => require('fs'),",
+      "    send: () => pm.sendRequest('http://example.com'),",
+      "    up: () => require('../../../ngoai'),",
+      "    link: () => require('./loi-tat'),",
+      '  };',
+      '  try {',
+      '    return { body: String(await tries[req.url.slice(1)]?.()) };',
+      '  } catch (error) {',
+      '    return { status: 500, body: error.message };',
+      '  }',
+      '};',
+    ].join('\n'),
+  );
+  await expect.poll(() => text(request, `${url}/fs`)).toContain('hộp cát');
+  expect(await text(request, `${url}/send`)).toContain('mock');
+  for (const path of ['up', 'link']) {
+    const answer = await request.get(`${url}/${path}`);
+    expect(answer.status()).toBe(500);
+    expect(await answer.text()).not.toContain('chuyen-rieng-tu');
+  }
+});
+
+test('collection đổi thì code chưa sửa tự cập nhật, code đã sửa thì hỏi và giữ nguyên được', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
+  const { listed } = await shop(workspace);
+  const page = await openApp();
+  const url = await build(page, 'Code đơn giản');
+  await expect.poll(() => text(request, `${url}/orders`)).toContain('An');
+
+  const change = async (name: string) => {
+    const view = await workspace.call('item.read', { id: listed });
+    const doc = view.doc as typeof view.doc & { examples: { response: { body: string } }[] };
+    const examples = doc.examples.map((one) => ({
+      ...one,
+      response: { ...one.response, body: `{"data":[{"id":1,"khach":"${name}"}]}` },
+    }));
+    await workspace.call('item.save', {
+      id: listed,
+      doc: { ...doc, examples } as typeof view.doc,
+      revision: view.revision,
+    });
+  };
+  await change('Bình');
+  await expect.poll(() => text(request, `${url}/orders`)).toContain('Bình');
+
+  await section(page, 'Code').click();
+  await retype(page, (code) => code.replace('Bình', 'Của tôi'));
+  await expect.poll(() => text(request, `${url}/orders`)).toContain('Của tôi');
+  await change('Cường');
+  const warned = page.getByText(/^Collection đã đổi, mà code đã được bạn sửa/);
+  await expect(warned).toBeVisible();
+  await button(page, 'Xem khác biệt').click();
+  const dialog = page.getByRole('dialog', { name: 'Nguồn đã đổi' });
+  await expect(dialog).toContainText('Cường');
+  await expect(dialog).toContainText('Của tôi');
+  await expect(dialog.locator('.cm-scroller')).toHaveCSS('font-family', /mono/i);
+  await page.keyboard.press('Escape');
+  const file = join(workspace.path, 'mocks/don-hang/default.js');
+  const mine = await readFile(file, 'utf8');
+  await button(page, 'Giữ code của tôi').click();
+  await expect(warned).toBeHidden();
+  expect(await readFile(file, 'utf8')).toBe(mine);
+
+  // Lần sau nguồn đổi nữa thì lấy được từng đoạn.
+  await change('Dũng');
+  await expect(warned).toBeVisible();
+  await button(page, 'Xem khác biệt').click();
+  await dialog.getByRole('button', { name: 'Lấy đoạn mới' }).first().click();
+  await button(page, 'Lưu code').click();
+  await expect.poll(() => text(request, `${url}/orders`)).toContain('Dũng');
+  await expect(warned).toBeHidden();
+});
+
+test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, workspace, request }) => {
+  await shop(workspace);
+  let page = await openApp();
+  const url = await build(page, 'Code có dữ liệu');
+  await section(page, 'Cài đặt').click();
+  await page.getByRole('switch', { name: /Mỗi phiên gọi giữ state riêng/ }).click();
+  await page.keyboard.press('Meta+s');
+  const post = (session: string, khach: string) =>
+    request.post(`${url}/orders`, {
+      data: { khach, tong: 1 },
+      headers: { 'x-mock-session': session },
+    });
+  const names = async (session: string) => {
+    const answer = await request.get(`${url}/orders`, {
+      headers: { 'x-mock-session': session },
+    });
+    return (await answer.json()).data.map((one: { khach: string }) => one.khach);
+  };
+  // Đợi mock đọc cài đặt mới: khi tách phiên, lần gọi không có phiên được đặt cookie.
+  await expect
+    .poll(async () => (await request.get(`${url}/orders`)).headers()['set-cookie'] ?? '')
+    .toContain('pm_mock_session');
+  await post('mot', 'Một');
+  await post('hai', 'Hai');
+  expect(await names('mot')).toContain('Một');
+  expect(await names('mot')).not.toContain('Hai');
+
+  await section(page, 'State').click();
+  await page.getByRole('combobox', { name: 'Phiên' }).click();
+  await page.getByRole('option', { name: 'Phiên hai' }).click();
+  const table = page.getByRole('table', { name: 'State của mock' });
+  await expect(table).toBeVisible();
+  expect((await request.get(`${url}/orders/khong-co`)).status()).toBe(404);
+  await button(page, 'Dừng').click();
+  // State lúc kết thúc của một lần chạy đã qua xem lại được, và không sửa được.
+  await section(page, 'Các lần chạy').click();
+  await expect(page.getByRole('list', { name: 'Các lần chạy' })).toContainText('1 trả 404');
+  await button(page, 'Xem state').click();
+  await expect(table).toContainText('orders');
+  await expect(button(page, 'Sửa orders')).toHaveCount(0);
+
+  page = await openApp();
+  await page
+    .getByRole('tab', { name: /Đơn hàng/ })
+    .filter(shown)
+    .last()
+    .click();
+  await section(page, 'State').click();
+  await expect(page.getByRole('table', { name: 'State của mock' })).toContainText('orders');
+  await button(page, 'Xóa state').click();
+  await page.getByRole('button', { name: 'Xóa state', exact: true }).last().click();
+  await expect(page.getByText('Chưa có state')).toBeVisible();
+});
+
+test('dựng mock từ dataset, code hỏi được dataset đó', async ({ openApp, workspace, request }) => {
+  await writeFile(join(workspace.path, 'khach.csv'), 'id,ten\n1,An 🌷\n2,Bình\n');
+  await workspace.add({
+    kind: 'dataset',
+    name: 'Cửa hàng',
+    description: '',
+    sources: [{ id: 's1', name: 'khach', kind: 'file', path: 'khach.csv' }],
+    views: [],
+  });
+  const page = await openApp();
+  await page.getByRole('button', { name: 'Dữ liệu', exact: true }).first().click();
+  await button(page, 'Cửa hàng').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Dựng mock' }).click();
+  const url = await urlOn(page);
+  await expect.poll(() => text(request, `${url}/khach/2`)).toContain('Bình');
+  const added = await request.post(`${url}/khach`, { data: { ten: 'Chi' } });
+  expect((await added.json()).id).toBe(3);
+
+  // Tên nguồn hiện trong cài đặt của mock, không phải ID.
+  await section(page, 'Cài đặt').click();
+  await expect(page.getByText(/Sinh từ Cửa hàng\./)).toBeVisible();
+
+  await section(page, 'Code').click();
+  await retype(
+    page,
+    () =>
+      "module.exports = async (req) => {\n  const found = await pm.datasets('Cửa hàng').executeQuery('SELECT ten FROM khach WHERE id = ?', [Number(req.query.id)]);\n  return { body: (await found.toArray())[0].ten };\n};",
+  );
+  await expect.poll(() => text(request, `${url}/?id=1`)).toContain('An 🌷');
+
+  // Hộp "Mock mới" cũng chọn được dataset.
+  await openMocks(page);
+  await button(page, 'Mock mới').click();
+  await page.getByRole('radio', { name: 'Dữ liệu', exact: true }).click();
+  await page.getByRole('radio', { name: 'Dataset' }).click();
+  await button(page, 'Dựng và chạy').click();
+  await expect(button(page, /^Cửa hàng 2, đang chạy/)).toBeVisible();
+});
+
+test('dòng lệnh sinh, chạy, liệt kê, đọc nhật ký và dừng mock', async ({
+  workspace,
+  bridge,
+  request,
+}) => {
+  await shop(workspace);
+  const env = {
+    ...process.env,
+    HOME: join(bridge.folder, 'nha'),
+    S1POST_DATA: join(bridge.folder, 'data'),
+  };
+  const s1post = (...args: string[]) =>
+    new Promise<{ code: number; out: string; err: string }>((done) => {
+      execFile(commandLine, ['mock', ...args], { cwd: workspace.path, env }, (error, out, err) =>
+        done({ code: typeof error?.code === 'number' ? error.code : 0, out, err }),
+      );
+    });
+  expect((await s1post('generate', 'Đơn hàng', '--mode', 'stateful')).code).toBe(0);
+  const again = await s1post('generate', 'Đơn hàng', '--json');
+  expect(again.code).toBe(1);
+  expect(JSON.parse(again.err).error).toContain('--force');
+  const idle = await s1post('stop', 'Đơn hàng', '--json');
+  expect(JSON.parse(idle.out)).toMatchObject({ wasRunning: false });
+
+  const taken = createServer().listen(0);
+  await once(taken, 'listening');
+  const busy = (taken.address() as { port: number }).port;
+  const refused = await s1post('run', 'Đơn hàng', '-p', String(busy));
+  expect(refused.code).toBe(2);
+  taken.close();
+
+  const child = spawn(
+    commandLine,
+    ['mock', 'run', 'Đơn hàng', '-p', 'auto', '--output', 'ndjson'],
+    {
+      cwd: workspace.path,
+      env,
+    },
+  );
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  const listening = JSON.parse((await lines.next()).value ?? '{}');
+  const exited = once(child, 'exit');
+  const url = `http://localhost:${listening.port}`;
+  expect((await request.get(`${url}/orders/999`)).status()).toBe(404);
+  const listed = JSON.parse((await s1post('list', '--json')).out);
+  expect(listed[0].running.port).toBe(listening.port);
+  await expect
+    .poll(async () => (await s1post('log', '--status', '404', '--json')).out)
+    .toContain('/orders/999');
+  const stopped = await s1post('stop', 'Đơn hàng', '--json');
+  expect(JSON.parse(stopped.out)).toMatchObject({ wasRunning: true, forced: false });
+  await exited;
+
+  const gone = await s1post('delete', 'Đơn hàng', '--json');
+  expect(JSON.parse(gone.out)).toMatchObject({ trashed: true });
+  const trash = await workspace.call('trash.list', {});
+  expect(trash.map((one) => one.kind)).toContain('mock');
+  await workspace.call('trash.restore', { id: trash[0]?.id ?? '' });
+  expect(JSON.parse((await s1post('list', '--json')).out)).toHaveLength(1);
+});
+
+test('chèn so khớp một request đã lưu, code trả đúng ví dụ của nó', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
+  await shop(workspace);
+  const page = await openApp();
+  const url = await build(page, 'Code đơn giản');
+  await section(page, 'Code').click();
+  await editor(page).fill('module.exports = (req, res) => {\n\n};');
+  // Đặt con trỏ vào dòng trống giữa hàm.
+  await page.keyboard.press('ArrowUp');
+  await button(page, 'Chèn').click();
+  await page.getByRole('menuitem', { name: 'So khớp một request đã lưu…' }).click();
+  const picker = page.getByRole('dialog', { name: 'Chọn request đã lưu' });
+  await picker.getByText('Danh sách đơn').click();
+  await picker.getByRole('button', { name: 'Chèn' }).click();
+  await expect(editor(page)).toContainText("pm.mock.matchRequest('Danh sách đơn #");
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => text(request, `${url}/orders`)).toContain('An');
+});
+
+test('state nhiều nghìn khóa vẫn mở nhanh, tìm, sửa bằng bàn phím được', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
+  const id = await workspace.add({
+    kind: 'mock',
+    name: 'Nhiều khóa',
+    description: '',
+    collection: null,
+    environment: null,
+    port: 4500,
+    cors: true,
+    match: { body: false, headers: [], loose: false },
+    address: null,
+    answers: 'code',
+    scenarios: [
+      {
+        name: 'default',
+        default: true,
+        pins: {},
+        faults: { only: [] },
+        code: [
+          'module.exports = async (req) => {',
+          "  if (req.url === '/doc') return { body: await pm.state.get('khóa 10') };",
+          "  for (let i = 0; i < 3000; i++) await pm.state.set('khóa ' + i, { so: i });",
+          "  return { body: 'xong' };",
+          '};',
+        ].join('\n'),
+      },
+    ],
+    helpers: [],
+  } as never);
+  const started = await workspace.call('mock.start', { mock: id });
+  const url = (started as { url: string }).url;
+  expect(await text(request, `${url}/`)).toBe('xong');
+  const page = await openApp();
+  await openMocks(page);
+  await button(page, /^Nhiều khóa/).click();
+  await section(page, 'State').click();
+  const table = page.getByRole('table', { name: 'State của mock' });
+  const rows = table.getByRole('row');
+  await expect(rows.nth(1)).toContainText('khóa 1');
+  expect(await rows.count()).toBeLessThan(120);
+  await expect(rows.nth(2)).toContainText('khóa 2');
+
+  const find = page.getByRole('searchbox', { name: 'Tìm theo khóa' });
+  await find.fill('KHOA 10');
+  await expect(rows.first()).toContainText('khóa 10');
+  await find.press('Tab');
+  await page.keyboard.press('Tab');
+  await button(page, 'Sửa khóa 10').focus();
+  await page.keyboard.press('Enter');
+  const box = page.getByRole('textbox', { name: 'Giá trị JSON' });
+  await expect(box).toBeFocused();
+  await box.fill('"sửa rồi"');
+  await page.keyboard.press('Tab');
+  await button(page, 'Lưu').press('Enter');
+  await expect.poll(() => text(request, `${url}/doc`)).toBe('sửa rồi');
+  await expect(rows.first()).toContainText('sửa rồi');
+  await find.fill('không có khóa này');
+  await expect(page.getByText('Không có khóa nào khớp')).toBeVisible();
+});

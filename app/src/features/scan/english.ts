@@ -78,8 +78,8 @@ export const english: Dictionary = {
     'Found {count} {count:value|values} that had been committed',
   'Không thấy giá trị nào trong lịch sử Git': 'No secrets found in Git history',
   'Chưa dừng quét được': "Couldn't stop the scan",
-  '{count} chỗ nằm trong mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay':
-    '{count} {count:place is|places are} in header presets, comments or broken files, edit by hand',
+  '{count} chỗ nằm trong code của mock, mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay':
+    '{count} {count:place is|places are} in mock code, header presets, comments or broken files, edit by hand',
   'Chưa mở được mẫu': "Couldn't open the preset",
   'Không còn mẫu nào có header {name}': 'No preset has the header {name} anymore',
   'Chú thích trong file': 'Comment in the file',

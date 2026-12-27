@@ -5,7 +5,7 @@ import type { Feature } from '@/shell/registry';
 import { newFromFile, useSample } from './actions';
 import { DatasetEditor } from './DatasetEditor';
 import { DatasetRows } from './DatasetRows';
-import { DatasetsView } from './DatasetsView';
+import { DatasetsView, useDatasetMatches } from './DatasetsView';
 import { dataDrop } from './drop';
 import { english } from './english';
 import './follow';
@@ -30,8 +30,10 @@ export const datasets: Feature = {
       id: 'datasets',
       title: () => t('Dữ liệu'),
       icon: Database,
-      order: 22,
+      order: 40,
+      place: 'section',
       component: DatasetsView,
+      useMatches: useDatasetMatches,
     },
   ],
   tabs: [{ type: TEXT_TAB, component: YamlTab, label: YamlLabel, leave: leaveYaml }],

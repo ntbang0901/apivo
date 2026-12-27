@@ -10,6 +10,7 @@ use super::{
     Entry, StoreError, Workspace,
     disk::{self, Flush},
     link::Batch,
+    mock_files,
 };
 use crate::Doc;
 
@@ -31,6 +32,8 @@ struct Job {
     text: String,
     /// `None` khi file chưa có, như biến toàn cục của workspace mới.
     old: Option<Vec<u8>>,
+    /// Những file đi kèm `text`: nội dung mới, hoặc `None` là xóa.
+    beside: Vec<(PathBuf, Option<String>)>,
 }
 
 /// Những việc đã làm với file, để làm ngược lại khi hỏng giữa chừng.
@@ -57,7 +60,16 @@ impl Workspace {
                 true => Some(disk::read(&entry.path)?),
                 false => None,
             };
+            let home = entry.home();
+            let changed = mock_files::changed(home, &save.doc)?;
+            let dropped = mock_files::dropped(home, &entry.doc, &save.doc);
+            let beside = changed
+                .into_iter()
+                .map(|(path, code)| (path, Some(code.to_owned())))
+                .chain(dropped.into_iter().map(|path| (path, None)))
+                .collect();
             jobs.push(Job {
+                beside,
                 name: save.doc.name().to_owned(),
                 entry,
                 text,
@@ -89,6 +101,14 @@ impl Workspace {
     ) -> Result<(), StoreError> {
         let mut renames = vec![];
         for (job, draft) in jobs.into_iter().zip(drafts) {
+            for (path, text) in &job.beside {
+                let old = fs::read(path).ok();
+                match text {
+                    Some(text) => disk::write(path, text)?,
+                    None => fs::remove_file(path).map_err(disk::at(path))?,
+                }
+                done.push(Done::Written(path.clone(), old));
+            }
             fs::rename(draft, &job.entry.path).map_err(disk::at(&job.entry.path))?;
             done.push(Done::Written(job.entry.path.clone(), job.old));
             renames.push((job.entry, job.name));

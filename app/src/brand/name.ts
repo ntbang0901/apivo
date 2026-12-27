@@ -6,6 +6,12 @@
  */
 export const APP_NAME = 'apivo';
 
+/** App còn đang thử. Bỏ chữ này và những chỗ dùng nó khi ra bản chính thức. */
+export const STAGE = 'beta';
+
+/** Số bản như người dùng đọc, ví dụ `0.2.2 beta`. */
+export const shownVersion = (version: string): string => version && `${version} ${STAGE}`;
+
 /** Lệnh gõ trong terminal. */
 export const COMMAND = 's1post';
 
@@ -20,3 +26,6 @@ export const SCAN_LIST = '.s1post-scan';
 
 /** Biến môi trường mang mật khẩu két cho dòng lệnh. */
 export const VAULT_PASSWORD_VARIABLE = 'S1POST_VAULT_PASSWORD';
+
+/** Trang liệt kê mọi bản phát hành. */
+export const RELEASES_PAGE = 'https://github.com/ntbang0901/apivo/releases';

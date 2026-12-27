@@ -8,11 +8,12 @@
   gap: 8px;
   max-width: 340px;
   padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--text);
-  color: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
   font-size: var(--text-sm);
-  box-shadow: var(--shadow-2);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 32%);
   overflow-wrap: anywhere;
   transition: opacity var(--quick);
 }
@@ -23,6 +24,5 @@
 }
 
 .popup kbd {
-  color: inherit;
-  opacity: 0.7;
+  color: var(--text-2);
 }

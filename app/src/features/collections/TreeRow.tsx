@@ -23,7 +23,7 @@ import { Tooltip } from '@/ui/Tooltip';
 import { renameDraft } from './drafts';
 import type { DropSide, Row } from './rows';
 import styles from './Tree.module.css';
-import { useTreeView } from './view';
+import { setStarred, useTreeView } from './view';
 
 interface Props {
   row: Row;
@@ -35,12 +35,17 @@ interface Props {
   /** Còn chữ chưa lưu. */
   unsaved: boolean;
   starred: boolean;
+  /** Dòng mà phím mũi tên đang đứng, nên Tab từ cây đi tới được nút của nó. */
+  isCursor: boolean;
   drop: DropSide | null;
+  dragging: boolean;
   menu: (row: Row) => MenuEntry[];
 }
 
-export function TreeRow({ row, top, selected, current, renaming, drop, menu, ...marks }: Props) {
+export function TreeRow(props: Props) {
+  const { row, top, selected, current, renaming, drop, dragging, menu, ...marks } = props;
   const { type, key, depth, open, place, count } = row;
+  const isCollection = type === 'item' && row.node.kind === 'collection';
   const canDrag = type !== 'empty' && type !== 'drafts' && !renaming;
   return (
     // biome-ignore lint/a11y/useFocusableInteractive: cây giữ focus và báo dòng hiện tại bằng aria-activedescendant
@@ -49,18 +54,30 @@ export function TreeRow({ row, top, selected, current, renaming, drop, menu, ...
       role="treeitem"
       data-key={key}
       data-drop={drop ?? undefined}
+      data-dragging={dragging || undefined}
       aria-level={depth + 1}
       aria-posinset={place}
       aria-setsize={count}
       aria-selected={selected}
       aria-expanded={open ?? undefined}
       draggable={canDrag}
-      className={clsx(styles.row, current && styles.current, type === 'empty' && styles.empty)}
-      style={{ transform: `translateY(${top}px)`, paddingLeft: 6 + depth * 14 }}
+      className={clsx(
+        styles.row,
+        current && styles.current,
+        type === 'empty' && styles.empty,
+        isCollection && styles.pinnable,
+      )}
+      style={{ transform: `translateY(${top}px)`, paddingLeft: 7 + depth * 14 }}
     >
       <span data-chevron className={styles.chevron}>
         {open !== null && (
-          <ChevronRight size={13} aria-hidden className={clsx(open && styles.open)} />
+          <ChevronRight
+            size={12}
+            strokeWidth={1.2}
+            absoluteStrokeWidth
+            aria-hidden
+            className={clsx(open && styles.open)}
+          />
         )}
       </span>
       {type === 'empty' ? (
@@ -82,6 +99,14 @@ export function TreeRow({ row, top, selected, current, renaming, drop, menu, ...
               <Flag size={12} role="img" aria-label={t('Mốc')} className={styles.mark} />
             </Tooltip>
           )}
+          {!renaming && isCollection && (
+            <Pin
+              id={row.node.id}
+              name={namedOr(rawName(row))}
+              pinned={marks.starred}
+              isCursor={marks.isCursor}
+            />
+          )}
           {!renaming && <More name={namedOr(rawName(row))} items={() => menu(row)} />}
         </>
       )}
@@ -93,9 +118,11 @@ const rawName = ({ type, node, example }: Row): string =>
   type === 'drafts' ? t('Nháp') : (example?.name ?? node.name);
 
 function Icon({ row: { type, node, example, open } }: { row: Row }) {
-  if (type === 'drafts') return <FilePen size={14} aria-hidden />;
+  if (type === 'drafts') return <FilePen size={14} strokeWidth={1.2} absoluteStrokeWidth />;
   if (example) return <StatusBadge status={example.status} />;
-  return <ItemIcon node={node} open={open === true} column />;
+  // Collection đứng ngoài cùng nên tên nó đủ nói, biểu tượng chỉ làm rối.
+  if (node.kind === 'collection') return null;
+  return <ItemIcon node={node} open={open === true} />;
 }
 
 interface MarksProps {
@@ -121,12 +148,47 @@ function Marks({ node, unsaved, starred }: MarksProps) {
         ) : (
           <Link2 size={13} aria-label={t('Theo một request khác')} className={styles.mark} />
         ))}
-      {starred && <Star size={12} aria-label={t('Có sao')} className={styles.star} />}
+      {starred && node.kind !== 'collection' && (
+        <Star size={12} aria-label={t('Có sao')} className={styles.star} />
+      )}
       {unsaved && (
         <span role="img" aria-label={t('Chưa lưu')} title={t('Chưa lưu')} className={styles.dot} />
       )}
       {status && <span className={styles.status}>{status}</span>}
     </>
+  );
+}
+
+/** Ghim collection lên đầu bằng một cú bấm. Đã ghim thì sao hiện cả lúc nghỉ, đúng chỗ đó. */
+function Pin({
+  id,
+  name,
+  pinned,
+  isCursor,
+}: {
+  id: string;
+  name: string;
+  pinned: boolean;
+  isCursor: boolean;
+}) {
+  return (
+    <span className={styles.pin}>
+      <IconButton
+        // Tên nút đọc vào tên của dòng, nên đã có sao thì nói đúng điều đó.
+        label={pinned ? t('Có sao') : t('Đánh dấu sao cho {name}', { name })}
+        tooltip={pinned ? t('Bỏ sao') : undefined}
+        icon={Star}
+        size="sm"
+        tabIndex={isCursor ? 0 : -1}
+        className={clsx(pinned && styles.pinned)}
+        onKeyDown={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          setStarred([id], !pinned);
+        }}
+      />
+    </span>
   );
 }
 

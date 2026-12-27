@@ -39,6 +39,14 @@ export function useTestMark(id: string): string | boolean {
   });
 }
 
+/** Có phép kiểm tra hỏng, hay script gãy giữa chừng. */
+export const useTestFailing = (id: string): boolean =>
+  useSends((state) => {
+    const report = state.reports[id];
+    if (!report) return false;
+    return report.scriptErrors.length > 0 || report.tests.some((test) => test.state === 'failed');
+  });
+
 export function TestsSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const [wanted, setWanted] = useState<Filter>('all');
@@ -145,12 +153,12 @@ function Rows({ id, tests, names, scroll }: RowsProps) {
   );
 }
 
-function Retest({ id }: { id: string }) {
+function Retest({ id, size = 'sm' }: { id: string; size?: 'sm' | 'md' }) {
   const { can, busy, run } = useRetest(id);
   if (!can) return null;
   return (
     <Tooltip content={retestNote()}>
-      <Button size="sm" icon={RotateCcw} busy={busy} onClick={run}>
+      <Button size={size} icon={RotateCcw} busy={busy} onClick={run}>
         {t('Chạy lại test')}
       </Button>
     </Tooltip>
@@ -193,7 +201,7 @@ function Nothing({ id }: { id: string }) {
           <Button variant="ghost" onClick={insert}>
             {t('Viết bằng script')}
           </Button>
-          <Retest id={id} />
+          <Retest id={id} size="md" />
         </>
       }
     >

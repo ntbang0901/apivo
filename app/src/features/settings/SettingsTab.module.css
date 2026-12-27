@@ -28,7 +28,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--row);
+  height: var(--row-lg);
   padding: 0 8px;
   border: 0;
   border-radius: var(--radius);
@@ -42,11 +42,11 @@
 }
 
 .link:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .link[aria-current] {
-  background: var(--accent-soft);
+  background: var(--selected);
   font-weight: 600;
 }
 
@@ -62,7 +62,8 @@
   gap: 22px;
   min-width: 0;
   padding: 18px 24px 40px 36px;
-  overflow: auto;
+  /* Luôn chừa chỗ thanh cuộn: nội dung dài ra lúc đang xem thì các nút không bị đẩy sang trái. */
+  overflow: auto scroll;
   container-type: inline-size;
 }
 

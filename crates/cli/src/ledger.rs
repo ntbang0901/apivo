@@ -278,7 +278,7 @@ fn failures(report: &ItemReport) -> Vec<Failure> {
 pub fn phase_name(phase: Phase) -> &'static str {
     match phase {
         Phase::PreRequest => "trước khi gửi",
-        Phase::Test => "test",
+        Phase::Test | Phase::Mock => "test",
     }
 }
 

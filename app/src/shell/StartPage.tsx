@@ -1,4 +1,5 @@
 import { House } from 'lucide-react';
+import { Lockup } from '@/brand/Lockup';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
 import { useSession } from '@/state/session';
@@ -30,16 +31,40 @@ export function StartPage() {
       {isEmpty && !hasDrafts ? (
         <FirstSteps />
       ) : (
-        <div className={styles.columns}>
-          <Continue />
-          <div className={styles.side}>
-            <Creators />
-            <OtherWorkspaces />
-            <Shortcuts />
+        <div className={styles.inner}>
+          <Hero />
+          <div className={styles.columns}>
+            <Continue />
+            <div className={styles.side}>
+              <Creators />
+              <OtherWorkspaces />
+              <Shortcuts />
+            </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+/** Đang ở đâu: tên app, rồi workspace đang mở và trong đó có gì. */
+function Hero() {
+  const name = useSession((state) => state.workspace?.name);
+  const collections = useTree((state) => state.collections.length);
+  const environments = useTree((state) => state.environments.length);
+  return (
+    <header className={styles.hero}>
+      <Lockup size={52} />
+      <div className={styles.here}>
+        <h1 className={styles.workspace}>{name}</h1>
+        <p>
+          {t('{collections} collection, {environments} môi trường', {
+            collections,
+            environments,
+          })}
+        </p>
+      </div>
+    </header>
   );
 }
 

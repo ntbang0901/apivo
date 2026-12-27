@@ -62,3 +62,15 @@ test('tab không có gì cho khung phải thì khung coi như đóng, quay lại
   act(() => useTabs.setState({ active: request }));
   expect(shown()).toBe('info');
 });
+
+test('mở khung phải lần đầu thì thấy các biến, sau đó thì thấy khung xem gần nhất', () => {
+  const panel = { icon: Info, order: 2, accepts: () => true, component };
+  register({ id: 'biến', sidePanels: [{ ...panel, id: 'variables', title: () => 'Biến' }] });
+  toggleArea('sidePanel');
+  expect(shown()).toBe('variables');
+  act(() => showArea('sidePanel', 'info'));
+  toggleArea('sidePanel');
+  expect(shown()).toBeNull();
+  toggleArea('sidePanel');
+  expect(shown()).toBe('info');
+});

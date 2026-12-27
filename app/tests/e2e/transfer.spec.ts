@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { blankCollection } from '../../src/state/blank';
-import { expect, test } from './app';
+import { expect, openSection, test } from './app';
 import type { Bridge } from './bridge';
 import { fillSample } from './sample';
 
@@ -158,7 +158,7 @@ test('chuyển riêng một môi trường thì được hỏi mang theo môi tr
   const { local, production } = await fillSample(workspace, server.url);
   const other = await second(bridge);
   const page = await openApp();
-  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await openSection(page, 'Môi trường');
   const name = page.getByRole('button', { name: 'Production', exact: true }).first();
   await name.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Chuyển tới…' }).click();

@@ -303,6 +303,8 @@ pub struct PreviewView {
     pub method: String,
     pub url: String,
     pub headers: Vec<PreviewHeader>,
+    /// Header app đã tự thêm nếu không có dòng cùng tên mà người dùng gõ.
+    pub shadowed: Vec<PreviewHeader>,
     pub body: BodyPreview,
     pub warnings: Vec<String>,
     /// Vì sao request này chưa gửi được.
@@ -745,7 +747,7 @@ impl From<Phase> for ScriptPhase {
     fn from(phase: Phase) -> Self {
         match phase {
             Phase::PreRequest => Self::BeforeRequest,
-            Phase::Test => Self::AfterResponse,
+            Phase::Test | Phase::Mock => Self::AfterResponse,
         }
     }
 }

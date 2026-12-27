@@ -1,0 +1,6 @@
+.at {
+  padding: 0 4px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}

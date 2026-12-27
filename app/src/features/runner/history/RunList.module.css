@@ -32,9 +32,12 @@
   cursor: default;
 }
 
-.picked,
+.picked {
+  background: var(--selected);
+}
+
 .picked:hover {
-  background: var(--accent-soft);
+  background: var(--selected-hover);
 }
 
 .icon {

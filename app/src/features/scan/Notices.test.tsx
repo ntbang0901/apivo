@@ -223,3 +223,12 @@ test('dataset không mời cất vào két, vì câu SQL không đọc được 
   expect(await screen.findByRole('menuitem', { name: /Mở trang bí mật/ })).toBeInTheDocument();
   expect(screen.queryByRole('menuitem', { name: 'Cất vào két…' })).toBeNull();
 });
+
+test('khóa trong code của mock thì không mời cất, vì code không đọc được biến bí mật hay két', async () => {
+  open('auto', { now: [{ ...finding, pointer: '/scenarios/0/code', field: '' }] });
+  expect(await screen.findByText('Code đang chứa GitHub token')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Cất vào biến bí mật' })).toBeNull();
+  await userEvent.click(button('Cách xử lý khác'));
+  expect(await screen.findByRole('menuitem', { name: 'Mở trang bí mật bị lộ' })).toBeVisible();
+  expect(screen.queryByRole('menuitem', { name: 'Cất vào két…' })).toBeNull();
+});

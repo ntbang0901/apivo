@@ -9,7 +9,7 @@ use std::{
 };
 
 use s1post_local::MockCallRow;
-use s1post_mock::{CallKind, CallRecord, Mask, MockCounts, Watcher};
+use s1post_mock::{CallRecord, Mask, MockCounts, Watcher};
 use s1post_runner::Redactor;
 use tokio::{sync::mpsc, task::JoinHandle};
 
@@ -138,14 +138,10 @@ fn without_detail(call: CallRecord) -> CallRecord {
 }
 
 fn stored(call: &CallRecord) -> MockCallRow {
-    let kind = match call.kind {
-        CallKind::Call => "call",
-        CallKind::System => "system",
-    };
     MockCallRow {
         seq: call.seq,
         at: i64::try_from(call.at).unwrap_or(i64::MAX),
-        kind: kind.into(),
+        kind: call.kind.name().into(),
         method: call.method.clone(),
         path: call.path.clone(),
         status: call.status,

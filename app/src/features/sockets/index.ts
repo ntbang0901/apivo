@@ -141,6 +141,7 @@ export const sockets: Feature = {
       id: 'message',
       title: () => t('Tin'),
       order: 5,
+      first: true,
       component: MessageSection,
       holds: ['message', 'messages'],
       accepts: isSocketKind,

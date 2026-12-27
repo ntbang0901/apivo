@@ -9,7 +9,7 @@ use ts_rs::TS;
 use super::{
     round,
     session::Session,
-    state::{StopReason, SyncState, of, publish},
+    state::{StopReason, LinkState, of, publish},
 };
 use crate::{
     ApiError,
@@ -42,7 +42,7 @@ pub(super) fn linked(ctx: &Ctx) -> Result<(Arc<Space>, Arc<Session>), ApiError> 
     Ok((space, session))
 }
 
-pub(super) fn current(ctx: &Ctx) -> Result<SyncState, ApiError> {
+pub(super) fn current(ctx: &Ctx) -> Result<LinkState, ApiError> {
     let space = ctx.space()?.clone();
     let link = ctx.db().sync_link(&space.id)?;
     let status = match &link {
@@ -52,12 +52,12 @@ pub(super) fn current(ctx: &Ctx) -> Result<SyncState, ApiError> {
     of(&ctx.app, &space, link, status)
 }
 
-async fn state(ctx: Ctx, _: Nothing) -> Result<SyncState, ApiError> {
+async fn state(ctx: Ctx, _: Nothing) -> Result<LinkState, ApiError> {
     current(&ctx)
 }
 
 /// Chạy một lượt ngay, kể cả ở chế độ bấm tay, rồi trả trạng thái sau lượt đó.
-pub(super) async fn run_now(ctx: &Ctx) -> Result<SyncState, ApiError> {
+pub(super) async fn run_now(ctx: &Ctx) -> Result<LinkState, ApiError> {
     let (space, session) = linked(ctx)?;
     session.with_open(|engine| {
         if session.status().stopped != Some(StopReason::Removals) {
@@ -82,18 +82,18 @@ pub(super) async fn run_now(ctx: &Ctx) -> Result<SyncState, ApiError> {
     current(ctx)
 }
 
-async fn now(ctx: Ctx, _: Nothing) -> Result<SyncState, ApiError> {
+async fn now(ctx: Ctx, _: Nothing) -> Result<LinkState, ApiError> {
     run_now(&ctx).await
 }
 
-async fn pause(ctx: Ctx, _: Nothing) -> Result<SyncState, ApiError> {
+async fn pause(ctx: Ctx, _: Nothing) -> Result<LinkState, ApiError> {
     let (space, session) = linked(&ctx)?;
     ctx.db().pause_sync(&space.id, true)?;
     publish(&ctx.app, &session);
     current(&ctx)
 }
 
-async fn resume(ctx: Ctx, _: Nothing) -> Result<SyncState, ApiError> {
+async fn resume(ctx: Ctx, _: Nothing) -> Result<LinkState, ApiError> {
     let (space, session) = linked(&ctx)?;
     ctx.db().pause_sync(&space.id, false)?;
     session.wake.notify_one();
@@ -106,7 +106,7 @@ struct SetMode {
     mode: super::state::SyncMode,
 }
 
-async fn set_mode(ctx: Ctx, params: SetMode) -> Result<SyncState, ApiError> {
+async fn set_mode(ctx: Ctx, params: SetMode) -> Result<LinkState, ApiError> {
     let (space, session) = linked(&ctx)?;
     let mode = match params.mode {
         super::state::SyncMode::Auto => "auto",
@@ -220,7 +220,7 @@ struct AllowRemoval {
     allow: bool,
 }
 
-async fn allow_removal(ctx: Ctx, params: AllowRemoval) -> Result<SyncState, ApiError> {
+async fn allow_removal(ctx: Ctx, params: AllowRemoval) -> Result<LinkState, ApiError> {
     let (space, session) = linked(&ctx)?;
     let allow = params.allow;
     session

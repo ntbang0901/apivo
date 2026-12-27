@@ -134,7 +134,7 @@ async fn a_settings_file_from_elsewhere_gives_what_it_can() {
     assert_eq!(read["settings"]["zoom"], 90);
     assert_eq!(read["settings"]["theme"], "system");
     assert_eq!(read["settings"]["editor"]["fontSize"], 15);
-    assert_eq!(read["settings"]["editor"]["indent"], 2);
+    assert_eq!(read["settings"]["editor"]["indent"], 4);
     assert_eq!(read["skipped"], json!(["theme", "laLam"]));
 
     for text in ["", "không phải json", "[]", r#"{ "info": {} }"#] {

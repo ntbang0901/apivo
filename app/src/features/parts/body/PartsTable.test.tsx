@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
+import type { PartDoc } from '@/engine/api';
 import { platform } from '@/platform';
 import { blankPart } from '@/state/blank';
 import { TooltipProvider } from '@/ui/Tooltip';
@@ -43,4 +45,30 @@ it('file có sẵn nội dung trong collection thì lưu ra máy được', asyn
   pick.mockResolvedValue(null);
   await userEvent.click(screen.getByRole('button', { name: 'Lưu file anh/thẻ.png ra máy' }));
   expect(engine.paramsOf('request.saveFile')).toHaveLength(1);
+});
+
+it('dán nhiều cặp vào ô tên thành nhiều dòng, khối JSON thì giữ nguyên chỗ xuống dòng', async () => {
+  fakeEngine({ 'variables.dynamic': () => [] });
+  let parts: PartDoc[] = [];
+  function Form() {
+    const [now, setNow] = useState([blankPart()]);
+    parts = now;
+    return <PartsTable parts={now} onChange={setNow} variables={[]} />;
+  }
+  render(
+    <TooltipProvider>
+      <Form />
+    </TooltipProvider>,
+  );
+  const name = (row: number) => screen.getByRole('combobox', { name: `Tên, dòng ${row}` });
+  await userEvent.click(name(1));
+  await userEvent.paste('tên: Số đỏ\ngiá: 45000');
+  // Dòng trống đang đứng được thế chỗ, không nằm lại thành một dòng rỗng.
+  expect(parts).toEqual([
+    blankPart({ name: 'tên', value: 'Số đỏ' }),
+    blankPart({ name: 'giá', value: '45000' }),
+  ]);
+  await userEvent.click(name(3));
+  await userEvent.paste('{\n  "a": 1\n}');
+  expect(parts[2]?.name).toBe('{\n  "a": 1\n}');
 });

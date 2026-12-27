@@ -66,11 +66,11 @@
 }
 
 .row:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .row[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .row:is(:hover, [aria-selected='true']) :is(.time, .used),
@@ -80,6 +80,22 @@
 
 .system {
   color: var(--text-3);
+}
+
+.kind {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.said {
+  grid-column: 3 / -1;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+}
+
+.said.failed {
+  color: var(--error);
 }
 
 .path,
@@ -113,5 +129,9 @@
   .row .time,
   .used {
     display: none;
+  }
+
+  .said {
+    grid-column: 2 / -1;
   }
 }

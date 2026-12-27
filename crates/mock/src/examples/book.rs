@@ -176,7 +176,11 @@ fn endpoint(id: &str, request: &RequestDoc, variables: &Variables) -> Endpoint {
     }
 }
 
-fn example(saved: &ExampleDoc, request: &ExampleRequest, variables: &Variables) -> Example {
+pub(crate) fn example(
+    saved: &ExampleDoc,
+    request: &ExampleRequest,
+    variables: &Variables,
+) -> Example {
     let response = &saved.response;
     let response_body = if response.base64 {
         STANDARD.decode(response.body.trim()).unwrap_or_default()
@@ -235,7 +239,7 @@ fn method(text: &str) -> String {
     }
 }
 
-fn rows(rows: &[Field], variables: &Variables) -> Vec<(String, Option<String>)> {
+pub(crate) fn rows(rows: &[Field], variables: &Variables) -> Vec<(String, Option<String>)> {
     rows.iter()
         .filter(|row| row.enabled && !row.name.is_empty())
         .map(|row| {
@@ -247,7 +251,7 @@ fn rows(rows: &[Field], variables: &Variables) -> Vec<(String, Option<String>)> 
 
 /// Hai cách đọc đường dẫn: phần sau host đúng như đã viết, và đường dẫn sau khi thay biến. Cách sau
 /// thấy được tiền tố nằm trong biến địa chỉ gốc, ví dụ `/v2`.
-fn paths(request: &ExampleRequest, variables: &Variables) -> Vec<Path> {
+pub(crate) fn paths(request: &ExampleRequest, variables: &Variables) -> Vec<Path> {
     let values: HashMap<&str, String> = request
         .path_params
         .iter()

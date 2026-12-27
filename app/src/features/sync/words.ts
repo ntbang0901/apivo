@@ -8,7 +8,7 @@ import {
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
-import type { Kind, SyncState } from '@/engine/api';
+import type { Kind, LinkState } from '@/engine/api';
 import { kindName } from '@/features/parts/kindName';
 import { formatDate, t } from '@/i18n';
 import { partName } from '@/shell/partNames';
@@ -55,7 +55,7 @@ const time = (at: number) => {
 const unsent = (count: number) => t('còn {count} thay đổi chưa gửi', { count });
 
 /** Một dòng nói đang đồng bộ tới đâu, cho thanh dưới và đầu mục Đồng bộ. */
-export function statusOf(state: SyncState): StatusWords {
+export function statusOf(state: LinkState): StatusWords {
   const { phase, pending, questions, why, syncedAt } = state;
   if (phase === 'stopped' && why === 'removals') {
     const count = state.removals.length;

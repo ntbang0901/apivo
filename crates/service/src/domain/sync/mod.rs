@@ -19,7 +19,7 @@ use std::{
 
 use tokio::{runtime::Handle, sync::watch};
 
-pub(crate) use state::SyncState;
+pub(crate) use state::LinkState;
 
 use session::{Session, lock};
 
@@ -148,7 +148,7 @@ impl Hub {
         app.emit(
             Some(workspace.to_owned()),
             crate::AppEvent::SyncChanged {
-                state: SyncState::default(),
+                state: LinkState::default(),
             },
         );
         Ok(())

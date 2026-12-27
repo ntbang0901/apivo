@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import { recall, remember, useMemory } from '@/state/memory';
 import { type TabData, useTabs } from '@/state/tabs';
 import { isFocusing, leaveFocusMode } from './layout';
+import { isSection, openSection } from './openSections';
 import { contributions } from './registry';
+import { SIZES } from './sizes';
+import type { Fit } from './widths';
 
 export type Area = 'sidebar' | 'drawer' | 'sidePanel';
 export type Side = Exclude<Area, 'drawer'>;
@@ -13,15 +16,23 @@ const FIRST: Record<Area, string | null> = {
   sidePanel: null,
 };
 
+/** Bấm mở khung phải lần đầu thì thấy mục này, vì nó dùng được ngay khi request chưa có gì. */
+const USUAL_PANEL = 'variables';
+
 /**
  * Cửa sổ hẹp thì khung hai bên thu lại, lúc mở ra thì nằm đè lên phần soạn thảo. Chuyện đó chỉ của
  * lúc này, không ghi đè lên bố cục người dùng đã sắp.
  */
-export const useFolding = create<{
-  floating: Record<Side, boolean>;
-  /** Khung đang đè lên. */
-  peek: Side | null;
-}>(() => ({ floating: { sidebar: false, sidePanel: false }, peek: null }));
+export const useFolding = create<
+  Fit & {
+    /** Khung đang đè lên. */
+    peek: Side | null;
+  }
+>(() => ({
+  floating: { sidebar: false, sidePanel: false },
+  drawn: { sidebar: SIZES.sidebar, sidePanel: SIZES['side-panel'] },
+  peek: null,
+}));
 
 const isFloating = (area: Area) => area !== 'drawer' && useFolding.getState().floating[area];
 
@@ -62,6 +73,13 @@ export function useSidePanel(): ReturnType<typeof useArea> {
 }
 
 export function showArea(area: Area, id: string | null): void {
+  // Đi tới một mục gập là muốn thấy bên trong nó.
+  if (area === 'sidebar' && id !== null && isSection(id)) openSection(id);
+  setArea(area, id);
+}
+
+/** Như `showArea`, nhưng không đụng tới mục nào đang gập trong thanh bên. */
+export function setArea(area: Area, id: string | null): void {
   // Đang tập trung thì không khung nào hiện ra được.
   if (id !== null) leaveFocusMode();
   if (area !== 'drawer' && isFloating(area)) {
@@ -93,24 +111,13 @@ export function toggleArea(area: Area): void {
     sidePanel: () => panelsFor(useTabs.getState().active),
   }[area]();
   const last = wanted(area) ?? recall<string | null>(`last ${area}`, null);
-  const next = known.find(({ id }) => id === last) ?? known[0];
-  if (next) showArea(area, next.id);
+  const usual = area === 'sidePanel' ? USUAL_PANEL : undefined;
+  const next =
+    known.find(({ id }) => id === last) ?? known.find(({ id }) => id === usual) ?? known[0];
+  // Mở lại thanh bên thì mục nào đang gập vẫn gập.
+  if (next) setArea(area, next.id);
 }
 
-/** Bề ngang ít nhất của phần soạn thảo, hẹp hơn thì khung bên cạnh phải nhường chỗ. */
-export const ROOM = 440;
-
-/** Khung nào phải nằm đè lên khi vùng giữa hai thanh biểu tượng rộng `width` pixel. */
-export function chooseFloating(
-  width: number,
-  sizes: Record<Side, number>,
-  isSidebarOpen: boolean,
-): Record<Side, boolean> {
-  const sidebar = width - sizes.sidebar < ROOM;
-  const taken = isSidebarOpen && !sidebar ? sizes.sidebar : 0;
-  return { sidebar, sidePanel: width - taken - sizes.sidePanel < ROOM };
-}
-
-export function applyFloating(floating: Record<Side, boolean>): void {
-  useFolding.setState(({ peek }) => ({ floating, peek: peek && floating[peek] ? peek : null }));
+export function applyFit(fit: Fit): void {
+  useFolding.setState(({ peek }) => ({ ...fit, peek: peek && fit.floating[peek] ? peek : null }));
 }

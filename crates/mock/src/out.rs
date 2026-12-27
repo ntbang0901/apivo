@@ -7,18 +7,15 @@ use std::{
 
 use bytes::Bytes;
 use hyper::body::{Body, Frame, SizeHint};
-use tokio::sync::mpsc;
 
-use crate::answer::ReplyBody;
-
-/// Kết nối bị đóng mà không trả lời.
-#[derive(Debug, thiserror::Error)]
-#[error("đóng kết nối")]
-pub(crate) struct Closed;
+use crate::{
+    answer::ReplyBody,
+    stream::{Closed, Parts},
+};
 
 pub(crate) enum Out {
     Full(Option<Bytes>),
-    Stream(mpsc::Receiver<Bytes>),
+    Stream(Parts),
     Cut {
         sent: Option<Bytes>,
         total: u64,
@@ -40,11 +37,9 @@ impl Body for Out {
                 Some(bytes) => data(bytes),
                 None => Poll::Ready(None),
             },
-            Self::Stream(parts) => match parts.poll_recv(context) {
-                Poll::Ready(Some(bytes)) => data(bytes),
-                Poll::Ready(None) => Poll::Ready(None),
-                Poll::Pending => Poll::Pending,
-            },
+            Self::Stream(parts) => parts
+                .poll(context)
+                .map(|part| part.map(|part| part.map(Frame::data))),
             Self::Cut { sent, waited, .. } => {
                 if let Some(bytes) = sent.take().filter(|bytes| !bytes.is_empty()) {
                     return data(bytes);

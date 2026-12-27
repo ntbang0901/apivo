@@ -38,7 +38,7 @@ test('từ lúc mở app tới lúc gửi xong chỉ dùng bàn phím và nhãn'
   await jumpTo(page, 'combobox', 'Địa chỉ');
   await expect(address).toBeFocused();
   await page.keyboard.type(`${server.url}/books`);
-  await jumpTo(page, 'button', 'Gửi');
+  await jumpTo(page, 'button', /^Gửi$/);
   await expect(page.getByText('200 OK')).toBeVisible();
 });
 

@@ -255,3 +255,22 @@ fn a_specification_that_cannot_be_read_is_an_error_of_the_workspace() {
     assert!(!ran.out.contains("kho.yaml"), "{}", ran.out);
     run(&place, &["lint", "kho.yaml"]).exits(0);
 }
+
+#[test]
+fn the_code_of_a_mock_is_checked_with_the_other_scripts() {
+    let place = Place::new();
+    space::workspace(&place);
+    let home = place.path("w/mocks/gia");
+    std::fs::create_dir_all(home.join("lib")).unwrap();
+    let doc = "id: m1\nname: Giả\nport: 4501\nanswers: code\nscenarios:\n  - name: default\n    default: true\n";
+    std::fs::write(home.join("mock.yaml"), doc).unwrap();
+    std::fs::write(home.join("default.js"), "await pm.state.get('a');\n").unwrap();
+    std::fs::write(home.join("lib/chung.js"), "module.exports = 1;\n").unwrap();
+    run(&place, &["lint"]).exits(0);
+    run(&place, &["lint", "--scripts"]).exits(0);
+
+    std::fs::write(home.join("lib/chung.js"), "module.exports = (;\n").unwrap();
+    let ran = run(&place, &["lint", "--scripts"]).exits(1);
+    assert!(ran.out.contains("mocks/gia/lib/chung.js"), "{}", ran.out);
+    assert!(!ran.out.contains("default.js"), "{}", ran.out);
+}

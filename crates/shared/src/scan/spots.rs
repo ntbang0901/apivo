@@ -66,7 +66,13 @@ pub fn spots(scanner: &Scanner, doc: &Doc) -> Result<Vec<Spot>, Error> {
 pub fn spots_in_text(scanner: &Scanner, path: &str, text: &str) -> Vec<Spot> {
     let manifest = (path == MANIFEST).then(|| Manifest::parse(text)).flatten();
     let Some(manifest) = manifest else {
-        return read(scanner, text, Context::Text, "");
+        let is_code = path.ends_with(".js");
+        let context = if is_code {
+            Context::Code
+        } else {
+            Context::Text
+        };
+        return read(scanner, text, context, "");
     };
     let presets = manifest.header_presets.iter();
     let fields = presets.flat_map(|preset| {

@@ -8,7 +8,6 @@ import {
   Plus,
   TriangleAlert,
 } from 'lucide-react';
-import { useState } from 'react';
 import type { TreeNode } from '@/engine/api';
 import { rename } from '@/features/parts/items';
 import { t } from '@/i18n';
@@ -16,6 +15,7 @@ import { score } from '@/search/match';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { useSettings } from '@/state/settings';
+import { useSidebarQuery } from '@/state/sidebarQuery';
 import { openItem, useTabs } from '@/state/tabs';
 import { GLOBALS, useTree } from '@/state/tree';
 import { chooseEnvironment, useActiveEnvironment } from '@/state/variables';
@@ -24,21 +24,23 @@ import { ItemName, namedOr } from '@/ui/ItemName';
 import { ContextMenu, Menu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { RenameInput } from '@/ui/RenameInput';
-import { SearchField } from '@/ui/TextField';
 import { Tooltip } from '@/ui/Tooltip';
 import { addEnvironment, useEnvironmentsView } from './actions';
 import styles from './EnvironmentsView.module.css';
 import { menuFor } from './menu';
 
-/** Quá chừng này mới cần ô lọc. */
-const MANY = 8;
-
 const open = (id: string, preview = false) =>
   openItem(id, { preview: preview && useSettings.getState().previewTabs });
 
+export const useEnvironmentMatches = (query: string): number =>
+  useTree(
+    ({ environments, nodes }) =>
+      environments.filter((id) => score(query, nodes[id]?.name ?? '') > 0).length,
+  );
+
 export function EnvironmentsView() {
   const { environments, nodes } = useTree();
-  const [query, setQuery] = useState('');
+  const query = useSidebarQuery((state) => state.query);
   const active = useActiveEnvironment();
   const shown = environments
     .map((id) => nodes[id])
@@ -55,11 +57,6 @@ export function EnvironmentsView() {
           size="sm"
           onClick={() => void addEnvironment()}
         />
-      }
-      filter={
-        environments.length > MANY && (
-          <SearchField label={t('Lọc theo tên')} value={query} onChange={setQuery} />
-        )
       }
     >
       <ContextMenu

@@ -1,22 +1,26 @@
 name: Launch
 
-# Installs a published release on clean machines and checks that the app stays open.
+# Installs the app on clean machines and checks that it stays open: a published release, or the Linux packages of a Package run.
 on:
   workflow_dispatch:
     inputs:
       tag:
         description: Tag of the release
-        required: true
+      run:
+        description: ID of a Package run, to try its Linux packages before a release
 
 permissions:
+  actions: read
   contents: read
 
 env:
   GH_TOKEN: ${{ github.token }}
   TAG: ${{ inputs.tag }}
+  RUN: ${{ inputs.run }}
 
 jobs:
   macos:
+    if: inputs.tag
     strategy:
       fail-fast: false
       matrix:
@@ -45,6 +49,7 @@ jobs:
           path: screen.png
 
   windows:
+    if: inputs.tag
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
@@ -71,37 +76,55 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [deb, AppImage]
-    name: linux-${{ matrix.package }}
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
+        include:
+          - { name: deb, file: "*.deb", image: "ubuntu:22.04" }
+          - { name: AppImage, file: "*.AppImage", image: "ubuntu:22.04" }
+          # Its system libraries are much newer than the ones inside the AppImage.
+          - { name: AppImage-arch, file: "*.AppImage", image: "archlinux:latest" }
+    name: linux-${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - run: gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "*.$PACKAGE" -D package
-        env:
-          PACKAGE: ${{ matrix.package }}
+      - uses: actions/checkout@v7
       - run: |
-          # An AppImage uses the graphics driver of the machine, which these servers do not have.
-          sudo apt-get update
-          sudo apt-get install -y xvfb imagemagick libfuse2 libegl1 libgl1 libgles2
-          if [ "$PACKAGE" = deb ]; then
-            sudo apt-get install -y "./$(find package -name '*.deb')"
-            app="$(dpkg -L "$(dpkg-deb -f "$(find package -name '*.deb')" Package)" | grep '^/usr/bin/.' | head -1)"
+          if [ -n "$RUN" ]; then
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n apivo-linux -D downloaded
           else
-            app="$(find "$PWD/package" -name '*.AppImage')"
-            chmod +x "$app"
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$FILE" -D downloaded
+          fi
+          mkdir package screens
+          find downloaded -name "$FILE" -exec cp {} package/ \;
+          chmod +x package/*
+        env:
+          FILE: ${{ matrix.file }}
+      # An AppImage uses the graphics driver of the machine, which a container does not have.
+      - run: |
+          cat > try <<'EOF'
+          set -e
+          if command -v pacman; then
+            pacman -Syu --noconfirm --needed xorg-server-xvfb openbox xdotool wmctrl imagemagick python dbus mesa libglvnd ttf-dejavu procps-ng
+          else
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y xvfb openbox xdotool wmctrl imagemagick python3 dbus libegl1 libgl1 libgles2 fonts-dejavu procps
+          fi
+          app="$(find /work/package -name '*.AppImage')"
+          if [ -z "$app" ]; then
+            apt-get install -y /work/package/*.deb
+            app="$(dpkg -L "$(dpkg-deb -f /work/package/*.deb Package)" | grep '^/usr/bin/.' | head -1)"
           fi
           Xvfb :9 -screen 0 1440x900x24 &
-          export DISPLAY=:9
+          export DISPLAY=:9 APPIMAGE_EXTRACT_AND_RUN=1
           sleep 2
-          dbus-run-session "$app" &
-          pid=$!
-          sleep 25
-          import -window root screen.png
-          kill -0 "$pid"
+          openbox &
+          sleep 1
+          python3 /work/app/tests/launch/linux.py "$app" /work/screens
+          EOF
+          docker run --rm --shm-size=1g -v "$PWD:/work" "$IMAGE" bash /work/try
         env:
-          PACKAGE: ${{ matrix.package }}
+          IMAGE: ${{ matrix.image }}
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: screen-linux-${{ matrix.package }}
-          path: screen.png
+          name: screen-linux-${{ matrix.name }}
+          path: screens

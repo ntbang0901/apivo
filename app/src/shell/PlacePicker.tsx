@@ -1,16 +1,14 @@
 import { Folder, FolderPlus, Library, type LucideIcon, Plus } from 'lucide-react';
-import { type ReactNode, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Places, TreeNode } from '@/engine/api';
-import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
-import { blankCollection, blankFolder } from '@/state/blank';
 import { isGroup, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { ItemName } from '@/ui/ItemName';
 import { SearchField } from '@/ui/TextField';
-import { toastError } from '@/ui/toast';
 import styles from './PlacePicker.module.css';
+import { createPlace } from './place/create';
 
 interface Props {
   value: string | null;
@@ -48,21 +46,11 @@ export function PlacePicker({ value, onChange, label, without = [], elsewhere }:
     setCreating(null);
     if (!name) return;
     if (elsewhere) return elsewhere.onMake(name);
-    try {
-      const { id } =
-        creating === 'folder' && value
-          ? await call('item.create', {
-              doc: { kind: 'folder', ...blankFolder(name) },
-              place: { parent: value },
-            })
-          : await call('item.create', {
-              doc: { kind: 'collection', ...blankCollection(name) },
-              place: {},
-            });
-      onChange(id);
-    } catch (error) {
-      toastError(t('Chưa tạo được'), error);
-    }
+    const id = await createPlace(name, creating === 'folder' ? value : null);
+    if (!id) return;
+    // Đang tìm chữ khác thì cái vừa tạo bị lọc mất.
+    setQuery('');
+    onChange(id);
   };
 
   return (
@@ -140,13 +128,19 @@ const PlaceRow = ({
   isChosen,
   onChoose,
   children,
-}: PlaceRowProps) => (
-  <label className={styles.row} style={{ paddingLeft: 10 + depth * 16 }}>
-    <input type="radio" className="sr-only" name={group} checked={isChosen} onChange={onChoose} />
-    <Icon size={14} aria-hidden />
-    <span className={styles.place}>{children}</span>
-  </label>
-);
+}: PlaceRowProps) => {
+  const row = useRef<HTMLLabelElement>(null);
+  useEffect(() => {
+    if (isChosen) row.current?.scrollIntoView({ block: 'nearest' });
+  }, [isChosen]);
+  return (
+    <label ref={row} className={styles.row} style={{ paddingLeft: 10 + depth * 16 }}>
+      <input type="radio" className="sr-only" name={group} checked={isChosen} onChange={onChoose} />
+      <Icon size={14} aria-hidden />
+      <span className={styles.place}>{children}</span>
+    </label>
+  );
+};
 
 function containersIn(
   id: string,

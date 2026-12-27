@@ -24,6 +24,8 @@ interface Props {
   /** Nút phụ nằm bên trái hàng nút. */
   extra?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'full';
+  /** Cao cố định, để danh sách bên trong dài ngắn thế nào thì hộp cũng đứng yên. */
+  tall?: boolean;
   /** Bấm ra ngoài không đóng hộp, cho việc đang chờ mà đóng nhầm là phải làm lại từ đầu. */
   steady?: boolean;
   /** Nội dung tự lo lề, ví dụ một bảng tràn hết chiều ngang. */
@@ -61,6 +63,7 @@ export function Dialog({
   busy,
   extra,
   size = 'sm',
+  tall = false,
   steady = false,
   flush,
   children,
@@ -131,7 +134,7 @@ export function Dialog({
           ref={popup}
           initialFocus={() => firstFocus(popup.current, danger)}
           onFocus={settle}
-          className={clsx(styles.popup, styles[size])}
+          className={clsx(styles.popup, styles[size], tall && styles.tall)}
         >
           {onSubmit ? (
             <form className={styles.frame} onSubmit={submit}>

@@ -5,6 +5,7 @@ import { joinPanes, restoreModel } from '@/state/panes';
 import { changeSettings, useSettings } from '@/state/settings';
 import { useTabs } from '@/state/tabs';
 import { toast } from '@/ui/toast';
+import { OPEN_SECTIONS } from './openSections';
 
 const SWAPPED = 'sides swapped';
 const FOCUS = 'focus mode';
@@ -36,7 +37,8 @@ const redraw = () => useLayoutVersion.setState(({ version }) => ({ version: vers
 const isLayout = {
   app: (key: string) => key.startsWith('size ') || key.startsWith('bar ') || key === SWAPPED,
   workspace: (key: string) =>
-    [FOCUS, PANE, 'sidebar', 'drawer', 'sidePanel'].includes(key) || key.startsWith('last '),
+    [FOCUS, PANE, OPEN_SECTIONS, 'sidebar', 'drawer', 'sidePanel'].includes(key) ||
+    key.startsWith('last '),
 };
 
 /** Mọi khung về như lúc mới cài. Không đóng tab nào, chỉ dồn chúng về một khung. */

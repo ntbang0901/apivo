@@ -17,14 +17,26 @@ use crate::{DEEPEST_INDENT, Problem, position};
 
 pub fn pretty(text: &str, indent: &str) -> Result<String, Problem> {
     let mut writer = Writer::new(text.len(), indent);
+    lay_out(text, &mut writer)?.finish()?;
+    Ok(writer.out)
+}
+
+/// Như [`pretty`] nhưng cho phần đầu của một văn bản bị cắt: tới chỗ dở thì dừng và trả phần đã viết.
+pub fn pretty_head(text: &str, indent: &str) -> String {
+    let mut writer = Writer::new(text.len(), indent);
+    // Chỗ dở ở cuối là chuyện đương nhiên của một phần đầu.
+    let _ = lay_out(text, &mut writer);
+    writer.out
+}
+
+fn lay_out<'a>(text: &'a str, writer: &mut Writer<'_>) -> Result<Grammar<'a>, Problem> {
     let mut grammar = Grammar::new(text);
     let mut lexer = Lexer::new(text);
     while let Some(token) = lexer.next()? {
         grammar.accept(&token)?;
         writer.write(&token, grammar.is_root());
     }
-    grammar.finish()?;
-    Ok(writer.out)
+    Ok(grammar)
 }
 
 /// Thứ được chờ tiếp theo trong một cặp ngoặc.

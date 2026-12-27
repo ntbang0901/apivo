@@ -8,7 +8,7 @@ const box = async (page: Page, selector: string) => {
   if (!found) throw new Error(`không thấy ${selector}`);
   return found;
 };
-const response = (page: Page) => page.getByText('Response sẽ hiện ở đây');
+const response = (page: Page) => page.getByRole('button', { name: 'Gửi + Lưu làm ví dụ' });
 const layoutMenu = async (page: Page, item: string) => {
   await page.getByRole('button', { name: 'Bố cục', exact: true }).click();
   await page.getByRole('menuitem', { name: item }).click();
@@ -116,7 +116,7 @@ test('đổi cỡ khung bằng Alt và bánh xe, bấm đúp thì về cỡ đ�
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await box(page, '#sidebar')).width).toBeGreaterThan(width);
   await edge.dblclick();
-  await expect.poll(async () => Math.round((await box(page, '#sidebar')).width)).toBe(270);
+  await expect.poll(async () => Math.round((await box(page, '#sidebar')).width)).toBe(279);
 });
 
 test('đang gửi mà phóng to phần soạn thì nó vẫn phóng to, không bị trả lại', async ({
@@ -188,15 +188,19 @@ test('xếp các mục trên thanh mà không cần chuột', async ({ openApp }
   const names = () =>
     rail.getByRole('button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
   const before = await names();
-  await rail.getByRole('button').first().focus();
+  // Tab Mục đứng đầu và không xếp lại được.
+  await rail.getByRole('button').nth(1).focus();
   await page.keyboard.press('Shift+F10');
   await page.getByRole('menuitem', { name: 'Đưa ra sau' }).press('Enter');
-  await expect.poll(names).toEqual([before[1], before[0], ...before.slice(2)]);
+  await expect.poll(names).toEqual([before[0], before[2], before[1], ...before.slice(3)]);
 
   await page.getByRole('button', { name: 'Bố cục', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Các mục chính' }).click();
-  await page.getByRole('menuitem', { name: before[0] ?? '' }).click();
-  await expect.poll(names).toEqual(before.slice(1));
+  await page
+    .getByRole('menuitemcheckbox', { name: before[1] ?? '' })
+    .or(page.getByRole('menuitem', { name: before[1] ?? '' }))
+    .click();
+  await expect.poll(names).toEqual([before[0], before[2], ...before.slice(3)]);
 });
 
 test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lên, chọn xong thì cất', async ({
@@ -211,7 +215,7 @@ test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lê
   await page.setViewportSize({ width: 880, height: 640 });
   await expect(page.getByRole('tree')).toHaveCount(0);
   const center = await box(page, '#center');
-  await page.getByRole('button', { name: 'Collections' }).click();
+  await page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   expect((await box(page, '#center')).width).toBeCloseTo(center.width, 0);
   await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
@@ -223,7 +227,7 @@ test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lê
     ratio: 1,
   });
 
-  await page.getByRole('button', { name: 'Collections' }).click();
+  await page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
   await page.getByRole('tree').focus();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tree')).toHaveCount(0);

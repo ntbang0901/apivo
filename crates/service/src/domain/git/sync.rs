@@ -6,7 +6,7 @@ use s1post_git::{Limit, Trouble, Unfinished};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{Repo, conflict, with_repo};
+use super::{Repo, conflict, setup, with_repo};
 use crate::{ApiError, route::Route};
 
 const NETWORK: Duration = Duration::from_secs(120);
@@ -26,12 +26,13 @@ struct GitJob {
     job: String,
 }
 
-fn online(repo: &Repo, args: &[&str], stop: &AtomicBool) -> Result<(), s1post_git::Error> {
+/// Trả về những gì máy chủ nói kèm theo.
+fn online(repo: &Repo, args: &[&str], stop: &AtomicBool) -> Result<String, s1post_git::Error> {
     let limit = Limit {
         timeout: NETWORK,
         stop: Some(stop),
     };
-    repo.git.run(args, limit).map(drop)
+    repo.git.run_heard(args, limit)
 }
 
 #[derive(Serialize, TS)]
@@ -142,7 +143,7 @@ async fn push(ctx: crate::ctx::Ctx, params: GitJob) -> Result<Pushed, ApiError> 
         let stop = ctx.app.clones().begin(&params.job);
         let pushed = online(&repo, args, &stop);
         ctx.app.clones().finish(&params.job);
-        pushed?;
+        setup::remember_page(ctx, &remote.url, &branch, &pushed?)?;
         Ok(Pushed {
             remote: status
                 .upstream
@@ -166,7 +167,8 @@ async fn fetch(ctx: crate::ctx::Ctx, params: GitJob) -> Result<(), ApiError> {
         let stop = ctx.app.clones().begin(&params.job);
         let fetched = online(&repo, &["fetch", "--quiet"], &stop);
         ctx.app.clones().finish(&params.job);
-        Ok(fetched?)
+        fetched?;
+        Ok(())
     })
     .await
 }

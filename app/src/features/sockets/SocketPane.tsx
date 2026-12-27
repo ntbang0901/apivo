@@ -1,16 +1,32 @@
 import { MessagesSquare } from 'lucide-react';
 import { MessageList } from '@/features/parts/messages/MessageList';
+import { ResponseHeader } from '@/features/parts/responseHeader/ResponseHeader';
 import { t } from '@/i18n';
+import type { EditorSection } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSection } from '@/state/sections';
 import { Kbd } from '@/ui/Kbd';
 import { EmptyState } from '@/ui/Notice';
-import { SectionTabs } from '@/ui/SectionTabs';
 import { Handshake } from './Handshake';
 import styles from './SocketPane.module.css';
 import { Status } from './Status';
 import { useSockets } from './store';
+
+const sectionsOf = (failed: boolean): EditorSection[] => [
+  { id: 'messages', order: 10, title: () => t('Tin nhắn'), component: Nothing },
+  {
+    id: 'handshake',
+    order: 20,
+    title: () => t('Bắt tay'),
+    component: Nothing,
+    useMark: () => failed,
+    useFailing: () => failed,
+  },
+];
+
+/** Nội dung từng mục do chính khung này vẽ. */
+const Nothing = () => null;
 
 /** Nửa dưới của khung WebSocket: trạng thái, tin đi và đến, và lời bắt tay. */
 export function SocketPane({ id }: { id: string }) {
@@ -31,16 +47,16 @@ export function SocketPane({ id }: { id: string }) {
   const current = section === 'handshake' ? 'handshake' : 'messages';
   return (
     <div className={styles.pane}>
-      <Status id={id} live={live} />
-      <SectionTabs
+      <ResponseHeader
+        id={id}
         label={t('Các mục của kết nối')}
-        value={current}
-        sections={[
-          { id: 'messages', label: t('Tin nhắn') },
-          { id: 'handshake', label: t('Bắt tay'), marked: Boolean(live.view.report?.error) },
-        ]}
+        sections={sectionsOf(Boolean(live.view.report?.error))}
+        current={current}
         onChange={choose}
-      />
+        wraps
+      >
+        <Status id={id} live={live} />
+      </ResponseHeader>
       <div className={styles.content}>
         <Safe place={`socket:${current}`} of={live.session}>
           {current === 'messages' ? (

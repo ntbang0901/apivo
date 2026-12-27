@@ -108,6 +108,31 @@ export function tabsets(node: WorkspaceNode<TabData>): Tabset[] {
   return node.type === 'tabset' ? [node] : node.children.flatMap(tabsets);
 }
 
+/** Khung tab nằm ở góc trên bên `side`, nơi đặt những nút của cả cửa sổ. */
+export function cornerSet(model: TabsModel, side: 'left' | 'right'): string {
+  if (model.maximizedTabsetId) return model.maximizedTabsetId;
+  let node: WorkspaceNode<TabData> | undefined = model.root;
+  while (node.type === 'split') {
+    const first: boolean = node.orientation === 'vertical' || side === 'left';
+    node = first ? node.children[0] : node.children.at(-1);
+    if (!node) return '';
+  }
+  return node.id;
+}
+
+/** Số khung tab đứng cạnh nhau theo chiều ngang, để biết phần soạn cần rộng chừng nào. */
+export function columnsOf(model: TabsModel): number {
+  if (model.maximizedTabsetId) return 1;
+  const across = (node: WorkspaceNode<TabData>): number => {
+    if (node.type === 'tabset') return 1;
+    const widths = node.children.map(across);
+    return node.orientation === 'horizontal'
+      ? widths.reduce((sum, width) => sum + width, 0)
+      : Math.max(1, ...widths);
+  };
+  return across(model.root);
+}
+
 export function allTabs(model = useTabs.getState().model): TabData[] {
   return tabsets(model.root).flatMap((set) => set.tabs.map((tab) => tab.data));
 }

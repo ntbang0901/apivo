@@ -219,3 +219,38 @@ fn a_header_preset_is_read_by_the_names_of_its_headers() {
         (&json!("s1post.yaml"), &json!(9), &json!("X-Api-Key"))
     );
 }
+
+/// Mock trả lời bằng file `default.js` này.
+fn code_mock(place: &Place, code: &str) {
+    put(
+        place,
+        "kho/mocks/gia/mock.yaml",
+        "id: m1\nname: Giả\nport: 4501\nanswers: code\nscenarios:\n  - name: default\n    default: true\n",
+    );
+    put(place, "kho/mocks/gia/default.js", code);
+}
+
+#[test]
+fn a_key_in_the_code_of_a_mock_is_named_like_in_the_app() {
+    let place = workspace("'{{token}}'");
+    code_mock(&place, &format!("// một\nconst khoa = '{}';\n", key()));
+    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+    assert_hidden(&ran, &key());
+    let found = &ran.json()["findings"][0];
+    assert_eq!(found["file"], "mocks/gia/default.js");
+    assert_eq!(found["line"], 2);
+    assert_eq!(found["item"], "m1");
+    assert_eq!(found["pointer"], "/scenarios/0/code");
+}
+
+#[test]
+fn a_short_value_ignored_in_the_code_of_a_mock_is_not_reported_again() {
+    let place = workspace("'{{token}}'");
+    let short = "Xk9mQ2v";
+    code_mock(&place, &format!("const password = '{short}';\n"));
+    place.s1post(&["scan", "kho"]).exits(1);
+    let mut ignores = Ignores::new();
+    ignores.add(short, "m1/scenarios/0/code", "mẫu");
+    put(&place, "kho/.s1post-scan", &ignores.to_text());
+    place.s1post(&["scan", "kho"]).exits(0);
+}

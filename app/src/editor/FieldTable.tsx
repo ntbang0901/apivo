@@ -1,8 +1,10 @@
+import { CircleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Field, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { blankField } from '@/state/blank';
-import { fieldsAsText, rowsFromPaste } from './bulk';
+import { Tooltip } from '@/ui/Tooltip';
+import { fieldsAsText, pasteIntoName } from './bulk';
 import styles from './FieldTable.module.css';
 import type { Flaw } from './flaws';
 import { PlacedInput } from './place';
@@ -31,6 +33,9 @@ interface Props {
   tools?: ReactNode;
   /** Dòng đang bật mà vẫn không được gửi, nên hiện mờ. */
   isUnsent?: (row: Field) => boolean;
+  /** Tiêu đề khác với `label`, vì `label` còn là khóa nhớ. */
+  title?: string;
+  untitled?: boolean;
 }
 
 export interface RowFlaws {
@@ -38,9 +43,11 @@ export interface RowFlaws {
   value: Flaw | null;
   /** Cả dòng không được gửi đi, dù đang bật. */
   unsent?: boolean;
+  /** Lời nhắc cạnh ô giá trị, khi ô không có chữ nào để khoanh. */
+  missing?: string | undefined;
 }
 
-const COLUMNS = () => [t('Tên'), t('Giá trị'), t('Mô tả')];
+const COLUMNS = () => [t('Tên§cột'), t('Giá trị'), t('Mô tả')];
 
 /** Bảng tên và giá trị, dùng cho param, header và form. */
 export function FieldTable(props: Props) {
@@ -71,8 +78,20 @@ function Rows({
     blank: blankField,
     fixed,
   });
+  const on = rows.filter((row) => row.enabled).length;
+  const all = !fixed &&
+    rows.length > 0 && {
+      checked: on === rows.length,
+      mixed: on > 0 && on < rows.length,
+      onToggle: (enabled: boolean) => onChange(rows.map((row) => ({ ...row, enabled }))),
+    };
   return (
-    <Table label={label} columns={COLUMNS()} onMove={fixed ? undefined : move}>
+    <Table
+      label={label}
+      columns={COLUMNS()}
+      onMove={fixed ? undefined : move}
+      all={all || undefined}
+    >
       {list.map(({ key, row, extra }, index) => {
         const flaws = row.enabled ? flawsOf?.(row) : undefined;
         const dim = !row.enabled || isUnsent?.(row);
@@ -97,14 +116,16 @@ function Rows({
                 suggestions={names}
                 flaw={flaws?.name}
                 struck={flaws?.unsent}
-                placeholder={extra ? t('Tên') : undefined}
+                placeholder={extra ? t('Tên§cột') : undefined}
                 readOnly={fixed}
                 dim={dim}
-                onPasteText={(text) => {
-                  const pasted = row.name ? null : rowsFromPaste(text);
-                  if (pasted) insert(index, pasted);
-                  return pasted !== null;
-                }}
+                onPasteText={(text) =>
+                  !row.name &&
+                  pasteIntoName(text, {
+                    insert: (added) => insert(index, added, !row.value && !row.description),
+                    keep: (name) => update(index, { name }),
+                  })
+                }
               />
             </Cell>
             <Cell>
@@ -122,6 +143,15 @@ function Rows({
                 multiline={multiline}
                 dim={dim}
               />
+              {flaws?.missing && (
+                <Tooltip content={flaws.missing}>
+                  {/* biome-ignore lint/a11y/noNoninteractiveTabindex: để lời nhắc đọc được bằng bàn phím */}
+                  <span tabIndex={0} className={styles.missing}>
+                    <CircleAlert size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
+                    <span className="sr-only">{flaws.missing}</span>
+                  </span>
+                </Tooltip>
+              )}
             </Cell>
             <Cell>
               <PlacedInput

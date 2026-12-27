@@ -1,4 +1,5 @@
-//! File định nghĩa đi theo request, folder, collection sang workspace khác, kể cả qua một mẫu.
+//! File định nghĩa đi theo request, folder, collection sang workspace khác, kể cả qua một mẫu. Code mà
+//! các mock dùng chung cũng đi đường này.
 //!
 //! Đường dẫn trong định nghĩa tính từ gốc workspace, nên không chép theo thì ở nơi nhận nó trỏ vào
 //! chỗ không có gì.
@@ -48,12 +49,22 @@ pub(crate) fn definition_of(doc: &Doc) -> Option<&GrpcDefinition> {
     }
 }
 
-/// Chỉ file định nghĩa nằm trong workspace: collection của người khác không được kéo file nào khác.
-fn is_own(path: &str) -> bool {
-    let inside = Path::new(path)
+/// Code mà các mock dùng chung.
+const SHARED_CODE: &str = "mocks/_lib/";
+
+fn is_inside(path: &str) -> bool {
+    Path::new(path)
         .components()
-        .all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
-    inside && (path.ends_with(".proto") || is_set(path))
+        .all(|part| matches!(part, Component::Normal(_) | Component::CurDir))
+}
+
+/// Chỉ file định nghĩa nằm trong workspace: collection của người khác không được kéo file nào khác.
+fn is_definition(path: &str) -> bool {
+    is_inside(path) && (path.ends_with(".proto") || is_set(path))
+}
+
+fn is_carried(path: &str) -> bool {
+    is_definition(path) || (is_inside(path) && path.starts_with(SHARED_CODE))
 }
 
 /// Những file các định nghĩa này cần, kể cả file được import.
@@ -79,7 +90,7 @@ fn needed(root: &Path, definitions: &[GrpcDefinition]) -> BTreeSet<String> {
         found.extend(protos);
         found.extend(sets);
     }
-    found.retain(|path| is_own(path));
+    found.retain(|path| is_definition(path));
     found
 }
 
@@ -93,12 +104,25 @@ pub(crate) fn pack(root: &Path, definitions: &[GrpcDefinition]) -> Vec<(String, 
         .collect()
 }
 
-/// Ghi vào workspace `to` những file còn thiếu ở đó. Hỏng giữa chừng thì không để lại file nào.
-pub(crate) fn unpack(to: &Path, files: Vec<(String, Vec<u8>)>) -> Result<Carried, ApiError> {
+/// Ghi vào workspace `to` những file định nghĩa còn thiếu ở đó. Danh sách có thể đến từ một file mẫu bị
+/// sửa tay, nên đường dẫn được xét lại ở đây.
+pub(crate) fn unpack(to: &Path, mut files: Vec<(String, Vec<u8>)>) -> Result<Carried, ApiError> {
+    files.retain(|(path, _)| is_definition(path));
+    write_missing(to, files)
+}
+
+/// Hỏng giữa chừng thì không để lại file nào.
+fn write_missing(to: &Path, files: Vec<(String, Vec<u8>)>) -> Result<Carried, ApiError> {
     let mut carried = Carried::default();
-    // Danh sách có thể đến từ một file mẫu bị sửa tay, nên đường dẫn phải được xét lại ở đây.
-    for (path, content) in files.into_iter().filter(|(path, _)| is_own(path)) {
+    // Repo của người khác có thể đặt `_lib` thành symlink trỏ ra ngoài workspace.
+    let is_led_away = fs::symlink_metadata(to.join(SHARED_CODE.trim_end_matches('/')))
+        .is_ok_and(|meta| meta.is_symlink());
+    for (path, content) in files.into_iter().filter(|(path, _)| is_carried(path)) {
         let target = to.join(&path);
+        if is_led_away && path.starts_with(SHARED_CODE) {
+            carried.kept.push(path);
+            continue;
+        }
         let failed = match fs::read(&target) {
             Ok(old) if old == content => continue,
             Ok(_) => {
@@ -128,7 +152,7 @@ pub(crate) fn unpack(to: &Path, files: Vec<(String, Vec<u8>)>) -> Result<Carried
 
 /// Xóa những file vừa ghi. Thư mục trống thì bỏ theo.
 pub(crate) fn discard(to: &Path, files: &[String]) {
-    for path in files.iter().filter(|path| is_own(path)) {
+    for path in files.iter().filter(|path| is_carried(path)) {
         let target = to.join(path);
         if fs::remove_file(&target).is_err() {
             continue;
@@ -158,8 +182,14 @@ pub(crate) async fn carry(
     from: PathBuf,
     to: PathBuf,
     definitions: Vec<GrpcDefinition>,
+    shared: Vec<(String, Vec<u8>)>,
 ) -> Result<Carried, ApiError> {
-    tokio::task::spawn_blocking(move || unpack(&to, pack(&from, &definitions))).await?
+    let work = move || {
+        let mut files = pack(&from, &definitions);
+        files.extend(shared);
+        write_missing(&to, files)
+    };
+    tokio::task::spawn_blocking(work).await?
 }
 
 pub(crate) async fn take_back(

@@ -18,22 +18,25 @@ export function FilterBar() {
   const chosen = countChosen(filter);
   return (
     <div className={styles.bar}>
-      <div className={styles.search}>
-        <SearchField
-          label={t('Lọc theo tên, URL, method, nhãn')}
-          value={filter.query}
-          onChange={(query) => setFilter({ query })}
-        />
-        <IconButton
-          label={
-            chosen ? t('Điều kiện lọc, đang chọn {count}', { count: chosen }) : t('Điều kiện lọc')
-          }
-          icon={ListFilter}
-          active={isWide || chosen > 0}
-          aria-expanded={isWide}
-          onClick={() => setWide(!isWide)}
-        />
-      </div>
+      <SearchField
+        label={t('Lọc theo tên, URL, method, nhãn')}
+        placeholder={t('Lọc')}
+        value={filter.query}
+        onChange={(query) => setFilter({ query })}
+        lead={
+          <IconButton
+            label={
+              chosen ? t('Điều kiện lọc, đang chọn {count}', { count: chosen }) : t('Điều kiện lọc')
+            }
+            icon={ListFilter}
+            size="sm"
+            className={styles.conditionsToggle}
+            active={isWide || chosen > 0}
+            aria-expanded={isWide}
+            onClick={() => setWide(!isWide)}
+          />
+        }
+      />
       {isWide && <Conditions />}
       {!isWide && chosen > 0 && (
         <div className={styles.hidden}>

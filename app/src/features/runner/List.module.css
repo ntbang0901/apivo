@@ -27,7 +27,7 @@
 }
 
 .row:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .list:focus-visible .row[data-cursor] {

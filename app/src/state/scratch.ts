@@ -30,9 +30,10 @@ export async function loadScratch(): Promise<void> {
 
 /** Ví dụ "3 request, 1 môi trường, 2 dataset, 1 mẫu header, 12 lần gửi". */
 export function describeScratch(contents: ScratchContents): string {
-  const { collections, requests, environments, datasets, headerPresets, sends } = contents;
+  const { collections, requests, mocks, environments, datasets, headerPresets, sends } = contents;
   const parts = [
     requests && t('{count} request', { count: requests }),
+    mocks && t('{count} mock', { count: mocks }),
     environments && t('{count} môi trường', { count: environments }),
     datasets && t('{count} dataset', { count: datasets }),
     headerPresets && t('{count} mẫu header', { count: headerPresets }),

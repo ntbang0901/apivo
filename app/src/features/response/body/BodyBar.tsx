@@ -1,21 +1,33 @@
 import { unfoldAll } from '@codemirror/language';
 import type { EditorView } from '@codemirror/view';
-import { ChevronDown, Copy, Download, Ellipsis, Filter, Search } from 'lucide-react';
-import type { RefObject } from 'react';
-import type { CharsetSource, ContentKind, ResponseView, SendReport } from '@/engine/api';
+import {
+  Braces,
+  ChevronDown,
+  Copy,
+  Download,
+  Ellipsis,
+  Eye,
+  ListFilter,
+  Search,
+  Table2,
+} from 'lucide-react';
+import { type ReactNode, type RefObject, useRef } from 'react';
+import type { ContentKind, ResponseView, SendReport } from '@/engine/api';
 import { t } from '@/i18n';
 import { useShortcut } from '@/shell/shortcuts';
 import { useMemory } from '@/state/memory';
 import { useSettings } from '@/state/settings';
-import { Button, IconButton } from '@/ui/Button';
+import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { Menu, type MenuEntry } from '@/ui/Menu';
-import { Segmented } from '@/ui/Toggle';
 import { toastError } from '@/ui/toast';
-import styles from './BodySection.module.css';
-import { CHARSETS, CHOICES, isText, kindName, type Mode, modeName } from './kinds';
+import { useFitRow } from '../../parts/responseHeader/fitRow';
+import styles from './BodyBar.module.css';
+import { formatMenu, formatName } from './formatMenu';
+import { isEncoded, isText, type Mode } from './kinds';
 import { saveMenu } from './save';
 import { type Look, openTool } from './state';
+import { Toggle } from './Toggle';
 import { foldDepth } from './text/viewer';
 import type { Body } from './useBody';
 
@@ -32,7 +44,10 @@ interface Props {
   canFind: boolean;
   canCopy: boolean;
   canFilter: boolean;
+  isFiltering: boolean;
   view: RefObject<EditorView | null>;
+  /** Nút sang những phần xem khác nằm dưới mục body. */
+  views: ReactNode[];
 }
 
 /** Xuống dòng khi hết chỗ, chung cho mọi response và khởi đầu theo cài đặt soạn thảo. */
@@ -42,11 +57,13 @@ export function useWrap(): [boolean, (wrap: boolean) => void] {
 }
 
 export function BodyBar(props: Props) {
-  const { id, report, response, body, kind, mode, modes, look, onLook } = props;
-  const { canFind, canCopy, canFilter, view } = props;
+  const { id, report, response, body, kind, mode, modes, look, onLook, views } = props;
+  const { canFind, canCopy, canFilter, isFiltering, view } = props;
   const [wrap, setWrap] = useWrap();
   const find = useShortcut('response.find');
   const filter = useShortcut('response.filter');
+  const row = useRef<HTMLDivElement>(null);
+  useFitRow(row);
   const copyBody = async () => {
     try {
       await copyText((await body?.text.whole()) ?? '');
@@ -55,7 +72,24 @@ export function BodyBar(props: Props) {
     }
   };
   const fold = (depth?: number) => () => view.current && foldDepth(view.current, depth);
-  const more: MenuEntry[] = [
+  // Hàng hẹp thì nút bị cất vẫn phải bấm được, nên chúng hiện trong menu ba chấm.
+  const isGone = (action: string) =>
+    row.current?.querySelector(`[data-action=${action}][data-gone]`) != null;
+  const hidden = (): MenuEntry[] => {
+    const entries: (MenuEntry | false)[] = [
+      isGone('filter') && { label: t('Lọc body'), onSelect: () => openTool(id, 'filterOpen') },
+      isGone('find') && { label: t('Tìm trong body'), onSelect: () => openTool(id, 'findOpen') },
+      isGone('copy') && { label: t('Chép body'), onSelect: () => void copyBody() },
+      isGone('save') && {
+        label: t('Lưu body thành file…'),
+        items: saveMenu(report, response, body),
+      },
+    ];
+    const shown = entries.filter((entry) => entry !== false);
+    return shown.length ? [...shown, '-'] : [];
+  };
+  const more = (): MenuEntry[] => [
+    ...hidden(),
     { label: t('Xuống dòng khi hết chỗ'), checked: wrap, onSelect: () => setWrap(!wrap) },
     '-',
     { label: t('Mở hết'), onSelect: () => view.current && unfoldAll(view.current) },
@@ -64,59 +98,76 @@ export function BodyBar(props: Props) {
     { label: t('Gấp từ cấp {level}', { level: 2 }), onSelect: fold(2) },
     { label: t('Gấp từ cấp {level}', { level: 3 }), onSelect: fold(3) },
   ];
+  const isPreview = mode === 'preview';
+  const isTable = ['json', 'msgpack', 'csv'].includes(kind);
+  const preview = () => onLook({ ...look, mode: isPreview ? modes[0] : 'preview' });
   return (
-    <div className={styles.bar}>
-      {modes.length > 1 && (
-        <Segmented
-          size="sm"
-          label={t('Cách xem body')}
-          value={mode}
-          options={modes.map((value) => ({ value, label: modeName(value, kind) }))}
-          onChange={(mode) => onLook({ ...look, mode })}
-        />
-      )}
-      <Menu items={() => kindMenu(props)}>
-        <Button size="sm" variant="ghost" className={styles.kind} title={response.mime}>
+    <div ref={row} className={styles.bar} data-response-row="body">
+      <Menu items={() => formatMenu(props)}>
+        <button type="button" className={styles.format} title={response.mime}>
+          {mode === 'pretty' && (kind === 'json' || kind === 'msgpack') && (
+            <Braces size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
+          )}
           <span>
-            {kindName(kind)}
-            {body && isText(kind) && kind !== 'msgpack' && ` · ${body.info.charset}`}
+            {formatName(mode, kind, modes)}
+            {body && !isEncoded(mode) && isText(kind) && kind !== 'msgpack' && (
+              <Charset name={body.info.charset} />
+            )}
           </span>
-          <ChevronDown size={12} aria-hidden />
-        </Button>
+          <ChevronDown size={13} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
+        </button>
       </Menu>
-      <span className={styles.tools}>
+      {modes.includes('preview') && (
+        <Toggle icon={isTable ? Table2 : Eye} pressed={isPreview} onClick={preview}>
+          {isTable ? t('Bảng') : t('Xem trước')}
+        </Toggle>
+      )}
+      {views}
+      <span className={styles.end}>
         {canFilter && (
-          <IconButton
-            label={t('Lọc body')}
-            icon={Filter}
-            size="sm"
-            shortcut={filter}
-            onClick={() => openTool(id, 'filterOpen')}
-          />
+          <span data-shed="5" data-action="filter">
+            <IconButton
+              label={t('Lọc body')}
+              icon={ListFilter}
+              size="sm"
+              shortcut={filter}
+              className={isFiltering ? styles.filtering : undefined}
+              data-filter-button
+              onClick={() => openTool(id, 'filterOpen')}
+            />
+          </span>
         )}
         {canFind && (
-          <IconButton
-            label={t('Tìm trong body')}
-            icon={Search}
-            size="sm"
-            shortcut={find}
-            onClick={() => openTool(id, 'findOpen')}
-          />
+          <span data-shed="4" data-action="find">
+            <IconButton
+              label={t('Tìm trong body')}
+              icon={Search}
+              size="sm"
+              shortcut={find}
+              onClick={() => openTool(id, 'findOpen')}
+            />
+          </span>
         )}
+        {(canFilter || canFind) && <span className={styles.divider} data-shed="2" />}
         {canCopy && (
-          <IconButton
-            label={t('Chép body')}
-            icon={Copy}
-            size="sm"
-            onClick={() => void copyBody()}
-          />
+          // Không có menu ba chấm thì không có chỗ cất, nên nút ở lại.
+          <span data-shed={canFind ? '2' : undefined} data-action="copy">
+            <IconButton
+              label={t('Chép body')}
+              icon={Copy}
+              size="sm"
+              onClick={() => void copyBody()}
+            />
+          </span>
         )}
-        <Menu align="end" items={() => saveMenu(report, response, body)}>
-          <IconButton label={t('Lưu body thành file…')} icon={Download} size="sm" />
-        </Menu>
+        <span data-shed={canFind ? '3' : undefined} data-action="save">
+          <Menu align="end" items={() => saveMenu(report, response, body)}>
+            <IconButton label={t('Lưu body thành file…')} icon={Download} size="sm" />
+          </Menu>
+        </span>
         {canFind && (
           <Menu align="end" items={more}>
-            <IconButton label={t('Cách hiện chữ')} icon={Ellipsis} size="sm" />
+            <IconButton label={t('Cách hiện chữ')} icon={Ellipsis} size="sm" data-more />
           </Menu>
         )}
       </span>
@@ -124,49 +175,8 @@ export function BodyBar(props: Props) {
   );
 }
 
-function kindMenu({ body, look, onLook, response, kind }: Props): MenuEntry[] {
-  const detected = kindName(body?.info.detected ?? response.language);
-  const { mode: _, kind: chosen, ...rest } = look;
-  const { charset, ...withoutCharset } = look;
-  const choose = (next: ContentKind | null) => () => onLook(next ? { ...rest, kind: next } : rest);
-  const source = body?.info.charsetSource;
-  return [
-    { heading: t('Đọc body như'), detail: response.mime || t('Server không khai loại nội dung') },
-    {
-      label: t('Tự nhận ({name})', { name: detected }),
-      checked: !chosen,
-      onSelect: choose(null),
-    },
-    ...CHOICES.map((one) => ({
-      label: kindName(one),
-      checked: chosen === one,
-      onSelect: choose(one),
-    })),
-    isText(kind) && kind !== 'msgpack' && '-',
-    isText(kind) &&
-      kind !== 'msgpack' && {
-        label: t('Bộ mã chữ'),
-        items: [
-          {
-            label: t('Tự nhận'),
-            checked: !charset,
-            hint:
-              source && source !== 'chosen' ? `${body?.info.charset}, ${reasons()[source]}` : '',
-            onSelect: () => onLook(withoutCharset),
-          },
-          ...CHARSETS.map((one) => ({
-            label: one,
-            checked: charset === one,
-            onSelect: () => onLook({ ...look, charset: one }),
-          })),
-        ],
-      },
-  ];
+/** UTF-8 là chuyện thường, chỉ bộ mã khác mới đáng nói. */
+function Charset({ name }: { name: string }) {
+  if (name === 'UTF-8') return null;
+  return <> · {name}</>;
 }
-
-const reasons = (): Record<Exclude<CharsetSource, 'chosen'>, string> => ({
-  header: t('theo header'),
-  mark: t('theo dấu ở đầu nội dung'),
-  content: t('theo lời khai trong nội dung'),
-  default: t('mặc định'),
-});

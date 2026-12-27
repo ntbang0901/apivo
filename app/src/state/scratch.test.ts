@@ -55,8 +55,8 @@ it('nơi nhận đã có chữ gõ dở cho cùng dataset thì giữ, trừ lúc
   expect(recall('dataset sql khach', '')).toBe('của nháp');
 });
 
-it('kể cả dataset và mẫu header khi nói trong khu nháp có gì', () => {
+it('kể cả mock, dataset và mẫu header khi nói trong khu nháp có gì', () => {
   const contents = { path: '/nhap', collections: 0, requests: 0, environments: 0, datasets: 2 };
-  const rest = { headerPresets: 1, sends: 0, drafts: 0, something: true };
-  expect(describeScratch({ ...contents, ...rest })).toBe('2 dataset, 1 mẫu header');
+  const rest = { mocks: 1, headerPresets: 1, sends: 0, drafts: 0, something: true };
+  expect(describeScratch({ ...contents, ...rest })).toBe('1 mock, 2 dataset, 1 mẫu header');
 });

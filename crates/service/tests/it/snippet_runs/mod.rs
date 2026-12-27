@@ -153,3 +153,35 @@ languages! {
     ruby "ruby-net-http"
     swift "swift-urlsession"
 }
+
+/// Những lựa chọn đổi cách curl chạy: lệnh dán vào `sh` vẫn phải gửi đúng.
+#[tokio::test(flavor = "multi_thread")]
+async fn curl_keeps_the_method_across_a_redirect_when_asked() {
+    let language = languages::find("curl");
+    let work = tempfile::tempdir().unwrap();
+    if !language.is_here(work.path()) {
+        println!("bỏ qua: máy này không có curl");
+        return;
+    }
+    let server = server();
+    let bench = Bench::new().await;
+    let request = json!({ "doc": {
+        "name": "Nháp", "method": "POST", "url": server.url("/chuyen"),
+        "body": { "type": "text", "text": "giá 5$ 100% 'một' \"hai\"\ndòng 2" },
+    } });
+    let params = json!({
+        "request": request, "target": "curl", "resolve": true, "secrets": true,
+        "options": { "keepMethod": true, "silent": true, "followRedirects": "on" },
+    });
+    let view = bench.call("snippet.create", params).await;
+    let code = view["code"].as_str().unwrap();
+    assert!(
+        code.starts_with("curl --silent --location --post301 "),
+        "{code}"
+    );
+    language.run(code, work.path(), &bench.root()).unwrap();
+    let requests = server.requests();
+    let last = requests.last().unwrap();
+    assert_eq!((last.method(), last.target()), ("POST", "/toi"));
+    assert_eq!(last.text(), "giá 5$ 100% 'một' \"hai\"\ndòng 2");
+}

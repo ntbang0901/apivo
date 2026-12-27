@@ -3,6 +3,7 @@
 }
 
 .list {
+  margin: 0;
   list-style: none;
   padding: 4px;
 }
@@ -16,9 +17,16 @@
   border-radius: var(--radius);
 }
 
-.row:hover,
+.row:hover {
+  background: var(--hover);
+}
+
 .current {
-  background: var(--surface-3);
+  background: var(--selected);
+}
+
+.current:hover {
+  background: var(--selected-hover);
 }
 
 /* Chữ phụ nhạt không đủ tương phản trên nền của dòng đang trỏ hay đang mở. */
@@ -63,8 +71,15 @@
 }
 
 .on {
-  border-color: var(--ok);
-  background: var(--ok);
+  border-color: var(--ok-dot);
+  background: var(--ok-dot);
+}
+
+.live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok-dot);
 }
 
 .broken {

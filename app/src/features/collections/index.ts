@@ -10,6 +10,7 @@ import { addCollection } from './actions';
 import { CollectionsView } from './CollectionsView';
 import { english } from './english';
 import { GroupEditor } from './GroupEditor';
+import { ItemsHead, useCollectionMatches } from './ItemsHead';
 import { copyLink, readLink } from './links';
 import { groupSections } from './sections';
 import { moveTo } from './transfer/TransferDialog';
@@ -21,9 +22,8 @@ const canMove = (node: TreeNode | undefined) =>
   node !== undefined && node.id !== GLOBALS && node.kind !== 'dataset';
 
 /** Có cho mọi loại phần tử, nên cả môi trường cũng dùng. */
-function shareMenu(nodes: TreeNode[]): MenuEntry[] {
+function moveMenu(nodes: TreeNode[]): MenuEntry[] {
   const ids = nodes.map(({ id }) => id);
-  const [first] = nodes;
   // Collection đứng ngoài cùng còn folder thì không, nên không chuyển chung một chỗ được.
   const isMixed = new Set(nodes.map(({ kind }) => kind === 'collection')).size > 1;
   return [
@@ -33,13 +33,13 @@ function shareMenu(nodes: TreeNode[]): MenuEntry[] {
         icon: FolderInput,
         onSelect: () => void moveTo(ids),
       },
-    nodes.length === 1 &&
-      first && {
-        label: t('Sao chép link'),
-        icon: Link,
-        onSelect: () => void copyLink(first.id),
-      },
   ];
+}
+
+/** Đứng riêng vì nút Chia sẻ ở đầu request cũng dùng. */
+function shareMenu([first, ...others]: TreeNode[]): MenuEntry[] {
+  if (!first || others.length) return [];
+  return [{ label: t('Sao chép link'), icon: Link, onSelect: () => void copyLink(first.id) }];
 }
 
 export const collections: Feature = {
@@ -51,13 +51,17 @@ export const collections: Feature = {
       title: () => 'Collections',
       icon: Library,
       order: 10,
+      place: 'section',
       component: CollectionsView,
+      useMatches: useCollectionMatches,
     },
   ],
+  sidebarHead: [{ id: 'filter', order: 10, component: ItemsHead }],
   commands: [
     {
       id: 'collection.new',
       title: () => t('Collection mới'),
+      shortcut: 'Mod+Alt+N',
       icon: Library,
       menu: ['file', 110],
       run: () => addCollection(),
@@ -81,6 +85,7 @@ export const collections: Feature = {
     {
       id: 'view.revealInTree',
       title: () => t('Hiện phần tử đang mở trong cây'),
+      shortcut: 'Mod+Shift+J',
       icon: LocateFixed,
       enabled: () => activeNode() !== undefined,
       menu: ['view', 300],
@@ -106,6 +111,9 @@ export const collections: Feature = {
   ],
   editors: { collection: GroupEditor, folder: GroupEditor },
   groupSections,
-  itemMenus: [{ id: 'share', order: 90, entries: shareMenu }],
+  itemMenus: [
+    { id: 'move', order: 89, entries: moveMenu },
+    { id: 'share', order: 90, entries: shareMenu },
+  ],
   paletteReaders: [{ id: 'link', order: 5, read: readLink }],
 };

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, test } from './app';
+import { expect, openTool, test } from './app';
 
 const ok = (page: Page) => page.getByText('200 OK', { exact: true }).filter({ visible: true });
 const row = (page: Page, name: string) =>
@@ -27,7 +27,7 @@ test('đăng nhập nhận cookie, sửa trong kho rồi gửi thì server nhậ
 }) => {
   const page = await openApp();
   await sendNew(page, `${server.url}/login`);
-  await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+  await openTool(page, 'Kho cookie');
   await expect(value(page, 'session')).toHaveValue('s-1');
   await expect(row(page, 'session').getByText('Theo phiên')).toBeVisible();
   await expect(row(page, 'session').getByRole('checkbox', { name: /HttpOnly/ })).toBeChecked();
@@ -54,7 +54,7 @@ test('đăng nhập nhận cookie, sửa trong kho rồi gửi thì server nhậ
 test('xóa một cookie, xóa cả kho, rồi hoàn tác', async ({ openApp, server }) => {
   const page = await openApp();
   await sendNew(page, `${server.url}/login`);
-  await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+  await openTool(page, 'Kho cookie');
   await page.getByRole('button', { name: 'Xóa theme' }).click();
   await expect(value(page, 'theme')).toHaveCount(0);
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
@@ -78,7 +78,7 @@ test('chuyển workspace thì không còn nút hoàn tác việc của workspace
   await bridge.call('workspace.create', { path: join(bridge.folder, 'khac'), name: 'Kho khác' });
   const page = await openApp();
   await sendNew(page, `${server.url}/login`);
-  await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+  await openTool(page, 'Kho cookie');
   await page.getByRole('button', { name: 'Xóa theme' }).click();
   await expect(page.getByRole('button', { name: 'Hoàn tác' })).toBeVisible();
   const switcher = page.getByRole('button', { name: /^Đổi workspace, đang mở/ });
@@ -91,7 +91,7 @@ test('chuyển workspace thì không còn nút hoàn tác việc của workspace
 
 test('dán, thêm, nhập và xuất cookie', async ({ openApp, bridge }) => {
   const page = await openApp();
-  await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+  await openTool(page, 'Kho cookie');
   await page.getByRole('button', { name: 'Thêm cookie' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Tên miền' }).fill('không phải tên miền');
@@ -127,7 +127,7 @@ test('dán, thêm, nhập và xuất cookie', async ({ openApp, bridge }) => {
 
 test('từ response tới đúng tên miền trong kho', async ({ openApp, server }) => {
   const page = await openApp();
-  await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+  await openTool(page, 'Kho cookie');
   await sendNew(page, `${server.url}/login`);
   await page
     .getByRole('tab', { name: /^Cookies?/ })

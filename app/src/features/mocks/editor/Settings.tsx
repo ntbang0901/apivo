@@ -13,6 +13,7 @@ import { Select } from '@/ui/Select';
 import { Field, NumberField, TextField } from '@/ui/TextField';
 import { Switch } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
+import { CodeSettings, ToCode } from '../code/CodeSettings';
 import { useVersion } from '../useVersion';
 import styles from './Settings.module.css';
 
@@ -26,20 +27,25 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
   const own = useId();
   const change = (some: Partial<MockDoc>) => editDoc<'mock'>(id, some);
   const match = (some: Partial<MockMatch>) => change({ match: { ...doc.match, ...some } });
+  const isCode = doc.answers === 'code';
+  const collectionLabel = isCode
+    ? t('Collection cho pm.mock và tên lời gọi')
+    : t('Trả lời bằng ví dụ của');
   return (
     <div className={styles.form}>
-      <Field id={`${own}-source`} label={t('Trả lời bằng ví dụ của')}>
+      <Field id={`${own}-source`} label={collectionLabel}>
         <Select
           id={`${own}-source`}
-          label={t('Trả lời bằng ví dụ của')}
+          label={collectionLabel}
           value={doc.collection ?? ''}
           options={[
+            ...(isCode ? [{ value: '', label: t('Không dùng collection nào') }] : []),
             ...collections.map((one) => ({ value: one, label: named(one) })),
             ...(doc.collection && !nodeOf(doc.collection)
               ? [{ value: doc.collection, label: t('Collection đã bị xóa') }]
               : []),
           ]}
-          onChange={(collection) => change({ collection })}
+          onChange={(collection) => change({ collection: collection || null })}
         />
       </Field>
       <Field id={`${own}-environment`} label={t('Lấy giá trị biến từ môi trường')}>
@@ -68,20 +74,27 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
         checked={doc.cors}
         onChange={(cors) => change({ cors })}
       />
-      <h3 className={styles.title}>{t('Chọn ví dụ')}</h3>
-      <Switch
-        label={t('So cả body')}
-        hint={t('Chỉ trả ví dụ có body request giống hệt.')}
-        checked={doc.match.body}
-        onChange={(body) => match({ body })}
-      />
-      <HeaderNames headers={doc.match.headers} onChange={(headers) => match({ headers })} />
-      <Switch
-        label={t('Chấp nhận đường dẫn gõ sai chút ít')}
-        hint={t('Tắt thì đường dẫn phải đúng từng đoạn, dễ biết mình gọi sai.')}
-        checked={doc.match.loose}
-        onChange={(loose) => match({ loose })}
-      />
+      {isCode ? (
+        <CodeSettings doc={doc} change={change} />
+      ) : (
+        <>
+          <h3 className={styles.title}>{t('Chọn ví dụ')}</h3>
+          <Switch
+            label={t('So cả body')}
+            hint={t('Chỉ trả ví dụ có body request giống hệt.')}
+            checked={doc.match.body}
+            onChange={(body) => match({ body })}
+          />
+          <HeaderNames headers={doc.match.headers} onChange={(headers) => match({ headers })} />
+          <Switch
+            label={t('Chấp nhận đường dẫn gõ sai chút ít')}
+            hint={t('Tắt thì đường dẫn phải đúng từng đoạn, dễ biết mình gọi sai.')}
+            checked={doc.match.loose}
+            onChange={(loose) => match({ loose })}
+          />
+          <ToCode id={id} doc={doc} />
+        </>
+      )}
       <Point id={id} doc={doc} />
     </div>
   );

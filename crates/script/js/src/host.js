@@ -1,10 +1,11 @@
 // Lời gọi ra ngoài (mạng, cookie, vault). Rust trả lời sau, theo số thứ tự.
-function createHost(native) {
+// `resume(run)` bọc phần chạy tiếp khi có câu trả lời, cho nơi cần nhớ đoạn code đang làm dở việc gì.
+function createHost(native, resume = (run) => run) {
   const waiting = new Map();
 
   function call(kind, payload) {
     return new Promise((resolve, reject) => {
-      waiting.set(native.call(kind, JSON.stringify(payload)), { resolve, reject });
+      waiting.set(native.call(kind, JSON.stringify(payload)), { resolve: resume(resolve), reject: resume(reject) });
     });
   }
 

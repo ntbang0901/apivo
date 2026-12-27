@@ -86,15 +86,22 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await expect(events(page)).toContainText('tin số 19');
   await expect(events(page).getByRole('option').last()).toBeInViewport();
 
-  await page.getByRole('radio', { name: 'Gốc' }).click();
+  await page.getByRole('button', { name: 'Server-Sent Events' }).click();
+  await page.getByRole('menuitem', { name: 'Gốc', exact: true }).click();
   await page.keyboard.press('Meta+Enter');
   const text = page.getByRole('textbox', { name: 'Body đang nhận' });
-  await expect(text).toContainText('tin số 10', { timeout: 15_000 });
+  // Nhận chưa đủ lâu để kịp đọc thì khung response mở từ đầu.
+  await expect(text).toContainText('tin số 19', { timeout: 15_000 });
   await expect(text).toHaveCSS('font-family', /mono/i);
   await stop.click();
   await expect(stopped).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Body của response' })).toContainText('tin số 10');
-  await expect(page.getByText('tin số 10')).toBeInViewport();
+  await expect(page.getByRole('textbox', { name: 'Body của response' })).toContainText('tin số 19');
+  const fromEnd = () =>
+    page.getByRole('textbox', { name: 'Body của response' }).evaluate((body) => {
+      const { scrollHeight, scrollTop, clientHeight } = body.closest('.cm-scroller') as Element;
+      return scrollHeight - scrollTop - clientHeight;
+    });
+  await expect.poll(fromEnd).toBeLessThan(30);
 
   await page.keyboard.press('Meta+Enter');
   await expect(text).toBeVisible();
@@ -105,6 +112,22 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await stop.click();
   await expect(stopped).toBeVisible();
   await expect(headers).toHaveAttribute('aria-selected', 'true');
+});
+
+test('khung bị thu lại lúc đang nhận thì vẫn đi theo sự kiện mới nhất', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await sendNew(page, `${server.url}/su-kien`);
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Khung phải' }).click();
+  await expect(events(page)).toContainText('tin số 10');
+  await page.setViewportSize({ width: 880, height: 640 });
+  await expect(events(page)).toContainText('tin số 19');
+  const fromEnd = () =>
+    events(page).evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight);
+  await expect.poll(fromEnd).toBeLessThan(30);
 });
 
 test('tải lại trang hay đóng tab trước khi có header thì không để kết nối chạy mãi', async ({

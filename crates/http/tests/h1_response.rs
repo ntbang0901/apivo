@@ -335,6 +335,8 @@ struct Watch(Mutex<Vec<String>>);
 impl Observer for Watch {
     fn on_progress(&self, progress: Progress) {
         self.0.lock().unwrap().push(match progress {
+            Progress::Connecting { to } => format!("tới {to}"),
+            Progress::Sending => "gửi".into(),
             Progress::Started { status, headers } => format!("{status} {}", headers.len()),
             Progress::Chunk(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         });
@@ -365,9 +367,13 @@ async fn observer_sees_chunks_while_the_answer_is_still_open() {
         ..options()
     };
     let client = client();
-    let sending =
-        tokio::spawn(async move { send_with(&client, get(&server.url("/")), &options).await });
-    while watch.0.lock().unwrap().len() < 2 {
+    let url = server.url("/");
+    let address = url
+        .trim_start_matches("http://")
+        .trim_end_matches('/')
+        .to_owned();
+    let sending = tokio::spawn(async move { send_with(&client, get(&url), &options).await });
+    while watch.0.lock().unwrap().len() < 4 {
         tokio::task::yield_now().await;
     }
     assert!(!sending.is_finished());
@@ -376,7 +382,13 @@ async fn observer_sees_chunks_while_the_answer_is_still_open() {
     assert_eq!(exchange.response().body, "data: 1\n\ndata: 2\n\n");
     assert_eq!(
         *watch.0.lock().unwrap(),
-        ["200 1", "data: 1\n\n", "data: 2\n\n"]
+        [
+            &format!("tới {address}"),
+            "gửi",
+            "200 1",
+            "data: 1\n\n",
+            "data: 2\n\n"
+        ]
     );
 }
 

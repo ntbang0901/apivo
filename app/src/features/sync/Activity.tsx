@@ -1,6 +1,6 @@
 import { FileClock } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import type { LogEntry, SyncState, TrashItem } from '@/engine/api';
+import type { LinkState, LogEntry, TrashItem } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { formatDate, t } from '@/i18n';
@@ -42,7 +42,7 @@ interface Removed {
 
 const isBeside = (kind: string) => kind === 'monitor' || kind === 'file';
 
-function useRemoved(state: SyncState): Removed {
+function useRemoved(state: LinkState): Removed {
   const [trash, setTrash] = useState<TrashItem[]>([]);
   const [beside, setBeside] = useState<string[]>([]);
   const read = useCallback(() => {
@@ -115,7 +115,7 @@ function Reverse({ entry, removed }: { entry: LogEntry; removed: Removed }) {
 
 const readLog = () => call('sync.log', {});
 
-export function Activity({ state }: { state: SyncState }) {
+export function Activity({ state }: { state: LinkState }) {
   const list = useListed<LogEntry>(state, readLog);
   const removed = useRemoved(state);
   if (!list.length) return null;

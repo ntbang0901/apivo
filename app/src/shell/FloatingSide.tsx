@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useTabs } from '@/state/tabs';
+import { isDialogOpen } from '@/ui/dialogs';
 import { type Side, showArea } from './areas';
 import styles from './FloatingSide.module.css';
-import { focusEditor } from './regions';
+import { focusEditor, REGIONS } from './regions';
 import { sizeOf } from './sizes';
 
 interface Props {
@@ -26,22 +27,27 @@ export function FloatingSide({ side, right, children }: Props) {
     const element = box.current;
     const close = () => showArea(side, null);
     const press = ({ target }: PointerEvent) => {
-      const outside = (target as Element).closest('[data-region], [data-tabset]');
+      const outside = (target as Element).closest(REGIONS);
       // Menu và hộp thoại mở từ khung này nằm ở chỗ khác trong trang, bấm vào đó không phải là đi.
       if (outside && !element?.contains(target as Node)) close();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      // Khung đang che phần soạn, nên Esc đóng nó dù phím còn ở nút vừa mở nó hay ở chỗ bị che. Menu
+      // và hộp thoại nằm ngoài các vùng này thì tự nhận Esc của chúng.
+      const { target } = event;
+      const isHere = target === document.body || (target as Element).closest(REGIONS) !== null;
+      if (!isHere || isDialogOpen()) return;
       if (event.target instanceof HTMLInputElement && event.target.value) return;
       event.preventDefault();
       close();
       focusEditor();
     };
     document.addEventListener('pointerdown', press);
-    element?.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('pointerdown', press);
-      element?.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, [side]);
   return (

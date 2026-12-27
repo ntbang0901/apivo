@@ -108,12 +108,13 @@ fn unknown(space: &Workspace, root: &Path, wanted: &str) -> String {
 }
 
 /// Mọi dataset mà script được thấy: các file đưa bằng `--dataset`, không có thì của workspace.
-fn visible(files: &[PathBuf], near: Option<&Path>) -> Result<Vec<Found>> {
+fn visible(files: &[PathBuf], near: Option<&Path>, near_first: bool) -> Result<Vec<Found>> {
     if !files.is_empty() {
         let read = |file: &PathBuf| find(&file.to_string_lossy(), None);
         return files.iter().map(read).collect();
     }
-    let Some(root) = workspace_near(near) else {
+    let own = near.filter(|dir| near_first && Workspace::is_workspace(dir));
+    let Some(root) = own.map(Path::to_owned).or_else(|| workspace_near(near)) else {
         return Ok(vec![]);
     };
     let space = Workspace::open(&root)?;

@@ -22,9 +22,18 @@ import {
   indentUnit,
 } from '@codemirror/language';
 import { lintKeymap } from '@codemirror/lint';
-import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import { Annotation, Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
+import { highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search';
 import {
+  Annotation,
+  Compartment,
+  type EditorSelection,
+  EditorState,
+  type Extension,
+  Prec,
+  type Text,
+} from '@codemirror/state';
+import {
+  type DecorationSet,
   drawSelection,
   dropCursor,
   EditorView,
@@ -44,13 +53,19 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { EditorSettings, VisibleVariable } from '@/engine/api';
 import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
+import { type FindHost, finding } from './find/extension';
+import { FindPanel } from './find/FindPanel';
+import { useKept } from './find/kept';
 import { type FocusedText, fieldBefore, focusText } from './focused';
+import { indentGuides } from './guides';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
 import { phrases } from './phrases';
@@ -97,18 +112,22 @@ const language = new Compartment();
 const preferences = new Compartment();
 const variableSupport = new Compartment();
 const extra = new Compartment();
+const hint = new Compartment();
 
 /** Thay đổi đến từ `value` chứ không phải do người dùng gõ. */
 const fromOutside = Annotation.define<boolean>();
 
 interface Saved {
-  state: unknown;
+  doc: Text;
+  selection: EditorSelection;
+  /** Giữ nguyên giá trị chứ không qua JSON: JSON bỏ mất những bước không đổi chữ. */
+  history: unknown;
+  folds: DecorationSet;
   scroll: ReturnType<EditorView['scrollSnapshot']>;
 }
 
 const REMEMBERED = 60;
 const saved = new Map<string, Saved>();
-const KEPT_FIELDS = { history: historyField, folds: foldState };
 
 export function CodeEditor(props: Props) {
   const { label, value, language: name = 'text', fit, wrap, className, ref } = props;
@@ -162,6 +181,7 @@ export function CodeEditor(props: Props) {
     };
   };
   const { openMenu, menu } = useSelectionMenu(read);
+  const [find, setFind] = useState<FindHost | null>(null);
   const latestRead = useRef(read);
   latestRead.current = read;
 
@@ -177,10 +197,13 @@ export function CodeEditor(props: Props) {
       state: restore(old, value, [
         modal.of([]),
         base(latest),
+        // Mở và đóng ô tìm xảy ra trong lúc khung soạn đang cập nhật, nên để React vẽ ở lượt sau.
+        finding((host) => queueMicrotask(() => setFind(host))),
         language.of(readyLanguage(name) ?? []),
         preferences.of([]),
         variableSupport.of([]),
         extra.of([]),
+        hint.of([]),
       ]),
       ...(old ? { scrollTo: old.scroll } : {}),
     });
@@ -242,6 +265,12 @@ export function CodeEditor(props: Props) {
     view.current?.dispatch({ effects: extra.reconfigure(extensions ?? []) });
   }, [extensions]);
 
+  const { placeholder } = props;
+  useLayoutEffect(() => {
+    const shown = placeholder ? placeholderText(placeholder) : [];
+    view.current?.dispatch({ effects: hint.reconfigure(shown) });
+  }, [placeholder]);
+
   useReveal(props.place, ({ from, to, focus }) => {
     const now = view.current;
     if (!now) return;
@@ -254,6 +283,10 @@ export function CodeEditor(props: Props) {
     if (focus) now.focus();
   });
 
+  const ownKeys = clsx(
+    props.onChange && 'Mod+[ Mod+] Mod+Shift+K',
+    props.onChange && name !== 'text' && 'Mod+/',
+  );
   const look = {
     '--code-size': `${settings.fontSize}px`,
     '--code-font': settings.fontFamily
@@ -265,6 +298,7 @@ export function CodeEditor(props: Props) {
       <section
         ref={box}
         aria-label={label}
+        data-own-keys={ownKeys}
         className={clsx(styles.editor, fit && styles.fit, className)}
         style={look}
         onFocus={() => {
@@ -277,12 +311,17 @@ export function CodeEditor(props: Props) {
       />
       {card}
       {menu}
+      {find &&
+        createPortal(
+          <FindPanel host={find} json={name === 'json'} readOnly={!props.onChange} />,
+          find.dom,
+        )}
     </>
   );
 }
 
 function base(latest: { current: Props }): Extension {
-  const { label, placeholder, onChange } = latest.current;
+  const { label, onChange } = latest.current;
   return [
     highlightSpecialChars(),
     history(),
@@ -294,13 +333,12 @@ function base(latest: { current: Props }): Extension {
     highlightActiveLine(),
     highlightActiveLineGutter(),
     highlightSelectionMatches(),
-    search({ top: true }),
+    indentGuides,
     editorTheme,
     phrases(),
     // Đưa lỗi ra ngoài như mọi lỗi khác, thay vì chỉ in vào console mà người dùng không thấy.
     EditorView.exceptionSink.of((error) => reportError(error)),
     EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
-    placeholder ? placeholderText(placeholder) : [],
     onChange ? [] : [EditorState.readOnly.of(true)],
     EditorView.updateListener.of((update) => {
       if (!update.docChanged) return;
@@ -308,8 +346,11 @@ function base(latest: { current: Props }): Extension {
       latest.current.onChange?.(update.state.doc.toString());
     }),
     keymap.of([
-      ...defaultKeymap,
-      ...searchKeymap,
+      // Mod+Enter là gửi, không phải thêm dòng trống.
+      ...defaultKeymap.filter(({ key }) => key !== 'Mod-Enter'),
+      // Tổ hợp nhảy tới dòng trùng với gõ chữ có dấu trên một số bàn phím.
+      ...searchKeymap.filter(({ key }) => key !== 'Mod-Alt-g'),
+      { key: 'Mod-Alt-f', run: openReplace },
       ...historyKeymap,
       ...foldKeymap,
       ...completionKeymap,
@@ -317,6 +358,13 @@ function base(latest: { current: Props }): Extension {
       indentWithTab,
     ]),
   ];
+}
+
+function openReplace(view: EditorView): boolean {
+  // Chưa có gì để tìm thì con trỏ phải vào ô tìm trước.
+  const hasSearch = !view.state.selection.main.empty || useKept.getState().search !== '';
+  useKept.setState({ open: true, toReplace: hasSearch });
+  return openSearchPanel(view);
 }
 
 function fromSettings(settings: EditorSettings): Extension {
@@ -356,15 +404,30 @@ function closing({ closeBrackets: brackets, closeQuotes: quotes }: EditorSetting
 
 /** Dựng lại trạng thái cũ nếu chữ vẫn y nguyên, không thì bắt đầu mới. */
 function restore(old: Saved | undefined, doc: string, extensions: Extension): EditorState {
-  if (old && (old.state as { doc: string }).doc === doc) {
-    return EditorState.fromJSON(old.state, { extensions }, KEPT_FIELDS);
+  if (old && old.doc.toString() === doc) {
+    return EditorState.create({
+      doc: old.doc,
+      selection: old.selection,
+      extensions: [
+        historyField.init(() => old.history),
+        foldState.init(() => old.folds),
+        extensions,
+      ],
+    });
   }
   return EditorState.create({ doc, extensions });
 }
 
 function keep(key: string, view: EditorView): void {
   saved.delete(key);
-  saved.set(key, { state: view.state.toJSON(KEPT_FIELDS), scroll: view.scrollSnapshot() });
+  const { doc, selection } = view.state;
+  saved.set(key, {
+    doc,
+    selection,
+    history: view.state.field(historyField),
+    folds: view.state.field(foldState),
+    scroll: view.scrollSnapshot(),
+  });
   const [oldest] = saved.keys();
   if (saved.size > REMEMBERED && oldest !== undefined) saved.delete(oldest);
 }

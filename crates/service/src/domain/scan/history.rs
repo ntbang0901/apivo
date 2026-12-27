@@ -14,6 +14,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use super::{
+    code::is_script_of_mocks,
     ignore,
     run::{RunParams, confidence_text, roots_of},
     spots::{spots, spots_in_comments, spots_in_text},
@@ -82,9 +83,15 @@ async fn walk_back(
     let listing = git.clone();
     let versions = tokio::task::spawn_blocking(move || listing.every_version()).await??;
     // Chỉ xem file do app ghi, không xem mã nguồn hay dữ liệu khác nằm chung repo.
+    let known: HashSet<String> = versions.iter().map(|(_, path)| path.clone()).collect();
+    let is_ours = |path: &str| {
+        path == "s1post.yaml"
+            || kind_of(path).is_some()
+            || is_script_of_mocks(path, |mock| known.contains(mock))
+    };
     let versions: Vec<_> = versions
         .into_iter()
-        .filter(|(_, path)| path == "s1post.yaml" || kind_of(path).is_some())
+        .filter(|(_, path)| is_ours(path))
         .collect();
     let salt = ctx.scan_salt()?;
     let total = u32::try_from(versions.len()).unwrap_or(u32::MAX);

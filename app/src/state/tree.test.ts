@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { TreeView } from '@/engine/api';
 import { fakeEngine } from '../../tests/engine';
-import { fillTree, reloadTree, useTree } from './tree';
+import { fillTree, reloadTree, useTree, whenTree } from './tree';
 
 const treeOf = (...collections: string[]): TreeView => ({
   collections,
@@ -54,4 +54,23 @@ test('không đọc được cây một lần thì lần sau vẫn đọc', asyn
   isDown = false;
   await reloadTree();
   expect(useTree.getState().collections).toEqual(['a']);
+});
+
+test('đợi cây tới khi thấy phần tử vừa tạo', async () => {
+  fillTree(treeOf('a'));
+  const seen = vi.fn();
+  void whenTree(() => useTree.getState().collections.includes('b')).then(seen);
+  fillTree(treeOf('a', 'c'));
+  await Promise.resolve();
+  expect(seen).not.toHaveBeenCalled();
+  fillTree(treeOf('a', 'b', 'c'));
+  await vi.waitFor(() => expect(seen).toHaveBeenCalledWith(true));
+});
+
+test('tin báo cây đổi mà lạc thì không đợi mãi', async () => {
+  vi.useFakeTimers();
+  const waiting = whenTree(() => false);
+  await vi.advanceTimersByTimeAsync(2000);
+  await expect(waiting).resolves.toBe(false);
+  vi.useRealTimers();
 });

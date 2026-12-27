@@ -21,10 +21,21 @@ pub struct Head {
     pub elapsed: Duration,
 }
 
+/// Lần gửi đang ở đâu khi chưa có gì để nhận.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// Đang mở kết nối tới `máy:cổng` này.
+    Connecting { to: String },
+    /// Đã nối được và đang gửi, hoặc gửi xong và đợi trả lời.
+    Waiting,
+}
+
 /// Bên xem dần. Các hàm chạy ngay giữa lúc nhận nên phải nhanh.
 pub trait Follower: Send + Sync {
     /// Bấm thì ngừng nhận, phần đã nhận vẫn là response.
     fn halt(&self) -> Arc<Halt>;
+    /// Vừa sang bước khác trước khi có header.
+    fn step(&self, _: Step) {}
     /// Gọi lại khi có lượt mới, ví dụ gửi lại vì Digest: phần nhận trước đó bỏ đi.
     fn head(&self, head: Head);
     /// Một đoạn body đã giải nén.
@@ -92,6 +103,8 @@ fn is_cut(error: &HttpError) -> bool {
 impl Observer for Relay {
     fn on_progress(&self, progress: Progress) {
         match progress {
+            Progress::Connecting { to } => self.follower.step(Step::Connecting { to }),
+            Progress::Sending => self.follower.step(Step::Waiting),
             Progress::Started { status, headers } => {
                 let goes_on = self.follows_redirects
                     && (300..400).contains(&status)

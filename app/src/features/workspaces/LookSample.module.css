@@ -43,7 +43,7 @@
 .chosen {
   padding: 3px 8px;
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .link {

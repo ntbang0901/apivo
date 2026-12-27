@@ -1,6 +1,0 @@
-/* Khung response hẹp thì chỉ còn biểu tượng, để chỗ cho tên các mục. */
-@container (max-width: 780px) {
-  .words {
-    display: none;
-  }
-}

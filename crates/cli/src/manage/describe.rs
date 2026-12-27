@@ -4,9 +4,11 @@
 use std::{collections::BTreeSet, fmt::Write};
 
 use anyhow::Result;
+use s1post_mock::code_endpoints;
 use s1post_runner::Redactor;
 use s1post_store::{
-    DatasetDoc, Doc, Entry, Field, GLOBALS, Kind, MockDoc, RequestDoc, VariableDoc, Workspace,
+    DatasetDoc, Doc, Entry, Field, GLOBALS, Kind, MockAnswers, MockDoc, RequestDoc, VariableDoc,
+    Workspace,
 };
 use serde_json::{Value, json};
 
@@ -123,6 +125,9 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
 fn mock(text: &mut String, files: &Workspace, doc: &MockDoc, mask: &Redactor) {
     prose(text, &mask.text(&doc.description));
     let _ = writeln!(text, "\nCổng: {}", doc.port);
+    if doc.answers == MockAnswers::Code {
+        let _ = writeln!(text, "Trả lời bằng JavaScript");
+    }
     for (title, id) in [
         ("Ví dụ lấy từ collection", &doc.collection),
         ("Giá trị biến lấy từ environment", &doc.environment),
@@ -144,6 +149,14 @@ fn mock(text: &mut String, files: &Workspace, doc: &MockDoc, mask: &Redactor) {
                 ""
             };
             let _ = writeln!(text, "- {}{default}", scenario.name);
+        }
+    }
+    let endpoints = code_endpoints(doc);
+    if doc.answers == MockAnswers::Code && !endpoints.is_empty() {
+        let _ = writeln!(text, "\n## Địa chỉ\n");
+        for one in endpoints {
+            let path = mask.text(&one.path);
+            let _ = writeln!(text, "- {} `{path}` ({})", one.method, one.file);
         }
     }
 }

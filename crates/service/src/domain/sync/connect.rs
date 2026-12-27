@@ -14,7 +14,7 @@ use ts_rs::TS;
 use super::{
     round,
     session::Session,
-    state::SyncState,
+    state::LinkState,
     view::{current, run_now},
 };
 use crate::{
@@ -155,7 +155,7 @@ fn link(ctx: &Ctx, local: &str, server: &str, workspace: &str, mode: &str) -> Re
     Ok(())
 }
 
-async fn join(ctx: Ctx, params: Join) -> Result<SyncState, ApiError> {
+async fn join(ctx: Ctx, params: Join) -> Result<LinkState, ApiError> {
     let space = ctx.space()?.clone();
     if workspace::scratch::holds(&ctx, &space.root) {
         return Err(ApiError::refused(

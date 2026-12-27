@@ -70,7 +70,7 @@ impl Client {
             upgrade.prepare(&mut request);
         }
         let cookies = self.inner.cookies.clone().filter(|_| options.use_cookies);
-        let trace = Trace::new(cookies);
+        let trace = Trace::new(cookies).watched_by(options.observer.clone());
         let sending = self.follow(request, options, &trace);
         let sending = async {
             match options.timeout {

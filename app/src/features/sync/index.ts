@@ -27,10 +27,17 @@ export const sync: Feature = {
   id: 'sync',
   english,
   sidebar: [
-    { id: 'sync', title: () => t('Đồng bộ'), icon: CloudUpload, order: 26, component: SyncView },
+    {
+      id: 'sync',
+      title: () => t('Đồng bộ'),
+      icon: CloudUpload,
+      order: 40,
+      place: 'tab',
+      component: SyncView,
+    },
   ],
   status: [
-    { id: 'sync', title: () => t('Đồng bộ'), side: 'left', order: 6, component: SyncStatus },
+    { id: 'sync', title: () => t('Đồng bộ'), side: 'left', order: 16, component: SyncStatus },
   ],
   workspaceMenus: [
     {

@@ -3,6 +3,16 @@ import { below, type Shape } from './shape';
 
 export type FilterLanguage = 'jsonpath' | 'jq' | 'xpath';
 
+/**
+ * Tên đứng đầu rồi tới `[*]` hay `[?`, ngoài chuỗi và ngoài hàm, hoặc mở đầu bằng một bước trong
+ * ngoặc: jq không có cách viết này, riêng `[0]` thì có nhưng chỉ ra đúng số đó.
+ */
+const BARE_PATH = /^\s*([\p{L}_][^("|]*\[[*?]|\[([*?']|-?\d+\]))/u;
+
+/** JSONPath bắt đầu bằng `$`, còn lại là jq trừ khi bỏ `$` mà vẫn nhận ra được. */
+export const guessLanguage = (text: string): FilterLanguage =>
+  /^\s*($|\$)/.test(text) || BARE_PATH.test(text) ? 'jsonpath' : 'jq';
+
 const MOST = 60;
 const NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 
@@ -50,7 +60,7 @@ function readJsonPath(before: string): Typing | null {
   if (!typed) return null;
   const [whole, separator = '', quote, partial = ''] = typed;
   const start = before.length - whole.length;
-  const bases = separator === '..' ? null : [jsonPathBase(before.slice(0, start))];
+  const bases = separator === '..' ? null : [jsonPathBase(rooted(before.slice(0, start)))];
   if (quote) {
     const write = (name: string) => `[${quote}${name.replaceAll(quote, `\\${quote}`)}${quote}]`;
     return { bases, partial, from: start, write };
@@ -60,6 +70,9 @@ function readJsonPath(before: string): Typing | null {
     separator === '..' && NAME.test(name) ? `..${name}` : dotted('', name);
   return { bases, partial, from: start, write };
 }
+
+/** Bỏ `$.` ở đầu thì phần ruột vẫn hiểu, nên gợi ý cũng phải hiểu. */
+const rooted = (text: string) => (/^\s*[\p{L}_]/u.test(text) ? `$.${text.trimStart()}` : text);
 
 const dotted = (start: string, name: string) =>
   NAME.test(name) ? `${start}.${name}` : `${start}['${name.replaceAll("'", "\\'")}']`;

@@ -1,6 +1,6 @@
 import { CloudUpload, Ellipsis, Pause, Play, RefreshCw, Unplug } from 'lucide-react';
 import { useEffect } from 'react';
-import type { HeldItem, QuestionView, SyncState } from '@/engine/api';
+import type { HeldItem, LinkState, QuestionView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
@@ -49,7 +49,7 @@ export function SyncView() {
   );
 }
 
-function LinkedMenu({ state }: { state: SyncState }) {
+function LinkedMenu({ state }: { state: LinkState }) {
   return (
     <Menu
       items={[
@@ -71,7 +71,7 @@ function LinkedMenu({ state }: { state: SyncState }) {
   );
 }
 
-function Linked({ state }: { state: SyncState }) {
+function Linked({ state }: { state: LinkState }) {
   const { icon: Icon, text, alert, spinning } = statusOf(state);
   return (
     <div className={styles.panel}>
@@ -118,7 +118,7 @@ function Linked({ state }: { state: SyncState }) {
   );
 }
 
-function Trouble({ state }: { state: SyncState }) {
+function Trouble({ state }: { state: LinkState }) {
   const { phase, why, message, server, account, branch } = state;
   const signIn = async () => {
     const found = (await call('remote.list')).find(({ id }) => id === server?.id);
@@ -176,8 +176,8 @@ function Trouble({ state }: { state: SyncState }) {
 
 const sentenceCase = (text: string) => text.replace(/^./, (first) => first.toUpperCase());
 
-function Mode({ state }: { state: SyncState }) {
-  const change = async (mode: SyncState['mode']) => {
+function Mode({ state }: { state: LinkState }) {
+  const change = async (mode: LinkState['mode']) => {
     const next = await attempt(t('Chưa đổi được'), () => call('sync.setMode', { mode }));
     if (next) useSync.setState({ state: next });
   };
@@ -201,7 +201,7 @@ function Mode({ state }: { state: SyncState }) {
 
 const readQuestions = () => call('sync.questions', { reveal: false });
 
-function Questions({ state }: { state: SyncState }) {
+function Questions({ state }: { state: LinkState }) {
   const list = useListed<QuestionView>(state, readQuestions);
   if (!state.questions || !list.length) return null;
   return (
@@ -232,7 +232,7 @@ const REASONS: Record<HeldItem['reason'], () => string> = {
 
 const readHeld = () => call('sync.held');
 
-function Held({ state }: { state: SyncState }) {
+function Held({ state }: { state: LinkState }) {
   const list = useListed<HeldItem>(state, readHeld);
   if (!state.held || !list.length) return null;
   return (

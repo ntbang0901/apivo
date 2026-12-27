@@ -35,6 +35,15 @@ export function arrange<T extends { id: string }>(items: T[], order: string[]): 
   return done;
 }
 
+/**
+ * Mục của thanh bên, tab trước rồi tới mục gập. Để liền nhóm thì mục mới của bản sau đứng cạnh đúng
+ * hàng xóm cùng nhóm, không bị kéo theo một mục của nhóm kia.
+ */
+export const sidebarViews = () =>
+  contributions('sidebar').toSorted(
+    (a, b) => Number(a.place === 'section') - Number(b.place === 'section'),
+  );
+
 const change = (bar: BarId, some: Partial<Arrangement>) =>
   remember(keyOf(bar), { ...recall(keyOf(bar), PLAIN, 'app'), ...some }, 'app');
 
@@ -49,8 +58,14 @@ function barItems(bar: BarId): BarItem[] {
       side,
     }));
   }
-  if (bar === 'rail')
-    return contributions('sidebar').map(({ id, title }) => ({ id, title: title() }));
+  if (bar === 'rail') {
+    // Biểu tượng và mục gập là hai nhóm, đổi chỗ chỉ trong nhóm của nó.
+    return sidebarViews().map(({ id, title, place }) => ({
+      id,
+      title: title(),
+      side: place === 'tab' ? ('left' as const) : ('right' as const),
+    }));
+  }
   const { active } = useTabs.getState();
   return contributions('sidePanels').map(({ id, title, accepts }) => ({
     id,
@@ -83,6 +98,9 @@ function moveItem(bar: BarId, id: string, step: 1 | -1): void {
   const ids = items.map((item) => item.id).filter((one) => one !== id);
   change(bar, { order: ids.toSpliced(ids.indexOf(other.id) + (step > 0 ? 1 : 0), 0, id) });
 }
+
+/** Hiện lại mọi mục đang ẩn, thứ tự người dùng xếp vẫn giữ. */
+export const showAllItems = (bar: BarId): void => change(bar, { hidden: [] });
 
 const useArrangement = (bar: BarId): Arrangement => useMemory(keyOf(bar), PLAIN, 'app')[0];
 

@@ -1,7 +1,8 @@
-import { ChevronRight, MoreHorizontal, Save } from 'lucide-react';
+import { ArrowRightLeft, ChevronDown, ChevronRight, Save } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { PlacedInput } from '@/editor/place';
 import { t } from '@/i18n';
+import { ItemIcon, iconNode } from '@/shell/ItemIcon';
 import { itemMenu } from '@/shell/registry';
 import { save, saveAs } from '@/shell/saving';
 import { useShortcut } from '@/shell/shortcuts';
@@ -14,8 +15,9 @@ import { Button, IconButton } from '@/ui/Button';
 import { ItemName, namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import styles from './ItemHeader.module.css';
+import { ShareButtons } from './ShareButtons';
 
-/** Đường dẫn trong cây, tên sửa được tại chỗ, và nút lưu. */
+/** Loại mục, đường dẫn trong cây, tên sửa được tại chỗ, các nút lưu và chia sẻ. */
 export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
   const open = useDocs(({ docs }) => docs[id]);
   const parent = useParent(id);
@@ -27,6 +29,9 @@ export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
   const isRequest = open.doc.kind === 'request';
   return (
     <header className={styles.header}>
+      <span className={styles.kind}>
+        {isRequest ? <ArrowRightLeft {...ICON} aria-hidden /> : <ItemIcon node={iconNode(open)} />}
+      </span>
       <nav aria-label={t('Nằm trong')} className={styles.path}>
         {(parent ? pathTo(parent, nodes) : []).map((node) => (
           <span key={node.id} className={styles.step}>
@@ -45,6 +50,7 @@ export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
       </nav>
       <Button
         size="sm"
+        variant="ghost"
         icon={Save}
         disabled={!dirty && saved !== null}
         shortcut={saveKeys}
@@ -52,6 +58,7 @@ export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
       >
         {t('Lưu')}
       </Button>
+      <span className={styles.divider} />
       <Menu
         align="end"
         items={() => [
@@ -66,13 +73,16 @@ export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
       >
         <IconButton
           label={isRequest ? t('Việc khác với request này') : t('Việc khác với mục này')}
-          icon={MoreHorizontal}
+          icon={ChevronDown}
           size="sm"
         />
       </Menu>
+      <ShareButtons id={id} />
     </header>
   );
 }
+
+const ICON = { size: 16, strokeWidth: 1.2, absoluteStrokeWidth: true };
 
 interface NameProps {
   label: string;

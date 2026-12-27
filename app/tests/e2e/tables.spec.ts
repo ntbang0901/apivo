@@ -19,7 +19,7 @@ test('sửa param dưới dạng chữ: thêm dòng và tắt dòng mà không m
   await page.getByRole('treeitem', { name: 'Sách' }).click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
 
-  await page.getByRole('button', { name: 'Sửa dưới dạng chữ' }).click();
+  await page.getByRole('button', { name: 'Sửa hàng loạt' }).click();
   await asText(page, 'Params').click();
   await page.keyboard.press('Meta+ArrowDown');
   await page.keyboard.type('\ncolor:red\n// off: 12\n');
@@ -54,7 +54,7 @@ test('form-data có cả chữ lẫn file soạn được dưới dạng chữ r
   await page.getByRole('treeitem', { name: /Thử/ }).click();
   await page.getByRole('treeitem', { name: /Gửi bìa/ }).dblclick();
   await page.getByRole('tab', { name: /Body/ }).first().click();
-  await page.getByRole('button', { name: 'Sửa dưới dạng chữ' }).click();
+  await page.getByRole('button', { name: 'Sửa hàng loạt' }).click();
   await asText(page, 'form-data').click();
   await page.keyboard.type('title: Số đỏ\ncover: @bia.txt\nhandle: \\@an');
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();

@@ -11,6 +11,9 @@ use serde_json::Value;
 pub enum Phase {
     PreRequest,
     Test,
+    /// Code của một mock: chạy mãi, nhận từng request qua [`crate::Host::mock_wait`]. [`Context::request`]
+    /// lúc này là thiết lập của mock, ví dụ `{ "port": 4500 }`.
+    Mock,
 }
 
 #[derive(Clone, Debug)]

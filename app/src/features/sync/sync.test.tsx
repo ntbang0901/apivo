@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type {
   KnownWorkspace,
+  LinkState,
   MonitorSummary,
   QuestionView,
-  SyncState,
   TrashItem,
   WorkspaceInfo,
 } from '@/engine/api';
@@ -26,7 +26,7 @@ import { SyncView } from './SyncView';
 import { useSync } from './state';
 import { partKind, statusOf } from './words';
 
-const state = (change: Partial<SyncState> = {}): SyncState => ({
+const state = (change: Partial<LinkState> = {}): LinkState => ({
   mode: 'auto',
   phase: 'idle',
   why: null,

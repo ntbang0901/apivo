@@ -43,6 +43,12 @@ it('giá trị header có xuống dòng thì không gửi được', () => {
   expect(headerValueFlaw('Bearer {{token}}')).toBeNull();
 });
 
+it('giá trị header có chữ ngoài bảng Latin-1 thì nhắc, không tự sửa', () => {
+  expect(headerValueFlaw('Tiếng Việt')).toMatchObject({ from: 2, fixed: null });
+  expect(headerValueFlaw('a 🍊')?.text).toContain('“🍊”');
+  expect(headerValueFlaw('café {{tên biến}}')).toBeNull();
+});
+
 it('URL thiếu máy chủ, hoặc có khoảng trắng lạ', () => {
   expect(urlFlaw('http://?a=1')?.text).toBe('URL còn thiếu tên máy chủ ở vị trí 8.');
   expect(urlFlaw('https://a.vn/b\u00a0')?.fixed).toBe('https://a.vn/b');

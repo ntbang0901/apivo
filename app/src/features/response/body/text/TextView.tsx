@@ -1,5 +1,8 @@
 import { EditorView } from '@codemirror/view';
+import clsx from 'clsx';
 import { type RefObject, useEffect, useRef, useState } from 'react';
+import { FindBox } from '@/editor/find/FindBox';
+import findStyles from '@/editor/find/FindPanel.module.css';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { Button } from '@/ui/Button';
@@ -14,7 +17,6 @@ import { openLink } from '../openLink';
 import { changeTools, useCalled, useTools } from '../state';
 import type { Body } from '../useBody';
 import { ValueFoot } from '../value/ValueFoot';
-import { FindBar } from './FindBar';
 import { type Place, TextPane } from './TextPane';
 import { type Pointed, pointAt, pointedAt, textMenu } from './textMenu';
 import { useFind } from './useFind';
@@ -24,6 +26,8 @@ import { linkAt } from './viewer';
 const MOST_PARTS = 64;
 /** Trên mức này, tô màu một dòng rất dài có lúc làm giao diện khựng hơn 200 ms. */
 const MOST_COLORED = 20_000_000;
+/** Đọc tên trường, giá trị của chữ dài hơn thế này thì tốn bộ nhớ quá. */
+const MOST_ROLES = 5_000_000;
 
 interface Props {
   id: string;
@@ -42,8 +46,19 @@ export function TextView({ id, body, view }: Props) {
   const [caret, setCaret] = useState<{ place: Place; hasMenu: boolean } | null>(null);
   const findInput = useCalled(id, 'findOpen');
   const pointed = useRef<Pointed | null>(null);
-  const query = tools.findOpen ? tools.query : null;
-  const finding = useFind(view, text, shown, ready >= Math.min(shown, text.parts), query);
+  const box = useRef<HTMLDivElement>(null);
+  const hasRoles = isJson(info.kind) && text.length <= MOST_ROLES;
+  // Đóng ô tìm thì con trỏ về lại chữ, để cuộn tiếp bằng bàn phím.
+  const closeFind = () => {
+    changeTools(id, { findOpen: false });
+    view.current?.focus();
+  };
+  const finding = useFind(view, text, shown, {
+    isReady: ready >= Math.min(shown, text.parts),
+    open: tools.findOpen,
+    json: hasRoles,
+    onClose: closeFind,
+  });
   const hasValues = isJson(info.kind) && isFromView;
   const moveCaret = (place: Place) => {
     const now = view.current;
@@ -63,22 +78,8 @@ export function TextView({ id, body, view }: Props) {
     if (place === 'end') toEnd(now);
     else now.dispatch({ effects: EditorView.scrollIntoView(place, { y: 'start' }) });
   };
-  // Đóng ô tìm thì con trỏ về lại chữ, để cuộn tiếp bằng bàn phím.
-  const closeFind = () => {
-    changeTools(id, { findOpen: false });
-    view.current?.focus();
-  };
   return (
     <>
-      {tools.findOpen && (
-        <FindBar
-          query={tools.query}
-          finding={finding}
-          input={findInput}
-          onChange={(query) => changeTools(id, { query })}
-          onClose={closeFind}
-        />
-      )}
       {!colored && languageOf(info.kind) !== 'text' && (
         <Banner
           actions={
@@ -108,11 +109,24 @@ export function TextView({ id, body, view }: Props) {
         </Banner>
       )}
       <div
-        className={styles.text}
+        ref={box}
+        className={clsx(styles.text, findStyles.holder)}
         onContextMenuCapture={(event) => {
           pointed.current = pointAt(view.current, event);
         }}
       >
+        {tools.findOpen && (
+          <div className={findStyles.corner}>
+            <FindBox
+              find={finding}
+              json={hasRoles}
+              room={() => box.current?.clientWidth ?? 0}
+              label={t('Tìm trong body')}
+              field={t('Chữ cần tìm')}
+              input={findInput}
+            />
+          </div>
+        )}
         <ContextMenu
           items={() => (pointed.current ? textMenu(id, body, hasValues, pointed.current) : [])}
         >
@@ -135,6 +149,7 @@ export function TextView({ id, body, view }: Props) {
         </ContextMenu>
       </div>
       <ValueFoot
+        id={id}
         body={body}
         place={(hasValues && info.hasPaths && caret?.place) || null}
         menu={caret?.hasMenu ? caretMenu : null}

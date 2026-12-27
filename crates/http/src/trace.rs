@@ -5,7 +5,7 @@ use std::{
 
 use s1post_core::{Connection, CookieStore, Hop, RefusedCookie, Response, SentRequest, Timings};
 
-use crate::sink::BodySink;
+use crate::{Observer, Progress, sink::BodySink};
 
 /// Những gì đã xảy ra trong lần gửi, ghi dần từng bước.
 ///
@@ -14,6 +14,7 @@ use crate::sink::BodySink;
 pub(crate) struct Trace {
     state: Mutex<State>,
     cookies: Option<Arc<dyn CookieStore>>,
+    observer: Option<Arc<dyn Observer>>,
 }
 
 struct State {
@@ -55,6 +56,35 @@ impl Trace {
         Self {
             state: Mutex::new(state),
             cookies,
+            observer: None,
+        }
+    }
+
+    pub fn watched_by(mut self, observer: Option<Arc<dyn Observer>>) -> Self {
+        self.observer = observer;
+        self
+    }
+
+    /// Bắt đầu mở kết nối tới nơi này.
+    pub fn connect(&self, host: &str, port: u16) {
+        let host = match host.contains(':') {
+            true => format!("[{host}]"),
+            false => host.to_owned(),
+        };
+        self.report(Progress::Connecting {
+            to: format!("{host}:{port}"),
+        });
+    }
+
+    /// Bắt đầu gửi request trên kết nối đã có.
+    pub fn send(&self) {
+        self.with(|c| c.send_from = Some(Instant::now()));
+        self.report(Progress::Sending);
+    }
+
+    fn report(&self, progress: Progress) {
+        if let Some(observer) = &self.observer {
+            observer.on_progress(progress);
         }
     }
 

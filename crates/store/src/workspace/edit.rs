@@ -3,6 +3,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
+    fs,
     path::{Path, PathBuf},
     slice,
     sync::Arc,
@@ -12,7 +13,7 @@ use super::{
     COLLECTIONS, DATASETS, ENVIRONMENTS, Entry, GLOBALS, MOCKS, Place, StoreError, Workspace,
     comments, disk,
     link::{Batch, Bonds, adopt_links},
-    load,
+    load, mock_files,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE, free_name, key, slug, taken},
 };
 use crate::{Doc, Kind, Tree};
@@ -155,9 +156,12 @@ impl Workspace {
         let (entry, text) = self.check_save(id, &doc, expected, &Batch::new())?;
         let unchanged = disk::revision(text.as_bytes()) == entry.file;
         let path = self.rename_file(&entry, doc.name())?;
-        if !unchanged {
+        let home = entry.home_at(&path);
+        mock_files::write(home, &doc)?;
+        if !unchanged && disk::read(&path).map_or(true, |old| old != text.as_bytes()) {
             disk::write(&path, &text)?;
         }
+        mock_files::remove(&mock_files::dropped(home, &entry.doc, &doc));
         self.reload()?;
         Ok(self.get(id)?.revision.clone())
     }
@@ -210,6 +214,8 @@ impl Workspace {
             "" => entry.path.clone(),
             name => self.rename_file(&entry, name)?,
         };
+        let home = entry.home_at(&path);
+        mock_files::write(home, written)?;
         let mut text = disk::encode(id, entry.order_or(STEP), written)?;
         if entry.kind == Kind::Dataset && entry.problem.is_none() {
             // File có thể vừa được đổi tên theo tên cũ.
@@ -217,6 +223,7 @@ impl Workspace {
             text = comments::carry(&String::from_utf8_lossy(&old), &text);
         }
         disk::write(&path, &text)?;
+        mock_files::remove(&mock_files::dropped(home, &entry.doc, written));
         self.reload()?;
         Ok(())
     }
@@ -433,8 +440,20 @@ impl Workspace {
         for copy in &mut copies {
             Arc::make_mut(&mut copy.doc).set_name(name);
         }
+        let original = self.get(id)?;
+        let mock = (original.kind == Kind::Mock).then(|| original.home().to_owned());
         let ids = self.insert_all(&copies, &place)?;
-        Ok(ids.into_iter().next().unwrap_or_default())
+        let copy = ids.into_iter().next().unwrap_or_default();
+        if let Some(from) = mock {
+            let to = self.get(&copy)?.home().to_owned();
+            if let Err(source) = mock_files::carry_mock_files(&from, &to) {
+                let _ = fs::remove_dir_all(&to);
+                self.reload()?;
+                return Err(StoreError::Io { path: to, source });
+            }
+            self.reload()?;
+        }
+        Ok(copy)
     }
 
     pub(super) fn check_place(&self, kind: Kind, place: &Place) -> Result<(), StoreError> {
@@ -475,11 +494,14 @@ impl Workspace {
         entry: &Entry,
         expected: Option<&str>,
     ) -> Result<(), StoreError> {
-        let on_disk = if entry.path.exists() {
-            disk::revision(&disk::read(&entry.path)?)
-        } else {
-            disk::revision(&[])
+        let mut bytes = match entry.path.exists() {
+            true => disk::read(&entry.path)?,
+            false => vec![],
         };
+        if entry.kind == Kind::Mock {
+            bytes = mock_files::combined(&entry.path, bytes);
+        }
+        let on_disk = disk::revision(&bytes);
         // Chỉ bản gốc đổi thì không sao: phần theo nó không nằm trong file này.
         let stale =
             expected.is_some_and(|expected| expected.split('.').next() != Some(&entry.file));
@@ -684,7 +706,12 @@ fn write_tree(
     match tree.doc.kind() {
         Kind::Collection => put(&home.join(COLLECTION_FILE), &text)?,
         Kind::Folder => put(&home.join(FOLDER_FILE), &text)?,
-        Kind::Mock => return put(&home.join(MOCK_FILE), &text),
+        Kind::Mock => {
+            for (file, code) in mock_files::texts(&tree.doc)? {
+                put(&home.join(file), code)?;
+            }
+            return put(&home.join(MOCK_FILE), &text);
+        }
         Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket | Kind::Grpc => {
             return put(home, &text);
         }

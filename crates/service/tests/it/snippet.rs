@@ -93,7 +93,7 @@ async fn a_secret_stays_a_name_until_it_is_asked_for() {
     let hidden = create(&bench, "curl", &request).await;
     assert_eq!(
         code(&hidden),
-        "curl --location 'https://api.example.com/v1/don-hang' \\\n  \
+        "curl --location 'https://api.example.com/v1/don-hang' \\\n\
          --header 'Authorization: Bearer {{token}}'"
     );
     assert_eq!(
@@ -552,4 +552,20 @@ async fn functions_are_worked_out_unless_they_would_reveal_a_secret() {
     assert!(!code(&open).contains("{{token"));
     let plain = with(&bench, "curl", &request, false, false).await;
     assert!(code(&plain).contains("'A: {{user | base64}}'"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_count_is_not_a_secret() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench, json!({})).await;
+    let text = r#"{"max_tokens": 16, "refresh_token": "rt-8842-aa"}"#;
+    let body = json!({ "type": "json", "text": text });
+    let request = compose(&shop, json!({ "method": "POST", "body": body }));
+    let view = create(&bench, "curl", &request).await;
+    assert!(
+        code(&view).contains(r#""max_tokens": 16"#),
+        "{}",
+        code(&view)
+    );
+    assert!(!code(&view).contains("rt-8842-aa"), "{}", code(&view));
 }

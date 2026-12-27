@@ -1,0 +1,110 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 2px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.bar > * {
+  flex: none;
+}
+
+.bar :global([data-gone]) {
+  display: none;
+}
+
+.format,
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--control-sm);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  transition:
+    background var(--quick),
+    color var(--quick);
+}
+
+.format {
+  background: var(--button);
+  color: var(--text);
+}
+
+.format:hover {
+  background: var(--button-hover);
+}
+
+.format:active,
+.format[data-popup-open] {
+  background: color-mix(in srgb, var(--button) 60%, var(--surface));
+}
+
+.toggle {
+  background: transparent;
+  color: var(--text-2);
+}
+
+.toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.toggle:active {
+  background: var(--selected);
+}
+
+.toggle[aria-pressed='true'] {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.toggle[aria-pressed='true']:hover {
+  background: var(--selected-hover);
+}
+
+/* Chữ đã ẩn vẫn là tên của nút cho trình đọc màn hình. */
+.bar .toggle .words:global([data-gone]) {
+  position: absolute;
+  display: block;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--border);
+}
+
+/* Chấm xanh: chữ đang hiện đã qua bộ lọc. */
+.filtering {
+  position: relative;
+}
+
+.filtering::after {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok-dot);
+  content: '';
+}

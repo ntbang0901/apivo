@@ -67,6 +67,7 @@ pub(crate) fn input(script: &Script, body: u32) -> String {
             "eventName": match script.phase {
                 Phase::PreRequest => "prerequest",
                 Phase::Test => "test",
+                Phase::Mock => "mock",
             },
             "iteration": context.iteration,
             "iterationCount": context.iteration_count,

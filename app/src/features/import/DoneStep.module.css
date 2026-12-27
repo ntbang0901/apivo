@@ -30,7 +30,7 @@
 }
 
 button.line:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .line svg {

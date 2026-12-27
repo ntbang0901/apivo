@@ -1,11 +1,11 @@
 import { create } from 'zustand';
-import type { SyncState } from '@/engine/api';
+import type { LinkState } from '@/engine/api';
 import { call, whileHere } from '@/engine/client';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 
 /** `null` khi chưa đọc xong lần đầu. */
-export const useSync = create<{ state: SyncState | null }>(() => ({ state: null }));
+export const useSync = create<{ state: LinkState | null }>(() => ({ state: null }));
 
 export async function refresh(): Promise<void> {
   if (useSession.getState().phase !== 'open') return;
@@ -15,7 +15,7 @@ export async function refresh(): Promise<void> {
   if (here()) useSync.setState({ state });
 }
 
-export const isLinked = (state: SyncState | null): state is SyncState =>
+export const isLinked = (state: LinkState | null): state is LinkState =>
   state !== null && state.phase !== 'off';
 
 let started = false;

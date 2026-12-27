@@ -1,0 +1,74 @@
+.head,
+.closed {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+/*
+ * Đầu khung: cùng chiều cao với hàng tab, để hai hàng thẳng nhau qua nét kẻ. Hàng biểu tượng nằm lệch
+ * về mép ngoài, khung hẹp thì lề co lại.
+ */
+.head {
+  justify-content: flex-end;
+  height: 32px;
+  padding-right: clamp(6px, 100% - 216px, 57px);
+}
+
+.head[data-swapped] {
+  justify-content: flex-start;
+  padding: 0 0 0 clamp(6px, 100% - 216px, 57px);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.head .slot {
+  display: flex;
+  min-width: 0;
+}
+
+.head .slot + .slot {
+  position: relative;
+  margin-left: 2px;
+}
+
+.head .slot + .slot::before {
+  position: absolute;
+  top: 5px;
+  left: -1px;
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+  content: '';
+}
+
+.head .item.item {
+  width: 40px;
+}
+
+.closed .slot {
+  display: flex;
+}
+
+.closed .item.item {
+  width: 28px;
+}
+
+.gathered {
+  display: none;
+}
+
+/* Hàng tab hẹp thì các biểu tượng gom vào một nút. */
+@container tabs (max-width: 719px) {
+  .closed .row {
+    display: none;
+  }
+
+  .closed .gathered.gathered {
+    display: inline-flex;
+  }
+}

@@ -2,10 +2,14 @@
 
 use std::{
     collections::{BTreeMap, HashSet},
-    path::Path,
+    fs,
+    path::{Path, PathBuf},
 };
 
-use s1post_store::{CollectionDoc, Doc, Kind, Place, StoreError, Tree, Workspace};
+use s1post_store::{
+    CollectionDoc, Doc, Kind, Place, StoreError, Tree, Workspace, carry_mock_files,
+    shared_mock_files,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -64,9 +68,9 @@ pub(crate) struct Transferred {
     /// Số bản liên kết ở lại, đã được tách ra thành request riêng.
     detached: usize,
     secrets: Vec<LeftVariables>,
-    /// File định nghĩa gRPC vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
+    /// File định nghĩa gRPC và code dùng chung của mock vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
     pub files: Vec<String>,
-    /// File định nghĩa mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
+    /// Những file như vậy mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
     pub kept: Vec<String>,
 }
 
@@ -144,6 +148,10 @@ struct Load {
     environments: Vec<Tree>,
     place: Place,
     new_collection: Option<String>,
+    /// ID và thư mục của những mock trong `old`.
+    mocks: Vec<(String, PathBuf)>,
+    /// File trong `mocks/_lib` mà chúng cần, cùng nội dung.
+    shared: Vec<(String, Vec<u8>)>,
 }
 
 async fn pack(source: &Ctx, params: &Transfer) -> Result<Load, ApiError> {
@@ -167,7 +175,15 @@ async fn pack(source: &Ctx, params: &Transfer) -> Result<Load, ApiError> {
                     }
                 }
             }
+            let mocks: Vec<(String, PathBuf)> = old
+                .iter()
+                .filter_map(|id| files.get(id).ok())
+                .filter(|entry| entry.kind == Kind::Mock)
+                .filter_map(|entry| Some((entry.id.clone(), entry.path.parent()?.to_owned())))
+                .collect();
             Ok(Load {
+                shared: shared_code(files.root(), &items, &mocks),
+                mocks,
                 items,
                 environments: trees(files, &environments)?,
                 old,
@@ -176,6 +192,30 @@ async fn pack(source: &Ctx, params: &Transfer) -> Result<Load, ApiError> {
             })
         })
         .await
+}
+
+/// Code của mock nào đó nhắc tới `_lib` thì cả thư mục đi theo, vì file trong đó gọi lẫn nhau.
+fn shared_code(root: &Path, items: &[Tree], mocks: &[(String, PathBuf)]) -> Vec<(String, Vec<u8>)> {
+    let uses_shared = |tree: &Tree| match tree.doc.as_ref() {
+        Doc::Mock(doc) => {
+            let own = doc.scenarios.iter().filter_map(|one| one.code.as_ref());
+            let helpers = doc.helpers.iter().flatten().map(|one| &one.code);
+            own.chain(helpers).any(|code| code.contains("_lib/"))
+        }
+        _ => false,
+    };
+    let Some((_, home)) = mocks.first().filter(|_| items.iter().any(uses_shared)) else {
+        return vec![];
+    };
+    let read = |path: PathBuf| {
+        let inside = path.strip_prefix(root).ok()?.iter();
+        let inside: Vec<_> = inside.map(|part| part.to_string_lossy()).collect();
+        Some((inside.join("/"), fs::read(&path).ok()?))
+    };
+    shared_mock_files(home)
+        .into_iter()
+        .filter_map(read)
+        .collect()
 }
 
 /// File hỏng không chép được, và bỏ sót nó trong im lặng thì người dùng tưởng đã chuyển đủ.
@@ -212,10 +252,11 @@ fn environment_line(files: &Workspace, id: &str) -> Vec<String> {
     line
 }
 
-async fn deliver(source: &Ctx, target: &Ctx, load: Load) -> Result<Transferred, ApiError> {
+async fn deliver(source: &Ctx, target: &Ctx, mut load: Load) -> Result<Transferred, ApiError> {
     let bin = trash::folder(target)?.join("dang-chuyen");
     let spare = bin.clone();
     let definitions = carry::definitions_of(&load.items);
+    let shared = std::mem::take(&mut load.shared);
     let added = target
         .files(move |files| {
             let mut added = Added::default();
@@ -229,7 +270,7 @@ async fn deliver(source: &Ctx, target: &Ctx, load: Load) -> Result<Transferred, 
     let roots = (source.space()?.root.clone(), target.space()?.root.clone());
     let carried = async {
         let secrets = carry_values(source, target, &added.scopes).await?;
-        let definitions = carry::carry(roots.0, roots.1, definitions).await?;
+        let definitions = carry::carry(roots.0, roots.1, definitions, shared).await?;
         Ok::<_, ApiError>((secrets, definitions))
     };
     let (secrets, carried) = match carried.await {
@@ -303,9 +344,18 @@ impl Added {
             };
             let Some(id) = ids.next() else { break };
             if matches!(tree.doc.kind(), Kind::Collection | Kind::Environment) {
-                self.scopes.push((old, id.clone()));
+                self.scopes.push((old.clone(), id.clone()));
+            }
+            if let Some((_, home)) = load.mocks.iter().find(|(mock, _)| *mock == old) {
+                let yaml = &files.get(&id)?.path;
+                let to = yaml.parent().unwrap_or(yaml).to_owned();
+                carry_mock_files(home, &to)
+                    .map_err(|source| StoreError::Io { path: to, source })?;
             }
             self.ids.push(id);
+        }
+        if !load.mocks.is_empty() {
+            files.reload()?;
         }
         Ok(())
     }

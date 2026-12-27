@@ -95,6 +95,7 @@ describe('hộp tạo workspace', () => {
       'workspace.suggest': ({ name }) => `/nha/s1post/${name}`,
       'workspace.scratchContents': () => ({
         ...contents,
+        mocks: 0,
         headerPresets: 0,
         sends: 0,
         drafts: 0,

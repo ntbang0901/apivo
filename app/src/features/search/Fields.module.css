@@ -40,12 +40,12 @@
 }
 
 .option:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .option[aria-pressed='true'] {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: var(--selected);
   color: var(--accent);
 }
 

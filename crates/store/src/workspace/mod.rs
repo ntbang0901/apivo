@@ -10,6 +10,7 @@ mod disk;
 mod edit;
 mod link;
 mod load;
+mod mock_files;
 mod monitor;
 mod naming;
 mod raw;
@@ -39,6 +40,7 @@ pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
+pub use mock_files::{carry_mock_files, is_mock_helper, mock_files_at_run, shared_mock_files};
 pub use monitor::{MONITORS, MonitorEntry, parse_monitor, read_monitors};
 pub use raw::{Content, Raw, content_from_yaml, content_of, content_yaml, settle_files};
 

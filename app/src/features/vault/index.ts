@@ -29,7 +29,7 @@ export const vault: Feature = {
   english,
   tabs: [{ type: 'vault', component: VaultTab, label: VaultLabel, name: () => t('Két bí mật') }],
   status: [
-    { id: 'vault', title: () => t('Két bí mật'), side: 'left', order: 35, component: VaultStatus },
+    { id: 'vault', title: () => t('Két bí mật'), side: 'right', order: 20, component: VaultStatus },
   ],
   textActions: [
     { id: 'vault', order: 20, title: () => t('Cất vào két…'), icon: Vault, run: keepSelected },

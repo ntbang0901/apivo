@@ -15,7 +15,7 @@ use tokio::sync::Notify;
 use super::{
     disk::{AppDisk, Memory},
     questions::Undo,
-    state::{Removal, StopReason, SyncState},
+    state::{Removal, StopReason, LinkState},
 };
 use crate::{ApiError, App, ctx::Ctx, space::Space};
 
@@ -57,7 +57,7 @@ pub(crate) struct Session {
     /// Đã có một lượt báo đang chờ tới giờ.
     pub telling: AtomicBool,
     /// Bản đã báo cho giao diện lần cuối.
-    pub told: Mutex<Option<SyncState>>,
+    pub told: Mutex<Option<LinkState>>,
 }
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

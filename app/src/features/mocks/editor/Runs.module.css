@@ -13,6 +13,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 @container (max-width: 640px) {
   .row {
     grid-template-columns: minmax(0, 1fr) auto auto 24px;

@@ -6,8 +6,9 @@ import { isDraft } from '@/state/drafts';
 import { recall, remember, useMemory } from '@/state/memory';
 import { setPicked } from '@/state/picked';
 import { useSession } from '@/state/session';
+import { useSidebarQuery } from '@/state/sidebarQuery';
 import { useTabs } from '@/state/tabs';
-import { everythingIn, pathTo, useTree } from '@/state/tree';
+import { everythingIn, nodeOf, pathTo, useTree, whenTree } from '@/state/tree';
 import { type Filter, isFiltering, NO_FILTER } from './filter';
 import { DRAFTS, type RootOrder } from './rows';
 
@@ -43,6 +44,11 @@ const NOTHING: TreeViewState = {
 export const useTreeView = create<TreeViewState>(() => NOTHING);
 
 useTreeView.subscribe(({ selected }) => setPicked(selected));
+
+// Các mục khác trong thanh bên lọc theo cùng ô.
+useTreeView.subscribe(({ filter: { query } }) => {
+  if (useSidebarQuery.getState().query !== query) useSidebarQuery.setState({ query });
+});
 
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id !== before.workspace?.id) useTreeView.setState(NOTHING);
@@ -91,6 +97,10 @@ export function setFilter(change: Partial<Filter>): void {
 export function revealItem(id: string, key = id): void {
   const isWithin = key !== id;
   const isLoose = isDraft(docOf(id));
+  if (!isLoose && !nodeOf(id)) {
+    void whenTree(() => Boolean(nodeOf(id))).then((found) => found && revealItem(id, key));
+    return;
+  }
   const parents = pathTo(id)
     .slice(0, isWithin ? undefined : -1)
     .map((node) => node.id);

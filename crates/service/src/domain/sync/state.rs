@@ -74,7 +74,7 @@ pub struct BranchNote {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct SyncState {
+pub struct LinkState {
     pub mode: SyncMode,
     pub phase: Phase,
     pub why: Option<StopReason>,
@@ -105,12 +105,12 @@ pub(crate) fn of(
     space: &Space,
     link: Option<SyncLink>,
     status: Status,
-) -> Result<SyncState, ApiError> {
+) -> Result<LinkState, ApiError> {
     let git = Git::repo_of(&space.root).is_some();
     let Some(link) = link else {
-        return Ok(SyncState {
+        return Ok(LinkState {
             git,
-            ..SyncState::default()
+            ..LinkState::default()
         });
     };
     let row = app
@@ -139,7 +139,7 @@ pub(crate) fn of(
         }
         _ => None,
     };
-    Ok(SyncState {
+    Ok(LinkState {
         mode: if link.mode == "manual" {
             SyncMode::Manual
         } else {

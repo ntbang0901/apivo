@@ -32,6 +32,7 @@ function Editor({ id, kind }: { id: string; kind: GroupKind }) {
       />
       <SectionBar
         id={id}
+        row="edit"
         label={isCollection ? t('Các mục của collection') : t('Các mục của folder')}
         sections={sections}
         current={current.id}

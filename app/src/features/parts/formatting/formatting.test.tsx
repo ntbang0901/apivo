@@ -50,7 +50,7 @@ describe('làm đẹp khung đang soạn', () => {
   it('không chọn gì thì làm cả khung, con trỏ ở yên cạnh chữ cũ', async () => {
     const view = open('json', '{"a":1,"b«":[2]}');
     await format('a');
-    expect(textOf(view)).toBe('{\n  "a": 1,\n  "b": [\n    2\n  ]\n}');
+    expect(textOf(view)).toBe('{\n    "a": 1,\n    "b": [\n        2\n    ]\n}');
     expect(view.state.sliceDoc(view.state.selection.main.head)).toMatch(/^": \[/);
   });
 
@@ -58,7 +58,7 @@ describe('làm đẹp khung đang soạn', () => {
     const start = '{\n  "a":[1,2],\n  "b":«{"c":3}»\n}';
     const view = open('json', start);
     await format('a');
-    expect(textOf(view)).toBe('{\n  "a":[1,2],\n  "b":{\n    "c": 3\n  }\n}');
+    expect(textOf(view)).toBe('{\n  "a":[1,2],\n  "b":{\n      "c": 3\n  }\n}');
     undo(view);
     expect(textOf(view)).toBe(start.replace(/[«»]/g, ''));
   });
@@ -66,13 +66,13 @@ describe('làm đẹp khung đang soạn', () => {
   it('HTML được thụt lại mà không đổi chữ nào', async () => {
     const view = open('html', '<ul><li>Sách</li><li>Vở</li></ul>');
     await format('a');
-    expect(textOf(view)).toBe('<ul>\n  <li>Sách</li>\n  <li>Vở</li>\n</ul>');
+    expect(textOf(view)).toBe('<ul>\n    <li>Sách</li>\n    <li>Vở</li>\n</ul>');
   });
 
   it('chọn vài dòng của một object cũng làm được', async () => {
     const view = open('json', '{\n«  "a":1,"b":{"c":2},»\n  "d":3\n}');
     await format('a');
-    expect(textOf(view)).toBe('{\n  "a": 1,\n  "b": {\n    "c": 2\n  },\n  "d":3\n}');
+    expect(textOf(view)).toBe('{\n  "a": 1,\n  "b": {\n      "c": 2\n  },\n  "d":3\n}');
   });
 
   it('sai cú pháp thì giữ nguyên và đưa con trỏ tới chỗ sai', async () => {
@@ -85,7 +85,7 @@ describe('làm đẹp khung đang soạn', () => {
   it('truy vấn GraphQL làm được cả khung lẫn vài trường được chọn', async () => {
     const view = open('graphql', 'query{a{b c}}');
     await format('a');
-    expect(textOf(view)).toBe('query {\n  a {\n    b\n    c\n  }\n}');
+    expect(textOf(view)).toBe('query {\n    a {\n        b\n        c\n    }\n}');
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: '{\n  d e\n}' },
       selection: { anchor: 4, head: 7 },
@@ -120,7 +120,7 @@ describe('làm đẹp khung đang soạn', () => {
     const code = "pm.test('x',()=>{const a=b?.c??1;\nlet s=`a  b`;return a})";
     const view = open('javascript', code);
     await format('a');
-    expect(textOf(view)).toContain('\n  const a = b?.c ?? 1;\n');
+    expect(textOf(view)).toContain('\n    const a = b?.c ?? 1;\n');
     expect(textOf(view)).toContain('`a  b`');
   });
 });

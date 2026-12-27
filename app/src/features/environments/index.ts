@@ -1,4 +1,4 @@
-import { Braces, Columns3, Globe, Layers, Pencil } from 'lucide-react';
+import { Columns3, Globe, Layers, Pencil, Variable } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { openItem } from '@/state/tabs';
@@ -9,9 +9,10 @@ import './careful';
 import { CompareLabel, CompareTab } from './compare/CompareTab';
 import { EnvironmentEditor } from './EnvironmentEditor';
 import { EnvironmentPicker } from './EnvironmentPicker';
-import { EnvironmentsView } from './EnvironmentsView';
+import { EnvironmentsView, useEnvironmentMatches } from './EnvironmentsView';
 import { english } from './english';
 import './follow';
+import { VariablesFind } from './VariablesFind';
 import { VariablesPanel } from './VariablesPanel';
 
 export const environments: Feature = {
@@ -23,7 +24,9 @@ export const environments: Feature = {
       title: () => t('Môi trường'),
       icon: Layers,
       order: 20,
+      place: 'section',
       component: EnvironmentsView,
+      useMatches: useEnvironmentMatches,
     },
   ],
   tabs: [
@@ -34,15 +37,17 @@ export const environments: Feature = {
       name: () => t('So sánh môi trường'),
     },
   ],
-  title: [{ id: 'environment', order: 10, component: EnvironmentPicker }],
+  tabTools: [{ id: 'environment', order: 10, component: EnvironmentPicker }],
   sidePanels: [
     {
       id: 'variables',
       title: () => t('Biến'),
-      icon: Braces,
-      order: 20,
+      icon: Variable,
+      order: 10,
       accepts: (tab) => tab?.type === 'item',
       component: VariablesPanel,
+      heading: () => t('Biến của request'),
+      tools: VariablesFind,
     },
   ],
   commands: [

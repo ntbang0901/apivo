@@ -261,7 +261,7 @@ pub fn script_error(error: &ScriptError) -> Value {
 fn phase(phase: Phase) -> &'static str {
     match phase {
         Phase::PreRequest => "prerequest",
-        Phase::Test => "test",
+        Phase::Test | Phase::Mock => "test",
     }
 }
 

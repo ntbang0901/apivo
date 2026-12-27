@@ -55,6 +55,16 @@
   margin-left: auto;
 }
 
+/* Hàng thứ hai của response, cùng cỡ với response thật. */
+.answerBar {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px 2px;
+}
+
 .code {
   flex: 1;
   min-height: 0;
