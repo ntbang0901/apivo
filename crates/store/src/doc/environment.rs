@@ -71,10 +71,14 @@ impl VariableDoc {
     /// Tên mục trong két khi giá trị đúng là `{{vault:tên}}`. Đó là lời chỉ đường chứ không phải bí mật,
     /// nên được nằm trong file.
     pub fn vault_item(&self) -> Option<&str> {
-        let text = self.value.as_ref()?.as_str()?.trim();
-        let name = text.strip_prefix("{{vault:")?.strip_suffix("}}")?;
-        (!name.is_empty() && !name.contains(['{', '}'])).then_some(name)
+        vault_reference(self.value.as_ref()?)
     }
+}
+
+pub(crate) fn vault_reference(value: &Value) -> Option<&str> {
+    let text = value.as_str()?.trim();
+    let name = text.strip_prefix("{{vault:")?.strip_suffix("}}")?;
+    (!name.is_empty() && !name.contains(['{', '}'])).then_some(name)
 }
 
 #[cfg(test)]

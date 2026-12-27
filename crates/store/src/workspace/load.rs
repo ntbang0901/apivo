@@ -239,7 +239,7 @@ impl Workspace {
         self.unseen.add(&change);
     }
 
-    fn arrange(&mut self, parent: Option<&str>, kind: Kind, ids: Vec<String>) {
+    pub(super) fn arrange(&mut self, parent: Option<&str>, kind: Kind, ids: Vec<String>) {
         let ids = sorted(&self.entries, ids);
         match parent {
             Some(id) => {
@@ -255,11 +255,9 @@ impl Workspace {
     }
 }
 
-fn sorted(entries: &HashMap<String, Entry>, mut ids: Vec<String>) -> Vec<String> {
-    ids.sort_by_key(|id| {
-        let entry = &entries[id];
-        (entry.order, entry.path.clone())
-    });
+/// Trùng thứ tự thì xếp theo ID, không theo đường dẫn: tên file khác nhau giữa các máy.
+pub(super) fn sorted(entries: &HashMap<String, Entry>, mut ids: Vec<String>) -> Vec<String> {
+    ids.sort_by(|a, b| (entries[a].order, a).cmp(&(entries[b].order, b)));
     ids
 }
 
@@ -439,7 +437,7 @@ impl Scan<'_> {
     }
 }
 
-fn relative<'a>(root: &Path, path: &'a Path) -> Cow<'a, str> {
+pub(super) fn relative<'a>(root: &Path, path: &'a Path) -> Cow<'a, str> {
     path.strip_prefix(root).unwrap_or(path).to_string_lossy()
 }
 

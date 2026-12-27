@@ -10,6 +10,8 @@ mod edit;
 mod link;
 mod load;
 mod naming;
+mod raw;
+mod raw_text;
 
 pub(crate) use disk::parse;
 pub use disk::write as write_atomically;
@@ -34,6 +36,7 @@ pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
+pub use raw::{Content, Raw, content_of, settle_files};
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";

@@ -4,7 +4,7 @@ use std::{borrow::Cow, collections::HashSet};
 
 use serde_json::{Map, Value};
 
-use crate::{Doc, LinkPart, doc::same_check};
+use crate::{Content, DatasetDoc, Doc, LinkPart, doc::same_check};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Merged {
@@ -44,6 +44,103 @@ pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json:
         doc: serde_json::from_value(Value::Object(doc))?,
         conflicts,
     })
+}
+
+/// Như [`merge`], nhưng chữ nhiều dòng (body, script, mô tả) mà hai bên sửa hai dòng khác nhau thì
+/// ghép theo dòng trước.
+pub fn merge_lines(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json::Error> {
+    if mine.kind() != theirs.kind() || base.kind() != mine.kind() {
+        return merge(base, mine, theirs);
+    }
+    let read = serde_json::to_value::<&Doc>;
+    let (mut left, mut right) = (read(mine)?, read(theirs)?);
+    join_lines(&read(base)?, &mut left, &mut right);
+    let (left, right) = (
+        serde_json::from_value(left)?,
+        serde_json::from_value(right)?,
+    );
+    merge(base, &left, &right)
+}
+
+/// [`merge_lines`] trên nội dung đúng như trong file, để khóa lạ ở mọi cấp không mất khi ghép. Không
+/// có bản nền thì coi bản nền là một phần tử trống: chỗ nào hai bên ghi khác nhau thì hỏi.
+pub fn merge_content(
+    base: Option<&Content>,
+    mine: &Content,
+    theirs: &Content,
+) -> (Content, Vec<String>) {
+    // Hai loại có những trường khác nhau, trộn vào nhau thì chữ của một bên rơi vào chỗ không ai đọc.
+    if mine.get("kind") != theirs.get("kind") {
+        return if base == Some(mine) {
+            (theirs.clone(), vec![])
+        } else if base == Some(theirs) {
+            (mine.clone(), vec![])
+        } else {
+            (mine.clone(), vec!["kind".to_owned()])
+        };
+    }
+    let blank;
+    let base = match base {
+        Some(base) => base,
+        None => {
+            blank = mine
+                .get("kind")
+                .map(|kind| ("kind".to_owned(), kind.clone()))
+                .into_iter()
+                .collect();
+            &blank
+        }
+    };
+    let mut left = Value::Object(mine.clone());
+    let mut right = Value::Object(theirs.clone());
+    if base.get("kind") == mine.get("kind") {
+        join_lines(&Value::Object(base.clone()), &mut left, &mut right);
+    }
+    let (Value::Object(left), Value::Object(right)) = (left, right) else {
+        return (mine.clone(), vec![]);
+    };
+    let mut conflicts = vec![];
+    let merged = objects(base, &left, &right, &mut |key| {
+        conflicts.push(key.to_owned())
+    });
+    // Mỗi bên thêm một view cùng tên thì ghép từng dòng ra một dataset không ghi được.
+    if conflicts.is_empty() && names_clash(&merged) {
+        return (mine.clone(), vec!["views".to_owned()]);
+    }
+    (merged, conflicts)
+}
+
+fn names_clash(content: &Content) -> bool {
+    if content.get("kind").and_then(Value::as_str) != Some("dataset") {
+        return false;
+    }
+    serde_json::from_value::<DatasetDoc>(Value::Object(content.clone()))
+        .is_ok_and(|doc| doc.name_clash().is_some())
+}
+
+fn join_lines(base: &Value, mine: &mut Value, theirs: &mut Value) {
+    match (base, mine, theirs) {
+        (Value::Object(base), Value::Object(mine), Value::Object(theirs)) => {
+            for (key, base) in base {
+                if let (Some(mine), Some(theirs)) = (mine.get_mut(key), theirs.get_mut(key)) {
+                    join_lines(base, mine, theirs);
+                }
+            }
+        }
+        (Value::String(base), Value::String(mine), Value::String(theirs))
+            if base.contains('\n') && mine != theirs && base != mine && base != theirs =>
+        {
+            let merge =
+                similar::TextMerge::from_lines(base.as_str(), mine.as_str(), theirs.as_str());
+            if !merge.is_conflicted() {
+                let whole = merge.to_string();
+                drop(merge);
+                mine.clone_from(&whole);
+                *theirs = whole;
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Phần của bản liên kết vừa được viết riêng ở `mine` thì thôi theo bản gốc. Bản gốc đổi phần đó thế

@@ -4421,6 +4421,7 @@ name = "s1post-store"
 version = "0.1.0"
 dependencies = [
  "deunicode",
+ "rustix",
  "s1post-core",
  "s1post-inspect",
  "s1post-model",

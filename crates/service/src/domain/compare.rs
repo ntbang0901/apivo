@@ -1,7 +1,7 @@
 //! File bị sửa từ nơi khác trong lúc người dùng còn đang sửa: ghép lại, hoặc cho xem hai bản.
 
 use s1post_runner::Redactor;
-use s1post_store::{Doc, StoreError, as_yaml, merge};
+use s1post_store::{Doc, StoreError, as_yaml, merge_lines};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -46,7 +46,7 @@ async fn reconcile(ctx: Ctx, params: Reconcile) -> Result<Reconciled, ApiError> 
             Ok((entry.doc.as_ref().clone(), entry.revision.clone()))
         })
         .await?;
-    let merged = merge(&base, &mine, &theirs)?;
+    let merged = merge_lines(&base, &mine, &theirs)?;
     Ok(Reconciled {
         doc: merged.doc,
         conflicts: merged.conflicts,
