@@ -180,3 +180,54 @@ it('tắt gợi ý biến trong cài đặt thì gõ `{{` không hiện danh sá
   await userEvent.type(input(), '{{{{ho');
   expect(list()).not.toBeInTheDocument();
 });
+
+describe('biến đi tới được bằng phím', () => {
+  const spot = vi.fn();
+  const trail = [{ from: 9, to: 12, tone: 'unknown' as const }];
+  const place = () =>
+    render(
+      <VariableField
+        label="URL"
+        value="{{host}}/:id"
+        onChange={() => {}}
+        variables={[host]}
+        spots={trail}
+        onSpot={spot}
+        onEnter={enter}
+      />,
+    );
+  const url = () => screen.getByRole('combobox', { name: 'URL' });
+
+  it('Tab từ ô gõ tới từng biến, Enter mở thẻ của nó chứ không gửi', async () => {
+    place();
+    await userEvent.click(url());
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Mở thẻ biến host' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByLabelText('Biến host')).toHaveAttribute('role', 'dialog');
+    expect(enter).not.toHaveBeenCalled();
+  });
+
+  it('đoạn đường dẫn cũng là một chỗ dừng, Enter đi tới ô giá trị của nó', async () => {
+    place();
+    await userEvent.click(url());
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Tới giá trị của đoạn :id' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(spot).toHaveBeenCalledWith(trail[0]);
+  });
+
+  it('ô giữ nguyên khối nhiều dòng vừa dán thì không thêm chỗ dừng', () => {
+    render(
+      <VariableField
+        plain
+        label="Tên"
+        value={'{\n "a": {{host}}\n}'}
+        onChange={() => {}}
+        variables={[host]}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Mở thẻ biến host' })).toBeNull();
+  });
+});

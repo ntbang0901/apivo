@@ -23,7 +23,7 @@ interface Props {
 /** Khung soạn một mục có địa chỉ: tên, thanh địa chỉ, các mục phải điền, và phần trả lời. */
 export function ItemFrame({ id, notice, badge, address, underSections, answer, busy }: Props) {
   return (
-    <div className={styles.editor}>
+    <div className={styles.editor} data-item-editor>
       {notice}
       <ItemHeader id={id} badge={badge} />
       {address}

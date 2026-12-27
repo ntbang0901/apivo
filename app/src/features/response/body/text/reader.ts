@@ -1,4 +1,5 @@
-import { type Found, findAll, type Query } from './find';
+import { type Part, roleParts } from '@/editor/json/roles';
+import { type Found, findAll, MOST_FOUND, type Query } from './find';
 import { type Outline, outlineOf } from './outline';
 
 export type Question = { id: number } & (
@@ -11,13 +12,20 @@ export type Answer = { id: number } & ({ result: Found | Outline | null } | { pr
 /** Phần chạy trong worker: giữ chữ và trả lời từng câu hỏi. */
 export function createResponder(): (question: Question) => Answer {
   let text = '';
+  /** Đọc một lần rồi giữ: cùng một chữ thì tên trường, giá trị vẫn ở chỗ cũ. */
+  let parts: Part[] | null = null;
   return (question) => {
     const { id } = question;
     try {
-      if (question.kind === 'find') return { id, result: findAll(text, question.query) };
+      if (question.kind === 'find') {
+        const { role = 'all' } = question.query;
+        if (role !== 'all') parts ??= roleParts(text);
+        return { id, result: findAll(text, question.query, MOST_FOUND, parts ?? []) };
+      }
       if (question.kind === 'outline') return { id, result: outlineOf(text) };
       // Khung chữ coi mọi kiểu xuống dòng là một ký tự, nên vị trí ở đây cũng phải tính như vậy.
       text = question.parts.join('').replace(/\r\n?/g, '\n');
+      parts = null;
       return { id, result: null };
     } catch (error) {
       return { id, problem: error instanceof Error ? error.message : String(error) };

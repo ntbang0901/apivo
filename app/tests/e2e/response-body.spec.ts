@@ -39,10 +39,11 @@ test('tìm chữ trong cả body, kể cả phần chưa cuộn tới', async ({
   await expect(body(page).getByText('"id": 1020')).toBeInViewport();
 
   await find.getByRole('button', { name: 'Phân biệt hoa thường' }).click();
-  await expect(find.getByRole('status')).toHaveText('Không thấy');
+  await expect(find.getByRole('status')).toHaveText('Không có chỗ khớp');
   await find.getByRole('button', { name: 'Biểu thức chính quy' }).click();
   await find.getByRole('textbox').fill('"id": 10(0');
-  await expect(find.getByRole('status')).toHaveText('Biểu thức chính quy viết sai');
+  await expect(find.getByRole('status')).toHaveText('Biểu thức sai');
+  await expect(find.getByRole('alert')).toHaveText('Biểu thức chính quy viết sai');
   await find.getByRole('textbox').fill('"id": 10[01]\\d');
   await expect(find.getByRole('status')).toHaveText('1/20');
 

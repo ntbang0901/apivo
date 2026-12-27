@@ -5,6 +5,7 @@ import {
   Plus,
   RotateCcw,
   Square,
+  TextAlignStart,
   WandSparkles,
 } from 'lucide-react';
 import type { Kind } from '@/engine/api';
@@ -32,7 +33,7 @@ import { BodySection } from './body/BodySection';
 import { english } from './english';
 import { QuickTry } from './QuickTry';
 import { RequestEditor } from './RequestEditor';
-import { HeadersSection } from './sections/HeadersSection';
+import { HeadersSection, useHeaderCount } from './sections/HeadersSection';
 import {
   AuthSection,
   DocsSection,
@@ -175,6 +176,7 @@ export const request: Feature = {
       id: 'params',
       title: () => t('Params'),
       order: 10,
+      first: true,
       component: ParamsSection,
       holds: ['params', 'pathParams'],
       accepts: hasHeaders,
@@ -202,7 +204,7 @@ export const request: Feature = {
       component: HeadersSection,
       holds: ['headers'],
       accepts: hasHeaders,
-      useMark: (id) => enabled(useCommon(id)?.headers),
+      useMark: useHeaderCount,
     },
     {
       id: 'body',
@@ -236,7 +238,8 @@ export const request: Feature = {
     {
       id: 'docs',
       title: () => t('Tài liệu'),
-      order: 70,
+      order: 5,
+      icon: TextAlignStart,
       component: DocsSection,
       holds: ['description', 'tags'],
       accepts: isItem,

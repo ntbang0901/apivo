@@ -1,4 +1,4 @@
-import type { BodyDoc } from '@/engine/api';
+import type { BodyDoc, BodyKind, Field } from '@/engine/api';
 import { FormatButton } from '@/features/parts/formatting/FormatButton';
 import { t } from '@/i18n';
 import { editDoc, useDoc } from '@/state/docs';
@@ -6,12 +6,13 @@ import { inheritedSetting, useAppSend, useLevels, useParent } from '@/state/inhe
 import { useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
-import { Select } from '@/ui/Select';
 import { BodyContent, formatKindOf } from '../../parts/body/BodyContent';
-import { bodyKinds, isDropped } from '../../parts/body/kinds';
+import { isDropped } from '../../parts/body/kinds';
 import { OutsideNotice } from '../../parts/body/OutsideNotice';
 import sections from '../sections/sections.module.css';
 import styles from './BodySection.module.css';
+import { KindRadios } from './KindRadios';
+import { RawOffer } from './RawOffer';
 import { SavedBodies } from './SavedBodies';
 
 export function BodySection({ id }: { id: string }) {
@@ -20,26 +21,47 @@ export function BodySection({ id }: { id: string }) {
   if (!doc) return null;
   const { body } = doc;
   const change = (some: Partial<BodyDoc>) =>
-    editDoc<'request'>(id, (now) => ({ body: { ...now.body, ...some } }));
+    editDoc<'request'>(id, (now) => ({
+      body: { ...now.body, ...some },
+      ...(some.type && { headers: retyped(now.headers, now.body.type, some.type) }),
+    }));
   return (
     <div className={sections.fill}>
       <div className={styles.bar}>
-        <Select
-          size="sm"
-          label={t('Kiểu body')}
-          value={body.type}
-          options={bodyKinds()}
-          onChange={(type) => change({ type })}
-        />
+        <KindRadios kind={body.type} onChange={(type) => change({ type })} />
         <span className={styles.tools}>
-          {formatKindOf(body) && body.text.trim() && <FormatButton id={id} />}
+          {formatKindOf(body) && <FormatButton id={id} disabled={!body.text.trim()} />}
           <SavedBodies id={id} />
         </span>
       </div>
       <Dropped id={id} />
       <OutsideNotice body={body} />
       <BodyContent id={id} body={body} change={change} variables={variables} />
+      <RawOffer id={id} />
     </div>
+  );
+}
+
+const RAW_TYPES: Partial<Record<BodyKind, string>> = {
+  json: 'application/json',
+  xml: 'application/xml',
+  text: 'text/plain',
+  html: 'text/html',
+  javascript: 'application/javascript',
+};
+
+/**
+ * `Content-Type` gõ tay đang ghi một kiểu raw thì đổi theo ngôn ngữ mới, không thì server nhận sai
+ * kiểu. Kiểu riêng người dùng tự viết thì giữ.
+ */
+function retyped(headers: Field[], from: BodyKind, to: BodyKind): Field[] {
+  const next = RAW_TYPES[to];
+  if (!RAW_TYPES[from] || !next) return headers;
+  const written = Object.values(RAW_TYPES);
+  return headers.map((header) =>
+    header.name.trim().toLowerCase() === 'content-type' && written.includes(header.value ?? '')
+      ? { ...header, value: next }
+      : header,
   );
 }
 

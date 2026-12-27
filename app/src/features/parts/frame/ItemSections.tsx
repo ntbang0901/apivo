@@ -3,9 +3,10 @@ import type { Kind } from '@/engine/api';
 import { t } from '@/i18n';
 import { kindTitle } from '@/shell/kinds';
 import { Parts } from '@/shell/Parts';
-import { sectionsFor } from '@/shell/registry';
+import { runCommand, sectionsFor } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import { useDocs } from '@/state/docs';
+import { Button } from '@/ui/Button';
 import { SectionBar, useOpenSection } from '../sections';
 import styles from './ItemSections.module.css';
 
@@ -39,6 +40,13 @@ function Sections({ id, kind, under }: Props & { kind: Kind }) {
         sections={sections}
         current={current.id}
         onChange={choose}
+        trailing={
+          kind === 'request' && (
+            <Button size="sm" variant="ghost" onClick={() => runCommand('cookies.open')}>
+              Cookies
+            </Button>
+          )
+        }
       />
       {under?.(current.id)}
       <Parts of="editorNotices" id={id} />

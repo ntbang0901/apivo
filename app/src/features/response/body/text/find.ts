@@ -1,9 +1,13 @@
+import { type Part, type Role, roleIn } from '@/editor/json/roles';
+
 /** Điều người dùng muốn tìm trong body. */
 export interface Query {
   text: string;
   matchCase: boolean;
   wholeWord: boolean;
   regexp: boolean;
+  /** Chỉ tìm trong tên trường hay giá trị của JSON. */
+  role?: Role;
 }
 
 /** Chỗ bắt đầu và kết thúc của từng kết quả, xếp theo thứ tự. */
@@ -32,13 +36,16 @@ export function patternOf({ text, matchCase, wholeWord, regexp }: Query): RegExp
   }
 }
 
-export function findAll(text: string, query: Query, most = MOST_FOUND): Found {
+/** `parts` là chỗ của từng tên trường, giá trị; chỉ cần khi `query.role` lọc theo chúng. */
+export function findAll(text: string, query: Query, most = MOST_FOUND, parts: Part[] = []): Found {
   const starts: number[] = [];
   const ends: number[] = [];
   const pattern = patternOf(query);
   for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
     const end = match.index + match[0].length;
+    const { role = 'all' } = query;
     if (match[0]) {
+      if (role !== 'all' && roleIn(parts, match.index, end) !== role) continue;
       if (starts.length === most) {
         return { starts: Uint32Array.from(starts), ends: Uint32Array.from(ends), more: true };
       }

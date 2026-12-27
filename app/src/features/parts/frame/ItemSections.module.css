@@ -4,10 +4,17 @@
   height: 100%;
 }
 
+/* Hàng mục của request cao hơn, kể cả khi có chữ Cookies ở cuối. */
+.sections > :first-child {
+  min-height: 39px;
+}
+
 .content {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
   container-type: inline-size;
+  /* Một cỡ chữ cho mọi mục, bằng chữ trong bảng và trên hàng mục. */
+  font-size: var(--text-sm);
 }

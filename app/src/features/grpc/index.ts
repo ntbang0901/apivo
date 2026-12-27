@@ -102,6 +102,7 @@ export const grpc: Feature = {
       id: 'message',
       title: () => t('Message'),
       order: 10,
+      first: true,
       component: MessageSection,
       holds: ['messages'],
       accepts: isGrpc,

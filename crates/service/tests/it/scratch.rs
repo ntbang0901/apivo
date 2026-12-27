@@ -476,7 +476,10 @@ async fn a_collection_keeps_its_list_of_environments_when_both_move() {
 async fn a_token_already_fetched_goes_along_and_comes_back() {
     let bench = Bench::new().await;
     let server = Server::start();
-    let token = json!({ "access_token": "m1", "token_type": "Bearer", "expires_in": 3600 });
+    // Biên nhận mang đường dẫn của thư mục tạm, tên nó là chữ và số ngẫu nhiên. Dấu `~` giữ cho
+    // phép kiểm bên dưới không khớp nhầm vào đó.
+    let access = "m1~token";
+    let token = json!({ "access_token": access, "token_type": "Bearer", "expires_in": 3600 });
     server.reply("/token", Reply::json(&token));
     let filled = filled(&bench, &server).await;
     let target = receiving(&bench, &filled).await;
@@ -497,13 +500,13 @@ async fn a_token_already_fetched_goes_along_and_comes_back() {
             return false;
         };
         let shown = space.call(&bench, "token.reveal", json!({ "id": token["id"] }));
-        token["active"] == true && shown.await["access"] == "m1"
+        token["active"] == true && shown.await["access"] == access
     };
     assert!(is_signed_in(&filled.scratch).await);
     let moved = bench.call("workspace.absorb", everything(&target)).await;
     assert!(is_signed_in(&target).await);
     assert!(!is_signed_in(&filled.scratch).await);
-    assert!(!moved.to_string().contains("m1"));
+    assert!(!moved.to_string().contains(access));
     let params = json!({ "receipt": moved["receipt"] });
     bench.call("workspace.unabsorb", params).await;
     assert!(is_signed_in(&filled.scratch).await);

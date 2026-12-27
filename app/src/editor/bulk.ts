@@ -65,6 +65,10 @@ const unescapeLine = (text: string) =>
  * bảng tính.
  */
 export function rowsFromPaste(text: string): Field[] | null {
+  // Cả một khối JSON hay XML là nội dung, không phải bảng.
+  if (/^\s*[{[<]/.test(text)) return null;
+  const query = rowsFromQuery(text.trim());
+  if (query) return query;
   const lines = text.split(/\r?\n/).filter((line) => line.trim());
   const tabbed = lines.every((line) => line.includes('\t'));
   if (lines.length < 2 && !tabbed) return null;
@@ -75,4 +79,33 @@ export function rowsFromPaste(text: string): Field[] | null {
     });
   }
   return lines.every((line) => line.includes(':')) ? fieldsAsText.read(lines.join('\n'), []) : null;
+}
+
+interface PasteInto {
+  /** Thay chỗ ô đang đứng bằng những dòng này. */
+  insert: (rows: Field[]) => void;
+  /** Đặt nguyên văn vào ô tên. */
+  keep: (text: string) => void;
+}
+
+/** Dán vào ô tên đang trống. Trả về `false` khi đó là chữ thường, để ô tự nhận như mọi khi. */
+export function pasteIntoName(text: string, { insert, keep }: PasteInto): boolean {
+  const pasted = rowsFromPaste(text);
+  if (pasted) insert(pasted);
+  // Ô một dòng bỏ mất dấu xuống dòng khi dán; giữ nguyên văn để còn chuyển sang raw được.
+  else if (text.includes('\n')) keep(text);
+  else return false;
+  return true;
+}
+
+const QUERY = /^[^=&\s?]+=[^&\s]*(&[^=&\s]+(=[^&\s]*)?)+$/;
+
+/** `a=1&b=2`, có khi còn cả phần địa chỉ đứng trước dấu `?`. */
+function rowsFromQuery(text: string): Field[] | null {
+  const query = text.replace(/^[^?\s]*\?/, '');
+  if (!QUERY.test(query)) return null;
+  return query.split('&').map((pair) => {
+    const [name = '', ...rest] = pair.split('=');
+    return { name, value: rest.join('='), description: '', enabled: true };
+  });
 }

@@ -11,6 +11,7 @@ import { openCurlConverter } from './CurlDialog';
 import { copyAsCurl } from './copyCurl';
 import { english } from './english';
 import { SnippetsPanel } from './SnippetsPanel';
+import { focusCopy } from './state';
 
 const PANEL = 'snippets';
 
@@ -42,7 +43,11 @@ export const snippets: Feature = {
       icon: CodeXml,
       menu: ['request', 210],
       enabled: () => activeRequest() !== null,
-      run: () => showArea('sidePanel', recall('sidePanel', null) === PANEL ? null : PANEL),
+      run: () => {
+        const isOpen = recall('sidePanel', null) === PANEL;
+        focusCopy.wanted = !isOpen;
+        showArea('sidePanel', isOpen ? null : PANEL);
+      },
     },
     {
       id: 'snippets.copyCurl',

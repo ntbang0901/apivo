@@ -2,12 +2,17 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
+/** Phần trăm màu cảnh báo pha vào nền của một chỗ khớp. */
+export const MATCH_TINT = 10;
+
 /** Màu lấy từ biến CSS nên đổi sáng tối không phải dựng lại khung soạn. */
 const look = EditorView.theme({
   '&': { height: '100%', color: 'var(--text)', fontSize: 'var(--code-size)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--code-font)', lineHeight: '1.6' },
   '.cm-content': { padding: '6px 0', caretColor: 'var(--text)' },
+  // Vạch thụt bắt đầu đúng chỗ chữ bắt đầu, sau lề trái của dòng.
+  '.cm-line.cm-guides': { backgroundRepeat: 'no-repeat', backgroundPosition: '6px 0' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--text)', borderLeftWidth: '1.5px' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
     { background: 'var(--selection)' },
@@ -34,8 +39,45 @@ const look = EditorView.theme({
   },
   '.cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket': { color: 'var(--error)' },
   '.cm-selectionMatch': { backgroundColor: 'var(--surface-3)' },
-  '.cm-searchMatch': { backgroundColor: 'var(--warn-soft)', outline: '1px solid var(--warn)' },
-  '.cm-searchMatch-selected': { backgroundColor: 'var(--warn)', color: 'var(--surface)' },
+  // Nền đậm hơn thì chữ có màu cú pháp không còn đọc được ở vài theme, nên viền giữ phần nổi bật.
+  '.cm-searchMatch': {
+    borderRadius: '2px',
+    backgroundColor: `color-mix(in srgb, var(--warn) ${MATCH_TINT}%, transparent)`,
+    boxShadow: '0 0 0 1px color-mix(in srgb, var(--warn) 70%, transparent)',
+  },
+  // Chữ ở chỗ đang đứng đổi sang màu nền, để đọc được trên mọi theme. Chữ `{{biến}}` nằm bên
+  // trong có nền riêng, nên phải đè cả nền.
+  '.cm-searchMatch-selected, .cm-searchMatch-selected *': {
+    backgroundColor: 'var(--warn) !important',
+    boxShadow: 'none !important',
+    color: 'var(--surface) !important',
+  },
+  '.cm-findZone': { backgroundColor: 'color-mix(in srgb, var(--highlight) 12%, transparent)' },
+  '.cm-ruler': {
+    position: 'absolute',
+    zIndex: '5',
+    top: '0',
+    right: '0',
+    bottom: '0',
+    width: '12px',
+    pointerEvents: 'none',
+  },
+  '.cm-ruler i': {
+    position: 'absolute',
+    right: '2px',
+    width: '6px',
+    height: '3px',
+    borderRadius: '1px',
+    backgroundColor: 'color-mix(in srgb, var(--warn) 60%, transparent)',
+    cursor: 'pointer',
+    pointerEvents: 'auto',
+  },
+  '.cm-ruler i:hover, .cm-ruler i[data-kind=now]': {
+    right: '1px',
+    width: '9px',
+    backgroundColor: 'var(--warn)',
+  },
+  '.cm-ruler i[data-kind=wrong]': { backgroundColor: 'var(--error)' },
   '.cm-placeholder': { color: 'var(--text-3)' },
   '.cm-tooltip': {
     border: '1px solid var(--border)',
@@ -73,25 +115,18 @@ const look = EditorView.theme({
   },
   '.cm-diagnosticAction:hover': { backgroundColor: 'var(--surface-2)' },
   '.cm-panels': { backgroundColor: 'var(--surface-2)', color: 'var(--text)' },
-  '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' },
+  // Ô tìm nổi trên chữ chứ không đẩy chữ xuống.
+  '.cm-panels.cm-panels-top': {
+    position: 'absolute',
+    zIndex: '6',
+    top: '0',
+    right: '14px',
+    left: 'auto',
+    maxWidth: 'calc(100% - 28px)',
+    border: 'none',
+    backgroundColor: 'transparent',
+  },
   '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--border)' },
-  '.cm-panel.cm-search': { padding: '6px 8px', fontFamily: 'var(--font)', fontSize: '12px' },
-  '.cm-panel.cm-search label': { fontSize: '12px' },
-  '.cm-textfield': {
-    height: '24px',
-    border: '1px solid var(--border-strong)',
-    borderRadius: 'var(--radius-sm)',
-    backgroundColor: 'var(--surface)',
-    fontSize: '12px',
-  },
-  '.cm-button': {
-    height: '24px',
-    border: '1px solid var(--border-strong)',
-    borderRadius: 'var(--radius-sm)',
-    backgroundColor: 'var(--surface)',
-    backgroundImage: 'none',
-    fontSize: '12px',
-  },
 });
 
 const colors = HighlightStyle.define([

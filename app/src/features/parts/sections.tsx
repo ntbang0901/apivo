@@ -11,7 +11,11 @@ import { SectionTabs } from '@/ui/SectionTabs';
 export function useOpenSection(group: string, id: string, sections: EditorSection[]) {
   const shown = sections.filter(({ useShown }) => useShown?.(id) ?? true);
   const [wanted, choose] = useSection(group, id, '');
-  return { current: shown.find((section) => section.id === wanted) ?? shown[0], choose };
+  const current =
+    shown.find((section) => section.id === wanted) ??
+    shown.find((section) => section.first) ??
+    shown[0];
+  return { current, choose };
 }
 
 interface Props {
@@ -45,6 +49,7 @@ export function SectionBar({ id, sections, current, row, ...rest }: Props) {
           label: section.title(),
           count: typeof mark === 'boolean' ? undefined : mark,
           marked: mark === true,
+          icon: section.icon,
         };
       })}
     />

@@ -3363,7 +3363,11 @@ doc?: DatasetDoc, environment?: string, };
 /**
  * Request sẽ được gửi, chưa chạy script.
  */
-export type PreviewView = { method: string, url: string, headers: Array<PreviewHeader>, body: BodyPreview, warnings: Array<string>, 
+export type PreviewView = { method: string, url: string, headers: Array<PreviewHeader>, 
+/**
+ * Header app đã tự thêm nếu không có dòng cùng tên mà người dùng gõ.
+ */
+shadowed: Array<PreviewHeader>, body: BodyPreview, warnings: Array<string>, 
 /**
  * Vì sao request này chưa gửi được.
  */

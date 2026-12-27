@@ -41,6 +41,18 @@ export function readPathParams(url: string, old: Field[]): Field[] {
   });
 }
 
+/** Chỗ của từng đoạn `:tên` trong địa chỉ, để tô và bấm được. */
+export function pathSpots(url: string): { name: string; from: number; to: number }[] {
+  const [address] = cut(cut(url, '#')[0], '?');
+  const scheme = /^[^{}/:?#]*:\/\/\/*/.exec(address)?.[0].length ?? 0;
+  const first = indexOutside(address, '/', scheme);
+  if (first < 0) return [];
+  return [...address.slice(first).matchAll(/(?<=\/):([^/.{}]+)/g)].map((found) => {
+    const from = first + found.index;
+    return { name: found[1] ?? '', from, to: from + found[0].length };
+  });
+}
+
 function pathOf(url: string): string[] {
   const [address] = cut(cut(url, '#')[0], '?');
   const scheme = /^[^{}/:?#]*:\/\/\/*/.exec(address)?.[0] ?? '';

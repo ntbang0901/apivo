@@ -109,6 +109,9 @@ export interface EditorSection {
   title: Text;
   order: number;
   component: ComponentType<{ id: string }>;
+  icon?: LucideIcon;
+  /** Mục mở ra khi người dùng chưa chọn gì. Không có mục nào đánh dấu thì là mục đứng đầu. */
+  first?: boolean;
   /** Các phần của tài liệu sửa ở mục này, như `headers`. Nhờ vậy kết quả tìm mở được đúng mục. */
   holds?: string[];
   /**
@@ -529,6 +532,12 @@ export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
 export function datasetMenu(node: TreeNode): MenuEntry[] {
   return grouped(contributions('datasetMenus').map(({ entries }) => entries([node])));
 }
+
+/** Các dòng một tính năng góp vào menu của cây, cho nút chỉ cần đúng những dòng đó. */
+export const itemEntries = (id: string, nodes: TreeNode[]): MenuEntry[] =>
+  contributions('itemMenus')
+    .filter((menu) => menu.id === id)
+    .flatMap(({ entries }) => entries(nodes));
 
 export function responseMenu(id: string, report: SendReport): MenuEntry[] {
   // Đứng một mình trong menu nên không cần đường kẻ ở đầu.

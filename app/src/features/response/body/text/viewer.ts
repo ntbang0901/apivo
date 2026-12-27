@@ -30,6 +30,8 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
+import { ruler } from '@/editor/find/ruler';
+import { zone, zoneMark } from '@/editor/find/zone';
 import { phrases } from '@/editor/phrases';
 import { editorTheme } from '@/editor/theme';
 import { t } from '@/i18n';
@@ -81,6 +83,11 @@ export function viewerExtensions(label: string, look: Extension): Extension {
     phrases(),
     EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
     EditorState.readOnly.of(true),
+    // Cho ô tìm: chọn mọi chỗ khớp, tô đoạn đang giới hạn, vạch chỗ khớp ở mép phải.
+    EditorState.allowMultipleSelections.of(true),
+    zone,
+    zoneMark,
+    ruler,
     keymap.of([...defaultKeymap, ...foldKeymap]),
     language.of([]),
     preferences.of(look),

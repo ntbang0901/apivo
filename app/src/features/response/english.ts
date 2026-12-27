@@ -146,11 +146,8 @@ export const english: Dictionary = {
   'Cả response, gồm header…': 'Whole response with headers…',
   'Header có giá trị bí mật đã được che trong file.':
     'Secret header values are masked in the file.',
-  'Không thấy': 'No results',
   'Chữ cần tìm': 'Text to find',
-  'Kết quả trước': 'Previous result',
-  'Kết quả tiếp theo': 'Next result',
-  'Đóng ô tìm': 'Close find',
+  'Chạy quá lâu': 'Took too long',
   'Vẫn tô màu': 'Color anyway',
   'Body dài {size} nên app không tô màu, để cuộn không bị khựng.':
     'The body is {size}, so syntax colors are off to keep scrolling smooth.',
