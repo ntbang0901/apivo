@@ -63,3 +63,35 @@ test('thứ tạo và sửa bằng dòng lệnh hiện ngay trong app, bí mật
   );
   expect(texts.join('\n')).not.toContain('khoa-tu-terminal-91');
 });
+
+test('sửa bằng dòng lệnh lúc app chưa mở vẫn xem lại và đưa về được trong app', async ({
+  openApp,
+  bridge,
+  workspace,
+}) => {
+  const run = async (args: string[]) => {
+    const ran = await s1post(bridge, workspace, args);
+    expect(ran.code, ran.err).toBe(0);
+    return ran;
+  };
+  const url = 'http://127.0.0.1:9/don';
+  await run(['collection', 'create', 'Kho sách']);
+  await run(['request', 'create', 'Kho sách', 'Tạo đơn', '--url', url, '-d', 'bản một']);
+  await run(['request', 'update', 'Tạo đơn', '-d', 'bản hai']);
+  await run(['request', 'create', 'Kho sách', 'Nghe đơn', '--type', 'websocket', '--url', url]);
+
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho sách/ }).click();
+  await expect(page.getByRole('treeitem', { name: /Nghe đơn/ })).toContainText('WS');
+  await page.getByRole('treeitem', { name: /Tạo đơn/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Lịch sử thay đổi' }).click();
+  const versions = page.getByRole('complementary').getByRole('listitem');
+  await expect(page.getByRole('button', { name: /Body: đổi nội dung/ })).toHaveCount(1);
+  await versions.last().getByRole('button').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('region', { name: 'So hai bản' })).toContainText('bản một');
+  await dialog.getByRole('button', { name: 'Đưa về bản này' }).click();
+  await expect(page.getByText('Đã đưa về bản cũ')).toBeVisible();
+  const file = join(workspace.path, 'collections/kho-sach/tao-don.yaml');
+  await expect.poll(() => readFile(file, 'utf8')).toContain('bản một');
+});
