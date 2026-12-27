@@ -99,10 +99,14 @@ impl Outside {
 /// Câu cho người dùng khi một mục không lấy được giá trị.
 fn refused(store: &str, item: &str, trouble: &Trouble) -> String {
     match trouble.kind {
-        TroubleKind::SignIn | TroubleKind::Code => format!(
-            "{SIGN_IN_NEEDED}{store}\" nên chưa lấy được mục \"{item}\": {}. Đăng nhập rồi gửi lại",
-            trouble.message
-        ),
+        TroubleKind::SignIn | TroubleKind::Code => {
+            // "chưa đăng nhập" thì câu đã nói rồi.
+            let why = match *trouble == Trouble::sign_in() {
+                true => String::new(),
+                false => format!(": {}", trouble.message),
+            };
+            format!("{SIGN_IN_NEEDED}{store}\" nên chưa lấy được mục \"{item}\"{why}. Đăng nhập rồi gửi lại")
+        }
         _ => format!(
             "{FETCH_FAILED}{store}\" cho mục \"{item}\": {}",
             trouble.message

@@ -130,7 +130,7 @@ export function OnePasswordFields({ tools, lookAgain, ...props }: ToolProps) {
       {draft.signIn === 'app' ? (
         text(
           'account',
-          t('Tài khoản'),
+          t('Tài khoản§một'),
           'congty.1password.com',
           t('Chỉ cần khi máy có nhiều tài khoản.'),
         )

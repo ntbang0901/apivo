@@ -1,6 +1,9 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Kho ngoài§phần': 'External stores',
+  'Tài khoản§một': 'Account',
+  'Kiểm tra§kho': 'Check',
   'Cất vào két…': 'Move to the vault…',
   'Cho phép {host} rồi gửi lại': 'Allow {host} and send again',
   'Cất chữ đang chọn vào két': 'Move the selected text to the vault',
@@ -343,7 +346,6 @@ export const english: Dictionary = {
   'Không kiểm chứng chỉ của Vault': "Don't verify Vault's certificate",
   'Ai chen được vào đường mạng sẽ lấy được token. Nên thêm CA của công ty ở trang Chứng chỉ thay cho tùy chọn này.':
     "Anyone who can get in the middle of the network will get the token. Prefer adding your company's CA on the Certificates page.",
-  'Chưa liên lạc được': "Couldn't reach the store",
   'Chưa đăng xuất được': "Couldn't sign out",
   'Đã xóa kho “{name}”': 'Deleted store “{name}”',
   '{count} mục trong két lấy từ kho này nên chưa dùng được.':

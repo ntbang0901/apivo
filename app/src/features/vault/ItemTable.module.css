@@ -170,6 +170,11 @@
   margin-right: 4px;
 }
 
+.value .lines .cut {
+  min-width: 0;
+  margin-right: 0;
+}
+
 .table .fill {
   margin-left: -8px;
   color: var(--warn);
@@ -202,6 +207,11 @@
 
 /* Chỗ hẹp thì nhường cho giá trị và các nút. Danh sách máy vẫn xem được khi mở mục ra. */
 @container (width < 780px) {
+  /* Cột giá trị hẹp, tên kho ở dòng dưới đã nói đây là kho ngoài. */
+  .from svg {
+    display: none;
+  }
+
   .domains,
   .usedAt {
     display: none;
@@ -227,11 +237,23 @@
 .from {
   display: flex;
   flex: 1;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   min-width: 0;
-  color: var(--text-2);
+  margin-right: 8px;
+  overflow: hidden;
   font-size: var(--text-sm);
+}
+
+.lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.from svg {
+  color: var(--text-3);
 }
 
 .from svg {

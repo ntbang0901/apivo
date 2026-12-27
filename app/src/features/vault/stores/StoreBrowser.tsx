@@ -143,7 +143,11 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
             <li key={entry.place} className={styles.entry}>
               {opens(entry) ? (
                 <button type="button" className={styles.open} onClick={() => enter(entry)}>
-                  <Folder size={14} aria-hidden />
+                  {entry.folder ? (
+                    <Folder size={14} aria-hidden />
+                  ) : (
+                    <KeyRound size={14} aria-hidden />
+                  )}
                   <span className={styles.name} title={entry.name}>
                     {entry.name}
                   </span>

@@ -451,7 +451,7 @@ export const en: Dictionary = {
   'Kho đã bị xóa': 'The store was deleted',
   'Lần gửi sau lấy giá trị mới từ kho': 'The next send fetches a fresh value from the store',
   'Chưa làm được': "Couldn't do that",
-  'Lấy lần gần nhất {time}': 'Last fetched {time}',
+  'Giá trị đang giữ lấy lúc: {time}': 'Value held since: {time}',
   'Đăng nhập': 'Sign in',
   'Lấy giá trị mới': 'Fetch a fresh value',
 };

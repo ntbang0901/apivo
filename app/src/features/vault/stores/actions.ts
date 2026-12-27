@@ -11,12 +11,10 @@ import { undoable } from '../../parts/undo';
 export const withStore = <T>(work: () => Promise<T>): Promise<T | undefined> =>
   withKeystore(() => withVault(work));
 
+/** Hỏng thì phần ruột ghi lại lý do và dòng của kho tự hiện nó, nên không báo thêm lần nữa. */
 export async function checkStore(store: KeystoreView): Promise<KeystoreReach | null> {
-  return (
-    (await attempt(t('Chưa liên lạc được'), () =>
-      withVault(() => call('keystore.check', { id: store.id })),
-    )) ?? null
-  );
+  const reach = await withVault(() => call('keystore.check', { id: store.id })).catch(() => null);
+  return reach ?? null;
 }
 
 export async function forgetValues(store?: KeystoreView): Promise<void> {

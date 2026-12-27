@@ -92,6 +92,9 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
   );
 }
 
+/** Phần đầu `kv2:` chỉ cho app biết cách đọc, bỏ đi để còn chỗ cho phần người dùng cần thấy. */
+const shortPlace = (place: string) => place.replace(/^kv[12]:([^:]*):/, '$1/');
+
 function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
   const { value, toggle } = useSeen(item);
   const { name, place, storeName } = item;
@@ -109,13 +112,15 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
       </Button>
     );
   }
-  const from = place === null ? null : `${storeName} · ${place}`;
   return (
     <span className={styles.value}>
-      {from !== null && value === null ? (
-        <span className={styles.from} title={from}>
+      {place !== null && value === null ? (
+        <span className={styles.from} title={`${storeName} · ${place}`}>
           <Link2 size={13} aria-label={t('Lấy từ kho ngoài')} role="img" />
-          <span className={styles.cut}>{from}</span>
+          <span className={styles.lines}>
+            <span className={clsx(styles.cut, 'mono')}>{shortPlace(place)}</span>
+            <span className={clsx(styles.cut, styles.note)}>{storeName}</span>
+          </span>
         </span>
       ) : (
         <span className={clsx(styles.cut, 'mono', value !== null && 'selectable')}>

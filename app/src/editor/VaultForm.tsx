@@ -1,10 +1,10 @@
-import { type FormEvent, type Ref, useImperativeHandle, useState } from 'react';
+import { type FormEvent, type Ref, useEffect, useImperativeHandle, useState } from 'react';
 import type { VaultItemView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
 import { askToSignIn, useKeystoreList } from '@/state/keystore';
-import { askForVaultItem, withVault } from '@/state/vault';
+import { askForVaultItem, readVault, withVault } from '@/state/vault';
 import { openVault } from '@/state/vaultPage';
 import { Button } from '@/ui/Button';
 import { SecretField } from '@/ui/SecretField';
@@ -129,6 +129,8 @@ function OpenInVault({ name, onDone }: { name: string; onDone: () => void }) {
 function Linked({ item, onDone }: { item: VaultItemView; onDone: () => void }) {
   const { name, place, store, storeName, fetchedAt } = item;
   const state = useKeystoreList()?.find((one) => one.id === store)?.state.type;
+  // Gửi request không làm két đổi, nên tuổi của giá trị phải đọc lại lúc mở thẻ.
+  useEffect(() => void readVault(), []);
   const from = storeName === null ? t('Kho đã bị xóa') : `${storeName} · ${place}`;
   const refresh = async () => {
     try {
@@ -144,7 +146,9 @@ function Linked({ item, onDone }: { item: VaultItemView; onDone: () => void }) {
         {from}
       </p>
       {fetchedAt !== null && (
-        <p className={styles.age}>{t('Lấy lần gần nhất {time}', { time: formatAgo(fetchedAt) })}</p>
+        <p className={styles.age}>
+          {t('Giá trị đang giữ lấy lúc: {time}', { time: formatAgo(fetchedAt) })}
+        </p>
       )}
       <div className={styles.more}>
         {storeName !== null && state === 'signedOut' && (

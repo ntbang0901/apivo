@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { KeystoreReach, KeystoreView } from '@/engine/api';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { readKeystores, useKeystoreList, useKeystores } from '@/state/keystore';
 import { useVaultSearch } from '@/state/vaultPage';
 import { Button, IconButton } from '@/ui/Button';
@@ -95,9 +95,10 @@ function Store({ store }: { store: KeystoreView }) {
   const [busy, setBusy] = useState(false);
   const { name, config, state, step, signedIn, items } = store;
   const { icon: Icon, tone, text } = stateLook(state);
-  // Kho đăng nhập bằng token dán sẵn thì chỉ cần hỏi khi token thiếu.
-  const needsSignIn =
-    step !== null && ['signedOut', 'noCredentials', 'signingIn', 'failed'].includes(state.type);
+  // Kho đăng nhập bằng token dán sẵn thì chỉ cần hỏi khi token thiếu. Lỗi khác thì đăng nhập không giúp gì.
+  const wants =
+    step === 'token' ? ['noCredentials'] : ['signedOut', 'noCredentials', 'signingIn', 'failed'];
+  const needsSignIn = step !== null && wants.includes(state.type);
   const check = async () => {
     setBusy(true);
     setReach(await checkStore(store));
@@ -135,7 +136,7 @@ function Store({ store }: { store: KeystoreView }) {
         </span>
       </div>
       {state.type === 'failed' && !reach && (
-        <p className={clsx(styles.reason, 'selectable')}>{state.reason}</p>
+        <p className={clsx(styles.reason, 'selectable')}>{sentence(state.reason)}</p>
       )}
       {reach && <p className={clsx(styles.about, 'selectable')}>{reach.detail}</p>}
       <div className={styles.actions}>
@@ -145,7 +146,7 @@ function Store({ store }: { store: KeystoreView }) {
           </Button>
         )}
         <Button size="sm" icon={Radio} busy={busy} onClick={() => void check()}>
-          {t('Kiểm tra')}
+          {t('Kiểm tra§kho')}
         </Button>
         {config.kind !== 'command' && (
           <Button size="sm" icon={ListPlus} onClick={() => void addMany(store)}>

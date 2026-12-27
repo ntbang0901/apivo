@@ -157,7 +157,7 @@ impl Trouble {
         Self::new(TroubleKind::Missing, message)
     }
 
-    pub(crate) fn sign_in() -> Self {
+    pub fn sign_in() -> Self {
         Self::new(TroubleKind::SignIn, "chưa đăng nhập")
     }
 }

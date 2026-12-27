@@ -87,7 +87,8 @@ impl KeystoreFailure {
             .find_map(|prefix| Some(reason.split_once(prefix)?.1))?;
         let (store, rest) = start.split_once('"')?;
         let (_, item) = rest.split_once("mục \"")?;
-        let (item, _) = item.split_once("\": ")?;
+        let end = [item.find("\": "), item.find("\". ")];
+        let item = &item[..end.into_iter().flatten().min()?];
         Some(Self {
             store: store.to_owned(),
             item: item.to_owned(),
@@ -384,6 +385,18 @@ mod tests {
             let shown = error.to_string();
             assert_eq!(failure(error).kind, expected, "{shown}");
         }
+    }
+
+    #[test]
+    fn the_store_and_item_are_read_back_from_the_reason() {
+        for reason in [
+            "chưa đăng nhập kho \"Vault\" nên chưa lấy được mục \"khóa \"a\"\". Đăng nhập rồi gửi lại",
+            "chưa lấy được giá trị từ kho \"Vault\" cho mục \"khóa \"a\"\": không có secret",
+        ] {
+            let found = Failure::not_sent(reason).keystore.unwrap();
+            assert_eq!((&*found.store, &*found.item), ("Vault", "khóa \"a\""), "{reason}");
+        }
+        assert_eq!(Failure::not_sent("URL trống").keystore, None);
     }
 
     #[test]
