@@ -52,11 +52,13 @@ export function SnippetView({ request, literal = false, variables }: Props) {
     return () => clearTimeout(timer);
   }, [copied]);
   const canCopy = Boolean(shown?.code) && problem === null;
+  const isAnswered = shown !== null || problem !== null;
   useEffect(() => {
-    if (!focusCopy.wanted || !canCopy) return;
+    if (!focusCopy.wanted || !isAnswered) return;
+    // Chưa có mã để chép thì thôi hẳn: đợi tới khi có là giật con trỏ khỏi ô địa chỉ đang gõ.
     focusCopy.wanted = false;
-    copyButton.current?.focus();
-  }, [canCopy]);
+    if (canCopy) copyButton.current?.focus();
+  }, [isAnswered, canCopy]);
   if (!target) {
     if (noTargets !== null) return <Failed onRetry={askTargets}>{noTargets}</Failed>;
     return <Waiting />;
