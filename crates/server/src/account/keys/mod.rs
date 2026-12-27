@@ -22,7 +22,7 @@ use crate::{
 };
 
 const DEFAULT_DAYS: i64 = 90;
-const LONGEST_DAYS: i64 = 100 * 365;
+pub(super) const LONGEST_DAYS: i64 = 100 * 365;
 const LONGEST_GRACE: i64 = 168;
 const HOUR: i64 = 60 * 60 * 1000;
 
@@ -123,6 +123,20 @@ pub fn endpoints() -> Vec<Endpoint> {
     ]
 }
 
+const STATES: [&str; 4] = ["active", "off", "expired", "revoked"];
+
+fn state_of(key: &KeyInfo, now: i64) -> &'static str {
+    if key.revoked_at.is_some() {
+        "revoked"
+    } else if key.expires_at.is_some_and(|until| until <= now) {
+        "expired"
+    } else if key.off {
+        "off"
+    } else {
+        "active"
+    }
+}
+
 fn note(
     tx: &Tx,
     who: &Caller,
@@ -211,7 +225,7 @@ async fn create(call: Call, who: Caller, asked: Create) -> Result<NewKey, Troubl
             None => Some(longest.map_or(DEFAULT_DAYS, |longest| longest.min(DEFAULT_DAYS))),
         };
         if days.is_some_and(|days| !(1..=LONGEST_DAYS).contains(&days)) {
-            return Err(Trouble::invalid_field("days", "days là số ngày lớn hơn 0"));
+            return Err(Trouble::invalid_field("days", format!("days là số ngày từ 1 tới {LONGEST_DAYS}")));
         }
         if let Some(longest) = longest
             && days.is_none_or(|days| days > longest)
@@ -260,18 +274,16 @@ async fn list(call: Call, who: Caller, asked: Filter) -> Result<Vec<KeyInfo>, Tr
             .prepare(&sql)?
             .query_map(params![whole, team, who.account], stored)?
             .collect::<rusqlite::Result<_>>()?;
+        let state = asked.state.as_deref();
+        if state.is_some_and(|state| !STATES.contains(&state)) {
+            return Err(Trouble::invalid_field(
+                "state",
+                "state là active, off, expired hoặc revoked",
+            ));
+        }
         let wanted = asked.q.as_deref().unwrap_or_default().to_lowercase();
         let keys = rows.into_iter().map(|row| row.info).filter(|key| {
-            let state = if key.revoked_at.is_some() {
-                "revoked"
-            } else if key.expires_at.is_some_and(|until| until <= access.now) {
-                "expired"
-            } else if key.off {
-                "off"
-            } else {
-                "active"
-            };
-            asked.state.as_deref().is_none_or(|asked| asked == state)
+            state.is_none_or(|state| state == state_of(key, access.now))
                 && (key.name.to_lowercase().contains(&wanted)
                     || key.account_name.to_lowercase().contains(&wanted))
         });
@@ -298,6 +310,11 @@ async fn patch(call: Call, who: Caller, asked: Patch) -> Result<KeyInfo, Trouble
             return Err(Trouble::confirm("password"));
         }
         if asked.off == Some(false) {
+            if ["expired", "revoked"].contains(&state_of(&found.info, tx.now)) {
+                return Err(Trouble::conflict(
+                    "khóa đã thu hay hết hạn thì không bật lại được, tạo khóa mới",
+                ));
+            }
             within(&keeper, &found.info.limits, found.info.expires_at)?;
         }
         let name = asked.name.as_deref().map(name_of).transpose()?;
@@ -341,10 +358,7 @@ async fn rotate(call: Call, who: Caller, asked: Rotate) -> Result<NewKey, Troubl
         if old.account != who.account && !found.service {
             return Err(Trouble::forbidden("chỉ chủ khóa mới đổi được token của nó"));
         }
-        let spent = old.revoked_at.is_some()
-            || old.off
-            || old.expires_at.is_some_and(|until| until <= tx.now);
-        if spent {
+        if state_of(old, tx.now) != "active" {
             return Err(Trouble::conflict(
                 "khóa đã thu, tắt hay hết hạn thì không xoay được",
             ));

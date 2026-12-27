@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::me::Nothing;
+use super::{keys::LONGEST_DAYS, me::Nothing};
 use crate::{
     audit,
     door::{Call, Endpoint, Target, error::Trouble},
@@ -15,11 +15,21 @@ use crate::{
 
 const PATH: &str = "/api/v1/team/key-policy";
 
-#[derive(Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct KeyPolicy {
-    /// Trống là không giới hạn. Khóa đã có không đổi.
+    /// `null` là không giới hạn.
     pub max_days: Option<i64>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Change {
+    /// `null` là không giới hạn. Phải ghi ra: thiếu trường mà hiểu là `null` thì một lượt gọi nhầm bỏ mất
+    /// giới hạn. Khóa đã có không đổi.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[schemars(required)]
+    max_days: Option<i64>,
 }
 
 pub fn endpoints() -> Vec<Endpoint> {
@@ -63,12 +73,13 @@ async fn read(call: Call, _: Pass<need::TeamSettings>, _: Nothing) -> Result<Key
 async fn change(
     call: Call,
     _: Pass<need::TeamSettings>,
-    asked: KeyPolicy,
+    asked: Change,
 ) -> Result<KeyPolicy, Trouble> {
-    if asked.max_days.is_some_and(|days| days < 1) {
+    let max_days = asked.max_days;
+    if max_days.is_some_and(|days| !(1..=LONGEST_DAYS).contains(&days)) {
         return Err(Trouble::invalid_field(
             "maxDays",
-            "maxDays là số ngày lớn hơn 0, hoặc null",
+            format!("maxDays là số ngày từ 1 tới {LONGEST_DAYS}, hoặc null"),
         ));
     }
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
@@ -77,7 +88,7 @@ async fn change(
         let team = pass.path.team.as_deref().ok_or_else(Trouble::not_found)?;
         // Chỉ đổi khóa của mình, các quy định khác giữ nguyên.
         let mut policy = policy_of(tx.db, team)?;
-        match asked.max_days {
+        match max_days {
             Some(days) => policy["keyMaxDays"] = days.into(),
             None => {
                 if let Some(policy) = policy.as_object_mut() {
@@ -99,11 +110,11 @@ async fn change(
                 ip: Some(&ip),
                 act: "team.keyPolicy",
                 place: &format!("team:{team}"),
-                detail: json!({ "maxDays": asked.max_days }),
+                detail: json!({ "maxDays": max_days }),
                 ..audit::Entry::default()
             },
         )?;
-        Ok(asked)
+        Ok(KeyPolicy { max_days })
     })
     .await
 }
