@@ -75,7 +75,7 @@ function Columns({ swapped }: { swapped: boolean }) {
 
   const content: Record<Side, ReactNode> = {
     sidebar: (
-      <div className={styles.side}>
+      <div className={styles.side} data-tour="sidebar">
         <Rail />
         <Region name="sidebar">
           <Sidebar />
