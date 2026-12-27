@@ -90,6 +90,14 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
     input.current?.select();
   }, [autoFocus, input]);
 
+  const { toReplace } = kept;
+  const canReplace = Boolean(replace);
+  useEffect(() => {
+    if (!autoFocus || !toReplace) return;
+    (canReplace ? replacement : input).current?.focus({ preventScroll: true });
+    useKept.setState({ toReplace: false });
+  }, [autoFocus, toReplace, canReplace, input]);
+
   const unfold = (open: boolean) => {
     useKept.setState({ open });
     requestAnimationFrame(() =>

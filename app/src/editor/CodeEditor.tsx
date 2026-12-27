@@ -337,7 +337,7 @@ function base(latest: { current: Props }): Extension {
 }
 
 function openReplace(view: EditorView): boolean {
-  useKept.setState({ open: true });
+  useKept.setState({ open: true, toReplace: true });
   return openSearchPanel(view);
 }
 

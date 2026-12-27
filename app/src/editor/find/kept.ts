@@ -11,6 +11,8 @@ export interface Kept {
   role: Role;
   /** Đang mở hàng thay. */
   open: boolean;
+  /** Vừa mở bằng phím của ô thay, nên con trỏ vào ô thay chứ không vào ô tìm. */
+  toReplace: boolean;
   width: number;
   /** Những chữ đã tìm, mới nhất ở đầu. */
   past: string[];
@@ -28,6 +30,7 @@ export const useKept = create<Kept>(() => ({
   keepCase: false,
   role: 'all',
   open: false,
+  toReplace: false,
   width: WIDTH,
   past: [],
 }));
