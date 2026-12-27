@@ -1,6 +1,13 @@
 import { create } from 'zustand';
-import type { AppInfo, Look, Template, UpdateWorkspace, WorkspaceInfo } from '@/engine/api';
-import { call, enterWorkspace, errorMessage, listen } from '@/engine/client';
+import type {
+  AppInfo,
+  Envelope,
+  Look,
+  Template,
+  UpdateWorkspace,
+  WorkspaceInfo,
+} from '@/engine/api';
+import { call, currentWorkspace, enterWorkspace, errorMessage, listen } from '@/engine/client';
 import { setLanguage, t } from '@/i18n';
 import { toast, toastError } from '@/ui/toast';
 import { checkDrafts, fillDrafts } from './docs';
@@ -40,6 +47,15 @@ export const workspaceTitle = (workspace: WorkspaceInfo | null): string =>
   workspace?.scratch ? t('Khu nháp') : (workspace?.name ?? '');
 
 let listening = false;
+/** Tin của workspace đang được nạp. Bỏ đi thì file vừa đổi lúc đó không hiện ra cho tới lần đổi sau. */
+let early: Envelope[] = [];
+
+function hear(envelope: Envelope): void {
+  const open = useSession.getState().workspace?.id ?? null;
+  if (!open && envelope.workspace && envelope.workspace === currentWorkspace()) {
+    early.push(envelope);
+  } else dispatch(envelope, open);
+}
 
 /** `asked` là thư mục mà cửa sổ này được mở ra để làm việc cùng. */
 export async function start(asked: string | null = null): Promise<void> {
@@ -47,7 +63,7 @@ export async function start(asked: string | null = null): Promise<void> {
     // Chưa đọc được cài đặt mà đã hỏng thì câu báo vẫn phải đúng tiếng của người dùng.
     setLanguage('system');
     if (!listening) {
-      listen((envelope) => dispatch(envelope, useSession.getState().workspace?.id ?? null));
+      listen(hear);
       window.addEventListener('focus', lookAround);
       listening = true;
     }
@@ -134,6 +150,7 @@ async function fill(workspace: WorkspaceInfo): Promise<void> {
     await call('workspace.close').catch(() => {});
   }
   enterWorkspace(workspace.id);
+  early = [];
   const [tree, states, drafts] = await Promise.all([
     call('workspace.tree'),
     call('state.all'),
@@ -147,6 +164,7 @@ async function fill(workspace: WorkspaceInfo): Promise<void> {
   remember(LAST, workspace.path, 'app');
   writeOwn(LAST, workspace.path);
   useSession.setState({ phase: 'open', workspace, problem: null });
+  for (const envelope of early.splice(0)) hear(envelope);
   void checkDrafts();
 }
 
