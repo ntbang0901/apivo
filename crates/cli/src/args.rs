@@ -1,9 +1,11 @@
 mod exchange;
 mod manage;
+mod space;
 mod values;
 
 pub use exchange::*;
 pub use manage::*;
+pub use space::*;
 
 use std::{
     ffi::OsString,

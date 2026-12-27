@@ -28,6 +28,18 @@ pub struct Space {
     id: OnceCell<String>,
 }
 
+/// Thư mục mà `s1post init` tạo trong một repo có file khác.
+pub const HOME_IN_REPO: &str = "s1post";
+
+/// Workspace chứa thư mục này, hoặc workspace mà `init` đã đặt trong dự án chứa nó.
+pub fn root_from(here: &Path) -> Option<PathBuf> {
+    let own = root_of(here).map(Path::to_owned);
+    own.or_else(|| {
+        let beside = here.ancestors().map(|dir| dir.join(HOME_IN_REPO));
+        beside.into_iter().find(|dir| Workspace::is_workspace(dir))
+    })
+}
+
 /// Máy chưa có kho của app thì chỉ tạo khi người dùng đang ngồi đó, hoặc đã nói chỗ đặt nó.
 pub fn may_create_store() -> bool {
     let asked = env::var_os("S1POST_DATA").is_some_and(|dir| !dir.is_empty());
@@ -45,7 +57,7 @@ pub fn open(chosen: Option<&str>, typed: Option<&str>) -> Result<Space> {
                 let place = Path::new(typed);
                 place.exists().then(|| real(place))
             };
-            let found = root_of(&here).map(Path::to_owned).or_else(|| {
+            let found = root_from(&here).or_else(|| {
                 let place = typed.and_then(beside)?;
                 root_of(&place).map(Path::to_owned)
             });

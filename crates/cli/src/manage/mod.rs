@@ -6,6 +6,7 @@ mod export;
 mod filter;
 pub(crate) mod find;
 mod import;
+mod init;
 mod input;
 mod items;
 mod lint;
@@ -17,18 +18,25 @@ pub(crate) mod space;
 mod trash;
 mod variables;
 mod view;
+mod workspace;
 
 use anyhow::Result;
+use time::UtcOffset;
 
 use crate::args::ManageCommand;
 use out::Out;
 
 /// Trả về mã thoát.
-pub async fn run(command: ManageCommand) -> Result<u8> {
+pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
     let common = command.common().clone();
     let out = Out::new(&common);
     let chosen = common.workspace.as_deref();
     match command {
+        ManageCommand::Workspace { command, .. } => {
+            workspace::run(command, chosen, &out, offset).await
+        }
+        ManageCommand::Status(args) => init::status(&args, chosen, &out),
+        ManageCommand::Init(args) => init::init(&args, &out).await,
         ManageCommand::Search(args) => search::run(&args, &out),
         ManageCommand::Import(args) => {
             let mut space = space::open(chosen, None)?;

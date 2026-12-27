@@ -164,7 +164,7 @@ fn lookup(args: &SendArgs) -> Result<Option<(Option<String>, String, Workspace)>
     }
     if chosen.is_none() && !is_file {
         let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
-        if workspace::root_of(&here).is_none() {
+        if space::root_from(&here).is_none() {
             return Ok(None);
         }
     }

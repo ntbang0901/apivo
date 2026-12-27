@@ -3,8 +3,9 @@
 use clap::{Args, Subcommand, ValueEnum};
 
 use super::{
-    ConvertArgs, ExportArgs, HELP, ImportArgs,
+    ConvertArgs, ExportArgs, HELP, ImportArgs, InitArgs, StatusArgs, WorkspaceCommand,
     exchange::{CONVERT_EXAMPLES, EXPORT_EXAMPLES, IMPORT_EXAMPLES},
+    space::{INIT_EXAMPLES, WORKSPACE_EXAMPLES},
 };
 
 #[derive(Args, Debug, Clone, Default)]
@@ -27,6 +28,20 @@ pub struct Common {
 
 #[derive(Subcommand, Debug)]
 pub enum ManageCommand {
+    /// Liệt kê, xem, tạo và xóa workspace trên máy này
+    #[command(help_template = HELP, override_usage = "s1post workspace <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = WORKSPACE_EXAMPLES)]
+    Workspace {
+        #[command(flatten)]
+        common: Common,
+        #[command(subcommand)]
+        command: WorkspaceCommand,
+    },
+    /// Thư mục này đã sẵn sàng tới đâu: workspace, app, chỉ dẫn cho coding agent
+    #[command(help_template = HELP, override_usage = "s1post status [THƯ MỤC]")]
+    Status(Box<StatusArgs>),
+    /// Dựng workspace trong một repo có sẵn
+    #[command(help_template = HELP, override_usage = "s1post init [THƯ MỤC] [TÙY CHỌN]", after_help = INIT_EXAMPLES)]
+    Init(Box<InitArgs>),
     /// Xem và sửa environment cùng biến của nó
     #[command(help_template = HELP, override_usage = "s1post env <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = ENV_EXAMPLES)]
     Env {
@@ -198,7 +213,10 @@ impl ManageCommand {
             | Self::Collection { common, .. }
             | Self::Folder { common, .. }
             | Self::Request { common, .. }
-            | Self::Example { common, .. } => common,
+            | Self::Example { common, .. }
+            | Self::Workspace { common, .. } => common,
+            Self::Status(args) => &args.common,
+            Self::Init(args) => &args.common,
             Self::Import(args) => &args.common,
             Self::Export(args) => &args.common,
             Self::Convert(args) => &args.common,

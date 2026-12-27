@@ -113,7 +113,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
     let runtime = Runtime::new().context("không khởi động được")?;
     let result = runtime.block_on(async {
         match cli.command {
-            Command::Manage(command) => manage::run(command).await,
+            Command::Manage(command) => manage::run(command, offset).await,
             Command::Run(args) => run::run(*args, offset).await,
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),

@@ -3960,6 +3960,7 @@ dependencies = [
  "s1post-core",
  "s1post-dynamic",
  "s1post-exchange",
+ "s1post-git",
  "s1post-http",
  "s1post-inspect",
  "s1post-local",

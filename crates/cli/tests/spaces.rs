@@ -1,0 +1,304 @@
+//! `s1post workspace`, `s1post init` và `s1post status`.
+
+mod space;
+mod support;
+
+use std::{fs, process};
+
+use serde_json::{Value, json};
+use support::{Place, Ran};
+
+const SPEC: &str = "openapi: 3.0.0\ninfo: {title: Kho hàng, version: '1'}\npaths:\n  /hang:\n    get:\n      summary: Liệt kê hàng\n      responses: {'200': {description: ok}}\n";
+
+/// Lệnh chạy ở `dir`, trên máy có chỗ cất dữ liệu của app và thùng rác riêng cho test.
+fn at(place: &Place, dir: &str, args: &[&str]) -> Ran {
+    let mut command = place.command(args);
+    command
+        .env("S1POST_DATA", place.path("data"))
+        .env("S1POST_TRASH", place.path("bin"))
+        .current_dir(place.path(dir));
+    support::feed(command, b"")
+}
+
+fn ok(place: &Place, dir: &str, args: &[&str]) -> Value {
+    let mut all = args.to_vec();
+    all.push("--json");
+    at(place, dir, &all).exits(0).json()
+}
+
+fn repo(place: &Place) {
+    fs::create_dir_all(place.path("repo/docs")).unwrap();
+    fs::create_dir_all(place.path("repo/node_modules/x")).unwrap();
+    place.file("repo/README.md", "# Dự án\n");
+    place.file("repo/docs/api.yaml", SPEC);
+    place.file("repo/node_modules/x/openapi.yaml", SPEC);
+    place.file("repo/docker-compose.yaml", "services: {}\n");
+}
+
+#[test]
+fn init_sets_up_a_repo_once_and_takes_its_spec() {
+    let place = Place::new();
+    repo(&place);
+    let seen = ok(&place, "repo", &["init", "--dry-run", "--agent-note"]);
+    assert_eq!(seen["created"], true);
+    assert!(seen["spec"].as_str().unwrap().ends_with("docs/api.yaml"));
+    assert!(!place.path("repo/s1post").exists());
+
+    // Không có terminal thì không hỏi, và cũng không tự ghi chỉ dẫn.
+    let made = ok(&place, "repo", &["init"]);
+    assert!(made["workspace"].as_str().unwrap().ends_with("repo/s1post"));
+    assert_eq!(made["imported"][0]["name"], "Kho hàng");
+    assert!(!place.path("repo/AGENTS.md").exists());
+
+    let again = ok(&place, "repo", &["init", "--agent-note"]);
+    assert_eq!(
+        (
+            again["created"].as_bool(),
+            again["imported"].as_array().unwrap().len()
+        ),
+        (Some(false), 0)
+    );
+    ok(&place, "repo", &["init", "--agent-note"]);
+    let note = place.read("repo/AGENTS.md");
+    assert_eq!(note.matches("## API của dự án").count(), 1);
+    assert!(note.contains("`s1post/`"), "{note}");
+
+    // Đứng ở đâu trong dự án cũng tới được workspace đó.
+    let listed = ok(&place, "repo/docs", &["request", "list"]);
+    assert_eq!(listed.as_array().unwrap().len(), 1);
+    let status = ok(&place, "repo", &["status"]);
+    assert_eq!(status["initialized"], true);
+    assert_eq!(status["workspace"]["counts"]["requests"], 1);
+    assert_eq!(status["agentNotes"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn init_asks_which_spec_and_keeps_an_existing_claude_file() {
+    let place = Place::new();
+    repo(&place);
+    place.file(
+        "repo/swagger.json",
+        json!({"swagger": "2.0", "info": {"title": "Cũ", "version": "1"}, "paths": {}}),
+    );
+    let ran = at(&place, "repo", &["init", "--json"]).exits(2);
+    assert_eq!(ran.json()["error"]["code"], "ambiguous");
+    assert!(
+        ran.err.contains("docs/api.yaml") && ran.err.contains("swagger.json"),
+        "{}",
+        ran.err
+    );
+    assert!(!place.path("repo/s1post").exists());
+
+    place.file("repo/CLAUDE.md", "Luật riêng.\n");
+    ok(
+        &place,
+        "repo",
+        &["init", "--no-spec", "--yes", "--name", "Cửa hàng 🛒"],
+    );
+    let note = place.read("repo/CLAUDE.md");
+    assert!(note.starts_with("Luật riêng.\n\n<!-- s1post:"), "{note}");
+    assert!(!place.path("repo/AGENTS.md").exists());
+
+    // Thư mục trống thì chính nó thành workspace.
+    fs::create_dir(place.path("trống")).unwrap();
+    let made = ok(&place, "trống", &["init"]);
+    assert!(made["workspace"].as_str().unwrap().ends_with("trống"));
+    let status = ok(&place, ".", &["status"]);
+    assert_eq!(status["initialized"], false);
+    at(&place, ".", &["status", "không-có"]).exits(2);
+}
+
+#[test]
+fn a_workspace_is_created_listed_looked_at_and_deleted() {
+    let place = Place::new();
+    ok(
+        &place,
+        ".",
+        &["workspace", "create", "w1", "--name", "Cửa hàng 🛒"],
+    );
+    at(&place, ".", &["workspace", "create", "w1"]).exits(2);
+    // Máy chưa có app lúc tạo cái đầu, nên thêm vào danh sách.
+    assert_eq!(
+        ok(&place, ".", &["workspace", "add", "w1"])["alreadyAdded"],
+        false
+    );
+    assert_eq!(
+        ok(&place, ".", &["workspace", "add", "w1"])["alreadyAdded"],
+        true
+    );
+    ok(&place, ".", &["workspace", "create", "w2"]);
+    let listed = ok(&place, "w1", &["workspace", "list"]);
+    let names: Vec<_> = listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (one["name"].clone(), one["current"].clone()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            (json!("w2"), json!(false)),
+            (json!("Cửa hàng 🛒"), json!(true))
+        ]
+    );
+    assert_eq!(
+        ok(&place, ".", &["workspace", "list", "--filter", "cua"])
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    assert_eq!(
+        ok(&place, ".", &["workspace", "list", "--filter", "cửa"])
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+
+    // Tên workspace dùng được ở mọi lệnh, từ bất kỳ đâu.
+    ok(
+        &place,
+        ".",
+        &["collection", "create", "Đơn", "--workspace", "Cửa hàng 🛒"],
+    );
+    ok(
+        &place,
+        "w1",
+        &[
+            "request",
+            "create",
+            "Đơn",
+            "Xem",
+            "--url",
+            "https://api.test/don",
+        ],
+    );
+    // Mật khẩu ai đó tự gõ vào file.
+    let file = "w1/collections/don/xem.yaml";
+    let typed = place.read(file).replace("https://", "https://an:mk9x8y7z@");
+    place.file(file, typed);
+    ok(
+        &place,
+        "w1",
+        &["env", "create", "Thử", "base=https://thu.test"],
+    );
+    let got = ok(&place, ".", &["workspace", "get", "Cửa hàng 🛒"]);
+    assert_eq!(
+        (
+            got["counts"]["collections"].as_u64(),
+            got["counts"]["requests"].as_u64()
+        ),
+        (Some(1), Some(1))
+    );
+
+    let all = at(&place, "w1", &["workspace", "context", "--json"]).exits(0);
+    assert!(!all.out.contains("mk9x8y7z"), "{}", all.out);
+    let all = all.json();
+    assert_eq!(all["sections"]["requests"][0]["path"], "Đơn/Xem");
+    assert_eq!(
+        all["sections"]["environments"][0]["variables"][0]["name"],
+        "base"
+    );
+    assert_eq!(all["partial"], false);
+    let one = ok(
+        &place,
+        "w1",
+        &[
+            "workspace",
+            "context",
+            "--section",
+            "requests",
+            "--limit",
+            "0",
+        ],
+    );
+    assert_eq!(
+        (
+            one["partial"].as_bool(),
+            one["sections"]["requests"].as_array().unwrap().len()
+        ),
+        (Some(true), 0)
+    );
+    assert!(one["sections"].get("environments").is_none());
+
+    assert_eq!(
+        ok(&place, ".", &["workspace", "forget", "w2"])["alreadyForgotten"],
+        false
+    );
+    assert_eq!(
+        ok(&place, ".", &["workspace", "list"])
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(place.path("w2/s1post.yaml").is_file());
+    at(&place, ".", &["workspace", "forget", "không có"]).exits(2);
+    at(&place, ".", &["workspace", "add", "data"]).exits(2);
+
+    place.file("w1/ghi-chu.txt", "của tôi");
+    let refused = at(&place, ".", &["workspace", "delete", "w1"]).exits(2);
+    assert!(refused.err.contains("--yes"), "{}", refused.err);
+    assert!(place.path("w1/s1post.yaml").is_file());
+    let gone = ok(&place, ".", &["workspace", "delete", "w1", "--yes"]);
+    assert_eq!(gone["folderKept"], true);
+    assert!(!place.path("w1/s1post.yaml").exists() && place.path("w1/ghi-chu.txt").is_file());
+    assert_eq!(fs::read_dir(place.path("bin")).unwrap().count(), 1);
+    assert_eq!(
+        ok(&place, ".", &["workspace", "list"])
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+}
+
+#[test]
+fn activity_tells_who_changed_what_from_git() {
+    let place = Place::new();
+    space::workspace(&place);
+    ok(&place, "w", &["collection", "create", "Đơn"]);
+    let git = |args: &[&str]| {
+        let done = process::Command::new("git")
+            .args(["-c", "user.name=An Trần", "-c", "user.email=an@vd.test"])
+            .args([
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ])
+            .args(args)
+            .current_dir(place.path("w"))
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_SYSTEM", "/dev/null")
+            .output()
+            .unwrap();
+        assert!(
+            done.status.success(),
+            "{}",
+            String::from_utf8_lossy(&done.stderr)
+        );
+    };
+    git(&["init", "-q"]);
+    git(&["add", "s1post.yaml", "collections"]);
+    git(&["commit", "-qm", "thêm đơn"]);
+    let all = ok(&place, "w", &["workspace", "activity"]);
+    assert_eq!(all[0]["author"], "An Trần");
+    assert_eq!(all[0]["title"], "thêm đơn");
+    let items = all[0]["items"].to_string();
+    assert!(
+        items.contains("\"Đơn\"") && items.contains("created"),
+        "{items}"
+    );
+    assert_eq!(
+        ok(
+            &place,
+            "w",
+            &["workspace", "activity", "--contributor", "bình"]
+        ),
+        json!([])
+    );
+    let shown = at(&place, "w", &["workspace", "activity"]).exits(0);
+    assert!(shown.out.contains("thêm Đơn"), "{}", shown.out);
+}

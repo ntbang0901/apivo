@@ -14,6 +14,7 @@ s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true
 s1post-exchange.workspace = true
+s1post-git.workspace = true
 s1post-inspect.workspace = true
 s1post-shared.workspace = true
 s1post-spec.workspace = true

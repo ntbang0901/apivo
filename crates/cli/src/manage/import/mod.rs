@@ -18,12 +18,17 @@ use s1post_shared::import::{
     gather::{self, ImportSource},
     plan::Plan,
     web::Downloader,
-    writer::Writer,
+    writer::{ImportDone, Writer},
 };
 use s1post_store::Kind;
+use serde_json::Value;
 
 use self::desk::Desk;
-use super::{find, out::Out, space::Space};
+use super::{
+    find,
+    out::Out,
+    space::{Space, may_create_store},
+};
 use crate::{
     args::ImportArgs,
     fail::{Code, Fail},
@@ -45,9 +50,39 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
     if args.dry_run {
         return report::preview(args, space, &plan, out);
     }
-    let choices = choose::all(&plan, &space.files, place.as_deref(), args.replace);
+    let (done, skipped) = commit(
+        space,
+        &plan,
+        place.as_deref(),
+        args.replace,
+        args.skip_secrets,
+    )?;
+    report::done(args, space, &plan, &done, &skipped, out)
+}
+
+/// Nhập một file vào workspace, không in gì. Giá trị bí mật bỏ lại nếu máy không có kho.
+pub async fn quietly(space: &mut Space, source: &str) -> Result<Vec<Value>> {
+    let names = environment_variables(&space.files);
+    let sources = [source.to_owned()];
+    let plan = gathered(&sources, ClientConfig::default(), true, names).await?;
+    let skip_secrets = space.db()?.is_none() && !may_create_store();
+    let done = commit(space, &plan, None, false, skip_secrets)?.0;
+    let items = done.items.iter();
+    let items = items.filter_map(|item| space.files.get(&item.id).ok());
+    Ok(items.map(|entry| find::view(&space.files, entry)).collect())
+}
+
+/// Ghi những gì đọc được vào workspace. Trả về cả những biến bí mật bị bỏ lại.
+fn commit(
+    space: &mut Space,
+    plan: &Plan,
+    place: Option<&str>,
+    replace: bool,
+    skip_secrets: bool,
+) -> Result<(ImportDone, Vec<(String, String)>)> {
+    let choices = choose::all(plan, &space.files, place, replace);
     if choices.is_empty() {
-        return Err(nothing(&plan).into());
+        return Err(nothing(plan).into());
     }
     let data = vault::data_dir()?;
     let workspace = match space.db()? {
@@ -55,9 +90,9 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
         None => space.files.manifest().id.clone(),
     };
     let bin = s1post_shared::trash::folder(&data, &workspace);
-    let mut desk = Desk::new(space, bin, args.skip_secrets);
+    let mut desk = Desk::new(space, bin, skip_secrets);
     let mut writer = Writer::new(&mut desk);
-    let written = writer.write(&plan, &choices);
+    let written = writer.write(plan, &choices);
     let done = writer.done;
     if let Err(error) = written {
         let reverted = desk.revert();
@@ -65,13 +100,13 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
         if let Err(again) = reverted {
             message += &format!(". Không gỡ lại được phần đã ghi: {again}");
         }
-        if !args.skip_secrets && space.db()?.is_none() {
+        if !skip_secrets && space.db()?.is_none() {
             message += ". Hoặc thêm --skip-secrets để nhập mà không cất giá trị bí mật";
         }
         return Err(Fail::new(Code::Refused, message).into());
     }
     let skipped = std::mem::take(&mut desk.skipped);
-    report::done(args, space, &plan, &done, &skipped, out)
+    Ok((done, skipped))
 }
 
 async fn read(args: &ImportArgs, space: &Space) -> Result<Plan> {
