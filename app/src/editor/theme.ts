@@ -122,10 +122,14 @@ const look = EditorView.theme({
     top: '0',
     right: '14px',
     left: 'auto',
+    display: 'flex',
     maxWidth: 'calc(100% - 28px)',
+    maxHeight: '100%',
     border: 'none',
     backgroundColor: 'transparent',
   },
+  // Khung soạn thấp hơn ô tìm thì ô tìm cuộn được, thay vì mất hàng cuối.
+  '.cm-panels-top > *': { display: 'flex', minWidth: '0' },
   '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--border)' },
 });
 

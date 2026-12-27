@@ -126,10 +126,21 @@ test('đổi giữa bảng và dạng chữ, bỏ lời nhắc, mở ô thay: co
 
   await page.getByRole('radio', { name: 'raw' }).click();
   await page.getByRole('textbox', { name: 'Nội dung body' }).click();
+  const find = page.getByRole('textbox', { name: 'Tìm', exact: true });
+  await page.keyboard.press('Meta+Alt+f');
+  await expect(find).toBeFocused();
+  await page.keyboard.type('a');
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Meta+Alt+f');
   await expect(page.getByRole('textbox', { name: 'Thay bằng' })).toBeFocused();
   await page.keyboard.press('Meta+f');
-  await expect(page.getByRole('textbox', { name: 'Tìm', exact: true })).toBeFocused();
+  await expect(find).toBeFocused();
+
+  // Khung soạn thấp thì hàng cuối của ô tìm vẫn cuộn tới được.
+  await page.setViewportSize({ width: 1000, height: 420 });
+  const last = page.getByRole('radio', { name: 'Mọi chỗ' });
+  await last.focus();
+  await expect(last).toBeInViewport({ ratio: 1 });
 });
 
 test('đổi ngôn ngữ raw là một bước hoàn tác, còn cả sau khi sang mục khác', async ({
