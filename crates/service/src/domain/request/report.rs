@@ -309,6 +309,8 @@ pub struct PreviewHeader {
     pub secret: bool,
     /// App tự thêm, người dùng không gõ.
     pub auto: bool,
+    /// Đi thay cho dòng cùng tên mà người dùng đã gõ.
+    pub replaces: bool,
 }
 
 impl PreviewHeader {
@@ -323,6 +325,7 @@ impl PreviewHeader {
             value,
             secret,
             auto,
+            replaces: false,
         }
     }
 }

@@ -148,4 +148,5 @@ export const english: Dictionary = {
     'Still here: {parts}. The other parts are empty.',
   'Request này không có phần nào viết riêng, nên đang trống.':
     'Nothing was written here, so this request is empty.',
+  'Đi thay cho dòng bạn gõ ở bảng trên': 'Sent instead of the row you typed above',
 };

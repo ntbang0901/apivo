@@ -273,7 +273,10 @@ async fn the_preview_shows_automatic_headers_and_sends_nothing() {
     };
     assert_eq!(
         header("accept"),
-        json!({ "name": "Accept", "value": "text/plain", "secret": false, "auto": false })
+        json!({
+            "name": "Accept", "value": "text/plain",
+            "secret": false, "auto": false, "replaces": false,
+        })
     );
     assert_eq!(header("authorization")["value"], "Bearer t");
     assert_eq!(header("authorization")["auto"], true);
@@ -282,6 +285,24 @@ async fn the_preview_shows_automatic_headers_and_sends_nothing() {
     assert_eq!(header("user-agent")["auto"], true);
     assert!(server.requests().is_empty());
     assert_eq!(bench.call("console.list", json!({})).await, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_typed_header_that_the_auth_replaces_is_pointed_out() {
+    let bench = Bench::new().await;
+    let headers = json!([{ "name": "authorization", "value": "Basic cũ" }]);
+    let doc = draft(
+        "https://a.test",
+        json!({ "headers": headers, "auth": { "type": "bearer", "token": "mới" } }),
+    );
+    let view = bench.call("request.preview", json!({ "doc": doc })).await;
+    let mut sent = view["headers"].as_array().unwrap().iter();
+    let row = sent.find(|row| row["name"] == "Authorization").unwrap();
+    assert_eq!(row["value"], "Bearer mới");
+    assert_eq!(
+        (&row["auto"], &row["replaces"]),
+        (&json!(true), &json!(true))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

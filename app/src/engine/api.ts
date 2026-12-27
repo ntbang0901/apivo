@@ -1987,7 +1987,11 @@ export type PreviewHeader = { name: string, value: string, secret: boolean,
 /**
  * App tự thêm, người dùng không gõ.
  */
-auto: boolean, };
+auto: boolean, 
+/**
+ * Đi thay cho dòng cùng tên mà người dùng đã gõ.
+ */
+replaces: boolean, };
 
 /**
  * Request sẽ được gửi, chưa chạy script.

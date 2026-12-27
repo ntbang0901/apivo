@@ -15,9 +15,9 @@ pub(crate) mod stream;
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_core::Scopes;
+use s1post_core::{Request, Scopes};
 use s1post_local::now;
-use s1post_model::{Collection, Node, Settings};
+use s1post_model::{Collection, Node, RequestDef, Settings};
 use s1post_runner::{ItemOutcome, Limits, RunOptions, RunOutcome, Selection, Vault};
 use s1post_store::{Doc, RequestDoc, new_id, settings_to_model};
 use serde::{Deserialize, Deserializer, de::Error};
@@ -274,15 +274,21 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
         rows.any(|row| row.name.trim().eq_ignore_ascii_case(name))
     };
     Ok(match &item.outcome {
-        ItemOutcome::Preview { request, .. } => PreviewView {
+        ItemOutcome::Preview {
+            request, unsigned, ..
+        } => PreviewView {
             method: request.method.clone(),
             url: vaulted.known(&request.url.to_string()).into_owned(),
             headers: Pair::sent(&request.headers, &redactor)
                 .into_iter()
                 .map(|pair| {
                     let pair = pair.without(&vaulted);
-                    let auto = !typed(&pair.name);
-                    PreviewHeader::new(pair, auto)
+                    let is_typed = typed(&pair.name);
+                    let replaces = is_typed && is_replaced(&pair.name, unsigned, request);
+                    PreviewHeader {
+                        replaces,
+                        ..PreviewHeader::new(pair, !is_typed || replaces)
+                    }
                 })
                 .collect(),
             body: report::BodyPreview::of(&request.body, report::PREVIEW).without(&vaulted),
@@ -295,6 +301,19 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
             ..PreviewView::default()
         },
     })
+}
+
+/// Header `name` đã gõ có đi ra dây với giá trị khác, ví dụ vì mục Xác thực đặt đè.
+fn is_replaced(name: &str, typed: &RequestDef, sent: &Request) -> bool {
+    let named = |other: &str| other.trim().eq_ignore_ascii_case(name);
+    let typed: Vec<&str> = typed
+        .headers
+        .iter()
+        .filter(|header| !header.disabled && named(&header.key))
+        .map(|header| header.value.as_deref().unwrap_or_default().trim())
+        .collect();
+    let mut sent = sent.headers.iter().filter(|header| named(&header.name));
+    !typed.is_empty() && !sent.any(|header| typed.contains(&header.value.trim()))
 }
 
 /// Dựng và ký request của `plan` nhưng không gửi. Script trong đó, nếu còn, vẫn chạy. Không đưa két vào
