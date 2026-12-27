@@ -3,8 +3,10 @@
 mod space;
 mod support;
 
-use std::{fs, process};
+use std::{fs, process, sync::Arc};
 
+use s1post_local::{ChangeKind, DATABASE, Db, FileKey, ItemVersion};
+use s1post_store::Workspace;
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -301,4 +303,43 @@ fn activity_tells_who_changed_what_from_git() {
     );
     let shown = at(&place, "w", &["workspace", "activity"]).exits(0);
     assert!(shown.out.contains("thêm Đơn"), "{}", shown.out);
+}
+
+#[test]
+fn activity_includes_what_the_app_kept_on_this_machine() {
+    let place = Place::new();
+    space::workspace(&place);
+    let data = place.path("data");
+    fs::create_dir_all(&data).unwrap();
+    let db = Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();
+    let workspace = Workspace::read_manifest(&place.path("w")).unwrap().id;
+    let version = |name: &str, action, text: &str| ItemVersion {
+        item: "a".to_owned(),
+        kind: "request".to_owned(),
+        name: name.to_owned(),
+        parent: None,
+        action,
+        text: text.to_owned(),
+    };
+    let had = version("Xem", ChangeKind::Baseline, "1");
+    db.record_changes(&workspace, &[had], 1_700_000_000_000, 0)
+        .unwrap();
+    let edited = version("Xem đơn", ChangeKind::Edited, "2");
+    db.record_changes(&workspace, &[edited], 1_800_000_000_000, 0)
+        .unwrap();
+
+    let all = ok(&place, "w", &["workspace", "activity"]);
+    // Bản có sẵn từ trước không phải là một thay đổi.
+    assert_eq!(all.as_array().unwrap().len(), 1, "{all}");
+    assert_eq!(
+        all[0]["items"],
+        json!([{"name": "Xem đơn", "action": "edited"}])
+    );
+    assert_eq!(all[0]["author"], Value::Null);
+    let shown = at(&place, "w", &["workspace", "activity"]).exits(0);
+    assert!(
+        shown.out.contains("máy này") && shown.out.contains("sửa Xem đơn"),
+        "{}",
+        shown.out
+    );
 }
