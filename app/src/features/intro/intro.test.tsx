@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Fragment } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import { fillKnown, known } from '../../../tests/workspaces';
 import { fillWorld } from '../../../tests/world';
 import { intro } from '.';
 import { IntroHost } from './IntroHost';
-import { kept, replayIntro, useReplay } from './state';
+import { closeIntro, kept, replayIntro, useReplay } from './state';
 
 register(intro);
 
@@ -111,5 +111,25 @@ describe('giới thiệu lần đầu', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Bỏ qua' }));
     await waitFor(() => expect(dialog()).toBeNull());
     expect(remembered()).toEqual({ step: 3, done: true, tourDue: false });
+  });
+
+  it('xem lại rồi mở workspace từ đó thì phần giới thiệu nhường chỗ, không mời dạo nữa', async () => {
+    open({ step: 0, done: true, tourDue: false }, [known('kho')]);
+    replayIntro();
+    await userEvent.click(await screen.findByRole('button', { name: 'Tiếp' }));
+    act(() => useSession.setState({ phase: 'starting' }));
+    act(() => useSession.setState({ phase: 'open' }));
+    await waitFor(() => expect(dialog()).toBeNull());
+    closeIntro();
+    expect(remembered()).toEqual({ step: 0, done: true, tourDue: false });
+  });
+
+  it('mở lại từ thanh menu khi lần đầu chưa đi hết thì bỏ qua một lần là xong', async () => {
+    open({ ...fresh, step: 2 });
+    await screen.findByRole('dialog');
+    act(replayIntro);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ qua' }));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(remembered().done).toBe(true);
   });
 });

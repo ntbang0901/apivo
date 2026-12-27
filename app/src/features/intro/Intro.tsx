@@ -31,6 +31,9 @@ function focusMain(page: HTMLElement | null): void {
   (chosen ?? page?.querySelector<HTMLElement>('[data-first-focus]'))?.focus();
 }
 
+/** Bỏ qua thì gõ được ngay vào ô gửi thử của màn chào. Không có màn chào thì về chỗ cũ. */
+const welcomeField = () => document.querySelector<HTMLElement>('main [data-first-focus]') ?? true;
+
 function keepPlace({ currentTarget, target }: FocusEvent<HTMLElement>): void {
   const groups = [...currentTarget.querySelectorAll(GROUPS)];
   kept.choosing = groups.findIndex((group) => group.contains(target));
@@ -50,7 +53,13 @@ export function Intro() {
   return (
     <Base.Root open onOpenChange={dismissing(closeIntro)} disablePointerDismissal>
       <Base.Portal>
-        <Base.Popup data-dialog className={styles.screen} initialFocus={false} onFocus={keepPlace}>
+        <Base.Popup
+          data-dialog
+          className={styles.screen}
+          initialFocus={false}
+          finalFocus={welcomeField}
+          onFocus={keepPlace}
+        >
           <header
             className={styles.header}
             data-tauri-drag-region={platform.hasTrafficLights || undefined}

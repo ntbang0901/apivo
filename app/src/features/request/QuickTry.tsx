@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { openScratch, useSession } from '@/state/session';
@@ -15,16 +15,21 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
   const [text, setText] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const submit = async () => {
     if (busy) return;
     setBusy(true);
     const failed = await tryNow(text.trim());
-    setProblem(failed);
     setBusy(false);
     if (failed === null) onSent?.();
+    if (!form.current?.isConnected) return;
+    setProblem(failed);
+    // Đã nói ngay dưới ô vừa gõ thì màn chào không phải nói lại lần nữa.
+    if (failed) useSession.setState({ problem: null });
   };
   return (
     <form
+      ref={form}
       className={styles.form}
       onSubmit={(event) => {
         event.preventDefault();
@@ -34,11 +39,12 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
       <textarea
         // biome-ignore lint/a11y/noAutofocus: việc đầu tiên người mới mở app muốn làm
         autoFocus
+        data-first-focus
         className={styles.text}
         rows={Math.min(MOST_LINES, text.split('\n').length)}
         value={text}
         aria-label={t('Dán địa chỉ hoặc lệnh curl')}
-        aria-invalid={problem !== null}
+        aria-invalid={Boolean(problem)}
         placeholder={t('Dán địa chỉ hoặc lệnh curl')}
         spellCheck={false}
         onChange={(event) => {
@@ -65,7 +71,7 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
 
 /**
  * Mở thứ vừa dán trong workspace đang mở, chưa mở cái nào thì trong khu nháp, rồi gửi ngay. Trả về vì
- * sao chưa đọc được lệnh, khi đó không mở gì.
+ * sao chưa làm được, khi đó không mở gì; chuỗi trống là người dùng đã bỏ giữa chừng.
  */
 async function tryNow(text: string): Promise<string | null> {
   let read = null;
@@ -76,7 +82,9 @@ async function tryNow(text: string): Promise<string | null> {
       return errorMessage(error);
     }
   }
-  if (useSession.getState().phase !== 'open' && !(await openScratch())) return null;
+  if (useSession.getState().phase !== 'open' && !(await openScratch())) {
+    return useSession.getState().problem ?? '';
+  }
   await whenTabsReady();
   if (read) {
     await openCurl(read.requests, read.notes, text);

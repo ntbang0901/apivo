@@ -95,7 +95,7 @@ test.describe('máy mới', () => {
     await expect(intro(page, 'Bạn đang dùng gì?')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(opened(page)).toHaveCount(0);
-    await expect(quick(page)).toBeVisible();
+    await expect(quick(page)).toBeFocused();
     await expect.poll(async () => (await bridge.call('settings.get')).intro.done).toBe(true);
     await page.reload();
     await expect(quick(page)).toBeVisible();
@@ -122,6 +122,26 @@ test.describe('máy mới', () => {
     await expect(page.getByRole('dialog', { name: 'Nhập', exact: true })).toBeVisible();
     await expect(intro(page, 'Bạn đang dùng gì?')).toHaveCount(0);
     await expect.poll(async () => (await bridge.call('settings.get')).intro.done).toBe(true);
+  });
+
+  test('không mở được chỗ gửi ở bước cuối thì ở lại, chữ vừa gõ còn nguyên và gửi lại được', async ({
+    bridge,
+    page,
+    server,
+  }) => {
+    await page.goto(bridge.url);
+    await page.getByRole('button', { name: 'Tiếp' }).click();
+    await page.getByRole('button', { name: /^Bắt đầu mới/ }).click();
+    const last = intro(page, 'Gửi request đầu tiên');
+    await last.getByRole('textbox').fill(`${server.url}/books`);
+    await page.route('**/rpc', (route) => route.abort());
+    await page.keyboard.press('Enter');
+    await expect(last.getByRole('alert')).toContainText('Không liên lạc được với phần ruột');
+    await expect(last.getByRole('textbox')).toHaveValue(`${server.url}/books`);
+    await page.unroute('**/rpc');
+    await last.getByRole('textbox').press('Enter');
+    await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
+    await expect(opened(page)).toHaveCount(0);
   });
 
   test('địa chỉ không tới được ở bước cuối vẫn vào app, thấy lỗi và cách làm tiếp', async ({

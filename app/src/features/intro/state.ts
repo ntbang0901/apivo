@@ -43,6 +43,7 @@ export function finishIntro(isNew: boolean): void {
 }
 
 export function closeIntro(): void {
-  if (useReplay.getState().step === null) finishIntro(true);
-  else useReplay.setState({ step: null });
+  useReplay.setState({ step: null });
+  // Xem lại thì không còn nợ gì, kể cả khi mở từ thanh menu trong lúc lần đầu chưa đi hết.
+  if (useSettings.getState().intro?.done === false) finishIntro(true);
 }

@@ -30,6 +30,10 @@ export function IntroHost() {
     if (isPending && isUsed) finishIntro(useSettings.getState().intro.step > 0);
   }, [isPending, isUsed]);
   useEffect(() => {
+    // Vừa tạo hay mở workspace từ phần giới thiệu là đã đi xong, đứng lại thì nó che mất chỗ vừa mở.
+    if (phase === 'starting') useReplay.setState({ step: null });
+  }, [phase]);
+  useEffect(() => {
     if (!isShown) return;
     let close = () => {};
     void openDialog((done) => {
