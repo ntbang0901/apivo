@@ -1,5 +1,5 @@
 import { Globe, GlobeLock, TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { ConnectionView, SendReport } from '@/engine/api';
 import { Problems } from '@/features/parts/Connection';
 import { formatDate, formatNumber, t } from '@/i18n';
@@ -80,7 +80,9 @@ function Security({ connection: { tls } }: { connection: ConnectionView }) {
     <>
       <Facts>
         <Fact name={t('Giao thức TLS')}>{tls.version}</Fact>
-        <Fact name={t('Bộ mã hóa')}>{tls.cipher}</Fact>
+        <Fact name={t('Bộ mã hóa')} text={tls.cipher}>
+          {breakable(tls.cipher)}
+        </Fact>
       </Facts>
       {leaf && (
         <Facts>
@@ -100,6 +102,19 @@ function Security({ connection: { tls } }: { connection: ConnectionView }) {
     </>
   );
 }
+
+/** Tên bộ mã hóa không có khoảng trắng, nên chỉ cho nó xuống dòng sau mỗi dấu gạch dưới. */
+const breakable = (name: string) =>
+  name.split('_').map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <>
+          _<wbr />
+        </>
+      )}
+      {part}
+    </Fragment>
+  ));
 
 const Facts = ({ children }: { children: ReactNode }) => (
   <dl className={styles.facts}>{children}</dl>
