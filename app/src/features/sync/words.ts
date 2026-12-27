@@ -8,7 +8,8 @@ import {
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
-import type { SyncState } from '@/engine/api';
+import type { Kind, SyncState } from '@/engine/api';
+import { kindName } from '@/features/parts/kindName';
 import { formatDate, t } from '@/i18n';
 
 export interface StatusWords {
@@ -17,6 +18,13 @@ export interface StatusWords {
   /** Cần người dùng để mắt tới. */
   alert?: boolean;
   spinning?: boolean;
+}
+
+/** Loại của thứ đồng bộ nhắc tới: ngoài những loại trong cây còn có monitor và file định nghĩa. */
+export function partKind(kind: string): string {
+  if (kind === 'monitor') return 'Monitor';
+  if (kind === 'file') return 'File';
+  return kindName(kind as Kind);
 }
 
 const time = (at: number) => {

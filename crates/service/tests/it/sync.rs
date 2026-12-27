@@ -19,7 +19,7 @@ use crate::support::{
     heard, request, secure,
 };
 
-fn link(server: &TestServer) -> String {
+pub(crate) fn link(server: &TestServer) -> String {
     format!(
         "s1post://server?at=https://{}&cert={}",
         server.address, server.pin
@@ -27,7 +27,7 @@ fn link(server: &TestServer) -> String {
 }
 
 /// Đăng nhập app này vào server, trả về ID của server.
-async fn sign_in(bench: &Bench, server: &TestServer, who: &Person) -> String {
+pub(crate) async fn sign_in(bench: &Bench, server: &TestServer, who: &Person) -> String {
     let peeked = bench
         .call("remote.peek", json!({ "text": link(server) }))
         .await;
@@ -43,7 +43,7 @@ async fn sign_in(bench: &Bench, server: &TestServer, who: &Person) -> String {
 }
 
 /// Một collection có hai request.
-async fn shop(bench: &Bench) -> (String, String, String) {
+pub(crate) async fn shop(bench: &Bench) -> (String, String, String) {
     let shop = bench
         .add(None, json!({ "kind": "collection", "name": "Cửa hàng 📚" }))
         .await;
@@ -57,16 +57,16 @@ async fn shop(bench: &Bench) -> (String, String, String) {
 }
 
 /// Máy thứ hai: workspace mới tải từ server về.
-struct Second {
-    bench: Bench,
+pub(crate) struct Second {
+    pub(crate) bench: Bench,
 }
 
-async fn pair(server: &TestServer) -> (Bench, Second, String) {
+pub(crate) async fn pair(server: &TestServer) -> (Bench, Second, String) {
     pair_with(server, &server.owner).await
 }
 
 /// Máy thứ hai đăng nhập bằng `other`.
-async fn pair_with(server: &TestServer, other: &Person) -> (Bench, Second, String) {
+pub(crate) async fn pair_with(server: &TestServer, other: &Person) -> (Bench, Second, String) {
     let first = Bench::new().await;
     let id = sign_in(&first, server, &server.owner).await;
     shop(&first).await;
@@ -118,12 +118,12 @@ async fn kho(bench: &Bench, server: &str) -> Value {
     found.unwrap_or_else(|| panic!("{spaces}"))["id"].clone()
 }
 
-async fn sync(bench: &Bench) -> Value {
+pub(crate) async fn sync(bench: &Bench) -> Value {
     bench.call("sync.now", json!({})).await
 }
 
 /// Chỉ còn gửi khi test bảo, để thứ tự hai máy gửi không tùy máy chạy nhanh hay chậm.
-async fn by_hand(bench: &Bench) {
+pub(crate) async fn by_hand(bench: &Bench) {
     bench
         .call("sync.setMode", json!({ "mode": "manual" }))
         .await;
@@ -131,11 +131,11 @@ async fn by_hand(bench: &Bench) {
     sync(bench).await;
 }
 
-async fn item(bench: &Bench, id: &str) -> Value {
+pub(crate) async fn item(bench: &Bench, id: &str) -> Value {
     bench.call("item.read", json!({ "id": id })).await
 }
 
-async fn find(bench: &Bench, name: &str) -> String {
+pub(crate) async fn find(bench: &Bench, name: &str) -> String {
     let tree = bench.call("workspace.tree", json!({})).await;
     let nodes = tree["nodes"].as_object().unwrap();
     let found = nodes.values().find(|node| node["name"] == name);
@@ -145,7 +145,7 @@ async fn find(bench: &Bench, name: &str) -> String {
         .into()
 }
 
-async fn set(bench: &Bench, id: &str, change: Value) {
+pub(crate) async fn set(bench: &Bench, id: &str, change: Value) {
     let read = item(bench, id).await;
     let mut doc = read["doc"].clone();
     for (key, value) in change.as_object().unwrap() {
@@ -236,7 +236,7 @@ async fn clash(an: &Bench, binh: &Bench, round: u32) -> String {
     one
 }
 
-async fn asked(bench: &Bench) -> Value {
+pub(crate) async fn asked(bench: &Bench) -> Value {
     let list = bench
         .call("sync.questions", json!({ "reveal": false }))
         .await;

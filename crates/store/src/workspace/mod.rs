@@ -4,6 +4,7 @@
 //! vẫn giống lúc app đọc; khác đi nghĩa là có người sửa từ bên ngoài và phải hỏi người dùng.
 
 mod batch;
+mod beside;
 mod comments;
 mod disk;
 mod edit;
@@ -32,6 +33,7 @@ use serde_json::{Map, Value};
 use crate::{Doc, HeaderPreset, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
+pub use beside::{DEFINITIONS, MONITOR_KIND, is_definition_path};
 pub(crate) use comments::carry;
 pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};

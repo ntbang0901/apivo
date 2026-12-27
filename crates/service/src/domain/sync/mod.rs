@@ -3,6 +3,7 @@
 mod connect;
 mod disk;
 mod questions;
+mod removed;
 mod round;
 mod rows;
 mod session;
@@ -25,10 +26,13 @@ use session::{Session, lock};
 use crate::{ApiError, App, domain::remote::Clients, route::Route};
 
 pub(crate) fn routes() -> Vec<Route> {
-    [view::routes(), connect::routes(), questions::routes()]
-        .into_iter()
-        .flatten()
-        .collect()
+    let routes = [
+        view::routes(),
+        connect::routes(),
+        questions::routes(),
+        removed::routes(),
+    ];
+    routes.into_iter().flatten().collect()
 }
 
 /// Những tác vụ nền đang chạy của app.

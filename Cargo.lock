@@ -4798,6 +4798,7 @@ dependencies = [
 name = "s1post-sync"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "rusqlite",
  "s1post-access",
  "s1post-server",

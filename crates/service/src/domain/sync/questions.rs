@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use s1post_store::{content_from_yaml, content_yaml, new_id};
+use s1post_store::{Kind, content_from_yaml, content_yaml, new_id};
 use s1post_sync::{Asking, Disk, Node, Snapshot, Trouble};
 use s1post_wire::Content;
 use serde::{Deserialize, Serialize};
@@ -187,7 +187,7 @@ fn gone() -> Trouble {
 
 /// Chỉ những mục tự đứng được mới giữ thêm một bản: chép folder thì mất mọi thứ bên trong.
 fn copyable(kind: &str) -> bool {
-    matches!(kind, "request" | "websocket" | "environment")
+    kind == "environment" || serde_json::from_value::<Kind>(kind.into()).is_ok_and(Kind::is_item)
 }
 
 /// Phần tử chứa bản kia, đứng ngay sau bản đang dùng. `by` trống khi không biết ai viết nó.

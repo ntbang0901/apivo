@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { Removal } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
-import { kindName } from '@/features/parts/kindName';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -10,6 +9,7 @@ import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { useSync } from './state';
 import styles from './sync.module.css';
+import { partKind } from './words';
 
 export async function openRemovals(): Promise<void> {
   await openDialog((close) => <Removals close={close} />);
@@ -65,7 +65,7 @@ function Removals({ close }: { close: () => void }) {
         {removals.map(({ id, name, kind }) => (
           <li key={id}>
             <span>{namedOr(name)}</span>
-            <span className={styles.dim}>{kindName(kind)}</span>
+            <span className={styles.dim}>{partKind(kind)}</span>
           </li>
         ))}
       </ul>

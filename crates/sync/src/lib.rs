@@ -6,6 +6,7 @@
 //!
 //! Mỗi chú thích "vì sao" ở đây là một lần đã mất chữ trong mô phỏng. Đừng gọn chúng lại.
 
+mod beside;
 mod engine;
 mod files;
 mod ops;
@@ -13,6 +14,7 @@ mod plan;
 mod rules;
 mod state;
 
+pub use beside::{Beside, FILE, file_id};
 pub use engine::{Call, Change, ChangeKind, Engine, Heard, Report, Step, Why};
 pub use files::Tracked;
 pub use ops::operations;

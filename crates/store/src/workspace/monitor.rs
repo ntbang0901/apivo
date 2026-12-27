@@ -226,7 +226,7 @@ impl Workspace {
         self.reload_monitors()
     }
 
-    fn reload_monitors(&mut self) -> Result<(), StoreError> {
+    pub(super) fn reload_monitors(&mut self) -> Result<(), StoreError> {
         let found = read_monitors(&self.root)?;
         if found != self.monitors {
             self.unseen.monitors = true;

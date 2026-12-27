@@ -278,6 +278,10 @@ pub(super) fn flush(path: &Path) -> Result<(), StoreError> {
 
 /// Ghi nội dung mới ra một file tạm nằm cạnh `path`, chưa đụng tới `path`.
 pub(super) fn prepare(path: &Path, text: &str, when: Flush) -> Result<PathBuf, StoreError> {
+    prepare_bytes(path, text.as_bytes(), when)
+}
+
+pub(super) fn prepare_bytes(path: &Path, bytes: &[u8], when: Flush) -> Result<PathBuf, StoreError> {
     let dir = path.parent().unwrap_or(Path::new("."));
     make_dir(dir)?;
     let draft = draft(dir);
@@ -289,7 +293,7 @@ pub(super) fn prepare(path: &Path, text: &str, when: Flush) -> Result<PathBuf, S
             std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, WRITE_THROUGH);
         }
         let mut file = options.open(&draft)?;
-        io::Write::write_all(&mut file, text.as_bytes())?;
+        io::Write::write_all(&mut file, bytes)?;
         if let Ok(meta) = fs::metadata(path) {
             // File đang có quyền riêng thì giữ nguyên quyền đó.
             fs::set_permissions(&draft, meta.permissions())?;

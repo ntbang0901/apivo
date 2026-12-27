@@ -244,3 +244,46 @@ fn raw_content_is_merged_without_losing_unknown_keys_inside_rows() {
     let other = map(json!({ "kind": "request", "name": "B" }));
     assert_eq!(merge_content(None, &base, &other).1, ["name"]);
 }
+
+#[test]
+fn definition_files_never_leave_the_proto_folder() {
+    let mut shop = Shop::new();
+    let root = shop.workspace.root().to_owned();
+    for path in [
+        "proto/../x.proto",
+        "proto/api/../../x.proto",
+        "/etc/x.proto",
+        "collections/x.proto",
+        "proto/.hidden.proto",
+        "proto/x.sh",
+        "proto\\x.proto",
+        "proto",
+    ] {
+        assert!(!s1post_store::is_definition_path(path), "{path}");
+        assert!(
+            shop.workspace.write_definition(path, b"x").is_err(),
+            "{path}"
+        );
+    }
+    shop.workspace
+        .write_definition("proto/api/shop.proto", b"message A {}")
+        .unwrap();
+    assert_eq!(
+        shop.workspace.definitions().unwrap(),
+        ["proto/api/shop.proto"]
+    );
+    // Link mềm trỏ ra ngoài: không đọc theo, cũng không ghi xuyên qua.
+    let outside = tempfile::tempdir().unwrap();
+    fs::write(outside.path().join("secret.proto"), "x").unwrap();
+    std::os::unix::fs::symlink(outside.path(), root.join("proto/link")).unwrap();
+    assert_eq!(
+        shop.workspace.definitions().unwrap(),
+        ["proto/api/shop.proto"]
+    );
+    assert!(
+        shop.workspace
+            .write_definition("proto/link/new.proto", b"x")
+            .is_err()
+    );
+    assert!(!outside.path().join("new.proto").exists());
+}

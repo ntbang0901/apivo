@@ -39,8 +39,8 @@ pub use merge::{Merged, merge, merge_content, merge_lines};
 pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Content, Entry, GLOBALS, MANIFEST, MONITORS, Manifest, MonitorEntry, Place, Placed,
-    Problem, Raw, Removed, Save, StoreError, Workspace, as_yaml, content_from_yaml, content_of,
-    content_yaml, dataset_file, is_portable, parse_monitor, read_monitors, settle_files,
-    write_atomically, write_dataset_file,
+    Change, Content, DEFINITIONS, Entry, GLOBALS, MANIFEST, MONITOR_KIND, MONITORS, Manifest,
+    MonitorEntry, Place, Placed, Problem, Raw, Removed, Save, StoreError, Workspace, as_yaml,
+    content_from_yaml, content_of, content_yaml, dataset_file, is_definition_path, is_portable,
+    parse_monitor, read_monitors, settle_files, write_atomically, write_dataset_file,
 };

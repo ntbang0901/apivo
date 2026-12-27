@@ -7,11 +7,16 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_store::{Content, Entry, Manifest, Removed, StoreError, Workspace};
+use s1post_store::{
+    Content, Entry, MONITOR_KIND, Manifest, Removed, StoreError, Workspace, id_from,
+};
 use s1post_wire::Place;
 use serde_json::Value;
 
-use crate::{GLOBALS, MANIFEST, Node, Snapshot};
+use crate::{
+    GLOBALS, MANIFEST, Node, Snapshot,
+    beside::{self, Beside, FILE},
+};
 
 /// Hai lần ghi liền nhau có thể cùng giờ sửa, nên file vừa sửa trong khoảng này luôn đọc lại.
 const FRESH: Duration = Duration::from_secs(2);
@@ -35,44 +40,44 @@ fn relative(ws: &Workspace, path: &Path) -> PathBuf {
     path.strip_prefix(ws.root()).unwrap_or(path).to_owned()
 }
 
+/// Mọi trường của `s1post.yaml` trừ số định dạng và ID, vốn là của riêng từng máy.
 fn manifest_node(manifest: &Manifest) -> Node {
-    let mut content = Content::from_iter([
-        ("kind".to_owned(), WORKSPACE.into()),
-        ("name".to_owned(), manifest.name.clone().into()),
-    ]);
-    if !manifest.description.is_empty() {
-        content.insert("description".into(), manifest.description.clone().into());
+    let mut content = Content::from_iter([("kind".to_owned(), WORKSPACE.into())]);
+    if let Ok(Value::Object(mut fields)) = serde_json::to_value(manifest) {
+        fields.shift_remove("s1post");
+        fields.shift_remove("id");
+        content.extend(fields);
     }
-    content.extend(manifest.extra.clone());
+    top_node(WORKSPACE, Some(content))
+}
+
+fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError> {
+    // File vừa bị sửa từ ngoài thì chụp lại rồi mới ghi.
+    if ws.reload_manifest()? {
+        return Err(StoreError::Conflict {
+            id: MANIFEST.into(),
+        });
+    }
+    let mut fields = content.clone();
+    fields.shift_remove("kind");
+    fields.insert("s1post".into(), ws.manifest().s1post.into());
+    fields.insert("id".into(), ws.manifest().id.clone().into());
+    let manifest = serde_json::from_value(fields.into())
+        .map_err(|_| StoreError::Refused("tên và mô tả workspace gửi về không đọc được".into()))?;
+    ws.set_manifest(manifest)
+}
+
+/// Phần tử đứng ở cấp ngoài cùng, không có thứ tự. Nội dung trống là file không đọc được.
+fn top_node(kind: &str, content: Option<Content>) -> Node {
     Node {
-        kind: WORKSPACE.into(),
+        kind: kind.into(),
         place: Place {
             parent: None,
             order: 0,
         },
-        content,
-        broken: false,
+        broken: content.is_none(),
+        content: content.unwrap_or_default(),
     }
-}
-
-fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError> {
-    let mut extra = content.clone();
-    extra.shift_remove("kind");
-    let mut text = |key: &str| {
-        let value = extra.shift_remove(key);
-        value
-            .as_ref()
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned()
-    };
-    let (name, description) = (text("name"), text("description"));
-    ws.set_manifest(Manifest {
-        name,
-        description,
-        extra,
-        ..ws.manifest().clone()
-    })
 }
 
 impl Tracked {
@@ -145,6 +150,8 @@ impl Tracked {
             };
             snapshot.insert(name(&entry.id), node);
         }
+        self.monitors(ws, &mut snapshot);
+        self.definitions(ws, &mut snapshot, &mut kept)?;
         self.cache = kept;
         Ok(snapshot)
     }
@@ -158,21 +165,82 @@ impl Tracked {
         if entry.problem.is_some() {
             return Ok(None);
         }
-        let stamp = entry.stamp();
+        self.remembered(&entry.path, entry.stamp(), kept, || {
+            Ok(ws.raw(&entry.id)?.content)
+        })
+    }
+
+    /// Nội dung của một file, chỉ đọc lại khi nó đã đổi.
+    fn remembered(
+        &mut self,
+        path: &Path,
+        stamp: Option<(SystemTime, u64)>,
+        kept: &mut HashMap<PathBuf, (SystemTime, u64, Content)>,
+        read: impl FnOnce() -> Result<Option<Content>, StoreError>,
+    ) -> Result<Option<Content>, StoreError> {
         if let Some((modified, size)) = stamp
             && modified.elapsed().is_ok_and(|age| age > FRESH)
-            && let Some(cached) = self.cache.remove(&entry.path)
+            && let Some(cached) = self.cache.remove(path)
             && (cached.0, cached.1) == (modified, size)
         {
             let content = cached.2.clone();
-            kept.insert(entry.path.clone(), cached);
+            kept.insert(path.to_owned(), cached);
             return Ok(Some(content));
         }
-        let content = ws.raw(&entry.id)?.content;
+        let content = read()?;
         if let (Some((modified, size)), Some(content)) = (stamp, &content) {
-            kept.insert(entry.path.clone(), (modified, size, content.clone()));
+            kept.insert(path.to_owned(), (modified, size, content.clone()));
         }
         Ok(content)
+    }
+
+    fn monitors(&mut self, ws: &Workspace, snapshot: &mut Snapshot) {
+        let found: Vec<_> = beside::monitors(ws).collect();
+        for ((id, content), entry) in found.into_iter().zip(ws.monitors()) {
+            let at = relative(ws, &entry.path);
+            let id = match &content {
+                Some(content) => {
+                    self.seen.insert(id.clone(), content.clone());
+                    id
+                }
+                None => match self.paths.get(&at) {
+                    Some(real) => {
+                        self.aliases.insert(real.clone(), id);
+                        real.clone()
+                    }
+                    None => {
+                        // Không đọc được cả dòng ID thì không biết đó là monitor nào.
+                        self.unsure |= id == id_from(&at.to_string_lossy());
+                        id
+                    }
+                },
+            };
+            snapshot.insert(id, top_node(MONITOR_KIND, content));
+        }
+    }
+
+    fn definitions(
+        &mut self,
+        ws: &Workspace,
+        snapshot: &mut Snapshot,
+        kept: &mut HashMap<PathBuf, (SystemTime, u64, Content)>,
+    ) -> Result<(), StoreError> {
+        for path in ws.definitions()? {
+            let id = beside::file_id(&path);
+            // Hai file chỉ khác chữ hoa thường thì một file đi, file kia ở lại máy.
+            if snapshot.contains_key(&id) {
+                continue;
+            }
+            let on_disk = ws.root().join(&path);
+            let content = self.remembered(&on_disk, beside::stamp(&on_disk), kept, || {
+                Ok(beside::read_file(&path, &on_disk))
+            })?;
+            if let Some(content) = &content {
+                self.seen.insert(id.clone(), content.clone());
+            }
+            snapshot.insert(id, top_node(FILE, content));
+        }
+        Ok(())
     }
 
     /// Ghi một phần tử. Trả về file vừa ghi.
@@ -187,6 +255,16 @@ impl Tracked {
             return Ok(ws.root().join("s1post.yaml"));
         }
         let own = self.store_id(id).to_owned();
+        // Đọc lại file ngay trước khi ghi đè: trình soạn thảo ngoài không biết tới khóa của app.
+        self.untouched(ws, &own)?;
+        if node.kind == MONITOR_KIND || node.kind == FILE {
+            let path = self.put_beside(ws, &own, node)?;
+            self.seen.remove(&own);
+            self.paths.retain(|_, known| known != id);
+            self.paths.insert(relative(ws, &path), id.to_owned());
+            self.cache.remove(&path);
+            return Ok(path);
+        }
         let parent = node
             .place
             .parent
@@ -194,10 +272,45 @@ impl Tracked {
             .map(|id| self.store_id(id).to_owned());
         let content = (!node.broken).then_some(&node.content);
         let path = ws.put_raw(&own, parent.as_deref(), node.place.order, content)?;
+        self.seen.remove(&own);
         self.paths.retain(|_, known| known != id);
         self.paths.insert(relative(ws, &path), id.to_owned());
         self.cache.remove(&path);
         Ok(path)
+    }
+
+    fn put_beside(
+        &mut self,
+        ws: &mut Workspace,
+        id: &str,
+        node: &Node,
+    ) -> Result<PathBuf, StoreError> {
+        if node.kind == MONITOR_KIND {
+            return match node.broken {
+                true => Ok(ws.monitor(id)?.path.clone()),
+                false => ws.put_raw_monitor(id, &node.content),
+            };
+        }
+        let path = beside::file_path(&node.content).filter(|path| beside::file_id(path) == id);
+        let path = path
+            .ok_or_else(|| StoreError::Refused("không đổi được tên của file này ở đây".into()))?;
+        let bytes = beside::file_bytes(&node.content)
+            .ok_or_else(|| StoreError::Refused(format!("không đọc được nội dung của {path}")))?;
+        // File vừa có ở đây mà lúc chụp chưa thấy thì chụp lại rồi mới ghép.
+        if !self.seen.contains_key(id) && ws.definition_file(path)?.exists() {
+            return Err(StoreError::Conflict { id: id.to_owned() });
+        }
+        ws.write_definition(path, &bytes)
+    }
+
+    /// Thứ nằm ngoài cây mà lần chụp gần nhất đã thấy.
+    pub fn beside(&self, own: &str) -> Option<Beside> {
+        let seen = self.seen.get(own)?;
+        match seen.get("kind")?.as_str()? {
+            MONITOR_KIND => Some(Beside::Monitor),
+            FILE => Some(Beside::File(beside::file_path(seen)?.to_owned())),
+            _ => None,
+        }
     }
 
     /// Chuyển phần tử cùng mọi thứ bên trong vào `trash`. `None` khi nó đã đi cùng folder chứa nó,
@@ -209,6 +322,11 @@ impl Tracked {
         trash: &Path,
     ) -> Result<Option<Removed>, StoreError> {
         let own = self.store_id(id).to_owned();
+        if let Some(beside) = self.beside(&own) {
+            self.untouched(ws, &own)?;
+            beside.discard(ws, &own, trash)?;
+            return Ok(None);
+        }
         if ws.get(&own).is_err() {
             return Ok(None);
         }
@@ -233,22 +351,28 @@ impl Tracked {
         let Some(seen) = self.seen.get(own) else {
             return Ok(());
         };
-        let changed = StoreError::Conflict { id: own.to_owned() };
-        match ws.raw(own) {
-            Ok(raw) if raw.content.as_ref() == Some(seen) => Ok(()),
-            _ => Err(changed),
+        let now = match self.beside(own) {
+            Some(beside) => beside.content(ws, own),
+            None => ws.raw(own).ok().and_then(|raw| raw.content),
+        };
+        match now {
+            Some(now) if now == *seen => Ok(()),
+            _ => Err(StoreError::Conflict { id: own.to_owned() }),
         }
     }
 
     /// Nhớ lại phần tử nào đang nằm ở đâu, để khi file hỏng vẫn biết nó là ai.
     pub fn learn(&mut self, ws: &Workspace) {
-        self.paths = ws
-            .entries()
-            .filter_map(|entry| {
-                let path = relative(ws, &entry.path);
-                let id = match entry.problem {
-                    None => entry.id.clone(),
-                    Some(_) => self.paths.get(&path)?.clone(),
+        let items = (ws.entries()).map(|entry| (&entry.id, &entry.path, entry.problem.is_some()));
+        let monitors =
+            (ws.monitors().iter()).map(|entry| (&entry.id, &entry.path, entry.problem.is_some()));
+        self.paths = items
+            .chain(monitors)
+            .filter_map(|(id, path, broken)| {
+                let path = relative(ws, path);
+                let id = match broken {
+                    false => id.clone(),
+                    true => self.paths.get(&path)?.clone(),
                 };
                 Some((path, id))
             })

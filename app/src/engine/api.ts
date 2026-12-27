@@ -3678,7 +3678,11 @@ export type RemoteView = { name: string, url: string, };
 /**
  * Một phần tử đã biến mất khỏi máy, đang chờ người dùng trả lời.
  */
-export type Removal = { id: string, kind: Kind, name: string, };
+export type Removal = { id: string, 
+/**
+ * Loại phần tử trong cây, hoặc `monitor`, `file`.
+ */
+kind: string, name: string, };
 
 export type RemovalPlan = { path: string, 
 /**
@@ -3941,6 +3945,12 @@ export type RestoreCookies = {
  * Bỏ những cookie này trước, dùng khi hoàn tác một lần thêm.
  */
 remove: Array<CookieSlot>, cookies: Array<CookieView>, };
+
+export type RestoreFile = { 
+/**
+ * Đường dẫn tính từ gốc workspace.
+ */
+path: string, };
 
 export type RestoreItem = { id: string, 
 /**
@@ -6620,6 +6630,8 @@ export interface Api {
   'sync.pause': { params: Nothing; result: SyncState };
   'sync.preview': { params: Preview; result: Comparison };
   'sync.questions': { params: Shown; result: Array<QuestionView> };
+  'sync.removedBeside': { params: Nothing; result: Array<string> };
+  'sync.restoreFile': { params: RestoreFile; result: null };
   'sync.resume': { params: Nothing; result: SyncState };
   'sync.setMode': { params: SetMode; result: SyncState };
   'sync.state': { params: Nothing; result: SyncState };

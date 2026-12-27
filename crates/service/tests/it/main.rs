@@ -70,6 +70,7 @@ mod stream;
 mod suggest;
 mod support;
 mod sync;
+mod sync_beside;
 mod template;
 mod terminal;
 mod text;

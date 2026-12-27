@@ -11,6 +11,7 @@ description = "Luật đồng bộ một workspace với server, không tự g�
 broken-rules = []
 
 [dependencies]
+base64.workspace = true
 s1post-store.workspace = true
 s1post-wire.workspace = true
 serde.workspace = true

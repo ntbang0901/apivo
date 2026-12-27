@@ -2,11 +2,12 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use s1post_store::{Content, merge_content};
+use s1post_store::{Content, Kind, MONITOR_KIND, merge_content};
 use s1post_wire::{News, Question, Remote, digest};
 
 use crate::{
     Node, Notes, Snapshot,
+    beside::{FILE, misfit_file},
     rules::broken,
     state::{Base, Held, MANIFEST, Reason, Refusal, State},
 };
@@ -351,7 +352,7 @@ fn break_one_loop(plan: &mut Plan) -> bool {
 }
 
 /// Loại lạ, hoặc chỗ mà workspace không đặt được: để chờ, không ghi.
-fn misfit(node: &Node, target: &Snapshot) -> Option<Reason> {
+fn misfit(id: &str, node: &Node, target: &Snapshot) -> Option<Reason> {
     let parent = node.place.parent.as_ref();
     let parent = parent
         .and_then(|id| target.get(id))
@@ -359,9 +360,14 @@ fn misfit(node: &Node, target: &Snapshot) -> Option<Reason> {
     let top = node.place.parent.is_none();
     let inside_group = matches!(parent, Some("collection" | "folder"));
     let fits = match node.kind.as_str() {
-        "collection" | "environment" | "dataset" | "mock" | "workspace" => top,
-        "folder" | "request" | "websocket" => inside_group,
-        _ => return Some(Reason::Newer),
+        "workspace" | MONITOR_KIND => top,
+        FILE if top => return misfit_file(id, node),
+        FILE => false,
+        other => match serde_json::from_value::<Kind>(other.into()) {
+            Err(_) => return Some(Reason::Newer),
+            Ok(Kind::Collection | Kind::Environment | Kind::Dataset | Kind::Mock) => top,
+            Ok(Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc) => inside_group,
+        },
     };
     (!fits).then_some(Reason::NotTaken)
 }
@@ -371,8 +377,13 @@ fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTree
         let wrong: Vec<(String, Reason, Remote)> = (news.values())
             .filter_map(|news| {
                 let remote = news.item.as_ref().filter(|remote| !remote.deleted)?;
+                // Mỗi phần tử chỉ để chờ một lần: bản ở máy được trả về có khi cũng không đặt được,
+                // xét lại nó thì vòng này không bao giờ dừng.
+                if plan.held.contains_key(&news.id) {
+                    return None;
+                }
                 let node = plan.target.get(&news.id)?;
-                let reason = misfit(node, &plan.target)?;
+                let reason = misfit(&news.id, node, &plan.target)?;
                 Some((news.id.clone(), reason, remote.clone()))
             })
             .collect();

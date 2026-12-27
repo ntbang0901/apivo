@@ -156,7 +156,11 @@ pub(super) fn with_line(text: &str, key: &str, value: &str) -> Option<String> {
 }
 
 pub(super) fn put_text(path: &Path, text: &str) -> Result<(), StoreError> {
-    let draft = disk::prepare(path, text, Flush::Later)?;
+    put_bytes(path, text.as_bytes())
+}
+
+pub(super) fn put_bytes(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
+    let draft = disk::prepare_bytes(path, bytes, Flush::Later)?;
     fs::rename(&draft, path).map_err(|source| {
         let _ = fs::remove_file(&draft);
         disk::at(path)(source)

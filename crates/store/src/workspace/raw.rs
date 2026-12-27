@@ -259,7 +259,7 @@ impl Workspace {
         if written > 0 {
             self.reload()?;
         }
-        Ok(written)
+        Ok(written + self.write_missing_monitor_ids()?)
     }
 
     fn relative(&self, path: &Path) -> String {

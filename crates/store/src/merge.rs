@@ -91,6 +91,16 @@ pub fn merge_content(
             &blank
         }
     };
+    // Mỗi máy lưu mẫu header đầu tiên của mình thì giữ cả hai, không phải chọn một danh sách.
+    let mut base = Cow::Borrowed(base);
+    let presets = "headerPresets";
+    if mine.get("kind").and_then(Value::as_str) == Some("workspace")
+        && !base.contains_key(presets)
+        && (mine.contains_key(presets) && theirs.contains_key(presets))
+    {
+        base.to_mut().insert(presets.into(), Value::Array(vec![]));
+    }
+    let base = base.as_ref();
     let mut left = Value::Object(mine.clone());
     let mut right = Value::Object(theirs.clone());
     if base.get("kind") == mine.get("kind") {

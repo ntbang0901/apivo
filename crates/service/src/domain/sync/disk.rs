@@ -7,11 +7,11 @@ use std::{
     time::UNIX_EPOCH,
 };
 
-use s1post_local::SyncRow;
+use s1post_local::{SyncRow, now};
 use s1post_store::{GLOBALS, StoreError, Workspace, settle_files};
-use s1post_sync::{Delta, Disk, Node, Snapshot, State, Tracked, Trouble};
+use s1post_sync::{Beside, Delta, Disk, Node, Snapshot, State, Tracked, Trouble};
 
-use super::rows;
+use super::{removed, rows};
 use crate::{
     ApiError,
     ctx::Ctx,
@@ -24,6 +24,29 @@ pub(crate) struct Memory {
     pub tracked: Tracked,
     /// Những phần tử có bản nền, và đường dẫn đã cất cho chúng.
     paths: HashMap<String, Option<PathBuf>>,
+}
+
+/// Monitor đồng bộ cất đi nằm cùng chỗ với monitor người dùng xóa, nên khôi phục được như nhau.
+/// File định nghĩa thì giữ bản cuối ở thư mục dữ liệu của app, cho `sync.restoreFile`.
+fn put_away(ctx: &Ctx, files: &mut Workspace, id: &str, beside: &Beside) -> Result<(), Trouble> {
+    let workspace = ctx.space().map_err(trouble)?.id.clone();
+    match beside {
+        Beside::Monitor => {
+            let (text, path) = files.take_monitor(id).map_err(store_trouble)?;
+            ctx.db()
+                .bin_monitor(&workspace, id, &text, &path, now())
+                .map_err(trouble)
+        }
+        Beside::File(path) => {
+            let from = files.definition_file(path).map_err(store_trouble)?;
+            let kept = removed::place(&ctx.app, &workspace, id);
+            let copied = fs::create_dir_all(kept.parent().unwrap_or(&kept))
+                .and_then(|()| fs::copy(&from, &kept).map(drop));
+            copied
+                .map_err(|error| Trouble::Failed(format!("không giữ lại được {path}: {error}")))?;
+            files.remove_definition(path).map_err(store_trouble)
+        }
+    }
 }
 
 pub(crate) struct AppDisk<'a> {
@@ -89,6 +112,11 @@ impl<'a> AppDisk<'a> {
         let mut thrown = vec![];
         for (id, unseen, by) in leaving {
             let own = tracked.store_id(&id).to_owned();
+            if let Some(beside) = tracked.beside(&own) {
+                tracked.untouched(self.files, &own).map_err(store_trouble)?;
+                put_away(self.ctx, self.files, &own, &beside)?;
+                continue;
+            }
             let Ok(entry) = self.files.get(&own) else {
                 continue;
             };
@@ -194,7 +222,12 @@ impl Disk for AppDisk<'_> {
 
     fn explained(&mut self, ids: &[String]) -> Result<BTreeSet<String>, Trouble> {
         let workspace = self.workspace()?;
-        let gone = trash::removed_here(&self.ctx.app, &workspace).map_err(trouble)?;
+        let mut gone = trash::removed_here(&self.ctx.app, &workspace).map_err(trouble)?;
+        for row in self.ctx.db().monitor_rows(&workspace).map_err(trouble)? {
+            if row.removed.is_some() {
+                gone.insert(row.monitor);
+            }
+        }
         let hub = self.ctx.app.sync();
         Ok(ids
             .iter()
