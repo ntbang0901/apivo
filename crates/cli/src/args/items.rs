@@ -90,7 +90,12 @@ pub enum CollectionCommand {
         #[arg(value_name = "COLLECTION", help_heading = "Đối số")]
         item: String,
         /// Tên mới
-        #[arg(long, value_name = "TÊN", help_heading = "Nội dung")]
+        #[arg(
+            long,
+            visible_alias = "rename",
+            value_name = "TÊN",
+            help_heading = "Nội dung"
+        )]
         name: Option<String>,
         #[command(flatten)]
         change: Box<SharedChange>,
@@ -139,7 +144,12 @@ pub enum FolderCommand {
         #[arg(value_name = "FOLDER", help_heading = "Đối số")]
         item: String,
         /// Tên mới
-        #[arg(long, value_name = "TÊN", help_heading = "Nội dung")]
+        #[arg(
+            long,
+            visible_alias = "rename",
+            value_name = "TÊN",
+            help_heading = "Nội dung"
+        )]
         name: Option<String>,
         #[command(flatten)]
         change: Box<SharedChange>,
@@ -365,7 +375,12 @@ pub enum ExampleCommand {
         #[arg(value_name = "VÍ DỤ", help_heading = "Đối số")]
         item: String,
         /// Tên mới
-        #[arg(long, value_name = "TÊN", help_heading = "Ví dụ")]
+        #[arg(
+            long,
+            visible_alias = "rename",
+            value_name = "TÊN",
+            help_heading = "Ví dụ"
+        )]
         name: Option<String>,
         #[command(flatten)]
         change: ExampleChange,
@@ -382,10 +397,16 @@ pub enum ExampleCommand {
 #[derive(Args, Debug, Default)]
 pub struct ExampleChange {
     /// Mã trạng thái của response
-    #[arg(long, value_name = "MÃ", help_heading = "Ví dụ")]
+    #[arg(long, visible_alias = "status-code", value_name = "MÃ", help_heading = "Ví dụ")]
     pub status: Option<u16>,
     /// Đặt header của response. Dùng được nhiều lần
-    #[arg(short = 'H', long, value_name = "TÊN: GIÁ TRỊ", help_heading = "Ví dụ")]
+    #[arg(
+        short = 'H',
+        long,
+        visible_alias = "headers",
+        value_name = "TÊN: GIÁ TRỊ",
+        help_heading = "Ví dụ"
+    )]
     pub header: Vec<String>,
     /// Body của response. @file đọc từ file, - đọc từ stdin
     #[arg(short = 'd', long, value_name = "BODY", help_heading = "Ví dụ")]
@@ -393,10 +414,34 @@ pub struct ExampleChange {
     /// Chữ đi cùng mã trạng thái. Bỏ trống là chữ chuẩn của mã đó
     #[arg(long, value_name = "CHỮ", help_heading = "Ví dụ")]
     pub status_text: Option<String>,
+    /// Địa chỉ trong phần request của ví dụ. Request đã lưu không đổi
+    #[arg(long, value_name = "URL", help_heading = "Request của ví dụ")]
+    pub url: Option<String>,
+    /// Method trong phần request của ví dụ
+    #[arg(short = 'X', long, value_name = "METHOD", help_heading = "Request của ví dụ")]
+    pub method: Option<String>,
+    /// Đặt header gửi đi. Dùng được nhiều lần
+    #[arg(
+        long,
+        visible_alias = "request-headers",
+        value_name = "TÊN: GIÁ TRỊ",
+        help_heading = "Request của ví dụ"
+    )]
+    pub request_header: Vec<String>,
+    /// Đặt query param. Dùng được nhiều lần
+    #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Request của ví dụ")]
+    pub request_param: Vec<String>,
+    /// Body gửi đi. @file đọc từ file, - đọc từ stdin
+    #[arg(long, value_name = "BODY", help_heading = "Request của ví dụ")]
+    pub request_body: Option<String>,
     /// Chép request đang có vào ví dụ, thay phần request đã lưu
     #[arg(long, help_heading = "Ví dụ", conflicts_with = "clear_request")]
     pub copy_request: bool,
     /// Bỏ phần request của ví dụ
-    #[arg(long, help_heading = "Ví dụ")]
+    #[arg(
+        long,
+        help_heading = "Ví dụ",
+        conflicts_with_all = ["url", "method", "request_header", "request_param", "request_body"]
+    )]
     pub clear_request: bool,
 }

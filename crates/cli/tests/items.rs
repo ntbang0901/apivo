@@ -425,3 +425,70 @@ fn lists_can_be_narrowed_by_name() {
     let found = ok(&place, &["env", "list", "--filter", "thử"]);
     assert_eq!(found.as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn the_request_of_an_example_is_edited_field_by_field() {
+    let place = Place::new();
+    shop(&place);
+    ok(&place, &["example", "create", "Xem đơn", "Được"]);
+    let before = ok(&place, &["request", "get", "Xem đơn"]);
+    ok(
+        &place,
+        &[
+            "example",
+            "update",
+            "Xem đơn/Được",
+            "--url",
+            "{{base}}/don/7?du=1",
+            "--method",
+            "patch",
+            "--request-header",
+            "X-Ca: tối",
+            "--request-param",
+            "trang=2",
+            "--request-body",
+            "{\"a\": 1}",
+        ],
+    );
+    let read = ok(&place, &["example", "get", "Xem đơn/Được"]);
+    let request = &read["request"];
+    assert_eq!(request["method"], "PATCH");
+    assert_eq!(request["url"], "{{base}}/don/7");
+    assert_eq!(request["body"]["type"], "json");
+    assert_eq!(request["body"]["text"], "{\"a\": 1}");
+    let named = |list: &str| {
+        let rows = request[list].as_array().unwrap();
+        rows.iter()
+            .map(|row| format!("{}={}", row["name"].as_str().unwrap(), row["value"].as_str().unwrap()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(named("headers"), ["X-Ca=tối"]);
+    assert_eq!(named("params"), ["du=1", "trang=2"]);
+    // Request đã lưu không đổi theo ví dụ.
+    let after = ok(&place, &["request", "get", "Xem đơn"]);
+    assert_eq!((&after["method"], &after["url"]), (&before["method"], &before["url"]));
+
+    // Cờ viết như Postman cũng hiểu, và bí mật vẫn không vào file.
+    ok(
+        &place,
+        &[
+            "example",
+            "update",
+            "Xem đơn/Được",
+            "--rename",
+            "Đạt",
+            "--status-code",
+            "201",
+            "--headers",
+            "X-Ra: 1",
+        ],
+    );
+    assert_eq!(ok(&place, &["example", "get", "Xem đơn/Đạt"])["response"]["status"], 201);
+    let secret = ["Bearer s3cr3t", "-9a8b7c6d"].concat();
+    let header = format!("Authorization: {secret}");
+    let refused = run(&place, &["example", "update", "Xem đơn/Đạt", "--request-header", &header]);
+    let refused = refused.exits(2);
+    assert!(!refused.err.contains(&secret), "{}", refused.err);
+    run(&place, &["folder", "update", "Cửa hàng 🛒/Đơn hàng", "--rename", "Đơn"]).exits(0);
+    run(&place, &["collection", "update", "Cửa hàng 🛒", "--rename", "Quầy"]).exits(0);
+}

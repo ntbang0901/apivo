@@ -6,7 +6,7 @@ use s1post_store::{Doc, ExampleDoc, ExampleRequest, ExampleResponse, Kind, Reque
 use serde_json::{Value, json};
 
 use super::{
-    change::{header, set_field},
+    change::{self, header, set_field},
     find,
     input::Input,
     items,
@@ -16,7 +16,7 @@ use super::{
     view,
 };
 use crate::{
-    args::{ExampleChange, ExampleCommand},
+    args::{ExampleChange, ExampleCommand, RequestChange},
     fail::{Code, Fail},
     text::clean,
 };
@@ -214,7 +214,44 @@ fn snapshot(doc: &RequestDoc) -> ExampleRequest {
     }
 }
 
-fn apply(example: &mut ExampleDoc, change: &ExampleChange) -> Result<()> {
+/// Sửa phần request của ví dụ bằng đúng luật của `request update`, gồm cả việc chặn bí mật.
+fn request_part(
+    start: ExampleRequest,
+    change: &ExampleChange,
+    input: &mut Input,
+) -> Result<ExampleRequest> {
+    let typed = RequestChange {
+        url: change.url.clone(),
+        method: change.method.clone(),
+        header: change.request_header.clone(),
+        param: change.request_param.clone(),
+        body: change.request_body.clone(),
+        ..RequestChange::default()
+    };
+    let mut doc = RequestDoc {
+        method: start.method,
+        url: start.url,
+        params: start.params,
+        path_params: start.path_params,
+        headers: start.headers,
+        body: start.body,
+        ..RequestDoc::default()
+    };
+    change::request(&mut doc, &typed, input)?;
+    Ok(snapshot(&doc))
+}
+
+fn apply(example: &mut ExampleDoc, change: &ExampleChange, saved: &RequestDoc) -> Result<()> {
+    let mut input = Input::default();
+    let edits_request = change.url.is_some()
+        || change.method.is_some()
+        || change.request_body.is_some()
+        || !change.request_header.is_empty()
+        || !change.request_param.is_empty();
+    if edits_request {
+        let start = example.request.take().unwrap_or_else(|| snapshot(saved));
+        example.request = Some(request_part(start, change, &mut input)?);
+    }
     if let Some(status) = change.status {
         example.response.status = status;
         example.response.reason = String::new();
@@ -231,7 +268,7 @@ fn apply(example: &mut ExampleDoc, change: &ExampleChange) -> Result<()> {
         set_field(&mut example.response.headers, &name, value, true);
     }
     if let Some(text) = &change.body {
-        example.response.body = Input::default().read(text)?;
+        example.response.body = input.read(text)?;
         example.response.base64 = false;
         example.response.cut = false;
     }
@@ -269,7 +306,7 @@ fn create(
         },
         ..ExampleDoc::default()
     };
-    apply(&mut example, change)?;
+    apply(&mut example, change, &doc)?;
     let made = json!({"id": example.id, "name": example.name, "status": example.response.status});
     let address = format!("{}/{}", find::address(&space.files, &id), example.name);
     doc.examples.push(example);
@@ -295,7 +332,9 @@ fn update(
     if change.copy_request {
         doc.examples[at].request = Some(snapshot(&doc));
     }
-    apply(&mut doc.examples[at], change)?;
+    let mut example = doc.examples[at].clone();
+    apply(&mut example, change, &doc)?;
+    doc.examples[at] = example;
     let changed = before != doc.examples[at];
     let example = &doc.examples[at];
     let all = json!({"id": example.id, "name": example.name, "changed": changed});
