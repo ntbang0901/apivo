@@ -490,6 +490,12 @@ export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
   return grouped(contributions('itemMenus').map(({ entries }) => entries(nodes)));
 }
 
+/** Các dòng một tính năng góp vào menu của cây, cho nút chỉ cần đúng những dòng đó. */
+export const itemEntries = (id: string, nodes: TreeNode[]): MenuEntry[] =>
+  contributions('itemMenus')
+    .filter((menu) => menu.id === id)
+    .flatMap(({ entries }) => entries(nodes));
+
 export function responseMenu(id: string, report: SendReport): MenuEntry[] {
   // Đứng một mình trong menu nên không cần đường kẻ ở đầu.
   return grouped(contributions('responseMenus').map(({ entries }) => entries(id, report))).slice(1);
