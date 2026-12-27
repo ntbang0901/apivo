@@ -57,7 +57,7 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
     if args.json {
         show::json(&Value::Array(all.clone()))?;
     } else if all.is_empty() {
-        said("Không có monitor nào. Tạo bằng: s1post monitor create --collection <TÊN>");
+        said(nothing(args));
         return Ok(0);
     } else {
         print(columns::table_of(session, &all, args, time)?.as_bytes())?;
@@ -76,6 +76,19 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
         ))?;
     }
     Ok(0)
+}
+
+/// Lọc ra rỗng không có nghĩa là workspace chưa có monitor.
+fn nothing(args: &ListArgs) -> &'static str {
+    let filtered = args.state.is_some()
+        || args.health.is_some()
+        || args.collection.is_some()
+        || args.environment.is_some()
+        || args.cursor.is_some();
+    match filtered {
+        true => "Không có monitor nào khớp.",
+        false => "Không có monitor nào. Tạo bằng: s1post monitor create --collection <TÊN>",
+    }
 }
 
 fn runs_inside(files: &Workspace, monitor: &Value, collection: &str) -> bool {

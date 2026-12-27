@@ -103,6 +103,18 @@ fn older_runs_are_reached_from_the_number_the_last_page_ended_at() {
 }
 
 #[test]
+fn a_filter_that_matches_nothing_does_not_claim_the_workspace_has_no_monitor() {
+    let place = three_monitors();
+
+    let filtered = command(&place, &["list", "--state", "paused"]).exits(0);
+
+    assert!(filtered.err.contains("khớp"), "{}", filtered.err);
+    assert!(!filtered.err.contains("create"), "{}", filtered.err);
+    let empty = command(&workspace(), &["list"]).exits(0);
+    assert!(empty.err.contains("create"), "{}", empty.err);
+}
+
+#[test]
 fn a_page_of_nothing_is_refused_instead_of_saying_there_is_nothing() {
     let place = three_monitors();
     command(&place, &["run", "An"]).exits(0);
