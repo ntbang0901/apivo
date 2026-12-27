@@ -5,13 +5,11 @@
 
 mod cron;
 mod launchd;
+mod system;
 mod systemd;
 
 use std::{
-    fs,
-    io::{self, Write as _},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     time::{Duration, Instant},
 };
 
@@ -21,6 +19,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use crate::{ApiError, App, ctx::Ctx, route::Nothing};
+use system::System;
 
 /// Thư mục đóng vai thư mục nhà khi thử.
 pub(crate) const ENV: &str = "S1POST_BACKGROUND";
@@ -61,44 +60,6 @@ pub(super) struct BackgroundStatus {
 struct Call<'a> {
     program: &'a Path,
     data: &'a Path,
-}
-
-/// Nơi chạy lệnh của hệ điều hành.
-struct System {
-    home: PathBuf,
-    record: bool,
-}
-
-impl System {
-    /// Ghi lệnh vào `lenh.txt` thay vì chạy khi đang thử.
-    fn run(&self, program: &str, args: &[&str]) -> Result<(), String> {
-        if self.record {
-            return self
-                .note(&format!("{program} {}", args.join(" ")))
-                .map_err(|error| error.to_string());
-        }
-        let done = Command::new(program)
-            .args(args)
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|error| format!("không chạy được {program}: {error}"))?;
-        match done.status.success() {
-            true => Ok(()),
-            false => Err(format!(
-                "{program} báo lỗi: {}",
-                String::from_utf8_lossy(&done.stderr).trim()
-            )),
-        }
-    }
-
-    fn note(&self, line: &str) -> io::Result<()> {
-        fs::create_dir_all(&self.home)?;
-        let mut file = fs::File::options()
-            .create(true)
-            .append(true)
-            .open(self.home.join("lenh.txt"))?;
-        writeln!(file, "{line}")
-    }
 }
 
 #[derive(Clone, Copy)]
