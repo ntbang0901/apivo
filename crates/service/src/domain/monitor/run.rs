@@ -188,6 +188,19 @@ pub(super) async fn config_of(
     Ok(config)
 }
 
+/// Phạm vi mà người dùng đã chọn request trong đó: folder và collection là chính nó, còn chọn lẻ
+/// từng request thì là cả collection chứa chúng.
+pub(super) fn scope_of(files: &Workspace, targets: &[String]) -> Vec<String> {
+    let widened = targets.iter().map(|id| {
+        let is_request = files
+            .get(id)
+            .is_ok_and(|entry| matches!(entry.doc.as_ref(), s1post_store::Doc::Request(_)));
+        let top = is_request.then(|| files.lineage(id).last().map(|top| top.id.clone()));
+        top.flatten().unwrap_or_else(|| id.clone())
+    });
+    widened.collect()
+}
+
 /// Mọi request nằm trong những thứ monitor chạy, theo thứ tự trong cây.
 pub(super) struct Found {
     pub id: String,

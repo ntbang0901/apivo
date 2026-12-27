@@ -267,7 +267,7 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
             for target in &targets {
                 files.get(target)?;
             }
-            Ok(run::requests_of(files, &targets))
+            Ok(run::requests_of(files, &run::scope_of(files, &targets)))
         })
         .await?;
     match pin.unwrap_or(doc.known.is_empty() && !doc.run.order.is_empty()) {
@@ -407,7 +407,7 @@ pub(super) async fn changes(ctx: Ctx, params: MonitorId) -> Result<MonitorChange
     }
     let (added, gone) = ctx
         .files(move |files| {
-            let added = run::requests_of(files, &doc.targets)
+            let added = run::requests_of(files, &run::scope_of(files, &doc.targets))
                 .into_iter()
                 .filter(|request| !doc.known.contains(&request.id))
                 .map(|request| ChangedRequest {
@@ -442,20 +442,4 @@ pub(super) async fn changes(ctx: Ctx, params: MonitorId) -> Result<MonitorChange
         })
         .collect();
     Ok(MonitorChanges { added, removed })
-}
-
-/// Tên các request monitor đang chạy, theo ID.
-pub(super) async fn names(ctx: &Ctx, monitor: &str) -> Result<HashMap<String, String>, ApiError> {
-    let id = monitor.to_owned();
-    ctx.files(move |files| {
-        let targets = match files.monitor(&id) {
-            Ok(entry) => entry.doc.targets.clone(),
-            Err(_) => vec![],
-        };
-        Ok(run::requests_of(files, &targets)
-            .into_iter()
-            .map(|request| (request.id, request.name))
-            .collect())
-    })
-    .await
 }

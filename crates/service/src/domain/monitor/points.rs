@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use s1post_local::{NewPoint, PointFilter, PointRow};
+use s1post_store::Doc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -278,7 +279,18 @@ pub(super) async fn metrics(ctx: Ctx, params: MetricsParams) -> Result<MonitorMe
         ));
     }
     let bins = bins.clamp(1, MOST_BINS);
-    let targets = super::edit::names(&ctx, &id).await?;
+    // Mọi request của workspace, vì những lượt cũ có thể đã gửi request monitor nay không chạy nữa.
+    let names: HashMap<String, String> = ctx
+        .files(|files| {
+            let all = files
+                .entries()
+                .filter_map(|entry| match entry.doc.as_ref() {
+                    Doc::Request(request) => Some((entry.id.clone(), request.name.clone())),
+                    _ => None,
+                });
+            Ok(all.collect())
+        })
+        .await?;
     ctx.blocking(move |ctx| {
         let filter = PointFilter {
             from: Some(from),
@@ -310,7 +322,7 @@ pub(super) async fn metrics(ctx: Ctx, params: MetricsParams) -> Result<MonitorMe
             .map(|(id, (runs, failed, mut times))| {
                 times.sort_unstable();
                 RequestMetrics {
-                    name: targets.get(&id).cloned().unwrap_or_default(),
+                    name: names.get(&id).cloned().unwrap_or_default(),
                     id,
                     runs,
                     failed,
