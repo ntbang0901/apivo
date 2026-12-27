@@ -114,6 +114,23 @@ impl Move<'_> {
         Ok(held)
     }
 
+    /// Không nơi nào được đọc trước `owner` có biến cùng tên. Biến môi trường thắng biến collection,
+    /// nên trỏ vào tên bị che là gửi đi một giá trị khác.
+    fn is_reachable(&self, owner: &str, name: &str) -> bool {
+        !self.sources.iter().any(|source| {
+            let Some(doc) = source.shown().filter(|_| source.id != owner) else {
+                return false;
+            };
+            let wins = match doc {
+                Doc::Environment(_) => source.id != GLOBALS,
+                Doc::Collection(_) => owner == GLOBALS,
+                Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => false,
+            };
+            let mut variables = replace::variables(doc).iter();
+            wins && variables.any(|variable| variable.enabled && variable.name == name)
+        })
+    }
+
     /// Biến bí mật đã có sẵn giá trị này ở nơi `scope` nhìn thấy được.
     fn existing(&self, scope: &str, value: &str) -> Result<Option<String>, ApiError> {
         for id in [scope, GLOBALS] {
@@ -124,6 +141,7 @@ impl Move<'_> {
             for variable in replace::variables(doc) {
                 if variable.secret
                     && variable.enabled
+                    && self.is_reachable(id, &variable.name)
                     && self.ctx.secret(id, &variable.name)?.as_deref() == Some(value)
                 {
                     return Ok(Some(variable.name.clone()));
@@ -184,7 +202,9 @@ impl Move<'_> {
         // Biến vừa đổi thành bí mật ở nơi mọi chỗ đều thấy thì dùng luôn nó.
         let shared = held
             .iter()
-            .find(|(owner, _, enabled)| *enabled && (owner == &scope || owner == GLOBALS))
+            .find(|(owner, name, enabled)| {
+                *enabled && (owner == &scope || owner == GLOBALS) && self.is_reachable(owner, name)
+            })
             .map(|(_, name, _)| name.clone());
         let name = match shared {
             Some(name) => name,

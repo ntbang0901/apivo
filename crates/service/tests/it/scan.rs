@@ -2,6 +2,8 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
 
+mod corners;
+
 /// Khóa giả được ghép lúc chạy, vì bộ quét của máy chặn khóa viết thẳng trong mã nguồn.
 fn key() -> String {
     format!("ghp_{}", "q7Rm2Kx9Tb4Wn8Lp3Vd6Hs1Fz5Ja0Ec7Ug2X")
