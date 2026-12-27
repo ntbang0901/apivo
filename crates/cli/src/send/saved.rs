@@ -17,11 +17,14 @@ use serde_json::Value;
 use super::request;
 use crate::{
     args::{Common, SendArgs},
+    fail::Fail,
     load,
     manage::{find, out::Out, space},
     vault, workspace,
 };
 
+/// Loại mục mà chữ đã gõ có thể chỉ tới.
+const SENDABLE: [Kind; 2] = [Kind::Request, Kind::WebSocket];
 /// Khóa mà app cất environment đang chọn của một workspace.
 const CHOSEN: &str = "environment";
 const METHODS: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
@@ -49,7 +52,14 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
     let Some((typed_method, key, files)) = lookup(args)? else {
         return Ok(None);
     };
-    let entry = find::item(&files, &key, &[Kind::Request], "request")?;
+    let entry = find::item(&files, &key, &SENDABLE, "request")?;
+    if entry.kind == Kind::WebSocket {
+        let name = entry.doc.name();
+        return Err(Fail::usage(format!(
+            "\"{name}\" là mục WebSocket, dòng lệnh chưa nối được. Mở nó trong app"
+        ))
+        .into());
+    }
     if let Some(problem) = &entry.problem {
         bail!("{}: {}", entry.path.display(), problem.message);
     }
@@ -169,7 +179,7 @@ fn lookup(args: &SendArgs) -> Result<Option<(Option<String>, String, Workspace)>
         }
     }
     let files = space::open(chosen, Some(&key))?.files;
-    let exists = |key: &str| !find::lookup(&files, key, &[Kind::Request]).is_empty();
+    let exists = |key: &str| !find::lookup(&files, key, &SENDABLE).is_empty();
     if exists(&key) {
         return Ok(Some((method, key, files)));
     }

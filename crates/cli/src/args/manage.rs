@@ -315,7 +315,7 @@ pub enum EnvCommand {
         confirm_changes: bool,
     },
     /// Đặt giá trị biến, thêm biến nếu chưa có
-    #[command(help_template = HELP, override_usage = "s1post env set <ENV> <BIẾN=GIÁ TRỊ>... [TÙY CHỌN]")]
+    #[command(help_template = HELP, override_usage = "s1post env set <ENV> <BIẾN=GIÁ TRỊ>... [TÙY CHỌN]", after_help = SET_EXAMPLES)]
     Set {
         /// Tên, ID hoặc file của environment
         #[arg(value_name = "ENV", help_heading = "Đối số")]
@@ -398,6 +398,22 @@ Ví dụ:
   s1post collection get 'Cửa hàng' --json
   s1post collection update 'Cửa hàng' --auth bearer --bearer '{{token}}'
   s1post collection delete 'Cửa hàng' --yes";
+
+const REQUEST_CREATE_EXAMPLES: &str = "\
+Ví dụ:
+  s1post request create 'Cửa hàng/Đơn' 'Tạo đơn' --url '{{base}}/don' --body '{\"so\": 1}'";
+
+const REQUEST_UPDATE_EXAMPLES: &str = "\
+Ví dụ:
+  s1post request update 'Cửa hàng/Đơn/Xem' --method POST --header 'Accept: application/json'
+  s1post request update 'Cửa hàng/Đơn/Xem' --body @don.json --script-after @kiem.js
+  s1post request update Xem --auth bearer --bearer '{{token}}' --description @mo-ta.md";
+
+const SET_EXAMPLES: &str = "\
+Ví dụ:
+  s1post env set Prod url=https://api.example.com timeout=30
+  echo \"$TOKEN\" | s1post env set Prod token --secret
+  s1post env set Prod apiKey --vault khoa-that";
 
 const FOLDER_EXAMPLES: &str = "\
 Ví dụ:
@@ -544,7 +560,7 @@ pub enum RequestCommand {
         show_secrets: bool,
     },
     /// Tạo request trong một collection hay folder
-    #[command(help_template = HELP, override_usage = "s1post request create <NƠI> <TÊN> [TÙY CHỌN]", visible_alias = "add", args_override_self = true)]
+    #[command(help_template = HELP, override_usage = "s1post request create <NƠI> <TÊN> [TÙY CHỌN]", visible_alias = "add", args_override_self = true, after_help = REQUEST_CREATE_EXAMPLES)]
     Create {
         /// Collection hay folder sẽ chứa nó
         #[arg(value_name = "NƠI", help_heading = "Đối số")]
@@ -556,7 +572,7 @@ pub enum RequestCommand {
         change: Box<RequestChange>,
     },
     /// Sửa request, nhiều thay đổi ghi một lần
-    #[command(help_template = HELP, override_usage = "s1post request update <REQUEST> [TÙY CHỌN]", args_override_self = true)]
+    #[command(help_template = HELP, override_usage = "s1post request update <REQUEST> [TÙY CHỌN]", args_override_self = true, after_help = REQUEST_UPDATE_EXAMPLES)]
     Update {
         /// Tên, ID hoặc file của request
         #[arg(value_name = "REQUEST", help_heading = "Đối số")]
