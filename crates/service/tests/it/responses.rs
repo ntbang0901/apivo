@@ -73,7 +73,9 @@ async fn a_body_can_be_read_as_base64() {
     let body: Vec<u8> = (0..=255).collect();
     let view = receive(&bench, "image/png", body.clone()).await;
     let encoded = with(&view, json!({ "base64": true }));
-    let info = bench.call("response.view", json!({ "view": encoded })).await;
+    let info = bench
+        .call("response.view", json!({ "view": encoded }))
+        .await;
     assert_eq!(
         (&info["kind"], &info["detected"], &info["lines"]),
         (&json!("text"), &json!("image"), &json!(5))
