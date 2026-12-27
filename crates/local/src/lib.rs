@@ -4,6 +4,7 @@
 //! workspace. Nhờ vậy commit workspace lên Git không kéo theo token hay kết quả của ai.
 
 mod changes;
+mod cookie_grants;
 mod cookies;
 mod drafts;
 mod env_files;
@@ -33,6 +34,7 @@ use std::{
 use rusqlite::{Connection, ErrorCode, TransactionBehavior};
 
 pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
+pub use cookie_grants::CookieGrant;
 pub use env_files::EnvFile;
 pub use grpc::KeptSchema;
 pub use history::{
@@ -61,7 +63,7 @@ pub const DATABASE: &str = "s1post.db";
 const BUSY: Duration = Duration::from_secs(5);
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 13] = [
+const MIGRATIONS: [&str; 14] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -75,6 +77,7 @@ const MIGRATIONS: [&str; 13] = [
     include_str!("schema/11.sql"),
     include_str!("schema/12.sql"),
     include_str!("schema/13.sql"),
+    include_str!("schema/14.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

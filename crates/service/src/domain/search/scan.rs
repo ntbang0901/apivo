@@ -148,6 +148,7 @@ pub(super) fn results(found: Sources, matches: Vec<Matches>, limit: usize) -> Se
             .sum(),
         skipped: vec![],
         unread: found.unread,
+        presets: vec![],
         stamp: stamp(sources, &matches),
     };
     let mut left = limit;

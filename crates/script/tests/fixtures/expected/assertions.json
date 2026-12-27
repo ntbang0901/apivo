@@ -2977,7 +2977,7 @@
      "status": "failed",
      "error": {
       "name": "AssertionError",
-      "message": "expected response size to equal 144 but got 5"
+      "message": "expected response size to equal 5 but got 144"
      }
     },
     {
@@ -3008,6 +3008,35 @@
    "sent": [],
    "next": null,
    "visualizer": null
+  },
+  "why": "Postman in ngược hai số: số đo được đứng ở chỗ số mong đợi, nên người đọc sửa nhầm phía.",
+  "postman": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.responseSize(5)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response size to equal 144 but got 5"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.responseSize.above(5)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.responseSize.below(5)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 144 to be below 5"
+     }
+    }
+   ]
   }
  },
  {

@@ -1,4 +1,4 @@
-use s1post_inspect::charset::{Source, decode, detect, encode};
+use s1post_inspect::charset::{Reader, Source, decode, detect, encode};
 
 const VIETNAMESE: &[u8] = b"Ti\xea\xecng Vi\xea\xf2t, \xf0\xfd\xf5ng";
 
@@ -93,4 +93,22 @@ fn text_written_back_is_read_the_same_whatever_was_declared() {
     }
     assert_eq!(encode("é", "text/plain; charset=latin1"), b"\xe9");
     assert_eq!(encode("é", "text/plain"), "é".as_bytes());
+}
+
+#[test]
+fn reading_piece_by_piece_gives_what_reading_at_once_gives() {
+    for (body, charset) in [
+        (VIETNAMESE, "windows-1258"),
+        ("\u{feff}Số đỏ 😀".as_bytes(), "utf-8"),
+        (b"\xff\xfea\0b\0", "UTF-16LE"),
+        (b"h\xe1\xba", "utf-8"),
+    ] {
+        for cut in 0..=body.len() {
+            let mut reader = Reader::new(charset);
+            let mut text = reader.push(&body[..cut]);
+            text.push_str(&reader.push(&body[cut..]));
+            text.push_str(&reader.finish());
+            assert_eq!(text, read(body, charset), "{charset}, cắt ở byte {cut}");
+        }
+    }
 }

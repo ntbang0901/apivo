@@ -27,6 +27,7 @@ pub struct Shared {
     pub answers: HashMap<String, String>,
     pub limits: Limits,
     pub settings: Settings,
+    pub ignore_saved_proxy: bool,
     pub datasets: Arc<dyn Datasets>,
     pub names: Arc<HashMap<String, String>>,
     /// Response mới nhất của mỗi request đã gửi, theo ID, để khỏi đăng nhập lại ở collection sau.
@@ -138,6 +139,7 @@ impl SavedRequests for Neighbours {
             selection: Selection::Only(vec![id]),
             limits: shared.limits,
             settings: shared.settings.clone(),
+            ignore_saved_proxy: shared.ignore_saved_proxy,
             answers: shared.answers.clone(),
             vault: Some(shared.vault.clone()),
             datasets: Some(shared.datasets.clone()),

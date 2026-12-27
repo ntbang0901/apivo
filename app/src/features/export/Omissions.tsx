@@ -31,7 +31,8 @@ export function Omissions({ notes, onLeave }: { notes: ExportNote[]; onLeave: ()
         <div key={text} className={styles.group}>
           <p>{sentence(text)}</p>
           <Folded
-            entries={group}
+            // Chuyện của cả workspace thì không có phần tử nào để mở.
+            entries={group.filter((note) => note.item)}
             render={(note) => (
               <li key={note.item}>
                 {/* Monitor không nằm trong cây nên không có tab nào để mở. */}

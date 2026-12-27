@@ -30,6 +30,7 @@ pub(crate) fn from_send(error: &SendError) -> HostError {
             make(code, format!("read {code}"), fields)
         }
         HttpError::Closed => make(code, "socket hang up", Map::new()),
+        HttpError::Stopped => make(code, "aborted", Map::new()),
         HttpError::Timeout { .. } => make(code, code, Map::new()),
         HttpError::Protocol(reason) => make(code, format!("Parse Error: {reason}"), Map::new()),
         HttpError::Tls { reason, .. } => {

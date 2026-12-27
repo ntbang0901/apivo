@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use s1post_http::{SendOptions, TlsVersion, VersionChoice};
-use s1post_model::{Encoding, Settings};
+use s1post_http::{ProxyOverride, SendOptions, TlsVersion, VersionChoice};
+use s1post_model::{Encoding, PROXY_KEY, Param, Settings};
 use serde_json::Value;
 
 /// Cài đặt gửi của một request, đọc từ `protocolProfileBehavior` đã gộp các cấp.
@@ -10,14 +10,51 @@ pub(crate) struct RequestSettings {
     pub encoding: Encoding,
     /// Gửi body cả với các method thường không có body, như GET.
     pub keep_body: bool,
+    /// Proxy riêng đã lưu, còn nguyên `{{biến}}` nên chưa đặt được vào `send`.
+    pub saved_proxy: Option<Box<SavedProxy>>,
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct SavedProxy {
+    pub url: String,
+    pub username: String,
+    pub password: String,
+}
+
+impl SavedProxy {
+    pub fn read(settings: &Settings) -> Option<Self> {
+        let proxy = settings.0.get(PROXY_KEY)?;
+        let part = |name| proxy.get(name).and_then(Value::as_str).unwrap_or_default();
+        (part("mode") == "custom").then(|| Self {
+            url: part("url").to_owned(),
+            username: part("username").to_owned(),
+            password: part("password").to_owned(),
+        })
+    }
+
+    /// Ba ô ở dạng header, theo thứ tự khai ở trên, để thay biến bằng đường của request.
+    pub fn fields(&self) -> [Param; 3] {
+        [&self.url, &self.username, &self.password].map(|text| Param {
+            key: "x".into(),
+            value: Some(text.clone()),
+            ..Param::default()
+        })
+    }
 }
 
 impl RequestSettings {
     /// `base` giữ những giới hạn đặt cho cả lần chạy.
     pub fn read(settings: &Settings, base: SendOptions) -> Self {
         let on = |key| flag(settings, key).unwrap_or(false);
+        let is_direct = settings
+            .0
+            .get(PROXY_KEY)
+            .and_then(|proxy| proxy.get("mode"))
+            == Some(&Value::from("direct"));
         Self {
+            saved_proxy: SavedProxy::read(settings).map(Box::new),
             send: SendOptions {
+                proxy: is_direct.then_some(ProxyOverride::Direct),
                 version: match text(settings, "protocolVersion") {
                     Some("auto") => VersionChoice::Auto,
                     Some("http2") => VersionChoice::Http2,

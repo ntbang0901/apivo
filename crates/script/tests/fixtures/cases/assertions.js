@@ -165,6 +165,8 @@ pm.test("pm.response.json()", () => { pm.response.json(); });
 pm.test("pm.expect(pm.response.text()).to.eql('')", () => { pm.expect(pm.response.text()).to.eql(''); });
 
 //// response_size
+//: ours: {"tests":[{"index":0,"name":"pm.response.to.have.responseSize(5)","status":"failed","error":{"name":"AssertionError","message":"expected response size to equal 5 but got 144"}},{"index":1,"name":"pm.response.to.have.responseSize.above(5)","status":"passed","error":null},{"index":2,"name":"pm.response.to.have.responseSize.below(5)","status":"failed","error":{"name":"AssertionError","message":"expected 144 to be below 5"}}]}
+//: why: "Postman in ngược hai số: số đo được đứng ở chỗ số mong đợi, nên người đọc sửa nhầm phía."
 //: reply: {"status":200,"headers":[["Content-Type","application/json; charset=utf-8"],["X-A","1"],["X-a","2"]],"body":"{\"a\":1,\"b\":{\"c\":[1,2,{\"d\":null}]},\"s\":\"x\"}"}
 pm.test("pm.response.to.have.responseSize(5)", () => { pm.response.to.have.responseSize(5); });
 pm.test("pm.response.to.have.responseSize.above(5)", () => { pm.response.to.have.responseSize.above(5); });

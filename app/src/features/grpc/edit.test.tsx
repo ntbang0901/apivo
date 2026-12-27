@@ -10,6 +10,7 @@ import { blankCollection, blankFolder, blankRequest } from '@/state/blank';
 import { docOf, editDoc, newRequest, useDoc } from '@/state/docs';
 import { isUntouched } from '@/state/drafts';
 import { newDraft } from '@/state/tabs';
+import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { definitionView, method } from '../../../tests/grpc';
@@ -343,4 +344,30 @@ describe('định nghĩa protobuf', () => {
       { paths: ['/ngoai/chung'], missing: ['common/page.proto'] },
     ]);
   });
+});
+
+it('mẫu header chèn được vào metadata và hoàn tác được, tên viết thường như dòng gõ tay', async () => {
+  const row = (name: string, value: string) => ({ name, value, enabled: true, description: '' });
+  const before = row('x-ma', '1');
+  const headers = [row('X-Ma', '2'), row('X-Nguon', '{{nguon}}')];
+  fakeEngine({
+    'variables.visible': () => [],
+    'item.lineage': () => [],
+    'presets.list': () => [{ id: 'm', name: 'Nội bộ', headers }],
+  });
+  const id = newDraft(blankGrpc({ metadata: [before] }));
+  render(
+    <>
+      <MetadataSection id={id} />
+      <DialogHost />
+      <ToastHost />
+    </>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Chèn mẫu…' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Chèn mẫu Nội bộ' }));
+  await waitFor(() =>
+    expect(now(id).metadata).toEqual([row('x-ma', '2'), row('x-nguon', '{{nguon}}')]),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  expect(now(id).metadata).toEqual([before]);
 });

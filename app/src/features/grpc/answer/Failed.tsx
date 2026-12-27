@@ -1,5 +1,6 @@
 import { Ban, FileWarning, PlugZap, RotateCw } from 'lucide-react';
 import type { Failure, GrpcHint, SendReport } from '@/engine/api';
+import { openProxy } from '@/features/parts/openProxy';
 import { sentence, t } from '@/i18n';
 import { contributions } from '@/shell/registry';
 import { editDoc } from '@/state/docs';
@@ -80,7 +81,7 @@ const retryWith = (id: string, change: Parameters<typeof editDoc<'grpc'>>[1]) =>
 function networkSteps(id: string, { kind }: Failure): Step[] {
   const certificates = { label: t('Mở trang Chứng chỉ'), run: () => openSettings('certificates') };
   if (kind === 'proxy') {
-    return [{ label: t('Mở cài đặt proxy'), run: () => openSettings('proxy') }];
+    return [{ label: t('Mở cài đặt proxy'), run: () => void openProxy(id) }];
   }
   if (kind === 'clientCertificate' || kind === 'certificateFile') return [certificates];
   if (kind !== 'certificate') return [];

@@ -10,6 +10,8 @@ import { Kbd } from '@/ui/Kbd';
 import { EmptyState } from '@/ui/Notice';
 import { NoAnswerBanner } from '../parts/NoAnswerBanner';
 import { SectionBar, useOpenSection } from '../parts/sections';
+import { CutNotice } from './CutNotice';
+import { LiveResponse } from './live/LiveResponse';
 import styles from './ResponsePane.module.css';
 import { Summary } from './Summary';
 import { Warnings } from './Warnings';
@@ -18,8 +20,18 @@ import { Warnings } from './Warnings';
 export function ResponsePane({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const isSending = useSends((state) => id in state.sending);
+  const receiving = useSends((state) => state.receiving[id]);
   const sections = sectionsFor('responseSections', 'request');
   const { current, choose } = useOpenSection('response', id, sections);
+  if (receiving) {
+    return (
+      <div className={styles.pane}>
+        <Safe place="response:live" of={receiving.id}>
+          <LiveResponse key={receiving.id} id={id} />
+        </Safe>
+      </div>
+    );
+  }
   if (!report || !current) {
     return (
       <div className={styles.pane}>
@@ -46,6 +58,7 @@ export function ResponsePane({ id }: { id: string }) {
       />
       <Parts of="responseNotices" id={id} />
       <Warnings id={id} report={report} />
+      {report.response && <CutNotice response={report.response} />}
       {/* Mục body đã tự nói. */}
       {current.id !== 'body' && <NoAnswerBanner report={report} onFix={() => choose('body')} />}
       <div className={styles.content}>

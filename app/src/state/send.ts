@@ -3,6 +3,7 @@ import type { Compose, Outgoing, SendReport } from '@/engine/api';
 import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { keepApart } from './apart';
 import { docOf } from './docs';
+import { onEngine } from './events';
 import { passGates } from './gates';
 import type { TabData } from './tabs';
 import { isItem } from './tree';
@@ -15,20 +16,34 @@ interface Sending {
   startedAt: number;
 }
 
+/** Response đang về của một lần gửi, đã có header. */
+export interface Receiving {
+  send: string;
+  /** Tên của response trong bộ nhớ. */
+  id: string;
+  /** Đổi khi server được hỏi lại, phần đã đọc trước đó bỏ đi. */
+  turn: number;
+  bytes: number;
+  events: number;
+  /** Đã nhận xong, chỉ còn chờ script sau response. */
+  done: boolean;
+}
+
 interface Sends {
   sending: Record<string, Sending>;
+  receiving: Record<string, Receiving>;
   reports: Record<string, SendReport>;
 }
 
 /** Lần gửi đang chạy và kết quả gần nhất của từng request đang mở. */
-export const useSends = create<Sends>(() => ({ sending: {}, reports: {} }));
+export const useSends = create<Sends>(() => ({ sending: {}, receiving: {}, reports: {} }));
 
 /** Người dùng có thể đã sang workspace khác trong lúc đợi trả lời. */
 const change = keepApart(useSends.getState, (sends) => useSends.setState(sends));
 
 /** Lần gửi nào là của tab nào. Request chưa lưu không có cách khác để tìm lại từ console. */
-const tabs = new Map<string, string>();
-export const tabOfSend = (send: string): string | undefined => tabs.get(send);
+const tabs = new Map<string, { id: string; workspace: string | null }>();
+export const tabOfSend = (send: string): string | undefined => tabs.get(send)?.id;
 
 type Carried = (from: string, to: string) => void;
 const carried = new Set<Carried>();
@@ -42,7 +57,7 @@ export const carry = (from: string, to: string): void => {
 
 /** Việc không đi qua `sendRequest` mà vẫn ghi ra console, ví dụ một phiên nối hay một lời gọi gRPC. */
 export const noteSend = (send: string, tab: string): void => {
-  tabs.set(send, tab);
+  tabs.set(send, { id: tab, workspace: currentWorkspace() });
 };
 
 /** Request như lúc gửi của kết quả gần nhất ở từng tab, vì người dùng có thể đã sửa tiếp. */
@@ -109,8 +124,8 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   // Bấm gửi lần nữa là bỏ lần đang chạy.
   await cancelSend(id);
   const send = crypto.randomUUID();
-  tabs.set(send, id);
   const workspace = currentWorkspace();
+  tabs.set(send, { id, workspace });
   useSends.setState(({ sending }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
   }));
@@ -124,10 +139,12 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
     );
     return report;
   } finally {
+    flowing.delete(send);
     change(workspace, (sends) => {
       if (sends.sending[id]?.send !== send) return sends;
       const { [id]: _, ...sending } = sends.sending;
-      return { ...sends, sending };
+      const { [id]: __, ...receiving } = sends.receiving;
+      return { ...sends, sending, receiving };
     });
   }
 }
@@ -136,6 +153,38 @@ export async function cancelSend(id: string): Promise<void> {
   const current = useSends.getState().sending[id];
   if (current) await call('request.cancel', { send: current.send });
 }
+
+/**
+ * Người dùng bấm dừng. Đang nhận thì giữ phần đã có như một response, còn lại thì hủy cả lần gửi.
+ */
+export async function stopSend(id: string): Promise<void> {
+  const current = useSends.getState().receiving[id];
+  if (current && !current.done) await call('request.stop', { send: current.send });
+  else await cancelSend(id);
+}
+
+/** Những lần gửi của cửa sổ này đang có body về, ở mọi workspace. */
+const flowing = new Set<string>();
+
+/** Cửa sổ sắp mất thì không còn ai bấm dừng được nữa, mà server có thể không bao giờ đóng. */
+export async function stopReceiving(): Promise<void> {
+  await Promise.all([...flowing].map((send) => call('request.stop', { send }).catch(() => {})));
+}
+
+onEngine('receiving', ({ send, id, turn, bytes, events, done }) => {
+  const tab = tabs.get(send);
+  if (!tab) return;
+  if (done) flowing.delete(send);
+  else flowing.add(send);
+  change(tab.workspace, (sends) =>
+    sends.sending[tab.id]?.send === send
+      ? {
+          ...sends,
+          receiving: { ...sends.receiving, [tab.id]: { send, id, turn, bytes, events, done } },
+        }
+      : sends,
+  );
+});
 
 export function showReport(id: string, report: SendReport): void {
   useSends.setState(({ reports }) => ({ reports: { ...reports, [id]: report } }));

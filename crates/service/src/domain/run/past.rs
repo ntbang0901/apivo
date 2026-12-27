@@ -144,6 +144,7 @@ async fn item(ctx: Ctx, params: RunItemId) -> Result<RunItemView, ApiError> {
                     mime: response.mime.clone(),
                     kind: response.language,
                     body: part.body.unwrap_or_default().into(),
+                    ..StoredResponse::default()
                 },
             );
         }

@@ -38,6 +38,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
     lineNumbers: true,
     closeBrackets: true,
     closeQuotes: true,
+    variableSuggestions: true,
     vim: false,
   },
   send: {

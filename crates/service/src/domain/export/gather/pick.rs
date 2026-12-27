@@ -20,7 +20,7 @@ pub(super) struct Picked {
     pub export: Export,
     pub title: Title,
     pub paths: HashMap<String, String>,
-    /// Thứ được chọn mà không vào được file: file hỏng, mock, dataset và monitor.
+    /// Thứ được chọn mà không vào được file: file hỏng, mock, dataset, monitor và mẫu header.
     pub left_out: Vec<Omission>,
 }
 
@@ -122,6 +122,16 @@ impl Picked {
                 }
                 None => export.globals = Some(doc.clone()),
             }
+        }
+        let presets = &files.manifest().header_presets;
+        if is_everything && !presets.is_empty() {
+            let names: Vec<&str> = presets.iter().map(|one| one.name.as_str()).collect();
+            left_out.push(Omission {
+                item: String::new(),
+                note: OmissionNote::HeaderPresets {
+                    names: names.join(", "),
+                },
+            });
         }
         // TODO: bỏ khi định dạng của s1post chứa được mock, dataset và monitor.
         let homeless = files.mocks().iter().chain(files.datasets());

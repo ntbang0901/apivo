@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{ApiError, App, AppEvent, ctx::Ctx, domain::monitor, route::Route};
-pub(crate) use access::{QuietVault, RunVault, VaultReplies};
-pub(crate) use grants::{Owner, follow_edit};
+pub(crate) use access::{QuietVault, RunVault, VaultReplies, scripts_in};
+pub(crate) use grants::{Owner, edited_scripts, follow_edit};
 use lock::Open;
 pub(crate) use usage::{builds_names, collect as items_named_in};
 

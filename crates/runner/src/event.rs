@@ -5,12 +5,12 @@ use std::{
 };
 
 use s1post_core::{Auth, Exchange, Hop, Request, Scopes, Variable};
-use s1post_http::SendError;
+use s1post_http::{ProxyOverride, SendError};
 use s1post_model::RequestDef;
 use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
 use serde_json::Value;
 
-use crate::{plan::ItemInfo, vault::LoginSecrets};
+use crate::{follow::Follower, plan::ItemInfo, vault::LoginSecrets};
 
 /// Nơi nhận sự kiện: dòng lệnh, báo cáo, giao diện. Hàm này chạy ngay giữa lần chạy nên phải nhanh.
 pub trait Listener: Send + Sync {
@@ -24,6 +24,11 @@ pub trait Listener: Send + Sync {
 
     /// Những giá trị có thể là bí mật, báo trước khi chúng kịp xuất hiện trong một sự kiện.
     fn reveal(&self, _found: Reveal<'_>) {}
+
+    /// Nơi nhận dần response của chính request trong collection, khi muốn xem nó trước khi nhận xong.
+    fn follower(&self) -> Option<Arc<dyn Follower>> {
+        None
+    }
 }
 
 /// Chỗ phát ra một sự kiện. Trong một chỗ, các request nối đuôi nhau chứ không chạy cùng lúc.
@@ -189,6 +194,8 @@ pub enum ItemOutcome {
         request: Box<Request>,
         unsigned: Box<RequestDef>,
         login: LoginSecrets,
+        /// Đường đã chọn cho nó, để lần xin token đi cùng đường.
+        proxy: Option<ProxyOverride>,
     },
 }
 

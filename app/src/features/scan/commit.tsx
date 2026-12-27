@@ -15,6 +15,7 @@ import { toast, toastError } from '@/ui/toast';
 import { ignore, showSpot } from './actions';
 import { kindOfSecret, placeOfSecret } from './describe';
 import styles from './Notices.module.css';
+import { isInPreset, openPresetWith } from './presets';
 
 /** Nhiều hơn thì đẩy danh sách thay đổi ra khỏi màn hình. */
 const SHOWN = 3;
@@ -106,6 +107,17 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
                 {t('{place} trong “{name}”', {
                   place: placeOfSecret(one),
                   name: namedOr(result.names[one.item] ?? ''),
+                })}
+              </button>
+            ) : isInPreset(one) ? (
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => void openPresetWith(one.field)}
+              >
+                {t('{place} trong “{name}”', {
+                  place: t('Header {name}', { name: one.field }),
+                  name: t('Mẫu header'),
                 })}
               </button>
             ) : (

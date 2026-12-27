@@ -25,6 +25,7 @@ pub(crate) mod login;
 pub(crate) mod mock;
 pub(crate) mod monitor;
 pub(crate) mod preferences;
+pub(crate) mod presets;
 pub(crate) mod problem;
 pub(crate) mod rename;
 pub(crate) mod request;
@@ -73,6 +74,7 @@ pub(crate) fn routes() -> Vec<Route> {
         mock::routes(),
         monitor::routes(),
         preferences::routes(),
+        presets::routes(),
         problem::routes(),
         rename::routes(),
         request::routes(),

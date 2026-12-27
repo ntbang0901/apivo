@@ -1,0 +1,58 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { expect, test } from './app';
+
+test('lưu ba header thành mẫu rồi chèn vào request khác, gửi đi đúng', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Bán lẻ') });
+  const request = (name: string, headers: [string, string][]) => {
+    const rows = headers.map(([name, value]) => blankField({ name, value }));
+    const doc = blankRequest({ name, url: `${server.url}/echo`, headers: rows });
+    return workspace.add({ kind: 'request', ...doc }, { parent });
+  };
+  const kenh = { scope: 'globals', name: 'kenh', value: 'web bán lẻ', secret: false };
+  await workspace.call('variables.set', kenh);
+  await request('Đăng nhập', [
+    ['X-Kenh', '{{kenh}}'],
+    ['X-Cua-Hang', 'sach-cu'],
+    ['Accept-Language', 'vi'],
+  ]);
+  await request('Lấy đơn', [['accept-language', 'en']]);
+  const page = await openApp();
+  const tree = page.getByRole('tree');
+  const table = () => page.getByRole('tabpanel').filter({ visible: true });
+
+  await tree.getByText('Bán lẻ').click();
+  await page.keyboard.press('ArrowRight');
+  await tree.getByText('Đăng nhập').click();
+  await page.getByRole('tab', { name: /^Headers/ }).click();
+  await table().getByRole('button', { name: 'Lưu thành mẫu…' }).click();
+  const saving = page.getByRole('dialog', { name: 'Lưu mẫu header' });
+  await saving.getByRole('textbox', { name: 'Tên mẫu' }).fill('Kênh web');
+  await saving.getByRole('button', { name: 'Lưu mẫu' }).click();
+  await expect(saving).toBeHidden();
+  const manifest = () => readFileSync(join(workspace.path, 's1post.yaml'), 'utf8');
+  await expect.poll(manifest).toContain('Kênh web');
+
+  await tree.getByText('Lấy đơn').click();
+  await page
+    .getByRole('tab', { name: /^Headers/ })
+    .filter({ visible: true })
+    .click();
+  await table().getByRole('button', { name: 'Chèn mẫu…' }).click();
+  await page.getByRole('button', { name: 'Chèn mẫu Kênh web' }).click();
+  await expect(page.getByText('đổi giá trị của Accept-Language')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }).focus();
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.getByText('200 OK')).toBeVisible();
+  const sent = server.received.at(-1)?.headers;
+  expect(sent?.['accept-language']).toBe('vi');
+  expect(sent?.['x-cua-hang']).toBe('sach-cu');
+  // Giá trị của biến đi trên dây, mẫu thì vẫn giữ tên biến.
+  expect(Buffer.from(String(sent?.['x-kenh']), 'latin1').toString()).toBe('web bán lẻ');
+  expect(manifest()).toContain('{{kenh}}');
+});

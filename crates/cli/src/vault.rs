@@ -5,7 +5,7 @@ use std::{env, fs, sync::Arc};
 use anyhow::{Context, Result, anyhow, bail};
 use async_trait::async_trait;
 use s1post_local::{DATABASE, Db, FileKey, Key, VaultItem, check_vault_name, vault_name};
-use s1post_runner::{Vault, VaultAsker, VaultSecret};
+use s1post_runner::{ScriptAsker, Vault, VaultSecret};
 use s1post_script::VaultCall;
 use tokio::sync::Mutex;
 
@@ -156,7 +156,11 @@ impl Vault for MachineVault {
         }
     }
 
-    async fn script(&self, _: &VaultAsker, call: VaultCall) -> Result<Option<VaultSecret>, String> {
+    async fn script(
+        &self,
+        _: &ScriptAsker,
+        call: VaultCall,
+    ) -> Result<Option<VaultSecret>, String> {
         if !self.allows_scripts {
             return Err(
                 "script không được dùng két khi chạy bằng dòng lệnh. Thêm --allow-vault-scripts nếu bạn tin mọi script trong đó".into(),

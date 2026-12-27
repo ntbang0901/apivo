@@ -125,7 +125,7 @@ pub(super) async fn ignore(ctx: Ctx, params: IgnoreParams) -> Result<(), ApiErro
         .collect();
     for path in files {
         let text = text_of(&root, path).unwrap_or_default();
-        let mut spots = spots::spots_in_text(&scanner, &text);
+        let mut spots = spots::spots_in_text(&scanner, path, &text);
         // File đọc được thành phần tử thì chỉ chú thích của nó được gọi theo đường dẫn.
         let parsed = kind_of(path).and_then(|kind| parse_file(kind, text.as_bytes()).ok());
         if let Some(parsed) = parsed {

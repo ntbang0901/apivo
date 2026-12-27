@@ -46,7 +46,8 @@ impl Work<'_> {
     }
 
     async fn prepare(&mut self, call: &CallDef) -> Result<Call, String> {
-        let settings = self.session.request_settings(&self.step.settings);
+        let mut settings = self.session.request_settings(&self.step.settings);
+        Box::pin(self.route(&mut settings)).await?;
         let mut def = self.step.request.clone();
         let inherits = def.auth.is_none();
         if inherits {

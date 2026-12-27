@@ -3,14 +3,14 @@
 use std::{fs, sync::Arc};
 
 use s1post_local::{FileKey, now};
-use s1post_service::{App, Options, Shell};
+use s1post_service::{App, AppEvent, Options, Shell};
 use s1post_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::{
     git::Kit,
     mock::Shop,
-    support::{Bench, request},
+    support::{Bench, heard, request},
 };
 
 const MINUTE: i64 = 60_000;
@@ -146,6 +146,41 @@ async fn only_what_holds_requests_can_be_watched() {
             .await;
         assert!(error.message.contains("collection"), "{}", error.message);
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_script_reading_the_cookies_of_another_site_needs_a_lasting_permission() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
+        .await;
+    let mut doc = request("Xem đơn", server.url("/"));
+    doc["scripts"] = json!({ "afterResponse":
+        "const jar = pm.cookies.jar();
+        await jar.set('http://khac.test/', 'phien=1');
+        const phien = await jar.get('http://khac.test/', 'phien');
+        pm.test('đọc được', () => pm.expect(phien).to.equal('1'));" });
+    let item = bench.add(Some(&shop), doc.clone()).await;
+    let id = monitor(&bench, every_minute("Phiên", &shop, &json!({}))).await;
+    let point = tick(&bench, &id, 1).await;
+    assert_eq!(point["outcome"], "blocked", "{point}");
+    let note = point["note"].as_str().unwrap();
+    assert!(note.contains("cookie của khac.test"), "{note}");
+
+    doc.as_object_mut().unwrap().remove("kind");
+    let mut events = bench.app.events();
+    let answering = async {
+        let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
+        let AppEvent::Asked { ask } = heard(&mut events, asked).await else {
+            unreachable!()
+        };
+        let reply = json!({ "id": ask.id, "answer": "always" });
+        bench.call("asks.answer", reply).await;
+    };
+    tokio::join!(bench.send(json!({ "doc": doc, "item": item })), answering);
+    let point = tick(&bench, &id, 2).await;
+    assert_eq!(point["outcome"], "passed", "{point}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

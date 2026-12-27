@@ -51,6 +51,20 @@ impl Space {
         self.call(bench, "item.save", save).await;
     }
 
+    async fn preset(&self, bench: &Bench, name: &str, value: &str) {
+        let headers = json!([{ "name": "X-Thu", "value": value }]);
+        let preset = json!({ "id": "", "name": name, "headers": headers });
+        self.call(bench, "presets.save", json!({ "preset": preset }))
+            .await;
+    }
+
+    async fn presets(&self, bench: &Bench) -> Vec<Value> {
+        let list = self.call(bench, "presets.list", json!({})).await;
+        let list = list.as_array().unwrap().iter();
+        list.map(|one| json!([one["name"], one["headers"][0]["value"]]))
+            .collect()
+    }
+
     async fn visible(&self, bench: &Bench, environment: Option<&str>, name: &str) -> Value {
         let params = json!({ "environment": environment });
         let list = self.call(bench, "variables.visible", params).await;
@@ -192,6 +206,18 @@ async fn what_would_come_along_is_counted() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_header_preset_alone_is_worth_keeping() {
+    let bench = Bench::new().await;
+    let scratch = scratch(&bench).await;
+    scratch.preset(&bench, "Dò vết", "1").await;
+    let contents = bench.call("workspace.scratchContents", json!({})).await;
+    assert_eq!(
+        (&contents["headerPresets"], &contents["something"]),
+        (&json!(1), &json!(true))
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn making_a_workspace_takes_the_scratch_space_with_it() {
     let bench = Bench::new().await;
     let server = Server::start();
@@ -277,6 +303,9 @@ async fn receiving(bench: &Bench, filled: &Filled) -> Space {
     let params = json!({ "cookie": cookie });
     let problem = scratch.call(bench, "cookies.put", params).await;
     assert_eq!(problem, Value::Null);
+    target.preset(bench, "Đăng nhập", "của nơi nhận").await;
+    scratch.preset(bench, "Đăng nhập", "của nháp").await;
+    scratch.preset(bench, "Dò vết", "{{ma}}").await;
     target
 }
 
@@ -316,6 +345,10 @@ async fn assert_as_before(bench: &Bench, filled: &Filled, target: &Space) {
     );
     assert_eq!(target.visible(bench, None, "rieng").await, Value::Null);
     assert!(target.cookie_names(bench).await.is_empty());
+    assert_eq!(
+        target.presets(bench).await,
+        [json!(["Đăng nhập", "của nơi nhận"])]
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -345,6 +378,14 @@ async fn moving_into_a_workspace_takes_everything_and_can_be_undone() {
     );
     assert_eq!(target.visible(&bench, None, "rieng").await["value"], "1");
     assert_eq!(target.cookie_names(&bench).await, ["phien"]);
+    assert_eq!(
+        target.presets(&bench).await,
+        [
+            json!(["Đăng nhập", "của nơi nhận"]),
+            json!(["Đăng nhập (2)", "của nháp"]),
+            json!(["Dò vết", "{{ma}}"]),
+        ]
+    );
     assert_eq!(filled.scratch.history(&bench).await, 0);
     assert_eq!(filled.scratch.drafts(&bench).await, json!({}));
     assert_eq!(filled.scratch.tree(&bench).await["collections"], json!([]));

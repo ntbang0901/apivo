@@ -300,6 +300,7 @@ async fn open(ctx: Ctx, params: HistoryId) -> Result<OpenedHistory, ApiError> {
                         mime: response.mime.clone(),
                         kind: response.language,
                         body: body.unwrap_or_default().into(),
+                        arrivals: report.arrivals.as_slice().into(),
                     },
                 );
             }

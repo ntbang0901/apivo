@@ -8,23 +8,37 @@ import { join } from 'node:path';
 const greet: RequestListener = (_, response) =>
   response.writeHead(200, { 'content-type': 'application/json' }).end('{"an_toan":true}');
 
+/** Tạo mới mỗi lần để không khóa nào nằm trong mã nguồn. */
+export function selfSigned(folder: string, file: string, name: string, days: number) {
+  const key = join(folder, `${file}.key`);
+  const cert = join(folder, `${file}.crt`);
+  const options = [
+    ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes'],
+    ['-keyout', key, '-out', cert, '-days', String(days)],
+    ['-subj', `/CN=${name}`, '-addext', 'subjectAltName=IP:127.0.0.1'],
+  ];
+  execFileSync('openssl', ['req', '-x509', ...options.flat()], { stdio: 'ignore' });
+  return { key, cert };
+}
+
 /**
- * Server HTTPS dùng chứng chỉ tự ký, tạo mới mỗi lần để không khóa nào nằm trong mã nguồn. Lời xin mở
+ * Server HTTPS dùng chứng chỉ tự ký. `asksClient` thì hỏi chứng chỉ client mà không đòi. Lời xin mở
  * WebSocket được chuyển nguyên vẹn tới cổng `sockets`.
  */
 export async function startSelfSigned(
   folder: string,
-  { answer = greet, sockets = 0 }: { answer?: RequestListener; sockets?: number } = {},
+  {
+    answer = greet,
+    asksClient = false,
+    sockets = 0,
+  }: { answer?: RequestListener; asksClient?: boolean; sockets?: number } = {},
 ) {
-  const key = join(folder, 'may-thu.key');
-  const cert = join(folder, 'may-thu.crt');
-  const options = [
-    ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes'],
-    ['-keyout', key, '-out', cert, '-days', '10'],
-    ['-subj', '/CN=May thu', '-addext', 'subjectAltName=IP:127.0.0.1'],
-  ];
-  execFileSync('openssl', ['req', '-x509', ...options.flat()], { stdio: 'ignore' });
-  const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, answer);
+  const { key, cert } = selfSigned(folder, 'may-thu', 'May thu', 10);
+  const pair = { key: readFileSync(key), cert: readFileSync(cert) };
+  const server = createServer(
+    { ...pair, requestCert: asksClient, rejectUnauthorized: false },
+    answer,
+  );
   server.on('upgrade', ({ url, rawHeaders }, client) => {
     const lines = rawHeaders.map((text, index) => text + (index % 2 ? '\r\n' : ': '));
     const behind = connect(sockets, '127.0.0.1');

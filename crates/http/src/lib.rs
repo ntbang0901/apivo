@@ -14,6 +14,7 @@ mod failure;
 mod gate;
 mod h1;
 mod h2;
+mod halt;
 mod hop;
 mod location;
 mod net;
@@ -36,8 +37,9 @@ pub use config::{
 };
 pub use duplex::{Download, Duplex, Upload};
 pub use error::{HttpError, SendError};
+pub use halt::Halt;
 pub use options::{
-    Barred, ConnectionUse, Detour, Guard, Observer, Progress, SendOptions, TlsVersion,
-    VersionChoice,
+    Barred, ConnectionUse, Detour, Guard, Observer, Progress, ProxyOverride, SendOptions,
+    TlsVersion, VersionChoice,
 };
 pub use upgrade::{Upgrade, Upgraded};

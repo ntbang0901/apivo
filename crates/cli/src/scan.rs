@@ -13,10 +13,10 @@ use std::{
 use anyhow::{Context as _, Result};
 use s1post_runner::Redactor;
 use s1post_scan::{
-    Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner,
-    comments, walk,
+    Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, NamedField, PATTERNS_KEY,
+    Scanner, comments, walk,
 };
-use s1post_store::{Parsed, kind_of, parse_file};
+use s1post_store::{MANIFEST, Manifest, Parsed, kind_of, parse_file};
 use serde::Serialize;
 
 use crate::{args::ScanArgs, output, text::clean, vault};
@@ -121,7 +121,7 @@ fn look(target: &Path) -> Result<Report> {
             .and_then(|kind| parse_file(kind, &bytes).ok());
         let text = String::from_utf8_lossy(&bytes);
         let item = parsed.as_ref().and_then(|parsed| parsed.id.clone());
-        let spots = spots(&scanner, &path, &text, parsed)?;
+        let spots = spots(&scanner, &inside, &text, parsed)?;
         let mut lines = files::Lines::new(&text);
         for spot in spots {
             // Cách gọi chỗ này trùng với app, để giá trị ngắn đã bỏ qua ở đó cũng được bỏ qua ở đây.
@@ -164,8 +164,14 @@ fn own_patterns() -> Vec<CustomPattern> {
 }
 
 /// Phần tử của workspace và file JSON được đọc theo từng ô, file khác đọc như chữ.
-fn spots(scanner: &Scanner, path: &Path, text: &str, parsed: Option<Parsed>) -> Result<Vec<Spot>> {
-    let extension = path.extension().and_then(|extension| extension.to_str());
+fn spots(scanner: &Scanner, path: &str, text: &str, parsed: Option<Parsed>) -> Result<Vec<Spot>> {
+    let manifest = (path == MANIFEST).then(|| Manifest::parse(text)).flatten();
+    if let Some(manifest) = manifest {
+        return Ok(in_presets(scanner, text, &manifest));
+    }
+    let extension = Path::new(path)
+        .extension()
+        .and_then(|extension| extension.to_str());
     let read = |pointer: &str, text: &str, context: Context<'_>| {
         let found = scanner.scan(text, context).into_iter();
         let spots = found.map(|finding| Spot {
@@ -201,6 +207,27 @@ fn spots(scanner: &Scanner, path: &Path, text: &str, parsed: Option<Parsed>) -> 
     });
     found.append(&mut aside);
     Ok(found)
+}
+
+/// `s1post.yaml` được xét nguyên văn, trừ các mẫu header: ở đó tên header cho biết ô nào giữ bí mật.
+fn in_presets(scanner: &Scanner, text: &str, manifest: &Manifest) -> Vec<Spot> {
+    let presets = manifest.header_presets.iter();
+    let fields = presets.flat_map(|preset| {
+        preset.headers.iter().map(|header| NamedField {
+            owner: &preset.name,
+            name: &header.name,
+            value: header.value.as_deref().unwrap_or_default(),
+        })
+    });
+    let found = scanner.scan_with_fields(text, fields).into_iter();
+    found
+        .map(|one| Spot {
+            pointer: String::new(),
+            field: one.field.map_or("", |field| field.name).to_owned(),
+            value: one.value,
+            finding: one.finding,
+        })
+        .collect()
 }
 
 fn read_ignores(dir: &Path) -> Result<Ignores> {

@@ -27,7 +27,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Doc, Kind, Tree, tree::new_id};
+use crate::{Doc, HeaderPreset, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
 pub(crate) use comments::carry;
@@ -37,7 +37,8 @@ pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
 pub use monitor::{MONITORS, MonitorEntry, parse_monitor, read_monitors};
 
-pub(crate) const MANIFEST: &str = "s1post.yaml";
+/// File ở gốc giữ tên và những gì cả workspace dùng chung.
+pub const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
 pub(crate) const ENVIRONMENTS: &str = "environments";
 pub(crate) const DATASETS: &str = "datasets";
@@ -75,8 +76,17 @@ pub struct Manifest {
     pub name: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub description: String,
+    #[serde(rename = "headerPresets", skip_serializing_if = "Vec::is_empty")]
+    pub header_presets: Vec<HeaderPreset>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+impl Manifest {
+    /// Đọc chữ của một `s1post.yaml`. `None` khi nó hỏng.
+    pub fn parse(text: &str) -> Option<Self> {
+        disk::parse(text).ok()
+    }
 }
 
 /// Một phần tử đang nằm trên đĩa.

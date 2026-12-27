@@ -25,7 +25,7 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, route::Route};
 
-pub(crate) use check::{Judge, refuse_new_secrets};
+pub(crate) use check::{Judge, refuse_new_secrets, refuse_new_secrets_in_preset};
 pub(crate) use undo::ScanState;
 
 /// Workspace đang chặn những chỗ viết thẳng cho tới khi chúng được xử lý.
