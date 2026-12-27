@@ -1,5 +1,9 @@
+import { ListTree } from 'lucide-react';
+import { t } from '@/i18n';
+import { Button } from '@/ui/Button';
+import { EmptyState } from '@/ui/Notice';
 import { useSidebar } from './areas';
-import { sidebarViews, useBar } from './bars';
+import { showAllItems, sidebarViews, useBar } from './bars';
 import { contributions } from './registry';
 import { Safe } from './Safe';
 import { SidebarSections } from './SidebarSections';
@@ -17,6 +21,7 @@ export function Sidebar() {
       </Safe>
     );
   }
+  const sections = views.filter(({ place }) => place === 'section');
   return (
     <>
       {contributions('sidebarHead').map(({ id, component: Head }) => (
@@ -24,7 +29,17 @@ export function Sidebar() {
           <Head />
         </Safe>
       ))}
-      <SidebarSections views={views.filter(({ place }) => place === 'section')} />
+      {sections.length > 0 ? (
+        <SidebarSections views={sections} />
+      ) : (
+        <EmptyState
+          icon={ListTree}
+          title={t('Mục nào cũng đang ẩn')}
+          actions={<Button onClick={() => showAllItems('rail')}>{t('Hiện lại mọi mục')}</Button>}
+        >
+          {t('Bấm chuột phải vào hàng biểu tượng ở trên để chọn mục muốn thấy.')}
+        </EmptyState>
+      )}
     </>
   );
 }

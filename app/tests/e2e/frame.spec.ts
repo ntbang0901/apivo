@@ -83,6 +83,22 @@ test('mục trống mà thấp thì vẫn đọc được từ dòng đầu, nú
   }
 });
 
+test('ẩn hết các mục thì có lời chỉ cách lấy lại', async ({ openApp }) => {
+  const page = await openApp();
+  const heads = sidebar(page).locator('[data-section] header');
+  await expect(heads).not.toHaveCount(0);
+  for (const name of (await heads.getByRole('button', { expanded: undefined }).allInnerTexts())
+    .map((text) => text.trim().toLowerCase())
+    .filter(Boolean)) {
+    await rail(page).click({ button: 'right', position: { x: 2, y: 2 } });
+    await page.getByRole('menuitem', { name: new RegExp(`^${name}`, 'i') }).click();
+  }
+  await expect(heads).toHaveCount(0);
+  await expect(sidebar(page).getByText('Mục nào cũng đang ẩn')).toBeVisible();
+  await sidebar(page).getByRole('button', { name: 'Hiện lại mọi mục' }).click();
+  await expect(sidebar(page).getByRole('button', { name: 'Môi trường' })).toBeVisible();
+});
+
 test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng của tab đang mở', async ({
   openApp,
   workspace,

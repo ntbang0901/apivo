@@ -105,6 +105,10 @@ export const english: Dictionary = {
   'Đưa lên trước': 'Move earlier',
   'Đưa ra sau': 'Move later',
   'Về như lúc đầu': 'Back to default',
+  'Mục nào cũng đang ẩn': 'Every section is hidden',
+  'Hiện lại mọi mục': 'Show all sections',
+  'Bấm chuột phải vào hàng biểu tượng ở trên để chọn mục muốn thấy.':
+    'Right-click the row of icons above to pick the sections you want.',
   'Đã đặt lại bố cục': 'Layout reset',
   'Đặt lại bố cục': 'Reset layout',
   'Cỡ của thanh bên': 'Sidebar size',

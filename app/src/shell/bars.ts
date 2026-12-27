@@ -99,6 +99,9 @@ function moveItem(bar: BarId, id: string, step: 1 | -1): void {
   change(bar, { order: ids.toSpliced(ids.indexOf(other.id) + (step > 0 ? 1 : 0), 0, id) });
 }
 
+/** Hiện lại mọi mục đang ẩn, thứ tự người dùng xếp vẫn giữ. */
+export const showAllItems = (bar: BarId): void => change(bar, { hidden: [] });
+
 const useArrangement = (bar: BarId): Arrangement => useMemory(keyOf(bar), PLAIN, 'app')[0];
 
 /** Những mục đang hiện, theo thứ tự người dùng xếp. */
