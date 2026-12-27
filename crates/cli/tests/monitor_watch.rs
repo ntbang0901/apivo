@@ -96,7 +96,7 @@ fn watch_runs_what_is_due_and_says_how_each_run_went() {
     db.rewind_slot(&row.workspace, &row.monitor, now() - 60_000)
         .unwrap();
 
-    let (printed, code) = watch_until(&place, &[], "Đơn hàng: ");
+    let (printed, code) = watch_until(&place, &[], "Đơn hàng: đạt");
 
     assert!(printed.contains("Đang giữ lịch cho 1 monitor"), "{printed}");
     assert!(printed.contains("Đơn hàng: đạt"), "{printed}");
