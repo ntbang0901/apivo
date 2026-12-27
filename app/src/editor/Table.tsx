@@ -17,7 +17,8 @@ import styles from './Table.module.css';
 
 interface TableProps {
   label: string;
-  columns: string[];
+  /** Tên cột; cột cần tiêu đề không chỉ là chữ thì ghi kèm khóa. */
+  columns: (string | { key: string; head: ReactNode })[];
   /** Có thì kéo đổi chỗ được các dòng. */
   onMove?: ((from: number, to: number) => void) | undefined;
   children: ReactNode;
@@ -65,8 +66,12 @@ export function Table({ label, columns, onMove, children }: TableProps) {
             <span />
             <div ref={head} className={styles.cells}>
               {columns.map((column, index) => (
-                <span key={column} role="columnheader" className={styles.column}>
-                  {column}
+                <span
+                  key={typeof column === 'string' ? column : column.key}
+                  role="columnheader"
+                  className={styles.column}
+                >
+                  {typeof column === 'string' ? column : column.head}
                   {index < columns.length - 1 && (
                     <span
                       className={styles.resizer}

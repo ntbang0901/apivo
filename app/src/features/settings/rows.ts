@@ -12,7 +12,7 @@ export const ROWS = {
   general: () => [
     ...named('theme', 'language', 'zoom', 'requestLayout'),
     t('Đặt lại bố cục'),
-    ...named('previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
+    ...named('variableColumns', 'previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
   ],
   editor: () =>
     named(

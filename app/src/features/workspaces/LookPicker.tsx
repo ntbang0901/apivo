@@ -3,7 +3,7 @@ import type { Look, WorkspaceInfo } from '@/engine/api';
 import { t } from '@/i18n';
 import { writeLater } from '@/state/later';
 import { lookOf } from '@/state/look';
-import { paintWorkspace } from '@/state/session';
+import { paintWorkspace, workspaceTitle } from '@/state/session';
 import { colorsFor, looksLikeDanger, wearLook } from '@/styles/look';
 import { Button } from '@/ui/Button';
 import { Segmented } from '@/ui/Toggle';
@@ -69,8 +69,8 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
             />
           </div>
           <div className={styles.samples}>
-            <LookSample look={look} theme="light" name={workspace.name} />
-            <LookSample look={look} theme="dark" name={workspace.name} />
+            <LookSample look={look} theme="light" name={workspaceTitle(workspace)} />
+            <LookSample look={look} theme="dark" name={workspaceTitle(workspace)} />
           </div>
           <div className={styles.line}>
             <span>{t('Ai thấy màu này')}</span>

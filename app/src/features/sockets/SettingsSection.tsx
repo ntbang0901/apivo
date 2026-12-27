@@ -19,6 +19,7 @@ const HANDSHAKE: readonly (keyof SendSettings)[] = [
   'followRedirects',
   'maxRedirects',
   'keepAuthorization',
+  'urlRules',
   'encodeUrl',
   'useCookies',
 ];
