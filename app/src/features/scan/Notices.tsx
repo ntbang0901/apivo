@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { ScanFinding } from '@/engine/api';
 import { t } from '@/i18n';
 import { openPlace } from '@/shell/openPlace';
-import { docOf } from '@/state/docs';
+import { docOf, useDocs } from '@/state/docs';
+import { openTab } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
@@ -39,8 +40,8 @@ export function ScanNotices({ id }: { id: string }) {
       {problem && (
         <Banner kind="error">{t('Chưa soát bí mật được trọn vẹn: {problem}', { problem })}</Banner>
       )}
-      {groups.slice(0, SHOWN).map((group) => (
-        <Notice key={laterKey(group[0] as ScanFinding)} group={group} />
+      {groups.slice(0, SHOWN).map((group, index) => (
+        <Notice key={laterKey(group[0] as ScanFinding)} group={group} explains={index === 0} />
       ))}
       {hidden > 0 && (
         <p className={styles.more}>
@@ -51,10 +52,24 @@ export function ScanNotices({ id }: { id: string }) {
   );
 }
 
-function Notice({ group }: { group: ScanFinding[] }) {
+/** Vì sao đáng nhắc, và ở mức chặn thì cái gì đang bị giữ lại. */
+function Why({ id }: { id: string }) {
+  const settings = useScan((scan) => scan.settings);
+  const isUnwritten = useDocs(({ docs }) => !docs[id]?.saved || docs[id].dirty);
+  const why =
+    settings?.mode === 'block'
+      ? isUnwritten
+        ? t('Thay đổi chưa được ghi vào file cho tới khi xử lý xong.')
+        : t('Nó đã nằm trong file. Chưa xử lý thì không lưu được thay đổi nào.')
+      : settings?.inGit
+        ? t('File này vào Git, nên ai lấy repo cũng đọc được.')
+        : t('Nó đang nằm nguyên văn trong file của workspace.');
+  return <div className={styles.why}>{why}</div>;
+}
+
+function Notice({ group, explains }: { group: ScanFinding[]; explains: boolean }) {
   // Chỉ nút vừa bấm mới quay, để không ai tưởng app đang cất vào biến khi hộp "Cất vào két" mở.
   const [busy, setBusy] = useState<'variable' | 'other' | null>(null);
-  const settings = useScan((scan) => scan.settings);
   const [first] = group;
   if (!first) return null;
   const run = async (work: () => Promise<unknown>, what: 'variable' | 'other' = 'other') => {
@@ -73,12 +88,6 @@ function Notice({ group }: { group: ScanFinding[] }) {
       : { pointer, from, to };
     if (docOf(item)) void openPlace(item, spot);
   };
-  const why =
-    settings?.mode === 'block'
-      ? t('Chưa ghi vào file cho tới khi xử lý xong.')
-      : settings?.inGit
-        ? t('File này vào Git, nên ai lấy repo cũng đọc được.')
-        : t('Nó đang nằm nguyên văn trong file của workspace.');
   return (
     <Banner kind="warn">
       <div className={styles.title}>
@@ -91,7 +100,7 @@ function Notice({ group }: { group: ScanFinding[] }) {
         <code className={styles.value}>{first.masked}</code>
         {group.length > 1 && <span>{t('ở {count} chỗ', { count: group.length })}</span>}
       </div>
-      <div className={styles.why}>{why}</div>
+      {explains && <Why id={first.item} />}
       <div className={styles.actions}>
         <Button
           size="sm"
@@ -109,6 +118,11 @@ function Notice({ group }: { group: ScanFinding[] }) {
             {
               label: t('Không phải bí mật, ghi lý do…'),
               onSelect: () => void run(() => ignoreWithReason(group)),
+            },
+            '-',
+            {
+              label: t('Mở trang bí mật bị lộ'),
+              onSelect: () => openTab({ type: 'scan', id: 'scan' }),
             },
           ]}
         >

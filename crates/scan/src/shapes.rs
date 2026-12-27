@@ -103,6 +103,16 @@ const WHOLE: [Whole; 7] = [
     ("firebase-server", "Firebase server key", firebase),
 ];
 
+/// Tên mọi loại khóa nhận ra được mà không cần mẫu riêng, xếp theo chữ cái.
+pub fn kinds() -> Vec<&'static str> {
+    let prefixed = RULES.iter().map(|rule| rule.label);
+    let whole = WHOLE.iter().map(|(_, label, _)| *label);
+    let mut kinds: Vec<_> = prefixed.chain(whole).collect();
+    kinds.sort_by_key(|kind| kind.to_lowercase());
+    kinds.dedup();
+    kinds
+}
+
 /// Ngắn hơn thế này thì không khuôn nào khớp.
 const SHORTEST_WHOLE: usize = 35;
 

@@ -3068,7 +3068,7 @@ items: number,
  */
 places: number, 
 /**
- * Những workspace không mở được, kèm lý do.
+ * Những workspace quét không được trọn vẹn, kèm lý do.
  */
 failed: Array<string>, stopped: boolean, };
 
@@ -4499,6 +4499,7 @@ export interface Api {
   'scan.commit': { params: ScanCommitParams; result: ScanCommit };
   'scan.history': { params: RunParams; result: ScanHistory };
   'scan.ignore': { params: IgnoreParams; result: null };
+  'scan.kinds': { params: Nothing; result: Array<string> };
   'scan.list': { params: Nothing; result: ScanReport };
   'scan.mark': { params: MarkParams; result: null };
   'scan.move': { params: MoveParams; result: ScanMoved };

@@ -555,6 +555,27 @@ async fn a_value_found_elsewhere_is_moved_in_its_own_workspace() {
     );
 }
 
+#[tokio::test]
+async fn the_kinds_known_without_any_pattern_are_listed() {
+    let bench = Bench::new().await;
+    let kinds = bench.call("scan.kinds", json!({})).await;
+    let kinds: Vec<_> = kinds
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(kinds.len() >= 60, "{}", kinds.len());
+    for one in [
+        "AWS access key ID",
+        "Telegram bot token",
+        "npm access token",
+    ] {
+        assert!(kinds.contains(&one), "{one}: {kinds:?}");
+    }
+    assert!(kinds.is_sorted_by_key(|kind| kind.to_lowercase()));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn own_patterns_are_tried_first_and_the_bad_ones_refused() {
     let bench = Bench::new().await;

@@ -59,6 +59,8 @@ function open(report: { now: ScanReport }) {
     'scan.places': () => [place('w', 'r'), place('k', 's')],
     'scan.run': () => ({ workspaces: 2, items: 5, places: 2, failed: ['/x: mất'], stopped: false }),
     'scan.mark': () => null,
+    'scan.patterns': () => [],
+    'scan.kinds': () => ['AWS access key ID', 'GitHub token'],
     'scan.history': () => ({ workspaces: 2, found: 1, failed: [], stopped: false }),
     'scan.move': () => ({
       moved: [{ name: 'github_pat', places: 1 }],
@@ -105,6 +107,7 @@ test('gom theo giá trị, mở ra thấy chỗ, cất vào biến ở từng wo
   expect(within(list).getByText('Khả năng cao')).toBeInTheDocument();
   await userEvent.click(button(/^GitHub token/));
   expect(await screen.findByText('Request s')).toBeInTheDocument();
+  expect(screen.getByText(/^Thấy lần đầu .+, lần cuối .+\.$/)).toBeInTheDocument();
   await userEvent.click(button('Cất vào biến bí mật'));
   expect(await screen.findByText('Đã cất vào github_pat, thay 2 chỗ')).toBeInTheDocument();
   const spot = (item: string) => [{ item, pointer: '/headers/0/value', from: 6 }];
@@ -126,7 +129,7 @@ test('giá trị đã commit nói phải thu hồi, chọn nhiều dòng thì đ
     value({ key: 'c', masked: 'xx_••••••11', status: 'revoked' }),
   ];
   const engine = open({ now: { values, workspaces: workspaces(1) } });
-  expect(await screen.findByText(/phải thu hồi khóa và tạo khóa mới/)).toBeInTheDocument();
+  expect(await screen.findByText(/phải thu hồi khóa hoặc đổi mật khẩu/)).toBeInTheDocument();
   expect(screen.getByText('Đã cất, chưa thu hồi')).toBeInTheDocument();
   expect(screen.queryByText('xx_••••••11')).not.toBeInTheDocument();
   expect(screen.getByRole('radio', { name: 'Cần xử lý (2)' })).toBeChecked();
@@ -145,4 +148,11 @@ test('tìm trong lịch sử Git thì nói thấy bao nhiêu giá trị từng �
   report.now = { values: [value({ committed: true, places: 0 })], workspaces: workspaces(1) };
   expect(await screen.findByText('Thấy 1 giá trị từng được commit')).toBeInTheDocument();
   expect(engine.paramsOf('scan.history')).toHaveLength(1);
+});
+
+test('hộp mẫu riêng cho xem app đã nhận sẵn những loại nào', async () => {
+  open({ now: { values: [], workspaces: workspaces(1) } });
+  await userEvent.click(await screen.findByRole('button', { name: 'Mẫu riêng…' }));
+  await userEvent.click(await screen.findByText('App đã nhận sẵn 2 loại khóa'));
+  expect(screen.getByText('AWS access key ID')).toBeVisible();
 });

@@ -32,6 +32,11 @@ fn save(ctx: &Ctx, patterns: &[CustomPattern]) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Những loại khóa app nhận sẵn.
+pub(super) async fn kinds(_: Ctx, _: Nothing) -> Result<Vec<&'static str>, ApiError> {
+    Ok(s1post_scan::kinds())
+}
+
 pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<CustomPattern>, ApiError> {
     ctx.custom_patterns()
 }

@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight, Ellipsis, ExternalLink } from 'lucide-react';
 import type { ScanPlace, ScanValue } from '@/engine/api';
+import { momentOf, useToday } from '@/features/parts/days';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { Button, IconButton } from '@/ui/Button';
@@ -110,6 +111,7 @@ export function ValueRow({ value, workspaces, picked, onPick }: Props) {
         <div className={styles.note}>{t('Lý do: {reason}', { reason: value.reason })}</div>
       )}
       {places && <Places places={places} />}
+      {places && <Seen value={value} />}
     </li>
   );
 }
@@ -120,13 +122,27 @@ function Committed({ manage }: { manage: string | null }) {
   return (
     <div className={styles.committed}>
       <span>
-        {t('Đã từng nằm trong commit, nên chuyển chỗ chưa đủ: phải thu hồi khóa và tạo khóa mới.')}
+        {t(
+          'Đã từng nằm trong commit, nên chuyển chỗ chưa đủ: phải thu hồi khóa hoặc đổi mật khẩu.',
+        )}
       </span>
       {manage && (
         <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => void open(manage)}>
           {t('Trang quản lý khóa')}
         </Button>
       )}
+    </div>
+  );
+}
+
+function Seen({ value }: { value: ScanValue }) {
+  const now = useToday();
+  return (
+    <div className={styles.note}>
+      {t('Thấy lần đầu {first}, lần cuối {last}.', {
+        first: momentOf(value.firstSeen, now),
+        last: momentOf(value.lastSeen, now),
+      })}
     </div>
   );
 }

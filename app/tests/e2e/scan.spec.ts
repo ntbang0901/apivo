@@ -64,6 +64,10 @@ test('dán khóa vào header rồi lưu thì được nhắc, cất vào biến 
   await expect(notice(page)).toContainText('File này vào Git');
   await expect(notice(page)).not.toContainText(KEY);
   expect(await everyFile(workspace.path)).toContain(KEY);
+  await notice(page).getByRole('button', { name: 'Cách xử lý khác' }).click();
+  await page.getByRole('menuitem', { name: 'Mở trang bí mật bị lộ' }).click();
+  await expect(page.getByText('Chưa quét lần nào')).toBeVisible();
+  await page.getByRole('tab', { name: /Danh sách/ }).click();
   await notice(page).getByRole('button', { name: 'Cất vào biến bí mật' }).click();
 
   await expect(page.getByText('Đã cất vào github_pat, thay 1 chỗ')).toBeVisible();
@@ -107,7 +111,7 @@ test('ở mức chặn thì file không đổi cho tới khi xử lý, chữ đa
   let page = await openApp();
   await openRequest(page);
   await pasteHeader(page);
-  await expect(notice(page)).toContainText('Chưa ghi vào file');
+  await expect(notice(page)).toContainText('chưa được ghi vào file');
   await page.keyboard.press('Meta+s');
   await expect(page.getByText(/Còn bí mật viết thẳng nên chưa ghi vào file/)).toBeVisible();
   expect(await everyFile(workspace.path)).not.toContain(KEY);

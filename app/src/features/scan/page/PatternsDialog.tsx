@@ -43,6 +43,7 @@ export function PatternsDialog({
   const [tried, setTried] = useState<Tried | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [kinds, setKinds] = useState<string[]>([]);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -57,7 +58,10 @@ export function PatternsDialog({
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ đọc lúc mở hộp
   useEffect(() => {
-    void run(async () => setPatterns(await call('scan.patterns')));
+    void run(async () => {
+      setPatterns(await call('scan.patterns'));
+      setKinds(await call('scan.kinds'));
+    });
   }, []);
 
   const change = (part: Partial<CustomPattern>) => {
@@ -110,6 +114,21 @@ export function PatternsDialog({
       onClose={close}
       onSubmit={() => void save()}
     >
+      {kinds.length > 0 && (
+        <details className={styles.kinds}>
+          <summary>{t('App đã nhận sẵn {count} loại khóa', { count: kinds.length })}</summary>
+          <ul>
+            {kinds.map((kind) => (
+              <li key={kind}>{kind}</li>
+            ))}
+          </ul>
+          <p>
+            {t(
+              'Cùng với khóa riêng, JWT, chuỗi kết nối, mật khẩu trong địa chỉ và chữ viết thẳng trong ô nhạy cảm.',
+            )}
+          </p>
+        </details>
+      )}
       {patterns && patterns.length > 0 && (
         <ul className={styles.patterns}>
           {patterns.map((pattern) => (

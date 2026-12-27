@@ -18,6 +18,8 @@ export function kindOfSecret({ rule, label }: Pick<ScanFinding, 'rule' | 'label'
       return t('mật khẩu trong chuỗi kết nối');
     case 'url-password':
       return t('mật khẩu trong địa chỉ');
+    case 'custom':
+      return t('giá trị khớp mẫu “{name}”', { name: label });
     default:
       return label;
   }

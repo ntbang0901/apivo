@@ -45,6 +45,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("scan.list", page::list),
         Route::new("scan.places", page::places),
         Route::new("scan.mark", page::mark),
+        Route::new("scan.kinds", patterns::kinds),
         Route::new("scan.patterns", patterns::list),
         Route::new("scan.savePattern", patterns::add),
         Route::new("scan.removePattern", patterns::remove),

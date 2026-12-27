@@ -22,7 +22,11 @@ export const english: Dictionary = {
   'Một ô': 'A field',
   '{place} đang chứa {kind}': '{place} holds {kind}',
   'ở {count} chỗ': 'in {count} {count:place|places}',
-  'Chưa ghi vào file cho tới khi xử lý xong.': 'Not written to the file until this is dealt with.',
+  'Thay đổi chưa được ghi vào file cho tới khi xử lý xong.':
+    'Your changes are not written to the file until this is dealt with.',
+  'Nó đã nằm trong file. Chưa xử lý thì không lưu được thay đổi nào.':
+    'It is already in the file. No change can be saved until this is dealt with.',
+  'giá trị khớp mẫu “{name}”': 'a value matching the pattern “{name}”',
   'File này vào Git, nên ai lấy repo cũng đọc được.':
     'This file goes into Git, so anyone with the repository can read it.',
   'Nó đang nằm nguyên văn trong file của workspace.': 'It sits as it is in the workspace files.',
@@ -116,8 +120,12 @@ export const english: Dictionary = {
   'Không còn nằm trong file nào': 'No longer in any file',
   'Cách xử lý': 'Actions',
   'Lý do: {reason}': 'Reason: {reason}',
-  'Đã từng nằm trong commit, nên chuyển chỗ chưa đủ: phải thu hồi khóa và tạo khóa mới.':
-    'It has been committed, so moving it is not enough: revoke the key and create a new one.',
+  'Đã từng nằm trong commit, nên chuyển chỗ chưa đủ: phải thu hồi khóa hoặc đổi mật khẩu.':
+    'It has been committed, so moving it is not enough: revoke the key or change the password.',
+  'Thấy lần đầu {first}, lần cuối {last}.': 'First seen {first}, last seen {last}.',
+  'App đã nhận sẵn {count} loại khóa': 'The app already knows {count} kinds of keys',
+  'Cùng với khóa riêng, JWT, chuỗi kết nối, mật khẩu trong địa chỉ và chữ viết thẳng trong ô nhạy cảm.':
+    'Plus private keys, JWTs, connection strings, passwords in addresses and text typed into sensitive fields.',
   'Trang quản lý khóa': 'Manage keys',
   'File đang hỏng': 'Broken file',
   'đã bỏ qua': 'ignored',

@@ -142,3 +142,28 @@ test('không đọc được danh sách bỏ qua thì nói ra, không im lặng'
   await title();
   expect(screen.getByText(problem, { exact: false })).toBeInTheDocument();
 });
+
+test('đang chặn: nói đúng khóa đã nằm trong file hay mới chỉ ở bản đang sửa', async () => {
+  open('block', { now: [finding] });
+  await title();
+  expect(screen.getByText(/Nó đã nằm trong file/)).toBeInTheDocument();
+  editDoc<'request'>('r', { url: 'https://a.vn' });
+  expect(
+    await screen.findByText('Thay đổi chưa được ghi vào file cho tới khi xử lý xong.'),
+  ).toBeInTheDocument();
+});
+
+test('nhiều chỗ thì lý do chỉ nói một lần, mẫu riêng được gọi theo tên', async () => {
+  const own = {
+    ...finding,
+    pointer: '/url',
+    field: '',
+    rule: 'custom',
+    label: 'Token nội bộ',
+    masked: '••••••',
+  };
+  open('warn', { now: [finding, own] });
+  await title();
+  expect(screen.getByText('Địa chỉ đang chứa giá trị khớp mẫu “Token nội bộ”')).toBeInTheDocument();
+  expect(screen.getAllByText(/File này vào Git/)).toHaveLength(1);
+});
