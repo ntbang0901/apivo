@@ -2,7 +2,7 @@
 
 use std::{
     net::UdpSocket,
-    sync::atomic::{AtomicBool, AtomicU32, Ordering},
+    sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering},
     time::{Duration, Instant},
 };
 
@@ -21,6 +21,8 @@ pub struct Conditions {
     pub offline: AtomicBool,
     /// Số lượt tới sẽ thấy máy vừa ngủ giữa chừng.
     pub naps: AtomicU32,
+    /// Mili giây đồng hồ treo tường đã đi thêm trong lúc đồng hồ đơn điệu đứng yên.
+    pub asleep: AtomicI64,
     pub network_wait: Duration,
 }
 
@@ -37,6 +39,14 @@ impl Since {
             steady: Instant::now(),
         }
     }
+}
+
+/// Giờ treo tường. Khác đồng hồ đơn điệu ở chỗ nó đi cả khi máy ngủ.
+pub(super) fn wall_clock(app: &App) -> i64 {
+    now()
+        + app
+            .conditions()
+            .map_or(0, |fake| fake.asleep.load(Ordering::SeqCst))
 }
 
 /// Máy có đường ra ngoài không. Chỉ hỏi bảng định tuyến, không gói tin nào được gửi.

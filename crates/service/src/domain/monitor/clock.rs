@@ -12,7 +12,7 @@ use s1post_monitor::{Awake, keep_responsive};
 use serde_json::json;
 use tokio::{sync::Semaphore, task::JoinSet};
 
-use super::{background, due::pass, locks};
+use super::{background, conditions::wall_clock, due::pass, locks};
 use crate::{ApiError, App, AppEvent, space::lock};
 
 /// Thức dậy ít nhất từng này một lần. Máy ngủ thì đồng hồ của tokio đứng, nên không hẹn xa.
@@ -58,10 +58,11 @@ impl App {
         if !self.own_clock()? {
             return Ok(());
         }
-        let started = tokio::time::Instant::now();
+        // Không đo bằng đồng hồ đơn điệu: tiến trình này có thể sống qua một giấc ngủ của máy.
+        let started = wall_clock(self);
         let mut running = JoinSet::new();
         loop {
-            let now_at = at + i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
+            let now_at = at.saturating_add((wall_clock(self) - started).max(0));
             let found = pass(self, now_at).await;
             let (runs, next, failed) = match found {
                 Ok(pass) => (pass.runs, pass.next, None),

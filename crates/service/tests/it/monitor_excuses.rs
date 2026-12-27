@@ -7,7 +7,7 @@ use std::{
 
 use s1post_local::now;
 use s1post_service::Conditions;
-use s1post_testkit::Server;
+use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
@@ -114,4 +114,31 @@ async fn a_scheduled_run_waits_for_the_network_to_come_up() {
 
     assert!(waking.elapsed() >= Duration::from_millis(500));
     assert_eq!(outcomes(&bench, &id).await, ["passed"]);
+}
+
+/// Tiến trình nền còn sống qua giấc ngủ thì vẫn phải đi theo giờ treo tường: đồng hồ đơn điệu đứng
+/// yên lúc máy ngủ, tin nó là quãng ngủ biến mất mà không ai được biết.
+#[tokio::test(flavor = "multi_thread")]
+async fn slots_slept_through_while_a_run_is_still_going_are_noted() {
+    let server = Server::start();
+    server.reply("/cham", Reply::new(200).delay(Duration::from_secs(3)));
+    let bench = Bench::new().await;
+    let fake = machine(&bench, Conditions::default());
+    scheduled(&bench, &server.url("/cham")).await;
+    let quick = scheduled(&bench, &server.url("/nhanh")).await;
+    let asleep = fake.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        asleep.asleep.store(10 * MINUTE, Ordering::SeqCst);
+    });
+
+    bench.app.tick(next_slot()).await.unwrap();
+
+    assert_eq!(
+        outcomes(&bench, &quick).await,
+        ["passed", "missed", "passed"]
+    );
+    let points = bench.call("monitor.points", json!({ "id": quick })).await;
+    let note = points[1]["note"].as_str().unwrap();
+    assert!(note.starts_with("lỡ 10 lượt"), "{note}");
 }
