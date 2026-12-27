@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 use tokio::{
     io::AsyncWriteExt,
     net::{TcpListener, TcpStream},
-    time::timeout,
+    time::{sleep, timeout},
 };
 use ts_rs::TS;
 
@@ -58,8 +58,12 @@ async fn open(wanted: Option<u16>) -> Result<u16, ApiError> {
     .map_err(failed)?;
     let port = listener.local_addr().map_err(failed)?.port();
     tokio::spawn(async move {
-        while let Ok((stream, _)) = listener.accept().await {
-            tokio::spawn(talk(stream));
+        loop {
+            match listener.accept().await {
+                Ok((stream, _)) => drop(tokio::spawn(talk(stream))),
+                // Địa chỉ này được dùng tới khi app tắt, nên hết file descriptor thì đợi rồi nhận tiếp.
+                Err(_) => sleep(Duration::from_millis(50)).await,
+            }
         }
     });
     Ok(port)
