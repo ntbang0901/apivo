@@ -5,6 +5,7 @@ mod address;
 mod call;
 mod head;
 mod pump;
+mod record;
 mod reflect;
 mod view;
 mod wire;

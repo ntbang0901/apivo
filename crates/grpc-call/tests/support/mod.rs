@@ -42,6 +42,14 @@ impl Shop {
         }
     }
 
+    /// Định nghĩa của người dùng, có thể không khớp với server.
+    pub fn with(schema: Schema) -> Self {
+        Self {
+            ready: Some(Arc::new(schema)),
+            ..Self::empty()
+        }
+    }
+
     pub fn kept(&self) -> Vec<String> {
         self.kept.lock().unwrap().clone()
     }

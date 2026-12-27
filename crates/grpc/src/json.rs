@@ -7,7 +7,7 @@ mod read;
 mod write;
 
 pub use read::{decode_base64, read};
-pub use write::{Options, Written, write};
+pub use write::{Options, Written, undecoded, write};
 
 /// Lỗi trong JSON người dùng viết. Dòng và cột đếm từ 1.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]

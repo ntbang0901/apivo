@@ -15,7 +15,8 @@ use s1post_store::{GrpcDoc, GrpcOptions};
 
 use crate::{
     Schemas, address, head,
-    pump::{End, Record, Refusal, Talk},
+    pump::{Refusal, Talk},
+    record::{End, Record},
     reflect::{ReflectFailure, reflect},
     view::{ClosedBy, Detail, Hint, Outcome},
     wire::{self, ConnectError},
@@ -150,6 +151,7 @@ pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError>
     let record = record.unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut notes = head.notes;
     notes.extend(unknown_fields(&record));
+    notes.extend(undecoded(&record));
     let headers = record.headers.clone();
     let first_byte = record.first_byte;
     let trailers = ended.trailers.clone();
@@ -258,6 +260,15 @@ fn unknown_fields(record: &Record) -> Option<String> {
         "server gửi field số {} mà định nghĩa không có; thử tải lại định nghĩa",
         numbers.join(", ")
     ))
+}
+
+fn undecoded(record: &Record) -> Option<String> {
+    (record.undecoded > 0).then(|| {
+        format!(
+            "{} tin không đọc được theo định nghĩa nên hiện byte thô; thử tải lại định nghĩa",
+            record.undecoded
+        )
+    })
 }
 
 /// Server trả một tin thì body là tin đó; trả luồng thì body là mảng các tin còn giữ.

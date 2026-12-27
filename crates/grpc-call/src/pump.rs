@@ -1,14 +1,13 @@
 //! Một stream đang mở: chiều gửi và chiều nhận chạy song song, cùng ghi vào một sổ.
 
 use std::{
-    collections::{BTreeSet, VecDeque},
     sync::{Mutex, MutexGuard, PoisonError},
     time::Instant,
 };
 
 use bytes::Bytes;
 use prost_reflect::MessageDescriptor;
-use s1post_core::{Headers, WireUrl};
+use s1post_core::WireUrl;
 use s1post_grpc::{
     frame::{self, FrameError, Frames},
     json, status,
@@ -17,11 +16,12 @@ use s1post_http::{Barred, Download, HttpError, Upload};
 use s1post_runner::call::{Fill, Say, Signal, Viewer};
 use tokio::sync::mpsc;
 
-use crate::{view::ClosedBy, wire};
+use crate::{
+    record::{End, Record, end, split},
+    view::ClosedBy,
+    wire,
+};
 
-/// Body của kết quả giữ nhiều nhất chừng này tin và chừng này byte, bỏ tin cũ nhất.
-const KEPT_MESSAGES: usize = 1000;
-const KEPT_BYTES: usize = 50 << 20;
 /// Tin lớn hơn thế này được đổi sang JSON ở luồng riêng để không nghẽn việc khác.
 const BIG: usize = 1 << 20;
 
@@ -45,46 +45,6 @@ impl std::fmt::Display for Refusal {
 pub struct Ready {
     pub text: String,
     pub data: Vec<u8>,
-}
-
-/// Những gì đã qua stream tới lúc này. Đọc được cả khi lời gọi bị hủy giữa chừng.
-#[derive(Default)]
-pub struct Record {
-    pub sent: u32,
-    pub sent_bytes: u64,
-    pub received: u32,
-    pub received_bytes: u64,
-    pub kept: VecDeque<String>,
-    kept_bytes: usize,
-    pub dropped: u32,
-    /// Số field server gửi mà định nghĩa không có.
-    pub unknown: BTreeSet<u32>,
-    pub headers: Headers,
-    pub first_byte: Option<std::time::Duration>,
-}
-
-/// Lời gọi kết thúc ra sao.
-pub struct End {
-    pub code: u32,
-    pub message: String,
-    pub details: Vec<u8>,
-    pub trailers: Headers,
-    pub by: ClosedBy,
-    /// Kết nối hỏng ở tầng TLS: lời gọi coi như không tới được server.
-    pub failed: Option<HttpError>,
-}
-
-impl End {
-    pub fn new(by: ClosedBy, code: u32, message: impl Into<String>) -> Self {
-        Self {
-            code,
-            message: message.into(),
-            details: vec![],
-            trailers: Headers::new(),
-            by,
-            failed: None,
-        }
-    }
 }
 
 pub struct Talk<'a> {
@@ -245,71 +205,37 @@ impl Talk<'_> {
         end
     }
 
+    /// Tin không đúng định nghĩa không phải lý do đóng luồng: định nghĩa trên máy có thể đã cũ, và
+    /// người dùng vẫn cần thấy server gửi gì.
     async fn took(&self, data: Bytes) -> Result<(), String> {
-        let size = data.len();
+        let size = data.len() as u64;
         let options = json::Options {
             show_defaults: self.show_defaults,
         };
-        let written = if size > BIG {
-            let output = self.output.clone();
-            let writing = tokio::task::spawn_blocking(move || json::write(&output, &data, options));
-            writing.await.map_err(|error| error.to_string())??
-        } else {
-            json::write(&self.output, &data, options)?
+        let output = self.output.clone();
+        let read = move || {
+            json::write(&output, &data, options).map_err(|reason| {
+                let text = json::undecoded(&output, &data, &reason);
+                let unknown = Default::default();
+                json::Written { text, unknown }
+            })
         };
+        let written = if size > BIG as u64 {
+            let reading = tokio::task::spawn_blocking(read);
+            reading.await.map_err(|error| error.to_string())?
+        } else {
+            read()
+        };
+        let undecoded = written.is_err();
+        let written = written.unwrap_or_else(|raw| raw);
         self.tell(Signal::Message {
             outgoing: false,
             text: &written.text,
-            size: size as u64,
+            size,
         });
         let mut record = self.record();
-        record.received += 1;
-        record.received_bytes += size as u64;
-        record.unknown.extend(written.unknown);
-        record.kept_bytes += written.text.len();
-        record.kept.push_back(written.text);
-        while record.kept.len() > KEPT_MESSAGES
-            || (record.kept_bytes > KEPT_BYTES && record.kept.len() > 1)
-        {
-            let gone = record.kept.pop_front().map_or(0, |text| text.len());
-            record.kept_bytes -= gone;
-            record.dropped += 1;
-        }
+        record.undecoded += u32::from(undecoded);
+        record.keep(written, size);
         Ok(())
-    }
-}
-
-/// Tách phần trạng thái khỏi metadata khi server gửi chung một bộ header.
-fn split(headers: &Headers) -> (Headers, Headers) {
-    let mut trailers = Headers::new();
-    let mut metadata = Headers::new();
-    for header in headers.iter() {
-        let target = if header.name.starts_with("grpc-") {
-            &mut trailers
-        } else {
-            &mut metadata
-        };
-        target.push(&header.name, &header.value);
-    }
-    (trailers, metadata)
-}
-
-fn end(trailers: Headers) -> End {
-    let Some(reported) = wire::reported(&trailers) else {
-        let mut end = End::new(
-            ClosedBy::Server,
-            status::UNKNOWN,
-            "server kết thúc mà không gửi trạng thái",
-        );
-        end.trailers = trailers;
-        return end;
-    };
-    End {
-        code: reported.code,
-        message: reported.message,
-        details: reported.details,
-        trailers,
-        by: ClosedBy::Server,
-        failed: None,
     }
 }

@@ -38,6 +38,16 @@ pub fn write(kind: &MessageDescriptor, data: &[u8], options: Options) -> Result<
     })
 }
 
+/// Thay cho một tin [`write`] không đọc được: lý do, và byte thô dạng base64.
+pub fn undecoded(kind: &MessageDescriptor, data: &[u8], reason: &str) -> String {
+    let error = serde_json::Value::from(format!(
+        "không đọc được theo kiểu {}: {reason}",
+        kind.full_name()
+    ));
+    let bytes = serde_json::Value::from(STANDARD.encode(data));
+    format!("{{\n  \"@error\": {error},\n  \"@bytes\": {bytes}\n}}")
+}
+
 struct Writer {
     options: Options,
     text: String,
