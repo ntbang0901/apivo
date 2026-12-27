@@ -17,7 +17,7 @@ use super::{
 };
 use crate::{
     args::{CollectionCommand, FolderCommand, RequestChange, RequestCommand, SharedChange},
-    fail::Fail,
+    fail::{Code, Fail},
     text::clean,
 };
 
@@ -40,12 +40,19 @@ pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out
             let id = find(space, &item)?;
             return score::run(space, out, &id, min_score, export.as_deref());
         }
-        CollectionCommand::Create { name, change } => {
+        CollectionCommand::Create {
+            name,
+            force,
+            change,
+        } => {
             let mut doc = Doc::Collection(CollectionDoc {
                 name: find::normal(&name),
                 ..CollectionDoc::default()
             });
             apply_group(&mut doc, &change)?;
+            if force {
+                throw_twin(space, out, &doc)?;
+            }
             create(space, out, doc, None)?;
         }
         CollectionCommand::Update { item, name, change } => {
@@ -231,6 +238,37 @@ pub fn save(
             false => format!("{address} đã đúng như vậy, không có gì để ghi"),
         }
     })
+}
+
+/// `--force`: bản cũ cùng tên vào thùng rác. Có vài bản thì không biết người dùng muốn thay bản nào.
+fn throw_twin(space: &mut Space, out: &Out, doc: &Doc) -> Result<()> {
+    let name = find::folded(doc.name());
+    let twins: Vec<String> = space
+        .files
+        .collections()
+        .iter()
+        .filter(|id| {
+            let entry = space.files.get(id);
+            entry.is_ok_and(|one| find::folded(one.doc.name()) == name)
+        })
+        .cloned()
+        .collect();
+    match twins.len() {
+        0 => Ok(()),
+        1 => {
+            let place = trash::throw(space, &twins)?;
+            out.note(&format!("Đã bỏ bản cũ. {place}"));
+            Ok(())
+        }
+        count => Err(Fail::new(
+            Code::Ambiguous,
+            format!(
+                "có {count} collection tên \"{}\", hãy xóa bản muốn thay bằng ID rồi tạo lại",
+                doc.name()
+            ),
+        )
+        .into()),
+    }
 }
 
 pub fn create(space: &mut Space, out: &Out, doc: Doc, parent: Option<String>) -> Result<()> {

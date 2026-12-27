@@ -39,6 +39,7 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
             careful,
             confirm_changes,
             plain,
+            force,
         } => {
             let extends = match extends {
                 Some(key) => Some(environment(space, &key)?),
@@ -53,7 +54,7 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
                 extends,
                 ..EnvironmentDoc::default()
             };
-            create(space, out, &mut doc, &values, plain)?;
+            create(space, out, &mut doc, &values, plain, force)?;
         }
         EnvCommand::Set { env, change } => {
             let id = environment(space, &env)?;
@@ -343,16 +344,24 @@ fn create(
     doc: &mut EnvironmentDoc,
     values: &[String],
     plain: bool,
+    force: bool,
 ) -> Result<()> {
     if doc.name.is_empty() {
         bail!("tên environment không được để trống");
     }
     let wanted = find::folded(&doc.name);
-    let taken = space.files.environments().iter().any(|id| {
-        let entry = space.files.get(id);
-        entry.is_ok_and(|entry| find::folded(entry.doc.name()) == wanted)
-    });
-    if taken {
+    let taken: Vec<String> = space
+        .files
+        .environments()
+        .iter()
+        .filter(|id| {
+            let entry = space.files.get(id);
+            entry.is_ok_and(|entry| find::folded(entry.doc.name()) == wanted)
+        })
+        .cloned()
+        .collect();
+    let replaces = force && taken.len() == 1;
+    if !taken.is_empty() && !replaces {
         let message = format!("đã có environment tên \"{}\"", doc.name);
         return Err(Fail::new(Code::Conflict, message).into());
     }
@@ -361,16 +370,50 @@ fn create(
         check_plain(&name, &value, plain)?;
         doc.variables.push(VariableDoc::new(name, value));
     }
-    let place = Place {
-        parent: None,
-        index: None,
+    let (id, done) = match taken.first() {
+        Some(id) => {
+            replace(space, id, doc.clone())?;
+            (id.clone(), "thay")
+        }
+        None => {
+            let place = Place {
+                parent: None,
+                index: None,
+            };
+            (
+                space.files.add(Doc::Environment(doc.clone()), &place)?,
+                "tạo",
+            )
+        }
     };
-    let id = space.files.add(Doc::Environment(doc.clone()), &place)?;
     let entry = space.files.get(&id)?;
     out.emit(&find::view(&space.files, entry), || {
         let file = find::relative(&space.files, &entry.path);
-        format!("Đã tạo environment \"{}\" ({file})", doc.name)
+        format!("Đã {done} environment \"{}\" ({file})", doc.name)
     })
+}
+
+/// Biến không còn thì giá trị máy này giữ cho nó cũng bỏ, như `env unset`.
+fn replace(space: &mut Space, id: &str, doc: EnvironmentDoc) -> Result<()> {
+    let (old, revision) = read(space, id)?;
+    let gone: Vec<String> = seen(space, id, &old.variables)?
+        .into_iter()
+        .map(|one| one.name)
+        .filter(|name| current(&doc.variables, name).is_none())
+        .collect();
+    save(space, id, doc, &revision)?;
+    forget(space, id, &gone)
+}
+
+fn forget(space: &Space, id: &str, names: &[String]) -> Result<()> {
+    if let Some(db) = space.db()? {
+        let workspace = space.local_id(db)?;
+        for name in names {
+            db.remove_secret(&secret_owner(workspace, id), name)?;
+            db.forget_local_value(workspace, id, name)?;
+        }
+    }
+    Ok(())
 }
 
 /// Giá trị bí mật gõ ở terminal hoặc đưa qua stdin, không bao giờ qua dòng lệnh.
@@ -508,13 +551,7 @@ fn unset(space: &mut Space, out: &Out, id: &str, names: &[String]) -> Result<()>
     if doc.variables.len() != before {
         save(space, id, doc, &revision)?;
     }
-    if let Some(db) = space.db()? {
-        let workspace = space.local_id(db)?;
-        for name in &gone {
-            db.remove_secret(&secret_owner(workspace, id), name)?;
-            db.forget_local_value(workspace, id, name)?;
-        }
-    }
+    forget(space, id, &gone)?;
     out.emit(&json!({"removed": wanted}), || {
         format!("Đã bỏ {}", wanted.join(", "))
     })

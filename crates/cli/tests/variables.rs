@@ -259,3 +259,42 @@ fn a_value_that_looks_secret_is_written_only_when_told_to() {
     .exits(0);
     assert!(space::everything(&place).contains(&value));
 }
+
+#[test]
+fn creating_again_with_force_replaces_the_old_one() {
+    let place = Place::new();
+    space::workspace(&place);
+    let keep = |args: &[&str], stdin: &str| keeping(&place, args, stdin).exits(0);
+    keep(&["env", "create", "CI", "url=a", "cu=1"], "");
+    keep(&["env", "set", "CI", "pw", "--secret"], &secret());
+    let before = keep(&["env", "get", "CI", "--json"], "").json()["id"].clone();
+    keeping(&place, &["env", "create", "CI", "url=b"], "").exits(2);
+    keep(&["env", "create", "CI", "url=b", "--force"], "");
+    let after = keep(&["env", "get", "CI", "--json"], "").json();
+    // Giữ ID để environment đang chọn trong app và link tới nó còn đúng.
+    assert_eq!(after["id"], before);
+    let names: Vec<&str> = after["variables"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["url"]);
+    // Bí mật của biến đã bỏ không còn nằm lại trên máy để biến trùng tên sau này nhặt được.
+    keep(&["env", "set", "CI", "pw="], "");
+    let got = keep(&["env", "get", "CI", "pw"], "");
+    assert!(!got.out.contains(&secret()), "{}", got.out);
+
+    keep(&["collection", "create", "Kho"], "");
+    keep(&["request", "create", "Kho", "Xem"], "");
+    let made = keep(&["collection", "create", "Kho", "--force", "--json"], "");
+    let list = keep(&["collection", "list", "--json"], "").json();
+    assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+    assert_eq!(list[0]["id"], made.json()["id"]);
+    assert_eq!(
+        keep(&["request", "list", "--json"], "").json(),
+        serde_json::json!([])
+    );
+    // Bản cũ lấy lại được.
+    assert!(made.err.contains("thùng rác"), "{}", made.err);
+}

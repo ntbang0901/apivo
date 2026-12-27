@@ -67,6 +67,9 @@ pub enum CollectionCommand {
         /// Tên phần tử mới
         #[arg(value_name = "TÊN", help_heading = "Đối số")]
         name: String,
+        /// Đã có collection cùng tên thì chuyển bản cũ vào thùng rác rồi tạo bản mới
+        #[arg(long, help_heading = "Nội dung")]
+        force: bool,
         #[command(flatten)]
         change: Box<SharedChange>,
     },
