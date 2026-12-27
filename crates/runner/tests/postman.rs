@@ -33,7 +33,7 @@ fn options(case: &Value) -> RunOptions {
     RunOptions {
         environment: scope(&case["environment"]),
         globals: scope(&case["globals"]),
-        data,
+        data: data.into(),
         iterations: case["iterations"].as_u64().map(|count| count as u32),
         settings: Settings(case["settings"].as_object().cloned().unwrap_or_default()),
         stop_on_failure: case["stopOnFailure"] == true,

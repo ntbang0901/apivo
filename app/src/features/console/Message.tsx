@@ -40,6 +40,8 @@ export function Message({ body }: { body: ConsoleBody }): ReactNode {
           <LongText text={`${body.problem.name}: ${body.problem.message}`} limit={LONG} />
         </>
       );
+    case 'query':
+      return <Query {...body} />;
     case 'testFailed':
       return (
         <>
@@ -54,6 +56,29 @@ export function Message({ body }: { body: ConsoleBody }): ReactNode {
     case 'traffic':
       return <Traffic {...body} />;
   }
+}
+
+function Query({
+  dataset,
+  source,
+  sql,
+  rows,
+  elapsed,
+  error,
+}: Extract<ConsoleBody, { type: 'query' }>) {
+  return (
+    <>
+      <span className={styles.about}>{source ? `${dataset} / ${source}` : dataset}</span>{' '}
+      <LongText text={sql} limit={LONG} />{' '}
+      {error ? (
+        <span className={styles.failure}>{sentence(error)}</span>
+      ) : (
+        <span className={styles.about}>
+          {t('{count} dòng', { count: rows ?? 0 })} · {formatMs(elapsed)}
+        </span>
+      )}
+    </>
+  );
 }
 
 function Traffic({ hops, error, source }: Extract<ConsoleBody, { type: 'traffic' }>) {

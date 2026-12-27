@@ -43,6 +43,8 @@ const PARTS: Record<Part, () => string> = {
   match: () => t('Chọn ví dụ'),
   address: () => t('Môi trường trỏ vào mock'),
   scenarios: () => t('Kịch bản§nhiều'),
+  sources: () => t('Các nguồn'),
+  views: () => 'View',
   order: () => t('Thứ tự§phần'),
 };
 

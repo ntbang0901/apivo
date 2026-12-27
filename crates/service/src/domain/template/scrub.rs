@@ -61,7 +61,7 @@ impl Scrub {
                 self.auth(doc.auth.as_mut());
             }
             Doc::Request(doc) => self.request(doc),
-            Doc::Environment(_) | Doc::Mock(_) => {}
+            Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
             Doc::WebSocket(doc) => {
                 self.text(&mut doc.message.text);
                 for message in &mut doc.messages {

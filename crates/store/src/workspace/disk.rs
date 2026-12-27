@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 
 use super::{Problem, StoreError};
 use crate::{
-    CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc,
+    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc,
     WebSocketDoc, compact,
 };
 
@@ -58,6 +58,7 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
         Kind::Folder => Doc::Folder(parse::<FolderDoc>(text)?),
         Kind::Request => Doc::Request(Box::new(parse::<RequestDoc>(text)?)),
         Kind::Environment => Doc::Environment(parse::<EnvironmentDoc>(text)?),
+        Kind::Dataset => Doc::Dataset(Box::new(parse::<DatasetDoc>(text)?)),
         Kind::WebSocket => Doc::WebSocket(Box::new(parse::<WebSocketDoc>(text)?)),
         Kind::Mock => Doc::Mock(Box::new(parse::<MockDoc>(text)?)),
     };
@@ -96,6 +97,9 @@ pub(super) fn readable_kind(place: Kind, bytes: &[u8]) -> Kind {
 
 pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
     serde_saphyr::from_str(text).map_err(|error| {
+        if let Some(problem) = conflict(text) {
+            return problem;
+        }
         let place = error.location();
         let whole = error.to_string();
         let first = whole.lines().next().unwrap_or_default();
@@ -104,11 +108,28 @@ pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
             .strip_prefix("error: line ")
             .and_then(|rest| rest.split_once(": "))
             .map_or(first, |(_, reason)| reason);
+        // Lời khuyên cho người viết code, không phải cho người sửa file.
+        let reason = reason
+            .split_once(", set DuplicateKeyPolicy")
+            .map_or(reason, |(reason, _)| reason);
         Problem {
             message: hint(text, place.map(|at| at.line())).unwrap_or_else(|| reason.to_owned()),
             line: place.map(|at| at.line()),
             column: place.map(|at| at.column()),
         }
+    })
+}
+
+/// Dấu Git còn trong file thì nói thẳng, thay cho lỗi cú pháp khó hiểu mà nó gây ra.
+fn conflict(text: &str) -> Option<Problem> {
+    let marked = |mark| text.lines().position(|line| line.starts_with(mark));
+    let start = marked("<<<<<<< ")?;
+    marked(">>>>>>> ")?;
+    Some(Problem {
+        message: "file đang xung đột Git: giữ một bản rồi xóa các dòng đánh dấu (<<<<<<<, =======, >>>>>>>)"
+            .into(),
+        line: u64::try_from(start + 1).ok(),
+        column: Some(1),
     })
 }
 
@@ -122,8 +143,18 @@ fn hint(text: &str, line: Option<u64>) -> Option<String> {
         .then(|| "giá trị bắt đầu bằng {{ phải đặt trong dấu nháy".into())
 }
 
+/// Chữ YAML của một file dataset, hoặc chỗ sai của nó.
+pub(super) fn dataset_in(text: &str) -> Result<DatasetDoc, Problem> {
+    parse(text)
+}
+
 /// Nội dung file: loại, ID và tên đứng đầu cho dễ đọc, phần còn lại theo thứ tự khai báo.
 pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
+    if let Doc::Dataset(doc) = doc
+        && let Some(problem) = doc.name_clash()
+    {
+        return Err(StoreError::Refused(problem));
+    }
     let Value::Object(mut rest) = compact::to_value(&without_secrets(doc)).map_err(unwritable)?
     else {
         return Err(StoreError::Refused("phần tử không có nội dung".into()));
@@ -180,7 +211,9 @@ fn without_secrets(doc: &Doc) -> Doc {
     let variables = match &mut doc {
         Doc::Collection(doc) => &mut doc.variables,
         Doc::Environment(doc) => &mut doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => return doc,
+        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+            return doc;
+        }
     };
     for variable in variables.iter_mut().filter(|variable| variable.secret) {
         if variable.vault_item().is_none() {

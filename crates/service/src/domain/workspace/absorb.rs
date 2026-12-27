@@ -1,5 +1,7 @@
 //! Chuyển mọi thứ trong khu nháp vào một workspace có sẵn, và trả về được.
 
+mod data;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use s1post_local::Handover;
@@ -8,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use self::data::DataCopy;
 use super::scratch;
 use crate::{
     ApiError, AppEvent,
@@ -25,6 +28,7 @@ pub(super) struct Absorb {
     to: String,
     collections: bool,
     environments: bool,
+    datasets: bool,
     history: bool,
     drafts: bool,
 }
@@ -44,6 +48,8 @@ pub(super) struct Receipt {
     from: String,
     to: String,
     items: Vec<MovedItems>,
+    /// File dữ liệu của dataset đã chép sang.
+    data: Vec<DataCopy>,
     history: Vec<i64>,
     runs: Vec<i64>,
     drafts: Vec<String>,
@@ -80,6 +86,7 @@ pub(super) async fn everything(ctx: &Ctx, to: &str) -> Result<Absorbed, ApiError
         to: to.to_owned(),
         collections: true,
         environments: true,
+        datasets: true,
         history: true,
         drafts: true,
     };
@@ -171,7 +178,7 @@ async fn put_back(source: &Ctx, target: &Ctx, receipt: &Receipt) -> Result<(), A
     for moved in receipt.items.iter().rev() {
         take_back(source, target, &moved.created, &moved.trash).await?;
     }
-    Ok(())
+    data::drop_copies(target, &receipt.data).await
 }
 
 fn announce(source: &Ctx, target: &Ctx) {
@@ -188,6 +195,7 @@ struct Leaving {
     collections: Vec<String>,
     mocks: Vec<String>,
     environments: Vec<String>,
+    datasets: Vec<String>,
     /// Gồm cả mọi thứ nằm bên trong.
     all: BTreeSet<String>,
 }
@@ -198,13 +206,19 @@ fn leaving(files: &Workspace, params: &Absorb) -> Leaving {
         collections: pick(params.collections, files.collections()),
         mocks: pick(params.collections, files.mocks()),
         environments: pick(params.environments, files.environments()),
+        datasets: pick(params.datasets, files.datasets()),
         all: BTreeSet::new(),
     };
-    let mut waiting: Vec<String> = [&found.collections, &found.mocks, &found.environments]
-        .into_iter()
-        .flatten()
-        .cloned()
-        .collect();
+    let mut waiting: Vec<String> = [
+        &found.collections,
+        &found.mocks,
+        &found.environments,
+        &found.datasets,
+    ]
+    .into_iter()
+    .flatten()
+    .cloned()
+    .collect();
     while let Some(id) = waiting.pop() {
         if let Ok(entry) = files.get(&id) {
             waiting.extend(entry.children.iter().cloned());
@@ -230,21 +244,11 @@ async fn carry_over(
         .await?;
     // Environment đi trước, vì collection chỉ giữ những environment mà nơi nhận đã có.
     for ids in [&leaving.environments, &leaving.collections, &leaving.mocks] {
-        if ids.is_empty() {
-            continue;
-        }
-        let moved = move_whole(source, ids.clone(), &receipt.from, &receipt.to).await?;
-        for (old, new) in ids.iter().zip(&moved.ids) {
-            let owner = |ctx: &Ctx, id: &str| ctx.secret_owner(id);
-            receipt
-                .owners
-                .push((owner(source, old)?, owner(target, new)?));
-        }
-        receipt.items.push(MovedItems {
-            created: moved.created,
-            trash: moved.trash,
-        });
+        carry_items(source, target, ids, receipt).await?;
     }
+    let paths = data::copy_files(source, target, &leaving.datasets, &mut receipt.data).await?;
+    let datasets = carry_items(source, target, &leaving.datasets, receipt).await?;
+    data::point_to(target, datasets, paths).await?;
     let kept = add_globals(source, target, &mut receipt.globals).await?;
     let space = target.space()?;
     receipt.cookies = cookies::add_missing(&source.space()?.jar, &space.jar);
@@ -290,6 +294,29 @@ async fn carry_over(
     receipt.drafts = handover.drafts.into_iter().map(|(id, _)| id).collect();
     receipt.environments = handover.environments;
     Ok(kept)
+}
+
+/// Trả về ID ở nơi nhận.
+async fn carry_items(
+    source: &Ctx,
+    target: &Ctx,
+    ids: &[String],
+    receipt: &mut Receipt,
+) -> Result<Vec<String>, ApiError> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    let moved = move_whole(source, ids.to_vec(), &receipt.from, &receipt.to).await?;
+    receipt.items.push(MovedItems {
+        created: moved.created,
+        trash: moved.trash,
+    });
+    for (old, new) in ids.iter().zip(&moved.ids) {
+        receipt
+            .owners
+            .push((source.secret_owner(old)?, target.secret_owner(new)?));
+    }
+    Ok(moved.ids)
 }
 
 /// Các dòng khai báo biến toàn cục trong file.

@@ -49,7 +49,7 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
         }
         Doc::Folder(doc) => replace_auth(&mut doc.auth),
         Doc::Request(doc) => replace_auth(&mut doc.auth),
-        Doc::WebSocket(_) | Doc::Environment(_) | Doc::Mock(_) => {}
+        Doc::WebSocket(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
     }
     if let Ok(mut value) = serde_json::to_value(&doc) {
         let mut here = BTreeSet::new();

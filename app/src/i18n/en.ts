@@ -36,6 +36,9 @@ export const en: Dictionary = {
   'Tắt {name}': 'Turn off {name}',
   'Bật {name}': 'Turn on {name}',
   'Xóa {name}': 'Delete {name}',
+  'Tên này được thay bằng ID ở trên.': 'This name is replaced with the ID above.',
+  'Dataset {name}': 'Dataset {name}',
+  'Mở dataset': 'Open dataset',
   'Chưa có biến này': 'No such variable yet',
   Tên: 'Name',
   'Giá trị': 'Value',
@@ -428,4 +431,5 @@ export const en: Dictionary = {
   'Với chữ đang chọn': 'Selected text',
   'Khu nháp': 'Scratch space',
   '{count} lần gửi': '{count} {count:send|sends}',
+  '{count} dataset': '{count} {count:dataset|datasets}',
 };

@@ -5,6 +5,7 @@ import { checks } from './checks';
 import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
+import { datasets } from './datasets';
 import { environments } from './environments';
 import { examples } from './examples';
 import { exporting } from './export';
@@ -47,6 +48,7 @@ export const FEATURES: Feature[] = [
   templates,
   environments,
   variables,
+  datasets,
   history,
   runner,
   mocks,

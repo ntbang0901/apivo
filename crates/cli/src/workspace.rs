@@ -7,12 +7,12 @@ use s1post_core::Scope;
 use s1post_model::Collection;
 use s1post_runner::{Selection, items, places};
 use s1post_store::{
-    Doc, Entry, GLOBALS, RunConfig, RunStop, Tree, Workspace, collection_to_model, passed_over,
-    picks, scope_from_environment,
+    Doc, Entry, GLOBALS, RunBeyond, RunConfig, RunStop, Tree, Workspace, collection_to_model,
+    passed_over, picks, scope_from_environment,
 };
 
 use crate::{
-    args::{Bail, RunArgs},
+    args::{Bail, RowsEnd, RunArgs},
     load,
 };
 
@@ -162,9 +162,23 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
             .context("cách chạy này dùng một environment không còn nữa")?;
         args.variables.environment.push(entry.path.clone());
     }
-    if args.iteration_data.is_none() && !config.data.is_empty() {
-        args.iteration_data = Some(space.root().join(&config.data));
+    if args.iteration_data.is_none() && args.iteration_data_dataset.is_none() {
+        if let Some(rows) = &config.rows {
+            let entry = space
+                .get(&rows.dataset)
+                .context("cách chạy này dùng một dataset không còn nữa")?;
+            args.iteration_data_dataset = Some(entry.path.display().to_string());
+            args.iteration_data_view = Some(rows.view.clone());
+            args.iteration_data_param = rows.params.clone();
+        } else if !config.data.is_empty() {
+            args.iteration_data = Some(space.root().join(&config.data));
+        }
     }
+    args.when_rows_end = args.when_rows_end.or(Some(match config.beyond {
+        RunBeyond::Last => RowsEnd::Last,
+        RunBeyond::Loop => RowsEnd::Loop,
+        RunBeyond::Stop => RowsEnd::Stop,
+    }));
     args.iteration_count = args.iteration_count.or(config.iterations);
     args.threads = args.threads.or(Some(config.threads.max(1)));
     args.share_cookies |= config.threads_share_cookies;

@@ -17,6 +17,7 @@ use crate::{
         self,
         asks::Asks,
         console::Console,
+        dataset::Datasets,
         import::Imports,
         mock::Mocks,
         response::Responses,
@@ -85,6 +86,7 @@ struct Inner {
     scratch: tokio::sync::Mutex<()>,
     vault: Vaults,
     runs: Runs,
+    datasets: Datasets,
     asks: Asks,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
@@ -114,6 +116,7 @@ impl App {
         let db = Db::open_with(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
+        let datasets = Datasets::new(&options.data_dir);
         Ok(Self(Arc::new(Inner {
             db,
             data_dir: options.data_dir,
@@ -138,6 +141,7 @@ impl App {
             scratch: tokio::sync::Mutex::default(),
             vault: Vaults::default(),
             runs: Runs::default(),
+            datasets,
             asks: Asks::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
@@ -310,6 +314,10 @@ impl App {
 
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
+    }
+
+    pub(crate) fn datasets(&self) -> &Datasets {
+        &self.0.datasets
     }
 
     pub(crate) fn trash(&self) -> Option<&PathBuf> {

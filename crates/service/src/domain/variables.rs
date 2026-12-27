@@ -11,6 +11,7 @@ use ts_rs::TS;
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
+    domain::dataset::dataset_names,
     route::{Nothing, Route},
     values::Layer,
 };
@@ -75,6 +76,8 @@ enum Origin {
     Globals,
     /// Mục trong két, dùng bằng `{{vault:tên}}`.
     Vault,
+    /// Tên dataset, nguồn hay view, ra ID của nó.
+    Dataset,
 }
 
 /// Một biến dùng được ở chỗ đang soạn.
@@ -159,6 +162,20 @@ async fn visible(ctx: Ctx, params: VisibleParams) -> Result<Vec<VisibleVariable>
         shadowed: false,
         empty: false,
     }));
+    for one in dataset_names(&ctx) {
+        let shadowed = found.iter().any(|variable| variable.name == one.name);
+        found.push(VisibleVariable {
+            name: one.name,
+            value: Some(one.id.into()),
+            secret: false,
+            origin: Origin::Dataset,
+            scope: one.dataset_id,
+            scope_name: one.dataset,
+            from_vault: None,
+            shadowed,
+            empty: false,
+        });
+    }
     Ok(found)
 }
 
@@ -225,7 +242,9 @@ async fn holds_variables(ctx: &Ctx, scope: &str) -> Result<(), ApiError> {
     let scope = scope.to_owned();
     ctx.files(move |files| match files.get(&scope)?.kind {
         Kind::Environment | Kind::Collection => Ok(()),
-        Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Mock => Err(no_variables()),
+        Kind::Folder | Kind::Request | Kind::Dataset | Kind::WebSocket | Kind::Mock => {
+            Err(no_variables())
+        }
     })
     .await
 }
@@ -326,7 +345,7 @@ fn variables_of(files: &Workspace, scope: &str) -> Result<(Doc, Vec<VariableDoc>
     let variables = match &doc {
         Doc::Environment(doc) => doc.variables.clone(),
         Doc::Collection(doc) => doc.variables.clone(),
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
             return Err(no_variables());
         }
     };

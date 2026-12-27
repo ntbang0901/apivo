@@ -14,7 +14,7 @@ import { toastError } from '@/ui/toast';
 import styles from './AbsorbDialog.module.css';
 import { absorbScratch } from './scratch';
 
-type Part = 'collections' | 'environments' | 'history' | 'drafts';
+type Part = 'collections' | 'environments' | 'datasets' | 'history' | 'drafts';
 
 interface Choice {
   id: Part;
@@ -32,6 +32,11 @@ const PARTS: Choice[] = [
     id: 'environments',
     count: ({ environments }) => environments,
     label: (count) => t('Môi trường ({count})', { count }),
+  },
+  {
+    id: 'datasets',
+    count: ({ datasets }) => datasets,
+    label: (count) => t('Dataset ({count})', { count }),
   },
   {
     id: 'history',
@@ -72,6 +77,7 @@ export function AbsorbDialog({ close }: { close: () => void }) {
     void absorbScratch(path, {
       collections: moves('collections'),
       environments: moves('environments'),
+      datasets: moves('datasets'),
       history: moves('history'),
       drafts: moves('drafts'),
     });

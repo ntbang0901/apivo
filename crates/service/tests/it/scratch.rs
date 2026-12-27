@@ -282,7 +282,8 @@ async fn receiving(bench: &Bench, filled: &Filled) -> Space {
 
 fn everything(to: &Space) -> Value {
     json!({
-        "to": to.path, "collections": true, "environments": true, "history": true, "drafts": true,
+        "to": to.path, "collections": true, "environments": true, "datasets": true,
+        "history": true, "drafts": true,
     })
 }
 
@@ -360,8 +361,8 @@ async fn only_what_was_ticked_moves() {
     let filled = filled(&bench, &server).await;
     let target = receiving(&bench, &filled).await;
     let params = json!({
-        "to": target.path, "collections": false, "environments": true, "history": false,
-        "drafts": true,
+        "to": target.path, "collections": false, "environments": true, "datasets": false,
+        "history": false, "drafts": true,
     });
     bench.call("workspace.absorb", params).await;
     assert_eq!(
@@ -576,4 +577,145 @@ async fn a_request_still_running_finishes_in_the_new_place() {
     }
     assert_eq!(made.history(&bench).await, 1);
     assert!(!PathBuf::from(&scratch.path).exists());
+}
+
+/// Tính từ khu nháp, tới thư mục tạm chứa mọi thứ của test.
+const OUTSIDE: &str = "../../../ngoài.csv";
+
+/// Dataset của khu nháp: một file trong workspace, một file ở ngoài đã được cho đọc và một file đã
+/// mất.
+async fn dataset(bench: &Bench, scratch: &Space, outside: &str) -> String {
+    let files = PathBuf::from(&scratch.path).join("datasets/files");
+    fs::create_dir_all(&files).unwrap();
+    fs::write(files.join("khách.csv"), "ma,ten\n1,An\n2,Bình\n").unwrap();
+    fs::write(bench.dir().join("ngoài.csv"), "ma\n9\n").unwrap();
+    let trust = json!({ "path": outside });
+    scratch.call(bench, "dataset.trust", trust).await;
+    let doc = json!({
+        "kind": "dataset", "name": "Khách",
+        "sources": [
+            { "id": "s1", "name": "khach", "kind": "file", "path": "datasets/files/khách.csv" },
+            { "id": "s2", "name": "ngoai", "kind": "file", "path": outside },
+            { "id": "s3", "name": "mat", "kind": "file", "path": "datasets/files/mất.csv" },
+        ],
+        "views": [{ "id": "v1", "name": "tất cả", "query": "SELECT ten FROM khach" }],
+    });
+    scratch.add(bench, None, doc).await
+}
+
+async fn sources(bench: &Bench, space: &Space, id: &str) -> Vec<(String, Value)> {
+    let shape = space
+        .call(bench, "dataset.shape", json!({ "id": id }))
+        .await;
+    let sources = shape["sources"].as_array().unwrap().iter();
+    sources
+        .map(|one| (one["status"].as_str().unwrap().into(), one["rows"].clone()))
+        .collect()
+}
+
+async fn names(bench: &Bench, space: &Space, id: &str) -> Value {
+    let ask = json!({ "id": id, "what": { "view": "v1" }, "params": [], "job": space.id });
+    let answer = space.call(bench, "dataset.query", ask).await;
+    let rows = answer["page"].as_array().unwrap().iter();
+    rows.map(|row| row["cells"][0]["text"].clone()).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dataset_moves_with_its_data_and_comes_back() {
+    let bench = Bench::new().await;
+    let scratch = scratch(&bench).await;
+    let id = dataset(&bench, &scratch, OUTSIDE).await;
+    let found = [
+        ("ready".to_owned(), json!(2)),
+        ("ready".to_owned(), json!(1)),
+        ("missing".to_owned(), Value::Null),
+    ];
+    assert_eq!(sources(&bench, &scratch, &id).await, found);
+    let contents = bench.call("workspace.scratchContents", json!({})).await;
+    assert_eq!(
+        (&contents["datasets"], &contents["something"]),
+        (&json!(1), &json!(true))
+    );
+
+    // Nơi nhận đã có file cùng tên với file dữ liệu và với file đã mất, nội dung khác.
+    let path = bench.dir().join("nhan");
+    let params = json!({ "path": path, "name": "Nhận" });
+    let target = space(&bench, "workspace.create", params).await;
+    let theirs = path.join("datasets/files");
+    fs::create_dir_all(&theirs).unwrap();
+    fs::write(theirs.join("khách.csv"), "ten\ncủa nơi nhận\n").unwrap();
+    fs::write(theirs.join("mất.csv"), "ten\ncủa nơi nhận\n").unwrap();
+
+    let moved = bench.call("workspace.absorb", everything(&target)).await;
+    assert_eq!(target.tree(&bench).await["datasets"], json!([id]));
+    assert_eq!(scratch.tree(&bench).await["datasets"], Value::Null);
+    assert_eq!(sources(&bench, &target, &id).await, found);
+    assert_eq!(names(&bench, &target, &id).await, json!(["An", "Bình"]));
+    let doc = target.call(&bench, "item.read", json!({ "id": id })).await;
+    assert_eq!(
+        doc["doc"]["sources"][0]["path"],
+        "datasets/files/khách-2.csv"
+    );
+
+    let params = json!({ "receipt": moved["receipt"] });
+    bench.call("workspace.unabsorb", params).await;
+    assert_eq!(target.tree(&bench).await["datasets"], Value::Null);
+    assert_eq!(sources(&bench, &scratch, &id).await, found);
+    assert_eq!(names(&bench, &scratch, &id).await, json!(["An", "Bình"]));
+    let mut left: Vec<String> = fs::read_dir(&theirs)
+        .unwrap()
+        .map(|one| one.unwrap().file_name().into_string().unwrap())
+        .collect();
+    left.sort();
+    assert_eq!(left, ["khách.csv", "mất.csv"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn making_a_workspace_takes_datasets_along_whatever_the_folder_holds() {
+    for has_files in [false, true] {
+        let bench = Bench::new().await;
+        let scratch = scratch(&bench).await;
+        let outside = bench.dir().join("ngoài.csv");
+        let id = dataset(&bench, &scratch, outside.to_str().unwrap()).await;
+        let to = bench.dir().join("du-an");
+        if has_files {
+            fs::create_dir(&to).unwrap();
+            fs::write(to.join("README.md"), "của repo").unwrap();
+        }
+        let params = json!({ "path": to, "name": "Dự án" });
+        let made = space(&bench, "workspace.adopt", params).await;
+        assert_eq!(names(&bench, &made, &id).await, json!(["An", "Bình"]));
+        assert!(to.join("datasets/files/khách.csv").is_file());
+        let status = sources(&bench, &made, &id).await;
+        assert_eq!(status[1].0, "ready", "có sẵn file: {has_files}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failure_while_moving_a_dataset_leaves_no_data_behind() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let filled = filled(&bench, &server).await;
+    let id = dataset(&bench, &filled.scratch, OUTSIDE).await;
+    let target = receiving(&bench, &filled).await;
+    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER hong BEFORE UPDATE OF workspace ON history
+         BEGIN SELECT RAISE(ABORT, 'ổ đĩa hỏng'); END",
+    )
+    .unwrap();
+    let moving = bench
+        .app
+        .call(None, "workspace.absorb", everything(&target));
+    moving.await.expect_err("phải báo lỗi");
+    assert_as_before(&bench, &filled, &target).await;
+    assert_eq!(
+        names(&bench, &filled.scratch, &id).await,
+        json!(["An", "Bình"])
+    );
+    assert!(
+        !PathBuf::from(&target.path)
+            .join("datasets/files/khách.csv")
+            .exists()
+    );
 }

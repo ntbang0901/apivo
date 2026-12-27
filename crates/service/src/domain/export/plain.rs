@@ -114,7 +114,7 @@ impl Finder<'_> {
             }
             Doc::Request(doc) => self.request(doc),
             Doc::WebSocket(doc) => self.socket(doc),
-            Doc::Environment(_) | Doc::Mock(_) => {}
+            Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
         }
     }
 

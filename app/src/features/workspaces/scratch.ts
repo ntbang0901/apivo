@@ -4,9 +4,10 @@ import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { followDraft } from '@/state/docs';
 import { writeNow } from '@/state/later';
+import { recallAll, restoreAll } from '@/state/memory';
 import { bringBack, type Carried, carried } from '@/state/scratch';
 import { openScratch, openWorkspace, useSession } from '@/state/session';
-import { removeTab, type TabData } from '@/state/tabs';
+import { removeTab } from '@/state/tabs';
 import { reloadTree } from '@/state/tree';
 import { lastPart } from '@/state/workspaces';
 import { toastError } from '@/ui/toast';
@@ -28,7 +29,7 @@ export async function absorbScratch(path: string, what: Omit<Absorb, 'to'>): Pro
   }
   const { receipt, keptGlobals } = done;
   await Promise.all([reloadTree(), ...receipt.drafts.map(followDraft)]);
-  const moved = what.drafts ? await bringBack(here) : [];
+  const moved = what.drafts ? await bringBack(here) : { tabs: [], notes: {} };
   const description = keptGlobals.length
     ? t('Giữ giá trị của “{name}” cho: {names}', { name, names: keptGlobals.join(', ') })
     : undefined;
@@ -37,7 +38,13 @@ export async function absorbScratch(path: string, what: Omit<Absorb, 'to'>): Pro
   });
 }
 
-async function giveBack(receipt: Receipt, here: Carried, moved: TabData[]): Promise<void> {
+async function giveBack(
+  receipt: Receipt,
+  here: Carried,
+  moved: Pick<Carried, 'tabs' | 'notes'>,
+): Promise<void> {
+  // Có thể người dùng đã gõ tiếp ở workspace nhận.
+  const latest = recallAll('workspace', (key) => key in moved.notes);
   try {
     await writeNow();
     await call('workspace.unabsorb', { receipt });
@@ -45,6 +52,7 @@ async function giveBack(receipt: Receipt, here: Carried, moved: TabData[]): Prom
     toastError(t('Chưa hoàn tác được'), error);
     return;
   }
-  for (const tab of moved) removeTab(tab);
-  if (await openScratch()) await bringBack(here);
+  for (const tab of moved.tabs) removeTab(tab);
+  restoreAll('workspace', Object.fromEntries(Object.keys(latest).map((key) => [key, null])));
+  if (await openScratch()) await bringBack({ ...here, notes: { ...here.notes, ...latest } }, true);
 }

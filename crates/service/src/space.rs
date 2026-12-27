@@ -226,6 +226,17 @@ impl Space {
                 return;
             };
             let ours = |path: &PathBuf| !is_hidden(path, &space.root);
+            // File dữ liệu của dataset không nằm trong cây, nên phải báo riêng.
+            let is_data = |path: &PathBuf| {
+                let inside = path.strip_prefix(&space.root).ok();
+                inside.is_some_and(|path| {
+                    path.starts_with("datasets") && path.components().count() > 2
+                })
+            };
+            let changed = events.iter().filter(|event| !event.kind.is_access());
+            if changed.flat_map(|event| &event.paths).any(is_data) {
+                app.emit(Some(space.id.clone()), AppEvent::DataFilesChanged);
+            }
             if events.iter().any(|event| event.paths.iter().any(ours)) {
                 let manifest = space.edit(&app, |files| {
                     files.reload()?;

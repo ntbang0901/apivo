@@ -34,6 +34,8 @@ pub(crate) struct Variables<'a> {
     pub responses: &'a HashMap<ResponseRef, Result<String, String>>,
     /// Những mục đã hỏi két. `None` khi lần chạy này không có két.
     pub vault: Option<&'a Taken>,
+    /// Tên dataset, nguồn và view, tra sau mọi biến.
+    pub names: &'a HashMap<String, String>,
     /// Dùng giá trị điền sẵn của câu hỏi chưa ai trả lời.
     pub defaults: bool,
     pub found: RefCell<Found>,
@@ -109,7 +111,7 @@ impl Variables<'_> {
         if name.starts_with('$') {
             return s1post_dynamic::generate(name);
         }
-        None
+        self.names.get(name).cloned()
     }
 
     fn compute(&self, token: &str, expression: &Expression) -> Option<String> {
