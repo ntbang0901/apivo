@@ -2,6 +2,9 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
+/** Phần trăm màu cảnh báo pha vào nền của một chỗ khớp. */
+export const MATCH_TINT = 10;
+
 /** Màu lấy từ biến CSS nên đổi sáng tối không phải dựng lại khung soạn. */
 const look = EditorView.theme({
   '&': { height: '100%', color: 'var(--text)', fontSize: 'var(--code-size)' },
@@ -36,13 +39,17 @@ const look = EditorView.theme({
   },
   '.cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket': { color: 'var(--error)' },
   '.cm-selectionMatch': { backgroundColor: 'var(--surface-3)' },
+  // Nền đậm hơn thì chữ có màu cú pháp không còn đọc được ở vài theme, nên viền giữ phần nổi bật.
   '.cm-searchMatch': {
     borderRadius: '2px',
-    backgroundColor: 'color-mix(in srgb, var(--warn) 30%, transparent)',
+    backgroundColor: `color-mix(in srgb, var(--warn) ${MATCH_TINT}%, transparent)`,
+    boxShadow: '0 0 0 1px color-mix(in srgb, var(--warn) 70%, transparent)',
   },
-  // Chữ ở chỗ đang khớp đổi sang màu nền, để đọc được trên mọi theme.
+  // Chữ ở chỗ đang đứng đổi sang màu nền, để đọc được trên mọi theme. Chữ `{{biến}}` nằm bên
+  // trong có nền riêng, nên phải đè cả nền.
   '.cm-searchMatch-selected, .cm-searchMatch-selected *': {
-    backgroundColor: 'var(--warn)',
+    backgroundColor: 'var(--warn) !important',
+    boxShadow: 'none !important',
     color: 'var(--surface) !important',
   },
   '.cm-findZone': { backgroundColor: 'color-mix(in srgb, var(--highlight) 12%, transparent)' },
