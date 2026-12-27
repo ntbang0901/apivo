@@ -36,10 +36,13 @@ s1post-testkit = { path = "crates/testkit" }
 s1post-webapi = { path = "crates/webapi" }
 s1post-wire = { path = "crates/wire" }
 s1post-access = { path = "crates/access" }
+s1post-server = { path = "crates/server" }
 
 async-trait = "0.1"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
 base64 = "0.22"
 bytes = "1"
+clap = { version = "4", features = ["derive", "wrap_help"] }
 encoding_rs = "0.8"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 http-body-util = "0.1.5"
@@ -68,11 +71,14 @@ sha2 = "0.11.3"
 similar = "3.3"
 tempfile = "3"
 thiserror = "2"
+tokio-openssl = "0.6.5"
 tokio-tungstenite = { version = "0.30", default-features = false }
 tungstenite = { version = "0.30", default-features = false }
 ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tower = { version = "0.5.3", default-features = false, features = ["util"] }
 url = "2"
+uuid = { version = "1.30", features = ["v4"] }
 zip = { version = "9.10", default-features = false, features = ["deflate"] }
 
 [workspace.lints.rust]
