@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TreeView, WorkspaceInfo } from '@/engine/api';
 import { fakeEngine } from '../../tests/engine';
 import { recall, remember } from './memory';
+import { readOwn, writeOwn } from './own';
 import { abandonOpening, createWorkspace, openWorkspace, useSession } from './session';
 
 const info = (name: string): WorkspaceInfo => ({
@@ -84,6 +85,18 @@ describe('bỏ một lượt mở treo', () => {
     abandonOpening();
     await slow;
     expect(recall('lastWorkspace', null, 'app')).toBeNull();
+  });
+
+  it('cửa sổ này nhớ thư mục treo còn cửa sổ khác nhớ thư mục khác thì chỉ quên cái treo', async () => {
+    remember('lastWorkspace', '/nha/nhanh', 'app');
+    writeOwn('lastWorkspace', '/nha/cham');
+    useSession.setState({ phase: 'starting' });
+    const slow = openWorkspace('/nha/cham');
+    await Promise.resolve();
+    abandonOpening();
+    await slow;
+    expect(readOwn('lastWorkspace')).toBeNull();
+    expect(recall('lastWorkspace', null, 'app')).toBe('/nha/nhanh');
   });
 
   it('bỏ lượt chuyển sang workspace khác thì workspace đang nhớ vẫn còn', async () => {

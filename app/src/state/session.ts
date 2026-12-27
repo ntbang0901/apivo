@@ -108,9 +108,10 @@ export function abandonOpening(): void {
   useSession.setState({ opening: null });
   if (phase !== 'starting') return;
   // Không quên thì lần mở app sau lại chờ đúng thư mục vừa bỏ. Nó vẫn nằm trong danh sách gần đây.
-  if (opening !== null && recall<string | null>(LAST, null, 'app') === opening) {
-    remember(LAST, null, 'app');
-    writeOwn(LAST, null);
+  if (opening !== null) {
+    // Hai cửa sổ có thể nhớ hai thư mục khác nhau, nên xét riêng từng chỗ nhớ.
+    if (recall<string | null>(LAST, null, 'app') === opening) remember(LAST, null, 'app');
+    if (readOwn(LAST) === opening) writeOwn(LAST, null);
   }
   enterWorkspace(null);
   void welcome();
