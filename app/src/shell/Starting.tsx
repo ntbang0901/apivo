@@ -60,8 +60,11 @@ export function Starting() {
  */
 function useNaming(boot: Element | null): void {
   useEffect(() => {
-    const stage = boot?.parentElement?.querySelector('.naming');
-    if (stage) return playNaming(stage, Math.max(0, QUICK - performance.now()) + HOLD);
+    const stage = boot?.parentElement?.querySelector<SVGElement>('.naming');
+    if (!stage) return;
+    // Đọc được cài đặt mà khác tiếng của máy thì cả app vẽ lại, chuyển động phải đi tiếp chứ không về đầu.
+    stage.dataset.starts ??= String(Math.max(QUICK, performance.now()) + HOLD);
+    return playNaming(stage, Number(stage.dataset.starts) - performance.now());
   }, [boot]);
 }
 

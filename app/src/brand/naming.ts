@@ -134,7 +134,10 @@ export const HOLD = 300;
 /** Đi từ tên tới dấu mất chừng này ms. */
 export const MORPH = 1100;
 
-/** Chạy chuyển động trên khung vẽ do `namingMarkup` viết. Gọi hàm trả về là dừng ở khung đang đứng. */
+/**
+ * Chạy chuyển động trên khung vẽ do `namingMarkup` viết. `wait` âm là đã chạy được chừng ấy ms rồi, đi
+ * tiếp từ đó. Gọi hàm trả về là dừng ở khung đang đứng.
+ */
 export function playNaming(stage: Element, wait: number = HOLD): () => void {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     show(stage, 1);
@@ -142,7 +145,7 @@ export function playNaming(stage: Element, wait: number = HOLD): () => void {
   }
   let next = 0;
   const timer = setTimeout(() => {
-    const from = performance.now();
+    const from = performance.now() + Math.min(0, wait);
     const step = () => {
       const t = within((performance.now() - from) / MORPH);
       show(stage, t);

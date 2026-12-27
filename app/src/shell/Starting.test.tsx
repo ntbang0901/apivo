@@ -8,6 +8,7 @@ import { fillPage } from '../brand/boot';
 import style from '../brand/boot.css?raw';
 import { HOLD, MORPH } from '../brand/naming';
 import { NAMING, STUCK } from './Opening';
+import { Safe } from './Safe';
 import { appearIfSlow, dismissBoot, QUICK, Starting } from './Starting';
 
 beforeEach(() => {
@@ -95,6 +96,38 @@ describe('màn khởi động', () => {
     unmount();
     pass(MORPH);
     expect(v.getAttribute('d')).toBe(halfway);
+  });
+
+  it('khung vẽ lại giữa chừng, như khi đổi ngôn ngữ, thì chuyển động đi tiếp chứ không về đầu', () => {
+    const v = stage();
+    const { unmount } = render(<Starting />);
+    pass(QUICK + HOLD + MORPH / 2);
+    const halfway = v.getAttribute('d');
+    unmount();
+    render(<Starting />);
+    pass(50);
+    expect(v.getAttribute('d')).not.toBe(halfway);
+    pass(MORPH / 2);
+    expect(document.querySelector('#boot [data-part="landed"]')).toHaveAttribute(
+      'display',
+      'inline',
+    );
+  });
+
+  it('app vẽ hỏng ngay lúc mở thì lời báo không bị màn khởi động che', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const boot = stage().closest('#boot') as HTMLElement;
+    const Broken = () => {
+      throw new Error('hỏng');
+    };
+    render(
+      <Safe place="app">
+        <Broken />
+      </Safe>,
+    );
+    expect(screen.getByText('Phần này gặp lỗi')).toBeInTheDocument();
+    pass(150);
+    expect(boot).not.toBeInTheDocument();
   });
 
   it('đổi workspace xong ngay thì không có dấu nào nháy lên', () => {
