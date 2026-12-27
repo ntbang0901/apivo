@@ -11,7 +11,7 @@ use s1post_core::{Auth, Request, Response};
 use serde_json::{Value, json};
 
 use crate::{
-    Aws as Config, Entry, Keeper, Page, Place, Reach, Sessions, Store, Trouble, TroubleKind,
+    AwsStore as Config, Entry, Keeper, Page, Place, Reach, Sessions, Store, Trouble, TroubleKind,
     keeper::Fetched,
     wire::{Wire, base, request, said},
 };

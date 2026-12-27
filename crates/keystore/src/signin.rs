@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AwsKeys, Config, Keeper, Sessions, Store, Trouble, VaultAuth, aws, hashicorp};
+use crate::{AwsKeySource, Config, Keeper, Sessions, Store, Trouble, VaultAuth, aws, hashicorp};
 
 /// Người dùng phải làm gì để đăng nhập một kết nối.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
@@ -53,10 +53,10 @@ impl Keeper {
                     return Some(Step::Code);
                 }
                 match &config.keys {
-                    AwsKeys::Profile { profile } => {
+                    AwsKeySource::Profile { profile } => {
                         aws::is_sso(self, profile).then_some(Step::Device)
                     }
-                    AwsKeys::Typed { .. } => None,
+                    AwsKeySource::Typed { .. } => None,
                 }
             }
             Config::OnePassword(_) | Config::Command(_) => None,

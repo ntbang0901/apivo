@@ -4,7 +4,7 @@
 use serde_json::Value;
 
 use crate::{
-    Command as Config, Keeper, Place, Reach, Sessions, Store, Trouble, TroubleKind,
+    CommandStore as Config, Keeper, Place, Reach, Sessions, Store, Trouble, TroubleKind,
     keeper::Fetched, process::Run, value::extract,
 };
 

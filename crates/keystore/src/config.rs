@@ -32,9 +32,9 @@ impl Kind {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Config {
     HashiCorp(HashiCorp),
-    Aws(Aws),
+    Aws(AwsStore),
     OnePassword(OnePassword),
-    Command(Command),
+    Command(CommandStore),
 }
 
 impl Config {
@@ -150,9 +150,9 @@ impl PasswordKind {
 /// AWS Secrets Manager và Parameter Store.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
-pub struct Aws {
+pub struct AwsStore {
     pub region: String,
-    pub keys: AwsKeys,
+    pub keys: AwsKeySource,
     /// ARN hoặc số sê-ri của thiết bị MFA.
     pub mfa_serial: String,
     pub role_arn: String,
@@ -167,7 +167,7 @@ pub struct Aws {
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
-pub enum AwsKeys {
+pub enum AwsKeySource {
     /// Một profile trong `~/.aws`, đọc lúc cần.
     Profile {
         #[serde(default)]
@@ -177,7 +177,7 @@ pub enum AwsKeys {
     Typed { access_key_id: String },
 }
 
-impl Default for AwsKeys {
+impl Default for AwsKeySource {
     fn default() -> Self {
         Self::Profile {
             profile: String::new(),
@@ -205,7 +205,7 @@ pub enum OnePasswordSignIn {
 /// Một lệnh do người dùng gõ, có chỗ `{name}`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
-pub struct Command {
+pub struct CommandStore {
     pub line: String,
     /// Lệnh in JSON thì lấy trường này. Trống là lấy cả chữ in ra.
     pub field: String,

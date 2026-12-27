@@ -283,22 +283,9 @@ export type AuthDoc = {
 type: string, } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });
 
 /**
- * AWS Secrets Manager và Parameter Store.
- */
-export type Aws = { region: string, keys: AwsKeys, 
-/**
- * ARN hoặc số sê-ri của thiết bị MFA.
- */
-mfaSerial: string, roleArn: string, 
-/**
- * Thay cho địa chỉ của AWS, ví dụ LocalStack hay VPC endpoint.
- */
-endpoint: string, };
-
-/**
  * Khóa AWS lấy từ đâu.
  */
-export type AwsKeys = { "source": "profile", profile: string, } | { "source": "typed", accessKeyId: string, };
+export type AwsKeySource = { "source": "profile", profile: string, } | { "source": "typed", accessKeyId: string, };
 
 /**
  * Không kèm khóa nào.
@@ -312,6 +299,19 @@ needsLogin: boolean,
  * Vì sao profile này không dùng được.
  */
 problem: string | null, };
+
+/**
+ * AWS Secrets Manager và Parameter Store.
+ */
+export type AwsStore = { region: string, keys: AwsKeySource, 
+/**
+ * ARN hoặc số sê-ri của thiết bị MFA.
+ */
+mfaSerial: string, roleArn: string, 
+/**
+ * Thay cho địa chỉ của AWS, ví dụ LocalStack hay VPC endpoint.
+ */
+endpoint: string, };
 
 /**
  * Một mục trong két bị chặn lại vì máy nhận không có trong danh sách được phép của nó.
@@ -698,15 +698,6 @@ id: string, reference: string, };
 
 export type ColumnKind = "text" | "number" | "boolean";
 
-/**
- * Một lệnh do người dùng gõ, có chỗ `{name}`.
- */
-export type Command = { line: string, 
-/**
- * Lệnh in JSON thì lấy trường này. Trống là lấy cả chữ in ra.
- */
-field: string, };
-
 export type CommandLineInfo = { state: CommandState, 
 /**
  * Nơi lệnh đang nằm, hoặc sẽ được đặt vào.
@@ -726,6 +717,15 @@ reachable: boolean,
 fix: string | null, };
 
 export type CommandState = "absent" | "ready" | "stale" | "foreign";
+
+/**
+ * Một lệnh do người dùng gõ, có chỗ `{name}`.
+ */
+export type CommandStore = { line: string, 
+/**
+ * Lệnh in JSON thì lấy trường này. Trống là lấy cả chữ in ra.
+ */
+field: string, };
 
 export type Commit = { id: string, 
 /**
@@ -870,7 +870,7 @@ trials?: { [key in string]: string },
  */
 answers?: { [key in string]: string }, };
 
-export type Config = { "kind": "hashiCorp" } & HashiCorp | { "kind": "aws" } & Aws | { "kind": "onePassword" } & OnePassword | { "kind": "command" } & Command;
+export type Config = { "kind": "hashiCorp" } & HashiCorp | { "kind": "aws" } & AwsStore | { "kind": "onePassword" } & OnePassword | { "kind": "command" } & CommandStore;
 
 export type ConflictField = { 
 /**

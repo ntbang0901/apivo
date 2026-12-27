@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use config::{
-    Aws, AwsKeys, Command, Config, HashiCorp, Kind, OnePassword, OnePasswordSignIn, PasswordKind,
-    VaultAuth,
+    AwsKeySource, AwsStore, CommandStore, Config, HashiCorp, Kind, OnePassword, OnePasswordSignIn,
+    PasswordKind, VaultAuth,
 };
 pub use keeper::{Entry, Environment, Found, Keeper, Page, Reach, SearchPath, Status};
 pub use place::Place;

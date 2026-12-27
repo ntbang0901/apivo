@@ -176,7 +176,7 @@ impl Aws<'_> {
     }
 
     pub(crate) async fn begin_device(&self) -> Result<Device, Trouble> {
-        let crate::AwsKeys::Profile { profile } = &self.config.keys else {
+        let crate::AwsKeySource::Profile { profile } = &self.config.keys else {
             return Err(Trouble::other("kết nối này không dùng profile SSO"));
         };
         let directory = self

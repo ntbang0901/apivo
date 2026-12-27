@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::{Aws, Keys, hidden};
 use crate::{
-    AwsKeys, SECRET_ACCESS_KEY, SESSION_TOKEN, Session, Status, Trouble, TroubleKind, now,
+    AwsKeySource, SECRET_ACCESS_KEY, SESSION_TOKEN, Session, Status, Trouble, TroubleKind, now,
     wire::said,
 };
 
@@ -50,7 +50,7 @@ impl Aws<'_> {
     }
 
     fn profile_region(&self) -> Option<String> {
-        let AwsKeys::Profile { profile } = &self.config.keys else {
+        let AwsKeySource::Profile { profile } = &self.config.keys else {
             return None;
         };
         match load_aws_profile(self.keeper.aws.as_ref()?, profile).ok()? {
@@ -62,7 +62,7 @@ impl Aws<'_> {
     /// Khóa gõ tay hoặc của profile, trước MFA và role.
     async fn base_keys(&self) -> Result<Keys, Trouble> {
         match &self.config.keys {
-            AwsKeys::Typed { access_key_id } => {
+            AwsKeySource::Typed { access_key_id } => {
                 let secret = self.store.credentials.get(SECRET_ACCESS_KEY);
                 let (false, Some(secret)) = (access_key_id.trim().is_empty(), secret) else {
                     return Err(Trouble::other(
@@ -76,7 +76,7 @@ impl Aws<'_> {
                     region: None,
                 })
             }
-            AwsKeys::Profile { profile } => {
+            AwsKeySource::Profile { profile } => {
                 let directory = self
                     .keeper
                     .aws
@@ -214,7 +214,7 @@ impl Aws<'_> {
     }
 
     pub(crate) fn status(&self) -> Status {
-        if let AwsKeys::Typed { .. } = self.config.keys
+        if let AwsKeySource::Typed { .. } = self.config.keys
             && self.store.credentials.get(SECRET_ACCESS_KEY).is_none()
         {
             return Status::NoCredentials;
@@ -228,7 +228,7 @@ impl Aws<'_> {
                 None => Status::SignedOut,
             };
         }
-        let AwsKeys::Profile { profile } = &self.config.keys else {
+        let AwsKeySource::Profile { profile } = &self.config.keys else {
             return Status::Ready { until: None };
         };
         let Some(directory) = &self.keeper.aws else {
