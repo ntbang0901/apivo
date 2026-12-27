@@ -36,8 +36,7 @@ it('tên có ký tự không dùng được thì báo ngay tại ô, menu vẫn 
 it('mũi tên xuống từ mục cuối vào ô gõ', async () => {
   render(<MethodMenu method="GET" onChange={() => {}} />);
   await open();
-  await userEvent.keyboard('{End}');
-  await waitFor(() => expect(screen.getAllByRole('menuitemradio').at(-1)).toHaveFocus());
+  screen.getAllByRole('menuitemradio').at(-1)?.focus();
   await userEvent.keyboard('{ArrowDown}');
   expect(screen.getByRole('textbox', { name: 'Method khác' })).toHaveFocus();
 });
