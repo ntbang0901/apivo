@@ -573,3 +573,19 @@ fn the_scratch_pad_of_the_app_is_left_to_the_app() {
     assert!(refused.err.contains("khu nháp"), "{}", refused.err);
     assert!(root.join("s1post.yaml").exists());
 }
+
+#[test]
+fn a_workspace_made_again_in_the_same_folder_is_listed_once() {
+    let place = Place::new();
+    for _ in 0..2 {
+        let _ = fs::remove_dir_all(place.path("lại"));
+        ok(&place, ".", &["init", "lại", "--name", "Lại"]);
+        ok(&place, ".", &["workspace", "add", "lại"]);
+    }
+    let listed = ok(&place, ".", &["workspace", "list"]);
+    assert_eq!(listed.as_array().unwrap().len(), 1, "{listed}");
+    ok(&place, ".", &["collection", "list", "--workspace", "Lại"]);
+    ok(&place, ".", &["workspace", "forget", "Lại"]);
+    let listed = ok(&place, ".", &["workspace", "list"]);
+    assert_eq!(listed, json!([]));
+}

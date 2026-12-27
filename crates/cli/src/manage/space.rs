@@ -2,6 +2,7 @@
 
 use std::{
     cell::OnceCell,
+    collections::HashSet,
     env,
     io::{self, IsTerminal},
     path::{Path, PathBuf},
@@ -105,7 +106,9 @@ pub fn known(db: Option<&Db>) -> Result<Vec<WorkspaceRow>> {
     };
     let data = vault::data_dir()?;
     let mut rows = db.workspaces()?;
-    rows.retain(|row| !is_scratch(&data, Path::new(&row.path)));
+    // Thư mục bị xóa rồi dựng lại thì có hai dòng cùng đường dẫn. Dòng mở gần nhất đứng trước.
+    let mut seen = HashSet::new();
+    rows.retain(|row| !is_scratch(&data, Path::new(&row.path)) && seen.insert(row.path.clone()));
     Ok(rows)
 }
 

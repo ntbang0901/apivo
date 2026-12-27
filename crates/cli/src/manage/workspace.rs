@@ -375,7 +375,10 @@ fn forget(place: &str, out: &Out) -> Result<()> {
         }
     };
     if let Some(db) = &db {
-        db.list_workspace(&row.id, false)?;
+        let same = db.workspaces()?.into_iter();
+        for one in same.filter(|one| one.path == row.path) {
+            db.list_workspace(&one.id, false)?;
+        }
     }
     let name = &row.name;
     let json = json!({"name": name, "path": row.path, "alreadyForgotten": !row.listed});
