@@ -8,7 +8,8 @@ pub fn syntax_error(code: &str) -> Option<String> {
         .and_then(|runtime| Context::full(&runtime))
         .ok()?;
     context.with(|ctx| {
-        let compile: Function = ctx.globals().get("Function").ok()?;
+        // Script chạy trong hàm async, nên `await` ở ngoài cùng là đúng.
+        let compile: Function = ctx.eval("(async () => {}).constructor").ok()?;
         let compiled = compile.call::<_, Function>((code,)).catch(&ctx);
         compiled.err().map(|error| {
             error

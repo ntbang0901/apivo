@@ -1,22 +1,17 @@
 //! Vào một workspace: thư mục này ứng với dữ liệu nào trên máy.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::path::Path;
 
-use s1post_store::{Manifest, StoreError, Workspace, id_from};
+use s1post_shared::workspace::local_id;
+pub(crate) use s1post_shared::workspace::real;
+use s1post_store::{Manifest, StoreError, Workspace};
 
 use super::{WorkspaceInfo, place, read};
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash, space::Space};
 
 /// Đường dẫn thật, để hai cách viết cùng một thư mục không bị coi là hai nơi.
-pub(crate) fn real(path: &Path) -> PathBuf {
-    fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
-}
-
 pub(super) fn enter(ctx: &Ctx, files: Workspace) -> Result<WorkspaceInfo, ApiError> {
-    let id = local_id(ctx, &files)?;
+    let id = local_id(ctx.db(), &files)?;
     let info = WorkspaceInfo::of(&id, &files);
     let manifest = files.manifest().id.clone();
     let space = settle(ctx, id, files)?;
@@ -36,7 +31,7 @@ pub(crate) async fn visit(ctx: &Ctx, path: &str) -> Result<Ctx, ApiError> {
         Some(space) => space,
         None => {
             let files = read(root).await?;
-            Space::quiet(&ctx.app, local_id(ctx, &files)?, files)?
+            Space::quiet(&ctx.app, local_id(ctx.db(), &files)?, files)?
         }
     };
     Ok(Ctx {
@@ -71,30 +66,6 @@ pub(super) fn settle(
         ctx.app.emit(Some(id), AppEvent::WorkspaceMoved { path });
     }
     Ok(space)
-}
-
-/// Thường là ID trong file. Bản chép tay hay một worktree khác của cùng repo mang cùng ID đó, nhưng
-/// phải có nháp, lịch sử và giá trị bí mật riêng.
-fn local_id(ctx: &Ctx, files: &Workspace) -> Result<String, ApiError> {
-    let manifest = &files.manifest().id;
-    let root = real(files.root());
-    let from_path = || id_from(&format!("{manifest}{}", root.display()));
-    let rows = ctx.db().workspaces()?;
-    let is_same = |row: &&s1post_local::WorkspaceRow| {
-        (manifest.is_empty() || row.manifest == *manifest) && real(Path::new(&row.path)) == root
-    };
-    if let Some(row) = rows.iter().find(is_same) {
-        return Ok(row.id.clone());
-    }
-    if manifest.is_empty() {
-        return Ok(from_path());
-    }
-    let mut twins = rows.iter().filter(|row| row.manifest == *manifest);
-    if let Some(moved) = twins.find(|row| is_gone(Path::new(&row.path), manifest)) {
-        return Ok(moved.id.clone());
-    }
-    let taken = rows.iter().any(|row| row.id == *manifest);
-    Ok(if taken { from_path() } else { manifest.clone() })
 }
 
 /// Phần đầu của workspace mang ID đó ở thư mục này. `None` khi nó không còn ở đây; lỗi là file còn

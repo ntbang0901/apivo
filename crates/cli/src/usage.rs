@@ -16,6 +16,9 @@ fn describe(error: &Error) -> String {
     let value = problem::typed(raw);
     match error.kind() {
         ErrorKind::InvalidValue if value.is_empty() => format!("thiếu giá trị cho {arg}"),
+        ErrorKind::InvalidValue if arg.starts_with("--reporters") && raw.contains('=') => {
+            format!("-r chỉ nhận tên báo cáo. Muốn ghi ra file thì gõ --report {value}")
+        }
         ErrorKind::InvalidValue => format!(
             "\"{value}\" không dùng được cho {arg}, chọn một trong: {}",
             text(error, ContextKind::ValidValue)
@@ -35,7 +38,7 @@ fn describe(error: &Error) -> String {
                     part
                 }
             });
-            let reason = parts.collect::<Vec<_>>().join("\"");
+            let reason = in_vietnamese(parts.collect::<Vec<_>>().join("\""));
             format!("\"{value}\" không dùng được cho {arg}: {reason}")
         }
         ErrorKind::UnknownArgument => {
@@ -66,6 +69,25 @@ fn describe(error: &Error) -> String {
         }
         ErrorKind::InvalidUtf8 => "có tham số không phải UTF-8".to_owned(),
         _ => error.to_string(),
+    }
+}
+
+/// clap và thư viện chuẩn nói tiếng Anh khi chữ gõ vào không phải số, hay số nằm ngoài khoảng.
+fn in_vietnamese(reason: String) -> String {
+    if let Some((_, range)) = reason.split_once(" is not in ") {
+        return match range.split_once("..=") {
+            Some((least, most)) => format!("cần số từ {least} tới {most}"),
+            None => format!("cần số từ {}", range.trim_end_matches("..")),
+        };
+    }
+    match reason.as_str() {
+        "invalid digit found in string"
+        | "cannot parse integer from empty string"
+        | "invalid float literal"
+        | "cannot parse float from empty string" => "cần một số".to_owned(),
+        "number too large to fit in target type" => "số này quá lớn".to_owned(),
+        "number too small to fit in target type" => "số này quá nhỏ".to_owned(),
+        _ => reason,
     }
 }
 
@@ -130,7 +152,23 @@ mod tests {
                 &["run", "c", "--folder", "a", "--item", "b"],
                 "không dùng --folder <TÊN> cùng với --item <TÊN>",
             ),
+            (
+                &["run", "c", "-r", "html=bao-cao.html"],
+                "-r chỉ nhận tên báo cáo. Muốn ghi ra file thì gõ --report html=bao-cao.html",
+            ),
             (&["send", "a", "b", "c"], "thừa giá trị \"c\""),
+            (
+                &["search", "a", "--cursor", "x"],
+                "\"x\" không dùng được cho --cursor <SỐ>: cần một số",
+            ),
+            (
+                &["search", "a", "--cursor", "99999999999999999999"],
+                "\"99999999999999999999\" không dùng được cho --cursor <SỐ>: số này quá lớn",
+            ),
+            (
+                &["collection", "score", "a", "--min-score", "101"],
+                "\"101\" không dùng được cho --min-score <ĐIỂM>: cần số từ 0 tới 100",
+            ),
             (
                 &["send", "a", "-d", "x", "-d", "y"],
                 "--body <BODY> được ghi hai lần",

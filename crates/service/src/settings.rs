@@ -71,6 +71,8 @@ pub struct AppSettings {
     pub shortcuts_on: bool,
     /// Cách nghe tin từ server đồng bộ.
     pub sync_listen: SyncListen,
+    /// Tự hỏi nơi phát hành xem có bản mới không. Chỉ hỏi, không tự tải.
+    pub check_updates: bool,
     pub intro: IntroSettings,
 }
 
@@ -114,6 +116,7 @@ impl Default for AppSettings {
             shortcuts: BTreeMap::new(),
             shortcuts_on: true,
             sync_listen: SyncListen::Auto,
+            check_updates: true,
             intro: IntroSettings::default(),
         }
     }

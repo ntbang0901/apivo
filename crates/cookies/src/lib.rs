@@ -7,6 +7,7 @@ mod domain;
 mod file;
 mod jar;
 mod parse;
+mod rebase;
 mod writer;
 
 pub use cookie::{Cookie, CookieError};

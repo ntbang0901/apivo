@@ -283,7 +283,11 @@ shortcutsOn: boolean,
 /**
  * Cách nghe tin từ server đồng bộ.
  */
-syncListen: SyncListen, intro: IntroSettings, };
+syncListen: SyncListen, 
+/**
+ * Tự hỏi nơi phát hành xem có bản mới không. Chỉ hỏi, không tự tải.
+ */
+checkUpdates: boolean, intro: IntroSettings, };
 
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 

@@ -1,3 +1,5 @@
+use std::{sync::Arc, thread};
+
 use s1post_local::{Db, DbError, EnvFile, FileKey, Key, KeySource, SecretInfo};
 use serde_json::json;
 
@@ -132,4 +134,30 @@ fn data_of_an_older_app_is_kept_when_tables_are_added() {
     let db = Db::open(&path).unwrap();
     assert_eq!(db.state("", "theme").unwrap(), Some(json!("dark")));
     assert!(db.env_files("w").unwrap().is_empty());
+}
+
+#[test]
+fn many_programs_opening_a_new_store_agree_on_one_key_and_never_find_it_busy() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s1post.db");
+    let write = |at: usize| {
+        let key = Arc::new(FileKey(dir.path().join("key")));
+        let db = Db::open_beside(&path, key).unwrap();
+        for turn in 0..10 {
+            let name = format!("b{at}-{turn}");
+            db.put_secret(db.key().unwrap(), "w", &name, &name, &SecretInfo::default())
+                .unwrap();
+        }
+    };
+    thread::scope(|all| {
+        for at in 0..8 {
+            all.spawn(move || write(at));
+        }
+    });
+    let db = Db::open(&path).unwrap();
+    for at in 0..8 {
+        let name = format!("b{at}-9");
+        let kept = db.secret(db.key().unwrap(), "w", &name).unwrap();
+        assert_eq!(kept, Some(name));
+    }
 }

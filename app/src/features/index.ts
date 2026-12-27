@@ -32,6 +32,7 @@ import { sync } from './sync';
 import { templates } from './templates';
 import { terminal } from './terminal';
 import { trash } from './trash';
+import { updates } from './updates';
 import { variables } from './variables';
 import { vault } from './vault';
 import { visualizer } from './visualizer';
@@ -78,4 +79,5 @@ export const FEATURES: Feature[] = [
   files,
   scan,
   intro,
+  updates,
 ];

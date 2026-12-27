@@ -12,6 +12,7 @@ use s1post_store::{GLOBALS, RunMock, Workspace, collection_to_model};
 use crate::{
     args::{MockRunArgs, NetworkArgs, RunArgs, VariableArgs},
     load::{self, Loader},
+    manage::space::root_from,
     network,
     serving::{self, Serving, Source},
     workspace,
@@ -64,8 +65,10 @@ impl ForRun {
         let root = first
             .as_deref()
             .and_then(workspace::root_of)
-            .or_else(|| workspace::root_of(&here))
+            .map(Path::to_owned)
+            .or_else(|| root_from(&here))
             .context("--use-mock cần chạy trong workspace có mock đó")?;
+        let root = root.as_path();
         let space = Workspace::open(root).with_context(|| root.display().to_string())?;
         let typed = args.use_mock.iter().map(|text| wanted(&space, text));
         let mut mocks = typed.collect::<Result<Vec<_>>>()?;
@@ -158,9 +161,10 @@ fn locate(text: &str) -> Result<(PathBuf, String)> {
         return Ok((root.to_owned(), id.clone()));
     }
     let here = std::env::current_dir()?;
-    let Some(root) = workspace::root_of(&here) else {
+    let Some(root) = root_from(&here) else {
         bail!("{text}: không thấy file này. Gọi mock bằng tên thì đứng trong workspace của nó");
     };
+    let root = root.as_path();
     let space = Workspace::open(root).with_context(|| root.display().to_string())?;
     Ok((root.to_owned(), find(&space, text)?))
 }

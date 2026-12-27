@@ -75,4 +75,5 @@ pnpm lint
 | `crates/mock`, `dataset`, `scan`, `git`, `report` | Feature crates |
 | `crates/service` | The single entry point the interface calls |
 | `crates/cli` | Command line |
+| `crates/shared` | Workspace logic shared by the app and the command line |
 | `crates/server`, `access`, `wire` | Self-hosted sync server |

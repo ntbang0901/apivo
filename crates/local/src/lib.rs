@@ -149,10 +149,12 @@ impl Db {
         connection.pragma_update(None, "foreign_keys", true)?;
         // Lịch sử và cookie đã xóa có thể chứa token, nên không được nằm lại trong file.
         connection.pragma_update(None, "secure_delete", true)?;
+        // App và nhiều lệnh có thể cùng ghi. Giao dịch đọc trước rồi mới ghi thì bị báo bận ngay, còn
+        // giành quyền ghi từ đầu thì được đợi tới lượt.
+        connection.set_transaction_behavior(TransactionBehavior::Immediate);
         if !missing(&connection)?.is_empty() {
-            // App vừa mở và tiến trình nền có thể cùng nâng cấp: giữ quyền ghi rồi mới xét lại còn
-            // thiếu gì, để bên tới sau không dựng lại bảng bên kia vừa dựng.
-            let change = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let change = connection.transaction()?;
+            // Trong lúc đợi, chương trình khác có thể đã nâng cấp xong.
             let steps = missing(&change)?;
             for step in steps {
                 change.execute_batch(step)?;

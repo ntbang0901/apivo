@@ -2,17 +2,13 @@
 
 use std::{collections::BTreeMap, fs};
 
-use s1post_scan::{Confidence, IGNORE_FILE, Ignores, Scanner};
-use s1post_store::{Doc, Field, Kind, MANIFEST, parse_file};
+use s1post_scan::{Confidence, IGNORE_FILE};
+use s1post_shared::scan::{Judge, ScanMode, Spot};
+use s1post_store::{Field, Kind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{
-    ScanItem, docs, ignore,
-    page::ScanStatus,
-    settings::ScanMode,
-    spots::{self, Spot},
-};
+use super::{ScanItem, docs};
 use crate::{ApiError, ctx::Ctx, domain::git::committing};
 
 #[derive(Deserialize, TS)]
@@ -48,112 +44,30 @@ pub(super) struct ScanCheck {
     problem: Option<String>,
 }
 
-/// Một chỗ trong phần tử, và có còn phải nhắc về nó không.
-pub(crate) struct Mark {
-    pub pointer: String,
-    pub field: String,
-    pub from: u32,
-    /// Đã được nói là không phải bí mật, đã chấp nhận hay đã thu hồi.
-    pub muted: bool,
+/// Những gì cần để xét các phần tử của workspace đang mở.
+pub(crate) async fn judge(ctx: &Ctx) -> Result<Judge, ApiError> {
+    let known = ctx.known_secrets().await?;
+    let space = ctx.space()?;
+    Ok(Judge::new(
+        Some(ctx.db()),
+        &space.id,
+        Some(&space.root),
+        known,
+    )?)
 }
 
-/// Những gì cần để quyết định một chỗ nghi ngờ có còn phải nhắc không.
-pub(crate) struct Judge {
-    scanner: Scanner,
-    ignores: Ignores,
-    problem: Option<String>,
-    /// Những giá trị đã chấp nhận hay đã thu hồi, thôi nhắc khi đang làm việc.
-    handled: Vec<String>,
-    salt: String,
-    workspace: String,
-}
-
-impl Judge {
-    pub(crate) async fn new(ctx: &Ctx) -> Result<Self, ApiError> {
-        let (ignores, problem) = match ignore::read(&ctx.space()?.root) {
-            Ok(ignores) => (ignores, None),
-            Err(error) => (Ignores::default(), Some(error.message)),
-        };
-        let handled = ctx.db().scan_values()?;
-        let handled = handled
-            .iter()
-            .filter(|row| {
-                matches!(
-                    ScanStatus::of(row),
-                    ScanStatus::Accepted | ScanStatus::Revoked
-                )
-            })
-            .map(|row| row.key.clone())
-            .collect();
-        Ok(Self {
-            scanner: ctx.secret_scanner().await?,
-            ignores,
-            problem,
-            handled,
-            salt: ctx.scan_salt()?,
-            workspace: ctx.space()?.id.clone(),
-        })
-    }
-
-    fn is_muted(&self, item: &str, spot: &Spot) -> bool {
-        self.ignores.covers(spot.value(), &spot.place(item))
-            || self
-                .handled
-                .contains(&spot.key(&self.salt, &self.workspace, item))
-    }
-
-    pub(crate) fn marks(&self, item: &str, doc: &Doc) -> Result<Vec<Mark>, ApiError> {
-        let spots = spots::spots(&self.scanner, doc)?.into_iter();
-        Ok(spots
-            .map(|spot| Mark {
-                muted: self.is_muted(item, &spot),
-                from: spot.from,
-                pointer: spot.pointer,
-                field: spot.field,
-            })
-            .collect())
-    }
-
-    fn in_doc(&self, item: &str, doc: &Doc) -> Result<Vec<ScanFinding>, ApiError> {
-        Ok(self.findings(item, spots::spots(&self.scanner, doc)?))
-    }
-
-    /// File không đọc được thành phần tử thì xét nguyên văn, và app không sửa hộ được.
-    fn in_text(&self, path: &str, text: &str) -> Vec<ScanFinding> {
-        self.findings(path, spots::spots_in_text(&self.scanner, path, text))
-    }
-
-    /// Chú thích viết tay trong file của phần tử, gọi theo đường dẫn vì chúng không thuộc ô nào.
-    fn in_comments(&self, path: &str, text: &str, doc: &Doc) -> Result<Vec<ScanFinding>, ApiError> {
-        let spots = spots::spots_in_comments(&self.scanner, text, doc)?;
-        Ok(self.findings(path, spots))
-    }
-
-    /// Số chỗ còn phải nhắc trong chữ của một file `kind` nằm ở `path`.
-    fn count(&self, kind: Kind, path: &str, text: &str) -> Result<usize, ApiError> {
-        let Ok(parsed) = parse_file(kind, text.as_bytes()) else {
-            return Ok(self.in_text(path, text).len());
-        };
-        let id = parsed.id.unwrap_or_default();
-        let inside = self.in_doc(&id, &parsed.doc)?.len();
-        Ok(inside + self.in_comments(path, text, &parsed.doc)?.len())
-    }
-
-    fn findings(&self, item: &str, spots: Vec<Spot>) -> Vec<ScanFinding> {
-        let loud = spots.into_iter().filter(|spot| !self.is_muted(item, spot));
-        loud.map(|spot| ScanFinding {
-            item: item.to_owned(),
-            from: spot.from,
-            to: spot.to,
-            rule: spot.finding.rule.to_owned(),
-            label: spot.finding.label,
-            confidence: spot.finding.confidence,
-            masked: spot.finding.masked,
-            pointer: spot.pointer,
-            field: spot.field,
-        })
-        .collect()
-    }
+fn findings(item: &str, spots: Vec<Spot>) -> impl Iterator<Item = ScanFinding> {
+    spots.into_iter().map(|spot| ScanFinding {
+        item: item.to_owned(),
+        from: spot.from,
+        to: spot.to,
+        rule: spot.finding.rule.to_owned(),
+        label: spot.finding.label,
+        confidence: spot.finding.confidence,
+        masked: spot.finding.masked,
+        pointer: spot.pointer,
+        field: spot.field,
+    })
 }
 
 /// Ở mức chặn, từ chối chữ mới của một file khi nó có thêm bí mật viết thẳng so với chữ cũ.
@@ -167,7 +81,7 @@ pub(crate) async fn refuse_new_secrets(
     if ctx.scan_settings()?.mode != ScanMode::Block {
         return Ok(());
     }
-    let judge = Judge::new(ctx).await?;
+    let judge = judge(ctx).await?;
     if judge.count(kind, path, new)? > judge.count(kind, path, old)? {
         return Err(blocked("chữ này"));
     }
@@ -183,12 +97,8 @@ pub(crate) async fn refuse_new_secrets_in_preset(
     if ctx.scan_settings()?.mode != ScanMode::Block {
         return Ok(());
     }
-    let judge = Judge::new(ctx).await?;
-    let count = |headers| {
-        let spots = spots::spots_in_headers(&judge.scanner, headers);
-        judge.findings(MANIFEST, spots).len()
-    };
-    if count(new) > count(old) {
+    let judge = judge(ctx).await?;
+    if judge.in_headers(new).len() > judge.in_headers(old).len() {
         return Err(blocked("mẫu này"));
     }
     Ok(())
@@ -202,13 +112,13 @@ fn blocked(what: &str) -> ApiError {
 }
 
 pub(super) async fn check(ctx: Ctx, params: CheckParams) -> Result<ScanCheck, ApiError> {
-    let judge = Judge::new(&ctx).await?;
-    let mut findings = vec![];
+    let judge = judge(&ctx).await?;
+    let mut found = vec![];
     for (item, doc) in docs(&ctx, params.items).await? {
-        findings.extend(judge.in_doc(&item, &doc)?);
+        found.extend(findings(&item, judge.in_doc(&item, &doc)?));
     }
     Ok(ScanCheck {
-        findings,
+        findings: found,
         problem: judge.problem,
     })
 }
@@ -238,7 +148,7 @@ pub(super) async fn commit(ctx: Ctx, params: ScanCommitParams) -> Result<ScanCom
     if mode == ScanMode::Off {
         return Ok(done);
     }
-    let judge = Judge::new(&ctx).await?;
+    let judge = judge(&ctx).await?;
     let files = committing(&ctx, params.keys).await?;
     let items = files.iter().filter_map(|file| {
         Some(ScanItem {
@@ -252,15 +162,16 @@ pub(super) async fn commit(ctx: Ctx, params: ScanCommitParams) -> Result<ScanCom
     for file in files {
         let doc = docs.iter().find(|(id, _)| Some(id) == file.item.as_ref());
         let text = || fs::read_to_string(root.join(&file.path)).unwrap_or_default();
-        let found = match doc {
+        let found: Vec<ScanFinding> = match doc {
             Some((id, doc)) => {
-                let mut found = judge.in_doc(id, doc)?;
-                found.extend(judge.in_comments(&file.path, &text(), doc)?);
-                found
+                let aside = judge.in_comments(&file.path, &text(), doc)?;
+                findings(id, judge.in_doc(id, doc)?)
+                    .chain(findings(&file.path, aside))
+                    .collect()
             }
             // Danh sách bỏ qua chỉ có mã băm, mà mã băm trông như khóa.
             None if file.path == IGNORE_FILE => vec![],
-            None => judge.in_text(&file.path, &text()),
+            None => findings(&file.path, judge.in_text(&file.path, &text())).collect(),
         };
         let is_named = |one: &&ScanFinding| doc.is_none() || !one.pointer.is_empty();
         if let Some(first) = found.iter().find(is_named) {

@@ -192,6 +192,18 @@ fn record(
         )
         .optional()?;
     let mut kind = version.action;
+    // Bản "có sẵn" chỉ để khỏi mất một nội dung chưa giữ. Đã giữ rồi thì ghi lại chỉ làm lịch sử
+    // trông như quay về bản cũ, ví dụ khi app và dòng lệnh cùng thấy một lần sửa.
+    if version.action == ChangeKind::Baseline {
+        let held = connection.query_row(
+            "SELECT EXISTS (SELECT 1 FROM change WHERE workspace = ?1 AND item = ?2 AND hash = ?3)",
+            params![workspace, version.item, hash],
+            |row| row.get::<_, bool>(0),
+        )?;
+        if held {
+            return Ok(());
+        }
+    }
     if let Some((id, parent, action, started, known)) = last {
         let action = ChangeKind::read(&action);
         // Phần tử đã xóa nay lại có: từ thùng rác, từ Git hay được đưa về.
@@ -284,5 +296,23 @@ mod tests {
         assert_eq!(kept(&db), ["3", "4"]);
         db.prune_changes("w", MERGE_WINDOW * 3).unwrap();
         assert_eq!(kept(&db), ["4"]);
+    }
+
+    /// App và dòng lệnh cùng ghi một lần sửa: nơi ghi sau còn cầm bản cũ, không được dựng nó lại.
+    #[test]
+    fn a_late_baseline_does_not_bring_an_old_state_back() {
+        let db = Db::in_memory().unwrap();
+        let record = |action, text: &str, at| {
+            db.record_changes("w", &[version(action, text)], at, 0)
+                .unwrap();
+        };
+        record(ChangeKind::Created, "1", 0);
+        record(ChangeKind::Edited, "2", 10);
+        record(ChangeKind::Baseline, "1", 20);
+        record(ChangeKind::Edited, "2", 20);
+        assert_eq!(kept(&db), ["1", "2"]);
+        // File khác mọi bản đã ghi thì đó là thay đổi không ai thấy, phải giữ lại.
+        record(ChangeKind::Baseline, "3", 30);
+        assert_eq!(kept(&db), ["1", "2", "3"]);
     }
 }

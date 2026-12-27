@@ -67,6 +67,7 @@ const TITLES = {
   shortcuts: () => t('Bộ phím'),
   shortcutsOn: () => t('Dùng phím tắt'),
   syncListen: () => t('Cách nghe tin từ server'),
+  checkUpdates: () => t('Tự tìm bản mới'),
 };
 
 export type SettingPath = keyof typeof TITLES;
