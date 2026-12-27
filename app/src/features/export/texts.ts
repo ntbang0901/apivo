@@ -120,6 +120,10 @@ export function noteText(note: OmissionNote): string {
       return t(
         'môi trường mà collection này nhắc tới không nằm trong file, nhập vào workspace khác thì phải chọn lại',
       );
+    case 'protoFiles':
+      return t('file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}', {
+        names: note.names,
+      });
     case 'postmanAuth':
       return authText(note.kind);
   }

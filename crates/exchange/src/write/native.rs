@@ -99,6 +99,22 @@ fn portable(tree: &Tree, inside: &HashSet<String>, omissions: &mut Vec<Omission>
             tell(OmissionNote::EnvironmentsOutside);
         }
     }
+    let definition = match doc.as_ref() {
+        Doc::Grpc(doc) => &doc.definition,
+        Doc::Collection(doc) => &doc.grpc.definition,
+        Doc::Folder(doc) => &doc.grpc.definition,
+        _ => &None,
+    };
+    let beside: Vec<&str> = definition
+        .iter()
+        .flat_map(|definition| &definition.files)
+        .map(String::as_str)
+        .filter(|file| !file.contains("://"))
+        .collect();
+    if !beside.is_empty() {
+        let names = beside.join(", ");
+        tell(OmissionNote::ProtoFiles { names });
+    }
     if let Doc::Request(request) = doc.as_ref() {
         for path in super::attached(&request.body) {
             tell(OmissionNote::Attachment { path: path.into() });
@@ -133,8 +149,8 @@ fn slashed(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use s1post_store::{
-        BodyDoc, BodyKind, CollectionDoc, EnvironmentDoc, LinkDoc, PartDoc, PartKind, RequestDoc,
-        VariableDoc,
+        BodyDoc, BodyKind, CollectionDoc, EnvironmentDoc, GrpcDefinition, GrpcDoc, LinkDoc,
+        PartDoc, PartKind, RequestDoc, VariableDoc,
     };
     use serde_json::json;
 
@@ -193,6 +209,45 @@ mod tests {
             chosen: true,
         }];
         assert_eq!(named(&export), [login]);
+    }
+
+    #[test]
+    fn proto_files_of_a_definition_are_said_to_stay_behind() {
+        let definition = |files: &[&str]| {
+            Some(GrpcDefinition {
+                files: files.iter().map(|file| (*file).to_owned()).collect(),
+                ..GrpcDefinition::default()
+            })
+        };
+        let mut doc = CollectionDoc {
+            name: "Kho".into(),
+            ..CollectionDoc::default()
+        };
+        doc.grpc.definition = definition(&["proto/shop.proto", "https://a.test/x.proto"]);
+        let call = GrpcDoc {
+            definition: definition(&["https://a.test/y.proto"]),
+            ..GrpcDoc::default()
+        };
+        let children = vec![Tree {
+            id: "goi".into(),
+            doc: Arc::new(Doc::Grpc(Box::new(call))),
+            children: vec![],
+        }];
+        let export = Export {
+            collections: vec![collection("c", doc, children)],
+            ..Export::default()
+        };
+        let notes = write(&Native, &export, json!({})).omissions;
+        let note = OmissionNote::ProtoFiles {
+            names: "proto/shop.proto".into(),
+        };
+        assert_eq!(
+            notes,
+            [Omission {
+                item: "c".into(),
+                note
+            }]
+        );
     }
 
     #[test]
