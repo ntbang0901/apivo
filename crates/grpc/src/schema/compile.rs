@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use protox::file::{File, FileResolver, GoogleFileResolver};
 
-use super::{Problem, Schema, gather::Found};
+use super::{Problem, Schema, gather::Found, mistake::told};
 
 /// Nơi nơi gọi đưa nội dung file vào. Đường dẫn dùng `/`, là đường đã ghép từ thư mục import và tên file.
 pub trait Sources {
@@ -64,10 +64,10 @@ pub(super) fn problem(error: &protox::Error) -> Problem {
             file: file.unwrap_or_default().to_owned(),
             line: Some(line),
             column: Some(column),
-            text: rest.trim().to_owned(),
+            text: told(rest.trim()),
             missing: None,
         },
-        _ => Problem::about(error.file().unwrap_or_default(), error.to_string()),
+        _ => Problem::about(error.file().unwrap_or_default(), told(&error.to_string())),
     }
 }
 

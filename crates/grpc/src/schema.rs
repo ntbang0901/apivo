@@ -3,6 +3,7 @@
 mod compile;
 mod descriptors;
 mod gather;
+mod mistake;
 mod sample;
 pub(crate) mod shape;
 

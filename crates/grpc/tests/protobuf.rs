@@ -204,6 +204,54 @@ fn a_type_that_branches_at_every_level_still_gets_a_short_sample() {
 }
 
 #[test]
+fn a_mistake_in_a_proto_file_is_told_in_vietnamese() {
+    let told = |text: &str| {
+        let sources = files(&[("a.proto", text)]);
+        let problems = Schema::compile(&sources, &["a.proto".into()], &[]).unwrap_err();
+        (problems[0].line, problems[0].text.clone())
+    };
+    assert_eq!(
+        told("syntax = \"proto3\";\nmessage A { string x = 1 }"),
+        (Some(2), "cần ';' hoặc '[', nhưng gặp '}'".to_owned())
+    );
+    assert_eq!(
+        told("syntax = \"proto3\";\nmessage A { string x = 1;"),
+        (
+            None,
+            "cần một trường message, oneof, dải số reserved, enum, message, option hoặc '}', nhưng file hết ở đây"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        told("syntax = \"proto3\";\nmessage A {\n  Lạ x = 1;\n}"),
+        (Some(3), "có ký tự không dùng được ở đây".to_owned())
+    );
+    assert_eq!(
+        told("syntax = \"proto3\";\nmessage A {\n  La x = 1;\n}"),
+        (Some(3), "không có kiểu nào tên 'La'".to_owned())
+    );
+    assert_eq!(
+        told("syntax = \"proto3\";\nmessage A {}\nmessage A {}"),
+        (Some(3), "tên 'A' được khai hai lần".to_owned())
+    );
+    assert_eq!(
+        told("syntax = \"proto3\";\nmessage A {\n  int32 x = 1;\n  int32 y = 1;\n}"),
+        (Some(4), "số '1' đã có trường khác dùng".to_owned())
+    );
+    assert_eq!(
+        told("syntax = \"proto3\";\nservice S { rpc X(stream) returns (B); }"),
+        (Some(2), "cần tên kiểu, nhưng gặp ')'".to_owned())
+    );
+    assert_eq!(
+        told("edition = \"2023\";\nmessage A {}"),
+        (
+            Some(1),
+            "chưa đọc được file viết theo editions, chỉ đọc proto2 và proto3".to_owned()
+        )
+    );
+}
+
+#[test]
 fn reading_accepts_every_form_protobuf_allows() {
     let text = r#"// chú thích
     {
