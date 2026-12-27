@@ -6,15 +6,18 @@ mod templates;
 pub(super) use recorded::{example, example_from};
 use s1post_mock::Plan;
 use s1post_store::{
-    CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, MOCK_PORT, MockDoc, Place, RequestDoc,
-    StoreError, Tree, VariableDoc, Workspace, new_id,
+    CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, MOCK_PORT, MockDoc, MockMode,
+    MockSourceKind, Place, RequestDoc, StoreError, Tree, VariableDoc, Workspace, new_id,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use templates::MockTemplate;
 use ts_rs::TS;
 
-use super::live::url;
+use super::{
+    code::{self, Wanted},
+    live::url,
+};
 use crate::{ApiError, ctx::Ctx};
 
 /// Biến địa chỉ trong các collection do mock dựng ra.
@@ -46,6 +49,18 @@ pub(super) enum MakeFrom {
         #[ts(type = "number[]")]
         ids: Vec<i64>,
     },
+    /// File CSV hoặc JSON trên máy, mỗi file thành một loại dữ liệu.
+    Rows {
+        paths: Vec<String>,
+    },
+    /// Code trống để tự viết.
+    Blank,
+    /// Giỏ hàng mẫu.
+    Cart,
+    /// Thư mục `postman/mocks`, hoặc thư mục của một mock trong đó.
+    Postman {
+        path: String,
+    },
 }
 
 #[derive(Deserialize, TS)]
@@ -54,23 +69,40 @@ pub(super) struct MakeMock {
     from: MakeFrom,
     /// Môi trường cung cấp biến cho mẫu trả lời.
     environment: Option<String>,
+    /// Trả lời bằng code. Chỉ dùng cho collection và tài liệu API; bỏ trống là trả lời bằng ví dụ.
+    code: Option<MockMode>,
+    /// Code tự sinh lại khi nguồn đổi mà chưa ai sửa tay.
+    sync: Option<bool>,
 }
 
 #[derive(Serialize, TS)]
 pub(super) struct MadeMock {
     mock: String,
-    /// Collection mà mock dùng.
-    collection: String,
+    /// Collection mà mock dùng, khi có.
+    collection: Option<String>,
     /// `true` khi collection vừa được tạo cùng mock.
     created: bool,
+    /// Những gì không chuyển được.
+    warnings: Vec<String>,
 }
 
-fn refused(message: impl Into<String>) -> StoreError {
+impl MadeMock {
+    fn code(mock: String, collection: Option<String>) -> Self {
+        Self {
+            mock,
+            collection,
+            created: false,
+            warnings: vec![],
+        }
+    }
+}
+
+pub(super) fn refused(message: impl Into<String>) -> StoreError {
     StoreError::Refused(message.into())
 }
 
 /// Cổng đầu tiên chưa mock nào trong workspace dùng.
-fn free_port(files: &Workspace) -> u16 {
+pub(super) fn free_port(files: &Workspace) -> u16 {
     let used: Vec<u16> = files
         .mocks()
         .iter()
@@ -96,7 +128,7 @@ pub(crate) fn detach_copy(files: &mut Workspace, id: &str) -> Result<(), StoreEr
 }
 
 /// Tên chưa mock nào dùng.
-fn free_name(files: &Workspace, name: &str) -> String {
+pub(super) fn free_name(files: &Workspace, name: &str) -> String {
     let taken = |name: &str| {
         let mocks = files.mocks().iter().filter_map(|id| files.get(id).ok());
         mocks.into_iter().any(|entry| entry.doc.name() == name)
@@ -112,9 +144,56 @@ fn free_name(files: &Workspace, name: &str) -> String {
 
 pub(super) async fn make(ctx: Ctx, params: MakeMock) -> Result<MadeMock, ApiError> {
     let mut environment = params.environment;
+    let wanted = params.code.map(|mode| Wanted {
+        mode,
+        sync: params.sync.unwrap_or(true),
+    });
     let (collection, created) = match params.from {
-        MakeFrom::Collection { id } => (id, false),
-        MakeFrom::Spec { source } => (import(&ctx, source).await?, true),
+        MakeFrom::Collection { id } => match wanted {
+            Some(wanted) => {
+                let kind = MockSourceKind::Collection;
+                let mock = code::make_from(&ctx, kind, id.clone(), wanted, environment).await?;
+                return Ok(MadeMock::code(mock, Some(id)));
+            }
+            None => (id, false),
+        },
+        MakeFrom::Spec { source } => match wanted {
+            Some(wanted) => {
+                let mock = code::make_from_spec(&ctx, source, wanted, environment).await?;
+                return Ok(MadeMock::code(mock, None));
+            }
+            None => (import(&ctx, source).await?, true),
+        },
+        MakeFrom::Rows { paths } => {
+            let wanted = Wanted {
+                mode: MockMode::Stateful,
+                sync: params.sync.unwrap_or(true),
+            };
+            let kind = MockSourceKind::Rows;
+            let mock = code::make_from(&ctx, kind, paths.join("\n"), wanted, environment).await?;
+            return Ok(MadeMock::code(mock, None));
+        }
+        MakeFrom::Cart => {
+            let wanted = Wanted {
+                mode: MockMode::Stateful,
+                sync: false,
+            };
+            let kind = MockSourceKind::Sample;
+            let mock = code::make_from(&ctx, kind, String::new(), wanted, environment).await?;
+            return Ok(MadeMock::code(mock, None));
+        }
+        MakeFrom::Blank => {
+            let mock = code::make_blank(&ctx, environment).await?;
+            return Ok(MadeMock::code(mock, None));
+        }
+        MakeFrom::Postman { path } => {
+            let (added, warnings) = code::import_postman(&ctx, path).await?;
+            let mock = added.into_iter().next().unwrap_or_default();
+            return Ok(MadeMock {
+                warnings,
+                ..MadeMock::code(mock, None)
+            });
+        }
         MakeFrom::Json {
             method,
             path,
@@ -151,8 +230,9 @@ pub(super) async fn make(ctx: Ctx, params: MakeMock) -> Result<MadeMock, ApiErro
         .await?;
     Ok(MadeMock {
         mock,
-        collection,
+        collection: Some(collection),
         created,
+        warnings: vec![],
     })
 }
 

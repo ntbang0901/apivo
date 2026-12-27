@@ -29,7 +29,7 @@ pub use log::{
     Watcher,
 };
 pub use make::{
-    Freshness, Made, Origin, Table, apply as apply_made, code_hash, collection_operations,
+    BLANK, Freshness, Made, Origin, Table, apply as apply_made, code_hash, collection_operations,
     freshness, from_source, from_spec, is_link, make, source_path, stored_path, table,
     write as write_made,
 };

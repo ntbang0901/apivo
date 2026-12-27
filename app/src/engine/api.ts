@@ -51,7 +51,7 @@ export type AppEvent = { "type": "itemsChanged", added: Array<string>, changed: 
 /**
  * Thứ tự hoặc chỗ đứng trong cây đã đổi.
  */
-moved: boolean, } | { "type": "trashChanged" } | { "type": "draftChanged", id: string, 
+moved: boolean, } | { "type": "trashChanged" } | { "type": "mockStateChanged", id: string, } | { "type": "draftChanged", id: string, 
 /**
  * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
  */
@@ -533,6 +533,8 @@ export type ChooseOptions = { id: string, file: string, options: Record<string, 
  */
 export type Clash = { id: string, name: string, };
 
+export type ClearMockState = { mock: string, };
+
 /**
  * Chứng chỉ client cho những địa chỉ khớp mẫu.
  */
@@ -567,6 +569,24 @@ export type CloseTerminal = { id: string,
  * Đóng cả khi có lệnh đang chạy.
  */
 force?: boolean, };
+
+/**
+ * Địa chỉ khai bằng dòng `// @endpoint`.
+ */
+export type CodeEndpoint = { 
+/**
+ * Đường dẫn tính từ thư mục của mock.
+ */
+file: string, line: number, method: string, path: string, };
+
+/**
+ * Chỗ code đang hỏng.
+ */
+export type CodeProblem = { scenario: string, message: string, 
+/**
+ * `file:dòng:cột`, đường dẫn tính từ thư mục của mock.
+ */
+at: string | null, };
 
 /**
  * Phần của collection không nằm trong các file con.
@@ -1768,13 +1788,17 @@ export type MadeFromCall = { item: string, example: string, };
 
 export type MadeMock = { mock: string, 
 /**
- * Collection mà mock dùng.
+ * Collection mà mock dùng, khi có.
  */
-collection: string, 
+collection: string | null, 
 /**
  * `true` khi collection vừa được tạo cùng mock.
  */
-created: boolean, };
+created: boolean, 
+/**
+ * Những gì không chuyển được.
+ */
+warnings: Array<string>, };
 
 export type MakeExample = { 
 /**
@@ -1790,13 +1814,21 @@ request: Compose, name: string,
  */
 keep?: KeepBody, };
 
-export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec", source: ImportSource, } | { "type": "json", method: string, path: string, status: number, body: string, } | { "type": "template", template: MockTemplate, } | { "type": "sends", ids: number[], };
+export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec", source: ImportSource, } | { "type": "json", method: string, path: string, status: number, body: string, } | { "type": "template", template: MockTemplate, } | { "type": "sends", ids: number[], } | { "type": "rows", paths: Array<string>, } | { "type": "blank" } | { "type": "cart" } | { "type": "postman", path: string, };
 
 export type MakeMock = { from: MakeFrom, 
 /**
  * Môi trường cung cấp biến cho mẫu trả lời.
  */
-environment?: string, };
+environment?: string, 
+/**
+ * Trả lời bằng code. Chỉ dùng cho collection và tài liệu API; bỏ trống là trả lời bằng ví dụ.
+ */
+code?: MockMode, 
+/**
+ * Code tự sinh lại khi nguồn đổi mà chưa ai sửa tay.
+ */
+sync?: boolean, };
 
 export type MarkResolved = { key: string, };
 
@@ -1940,7 +1972,11 @@ from?: MockFrom, scenarios: Array<MockScenario>,
  */
 helpers?: Array<MockHelper>, };
 
-export type MockEndpoints = { endpoints: Array<EndpointView>, warnings: Array<string>, 
+export type MockEndpoints = { endpoints: Array<EndpointView>, 
+/**
+ * Địa chỉ khai bằng `// @endpoint` trong code.
+ */
+code: Array<CodeEndpoint>, warnings: Array<string>, 
 /**
  * Vì sao mock chưa chạy được.
  */
@@ -2051,7 +2087,11 @@ lanUrl: string | null, scenario: string,
 /**
  * Lỗi giả chỉnh riêng cho lần chạy này.
  */
-faults: MockFaults | null, busy: PortBusy | null, counts: MockCounts, };
+faults: MockFaults | null, busy: PortBusy | null, counts: MockCounts, 
+/**
+ * Chỗ code đang hỏng; bản chạy được gần nhất vẫn trả lời.
+ */
+problem: CodeProblem | null, };
 
 export type MockRuns = { 
 /**
@@ -2080,6 +2120,18 @@ export type MockSettings = {
 keep: number, };
 
 export type MockSourceKind = "collection" | "spec" | "rows" | "sample";
+
+export type MockStateView = { 
+/**
+ * Phiên đang có dữ liệu. Phiên trống là phiên chung.
+ */
+sessions: Array<string>, session: string, values: Record<string, unknown>, };
+
+export type MockStates = { mock: string, session?: string, 
+/**
+ * Xem state lúc một lần chạy đã qua kết thúc.
+ */
+run?: number, };
 
 export type MockTemplate = "users" | "products" | "orders" | "posts";
 
@@ -3563,6 +3615,12 @@ look: Look | null,
  */
 shared: boolean, };
 
+export type SetMockState = { mock: string, session: string, key: string, 
+/**
+ * Bỏ trống là xóa khóa này.
+ */
+value?: unknown, };
+
 export type SetPassword = { password: string, 
 /**
  * Mật khẩu đang dùng hoặc mã khôi phục, khi két đã có mật khẩu.
@@ -3844,6 +3902,28 @@ export type SwitchBranch = { name: string,
  */
 create: boolean, };
 
+export type SyncChoice = { "type": "keep" } | { "type": "take", main: string, rest: string, };
+
+/**
+ * Một file sinh ra khác bản đang có.
+ */
+export type SyncFile = { 
+/**
+ * Đường dẫn tính từ thư mục của mock.
+ */
+name: string, current: string, generated: string, };
+
+export type SyncMock = { mock: string, 
+/**
+ * Bỏ trống là tự sinh lại khi được phép.
+ */
+how?: SyncChoice, };
+
+/**
+ * Code của mock so với nguồn.
+ */
+export type SyncState = { "state": "current" } | { "state": "updated" } | { "state": "edited" } | { "state": "failed", message: string, };
+
 export type TableCell = { kind: TableCellKind, text: string, 
 /**
  * `text` chỉ là phần đầu.
@@ -3979,6 +4059,12 @@ export type TlsView = { version: string, cipher: string, alpn: string | null, ve
  * Chứng chỉ của server đứng đầu.
  */
 certificates: Array<CertificateView>, };
+
+export type ToCode = { 
+/**
+ * Những gì code không làm như mock cũ.
+ */
+warnings: Array<string>, };
 
 export type TokenDetails = { token: TokenView, 
 /**
@@ -4733,6 +4819,7 @@ export interface Api {
   'mock.call': { params: OneCall; result: CallView };
   'mock.calls': { params: Calls; result: CallPage };
   'mock.clear': { params: MockRunId; result: null };
+  'mock.clearState': { params: ClearMockState; result: null };
   'mock.endpoints': { params: MockId; result: MockEndpoints };
   'mock.example': { params: ForRequest; result: MadeFromCall };
   'mock.exampleFrom': { params: FromCall; result: MadeFromCall };
@@ -4741,9 +4828,14 @@ export interface Api {
   'mock.removeRuns': { params: MockRunIds; result: null };
   'mock.restoreRuns': { params: MockRunIds; result: null };
   'mock.runs': { params: MockRuns; result: Array<MockRunView> };
+  'mock.setState': { params: SetMockState; result: null };
   'mock.start': { params: Start; result: MockRunning };
   'mock.state': { params: Nothing; result: Array<MockRunning> };
+  'mock.states': { params: MockStates; result: MockStateView };
   'mock.stop': { params: MockId; result: null };
+  'mock.sync': { params: SyncMock; result: SyncState };
+  'mock.syncPreview': { params: MockId; result: Array<SyncFile> };
+  'mock.toCode': { params: MockId; result: ToCode };
   'mock.use': { params: Switch; result: MockRunning };
   'problem.fix': { params: FixProblem; result: null };
   'problem.list': { params: Nothing; result: Array<Finding> };

@@ -30,6 +30,10 @@ pub enum AppEvent {
         moved: bool,
     },
     TrashChanged,
+    /// `pm.state` của một mock code vừa đổi.
+    MockStateChanged {
+        id: String,
+    },
     /// Nháp được ghi hoặc bỏ. Mọi cửa sổ cùng mở một workspace dùng chung nháp.
     DraftChanged {
         id: String,

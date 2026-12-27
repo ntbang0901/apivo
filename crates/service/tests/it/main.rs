@@ -29,6 +29,7 @@ mod items;
 mod known_workspaces;
 mod links;
 mod mock;
+mod mock_code;
 mod mock_past;
 mod problems;
 mod rename;

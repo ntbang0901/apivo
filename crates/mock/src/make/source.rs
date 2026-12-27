@@ -130,11 +130,12 @@ fn from_tables(root: &Path, from: &MockFrom) -> Result<Made, String> {
         return Err("chưa chọn file dữ liệu nào".into());
     }
     let names: Vec<&str> = tables.iter().map(|one| one.name.as_str()).collect();
-    Ok(make(
-        &format!("bảng {}", names.join(", ")),
-        Origin::Tables(&tables),
-        from.mode,
-    ))
+    let title = format!("bảng {}", names.join(", "));
+    let made = make(&title, Origin::Tables(&tables), from.mode);
+    Ok(Made {
+        name: tables[0].name.clone(),
+        ..made
+    })
 }
 
 /// Sinh code theo `from`. Nguồn là link thì người gọi tải về và đưa vào `fetched`.
@@ -153,8 +154,10 @@ pub fn from_source(
             if operations.is_empty() {
                 return Err("collection nguồn chưa có request nào".into());
             }
-            let title = format!("collection «{}»", entry.doc.name());
-            Ok(make(&title, Origin::Operations(&operations), from.mode))
+            let name = entry.doc.name().to_owned();
+            let title = format!("collection «{name}»");
+            let made = make(&title, Origin::Operations(&operations), from.mode);
+            Ok(Made { name, ..made })
         }
         MockSourceKind::Spec => match fetched {
             Some(bytes) => from_spec(root, bytes, None, from),
@@ -167,7 +170,7 @@ pub fn from_source(
             }
         },
         MockSourceKind::Rows => from_tables(root, from),
-        MockSourceKind::Sample => Ok(make("mẫu", Origin::Cart, from.mode)),
+        MockSourceKind::Sample => Ok(make("Giỏ hàng", Origin::Cart, from.mode)),
     }
 }
 
@@ -208,14 +211,14 @@ pub fn freshness(doc: &MockDoc, made: &Made) -> Freshness {
 
 /// Đặt code vừa sinh vào kịch bản mặc định và `lib/rest.js`. Kịch bản khác giữ nguyên.
 pub fn apply(doc: &mut MockDoc, made: &Made) {
-    write(doc, &made.main, &made.rest);
+    write(doc, &made.main, Some(&made.rest));
     if let Some(from) = &mut doc.from {
         from.hash = made.hash();
     }
 }
 
-/// Đặt nội dung hai file sinh ra, có thể là bản người dùng đã ghép tay.
-pub fn write(doc: &mut MockDoc, main: &str, rest: &str) {
+/// Đặt code vào kịch bản mặc định, và `lib/rest.js` khi có.
+pub fn write(doc: &mut MockDoc, main: &str, rest: Option<&str>) {
     let name = doc.default_scenario().map(|one| one.name.clone());
     if let Some(scenario) = doc
         .scenarios
@@ -224,6 +227,7 @@ pub fn write(doc: &mut MockDoc, main: &str, rest: &str) {
     {
         scenario.code = Some(main.to_owned());
     }
+    let Some(rest) = rest else { return };
     let helpers = doc.helpers.get_or_insert_default();
     match helpers.iter_mut().find(|one| one.name == HELPER) {
         Some(helper) => rest.clone_into(&mut helper.code),

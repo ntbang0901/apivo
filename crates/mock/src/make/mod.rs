@@ -18,6 +18,8 @@ pub use source::{
 
 const REST: &str = include_str!("rest.js");
 const CART: &str = include_str!("cart.js");
+/// Code trống để người dùng tự viết, có sẵn một địa chỉ.
+pub const BLANK: &str = include_str!("blank.js");
 
 #[derive(Clone, Copy, Debug)]
 pub enum Origin<'a> {
@@ -30,6 +32,8 @@ pub enum Origin<'a> {
 /// Code vừa sinh: kịch bản mặc định và file dùng chung `lib/rest.js`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Made {
+    /// Tên gợi ý cho mock mới.
+    pub name: String,
     pub main: String,
     pub rest: String,
 }
@@ -179,12 +183,14 @@ pub fn make(title: &str, origin: Origin<'_>, mode: MockMode) -> Made {
         Origin::Tables(tables) => rows::script(tables),
         Origin::Cart => {
             return Made {
+                name: title.to_owned(),
                 main: CART.to_owned(),
                 rest: REST.to_owned(),
             };
         }
     };
     Made {
+        name: title.to_owned(),
         main: written(title, &script),
         rest: REST.to_owned(),
     }

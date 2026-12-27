@@ -218,6 +218,7 @@ const running: MockRunning = {
   faults: null,
   busy: null,
   counts,
+  problem: null,
 };
 
 const address = (method: string, path: string, examples = 1) => ({
@@ -239,7 +240,8 @@ describe('gửi thử từ trang mock', () => {
     ['bỏ qua địa chỉ chưa có ví dụ', [address('GET', '/a', 0), address('PUT', '/b')], 'PUT', '/b'],
   ])('%s', async (_, endpoints, method, path) => {
     fakeEngine({
-      'mock.endpoints': () => ({ endpoints, warnings: [], problem: null }) as MockEndpoints,
+      'mock.endpoints': () =>
+        ({ endpoints, code: [], warnings: [], problem: null }) as MockEndpoints,
     });
     fillWorld([collection, { ...(withMock[1] as (typeof withMock)[number]), open: true }]);
     useMocks.setState({ running: [running] });
@@ -384,7 +386,8 @@ describe('mock do chương trình khác chạy', () => {
   it('trang mock không bịa số lần gọi, kịch bản và nút đổi kịch bản', async () => {
     const endpoints = [address('GET', '/sach')];
     fakeEngine({
-      'mock.endpoints': () => ({ endpoints, warnings: [], problem: null }) as MockEndpoints,
+      'mock.endpoints': () =>
+        ({ endpoints, code: [], warnings: [], problem: null }) as MockEndpoints,
     });
     const doc = mockDoc('Kho giả', 'kho', 4512);
     doc.scenarios.push({ name: 'cham', default: false, pins: {}, faults: { only: [] } });
@@ -417,7 +420,8 @@ describe('thứ chưa đặt tên', () => {
     const sach = { ...address('GET', '/sach', 0), name: '' };
     const endpoints = [{ ...sach, examples: [{ id: 'v1', name: '', status: 200 }] }];
     fakeEngine({
-      'mock.endpoints': () => ({ endpoints, warnings: [], problem: null }) as MockEndpoints,
+      'mock.endpoints': () =>
+        ({ endpoints, code: [], warnings: [], problem: null }) as MockEndpoints,
     });
     const doc = mockDoc('Kho giả', 'kho');
     doc.scenarios[0] = {

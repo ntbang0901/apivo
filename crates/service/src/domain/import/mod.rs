@@ -18,6 +18,8 @@ mod plan;
 mod view;
 mod web;
 
+pub(crate) use web::Downloader;
+
 use std::{
     collections::{BTreeSet, HashMap},
     sync::{

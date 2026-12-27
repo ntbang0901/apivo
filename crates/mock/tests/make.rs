@@ -66,6 +66,7 @@ module.exports = (req) => {
   return { body: ajv.validate(req.body.schema, req.body.value) ? 'ok' : ajv.errorsText() };
 };";
     run(&Made {
+        name: String::new(),
         main: code.into(),
         rest: String::new(),
     })

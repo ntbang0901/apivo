@@ -150,6 +150,13 @@ impl State {
             .collect()
     }
 
+    /// Xóa mọi phiên.
+    pub fn clear(&self) {
+        let mut inner = self.lock();
+        inner.sessions.clear();
+        inner.version += 1;
+    }
+
     /// Nạp lại state đã lưu từ lần chạy trước.
     pub fn load(&self, sessions: Sessions) {
         let mut inner = self.lock();
