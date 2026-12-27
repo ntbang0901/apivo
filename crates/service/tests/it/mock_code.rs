@@ -323,3 +323,17 @@ async fn a_secret_kept_in_state_is_masked_on_screen_and_stays_real_for_the_code(
         "{files}"
     );
 }
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_data_folder_that_links_elsewhere_is_not_shown() {
+    let bench = Bench::new().await;
+    let mock = make(&bench, json!({ "from": { "type": "blank" } })).await;
+    let outside = bench.dir().join("rieng");
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(outside.join("thu.txt"), "chuyen-rieng-tu").unwrap();
+    let home = bench.root().join("mocks/mock-javascript");
+    std::os::unix::fs::symlink(&outside, home.join("data")).unwrap();
+    let files = bench.call("mock.files", json!({ "mock": mock })).await;
+    assert_eq!(files, json!([]));
+}

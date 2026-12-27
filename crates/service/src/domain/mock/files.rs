@@ -25,6 +25,10 @@ pub(super) struct MockFile {
 }
 
 fn listed(dir: &Path, prefix: &str, found: &mut Vec<MockFile>) {
+    // Repo của người khác có thể đặt `data` thành lối tắt tới thư mục riêng trên máy.
+    if !fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()) {
+        return;
+    }
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };

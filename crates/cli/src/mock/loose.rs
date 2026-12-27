@@ -83,6 +83,11 @@ pub fn detect(path: &Path) -> Option<Loose> {
     })
 }
 
+/// Thư mục thật, không phải lối tắt: lối tắt có thể dẫn ra ngoài thư mục mock.
+fn is_folder(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir())
+}
+
 fn copy_folder(from: &Path, to: &Path) -> io::Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
@@ -162,7 +167,7 @@ impl Loose {
         }
         copy_folder(&self.from, &target)?;
         let shared = self.from.with_file_name("_lib");
-        if shared.is_dir() {
+        if is_folder(&shared) {
             copy_folder(&shared, &mocks.join("_lib"))?;
         }
         let space = Workspace::open(&self.root)?;
@@ -194,7 +199,7 @@ impl Loose {
         );
         let id = self.put(&mut space, Doc::Mock(Box::new(doc)))?;
         let data = beside.join("data");
-        if data.is_dir() {
+        if is_folder(&data) {
             let home = space.get(&id)?.path.parent().map(Path::to_owned);
             copy_folder(&data, &home.context("mock không có thư mục")?.join("data"))?;
         }
