@@ -5,7 +5,7 @@ mod support;
 
 use std::process;
 
-use s1post_store::{DatasetDoc, Doc, SourceDoc, ViewDoc};
+use s1post_store::{DatasetDoc, Doc, MockDoc, SourceDoc, ViewDoc};
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -359,4 +359,31 @@ fn the_version_is_asked_either_way_and_limits_are_explained_in_one_language() {
             "{help}"
         );
     }
+}
+
+#[test]
+fn a_mock_and_the_global_variables_are_described() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    let doc = MockDoc {
+        name: "Giả lập kho".to_owned(),
+        description: "Trả lời thay cho kho".to_owned(),
+        collection: Some("không còn".to_owned()),
+        port: 4123,
+        ..MockDoc::default()
+    };
+    files.add(Doc::Mock(Box::new(doc)), &space::TOP).unwrap();
+    let shown = ok(&place, &["describe", "Giả lập kho"]).out;
+    for part in [
+        "# mock",
+        "Cổng: 4123",
+        "Trả lời thay cho kho",
+        "(không còn trong workspace)",
+        "- default (mặc định)",
+    ] {
+        assert!(shown.contains(part), "thiếu {part}:\n{shown}");
+    }
+    ok(&place, &["globals", "set", "ngon_ngu=vi"]);
+    let shown = ok(&place, &["describe", "globals"]).out;
+    assert!(shown.contains("`ngon_ngu`: `vi`"), "{shown}");
 }

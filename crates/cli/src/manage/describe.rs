@@ -6,20 +6,21 @@ use std::{collections::BTreeSet, fmt::Write};
 use anyhow::Result;
 use s1post_runner::Redactor;
 use s1post_store::{
-    DatasetDoc, Doc, Entry, Field, GLOBALS, Kind, RequestDoc, VariableDoc, Workspace,
+    DatasetDoc, Doc, Entry, Field, GLOBALS, Kind, MockDoc, RequestDoc, VariableDoc, Workspace,
 };
 use serde_json::{Value, json};
 
 use super::{find, out::Out, space, view};
 use crate::{args::DescribeArgs, output::print, reference};
 
-const WHAT: [Kind; 6] = [
+const WHAT: [Kind; 7] = [
     Kind::Collection,
     Kind::Folder,
     Kind::Request,
     Kind::WebSocket,
     Kind::Environment,
     Kind::Dataset,
+    Kind::Mock,
 ];
 /// Body ví dụ dài hơn chừng này chỉ lấy phần đầu, để mô tả không lấp mất mọi thứ khác.
 const BODY: usize = 4000;
@@ -38,8 +39,11 @@ pub fn run(args: &DescribeArgs, chosen: Option<&str>, out: &Out) -> Result<u8> {
     };
     let space = space::open(chosen, Some(place))?;
     let files = &space.files;
-    let what = "collection, folder, request, environment hay dataset";
-    let entry = find::item(files, place, &WHAT, what)?;
+    let what = "collection, folder, request, environment, dataset hay mock";
+    let entry = match place == GLOBALS {
+        true => files.get(GLOBALS)?,
+        false => find::item(files, place, &WHAT, what)?,
+    };
     let mask = Redactor::new();
     let text = markdown(files, entry, &mask);
     let mut json = find::view(files, entry);
@@ -98,9 +102,37 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
             fields(&mut text, "Query param", &doc.params, mask);
         }
         Doc::Dataset(doc) => dataset(&mut text, doc, mask),
-        Doc::Mock(_) => {}
+        Doc::Mock(doc) => mock(&mut text, files, doc, mask),
     }
     text
+}
+
+fn mock(text: &mut String, files: &Workspace, doc: &MockDoc, mask: &Redactor) {
+    prose(text, &mask.text(&doc.description));
+    let _ = writeln!(text, "\nCổng: {}", doc.port);
+    for (title, id) in [
+        ("Ví dụ lấy từ collection", &doc.collection),
+        ("Giá trị biến lấy từ environment", &doc.environment),
+    ] {
+        if let Some(id) = id {
+            let name = match files.get(id) {
+                Ok(_) => find::address(files, id),
+                Err(_) => "(không còn trong workspace)".to_owned(),
+            };
+            let _ = writeln!(text, "{title}: {name}");
+        }
+    }
+    if !doc.scenarios.is_empty() {
+        let _ = writeln!(text, "\n## Kịch bản\n");
+        for scenario in &doc.scenarios {
+            let default = if scenario.default {
+                " (mặc định)"
+            } else {
+                ""
+            };
+            let _ = writeln!(text, "- {}{default}", scenario.name);
+        }
+    }
 }
 
 fn dataset(text: &mut String, doc: &DatasetDoc, mask: &Redactor) {

@@ -128,7 +128,7 @@ pub enum ManageCommand {
 
 #[derive(Args, Debug)]
 pub struct DescribeArgs {
-    /// Collection, folder, request, environment hay dataset. Bỏ trống là tả các lệnh
+    /// Collection, folder, request, environment, dataset, mock, hay globals. Bỏ trống là tả các lệnh
     #[arg(value_name = "CHỖ", help_heading = "Đối số")]
     pub place: Option<String>,
     /// In tài liệu mọi lệnh dạng Markdown
