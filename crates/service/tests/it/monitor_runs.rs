@@ -163,3 +163,47 @@ async fn a_scheduled_run_sends_the_way_its_monitor_says() {
     let outcomes = scheduled_as(&bench, &slow, more, 1).await;
     assert_eq!(outcomes, ["timedOut"]);
 }
+
+/// Tiến trình nền chỉ có một, nên một lượt chạy lâu không được giữ chân monitor khác.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_run_does_not_hold_back_the_monitor_that_comes_due_meanwhile() {
+    let server = Server::start();
+    server.reply("/cham", Reply::new(200).delay(Duration::from_secs(4)));
+    let bench = Bench::new().await;
+    let first = (now() / MINUTE + 1) * MINUTE;
+    let mut monitors = vec![];
+    for (name, path, cron) in [
+        ("Chậm", "/cham", "* * * * *".to_owned()),
+        (
+            "Sau",
+            "/nhanh",
+            format!("{} * * * *", (first / MINUTE + 1) % 60),
+        ),
+    ] {
+        let doc = json!({ "kind": "collection", "name": name });
+        let shop = bench.add(None, doc).await;
+        bench
+            .add(Some(&shop), request(name, server.url(path)))
+            .await;
+        let schedule = json!({ "cron": cron, "timezone": "UTC" });
+        let doc = json!({ "name": name, "targets": [shop], "schedule": schedule });
+        let saved = bench.call("monitor.save", json!({ "doc": doc })).await;
+        monitors.push(saved["id"].clone());
+    }
+
+    // Một giây trước mốc của monitor thứ hai.
+    bench.app.tick(first + MINUTE - 1000).await.unwrap();
+
+    let mut first_of = vec![];
+    for id in &monitors {
+        let found = bench.call("monitor.points", json!({ "id": id })).await;
+        let found = found.as_array().unwrap();
+        let passed = found.iter().all(|point| point["outcome"] == "passed");
+        assert!(passed && !found.is_empty(), "{found:?}");
+        // Mới đứng trước.
+        first_of.push(found.last().unwrap().clone());
+    }
+    let (slow, quick) = (&first_of[0], &first_of[1]);
+    let slow_ended = slow["at"].as_i64().unwrap() + slow["elapsed"].as_i64().unwrap();
+    assert!(quick["at"].as_i64().unwrap() < slow_ended, "{slow} {quick}");
+}

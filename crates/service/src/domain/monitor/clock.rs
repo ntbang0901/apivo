@@ -12,7 +12,10 @@ use s1post_local::{MonitorRow, PointFilter, now};
 use s1post_monitor::{Awake, Schedule, keep_awake, keep_responsive};
 use s1post_store::{Missed, MonitorEntry, Workspace, read_monitors};
 use serde_json::json;
-use tokio::{sync::Semaphore, task::JoinHandle};
+use tokio::{
+    sync::Semaphore,
+    task::{JoinHandle, JoinSet},
+};
 
 use super::{
     after::after,
@@ -73,17 +76,43 @@ pub(super) fn has_route() -> bool {
 impl App {
     /// Một lượt của đồng hồ tại thời điểm `at`, đợi mọi lần chạy nó khởi động xong. Không làm gì khi
     /// tiến trình khác đang giữ giờ.
+    ///
+    /// Trong lúc đợi vẫn xét giờ tiếp: hệ điều hành không gọi thêm tiến trình nào khi tiến trình này
+    /// còn sống, nên một lượt chạy lâu sẽ giữ chân mọi monitor khác.
     pub async fn tick(&self, at: i64) -> Result<(), ApiError> {
-        // Nơi bật chạy nền nhìn dấu này để biết hệ điều hành đã thật sự gọi được.
-        let mark = json!({ "at": now(), "version": env!("CARGO_PKG_VERSION") });
-        self.db().set_state("", "monitorTick", Some(&mark))?;
+        self.mark_tick()?;
         if !self.own_clock()? {
             return Ok(());
         }
-        for run in pass(self, at).await?.runs {
-            let _ = run.await;
+        let started = tokio::time::Instant::now();
+        let mut running = JoinSet::new();
+        loop {
+            let now_at = at + i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
+            let found = pass(self, now_at).await;
+            let (runs, next, failed) = match found {
+                Ok(pass) => (pass.runs, pass.next, None),
+                // Những lượt đang chạy dở vẫn phải xong.
+                Err(error) => (vec![], None, Some(error)),
+            };
+            for run in runs {
+                running.spawn(run);
+            }
+            if running.is_empty() {
+                return failed.map_or(Ok(()), Err);
+            }
+            // Lượt nào xong cũng xét lại, vì có thể monitor đó đã tới giờ trong lúc đang chạy.
+            tokio::select! {
+                _ = running.join_next() => {}
+                () = tokio::time::sleep(pause(next, now_at)) => {}
+            }
+            self.mark_tick()?;
         }
-        Ok(())
+    }
+
+    /// Nơi bật chạy nền nhìn dấu này để biết hệ điều hành đã thật sự gọi được.
+    fn mark_tick(&self) -> Result<(), ApiError> {
+        let mark = json!({ "at": now(), "version": env!("CARGO_PKG_VERSION") });
+        Ok(self.db().set_state("", "monitorTick", Some(&mark))?)
     }
 
     /// Giữ giờ cho tới khi app tắt. Phải gọi bên trong tokio.
@@ -172,14 +201,18 @@ async fn wake(app: &App) -> Result<Wake, ApiError> {
         });
     }
     let pass = pass(app, now()).await?;
-    let until = pass
-        .next
-        .and_then(|next| u64::try_from(next - now()).ok())
-        .map_or(WAKE, |left| Duration::from_millis(left + 20));
     Ok(Wake {
-        pause: until.min(WAKE),
+        pause: pause(pass.next, now()),
         has_enabled: pass.has_enabled,
     })
+}
+
+/// Ngủ tới ngay sau mốc giờ `next`, nhưng không quá [`WAKE`].
+fn pause(next: Option<i64>, now: i64) -> Duration {
+    let until = next.and_then(|next| u64::try_from(next - now).ok());
+    until
+        .map_or(WAKE, |left| Duration::from_millis(left + 20))
+        .min(WAKE)
 }
 
 #[derive(Default)]
