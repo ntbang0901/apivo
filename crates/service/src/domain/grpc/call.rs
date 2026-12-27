@@ -6,35 +6,31 @@ use std::{
 };
 
 use s1post_grpc::Schema;
-use s1post_grpc_call::{
-    ClosedBy, GrpcCaller, Hint, NEEDS_TLS, NOT_TLS, Outcome, Schemas, descriptor_set,
-};
-use s1post_inspect::payload::PayloadKind;
+use s1post_grpc_call::{GrpcCaller, Schemas, descriptor_set};
 use s1post_local::now;
 use s1post_runner::{
-    ItemOutcome, ItemReport, MASK, Redactor,
-    call::{Answer, Live, Say, Signal, Viewer},
+    ItemOutcome, Redactor,
+    call::{Say, Viewer},
 };
 use s1post_store::new_id;
 use serde::Deserialize;
-use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedSender;
 use ts_rs::TS;
 
-use super::{Effective, GrpcCompose, source};
+use super::{
+    Effective, GrpcCompose,
+    report::{answered, hinted, note},
+    source,
+    watch::Watch,
+};
 use crate::{
     ApiError, App, ErrorCode,
     ctx::Ctx,
-    domain::{
-        console::{ConsoleBody, Level},
-        request::{
-            Failure,
-            recorder::Recorder,
-            report::{HopView, Pair, ResponseView, SendReport, SendState},
-        },
-        response::{StoredResponse, kind::ContentKind},
+    domain::request::{
+        Failure,
+        recorder::Recorder,
+        report::{HopView, SendReport, SendState},
     },
-    live::{Log, NewMessage, Side},
     space::lock,
 };
 
@@ -206,173 +202,4 @@ async fn compiled(
         Some(schema) => Ok(Some(schema.clone())),
         None => Err(loaded.why_not()),
     })
-}
-
-/// Đưa kết quả vào báo cáo và cất body để khung response đọc như của request HTTP.
-fn answered(ctx: &Ctx, report: &mut SendReport, answer: &Answer, vaulted: &Redactor) {
-    let view = vaulted.known_value(answer.view.clone());
-    let view: Outcome = serde_json::from_value(view).unwrap_or_default();
-    let text = String::from_utf8_lossy(&answer.body);
-    let body: bytes::Bytes = vaulted.known(&text).into_owned().into();
-    let pairs = |list: &[(String, String)]| {
-        list.iter()
-            .map(|(name, value)| Pair {
-                name: name.clone(),
-                value: value.clone(),
-                secret: false,
-            })
-            .collect()
-    };
-    report.response = Some(ResponseView {
-        status: 200,
-        reason: "OK".into(),
-        version: "HTTP/2".into(),
-        headers: pairs(&view.metadata),
-        trailers: pairs(&view.trailers),
-        mime: "application/json".into(),
-        language: ContentKind::Json,
-        size: body.len() as u64,
-        ..ResponseView::default()
-    });
-    report.grpc = Some(view);
-    ctx.app.responses().put(
-        &report.id,
-        StoredResponse {
-            mime: "application/json".into(),
-            kind: ContentKind::Json,
-            body,
-        },
-    );
-}
-
-/// Một dòng console cho lời gọi, đã che như mọi thứ ở console.
-fn note(
-    ctx: &Ctx,
-    send: &str,
-    item: &ItemReport,
-    compose: &GrpcCompose,
-    report: &SendReport,
-    redactor: &Redactor,
-    vaulted: &Redactor,
-) {
-    let (Some(view), ItemOutcome::Called(answer)) = (&report.grpc, &item.outcome) else {
-        return;
-    };
-    let pairs = |list: &[(String, String)]| {
-        let entries = list.iter();
-        let entries = entries.map(|(name, value)| (name.clone(), Value::from(value.clone())));
-        Value::Object(entries.collect())
-    };
-    let sent: Vec<(String, String)> = answer
-        .sent
-        .iter()
-        .map(|header| (header.name.clone(), header.value.clone()))
-        .collect();
-    let title = format!(
-        "gRPC {} {} → {} {}",
-        compose.doc.method, answer.url, view.code, view.name
-    );
-    let detail = json!({
-        "sent": view.sent,
-        "received": view.received,
-        "requestMetadata": pairs(&sent),
-        "responseMetadata": pairs(&view.metadata),
-        "trailers": pairs(&view.trailers),
-    });
-    let values = [Value::from(title), detail];
-    let masked: Vec<Value> = values
-        .iter()
-        .cloned()
-        .map(|value| redactor.value(value))
-        .collect();
-    let values: Vec<Value> = values
-        .into_iter()
-        .map(|value| vaulted.known_value(value))
-        .collect();
-    let body = ConsoleBody::Log {
-        level: Level::Info,
-        masked: (masked != values).then_some(masked),
-        values,
-    };
-    ctx.app.console().write(ctx, send, Some(&item.item), body);
-}
-
-/// Lỗi mà app đoán được cách sửa.
-fn hinted(report: &SendReport) -> Option<Outcome> {
-    let message = &report.error.as_ref()?.message;
-    let hint = if message == NOT_TLS {
-        Hint::UsePlain
-    } else if message == NEEDS_TLS {
-        Hint::UseTls
-    } else {
-        let (_, names) = message.split_once("sai tên miền: chứng chỉ cấp cho ")?;
-        let name = names.split([',', ' ']).next()?;
-        Hint::ServerName(name.to_owned())
-    };
-    Some(Outcome {
-        hint: Some(hint),
-        closed_by: ClosedBy::Network,
-        ..Outcome::default()
-    })
-}
-
-/// Đưa chuyện của lời gọi vào kho tin.
-struct Watch {
-    log: Log,
-    recorder: Arc<Recorder>,
-}
-
-impl Watch {
-    fn status(&self, text: String, tags: Vec<(String, String)>) {
-        let mut line = NewMessage::new(Side::Other, PayloadKind::Text, text);
-        line.tags = tags;
-        self.log.push(line);
-    }
-}
-
-fn tags<'a>(headers: impl Iterator<Item = &'a s1post_core::Header>) -> Vec<(String, String)> {
-    headers
-        .map(|header| {
-            let secret = header.name.eq_ignore_ascii_case("authorization");
-            let value = if secret {
-                MASK.to_owned()
-            } else {
-                header.value.clone()
-            };
-            (header.name.clone(), value)
-        })
-        .collect()
-}
-
-impl Live for Watch {
-    fn on(&self, signal: Signal<'_>) {
-        match signal {
-            Signal::Opened {
-                sent, connection, ..
-            } => {
-                self.log.protect(self.recorder.vaulted());
-                let tls = connection.tls.as_ref().map_or_else(
-                    || "không TLS".to_owned(),
-                    |tls| tls.version.replace("TLSv", "TLS "),
-                );
-                self.status(format!("Đã nối, HTTP/2, {tls}"), tags(sent.iter()));
-            }
-            Signal::Answered { headers } => {
-                self.status("Server gửi metadata".into(), tags(headers.iter()));
-            }
-            Signal::Message { outgoing, text, .. } => {
-                let side = if outgoing {
-                    // Tin vừa thay biến có thể mang giá trị mới lấy từ két.
-                    self.log.protect(self.recorder.vaulted());
-                    Side::Sent
-                } else {
-                    Side::Received
-                };
-                let data = text.to_owned();
-                self.log
-                    .push(NewMessage::new(side, PayloadKind::Json, data));
-            }
-            Signal::Notice(text) => self.status(text.to_owned(), vec![]),
-        }
-    }
 }

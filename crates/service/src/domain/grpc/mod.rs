@@ -1,9 +1,13 @@
 //! Request gRPC: đọc định nghĩa, gọi, và gửi thêm tin vào luồng đang mở.
 
+mod ask;
 mod call;
 mod definition;
 mod files;
+mod link;
+mod report;
 mod source;
+mod watch;
 
 use s1post_store::{Doc, GrpcDefinition, GrpcDoc, StoreError, Workspace};
 use serde::Deserialize;
