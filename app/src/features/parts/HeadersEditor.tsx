@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { FieldTable, type RowFlaws } from '@/editor/FieldTable';
-import { headerNameFlaw, headerValueFlaw } from '@/editor/flaws';
+import { type Flaw, headerNameFlaw, headerValueFlaw } from '@/editor/flaws';
+import { useGoTo } from '@/editor/place';
 import type { Field, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import type { Inherited } from '@/state/inherited';
@@ -7,7 +9,7 @@ import { openItem } from '@/state/tabs';
 import { namedOr } from '@/ui/ItemName';
 import { FlawNote } from './FlawNote';
 import styles from './HeadersEditor.module.css';
-import { HEADER_NAMES, headerValues } from './headerNames';
+import { HEADER_NAMES, headerValues, meantHeader } from './headerNames';
 import { PresetTools } from './headerPresets/PresetTools';
 import { ReadRow, ReadTable } from './ReadTable';
 
@@ -18,9 +20,20 @@ interface Props {
   inherited: Inherited<Field>[];
   /** Vì sao một header người dùng gõ không được gửi. `null` là được gửi. */
   ignored?: (name: string) => string | null;
+  /** Tên, viết thường, của những dòng gõ tay mà thứ khác đè lên khi gửi. */
+  replaced?: ReadonlySet<string>;
+  /** Nút cạnh tên bảng, đứng trước các nút về mẫu header. */
+  tools?: ReactNode;
+  /** Nằm dưới bảng, sau những lời nhắc về các dòng của nó. */
+  below?: ReactNode;
 }
 
-export function HeadersEditor({ rows, onChange, variables, inherited, ignored }: Props) {
+export function HeadersEditor(props: Props) {
+  const { rows, onChange, variables, inherited, ignored, replaced, tools, below } = props;
+  const withUnsent = (row: Field): RowFlaws => ({
+    ...flawsOf(row),
+    unsent: replaced?.has(row.name.trim().toLowerCase()),
+  });
   return (
     <>
       <FieldTable
@@ -31,12 +44,18 @@ export function HeadersEditor({ rows, onChange, variables, inherited, ignored }:
         variables={variables}
         names={HEADER_NAMES}
         valuesFor={headerValues}
-        flawsOf={flawsOf}
-        tools={<PresetTools rows={rows} onChange={onChange} variables={variables} />}
+        flawsOf={withUnsent}
+        tools={
+          <>
+            {tools}
+            <PresetTools rows={rows} onChange={onChange} variables={variables} />
+          </>
+        }
         {...(ignored && { isUnsent: (row: Field) => ignored(row.name) !== null })}
       />
       <Flaws rows={rows} onChange={onChange} />
       {ignored && <Unsent rows={rows} why={ignored} />}
+      {below}
       {inherited.length > 0 && (
         <ReadTable
           title={t('Nhận từ cấp trên')}
@@ -73,11 +92,25 @@ function Unsent({ rows, why }: { rows: Field[]; why: (name: string) => string | 
 }
 
 const flawsOf = ({ name, value }: Field): RowFlaws => ({
-  name: headerNameFlaw(name),
+  name: name.trim() || !value ? (headerNameFlaw(name) ?? misspelt(name)) : nameless(),
   value: headerValueFlaw(value ?? ''),
 });
 
+function misspelt(name: string): Flaw | null {
+  const meant = meantHeader(name);
+  const text = meant && t('Tên này gần giống {name}, có thể là gõ nhầm.', { name: meant });
+  return text ? { from: 0, to: name.length, text, fixed: meant } : null;
+}
+
+const nameless = (): Flaw => ({
+  from: 0,
+  to: 0,
+  text: t('Dòng này có giá trị mà chưa có tên header.'),
+  fixed: null,
+});
+
 function Flaws({ rows, onChange }: Pick<Props, 'rows' | 'onChange'>) {
+  const goTo = useGoTo();
   const notes = rows.flatMap((row, index) => {
     if (!row.enabled) return [];
     const flaws = flawsOf(row);
@@ -89,7 +122,10 @@ function Flaws({ rows, onChange }: Pick<Props, 'rows' | 'onChange'>) {
               key={`${index} ${field}`}
               place={t('Dòng {row}', { row: index + 1 })}
               flaw={flaw}
-              onFix={(fixed) => onChange(rows.with(index, { ...row, [field]: fixed }))}
+              onFix={(fixed) => {
+                onChange(rows.with(index, { ...row, [field]: fixed }));
+                goTo(`/headers/${index}/${field}`, fixed.length);
+              }}
             />,
           ]
         : [];

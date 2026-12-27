@@ -38,7 +38,10 @@ async function open(
   return page;
 }
 
-const visualize = (page: Page) => tab(page, 'Các mục của response', /Hiển thị/).click();
+const visualize = async (page: Page) => {
+  const button = page.getByRole('button', { name: 'Hiển thị', exact: true });
+  if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+};
 
 const table = `
 <link rel="stylesheet" href="https://cdn.example.test/kieu.css">
@@ -112,6 +115,10 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await expect(saved.getByRole('cell', { name: 'Tắt đèn' })).toBeVisible();
   await saved.close();
 
+  // Lời báo ở góc dưới đang đè lên nút. Để chuột chỗ khác cho chúng tự tắt.
+  await page.mouse.move(2, 2);
+  const notices = page.getByRole('region', { name: 'Thông báo' });
+  await expect(notices.getByRole('button', { name: 'Đóng' })).toHaveCount(0, { timeout: 10_000 });
   await page.getByRole('button', { name: 'Mở trong tab riêng' }).click();
   await expect(page.getByRole('tab', { name: 'Hiển thị · Sách', selected: true })).toBeVisible();
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
@@ -297,8 +304,8 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   await expect(page.getByRole('img', { name: '200' }).or(page.getByText('200'))).not.toHaveCount(0);
   await page.getByRole('button', { name: 'Việc khác với response' }).click();
   await page.getByRole('menuitem', { name: 'Vẽ response thành bảng' }).click();
-  await expect(tab(page, 'Các mục của response', /Hiển thị/)).toHaveAttribute(
-    'aria-selected',
+  await expect(page.getByRole('button', { name: 'Hiển thị', exact: true })).toHaveAttribute(
+    'aria-pressed',
     'true',
   );
   await expect(inside(page).getByRole('columnheader', { name: 'price' })).toBeVisible();

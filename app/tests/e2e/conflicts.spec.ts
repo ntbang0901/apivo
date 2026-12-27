@@ -114,7 +114,7 @@ test('cùng một request mở ở hai cửa sổ: lưu bên này thì bên kia 
   await first.keyboard.press('Meta+ArrowRight');
   await first.keyboard.type('/cua-so-1');
   await second.getByRole('button', { name: 'Method: GET' }).click();
-  await second.getByRole('menuitem', { name: 'PUT' }).click();
+  await second.getByRole('menuitemradio', { name: 'PUT' }).click();
   await first.keyboard.press('Meta+s');
   await expect(address(second)).toHaveText('{{host}}/login/cua-so-1');
   await expect(second.getByRole('button', { name: 'Method: PUT' })).toBeVisible();

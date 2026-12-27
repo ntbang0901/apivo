@@ -1,3 +1,4 @@
+import './styles/fonts.css';
 import './styles/tokens.css';
 import 'virtual:themes.css';
 import './styles/base.css';
@@ -20,6 +21,7 @@ import './state/look';
 import './state/recent';
 import './state/title';
 import './state/windows';
+import { fontsReady } from './styles/fonts';
 
 const TOKEN = 'token';
 const asked = new URLSearchParams(location.hash.slice(1));
@@ -45,7 +47,7 @@ async function joinEngine(): Promise<void> {
 }
 
 register(shell, ...FEATURES);
-await joinEngine();
+await Promise.all([joinEngine(), fontsReady()]);
 appearIfSlow(() => platform.appear?.());
 watchMishaps();
 saveBeforeLeaving();

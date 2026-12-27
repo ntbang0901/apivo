@@ -41,7 +41,7 @@ export const changes: Feature = {
       id: PANEL,
       title: () => t('Lịch sử thay đổi'),
       icon: FileClock,
-      order: 40,
+      order: 5,
       accepts: (tab) => tab?.type === 'item',
       component: HistoryPanel,
     },

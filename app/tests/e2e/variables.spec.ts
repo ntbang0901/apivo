@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { blankField, blankRequest } from '../../src/state/blank';
-import { expect, test } from './app';
+import { expect, openSection, test } from './app';
 import { fillSample } from './sample';
 
 const address = (page: Page) =>
@@ -103,7 +103,7 @@ test('cất token chọn trong response vào biến bí mật rồi dùng ở re
     .getByText('"abc123"')
     .filter({ visible: true });
   await token.click();
-  await expect(page.getByRole('button', { name: 'Đường dẫn $.token' })).toBeVisible();
+  await expect(page.getByText('$.token', { exact: true })).toBeVisible();
   await token.dblclick({ position: { x: 20, y: 6 } });
   await token.click({ button: 'right', position: { x: 20, y: 6 } });
   await page.getByRole('menuitem', { name: 'Lưu đoạn đang chọn vào biến…' }).click();
@@ -200,7 +200,7 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
   const { production } = await fillSample(workspace, server.url);
   await workspace.call('state.set', { key: 'environment', value: production });
   const page = await openApp();
-  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await openSection(page, 'Môi trường');
   await page.getByRole('button', { name: 'Production', exact: true }).first().dblclick();
   await page.getByRole('checkbox', { name: 'Môi trường thật, cần cẩn thận' }).click();
   await page
@@ -208,7 +208,6 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
     .click();
   await page.keyboard.press('Meta+s');
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Collections' }).click();
   await openRequest(page, /Thêm sách/);
   await expect(page.getByTitle('Đang dùng môi trường thật: Production')).toBeVisible();
   await send(page).click();
@@ -382,12 +381,14 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
   if (!(await page.getByRole('combobox', { name: 'Môi trường đang dùng' }).isVisible())) {
     await page.getByRole('button', { name: 'Biến', exact: true }).last().click();
   }
-  const lacking = page.getByRole('region', { name: 'Cần điền' });
-  await expect(lacking.getByRole('button')).toHaveCount(2);
-  await expect(lacking.getByText('token')).toBeVisible();
+  const used = page.getByRole('region', { name: 'Request này dùng' });
+  const lacking = used.locator('[data-lacking]');
+  await expect(lacking).toHaveCount(2);
+  await expect(used.getByText('2 cần giá trị')).toBeVisible();
+  await expect(lacking.filter({ hasText: 'token' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Môi trường đang dùng' }).click();
   await page.getByRole('option', { name: 'Máy tôi' }).click();
-  await expect(lacking.getByRole('button')).toHaveCount(1);
+  await expect(lacking).toHaveCount(1);
   await expect(lacking.getByText('mã', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Thêm biến hoặc bí mật' }).click();
@@ -396,7 +397,7 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
   await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('mã');
   await dialog.getByRole('textbox', { name: 'Giá trị' }).fill('A42');
   await page.keyboard.press('Enter');
-  await expect(lacking).toBeHidden();
+  await expect(lacking).toHaveCount(0);
   const read = async () => (await workspace.call('item.read', { id: local })).doc;
   expect(JSON.stringify(await read())).not.toContain('A42');
 

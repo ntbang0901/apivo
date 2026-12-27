@@ -53,10 +53,16 @@ describe('chờ', () => {
     expect(screen.getByRole('button', { name: 'Dừng' })).toBeInTheDocument();
   });
 
-  it('vạch chạy hiện sau 200 ms', () => {
-    const { container } = render(<ProgressBar busy />);
+  it('vạch chạy hiện ngay, và việc xong tức thì thì vẫn đứng đủ lâu để kịp thấy', () => {
+    const { container, rerender } = render(<ProgressBar busy />);
+    pass(0);
+    const bar = container.querySelector('[data-waiting="bar"]');
+    expect(bar).toBeInTheDocument();
+    pass(20);
+    rerender(<ProgressBar busy={false} />);
+    pass(479);
+    expect(container.firstChild).toBe(bar);
+    pass(1);
     expect(container).toBeEmptyDOMElement();
-    pass(200);
-    expect(container.querySelector('[data-waiting="bar"]')).toBeInTheDocument();
   });
 });

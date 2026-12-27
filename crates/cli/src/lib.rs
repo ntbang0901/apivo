@@ -137,9 +137,15 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::Open(args) => open::open(&args.targets),
             Command::Scan(args) => scan::scan(&args),
             Command::Dataset { command, json } => Ok(dataset::command(command, json).await),
-            Command::Mock {
-                command: MockCommand::Run(args),
-            } => mock::run(*args).await,
+            Command::Mock { command } => match command {
+                MockCommand::Run(args) => mock::run(*args).await,
+                MockCommand::Generate(args) => mock::generate(*args).await,
+                MockCommand::List(args) => mock::list(args).await,
+                MockCommand::Get(args) => mock::get(args).await,
+                MockCommand::Stop(args) => mock::stop(args).await,
+                MockCommand::Delete(args) => mock::delete(args).await,
+                MockCommand::Log(args) => mock::log(args, offset).await,
+            },
             Command::Secret { command } => secret::run(command).await,
             #[cfg(feature = "monitor")]
             Command::Monitor(args) => monitor::run(*args, offset).await,

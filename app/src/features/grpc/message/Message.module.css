@@ -77,7 +77,7 @@
 }
 
 .chosen {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .dragged {

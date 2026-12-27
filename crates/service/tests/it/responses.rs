@@ -1,3 +1,4 @@
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use s1post_service::ErrorCode;
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
@@ -48,7 +49,7 @@ async fn a_body_is_read_the_way_the_user_chose() {
         json!({
             "kind": "json", "detected": "json", "charset": "UTF-8", "charsetSource": "default",
             "pretty": false, "problem": null, "broken": false, "parts": 1, "length": 21,
-            "lines": 1, "results": null, "svg": false, "hasPaths": true,
+            "lines": 1, "results": null, "svg": false, "hasPaths": true, "piece": null,
         })
     );
     assert_eq!(text(&bench, &view).await, "{\"a\":\"Tiếng Việt 🦗\"}");
@@ -64,6 +65,24 @@ async fn a_body_is_read_the_way_the_user_chose() {
         (&json!("text"), &json!("json"))
     );
     assert_eq!(info["pretty"], false);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_body_can_be_read_as_base64() {
+    let bench = Bench::new().await;
+    let body: Vec<u8> = (0..=255).collect();
+    let view = receive(&bench, "image/png", body.clone()).await;
+    let encoded = with(&view, json!({ "base64": true }));
+    let info = bench
+        .call("response.view", json!({ "view": encoded }))
+        .await;
+    assert_eq!(
+        (&info["kind"], &info["detected"], &info["lines"]),
+        (&json!("text"), &json!("image"), &json!(5))
+    );
+    let shown = text(&bench, &encoded).await;
+    assert!(shown.lines().all(|line| line.len() <= 76));
+    assert_eq!(STANDARD.decode(shown.replace('\n', "")).unwrap(), body);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -387,4 +406,19 @@ async fn a_forgotten_response_says_so() {
     let view = json!({ "id": "đã quên", "contentType": "" });
     let error = bench.fails("response.view", json!({ "view": view })).await;
     assert_eq!(error.code, ErrorCode::NotFound);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_piece_of_a_film_says_that_it_is_one() {
+    let bench = Bench::new().await;
+    let opening = b"\0\0\0\x0cftypmp41\0\0\0\x08moov";
+    let whole = [&opening[..], b"\0\0\0\x0cmdat...."].concat();
+    let mut pieces = vec![];
+    for body in [opening.to_vec(), whole] {
+        let view = receive(&bench, "video/mp4", body).await;
+        let info = bench.call("response.view", json!({ "view": view })).await;
+        assert_eq!(info["kind"], "video");
+        pieces.push(info["piece"].clone());
+    }
+    assert_eq!(pieces, [json!("opening"), Value::Null]);
 }

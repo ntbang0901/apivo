@@ -18,7 +18,7 @@ use std::{
 };
 
 use s1post_core::APP_NAME;
-use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, StoreError, Workspace};
+use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, MockAnswers, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -154,7 +154,10 @@ async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError
     };
     // Dọn không được thì vẫn phải mở được workspace.
     if let Err(error) = mock::forget_stale(&opened).await {
-        let note = format!("không gỡ được địa chỉ cũ của mock: {}", error.message);
+        let note = format!(
+            "could not remove an old mock address: {}",
+            crate::diary::scrub(&error.message)
+        );
         ctx.app.diary().note(&note);
     }
     Ok(info)
@@ -326,6 +329,7 @@ pub(crate) enum PartOf {
 pub(crate) struct MockNode {
     collection: Option<String>,
     port: u16,
+    answers: MockAnswers,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -391,6 +395,7 @@ impl TreeNode {
                 node.mock = Some(MockNode {
                     collection: doc.collection.clone(),
                     port: doc.port,
+                    answers: doc.answers,
                 });
             }
             Doc::Collection(doc) => {

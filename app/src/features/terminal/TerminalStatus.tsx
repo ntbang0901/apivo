@@ -1,4 +1,3 @@
-import { SquareTerminal } from 'lucide-react';
 import { t } from '@/i18n';
 import { showArea, useDrawer } from '@/shell/areas';
 import { StatusButton } from '@/shell/StatusButton';
@@ -10,7 +9,6 @@ export function TerminalStatus() {
   const isOpen = drawer === 'terminal';
   return (
     <StatusButton
-      icon={SquareTerminal}
       title={isOpen ? t('Đóng terminal') : t('Mở terminal')}
       shortcut={useShortcut('view.terminal')}
       active={isOpen}

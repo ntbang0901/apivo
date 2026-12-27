@@ -6,6 +6,7 @@ use std::{
     time::Duration,
 };
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use s1post_inspect::{
     BadExpression, Filtered, Origins, Problem,
     charset::{self, Source},
@@ -43,6 +44,8 @@ pub(crate) struct ViewOf {
     /// Thử đọc như JSON trước, bất kể server khai loại gì.
     #[serde(default)]
     pub json_first: bool,
+    /// Chữ là byte của body viết bằng base64, không đọc theo bộ mã và không làm đẹp.
+    pub base64: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, TS)]
@@ -97,6 +100,37 @@ pub(crate) struct View {
     pub order: Mutex<Option<(Order, Arc<[u32]>)>>,
 }
 
+/// Chữ của phần đầu một body, làm đẹp nếu đó là JSON. `None` khi nội dung không phải là chữ.
+pub(crate) fn head_text(
+    mime: &str,
+    content_type: &str,
+    head: &[u8],
+    is_cut: bool,
+    indent: &str,
+) -> Option<String> {
+    let kind = ContentKind::guess(mime, head);
+    if !kind.is_text() || kind == ContentKind::MsgPack {
+        return None;
+    }
+    let (charset, _) = charset::detect(content_type, head);
+    let text = charset::decode(head, charset)?.text;
+    Some(match kind {
+        ContentKind::Json if is_cut => json::pretty_head(&text, indent),
+        ContentKind::Json => json::pretty(&text, indent).unwrap_or_else(|_| text.to_string()),
+        _ => text.to_string(),
+    })
+}
+
+/// Ngắt dòng ở 76 ký tự như MIME, để dài mấy khung chữ vẫn cuộn được.
+fn base64_lines(body: &[u8]) -> String {
+    // 57 byte thành đúng 76 ký tự.
+    let lines: Vec<_> = body
+        .chunks(57)
+        .map(|chunk| STANDARD.encode(chunk))
+        .collect();
+    lines.join("\n")
+}
+
 /// Cách xếp và lọc của bảng: cột, xếp giảm dần, chữ phải có.
 pub(crate) type Order = (Option<(usize, bool)>, String);
 
@@ -148,6 +182,13 @@ impl View {
             events: OnceLock::new(),
             order: Mutex::default(),
         };
+        if of.base64 == Some(true) {
+            view.kind = ContentKind::Text;
+            view.text = base64_lines(body).into();
+            view.source = view.text.clone();
+            view.parts = parts(&view.text);
+            return Ok(view);
+        }
         if !kind.is_text() {
             return Ok(view);
         }

@@ -1,36 +1,62 @@
+import { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Finder } from '@/editor/find/FindBox';
+import { remember, useKept } from '@/editor/find/kept';
+import { MOST } from '@/editor/find/matches';
+import { ruler } from '@/editor/find/ruler';
+import { setZone, type Zone, zone } from '@/editor/find/zone';
 import { t } from '@/i18n';
 import type { BodyText } from '../bodyText';
-import { type Found, nearest, type Query } from './find';
+import { type Found, findAll, nearest, type Query } from './find';
 import { Reader, TooSlow } from './reader';
-import { reveal, setMarks, setOutline } from './viewer';
+import { matchIn, reveal, setMarks, setOutline } from './viewer';
 
-export interface Finding {
-  found: Found | null;
-  current: number;
-  problem: string | null;
-  /** Đi tới kết quả kế tiếp hoặc trước đó, hết thì quay lại đầu. */
-  go: (step: 1 | -1) => void;
+/** Chữ dài thế này thì mỗi lần tìm mất cả trăm ms, nên gõ nhanh chỉ tìm chữ cuối cùng. */
+const LONG = 5_000_000;
+const TYPING = 100;
+/** Một dòng dài hàng MB thì chỉ quét chừng này trước khi có kết quả thật. */
+const GLANCE = 200_000;
+
+interface Options {
+  /** Khung chữ đã có đủ những phần cần hiện. */
+  isReady: boolean;
+  open: boolean;
+  /** Chữ là JSON đủ nhỏ để tìm riêng tên trường, giá trị. */
+  json: boolean;
+  onClose: () => void;
 }
 
-/** Người dùng gõ nhanh thì chỉ tìm chữ cuối cùng. */
-const TYPING = 100;
+interface State {
+  found: Found | null;
+  current: number;
+  problem: Finder['problem'];
+}
+
+const NOTHING: State = { found: null, current: -1, problem: null };
 
 /** Tìm trong những phần đang hiện, và tính dáng thụt vào của chúng để gấp mở được. */
 export function useFind(
   view: RefObject<EditorView | null>,
   text: BodyText,
   shown: number,
-  /** Khung chữ đã có đủ những phần cần hiện. */
-  isReady: boolean,
-  query: Query | null,
-): Finding {
+  { isReady, open, json, onClose }: Options,
+): Finder {
   const reader = useRef<Reader | null>(null);
   const [loaded, setLoaded] = useState<Reader | null>(null);
-  const [state, setState] = useState<Omit<Finding, 'go'>>(NOTHING);
+  const [state, setState] = useState(NOTHING);
+  const [limit, setLimit] = useState<Zone | null>(null);
   const current = useRef(state);
   current.current = state;
+  const search = useKept((kept) => kept.search);
+  const matchCase = useKept((kept) => kept.caseSensitive);
+  const wholeWord = useKept((kept) => kept.wholeWord);
+  const regexp = useKept((kept) => kept.regexp);
+  const role = useKept((kept) => (json ? kept.role : 'all'));
+  const query = useMemo<Query | null>(
+    () => (open && search ? { text: search, matchCase, wholeWord, regexp, role } : null),
+    [open, search, matchCase, wholeWord, regexp, role],
+  );
 
   useEffect(() => {
     if (!isReady) return;
@@ -53,60 +79,171 @@ export function useFind(
     };
   }, [text, shown, isReady, view]);
 
+  /** Nơi bắt đầu tìm, và chỗ khớp đang chọn từ đó. */
+  const origin = useRef({ from: 0, hit: -1 });
+  /** Gõ thêm hay xóa bớt một chữ vẫn tìm từ chỗ cũ, chỉ dời khi người dùng tự đặt con trỏ đi nơi khác. */
+  const startOf = useCallback(() => {
+    const at = view.current?.state.selection.main.from ?? 0;
+    if (at !== origin.current.hit) origin.current = { from: at, hit: -1 };
+    return origin.current.from;
+  }, [view]);
+
   const show = useCallback(
     (found: Found, index: number) => {
       const now = view.current;
       if (!now) return;
-      now.dispatch({ effects: setMarks.of({ found, current: index }) });
       const from = found.starts[index];
-      if (from !== undefined) reveal(now, from, found.ends[index] ?? from);
+      const marks = setMarks.of({ found, current: index });
+      if (from === undefined) now.dispatch({ effects: marks });
+      else {
+        origin.current.hit = from;
+        reveal(now, from, found.ends[index] ?? from, marks);
+      }
+      now.plugin(ruler)?.show(found.starts, found.ends, index);
       setState({ found, current: index, problem: null });
     },
     [view],
   );
+  /** Tô ngay phần đang nhìn thấy theo chữ vừa gõ, để màu cũ không nằm lại trong lúc tìm cả body. */
+  const glance = useCallback(
+    (wanted: Query) => {
+      const now = view.current;
+      if (!now) return;
+      const start = startOf();
+      const found = matchIn(now, GLANCE, (seen) => findAll(seen, wanted));
+      const index = found.starts.findIndex((from) => from >= start);
+      now.dispatch({ effects: setMarks.of({ found, current: index }) });
+    },
+    [view, startOf],
+  );
+
+  /** Đặt hay bỏ vùng đang giới hạn, cả phần tô trên chữ. */
+  const narrow = useCallback(
+    (next: Zone | null) => {
+      if (view.current?.state.field(zone, false) !== undefined) {
+        view.current.dispatch({ effects: setZone.of(next) });
+      }
+      setLimit(next);
+    },
+    [view],
+  );
+
+  // Vừa mở mà đang bôi đen vài chữ thì tìm chữ đó, bôi đen nhiều dòng thì tìm trong mấy dòng đó.
+  useEffect(() => {
+    const now = view.current;
+    if (!open || !now) return;
+    const { from, to } = now.state.selection.main;
+    const { doc } = now.state;
+    const selected = now.state.sliceDoc(from, to);
+    if (doc.lineAt(from).number !== doc.lineAt(to).number) narrow({ from, to });
+    else if (selected && selected.length <= 200) {
+      useKept.setState({ search: selected, regexp: false });
+    }
+    return () => narrow(null);
+  }, [open, view, narrow]);
 
   useEffect(() => {
-    const clear = (problem: string | null = null) => {
-      view.current?.dispatch({ effects: setMarks.of({ found: null, current: -1 }) });
+    const clear = (problem: State['problem'] = null) => {
+      const now = view.current;
+      now?.dispatch({ effects: setMarks.of({ found: null, current: -1 }) });
+      now?.plugin(ruler)?.show([], [], -1);
       setState({ ...NOTHING, problem });
     };
-    if (!query?.text) {
+    if (!query) {
       if (current.current !== NOTHING) clear();
       return;
     }
     if (!loaded) return;
     let stale = false;
-    const timer = setTimeout(() => {
+    // Biểu thức chính quy có thể chạy mãi, còn tên trường và vùng giới hạn thì phải đọc cả body mới biết.
+    if (!query.regexp && query.role === 'all' && !limit) glance(query);
+    const search = () => {
       loaded.find(query).then(
-        (found) => {
-          const at = view.current?.state.selection.main.from ?? 0;
-          if (!stale) show(found, found.starts.length ? nearest(found.starts, at) : -1);
+        (all) => {
+          if (stale) return;
+          const found = limit ? within(all, limit) : all;
+          show(found, found.starts.length ? nearest(found.starts, startOf()) : -1);
         },
         (error) => {
           if (stale) return;
           clear(
             error instanceof TooSlow
-              ? t('Biểu thức này chạy quá lâu nên đã bị dừng')
-              : t('Biểu thức chính quy viết sai'),
+              ? {
+                  short: t('Chạy quá lâu'),
+                  why: t('Biểu thức này chạy quá lâu nên đã bị dừng'),
+                }
+              : { short: t('Biểu thức sai'), why: t('Biểu thức chính quy viết sai') },
           );
         },
       );
-    }, TYPING);
+    };
+    const timer = text.length > LONG ? setTimeout(search, TYPING) : undefined;
+    if (timer === undefined) search();
     return () => {
       stale = true;
       clearTimeout(timer);
     };
-  }, [loaded, query, show, view]);
+  }, [loaded, query, limit, show, glance, startOf, view, text]);
 
-  const go = useCallback(
-    (step: 1 | -1) => {
+  const step = useCallback(
+    (way: 1 | -1) => {
       const { found, current: index } = current.current;
       const count = found?.starts.length;
-      if (found && count) show(found, (index + step + count) % count);
+      remember();
+      if (!found || !count) return;
+      const next = (index + way + count) % count;
+      const from = found.starts[next] ?? 0;
+      origin.current = { from, hit: from };
+      show(found, next);
     },
     [show],
   );
-  return { ...state, go };
+
+  const selectAll = () => {
+    const now = view.current;
+    const { found, current: index } = state;
+    if (!now || !found?.starts.length) return;
+    const ranges = Array.from(found.starts.slice(0, MOST), (from, at) =>
+      EditorSelection.range(from, found.ends[at] ?? from),
+    );
+    const main = Math.min(Math.max(index, 0), ranges.length - 1);
+    now.dispatch({ selection: EditorSelection.create(ranges, main) });
+    now.focus();
+  };
+
+  const toggleZone = () => {
+    if (limit) {
+      narrow(null);
+      return true;
+    }
+    const selected = view.current?.state.selection.main;
+    // Chỗ đang đứng cũng đang được bôi đen, nhưng không phải vùng người dùng chọn.
+    const isHit = selected && state.found?.starts[state.current] === selected.from;
+    if (!selected || selected.empty || isHit) return false;
+    narrow({ from: selected.from, to: selected.to });
+    return true;
+  };
+
+  return {
+    count: state.found?.starts.length ?? 0,
+    more: state.found?.more ?? false,
+    current: state.current,
+    problem: state.problem,
+    zoned: limit !== null,
+    // Câu tìm đổi thì hiệu ứng phía trên tự tìm lại.
+    seek: () => {},
+    step,
+    selectAll,
+    toggleZone,
+    close: () => {
+      remember();
+      onClose();
+    },
+  };
 }
 
-const NOTHING = { found: null, current: -1, problem: null };
+/** Những kết quả nằm trọn trong một đoạn. */
+function within({ starts, ends, more }: Found, { from, to }: Zone): Found {
+  const inside = (_: number, at: number) => (starts[at] ?? 0) >= from && (ends[at] ?? 0) <= to;
+  return { starts: starts.filter(inside), ends: ends.filter(inside), more };
+}

@@ -35,11 +35,11 @@
 }
 
 .table tr:hover td {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .table tr[aria-selected='true'] td {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 /* Chữ mờ nằm trên nền xanh thì không đủ tương phản. */
@@ -191,7 +191,7 @@
 
 .uses:hover,
 .uses[data-popup-open] {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .off .name,

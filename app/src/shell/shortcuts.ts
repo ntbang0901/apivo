@@ -89,8 +89,12 @@ export function setShortcut(id: string, keys: string | null): void {
 }
 
 /** Khung nào ghi `data-own-keys="Mod+K Mod+F"` thì tự xử lý những phím đó khi con trỏ ở trong nó. */
-const isOwnedBy = (target: Element, keys: string): boolean =>
-  !!target.closest?.<HTMLElement>('[data-own-keys]')?.dataset.ownKeys?.split(' ').includes(keys);
+function isOwnedBy(target: Element, keys: string): boolean {
+  const frame = target.closest?.<HTMLElement>('[data-own-keys]');
+  if (!frame) return false;
+  if (frame.dataset.ownKeys?.split(' ').includes(keys)) return true;
+  return !!frame.parentElement && isOwnedBy(frame.parentElement, keys);
+}
 
 export function listenForShortcuts(): () => void {
   const handle = (event: KeyboardEvent) => {

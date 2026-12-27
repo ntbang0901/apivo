@@ -2,6 +2,7 @@ import type { SendReport } from '@/engine/api';
 import { explainStatus } from '@/features/parts/statuses';
 import { Button } from '@/ui/Button';
 import { adviceFor } from '../advice';
+import { CopyValue } from './CopyValue';
 import styles from './cards.module.css';
 
 interface Props {
@@ -15,11 +16,10 @@ export function StatusCard({ id, report, onLeave }: Props) {
   const { response } = report;
   if (!response) return null;
   const advice = adviceFor(id, report);
+  const status = `${response.status} ${response.reason}`.trim();
   return (
-    <>
-      <strong className="selectable">
-        {response.status} {response.reason}
-      </strong>
+    <div className={styles.card}>
+      <CopyValue className={styles.title}>{status}</CopyValue>
       <p className="selectable">{explainStatus(response.status)}</p>
       {advice && <p className={styles.advice}>{advice.text}</p>}
       {advice && advice.steps.length > 0 && (
@@ -38,6 +38,6 @@ export function StatusCard({ id, report, onLeave }: Props) {
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }

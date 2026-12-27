@@ -22,7 +22,7 @@ export function StatusButton({ icon: Icon, title, shortcut, active, onClick, chi
         aria-pressed={active}
         onClick={onClick}
       >
-        {Icon && <Icon size={13} aria-hidden />}
+        {Icon && <Icon size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />}
         {children}
       </button>
     </Tooltip>

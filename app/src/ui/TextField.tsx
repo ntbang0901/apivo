@@ -93,6 +93,31 @@ export function Field({
   );
 }
 
+interface AreaProps extends FieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  autoFocus?: boolean;
+}
+
+/** Ô nhiều dòng, cao dần theo chữ tới một mức rồi cuộn. */
+export function TextArea({ label, hint, error, showLabel = true, onChange, ...rest }: AreaProps) {
+  const id = useId();
+  return (
+    <Field id={id} label={label} hint={hint} error={error} showLabel={showLabel}>
+      <textarea
+        id={id}
+        rows={3}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? `${id}-note` : undefined}
+        className={clsx(styles.input, styles.area)}
+        {...rest}
+      />
+    </Field>
+  );
+}
+
 interface SearchProps {
   label: string;
   value: string;
@@ -101,12 +126,15 @@ interface SearchProps {
   autoFocus?: boolean;
   onKeyDown?: ComponentProps<'input'>['onKeyDown'];
   ref?: Ref<HTMLInputElement>;
+  placeholder?: string;
+  /** Thay cho biểu tượng kính lúp, ví dụ nút điều kiện lọc. */
+  lead?: ReactNode;
 }
 
-export function SearchField({ label, value, onChange, className, ...rest }: SearchProps) {
+export function SearchField({ label, value, onChange, className, lead, ...rest }: SearchProps) {
   return (
     <div className={clsx(styles.search, className)}>
-      <Search size={13} aria-hidden />
+      {lead ?? <Search size={13} aria-hidden />}
       <input
         type="search"
         aria-label={label}

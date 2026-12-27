@@ -1,0 +1,68 @@
+.radios {
+  display: flex;
+  flex: none;
+  gap: 16px;
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 6.5px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 66%, var(--surface));
+  border-radius: 50%;
+  background: var(--surface);
+  transition: border-color var(--quick);
+}
+
+.radio:hover {
+  color: var(--text);
+}
+
+.radio:hover .dot {
+  border-color: var(--border-strong);
+}
+
+.radio:active .dot {
+  background: var(--selected);
+}
+
+.radio[aria-checked='true'] {
+  color: var(--text);
+}
+
+/* Viền dày thay vì chấm giữa, để chấm không bị lệch nửa điểm ảnh khi phóng. */
+.radio[aria-checked='true'] .dot {
+  border: 4.5px solid var(--highlight);
+  background: var(--on-highlight);
+}
+
+.language {
+  flex: none;
+  color: var(--accent);
+}
+
+.radios + .narrow {
+  display: none;
+}
+
+@container (max-width: 620px) {
+  .radios {
+    display: none;
+  }
+
+  .radios + .narrow {
+    display: inline-flex;
+  }
+}

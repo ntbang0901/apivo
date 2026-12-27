@@ -33,6 +33,10 @@ pub enum AppEvent {
         moved: bool,
     },
     TrashChanged,
+    /// `pm.state` của một mock code vừa đổi.
+    MockStateChanged {
+        id: String,
+    },
     /// Monitor của workspace được thêm, sửa, xóa, bật, tắt, hoặc tiến trình khác vừa chạy chúng.
     MonitorsChanged,
     /// Một monitor vừa xong một lượt.
@@ -58,6 +62,18 @@ pub enum AppEvent {
     WorkspaceLost,
     /// Workspace đang mở vừa bị xóa.
     WorkspaceRemoved,
+    /// Một lần gửi vừa sang bước khác, trước khi có response.
+    Sending {
+        send: String,
+        /// `máy:cổng` đang mở kết nối tới. `null` là đã nối được và đợi server trả lời.
+        connecting: Option<String>,
+    },
+    /// Một lần gửi bắt đầu hoặc thôi đợi giá trị từ kho bí mật ngoài. Nhiều kho có thể cùng được đợi.
+    ReadingStore {
+        send: String,
+        store: String,
+        done: bool,
+    },
     /// Response của một lần gửi đang về và vừa có thêm. Đọc bằng `response.incoming`.
     Receiving {
         send: String,

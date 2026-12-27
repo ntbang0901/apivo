@@ -1,24 +1,39 @@
 .part {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   justify-items: start;
-  padding: 12px;
+  padding: 4px 12px 12px;
 }
 
+/* Cùng dáng bảng với Headers và Cookies. */
 .facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 16px;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  justify-self: stretch;
   margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.facts :is(dt, dd) {
+  margin: 0;
+  padding: 4px 9px;
+  line-height: 18px;
 }
 
 .facts dt {
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .facts dd {
-  margin: 0;
+  border-left: 1px solid var(--border);
   overflow-wrap: anywhere;
+}
+
+.facts :is(dt, dd):nth-of-type(n + 2) {
+  border-top: 1px solid var(--border);
 }
 
 .note {

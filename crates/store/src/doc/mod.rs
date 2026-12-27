@@ -31,7 +31,10 @@ pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
 pub use grpc::{GroupGrpc, GrpcDefinition, GrpcDoc, GrpcMessage, GrpcOptions};
 pub use link::{LinkDoc, LinkPart};
-pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario};
+pub use mock::{
+    FaultEnd, MOCK_PORT, MockAddress, MockAnswers, MockDoc, MockFaults, MockFrom, MockHelper,
+    MockMatch, MockMode, MockScenario, MockSourceKind,
+};
 pub use monitor::{AlertDoc, Missed, MonitorDoc, Schedule};
 pub use preset::HeaderPreset;
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};

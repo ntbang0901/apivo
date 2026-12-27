@@ -187,7 +187,10 @@ impl Keeper {
             return Ok((held.value.clone(), held.age()));
         }
         *held = None;
-        let fetched = self.fetch(store, place, sessions).await?;
+        sessions.reading(store, false);
+        let fetched = self.fetch(store, place, sessions).await;
+        sessions.reading(store, true);
+        let fetched = fetched?;
         if !fetched.volatile {
             *held = Some(Held::of(&fetched));
         }

@@ -5,7 +5,6 @@ import { keepApart } from '@/state/apart';
 import { useMemory } from '@/state/memory';
 import type { FilterLanguage } from './filter/suggest';
 import type { Mode } from './kinds';
-import type { Query } from './text/find';
 
 /** Cách xem người dùng đã chọn cho một request. Thiếu mục nào thì app tự quyết mục đó. */
 export interface Look {
@@ -16,7 +15,8 @@ export interface Look {
 
 const AUTO: Look = {};
 
-export const useLook = (id: string) => useMemory(`response look ${id}`, AUTO);
+export const lookKey = (id: string): string => `response look ${id}`;
+export const useLook = (id: string) => useMemory(lookKey(id), AUTO);
 
 export interface Expression {
   language: FilterLanguage;
@@ -36,9 +36,8 @@ export function useRecentFilters(id: string): [Expression[], (used: Expression) 
 
 type Tool = 'findOpen' | 'filterOpen';
 
-interface Tools {
+export interface Tools {
   findOpen: boolean;
-  query: Query;
   filterOpen: boolean;
   draft: string;
   /** Người dùng chọn ngôn ngữ thay cho app. */
@@ -46,22 +45,25 @@ interface Tools {
   filter: Expression | null;
   /** Ô người dùng vừa gọi và chưa nhận con trỏ. */
   called: Tool | null;
+  /** JSON hay SVG này xem trước được không. Chưa đọc xong body thì là `null`. */
+  hasPreview: boolean | null;
 }
 
 const NOTHING: Tools = {
   findOpen: false,
-  query: { text: '', matchCase: false, wholeWord: false, regexp: false },
   filterOpen: false,
   draft: '',
   language: null,
   filter: null,
   called: null,
+  hasPreview: null,
 };
 
 /** Ô tìm và ô lọc của từng request. Gửi lại thì cả hai còn nguyên. */
 const useAll = create<Record<string, Tools>>(() => ({}));
 keepApart(useAll.getState, (all) => useAll.setState(all, true));
 
+export const toolsOf = (id: string): Tools => useAll.getState()[id] ?? NOTHING;
 export const useTools = (id: string): Tools => useAll((all) => all[id] ?? NOTHING);
 
 export function changeTools(id: string, change: Partial<Tools>): void {

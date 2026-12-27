@@ -1,0 +1,4 @@
+/* Kèm font trong app, để chữ rõ và giống nhau trên mọi máy thay vì tùy hệ điều hành. */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/600.css';

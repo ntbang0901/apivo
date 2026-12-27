@@ -1,0 +1,79 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+  white-space: nowrap;
+  animation: arrive 220ms ease-out;
+  transition: background var(--quick);
+}
+
+.button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+}
+
+.button:disabled {
+  opacity: 0.6;
+}
+
+/* Từ 1% tới 100% vẫn rộng như nhau, để các nút bên cạnh không bị đẩy qua đẩy lại. */
+.percent {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.done {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform 300ms ease-out;
+}
+
+/* Hẹp thì chỉ còn biểu tượng. Tên vẫn có trong lời nhắc và cho trình đọc màn hình. */
+@container title (max-width: 760px) {
+  .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .button {
+    padding: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    animation: none;
+  }
+
+  .done {
+    transition: none;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}

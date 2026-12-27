@@ -32,7 +32,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   editor: {
     fontFamily: '',
     fontSize: 12,
-    indent: 2,
+    indent: 4,
     useTabs: false,
     wordWrap: true,
     lineNumbers: true,
@@ -152,6 +152,14 @@ function nodeFor({ id, doc, parent }: Item): TreeNode {
       baseline,
     })),
     problem: null,
-    ...(doc.kind === 'mock' ? { mock: { collection: doc.collection, port: doc.port } } : {}),
+    ...(doc.kind === 'mock'
+      ? {
+          mock: {
+            collection: doc.collection,
+            port: doc.port,
+            answers: doc.answers ?? 'examples',
+          },
+        }
+      : {}),
   };
 }

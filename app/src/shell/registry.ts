@@ -56,7 +56,15 @@ export interface SidebarView {
   title: Text;
   icon: LucideIcon;
   order: number;
-  component: ComponentType;
+  /** `section` là một mục gập trong tab Mục, `tab` là một biểu tượng riêng trên hàng đầu. */
+  place: 'section' | 'tab';
+  /** Thiếu khi mục chưa có danh sách trong thanh bên, lúc đó đầu mục gọi `run`. */
+  component?: ComponentType;
+  run?: () => unknown;
+  /** Chữ báo bên phải đầu mục đang gập, khi có chuyện đáng biết. */
+  note?: ComponentType;
+  /** Đầu mục đang gập ghi bao nhiêu dòng khớp chữ đang lọc. */
+  useMatches?: (query: string) => number;
 }
 
 /** Một loại tab trong khung chính. */
@@ -80,6 +88,10 @@ export interface SidePanel {
   order: number;
   accepts: (tab: TabData | null) => boolean;
   component: ComponentType<{ tab: TabData }>;
+  /** Tên trên đầu khung, khi cần nói rõ hơn `title` là tên của biểu tượng. */
+  heading?: Text;
+  /** Nằm cạnh tên khung, ví dụ ô tìm. */
+  tools?: ComponentType<{ tab: TabData }>;
 }
 
 /** Khung kéo lên từ dưới cửa sổ. */
@@ -97,6 +109,9 @@ export interface EditorSection {
   title: Text;
   order: number;
   component: ComponentType<{ id: string }>;
+  icon?: LucideIcon;
+  /** Mục mở ra khi người dùng chưa chọn gì. Không có mục nào đánh dấu thì là mục đứng đầu. */
+  first?: boolean;
   /** Các phần của tài liệu sửa ở mục này, như `headers`. Nhờ vậy kết quả tìm mở được đúng mục. */
   holds?: string[];
   /**
@@ -108,6 +123,14 @@ export interface EditorSection {
   useShown?: (id: string) => boolean;
   /** Số, chữ ngắn hoặc chấm nhỏ cạnh tên mục. */
   useMark?: (id: string) => number | string | boolean;
+  /** Mục đang báo có chuyện, nên số cạnh tên được tô màu lỗi. */
+  useFailing?: (id: string) => boolean;
+  /** Tên ngắn của mục còn đứng riêng khi hàng hẹp và các mục đã gom lại. */
+  brief?: Text;
+  /** Có đó để hàng mục không đổi chỗ, nhưng chưa mở được: lời giải thích hiện khi trỏ vào. */
+  notYet?: Text;
+  /** Không đứng trên hàng mục mà là một nút ở hàng thứ hai của mục này. */
+  under?: string;
 }
 
 /** Một loại mục lá của collection, do tính năng soạn được nó khai. */
@@ -207,6 +230,14 @@ export interface ResponsePart {
   id: string;
   order: number;
   component: ComponentType<{ id: string }>;
+  /** Đầu nào của hàng công cụ. Thiếu là bên phải. */
+  side?: 'left' | 'right';
+}
+
+/** Chiếm chỗ các gợi ý của khung response còn trống, khi tính năng có thứ đáng xem hơn. */
+export interface ResponsePlaceholder extends ResponsePart {
+  /** `null` khi chưa biết: khung để trống một nhịp, kẻo gợi ý nháy lên rồi bị thay. */
+  useShown: (id: string) => boolean | null;
 }
 
 /** Khung sửa riêng cho một phần của phần tử, nằm ở tab khác với phần tử đó. */
@@ -382,11 +413,32 @@ export interface RunSource {
   }>;
 }
 
-/** Phần thêm vào bên phải thanh tiêu đề. */
+/** Phần thêm vào thanh tiêu đề, bên trái hoặc bên phải ô tìm. */
 export interface TitleItem {
+  id: string;
+  side: 'left' | 'right';
+  order: number;
+  component: ComponentType;
+}
+
+/** Phần nằm cuối hàng tab của khung ở góc trên bên phải. */
+export interface TabTool {
   id: string;
   order: number;
   component: ComponentType;
+}
+
+/** Một dòng trong menu Công cụ ở thanh dưới, cho việc thỉnh thoảng mới cần. */
+export interface ToolEntry {
+  id: string;
+  order: number;
+  title: Text;
+  icon: LucideIcon;
+  run: () => unknown;
+  /** Lệnh làm cùng việc này, để hiện phím tắt và biết lúc nào chưa dùng được. */
+  command?: string;
+  /** Chữ nhỏ cạnh tên, ví dụ việc này đang bị tắt. */
+  note?: () => string | undefined;
 }
 
 /** Soát những gì sắp commit, ví dụ tìm khóa bí mật viết thẳng trong file. */
@@ -412,6 +464,8 @@ export interface Feature {
   hosts?: Part[];
   commands?: Command[];
   sidebar?: SidebarView[];
+  /** Hàng đầu của tab Mục, trên các mục gập. */
+  sidebarHead?: Part[];
   tabs?: TabKind[];
   sidePanels?: SidePanel[];
   drawers?: Drawer[];
@@ -423,8 +477,12 @@ export interface Feature {
   settings?: SettingsPage[];
   status?: StatusItem[];
   title?: TitleItem[];
+  tabTools?: TabTool[];
+  tools?: ToolEntry[];
   creators?: Creator[];
   itemMenus?: ItemMenu[];
+  /** Mục thêm vào menu của một dataset ở thanh Dữ liệu. */
+  datasetMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
   exampleMenus?: ExampleMenu[];
   sendMenus?: SendMenu[];
@@ -440,6 +498,7 @@ export interface Feature {
   responseNotices?: ResponsePart[];
   /** Việc làm được khi khung response còn trống. */
   emptyResponses?: ResponsePart[];
+  responsePlaceholders?: ResponsePlaceholder[];
   /** Nút nằm cạnh trạng thái của response. */
   responseTools?: ResponsePart[];
   sendFixes?: SendFix[];
@@ -486,6 +545,16 @@ const grouped = (groups: MenuEntry[][]): MenuEntry[] =>
 export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
   return grouped(contributions('itemMenus').map(({ entries }) => entries(nodes)));
 }
+
+export function datasetMenu(node: TreeNode): MenuEntry[] {
+  return grouped(contributions('datasetMenus').map(({ entries }) => entries([node])));
+}
+
+/** Các dòng một tính năng góp vào menu của cây, cho nút chỉ cần đúng những dòng đó. */
+export const itemEntries = (id: string, nodes: TreeNode[]): MenuEntry[] =>
+  contributions('itemMenus')
+    .filter((menu) => menu.id === id)
+    .flatMap(({ entries }) => entries(nodes));
 
 export function responseMenu(id: string, report: SendReport): MenuEntry[] {
   // Đứng một mình trong menu nên không cần đường kẻ ở đầu.

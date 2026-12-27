@@ -305,7 +305,7 @@ test('lấy collection từ workspace khác, hoàn tác được', async ({ brid
   await bridge.call('item.create', { doc, place: { parent: shop.id } }, id);
 
   const page = await openApp();
-  await page.getByRole('button', { name: 'Mở tab mới' }).click();
+  await page.getByRole('button', { name: 'Tạo request mới' }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Từ workspace khác' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeFocused();

@@ -2,7 +2,8 @@ import type { BodyPreview, HopView, Pair } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 
-const MASK = '****';
+/** Chữ mà phần ruột đặt vào chỗ của bí mật. */
+export const MASK = '****';
 
 /** Request gửi thẳng cho proxy HTTP thì dòng đầu mang cả địa chỉ, không chỉ đường dẫn. */
 const goesToProxy = ({ url, connection }: HopView) =>

@@ -110,7 +110,7 @@ export const examples: Feature = {
     },
   ],
   responseTools: [
-    { id: 'baseline', order: 1, component: BaselineTool },
+    { id: 'baseline', order: 20, side: 'left', component: BaselineTool },
     { id: 'saveExample', order: 5, component: SaveTool },
   ],
   responseNotices: [

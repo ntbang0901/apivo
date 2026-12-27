@@ -2,7 +2,10 @@
 
 use std::fs;
 
-use s1post_git::{Git, Limit, request_page};
+use s1post_git::{
+    Git, Limit, gitlab_page, hide_passwords, project_page, request_page, request_page_from,
+    request_start,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -162,18 +165,72 @@ async fn switch(ctx: Ctx, params: SwitchBranch) -> Result<(), ApiError> {
     .await
 }
 
-/// Trang tạo yêu cầu gộp của nhánh đang đứng. `null` khi không biết nơi chứa repo là loại nào.
-async fn page(ctx: Ctx, _: Nothing) -> Result<Option<String>, ApiError> {
-    with_repo(&ctx, |_, repo| {
+/// Chỗ nhớ điều máy chủ đã nói lúc push.
+const REQUEST_START: &str = "git.requestStart";
+
+#[derive(Serialize, Deserialize)]
+struct RequestStart {
+    remote: String,
+    start: String,
+}
+
+/// Nhớ trang mở yêu cầu gộp mà máy chủ vừa in ra, vì tên của máy chủ tự dựng không nói nó là loại nào.
+pub(super) fn remember_page(
+    ctx: &Ctx,
+    remote: &str,
+    branch: &str,
+    said: &str,
+) -> Result<(), ApiError> {
+    let Some(start) = request_start(said, branch) else {
+        return Ok(());
+    };
+    let known = serde_json::to_value(RequestStart {
+        remote: hide_passwords(remote),
+        start,
+    })?;
+    Ok(ctx
+        .db()
+        .set_state(&ctx.space()?.id, REQUEST_START, Some(&known))?)
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+struct RequestPage {
+    url: String,
+    /// `false` khi chỉ biết trang của repo, người dùng phải tự bấm tạo yêu cầu gộp ở đó.
+    is_form: bool,
+}
+
+/// Trang tạo yêu cầu gộp của nhánh đang đứng. `null` khi remote không có trang web.
+async fn page(ctx: Ctx, _: Nothing) -> Result<Option<RequestPage>, ApiError> {
+    with_repo(&ctx, |ctx, repo| {
         let status = repo.git.status()?;
         let remotes = repo.git.remotes()?;
         let remote = remotes
             .iter()
             .find(|remote| remote.name == "origin")
             .or(remotes.first());
-        Ok(match (status.branch, remote) {
-            (Some(branch), Some(remote)) => request_page(&remote.url, &branch),
-            _ => None,
+        let (Some(branch), Some(remote)) = (status.branch, remote) else {
+            return Ok(None);
+        };
+        let saved = ctx.db().state(&ctx.space()?.id, REQUEST_START)?;
+        let told = saved
+            .and_then(|saved| serde_json::from_value::<RequestStart>(saved).ok())
+            .filter(|told| told.remote == hide_passwords(&remote.url));
+        let runs_gitlab = || {
+            let top = Git::repo_of(&repo.root);
+            top.is_some_and(|top| top.join(".gitlab-ci.yml").is_file())
+        };
+        let form = told
+            .map(|told| request_page_from(&told.start, &branch))
+            .or_else(|| request_page(&remote.url, &branch))
+            .or_else(|| gitlab_page(&remote.url, &branch).filter(|_| runs_gitlab()));
+        Ok(match form {
+            Some(url) => Some(RequestPage { url, is_form: true }),
+            None => project_page(&remote.url).map(|url| RequestPage {
+                url,
+                is_form: false,
+            }),
         })
     })
     .await

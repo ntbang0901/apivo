@@ -2,15 +2,40 @@
   height: 100%;
   overflow: auto;
   container-type: inline-size;
+  font-size: var(--text-md);
+}
+
+.inner {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 44px 24px;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 0 8px 28px;
+}
+
+.here {
+  min-width: 0;
+  color: var(--text-2);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.workspace {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
   gap: 24px 40px;
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 32px 24px;
 }
 
 .main,
@@ -40,7 +65,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: var(--row);
+  height: var(--row-lg);
   padding: 0 8px;
   border: 0;
   border-radius: var(--radius);
@@ -49,7 +74,11 @@
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
+}
+
+.row:active {
+  background: var(--selected);
 }
 
 .picture {
@@ -159,7 +188,7 @@
 
 .step:hover {
   border-color: var(--border-strong);
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .step svg {

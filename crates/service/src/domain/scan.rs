@@ -5,6 +5,7 @@
 
 mod check;
 mod chosen;
+mod code;
 mod fix;
 mod history;
 mod ignore;

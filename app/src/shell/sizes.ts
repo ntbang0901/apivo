@@ -4,10 +4,21 @@ import type { PanelImperativeHandle } from 'react-resizable-panels';
 import { recall } from '@/state/memory';
 
 /** Cỡ lúc mới cài app, tính bằng pixel. */
-export const SIZES = { sidebar: 270, drawer: 240, 'side-panel': 340 } as const;
+export const SIZES = { sidebar: 279, drawer: 240, 'side-panel': 340 } as const;
 export type Sized = keyof typeof SIZES;
 
-export const sizeOf = (id: Sized): number => recall<number>(`size ${id}`, SIZES[id], 'app');
+/** Giới hạn của từng khung, cũng tính bằng pixel. */
+export const LIMITS: Record<Sized, { min: number; max: number }> = {
+  sidebar: { min: 200, max: 420 },
+  drawer: { min: 110, max: Number.POSITIVE_INFINITY },
+  'side-panel': { min: 240, max: 520 },
+};
+
+/** Cỡ người dùng đã chọn, kéo về trong giới hạn: bản cũ cho phép khung hẹp và rộng hơn. */
+export function sizeOf(id: Sized): number {
+  const { min, max } = LIMITS[id];
+  return Math.min(max, Math.max(min, recall<number>(`size ${id}`, SIZES[id], 'app')));
+}
 
 const STEP = 0.5;
 

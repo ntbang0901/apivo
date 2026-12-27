@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { Pair, ResponseView } from '@/engine/api';
@@ -34,6 +34,24 @@ const search = (text: string) => userEvent.type(screen.getByRole('searchbox'), t
 test('header trùng tên hiện đủ, trailer nằm riêng', () => {
   expect(screen.getAllByText('Vary')).toHaveLength(2);
   expect(screen.getByRole('region', { name: 'Trailer, đến sau body' })).toHaveTextContent('abc');
+});
+
+test('bảng có hàng tiêu đề Key và Value, mỗi dòng chép được giá trị hoặc cả dòng', async () => {
+  const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
+  const [table] = screen.getAllByRole('table');
+  const columns = within(table as HTMLElement).getAllByRole('columnheader');
+  expect(columns.map((column) => column.textContent)).toEqual(['Key', 'Value']);
+  const row = within(table as HTMLElement).getByRole('row', { name: /X-Tên/ });
+  await userEvent.click(within(row).getByRole('button', { name: 'Chép giá trị' }));
+  expect(copy).toHaveBeenLastCalledWith('xin chào');
+  await userEvent.click(within(row).getByRole('button', { name: 'Chép cả dòng' }));
+  expect(copy).toHaveBeenLastCalledWith('X-Tên: xin chào');
+});
+
+test('giá trị bí mật che tới khi bấm xem', async () => {
+  expect(screen.queryByText('id=rat-kin')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+  expect(screen.getByText('id=rat-kin')).toBeVisible();
 });
 
 test('tìm theo tên lẫn giá trị, không phân biệt hoa thường', async () => {

@@ -357,10 +357,7 @@ test('dán JSON là có mock, và ba lần gửi trong lịch sử thành một 
     { parent: collection },
   );
   const page = await openApp();
-  await page
-    .getByRole('navigation', { name: 'Các mục chính' })
-    .getByRole('button', { name: 'Mock' })
-    .click();
+  await page.getByRole('button', { name: 'Mock', exact: true }).first().click();
   await button(page, 'Mock mới…').click();
   await page.getByRole('radio', { name: 'Dán JSON' }).click();
   await page.getByRole('textbox', { name: 'Đường dẫn' }).fill('/khach/:id');
@@ -378,7 +375,6 @@ test('dán JSON là có mock, và ba lần gửi trong lịch sử thành một 
       .getByRole('button', { name: /đang chạy/ }),
   ).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
-  await page.getByRole('button', { name: 'Collections', exact: true }).click();
   await tree(page, 'Nguồn').click();
   await tree(page, /Sách/).click();
   for (let turn = 0; turn < 3; turn += 1) {

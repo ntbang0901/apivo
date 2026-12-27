@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::{
     git::Kit,
-    mock::Shop,
+    mock::{Shop, save},
     support::{Bench, heard, request},
 };
 
@@ -130,6 +130,40 @@ async fn a_monitor_runs_against_a_mock_and_says_when_the_mock_is_gone() {
     let point = tick(&shop.bench, &id, 2).await;
     assert_eq!(point["outcome"], "blocked", "{point}");
     assert!(server.requests().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_runs_against_a_mock_written_as_code_that_asks_a_dataset() {
+    let shop = Shop::new().await;
+    fs::write(shop.bench.root().join("khach.csv"), DATA).unwrap();
+    let dataset = customers(&shop.bench, "khach.csv").await;
+    let code = format!(
+        "require('http').createServer(async (req, res) => {{
+          const found = await pm.datasets('{dataset}').executeView('v1', ['5']);
+          const rows = await found.toArray();
+          res.writeHead(rows.length ? 200 : 500);
+          res.end(JSON.stringify(rows));
+        }}).listen(process.env.PORT);"
+    );
+    let mock = json!({ "kind": "mock", "name": "Có dữ liệu", "port": 4500, "answers": "code",
+        "scenarios": [{ "name": "default", "default": true, "code": code }] });
+    let mock = shop.bench.add(None, mock).await;
+    save(&shop.bench, &shop.orders, |doc| {
+        doc["scripts"] = json!({ "afterResponse":
+            "pm.test('có khách', () => pm.expect(pm.response.json()).to.not.be.empty);" });
+    })
+    .await;
+    let env = json!({ "kind": "environment", "name": "Thật",
+        "variables": [{ "name": "baseUrl", "value": "http://api.invalid" }] });
+    let env = shop.bench.add(None, env).await;
+    let run = json!({ "environment": env, "mocks": [{ "url": "{{baseUrl}}", "mock": mock }] });
+    let id = monitor(&shop.bench, every_minute("Đơn giả", &shop.collection, &run)).await;
+    let point = tick(&shop.bench, &id, 1).await;
+    assert_eq!(
+        (&point["outcome"], &point["tests"], &point["testsFailed"]),
+        (&json!("passed"), &json!(1), &json!(0)),
+        "{point}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

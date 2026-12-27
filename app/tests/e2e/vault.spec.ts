@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { blankCollection, blankEnvironment, blankField, blankRequest } from '../../src/state/blank';
 import { a11yProblems } from './a11yRules';
-import { expect, type TestWorkspace, test } from './app';
+import { expect, openSection, type TestWorkspace, test } from './app';
 import { type Bridge, startBridge } from './bridge';
 import { startServer } from './server';
 
@@ -502,7 +502,7 @@ test('biến môi trường lấy từ két, và console chỉ hiện giá trị
     variables: [variable],
   });
   const page = await openApp();
-  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await openSection(page, 'Môi trường');
   await page.getByRole('button', { name: 'Dùng Máy tôi' }).click();
   await page.getByRole('button', { name: 'Máy tôi', exact: true }).first().dblclick();
   const table = page.getByRole('table', { name: 'Biến' });
@@ -513,7 +513,6 @@ test('biến môi trường lấy từ két, và console chỉ hiện giá trị
   await page.keyboard.press('Meta+s');
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Collections' }).click();
   await openRequest(page);
   await send(page);
   await expect(status(page)).toBeVisible();

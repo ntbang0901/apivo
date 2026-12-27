@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { FieldTable } from '@/editor/FieldTable';
 import type { BodyDoc, VisibleVariable } from '@/engine/api';
@@ -11,6 +11,7 @@ import { FileBody } from './FileBody';
 import { GraphqlEditor } from './GraphqlEditor';
 import { JsonFlawNote, useJsonFlaws } from './JsonFlawNote';
 import { isText } from './kinds';
+import { useLanguageUndo } from './languageUndo';
 import { PartsTable } from './PartsTable';
 
 interface Props {
@@ -26,14 +27,15 @@ export function BodyContent({ id, body, change, variables }: Props) {
   if (body.type === 'none') {
     return (
       <EmptyState title={t('Request này không có body')}>
-        {t('Chọn một kiểu ở góc trên để bắt đầu soạn.')}
+        {t('Chọn một kiểu ở hàng trên để bắt đầu soạn.')}
       </EmptyState>
     );
   }
   if (body.type === 'form') {
     return (
-      <div className={styles.page}>
+      <div className={styles.rows}>
         <FieldTable
+          untitled
           label="x-www-form-urlencoded"
           place="/body/form"
           rows={body.form}
@@ -46,7 +48,7 @@ export function BodyContent({ id, body, change, variables }: Props) {
   }
   if (body.type === 'multipart') {
     return (
-      <div className={styles.page}>
+      <div className={styles.rows}>
         <PartsTable
           parts={body.parts}
           onChange={(parts) => change({ parts })}
@@ -73,6 +75,11 @@ function TextBody({ id, body, change, variables }: Props) {
   const view = useRef<EditorView | null>(null);
   const { extension, found } = useJsonFlaws();
   const isJson = body.type === 'json';
+  const languages = useLanguageUndo(view, body.type, (type) => change({ type }));
+  const extensions = useMemo(
+    () => (isJson ? [languages, extension] : languages),
+    [isJson, languages, extension],
+  );
   useFormatting(id, view, formatKindOf(body));
   return (
     <>
@@ -83,7 +90,7 @@ function TextBody({ id, body, change, variables }: Props) {
         onChange={(text) => change({ text })}
         language={isText(body.type) ? body.type : 'text'}
         variables={variables}
-        extensions={isJson ? extension : undefined}
+        extensions={extensions}
         stateKey={`${id} body`}
         place="/body/text"
         placeholder={isJson ? '{ "name": "{{name}}" }' : ''}

@@ -14,6 +14,10 @@ interface Sending {
   /** Tên của lần gửi, để hủy đúng lần này. */
   send: string;
   startedAt: number;
+  /** `máy:cổng` đang mở kết nối tới, `null` là đã nối được và đợi trả lời. Chưa có khi còn chuẩn bị. */
+  connecting?: string | null;
+  /** Tên những kho bí mật ngoài đang được đợi trả giá trị. */
+  stores?: string[];
 }
 
 /** Response đang về của một lần gửi, đã có header. */
@@ -101,6 +105,27 @@ export function composeOf(id: string): Compose | null {
   return outgoing && composed(outgoing);
 }
 
+type Prepare = (id: string, report: SendReport) => Promise<unknown>;
+const preparing = new Set<Prepare>();
+/** Việc nên xong trước khi kết quả hiện ra, để cả khung đổi một lần thay vì trống rồi mới có chữ. */
+export const onAnswer = (prepare: Prepare): void => {
+  preparing.add(prepare);
+};
+
+/** Lâu hơn chừng này thì cứ hiện kết quả, phần còn thiếu tới sau. */
+const PREPARE_MOST = 200;
+
+async function prepare(id: string, report: SendReport): Promise<void> {
+  if (!preparing.size) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const enough = new Promise((done) => {
+    timer = setTimeout(done, PREPARE_MOST);
+  });
+  const work = Promise.allSettled([...preparing].map((one) => one(id, report)));
+  await Promise.race([work, enough]);
+  clearTimeout(timer);
+}
+
 /** Đang hỏi người dùng trước khi gửi, nên bấm gửi lần nữa không mở thêm hộp thoại. */
 const asking = new Set<string>();
 
@@ -132,6 +157,7 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   try {
     const report = await call('request.send', { send, request });
     sent.set(id, { report: report.id, request });
+    await prepare(id, report);
     change(workspace, (sends) =>
       sends.sending[id]?.send === send
         ? { ...sends, reports: { ...sends.reports, [id]: report } }
@@ -170,6 +196,26 @@ const flowing = new Set<string>();
 export async function stopReceiving(): Promise<void> {
   await Promise.all([...flowing].map((send) => call('request.stop', { send }).catch(() => {})));
 }
+
+function advance(send: string, step: (current: Sending) => Partial<Sending>): void {
+  const tab = tabs.get(send);
+  if (!tab) return;
+  change(tab.workspace, (sends) => {
+    const current = sends.sending[tab.id];
+    if (current?.send !== send) return sends;
+    const next = { ...current, ...step(current) };
+    return { ...sends, sending: { ...sends.sending, [tab.id]: next } };
+  });
+}
+
+onEngine('sending', ({ send, connecting }) => advance(send, () => ({ connecting })));
+
+onEngine('readingStore', ({ send, store, done }) =>
+  advance(send, ({ stores = [] }) => {
+    const at = stores.indexOf(store);
+    return { stores: done ? stores.filter((_, index) => index !== at) : [...stores, store] };
+  }),
+);
 
 onEngine('receiving', ({ send, id, turn, bytes, events, done }) => {
   const tab = tabs.get(send);

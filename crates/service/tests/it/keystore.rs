@@ -142,6 +142,31 @@ async fn a_linked_item_sends_the_value_of_the_store_and_keeps_it_nowhere() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_send_tells_which_store_it_is_waiting_for() {
+    let store_server = vault_server(&[VALUE]);
+    let server = Server::start();
+    let bench = Bench::new().await;
+    linked_vault(&bench, &store_server).await;
+    let mut events = bench.app.events();
+    let waits = |event: &AppEvent, over: bool| {
+        matches!(event, AppEvent::ReadingStore { store, done, send }
+            if store == "Vault công ty" && *done == over && !send.is_empty())
+    };
+    bench.send(draft(server.url("/"))).await;
+    heard(&mut events, |event| waits(event, false)).await;
+    heard(&mut events, |event| waits(event, true)).await;
+
+    // Giá trị đang giữ thì không phải đợi ai.
+    let mut events = bench.app.events();
+    bench.send(draft(server.url("/"))).await;
+    let mark = json!({ "name": "đánh dấu", "value": "x" });
+    bench.call("vault.add", mark).await;
+    let next = |event: &AppEvent| waits(event, false) || matches!(event, AppEvent::VaultChanged);
+    let told = heard(&mut events, next).await;
+    assert!(matches!(told, AppEvent::VaultChanged), "{told:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_refused_request_drops_an_old_value_and_says_so() {
     let store_server = vault_server(&["mat-khau-cu-1111", "mat-khau-moi-2222"]);
     let server = Server::start();

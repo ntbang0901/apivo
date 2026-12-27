@@ -1,0 +1,53 @@
+import { t } from '@/i18n';
+import { docOf } from '@/state/docs';
+import { isDraft, shownName } from '@/state/drafts';
+import { itemOf } from '@/state/examples';
+import { recall, remember } from '@/state/memory';
+import type { TabData } from '@/state/tabs';
+import { openDialog } from '@/ui/dialogs';
+import { toast, toastError } from '@/ui/toast';
+import { PlaceDialog } from './place/PlaceDialog';
+import { LAST_PLACE, placeAt, save } from './saving';
+
+/** Lưu nhiều tab một lượt, tab vẫn mở. Request chưa có chỗ thì hỏi chỗ một lần cho cả nhóm. */
+export async function saveTabs(tabs: TabData[]): Promise<void> {
+  const ids = [...new Set(tabs.flatMap((tab) => itemOf(tab) ?? []))];
+  const unplaced = ids.filter((id) => isDraft(docOf(id)));
+  let parent: string | undefined;
+  if (unplaced.length) {
+    parent = await openDialog<string>((close) => (
+      <AskPlace count={unplaced.length} close={close} />
+    ));
+    if (!parent) return;
+    remember(LAST_PLACE, parent);
+  }
+  let saved = 0;
+  for (const id of ids) {
+    const open = docOf(id);
+    if (!isDraft(open)) {
+      if (await save(id)) saved++;
+      continue;
+    }
+    try {
+      await placeAt(id, { parent: parent ?? '' }, shownName(open));
+      saved++;
+    } catch (error) {
+      toastError(t('Chưa lưu được'), error);
+    }
+  }
+  if (saved) toast(t('Đã lưu {count} tab', { count: saved }), { kind: 'ok' });
+}
+
+function AskPlace({ count, close }: { count: number; close: (parent?: string) => void }) {
+  return (
+    <PlaceDialog
+      title={t('Lưu request chưa lưu vào đâu?')}
+      description={t('{count} request chưa nằm trong collection nào sẽ vào chỗ bạn chọn.', {
+        count,
+      })}
+      initial={recall<string | null>(LAST_PLACE, null)}
+      onClose={() => close()}
+      onSubmit={close}
+    />
+  );
+}

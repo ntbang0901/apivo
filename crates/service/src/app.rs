@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use tokio::sync::broadcast;
 
 use crate::{
-    ApiError, AppEvent, AppSettings, Blob, Diary, Envelope, ErrorCode, Events,
+    ApiError, AppEvent, AppSettings, Blob, Diary, Envelope, ErrorCode, Events, Language,
     ctx::Ctx,
     diary::scrub,
     domain::{
@@ -118,9 +118,9 @@ impl App {
         let diary = Diary::new(&options.data_dir);
         let version = env!("CARGO_PKG_VERSION");
         let system = (std::env::consts::OS, std::env::consts::ARCH);
-        diary.note(&format!("mở app {version}, {} {}", system.0, system.1));
+        diary.note(&format!("app opened {version}, {} {}", system.0, system.1));
         let app = Self::open(options, diary.clone(), Db::open_with).inspect_err(|error| {
-            diary.note(&format!("không mở được: {}", scrub(&error.message)));
+            diary.note(&format!("could not open: {}", scrub(&error.message)));
         })?;
         app.datasets().sweep();
         Ok(app)
@@ -264,9 +264,14 @@ impl App {
             && error.code == ErrorCode::Internal
         {
             let why = scrub(&error.message);
-            self.diary().note(&format!("{method} hỏng: {why}"));
+            self.diary().note(&format!("{method} failed: {why}"));
         }
         result
+    }
+
+    /// Ngôn ngữ người dùng chọn, cho những hộp thoại không do trang vẽ.
+    pub fn language(&self) -> Language {
+        self.settings().language
     }
 
     pub fn diary(&self) -> &Diary {

@@ -274,7 +274,7 @@ export const english: Dictionary = {
     'With an MFA device the app asks for a 6-digit code, once every 8 hours.',
   'Địa chỉ riêng': 'Custom endpoint',
   'LocalStack, VPC endpoint.': 'LocalStack, VPC endpoint.',
-  'Tìm lại': 'Look again',
+  'Tìm lại': 'Check again',
   'Chưa thấy lệnh op. Cài 1Password CLI, trên macOS: brew install 1password-cli.':
     "The op command wasn't found. Install the 1Password CLI, on macOS: brew install 1password-cli.",
   'Cách đăng nhập': 'Sign-in method',

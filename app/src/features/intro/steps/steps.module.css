@@ -47,7 +47,7 @@
 
 .way:hover {
   border-color: var(--border-strong);
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .way svg {

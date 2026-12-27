@@ -6,9 +6,9 @@ import { activeItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { MockEditor } from './editor/MockEditor';
 import { english } from './english';
-import { MocksView } from './MocksView';
+import { MocksView, RunningNote, useMockMatches } from './MocksView';
 import { makeFromDay, makeMock } from './make';
-import { collectionEntries } from './menu';
+import { collectionEntries, datasetEntries } from './menu';
 import { newMock } from './NewMock';
 import { MockResponse, useFromMock } from './ResponsePart';
 import { RunMocks } from './RunOptions';
@@ -24,7 +24,18 @@ function openedMock(): string | null {
 export const mocks: Feature = {
   id: 'mocks',
   english,
-  sidebar: [{ id: 'mocks', title: () => 'Mock', icon: Server, order: 25, component: MocksView }],
+  sidebar: [
+    {
+      id: 'mocks',
+      title: () => 'Mock',
+      icon: Server,
+      order: 30,
+      place: 'section',
+      component: MocksView,
+      note: RunningNote,
+      useMatches: useMockMatches,
+    },
+  ],
   editors: { mock: MockEditor },
   responseSections: [
     {
@@ -48,6 +59,7 @@ export const mocks: Feature = {
     },
   ],
   itemMenus: [{ id: 'mock', order: 50, entries: collectionEntries }],
+  datasetMenus: [{ id: 'mock', order: 50, entries: datasetEntries }],
   sendMenus: [
     {
       id: 'mock',

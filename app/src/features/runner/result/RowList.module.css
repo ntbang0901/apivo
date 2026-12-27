@@ -20,9 +20,12 @@
   padding-left: 28px;
 }
 
-.selected,
+.selected {
+  background: var(--selected);
+}
+
 .selected:hover {
-  background: var(--accent-soft);
+  background: var(--selected-hover);
 }
 
 .arrow {

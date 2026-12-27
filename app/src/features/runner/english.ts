@@ -2,6 +2,8 @@ import type { Dictionary } from '@/i18n';
 import { setupEnglish } from './setup/english';
 
 export const english: Dictionary = {
+  'Chạy cả collection': 'Run a whole collection',
+  'chọn trong cây trước': 'select one in the tree first',
   ...setupEnglish,
   'Chạy…': 'Run…',
   'Kiểm tra từng request': 'Check each request',

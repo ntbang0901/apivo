@@ -1,7 +1,7 @@
 import { isDialogOpen } from '@/ui/dialogs';
 
 /** Mỗi khung tab là một vùng riêng, nên hai request cạnh nhau thì đi qua lại được. */
-const REGIONS = '[data-region], [data-tabset]';
+export const REGIONS = '[data-region], [data-tabset]';
 const EDITOR = '[data-tabset]';
 const FOCUSABLE = [
   '[role="tab"][aria-selected="true"]',
@@ -34,6 +34,13 @@ export function focusRegion(step: 1 | -1): void {
   if (next) targetIn(next)?.focus();
 }
 
+/** Đưa con trỏ tới nửa soạn hoặc nửa trả lời của tab đang dùng. */
+export function focusHalf(half: 'request' | 'response'): void {
+  const tabset = document.querySelector('[data-tabset-active]') ?? document.querySelector(EDITOR);
+  const region = [...(tabset?.querySelectorAll(`[data-half="${half}"]`) ?? [])].find(isShown);
+  if (region) targetIn(region)?.focus();
+}
+
 export function focusEditor(): void {
   const region =
     document.querySelector('[data-tabset-active]') ?? document.querySelector(EDITOR) ?? undefined;
@@ -60,6 +67,8 @@ export function watchRegions(): () => void {
   const note = ({ target }: FocusEvent) => {
     const region = regionOf(target as Element);
     if (region) last.set(region, target as HTMLElement);
+    const half = (target as Element).closest?.('[data-half]');
+    if (half) last.set(half, target as HTMLElement);
   };
   const leave = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;

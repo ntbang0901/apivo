@@ -1,0 +1,35 @@
+.view {
+  height: calc(50 * var(--vh));
+  margin-top: 8px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* `[name]` để thắng màu xanh đỏ mặc định: giữ code của mình không phải việc nguy hiểm. */
+.view :global(.cm-chunkButtons button[name]) {
+  margin-inline-start: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+}
+
+.view :global(.cm-changedLine) {
+  background: var(--ok-soft);
+}
+
+.view :global(.cm-deletedChunk) {
+  background: var(--error-soft);
+}
+
+.view :global(.cm-changedLine .cm-changedText) {
+  background: color-mix(in srgb, var(--ok) 26%, transparent);
+}
+
+.view :global(.cm-deletedChunk .cm-deletedText) {
+  background: color-mix(in srgb, var(--error) 22%, transparent);
+}

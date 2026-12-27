@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {
   type KeyboardEvent,
+  type ReactNode,
   type Ref,
   useContext,
   useId,
@@ -24,6 +25,7 @@ import { variableTools } from './tools';
 import { useSelectionMenu } from './useSelectionMenu';
 import { useVariableCard } from './useVariableCard';
 import styles from './VariableField.module.css';
+import { VariableStops } from './VariableStops';
 import marks from './variables.module.css';
 
 interface Props {
@@ -51,6 +53,9 @@ interface Props {
   flaw?: Flaw | null | undefined;
   readOnly?: boolean;
   dim?: boolean;
+  /** Những đoạn được tô riêng ngoài biến, bấm vào giữa đoạn thì `onSpot`. */
+  spots?: readonly Spot[] | undefined;
+  onSpot?: ((spot: Spot) => void) | undefined;
   /** Gạch ngang chữ: ô thuộc một dòng không được gửi đi. */
   struck?: boolean | undefined;
   /** Che như ô mật khẩu, trừ tên các `{{biến}}`. */
@@ -65,7 +70,15 @@ interface Props {
   ref?: Ref<HTMLTextAreaElement | null>;
 }
 
+export interface Spot {
+  from: number;
+  to: number;
+  /** Đoạn đã có giá trị, đoạn còn thiếu, hoặc đoạn nên đổi thành thứ khác. */
+  tone: 'known' | 'unknown' | 'suggest';
+}
+
 const MOST_ROWS = 8;
+const NO_SPOTS: readonly Spot[] = [];
 const NO_OFFERS: readonly Offer[] = [];
 
 /**
@@ -90,6 +103,8 @@ export function VariableField({
   readOnly = false,
   dim = false,
   struck = false,
+  spots = NO_SPOTS,
+  onSpot,
   masked = false,
   autoFocus = false,
   onEnter,
@@ -103,6 +118,7 @@ export function VariableField({
   const layer = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLSpanElement>(null);
   const [caret, setCaret] = useState<number | null>(null);
+  const [focused, setFocused] = useState(false);
   /** `null` khi người dùng chưa đi vào danh sách. */
   const [pointed, setPointed] = useState<number | null>(null);
   const item = useContext(ItemContext);
@@ -139,7 +155,9 @@ export function VariableField({
   /** Con trỏ có thể đứng ngoài danh sách. */
   const isFree = isOffering || isWhole;
   const current = Math.min(pointed ?? (isFree ? -1 : 0), rows.length - 1);
-  const flaw = given === undefined && !multiline ? hiddenFlaw(value) : given;
+  // Ô trong bảng giữ nguyên văn khối nhiều dòng vừa dán, nên dấu xuống dòng ở đó không phải lỗi.
+  const asPasted = plain && value.includes('\n');
+  const flaw = given === undefined && !multiline && !asPasted ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
 
   const fill = async ({ from, to, text, select, picker }: Suggestion) => {
@@ -223,7 +241,11 @@ export function VariableField({
   const { openMenu, menu } = useSelectionMenu(read);
   const { look, hide, bar } = useSelectionBar(read, () => field.current?.getBoundingClientRect());
 
-  const lines = multiline ? Math.min(MOST_ROWS, value.split('\n').length) : 1;
+  const all = value.split('\n').length;
+  /** Trong bảng, giá trị nhiều dòng chỉ bung ra khi đang sửa. */
+  const folded = plain && all > 1 && !focused;
+  // Chữ nguyên văn nhiều dòng nằm trong ô một dòng, như khối JSON vừa dán, cũng phải xem được.
+  const lines = folded || (!multiline && !plain) ? 1 : Math.min(MOST_ROWS, all);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: chỉ để biết chuột rời đi, thẻ của biến cũng mở được bằng phím tắt
     <div
@@ -239,7 +261,14 @@ export function VariableField({
       onMouseLeave={leave}
     >
       <div ref={layer} className={styles.layer} aria-hidden>
-        <Marked text={value} variables={variables} caret={caret} mark={mark} masked={masked} />
+        <Marked
+          text={value}
+          variables={variables}
+          caret={caret}
+          mark={mark}
+          masked={masked}
+          spots={spots}
+        />
         {flaw && (
           <div className={styles.flaw}>
             {value.slice(0, flaw.from)}
@@ -272,7 +301,7 @@ export function VariableField({
           const { value: next, selectionStart } = event.target;
           setPointed(null);
           setCaret(selectionStart);
-          onChange(multiline ? next : next.replace(/[\r\n]+/g, ''));
+          onChange(multiline || value.includes('\n') ? next : next.replace(/[\r\n]+/g, ''));
         }}
         onPaste={(event) => {
           const text = event.clipboardData.getData('text/plain');
@@ -285,17 +314,40 @@ export function VariableField({
         }}
         onKeyDown={keyDown}
         onFocus={() => {
+          setFocused(true);
           const text = read();
           if (text) focusText(text);
         }}
         onSelect={look}
-        onBlur={({ relatedTarget }) => {
+        onBlur={({ relatedTarget, currentTarget }) => {
+          setFocused(false);
+          currentTarget.scrollTop = 0;
           close();
           if (!field.current?.contains(relatedTarget)) hide();
+        }}
+        onClick={({ currentTarget }) => {
+          const { selectionStart: at, selectionEnd } = currentTarget;
+          const spot = spots.find(({ from, to }) => from < at && at < to);
+          if (spot && at === selectionEnd) onSpot?.(spot);
         }}
         onContextMenu={openMenu}
         onMouseMove={hover}
       />
+      {folded && (
+        <span className={styles.folded} aria-hidden>
+          ↵ …
+        </span>
+      )}
+      {!asPasted && (
+        <VariableStops
+          text={value}
+          layer={layer}
+          input={input}
+          spots={spots}
+          onVariable={(chip) => openCard(chip, true)}
+          onSpot={onSpot}
+        />
+      )}
       {open && (
         <Suggestions
           id={list}
@@ -326,11 +378,12 @@ interface MarkedProps {
   caret: number | null;
   mark: Ref<HTMLSpanElement>;
   masked: boolean;
+  spots: readonly Spot[];
 }
 
 const OPEN_NAME = /\{\{[^{}]*$/;
 
-function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
+function Marked({ text, variables, caret, mark, masked, spots }: MarkedProps) {
   const anchor = caret === null ? null : <span ref={mark} key="caret" />;
   const hide = (part: string, from: number, isTyped = false) => {
     if (!masked || !part) return part;
@@ -345,7 +398,11 @@ function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
       part.slice(end),
     ];
   };
-  const pieces = splitTemplate(text).flatMap(({ text: part, from, name }) => {
+  const parts = splitTemplate(text).flatMap((piece) =>
+    piece.name === undefined ? cutAt(piece.text, piece.from, spots) : [{ ...piece }],
+  );
+  const pieces = parts.flatMap((piece: Piece) => {
+    const { text: part, from, name, spot, continued } = piece;
     if (name !== undefined) {
       const inside = caret !== null && caret > from && caret < from + part.length;
       return [
@@ -360,9 +417,19 @@ function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
         inside ? anchor : null,
       ];
     }
-    if (caret === null || caret < from || caret > from + part.length) return hide(part, from);
-    const before = part.slice(0, caret - from);
-    return [hide(before, from, true), anchor, hide(part.slice(caret - from), caret)];
+    // Con trỏ ở chỗ cắt thì đã thuộc đoạn đứng trước.
+    const start = continued ? from + 1 : from;
+    let shown: (ReactNode | null)[] = [hide(part, from)].flat();
+    if (caret !== null && caret >= start && caret <= from + part.length) {
+      const before = part.slice(0, caret - from);
+      shown = [hide(before, from, true), anchor, hide(part.slice(caret - from), caret)].flat();
+    }
+    if (!spot) return shown;
+    return (
+      <span key={`spot ${from}`} data-from={from} className={clsx(marks.variable, marks[spot])}>
+        {shown}
+      </span>
+    );
   });
   return (
     <>
@@ -371,4 +438,34 @@ function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
       {text.endsWith('\n') && ' '}
     </>
   );
+}
+
+interface Piece {
+  text: string;
+  from: number;
+  name?: string;
+  spot?: Spot['tone'];
+  /** Cắt ra từ giữa một đoạn chữ. */
+  continued?: boolean;
+}
+
+/** Cắt một đoạn chữ thường ở hai đầu của các chỗ tô riêng. */
+function cutAt(text: string, from: number, spots: readonly Spot[]): Piece[] {
+  const end = from + text.length;
+  const inside = spots.filter((spot) => spot.from >= from && spot.to <= end);
+  if (!inside.length) return [{ text, from }];
+  const pieces: Piece[] = [];
+  let at = from;
+  const push = (to: number, spot?: Piece['spot']) => {
+    if (to <= at) return;
+    const piece = { text: text.slice(at - from, to - from), from: at, continued: at > from };
+    pieces.push(spot ? { ...piece, spot } : piece);
+    at = to;
+  };
+  for (const spot of inside) {
+    push(spot.from);
+    push(spot.to, spot.tone);
+  }
+  push(end);
+  return pieces;
 }

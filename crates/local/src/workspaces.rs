@@ -47,6 +47,8 @@ pub struct Handover {
     pub environments: Vec<String>,
     /// Tên chủ cũ và mới của những giá trị bí mật.
     pub owners: Vec<(String, String)>,
+    /// ID cũ và mới của những mock: các lần chạy và `pm.state` đi theo.
+    pub mocks: Vec<(String, String)>,
 }
 
 /// Bí mật của workspace nằm dưới tên chủ dạng `values/<workspace>/<nơi giữ biến>`.
@@ -202,6 +204,15 @@ impl Db {
                  WHERE workspace = ?1 AND environment = ?3",
                 params![from, to, environment],
             )?;
+        }
+        for (old, new) in &what.mocks {
+            for (table, column) in [("mock_run", "owner"), ("mock_state", "mock")] {
+                let query = format!(
+                    "UPDATE OR REPLACE {table} SET workspace = ?2, {column} = ?4
+                     WHERE workspace = ?1 AND {column} = ?3"
+                );
+                change.execute(&query, params![from, to, old, new])?;
+            }
         }
         if let Some(key) = key {
             for (old, new) in &what.owners {

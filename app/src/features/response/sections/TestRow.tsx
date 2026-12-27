@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import { Check, CircleSlash, X } from 'lucide-react';
 import type { Ref } from 'react';
 import type { ScriptPhase, ScriptProblem, TestView } from '@/engine/api';
 import { showChecks } from '@/features/parts/checks';
@@ -10,8 +9,6 @@ import { nodeOf } from '@/state/tree';
 import { Banner } from '@/ui/Notice';
 import { readAssertion } from './assertion';
 import styles from './TestsSection.module.css';
-
-const ICONS = { passed: Check, failed: X, skipped: CircleSlash };
 
 interface RowProps {
   id: string;
@@ -26,7 +23,6 @@ interface RowProps {
 
 export function TestRow({ id, test, label, index, count, ref }: RowProps) {
   const { state, name, message, owner, ownerId, phase, line, check } = test;
-  const Icon = ICONS[state];
   const compared = message ? readAssertion(message) : null;
   return (
     <li
@@ -36,7 +32,9 @@ export function TestRow({ id, test, label, index, count, ref }: RowProps) {
       aria-setsize={count}
       className={styles.row}
     >
-      <Icon size={14} aria-label={label} className={clsx(styles.icon, styles[state])} />
+      <span role="img" aria-label={label} className={clsx(styles.state, styles[state])}>
+        {label}
+      </span>
       <div className={clsx(styles.body, 'selectable')}>
         <div>{name}</div>
         {compared ? (

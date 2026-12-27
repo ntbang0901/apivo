@@ -1,11 +1,10 @@
 //! Lời gọi và câu trả lời, viết lại cho nhật ký.
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use crate::{
     answer::{Incoming, Reply, ReplyBody},
     kept::{Bare, kept},
     log::{CallDetail, CallKind, CallRecord, Mask, Message, RawCall},
+    record::now_ms,
 };
 
 fn message(mask: &dyn Mask, headers: &[(String, String)], body: &[u8]) -> Message {
@@ -61,9 +60,8 @@ pub(crate) fn describe(
             *text = mask.body(text);
         }
     }
-    let at = SystemTime::now().duration_since(UNIX_EPOCH);
     CallRecord {
-        at: at.map_or(0, |since| since.as_millis() as u64),
+        at: now_ms(),
         kind,
         method: call.method.clone(),
         path: mask.url(&path_of(call)),

@@ -11,6 +11,7 @@ import { openCurlConverter } from './CurlDialog';
 import { copyAsCurl } from './copyCurl';
 import { english } from './english';
 import { SnippetsPanel } from './SnippetsPanel';
+import { focusCopy } from './state';
 
 const PANEL = 'snippets';
 
@@ -29,7 +30,7 @@ export const snippets: Feature = {
       id: PANEL,
       title: () => t('Mã'),
       icon: CodeXml,
-      order: 10,
+      order: 20,
       accepts: (tab) => tab?.type === 'item' && isRequest(tab.id),
       component: SnippetsPanel,
     },
@@ -42,11 +43,16 @@ export const snippets: Feature = {
       icon: CodeXml,
       menu: ['request', 210],
       enabled: () => activeRequest() !== null,
-      run: () => showArea('sidePanel', recall('sidePanel', null) === PANEL ? null : PANEL),
+      run: () => {
+        const isOpen = recall('sidePanel', null) === PANEL;
+        focusCopy.wanted = !isOpen;
+        showArea('sidePanel', isOpen ? null : PANEL);
+      },
     },
     {
       id: 'snippets.copyCurl',
       title: () => t('Sao chép thành cURL'),
+      shortcut: 'Mod+Shift+C',
       icon: SquareTerminal,
       menu: ['request', 220],
       enabled: () => activeRequest() !== null,

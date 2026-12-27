@@ -1,11 +1,19 @@
+import { t } from '@/i18n';
+import { useTabs } from '@/state/tabs';
 import { ContextMenu } from '@/ui/Menu';
+import { hasSidePanel, useSidebar, useSidePanel } from './areas';
 import { barMenu, useBar } from './bars';
-import { contributions } from './registry';
+import { PanelToggle } from './PanelToggle';
+import { contributions, runCommand } from './registry';
 import { Safe } from './Safe';
 import styles from './StatusBar.module.css';
 
 export function StatusBar() {
   const items = useBar('status', contributions('status'));
+  const [sidebar] = useSidebar();
+  const [sidePanel] = useSidePanel();
+  // Đổi tab là đổi những khung bên phải dùng được.
+  useTabs((state) => state.active);
   const side = (wanted: 'left' | 'right') =>
     items
       .filter(({ side }) => side === wanted)
@@ -19,8 +27,27 @@ export function StatusBar() {
   return (
     <ContextMenu items={(target) => barMenu('status', target)}>
       <footer className={styles.bar} data-region="status">
-        <div className={styles.side}>{side('left')}</div>
-        <div className={styles.side}>{side('right')}</div>
+        <div className={styles.side}>
+          <PanelToggle
+            side="left"
+            label={t('Thanh bên')}
+            command="view.sidebar"
+            open={sidebar !== null}
+            onClick={() => runCommand('view.sidebar')}
+          />
+          {side('left')}
+        </div>
+        <div className={styles.side}>
+          {side('right')}
+          <PanelToggle
+            side="right"
+            label={t('Khung phải')}
+            command="view.sidePanel"
+            open={sidePanel !== null}
+            disabled={!hasSidePanel()}
+            onClick={() => runCommand('view.sidePanel')}
+          />
+        </div>
       </footer>
     </ContextMenu>
   );

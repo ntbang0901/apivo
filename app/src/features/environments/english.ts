@@ -1,6 +1,14 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  '{count} cần giá trị': '{count} {count:needs a value|need a value}',
+  'Tất cả biến': 'All variables',
+  'Chưa có biến toàn cục nào.': 'No global variables yet.',
+  'Thêm§biến toàn cục': 'Add',
+  'Nhập giá trị': 'Enter value',
+  'Giá trị của {name}': 'Value of {name}',
+  'chưa có giá trị': 'needs a value',
+  'Biến của request': 'Request variables',
   'Biến lấy từ môi trường khác': 'Variables from another environment',
   'Đặt riêng một biến thì môi trường này dùng giá trị ở bảng trên.':
     'Define a variable yourself and this environment uses the value in the table above.',
@@ -15,7 +23,6 @@ export const english: Dictionary = {
   'Mở biến toàn cục': 'Open global variables',
   'Không có môi trường': 'No environment',
   'Môi trường: {name}': 'Environment: {name}',
-  'Lọc theo tên': 'Filter by name',
   'Chưa có môi trường': 'No environments yet',
   'Tạo môi trường': 'Create environment',
   'Mỗi môi trường giữ một bộ giá trị, ví dụ địa chỉ server khi thử và khi chạy thật.':
@@ -69,7 +76,6 @@ export const english: Dictionary = {
   'Ví dụ: server thử nghiệm, dữ liệu xóa mỗi đêm':
     'For example: staging server, data is wiped every night',
   'Tìm môi trường': 'Find an environment',
-  'Cần điền': 'Needs a value',
   'Môi trường đang dùng': 'Active environment',
   'Thêm bí mật': 'Add secret',
   'Thêm biến hoặc bí mật': 'Add variable or secret',

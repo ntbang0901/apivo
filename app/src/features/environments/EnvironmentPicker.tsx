@@ -8,14 +8,17 @@ import {
   Layers,
   MoreHorizontal,
   Plus,
+  Variable,
 } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
+import { useSidePanel } from '@/shell/areas';
 import { ItemIcon } from '@/shell/ItemIcon';
+import { contributions } from '@/shell/registry';
 import { chainOf, useActiveCollection, usePins } from '@/state/pins';
-import { openItem } from '@/state/tabs';
+import { openItem, useTabs } from '@/state/tabs';
 import { GLOBALS, nameOf, useTree } from '@/state/tree';
 import { chooseEnvironment, useActiveEnvironment } from '@/state/variables';
 import { Button, IconButton } from '@/ui/Button';
@@ -23,38 +26,65 @@ import { ItemName, namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { Popover } from '@/ui/Popover';
 import { SearchField } from '@/ui/TextField';
+import { Tooltip } from '@/ui/Tooltip';
 import { addEnvironment, openCompare, useEnvironmentsView } from './actions';
 import styles from './EnvironmentPicker.module.css';
 import { leavePicker, pickerMenu } from './menu';
 
-/** Nút chọn môi trường ở thanh tiêu đề. Mọi request đều dùng môi trường này. */
+/** Nút chọn môi trường ở cuối hàng tab. Mọi request đều dùng môi trường này. */
 export function EnvironmentPicker() {
   const active = useActiveEnvironment();
   const node = useTree(({ nodes }) => (active ? nodes[active] : undefined));
   const open = useEnvironmentsView(({ picking }) => picking);
   const name = node ? namedOr(node.name) : t('Không có môi trường');
   return (
-    <Popover
-      bare
-      title={t('Chọn môi trường')}
-      open={open}
-      onOpenChange={(picking) => useEnvironmentsView.setState({ picking })}
-      trigger={
-        <button
-          type="button"
-          className={styles.picker}
-          data-none={!node || undefined}
-          data-tour="environment"
-          aria-label={t('Môi trường: {name}', { name })}
+    <div className={styles.group}>
+      <div className={styles.pill} data-tour="environment">
+        <Popover
+          bare
+          title={t('Chọn môi trường')}
+          open={open}
+          onOpenChange={(picking) => useEnvironmentsView.setState({ picking })}
+          trigger={
+            <button
+              type="button"
+              className={styles.picker}
+              data-none={!node || undefined}
+              aria-label={t('Môi trường: {name}', { name })}
+            >
+              {node ? <ItemIcon node={node} /> : <Layers size={14} aria-hidden />}
+              <span className={styles.name}>{name}</span>
+              <ChevronDown size={13} aria-hidden className={styles.arrow} />
+            </button>
+          }
         >
-          {node ? <ItemIcon node={node} /> : <Layers size={14} aria-hidden />}
-          <span className={styles.name}>{name}</span>
-          <ChevronDown size={13} aria-hidden className={styles.arrow} />
-        </button>
-      }
-    >
-      <Choices />
-    </Popover>
+          <Choices />
+        </Popover>
+        <VariablesButton />
+      </div>
+    </div>
+  );
+}
+
+/** Mở khung Biến, ngay cạnh môi trường quyết định giá trị của chúng. */
+function VariablesButton() {
+  const [panel, show] = useSidePanel();
+  const active = useTabs((state) => state.active);
+  const variables = contributions('sidePanels').find(({ id }) => id === 'variables');
+  if (!variables?.accepts(active)) return null;
+  const isOpen = panel === variables.id;
+  return (
+    <Tooltip content={variables.title()}>
+      <button
+        type="button"
+        className={styles.variables}
+        aria-label={t('Biến của request')}
+        aria-pressed={isOpen}
+        onClick={() => show(isOpen ? null : variables.id)}
+      >
+        <Variable size={15} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
+      </button>
+    </Tooltip>
   );
 }
 

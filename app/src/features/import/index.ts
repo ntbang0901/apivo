@@ -69,7 +69,7 @@ export const importing: Feature = {
       id: 'envFile',
       title: () => t('File .env của môi trường'),
       side: 'left',
-      order: 20,
+      order: 25,
       component: EnvFileStatus,
     },
   ],

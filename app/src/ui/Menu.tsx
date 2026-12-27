@@ -197,6 +197,7 @@ function ActionEntry({
     <Base.Item
       className={styles.item}
       data-danger={danger || undefined}
+      data-checked={checked || undefined}
       disabled={disabled}
       closeOnClick={!stay}
       onClick={onSelect}

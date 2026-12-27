@@ -116,6 +116,8 @@ pub trait Sessions: Send + Sync {
     fn load(&self, store: &str) -> Option<Session>;
     fn save(&self, store: &str, session: Option<&Session>);
     fn called(&self, _: &Call) {}
+    /// Bắt đầu hoặc thôi (`done`) đợi một giá trị phải lấy từ kho.
+    fn reading(&self, _: &Store, _done: bool) {}
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

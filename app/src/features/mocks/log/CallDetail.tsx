@@ -13,6 +13,7 @@ import { ItemName } from '@/ui/ItemName';
 import { StatusBadge } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
 import styles from './CallDetail.module.css';
+import { isNote, noteLabel, noteText } from './kind';
 import { shownPath } from './path';
 
 interface Props {
@@ -41,13 +42,17 @@ export function CallDetail({ run, seq, onClose }: Props) {
     <section className={styles.detail} aria-label={t('Chi tiết lời gọi')}>
       <header className={styles.head}>
         <code className={styles.line} title={record?.path}>
-          {record && `${record.method} ${shownPath(record.path)}`}
+          {record &&
+            (isNote(record) ? noteLabel(record) : `${record.method} ${shownPath(record.path)}`)}
         </code>
         {record && record.status > 0 && <StatusBadge status={record.status} />}
         <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onClose} />
       </header>
       {problem && <Banner kind="error">{problem}</Banner>}
-      {value && record && (
+      {record && isNote(record) && (
+        <pre className={`${styles.body} selectable mono`}>{noteText(record)}</pre>
+      )}
+      {value && record && !isNote(record) && (
         <Safe place="mock:call">
           <div className={styles.actions}>
             <Button size="sm" icon={FilePlus} onClick={() => void save()}>

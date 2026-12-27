@@ -1,12 +1,48 @@
 import { useEffect, useState } from 'react';
+import { create } from 'zustand';
 import type { PreviewView } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, currentWorkspace } from '@/engine/client';
 import { useDoc } from './docs';
+import { onEngine } from './events';
 import { useParent } from './inherited';
 import { outgoingOf } from './send';
+import { useSettings } from './settings';
 import { useActiveEnvironment, useVariables } from './variables';
 
 const DELAY = 200;
+
+/** Những thay đổi ngoài tài liệu đang soạn mà request gửi đi vẫn phụ thuộc vào. */
+const useOutside = create(() => ({ version: 0 }));
+const stale = () => useOutside.setState(({ version }) => ({ version: version + 1 }));
+onEngine('cookiesChanged', stale);
+onEngine('itemsChanged', stale);
+onEngine('resync', stale);
+
+interface Asked {
+  inputs: unknown[];
+  at: number;
+  view: Promise<PreviewView | null>;
+}
+
+/** Lượt hỏi vừa rồi của mỗi request, để số trên tab và bảng dưới nó chỉ hỏi phần ruột một lần. */
+const asked = new Map<string, Asked>();
+
+function ask(id: string, inputs: unknown[]): Promise<PreviewView | null> {
+  const last = asked.get(id);
+  // Chỉ dùng chung trong một nhịp chờ: lâu hơn thì thứ không nằm trong `inputs` có thể đã đổi.
+  const isShared =
+    last &&
+    Date.now() - last.at < DELAY &&
+    last.inputs.length === inputs.length &&
+    last.inputs.every((one, index) => one === inputs[index]);
+  if (isShared) return last.view;
+  const outgoing = outgoingOf(id);
+  const view = outgoing
+    ? call('request.preview', outgoing).catch(() => null)
+    : Promise.resolve(null);
+  asked.set(id, { inputs, at: Date.now(), view });
+  return view;
+}
 
 /** Request sẽ thật sự được gửi: đã thay biến, đã có xác thực và các header app tự thêm. */
 export function usePreview(id: string): PreviewView | null {
@@ -14,19 +50,29 @@ export function usePreview(id: string): PreviewView | null {
   const parent = useParent(id);
   const environment = useActiveEnvironment();
   const variables = useVariables(parent);
+  const settings = useSettings();
+  const outside = useOutside((state) => state.version);
   const [view, setView] = useState<PreviewView | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: những thứ này đổi thì kết quả cũng đổi
   useEffect(() => {
-    let stale = false;
+    let dropped = false;
     const timer = setTimeout(async () => {
-      const outgoing = outgoingOf(id);
-      const next = outgoing && (await call('request.preview', outgoing).catch(() => null));
-      if (!stale) setView(next);
+      // Mỗi nơi có mảng biến riêng nhưng chung phần tử, nên so từng biến chứ không so mảng.
+      const inputs = [
+        currentWorkspace(),
+        doc,
+        parent,
+        environment,
+        settings,
+        outside,
+        ...variables,
+      ];
+      const next = await ask(id, inputs);
+      if (!dropped) setView(next);
     }, DELAY);
     return () => {
-      stale = true;
+      dropped = true;
       clearTimeout(timer);
     };
-  }, [id, doc, parent, environment, variables]);
+  }, [id, doc, parent, environment, variables, settings, outside]);
   return view;
 }

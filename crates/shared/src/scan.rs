@@ -1,6 +1,7 @@
 //! Nhận ra mật khẩu, token và khóa viết thẳng trong phần tử của workspace, theo đúng mức xử lý và
 //! danh sách bỏ qua mà người dùng đã đặt trong app.
 
+mod code;
 mod judge;
 mod spots;
 
@@ -15,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+pub use code::{MockCode, mock_codes};
 pub use judge::{Judge, Mark};
 pub use spots::{Spot, spots, spots_in_comments, spots_in_headers, spots_in_text, units};
 

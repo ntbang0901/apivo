@@ -94,7 +94,8 @@ test('chuyển tab hay đổi cỡ cửa sổ thì vẫn chỉ đúng chỗ, đ�
 });
 
 test('cửa sổ hẹp mở thanh bên đè lên để chỉ, Esc là thôi dạo', async ({ openApp, page }) => {
-  await page.setViewportSize({ width: 880, height: 560 });
+  // Hẹp dưới 640 thì thanh bên mới phải nằm đè lên.
+  await page.setViewportSize({ width: 620, height: 560 });
   await openApp();
   await fromPalette(page);
   await expect(card(page, 'Thanh bên')).toBeVisible();

@@ -1,5 +1,5 @@
 import { blankCollection, blankRequest } from '../../src/state/blank';
-import { expect, test } from './app';
+import { expect, openTool, test } from './app';
 
 test('script đọc cookie của trang khác phải hỏi, cho luôn thì thôi hỏi tới khi bị thu hồi', async ({
   openApp,
@@ -39,7 +39,7 @@ pm.test('đọc được', () => pm.expect(phien).to.be.a('string'));`;
   await ask.getByRole('button', { name: 'Luôn cho phép với collection này' }).click();
   await expect(results).toHaveText(/1\/1/);
 
-  await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+  await openTool(page, 'Kho cookie');
   await page.getByText('Script được đọc cookie không cần hỏi (1)').click();
   await page.getByRole('button', { name: /^Thu hồi quyền đọc cookie/ }).click();
   await expect(page.getByText('Script được đọc cookie không cần hỏi (1)')).toHaveCount(0);

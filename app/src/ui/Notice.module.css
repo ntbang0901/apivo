@@ -64,7 +64,8 @@
   flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* Thấp hơn nội dung mà vẫn canh giữa thì phần trên bị cắt và cuộn cũng không tới. */
+  justify-content: safe center;
   gap: 6px;
   min-height: 0;
   padding: 24px;
@@ -99,4 +100,19 @@
   justify-content: center;
   gap: 8px;
   margin-top: 10px;
+}
+
+/* Mục gập trên thanh bên chỉ cao chừng trăm pixel, chỗ đó dành cho lời chỉ dẫn và nút bấm. */
+@container section (max-height: 300px) {
+  .empty {
+    padding: 8px 12px;
+  }
+
+  .picture {
+    display: none;
+  }
+
+  .buttons {
+    margin-top: 4px;
+  }
 }

@@ -28,6 +28,8 @@ test('xem mã của request bằng nhiều ngôn ngữ mà không lộ bí mật
   await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeVisible();
 
   await page.keyboard.press('Meta+Alt+C');
+  // Mở bằng phím thì đứng sẵn ở nút chép, Enter là chép.
+  await expect(page.getByRole('button', { name: 'Sao chép mã' })).toBeFocused();
   await expect(code(page)).toContainText(`${server.url}/echo`);
   await expect(code(page)).toContainText("--user 'an:{{token}}'");
   await expect(page.getByText('Biến bí mật còn để tên: {{token}}.')).toBeVisible();

@@ -142,11 +142,11 @@ div > .hint:empty {
 }
 
 .row:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .row[data-open='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .change {
@@ -210,7 +210,7 @@ div > .hint:empty {
 }
 
 .branches button[data-cursor] {
-  background: var(--accent-soft);
+  background: var(--hover);
 }
 
 .tag {

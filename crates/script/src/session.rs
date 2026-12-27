@@ -7,13 +7,14 @@ use std::{
     time::Duration,
 };
 
+use bytes::Bytes;
 use s1post_core::{Scopes, value_in_request};
 use serde_json::{Value, json};
 use tokio::{runtime::Handle, task::JoinSet};
 
 use crate::{
-    CookieView, DatasetAsked, DatasetCall, DatasetQuery, Host, HostError, RunCall, SendReply,
-    TestResult,
+    CookieView, DatasetAsked, DatasetCall, DatasetQuery, Host, HostError, Phase, RunCall,
+    SendReply, TestResult,
     control::Control,
     timers::Timers,
     wire::{self, ChangedScopes, CookiePayload, DatasetPayload, RunPayload, VaultPayload},
@@ -29,6 +30,7 @@ pub(crate) enum Reply {
     },
     Cookies(Vec<CookieView>),
     Vault(Option<String>),
+    Mock(Value, Option<Bytes>),
     Dataset(Value),
 }
 
@@ -48,6 +50,7 @@ pub(crate) struct Session {
     calls: Cell<u32>,
     pending: Cell<u32>,
     is_closed: Cell<bool>,
+    is_mock: bool,
 }
 
 impl Session {
@@ -65,6 +68,7 @@ impl Session {
             calls: Cell::new(0),
             pending: Cell::new(0),
             is_closed: Cell::new(false),
+            is_mock: job.script.phase == Phase::Mock,
         }
     }
 
@@ -94,7 +98,10 @@ impl Session {
     pub(crate) fn add_test(&self, place: u32, result: TestResult) {
         if !self.is_closed() {
             self.host.test(&result);
-            self.control.add_test(place, result);
+            // Mock chạy mãi nên không gom kết quả lại.
+            if !self.is_mock {
+                self.control.add_test(place, result);
+            }
         }
     }
 
@@ -131,7 +138,10 @@ impl Session {
             sender: self.sender.clone(),
             reply: None,
         };
-        self.tasks.borrow_mut().spawn_on(
+        let mut tasks = self.tasks.borrow_mut();
+        // Code của mock gọi ra hàng vạn lần trong một script, nên việc đã xong phải được dọn.
+        while tasks.try_join_next().is_some() {}
+        tasks.spawn_on(
             async move { answer.give(call.run(&*host).await) },
             &self.runtime,
         );
@@ -153,6 +163,11 @@ impl Session {
             }
             Ok(Reply::Cookies(cookies)) => (true, json!(cookies)),
             Ok(Reply::Vault(value)) => (true, json!(value)),
+            Ok(Reply::Mock(value, bytes)) => {
+                let size = bytes.as_ref().map_or(0, Bytes::len);
+                let body = bytes.map(|bytes| self.shared.keep_body(bytes));
+                (true, json!({ "value": value, "body": body, "size": size }))
+            }
             Ok(Reply::Dataset(value)) => (true, value),
         };
         (is_ok, value.to_string())
@@ -209,6 +224,7 @@ enum Call {
     Run(Box<RunCall>),
     Cookies(CookiePayload),
     Vault(VaultPayload),
+    Mock,
     Dataset(DatasetCall),
 }
 
@@ -226,6 +242,7 @@ impl Call {
                 }))
             }
             "cookies" => Self::Cookies(wire::parse(payload)?),
+            "mock" => Self::Mock,
             "dataset" => Self::Dataset(dataset_call(wire::parse(payload)?, scopes)),
             _ => Self::Vault(wire::parse(payload)?),
         })
@@ -244,6 +261,10 @@ impl Call {
             }
             Self::Cookies(call) => Reply::Cookies(host.cookies(call.into()).await?),
             Self::Vault(call) => Reply::Vault(host.vault(call.into()).await?),
+            Self::Mock => {
+                let (value, bytes) = host.mock_wait().await?;
+                Reply::Mock(value, bytes)
+            }
             Self::Dataset(call) => Reply::Dataset(host.dataset(call).await?),
         })
     }

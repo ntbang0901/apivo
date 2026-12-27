@@ -46,7 +46,9 @@ module.exports = function open(native, registryName) {
     start(own, inputJson) {
       globals.restore();
       return pristine.withOriginals(() => {
-        const script = createScript({ native: own, input: JSON.parse(inputJson), modules, current, isMemoryFull: native.isMemoryFull });
+        const input = JSON.parse(inputJson);
+        const create = input.info.eventName === 'mock' ? require('#mock').createMock : createScript;
+        const script = create({ native: own, input, modules, current, isMemoryFull: native.isMemoryFull });
         running.push(script);
         const { finish } = script.hooks;
         return {

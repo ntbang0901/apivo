@@ -125,6 +125,7 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
     let scripted = dataset::for_scripts(dataset::ForScripts {
         files: &args.variables.dataset,
         near: args.network.working_dir.as_deref(),
+        near_first: false,
         allow_outside_files: args.network.allow_outside_files,
         named: setup.named,
         shelf: &setup.shelf,

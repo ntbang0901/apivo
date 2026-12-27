@@ -2,6 +2,7 @@ import { type RefObject, useEffect } from 'react';
 import type { KeyboardMoveAnnouncementArgs } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { followFocus, type TabData, useTabs } from '@/state/tabs';
+import { undoLast } from '@/state/undo';
 import { tabName } from './tabNames';
 
 /**
@@ -22,6 +23,20 @@ function showSelected(area: Element | null): void {
   }
 }
 
+/** Tab hẹp hơn chừng này mà tên bị cắt thì tên mờ dần thay vì ba chấm (xem CSS của tab). */
+const NARROW = 110;
+
+const isCut = (element: Element) => element.scrollWidth > element.clientWidth + 1;
+
+/** Chỉ đổi cách cắt chữ, không đổi lề: đổi lề là đổi bề ngang, rồi lại đo, không bao giờ dừng. */
+function markNarrow(tabs: ResizeObserverEntry[]): void {
+  for (const { target } of tabs) {
+    const tab = target as HTMLElement;
+    const clipped = tab.offsetWidth < NARROW && [...tab.querySelectorAll('span')].some(isCut);
+    tab.toggleAttribute('data-narrow', clipped);
+  }
+}
+
 /** Những gì hàng tab cần thêm mà thư viện không tự làm. */
 export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> }) {
   const model = useTabs((state) => state.model);
@@ -36,8 +51,26 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
       observer.observe(list);
     });
     showSelected(area.current);
-    return () => observer.disconnect();
+    const widths = new ResizeObserver(markNarrow);
+    for (const tab of area.current?.querySelectorAll('[data-tab]') ?? []) widths.observe(tab);
+    return () => {
+      observer.disconnect();
+      widths.disconnect();
+    };
   }, [area, model]);
+  useEffect(() => {
+    // Trong ô gõ chữ thì phím này là của ô đó, nên chỉ nhận khi đang ở hàng tab hoặc không ở đâu.
+    const undo = (event: KeyboardEvent) => {
+      const { key, metaKey, ctrlKey, shiftKey, altKey, target } = event;
+      if (key.toLowerCase() !== 'z' || !(metaKey || ctrlKey) || shiftKey || altKey) return;
+      const onTabs = (target as Element).closest('[data-tabset-header]') !== null;
+      if ((!onTabs && target !== document.body) || event.defaultPrevented) return;
+      event.preventDefault();
+      void undoLast();
+    };
+    window.addEventListener('keydown', undo);
+    return () => window.removeEventListener('keydown', undo);
+  }, []);
   useEffect(() => {
     const box = area.current;
     if (!box) return;

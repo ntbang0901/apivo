@@ -19,6 +19,9 @@ export const useTarget = (fromCurl: boolean) =>
 export const useStyles = () => useMemory('snippet styles', NO_STYLES, 'app');
 export const useResolve = () => useMemory('snippet resolve', true, 'app');
 
+/** Khung mã vừa được mở bằng phím thì đứng sẵn ở nút chép. */
+export const focusCopy = { wanted: false };
+
 /** Lựa chọn đang dùng, cho nơi cần code mà không mở khung. */
 export const choicesFor = (target: string) => ({
   target,

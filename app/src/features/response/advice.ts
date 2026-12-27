@@ -1,9 +1,11 @@
 import type { SendReport } from '@/engine/api';
 import { openProxy } from '@/features/parts/openProxy';
 import { formatDate, formatNumber, t } from '@/i18n';
-import { editDoc } from '@/state/docs';
+import { docOf, editDoc } from '@/state/docs';
 import { showSection } from '@/state/sections';
+import { undoable } from '../parts/undo';
 import { send } from '../request/UrlBar';
+import { jsonBodyOf } from './asJson';
 
 export interface Step {
   label: string;
@@ -105,7 +107,11 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
     case 415:
       return {
         text: t('Chọn đúng kiểu body, hoặc sửa header Content-Type.'),
-        steps: [inRequest('body', t('Mở Body')), inRequest('headers', t('Mở Headers'))],
+        steps: [
+          ...switchToJson(id),
+          inRequest('body', t('Mở Body')),
+          inRequest('headers', t('Mở Headers')),
+        ],
       };
     case 429:
     case 503: {
@@ -121,6 +127,25 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
 }
 
 const MOST_METHODS = 4;
+
+/** Server đòi JSON mà body đang là form hay chữ thì đổi được ngay. */
+function switchToJson(id: string): Step[] {
+  const doc = docOf(id)?.doc;
+  const text = doc?.kind === 'request' ? jsonBodyOf(doc.body) : null;
+  if (doc?.kind !== 'request' || text === null) return [];
+  const run = () => {
+    const { body, headers } = doc;
+    // Header gõ tay thắng kiểu mà app tự đặt theo body, nên phải tắt cái đang ép kiểu khác.
+    const freed = headers.map((header) =>
+      /^content-type$/i.test(header.name) && !/json/i.test(header.value ?? '')
+        ? { ...header, enabled: false }
+        : header,
+    );
+    editDoc<'request'>(id, { body: { ...body, type: 'json', text }, headers: freed });
+    undoable(t('Đã chuyển body sang JSON'), () => editDoc<'request'>(id, { body, headers }));
+  };
+  return [{ label: t('Chuyển body sang JSON'), run }];
+}
 
 /** `Retry-After` là số giây, hoặc một thời điểm. */
 function waitFrom(value: string): string | null {

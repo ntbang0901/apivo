@@ -47,6 +47,13 @@ export const tabCommands: Command[] = [
     run: onActive(tabWork.close),
   },
   {
+    id: 'tab.closeNow',
+    title: () => t('Đóng tab, không hỏi'),
+    shortcut: 'Mod+Alt+W',
+    enabled: hasTab,
+    run: onActive(tabWork.closeNow),
+  },
+  {
     id: 'tab.closeOthers',
     title: () => t('Đóng các tab khác'),
     enabled: hasSome(othersOf),
@@ -154,6 +161,7 @@ export const tabCommands: Command[] = [
   {
     id: 'tab.splitRight',
     title: () => t('Tách tab sang phải'),
+    shortcut: 'Mod+Alt+\\',
     enabled: hasTab,
     menu: ['window', 200],
     run: onActive(tabWork.splitRight),

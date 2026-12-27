@@ -6,20 +6,39 @@
   width: 15px;
   height: 15px;
   padding: 0;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-input);
   border-radius: 4px;
   background: var(--surface);
+  transition:
+    background var(--quick),
+    border-color var(--quick);
 }
 
-.box[data-checked],
-.box[data-indeterminate] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+.box:hover:not([data-disabled]),
+.line:hover .box:not([data-disabled]) {
+  border-color: var(--border-strong);
 }
 
-.box:focus-visible {
-  outline-offset: 1px;
+.box:is([data-checked], [data-indeterminate]):is([data-checked], [data-indeterminate]) {
+  border-color: var(--highlight);
+  background: var(--highlight);
+  color: var(--on-highlight);
+}
+
+.box:is([data-checked], [data-indeterminate]):hover:not([data-disabled]),
+.line:hover .box:is([data-checked], [data-indeterminate]):not([data-disabled]) {
+  border-color: color-mix(in srgb, var(--highlight) 85%, var(--text));
+  background: color-mix(in srgb, var(--highlight) 85%, var(--text));
+}
+
+.box[data-disabled] {
+  border-color: var(--line-soft);
+}
+
+.box[data-disabled]:is([data-checked], [data-indeterminate]) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--highlight) 45%, var(--surface));
+  color: var(--off);
 }
 
 .mark {
@@ -33,7 +52,7 @@
 }
 
 .disabled {
-  opacity: 0.55;
+  color: var(--off);
 }
 
 .setting {
@@ -61,25 +80,43 @@
   padding: 2px;
   border: 0;
   border-radius: 9px;
-  background: var(--border-strong);
+  background: var(--button);
   transition: background var(--quick);
 }
 
-.switch[data-checked] {
-  background: var(--accent);
+.switch:hover:not([data-disabled]),
+.setting:hover .switch:not([data-disabled]) {
+  background: var(--button-hover);
 }
 
-.switch:focus-visible {
-  outline-offset: 1px;
+.switch[data-checked] {
+  background: var(--highlight);
+}
+
+.switch[data-checked]:hover:not([data-disabled]),
+.setting:hover .switch[data-checked]:not([data-disabled]) {
+  background: color-mix(in srgb, var(--highlight) 85%, var(--text));
+}
+
+.switch[data-disabled] {
+  background: var(--hover);
+}
+
+.switch[data-disabled][data-checked] {
+  background: color-mix(in srgb, var(--highlight) 45%, var(--surface));
 }
 
 .thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: var(--shadow-1);
+  background: var(--on-highlight);
+  box-shadow: 0 0 1px var(--text-3);
   transition: transform var(--quick);
+}
+
+.thumb[data-disabled] {
+  background: var(--off);
 }
 
 .thumb[data-checked] {
@@ -92,7 +129,7 @@
   gap: 2px;
   padding: 2px;
   border-radius: var(--radius);
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .segment {
@@ -113,8 +150,19 @@
   padding: 0 12px;
 }
 
-.segment[aria-checked='true'] {
-  background: var(--surface);
+.segment:hover {
   color: var(--text);
-  box-shadow: var(--shadow-1);
+}
+
+.segment:active {
+  background: var(--selected);
+}
+
+.segment[aria-checked='true'] {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.segment[aria-checked='true']:hover {
+  background: var(--selected-hover);
 }

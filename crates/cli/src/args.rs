@@ -2,6 +2,7 @@ mod dataset;
 mod exchange;
 mod items;
 mod manage;
+mod mock;
 mod space;
 mod values;
 mod variables;
@@ -21,6 +22,10 @@ use std::{
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 
 pub use dataset::*;
+pub use mock::{
+    DeleteMockArgs, GenerateArgs, GenerateMode, GetMockArgs, ListMocksArgs, MockLogArgs,
+    StopMockArgs,
+};
 pub(crate) use values::{at_least_one, duration};
 use values::{count, memory, pair, report_target, size};
 
@@ -158,7 +163,7 @@ pub enum Command {
         #[arg(long, global = true, help_heading = "In kết quả")]
         json: bool,
     },
-    /// Chạy server giả từ ví dụ đã lưu trong workspace
+    /// Chạy và quản lý server giả trong workspace
     #[command(help_template = HELP, override_usage = "s1post mock <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
     Mock {
         #[command(subcommand)]
@@ -195,14 +200,32 @@ Ví dụ:
 
 #[derive(Subcommand, Debug)]
 pub enum MockCommand {
-    /// Nghe trên máy này và trả lời bằng ví dụ, tới khi bấm Ctrl-C
+    /// Nghe trên máy này và trả lời, tới khi bấm Ctrl-C
     #[command(help_template = HELP, override_usage = "s1post mock run <MOCK> [TÙY CHỌN]")]
     Run(Box<MockRunArgs>),
+    /// Sinh mock JavaScript từ collection, tài liệu API hoặc file dữ liệu
+    #[command(help_template = HELP, override_usage = "s1post mock generate [NGUỒN]... [TÙY CHỌN]")]
+    Generate(Box<GenerateArgs>),
+    /// Liệt kê các mock của workspace
+    #[command(help_template = HELP, override_usage = "s1post mock list [TÙY CHỌN]")]
+    List(ListMocksArgs),
+    /// Xem một mock: địa chỉ, nguồn, đang chạy ở đâu
+    #[command(help_template = HELP, override_usage = "s1post mock get <MOCK> [TÙY CHỌN]")]
+    Get(GetMockArgs),
+    /// Dừng mock đang chạy trên máy này
+    #[command(help_template = HELP, override_usage = "s1post mock stop <MOCK> [TÙY CHỌN]")]
+    Stop(StopMockArgs),
+    /// Xóa một mock
+    #[command(help_template = HELP, override_usage = "s1post mock delete <MOCK> [TÙY CHỌN]")]
+    Delete(DeleteMockArgs),
+    /// Xem các lời gọi đã vào mock
+    #[command(help_template = HELP, override_usage = "s1post mock log [MOCK] [TÙY CHỌN]")]
+    Log(MockLogArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct MockRunArgs {
-    /// Thư mục của mock, file mock.yaml, hoặc tên hay ID trong workspace ở thư mục hiện tại
+    /// Tên, ID hoặc thư mục của mock. Cũng chạy được một file .js hay thư mục mock của Postman
     #[arg(value_name = "MOCK", help_heading = "Đối số")]
     pub mock: String,
     /// Cổng, hoặc "auto" để lấy cổng nào còn trống. Mặc định là cổng ghi trong file của mock
@@ -217,6 +240,9 @@ pub struct MockRunArgs {
     /// Không ghi lời gọi vào lịch sử của app
     #[arg(long, help_heading = "Server")]
     pub no_history: bool,
+    /// Cho pm.datasets của mock đọc file nằm ngoài workspace
+    #[arg(long, help_heading = "Server")]
+    pub allow_outside_files: bool,
 
     #[command(flatten)]
     pub variables: VariableArgs,
@@ -609,7 +635,7 @@ pub struct SendArgs {
     pub display: DisplayArgs,
 }
 
-#[derive(Args, Debug, Clone)]
+#[derive(Args, Debug, Clone, Default)]
 #[command(next_help_heading = "Biến")]
 pub struct VariableArgs {
     /// File environment, hoặc tên environment của workspace. Dùng nhiều lần thì cái sau đè cái trước

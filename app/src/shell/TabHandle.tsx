@@ -1,16 +1,17 @@
 import clsx from 'clsx';
-import { Pin, X } from 'lucide-react';
-import type { ComponentProps, MouseEvent, ReactElement } from 'react';
+import { Pin, Plus, X } from 'lucide-react';
+import type { ComponentProps, MouseEvent } from 'react';
 import type { TabRenderProps } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
 import { hasUnsaved } from '@/state/drafts';
 import { itemOf, openOf } from '@/state/examples';
 import { keepTab, type TabData, tabsetOf, togglePin } from '@/state/tabs';
-import { ContextMenu, Menu, type MenuEntry } from '@/ui/Menu';
+import { IconButton } from '@/ui/Button';
+import { ContextMenu, type MenuEntry } from '@/ui/Menu';
 import { Tooltip } from '@/ui/Tooltip';
 import { contributions, findCommand, runCommand } from './registry';
-import { shortcutOf } from './shortcuts';
+import { shortcutOf, useShortcut } from './shortcuts';
 import styles from './TabHandle.module.css';
 import { TabLabel } from './TabLabel';
 import {
@@ -42,7 +43,7 @@ export function TabHandle({ tab, handle }: Props) {
 /** Nhận thêm những gì menu chuột phải gắn vào. */
 function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>) {
   return (
-    <Tooltip content={<About tab={tab} />} hoverOnly>
+    <Tooltip content={<About tab={tab} />}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: `handle` mang theo role="tab" và bàn phím */}
       <div
         {...menu}
@@ -56,7 +57,9 @@ function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>
         onAuxClick={(event) => event.button === 1 && void tabWork.close(tab)}
         onDoubleClick={() => keepTab(tab)}
       >
-        <TabLabel tab={tab} />
+        <span className={styles.label}>
+          <TabLabel tab={tab} />
+        </span>
         <CornerButton tab={tab} />
       </div>
     </Tooltip>
@@ -91,7 +94,10 @@ function CornerButton({ tab }: { tab: TabData }) {
 }
 
 function About({ tab }: { tab: TabData }) {
-  const lines = [tabPlace(tab), tabAddress(tab)].filter(Boolean);
+  const dirty = useDocs(({ docs }) => hasUnsaved(docs[itemOf(tab) ?? '']));
+  const lines = [tabPlace(tab), tabAddress(tab), dirty && t('Chưa lưu')].filter(
+    (line): line is string => Boolean(line),
+  );
   return (
     <span className={styles.about}>
       <span className={styles.full}>{tabName(tab)}</span>
@@ -151,25 +157,38 @@ function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
   ];
 }
 
-/** Danh sách mọi thứ tạo mới được. */
-export function NewMenu({ children }: { children: ReactElement }) {
+/** Bấm là có request mới ngay. Loại khác nằm trong menu chuột phải, và ở nút New của thanh bên. */
+export function NewTabButton() {
+  const shortcut = useShortcut('request.new');
   return (
-    <Menu
-      items={() => [
-        ...contributions('creators').map(({ title, icon, command, run }) => {
-          const known = command ? findCommand(command) : undefined;
-          return {
-            label: title(),
-            icon,
-            shortcut: known && shortcutOf(known),
-            onSelect: () => void run(),
-          };
-        }),
-        '-',
-        { label: t('Mở lại tab vừa đóng'), onSelect: () => runCommand('tab.reopen') },
-      ]}
-    >
-      {children}
-    </Menu>
+    <ContextMenu items={newEntries}>
+      <IconButton
+        label={t('Tạo request mới')}
+        tooltip={
+          <span className={styles.about}>
+            <span>{t('Tạo request mới')}</span>
+            <span className={styles.line}>{t('Chuột phải để tạo loại khác')}</span>
+          </span>
+        }
+        shortcut={shortcut}
+        icon={Plus}
+        size="sm"
+        onClick={() => runCommand('request.new')}
+      />
+    </ContextMenu>
   );
 }
+
+const newEntries = (): MenuEntry[] => [
+  ...contributions('creators').map(({ title, icon, command, run }) => {
+    const known = command ? findCommand(command) : undefined;
+    return {
+      label: title(),
+      icon,
+      shortcut: known && shortcutOf(known),
+      onSelect: () => void run(),
+    };
+  }),
+  '-',
+  { label: t('Mở lại tab vừa đóng'), onSelect: () => runCommand('tab.reopen') },
+];

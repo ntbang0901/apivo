@@ -67,7 +67,7 @@
 }
 
 .item:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .name {

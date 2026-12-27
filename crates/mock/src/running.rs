@@ -30,6 +30,30 @@ pub struct Running {
     pub port: u16,
     pub token: String,
     pub pid: u32,
+    /// Do lệnh `s1post mock run` ghi, nên tiến trình chỉ lo việc chạy mock này.
+    #[serde(default)]
+    pub command: bool,
+    /// Giờ tiến trình bắt đầu, để không kết thúc nhầm chương trình khác được cấp lại số `pid`.
+    #[serde(default)]
+    pub started: Option<String>,
+}
+
+/// Giờ bắt đầu của một tiến trình đang chạy, như `ps` in ra. `None` khi không biết được.
+pub fn started_at(pid: u32) -> Option<String> {
+    if !cfg!(unix) {
+        return None;
+    }
+    let output = std::process::Command::new("ps")
+        .args(["-o", "state=,lstart=", "-p", &pid.to_string()])
+        .env("LC_ALL", "C")
+        .env("TZ", "UTC")
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let (state, started) = text.trim().split_once(char::is_whitespace)?;
+    // Tiến trình đã chết mà cha chưa nhận thì không còn chạy gì.
+    let is_running = output.status.success() && !state.starts_with('Z');
+    is_running.then(|| started.trim().to_owned())
 }
 
 pub fn new_token() -> String {

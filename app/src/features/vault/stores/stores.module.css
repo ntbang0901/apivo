@@ -146,7 +146,11 @@
 }
 
 .kind:hover {
-  background: var(--surface-2);
+  background: var(--hover);
+}
+
+.kind:active {
+  background: var(--selected);
 }
 
 .kind strong {
@@ -252,7 +256,11 @@ p.words {
 }
 
 .entry:has(.open:hover) {
-  background: var(--surface-2);
+  background: var(--hover);
+}
+
+.entry:has(.open:active) {
+  background: var(--selected);
 }
 
 .taken {
@@ -286,15 +294,20 @@ p.words {
   min-width: 0;
   height: var(--control-sm);
   padding: 0 8px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-input);
   border-radius: var(--radius);
   background: var(--surface);
   color: inherit;
+  transition: border-color var(--quick);
+}
+
+.input:hover:not(:focus) {
+  border-color: var(--border-strong);
 }
 
 .input:focus {
-  border-color: var(--focus);
-  outline: 1px solid var(--focus);
+  border-color: var(--highlight);
+  outline: none;
 }
 
 .place {

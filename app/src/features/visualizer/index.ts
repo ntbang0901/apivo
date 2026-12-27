@@ -16,6 +16,7 @@ export const visualizer: Feature = {
       id: 'visualize',
       title: () => t('Hiển thị'),
       order: 15,
+      under: 'body',
       component: VisualizeSection,
       useShown: useHasPage,
     },

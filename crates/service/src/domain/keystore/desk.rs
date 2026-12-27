@@ -6,7 +6,7 @@ use s1post_keystore::{Call, Credentials, Session, Sessions, Settings, Store};
 use s1post_local::{Key, StoreSecret, VaultStore};
 
 use crate::{
-    ApiError, App, ErrorCode,
+    ApiError, App, AppEvent, ErrorCode,
     ctx::Ctx,
     domain::{console::ConsoleBody, monitor::OfMonitor},
     space::Space,
@@ -89,6 +89,14 @@ impl Desk {
             ..self
         }
     }
+
+    fn ctx(&self) -> Ctx {
+        Ctx {
+            app: self.app.clone(),
+            space: self.space.clone(),
+            monitor: self.monitor.clone(),
+        }
+    }
 }
 
 impl Sessions for Desk {
@@ -107,12 +115,16 @@ impl Sessions for Desk {
         let _ = db.set_store_secret(&self.key, store, StoreSecret::Session, text.as_deref());
     }
 
+    fn reading(&self, store: &Store, done: bool) {
+        self.ctx().emit(AppEvent::ReadingStore {
+            send: self.send.clone(),
+            store: store.name.clone(),
+            done,
+        });
+    }
+
     fn called(&self, call: &Call) {
-        let ctx = Ctx {
-            app: self.app.clone(),
-            space: self.space.clone(),
-            monitor: self.monitor.clone(),
-        };
+        let ctx = self.ctx();
         let body = ConsoleBody::Keystore {
             store: call.store.clone(),
             item: self.item.clone(),

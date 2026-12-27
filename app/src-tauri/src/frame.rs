@@ -84,6 +84,23 @@ pub fn quit(handle: &AppHandle) {
     });
 }
 
+/// Người dùng bấm đóng. Trang được ghi nốt rồi tự đóng, nhưng trang đã chết hay bị treo thì không bao
+/// giờ làm việc đó, nên quá lâu thì đóng thay nó.
+pub fn insist_on_closing(window: &Window) {
+    let handle = window.app_handle().clone();
+    let label = window.label().to_owned();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(LAST_WORDS).await;
+        if let Some(window) = handle.get_webview_window(&label) {
+            crate::note(
+                &handle,
+                &format!("window {label} did not close on its own and was closed by force"),
+            );
+            let _ = window.destroy();
+        }
+    });
+}
+
 /// Cửa sổ đã đóng hẳn.
 pub fn closed(handle: &AppHandle, label: &str) {
     release(handle, handle.state::<Windows>().remove(label));

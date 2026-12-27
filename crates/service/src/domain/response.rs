@@ -7,6 +7,8 @@ mod read;
 mod save;
 mod view;
 
+pub(crate) use view::head_text;
+
 use std::{
     collections::{HashMap, VecDeque},
     sync::{Arc, Mutex},

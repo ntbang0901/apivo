@@ -221,7 +221,8 @@ export const english: Dictionary = {
   'Dùng phím của Vim': 'Use Vim keys',
   'Chỉ trong các khung soạn nhiều dòng.': 'Only in multi-line editors.',
   'Font chữ': 'Font',
-  'Để trống là font chữ đều nét của hệ điều hành.': "Leave empty for the system's monospace font.",
+  'Để trống là IBM Plex Mono, font đi kèm app.':
+    'Leave empty for IBM Plex Mono, which comes with the app.',
   'Cỡ chữ': 'Font size',
   'Mỗi cấp thụt vào': 'Indent size',
   '{count} dấu cách': '{count} spaces',
@@ -229,6 +230,10 @@ export const english: Dictionary = {
   'App gọi API chạy hoàn toàn trên máy của bạn. Không tài khoản, không gửi số liệu đi đâu.':
     'An API client that runs entirely on your machine. No account, and no data sent anywhere.',
   'Hệ điều hành': 'Operating system',
+  'Báo lỗi': 'Report a problem',
+  'Thông tin chẩn đoán': 'Diagnostics',
+  'Phiên bản, hệ điều hành và nhật ký của app, để dán vào nơi báo lỗi. Không có request, địa chỉ hay thư mục nào.':
+    'App version, operating system and app log, ready to paste into a bug report. Requests, addresses and folders are left out.',
   'Các trang cài đặt': 'Settings pages',
   'SOCKS5, proxy tìm địa chỉ': 'SOCKS5, the proxy looks up addresses',
   'SOCKS4a, proxy tìm địa chỉ': 'SOCKS4a, the proxy looks up addresses',

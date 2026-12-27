@@ -60,7 +60,9 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   await expect(sent(page, /./)).toHaveCount(1);
   await sent(page, /echo/).click();
   await expect(address(page)).toHaveText(`${server.url}/echo?ma=42`);
-  await expect(page.getByText(/Bạn đang xem lần gửi lúc .* hôm nay/)).toBeVisible();
+  // Đúng lần mới nhất và không có gì phải cảnh báo, nên chỉ ghi giờ trên hàng đầu.
+  await expect(page.getByText(/^Gửi lúc .*hôm nay/)).toBeVisible();
+  await expect(page.getByText(/Bạn đang xem lần gửi lúc/)).toHaveCount(0);
 
   const before = server.received.length;
   await sent(page, /echo/).click({ button: 'right' });
@@ -89,7 +91,7 @@ test('lướt qua các lần gửi chưa lưu không để lại nháp, sửa r�
   }
   await expect(tabs).toHaveCount(1);
   const drafts = page.getByRole('treeitem', { name: /Nháp/ });
-  const showTree = () => page.getByRole('button', { name: 'Collections', exact: true }).click();
+  const showTree = () => page.getByRole('button', { name: 'Mục', exact: true }).click();
   await showTree();
   await expect(page.getByText('Chưa có collection', { exact: true })).toBeVisible();
   await expect(drafts).toHaveCount(0);
@@ -184,7 +186,11 @@ test('mở lại app vẫn xem được kết quả lần trước; xóa một l
   // Tab và khung đang mở được ghi trễ một chút.
   await page.waitForTimeout(600);
   await page.reload();
-  await expect(page.getByText(/Gửi lần gần nhất lúc/)).toBeVisible();
+  await expect(page.getByText(/Lần gửi gần nhất,/)).toBeVisible();
+  // Chỉ để đọc lướt: chữ của body đã thấy, mà chưa có response nào đang xem.
+  const last = page.getByRole('region', { name: 'Body của lần gửi gần nhất' });
+  await expect(last).toContainText('"token": "abc123"');
+  await expect(page.getByRole('tablist', { name: 'Các mục của response' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xem lại' }).click();
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(page.getByText('abc123')).toBeVisible();
@@ -210,8 +216,10 @@ test('kéo một lần gửi qua biểu tượng Collections rồi thả vào fo
   await sent(page, /login/).hover();
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Các mục chính' });
-  await rail.getByRole('button', { name: 'Collections' }).hover();
-  await rail.getByRole('button', { name: 'Collections' }).hover({ position: { x: 12, y: 12 } });
+  await rail.getByRole('button', { name: 'Mục', exact: true }).hover();
+  await rail
+    .getByRole('button', { name: 'Mục', exact: true })
+    .hover({ position: { x: 12, y: 12 } });
   const folder = page.getByRole('treeitem', { name: 'Sách' });
   await expect(folder).toBeVisible();
   await folder.hover();
@@ -234,8 +242,8 @@ test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó khô
   await sent(page, /login/).hover();
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Các mục chính' });
-  const icon = await rail.getByRole('button', { name: 'Môi trường' }).boundingBox();
-  if (!icon) throw new Error('không thấy biểu tượng Môi trường');
+  const icon = await rail.getByRole('button', { name: 'Mục', exact: true }).boundingBox();
+  if (!icon) throw new Error('không thấy biểu tượng Mục');
   const middle = icon.y + icon.height / 2;
   await page.mouse.move(icon.x + 2, middle);
   await page.mouse.move(icon.x + icon.width / 2, middle, { steps: 3 });

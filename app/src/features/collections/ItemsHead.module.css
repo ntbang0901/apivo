@@ -1,0 +1,13 @@
+.head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+}
+
+.head > :first-child {
+  flex: 1;
+  min-width: 0;
+  margin-right: 4px;
+}

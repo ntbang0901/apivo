@@ -28,6 +28,7 @@ interface Options {
 /** Kéo thả trong cây: chuột ở đâu thì báo chỗ sẽ thả ở đó. */
 export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
   const [drop, setDrop] = useState<Drop | null>(null);
+  const [dragging, setDragging] = useState<string[]>([]);
   const dragged = useRef<Chosen | null>(null);
   const waiting = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null);
 
@@ -87,11 +88,14 @@ export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
   const end = () => {
     openLater(undefined);
     show(null);
+    setDragging([]);
     dragged.current = null;
   };
 
   return {
     drop,
+    /** ID của những thứ đang được kéo đi. */
+    dragging,
     handlers: {
       onDragStart: (event: DragEvent) => {
         const row = rowAt(event.target);
@@ -99,6 +103,8 @@ export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
         const chosen = choose(row);
         if (chosen.ids.length === 1) select([row.key]);
         dragged.current = chosen;
+        // Làm mờ sau một nhịp: trình duyệt chụp ảnh dòng đang kéo ngay lúc này.
+        requestAnimationFrame(() => dragged.current && setDragging(chosen.ids));
         event.dataTransfer.effectAllowed = row.type === 'item' ? 'copyMove' : 'move';
         event.dataTransfer.setData(DRAG, JSON.stringify(chosen.ids));
         event.dataTransfer.setData('text/plain', row.example?.name ?? row.node.name);

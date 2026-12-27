@@ -21,7 +21,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 30px;
+  grid-template-columns: 46px minmax(0, 1fr) 30px;
   align-items: start;
   min-height: 28px;
   padding: 4px 0;
@@ -130,4 +130,88 @@
 .row:hover .copy,
 .copy:focus-within {
   opacity: 1;
+}
+
+.faded .name,
+.faded .text {
+  color: var(--text-3);
+}
+
+/* Nối liền với bảng sửa được: cùng chữ, cùng độ cao dòng, chữ nhạt hơn một bậc. */
+.aligned {
+  container-type: inline-size;
+  margin-top: 8px;
+  border-radius: 0;
+  font-size: var(--text-sm);
+}
+
+.aligned .row {
+  align-items: center;
+  min-height: 25px;
+  padding: 0;
+}
+
+.aligned .lead {
+  justify-content: center;
+  padding: 0;
+}
+
+.aligned .name,
+.aligned .text {
+  color: var(--text-2);
+  font-family: var(--font);
+}
+
+.aligned .dim .name,
+.aligned .dim .text,
+.aligned .faded .name,
+.aligned .faded .text {
+  color: var(--text-3);
+}
+
+/* Cột mô tả hẹp thì lời giải thích cắt ngắn, còn nút vẫn nằm trọn một dòng. */
+.aligned .note {
+  white-space: nowrap;
+}
+
+.aligned .note > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aligned .note button {
+  flex: none;
+  margin-left: 12px;
+}
+
+/* Kẻ cột như bảng sửa được phía trên. */
+.aligned .cells > * + * {
+  border-left: 1px solid var(--border);
+}
+
+.aligned .cells {
+  align-self: stretch;
+}
+
+.aligned .cells > * {
+  display: flex;
+  align-items: center;
+}
+
+.aligned .lead [role='checkbox'][data-checked] {
+  border-color: transparent;
+  background: var(--selected);
+  color: var(--text);
+}
+
+/* Cột mô tả hẹp tới mức lời giải thích chỉ còn một mẩu chữ cụt thì nhường cả cột cho nút. Cỡ 0 để
+   trình đọc màn hình vẫn đọc được. */
+@container (max-width: 520px) {
+  .aligned .note > span:not(:only-child) {
+    font-size: 0;
+  }
+
+  .aligned .note > span:not(:only-child) + button {
+    margin-left: 0;
+  }
 }

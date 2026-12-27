@@ -1,6 +1,7 @@
 //! Nhật ký của app: những lần app hỏng, để người dùng tự xem hoặc gửi kèm khi báo lỗi.
 
 mod scrub;
+mod share;
 
 use std::{
     backtrace::Backtrace,
@@ -43,6 +44,11 @@ impl Diary {
         let _ = self.write(what);
     }
 
+    /// Những dòng cuối, đã bỏ mọi thứ chỉ của riêng máy này.
+    pub(crate) fn to_share(&self) -> String {
+        share::tail(&fs::read_to_string(self.file()).unwrap_or_default())
+    }
+
     /// Từ đây về sau, chương trình này panic ở đâu cũng để lại dấu.
     pub fn watch_panics(&self) {
         let diary = self.clone();
@@ -83,9 +89,9 @@ fn describe(panic: &PanicHookInfo<'_>) -> String {
     let place = scrub(&place.unwrap_or_default());
     let why = scrub(panic.payload_as_str().unwrap_or_default());
     let thread = thread::current();
-    let thread = thread.name().unwrap_or("không tên");
+    let thread = thread.name().unwrap_or("unnamed");
     let trace = scrub::our_functions(&Backtrace::force_capture().to_string());
-    format!("chương trình hỏng ở {place} (luồng {thread}): {why}\n{trace}")
+    format!("crashed at {place} (thread {thread}): {why}\n{trace}")
 }
 
 #[cfg(test)]
@@ -130,7 +136,7 @@ mod tests {
             .unwrap_err();
         let text = fs::read_to_string(diary.file()).unwrap();
         assert!(text.contains(concat!(file!(), ":")), "{text}");
-        assert!(text.contains("(luồng thử)"), "{text}");
+        assert!(text.contains("(thread thử)"), "{text}");
         assert!(text.contains("`Result::unwrap()`"), "{text}");
         assert!(text.contains("s1post_service::diary::tests"), "{text}");
         assert!(!text.contains("mật khẩu"), "{text}");

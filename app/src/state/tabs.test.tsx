@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { Workspace } from 'react-resizable-panels';
+import { Workspace, type WorkspaceNode } from 'react-resizable-panels';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
@@ -12,6 +12,8 @@ import { sendRequest } from './send';
 import {
   allTabs,
   attachTabs,
+  columnsOf,
+  cornerSet,
   EMPTY,
   followModel,
   goToTab,
@@ -130,5 +132,50 @@ describe('các tab', () => {
       arrive(first);
     });
     expect(engine.paramsOf('request.stop')).toEqual([{ send: first }]);
+  });
+});
+
+describe('khung tab ở góc trên', () => {
+  const leaf = (id: string) => ({ type: 'tabset' as const, id, tabs: [] });
+  const split = (
+    orientation: 'horizontal' | 'vertical',
+    ...children: WorkspaceNode<TabData>[]
+  ) => ({
+    type: 'split' as const,
+    id: `${orientation}-${children.length}`,
+    orientation,
+    children,
+  });
+  const model = (root: WorkspaceNode<TabData>, maximizedTabsetId?: string) => ({
+    version: 1 as const,
+    root,
+    ...(maximizedTabsetId ? { maximizedTabsetId } : {}),
+  });
+
+  it('là khung trên cùng nằm sát mép đó', () => {
+    const tree = split(
+      'horizontal',
+      split('vertical', leaf('trái trên'), leaf('trái dưới')),
+      split('vertical', leaf('phải trên'), leaf('phải dưới')),
+    );
+    expect(cornerSet(model(tree), 'right')).toBe('phải trên');
+    expect(cornerSet(model(tree), 'left')).toBe('trái trên');
+    expect(cornerSet(model(leaf('một')), 'right')).toBe('một');
+  });
+
+  it('đếm những khung đứng cạnh nhau, khung xếp chồng chỉ tính một', () => {
+    const tree = split(
+      'horizontal',
+      split('vertical', leaf('a'), leaf('b')),
+      split('horizontal', leaf('c'), leaf('d')),
+    );
+    expect(columnsOf(model(tree))).toBe(3);
+    expect(columnsOf(model(tree, 'a'))).toBe(1);
+  });
+
+  it('đang phóng to một khung thì chính khung đó nằm ở cả hai góc', () => {
+    const tree = split('horizontal', leaf('a'), leaf('b'));
+    expect(cornerSet(model(tree, 'a'), 'right')).toBe('a');
+    expect(cornerSet(model(tree, 'a'), 'left')).toBe('a');
   });
 });

@@ -4,7 +4,17 @@ import { type Theme, type ThemeKind, themeOr } from './themes';
 
 type Tokens = Record<string, string>;
 
-const FRAME = ['bg', 'surface-3', 'border', 'border-strong'];
+const FRAME = [
+  'bg',
+  'surface-3',
+  'border',
+  'border-strong',
+  'hover',
+  'selected',
+  'selected-hover',
+  'button',
+  'button-hover',
+];
 const PAGE = ['surface', 'surface-2'];
 /** Mọi nền có thể có chữ nằm trên. */
 export const BACKGROUNDS = ['surface', 'surface-2', 'surface-3', 'bg'];

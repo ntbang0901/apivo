@@ -53,9 +53,11 @@ const command = (
 export const git: Feature = {
   id: 'git',
   english,
-  sidebar: [{ id: 'git', title: () => 'Git', icon: GitBranch, order: 25, component: GitView }],
+  sidebar: [
+    { id: 'git', title: () => 'Git', icon: GitBranch, order: 10, place: 'tab', component: GitView },
+  ],
   status: [
-    { id: 'git', title: () => t('Nhánh Git'), side: 'left', order: 5, component: GitStatusItem },
+    { id: 'git', title: () => t('Nhánh Git'), side: 'left', order: 15, component: GitStatusItem },
   ],
   tabs: [
     { type: 'gitDiff', component: DiffTab, label: DiffLabel },

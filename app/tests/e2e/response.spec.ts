@@ -48,12 +48,15 @@ test('thẻ trạng thái dùng được chỉ bằng bàn phím và không che 
 }) => {
   const page = await openApp();
   await sendNew(page, `${server.url}/khong-co`);
-  const status = page.getByRole('button', { name: /^404/ });
+  const status = page.getByRole('button', { name: /^404/ }).first();
   await expect(status).toBeVisible();
-  await page.getByRole('tablist', { name: 'Các mục của response' }).getByRole('tab').last().focus();
+  await page.getByRole('button', { name: 'Các lần gửi của request này' }).focus();
   await page.keyboard.press('Tab');
+  await expect(status).toBeFocused();
   const card = page.getByRole('dialog', { name: 'Mã trạng thái' });
   await expect(card).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(card.getByRole('button', { name: '404 Not Found' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(card.getByRole('button', { name: 'Mở Params' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -199,7 +202,14 @@ test('chọn một phần JSON rồi làm đẹp đúng phần đó, hoàn tác 
   await page.keyboard.press('Meta+b');
   await expect(editor).toContainText('"tên": "Bưởi"');
   const lines = async () => editor.locator('.cm-line').allTextContents();
-  expect(await lines()).toEqual(['{', '  "a":[1,2],', '  "b":{', '    "tên": "Bưởi"', '  }', '}']);
+  expect(await lines()).toEqual([
+    '{',
+    '  "a":[1,2],',
+    '  "b":{',
+    '      "tên": "Bưởi"',
+    '  }',
+    '}',
+  ]);
   await page.keyboard.press('Meta+z');
   expect(await lines()).toEqual(text.split('\n'));
 });
@@ -216,4 +226,118 @@ test('body XML làm đẹp được', async ({ openApp, workspace, server }) => 
   await button(page, 'Làm đẹp').click();
   const lines = page.getByRole('region', { name: 'Nội dung body' }).locator('.cm-line');
   await expect(lines).toHaveText(['<kho>', '  <sách tên="Bưởi"/>', '</kho>']);
+});
+
+test('lưu giá trị vào biến của môi trường rồi xóa response, phím hoàn tác làm ngược từng việc', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { local } = await fillSample(workspace, server.url);
+  await workspace.call('state.set', { key: 'environment', value: local });
+  const coupon = async () =>
+    (await workspace.call('variables.visible', { environment: local })).find(
+      ({ name }) => name === 'price',
+    )?.value;
+  const before = await coupon();
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+  await page.getByRole('treeitem', { name: /Sách/ }).first().click();
+  await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+  const pane = page.locator('[data-half="response"]').filter({ visible: true });
+  await pane.getByText('"Số đỏ"').first().click();
+  await pane.getByRole('button', { name: 'Lưu vào biến' }).click();
+  await page.getByRole('menuitem', { name: 'price', exact: true }).click();
+  await expect(page.getByText('Đã lưu vào {{price}}')).toBeVisible();
+  expect(await coupon()).toBe('Số đỏ');
+  // Menu đóng xong thì tiêu điểm về lại nút đã mở nó.
+  await expect(pane.getByRole('button', { name: 'Lưu vào biến' })).toBeFocused();
+  await page.keyboard.press('Meta+z');
+  await expect.poll(coupon).toBe(before);
+
+  await pane.getByRole('button', { name: 'Việc khác với response' }).click();
+  await page.getByRole('menuitem', { name: 'Xóa response này' }).click();
+  await expect(pane.getByRole('button', { name: /^200/ })).toHaveCount(0);
+  // Lần gửi trước hiện ra ngay thì nội dung vừa xóa vẫn còn trên màn hình.
+  await expect(pane.getByRole('button', { name: /^Gửi \+ / })).toHaveCount(3);
+  await expect(pane.getByText('Số đỏ')).toHaveCount(0);
+  await page.keyboard.press('Meta+z');
+  await expect(pane.getByRole('button', { name: /^200/ })).toBeVisible();
+});
+
+test('nút vừa bấm biến mất cùng nội dung cũ thì con trỏ vẫn ở khung response', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const request = blankRequest({
+    name: 'Sách',
+    url: `${server.url}/books`,
+    scripts: { beforeRequest: '', afterResponse: "pm.visualizer.set('<h1>Trang</h1>', {});" },
+  });
+  await workspace.add({ kind: 'request', ...request }, { parent });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Sách/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+  const pane = page.locator('[data-half="response"]').filter({ visible: true });
+  const body = pane.getByRole('tab', { name: 'Body' });
+
+  const draw = pane.getByRole('button', { name: 'Hiển thị' });
+  await draw.focus();
+  await page.keyboard.press('Enter');
+  await expect(draw).toHaveAttribute('aria-pressed', 'true');
+  await expect(draw).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(draw).toHaveAttribute('aria-pressed', 'false');
+  await expect(draw).toBeFocused();
+
+  await pane.getByRole('button', { name: 'Việc khác với response' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: 'Xóa response này' }).press('Enter');
+  await expect(pane.getByRole('button', { name: 'Các lần gửi' })).toBeFocused();
+  await page.keyboard.press('Meta+z');
+  await expect(body).toBeFocused();
+
+  await page.reload();
+  await pane.getByRole('button', { name: 'Xem lại' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(body).toBeFocused();
+});
+
+test('đi qua nhiều lượt với địa chỉ dài thì thẻ nào cũng nằm gọn, tên các test thẳng cột', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const to = encodeURIComponent(`/books?${'very-long-'.repeat(60)}`);
+  const afterResponse = "pm.test('một', () => {}); pm.test('hai', () => { throw new Error('x') });";
+  const request = blankRequest({
+    name: 'Vòng',
+    url: `${server.url}/go?to=${to}`,
+    scripts: { beforeRequest: '', afterResponse },
+  });
+  await workspace.add({ kind: 'request', ...request }, { parent: collection });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Vòng/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+  const pane = page.locator('[data-half="response"]');
+  await expect(pane.getByRole('button', { name: /^200/ })).toBeVisible();
+  for (const name of [/^200/, /^Thời gian/, /^Dung lượng/, /^Kết nối/]) {
+    await pane.getByRole('button', { name }).click();
+    const card = page.getByRole('dialog');
+    await expect(card).toBeVisible();
+    const over = await card.evaluate((one) => one.scrollWidth - one.clientWidth);
+    expect(over, `thẻ ${name} tràn ngang`).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+  }
+  await pane.getByRole('tab', { name: /Kết quả test/ }).click();
+  const starts = async (text: string) =>
+    (await pane.getByText(text, { exact: true }).boundingBox())?.x;
+  expect(await starts('một')).toBe(await starts('hai'));
 });

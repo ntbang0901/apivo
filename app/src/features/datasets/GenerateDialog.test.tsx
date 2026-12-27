@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { platform } from '@/platform';
+import { useTree } from '@/state/tree';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
@@ -18,7 +19,11 @@ function start(finished: Promise<void> = Promise.resolve()) {
         path: name ? `datasets/files/${name}` : null,
       };
     },
-    'item.create': () => ({ id: 'd1' }) as never,
+    'item.create': () => {
+      const node = { id: 'd1', kind: 'dataset', name: 'khach_hang', children: [] };
+      useTree.setState(({ nodes }) => ({ nodes: { ...nodes, d1: node as never } }));
+      return { id: 'd1' } as never;
+    },
   });
   fillWorld();
   render(<DialogHost onBroken={() => {}} />);

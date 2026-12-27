@@ -572,3 +572,55 @@ async fn a_commit_never_splits_a_folder_from_what_is_inside() {
     assert_eq!(done["items"], 2);
     assert!(!tracked().contains("/kho/"), "{}", tracked());
 }
+
+/// Trang tạo yêu cầu gộp mà app sẽ mở.
+async fn request_page(kit: &Kit) -> Value {
+    kit.bench.call("git.requestPage", json!({})).await
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_self_hosted_server_tells_where_merge_requests_are_opened() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let (kit, item, _) = pair().await;
+    assert_eq!(request_page(&kit).await, Value::Null);
+
+    let hook = kit.bench.dir().join("xa.git/hooks/post-receive");
+    fs::create_dir_all(hook.parent().unwrap()).unwrap();
+    let start =
+        "http://git.a.test:81/lab/n/a/-/merge_requests/new?merge_request%5Bsource_branch%5D=";
+    let said = format!(
+        "#!/bin/sh\necho 'To create a merge request for main, visit:'\necho '  {start}main'\n"
+    );
+    fs::write(&hook, said).unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    kit.change(&item, |doc| doc["url"] = "https://moi.test/don".into())
+        .await;
+    kit.commit("Đổi địa chỉ").await;
+    kit.bench.call("git.push", json!({ "job": "j" })).await;
+    let expected = json!({ "url": format!("{start}main"), "isForm": true });
+    assert_eq!(request_page(&kit).await, expected);
+
+    // Nhánh khác dùng lại điều đã biết, remote khác thì không.
+    kit.bench
+        .call("git.switch", json!({ "name": "sua/gia", "create": true }))
+        .await;
+    let expected = json!({ "url": format!("{start}sua%2Fgia"), "isForm": true });
+    assert_eq!(request_page(&kit).await, expected);
+    kit.bench
+        .call("git.addRemote", json!({ "url": "git@code.a.test:n/a.git" }))
+        .await;
+    let project = json!({ "url": "https://code.a.test/n/a", "isForm": false });
+    assert_eq!(request_page(&kit).await, project);
+    fs::write(kit.bench.root().join(".gitlab-ci.yml"), "").unwrap();
+    let page = request_page(&kit).await;
+    assert_eq!(page["isForm"], true);
+    assert!(
+        page["url"]
+            .as_str()
+            .unwrap()
+            .starts_with("https://code.a.test/n/a/-/merge_requests/new?"),
+        "{page}"
+    );
+}

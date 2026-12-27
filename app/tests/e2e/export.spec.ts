@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { ExampleDoc } from '../../src/engine/api';
 import { blankBody, blankCollection, blankFolder, blankRequest } from '../../src/state/blank';
-import { expect, type TestWorkspace, test } from './app';
+import { expect, openSection, type TestWorkspace, test } from './app';
 import type { Bridge } from './bridge';
 
 const SECRET = 'khoa-that-cua-cua-hang';
@@ -295,7 +295,7 @@ test('xuất một môi trường từ menu của nó, giá trị bí mật ở 
     secret: true,
   });
   const page = await openApp();
-  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await openSection(page, 'Môi trường');
   await page.getByRole('button', { name: 'Máy thật', exact: true }).first().click({
     button: 'right',
   });
@@ -332,7 +332,7 @@ test('xuất biến toàn cục từ menu rồi kéo file vào workspace khác �
     secret: true,
   });
   const page = await openApp();
-  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await openSection(page, 'Môi trường');
   await page.getByRole('button', { name: 'Biến toàn cục', exact: true }).first().click({
     button: 'right',
   });

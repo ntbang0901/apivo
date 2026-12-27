@@ -1,19 +1,23 @@
-import { SendHorizontal } from 'lucide-react';
 import { t } from '@/i18n';
 import { Parts } from '@/shell/Parts';
 import { sectionsFor } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
-import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
+import { Button } from '@/ui/Button';
 import { useSlow } from '@/ui/delay';
-import { Kbd } from '@/ui/Kbd';
-import { EmptyState } from '@/ui/Notice';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { NoAnswerBanner } from '../parts/NoAnswerBanner';
-import { SectionBar, useOpenSection } from '../parts/sections';
+import { ResponseHeader } from '../parts/responseHeader/ResponseHeader';
+import { useOpenSection } from '../parts/sections';
+import { cancel } from '../request/UrlBar';
+import { ViewBar } from './body/ViewBar';
 import { CutNotice } from './CutNotice';
+import { useKeepFocus } from './keepFocus';
 import { LiveResponse } from './live/LiveResponse';
+import { NoResponse } from './NoResponse';
 import styles from './ResponsePane.module.css';
 import { Summary } from './Summary';
+import { useUndoKey } from './undoKey';
 import { Warnings } from './Warnings';
 
 /** Kết quả của lần gửi gần nhất. Gửi lại thì kết quả cũ mờ đi chứ chưa mất. */
@@ -23,42 +27,52 @@ export function ResponsePane({ id }: { id: string }) {
   const receiving = useSends((state) => state.receiving[id]);
   const sections = sectionsFor('responseSections', 'request');
   const { current, choose } = useOpenSection('response', id, sections);
+  const isSlow = useSlow(isSending);
+  useUndoKey();
+  const focus = useKeepFocus();
+  // Một vạch cho cả lúc gửi lẫn lúc nhận, để nó không chạy lại từ đầu giữa chừng. Luồng sự kiện có thể
+  // không bao giờ hết, và mỗi sự kiện hiện ra đã cho biết là đang nhận.
+  const bar = <ProgressBar busy={isSending && !receiving?.events} />;
   if (receiving) {
     return (
-      <div className={styles.pane}>
+      <div className={styles.pane} {...focus}>
+        {bar}
         <Safe place="response:live" of={receiving.id}>
-          <LiveResponse key={receiving.id} id={id} />
+          <LiveResponse key={receiving.id} id={id} sections={sections} />
         </Safe>
       </div>
     );
   }
   if (!report || !current) {
     return (
-      <div className={styles.pane}>
-        <Parts of="responseNotices" id={id} />
-        <Nothing id={id} isSending={isSending} />
+      <div className={styles.pane} {...focus}>
+        {bar}
+        <NoResponse id={id} isSlow={isSlow} />
       </div>
     );
   }
   const { component: Current } = current;
+  const parent = sections.find((section) => section.id === current.under);
   return (
-    <div className={styles.pane} aria-busy={isSending}>
-      <SectionBar
+    <div className={styles.pane} aria-busy={isSending} {...focus}>
+      {bar}
+      <ResponseHeader
         id={id}
+        row="answer"
         label={t('Các mục của response')}
         sections={sections}
         current={current.id}
         onChange={choose}
-        trailing={
-          <>
-            <Summary id={id} onNetwork={() => choose('network')} />
-            <Parts of="responseTools" id={id} />
-          </>
-        }
-      />
+        tools={<Parts of="responseTools" id={id} side="left" />}
+      >
+        <Summary id={id} onNetwork={() => choose('network')}>
+          <Parts of="responseTools" id={id} side="right" />
+        </Summary>
+      </ResponseHeader>
       <Parts of="responseNotices" id={id} />
       <Warnings id={id} report={report} />
       {report.response && <CutNotice response={report.response} />}
+      {parent && <ViewBar parent={parent} current={current} onChange={choose} />}
       {/* Mục body đã tự nói. */}
       {current.id !== 'body' && <NoAnswerBanner report={report} onFix={() => choose('body')} />}
       <div className={styles.content}>
@@ -66,31 +80,14 @@ export function ResponsePane({ id }: { id: string }) {
           <Current key={`${current.id} ${report.id}`} id={id} />
         </Safe>
       </div>
-    </div>
-  );
-}
-
-function Nothing({ id, isSending }: { id: string; isSending: boolean }) {
-  const keys = useShortcut('request.send');
-  const isSlow = useSlow(isSending);
-  if (isSlow) {
-    return (
-      <div role="status" className={styles.sending}>
-        <EmptyState title={t('Đã gửi, đang chờ server trả lời…')} />
-      </div>
-    );
-  }
-  return (
-    <EmptyState
-      icon={SendHorizontal}
-      title={t('Response sẽ hiện ở đây')}
-      actions={<Parts of="emptyResponses" id={id} />}
-    >
-      {keys && (
-        <>
-          {t('Bấm Gửi, hoặc')} <Kbd keys={keys} />
-        </>
+      {/* Đứng ngoài phần mờ đi, để còn bấm và đọc được. */}
+      {isSlow && (
+        <div className={styles.stop}>
+          <Button size="sm" onClick={() => void cancel(id)}>
+            {t('Ngừng gửi')}
+          </Button>
+        </div>
       )}
-    </EmptyState>
+    </div>
   );
 }

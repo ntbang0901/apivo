@@ -1,23 +1,29 @@
 import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ItemContext } from '@/editor/place';
 import type { CallRecord, MockDoc, MockEndpoints, MockRunning, SendReport } from '@/engine/api';
+import { undoLast } from '@/features/parts/undo';
 import { blankCollection, blankRequest } from '@/state/blank';
 import { editDoc, useDocs } from '@/state/docs';
+import { reveal, useTarget } from '@/state/reveal';
 import { useSends } from '@/state/send';
 import { useSession } from '@/state/session';
-import { DialogHost } from '@/ui/dialogs';
+import { useTree } from '@/state/tree';
+import { DialogHost, isDialogOpen } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { blankConfig } from '../runner/config';
 import { mocks } from '.';
+import { CodeSettings } from './code/CodeSettings';
+import { writeCode } from './code/files';
 import { MockEditor } from './editor/MockEditor';
 import { CallDetail } from './log/CallDetail';
 import { Filters, NO_FILTER } from './log/Filters';
 import { useCalls } from './log/useCalls';
 import { MocksView } from './MocksView';
 import { sendsOfDay } from './make';
-import { collectionEntries, urlOf } from './menu';
+import { collectionEntries, datasetEntries, urlOf } from './menu';
 import { newMock } from './NewMock';
 import { MockResponse, useFromMock } from './ResponsePart';
 import { RunMocks } from './RunOptions';
@@ -45,6 +51,12 @@ const withMock = [
 beforeEach(() => {
   useMocks.setState({ running: [], sections: {}, looking: {}, renaming: null });
   useSends.setState({ sending: {}, reports: {} });
+});
+
+// Hộp thoại nằm ngoài cây của từng test, nên hộp còn mở sẽ che test sau.
+afterEach(async () => {
+  render(<DialogHost />);
+  while (isDialogOpen()) await userEvent.keyboard('{Escape}');
 });
 
 const labels = () =>
@@ -99,6 +111,93 @@ describe('thanh bên Mock', () => {
     render(<MocksView />);
     await userEvent.click(screen.getByRole('button', { name: /^Chạy/ }));
     expect(engine.paramsOf('mock.start')).toEqual([{ mock: 'gia', lan: false }]);
+  });
+});
+
+describe('mock từ dataset', () => {
+  const dataset = {
+    id: 'ds-1',
+    doc: { kind: 'dataset' as const, name: 'Cửa hàng', description: '', sources: [], views: [] },
+  };
+  const dialog = (
+    <>
+      <DialogHost />
+    </>
+  );
+
+  it('chọn dataset của workspace ở mục Dữ liệu rồi dựng', async () => {
+    const engine = fakeEngine();
+    fillWorld([collection, dataset]);
+    render(dialog);
+    act(() => void newMock('data'));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Dataset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dựng và chạy' }));
+    await waitFor(() =>
+      expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
+    );
+  });
+
+  it('chưa có dataset nào thì không hỏi lấy từ đâu', async () => {
+    fakeEngine();
+    fillWorld([collection]);
+    render(dialog);
+    act(() => void newMock('data'));
+    expect(await screen.findByRole('button', { name: 'Chọn file…' })).toBeVisible();
+    expect(screen.queryByRole('radio', { name: 'Dataset' })).toBeNull();
+  });
+
+  it('menu của dataset dựng mock bằng một lần bấm, dataset hỏng thì không mời', async () => {
+    const engine = fakeEngine();
+    fillWorld([dataset]);
+    const node = useTree.getState().nodes['ds-1'];
+    if (!node) throw new Error('thiếu dataset');
+    const [entry] = datasetEntries([node]);
+    expect(entry).toMatchObject({ label: 'Dựng mock' });
+    act(() => (entry as { onSelect: () => void }).onSelect());
+    await waitFor(() =>
+      expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
+    );
+    expect(datasetEntries([{ ...node, problem: { message: 'hỏng' } as never }])).toEqual([]);
+  });
+});
+
+describe('nguồn của mock code', () => {
+  const dataset = {
+    id: 'ds-1',
+    doc: { kind: 'dataset' as const, name: 'Cửa hàng', description: '', sources: [], views: [] },
+  };
+  const from = (ref: string) => ({
+    kind: 'dataset' as const,
+    ref,
+    mode: 'stateful' as const,
+    hash: '',
+    sync: true,
+  });
+  const doc = (ref: string): MockDoc => ({ ...mockDoc('Giả', 'kho'), from: from(ref) });
+
+  it('gọi nguồn bằng tên, không lộ ID, kể cả khi nguồn đã bị xóa', () => {
+    fakeEngine();
+    fillWorld([dataset]);
+    const { rerender } = render(<CodeSettings doc={doc('ds-1')} change={() => {}} />);
+    expect(screen.getByText(/Sinh từ Cửa hàng\./)).toBeVisible();
+    rerender(<CodeSettings doc={doc('6f1c2d3e-0000-4000-8000-1234567890ab')} change={() => {}} />);
+    expect(screen.getByText(/Sinh từ một phần tử đã xóa\./)).toBeVisible();
+    rerender(<CodeSettings doc={doc('datasets/cua-hang.yaml')} change={() => {}} />);
+    expect(screen.getByText(/Sinh từ datasets\/cua-hang\.yaml\./)).toBeVisible();
+  });
+
+  it('cỡ body gõ sai thì báo ngay, vì mock sẽ bỏ qua nó', () => {
+    const doc = { ...mockDoc('Kho giả', 'kho'), answers: 'code' as const };
+    const error = () => screen.queryByText(/^Gõ một số kèm đơn vị/);
+    const { rerender } = render(<CodeSettings doc={doc} change={() => {}} />);
+    for (const maxBody of ['', '5mb', '200 KB', '1048576', 'Unlimited']) {
+      rerender(<CodeSettings doc={{ ...doc, maxBody }} change={() => {}} />);
+      expect(error()).toBeNull();
+    }
+    for (const maxBody of ['nhiều', '-1', '5 tb', '1.5mb']) {
+      rerender(<CodeSettings doc={{ ...doc, maxBody }} change={() => {}} />);
+      expect(error()).toBeVisible();
+    }
   });
 });
 
@@ -218,6 +317,7 @@ const running: MockRunning = {
   faults: null,
   busy: null,
   counts,
+  problem: null,
 };
 
 const address = (method: string, path: string, examples = 1) => ({
@@ -239,7 +339,8 @@ describe('gửi thử từ trang mock', () => {
     ['bỏ qua địa chỉ chưa có ví dụ', [address('GET', '/a', 0), address('PUT', '/b')], 'PUT', '/b'],
   ])('%s', async (_, endpoints, method, path) => {
     fakeEngine({
-      'mock.endpoints': () => ({ endpoints, warnings: [], problem: null }) as MockEndpoints,
+      'mock.endpoints': () =>
+        ({ endpoints, code: [], warnings: [], problem: null }) as MockEndpoints,
     });
     fillWorld([collection, { ...(withMock[1] as (typeof withMock)[number]), open: true }]);
     useMocks.setState({ running: [running] });
@@ -384,7 +485,8 @@ describe('mock do chương trình khác chạy', () => {
   it('trang mock không bịa số lần gọi, kịch bản và nút đổi kịch bản', async () => {
     const endpoints = [address('GET', '/sach')];
     fakeEngine({
-      'mock.endpoints': () => ({ endpoints, warnings: [], problem: null }) as MockEndpoints,
+      'mock.endpoints': () =>
+        ({ endpoints, code: [], warnings: [], problem: null }) as MockEndpoints,
     });
     const doc = mockDoc('Kho giả', 'kho', 4512);
     doc.scenarios.push({ name: 'cham', default: false, pins: {}, faults: { only: [] } });
@@ -417,7 +519,8 @@ describe('thứ chưa đặt tên', () => {
     const sach = { ...address('GET', '/sach', 0), name: '' };
     const endpoints = [{ ...sach, examples: [{ id: 'v1', name: '', status: 200 }] }];
     fakeEngine({
-      'mock.endpoints': () => ({ endpoints, warnings: [], problem: null }) as MockEndpoints,
+      'mock.endpoints': () =>
+        ({ endpoints, code: [], warnings: [], problem: null }) as MockEndpoints,
     });
     const doc = mockDoc('Kho giả', 'kho');
     doc.scenarios[0] = {
@@ -444,6 +547,125 @@ describe('thứ chưa đặt tên', () => {
     act(() => void newMock());
     const picker = await screen.findByRole('combobox', { name: 'Collection có ví dụ' });
     expect(picker).toHaveTextContent('Chưa đặt tên');
+  });
+});
+
+describe('mock trả lời bằng code', () => {
+  const coded = (scenarios: MockDoc['scenarios'], helpers: MockDoc['helpers'] = []) => {
+    const doc = { ...mockDoc('Kho giả', 'kho'), answers: 'code' as const, scenarios, helpers };
+    fillWorld([collection, { id: 'gia', doc: { kind: 'mock', ...doc }, open: true }]);
+    return () => useDocs.getState().docs.gia?.doc as MockDoc;
+  };
+  const scenario = (name: string, code: string | null, isDefault = false) =>
+    ({ name, default: isDefault, pins: {}, faults: { only: [] }, code }) as never;
+  const answers = {
+    'mock.endpoints': () =>
+      ({ endpoints: [], code: [], warnings: [], problem: null }) as MockEndpoints,
+    'mock.files': () => [],
+  };
+
+  it('hoàn tác xóa chỉ trả lại file đã xóa, không lấy lại bản cũ của file khác', async () => {
+    fakeEngine(answers);
+    const now = coded(
+      [scenario('default', '1', true), scenario('khac', '2')],
+      [
+        { name: 'a', code: 'a cũ' },
+        { name: 'b', code: 'b' },
+      ],
+    );
+    useMocks.setState({ sections: { gia: 'code' } });
+    render(<MockEditor id="gia" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Xóa file lib/b.js' }));
+    act(() => writeCode('gia', 'lib/a.js', 'a mới'));
+    await act(undoLast);
+    expect(now().helpers).toEqual([
+      { name: 'a', code: 'a mới' },
+      { name: 'b', code: 'b' },
+    ]);
+
+    act(() => useMocks.setState({ sections: { gia: 'scenarios' } }));
+    await userEvent.click(screen.getByRole('button', { name: 'Xóa kịch bản' }));
+    expect(now().scenarios).toMatchObject([{ name: 'khac', default: true }]);
+    act(() => writeCode('gia', 'khac.js', '2 mới'));
+    await act(undoLast);
+    expect(now().scenarios).toMatchObject([
+      { name: 'default', default: true, code: '1' },
+      { name: 'khac', default: false, code: '2 mới' },
+    ]);
+  });
+
+  it('file không đọc được thì nói rõ, không mở khung trống để gõ đè lên', async () => {
+    fakeEngine(answers);
+    const now = coded([scenario('default', null, true)]);
+    useMocks.setState({ sections: { gia: 'code' } });
+    render(<MockEditor id="gia" />);
+    expect(await screen.findByText('Chưa đọc được default.js')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Chèn' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Viết lại từ đầu' }));
+    expect(now().scenarios[0]?.code).toContain('module.exports');
+  });
+
+  it('tới một chỗ trong code thì mở đúng file, tới chỗ khác của kịch bản thì mở mục Kịch bản', async () => {
+    fakeEngine(answers);
+    const lib = [{ name: 'gia', code: 'const tim = 1;' }];
+    coded([scenario('default', 'const a = 1;', true), scenario('khac', 'const b = 2;')], lib);
+    render(
+      <ItemContext value="gia">
+        <MockEditor id="gia" />
+      </ItemContext>,
+    );
+    const go = (pointer: string) =>
+      act(() => reveal({ id: 'gia', pointer, from: 6, to: 9, focus: true }));
+    go('/helpers/0/code');
+    expect(await screen.findByRole('textbox', { name: 'Code của lib/gia.js' })).toHaveTextContent(
+      'const tim = 1;',
+    );
+    await waitFor(() => expect(useTarget.getState().target).toBeNull());
+    go('/scenarios/1/code');
+    expect(await screen.findByRole('textbox', { name: 'Code của khac.js' })).toHaveTextContent(
+      'const b = 2;',
+    );
+    go('/scenarios/1/faults/only/0');
+    expect(await screen.findByRole('heading', { name: 'khac' })).toBeVisible();
+  });
+
+  it('hộp thêm kịch bản nói tên sẽ thành file nào', async () => {
+    fakeEngine(answers);
+    const now = coded([scenario('default', '1', true)]);
+    useMocks.setState({ sections: { gia: 'scenarios' } });
+    render(
+      <>
+        <MockEditor id="gia" />
+        <DialogHost />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm kịch bản' }));
+    const box = screen.getByRole('textbox', { name: 'Tên kịch bản' });
+    await userEvent.type(box, '!!');
+    expect(screen.getByText('Cần ít nhất một chữ cái hoặc chữ số')).toBeVisible();
+    await userEvent.clear(box);
+    await userEvent.type(box, `Đủ hàng ${'x'.repeat(200)}`);
+    expect(screen.getByText(/^Thành file du-hang-x+\.js$/)).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    expect(now().scenarios[1]?.name.length).toBeLessThanOrEqual(90);
+  });
+
+  it('đọc state hỏng thì có nút thử lại', async () => {
+    let isBroken = true;
+    fakeEngine({
+      ...answers,
+      'mock.states': () => {
+        if (isBroken) throw new Error('mất liên lạc');
+        return { sessions: [], session: '', values: {} };
+      },
+    });
+    coded([scenario('default', '1', true)]);
+    useMocks.setState({ sections: { gia: 'state' } });
+    render(<MockEditor id="gia" />);
+    expect(await screen.findByText(/mất liên lạc/i)).toBeVisible();
+    isBroken = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Chưa có state')).toBeVisible();
   });
 });
 
