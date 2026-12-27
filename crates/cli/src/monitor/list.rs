@@ -51,7 +51,7 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
         };
         all.drain(..=at);
     }
-    let limit = args.limit.unwrap_or(usize::MAX);
+    let limit = args.limit.map_or(usize::MAX, |limit| limit as usize);
     let has_more = all.len() > limit;
     all.truncate(limit);
     if args.json {

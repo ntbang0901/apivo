@@ -8,8 +8,8 @@ use std::{
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 
-pub(crate) use values::duration;
-use values::{at_least_one, count, memory, pair, report_target, size};
+pub(crate) use values::{at_least_one, duration};
+use values::{count, memory, pair, report_target, size};
 
 pub(crate) const HELP: &str = "\
 {about}

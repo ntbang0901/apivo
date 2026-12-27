@@ -2,7 +2,7 @@ use std::{path::PathBuf, time::Duration};
 
 use clap::{ArgGroup, Args, Subcommand, ValueEnum};
 
-use crate::args::{HELP, duration};
+use crate::args::{HELP, at_least_one, duration};
 
 const EXIT_CODES: &str = "\
 Mã thoát:
@@ -171,8 +171,8 @@ pub struct ListArgs {
     )]
     pub sort: Sort,
     /// Số monitor nhiều nhất được liệt kê
-    #[arg(long, value_name = "SỐ")]
-    pub limit: Option<usize>,
+    #[arg(long, value_name = "SỐ", value_parser = at_least_one)]
+    pub limit: Option<u32>,
     /// Xem tiếp từ sau monitor có ID này, được ghi ở cuối trang trước
     #[arg(long, value_name = "ID")]
     pub cursor: Option<String>,
@@ -323,6 +323,7 @@ pub struct RunsArgs {
     #[arg(
         long,
         value_name = "SỐ",
+        value_parser = at_least_one,
         default_value_t = 20,
         hide_default_value = true,
         help_heading = "Lọc"
@@ -370,11 +371,12 @@ pub struct MetricsArgs {
     #[arg(
         long,
         value_name = "SỐ",
+        value_parser = at_least_one,
         default_value_t = 10,
         hide_default_value = true,
         help_heading = "Lọc"
     )]
-    pub limit: usize,
+    pub limit: u32,
 }
 
 #[derive(Args, Debug)]

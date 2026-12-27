@@ -149,7 +149,7 @@ pub async fn metrics(session: &Session, args: &MetricsArgs, time: Time) -> Resul
     let params = json!({ "id": id_of(&monitor), "from": from, "to": to, "bins": bins });
     let mut found = session.call("monitor.metrics", params).await?;
     if let Some(requests) = found["requests"].as_array_mut() {
-        requests.truncate(args.limit);
+        requests.truncate(args.limit as usize);
     }
     if args.one.json {
         show::json(&found)?;

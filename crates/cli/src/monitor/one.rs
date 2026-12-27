@@ -64,16 +64,33 @@ async fn detail(session: &Session, run: i64, seq: &Value) -> Result<Value> {
     Ok(json!({ "tests": tests, "console": console, "errors": errors }))
 }
 
+/// Mọi dòng của lần chạy, đọc từng trang: lần chạy nhiều vòng có hàng nghìn dòng.
+async fn rows(session: &Session, run: i64) -> Result<Vec<Value>> {
+    const PAGE: usize = 500;
+    let mut all: Vec<Value> = vec![];
+    loop {
+        let after = all.last().and_then(|row| row["seq"].as_u64());
+        let from = after.map_or(0, |seq| seq + 1);
+        let params = json!({ "run": run, "from": from, "limit": PAGE });
+        let Value::Array(page) = session.call("run.rows", params).await? else {
+            return Ok(all);
+        };
+        let last = page.len() < PAGE;
+        all.extend(page);
+        if last {
+            return Ok(all);
+        }
+    }
+}
+
 /// Từng request của lượt, từ chi tiết còn giữ, không thì từ bản gọn của lượt.
 async fn requests(session: &Session, point: &Value) -> Result<Vec<Value>> {
     if let Some(run) = point["run"].as_i64() {
         let opened = session.call("run.open", json!({ "run": run })).await;
         // Chi tiết của lượt cũ đã được dọn.
         if let Ok(opened) = opened {
-            let params = json!({ "run": run, "from": 0, "limit": 2000 });
-            let rows = session.call("run.rows", params).await?;
             let mut found = vec![];
-            for row in rows.as_array().into_iter().flatten() {
+            for row in rows(session, run).await? {
                 let at = row["item"].as_u64().unwrap_or_default() as usize;
                 let mut one = detail(session, run, &row["seq"]).await?;
                 one["name"] = opened["items"][at]["name"].clone();

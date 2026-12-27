@@ -101,3 +101,32 @@ fn older_runs_are_reached_from_the_number_the_last_page_ended_at() {
     assert!(points[0]["id"].as_i64().unwrap() < next.parse().unwrap());
     assert!(!rest.err.contains("--cursor"), "{}", rest.err);
 }
+
+#[test]
+fn a_page_of_nothing_is_refused_instead_of_saying_there_is_nothing() {
+    let place = three_monitors();
+    command(&place, &["run", "An"]).exits(0);
+    for args in [
+        &["list", "--limit", "0"][..],
+        &["runs", "An", "--limit", "0"],
+        &["metrics", "An", "--limit", "0"],
+    ] {
+        let refused = command(&place, args).exits(2);
+        assert!(refused.err.contains("--limit"), "{}", refused.err);
+    }
+}
+
+#[test]
+fn every_request_of_a_very_long_run_is_listed() {
+    let place = workspace();
+    let create = ["create", "--collection", "c1", "-n", "1001", "--no-run-now"];
+    command(&place, &create).exits(0);
+    command(&place, &["run", "Đơn hàng"]).exits(0);
+    let runs = command(&place, &["runs", "Đơn hàng", "--json"]).exits(0);
+    let number = runs.json()[0]["id"].to_string();
+
+    let one = command(&place, &["runs", "get", &number, "--json"]).exits(0);
+
+    let listed = one.json()["requests"].as_array().unwrap().len();
+    assert_eq!(listed, 2002);
+}
