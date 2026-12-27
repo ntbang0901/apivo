@@ -30,6 +30,8 @@ export function KindRadios({ kind, onChange }: Props) {
   const current: Choice = isText(kind) ? 'raw' : kind;
   const pick = (choice: Choice) => {
     if (choice === current) return;
+    // Nhớ cả ngôn ngữ đọc từ file, để sang kiểu khác rồi quay lại không thành JSON.
+    if (isText(kind)) setLast(kind as Language);
     onChange(choice === 'raw' ? last : choice);
   };
   const languages = bodyKinds().filter((one): one is { value: Language; label: string } =>

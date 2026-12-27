@@ -5,6 +5,7 @@ import type { BodyDoc } from '@/engine/api';
 import { EngineError } from '@/engine/client';
 import { blankBody, blankRequest } from '@/state/blank';
 import { docOf, editDoc } from '@/state/docs';
+import { fillMemory } from '@/state/memory';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../../tests/engine';
 import { fillWorld } from '../../../../tests/world';
@@ -68,6 +69,11 @@ describe('BodySection', () => {
     await vi.waitFor(() => expect(screen.queryByText(/chỗ hỏng/)).toBeNull());
   });
 
+  it('chỉ có một chỗ hỏng thì nói đúng đó là gì', async () => {
+    open({ type: 'json', text: '{\n  "a": 1,\n}' });
+    expect(await screen.findByText(/^Dòng 2: Dấu phẩy thừa/)).toBeVisible();
+  });
+
   it('không mời làm đẹp thứ chưa làm đẹp được', () => {
     open({ type: 'text', text: 'chào' });
     expect(screen.queryByRole('button', { name: 'Làm đẹp' })).not.toBeInTheDocument();
@@ -89,6 +95,15 @@ describe('kiểu body', () => {
     await user.click(await screen.findByRole('option', { name: 'XML' }));
     expect(kind()).toBe('xml');
     await user.click(screen.getByRole('radio', { name: 'form-data' }));
+    await user.click(screen.getByRole('radio', { name: 'raw' }));
+    expect(kind()).toBe('xml');
+  });
+
+  it('body XML đọc từ file, sang none rồi quay lại raw thì vẫn là XML', async () => {
+    fillMemory({ app: {}, workspace: {} });
+    const user = userEvent.setup();
+    open({ type: 'xml', text: '<a/>' });
+    await user.click(screen.getByRole('radio', { name: 'none' }));
     await user.click(screen.getByRole('radio', { name: 'raw' }));
     expect(kind()).toBe('xml');
   });

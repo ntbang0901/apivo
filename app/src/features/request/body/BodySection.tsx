@@ -21,19 +21,14 @@ export function BodySection({ id }: { id: string }) {
   if (!doc) return null;
   const { body } = doc;
   const change = (some: Partial<BodyDoc>) =>
-    editDoc<'request'>(id, (now) => ({ body: { ...now.body, ...some } }));
+    editDoc<'request'>(id, (now) => ({
+      body: { ...now.body, ...some },
+      ...(some.type && { headers: retyped(now.headers, now.body.type, some.type) }),
+    }));
   return (
     <div className={sections.fill}>
       <div className={styles.bar}>
-        <KindRadios
-          kind={body.type}
-          onChange={(type) =>
-            editDoc<'request'>(id, (now) => ({
-              body: { ...now.body, type },
-              headers: retyped(now.headers, now.body.type, type),
-            }))
-          }
-        />
+        <KindRadios kind={body.type} onChange={(type) => change({ type })} />
         <span className={styles.tools}>
           {formatKindOf(body) && <FormatButton id={id} disabled={!body.text.trim()} />}
           <SavedBodies id={id} />

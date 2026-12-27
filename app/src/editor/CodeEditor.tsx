@@ -23,8 +23,17 @@ import {
 } from '@codemirror/language';
 import { lintKeymap } from '@codemirror/lint';
 import { highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search';
-import { Annotation, Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
 import {
+  Annotation,
+  Compartment,
+  type EditorSelection,
+  EditorState,
+  type Extension,
+  Prec,
+  type Text,
+} from '@codemirror/state';
+import {
+  type DecorationSet,
   drawSelection,
   dropCursor,
   EditorView,
@@ -103,18 +112,22 @@ const language = new Compartment();
 const preferences = new Compartment();
 const variableSupport = new Compartment();
 const extra = new Compartment();
+const hint = new Compartment();
 
 /** Thay đổi đến từ `value` chứ không phải do người dùng gõ. */
 const fromOutside = Annotation.define<boolean>();
 
 interface Saved {
-  state: unknown;
+  doc: Text;
+  selection: EditorSelection;
+  /** Giữ nguyên giá trị chứ không qua JSON: JSON bỏ mất những bước không đổi chữ. */
+  history: unknown;
+  folds: DecorationSet;
   scroll: ReturnType<EditorView['scrollSnapshot']>;
 }
 
 const REMEMBERED = 60;
 const saved = new Map<string, Saved>();
-const KEPT_FIELDS = { history: historyField, folds: foldState };
 
 export function CodeEditor(props: Props) {
   const { label, value, language: name = 'text', fit, wrap, className, ref } = props;
@@ -190,6 +203,7 @@ export function CodeEditor(props: Props) {
         preferences.of([]),
         variableSupport.of([]),
         extra.of([]),
+        hint.of([]),
       ]),
       ...(old ? { scrollTo: old.scroll } : {}),
     });
@@ -251,6 +265,12 @@ export function CodeEditor(props: Props) {
     view.current?.dispatch({ effects: extra.reconfigure(extensions ?? []) });
   }, [extensions]);
 
+  const { placeholder } = props;
+  useLayoutEffect(() => {
+    const shown = placeholder ? placeholderText(placeholder) : [];
+    view.current?.dispatch({ effects: hint.reconfigure(shown) });
+  }, [placeholder]);
+
   useReveal(props.place, ({ from, to, focus }) => {
     const now = view.current;
     if (!now) return;
@@ -296,7 +316,7 @@ export function CodeEditor(props: Props) {
 }
 
 function base(latest: { current: Props }): Extension {
-  const { label, placeholder, onChange } = latest.current;
+  const { label, onChange } = latest.current;
   return [
     highlightSpecialChars(),
     history(),
@@ -314,7 +334,6 @@ function base(latest: { current: Props }): Extension {
     // Đưa lỗi ra ngoài như mọi lỗi khác, thay vì chỉ in vào console mà người dùng không thấy.
     EditorView.exceptionSink.of((error) => reportError(error)),
     EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
-    placeholder ? placeholderText(placeholder) : [],
     onChange ? [] : [EditorState.readOnly.of(true)],
     EditorView.updateListener.of((update) => {
       if (!update.docChanged) return;
@@ -378,15 +397,30 @@ function closing({ closeBrackets: brackets, closeQuotes: quotes }: EditorSetting
 
 /** Dựng lại trạng thái cũ nếu chữ vẫn y nguyên, không thì bắt đầu mới. */
 function restore(old: Saved | undefined, doc: string, extensions: Extension): EditorState {
-  if (old && (old.state as { doc: string }).doc === doc) {
-    return EditorState.fromJSON(old.state, { extensions }, KEPT_FIELDS);
+  if (old && old.doc.toString() === doc) {
+    return EditorState.create({
+      doc: old.doc,
+      selection: old.selection,
+      extensions: [
+        historyField.init(() => old.history),
+        foldState.init(() => old.folds),
+        extensions,
+      ],
+    });
   }
   return EditorState.create({ doc, extensions });
 }
 
 function keep(key: string, view: EditorView): void {
   saved.delete(key);
-  saved.set(key, { state: view.state.toJSON(KEPT_FIELDS), scroll: view.scrollSnapshot() });
+  const { doc, selection } = view.state;
+  saved.set(key, {
+    doc,
+    selection,
+    history: view.state.field(historyField),
+    folds: view.state.field(foldState),
+    scroll: view.scrollSnapshot(),
+  });
   const [oldest] = saved.keys();
   if (saved.size > REMEMBERED && oldest !== undefined) saved.delete(oldest);
 }
