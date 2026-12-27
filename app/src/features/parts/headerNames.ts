@@ -51,6 +51,7 @@ export const HEADER_NAMES = [
   'x-mock-scenario',
   'X-Request-ID',
   'X-Requested-With',
+  'X-XSRF-Token',
 ];
 
 const MEDIA = [
@@ -82,3 +83,26 @@ const VALUES: Record<string, string[]> = {
 };
 
 export const headerValues = (name: string) => VALUES[name.trim().toLowerCase()];
+
+/** Khác nhau đúng một chỗ gõ nhầm: thừa, thiếu hay sai một chữ, hoặc hai chữ liền nhau đổi chỗ. */
+function isOneSlip(a: string, b: string): boolean {
+  if (a.length > b.length) return isOneSlip(b, a);
+  let at = 0;
+  while (at < a.length && a[at] === b[at]) at++;
+  if (a.length < b.length) return a.slice(at) === b.slice(at + 1);
+  const isSwapped = a[at] === b[at + 1] && a[at + 1] === b[at];
+  return a.slice(at + 1) === b.slice(at + 1) || (isSwapped && a.slice(at + 2) === b.slice(at + 2));
+}
+
+/** Tên ngắn thì một chữ khác đi đã là một tên khác. */
+const SHORTEST = 6;
+
+/** Header quen thuộc mà tên này có lẽ là bản gõ nhầm. */
+export function meantHeader(name: string): string | null {
+  const typed = name.trim().toLowerCase();
+  if (typed.length < SHORTEST) return null;
+  const known = HEADER_NAMES.map((one) => one.toLowerCase());
+  // Đang gõ dở một tên quen thuộc thì chưa phải là gõ nhầm.
+  if (known.some((one) => one.startsWith(typed))) return null;
+  return HEADER_NAMES[known.findIndex((one) => isOneSlip(typed, one))] ?? null;
+}
