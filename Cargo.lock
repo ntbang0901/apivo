@@ -4375,7 +4375,7 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "s1post-access"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "rusqlite",
  "serde",
@@ -4385,7 +4385,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-app"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "percent-encoding",
  "s1post-cli",
@@ -4409,7 +4409,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-auth"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "openssl",
@@ -4422,7 +4422,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-bridge"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "axum",
  "clap",
@@ -4441,7 +4441,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-cli"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4483,7 +4483,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-cookies"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "chrono",
  "psl",
@@ -4496,7 +4496,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-core"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "bytes",
  "serde",
@@ -4505,7 +4505,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-dataset"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -4532,7 +4532,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-dynamic"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4546,7 +4546,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-exchange"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "encoding_rs",
@@ -4575,7 +4575,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-git"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "tempfile",
  "thiserror 2.0.24",
@@ -4584,7 +4584,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-grpc"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -4602,7 +4602,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-grpc-call"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "async-trait",
  "bytes",
@@ -4626,7 +4626,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-http"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "brotli-decompressor",
  "bytes",
@@ -4649,7 +4649,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-inspect"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "encoding_rs",
@@ -4667,7 +4667,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-keystore"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "percent-encoding",
@@ -4689,7 +4689,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-local"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "flate2",
  "icu_normalizer",
@@ -4706,7 +4706,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-mock"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -4737,7 +4737,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-model"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "s1post-core",
  "serde",
@@ -4748,7 +4748,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-monitor"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -4762,7 +4762,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-oauth"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "openssl",
@@ -4777,7 +4777,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-report"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "s1post-core",
  "serde_json",
@@ -4786,7 +4786,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-runner"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -4817,7 +4817,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-scan"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "openssl",
@@ -4830,7 +4830,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-script"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -4852,7 +4852,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-server"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -4882,7 +4882,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-service"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -4933,7 +4933,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-shared"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "percent-encoding",
@@ -4960,7 +4960,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-socket"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -4974,7 +4974,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-spec"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "percent-encoding",
  "quick-xml 0.42.0",
@@ -4989,7 +4989,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-store"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "deunicode",
  "s1post-core",
@@ -5011,7 +5011,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-testkit"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -5031,7 +5031,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-webapi"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "encoding_rs",
  "flate2",
@@ -5043,7 +5043,7 @@ dependencies = [
 
 [[package]]
 name = "s1post-wire"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "schemars 1.2.3",
  "serde",
