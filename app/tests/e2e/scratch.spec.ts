@@ -132,3 +132,31 @@ test('chuyển khu nháp sang workspace có sẵn, rồi hoàn tác', async ({
   const books = await bridge.call('workspace.tree', {}, workspace.id);
   expect(books.collections).toEqual([]);
 });
+
+test('ô để trống mở khu nháp ở ô địa chỉ; khu nháp không dùng Git được và xuất ra file được', async ({
+  bridge,
+  page,
+}) => {
+  await page.goto(bridge.url);
+  await expect(quick(page)).toBeFocused();
+  await page.getByRole('button', { name: 'Gửi thử' }).click();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeFocused();
+
+  const scratch = await bridge.call('workspace.scratch');
+  const doc = { kind: 'collection', name: 'Thử nhanh' };
+  await bridge.call('item.create', { doc: doc as never, place: {} }, scratch.id);
+  await page.getByRole('button', { name: 'Git', exact: true }).click();
+  await expect(
+    page.getByText('Khu nháp không dùng được phần này.').filter({ visible: true }),
+  ).toBeVisible();
+
+  await switcher(page).click();
+  await page.getByRole('button', { name: 'Xuất ra file…' }).last().click();
+  const dialog = page.getByRole('dialog', { name: /^Xuất/ });
+  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  const target = join(bridge.folder, 'khu-nhap.zip');
+  const field = page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' });
+  await field.fill(target);
+  await field.press('Enter');
+  await expect.poll(async () => (await readFile(target).catch(() => '')).length).toBeGreaterThan(0);
+});
