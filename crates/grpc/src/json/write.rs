@@ -48,15 +48,15 @@ pub fn undecoded(kind: &MessageDescriptor, data: &[u8], reason: &str) -> String 
     format!("{{\n  \"@error\": {error},\n  \"@bytes\": {bytes}\n}}")
 }
 
-struct Writer {
+pub(super) struct Writer {
     options: Options,
-    text: String,
-    depth: usize,
+    pub(super) text: String,
+    pub(super) depth: usize,
     unknown: BTreeSet<u32>,
 }
 
 impl Writer {
-    fn break_line(&mut self) {
+    pub(super) fn break_line(&mut self) {
         self.text.push('\n');
         for _ in 0..self.depth {
             self.text.push_str("  ");
@@ -88,17 +88,17 @@ impl Writer {
         self.text.push(brackets[1]);
     }
 
-    fn string(&mut self, value: &str) {
+    pub(super) fn string(&mut self, value: &str) {
         self.text
             .push_str(&serde_json::Value::from(value).to_string());
     }
 
-    fn key(&mut self, name: &str) {
+    pub(super) fn key(&mut self, name: &str) {
         self.string(name);
         self.text.push_str(": ");
     }
 
-    fn message(&mut self, message: &DynamicMessage) {
+    pub(super) fn message(&mut self, message: &DynamicMessage) {
         let kind = message.descriptor();
         self.unknown
             .extend(message.unknown_fields().map(|field| field.number()));
@@ -227,63 +227,6 @@ impl Writer {
                 });
             }
         }
-    }
-
-    fn any(&mut self, message: &DynamicMessage) {
-        let url = message.get_field_by_name("type_url");
-        let url = url.as_deref().and_then(Value::as_str).unwrap_or_default();
-        let data = message.get_field_by_name("value");
-        let data = data
-            .as_deref()
-            .and_then(Value::as_bytes)
-            .cloned()
-            .unwrap_or_default();
-        if url.is_empty() && data.is_empty() {
-            self.text.push_str("{}");
-            return;
-        }
-        let name = url.rsplit('/').next().unwrap_or(url);
-        let pool = message.descriptor().parent_pool().clone();
-        let inner = pool
-            .get_message_by_name(name)
-            .and_then(|kind| DynamicMessage::decode(kind, data.clone()).ok());
-        self.text.push('{');
-        self.depth += 1;
-        self.break_line();
-        self.key("@type");
-        self.string(url);
-        match inner {
-            Some(inner) => {
-                let full = inner.descriptor().full_name().to_owned();
-                if full.starts_with("google.protobuf.") && full != "google.protobuf.Empty" {
-                    self.text.push(',');
-                    self.break_line();
-                    self.key("value");
-                    self.message(&inner);
-                } else {
-                    let start = self.text.len();
-                    self.depth -= 1;
-                    self.message(&inner);
-                    self.depth += 1;
-                    // Ghép các trường của message bên trong vào sau "@type".
-                    let body = self.text.split_off(start);
-                    let body = &body[1..body.len() - 1];
-                    if !body.trim().is_empty() {
-                        self.text.push(',');
-                        self.text.push_str(body.trim_end());
-                    }
-                }
-            }
-            None => {
-                self.text.push(',');
-                self.break_line();
-                self.key("value");
-                self.string(&STANDARD.encode(&data));
-            }
-        }
-        self.depth -= 1;
-        self.break_line();
-        self.text.push('}');
     }
 }
 

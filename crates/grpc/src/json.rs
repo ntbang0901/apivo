@@ -2,11 +2,14 @@
 //! đúng dòng bằng tiếng Việt, cho chú thích và `bytes` dạng mảng số, giữ thứ tự trường theo .proto, sắp
 //! khóa map, và một `Any` lạ không được làm hỏng cả tin.
 
+mod any;
 mod parse;
 mod read;
+mod scalar;
 mod write;
 
-pub use read::{decode_base64, read};
+pub use read::read;
+pub use scalar::decode_base64;
 pub use write::{Options, Written, undecoded, write};
 
 /// Lỗi trong JSON người dùng viết. Dòng và cột đếm từ 1.

@@ -2,6 +2,8 @@
 
 mod compile;
 mod descriptors;
+mod gather;
+mod sample;
 pub(crate) mod shape;
 
 use prost_reflect::{DescriptorPool, MessageDescriptor, MethodDescriptor};

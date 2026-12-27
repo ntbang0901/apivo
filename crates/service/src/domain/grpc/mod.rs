@@ -3,6 +3,7 @@
 mod ask;
 mod call;
 mod definition;
+mod disk;
 mod files;
 mod link;
 mod report;
