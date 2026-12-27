@@ -212,14 +212,18 @@ fn uninstall(app: &App) -> Result<BackgroundStatus, ApiError> {
     if let Some((system, _)) = system(app) {
         remove(&system, kind(&system)).map_err(ApiError::refused)?;
     }
+    let mark = serde_json::json!({ "at": now() });
+    app.db().set_state("", TURNED_OFF, Some(&mark))?;
     Ok(read(app))
 }
 
-/// Công tắc chạy nền đang bật hay không. Hỏi hệ điều hành nên chạy ở luồng riêng.
-pub(super) async fn is_on(app: &App) -> bool {
-    let app = app.clone();
-    let asked = tokio::task::spawn_blocking(move || read(&app).on);
-    asked.await.unwrap_or_default()
+/// Lúc người dùng tắt chạy nền lần cuối, để tiến trình nền còn đang sống biết mà thôi.
+const TURNED_OFF: &str = "monitorBackgroundOff";
+
+pub(super) fn turned_off_since(app: &App, since: i64) -> Result<bool, ApiError> {
+    let mark = app.db().state("", TURNED_OFF)?;
+    let at = mark.and_then(|mark| mark.get("at").and_then(Value::as_i64));
+    Ok(at.is_some_and(|at| at >= since))
 }
 
 /// App đã đổi chỗ, chẳng hạn vừa được cập nhật sang thư mục khác, thì trỏ lại cho đúng.

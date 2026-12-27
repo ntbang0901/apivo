@@ -58,7 +58,7 @@ impl App {
         if !self.own_clock()? {
             return Ok(());
         }
-        let in_background = background::is_on(self).await;
+        let called = now();
         // Không đo bằng đồng hồ đơn điệu: tiến trình này có thể sống qua một giấc ngủ của máy.
         let started = wall_clock(self);
         let mut running = JoinSet::new();
@@ -84,7 +84,7 @@ impl App {
             self.mark_tick()?;
             // Vừa tắt chạy nền thì lượt đang dở làm nốt, không mở lượt mới: crontab và systemd không
             // dừng được tiến trình chúng đã gọi.
-            if in_background && !background::is_on(self).await {
+            if background::turned_off_since(self, called)? {
                 while running.join_next().await.is_some() {}
                 return Ok(());
             }
