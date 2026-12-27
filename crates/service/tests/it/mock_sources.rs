@@ -88,6 +88,30 @@ async fn code_of_a_mock_queries_the_datasets_of_its_workspace() {
     bench.call("mock.stop", json!({ "mock": mock })).await;
 }
 
+const ASKS_A_VIEW: &str = "require('http').createServer(async (req, res) => {
+  const found = await pm.datasets('Cửa hàng').executeView('từ số', [Number(req.query.tu)]);
+  res.end((await found.toArray()).map((row) => row.ten).join());
+}).listen(process.env.PORT);";
+
+#[tokio::test(flavor = "multi_thread")]
+async fn code_of_a_mock_reads_a_view_kept_in_a_dataset() {
+    let bench = Bench::new().await;
+    let dataset = shop_data(&bench).await;
+    save(&bench, &dataset, |doc| {
+        let query = "SELECT ten FROM khach WHERE id >= ? ORDER BY id";
+        doc["views"] = json!([{ "id": "v1", "name": "từ số", "query": query }]);
+    })
+    .await;
+    let mock = make(&bench, json!({ "type": "blank" })).await;
+    save(&bench, &mock, |doc| {
+        doc["scenarios"][0]["code"] = ASKS_A_VIEW.into()
+    })
+    .await;
+    let (port, _) = start(&bench, &mock).await;
+    until(port, "/?tu=1", "An,Bình").await;
+    bench.call("mock.stop", json!({ "mock": mock })).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_mock_from_someone_else_cannot_copy_a_private_file_into_its_code() {
     let bench = Bench::new().await;
