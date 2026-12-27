@@ -43,11 +43,7 @@ export function Intro() {
           <div key={step} ref={focusMain} className={styles.sheet}>
             <div className={styles.middle}>
               <div className={styles.page}>
-                {step === 1 ? (
-                  <Mark size={72} motion="once" />
-                ) : (
-                  <Lockup size={24} className={styles.lockup} />
-                )}
+                {step === 1 ? <Mark size={72} /> : <Lockup size={24} className={styles.lockup} />}
                 <Base.Title className={styles.title}>{title()}</Base.Title>
                 <Page />
               </div>

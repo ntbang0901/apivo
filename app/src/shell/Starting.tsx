@@ -43,7 +43,7 @@ export function Starting() {
   if (boot) return createPortal(<Progress since={since} />, boot);
   return (
     <main className={styles.page}>
-      <Mark size={56} motion="loop" />
+      <Mark size={56} writing />
       <Progress since={since} />
     </main>
   );

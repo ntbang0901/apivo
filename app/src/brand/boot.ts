@@ -6,10 +6,10 @@ import { MARK } from './shape.ts';
  * câu đang làm vào `#boot-words` rồi gỡ cả khối khi app dùng được.
  */
 export function bootMarkup(): string {
-  const mark = MARK.full.markup((part) => `boot-${part}`);
+  const mark = MARK.full.markup((part) => `boot-${part}`, { writing: true });
   return (
     `<div id="boot">` +
-    `<svg class="mark" viewBox="${MARK.full.viewBox}" width="56" height="56" data-motion="loop" aria-hidden="true">${mark}</svg>` +
+    `<svg class="mark" viewBox="${MARK.full.viewBox}" width="56" height="56" aria-hidden="true">${mark}</svg>` +
     `<div id="boot-words"></div>` +
     `</div>`
   );
