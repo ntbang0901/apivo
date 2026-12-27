@@ -243,6 +243,7 @@ fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {
     let total = hits.len();
     let shown: Vec<Value> = hits
         .into_iter()
+        .skip(args.cursor)
         .take(args.limit)
         .map(|hit| hit.json)
         .collect();
@@ -250,7 +251,9 @@ fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {
         out.note("Không tìm thấy gì");
         return Ok(());
     }
-    let all = json!({"results": shown, "total": total});
+    let next = args.cursor.saturating_add(shown.len());
+    let next = (next < total && !shown.is_empty()).then(|| next.to_string());
+    let all = json!({"results": shown, "total": total, "nextCursor": next});
     out.emit(&all, || {
         let rows: Vec<Vec<String>> = shown
             .iter()
@@ -274,10 +277,10 @@ fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {
             .collect();
         table(&rows)
     })?;
-    if total > args.limit && !out.json {
+    if let Some(next) = next.filter(|_| !out.json) {
+        let left = total - args.cursor - shown.len();
         out.note(&format!(
-            "Còn {} kết quả nữa, thêm --limit để xem",
-            total - args.limit
+            "Còn {left} kết quả nữa, thêm --cursor {next} để xem tiếp, hoặc tăng --limit"
         ));
     }
     Ok(())

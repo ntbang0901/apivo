@@ -336,3 +336,22 @@ fn a_man_page_is_made_from_the_same_definition() {
     // Dòng bắt đầu bằng dấu chấm hay nháy đơn bị man đọc thành lệnh.
     assert!(!page.lines().any(|line| line.starts_with('\'')), "{page}");
 }
+
+#[test]
+fn the_version_is_asked_either_way_and_limits_are_explained_in_one_language() {
+    let place = Place::new();
+    let long = place.s1post(&["--version"]).exits(0).out;
+    assert_eq!(place.s1post(&["-v"]).exits(0).out, long);
+    assert_eq!(place.s1post(&["-V"]).exits(0).out, long);
+    for command in [
+        &["search"][..],
+        &["workspace", "activity"],
+        &["workspace", "context"],
+    ] {
+        let help = place.s1post(&[command, &["--help"]].concat()).exits(0).out;
+        assert!(
+            !help.contains("default:") && help.contains("Mặc định là"),
+            "{help}"
+        );
+    }
+}

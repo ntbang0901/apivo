@@ -59,8 +59,14 @@ pub enum WorkspaceCommand {
             hide_possible_values = true
         )]
         section: Vec<Section>,
-        /// Số mục nhiều nhất của mỗi phần
-        #[arg(long, value_name = "SỐ", default_value_t = 25, help_heading = "Lọc")]
+        /// Số mục nhiều nhất của mỗi phần. Mặc định là 25
+        #[arg(
+            long,
+            value_name = "SỐ",
+            default_value_t = 25,
+            hide_default_value = true,
+            help_heading = "Lọc"
+        )]
         limit: usize,
     },
     /// Tạo workspace mới trong một thư mục
@@ -94,8 +100,14 @@ pub enum WorkspaceCommand {
         /// Tên hoặc thư mục của workspace
         #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
         place: Option<String>,
-        /// Số thay đổi nhiều nhất
-        #[arg(long, value_name = "SỐ", default_value_t = 20, help_heading = "Lọc")]
+        /// Số thay đổi nhiều nhất. Mặc định là 20
+        #[arg(
+            long,
+            value_name = "SỐ",
+            default_value_t = 20,
+            hide_default_value = true,
+            help_heading = "Lọc"
+        )]
         limit: usize,
         /// Chỉ commit của người có tên chứa chữ này
         #[arg(long, value_name = "TÊN", help_heading = "Lọc")]

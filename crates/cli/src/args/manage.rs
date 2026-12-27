@@ -185,15 +185,25 @@ pub struct SearchArgs {
     /// Tìm trong mọi workspace app đã mở trên máy này
     #[arg(long, help_heading = "Lọc", conflicts_with = "within")]
     pub all_workspaces: bool,
-    /// Số kết quả nhiều nhất được in
+    /// Số kết quả nhiều nhất được in. Mặc định là 50
     #[arg(
         short = 'n',
         long,
         value_name = "SỐ",
         default_value_t = 50,
+        hide_default_value = true,
         help_heading = "In kết quả"
     )]
     pub limit: usize,
+    /// Bỏ qua chừng này kết quả đầu, lấy từ `nextCursor` của lượt trước
+    #[arg(
+        long,
+        value_name = "SỐ",
+        default_value_t = 0,
+        hide_default_value = true,
+        help_heading = "In kết quả"
+    )]
+    pub cursor: usize,
     #[command(flatten)]
     pub common: Common,
 }

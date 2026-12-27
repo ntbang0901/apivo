@@ -84,7 +84,13 @@ pub struct Cli {
     #[arg(short = 'h', long, global = true, action = ArgAction::Help, help_heading = "Khác")]
     help: Option<bool>,
     /// In số phiên bản
-    #[arg(short = 'V', long, action = ArgAction::Version, help_heading = "Khác")]
+    #[arg(
+        short = 'V',
+        short_alias = 'v',
+        long,
+        action = ArgAction::Version,
+        help_heading = "Khác"
+    )]
     version: Option<bool>,
 }
 
@@ -442,7 +448,12 @@ pub struct SendArgs {
     pub target: Vec<String>,
 
     /// Workspace của request đã lưu: thư mục hoặc tên. Bỏ trống là workspace chứa thư mục hiện tại
-    #[arg(long, value_name = "THƯ MỤC|TÊN", help_heading = "Request đã lưu")]
+    #[arg(
+        short,
+        long,
+        value_name = "THƯ MỤC|TÊN",
+        help_heading = "Request đã lưu"
+    )]
     pub workspace: Option<String>,
     /// Đồng ý trước khi gửi vào môi trường được đánh dấu là thật
     #[arg(short = 'y', long, help_heading = "Request đã lưu")]

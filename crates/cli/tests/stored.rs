@@ -371,3 +371,11 @@ fn a_cookie_that_cannot_be_kept_is_said_so() {
     let ran = bare(&["send", "Vào", "-e", "Thử", "--no-cookies"]);
     assert!(!ran.err.contains("cookie"), "{}", ran.err);
 }
+
+#[test]
+fn the_workspace_of_a_send_can_be_named_the_short_way() {
+    let place = shop();
+    let mut outside = place.command(&["send", "Xem", "-w", "w", "-e", "Thử", "--bearer", "x"]);
+    outside.env("S1POST_DATA", place.path("data"));
+    support::feed(outside, b"").exits(0);
+}

@@ -254,3 +254,22 @@ fn results_are_filtered_by_ids_types_and_a_json_expression() {
     let elsewhere = run(&place, &["search", "-w", ".", "giao", "--json"]).exits(0);
     assert_eq!(elsewhere.json()["total"], 1);
 }
+
+#[test]
+fn a_long_result_list_is_read_page_by_page() {
+    let place = Place::new();
+    shop(&place);
+    let page = |cursor: &[&str]| {
+        let mut all = vec!["search", "", "--kind", "request", "-n", "1", "--json"];
+        all.extend(cursor);
+        run(&place, &all).exits(0).json()
+    };
+    let first = page(&[]);
+    assert_eq!(first["total"], 2);
+    let cursor = first["nextCursor"].as_str().unwrap().to_owned();
+    let second = page(&["--cursor", &cursor]);
+    assert_ne!(first["results"][0]["id"], second["results"][0]["id"]);
+    assert_eq!(second["nextCursor"], serde_json::Value::Null);
+    let shown = run(&place, &["search", "", "--kind", "request", "-n", "1"]).exits(0);
+    assert!(shown.err.contains("--cursor 1"), "{}", shown.err);
+}
