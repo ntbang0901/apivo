@@ -10,6 +10,8 @@ export interface Stop {
   prepare?: () => void;
   /** `null` khi trên màn hình không có. */
   find: () => HTMLElement | null;
+  /** Lời chỉ đứng phía nào của chỗ đó. Hết chỗ thì tự sang phía đối diện. */
+  side: 'top' | 'right' | 'bottom';
 }
 
 /** Tab ẩn vẫn nằm trong trang, nên chỉ lấy thứ đang thấy được. */
@@ -17,6 +19,10 @@ const visible = (selector: string): HTMLElement | null =>
   [...document.querySelectorAll<HTMLElement>(selector)].find(
     (element) => element.checkVisibility?.({ visibilityProperty: true }) ?? true,
   ) ?? null;
+
+/** Trong khung đang dùng, chưa khung nào được chọn thì trong khung đầu tiên đang thấy. */
+const inEditor = (selector: string): HTMLElement | null =>
+  visible(`[data-tabset-active] ${selector}`) ?? visible(selector);
 
 export const STOPS: Stop[] = [
   {
@@ -26,12 +32,14 @@ export const STOPS: Stop[] = [
       t('Collection, môi trường và lịch sử nằm ở đây. Thứ bạn lưu là file trong workspace.'),
     prepare: () => showArea('sidebar', 'collections'),
     find: () => visible('[data-region="sidebar"] > *'),
+    side: 'right',
   },
   {
     id: 'address',
     title: () => t('Địa chỉ và nút Gửi'),
     about: () => t('Gõ URL hoặc dán lệnh cURL rồi gửi. Params, header và body nằm ngay dưới.'),
-    find: () => visible('[data-tabset-active] [data-address]')?.parentElement ?? null,
+    find: () => inEditor('[data-address]')?.parentElement ?? null,
+    side: 'bottom',
   },
   {
     id: 'environment',
@@ -39,18 +47,21 @@ export const STOPS: Stop[] = [
     about: () =>
       t('Đổi giữa dev, staging, production. Biến {{host}} lấy giá trị theo nơi đang chọn.'),
     find: () => visible('[data-tour="environment"]'),
+    side: 'bottom',
   },
   {
     id: 'response',
     title: () => t('Response'),
     about: () => t('Trạng thái, thời gian, body và kết quả test hiện ở đây.'),
     prepare: () => showPane('both'),
-    find: () => visible('[data-tabset-active] [data-half="response"]'),
+    find: () => inEditor('[data-half="response"]'),
+    side: 'top',
   },
   {
     id: 'palette',
     title: () => t('Bảng lệnh'),
     about: () => t('Chưa biết thứ gì nằm đâu thì tìm request, lệnh và cài đặt ở đây.'),
     find: () => visible('[data-tour="palette"]'),
+    side: 'bottom',
   },
 ];

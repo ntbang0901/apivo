@@ -1,4 +1,4 @@
-import { FolderInput, FolderOpen, GraduationCap, Plus, Star, X } from 'lucide-react';
+import { FolderInput, FolderOpen, GraduationCap, Plus, Star, Map as Tour, X } from 'lucide-react';
 import { useState } from 'react';
 import { Lockup } from '@/brand/Lockup';
 import type { KnownWorkspace } from '@/engine/api';
@@ -12,7 +12,7 @@ import { ContextMenu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { Opening } from './Opening';
 import { PathText } from './PathText';
-import { contributions } from './registry';
+import { contributions, runCommand } from './registry';
 import styles from './Welcome.module.css';
 import { WorkspaceMark } from './WorkspaceMark';
 import { forget, troubleOf, visit, workspaceMenu } from './workspaceActions';
@@ -29,38 +29,59 @@ export function Welcome() {
         className={styles.drag}
         data-tauri-drag-region={platform.hasTrafficLights || undefined}
       />
-      <div className={styles.card}>
+      <div className={styles.card} data-returning={known.length > 0 || undefined}>
         <header className={styles.header}>
-          <div>
-            <h1 className={styles.name}>
-              <Lockup />
-            </h1>
-            <p className={styles.about}>
-              {t('Gửi request, viết test, lưu mọi thứ thành file trên máy bạn.')}
-            </p>
-          </div>
+          <h1>
+            <Lockup size={52} />
+          </h1>
+          <p className={styles.about}>
+            {t('Gửi request, viết test, lưu mọi thứ thành file trên máy bạn.')}
+          </p>
         </header>
-        {problem && <Banner kind="error">{problem}</Banner>}
-        {contributions('welcome').map(({ id, component: Part }) => (
-          <Part key={id} />
-        ))}
-        <div className={styles.actions}>
-          <Button variant="primary" icon={Plus} onClick={() => void startCreating()}>
-            {t('Tạo workspace')}
+        {problem && (
+          <div className={styles.problem}>
+            <Banner kind="error">{problem}</Banner>
+          </div>
+        )}
+        <section className={styles.try} aria-labelledby="try-now">
+          <h2 id="try-now" className={styles.lead}>
+            {t('Gửi thử ngay, chưa cần tạo gì')}
+          </h2>
+          {contributions('welcome').map(({ id, component: Part }) => (
+            <Part key={id} />
+          ))}
+        </section>
+        {known.length > 0 && (
+          <div className={styles.recent}>
+            {list.length > 0 && <Listed title={t('Mở gần đây')} list={list} />}
+            {archived.length > 0 && <Archived list={archived} />}
+          </div>
+        )}
+        <div className={styles.other}>
+          <div className={styles.actions}>
+            <Button icon={Plus} onClick={() => void startCreating()}>
+              {t('Tạo workspace')}
+            </Button>
+            <Button icon={FolderOpen} onClick={() => void pickAndOpen()}>
+              {t('Mở thư mục')}
+            </Button>
+            <Button icon={FolderInput} onClick={() => void startCreating('import')}>
+              {t('Chuyển từ Postman…')}
+            </Button>
+            <Button icon={GraduationCap} onClick={() => void startCreating('playground')}>
+              {t('Học thử')}
+            </Button>
+          </div>
+          <Button
+            variant="ghost"
+            icon={Tour}
+            className={styles.quiet}
+            onClick={() => runCommand('intro.tour')}
+          >
+            {t('Dạo một vòng')}
           </Button>
-          <Button icon={FolderOpen} onClick={() => void pickAndOpen()}>
-            {t('Mở thư mục')}
-          </Button>
-          <Button icon={FolderInput} onClick={() => void startCreating('import')}>
-            {t('Chuyển từ Postman…')}
-          </Button>
-          <Button icon={GraduationCap} onClick={() => void startCreating('playground')}>
-            {t('Học thử')}
-          </Button>
+          <Opening />
         </div>
-        <Opening />
-        {list.length > 0 && <Listed title={t('Mở gần đây')} list={list} />}
-        {archived.length > 0 && <Archived list={archived} />}
       </div>
     </main>
   );
@@ -70,7 +91,7 @@ function Archived({ list }: { list: KnownWorkspace[] }) {
   const [open, setOpen] = useState(false);
   if (open) return <Listed title={t('Đã lưu trữ')} list={list} />;
   return (
-    <Button variant="ghost" className={styles.archived} onClick={() => setOpen(true)}>
+    <Button variant="ghost" className={styles.quiet} onClick={() => setOpen(true)}>
       {t('Xem {count} workspace đã lưu trữ', { count: list.length })}
     </Button>
   );

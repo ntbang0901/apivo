@@ -52,7 +52,7 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
         }}
       />
       <Button type="submit" variant="primary" busy={busy}>
-        {t('Gửi thử')}
+        {t('Gửi thử§địa chỉ')}
       </Button>
       {problem && (
         <p role="alert" className={styles.problem}>

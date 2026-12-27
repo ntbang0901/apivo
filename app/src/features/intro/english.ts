@@ -20,9 +20,7 @@ export const english = {
     'The app opened this address on your computer, so it works without a network.',
   'Dán một địa chỉ hay lệnh curl rồi gửi.': 'Paste an address or a curl command, then send it.',
   'Dạo một vòng quanh app': 'Take a tour of the app',
-  'Dạo một vòng': 'Take a tour',
-  'Đã có response đầu tiên. Dạo một vòng quanh app chứ?':
-    'You have your first response. Take a quick tour?',
+  'Đã có response đầu tiên': 'You have your first response',
   'Thanh bên': 'Sidebar',
   'Bảng lệnh': 'Command palette',
   'Collection, môi trường và lịch sử nằm ở đây. Thứ bạn lưu là file trong workspace.':

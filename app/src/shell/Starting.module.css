@@ -22,4 +22,5 @@
 
 .note {
   color: var(--text-3);
+  text-wrap: balance;
 }

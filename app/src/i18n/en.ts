@@ -404,6 +404,8 @@ export const en: Dictionary = {
   'Mở workspace khác': 'Open another workspace',
   'Tải lại': 'Reload',
   'Thôi mở': 'Stop opening',
+  'Gửi thử ngay, chưa cần tạo gì': 'Try a request now, nothing to set up',
+  'Dạo một vòng': 'Take a tour',
   'Đã xóa workspace {name}': 'Deleted the workspace {name}',
   Chàm: 'Indigo',
   'Cam đất': 'Terracotta',

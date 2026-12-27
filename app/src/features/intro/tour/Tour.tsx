@@ -75,7 +75,12 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
       onOpenChange={(open, { reason }) => !open && reason === 'escape-key' && leave()}
     >
       <Base.Portal>
-        <Base.Positioner anchor={target} sideOffset={10} className={styles.positioner}>
+        <Base.Positioner
+          anchor={target}
+          side={stop.side}
+          sideOffset={10}
+          className={styles.positioner}
+        >
           <Base.Popup className={styles.card} initialFocus={false} finalFocus={false}>
             <div className={styles.head}>
               <Base.Title className={styles.title}>{stop.title()}</Base.Title>

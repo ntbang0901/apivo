@@ -1,11 +1,13 @@
 .lead {
   max-width: 440px;
+  text-wrap: balance;
   color: var(--text-2);
   font-size: var(--text-lg);
 }
 
 .note {
   max-width: 440px;
+  text-wrap: balance;
   color: var(--text-3);
 }
 
@@ -19,23 +21,28 @@
   text-align: left;
 }
 
+.look > * {
+  justify-self: start;
+}
+
 .ways {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
   margin-top: 8px;
-  text-align: left;
 }
 
 .way {
   display: grid;
   align-content: start;
+  justify-items: start;
   gap: 8px;
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
+  text-align: left;
 }
 
 .way:hover {

@@ -4,6 +4,7 @@
   height: 100%;
   padding: 24px;
   overflow: auto;
+  container-type: inline-size;
 }
 
 .drag {
@@ -15,62 +16,93 @@
 .card {
   display: grid;
   flex: none;
-  gap: 22px;
-  width: min(620px, 100%);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 40px;
+  width: min(600px, 100%);
   /* Căn giữa bằng lề, để danh sách dài hơn cửa sổ vẫn cuộn được tới đầu. */
   margin: auto;
 }
 
-.archived {
-  justify-self: start;
-}
-
 .header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+  margin-bottom: 8px;
 }
 
-/* Con tem dán trên phong bì gửi máy bay. */
-.stamp {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 60px;
-  height: 60px;
-  border: 6px solid transparent;
-  border-radius: 12px;
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    repeating-linear-gradient(
-      -45deg,
-      var(--stamp-red) 0 7px,
-      var(--surface) 7px 12px,
-      var(--stamp-blue) 12px 19px,
-      var(--surface) 19px 24px
-    )
-    border-box;
-  color: var(--accent);
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+.header,
+.problem {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
 }
 
-.name {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.problem {
+  justify-items: stretch;
+  text-align: left;
 }
 
 .about {
   color: var(--text-2);
+  font-size: var(--text-lg);
+}
+
+.recent,
+.other {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Việc chính của màn chào, nên nó nổi trên nền còn các đường khác thì không. */
+.try {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.lead {
+  font-size: var(--text-lg);
+  font-weight: 600;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.quiet {
+  align-self: flex-start;
+}
+
+/* Người đã có workspace thấy chúng ngay cạnh, không phải cuộn xuống. Cửa sổ hẹp thì chúng đứng ngay
+   dưới ô gửi thử. */
+@container (min-width: 760px) {
+  .card[data-returning] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    width: min(940px, 100%);
+  }
+
+  .header,
+  .problem {
+    grid-column: 1 / -1;
+  }
+
+  .card[data-returning] > .try,
+  .card[data-returning] > .other {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .card[data-returning] > .recent {
+    grid-column: 2;
+    grid-row: span 3;
+  }
 }
 
 .heading {

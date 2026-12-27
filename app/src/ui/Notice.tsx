@@ -41,7 +41,7 @@ interface EmptyProps {
 export function EmptyState({ icon: Icon, title, children, actions }: EmptyProps) {
   return (
     <div className={styles.empty}>
-      {Icon && <Icon size={26} strokeWidth={1.5} aria-hidden className={styles.picture} />}
+      {Icon && <Icon size={22} strokeWidth={1.5} aria-hidden className={styles.picture} />}
       <div className={styles.title}>{title}</div>
       {children && <div className={styles.text}>{children}</div>}
       {actions && <div className={styles.buttons}>{actions}</div>}
