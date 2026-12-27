@@ -286,8 +286,6 @@ export const english: Dictionary = {
   'Nội dung loại này hiện khi đã nhận xong.':
     'This kind of content shows once it has arrived in full.',
   'Chờ tới lúc có header': 'Time until the headers',
-  'Cách xem': 'View as',
-  'Sự kiện': 'Events',
   'Body đang nhận': 'Body being received',
   'Chưa có sự kiện nào': 'No events yet',
   'Sự kiện hiện ở đây ngay khi server gửi.': 'Events show here as soon as the server sends them.',

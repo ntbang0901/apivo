@@ -3,13 +3,16 @@ import type { Api, ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
+import { useSection } from '@/state/sections';
 import { type Receiving, useSends } from '@/state/send';
 import { StatusBadge } from '@/ui/Labels';
 import { EmptyState } from '@/ui/Notice';
 import { SectionTabs } from '@/ui/SectionTabs';
 import { Spinner } from '@/ui/Spinner';
 import { Segmented } from '@/ui/Toggle';
+import { modeName, modesFor } from '../body/kinds';
 import { EventsView } from '../body/preview/EventsView';
+import { useLook } from '../body/state';
 import styles from './LiveResponse.module.css';
 import { LiveText } from './LiveText';
 
@@ -19,7 +22,9 @@ type Incoming = NonNullable<Api['response.incoming']['result']>;
 export function LiveResponse({ id }: { id: string }) {
   const receiving = useSends((state) => state.receiving[id]);
   const head = useHead(receiving);
-  const [section, setSection] = useState<'body' | 'headers'>('body');
+  // Chung với khung response thường, để nhận xong vẫn ở đúng mục đang xem.
+  const [wanted, choose] = useSection('response', id, 'body');
+  const section = wanted === 'headers' ? 'headers' : 'body';
   if (!receiving || !head) return <Spinner size={18} />;
   const { response, waited, textual } = head;
   const isEvents = response.language === 'events';
@@ -32,7 +37,7 @@ export function LiveResponse({ id }: { id: string }) {
           { id: 'headers', label: 'Headers', count: response.headers.length },
         ]}
         value={section}
-        onChange={(value) => setSection(value as 'body' | 'headers')}
+        onChange={choose}
         trailing={
           <div className={styles.summary}>
             <span className={styles.receiving}>
@@ -58,7 +63,7 @@ export function LiveResponse({ id }: { id: string }) {
           ))}
         </dl>
       ) : textual ? (
-        <Body receiving={receiving} isEvents={isEvents} />
+        <Body id={id} receiving={receiving} isEvents={isEvents} />
       ) : (
         <EmptyState title={t('Đang nhận {size}', { size: formatBytes(receiving.bytes) })}>
           {t('Nội dung loại này hiện khi đã nhận xong.')}
@@ -68,28 +73,33 @@ export function LiveResponse({ id }: { id: string }) {
   );
 }
 
-function Body({ receiving, isEvents }: { receiving: Receiving; isEvents: boolean }) {
-  const [mode, setMode] = useState<'events' | 'raw'>('events');
+interface BodyProps {
+  id: string;
+  receiving: Receiving;
+  isEvents: boolean;
+}
+
+function Body({ id, receiving, isEvents }: BodyProps) {
+  const [look, setLook] = useLook(id);
   const [view] = useState<ViewOf>(() => ({
     id: receiving.id,
     contentType: 'text/event-stream',
     jsonFirst: false,
   }));
   if (!isEvents) return <LiveText receiving={receiving} />;
+  const mode = look.mode === 'raw' ? 'raw' : 'preview';
   return (
     <>
       <div className={styles.modes}>
         <Segmented
-          label={t('Cách xem')}
+          size="sm"
+          label={t('Cách xem body')}
           value={mode}
-          options={[
-            { value: 'events', label: t('Sự kiện') },
-            { value: 'raw', label: t('Gốc') },
-          ]}
-          onChange={setMode}
+          options={modesFor('events').map((value) => ({ value, label: modeName(value, 'events') }))}
+          onChange={(mode) => setLook({ ...look, mode })}
         />
       </div>
-      {mode === 'events' ? (
+      {mode === 'preview' ? (
         <EventsView view={view} live={receiving.events} />
       ) : (
         <LiveText receiving={receiving} />

@@ -9,12 +9,13 @@ import { useWrap } from '../body/BodyBar';
 import { reading, viewerExtensions } from '../body/text/viewer';
 import { useReread } from '../useReread';
 import styles from './LiveResponse.module.css';
+import { leaveAt } from './place';
 
 /** Cách đáy chừng này điểm ảnh vẫn tính là đang xem phần mới nhất. */
 const NEAR_END = 24;
 
 /** Một dòng rất dài chỉ được đo khi đã cuộn tới, nên phải cuộn theo chiều cao vừa đo được. */
-function toEnd(view: EditorView): void {
+export function toEnd(view: EditorView): void {
   view.requestMeasure({
     key: toEnd,
     read: () => view.scrollDOM.scrollHeight,
@@ -36,6 +37,7 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: dựng một lần, chữ được nối thêm
   useLayoutEffect(() => {
     if (!box.current) return;
+    const since = Date.now();
     let top = 0;
     const state = EditorState.create({
       extensions: [
@@ -50,10 +52,13 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
         }),
       ],
     });
-    view.current = new EditorView({ state, parent: box.current });
+    const made = new EditorView({ state, parent: box.current });
+    view.current = made;
     read.current = { turn: 0, next: 0 };
     return () => {
-      view.current?.destroy();
+      const place = follows.current ? 'end' : made.lineBlockAtHeight(top).from;
+      leaveAt('text', receiving.id, place, since);
+      made.destroy();
       view.current = null;
     };
   }, []);

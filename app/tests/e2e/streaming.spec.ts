@@ -74,6 +74,37 @@ test('log từng dòng hiện dần, đóng tab khi đang nhận thì kết nố
   await expect(page.getByText('200 OK')).toBeVisible();
 });
 
+test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', async ({ openApp, server }) => {
+  const page = await openApp();
+  const stop = page.getByRole('button', { name: /^Dừng nhận/ });
+  const stopped = page.getByText(/^Bạn đã dừng nhận ở/);
+  await sendNew(page, `${server.url}/su-kien`);
+  await expect(events(page)).toContainText('tin số 19', { timeout: 15_000 });
+  await stop.click();
+  await expect(stopped).toBeVisible();
+  await expect(events(page)).toContainText('tin số 19');
+  await expect(events(page).getByRole('option').last()).toBeInViewport();
+
+  await page.getByRole('radio', { name: 'Gốc' }).click();
+  await page.keyboard.press('Meta+Enter');
+  const text = page.getByRole('textbox', { name: 'Body đang nhận' });
+  await expect(text).toContainText('tin số 10', { timeout: 15_000 });
+  await stop.click();
+  await expect(stopped).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Body của response' })).toContainText('tin số 10');
+  await expect(page.getByText('tin số 10')).toBeInViewport();
+
+  await page.keyboard.press('Meta+Enter');
+  await expect(text).toBeVisible();
+  const headers = page.getByRole('tablist', { name: 'Các mục của response' }).getByRole('tab', {
+    name: /^Headers/,
+  });
+  await headers.click();
+  await stop.click();
+  await expect(stopped).toBeVisible();
+  await expect(headers).toHaveAttribute('aria-selected', 'true');
+});
+
 test('tải lại trang hay đóng tab trước khi có header thì không để kết nối chạy mãi', async ({
   openApp,
   server,

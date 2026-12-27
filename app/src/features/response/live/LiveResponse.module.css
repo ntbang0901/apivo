@@ -45,7 +45,10 @@
 .modes {
   display: flex;
   flex: none;
-  padding: 4px 8px;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
 }
 
 .text {

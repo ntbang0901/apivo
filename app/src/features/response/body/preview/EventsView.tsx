@@ -12,6 +12,7 @@ import { EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { SearchField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
+import { leaveAt, takePlace } from '../../live/place';
 import { useReread } from '../../useReread';
 import { LoadFailed } from '../LoadFailed';
 import styles from './EventsView.module.css';
@@ -56,6 +57,11 @@ export function EventsView({ view, live }: Props) {
   const [chosen, setChosen] = useState<number | null>(before?.chosen ?? null);
   /** Đang xem cuối danh sách nên sự kiện mới đến thì cuộn theo. */
   const follows = useRef(live !== undefined);
+  const top = useRef(0);
+  useEffect(() => {
+    const since = Date.now();
+    return () => leaveAt('events', view.id, follows.current ? 'end' : top.current, since);
+  }, [view.id]);
   useEffect(() => keep(view.id, { kind, typed, chosen }), [view.id, kind, typed, chosen]);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -101,8 +107,11 @@ export function EventsView({ view, live }: Props) {
     if (count) pages.want(firstSeen, lastSeen, live !== undefined);
   }, [firstSeen, lastSeen, count, key]);
   useEffect(() => {
-    if (count && follows.current) rows.scrollToIndex(count - 1, { align: 'end' });
-  }, [count, rows]);
+    if (!count) return;
+    const place = takePlace('events', view.id);
+    if (follows.current || place === 'end') rows.scrollToIndex(count - 1, { align: 'end' });
+    else if (place) rows.scrollToOffset(place);
+  }, [count, rows, view.id]);
   const failure = problem !== null && (
     <LoadFailed message={problem} onRetry={() => setAttempt(attempt + 1)} />
   );
@@ -176,6 +185,7 @@ export function EventsView({ view, live }: Props) {
         className={styles.list}
         onKeyDown={keyDown}
         onScroll={({ currentTarget: list }) => {
+          top.current = list.scrollTop;
           follows.current =
             live !== undefined && list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_END;
         }}
