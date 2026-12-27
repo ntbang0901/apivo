@@ -125,6 +125,8 @@ impl App {
         let found = ctx.at(Some(path.display().to_string())).await?;
         let space = found.space()?.clone();
         let id = space.id.clone();
+        // Người gọi còn dùng tiếp, nên một lần chạy xong không được đóng nó lại.
+        space.join();
         self.add_space(space);
         Ok(id)
     }

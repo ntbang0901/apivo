@@ -240,6 +240,11 @@ impl Space {
         }
     }
 
+    /// Có đang nghe thư mục để đọc lại khi nó đổi từ bên ngoài không.
+    pub fn is_watched(&self) -> bool {
+        lock(&self.watcher).is_some()
+    }
+
     pub fn watch_env_files(&self, watcher: Option<Watcher>) {
         *lock(&self.env_files) = watcher;
     }

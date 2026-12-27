@@ -430,6 +430,13 @@ fn recover(app: &App) -> Result<(), ApiError> {
 /// Workspace để chạy: cái đang mở thì dùng chung, không thì mở riêng cho lượt này.
 async fn workspace_of(app: &App, id: &str) -> Result<Ctx, ApiError> {
     let space = match app.space(id) {
+        // Mở bằng `attach` thì không ai nghe thay đổi, mà `monitor watch` giữ nó mở rất lâu.
+        Some(space) if !space.is_watched() => {
+            let (app, stale) = (app.clone(), space.clone());
+            tokio::task::spawn_blocking(move || stale.edit(&app, |files| files.reload().map(drop)))
+                .await??;
+            space
+        }
         Some(space) => space,
         None => {
             let row = app.db().workspace(id)?;

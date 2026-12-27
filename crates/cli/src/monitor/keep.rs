@@ -36,9 +36,7 @@ pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8
             .attach(&std::path::absolute(root)?)
             .await
             .map_err(failed)?;
-        let all = app.call(Some(&workspace), "monitor.list", json!({})).await;
-        for monitor in all.map_err(failed)?.as_array().into_iter().flatten() {
-            names.insert(id_of(monitor).to_owned(), name_of(monitor));
+        for monitor in &note_names(&app, &workspace, &mut names).await? {
             let cron = monitor["schedule"]["cron"].as_str().unwrap_or_default();
             if cron.is_empty() || !monitor["removedAt"].is_null() {
                 continue;
@@ -79,6 +77,10 @@ pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8
                 event: AppEvent::MonitorRan { monitor, point },
             }) if watched.contains(&workspace) => {
                 let point = serde_json::to_value(point)?;
+                // Monitor tạo sau khi lệnh này chạy thì chưa có tên trong sổ.
+                if !names.contains_key(&monitor) {
+                    note_names(&app, &workspace, &mut names).await?;
+                }
                 let name = names.get(&monitor).cloned().unwrap_or(monitor);
                 let note = show::text(&point["note"]);
                 let note = match note.is_empty() {
@@ -95,6 +97,25 @@ pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8
             None => return Ok(0),
         }
     }
+}
+
+/// Ghi tên mọi monitor của workspace vào `names` và trả về chúng.
+async fn note_names(
+    app: &App,
+    workspace: &str,
+    names: &mut HashMap<String, String>,
+) -> Result<Vec<Value>> {
+    // `monitor.list` chỉ thấy những file đã đọc, nên đọc lại trước.
+    app.call(Some(workspace), "workspace.reload", json!({}))
+        .await
+        .map_err(failed)?;
+    let all = app.call(Some(workspace), "monitor.list", json!({})).await;
+    let all = all.map_err(failed)?.as_array().cloned().unwrap_or_default();
+    names.extend(
+        all.iter()
+            .map(|monitor| (id_of(monitor).to_owned(), name_of(monitor))),
+    );
+    Ok(all)
 }
 
 pub async fn background(command: &BackgroundCommand) -> Result<u8> {
