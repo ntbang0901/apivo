@@ -131,6 +131,18 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
   await request.post(`${url}/__mock/reset`);
   expect((await (await request.get(`${url}/orders`)).json()).data).toHaveLength(1);
 
+  // Nút ở lề dòng khai địa chỉ mở request nháp gọi tới đó.
+  await section(page, 'Code').click();
+  await page.getByTitle('Gọi thử GET /orders/:id').click();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' }).filter(shown)).toHaveText(
+    `${url}/orders/:id`,
+  );
+  await page
+    .getByRole('tab', { name: /Đơn hàng/ })
+    .filter(shown)
+    .last()
+    .click();
+
   // State hiện trên màn hình, sửa một khóa thì lần gọi sau thấy.
   await section(page, 'State').click();
   const table = page.getByRole('table', { name: 'State của mock' });
@@ -403,4 +415,26 @@ test('dòng lệnh sinh, chạy, liệt kê, đọc nhật ký và dừng mock',
   expect(trash.map((one) => one.kind)).toContain('mock');
   await workspace.call('trash.restore', { id: trash[0]?.id ?? '' });
   expect(JSON.parse((await s1post('list', '--json')).out)).toHaveLength(1);
+});
+
+test('chèn so khớp một request đã lưu, code trả đúng ví dụ của nó', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
+  await shop(workspace);
+  const page = await openApp();
+  const url = await build(page, 'Code đơn giản');
+  await section(page, 'Code').click();
+  await editor(page).fill('module.exports = (req, res) => {\n\n};');
+  // Đặt con trỏ vào dòng trống giữa hàm.
+  await page.keyboard.press('ArrowUp');
+  await button(page, 'Chèn').click();
+  await page.getByRole('menuitem', { name: 'So khớp một request đã lưu…' }).click();
+  const picker = page.getByRole('dialog', { name: 'Chọn request đã lưu' });
+  await picker.getByText('Danh sách đơn').click();
+  await picker.getByRole('button', { name: 'Chèn' }).click();
+  await expect(editor(page)).toContainText("pm.mock.matchRequest('Danh sách đơn #");
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => text(request, `${url}/orders`)).toContain('An');
 });
