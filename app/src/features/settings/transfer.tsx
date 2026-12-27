@@ -1,3 +1,4 @@
+import { COMMAND } from '@/brand/name';
 import type { AppSettings, ReadSettings } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -17,7 +18,7 @@ const JSON_FILE = { name: 'JSON', extensions: ['json'] };
 export async function exportSettings(): Promise<void> {
   const path = await platform.pickSavePath({
     title: t('Xuất cài đặt'),
-    name: 's1post-settings.json',
+    name: `${COMMAND}-settings.json`,
   });
   if (!path) return;
   await attempt(t('Chưa xuất được cài đặt'), async () => {

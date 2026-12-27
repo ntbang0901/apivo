@@ -1,0 +1,42 @@
+/* Màn khởi động. Mở nhanh hơn 250 ms thì không bao giờ thấy nó. */
+:root {
+  background: var(--bg, #eceff4);
+}
+
+:root[data-theme='dark'] {
+  background: var(--bg, #12151b);
+  color-scheme: dark;
+}
+
+#boot {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg, inherit);
+  animation: boot-show 0s 250ms backwards;
+}
+
+/* Đang mờ đi thì không chắn chuột của app đã hiện bên dưới. */
+#boot[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #boot[data-leaving] {
+    transition: none;
+  }
+}
+
+@keyframes boot-show {
+  from {
+    visibility: hidden;
+  }
+}

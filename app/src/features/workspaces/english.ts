@@ -24,8 +24,8 @@ export const english: Dictionary = {
   'Tạo workspace mới, hoặc mở lại một cái trong mục Đã lưu trữ.':
     'Create a new workspace, or bring one back from Archived.',
   'Cài đặt workspace': 'Workspace settings',
-  'Thay đổi được lưu ngay vào file s1post.yaml, trừ khi có ghi chú khác.':
-    'Changes are saved to s1post.yaml right away, unless noted otherwise.',
+  'Thay đổi được lưu ngay vào file {manifest}, trừ khi có ghi chú khác.':
+    'Changes are saved to {manifest} right away, unless noted otherwise.',
   'Màu riêng': 'Own color',
   'Workspace phải có tên.': 'A workspace needs a name.',
   'Chuyển…': 'Move…',
@@ -49,8 +49,8 @@ export const english: Dictionary = {
   'Ai thấy màu này': 'Who sees this color',
   'Chỉ máy này': 'Only this computer',
   'Mọi người mở workspace': 'Everyone who opens it',
-  'Workspace còn có màu chung trong s1post.yaml, máy này đang không dùng nó.':
-    'The workspace also has a shared color in s1post.yaml, which this computer is not using.',
+  'Workspace còn có màu chung trong {manifest}, máy này đang không dùng nó.':
+    'The workspace also has a shared color in {manifest}, which this computer is not using.',
   'Dùng màu chung': 'Use the shared color',
   'Màu của app': 'App color',
   'Màu nhấn': 'Accent color',

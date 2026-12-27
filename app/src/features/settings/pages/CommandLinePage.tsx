@@ -1,5 +1,6 @@
 import { Copy, Download, RefreshCw, SquareTerminal, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
+import { COMMAND } from '@/brand/name';
 import type { CommandLineInfo } from '@/engine/api';
 import { typeInTerminal } from '@/features/parts/typeInTerminal';
 import { t } from '@/i18n';
@@ -12,21 +13,21 @@ import styles from './pages.module.css';
 
 const EXAMPLES: { command: string; what: () => string }[] = [
   {
-    command: 's1post open .',
-    what: () => t('Mở thư mục đang đứng bằng app. “s1post .” là cách gõ ngắn hơn.'),
+    command: `${COMMAND} open .`,
+    what: () => t('Mở thư mục đang đứng bằng app. “{cli} .” là cách gõ ngắn hơn.'),
   },
   {
-    command: 's1post send https://example.com',
+    command: `${COMMAND} send https://example.com`,
     what: () => t('Gửi một request rồi in response ra.'),
   },
   {
-    command: 's1post run collection.json',
+    command: `${COMMAND} run collection.json`,
     what: () =>
       t(
         'Chạy một file collection của Postman. Có test hỏng thì lệnh báo lỗi, nên dùng được trong CI.',
       ),
   },
-  { command: 's1post --help', what: () => t('Xem hết các lệnh và tùy chọn.') },
+  { command: `${COMMAND} --help`, what: () => t('Xem hết các lệnh và tùy chọn.') },
 ];
 
 export function CommandLinePage() {
@@ -38,7 +39,7 @@ export function CommandLinePage() {
     <>
       <p>{t('Gửi request, chạy collection và mở workspace ngay trong terminal.')}</p>
       <Group>
-        <Line title={t('Lệnh s1post cho terminal')} hint={describe(info)}>
+        <Line title={t('Lệnh {cli} cho terminal')} hint={describe(info)}>
           <Actions info={info} />
         </Line>
         {info?.fix && info.state !== 'absent' && <Fix command={info.fix} />}
@@ -66,7 +67,7 @@ export function CommandLinePage() {
 function describe(info: CommandLineInfo | null | undefined): string {
   if (info === undefined) return t('Đang hỏi terminal của bạn…');
   if (info === null) {
-    return t('Bản đang chạy không kèm lệnh s1post để cài.');
+    return t('Bản đang chạy không kèm lệnh {cli} để cài.');
   }
   const { state, path, target } = info;
   switch (state) {
@@ -133,7 +134,7 @@ function Actions({ info }: { info: CommandLineInfo | null | undefined }) {
 function Fix({ command }: { command: string }) {
   const isBusy = useCommandLine((state) => state.isBusy);
   return (
-    <Block title={t('Lệnh s1post cho terminal')}>
+    <Block title={t('Lệnh {cli} cho terminal')}>
       <Banner kind="warn">
         <div className={styles.fix}>
           {t(

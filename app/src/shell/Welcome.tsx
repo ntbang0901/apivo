@@ -1,5 +1,6 @@
 import { FolderInput, FolderOpen, GraduationCap, Plus, Star, X } from 'lucide-react';
 import { useState } from 'react';
+import { Lockup } from '@/brand/Lockup';
 import type { KnownWorkspace } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
@@ -30,11 +31,10 @@ export function Welcome() {
       />
       <div className={styles.card}>
         <header className={styles.header}>
-          <span className={styles.stamp} aria-hidden>
-            s1
-          </span>
           <div>
-            <h1 className={styles.name}>s1post</h1>
+            <h1 className={styles.name}>
+              <Lockup />
+            </h1>
             <p className={styles.about}>
               {t('Gửi request, viết test, lưu mọi thứ thành file trên máy bạn.')}
             </p>

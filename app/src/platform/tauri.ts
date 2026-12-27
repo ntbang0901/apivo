@@ -9,6 +9,7 @@ import {
   sendNotification,
 } from '@tauri-apps/plugin-notification';
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener';
+import { APP_NAME } from '@/brand/name';
 import type { MenuBarMenu, Platform } from '.';
 import { keepWebMenuAway } from './webMenu';
 
@@ -72,7 +73,7 @@ export const tauriPlatform: Platform = {
   // Công cụ của WebKit mở cho cả cửa sổ, và xem được từng khung, kể cả khung cách ly.
   inspectVisualizer: () => void invoke('inspect'),
   ready: () => void invoke('ready'),
-  setTitle: (workspace) => void getCurrentWindow().setTitle(workspace ?? 's1post'),
+  setTitle: (workspace) => void getCurrentWindow().setTitle(workspace ?? APP_NAME),
   setTheme: (theme) => void getCurrentWindow().setTheme(theme === 'system' ? null : theme),
   setMenuBar: (menus) => {
     if (onMac) showMenuBar(menus);

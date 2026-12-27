@@ -1,0 +1,47 @@
+/* Cả màn khởi động trong `index.html` lẫn `Mark` dùng file này, nên viết bằng tên lớp thường. */
+.mark {
+  --mark-back: var(--accent, #3b5bdb);
+  --mark-ink: var(--on-accent, #ffffff);
+  --mark-edge: none;
+  flex: none;
+  overflow: visible;
+}
+
+.mark[data-mono] {
+  --mark-back: none;
+  --mark-ink: currentcolor;
+  --mark-edge: currentcolor;
+}
+
+.mark[data-motion='once'] [id$='shaft'],
+.mark[data-motion='once'] [id$='head'] {
+  stroke-dasharray: 1 2;
+  animation: mark-draw 500ms ease-out 100ms backwards;
+}
+
+.mark[data-motion='once'] [id$='head'] {
+  animation-delay: 450ms;
+}
+
+.mark[data-motion='loop'] [id$='arrow'] {
+  animation: mark-nudge 1400ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark[data-motion] [id] {
+    animation: none;
+  }
+}
+
+@keyframes mark-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+}
+
+@keyframes mark-nudge {
+  50% {
+    transform: translate(2px, -2px);
+  }
+}
