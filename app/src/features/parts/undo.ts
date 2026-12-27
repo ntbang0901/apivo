@@ -1,5 +1,7 @@
 import { t } from '@/i18n';
+import { pressedKeys } from '@/shell/shortcuts';
 import { useSession } from '@/state/session';
+import { isDialogOpen } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 
 type Undo = () => Promise<unknown> | unknown;
@@ -49,3 +51,16 @@ export async function undoLast(): Promise<void> {
   if (last) await takeBack(last);
   else toast(t('Không còn gì để hoàn tác'));
 }
+
+/** Ô đang gõ chữ có phím hoàn tác của riêng nó. Vùng chữ chỉ đọc thì không. */
+const isTyping = (target: EventTarget | null) =>
+  target instanceof Element &&
+  !!target.closest('input, textarea, [contenteditable]:not([aria-readonly="true"])');
+
+// Nghe sau mọi khung có phím hoàn tác riêng, vì chúng chặn sự kiện trước khi nó tới đây.
+window.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || event.isComposing || pressedKeys(event) !== 'Mod+Z') return;
+  if (!done.length || isDialogOpen() || isTyping(event.target)) return;
+  event.preventDefault();
+  void undoLast();
+});
