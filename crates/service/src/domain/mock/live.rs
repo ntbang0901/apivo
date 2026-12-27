@@ -18,6 +18,7 @@ use ts_rs::TS;
 use super::{
     MockId, MockRunning, PortBusy, plan, point,
     record::{self, Hidden},
+    source,
     state::{self, Keeper},
     sync,
 };
@@ -332,6 +333,7 @@ pub(crate) async fn open(
         run: u64::try_from(run).unwrap_or_default(),
         lan,
         token,
+        datasets: source::datasets(ctx),
     };
     let live = match Live::start(plan, choice, options, Arc::new(recorder), mask.clone()).await {
         Ok(live) => live,
@@ -387,7 +389,7 @@ async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Event
             space: app.space(&workspace),
             app: app.clone(),
         };
-        if sync::follows_collection(&ctx, &mock).await {
+        if sync::follows_workspace(&ctx, &mock).await {
             sync::sync(&ctx, &mock, None).await;
         }
         match plan::build(&ctx, &mock).await {

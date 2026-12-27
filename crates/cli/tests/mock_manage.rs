@@ -422,3 +422,123 @@ fn a_script_file_and_a_postman_folder_run_without_being_imported() {
         "chạy thử không được thêm mock vào workspace"
     );
 }
+
+fn shop_dataset(place: &Place, path: &str) {
+    put(place, "khach.csv", "id,ten\n1,An\n2,Bình\n");
+    put(
+        place,
+        "datasets/cua-hang.yaml",
+        &format!(
+            "kind: dataset\nid: d1\nname: Kho khách\nsources:\n  - id: n1\n    name: khach\n    path: {path}\n"
+        ),
+    );
+}
+
+#[test]
+fn generate_takes_a_dataset_by_name_or_file_and_the_mock_can_query_it() {
+    let place = workspace();
+    shop_dataset(&place, "khach.csv");
+    let made = s1post(&place, &["mock", "generate", "Kho khách", "--json"])
+        .exits(0)
+        .json();
+    assert_eq!(
+        (made["source"].as_str(), made["mode"].as_str()),
+        (Some("d1"), Some("stateful"))
+    );
+    let served = Served::start(&place, "Kho khách");
+    assert!(call(served.port, "GET /khach/2", "").contains("Bình"));
+    drop(served);
+
+    let args = [
+        "mock",
+        "generate",
+        "datasets/cua-hang.yaml",
+        "--name",
+        "Theo file",
+        "--json",
+    ];
+    assert_eq!(s1post(&place, &args).exits(0).json()["source"], "d1");
+
+    // Code tự viết hỏi dataset của workspace, hoặc file đưa bằng --dataset.
+    put(
+        &place,
+        "mocks/hoi/mock.yaml",
+        "kind: mock\nid: m8\nname: Hỏi\nanswers: code\nport: 4702\nscenarios:\n  - name: default\n    default: true\n",
+    );
+    put(
+        &place,
+        "mocks/hoi/default.js",
+        "module.exports = async () => {\n  const found = await pm.datasets('d1').executeQuery('SELECT ten FROM khach WHERE id = 1');\n  return { body: (await found.toArray())[0].ten };\n};\n",
+    );
+    let served = Served::start(&place, "Hỏi");
+    assert!(call(served.port, "GET /", "").ends_with("An"));
+    drop(served);
+}
+
+#[test]
+fn a_file_outside_the_workspace_named_in_a_mock_needs_to_be_allowed() {
+    let place = workspace();
+    let outside = tempfile::tempdir().unwrap();
+    let private = outside.path().join("rieng.csv");
+    fs::write(&private, "id,mat\n1,chi-rieng-may-nay\n").unwrap();
+    // Người gõ lệnh chỉ thẳng file thì đọc được.
+    let typed = private.to_str().unwrap();
+    s1post(&place, &["mock", "generate", typed, "--name", "Ngoài"]).exits(0);
+    let update = ["mock", "generate", "--update", "Ngoài"];
+    let refused = s1post(&place, &update).exits(2);
+    assert!(refused.err.contains("--allow-outside-files"), "{refused:?}");
+    let allowed = [
+        "mock",
+        "generate",
+        "--update",
+        "Ngoài",
+        "--allow-outside-files",
+    ];
+    s1post(&place, &allowed).exits(0);
+
+    // Nguồn của dataset nằm ngoài workspace thì theo luật của `s1post run`.
+    shop_dataset(&place, typed);
+    let refused = s1post(&place, &["mock", "generate", "Kho khách"]).exits(2);
+    assert!(refused.err.contains("--allow-outside-files"), "{refused:?}");
+    let args = ["mock", "generate", "Kho khách", "--allow-outside-files"];
+    s1post(&place, &args).exits(0);
+}
+
+#[test]
+fn follow_prints_the_calls_that_arrive_later() {
+    let place = workspace();
+    let data = place.path("du-lieu");
+    fs::create_dir_all(&data).unwrap();
+    let db = Db::open(&data.join(DATABASE)).unwrap();
+    let root = place.dir.path().canonicalize().unwrap();
+    db.remember_workspace("w1", "w1", root.to_str().unwrap(), "Cửa hàng")
+        .unwrap();
+    s1post(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
+    let mut served = Served::start(&place, "Đơn hàng");
+    call(served.port, "GET /orders/truoc", "");
+    served.request();
+
+    let mut following = command(&place, &["mock", "log", "Đơn hàng", "--follow", "--json"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let (heard, lines) = std::sync::mpsc::channel();
+    let out = BufReader::new(following.stdout.take().unwrap());
+    std::thread::spawn(move || {
+        for line in out.lines().map_while(Result::ok) {
+            let _ = heard.send(serde_json::from_str::<Value>(&line).unwrap());
+        }
+    });
+    let next = || {
+        let line = lines.recv_timeout(Duration::from_secs(30)).unwrap();
+        line["path"].as_str().unwrap().to_owned()
+    };
+    assert_eq!(next(), "/orders/truoc");
+    call(served.port, "GET /orders/sau", "");
+    served.request();
+    assert_eq!(next(), "/orders/sau");
+    // Dòng đã in không in lại.
+    assert!(lines.recv_timeout(Duration::from_secs(2)).is_err());
+    following.kill().unwrap();
+    following.wait().unwrap();
+}

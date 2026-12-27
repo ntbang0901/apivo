@@ -8,8 +8,8 @@ use super::values::at_least_one;
 
 #[derive(Args, Debug)]
 pub struct GenerateArgs {
-    /// Collection (tên, ID, thư mục hay file Postman), tài liệu API (file hay link), hoặc file CSV,
-    /// JSON. Bỏ trống thì ra giỏ hàng mẫu
+    /// Collection (tên, ID, thư mục hay file Postman), tài liệu API (file hay link), dataset (tên, ID
+    /// hay file .yaml), hoặc file CSV, JSON. Bỏ trống thì ra giỏ hàng mẫu
     #[arg(
         value_name = "NGUỒN",
         help_heading = "Đối số",
@@ -43,6 +43,9 @@ pub struct GenerateArgs {
     /// Ghi đè mock cùng tên, hoặc code đã sửa tay
     #[arg(long, help_heading = "Ghi ở đâu")]
     pub force: bool,
+    /// Cho đọc file nguồn nằm ngoài workspace: nguồn của dataset, và nguồn ghi trong mock khi --update
+    #[arg(long, help_heading = "Sinh code")]
+    pub allow_outside_files: bool,
     /// In ra JSON
     #[arg(long, help_heading = "In kết quả")]
     pub json: bool,

@@ -177,6 +177,7 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
         run: 0,
         lan: false,
         token: "ma-cua-chuong-trinh-khac".into(),
+        datasets: None,
     };
     let live = Live::start(plan, PortChoice::Any, options, other.clone(), other)
         .await

@@ -6,6 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use s1post_runner::Datasets;
 use s1post_script::{Context, Engine, Environment, Host, Phase, Script};
 use serde_json::json;
 use tokio::{
@@ -63,6 +64,7 @@ pub(super) struct Start<'a> {
     pub port: u16,
     pub state: Arc<State>,
     pub recorder: Recorder,
+    pub datasets: Option<Arc<dyn Datasets>>,
 }
 
 impl Run {
@@ -95,6 +97,8 @@ impl Run {
             scenario: start.scenario.to_owned(),
             state: start.state,
             recorder: start.recorder,
+            datasets: start.datasets,
+            cursors: Mutex::default(),
             deliveries: tokio::sync::Mutex::new(receiver),
             pending: Mutex::new(HashMap::new()),
             pulse: Mutex::new(Pulse {

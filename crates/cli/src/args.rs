@@ -150,6 +150,9 @@ pub struct MockRunArgs {
     /// Không ghi lời gọi vào lịch sử của app
     #[arg(long, help_heading = "Server")]
     pub no_history: bool,
+    /// Cho pm.datasets của mock đọc file nằm ngoài workspace
+    #[arg(long, help_heading = "Server")]
+    pub allow_outside_files: bool,
 
     #[command(flatten)]
     pub variables: VariableArgs,

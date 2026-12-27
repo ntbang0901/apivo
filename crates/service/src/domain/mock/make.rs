@@ -53,6 +53,10 @@ pub(super) enum MakeFrom {
     Rows {
         paths: Vec<String>,
     },
+    /// Một dataset của workspace, mỗi nguồn thành một loại dữ liệu.
+    Dataset {
+        id: String,
+    },
     /// Code trống để tự viết.
     Blank,
     /// Giỏ hàng mẫu.
@@ -143,6 +147,15 @@ pub(super) async fn make(ctx: Ctx, params: MakeMock) -> Result<MadeMock, ApiErro
             };
             let kind = MockSourceKind::Rows;
             let mock = code::make_from(&ctx, kind, paths.join("\n"), wanted, environment).await?;
+            return Ok(MadeMock::code(mock, None));
+        }
+        MakeFrom::Dataset { id } => {
+            let wanted = Wanted {
+                mode: MockMode::Stateful,
+                sync: params.sync.unwrap_or(true),
+            };
+            let kind = MockSourceKind::Dataset;
+            let mock = code::make_from(&ctx, kind, id, wanted, environment).await?;
             return Ok(MadeMock::code(mock, None));
         }
         MakeFrom::Cart => {

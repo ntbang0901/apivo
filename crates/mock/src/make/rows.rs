@@ -9,7 +9,7 @@ use super::{
 };
 
 /// Chừng này dòng đầu làm bản ghi ban đầu.
-const SEEDS: usize = 20;
+pub(super) const SEEDS: usize = 20;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Table {

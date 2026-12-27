@@ -1,19 +1,19 @@
 //! Mock viết bằng code: dựng từ nguồn, nhập từ Postman, và đổi từ mock trả lời bằng ví dụ.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_exchange::postman_mocks;
 use s1post_mock::{
-    BLANK, add_code_mock, add_postman, apply_made, from_source, from_spec, is_link, new_code_mock,
-    source_path, stored_path, write_made,
+    BLANK, Fetched, add_code_mock, add_postman, apply_made, from_source, from_spec, is_link,
+    new_code_mock, source_path, stored_path, write_made,
 };
 use s1post_store::{
     Doc, MockAnswers, MockDoc, MockFrom, MockMode, MockSourceKind, Place, StoreError, Workspace,
 };
 use serde_json::Value;
 
-use super::make::refused;
+use super::{make::refused, source};
 use crate::{ApiError, ctx::Ctx, domain::import::Downloader};
 
 /// Cách người dùng muốn dựng mock code.
@@ -59,7 +59,7 @@ pub(super) async fn download(ctx: &Ctx, link: &str) -> Result<Vec<u8>, ApiError>
     Ok(bytes)
 }
 
-fn source(kind: MockSourceKind, source: String, wanted: Wanted) -> MockFrom {
+fn from(kind: MockSourceKind, source: String, wanted: Wanted) -> MockFrom {
     MockFrom {
         kind,
         source,
@@ -69,7 +69,7 @@ fn source(kind: MockSourceKind, source: String, wanted: Wanted) -> MockFrom {
     }
 }
 
-/// Dựng mock code từ collection, bảng dữ liệu hoặc giỏ hàng mẫu.
+/// Dựng mock code từ collection, bảng dữ liệu, dataset hoặc giỏ hàng mẫu.
 pub(super) async fn make_from(
     ctx: &Ctx,
     kind: MockSourceKind,
@@ -77,23 +77,26 @@ pub(super) async fn make_from(
     wanted: Wanted,
     environment: Option<String>,
 ) -> Result<String, ApiError> {
+    let text = if kind == MockSourceKind::Rows {
+        let root = ctx.space()?.root.clone();
+        let paths: Vec<PathBuf> = text.lines().map(|line| source_path(&root, line)).collect();
+        // Người dùng vừa tự chọn các file này.
+        source::remember(ctx, &paths)?;
+        let stored = paths.iter().map(|path| stored_path(&root, path));
+        stored.collect::<Vec<_>>().join("\n")
+    } else {
+        text
+    };
+    // Giỏ hàng mẫu không có nguồn nào để đổi theo.
+    let wanted = Wanted {
+        sync: wanted.sync && kind != MockSourceKind::Sample,
+        ..wanted
+    };
+    let from = self::from(kind, text, wanted);
+    let fetched = source::fetch(ctx, &from).await?;
+    let may_read = source::may_read(ctx)?;
     ctx.files(move |files| {
-        let text = if kind == MockSourceKind::Rows {
-            let root = files.root();
-            let paths = text
-                .lines()
-                .map(|line| stored_path(root, &source_path(root, line)));
-            paths.collect::<Vec<_>>().join("\n")
-        } else {
-            text
-        };
-        // Giỏ hàng mẫu không có nguồn nào để đổi theo.
-        let wanted = Wanted {
-            sync: wanted.sync && kind != MockSourceKind::Sample,
-            ..wanted
-        };
-        let from = source(kind, text, wanted);
-        let made = from_source(files, &from, None).map_err(refused)?;
+        let made = from_source(files, &from, &fetched, &may_read).map_err(refused)?;
         add_code_mock(files, &made, Some(from), environment)
     })
     .await
@@ -114,6 +117,10 @@ pub(super) async fn make_from_spec(
         }
         Spec::Content(bytes) => (String::new(), Some(bytes)),
     };
+    if fetched.is_none() {
+        source::remember(ctx, &[source_path(&root, &path)])?;
+    }
+    let may_read = source::may_read(ctx)?;
     ctx.files(move |files| {
         let root = files.root().to_owned();
         let is_file = fetched.is_none();
@@ -127,10 +134,10 @@ pub(super) async fn make_from_spec(
             sync: wanted.sync && !text.is_empty(),
             ..wanted
         };
-        let from = source(MockSourceKind::Spec, text, wanted);
+        let from = self::from(MockSourceKind::Spec, text, wanted);
         let made = match &fetched {
             Some(bytes) => from_spec(&root, bytes, None, &from),
-            None => from_source(files, &from, None),
+            None => from_source(files, &from, &Fetched::Nothing, &may_read),
         };
         let made = made.map_err(refused)?;
         let from = (!from.source.is_empty()).then_some(from);
@@ -195,8 +202,9 @@ pub(super) async fn to_code(ctx: &Ctx, mock: String) -> Result<Vec<String>, ApiE
             mode: MockMode::Static,
             sync: true,
         };
-        let from = source(MockSourceKind::Collection, collection, wanted);
-        let made = from_source(files, &from, None).map_err(refused)?;
+        let from = self::from(MockSourceKind::Collection, collection, wanted);
+        // Nguồn là collection của workspace, không đọc file nào khác.
+        let made = from_source(files, &from, &Fetched::Nothing, &|_| false).map_err(refused)?;
         doc.answers = MockAnswers::Code;
         doc.from = Some(from);
         apply_made(&mut doc, &made);

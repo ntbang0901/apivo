@@ -13,7 +13,7 @@ use s1post_local::{Db, MockCallRow, NewMockRun, WorkspaceRow};
 use s1post_mock::{
     CallKind, CallRecord, Live, Mask, MockCounts, Options, Plan, PortChoice, Watcher, running,
 };
-use s1post_runner::Redactor;
+use s1post_runner::{Datasets, Redactor};
 use s1post_store::Workspace;
 use serde_json::{Value, json};
 use time::{OffsetDateTime, UtcOffset};
@@ -94,6 +94,7 @@ pub struct Serving {
     pub output: MockOutput,
     pub verbose: bool,
     pub history: bool,
+    pub datasets: Arc<dyn Datasets>,
 }
 
 enum Heard {
@@ -214,6 +215,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         output,
         verbose,
         history,
+        datasets,
     } = serving;
     let (plan, redactor, manifest) = source.plan().await?;
     let name = plan.name.clone();
@@ -233,6 +235,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         run: 0,
         lan,
         token: token.clone(),
+        datasets: Some(datasets),
     };
     let watcher = Arc::new(Channel(heard.clone()));
     let live = match Live::start(plan, choice, options, watcher, mask.clone()).await {

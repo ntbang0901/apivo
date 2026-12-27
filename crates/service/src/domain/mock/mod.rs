@@ -9,6 +9,7 @@ mod plan;
 mod point;
 mod record;
 mod runs;
+mod source;
 mod state;
 mod sync;
 

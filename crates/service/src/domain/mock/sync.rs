@@ -1,14 +1,11 @@
 //! Giữ code của mock khớp với nguồn mà nó được sinh ra.
 
-use s1post_mock::{Freshness, apply_made, freshness, from_source, is_link, write_made};
+use s1post_mock::{Freshness, apply_made, freshness, from_source, write_made};
 use s1post_store::{Doc, MockAnswers, MockFrom, MockSourceKind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{
-    code::{download, mock_doc},
-    make::refused,
-};
+use super::{code::mock_doc, make::refused, source};
 use crate::{ApiError, ctx::Ctx};
 
 /// Code của mock so với nguồn.
@@ -45,14 +42,6 @@ async fn source_of(ctx: &Ctx, mock: &str) -> Result<Option<MockFrom>, ApiError> 
     .await
 }
 
-/// Nội dung tải về khi nguồn là link.
-async fn fetch(ctx: &Ctx, from: &MockFrom) -> Result<Option<Vec<u8>>, ApiError> {
-    if from.kind == MockSourceKind::Spec && is_link(&from.source) {
-        return download(ctx, &from.source).await.map(Some);
-    }
-    Ok(None)
-}
-
 async fn settle(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> Result<SyncState, ApiError> {
     let Some(from) = source_of(ctx, mock).await? else {
         return Ok(SyncState::Current);
@@ -61,10 +50,11 @@ async fn settle(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> Result<Syn
     if choice.is_none() && !from.sync {
         return Ok(SyncState::Current);
     }
-    let fetched = fetch(ctx, &from).await?;
+    let fetched = source::fetch(ctx, &from).await?;
+    let may_read = source::may_read(ctx)?;
     let id = mock.to_owned();
     ctx.files(move |files| {
-        let made = from_source(files, &from, fetched.as_deref()).map_err(refused)?;
+        let made = from_source(files, &from, &fetched, &may_read).map_err(refused)?;
         let (mut doc, revision) = mock_doc(files, &id)?;
         let state = match choice {
             Some(SyncChoice::Keep) => {
@@ -109,14 +99,16 @@ pub(super) async fn sync(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> S
         })
 }
 
-/// Nguồn là collection thì đổi theo ngay khi mock đang chạy; file và link chỉ xem lúc chạy hay mở mock.
-pub(super) async fn follows_collection(ctx: &Ctx, mock: &str) -> bool {
+/// Nguồn là collection hay dataset thì đổi theo ngay khi mock đang chạy; file và link chỉ xem lúc chạy
+/// hay mở mock.
+pub(super) async fn follows_workspace(ctx: &Ctx, mock: &str) -> bool {
     let id = mock.to_owned();
     let found = ctx.files(move |files| {
         let (doc, _) = mock_doc(files, &id)?;
-        let follows = doc
-            .from
-            .is_some_and(|from| from.sync && from.kind == MockSourceKind::Collection);
+        let follows = doc.from.is_some_and(|from| {
+            let here = [MockSourceKind::Collection, MockSourceKind::Dataset];
+            from.sync && here.contains(&from.kind)
+        });
         Ok(follows && doc.answers == MockAnswers::Code)
     });
     found.await.unwrap_or(false)
@@ -135,10 +127,11 @@ pub(super) async fn preview(ctx: &Ctx, mock: &str) -> Result<Vec<SyncFile>, ApiE
     let Some(from) = source_of(ctx, mock).await? else {
         return Ok(vec![]);
     };
-    let fetched = fetch(ctx, &from).await?;
+    let fetched = source::fetch(ctx, &from).await?;
+    let may_read = source::may_read(ctx)?;
     let id = mock.to_owned();
     ctx.files(move |files| {
-        let made = from_source(files, &from, fetched.as_deref()).map_err(refused)?;
+        let made = from_source(files, &from, &fetched, &may_read).map_err(refused)?;
         let (doc, _) = mock_doc(files, &id)?;
         let scenario = doc.default_scenario();
         let main = scenario

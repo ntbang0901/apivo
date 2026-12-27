@@ -1995,7 +1995,7 @@ request: Compose, name: string,
  */
 keep?: KeepBody, };
 
-export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec", source: ImportSource, } | { "type": "json", method: string, path: string, status: number, body: string, } | { "type": "template", template: MockTemplate, } | { "type": "sends", ids: number[], } | { "type": "rows", paths: Array<string>, } | { "type": "blank" } | { "type": "cart" } | { "type": "postman", path: string, };
+export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec", source: ImportSource, } | { "type": "json", method: string, path: string, status: number, body: string, } | { "type": "template", template: MockTemplate, } | { "type": "sends", ids: number[], } | { "type": "rows", paths: Array<string>, } | { "type": "dataset", id: string, } | { "type": "blank" } | { "type": "cart" } | { "type": "postman", path: string, };
 
 export type MakeMock = { from: MakeFrom, 
 /**
@@ -2310,7 +2310,7 @@ export type MockSettings = {
  */
 keep: number, };
 
-export type MockSourceKind = "collection" | "spec" | "rows" | "sample";
+export type MockSourceKind = "collection" | "spec" | "rows" | "sample" | "dataset";
 
 export type MockStateView = { 
 /**

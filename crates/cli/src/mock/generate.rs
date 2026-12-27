@@ -7,11 +7,13 @@ use std::{
 
 use anyhow::{Context, Result, anyhow, bail};
 use s1post_mock::{
-    Freshness, Made, add_code_mock, apply_made, freshness, from_source, is_link, running,
-    source_path, stored_path,
+    Fetched, Freshness, Made, add_code_mock, apply_made, dataset_of, dataset_tables, freshness,
+    from_source, is_link, running, source_path, stored_path,
 };
 use s1post_model::Collection;
-use s1post_store::{Doc, MockAnswers, MockDoc, MockFrom, MockMode, MockSourceKind, Workspace};
+use s1post_store::{
+    Doc, MockAnswers, MockDoc, MockFrom, MockMode, MockSourceKind, Workspace, dataset_file,
+};
 use serde_json::{Value, json};
 
 use super::{
@@ -21,6 +23,7 @@ use super::{
 };
 use crate::{
     args::{GenerateArgs, GenerateMode, NetworkArgs},
+    dataset::Shelf,
     load::Loader,
     network, workspace,
 };
@@ -105,6 +108,34 @@ fn collection_named(space: &Workspace, wanted: &str) -> Option<String> {
     by_id.or_else(by_name).cloned()
 }
 
+/// File `.yaml` mô tả một dataset, không phải đặc tả API.
+fn is_dataset(path: &Path) -> bool {
+    if !matches!(extension(path).as_str(), "yaml" | "yml") {
+        return false;
+    }
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    name.ends_with(".dataset.yaml")
+        || dataset_file(path).is_ok_and(|doc| {
+            let is_spec = ["openapi", "swagger"]
+                .iter()
+                .any(|key| doc.extra.contains_key(*key));
+            !is_spec && !doc.sources.is_empty()
+        })
+}
+
+/// Dataset của workspace thì ghi ID, đổi tên hay chuyển chỗ vẫn tìm được.
+fn dataset_ref(space: &Workspace, path: &Path) -> String {
+    let real = path.canonicalize().ok();
+    let listed = space.datasets().iter().find(|id| {
+        space
+            .get(id)
+            .is_ok_and(|entry| entry.path.canonicalize().ok() == real)
+    });
+    listed
+        .cloned()
+        .unwrap_or_else(|| stored_path(space.root(), path))
+}
+
 /// Loại nguồn và chữ ghi vào `from.ref`.
 fn detect(space: &Workspace, sources: &[String]) -> Result<(MockSourceKind, String)> {
     let here = env::current_dir()?;
@@ -130,6 +161,11 @@ fn detect(space: &Workspace, sources: &[String]) -> Result<(MockSourceKind, Stri
     if is_link(one) {
         return Ok((MockSourceKind::Spec, one.clone()));
     }
+    if let Some(path) = file(one)
+        && is_dataset(&path)
+    {
+        return Ok((MockSourceKind::Dataset, dataset_ref(space, &path)));
+    }
     if let Some(id) = collection_at(space, &source_path(&here, one)) {
         return Ok((MockSourceKind::Collection, id));
     }
@@ -141,18 +177,50 @@ fn detect(space: &Workspace, sources: &[String]) -> Result<(MockSourceKind, Stri
         };
         return Ok((kind, stored(&path)));
     }
-    let id = collection_named(space, one)
-        .with_context(|| format!("{one}: không thấy file hay collection tên này"))?;
-    Ok((MockSourceKind::Collection, id))
+    if let Some(id) = collection_named(space, one) {
+        return Ok((MockSourceKind::Collection, id));
+    }
+    let pick = dataset_of(space, one, &|_| true)
+        .map_err(|_| anyhow!("{one}: không thấy file, collection hay dataset tên này"))?;
+    let listed = space.datasets().iter().find(|id| {
+        space
+            .get(id)
+            .is_ok_and(|entry| entry.doc.name() == pick.name)
+    });
+    Ok((
+        MockSourceKind::Dataset,
+        listed.cloned().unwrap_or_else(|| one.clone()),
+    ))
 }
 
-async fn made(space: &Workspace, from: &MockFrom) -> Result<Made> {
-    let fetched = if from.kind == MockSourceKind::Spec && is_link(&from.source) {
-        Some(loader().await?.bytes(&from.source).await?)
-    } else {
-        None
+/// `typed` là nguồn vừa gõ trên dòng lệnh: người gõ tự chịu file mình chỉ tới. Nguồn ghi trong mock
+/// thì không, vì mock có thể đến từ repo của người khác.
+async fn made(space: &Workspace, from: &MockFrom, typed: bool, outside: bool) -> Result<Made> {
+    let may_read = move |_: &Path| typed || outside;
+    let fetched = match from.kind {
+        MockSourceKind::Spec if is_link(&from.source) => {
+            Fetched::Document(loader().await?.bytes(&from.source).await?)
+        }
+        MockSourceKind::Dataset => {
+            let pick = dataset_of(space, &from.source, &may_read).map_err(refused)?;
+            let shelf = Shelf::new();
+            // Nguồn của dataset theo đúng luật của `s1post run`.
+            let tables = dataset_tables(&pick, &shelf.cache(), &|_| outside).map_err(refused)?;
+            Fetched::Tables {
+                name: pick.name,
+                tables,
+            }
+        }
+        _ => Fetched::Nothing,
     };
-    from_source(space, from, fetched.as_deref()).map_err(|message| anyhow!(message))
+    from_source(space, from, &fetched, &may_read).map_err(refused)
+}
+
+fn refused(message: String) -> anyhow::Error {
+    if message.contains("nằm ngoài workspace") {
+        return anyhow!("{message}. Thêm --allow-outside-files nếu đó là file của bạn");
+    }
+    anyhow!(message)
 }
 
 /// Mock đã sinh, để báo lại.
@@ -177,7 +245,12 @@ fn save(space: &mut Workspace, id: &str, doc: MockDoc) -> Result<()> {
     Ok(())
 }
 
-async fn update(space: &mut Workspace, wanted: &str, force: bool) -> Result<Written> {
+async fn update(
+    space: &mut Workspace,
+    wanted: &str,
+    force: bool,
+    outside: bool,
+) -> Result<Written> {
     let id = find(space, wanted)?;
     let (_, mut doc) = home_of(space, &id)?;
     let name = doc.name.clone();
@@ -188,7 +261,7 @@ async fn update(space: &mut Workspace, wanted: &str, force: bool) -> Result<Writ
     else {
         bail!("mock \"{name}\" không được sinh từ nguồn nào nên không có gì để sinh lại");
     };
-    let made = made(space, &from).await?;
+    let made = made(space, &from, false, outside).await?;
     let updated = match freshness(&doc, &made) {
         _ if force => true,
         Freshness::Current => false,
@@ -312,16 +385,27 @@ async fn work(args: &GenerateArgs) -> Result<()> {
         if desk.scratch.is_some() {
             bail!("--update cần đứng trong workspace của mock đó");
         }
-        update(&mut desk.space, wanted, args.force).await?
+        update(
+            &mut desk.space,
+            wanted,
+            args.force,
+            args.allow_outside_files,
+        )
+        .await?
     } else {
         if args.output.is_none() && desk.scratch.is_some() {
             bail!("đứng trong workspace của s1post, hoặc ghi ra thư mục khác bằng --output");
         }
         let (kind, mut source) = detect(&desk.space, &args.sources)?;
         // Mock nằm ngoài workspace thì đường dẫn tương đối không còn nghĩa.
-        if args.output.is_some() && matches!(kind, MockSourceKind::Rows | MockSourceKind::Spec) {
+        let has_files = [
+            MockSourceKind::Rows,
+            MockSourceKind::Spec,
+            MockSourceKind::Dataset,
+        ];
+        if args.output.is_some() && has_files.contains(&kind) {
             let lines = source.lines().map(|line| {
-                if is_link(line) {
+                if is_link(line) || !source_path(desk.space.root(), line).is_file() {
                     line.to_owned()
                 } else {
                     let path = source_path(desk.space.root(), line);
@@ -334,7 +418,9 @@ async fn work(args: &GenerateArgs) -> Result<()> {
             source = lines.collect::<Vec<_>>().join("\n");
         }
         let mode = match (kind, args.mode) {
-            (MockSourceKind::Rows | MockSourceKind::Sample, _) => MockMode::Stateful,
+            (MockSourceKind::Rows | MockSourceKind::Sample | MockSourceKind::Dataset, _) => {
+                MockMode::Stateful
+            }
             (_, Some(GenerateMode::Stateful)) => MockMode::Stateful,
             _ => MockMode::Static,
         };
@@ -345,7 +431,7 @@ async fn work(args: &GenerateArgs) -> Result<()> {
             sync: args.sync && kind != MockSourceKind::Sample,
             ..MockFrom::default()
         };
-        let mut made = made(&desk.space, &from).await?;
+        let mut made = made(&desk.space, &from, true, args.allow_outside_files).await?;
         if let Some(name) = &args.name {
             name.clone_into(&mut made.name);
         }

@@ -15,6 +15,8 @@ use super::{Found, Shelf, visible};
 pub struct ForScripts<'a> {
     pub files: &'a [PathBuf],
     pub near: Option<&'a Path>,
+    /// Dataset của workspace chứa `near` được dùng trước cái của thư mục đang đứng.
+    pub near_first: bool,
     pub allow_outside_files: bool,
     pub named: HashMap<String, String>,
     pub shelf: &'a Shelf,
@@ -28,7 +30,7 @@ pub struct Scripted {
 
 /// Đọc hết ngay từ đầu, để file đưa bằng `--dataset` mà sai thì dừng trước khi gửi gì.
 pub fn for_scripts(asked: ForScripts<'_>) -> Result<Scripted> {
-    let shown = visible(asked.files, asked.near)?;
+    let shown = visible(asked.files, asked.near, asked.near_first)?;
     let working = shown.iter().filter(|found| found.problem.is_none());
     let table = ids(names(working.map(|found| (found.id.as_str(), &found.doc))));
     let only_given = !asked.files.is_empty();

@@ -166,6 +166,8 @@ pub enum MockSourceKind {
     Rows,
     /// Giỏ hàng mẫu.
     Sample,
+    /// Dataset của workspace, hoặc file dataset.
+    Dataset,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]

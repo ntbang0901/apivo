@@ -33,6 +33,7 @@ mod links;
 mod mock;
 mod mock_code;
 mod mock_past;
+mod mock_sources;
 mod problems;
 mod rename;
 mod report;

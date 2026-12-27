@@ -24,6 +24,7 @@ use hyper_util::{
     rt::{TokioExecutor, TokioIo},
     server::{conn::auto, graceful::GracefulShutdown},
 };
+use s1post_runner::Datasets;
 use s1post_store::MockFaults;
 use tokio::{
     net::TcpListener,
@@ -79,6 +80,8 @@ pub struct Options {
     pub lan: bool,
     /// Ai có token này thì hỏi và dừng được mock.
     pub token: String,
+    /// Dataset cho `pm.datasets` của mock code.
+    pub datasets: Option<Arc<dyn Datasets>>,
 }
 
 /// Cổng muốn dùng đang bận.
@@ -165,7 +168,10 @@ impl Live {
             seq: Arc::default(),
         };
         let code = match &plan.code {
-            Some(code) => Some(open_code(code.clone(), port, recorder.clone())?),
+            Some(code) => {
+                let datasets = options.datasets.clone();
+                Some(open_code(code.clone(), port, recorder.clone(), datasets)?)
+            }
             None => None,
         };
         let shared = Arc::new(Shared {
@@ -241,7 +247,13 @@ impl Live {
         match (&plan.code, code.as_ref()) {
             (Some(next), Some(running)) => running.update(next.clone(), &chosen.scenario),
             (Some(next), None) => {
-                *code = open_code(next.clone(), self.port, self.shared.recorder.clone()).ok();
+                *code = open_code(
+                    next.clone(),
+                    self.port,
+                    self.shared.recorder.clone(),
+                    self.shared.options.datasets.clone(),
+                )
+                .ok();
             }
             (None, _) => {
                 if let Some(old) = code.take() {
@@ -283,8 +295,13 @@ impl Live {
     }
 }
 
-fn open_code(plan: Arc<CodePlan>, port: u16, recorder: Recorder) -> io::Result<Code> {
-    Code::new(plan, port, recorder).map_err(|error| io::Error::other(error.to_string()))
+fn open_code(
+    plan: Arc<CodePlan>,
+    port: u16,
+    recorder: Recorder,
+    datasets: Option<Arc<dyn Datasets>>,
+) -> io::Result<Code> {
+    Code::new(plan, port, recorder, datasets).map_err(|error| io::Error::other(error.to_string()))
 }
 
 impl Shared {

@@ -4,8 +4,8 @@ mod support;
 
 use s1post_exchange::Alone;
 use s1post_mock::{
-    Freshness, Live, Made, Origin, PortChoice, apply_made, collection_operations, freshness,
-    from_source, make, source_path, stored_path, table,
+    Fetched, Freshness, Live, Made, Origin, PortChoice, apply_made, collection_operations,
+    freshness, from_source, make, source_path, stored_path, table,
 };
 use s1post_spec::{ApiOperation, operations};
 use s1post_store::{
@@ -454,6 +454,10 @@ async fn tables_and_the_cart_sample_run() {
     live.live.stop().await;
 }
 
+fn never(_: &std::path::Path) -> bool {
+    false
+}
+
 #[test]
 fn a_changed_source_only_replaces_code_nobody_touched() {
     let shop = Shop::new(vec![]);
@@ -473,12 +477,12 @@ fn a_changed_source_only_replaces_code_nobody_touched() {
         from: Some(from.clone()),
         ..MockDoc::default()
     };
-    let first = from_source(&shop.workspace, &from, None).unwrap();
+    let first = from_source(&shop.workspace, &from, &Fetched::Nothing, &never).unwrap();
     apply_made(&mut doc, &first);
     assert_eq!(freshness(&doc, &first), Freshness::Current);
 
     std::fs::write(&data, "id,name\n1,Lê\n").unwrap();
-    let second = from_source(&shop.workspace, &from, None).unwrap();
+    let second = from_source(&shop.workspace, &from, &Fetched::Nothing, &never).unwrap();
     assert_eq!(freshness(&doc, &second), Freshness::Untouched);
 
     doc.helpers.as_mut().unwrap()[0]
@@ -494,7 +498,7 @@ fn a_changed_source_only_replaces_code_nobody_touched() {
 
     std::fs::remove_file(&data).unwrap();
     assert!(
-        from_source(&shop.workspace, &from, None)
+        from_source(&shop.workspace, &from, &Fetched::Nothing, &never)
             .unwrap_err()
             .contains("don.csv")
     );
@@ -529,7 +533,7 @@ paths:
         source: "api/spec.yaml".into(),
         ..MockFrom::default()
     };
-    let made = from_source(&shop.workspace, &from, None).unwrap();
+    let made = from_source(&shop.workspace, &from, &Fetched::Nothing, &never).unwrap();
     assert!(made.main.contains("chung"), "{}", made.main);
     assert!(!made.main.contains("kín"), "{}", made.main);
 }

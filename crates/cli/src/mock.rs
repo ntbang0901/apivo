@@ -7,8 +7,10 @@ mod manage;
 mod stop;
 
 use std::{
+    collections::HashMap,
     io::{self, Write},
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 pub use generate::generate;
@@ -20,11 +22,12 @@ use anyhow::{Context, Result, bail};
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_mock::{CallRecord, Live, Mask, Options, Plan, PortChoice, Watcher};
 use s1post_model::UrlDef;
-use s1post_runner::{Detour, Redactor};
+use s1post_runner::{Datasets, Detour, Redactor};
 use s1post_store::{GLOBALS, RunMock, Workspace, collection_to_model};
 
 use crate::{
     args::{MockRunArgs, NetworkArgs, RunArgs, VariableArgs},
+    dataset::{self, Shelf},
     load::{self, Loader},
     network,
     serving::{self, Serving, Source},
@@ -100,6 +103,11 @@ impl ForRun {
             environment: vec![],
             ..args.variables.clone()
         };
+        let datasets = datasets(
+            &args.variables,
+            Path::new(root),
+            args.network.allow_outside_files,
+        )?;
         for one in mocks {
             let (scopes, _) = scopes(&space, &one.mock, &variables, loader).await?;
             let plan = Plan::read(&space, &one.mock, &scopes)?;
@@ -111,6 +119,7 @@ impl ForRun {
                 run: 0,
                 lan: false,
                 token: s1post_mock::running::new_token(),
+                datasets: Some(datasets.clone()),
             };
             let silent = std::sync::Arc::new(Silent);
             let live = Live::start(plan, PortChoice::Any, options, silent.clone(), silent)
@@ -133,6 +142,23 @@ impl ForRun {
         each.map(|up| detour(&up.url, &up.name, up.live.port(), scopes))
             .collect()
     }
+}
+
+/// `pm.datasets` của mock: các file đưa bằng `--dataset`, không có thì dataset của workspace `root`.
+fn datasets(
+    variables: &VariableArgs,
+    root: &Path,
+    allow_outside_files: bool,
+) -> Result<Arc<dyn Datasets>> {
+    let scripted = dataset::for_scripts(dataset::ForScripts {
+        files: &variables.dataset,
+        near: Some(root),
+        near_first: true,
+        allow_outside_files,
+        named: HashMap::new(),
+        shelf: &Shelf::new(),
+    })?;
+    Ok(scripted.datasets)
 }
 
 /// Bắt đầu nghe và trả lời cho tới khi bị dừng.
@@ -166,6 +192,7 @@ pub async fn run(args: MockRunArgs) -> Result<u8> {
     let network = NetworkArgs::default();
     let loader = Loader::new(network::client(&network)?, true);
     let scenario = args.scenario.clone();
+    let datasets = datasets(&args.variables, &root, args.allow_outside_files)?;
     let source = Source::read(root, mock, &args.variables, &loader, scenario, loose).await?;
     serving::serve(Serving {
         source,
@@ -174,6 +201,7 @@ pub async fn run(args: MockRunArgs) -> Result<u8> {
         output: args.output,
         verbose: args.verbose,
         history: !args.no_history,
+        datasets,
     })
     .await
 }

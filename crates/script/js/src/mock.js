@@ -2,6 +2,7 @@
 // trong một script không bao giờ xong, nên biến toàn cục của nó còn nguyên giữa các request.
 const errors = require('#errors');
 const { createConsole } = require('#console');
+const { createDatasets } = require('#datasets');
 const { createHost } = require('#host');
 const { createScopes } = require('#pm');
 const { createTests, createTestFunction } = require('#tests');
@@ -142,6 +143,7 @@ function createMock({ native, input, modules, current }) {
       collectionVariables: readOnly('collection'),
       globals: readOnly('globals'),
       variables: readOnly('local'),
+      datasets: createDatasets(host, { read: () => require('#outcome').changedScopes(scopes) }),
       state: createState(),
       mock: {
         matchRequest(ref, req) {

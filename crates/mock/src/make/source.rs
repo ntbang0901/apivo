@@ -38,6 +38,25 @@ pub fn stored_path(root: &Path, path: &Path) -> String {
     kept.to_string_lossy().into_owned()
 }
 
+/// File ngoài workspace này có được đọc không. Đường dẫn đưa vào là đường thật, đã gỡ lối tắt.
+pub type MayRead<'a> = &'a dyn Fn(&Path) -> bool;
+
+/// Mock có thể đến từ repo của người khác, và code sinh ra mang theo nội dung file. Nên file ngoài
+/// workspace chỉ được đọc khi người dùng máy này đã cho.
+pub(super) fn allowed(root: &Path, path: &Path, may_read: MayRead<'_>) -> Result<(), String> {
+    let shown = path.display();
+    let real = path
+        .canonicalize()
+        .map_err(|_| format!("không còn đọc được file {shown}"))?;
+    let inside = root.canonicalize().is_ok_and(|root| real.starts_with(root));
+    if inside || may_read(&real) {
+        return Ok(());
+    }
+    Err(format!(
+        "file {shown} nằm ngoài workspace và chưa được cho đọc trên máy này"
+    ))
+}
+
 fn read(path: &Path) -> Result<Vec<u8>, String> {
     let shown = path.display();
     let meta = fs::metadata(path).map_err(|_| format!("không còn đọc được file {shown}"))?;
@@ -111,7 +130,7 @@ pub fn from_spec(
     ))
 }
 
-fn from_tables(root: &Path, from: &MockFrom) -> Result<Made, String> {
+fn from_files(root: &Path, from: &MockFrom, may_read: MayRead<'_>) -> Result<Made, String> {
     let tables: Vec<Table> = from
         .source
         .lines()
@@ -126,6 +145,7 @@ fn from_tables(root: &Path, from: &MockFrom) -> Result<Made, String> {
             let is_json = path
                 .extension()
                 .is_some_and(|end| end.eq_ignore_ascii_case("json"));
+            allowed(root, &path, may_read)?;
             table(&name, &read(&path)?, is_json)
         })
         .collect::<Result<_, _>>()?;
@@ -134,30 +154,42 @@ fn from_tables(root: &Path, from: &MockFrom) -> Result<Made, String> {
     }
     let names: Vec<&str> = tables.iter().map(|one| one.name.as_str()).collect();
     let title = format!("bảng {}", names.join(", "));
-    let made = make(&title, Origin::Tables(&tables), from.mode);
-    Ok(Made {
-        name: tables[0].name.clone(),
-        ..made
-    })
+    let name = tables[0].name.clone();
+    Ok(from_tables(&title, name, &tables, from))
+}
+
+fn from_tables(title: &str, name: String, tables: &[Table], from: &MockFrom) -> Made {
+    let made = make(title, Origin::Tables(tables), from.mode);
+    Made { name, ..made }
 }
 
 /// Tên và các operation của một file collection Postman.
 fn from_file(path: &Path) -> Result<(String, Vec<ApiOperation>), String> {
-    let gone = || "collection nguồn của mock không còn".to_owned();
-    if !path.is_file() {
-        return Err(gone());
-    }
     let collection = Collection::parse(&read(path)?)
         .map_err(|error| format!("không đọc được collection {}: {error}", path.display()))?;
     let tree = collection_from_model(&collection);
     Ok((collection.name, tree_operations(&tree)))
 }
 
-/// Sinh code theo `from`. Nguồn là link thì người gọi tải về và đưa vào `fetched`.
+/// Phần của nguồn mà người gọi đọc hộ, vì việc đó chậm hoặc cần thứ crate này không có.
+#[derive(Debug)]
+pub enum Fetched {
+    Nothing,
+    /// Tài liệu tải từ link.
+    Document(Vec<u8>),
+    /// Các bảng của dataset tên `name`.
+    Tables {
+        name: String,
+        tables: Vec<Table>,
+    },
+}
+
+/// Sinh code theo `from`.
 pub fn from_source(
     files: &Workspace,
     from: &MockFrom,
-    fetched: Option<&[u8]>,
+    fetched: &Fetched,
+    may_read: MayRead<'_>,
 ) -> Result<Made, String> {
     let root = files.root();
     match from.kind {
@@ -168,7 +200,14 @@ pub fn from_source(
                     collection_operations(files, &from.source),
                 ),
                 // Không phải ID trong workspace thì là file collection, như khi sinh bằng dòng lệnh.
-                Err(_) => from_file(&source_path(root, &from.source))?,
+                Err(_) => {
+                    let path = source_path(root, &from.source);
+                    if !path.is_file() {
+                        return Err("collection nguồn của mock không còn".into());
+                    }
+                    allowed(root, &path, may_read)?;
+                    from_file(&path)?
+                }
             };
             if operations.is_empty() {
                 return Err("collection nguồn chưa có request nào".into());
@@ -178,16 +217,24 @@ pub fn from_source(
             Ok(Made { name, ..made })
         }
         MockSourceKind::Spec => match fetched {
-            Some(bytes) => from_spec(root, bytes, None, from),
-            None if from.source.is_empty() || is_link(&from.source) => {
+            Fetched::Document(bytes) => from_spec(root, bytes, None, from),
+            _ if from.source.is_empty() || is_link(&from.source) => {
                 Err("chưa tải được tài liệu nguồn".into())
             }
-            None => {
+            _ => {
                 let path = source_path(root, &from.source);
+                allowed(root, &path, may_read)?;
                 from_spec(root, &read(&path)?, Some(&path), from)
             }
         },
-        MockSourceKind::Rows => from_tables(root, from),
+        MockSourceKind::Rows => from_files(root, from, may_read),
+        MockSourceKind::Dataset => match fetched {
+            Fetched::Tables { name, tables } => {
+                let title = format!("dataset «{name}»");
+                Ok(from_tables(&title, name.clone(), tables, from))
+            }
+            _ => Err("chưa đọc được dataset nguồn".into()),
+        },
         MockSourceKind::Sample => Ok(make("Giỏ hàng", Origin::Cart, from.mode)),
     }
 }

@@ -1,16 +1,17 @@
 //! Phía Rust của code đang chạy: giao request cho nó và làm những việc nó xin.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Instant,
 };
 
 use async_trait::async_trait;
 use bytes::Bytes;
+use s1post_runner::Datasets;
 use s1post_script::{
-    CookieCall, CookieView, Host, HostError, LogLevel, RunCall, RunReply, SendReply, TestResult,
-    TestStatus, VaultCall,
+    CookieCall, CookieView, DatasetCall, Host, HostError, LogLevel, RunCall, RunReply, SendReply,
+    TestResult, TestStatus, VaultCall,
 };
 use serde_json::{Value, json};
 use tokio::sync::{mpsc, oneshot, watch};
@@ -26,6 +27,8 @@ use crate::{
 
 /// Một câu trả lời chảy dần gửi được tối đa chừng này trước khi mock coi như bên gọi đã đi.
 const LARGEST_STREAM: usize = 64 << 20;
+/// Kết quả dài mà code không đọc hết vẫn nằm trên đĩa. Mock chạy cả ngày, nên chỉ giữ chừng này cái.
+const OPEN_RESULTS: usize = 32;
 
 pub(super) enum Delivery {
     Call {
@@ -78,6 +81,9 @@ pub(super) struct RunHost {
     pub scenario: String,
     pub state: Arc<State>,
     pub recorder: Recorder,
+    pub datasets: Option<Arc<dyn Datasets>>,
+    /// Kết quả còn mở, cũ nhất đứng đầu.
+    pub cursors: Mutex<VecDeque<u32>>,
     pub deliveries: tokio::sync::Mutex<mpsc::UnboundedReceiver<Delivery>>,
     pub pending: Mutex<HashMap<u64, Pending>>,
     pub pulse: Mutex<Pulse>,
@@ -352,6 +358,51 @@ impl Host for RunHost {
 
     async fn vault(&self, _call: VaultCall) -> Result<Option<String>, HostError> {
         Err(refuse("mock không đọc được secret"))
+    }
+
+    async fn dataset(&self, call: DatasetCall) -> Result<Value, HostError> {
+        let Some(datasets) = &self.datasets else {
+            return Err(refuse("ở đây không có dataset nào cho pm.datasets dùng"));
+        };
+        match call {
+            DatasetCall::Open(query) => {
+                let asking = *lock(&self.call);
+                let opened = datasets.open(*query).await;
+                let note = match &opened.result {
+                    Ok(cursor) => format!("{} dòng: {}", cursor.rows, opened.sql),
+                    Err(error) => error.clone(),
+                };
+                self.row("dataset", &opened.dataset, &note, asking, CallKind::Script);
+                let cursor = opened.result.map_err(refuse)?;
+                if !cursor.first.done {
+                    let mut open = lock(&self.cursors);
+                    open.push_back(cursor.id);
+                    if open.len() > OPEN_RESULTS
+                        && let Some(oldest) = open.pop_front()
+                    {
+                        datasets.close(oldest);
+                    }
+                }
+                Ok(json!({
+                    "cursor": cursor.id,
+                    "columns": cursor.columns,
+                    "rows": cursor.first.rows,
+                    "done": cursor.first.done,
+                }))
+            }
+            DatasetCall::Next { cursor } => {
+                let batch = datasets.next(cursor).await.map_err(refuse)?;
+                if batch.done {
+                    lock(&self.cursors).retain(|one| *one != cursor);
+                }
+                Ok(json!({ "rows": batch.rows, "done": batch.done }))
+            }
+            DatasetCall::Close { cursor } => {
+                lock(&self.cursors).retain(|one| *one != cursor);
+                datasets.close(cursor);
+                Ok(Value::Null)
+            }
+        }
     }
 
     async fn mock_wait(&self) -> Result<(Value, Option<Bytes>), HostError> {

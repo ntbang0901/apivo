@@ -12,6 +12,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError, RwLock},
 };
 
+use s1post_runner::Datasets;
 use s1post_script::{Engine, EngineConfig, ScriptError};
 use serde::Serialize;
 use ts_rs::TS;
@@ -74,6 +75,7 @@ struct Inner {
     runs: Mutex<HashMap<String, Arc<Run>>>,
     state: Arc<State>,
     recorder: Recorder,
+    datasets: Option<Arc<dyn Datasets>>,
     port: u16,
     problem: Mutex<Option<CodeProblem>>,
 }
@@ -83,7 +85,12 @@ struct Inner {
 pub(crate) struct Code(Arc<Inner>);
 
 impl Code {
-    pub fn new(plan: Arc<CodePlan>, port: u16, recorder: Recorder) -> Result<Self, ScriptError> {
+    pub fn new(
+        plan: Arc<CodePlan>,
+        port: u16,
+        recorder: Recorder,
+        datasets: Option<Arc<dyn Datasets>>,
+    ) -> Result<Self, ScriptError> {
         let engine = Engine::new(EngineConfig {
             dynamic: Arc::new(s1post_dynamic::generate),
             extensions: vec![|ctx| s1post_webapi::install(ctx)],
@@ -95,6 +102,7 @@ impl Code {
             runs: Mutex::default(),
             state: Arc::default(),
             recorder,
+            datasets,
             port,
             problem: Mutex::default(),
         })))
@@ -121,6 +129,7 @@ impl Code {
             port: self.0.port,
             state: self.0.state.clone(),
             recorder: self.0.recorder.clone(),
+            datasets: self.0.datasets.clone(),
         })
     }
 
