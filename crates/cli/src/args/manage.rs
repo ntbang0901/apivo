@@ -2,7 +2,10 @@
 
 use clap::{Args, Subcommand, ValueEnum};
 
-use super::{HELP, ImportArgs, exchange::IMPORT_EXAMPLES};
+use super::{
+    ConvertArgs, ExportArgs, HELP, ImportArgs,
+    exchange::{CONVERT_EXAMPLES, EXPORT_EXAMPLES, IMPORT_EXAMPLES},
+};
 
 #[derive(Args, Debug, Clone, Default)]
 pub struct Common {
@@ -75,6 +78,12 @@ pub enum ManageCommand {
     /// Nhập file, thư mục, link hay chữ dán của app khác vào workspace
     #[command(help_template = HELP, override_usage = "s1post import <NGUỒN>... [TÙY CHỌN]", after_help = IMPORT_EXAMPLES)]
     Import(Box<ImportArgs>),
+    /// Xuất collection, environment ra file cho Postman hay app khác
+    #[command(help_template = HELP, override_usage = "s1post export [CHỖ]... [TÙY CHỌN]", after_help = EXPORT_EXAMPLES)]
+    Export(Box<ExportArgs>),
+    /// Đổi file của app khác sang định dạng khác, không cần workspace
+    #[command(help_template = HELP, override_usage = "s1post convert <NGUỒN>... [TÙY CHỌN]", after_help = CONVERT_EXAMPLES)]
+    Convert(Box<ConvertArgs>),
     /// Kiểm tra file của workspace trước khi commit hay gộp
     #[command(help_template = HELP, override_usage = "s1post lint [CHỖ] [TÙY CHỌN]", after_help = LINT_EXAMPLES)]
     Lint(Box<LintArgs>),
@@ -191,6 +200,8 @@ impl ManageCommand {
             | Self::Request { common, .. }
             | Self::Example { common, .. } => common,
             Self::Import(args) => &args.common,
+            Self::Export(args) => &args.common,
+            Self::Convert(args) => &args.common,
             Self::Lint(args) => &args.common,
             Self::Search(args) => &args.common,
         }

@@ -2,6 +2,7 @@
 
 mod change;
 mod example;
+mod export;
 mod filter;
 mod find;
 mod import;
@@ -33,6 +34,11 @@ pub async fn run(command: ManageCommand) -> Result<u8> {
             let mut space = space::open(chosen, None)?;
             import::run(&args, &mut space, &out).await
         }
+        ManageCommand::Export(args) => {
+            let space = space::open(chosen, None)?;
+            export::run(&args, &space, &out)
+        }
+        ManageCommand::Convert(args) => export::convert(&args, &out).await,
         ManageCommand::Lint(args) => {
             // Đường dẫn gõ vào có thể nằm trong workspace khác thư mục đang đứng.
             let space = space::open(chosen, args.place.as_deref())?;

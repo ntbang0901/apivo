@@ -42,6 +42,80 @@ pub struct ImportArgs {
     pub common: Common,
 }
 
+#[derive(Args, Debug)]
+pub struct ExportArgs {
+    /// Collection, folder, request, environment, hoặc "globals". Bỏ trống là cả workspace
+    #[arg(value_name = "CHỖ", help_heading = "Đối số")]
+    pub places: Vec<String>,
+    /// Định dạng: postman, postman-dump, s1post, http
+    #[arg(
+        long,
+        value_name = "ĐỊNH DẠNG",
+        default_value = "postman",
+        help_heading = "Xuất thế nào"
+    )]
+    pub format: String,
+    /// Ghi giá trị riêng của máy này thay cho giá trị chung. Biến bí mật không bao giờ được ghi
+    #[arg(long, help_heading = "Xuất thế nào")]
+    pub local_values: bool,
+    #[command(flatten)]
+    pub out: OutputArgs,
+    #[command(flatten)]
+    pub common: Common,
+}
+
+#[derive(Args, Debug)]
+pub struct ConvertArgs {
+    /// File, thư mục, file nén, địa chỉ web, hoặc - để đọc stdin
+    #[arg(value_name = "NGUỒN", required = true, help_heading = "Đối số")]
+    pub sources: Vec<String>,
+    /// Định dạng muốn có: postman, postman-dump, s1post, http
+    #[arg(
+        long,
+        value_name = "ĐỊNH DẠNG",
+        default_value = "postman",
+        help_heading = "Đổi thế nào"
+    )]
+    pub to: String,
+    /// Đọc theo định dạng này thay vì tự nhận
+    #[arg(long, value_name = "ĐỊNH DẠNG", help_heading = "Đổi thế nào")]
+    pub format: Option<String>,
+    #[command(flatten)]
+    pub out: OutputArgs,
+    #[command(flatten)]
+    pub common: Common,
+}
+
+/// Ghi kết quả của `export` và `convert` ra đâu, và thế nào.
+#[derive(Args, Debug)]
+pub struct OutputArgs {
+    /// File sẽ ghi, hoặc thư mục khi có nhiều file. Bỏ trống thì in ra stdout
+    #[arg(short = 'o', long, value_name = "FILE", help_heading = "Ghi ra")]
+    pub output: Option<PathBuf>,
+    /// Gộp mọi file vào một file ZIP
+    #[arg(long, help_heading = "Ghi ra", requires = "output")]
+    pub zip: bool,
+    /// Thay file đang có
+    #[arg(short = 'f', long, help_heading = "Ghi ra")]
+    pub force: bool,
+    /// Lựa chọn của định dạng muốn có. Dùng được nhiều lần
+    #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Ghi ra")]
+    pub option: Vec<String>,
+}
+
+pub(super) const EXPORT_EXAMPLES: &str = "\
+Ví dụ:
+  s1post export 'Cửa hàng' -o cua-hang.postman_collection.json
+  s1post export 'Cửa hàng/Đơn' Staging --format postman -o ra/
+  s1post export --format s1post --zip -o sao-luu.zip";
+
+pub(super) const CONVERT_EXAMPLES: &str = "\
+Không cần workspace.
+
+Ví dụ:
+  s1post convert openapi.yaml -o api.postman_collection.json
+  s1post convert cu.postman_v1.json --to postman -o moi.json";
+
 pub(super) const IMPORT_EXAMPLES: &str = "\
 Đọc được: Postman (v1, v2, environment, data dump), OpenAPI, Swagger, RAML, WSDL, WADL, cURL, HAR,
 Insomnia, Bruno, JMeter, SoapUI, Hoppscotch, Thunder Client, file .http, file .env.

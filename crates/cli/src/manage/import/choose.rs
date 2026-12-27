@@ -1,7 +1,7 @@
 //! Đọc theo định dạng và lựa chọn người dùng ghi, rồi chọn nhập những gì.
 
 use anyhow::Result;
-use s1post_exchange::{Format, OptionKind};
+use s1post_exchange::{Format, OptionKind, OptionSpec};
 use s1post_shared::import::{
     formats,
     plan::{Plan, Row},
@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 use crate::fail::Fail;
 
 /// Tên collection chứa request lẻ, giống app.
-const GROUP: &str = "Đã nhập";
+pub const GROUP: &str = "Đã nhập";
 
 /// Đọc lại những file cần theo `--format` và `--option`.
 pub fn read_as(mut plan: Plan, format: Option<&str>, options: &[String]) -> Result<Plan> {
@@ -31,7 +31,7 @@ pub fn read_as(mut plan: Plan, format: Option<&str>, options: &[String]) -> Resu
         let Some(one) = format.or(row.format) else {
             continue;
         };
-        let chosen = chosen(one, options, &mut used)?;
+        let chosen = chosen(one.options(), options, &mut used)?;
         if format.is_none() && chosen.is_empty() {
             continue;
         }
@@ -62,9 +62,9 @@ fn known(id: &str) -> Result<&'static dyn Format> {
     })
 }
 
-/// Các lựa chọn mà định dạng này nhận. `used` đánh dấu những cái đã có nơi nhận.
-fn chosen(
-    format: &dyn Format,
+/// Các lựa chọn mà một định dạng nhận, theo `specs` của nó. `used` đánh dấu những cái đã có nơi nhận.
+pub fn chosen(
+    specs: &[OptionSpec],
     options: &[String],
     used: &mut [bool],
 ) -> Result<Map<String, Value>> {
@@ -73,7 +73,7 @@ fn chosen(
         let (name, value) = typed
             .split_once('=')
             .ok_or_else(|| Fail::usage(format!("--option cần dạng TÊN=GIÁ TRỊ: \"{typed}\"")))?;
-        let Some(spec) = format.options().iter().find(|spec| spec.id == name) else {
+        let Some(spec) = specs.iter().find(|spec| spec.id == name) else {
             continue;
         };
         let read = match spec.kind {

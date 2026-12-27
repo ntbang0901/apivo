@@ -5,8 +5,9 @@ mod desk;
 mod report;
 
 use std::{
+    collections::BTreeSet,
     io::{self, IsTerminal},
-    path::Path,
+    path::{self, Path},
     sync::Arc,
 };
 
@@ -28,6 +29,8 @@ use crate::{
     fail::{Code, Fail},
     vault,
 };
+pub use choose::{GROUP, chosen};
+pub use report::prefix;
 
 pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> {
     let place = match &args.into {
@@ -72,21 +75,40 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
 }
 
 async fn read(args: &ImportArgs, space: &Space) -> Result<Plan> {
-    let sources = sources(&args.sources)?;
     let config = ClientConfig {
         extra_ca: args.ssl_extra_ca_certs.clone(),
+        ..ClientConfig::default()
+    };
+    let names = environment_variables(&space.files);
+    let plan = gathered(&args.sources, config, !args.insecure, names).await?;
+    choose::read_as(plan, args.format.as_deref(), &args.option)
+}
+
+/// Đọc các nguồn khi chưa có workspace nào để ghép vào.
+pub async fn read_loose(sources: &[String], format: Option<&str>) -> Result<Plan> {
+    let config = ClientConfig::default();
+    let plan = gathered(sources, config, true, BTreeSet::new()).await?;
+    choose::read_as(plan, format, &[])
+}
+
+async fn gathered(
+    typed: &[String],
+    config: ClientConfig,
+    verify: bool,
+    names: BTreeSet<String>,
+) -> Result<Plan> {
+    let sources = sources(typed)?;
+    let config = ClientConfig {
         proxy: ProxyConfig {
             from_environment: true,
             ..ProxyConfig::default()
         },
-        ..ClientConfig::default()
+        ..config
     };
-    let connect = || Ok(Downloader::new(config.clone(), !args.insecure));
+    let connect = || Ok(Downloader::new(config.clone(), verify));
     let stop = Arc::new(Stop::default());
     let found = gather::gather(&connect, sources, &stop).await?;
-    let names = environment_variables(&space.files);
-    let plan = Plan::read(String::new(), names, found, None, &stop)?;
-    choose::read_as(plan, args.format.as_deref(), &args.option)
+    Ok(Plan::read(String::new(), names, found, None, &stop)?)
 }
 
 fn sources(typed: &[String]) -> Result<Vec<ImportSource>> {
@@ -105,7 +127,13 @@ fn sources(typed: &[String]) -> Result<Vec<ImportSource>> {
         }
         let looks_remote = one.contains("://") || one.starts_with("git@");
         Ok(match Path::new(one).exists() || !looks_remote {
-            true => ImportSource::Path { path: one.clone() },
+            // Bộ đọc tìm những file đứng cạnh, mà tên file trơn thì không có thư mục chứa.
+            true => ImportSource::Path {
+                path: path::absolute(one)
+                    .with_context(|| one.clone())?
+                    .to_string_lossy()
+                    .into_owned(),
+            },
             false => text_source(one.clone()),
         })
     };
@@ -121,7 +149,7 @@ fn text_source(text: String) -> ImportSource {
 }
 
 /// Không còn gì để ghi: nói vì sao từng nguồn không dùng được.
-fn nothing(plan: &Plan) -> Fail {
+pub fn nothing(plan: &Plan) -> Fail {
     let reasons: Vec<String> = plan
         .rows
         .iter()
