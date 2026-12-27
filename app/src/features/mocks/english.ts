@@ -341,4 +341,22 @@ export const english: Dictionary = {
   'File CSV, JSON': 'CSV, JSON files',
   'Mỗi nguồn của dataset thành một loại dữ liệu, liệt kê, thêm, sửa và xóa được. 20 dòng đầu là dữ liệu ban đầu.':
     'Each source of the dataset becomes a resource you can list, add, edit and delete. Its first 20 rows are the initial data.',
+  'Thành file {file}': 'Becomes the file {file}',
+  'Tên dùng khi gọi: {name}': 'Name used in calls: {name}',
+  'Chữ thường không dấu, số, - và _. Gõ khác thì app đổi giúp.':
+    'Lowercase letters, digits, - and _. Anything else is converted for you.',
+  'Cần ít nhất một chữ cái hoặc chữ số': 'Use at least one letter or digit',
+  'Chưa đọc được {file}': "Couldn't read {file}",
+  'Viết lại từ đầu': 'Start over',
+  'File không có trong thư mục của mock, không phải chữ UTF-8, hoặc là một symlink. App chưa đụng tới nó.':
+    "The file is missing from the mock's folder, isn't UTF-8 text, or is a symlink. The app hasn't touched it.",
+  'Tìm theo khóa': 'Find by key',
+  'Không có khóa nào khớp': 'No matching keys',
+  'Đang đọc state…': 'Reading state…',
+  'Xóa khóa': 'Delete key',
+  'Xóa khóa {key}?': 'Delete key {key}?',
+  'Giá trị này có chỗ đang che, nên xóa rồi thì không hoàn tác được.':
+    "Part of this value is hidden, so deleting it can't be undone.",
+  'Chỗ hiện {mask} là bí mật đang được che. Muốn sửa thì gõ giá trị thật vào chỗ đó.':
+    'Parts shown as {mask} are hidden secrets. To save, type the real value there.',
 };

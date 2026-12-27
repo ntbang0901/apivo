@@ -480,3 +480,67 @@ test('chèn so khớp một request đã lưu, code trả đúng ví dụ của 
   await page.keyboard.press('Meta+s');
   await expect.poll(() => text(request, `${url}/orders`)).toContain('An');
 });
+
+test('state nhiều nghìn khóa vẫn mở nhanh, tìm, sửa bằng bàn phím được', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
+  const id = await workspace.add({
+    kind: 'mock',
+    name: 'Nhiều khóa',
+    description: '',
+    collection: null,
+    environment: null,
+    port: 4500,
+    cors: true,
+    match: { body: false, headers: [], loose: false },
+    address: null,
+    answers: 'code',
+    scenarios: [
+      {
+        name: 'default',
+        default: true,
+        pins: {},
+        faults: { only: [] },
+        code: [
+          'module.exports = async (req) => {',
+          "  if (req.url === '/doc') return { body: await pm.state.get('khóa 10') };",
+          "  for (let i = 0; i < 3000; i++) await pm.state.set('khóa ' + i, { so: i });",
+          "  return { body: 'xong' };",
+          '};',
+        ].join('\n'),
+      },
+    ],
+    helpers: [],
+  } as never);
+  const started = await workspace.call('mock.start', { mock: id });
+  const url = (started as { url: string }).url;
+  expect(await text(request, `${url}/`)).toBe('xong');
+  const page = await openApp();
+  await openMocks(page);
+  await button(page, /^Nhiều khóa/).click();
+  await section(page, 'State').click();
+  const table = page.getByRole('table', { name: 'State của mock' });
+  const rows = table.getByRole('row');
+  await expect(rows.nth(1)).toContainText('khóa 1');
+  expect(await rows.count()).toBeLessThan(120);
+  await expect(rows.nth(2)).toContainText('khóa 2');
+
+  const find = page.getByRole('searchbox', { name: 'Tìm theo khóa' });
+  await find.fill('KHOA 10');
+  await expect(rows.first()).toContainText('khóa 10');
+  await find.press('Tab');
+  await page.keyboard.press('Tab');
+  await button(page, 'Sửa khóa 10').focus();
+  await page.keyboard.press('Enter');
+  const box = page.getByRole('textbox', { name: 'Giá trị JSON' });
+  await expect(box).toBeFocused();
+  await box.fill('"sửa rồi"');
+  await page.keyboard.press('Tab');
+  await button(page, 'Lưu').press('Enter');
+  await expect.poll(() => text(request, `${url}/doc`)).toBe('sửa rồi');
+  await expect(rows.first()).toContainText('sửa rồi');
+  await find.fill('không có khóa này');
+  await expect(page.getByText('Không có khóa nào khớp')).toBeVisible();
+});

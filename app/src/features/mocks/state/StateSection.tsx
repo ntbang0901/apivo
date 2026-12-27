@@ -1,4 +1,5 @@
-import { Database, Eraser, Pencil, Trash2 } from 'lucide-react';
+import { Database, Eraser, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import type { JsonValue, MockDoc, MockStateView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -6,15 +7,15 @@ import { undoable } from '@/features/parts/undo';
 import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
-import { Button, IconButton } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
-import { ValueTree } from '@/ui/ValueTree';
 import { showState, useMocks, useRunningMock } from '../state';
 import { useVersion } from '../useVersion';
-import { editValue } from './EditValue';
+import { editValue, isMasked } from './EditValue';
 import styles from './State.module.css';
+import { Values } from './Values';
 
 /** `pm.state` của mock: xem, sửa, xóa. */
 export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
@@ -23,17 +24,35 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
   const version = useVersion('mockStateChanged', 'mocksChanged', 'resync');
   const [wanted, setWanted] = useMemory<Record<string, string>>('mock session', NONE);
   const session = wanted[id];
-  const { value, problem } = useRefreshed(`${id} ${run} ${session} ${version}`, () =>
-    call('mock.states', {
-      mock: id,
-      ...(session === undefined ? {} : { session }),
-      ...(run === undefined ? {} : { run }),
-    }),
+  const [tries, setTry] = useState(0);
+  const { value, problem, isSlow } = useRefreshed(
+    `${id} ${run} ${session} ${version} ${tries}`,
+    () =>
+      call('mock.states', {
+        mock: id,
+        ...(session === undefined ? {} : { session }),
+        ...(run === undefined ? {} : { run }),
+      }),
   );
-  if (problem) return <Banner kind="error">{problem}</Banner>;
-  if (!value) return null;
+  if (problem) {
+    return (
+      <Banner
+        kind="error"
+        actions={
+          <Button size="sm" onClick={() => setTry(tries + 1)}>
+            {t('Thử lại')}
+          </Button>
+        }
+      >
+        {problem}
+      </Banner>
+    );
+  }
+  if (!value) {
+    return isSlow ? <p className={styles.none}>{t('Đang đọc state…')}</p> : null;
+  }
   const isPast = run !== undefined;
-  const entries = Object.entries(value.values).sort(([a], [b]) => a.localeCompare(b));
+  const isEmpty = !Object.keys(value.values).length;
 
   const set = (key: string, next: JsonValue | undefined) =>
     attempt(t('Chưa sửa được state'), () =>
@@ -49,6 +68,17 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
     if (next !== undefined) await set(key, next.value);
   };
   const remove = async (key: string, old: JsonValue) => {
+    // Hoàn tác chỉ trả lại được chữ đang hiện, mà chữ đó đã che mất giá trị thật.
+    if (isMasked(old)) {
+      const sure = await confirm({
+        title: t('Xóa khóa {key}?', { key }),
+        message: t('Giá trị này có chỗ đang che, nên xóa rồi thì không hoàn tác được.'),
+        confirmLabel: t('Xóa khóa'),
+        danger: true,
+      });
+      if (sure) await set(key, undefined);
+      return;
+    }
     await set(key, undefined);
     undoable(t('Đã xóa khóa {key}', { key }), () => set(key, old));
   };
@@ -104,45 +134,18 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
           </>
         )}
       </div>
-      {!entries.length ? (
+      {isEmpty ? (
         <EmptyState icon={Database} title={t('Chưa có state')}>
           {isPast
             ? t('Lần chạy đó không giữ lại dữ liệu nào.')
             : t('Code ghi bằng pm.state.set thì dữ liệu hiện ở đây, và còn lại cho lần chạy sau.')}
         </EmptyState>
       ) : (
-        <table className={styles.table} aria-label={t('State của mock')}>
-          <tbody>
-            {entries.map(([key, one]) => (
-              <tr key={key}>
-                <th scope="row" className="mono selectable">
-                  {key}
-                </th>
-                <td className="mono selectable">
-                  <ValueTree value={one as JsonValue} />
-                </td>
-                <td className={styles.actions}>
-                  {!isPast && (
-                    <>
-                      <IconButton
-                        label={t('Sửa {key}', { key })}
-                        icon={Pencil}
-                        size="sm"
-                        onClick={() => void edit(key, one as JsonValue)}
-                      />
-                      <IconButton
-                        label={t('Xóa khóa {key}', { key })}
-                        icon={Trash2}
-                        size="sm"
-                        onClick={() => void remove(key, one as JsonValue)}
-                      />
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Values
+          key={`${run} ${value.session}`}
+          values={value.values as Record<string, JsonValue>}
+          {...(!isPast && { onEdit: edit, onRemove: remove })}
+        />
       )}
     </div>
   );

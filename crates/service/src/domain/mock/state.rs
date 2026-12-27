@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, sync::Arc, time::Duration};
 
 use s1post_local::{Db, DbError, MockStateRow};
 use s1post_mock::{Mask, Sessions, State};
+use s1post_runner::MASK;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -25,7 +26,7 @@ fn rows(sessions: &Sessions, mask: &Hidden) -> Vec<MockStateRow> {
                 session: mask.body(session),
                 key: mask.body(key),
                 value: if is_broken {
-                    "\"••••\"".into()
+                    format!("\"{MASK}\"")
                 } else {
                     shown
                 },
@@ -208,6 +209,13 @@ pub(super) async fn set_state(ctx: Ctx, params: SetMockState) -> Result<(), ApiE
             .and_then(|all| all.get(&params.key));
         if params.value.is_some() && params.value.as_ref() == old {
             return Ok(());
+        }
+        let has_mask =
+            |value: Option<&Value>| value.is_some_and(|one| one.to_string().contains(MASK));
+        if has_mask(params.value.as_ref()) && has_mask(old) {
+            return Err(ApiError::refused(format!(
+                "chỗ hiện {MASK} là bí mật đang được che, hãy gõ giá trị thật vào đó"
+            )));
         }
         let (mut all, live) = current(ctx, &params.mock)?;
         let method = if params.value.is_some() {
