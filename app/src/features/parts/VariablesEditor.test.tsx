@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LocalValue, VariableDoc } from '@/engine/api';
-import { useDocs } from '@/state/docs';
+import type { Doc, EnvironmentDoc, LocalValue, VariableDoc } from '@/engine/api';
+import { blankEnvironment } from '@/state/blank';
+import { docOf, useDocs } from '@/state/docs';
 import { useSession } from '@/state/session';
 import { useSettings } from '@/state/settings';
 import { DialogHost } from '@/ui/dialogs';
@@ -37,12 +38,13 @@ beforeEach(() => {
 });
 
 /** Mục đã lưu trong file, để việc ghi vào file đi qua `item.read` và `item.save`. */
-const show = (values: LocalValue[] = local) => {
+const show = (values: LocalValue[] = local, more: Parameters<typeof fakeEngine>[0] = {}) => {
   const doc = { kind: 'environment', name: 'Thử', variables: rows };
   const engine = fakeEngine({
     'variables.local': () => values,
     'item.read': () => ({ doc, revision: '1' }) as never,
     'item.save': () => ({ revision: '2' }) as never,
+    ...more,
   });
   useSettings.setState({ ...appSettings(), variableColumns: 'two' });
   render(
@@ -85,6 +87,57 @@ describe('bảng biến hai cột', () => {
     ]);
   });
 
+  it('ô biến mất khi con trỏ còn ở trong thì chữ đang gõ vẫn được cất', async () => {
+    const engine = show([]);
+    await userEvent.type(current(1), 'moi');
+    cleanup();
+    show([]);
+    await userEvent.type(screen.getByLabelText('Giá trị bí mật, dòng 3'), 'kin');
+    const second = show([]);
+    cleanup();
+    expect(engine.paramsOf('variables.set')).toEqual([
+      { scope: 'e', name: 'goc', value: 'moi', secret: false },
+    ]);
+    expect(second.paramsOf('variables.set')).toEqual([
+      { scope: 'e', name: 'khoa', value: 'kin', secret: true },
+    ]);
+  });
+
+  it('Persist ghi giá trị mới nhất, không phải bản đã cũ trên màn hình', async () => {
+    const values = [own('goc', 'cu')];
+    const engine = show(values);
+    const button = await screen.findByRole('button', { name: 'Persist' });
+    values[0] = own('goc', 'script vừa đổi');
+    await userEvent.click(button);
+    await screen.findByText('Đã ghi giá trị của “goc” vào Initial');
+    const [saved] = engine.paramsOf('item.save');
+    expect((saved as { doc: { variables: VariableDoc[] } }).doc.variables[0]?.value).toBe(
+      'script vừa đổi',
+    );
+  });
+
+  it('hoàn tác Persist trả lại cả Initial đang sửa mà chưa lưu', async () => {
+    const saved = { kind: 'environment' as const, ...blankEnvironment('Thử'), variables: rows };
+    const doc = { ...saved, variables: [row('goc', 'chưa lưu'), ...rows.slice(1)] };
+    const open = { id: 'e', doc, saved: { doc: saved, revision: '1' }, parent: null };
+    let file: Doc = saved;
+    show([own('goc', 'rieng')], {
+      'item.read': () => ({ doc: file, revision: '1' }) as never,
+      'item.save': (params) => {
+        file = (params as { doc: Doc }).doc;
+        return { revision: '1' } as never;
+      },
+    });
+    useDocs.setState({ docs: { e: { ...open, dirty: true, outside: null } } });
+    const initial = (of?: Doc) => (of as EnvironmentDoc | undefined)?.variables[0]?.value;
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Persist' }));
+    await vi.waitFor(() => expect(initial(docOf('e')?.doc)).toBe('rieng'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await vi.waitFor(() => expect(initial(docOf('e')?.doc)).toBe('chưa lưu'));
+    expect(initial(file)).toBe('chung');
+  });
+
   it('Persist all hỏi trước, ghi vào file rồi mới bỏ Current, và chừa biến bí mật', async () => {
     const engine = show();
     await userEvent.click(await screen.findByRole('button', { name: 'Persist all' }));
@@ -99,10 +152,9 @@ describe('bảng biến hai cột', () => {
       row('khoa', '', true),
     ]);
     const methods = engine.calls.map(({ method }) => method);
-    expect(methods.indexOf('item.save')).toBeLessThan(methods.indexOf('variables.forget'));
-    expect(engine.paramsOf('variables.forget')).toEqual([
-      { scope: 'e', name: 'goc' },
-      { scope: 'e', name: 'cong' },
+    expect(methods.indexOf('item.save')).toBeLessThan(methods.indexOf('variables.forgetAll'));
+    expect(engine.paramsOf('variables.forgetAll')).toEqual([
+      { scope: 'e', names: ['goc', 'cong'] },
     ]);
   });
 
@@ -110,15 +162,20 @@ describe('bảng biến hai cột', () => {
     const engine = show();
     await userEvent.click(await screen.findByRole('button', { name: 'Reset all' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Bỏ' }));
-    expect(engine.paramsOf('variables.forget')).toEqual([
-      { scope: 'e', name: 'goc' },
-      { scope: 'e', name: 'cong' },
+    await screen.findByText('Đã bỏ 2 giá trị Current');
+    expect(engine.paramsOf('variables.forgetAll')).toEqual([
+      { scope: 'e', names: ['goc', 'cong'] },
     ]);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
-    expect(engine.paramsOf('variables.set')).toEqual([
-      { scope: 'e', name: 'goc', value: 'rieng', secret: false, removed: false },
-      { scope: 'e', name: 'cong', value: '81', secret: false, removed: false },
+    expect(engine.paramsOf('variables.setAll')).toEqual([
+      {
+        scope: 'e',
+        values: [
+          { name: 'goc', value: 'rieng', removed: false },
+          { name: 'cong', value: '81', removed: false },
+        ],
+      },
     ]);
   });
 

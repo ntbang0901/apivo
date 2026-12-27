@@ -19,6 +19,7 @@ import { confirm } from '@/ui/dialogs';
 import { Tooltip } from '@/ui/Tooltip';
 import { toast } from '@/ui/toast';
 import { copyValue } from './copyValue';
+import { useHeldText } from './heldText';
 import { attempt } from './items';
 import { LocalOnly } from './LocalOnly';
 import { undoable } from './undo';
@@ -407,8 +408,20 @@ interface SecretProps {
 
 /** Giá trị bí mật được cất ngay khi rời ô, không chờ lưu file vì nó không nằm trong file. */
 function SecretValue({ scope, name, saved, index }: SecretProps) {
-  const [text, setText] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
+  const save = async (typed: string) => {
+    if (!name) return;
+    await attempt(t('Chưa cất được giá trị'), async () => {
+      await call('variables.set', { scope, name, value: typed, secret: true });
+      if (!shown) setText((now) => (now === typed ? null : now));
+    });
+  };
+  const {
+    draft: text,
+    setDraft: setText,
+    type,
+    keep,
+  } = useHeldText(`secret ${scope} ${name}`, save);
   const has = saved !== undefined && !saved.removed;
   const toggle = () =>
     attempt(t('Chưa đọc được giá trị'), async () => {
@@ -418,13 +431,6 @@ function SecretValue({ scope, name, saved, index }: SecretProps) {
       if (shown) setText(null);
       setShown(!shown);
     });
-  const keep = () => {
-    if (text === null || !name) return;
-    void attempt(t('Chưa cất được giá trị'), async () => {
-      await call('variables.set', { scope, name, value: text, secret: true });
-      if (!shown) setText(null);
-    });
-  };
   return (
     <div className={styles.secret}>
       <input
@@ -435,7 +441,7 @@ function SecretValue({ scope, name, saved, index }: SecretProps) {
         autoComplete="off"
         spellCheck={false}
         disabled={!name}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onBlur={keep}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing) keep();
