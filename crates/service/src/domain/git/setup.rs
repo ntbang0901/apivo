@@ -24,6 +24,7 @@ const IGNORED: &str = "# File của hệ điều hành và file tạm của s1po
 .DS_Store
 Thumbs.db
 .s1post-*
+!.s1post-scan
 # File môi trường thường chứa khóa thật
 .env
 .env.*

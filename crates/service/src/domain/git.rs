@@ -25,6 +25,7 @@ use crate::{
 };
 
 pub(crate) use changes::{FileChange, group_file, homes, method_of};
+pub(crate) use commit::committing;
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = vec![Route::new("git.status", status)];
@@ -79,7 +80,9 @@ fn is_own(path: &str) -> bool {
         let rest = path.strip_prefix(*own);
         rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
     };
-    path == "s1post.yaml" || Workspace::ITEM_PATHS.iter().any(is_under)
+    path == "s1post.yaml"
+        || path == s1post_scan::IGNORE_FILE
+        || Workspace::ITEM_PATHS.iter().any(is_under)
 }
 
 /// Tên file chưa ai dùng, đứng cạnh `path`.

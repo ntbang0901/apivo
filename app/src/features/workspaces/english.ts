@@ -58,12 +58,10 @@ export const english: Dictionary = {
   'Mã màu': 'Color code',
   'Màu này gần với đỏ của lỗi và của môi trường chạy thật, nên dễ nhìn nhầm.':
     'This color is close to the red used for errors and live environments, so it is easy to misread.',
-  'App chỉnh độ sáng của màu này cho từng nền để chữ luôn đọc được, như hai mẫu dưới.':
-    'The app adjusts how bright this color is on each background so text stays readable, as shown below.',
+  'App chỉnh độ sáng của màu này cho từng theme để chữ luôn đọc được, như hai mẫu dưới.':
+    'The app adjusts how bright this color is in each theme so text stays readable, as shown below.',
   'Đang chọn': 'Selected',
   'Liên kết': 'Link',
-  'Nền sáng': 'Light background',
-  'Nền tối': 'Dark background',
   'Đã thêm {count} mục từ {name}': 'Added {count} {count:item|items} from {name}',
   'Chưa hoàn tác được': "Couldn't undo",
   'Chọn thư mục của workspace': "Choose the workspace's folder",

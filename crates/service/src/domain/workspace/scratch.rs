@@ -22,7 +22,7 @@ fn folder(ctx: &Ctx) -> PathBuf {
 
 /// Hỏi đĩa đường dẫn thật có thể rất lâu với ổ mạng, nên chỉ hỏi khi chữ trong đường dẫn còn gợi ra
 /// khu nháp.
-pub(super) fn holds(ctx: &Ctx, path: &Path) -> bool {
+pub(crate) fn holds(ctx: &Ctx, path: &Path) -> bool {
     let folder = folder(ctx);
     let named = path.components().any(|part| part.as_os_str() == FOLDER);
     path.starts_with(&folder) || named && entry::real(path).starts_with(entry::real(&folder))

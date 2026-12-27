@@ -1,8 +1,13 @@
+import { KeyRound } from 'lucide-react';
+import { useState } from 'react';
 import type { ExportPlan } from '@/engine/api';
+import { attempt } from '@/features/parts/items';
+import { announce, move } from '@/features/parts/moveSecrets';
 import { t } from '@/i18n';
 import { openPlace } from '@/shell/openPlace';
 import { docOf, openDoc } from '@/state/docs';
 import { textAt } from '@/state/reveal';
+import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './ExportDialog.module.css';
@@ -17,10 +22,26 @@ interface Props {
   onLocalValues: (on: boolean) => void;
   /** Đóng hộp thoại để đi tới một chỗ. */
   onLeave: () => void;
+  /** File của workspace vừa đổi nên phải tính lại. */
+  onMoved: () => void;
 }
 
-export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, onLeave }: Props) {
+export function Secrets(props: Props) {
+  const { plan, secrets, localValues, onSecrets, onLocalValues, onLeave, onMoved } = props;
+  const [isMoving, setMoving] = useState(false);
   const count = secretCount(plan);
+  // Chỗ chỉ nhận ra theo tên ô, không rõ đoạn nào là bí mật, thì người dùng tự sửa.
+  const movable = plan.plain.flatMap(({ item, pointer, from }) =>
+    from === undefined ? [] : [{ item, pointer, from }],
+  );
+  const keep = async () => {
+    setMoving(true);
+    await attempt(t('Chưa cất được'), async () => {
+      announce([{ moved: await move(movable, { kind: 'variable' }) }]);
+    });
+    setMoving(false);
+    onMoved();
+  };
   const names = secretNames(plan);
   const go = async (item: string, pointer: string) => {
     onLeave();
@@ -69,11 +90,25 @@ export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, 
       )}
       {plan.plain.length > 0 && (
         <section className={styles.part} aria-label={t('Bí mật viết thẳng')}>
-          <Banner kind="warn">
-            {t(
-              '{count} chỗ viết thẳng mật khẩu hay token, chúng sẽ nằm trong file. Muốn giữ lại thì cất vào biến bí mật trước.',
-              { count: plan.plain.length },
-            )}
+          <Banner
+            kind="warn"
+            actions={
+              movable.length > 0 && (
+                <Button size="sm" icon={KeyRound} busy={isMoving} onClick={() => void keep()}>
+                  {t('Cất vào biến bí mật')}
+                </Button>
+              )
+            }
+          >
+            {plan.blocked
+              ? t(
+                  '{count} chỗ viết thẳng mật khẩu hay token. Workspace này đang chặn, nên xử lý xong mới xuất được.',
+                  { count: plan.plain.length },
+                )
+              : t(
+                  '{count} chỗ viết thẳng mật khẩu hay token, chúng sẽ nằm trong file. Muốn giữ lại thì cất vào biến bí mật trước.',
+                  { count: plan.plain.length },
+                )}
           </Banner>
           <Folded
             entries={plan.plain}

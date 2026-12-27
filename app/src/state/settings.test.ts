@@ -78,3 +78,28 @@ test('đổi một mục trong lúc đang đọc thì những mục cửa sổ k
   // Chỉ mục người dùng đổi được gửi đi, nên mục của cửa sổ khác không thể bị đè.
   expect(late.paramsOf('settings.change')).toEqual([{ change: { zoom: 120 } }]);
 });
+
+test('hai cửa sổ đổi cùng một mục cùng lúc thì cuối cùng giống nhau, theo bản phần ruột giữ', async () => {
+  fakeEngine({ 'settings.get': () => appSettings({ zoom: 100 }) });
+  await loadSettings();
+  let kept = 100;
+  let answer = () => {};
+  const engine = fakeEngine({
+    'settings.get': () => appSettings({ zoom: kept }),
+    'settings.change': () =>
+      new Promise((done) => {
+        answer = () => done(null);
+      }),
+  });
+  changeSettings({ zoom: 120 });
+  const written = writeNow();
+  await vi.waitFor(() => expect(engine.paramsOf('settings.change')).toHaveLength(1));
+  // Cửa sổ kia ghi sau, nhưng tin của nó tới trước câu trả lời cho lượt ghi của cửa sổ này.
+  kept = 150;
+  engine.emit({ type: 'settingsChanged' });
+  await vi.waitFor(() => expect(engine.paramsOf('settings.get')).toHaveLength(1));
+  expect(useSettings.getState().zoom).toBe(120);
+  answer();
+  await written;
+  await vi.waitFor(() => expect(useSettings.getState().zoom).toBe(150));
+});

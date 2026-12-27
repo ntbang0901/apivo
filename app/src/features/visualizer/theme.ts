@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { PageTheme } from '@/engine/api';
-import { isDarkTheme } from '@/state/settings';
+import { onRepaint, wornTheme } from '@/styles/look';
 
 function read(): PageTheme {
   const style = getComputedStyle(document.documentElement);
   const color = (name: string) => style.getPropertyValue(name).trim();
   return {
-    dark: isDarkTheme(),
+    dark: wornTheme().kind === 'dark',
     background: color('--surface'),
     surface: color('--surface-2'),
     text: color('--text'),
@@ -15,7 +15,7 @@ function read(): PageTheme {
   };
 }
 
-/** Màu đang dùng của app, đọc lại khi đổi sáng tối hay màu của workspace. */
+/** Màu đang dùng của app, đọc lại khi đổi theme hay đổi màu của workspace. */
 export function usePageTheme(): PageTheme {
   const [theme, setTheme] = useState(read);
   useEffect(() => {
@@ -24,12 +24,11 @@ export function usePageTheme(): PageTheme {
         const next = read();
         return JSON.stringify(next) === JSON.stringify(old) ? old : next;
       });
-    const watcher = new MutationObserver(update);
-    watcher.observe(document.documentElement, { attributes: true });
-    // Màu của workspace nằm trong một thẻ `<style>` ở đầu trang.
-    watcher.observe(document.head, { childList: true, subtree: true, characterData: true });
     update();
-    return () => watcher.disconnect();
+    // Xem thử theme thì không dựng lại trang, vì người dùng sẽ mất chỗ đang xem trong đó.
+    return onRepaint((isPreview) => {
+      if (!isPreview) update();
+    });
   }, []);
   return theme;
 }

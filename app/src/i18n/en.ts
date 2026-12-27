@@ -401,7 +401,8 @@ export const en: Dictionary = {
   'Đang mở {name}…': 'Opening {name}…',
   'Đã xóa workspace {name}': 'Deleted the workspace {name}',
   Chàm: 'Indigo',
-  'Cam đất': 'Terracotta',
+  'Xám đá': 'Slate',
+  'Mặc định': 'Default',
   'Vàng nâu': 'Ochre',
   '{name} (sẽ được tạo)': '{name} (will be created)',
   'Mở “{name}”': 'Open “{name}”',
@@ -430,6 +431,10 @@ export const en: Dictionary = {
   'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
   'Với chữ đang chọn': 'Selected text',
   'Proxy riêng': 'Own proxy',
+  'Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.':
+    'Not written to the file because a secret is still in plain text. Handle it in the notice in the editor, then save again.',
+  'Phần này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Đổi mức chặn ở trang Bí mật bị lộ':
+    'This holds a secret in plain text, and the workspace blocks writing those to files. Change the level on the Exposed secrets page',
   'Khu nháp': 'Scratch space',
   '{count} lần gửi': '{count} {count:send|sends}',
   '{count} dataset': '{count} {count:dataset|datasets}',

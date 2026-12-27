@@ -1,0 +1,105 @@
+import type { ScanPlace, ScanStatus, ScanValue } from '@/engine/api';
+import { call, errorMessage } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
+import { announce, type Done, type MoveTarget, move } from '@/features/parts/moveSecrets';
+import { t } from '@/i18n';
+import { openWorkspace, useSession } from '@/state/session';
+import { openItem } from '@/state/tabs';
+import { withVault } from '@/state/vault';
+import { openDialog } from '@/ui/dialogs';
+import { toast, toastError } from '@/ui/toast';
+import { showSpot } from '../actions';
+import { ReasonDialog, VaultDialog, type VaultTarget } from '../dialogs';
+import { placesOf, readReport, useScanPage } from './state';
+
+const currentWorkspace = () => useSession.getState().workspace?.id;
+
+async function placesOfAll(values: ScanValue[]): Promise<ScanPlace[]> {
+  const found = await Promise.all(values.map(({ key }) => placesOf(key)));
+  return found.flat().filter(({ ignored }) => !ignored);
+}
+
+/** Mỗi workspace là một lần cất riêng, vì biến bí mật thuộc về workspace. */
+async function moveAll(places: ScanPlace[], target: MoveTarget) {
+  const groups = Map.groupBy(places, ({ workspace }) => workspace);
+  const done: Done[] = [];
+  const failed: string[] = [];
+  const stale: string[] = [];
+  for (const [workspace, list] of groups) {
+    const [first] = list;
+    if (!first) continue;
+    const root = workspace === currentWorkspace() ? undefined : first.root;
+    try {
+      done.push({ root, moved: await move(list, target, root) });
+    } catch (error) {
+      failed.push(`${first.workspaceName}: ${errorMessage(error)}`);
+      stale.push(first.root);
+    }
+  }
+  // Thường là file đã đổi từ lần quét trước, nên cho xem lại những chỗ đúng của bây giờ.
+  if (stale.length) await call('scan.run', { job: crypto.randomUUID(), roots: stale });
+  return { done, failed };
+}
+
+async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
+  if (useScanPage.getState().isKeeping) return;
+  useScanPage.setState({ isKeeping: true });
+  await attempt(t('Chưa cất được'), async () => {
+    const places = await placesOfAll(values);
+    // Chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.
+    const readable = places.filter(({ pointer }) => pointer !== '');
+    const work = () => moveAll(readable, target);
+    const result = await (target.kind === 'vault' ? withVault(work) : work());
+    // Đóng hộp mở khóa két nghĩa là thôi.
+    if (!result) return;
+    const { done, failed } = result;
+    if (done.length) announce(done);
+    if (failed.length) toastError(t('Chưa cất được'), failed.join('\n'));
+    const broken = places.length - readable.length;
+    if (broken) {
+      toast(
+        t('{count} chỗ nằm trong chú thích hoặc file đang hỏng, hãy sửa tay', { count: broken }),
+        {
+          kind: 'warn',
+        },
+      );
+    }
+  });
+  await readReport();
+  useScanPage.setState({ isKeeping: false });
+}
+
+export const keepValues = (values: ScanValue[]): Promise<void> =>
+  keep(values, { kind: 'variable' });
+
+export async function vaultValue(value: ScanValue): Promise<void> {
+  const places = await attempt(t('Chưa cất được'), () => placesOfAll([value]));
+  const [first] = places ?? [];
+  if (!first) return;
+  const suggested = { label: value.label, rule: value.rule, field: first.field };
+  const target = await openDialog<VaultTarget>((close) => (
+    <VaultDialog finding={suggested} host="" close={close} />
+  ));
+  if (target) await keep([value], target);
+}
+
+export async function markValues(values: ScanValue[], status: ScanStatus): Promise<void> {
+  let reason = '';
+  if (status === 'ignored') {
+    const typed = await openDialog<string>((close) => (
+      <ReasonDialog isGone={values.every(({ places }) => !places)} close={close} />
+    ));
+    if (typed === undefined) return;
+    reason = typed;
+  }
+  await attempt(t('Chưa đánh dấu được'), () =>
+    call('scan.mark', { keys: values.map(({ key }) => key), status, reason }),
+  );
+  await readReport();
+}
+
+export async function openFound(place: ScanPlace): Promise<void> {
+  if (place.workspace !== currentWorkspace() && !(await openWorkspace(place.root))) return;
+  if (place.pointer) await showSpot(place);
+  else openItem(place.item);
+}

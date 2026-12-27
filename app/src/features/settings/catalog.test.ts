@@ -12,7 +12,12 @@ it('kể ra đúng những mục khác nhau, có giá trị trước và sau khi
     caFiles: ['/tmp/ca.pem'],
   });
   expect(differences(before, after)).toEqual([
-    { path: 'theme', title: 'Nền', before: 'Theo hệ thống', after: 'Tối' },
+    {
+      path: 'theme',
+      title: 'Cách dùng theme',
+      before: 'Theo máy sáng tối',
+      after: 'Một theme tối',
+    },
     { path: 'zoom', title: 'Cỡ giao diện', before: '100', after: '130' },
     { path: 'editor.vim', title: 'Dùng phím của Vim', before: 'Tắt', after: 'Bật' },
     { path: 'caFiles', title: 'CA được tin thêm', before: 'Để trống', after: '/tmp/ca.pem' },
@@ -56,4 +61,11 @@ it('mọi mục của cài đặt đều được kể khi khác', () => {
   });
   // Header bị ẩn được chọn ở từng request, không có dòng nào trong trang cài đặt.
   expect(missed).toEqual(['send.hiddenHeaders']);
+});
+
+it('theme trong file cài đặt mà bản này không có thì nói rõ, kể cả khi tên trùng hàm có sẵn', () => {
+  for (const fixedTheme of ['cua-ban-sau', 'constructor', '__proto__']) {
+    const [found] = differences(appSettings(), appSettings({ fixedTheme }));
+    expect(found?.after).toBe(`${fixedTheme} (bản app này không có)`);
+  }
 });

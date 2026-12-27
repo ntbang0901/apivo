@@ -26,9 +26,38 @@ export const english: Dictionary = {
   'Bình thường chỉ https:// mới đi qua đường hầm CONNECT.':
     'Normally only https:// goes through a CONNECT tunnel.',
   'Giao diện': 'Appearance',
-  Nền: 'Theme',
-  Sáng: 'Light',
-  Tối: 'Dark',
+  'Cách dùng theme': 'Theme mode',
+  'Theme luôn dùng': 'Theme',
+  'Theme ban ngày': 'Daytime theme',
+  'Theme ban đêm': 'Nighttime theme',
+  'Theo máy sáng tối': 'Match system',
+  'Một theme': 'Single theme',
+  'Một theme sáng': 'Single light theme',
+  'Một theme tối': 'Single dark theme',
+  'Máy đang ở chế độ sáng, nên app đang dùng {name}.':
+    'Your system is in light mode, so the app is using {name}.',
+  'Máy đang ở chế độ tối, nên app đang dùng {name}.':
+    'Your system is in dark mode, so the app is using {name}.',
+  'Luôn dùng một theme, kể cả khi máy đổi sáng tối.':
+    'Always uses one theme, even when your system switches between light and dark.',
+  'Cài đặt đang giữ một theme mà bản app này không có, nên tạm dùng theme mặc định.':
+    'Your settings name a theme this version does not have, so the default theme is used for now.',
+  'Workspace này có màu riêng, nên màu nhấn trên app lấy theo màu đó. Các mẫu dưới là màu gốc của theme.':
+    'This workspace has its own color, which replaces the accent color in the app. The samples below show each theme as it is.',
+  'Ban ngày, khi máy ở chế độ sáng': 'Day, when your system is light',
+  'Ban đêm, khi máy ở chế độ tối': 'Night, when your system is dark',
+  'Tương phản cao': 'High contrast',
+  '{name} (bản app này không có)': '{name} (not in this version)',
+  'Nguồn màu và giấy phép': 'Color sources and licenses',
+  'Một số theme dùng bảng màu công khai, phát hành theo giấy phép MIT. Màu chữ đã được chỉnh độ sáng so với bản gốc để dễ đọc hơn.':
+    'Some themes use public color palettes released under the MIT license. Text colors were made lighter or darker than the originals so they are easier to read.',
+  'Chọn theme…': 'Choose theme…',
+  'Theme: theo máy sáng tối': 'Theme: match system',
+  'Theme: {name}': 'Theme: {name}',
+  'Đang dùng {name} cả ngày lẫn đêm': 'Using {name} day and night',
+  'Theme này không cùng sáng tối với máy, nên app thôi đổi theo máy.':
+    'This theme does not match your system, so the app stopped following it.',
+  'Theo máy lại': 'Match system again',
   'Ngôn ngữ': 'Language',
   'Cỡ giao diện': 'Interface size',
   'Chỗ hiện response': 'Response position',

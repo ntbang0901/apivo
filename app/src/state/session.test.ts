@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { Doc, WorkspaceInfo } from '@/engine/api';
+import type { Doc, Envelope, WorkspaceInfo } from '@/engine/api';
+import { connect } from '@/engine/client';
 import { type FakeEngine, fakeEngine } from '../../tests/engine';
 import { appSettings } from '../../tests/world';
 import { blankRequest } from './blank';
@@ -7,6 +8,7 @@ import { docOf, editDoc, useDocs } from './docs';
 import { writeNow } from './later';
 import { recall, remember } from './memory';
 import { closeWorkspace, createWorkspace, openWorkspace, start, useSession } from './session';
+import { useTree } from './tree';
 import { activeEnvironment, chooseEnvironment } from './variables';
 
 const info = (path: string, change: Partial<WorkspaceInfo> = {}): WorkspaceInfo => ({
@@ -106,6 +108,35 @@ test('đang mở thì cho biết là đang mở gì, xong hay hỏng đều thô
   stop();
   expect([...seen]).toContain('/mat');
   expect(now().opening).toBeNull();
+});
+
+test('file thêm từ bên ngoài đúng lúc workspace đang mở vẫn hiện trong cây', async () => {
+  let onDrafts: (() => void) | undefined;
+  let send = (_: Envelope) => {};
+  let collections = ['a'];
+  connect({
+    call: async (_, method) => {
+      if (method === 'workspace.open') return info('/a') as never;
+      if (method === 'workspace.tree') return { collections, environments: [], nodes: {} } as never;
+      if (method === 'draft.list') await new Promise<void>((done) => (onDrafts = done));
+      if (method === 'settings.get') return appSettings() as never;
+      return (method === 'workspace.list' ? [] : {}) as never;
+    },
+    listen: (handler) => {
+      send = handler;
+      return () => {};
+    },
+    blobUrl: (name) => name,
+  });
+  await start();
+  const opening = openWorkspace('/a');
+  await vi.waitFor(() => expect(onDrafts).toBeDefined());
+  collections = ['a', 'b'];
+  const event = { type: 'itemsChanged', added: ['b'], changed: [], removed: [], moved: false };
+  send({ workspace: '/a', event } as Envelope);
+  onDrafts?.();
+  await opening;
+  await vi.waitFor(() => expect(useTree.getState().collections).toEqual(['a', 'b']));
 });
 
 test('đọc workspace mới hỏng giữa chừng thì về màn hình chào, không để cửa sổ trắng', async () => {

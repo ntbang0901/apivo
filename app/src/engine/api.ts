@@ -105,7 +105,15 @@ total: number,
 /**
  * Số thứ tự của tin mới nhất, 0 khi đang trống.
  */
-last: number, dropped: number, } | { "type": "mocksChanged" } | { "type": "mockCalls", run: number, 
+last: number, dropped: number, } | { "type": "scanChanged" } | { "type": "scanProgress", job: string, 
+/**
+ * Số workspace đã quét xong.
+ */
+done: number, total: number, 
+/**
+ * ID của workspace đang quét.
+ */
+workspace: string, } | { "type": "mocksChanged" } | { "type": "mockCalls", run: number, 
 /**
  * Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
  */
@@ -128,7 +136,16 @@ logFile: string, };
 /**
  * Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
  */
-export type AppSettings = { theme: ThemeChoice, language: Language, 
+export type AppSettings = { 
+/**
+ * Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
+ */
+theme: ThemeChoice, 
+/**
+ * ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
+ * theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+ */
+fixedTheme: string, dayTheme: string, nightTheme: string, language: Language, 
 /**
  * Cỡ của cả giao diện, tính bằng phần trăm.
  */
@@ -560,6 +577,8 @@ problem: string | null,
  */
 key: string, };
 
+export type CheckParams = { items: Array<ScanItem>, };
+
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
 /**
@@ -949,6 +968,12 @@ place: string, text: string, };
 
 export type CurrentPassword = { current: string, };
 
+export type CustomPattern = { id: string, name: string, 
+/**
+ * Phần bí mật là nhóm trong ngoặc đầu tiên, không có nhóm thì là cả chỗ khớp.
+ */
+regex: string, enabled: boolean, };
+
 /**
  * Vì sao phần thân không trọn.
  */
@@ -1316,7 +1341,11 @@ localValues: number,
 /**
  * Mật khẩu và token viết thẳng, sẽ nằm trong file.
  */
-plain: Array<PlainSecret>, omissions: Array<ExportNote>, 
+plain: Array<PlainSecret>, 
+/**
+ * Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+ */
+blocked: boolean, omissions: Array<ExportNote>, 
 /**
  * Tên những phần tử còn chữ chưa lưu. File xuất lấy bản đã lưu.
  */
@@ -1725,6 +1754,12 @@ response: HopResponse | null, timings: TimingsView, connection: ConnectionView |
 
 export type HttpChoice = "1.1" | "2" | "auto";
 
+export type IgnoreParams = { items: Array<ScanItem>, places: Array<ScanSpotRef>, reason?: string, 
+/**
+ * Bỏ chúng ra khỏi danh sách, để hoàn tác.
+ */
+undo?: boolean, };
+
 export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, headerPresets: number, };
 
 export type ImportDone = { 
@@ -2055,6 +2090,8 @@ export type MakeMock = { from: MakeFrom,
  */
 environment?: string, };
 
+export type MarkParams = { keys: Array<string>, status: ScanStatus, reason?: string, };
+
 export type MarkResolved = { key: string, };
 
 export type Message = { headers: Array<[string, string]>, body: string, 
@@ -2289,6 +2326,18 @@ export type MockTemplate = "users" | "products" | "orders" | "posts";
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
+export type MoveParams = { 
+/**
+ * Thư mục của workspace cần làm, thiếu là workspace đang mở.
+ */
+root?: string, 
+/**
+ * Bản đang sửa của mọi phần tử khác với file.
+ */
+drafts: Array<ScanItem>, places: Array<ScanSpotRef>, target: MoveTarget, };
+
+export type MoveTarget = { "kind": "variable" } | { "kind": "vault", name: string, domains: Array<string>, };
+
 export type Moved = { 
 /**
  * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
@@ -2299,6 +2348,16 @@ undo: Array<Placed>, brought: Brought | null, };
  * Một lần chuyển phần tử, đủ để đưa về.
  */
 export type MovedItems = { created: Array<string>, trash: Array<string>, };
+
+export type MovedSecret = { 
+/**
+ * Tên biến hoặc tên mục trong két đang giữ giá trị.
+ */
+name: string, 
+/**
+ * Số chỗ đã thay.
+ */
+places: number, };
 
 export type NameForFolder = { name: string, };
 
@@ -2495,6 +2554,10 @@ problem: CookieProblem | null, done: AddedCookies | null, };
 
 export type PathPart = string | number;
 
+export type PatternId = { id: string, };
+
+export type PatternTrial = { matches: Array<SampleMatch>, workspaces: Array<TriedWorkspace>, };
+
 /**
  * Cách viết nội dung thành chữ.
  */
@@ -2541,7 +2604,7 @@ order: number | null, };
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
-export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message";
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message" | "text";
 
 export type PlainSecret = { item: string, 
 /**
@@ -2555,7 +2618,11 @@ pointer: string, part: PlainPart,
 /**
  * Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
  */
-field: string, };
+field: string, 
+/**
+ * Chỗ bí mật bắt đầu trong ô, để cất được bằng `scan.move`. Thiếu khi chỉ nhận ra theo tên ô.
+ */
+from?: number, };
 
 export type Point = { mock: string, 
 /**
@@ -3439,6 +3506,16 @@ mock: string,
  */
 scenario: string, };
 
+export type RunParams = { 
+/**
+ * Để dừng bằng `scan.stop` và nhận ra tin báo tiến độ.
+ */
+job: string, 
+/**
+ * Thư mục những workspace cần quét. Thiếu là mọi workspace trên máy.
+ */
+roots?: Array<string>, };
+
 /**
  * Một chỗ cần chạy: request nào, ở vòng nào.
  */
@@ -3578,6 +3655,12 @@ export type SameName = { scope: string, name: string, kind: Kind, };
 
 export type SampleField = { name: string, value: string, };
 
+export type SampleMatch = { 
+/**
+ * Vị trí tính theo đơn vị UTF-16.
+ */
+from: number, to: number, };
+
 export type SampleOf = { request: string, environment?: string, };
 
 export type SampleTable = { 
@@ -3632,6 +3715,8 @@ export type SaveLog = { log: string,
  * Trống là mọi tin khớp `filter`.
  */
 seq?: number, filter?: MessageFilter, path: string, };
+
+export type SavePattern = { pattern: CustomPattern, };
 
 export type SavePreset = { 
 /**
@@ -3689,6 +3774,184 @@ export type SavedTemplate = { id: string,
  * Tên những chỗ đã được bỏ trống vì trông như bí mật.
  */
 blanked: Array<string>, };
+
+/**
+ * Một phần tử vừa được đổi, để giao diện đưa vào tab đang mở.
+ */
+export type ScanChange = { id: string, draft: Doc | null, saved: ScanSavedDoc | null, };
+
+export type ScanCheck = { findings: Array<ScanFinding>, 
+/**
+ * Vì sao danh sách bỏ qua của workspace không đọc được.
+ */
+problem: string | null, };
+
+export type ScanCommit = { mode: ScanMode, findings: Array<ScanFinding>, 
+/**
+ * Tên những phần tử có chỗ bị nhắc. Chú thích của phần tử thì không có tên, chỉ có đường dẫn.
+ */
+names: { [key in string]: string }, };
+
+export type ScanCommitParams = { 
+/**
+ * Những mục sắp commit, như ở `git.commit`.
+ */
+keys: Array<string>, };
+
+/**
+ * Độ chắc đây là bí mật, chắc nhất đứng cuối.
+ */
+export type ScanConfidence = "low" | "medium" | "high" | "certain";
+
+export type ScanExample = { name: string, pointer: string, field: string, };
+
+/**
+ * Một chỗ nghi là bí mật, không kèm giá trị.
+ */
+export type ScanFinding = { 
+/**
+ * ID của phần tử, hoặc đường dẫn của file được xét nguyên văn.
+ */
+item: string, 
+/**
+ * Trống khi file được xét nguyên văn, lúc đó app không sửa hộ được.
+ */
+pointer: string, 
+/**
+ * Vị trí trong ô, tính theo đơn vị UTF-16.
+ */
+from: number, to: number, 
+/**
+ * Mã loại, như `github-pat` hay `field`.
+ */
+rule: string, 
+/**
+ * Tên nhà cung cấp hoặc tên mẫu riêng, trống ở các loại chung.
+ */
+label: string, confidence: ScanConfidence, masked: string, 
+/**
+ * Tên header, tham số hay biến của ô.
+ */
+field: string, };
+
+export type ScanHistory = { 
+/**
+ * Số workspace nằm trong Git đã xem.
+ */
+workspaces: number, 
+/**
+ * Số giá trị khác nhau thấy trong lịch sử.
+ */
+found: number, 
+/**
+ * Những workspace không xem được, kèm lý do.
+ */
+failed: Array<string>, stopped: boolean, };
+
+/**
+ * Một phần tử cần xét.
+ */
+export type ScanItem = { id: string, 
+/**
+ * Bản đang sửa, dùng thay cho bản trong file.
+ */
+doc?: Doc, 
+/**
+ * Chỗ sẽ lưu, khi phần tử chưa có file.
+ */
+parent?: string, };
+
+export type ScanLeft = { item: string, name: string, pointer: string, };
+
+export type ScanMode = "auto" | "warn" | "block" | "off";
+
+export type ScanMoved = { moved: Array<MovedSecret>, items: Array<ScanChange>, 
+/**
+ * Những chỗ còn giữ giá trị, người dùng phải tự sửa.
+ */
+left: Array<ScanLeft>, 
+/**
+ * Đưa lại bằng `scan.undo`.
+ */
+undo: string, };
+
+export type ScanPlace = { workspace: string, 
+/**
+ * Thư mục của workspace, để mở hoặc làm việc với nó.
+ */
+root: string, workspaceName: string, item: string, name: string, pointer: string, from: number, to: number, field: string, ignored: boolean, };
+
+export type ScanReport = { values: Array<ScanValue>, workspaces: Array<ScanWorkspace>, };
+
+export type ScanSavedDoc = { doc: Doc, revision: string, };
+
+export type ScanSettings = { mode: ScanMode, inGit: boolean, 
+/**
+ * Có xét mỗi khi lưu không.
+ */
+active: boolean, };
+
+/**
+ * Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
+ */
+export type ScanSpotRef = { item: string, pointer: string, from: number, };
+
+/**
+ * Người dùng đã làm gì với một giá trị.
+ */
+export type ScanStatus = "new" | "stored" | "revoked" | "ignored" | "accepted";
+
+export type ScanSummary = { 
+/**
+ * Số workspace đã quét.
+ */
+workspaces: number, 
+/**
+ * Số phần tử đã quét.
+ */
+items: number, 
+/**
+ * Số chỗ nghi ngờ, không tính những chỗ đã được bỏ qua.
+ */
+places: number, 
+/**
+ * Những workspace quét không được trọn vẹn, kèm lý do.
+ */
+failed: Array<string>, stopped: boolean, };
+
+export type ScanUndone = { items: Array<ScanChange>, 
+/**
+ * ID những phần tử đã được sửa tiếp nên để nguyên.
+ */
+changed: Array<string>, };
+
+export type ScanValue = { key: string, status: ScanStatus, reason: string, rule: string, label: string, confidence: ScanConfidence, masked: string, 
+/**
+ * Từng được commit, nên còn phải thu hồi khóa.
+ */
+committed: boolean, 
+/**
+ * Trang quản lý khóa của nhà cung cấp.
+ */
+manage: string | null, firstSeen: number, lastSeen: number, places: number, 
+/**
+ * ID những workspace đang có giá trị này.
+ */
+workspaces: Array<string>, 
+/**
+ * Một trong những chỗ đó. Giá trị che hết thì chỉ nhờ chỗ mới phân biệt được.
+ */
+example: ScanExample | null, };
+
+export type ScanWorkspace = { id: string, root: string, name: string, 
+/**
+ * Khu nháp: giao diện tự đặt tên theo ngôn ngữ.
+ */
+scratch: boolean, 
+/**
+ * Lần quét cả workspace gần nhất.
+ */
+at: number | null, items: number, places: number, };
 
 export type ScopeId = { scope: string, };
 
@@ -3967,6 +4230,8 @@ export type SetPassword = { password: string,
  */
 current?: string, };
 
+export type SetScanMode = { mode: ScanMode, };
+
 export type SetSecret = { name: string, 
 /**
  * `null` là xóa.
@@ -4237,6 +4502,8 @@ export type States = { app: { [key in string]: JsonValue },
 workspace: { [key in string]: JsonValue }, };
 
 export type Stop = { send: string, };
+
+export type StopParams = { job: string, };
 
 export type StopRun = { run: number, };
 
@@ -4655,11 +4922,45 @@ export type TreeView = {
  */
 collections: Array<string>, environments: Array<string>, datasets?: Array<string>, mocks: Array<string>, nodes: { [key in string]: TreeNode }, };
 
+export type TriedWorkspace = { name: string, 
+/**
+ * Số chỗ khớp.
+ */
+count: number, 
+/**
+ * Vài chỗ khớp, đã che.
+ */
+examples: Array<string>, 
+/**
+ * Vì sao không quét thử được.
+ */
+problem: string | null, };
+
 export type TroubleKind = "missing" | "file" | "sql" | "refused" | "connect" | "login" | "tls" | "tunnel" | "timeout" | "stopped" | "tooBig" | "other";
 
 export type TrustDataFile = { path: string, };
 
+export type TryPattern = { pattern: CustomPattern, 
+/**
+ * Đoạn chữ người dùng dán vào để thử.
+ */
+sample?: string, 
+/**
+ * Thư mục của những workspace cần quét thử.
+ */
+roots?: Array<string>, };
+
 export type Unabsorb = { receipt: Receipt, };
+
+export type UndoParams = { 
+/**
+ * Thư mục của workspace đã cất, thiếu là workspace đang mở.
+ */
+root?: string, token: string, 
+/**
+ * Bản đang sửa của mọi phần tử khác với file.
+ */
+drafts: Array<ScanItem>, };
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
@@ -4737,6 +5038,8 @@ export type UsedItem = { id: string, kind: Kind, name: string, path: Array<strin
  * Có thay đổi chưa lưu; bản đang sửa cũng được đổi theo.
  */
 unsaved: boolean, uses: Array<VariableUse>, };
+
+export type ValueKey = { key: string, };
 
 export type ValuePlace = { 
 /**
@@ -5316,6 +5619,24 @@ export interface Api {
   'run.size': { params: StartRun; result: RunSize };
   'run.start': { params: StartRun; result: RunEntry };
   'run.stop': { params: StopRun; result: boolean };
+  'scan.check': { params: CheckParams; result: ScanCheck };
+  'scan.commit': { params: ScanCommitParams; result: ScanCommit };
+  'scan.history': { params: RunParams; result: ScanHistory };
+  'scan.ignore': { params: IgnoreParams; result: null };
+  'scan.kinds': { params: Nothing; result: Array<string> };
+  'scan.list': { params: Nothing; result: ScanReport };
+  'scan.mark': { params: MarkParams; result: null };
+  'scan.move': { params: MoveParams; result: ScanMoved };
+  'scan.patterns': { params: Nothing; result: Array<CustomPattern> };
+  'scan.places': { params: ValueKey; result: Array<ScanPlace> };
+  'scan.removePattern': { params: PatternId; result: Array<CustomPattern> };
+  'scan.run': { params: RunParams; result: ScanSummary };
+  'scan.savePattern': { params: SavePattern; result: Array<CustomPattern> };
+  'scan.setMode': { params: SetScanMode; result: ScanSettings };
+  'scan.settings': { params: Nothing; result: ScanSettings };
+  'scan.stop': { params: StopParams; result: boolean };
+  'scan.tryPattern': { params: TryPattern; result: PatternTrial };
+  'scan.undo': { params: UndoParams; result: ScanUndone };
   'search.cancel': { params: CancelSearch; result: boolean };
   'search.find': { params: SearchParams; result: SearchResult };
   'search.plan': { params: ReplaceParams; result: ReplacePlan };

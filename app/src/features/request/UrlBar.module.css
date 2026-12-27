@@ -79,7 +79,7 @@
 .send > .more {
   width: 26px;
   padding: 0;
-  border-left: 1px solid color-mix(in srgb, var(--on-accent) 30%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--on-accent-fill) 30%, transparent);
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 

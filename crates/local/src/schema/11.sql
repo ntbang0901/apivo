@@ -1,17 +1,40 @@
--- Nơi nào có script được đọc cookie của máy khác, và được phép đọc máy nào.
-CREATE TABLE cookie_grant (
-    workspace TEXT NOT NULL,
-    owner TEXT NOT NULL,
-    host TEXT NOT NULL,
-    name TEXT NOT NULL,
-    at INTEGER NOT NULL,
-    PRIMARY KEY (workspace, owner, host)
+-- Kết quả quét bí mật. Không cột nào giữ giá trị: chỉ mã băm có muối của máy này và bản đã che.
+CREATE TABLE scan_value (
+    -- Mã băm của giá trị. Giá trị quá ngắn dò ngược được từ mã băm, nên dùng chỗ nó đứng.
+    key TEXT PRIMARY KEY,
+    -- new, stored, revoked, accepted, ignored
+    status TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    rule TEXT NOT NULL,
+    label TEXT NOT NULL,
+    confidence TEXT NOT NULL,
+    masked TEXT NOT NULL,
+    -- Từng thấy trong lịch sử Git, nên gỡ khỏi file là chưa đủ.
+    committed INTEGER NOT NULL DEFAULT 0,
+    first_seen INTEGER NOT NULL,
+    last_seen INTEGER NOT NULL
 );
--- Những script đã có lúc đồng ý cho máy đó. Script mới hay bị sửa ở ngoài app thì phải hỏi lại.
-CREATE TABLE cookie_grant_script (
+
+CREATE TABLE scan_place (
     workspace TEXT NOT NULL,
-    owner TEXT NOT NULL,
-    host TEXT NOT NULL,
-    script TEXT NOT NULL,
-    PRIMARY KEY (workspace, owner, host, script)
+    value TEXT NOT NULL,
+    item TEXT NOT NULL,
+    pointer TEXT NOT NULL,
+    start INTEGER NOT NULL,
+    stop INTEGER NOT NULL,
+    -- Tên phần tử, đã che những gì giống bí mật.
+    name TEXT NOT NULL,
+    field TEXT NOT NULL,
+    -- Nằm trong danh sách bỏ qua của workspace.
+    ignored INTEGER NOT NULL,
+    PRIMARY KEY (workspace, item, pointer, start)
+);
+CREATE INDEX scan_place_by_value ON scan_place (value);
+
+-- Lần quét cả workspace gần nhất.
+CREATE TABLE scan_run (
+    workspace TEXT PRIMARY KEY,
+    at INTEGER NOT NULL,
+    items INTEGER NOT NULL,
+    places INTEGER NOT NULL
 );

@@ -1,5 +1,5 @@
-import { Columns2, Monitor, Moon, Proportions, RotateCcw, Rows2, Sun } from 'lucide-react';
-import type { Language, RequestLayout, ThemeChoice, VariableColumns } from '@/engine/api';
+import { Columns2, Monitor, Proportions, RotateCcw, Rows2 } from 'lucide-react';
+import type { Language, RequestLayout, VariableColumns } from '@/engine/api';
 import { t } from '@/i18n';
 import { runCommand } from '@/shell/registry';
 import { changeSettings, useSettings } from '@/state/settings';
@@ -17,19 +17,6 @@ export function GeneralPage() {
   return (
     <>
       <Group title={t('Giao diện')}>
-        <Line of="theme">
-          <Segmented<ThemeChoice>
-            size="md"
-            label={t('Nền')}
-            value={settings.theme}
-            options={[
-              { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
-              { value: 'light', label: t('Sáng'), icon: Sun },
-              { value: 'dark', label: t('Tối'), icon: Moon },
-            ]}
-            onChange={(theme) => changeSettings({ theme })}
-          />
-        </Line>
         <Line of="language">
           <Segmented<Language>
             size="md"

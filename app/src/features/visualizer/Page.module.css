@@ -20,3 +20,9 @@
   border: 0;
   background: var(--surface);
 }
+
+/* WebKit lấy kiểu thanh cuộn của trang trong từ thẻ `iframe`, rãnh không tô thì trắng cả ở theme tối. */
+.frame::-webkit-scrollbar-track,
+.frame::-webkit-scrollbar-corner {
+  background: var(--surface);
+}

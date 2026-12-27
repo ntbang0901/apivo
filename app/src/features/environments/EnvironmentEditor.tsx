@@ -35,6 +35,7 @@ export function EnvironmentEditor({ id }: { id: string }) {
         {!isGlobals && <UseButton id={id} />}
       </EditorHead>
       <div className={styles.page}>
+        <Parts of="editorNotices" id={id} />
         {isGlobals ? (
           <p className={styles.about}>
             {t(
