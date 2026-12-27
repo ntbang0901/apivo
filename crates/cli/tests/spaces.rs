@@ -542,3 +542,34 @@ fn init_makes_nothing_when_the_specification_cannot_be_read() {
     );
     assert!(place.path("repo/s1post/s1post.yaml").exists());
 }
+
+/// Khu nháp là workspace app cất trong thư mục dữ liệu của nó. App không liệt kê và không cho xóa.
+#[test]
+fn the_scratch_pad_of_the_app_is_left_to_the_app() {
+    let place = Place::new();
+    space::workspace(&place);
+    ok(&place, "w", &["workspace", "add", "."]);
+    let root = place.path("data/scratch/0f0e");
+    let mut files = Workspace::create(&root, "Khu nháp").unwrap();
+    space::environment(&mut files, "Nháp riêng", vec![]);
+    let data = place.path("data");
+    let db = Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();
+    let manifest = files.manifest().id.clone();
+    db.remember_workspace(&manifest, &manifest, &root.to_string_lossy(), "Khu nháp")
+        .unwrap();
+
+    let listed = ok(&place, "w", &["workspace", "list", "--all"]);
+    assert!(!listed.to_string().contains("nháp"), "{listed}");
+    let found = ok(&place, "w", &["search", "Nháp", "--all-workspaces"]);
+    assert_eq!(found["total"], 0, "{found}");
+    for command in [
+        &["workspace", "delete", "Khu nháp", "--yes"][..],
+        &["workspace", "forget", "Khu nháp"],
+    ] {
+        at(&place, "w", command).exits(2);
+    }
+    let path = root.to_string_lossy();
+    let refused = at(&place, "w", &["workspace", "delete", &path, "--yes"]).exits(2);
+    assert!(refused.err.contains("khu nháp"), "{}", refused.err);
+    assert!(root.join("s1post.yaml").exists());
+}

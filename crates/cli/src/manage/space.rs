@@ -8,11 +8,11 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_local::{ChangeKind, Db, now};
+use s1post_local::{ChangeKind, Db, WorkspaceRow, now};
 use s1post_shared::{
     changes::Shadow,
     values::Values,
-    workspace::{local_id, real},
+    workspace::{is_scratch, local_id, real},
 };
 use s1post_store::Workspace;
 
@@ -73,6 +73,17 @@ pub fn open(chosen: Option<&str>, typed: Option<&str>) -> Result<Space> {
     Ok(Space::of(files))
 }
 
+/// Các workspace app biết trên máy này, không kể khu nháp của nó.
+pub fn known(db: Option<&Db>) -> Result<Vec<WorkspaceRow>> {
+    let Some(db) = db else {
+        return Ok(vec![]);
+    };
+    let data = vault::data_dir()?;
+    let mut rows = db.workspaces()?;
+    rows.retain(|row| !is_scratch(&data, Path::new(&row.path)));
+    Ok(rows)
+}
+
 /// `--workspace` là thư mục, hoặc tên một workspace app đã mở trên máy này.
 fn named(chosen: &str) -> Result<PathBuf> {
     let path = Path::new(chosen);
@@ -85,10 +96,7 @@ fn named(chosen: &str) -> Result<PathBuf> {
             }
         };
     }
-    let rows = match vault::open()? {
-        Some(db) => db.workspaces()?,
-        None => vec![],
-    };
+    let rows = known(vault::open()?.as_ref())?;
     let wanted = find::folded(chosen);
     let mut found: Vec<_> = rows
         .into_iter()

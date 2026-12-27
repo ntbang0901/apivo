@@ -112,10 +112,7 @@ fn spaces(args: &SearchArgs) -> Result<Vec<Space>> {
     if !args.all_workspaces {
         return Ok(vec![space::open(args.common.workspace.as_deref(), None)?]);
     }
-    let rows = match vault::open()? {
-        Some(db) => db.workspaces()?,
-        None => vec![],
-    };
+    let rows = space::known(vault::open()?.as_ref())?;
     let listed = rows.into_iter().filter(|row| row.listed);
     let all = listed.filter_map(|row| Workspace::open(Path::new(&row.path)).ok());
     Ok(all.map(Space::of).collect())
@@ -202,10 +199,8 @@ fn elements(files: &Workspace, within: Option<&str>, wanted: &Wanted, hits: &mut
 }
 
 fn workspaces(wanted: &Wanted, hits: &mut Vec<Hit>) -> Result<()> {
-    let Some(db) = vault::open()? else {
-        return Ok(());
-    };
-    for row in db.workspaces()?.into_iter().filter(|row| row.listed) {
+    let known = space::known(vault::open()?.as_ref())?;
+    for row in known.into_iter().filter(|row| row.listed) {
         let pieces = [
             (Place::Name, row.name.clone(), false),
             (Place::Address, row.path.clone(), false),

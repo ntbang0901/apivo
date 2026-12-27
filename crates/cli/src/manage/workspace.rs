@@ -12,7 +12,7 @@ use anyhow::{Context, Result};
 use s1post_local::{Db, WorkspaceRow};
 use s1post_shared::{
     trash,
-    workspace::{holds_home, local_id, real},
+    workspace::{holds_home, is_scratch, local_id, real},
 };
 use s1post_store::{Doc, GLOBALS, Kind, Workspace};
 use serde_json::{Value, json};
@@ -131,18 +131,11 @@ fn here() -> Option<PathBuf> {
     space::root_from(&here).map(|root| real(&root))
 }
 
-fn rows(db: Option<&Db>) -> Result<Vec<WorkspaceRow>> {
-    Ok(match db {
-        Some(db) => db.workspaces()?,
-        None => vec![],
-    })
-}
-
 fn list(filter: Option<&str>, all: bool, out: &Out) -> Result<()> {
     let db = vault::open()?;
     let here = here();
     let wanted = filter.map(find::folded);
-    let shown: Vec<WorkspaceRow> = rows(db.as_ref())?
+    let shown: Vec<WorkspaceRow> = space::known(db.as_ref())?
         .into_iter()
         .filter(|row| row.listed && (all || row.archived_at.is_none()))
         .filter(|row| {
@@ -291,6 +284,11 @@ async fn delete(space: &Space, out: &Out) -> Result<()> {
     let files = &space.files;
     let name = files.manifest().name.clone();
     let root = real(files.root());
+    if is_scratch(&vault::data_dir()?, &root) {
+        return Err(
+            Fail::refused("đây là khu nháp của app nên không xóa được từ dòng lệnh").into(),
+        );
+    }
     let counts = counts(files);
     out.confirm(&format!(
         "Xóa workspace \"{name}\" ({} collection, {} environment) ở {}? File vào thùng rác của máy, còn bí mật, lịch sử và bản nháp trên máy bị xóa hẳn.",
@@ -349,7 +347,7 @@ fn forget(place: &str, out: &Out) -> Result<()> {
     let wanted = find::folded(place);
     let target = Path::new(place);
     let target = target.exists().then(|| real(target));
-    let found: Vec<WorkspaceRow> = rows(db.as_ref())?
+    let found: Vec<WorkspaceRow> = space::known(db.as_ref())?
         .into_iter()
         .filter(|row| match &target {
             Some(target) => real(Path::new(&row.path)) == *target,

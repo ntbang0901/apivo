@@ -12,6 +12,17 @@ pub fn real(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
 }
 
+/// Thư mục con của thư mục dữ liệu chứa khu nháp của app.
+const SCRATCH: &str = "scratch";
+
+/// Khu nháp là của riêng app: không nằm trong danh sách, không đổi tên, chuyển hay xóa. Hỏi đĩa đường
+/// dẫn thật có thể rất lâu với ổ mạng, nên chỉ hỏi khi chữ trong đường dẫn còn gợi ra khu nháp.
+pub fn is_scratch(data_dir: &Path, path: &Path) -> bool {
+    let folder = data_dir.join(SCRATCH);
+    let named = path.components().any(|part| part.as_os_str() == SCRATCH);
+    path.starts_with(&folder) || named && real(path).starts_with(real(&folder))
+}
+
 /// Thư mục này chứa cả thư mục riêng của người dùng, nên không được biến nó thành workspace hay xóa
 /// cả nó.
 pub fn holds_home(root: &Path) -> bool {
