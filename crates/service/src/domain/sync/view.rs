@@ -71,11 +71,11 @@ pub(super) async fn run_now(ctx: &Ctx) -> Result<SyncState, ApiError> {
         }
         status.working = true;
     });
-    publish(&ctx.app, &space, &session);
+    publish(&ctx.app, &session);
     let done = round::run(&ctx.app, &space, &session).await;
     session.set_status(|status| status.working = false);
     let counted = session.count_pending(&ctx.app, &space).await;
-    publish(&ctx.app, &space, &session);
+    publish(&ctx.app, &session);
     session.wake.notify_one();
     done?;
     counted?;
@@ -89,7 +89,7 @@ async fn now(ctx: Ctx, _: Nothing) -> Result<SyncState, ApiError> {
 async fn pause(ctx: Ctx, _: Nothing) -> Result<SyncState, ApiError> {
     let (space, session) = linked(&ctx)?;
     ctx.db().pause_sync(&space.id, true)?;
-    publish(&ctx.app, &space, &session);
+    publish(&ctx.app, &session);
     current(&ctx)
 }
 
@@ -97,7 +97,7 @@ async fn resume(ctx: Ctx, _: Nothing) -> Result<SyncState, ApiError> {
     let (space, session) = linked(&ctx)?;
     ctx.db().pause_sync(&space.id, false)?;
     session.wake.notify_one();
-    publish(&ctx.app, &space, &session);
+    publish(&ctx.app, &session);
     current(&ctx)
 }
 
@@ -114,7 +114,7 @@ async fn set_mode(ctx: Ctx, params: SetMode) -> Result<SyncState, ApiError> {
     };
     ctx.db().set_sync_mode(&space.id, mode)?;
     session.wake.notify_one();
-    publish(&ctx.app, &space, &session);
+    publish(&ctx.app, &session);
     current(&ctx)
 }
 

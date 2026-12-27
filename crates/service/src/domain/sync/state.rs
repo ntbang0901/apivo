@@ -1,8 +1,14 @@
 //! Trạng thái đồng bộ của một workspace, như giao diện đọc.
 
+use std::{
+    sync::{Arc, atomic::Ordering},
+    time::Duration,
+};
+
 use s1post_git::Git;
 use s1post_local::SyncLink;
 use serde::{Deserialize, Serialize};
+use tokio::{runtime::Handle, time::sleep};
 use ts_rs::TS;
 
 use super::session::{Session, Status, lock};
@@ -159,13 +165,40 @@ pub(crate) fn of(
     })
 }
 
-/// Báo cho các cửa sổ khi có gì khác lần báo trước.
-pub(crate) fn publish(app: &App, space: &Space, session: &Session) {
+/// Đổi liền nhau trong khoảng này thì chỉ báo một lần, bằng trạng thái lúc hết khoảng.
+const GATHER: Duration = Duration::from_millis(200);
+
+/// Sắp báo cho các cửa sổ. Lượt đồng bộ xong trong [`GATHER`] thì thanh dưới không chớp chữ "đang
+/// đồng bộ".
+pub(crate) fn publish(app: &App, session: &Arc<Session>) {
+    if session.telling.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let Ok(runtime) = Handle::try_current() else {
+        session.telling.store(false, Ordering::Release);
+        return tell(app, session);
+    };
+    let (weak, session) = (app.downgrade(), session.clone());
+    runtime.spawn(async move {
+        sleep(GATHER).await;
+        // Hạ cờ trước khi đọc: thay đổi tới sau lúc đọc phải xếp được lượt báo mới.
+        session.telling.store(false, Ordering::Release);
+        if let Some(app) = weak.upgrade() {
+            tell(&app, &session);
+        }
+    });
+}
+
+/// Báo khi có gì khác lần báo trước.
+fn tell(app: &App, session: &Session) {
+    let Some(space) = app.space(&session.workspace) else {
+        return;
+    };
     let found = app
         .db()
         .sync_link(&session.workspace)
         .map_err(ApiError::from);
-    let Ok(state) = found.and_then(|link| of(app, space, link, session.status())) else {
+    let Ok(state) = found.and_then(|link| of(app, &space, link, session.status())) else {
         return;
     };
     let mut told = lock(&session.told);

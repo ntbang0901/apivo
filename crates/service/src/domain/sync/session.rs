@@ -54,6 +54,8 @@ pub(crate) struct Session {
     /// Lần chọn gần đây, để hoàn tác.
     pub undo: Mutex<VecDeque<Undo>>,
     closed: AtomicBool,
+    /// Đã có một lượt báo đang chờ tới giờ.
+    pub telling: AtomicBool,
     /// Bản đã báo cho giao diện lần cuối.
     pub told: Mutex<Option<SyncState>>,
 }
@@ -80,6 +82,7 @@ impl Session {
             status: Mutex::default(),
             undo: Mutex::default(),
             closed: AtomicBool::new(false),
+            telling: AtomicBool::new(false),
             told: Mutex::default(),
         }
     }

@@ -60,7 +60,7 @@ pub(crate) async fn work(weak: WeakApp, session: Arc<Session>) {
             && link.mode != "manual";
         if due && may_run {
             session.set_status(|status| status.working = true);
-            publish(&app, &space, &session);
+            publish(&app, &session);
             let done = round::run(&app, &space, &session).await;
             session.set_status(|status| status.working = false);
             match done {
@@ -71,7 +71,7 @@ pub(crate) async fn work(weak: WeakApp, session: Arc<Session>) {
         if let Err(error) = session.count_pending(&app, &space).await {
             note(&app, &error);
         }
-        publish(&app, &space, &session);
+        publish(&app, &session);
         let delay = if failures > 0 {
             backoff(failures)
         } else {

@@ -361,7 +361,7 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
     };
     remember(&mut lock(&session.undo), undo);
     session.wake.notify_one();
-    publish(&ctx.app, &space, &session);
+    publish(&ctx.app, &session);
     Ok(answered)
 }
 
@@ -420,6 +420,6 @@ async fn undo_answer(ctx: Ctx, params: UndoId) -> Result<(), ApiError> {
         })
         .await?;
     session.wake.notify_one();
-    publish(&ctx.app, &space, &session);
+    publish(&ctx.app, &session);
     current(&ctx).map(drop)
 }

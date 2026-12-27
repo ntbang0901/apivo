@@ -735,6 +735,31 @@ async fn a_workspace_one_may_not_see_is_refused_in_words() {
     assert!(!path.exists());
 }
 
+/// Một lượt đổi trạng thái vài lần liền: cửa sổ chỉ cần biết nó đứng lại ở đâu.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_burst_of_state_changes_is_told_once() {
+    let server = TestServer::start().await;
+    let (an, _, _) = pair(&server).await;
+    by_hand(&an).await;
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    let mut events = an.app.events();
+    for _ in 0..10 {
+        an.call("sync.pause", json!({})).await;
+        an.call("sync.resume", json!({})).await;
+    }
+    an.call("sync.pause", json!({})).await;
+    let mut told = vec![];
+    let quiet = Duration::from_millis(600);
+    while let Ok(Some(envelope)) = tokio::time::timeout(quiet, events.next()).await {
+        let event = serde_json::to_value(envelope.event).unwrap();
+        if event["type"] == "syncChanged" {
+            told.push(event["state"]["phase"].clone());
+        }
+    }
+    assert!(told.len() < 5, "{told:?}");
+    assert_eq!(told.last(), Some(&json!("paused")), "{told:?}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn offline_work_is_sent_when_the_server_is_back() {
     let mut server = TestServer::start().await;
