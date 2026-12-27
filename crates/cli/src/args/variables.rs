@@ -97,6 +97,13 @@ pub enum EnvCommand {
     },
 }
 
+impl EnvCommand {
+    /// Có thể ghi vào workspace.
+    pub fn edits(&self) -> bool {
+        !matches!(self, Self::List { .. } | Self::Get { .. })
+    }
+}
+
 #[derive(Subcommand, Debug)]
 pub enum GlobalsCommand {
     /// Xem mọi biến toàn cục, hoặc giá trị một biến
@@ -119,6 +126,13 @@ pub enum GlobalsCommand {
         #[arg(value_name = "BIẾN", required = true, help_heading = "Đối số")]
         names: Vec<String>,
     },
+}
+
+impl GlobalsCommand {
+    /// Có thể ghi vào workspace.
+    pub fn edits(&self) -> bool {
+        !matches!(self, Self::Get { .. })
+    }
 }
 
 #[derive(Args, Debug)]

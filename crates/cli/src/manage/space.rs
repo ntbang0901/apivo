@@ -16,7 +16,10 @@ use s1post_shared::{
 };
 use s1post_store::Workspace;
 
-use super::find;
+use super::{
+    find,
+    turn::{self, Turn},
+};
 use crate::{
     fail::{Code, Fail},
     vault,
@@ -27,6 +30,7 @@ pub struct Space {
     pub files: Workspace,
     db: OnceCell<Db>,
     id: OnceCell<String>,
+    turn: Option<Turn>,
 }
 
 /// Thư mục mà `s1post init` tạo trong một repo có file khác.
@@ -50,8 +54,30 @@ pub fn may_create_store() -> bool {
 /// Workspace mà lệnh nói tới: `--workspace`, nếu không thì workspace chứa thư mục hiện tại, hoặc
 /// chứa đường dẫn vừa gõ.
 pub fn open(chosen: Option<&str>, typed: Option<&str>) -> Result<Space> {
-    let root = match chosen {
-        Some(chosen) => named(chosen)?,
+    open_at(&root(chosen, typed)?)
+}
+
+/// Như `open`, và giữ lượt sửa cho tới khi `Space` mất.
+pub fn open_to_edit(chosen: Option<&str>, typed: Option<&str>) -> Result<Space> {
+    edit_at(&root(chosen, typed)?)
+}
+
+pub fn edit_at(root: &Path) -> Result<Space> {
+    // Phải tới lượt rồi mới đọc, để thấy những gì lệnh trước vừa ghi.
+    let turn = turn::wait(root);
+    let mut space = open_at(root)?;
+    space.turn = turn;
+    Ok(space)
+}
+
+fn open_at(root: &Path) -> Result<Space> {
+    let files = Workspace::open(root).with_context(|| root.display().to_string())?;
+    Ok(Space::of(files))
+}
+
+fn root(chosen: Option<&str>, typed: Option<&str>) -> Result<PathBuf> {
+    match chosen {
+        Some(chosen) => named(chosen),
         None => {
             let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
             let beside = |typed: &str| {
@@ -66,11 +92,10 @@ pub fn open(chosen: Option<&str>, typed: Option<&str>) -> Result<Space> {
                 Fail::not_found(
                     "thư mục này không nằm trong workspace nào. Thêm --workspace <THƯ MỤC|TÊN>, hoặc tạo bằng s1post init",
                 )
-            })?
+                .into()
+            })
         }
-    };
-    let files = Workspace::open(&root).with_context(|| root.display().to_string())?;
-    Ok(Space::of(files))
+    }
 }
 
 /// Các workspace app biết trên máy này, không kể khu nháp của nó.
@@ -133,6 +158,7 @@ impl Space {
             files,
             db: OnceCell::new(),
             id: OnceCell::new(),
+            turn: None,
         }
     }
 

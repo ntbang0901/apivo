@@ -130,6 +130,16 @@ pub enum CollectionCommand {
     },
 }
 
+impl CollectionCommand {
+    /// Có thể ghi vào workspace.
+    pub fn edits(&self) -> bool {
+        !matches!(
+            self,
+            Self::List { .. } | Self::Get { .. } | Self::Score { .. }
+        )
+    }
+}
+
 #[derive(Subcommand, Debug)]
 pub enum FolderCommand {
     /// Liệt kê folder, trong cả workspace hoặc trong một collection hay folder
@@ -182,6 +192,13 @@ pub enum FolderCommand {
         #[arg(value_name = "FOLDER", help_heading = "Đối số")]
         item: String,
     },
+}
+
+impl FolderCommand {
+    /// Có thể ghi vào workspace.
+    pub fn edits(&self) -> bool {
+        !matches!(self, Self::List { .. } | Self::Get { .. })
+    }
 }
 
 #[derive(Subcommand, Debug)]
@@ -250,6 +267,13 @@ pub enum RequestCommand {
         #[arg(value_name = "REQUEST", help_heading = "Đối số")]
         item: String,
     },
+}
+
+impl RequestCommand {
+    /// Có thể ghi vào workspace.
+    pub fn edits(&self) -> bool {
+        !matches!(self, Self::List { .. } | Self::Get { .. })
+    }
 }
 
 /// Phần xác thực và script, chung cho collection, folder và request.
@@ -421,6 +445,13 @@ pub enum ExampleCommand {
         #[arg(value_name = "VÍ DỤ", help_heading = "Đối số")]
         item: String,
     },
+}
+
+impl ExampleCommand {
+    /// Có thể ghi vào workspace.
+    pub fn edits(&self) -> bool {
+        !matches!(self, Self::List { .. } | Self::Get { .. })
+    }
 }
 
 #[derive(Args, Debug, Default)]

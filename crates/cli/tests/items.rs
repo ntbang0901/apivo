@@ -3,12 +3,23 @@
 mod space;
 mod support;
 
+use std::thread;
+
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
 fn run(place: &Place, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command.current_dir(place.path("w"));
+    command.output().unwrap().into()
+}
+
+/// Lệnh chạy trên máy có chỗ cất dữ liệu của app.
+fn kept(place: &Place, args: &[&str]) -> Ran {
+    let mut command = place.command(args);
+    command
+        .env("S1POST_DATA", place.path("data"))
+        .current_dir(place.path("w"));
     command.output().unwrap().into()
 }
 
@@ -772,4 +783,28 @@ fn what_an_item_cannot_hold_is_refused_instead_of_dropped() {
         said.contains("100 tới 599") && !said.contains(" is not "),
         "{said}"
     );
+}
+
+#[test]
+fn commands_run_at_the_same_time_do_not_lose_each_others_work() {
+    let place = Place::new();
+    space::workspace(&place);
+    kept(&place, &["collection", "create", "C"]).exits(0);
+    kept(&place, &["env", "create", "E"]).exits(0);
+    let place = &place;
+    thread::scope(|all| {
+        for at in 0..10 {
+            all.spawn(move || kept(place, &["request", "create", "C", "Cùng tên"]).exits(0));
+            all.spawn(move || {
+                let ran = kept(place, &["env", "set", "E", &format!("v{at}={at}")]).exits(0);
+                assert!(!ran.err.contains("lịch sử"), "{}", ran.err);
+            });
+        }
+    });
+    let requests = kept(place, &["request", "list", "--json"]).exits(0).json();
+    assert_eq!(requests.as_array().unwrap().len(), 10);
+    let environment = kept(place, &["env", "get", "E"]).exits(0).out;
+    for at in 0..10 {
+        assert!(environment.contains(&format!("v{at}")), "{environment}");
+    }
 }

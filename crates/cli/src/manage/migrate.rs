@@ -8,7 +8,12 @@ use s1post_local::ChangeKind;
 use s1post_shared::workspace::local_id;
 use s1post_store::Workspace;
 
-use super::{import, out::Out, space::Space, workspace};
+use super::{
+    import,
+    out::Out,
+    space::{self, Space},
+    workspace,
+};
 use crate::{
     args::{Common, ImportArgs},
     fail::Fail,
@@ -36,9 +41,12 @@ pub async fn run(
     if source != "-" {
         import::check(source).await?;
     }
-    let files = match existing {
-        true => Workspace::open(&output).with_context(|| output.display().to_string())?,
-        false => workspace::start(&output, &workspace::folder_title(&output))?,
+    let mut space = match existing {
+        true => space::edit_at(&output)?,
+        false => Space::of(workspace::start(
+            &output,
+            &workspace::folder_title(&output),
+        )?),
     };
     let args = ImportArgs {
         sources: vec![source.to_owned()],
@@ -54,7 +62,6 @@ pub async fn run(
         ssl_extra_ca_certs: vec![],
         common: common.clone(),
     };
-    let mut space = Space::of(files);
     let before = space.snapshot();
     let done = import::run(&args, &mut space, out).await;
     match &done {

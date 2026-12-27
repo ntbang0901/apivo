@@ -127,11 +127,10 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
         return Ok(0);
     }
 
-    let files = match &existing {
-        Some(root) => Workspace::open(root).with_context(|| root.display().to_string())?,
-        None => workspace::start(&target, &name)?,
+    let mut opened = match &existing {
+        Some(root) => space::edit_at(root)?,
+        None => Space::of(workspace::start(&target, &name)?),
     };
-    let mut opened = Space::of(files);
     let imported = match &spec {
         Some(spec) => import::quietly(&mut opened, &spec.display().to_string())
             .await

@@ -19,6 +19,7 @@ mod scripts;
 mod search;
 pub(crate) mod space;
 mod trash;
+mod turn;
 mod variables;
 mod view;
 mod workspace;
@@ -30,14 +31,20 @@ use time::UtcOffset;
 use crate::args::{CollectionCommand, ManageCommand};
 use out::Out;
 
-/// Mở workspace, chạy lệnh sửa nó, rồi ghi lịch sử kể cả khi lệnh hỏng giữa chừng.
-macro_rules! edit {
-    ($chosen:expr, |$space:ident| $command:expr) => {{
-        let mut owned = space::open($chosen, None)?;
-        let before = owned.snapshot();
+/// Mở workspace rồi chạy lệnh. Lệnh sửa workspace thì ghi lịch sử, kể cả khi nó hỏng giữa chừng.
+macro_rules! with {
+    ($chosen:expr, $command:ident.$edits:ident(), |$space:ident| $run:expr) => {{
+        let edits = $command.$edits();
+        let mut owned = match edits {
+            true => space::open_to_edit($chosen, None)?,
+            false => space::open($chosen, None)?,
+        };
+        let before = edits.then(|| owned.snapshot());
         let $space = &mut owned;
-        let code = $command.await;
-        owned.keep_history(before, None);
+        let code = $run.await;
+        if let Some(before) = before {
+            owned.keep_history(before, None);
+        }
         code
     }};
 }
@@ -56,7 +63,7 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
         ManageCommand::Init(args) => init::init(&args, &out).await,
         ManageCommand::Search(args) => search::run(&args, &out),
         ManageCommand::Import(args) => {
-            let mut space = space::open(chosen, None)?;
+            let mut space = space::open_to_edit(chosen, None)?;
             let before = space.snapshot();
             let code = import::run(&args, &mut space, &out).await;
             space.keep_history(before, Some(ChangeKind::Imported));
@@ -69,7 +76,11 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
         ManageCommand::Convert(args) => export::convert(&args, &out).await,
         ManageCommand::Lint(args) => {
             // Đường dẫn gõ vào có thể nằm trong workspace khác thư mục đang đứng.
-            let mut space = space::open(chosen, args.place.as_deref())?;
+            let open = match args.fix {
+                true => space::open_to_edit,
+                false => space::open,
+            };
+            let mut space = open(chosen, args.place.as_deref())?;
             let before = space.snapshot();
             let code = lint::run(&args, &space, &out);
             if args.fix {
@@ -79,10 +90,14 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
             code
         }
         ManageCommand::Env { command, .. } => {
-            edit!(chosen, |space| variables::env(command, space, &out))
+            with!(chosen, command.edits(), |space| variables::env(
+                command, space, &out
+            ))
         }
         ManageCommand::Globals { command, .. } => {
-            edit!(chosen, |space| variables::globals(command, space, &out))
+            with!(chosen, command.edits(), |space| variables::globals(
+                command, space, &out
+            ))
         }
         // Dựng workspace ở chỗ được chỉ, nên không cần đang đứng trong workspace nào.
         ManageCommand::Collection {
@@ -95,16 +110,24 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
             ..
         } => migrate::run(&source, &output, skip_secrets, &common, &out).await,
         ManageCommand::Collection { command, .. } => {
-            edit!(chosen, |space| items::collection(command, space, &out))
+            with!(chosen, command.edits(), |space| items::collection(
+                command, space, &out
+            ))
         }
         ManageCommand::Folder { command, .. } => {
-            edit!(chosen, |space| items::folder(command, space, &out))
+            with!(chosen, command.edits(), |space| items::folder(
+                command, space, &out
+            ))
         }
         ManageCommand::Request { command, .. } => {
-            edit!(chosen, |space| items::request(command, space, &out))
+            with!(chosen, command.edits(), |space| items::request(
+                command, space, &out
+            ))
         }
         ManageCommand::Example { command, .. } => {
-            edit!(chosen, |space| example::run(command, space, &out))
+            with!(chosen, command.edits(), |space| example::run(
+                command, space, &out
+            ))
         }
     }
 }
