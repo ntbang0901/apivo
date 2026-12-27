@@ -165,7 +165,7 @@ impl CookieGate for RunCookieGate {
         let changed = db
             .has_cookie_grant(&space.id, &self.owner.id)
             .and_then(|has| {
-                let known = db.allows_cookie_script(&space.id, &self.owner.id, &asker.source)?;
+                let known = db.knows_cookie_script(&space.id, &self.owner.id, &asker.source)?;
                 Ok(has && !known)
             })
             .unwrap_or(false);
@@ -205,13 +205,7 @@ pub(crate) fn follow_edit(
         return Ok(());
     }
     for (old, new) in edited {
-        let trusted = match old {
-            Some(old) => db.allows_cookie_script(space, owner, old)?,
-            None => true,
-        };
-        if trusted {
-            db.learn_cookie_script(space, owner, new)?;
-        }
+        db.learn_cookie_script(space, owner, old.map(String::as_str), new)?;
     }
     Ok(())
 }

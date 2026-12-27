@@ -1,4 +1,4 @@
-use rusqlite::{Connection, params};
+use rusqlite::params;
 
 use crate::{Db, DbError, now, vault::grants::hash};
 
@@ -50,14 +50,14 @@ impl Db {
         Ok(self
             .lock()
             .prepare_cached(
-                "SELECT 1 FROM cookie_grant g JOIN cookie_grant_script s
-                 USING (workspace, owner)
-                 WHERE g.workspace = ?1 AND g.owner = ?2 AND g.host = ?3 AND s.script = ?4",
+                "SELECT 1 FROM cookie_grant_script
+                 WHERE workspace = ?1 AND owner = ?2 AND host = ?3 AND script = ?4",
             )?
             .exists([workspace, owner, host, &hash(script)])?)
     }
 
-    pub fn allows_cookie_script(
+    /// Script này đã được cho phép đọc cookie của ít nhất một máy.
+    pub fn knows_cookie_script(
         &self,
         workspace: &str,
         owner: &str,
@@ -90,50 +90,49 @@ impl Db {
             params![workspace, owner, host, name, now()],
         )?;
         for script in scripts {
-            learn(&change, workspace, owner, script)?;
+            change.execute(
+                "INSERT INTO cookie_grant_script (workspace, owner, host, script)
+                 VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING",
+                [workspace, owner, host, &hash(script)],
+            )?;
         }
         change.commit()?;
         Ok(())
     }
 
-    /// Thêm một script vào nơi đã được đồng ý, khi chính người dùng vừa sửa nó trong app.
+    /// Chính người dùng vừa sửa script trong app: bản mới đọc được đúng những máy mà bản cũ đọc được.
+    /// Không có bản cũ thì là script họ vừa thêm vào nơi đã đồng ý.
     pub fn learn_cookie_script(
         &self,
         workspace: &str,
         owner: &str,
-        script: &str,
+        old: Option<&str>,
+        new: &str,
     ) -> Result<(), DbError> {
-        learn(&self.lock(), workspace, owner, script)
+        let old = old.map(hash);
+        self.lock().execute(
+            "INSERT INTO cookie_grant_script (workspace, owner, host, script)
+             SELECT workspace, owner, host, ?4 FROM cookie_grant g
+             WHERE workspace = ?1 AND owner = ?2 AND (?3 IS NULL OR EXISTS (
+                 SELECT 1 FROM cookie_grant_script s
+                 WHERE s.workspace = g.workspace AND s.owner = g.owner AND s.host = g.host
+                 AND s.script = ?3))
+             ON CONFLICT DO NOTHING",
+            params![workspace, owner, old, hash(new)],
+        )?;
+        Ok(())
     }
 
     pub fn revoke_cookies(&self, workspace: &str, owner: &str, host: &str) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
-        change.execute(
+        for sql in [
             "DELETE FROM cookie_grant WHERE workspace = ?1 AND owner = ?2 AND host = ?3",
-            [workspace, owner, host],
-        )?;
-        // Không còn máy nào thì lần đồng ý sau bắt đầu lại, không mang theo script cũ.
-        change.execute(
-            "DELETE FROM cookie_grant_script WHERE workspace = ?1 AND owner = ?2
-             AND NOT EXISTS (SELECT 1 FROM cookie_grant WHERE workspace = ?1 AND owner = ?2)",
-            [workspace, owner],
-        )?;
+            "DELETE FROM cookie_grant_script WHERE workspace = ?1 AND owner = ?2 AND host = ?3",
+        ] {
+            change.execute(sql, [workspace, owner, host])?;
+        }
         change.commit()?;
         Ok(())
     }
-}
-
-fn learn(
-    connection: &Connection,
-    workspace: &str,
-    owner: &str,
-    script: &str,
-) -> Result<(), DbError> {
-    connection.execute(
-        "INSERT INTO cookie_grant_script (workspace, owner, script) VALUES (?1, ?2, ?3)
-         ON CONFLICT DO NOTHING",
-        [workspace, owner, &hash(script)],
-    )?;
-    Ok(())
 }

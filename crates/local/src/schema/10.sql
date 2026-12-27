@@ -7,10 +7,11 @@ CREATE TABLE cookie_grant (
     at INTEGER NOT NULL,
     PRIMARY KEY (workspace, owner, host)
 );
--- Những script đã có lúc đồng ý. Script mới hay bị sửa ở ngoài app thì phải hỏi lại.
+-- Những script đã có lúc đồng ý cho máy đó. Script mới hay bị sửa ở ngoài app thì phải hỏi lại.
 CREATE TABLE cookie_grant_script (
     workspace TEXT NOT NULL,
     owner TEXT NOT NULL,
+    host TEXT NOT NULL,
     script TEXT NOT NULL,
-    PRIMARY KEY (workspace, owner, script)
+    PRIMARY KEY (workspace, owner, host, script)
 );
