@@ -1,4 +1,5 @@
 import type { GrpcResult } from '@/engine/api';
+import { StatusPill } from '@/features/parts/responseHeader/StatusPill';
 import { formatNumber, sentence, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { useSends } from '@/state/send';
@@ -23,19 +24,23 @@ export function Status({ id }: { id: string }) {
     );
   }
   return (
-    <div className={styles.status}>
+    <>
       <Code result={result} />
-      <span>{formatMs(report.elapsed)}</span>
+      <span className={styles.number} data-shed="6">
+        {formatMs(report.elapsed)}
+      </span>
       {result.kind !== 'unary' && (
-        <span>
+        <span className={styles.number} data-shed="2">
           {t('gửi {sent}, nhận {received} tin', {
             sent: formatNumber(result.sent),
             received: formatNumber(result.received),
           })}
         </span>
       )}
-      <span title={t('Dung lượng nhận')}>{formatBytes(result.receivedBytes)}</span>
-    </div>
+      <span className={styles.number} title={t('Dung lượng nhận')} data-shed="5">
+        {formatBytes(result.receivedBytes)}
+      </span>
+    </>
   );
 }
 
@@ -44,11 +49,10 @@ function Code({ result }: { result: GrpcResult }) {
     <Popover
       title={`${result.code} ${result.name}`}
       trigger={
-        <button type="button" className={styles.code} aria-label={t('Mã trạng thái')}>
-          <Badge tone={result.code === 0 ? 'ok' : 'error'}>
-            {result.code} {result.name}
-          </Badge>
-        </button>
+        <StatusPill tone={result.code === 0 ? 'ok' : 'error'} aria-label={t('Mã trạng thái')}>
+          {result.code}
+          <span data-shed="4"> {result.name}</span>
+        </StatusPill>
       }
     >
       <p className={styles.explain}>{sentence(result.explain)}</p>

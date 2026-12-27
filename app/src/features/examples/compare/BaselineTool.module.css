@@ -27,13 +27,7 @@
   display: none;
 }
 
-/* Khung response hẹp thì chỉ còn lá cờ và số chỗ, để chỗ cho tên các mục. */
-@container (max-width: 780px) {
-  .words {
-    display: none;
-  }
-
-  .number {
-    display: inline;
-  }
+/* Hàng hẹp thì chỉ còn lá cờ và số chỗ. */
+[data-gone] + .number {
+  display: inline;
 }

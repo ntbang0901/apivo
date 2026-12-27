@@ -9,7 +9,8 @@ import { useSlow } from '@/ui/delay';
 import { Kbd } from '@/ui/Kbd';
 import { EmptyState } from '@/ui/Notice';
 import { NoAnswerBanner } from '../parts/NoAnswerBanner';
-import { SectionBar, useOpenSection } from '../parts/sections';
+import { ResponseHeader } from '../parts/responseHeader/ResponseHeader';
+import { useOpenSection } from '../parts/sections';
 import { CutNotice } from './CutNotice';
 import { LiveResponse } from './live/LiveResponse';
 import styles from './ResponsePane.module.css';
@@ -43,19 +44,18 @@ export function ResponsePane({ id }: { id: string }) {
   const { component: Current } = current;
   return (
     <div className={styles.pane} aria-busy={isSending}>
-      <SectionBar
+      <ResponseHeader
         id={id}
         label={t('Các mục của response')}
         sections={sections}
         current={current.id}
         onChange={choose}
-        trailing={
-          <>
-            <Summary id={id} onNetwork={() => choose('network')} />
-            <Parts of="responseTools" id={id} />
-          </>
-        }
-      />
+        tools={<Parts of="responseTools" id={id} side="left" />}
+      >
+        <Summary id={id} onNetwork={() => choose('network')}>
+          <Parts of="responseTools" id={id} side="right" />
+        </Summary>
+      </ResponseHeader>
       <Parts of="responseNotices" id={id} />
       <Warnings id={id} report={report} />
       {report.response && <CutNotice response={report.response} />}

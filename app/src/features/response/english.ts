@@ -223,8 +223,6 @@ export const english: Dictionary = {
     'The server wants you to wait until {time} before sending again.',
   'Chưa nối được tới server.': 'No connection to the server was made.',
   'Xem mục Mạng': 'View Network',
-  'Body trên đường truyền': 'Body on the wire',
-  Cộng: 'Sum',
   Phần: 'Part',
   'Body nén bằng {packing}, giải nén ra {size}.':
     'The body was compressed with {packing} and unpacks to {size}.',
@@ -232,7 +230,6 @@ export const english: Dictionary = {
   'Nén ở đây không làm body nhỏ đi.': "Compression didn't make this body smaller.",
   '{count} lượt đi về': '{count} {count:round trip|round trips}',
   'Lượt cuối': 'Last round trip',
-  'Thời gian từng chặng': 'Time per phase',
   'Mở trang Chứng chỉ': 'Open Certificates',
   'Chờ tới khi nào xong rồi gửi lại': 'Wait as long as it takes and send again',
   'Tắt tự chuyển hướng rồi gửi lại': 'Stop following redirects and send again',
@@ -293,4 +290,12 @@ export const english: Dictionary = {
   'Bạn đã dừng nhận ở {size}. Phần sau đó không có trong response này.':
     'You stopped at {size}. Anything after that is not in this response.',
   'Chỉ nhận được {size} rồi dừng: {reason}': 'Only {size} arrived before it stopped: {reason}',
+  'Bấm để chép': 'Click to copy',
+  'Mục của response: {name}': 'Response section: {name}',
+  'Lần gửi này dùng lại kết nối cũ.': 'This send reused an open connection.',
+  'Giao thức TLS': 'TLS protocol',
+  'Bộ mã hóa': 'Cipher',
+  'Chứng chỉ cấp cho': 'Certificate CN',
+  'Nơi cấp': 'Issuer CN',
+  'còn {count} ngày': '{count} {count:day|days} left',
 };

@@ -22,12 +22,18 @@ interface Props {
   trailing?: ReactNode;
 }
 
-/** Hàng tên các mục. Đứng riêng để số đếm đổi theo từng chữ gõ mà không vẽ lại nội dung mục. */
-export function SectionBar({ id, sections, current, ...rest }: Props) {
-  const states = sections.map(({ useMark, useShown }) => ({
+/** Số cạnh tên và việc có hiện hay không của từng mục, đọc lại mỗi khi response đổi. */
+export function useSectionStates(id: string, sections: EditorSection[]) {
+  return sections.map(({ useMark, useShown, useFailing }) => ({
     mark: useMark?.(id),
     isShown: useShown?.(id) ?? true,
+    isFailing: useFailing?.(id) ?? false,
   }));
+}
+
+/** Hàng tên các mục. Đứng riêng để số đếm đổi theo từng chữ gõ mà không vẽ lại nội dung mục. */
+export function SectionBar({ id, sections, current, ...rest }: Props) {
+  const states = useSectionStates(id, sections);
   return (
     <SectionTabs
       {...rest}

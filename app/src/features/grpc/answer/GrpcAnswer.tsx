@@ -8,7 +8,8 @@ import { useSlow } from '@/ui/delay';
 import { Kbd } from '@/ui/Kbd';
 import { EmptyState } from '@/ui/Notice';
 import { NoAnswerBanner } from '../../parts/NoAnswerBanner';
-import { SectionBar, useOpenSection } from '../../parts/sections';
+import { ResponseHeader } from '../../parts/responseHeader/ResponseHeader';
+import { useOpenSection } from '../../parts/sections';
 import { useCalls } from '../calls';
 import styles from './Answer.module.css';
 import { Outcome } from './Outcome';
@@ -40,14 +41,15 @@ export function GrpcAnswer({ id }: { id: string }) {
   const { component: Current } = current;
   return (
     <div className={styles.pane} aria-busy={!!running}>
-      <SectionBar
+      <ResponseHeader
         id={id}
         label={t('Các mục của kết quả')}
         sections={sections}
         current={current.id}
         onChange={choose}
-        trailing={<Status id={id} />}
-      />
+      >
+        <Status id={id} />
+      </ResponseHeader>
       <Outcome id={id} />
       {report && current.id !== 'grpc-body' && (
         <NoAnswerBanner report={report} onFix={() => choose('grpc-body')} />

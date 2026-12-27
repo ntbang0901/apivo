@@ -39,6 +39,14 @@ export function useTestMark(id: string): string | boolean {
   });
 }
 
+/** Có phép kiểm tra hỏng, hay script gãy giữa chừng. */
+export const useTestFailing = (id: string): boolean =>
+  useSends((state) => {
+    const report = state.reports[id];
+    if (!report) return false;
+    return report.scriptErrors.length > 0 || report.tests.some((test) => test.state === 'failed');
+  });
+
 export function TestsSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const [wanted, setWanted] = useState<Filter>('all');

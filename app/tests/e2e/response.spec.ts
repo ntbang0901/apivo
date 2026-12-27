@@ -48,12 +48,15 @@ test('thẻ trạng thái dùng được chỉ bằng bàn phím và không che 
 }) => {
   const page = await openApp();
   await sendNew(page, `${server.url}/khong-co`);
-  const status = page.getByRole('button', { name: /^404/ });
+  const status = page.getByRole('button', { name: /^404/ }).first();
   await expect(status).toBeVisible();
-  await page.getByRole('tablist', { name: 'Các mục của response' }).getByRole('tab').last().focus();
+  await page.getByRole('button', { name: 'Các lần gửi của request này' }).focus();
   await page.keyboard.press('Tab');
+  await expect(status).toBeFocused();
   const card = page.getByRole('dialog', { name: 'Mã trạng thái' });
   await expect(card).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(card.getByRole('button', { name: '404 Not Found' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(card.getByRole('button', { name: 'Mở Params' })).toBeFocused();
   await page.keyboard.press('Enter');

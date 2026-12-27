@@ -54,7 +54,7 @@ export const history: Feature = {
     },
   ],
   responseNotices: [{ id: 'viewing', order: 10, component: ViewingNotice }],
-  responseTools: [{ id: 'sends', order: 10, component: SendsButton }],
+  responseTools: [{ id: 'sends', order: 10, side: 'left', component: SendsButton }],
   responseMenus: [{ id: 'history', order: 90, entries: responseEntries }],
   commands: [
     {

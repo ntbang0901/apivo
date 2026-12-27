@@ -27,7 +27,7 @@ import { canRetest, retest } from '../response/retest';
 import { CookiesSection, useCookieCount } from '../response/sections/CookiesSection';
 import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersSection';
 import { NetworkSection } from '../response/sections/NetworkSection';
-import { TestsSection, useTestMark } from '../response/sections/TestsSection';
+import { TestsSection, useTestFailing, useTestMark } from '../response/sections/TestsSection';
 import { BodySection } from './body/BodySection';
 import { english } from './english';
 import { QuickTry } from './QuickTry';
@@ -248,14 +248,14 @@ export const request: Feature = {
     {
       id: 'headers',
       title: () => t('Headers'),
-      order: 20,
+      order: 30,
       component: ResponseHeaders,
       useMark: (id) => useSends((state) => state.reports[id]?.response?.headers.length ?? 0),
     },
     {
       id: 'cookies',
       title: () => t('Cookies'),
-      order: 30,
+      order: 20,
       component: CookiesSection,
       useMark: useCookieCount,
     },
@@ -265,6 +265,8 @@ export const request: Feature = {
       order: 40,
       component: TestsSection,
       useMark: useTestMark,
+      useFailing: useTestFailing,
+      brief: () => 'Test',
     },
     { id: 'network', title: () => t('Mạng'), order: 50, component: NetworkSection },
   ],

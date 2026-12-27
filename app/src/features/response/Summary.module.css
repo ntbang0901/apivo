@@ -1,39 +1,61 @@
-.summary {
-  display: flex;
+.item {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.status {
-  padding: 1px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
+/* Chấm ngăn giữa các số, đi cùng số đứng sau nó để ẩn cùng nhau. */
+.item::before {
+  width: 3px;
+  height: 3px;
+  margin: 0 1px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  content: '';
 }
 
 .number,
 .odd {
-  display: grid;
-  align-items: center;
-  height: 22px;
-  padding: 0 6px;
+  display: inline-grid;
+  place-items: center;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 4px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   background: transparent;
   color: var(--text-2);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transition:
+    background var(--quick),
+    color var(--quick);
+}
+
+.number:hover,
+.number[data-popup-open] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.number:active,
+.odd:active {
+  background: var(--selected);
 }
 
 .odd {
   color: var(--warn);
 }
 
-.number:hover,
-.odd:hover {
-  background: var(--surface-2);
+.odd:hover,
+.odd[data-popup-open] {
+  background: var(--hover);
 }
 
-.number:hover {
-  color: var(--text);
+.divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--border);
 }

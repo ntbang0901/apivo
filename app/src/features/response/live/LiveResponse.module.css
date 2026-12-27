@@ -5,10 +5,8 @@
   min-height: 0;
 }
 
-.summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.number {
+  padding: 0 4px;
   color: var(--text-2);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
@@ -19,6 +17,7 @@
   align-items: center;
   gap: 6px;
   color: var(--info);
+  font-size: var(--text-sm);
 }
 
 .receiving::before {

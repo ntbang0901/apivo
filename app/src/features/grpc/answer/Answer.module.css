@@ -23,21 +23,11 @@
   min-height: 0;
 }
 
-.status {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.number {
+  padding: 0 4px;
   color: var(--text-2);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.code {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
 }
 
 .explain {

@@ -108,6 +108,12 @@ export interface EditorSection {
   useShown?: (id: string) => boolean;
   /** Số, chữ ngắn hoặc chấm nhỏ cạnh tên mục. */
   useMark?: (id: string) => number | string | boolean;
+  /** Mục đang báo có chuyện, nên số cạnh tên được tô màu lỗi. */
+  useFailing?: (id: string) => boolean;
+  /** Tên ngắn của mục còn đứng riêng khi hàng hẹp và các mục đã gom lại. */
+  brief?: Text;
+  /** Không đứng trên hàng mục mà là một nút ở hàng thứ hai của mục này. */
+  under?: string;
 }
 
 /** Một loại mục lá của collection, do tính năng soạn được nó khai. */
@@ -207,6 +213,8 @@ export interface ResponsePart {
   id: string;
   order: number;
   component: ComponentType<{ id: string }>;
+  /** Đầu nào của hàng công cụ. Thiếu là bên phải. */
+  side?: 'left' | 'right';
 }
 
 /** Khung sửa riêng cho một phần của phần tử, nằm ở tab khác với phần tử đó. */

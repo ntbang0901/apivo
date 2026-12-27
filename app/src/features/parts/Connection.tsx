@@ -106,7 +106,7 @@ function describe(problem: CertificateProblem, { validTo }: CertificateView): st
 
 const day = (at: number) => formatDate(at, { dateStyle: 'medium' });
 
-function Problems({ certificate }: { certificate: CertificateView }) {
+export function Problems({ certificate }: { certificate: CertificateView }) {
   return certificate.problems.map((problem) => (
     <div key={problem} className={styles.warn}>
       <TriangleAlert size={12} aria-hidden /> {describe(problem, certificate)}
