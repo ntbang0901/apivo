@@ -176,8 +176,12 @@ test('cất vào két một khóa khớp mẫu riêng thì tên gợi ý lấy t
   open('warn', { now: [own] });
   await userEvent.click(await screen.findByRole('button', { name: 'Cách xử lý khác' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Cất vào két…' }));
-  expect(await screen.findByRole('textbox', { name: 'Tên trong két' })).toHaveValue('x-api-key');
+  const name = await screen.findByRole('textbox', { name: 'Tên trong két' });
+  expect(name).toHaveValue('x-api-key');
+  // Escape bấm trước lúc hộp nhận con trỏ thì rơi ra ngoài, hộp còn mở sang test sau.
+  await waitFor(() => expect(name).toHaveFocus());
   await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(name).not.toBeInTheDocument());
 });
 
 test('bấm nhầm “Không phải bí mật” thì hoàn tác được', async () => {

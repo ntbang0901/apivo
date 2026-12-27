@@ -54,7 +54,7 @@ export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 
       return t('Ví dụ đã lưu');
     case 'message':
     case 'messages':
-      return t('Tin nhắn');
+      return t('Tin nhắn§một cái');
     case 'views':
       return inner === 'query' ? t('Câu SQL') : partName(part);
     case 'sources':

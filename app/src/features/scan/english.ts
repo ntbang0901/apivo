@@ -19,7 +19,7 @@ export const english: Dictionary = {
   'Body đã lưu§một cái': 'Saved body',
   'Bảng kiểm tra': 'Test table',
   'Ví dụ đã lưu': 'Saved example',
-  'Tin nhắn': 'Message',
+  'Tin nhắn§một cái': 'Message',
   'Một ô': 'A field',
   '{place} đang chứa {kind}': '{place} holds {kind}',
   'ở {count} chỗ': 'in {count} {count:place|places}',
