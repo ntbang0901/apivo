@@ -24,6 +24,7 @@ use hyper_util::{
     rt::{TokioExecutor, TokioIo},
     server::{conn::auto, graceful::GracefulShutdown},
 };
+use s1post_runner::Datasets;
 use s1post_store::MockFaults;
 use tokio::{
     net::TcpListener,
@@ -32,21 +33,28 @@ use tokio::{
 };
 
 use crate::{
-    answer::{Answer, Ask, Examples, Incoming, Reply, ReplyBody, error},
+    answer::{Answer, Ask, Examples, Incoming, Reply, ReplyBody, error, fault},
+    code::{Code, CodePlan, CodeProblem, HARD_BODY_LIMIT, State},
     cors,
     describe::{describe, raw},
     examples::choose,
     faults::{Gate, Judged},
     log::{CallKind, CallRecord, Mask, RawCall, Watcher},
-    out::{Closed, Out},
+    out::Out,
     plan::Plan,
     port,
+    record::Recorder,
+    running,
+    stream::Closed,
 };
 
 /// Header chỉ ra lời gọi này trong nhật ký, dạng `<số lần chạy>-<số thứ tự>`.
 pub const MOCK_HEADER: &str = "X-S1post-Mock";
 /// Chọn kịch bản cho riêng một lời gọi.
 pub const SCENARIO_HEADER: &str = "x-mock-scenario";
+/// Phiên của lời gọi khi mock code tách state theo phiên. Không có header thì dùng cookie.
+pub const SESSION_HEADER: &str = "x-mock-session";
+pub const SESSION_COOKIE: &str = "pm_mock_session";
 pub(crate) const TOKEN_HEADER: &str = "x-s1post-token";
 pub(crate) const PING: &str = "/__s1post/ping";
 pub(crate) const STOP: &str = "/__s1post/stop";
@@ -73,6 +81,8 @@ pub struct Options {
     pub lan: bool,
     /// Ai có token này thì hỏi và dừng được mock.
     pub token: String,
+    /// Dataset cho `pm.datasets` của mock code.
+    pub datasets: Option<Arc<dyn Datasets>>,
 }
 
 /// Cổng muốn dùng đang bận.
@@ -92,12 +102,12 @@ struct Chosen {
 struct Shared {
     plan: RwLock<Arc<Plan>>,
     chosen: Mutex<Chosen>,
-    seq: AtomicU64,
     run: AtomicU64,
     options: Options,
-    watcher: Arc<dyn Watcher>,
-    mask: Arc<dyn Mask>,
+    recorder: Recorder,
     raw: Mutex<VecDeque<(u64, RawCall)>>,
+    /// Có khi mock trả lời bằng code.
+    code: Mutex<Option<Code>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -153,15 +163,26 @@ impl Live {
             faults: None,
             gate: Gate::default(),
         };
+        let recorder = Recorder {
+            watcher,
+            mask,
+            seq: Arc::default(),
+        };
+        let code = match &plan.code {
+            Some(code) => {
+                let datasets = options.datasets.clone();
+                Some(open_code(code.clone(), port, recorder.clone(), datasets)?)
+            }
+            None => None,
+        };
         let shared = Arc::new(Shared {
             plan: RwLock::new(Arc::new(plan)),
             chosen: Mutex::new(chosen),
-            seq: AtomicU64::new(0),
             run: AtomicU64::new(options.run),
             options,
-            watcher,
-            mask,
+            recorder,
             raw: Mutex::default(),
+            code: Mutex::new(code),
         });
         let (stopping, stopped) = watch::channel(false);
         let accepting = listeners
@@ -201,9 +222,19 @@ impl Live {
         found.map(|(_, call)| call.clone())
     }
 
-    /// Số lời gọi đã nhận.
+    /// Số dòng nhật ký đã đánh số: lời gọi, và với mock code thì cả dòng in của nó.
     pub fn calls(&self) -> u64 {
-        self.shared.seq.load(Ordering::Relaxed)
+        self.shared.recorder.seq.load(Ordering::Relaxed)
+    }
+
+    /// State của mock code. `None` với mock trả lời bằng ví dụ.
+    pub fn state(&self) -> Option<Arc<State>> {
+        lock(&self.shared.code).as_ref().map(Code::state)
+    }
+
+    /// Chỗ code đang hỏng. Bản code chạy được gần nhất vẫn trả lời.
+    pub fn code_problem(&self) -> Option<CodeProblem> {
+        lock(&self.shared.code).as_ref().and_then(Code::problem)
     }
 
     /// Đổi nội dung mà không đóng cổng. Kịch bản đang chọn được giữ nếu vẫn còn.
@@ -212,6 +243,24 @@ impl Live {
         if !plan.has_scenario(&chosen.scenario) {
             chosen.scenario = plan.default_scenario().to_owned();
             chosen.faults = None;
+        }
+        let mut code = lock(&self.shared.code);
+        match (&plan.code, code.as_ref()) {
+            (Some(next), Some(running)) => running.update(next.clone(), &chosen.scenario),
+            (Some(next), None) => {
+                *code = open_code(
+                    next.clone(),
+                    self.port,
+                    self.shared.recorder.clone(),
+                    self.shared.options.datasets.clone(),
+                )
+                .ok();
+            }
+            (None, _) => {
+                if let Some(old) = code.take() {
+                    old.stop();
+                }
+            }
         }
         *self
             .shared
@@ -237,11 +286,23 @@ impl Live {
     /// Đóng cổng và cắt mọi kết nối còn lại.
     pub async fn stop(&self) {
         let _ = self.stopping.send(true);
+        if let Some(code) = lock(&self.shared.code).as_ref() {
+            code.stop();
+        }
         let accepting = std::mem::take(&mut *lock(&self.accepting));
         for task in accepting {
             let _ = task.await;
         }
     }
+}
+
+fn open_code(
+    plan: Arc<CodePlan>,
+    port: u16,
+    recorder: Recorder,
+    datasets: Option<Arc<dyn Datasets>>,
+) -> io::Result<Code> {
+    Code::new(plan, port, recorder, datasets).map_err(|error| io::Error::other(error.to_string()))
 }
 
 impl Shared {
@@ -290,14 +351,14 @@ async fn accept(listener: TcpListener, shared: Arc<Shared>, mut stopped: watch::
     connections.shutdown().await;
 }
 
-/// `true` đi kèm khi body lớn quá mức đọc nên bị bỏ.
-async fn receive(request: Request<Received>) -> Result<(Incoming, bool), Infallible> {
+/// `true` đi kèm khi body lớn quá `limit` nên bị bỏ.
+async fn receive(request: Request<Received>, limit: usize) -> Result<(Incoming, bool), Infallible> {
     let (head, body) = request.into_parts();
     let headers = head.headers.iter().map(|(name, value)| {
         let value = String::from_utf8_lossy(value.as_bytes()).into_owned();
         (name.as_str().to_owned(), value)
     });
-    let body = Limited::new(body, LARGEST_BODY).collect().await;
+    let body = Limited::new(body, limit).collect().await;
     let is_dropped = body
         .as_ref()
         .is_err_and(|error| error.is::<LengthLimitError>());
@@ -313,20 +374,35 @@ async fn receive(request: Request<Received>) -> Result<(Incoming, bool), Infalli
 
 async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Response<Out>, Closed> {
     let started = Instant::now();
-    let Ok((call, is_body_dropped)) = receive(request).await;
+    let is_code = shared.plan().code.is_some();
+    let limit = if is_code {
+        HARD_BODY_LIMIT
+    } else {
+        LARGEST_BODY
+    };
+    let Ok((call, is_body_dropped)) = receive(request, limit).await;
+    let call = Arc::new(call);
     if (call.path == PING || call.path == STOP)
         && call.header(TOKEN_HEADER) == Some(shared.options.token.as_str())
     {
         if call.path == STOP {
-            shared.watcher.stop_asked();
+            shared.recorder.watcher.stop_asked();
         }
         let mock = shared.plan().id.clone();
         let body = serde_json::json!({ "mock": mock }).to_string();
         return Ok(Response::new(Out::Full(Some(body.into()))));
     }
-    let seq = shared.seq.fetch_add(1, Ordering::Relaxed) + 1;
-    let (mut reply, kind, scenario, fault) = decide(&shared, &call).await;
-    if is_body_dropped {
+    let seq = shared.recorder.next();
+    let (mut reply, kind, scenario, fault) = if is_body_dropped && is_code {
+        let megabytes = HARD_BODY_LIMIT >> 20;
+        let message = format!("body lớn hơn {megabytes} MB");
+        let reply = error(413, "mockPayloadTooLargeError", &message);
+        let scenario = lock(&shared.chosen).scenario.clone();
+        (reply, CallKind::Call, scenario, None)
+    } else {
+        decide(&shared, seq, &call).await
+    };
+    if is_body_dropped && !is_code {
         let megabytes = LARGEST_BODY >> 20;
         reply.why.notes.push(format!(
             "body của lời gọi lớn hơn {megabytes} MB nên mock không đọc"
@@ -346,8 +422,8 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
     ));
     let elapsed = started.elapsed() + reply.delay;
     shared.remember(seq, raw(&call, &reply));
-    let record = describe(shared.mask.as_ref(), &call, &reply, kind);
-    shared.watcher.record(CallRecord {
+    let record = describe(shared.recorder.mask.as_ref(), &call, &reply, kind);
+    shared.recorder.watcher.record(CallRecord {
         seq,
         elapsed_ms: u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX),
         scenario,
@@ -374,7 +450,11 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
 }
 
 /// Câu trả lời cho một lời gọi, kèm kịch bản và lỗi giả đã áp.
-async fn decide(shared: &Shared, call: &Incoming) -> (Reply, CallKind, String, Option<String>) {
+async fn decide(
+    shared: &Shared,
+    seq: u64,
+    call: &Arc<Incoming>,
+) -> (Reply, CallKind, String, Option<String>) {
     let plan = shared.plan();
     let (current, adjusted) = {
         let chosen = lock(&shared.chosen);
@@ -384,7 +464,11 @@ async fn decide(shared: &Shared, call: &Incoming) -> (Reply, CallKind, String, O
     let own = asked.filter(|name| plan.has_scenario(name));
     let name = own.unwrap_or(&current).to_owned();
     let scenario = plan.scenario(&name);
-    if plan.cors && cors::is_preflight(call) && choose(&plan, call, scenario).found.is_err() {
+    let code = lock(&shared.code).clone();
+    if plan.cors
+        && cors::is_preflight(call)
+        && (code.is_some() || choose(&plan, call, scenario).found.is_err())
+    {
         let mut reply = error(204, "", "");
         reply.headers.clear();
         reply.body = ReplyBody::Whole(Bytes::new());
@@ -411,11 +495,15 @@ async fn decide(shared: &Shared, call: &Incoming) -> (Reply, CallKind, String, O
             reply
         }
         None => {
-            let ask = Ask {
-                scenario,
-                status: judged.status,
+            let reply = match (&code, judged.status) {
+                // Lỗi giả trả ngay, không chạy code.
+                (Some(_), Some(status)) => fault(status),
+                (Some(code), None) => answer_by_code(code, seq, &name, call).await,
+                (None, status) => {
+                    let ask = Ask { scenario, status };
+                    Examples(plan.clone()).answer(call, &ask).await
+                }
             };
-            let reply = Examples(plan.clone()).answer(call, &ask).await;
             match judged.end {
                 Some(end) => reply.ended(end),
                 None => reply,
@@ -429,4 +517,27 @@ async fn decide(shared: &Shared, call: &Incoming) -> (Reply, CallKind, String, O
         ));
     }
     (reply, CallKind::Call, name, judged.label)
+}
+
+async fn answer_by_code(code: &Code, seq: u64, scenario: &str, call: &Arc<Incoming>) -> Reply {
+    if !code.plan().sessions {
+        return code.answer(seq, scenario, "", call.clone()).await;
+    }
+    let cookie = call.header("cookie").and_then(|cookies| {
+        cookies.split(';').find_map(|one| {
+            let (name, value) = one.trim().split_once('=')?;
+            (name == SESSION_COOKIE).then_some(value)
+        })
+    });
+    let asked = call.header(SESSION_HEADER).or(cookie).map(str::trim);
+    if let Some(session) = asked.filter(|one| !one.is_empty()) {
+        return code.answer(seq, scenario, session, call.clone()).await;
+    }
+    let session = running::new_token();
+    let mut reply = code.answer(seq, scenario, &session, call.clone()).await;
+    reply.headers.push((
+        "Set-Cookie".into(),
+        format!("{SESSION_COOKIE}={session}; Path=/; HttpOnly"),
+    ));
+    reply
 }

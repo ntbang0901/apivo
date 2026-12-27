@@ -6,6 +6,7 @@
 }
 
 .list {
+  margin: 0;
   padding: 4px;
 }
 
@@ -16,11 +17,15 @@
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .row[data-active='true'] {
-  background: var(--surface-3);
+  background: var(--selected);
+}
+
+.row[data-active='true']:hover {
+  background: var(--selected-hover);
 }
 
 .row button,
@@ -94,11 +99,11 @@
 }
 
 .parts button:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .parts button[aria-current='true'] {
-  background: var(--surface-3);
+  background: var(--selected);
 }
 
 .none {

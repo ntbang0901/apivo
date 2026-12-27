@@ -415,8 +415,12 @@ test('phóng chữ to trên cửa sổ hẹp thì tin đã lưu và khung soạn
   await openSocket(page, 'Vọng lại');
   const button = page.getByRole('button', { name: /^Đăng ký kênh giá/ });
   await expect(button).toBeInViewport();
-  const [above, below] = [await button.boundingBox(), await composer(page).boundingBox()];
-  expect((above?.y ?? 0) + (above?.height ?? 0)).toBeLessThanOrEqual(below?.y ?? 0);
+  // Đủ rộng thì hai phần đứng cạnh nhau, không thì xếp chồng; kiểu nào cũng không được đè lên nhau.
+  const [kept, editor] = [await button.boundingBox(), await composer(page).boundingBox()];
+  if (!kept || !editor) throw new Error('chưa thấy tin đã lưu hay khung soạn');
+  const isAbove = kept.y + kept.height <= editor.y;
+  const isBeside = kept.x + kept.width <= editor.x;
+  expect(isAbove || isBeside).toBe(true);
 });
 
 test('chứng chỉ tự ký thì nói rõ, và cho bỏ kiểm tra rồi nối lại ngay', async ({

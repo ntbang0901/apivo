@@ -2,7 +2,6 @@ import { renderHook } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { fillMemory } from '@/state/memory';
 import type { MenuAction } from '@/ui/Menu';
-import { chooseFloating } from './areas';
 import { arrange, barMenu, useBar } from './bars';
 import { contributions, register } from './registry';
 
@@ -20,19 +19,6 @@ test('xếp theo ý người dùng, mục mới đứng cạnh hàng xóm của 
   expect(order('xab', 'ba')).toBe('xba');
   // Mục đã bị gỡ khỏi app thì bỏ qua.
   expect(order('ab', 'zba')).toBe('ba');
-});
-
-test('cửa sổ hẹp dần thì khung phải nhường chỗ trước, rồi tới thanh bên', () => {
-  const sizes = { sidebar: 270, sidePanel: 340 };
-  const floats = (width: number, open = true) => {
-    const { sidebar, sidePanel } = chooseFloating(width, sizes, open);
-    return [sidebar, sidePanel];
-  };
-  expect(floats(1300)).toEqual([false, false]);
-  expect(floats(800)).toEqual([false, true]);
-  // Thanh bên đang đóng thì khung phải còn đủ chỗ.
-  expect(floats(800, false)).toEqual([false, false]);
-  expect(floats(500)).toEqual([true, true]);
 });
 
 test('đổi chỗ thì trên thanh phải thấy đổi, hết chỗ thì không bấm được', () => {

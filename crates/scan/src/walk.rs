@@ -112,6 +112,8 @@ fn context_of<'a>(key: &'a str, around: Context<'a>) -> Context<'a> {
     match key {
         "url" | "uri" => Context::Url,
         "scripts" | "script" | "exec" => Context::Code,
+        // Mock viết bằng JavaScript: mỗi kịch bản và mỗi file dùng chung là một đoạn mã.
+        "code" if matches!(around, Context::Field("scenarios" | "helpers")) => Context::Code,
         // `{"url": {"raw": …}}` của Postman.
         "raw" if around == Context::Url => Context::Url,
         // `{"script": {"exec": […]}}`: mọi thứ bên trong vẫn là mã.
@@ -150,6 +152,8 @@ mod tests {
             "sources": [{"columns": {"password": "text", "tuổi": "number"}}],
             "views": [{"query": "SELECT 1"}],
             "table": {"columns": {"password": "text", "token": "t"}},
+            "scenarios": [{"name": "default", "code": "c"}],
+            "helpers": [{"name": "rest", "code": "c"}],
             "runs": [{"cookies": "own"}, {"cookies": "shared"}],
             "response": {"cookies": "sid=a"},
         });
@@ -169,6 +173,8 @@ mod tests {
             "/postman/apikey/1/value Secret(\"value\")",
             "/views/0/query Code",
             "/table/columns/token Field(\"token\")",
+            "/scenarios/0/code Code",
+            "/helpers/0/code Code",
             "/response/cookies Field(\"cookies\")",
         ] {
             assert!(seen.iter().any(|line| line == wanted), "{wanted}: {seen:?}");

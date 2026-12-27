@@ -26,11 +26,12 @@ pub use doc::{
     CompareRules, CsvOptions, DatasetDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleRequest,
     ExampleResponse, FaultEnd, Field, FolderDoc, GroupGrpc, GrpcDefinition, GrpcDoc, GrpcMessage,
     GrpcOptions, HeaderPreset, HttpChoice, JsonOptions, Kind, LinkDoc, LinkPart, MOCK_PORT, Missed,
-    MockAddress, MockDoc, MockFaults, MockMatch, MockScenario, MonitorDoc, PartDoc, PartKind,
-    PayloadKind, ProxyChoice, ReadOptions, RequestDoc, RunBeyond, RunBodies, RunConfig, RunCookies,
-    RunMock, RunRows, RunStop, SavedBody, SavedMessage, Schedule, Scripts, SendSettings,
-    SocketConnection, SocketMessage, SourceDoc, SourceKind, UrlRules, VariableDoc, ViewDoc,
-    WebSocketDoc, picked_by_tags,
+    MockAddress, MockAnswers, MockDoc, MockFaults, MockFrom, MockHelper, MockMatch, MockMode,
+    MockScenario, MockSourceKind, MonitorDoc, PartDoc, PartKind, PayloadKind, ProxyChoice,
+    ReadOptions, RequestDoc, RunBeyond, RunBodies, RunConfig, RunCookies, RunMock, RunRows,
+    RunStop, SavedBody, SavedMessage, Schedule, Scripts, SendSettings, SocketConnection,
+    SocketMessage, SourceDoc, SourceKind, UrlRules, VariableDoc, ViewDoc, WebSocketDoc,
+    picked_by_tags,
 };
 pub use file::{Parsed, file_text, file_text_after, kind_of, parse_file};
 pub use find::SplitKey;
@@ -40,6 +41,7 @@ pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, MANIFEST, MONITORS, Manifest, MonitorEntry, Place, Placed, Problem,
-    Removed, Save, StoreError, Workspace, as_yaml, dataset_file, is_portable, parse_monitor,
-    read_monitors, write_atomically, write_dataset_file,
+    Removed, Save, StoreError, Workspace, as_yaml, carry_mock_files, dataset_file, is_mock_helper,
+    is_portable, mock_files_at_run, parse_monitor, read_monitors, shared_mock_files,
+    write_atomically, write_dataset_file,
 };

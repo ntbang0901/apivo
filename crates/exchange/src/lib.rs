@@ -45,6 +45,7 @@ pub use legacy::report::{add as add_review_notes, check_scripts};
 pub use legacy::variables::Variables;
 pub use option::{Chosen, OptionKind, OptionSpec};
 pub use own_syntax::own_syntax;
+pub use postman::{PostmanMock, postman_mocks};
 pub use text::{decode, top_keys};
 
 /// Các định dạng đọc được, cái cụ thể đứng trước cái chung chung.

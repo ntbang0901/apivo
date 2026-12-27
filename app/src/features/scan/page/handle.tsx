@@ -9,6 +9,7 @@ import { withVault } from '@/state/vault';
 import { openDialog } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
 import { showSpot } from '../actions';
+import { isMockCode } from '../describe';
 import { ReasonDialog, VaultDialog, type VaultTarget } from '../dialogs';
 import { isInPreset, openPresetWith } from '../presets';
 import { placesOf, readReport, useScanPage } from './state';
@@ -47,8 +48,9 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
   useScanPage.setState({ isKeeping: true });
   await attempt(t('Chưa cất được'), async () => {
     const places = await placesOfAll(values);
-    // Mẫu header, chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.
-    const readable = places.filter(({ pointer }) => pointer !== '');
+    // Code của mock, mẫu header, chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ
+    // ra chỗ.
+    const readable = places.filter((place) => place.pointer !== '' && !isMockCode(place));
     const work = () => moveAll(readable, target);
     const result = await (target.kind === 'vault' ? withVault(work) : work());
     // Đóng hộp mở khóa két nghĩa là thôi.
@@ -58,12 +60,17 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
     if (failed.length) toastError(t('Chưa cất được'), failed.join('\n'));
     // Mẫu header còn giữ giá trị thì lời báo đã cất đã nói tới.
     const told = new Set(done.flatMap(({ moved }) => moved.left.map(({ item }) => item)));
-    const broken = places.filter(({ pointer, item }) => !pointer && !told.has(item)).length;
+    const broken = places.filter(
+      (place) => !readable.includes(place) && !told.has(place.item),
+    ).length;
     if (broken) {
       toast(
-        t('{count} chỗ nằm trong mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay', {
-          count: broken,
-        }),
+        t(
+          '{count} chỗ nằm trong code của mock, mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay',
+          {
+            count: broken,
+          },
+        ),
         {
           kind: 'warn',
         },

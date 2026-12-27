@@ -11,7 +11,17 @@
 
   --control: 28px;
   --control-sm: 24px;
-  --row: 28px;
+  --row: 24px;
+  /* Cho danh sách mà mỗi dòng là một lựa chọn lớn: trang chủ, hộp chọn chỗ cất, cài đặt. */
+  --row-lg: 28px;
+  /*
+   * Bốn màu suy từ biến theme, nên không nằm trong file theme: viền mờ của ô nằm trong khung, viền ô
+   * nhập, viền nút viền, chữ của thứ không dùng được.
+   */
+  --line-soft: color-mix(in srgb, var(--border-strong) 30%, var(--surface-2));
+  --line-input: color-mix(in srgb, var(--border-strong) 66%, var(--surface));
+  --line-button: color-mix(in srgb, var(--text) 24%, transparent);
+  --off: color-mix(in srgb, var(--text-3) 62%, var(--surface));
   /*
    * Dùng thay cho vw và vh. Trình duyệt phóng to bằng thuộc tính `zoom`, mà hai đơn vị kia không
    * nhỏ lại theo nó, nên hộp thoại sẽ tràn ra ngoài cửa sổ.
@@ -26,7 +36,7 @@
   --z-popup: 200;
   --z-toast: 300;
 
-  --quick: 110ms cubic-bezier(0.2, 0, 0, 1);
+  --quick: 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

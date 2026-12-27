@@ -1,0 +1,395 @@
+import type { Locator, Page } from '@playwright/test';
+import { blankCollection, blankRequest } from '../../src/state/blank';
+import { expect, type TestWorkspace, test } from './app';
+
+/*
+ * Rê thật, bấm giữ thật, đi Tab thật rồi đọc màu đã tính: mỗi trạng thái đúng biến của theme đang mặc,
+ * khác các trạng thái kia, và không đổi cỡ.
+ */
+
+const THEMES = ['cam-toi', 'cam-sang', 'ro-net-toi'] as const;
+
+interface Look {
+  ground: string;
+  ink: string;
+  line: string;
+  ring: string;
+  shadow: string;
+  faint: string;
+  box: string;
+}
+
+/** Màu viết kiểu gì (`#hex`, `color-mix`, `color(srgb …)`) cũng quy về bốn số, để so được với nhau. */
+const look = (target: Locator): Promise<Look> =>
+  target.evaluate((element) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+    const paint = canvas.getContext('2d', { willReadFrequently: true });
+    const rgba = (value: string) => {
+      if (!paint) return value;
+      paint.clearRect(0, 0, 1, 1);
+      paint.fillStyle = value;
+      paint.fillRect(0, 0, 1, 1);
+      return [...paint.getImageData(0, 0, 1, 1).data].join(' ');
+    };
+    const style = getComputedStyle(element);
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return {
+      ground: rgba(style.backgroundColor),
+      ink: rgba(style.color),
+      line: rgba(style.borderTopColor),
+      ring:
+        style.outlineStyle === 'none'
+          ? 'không'
+          : `${style.outlineWidth} ${style.outlineOffset} ${rgba(style.outlineColor)}`,
+      shadow: style.boxShadow,
+      faint: style.opacity,
+      box: [x, y, width, height].map(Math.round).join(' '),
+    };
+  });
+
+/** Giá trị của một biến theme, hay của một phép trộn từ các biến, quy về bốn số như trên. */
+const colorOf = (page: Page, value: string): Promise<string> =>
+  page.evaluate((value) => {
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.style.backgroundColor = value;
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+    const paint = canvas.getContext('2d', { willReadFrequently: true });
+    const found = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    if (!paint) return found;
+    paint.fillStyle = found;
+    paint.fillRect(0, 0, 1, 1);
+    return [...paint.getImageData(0, 0, 1, 1).data].join(' ');
+  }, value);
+
+const token = (name: string) => `var(--${name})`;
+const NONE = '0 0 0 0';
+
+async function away(page: Page) {
+  await page.mouse.move(2, 300);
+}
+
+async function hovered(page: Page, target: Locator): Promise<Look> {
+  await target.hover();
+  const seen = await look(target);
+  await away(page);
+  return seen;
+}
+
+/** Giữ chuột rồi kéo ra ngoài mới thả, để không thành một cú bấm. */
+async function pressed(page: Page, target: Locator): Promise<Look> {
+  await target.hover();
+  await page.mouse.down();
+  const seen = await look(target);
+  await away(page);
+  await page.mouse.up();
+  return seen;
+}
+
+/** Đi Tab thật tới phần tử: đứng ở nó, tiến một bước rồi lùi lại. */
+async function tabbed(page: Page, target: Locator): Promise<Look> {
+  await target.focus();
+  await page.keyboard.press('Alt+Tab');
+  await page.keyboard.press('Alt+Shift+Tab');
+  await expect(target).toBeFocused();
+  const seen = await look(target);
+  await target.blur();
+  return seen;
+}
+
+/** Các trạng thái phải khác nhau từng đôi một, và không trạng thái nào đổi cỡ. */
+function distinct(name: string, states: Record<string, Look>) {
+  const all = Object.entries(states);
+  for (const [at, [first, a]] of all.entries()) {
+    expect.soft(a.box, `${name} ${first}: đổi cỡ hay xê dịch`).toBe(all[0]?.[1].box);
+    for (const [second, b] of all.slice(at + 1)) {
+      const { box: _a, ...one } = a;
+      const { box: _b, ...other } = b;
+      expect
+        .soft(JSON.stringify(one), `${name}: ${first} và ${second} giống hệt nhau`)
+        .not.toBe(JSON.stringify(other));
+    }
+  }
+}
+
+async function grounds(page: Page, name: string, seen: [Look, string][]) {
+  for (const [state, wanted] of seen) {
+    const want = wanted === 'none' ? NONE : await colorOf(page, wanted);
+    expect.soft(state.ground, `${name}: nền phải là ${wanted}`).toBe(want);
+  }
+}
+
+async function ringed(page: Page, name: string, state: Look) {
+  const focus = await colorOf(page, token('focus'));
+  expect.soft(state.ring, `${name}: vòng bàn phím`).toBe(`2px 1px ${focus}`);
+}
+
+async function fill({ add, call }: TestWorkspace, theme: string) {
+  const settings = await call('settings.get', {});
+  await call('settings.set', {
+    settings: {
+      ...settings,
+      theme: theme.endsWith('sang') ? 'light' : 'dark',
+      fixedTheme: theme,
+      previewTabs: false,
+    },
+  });
+  const collection = await add({ kind: 'collection', ...blankCollection('Kho') });
+  for (const name of ['Một', 'Hai', 'Ba']) {
+    await add(
+      { kind: 'request', ...blankRequest({ name, url: `/${name}` }) },
+      { parent: collection },
+    );
+  }
+}
+
+async function open(page: Page, openApp: () => Promise<Page>) {
+  await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Một/ }).click();
+  await page.getByRole('treeitem', { name: /Hai/ }).click();
+  await away(page);
+}
+
+for (const theme of THEMES) {
+  test.describe(theme, () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+    test('nút chính, nút phụ, nút icon và nút ở hai thanh', async ({
+      openApp,
+      workspace,
+      page,
+    }) => {
+      await fill(workspace, theme);
+      await open(page, openApp);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+
+      const send = page.getByRole('button', { name: 'Gửi', exact: true });
+      const primary = {
+        nghỉ: await look(send),
+        rê: await hovered(page, send),
+        'bấm giữ': await pressed(page, send),
+        'bàn phím': await tabbed(page, send),
+      };
+      distinct('nút Gửi', primary);
+      await grounds(page, 'nút Gửi', [
+        [primary.nghỉ, token('accent-fill')],
+        [primary.rê, token('accent-fill-hover')],
+        [primary['bấm giữ'], token('accent-fill-active')],
+      ]);
+      await ringed(page, 'nút Gửi', primary['bàn phím']);
+
+      const gear = page.getByRole('button', { name: 'Cài đặt', exact: true });
+      const icon = {
+        nghỉ: await look(gear),
+        rê: await hovered(page, gear),
+        'bấm giữ': await pressed(page, gear),
+        'bàn phím': await tabbed(page, gear),
+      };
+      distinct('nút icon', icon);
+      await grounds(page, 'nút icon', [
+        [icon.nghỉ, 'none'],
+        [icon.rê, token('hover')],
+        [icon['bấm giữ'], token('selected')],
+      ]);
+
+      // Đang mở thì biểu tượng tô đặc, nền lúc nghỉ vẫn trong.
+      const side = page.getByRole('contentinfo').getByRole('button', { name: 'Thanh bên' });
+      await expect(side).toHaveAttribute('aria-pressed', 'true');
+      const toggle = { nghỉ: await look(side), rê: await hovered(page, side) };
+      await grounds(page, 'nút ẩn hiện thanh bên', [
+        [toggle.nghỉ, 'none'],
+        [toggle.rê, token('selected-hover')],
+      ]);
+
+      await page.keyboard.press('Meta+t');
+      await away(page);
+      const search = page.getByRole('button', { name: 'Tìm request, lệnh, cài đặt' });
+      distinct('ô tìm trên thanh đầu', {
+        nghỉ: await look(search),
+        rê: await hovered(page, search),
+        'bàn phím': await tabbed(page, search),
+      });
+
+      // Bấm bằng chuột thì không để lại vòng.
+      await gear.click();
+      expect.soft((await look(gear)).ring).toBe('không');
+    });
+
+    test('tab, hàng biểu tượng, đầu mục và dòng cây', async ({ openApp, workspace, page }) => {
+      await fill(workspace, theme);
+      await open(page, openApp);
+      const tabs = page.getByRole('tablist').first().getByRole('tab');
+      const [other, current] = [tabs.first(), tabs.last()];
+      const idle = {
+        nghỉ: await look(other),
+        rê: await hovered(page, other),
+        'đang xem': await look(current),
+        'đang xem và rê': await hovered(page, current),
+      };
+      await grounds(page, 'tab', [
+        [idle.nghỉ, 'none'],
+        [idle.rê, token('hover')],
+        [idle['đang xem'], token('selected')],
+        [idle['đang xem và rê'], token('selected-hover')],
+      ]);
+      expect.soft(idle.rê.box).toBe(idle.nghỉ.box);
+
+      const env = page.getByRole('button', { name: /^Môi trường:/ });
+      const variables = page.getByRole('button', { name: 'Biến của request' });
+      await grounds(page, 'ô môi trường', [
+        [await hovered(page, env), token('selected')],
+        [await hovered(page, variables), token('selected')],
+      ]);
+      // Hai nửa có vòng riêng, Tab dừng hai lần.
+      await ringed(page, 'nửa chọn môi trường', await tabbed(page, env));
+      await ringed(page, 'nửa biến', await tabbed(page, variables));
+
+      const rail = page.getByRole('navigation', { name: 'Các mục chính' });
+      const items = rail.getByRole('button', { name: 'Mục', exact: true });
+      const history = rail.getByRole('button', { name: 'Lịch sử' });
+      const kinds = {
+        nghỉ: await look(history),
+        rê: await hovered(page, history),
+        'bấm giữ': await pressed(page, history),
+      };
+      distinct('biểu tượng thanh bên', kinds);
+      await grounds(page, 'biểu tượng thanh bên', [
+        [kinds.rê, token('hover')],
+        [kinds['bấm giữ'], token('selected')],
+        [await look(items), token('selected')],
+        [await hovered(page, items), token('selected-hover')],
+      ]);
+
+      const head = page.getByTestId('sidebar').getByRole('button', { name: 'Môi trường' });
+      await ringed(page, 'đầu mục', await tabbed(page, head));
+
+      // Chọn dòng A, rê dòng B, rê A, rồi đi phím: bốn hình khác nhau.
+      const row = (name: string) => page.getByRole('treeitem', { name: new RegExp(name) });
+      const tree = page.getByRole('tree');
+      await row('Một').click();
+      await away(page);
+      const chosen = {
+        'không chọn': await look(row('Ba')),
+        rê: await hovered(page, row('Ba')),
+        chọn: await look(row('Một')),
+        'chọn và rê': await hovered(page, row('Một')),
+      };
+      await grounds(page, 'dòng cây', [
+        [chosen['không chọn'], 'none'],
+        [chosen.rê, token('hover')],
+        [chosen.chọn, token('selected')],
+        [chosen['chọn và rê'], token('selected-hover')],
+      ]);
+      await tree.focus();
+      await page.keyboard.press('ArrowDown');
+      const keyed = await look(row('Hai'));
+      const focus = await colorOf(page, token('focus'));
+      expect.soft(keyed.ring, 'dòng có phím: vòng quanh dòng').toContain(focus);
+      expect
+        .soft(keyed.ground, 'dòng có phím: không đổi nền')
+        .toBe(await colorOf(page, token('selected')));
+
+      // Nút trong dòng hiện ra khi rê mà tên không nhảy.
+      await tree.blur();
+      const name = row('Ba').locator('[class*=name]');
+      const before = await name.boundingBox();
+      await row('Ba').hover();
+      await expect(row('Ba').getByRole('button', { name: /Việc khác/ })).toBeVisible();
+      expect.soft(await name.boundingBox()).toEqual(before);
+    });
+
+    test('menu, ô tích, công tắc, ô nhập, vạch chia và dòng ở trang chủ', async ({
+      openApp,
+      workspace,
+      page,
+    }) => {
+      await fill(workspace, theme);
+      await open(page, openApp);
+
+      await page.getByRole('treeitem', { name: /Ba/ }).click({ button: 'right' });
+      const menu = page.getByRole('menu');
+      const plain = menu.getByRole('menuitem', { name: /^Đổi tên/ });
+      const remove = menu.getByRole('menuitem', { name: /^Xóa/ });
+      const resting = await look(plain);
+      await plain.hover();
+      const pointed = await look(plain);
+      await remove.hover();
+      const danger = await look(remove);
+      await grounds(page, 'dòng menu', [
+        [resting, 'none'],
+        [pointed, token('hover')],
+        [danger, token('danger-fill')],
+      ]);
+      expect.soft(danger.ink).toBe(await colorOf(page, token('on-danger-fill')));
+      // Đi phím tới cùng ra màu như rê.
+      await away(page);
+      await plain.focus();
+      await grounds(page, 'dòng menu đi phím', [[await look(plain), token('hover')]]);
+      await page.keyboard.press('Escape');
+
+      const line = page.getByRole('separator', { name: 'Cỡ của thanh bên' });
+      await line.hover({ force: true });
+      await grounds(page, 'vạch chia', [[await look(line), token('highlight')]]);
+      await away(page);
+
+      await page.keyboard.press('Meta+Comma');
+      const settings = page.getByTestId('editor');
+      const off = settings.getByRole('switch', { checked: false }).first();
+      const on = settings.getByRole('switch', { checked: true }).first();
+      const switches = {
+        tắt: await look(off),
+        'tắt và rê': await hovered(page, off),
+        bật: await look(on),
+        'bật và rê': await hovered(page, on),
+      };
+      await grounds(page, 'công tắc', [
+        [switches.tắt, token('button')],
+        [switches['tắt và rê'], token('button-hover')],
+        [switches.bật, token('highlight')],
+      ]);
+      expect.soft(switches['bật và rê'].ground).not.toBe(switches.bật.ground);
+      await ringed(page, 'công tắc', await tabbed(page, off));
+
+      const field = settings.getByRole('searchbox', { name: 'Tìm cài đặt' });
+      const boxed = field.locator('..');
+      const rest = await look(boxed);
+      await field.click();
+      const typing = await look(boxed);
+      expect.soft(typing.line, 'ô đang gõ').toBe(await colorOf(page, token('highlight')));
+      expect.soft(typing.box, 'ô đang gõ không đổi cỡ').toBe(rest.box);
+      expect.soft((await look(field)).ring, 'ô đang gõ không có vòng ngoài').toBe('không');
+
+      await page.keyboard.press('Meta+w');
+      await page.getByRole('button', { name: 'Trang chủ', exact: true }).click();
+      const start = page.getByRole('list', { name: 'Làm tiếp' }).getByRole('button').first();
+      await away(page);
+      const home = {
+        nghỉ: await look(start),
+        rê: await hovered(page, start),
+        'bấm giữ': await pressed(page, start),
+        'bàn phím': await tabbed(page, start),
+      };
+      distinct('dòng trang chủ', home);
+      await grounds(page, 'dòng trang chủ', [
+        [home.rê, token('hover')],
+        [home['bấm giữ'], token('selected')],
+      ]);
+
+      const make = page.getByRole('button', { name: 'Collection', exact: true });
+      const second = {
+        nghỉ: await look(make),
+        rê: await hovered(page, make),
+        'bấm giữ': await pressed(page, make),
+        'bàn phím': await tabbed(page, make),
+      };
+      distinct('nút phụ', second);
+      await grounds(page, 'nút phụ', [
+        [second.nghỉ, token('button')],
+        [second.rê, token('button-hover')],
+        [second['bấm giữ'], 'color-mix(in srgb, var(--button) 60%, var(--surface))'],
+      ]);
+      await ringed(page, 'nút phụ', second['bàn phím']);
+    });
+  });
+}

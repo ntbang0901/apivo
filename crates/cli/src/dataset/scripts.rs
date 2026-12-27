@@ -15,6 +15,8 @@ use super::{Found, Shelf, visible};
 pub struct ForScripts<'a> {
     pub files: &'a [PathBuf],
     pub near: Option<&'a Path>,
+    /// Dataset của workspace chứa `near` được dùng trước cái của thư mục đang đứng.
+    pub near_first: bool,
     pub allow_outside_files: bool,
     pub named: HashMap<String, String>,
     pub shelf: &'a Shelf,
@@ -29,7 +31,7 @@ pub struct Scripted {
 /// Đọc hết ngay từ đầu, để file đưa bằng `--dataset` mà sai thì dừng trước khi gửi gì.
 pub fn for_scripts(asked: ForScripts<'_>) -> Result<Scripted> {
     // Workspace hỏng không được chặn lần gửi chẳng đụng tới dataset, nên lý do chỉ nói khi script hỏi.
-    let (shown, unreadable) = match visible(asked.files, asked.near) {
+    let (shown, unreadable) = match visible(asked.files, asked.near, asked.near_first) {
         Ok(shown) => (shown, None),
         Err(error) if asked.files.is_empty() => (vec![], Some(format!("{error:#}"))),
         Err(error) => return Err(error),

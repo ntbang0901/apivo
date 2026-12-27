@@ -1,15 +1,18 @@
 import { t } from '@/i18n';
+import { forgetDoc } from '@/state/docs';
 import { hasUnsaved, shownName } from '@/state/drafts';
 import { itemOf, openOf } from '@/state/examples';
 import { useSettings } from '@/state/settings';
 import { isElsewhere, removeTab, reopenClosedTab, type TabData } from '@/state/tabs';
 import { nameOf } from '@/state/tree';
+import { undoable } from '@/state/undo';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
+import { putBack, snapshot } from './reopen';
 import { save } from './saving';
-import { kindOf } from './tabNames';
+import { kindOf, tabName } from './tabNames';
 
 /**
  * Những phần tử sẽ mất chữ chưa lưu khi đóng các tab này. Còn tab khác đang sửa cùng phần tử thì chữ đó
@@ -42,15 +45,18 @@ export async function closeTabs(
     if (kind?.leave && !(await kind.leave(own))) return false;
   }
   const unsaved = endangered(tabs);
+  let answer: Answer | undefined;
   if (unsaved.length && asks) {
     const names = unsaved.map(nameIn);
-    const answer = await openDialog<Answer>((close) => <Unsaved names={names} close={close} />);
+    answer = await openDialog<Answer>((close) => <Unsaved names={names} close={close} />);
     if (!answer) return false;
     if (answer === 'save') {
       for (const tab of unsaved) if (!(await save(itemOf(tab) ?? ''))) return false;
     }
   }
   const keeps = !asks;
+  // Bỏ thay đổi là mất chữ, nên phải lấy lại được.
+  if (answer === 'discard') offerUndo(tabs);
   for (const tab of tabs) removeTab(tab, keeps);
   if (keeps && unsaved.length) {
     toast(t('Đã giữ lại thay đổi chưa lưu của {count} tab', { count: unsaved.length }), {
@@ -62,6 +68,32 @@ export async function closeTabs(
     });
   }
   return true;
+}
+
+/** Gọi trước khi đóng: báo một lần, kèm nút đặt mọi thứ về như cũ. */
+function offerUndo(tabs: TabData[]): void {
+  const closing = snapshot(tabs);
+  const [only] = tabs;
+  const title =
+    tabs.length === 1 && only
+      ? t('Đã đóng {name}', { name: nameIn(only) || tabName(only) })
+      : t('Đã bỏ {count} tab', { count: tabs.length });
+  undoable(title, () => putBack(closing));
+}
+
+/**
+ * Bỏ hẳn những tab đang sửa dở mà không hỏi: mục đã lưu thì mất thay đổi, nháp thì mất cả. Hoàn tác
+ * lấy lại được.
+ */
+export function discardTabs(tabs: TabData[]): void {
+  offerUndo(tabs);
+  for (const tab of tabs) {
+    const open = openOf(tab);
+    const isShared = isElsewhere(tab, tabs);
+    removeTab(tab);
+    if (!open || isShared) continue;
+    forgetDoc(open.id);
+  }
 }
 
 type Answer = 'save' | 'discard';

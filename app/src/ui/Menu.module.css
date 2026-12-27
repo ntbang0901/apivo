@@ -6,7 +6,7 @@
   min-width: 190px;
   max-width: 420px;
   max-height: var(--available-height);
-  padding: 4px;
+  padding: 6px;
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -28,19 +28,29 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 26px;
-  padding: 0 8px 0 6px;
+  height: 24px;
+  padding: 0 7px 0 6px;
   border-radius: var(--radius-sm);
+}
+
+/* Chữ mờ nhất không đủ rõ trên nền đang chọn, nên lên một bậc. */
+.item[data-checked] {
+  background: var(--selected);
+  --text-3: var(--text-2);
 }
 
 .item[data-highlighted],
 .item[data-popup-open] {
   outline: none;
-  background: var(--accent-soft);
+  background: var(--hover);
+}
+
+.item[data-checked][data-highlighted] {
+  background: var(--selected-hover);
 }
 
 .item[data-disabled] {
-  color: var(--text-3);
+  opacity: 0.4;
 }
 
 .item[data-danger] {
@@ -48,7 +58,16 @@
 }
 
 .item[data-danger][data-highlighted] {
-  background: var(--error-soft);
+  background: var(--danger-fill);
+  color: var(--on-danger-fill);
+}
+
+.item[data-highlighted] kbd {
+  color: var(--text);
+}
+
+.item[data-danger][data-highlighted] kbd {
+  color: inherit;
 }
 
 .lead {
@@ -59,7 +78,8 @@
   color: var(--text-3);
 }
 
-.item[data-danger] .lead {
+.item[data-danger] .lead,
+.item[data-highlighted] .lead {
   color: inherit;
 }
 
@@ -77,7 +97,7 @@
 
 .separator {
   height: 1px;
-  margin: 4px 6px;
+  margin: 7px 7px 6px;
   background: var(--border);
 }
 

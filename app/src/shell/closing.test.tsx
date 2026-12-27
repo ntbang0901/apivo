@@ -1,15 +1,28 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Workspace } from 'react-resizable-panels';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blankRequest } from '@/state/blank';
 import { editDoc, newRequest, useDocs } from '@/state/docs';
 import { editExample } from '@/state/examples';
-import { EMPTY, type TabData, useTabs } from '@/state/tabs';
+import { splitTab } from '@/state/panes';
+import {
+  allTabs,
+  attachTabs,
+  EMPTY,
+  followModel,
+  openTab,
+  type TabData,
+  tabsets,
+  useTabs,
+} from '@/state/tabs';
+import { undoLast } from '@/state/undo';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../tests/engine';
 import { exampleOf } from '../../tests/examples';
+import { moveTo } from '../../tests/workspaces';
 import { fillWorld } from '../../tests/world';
-import { closeTabs } from './closing';
+import { closeTabs, discardTabs } from './closing';
 
 const show = (tabs: TabData[]) => {
   const list = tabs.map((data) => ({ id: `${data.type}:${data.id}`, data }));
@@ -19,10 +32,28 @@ const show = (tabs: TabData[]) => {
 beforeEach(() => {
   fakeEngine();
   const doc = { kind: 'request' as const, ...blankRequest({ examples: [exampleOf('ok')] }) };
-  fillWorld([{ id: 'saved', open: true, doc }]);
+  const others = ['other', 'a', 'b', 'c', 'd', 'e'].map((id) => ({
+    id,
+    open: true,
+    doc: { kind: 'request' as const, ...blankRequest() },
+  }));
+  fillWorld([{ id: 'saved', open: true, doc }, ...others]);
   show([]);
   render(<DialogHost />);
 });
+
+/** Khung tab thật, cho những ca cần biết tab đứng ở đâu. */
+function mount() {
+  render(
+    <Workspace<TabData>
+      defaultModel={EMPTY}
+      workspaceRef={attachTabs}
+      renderTab={(tab, props) => <div {...props}>{tab.data.id}</div>}
+      renderTabContent={() => null}
+      onModelChanged={(model) => followModel(model)}
+    />,
+  );
+}
 
 describe('closeTabs', () => {
   it('đóng ngay khi không có gì để mất', async () => {
@@ -88,5 +119,85 @@ describe('closeTabs', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Hủy' }));
     expect(await closed).toBe(false);
     expect(useDocs.getState().docs.saved?.dirty).toBe(true);
+  });
+});
+
+describe('Hoàn tác khi đóng tab', () => {
+  const item = (id: string): TabData => ({ type: 'item', id });
+  const ids = () => allTabs().map(({ id }) => id);
+  const open = (...list: string[]) =>
+    act(() => {
+      for (const id of list) openTab(item(id));
+    });
+
+  async function discard(tabs: TabData[]) {
+    const closed = closeTabs(tabs);
+    await userEvent.click(await screen.findByRole('button', { name: 'Không lưu' }));
+    await closed;
+  }
+
+  it('trả lại đúng chữ đang gõ dở, đúng chỗ, vẫn còn dấu chưa lưu', async () => {
+    mount();
+    open('saved', 'other');
+    act(() => editDoc<'request'>('saved', { url: 'https://a.test/dang-go' }));
+    await discard([item('saved')]);
+    expect(ids()).toEqual(['other']);
+    await act(() => undoLast());
+    expect(ids()).toEqual(['saved', 'other']);
+    expect(useDocs.getState().docs.saved).toMatchObject({
+      dirty: true,
+      doc: { url: 'https://a.test/dang-go' },
+    });
+  });
+
+  it('bỏ ba tab nằm rời nhau rồi hoàn tác thì hàng tab y như trước', async () => {
+    mount();
+    const all = ['a', 'b', 'c', 'd', 'e'];
+    open(...all);
+    act(() => {
+      for (const id of ['a', 'c', 'e']) editDoc<'request'>(id, { url: `/${id}` });
+    });
+    act(() => discardTabs(['e', 'a', 'c'].map(item)));
+    expect(ids()).toEqual(['b', 'd']);
+    await act(() => undoLast());
+    expect(ids()).toEqual(all);
+    expect(useDocs.getState().docs.c?.doc).toMatchObject({ url: '/c' });
+  });
+
+  it('bỏ hết tab của một nửa khung rồi hoàn tác thì cách chia khung về lại', async () => {
+    mount();
+    open('a', 'b');
+    act(() => splitTab(item('b'), 'right'));
+    act(() => editDoc<'request'>('b', { url: '/b' }));
+    act(() => discardTabs([item('b')]));
+    expect(tabsets(useTabs.getState().model.root)).toHaveLength(1);
+    await act(() => undoLast());
+    const sets = tabsets(useTabs.getState().model.root);
+    expect(sets.map(({ tabs }) => tabs.map((tab) => tab.data.id))).toEqual([['a'], ['b']]);
+  });
+
+  it('sang workspace khác thì không trả lại tab của workspace cũ', async () => {
+    mount();
+    open('a');
+    act(() => editDoc<'request'>('a', { url: '/a' }));
+    act(() => discardTabs([item('a')]));
+    await act(() => moveTo('/kho-khac'));
+    await act(() => undoLast());
+    expect(ids()).toEqual([]);
+  });
+
+  it('request mới có chữ mà bị bỏ thì hoàn tác lấy lại được', async () => {
+    mount();
+    let id = '';
+    act(() => {
+      id = newRequest();
+      openTab(item(id));
+      editDoc<'request'>(id, { url: 'https://a.test/nhap' });
+    });
+    act(() => discardTabs([item(id)]));
+    expect(useDocs.getState().docs[id]).toBeUndefined();
+    await act(() => undoLast());
+    expect(useDocs.getState().docs[id]?.doc).toMatchObject({ url: 'https://a.test/nhap' });
+    expect(ids()).toContain(id);
   });
 });

@@ -10,6 +10,7 @@ import { addCollection } from './actions';
 import { CollectionsView } from './CollectionsView';
 import { english } from './english';
 import { GroupEditor } from './GroupEditor';
+import { ItemsHead, useCollectionMatches } from './ItemsHead';
 import { copyLink, readLink } from './links';
 import { groupSections } from './sections';
 import { moveTo } from './transfer/TransferDialog';
@@ -51,9 +52,12 @@ export const collections: Feature = {
       title: () => 'Collections',
       icon: Library,
       order: 10,
+      place: 'section',
       component: CollectionsView,
+      useMatches: useCollectionMatches,
     },
   ],
+  sidebarHead: [{ id: 'filter', order: 10, component: ItemsHead }],
   commands: [
     {
       id: 'collection.new',

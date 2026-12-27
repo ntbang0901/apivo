@@ -17,6 +17,22 @@ pub enum CallKind {
     Call,
     /// Việc mock tự làm, ví dụ trả lời câu hỏi CORS của trình duyệt.
     System,
+    /// Code của mock in ra, chấm test hay báo lỗi.
+    Script,
+    /// Code đổi `pm.state`.
+    State,
+}
+
+impl CallKind {
+    /// Tên lưu trong nhật ký.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Call => "call",
+            Self::System => "system",
+            Self::Script => "script",
+            Self::State => "state",
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -43,6 +59,9 @@ pub struct CallRecord {
     pub score: Option<i32>,
     /// Bỏ trống khi lời gọi tới dồn dập quá mức ghi kịp.
     pub detail: Option<CallDetail>,
+    /// Số thứ tự của lời gọi mà dòng `script` hay `state` này thuộc về.
+    #[ts(type = "number | null")]
+    pub call: Option<u64>,
 }
 
 /// Đếm nhanh các lời gọi của một lần chạy.

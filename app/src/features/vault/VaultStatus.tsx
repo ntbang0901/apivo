@@ -1,4 +1,4 @@
-import { Lock, LockOpen, Vault } from 'lucide-react';
+import { Lock, LockOpen } from 'lucide-react';
 import { useEffect } from 'react';
 import { t } from '@/i18n';
 import { StatusButton } from '@/shell/StatusButton';
@@ -19,7 +19,6 @@ export function VaultStatus() {
   return (
     <>
       <StatusButton
-        icon={Vault}
         title={t('Mở két bí mật')}
         shortcut={useShortcut('vault.open')}
         active={isOpen}

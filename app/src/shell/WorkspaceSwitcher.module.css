@@ -3,17 +3,18 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: var(--control);
-  padding: 0 8px 0 4px;
+  height: 24px;
+  margin-left: 10px;
+  padding: 0 6px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .trigger:hover,
 .trigger[data-popup-open] {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .arrow {
@@ -92,7 +93,7 @@
 }
 
 .pointed {
-  background: var(--accent-soft);
+  background: var(--hover);
 }
 
 .words {
@@ -181,7 +182,7 @@
 }
 
 .scratch:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .footer {

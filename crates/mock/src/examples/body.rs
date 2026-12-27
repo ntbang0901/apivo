@@ -15,17 +15,19 @@ pub(crate) enum Likeness {
     Different,
 }
 
-/// Các cặp của `a=1&b=2`, dấu `+` là khoảng trắng.
+/// Một tên hay giá trị trong query hoặc form, dấu `+` là khoảng trắng.
+pub(crate) fn decoded(part: &str) -> String {
+    let part = part.replace('+', " ");
+    percent_decode_str(&part).decode_utf8_lossy().into_owned()
+}
+
+/// Các cặp của `a=1&b=2`.
 pub(crate) fn pairs(text: &str) -> Vec<(String, String)> {
-    let decode = |part: &str| {
-        let part = part.replace('+', " ");
-        percent_decode_str(&part).decode_utf8_lossy().into_owned()
-    };
     text.split('&')
         .filter(|pair| !pair.is_empty())
         .map(|pair| {
             let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
-            (decode(name), decode(value))
+            (decoded(name), decoded(value))
         })
         .collect()
 }
@@ -174,7 +176,7 @@ fn parse(text: &str) -> Option<Value> {
 }
 
 /// Như [`parse`], với `{{biến}}` chưa biết giá trị đứng ở chỗ của một số hay một object.
-fn parse_open(text: &str) -> Option<Value> {
+pub(crate) fn parse_open(text: &str) -> Option<Value> {
     parse(text).or_else(|| {
         parse(&each_variable(text, |variable, is_quoted| {
             if is_quoted {

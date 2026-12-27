@@ -35,13 +35,21 @@
   border-radius: var(--radius);
 }
 
-.token:hover,
+.token:hover {
+  background: var(--hover);
+}
+
 .current {
-  background: var(--surface-3);
+  background: var(--selected);
+}
+
+.current:hover {
+  background: var(--selected-hover);
 }
 
 .list:focus-visible .current {
-  background: var(--accent-soft);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .current::before {

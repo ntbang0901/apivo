@@ -5,14 +5,11 @@
   min-width: 0;
 }
 
-.search {
-  display: flex;
-  gap: 4px;
-}
-
-.search > :first-child {
-  flex: 1;
-  min-width: 0;
+.conditionsToggle {
+  width: 27px;
+  height: 22px;
+  /* Nằm sát mép trong của ô. */
+  margin-left: -6px;
 }
 
 .conditions {
@@ -46,7 +43,7 @@
 
 .chip[aria-pressed='true'] {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: var(--selected);
   color: var(--accent);
 }
 

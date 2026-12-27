@@ -9,6 +9,7 @@ import { changeSettings, useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
 import { activeItem, allTabs, editedItem, openTab } from '@/state/tabs';
 import { openPalette } from './CommandPalette';
+import { FolderStatus } from './FolderStatus';
 import { GlobalsStatus } from './GlobalsStatus';
 import { ItemLabel, ItemTab } from './ItemTab';
 import { LayoutStatus } from './LayoutStatus';
@@ -16,6 +17,7 @@ import { layoutCommands } from './layoutCommands';
 import type { Command, Feature } from './registry';
 import { HOME, HomeLabel, StartPage } from './StartPage';
 import { save, saveAs } from './saving';
+import { ToolsStatus } from './ToolsStatus';
 import { tabCommands } from './tabCommands';
 import { VisitButtons } from './VisitButtons';
 import { useSwitcher } from './WorkspaceSwitcher';
@@ -169,15 +171,23 @@ const commands: Command[] = [
 export const shell: Feature = {
   id: 'shell',
   commands,
-  title: [{ id: 'visits', order: 0, component: VisitButtons }],
+  title: [{ id: 'visits', side: 'left', order: 0, component: VisitButtons }],
   status: [
+    {
+      id: 'folder',
+      title: () => t('Mở thư mục'),
+      side: 'left',
+      order: 1,
+      component: FolderStatus,
+    },
     {
       id: 'globals',
       title: () => t('Biến toàn cục'),
-      side: 'left',
-      order: 60,
+      side: 'right',
+      order: 10,
       component: GlobalsStatus,
     },
+    { id: 'tools', title: () => t('Công cụ'), side: 'right', order: 30, component: ToolsStatus },
     {
       id: 'layout',
       title: () => t('Bố cục'),

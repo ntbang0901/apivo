@@ -1,4 +1,4 @@
-import { History, ScrollText, Trash2 } from 'lucide-react';
+import { Database, History, ScrollText, Trash2 } from 'lucide-react';
 import type { MockRunView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -8,7 +8,7 @@ import { formatDate, t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { Badge } from '@/ui/Labels';
 import { Banner, EmptyState } from '@/ui/Notice';
-import { look, showSection, useRunningMock } from '../state';
+import { look, showSection, showState, useRunningMock } from '../state';
 import { useVersion } from '../useVersion';
 import styles from './Runs.module.css';
 
@@ -16,7 +16,7 @@ const source = (run: MockRunView) =>
   ({ app: t('Trong app'), cli: t('Dòng lệnh'), run: t('Lần chạy collection') })[run.source] ??
   run.source;
 
-export function Runs({ mock }: { mock: string }) {
+export function Runs({ mock, hasState }: { mock: string; hasState: boolean }) {
   const version = useVersion('mocksChanged', 'resync');
   const port = useRunningMock(mock)?.port;
   const { value, problem } = useRefreshed(`${mock} ${version} ${port}`, () =>
@@ -51,23 +51,35 @@ export function Runs({ mock }: { mock: string }) {
           <span>
             {t('{count} lời gọi', { count: run.counts.total })}
             {run.counts.unmatched > 0 && (
-              <> · {t('{count} không khớp', { count: run.counts.unmatched })}</>
+              <>
+                {' · '}
+                {hasState
+                  ? t('{count} trả 404', { count: run.counts.unmatched })
+                  : t('{count} không khớp', { count: run.counts.unmatched })}
+              </>
             )}
           </span>
           <span>
             {run.state === 'running' && <Badge tone="ok">{t('Đang chạy')}</Badge>}
             {run.state === 'interrupted' && <Badge tone="warn">{t('Bị ngắt')}</Badge>}
           </span>
-          <Button
-            size="sm"
-            icon={ScrollText}
-            onClick={() => {
-              look(mock, { run: run.id, seq: null });
-              showSection(mock, 'log');
-            }}
-          >
-            {t('Xem log')}
-          </Button>
+          <span className={styles.buttons}>
+            {hasState && run.source === 'app' && run.state !== 'running' && (
+              <Button size="sm" icon={Database} onClick={() => showState(mock, run.id)}>
+                {t('Xem state')}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              icon={ScrollText}
+              onClick={() => {
+                look(mock, { run: run.id, seq: null });
+                showSection(mock, 'log');
+              }}
+            >
+              {t('Xem log')}
+            </Button>
+          </span>
           <IconButton
             label={t('Xóa lần chạy')}
             icon={Trash2}

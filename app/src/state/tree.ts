@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Kind, TreeNode, TreeView } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { namedOr } from '@/ui/ItemName';
 import { onEngine } from './events';
@@ -74,6 +74,30 @@ onEngine('itemsChanged', async ({ added, changed, removed, moved }) => {
     nodes: { ...nodes, ...Object.fromEntries(list.map((node) => [node.id, node])) },
   }));
 });
+
+/** Quá lâu mà cây chưa đổi thì tin báo đã lạc, không đợi nữa. */
+const TREE_WAIT = 2000;
+
+/**
+ * Đợi cây thấy được thay đổi vừa xin. Phần ruột trả lời trước khi cây được đọc lại, nên làm ngay thì
+ * phần tử mới chưa có cha, có tên. `false` khi đợi không được, hoặc cây của workspace khác đã tới.
+ */
+export function whenTree(isReady: () => boolean): Promise<boolean> {
+  if (isReady()) return Promise.resolve(true);
+  const isHere = whileHere();
+  return new Promise((resolve) => {
+    const finish = (found: boolean) => {
+      clearTimeout(timer);
+      stop();
+      resolve(found);
+    };
+    const timer = setTimeout(() => finish(false), TREE_WAIT);
+    const stop = useTree.subscribe(() => {
+      if (!isHere()) finish(false);
+      else if (isReady()) finish(true);
+    });
+  });
+}
 
 export function nodeOf(id: string | null | undefined): TreeNode | undefined {
   return id ? useTree.getState().nodes[id] : undefined;

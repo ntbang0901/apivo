@@ -1,0 +1,134 @@
+.stack {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.section {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin: 0 9px;
+  padding: 0 4px 0 7px;
+}
+
+/* Mục gập nằm dưới có kẻ ngăn phía trên. */
+.section:not([data-open]) .header {
+  height: 25px;
+  border-top: 1px solid var(--border);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-weight: inherit;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.toggle svg {
+  flex: none;
+  transition: transform var(--quick);
+}
+
+.toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.gap {
+  flex: none;
+  width: 12px;
+}
+
+.note {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-3);
+}
+
+.count {
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--selected);
+  color: var(--text);
+  font-size: var(--text-xs);
+}
+
+/* Nút của mục chỉ hiện khi rê hay đi phím vào đầu mục, nhưng vẫn giữ chỗ. */
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  opacity: 0;
+}
+
+.header:is(:hover, :focus-within) .actions,
+.actions:has([data-popup-open]) {
+  opacity: 1;
+}
+
+.actions:empty {
+  display: none;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  container: section / size;
+}
+
+.divider {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 1px;
+  background: var(--border);
+  cursor: row-resize;
+}
+
+.divider::after {
+  position: absolute;
+  inset: -3px 0;
+  content: '';
+}
+
+.divider:is(:hover, :active, :focus-visible) {
+  outline: none;
+  background: var(--highlight);
+  box-shadow: 0 1px 0 var(--highlight);
+}

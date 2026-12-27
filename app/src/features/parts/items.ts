@@ -3,7 +3,7 @@ import { call, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { editedDocs, renameItem } from '@/state/docs';
-import { nameOf, nodeOf, outermost, pathTo } from '@/state/tree';
+import { nameOf, nodeOf, outermost, pathTo, whenTree } from '@/state/tree';
 import { toastError } from '@/ui/toast';
 import { askBeforeLeaving } from './LeaveDialog';
 import { variableNames } from './leftBehind';
@@ -23,7 +23,9 @@ export async function attempt<T>(problem: string, work: () => Promise<T>): Promi
 
 export async function createItem(doc: Doc, place: Spot): Promise<string | null> {
   const created = await attempt(t('Chưa tạo được'), () => call('item.create', { doc, place }));
-  return created?.id ?? null;
+  if (!created) return null;
+  await whenTree(() => Boolean(nodeOf(created.id)));
+  return created.id;
 }
 
 export async function rename(id: string, name: string): Promise<void> {
@@ -41,6 +43,7 @@ export async function duplicateItems(ids: string[]): Promise<string[]> {
     }
   });
   if (!copies.length) return copies;
+  await whenTree(() => copies.every(nodeOf));
   const names = variableNames(secrets);
   undoable(
     t('Đã nhân bản {count} mục', { count: copies.length }),
@@ -125,6 +128,7 @@ export async function moveItems(ids: string[], place: Spot, title?: string): Pro
     call('item.move', { ids: items, place, ...(bring ? { bring } : {}) }),
   );
   if (!moved) return false;
+  await whenTree(() => items.every((id) => nodeOf(id)?.parent === (place.parent ?? null)));
   const { undo, brought } = moved;
   const back = async () => {
     await attempt(t('Chưa hoàn tác được'), () =>

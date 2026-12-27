@@ -39,16 +39,20 @@
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
-.shown,
+.shown {
+  background: var(--selected);
+}
+
 .shown:hover {
-  background: var(--surface-3);
+  background: var(--selected-hover);
 }
 
 .list:focus-visible .shown {
-  background: var(--accent-soft);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .shown::before {

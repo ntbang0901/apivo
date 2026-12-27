@@ -6,7 +6,7 @@ import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
 import { blankRequest } from './blank';
 import { detachDoc, docOf, editDoc, newRequest, placeDoc } from './docs';
-import { useDrafts } from './drafts';
+import { tailName, useDrafts } from './drafts';
 
 beforeEach(() => fillWorld());
 
@@ -72,4 +72,29 @@ test('request tách khỏi file hay lưu thành bản khác thì không còn the
   fillWorld([{ id: 'a', open: true, doc: { kind: 'request', ...blankRequest(), link } }]);
   detachDoc('a');
   expect(docOf('a')?.doc).not.toHaveProperty('link');
+});
+
+test.each([
+  ['https://a.test/orders/add', 'add'],
+  ['https://a.test/orders/12', 'orders/12'],
+  ['https://a.test/books/12?page=1', 'books/12'],
+  ['{{host}}/users/{{userId}}', 'users/{{userId}}'],
+  ['{{host}}/users/:id', 'users/:id'],
+  [
+    '{{host}}/don-hang/5f2b9c1a-7d3e-4a11-9c55-0b1f2e3d4c5b',
+    'don-hang/5f2b9c1a-7d3e-4a11-9c55-0b1f2e3d4c5b',
+  ],
+  ['{{host}}/files/a1b2c3d4e5', 'files/a1b2c3d4e5'],
+  ['https://a.test/sách/thêm-mới/', 'thêm-mới'],
+  ['https://a.test/api/v2', 'v2'],
+  ['https://a.test', 'a.test'],
+  ['{{host}}', '{{host}}'],
+  ['localhost:8080/?q=1', 'localhost:8080'],
+  ['/12', '12'],
+])('tab của request chưa đặt tên ở %s ghi %s', (url, shown) => {
+  expect(tailName(url)).toBe(shown);
+});
+
+test('địa chỉ trống thì tab không có đoạn nào để ghi', () => {
+  expect(tailName('  ')).toBe('');
 });

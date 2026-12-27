@@ -62,6 +62,7 @@ pub(super) struct ScratchContents {
     /// `null` khi chưa có khu nháp.
     path: Option<String>,
     collections: u32,
+    mocks: u32,
     /// Gồm cả những request chưa lưu đã có gì đó bên trong.
     requests: u32,
     environments: u32,
@@ -92,6 +93,7 @@ pub(super) async fn contents(ctx: Ctx, _: Nothing) -> Result<ScratchContents, Ap
     let mut found = ScratchContents {
         path: Some(row.path),
         collections: known::count(files.collections().len()),
+        mocks: known::count(files.mocks().len()),
         requests: saved + known::count(unsaved),
         environments: known::count(files.environments().len()),
         datasets: known::count(files.datasets().len()),
@@ -102,6 +104,7 @@ pub(super) async fn contents(ctx: Ctx, _: Nothing) -> Result<ScratchContents, Ap
     };
     let globals = crate::values::Layer::globals(&files);
     let items = found.collections
+        + found.mocks
         + found.requests
         + found.environments
         + found.datasets

@@ -19,7 +19,7 @@ export function leftBehind(
       }),
     kept.length > 0 &&
       t(
-        'Nơi nhận đã có {names} với nội dung khác nên giữ bản ở đó, hãy kiểm lại định nghĩa gRPC.',
+        'Nơi nhận đã có {names} với nội dung khác nên giữ bản ở đó, hãy kiểm lại những mục dùng chúng.',
         { names: kept.join(', ') },
       ),
   ].filter(Boolean);

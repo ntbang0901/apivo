@@ -37,3 +37,41 @@
   color: var(--text-3);
   font-size: var(--text-sm);
 }
+
+.field {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.folder {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.folder > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.files {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.files span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

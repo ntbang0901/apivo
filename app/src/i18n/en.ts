@@ -124,7 +124,8 @@ export const en: Dictionary = {
   'Bỏ khỏi danh sách, không xóa file': 'Remove from the list without deleting files',
   'Khung dưới': 'Bottom panel',
   'Đóng khung dưới': 'Close bottom panel',
-  'Mở tab mới': 'Open a new tab',
+  'Tạo request mới': 'Create a new request',
+  'Chuột phải để tạo loại khác': 'Right-click for other types',
   'Không mở được loại tab này': "This kind of tab can't be opened",
   'Các mục chính': 'Main sections',
   'Chưa tạo được': "Couldn't create it",
@@ -457,6 +458,7 @@ export const en: Dictionary = {
     'This holds a secret in plain text, and the workspace blocks writing those to files. Change the level on the Exposed secrets page',
   'Khu nháp': 'Scratch space',
   '{count} lần gửi': '{count} {count:send|sends}',
+  '{count} mock': '{count} {count:mock|mocks}',
   '{count} dataset': '{count} {count:dataset|datasets}',
   '{count} mẫu header': '{count} {count:header preset|header presets}',
 };

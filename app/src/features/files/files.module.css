@@ -54,7 +54,7 @@
 }
 
 .findings button:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .line {

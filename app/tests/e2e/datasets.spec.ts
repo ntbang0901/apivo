@@ -103,8 +103,8 @@ async function dataset(
 }
 
 async function openDataset(page: Page, name: string): Promise<void> {
-  // Bấm lại mục đang mở là thu thanh bên.
-  if ((await rail(page).getAttribute('aria-pressed')) !== 'true') await rail(page).click();
+  // Bấm lại đầu mục đang mở là gập mục.
+  if ((await rail(page).getAttribute('aria-expanded')) !== 'true') await rail(page).click();
   await page.getByRole('button', { name, exact: true }).first().click();
 }
 

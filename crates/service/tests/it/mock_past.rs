@@ -177,6 +177,7 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
         run: 0,
         lan: false,
         token: "ma-cua-chuong-trinh-khac".into(),
+        datasets: None,
     };
     let live = Live::start(plan, PortChoice::Any, options, other.clone(), other)
         .await
@@ -193,6 +194,8 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
         port: live.port(),
         token: "ma-cua-chuong-trinh-khac".into(),
         pid: std::process::id() + 1,
+        command: false,
+        started: None,
     };
     let _listed = running::list_in(&shop.bench.data_dir(), &entry).unwrap();
 

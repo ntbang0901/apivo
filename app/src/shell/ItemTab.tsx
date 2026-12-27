@@ -4,8 +4,9 @@ import { ItemContext } from '@/editor/place';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { isUnnamed } from '@/state/blank';
 import { forgetDoc, openDoc, useDocs } from '@/state/docs';
-import { shownName } from '@/state/drafts';
+import { shownName, tailName } from '@/state/drafts';
 import { useSettings } from '@/state/settings';
 import { removeTab, type TabData } from '@/state/tabs';
 import { isItem, useTree } from '@/state/tree';
@@ -17,6 +18,7 @@ import styles from './ItemTab.module.css';
 import { NodeName } from './NodeName';
 import { editorFor, itemKindOf } from './registry';
 import { keepAsNew } from './saving';
+import { TailName } from './TailName';
 import { useTwinPlace } from './tabNames';
 
 /** Tab của một phần tử trong cây, hoặc của request chưa lưu. */
@@ -49,13 +51,22 @@ export function ItemLabel({ tab }: { tab: TabData }) {
   const shown = open && isItem(open.doc.kind) ? iconNode(open) : node;
   const name = open ? shownName(open) : node?.name;
   const Mark = itemKindOf(shown?.kind)?.tabMark;
+  // Chưa đặt tên thì nhiều tab cùng mang một tên, nên hiện phần cuối của địa chỉ.
+  const doc = open?.doc;
+  const url = doc ? ('url' in doc ? doc.url : '') : (node?.url ?? '');
+  const given = doc ? doc.name : (node?.name ?? '');
+  const tail = isUnnamed(given) ? tailName(url) : '';
   return (
     <>
       {hasIcon && shown && <ItemIcon node={shown} />}
       {Mark && <Mark id={id} />}
-      <span className={styles.name}>
-        <NodeName id={id} name={name} />
-      </span>
+      {tail ? (
+        <TailName tail={tail} full={name ?? tail} />
+      ) : (
+        <span className={styles.name}>
+          <NodeName id={id} name={name} />
+        </span>
+      )}
       {place && <span className={styles.place}>{place}</span>}
     </>
   );

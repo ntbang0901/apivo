@@ -132,3 +132,21 @@ it('màu workspace không đè mất phần tăng tương phản của theme', (
   expect(more).toContain(`--border:${theme('nord').moreContrast.border}`);
   expect(more).toContain(`--text-2:${theme('nord').moreContrast['text-2']}`);
 });
+
+it('nền rê, nền đang chọn và nút phụ ngả theo màu workspace mà chữ trên đó vẫn đọc được', () => {
+  const names = ['hover', 'selected', 'selected-hover', 'button', 'button-hover'];
+  for (const worn of THEMES) {
+    for (const accent of every) {
+      const colors = colorsFor({ accent, tint: 'strong' }, worn);
+      for (const name of names) {
+        const before = contrast(worn.colors.text ?? '', worn.colors[name] ?? '');
+        const after = contrast(colors.text ?? worn.colors.text ?? '', colors[name] ?? '');
+        expect(after, `${worn.id} ${accent} ${name}`).toBeGreaterThanOrEqual(
+          Math.min(worn.highContrast ? 7 : 4.5, before) - 0.05,
+        );
+      }
+    }
+  }
+  const tinted = colorsFor({ accent: '#1f74d1', tint: 'strong' }, theme('cam-toi'));
+  expect(tinted.hover).not.toBe(theme('cam-toi').colors.hover);
+});

@@ -1,9 +1,9 @@
 import { Cookie } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
+import { useSettings } from '@/state/settings';
 import { openCookies } from '../parts/cookies';
 import { listenForAsks } from './asks';
-import { CookieStatus } from './CookieStatus';
 import { CookiesLabel, CookiesTab } from './CookiesTab';
 import { english } from './english';
 import { importCookies } from './state';
@@ -14,8 +14,16 @@ export const cookies: Feature = {
   id: 'cookies',
   english,
   tabs: [{ type: 'cookies', component: CookiesTab, label: CookiesLabel }],
-  status: [
-    { id: 'cookies', title: () => 'Cookie', side: 'left', order: 30, component: CookieStatus },
+  tools: [
+    {
+      id: 'cookies',
+      order: 10,
+      title: () => t('Kho cookie'),
+      icon: Cookie,
+      command: 'cookies.open',
+      note: () => (useSettings.getState().send.useCookies === false ? t('tắt') : undefined),
+      run: () => openCookies(),
+    },
   ],
   commands: [
     {

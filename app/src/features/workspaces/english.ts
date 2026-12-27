@@ -92,6 +92,7 @@ export const english: Dictionary = {
   'Chọn thư mục…': 'Choose a folder…',
   'Những gì chuyển sang': 'What moves',
   'Collections ({count})': 'Collections ({count})',
+  'Collections ({count}) và mock ({mocks})': 'Collections ({count}) and mocks ({mocks})',
   'Môi trường ({count})': 'Environments ({count})',
   'Dataset ({count})': 'Datasets ({count})',
   'Lịch sử gửi ({count})': 'Send history ({count})',

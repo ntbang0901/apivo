@@ -186,9 +186,12 @@ export function EventsView({ view, live }: Props) {
         className={styles.list}
         onKeyDown={keyDown}
         onScroll={({ currentTarget: list }) => {
-          top.current = list.scrollTop;
-          follows.current =
-            live !== undefined && list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_END;
+          const { scrollTop, scrollHeight, clientHeight } = list;
+          // Khung thấp lại hay danh sách dài thêm thì đáy lùi xa mà chưa ai cuộn đi đâu.
+          if (scrollHeight - scrollTop - clientHeight < NEAR_END)
+            follows.current = live !== undefined;
+          else if (scrollTop < top.current) follows.current = false;
+          top.current = scrollTop;
         }}
       >
         <div role="presentation" className={styles.space} style={{ height: rows.getTotalSize() }}>

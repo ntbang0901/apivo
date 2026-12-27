@@ -16,23 +16,30 @@
   min-width: 0;
   height: var(--control);
   padding: 0 9px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-input);
   border-radius: var(--radius);
   background: var(--surface);
+  transition: border-color var(--quick);
 }
 
+.input:hover:not(:disabled, :focus, [aria-invalid]) {
+  border-color: var(--border-strong);
+}
+
+/* Ô đang gõ thì viền là đủ, cả khi tới bằng chuột; vòng ngoài chỉ làm ô trông như dày lên. */
 .input:focus {
-  border-color: var(--focus);
-  outline: 1px solid var(--focus);
-  outline-offset: 0;
+  border-color: var(--highlight);
+  outline: none;
 }
 
 .input[aria-invalid] {
   border-color: var(--error);
+  box-shadow: 0 0 0 1px var(--error);
 }
 
 .input:disabled {
-  opacity: 0.55;
+  background: color-mix(in srgb, var(--hover) 67%, var(--surface));
+  color: var(--off);
 }
 
 .sm {
@@ -64,14 +71,19 @@
   gap: 6px;
   height: var(--control-sm);
   padding: 0 0 0 7px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text-3);
+  transition: border-color var(--quick);
+}
+
+.search:hover {
+  border-color: var(--line-input);
 }
 
 .search:focus-within {
-  border-color: var(--focus);
+  border-color: var(--highlight);
 }
 
 .search input {

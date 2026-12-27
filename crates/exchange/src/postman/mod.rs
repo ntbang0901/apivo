@@ -2,6 +2,7 @@
 
 mod dump;
 mod folder;
+mod mock;
 mod review;
 mod scope;
 mod tokens;
@@ -18,6 +19,7 @@ use crate::{
 
 pub use dump::DataDump;
 pub use folder::FolderCollection;
+pub use mock::{PostmanMock, postman_mocks};
 pub use scope::PostmanScope;
 
 /// Collection v2.1, v2.0 và v1, kể cả dạng bọc `{"collection": …}` của Postman API.

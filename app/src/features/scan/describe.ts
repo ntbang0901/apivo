@@ -26,10 +26,15 @@ export function kindOfSecret({ rule, label }: Pick<ScanFinding, 'rule' | 'label'
   }
 }
 
+/** Code của mock không đọc được biến bí mật hay két, nên app không cất hộ được giá trị trong đó. */
+export const isMockCode = ({ pointer }: Pick<ScanFinding, 'pointer'>): boolean =>
+  /^\/(scenarios|helpers)\/\d+\/code$/.test(pointer);
+
 /** Ô nào của phần tử, ví dụ `Header Authorization`. */
 export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 'field'>): string {
   const [, part = '', , inner] = pointer.split('/');
   const name = field;
+  if (isMockCode({ pointer })) return t('Code');
   switch (part) {
     case 'headers':
       return name ? t('Header {name}', { name }) : t('Header');
@@ -62,6 +67,7 @@ export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 
     case 'match':
     case 'address':
     case 'connection':
+    case 'from':
       return partName(part);
     case 'settings':
       return pointer.startsWith('/settings/proxy/') ? t('Proxy riêng') : t('Một ô');

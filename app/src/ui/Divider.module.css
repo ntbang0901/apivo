@@ -5,8 +5,10 @@
   background: var(--border);
 }
 
+/* Lề âm để nét kẻ không ăn vào bề ngang của các khung: cỡ tính ra là cỡ vẽ ra. */
 .divider[aria-orientation='vertical'] {
   width: 1px;
+  margin-right: -1px;
 }
 
 .divider[aria-orientation='horizontal'] {
@@ -24,8 +26,23 @@
 .divider[data-separator='active'],
 .divider:focus-visible {
   outline: none;
-  background: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--highlight);
+}
+
+.divider[aria-orientation='vertical']:is(
+  [data-separator='hover'],
+  [data-separator='active'],
+  :focus-visible
+) {
+  box-shadow: 1px 0 0 var(--highlight);
+}
+
+.divider[aria-orientation='horizontal']:is(
+  [data-separator='hover'],
+  [data-separator='active'],
+  :focus-visible
+) {
+  box-shadow: 0 1px 0 var(--highlight);
 }
 
 .hidden {

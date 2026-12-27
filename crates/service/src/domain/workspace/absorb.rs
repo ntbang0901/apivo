@@ -20,7 +20,7 @@ use crate::{
         cookies::{self, CookieSlot},
         grpc::carry,
         item::{move_whole, take_back},
-        monitor, presets,
+        mock, monitor, presets,
     },
     values::Layer,
 };
@@ -54,7 +54,7 @@ pub(super) struct Receipt {
     monitors: Vec<String>,
     /// File dữ liệu của dataset đã chép sang.
     data: Vec<DataCopy>,
-    /// File định nghĩa gRPC đã chép sang.
+    /// File định nghĩa gRPC và code dùng chung của mock đã chép sang.
     files: Vec<String>,
     history: Vec<i64>,
     runs: Vec<i64>,
@@ -65,6 +65,8 @@ pub(super) struct Receipt {
     environments: Vec<String>,
     /// Tên chủ của giá trị bí mật trước và sau khi chuyển.
     owners: Vec<(String, String)>,
+    /// ID của những mock trước và sau khi chuyển.
+    mocks: Vec<(String, String)>,
     /// Biến toàn cục đã thêm vào workspace nhận.
     globals: Vec<String>,
     /// Mẫu header đã thêm vào workspace nhận.
@@ -78,7 +80,7 @@ pub(super) struct Absorbed {
     receipt: Receipt,
     /// Biến toàn cục trùng tên khác giá trị: workspace nhận giữ giá trị của nó.
     kept_globals: Vec<String>,
-    /// File định nghĩa gRPC cùng chỗ khác nội dung: workspace nhận giữ bản của nó.
+    /// File như vậy cùng chỗ khác nội dung: workspace nhận giữ bản của nó.
     kept_files: BTreeSet<String>,
 }
 
@@ -151,6 +153,12 @@ pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError>
     let receipt = params.receipt;
     let source = ctx.at(Some(receipt.from.clone())).await?;
     let target = ctx.at(Some(receipt.to.clone())).await?;
+    let turned = |pairs: &[(String, String)]| {
+        let pairs = pairs.iter();
+        pairs.map(|(old, new)| (new.clone(), old.clone())).collect()
+    };
+    let moved: Vec<String> = receipt.mocks.iter().map(|(_, new)| new.clone()).collect();
+    mock::stop_here(&target, &moved).await?;
     let back = Handover {
         history: receipt.history.clone(),
         runs: receipt.runs.clone(),
@@ -165,11 +173,8 @@ pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError>
             .collect(),
         tokens: receipt.tokens.clone(),
         environments: receipt.environments.clone(),
-        owners: receipt
-            .owners
-            .iter()
-            .map(|(old, new)| (new.clone(), old.clone()))
-            .collect(),
+        owners: turned(&receipt.owners),
+        mocks: turned(&receipt.mocks),
     };
     // File đứng trước vì dễ hỏng hơn, ví dụ khi thùng rác đã bị dọn: lúc đó lịch sử và nháp vẫn ở
     // cạnh những request của chúng.
@@ -269,9 +274,13 @@ async fn carry_over(
         .files(move |files| Ok(leaving(files, &wanted)))
         .await?;
     // Environment đi trước, vì collection chỉ giữ những environment mà nơi nhận đã có.
-    for ids in [&leaving.environments, &leaving.collections, &leaving.mocks] {
+    for ids in [&leaving.environments, &leaving.collections] {
         carry_items(source, target, ids, receipt, &mut kept.files).await?;
     }
+    // Dừng trước thì `pm.state` được ghi nốt rồi mới đổi chủ.
+    mock::stop_here(source, &leaving.mocks).await?;
+    let mocks = carry_items(source, target, &leaving.mocks, receipt, &mut kept.files).await?;
+    receipt.mocks = leaving.mocks.iter().cloned().zip(mocks).collect();
     let paths = data::copy_files(source, target, &leaving.datasets, &mut receipt.data).await?;
     let datasets = &leaving.datasets;
     let datasets = carry_items(source, target, datasets, receipt, &mut kept.files).await?;
@@ -294,6 +303,7 @@ async fn carry_over(
         owners: receipt.owners.clone(),
         monitors: receipt.monitors.clone(),
         environments: leaving.environments.clone(),
+        mocks: receipt.mocks.clone(),
         ..Handover::default()
     };
     if params.history {
@@ -325,7 +335,7 @@ async fn carry_over(
         }
         // Nháp chưa lưu không nằm trong những phần tử vừa chuyển nên file của nó phải chép riêng.
         let roots = (source.space()?.root.clone(), space.root.clone());
-        let carried = carry::carry(roots.0, roots.1, definitions).await?;
+        let carried = carry::carry(roots.0, roots.1, definitions, vec![]).await?;
         receipt.files.extend(carried.files);
         kept.files.extend(carried.kept);
     }

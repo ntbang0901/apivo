@@ -10,6 +10,7 @@ use s1post_mock::{
     Answer, Ask, CallRecord, Examples, Incoming, Live, Mask, Options, Plan, PortChoice, Reply,
     ReplyBody, Watcher,
 };
+use s1post_runner::Datasets;
 use s1post_store::{
     CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, MockDoc, Place, RequestDoc, Workspace,
 };
@@ -203,11 +204,20 @@ impl Mask for Hide {
 }
 
 pub async fn start(plan: Plan, choice: PortChoice) -> (Live, Arc<Heard>) {
+    start_with(plan, choice, None).await
+}
+
+pub async fn start_with(
+    plan: Plan,
+    choice: PortChoice,
+    datasets: Option<Arc<dyn Datasets>>,
+) -> (Live, Arc<Heard>) {
     let heard = Arc::new(Heard::default());
     let options = Options {
         run: 7,
         lan: false,
         token: "chia-khoa-thu".into(),
+        datasets,
     };
     let live = Live::start(
         plan,

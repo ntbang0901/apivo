@@ -364,6 +364,26 @@ impl Searchable for MockDoc {
     fn visit(&self, visit: Visit<'_>) {
         at(Place::Name, visit).text(ROOT.key("name"), &self.name);
         at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
+        let scenarios = ROOT.key("scenarios");
+        for (index, scenario) in self.scenarios.iter().enumerate() {
+            if let Some(code) = &scenario.code {
+                let place = scenarios.index(index);
+                let mut walk = Walk {
+                    owner: &scenario.name,
+                    ..at(Place::Scripts, visit)
+                };
+                walk.text(place.key("code"), code);
+            }
+        }
+        let helpers = ROOT.key("helpers");
+        for (index, helper) in self.helpers.iter().flatten().enumerate() {
+            let place = helpers.index(index);
+            let mut walk = Walk {
+                owner: &helper.name,
+                ..at(Place::Scripts, visit)
+            };
+            walk.text(place.key("code"), &helper.code);
+        }
     }
 }
 

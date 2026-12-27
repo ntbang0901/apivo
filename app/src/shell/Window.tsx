@@ -1,11 +1,11 @@
 import { type ReactNode, useCallback, useLayoutEffect, useRef } from 'react';
 import { Group, Panel } from 'react-resizable-panels';
 import { t } from '@/i18n';
+import { useMemory } from '@/state/memory';
+import { columnsOf, useTabs } from '@/state/tabs';
 import { Divider } from '@/ui/Divider';
 import {
-  applyFloating,
-  chooseFloating,
-  ROOM,
+  applyFit,
   type Side,
   showArea,
   useDrawer,
@@ -17,24 +17,22 @@ import { DrawerArea } from './DrawerArea';
 import { EditorArea } from './EditorArea';
 import { FloatingSide } from './FloatingSide';
 import { FocusBar } from './FocusBar';
-import { FoldingPanel, keepSizes, resetSize } from './FoldingPanel';
+import { FoldingPanel, keepSizes, nudgeSize, resetSize } from './FoldingPanel';
 import { LostFolder } from './LostFolder';
 import { useFocusMode, useLayoutVersion, useSwapped } from './layout';
 import { Rail } from './Rail';
 import { Sidebar } from './Sidebar';
-import { SidePanelArea, SidePanelRail } from './SidePanelArea';
+import { SidePanelArea } from './SidePanelArea';
 import { StatusBar } from './StatusBar';
-import { sizeOf } from './sizes';
+import { LIMITS, SIZES, sizeOf } from './sizes';
 import { TitleBar } from './TitleBar';
 import styles from './Window.module.css';
+import { fitWidths, ROOM } from './widths';
 
 export function Window() {
   const isFocusing = useFocusMode();
   const swapped = useSwapped();
   const { version } = useLayoutVersion();
-  const rails = [<Rail key="rail" />, <SidePanelRail key="panels" />];
-  if (swapped) rails.reverse();
-  const [left, right] = rails;
   return (
     <div className={styles.window}>
       {isFocusing ? (
@@ -45,8 +43,7 @@ export function Window() {
         </Region>
       )}
       <LostFolder />
-      <div className={styles.body} data-bare={isFocusing || undefined}>
-        {!isFocusing && left}
+      <div className={styles.body}>
         {isFocusing ? (
           <div className={styles.columns}>
             <EditorArea />
@@ -54,7 +51,6 @@ export function Window() {
         ) : (
           <Columns key={`${swapped} ${version}`} swapped={swapped} />
         )}
-        {!isFocusing && right}
       </div>
       {!isFocusing && <StatusBar />}
     </div>
@@ -74,15 +70,19 @@ function Columns({ swapped }: { swapped: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [sidebar] = useSidebar();
   const [sidePanel] = useSidePanel();
-  const { floating } = useFolding();
+  const { floating, drawn } = useFolding();
   const isOpen = { sidebar: sidebar !== null, sidePanel: sidePanel !== null };
-  useFloatingByWidth(box, isOpen.sidebar);
+  const room = useTabs(({ model }) => Math.max(ROOM, columnsOf(model) * NARROWEST_TABSET));
+  const refit = useFit(box, isOpen.sidebar, room);
 
   const content: Record<Side, ReactNode> = {
     sidebar: (
-      <Region name="sidebar">
-        <Sidebar />
-      </Region>
+      <div className={styles.side} data-tour="sidebar">
+        <Rail />
+        <Region name="sidebar">
+          <Sidebar />
+        </Region>
+      </div>
     ),
     sidePanel: (
       <Region name="side-panel">
@@ -103,8 +103,8 @@ function Columns({ swapped }: { swapped: boolean }) {
         id="sidebar"
         open={docked.sidebar}
         onClose={closeSidebar}
-        min={190}
-        max={620}
+        {...LIMITS.sidebar}
+        size={drawn.sidebar}
       >
         {content.sidebar}
       </FoldingPanel>,
@@ -113,6 +113,7 @@ function Columns({ swapped }: { swapped: boolean }) {
         label={t('Cỡ của thanh bên')}
         hidden={!docked.sidebar}
         onReset={() => resetSize('sidebar')}
+        onNudge={(by) => nudgeSize('sidebar', swapped ? -by : by)}
       />,
     ],
     [
@@ -121,14 +122,15 @@ function Columns({ swapped }: { swapped: boolean }) {
         label={t('Cỡ của khung phải')}
         hidden={!docked.sidePanel}
         onReset={() => resetSize('side-panel')}
+        onNudge={(by) => nudgeSize('side-panel', swapped ? by : -by)}
       />,
       <FoldingPanel
         key="side-panel"
         id="side-panel"
         open={docked.sidePanel}
         onClose={closePanel}
-        min={240}
-        max={760}
+        {...LIMITS['side-panel']}
+        size={drawn.sidePanel}
       >
         {content.sidePanel}
       </FoldingPanel>,
@@ -139,9 +141,15 @@ function Columns({ swapped }: { swapped: boolean }) {
   const [before, after] = sides;
   return (
     <div ref={box} className={styles.columns}>
-      <Group className={styles.group} onLayoutChanged={keepSizes}>
+      <Group
+        className={styles.group}
+        onLayoutChanged={(layout, meta) => {
+          keepSizes?.(layout, meta);
+          if (meta.isUserInteraction) refit();
+        }}
+      >
         {before}
-        <Panel id="center" minSize={ROOM - 120}>
+        <Panel id="center" minSize={room}>
           <Center />
         </Panel>
         {after}
@@ -170,6 +178,7 @@ function Center() {
         label={t('Cỡ của khung dưới')}
         hidden={drawer === null}
         onReset={() => resetSize('drawer')}
+        onNudge={(by) => nudgeSize('drawer', -by)}
       />
       <FoldingPanel
         id="drawer"
@@ -186,18 +195,38 @@ function Center() {
   );
 }
 
-/** Chỉ xét lại khi cửa sổ đổi cỡ hoặc khi mở đóng thanh bên, không xét giữa lúc đang kéo nét kẻ. */
-function useFloatingByWidth(box: { current: HTMLElement | null }, isSidebarOpen: boolean): void {
+/** Khớp với `tabsetMinWidth` của hàng tab. */
+const NARROWEST_TABSET = 280;
+
+/**
+ * Tính lại bề rộng khi cửa sổ đổi cỡ, khi mở đóng thanh bên, và sau khi người dùng kéo xong. Không xét
+ * giữa lúc đang kéo nét kẻ.
+ */
+function useFit(
+  box: { current: HTMLElement | null },
+  isSidebarOpen: boolean,
+  room: number,
+): () => void {
+  const [sidebarSize] = useMemory('size sidebar', SIZES.sidebar, 'app');
+  const [panelSize] = useMemory('size side-panel', SIZES['side-panel'], 'app');
+  const [sidePanel] = useSidePanel();
+  const isPanelOpen = sidePanel !== null;
+  const check = useCallback(() => {
+    const element = box.current;
+    if (!element) return;
+    const want = { sidebar: sizeOf('sidebar'), sidePanel: sizeOf('side-panel') };
+    // Khung phải đang cất vì chật vẫn được tính là muốn mở, để nó không tự bật lên rồi lại cất.
+    const isOpen = { sidebar: isSidebarOpen, sidePanel: isPanelOpen };
+    applyFit(fitWidths(element.offsetWidth, want, isOpen, room));
+  }, [box, isSidebarOpen, isPanelOpen, room]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: người dùng đổi cỡ đã chọn thì tính lại
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;
-    const check = () => {
-      const sizes = { sidebar: sizeOf('sidebar'), sidePanel: sizeOf('side-panel') };
-      applyFloating(chooseFloating(element.offsetWidth, sizes, isSidebarOpen));
-    };
     check();
     const observer = new ResizeObserver(check);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [box, isSidebarOpen]);
+  }, [box, check, sidebarSize, panelSize]);
+  return check;
 }

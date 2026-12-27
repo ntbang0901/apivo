@@ -95,7 +95,7 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
     message: { text: '{ "may": "{{may}}" }' },
   });
 
-  await page.getByRole('button', { name: 'Collections', exact: true }).click();
+  await page.getByRole('button', { name: 'Mục', exact: true }).click();
   await row(page, NAME).click();
   const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
   await expect(address).toContainText('{{may}}/bang-gia');

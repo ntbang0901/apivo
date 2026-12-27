@@ -9,6 +9,7 @@ import { Welcome } from './Welcome';
 const contents = (change: Partial<ScratchContents>): ScratchContents => ({
   path: '/nhap',
   collections: 0,
+  mocks: 0,
   requests: 0,
   environments: 0,
   datasets: 0,

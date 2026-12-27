@@ -11,23 +11,29 @@ import { Select } from '@/ui/Select';
 import { Field, NumberField, TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
 import { makeMock } from './make';
+import { type Answers, CodeChoice } from './make/CodeChoice';
+import { CodeSource, type CodeStart, DataSource } from './make/FileSources';
 import styles from './NewMock.module.css';
 
-export type Source = 'collection' | 'spec' | 'json' | 'template';
+export type Source = 'collection' | 'spec' | 'data' | 'json' | 'template' | 'code';
 
 export async function newMock(source?: Source): Promise<void> {
   await openDialog((close) => <NewMock start={source} close={close} />);
 }
 
-const TEMPLATES: { value: MockTemplate; label: () => string }[] = [
+/** `cart` sinh thẳng code, không qua collection như các bộ mẫu khác. */
+type Template = MockTemplate | 'cart';
+
+const TEMPLATES: { value: Template; label: () => string }[] = [
   { value: 'users', label: () => t('Người dùng') },
   { value: 'products', label: () => t('Sản phẩm') },
   { value: 'orders', label: () => t('Đơn hàng') },
   { value: 'posts', label: () => t('Bài viết') },
+  { value: 'cart', label: () => t('Giỏ hàng, viết bằng JavaScript') },
 ];
 
 function NewMock({ start, close }: { start: Source | undefined; close: () => void }) {
-  const { collections, nodes } = useTree();
+  const { collections, datasets, nodes } = useTree();
   // Chưa có collection nào thì mở sẵn cách dựng dùng được ngay.
   const [source, setSource] = useState<Source>(
     start ?? (collections.length ? 'collection' : 'template'),
@@ -38,12 +44,29 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
   const [path, setPath] = useState('');
   const [status, setStatus] = useState<number | null>(200);
   const [body, setBody] = useState('{\n  "ten": "{{$randomFullName}}"\n}');
-  const [template, setTemplate] = useState<MockTemplate>('users');
+  const [template, setTemplate] = useState<Template>('users');
+  const [paths, setPaths] = useState<string[]>([]);
+  const [dataset, setDataset] = useState<string | null>(null);
+  const [codeStart, setCodeStart] = useState<CodeStart>('blank');
+  const [folder, setFolder] = useState('');
+  const [answers, setAnswers] = useState<Answers>('examples');
+  const [sync, setSync] = useState(true);
   const [busy, setBusy] = useState(false);
+  const canAnswerByCode = source === 'collection' || source === 'spec';
 
   const from = (): MakeFrom | null => {
     if (source === 'collection') return collection ? { type: 'collection', id: collection } : null;
-    if (source === 'template') return { type: 'template', template };
+    if (source === 'template') {
+      return template === 'cart' ? { type: 'cart' } : { type: 'template', template };
+    }
+    if (source === 'data') {
+      if (dataset) return { type: 'dataset', id: dataset };
+      return paths.length ? { type: 'rows', paths } : null;
+    }
+    if (source === 'code') {
+      if (codeStart === 'blank') return { type: 'blank' };
+      return folder.trim() ? { type: 'postman', path: folder.trim() } : null;
+    }
     if (source === 'json') {
       if (!path.trim() || status === null) return null;
       return { type: 'json', method, path, status, body };
@@ -55,7 +78,8 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
     const chosen = from();
     if (!chosen) return;
     setBusy(true);
-    const made = await makeMock(chosen);
+    const code = canAnswerByCode && answers !== 'examples' ? { mode: answers, sync } : undefined;
+    const made = await makeMock(chosen, code ? { code } : {});
     // Chưa dựng được thì hộp ở lại, để sửa mà không phải gõ lại.
     if (made) close();
     else setBusy(false);
@@ -80,8 +104,10 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
         options={[
           { value: 'collection', label: t('Collection') },
           { value: 'spec', label: t('Tài liệu API') },
+          { value: 'data', label: t('Dữ liệu') },
           { value: 'json', label: t('Dán JSON') },
           { value: 'template', label: t('Mẫu') },
+          { value: 'code', label: t('JavaScript') },
         ]}
         onChange={setSource}
       />
@@ -163,6 +189,23 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
             />
           </>
         )}
+        {source === 'data' && (
+          <DataSource
+            datasets={datasets}
+            dataset={dataset}
+            paths={paths}
+            onDataset={setDataset}
+            onPaths={setPaths}
+          />
+        )}
+        {source === 'code' && (
+          <CodeSource
+            start={codeStart}
+            folder={folder}
+            onStart={setCodeStart}
+            onFolder={setFolder}
+          />
+        )}
         {source === 'template' && (
           <>
             <Field id="mock-template" label={t('Bộ mẫu')}>
@@ -175,11 +218,25 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
               />
             </Field>
             <p className={styles.hint}>
-              {t('Năm địa chỉ liệt kê, xem, tạo, sửa và xóa, với dữ liệu giả đổi mỗi lần gọi.')}
+              {template === 'cart'
+                ? t('Thêm vào giỏ, xem giỏ và thanh toán. Code nhớ giỏ giữa các lần gọi.')
+                : t('Năm địa chỉ liệt kê, xem, tạo, sửa và xóa, với dữ liệu giả đổi mỗi lần gọi.')}
             </p>
           </>
         )}
-        {source !== 'collection' && (
+        {canAnswerByCode && (source === 'spec' || collections.length > 0) && (
+          <CodeChoice
+            value={answers}
+            sync={sync}
+            // Nội dung dán thẳng vào thì không còn chỗ nào để đọc lại.
+            canSync={source === 'collection' || !spec.includes('\n')}
+            onChange={setAnswers}
+            onSync={setSync}
+          />
+        )}
+        {(source === 'json' ||
+          (source === 'template' && template !== 'cart') ||
+          (source === 'spec' && answers === 'examples')) && (
           <p className={styles.hint}>
             {t('Một collection mới được tạo để giữ các ví dụ, sửa ở đó là mock đổi theo.')}
           </p>

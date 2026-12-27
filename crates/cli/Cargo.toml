@@ -39,7 +39,7 @@ notify-debouncer-full.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
+time = { version = "0.3", features = ["formatting", "local-offset", "macros", "parsing"] }
 tokio = { workspace = true, features = ["signal"] }
 url.workspace = true
 
@@ -47,6 +47,9 @@ url.workspace = true
 default = ["monitor"]
 # Cả phần ruột của app, cho `s1post monitor`.
 monitor = ["dep:s1post-service"]
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
 
 [dev-dependencies]
 s1post-testkit.workspace = true

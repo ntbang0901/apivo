@@ -11,6 +11,31 @@ const WIDE = 900;
 /** Kéo cửa sổ quanh mức đó thì bố cục không nhảy qua nhảy lại. */
 const SLACK = 60;
 
+/** Giới hạn chiều cao khi hai nửa xếp chồng, tính bằng pixel. */
+const RESPONSE = { min: 120, max: 900, usual: 300 };
+/** Đầu request, ô địa chỉ, hàng mục, rồi 150 cho nội dung: kiểu body, ba dòng soạn, dòng báo lỗi. */
+const REQUEST_ROOM = 264;
+
+/**
+ * Response cao nhất chừng nào khi xếp chồng: chừa chỗ cho nửa request, nhưng khung thấp thì vẫn được
+ * một nửa, không thì nội dung của nó tràn ra.
+ */
+function useMostResponse(box: RefObject<HTMLElement | null>, across: boolean): number {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element || across) return;
+    const observer = new ResizeObserver(() => {
+      if (element.offsetHeight) setHeight(element.offsetHeight);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [box, across]);
+  if (!height) return RESPONSE.max;
+  // Trừ thêm hai pixel: thư viện đổi qua phần trăm, và vạch chia cũng ăn một pixel.
+  return Math.min(RESPONSE.max, Math.max(height - REQUEST_ROOM - 2, Math.round(height / 2)));
+}
+
 /** Hai nửa nên đứng cạnh nhau hay xếp chồng, theo cài đặt và bề ngang của khung chứa. */
 export function useAcross(box: RefObject<HTMLElement | null>): boolean {
   const choice = useSettings((settings) => settings.requestLayout);
@@ -48,17 +73,25 @@ function Halves({ across, ...halves }: Props) {
   const own = useId();
   const [first, second] = [`${own}request`, `${own}response`];
   const key = across ? 'size request share across' : 'size request share';
-  const [share] = useState(() => recall(key, 50, 'app'));
+  const [share] = useState(() => recall<number | null>(key, null, 'app'));
   const request = useRef<PanelImperativeHandle>(null);
   const response = useRef<PanelImperativeHandle>(null);
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   useWheelResize(top, request);
   useWheelResize(bottom, response);
+  const group = useRef<HTMLDivElement>(null);
+  const mostResponse = useMostResponse(group, across);
+  const nudge = (by: number) => {
+    const now = response.current?.getSize().inPixels ?? 0;
+    response.current?.resize(now - by);
+  };
   return (
     <Group
+      elementRef={group}
       orientation={across ? 'horizontal' : 'vertical'}
-      defaultLayout={{ [first]: share, [second]: 100 - share }}
+      // Chưa kéo bao giờ thì xếp chồng theo cỡ gốc của response, cạnh nhau thì chia đôi.
+      {...(share === null ? {} : { defaultLayout: { [first]: share, [second]: 100 - share } })}
       onLayoutChanged={(layout, { requestedLayout }) =>
         // Cửa sổ thấp ép hai nửa lệch đi, nhưng cỡ người dùng muốn vẫn là cỡ cũ.
         remember(key, (requestedLayout ?? layout)[first], 'app')
@@ -75,14 +108,17 @@ function Halves({ across, ...halves }: Props) {
       </Panel>
       <Divider
         label={t('Chia chỗ cho request và response')}
-        onReset={() => request.current?.resize('50%')}
+        onReset={() => response.current?.resize(across ? '50%' : RESPONSE.usual)}
+        onNudge={nudge}
       />
       <Panel
         id={second}
         data-half="response"
         elementRef={bottom}
         panelRef={response}
-        minSize={across ? 260 : 90}
+        minSize={across ? 260 : RESPONSE.min}
+        {...(across ? {} : { maxSize: mostResponse })}
+        {...(across || share !== null ? {} : { defaultSize: RESPONSE.usual })}
       >
         {halves.response}
       </Panel>

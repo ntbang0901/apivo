@@ -1,9 +1,9 @@
-// Trang không trả lời nữa, như khi nó bị treo hay đã chết.
+// Trang không trả lời nữa: script của nó chạy mãi, nên lời xin đóng tới mà không ai nghe.
 const { found, invoke, until, withText } = window.bench;
 
 (async () => {
   await until('khung chính', () => withText('[role=treeitem]', 'API cửa hàng'));
   await invoke('report', { found });
-  window.__TAURI_INTERNALS__.invoke = () => new Promise(() => {});
-  await invoke('plugin:window|close', { label: 'main' });
+  void invoke('plugin:window|close', { label: 'main' });
+  for (;;);
 })();

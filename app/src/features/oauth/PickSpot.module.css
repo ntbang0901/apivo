@@ -11,17 +11,17 @@
   grid-template-columns: 52px minmax(0, 2fr) minmax(0, 1fr);
   gap: 8px;
   align-items: center;
-  height: var(--row);
+  height: var(--row-lg);
   padding: 0 8px;
   border-radius: var(--radius-sm);
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .row:has(:checked) {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .row:has(:focus-visible) {

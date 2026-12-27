@@ -9,11 +9,11 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use notify_debouncer_full::{DebounceEventResult, new_debouncer, notify::RecursiveMode};
-use s1post_local::{Db, MockCallRow, NewMockRun};
+use s1post_local::{Db, MockCallRow, NewMockRun, WorkspaceRow};
 use s1post_mock::{
     CallKind, CallRecord, Live, Mask, MockCounts, Options, Plan, PortChoice, Watcher, running,
 };
-use s1post_runner::Redactor;
+use s1post_runner::{Datasets, Redactor};
 use s1post_store::Workspace;
 use serde_json::{Value, json};
 use time::{OffsetDateTime, UtcOffset};
@@ -23,7 +23,9 @@ use crate::{
     args::{MockOutput, VariableArgs},
     interrupt::Interrupts,
     load::Loader,
-    machine, mock, vault,
+    machine,
+    mock::{self, loose::Loose, say},
+    vault,
 };
 
 /// Lời gọi đầu tiên in ra khi bắt đầu.
@@ -38,6 +40,8 @@ pub struct Source {
     variables: VariableArgs,
     loader: Loader,
     scenario: Option<String>,
+    /// Có khi mock được chép vào workspace tạm để chạy thử.
+    loose: Option<Loose>,
 }
 
 impl Source {
@@ -47,6 +51,7 @@ impl Source {
         variables: &VariableArgs,
         loader: &Loader,
         scenario: Option<String>,
+        loose: Option<Loose>,
     ) -> Result<Self> {
         Ok(Self {
             root,
@@ -54,7 +59,22 @@ impl Source {
             variables: variables.clone(),
             loader: loader.clone(),
             scenario,
+            loose,
         })
+    }
+
+    async fn reload(&mut self) -> Result<(Plan, Redactor, String)> {
+        if let Some(loose) = &mut self.loose {
+            loose.load()?;
+        }
+        self.plan().await
+    }
+
+    fn watched(&self) -> Vec<(PathBuf, bool)> {
+        match &self.loose {
+            Some(loose) => loose.watched(),
+            None => vec![(self.root.clone(), true)],
+        }
     }
 
     async fn plan(&self) -> Result<(Plan, Redactor, String)> {
@@ -75,6 +95,7 @@ pub struct Serving {
     pub output: MockOutput,
     pub verbose: bool,
     pub history: bool,
+    pub datasets: Arc<dyn Datasets>,
 }
 
 enum Heard {
@@ -117,6 +138,19 @@ impl Mask for Hidden {
     }
 }
 
+/// Thư mục đã viết theo cùng một cách, để so hai đường dẫn.
+pub fn real(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_owned())
+}
+
+/// Workspace này trong dữ liệu của app, khi app từng mở nó trên máy.
+pub fn known_space(db: &Db, root: &Path, manifest: &str) -> Option<WorkspaceRow> {
+    let spaces = db.workspaces().ok()?;
+    spaces
+        .into_iter()
+        .find(|space| space.manifest == manifest && real(Path::new(&space.path)) == real(root))
+}
+
 /// Lịch sử chạy trong dữ liệu của app, khi app từng mở workspace này trên máy.
 struct History {
     db: Db,
@@ -126,11 +160,7 @@ struct History {
 impl History {
     fn start(root: &Path, manifest: &str, mock: &str, name: &str, port: u16) -> Option<Self> {
         let db = vault::open().ok()??;
-        let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_owned());
-        let spaces = db.workspaces().ok()?;
-        let space = spaces.into_iter().find(|space| {
-            space.manifest == manifest && real(Path::new(&space.path)) == real(root)
-        })?;
+        let space = known_space(&db, root, manifest)?;
         let run = db
             .start_mock_run(
                 &space.id,
@@ -147,10 +177,6 @@ impl History {
     }
 
     fn add(&self, call: &CallRecord, counts: &MockCounts) {
-        let kind = match call.kind {
-            CallKind::Call => "call",
-            CallKind::System => "system",
-        };
         let row = CallRecord {
             detail: None,
             ..call.clone()
@@ -158,7 +184,7 @@ impl History {
         let row = MockCallRow {
             seq: call.seq,
             at: i64::try_from(call.at).unwrap_or(i64::MAX),
-            kind: kind.into(),
+            kind: call.kind.name().into(),
             method: call.method.clone(),
             path: call.path.clone(),
             status: call.status,
@@ -178,24 +204,19 @@ impl History {
     }
 }
 
-/// Đóng ống, ví dụ nối với `head`, thì vẫn chạy tiếp.
-fn say(line: &str) {
-    let mut out = io::stdout().lock();
-    let _ = writeln!(out, "{line}").and_then(|()| out.flush());
-}
-
 fn complain(text: &str) {
     let _ = writeln!(io::stderr(), "{text}");
 }
 
 pub async fn serve(serving: Serving) -> Result<u8> {
     let Serving {
-        source,
+        mut source,
         port,
         lan,
         output,
         verbose,
         history,
+        datasets,
     } = serving;
     let (plan, redactor, manifest) = source.plan().await?;
     let name = plan.name.clone();
@@ -206,7 +227,11 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     }
     let choice = port.unwrap_or(PortChoice::Wanted(plan.port));
     let wanted = plan.port;
-    let endpoints = plan.endpoints();
+    let is_code = plan.declared.is_some();
+    let endpoints = match &plan.declared {
+        Some(declared) => json!(declared),
+        None => json!(plan.endpoints()),
+    };
     let warnings = plan.warnings().to_vec();
     let (heard, mut waiting) = mpsc::unbounded_channel();
     let mask = Arc::new(Hidden(Mutex::new(redactor)));
@@ -215,6 +240,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         run: 0,
         lan,
         token: token.clone(),
+        datasets: Some(datasets),
     };
     let watcher = Arc::new(Channel(heard.clone()));
     let live = match Live::start(plan, choice, options, watcher, mask.clone()).await {
@@ -235,7 +261,8 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     let mut interrupts = Interrupts::listen().context("không nghe được tín hiệu dừng")?;
     let port = live.port();
     let url = format!("http://localhost:{port}");
-    let data = machine::data_dir().ok().filter(|dir| dir.is_dir());
+    // Ghi vào sổ cả khi máy chưa có app, để `mock list` và `mock stop` thấy được.
+    let data = machine::data_dir().ok();
     let _listed = data.as_ref().and_then(|data| {
         let listed = running::Running {
             mock: source.mock.clone(),
@@ -244,6 +271,8 @@ pub async fn serve(serving: Serving) -> Result<u8> {
             port,
             token,
             pid: std::process::id(),
+            command: true,
+            started: running::started_at(std::process::id()),
         };
         running::list_in(data, &listed).ok()
     });
@@ -263,7 +292,14 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     };
     let mut watcher = new_debouncer(SETTLE, None, on_change).ok();
     if let Some(watcher) = &mut watcher {
-        let _ = watcher.watch(&source.root, RecursiveMode::Recursive);
+        for (path, is_deep) in source.watched() {
+            let mode = if is_deep {
+                RecursiveMode::Recursive
+            } else {
+                RecursiveMode::NonRecursive
+            };
+            let _ = watcher.watch(&path, mode);
+        }
     }
 
     warnings
@@ -271,7 +307,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         .for_each(|warning| complain(&format!("Lưu ý: {warning}")));
     if let Some(busy) = live.busy() {
         let holder = busy.holder.as_ref();
-        let holder = holder.map_or_else(String::new, |who| format!("bởi {who} "));
+        let holder = holder.map_or_else(String::new, |who| format!("{who} "));
         complain(&format!(
             "Lưu ý: cổng {wanted} đang bị {holder}dùng nên mock chạy ở {port}"
         ));
@@ -293,9 +329,18 @@ pub async fn serve(serving: Serving) -> Result<u8> {
                     "Máy khác trong mạng gọi {lan_url}. Ai trong mạng cũng gọi được"
                 ));
             }
+            let endpoints = endpoints.as_array().map_or(&[][..], Vec::as_slice);
             for one in endpoints.iter().take(SHOWN) {
-                let count = one.examples.len();
-                say(&format!("  {:7} {}  ({count} ví dụ)", one.method, one.path));
+                let word = |key: &str| one[key].as_str().unwrap_or_default();
+                let from = match one["examples"].as_array() {
+                    Some(examples) => format!("{} ví dụ", examples.len()),
+                    None => format!("{}:{}", word("file"), one["line"]),
+                };
+                say(&format!(
+                    "  {:7} {}  ({from})",
+                    word("method"),
+                    word("path")
+                ));
             }
             if endpoints.len() > SHOWN {
                 say(&format!("  và {} địa chỉ nữa", endpoints.len() - SHOWN));
@@ -320,7 +365,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
                 }
                 print(output, verbose, offset, &call);
             }
-            Some(Heard::Changed) => match source.plan().await {
+            Some(Heard::Changed) => match source.reload().await {
                 Ok((plan, redactor, _)) => {
                     live.swap(plan);
                     *mask.0.lock().unwrap_or_else(PoisonError::into_inner) = redactor;
@@ -335,10 +380,18 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     }
     match output {
         MockOutput::Ndjson => say(&json!({ "type": "summary", "counts": counts }).to_string()),
-        MockOutput::Auto => say(&format!(
-            "Đã dừng. {} lời gọi, {} không khớp ví dụ nào.",
-            counts.total, counts.unmatched
-        )),
+        MockOutput::Auto => {
+            // Code tự quyết 404, có khi vì không có bản ghi đó chứ không phải thiếu địa chỉ.
+            let missed = if is_code {
+                "trả 404"
+            } else {
+                "không khớp ví dụ nào"
+            };
+            say(&format!(
+                "Đã dừng. {} lời gọi, {} {missed}.",
+                counts.total, counts.unmatched
+            ));
+        }
     }
     Ok(0)
 }
@@ -347,7 +400,11 @@ fn print(output: MockOutput, verbose: bool, offset: UtcOffset, call: &CallRecord
     if output == MockOutput::Ndjson {
         let mut line = serde_json::to_value(call).unwrap_or(Value::Null);
         if let Some(object) = line.as_object_mut() {
-            object.insert("type".into(), "request".into());
+            let kind = match call.kind {
+                CallKind::Call | CallKind::System => "request",
+                kind => kind.name(),
+            };
+            object.insert("type".into(), kind.into());
             if !verbose {
                 object.remove("detail");
             }
@@ -363,6 +420,13 @@ fn print(output: MockOutput, verbose: bool, offset: UtcOffset, call: &CallRecord
             format!("{:02}:{:02}:{:02} ", at.hour(), at.minute(), at.second())
         },
     );
+    if matches!(call.kind, CallKind::Script | CallKind::State) {
+        let note = call.note.as_deref().unwrap_or_default();
+        let words = [call.method.as_str(), call.path.as_str(), note];
+        let words: Vec<&str> = words.into_iter().filter(|word| !word.is_empty()).collect();
+        say(&format!("{at}  {}", words.join(" ")));
+        return;
+    }
     let status = match call.status {
         0 => "không trả lời".to_owned(),
         status => status.to_string(),
