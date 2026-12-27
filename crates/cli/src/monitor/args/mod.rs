@@ -1,8 +1,9 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 
 use clap::{Args, Subcommand};
+use s1post_service::RUN_LIMITS;
 
-use crate::args::HELP;
+use crate::args::{HELP, duration};
 
 mod change;
 mod list;
@@ -23,6 +24,16 @@ Lịch là năm ô như cron: phút, giờ, ngày, tháng, thứ. Ví dụ \"*/1
 \"0 8 * * mon-fri\" là 8 giờ sáng ngày thường. Bỏ trống là chỉ chạy khi được gọi.
 Monitor chạy trên máy này nên máy phải đang thức; muốn chạy cả khi đã đóng app thì dùng
 \"s1post monitor background on\".";
+
+/// Giới hạn gõ vào phải là giới hạn lượt chạy thật sự dùng, không sửa ngầm.
+fn limit(text: &str) -> Result<Duration, String> {
+    let limit = duration(text)?;
+    let millis = u32::try_from(limit.as_millis()).unwrap_or(u32::MAX);
+    match millis == 0 || RUN_LIMITS.contains(&millis) {
+        true => Ok(limit),
+        false => Err("giới hạn của một lượt từ 1s tới 1h, 0 là mặc định 10 phút".into()),
+    }
+}
 
 #[derive(Args, Debug)]
 pub struct MonitorArgs {

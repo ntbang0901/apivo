@@ -9,9 +9,8 @@ use crate::{ApiError, ctx::Ctx};
 /// Không nói gì thì một lượt được chạy chừng này.
 const USUAL_LIMIT: u32 = 10 * 60 * 1000;
 
-const SHORTEST_LIMIT: u32 = 1000;
-
-const LONGEST_LIMIT: u32 = 60 * 60 * 1000;
+/// Giới hạn ngắn nhất và dài nhất của một lượt, tính bằng mili giây.
+pub const RUN_LIMITS: std::ops::RangeInclusive<u32> = 1000..=60 * 60 * 1000;
 
 /// Cấu hình thật sự dùng để chạy.
 pub(super) async fn config_of(
@@ -25,7 +24,8 @@ pub(super) async fn config_of(
     let limit = timeout_ms.unwrap_or(config.timeout_ms);
     config.timeout_ms = match limit {
         0 => USUAL_LIMIT,
-        limit => limit.clamp(SHORTEST_LIMIT, LONGEST_LIMIT),
+        // File sửa tay hay từ Git về có thể ghi ngoài khoảng này.
+        limit => limit.clamp(*RUN_LIMITS.start(), *RUN_LIMITS.end()),
     };
     if !doc.known.is_empty() {
         let targets = doc.targets.clone();

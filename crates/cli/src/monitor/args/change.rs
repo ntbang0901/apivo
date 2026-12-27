@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use clap::{ArgGroup, Args};
 
-use super::OneArgs;
+use super::{OneArgs, limit};
 use crate::args::duration;
 
 /// Những gì đặt được cho một monitor.
@@ -39,8 +39,8 @@ pub struct Settings {
     /// Số lần gửi lại một request bị hỏng
     #[arg(long, value_name = "SỐ", value_parser = clap::value_parser!(u32).range(..=10))]
     pub retry: Option<u32>,
-    /// Giới hạn cho cả lượt chạy, ví dụ 30s. Mặc định là 10 phút
-    #[arg(long, value_name = "THỜI GIAN", value_parser = duration)]
+    /// Giới hạn cho cả lượt chạy, từ 1s tới 1h, ví dụ 30s. Mặc định là 10 phút
+    #[arg(long, value_name = "THỜI GIAN", value_parser = limit)]
     pub timeout: Option<Duration>,
     /// Nghỉ giữa hai request
     #[arg(long, value_name = "THỜI GIAN", value_parser = duration)]

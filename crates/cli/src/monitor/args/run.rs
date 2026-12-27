@@ -5,7 +5,8 @@ use std::time::Duration;
 use clap::{Args, Subcommand};
 
 use super::OneArgs;
-use crate::args::{HELP, duration};
+use super::limit;
+use crate::args::HELP;
 
 #[derive(Args, Debug)]
 pub struct RunNowArgs {
@@ -18,8 +19,8 @@ pub struct RunNowArgs {
         help_heading = "Chạy"
     )]
     pub detached: bool,
-    /// Giới hạn cho lượt này
-    #[arg(long, value_name = "THỜI GIAN", value_parser = duration, help_heading = "Chạy")]
+    /// Giới hạn cho lượt này, từ 1s tới 1h
+    #[arg(long, value_name = "THỜI GIAN", value_parser = limit, help_heading = "Chạy")]
     pub timeout: Option<Duration>,
     /// Luôn thoát với mã 0 khi đã chạy
     #[arg(short = 'x', long, help_heading = "Chạy")]

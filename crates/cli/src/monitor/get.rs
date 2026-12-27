@@ -1,6 +1,7 @@
 //! `monitor get`: cấu hình, lượt cuối, lượt tới và điều cần sửa.
 
 use anyhow::Result;
+use s1post_service::RUN_LIMITS;
 use serde_json::{Value, json};
 
 use super::{
@@ -63,6 +64,7 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
         ("Trên máy này", show::state(&monitor).to_owned()),
         ("Sức khỏe", show::health(&monitor["health"]).to_owned()),
     ];
+    rows.extend(sending(&file["doc"]));
     if monitor["last"].is_object() {
         let last = &monitor["last"];
         let what = format!(
@@ -140,6 +142,44 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
         }
     }
     Ok(0)
+}
+
+/// Chỉ những thứ monitor đặt khác mặc định.
+fn sending(doc: &Value) -> Vec<(&'static str, String)> {
+    let (run, send) = (&doc["run"], &doc["send"]);
+    let number = |value: &Value| value.as_u64().filter(|number| *number > 0);
+    let limit = number(&run["timeoutMs"]).map(|limit| {
+        let limit = u32::try_from(limit).unwrap_or(u32::MAX);
+        let kept = limit.clamp(*RUN_LIMITS.start(), *RUN_LIMITS.end());
+        show::millis(&json!(kept))
+    });
+    let data = Some(show::text(&run["data"])).filter(|data| !data.is_empty());
+    let off = |value: &Value, said: &str| (*value == false).then(|| said.to_owned());
+    let set = [
+        ("File dữ liệu", data),
+        (
+            "Số vòng",
+            number(&run["iterations"]).map(|number| number.to_string()),
+        ),
+        (
+            "Gửi lại",
+            number(&run["retryTimes"]).map(|number| format!("{number} lần")),
+        ),
+        ("Giới hạn", limit),
+        (
+            "Nghỉ",
+            number(&run["delayMs"]).map(|delay| show::millis(&json!(delay))),
+        ),
+        ("Chứng chỉ", off(&send["verifyTls"], "không kiểm tra")),
+        ("Chuyển hướng", off(&send["followRedirects"], "không theo")),
+        (
+            "Lỡ lịch",
+            (doc["schedule"]["missed"] == "skip").then(|| "không chạy bù".to_owned()),
+        ),
+    ];
+    set.into_iter()
+        .filter_map(|(key, value)| Some((key, value?)))
+        .collect()
 }
 
 /// Tên nêu trong những điều thuộc loại này.

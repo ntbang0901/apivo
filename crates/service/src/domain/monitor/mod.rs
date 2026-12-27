@@ -24,6 +24,7 @@ mod view;
 
 pub(crate) use clock::Clock;
 pub use conditions::Conditions;
+pub use config::RUN_LIMITS;
 pub(crate) use context::OfMonitor;
 pub use points::{MonitorPoint, PointItem, PointOutcome};
 
