@@ -301,6 +301,36 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     assert_eq!(url(&an, &one).await, "https://binh.test/4");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    for bench in [&an, &binh] {
+        bench
+            .call("sync.setMode", json!({ "mode": "manual" }))
+            .await;
+    }
+    let one = find(&an, "Một").await;
+    for (bench, who) in [(&an, "an"), (&binh, "binh")] {
+        let header = json!([{ "name": "Authorization", "value": format!("Bearer {who}-khoa-thu") }]);
+        set(bench, &one, json!({ "headers": header })).await;
+    }
+    sync(&an).await;
+    sync(&binh).await;
+
+    let hidden = asked(&binh).await;
+    for side in ["current", "other"] {
+        assert!(!hidden[side].as_str().unwrap().contains("khoa-thu"), "{hidden}");
+    }
+    assert_eq!(hidden["hidden"], true);
+    let shown = binh
+        .call("sync.questions", json!({ "reveal": true }))
+        .await;
+    assert!(shown[0]["current"].as_str().unwrap().contains("binh-khoa-thu"));
+    assert!(shown[0]["other"].as_str().unwrap().contains("an-khoa-thu"));
+}
+
 /// Mọi chữ trong thư mục tải về của máy thứ hai.
 fn downloaded(bench: &Bench) -> String {
     let mut text = String::new();

@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use s1post_store::{Doc, content_from_yaml, content_yaml, new_id};
+use s1post_store::{content_from_yaml, content_yaml, new_id};
 use s1post_sync::{Asking, Disk, Node, Snapshot, Trouble};
 use s1post_wire::{Content, Question};
 use serde::{Deserialize, Serialize};
@@ -14,7 +14,7 @@ use super::{
     state::publish,
     view::{current, linked},
 };
-use crate::{ApiError, ctx::Ctx, domain::compare::cover, route::Route};
+use crate::{ApiError, ctx::Ctx, domain::compare::cover_value, route::Route};
 
 /// Số lần chọn còn hoàn tác được.
 const UNDOS: usize = 20;
@@ -92,12 +92,10 @@ fn other_of(current: &Content, question: &Question) -> Content {
 
 /// Nội dung đã che những giá trị trông như bí mật gõ thẳng vào.
 fn covered(content: &Content) -> Content {
-    let value = Value::Object(content.clone());
-    let doc: Result<Doc, _> = serde_json::from_value(value);
-    let hidden = doc.and_then(|doc| cover(&doc));
-    match hidden.and_then(serde_json::to_value) {
-        Ok(Value::Object(map)) => map,
-        // Thứ không phải phần tử của app chỉ là tên và mô tả workspace.
+    let mut value = Value::Object(content.clone());
+    cover_value(&mut value);
+    match value {
+        Value::Object(map) => map,
         _ => content.clone(),
     }
 }

@@ -93,8 +93,13 @@ async fn compare(_: Ctx, params: Compare) -> Result<Compared, ApiError> {
 /// Bản đã che những giá trị trông như bí mật gõ thẳng vào.
 pub(crate) fn cover(doc: &Doc) -> Result<Doc, serde_json::Error> {
     let mut value = serde_json::to_value(doc)?;
-    walk(&mut value, "", &Redactor::new());
+    cover_value(&mut value);
     serde_json::from_value(value)
+}
+
+/// [`cover`] trên nội dung đúng như trong file.
+pub(crate) fn cover_value(value: &mut Value) {
+    walk(value, "", &Redactor::new());
 }
 
 /// `place` là khóa đang chứa `value`.
