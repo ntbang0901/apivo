@@ -12,7 +12,7 @@ use ts_rs::TS;
 use crate::{
     ApiError, App, AppEvent,
     ctx::Ctx,
-    domain::workspace::TreeNode,
+    domain::{monitor, workspace::TreeNode},
     route::{Nothing, Route},
 };
 
@@ -306,7 +306,7 @@ pub(crate) fn sweep(app: &App) {
     tokio::task::spawn_blocking(move || {
         let oldest = now() - days * DAY;
         // Monitor đã xóa theo cùng hạn với thùng rác.
-        let _ = app.db().purge_monitors(oldest);
+        let _ = monitor::purge(&app, oldest);
         let entries = app.db().trash().unwrap_or_default();
         let old = entries.iter().filter(|entry| entry.removed_at < oldest);
         let gone = old.filter(|entry| discard(&app, &entry.id).is_ok()).count();

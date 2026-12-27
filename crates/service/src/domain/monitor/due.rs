@@ -11,6 +11,7 @@ use super::{
     after::after,
     locks,
     points::{MonitorPoint, PointOutcome},
+    purge::purge,
     run::close_dead,
     scheduled::run_due,
     turn::consider,
@@ -29,7 +30,7 @@ pub(super) async fn pass(app: &App, at: i64) -> Result<Pass, ApiError> {
     recover(app)?;
     let days = i64::from(app.settings().trash_days);
     if days > 0 {
-        app.db().purge_monitors(at - days * DAY)?;
+        purge(app, at - days * DAY)?;
     }
     let mut rows = app.db().enabled_monitors()?;
     let extra = lock(&app.clock().extra).clone();
@@ -74,7 +75,10 @@ pub(super) async fn pass(app: &App, at: i64) -> Result<Pass, ApiError> {
             }
         };
         // File đã mất thì không chạy, nhưng những gì máy đã ghi vẫn còn cho tới khi file trở lại.
-        let Some(entry) = entry else { continue };
+        let Some(entry) = entry else {
+            pass_by(app, &row, at)?;
+            continue;
+        };
         if let Some(due) = consider(app, &row, entry, at, &mut pass.next)? {
             pass.runs.push(tokio::spawn(run_due(app.clone(), due)));
         }
@@ -125,22 +129,29 @@ pub(super) fn record_once(
     after(app, &row.workspace, &row.monitor, point).map(drop)
 }
 
-/// Không đọc được file thì theo lịch máy đã nhớ, để mỗi mốc giờ lỡ được nói ra một lần.
-fn unreadable(app: &App, row: &MonitorRow, why: &str, at: i64) -> Result<(), ApiError> {
+/// Bỏ qua những mốc đã tới khi không biết phải chạy gì, theo lịch máy đã nhớ. Để lại thì lúc file dùng
+/// được, chúng bị kể là lỡ vì máy tắt. `true` khi có mốc vừa bị bỏ qua.
+pub(super) fn pass_by(app: &App, row: &MonitorRow, at: i64) -> Result<bool, ApiError> {
+    if !row.enabled {
+        let key = (row.workspace.clone(), row.monitor.clone());
+        lock(&app.clock().extra).insert(key, at);
+        return Ok(false);
+    }
     let due = row
         .schedule
         .split_once('|')
         .and_then(|(cron, zone)| Schedule::parse(cron, zone).ok())
         .and_then(|cron| cron.slots(row.handled.max(row.since), at));
-    match due {
-        Some(slots)
-            if app
-                .db()
-                .claim_slot(&row.workspace, &row.monitor, slots.last)? =>
-        {
-            record_once(app, row, at, why.to_owned())
-        }
-        _ => Ok(()),
+    let Some(slots) = due else { return Ok(false) };
+    let db = app.db();
+    Ok(db.claim_slot(&row.workspace, &row.monitor, slots.last)?)
+}
+
+/// Mỗi mốc giờ không đọc được file thì nói ra, nhưng cùng một lý do liền nhau chỉ nói một lần.
+fn unreadable(app: &App, row: &MonitorRow, why: &str, at: i64) -> Result<(), ApiError> {
+    match pass_by(app, row, at)? {
+        true => record_once(app, row, at, why.to_owned()),
+        false => Ok(()),
     }
 }
 

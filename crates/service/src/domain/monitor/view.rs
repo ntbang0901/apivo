@@ -8,7 +8,7 @@ use s1post_store::{MonitorDoc, MonitorEntry, Schedule, parse_monitor};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{points::MonitorPoint, run::MonitorId, vault};
+use super::{points::MonitorPoint, run::MonitorId, unreadable_file, vault};
 use crate::{ApiError, ctx::Ctx, domain::run::result::RunState};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -63,16 +63,8 @@ fn summary(
         .monitor_runs(&space.id, &entry.id, 1)?
         .first()
         .is_some_and(|run: &RunRecord| run.state == RunState::Running.name());
-    let removed_at = row.and_then(|row| row.removed_at);
-    let enabled = removed_at.is_none() && row.is_some_and(|row| row.enabled);
-    let mut problem = entry
-        .problem
-        .as_ref()
-        .map(|problem| match (problem.line, problem.column) {
-            (Some(line), Some(column)) => format!("dòng {line}, cột {column}: {}", problem.message),
-            (Some(line), None) => format!("dòng {line}: {}", problem.message),
-            (None, _) => problem.message.clone(),
-        });
+    let enabled = row.is_some_and(|row| row.enabled && row.removed_at.is_none());
+    let mut problem = entry.problem.as_ref().map(unreadable_file);
     let mut next_at = None;
     let cron = doc.schedule.cron.trim();
     if !cron.is_empty() && problem.is_none() {
@@ -103,7 +95,8 @@ fn summary(
         next_at,
         running,
         problem,
-        removed_at,
+        // Còn file thì không phải đã xóa, dù máy này từng xóa nó: Git vừa đưa file về.
+        removed_at: None,
     })
 }
 
@@ -147,7 +140,10 @@ pub(super) async fn list(
                 continue;
             }
             let entry = removed_entry(&space.root, row, text);
-            all.push(summary(ctx, &entry, Some(row))?);
+            all.push(MonitorSummary {
+                removed_at: row.removed_at,
+                ..summary(ctx, &entry, Some(row))?
+            });
         }
         all.sort_by_key(|one| (one.removed_at.is_some(), one.name.to_lowercase()));
         Ok(all)

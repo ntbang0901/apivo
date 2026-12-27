@@ -194,7 +194,8 @@ async fn wake(app: &App) -> Result<Wake, ApiError> {
 
 /// Ngủ tới ngay sau mốc giờ `next`, nhưng không quá [`WAKE`].
 fn pause(next: Option<i64>, now: i64) -> Duration {
-    let until = next.and_then(|next| u64::try_from(next - now).ok());
+    // Mốc tới ngay trong lúc đang xét thì đã nằm trước `now`.
+    let until = next.map(|next| u64::try_from(next - now).unwrap_or_default());
     until
         .map_or(WAKE, |left| Duration::from_millis(left + 20))
         .min(WAKE)

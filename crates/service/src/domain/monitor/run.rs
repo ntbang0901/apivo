@@ -17,6 +17,7 @@ use super::{
     locks,
     outcome::{Watch, finish},
     points::{MonitorPoint, PointOutcome},
+    unreadable_file,
 };
 use crate::{
     ApiError, App,
@@ -92,8 +93,8 @@ pub(super) async fn begin_held(
         after(&ctx.app, &space, monitor, point).map(|point| Begun::Blocked(Box::new(point)))
     };
     if let Some(problem) = problem {
-        let why = format!("file của monitor không đọc được: {}", problem.message);
-        return blocked(why);
+        let why = unreadable_file(&problem);
+        return blocked(format!("file của monitor không đọc được: {why}"));
     }
     let config = config_of(&ctx, &doc, order.timeout_ms).await?;
     if order.alone {

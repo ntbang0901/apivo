@@ -6,10 +6,11 @@ use s1post_store::{Missed, MonitorEntry};
 
 use super::{
     after::after,
-    due::record_once,
+    due::{pass_by, record_once},
     edit::signature,
     locks,
     points::{MonitorPoint, PointOutcome},
+    unreadable_file,
 };
 use crate::{ApiError, App, domain::trash::DAY, space::lock};
 
@@ -59,8 +60,14 @@ pub(super) fn consider(
     next: &mut Option<i64>,
 ) -> Result<Option<Due>, ApiError> {
     if let Some(problem) = &entry.problem {
-        let note = format!("file của monitor không đọc được: {}", problem.message);
-        record_once(app, row, at, note)?;
+        let why = unreadable_file(problem);
+        record_once(
+            app,
+            row,
+            at,
+            format!("file của monitor không đọc được: {why}"),
+        )?;
+        pass_by(app, row, at)?;
         return Ok(None);
     }
     let schedule = &entry.doc.schedule;
@@ -68,7 +75,7 @@ pub(super) fn consider(
     let key = (row.workspace.clone(), row.monitor.clone());
     // Đổi lịch thì tính từ bây giờ, không chạy bù theo lịch mới cho quãng đã qua.
     if row.enabled && row.schedule != signature(schedule) {
-        db.enable_monitor(&row.workspace, &row.monitor, true, &signature(schedule), at)?;
+        db.follow_schedule(&row.workspace, &row.monitor, &signature(schedule), at)?;
         return Ok(None);
     }
     let cron = schedule.cron.trim();

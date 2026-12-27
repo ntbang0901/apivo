@@ -59,7 +59,8 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Bật hay tắt chạy trên máy này. Vừa bật hoặc đổi lịch thì tính từ `now`, không chạy bù.
+    /// Bật hay tắt chạy trên máy này. Vừa bật hoặc đổi lịch thì tính từ `now`, không chạy bù. Chỉ gọi
+    /// khi monitor còn file, nên dấu đã xóa, nếu có, là của lần trước Git đưa file về.
     pub fn enable_monitor(
         &self,
         workspace: &str,
@@ -72,10 +73,28 @@ impl Db {
             "INSERT INTO monitor (workspace, monitor, enabled, since, handled, schedule)
              VALUES (?1, ?2, ?3, ?5, ?5, ?4)
              ON CONFLICT (workspace, monitor) DO UPDATE SET
-                 since = iif(enabled < ?3 OR schedule <> ?4, ?5, since),
-                 handled = iif(enabled < ?3 OR schedule <> ?4, ?5, handled),
-                 enabled = ?3, schedule = ?4",
+                 since = iif(enabled < ?3 OR schedule <> ?4 OR removed_at NOT NULL, ?5, since),
+                 handled = iif(enabled < ?3 OR schedule <> ?4 OR removed_at NOT NULL, ?5, handled),
+                 enabled = ?3, schedule = ?4,
+                 removed_at = NULL, removed = NULL, removed_path = NULL",
             params![workspace, monitor, on, schedule, now],
+        )?;
+        Ok(())
+    }
+
+    /// File vừa đổi lịch: tính từ `now`, không chạy bù. Khác [`Db::enable_monitor`] ở chỗ không bật lại
+    /// cái người dùng vừa tạm dừng hay xóa.
+    pub fn follow_schedule(
+        &self,
+        workspace: &str,
+        monitor: &str,
+        schedule: &str,
+        now: i64,
+    ) -> Result<(), DbError> {
+        self.lock().execute(
+            "UPDATE monitor SET since = ?4, handled = ?4, schedule = ?3
+             WHERE workspace = ?1 AND monitor = ?2 AND enabled = 1 AND removed_at IS NULL",
+            params![workspace, monitor, schedule, now],
         )?;
         Ok(())
     }
@@ -146,20 +165,34 @@ impl Db {
         Ok(())
     }
 
-    /// Xóa hẳn những monitor đã xóa trước `before`, cùng kết quả, lần chạy và giá trị chép từ két.
-    pub fn purge_monitors(&self, before: i64) -> Result<(), DbError> {
+    /// Monitor đã xóa trước `before`, ở mọi workspace.
+    pub fn binned_monitors(&self, before: i64) -> Result<Vec<MonitorRow>, DbError> {
+        let connection = self.lock();
+        let mut query = connection.prepare_cached(&format!(
+            "SELECT {MONITOR} FROM monitor WHERE removed_at <= ?1"
+        ))?;
+        let rows = query.query_map([before], read_monitor)?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Xóa hẳn một monitor đã xóa, cùng kết quả, lần chạy và giá trị chép từ két. Không làm gì khi nó
+    /// vừa được lấy lại.
+    pub fn purge_monitor(&self, workspace: &str, monitor: &str) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
-        let gone = "SELECT workspace, monitor FROM monitor WHERE removed_at <= ?1";
-        for sql in [
-            format!("DELETE FROM monitor_point WHERE (workspace, monitor) IN ({gone})"),
-            format!("DELETE FROM run WHERE (workspace, monitor) IN ({gone})"),
-            "DELETE FROM secret WHERE owner IN (
-                SELECT 'monitor/' || workspace || '/' || monitor FROM monitor WHERE removed_at <= ?1)"
-                .to_owned(),
-            "DELETE FROM monitor WHERE removed_at <= ?1".to_owned(),
-        ] {
-            change.execute(&sql, [before])?;
+        let gone = change.execute(
+            "DELETE FROM monitor
+             WHERE workspace = ?1 AND monitor = ?2 AND removed_at IS NOT NULL",
+            [workspace, monitor],
+        )?;
+        if gone == 1 {
+            for sql in [
+                "DELETE FROM monitor_point WHERE workspace = ?1 AND monitor = ?2",
+                "DELETE FROM run WHERE workspace = ?1 AND monitor = ?2",
+                "DELETE FROM secret WHERE owner = 'monitor/' || ?1 || '/' || ?2",
+            ] {
+                change.execute(sql, [workspace, monitor])?;
+            }
         }
         change.commit()?;
         Ok(())

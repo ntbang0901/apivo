@@ -84,7 +84,13 @@ fn a_slot_is_claimed_once_and_a_changed_schedule_starts_over() {
     assert_eq!(db.monitor_row("w", "m").unwrap().unwrap().handled, 300);
     db.enable_monitor("w", "m", true, "*/10", 500).unwrap();
     assert_eq!(db.monitor_row("w", "m").unwrap().unwrap().handled, 500);
-    db.enable_monitor("w", "m", false, "*/10", 600).unwrap();
+    db.follow_schedule("w", "m", "@daily", 550).unwrap();
+    assert_eq!(db.monitor_row("w", "m").unwrap().unwrap().since, 550);
+    db.enable_monitor("w", "m", false, "@daily", 600).unwrap();
+    // Đồng hồ thấy lịch đổi đúng lúc người dùng tạm dừng thì không được bật nó lại.
+    db.follow_schedule("w", "m", "*/10", 650).unwrap();
+    let paused = db.monitor_row("w", "m").unwrap().unwrap();
+    assert_eq!((paused.enabled, paused.since), (false, 550));
     db.enable_monitor("w", "m", true, "*/10", 700).unwrap();
     assert_eq!(db.monitor_row("w", "m").unwrap().unwrap().since, 700);
 }
@@ -99,7 +105,7 @@ fn a_binned_monitor_keeps_its_points_until_it_is_purged() {
     db.bin_monitor("w", "m", "id: m\n", "monitors/m.yaml", 10)
         .unwrap();
     assert!(db.enabled_monitors().unwrap().is_empty());
-    db.purge_monitors(9).unwrap();
+    assert!(db.binned_monitors(9).unwrap().is_empty());
     let row = db.monitor_row("w", "m").unwrap().unwrap();
     assert_eq!(row.removed.as_deref(), Some("id: m\n"));
     assert_eq!(
@@ -108,10 +114,13 @@ fn a_binned_monitor_keeps_its_points_until_it_is_purged() {
     );
 
     db.unbin_monitor("w", "m", 20).unwrap();
+    // Vừa được lấy lại thì việc dọn đang chạy dở không được đụng tới nó.
+    db.purge_monitor("w", "m").unwrap();
     assert_eq!(db.enabled_monitors().unwrap().len(), 1);
     db.bin_monitor("w", "m", "id: m\n", "monitors/m.yaml", 30)
         .unwrap();
-    db.purge_monitors(30).unwrap();
+    assert_eq!(db.binned_monitors(30).unwrap().len(), 1);
+    db.purge_monitor("w", "m").unwrap();
     assert_eq!(db.monitor_row("w", "m").unwrap(), None);
     assert!(
         db.points("w", "m", &PointFilter::default())

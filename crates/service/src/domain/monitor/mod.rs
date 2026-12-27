@@ -16,6 +16,7 @@ mod metrics;
 mod needs;
 mod outcome;
 mod points;
+mod purge;
 mod run;
 mod scheduled;
 mod scripts;
@@ -28,6 +29,9 @@ pub use conditions::Conditions;
 pub use config::RUN_LIMITS;
 pub(crate) use context::OfMonitor;
 pub use points::{MonitorPoint, PointItem, PointOutcome};
+pub(crate) use purge::purge;
+
+use s1post_store::Problem;
 
 use crate::route::Route;
 
@@ -53,6 +57,16 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("background.on", background::on),
         Route::new("background.off", background::off),
     ]
+}
+
+/// Vì sao file của monitor không đọc được, kèm chỗ phải sửa.
+fn unreadable_file(problem: &Problem) -> String {
+    let place = match (problem.line, problem.column) {
+        (Some(line), Some(column)) => format!("dòng {line}, cột {column}: "),
+        (Some(line), None) => format!("dòng {line}: "),
+        (None, _) => String::new(),
+    };
+    format!("{place}{}", problem.message)
 }
 
 /// Nơi giá trị chép từ két cho một monitor được cất.

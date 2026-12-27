@@ -28,6 +28,7 @@ mod item_kinds;
 mod items;
 mod known_workspaces;
 mod links;
+mod monitor_absent;
 mod monitor_changes;
 mod monitor_excuses;
 mod monitor_files;
