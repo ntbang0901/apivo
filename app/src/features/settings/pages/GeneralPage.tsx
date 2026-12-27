@@ -1,5 +1,6 @@
-import { Columns2, Monitor, Moon, Proportions, RotateCcw, Rows2, Sun } from 'lucide-react';
-import type { Language, RequestLayout, ThemeChoice, VariableColumns } from '@/engine/api';
+import { Columns2, Proportions, RotateCcw, Rows2 } from 'lucide-react';
+import type { RequestLayout, VariableColumns } from '@/engine/api';
+import { LanguagePicker, ThemePicker } from '@/features/parts/lookPickers';
 import { t } from '@/i18n';
 import { runCommand } from '@/shell/registry';
 import { changeSettings, useSettings } from '@/state/settings';
@@ -18,30 +19,10 @@ export function GeneralPage() {
     <>
       <Group title={t('Giao diện')}>
         <Line of="theme">
-          <Segmented<ThemeChoice>
-            size="md"
-            label={t('Nền')}
-            value={settings.theme}
-            options={[
-              { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
-              { value: 'light', label: t('Sáng'), icon: Sun },
-              { value: 'dark', label: t('Tối'), icon: Moon },
-            ]}
-            onChange={(theme) => changeSettings({ theme })}
-          />
+          <ThemePicker />
         </Line>
         <Line of="language">
-          <Segmented<Language>
-            size="md"
-            label={t('Ngôn ngữ')}
-            value={settings.language}
-            options={[
-              { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
-              { value: 'vi', label: 'Tiếng Việt' },
-              { value: 'en', label: 'English' },
-            ]}
-            onChange={(language) => changeSettings({ language })}
-          />
+          <LanguagePicker />
         </Line>
         <Line of="zoom">
           <Select

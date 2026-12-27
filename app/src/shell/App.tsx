@@ -14,7 +14,8 @@ import { DropOverlay } from './DropOverlay';
 import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
 import { reachButtonsByTab, watchRegions } from './regions';
-import { tellBrokenDialog } from './Safe';
+import { contributions } from './registry';
+import { Safe, tellBrokenDialog } from './Safe';
 import { dismissBoot, Starting } from './Starting';
 import { listenForShortcuts } from './shortcuts';
 import { Welcome } from './Welcome';
@@ -41,6 +42,11 @@ export function App() {
       {/* Đổi ngôn ngữ thì vẽ lại tất cả, vì chữ được lấy ngay lúc vẽ. */}
       <Fragment key={language}>
         <Screen />
+        {contributions('hosts').map(({ id, component: Host }) => (
+          <Safe key={id} place={`host:${id}`} small>
+            <Host />
+          </Safe>
+        ))}
         <DialogHost onBroken={tellBrokenDialog} />
         <DropOverlay />
       </Fragment>

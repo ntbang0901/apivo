@@ -1,0 +1,87 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { register } from '@/shell/registry';
+import { useSession } from '@/state/session';
+import { useSettings } from '@/state/settings';
+import { DialogHost } from '@/ui/dialogs';
+import { fakeEngine } from '../../../tests/engine';
+import { fillKnown, known } from '../../../tests/workspaces';
+import { fillWorld } from '../../../tests/world';
+import { intro } from '.';
+import { IntroHost } from './IntroHost';
+import { replayIntro, useReplay } from './state';
+
+register(intro);
+
+const fresh = { step: 0, done: false, tourDue: false };
+const remembered = () => useSettings.getState().intro;
+const dialog = () => screen.queryByRole('dialog');
+
+function open(change = fresh, list: ReturnType<typeof known>[] = []) {
+  fillWorld([], { intro: change });
+  fillKnown(list);
+  useSession.setState({ phase: 'welcome', workspace: null });
+  render(
+    <>
+      <IntroHost />
+      <DialogHost />
+    </>,
+  );
+}
+
+beforeEach(() => {
+  fakeEngine();
+  useReplay.setState({ step: null });
+});
+
+describe('giới thiệu lần đầu', () => {
+  it('máy mới thì thấy, đi tới đi lui và nhớ đang đứng ở bước nào', async () => {
+    open();
+    expect(await screen.findByRole('dialog', { name: /^Chào mừng/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tiếp' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('dialog', { name: 'Bạn đang dùng gì?' })).toBeInTheDocument();
+    expect(remembered().step).toBe(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Lùi' }));
+    expect(remembered().step).toBe(1);
+  });
+
+  it('tắt giữa chừng rồi mở lại thì vào đúng bước đó', async () => {
+    open({ ...fresh, step: 2 });
+    expect(await screen.findByRole('dialog', { name: 'Bạn đang dùng gì?' })).toBeInTheDocument();
+  });
+
+  it.each([1, 2, 3])('bỏ qua được ở bước %i, và không hiện lại', async (step) => {
+    open({ ...fresh, step });
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ qua' }));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(remembered()).toMatchObject({ done: true, tourDue: true });
+  });
+
+  it('phím Esc là bỏ qua', async () => {
+    open();
+    await screen.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(remembered().done).toBe(true);
+  });
+
+  it('người đã có workspace không bị chặn, cũng không được mời dạo', async () => {
+    open(fresh, [known('kho')]);
+    await waitFor(() => expect(remembered().done).toBe(true));
+    expect(dialog()).toBeNull();
+    expect(remembered().tourDue).toBe(false);
+  });
+
+  it('xem lại thì bắt đầu từ bước đầu và không đụng tới điều đã nhớ', async () => {
+    open({ step: 3, done: true, tourDue: false }, [known('kho')]);
+    expect(dialog()).toBeNull();
+    replayIntro();
+    await userEvent.click(await screen.findByRole('button', { name: 'Tiếp' }));
+    expect(screen.getByRole('dialog', { name: 'Bạn đang dùng gì?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ qua' }));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(remembered()).toEqual({ step: 3, done: true, tourDue: false });
+  });
+});

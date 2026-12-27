@@ -1,0 +1,68 @@
+.lead {
+  max-width: 440px;
+  color: var(--text-2);
+  font-size: var(--text-lg);
+}
+
+.note {
+  max-width: 440px;
+  color: var(--text-3);
+}
+
+.look {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.way {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.way:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.way svg {
+  color: var(--accent);
+}
+
+.wayTitle {
+  font-weight: 600;
+}
+
+.wayAbout {
+  color: var(--text-2);
+}
+
+.try {
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+}
+
+@container (max-width: 560px) {
+  .ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

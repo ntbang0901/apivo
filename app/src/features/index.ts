@@ -13,6 +13,7 @@ import { git } from './git';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
+import { intro } from './intro';
 import { jump } from './jump';
 import { mocks } from './mocks';
 import { oauth } from './oauth';
@@ -68,4 +69,5 @@ export const FEATURES: Feature[] = [
   changes,
   problems,
   files,
+  intro,
 ];

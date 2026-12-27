@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
-import { openScratch } from '@/state/session';
+import { openScratch, useSession } from '@/state/session';
 import { activeItem, openNewRequest, whenTabsReady } from '@/state/tabs';
 import { Button } from '@/ui/Button';
 import { isCurl, openCurl } from './curl';
@@ -11,15 +11,17 @@ import { send } from './UrlBar';
 const MOST_LINES = 6;
 
 /** Gửi thử một địa chỉ hay lệnh cURL ngay ở màn chào, không cần tạo gì trước. */
-export function QuickTry() {
-  const [text, setText] = useState('');
+export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: () => void }) {
+  const [text, setText] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     if (busy) return;
     setBusy(true);
-    setProblem(await tryNow(text.trim()));
+    const failed = await tryNow(text.trim());
+    setProblem(failed);
     setBusy(false);
+    if (failed === null) onSent?.();
   };
   return (
     <form
@@ -49,7 +51,7 @@ export function QuickTry() {
           void submit();
         }}
       />
-      <Button type="submit" busy={busy}>
+      <Button type="submit" variant="primary" busy={busy}>
         {t('Gửi thử')}
       </Button>
       {problem && (
@@ -62,7 +64,8 @@ export function QuickTry() {
 }
 
 /**
- * Mở khu nháp với thứ vừa dán rồi gửi ngay. Trả về vì sao chưa đọc được lệnh, khi đó không mở gì.
+ * Mở thứ vừa dán trong workspace đang mở, chưa mở cái nào thì trong khu nháp, rồi gửi ngay. Trả về vì
+ * sao chưa đọc được lệnh, khi đó không mở gì.
  */
 async function tryNow(text: string): Promise<string | null> {
   let read = null;
@@ -73,7 +76,7 @@ async function tryNow(text: string): Promise<string | null> {
       return errorMessage(error);
     }
   }
-  if (!(await openScratch())) return null;
+  if (useSession.getState().phase !== 'open' && !(await openScratch())) return null;
   await whenTabsReady();
   if (read) {
     await openCurl(read.requests, read.notes, text);

@@ -26,10 +26,11 @@ const repoName = (url: string) =>
 
 interface Props {
   initial: Source;
+  importWith?: string;
   close: () => void;
 }
 
-export function CreateWorkspace({ initial, close }: Props) {
+export function CreateWorkspace({ initial, importWith = 'import.migrate', close }: Props) {
   const [source, choose] = useState(initial);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
@@ -68,7 +69,7 @@ export function CreateWorkspace({ initial, close }: Props) {
       else if (offers && takes) await adoptScratch(target, title);
       else await createWorkspace(target, title, templateOf(source));
       close();
-      if (source === 'import') runCommand('import.migrate');
+      if (source === 'import') runCommand(importWith);
     } catch (error) {
       if (!clone.isStopped()) setProblem(errorMessage(error));
       setBusy(false);
