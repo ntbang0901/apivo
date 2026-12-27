@@ -16,6 +16,9 @@ const FIRST: Record<Area, string | null> = {
   sidePanel: null,
 };
 
+/** Bấm mở khung phải lần đầu thì thấy mục này, vì nó dùng được ngay khi request chưa có gì. */
+const USUAL_PANEL = 'variables';
+
 /**
  * Cửa sổ hẹp thì khung hai bên thu lại, lúc mở ra thì nằm đè lên phần soạn thảo. Chuyện đó chỉ của
  * lúc này, không ghi đè lên bố cục người dùng đã sắp.
@@ -108,7 +111,9 @@ export function toggleArea(area: Area): void {
     sidePanel: () => panelsFor(useTabs.getState().active),
   }[area]();
   const last = wanted(area) ?? recall<string | null>(`last ${area}`, null);
-  const next = known.find(({ id }) => id === last) ?? known[0];
+  const usual = area === 'sidePanel' ? USUAL_PANEL : undefined;
+  const next =
+    known.find(({ id }) => id === last) ?? known.find(({ id }) => id === usual) ?? known[0];
   // Mở lại thanh bên thì mục nào đang gập vẫn gập.
   if (next) setArea(area, next.id);
 }
