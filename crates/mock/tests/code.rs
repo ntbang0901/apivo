@@ -631,6 +631,25 @@ async fn a_working_scenario_does_not_hide_the_broken_one() {
     live.stop().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stream_is_only_cut_when_the_reader_falls_behind() {
+    let code = "module.exports = (req, res) => {
+      const part = 'x'.repeat(1 << 20);
+      let left = 80;
+      const next = () => {
+        res.write(part);
+        if (--left) setTimeout(next, 5);
+        else res.end('xong');
+      };
+      next();
+    };";
+    let (live, _) = start(coded(vec![], code).plan(), PortChoice::Any).await;
+    let answer = send(live.port(), "GET /", &[], "").await;
+    assert!(answer.len() > 80 << 20, "{}", answer.len());
+    assert!(answer.contains("xong"));
+    live.stop().await;
+}
+
 /// Bộ nhớ đang dùng của tiến trình test, tính bằng MB.
 fn resident() -> u64 {
     let pid = std::process::id().to_string();

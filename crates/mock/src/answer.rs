@@ -6,12 +6,12 @@ use async_trait::async_trait;
 use bytes::Bytes;
 use s1post_store::{FaultEnd, MockScenario};
 use serde_json::{Value, json};
-use tokio::sync::mpsc;
 
 use crate::{
     examples::{Example, Found, body::pairs, choose},
     log::ExampleRef,
     plan::Plan,
+    stream::Parts,
     template::Template,
 };
 
@@ -52,7 +52,7 @@ impl Incoming {
 pub enum ReplyBody {
     Whole(Bytes),
     /// Từng phần một, tới khi đầu gửi đóng.
-    Stream(mpsc::UnboundedReceiver<Bytes>),
+    Stream(Parts),
     /// Hứa `total` byte, gửi `sent` rồi đóng.
     Cut {
         sent: Bytes,

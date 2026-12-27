@@ -22,11 +22,10 @@ use crate::{
     examples::{body::pairs, example, paths},
     log::{CallKind, ExampleRef},
     record::Recorder,
+    stream::{Refused, Sending, stream},
     template::Template,
 };
 
-/// Một câu trả lời chảy dần gửi được tối đa chừng này trước khi mock coi như bên gọi đã đi.
-const LARGEST_STREAM: usize = 64 << 20;
 /// Kết quả dài mà code không đọc hết vẫn nằm trên đĩa. Mock chạy cả ngày, nên chỉ giữ chừng này cái.
 const OPEN_RESULTS: usize = 32;
 
@@ -43,8 +42,7 @@ pub(super) enum Delivery {
 pub(super) struct Pending {
     pub call: Arc<Incoming>,
     pub sender: Option<oneshot::Sender<Reply>>,
-    stream: Option<mpsc::UnboundedSender<Bytes>>,
-    streamed: usize,
+    stream: Option<Sending>,
 }
 
 impl Pending {
@@ -53,7 +51,6 @@ impl Pending {
             call,
             sender: Some(sender),
             stream: None,
-            streamed: 0,
         }
     }
 
@@ -61,10 +58,7 @@ impl Pending {
     pub fn is_abandoned(&self) -> bool {
         match &self.sender {
             Some(sender) => sender.is_closed(),
-            None => self
-                .stream
-                .as_ref()
-                .is_none_or(mpsc::UnboundedSender::is_closed),
+            None => self.stream.as_ref().is_none_or(Sending::is_closed),
         }
     }
 }
@@ -156,9 +150,9 @@ impl RunHost {
             let body = if is_end {
                 ReplyBody::Whole(std::mem::take(&mut chunk))
             } else {
-                let (stream, receiver) = mpsc::unbounded_channel();
-                one.stream = Some(stream);
-                ReplyBody::Stream(receiver)
+                let (sending, parts) = stream();
+                one.stream = Some(sending);
+                ReplyBody::Stream(parts)
             };
             let status = head["status"].as_u64().unwrap_or(200);
             let reply = Reply {
@@ -174,10 +168,14 @@ impl RunHost {
             is_closed = sender.send(reply).is_err();
         }
         if !chunk.is_empty()
-            && let Some(stream) = &one.stream
+            && let Some(sending) = &one.stream
         {
-            one.streamed += chunk.len();
-            is_closed = one.streamed > LARGEST_STREAM || stream.send(chunk).is_err();
+            let sent = sending.send(chunk);
+            is_closed = sent.is_err();
+            if matches!(sent, Err(Refused::TooSlow)) {
+                let note = "câu trả lời bị cắt vì bên gọi đọc quá chậm";
+                self.row("error", "", note, Some(id), CallKind::Script);
+            }
         }
         if is_end || is_closed {
             pending.remove(&id);

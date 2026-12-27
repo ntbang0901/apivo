@@ -40,11 +40,12 @@ use crate::{
     examples::choose,
     faults::{Gate, Judged},
     log::{CallKind, CallRecord, Mask, RawCall, Watcher},
-    out::{Closed, Out},
+    out::Out,
     plan::Plan,
     port,
     record::Recorder,
     running,
+    stream::Closed,
 };
 
 /// Header chỉ ra lời gọi này trong nhật ký, dạng `<số lần chạy>-<số thứ tự>`.

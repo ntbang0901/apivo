@@ -16,6 +16,7 @@ pub mod port;
 mod record;
 pub mod running;
 mod server;
+mod stream;
 mod template;
 
 pub use answer::{Answer, Ask, Examples, Incoming, Reply, ReplyBody, Why};
