@@ -3,15 +3,23 @@
 
 mod after;
 pub(crate) mod background;
+mod changes;
 mod check;
 pub(crate) mod clock;
 mod conditions;
+mod config;
 mod context;
+mod due;
 mod edit;
 mod locks;
+mod metrics;
+mod needs;
+mod outcome;
 mod points;
 mod run;
+mod scheduled;
 pub(crate) mod vault;
+mod view;
 
 pub(crate) use clock::Clock;
 pub use conditions::Conditions;
@@ -22,18 +30,18 @@ use crate::route::Route;
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
-        Route::new("monitor.list", edit::list),
-        Route::new("monitor.read", edit::read),
+        Route::new("monitor.list", view::list),
+        Route::new("monitor.read", view::read),
         Route::new("monitor.save", edit::save),
         Route::new("monitor.remove", edit::remove),
         Route::new("monitor.restore", edit::restore),
         Route::new("monitor.enable", edit::enable),
         Route::new("monitor.next", edit::next),
-        Route::new("monitor.changes", edit::changes),
+        Route::new("monitor.changes", changes::changes),
         Route::new("monitor.check", check::check),
         Route::new("monitor.run", run::run_now),
         Route::new("monitor.points", points::points),
-        Route::new("monitor.metrics", points::metrics),
+        Route::new("monitor.metrics", metrics::metrics),
         Route::new("monitor.allowVault", vault::allow),
         Route::new("monitor.forgetVault", vault::forget),
         Route::new("background.status", background::status),

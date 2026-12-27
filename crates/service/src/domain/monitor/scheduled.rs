@@ -1,0 +1,108 @@
+//! Một lượt theo giờ, từ lúc tới lượt tới lúc chạy xong.
+
+use std::time::Duration;
+
+use s1post_local::now;
+use s1post_monitor::keep_awake;
+use s1post_store::Workspace;
+
+use super::{
+    after::after,
+    conditions,
+    due::Due,
+    locks,
+    points::{MonitorPoint, PointOutcome},
+    run::{Begun, Order, begin_held},
+};
+use crate::{ApiError, App, ctx::Ctx, domain::run::result::RunTrigger, space::Space};
+
+/// Đang đợi mạng thì hỏi lại sau chừng này.
+const RETRY: Duration = Duration::from_secs(2);
+
+/// Workspace để chạy: cái đang mở thì dùng chung, không thì mở riêng cho lượt này.
+async fn workspace_of(app: &App, id: &str) -> Result<Ctx, ApiError> {
+    let space = match app.space(id) {
+        // Mở bằng `attach` thì không ai nghe thay đổi, mà `monitor watch` giữ nó mở rất lâu.
+        Some(space) if !space.is_watched() => {
+            let (app, stale) = (app.clone(), space.clone());
+            tokio::task::spawn_blocking(move || stale.edit(&app, |files| files.reload().map(drop)))
+                .await??;
+            space
+        }
+        Some(space) => space,
+        None => {
+            let row = app.db().workspace(id)?;
+            let path = row
+                .ok_or_else(|| ApiError::not_found("app không còn nhớ workspace này"))?
+                .path;
+            let files = tokio::task::spawn_blocking(move || Workspace::open(path)).await??;
+            Space::quiet(app, id.to_owned(), files)?
+        }
+    };
+    Ok(Ctx {
+        app: app.clone(),
+        space: Some(space),
+        monitor: None,
+    })
+}
+
+pub(super) async fn run_due(app: App, due: Due) {
+    let Due {
+        workspace,
+        monitor,
+        slot,
+        held,
+    } = due;
+    let at_once = app.clock().at_once.clone();
+    let _turn = at_once.acquire_owned().await;
+    // Không có đường ra thì đợi một lúc rồi vẫn chạy, vì đích có thể là máy này.
+    let waiting = tokio::time::Instant::now();
+    let wait = conditions::network_wait(&app);
+    while !conditions::has_route(&app) && waiting.elapsed() < wait {
+        tokio::time::sleep(RETRY.min(wait / 10)).await;
+    }
+    let _awake = keep_awake();
+    let mut held = Some(held);
+    // Máy ngủ giữa chừng thì chạy lại đúng một lần.
+    for _ in 0..2 {
+        let held = match held.take() {
+            Some(held) => held,
+            None => match locks::of_monitor(&app, &workspace, &monitor) {
+                Ok(Some(held)) => held,
+                _ => return,
+            },
+        };
+        let order = Order {
+            trigger: RunTrigger::Schedule,
+            slot: Some(slot),
+            alone: true,
+            timeout_ms: None,
+            note: String::new(),
+        };
+        let begun = match workspace_of(&app, &workspace).await {
+            Ok(ctx) => begin_held(&ctx, &monitor, order, held).await,
+            Err(error) => {
+                let point = MonitorPoint {
+                    at: now(),
+                    slot: Some(slot),
+                    outcome: PointOutcome::Blocked,
+                    note: error.message,
+                    ..MonitorPoint::default()
+                };
+                let _ = after(&app, &workspace, &monitor, point);
+                return;
+            }
+        };
+        match begun {
+            Ok(Begun::Running { done, .. }) => match done.await {
+                Ok(Ok(point)) if point.outcome == PointOutcome::Slept => continue,
+                _ => return,
+            },
+            Ok(_) => return,
+            Err(error) => {
+                app.diary().note(&format!("monitor: {}", error.message));
+                return;
+            }
+        }
+    }
+}
