@@ -97,7 +97,12 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
                   {t('Lùi')}
                 </Button>
               )}
-              <Button size="sm" variant="primary" ref={focusFirst} onClick={() => move(1)}>
+              <Button
+                size="sm"
+                variant="primary"
+                ref={focusFirst}
+                onClick={isLast ? leave : () => move(1)}
+              >
                 {isLast ? t('Xong') : t('Tiếp')}
               </Button>
             </div>

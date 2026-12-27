@@ -33,9 +33,26 @@ test('chỉ lần lượt năm chỗ thật, mở chỗ đang cất và đi đư
   await page.getByRole('button', { name: 'Lùi' }).click();
   await expect(card(page, 'Response')).toBeVisible();
   await next(page).click();
-  await next(page).click();
+  await expect(next(page)).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(lit(page)).toHaveCount(0);
+  // Dạo xong thì gõ phím tiếp được ngay trong khung soạn.
+  await expect(page.locator('[data-tabset] :focus')).toHaveCount(1);
+});
+
+test('mở bảng lệnh giữa lúc dạo thì thẻ nằm sau bảng lệnh', async ({ openApp, page }) => {
+  await openApp();
+  await fromPalette(page);
+  const box = await card(page, 'Thanh bên').boundingBox();
+  await page.keyboard.press('Meta+k');
+  await expect(page.getByRole('combobox', { name: /^Tìm request/ })).toBeFocused();
+  const { x, y } = box ?? { x: 0, y: 0 };
+  const onTop = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest('[role="dialog"]')?.textContent ?? '',
+    [x + 20, y + 20] as const,
+  );
+  expect(onTop).not.toContain('Thanh bên');
 });
 
 test('chuyển tab hay đổi cỡ cửa sổ thì vẫn chỉ đúng chỗ, đóng thứ đang chỉ thì kết thúc', async ({
@@ -119,5 +136,22 @@ test.describe('người mới', () => {
     await page.getByRole('button', { name: 'Gửi', exact: true }).click();
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dạo một vòng' })).toHaveCount(0);
+  });
+
+  test('đã tự dạo từ màn chào thì response đầu tiên không kéo theo lời mời', async ({
+    bridge,
+    page,
+    server,
+  }) => {
+    await page.goto(bridge.url);
+    await page.getByRole('button', { name: 'Bỏ qua' }).click();
+    await page.getByRole('button', { name: 'Dạo một vòng' }).click();
+    await expect(card(page, 'Thanh bên')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('combobox', { name: 'Địa chỉ' }).fill(`${server.url}/books`);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Dạo một vòng' })).toHaveCount(0);
+    expect((await bridge.call('settings.get')).intro.tourDue).toBe(false);
   });
 });

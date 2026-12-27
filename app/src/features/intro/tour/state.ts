@@ -2,9 +2,10 @@ import { create } from 'zustand';
 import { leaveFocusMode } from '@/shell/layout';
 import { docOf } from '@/state/docs';
 import { openScratch, useSession } from '@/state/session';
+import { useSettings } from '@/state/settings';
 import { activeItem, openNewRequest, whenTabsReady } from '@/state/tabs';
 import { isItem } from '@/state/tree';
-import { useReplay } from '../state';
+import { changeIntro, useReplay } from '../state';
 import { STOPS } from './stops';
 
 /** Điểm đang chỉ và chiều đang đi, `null` là không dạo. */
@@ -30,4 +31,6 @@ export async function startTour(): Promise<void> {
   const kind = id ? docOf(id)?.doc.kind : undefined;
   if (!kind || !isItem(kind)) openNewRequest();
   useTour.setState({ at: 0, step: 1 });
+  // Đã tự dạo rồi thì không mời nữa.
+  if (useSettings.getState().intro?.tourDue) changeIntro({ tourDue: false });
 }

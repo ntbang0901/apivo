@@ -1,5 +1,6 @@
+/* Trên mọi thứ của cửa sổ nhưng dưới hộp thoại: người đang dạo mở bảng lệnh ra thì nó không bị thẻ che. */
 .positioner {
-  z-index: var(--z-popup);
+  z-index: calc(var(--z-dialog) - 1);
 }
 
 .card {
