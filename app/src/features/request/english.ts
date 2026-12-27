@@ -34,7 +34,7 @@ export const english: Dictionary = {
   'Đã thay máy chủ bằng {name}': 'Host replaced with {name}',
   'Thay máy chủ bằng': 'Replace host with',
   'Đang gửi, chờ xong hãy đổi': 'Sending, wait until it finishes',
-  'Chép địa chỉ thật': 'Copy the final URL',
+  'Chép địa chỉ này': 'Copy this URL',
   'Chưa có giá trị, :{name} sẽ được gửi nguyên chữ': 'No value yet, :{name} is sent as typed',
   'Tên máy chủ trong URL': 'Host name from the URL',
   'Số byte của body': 'Size of the body in bytes',

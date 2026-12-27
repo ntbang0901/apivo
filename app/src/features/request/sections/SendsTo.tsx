@@ -20,7 +20,7 @@ export function SendsTo({ id }: { id: string }) {
         {url}
       </code>
       <IconButton
-        label={t('Chép địa chỉ thật')}
+        label={t('Chép địa chỉ này')}
         icon={Copy}
         size="sm"
         // Giá trị bí mật đã che từ phần ruột, nên bản chép cũng che.
