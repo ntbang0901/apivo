@@ -8,6 +8,9 @@ on:
         type: choice
         options: [tất cả, windows, linux, mac-intel, mac-m]
         default: tất cả
+  # Đẩy lên nhánh này để build thử hai hệ điều hành không có sẵn ở máy người viết.
+  push:
+    branches: [thu-goi]
 
 permissions:
   contents: read
@@ -24,14 +27,14 @@ jobs:
     steps:
       - id: chon
         env:
-          MAY: ${{ inputs.may }}
+          MAY: ${{ inputs.may || 'thử' }}
         run: |
           jq -cn --arg may "$MAY" '[
             {ten:"windows",  chay:"windows-2025",  dich:"x86_64-pc-windows-msvc",   goi:"nsis"},
             {ten:"linux",    chay:"ubuntu-22.04",  dich:"x86_64-unknown-linux-gnu", goi:"deb,appimage"},
             {ten:"mac-intel",chay:"macos-15",      dich:"x86_64-apple-darwin",      goi:"dmg"},
             {ten:"mac-m",    chay:"macos-15",      dich:"aarch64-apple-darwin",     goi:"dmg"}
-          ] | map(select($may == "tất cả" or .ten == $may))' | sed 's/^/may=/' >> "$GITHUB_OUTPUT"
+          ] | map(select($may == "tất cả" or .ten == $may or ($may == "thử" and (.ten == "windows" or .ten == "linux"))))' | sed 's/^/may=/' >> "$GITHUB_OUTPUT"
 
   goi:
     needs: chon
