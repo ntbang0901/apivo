@@ -56,7 +56,7 @@ function Waiting({ id }: { id: string }) {
       <p role="status">{t('Đã gửi, đang chờ server trả lời…')}</p>
       <p className={styles.clock}>{seconds} s</p>
       <Button size="sm" onClick={() => void cancel(id)}>
-        {t('Hủy lần gửi')}
+        {t('Ngừng gửi')}
       </Button>
     </div>
   );

@@ -74,7 +74,7 @@ export function ResponsePane({ id }: { id: string }) {
       {isSlow && (
         <div className={styles.stop}>
           <Button size="sm" onClick={() => void cancel(id)}>
-            {t('Hủy lần gửi')}
+            {t('Ngừng gửi')}
           </Button>
         </div>
       )}

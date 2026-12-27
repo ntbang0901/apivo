@@ -294,7 +294,7 @@ export const english: Dictionary = {
   'Nơi cấp': 'Issuer CN',
   'còn {count} ngày': '{count} {count:day|days} left',
   'Chưa lọc được': "Can't filter yet",
-  'Hủy lần gửi': 'Cancel request',
+  'Ngừng gửi': 'Cancel request',
   'Gửi + Thêm kiểm tra từ response': 'Send + Add checks from the response',
   'Gửi + Lưu làm ví dụ': 'Send + Save as example',
   'Gửi + Lưu response thành file': 'Send + Save the response to a file',
