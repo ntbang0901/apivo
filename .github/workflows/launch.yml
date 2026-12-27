@@ -1,0 +1,105 @@
+name: Launch
+
+# Installs the packages of a finished Package run on clean machines and checks that the app stays open.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: ID of the Package run
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RUN: ${{ inputs.run }}
+
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm, runner: macos-15 }
+          - { name: macos-intel, runner: macos-15-intel }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "apivo-$NAME" -D package
+        env:
+          NAME: ${{ matrix.name }}
+      - run: |
+          hdiutil attach "$(find package -name '*.dmg')" -nobrowse -mountpoint /tmp/apivo
+          cp -R /tmp/apivo/apivo.app /Applications/
+          codesign --verify --deep --strict /Applications/apivo.app
+          open /Applications/apivo.app
+          sleep 20
+          screencapture -x screen.png
+          pgrep -fl /Applications/apivo.app/Contents/MacOS/
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-${{ matrix.name }}
+          path: screen.png
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - run: gh run download $env:RUN -R $env:GITHUB_REPOSITORY -n apivo-windows -D package
+      - run: |
+          $setup = (Get-ChildItem package -Recurse -Filter *.exe).FullName
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\apivo" -Filter *.exe | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+          $image.Save("$PWD\screen.png")
+          if ($app.HasExited) { throw "apivo closed with code $($app.ExitCode)" }
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-windows
+          path: screen.png
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [deb, AppImage]
+    name: linux-${{ matrix.package }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n apivo-linux -D package
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb imagemagick libfuse2
+          if [ "$PACKAGE" = deb ]; then
+            sudo apt-get install -y "./$(find package -name '*.deb')"
+            app="$(dpkg -L "$(dpkg-deb -f "$(find package -name '*.deb')" Package)" | grep '^/usr/bin/.' | head -1)"
+          else
+            app="$(find "$PWD/package" -name '*.AppImage')"
+            chmod +x "$app"
+          fi
+          Xvfb :9 -screen 0 1440x900x24 &
+          export DISPLAY=:9
+          sleep 2
+          dbus-run-session "$app" &
+          pid=$!
+          sleep 25
+          import -window root screen.png
+          kill -0 "$pid"
+        env:
+          PACKAGE: ${{ matrix.package }}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-linux-${{ matrix.package }}
+          path: screen.png
