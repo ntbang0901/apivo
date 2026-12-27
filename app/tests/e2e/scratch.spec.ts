@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './app';
@@ -159,4 +159,35 @@ test('ô để trống mở khu nháp ở ô địa chỉ; khu nháp không dùn
   await field.fill(target);
   await field.press('Enter');
   await expect.poll(async () => (await readFile(target).catch(() => '')).length).toBeGreaterThan(0);
+});
+
+test('tạo workspace ngay trong thư mục đã có file thì tab và chữ chưa lưu vẫn sang theo', async ({
+  bridge,
+  page,
+  server,
+}) => {
+  await page.goto(bridge.url);
+  await quick(page).fill(`${server.url}/books`);
+  await quick(page).press('Enter');
+  await expect.poll(() => server.received.length).toBe(1);
+  const folder = join(bridge.folder, 'repo');
+  await mkdir(folder);
+  await writeFile(join(folder, 'README.md'), 'mã nguồn');
+
+  await page.keyboard.press('Meta+w');
+  await page.getByRole('tree', { name: 'Collections' }).getByText('/books').click();
+  await switcher(page).click();
+  await page.getByRole('button', { name: 'Tạo workspace từ đây…' }).last().click();
+  const dialog = page.getByRole('dialog', { name: 'Tạo workspace' });
+  await dialog.getByRole('textbox', { name: 'Tên' }).fill('Trong repo');
+  await dialog.getByRole('textbox', { name: 'Thư mục' }).fill(folder);
+  await expect(dialog.getByRole('checkbox', { name: /^Mang theo khu nháp/ })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Tạo', exact: true }).click();
+
+  await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Trong repo');
+  await expect(page.getByRole('tab', { name: /books/ })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue(`${server.url}/books`);
+  const made = await bridge.call('workspace.open', { path: folder });
+  expect(await bridge.call('history.list', {}, made.id)).toHaveLength(1);
+  expect(await readFile(join(folder, 'README.md'), 'utf8')).toBe('mã nguồn');
 });
