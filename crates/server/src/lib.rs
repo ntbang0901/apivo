@@ -13,6 +13,7 @@ pub mod config;
 pub mod data;
 pub mod door;
 mod hello;
+mod invite;
 mod listen;
 pub mod log;
 mod random;
@@ -69,7 +70,7 @@ impl Running {
 
 /// Mở kho ở `dir`, mở đời mới rồi mới mở cổng.
 pub async fn start(dir: &Path, config: Config, around: Surroundings) -> Result<Running, Trouble> {
-    if !command::is_set_up(dir) {
+    if !command::is_set_up(dir)? {
         return Err(Trouble::conflict(
             "thư mục dữ liệu chưa được chuẩn bị, chạy s1post-server setup trước",
         ));

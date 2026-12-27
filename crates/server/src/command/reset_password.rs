@@ -18,7 +18,7 @@ pub async fn reset_password(
     name: &str,
     new: Option<String>,
 ) -> Result<String, Trouble> {
-    if !super::is_set_up(data) {
+    if !super::is_set_up(data)? {
         return Err(Trouble::conflict("thư mục dữ liệu chưa được chuẩn bị"));
     }
     let wanted = account::normal_login(name);

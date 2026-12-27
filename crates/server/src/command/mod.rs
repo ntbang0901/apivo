@@ -2,8 +2,10 @@
 
 mod args;
 mod doors;
+mod folder;
 mod reset_password;
 mod serve;
+mod settings;
 mod setup;
 
 use std::{
@@ -16,7 +18,8 @@ use clap::{Parser, error::ErrorKind};
 
 use crate::door::error::Trouble;
 
-pub use setup::{Made, Options, is_set_up, setup};
+pub use folder::is_set_up;
+pub use setup::{Made, Options, setup};
 
 pub fn run(typed: Vec<OsString>) -> ExitCode {
     let cli = match args::Cli::try_parse_from(typed) {

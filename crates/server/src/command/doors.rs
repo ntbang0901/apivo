@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use crate::{
     config::{Config, TlsMode},
     door::{Door, Endpoint, Target, error::Trouble},
+    invite::Invite,
 };
 
 pub fn doors(data: &Path, as_json: bool) -> Result<String, Trouble> {
@@ -28,7 +29,16 @@ pub fn doors(data: &Path, as_json: bool) -> Result<String, Trouble> {
         });
         return Ok(serde_json::to_string_pretty(&all)?);
     }
-    let mut text = format!("Nghe ở {} bằng {protocol}.\n\n", config.listen);
+    let mut text = format!("Nghe ở {} bằng {protocol}.\n", config.listen);
+    // Chưa chuẩn bị thì chưa có chứng chỉ để mời ai.
+    if super::is_set_up(data)? {
+        let invite = Invite::of(data, &config)?;
+        if let Some(pin) = &invite.fingerprint {
+            text += &format!("Vân tay chứng chỉ: {pin}\n");
+        }
+        text += &format!("Link mời: {}\n", invite.link);
+    }
+    text.push('\n');
     for endpoint in &endpoints {
         text += &format!(
             "{:<7}{:<52}{}\n",

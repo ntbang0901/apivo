@@ -252,7 +252,7 @@ async fn a_reset_link_works_once_and_signs_everyone_out() {
     server.clock.advance(HOUR + Duration::from_secs(1));
     let late = json!({ "token": code, "password": new });
     assert_eq!(nobody.call("POST", "/password/reset", late).await.0, 400);
-    assert!(command::is_set_up(server.data()));
+    assert!(command::is_set_up(server.data()).unwrap());
 }
 
 #[tokio::test]
