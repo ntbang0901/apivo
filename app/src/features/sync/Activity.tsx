@@ -32,31 +32,62 @@ function lineOf({ what, name }: LogEntry): string {
   return lines[what]?.() ?? name;
 }
 
-/** Thứ đồng bộ đã cất vào thùng rác, còn lấy lại được. */
-function useRemoved(state: SyncState): TrashItem[] {
-  const [list, setList] = useState<TrashItem[]>([]);
+interface Removed {
+  /** Thứ đồng bộ đã cất vào thùng rác. */
+  trash: TrashItem[];
+  /** Monitor và file định nghĩa còn lấy lại được: chúng không nằm trong thùng rác. */
+  beside: string[];
+  read: () => void;
+}
+
+const isBeside = (kind: string) => kind === 'monitor' || kind === 'file';
+
+function useRemoved(state: SyncState): Removed {
+  const [trash, setTrash] = useState<TrashItem[]>([]);
+  const [beside, setBeside] = useState<string[]>([]);
   const read = useCallback(() => {
     call('trash.list')
-      .then((found) => setList(found.filter(({ reason }) => reason !== null)))
+      .then((found) => setTrash(found.filter(({ reason }) => reason !== null)))
+      .catch(() => {});
+    call('sync.removedBeside', {})
+      .then(setBeside)
       .catch(() => {});
   }, []);
   const { syncedAt } = state;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `syncedAt` chỉ để biết lúc đọc lại
   useEffect(() => {
     read();
-    return onEngine('trashChanged', read);
+    const stop = [onEngine('trashChanged', read), onEngine('monitorsChanged', read)];
+    return () => {
+      for (const one of stop) one();
+    };
   }, [read, syncedAt]);
-  return list;
+  return { trash, beside, read };
+}
+
+/** Cách lấy lại thứ máy khác đã xóa, khi còn lấy lại được. */
+function bringBack(entry: LogEntry, removed: Removed): (() => Promise<unknown>) | null {
+  const { item, kind, name } = entry;
+  if (isBeside(kind)) {
+    if (!removed.beside.includes(item)) return null;
+    return kind === 'monitor'
+      ? () => call('monitor.restore', { id: item })
+      : () => call('sync.restoreFile', { path: name });
+  }
+  const thrown = removed.trash.find((one) => one.item === item);
+  return thrown ? () => call('trash.restore', { id: thrown.id }) : null;
 }
 
 /** Việc ngược lại của một dòng, khi có. */
-function Reverse({ entry, removed }: { entry: LogEntry; removed: TrashItem[] }) {
+function Reverse({ entry, removed }: { entry: LogEntry; removed: Removed }) {
   const { what, item } = entry;
   const name = namedOr(entry.name);
-  const thrown = removed.find((one) => one.item === item);
-  if ((what === 'removed' || what === 'unseen') && thrown) {
-    const restore = () =>
-      attempt(t('Chưa lấy lại được'), () => call('trash.restore', { id: thrown.id }));
+  const back = what === 'removed' || what === 'unseen' ? bringBack(entry, removed) : null;
+  if (back) {
+    const restore = async () => {
+      await attempt(t('Chưa lấy lại được'), back);
+      removed.read();
+    };
     return (
       <Button
         size="sm"
@@ -88,7 +119,9 @@ export function Activity({ state }: { state: SyncState }) {
   const list = useListed<LogEntry>(state, readLog);
   const removed = useRemoved(state);
   if (!list.length) return null;
-  const hasTrash = list.some(({ what }) => what === 'removed' || what === 'unseen');
+  const hasTrash = list.some(
+    ({ what, kind }) => (what === 'removed' || what === 'unseen') && !isBeside(kind),
+  );
   const shown = list.slice(0, 40);
   // Mỗi mục chỉ có một nút, ở dòng mới nhất của nó.
   const latest = new Set(

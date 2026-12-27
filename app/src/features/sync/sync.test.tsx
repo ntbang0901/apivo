@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type {
   KnownWorkspace,
+  MonitorSummary,
   QuestionView,
   SyncState,
   TrashItem,
@@ -23,7 +24,7 @@ import { openQuestions } from './QuestionDialog';
 import { SyncStatus } from './SyncStatus';
 import { SyncView } from './SyncView';
 import { useSync } from './state';
-import { statusOf } from './words';
+import { partKind, statusOf } from './words';
 
 const state = (change: Partial<SyncState> = {}): SyncState => ({
   mode: 'auto',
@@ -261,4 +262,55 @@ it('dòng vừa rồi nào làm ngược được thì có nút: lấy lại th�
   await userEvent.click(screen.getByRole('button', { name: 'Xem lịch sử thay đổi của Một' }));
   expect(engine.paramsOf('item.read')).toEqual([{ id: 'con' }]);
   expect(recall('sidePanel', null)).toBe('changes');
+});
+
+it('monitor và file định nghĩa bị máy khác xóa thì lấy lại đúng cách của chúng, rồi nút đi mất', async () => {
+  const line = (id: number, kind: string, item: string, name: string) => ({
+    id,
+    at: Date.now(),
+    what: 'removed',
+    item,
+    kind,
+    name,
+    by: 'Lan',
+  });
+  let aside = ['mon', 'file-1'];
+  const engine = fakeEngine({
+    'sync.state': () => state(),
+    'sync.log': () => [
+      line(2, 'monitor', 'mon', 'Nightly'),
+      line(1, 'file', 'file-1', 'proto/shop.proto'),
+    ],
+    'trash.list': () => [],
+    'sync.removedBeside': () => aside,
+    'monitor.restore': () => {
+      aside = ['file-1'];
+      return {} as MonitorSummary;
+    },
+    'sync.restoreFile': () => {
+      aside = [];
+      return null;
+    },
+  });
+  fillWorld([]);
+  useSync.setState({ state: state({ syncedAt: 1 }) });
+  render(<SyncView />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Lấy lại Nightly' }));
+  expect(engine.paramsOf('monitor.restore')).toEqual([{ id: 'mon' }]);
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Lấy lại Nightly' })).not.toBeInTheDocument(),
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Lấy lại proto/shop.proto' }));
+  expect(engine.paramsOf('sync.restoreFile')).toEqual([{ path: 'proto/shop.proto' }]);
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /^Lấy lại/ })).not.toBeInTheDocument(),
+  );
+  // Chúng không nằm trong thùng rác nên không mời mở thùng rác.
+  expect(screen.queryByRole('button', { name: /thùng rác/ })).not.toBeInTheDocument();
+});
+
+it('hộp mục biến mất gọi đúng tên monitor và file định nghĩa', () => {
+  expect(partKind('monitor')).toBe('Monitor');
+  expect(partKind('file')).toBe('File');
+  expect(partKind('grpc')).not.toBe(partKind('environment'));
 });
