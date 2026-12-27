@@ -8,7 +8,7 @@ use super::{
     args::{CreateArgs, DeleteArgs, OneArgs, Settings, UpdateArgs},
     flags::apply,
     run,
-    session::{Session, id_of, name_of},
+    session::{Session, id_of, name_of, unreadable},
     show::{self, Time, line},
 };
 use crate::ask::{self, Answer};
@@ -80,6 +80,9 @@ pub async fn update(session: &Session, args: UpdateArgs) -> Result<u8> {
         bail!("chưa nói cần sửa gì. Xem các cờ bằng: s1post monitor update --help");
     }
     let monitor = session.monitor(&one.monitor, false).await?;
+    if let Some(problem) = unreadable(&monitor) {
+        bail!("file của monitor không đọc được nên chưa sửa được: {problem}");
+    }
     let params = json!({ "id": id_of(&monitor) });
     let file = session.call("monitor.read", params).await?;
     let mut doc: MonitorDoc =
@@ -132,6 +135,11 @@ pub async fn enable(session: &Session, args: &OneArgs, on: bool) -> Result<u8> {
     } else if !on {
         line(&format!(
             "Đã tạm dừng \"{}\" trên máy này. Máy khác dùng chung workspace không đổi.",
+            name_of(&saved)
+        ))?;
+    } else if let Some(problem) = unreadable(&saved) {
+        line(&format!(
+            "Đã bật \"{}\", nhưng file của nó không đọc được nên chưa chạy được: {problem}",
             name_of(&saved)
         ))?;
     } else if saved["schedule"]["cron"]

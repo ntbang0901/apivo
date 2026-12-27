@@ -65,10 +65,14 @@ fn summary(
         .is_some_and(|run: &RunRecord| run.state == RunState::Running.name());
     let removed_at = row.and_then(|row| row.removed_at);
     let enabled = removed_at.is_none() && row.is_some_and(|row| row.enabled);
-    let mut problem = entry.problem.as_ref().map(|problem| match problem.line {
-        Some(line) => format!("dòng {line}: {}", problem.message),
-        None => problem.message.clone(),
-    });
+    let mut problem = entry
+        .problem
+        .as_ref()
+        .map(|problem| match (problem.line, problem.column) {
+            (Some(line), Some(column)) => format!("dòng {line}, cột {column}: {}", problem.message),
+            (Some(line), None) => format!("dòng {line}: {}", problem.message),
+            (None, _) => problem.message.clone(),
+        });
     let mut next_at = None;
     let cron = doc.schedule.cron.trim();
     if !cron.is_empty() && problem.is_none() {

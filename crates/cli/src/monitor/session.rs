@@ -183,6 +183,15 @@ fn pick(all: &[Value], typed: &str) -> Result<Value> {
     }
 }
 
+/// Lỗi của file không đọc được. Mọi thứ đọc ra từ file đó chỉ là mặc định, không phải điều người
+/// dùng đã đặt. Lịch sai thì khác: file vẫn đọc được và sửa được.
+pub fn unreadable(monitor: &Value) -> Option<String> {
+    let nothing_read = monitor["targets"].as_array().is_some_and(Vec::is_empty)
+        && monitor["schedule"]["cron"] == "";
+    let problem = monitor["problem"].as_str().filter(|_| nothing_read);
+    problem.map(|problem| clean(problem).into_owned())
+}
+
 pub fn id_of(monitor: &Value) -> &str {
     monitor["id"].as_str().unwrap_or_default()
 }

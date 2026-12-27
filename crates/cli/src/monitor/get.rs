@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use super::{
     args::OneArgs,
     scripts,
-    session::{Session, id_of, name_of},
+    session::{Session, id_of, name_of, unreadable},
     show::{self, Time, line, table},
 };
 use crate::{output::print, text::clean};
@@ -64,6 +64,9 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
         ("Trên máy này", show::state(&monitor).to_owned()),
         ("Sức khỏe", show::health(&monitor["health"]).to_owned()),
     ];
+    if unreadable(&monitor).is_some() {
+        rows.retain(|(key, _)| !["Chạy", "Environment", "Lịch"].contains(key));
+    }
     rows.extend(sending(&file["doc"]));
     if monitor["last"].is_object() {
         let last = &monitor["last"];

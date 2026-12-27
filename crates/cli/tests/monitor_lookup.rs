@@ -88,3 +88,34 @@ fn a_time_limit_the_monitor_would_not_keep_is_refused() {
     command(&place, &["update", "Đơn hàng", "--timeout", "1h"]).exits(0);
     command(&place, &["update", "Đơn hàng", "--timeout", "0"]).exits(0);
 }
+
+/// File đang dở, chẳng hạn còn dấu xung đột của Git: không được bịa cấu hình mặc định cho nó, cũng
+/// không được ghi đè.
+#[test]
+fn a_broken_monitor_file_is_reported_where_it_is_wrong_and_left_alone() {
+    let place = workspace();
+    let broken =
+        "id: m1\nname: Đang sửa\ntargets: [r1]\nschedule:\n  cron: '0 8 * * *'\n<<<<<<< HEAD\n";
+    std::fs::create_dir_all(place.path("kho/monitors")).unwrap();
+    std::fs::write(place.path("kho/monitors/dang-sua.yaml"), broken).unwrap();
+
+    let shown = command(&place, &["get", "m1"]).exits(0);
+    assert!(shown.out.contains("dòng "), "{}", shown.out);
+    assert!(shown.out.contains(", cột "), "{}", shown.out);
+    for made_up in ["Chạy:", "Environment:", "Lịch:"] {
+        assert!(!shown.out.contains(made_up), "{}", shown.out);
+    }
+
+    let resumed = command(&place, &["resume", "m1"]).exits(0);
+    assert!(!resumed.out.contains("lịch để trống"), "{}", resumed.out);
+    assert!(resumed.out.contains("không đọc được"), "{}", resumed.out);
+
+    for change in [&["--retry", "1"][..], &["--collection", "c1"]] {
+        let mut args = vec!["update", "m1"];
+        args.extend(change);
+        let refused = command(&place, &args).exits(2);
+        assert!(refused.err.contains("không đọc được"), "{}", refused.err);
+    }
+    let kept = std::fs::read_to_string(place.path("kho/monitors/dang-sua.yaml")).unwrap();
+    assert_eq!(kept, broken);
+}
