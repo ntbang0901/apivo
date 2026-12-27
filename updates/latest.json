@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "notes": "- **Updates from inside the app.** apivo checks for a new version when it opens and once a day, and installs it when you say so. Unsaved changes are kept. Turn the check off in Settings, About.\n- **Monitors.** Run a collection on a schedule from the command line, with results kept on your machine.\n- **Workspace commands.** Create, search, edit, import, export, lint and describe everything in a workspace from the terminal. Changes made there show up in the app right away and can be restored from its history.\n- **Calmer sending.** The striped bar shown while a request is running is now a thin line in the accent color.\n- The app and the command line no longer overwrite each other's cookies or history.",
+  "pub_date": "2026-12-27T13:29:24Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q1E3V0JJa1FrejBZenRNY0ZMTkwxNi9CcW5ScTNORU1mUWV6Q2RYZjVwT0l5TEd5aFp0L0NXSFR3enc4aytROUxTcDJlRVUyL0pJVllOT1E2SE5jUlEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc4MTUwCWZpbGU6YXBpdm8uYXBwLnRhci5negl2ZXJzaW9uOjAuMi4wCitQM2pKSnUvL0VSb25WRHo4azRjdllhdE5SRWZYZzFqM2RBeXdrNSt0ZVBIZmpFRFNudDc1VGhZZHpyc1pRTW4vMXpOQnpCN2hmRHBkbk50YzRrOUFBPT0K"
+    },
+    "windows-x86_64": {
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q1lNTCtoZlpGeGhyNkRVVm9jUk9TN0ovU3E0b1VUSkoxMFJWaUhDZFNGSytXRi9LcEpSYmNpd0tsRU5vTCtuS2JMWS8zQjZsUlZMbDRBVElwZHhWc0FjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc2NzQ3CWZpbGU6YXBpdm9fMC4yLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMi4wCnNKNG9XNVNqWFZTVGowdDJEb0lBY2dOa2o2b0VpREZkZ2QyUG55U3VtNVo1bFNnNmlNbTVndXh2c3crcE5iTmF5N0FHZ1VWZzFRaEFNZTlVaHFXUUNBPT0K"
+    },
+    "linux-x86_64-deb": {
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_amd64.deb",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q2NUa1RoSmdaVnZQbUsvREFxTUhwakVoQUl5MUVQVXlDL1RJVFFoamJkU0h2WDlSZ0wrcDdhRFJlckhpVkdSeUg0TVZEbjdNNDIyalR3OHJjNzNxYmc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc2NDEzCWZpbGU6YXBpdm9fMC4yLjBfYW1kNjQuZGViCXZlcnNpb246MC4yLjAKMzNrbW13b2ZnZG5naU8zWko2WmxVcThPMlZIWG1YbzFDWjFhNURwaGR5cW45R3cwZW5ZYTlrL2lHaHgzTXJIWXhFTkxFK1JzTS96QXFZQ2N2ZHZuQ0E9PQo="
+    },
+    "linux-x86_64": {
+      "url": "https://github.com/ntbang0901/apivo/releases/download/v0.2.0-beta.1/apivo_0.2.0_amd64.AppImage",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZUxoR2NjQTB3Q2N4NDVYUFFUN2hpYVlrUjFMWFlzcldHTWlmKzN5TnFQS0Qvb2FhaHVLTHMyczM3RVVnT3pJdmNDb1p3aHJhTUpmanBnSUZkZWpDYitQRzBiZ3pRMUFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzc2NDEzCWZpbGU6YXBpdm9fMC4yLjBfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjowLjIuMApQOXdCd2Q5cEhicjBYT2gwRXRLc3d5QjBONGtjTVFsT2VCYzFGckJneUtTbXN5RC82M1ZTdlgyZkM2WmxWVE5GUGVKbWtSWGp4MjNEVmZzZTZMSmVBZz09Cg=="
+    }
+  }
+}
