@@ -271,10 +271,20 @@ impl Plan {
     /// Đọc lại một file theo lựa chọn mới.
     pub fn reread(&self, file: &str, options: Map<String, Value>) -> Result<Row, Error> {
         let old = self.rows.iter().find(|row| row.id == file);
+        let format = old.and_then(|row| row.format).ok_or_else(gone)?;
+        self.reread_as(file, format, options)
+    }
+
+    /// Đọc lại một file theo một định dạng chỉ định, kể cả file chưa nhận ra.
+    pub fn reread_as(
+        &self,
+        file: &str,
+        format: &'static dyn Format,
+        options: Map<String, Value>,
+    ) -> Result<Row, Error> {
+        let old = self.rows.iter().find(|row| row.id == file);
         let old = old.ok_or_else(gone)?;
-        let (Some(origin), Some(format)) = (old.origin.clone(), old.format) else {
-            return Err(gone());
-        };
+        let origin = old.origin.clone().ok_or_else(gone)?;
         let chosen = Some((format, options));
         let row = read_file(old.id.clone(), origin, chosen, &self.names_around(file));
         row.map(|(row, _)| row).ok_or_else(gone)
@@ -383,9 +393,13 @@ fn read_file(
     };
     let Some(format) = format else {
         let outcome = Err(diagnose::unknown(&bytes));
-        return set
-            .is_exact
-            .then(|| (row(None, options, outcome, None), BTreeSet::new()));
+        let unknown = set.is_exact;
+        return unknown.then(|| {
+            (
+                row(None, options, outcome, Some(origin.clone())),
+                BTreeSet::new(),
+            )
+        });
     };
     let near = Near::new(set, path, environment_variables);
     let mut outcome = format.read(&source, &Chosen::new(format.options(), &options), &near);

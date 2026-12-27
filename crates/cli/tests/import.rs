@@ -1,0 +1,189 @@
+//! `s1post import`.
+
+mod space;
+mod support;
+
+use serde_json::{Value, json};
+use support::{Place, Ran};
+
+fn token() -> String {
+    ["s3cr3t", "-mật-", "8f2a"].concat()
+}
+
+fn postman(place: &Place) {
+    let collection = json!({
+        "info": {
+            "name": "Cửa hàng 🛒",
+            "_postman_id": "6f0c2a57-0c55-4a53-9a8e-9a4a3f1f8f11",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+        },
+        "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{token}}"}]},
+        "variable": [{"key": "token", "value": token(), "type": "secret"}],
+        "item": [{
+            "name": "Đơn",
+            "item": [{"name": "Xem đơn", "request": {"method": "GET", "url": "https://api.test/don"}}]
+        }]
+    });
+    place.file("shop.json", collection);
+}
+
+/// Lệnh chạy trong workspace, trên máy có chỗ cất dữ liệu của app.
+fn kept(place: &Place, args: &[&str], stdin: &str) -> Ran {
+    let mut command = place.command(args);
+    command
+        .env("S1POST_DATA", place.path("data"))
+        .current_dir(place.path("w"));
+    support::feed(command, stdin.as_bytes())
+}
+
+/// Như `kept` nhưng máy chưa từng mở app, như máy CI.
+fn bare(place: &Place, args: &[&str]) -> Ran {
+    let mut command = place.command(args);
+    command.current_dir(place.path("w"));
+    support::feed(command, b"")
+}
+
+fn names(report: &Value) -> Vec<String> {
+    let items = report["imported"].as_array().unwrap();
+    items
+        .iter()
+        .map(|item| item["name"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn a_postman_collection_is_imported_and_its_token_stays_out_of_the_files() {
+    let place = Place::new();
+    space::workspace(&place);
+    postman(&place);
+    let ran = kept(&place, &["import", "../shop.json", "--json"], "").exits(0);
+    assert_eq!(names(&ran.json()), ["Cửa hàng 🛒"]);
+    assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
+    assert!(!space::everything(&place).contains(&token()));
+
+    let request = kept(
+        &place,
+        &["request", "get", "Cửa hàng 🛒/Đơn/Xem đơn", "--json"],
+        "",
+    );
+    assert_eq!(request.exits(0).json()["url"], "https://api.test/don");
+
+    // Nhập lần nữa thì thêm bản sao, không đè bản đang có.
+    let again = kept(&place, &["import", "../shop.json", "--json"], "").exits(0);
+    assert_ne!(names(&again.json()), ["Cửa hàng 🛒"]);
+    let replaced = kept(
+        &place,
+        &["import", "../shop.json", "--replace", "--json"],
+        "",
+    )
+    .exits(0);
+    assert_eq!(names(&replaced.json()), ["Cửa hàng 🛒"]);
+    let listed = kept(&place, &["collection", "list", "--json"], "")
+        .exits(0)
+        .json();
+    assert_eq!(listed.as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn a_machine_without_a_store_writes_no_secret_and_says_what_to_do() {
+    let place = Place::new();
+    space::workspace(&place);
+    postman(&place);
+    let before = space::everything(&place);
+    let refused = bare(&place, &["import", "../shop.json"]).exits(2);
+    assert!(refused.err.contains("--skip-secrets"), "{}", refused.err);
+    assert_eq!(space::everything(&place), before);
+
+    let ran = bare(
+        &place,
+        &["import", "../shop.json", "--skip-secrets", "--json"],
+    )
+    .exits(0);
+    assert_eq!(ran.json()["secretsSkipped"].as_array().unwrap().len(), 1);
+    assert!(!space::everything(&place).contains(&token()));
+    assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
+}
+
+#[test]
+fn an_openapi_file_goes_into_a_collection_and_a_dry_run_writes_nothing() {
+    let place = Place::new();
+    space::workspace(&place);
+    place.file(
+        "api.yaml",
+        "openapi: 3.0.0\ninfo: {title: Kho hàng, version: '1'}\npaths:\n  /hang:\n    get:\n      summary: Liệt kê hàng\n      responses: {'200': {description: ok}}\n",
+    );
+    kept(&place, &["collection", "create", "Chung"], "").exits(0);
+    let before = space::everything(&place);
+    let seen = kept(
+        &place,
+        &["import", "../api.yaml", "--dry-run", "--json"],
+        "",
+    )
+    .exits(0);
+    assert_eq!(seen.json()["files"][0]["format"], "openapi");
+    assert_eq!(seen.json()["files"][0]["collections"][0]["requests"], 1);
+    assert_eq!(space::everything(&place), before);
+
+    let ran = kept(&place, &["import", "../api.yaml", "--into", "Chung"], "").exits(0);
+    assert!(ran.out.contains("folder Chung/Kho hàng"), "{}", ran.out);
+    let listed = kept(&place, &["request", "list", "Chung", "--json"], "").exits(0);
+    assert!(listed.out.contains("Liệt kê hàng"), "{}", listed.out);
+}
+
+#[test]
+fn a_command_typed_in_is_read_from_stdin() {
+    let place = Place::new();
+    space::workspace(&place);
+    let curl = "curl -X PUT 'https://api.test/đơn' -H 'X-Kênh: web' -d '{\"a\":1}'";
+    let ran = kept(&place, &["import", "-", "--format", "curl", "--json"], curl).exits(0);
+    assert_eq!(names(&ran.json()), ["Đã nhập"]);
+    let found = kept(&place, &["search", "api.test", "--json"], "").exits(0);
+    assert!(found.out.contains("PUT"), "{}", found.out);
+}
+
+#[test]
+fn what_cannot_be_read_is_named_with_the_reason() {
+    let place = Place::new();
+    space::workspace(&place);
+    place.file("hỏng.json", "{\"info\": ");
+    let ran = kept(&place, &["import", "../hỏng.json", "--json"], "").exits(2);
+    assert_eq!(ran.json()["error"]["code"], "failed");
+    assert!(ran.err.contains("hỏng.json"), "{}", ran.err);
+
+    let missing = kept(&place, &["import", "../không-có.json"], "").exits(2);
+    assert!(
+        missing.err.contains("không còn file này"),
+        "{}",
+        missing.err
+    );
+
+    let format = kept(&place, &["import", "../hỏng.json", "--format", "gì đó"], "").exits(2);
+    assert!(format.err.contains("openapi"), "{}", format.err);
+}
+
+#[test]
+fn a_folder_of_files_reports_what_was_left_out_and_strict_fails_it() {
+    let place = Place::new();
+    space::workspace(&place);
+    std::fs::create_dir(place.path("in")).unwrap();
+    postman(&place);
+    std::fs::rename(place.path("shop.json"), place.path("in/shop.json")).unwrap();
+    place.file("in/ảnh.png", "\u{0}\u{1}");
+    let loose = kept(&place, &["import", "../in", "--dry-run", "--json"], "").exits(0);
+    assert_eq!(loose.json()["ignored"], json!(["ảnh.png"]));
+    kept(&place, &["import", "../in", "--strict"], "").exits(1);
+}
+
+#[test]
+fn a_link_is_downloaded_and_read() {
+    let place = Place::with(json!({
+        "/api.json": {
+            "status": 200,
+            "body": "{\"openapi\": \"3.0.0\", \"info\": {\"title\": \"Từ mạng\", \"version\": \"1\"}, \"paths\": {\"/a\": {\"get\": {\"responses\": {}}}}}"
+        }
+    }));
+    space::workspace(&place);
+    let link = place.server.url("/api.json");
+    let ran = kept(&place, &["import", &link, "--json"], "").exits(0);
+    assert_eq!(names(&ran.json()), ["Từ mạng"]);
+}
