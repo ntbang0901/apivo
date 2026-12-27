@@ -700,11 +700,14 @@ async fn asking_now_and_then_still_brings_changes_in() {
     settings["syncListen"] = json!("poll");
     binh.call("settings.set", json!({ "settings": settings }))
         .await;
-    // Tác vụ nghe tin mở từ trước còn giữ một lượt chờ dài, lượt sau mới theo cài đặt mới.
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    // Tác vụ nghe tin mở từ trước còn giữ một lượt chờ dài 25 giây, lượt sau mới theo cài đặt mới.
+    tokio::time::sleep(Duration::from_secs(27)).await;
     let one = find(&an, "Một").await;
     set(&an, &one, json!({ "url": "https://a.test/hoi-dinh-ky" })).await;
     sync(&an).await;
+    // Còn chờ tin kiểu cũ thì server báo ngay và thay đổi về trong chớp mắt.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(item(&binh, &one).await["doc"]["url"], "https://a.test/1");
     let arrived = async {
         while item(&binh, &one).await["doc"]["url"] != "https://a.test/hoi-dinh-ky" {
             tokio::time::sleep(Duration::from_millis(500)).await;
