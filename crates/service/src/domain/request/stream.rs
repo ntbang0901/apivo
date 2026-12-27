@@ -9,7 +9,7 @@ use std::{
 use bytes::Bytes;
 use s1post_http::{Halt, HttpError};
 use s1post_inspect::{charset, sse};
-use s1post_runner::{Follower, Head, Redactor};
+use s1post_runner::{Follower, Head, Redactor, Step};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -56,6 +56,8 @@ pub(crate) struct Live {
 struct Incoming {
     /// Tăng mỗi lần có lượt mới, lúc đó phần đã đọc trước phải bỏ.
     turn: u32,
+    /// Bước vừa sang mà chưa báo.
+    step: Option<Step>,
     head: Option<Head>,
     head_at: Option<Instant>,
     kind: Option<ContentKind>,
@@ -101,6 +103,18 @@ impl Live {
     pub fn veil(&self, redactor: Redactor, vaulted: Redactor) {
         let mut state = lock(&self.state);
         (state.redactor, state.vaulted) = (redactor, vaulted);
+    }
+
+    /// Bước vừa sang từ lần hỏi trước, khi còn chưa có header.
+    pub fn step(&self) -> Option<Step> {
+        let mut state = lock(&self.state);
+        let step = state.step.take()?;
+        Some(match step {
+            Step::Connecting { to } => Step::Connecting {
+                to: state.vaulted.known(&state.redactor.text(&to)).into_owned(),
+            },
+            Step::Waiting => Step::Waiting,
+        })
     }
 
     /// `None` khi chưa có header, hoặc không có gì mới từ lần gọi trước.
@@ -187,6 +201,13 @@ fn is_text(kind: ContentKind) -> bool {
 impl Follower for Live {
     fn halt(&self) -> Arc<Halt> {
         self.halt.clone()
+    }
+
+    fn step(&self, step: Step) {
+        let mut state = lock(&self.state);
+        if state.head.is_none() {
+            state.step = Some(step);
+        }
     }
 
     fn head(&self, head: Head) {

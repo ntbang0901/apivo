@@ -271,7 +271,10 @@ pub fn finish(handle: &AppHandle) {
     if let Some((update, package)) = waiting {
         // Trên Windows lời gọi này chạy bộ cài rồi tắt luôn app, nên chỉ về tới đây khi nó hỏng.
         if let Err(error) = update.restart_after_install(relaunch).install(package) {
-            crate::note(handle, &format!("không chạy được bộ cài bản mới: {error}"));
+            crate::note(
+                handle,
+                &format!("could not start the installer of the new version: {error}"),
+            );
         }
     }
     if relaunch {

@@ -198,6 +198,10 @@ pub trait Observer: Send + Sync {
 
 #[derive(Clone, Debug)]
 pub enum Progress {
+    /// Không còn kết nối rảnh nào nên phải mở kết nối mới tới nơi này, là server hoặc proxy.
+    Connecting { to: String },
+    /// Đã có kết nối và bắt đầu gửi.
+    Sending,
     /// Header của response đã về. Mỗi lần redirect báo một lần.
     Started { status: u16, headers: Headers },
     /// Một đoạn body đã giải nén.

@@ -2,6 +2,7 @@
 
 use s1post_inspect::{
     json::{self, Segment},
+    mp4,
     shape::{self, Shape},
 };
 use serde::{Deserialize, Serialize};
@@ -52,6 +53,17 @@ struct ViewInfo {
     svg: bool,
     /// Giá trị trong chữ này có đường dẫn trong response.
     has_paths: bool,
+    /// Phim hoặc tiếng này chỉ là một đoạn, đứng riêng thì không phát được.
+    piece: Option<MediaPiece>,
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+enum MediaPiece {
+    /// Chỉ có phần giới thiệu, chưa có hình hay tiếng.
+    Opening,
+    /// Thiếu phần giới thiệu.
+    Middle,
 }
 
 /// Chỗ đầu tiên không làm đẹp được.
@@ -68,7 +80,8 @@ struct ReadView {
 }
 
 async fn view(ctx: Ctx, params: ReadView) -> Result<ViewInfo, ApiError> {
-    let mime = ctx.response(&params.view.id)?.mime.clone();
+    let response = ctx.response(&params.view.id)?;
+    let mime = response.mime.clone();
     ctx.look(params.view, move |view| {
         let problem = view.problem.as_ref().map(|problem| ViewProblem {
             message: problem.message.clone(),
@@ -89,9 +102,20 @@ async fn view(ctx: Ctx, params: ReadView) -> Result<ViewInfo, ApiError> {
             results: view.results,
             svg: view.kind == ContentKind::Xml && is_svg(&mime, view.source()),
             has_paths: view.has_paths(),
+            piece: match view.kind {
+                ContentKind::Video | ContentKind::Audio => piece(&response.body),
+                _ => None,
+            },
         })
     })
     .await
+}
+
+fn piece(body: &[u8]) -> Option<MediaPiece> {
+    mp4::piece(body).map(|piece| match piece {
+        mp4::Piece::Opening => MediaPiece::Opening,
+        mp4::Piece::Middle => MediaPiece::Middle,
+    })
 }
 
 #[derive(Deserialize, TS)]

@@ -146,6 +146,10 @@ describe('phím tắt', () => {
     };
     expect(pressIn('Enter')).toBe(false);
     expect(send.run).not.toHaveBeenCalled();
+    // Khung nằm trong giữ phím riêng của nó, không làm mất phím của khung bọc ngoài.
+    inside.dataset.ownKeys = 'Mod+/';
+    expect(pressIn('Enter')).toBe(false);
+    expect(send.run).not.toHaveBeenCalled();
     expect(pressIn('o')).toBe(true);
     expect(open.run).toHaveBeenCalledOnce();
     press('Enter');

@@ -42,6 +42,7 @@ export function GrpcAnswer({ id }: { id: string }) {
     <div className={styles.pane} aria-busy={!!running}>
       <SectionBar
         id={id}
+        row="answer"
         label={t('Các mục của kết quả')}
         sections={sections}
         current={current.id}

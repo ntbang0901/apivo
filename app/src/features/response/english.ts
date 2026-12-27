@@ -17,6 +17,16 @@ export const english: Dictionary = {
   'Ảnh mà server trả về': 'Image returned by the server',
   'Đang chờ server trả lời…': 'Waiting for the server…',
   'Đã gửi, đang chờ server trả lời…': 'Sent. Waiting for the server…',
+  'Đang chuẩn bị gửi…': 'Preparing the request…',
+  'Đang kết nối tới {to}…': 'Connecting to {to}…',
+  'Máy này chưa trả lời. Có thể nó đang tắt, hoặc mạng bạn đang dùng không tới được nó: hãy kiểm tra VPN và tường lửa.':
+    "This host hasn't answered yet. It may be down, or your network can't reach it. Check your VPN and firewall.",
+  'Response này chỉ là phần đầu của file': 'This response is only the start of the file',
+  'Response này chỉ là một đoạn giữa của file': 'This response is only a middle part of the file',
+  'Nó mô tả file nhưng chưa có hình hay tiếng nào để phát. Request đang xin một đoạn của file, thường do header Range hoặc tham số như bytestart và byteend. Bỏ chúng đi rồi gửi lại để lấy cả file.':
+    'It describes the file but holds no picture or sound to play. The request asks for one part of the file, usually through a Range header or parameters like bytestart and byteend. Remove them and send again to get the whole file.',
+  'Đoạn này thiếu phần đầu của file nên không phát riêng được. Request đang xin một đoạn của file, thường do header Range hoặc tham số như bytestart và byteend. Bỏ chúng đi rồi gửi lại để lấy cả file.':
+    "It can't play on its own without the start of the file. The request asks for one part of the file, usually through a Range header or parameters like bytestart and byteend. Remove them and send again to get the whole file.",
   'Response sẽ hiện ở đây': 'The response will show up here',
   'Bấm Gửi, hoặc': 'Select Send, or',
   'Các mục của response': 'Response sections',

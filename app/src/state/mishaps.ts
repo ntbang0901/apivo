@@ -1,6 +1,8 @@
+import { APP_NAME } from '@/brand/name';
 import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { copyText } from '@/ui/copy';
 import { toast } from '@/ui/toast';
 import { useSession } from './session';
 
@@ -20,6 +22,25 @@ export function report(place: string, error: unknown): void {
 export function showLog(): void {
   const { app } = useSession.getState();
   if (app) void platform.reveal(app.logFile);
+}
+
+/** Chép những gì cần để báo lỗi, viết sẵn cho một issue trên GitHub nên luôn bằng tiếng Anh. */
+export async function copyDiagnostics(): Promise<void> {
+  const { version, system, desktop, log } = await call('app.diagnostics', {});
+  const { innerWidth, innerHeight, devicePixelRatio } = window;
+  const facts = [
+    `- ${APP_NAME}: ${version}`,
+    `- System: ${system}`,
+    desktop && `- Desktop: ${desktop}`,
+    `- Web view: ${navigator.userAgent}`,
+    `- Window: ${innerWidth}x${innerHeight}, scale ${devicePixelRatio}`,
+  ];
+  const text = `${facts.filter(Boolean).join('\n')}\n\n\`\`\`text\n${log}\n\`\`\`\n`;
+  await copyText(
+    text,
+    t('Đã sao chép thông tin chẩn đoán'),
+    t('Gồm phiên bản, hệ điều hành và nhật ký của app. Không có request, địa chỉ hay thư mục nào.'),
+  );
 }
 
 /**

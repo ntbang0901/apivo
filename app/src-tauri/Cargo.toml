@@ -30,6 +30,10 @@ tauri-plugin-updater = "2.14"
 tauri-plugin-window-state = "2.5"
 tokio.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Cùng bản với `wry`, để nói chuyện với đúng cái webview mà nó tạo ra.
+webkit2gtk = { version = "3.1", features = ["v2_20"] }
+
 [dev-dependencies]
 tempfile.workspace = true
 

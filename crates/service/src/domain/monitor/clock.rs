@@ -123,7 +123,8 @@ impl App {
                         wake.pause
                     }
                     Err(error) => {
-                        app.diary().note(&format!("monitor: {}", error.message));
+                        app.diary()
+                            .note(&format!("monitor: {}", crate::diary::scrub(&error.message)));
                         WAKE
                     }
                 };

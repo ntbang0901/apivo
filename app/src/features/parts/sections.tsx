@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { EditorSection } from '@/shell/registry';
+import { type SectionRow, useSectionJump } from '@/state/sectionJump';
 import { useSection } from '@/state/sections';
 import { SectionTabs } from '@/ui/SectionTabs';
 
@@ -20,14 +21,18 @@ interface Props {
   current: string;
   onChange: (section: string) => void;
   trailing?: ReactNode;
+  /** Mở được từng mục bằng phím số khi phần tử này đang được dùng. */
+  row?: SectionRow;
 }
 
 /** Hàng tên các mục. Đứng riêng để số đếm đổi theo từng chữ gõ mà không vẽ lại nội dung mục. */
-export function SectionBar({ id, sections, current, ...rest }: Props) {
+export function SectionBar({ id, sections, current, row, ...rest }: Props) {
   const states = sections.map(({ useMark, useShown }) => ({
     mark: useMark?.(id),
     isShown: useShown?.(id) ?? true,
   }));
+  const reachable = sections.filter((_, index) => states[index]?.isShown).map((one) => one.id);
+  useSectionJump(row, id, reachable, rest.onChange);
   return (
     <SectionTabs
       {...rest}

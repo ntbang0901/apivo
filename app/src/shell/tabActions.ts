@@ -78,6 +78,7 @@ export const onActive = (work: (tab: TabData) => unknown) => () => {
 
 export const tabWork = {
   close: (tab: TabData) => closeTabs([tab]),
+  closeNow: (tab: TabData) => closeTabs([tab], false),
   closeOthers: (tab: TabData) => closeTabs(othersOf(tab)),
   closeRight: (tab: TabData) => closeTabs(rightOf(tab)),
   closeSaved: () => closeTabs(savedTabs()),

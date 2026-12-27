@@ -57,6 +57,12 @@ pub enum AppEvent {
     WorkspaceLost,
     /// Workspace đang mở vừa bị xóa.
     WorkspaceRemoved,
+    /// Một lần gửi vừa sang bước khác, trước khi có response.
+    Sending {
+        send: String,
+        /// `máy:cổng` đang mở kết nối tới. `null` là đã nối được và đợi server trả lời.
+        connecting: Option<String>,
+    },
     /// Response của một lần gửi đang về và vừa có thêm. Đọc bằng `response.incoming`.
     Receiving {
         send: String,

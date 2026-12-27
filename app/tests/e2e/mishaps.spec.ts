@@ -29,7 +29,7 @@ test('một khung hỏng thì chỉ khung đó báo lỗi, tải lại cửa s�
   });
   await page.keyboard.press('Meta+Shift+y');
   await expect(page.getByText('Phần này gặp lỗi')).toBeVisible();
-  await expect.poll(() => logOf(bridge)).toContain('giao diện hỏng ở sidebar:history');
+  await expect.poll(() => logOf(bridge)).toContain('screen crashed at sidebar:history');
 
   // Phần soạn request vẫn dùng được như thường.
   await page.keyboard.press('Meta+t');

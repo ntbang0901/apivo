@@ -1,5 +1,7 @@
 //! Chuyện của cả app: cài đặt, trạng thái giao diện, bản nháp.
 
+mod machine;
+
 use std::collections::BTreeMap;
 
 use s1post_local::SecretInfo;
@@ -19,6 +21,7 @@ pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("app.info", info),
         Route::new("app.report", report),
+        Route::new("app.diagnostics", diagnostics),
         Route::new("settings.get", settings),
         Route::new("settings.set", set_settings),
         Route::new("settings.change", change_settings),
@@ -71,9 +74,28 @@ async fn report(ctx: Ctx, params: Mishap) -> Result<(), ApiError> {
     let [place, name, message] =
         [&params.place, &params.name, &params.message].map(|text| scrub(text));
     let frames = frames(&params.stack);
-    let what = format!("giao diện hỏng ở {place}: {name}: {message}\n{frames}");
+    let what = format!("screen crashed at {place}: {name}: {message}\n{frames}");
     ctx.app.diary().note(&what);
     Ok(())
+}
+
+/// Đủ để người khác tìm ra lỗi trên máy này, và dán được ở nơi công khai.
+#[derive(Serialize, TS)]
+struct Diagnostics {
+    version: String,
+    system: String,
+    /// Chỉ có trên Linux.
+    desktop: Option<String>,
+    log: String,
+}
+
+async fn diagnostics(ctx: Ctx, _: Nothing) -> Result<Diagnostics, ApiError> {
+    Ok(Diagnostics {
+        version: env!("CARGO_PKG_VERSION").into(),
+        system: machine::system(),
+        desktop: machine::desktop(),
+        log: ctx.app.diary().to_share(),
+    })
 }
 
 async fn settings(ctx: Ctx, _: Nothing) -> Result<AppSettings, ApiError> {

@@ -254,6 +254,10 @@ export function CodeEditor(props: Props) {
     if (focus) now.focus();
   });
 
+  const ownKeys = clsx(
+    props.onChange && 'Mod+[ Mod+] Mod+Shift+K',
+    props.onChange && name !== 'text' && 'Mod+/',
+  );
   const look = {
     '--code-size': `${settings.fontSize}px`,
     '--code-font': settings.fontFamily
@@ -265,6 +269,7 @@ export function CodeEditor(props: Props) {
       <section
         ref={box}
         aria-label={label}
+        data-own-keys={ownKeys}
         className={clsx(styles.editor, fit && styles.fit, className)}
         style={look}
         onFocus={() => {
