@@ -98,6 +98,21 @@ test('dán lệnh curl ở màn chào thì server nhận đúng, lệnh hỏng t
   await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Khu nháp');
 });
 
+test('khu nháp còn dở thì màn chào có lối quay lại', async ({ bridge, page }) => {
+  await page.goto(bridge.url);
+  await expect(quick(page)).toBeFocused();
+  const back = page.getByRole('button', { name: /^Khu nháp/ });
+  await expect(back).toBeHidden();
+
+  const scratch = await bridge.call('workspace.scratch');
+  const doc = { kind: 'collection', name: 'Thử nhanh' };
+  await bridge.call('item.create', { doc: doc as never, place: {} }, scratch.id);
+  await page.reload();
+  await expect(back).toContainText('1 collection');
+  await back.click();
+  await expect(tree(page).getByRole('treeitem', { name: 'Thử nhanh' })).toBeVisible();
+});
+
 test('chuyển khu nháp sang workspace có sẵn, rồi hoàn tác', async ({
   bridge,
   openApp,
@@ -119,8 +134,16 @@ test('chuyển khu nháp sang workspace có sẵn, rồi hoàn tác', async ({
   await expect(tree(page).getByRole('treeitem', { name: 'Thử nhanh' })).toBeVisible();
   await page.getByRole('button', { name: 'Chuyển sang workspace có sẵn…' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Chuyển khu nháp sang workspace có sẵn' });
-  await expect(dialog.getByRole('checkbox', { name: 'Collections (1)' })).toBeChecked();
-  await dialog.getByRole('button', { name: 'Chuyển', exact: true }).click();
+  const collections = dialog.getByRole('checkbox', { name: 'Collections (1)' });
+  const move = dialog.getByRole('button', { name: 'Chuyển', exact: true });
+  await expect(collections).toBeChecked();
+  const environments = dialog.getByRole('checkbox', { name: 'Môi trường (0)' });
+  await expect(environments).toBeDisabled();
+  await expect(environments).not.toBeChecked();
+  await collections.uncheck();
+  await expect(move).toBeDisabled();
+  await collections.check();
+  await move.click();
 
   await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Cửa hàng sách');
   await expect(tree(page).getByRole('treeitem', { name: 'Thử nhanh' })).toBeVisible();

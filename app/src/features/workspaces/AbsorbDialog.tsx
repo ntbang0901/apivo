@@ -16,19 +16,32 @@ import { absorbScratch } from './scratch';
 
 type Part = 'collections' | 'environments' | 'history' | 'drafts';
 
-const PARTS: { id: Part; label: (contents: ScratchContents) => string }[] = [
+interface Choice {
+  id: Part;
+  count: (contents: ScratchContents) => number;
+  label: (count: number) => string;
+}
+
+const PARTS: Choice[] = [
   {
     id: 'collections',
-    label: ({ collections }) => t('Collections ({count})', { count: collections }),
+    count: ({ collections }) => collections,
+    label: (count) => t('Collections ({count})', { count }),
   },
   {
     id: 'environments',
-    label: ({ environments }) => t('Môi trường ({count})', { count: environments }),
+    count: ({ environments }) => environments,
+    label: (count) => t('Môi trường ({count})', { count }),
   },
-  { id: 'history', label: ({ sends }) => t('Lịch sử gửi ({count})', { count: sends }) },
+  {
+    id: 'history',
+    count: ({ sends }) => sends,
+    label: (count) => t('Lịch sử gửi ({count})', { count }),
+  },
   {
     id: 'drafts',
-    label: ({ drafts }) => t('Nội dung chưa lưu và tab đang mở ({count})', { count: drafts }),
+    count: ({ drafts }) => drafts,
+    label: (count) => t('Nội dung chưa lưu và tab đang mở ({count})', { count }),
   },
 ];
 
@@ -51,6 +64,9 @@ export function AbsorbDialog({ close }: { close: () => void }) {
     setPath(folder);
   };
   const moves = (part: Part) => !off.includes(part);
+  const filled = PARTS.filter(({ count }) => contents !== null && count(contents) > 0);
+  // Khu nháp chỉ có biến toàn cục hay cookie thì vẫn chuyển được, vì chúng luôn đi theo.
+  const hasNone = filled.length > 0 && filled.every(({ id }) => off.includes(id));
   const submit = () => {
     close();
     void absorbScratch(path, {
@@ -69,7 +85,7 @@ export function AbsorbDialog({ close }: { close: () => void }) {
       )}
       size="md"
       submitLabel={t('Chuyển')}
-      submitDisabled={!path || !contents}
+      submitDisabled={!path || !contents || hasNone}
       onClose={close}
       onSubmit={submit}
     >
@@ -88,11 +104,12 @@ export function AbsorbDialog({ close }: { close: () => void }) {
       {contents && (
         <fieldset className={styles.parts}>
           <legend>{t('Những gì chuyển sang')}</legend>
-          {PARTS.map(({ id, label }) => (
+          {PARTS.map(({ id, count, label }) => (
             <Checkbox
               key={id}
-              label={label(contents)}
-              checked={moves(id)}
+              label={label(count(contents))}
+              checked={count(contents) > 0 && moves(id)}
+              disabled={count(contents) === 0}
               onChange={(on) =>
                 setOff((old) => (on ? old.filter((one) => one !== id) : [...old, id]))
               }
