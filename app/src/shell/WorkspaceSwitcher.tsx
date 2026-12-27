@@ -137,7 +137,12 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
               onChoose={(apart) => choose(workspace, apart)}
             />
           ))}
-          {list.length === 0 && <p className={styles.none}>{t('Không có workspace nào khớp')}</p>}
+          {list.length === 0 && (
+            // Khu nháp không nằm trong danh sách, nên máy mới đứng ở đó thì danh sách trống.
+            <p className={styles.none}>
+              {query ? t('Không có workspace nào khớp') : t('Chưa có workspace nào khác')}
+            </p>
+          )}
         </div>
         {chosen && (
           <div ref={preview} className={styles.preview}>

@@ -27,6 +27,7 @@
 
 .text[aria-invalid='true'] {
   border-color: var(--error);
+  outline-color: var(--error);
 }
 
 .problem {

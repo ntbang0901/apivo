@@ -355,6 +355,7 @@ export const en: Dictionary = {
   'Tìm theo tên hoặc thư mục': 'Search by name or folder',
   'Workspace§nhiều cái': 'Workspaces',
   'Không có workspace nào khớp': 'No matching workspace',
+  'Chưa có workspace nào khác': 'No other workspace yet',
   'Cài đặt workspace này': 'Workspace settings',
   'đang mở': 'open',
   'Không thấy thư mục': 'Folder is missing',

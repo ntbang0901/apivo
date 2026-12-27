@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { Columns2, Eye, EyeOff, Lock, LockOpen, X } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { PlacedInput } from '@/editor/place';
@@ -269,7 +270,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
 /** Tiêu đề của hai cột giá trị. Tên giữ tiếng Anh như Postman, lời giải thích thì dịch. */
 function PairHead() {
   return (
-    <span className={styles.pair}>
+    <span className={clsx(styles.pair, styles.pairHead)}>
       <Tooltip content={t('Nằm trong file, chia sẻ được')}>
         <span>Initial</span>
       </Tooltip>

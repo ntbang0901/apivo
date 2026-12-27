@@ -76,7 +76,6 @@ export const english: Dictionary = {
   Thêm: 'Add',
   'Lấy từ workspace': 'Take from workspace',
   'Thư mục khác…': 'Another folder…',
-  'Chưa có workspace nào khác': 'No other workspace yet',
   'Chọn thư mục của một workspace trên máy này để lấy đồ từ đó.':
     'Choose the folder of a workspace on this computer to take things from it.',
   'Workspace này còn trống': 'This workspace is empty',
