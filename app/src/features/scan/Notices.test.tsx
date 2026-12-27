@@ -2,8 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
 import type { ScanFinding, ScanMode } from '@/engine/api';
+import { settleConflict } from '@/shell/conflict';
 import { blankRequest } from '@/state/blank';
-import { editDoc, saveDoc } from '@/state/docs';
+import { docOf, editDoc, saveDoc } from '@/state/docs';
 import { useSession } from '@/state/session';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
@@ -29,8 +30,13 @@ beforeEach(() => {
 });
 
 /** Một request đang mở, và phần ruột thấy những chỗ mà `found` đang trả. */
-function open(mode: ScanMode, found: { now: ScanFinding[] }) {
+function open(
+  mode: ScanMode,
+  found: { now: ScanFinding[] },
+  more: Parameters<typeof fakeEngine>[0] = {},
+) {
   const engine = fakeEngine({
+    ...more,
     'scan.settings': () => ({ mode, inGit: true, active: true }),
     'scan.check': () => ({ findings: found.now, problem: null }),
     'scan.ignore': () => {
@@ -102,4 +108,28 @@ test('ở mức chặn thì chưa xử lý là chưa ghi vào file, chữ vẫn 
   found.now = [];
   expect(await saveDoc('r')).toBe('saved');
   expect(engine.paramsOf('item.save')).toHaveLength(1);
+});
+
+test('đang chặn thì file đụng nhau cũng không ghi khóa ra, dù giữ bản nào', async () => {
+  const theirs = { kind: 'request' as const, ...blankRequest({ name: 'Sách' }) };
+  const engine = open(
+    'block',
+    { now: [finding] },
+    {
+      'item.compare': () => ({ mine: '', theirs: '', hidden: false }),
+      'item.reconcile': ({ mine }) => ({ doc: mine, theirs, revision: '9', conflicts: ['url'] }),
+    },
+  );
+  await title();
+  editDoc<'request'>('r', { url: 'https://cua-toi.vn' });
+
+  for (const choice of ['Lưu bản của tôi thành request mới', 'Giữ bản của tôi']) {
+    const settled = settleConflict('r');
+    await userEvent.click(await screen.findByRole('button', { name: choice }));
+    expect(await settled).toBe(false);
+    expect(docOf('r')?.doc).toMatchObject({ url: 'https://cua-toi.vn' });
+  }
+  expect(engine.paramsOf('item.create')).toEqual([]);
+  expect(engine.paramsOf('item.save')).toEqual([]);
+  expect(screen.getAllByText(/nên chưa ghi vào file\. Xử lý/).length).toBeGreaterThan(0);
 });
