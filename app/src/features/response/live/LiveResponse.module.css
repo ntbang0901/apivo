@@ -41,15 +41,6 @@
   }
 }
 
-.modes {
-  display: flex;
-  flex: none;
-  align-items: center;
-  min-height: 34px;
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--border);
-}
-
 .text {
   flex: 1;
   min-height: 0;

@@ -38,7 +38,10 @@ async function open(
   return page;
 }
 
-const visualize = (page: Page) => tab(page, 'Các mục của response', /Hiển thị/).click();
+const visualize = async (page: Page) => {
+  const button = page.getByRole('button', { name: 'Hiển thị', exact: true });
+  if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+};
 
 const table = `
 <link rel="stylesheet" href="https://cdn.example.test/kieu.css">
@@ -297,8 +300,8 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   await expect(page.getByRole('img', { name: '200' }).or(page.getByText('200'))).not.toHaveCount(0);
   await page.getByRole('button', { name: 'Việc khác với response' }).click();
   await page.getByRole('menuitem', { name: 'Vẽ response thành bảng' }).click();
-  await expect(tab(page, 'Các mục của response', /Hiển thị/)).toHaveAttribute(
-    'aria-selected',
+  await expect(page.getByRole('button', { name: 'Hiển thị', exact: true })).toHaveAttribute(
+    'aria-pressed',
     'true',
   );
   await expect(inside(page).getByRole('columnheader', { name: 'price' })).toBeVisible();

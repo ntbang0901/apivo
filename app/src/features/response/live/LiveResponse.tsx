@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Api, ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -9,9 +10,9 @@ import { useSection } from '@/state/sections';
 import { type Receiving, useSends } from '@/state/send';
 import { EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
-import { Segmented } from '@/ui/Toggle';
 import { ResponseHeader } from '../../parts/responseHeader/ResponseHeader';
-import { modeName, modesFor } from '../body/kinds';
+import { Toggle } from '../body/BodyBar';
+import bar from '../body/BodyBar.module.css';
 import { EventsView } from '../body/preview/EventsView';
 import { useLook } from '../body/state';
 import styles from './LiveResponse.module.css';
@@ -105,14 +106,14 @@ function Body({ id, receiving, isEvents }: BodyProps) {
   const mode = look.mode === 'raw' ? 'raw' : 'preview';
   return (
     <>
-      <div className={styles.modes}>
-        <Segmented
-          size="sm"
-          label={t('Cách xem body')}
-          value={mode}
-          options={modesFor('events').map((value) => ({ value, label: modeName(value, 'events') }))}
-          onChange={(mode) => setLook({ ...look, mode })}
-        />
+      <div className={bar.bar}>
+        <Toggle
+          icon={Eye}
+          pressed={mode === 'preview'}
+          onClick={() => setLook({ ...look, mode: mode === 'preview' ? 'raw' : 'preview' })}
+        >
+          {t('Xem trước')}
+        </Toggle>
       </div>
       {mode === 'preview' ? (
         <EventsView view={view} live={receiving.events} />

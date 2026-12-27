@@ -11,6 +11,7 @@ import { EmptyState } from '@/ui/Notice';
 import { NoAnswerBanner } from '../parts/NoAnswerBanner';
 import { ResponseHeader } from '../parts/responseHeader/ResponseHeader';
 import { useOpenSection } from '../parts/sections';
+import { ViewBar } from './body/ViewBar';
 import { CutNotice } from './CutNotice';
 import { LiveResponse } from './live/LiveResponse';
 import styles from './ResponsePane.module.css';
@@ -42,6 +43,7 @@ export function ResponsePane({ id }: { id: string }) {
     );
   }
   const { component: Current } = current;
+  const parent = sections.find((section) => section.id === current.under);
   return (
     <div className={styles.pane} aria-busy={isSending}>
       <ResponseHeader
@@ -59,6 +61,7 @@ export function ResponsePane({ id }: { id: string }) {
       <Parts of="responseNotices" id={id} />
       <Warnings id={id} report={report} />
       {report.response && <CutNotice response={report.response} />}
+      {parent && <ViewBar parent={parent} current={current} onChange={choose} />}
       {/* Mục body đã tự nói. */}
       {current.id !== 'body' && <NoAnswerBanner report={report} onFix={() => choose('body')} />}
       <div className={styles.content}>
