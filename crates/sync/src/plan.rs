@@ -365,7 +365,8 @@ fn misfit(id: &str, node: &Node, target: &Snapshot) -> Option<Reason> {
         FILE => false,
         other => match serde_json::from_value::<Kind>(other.into()) {
             Err(_) => return Some(Reason::Newer),
-            Ok(Kind::Collection | Kind::Environment | Kind::Dataset | Kind::Mock) => top,
+            Ok(Kind::Mock) => top && s1post_store::carries_only_its_files(&node.content),
+            Ok(Kind::Collection | Kind::Environment | Kind::Dataset) => top,
             Ok(Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc) => inside_group,
         },
     };

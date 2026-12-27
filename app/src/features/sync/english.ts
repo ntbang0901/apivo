@@ -169,4 +169,5 @@ export const english: Dictionary = {
   'Thứ được chạy': 'Targets',
   'Request đã chọn': 'Selected requests',
   'Lịch chạy': 'Schedule',
+  'Code và dữ liệu': 'Code and data',
 };

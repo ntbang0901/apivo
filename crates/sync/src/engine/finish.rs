@@ -8,6 +8,7 @@ use s1post_wire::{MAX_PACK_BYTES, News, Op, Push, Question};
 use super::{Change, ChangeKind, Engine, Stage, Why};
 use crate::{
     Node, Snapshot,
+    beside::TOO_LARGE,
     ops::operations,
     plan::{Plan, reconcile, stranded, top_down},
     rules::broken,
@@ -330,7 +331,11 @@ impl Engine {
         let (mut going, mut rest) = (vec![], vec![]);
         let mut never: HashSet<String> = HashSet::new();
         for op in ops {
-            let size = op.content.as_ref().map_or(0, size) + 200;
+            let unread = |content: &Content| content.contains_key(TOO_LARGE);
+            let size = match &op.content {
+                Some(content) if unread(content) => usize::MAX,
+                content => content.as_ref().map_or(0, size) + 200,
+            };
             let parent = op.place.as_ref().and_then(|place| place.parent.clone());
             if size > PACK_ROOM {
                 let refused = Refused {

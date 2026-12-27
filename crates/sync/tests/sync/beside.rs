@@ -87,7 +87,7 @@ fn a_file_whose_name_changes_only_in_case_is_the_same_file() {
     node.content
         .insert("name".into(), "proto/api/shop.proto".into());
     tracked.put(&mut ws, &id, &node).unwrap();
-    assert_eq!(ws.definitions().unwrap(), ["proto/api/shop.proto"]);
+    assert_eq!(ws.shared_files().unwrap(), ["proto/api/shop.proto"]);
     assert_eq!(tracked.snapshot(&mut ws).unwrap()[&id], node);
 }
 
@@ -117,9 +117,12 @@ fn what_cannot_be_placed_is_held_back_even_on_the_machine_that_has_it() {
     );
     let bad = file_id("proto/../../evil.proto");
     an.disk.create(&bad, None, 0, &outside.content);
+    let mock = json!({ "kind": "mock", "name": "Lạ", "files": { "../../evil.js": "x" } });
+    an.disk.create("m-1", None, 0, &top("mock", mock).content);
     settle(&mut an, &mut server);
     settle(&mut binh, &mut server);
     let tree = binh.disk.tree();
+    assert!(!tree.contains_key("m-1"), "{tree:?}");
     assert!(
         !tree.contains_key("x-1") && !tree.contains_key(&bad),
         "{tree:?}"

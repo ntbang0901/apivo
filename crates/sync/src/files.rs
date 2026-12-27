@@ -67,8 +67,11 @@ fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError>
     fields.shift_remove("kind");
     fields.insert("s1post".into(), ws.manifest().s1post.into());
     fields.insert("id".into(), ws.manifest().id.clone().into());
-    let manifest = serde_json::from_value(fields.into())
-        .map_err(|_| StoreError::Refused("the workspace name and description from the server cannot be read".into()))?;
+    let manifest = serde_json::from_value(fields.into()).map_err(|_| {
+        StoreError::Refused(
+            "the workspace name and description from the server cannot be read".into(),
+        )
+    })?;
     ws.set_manifest(manifest)
 }
 
@@ -157,7 +160,7 @@ impl Tracked {
             snapshot.insert(name(&entry.id), node);
         }
         self.monitors(ws, &mut snapshot);
-        self.definitions(ws, &mut snapshot, &mut kept)?;
+        self.shared(ws, &mut snapshot, &mut kept)?;
         self.cache = kept;
         Ok(snapshot)
     }
@@ -226,13 +229,13 @@ impl Tracked {
         }
     }
 
-    fn definitions(
+    fn shared(
         &mut self,
         ws: &Workspace,
         snapshot: &mut Snapshot,
         kept: &mut HashMap<PathBuf, Cached>,
     ) -> Result<(), StoreError> {
-        for path in ws.definitions()? {
+        for path in ws.shared_files()? {
             let id = beside::file_id(&path);
             // Hai file chỉ khác chữ hoa thường thì một file đi, file kia ở lại máy.
             if snapshot.contains_key(&id) {
@@ -300,15 +303,15 @@ impl Tracked {
             };
         }
         let path = beside::file_path(&node.content).filter(|path| beside::file_id(path) == id);
-        let path = path
-            .ok_or_else(|| StoreError::Refused("this file cannot be renamed here".into()))?;
+        let path =
+            path.ok_or_else(|| StoreError::Refused("this file cannot be renamed here".into()))?;
         let bytes = beside::file_bytes(&node.content)
             .ok_or_else(|| StoreError::Refused(format!("could not read the contents of {path}")))?;
         // File vừa có ở đây mà lúc chụp chưa thấy thì chụp lại rồi mới ghép.
-        if !self.seen.contains_key(id) && ws.definition_file(path)?.exists() {
+        if !self.seen.contains_key(id) && ws.shared_file(path)?.exists() {
             return Err(StoreError::Conflict { id: id.to_owned() });
         }
-        ws.write_definition(path, &bytes)
+        ws.write_shared(path, &bytes)
     }
 
     /// Thứ nằm ngoài cây mà lần chụp gần nhất đã thấy.

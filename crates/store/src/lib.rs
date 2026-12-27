@@ -40,9 +40,9 @@ pub use merge::{Merged, merge, merge_content, merge_lines};
 pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Content, DEFINITIONS, Entry, GLOBALS, MANIFEST, MONITOR_KIND, MONITORS, Manifest,
-    MonitorEntry, Place, Placed, Problem, Raw, Removed, Save, StoreError, Workspace, as_yaml,
-    carry_mock_files, content_from_yaml, content_of, content_yaml, dataset_file,
-    is_definition_path, is_mock_helper, is_portable, mock_files_at_run, parse_monitor,
+    Change, Content, Entry, GLOBALS, MANIFEST, MONITOR_KIND, MONITORS, Manifest, MonitorEntry,
+    Place, Placed, Problem, Raw, Removed, SHARED_DIRS, SHARED_FILE, Save, StoreError, Workspace,
+    as_yaml, carries_only_its_files, carry_mock_files, content_from_yaml, content_of, content_yaml,
+    dataset_file, is_mock_helper, is_portable, is_shared_path, mock_files_at_run, parse_monitor,
     read_monitors, settle_files, shared_mock_files, write_atomically, write_dataset_file,
 };

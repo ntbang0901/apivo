@@ -16,7 +16,7 @@ use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, ne
 use s1post_cookies::Jar;
 use s1post_local::ChangeKind;
 use s1post_runner::{AwsSource, FileAccess, Runner, RunnerConfig, Tokens};
-use s1post_store::{Change, DEFINITIONS, StoreError, Workspace};
+use s1post_store::{Change, SHARED_DIRS, SHARED_FILE, StoreError, Workspace};
 use tokio::sync::Notify;
 
 use crate::{
@@ -254,12 +254,14 @@ impl Space {
             if changed().flat_map(|event| &event.paths).any(is_data) {
                 app.emit(Some(space.id.clone()), AppEvent::DataFilesChanged);
             }
-            // File định nghĩa gRPC cũng không nằm trong cây, mà đồng bộ vẫn phải gửi nó đi.
-            let is_definition = |path: &PathBuf| {
+            // File dùng chung cũng không nằm trong cây, mà đồng bộ vẫn phải gửi nó đi.
+            let is_shared = |path: &PathBuf| {
                 let inside = path.strip_prefix(&space.root).ok();
-                inside.is_some_and(|path| path.starts_with(DEFINITIONS))
+                inside.is_some_and(|path| {
+                    path == SHARED_FILE || SHARED_DIRS.iter().any(|dir| path.starts_with(dir))
+                })
             };
-            if changed().flat_map(|event| &event.paths).any(is_definition) {
+            if changed().flat_map(|event| &event.paths).any(is_shared) {
                 app.sync().changed(&space.id);
             }
             if events.iter().any(|event| event.paths.iter().any(ours)) {

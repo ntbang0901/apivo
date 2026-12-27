@@ -246,7 +246,7 @@ fn raw_content_is_merged_without_losing_unknown_keys_inside_rows() {
 }
 
 #[test]
-fn definition_files_never_leave_the_proto_folder() {
+fn shared_files_never_leave_their_folders() {
     let mut shop = Shop::new();
     let root = shop.workspace.root().to_owned();
     for path in [
@@ -258,32 +258,127 @@ fn definition_files_never_leave_the_proto_folder() {
         "proto/x.sh",
         "proto\\x.proto",
         "proto",
+        "datasets/x.yaml",
+        "datasets/files",
+        "datasets/files/.draft",
+        "datasets/files/../../x.csv",
+        "mocks/a/mock.yaml",
+        "mocks/a/data/x.json",
+        "mocks/_lib/x.sh",
+        ".env",
+        ".s1post-scan/x",
+        "x/.s1post-scan",
     ] {
-        assert!(!s1post_store::is_definition_path(path), "{path}");
-        assert!(
-            shop.workspace.write_definition(path, b"x").is_err(),
-            "{path}"
-        );
+        assert!(!s1post_store::is_shared_path(path), "{path}");
+        assert!(shop.workspace.write_shared(path, b"x").is_err(), "{path}");
     }
-    shop.workspace
-        .write_definition("proto/api/shop.proto", b"message A {}")
-        .unwrap();
-    assert_eq!(
-        shop.workspace.definitions().unwrap(),
-        ["proto/api/shop.proto"]
-    );
+    let allowed = [
+        ".s1post-scan",
+        "datasets/files/người dùng.csv",
+        "datasets/files/sâu/ảnh.bin",
+        "mocks/_lib/money.js",
+        "proto/api/shop.proto",
+    ];
+    for path in allowed {
+        assert!(s1post_store::is_shared_path(path), "{path}");
+        shop.workspace.write_shared(path, b"x").unwrap();
+    }
+    assert_eq!(shop.workspace.shared_files().unwrap(), allowed);
     // Link mềm trỏ ra ngoài: không đọc theo, cũng không ghi xuyên qua.
     let outside = tempfile::tempdir().unwrap();
     fs::write(outside.path().join("secret.proto"), "x").unwrap();
     std::os::unix::fs::symlink(outside.path(), root.join("proto/link")).unwrap();
-    assert_eq!(
-        shop.workspace.definitions().unwrap(),
-        ["proto/api/shop.proto"]
-    );
+    assert_eq!(shop.workspace.shared_files().unwrap(), allowed);
     assert!(
         shop.workspace
-            .write_definition("proto/link/new.proto", b"x")
+            .write_shared("proto/link/new.proto", b"x")
             .is_err()
     );
     assert!(!outside.path().join("new.proto").exists());
+}
+
+fn code_mock(shop: &mut Shop) -> String {
+    let home = shop.workspace.root().join("mocks/cua-hang");
+    for (path, text) in [
+        (
+            "mock.yaml",
+            "kind: mock\nid: mock-1\nname: Cửa hàng\nanswers: code\nscenarios:\n- name: default\n  default: true\n",
+        ),
+        ("default.js", "// default\n"),
+        ("lib/util.js", "// util\n"),
+        ("data/users.json", "[]\n"),
+    ] {
+        let path = home.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    shop.workspace.reload().unwrap();
+    "mock-1".into()
+}
+
+#[test]
+fn a_mock_carries_the_files_of_its_folder() {
+    let mut shop = Shop::new();
+    let id = code_mock(&mut shop);
+    let whole = content(&shop, &id);
+    assert_eq!(
+        whole["files"],
+        json!({ "data/users.json": "[]\n", "default.js": "// default\n", "lib/util.js": "// util\n" })
+    );
+
+    let mut other = Shop::new();
+    let order = shop.workspace.raw(&id).unwrap().order;
+    let yaml = other
+        .workspace
+        .put_raw(&id, None, order, Some(&whole))
+        .unwrap();
+    assert_eq!(content(&other, &id), whole);
+    let home = yaml.parent().unwrap().to_owned();
+    assert_eq!(text_of(&home.join("lib/util.js")), "// util\n");
+    assert!(!text_of(&yaml).contains("// util"), "{}", text_of(&yaml));
+
+    // Sửa một file, bỏ một file.
+    let mut next = whole.clone();
+    next["files"] = json!({ "data/users.json": "[]\n", "default.js": "// mới\n" });
+    other
+        .workspace
+        .put_raw(&id, None, order, Some(&next))
+        .unwrap();
+    assert_eq!(text_of(&home.join("default.js")), "// mới\n");
+    assert!(!home.join("lib/util.js").exists());
+    assert_eq!(content(&other, &id), next);
+
+    // Chỉ đổi chỗ thì không đụng file nào.
+    other.workspace.put_raw(&id, None, order + 1, None).unwrap();
+    assert_eq!(text_of(&home.join("default.js")), "// mới\n");
+}
+
+#[test]
+fn files_of_a_mock_never_leave_its_folder() {
+    let mut shop = Shop::new();
+    let id = code_mock(&mut shop);
+    let whole = content(&shop, &id);
+    let outside = tempfile::tempdir().unwrap();
+    for name in [
+        "../x.js",
+        "/etc/x.js",
+        "mock.yaml",
+        ".an.js",
+        "lib/x.sh",
+        "a\\b.js",
+    ] {
+        let mut bad = whole.clone();
+        bad["files"] = json!({ name: "x" });
+        assert!(
+            shop.workspace.put_raw(&id, None, 1, Some(&bad)).is_err(),
+            "{name}"
+        );
+    }
+    let home = shop.workspace.root().join("mocks/cua-hang");
+    std::os::unix::fs::symlink(outside.path(), home.join("link")).unwrap();
+    let mut bad = whole.clone();
+    bad["files"] = json!({ "link/x.js": "x" });
+    assert!(shop.workspace.put_raw(&id, None, 1, Some(&bad)).is_err());
+    assert!(!outside.path().join("x.js").exists());
+    assert_eq!(content(&shop, &id), whole);
 }

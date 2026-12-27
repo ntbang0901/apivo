@@ -38,13 +38,14 @@ fn put_away(ctx: &Ctx, files: &mut Workspace, id: &str, beside: &Beside) -> Resu
                 .map_err(trouble)
         }
         Beside::File(path) => {
-            let from = files.definition_file(path).map_err(store_trouble)?;
+            let from = files.shared_file(path).map_err(store_trouble)?;
             let kept = removed::place(&ctx.app, &workspace, id);
             let copied = fs::create_dir_all(kept.parent().unwrap_or(&kept))
                 .and_then(|()| fs::copy(&from, &kept).map(drop));
-            copied
-                .map_err(|error| Trouble::Failed(format!("could not keep a copy of {path}: {error}")))?;
-            files.remove_definition(path).map_err(store_trouble)
+            copied.map_err(|error| {
+                Trouble::Failed(format!("could not keep a copy of {path}: {error}"))
+            })?;
+            files.remove_shared(path).map_err(store_trouble)
         }
     }
 }

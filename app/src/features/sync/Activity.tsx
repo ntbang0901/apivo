@@ -35,7 +35,7 @@ function lineOf({ what, name }: LogEntry): string {
 interface Removed {
   /** Thứ đồng bộ đã cất vào thùng rác. */
   trash: TrashItem[];
-  /** Monitor và file định nghĩa còn lấy lại được: chúng không nằm trong thùng rác. */
+  /** Monitor và file dùng chung còn lấy lại được: chúng không nằm trong thùng rác. */
   beside: string[];
   read: () => void;
 }

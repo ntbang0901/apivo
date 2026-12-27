@@ -1,4 +1,4 @@
-//! Bản cuối của những file định nghĩa mà đồng bộ đã cất đi, để còn lấy lại được. Monitor thì nằm ở
+//! Bản cuối của những file dùng chung mà đồng bộ đã cất đi, để còn lấy lại được. Monitor thì nằm ở
 //! chỗ monitor đã xóa, còn phần tử trong cây nằm ở thùng rác.
 
 use std::{fs, path::PathBuf};
@@ -27,7 +27,7 @@ pub(super) fn place(app: &App, workspace: &str, item: &str) -> PathBuf {
         .join(item)
 }
 
-/// ID của những monitor và file định nghĩa đã bị đồng bộ hay người dùng cất đi mà còn lấy lại được.
+/// ID của những monitor và file dùng chung đã bị đồng bộ hay người dùng cất đi mà còn lấy lại được.
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<String>, ApiError> {
     let workspace = ctx.space()?.id.clone();
     let rows = ctx.db().monitor_rows(&workspace)?;
@@ -37,8 +37,8 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<String>, ApiError> {
         .collect();
     let here = ctx
         .files(|files| {
-            let definitions = files.definitions()?;
-            let mut here: Vec<String> = definitions.iter().map(|path| file_id(path)).collect();
+            let shared = files.shared_files()?;
+            let mut here: Vec<String> = shared.iter().map(|path| file_id(path)).collect();
             here.extend(files.monitors().iter().map(|one| one.id.clone()));
             Ok(here)
         })
@@ -67,10 +67,10 @@ async fn restore(ctx: Ctx, params: RestoreFile) -> Result<(), ApiError> {
         .map_err(|_| ApiError::refused("there is no kept copy of this file to bring back"))?;
     let is_taken = ctx
         .files(move |files| {
-            if let Ok(there) = fs::read(files.definition_file(&path)?) {
+            if let Ok(there) = fs::read(files.shared_file(&path)?) {
                 return Ok(there != bytes);
             }
-            files.write_definition(&path, &bytes).map(|_| false)
+            files.write_shared(&path, &bytes).map(|_| false)
         })
         .await?;
     if is_taken {

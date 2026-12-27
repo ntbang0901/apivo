@@ -329,4 +329,7 @@ it('chỗ đụng của monitor và file định nghĩa gọi tên phần cho ng
   list = [of('file', ['text'])];
   useSync.setState({ state: state({ questions: 2 }) });
   expect(await screen.findByText(/Hai máy cùng sửa: Nội dung\./)).toBeVisible();
+  list = [of('mock', ['files'])];
+  useSync.setState({ state: state({ questions: 3 }) });
+  expect(await screen.findByText(/Hai máy cùng sửa: Code và dữ liệu\./)).toBeVisible();
 });

@@ -73,6 +73,7 @@ mod suggest;
 mod support;
 mod sync;
 mod sync_beside;
+mod sync_files;
 mod template;
 mod terminal;
 mod text;

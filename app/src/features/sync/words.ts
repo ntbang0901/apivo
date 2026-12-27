@@ -21,17 +21,19 @@ export interface StatusWords {
   spinning?: boolean;
 }
 
-/** Loại của thứ đồng bộ nhắc tới: ngoài những loại trong cây còn có monitor và file định nghĩa. */
+/** Loại của thứ đồng bộ nhắc tới: ngoài những loại trong cây còn có monitor và file dùng chung. */
 export function partKind(kind: string): string {
   if (kind === 'monitor') return 'Monitor';
   if (kind === 'file') return 'File';
   return kindName(kind as Kind);
 }
 
-/** Khóa của monitor, file định nghĩa và `s1post.yaml`: chúng không phải tài liệu trong cây. */
+/** Khóa của monitor, file dùng chung và `s1post.yaml`, cùng những file đi theo một mock. */
 const BESIDE_PARTS: Record<string, () => string> = {
   text: () => t('Nội dung'),
   data: () => t('Nội dung'),
+  tooLarge: () => t('Nội dung'),
+  files: () => t('Code và dữ liệu'),
   targets: () => t('Thứ được chạy'),
   known: () => t('Request đã chọn'),
   schedule: () => t('Lịch chạy'),

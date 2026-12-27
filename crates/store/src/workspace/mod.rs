@@ -10,11 +10,13 @@ mod disk;
 mod edit;
 mod link;
 mod load;
+mod mock_carried;
 mod mock_files;
 mod monitor;
 mod naming;
 mod raw;
 mod raw_text;
+mod shared;
 
 pub(crate) use disk::parse;
 pub use disk::write as write_atomically;
@@ -34,15 +36,17 @@ use serde_json::{Map, Value};
 use crate::{Doc, HeaderPreset, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
-pub use beside::{DEFINITIONS, MONITOR_KIND, is_definition_path};
+pub use beside::MONITOR_KIND;
 pub(crate) use comments::carry;
 pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
+pub use mock_carried::carries_only_its_files;
 pub use mock_files::{carry_mock_files, is_mock_helper, mock_files_at_run, shared_mock_files};
 pub use monitor::{MONITORS, MonitorEntry, parse_monitor, read_monitors};
 pub use raw::{Content, Raw, content_from_yaml, content_of, content_yaml, settle_files};
+pub use shared::{SHARED_DIRS, SHARED_FILE, is_shared_path};
 
 /// File ở gốc giữ tên và những gì cả workspace dùng chung.
 pub const MANIFEST: &str = "s1post.yaml";
