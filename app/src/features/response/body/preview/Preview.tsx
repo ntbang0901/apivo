@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ContentKind, ViewInfo, ViewOf } from '@/engine/api';
+import type { ContentKind, MediaPiece, ViewInfo, ViewOf } from '@/engine/api';
 import { responseUrl } from '@/engine/client';
 import { t } from '@/i18n';
 import { EmptyState } from '@/ui/Notice';
@@ -8,6 +8,7 @@ import { ImageView } from './ImageView';
 import styles from './Preview.module.css';
 import { TableView } from './TableView';
 import { Unreadable } from './Unreadable';
+import { usePlayable } from './usePlayable';
 
 interface Props {
   view: ViewOf;
@@ -31,8 +32,8 @@ export function Preview({ view, info: { kind, charset, svg, piece } }: Props) {
   if (svg) return <ImageView url={responseUrl(`${view.id}/svg`)} />;
   if (kind === 'pdf') return <iframe title="PDF" src={url} className={styles.page} />;
   if (kind === 'image') return <ImageView url={url} />;
-  if (kind === 'audio' || kind === 'video') return <Player kind={kind} url={url} />;
   if (piece) return <PieceOnly piece={piece} />;
+  if (kind === 'audio' || kind === 'video') return <Player kind={kind} url={url} />;
   return <TableView view={view} />;
 }
 
@@ -59,7 +60,9 @@ function PieceOnly({ piece }: { piece: MediaPiece }) {
 function Player({ kind, url: source }: { kind: ContentKind; url: string }) {
   const [failed, setFailed] = useState(false);
   const fail = () => setFailed(true);
+  const url = usePlayable(source, fail);
   if (failed) return <Unreadable title={t('Không phát được nội dung này')} />;
+  if (!url) return null;
   return (
     <div className={styles.media}>
       {/* biome-ignore lint/a11y/useMediaCaption: nội dung từ server, không có phụ đề đi kèm */}

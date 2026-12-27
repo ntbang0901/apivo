@@ -40,7 +40,14 @@ test('tải lại cửa sổ thì chữ vừa gõ còn nguyên, và nhật ký b
   const { steps } = await data.run('reload.js');
   expect(steps).toEqual(['chữ vẫn còn sau khi tải lại']);
   const log = await readFile(join(data.folder, 'data/logs/s1post.log'), 'utf8');
-  expect(log.trimEnd().split('\n').at(-1)).toMatch(/ {2}tắt app$/);
+  expect(log.trimEnd().split('\n').at(-1)).toMatch(/ {2}app closed$/);
+});
+
+test('trang bị treo thì bấm đóng cửa sổ vẫn đóng được', async ({ data }) => {
+  test.setTimeout(120_000);
+  await data.run('stuck.js');
+  const log = await readFile(join(data.folder, 'data/logs/s1post.log'), 'utf8');
+  expect(log).toContain('window main did not close on its own and was closed by force');
 });
 
 test('mỗi workspace một cửa sổ, link và thư mục tới đúng cửa sổ của nó', async ({ data }) => {

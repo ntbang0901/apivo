@@ -31,4 +31,4 @@ pub use domain::{
 };
 pub use error::{ApiError, ErrorCode};
 pub use event::{AppEvent, Envelope, Events};
-pub use settings::AppSettings;
+pub use settings::{AppSettings, Language};

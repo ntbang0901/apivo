@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use tokio::sync::broadcast;
 
 use crate::{
-    ApiError, AppEvent, AppSettings, Blob, Diary, Envelope, ErrorCode, Events,
+    ApiError, AppEvent, AppSettings, Blob, Diary, Envelope, ErrorCode, Events, Language,
     ctx::Ctx,
     diary::scrub,
     domain::{
@@ -257,6 +257,11 @@ impl App {
             self.diary().note(&format!("{method} hỏng: {why}"));
         }
         result
+    }
+
+    /// Ngôn ngữ người dùng chọn, cho những hộp thoại không do trang vẽ.
+    pub fn language(&self) -> Language {
+        self.settings().language
     }
 
     pub fn diary(&self) -> &Diary {
