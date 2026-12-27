@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { ChevronDown, Minimize2, Plus } from 'lucide-react';
+import { ChevronDown, Minimize2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   type TabNode,
@@ -31,7 +31,7 @@ import { Safe } from './Safe';
 import { SidePanelIcons } from './SidePanelIcons';
 import { StartPage } from './StartPage';
 import { useShortcut } from './shortcuts';
-import { NewMenu, TabHandle } from './TabHandle';
+import { NewTabButton, TabHandle } from './TabHandle';
 import { TabLabel } from './TabLabel';
 import { openTabSearch } from './TabSearch';
 import { describeMove, TabStripCare } from './TabStrip';
@@ -91,9 +91,7 @@ function Toolbar({ tabset }: { tabset: string }) {
   const isCovering = useTabs(({ model }) => model.maximizedTabsetId === tabset);
   return (
     <>
-      <NewMenu>
-        <IconButton label={t('Mở tab mới')} icon={Plus} size="sm" />
-      </NewMenu>
+      <NewTabButton />
       {isCovering && (
         <Button size="sm" variant="ghost" icon={Minimize2} onClick={togglePaneSize}>
           {t('Hiện lại các khung khác')}

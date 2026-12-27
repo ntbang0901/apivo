@@ -141,7 +141,7 @@ test('tab xếp nhiều hàng: hàng đang thấy thẳng với các nút, đổ
     await page.keyboard.insertText(`https://b.example/things/number-${at}`);
   }
   const check = async () => {
-    const plus = await boxOf(page.getByRole('button', { name: 'Mở tab mới' }).first());
+    const plus = await boxOf(page.getByRole('button', { name: 'Tạo request mới' }).first());
     const tops = await page
       .locator('[data-tab-list]')
       .first()
