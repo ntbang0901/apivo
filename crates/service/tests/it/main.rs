@@ -14,6 +14,7 @@ mod export;
 mod expressions;
 mod facts;
 mod grpc;
+mod grpc_items;
 mod history;
 mod import;
 mod import_apps;
