@@ -89,12 +89,18 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await page.getByRole('radio', { name: 'Gốc' }).click();
   await page.keyboard.press('Meta+Enter');
   const text = page.getByRole('textbox', { name: 'Body đang nhận' });
-  await expect(text).toContainText('tin số 10', { timeout: 15_000 });
+  // Nhận chưa đủ lâu để kịp đọc thì khung response mở từ đầu.
+  await expect(text).toContainText('tin số 19', { timeout: 15_000 });
   await expect(text).toHaveCSS('font-family', /mono/i);
   await stop.click();
   await expect(stopped).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Body của response' })).toContainText('tin số 10');
-  await expect(page.getByText('tin số 10')).toBeInViewport();
+  await expect(page.getByRole('textbox', { name: 'Body của response' })).toContainText('tin số 19');
+  const fromEnd = () =>
+    page.getByRole('textbox', { name: 'Body của response' }).evaluate((body) => {
+      const { scrollHeight, scrollTop, clientHeight } = body.closest('.cm-scroller') as Element;
+      return scrollHeight - scrollTop - clientHeight;
+    });
+  await expect.poll(fromEnd).toBeLessThan(30);
 
   await page.keyboard.press('Meta+Enter');
   await expect(text).toBeVisible();

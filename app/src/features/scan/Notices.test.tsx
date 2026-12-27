@@ -229,6 +229,6 @@ test('khóa trong code của mock thì không mời cất, vì code không đọ
   expect(await screen.findByText('Code đang chứa GitHub token')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Cất vào biến bí mật' })).toBeNull();
   await userEvent.click(button('Cách xử lý khác'));
+  expect(await screen.findByRole('menuitem', { name: 'Mở trang bí mật bị lộ' })).toBeVisible();
   expect(screen.queryByRole('menuitem', { name: 'Cất vào két…' })).toBeNull();
-  expect(screen.getByRole('menuitem', { name: 'Mở trang bí mật bị lộ' })).toBeVisible();
 });
