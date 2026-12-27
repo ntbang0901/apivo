@@ -1,5 +1,5 @@
-//! Những câu đang chờ người dùng trả lời giữa lúc gửi: mở khóa két, cho script dùng két, hoặc điền
-//! câu hỏi của một request được gửi kèm.
+//! Những câu đang chờ người dùng trả lời giữa lúc gửi: mở khóa két, cho script dùng két hay đọc
+//! cookie của máy khác, hoặc điền câu hỏi của một request được gửi kèm.
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
@@ -19,6 +19,7 @@ use crate::{
     ApiError, App, AppEvent,
     ctx::Ctx,
     domain::{
+        cookies::CookieReplies,
         request::{questions::Asked, report::ScriptPhase},
         vault::VaultReplies,
     },
@@ -40,6 +41,7 @@ pub(crate) struct Replies {
     /// Lần chạy đang hỏi. Trống khi là một lần gửi.
     pub run: Arc<OnceLock<i64>>,
     pub vault: VaultReplies,
+    pub cookies: CookieReplies,
     /// Câu trả lời cho những request được gửi kèm. `None` là người dùng không chịu trả lời.
     pub filled: Arc<tokio::sync::Mutex<HashMap<String, Option<String>>>>,
     pub overheard: Overheard,
@@ -125,6 +127,17 @@ pub enum AskAbout {
         /// Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
         names: Vec<String>,
         /// Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
+        changed: bool,
+    },
+    /// Script đòi đọc cookie của máy khác máy request gửi tới. Các trường như của `Script`.
+    Cookies {
+        owner: String,
+        single: bool,
+        place: String,
+        source: String,
+        phase: ScriptPhase,
+        request: String,
+        host: String,
         changed: bool,
     },
 }

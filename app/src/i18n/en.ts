@@ -441,6 +441,7 @@ export const en: Dictionary = {
   'Bật lại': 'Turn on again',
   'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
   'Với chữ đang chọn': 'Selected text',
+  'Proxy riêng': 'Own proxy',
   'Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.':
     'Not written to the file because a secret is still in plain text. Handle it in the notice in the editor, then save again.',
   'Phần này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Đổi mức chặn ở trang Bí mật bị lộ':
@@ -448,4 +449,5 @@ export const en: Dictionary = {
   'Khu nháp': 'Scratch space',
   '{count} lần gửi': '{count} {count:send|sends}',
   '{count} dataset': '{count} {count:dataset|datasets}',
+  '{count} mẫu header': '{count} {count:header preset|header presets}',
 };

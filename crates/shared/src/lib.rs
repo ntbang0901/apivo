@@ -5,6 +5,7 @@ pub mod changes;
 pub mod export;
 pub mod import;
 pub mod names;
+pub mod presets;
 pub mod scan;
 pub mod search;
 pub mod secrets;

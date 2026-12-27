@@ -2,11 +2,11 @@ use std::path::Path;
 
 use s1post_local::Db;
 use s1post_scan::{Ignores, Scanner};
-use s1post_store::{Doc, Kind, parse_file};
+use s1post_store::{Doc, Field, Kind, MANIFEST, parse_file};
 
 use super::{
     ScanStatus, Spot, custom_patterns, read_ignores, salt, scanner, spots, spots_in_comments,
-    spots_in_text,
+    spots_in_headers, spots_in_text,
 };
 use crate::Error;
 
@@ -91,12 +91,17 @@ impl Judge {
 
     /// File không đọc được thành phần tử thì xét nguyên văn, và app không sửa hộ được.
     pub fn in_text(&self, path: &str, text: &str) -> Vec<Spot> {
-        self.loud(path, spots_in_text(&self.scanner, text))
+        self.loud(path, spots_in_text(&self.scanner, path, text))
     }
 
     /// Chú thích viết tay trong file của phần tử, gọi theo đường dẫn vì chúng không thuộc ô nào.
     pub fn in_comments(&self, path: &str, text: &str, doc: &Doc) -> Result<Vec<Spot>, Error> {
         Ok(self.loud(path, spots_in_comments(&self.scanner, text, doc)?))
+    }
+
+    /// Những header của một mẫu, thứ nằm trong `s1post.yaml`.
+    pub fn in_headers(&self, headers: &[Field]) -> Vec<Spot> {
+        self.loud(MANIFEST, spots_in_headers(&self.scanner, headers))
     }
 
     /// Số chỗ còn phải nhắc trong chữ của một file `kind` nằm ở `path`.

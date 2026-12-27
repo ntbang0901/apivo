@@ -445,6 +445,43 @@ fn pfx(material: &Material, password: &str, legacy: bool) -> Vec<u8> {
 }
 
 #[tokio::test]
+async fn a_certificate_counts_only_when_the_server_asks_for_it() {
+    let m = material();
+    let chain = pem(&[&m.client.cert, &m.middle.cert]);
+    let pair = [chain, m.client.key.private_key_to_pem_pkcs8().unwrap()].concat();
+    let file = file("client.pem", &pair);
+    let source = CertSource::Pem {
+        cert: file.0.clone(),
+        key: None,
+    };
+    let client = Client::new(ClientConfig {
+        client_certs: vec![cert(source, None, &[])],
+        ..config(&[&m.trust])
+    })
+    .unwrap();
+    for version in [SslVersion::TLS1_2, SslVersion::TLS1_3] {
+        // Server không hỏi thì không có gì được gửi đi, dù app có chứng chỉ khớp.
+        let mut quiet = acceptor(&m.server, &[]);
+        quiet.set_max_proto_version(Some(version)).unwrap();
+        let server = tls_server(quiet, replies).await;
+        let exchange = send(&client, get(&server.https("server.test", "/"))).await;
+        let connection = exchange.last().connection.clone().unwrap();
+        assert_eq!(connection.tls.unwrap().client, None);
+
+        // Server hỏi mà không đòi, app không có chứng chỉ thì ghi là đã bị hỏi.
+        let mut asking = acceptor(&m.server, &[]);
+        asking.set_verify(SslVerifyMode::PEER);
+        asking.set_max_proto_version(Some(version)).unwrap();
+        let server = tls_server(asking, replies).await;
+        let bare = Client::new(config(&[&m.trust])).unwrap();
+        let exchange = send(&bare, get(&server.https("server.test", "/"))).await;
+        let connection = exchange.last().connection.clone().unwrap();
+        let asked = connection.tls.unwrap().client.unwrap();
+        assert_eq!(asked.certificate, None);
+    }
+}
+
+#[tokio::test]
 async fn client_certificates_in_every_format() {
     let m = material();
     let chain = pem(&[&m.client.cert, &m.middle.cert]);
@@ -514,11 +551,14 @@ async fn client_certificates_in_every_format() {
                 ..config(&[&m.trust])
             })
             .unwrap_or_else(|e| panic!("{name}: {e}"));
-            assert_eq!(
-                send(&client, get(&url)).await.response().body,
-                "ok",
-                "{name}"
-            );
+            let exchange = send(&client, get(&url)).await;
+            assert_eq!(exchange.response().body, "ok", "{name}");
+            let connection = exchange.last().connection.clone().unwrap();
+            let used = connection.tls.unwrap().client.unwrap();
+            let sent = used.certificate.unwrap();
+            assert!(sent.subject.ends_with("CN=me"), "{}", sent.subject);
+            assert!(sent.issuer.ends_with("CN=Client Middle"), "{}", sent.issuer);
+            assert!(sent.valid_to > sent.valid_from);
         }
         // Không có chứng chỉ: TLS 1.3 chỉ báo sau khi bắt tay xong.
         let bare = Client::new(config(&[&m.trust])).unwrap();

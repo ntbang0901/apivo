@@ -59,6 +59,7 @@ export function EditorPage() {
         <FlagLine of="editor.lineNumbers" />
         <FlagLine of="editor.closeBrackets" />
         <FlagLine of="editor.closeQuotes" />
+        <FlagLine of="editor.variableSuggestions" />
         <FlagLine of="editor.vim" hint={t('Chỉ trong các khung soạn nhiều dòng.')} />
       </Group>
       <Group title={t('Xem thử')}>

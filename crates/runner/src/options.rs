@@ -6,6 +6,7 @@ use s1post_http::{ClientConfig, Detour, Upgrade};
 use s1post_model::Settings;
 
 use crate::{
+    CookieGate,
     call::{Caller, Viewer},
     datasets::Datasets,
     files::FileAccess,
@@ -90,6 +91,8 @@ pub struct RunOptions {
     pub limits: Limits,
     /// Cài đặt gửi cho cả lần chạy. Cài đặt trong collection thắng.
     pub settings: Settings,
+    /// Bỏ proxy đã lưu trong collection, khi người chạy tự chọn đường đi.
+    pub ignore_saved_proxy: bool,
     pub stop_on_failure: bool,
     /// Chỉ dừng khi không gửi được hoặc script lỗi, test hỏng vẫn chạy tiếp.
     pub stop_on_error: bool,
@@ -106,6 +109,8 @@ pub struct RunOptions {
     pub errand: Errand,
     /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
     pub vault: Option<Arc<dyn Vault>>,
+    /// Ai cho phép script đọc cookie của máy khác. `None` là đọc được hết.
+    pub cookie_gate: Option<Arc<dyn CookieGate>>,
     /// Nơi `pm.datasets` hỏi. `None` là không có dataset.
     pub datasets: Option<Arc<dyn Datasets>>,
     /// Giá trị cho `{{tên}}` mà không biến nào có: tên dataset, nguồn, view ra ID của chúng.

@@ -21,7 +21,7 @@ pub(crate) use s1post_shared::names::copy_name;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{rename::EditedDoc, trash, vault},
+    domain::{cookies, rename::EditedDoc, trash, vault},
     route::Route,
 };
 use carry::Brought;
@@ -181,6 +181,7 @@ async fn save(ctx: Ctx, params: SaveItem) -> Result<Saved, ApiError> {
         .await?;
     if let (Some(root), Some(new)) = (root, new) {
         vault::follow_edit(&ctx, &root, old.as_ref(), &new)?;
+        cookies::follow_edit(&ctx, &root, old.as_ref(), &new)?;
     }
     Ok(Saved { revision })
 }

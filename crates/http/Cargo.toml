@@ -9,6 +9,7 @@ publish.workspace = true
 s1post-core.workspace = true
 bytes.workspace = true
 openssl.workspace = true
+foreign-types = "0.3"
 thiserror.workspace = true
 tokio.workspace = true
 brotli-decompressor = { version = "6", default-features = false, features = ["std"] }

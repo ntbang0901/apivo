@@ -107,6 +107,24 @@ impl Finding {
     }
 }
 
+/// Một ô có tên trong một file chỉ được xét nguyên văn.
+#[derive(Clone, Copy, Debug)]
+pub struct NamedField<'a> {
+    /// Tên của thứ chứa ô, để người đọc tìm ra nó.
+    pub owner: &'a str,
+    pub name: &'a str,
+    pub value: &'a str,
+}
+
+/// Một chỗ tìm được khi xét nguyên văn cả file.
+pub struct Found<'a> {
+    /// Ô chứa nó, `None` khi nó nằm ở chỗ khác trong file.
+    pub field: Option<NamedField<'a>>,
+    pub value: String,
+    /// Vị trí tính trong cả file.
+    pub finding: Finding,
+}
+
 /// Một chỗ tìm được, trước khi bỏ những chỗ chồng nhau.
 struct Candidate {
     rule: &'static str,
@@ -201,6 +219,50 @@ impl Scanner {
             pattern.find(text, &mut found);
         }
         self.settle(text, found)
+    }
+
+    /// Xét nguyên văn một file mà đã biết những ô viết trong đó, theo đúng thứ tự: trong
+    /// `value: abc` không có gì cho thấy đây là ô của header nào.
+    pub fn scan_with_fields<'a>(
+        &self,
+        text: &str,
+        fields: impl IntoIterator<Item = NamedField<'a>>,
+    ) -> Vec<Found<'a>> {
+        let mut found: Vec<Found<'a>> = vec![];
+        let mut after = 0;
+        for field in fields.into_iter().filter(|field| !field.value.is_empty()) {
+            let start = text[after..].find(field.value).map(|at| after + at);
+            for mut finding in self.scan(field.value, Context::Field(field.name)) {
+                let value = field.value[finding.range.clone()].to_owned();
+                finding.range = match start {
+                    Some(start) => start + finding.range.start..start + finding.range.end,
+                    // Trong file nó được viết bằng ký tự thoát, nên chỉ biết là nằm sau chỗ này.
+                    None => after..after,
+                };
+                found.push(Found {
+                    field: Some(field),
+                    value,
+                    finding,
+                });
+            }
+            after = start.map_or(after, |start| start + field.value.len());
+        }
+        let rest = self.scan(text, Context::Text).into_iter().filter(|one| {
+            !found.iter().any(|other| {
+                let other = &other.finding.range;
+                other.start < one.range.end && one.range.start < other.end
+            })
+        });
+        let rest: Vec<_> = rest
+            .map(|finding| Found {
+                field: None,
+                value: text[finding.range.clone()].to_owned(),
+                finding,
+            })
+            .collect();
+        found.extend(rest);
+        found.sort_by_key(|one| one.finding.range.start);
+        found
     }
 
     /// Bỏ những chỗ chồng nhau, và nâng độ chắc của chỗ trùng với một giá trị đã biết.

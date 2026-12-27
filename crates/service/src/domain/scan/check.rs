@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, fs};
 
 use s1post_scan::{Confidence, IGNORE_FILE};
 use s1post_shared::scan::{Judge, ScanMode, Spot};
-use s1post_store::Kind;
+use s1post_store::{Field, Kind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -83,12 +83,32 @@ pub(crate) async fn refuse_new_secrets(
     }
     let judge = judge(ctx).await?;
     if judge.count(kind, path, new)? > judge.count(kind, path, old)? {
-        return Err(ApiError::refused(
-            "chữ này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Thay bằng tên \
-             biến, hoặc đổi mức chặn ở trang Bí mật bị lộ",
-        ));
+        return Err(blocked("chữ này"));
     }
     Ok(())
+}
+
+/// Như [`refuse_new_secrets`], cho các header của một mẫu.
+pub(crate) async fn refuse_new_secrets_in_preset(
+    ctx: &Ctx,
+    old: &[Field],
+    new: &[Field],
+) -> Result<(), ApiError> {
+    if ctx.scan_settings()?.mode != ScanMode::Block {
+        return Ok(());
+    }
+    let judge = judge(ctx).await?;
+    if judge.in_headers(new).len() > judge.in_headers(old).len() {
+        return Err(blocked("mẫu này"));
+    }
+    Ok(())
+}
+
+fn blocked(what: &str) -> ApiError {
+    ApiError::refused(format!(
+        "{what} có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Thay bằng tên \
+         biến, hoặc đổi mức chặn ở trang Bí mật bị lộ"
+    ))
 }
 
 pub(super) async fn check(ctx: Ctx, params: CheckParams) -> Result<ScanCheck, ApiError> {

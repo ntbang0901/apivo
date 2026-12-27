@@ -2,6 +2,7 @@
 
 pub(crate) mod change;
 mod hit;
+mod presets;
 mod problems;
 mod replace;
 mod scan;
@@ -14,7 +15,7 @@ use std::sync::{
 };
 
 use s1post_inspect::find::{self, Finder, PatternError};
-use s1post_store::{Doc, Kind};
+use s1post_store::{Doc, Kind, StoreError};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;
@@ -118,6 +119,8 @@ struct SearchResult {
     skipped: Vec<String>,
     /// ID những phần tử có file hỏng nên không tìm được.
     unread: Vec<String>,
+    /// Không tính vào các con số ở trên.
+    presets: Vec<presets::PresetHit>,
     /// Gửi lại khi thay, để chắc rằng đang thay đúng những gì người dùng đã xem.
     stamp: String,
 }
@@ -132,9 +135,14 @@ async fn find(ctx: Ctx, params: SearchParams) -> Result<SearchResult, ApiError> 
     let space = ctx.space()?.clone();
     let stopped = Arc::new(AtomicBool::new(false));
     let stop = space.begin(&search);
-    let places = scope.filter.places.clone();
-    let sources = ctx.files(move |files| source::sources(files, &scope)).await;
-    let sources = match sources {
+    let filter = scope.filter.clone();
+    let sources = ctx
+        .files(move |files| {
+            let presets = files.manifest().header_presets.clone();
+            Ok::<_, StoreError>((source::sources(files, &scope)?, presets))
+        })
+        .await;
+    let (sources, presets) = match sources {
         Ok(sources) => sources,
         Err(error) => {
             space.finish(&search);
@@ -145,13 +153,17 @@ async fn find(ctx: Ctx, params: SearchParams) -> Result<SearchResult, ApiError> 
     let work = tokio::task::spawn_blocking(move || {
         let scan = Scan {
             finder: &finder,
-            places: &places,
+            places: &filter.places,
             with: with.as_deref(),
             stopped: &flag,
             limit: MOST_SHOWN,
         };
         let matches = scan.run(&sources.list);
-        scan::results(sources, matches, MOST_SHOWN)
+        let presets = presets::find(presets, &filter, &finder);
+        SearchResult {
+            presets,
+            ..scan::results(sources, matches, MOST_SHOWN)
+        }
     });
     let result = tokio::select! {
         result = work => result?,

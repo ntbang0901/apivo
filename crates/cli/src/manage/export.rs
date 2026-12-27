@@ -430,6 +430,7 @@ pub fn spot(secret: &PlainSecret) -> String {
         PlainPart::Example => "ví dụ",
         PlainPart::Variable => "biến",
         PlainPart::Message => "tin nhắn",
+        PlainPart::Proxy => "proxy",
         PlainPart::Text => "tên hoặc mô tả",
     };
     let field = match secret.field.as_str() {

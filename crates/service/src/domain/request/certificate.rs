@@ -51,6 +51,14 @@ pub(super) fn chain(certificates: &[CertInfo], host: &str, now: i64) -> Vec<Cert
     certificates.iter().enumerate().map(view).collect()
 }
 
+/// Chứng chỉ client đã gửi đi: không có tên miền nào để so, nhưng tự ký thì vẫn đáng nói.
+pub(super) fn own(cert: &CertInfo, now: i64) -> CertificateView {
+    let mut view = chain(std::slice::from_ref(cert), "", now).remove(0);
+    view.problems
+        .retain(|problem| *problem != CertificateProblem::WrongHost);
+    view
+}
+
 /// `host` chỉ có với chứng chỉ của chính server: CA gốc nào cũng tự ký và không mang tên miền.
 fn problems(cert: &CertInfo, host: Option<&str>, now: i64) -> Vec<CertificateProblem> {
     use CertificateProblem as P;
@@ -121,6 +129,12 @@ mod tests {
         ] {
             assert_eq!(problems(&cert, Some("a.vn"), NOW), expected, "{cert:?}");
         }
+    }
+
+    #[test]
+    fn a_client_certificate_is_checked_without_a_host_name() {
+        let cert = cert("CN=a.vn", -90, -1, &[]);
+        assert_eq!(own(&cert, NOW).problems, [P::SelfSigned, P::Expired]);
     }
 
     #[test]

@@ -70,6 +70,7 @@ pub enum PlainPart {
     Example,
     Variable,
     Message,
+    Proxy,
     /// Tên, mô tả và những chữ tự do khác.
     Text,
 }
@@ -90,6 +91,7 @@ impl PlainPart {
             ("examples", _) => Self::Example,
             ("variables", _) => Self::Variable,
             ("message" | "messages", _) => Self::Message,
+            ("settings", Some("proxy")) => Self::Proxy,
             _ => Self::Text,
         }
     }

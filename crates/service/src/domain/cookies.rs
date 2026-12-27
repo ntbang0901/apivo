@@ -3,6 +3,7 @@
 //! Mọi thay đổi đi qua đúng kho mà các lần gửi đang dùng, từng cookie một, nên response tới trong
 //! lúc người dùng đang sửa không làm mất cookie nào của bên nào.
 
+mod gate;
 mod netscape;
 mod paste;
 mod view;
@@ -19,10 +20,12 @@ use crate::{
     ctx::Ctx,
     route::{Nothing, Route},
 };
+pub(crate) use gate::{CookieReplies, RunCookieGate, follow_edit};
 use view::{CookieDraft, CookieField, CookieProblem, CookieView};
 
 pub(crate) fn routes() -> Vec<Route> {
-    vec![
+    let mut routes = gate::routes();
+    routes.extend([
         Route::new("cookies.list", list),
         Route::new("cookies.put", put),
         Route::new("cookies.remove", remove),
@@ -30,7 +33,8 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("cookies.paste", paste),
         Route::new("cookies.import", import),
         Route::new("cookies.export", export),
-    ]
+    ]);
+    routes
 }
 
 /// Giây từ 1970, đơn vị của kho cookie.

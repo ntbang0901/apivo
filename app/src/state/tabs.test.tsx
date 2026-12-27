@@ -1,12 +1,14 @@
 import { act, render } from '@testing-library/react';
 import { Workspace } from 'react-resizable-panels';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
 import { blankRequest } from './blank';
 import { useClosedTabs } from './closedTabs';
+import { openDoc } from './docs';
 import { fillMemory } from './memory';
 import { joinPanes, restoreModel, splitTab, togglePaneSize } from './panes';
+import { sendRequest } from './send';
 import {
   allTabs,
   attachTabs,
@@ -102,5 +104,31 @@ describe('các tab', () => {
     open('a');
     act(() => stepVisit(1));
     expect(active()).toBe('a');
+  });
+
+  it('đóng tab trước khi có header thì luồng về sau đó được dừng', async () => {
+    const engine = fakeEngine({
+      'item.read': () => ({ doc: { kind: 'request', ...blankRequest() }, revision: '1' }) as never,
+      'request.send': () => new Promise<never>(() => {}),
+    });
+    open('a', 'b');
+    await act(() => Promise.all(['a', 'b'].map(openDoc)));
+    for (const id of ['a', 'b']) void sendRequest(id);
+    await vi.waitFor(() => expect(engine.paramsOf('request.send')).toHaveLength(2));
+    const [first, second] = engine.paramsOf('request.send').map(({ send }) => send);
+    const arrive = (send = '') =>
+      engine.emit({
+        type: 'receiving',
+        status: 200,
+        ...{ send, id: 'r', turn: 1, bytes: 9, events: 1, done: false },
+      });
+    act(() => removeTab(item('a')));
+    expect(engine.paramsOf('request.stop')).toEqual([]);
+    act(() => {
+      arrive(first);
+      arrive(second);
+      arrive(first);
+    });
+    expect(engine.paramsOf('request.stop')).toEqual([{ send: first }]);
   });
 });

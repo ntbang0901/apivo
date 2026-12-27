@@ -59,6 +59,7 @@ struct ImportError {
 }
 
 #[derive(Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 struct ImportCounts {
     collections: usize,
     folders: usize,
@@ -66,6 +67,7 @@ struct ImportCounts {
     examples: usize,
     environments: usize,
     variables: usize,
+    header_presets: usize,
 }
 
 #[derive(Serialize, TS)]
@@ -227,6 +229,7 @@ fn count(bundle: &Bundle) -> ImportCounts {
     let mut counts = ImportCounts {
         collections: bundle.collections.len(),
         environments: bundle.environments.len(),
+        header_presets: bundle.header_presets.len(),
         variables: bundle.globals.len()
             + bundle
                 .environments

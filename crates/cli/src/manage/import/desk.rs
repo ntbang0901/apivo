@@ -6,10 +6,11 @@ use s1post_local::{EnvFile, SecretInfo};
 use s1post_shared::{
     Error,
     import::{data, writer},
+    presets,
     trash::{self, Thrown},
     values::secret_owner,
 };
-use s1post_store::{Doc, GLOBALS, Place, RunConfig, Tree, VariableDoc, Workspace};
+use s1post_store::{Doc, GLOBALS, HeaderPreset, Place, RunConfig, Tree, VariableDoc, Workspace};
 use serde_json::Value;
 
 use crate::manage::space::Space;
@@ -29,6 +30,8 @@ enum Step {
     Replaced(Box<Thrown>, Option<String>),
     Variables(String, Vec<VariableDoc>),
     Runs(String, Vec<RunConfig>),
+    /// ID của những mẫu header đã thêm.
+    Presets(Vec<String>),
     Written(PathBuf, String),
     Value {
         scope: String,
@@ -75,6 +78,13 @@ impl<'a> Desk<'a> {
             }
             Step::Variables(id, before) => self.write_variables(&id, before)?,
             Step::Runs(id, before) => self.write_runs(&id, before)?,
+            Step::Presets(ids) => {
+                let files = &mut self.space.files;
+                files.reload_manifest()?;
+                let mut manifest = files.manifest().clone();
+                manifest.header_presets.retain(|one| !ids.contains(&one.id));
+                files.set_manifest(manifest)?;
+            }
             Step::Written(place, text) => {
                 data::remove(&place, &text).map_err(|error| Error::internal(error.to_string()))?
             }
@@ -215,6 +225,22 @@ impl writer::Desk for Desk<'_> {
         self.write_runs(id, runs)?;
         self.steps.push(Step::Runs(id.to_owned(), before));
         Ok(())
+    }
+
+    fn add_presets(&mut self, incoming: &[HeaderPreset]) -> Result<usize, Error> {
+        if incoming.is_empty() {
+            return Ok(0);
+        }
+        let files = &mut self.space.files;
+        files.reload_manifest()?;
+        let mut manifest = files.manifest().clone();
+        let added = presets::add_missing(&mut manifest.header_presets, incoming);
+        let count = added.len();
+        if count > 0 {
+            files.set_manifest(manifest)?;
+            self.steps.push(Step::Presets(added));
+        }
+        Ok(count)
     }
 
     fn set_value(

@@ -29,6 +29,9 @@ pub struct Collection {
     pub extra: Extra,
 }
 
+/// Khóa riêng của s1post trong `protocolProfileBehavior`, giữ proxy đã lưu của collection hoặc folder.
+pub const PROXY_KEY: &str = "s1postProxy";
+
 /// `protocolProfileBehavior`: các cài đặt gửi của collection, folder hoặc request.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings(pub Map<String, Value>);

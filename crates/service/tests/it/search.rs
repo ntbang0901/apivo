@@ -646,3 +646,29 @@ async fn a_slow_search_stops_when_asked() {
     assert_eq!(result.unwrap_err().message, "đã dừng tìm");
     assert!(started.elapsed() < Duration::from_secs(2));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_proxy_is_searched_but_a_typed_password_is_not_printed() {
+    let bench = Bench::new().await;
+    let proxy = json!({
+        "mode": "custom", "url": "kho-proxy.test:3128",
+        "username": "{{kho_nguoi}}", "password": "kho-mat-khau",
+    });
+    bench
+        .add(
+            None,
+            json!({ "kind": "collection", "name": "Cửa", "settings": { "proxy": proxy } }),
+        )
+        .await;
+    let result = find(&bench, "kho", json!({})).await;
+    assert_eq!(
+        places(&result),
+        [
+            "Cửa: /settings/proxy/url",
+            "Cửa: /settings/proxy/username",
+            "Cửa: /settings/proxy/password",
+        ]
+    );
+    assert_eq!(result["items"][0]["hits"][2]["secret"], true);
+    assert!(!result.to_string().contains("kho-mat"), "{result}");
+}

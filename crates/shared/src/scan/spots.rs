@@ -1,7 +1,7 @@
 //! Chỗ nghi là bí mật trong một tài liệu.
 
-use s1post_scan::{Context, Finding, SHORT, Scanner, comments, hash, walk};
-use s1post_store::Doc;
+use s1post_scan::{Context, Finding, NamedField, SHORT, Scanner, comments, hash, walk};
+use s1post_store::{Doc, Field, MANIFEST, Manifest};
 
 use crate::Error;
 
@@ -10,6 +10,8 @@ pub struct Spot {
     pub pointer: String,
     /// Tên header, tham số hay biến của ô, trống khi ô không có tên.
     pub field: String,
+    /// Tên mẫu header chứa ô, trống ở mọi chỗ khác.
+    pub preset: String,
     pub finding: Finding,
     /// Không bao giờ ra khỏi phía Rust.
     value: String,
@@ -59,9 +61,42 @@ pub fn spots(scanner: &Scanner, doc: &Doc) -> Result<Vec<Spot>, Error> {
     Ok(found)
 }
 
-/// Các chỗ nghi ngờ khi đọc nguyên văn một file, vì nó không phải phần tử hay đang hỏng.
-pub fn spots_in_text(scanner: &Scanner, text: &str) -> Vec<Spot> {
-    read(scanner, text, Context::Text, "")
+/// Các chỗ nghi ngờ khi đọc nguyên văn file `path`, vì nó không phải phần tử hay đang hỏng. Các mẫu
+/// header trong `s1post.yaml` thì tên header cho biết ô nào giữ bí mật.
+pub fn spots_in_text(scanner: &Scanner, path: &str, text: &str) -> Vec<Spot> {
+    let manifest = (path == MANIFEST).then(|| Manifest::parse(text)).flatten();
+    let Some(manifest) = manifest else {
+        return read(scanner, text, Context::Text, "");
+    };
+    let presets = manifest.header_presets.iter();
+    let fields = presets.flat_map(|preset| {
+        preset.headers.iter().map(|header| NamedField {
+            owner: &preset.name,
+            name: &header.name,
+            value: header.value.as_deref().unwrap_or_default(),
+        })
+    });
+    let found = scanner.scan_with_fields(text, fields).into_iter();
+    found
+        .map(|one| Spot {
+            pointer: String::new(),
+            field: one.field.map_or("", |field| field.name).to_owned(),
+            preset: one.field.map_or("", |field| field.owner).to_owned(),
+            value: one.value,
+            from: units(&text[..one.finding.range.start]),
+            to: units(&text[..one.finding.range.end]),
+            finding: one.finding,
+        })
+        .collect()
+}
+
+/// Các chỗ nghi ngờ trong những header của một mẫu.
+pub fn spots_in_headers(scanner: &Scanner, headers: &[Field]) -> Vec<Spot> {
+    let written = headers.iter().flat_map(|header| {
+        let value = header.value.as_deref().unwrap_or_default();
+        read(scanner, value, Context::Field(&header.name), "")
+    });
+    written.collect()
 }
 
 /// Các chỗ nghi ngờ trong chú thích viết tay của file chứa `doc`. Như khi xét nguyên văn, app không sửa
@@ -104,6 +139,7 @@ fn read(scanner: &Scanner, text: &str, context: Context<'_>, pointer: &str) -> V
         .map(|finding| Spot {
             pointer: pointer.to_owned(),
             field: context.name().to_owned(),
+            preset: String::new(),
             value: text[finding.range.clone()].to_owned(),
             from: until(finding.range.start),
             to: until(finding.range.end),

@@ -62,6 +62,12 @@
   margin: 2px 8px 0;
 }
 
+.insertName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .format {
   align-self: start;
   margin: 0 8px;

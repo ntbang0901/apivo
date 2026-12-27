@@ -2,10 +2,13 @@ import { Cookie } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { openCookies } from '../parts/cookies';
+import { listenForAsks } from './asks';
 import { CookieStatus } from './CookieStatus';
 import { CookiesLabel, CookiesTab } from './CookiesTab';
 import { english } from './english';
 import { importCookies } from './state';
+
+listenForAsks();
 
 export const cookies: Feature = {
   id: 'cookies',

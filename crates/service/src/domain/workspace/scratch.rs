@@ -66,6 +66,7 @@ pub(super) struct ScratchContents {
     requests: u32,
     environments: u32,
     datasets: u32,
+    header_presets: u32,
     sends: u32,
     /// Request chưa lưu và chữ sửa dở.
     drafts: u32,
@@ -94,12 +95,17 @@ pub(super) async fn contents(ctx: Ctx, _: Nothing) -> Result<ScratchContents, Ap
         requests: saved + known::count(unsaved),
         environments: known::count(files.environments().len()),
         datasets: known::count(files.datasets().len()),
+        header_presets: known::count(files.manifest().header_presets.len()),
         sends: known::count(ctx.db().history_ids(&row.id)?.len()),
         drafts: known::count(drafts.len()),
         something: false,
     };
     let globals = crate::values::Layer::globals(&files);
-    let items = found.collections + found.requests + found.environments + found.datasets;
+    let items = found.collections
+        + found.requests
+        + found.environments
+        + found.datasets
+        + found.header_presets;
     found.something = items + found.sends > 0 || !globals.variables.is_empty();
     Ok(found)
 }

@@ -1,10 +1,13 @@
 //! In những gì sẽ nhập, hoặc vừa nhập.
 
 use anyhow::Result;
-use s1post_shared::import::{
-    plan::{Plan, Row},
-    same_collection, same_environment,
-    writer::ImportDone,
+use s1post_shared::{
+    export::{PlainPart, PlainSecret},
+    import::{
+        plan::{Plan, Row},
+        same_collection, same_environment,
+        writer::ImportDone,
+    },
 };
 use s1post_store::Tree;
 use serde_json::{Value, json};
@@ -91,6 +94,9 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
         if !bundle.globals.is_empty() {
             lines.push(format!("  {} biến toàn cục", bundle.globals.len()));
         }
+        if !bundle.header_presets.is_empty() {
+            lines.push(format!("  {} mẫu header", bundle.header_presets.len()));
+        }
         for note in &bundle.notes {
             lines.push(format!("  ghi chú {}{}", prefix(&note.place), note.text));
         }
@@ -109,6 +115,7 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
             "environments": environments,
             "requests": lone,
             "globals": bundle.globals.len(),
+            "headerPresets": bundle.header_presets.len(),
             "notes": notes,
             "unlisted": bundle.unlisted,
         }));
@@ -145,6 +152,24 @@ fn trouble(errors: &[Value], ignored: &[String], lines: &mut Vec<String>) {
     }
 }
 
+/// Mẫu header không phải phần tử của cây nên được xét riêng.
+fn plain_presets(space: &Space) -> Result<Vec<PlainSecret>> {
+    let judge = space.judge()?;
+    let presets = &space.files.manifest().header_presets;
+    let found = presets.iter().flat_map(|preset| {
+        let spots = judge.in_headers(&preset.headers).into_iter();
+        spots.map(|spot| PlainSecret {
+            item: String::new(),
+            name: format!("mẫu header {}", preset.name),
+            pointer: String::new(),
+            part: PlainPart::Header,
+            field: spot.field,
+            from: Some(spot.from),
+        })
+    });
+    Ok(found.collect())
+}
+
 pub fn done(
     args: &ImportArgs,
     space: &Space,
@@ -168,6 +193,9 @@ pub fn done(
     if done.globals > 0 {
         lines.push(format!("  {} biến toàn cục", done.globals));
     }
+    if done.header_presets > 0 {
+        lines.push(format!("  {} mẫu header", done.header_presets));
+    }
     if !done.notes.is_empty() {
         lines.push("Ghi chú:".to_owned());
         for note in &done.notes {
@@ -188,7 +216,10 @@ pub fn done(
         lines.push("Khi chạy, đưa giá trị vào bằng --env-var TÊN=\"$BIẾN\"".to_owned());
     }
     let ids: Vec<String> = done.items.iter().map(|item| item.id.clone()).collect();
-    let plain = export::written_in(space, &ids)?;
+    let mut plain = export::written_in(space, &ids)?;
+    if done.header_presets > 0 {
+        plain.extend(plain_presets(space)?);
+    }
     if !plain.is_empty() {
         out.note(
             "Mật khẩu hoặc token viết thẳng đang nằm trong file của workspace, hãy đổi thành biến bí mật trước khi commit:",
@@ -224,6 +255,7 @@ pub fn done(
     let json = json!({
         "imported": imported,
         "globals": done.globals,
+        "headerPresets": done.header_presets,
         "notes": notes,
         "unlisted": done.unlisted,
         "errors": errors,

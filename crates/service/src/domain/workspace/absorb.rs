@@ -19,6 +19,7 @@ use crate::{
         cookies::{self, CookieSlot},
         grpc::carry,
         item::{move_whole, take_back},
+        presets,
     },
     values::Layer,
 };
@@ -64,6 +65,8 @@ pub(super) struct Receipt {
     owners: Vec<(String, String)>,
     /// Biến toàn cục đã thêm vào workspace nhận.
     globals: Vec<String>,
+    /// Mẫu header đã thêm vào workspace nhận.
+    presets: Vec<String>,
     cookies: Vec<CookieSlot>,
 }
 
@@ -188,6 +191,7 @@ async fn put_back(source: &Ctx, target: &Ctx, receipt: &Receipt) -> Result<(), A
         space.save_cookies(&target.app)?;
     }
     drop_globals(target, &receipt.globals).await?;
+    presets::drop_added(target, &receipt.presets).await?;
     for moved in receipt.items.iter().rev() {
         take_back(source, target, &moved.created, &moved.trash).await?;
     }
@@ -267,6 +271,7 @@ async fn carry_over(
     let datasets = carry_items(source, target, datasets, receipt, &mut kept.files).await?;
     data::point_to(target, datasets, paths).await?;
     kept.globals = add_globals(source, target, &mut receipt.globals).await?;
+    receipt.presets = presets::carry(source, target).await?;
     let space = target.space()?;
     let drafts = source.space()?;
     receipt.cookies =

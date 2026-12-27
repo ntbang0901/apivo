@@ -14,8 +14,8 @@ use s1post_scan::{
     Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner,
     comments, walk,
 };
-use s1post_shared::scan::{read_ignores, scanner};
-use s1post_store::{Parsed, kind_of, parse_file};
+use s1post_shared::scan::{read_ignores, scanner, spots_in_text};
+use s1post_store::{MANIFEST, Parsed, kind_of, parse_file};
 use serde::Serialize;
 
 use crate::{args::ScanArgs, output, text::clean, vault};
@@ -119,7 +119,7 @@ fn look(target: &Path) -> Result<Report> {
             .and_then(|kind| parse_file(kind, &bytes).ok());
         let text = String::from_utf8_lossy(&bytes);
         let item = parsed.as_ref().and_then(|parsed| parsed.id.clone());
-        let spots = spots(&scanner, &path, &text, parsed)?;
+        let spots = spots(&scanner, &inside, &text, parsed)?;
         let mut lines = files::Lines::new(&text);
         for spot in spots {
             // Cách gọi chỗ này trùng với app, để giá trị ngắn đã bỏ qua ở đó cũng được bỏ qua ở đây.
@@ -162,8 +162,20 @@ fn own_patterns() -> Vec<CustomPattern> {
 }
 
 /// Phần tử của workspace và file JSON được đọc theo từng ô, file khác đọc như chữ.
-fn spots(scanner: &Scanner, path: &Path, text: &str, parsed: Option<Parsed>) -> Result<Vec<Spot>> {
-    let extension = path.extension().and_then(|extension| extension.to_str());
+fn spots(scanner: &Scanner, path: &str, text: &str, parsed: Option<Parsed>) -> Result<Vec<Spot>> {
+    if path == MANIFEST {
+        let found = spots_in_text(scanner, path, text).into_iter();
+        let spots = found.map(|spot| Spot {
+            value: spot.value().to_owned(),
+            pointer: spot.pointer,
+            field: spot.field,
+            finding: spot.finding,
+        });
+        return Ok(spots.collect());
+    }
+    let extension = Path::new(path)
+        .extension()
+        .and_then(|extension| extension.to_str());
     let read = |pointer: &str, text: &str, context: Context<'_>| {
         let found = scanner.scan(text, context).into_iter();
         let spots = found.map(|finding| Spot {

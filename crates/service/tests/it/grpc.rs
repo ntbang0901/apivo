@@ -680,4 +680,6 @@ async fn client_certificate_from_settings_is_presented_like_for_http() {
     request["doc"]["settings"] = json!({ "verifyTls": false });
     let report = call(&bench, request).await;
     assert_eq!(report["grpc"]["code"], 0, "{report}");
+    let client = &report["hops"][0]["connection"]["tls"]["client"];
+    assert!(client["certificate"]["subject"].is_string(), "{client}");
 }

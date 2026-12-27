@@ -36,6 +36,7 @@ describe('mô tả một phần đã đổi', () => {
     expect(told({ part: 'settings', name: 'hiddenHeaders' })).toBe(
       'Cài đặt: đổi Header tự thêm đã tắt',
     );
+    expect(told({ part: 'settings', name: 'proxy' })).toBe('Cài đặt: đổi Proxy');
     expect(told({ part: 'settings', name: 'khoaLa' })).toBe('Cài đặt: đổi khoaLa');
     expect(told({ part: 'scripts', kind: 'added', name: 'afterResponse' })).toBe(
       'Scripts: thêm Sau khi nhận',

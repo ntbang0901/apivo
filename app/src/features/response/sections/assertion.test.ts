@@ -36,8 +36,14 @@ it.each([
   'Error: expected lung tung',
   "expected 'chưa đóng to equal 3",
   'expected data to satisfy schema but found following errors: \ndata should be array',
-  'expected response size to equal 12 but got 5',
   '',
 ])('không đoán khi không chắc: %s', (message) => {
   expect(readAssertion(message)).toBeNull();
+});
+
+it('kiểm tra kích thước response tách được hai con số', () => {
+  expect(readAssertion('expected response size to equal 5 but got 12')).toMatchObject({
+    expected: '5',
+    actual: '12',
+  });
 });

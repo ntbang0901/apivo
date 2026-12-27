@@ -188,6 +188,58 @@ fn a_link_is_downloaded_and_read() {
     assert_eq!(names(&ran.json()), ["Từ mạng"]);
 }
 
+fn presets(place: &Place) {
+    let preset = |name: &str, header: &str, value: &str| json!({"name": name, "headers": [{"key": header, "value": value}]});
+    let dump = json!({
+        "version": 1,
+        "collections": [],
+        "environments": [],
+        "headerPresets": [
+            preset("Kênh", "X-Kênh", "web"),
+            preset("Khóa", "X-Api-Key", &token()),
+        ]
+    });
+    place.file("dump.json", dump);
+}
+
+#[test]
+fn header_presets_are_added_once_and_a_key_among_them_is_pointed_out() {
+    let place = Place::new();
+    space::workspace(&place);
+    presets(&place);
+    let before = space::everything(&place);
+    let dry = kept(
+        &place,
+        &["import", "../dump.json", "--dry-run", "--json"],
+        "",
+    );
+    assert_eq!(dry.exits(0).json()["files"][0]["headerPresets"], 2);
+    assert_eq!(space::everything(&place), before);
+
+    let ran = kept(&place, &["import", "../dump.json"], "").exits(0);
+    assert!(ran.out.contains("2 mẫu header"), "{}", ran.out);
+    assert!(ran.err.contains("mẫu header Khóa"), "{}", ran.err);
+    assert!(ran.err.contains("X-Api-Key"), "{}", ran.err);
+    assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
+    let added = space::everything(&place);
+    assert!(added.contains("X-Kênh"));
+
+    let again = kept(&place, &["import", "../dump.json", "--json"], "").exits(0);
+    assert_eq!(again.json()["headerPresets"], 0);
+    assert_eq!(space::everything(&place), added);
+}
+
+#[test]
+fn header_presets_are_taken_back_when_a_later_file_fails() {
+    let place = Place::new();
+    space::workspace(&place);
+    presets(&place);
+    postman(&place);
+    let before = space::everything(&place);
+    bare(&place, &["import", "../dump.json", "../shop.json"]).exits(2);
+    assert_eq!(space::everything(&place), before);
+}
+
 #[test]
 fn a_token_written_into_a_command_is_pointed_out_and_strict_fails_it() {
     let place = Place::new();

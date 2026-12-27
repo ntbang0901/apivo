@@ -312,9 +312,8 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   await editor.click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.press('Backspace');
-  await page.getByRole('button', { name: 'Chèn mẫu' }).click();
-  await page.getByRole('menuitem', { name: 'Response' }).click();
-  await page.getByRole('menuitem', { name: 'Vẽ response thành bảng' }).click();
+  await page.getByRole('combobox', { name: 'Chèn mẫu' }).click();
+  await page.getByRole('option', { name: 'Vẽ response thành bảng' }).click();
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   await visualize(page);
   await expect(inside(page).getByRole('rowheader', { name: 'items' })).toBeVisible();

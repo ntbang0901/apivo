@@ -7,7 +7,9 @@ use std::collections::{BTreeMap, HashMap};
 
 use s1post_exchange::{Bundle, DataFile, Note};
 use s1post_local::EnvFile;
-use s1post_store::{Doc, Kind, Place, RunConfig, StoreError, Tree, VariableDoc, Workspace};
+use s1post_store::{
+    Doc, HeaderPreset, Kind, Place, RunConfig, StoreError, Tree, VariableDoc, Workspace,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -32,6 +34,8 @@ pub trait Desk {
     fn set_variables(&mut self, id: &str, after: Vec<VariableDoc>) -> Result<(), Self::Error>;
     /// Thêm cách chạy vào một collection có sẵn. Tên đã có thì ghi thêm `from`.
     fn add_runs(&mut self, id: &str, added: Vec<RunConfig>, from: &str) -> Result<(), Self::Error>;
+    /// Trả về số mẫu header đã thêm.
+    fn add_presets(&mut self, incoming: &[HeaderPreset]) -> Result<usize, Self::Error>;
     /// Giá trị riêng của máy này. Biến bí mật thì vào kho mã hóa.
     fn set_value(
         &mut self,
@@ -113,11 +117,14 @@ pub struct DotenvChoice {
 }
 
 #[derive(Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct ImportDone {
     /// Những gì vừa thêm hay thay, theo thứ tự trong bản kế hoạch.
     pub items: Vec<ImportedItem>,
     /// Số biến toàn cục đã thêm hoặc sửa.
     pub globals: usize,
+    /// Số mẫu header đã thêm.
+    pub header_presets: usize,
     pub notes: Vec<DoneNote>,
     /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
     pub unlisted: usize,
@@ -239,6 +246,7 @@ impl<'d, D: Desk> Writer<'d, D> {
                 }
             }
             self.globals(&bundle.globals, choice.globals)?;
+            self.done.header_presets += self.desk.add_presets(&bundle.header_presets)?;
             if let Some(dotenv) = &choice.dotenv {
                 self.dotenv(row, bundle, dotenv)?;
             }

@@ -16,7 +16,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 pub use judge::{Judge, Mark};
-pub use spots::{Spot, spots, spots_in_comments, spots_in_text, units};
+pub use spots::{Spot, spots, spots_in_comments, spots_in_headers, spots_in_text, units};
 
 use crate::{
     Error,

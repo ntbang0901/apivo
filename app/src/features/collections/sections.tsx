@@ -1,3 +1,4 @@
+import type { SendSettings } from '@/engine/api';
 import { AuthEditor } from '@/features/parts/AuthEditor';
 import { DocsEditor } from '@/features/parts/DocsEditor';
 import { HeadersEditor } from '@/features/parts/HeadersEditor';
@@ -16,6 +17,7 @@ import { everythingIn, isItem, useTree } from '@/state/tree';
 import { useVariables } from '@/state/variables';
 import { TextField } from '@/ui/TextField';
 import styles from './GroupEditor.module.css';
+import { ProxySettings } from './ProxySettings';
 
 interface Props {
   id: string;
@@ -144,14 +146,20 @@ function Scripts({ id }: Props) {
 function Settings({ id }: Props) {
   const doc = useGroup(id);
   const levels = useLevels(id);
+  const variables = useVariables(id);
   if (!doc) return null;
+  const change = (settings: SendSettings) => editDoc<'folder'>(id, { settings });
   return (
     <div className={styles.page}>
-      <SettingsEditor
-        settings={doc.settings}
-        onChange={(settings) => editDoc<'folder'>(id, { settings })}
-        levels={levels}
-      />
+      <SettingsEditor settings={doc.settings} onChange={change} levels={levels}>
+        <ProxySettings
+          id={id}
+          settings={doc.settings}
+          levels={levels}
+          variables={variables}
+          onChange={change}
+        />
+      </SettingsEditor>
     </div>
   );
 }
@@ -206,6 +214,7 @@ export const groupSections: EditorSection[] = [
     title: () => t('Cài đặt'),
     order: 60,
     component: Settings,
+    holds: ['settings'],
     useMark: (id) => !equal(useGroup(id)?.settings ?? blankSettings(), blankSettings()),
   },
 ];

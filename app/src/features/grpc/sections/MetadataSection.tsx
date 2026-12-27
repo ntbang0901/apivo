@@ -1,5 +1,6 @@
 import { FieldTable, type RowFlaws } from '@/editor/FieldTable';
 import type { Field } from '@/engine/api';
+import { PresetTools } from '@/features/parts/headerPresets/PresetTools';
 import { t } from '@/i18n';
 import { editDoc, useDoc } from '@/state/docs';
 import { useParent } from '@/state/inherited';
@@ -14,7 +15,11 @@ export function MetadataSection({ id }: { id: string }) {
   if (!doc) return null;
   const change = (metadata: Field[]) =>
     editDoc<'grpc'>(id, {
-      metadata: metadata.map((row) => ({ ...row, name: lowerName(row.name) })),
+      // Dòng không đổi thì giữ nguyên bản, vì hoàn tác chèn mẫu nhận ra dòng theo đúng bản đó.
+      metadata: metadata.map((row) => {
+        const name = lowerName(row.name);
+        return name === row.name ? row : { ...row, name };
+      }),
     });
   const replace = (index: number, row: Field) => change(doc.metadata.with(index, row));
   return (
@@ -26,6 +31,14 @@ export function MetadataSection({ id }: { id: string }) {
         onChange={change}
         variables={variables}
         flawsOf={flawsOf}
+        tools={
+          <PresetTools
+            rows={doc.metadata}
+            onChange={change}
+            variables={variables}
+            nameAs={lowerName}
+          />
+        }
       />
       {doc.metadata.map((row, index) => (
         <RowNote key={index} row={row} onChange={(next) => replace(index, next)} />

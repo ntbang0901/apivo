@@ -200,3 +200,22 @@ fn a_key_left_in_a_comment_of_a_dataset_is_reported() {
         [(json!(8), json!("/views/0/query")), (json!(3), json!(""))]
     );
 }
+
+#[test]
+fn a_header_preset_is_read_by_the_names_of_its_headers() {
+    let place = Place::new();
+    put(
+        &place,
+        "kho/s1post.yaml",
+        "s1post: 1\nid: w1\nname: Kho\nheaderPresets:\n  - id: p1\n    name: Kênh web\n    headers:\n      - name: X-Api-Key\n        value: Ong-Vang_91x\n",
+    );
+
+    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+
+    assert_hidden(&ran, "Ong-Vang_91x");
+    let found = &ran.json()["findings"][0];
+    assert_eq!(
+        (&found["file"], &found["line"], &found["field"]),
+        (&json!("s1post.yaml"), &json!(9), &json!("X-Api-Key"))
+    );
+}

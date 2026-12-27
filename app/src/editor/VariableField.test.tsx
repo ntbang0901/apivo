@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VisibleVariable } from '@/engine/api';
+import { useSettings } from '@/state/settings';
 import { fakeEngine } from '../../tests/engine';
 import type { Offer } from './Suggestions';
 import { VariableField } from './VariableField';
@@ -172,4 +173,10 @@ describe('ô nhập bí mật', () => {
   it('mật khẩu có hai ngoặc nhọn không đóng vẫn bị che', () => {
     expect(shown('P{{ssw0rd')).toEqual(['P{{ssw0rd']);
   });
+});
+
+it('tắt gợi ý biến trong cài đặt thì gõ `{{` không hiện danh sách', async () => {
+  useSettings.setState(({ editor }) => ({ editor: { ...editor, variableSuggestions: false } }));
+  await userEvent.type(input(), '{{{{ho');
+  expect(list()).not.toBeInTheDocument();
 });

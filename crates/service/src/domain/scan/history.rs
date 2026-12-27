@@ -133,7 +133,7 @@ fn suspects(
             found.extend(spots_in_comments(scanner, &text, &parsed.doc)?);
             found
         }
-        None => spots_in_text(scanner, &text),
+        None => spots_in_text(scanner, path, &text),
     };
     // Giá trị ngắn không có mã băm, nên không nối được với giá trị nào đang biết.
     let suspects = found.into_iter().filter(|spot| {
