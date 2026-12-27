@@ -201,9 +201,10 @@ impl Tracked {
     }
 
     fn monitors(&mut self, ws: &Workspace, snapshot: &mut Snapshot) {
-        let found: Vec<_> = beside::monitors(ws).collect();
-        for ((id, content), entry) in found.into_iter().zip(ws.monitors()) {
+        for entry in ws.monitors() {
             let at = relative(ws, &entry.path);
+            let id = entry.id.clone();
+            let content = ws.raw_monitor(&id).ok().flatten();
             let id = match &content {
                 Some(content) => {
                     self.seen.insert(id.clone(), Arc::new(content.clone()));

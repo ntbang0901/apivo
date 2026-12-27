@@ -121,11 +121,3 @@ pub(crate) fn misfit_file(id: &str, node: &Node) -> Option<Reason> {
         .is_some_and(|path| s1post_store::is_definition_path(path) && file_id(path) == id);
     (!fits || file_bytes(&node.content).is_none()).then_some(Reason::NotTaken)
 }
-
-/// Mọi monitor đang có trên đĩa. File hỏng thì nội dung trống.
-pub(crate) fn monitors(ws: &Workspace) -> impl Iterator<Item = (String, Option<Content>)> {
-    ws.monitors().iter().map(|entry| {
-        let content = ws.raw_monitor(&entry.id).ok().flatten();
-        (entry.id.clone(), content)
-    })
-}
