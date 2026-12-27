@@ -228,7 +228,7 @@ fn write(
         "secretsLeftOut": left_out,
     });
     match written.stdout {
-        Some(content) if !out.json => print(&content)?,
+        Some(content) if !out.json && !out.silent => print(&content)?,
         _ => out.emit(&report, || {
             let paths = written.files.iter().filter_map(|(path, _)| path.as_ref());
             let lines: Vec<_> = paths

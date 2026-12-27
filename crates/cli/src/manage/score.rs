@@ -1,11 +1,14 @@
 //! `s1post collection score`: collection sẵn sàng cho AI agent tới đâu. Agent chỉ biết những gì ghi
 //! trong collection, nên chấm theo những thứ nó cần để gọi đúng API.
 
+use std::path::Path;
+
 use anyhow::Result;
 use s1post_store::{BodyKind, Doc, Kind, RequestDoc, Tree};
 use serde_json::{Value, json};
 
 use super::{find, out::Out, space::Space};
+use crate::output::{self, Access};
 
 struct Check {
     id: &'static str,
@@ -111,7 +114,13 @@ fn says_something(name: &str, doc: &RequestDoc) -> bool {
         || (doc.body.kind == BodyKind::None && name.starts_with("http")))
 }
 
-pub fn run(space: &Space, out: &Out, id: &str, min: Option<u8>) -> Result<u8> {
+pub fn run(
+    space: &Space,
+    out: &Out,
+    id: &str,
+    min: Option<u8>,
+    export: Option<&Path>,
+) -> Result<u8> {
     let tree = space.files.tree(id)?;
     let mut all = checks();
     look(&tree, space, &mut all);
@@ -134,6 +143,10 @@ pub fn run(space: &Space, out: &Out, id: &str, min: Option<u8>) -> Result<u8> {
         "checks": seen().map(Check::view).collect::<Vec<_>>(),
         "skipped": others,
     });
+    if let Some(file) = export {
+        let checks: Vec<&Check> = seen().collect();
+        output::save(file, Access::Shared, html(name, score, &checks))?;
+    }
     out.emit(&json, || {
         let mut lines = vec![format!("{name}: {score}/100")];
         // Sửa thứ kéo điểm xuống nhiều nhất trước.
@@ -161,6 +174,41 @@ pub fn run(space: &Space, out: &Out, id: &str, min: Option<u8>) -> Result<u8> {
         out.note(&format!("Bỏ qua {others} mục không phải request HTTP"));
     }
     Ok(u8::from(min.is_some_and(|min| score < min)))
+}
+
+/// Một trang đứng một mình. Tên trong collection có thể do file người khác mang tới nên phải thoát.
+fn html(name: &str, score: u8, checks: &[&Check]) -> String {
+    let escape = |text: &str| {
+        text.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    };
+    let mut sections = String::new();
+    for check in checks {
+        let missing: String = check
+            .missing
+            .iter()
+            .map(|place| format!("<li>{}</li>", escape(place)))
+            .collect();
+        sections += &format!(
+            "<h2>{} <small>đạt {}/{}</small></h2>\n<ul>{missing}</ul>\n",
+            escape(check.title),
+            check.passed,
+            check.total
+        );
+    }
+    let name = escape(name);
+    format!(
+        "<!doctype html>\n<html lang=\"vi\">\n<head>\n<meta charset=\"utf-8\">\n\
+         <meta name=\"viewport\" content=\"width=device-width\">\n\
+         <title>{name}: {score}/100</title>\n\
+         <style>body{{font:15px system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px}}\
+         h2{{font-size:16px;margin-top:24px}}small{{color:#666;font-weight:400}}</style>\n\
+         </head>\n<body>\n<h1>{name}: {score}/100</h1>\n\
+         <p>Coding agent chỉ biết những gì ghi trong collection. Mục dưới đây kể những chỗ còn thiếu.</p>\n\
+         {sections}</body>\n</html>\n"
+    )
 }
 
 fn count_others(tree: &Tree) -> usize {

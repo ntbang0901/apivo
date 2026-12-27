@@ -227,3 +227,54 @@ fn test_plans_of_jmeter_and_projects_of_soapui_are_imported_without_their_passwo
         kept(&place, &["lint", "--scripts"], "").exits(0);
     }
 }
+
+#[test]
+fn what_is_imported_can_be_given_a_name() {
+    let place = Place::new();
+    space::workspace(&place);
+    postman(&place);
+    let ran = kept(
+        &place,
+        &["import", "../shop.json", "--name", "Bán hàng", "--json"],
+        "",
+    )
+    .exits(0);
+    assert_eq!(names(&ran.json()), ["Bán hàng"]);
+    let curl = "curl https://api.test/a";
+    let ran = kept(&place, &["import", "-", "--name", "Đã dán", "--json"], curl).exits(0);
+    assert_eq!(names(&ran.json()), ["Đã dán"]);
+    place.file("api.yaml", "openapi: 3.0.0\ninfo: {title: Kho, version: '1'}\npaths:\n  /a:\n    get:\n      responses: {}\n");
+    let two = kept(
+        &place,
+        &["import", "../shop.json", "../api.yaml", "--name", "X"],
+        "",
+    )
+    .exits(2);
+    assert!(two.err.contains("--name"), "{}", two.err);
+}
+
+#[test]
+fn a_script_that_will_not_run_is_pointed_out_after_importing() {
+    let place = Place::new();
+    space::workspace(&place);
+    let collection = json!({
+        "info": {
+            "name": "Hỏng",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+        },
+        "item": [{
+            "name": "Một",
+            "request": {"method": "GET", "url": "https://api.test/a"},
+            "event": [{"listen": "test", "script": {"exec": ["if ("]}}]
+        }]
+    });
+    place.file("hong.json", collection);
+    let ran = kept(&place, &["import", "../hong.json", "--json"], "").exits(0);
+    let wrong = ran.json()["scriptProblems"].clone();
+    assert!(
+        wrong[0]["file"].as_str().unwrap().contains("mot"),
+        "{wrong}"
+    );
+    let strict = kept(&place, &["import", "../hong.json", "--strict"], "").exits(1);
+    assert!(strict.err.contains("Script"), "{}", strict.err);
+}

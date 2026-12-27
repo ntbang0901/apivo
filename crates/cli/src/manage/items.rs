@@ -32,9 +32,13 @@ pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out
     match command {
         CollectionCommand::List { filter } => collections(space, out, filter.as_deref())?,
         CollectionCommand::Get { item } => group(space, out, &find(space, &item)?)?,
-        CollectionCommand::Score { item, min_score } => {
+        CollectionCommand::Score {
+            item,
+            min_score,
+            export,
+        } => {
             let id = find(space, &item)?;
-            return score::run(space, out, &id, min_score);
+            return score::run(space, out, &id, min_score, export.as_deref());
         }
         CollectionCommand::Create { name, change } => {
             let mut doc = Doc::Collection(CollectionDoc {

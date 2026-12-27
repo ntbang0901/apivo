@@ -2,6 +2,7 @@
 
 mod choose;
 mod desk;
+mod named;
 mod report;
 
 use std::{
@@ -50,6 +51,9 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
     if args.dry_run {
         return report::preview(args, space, &plan, out);
     }
+    if let Some(name) = &args.name {
+        named::only_one(&plan, &space.files, place.as_deref(), name)?;
+    }
     let (done, skipped) = commit(
         space,
         &plan,
@@ -57,6 +61,9 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
         args.replace,
         args.skip_secrets,
     )?;
+    if let Some(name) = &args.name {
+        named::rename(space, &done, name)?;
+    }
     report::done(args, space, &plan, &done, &skipped, out)
 }
 

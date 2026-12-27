@@ -183,6 +183,47 @@ pub fn markdown() -> String {
     out
 }
 
+/// Trang man của mọi lệnh, sinh từ cùng khai báo.
+pub fn man() -> String {
+    // Dấu gạch chéo ngược là lệnh của roff; dòng mở đầu bằng dấu chấm hay nháy đơn cũng vậy.
+    let line = |text: &str| {
+        let text = text.replace('\\', "\\e").replace('-', "\\-");
+        match text.starts_with(['.', '\'']) {
+            true => format!("\\&{text}\n"),
+            false => format!("{text}\n"),
+        }
+    };
+    let block = |text: &str| {
+        let lines: String = text.lines().map(line).collect();
+        format!(".nf\n{lines}.fi\n")
+    };
+    let mut page = format!(
+        ".TH S1POST 1 \"\" \"s1post {}\"\n.SH NAME\ns1post \\- gửi request, chạy collection và quản lý workspace API\n\
+         .SH SYNOPSIS\n.B s1post\n.I lệnh\n[tùy chọn]\n.SH COMMANDS\n",
+        env!("CARGO_PKG_VERSION")
+    );
+    for command in commands() {
+        page += &format!(".SS s1post {}\n{}", command.name, line(&command.about));
+        if !command.group {
+            page += &block(&command.usage);
+        }
+        for arg in &command.args {
+            let mut name = arg.name.clone();
+            if let Some(short) = &arg.short {
+                name = format!("{short}, {name}");
+            }
+            if let Some(value) = &arg.value {
+                name += &format!(" <{value}>");
+            }
+            page += &format!(".TP\n{}{}", line(&name), line(&arg.help.replace('\n', " ")));
+        }
+        if !command.notes.is_empty() {
+            page += &format!(".PP\n{}", block(&command.notes));
+        }
+    }
+    page
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

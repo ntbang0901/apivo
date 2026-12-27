@@ -29,6 +29,10 @@ pub fn run(args: &DescribeArgs, chosen: Option<&str>, out: &Out) -> Result<u8> {
         print(reference::markdown().as_bytes())?;
         return Ok(0);
     }
+    if args.man {
+        print(reference::man().as_bytes())?;
+        return Ok(0);
+    }
     let Some(place) = &args.place else {
         return commands(out);
     };

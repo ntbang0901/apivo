@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::{
     args::ImportArgs,
-    manage::{export, find, out::Out, space::Space},
+    manage::{export, find, lint, out::Out, space::Space},
 };
 
 /// Tên nguồn đứng trước một câu, trống khi là chữ dán vào.
@@ -197,6 +197,19 @@ pub fn done(
             out.note(&format!("  {}", export::spot(secret)));
         }
     }
+    let scripts = lint::broken_scripts(files, &ids)?;
+    if !scripts.is_empty() {
+        out.note("Script cần sửa trước khi chạy:");
+        for one in &scripts {
+            let text = |key: &str| one[key].as_str().unwrap_or_default().to_owned();
+            out.note(&format!(
+                "  {}:{}: {}",
+                text("file"),
+                one["line"],
+                text("message")
+            ));
+        }
+    }
     let notes: Vec<_> = done
         .notes
         .iter()
@@ -216,6 +229,7 @@ pub fn done(
         "errors": errors,
         "ignored": plan.ignored,
         "secretsSkipped": secrets,
+        "scriptProblems": scripts,
         "plainSecrets": plain
             .iter()
             .map(|one| json!({"name": one.name, "pointer": one.pointer}))
@@ -227,6 +241,7 @@ pub fn done(
         && errors.is_empty()
         && plan.ignored.is_empty()
         && skipped.is_empty()
-        && plain.is_empty();
+        && plain.is_empty()
+        && scripts.is_empty();
     Ok(u8::from(args.strict && !clean))
 }

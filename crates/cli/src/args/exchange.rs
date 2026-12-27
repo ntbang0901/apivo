@@ -14,6 +14,14 @@ pub struct ImportArgs {
     /// Đặt những gì nhập được vào collection hay folder này
     #[arg(long, value_name = "NƠI", help_heading = "Nhập thế nào")]
     pub into: Option<String>,
+    /// Tên cho thứ được nhập, khi nguồn chỉ cho đúng một thứ
+    #[arg(
+        long,
+        value_name = "TÊN",
+        help_heading = "Nhập thế nào",
+        conflicts_with = "replace"
+    )]
+    pub name: Option<String>,
     /// Đọc theo định dạng này thay vì tự nhận, ví dụ openapi, postman, curl
     #[arg(long, value_name = "ĐỊNH DẠNG", help_heading = "Nhập thế nào")]
     pub format: Option<String>,

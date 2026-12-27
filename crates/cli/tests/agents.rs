@@ -272,3 +272,67 @@ fn a_dataset_is_counted_listed_and_described() {
         assert!(shown.contains(part), "{part}\n{shown}");
     }
 }
+
+#[test]
+fn output_can_be_turned_off_or_coloured() {
+    let place = Place::new();
+    shop(&place);
+    let quiet = ok(&place, &["workspace", "get", "--silent"]);
+    assert_eq!((quiet.out.as_str(), quiet.err.as_str()), ("", ""));
+    let quiet = ok(&place, &["request", "list", "--silent", "--json"]);
+    assert_eq!(quiet.out, "");
+    // Lỗi vẫn phải nói, không thì người gọi chỉ còn mỗi mã thoát.
+    let wrong = at(&place, &["request", "get", "không có", "--silent"], "").exits(2);
+    assert!(wrong.err.contains("không có"), "{}", wrong.err);
+
+    std::fs::write(place.path("w/environments/hong.yaml"), "name: [\n").unwrap();
+    let plain = at(&place, &["lint"], "").exits(1);
+    assert!(!plain.out.contains('\u{1b}'), "{}", plain.out);
+    let coloured = at(&place, &["lint", "--color", "on"], "").exits(1);
+    assert!(coloured.out.contains("\u{1b}[31m"), "{}", coloured.out);
+    let silent = at(&place, &["lint", "--silent"], "").exits(1);
+    assert_eq!((silent.out.as_str(), silent.err.as_str()), ("", ""));
+}
+
+#[test]
+fn a_report_of_lint_and_score_can_be_kept_in_a_file() {
+    let place = Place::new();
+    shop(&place);
+    ok(
+        &place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "<script>alert(1)</script>",
+            "--url",
+            "http://x.test",
+        ],
+    );
+    ok(
+        &place,
+        &["collection", "score", "Cửa hàng", "--export", "diem.html"],
+    );
+    let html = place.read("w/diem.html");
+    assert!(html.starts_with("<!doctype html>"), "{html}");
+    assert!(html.contains("Cửa hàng") && html.contains("/100"), "{html}");
+    assert!(!html.contains("<script>"), "{html}");
+
+    std::fs::write(place.path("w/environments/hong.yaml"), "name: [\n").unwrap();
+    let table = at(&place, &["lint", "--format", "csv", "-f", "warning"], "").exits(1);
+    let mut lines = table.out.lines();
+    assert_eq!(lines.next(), Some("file,line,column,severity,code,message"));
+    assert!(lines.next().unwrap().contains("hong.yaml"), "{}", table.out);
+}
+
+#[test]
+fn a_man_page_is_made_from_the_same_definition() {
+    let place = Place::new();
+    let page = place.s1post(&["describe", "--man"]).exits(0).out;
+    assert!(page.starts_with(".TH S1POST 1"), "{page}");
+    for part in [".SH NAME", "s1post request update", "\\-\\-script\\-after"] {
+        assert!(page.contains(part), "{part}");
+    }
+    // Dòng bắt đầu bằng dấu chấm hay nháy đơn bị man đọc thành lệnh.
+    assert!(!page.lines().any(|line| line.starts_with('\'')), "{page}");
+}

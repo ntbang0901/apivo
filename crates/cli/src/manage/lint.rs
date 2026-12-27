@@ -1,19 +1,21 @@
 //! `s1post lint`: kiểm tra file của workspace, sửa phần sửa được.
 
-use std::{env, path::Path};
+use std::path::Path;
 
 use anyhow::{Context, Result};
 use s1post_shared::workspace::real;
 use s1post_store::{
-    Doc, Finding, FindingCode, Fix, GLOBALS, Kind, Scripts, Workspace, apply_fix, id_from, lint,
+    Doc, Finding, FindingCode, Fix, GLOBALS, Kind, Scripts, Workspace, apply_fix, lint,
 };
 use serde_json::{Value, json};
 
+mod report;
+
+use self::report::report;
 use super::{find, out::Out, scripts, space::Space};
 use crate::{
-    args::{LintArgs, LintFormat, Severity},
+    args::{LintArgs, Severity},
     fail::Fail,
-    text::clean,
 };
 
 /// Sửa một lỗi có thể làm lộ lỗi khác, nhưng không được lặp mãi.
@@ -186,6 +188,23 @@ fn fix(
     Ok(done)
 }
 
+/// Script của những phần tử này, và của mọi thứ bên trong, sẽ không chạy được.
+pub fn broken_scripts(files: &Workspace, ids: &[String]) -> Result<Vec<Value>> {
+    let inside: Vec<String> = files
+        .entries()
+        .filter(|entry| {
+            let line = files.lineage(&entry.id);
+            line.iter().any(|above| ids.contains(&above.id))
+        })
+        .map(|entry| find::relative(files, &entry.path))
+        .collect();
+    let all = script_problems(files, false)?.into_iter();
+    Ok(all
+        .filter(|one| inside.contains(&one.file))
+        .map(|one| json!({"file": one.file, "line": one.line, "message": one.message}))
+        .collect())
+}
+
 fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem>> {
     let mut all = vec![];
     let mut entries: Vec<_> = files.entries().collect();
@@ -244,110 +263,4 @@ fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem
         }
     }
     Ok(all)
-}
-
-/// Đường dẫn gõ lại được từ chỗ đang đứng, để editor và CI mở đúng file.
-fn shown(root: &Path, file: &str) -> String {
-    let full = root.join(file);
-    let here = env::current_dir().map(|here| real(&here));
-    match here
-        .ok()
-        .and_then(|here| full.strip_prefix(here).ok().map(Path::to_owned))
-    {
-        Some(short) => find::relative_of(&short),
-        None => full.display().to_string(),
-    }
-}
-
-fn report(
-    args: &LintArgs,
-    root: &Path,
-    out: &Out,
-    problems: &[Problem],
-    fixed: usize,
-) -> Result<()> {
-    let root = real(root);
-    let name = |severity| match severity {
-        Severity::Error => "error",
-        Severity::Warning => "warning",
-    };
-    match args.format {
-        Some(LintFormat::Github) => {
-            let escape = |text: &str| {
-                text.replace('%', "%25")
-                    .replace('\r', "%0D")
-                    .replace('\n', "%0A")
-            };
-            let property = |text: &str| escape(text).replace(':', "%3A").replace(',', "%2C");
-            let lines: String = problems
-                .iter()
-                .map(|one| {
-                    format!(
-                        "::{} file={},line={},col={}::{}\n",
-                        name(one.severity),
-                        property(&shown(&root, &one.file)),
-                        one.line,
-                        one.column,
-                        escape(&one.message)
-                    )
-                })
-                .collect();
-            crate::output::print(lines.as_bytes())
-        }
-        Some(LintFormat::Gitlab) => {
-            let all: Vec<Value> = problems
-                .iter()
-                .map(|one| {
-                    let path = shown(&root, &one.file);
-                    let print = id_from(&format!("{path} {} {}", one.line, one.message));
-                    json!({
-                        "description": one.message,
-                        "check_name": one.code,
-                        "fingerprint": print,
-                        "severity": if one.severity == Severity::Error { "major" } else { "minor" },
-                        "location": {"path": path, "lines": {"begin": one.line}},
-                    })
-                })
-                .collect();
-            crate::output::print(format!("{:#}\n", Value::from(all)).as_bytes())
-        }
-        None => {
-            let findings: Vec<Value> = problems
-                .iter()
-                .map(|one| {
-                    json!({
-                        "file": one.file,
-                        "line": one.line,
-                        "column": one.column,
-                        "severity": name(one.severity),
-                        "code": one.code,
-                        "message": one.message,
-                        "fixable": one.fixable,
-                    })
-                })
-                .collect();
-            let all = json!({
-                "findings": findings,
-                "errors": count(problems, Severity::Error),
-                "warnings": count(problems, Severity::Warning),
-                "fixed": fixed,
-            });
-            out.emit(&all, || {
-                let lines = problems.iter().map(|one| {
-                    let warning = match one.severity {
-                        Severity::Warning => "cảnh báo: ",
-                        Severity::Error => "",
-                    };
-                    format!(
-                        "{}:{}:{}: {warning}{}\n",
-                        clean(&shown(&root, &one.file)),
-                        one.line,
-                        one.column,
-                        clean(&one.message)
-                    )
-                });
-                lines.collect()
-            })
-        }
-    }
 }

@@ -3,7 +3,7 @@
 use clap::{Args, Subcommand, ValueEnum};
 
 use super::{
-    CollectionCommand, ConvertArgs, EnvCommand, ExampleCommand, ExportArgs, FolderCommand,
+    CollectionCommand, Color, ConvertArgs, EnvCommand, ExampleCommand, ExportArgs, FolderCommand,
     GlobalsCommand, HELP, ImportArgs, InitArgs, RequestCommand, StatusArgs, WorkspaceCommand,
     exchange::{CONVERT_EXAMPLES, EXPORT_EXAMPLES, IMPORT_EXAMPLES},
     items::{COLLECTION_EXAMPLES, EXAMPLE_EXAMPLES, FOLDER_EXAMPLES, REQUEST_EXAMPLES},
@@ -25,6 +25,18 @@ pub struct Common {
     /// In ra JSON cho chương trình đọc. Thông báo khác ra stderr
     #[arg(long, global = true, help_heading = "In kết quả")]
     pub json: bool,
+    /// Không in gì ngoài lỗi; chỉ mã thoát nói kết quả
+    #[arg(long, global = true, help_heading = "In kết quả")]
+    pub silent: bool,
+    /// Tô màu các mức lỗi: auto (mặc định), on, off
+    #[arg(
+        long,
+        global = true,
+        value_name = "KHI",
+        help_heading = "In kết quả",
+        hide_possible_values = true
+    )]
+    pub color: Option<Color>,
     /// Đồng ý trước mọi câu hỏi, cần khi xóa mà không có terminal
     #[arg(short = 'y', long, global = true, help_heading = "Khác")]
     pub yes: bool,
@@ -122,6 +134,9 @@ pub struct DescribeArgs {
     /// In tài liệu mọi lệnh dạng Markdown
     #[arg(long, help_heading = "In kết quả", conflicts_with_all = ["place", "json"])]
     pub markdown: bool,
+    /// In trang man, ví dụ để ghi vào ~/.local/share/man/man1/s1post.1
+    #[arg(long, help_heading = "In kết quả", conflicts_with_all = ["place", "json", "markdown"])]
+    pub man: bool,
     #[command(flatten)]
     pub common: Common,
 }
@@ -215,6 +230,7 @@ pub struct LintArgs {
     pub allow_pending: bool,
     /// Mức nào thì trả mã thoát 1: warning hay error
     #[arg(
+        short,
         long,
         hide_possible_values = true,
         hide_default_value = true,
@@ -223,7 +239,7 @@ pub struct LintArgs {
         help_heading = "Kiểm gì"
     )]
     pub fail_severity: Severity,
-    /// Dạng in: chú thích cho GitHub Actions hay báo cáo Code Quality của GitLab
+    /// Dạng in: github (chú thích cho GitHub Actions), gitlab (báo cáo Code Quality) hay csv
     #[arg(
         long,
         hide_possible_values = true,
@@ -246,6 +262,7 @@ pub enum Severity {
 pub enum LintFormat {
     Github,
     Gitlab,
+    Csv,
 }
 
 impl ManageCommand {

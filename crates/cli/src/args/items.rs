@@ -1,5 +1,7 @@
 //! Cờ của `collection`, `folder`, `request` và `example`.
 
+use std::path::PathBuf;
+
 use clap::{Args, Subcommand, ValueEnum};
 
 use super::HELP;
@@ -77,6 +79,9 @@ pub enum CollectionCommand {
         /// Điểm thấp hơn mức này thì mã thoát 1
         #[arg(long, value_name = "ĐIỂM", value_parser = clap::value_parser!(u8).range(0..=100), help_heading = "Chấm")]
         min_score: Option<u8>,
+        /// Ghi thêm báo cáo HTML vào file này
+        #[arg(long, value_name = "FILE", help_heading = "Chấm")]
+        export: Option<PathBuf>,
     },
     /// Sửa tên, mô tả, xác thực hay script của collection
     #[command(help_template = HELP, override_usage = "s1post collection update <COLLECTION> [TÙY CHỌN]", args_override_self = true)]
