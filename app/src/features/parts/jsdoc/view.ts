@@ -59,14 +59,12 @@ export function describeFunction(found: Documented, index?: number): HTMLElement
     for (const one of shown) list.append(...row(one, one.name));
     box.append(list);
   }
-  if (index === undefined) {
-    if (doc?.returns) {
-      const list = element('dl');
-      list.append(...row(doc.returns, t('Trả về')));
-      box.append(list);
-    }
-    for (const example of doc?.examples ?? []) box.append(element('pre', example));
-    if (from) box.append(element('small', t('Khai ở {name}', { name: from })));
+  if (index === undefined && doc?.returns) {
+    const list = element('dl');
+    list.append(...row(doc.returns, t('Trả về')));
+    box.append(list);
   }
+  for (const example of doc?.examples ?? []) box.append(element('pre', example));
+  if (index === undefined && from) box.append(element('small', t('Khai ở {name}', { name: from })));
   return box;
 }
