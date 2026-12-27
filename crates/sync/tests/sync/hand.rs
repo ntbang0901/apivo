@@ -296,6 +296,10 @@ fn files_written_before_a_crash_are_adopted_at_once() {
 /// Kéo lại từ đầu mà không còn thấy thì cất đi, không coi là đã xóa.
 fn losing_sight_of_a_collection_removes_nothing_on_the_server() {
     let mut team = Team::new();
+    let other = canonical(json!({ "kind": "collection", "name": "Khác" }));
+    team.an.disk.create("c-2", None, 1, &other);
+    team.an();
+    team.binh();
     team.server.grant("binh", COLLECTION, Can::Nothing);
     team.binh();
     assert!(!team.binh.disk.tree().contains_key(FIRST));
@@ -320,7 +324,29 @@ fn an_item_forgotten_here_comes_back_with_the_old_copy() {
     );
 }
 
-pub fn all() -> [(&'static str, fn()); 12] {
+/// Khách không tạo được collection. Kéo request vào collection tự tạo thì request về chỗ cũ, kẻo từ
+/// đó sửa gì trong nó cũng không tới được ai.
+fn a_move_into_a_collection_that_may_not_be_made_is_taken_back() {
+    let mut team = Team::new();
+    team.server.grant("binh", COLLECTION, Can::Write);
+    team.binh();
+    let own = canonical(json!({ "kind": "collection", "name": "Riêng" }));
+    team.binh.disk.create("c-9", None, 1, &own);
+    team.binh.disk.relocate(FIRST, Some("c-9"), 0);
+    team.binh();
+    let place = |client: &mut Machine| client.disk.tree()[FIRST].place.parent.clone();
+    assert_eq!(place(&mut team.binh).as_deref(), Some(COLLECTION));
+    assert!(
+        team.binh.disk.tree().contains_key("c-9"),
+        "mất collection riêng"
+    );
+    Team::set_url(&mut team.binh, FIRST, "https://binh.test");
+    team.binh();
+    team.an();
+    assert_eq!(Team::url(&mut team.an, FIRST), "https://binh.test");
+}
+
+pub fn all() -> [(&'static str, fn()); 13] {
     [
         ("picked again", an_item_picked_again_survives_its_deletion),
         (
@@ -364,6 +390,10 @@ pub fn all() -> [(&'static str, fn()); 12] {
             "question waits for folder",
             a_question_waits_for_a_folder_that_cannot_go_yet,
         ),
+        (
+            "moved into what may not be made",
+            a_move_into_a_collection_that_may_not_be_made_is_taken_back,
+        ),
     ]
 }
 
@@ -376,7 +406,9 @@ fn each_hand_written_case_holds() {
 }
 
 /// Luật của máy khách, rồi luật của server giả.
-const RULES: [&str; 17] = [
+/// Luật của máy khách, rồi hai luật của server mà lớp bọc bỏ được. Luật còn lại của server do test
+/// của `s1post-server` canh.
+const RULES: [&str; 14] = [
     "an-la-xoa",
     "xoa-chu",
     "nhan-muon",
@@ -391,9 +423,6 @@ const RULES: [&str; 17] = [
     "cho-du",
     "doi",
     "moc-don",
-    "cau-hoi-truoc",
-    "nhanh",
-    "loai",
 ];
 
 /// Bỏ luật nào thì phải có một tình huống hay một chuỗi đỏ. Luật không ai canh là luật sẽ có người

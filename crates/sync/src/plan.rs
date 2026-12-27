@@ -8,7 +8,7 @@ use s1post_wire::{News, Question, Remote, digest};
 use crate::{
     Node, Notes, Snapshot,
     rules::broken,
-    state::{Base, Held, MANIFEST, Reason, State},
+    state::{Base, Held, MANIFEST, Reason, Refusal, State},
 };
 
 pub struct Plan {
@@ -223,6 +223,40 @@ fn receive(plan: &mut Plan, state: &State, local: &Snapshot, id: &String, remote
     }
     plan.base.insert(id.clone(), remote.into());
     plan.target.insert(id.clone(), node);
+}
+
+/// Phần tử server đã có mà bị chuyển vào chỗ server không cho tạo. Đó cũng là một lần chuyển không
+/// được phép, phải về chỗ cũ: nằm lại đó thì sửa gì trong nó cũng không tới được ai.
+pub(crate) fn stranded(state: &State, local: &Snapshot) -> Vec<String> {
+    let shared = |id: &String| state.base.get(id).is_some_and(|base| !base.deleted);
+    let denied = |id: &String| {
+        let refused = state.refused.get(id);
+        refused.is_some_and(|refused| {
+            refused.why == Refusal::Denied
+                && local
+                    .get(id)
+                    .is_some_and(|node| node.content == refused.content)
+        })
+    };
+    let under_denied = |parent: &String| {
+        let mut up = Some(parent);
+        let mut seen = HashSet::new();
+        while let Some(id) = up.filter(|id| seen.insert(*id)) {
+            if !shared(id) && denied(id) {
+                return true;
+            }
+            up = local.get(id).and_then(|node| node.place.parent.as_ref());
+        }
+        false
+    };
+    let moved_out = |node: &Node| {
+        let parent = node.place.parent.as_ref();
+        parent.is_some_and(|up| !shared(up) && under_denied(up))
+    };
+    (local.iter())
+        .filter(|(id, node)| shared(id) && moved_out(node))
+        .map(|(id, _)| id.clone())
+        .collect()
 }
 
 /// Cùng một chỗ đụng thì cùng một mã, nên ghép lại sau khi tắt giữa chừng không hỏi hai lần.

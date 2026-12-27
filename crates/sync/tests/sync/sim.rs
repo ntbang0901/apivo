@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use crate::{
     files::Files,
     mem::{Mem, User, canonical, kind_of, text},
-    server::{Can, Reply, Server},
+    server::{Can, Reply, Role, Server},
 };
 
 pub struct Rng(pub u64);
@@ -58,8 +58,6 @@ pub struct Setup {
     pub roll_back: bool,
     /// Quyền của từng người trên từng collection đổi liên tục, kể cả mất cả workspace.
     pub rights: bool,
-    /// Gói đẩy vào hết hoặc không vào gì.
-    pub atomic: bool,
     /// Mỗi máy ít được nối mạng, nên gói đẩy dài.
     pub mostly_offline: bool,
 }
@@ -316,7 +314,6 @@ pub struct Client<U: User> {
     pub engine: Engine,
     pub quiet: bool,
     pub notes: Notes,
-    pub banned: bool,
     page: u32,
     pack: usize,
 }
@@ -325,16 +322,19 @@ fn reply(server: &mut Server, name: &str, call: &Call) -> Heard {
     match call {
         Call::Push(push) => match server.push(name, push) {
             Reply::Fine(answer) => Heard::Answer(answer),
+            Reply::Gone => Heard::Gone,
             _ => Heard::Forked,
         },
         Call::Pull(pull) => match server.pull(name, pull) {
             Reply::Fine(page) => Heard::Page(page),
             Reply::Resync { view, seq } => Heard::Resync { view, seq },
             Reply::Forked => Heard::Forked,
+            Reply::Gone => Heard::Gone,
         },
         Call::Chain => Heard::Chain(server.chain()),
         Call::At(at) => match server.at(name, at) {
             Reply::Fine(news) => Heard::Items(news),
+            Reply::Gone => Heard::Gone,
             _ => Heard::Forked,
         },
     }
@@ -349,7 +349,6 @@ impl<U: User> Client<U> {
             engine,
             quiet: false,
             notes: Notes::default(),
-            banned: false,
             page,
             pack,
         }
@@ -388,11 +387,7 @@ impl<U: User> Client<U> {
             }
             Step::Stop(_) => Ok(()),
             Step::Call(call) => {
-                let mut heard = if self.banned {
-                    Heard::Gone
-                } else {
-                    reply(server, &self.name, &call)
-                };
+                let mut heard = reply(server, &self.name, &call);
                 if net == Net::Twice
                     && let (Call::Push(push), Heard::Answer(first)) = (&call, &heard)
                 {
@@ -501,8 +496,8 @@ fn trace<U: User>(what: &str, clients: &mut [Client<U>], server: &Server, last: 
             now += &format!("  {name} gói xóa={} nền={:?}\n", op.delete, op.base_content);
         }
         now += &format!(
-            "  {name} dấu={:?} con trỏ={} thấy={} mời ra={}\n",
-            dirty.0, dirty.1, dirty.2, client.banned
+            "  {name} dấu={:?} con trỏ={} thấy={}\n",
+            dirty.0, dirty.1, dirty.2
         );
     }
     for r in server.all().iter().filter(|r| r.id.starts_with(&only)) {
@@ -535,7 +530,6 @@ pub fn run<U: User>(
 ) -> Result<Tally, String> {
     let mut rng = Rng(seed);
     let mut server = Server::new();
-    server.atomic = setup.atomic;
     let mut tally = Tally::default();
     let mut words = Words {
         count: 0,
@@ -559,6 +553,7 @@ pub fn run<U: User>(
     // Mỗi máy có lúc dài không mạng.
     let mut offline = vec![0usize; setup.machines];
     let mut last = String::new();
+    let mut banned = vec![false; setup.machines];
     for at in 0..setup.actions {
         let who = rng.below(setup.machines);
         let before: HashSet<String> = clients[who].disk.tree().into_keys().collect();
@@ -629,23 +624,35 @@ pub fn run<U: User>(
                 .filter(|r| r.place.parent.is_none() && r.id != MANIFEST)
                 .map(|r| r.id)
                 .collect();
-            if !roots.is_empty() {
-                let root = &roots[rng.below(roots.len())];
-                let can = [Can::Nothing, Can::Nothing, Can::See, Can::Write][rng.below(4)];
-                // Người số 0 luôn thấy hết, như chủ server.
-                server.grant(
-                    &format!("nguoi-{}", 1 + rng.below(setup.machines - 1)),
-                    root,
-                    can,
-                );
+            // Người số 0 luôn thấy hết, như chủ server.
+            let name = format!("nguoi-{}", 1 + rng.below(setup.machines - 1));
+            let out = banned[name["nguoi-".len()..].parse::<usize>().unwrap()];
+            match rng.below(8) {
+                _ if out => {}
+                0 => server.join(&name, Role::Editor),
+                1 => server.join(&name, Role::Viewer),
+                can if !roots.is_empty() => {
+                    let root = &roots[rng.below(roots.len())];
+                    let can = [Can::Nothing, Can::See, Can::Write][can % 3];
+                    server.grant(&name, root, can);
+                }
+                _ => {}
+            }
+            // Được vào lại thì người dùng bấm đồng bộ tiếp.
+            let n: usize = name["nguoi-".len()..].parse().unwrap();
+            if !banned[n] && server.enters(&name) {
+                clients[n].engine.resume();
             }
         }
         if setup.rights && rng.chance(5) {
             // Bị mời ra khỏi workspace, hoặc được mời lại.
-            let client = &mut clients[1 + rng.below(setup.machines - 1)];
-            client.banned = !client.banned;
-            if !client.banned {
-                client.engine.resume();
+            let n = 1 + rng.below(setup.machines - 1);
+            banned[n] = !banned[n];
+            if banned[n] {
+                server.remove(&clients[n].name);
+            } else {
+                server.join(&clients[n].name, Role::Editor);
+                clients[n].engine.resume();
             }
         }
         if setup.rights && rng.chance(4) {
@@ -705,22 +712,21 @@ pub fn run<U: User>(
             }
         }
     }
-    for (client, spoiled) in clients.iter_mut().zip(&mut spoiled) {
+    for ((client, spoiled), banned) in clients.iter_mut().zip(&mut spoiled).zip(banned) {
         for (id, content) in spoiled.drain(..) {
             if !client.disk.repair(&id) && (!words.strict || client.disk.discarded(&id)) {
                 words.gone(&text(&content), "");
             }
         }
-        if client.banned {
-            client.banned = false;
-            client.engine.resume();
+        if banned || !server.enters(&client.name) {
+            server.join(&client.name, Role::Editor);
         }
+        // Người bị dừng vì mất quyền bấm đồng bộ tiếp. Kho bị chép lùi cũng trả lại quyền cũ, nên
+        // không biết trước được ai đang dừng.
+        client.engine.resume();
     }
     // Ai đang chỉ được xem thì cho sửa, để bản đang giữ ở máy đi được. Ai không thấy thì vẫn không thấy.
-    server
-        .db
-        .execute("UPDATE grants SET can=2 WHERE can=1", [])
-        .unwrap();
+    server.let_viewers_write();
     // Có mạng lại, không ai sửa nữa: phải tự yên.
     let mut calm = 0;
     while calm < 2 {
@@ -782,7 +788,7 @@ pub fn run<U: User>(
             if server.seq() != before {
                 return Err(format!("seed {seed}: gửi lại lượt {round} làm đổi dữ liệu"));
             }
-            server.db.execute("DELETE FROM push", []).unwrap();
+            server.forget_answers();
         }
     }
     Ok(tally)
@@ -808,9 +814,25 @@ fn verify<U: User>(
         let mut tree = client.disk.tree();
         let kept = seen_by(server, &client.name);
         live.extend(tree.values().flat_map(|n| self::words(&text(&n.content))));
-        // Hai ID cố định mà người này không được thấy bản của server thì ở lại máy, thôi gửi.
+        // Thứ server từ chối thì ở lại máy, thôi gửi: hai ID cố định mà người này không được thấy bản
+        // của server, và với khách là collection tự tạo cùng mọi thứ trong đó.
         let refused = &client.engine.state().refused;
-        tree.retain(|id, _| kept.contains_key(id) || !(id == GLOBALS && refused.contains_key(id)));
+        let guest = !server.creates(&client.name);
+        let local = |id: &str| {
+            let mut at = Some(id.to_owned());
+            while let Some(id) = at {
+                if refused.contains_key(&id) && (guest || id == GLOBALS) {
+                    return true;
+                }
+                at = tree.get(&id).and_then(|node| node.place.parent.clone());
+            }
+            false
+        };
+        let stays: Vec<String> = (tree.keys())
+            .filter(|id| !kept.contains_key(*id) && local(id))
+            .cloned()
+            .collect();
+        tree.retain(|id, _| !stays.contains(id));
         if tree != kept {
             return Err(format!(
                 "seed {seed}: {} khác server\n{}",
@@ -824,12 +846,14 @@ fn verify<U: User>(
         aside.extend(self::words(&client.disk.aside()));
         let questions = &client.engine.state().questions;
         let sent: BTreeSet<&String> = (questions.iter())
-            .filter(|(_, a)| !a.question.settled && !a.own)
+            // Câu hỏi về thứ chỉ nằm ở máy này thì chờ cùng nó.
+            .filter(|(_, a)| !a.question.settled && !a.own && !stays.contains(&a.question.item))
             .map(|(id, _)| id)
             .collect();
         let all = server.questions();
         let visible = |q: &&s1post_wire::Question| {
             server.can(&client.name, &server.root_of(&q.item)) != Can::Nothing
+                && !stays.contains(&q.item)
         };
         let wanted: BTreeSet<&String> = all.iter().filter(visible).map(|q| &q.id).collect();
         if sent != wanted {

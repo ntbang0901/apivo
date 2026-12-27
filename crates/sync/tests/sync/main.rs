@@ -11,11 +11,15 @@ mod sim;
 use std::cell::Cell;
 
 thread_local! {
-    /// Luật của server giả đang bị bỏ trên luồng này.
+    /// Luật mà lớp bọc quanh server đang bỏ trên luồng này.
     static BROKEN_SERVER: Cell<Option<&'static str>> = const { Cell::new(None) };
 }
 
-/// Bỏ một luật, của máy khách hay của server giả, trên luồng này.
+pub fn is_broken(rule: &str) -> bool {
+    BROKEN_SERVER.get() == Some(rule)
+}
+
+/// Bỏ một luật, của máy khách hay của lớp bọc quanh server, trên luồng này.
 pub fn break_rule(rule: Option<&'static str>) {
     s1post_sync::break_rule(rule);
     BROKEN_SERVER.set(rule);

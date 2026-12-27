@@ -4490,6 +4490,8 @@ name = "s1post-sync"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "s1post-access",
+ "s1post-server",
  "s1post-store",
  "s1post-sync",
  "s1post-wire",

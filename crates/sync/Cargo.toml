@@ -20,6 +20,8 @@ uuid = { version = "1", features = ["v4", "v5"] }
 
 [dev-dependencies]
 rusqlite = { workspace = true, features = ["serialize"] }
+s1post-access.workspace = true
+s1post-server = { workspace = true, features = ["testing"] }
 s1post-sync = { path = ".", features = ["broken-rules"] }
 serde-saphyr.workspace = true
 sha2.workspace = true

@@ -34,13 +34,7 @@ pub async fn clean(store: &Store, keep: Keep) -> Result<(), Trouble> {
         .writer
         .run(move |tx| raise_floor(tx, keep.history))
         .await?;
-    // Thứ tự có ý nghĩa: câu trả lời cũ trước, rồi phần tử, rồi bản cũ của thứ đã quên.
-    for step in [
-        forget_questions,
-        forget_items,
-        forget_versions,
-        forget_marks,
-    ] {
+    for step in FORGETTING {
         while store.writer.run(move |tx| step(tx, before)).await? > 0 {}
     }
     let removed = store
@@ -58,6 +52,29 @@ pub async fn clean(store: &Store, keep: Keep) -> Result<(), Trouble> {
         .run(move |tx| forget_keys(tx, keep.audit))
         .await?;
     forget_blobs(store).await
+}
+
+/// Một đợt quên, trả về số dòng vừa xóa.
+type Forgetting = fn(&Tx, i64) -> Result<usize, Trouble>;
+
+/// Thứ tự có ý nghĩa: câu trả lời cũ trước, rồi phần tử, rồi bản cũ của thứ đã quên.
+const FORGETTING: [Forgetting; 4] = [
+    forget_questions,
+    forget_items,
+    forget_versions,
+    forget_marks,
+];
+
+/// Quên ngay mọi thứ trước số `before`, không đợi hết hạn giữ. Cho bài thử của crate khác, nơi việc
+/// dọn phải xảy ra đúng lúc bài thử muốn.
+#[cfg(feature = "testing")]
+pub fn forget_before(tx: &Tx, before: i64) -> Result<(), Trouble> {
+    tx.db
+        .execute("UPDATE meta SET floor = max(floor, ?1)", [before])?;
+    for step in FORGETTING {
+        while step(tx, before)? > 0 {}
+    }
+    Ok(())
 }
 
 /// Nâng mốc trước khi xóa: máy nào kéo giữa hai đợt đều phải thấy mốc mới và kéo lại từ đầu.

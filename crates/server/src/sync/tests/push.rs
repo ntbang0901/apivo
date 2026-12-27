@@ -194,3 +194,34 @@ async fn a_question_waits_for_its_content_and_viewers_may_not_ask() {
         .await;
     assert_eq!(answer.questions, [Asked::Refused]);
 }
+
+#[tokio::test]
+async fn a_pack_that_only_moves_does_not_bring_back_the_old_kind() {
+    let world = World::new().await;
+    let a = world.editor("a").await;
+    let made = world
+        .push(
+            &a,
+            vec![
+                new_item("c1", "collection", None),
+                new_item("c2", "collection", None),
+                new_item("r1", "request", Some("c1")),
+            ],
+        )
+        .await;
+    let (content_rev, place_rev) = revs(&made[2]);
+    revs(
+        &world
+            .push(&a, vec![edit("r1", "websocket", content_rev, "đổi loại")])
+            .await[0],
+    );
+    // Máy này chưa hay chuyện đổi loại, chỉ kéo sang collection khác.
+    revs(
+        &world
+            .push(&a, vec![move_to("r1", "request", place_rev, Some("c2"))])
+            .await[0],
+    );
+    let page = world.everything(&a).await;
+    let moved = page.items.iter().find(|news| news.id == "r1").unwrap();
+    assert_eq!(moved.item.as_ref().unwrap().kind, "websocket");
+}

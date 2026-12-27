@@ -9,7 +9,7 @@ use super::{Change, ChangeKind, Engine, Stage, Why};
 use crate::{
     Node, Snapshot,
     ops::operations,
-    plan::{Plan, reconcile, top_down},
+    plan::{Plan, reconcile, stranded, top_down},
     rules::broken,
     state::{Applying, Asking, Disk, Refusal, Refused, Trouble},
 };
@@ -112,6 +112,7 @@ impl Engine {
         let touched = |id: &Option<String>| id.as_ref().is_some_and(|id| got.contains_key(id));
         (self.state.refused)
             .retain(|id, refused| !got.contains_key(id) && !touched(&refused.parent));
+        self.state.undo.extend(stranded(&self.state, &now));
         let plan = reconcile(&self.state, &now, &got);
         for asking in self.state.questions.values_mut() {
             let item = &asking.question.item;

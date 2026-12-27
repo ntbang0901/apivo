@@ -313,7 +313,8 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
     }
     let one = find(&an, "Một").await;
     for (bench, who) in [(&an, "an"), (&binh, "binh")] {
-        let header = json!([{ "name": "Authorization", "value": format!("Bearer {who}-khoa-thu") }]);
+        let header =
+            json!([{ "name": "Authorization", "value": format!("Bearer {who}-khoa-thu") }]);
         set(bench, &one, json!({ "headers": header })).await;
     }
     sync(&an).await;
@@ -321,13 +322,19 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
 
     let hidden = asked(&binh).await;
     for side in ["current", "other"] {
-        assert!(!hidden[side].as_str().unwrap().contains("khoa-thu"), "{hidden}");
+        assert!(
+            !hidden[side].as_str().unwrap().contains("khoa-thu"),
+            "{hidden}"
+        );
     }
     assert_eq!(hidden["hidden"], true);
-    let shown = binh
-        .call("sync.questions", json!({ "reveal": true }))
-        .await;
-    assert!(shown[0]["current"].as_str().unwrap().contains("binh-khoa-thu"));
+    let shown = binh.call("sync.questions", json!({ "reveal": true })).await;
+    assert!(
+        shown[0]["current"]
+            .as_str()
+            .unwrap()
+            .contains("binh-khoa-thu")
+    );
     assert!(shown[0]["other"].as_str().unwrap().contains("an-khoa-thu"));
 }
 
