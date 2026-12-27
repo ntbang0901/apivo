@@ -1,8 +1,8 @@
 /**
  * Tên app ở mọi chỗ người dùng nhìn thấy trong giao diện. Tên crate, lệnh, link, thư mục dữ liệu và đuôi
  * file là chuyện khác: phần ruột còn dùng tên cũ, đổi ở đây là người dùng chép lệnh không chạy được.
- * `tauri.conf.json` và `APP_NAME` của `s1post-core` phải khớp, có test giữ. Trong câu trên màn hình thì viết `{app}`, `{cli}`, `{manifest}`,
- * `t()` tự điền.
+ * `tauri.conf.json` và `APP_NAME` của `s1post-core` phải khớp, có test giữ. Trong câu trên màn hình thì
+ * viết `{app}`, `{cli}`, `{manifest}`, `t()` tự điền.
  */
 export const APP_NAME = 'apivo';
 
