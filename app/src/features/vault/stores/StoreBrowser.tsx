@@ -71,7 +71,7 @@ interface Props {
   onPath: (path: Level[]) => void;
   /** Chọn được nhiều: những chỗ đang được đánh dấu. */
   picked?: ReadonlyMap<string, string>;
-  onPick: (entry: KeystoreEntry, on: boolean) => void;
+  onPick: (entries: KeystoreEntry[], on: boolean) => void;
 }
 
 const ROW = 30;
@@ -82,15 +82,26 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
   const [query, setQuery] = useState('');
   const [round, setRound] = useState(0);
   const { listing, problem, busy, more } = useListing(store, at, query.trim(), round);
-  const enter = (entry: KeystoreEntry) => {
+  const go = (next: Level[]) => {
     setQuery('');
-    onPath([...path, { at: entry.place, name: entry.name }]);
+    onPath(next);
+  };
+  const enter = (entry: KeystoreEntry) => {
+    go([...path, { at: entry.place, name: entry.name }]);
   };
   // Chọn một chỗ của Vault thì còn phải vào trong để chọn trường. Chọn nhiều thì đánh dấu cả secret.
   const opens = (entry: KeystoreEntry) =>
     entry.folder || (!picked && store.config.kind === 'hashiCorp' && !isFields(store, at));
   const box = useRef<HTMLDivElement>(null);
+  // Nút vừa bấm biến mất cùng danh sách cũ, nên phím phải được đưa vào danh sách mới.
+  useEffect(() => {
+    if (listing && document.activeElement?.matches('body, [data-dialog]')) {
+      box.current?.querySelector<HTMLElement>('button, [role="checkbox"]')?.focus();
+    }
+  }, [listing]);
   const entries = listing?.entries ?? [];
+  const free = picked ? entries.filter((entry) => !entry.folder && entry.linked === null) : [];
+  const taken = free.filter((entry) => picked?.has(entry.place)).length;
   const isMany = entries.length > MANY;
   const list = useVirtualizer({
     count: isMany ? entries.length : 0,
@@ -109,16 +120,19 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
           icon={ArrowLeft}
           size="sm"
           disabled={!path.length}
-          onClick={() => {
-            setQuery('');
-            onPath(path.slice(0, -1));
-          }}
+          onClick={() => go(path.slice(0, -1))}
         />
         <span className={styles.crumbs} title={path.map(({ name }) => name).join(' ')}>
           {path.length ? path.map(({ name }) => name).join(' › ') : store.name}
         </span>
         <span className={styles.space} />
-        <SearchField label={t('Tìm theo tên')} value={query} onChange={setQuery} />
+        <SearchField
+          label={t('Tìm theo tên')}
+          value={query}
+          onChange={setQuery}
+          // Enter ở ô tìm không được bấm nút chính của hộp.
+          onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
+        />
       </div>
       {problem && (
         <Banner
@@ -132,10 +146,30 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
           {problem}
         </Banner>
       )}
+      {free.length > 1 && (
+        <Checkbox
+          label={
+            listing?.next
+              ? t('Chọn cả {count} mục đã tải', { count: free.length })
+              : t('Chọn cả {count} mục ở đây', { count: free.length })
+          }
+          checked={taken === free.length}
+          indeterminate={taken > 0 && taken < free.length}
+          onChange={(on) => onPick(free, on)}
+        />
+      )}
       <div ref={box} className={styles.entries}>
         {!listing && !problem && <Waiting />}
         {listing && entries.length === 0 && (
-          <p className={styles.about}>{query ? t('Không có tên nào khớp') : t('Ở đây trống')}</p>
+          <p className={styles.about}>
+            {query
+              ? t('Không có tên nào khớp')
+              : !at && store.config.kind === 'hashiCorp'
+                ? t(
+                    'Token này không xem được danh sách KV nào. Vẫn gõ thẳng đường dẫn của secret vào mục được.',
+                  )
+                : t('Ở đây trống')}
+          </p>
         )}
         <ul>
           {first > 0 && <li aria-hidden style={{ height: first * ROW }} />}
@@ -158,7 +192,7 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
                   <Checkbox
                     label={entry.name}
                     checked={picked.has(entry.place)}
-                    onChange={(on) => onPick(entry, on)}
+                    onChange={(on) => onPick([entry], on)}
                   />
                 ) : (
                   <span className={styles.taken}>
@@ -169,7 +203,7 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
                   </span>
                 )
               ) : (
-                <button type="button" className={styles.open} onClick={() => onPick(entry, true)}>
+                <button type="button" className={styles.open} onClick={() => onPick([entry], true)}>
                   <KeyRound size={14} aria-hidden />
                   <span className={styles.name} title={entry.name}>
                     {entry.name}

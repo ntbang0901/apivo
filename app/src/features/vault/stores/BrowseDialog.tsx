@@ -30,7 +30,7 @@ function Browse({ store, close }: { store: KeystoreView; close: (place?: string)
         store={store}
         path={path}
         onPath={setPath}
-        onPick={(entry) => close(entry.place)}
+        onPick={([entry]) => close(entry?.place)}
       />
     </Dialog>
   );

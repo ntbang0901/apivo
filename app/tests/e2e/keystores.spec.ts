@@ -386,8 +386,8 @@ test('thêm hàng loạt từ một thư mục, rồi xóa kho và hoàn tác', 
   const dialog = page.getByRole('dialog', { name: 'Thêm mục từ “Kho công ty”' });
   await dialog.getByRole('button', { name: 'secret/' }).click();
   await dialog.getByRole('button', { name: 'app/' }).click();
-  await dialog.getByRole('checkbox', { name: 'prod' }).click();
-  await dialog.getByRole('checkbox', { name: 'stripe' }).click();
+  await dialog.getByRole('checkbox', { name: 'Chọn cả 2 mục ở đây' }).click();
+  await expect(dialog.getByRole('checkbox', { name: 'stripe' })).toBeChecked();
   await dialog.getByRole('button', { name: /Tiếp/ }).click();
   const list = dialog.getByRole('list', { name: 'Các mục sẽ thêm' });
   await expect(list).toContainText('Đã có: Khóa prod');
@@ -407,6 +407,84 @@ test('thêm hàng loạt từ một thư mục, rồi xóa kho và hoàn tác', 
   await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText('Kho đã bị xóa');
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
   await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText('Kho công ty');
+});
+
+test('nối kho chỉ bằng bàn phím, và phím không rơi ra ngoài khi hộp đổi bước', async ({
+  openApp,
+  vault,
+}) => {
+  const page = await openApp();
+  await openVaultTab(page);
+  await section(page, 'Kho ngoài');
+  await page.getByRole('button', { name: 'Nối kho' }).first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /HashiCorp Vault/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Tên kho' })).toBeFocused();
+  await page.keyboard.type('Vault phím');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type(vault.url);
+  await page.getByRole('combobox', { name: 'Cách đăng nhập' }).click();
+  await page.getByRole('option', { name: 'Dán token' }).click();
+  await page.getByLabel('Token', { exact: true }).fill(TOKEN);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Kho “Vault phím” đã sẵn sàng')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Thêm mục từ kho…' }).press('Enter');
+  await page.getByRole('dialog').getByRole('button', { name: 'secret/' }).press('Enter');
+  await expect(page.getByRole('dialog').getByText('Ở đây trống')).toBeVisible();
+});
+
+test('token hỏng thì kho nói rõ và thay được ngay ở dòng đó', async ({
+  openApp,
+  workspace,
+  vault,
+}) => {
+  vault.secrets.set('app/prod', { password: FIRST });
+  const token = hashiCorp(vault, { method: 'token', fromFile: false });
+  await connect(workspace, token, 'kv2:secret:app/prod#password', { token: 'token-da-het-han' });
+  const page = await openApp();
+  await openVaultTab(page);
+  await section(page, 'Kho ngoài');
+  const row = page.getByRole('listitem').filter({ hasText: 'Kho công ty' });
+  await row.getByRole('button', { name: 'Kiểm tra' }).click();
+  await expect(row).toContainText('Token đã hết hạn hoặc không dùng được nữa');
+  await row.getByRole('button', { name: 'Thay token…' }).click();
+  await page.getByLabel('Token mới').fill(TOKEN);
+  await page.keyboard.press('Enter');
+  await expect(row).toContainText('Liên lạc được, đang đăng nhập là thu');
+  await expect(row).toContainText('Sẵn sàng');
+
+  await page.getByRole('button', { name: 'Việc khác với Kho công ty' }).click();
+  await page.getByRole('menuitem', { name: 'Sửa…' }).click();
+  await page.getByRole('textbox', { name: 'Địa chỉ' }).fill('https://noi-khac.vi-du.vn');
+  await expect(page.getByText(/Địa chỉ đã đổi nên phải gõ lại khóa đăng nhập/)).toBeVisible();
+});
+
+test('lần đăng nhập bị dừng ở nơi khác thì hộp nói rõ, và đóng khi kho bị xóa', async ({
+  openApp,
+  workspace,
+  vault,
+}) => {
+  vault.holdLogin();
+  const redirect = 'http://127.0.0.1/oidc/callback';
+  const auth = { method: 'oidc', mount: '', role: '', redirect };
+  const id = await connect(workspace, hashiCorp(vault, auth), 'kv2:secret:app/prod#password');
+  const page = await openApp();
+  await openVaultTab(page);
+  await section(page, 'Kho ngoài');
+  const row = page.locator('[data-store="Kho công ty"]');
+  await row.getByRole('button', { name: 'Đăng nhập' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Đăng nhập kho “Kho công ty”' });
+  await expect(dialog.getByRole('button', { name: 'Mở lại trang' })).toBeVisible();
+  await expect(row).toContainText('Đang đăng nhập');
+  await workspace.call('keystore.cancel', { id });
+  await expect(dialog.getByRole('alert')).toContainText('đã bị dừng');
+  await dialog.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(dialog.getByRole('button', { name: 'Mở lại trang' })).toBeVisible();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await workspace.call('keystore.remove', { id });
+  await expect(dialog).toHaveCount(0);
 });
 
 test('dòng lệnh liên kết, thử và chạy với cùng dữ liệu', async ({
