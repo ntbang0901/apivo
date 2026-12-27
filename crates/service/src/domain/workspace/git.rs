@@ -20,6 +20,7 @@ pub(super) fn changes(root: &Path) -> Option<u32> {
         "--untracked-files=all",
         "--",
         "s1post.yaml",
+        s1post_scan::IGNORE_FILE,
     ];
     args.extend(Workspace::ITEM_PATHS);
     let out = Git::new(root).run(&args, limit).ok()?;
