@@ -9,6 +9,20 @@ export const DEFAULT_THEMES: Record<'light' | 'dark', string> = {
   dark: 'cam-toi',
 };
 
+/** Biến màu theme nào cũng phải có, đủ và đúng. Thiếu một biến là chỗ dùng nó mất màu. */
+export const THEME_VARIABLES = [
+  ...['bg', 'surface', 'surface-2', 'surface-3', 'border', 'border-strong'],
+  ...['text', 'text-2', 'text-3'],
+  ...['accent', 'accent-hover', 'accent-soft', 'on-accent'],
+  ...['accent-fill', 'accent-fill-hover', 'on-accent-fill', 'focus', 'selection'],
+  ...['ok', 'warn', 'error', 'info'].flatMap((kind) => [kind, `${kind}-soft`]),
+  ...['get', 'post', 'put', 'patch', 'delete', 'head', 'options'].map((name) => `method-${name}`),
+  ...['key', 'string', 'number', 'keyword', 'comment', 'tag', 'attribute'].map(
+    (name) => `syntax-${name}`,
+  ),
+  ...['shadow-1', 'shadow-2', 'shadow-3', 'scrim', 'stamp-red', 'stamp-blue'],
+];
+
 interface Source {
   id: string;
   kind: 'light' | 'dark';

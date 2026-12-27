@@ -1,40 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast } from './color';
-import { themeCss } from './themeCss';
+import { THEME_VARIABLES, themeCss } from './themeCss';
 import { THEMES, type Theme, themeById } from './themes';
 
 const SURFACES = ['bg', 'surface', 'surface-2', 'surface-3'];
-/** Mọi biến màu mà CSS của app dùng. Theme thiếu một biến là chỗ đó mất màu. */
-const NEEDED = [
-  ...SURFACES,
-  'border',
-  'border-strong',
-  'text',
-  'text-2',
-  'text-3',
-  'accent',
-  'accent-hover',
-  'accent-soft',
-  'on-accent',
-  'accent-fill',
-  'accent-fill-hover',
-  'on-accent-fill',
-  'focus',
-  'selection',
-  ...['ok', 'warn', 'error', 'info'].flatMap((kind) => [kind, `${kind}-soft`]),
-  ...['get', 'post', 'put', 'patch', 'delete', 'head', 'options'].map((name) => `method-${name}`),
-  ...['key', 'string', 'number', 'keyword', 'comment', 'tag', 'attribute'].map(
-    (name) => `syntax-${name}`,
-  ),
-  'shadow-1',
-  'shadow-2',
-  'shadow-3',
-  'scrim',
-  'stamp-red',
-  'stamp-blue',
-];
-
 const weak = (colors: Record<string, string>, inks: string[], backs: string[], least: number) =>
   inks.flatMap((ink) =>
     backs
@@ -45,11 +15,11 @@ const weak = (colors: Record<string, string>, inks: string[], backs: string[], l
 describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_, theme: Theme) => {
   const { colors, highContrast } = theme;
   const clear = highContrast ? 7 : 4.5;
-  const methods = NEEDED.filter((name) => name.startsWith('method-'));
-  const syntax = NEEDED.filter((name) => name.startsWith('syntax-'));
+  const methods = THEME_VARIABLES.filter((name) => name.startsWith('method-'));
+  const syntax = THEME_VARIABLES.filter((name) => name.startsWith('syntax-'));
 
   it('có đúng những biến màu mà app dùng', () => {
-    expect(Object.keys(colors).toSorted()).toEqual(NEEDED.toSorted());
+    expect(Object.keys(colors).toSorted()).toEqual(THEME_VARIABLES.toSorted());
     const hex = Object.entries(colors).filter(([name]) => !/^(shadow|scrim)/.test(name));
     expect(hex.filter(([, value]) => !/^#[0-9a-f]{6}$/.test(value))).toEqual([]);
   });
