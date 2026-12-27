@@ -487,4 +487,5 @@ export const en: Dictionary = {
   '{count} mock': '{count} {count:mock|mocks}',
   '{count} dataset': '{count} {count:dataset|datasets}',
   '{count} mẫu header': '{count} {count:header preset|header presets}',
+  'Xem được khi đã nhận xong': 'Available once the response has arrived',
 };

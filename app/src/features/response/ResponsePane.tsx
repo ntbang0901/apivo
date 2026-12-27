@@ -30,11 +30,15 @@ export function ResponsePane({ id }: { id: string }) {
   const isSlow = useSlow(isSending);
   useUndoKey();
   const focus = useKeepFocus();
+  // Một vạch cho cả lúc gửi lẫn lúc nhận, để nó không chạy lại từ đầu giữa chừng. Luồng sự kiện có thể
+  // không bao giờ hết, và mỗi sự kiện hiện ra đã cho biết là đang nhận.
+  const bar = <ProgressBar busy={isSending && !receiving?.events} />;
   if (receiving) {
     return (
       <div className={styles.pane} {...focus}>
+        {bar}
         <Safe place="response:live" of={receiving.id}>
-          <LiveResponse key={receiving.id} id={id} />
+          <LiveResponse key={receiving.id} id={id} sections={sections} />
         </Safe>
       </div>
     );
@@ -42,6 +46,7 @@ export function ResponsePane({ id }: { id: string }) {
   if (!report || !current) {
     return (
       <div className={styles.pane} {...focus}>
+        {bar}
         <NoResponse id={id} isSlow={isSlow} />
       </div>
     );
@@ -50,7 +55,7 @@ export function ResponsePane({ id }: { id: string }) {
   const parent = sections.find((section) => section.id === current.under);
   return (
     <div className={styles.pane} aria-busy={isSending} {...focus}>
-      <ProgressBar busy={isSending} at="top" />
+      {bar}
       <ResponseHeader
         id={id}
         row="answer"

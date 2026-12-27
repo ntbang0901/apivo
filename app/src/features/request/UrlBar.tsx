@@ -15,7 +15,6 @@ import { Button } from '@/ui/Button';
 import { useSlow } from '@/ui/delay';
 import { namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
-import { ProgressBar } from '@/ui/ProgressBar';
 import { toast, toastError } from '@/ui/toast';
 import { MethodMenu } from '../parts/MethodMenu';
 import { pathSpots, readUrl, showUrl } from '../parts/url';
@@ -106,9 +105,6 @@ export function UrlBar({ id }: { id: string }) {
           className={styles.url}
         />
         {host && <ReplaceHost id={id} url={address} host={host} busy={sending !== undefined} />}
-        <span className={styles.progress}>
-          <ProgressBar busy={sending !== undefined} />
-        </span>
       </div>
       <div className={styles.action}>
         {/* Nút Gửi vẫn giữ chỗ trong lúc gửi, để ô địa chỉ không đổi bề rộng. */}

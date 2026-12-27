@@ -21,8 +21,14 @@ import { LiveText } from './LiveText';
 
 type Incoming = NonNullable<Api['response.incoming']['result']>;
 
+interface Props {
+  id: string;
+  /** Các mục khi đã nhận xong. */
+  sections: EditorSection[];
+}
+
 /** Response đang về. Nhận xong thì khung response thường hiện thay. */
-export function LiveResponse({ id }: { id: string }) {
+export function LiveResponse({ id, sections }: Props) {
   const receiving = useSends((state) => state.receiving[id]);
   const head = useHead(receiving);
   // Chung với khung response thường, để nhận xong vẫn ở đúng mục đang xem.
@@ -36,7 +42,7 @@ export function LiveResponse({ id }: { id: string }) {
       <ResponseHeader
         id={id}
         label={t('Các mục của response')}
-        sections={liveSections(response.headers.length)}
+        sections={liveSections(sections, response.headers)}
         current={section}
         onChange={choose}
       >
@@ -71,19 +77,27 @@ export function LiveResponse({ id }: { id: string }) {
   );
 }
 
-const liveSections = (headers: number): EditorSection[] => [
-  { id: 'body', order: 10, title: () => 'Body', component: Nothing },
-  {
-    id: 'headers',
-    order: 30,
-    title: () => 'Headers',
-    component: Nothing,
-    useMark: () => headers,
-  },
-];
+/**
+ * Vẫn đủ các mục, để hàng mục đứng yên từ lúc nhận tới lúc xong. Số của lần gửi trước thì bỏ, chỉ giữ số
+ * đã biết của lần này.
+ */
+function liveSections(sections: EditorSection[], headers: Incoming['response']['headers']) {
+  const known: Record<string, number> = {
+    body: 0,
+    headers: headers.length,
+    cookies: headers.filter(({ name }) => /^set-cookie$/i.test(name)).length,
+  };
+  return sections.map(
+    (section): EditorSection => ({
+      ...section,
+      useMark: () => known[section.id] ?? 0,
+      useFailing: undefined,
+      notYet: section.id === 'body' || section.id === 'headers' ? undefined : whenDone,
+    }),
+  );
+}
 
-/** Nội dung của response đang về do chính khung này vẽ. */
-const Nothing = () => null;
+const whenDone = () => t('Xem được khi đã nhận xong');
 
 interface BodyProps {
   id: string;

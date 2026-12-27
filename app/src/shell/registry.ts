@@ -127,6 +127,8 @@ export interface EditorSection {
   useFailing?: (id: string) => boolean;
   /** Tên ngắn của mục còn đứng riêng khi hàng hẹp và các mục đã gom lại. */
   brief?: Text;
+  /** Có đó để hàng mục không đổi chỗ, nhưng chưa mở được: lời giải thích hiện khi trỏ vào. */
+  notYet?: Text;
   /** Không đứng trên hàng mục mà là một nút ở hàng thứ hai của mục này. */
   under?: string;
 }

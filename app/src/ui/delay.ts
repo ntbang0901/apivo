@@ -6,21 +6,21 @@ export const BEFORE = 200;
 export const AT_LEAST = 300;
 
 /**
- * `true` khi `busy` đã kéo dài quá `BEFORE`, và từ đó giữ ít nhất `hold` ms. Cho thứ nằm chồng lên nội
+ * `true` khi `busy` đã kéo dài quá `before`, và từ đó giữ ít nhất `hold` ms. Cho thứ nằm chồng lên nội
  * dung. Nội dung thật tới thì vẽ ngay, không đợi thứ này tắt.
  */
-export function useBusy(busy: boolean, hold = AT_LEAST): boolean {
+export function useBusy(busy: boolean, hold = AT_LEAST, before = BEFORE): boolean {
   const [shown, setShown] = useState(false);
   const since = useRef(0);
   useEffect(() => {
     if (busy === shown) return;
-    const wait = busy ? BEFORE : Math.max(0, since.current + hold - Date.now());
+    const wait = busy ? before : Math.max(0, since.current + hold - Date.now());
     const timer = setTimeout(() => {
       since.current = Date.now();
       setShown(busy);
     }, wait);
     return () => clearTimeout(timer);
-  }, [busy, shown, hold]);
+  }, [busy, shown, hold, before]);
   return shown;
 }
 

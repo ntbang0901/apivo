@@ -52,7 +52,13 @@ export function ResponseHeader(props: Props) {
       <Tabs.Root value={opened} onValueChange={(next) => onChange(String(next))}>
         <Tabs.List className={styles.tabs} aria-label={label} activateOnFocus>
           {shown.map((section) => (
-            <Tabs.Tab key={section.id} value={section.id} className={styles.tab}>
+            <Tabs.Tab
+              key={section.id}
+              value={section.id}
+              className={styles.tab}
+              disabled={section.notYet !== undefined}
+              title={section.notYet?.()}
+            >
               {section.name}
               <Mark {...section} />
             </Tabs.Tab>
@@ -66,6 +72,7 @@ export function ResponseHeader(props: Props) {
               label: section.name,
               hint: typeof section.mark === 'boolean' ? undefined : section.mark || undefined,
               checked: section.id === opened,
+              disabled: section.notYet !== undefined,
               onSelect: () => onChange(section.id),
             }))
           }

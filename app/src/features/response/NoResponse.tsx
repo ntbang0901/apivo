@@ -7,7 +7,6 @@ import { Safe } from '@/shell/Safe';
 import { sendRequest } from '@/state/send';
 import { activeItem } from '@/state/tabs';
 import { Button } from '@/ui/Button';
-import { ProgressBar } from '@/ui/ProgressBar';
 import { toastError } from '@/ui/toast';
 import { useCleared } from './clear';
 import styles from './NoResponse.module.css';
@@ -22,7 +21,6 @@ export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
   const Instead = isCleared ? null : places.find((_, index) => shown[index])?.component;
   return (
     <>
-      <ProgressBar busy={isSlow} at="top" />
       <div className={styles.head} data-response-row="empty">
         <strong>Response</strong>
         <Parts of="responseTools" id={id} side="left" />

@@ -29,14 +29,6 @@
 }
 
 /* Thanh chạy lúc đang gửi phải nằm gọn trong góc bo của hộp. */
-.progress {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 5px;
-  pointer-events: none;
-}
-
 .action {
   display: grid;
   flex: none;

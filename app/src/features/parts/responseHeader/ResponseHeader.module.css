@@ -62,12 +62,16 @@
     color var(--quick);
 }
 
-.tab:hover {
+.tab[data-disabled] {
+  color: var(--text-3);
+}
+
+.tab:not([data-disabled]):hover {
   background: var(--hover);
   color: var(--text);
 }
 
-.tab:active,
+.tab:not([data-disabled]):active,
 .tab[data-popup-open] {
   background: var(--selected);
   color: var(--text);
