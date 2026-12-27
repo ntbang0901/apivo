@@ -257,3 +257,17 @@ test('chọn xong bằng phím mà con trỏ còn trên thẻ, máy đổi sáng
   await page.emulateMedia({ colorScheme: 'dark' });
   await wears(page, 'cam-toi');
 });
+
+test('tìm trong cài đặt ra đúng phần của theme', async ({ openApp }) => {
+  const page = await openApp();
+  await page.keyboard.press('Meta+Comma');
+  const search = page.getByRole('searchbox', { name: 'Tìm cài đặt' });
+  const found = page.getByRole('region', { name: 'Theme', exact: true });
+  const licenses = found.getByRole('button', { name: 'Nguồn màu và giấy phép' });
+  await search.fill('tương phản');
+  await expect(card(page, 'Rõ Nét Tối')).toBeVisible();
+  await expect(licenses).toBeHidden();
+  await search.fill('giấy phép');
+  await expect(licenses).toBeVisible();
+  await expect(card(page, 'Rõ Nét Tối')).toBeHidden();
+});

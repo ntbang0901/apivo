@@ -16,10 +16,12 @@ export const ROWS = {
     ...named('previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
   ],
   // Kiểu dùng quyết định trang đang có lưới nào, mà bảng lệnh chỉ kể những dòng mở ra là thấy.
-  theme: () =>
-    useSettings.getState().theme === 'system'
+  theme: () => [
+    ...(useSettings.getState().theme === 'system'
       ? named('theme', 'dayTheme', 'nightTheme')
-      : named('theme', 'fixedTheme'),
+      : named('theme', 'fixedTheme')),
+    t('Nguồn màu và giấy phép'),
+  ],
   editor: () =>
     named(
       'editor.fontFamily',

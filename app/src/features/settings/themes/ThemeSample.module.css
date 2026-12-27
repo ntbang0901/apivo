@@ -1,7 +1,7 @@
 .window {
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
-  height: 104px;
+  height: 112px;
   overflow: hidden;
   background: var(--surface);
   color: var(--text);
