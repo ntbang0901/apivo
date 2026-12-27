@@ -96,6 +96,11 @@ pub(super) async fn run_due(app: App, due: Due) {
         match begun {
             Ok(Begun::Running { done, .. }) => match done.await {
                 Ok(Ok(point)) if point.outcome == PointOutcome::Slept => continue,
+                // Không ghi được kết quả, chẳng hạn hết đĩa: nhật ký là chỗ còn lại để nói.
+                Ok(Err(error)) => {
+                    app.diary().note(&format!("monitor: {}", error.message));
+                    return;
+                }
                 _ => return,
             },
             Ok(_) => return,
