@@ -70,10 +70,7 @@ impl Engine {
             let by = known.map_or_else(|| author(got, &question.item), |known| known.by.clone());
             let at = known.map_or(self.now, |known| known.at);
             let by_theirs = known.is_some_and(|known| known.by_theirs);
-            let had = known.map_or_else(
-                || held_theirs(local, &question),
-                |known| known.had,
-            );
+            let had = known.map_or_else(|| held_theirs(local, &question), |known| known.had);
             let asking = Asking {
                 unsent: false,
                 own: false,

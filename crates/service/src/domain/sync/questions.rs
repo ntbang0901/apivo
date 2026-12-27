@@ -52,7 +52,9 @@ struct Shown {
 #[serde(tag = "who", rename_all = "camelCase")]
 enum Who {
     You,
-    Person { name: String },
+    Person {
+        name: String,
+    },
     /// Máy này từng giữ bản đó, ai viết thì không biết.
     Had,
     Unknown,
