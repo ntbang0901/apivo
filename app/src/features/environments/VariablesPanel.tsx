@@ -18,7 +18,7 @@ import {
   useActiveEnvironment,
   useVariables,
 } from '@/state/variables';
-import { VAULT } from '@/state/vault';
+import { useVaultItems, VAULT } from '@/state/vault';
 import { openVault } from '@/state/vaultPage';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
@@ -45,6 +45,7 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
   const place = isEnvironment ? null : node ? id : parent;
   const variables = useVariables(place, isEnvironment && id !== GLOBALS ? id : undefined);
   const used = useUsed(id, variables);
+  const items = useVaultItems();
   const query = useFind((state) => state.queries[id] ?? '');
   const [editing, setEditing] = useState<Editing | null>(null);
   const [isFolded, setFolded] = useMemory('all variables folded', false);
@@ -52,7 +53,7 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
   const card = (name: string, from: VisibleVariable[]) => (element: HTMLElement) =>
     setEditing({ name, place: element, variables: from });
 
-  const lacking = (name: string) => isLacking(findVariable(variables, name));
+  const lacking = (name: string) => isLacking(name, findVariable(variables, name), items);
   // Biến đang thiếu đứng trước, còn lại giữ thứ tự gặp trong request.
   const first = used.filter(isShown).toSorted((a, b) => Number(lacking(b)) - Number(lacking(a)));
   const needs = used.filter(lacking).length;
@@ -112,12 +113,18 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
                 </Group>
               ))}
               {!hasGlobals && !query && (
-                <p className={styles.none}>
-                  {t('Chưa có biến toàn cục nào.')}{' '}
-                  <button type="button" className={styles.link} onClick={() => openItem(GLOBALS)}>
-                    {t('Thêm§biến toàn cục')}
-                  </button>
-                </p>
+                <section aria-label={t('Biến toàn cục')} className={styles.group}>
+                  <header className={styles.header}>
+                    <Badge letter="G" tone="globals" />
+                    <h3 className={styles.title}>{t('Biến toàn cục')}</h3>
+                  </header>
+                  <p className={styles.none}>
+                    {t('Chưa có biến toàn cục nào.')}{' '}
+                    <button type="button" className={styles.link} onClick={() => openItem(GLOBALS)}>
+                      {t('Thêm§biến toàn cục')}
+                    </button>
+                  </p>
+                </section>
               )}
             </>
           )}
@@ -188,8 +195,19 @@ function byScope(variables: VisibleVariable[]): [VisibleVariable, VisibleVariabl
   return [...groups.values()];
 }
 
+interface BadgeProps {
+  letter: ReactNode;
+  tone: string;
+}
+
+const Badge = ({ letter, tone }: BadgeProps) => (
+  <span aria-hidden className={styles.badge} data-tone={tone}>
+    {letter}
+  </span>
+);
+
 /** Chữ cái nhận ra loại nơi giữ biến: E môi trường, C collection, G toàn cục. */
-function badge({ scope, origin }: VisibleVariable): { letter: ReactNode; tone: string } {
+function badge({ scope, origin }: VisibleVariable): BadgeProps {
   if (scope === VAULT) return { letter: <Lock size={10} />, tone: 'vault' };
   if (scope === TRIAL) return { letter: 'T', tone: 'trial' };
   const letter = { environment: 'E', collection: 'C', globals: 'G', dataset: 'D', vault: 'V' }[
@@ -200,7 +218,6 @@ function badge({ scope, origin }: VisibleVariable): { letter: ReactNode; tone: s
 
 function Group({ from, children }: { from: VisibleVariable; children: ReactNode }) {
   const title = originOf(from);
-  const { letter, tone } = badge(from);
   const open = () => {
     if (from.scope === VAULT) return openVault();
     if (from.origin === 'collection') showSection('group', from.scope, 'variables');
@@ -209,9 +226,7 @@ function Group({ from, children }: { from: VisibleVariable; children: ReactNode 
   return (
     <section aria-label={title} className={styles.group}>
       <header className={styles.header}>
-        <span aria-hidden className={styles.badge} data-tone={tone}>
-          {letter}
-        </span>
+        <Badge {...badge(from)} />
         <h3 className={styles.title}>{title}</h3>
         {from.scope !== TRIAL && (
           <IconButton

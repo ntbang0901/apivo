@@ -1,7 +1,8 @@
-/* Khung hẹp thì ô tìm co trước, tên khung giữ đủ chữ. */
+/* Lấy chỗ thừa trước tên khung, nên khung hẹp thì ô tìm hẹp theo còn tên vẫn đủ chữ. */
 .find {
-  flex: 0 100 148px;
+  flex: 1000 1 56px;
   min-width: 56px;
+  max-width: 148px;
 }
 
 .tools {
@@ -116,6 +117,7 @@
 }
 
 .row {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, min(154px, 45%)) minmax(0, 1fr);
   width: 100%;
@@ -150,8 +152,8 @@ button.row:focus-visible {
   font-weight: 500;
 }
 
+/* Không đặt `position` ở đây: nền của ô sẽ đè lên vòng bàn phím của cả dòng. */
 .cell {
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -229,8 +231,7 @@ textarea.input {
 }
 
 .none {
-  height: 24px;
-  margin-top: 18px;
+  margin: 0;
   padding-left: 6px;
   color: var(--text-2);
 }

@@ -3,7 +3,7 @@ import { Lock } from 'lucide-react';
 import { type ChangeEvent, type FocusEvent, type KeyboardEvent, useRef, useState } from 'react';
 import { shownValue } from '@/editor/template';
 import { likeBefore } from '@/editor/ValueForm';
-import type { VisibleVariable } from '@/engine/api';
+import type { VaultItemView, VisibleVariable } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { setTrial, TRIAL } from '@/state/trials';
@@ -27,17 +27,25 @@ function editable(variable: VisibleVariable | undefined): variable is VisibleVar
   return variable.scope !== VAULT && !variable.fromVault && vaultItemOf(variable.name) === null;
 }
 
+/** Mục trong két mà biến này lấy giá trị đang vướng gì, `null` khi không vướng hay không lấy từ két. */
+function troubleOf(name: string, variable: VisibleVariable | undefined, items: VaultItemView[]) {
+  const inVault = vaultItemOf(name) ?? variable?.fromVault ?? null;
+  return inVault === null ? null : vaultTrouble(inVault, items);
+}
+
 /** Chưa dùng được: chưa khai báo, chưa có giá trị, hoặc mục trong két chưa lấy được. */
-export const isLacking = (variable: VisibleVariable | undefined): boolean =>
-  !variable || variable.empty;
+export const isLacking = (
+  name: string,
+  variable: VisibleVariable | undefined,
+  items: VaultItemView[],
+): boolean => !variable || variable.empty || troubleOf(name, variable, items) !== null;
 
 export function VariableRow({ name, variable, used = false, onCard }: Props) {
   const [editing, setEditing] = useState(false);
   const row = useRef<HTMLButtonElement>(null);
   const items = useVaultItems();
-  const inVault = vaultItemOf(name) ?? variable?.fromVault ?? null;
-  const trouble = inVault === null ? null : vaultTrouble(inVault, items);
-  const isMissing = trouble !== null || isLacking(variable);
+  const trouble = troubleOf(name, variable, items);
+  const isMissing = isLacking(name, variable, items);
   const hidden = variable?.shadowed;
   const done = () => {
     setEditing(false);

@@ -206,3 +206,40 @@ test('khung Biến: giá trị nhiều dòng sửa xong vẫn đủ các dòng, 
     })
     .toBe('một\nhai\nbax\ny');
 });
+
+test('khung Biến: số biến cần giá trị đếm cả mục trong két chưa có', async ({
+  openApp,
+  workspace,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Gửi', url: '/x?a={{vault:Chưa có}}&b={{la}}' }) },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Gửi/ }).click();
+  await page.getByRole('button', { name: 'Biến của request' }).click();
+  const used = page.getByRole('region', { name: 'Request này dùng' });
+  await expect(used.locator('[data-lacking]')).toHaveCount(2);
+  await expect(used.getByText('2 cần giá trị')).toBeVisible();
+  // Chưa có biến toàn cục nào thì vẫn thấy chỗ của chúng và cách thêm.
+  await expect(page.getByRole('region', { name: 'Biến toàn cục' })).toBeVisible();
+});
+
+test('khung Biến hẹp nhất, chữ tiếng Anh: tên khung vẫn đủ chữ', async ({
+  openApp,
+  workspace,
+  page,
+}) => {
+  const settings = await workspace.call('settings.get', {});
+  await workspace.call('settings.set', { settings: { ...settings, language: 'en' } });
+  await page.setViewportSize({ width: 880, height: 640 });
+  await openApp();
+  await page.keyboard.press('Meta+t');
+  await page.getByRole('button', { name: 'Request variables' }).click();
+  await expect(page.locator('#side-panel')).toHaveCSS('width', '240px');
+  const title = page.locator('aside').getByRole('heading', { name: 'Request variables' });
+  const [needs, has] = await title.evaluate((h2) => [h2.scrollWidth, h2.clientWidth]);
+  expect(needs).toBeLessThanOrEqual(has ?? 0);
+});
