@@ -30,25 +30,17 @@ pub(super) struct SaveMonitor {
     pin: Option<bool>,
 }
 
-fn invalid_schedule(schedule: &Schedule) -> Option<String> {
-    let cron = schedule.cron.trim();
-    let tried = if cron.is_empty() { "* * * * *" } else { cron };
-    match Cron::parse(tried, &schedule.timezone) {
-        Err(error) => Some(error.to_string()),
-        Ok(parsed) if !cron.is_empty() && parsed.next(now(), 1).is_empty() => {
-            Some("lịch này không bao giờ tới lượt".into())
-        }
-        Ok(_) => None,
-    }
+fn parsed(cron: &str, timezone: &str) -> Result<Cron, ApiError> {
+    Cron::parse(cron, timezone).map_err(|error| ApiError::invalid(error.to_string()))
 }
 
-async fn check_schedule(schedule: &Schedule) -> Result<(), ApiError> {
-    let schedule = schedule.clone();
-    // Lịch không bao giờ tới lượt phải dò rất lâu mới biết.
-    match tokio::task::spawn_blocking(move || invalid_schedule(&schedule)).await? {
-        Some(why) => Err(ApiError::invalid(why)),
-        None => Ok(()),
-    }
+fn check_schedule(schedule: &Schedule) -> Result<(), ApiError> {
+    // Lịch trống vẫn phải mang múi giờ đúng, để điền lịch sau là chạy được.
+    let cron = match schedule.cron.trim() {
+        "" => "* * * * *",
+        cron => cron,
+    };
+    parsed(cron, &schedule.timezone).map(drop)
 }
 
 pub(super) fn signature(schedule: &Schedule) -> String {
@@ -77,7 +69,7 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
     if id.is_none() && doc.schedule.timezone.is_empty() {
         doc.schedule.timezone = local_timezone();
     }
-    check_schedule(&doc.schedule).await?;
+    check_schedule(&doc.schedule)?;
     let targets = doc.targets.clone();
     let requests = ctx
         .files(move |files| {
@@ -107,7 +99,7 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
         None => ctx
             .db()
             .monitor_row(&space, &id)?
-            .is_some_and(|row| row.enabled),
+            .is_some_and(|row| row.enabled && row.removed_at.is_none()),
     };
     switch(&ctx, &id, on, &schedule).await?;
     summary_of(&ctx, &id).await
@@ -189,14 +181,5 @@ pub(super) struct NextRuns {
 
 /// Những mốc giờ tới của một lịch đang soạn.
 pub(super) async fn next(_: Ctx, params: NextRuns) -> Result<Vec<i64>, ApiError> {
-    tokio::task::spawn_blocking(move || {
-        let found = Cron::parse(params.cron.trim(), &params.timezone)
-            .map_err(|error| ApiError::invalid(error.to_string()))?
-            .next(now(), AHEAD);
-        match found.is_empty() {
-            true => Err(ApiError::invalid("lịch này không bao giờ tới lượt")),
-            false => Ok(found),
-        }
-    })
-    .await?
+    Ok(parsed(&params.cron, &params.timezone)?.next(now(), AHEAD))
 }

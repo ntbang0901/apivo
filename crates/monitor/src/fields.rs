@@ -47,6 +47,7 @@ const FIELDS: [Field; 5] = [
     },
 ];
 const DAY_OF_MONTH: usize = 2;
+const MONTH: usize = 3;
 const DAY_OF_WEEK: usize = 4;
 
 /// `parts` là đúng năm ô. Lỗi là câu cho người dùng đọc.
@@ -68,6 +69,47 @@ pub(crate) fn check(parts: &[&str]) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Ngày nhỏ nhất trong ô ngày lớn hơn mọi tháng được chọn, như 31 tháng 2. Dò tới khi biết điều đó mất
+/// cả giây. Có ô thứ thì lịch vẫn tới, vì cron coi hai ô là "hoặc". `parts` đã qua [`check`].
+pub(crate) fn never_comes(parts: &[&str]) -> bool {
+    if !["*", "?"].contains(&parts[DAY_OF_WEEK]) {
+        return false;
+    }
+    let first_day = parts[DAY_OF_MONTH].split(',').map(|item| {
+        let start = item.split(['/', '-']).next().unwrap_or_default();
+        let start = start.trim_end_matches(['w', 'W']);
+        start.parse::<u32>().unwrap_or(1)
+    });
+    let first_day = first_day.min().unwrap_or(1);
+    let number = |text: &str| match MONTHS
+        .iter()
+        .position(|name| name.eq_ignore_ascii_case(text))
+    {
+        Some(at) => at + 1,
+        None => text.parse().unwrap_or(1),
+    };
+    let has_month = |month: usize| {
+        parts[MONTH].split(',').any(|item| {
+            let (range, step) = item.split_once('/').unwrap_or((item, "1"));
+            let (from, to) = match range.split_once('-') {
+                Some((from, to)) => (number(from), number(to)),
+                None if range == "*" || item.contains('/') => (number(range), 12),
+                None => (number(range), number(range)),
+            };
+            let step = step.parse::<usize>().unwrap_or(1).max(1);
+            (from..=to).contains(&month) && (month - from) % step == 0
+        })
+    };
+    !(1..=12).any(|month| {
+        let days = match month {
+            2 => 29,
+            4 | 6 | 9 | 11 => 30,
+            _ => 31,
+        };
+        has_month(month) && first_day <= days
+    })
 }
 
 fn is_item(at: usize, field: &Field, item: &str) -> bool {

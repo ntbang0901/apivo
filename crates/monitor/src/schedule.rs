@@ -35,6 +35,8 @@ pub enum ScheduleError {
     Field(String),
     #[error("không đọc được lịch \"{0}\"")]
     Unreadable(String),
+    #[error("lịch này không bao giờ tới lượt")]
+    Never,
     #[error("không biết múi giờ \"{0}\". Tên đúng có dạng Asia/Ho_Chi_Minh")]
     Zone(String),
 }
@@ -74,6 +76,9 @@ impl Schedule {
             return Err(ScheduleError::Fields(parts.len()));
         }
         fields::check(&parts).map_err(ScheduleError::Field)?;
+        if fields::never_comes(&parts) {
+            return Err(ScheduleError::Never);
+        }
         let parser = CronParser::builder()
             .seconds(Seconds::Disallowed)
             .year(Year::Disallowed)
@@ -119,8 +124,7 @@ impl Schedule {
         (slots.count > 0).then_some(slots)
     }
 
-    /// `count` mốc đầu tiên sau `now`. Ít hơn khi lịch không còn tới nữa. Lịch không bao giờ tới mất cả
-    /// giây mới biết, nên đừng gọi ở luồng đang phục vụ giao diện.
+    /// `count` mốc đầu tiên sau `now`. Ít hơn khi lịch không còn tới nữa.
     pub fn next(&self, now: i64, count: usize) -> Vec<i64> {
         // Giờ bị lặp đảo thứ tự vài mốc, nên lấy dư rồi mới xếp.
         let spare = if self.often { 120 } else { 2 };

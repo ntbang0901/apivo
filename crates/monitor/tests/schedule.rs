@@ -167,10 +167,33 @@ fn a_wrong_field_is_named() {
 }
 
 #[test]
-fn a_date_that_never_comes_has_no_next_time() {
-    let schedule = Schedule::parse("0 0 31 2 *", "UTC").unwrap();
-    assert_eq!(schedule.next(0, 1), Vec::<i64>::new());
-    assert_eq!(schedule.slots(0, i64::from(u32::MAX) * 1000), None);
+fn a_date_that_never_comes_is_refused_right_away() {
+    for cron in [
+        "0 0 31 2 *",
+        "0 0 30 feb *",
+        "0 0 30-31 2 ?",
+        "0 0 31W 2 *",
+        "0 0 31 4,6,9,11 *",
+        "0 0 31 2-12/7 *",
+    ] {
+        let error = Schedule::parse(cron, "UTC").unwrap_err();
+        assert_eq!(error, ScheduleError::Never, "{cron}");
+    }
+    let start = at("UTC", 2026, 1, 1, 0, 0);
+    for cron in [
+        "0 0 29 2 *",
+        "0 0 31 2 mon",
+        "0 0 L 2 *",
+        "0 0 31,1 2 *",
+        "0 0 31 2-3 *",
+        "0 0 31 */2 *",
+        "0 0 31 2/3 *",
+        "0 0 30 jan-feb *",
+        "0 0 */31 2 *",
+    ] {
+        let schedule = Schedule::parse(cron, "UTC").unwrap();
+        assert_eq!(schedule.next(start, 1).len(), 1, "{cron}");
+    }
 }
 
 #[test]
