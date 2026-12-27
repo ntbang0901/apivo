@@ -28,7 +28,7 @@ impl Alive {
             .add(None, json!({ "kind": "collection", "name": "Đơn hàng" }))
             .await;
         bench
-            .add(Some(&shop), request("Tạo đơn", &server.url("/don")))
+            .add(Some(&shop), request("Tạo đơn", server.url("/don")))
             .await;
         let schedule = json!({ "cron": "* * * * *", "timezone": "UTC" });
         let doc = json!({ "name": "Còn sống", "targets": [shop], "schedule": schedule });

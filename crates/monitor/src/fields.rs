@@ -99,7 +99,7 @@ pub(crate) fn never_comes(parts: &[&str]) -> bool {
                 None => (number(range), number(range)),
             };
             let step = step.parse::<usize>().unwrap_or(1).max(1);
-            (from..=to).contains(&month) && (month - from) % step == 0
+            (from..=to).contains(&month) && (month - from).is_multiple_of(step)
         })
     };
     !(1..=12).any(|month| {
