@@ -220,3 +220,38 @@ test('body XML làm đẹp được', async ({ openApp, workspace, server }) => 
   const lines = page.getByRole('region', { name: 'Nội dung body' }).locator('.cm-line');
   await expect(lines).toHaveText(['<kho>', '  <sách tên="Bưởi"/>', '</kho>']);
 });
+
+test('lưu giá trị vào biến của môi trường rồi xóa response, phím hoàn tác làm ngược từng việc', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { local } = await fillSample(workspace, server.url);
+  await workspace.call('state.set', { key: 'environment', value: local });
+  const coupon = async () =>
+    (await workspace.call('variables.visible', { environment: local })).find(
+      ({ name }) => name === 'price',
+    )?.value;
+  const before = await coupon();
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+  await page.getByRole('treeitem', { name: /Sách/ }).first().click();
+  await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+  const pane = page.locator('[data-half="response"]').filter({ visible: true });
+  await pane.getByText('"Số đỏ"').first().click();
+  await pane.getByRole('button', { name: 'Lưu vào biến' }).click();
+  await page.getByRole('menuitem', { name: 'price', exact: true }).click();
+  await expect(page.getByText('Đã lưu vào {{price}}')).toBeVisible();
+  expect(await coupon()).toBe('Số đỏ');
+  // Menu đóng xong thì tiêu điểm về lại nút đã mở nó.
+  await expect(pane.getByRole('button', { name: 'Lưu vào biến' })).toBeFocused();
+  await page.keyboard.press('Meta+z');
+  await expect.poll(coupon).toBe(before);
+
+  await pane.getByRole('button', { name: 'Việc khác với response' }).click();
+  await page.getByRole('menuitem', { name: 'Xóa response này' }).click();
+  await expect(pane.getByRole('button', { name: /^200/ })).toHaveCount(0);
+  await page.keyboard.press('Meta+z');
+  await expect(pane.getByRole('button', { name: /^200/ })).toBeVisible();
+});

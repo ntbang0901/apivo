@@ -37,37 +37,3 @@ test('bấm nút thì làm ngược đúng một lần', async () => {
   await act(undoLast);
   expect(undo).toHaveBeenCalledTimes(1);
 });
-
-const pressUndo = () => userEvent.keyboard('{Control>}z{/Control}{Meta>}z{/Meta}');
-
-test('phím hoàn tác làm ngược được cả khi không đứng ở cây, chữ đang gõ thì để yên', async () => {
-  const undo = vi.fn();
-  render(
-    <>
-      <input aria-label="ô gõ" />
-      {/* biome-ignore lint/a11y/useSemanticElements: giống vùng chữ chỉ đọc của khung response */}
-      <div role="textbox" tabIndex={0} contentEditable aria-readonly="true" aria-label="chỉ đọc" />
-    </>,
-  );
-  act(() => undoable('Đã xóa', undo, { quiet: true }));
-  await userEvent.click(screen.getByRole('textbox', { name: 'ô gõ' }));
-  await act(pressUndo);
-  expect(undo).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole('textbox', { name: 'chỉ đọc' }));
-  await act(pressUndo);
-  expect(undo).toHaveBeenCalledTimes(1);
-});
-
-test('không có gì để hoàn tác thì phím được để yên', async () => {
-  render(<ToastHost />);
-  const event = new KeyboardEvent('keydown', {
-    key: 'z',
-    code: 'KeyZ',
-    ctrlKey: true,
-    metaKey: true,
-    bubbles: true,
-    cancelable: true,
-  });
-  act(() => void document.body.dispatchEvent(event));
-  expect(event.defaultPrevented).toBe(false);
-});

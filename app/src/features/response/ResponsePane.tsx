@@ -16,6 +16,7 @@ import { LiveResponse } from './live/LiveResponse';
 import { NoResponse } from './NoResponse';
 import styles from './ResponsePane.module.css';
 import { Summary } from './Summary';
+import { useUndoKey } from './undoKey';
 import { Warnings } from './Warnings';
 
 /** Kết quả của lần gửi gần nhất. Gửi lại thì kết quả cũ mờ đi chứ chưa mất. */
@@ -26,6 +27,7 @@ export function ResponsePane({ id }: { id: string }) {
   const sections = sectionsFor('responseSections', 'request');
   const { current, choose } = useOpenSection('response', id, sections);
   const isSlow = useSlow(isSending);
+  useUndoKey();
   if (receiving) {
     return (
       <div className={styles.pane}>
