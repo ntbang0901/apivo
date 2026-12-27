@@ -32,7 +32,8 @@
     transparent 1px calc(var(--unit) * 1ch)
   );
   background-origin: content-box;
-  background-size: calc(var(--depth) * var(--unit) * 1ch) 100%;
+  /* Bớt 1px để nét của cấp kế không ló ra ở mép. */
+  background-size: calc(var(--depth) * var(--unit) * 1ch - 1px) 100%;
   background-repeat: no-repeat;
 }
 
