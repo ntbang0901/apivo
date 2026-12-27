@@ -3,8 +3,11 @@ import { below, type Shape } from './shape';
 
 export type FilterLanguage = 'jsonpath' | 'jq' | 'xpath';
 
-/** Tên đứng đầu rồi tới `[*]` hay `[?`, ngoài chuỗi và ngoài hàm: jq không có cách viết này. */
-const BARE_PATH = /^\s*[\p{L}_][^("|]*\[[*?]/u;
+/**
+ * Tên đứng đầu rồi tới `[*]` hay `[?`, ngoài chuỗi và ngoài hàm, hoặc mở đầu bằng một bước trong
+ * ngoặc: jq không có cách viết này, riêng `[0]` thì có nhưng chỉ ra đúng số đó.
+ */
+const BARE_PATH = /^\s*([\p{L}_][^("|]*\[[*?]|\[([*?']|-?\d+\]))/u;
 
 /** JSONPath bắt đầu bằng `$`, còn lại là jq trừ khi bỏ `$` mà vẫn nhận ra được. */
 export const guessLanguage = (text: string): FilterLanguage =>

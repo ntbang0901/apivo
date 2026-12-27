@@ -60,14 +60,28 @@ describe('gợi ý khóa cho jq', () => {
 });
 
 describe('đoán ngôn ngữ theo chữ đang gõ', () => {
-  it.each(['', '$', '$.items', 'items[*].title', 'tác_giả[?@.id > 1]', 'a.b[*]'])(
-    '%j là JSONPath',
-    (text) => expect(guessLanguage(text)).toBe('jsonpath'),
-  );
-  it.each(['.', '.items[]', 'keys', 'keys[0]', 'first.title', 'map(.id)', 'test("[*]")'])(
-    '%j là jq',
-    (text) => expect(guessLanguage(text)).toBe('jq'),
-  );
+  it.each([
+    '',
+    '$',
+    '$.items',
+    'items[*].title',
+    'tác_giả[?@.id > 1]',
+    'a.b[*]',
+    '[*].id',
+    '[0].id',
+    "['a b']",
+  ])('%j là JSONPath', (text) => expect(guessLanguage(text)).toBe('jsonpath'));
+  it.each([
+    '.',
+    '.items[]',
+    'keys',
+    'keys[0]',
+    'first.title',
+    'map(.id)',
+    'test("[*]")',
+    '[.[] | .id]',
+    '["a"]',
+  ])('%j là jq', (text) => expect(guessLanguage(text)).toBe('jq'));
 });
 
 const BOOKS = `<shop xmlns:x="urn:x"><book id="1"><title>Số đỏ</title></book><book id="2" x:lang="vi"><title>Tắt &amp; đèn</title></book><x:note>ghi</x:note></shop>`;
