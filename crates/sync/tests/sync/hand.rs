@@ -405,7 +405,6 @@ fn each_hand_written_case_holds() {
     }
 }
 
-/// Luật của máy khách, rồi luật của server giả.
 /// Luật của máy khách, rồi hai luật của server mà lớp bọc bỏ được. Luật còn lại của server do test
 /// của `s1post-server` canh.
 const RULES: [&str; 14] = [
