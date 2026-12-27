@@ -18,7 +18,7 @@ use std::ops::Range;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-pub use custom::{CustomPattern, PatternProblem};
+pub use custom::{CustomPattern, PATTERNS_KEY, PatternProblem};
 pub use ignore::{IGNORE_FILE, Ignored, Ignores, SHORT, hash, new_salt};
 pub use mask::mask_match;
 pub use rules::manage_page;

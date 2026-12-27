@@ -1,11 +1,11 @@
 //! Mẫu người dùng tự viết: lưu, xóa và thử trước khi bật.
 
-use s1post_scan::{CustomPattern, PatternProblem, mask_match};
+use s1post_scan::{CustomPattern, PATTERNS_KEY, PatternProblem, mask_match};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;
 
-use super::{page, spots::PATTERNS};
+use super::page;
 use crate::{ApiError, AppEvent, ErrorCode, ctx::Ctx, route::Nothing};
 
 /// Nhiều hơn thì mỗi lần lưu phải chạy quá nhiều biểu thức.
@@ -27,7 +27,7 @@ fn refuse(problem: PatternProblem) -> ApiError {
 fn save(ctx: &Ctx, patterns: &[CustomPattern]) -> Result<(), ApiError> {
     let value = serde_json::to_value(patterns)
         .map_err(|error| ApiError::internal(format!("không ghi được danh sách mẫu: {error}")))?;
-    ctx.db().set_state("", PATTERNS, Some(&value))?;
+    ctx.db().set_state("", PATTERNS_KEY, Some(&value))?;
     ctx.app.emit(None, AppEvent::ScanChanged);
     Ok(())
 }

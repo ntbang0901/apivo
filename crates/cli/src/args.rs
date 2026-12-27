@@ -43,6 +43,8 @@ Mã thoát:
   1  Có chỗ nghi là bí mật
   2  Lệnh sai, hoặc có file không đọc được
 
+Mẫu riêng viết trong app trên máy này cũng được dùng.
+
 Dùng làm pre-commit: ghi dòng `s1post scan` vào .git/hooks/pre-commit. Lệnh xét file đang có trong
 thư mục, không xét riêng phần đã `git add`.";
 

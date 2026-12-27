@@ -4,6 +4,7 @@ mod support;
 
 use std::{env, fs, process::Command};
 
+use s1post_local::{DATABASE, Db};
 use s1post_scan::Ignores;
 use serde_json::{Value, json};
 use support::{Place, Ran};
@@ -149,4 +150,26 @@ fn a_wrong_command_or_a_missing_place_exits_with_two() {
     let ran = place.s1post(&["scan", "không-có"]).exits(2);
     assert!(ran.err.contains("không-có"), "{}", ran.err);
     place.s1post(&["scan", "--sai"]).exits(2);
+}
+
+#[test]
+fn patterns_written_in_the_app_on_this_machine_are_used_too() {
+    let place = Place::new();
+    put(&place, "ghi-chu.txt", "mã nội bộ ACME-12345678\n");
+    let data = place.path("du-lieu");
+    let run = || {
+        let mut command = place.command(&["scan", "ghi-chu.txt"]);
+        command.env("S1POST_DATA", &data);
+        Ran::from(command.output().unwrap())
+    };
+    run().exits(0);
+
+    fs::create_dir_all(&data).unwrap();
+    let db = Db::open(&data.join(DATABASE)).unwrap();
+    let pattern =
+        json!([{"id": "1", "name": "Mã ACME", "regex": "ACME-[0-9]{8}", "enabled": true}]);
+    db.set_state("", "scanPatterns", Some(&pattern)).unwrap();
+    drop(db);
+    let ran = run().exits(1);
+    assert!(ran.out.contains("Mã ACME"), "{}", ran.out);
 }

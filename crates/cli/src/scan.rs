@@ -5,17 +5,20 @@ mod files;
 
 use std::{
     collections::HashMap,
-    fs, io,
+    fs,
+    io::{self, Write},
     path::{Path, PathBuf},
 };
 
 use anyhow::{Context as _, Result};
 use s1post_runner::Redactor;
-use s1post_scan::{Confidence, Context, Finding, IGNORE_FILE, Ignores, Scanner, walk};
+use s1post_scan::{
+    Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner, walk,
+};
 use s1post_store::{Parsed, kind_of, parse_file};
 use serde::Serialize;
 
-use crate::{args::ScanArgs, output, text::clean};
+use crate::{args::ScanArgs, output, text::clean, vault};
 
 #[derive(Serialize)]
 struct Report {
@@ -79,7 +82,7 @@ fn look(target: &Path) -> Result<Report> {
     };
     // Cùng danh sách tên nhạy cảm với bộ che và với app.
     let names = Redactor::new();
-    let scanner = Scanner::new(move |name| names.field(name, "?") != "?");
+    let scanner = Scanner::new(move |name| names.field(name, "?") != "?").custom(&own_patterns());
     let mut ignored = HashMap::<PathBuf, Ignores>::new();
     let mut report = Report {
         scanned: 0,
@@ -140,6 +143,22 @@ fn look(target: &Path) -> Result<Report> {
         }
     }
     Ok(report)
+}
+
+/// Mẫu người dùng viết trong app trên máy này, để hook không bỏ qua thứ app vẫn nhắc. Máy CI không
+/// có dữ liệu của app thì chỉ dùng mẫu có sẵn.
+fn own_patterns() -> Vec<CustomPattern> {
+    let read = || -> Result<_> {
+        let Some(db) = vault::open()? else {
+            return Ok(vec![]);
+        };
+        let saved = db.state("", PATTERNS_KEY)?;
+        Ok(saved.map_or_else(|| Ok(vec![]), serde_json::from_value)?)
+    };
+    read().unwrap_or_else(|error| {
+        let _ = writeln!(io::stderr(), "Chưa đọc được mẫu riêng của app: {error:#}");
+        vec![]
+    })
 }
 
 /// Phần tử của workspace và file JSON được đọc theo từng ô, file khác đọc như chữ.

@@ -2,14 +2,14 @@
 
 use s1post_core::value_to_text;
 use s1post_runner::Redactor;
-use s1post_scan::{Context, CustomPattern, Finding, SHORT, Scanner, hash, new_salt, walk};
+use s1post_scan::{
+    Context, CustomPattern, Finding, PATTERNS_KEY, SHORT, Scanner, hash, new_salt, walk,
+};
 use s1post_store::{Doc, Workspace};
 use serde_json::Value;
 
 use crate::{ApiError, ctx::Ctx, values::Layer};
 
-/// Khóa trong kho trạng thái của những mẫu người dùng tự viết.
-pub(super) const PATTERNS: &str = "scanPatterns";
 /// Muối của máy này, để mã băm trong kết quả quét không đối chiếu được giữa hai máy.
 const SALT: &str = "scanSalt";
 
@@ -123,7 +123,7 @@ impl Ctx {
     }
 
     pub(super) fn custom_patterns(&self) -> Result<Vec<CustomPattern>, ApiError> {
-        let saved = self.db().state("", PATTERNS)?;
+        let saved = self.db().state("", PATTERNS_KEY)?;
         // Danh sách do bản khác ghi mà bản này không đọc được thì coi như trống.
         Ok(saved
             .and_then(|value| serde_json::from_value(value).ok())

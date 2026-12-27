@@ -11,6 +11,9 @@ use ts_rs::TS;
 
 use crate::{Candidate, Confidence, rule::CUSTOM};
 
+/// Khóa của những mẫu này trong kho trạng thái của máy, app ghi và dòng lệnh đọc.
+pub const PATTERNS_KEY: &str = "scanPatterns";
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct CustomPattern {
     pub id: String,
