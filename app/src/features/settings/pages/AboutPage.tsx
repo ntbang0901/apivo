@@ -1,7 +1,9 @@
 import { UpdateLines } from '@/features/updates/UpdateLines';
 import { t } from '@/i18n';
+import { copyDiagnostics } from '@/state/mishaps';
 import { useSession } from '@/state/session';
-import { Block } from '../Line';
+import { Button } from '@/ui/Button';
+import { Block, Group, Line } from '../Line';
 import styles from './pages.module.css';
 
 const SYSTEMS: Record<string, string> = { macos: 'macOS', windows: 'Windows', linux: 'Linux' };
@@ -25,6 +27,16 @@ export function AboutPage() {
         </dl>
       </Block>
       <UpdateLines />
+      <Group title={t('Báo lỗi')}>
+        <Line
+          title={t('Thông tin chẩn đoán')}
+          hint={t(
+            'Phiên bản, hệ điều hành và nhật ký của app, để dán vào nơi báo lỗi. Không có request, địa chỉ hay thư mục nào.',
+          )}
+        >
+          <Button onClick={() => void copyDiagnostics()}>{t('Sao chép')}</Button>
+        </Line>
+      </Group>
     </>
   );
 }

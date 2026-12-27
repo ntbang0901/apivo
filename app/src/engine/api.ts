@@ -1199,6 +1199,15 @@ export type DatasetWhat = { view: string, } | { sql: string,
  */
 source?: string, };
 
+/**
+ * Đủ để người khác tìm ra lỗi trên máy này, và dán được ở nơi công khai.
+ */
+export type Diagnostics = { version: string, system: string, 
+/**
+ * Chỉ có trên Linux.
+ */
+desktop: string | null, log: string, };
+
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
 export type DiscardChanges = { keys: Array<string>, };
@@ -2483,6 +2492,8 @@ export type MarkParams = { keys: Array<string>, status: ScanStatus, reason?: str
 
 export type MarkResolved = { key: string, };
 
+export type MediaPiece = "opening" | "middle";
+
 export type Message = { headers: Array<[string, string]>, body: string, 
 /**
  * `body` là base64 vì không phải chữ.
@@ -2492,8 +2503,6 @@ base64: boolean,
  * Chỉ giữ phần đầu.
  */
 cut: boolean, };
-export type MediaPiece = "opening" | "middle";
-
 
 export type MessageFilter = { side?: MessageSide, 
 /**
@@ -6102,6 +6111,7 @@ clashes: Array<string>, };
 
 /** Tham số và kết quả của từng phương thức. */
 export interface Api {
+  'app.diagnostics': { params: Nothing; result: Diagnostics };
   'app.info': { params: Nothing; result: AppInfo };
   'app.report': { params: Mishap; result: null };
   'asks.answer': { params: AnswerAsk; result: null };

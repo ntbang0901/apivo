@@ -113,9 +113,9 @@ impl App {
         let diary = Diary::new(&options.data_dir);
         let version = env!("CARGO_PKG_VERSION");
         let system = (std::env::consts::OS, std::env::consts::ARCH);
-        diary.note(&format!("mở app {version}, {} {}", system.0, system.1));
+        diary.note(&format!("app opened {version}, {} {}", system.0, system.1));
         let app = Self::open(options, diary.clone(), Db::open_with).inspect_err(|error| {
-            diary.note(&format!("không mở được: {}", scrub(&error.message)));
+            diary.note(&format!("could not open: {}", scrub(&error.message)));
         })?;
         app.datasets().sweep();
         Ok(app)
@@ -254,7 +254,7 @@ impl App {
             && error.code == ErrorCode::Internal
         {
             let why = scrub(&error.message);
-            self.diary().note(&format!("{method} hỏng: {why}"));
+            self.diary().note(&format!("{method} failed: {why}"));
         }
         result
     }

@@ -154,7 +154,10 @@ async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError
     };
     // Dọn không được thì vẫn phải mở được workspace.
     if let Err(error) = mock::forget_stale(&opened).await {
-        let note = format!("không gỡ được địa chỉ cũ của mock: {}", error.message);
+        let note = format!(
+            "could not remove an old mock address: {}",
+            crate::diary::scrub(&error.message)
+        );
         ctx.app.diary().note(&note);
     }
     Ok(info)

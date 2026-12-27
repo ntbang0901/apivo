@@ -60,7 +60,8 @@ fn blocked(app: &App, workspace: &str, monitor: &str, slot: i64, error: ApiError
         ..MonitorPoint::default()
     };
     if let Err(error) = after(app, workspace, monitor, point) {
-        app.diary().note(&format!("monitor: {}", error.message));
+        app.diary()
+            .note(&format!("monitor: {}", crate::diary::scrub(&error.message)));
     }
 }
 
@@ -84,7 +85,8 @@ async fn run(app: &App, mut due: Due) {
         Ok(true) => {}
         Ok(false) => return,
         Err(error) => {
-            app.diary().note(&format!("monitor: {}", error.message));
+            app.diary()
+                .note(&format!("monitor: {}", crate::diary::scrub(&error.message)));
             return;
         }
     }
@@ -122,7 +124,8 @@ async fn run(app: &App, mut due: Due) {
                 Ok(Ok(point)) if point.outcome == PointOutcome::Slept => continue,
                 // Không ghi được kết quả, chẳng hạn hết đĩa: nhật ký là chỗ còn lại để nói.
                 Ok(Err(error)) => {
-                    app.diary().note(&format!("monitor: {}", error.message));
+                    app.diary()
+                        .note(&format!("monitor: {}", crate::diary::scrub(&error.message)));
                     return;
                 }
                 _ => return,

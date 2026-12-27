@@ -23,7 +23,7 @@ async fn each_start_leaves_a_line_with_the_version() {
     let file = bench.log_file().await;
     assert!(file.starts_with(bench.data_dir()), "{}", file.display());
     let log = bench.log().await;
-    let started = format!("mở app {}", env!("CARGO_PKG_VERSION"));
+    let started = format!("app opened {}", env!("CARGO_PKG_VERSION"));
     assert_eq!(log.matches(&started).count(), 2, "{log}");
     let year = log.split('-').next().unwrap();
     assert!(year.parse::<u32>().is_ok_and(|year| year >= 2026), "{log}");
@@ -39,6 +39,25 @@ async fn a_failure_inside_the_app_is_logged_with_the_call_that_failed() {
     let line = log.lines().last().unwrap();
     assert!(line.contains("state.all"), "{log}");
     assert!(line.contains(&error.message), "{log}");
+}
+
+/// Bản để dán nơi công khai: đủ để biết máy nào, bản nào, hỏng gì, mà không có tên máy chủ hay thư mục.
+#[tokio::test]
+async fn what_is_shared_says_which_machine_but_not_whose() {
+    let bench = Bench::new().await;
+    let params = json!({
+        "place": "tab:item", "name": "Error", "stack": "",
+        "message": "không tới được https://api.cua-toi.vn/v1 (hết giờ)",
+    });
+    bench.call("app.report", params).await;
+    let shared = bench.call("app.diagnostics", json!({})).await;
+    assert_eq!(shared["version"], env!("CARGO_PKG_VERSION"));
+    let system = shared["system"].as_str().unwrap();
+    assert!(system.contains(std::env::consts::ARCH), "{system}");
+    let log = shared["log"].as_str().unwrap();
+    assert!(log.contains("app opened"), "{log}");
+    assert!(log.contains("tab:item: Error"), "{log}");
+    assert!(!log.contains("cua-toi"), "{log}");
 }
 
 /// Lỗi do người dùng làm sai thì họ đã thấy lời báo, và nó hay kèm tên thứ họ đang làm.

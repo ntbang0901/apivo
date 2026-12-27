@@ -1,8 +1,8 @@
-import { AppWindow, FileClock, RefreshCw, SearchCode } from 'lucide-react';
+import { AppWindow, ClipboardCopy, FileClock, RefreshCw, SearchCode } from 'lucide-react';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { reloadWindow } from '@/state/leaving';
-import { showLog } from '@/state/mishaps';
+import { copyDiagnostics, showLog } from '@/state/mishaps';
 import { useSession } from '@/state/session';
 import type { Command } from './registry';
 import { openApart } from './workspaceActions';
@@ -53,5 +53,13 @@ export const windowCommands: Command[] = [
     anywhere: true,
     menu: ['help', 200],
     run: showLog,
+  },
+  {
+    id: 'app.diagnostics',
+    title: () => t('Sao chép thông tin chẩn đoán'),
+    icon: ClipboardCopy,
+    anywhere: true,
+    menu: ['help', 210],
+    run: copyDiagnostics,
   },
 ];
