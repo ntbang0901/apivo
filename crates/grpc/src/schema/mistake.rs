@@ -43,7 +43,7 @@ fn expected(rest: &str) -> Option<String> {
     }
     let (wanted, found) = rest.split_once(", but found ")?;
     if found == "'edition'" {
-        return Some("chưa đọc được file viết theo editions, chỉ đọc proto2 và proto3".into());
+        return Some("file này viết theo edition, app chưa đọc được. Dùng proto3 hoặc hỏi server bằng reflection".into());
     }
     Some(format!("cần {}, nhưng gặp {found}", wants(wanted)))
 }

@@ -246,7 +246,7 @@ fn a_mistake_in_a_proto_file_is_told_in_vietnamese() {
         told("edition = \"2023\";\nmessage A {}"),
         (
             Some(1),
-            "chưa đọc được file viết theo editions, chỉ đọc proto2 và proto3".to_owned()
+            "file này viết theo edition, app chưa đọc được. Dùng proto3 hoặc hỏi server bằng reflection".to_owned()
         )
     );
 }
