@@ -23,7 +23,8 @@ function start() {
 it('tìm một đoạn mẫu bằng chữ trong đoạn mã rồi chèn vào script', async () => {
   const kept = start();
   await userEvent.click(screen.getByRole('combobox', { name: 'Chèn mẫu' }));
-  await userEvent.type(screen.getByRole('combobox', { name: 'Tìm đoạn mẫu' }), 'skipRequest');
+  const search = await screen.findByRole('combobox', { name: 'Tìm đoạn mẫu' });
+  await userEvent.type(search, 'skipRequest');
   expect(screen.getAllByRole('option').map((one) => one.textContent)).toEqual([
     'Bỏ qua, không gửi request này',
   ]);
