@@ -1,3 +1,4 @@
+import { shownVersion } from '@/brand/name';
 import { UpdateLines } from '@/features/updates/UpdateLines';
 import { t } from '@/i18n';
 import { copyDiagnostics } from '@/state/mishaps';
@@ -21,7 +22,7 @@ export function AboutPage() {
       <Block title={t('Phiên bản')}>
         <dl className={`${styles.facts} selectable`}>
           <dt>{t('Phiên bản')}</dt>
-          <dd>{app.version}</dd>
+          <dd>{shownVersion(app.version)}</dd>
           <dt>{t('Hệ điều hành')}</dt>
           <dd>{SYSTEMS[app.platform] ?? app.platform}</dd>
         </dl>

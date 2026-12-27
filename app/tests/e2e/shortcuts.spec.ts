@@ -85,7 +85,7 @@ test('chép thông tin chẩn đoán từ bảng lệnh, không kèm địa ch�
   await page.keyboard.press('Enter');
   await expect(page.getByText('Đã sao chép thông tin chẩn đoán').first()).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);
-  expect(copied[0]).toMatch(/^- apivo: \d+\.\d+\.\d+\n- System: /);
+  expect(copied[0]).toMatch(/^- apivo: \d+\.\d+\.\d+ beta\n- System: /);
   expect(copied[0]).toContain('app opened');
   expect(copied[0]).not.toContain('rieng-cua-toi');
   expect(copied[0]).not.toContain(server.url);

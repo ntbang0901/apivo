@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/brand/name';
+import { APP_NAME, shownVersion } from '@/brand/name';
 import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -29,7 +29,7 @@ export async function copyDiagnostics(): Promise<void> {
   const { version, system, desktop, log } = await call('app.diagnostics', {});
   const { innerWidth, innerHeight, devicePixelRatio } = window;
   const facts = [
-    `- ${APP_NAME}: ${version}`,
+    `- ${APP_NAME}: ${shownVersion(version)}`,
     `- System: ${system}`,
     desktop && `- Desktop: ${desktop}`,
     `- Web view: ${navigator.userAgent}`,
