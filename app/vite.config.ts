@@ -1,11 +1,37 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { themeCss } from './src/styles/themeCss.ts';
 
 // Cổng cố định: nếu bận thì phải tắt bản đang chạy, không được mở thêm bản nữa.
 const bridge = process.env.S1POST_BRIDGE ?? 'http://127.0.0.1:4170';
 
+/** `virtual:themes.css`: biến CSS sinh từ các file JSON của theme. */
+function themes(): Plugin {
+  const folder = join(import.meta.dirname, 'src/styles/themes');
+  const id = 'virtual:themes.css';
+  return {
+    name: 's1post-themes',
+    resolveId: (source) => (source === id ? `\0${id}` : null),
+    load(source) {
+      if (source !== `\0${id}`) return null;
+      const list = readdirSync(folder)
+        .filter((file) => file.endsWith('.json'))
+        .map((file) => {
+          const path = join(folder, file);
+          this.addWatchFile(path);
+          return JSON.parse(readFileSync(path, 'utf8'));
+        })
+        .toSorted((a, b) => a.order - b.order);
+      return themeCss(list);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [themes(), react()],
   resolve: { tsconfigPaths: true },
   build: {
     target: ['safari17', 'chrome120'],

@@ -13,7 +13,13 @@ const KEY: &str = "settings";
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AppSettings {
+    /// Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
     pub theme: ThemeChoice,
+    /// ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
+    /// theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+    pub fixed_theme: String,
+    pub day_theme: String,
+    pub night_theme: String,
     pub language: Language,
     /// Cỡ của cả giao diện, tính bằng phần trăm.
     pub zoom: u16,
@@ -66,6 +72,9 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: ThemeChoice::System,
+            fixed_theme: String::new(),
+            day_theme: "cam-sang".into(),
+            night_theme: "cam-toi".into(),
             language: Language::System,
             zoom: 100,
             request_layout: RequestLayout::Rows,
@@ -147,6 +156,7 @@ fn complete(send: SendSettings) -> SendSettings {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ThemeChoice {
+    /// Sáng tối theo máy.
     System,
     Light,
     Dark,

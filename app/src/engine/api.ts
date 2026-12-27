@@ -120,7 +120,16 @@ logFile: string, };
 /**
  * Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
  */
-export type AppSettings = { theme: ThemeChoice, language: Language, 
+export type AppSettings = { 
+/**
+ * Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
+ */
+theme: ThemeChoice, 
+/**
+ * ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
+ * theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+ */
+fixedTheme: string, dayTheme: string, nightTheme: string, language: Language, 
 /**
  * Cỡ của cả giao diện, tính bằng phần trăm.
  */
