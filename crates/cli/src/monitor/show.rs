@@ -97,17 +97,40 @@ pub fn millis(value: &Value) -> String {
     )
 }
 
+/// Dài hơn thì một cái tên đẩy mọi cột sau nó ra khỏi màn hình. `--json` vẫn có đủ chữ.
+const WIDEST: usize = 48;
+
+/// Một ô nằm gọn trên một dòng của nó. Cột cuối được dài bao nhiêu cũng được.
+fn one_line(cell: &str, is_last: bool) -> String {
+    let cell = cell.replace(['\n', '\r', '\t'], " ");
+    match cell.char_indices().nth(WIDEST - 1) {
+        Some((at, last)) if !is_last && at + last.len_utf8() < cell.len() => {
+            format!("{}…", &cell[..at])
+        }
+        _ => cell,
+    }
+}
+
 /// Cột cuối không được đệm, nên dòng nào cũng không thừa khoảng trắng.
 pub fn table(rows: &[Vec<String>]) -> String {
+    let rows: Vec<Vec<String>> = rows
+        .iter()
+        .map(|row| {
+            let cells = row.iter().enumerate();
+            cells
+                .map(|(at, cell)| one_line(cell, at + 1 == row.len()))
+                .collect()
+        })
+        .collect();
     let mut widths: Vec<usize> = vec![];
-    for row in rows {
+    for row in &rows {
         widths.resize(widths.len().max(row.len()), 0);
         for (width, cell) in widths.iter_mut().zip(row) {
             *width = (*width).max(cell.chars().count());
         }
     }
     let mut out = String::new();
-    for row in rows {
+    for row in &rows {
         let mut line = String::new();
         for (cell, width) in row.iter().zip(&widths) {
             let _ = write!(line, "{cell:width$}  ");
@@ -116,4 +139,26 @@ pub fn table(rows: &[Vec<String>]) -> String {
         out.push('\n');
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_name_or_a_line_break_in_it_does_not_break_the_table() {
+        let row = |name: &str, last: &str| vec![name.to_owned(), last.to_owned()];
+        let long = "đ".repeat(300);
+        let shown = table(&[
+            row("TÊN", "ID"),
+            row(&long, &long),
+            row("a\nb\tc", "2"),
+            row(&"đ".repeat(48), "3"),
+        ]);
+        let lines: Vec<&str> = shown.lines().collect();
+        assert_eq!(lines.len(), 4, "{shown}");
+        assert_eq!(lines[1], format!("{}…  {long}", "đ".repeat(47)));
+        assert_eq!(lines[2], format!("a b c{}2", " ".repeat(45)));
+        assert_eq!(lines[3], format!("{}  3", "đ".repeat(48)));
+    }
 }

@@ -198,7 +198,7 @@ pub async fn one_run(
                 status.map_or_else(|| "-".into(), |status| status.to_string()),
                 show::millis(&one["elapsed"]),
                 outcome(&one["outcome"]).to_owned(),
-                show::text(&one["problem"]).replace('\n', " "),
+                show::text(&one["problem"]),
             ]
         })
         .collect();
