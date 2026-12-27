@@ -1,11 +1,11 @@
 import { Folder, FolderPlus, Library, type LucideIcon, Plus } from 'lucide-react';
-import { type ReactNode, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Places, TreeNode } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
 import { blankCollection, blankFolder } from '@/state/blank';
-import { isGroup, useTree } from '@/state/tree';
+import { isGroup, nodeOf, useTree, whenTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { ItemName } from '@/ui/ItemName';
 import { SearchField } from '@/ui/TextField';
@@ -59,6 +59,9 @@ export function PlacePicker({ value, onChange, label, without = [], elsewhere }:
               doc: { kind: 'collection', ...blankCollection(name) },
               place: {},
             });
+      await whenTree(() => Boolean(nodeOf(id)));
+      // Đang tìm chữ khác thì cái vừa tạo bị lọc mất.
+      setQuery('');
       onChange(id);
     } catch (error) {
       toastError(t('Chưa tạo được'), error);
@@ -140,13 +143,19 @@ const PlaceRow = ({
   isChosen,
   onChoose,
   children,
-}: PlaceRowProps) => (
-  <label className={styles.row} style={{ paddingLeft: 10 + depth * 16 }}>
-    <input type="radio" className="sr-only" name={group} checked={isChosen} onChange={onChoose} />
-    <Icon size={14} aria-hidden />
-    <span className={styles.place}>{children}</span>
-  </label>
-);
+}: PlaceRowProps) => {
+  const row = useRef<HTMLLabelElement>(null);
+  useEffect(() => {
+    if (isChosen) row.current?.scrollIntoView({ block: 'nearest' });
+  }, [isChosen]);
+  return (
+    <label ref={row} className={styles.row} style={{ paddingLeft: 10 + depth * 16 }}>
+      <input type="radio" className="sr-only" name={group} checked={isChosen} onChange={onChoose} />
+      <Icon size={14} aria-hidden />
+      <span className={styles.place}>{children}</span>
+    </label>
+  );
+};
 
 function containersIn(
   id: string,

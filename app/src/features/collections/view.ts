@@ -8,7 +8,7 @@ import { setPicked } from '@/state/picked';
 import { useSession } from '@/state/session';
 import { useSidebarQuery } from '@/state/sidebarQuery';
 import { useTabs } from '@/state/tabs';
-import { everythingIn, pathTo, useTree } from '@/state/tree';
+import { everythingIn, nodeOf, pathTo, useTree, whenTree } from '@/state/tree';
 import { type Filter, isFiltering, NO_FILTER } from './filter';
 import { DRAFTS, type RootOrder } from './rows';
 
@@ -97,6 +97,10 @@ export function setFilter(change: Partial<Filter>): void {
 export function revealItem(id: string, key = id): void {
   const isWithin = key !== id;
   const isLoose = isDraft(docOf(id));
+  if (!isLoose && !nodeOf(id)) {
+    void whenTree(() => Boolean(nodeOf(id))).then((found) => found && revealItem(id, key));
+    return;
+  }
   const parents = pathTo(id)
     .slice(0, isWithin ? undefined : -1)
     .map((node) => node.id);
