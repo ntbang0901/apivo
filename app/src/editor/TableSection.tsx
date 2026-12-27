@@ -38,7 +38,7 @@ export function TableSection<R>(props: Props<R>) {
   const toggle = format && (
     <button type="button" className={styles.bulk} onClick={() => setBulk(!bulk)}>
       {bulk ? <TableProperties {...ICON} aria-hidden /> : <TextAlignStart {...ICON} aria-hidden />}
-      {bulk ? t('Sửa theo từng dòng') : t('Sửa hàng loạt')}
+      <span className={styles.bulkName}>{bulk ? t('Sửa theo từng dòng') : t('Sửa hàng loạt')}</span>
     </button>
   );
   return (

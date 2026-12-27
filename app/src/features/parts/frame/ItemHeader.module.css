@@ -29,7 +29,8 @@
   flex: 0 1 auto;
   align-items: center;
   gap: 2px;
-  min-width: 0;
+  /* Co hẹp hơn thì nút bên trong tràn sang ô tên. */
+  min-width: 34px;
 }
 
 .step svg {
@@ -161,5 +162,12 @@
   .shareLink {
     border-left: 0;
     border-radius: 5px;
+  }
+}
+
+/* Hẹp quá thì bỏ đường dẫn, cây bên trái vẫn chỉ ra request đang nằm đâu. */
+@container (max-width: 360px) {
+  .step {
+    display: none;
   }
 }

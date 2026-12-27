@@ -133,3 +133,12 @@
   color: var(--error);
   font-size: var(--text-xs);
 }
+
+/* Ô địa chỉ hẹp thì ô method chỉ rộng bằng chữ của nó, nhường chỗ cho địa chỉ. */
+@container address (max-width: 240px) {
+  .trigger {
+    gap: 2px;
+    width: auto;
+    padding: 0 6px;
+  }
+}

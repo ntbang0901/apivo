@@ -5,8 +5,9 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0 8px;
   min-height: 26px;
 }
 
@@ -61,4 +62,20 @@
 .text {
   min-height: 118px;
   border-top: 1px solid var(--border);
+}
+
+/* Bảng hẹp thì nút đổi cách sửa còn hình, tên vẫn đọc được, để cột cuối đủ chỗ. */
+@container table (max-width: 440px) {
+  .bulk {
+    padding: 0 9px;
+  }
+
+  .bulk {
+    gap: 0;
+  }
+
+  /* Chữ cỡ 0 thì không chiếm chỗ mà trình đọc màn hình vẫn đọc. */
+  .bulkName {
+    font-size: 0;
+  }
 }
