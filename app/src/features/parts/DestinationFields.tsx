@@ -1,7 +1,7 @@
 import type { Places } from '@/engine/api';
 import { t } from '@/i18n';
 import { PlacePicker, TO_BE_MADE } from '@/shell/PlacePicker';
-import { useSession } from '@/state/session';
+import { useSession, workspaceTitle } from '@/state/session';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { Spinner } from '@/ui/Spinner';
@@ -73,7 +73,7 @@ export function DestinationFields({
               : [
                   {
                     value: workspace.path,
-                    label: t('{name} (đang mở)', { name: workspace.name }),
+                    label: t('{name} (đang mở)', { name: workspaceTitle(workspace) }),
                   },
                 ]),
             ...others.map((one) => ({ value: one.path, label: one.name, description: one.path })),

@@ -62,6 +62,8 @@ pub(super) struct ScratchContents {
     requests: u32,
     environments: u32,
     sends: u32,
+    /// Request chưa lưu và chữ sửa dở.
+    drafts: u32,
     /// Có thứ người dùng tự tạo ra, đáng để giữ.
     something: bool,
 }
@@ -71,8 +73,11 @@ pub(super) async fn contents(ctx: Ctx, _: Nothing) -> Result<ScratchContents, Ap
         return Ok(ScratchContents::default());
     };
     let files = read(PathBuf::from(&row.path)).await?;
-    let unsaved = ctx.db().drafts(&row.id)?.into_values();
-    let unsaved = unsaved.filter(is_unsaved_request).count();
+    let drafts = ctx.db().drafts(&row.id)?;
+    let unsaved = drafts
+        .values()
+        .filter(|draft| is_unsaved_request(draft))
+        .count();
     let saved: u32 = files
         .collections()
         .iter()
@@ -84,6 +89,7 @@ pub(super) async fn contents(ctx: Ctx, _: Nothing) -> Result<ScratchContents, Ap
         requests: saved + known::count(unsaved),
         environments: known::count(files.environments().len()),
         sends: known::count(ctx.db().history_ids(&row.id)?.len()),
+        drafts: known::count(drafts.len()),
         something: false,
     };
     let globals = crate::values::Layer::globals(&files);

@@ -11,6 +11,7 @@ import { ContextMenu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { Opening } from './Opening';
 import { PathText } from './PathText';
+import { contributions } from './registry';
 import styles from './Welcome.module.css';
 import { WorkspaceMark } from './WorkspaceMark';
 import { forget, troubleOf, visit, workspaceMenu } from './workspaceActions';
@@ -40,6 +41,9 @@ export function Welcome() {
           </div>
         </header>
         {problem && <Banner kind="error">{problem}</Banner>}
+        {contributions('welcome').map(({ id, component: Part }) => (
+          <Part key={id} />
+        ))}
         <div className={styles.actions}>
           <Button variant="primary" icon={Plus} onClick={() => void startCreating()}>
             {t('Tạo workspace')}

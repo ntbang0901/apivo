@@ -425,4 +425,6 @@ export const en: Dictionary = {
   'Bật lại': 'Turn on again',
   'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
   'Với chữ đang chọn': 'Selected text',
+  'Khu nháp': 'Scratch space',
+  '{count} lần gửi': '{count} {count:send|sends}',
 };

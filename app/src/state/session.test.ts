@@ -17,6 +17,7 @@ const info = (path: string, change: Partial<WorkspaceInfo> = {}): WorkspaceInfo 
   environment: null,
   sharedLook: null,
   ownLook: null,
+  scratch: false,
   ...change,
 });
 

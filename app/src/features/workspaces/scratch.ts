@@ -1,0 +1,50 @@
+import type { Absorb, Absorbed, Receipt } from '@/engine/api';
+import { call } from '@/engine/client';
+import { undoable } from '@/features/parts/undo';
+import { t } from '@/i18n';
+import { followDraft } from '@/state/docs';
+import { writeNow } from '@/state/later';
+import { bringBack, type Carried, carried } from '@/state/scratch';
+import { openScratch, openWorkspace, useSession } from '@/state/session';
+import { removeTab, type TabData } from '@/state/tabs';
+import { reloadTree } from '@/state/tree';
+import { lastPart } from '@/state/workspaces';
+import { toastError } from '@/ui/toast';
+
+/** Chuyển những gì đã chọn trong khu nháp sang workspace ở `path`, rồi sang đó. */
+export async function absorbScratch(path: string, what: Omit<Absorb, 'to'>): Promise<void> {
+  const here = carried();
+  // Chữ đang gõ phải vào nháp trước khi nháp được mang đi.
+  await writeNow();
+  if (!(await openWorkspace(path))) return;
+  const name = useSession.getState().workspace?.name ?? lastPart(path);
+  let done: Absorbed;
+  try {
+    done = await call('workspace.absorb', { to: path, ...what });
+  } catch (error) {
+    if (await openScratch()) await bringBack(here);
+    toastError(t('Chưa chuyển được khu nháp'), error);
+    return;
+  }
+  const { receipt, keptGlobals } = done;
+  await Promise.all([reloadTree(), ...receipt.drafts.map(followDraft)]);
+  const moved = what.drafts ? await bringBack(here) : [];
+  const description = keptGlobals.length
+    ? t('Giữ giá trị của “{name}” cho: {names}', { name, names: keptGlobals.join(', ') })
+    : undefined;
+  undoable(t('Đã chuyển khu nháp vào “{name}”', { name }), () => giveBack(receipt, here, moved), {
+    description,
+  });
+}
+
+async function giveBack(receipt: Receipt, here: Carried, moved: TabData[]): Promise<void> {
+  try {
+    await writeNow();
+    await call('workspace.unabsorb', { receipt });
+  } catch (error) {
+    toastError(t('Chưa hoàn tác được'), error);
+    return;
+  }
+  for (const tab of moved) removeTab(tab);
+  if (await openScratch()) await bringBack(here);
+}

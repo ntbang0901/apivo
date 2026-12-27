@@ -184,7 +184,10 @@ async fn what_would_come_along_is_counted() {
         ),
         (&json!(1), &json!(2), &json!(1), &json!(1)),
     );
-    assert_eq!(contents["something"], true);
+    assert_eq!(
+        (&contents["drafts"], &contents["something"]),
+        (&json!(1), &json!(true))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

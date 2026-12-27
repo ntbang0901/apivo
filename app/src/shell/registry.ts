@@ -337,6 +337,13 @@ export interface RunOption {
   }>;
 }
 
+/** Một phần tự đứng được, không gắn với phần tử nào. */
+export interface Part {
+  id: string;
+  order: number;
+  component: ComponentType;
+}
+
 /** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
 export interface RunWay {
   id: string;
@@ -366,6 +373,8 @@ export interface CommitCheck {
 export interface Feature {
   id: string;
   english?: Dictionary;
+  /** Phần nằm ngay dưới tên app ở màn chào, khi chưa mở workspace nào. */
+  welcome?: Part[];
   commands?: Command[];
   sidebar?: SidebarView[];
   tabs?: TabKind[];

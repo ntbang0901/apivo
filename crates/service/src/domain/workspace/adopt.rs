@@ -6,7 +6,7 @@ use s1post_store::Workspace;
 use serde::Deserialize;
 use ts_rs::TS;
 
-use super::{WorkspaceInfo, absorb, change_manifest, entry, place, scratch};
+use super::{WorkspaceInfo, absorb, change_manifest, entry, place, read, scratch};
 use crate::{ApiError, ctx::Ctx};
 
 #[derive(Deserialize, TS)]
@@ -40,6 +40,8 @@ pub(super) async fn adopt(ctx: Ctx, params: AdoptScratch) -> Result<WorkspaceInf
                 .await?;
         match moved {
             Ok(()) => {
+                // Cửa sổ được báo mở lại chỗ mới ngay trong `settle_at`, lúc đó tên phải có trong file.
+                write_name(to.clone(), name.clone()).await?;
                 place::settle_at(&ctx, &row.id, to).await?;
                 return change_manifest(&ctx, &row.id, |manifest| manifest.name = name).await;
             }
@@ -58,4 +60,15 @@ pub(super) async fn adopt(ctx: Ctx, params: AdoptScratch) -> Result<WorkspaceInf
             ))
         })?;
     Ok(info)
+}
+
+async fn write_name(root: PathBuf, name: String) -> Result<(), ApiError> {
+    let mut files = read(root).await?;
+    tokio::task::spawn_blocking(move || {
+        let mut manifest = files.manifest().clone();
+        manifest.name = name;
+        files.set_manifest(manifest)
+    })
+    .await??;
+    Ok(())
 }

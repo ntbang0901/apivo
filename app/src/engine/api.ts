@@ -3323,6 +3323,10 @@ path: string | null, collections: number,
  */
 requests: number, environments: number, sends: number, 
 /**
+ * Request chưa lưu và chữ sửa dở.
+ */
+drafts: number, 
+/**
  * Có thứ người dùng tự tạo ra, đáng để giữ.
  */
 something: boolean, };
