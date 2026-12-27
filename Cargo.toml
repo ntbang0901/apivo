@@ -78,7 +78,6 @@ ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
 tower = { version = "0.5.3", default-features = false, features = ["util"] }
 url = "2"
-uuid = { version = "1.30", features = ["v4"] }
 zip = { version = "9.10", default-features = false, features = ["deflate"] }
 
 [workspace.lints.rust]
