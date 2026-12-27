@@ -34,9 +34,8 @@ impl Loaded {
             || "không đọc được định nghĩa".to_owned(),
             |problem| match problem.line {
                 Some(line) => format!("{} dòng {line}: {}", problem.file, problem.text),
-                None => format!("{} {}", problem.file, problem.text)
-                    .trim()
-                    .to_owned(),
+                None if problem.file.is_empty() => problem.text.clone(),
+                None => format!("{}: {}", problem.file, problem.text),
             },
         )
     }

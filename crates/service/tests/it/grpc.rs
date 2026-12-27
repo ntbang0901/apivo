@@ -434,6 +434,18 @@ async fn a_chosen_file_is_copied_with_the_imports_found_around_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_definition_file_that_is_gone_is_named_in_the_reason() {
+    let bench = Bench::new().await;
+    let mut request = request("localhost:1", "shop.v1.Orders/Echo", "{}");
+    request["doc"]["definition"] = json!({ "files": ["proto/khong-co.proto"] });
+    let view = definition(&bench, &request, json!({})).await;
+    assert_eq!(
+        view["error"], "proto/khong-co.proto: không đọc được file này",
+        "{view}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn requests_use_the_definition_of_their_collection() {
     let server = GrpcServer::start_with(GrpcSetup {
         reflect: Reflect::Off,
