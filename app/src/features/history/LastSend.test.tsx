@@ -74,3 +74,14 @@ test('bấm Enter trên phần đọc lướt thì mở lại lần gửi đó',
   await userEvent.keyboard('{Enter}');
   await expect.poll(() => engine.paramsOf('history.open')).toEqual([{ id: 3 }]);
 });
+
+test('không đọc được thì nói lý do chứ không chờ mãi', async () => {
+  fakeEngine({
+    'history.peek': () => {
+      throw new Error('cơ sở dữ liệu đang khóa');
+    },
+  });
+  feed(4);
+  render(<LastSend id="a" />);
+  expect(await screen.findByText(/đang khóa/i)).toBeVisible();
+});

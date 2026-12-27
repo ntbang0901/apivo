@@ -1,7 +1,7 @@
 import { History, RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { HistoryEntry, PeekedSend } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { useSettings } from '@/state/settings';
@@ -33,7 +33,8 @@ export function LastSend({ id }: { id: string }) {
   const last = useLast(id);
   const now = useToday();
   const isResending = useResending((state) => state.now !== null);
-  const peek = usePeek(last?.id);
+  const read = usePeek(last?.id);
+  const peek = typeof read === 'string' ? null : read;
   if (!last) return null;
   const open = () => void showSendOrSay(id, last.id);
   return (
@@ -56,21 +57,26 @@ export function LastSend({ id }: { id: string }) {
           </Button>
         </span>
       </div>
-      {peek ? <Preview peek={peek} onOpen={open} /> : <Skeleton shape="lines" />}
+      {typeof read === 'string' ? (
+        <p className={styles.why}>{read}</p>
+      ) : peek ? (
+        <Preview peek={peek} onOpen={open} />
+      ) : (
+        <Skeleton shape="lines" />
+      )}
     </div>
   );
 }
 
-/** Đọc phần đầu của lần gửi. Câu trả lời của lần khác thì không hiện. */
-function usePeek(entry: number | undefined): PeekedSend | null {
-  const [read, setRead] = useState<{ entry: number; peek: PeekedSend } | null>(null);
+/** Đọc phần đầu của lần gửi, hoặc lý do không đọc được. Câu trả lời của lần khác thì không hiện. */
+function usePeek(entry: number | undefined): PeekedSend | string | null {
+  const [read, setRead] = useState<{ entry: number; peek: PeekedSend | string } | null>(null);
   useEffect(() => {
     if (entry === undefined) return;
     let stale = false;
     call('history.peek', { id: entry }).then(
       (peek) => !stale && setRead({ entry, peek }),
-      // Lần gửi vừa bị xóa thì danh sách sắp được đọc lại.
-      () => {},
+      (error) => !stale && setRead({ entry, peek: errorMessage(error) }),
     );
     return () => {
       stale = true;
