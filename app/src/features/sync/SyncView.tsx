@@ -5,7 +5,6 @@ import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
-import { partName } from '@/shell/partNames';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { openSettings } from '@/state/settingsPage';
 import { Button, IconButton } from '@/ui/Button';
@@ -21,7 +20,7 @@ import { openQuestions } from './QuestionDialog';
 import { openRemovals } from './RemovalDialog';
 import { isLinked, refresh, useSync } from './state';
 import styles from './sync.module.css';
-import { statusOf } from './words';
+import { fieldName, statusOf } from './words';
 
 /** Mục Đồng bộ trong thanh bên. */
 export function SyncView() {
@@ -213,7 +212,7 @@ function Questions({ state }: { state: SyncState }) {
             <button type="button" className={styles.row} onClick={() => void openQuestions(item)}>
               <span className={styles.name}>{namedOr(name)}</span>
               <span className={styles.dim}>
-                {[fields.map(partName).join(', '), by, formatAgo(at)].filter(Boolean).join(' · ')}
+                {[fields.map(fieldName).join(', '), by, formatAgo(at)].filter(Boolean).join(' · ')}
               </span>
             </button>
           </li>

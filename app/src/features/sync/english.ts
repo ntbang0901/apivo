@@ -166,4 +166,7 @@ export const english: Dictionary = {
   'Chưa lấy lại được': "Couldn't bring it back",
   'Lấy lại {name}': 'Bring back {name}',
   'Xem lịch sử thay đổi của {name}': 'See the change history of {name}',
+  'Thứ được chạy': 'Targets',
+  'Request đã chọn': 'Selected requests',
+  'Lịch chạy': 'Schedule',
 };

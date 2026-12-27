@@ -6,7 +6,6 @@ import type { AnswerWith, QuestionView } from '@/engine/api';
 import { call, currentWorkspace, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
-import { partName } from '@/shell/partNames';
 import { openItem } from '@/state/tabs';
 import { isItem, nodeOf } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
@@ -19,6 +18,7 @@ import { Checkbox } from '@/ui/Toggle';
 import { toast, toastError } from '@/ui/toast';
 import { useSync } from './state';
 import styles from './sync.module.css';
+import { fieldName } from './words';
 
 /** Mở hộp chọn, bắt đầu từ mục `item` khi có. */
 export async function openQuestions(item?: string): Promise<void> {
@@ -153,7 +153,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
       description={
         question &&
         t('Hai máy cùng sửa: {parts}. Những chỗ khác đã được ghép sẵn.', {
-          parts: question.fields.map(partName).join(', '),
+          parts: question.fields.map(fieldName).join(', '),
         })
       }
       size="full"

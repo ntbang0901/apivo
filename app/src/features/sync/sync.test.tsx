@@ -314,3 +314,19 @@ it('hộp mục biến mất gọi đúng tên monitor và file định nghĩa',
   expect(partKind('file')).toBe('File');
   expect(partKind('grpc')).not.toBe(partKind('environment'));
 });
+
+it('chỗ đụng của monitor và file định nghĩa gọi tên phần cho người đọc, không để lộ khóa', async () => {
+  const of = (kind: string, fields: string[]) => ({ ...question('a', 'Nightly'), kind, fields });
+  let list = [of('monitor', ['schedule', 'targets'])];
+  fakeEngine({ 'sync.questions': () => list });
+  fillWorld([]);
+  useSync.setState({ state: state({ questions: 1 }) });
+  render(<DialogHost />);
+  void openQuestions();
+  expect(await screen.findByText(/Hai máy cùng sửa: Lịch chạy, Thứ được chạy\./)).toBeVisible();
+  // Chỉ request và environment mới giữ thêm một bản được.
+  expect(screen.queryByRole('button', { name: 'Giữ cả hai' })).not.toBeInTheDocument();
+  list = [of('file', ['text'])];
+  useSync.setState({ state: state({ questions: 2 }) });
+  expect(await screen.findByText(/Hai máy cùng sửa: Nội dung\./)).toBeVisible();
+});

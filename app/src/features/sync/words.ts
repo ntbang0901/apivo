@@ -11,6 +11,7 @@ import {
 import type { Kind, SyncState } from '@/engine/api';
 import { kindName } from '@/features/parts/kindName';
 import { formatDate, t } from '@/i18n';
+import { partName } from '@/shell/partNames';
 
 export interface StatusWords {
   icon: LucideIcon;
@@ -26,6 +27,22 @@ export function partKind(kind: string): string {
   if (kind === 'file') return 'File';
   return kindName(kind as Kind);
 }
+
+/** Khóa của monitor, file định nghĩa và `s1post.yaml`: chúng không phải tài liệu trong cây. */
+const BESIDE_PARTS: Record<string, () => string> = {
+  text: () => t('Nội dung'),
+  data: () => t('Nội dung'),
+  targets: () => t('Thứ được chạy'),
+  known: () => t('Request đã chọn'),
+  schedule: () => t('Lịch chạy'),
+  run: () => t('Cách chạy§đã lưu'),
+  send: () => t('Cách gửi'),
+  alert: () => t('Thông báo'),
+  headerPresets: () => t('Mẫu header'),
+};
+
+/** Tên một trường đang đụng, như người dùng thấy ở khung soạn. */
+export const fieldName = (key: string): string => BESIDE_PARTS[key]?.() ?? partName(key);
 
 const time = (at: number) => {
   const today = new Date(at).toDateString() === new Date().toDateString();
