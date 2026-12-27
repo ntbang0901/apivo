@@ -36,7 +36,7 @@ export function ResponseHeader({ id, label, sections, current, onChange, tools, 
   const opened = sections.find((section) => section.id === current)?.under ?? current;
   const open = shown.find((section) => section.id === opened);
   return (
-    <div ref={row} className={styles.row}>
+    <div ref={row} className={styles.row} data-response-row="head">
       <Tabs.Root value={opened} onValueChange={(next) => onChange(String(next))}>
         <Tabs.List className={styles.tabs} aria-label={label} activateOnFocus>
           {shown.map((section) => (
@@ -76,6 +76,7 @@ export function ResponseHeader({ id, label, sections, current, onChange, tools, 
                 key={section.id}
                 type="button"
                 className={styles.tab}
+                data-shed="7"
                 onClick={() => onChange(section.id)}
               >
                 {section.brief()}

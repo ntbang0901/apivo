@@ -20,7 +20,7 @@ export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
   return (
     <>
       <ProgressBar busy={isSlow} at="top" />
-      <div className={styles.head}>
+      <div className={styles.head} data-response-row="empty">
         <strong>Response</strong>
         <Parts of="responseTools" id={id} side="left" />
       </div>

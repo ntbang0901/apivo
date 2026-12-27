@@ -52,6 +52,7 @@ export function Summary({ id, onNetwork, children }: Props) {
   const { status, reason } = response;
   // Ví dụ hiện ra để xem trước thì chưa đi qua mạng, không có thời gian hay kết nối nào để nói.
   const wasSent = report.hops.length > 0;
+  const isOdd = certificateProblem(report.hops.at(-1)?.connection);
   return (
     <>
       <HoverCard
@@ -81,7 +82,8 @@ export function Summary({ id, onNetwork, children }: Props) {
         </HoverCard>
       </span>
       {wasSent && (
-        <span className={styles.item}>
+        // Chứng chỉ có vấn đề thì không bao giờ bớt, vì người dùng sẽ không tự mở ra xem.
+        <span className={styles.item} data-shed={isOdd ? undefined : 9}>
           <HoverCard
             label={t('Kết nối')}
             content={(close) => (

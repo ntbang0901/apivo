@@ -38,7 +38,7 @@ export function LastSend({ id }: { id: string }) {
   const open = () => void showSendOrSay(id, last.id);
   return (
     <div className={styles.last}>
-      <div className={styles.line}>
+      <div className={styles.line} data-response-row="last">
         <span>{t('Lần gửi gần nhất, {moment}', { moment: momentOf(last.at, now) })}</span>
         {peek && <Facts peek={peek} />}
         <span className={styles.actions}>

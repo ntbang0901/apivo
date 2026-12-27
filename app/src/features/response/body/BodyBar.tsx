@@ -87,7 +87,7 @@ export function BodyBar(props: Props) {
   const isTable = ['json', 'msgpack', 'csv'].includes(kind);
   const preview = () => onLook({ ...look, mode: isPreview ? modes[0] : 'preview' });
   return (
-    <div ref={row} className={styles.bar}>
+    <div ref={row} className={styles.bar} data-response-row="body">
       <Menu items={() => formatMenu(props)}>
         <button type="button" className={styles.format} title={response.mime}>
           {mode === 'pretty' && (kind === 'json' || kind === 'msgpack') && (

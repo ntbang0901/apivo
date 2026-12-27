@@ -51,6 +51,7 @@ export function BaselineTool({ id }: { id: string }) {
       variant="ghost"
       icon={state === 'different' ? FlagTriangleRight : Flag}
       className={styles[state]}
+      data-shed="10"
       title={
         problem ??
         t('Mốc là ví dụ “{name}”. Bấm để xem từng chỗ.', { name: namedOr(baseline.name) })

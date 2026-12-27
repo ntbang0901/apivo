@@ -1,7 +1,7 @@
 import { type RefObject, useLayoutEffect } from 'react';
 
 /** Nấc cuối cùng một thứ trên hàng còn có thể bị bớt. */
-const LEVELS = 6;
+const LEVELS = 10;
 /** Từ nấc này các mục gom thành một nút. */
 const COLLAPSE = 3;
 

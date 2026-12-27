@@ -43,7 +43,7 @@ export function ValueFoot({ id, body, place, menu, lines }: Props) {
   }, [view, place]);
   const work = place && valueWork(id, body, place);
   return (
-    <div className={styles.foot}>
+    <div className={styles.foot} data-response-row="foot">
       {/* Đường dẫn tới sau một nhịp, nên chỗ của nó giữ sẵn để các nút đứng yên. */}
       <span className={styles.path}>{path && place && <code>{path}</code>}</span>
       {work && (

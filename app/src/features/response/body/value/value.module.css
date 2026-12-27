@@ -51,9 +51,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Khung hẹp thì bỏ số dòng và đường dẫn trước, ba việc vẫn đủ chỗ. */
-@container (max-width: 460px) {
+/* Khung hẹp thì bỏ số dòng trước, hẹp nữa thì ba việc chỉ còn trong menu "…". */
+@container (max-width: 560px) {
   .size {
+    display: none;
+  }
+}
+
+@container (max-width: 380px) {
+  .act {
     display: none;
   }
 }
