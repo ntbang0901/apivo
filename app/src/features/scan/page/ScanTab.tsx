@@ -182,7 +182,7 @@ function Page({ report }: { report: ScanReport }) {
       </div>
       {failed.length > 0 && (
         <Banner kind="warn">
-          {t('Không mở được {count} workspace:', { count: failed.length })}
+          {t('Lần quét vừa rồi chưa trọn vẹn:')}
           {failed.map((line) => (
             <div key={line} className="selectable">
               {line}

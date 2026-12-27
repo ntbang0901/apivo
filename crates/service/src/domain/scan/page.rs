@@ -223,7 +223,7 @@ pub(super) struct ScanSummary {
     items: u32,
     /// Số chỗ nghi ngờ, không tính những chỗ đã được bỏ qua.
     places: u32,
-    /// Những workspace không mở được, kèm lý do.
+    /// Những workspace quét không được trọn vẹn, kèm lý do.
     failed: Vec<String>,
     stopped: bool,
 }
@@ -281,7 +281,10 @@ async fn run_until(
         );
         let found = there.files(items).await?;
         let scanner = there.secret_scanner_with(known.clone())?;
-        let ignores = ignore::read(&there.space()?.root).unwrap_or_default();
+        let ignores = ignore::read(&there.space()?.root).unwrap_or_else(|error| {
+            summary.failed.push(format!("{name}: {}", error.message));
+            Ignores::default()
+        });
         let (salt, workspace) = (salt.clone(), id.clone());
         let work = move || {
             scan_items(&scanner, &ignores, &salt, &workspace, &found)

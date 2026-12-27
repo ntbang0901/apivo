@@ -30,11 +30,15 @@ function grouped(findings: ScanFinding[]): ScanFinding[][] {
 export function ScanNotices({ id }: { id: string }) {
   const findings = useScan((scan) => scan.found[id]);
   const later = useScan((scan) => scan.later);
+  const problem = useScan((scan) => scan.problem);
   const groups = grouped((findings ?? []).filter((one) => !later.has(laterKey(one))));
-  if (!groups.length) return null;
+  if (!groups.length && !problem) return null;
   const hidden = groups.length - SHOWN;
   return (
     <div className={styles.notices}>
+      {problem && (
+        <Banner kind="error">{t('Chưa soát bí mật được trọn vẹn: {problem}', { problem })}</Banner>
+      )}
       {groups.slice(0, SHOWN).map((group) => (
         <Notice key={laterKey(group[0] as ScanFinding)} group={group} />
       ))}

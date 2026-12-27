@@ -12,6 +12,7 @@ import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { scan } from '.';
 import { ScanNotices } from './Notices';
+import { useScan } from './state';
 
 const finding: ScanFinding = {
   item: 'r',
@@ -27,6 +28,7 @@ const finding: ScanFinding = {
 
 beforeEach(() => {
   useSession.setState({ workspace: null });
+  useScan.setState({ found: {}, problem: null, later: new Set() });
 });
 
 /** Một request đang mở, và phần ruột thấy những chỗ mà `found` đang trả. */
@@ -36,7 +38,6 @@ function open(
   more: Parameters<typeof fakeEngine>[0] = {},
 ) {
   const engine = fakeEngine({
-    ...more,
     'scan.settings': () => ({ mode, inGit: true, active: true }),
     'scan.check': () => ({ findings: found.now, problem: null }),
     'scan.ignore': () => {
@@ -48,6 +49,7 @@ function open(
       return { moved: [{ name: 'github_pat', places: 1 }], items: [], left: [], undo: '1' };
     },
     'item.save': () => ({ revision: '2' }),
+    ...more,
   });
   const request = { kind: 'request' as const, ...blankRequest({ name: 'Sách' }) };
   fillWorld([{ id: 'r', doc: request, open: true }]);
@@ -132,4 +134,11 @@ test('đang chặn thì file đụng nhau cũng không ghi khóa ra, dù giữ b
   expect(engine.paramsOf('item.create')).toEqual([]);
   expect(engine.paramsOf('item.save')).toEqual([]);
   expect(screen.getAllByText(/nên chưa ghi vào file\. Xử lý/).length).toBeGreaterThan(0);
+});
+
+test('không đọc được danh sách bỏ qua thì nói ra, không im lặng', async () => {
+  const problem = 'file .s1post-scan hỏng. Sửa hoặc xóa file rồi làm lại';
+  open('auto', { now: [] }, { 'scan.check': () => ({ findings: [finding], problem }) });
+  await title();
+  expect(screen.getByText(problem, { exact: false })).toBeInTheDocument();
 });

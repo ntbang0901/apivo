@@ -113,6 +113,10 @@ async fn a_broken_ignore_file_is_left_alone() {
     let place = json!({ "item": id, "pointer": "/headers/0/value", "from": 6 });
     let params = json!({ "items": [{ "id": id }], "places": [place] });
     bench.fails("scan.ignore", params).await;
+    let scanned = run_scan(&bench).await;
+    let failed = scanned["failed"].to_string();
+    assert!(failed.contains(".s1post-scan"), "{failed}");
+    assert_eq!(scanned["places"], 1);
     let file = std::fs::read_to_string(bench.root().join(".s1post-scan")).unwrap();
     assert_eq!(file, "<<<<<<< của tôi");
 }

@@ -64,7 +64,7 @@ async function read(): Promise<void> {
   try {
     const settings = await call('scan.settings');
     if (!isHere()) return;
-    useScan.setState({ settings });
+    useScan.setState({ settings, problem: null });
     checkAll();
   } catch (error) {
     if (isHere()) useScan.setState({ problem: errorMessage(error) });
