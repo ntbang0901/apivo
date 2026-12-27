@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { fillMemory, recall } from '@/state/memory';
 import { fakeEngine } from '../../tests/engine';
 import { showArea, toggleArea } from './areas';
+import { resetLayout } from './layout';
 import { closeSection, isInUse, OPEN_SECTIONS, openSection } from './openSections';
 import { register } from './registry';
 import { fitting } from './SidebarSections';
@@ -62,4 +63,10 @@ test('không đủ chỗ thì gập mục lâu chưa đụng tới, chỉ trên 
   expect([...fitting(open, all, 40)]).toEqual(['datasets']);
   // Mục đã ẩn khỏi thanh bên thì không tính.
   expect([...fitting(open, ['collections'], 600)]).toEqual(['collections']);
+});
+
+test('đặt lại bố cục thì các mục gập về như lúc đầu', () => {
+  fillMemory({ app: {}, workspace: { [OPEN_SECTIONS]: ['datasets'] } });
+  resetLayout();
+  expect(stored()).toBeNull();
 });

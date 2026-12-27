@@ -35,6 +35,15 @@ export function arrange<T extends { id: string }>(items: T[], order: string[]): 
   return done;
 }
 
+/**
+ * Mục của thanh bên, tab trước rồi tới mục gập. Để liền nhóm thì mục mới của bản sau đứng cạnh đúng
+ * hàng xóm cùng nhóm, không bị kéo theo một mục của nhóm kia.
+ */
+export const sidebarViews = () =>
+  contributions('sidebar').toSorted(
+    (a, b) => Number(a.place === 'section') - Number(b.place === 'section'),
+  );
+
 const change = (bar: BarId, some: Partial<Arrangement>) =>
   remember(keyOf(bar), { ...recall(keyOf(bar), PLAIN, 'app'), ...some }, 'app');
 
@@ -51,7 +60,7 @@ function barItems(bar: BarId): BarItem[] {
   }
   if (bar === 'rail') {
     // Biểu tượng và mục gập là hai nhóm, đổi chỗ chỉ trong nhóm của nó.
-    return contributions('sidebar').map(({ id, title, place }) => ({
+    return sidebarViews().map(({ id, title, place }) => ({
       id,
       title: title(),
       side: place === 'tab' ? ('left' as const) : ('right' as const),

@@ -4,10 +4,9 @@ import { t } from '@/i18n';
 import { ContextMenu } from '@/ui/Menu';
 import { Tooltip } from '@/ui/Tooltip';
 import { setArea, showArea, useSidebar } from './areas';
-import { barMenu, useBar } from './bars';
+import { barMenu, sidebarViews, useBar } from './bars';
 import { isSection } from './openSections';
 import styles from './Rail.module.css';
-import { contributions } from './registry';
 
 /** Giữ thứ đang kéo trên một biểu tượng chừng này thì mục đó mở ra, để thả được vào trong. */
 export const OPEN_DELAY = 500;
@@ -17,7 +16,7 @@ let lastSection = 'collections';
 
 export function Rail() {
   const [current, choose] = useSidebar();
-  const views = useBar('rail', contributions('sidebar'));
+  const views = useBar('rail', sidebarViews());
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   if (current && isSection(current)) lastSection = current;
   const openLater = (event: DragEvent, run: () => void) => {
