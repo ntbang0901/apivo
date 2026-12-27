@@ -102,7 +102,7 @@ pub(crate) async fn remember(
         }),
         status: response.map(|response| response.status),
         elapsed: Some(report.elapsed),
-        size: response.map(|response| response.size as i64),
+        size: response.map(|response| (response.header_bytes + response.body_bytes) as i64),
         error: report
             .error
             .as_ref()

@@ -441,6 +441,8 @@ async fn the_last_send_can_be_peeked_without_loading_it() {
     let received =
         response["headerBytes"].as_u64().unwrap() + response["bodyBytes"].as_u64().unwrap();
     assert_eq!(peeked["received"], received);
+    let list = bench.call("history.list", json!({})).await;
+    assert_eq!(list[0]["size"], received);
 }
 
 #[tokio::test(flavor = "multi_thread")]
