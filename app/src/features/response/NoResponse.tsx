@@ -10,13 +10,15 @@ import { Button } from '@/ui/Button';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { toastError } from '@/ui/toast';
 import { cancel } from '../request/UrlBar';
+import { useCleared } from './clear';
 import styles from './NoResponse.module.css';
 
 /** Khung response khi request này chưa có kết quả nào đang hiện. */
 export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
   const places = contributions('responsePlaceholders');
   const shown = places.map(({ useShown }) => useShown(id));
-  const Instead = places.find((_, index) => shown[index])?.component;
+  const isCleared = useCleared((cleared) => id in cleared);
+  const Instead = isCleared ? null : places.find((_, index) => shown[index])?.component;
   return (
     <>
       <ProgressBar busy={isSlow} at="top" />

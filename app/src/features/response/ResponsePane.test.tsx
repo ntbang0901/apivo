@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { register } from '@/shell/registry';
 import { showSection } from '@/state/sections';
-import { showReport, useSends } from '@/state/send';
+import { clearReport, showReport, useSends } from '@/state/send';
 import { hop, sendReport } from '../../../tests/report';
 import { undoLast } from '../parts/undo';
 import { clearResponse } from './clear';
@@ -23,6 +23,9 @@ register({
   responseSections: [
     { id: 'body', order: 10, title: () => 'Body', component: () => 'phần body' },
     { id: 'headers', order: 20, title: () => 'Headers', component: HeadersSection },
+  ],
+  responsePlaceholders: [
+    { id: 'last', order: 10, useShown: () => true, component: () => 'lần gửi trước' },
   ],
 });
 
@@ -46,4 +49,15 @@ test('xóa response rồi hoàn tác thì kết quả về lại', async () => {
   expect(useSends.getState().reports.b).toBeUndefined();
   await undoLast();
   expect(useSends.getState().reports.b?.id).toBe('lần 2');
+});
+
+test('vừa xóa response thì lần gửi trước không hiện lại ngay, có kết quả mới rồi mới thôi', () => {
+  const report = sendReport({ id: 'lần 3' });
+  showReport('c', report);
+  render(<ResponsePane id="c" />);
+  act(() => clearResponse('c', report));
+  expect(screen.queryByText('lần gửi trước')).toBeNull();
+  act(() => showReport('c', sendReport({ id: 'lần 4' })));
+  act(() => clearReport('c'));
+  expect(screen.getByText('lần gửi trước')).toBeVisible();
 });
