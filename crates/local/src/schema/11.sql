@@ -2,7 +2,7 @@
 CREATE TABLE scan_value (
     -- Mã băm của giá trị. Giá trị quá ngắn dò ngược được từ mã băm, nên dùng chỗ nó đứng.
     key TEXT PRIMARY KEY,
-    -- new, stored, revoked, accepted
+    -- new, stored, revoked, accepted, ignored
     status TEXT NOT NULL,
     reason TEXT NOT NULL DEFAULT '',
     rule TEXT NOT NULL,

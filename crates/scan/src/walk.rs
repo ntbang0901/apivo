@@ -46,13 +46,13 @@ fn step<'v>(
             }
         }
         Value::Object(fields) => {
-            let pair = pair_name(fields);
+            let pair = pair_of(fields, context);
             for (key, child) in fields {
                 if IDENTIFIERS.contains(&key.as_str()) || is_encoded(fields, key) {
                     continue;
                 }
                 let context = match pair {
-                    Some(name) if key == "value" => Context::Field(name),
+                    Some(named) if key == "value" => named,
                     Some(_) if key == "key" || key == "name" => Context::Text,
                     _ => context_of(key, context),
                 };
@@ -63,19 +63,25 @@ fn step<'v>(
     }
 }
 
-/// Tên của một dòng `{"name": …, "value": …}` hay `{"key": …, "value": …}`. Dòng kiểm tra thì tên
-/// của ô được kiểm nằm ở `path`.
-fn pair_name(fields: &Map<String, Value>) -> Option<&str> {
+/// Cách đọc `value` của một dòng `{"name": …, "value": …}` hay `{"key": …, "value": …}`. Dòng kiểm
+/// tra thì tên của ô được kiểm nằm ở `path`.
+fn pair_of<'v>(fields: &'v Map<String, Value>, around: Context<'v>) -> Option<Context<'v>> {
     fields.get("value")?;
+    let text = |key: &str| fields.get(key).and_then(Value::as_str);
     if fields.contains_key("check") {
-        return fields.get("path").and_then(Value::as_str);
+        return text("path").map(Context::Field);
     }
-    // Postman đánh dấu biến bí mật bằng `type`, lúc đó tên nào cũng là bí mật.
-    if fields.get("type").is_some_and(|kind| kind == "secret") {
-        return Some("secret");
+    let name = text("key").or_else(|| text("name"));
+    let is_secret = match text("type") {
+        // Biến bí mật của Postman, và ô xác thực bằng API key trong file của app.
+        Some("secret" | "apikey") => true,
+        // `{"apikey": [{"key": "value", "value": …}]}` của Postman.
+        _ => name == Some("value") && around.name() == "apikey",
+    };
+    if is_secret {
+        return Some(Context::Secret(name.unwrap_or_default()));
     }
-    let name = ["key", "name"].iter().find_map(|key| fields.get(*key));
-    name.and_then(Value::as_str)
+    name.map(Context::Field)
 }
 
 /// Body của một ví dụ nhị phân, viết base64.
@@ -114,6 +120,11 @@ mod tests {
             "scripts": {"afterResponse": "s"},
             "body": {"text": "b"},
             "examples": [{"response": {"base64": true, "body": "bỏ qua"}}],
+            "folder": {"auth": {"type": "apikey", "key": "appid", "value": "v", "in": "header"}},
+            "postman": {"type": "apikey", "apikey": [
+                {"key": "key", "value": "appid"},
+                {"key": "value", "value": "v"},
+            ]},
             "variable": [{"key": "lạ", "type": "secret", "value": "v"}],
         });
         let mut seen = vec![];
@@ -126,7 +137,10 @@ mod tests {
             "/auth/token Field(\"token\")",
             "/scripts/afterResponse Code",
             "/body/text Text",
-            "/variable/0/value Field(\"secret\")",
+            "/variable/0/value Secret(\"lạ\")",
+            "/folder/auth/value Secret(\"appid\")",
+            "/postman/apikey/0/value Field(\"key\")",
+            "/postman/apikey/1/value Secret(\"value\")",
         ] {
             assert!(seen.iter().any(|line| line == wanted), "{wanted}: {seen:?}");
         }

@@ -14,40 +14,35 @@ use crate::{ApiError, ctx::Ctx, values::Layer};
 const SALT: &str = "scanSalt";
 
 pub(super) struct Spot {
-    /// JSON pointer tới ô.
+    /// JSON pointer tới ô, trống khi xét nguyên văn cả file.
     pub pointer: String,
-    /// Cả chữ của ô. Không bao giờ ra khỏi phía Rust.
-    text: String,
     /// Tên header, tham số hay biến của ô, trống khi ô không có tên.
     pub field: String,
     pub finding: Finding,
+    /// Không bao giờ ra khỏi phía Rust.
+    value: String,
+    /// Vị trí trong ô, tính theo đơn vị UTF-16.
+    pub from: u32,
+    pub to: u32,
 }
 
 impl Spot {
     pub fn value(&self) -> &str {
-        &self.text[self.finding.range.clone()]
+        &self.value
     }
 
-    /// Vị trí tính theo đơn vị UTF-16.
-    pub fn from(&self) -> u32 {
-        units(&self.text[..self.finding.range.start])
-    }
-
-    pub fn to(&self) -> u32 {
-        units(&self.text[..self.finding.range.end])
-    }
-
-    /// Chỗ đứng dùng để nhớ những giá trị quá ngắn để nhớ bằng mã băm.
+    /// Chỗ đứng dùng để nhớ những giá trị quá ngắn để nhớ bằng mã băm. `item` là ID của phần tử,
+    /// hoặc đường dẫn khi xét nguyên văn cả file.
     pub fn place(&self, item: &str) -> String {
         format!("{item}{}", self.pointer)
     }
 
     /// Cách gọi giá trị này trong kết quả quét của máy. Giá trị ngắn thì mỗi chỗ là một giá trị.
     pub fn key(&self, salt: &str, workspace: &str, item: &str) -> String {
-        if self.value().chars().count() >= SHORT {
-            hash(salt, self.value())
+        if self.value.chars().count() >= SHORT {
+            hash(salt, &self.value)
         } else {
-            format!("{workspace}/{}:{}", self.place(item), self.from())
+            format!("{workspace}/{}:{}", self.place(item), self.from)
         }
     }
 }
@@ -67,23 +62,35 @@ pub(super) fn spots(scanner: &Scanner, doc: &Doc) -> Result<Vec<Spot>, ApiError>
         if unwritten.iter().any(|pointer| pointer == piece.pointer) {
             return;
         }
-        let field = match piece.context {
-            Context::Field(name) => name,
-            Context::Url | Context::Text | Context::Code => "",
-        };
-        found.extend(
-            scanner
-                .scan(piece.text, piece.context)
-                .into_iter()
-                .map(|finding| Spot {
-                    pointer: piece.pointer.to_owned(),
-                    text: piece.text.to_owned(),
-                    field: field.to_owned(),
-                    finding,
-                }),
-        );
+        found.extend(read(scanner, piece.text, piece.context, piece.pointer));
     });
     Ok(found)
+}
+
+/// Các chỗ nghi ngờ khi đọc nguyên văn một file, vì nó không phải phần tử hay đang hỏng.
+pub(super) fn spots_in_text(scanner: &Scanner, text: &str) -> Vec<Spot> {
+    read(scanner, text, Context::Text, "")
+}
+
+fn read(scanner: &Scanner, text: &str, context: Context<'_>, pointer: &str) -> Vec<Spot> {
+    // Một body dài có thể có hàng nghìn chỗ, nên vị trí được cộng dồn chứ không đếm lại từ đầu.
+    let (mut at, mut passed) = (0, 0);
+    let mut until = |end: usize| {
+        passed += units(&text[at..end]);
+        at = end;
+        passed
+    };
+    let findings = scanner.scan(text, context).into_iter();
+    findings
+        .map(|finding| Spot {
+            pointer: pointer.to_owned(),
+            field: context.name().to_owned(),
+            value: text[finding.range.clone()].to_owned(),
+            from: until(finding.range.start),
+            to: until(finding.range.end),
+            finding,
+        })
+        .collect()
 }
 
 /// Bản đang sửa có thể còn giá trị của biến bí mật, nhưng giá trị đó không được ghi ra file.

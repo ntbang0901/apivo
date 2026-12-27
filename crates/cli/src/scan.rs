@@ -171,10 +171,7 @@ fn spots(scanner: &Scanner, path: &Path, text: &str, parsed: Option<Parsed>) -> 
     };
     let mut found = vec![];
     let mut add = |pointer: &str, text: &str, context: Context<'_>| {
-        let field = match context {
-            Context::Field(name) => name,
-            Context::Url | Context::Text | Context::Code => "",
-        };
+        let field = context.name();
         found.extend(scanner.scan(text, context).into_iter().map(|finding| Spot {
             pointer: pointer.to_owned(),
             field: field.to_owned(),

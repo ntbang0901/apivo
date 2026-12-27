@@ -1,6 +1,10 @@
 //! File `.s1post-scan` của workspace: những giá trị đã được nói là không phải bí mật.
 
-use std::{fs, io, path::Path};
+use std::{
+    collections::BTreeSet,
+    fs, io,
+    path::{Component, Path},
+};
 
 use s1post_git::{Git, Limit};
 use s1post_scan::{IGNORE_FILE, Ignores};
@@ -26,6 +30,15 @@ pub(super) fn read(root: &Path) -> Result<Ignores, ApiError> {
 /// Ghi danh sách. File này để cả nhóm dùng chung, nên repo đang bỏ qua nó (mẫu `.s1post-*` của file
 /// tạm) thì thêm ngoại lệ.
 pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), ApiError> {
+    if ignores.ignored.is_empty() {
+        // Không còn gì để nhớ thì trả workspace về như lúc chưa bỏ qua giá trị nào.
+        return match fs::remove_file(root.join(IGNORE_FILE)) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(ApiError::refused(
+                format!("không ghi được file {IGNORE_FILE}: {error}"),
+            )),
+            _ => Ok(()),
+        };
+    }
     write_atomically(&root.join(IGNORE_FILE), &ignores.to_text())?;
     let git = Git::new(root).with_config(ctx.app.git_config());
     // `check-ignore` không chạy được khi git bị buộc hiểu đường dẫn theo nghĩa đen, nên hỏi qua
@@ -67,7 +80,7 @@ pub(super) fn at<'a>(
     place: &ScanSpotRef,
 ) -> Result<&'a spots::Spot, ApiError> {
     let found = spots.iter().find(|(item, spot)| {
-        item == &place.item && spot.pointer == place.pointer && spot.from() == place.from
+        item == &place.item && spot.pointer == place.pointer && spot.from == place.from
     });
     found.map(|(_, spot)| spot).ok_or_else(|| {
         ApiError::refused("chỗ này đã đổi nên không còn thấy bí mật ở đó. Hãy xem lại rồi làm tiếp")
@@ -80,29 +93,59 @@ pub(super) struct IgnoreParams {
     items: Vec<ScanItem>,
     places: Vec<ScanSpotRef>,
     reason: Option<String>,
+    /// Bỏ chúng ra khỏi danh sách, để hoàn tác.
+    undo: Option<bool>,
 }
 
-/// Ghi các giá trị ở những chỗ này vào danh sách bỏ qua của workspace.
+/// Nội dung của một file trong workspace mà không phải phần tử, như `README.md`.
+fn text_of(root: &Path, path: &str) -> Option<String> {
+    let inside = Path::new(path);
+    let is_inside = inside
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)));
+    is_inside
+        .then(|| fs::read_to_string(root.join(inside)).ok())
+        .flatten()
+}
+
+/// Ghi các giá trị ở những chỗ này vào danh sách bỏ qua của workspace, hoặc bỏ chúng ra.
 pub(super) async fn ignore(ctx: Ctx, params: IgnoreParams) -> Result<(), ApiError> {
     let scanner = ctx.secret_scanner().await?;
+    let root = ctx.space()?.root.clone();
     let mut found = vec![];
     for (item, doc) in docs(&ctx, params.items).await? {
         let spots = spots::spots(&scanner, &doc)?;
         found.extend(spots.into_iter().map(|spot| (item.clone(), spot)));
     }
-    let root = ctx.space()?.root.clone();
+    let files: BTreeSet<&str> = params
+        .places
+        .iter()
+        .filter(|place| place.pointer.is_empty())
+        .map(|place| place.item.as_str())
+        .collect();
+    for path in files {
+        let text = text_of(&root, path).unwrap_or_default();
+        let spots = spots::spots_in_text(&scanner, &text).into_iter();
+        found.extend(spots.map(|spot| (path.to_owned(), spot)));
+    }
     let mut ignores = read(&root)?;
+    let is_undo = params.undo == Some(true);
     let reason = params.reason.unwrap_or_default();
     let salt = ctx.scan_salt()?;
     let workspace = ctx.space()?.id.clone();
     let mut keys = vec![];
     for place in &params.places {
         let spot = at(&found, place)?;
-        ignores.add(spot.value(), &spot.place(&place.item), &reason);
+        let named = spot.place(&place.item);
+        if is_undo {
+            ignores.remove(spot.value(), &named);
+        } else {
+            ignores.add(spot.value(), &named, &reason);
+        }
         keys.push(spot.key(&salt, &workspace, &place.item));
     }
     write(&ctx, &root, &ignores)?;
-    ctx.db().set_scan_ignored(&workspace, &keys, true)?;
+    ctx.db().set_scan_ignored(&workspace, &keys, !is_undo)?;
     ctx.emit(AppEvent::ScanChanged);
     Ok(())
 }

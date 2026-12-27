@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, fs};
 
-use s1post_scan::{Confidence, Context, IGNORE_FILE, Ignores, Scanner, hash};
+use s1post_scan::{Confidence, IGNORE_FILE, Ignores, Scanner};
 use s1post_store::Doc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -24,7 +24,9 @@ pub(super) struct CheckParams {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct ScanFinding {
+    /// ID của phần tử, hoặc đường dẫn của file được xét nguyên văn.
     item: String,
+    /// Trống khi file được xét nguyên văn, lúc đó app không sửa hộ được.
     pointer: String,
     /// Vị trí trong ô, tính theo đơn vị UTF-16.
     from: u32,
@@ -105,7 +107,7 @@ impl Judge {
         Ok(spots
             .map(|spot| Mark {
                 muted: self.is_muted(item, &spot),
-                from: spot.from(),
+                from: spot.from,
                 pointer: spot.pointer,
                 field: spot.field,
             })
@@ -113,47 +115,28 @@ impl Judge {
     }
 
     fn in_doc(&self, item: &str, doc: &Doc) -> Result<Vec<ScanFinding>, ApiError> {
-        let mut findings = vec![];
-        for spot in spots::spots(&self.scanner, doc)? {
-            if self.is_muted(item, &spot) {
-                continue;
-            }
-            findings.push(ScanFinding {
-                item: item.to_owned(),
-                from: spot.from(),
-                to: spot.to(),
-                rule: spot.finding.rule.to_owned(),
-                label: spot.finding.label,
-                confidence: spot.finding.confidence,
-                masked: spot.finding.masked,
-                pointer: spot.pointer,
-                field: spot.field,
-            });
-        }
-        Ok(findings)
+        Ok(self.findings(item, spots::spots(&self.scanner, doc)?))
     }
 
     /// File không đọc được thành phần tử thì xét nguyên văn, và app không sửa hộ được.
     fn in_text(&self, path: &str, text: &str) -> Vec<ScanFinding> {
-        let found = self.scanner.scan(text, Context::Text).into_iter();
-        found
-            .filter(|found| {
-                let value = &text[found.range.clone()];
-                let key = hash(&self.salt, value);
-                !self.ignores.covers(value, path) && !self.handled.contains(&key)
-            })
-            .map(|found| ScanFinding {
-                item: path.to_owned(),
-                pointer: String::new(),
-                from: 0,
-                to: 0,
-                rule: found.rule.to_owned(),
-                label: found.label,
-                confidence: found.confidence,
-                masked: found.masked,
-                field: String::new(),
-            })
-            .collect()
+        self.findings(path, spots::spots_in_text(&self.scanner, text))
+    }
+
+    fn findings(&self, item: &str, spots: Vec<Spot>) -> Vec<ScanFinding> {
+        let loud = spots.into_iter().filter(|spot| !self.is_muted(item, spot));
+        loud.map(|spot| ScanFinding {
+            item: item.to_owned(),
+            from: spot.from,
+            to: spot.to,
+            rule: spot.finding.rule.to_owned(),
+            label: spot.finding.label,
+            confidence: spot.finding.confidence,
+            masked: spot.finding.masked,
+            pointer: spot.pointer,
+            field: spot.field,
+        })
+        .collect()
     }
 }
 

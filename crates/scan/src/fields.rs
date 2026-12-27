@@ -34,6 +34,7 @@ pub fn find(text: &str, context: Context<'_>, is_secret: IsSecret<'_>, found: &m
             reader.quoted_pairs(false);
             reader.bare_pairs(Bare::Equals);
         }
+        Context::Secret(name) => reader.secret(name, 0..text.len()),
         Context::Url => reader.bare_pairs(Bare::Equals),
         Context::Text => {
             reader.quoted_pairs(false);
@@ -72,17 +73,26 @@ impl<'t> Reader<'t, '_> {
             self.cookies(at);
             return;
         }
-        let range = secret_part(value);
-        let secret = &value[range.clone()];
-        let range = at.start + range.start..at.start + range.end;
         if (self.is_secret)(name) {
-            if is_typed_secret(name, secret) {
-                self.found
-                    .push(Candidate::new(FIELD, Confidence::Medium, range));
-            }
-        } else if random::is_random(secret) {
+            self.secret(name, at);
+            return;
+        }
+        let part = secret_part(value);
+        if random::is_random(&value[part.clone()]) && !names_identifier(&lower) {
+            let range = at.start + part.start..at.start + part.end;
             self.found
                 .push(Candidate::new(RANDOM, Confidence::Low, range));
+        }
+    }
+
+    /// Một ô giữ bí mật có giá trị nằm ở `at`.
+    fn secret(&mut self, name: &str, at: Range<usize>) {
+        let value = &self.text[at.clone()];
+        let part = secret_part(value);
+        if is_typed_secret(name, &value[part.clone()]) {
+            let range = at.start + part.start..at.start + part.end;
+            self.found
+                .push(Candidate::new(FIELD, Confidence::Medium, range));
         }
     }
 
@@ -94,7 +104,14 @@ impl<'t> Reader<'t, '_> {
                 let is_cookie = !COOKIE_ATTRIBUTES
                     .iter()
                     .any(|word| name.trim().eq_ignore_ascii_case(word));
-                if is_cookie && value.len() >= SHORTEST_COOKIE && !benign::is_benign(value) {
+                // Phần lớn cookie chỉ nhớ lựa chọn, như `theme=dark-mode`.
+                let is_login =
+                    (self.is_secret)(name) || names_session(name) || random::is_id(value);
+                if is_cookie
+                    && is_login
+                    && value.len() >= SHORTEST_COOKIE
+                    && !benign::is_benign(value)
+                {
                     let range = from..from + value.len();
                     self.found
                         .push(Candidate::new(FIELD, Confidence::Medium, range));
@@ -135,9 +152,10 @@ impl<'t> Reader<'t, '_> {
     /// `tên=giá trị` trong form, chuỗi kết nối, file cấu hình; `Tên: giá trị` ở đầu dòng.
     fn bare_pairs(&mut self, bare: Bare) {
         let bytes = self.text.as_bytes();
+        let mut done = 0;
         for (at, byte) in bytes.iter().enumerate() {
             let is_equals = *byte == b'=';
-            if !(is_equals || *byte == b':' && bare == Bare::Both) {
+            if at < done || !(is_equals || *byte == b':' && bare == Bare::Both) {
                 continue;
             }
             let next = bytes.get(at + 1);
@@ -149,7 +167,10 @@ impl<'t> Reader<'t, '_> {
             let Some(name) = name_before(self.text, at) else {
                 continue;
             };
-            if !is_equals && !starts_line(self.text, name.start) {
+            // `curl -H 'Authorization: Bearer …'` chép vào tài liệu.
+            let quote = name.start.checked_sub(1).map(|before| bytes[before]);
+            let quote = quote.filter(|quote| !is_equals && b"\"'".contains(quote));
+            if !is_equals && quote.is_none() && !starts_line(self.text, name.start) {
                 continue;
             }
             if !(self.is_secret)(&self.text[name.clone()]) {
@@ -160,8 +181,9 @@ impl<'t> Reader<'t, '_> {
                 Some(value) => value,
                 None if bare == Bare::Quoted => continue,
                 None if is_equals => start..start + bare_length(&self.text[start..]),
-                None => line_value(self.text, start),
+                None => line_value(self.text, start, quote),
             };
+            done = value.end;
             self.field(&self.text[name], value);
         }
     }
@@ -189,6 +211,31 @@ impl<'t> Reader<'t, '_> {
             }
         }
     }
+}
+
+/// Tên của mã nhận dạng, mã băm hay mã phiên bản: ngẫu nhiên nhưng ai cũng được biết.
+fn names_identifier(lower: &str) -> bool {
+    const MARKS: [&str; 9] = [
+        "etag",
+        "none-match",
+        "if-match",
+        "hash",
+        "checksum",
+        "digest",
+        "integrity",
+        "trace",
+        "cf-ray",
+    ];
+    let word = lower.trim_end_matches(|c: char| c.is_ascii_digit() || c == '-');
+    word.ends_with("id") || MARKS.iter().any(|mark| lower.contains(mark))
+}
+
+/// `PHPSESSID`, `laravel_session`, `.AspNetCore.Identity`: tên cookie giữ phiên đăng nhập.
+fn names_session(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    ["sess", "auth", "identity", "remember", "login"]
+        .iter()
+        .any(|mark| name.contains(mark))
 }
 
 /// Phần của giá trị là khóa: bỏ khoảng trắng và chữ như `Bearer` đứng trước.
@@ -268,10 +315,12 @@ fn bare_length(text: &str) -> usize {
     text.find(ends).unwrap_or(text.len())
 }
 
-/// Phần còn lại của dòng sau `Tên:`.
-fn line_value(text: &str, start: usize) -> Range<usize> {
+/// Phần còn lại của dòng sau `Tên:`, tới dấu nháy đóng khi cả cặp nằm trong nháy.
+fn line_value(text: &str, start: usize, quote: Option<u8>) -> Range<usize> {
     let rest = &text[start..];
-    let line = rest.split(['\n', '\r']).next().unwrap_or(rest);
+    let ends =
+        |c: char| c == '\n' || c == '\r' || quote.is_some_and(|quote| c == char::from(quote));
+    let line = rest.split(ends).next().unwrap_or(rest);
     let line = line.trim_end().trim_end_matches([',', '"', '\'']);
     start..start + line.len()
 }

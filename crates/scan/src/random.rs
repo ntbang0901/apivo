@@ -22,6 +22,17 @@ pub fn is_random(value: &str) -> bool {
         && entropy(value) >= ENTROPY
 }
 
+/// Mã do máy đặt cho một phiên hay một người dùng: chuỗi ngẫu nhiên dài bao nhiêu cũng được, hay mã
+/// hệ 16.
+pub fn is_id(value: &str) -> bool {
+    let has = |kind: fn(&u8) -> bool| value.bytes().any(|byte| kind(&byte));
+    let is_hex = value.len() >= SHORTEST
+        && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+        && has(u8::is_ascii_digit)
+        && has(u8::is_ascii_alphabetic);
+    is_hex || is_random(value.get(..LONGEST).unwrap_or(value))
+}
+
 /// Số lần đổi giữa chữ hoa, chữ thường và số. Chuỗi ngẫu nhiên đổi ở hơn nửa số chỗ, còn tên ghép
 /// như `GetUserByIdentifierV2` chỉ đổi ở đầu mỗi chữ.
 fn switches(value: &str) -> usize {

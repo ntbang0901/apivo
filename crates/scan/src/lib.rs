@@ -13,7 +13,7 @@ mod rules;
 mod shapes;
 mod walk;
 
-use std::ops::Range;
+use std::{cmp::Reverse, collections::BTreeMap, ops::Range};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -57,11 +57,23 @@ pub mod rule {
 pub enum Context<'a> {
     /// Giá trị của một ô có tên: header, tham số, biến, ô xác thực.
     Field(&'a str),
+    /// Như `Field`, của một ô luôn giữ bí mật dù tên nó là gì, như giá trị của xác thực bằng API key.
+    Secret(&'a str),
     Url,
     /// Chữ tự do: body, mô tả, file bất kỳ.
     Text,
     /// Mã nguồn, nơi `token = getToken()` không phải bí mật.
     Code,
+}
+
+impl<'a> Context<'a> {
+    /// Tên header, tham số hay biến của ô, trống khi ô không có tên.
+    pub fn name(self) -> &'a str {
+        match self {
+            Self::Field(name) | Self::Secret(name) => name,
+            Self::Url | Self::Text | Self::Code => "",
+        }
+    }
 }
 
 /// Một chỗ nghi là bí mật.
@@ -136,6 +148,15 @@ pub struct Scanner {
 
 /// Ngắn hơn thì trùng chữ thường quá nhiều để coi là lộ.
 const SHORTEST_KNOWN: usize = 6;
+/// Ngắn hơn thì phải đứng riêng: mật khẩu `vietnam` không nằm trong chữ `vietnamese`.
+const UNMISTAKABLE: usize = 16;
+
+fn stands_apart(text: &str, range: &Range<usize>) -> bool {
+    let joins = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    range.len() >= UNMISTAKABLE
+        || !joins(text[..range.start].chars().next_back())
+            && !joins(text[range.end..].chars().next())
+}
 
 impl Scanner {
     /// `is_secret_name` cho biết một tên header, tham số hay biến có nghe như của bí mật không. App và
@@ -155,8 +176,7 @@ impl Scanner {
             .into_iter()
             .filter(|value| value.chars().count() >= SHORTEST_KNOWN && !benign::is_benign(value));
         self.known.extend(values);
-        self.known
-            .sort_by_key(|value| std::cmp::Reverse(value.len()));
+        self.known.sort_by_key(|value| Reverse(value.len()));
         self.known.dedup();
         self
     }
@@ -183,40 +203,31 @@ impl Scanner {
 
     /// Bỏ những chỗ chồng nhau, và nâng độ chắc của chỗ trùng với một giá trị đã biết.
     fn settle(&self, text: &str, mut found: Vec<Candidate>) -> Vec<Finding> {
-        let known: Vec<Range<usize>> = self
-            .known
-            .iter()
-            .flat_map(|value| {
-                let at = text.match_indices(value.as_str());
-                at.map(|(start, value)| start..start + value.len())
-            })
-            .collect();
+        let known = self.known_in(text);
         found.extend(
             known
                 .iter()
                 .map(|range| Candidate::new(rule::KNOWN, Confidence::Certain, range.clone())),
         );
+        found.retain(|one| !one.range.is_empty());
         if found.is_empty() {
             return vec![];
         }
-        found.sort_by_key(|one| {
-            let length = one.range.end - one.range.start;
-            (std::cmp::Reverse((one.rank(), length)), one.range.start)
-        });
-        let mut kept: Vec<Candidate> = vec![];
+        found.sort_by_key(|one| (Reverse((one.rank(), one.range.len())), one.range.start));
+        // Những chỗ đã giữ không chồng nhau, nên chỉ cần so với chỗ đứng ngay trước điểm cuối.
+        let mut kept = BTreeMap::<usize, Candidate>::new();
         for one in found {
-            let overlaps = |other: &Candidate| {
-                one.range.start < other.range.end && other.range.start < one.range.end
-            };
-            if !kept.iter().any(overlaps) {
-                kept.push(one);
+            let before = kept.range(..one.range.end).next_back();
+            if before.is_none_or(|(_, other)| other.range.end <= one.range.start) {
+                kept.insert(one.range.start, one);
             }
         }
-        kept.sort_by_key(|one| one.range.start);
         let finish = |mut one: Candidate| {
-            let is_known =
-                |range: &Range<usize>| one.range.start < range.end && range.start < one.range.end;
-            if known.iter().any(is_known) {
+            let next = known.partition_point(|range| range.end <= one.range.start);
+            if known
+                .get(next)
+                .is_some_and(|range| range.start < one.range.end)
+            {
                 one.confidence = Confidence::Certain;
             }
             Finding {
@@ -227,7 +238,28 @@ impl Scanner {
                 range: one.range,
             }
         };
-        kept.into_iter().map(finish).collect()
+        kept.into_values().map(finish).collect()
+    }
+
+    /// Những chỗ viết một giá trị đã biết, xếp theo thứ tự và không chồng nhau.
+    fn known_in(&self, text: &str) -> Vec<Range<usize>> {
+        let mut places: Vec<Range<usize>> = self
+            .known
+            .iter()
+            .flat_map(|value| text.match_indices(value.as_str()))
+            .map(|(start, value)| start..start + value.len())
+            .filter(|range| stands_apart(text, range))
+            .collect();
+        places.sort_by_key(|range| (range.start, Reverse(range.end)));
+        let mut end = 0;
+        places.retain(|range| {
+            let is_apart = range.start >= end;
+            if is_apart {
+                end = range.end;
+            }
+            is_apart
+        });
+        places
     }
 }
 

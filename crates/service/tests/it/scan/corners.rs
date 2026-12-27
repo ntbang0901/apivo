@@ -4,6 +4,12 @@ use serde_json::{Value, json};
 
 use super::*;
 
+/// File của phần tử đó, tính từ thư mục workspace.
+async fn file_of(bench: &Bench, id: &str) -> std::path::PathBuf {
+    let entry = bench.call("item.read", json!({ "id": id })).await;
+    bench.root().join(entry["path"].as_str().unwrap())
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_name_hidden_by_an_environment_is_never_reused() {
     let bench = Bench::new().await;
@@ -37,6 +43,97 @@ async fn a_name_hidden_by_an_environment_is_never_reused() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_value_in_a_broken_file_can_be_said_not_to_be_secret() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let id = bench
+        .add(Some(&group), request("Sách", "https://a.vn"))
+        .await;
+    let path = file_of(&bench, &id).await;
+    std::fs::write(
+        &path,
+        format!("url: [\nheaders: {}\npassword: Mk-9\n", key()),
+    )
+    .unwrap();
+    run_scan(&bench).await;
+    let found = values(&bench).await;
+    assert_eq!(found.len(), 2, "{found:?}");
+    let keys: Vec<_> = found.iter().map(|one| one["key"].clone()).collect();
+
+    bench
+        .call("scan.mark", json!({ "keys": keys, "status": "ignored" }))
+        .await;
+    assert_eq!(run_scan(&bench).await["places"], 0);
+    let found = values(&bench).await;
+    assert!(
+        found.iter().all(|one| one["status"] == "ignored"),
+        "{found:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_leak_in_a_file_that_is_not_an_item_can_be_let_through() {
+    let kit = crate::git::Kit::new().await;
+    kit.committed().await;
+    let text = format!("Đọc trước 📖\nkhóa mẫu: {}\npassword: Mk-9x\n", key());
+    std::fs::write(kit.bench.root().join("README.md"), text).unwrap();
+    let look = || {
+        kit.bench
+            .call("scan.commit", json!({ "keys": ["README.md"] }))
+    };
+    let found = look().await;
+    let places: Vec<Value> = found["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| json!({ "item": one["item"], "pointer": "", "from": one["from"] }))
+        .collect();
+    assert_eq!(places.len(), 2);
+
+    let mut params = json!({ "items": [], "places": places });
+    kit.bench.call("scan.ignore", params.clone()).await;
+    assert_eq!(look().await["findings"], json!([]));
+
+    // Hoàn tác thì nhắc lại, và không để lại file nào.
+    params["undo"] = json!(true);
+    kit.bench.call("scan.ignore", params.clone()).await;
+    assert_eq!(look().await["findings"], found["findings"]);
+    assert!(!kit.bench.root().join(".s1post-scan").exists());
+
+    params["places"] = json!([{ "item": "../ngoai.txt", "pointer": "", "from": 0 }]);
+    kit.bench.fails("scan.ignore", params).await;
+}
+
+#[tokio::test]
+async fn a_value_left_only_in_the_history_can_be_said_not_to_be_secret() {
+    let kit = crate::git::Kit::new().await;
+    let (collection, _) = kit.committed().await;
+    let id = kit.bench.add(Some(&collection), with_key("Sách")).await;
+    kit.commit("Thêm khóa").await;
+    let clean = request("Sách", "https://a.vn");
+    kit.bench
+        .call("item.save", json!({ "id": id, "doc": clean }))
+        .await;
+    kit.bench.call("scan.history", json!({ "job": "h" })).await;
+    let key_of = values(&kit.bench).await[0]["key"].clone();
+    kit.bench
+        .call(
+            "scan.mark",
+            json!({ "keys": [key_of], "status": "ignored" }),
+        )
+        .await;
+    assert_eq!(values(&kit.bench).await[0]["status"], "ignored");
+    kit.bench.call("scan.history", json!({ "job": "h" })).await;
+    run_scan(&kit.bench).await;
+    assert_eq!(values(&kit.bench).await[0]["status"], "ignored");
+
+    // Viết lại vào file thì lại là việc phải làm.
+    kit.bench.add(Some(&collection), with_key("Mới")).await;
+    run_scan(&kit.bench).await;
+    assert_eq!(values(&kit.bench).await[0]["status"], "new");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_placeholder_does_not_stop_the_export_of_a_blocked_workspace() {
     let bench = Bench::new().await;
     let group = collection(&bench).await;
@@ -53,4 +150,38 @@ async fn a_placeholder_does_not_stop_the_export_of_a_blocked_workspace() {
         .call("export.write", json!({ "format": "postman", "path": path }))
         .await;
     assert!(path.exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_pasted_as_a_name_is_not_stored_either() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let mut doc = request("Sách", "https://a.vn");
+    doc["headers"] = json!([{ "name": key(), "value": format!("token {}", key()) }]);
+    bench.add(Some(&group), doc).await;
+    run_scan(&bench).await;
+    assert_eq!(values(&bench).await[0]["places"], 2);
+    assert!(!holds(&app_data(&bench), &key()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_body_with_thousands_of_tokens_is_read_in_a_moment() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let mut doc = request("Phiên", "https://a.vn");
+    let rows: Vec<Value> = (0..5000)
+        .map(|n| json!({ "ten": format!("Bạn {n} 🔑"), "token": format!("k3y-that-{n}") }))
+        .collect();
+    let body = serde_json::to_string_pretty(&rows).unwrap();
+    doc["body"] = json!({ "type": "json", "text": body });
+    let id = bench.add(Some(&group), doc).await;
+    let started = std::time::Instant::now();
+    let found = check(&bench, json!([{ "id": id }])).await;
+    assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
+    assert_eq!(found.len(), 5000);
+    let last = found.last().unwrap();
+    let units: Vec<u16> = body.encode_utf16().collect();
+    let at = |name: &str| last[name].as_u64().unwrap() as usize;
+    let shown = String::from_utf16(&units[at("from")..at("to")]).unwrap();
+    assert_eq!(shown, "k3y-that-4999");
 }

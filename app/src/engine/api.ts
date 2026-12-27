@@ -1370,7 +1370,11 @@ response: HopResponse | null, timings: TimingsView, connection: ConnectionView |
 
 export type HttpChoice = "1.1" | "2" | "auto";
 
-export type IgnoreParams = { items: Array<ScanItem>, places: Array<ScanSpotRef>, reason?: string, };
+export type IgnoreParams = { items: Array<ScanItem>, places: Array<ScanSpotRef>, reason?: string, 
+/**
+ * Bỏ chúng ra khỏi danh sách, để hoàn tác.
+ */
+undo?: boolean, };
 
 export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, };
 
@@ -2969,7 +2973,15 @@ export type ScanExample = { name: string, pointer: string, field: string, };
 /**
  * Một chỗ nghi là bí mật, không kèm giá trị.
  */
-export type ScanFinding = { item: string, pointer: string, 
+export type ScanFinding = { 
+/**
+ * ID của phần tử, hoặc đường dẫn của file được xét nguyên văn.
+ */
+item: string, 
+/**
+ * Trống khi file được xét nguyên văn, lúc đó app không sửa hộ được.
+ */
+pointer: string, 
 /**
  * Vị trí trong ô, tính theo đơn vị UTF-16.
  */

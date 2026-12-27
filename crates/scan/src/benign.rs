@@ -1,7 +1,7 @@
 //! Những chuỗi trông như bí mật mà không phải: chỗ để điền, giá trị ví dụ, mã định danh.
 
 /// Đúng nguyên chữ này thì là ví dụ hoặc chỗ trống.
-const WORDS: [&str; 22] = [
+const WORDS: [&str; 23] = [
     "",
     "abc",
     "abc123",
@@ -12,6 +12,8 @@ const WORDS: [&str; 22] = [
     "dummy",
     "example",
     "false",
+    // `X-CSRF-Token: fetch` là lời xin một token mới.
+    "fetch",
     "none",
     "null",
     "password",
@@ -27,44 +29,56 @@ const WORDS: [&str; 22] = [
 ];
 
 /// Có một trong những đoạn này ở bất cứ đâu thì không phải giá trị thật.
-const MARKS: [&str; 10] = [
+const MARKS: [&str; 8] = [
     "example",
     "xxxx",
     "****",
     "••",
     "...",
     "…",
-    "your_",
-    "your-",
     "<your",
     "placeholder",
 ];
 
-/// Mở đầu của chỗ để điền, ví dụ `your_api_key`.
+/// Chỗ để điền, ví dụ `your_api_key`. Có số thì là mật khẩu ai đó đặt thật, như `my-Dog-2019`.
 const STARTS: [&str; 5] = ["your", "my-", "my_", "replace", "insert"];
+const INSIDE: [&str; 2] = ["your_", "your-"];
 
 pub fn is_benign(value: &str) -> bool {
     let value = value.trim();
     let lower = value.to_lowercase();
     WORDS.contains(&lower.as_str())
         || MARKS.iter().any(|mark| lower.contains(mark))
-        || STARTS.iter().any(|start| lower.starts_with(start))
+        || !lower.contains(|c: char| c.is_ascii_digit())
+            && (STARTS.iter().any(|start| lower.starts_with(start))
+                || INSIDE.iter().any(|mark| lower.contains(mark)))
         || is_slot(value)
         || is_filler(value)
         || is_uuid(value)
 }
 
-/// `{{biến}}`, `${VAR}`, `$VAR`, `%VAR%`, `<token>`.
+/// `{{biến}}`, `${VAR}`, `$VAR`, `%VAR%`, `<token>`, `{token}`, `:token`.
 fn is_slot(value: &str) -> bool {
     let wrapped = |start: &str, end: &str| value.starts_with(start) && value.ends_with(end);
     let is_shell = value.strip_prefix('$').is_some_and(|name| {
         !name.is_empty() && name.chars().all(|c| c.is_ascii_uppercase() || c == '_')
     });
+    let is_name = |name: &str| {
+        name.starts_with(char::is_alphabetic)
+            && name
+                .chars()
+                .all(|c| c.is_alphanumeric() || "_-".contains(c))
+    };
+    let braced = value
+        .strip_prefix('{')
+        .and_then(|rest| rest.strip_suffix('}'));
     value.contains("{{")
         || value.contains("${")
         || wrapped("<", ">")
         || wrapped("%", "%")
         || is_shell
+        || braced.is_some_and(is_name)
+        || value.strip_prefix(':').is_some_and(is_name)
 }
 
 /// Một ký tự lặp lại, hay chỉ toàn ký tự dùng để che.
@@ -111,10 +125,22 @@ mod tests {
             "000000",
             "550e8400-e29b-41d4-a716-446655440000",
             "abc...",
+            ":apiKey",
+            "{token}",
+            "my-api-key",
         ] {
             assert!(is_benign(value), "{value}");
         }
-        for value in ["Tr0ub4dor&3", "hunter2", "mật khẩu thật", "a$b$c", "100%"] {
+        for value in [
+            "Tr0ub4dor&3",
+            "my-Dog-2019",
+            ":-)9x!",
+            "{a:1}",
+            "hunter2",
+            "mật khẩu thật",
+            "a$b$c",
+            "100%",
+        ] {
             assert!(!is_benign(value), "{value}");
         }
     }

@@ -124,10 +124,7 @@ fn tokens(text: &str, found: &mut Vec<Candidate>) {
         let length = bytes[at..].iter().take_while(|byte| joins(**byte)).count();
         let end = at + length;
         if length >= SHORTEST_WHOLE {
-            let mut range = at..end;
-            while bytes[range.end - 1] == b'.' || bytes[range.end - 1] == b':' {
-                range.end -= 1;
-            }
+            let mut range = at..at + text[at..end].trim_end_matches(['.', ':']).len();
             // Địa chỉ của Telegram viết `/bot<token>/`.
             if text[range.clone()].starts_with("bot") {
                 range.start += 3;

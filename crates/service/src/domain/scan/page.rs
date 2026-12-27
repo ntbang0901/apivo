@@ -11,7 +11,7 @@ use ts_rs::TS;
 use super::{
     ignore,
     sources::entries,
-    spots::{spots, units},
+    spots::{Spot, spots, spots_in_text},
 };
 use crate::{ApiError, AppEvent, ErrorCode, ctx::Ctx, route::Nothing};
 
@@ -33,7 +33,8 @@ pub(super) enum ScanStatus {
 impl ScanStatus {
     fn saved(self) -> &'static str {
         match self {
-            Self::New | Self::Ignored => "new",
+            Self::New => "new",
+            Self::Ignored => "ignored",
             Self::Stored => "stored",
             Self::Revoked => "revoked",
             Self::Accepted => "accepted",
@@ -41,7 +42,9 @@ impl ScanStatus {
     }
 
     pub(super) fn of(row: &ScanValueRow) -> Self {
-        if row.places > 0 && row.ignored == row.places {
+        // Còn nằm trong file thì danh sách bỏ qua của workspace quyết định. Giá trị chỉ còn trong lịch
+        // sử Git thì không workspace nào nhớ hộ.
+        if row.ignored == row.places && (row.places > 0 || row.status == "ignored") {
             return Self::Ignored;
         }
         match row.status.as_str() {
@@ -80,20 +83,55 @@ fn machine(ctx: &Ctx) -> Result<Vec<WorkspaceRow>, ApiError> {
     Ok(rows)
 }
 
-/// Một phần tử cần quét. File hỏng thì quét nguyên văn, vì khóa trong đó vẫn lộ.
-pub(super) enum Item {
-    Doc(String, Box<Doc>),
-    Text(String, String),
+/// Một phần tử cần quét.
+pub(super) struct Item {
+    id: String,
+    /// Cách gọi phần tử trong danh sách bỏ qua: ID, hoặc đường dẫn khi file hỏng nên không chắc ID.
+    place: String,
+    content: Content,
+}
+
+enum Content {
+    Doc(Box<Doc>),
+    /// File hỏng thì quét nguyên văn, vì khóa trong đó vẫn lộ.
+    Text(String),
+}
+
+impl Item {
+    fn spots(&self, scanner: &Scanner) -> Result<Vec<Spot>, ApiError> {
+        match &self.content {
+            Content::Doc(doc) => spots(scanner, doc),
+            Content::Text(text) => Ok(spots_in_text(scanner, text)),
+        }
+    }
+
+    fn name(&self) -> &str {
+        match &self.content {
+            Content::Doc(doc) => doc.name(),
+            Content::Text(_) => "",
+        }
+    }
 }
 
 fn items(files: &mut Workspace) -> Result<Vec<Item>, StoreError> {
     files.reload()?;
+    let root = files.root().to_owned();
     let found = entries(files)?.into_iter().filter_map(|(id, entry)| {
         if entry.problem.is_none() {
-            return Some(Item::Doc(id, Box::new(entry.doc.as_ref().clone())));
+            return Some(Item {
+                place: id.clone(),
+                id,
+                content: Content::Doc(Box::new(entry.doc.as_ref().clone())),
+            });
         }
         let text = fs::read_to_string(&entry.path).ok()?;
-        Some(Item::Text(id, text))
+        let inside = entry.path.strip_prefix(&root).unwrap_or(&entry.path);
+        let parts: Vec<_> = inside.iter().map(|part| part.to_string_lossy()).collect();
+        Some(Item {
+            id,
+            place: parts.join("/"),
+            content: Content::Text(text),
+        })
     });
     Ok(found.collect())
 }
@@ -105,18 +143,18 @@ pub(super) async fn strings(ctx: &Ctx, root: String) -> Result<(String, Vec<Stri
     let name = ctx.db().workspace(&id)?.map_or(root, |row| row.name);
     let mut texts = vec![];
     for item in there.files(items).await? {
-        match item {
-            Item::Doc(_, doc) => {
+        match item.content {
+            Content::Doc(doc) => {
                 let value = serde_json::to_value(&doc).unwrap_or_default();
                 walk(&value, &mut |piece| texts.push(piece.text.to_owned()));
             }
-            Item::Text(_, text) => texts.push(text),
+            Content::Text(text) => texts.push(text),
         }
     }
     Ok((name, texts))
 }
 
-/// Tên phần tử có thể chính là khóa vừa dán nhầm.
+/// Tên phần tử hay tên ô có thể chính là khóa vừa dán nhầm.
 fn hidden_name(scanner: &Scanner, name: &str) -> String {
     let mut shown = name.to_owned();
     for found in scanner.scan(name, Context::Text).into_iter().rev() {
@@ -135,55 +173,25 @@ fn scan_items(
 ) -> Result<Vec<ScanSeen>, ApiError> {
     let mut seen = vec![];
     for item in items {
-        match item {
-            Item::Doc(id, doc) => {
-                let name = hidden_name(scanner, doc.name());
-                for spot in spots(scanner, doc)? {
-                    seen.push(ScanSeen {
-                        value: spot.key(salt, workspace, id),
-                        rule: spot.finding.rule.to_owned(),
-                        label: spot.finding.label.clone(),
-                        confidence: confidence_text(spot.finding.confidence).to_owned(),
-                        masked: spot.finding.masked.clone(),
-                        place: ScanPlaceRow {
-                            workspace: workspace.to_owned(),
-                            item: id.clone(),
-                            start: spot.from(),
-                            stop: spot.to(),
-                            name: name.clone(),
-                            ignored: ignores.covers(spot.value(), &spot.place(id)),
-                            field: spot.field.clone(),
-                            pointer: spot.pointer,
-                        },
-                    });
-                }
-            }
-            Item::Text(id, text) => {
-                for found in scanner.scan(text, Context::Text) {
-                    let value = &text[found.range.clone()];
-                    let start = units(&text[..found.range.start]);
-                    let key = if value.chars().count() >= s1post_scan::SHORT {
-                        s1post_scan::hash(salt, value)
-                    } else {
-                        format!("{workspace}/{id}:{start}")
-                    };
-                    seen.push(ScanSeen {
-                        value: key,
-                        rule: found.rule.to_owned(),
-                        label: found.label,
-                        confidence: confidence_text(found.confidence).to_owned(),
-                        masked: found.masked,
-                        place: ScanPlaceRow {
-                            workspace: workspace.to_owned(),
-                            item: id.clone(),
-                            start,
-                            stop: start + units(value),
-                            ignored: ignores.covers(value, id),
-                            ..ScanPlaceRow::default()
-                        },
-                    });
-                }
-            }
+        let name = hidden_name(scanner, item.name());
+        for spot in item.spots(scanner)? {
+            seen.push(ScanSeen {
+                value: spot.key(salt, workspace, &item.id),
+                rule: spot.finding.rule.to_owned(),
+                label: spot.finding.label.clone(),
+                confidence: confidence_text(spot.finding.confidence).to_owned(),
+                masked: spot.finding.masked.clone(),
+                place: ScanPlaceRow {
+                    workspace: workspace.to_owned(),
+                    item: item.id.clone(),
+                    start: spot.from,
+                    stop: spot.to,
+                    name: name.clone(),
+                    ignored: ignores.covers(spot.value(), &spot.place(&item.place)),
+                    field: hidden_name(scanner, &spot.field),
+                    pointer: spot.pointer,
+                },
+            });
         }
     }
     Ok(seen)
@@ -474,16 +482,11 @@ async fn relist(ctx: &Ctx, keys: &[String], reason: Option<&str>) -> Result<(), 
     let known = ctx.db().workspaces()?;
     let mut places = vec![];
     for key in keys {
-        places.extend(
-            ctx.db()
-                .scan_places(key)?
-                .into_iter()
-                .map(|row| (key.clone(), row)),
-        );
+        places.extend(ctx.db().scan_places(key)?);
     }
     let mut roots: Vec<(String, String)> = places
         .iter()
-        .filter_map(|(_, row)| {
+        .filter_map(|row| {
             let workspace = known.iter().find(|one| one.id == row.workspace)?;
             Some((workspace.id.clone(), workspace.path.clone()))
         })
@@ -503,21 +506,21 @@ async fn relist(ctx: &Ctx, keys: &[String], reason: Option<&str>) -> Result<(), 
         let mut ignores = ignore::read(&root)?;
         let mut touched = vec![];
         for item in there.files(items).await? {
-            let Item::Doc(item, doc) = item else { continue };
             if !places
                 .iter()
-                .any(|(_, row)| row.workspace == id && row.item == item)
+                .any(|row| row.workspace == id && row.item == item.id)
             {
                 continue;
             }
-            for spot in spots(&scanner, &doc)? {
-                let key = spot.key(&salt, &id, &item);
+            for spot in item.spots(&scanner)? {
+                let key = spot.key(&salt, &id, &item.id);
                 if !keys.contains(&key) {
                     continue;
                 }
+                let place = spot.place(&item.place);
                 match reason {
-                    Some(reason) => ignores.add(spot.value(), &spot.place(&item), reason),
-                    None => ignores.remove(spot.value(), &spot.place(&item)),
+                    Some(reason) => ignores.add(spot.value(), &place, reason),
+                    None => ignores.remove(spot.value(), &place),
                 }
                 touched.push(key);
             }

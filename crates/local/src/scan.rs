@@ -6,6 +6,7 @@ use crate::{Db, DbError, now};
 
 const NEW: &str = "new";
 const STORED: &str = "stored";
+const IGNORED: &str = "ignored";
 
 /// Một chỗ lần quét vừa thấy, kèm những gì cần biết về giá trị ở đó.
 #[derive(Clone, Debug, Default)]
@@ -274,12 +275,13 @@ impl Db {
     }
 }
 
-/// Sửa tay xong thì không còn gì để nhắc. Những gì đã xử lý thì giữ để còn xem lại.
+/// Sửa tay xong thì không còn gì để nhắc. Những gì đã xử lý thì giữ để còn xem lại, trừ thứ không
+/// phải bí mật.
 fn drop_vanished(change: &Transaction<'_>) -> Result<(), DbError> {
     change.execute(
-        "DELETE FROM scan_value WHERE status = ?1 AND committed = 0
+        "DELETE FROM scan_value WHERE status IN (?1, ?2) AND committed = 0
          AND NOT EXISTS (SELECT 1 FROM scan_place WHERE value = scan_value.key)",
-        [NEW],
+        [NEW, IGNORED],
     )?;
     Ok(())
 }

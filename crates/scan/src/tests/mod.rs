@@ -268,6 +268,7 @@ fn pairs_inside_free_text_are_read() {
         "Server=db;User=sa;Password=Mk-9-that;",
         "<login><password>Mk-9-that</password></login>",
         "host: a\npassword: Mk-9-that\n",
+        "curl -H 'X-Api-Key: Mk-9-that' https://a.vn",
     ] {
         let found = scanner().scan(text, Context::Text);
         assert_eq!(found.len(), 1, "{text}: {found:?}");
@@ -371,4 +372,74 @@ fn five_thousand_requests_are_scanned_in_under_a_second() {
     let spent = started.elapsed();
     assert_eq!(found, 0);
     assert!(spent.as_secs_f64() < 1.0, "{spent:?}");
+}
+
+#[test]
+fn odd_text_never_breaks_the_scan() {
+    for text in [
+        ".".repeat(40),
+        ":".repeat(50),
+        format!("bot{}", ".".repeat(40)),
+        format!("Mục lục{} 3", ".".repeat(60)),
+        format!("{}🔑", "é".repeat(60)),
+        "-----BEGIN PRIVATE KEY".into(),
+        "\"password\": \"".into(),
+        "password=".into(),
+    ] {
+        assert!(rules_in(&text, Context::Text).is_empty(), "{text}");
+    }
+}
+
+#[test]
+fn a_long_body_full_of_pairs_takes_time_in_step_with_its_length() {
+    let pairs = "\"password\": \"Mk-9-that\", ".repeat(40_000);
+    let chained = "password=".repeat(100_000);
+    let scanner = scanner().known(["Mk-9-that".to_owned()]);
+    let started = Instant::now();
+    assert_eq!(scanner.scan(&pairs, Context::Text).len(), 40_000);
+    assert_eq!(scanner.scan(&chained, Context::Text).len(), 1);
+    let spent = started.elapsed();
+    assert!(spent.as_secs_f64() < 2.0, "{spent:?}");
+}
+
+#[test]
+fn everyday_headers_and_cookies_stay_quiet() {
+    let random = fill(ALNUM, 40);
+    for (name, value) in [
+        (
+            "Cookie",
+            "theme=dark-mode; locale=vi-VN-x; _ga=GA1.2.123456789.1700000000",
+        ),
+        ("X-CSRF-Token", "Fetch"),
+        ("If-None-Match", &random),
+        ("X-Amz-Cf-Id", &random),
+        ("x-amz-id-2", &random),
+        ("Digest", &random),
+        ("token", ":token"),
+        ("token", "{token}"),
+    ] {
+        assert!(
+            rules_in(value, Context::Field(name)).is_empty(),
+            "{name}: {value}"
+        );
+    }
+}
+
+#[test]
+fn an_api_key_is_reported_whatever_its_name() {
+    let mut seen = vec![];
+    let auth = json!({"auth": {"type": "apikey", "key": "appid", "value": "k3y-that-is-real"}});
+    walk(&auth, &mut |piece| {
+        for found in scanner().scan(piece.text, piece.context) {
+            seen.push((
+                piece.pointer.to_owned(),
+                found.rule,
+                piece.context.name().to_owned(),
+            ));
+        }
+    });
+    assert_eq!(
+        seen,
+        [("/auth/value".to_owned(), "field", "appid".to_owned())]
+    );
 }

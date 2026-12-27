@@ -8,7 +8,7 @@ use std::{
 
 use s1post_git::Git;
 use s1post_local::{ScanPlaceRow, ScanSeen};
-use s1post_scan::{Context, Ignores, SHORT, Scanner, hash};
+use s1post_scan::{Ignores, SHORT, Scanner, hash};
 use s1post_store::{kind_of, parse_file};
 use serde::Serialize;
 use ts_rs::TS;
@@ -16,7 +16,7 @@ use ts_rs::TS;
 use super::{
     ignore,
     page::{RunParams, confidence_text, roots_of},
-    spots::spots,
+    spots::{spots, spots_in_text},
 };
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
@@ -127,46 +127,22 @@ fn suspects(
     path: &str,
     content: &[u8],
 ) -> Result<Vec<ScanSeen>, ApiError> {
-    let mut seen = vec![];
-    let mut add = |value: &str, rule: &str, label: &str, confidence, masked: &str| {
-        // Giá trị ngắn không có mã băm, nên không nối được với giá trị nào đang biết.
-        if value.chars().count() < SHORT || ignores.covers(value, path) {
-            return;
-        }
-        seen.push(ScanSeen {
-            value: hash(salt, value),
-            rule: rule.to_owned(),
-            label: label.to_owned(),
-            confidence: confidence_text(confidence).to_owned(),
-            masked: masked.to_owned(),
-            place: ScanPlaceRow::default(),
-        });
+    let found = match kind_of(path).and_then(|kind| parse_file(kind, content).ok()) {
+        Some(parsed) => spots(scanner, &parsed.doc)?,
+        None => spots_in_text(scanner, &String::from_utf8_lossy(content)),
     };
-    match kind_of(path).and_then(|kind| parse_file(kind, content).ok()) {
-        Some(parsed) => {
-            for spot in spots(scanner, &parsed.doc)? {
-                let found = &spot.finding;
-                add(
-                    spot.value(),
-                    found.rule,
-                    &found.label,
-                    found.confidence,
-                    &found.masked,
-                );
-            }
-        }
-        None => {
-            let text = String::from_utf8_lossy(content);
-            for found in scanner.scan(&text, Context::Text) {
-                add(
-                    &text[found.range.clone()],
-                    found.rule,
-                    &found.label,
-                    found.confidence,
-                    &found.masked,
-                );
-            }
-        }
-    }
-    Ok(seen)
+    // Giá trị ngắn không có mã băm, nên không nối được với giá trị nào đang biết.
+    let suspects = found.into_iter().filter(|spot| {
+        spot.value().chars().count() >= SHORT && !ignores.covers(spot.value(), path)
+    });
+    Ok(suspects
+        .map(|spot| ScanSeen {
+            value: hash(salt, spot.value()),
+            rule: spot.finding.rule.to_owned(),
+            label: spot.finding.label,
+            confidence: confidence_text(spot.finding.confidence).to_owned(),
+            masked: spot.finding.masked,
+            place: ScanPlaceRow::default(),
+        })
+        .collect())
 }
