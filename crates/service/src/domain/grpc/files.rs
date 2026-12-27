@@ -10,7 +10,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::around;
+use super::{around, disk::is_ignored};
 use crate::{ApiError, ctx::Ctx};
 
 const FOLDER: &str = "proto";
@@ -103,7 +103,7 @@ fn pick(paths: &[String]) -> Result<Vec<Picked>, ApiError> {
             for entry in fs::read_dir(&path).map_err(|error| unreadable(&path, error))? {
                 let entry = entry.map_err(|error| unreadable(&path, error))?;
                 let child = entry.file_name().to_string_lossy().into_owned();
-                if !child.starts_with('.') && child != "node_modules" {
+                if !is_ignored(&child) {
                     queue.push((entry.path(), format!("{name}/{child}"), false));
                 }
             }

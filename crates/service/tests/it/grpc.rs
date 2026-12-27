@@ -439,6 +439,28 @@ async fn a_chosen_file_is_copied_with_the_imports_found_around_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_folder_used_in_place_leaves_out_hidden_folders_and_libraries() {
+    let bench = Bench::new().await;
+    let outside = tempfile::tempdir().unwrap();
+    for (path, text) in [
+        (
+            "a.proto",
+            "syntax = \"proto3\";\npackage a;\nmessage M {}\nservice S { rpc Go(M) returns (M); }",
+        ),
+        ("node_modules/x/hong.proto", "không phải proto"),
+        (".git/hong.proto", "không phải proto"),
+    ] {
+        let file = outside.path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    }
+    let mut request = request("localhost:1", "a.S/Go", "{}");
+    request["doc"]["definition"] = json!({ "files": [outside.path()] });
+    let view = definition(&bench, &request, json!({})).await;
+    assert_eq!(methods(&view), ["a.S/Go"], "{view}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_definition_file_that_is_gone_is_named_in_the_reason() {
     let bench = Bench::new().await;
     let mut request = request("localhost:1", "shop.v1.Orders/Echo", "{}");

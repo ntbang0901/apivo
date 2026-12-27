@@ -55,6 +55,12 @@ pub(super) fn unchanged(stamps: &Stamps) -> bool {
     })
 }
 
+/// Thư mục được chọn hay nằm cả trong một dự án; `.proto` của công cụ và thư viện ở đó không phải
+/// định nghĩa của người dùng.
+pub(super) fn is_ignored(name: &str) -> bool {
+    name.starts_with('.') || name == "node_modules"
+}
+
 /// Mở thư mục thành các file `.proto` bên trong.
 pub(super) fn expand(disk: &Disk, files: &[String], problems: &mut Vec<Problem>) -> Vec<String> {
     let mut found = vec![];
@@ -73,6 +79,9 @@ pub(super) fn expand(disk: &Disk, files: &[String], problems: &mut Vec<Problem>)
                 let Ok(name) = entry.file_name().into_string() else {
                     continue;
                 };
+                if is_ignored(&name) {
+                    continue;
+                }
                 let child = format!("{folder}/{name}");
                 if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
                     folders.push(child);
