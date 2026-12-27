@@ -47,7 +47,7 @@ export const settings: Feature = {
     },
     {
       id: 'app.commandLine',
-      title: () => t('Dùng {app} trong terminal'),
+      title: () => t('Dùng lệnh {cli} trong terminal'),
       icon: SquareTerminal,
       menu: ['help', 110],
       run: () => openSettings('commandLine'),

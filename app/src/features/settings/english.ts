@@ -102,7 +102,7 @@ export const english: Dictionary = {
   Chung: 'General',
   'Nhật ký những lần app gặp lỗi': 'Log of app errors',
   'Dòng lệnh': 'Command line',
-  'Dùng {app} trong terminal': 'Use {app} in the terminal',
+  'Dùng lệnh {cli} trong terminal': 'Use the {cli} command in the terminal',
   'Gửi request, chạy collection và mở workspace ngay trong terminal.':
     'Send requests, run collections and open workspaces right from the terminal.',
   'Lệnh {cli} cho terminal': 'The {cli} command for your terminal',
