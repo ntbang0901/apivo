@@ -404,3 +404,25 @@ fn what_the_command_line_changes_is_kept_in_the_history_of_this_machine() {
     let text = db.change_text(&workspace, before.id).unwrap().unwrap();
     assert!(text.contains("method: GET"), "{text}");
 }
+
+#[test]
+fn every_command_finds_the_workspace_that_init_made_in_the_repo() {
+    let place = Place::new();
+    repo(&place);
+    ok(&place, "repo", &["init", "--no-spec"]);
+    place.file("repo/khach.csv", "ten\nAn\n");
+    let made = at(
+        &place,
+        "repo",
+        &["dataset", "create", "--name", "Khách", "--json"],
+    )
+    .exits(0);
+    assert!(made.out.contains("s1post/datasets"), "{}", made.out);
+    let listed = at(&place, "repo", &["dataset", "list", "--json"]).exits(0);
+    assert!(listed.out.contains("Khách"), "{}", listed.out);
+    let found = ok(&place, "repo", &["search", "khách"]);
+    assert_eq!(found["total"], 1);
+    // Mock gọi bằng tên cũng tìm trong đúng workspace đó.
+    let mock = at(&place, "repo", &["mock", "run", "không có"]).exits(2);
+    assert!(!mock.err.contains("đứng trong workspace"), "{}", mock.err);
+}

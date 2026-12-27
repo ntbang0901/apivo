@@ -18,7 +18,7 @@ use s1post_store::{
     DatasetDoc, Doc, Entry, Problem, Workspace, dataset_file, new_id, write_dataset_file,
 };
 
-use crate::vault;
+use crate::{manage::space::root_from, vault};
 
 pub use command::command;
 pub use rows::{RowsAsked, run_rows};
@@ -126,11 +126,7 @@ fn workspace_near(near: Option<&Path>) -> Option<PathBuf> {
     [here.as_deref(), near]
         .into_iter()
         .flatten()
-        .find_map(|start| {
-            let start = start.canonicalize().ok()?;
-            let found = start.ancestors().find(|dir| Workspace::is_workspace(dir))?;
-            Some(found.to_owned())
-        })
+        .find_map(|start| root_from(&start.canonicalize().ok()?))
 }
 
 fn working(found: Found) -> Result<Found> {
