@@ -7,6 +7,8 @@ interface Props {
   title: string;
   /** Tên chỉ đọc cho trình đọc màn hình, và nội dung tự lo lề. */
   bare?: boolean;
+  /** Rộng theo nội dung thay vì cỡ chung. */
+  wide?: boolean;
   /** Nút mở khung. */
   trigger: ReactElement;
   children: ReactNode;
@@ -20,6 +22,7 @@ interface Props {
 export function Popover({
   title,
   bare = false,
+  wide = false,
   trigger,
   children,
   align = 'end',
@@ -30,7 +33,7 @@ export function Popover({
       <Base.Trigger render={trigger as ReactElement<Record<string, unknown>>} />
       <Base.Portal>
         <Base.Positioner className={styles.positioner} sideOffset={4} align={align}>
-          <Base.Popup className={clsx(styles.popup, bare && styles.bare)}>
+          <Base.Popup className={clsx(styles.popup, bare && styles.bare, wide && styles.wide)}>
             <Base.Title className={bare ? 'sr-only' : styles.title}>{title}</Base.Title>
             {children}
           </Base.Popup>

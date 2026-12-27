@@ -3,7 +3,7 @@
 use std::{collections::BTreeMap, fs};
 
 use s1post_scan::{Confidence, IGNORE_FILE, Ignores, Scanner};
-use s1post_store::{Doc, Kind, parse_file};
+use s1post_store::{Doc, Field, Kind, MANIFEST, parse_file};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -120,7 +120,7 @@ impl Judge {
 
     /// File không đọc được thành phần tử thì xét nguyên văn, và app không sửa hộ được.
     fn in_text(&self, path: &str, text: &str) -> Vec<ScanFinding> {
-        self.findings(path, spots::spots_in_text(&self.scanner, text))
+        self.findings(path, spots::spots_in_text(&self.scanner, path, text))
     }
 
     /// Chú thích viết tay trong file của phần tử, gọi theo đường dẫn vì chúng không thuộc ô nào.
@@ -169,12 +169,36 @@ pub(crate) async fn refuse_new_secrets(
     }
     let judge = Judge::new(ctx).await?;
     if judge.count(kind, path, new)? > judge.count(kind, path, old)? {
-        return Err(ApiError::refused(
-            "chữ này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Thay bằng tên \
-             biến, hoặc đổi mức chặn ở trang Bí mật bị lộ",
-        ));
+        return Err(blocked("chữ này"));
     }
     Ok(())
+}
+
+/// Như [`refuse_new_secrets`], cho các header của một mẫu.
+pub(crate) async fn refuse_new_secrets_in_preset(
+    ctx: &Ctx,
+    old: &[Field],
+    new: &[Field],
+) -> Result<(), ApiError> {
+    if ctx.scan_settings()?.mode != ScanMode::Block {
+        return Ok(());
+    }
+    let judge = Judge::new(ctx).await?;
+    let count = |headers| {
+        let spots = spots::spots_in_headers(&judge.scanner, headers);
+        judge.findings(MANIFEST, spots).len()
+    };
+    if count(new) > count(old) {
+        return Err(blocked("mẫu này"));
+    }
+    Ok(())
+}
+
+fn blocked(what: &str) -> ApiError {
+    ApiError::refused(format!(
+        "{what} có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Thay bằng tên \
+         biến, hoặc đổi mức chặn ở trang Bí mật bị lộ"
+    ))
 }
 
 pub(super) async fn check(ctx: Ctx, params: CheckParams) -> Result<ScanCheck, ApiError> {

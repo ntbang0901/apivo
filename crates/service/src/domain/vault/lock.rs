@@ -87,6 +87,23 @@ impl App {
         Ok(key)
     }
 
+    /// Như [`App::vault_key`] nhưng không tính là người dùng vừa dùng két, để việc chạy theo giờ
+    /// không giữ két mở mãi.
+    pub(crate) async fn vault_key_unused(&self) -> Result<Option<Key>, ApiError> {
+        if let Some(open) = &*lock(&self.vault().open) {
+            return Ok(Some(open.key.clone()));
+        }
+        let app = self.clone();
+        Ok(tokio::task::spawn_blocking(move || app.db().vault_key()).await??)
+    }
+
+    /// Khóa của két đang mở sẵn, không mở và không tính là vừa dùng.
+    pub(super) fn open_vault_key(&self) -> Option<Key> {
+        lock(&self.vault().open)
+            .as_ref()
+            .map(|open| open.key.clone())
+    }
+
     fn keep_vault_open(&self, key: Key) {
         let turn = Instant::now();
         *lock(&self.vault().open) = Some(Open {
@@ -299,7 +316,15 @@ async fn save_code(ctx: Ctx, params: SaveRecoveryCode) -> Result<(), ApiError> {
 
 /// Xóa hẳn mọi giá trị và mật khẩu. Tên, ghi chú và danh sách máy ở lại để điền lại.
 async fn reset(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
-    ctx.vault_work(|app| Ok(app.db().reset_vault()?)).await?;
+    ctx.vault_work(|app| {
+        let db = app.db();
+        db.reset_vault()?;
+        for (owner, item) in db.monitor_copies()? {
+            db.remove_secret(&owner, &item)?;
+        }
+        Ok(())
+    })
+    .await?;
     *lock(&ctx.app.vault().open) = None;
     // Lần đăng nhập dở sẽ cất phiên bằng khóa đã bỏ.
     ctx.app.keystores().flows.stop_all();

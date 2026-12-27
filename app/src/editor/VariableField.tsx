@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import type { VisibleVariable } from '@/engine/api';
+import { useSettings } from '@/state/settings';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
 import { type FocusedText, fieldBefore, focusText } from './focused';
@@ -50,6 +51,8 @@ interface Props {
   flaw?: Flaw | null | undefined;
   readOnly?: boolean;
   dim?: boolean;
+  /** Gạch ngang chữ: ô thuộc một dòng không được gửi đi. */
+  struck?: boolean | undefined;
   /** Che như ô mật khẩu, trừ tên các `{{biến}}`. */
   masked?: boolean;
   /** Nhận con trỏ ngay khi hiện ra. Chỉ dùng khi người dùng vừa bấm một thứ để tới đây gõ. */
@@ -86,6 +89,7 @@ export function VariableField({
   flaw: given,
   readOnly = false,
   dim = false,
+  struck = false,
   masked = false,
   autoFocus = false,
   onEnter,
@@ -109,12 +113,14 @@ export function VariableField({
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
   useRevealText(place, input);
 
+  // Ô nhập có thể vẽ trước khi cài đặt đọc xong.
+  const suggestsNames = useSettings((state) => state.editor?.variableSuggestions ?? true);
   const found = useMemo(
     () =>
-      caret === null
+      caret === null || (!suggestsNames && typingName(value, caret))
         ? []
         : suggestionsAt(value, caret, { variables, dynamic, functions, suggestions }),
-    [caret, value, variables, dynamic, functions, suggestions],
+    [caret, value, variables, dynamic, functions, suggestions, suggestsNames],
   );
   const isOffering = caret !== null && !found.length && !typingName(value, caret);
   const rows: readonly Offer[] = isOffering
@@ -227,6 +233,7 @@ export function VariableField({
         size === 'lg' && styles.lg,
         plain && styles.plain,
         dim && styles.dim,
+        struck && styles.struck,
         className,
       )}
       onMouseLeave={leave}

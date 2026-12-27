@@ -65,3 +65,13 @@ it('danh sách theo tin báo: mới lên đầu, xóa thì đọc lại', async 
   engine.emit({ type: 'runsChanged' });
   await expect.poll(ids).toEqual([5]);
 });
+
+it('lần chạy của monitor không lẫn vào những lần người dùng tự chạy', async () => {
+  const engine = fakeEngine({ 'run.list': () => [runEntry(1)] });
+  await readList();
+  const watched = runEntry(2, { state: 'running', monitor: 'm1', trigger: 'schedule' });
+  engine.emit({ type: 'runStarted', entry: watched });
+  engine.emit({ type: 'runEnded', entry: { ...watched, state: 'completed' } });
+  expect(useRuns.getState().list?.map(({ id }) => id)).toEqual([1]);
+  expect(useRuns.getState().active).toEqual([]);
+});

@@ -23,6 +23,7 @@ use crate::{
     ApiError,
     ctx::Ctx,
     domain::{
+        asks::Replies,
         console::{ConsoleBody, Level},
         request::{
             Place, keep_scripts,
@@ -196,6 +197,7 @@ async fn dial(ctx: &Ctx, session: &Session, place: &Place) -> Result<Dialed, Sen
         ctx,
         &plan,
         recorder.clone(),
+        &Replies::of_send(&session.name),
         &handshake,
         None,
         vec![],

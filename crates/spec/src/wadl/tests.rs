@@ -5,8 +5,8 @@ use serde_json::json;
 
 use crate::{collection::tests::import_with, testing::Folder};
 
-const WADL: &str = include_str!("../../tests/fixtures/wadl/sach.wadl");
-const XSD: &str = include_str!("../../tests/fixtures/wadl/sach.xsd");
+const WADL: &str = include_str!("../../tests/fixtures/wadl/books.wadl");
+const XSD: &str = include_str!("../../tests/fixtures/wadl/books.xsd");
 
 fn folder() -> Folder {
     Folder::new(&[("sach.wadl", WADL), ("sach.xsd", XSD)])

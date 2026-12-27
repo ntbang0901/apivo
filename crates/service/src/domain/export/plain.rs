@@ -6,8 +6,8 @@ use std::collections::HashSet;
 use s1post_exchange::{looks_secret, write::Writer};
 use s1post_runner::Redactor;
 use s1post_store::{
-    AuthDoc, BodyDoc, CheckDoc, Doc, EnvironmentDoc, ExampleDoc, Field, RequestDoc, Scripts,
-    VariableDoc, WebSocketDoc,
+    AuthDoc, BodyDoc, CheckDoc, Doc, EnvironmentDoc, ExampleDoc, Field, GrpcDoc, RequestDoc,
+    Scripts, VariableDoc, WebSocketDoc,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -60,6 +60,7 @@ enum PlainPart {
     Example,
     Variable,
     Message,
+    Proxy,
     /// Tên, mô tả và những chữ tự do khác.
     Text,
 }
@@ -80,6 +81,7 @@ impl PlainPart {
             ("examples", _) => Self::Example,
             ("variables", _) => Self::Variable,
             ("message" | "messages", _) => Self::Message,
+            ("settings", Some("proxy")) => Self::Proxy,
             _ => Self::Text,
         }
     }
@@ -202,6 +204,7 @@ impl Finder<'_> {
             }
             Doc::Request(doc) => self.request(doc),
             Doc::WebSocket(doc) => self.socket(doc),
+            Doc::Grpc(doc) => self.grpc(doc),
             Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
         }
     }
@@ -238,6 +241,18 @@ impl Finder<'_> {
         message("/message/text".into(), &doc.message.text, "");
         for (index, saved) in doc.messages.iter().enumerate() {
             message(format!("/messages/{index}/text"), &saved.text, &saved.name);
+        }
+    }
+
+    fn grpc(&mut self, doc: &GrpcDoc) {
+        self.fields("/metadata", PlainPart::Header, &doc.metadata, None);
+        self.auth(doc.auth.as_ref());
+        self.url("/url".into(), &doc.url, PlainPart::Url, "");
+        for (index, message) in doc.messages.iter().enumerate() {
+            if self.known.body(&message.text) != message.text {
+                let pointer = format!("/messages/{index}/text");
+                self.tell(pointer, PlainPart::Message, &message.name);
+            }
         }
     }
 

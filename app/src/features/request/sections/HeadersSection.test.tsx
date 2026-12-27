@@ -6,11 +6,14 @@ import { fakeEngine } from '../../../../tests/engine';
 import { fillWorld } from '../../../../tests/world';
 import { HeadersSection } from './HeadersSection';
 
-const auto = (name: string, value: string, secret = false): PreviewHeader => ({
+let hasTyped = false;
+
+const auto = (name: string, value: string, secret = false, replaces = false): PreviewHeader => ({
   name,
   value,
   secret,
   auto: true,
+  replaces,
 });
 
 beforeEach(() => {
@@ -38,7 +41,7 @@ beforeEach(() => {
       url: 'https://a.test',
       headers: [
         auto('X-Client', 'web'),
-        auto('Authorization', 'Bearer abc', true),
+        auto('Authorization', 'Bearer abc', true, hasTyped),
         auto('Host', 'a.test'),
       ],
       body: { text: '', masked: null, bytes: 0, truncated: false },
@@ -62,5 +65,14 @@ describe('HeadersSection', () => {
     expect(within(added).queryByText('X-Client')).not.toBeInTheDocument();
     expect(within(added).getByText('Authorization')).toBeVisible();
     expect(within(added).queryByText('Bearer abc')).not.toBeInTheDocument();
+    expect(within(added).queryByText('Đi thay cho dòng bạn gõ ở bảng trên')).toBeNull();
+  });
+
+  it('header đã gõ mà mục Xác thực đặt đè thì nói rõ cái nào được gửi', async () => {
+    hasTyped = true;
+    render(<HeadersSection id="list" />);
+    const added = await screen.findByRole('region', { name: 'App tự thêm khi gửi' });
+    expect(within(added).getByText('Đi thay cho dòng bạn gõ ở bảng trên')).toBeVisible();
+    hasTyped = false;
   });
 });

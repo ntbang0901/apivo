@@ -2,6 +2,7 @@
 
 use std::{
     collections::HashMap,
+    io,
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex, MutexGuard, PoisonError, Weak,
@@ -179,6 +180,16 @@ impl Space {
         work()
     }
 
+    /// Như [`Space::hold`], cho việc dời thư mục đi. Bộ theo dõi file có thể nghe thấy trước khi chỗ
+    /// mới được mở, và lúc đó báo mất thư mục là báo nhầm.
+    pub fn move_away(&self, work: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+        self.hold(|| {
+            work()?;
+            self.lost.store(true, Ordering::Relaxed);
+            Ok(())
+        })
+    }
+
     pub fn join(&self) {
         self.users.fetch_add(1, Ordering::Relaxed);
     }
@@ -203,7 +214,14 @@ impl Space {
     }
 
     fn report(&self, app: &App, change: Change) {
-        if change.is_empty() {
+        if change.monitors {
+            app.emit(Some(self.id.clone()), AppEvent::MonitorsChanged);
+        }
+        let monitors_only = Change {
+            monitors: change.monitors,
+            ..Change::default()
+        };
+        if change == monitors_only {
             return;
         }
         let event = AppEvent::ItemsChanged {
@@ -254,6 +272,11 @@ impl Space {
         if watcher.watch(&self.root, RecursiveMode::Recursive).is_ok() {
             *lock(&self.watcher) = Some(watcher);
         }
+    }
+
+    /// Có đang nghe thư mục để đọc lại khi nó đổi từ bên ngoài không.
+    pub fn is_watched(&self) -> bool {
+        lock(&self.watcher).is_some()
     }
 
     pub fn watch_env_files(&self, watcher: Option<Watcher>) {
@@ -334,3 +357,6 @@ fn is_hidden(path: &Path, root: &Path) -> bool {
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
+
+#[cfg(test)]
+mod tests;

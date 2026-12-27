@@ -39,5 +39,7 @@ export function waitingWords({ about }: Ask): string {
       return t('Đang chờ bạn đăng nhập kho “{name}”', { name: about.storeName });
     case 'script':
       return t('Đang chờ bạn cho phép script dùng két');
+    case 'cookies':
+      return t('Đang chờ bạn cho phép script đọc cookie');
   }
 }

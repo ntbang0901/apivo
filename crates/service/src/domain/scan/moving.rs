@@ -5,8 +5,8 @@ use std::collections::{BTreeSet, HashSet};
 use s1post_core::value_to_text;
 use s1post_local::{Key, NewVaultItem, check_vault_name, vault_name};
 use s1post_runner::{HostRule, VAULT_PREFIX};
-use s1post_scan::Scanner;
-use s1post_store::{Doc, GLOBALS, Save, VariableDoc, Workspace};
+use s1post_scan::{SHORT, Scanner};
+use s1post_store::{Doc, Field, GLOBALS, HeaderPreset, MANIFEST, Save, VariableDoc, Workspace};
 use serde_json::Value;
 
 use super::{
@@ -33,6 +33,8 @@ pub(super) struct Move<'a> {
     pub undo: Undo,
     moved: Vec<MovedSecret>,
     left: BTreeSet<(String, String)>,
+    /// Tên những mẫu header còn giữ giá trị.
+    presets: BTreeSet<String>,
     /// Tên mọi biến, kể cả biến vừa khai.
     names: HashSet<String>,
     kept: Vec<Kept>,
@@ -48,8 +50,23 @@ impl<'a> Move<'a> {
             undo: Undo::new(ctx.space()?.id.clone()),
             moved: vec![],
             left: BTreeSet::new(),
+            presets: BTreeSet::new(),
             sources,
         })
+    }
+
+    /// Mẫu header không nằm trong cây nên việc cất không sửa chúng, chỉ nói ra để người dùng tự sửa.
+    pub fn leave_in_presets(&mut self, value: &str, presets: &[HeaderPreset]) {
+        let is_long = value.chars().count() >= SHORT;
+        let holds = |field: &Field| {
+            let held = field.value.as_deref().unwrap_or_default();
+            held == value || is_long && held.contains(value)
+        };
+        let holding = presets
+            .iter()
+            .filter(|preset| preset.headers.iter().any(holds));
+        self.presets
+            .extend(holding.map(|preset| preset.name.clone()));
     }
 
     /// Cất giá trị bí mật trước khi sửa file, vì file có thể đang giữ bản duy nhất.
@@ -113,6 +130,7 @@ impl<'a> Move<'a> {
                 Doc::Folder(_)
                 | Doc::Request(_)
                 | Doc::WebSocket(_)
+                | Doc::Grpc(_)
                 | Doc::Dataset(_)
                 | Doc::Mock(_) => false,
             };
@@ -296,6 +314,11 @@ impl<'a> Move<'a> {
                     pointer: pointer.clone(),
                 }
             })
+            .chain(self.presets.iter().map(|name| ScanLeft {
+                item: MANIFEST.to_owned(),
+                name: name.clone(),
+                pointer: String::new(),
+            }))
             .collect();
         self.sources.retain(|source| {
             let file = source.file.as_ref();

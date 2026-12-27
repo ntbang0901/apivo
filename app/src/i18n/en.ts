@@ -146,6 +146,7 @@ export const en: Dictionary = {
   'Xuất…': 'Export…',
   'Xuất toàn bộ dữ liệu': 'Export all data',
   'Xóa ô tìm': 'Clear search',
+  'Xem cách sửa': 'See how to fix it',
   Hủy: 'Cancel',
   Xong: 'Done',
   'dấu cách': 'a space',
@@ -440,6 +441,7 @@ export const en: Dictionary = {
   'Bật lại': 'Turn on again',
   'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
   'Với chữ đang chọn': 'Selected text',
+  'Proxy riêng': 'Own proxy',
   'Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.':
     'Not written to the file because a secret is still in plain text. Handle it in the notice in the editor, then save again.',
   'Phần này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Đổi mức chặn ở trang Bí mật bị lộ':
@@ -454,4 +456,5 @@ export const en: Dictionary = {
   'Giá trị đang giữ lấy lúc: {time}': 'Value held since: {time}',
   'Đăng nhập': 'Sign in',
   'Lấy giá trị mới': 'Fetch a fresh value',
+  '{count} mẫu header': '{count} {count:header preset|header presets}',
 };

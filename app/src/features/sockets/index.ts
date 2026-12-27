@@ -39,7 +39,7 @@ export const sockets: Feature = {
       id: 'socket.new',
       title: () => t('Tạo WebSocket'),
       icon: Cable,
-      menu: ['file', 101],
+      menu: ['file', 102],
       run: () => startSocket(),
     },
     {

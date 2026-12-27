@@ -55,6 +55,7 @@ struct ImportError {
 }
 
 #[derive(Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 struct ImportCounts {
     collections: usize,
     folders: usize,
@@ -62,6 +63,7 @@ struct ImportCounts {
     examples: usize,
     environments: usize,
     variables: usize,
+    header_presets: usize,
 }
 
 #[derive(Serialize, TS)]
@@ -223,6 +225,7 @@ fn count(bundle: &Bundle) -> ImportCounts {
     let mut counts = ImportCounts {
         collections: bundle.collections.len(),
         environments: bundle.environments.len(),
+        header_presets: bundle.header_presets.len(),
         variables: bundle.globals.len()
             + bundle
                 .environments
@@ -245,7 +248,7 @@ fn count(bundle: &Bundle) -> ImportCounts {
             Doc::Folder(_) => folders += 1,
             Doc::Collection(doc) => variables += doc.variables.len(),
             Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
-            Doc::WebSocket(_) => others += 1,
+            Doc::WebSocket(_) | Doc::Grpc(_) => others += 1,
         });
     }
     counts.requests += others;

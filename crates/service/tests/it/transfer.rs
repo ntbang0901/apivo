@@ -1,4 +1,6 @@
-use std::fs;
+use std::{fs, path::Path};
+
+use s1post_testkit::grpc::SHOP_FILES;
 
 use serde_json::{Value, json};
 
@@ -402,4 +404,76 @@ async fn a_workspace_that_is_not_open_can_receive_too() {
     assert!(open.is_ok());
     let node = other.node(&bench, &store).await;
     assert_eq!(node["children"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn proto_files_of_grpc_definitions_go_along_without_overwriting() {
+    let bench = Bench::new().await;
+    let other = other(&bench).await;
+    let there = Path::new(other.path.as_str().unwrap()).to_owned();
+    let [shop, money, page] = SHOP_FILES.map(|(_, text)| text);
+    for (path, text) in [
+        ("proto/shop.proto", shop),
+        ("proto/shared/money.proto", money),
+        ("vendor/common/page.proto", page),
+        ("proto/unused.proto", "syntax = \"proto3\";"),
+    ] {
+        let file = bench.root().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    }
+    // Nơi nhận đã có một file cùng chỗ với nội dung khác.
+    let own = "syntax = \"proto2\"; package shared; message Money { optional string note = 1; }";
+    fs::create_dir_all(there.join("proto/shared")).unwrap();
+    fs::write(there.join("proto/shared/money.proto"), own).unwrap();
+    let definition = json!({ "files": ["proto/shop.proto"], "importPaths": ["vendor"] });
+    let doc = json!({ "kind": "collection", "name": "Kho", "grpc": { "definition": definition } });
+    let shop_folder = bench.add(None, doc).await;
+    let doc = json!({ "kind": "grpc", "name": "Đơn", "url": "localhost:1" });
+    bench.add(Some(&shop_folder), doc).await;
+
+    let params = json!({ "ids": [shop_folder], "to": other.path, "place": {} });
+    let copied = bench.call("item.copyTo", params).await;
+    assert_eq!(
+        copied["files"],
+        json!(["proto/shop.proto", "vendor/common/page.proto"]),
+        "{copied}"
+    );
+    assert_eq!(copied["kept"], json!(["proto/shared/money.proto"]));
+    assert_eq!(
+        fs::read_to_string(there.join("proto/shop.proto")).unwrap(),
+        shop
+    );
+    assert_eq!(
+        fs::read_to_string(there.join("proto/shared/money.proto")).unwrap(),
+        own
+    );
+    assert!(!there.join("proto/unused.proto").exists());
+
+    let params = json!({
+        "to": other.path, "created": copied["created"], "trash": [], "files": copied["files"],
+    });
+    bench.call("item.undoTransfer", params).await;
+    assert!(!there.join("proto/shop.proto").exists());
+    assert!(!there.join("vendor").exists());
+    assert!(there.join("proto/shared/money.proto").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_definition_pointing_outside_the_workspace_brings_nothing() {
+    let bench = Bench::new().await;
+    let other = other(&bench).await;
+    let outside = bench.root().with_file_name("ngoai.proto");
+    fs::write(&outside, "syntax = \"proto3\";").unwrap();
+    let definition = json!({ "files": ["../ngoai.proto", outside, "https://a.test/x.proto"] });
+    let doc =
+        json!({ "kind": "grpc", "name": "Đơn", "url": "localhost:1", "definition": definition });
+    let id = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    bench.add(Some(&id), doc).await;
+    let params = json!({ "ids": [id], "to": other.path, "place": {} });
+    let copied = bench.call("item.copyTo", params).await;
+    assert_eq!(copied["files"], json!([]), "{copied}");
+    assert_eq!(copied["kept"], json!([]));
 }

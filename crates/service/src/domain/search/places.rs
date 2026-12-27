@@ -5,8 +5,8 @@ use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
     AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, DatasetDoc, Doc, EnvironmentDoc,
-    ExampleDoc, Field, FolderDoc, MockDoc, PartKind, RequestDoc, Scripts, VariableDoc,
-    WebSocketDoc,
+    ExampleDoc, Field, FolderDoc, GrpcDoc, HeaderPreset, MockDoc, PartKind, ProxyChoice,
+    RequestDoc, Scripts, SendSettings, VariableDoc, WebSocketDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -116,6 +116,7 @@ pub(crate) fn parts_of(doc: &Doc) -> &dyn Searchable {
         Doc::Environment(doc) => doc,
         Doc::Dataset(doc) => doc.as_ref(),
         Doc::WebSocket(doc) => doc.as_ref(),
+        Doc::Grpc(doc) => doc.as_ref(),
         Doc::Mock(doc) => doc.as_ref(),
     }
 }
@@ -195,6 +196,25 @@ impl Walk<'_, '_> {
                 }
             }
         }
+    }
+
+    fn proxy(&mut self, settings: &SendSettings) {
+        let Some(ProxyChoice::Custom {
+            url,
+            username,
+            password,
+        }) = &settings.proxy
+        else {
+            return;
+        };
+        let parent = ROOT.key("settings");
+        let at = parent.key("proxy");
+        // Địa chỉ có `@` thì có thể mang mật khẩu gõ liền.
+        self.give(at.key("url"), "", Cow::Borrowed(url), url.contains('@'));
+        self.text(at.key("username"), username.as_deref().unwrap_or_default());
+        let password = password.as_deref().unwrap_or_default();
+        let is_secret = !is_template(password);
+        self.give(at.key("password"), "", Cow::Borrowed(password), is_secret);
     }
 
     fn scripts(&mut self, scripts: &Scripts) {
@@ -319,6 +339,13 @@ fn tags(tags: &[String], visit: Visit<'_>) {
     }
 }
 
+impl Searchable for HeaderPreset {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
+    }
+}
+
 impl Searchable for CollectionDoc {
     fn visit(&self, visit: Visit<'_>) {
         at(Place::Name, visit).text(ROOT.key("name"), &self.name);
@@ -327,6 +354,7 @@ impl Searchable for CollectionDoc {
         at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
         at(Place::Auth, visit).auth(self.auth.as_ref());
         at(Place::Variables, visit).variables(&self.variables);
+        at(Place::Address, visit).proxy(&self.settings);
         at(Place::Scripts, visit).scripts(&self.scripts);
         at(Place::Checks, visit).checks(&self.checks);
     }
@@ -346,6 +374,7 @@ impl Searchable for FolderDoc {
         at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
         at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
         at(Place::Auth, visit).auth(self.auth.as_ref());
+        at(Place::Address, visit).proxy(&self.settings);
         at(Place::Scripts, visit).scripts(&self.scripts);
         at(Place::Checks, visit).checks(&self.checks);
     }
@@ -385,6 +414,7 @@ impl Searchable for RequestDoc {
             walk.text(place.key("name"), &saved.name);
             walk.body(place.key("body"), &saved.body);
         }
+        at(Place::Address, visit).proxy(&self.settings);
         at(Place::Scripts, visit).scripts(&self.scripts);
         at(Place::Checks, visit).checks(&self.checks);
         at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
@@ -437,6 +467,28 @@ impl Searchable for WebSocketDoc {
             };
             walk.text(place.key("name"), &saved.name);
             walk.text(place.key("text"), &saved.text);
+        }
+        at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
+    }
+}
+
+impl Searchable for GrpcDoc {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Address, visit).text(ROOT.key("url"), &self.url);
+        at(Place::Address, visit).text(ROOT.key("method"), &self.method);
+        tags(&self.tags, visit);
+        at(Place::Auth, visit).auth(self.auth.as_ref());
+        at(Place::Headers, visit).fields(ROOT.key("metadata"), &self.metadata);
+        let messages = ROOT.key("messages");
+        for (index, message) in self.messages.iter().enumerate() {
+            let place = messages.index(index);
+            let mut walk = Walk {
+                owner: &message.name,
+                ..at(Place::Body, visit)
+            };
+            walk.text(place.key("name"), &message.name);
+            walk.text(place.key("text"), &message.text);
         }
         at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
     }

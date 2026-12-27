@@ -1,7 +1,10 @@
+import { renderHook } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
 import type { FailureKind } from '@/engine/api';
-import { blankRequest } from '@/state/blank';
+import { register } from '@/shell/registry';
+import { blankCollection, blankRequest, blankSettings } from '@/state/blank';
 import { docOf } from '@/state/docs';
+import { useSection } from '@/state/sections';
 import { useSettings } from '@/state/settings';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { sendReport } from '../../../tests/report';
@@ -57,6 +60,27 @@ it('cho phép file ở ngoài thì phải lưu cài đặt xong rồi mới gử
   const methods = engine.calls.map(({ method }) => method);
   expect(methods.indexOf('settings.change')).toBeGreaterThanOrEqual(0);
   expect(methods.indexOf('settings.change')).toBeLessThan(methods.indexOf('request.send'));
+});
+
+it('request nằm trong collection có proxy riêng thì mở đúng cài đặt của collection đó', async () => {
+  const settings = { ...blankSettings(), proxy: { mode: 'custom' as const, url: 'p.test:1' } };
+  engine = fakeEngine({
+    'item.lineage': () => [{ id: 'kho', name: 'Kho', settings }] as never,
+  });
+  fillWorld([
+    { id: 'kho', open: true, doc: { kind: 'collection', ...blankCollection('Kho'), settings } },
+    { id: 'a', parent: 'kho', open: true, doc: { kind: 'request', ...blankRequest() } },
+  ]);
+  register({
+    id: 'thử',
+    groupSections: [
+      { id: 'settings', title: () => 'x', order: 1, component: () => null, holds: ['settings'] },
+    ],
+  });
+  const shown = renderHook(() => useSection('group', 'kho', 'overview'));
+  fixes('proxy')[0]?.run();
+  await expect.poll(() => shown.result.current[0]).toBe('settings');
+  expect(engine.paramsOf('item.lineage')).toEqual([{ id: 'kho' }]);
 });
 
 it('server từ chối nối thì không đổ cho proxy', () => {

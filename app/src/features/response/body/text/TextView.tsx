@@ -1,10 +1,12 @@
-import type { EditorView } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { Button } from '@/ui/Button';
 import { ContextMenu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
+import { toEnd } from '../../live/LiveText';
+import { takePlace } from '../../live/place';
 import { useWrap } from '../BodyBar';
 import styles from '../BodySection.module.css';
 import { isJson, languageOf } from '../kinds';
@@ -52,6 +54,15 @@ export function TextView({ id, body, view }: Props) {
   const caretMenu = () =>
     view.current ? textMenu(id, body, hasValues, pointedAt(view.current)) : [];
   const isCut = shown < text.parts;
+  /** Response vừa nhận xong thì về lại chỗ đang đọc lúc nó còn về. Bản đã làm đẹp thì dòng đã khác. */
+  const resume = () => {
+    const { id, indent } = body.wanted.view;
+    const place = takePlace('text', id);
+    const now = view.current;
+    if (place === undefined || indent || !now) return;
+    if (place === 'end') toEnd(now);
+    else now.dispatch({ effects: EditorView.scrollIntoView(place, { y: 'start' }) });
+  };
   // Đóng ô tìm thì con trỏ về lại chữ, để cuộn tiếp bằng bàn phím.
   const closeFind = () => {
     changeTools(id, { findOpen: false });
@@ -114,7 +125,10 @@ export function TextView({ id, body, view }: Props) {
               wrap={wrap}
               onPlace={moveCaret}
               onLink={(url) => void openLink(id, url)}
-              onReady={() => setReady(shown)}
+              onReady={() => {
+                setReady(shown);
+                resume();
+              }}
               ref={view}
             />
           </div>

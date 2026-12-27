@@ -57,6 +57,10 @@ export function noteText(note: OmissionNote): string {
       return t(
         'header đặt chung ở đây được ghi thẳng vào từng request bên trong, vì Postman không có chỗ đặt chung',
       );
+    case 'ownProxy':
+      return t('proxy riêng không đi theo, sang app kia phải đặt lại');
+    case 'headerPresets':
+      return t('mẫu header không đi theo: {names}', { names: note.names });
     case 'tags':
       return t('nhãn không đi theo: {names}', { names: note.names });
     case 'unknownKeys':
@@ -128,6 +132,10 @@ export function noteText(note: OmissionNote): string {
       return t(
         'môi trường mà collection này nhắc tới không nằm trong file, nhập vào workspace khác thì phải chọn lại',
       );
+    case 'protoFiles':
+      return t('file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}', {
+        names: note.names,
+      });
     case 'postmanAuth':
       return authText(note.kind);
   }
@@ -172,6 +180,8 @@ export function plainLabel({ part, field }: PlainSecret): string {
       return t('biến {field}', { field });
     case 'message':
       return field ? t('tin “{field}”', { field }) : t('tin đang soạn');
+    case 'proxy':
+      return t('proxy riêng');
     case 'text':
       return t('tên, mô tả hoặc chữ khác');
   }

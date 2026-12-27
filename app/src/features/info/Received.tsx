@@ -24,7 +24,9 @@ export function Received({ id }: { id: string }) {
   if (!doc || !('auth' in doc) || levels.length === 0) return null;
 
   const auth = doc.auth ? null : inheritedAuth(levels);
-  const headers = inheritedHeaders(levels, doc.headers);
+  // Header cấp trên đi cùng lời gọi gRPC dưới dạng metadata.
+  const own = 'headers' in doc ? doc.headers : 'metadata' in doc ? doc.metadata : [];
+  const headers = inheritedHeaders(levels, own);
   // Script của cấp ngoài cùng chạy trước.
   // Mục không nhận response thì chỉ có script chạy trước.
   const hasResponse = doc.kind === 'request' || doc.kind === 'folder';

@@ -425,7 +425,9 @@ test('chứng chỉ tự ký thì nói rõ, và cho bỏ kiểm tra rồi nối 
   sockets,
   bridge,
 }) => {
-  const secure = await startSelfSigned(bridge.folder, Number(new URL(sockets.url).port));
+  const secure = await startSelfSigned(bridge.folder, {
+    sockets: Number(new URL(sockets.url).port),
+  });
   await fill(workspace, { 'Vọng lại': { url: `${secure.url.replace('https', 'wss')}/echo` } });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');

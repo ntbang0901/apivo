@@ -1,5 +1,7 @@
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { t } from '@/i18n';
+import { type Documented, known } from './jsdoc/functions';
+import { describeFunction } from './jsdoc/view';
 
 interface Entry {
   name: string;
@@ -242,7 +244,27 @@ function toCompletion({ name, args, about }: Entry): Completion {
   };
 }
 
-/** Gợi ý `pm.*`, các phép so sánh sau `pm.expect(…)`, và tên biến trong chính script. */
+/** Gợi ý cho những gì nằm ngay dưới `prefix`, lấy từ hàm mà script khai. */
+function ownCompletions(functions: Documented[], prefix: string): Completion[] {
+  const found = new Map<string, Completion>();
+  for (const one of functions) {
+    if (!one.name.startsWith(prefix)) continue;
+    const [label = '', ...deeper] = one.name.slice(prefix.length).split('.');
+    if (deeper.length) {
+      if (!found.has(label)) found.set(label, { label, type: 'variable' });
+      continue;
+    }
+    found.set(label, {
+      label,
+      type: 'function',
+      detail: `(${one.params.join(', ')})`,
+      ...(one.doc || one.from ? { info: () => describeFunction(one) } : {}),
+    });
+  }
+  return [...found.values()];
+}
+
+/** Gợi ý `pm.*`, các phép so sánh sau `pm.expect(…)`, hàm và tên biến của script. */
 export async function scriptCompletion(
   context: CompletionContext,
 ): Promise<CompletionResult | null> {
@@ -254,15 +276,20 @@ export async function scriptCompletion(
     if (!word && !context.explicit) return null;
     const { localCompletionSource } = await import('@codemirror/lang-javascript');
     const local = localCompletionSource(context)?.options ?? [];
-    const known = (API[''] ?? []).map(toCompletion);
-    return { from: word?.from ?? context.pos, options: [...known, ...local], validFor: /^[\w$]*$/ };
+    const own = ownCompletions(known(context.state), '');
+    const taken = new Set(own.map(({ label }) => label));
+    const options = [
+      ...(API[''] ?? []).map(toCompletion),
+      ...own,
+      ...local.filter(({ label }) => !taken.has(label)),
+    ];
+    return { from: word?.from ?? context.pos, options, validFor: /^[\w$]*$/ };
   }
   const dot = found.text.lastIndexOf('.');
-  const entries = entriesFor(call ? AFTER_CALL : found.text.slice(0, dot));
-  if (!entries) return null;
-  return {
-    from: found.from + dot + 1,
-    options: entries.map(toCompletion),
-    validFor: /^[\w$]*$/,
-  };
+  const prefix = found.text.slice(0, dot);
+  const entries = entriesFor(call ? AFTER_CALL : prefix);
+  const options =
+    entries?.map(toCompletion) ?? (call ? [] : ownCompletions(known(context.state), `${prefix}.`));
+  if (!options.length) return null;
+  return { from: found.from + dot + 1, options, validFor: /^[\w$]*$/ };
 }

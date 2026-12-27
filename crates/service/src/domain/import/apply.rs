@@ -80,11 +80,14 @@ struct DotenvChoice {
 }
 
 #[derive(Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct ImportDone {
     /// Những gì vừa thêm hay thay, theo thứ tự trong bản kế hoạch.
     items: Vec<ImportedItem>,
     /// Số biến toàn cục đã thêm hoặc sửa.
     globals: usize,
+    /// Số mẫu header đã thêm.
+    header_presets: usize,
     notes: Vec<DoneNote>,
     /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
     unlisted: usize,
@@ -250,6 +253,7 @@ impl<'d, 'a> Writer<'d, 'a> {
                 }
             }
             self.globals(&bundle.globals, choice.globals)?;
+            self.done.header_presets += self.desk.add_presets(&bundle.header_presets)?;
             if let Some(dotenv) = &choice.dotenv {
                 self.dotenv(row, bundle, dotenv)?;
             }

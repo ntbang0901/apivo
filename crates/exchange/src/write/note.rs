@@ -29,6 +29,11 @@ pub enum OmissionNote {
     },
     AttachedEnvironments,
     SharedHeaders,
+    OwnProxy,
+    /// Chuyện của cả workspace, không thuộc phần tử nào.
+    HeaderPresets {
+        names: String,
+    },
     Tags {
         names: String,
     },
@@ -82,6 +87,10 @@ pub enum OmissionNote {
     /// Xác thực bằng một request nằm ngoài những gì được xuất.
     LoginOutside,
     EnvironmentsOutside,
+    /// File định nghĩa gRPC nằm trong workspace, không nằm trong file xuất.
+    ProtoFiles {
+        names: String,
+    },
 }
 
 impl OmissionNote {
@@ -109,6 +118,8 @@ impl OmissionNote {
                  Postman không có chỗ đặt chung"
                     .into()
             }
+            Self::OwnProxy => "proxy riêng không đi theo, sang app kia phải đặt lại".into(),
+            Self::HeaderPresets { names } => format!("mẫu header không đi theo: {names}"),
             Self::Tags { names } => format!("nhãn không đi theo: {names}"),
             Self::UnknownKeys { names } => format!("khóa tự ghi trong file không đi theo: {names}"),
             Self::OwnSyntax { names } => {
@@ -182,6 +193,9 @@ impl OmissionNote {
                 "môi trường mà collection này nhắc tới không nằm trong file, nhập vào \
                  workspace khác thì phải chọn lại"
                     .into()
+            }
+            Self::ProtoFiles { names } => {
+                format!("file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}")
             }
         }
     }

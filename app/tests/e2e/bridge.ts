@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import type { Api } from '../../src/engine/api';
+import type { Api, Language } from '../../src/engine/api';
 
 const root = join(import.meta.dirname, '../..');
 const program = process.env.S1POST_BRIDGE_BIN ?? join(root, '../target/debug/s1post-bridge');
@@ -28,7 +28,14 @@ export interface Bridge {
  * Có `kept` thì dùng thư mục đó và để nó lại sau khi tắt. `firstRun` để nguyên máy mới tinh, còn mặc định
  * thì phần giới thiệu được coi như đã xem, để không chắn các test khác.
  */
-export async function startBridge(kept?: string, { firstRun = false } = {}): Promise<Bridge> {
+export async function startBridge(
+  kept?: string,
+  {
+    firstRun = false,
+    language = 'vi',
+    flags = [],
+  }: { firstRun?: boolean; language?: Language | ''; flags?: string[] } = {},
+): Promise<Bridge> {
   const folder = kept ?? (await mkdtemp(join(tmpdir(), 's1post-e2e-')));
   const child = spawn(
     program,
@@ -44,6 +51,7 @@ export async function startBridge(kept?: string, { firstRun = false } = {}): Pro
       '--bin',
       join(folder, 'nha/.local/bin'),
       '--stop-with-stdin',
+      ...flags,
     ],
     {
       stdio: ['pipe', 'pipe', 'inherit'],
@@ -55,6 +63,8 @@ export async function startBridge(kept?: string, { firstRun = false } = {}): Pro
         XDG_CONFIG_HOME: join(folder, 'nha/.config'),
         APPDATA: join(folder, 'nha/AppData/Roaming'),
         S1POST_TRASH: join(folder, 'thung-rac'),
+        // Chạy nền không được cài vào `launchctl`, `systemctl` hay `crontab` thật.
+        S1POST_BACKGROUND: join(folder, 'nen'),
       },
     },
   );
@@ -86,10 +96,12 @@ export async function startBridge(kept?: string, { firstRun = false } = {}): Pro
       if (!kept) await rm(folder, { recursive: true, force: true });
     },
   };
-  if (!firstRun) {
-    await bridge.call('settings.change', {
-      change: { intro: { step: 0, done: true, tourDue: false } },
-    });
-  }
+  // App mặc định tiếng Anh, còn các test tìm phần tử theo chữ tiếng Việt.
+  await bridge.call('settings.change', {
+    change: {
+      ...(language && { language }),
+      ...(!firstRun && { intro: { step: 0, done: true, tourDue: false } }),
+    },
+  });
   return bridge;
 }

@@ -28,6 +28,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   previewTabs: true,
   confirmClose: true,
   autoSave: false,
+  grpcReflection: true,
   editor: {
     fontFamily: '',
     fontSize: 12,
@@ -37,6 +38,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
     lineNumbers: true,
     closeBrackets: true,
     closeQuotes: true,
+    variableSuggestions: true,
     vim: false,
   },
   send: {
@@ -76,6 +78,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   response: { jsonFirst: false, keepLinkHeaders: false },
   history: { enabled: true, saveResponses: true, maxResponseMb: 5, keep: 1000 },
   runs: { keep: 50 },
+  monitors: { keepRuns: 50, keepBad: 200, keepDays: 90 },
   datasets: { cacheGb: 10 },
   changes: { keep: 100, days: 90 },
   mocks: { keep: 20 },

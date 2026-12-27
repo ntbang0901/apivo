@@ -1,0 +1,170 @@
+//! Một dòng trong `crontab`, cho máy Linux không có systemd.
+
+use std::{
+    fs,
+    io::Write as _,
+    process::{Command, Stdio},
+};
+
+use super::{Call, System};
+
+const BEGIN: &str = "# s1post monitor: bắt đầu";
+const END: &str = "# s1post monitor: kết thúc";
+/// Có trong mọi dòng lịch app viết ra.
+const CALL: &str = "monitor tick";
+
+/// Bảng lịch đang có. Lỗi thì không được coi là trống, vì ghi lại một bảng trống là xóa mất lịch của
+/// người dùng.
+fn read(system: &System) -> Result<String, String> {
+    if system.record {
+        return Ok(fs::read_to_string(system.home.join("crontab")).unwrap_or_default());
+    }
+    let listed = Command::new("crontab")
+        .arg("-l")
+        .env("LC_ALL", "C")
+        .output()
+        .map_err(|error| format!("không chạy được crontab: {error}"))?;
+    match listed.status.success() {
+        true => as_table(listed.stdout),
+        false => no_table(&String::from_utf8_lossy(&listed.stderr)),
+    }
+}
+
+fn as_table(listed: Vec<u8>) -> Result<String, String> {
+    String::from_utf8(listed)
+        .map_err(|_| "crontab đang có chữ không phải UTF-8 nên app không sửa nó".into())
+}
+
+/// Chưa có crontab nào cũng là một mã lỗi. Bản của busybox nói thẳng là không mở được file.
+fn no_table(why: &str) -> Result<String, String> {
+    let is_empty = why.contains("no crontab for") || why.contains("No such file");
+    match is_empty {
+        true => Ok(String::new()),
+        false => Err(format!("không đọc được crontab: {}", why.trim())),
+    }
+}
+
+fn write(system: &System, table: &str) -> Result<(), String> {
+    let failed = |error: std::io::Error| format!("không ghi được crontab: {error}");
+    if system.record {
+        fs::create_dir_all(&system.home).map_err(failed)?;
+        return fs::write(system.home.join("crontab"), table).map_err(failed);
+    }
+    let mut child = Command::new("crontab")
+        .arg("-")
+        .stdin(Stdio::piped())
+        .spawn()
+        .map_err(failed)?;
+    if let Some(mut input) = child.stdin.take() {
+        input.write_all(table.as_bytes()).map_err(failed)?;
+    }
+    match child.wait().map_err(failed)?.success() {
+        true => Ok(()),
+        false => Err("crontab không nhận bảng lịch mới".into()),
+    }
+}
+
+/// Bảng lịch khi bỏ phần của app: hai dòng dấu và dòng nằm giữa. Người dùng sửa tay làm mất dòng dấu
+/// cuối thì những dòng sau vẫn là của họ.
+fn without_ours(table: &str) -> String {
+    let mut inside = false;
+    let mut kept = String::new();
+    for line in table.lines() {
+        match line {
+            BEGIN => inside = true,
+            END => inside = false,
+            line if inside && line.contains(CALL) => inside = false,
+            line => {
+                inside = false;
+                kept.push_str(line);
+                kept.push('\n');
+            }
+        }
+    }
+    kept
+}
+
+fn shell_quoted(text: &str) -> String {
+    // cron đọc `%` là xuống dòng.
+    format!("'{}'", text.replace('\'', "'\\''")).replace('%', "\\%")
+}
+
+fn block(call: &Call<'_>) -> String {
+    let data = shell_quoted(&call.data.to_string_lossy());
+    let program = shell_quoted(&call.program.to_string_lossy());
+    // `sh` không đặt được tên gọi của chương trình, mà app cần tên đó để là lệnh `s1post`.
+    format!(
+        "{BEGIN}\n* * * * * S1POST_DATA={data} /bin/bash -c 'exec -a s1post \"$0\" {CALL}' {program}\n{END}\n"
+    )
+}
+
+fn has_ours(table: &str) -> bool {
+    table.lines().any(|line| line == BEGIN)
+}
+
+pub(super) fn installed(system: &System) -> bool {
+    read(system).is_ok_and(|table| has_ours(&table))
+}
+
+pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
+    let table = without_ours(&read(system)?) + &block(call);
+    write(system, &table)
+}
+
+pub(super) fn uninstall(system: &System) -> Result<(), String> {
+    // Máy không có lệnh crontab, hay không cho dùng nó, thì app cũng chưa đặt gì ở đó được.
+    match read(system) {
+        Ok(table) if has_ours(&table) => write(system, &without_ours(&table)),
+        _ => Ok(()),
+    }
+}
+
+pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
+    let table = read(system).unwrap_or_default();
+    let ours = format!(
+        "S1POST_DATA={} ",
+        shell_quoted(&call.data.to_string_lossy())
+    );
+    has_ours(&table) && !table.contains(&block(call)) && table.contains(&ours)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    #[test]
+    fn only_the_lines_of_the_app_are_replaced() {
+        let ours = "* * * * * /bin/bash -c 'exec -a s1post \"$0\" monitor tick' '/opt/s1post'";
+        let table = format!("0 1 * * * sao-luu\n{BEGIN}\n{ours}\n{END}\n@daily don\n");
+        assert_eq!(without_ours(&table), "0 1 * * * sao-luu\n@daily don\n");
+    }
+
+    #[test]
+    fn lines_of_the_user_survive_a_lost_end_mark() {
+        let call = Call {
+            program: Path::new("/opt/s1post"),
+            data: Path::new("/du-lieu"),
+        };
+        let cut = block(&call).replace(&format!("{END}\n"), "");
+        let table = format!("0 1 * * * sao-luu\n{cut}@daily don\n0 5 * * * gui\n");
+        assert_eq!(
+            without_ours(&table),
+            "0 1 * * * sao-luu\n@daily don\n0 5 * * * gui\n"
+        );
+    }
+
+    #[test]
+    fn a_table_that_cannot_be_read_is_not_taken_for_an_empty_one() {
+        for why in [
+            "no crontab for lan\n",
+            "crontab: can't open 'lan': No such file or directory\n",
+        ] {
+            assert_eq!(no_table(why).unwrap(), "");
+        }
+        let why = "You (lan) are not allowed to use this program (crontab)\n";
+        assert!(no_table(why).unwrap_err().contains("not allowed"));
+        assert!(as_table(b"# caf\xe9\n0 1 * * * sao-luu\n".to_vec()).is_err());
+    }
+}

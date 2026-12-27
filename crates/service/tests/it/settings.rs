@@ -95,10 +95,10 @@ async fn changing_one_thing_leaves_what_another_window_changed() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_new_app_speaks_the_language_of_the_system() {
+async fn a_new_app_speaks_english() {
     let bench = Bench::new().await;
     let settings = bench.call("settings.get", json!({})).await;
-    assert_eq!(settings["language"], "system");
+    assert_eq!(settings["language"], "en");
 }
 
 #[tokio::test(flavor = "multi_thread")]

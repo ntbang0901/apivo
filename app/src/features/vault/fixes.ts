@@ -1,10 +1,9 @@
 import type { BarredView, SendReport } from '@/engine/api';
 import { t } from '@/i18n';
 import type { FixStep, RowRedo } from '@/shell/registry';
-import { sendRequest } from '@/state/send';
 import { openVault } from '@/state/vaultPage';
-import { toastError } from '@/ui/toast';
 import { allowHost } from '../parts/allowHost';
+import { sendAgain } from '../parts/sendAgain';
 import { askToUnlock } from './unlock';
 
 /** Máy nhận chưa có trong danh sách của mục thì gửi lại suông vẫn bị giữ, nên cho phép đứng trước. */
@@ -23,12 +22,7 @@ export function barredFixes(id: string, { error }: SendReport) {
 }
 
 async function allowAndSend(id: string, barred: BarredView): Promise<void> {
-  if (!(await allowHost(barred))) return;
-  try {
-    await sendRequest(id);
-  } catch (error) {
-    toastError(t('Chưa gửi được'), error);
-  }
+  if (await allowHost(barred)) await sendAgain(id);
 }
 
 /** Cùng những cách sửa đó cho một dòng của lần chạy, kể cả request do script của dòng đó gửi. */

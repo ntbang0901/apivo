@@ -1,0 +1,70 @@
+import { t } from '@/i18n';
+import type { DocValue } from './comment';
+import type { Documented } from './functions';
+import styles from './jsdoc.module.css';
+
+/** Chỉ dựng bằng `textContent`, vì chữ trong script có thể đến từ file của người khác. */
+function element(tag: string, text = '', className = ''): HTMLElement {
+  const made = document.createElement(tag);
+  made.textContent = text;
+  if (className) made.className = className;
+  return made;
+}
+
+function row({ type, about }: DocValue, name: string): HTMLElement[] {
+  const term = element('dt', name);
+  if (type) term.append(element('span', type, styles.type));
+  return [term, element('dd', about)];
+}
+
+function signature({ name, params }: Documented, current: number | null): HTMLElement {
+  const line = element('div', `${name}(`, styles.signature);
+  params.forEach((param, index) => {
+    if (index) line.append(', ');
+    line.append(element(index === current ? 'strong' : 'span', param));
+  });
+  line.append(')');
+  return line;
+}
+
+/** Tên tham số như ghi ở `@param`: bỏ `...` và giá trị mặc định. */
+const bare = (param: string) =>
+  param
+    .replace(/^\.\.\./, '')
+    .split('=')[0]
+    ?.trim() ?? '';
+
+/** `index` là tham số đang gõ. Thiếu nghĩa là kể đủ mọi thứ về hàm. */
+export function describeFunction(found: Documented, index?: number): HTMLElement {
+  const { doc, params, from } = found;
+  const rest = params.at(-1)?.startsWith('...') ? params.length - 1 : null;
+  const current = index === undefined ? null : rest !== null && index > rest ? rest : index;
+  const box = element('div', '', styles.doc);
+  box.append(signature(found, current));
+  if (doc && doc.deprecated !== null) {
+    const why = `${t('Không nên dùng nữa')}. ${doc.deprecated}`.trim();
+    box.append(element('p', why, styles.deprecated));
+  }
+  if (doc?.about) box.append(element('p', doc.about, styles.about));
+  // Tham số viết dạng `{ a, b }` không có tên, nên ghép với `@param` theo thứ tự.
+  const typed = current === null ? undefined : bare(params[current] ?? '');
+  const shown =
+    current === null
+      ? (doc?.params ?? [])
+      : (doc?.params ?? []).filter(
+          (one, at) => one.name === typed || (/^[{[]/.test(typed ?? '') && at === current),
+        );
+  if (shown.length) {
+    const list = element('dl');
+    for (const one of shown) list.append(...row(one, one.name));
+    box.append(list);
+  }
+  if (index === undefined && doc?.returns) {
+    const list = element('dl');
+    list.append(...row(doc.returns, t('Trả về')));
+    box.append(list);
+  }
+  for (const example of doc?.examples ?? []) box.append(element('pre', example));
+  if (index === undefined && from) box.append(element('small', t('Khai ở {name}', { name: from })));
+  return box;
+}

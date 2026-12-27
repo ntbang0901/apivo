@@ -304,7 +304,12 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
     let list = match &item.parsed.doc {
         Doc::Environment(doc) => &doc.variables,
         Doc::Collection(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+        Doc::Folder(_)
+        | Doc::Request(_)
+        | Doc::Dataset(_)
+        | Doc::WebSocket(_)
+        | Doc::Grpc(_)
+        | Doc::Mock(_) => {
             return;
         }
     };

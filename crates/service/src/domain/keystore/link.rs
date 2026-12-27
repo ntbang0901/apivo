@@ -11,7 +11,10 @@ use super::{Desk, SIGN_IN_NEEDED, desk, signin::failed};
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::vault::{VaultItemView, check_name, clean_domains},
+    domain::{
+        monitor,
+        vault::{VaultItemView, check_name, clean_domains},
+    },
     route::Route,
 };
 
@@ -74,6 +77,8 @@ async fn link(ctx: Ctx, params: LinkVaultItem) -> Result<LinkedVaultItem, ApiErr
             };
             // Danh sách máy phải có tác dụng trước khi giá trị mới dùng được.
             ctx.db().change_vault_item(&id, &change)?;
+            // Giá trị cũ sắp bị xóa khỏi két thì bản monitor giữ riêng cũng không được ở lại.
+            monitor::vault::drop_copies(&ctx.app, &id)?;
             ctx.db().set_vault_link(&id, &link)?;
             id
         }

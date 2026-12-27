@@ -14,8 +14,8 @@ use serde_json::{Map, Value};
 
 use super::{Problem, StoreError};
 use crate::{
-    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc,
-    WebSocketDoc, compact,
+    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, GrpcDoc, Kind, LinkPart, MockDoc,
+    RequestDoc, WebSocketDoc, compact,
 };
 
 /// Phần đầu file mà cây cần, đọc riêng để không phụ thuộc vào loại phần tử.
@@ -60,6 +60,7 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
         Kind::Environment => Doc::Environment(parse::<EnvironmentDoc>(text)?),
         Kind::Dataset => Doc::Dataset(Box::new(parse::<DatasetDoc>(text)?)),
         Kind::WebSocket => Doc::WebSocket(Box::new(parse::<WebSocketDoc>(text)?)),
+        Kind::Grpc => Doc::Grpc(Box::new(parse::<GrpcDoc>(text)?)),
         Kind::Mock => Doc::Mock(Box::new(parse::<MockDoc>(text)?)),
     };
     for key in HEAD_KEYS {
@@ -211,7 +212,12 @@ fn without_secrets(doc: &Doc) -> Doc {
     let variables = match &mut doc {
         Doc::Collection(doc) => &mut doc.variables,
         Doc::Environment(doc) => &mut doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+        Doc::Folder(_)
+        | Doc::Request(_)
+        | Doc::Dataset(_)
+        | Doc::WebSocket(_)
+        | Doc::Grpc(_)
+        | Doc::Mock(_) => {
             return doc;
         }
     };

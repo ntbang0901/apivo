@@ -4,7 +4,7 @@ use std::{fs, path::Path, sync::atomic::Ordering};
 
 use s1post_local::{ScanPlaceRow, ScanSeen, WorkspaceRow};
 use s1post_scan::{Confidence, Context, Ignores, Scanner, walk};
-use s1post_store::{Doc, StoreError, Workspace};
+use s1post_store::{Doc, MANIFEST, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -56,7 +56,7 @@ impl Item {
                 found.extend(spots_in_comments(scanner, text, doc)?);
                 Ok(found)
             }
-            Content::Text(text) => Ok(spots_in_text(scanner, text)),
+            Content::Text(text) => Ok(spots_in_text(scanner, &self.path, text)),
         }
     }
 
@@ -70,6 +70,15 @@ impl Item {
         match &self.content {
             Content::Doc(doc, _) => doc.name(),
             Content::Text(_) => "",
+        }
+    }
+
+    /// Chỗ trong một mẫu header thì gọi theo tên mẫu.
+    fn name_of<'a>(&'a self, spot: &'a Spot) -> &'a str {
+        if spot.preset.is_empty() {
+            self.name()
+        } else {
+            &spot.preset
         }
     }
 }
@@ -93,7 +102,16 @@ pub(super) fn items(files: &mut Workspace) -> Result<Vec<Item>, StoreError> {
             content,
         })
     });
-    Ok(found.collect())
+    let mut found: Vec<Item> = found.collect();
+    // Không phải phần tử, nhưng cả nhóm dùng chung mẫu header trong đó.
+    if let Ok(text) = fs::read_to_string(root.join(MANIFEST)) {
+        found.push(Item {
+            id: MANIFEST.to_owned(),
+            path: MANIFEST.to_owned(),
+            content: Content::Text(text),
+        });
+    }
+    Ok(found)
 }
 
 /// Tên workspace và mọi chuỗi trong các phần tử của nó, để thử mẫu.
@@ -133,7 +151,6 @@ fn scan_items(
 ) -> Result<Vec<ScanSeen>, ApiError> {
     let mut seen = vec![];
     for item in items {
-        let name = hidden_name(scanner, item.name());
         for spot in item.spots(scanner)? {
             seen.push(ScanSeen {
                 value: spot.key(salt, workspace, &item.id),
@@ -146,7 +163,7 @@ fn scan_items(
                     item: item.id.clone(),
                     start: spot.from,
                     stop: spot.to,
-                    name: name.clone(),
+                    name: hidden_name(scanner, item.name_of(&spot)),
                     ignored: ignores.covers(spot.value(), &item.place(&spot)),
                     field: hidden_name(scanner, &spot.field),
                     pointer: spot.pointer,
@@ -249,9 +266,9 @@ async fn run_until(
             Ignores::default()
         });
         let (salt, workspace) = (salt.clone(), id.clone());
+        let elements = found.iter().filter(|item| item.id != MANIFEST).count();
         let work = move || {
-            scan_items(&scanner, &ignores, &salt, &workspace, &found)
-                .map(|seen| (found.len(), seen))
+            scan_items(&scanner, &ignores, &salt, &workspace, &found).map(|seen| (elements, seen))
         };
         let (items, seen) = tokio::task::spawn_blocking(work).await??;
         ctx.db().record_scan(&id, count(items), &seen)?;

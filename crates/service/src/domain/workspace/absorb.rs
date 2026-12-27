@@ -1,6 +1,7 @@
 //! Chuyển mọi thứ trong khu nháp vào một workspace có sẵn, và trả về được.
 
 mod data;
+mod monitors;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,7 +18,9 @@ use crate::{
     ctx::Ctx,
     domain::{
         cookies::{self, CookieSlot},
+        grpc::carry,
         item::{move_whole, take_back},
+        monitor, presets,
     },
     values::Layer,
 };
@@ -48,8 +51,11 @@ pub(super) struct Receipt {
     from: String,
     to: String,
     items: Vec<MovedItems>,
+    monitors: Vec<String>,
     /// File dữ liệu của dataset đã chép sang.
     data: Vec<DataCopy>,
+    /// File định nghĩa gRPC đã chép sang.
+    files: Vec<String>,
     history: Vec<i64>,
     runs: Vec<i64>,
     drafts: Vec<String>,
@@ -61,6 +67,8 @@ pub(super) struct Receipt {
     owners: Vec<(String, String)>,
     /// Biến toàn cục đã thêm vào workspace nhận.
     globals: Vec<String>,
+    /// Mẫu header đã thêm vào workspace nhận.
+    presets: Vec<String>,
     cookies: Vec<CookieSlot>,
 }
 
@@ -70,10 +78,19 @@ pub(super) struct Absorbed {
     receipt: Receipt,
     /// Biến toàn cục trùng tên khác giá trị: workspace nhận giữ giá trị của nó.
     kept_globals: Vec<String>,
+    /// File định nghĩa gRPC cùng chỗ khác nội dung: workspace nhận giữ bản của nó.
+    kept_files: BTreeSet<String>,
+}
+
+/// Những gì trùng mà khác nên theo bản của workspace nhận.
+#[derive(Default)]
+struct Kept {
+    globals: Vec<String>,
+    files: BTreeSet<String>,
 }
 
 pub(super) fn refuse_running(ctx: &Ctx, workspace: &str) -> Result<(), ApiError> {
-    if ctx.app.runs().is_busy(workspace) {
+    if ctx.app.runs().is_busy(workspace) || monitor::is_running(&ctx.app, workspace)? {
         return Err(ApiError::refused(
             "khu nháp đang có lần chạy chưa xong. Hãy dừng nó rồi thử lại",
         ));
@@ -113,11 +130,12 @@ async fn move_out(ctx: &Ctx, params: Absorb) -> Result<Absorbed, ApiError> {
         ..Receipt::default()
     };
     match carry_over(&source, &target, &params, &mut receipt).await {
-        Ok(kept_globals) => {
+        Ok(kept) => {
             announce(&source, &target);
             Ok(Absorbed {
                 receipt,
-                kept_globals,
+                kept_globals: kept.globals,
+                kept_files: kept.files,
             })
         }
         Err(error) => {
@@ -136,6 +154,7 @@ pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError>
     let back = Handover {
         history: receipt.history.clone(),
         runs: receipt.runs.clone(),
+        monitors: receipt.monitors.clone(),
         drafts: receipt
             .drafts
             .iter()
@@ -175,9 +194,13 @@ async fn put_back(source: &Ctx, target: &Ctx, receipt: &Receipt) -> Result<(), A
         space.save_cookies(&target.app)?;
     }
     drop_globals(target, &receipt.globals).await?;
+    monitors::put_back(source, target, &receipt.monitors).await?;
+    presets::drop_added(target, &receipt.presets).await?;
     for moved in receipt.items.iter().rev() {
         take_back(source, target, &moved.created, &moved.trash).await?;
     }
+    let from = source.space()?.root.clone();
+    carry::take_back(from, space.root.clone(), receipt.files.clone()).await?;
     data::drop_copies(target, &receipt.data).await
 }
 
@@ -185,6 +208,8 @@ fn announce(source: &Ctx, target: &Ctx) {
     source.emit(AppEvent::HistoryChanged);
     target.emit(AppEvent::HistoryChanged);
     target.emit(AppEvent::RunsChanged);
+    source.emit(AppEvent::MonitorsChanged);
+    target.emit(AppEvent::MonitorsChanged);
     target.emit(AppEvent::ValuesChanged {
         scopes: vec![GLOBALS.to_owned()],
     });
@@ -234,7 +259,8 @@ async fn carry_over(
     target: &Ctx,
     params: &Absorb,
     receipt: &mut Receipt,
-) -> Result<Vec<String>, ApiError> {
+) -> Result<Kept, ApiError> {
+    let mut kept = Kept::default();
     let wanted = Absorb {
         to: String::new(),
         ..*params
@@ -244,12 +270,17 @@ async fn carry_over(
         .await?;
     // Environment đi trước, vì collection chỉ giữ những environment mà nơi nhận đã có.
     for ids in [&leaving.environments, &leaving.collections, &leaving.mocks] {
-        carry_items(source, target, ids, receipt).await?;
+        carry_items(source, target, ids, receipt, &mut kept.files).await?;
     }
     let paths = data::copy_files(source, target, &leaving.datasets, &mut receipt.data).await?;
-    let datasets = carry_items(source, target, &leaving.datasets, receipt).await?;
+    let datasets = &leaving.datasets;
+    let datasets = carry_items(source, target, datasets, receipt, &mut kept.files).await?;
     data::point_to(target, datasets, paths).await?;
-    let kept = add_globals(source, target, &mut receipt.globals).await?;
+    if params.collections {
+        monitors::carry(source, target, receipt).await?;
+    }
+    kept.globals = add_globals(source, target, &mut receipt.globals).await?;
+    receipt.presets = presets::carry(source, target).await?;
     let space = target.space()?;
     receipt.cookies = cookies::add_missing(&source.space()?.jar, &space.jar);
     if !receipt.cookies.is_empty() {
@@ -259,6 +290,7 @@ async fn carry_over(
     let db = source.db();
     let mut handover = Handover {
         owners: receipt.owners.clone(),
+        monitors: receipt.monitors.clone(),
         environments: leaving.environments.clone(),
         ..Handover::default()
     };
@@ -273,11 +305,14 @@ async fn carry_over(
     }
     if params.drafts {
         let taken = db.drafts(to)?;
+        let mut definitions = vec![];
         for (id, draft) in db.drafts(from)? {
             let is_unsaved = draft["saved"].is_null();
             if taken.contains_key(&id) || !(is_unsaved || leaving.all.contains(&id)) {
                 continue;
             }
+            let doc = Doc::deserialize(&draft["doc"]).ok();
+            definitions.extend(doc.as_ref().and_then(carry::definition_of).cloned());
             let lost = draft["parent"]
                 .as_str()
                 .filter(|parent| !leaving.all.contains(*parent));
@@ -286,6 +321,11 @@ async fn carry_over(
             }
             handover.drafts.push((id, lost.map(|_| Value::Null)));
         }
+        // Nháp chưa lưu không nằm trong những phần tử vừa chuyển nên file của nó phải chép riêng.
+        let roots = (source.space()?.root.clone(), space.root.clone());
+        let carried = carry::carry(roots.0, roots.1, definitions).await?;
+        receipt.files.extend(carried.files);
+        kept.files.extend(carried.kept);
     }
     db.hand_over(from, to, &handover)?;
     receipt.history = handover.history;
@@ -302,6 +342,7 @@ async fn carry_items(
     target: &Ctx,
     ids: &[String],
     receipt: &mut Receipt,
+    kept_files: &mut BTreeSet<String>,
 ) -> Result<Vec<String>, ApiError> {
     if ids.is_empty() {
         return Ok(vec![]);
@@ -311,6 +352,8 @@ async fn carry_items(
         created: moved.created,
         trash: moved.trash,
     });
+    receipt.files.extend(moved.files);
+    kept_files.extend(moved.kept);
     for (old, new) in ids.iter().zip(&moved.ids) {
         receipt
             .owners

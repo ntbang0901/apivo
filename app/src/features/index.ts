@@ -11,6 +11,7 @@ import { examples } from './examples';
 import { exporting } from './export';
 import { files } from './files';
 import { git } from './git';
+import { grpc } from './grpc';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
@@ -43,6 +44,7 @@ export const FEATURES: Feature[] = [
   parts,
   request,
   sockets,
+  grpc,
   collections,
   checks,
   visualizer,

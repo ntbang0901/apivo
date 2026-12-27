@@ -1,6 +1,7 @@
 import { allowHost } from '@/features/parts/allowHost';
 import { secondOf } from '@/features/parts/days';
 import { BodyBlock, HopRow } from '@/features/parts/HopDetails';
+import { StaleNotice } from '@/features/parts/StaleNotice';
 import { sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Badge, StatusBadge } from '@/ui/Labels';
@@ -45,6 +46,7 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
           {error.code && !response && <Badge>{error.code}</Badge>}
         </Banner>
       )}
+      <StaleNotice id={id} report={report} />
       {refused && <BodyBlock title={t('Body nhận được')} body={refused.body} />}
       {barred.map((one) => (
         <Banner

@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_local::{DATABASE, Db, Key, KeySource};
+use s1post_local::{DATABASE, Db, DbError, Key, KeySource};
 use serde_json::{Map, Value};
 use tokio::sync::broadcast;
 
@@ -22,6 +22,7 @@ use crate::{
         import::Imports,
         keystore::Keystores,
         mock::Mocks,
+        monitor::{Clock, Conditions, background},
         response::Responses,
         run::Runs,
         scan::ScanState,
@@ -93,6 +94,11 @@ struct Inner {
     runs: Runs,
     datasets: Datasets,
     asks: Asks,
+    clock: Clock,
+    /// Đóng vai bộ lập lịch của hệ điều hành khi thử.
+    background: OnceLock<background::Fake>,
+    /// Đóng vai mạng và giấc ngủ của máy khi thử.
+    conditions: OnceLock<Arc<Conditions>>,
     /// Cổng của server cho request đầu tiên, khi đã mở.
     sample: tokio::sync::OnceCell<u16>,
     scan: ScanState,
@@ -113,16 +119,46 @@ impl App {
         let version = env!("CARGO_PKG_VERSION");
         let system = (std::env::consts::OS, std::env::consts::ARCH);
         diary.note(&format!("mở app {version}, {} {}", system.0, system.1));
-        Self::open(options, diary.clone())
-            .inspect_err(|error| diary.note(&format!("không mở được: {}", scrub(&error.message))))
+        let app = Self::open(options, diary.clone(), Db::open_with).inspect_err(|error| {
+            diary.note(&format!("không mở được: {}", scrub(&error.message)));
+        })?;
+        app.datasets().sweep();
+        Ok(app)
     }
 
-    fn open(options: Options, diary: Diary) -> Result<Self, ApiError> {
+    /// Mở cạnh một app có thể đang chạy, cho dòng lệnh: không xóa hẳn những gì app kia còn hoàn tác
+    /// được, cũng không coi lần chạy của nó là đã đứt.
+    pub fn start_beside(options: Options) -> Result<Self, ApiError> {
+        let diary = Diary::new(&options.data_dir);
+        Self::open(options, diary, Db::open_beside)
+    }
+
+    /// Mở workspace ở thư mục này để gọi các phương thức của nó, không theo dõi thay đổi. Trả về ID.
+    pub async fn attach(&self, path: &Path) -> Result<String, ApiError> {
+        let ctx = Ctx {
+            space: None,
+            app: self.clone(),
+            monitor: None,
+        };
+        let found = ctx.at(Some(path.display().to_string())).await?;
+        let space = found.space()?.clone();
+        let id = space.id.clone();
+        // Người gọi còn dùng tiếp, nên một lần chạy xong không được đóng nó lại.
+        space.join();
+        self.add_space(space);
+        Ok(id)
+    }
+
+    fn open(
+        options: Options,
+        diary: Diary,
+        database: fn(&Path, Arc<dyn KeySource>) -> Result<Db, DbError>,
+    ) -> Result<Self, ApiError> {
         prepare(&options.data_dir).map_err(|error| {
             let place = options.data_dir.display();
             ApiError::refused(format!("không dùng được thư mục dữ liệu {place}: {error}"))
         })?;
-        let db = Db::open_with(&options.data_dir.join(DATABASE), options.key)?;
+        let db = database(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
         let datasets = Datasets::new(&options.data_dir);
@@ -152,6 +188,9 @@ impl App {
             runs: Runs::default(),
             datasets,
             asks: Asks::default(),
+            clock: Clock::default(),
+            background: background::Fake::from_env().map_or_else(OnceLock::new, OnceLock::from),
+            conditions: OnceLock::new(),
             sample: tokio::sync::OnceCell::new(),
             scan: ScanState::default(),
             keystores: Keystores::default(),
@@ -218,6 +257,7 @@ impl App {
         let ctx = Ctx {
             space: workspace.and_then(|id| self.space(id)),
             app: self.clone(),
+            monitor: None,
         };
         let result = route.call(ctx, params).await;
         if let Err(error) = &result
@@ -334,6 +374,32 @@ impl App {
 
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
+    }
+
+    /// Để test không gọi `launchctl`, `systemctl` hay `crontab` thật: `dir` đóng vai thư mục nhà.
+    /// Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_background(&self, dir: PathBuf) {
+        let _ = self.0.background.set(background::Fake {
+            dir,
+            confirm: Some(std::time::Duration::from_secs(1)),
+        });
+    }
+
+    pub(crate) fn fake_background(&self) -> Option<&background::Fake> {
+        self.0.background.get()
+    }
+
+    /// Để test thử lúc mất mạng hay máy ngủ. Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_conditions(&self, conditions: Arc<Conditions>) {
+        let _ = self.0.conditions.set(conditions);
+    }
+
+    pub(crate) fn conditions(&self) -> Option<&Conditions> {
+        self.0.conditions.get().map(Arc::as_ref)
+    }
+
+    pub(crate) fn clock(&self) -> &Clock {
+        &self.0.clock
     }
 
     pub(crate) fn scan(&self) -> &ScanState {

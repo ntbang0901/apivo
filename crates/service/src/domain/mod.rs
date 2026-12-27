@@ -15,6 +15,7 @@ pub(crate) mod export;
 pub(crate) mod facts;
 pub(crate) mod file;
 pub(crate) mod git;
+pub(crate) mod grpc;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod intro;
@@ -23,7 +24,9 @@ pub(crate) mod keystore;
 pub(crate) mod live;
 pub(crate) mod login;
 pub(crate) mod mock;
+pub(crate) mod monitor;
 pub(crate) mod preferences;
+pub(crate) mod presets;
 pub(crate) mod problem;
 pub(crate) mod rename;
 pub(crate) mod request;
@@ -62,6 +65,7 @@ pub(crate) fn routes() -> Vec<Route> {
         facts::routes(),
         file::routes(),
         git::routes(),
+        grpc::routes(),
         history::routes(),
         import::routes(),
         intro::routes(),
@@ -70,7 +74,9 @@ pub(crate) fn routes() -> Vec<Route> {
         live::routes(),
         login::routes(),
         mock::routes(),
+        monitor::routes(),
         preferences::routes(),
+        presets::routes(),
         problem::routes(),
         rename::routes(),
         request::routes(),

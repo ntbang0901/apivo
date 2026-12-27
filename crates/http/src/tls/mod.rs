@@ -1,5 +1,6 @@
 //! TLS bằng OpenSSL: kiểm tra chứng chỉ, chọn phiên bản và bộ mã, chứng chỉ client.
 
+mod asked;
 mod choice;
 mod identity;
 mod info;
@@ -11,7 +12,6 @@ use std::{
     fs::File,
     io::Write,
     net::IpAddr,
-    os::unix::fs::OpenOptionsExt,
     pin::Pin,
     sync::{Arc, Mutex},
 };
@@ -44,6 +44,7 @@ pub(crate) struct TlsKey {
     choice: Choice,
     identity: Option<usize>,
     verify: bool,
+    server_name: Option<String>,
     pub alpn: Alpn,
 }
 
@@ -85,7 +86,10 @@ impl Tls {
         let key_log = config.key_log.as_ref().map(|path| {
             // Ai đọc được file này đều giải mã được traffic.
             let mut options = File::options();
-            let file = options.create(true).append(true).mode(0o600).open(path);
+            options.create(true).append(true);
+            #[cfg(unix)]
+            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+            let file = options.open(path);
             file.map(|f| Arc::new(Mutex::new(f)))
                 .map_err(|source| HttpError::File {
                     path: path.clone(),
@@ -111,6 +115,7 @@ impl Tls {
             choice: Choice::new(&options.disabled_tls, &options.ciphers)?,
             identity: candidates.position(|(patterns, _)| any_matches(patterns, url)),
             verify: options.verify_tls,
+            server_name: options.server_name.clone(),
             alpn,
         })
     }
@@ -121,7 +126,7 @@ impl Tls {
         host: &str,
         key: &TlsKey,
     ) -> Result<(SslStream<BoxIo>, TlsInfo), HttpError> {
-        let name = normalize(host);
+        let name = key.server_name.clone().unwrap_or_else(|| normalize(host));
         let fail = |reason: String| HttpError::Tls {
             host: name.clone(),
             reason,
@@ -197,6 +202,7 @@ impl Tls {
         first_error: Arc<Mutex<Option<String>>>,
     ) -> Result<Ssl, ErrorStack> {
         let mut ssl = Ssl::new(context)?;
+        asked::watch(&mut ssl)?;
         ssl.set_alpn_protos(key.alpn.wire())?;
         let address = name.split('%').next().unwrap_or(name).parse::<IpAddr>();
         match address {

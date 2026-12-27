@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import type { RunItemView } from '@/engine/api';
+import { register } from '@/shell/registry';
 import { blankRequest } from '@/state/blank';
 import { fakeEngine } from '../../../../tests/engine';
 import { sendReport } from '../../../../tests/report';
@@ -45,4 +46,22 @@ it('đi nhanh sang dòng sau thì nút của dòng còn đang hiện vẫn chạ
   await act(async () => {});
   await expect.poll(() => engine.paramsOf('run.start')).toHaveLength(1);
   expect(engine.paramsOf('run.start')[0]?.only).toEqual([{ item: 'xem', iteration: 0 }]);
+});
+
+it('chỉ bày các mục của response HTTP, không kèm mục của loại khác', async () => {
+  const section = { order: 1, component: () => null };
+  register({
+    id: 'thu',
+    responseSections: [
+      { ...section, id: 'body', title: () => 'Body' },
+      { ...section, id: 'khac', title: () => 'Của gRPC', accepts: (kind) => kind === 'grpc' },
+    ],
+  });
+  const report = sendReport({ id: 'hai' });
+  fakeEngine({ 'run.item': () => ({ report, lines: [], bodySaved: true, data: [] }) });
+  const opened = openedRun(1, { items: [itemInfo('xem')] });
+  const loaded = { ...opened, rows: [runRow(0)], version: 0, now: null };
+  render(<Detail tab="t" loaded={loaded} row={runRow(0)} />);
+  await screen.findByRole('tab', { name: 'Body' });
+  expect(screen.queryByRole('tab', { name: 'Của gRPC' })).toBeNull();
 });

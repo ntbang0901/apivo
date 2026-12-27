@@ -293,8 +293,11 @@ async fn a_finished_stream_is_a_list_of_events() {
         page["kinds"],
         json!([{ "name": "giá", "count": 1 }, { "name": "message", "count": 2 }])
     );
+    let mut first = page["page"][0].clone();
+    let at = first.as_object_mut().unwrap().remove("at").unwrap();
+    assert!(at.is_number(), "{at}");
     assert_eq!(
-        page["page"][0],
+        first,
         json!({
             "index": 0, "kind": "giá", "id": "7", "data": "{\"a\":1}", "cut": false,
             "retry": null, "unfinished": false,

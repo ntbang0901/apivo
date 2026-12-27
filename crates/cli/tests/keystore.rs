@@ -225,3 +225,44 @@ fn checking_goes_through_the_proxy_of_the_environment_like_a_run() {
         proxy.trail()
     );
 }
+
+#[test]
+fn a_monitor_run_from_the_terminal_reads_a_store_that_is_a_command() {
+    let place = support::monitors::workspace();
+    let config =
+        json!({ "kind": "command", "remember": true, "line": "/usr/bin/printf %s-tu-lenh {name}" });
+    connect(&place, "Lệnh nhà", config, json!({}));
+    let ran = |args: &[&str]| -> Ran {
+        let mut command = place.command(args);
+        command
+            .current_dir(place.path("kho"))
+            .env("S1POST_DATA", place.path("data"))
+            .env("S1POST_BACKGROUND", place.path("nen"));
+        command.output().unwrap().into()
+    };
+    let link = [
+        "secret",
+        "link",
+        "Khóa prod",
+        "--from",
+        "Lệnh nhà",
+        "--at",
+        "prod",
+    ];
+    ran(&link).exits(0);
+    let path = place.path("kho/collections/don-hang/r1.yaml");
+    let request = fs::read_to_string(&path).unwrap();
+    let headers = "headers:\n  - name: X-Khoa\n    value: '{{vault:Khóa prod}}'\n";
+    fs::write(&path, request + headers).unwrap();
+    let create = [
+        "monitor",
+        "create",
+        "--collection",
+        "Đơn hàng",
+        "--no-run-now",
+    ];
+    ran(&create).exits(0);
+    ran(&["monitor", "run", "Đơn hàng"]).exits(0);
+    let sent = place.server.requests();
+    assert_eq!(sent[0].header("x-khoa"), Some("prod-tu-lenh"));
+}

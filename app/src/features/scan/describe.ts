@@ -63,6 +63,8 @@ export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 
     case 'address':
     case 'connection':
       return partName(part);
+    case 'settings':
+      return pointer.startsWith('/settings/proxy/') ? t('Proxy riêng') : t('Một ô');
     case 'description':
       return t('Tài liệu');
     case 'name':

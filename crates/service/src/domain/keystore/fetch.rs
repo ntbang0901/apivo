@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as AsyncMutex;
 use ts_rs::TS;
 
-use super::{Desk, FETCH_FAILED, SIGN_IN_NEEDED, desk};
+use super::{Desk, FETCH_FAILED, SIGN_IN_NEEDED, desk, needs_screen};
 use crate::{
     ApiError, App,
     ctx::Ctx,
@@ -143,6 +143,13 @@ pub(crate) async fn fetch(
 ) -> Result<VaultSecret, String> {
     let app = &ctx.app;
     let (mut store, place) = linked(app, key, &item.name, link)?;
+    if let Some(of) = ctx.monitor.as_ref().filter(|of| of.alone)
+        && store.config.asks_on_screen()
+    {
+        let why = needs_screen(&store.name, &item.name);
+        of.refuse(why.clone());
+        return Err(why);
+    }
     let keeper = app.keeper().map_err(|error| error.message)?;
     let outside = replies.map(|replies| replies.vault.outside.clone());
     let send = outside.as_ref().and_then(|outside| outside.send.get());
@@ -197,8 +204,7 @@ pub(crate) async fn fetch(
                     item: item.name.clone(),
                     step,
                 };
-                let space = ctx.space.as_ref().map(|space| space.id.clone());
-                let asked = ask(app, space, replies, about);
+                let asked = ask(ctx, replies, about);
                 match tokio::time::timeout(PATIENCE, asked).await {
                     Ok(Answer::Once | Answer::Always) => {
                         store = linked(app, key, &item.name, link)?.0;
@@ -248,6 +254,10 @@ pub(crate) async fn warm(ctx: &Ctx, key: &Key, items: Vec<VaultItem>, replies: &
             let Ok((store, place)) = linked(&ctx.app, key, &item.name, &link) else {
                 continue;
             };
+            let is_alone = ctx.monitor.as_ref().is_some_and(|of| of.alone);
+            if is_alone && store.config.asks_on_screen() {
+                continue;
+            }
             let document = (store.id.clone(), place.document_only());
             if seen.contains(&document) {
                 continue;

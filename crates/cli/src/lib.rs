@@ -13,8 +13,11 @@ mod interrupt;
 mod keystore;
 mod ledger;
 mod load;
+mod machine;
 mod masks;
 mod mock;
+#[cfg(feature = "monitor")]
+mod monitor;
 mod network;
 mod newman;
 mod open;
@@ -108,6 +111,8 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
                 command: MockCommand::Run(args),
             } => mock::run(*args).await,
             Command::Secret { command } => secret::run(command).await,
+            #[cfg(feature = "monitor")]
+            Command::Monitor(args) => monitor::run(*args, offset).await,
         }
     });
     // Script đang chạy dở không được giữ chương trình lại.

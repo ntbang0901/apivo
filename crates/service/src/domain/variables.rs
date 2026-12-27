@@ -242,9 +242,12 @@ async fn holds_variables(ctx: &Ctx, scope: &str) -> Result<(), ApiError> {
     let scope = scope.to_owned();
     ctx.files(move |files| match files.get(&scope)?.kind {
         Kind::Environment | Kind::Collection => Ok(()),
-        Kind::Folder | Kind::Request | Kind::Dataset | Kind::WebSocket | Kind::Mock => {
-            Err(no_variables())
-        }
+        Kind::Folder
+        | Kind::Request
+        | Kind::Dataset
+        | Kind::WebSocket
+        | Kind::Grpc
+        | Kind::Mock => Err(no_variables()),
     })
     .await
 }
@@ -345,7 +348,12 @@ fn variables_of(files: &Workspace, scope: &str) -> Result<(Doc, Vec<VariableDoc>
     let variables = match &doc {
         Doc::Environment(doc) => doc.variables.clone(),
         Doc::Collection(doc) => doc.variables.clone(),
-        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+        Doc::Folder(_)
+        | Doc::Request(_)
+        | Doc::Dataset(_)
+        | Doc::WebSocket(_)
+        | Doc::Grpc(_)
+        | Doc::Mock(_) => {
             return Err(no_variables());
         }
     };

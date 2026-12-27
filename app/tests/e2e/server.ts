@@ -9,6 +9,8 @@ export interface TestServer {
   received: { method: string; path: string; headers: Record<string, unknown>; body: string }[];
   /** File phục vụ thêm, theo đường dẫn. */
   files: Map<string, string>;
+  /** Những đường dẫn đang trả lời dở mà app còn giữ kết nối. */
+  open: Set<string>;
   stop(): Promise<void>;
 }
 
@@ -25,12 +27,15 @@ const BOOKS = Array.from({ length: 24 }, (_, index) => ({
 export async function startServer(): Promise<TestServer> {
   const received: TestServer['received'] = [];
   const files: TestServer['files'] = new Map();
+  const open: TestServer['open'] = new Set();
   const server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
     const body = Buffer.concat(chunks).toString();
     const { method = '', url = '/', headers } = request;
     received.push({ method, path: url, headers, body });
+    open.add(url);
+    response.on('close', () => open.delete(url));
     const file = files.get(url);
     if (file !== undefined) return void response.end(file);
     const times = received.filter((one) => one.path === url).length;
@@ -41,12 +46,21 @@ export async function startServer(): Promise<TestServer> {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     received,
     files,
+    open,
     stop: () =>
       new Promise((done) => {
         server.close(() => done());
         server.closeAllConnections();
       }),
   };
+}
+
+function drip(response: ServerResponse, piece: (index: number) => string) {
+  let index = 0;
+  const push = () => response.write(piece(++index));
+  push();
+  const timer = setInterval(push, 200);
+  response.on('close', () => clearInterval(timer));
 }
 
 async function answer(
@@ -63,6 +77,25 @@ async function answer(
     send(status, 'application/json; charset=utf-8', JSON.stringify(value), headers);
 
   switch (pathname) {
+    // Cứ 200 ms đẩy một sự kiện, lâu tới mức test luôn dừng trước khi hết.
+    case '/su-kien':
+    case '/su-kien-tre':
+      if (pathname === '/su-kien-tre') await new Promise((done) => setTimeout(done, 1500));
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      return drip(response, (index) =>
+        index % 3 === 0
+          ? `event: giá\nid: ${index}\ndata: {"sach":"Số đỏ","gia":${45000 + index}}\n\n`
+          : `data: tin số ${index}\n\n`,
+      );
+    // Một sự kiện duy nhất, tới trễ, rồi giữ kết nối và im mãi.
+    case '/mot-tin-tre':
+      await new Promise((done) => setTimeout(done, 1500));
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      return void response.write('data: tin duy nhất\n\n');
+    // Mỗi dòng một JSON, không bao giờ đóng.
+    case '/nhat-ky':
+      response.writeHead(200, { 'content-type': 'application/x-ndjson' });
+      return drip(response, (index) => `{"dong":${index},"viec":"nhập kho"}\n`);
     case '/books':
       if (request.method === 'POST') return json(201, { id: 2001, ...JSON.parse(body || '{}') });
       return json(200, { total: BOOKS.length, items: BOOKS }, { 'x-request-id': 'b7f1' });
@@ -90,6 +123,13 @@ async function answer(
         {
           'set-cookie': ['session=s-1; Path=/; HttpOnly', 'theme=dark; Path=/; Max-Age=3600'],
         },
+      );
+    // Đúng như những mẫu kiểm tra chèn sẵn mong đợi.
+    case '/dung-mau':
+      return json(
+        200,
+        { id: 1, name: 'value', note: 'text' },
+        { 'set-cookie': 'session=s-1; Path=/' },
       );
     case '/redirect':
       return send(302, 'text/plain', '', { location: '/books' });

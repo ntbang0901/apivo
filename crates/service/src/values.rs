@@ -38,6 +38,7 @@ impl Layer {
             | Doc::Request(_)
             | Doc::Dataset(_)
             | Doc::WebSocket(_)
+            | Doc::Grpc(_)
             | Doc::Mock(_) => return None,
         };
         Some(Self {

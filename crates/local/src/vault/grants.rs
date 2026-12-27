@@ -119,7 +119,7 @@ fn learn(
     Ok(())
 }
 
-fn hash(script: &str) -> String {
+pub(crate) fn hash(script: &str) -> String {
     sha256(script.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))

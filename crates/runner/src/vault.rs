@@ -41,14 +41,14 @@ pub trait Vault: fmt::Debug + Send + Sync {
     /// tới được những máy mà mục cho phép.
     async fn script(
         &self,
-        asker: &VaultAsker,
+        asker: &ScriptAsker,
         call: VaultCall,
     ) -> Result<Option<VaultSecret>, String>;
 }
 
-/// Script đang đòi đọc két.
+/// Script đang đòi một thứ phải xin phép.
 #[derive(Clone, Debug)]
-pub struct VaultAsker {
+pub struct ScriptAsker {
     pub item: Arc<ItemInfo>,
     pub phase: Phase,
     /// Tên collection, folder hoặc request chứa script.

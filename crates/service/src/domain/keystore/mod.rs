@@ -8,6 +8,7 @@ mod list;
 mod look;
 mod manage;
 mod signin;
+mod unattended;
 
 use std::{
     collections::HashMap,
@@ -29,6 +30,7 @@ pub(crate) use fetch::{Outside, fetch, peek, warm};
 pub(crate) use flow::SignInFlows;
 pub(crate) use link::{describe_links, link_error};
 pub use signin::KeystoreSignInView;
+pub(crate) use unattended::{blocks_unattended, needs_screen, signed_out};
 
 /// Câu lỗi khi không lấy được giá trị mở đầu bằng một trong hai chữ này, theo sau là tên kho. Giao diện
 /// dựa vào đó để đưa nút sửa.

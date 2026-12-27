@@ -87,4 +87,20 @@ export const english: Dictionary = {
   'Chép “{name}”': 'Copy “{name}”',
   'Chép {count} mục': 'Copy {count} {count:item|items}',
   'Tạo từ mẫu…': 'Create from a template…',
+  'Proxy cho request bên trong': 'Proxy for requests inside',
+  'Theo cài đặt của app': 'Use the app setting',
+  'Không dùng proxy': 'No proxy',
+  'không dùng proxy': 'no proxy',
+  'Theo {name}: {value}': 'From {name}: {value}',
+  'Địa chỉ proxy': 'Proxy address',
+  'Tên đăng nhập': 'Username',
+  'Mật khẩu': 'Password',
+  'Địa chỉ nhận http://, socks4:// và socks5://.':
+    'The address may start with http://, socks4:// or socks5://.',
+  'Địa chỉ nhận http://, socks4:// và socks5://. Bỏ trống tên nếu proxy không hỏi.':
+    'The address may start with http://, socks4:// or socks5://. Leave the name empty if the proxy asks for none.',
+  'Mật khẩu này sẽ nằm trong file của workspace, ai đọc được file là thấy.':
+    'This password will be in the workspace files, where anyone who can read them sees it.',
+  'Mật khẩu ghi trong địa chỉ sẽ nằm trong file của workspace. Hãy ghi tên và mật khẩu vào hai ô riêng, dùng biến bí mật.':
+    'A password written in the address will be in the workspace files. Put the name and password in their own fields, with a secret variable.',
 };

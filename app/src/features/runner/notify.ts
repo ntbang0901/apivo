@@ -11,8 +11,8 @@ import { badOf, stateWords } from './words';
 
 /** Báo khi một lần chạy xong mà người dùng đang nhìn chỗ khác. */
 onEngine('runEnded', async ({ entry }) => {
-  // Người dùng tự dừng thì đã biết rồi.
-  if (entry.state === 'stopped') return;
+  // Người dùng tự dừng thì đã biết rồi. Monitor chạy theo giờ có cách báo riêng.
+  if (entry.state === 'stopped' || entry.monitor) return;
   const isHere = whileHere();
   await whenStarted();
   if (!isHere()) return;

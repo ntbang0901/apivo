@@ -13,8 +13,9 @@ use super::{Opened, open};
 use crate::{
     App, Options, Shell,
     ctx::Ctx,
-    domain::request::{
-        Place, plan::Plan, recorder::Recorder, report::SendReport, report::SendState,
+    domain::{
+        asks::Replies,
+        request::{Place, plan::Plan, recorder::Recorder, report::SendReport, report::SendState},
     },
 };
 
@@ -40,6 +41,7 @@ impl Bench {
         let info = app.call(None, "workspace.create", params).await.unwrap();
         let workspace = info["id"].as_str().unwrap().to_owned();
         let ctx = Ctx {
+            monitor: None,
             space: app.space(&workspace),
             app,
         };
@@ -71,6 +73,7 @@ impl Bench {
             &self.ctx,
             &plan,
             recorder(&self.ctx, &plan),
+            &Replies::default(),
             &handshake,
             None,
             vec![],
@@ -183,10 +186,12 @@ async fn stopping_gives_up_the_handshake() {
     let plan = Plan::of(&bench.ctx, doc, &Place::default()).await.unwrap();
     let stop = Notify::new();
     let handshake = Handshake::new(vec![]);
+    let replies = Replies::default();
     let opening = open(
         &bench.ctx,
         &plan,
         recorder(&bench.ctx, &plan),
+        &replies,
         &handshake,
         None,
         vec![],

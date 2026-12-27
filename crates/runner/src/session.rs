@@ -16,9 +16,12 @@ use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
 
 use crate::{
+    CookieGate,
+    call::{Caller, Viewer},
     datasets::Datasets,
     draft::{Draft, Identity},
     event::{Delivery, Event, ItemReport, Lane, Listener, Reveal, Source, hops},
+    follow::Relay,
     logins::Logins,
     options::{Limits, RunnerConfig},
     plan::{ItemInfo, Step},
@@ -119,10 +122,14 @@ pub(crate) struct Session {
     pub stop_on_error: bool,
     pub preview: bool,
     pub vault: Option<Arc<dyn Vault>>,
+    pub cookie_gate: Option<Arc<dyn CookieGate>>,
     pub datasets: Option<Arc<dyn Datasets>>,
     pub names: Arc<HashMap<String, String>>,
     /// Chỉ request ở lượt ngoài cùng mang theo, xem [`crate::RunOptions::upgrade`].
     pub upgrade: Option<Upgrade>,
+    /// Như `upgrade`, chỉ request ở lượt ngoài cùng dùng.
+    pub viewer: Option<Viewer>,
+    pub callers: Vec<Arc<dyn Caller>>,
     pub released: Arc<Released>,
     pub listener: Arc<dyn Listener>,
     pub reminders: Arc<Reminders>,
@@ -194,9 +201,12 @@ impl Session {
             stop_on_error: self.stop_on_error,
             preview: self.preview,
             vault: self.vault.clone(),
+            cookie_gate: self.cookie_gate.clone(),
             datasets: self.datasets.clone(),
             names: self.names.clone(),
             upgrade: None,
+            viewer: None,
+            callers: vec![],
             released: self.released.clone(),
             listener: self.listener.clone(),
             reminders: self.reminders.clone(),
@@ -307,6 +317,10 @@ impl Session {
             let pin = self.tools.pins.fetch_add(1, Ordering::Relaxed);
             options.connection = ConnectionUse::Pinned(pin);
         }
+        let follower = match source {
+            Source::Request if options.upgrade.is_none() => self.listener.follower(),
+            _ => None,
+        };
         options.detours.clone_from(&self.detours);
         let mut replays = 0;
         loop {
@@ -326,14 +340,26 @@ impl Session {
                 self.warn(item, text);
                 signer = None;
             }
+            let relay = follower.clone().map(|follower| {
+                options.halt = Some(follower.halt());
+                let relay = Arc::new(Relay::new(follower, options.follow_redirects));
+                options.observer = Some(relay.clone());
+                relay
+            });
             let sending = self.tools.client.send(request.clone(), &options);
             let result = Box::pin(sending).await;
+            let result = match relay {
+                Some(relay) => result.or_else(|error| relay.salvage(error)),
+                None => result,
+            };
             let result: Delivery = match result {
                 Ok(exchange) => Ok(Arc::new(exchange)),
                 Err(error) => Err(Arc::from(error)),
             };
-            let resend =
-                replays < MAX_REPLAYS && self.wants_resend(&request, &result, &mut signer, item);
+            let stopped = options.halt.as_ref().is_some_and(|halt| halt.is_stopped());
+            let resend = !stopped
+                && replays < MAX_REPLAYS
+                && self.wants_resend(&request, &result, &mut signer, item);
             self.emit(Event::Traffic {
                 item: item.clone(),
                 source: if resend { Source::Login } else { source },
@@ -349,6 +375,9 @@ impl Session {
                 self.warn(item, format!("{text}: {reason}"));
             }
             if !resend {
+                if let Some(follower) = &follower {
+                    follower.done();
+                }
                 return result;
             }
             if let Some(sent) = hops(&result).first() {

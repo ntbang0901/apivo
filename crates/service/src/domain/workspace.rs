@@ -150,6 +150,7 @@ async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError
     let opened = Ctx {
         space: ctx.app.space(&info.id),
         app: ctx.app.clone(),
+        monitor: None,
     };
     // Dọn không được thì vẫn phải mở được workspace.
     if let Err(error) = mock::forget_stale(&opened).await {
@@ -396,7 +397,7 @@ impl TreeNode {
                 node.status = filled(&doc.status);
                 node.environments.clone_from(&doc.environments);
             }
-            Doc::Folder(_) | Doc::WebSocket(_) => {}
+            Doc::Folder(_) | Doc::WebSocket(_) | Doc::Grpc(_) => {}
             Doc::Request(doc) => {
                 node.method = Some(doc.method.clone());
                 node.link = doc.link.as_ref().map(|link| LinkNode {

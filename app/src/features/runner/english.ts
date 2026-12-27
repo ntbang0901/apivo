@@ -112,6 +112,7 @@ export const english: Dictionary = {
   'Đang chờ bạn đăng nhập kho “{name}”': 'Waiting for you to sign in to “{name}”',
   'Đang chờ bạn mở khóa két': 'Waiting for you to unlock the vault',
   'Đang chờ bạn cho phép script dùng két': 'Waiting for you to let a script use the vault',
+  'Đang chờ bạn cho phép script đọc cookie': 'Waiting for you to let a script read cookies',
   'Đang chờ bạn trả lời': 'Waiting for your answer',
   'Trả lời': 'Answer',
   'Lần này chưa chạy được request nào': 'No request ran this time',

@@ -28,7 +28,7 @@ import { keepSelected } from './keep';
 import { changePassword } from './password';
 import { forgetValues } from './stores/actions';
 import { keystoreFixes, keystoreRowFixes, openStores } from './stores/fixes';
-import { StaleNotice } from './stores/StaleNotice';
+import { StaleValues } from './stores/StaleValues';
 import { addStore } from './stores/StoreDialog';
 import { listenForSignIns, signIn } from './stores/signIn';
 import { askToUnlock } from './unlock';
@@ -55,7 +55,7 @@ export const vault: Feature = {
   ],
   responseNotices: [
     { id: 'vault', order: 30, component: BarredNotice },
-    { id: 'keystore', order: 31, component: StaleNotice },
+    { id: 'keystore', order: 31, component: StaleValues },
   ],
   sendFixes: [
     { id: 'vault', order: 20, steps: barredFixes, rowSteps: barredRowFixes },

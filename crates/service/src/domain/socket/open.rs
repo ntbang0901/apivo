@@ -14,11 +14,14 @@ use tokio::sync::Notify;
 use crate::{
     ApiError, ErrorCode,
     ctx::Ctx,
-    domain::request::{
-        failure::{Failure, FailureKind},
-        plan::Plan,
-        recorder::Recorder,
-        report::{ResponseView, SendReport, SendState},
+    domain::{
+        asks::Replies,
+        request::{
+            failure::{Failure, FailureKind},
+            plan::Plan,
+            recorder::Recorder,
+            report::{ResponseView, SendReport, SendState},
+        },
     },
 };
 
@@ -46,11 +49,12 @@ pub(super) fn not_sent(at: i64, error: ApiError) -> SendReport {
 }
 
 /// Không mở được thì trả về kết quả của lần bắt tay, như của một lần gửi.
-#[allow(clippy::result_large_err)]
+#[allow(clippy::result_large_err, clippy::too_many_arguments)]
 pub(crate) async fn open(
     ctx: &Ctx,
     plan: &Plan,
     recorder: Arc<Recorder>,
+    replies: &Replies,
     handshake: &Handshake,
     path: Option<String>,
     query: Vec<(String, String)>,
@@ -61,7 +65,8 @@ pub(crate) async fn open(
     let space = ctx.space().map_err(unsent)?;
     let runner = space.runner(&ctx.app).map_err(unsent)?;
     let upgrade = Upgrade::new(handshake.headers(), path, query);
-    let mut options = plan.options(ctx);
+    replies.overheard.join(recorder.clone());
+    let mut options = plan.options_among(ctx, replies);
     options.upgrade = Some(upgrade.clone());
     let outcome = tokio::select! {
         outcome = runner.run(&plan.collection, options, recorder.clone()) => Some(outcome),
@@ -81,7 +86,7 @@ pub(crate) async fn open(
     let Some(item) = recorder.answer() else {
         return Err(report);
     };
-    ctx.app.responses().add(&report.id, &item);
+    ctx.app.responses().add(&report.id, &item, &[]);
     if let Err(error) = space.save_cookies(&ctx.app) {
         report.warnings.push(error.message);
     }
@@ -97,6 +102,9 @@ pub(crate) async fn open(
         if let Some(response) = &report.response {
             let why = refusal(response, typed_origin, &recorder.redactor());
             report.state = SendState::Failed;
+            if matches!(response.status, 401 | 403) {
+                report.stale = replies.vault.outside.drop_stale(&ctx.app);
+            }
             report.error.get_or_insert_with(|| broken(why));
         }
         return Err(report);

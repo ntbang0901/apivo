@@ -56,6 +56,7 @@ const found: SearchResult = {
   replaceable: 1,
   skipped: [],
   unread: [],
+  presets: [],
   stamp: 's',
 };
 let engine: FakeEngine;

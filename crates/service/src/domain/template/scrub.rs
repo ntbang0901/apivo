@@ -35,8 +35,9 @@ impl Scrub {
         let mut doc = tree.doc.as_ref().clone();
         if let Some(common) = doc.common_mut() {
             self.url(common.url);
-            self.fields(common.params, false);
-            self.fields(common.path_params, false);
+            for fields in [common.params, common.path_params].into_iter().flatten() {
+                self.fields(fields, false);
+            }
             self.fields(common.headers, true);
             self.auth(common.auth.as_mut());
         }
@@ -62,6 +63,11 @@ impl Scrub {
             }
             Doc::Request(doc) => self.request(doc),
             Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
+            Doc::Grpc(doc) => {
+                for message in &mut doc.messages {
+                    self.text(&mut message.text);
+                }
+            }
             Doc::WebSocket(doc) => {
                 self.text(&mut doc.message.text);
                 for message in &mut doc.messages {

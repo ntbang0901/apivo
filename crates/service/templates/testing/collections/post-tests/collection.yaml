@@ -1,0 +1,26 @@
+kind: collection
+id: post-tests
+name: Kiểm thử bài viết
+order: 1000
+description: |-
+  Mỗi request có vài kiểm tra viết bằng `pm.test`. Gửi một request rồi xem tab kết quả kiểm tra.
+
+  Mẫu này gửi request tới **jsonplaceholder.typicode.com**, một server công khai để thử, không lưu
+  gì lại. Sửa `baseUrl` để kiểm thử server của bạn.
+
+  File `data/posts.csv` có các cột trùng tên với biến `title`, `body` và `userId`. Mỗi dòng là
+  một bộ giá trị cho một lượt chạy.
+headers:
+- name: Accept
+  value: application/json
+scripts:
+  afterResponse: |-
+    // Chạy sau mọi request trong collection.
+    pm.test('Trả lời trong 3 giây', () => pm.expect(pm.response.responseTime).to.be.below(3000));
+variables:
+- name: title
+  value: Bài đầu tiên
+- name: body
+  value: Nội dung thử
+- name: userId
+  value: "1"

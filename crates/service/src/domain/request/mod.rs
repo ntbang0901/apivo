@@ -11,13 +11,14 @@ pub(crate) mod quiet;
 pub(crate) mod recorder;
 pub(crate) mod report;
 mod retest;
+pub(crate) mod stream;
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_core::Scopes;
+use s1post_core::{Request, Scopes};
 use s1post_dataset::ids;
 use s1post_local::now;
-use s1post_model::{Collection, Event, Node, Settings};
+use s1post_model::{Collection, Event, Node, RequestDef, Settings};
 use s1post_runner::{ItemOutcome, Limits, RunOptions, RunOutcome, Selection, Vault};
 use s1post_socket::Handshake;
 use s1post_store::{Doc, RequestDoc, new_id, settings_to_model};
@@ -30,6 +31,7 @@ use crate::{
     ctx::Ctx,
     domain::{
         asks::Replies,
+        cookies::{self, RunCookieGate},
         dataset::{dataset_names, script_datasets},
         history,
         vault::{self, QuietVault, RunVault},
@@ -44,6 +46,7 @@ pub(crate) use latest::Everywhere;
 use plan::Plan;
 use recorder::Recorder;
 use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
+use stream::Live;
 
 pub(crate) fn routes() -> Vec<Route> {
     let own = vec![
@@ -55,6 +58,7 @@ pub(crate) fn routes() -> Vec<Route> {
     own.into_iter()
         .chain(embedded::routes())
         .chain(retest::routes())
+        .chain(stream::routes())
         .collect()
 }
 
@@ -127,24 +131,40 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let send = Some(params.send.clone());
     let scripts = &compose.doc.scripts;
     vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
-    let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan));
-    let replies = Replies::default();
-    let _ = replies.vault.outside.send.set(params.send.clone());
+    cookies::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
+    let live = Arc::new(Live::new(new_id(), params.send.clone()));
+    let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan).following(live.clone()));
+    let replies = Replies::of_send(&params.send);
     replies.overheard.join(recorder.clone());
     let options = plan.options_among(&ctx, &replies);
     let stop = space.begin(&params.send);
-    let outcome = tokio::select! {
-        outcome = runner.run(&plan.collection, options, recorder.clone()) => Some(outcome),
-        () = stop.notified() => None,
+    let arriving = ctx.app.responses().begin(live.clone());
+    let mut running = std::pin::pin!(runner.run(&plan.collection, options, recorder.clone()));
+    let mut tick = tokio::time::interval(stream::EVERY);
+    let outcome = loop {
+        tokio::select! {
+            outcome = &mut running => break Some(outcome),
+            () = stop.notified() => break None,
+            _ = tick.tick() => ctx.report_incoming(&live),
+        }
     };
     space.finish(&params.send);
+    let (arrivals, cut) = live.end();
     let mut report = recorder.finish(at);
+    report.id.clone_from(&live.id);
+    if let Some(response) = &mut report.response {
+        response.cut = cut;
+    }
     match outcome {
         Some(outcome) => plan.absorb(&ctx, &outcome?)?,
         None => report.state = SendState::Cancelled,
     }
     if let Some(item) = recorder.answer() {
-        ctx.app.responses().add(&report.id, &item);
+        ctx.app.responses().add(&report.id, &item, &arrivals);
+    }
+    drop(arriving);
+    report.arrivals = arrivals;
+    if recorder.answer().is_some() {
         space.save_cookies(&ctx.app)?;
     }
     history::remember(&ctx, &compose, &plan, &mut report, &recorder).await?;
@@ -170,12 +190,13 @@ impl Plan {
     }
 
     /// `replies` là những gì người dùng đã trả lời ở phần khác của cùng lần gửi hay lần chạy.
-    fn options_among(&self, ctx: &Ctx, replies: &Replies) -> RunOptions {
-        let settings = ctx.app.settings();
+    pub(crate) fn options_among(&self, ctx: &Ctx, replies: &Replies) -> RunOptions {
+        let settings = ctx.settings();
         let answers = self.answers.clone();
         let everywhere = Everywhere::new(ctx, self.chosen.clone(), answers, replies.clone());
         let vault = RunVault::new(ctx, self.owner.clone(), &self.collection);
         let vault = vault.sharing(replies.clone());
+        let gate = RunCookieGate::new(ctx, self.owner.clone(), &self.collection, replies.clone());
         RunOptions {
             environment: self.environment.clone(),
             globals: self.globals.clone(),
@@ -185,6 +206,7 @@ impl Plan {
             answers: self.answers.clone(),
             saved_requests: Some(Arc::new(everywhere)),
             vault: Some(Arc::new(vault)),
+            cookie_gate: Some(Arc::new(gate)),
             datasets: script_datasets(ctx),
             names: Arc::new(ids(dataset_names(ctx))),
             ..RunOptions::default()
@@ -259,13 +281,19 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
         rows.any(|row| row.name.trim().eq_ignore_ascii_case(name))
     };
     Ok(match &item.outcome {
-        ItemOutcome::Preview { request, .. } => {
+        ItemOutcome::Preview {
+            request, unsigned, ..
+        } => {
             let mut shown: Vec<PreviewHeader> = Pair::sent(&request.headers, &redactor)
                 .into_iter()
                 .map(|pair| {
                     let pair = pair.without(&vaulted);
-                    let auto = !typed(&pair.name);
-                    PreviewHeader::new(pair, auto)
+                    let is_typed = typed(&pair.name);
+                    let replaces = is_typed && is_replaced(&pair.name, unsigned, request);
+                    PreviewHeader {
+                        replaces,
+                        ..PreviewHeader::new(pair, !is_typed || replaces)
+                    }
                 })
                 .collect();
             if is_socket {
@@ -286,6 +314,19 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
             ..PreviewView::default()
         },
     })
+}
+
+/// Header `name` đã gõ có đi ra dây với giá trị khác, ví dụ vì mục Xác thực đặt đè.
+fn is_replaced(name: &str, typed: &RequestDef, sent: &Request) -> bool {
+    let named = |other: &str| other.trim().eq_ignore_ascii_case(name);
+    let typed: Vec<&str> = typed
+        .headers
+        .iter()
+        .filter(|header| !header.disabled && named(&header.key))
+        .map(|header| header.value.as_deref().unwrap_or_default().trim())
+        .collect();
+    let mut sent = sent.headers.iter().filter(|header| named(&header.name));
+    !typed.is_empty() && !sent.any(|header| typed.contains(&header.value.trim()))
 }
 
 /// Những header app tự đặt khi xin mở WebSocket, thay cho dòng cùng tên người dùng gõ.

@@ -18,9 +18,9 @@ use std::sync::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{ApiError, App, AppEvent, ctx::Ctx, route::Route};
-pub(crate) use access::{QuietVault, RunVault, VaultReplies};
-pub(crate) use grants::{Owner, follow_edit};
+use crate::{ApiError, App, AppEvent, ctx::Ctx, domain::monitor, route::Route};
+pub(crate) use access::{QuietVault, RunVault, VaultReplies, scripts_in};
+pub(crate) use grants::{Owner, edited_scripts, follow_edit};
 pub(crate) use items::{VaultItemView, check_name, clean_domains};
 use lock::Open;
 pub(crate) use usage::{builds_names, collect as items_named_in};
@@ -53,7 +53,12 @@ impl Vaults {
 }
 
 impl App {
-    pub(crate) fn vault_changed(&self) {
+    pub(in crate::domain) fn vault_changed(&self) {
+        // Mọi thay đổi giá trị đều làm lúc két mở, nên đây là chỗ bản chép cho monitor theo kịp. Một
+        // bản chép hỏng không được chặn việc đang làm: monitor sẽ tự báo bị chặn.
+        if let Some(key) = self.open_vault_key() {
+            let _ = monitor::vault::refresh(self, &key);
+        }
         self.emit(None, AppEvent::VaultChanged);
     }
 }

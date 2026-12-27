@@ -398,7 +398,7 @@ fn items_saved_before_external_stores_are_all_still_there() {
         "DROP TABLE vault_store;
          ALTER TABLE vault_item DROP COLUMN store;
          ALTER TABLE vault_item DROP COLUMN place;
-         PRAGMA user_version = 11;",
+         PRAGMA user_version = 14;",
     )
     .unwrap();
     drop(raw);

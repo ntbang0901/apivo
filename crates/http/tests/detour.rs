@@ -2,8 +2,10 @@
 
 mod common;
 
+use std::sync::Arc;
+
 use common::*;
-use s1post_http::{Detour, SendOptions};
+use s1post_http::{Detour, ProxyOverride, ProxyRule, SendOptions};
 
 async fn answering() -> Server {
     server(|mut conn| async move {
@@ -69,4 +71,20 @@ async fn only_whole_path_segments_match_and_the_longer_base_wins() {
     assert_eq!(lines(&inner), ["GET /a HTTP/1.1"]);
     assert_eq!(lines(&outer), ["GET /b HTTP/1.1", "GET / HTTP/1.1"]);
     assert_eq!(lines(&real), ["GET /apix HTTP/1.1", "GET /khac HTTP/1.1"]);
+}
+
+#[tokio::test]
+async fn a_proxy_of_its_own_stands_aside_for_the_mock() {
+    let (mock, proxy) = (answering().await, answering().await);
+    let rule = ProxyRule::parse(&proxy.url("")).unwrap();
+    let mut options = options();
+    options.proxy = Some(ProxyOverride::Via(Arc::new(rule)));
+    options.detours = vec![detour(false, "api.khong-co-that.vn", 80, "", &mock)];
+    let exchange = fetch(&options, "http://api.khong-co-that.vn/don").await;
+    let connection = exchange.last().connection.clone().unwrap();
+    assert_eq!((connection.proxy, mock.requests().len()), (None, 1));
+    assert!(proxy.requests().is_empty());
+
+    fetch(&options, "http://khac.khong-co-that.vn/don").await;
+    assert_eq!((mock.requests().len(), proxy.requests().len()), (1, 1));
 }

@@ -1,4 +1,5 @@
 import type { FailureKind, SendReport, SendSettings } from '@/engine/api';
+import { openProxy } from '@/features/parts/openProxy';
 import { t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
 import { writeNow } from '@/state/later';
@@ -24,7 +25,7 @@ export function fixesFor(id: string, { error }: SendReport): Step[] {
   });
   const page = (label: string, name: string): Step => ({ label, run: () => openSettings(name) });
   const certificates = page(t('Mở trang Chứng chỉ'), 'certificates');
-  const proxy = page(t('Mở cài đặt proxy'), 'proxy');
+  const proxy: Step = { label: t('Mở cài đặt proxy'), run: () => void openProxy(id) };
   const settings = show(t('Mở cài đặt của request'), 'settings');
 
   const fixes: Partial<Record<FailureKind, Step[]>> = {

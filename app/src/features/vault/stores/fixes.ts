@@ -1,8 +1,8 @@
 import type { KeystoreFailure, SendReport } from '@/engine/api';
+import { sendAgain } from '@/features/parts/sendAgain';
 import { t } from '@/i18n';
 import type { FixStep, RowRedo } from '@/shell/registry';
 import { readKeystores, useKeystores } from '@/state/keystore';
-import { sendRequest } from '@/state/send';
 import { readVault, useVault } from '@/state/vault';
 import { openVault } from '@/state/vaultPage';
 import { toastError } from '@/ui/toast';
@@ -53,7 +53,7 @@ function steps(
 }
 
 export const keystoreFixes = (id: string, report: SendReport): FixStep[] =>
-  steps(report, { label: t('Đăng nhập rồi gửi lại'), run: () => sendRequest(id) });
+  steps(report, { label: t('Đăng nhập rồi gửi lại'), run: () => sendAgain(id) });
 
 export const keystoreRowFixes = (report: SendReport, { run }: RowRedo): FixStep[] =>
   steps(report, { label: t('Đăng nhập rồi chạy lại dòng này'), run });

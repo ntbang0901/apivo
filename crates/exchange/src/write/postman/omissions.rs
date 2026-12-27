@@ -78,6 +78,17 @@ fn pointer_note(variables: &[VariableDoc]) -> Option<OmissionNote> {
 
 fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
     let mut notes = vec![];
+    let own_proxy = match doc {
+        Doc::Collection(doc) => doc.settings.proxy.is_some(),
+        Doc::Folder(doc) => doc.settings.proxy.is_some(),
+        Doc::Request(doc) => doc.settings.proxy.is_some(),
+        Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {
+            false
+        }
+    };
+    if own_proxy {
+        notes.push(OmissionNote::OwnProxy);
+    }
     let (headers, tags, auth, extra) = match doc {
         Doc::Collection(doc) => {
             if !doc.status.is_empty() {
@@ -101,7 +112,7 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
             of_request(doc, &mut notes);
             (&[][..], &doc.tags, &doc.auth, &doc.extra)
         }
-        Doc::WebSocket(_) => {
+        Doc::WebSocket(_) | Doc::Grpc(_) => {
             return vec![OmissionNote::ItemNotWritten {
                 kind: doc.kind().title().into(),
             }];

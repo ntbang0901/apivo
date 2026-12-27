@@ -54,8 +54,11 @@ pub struct AppSettings {
     pub ca_files: Vec<String>,
     /// Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
     pub tls_key_log: String,
+    /// Rời ô địa chỉ của request gRPC thì tự hỏi server danh sách method.
+    pub grpc_reflection: bool,
     pub history: HistorySettings,
     pub runs: RunSettings,
+    pub monitors: MonitorSettings,
     pub datasets: DatasetSettings,
     pub changes: ChangeSettings,
     pub mocks: MockSettings,
@@ -76,7 +79,7 @@ impl Default for AppSettings {
             fixed_theme: String::new(),
             day_theme: "cam-sang".into(),
             night_theme: "cam-toi".into(),
-            language: Language::System,
+            language: Language::En,
             zoom: 100,
             request_layout: RequestLayout::Rows,
             variable_columns: VariableColumns::One,
@@ -97,8 +100,10 @@ impl Default for AppSettings {
             certificates: vec![],
             ca_files: vec![],
             tls_key_log: String::new(),
+            grpc_reflection: true,
             history: HistorySettings::default(),
             runs: RunSettings::default(),
+            monitors: MonitorSettings::default(),
             datasets: DatasetSettings::default(),
             changes: ChangeSettings::default(),
             mocks: MockSettings::default(),
@@ -201,6 +206,8 @@ pub struct EditorSettings {
     pub line_numbers: bool,
     pub close_brackets: bool,
     pub close_quotes: bool,
+    /// Gợi ý tên biến và hàm khi gõ `{{`.
+    pub variable_suggestions: bool,
     pub vim: bool,
 }
 
@@ -215,6 +222,7 @@ impl Default for EditorSettings {
             line_numbers: true,
             close_brackets: true,
             close_quotes: true,
+            variable_suggestions: true,
             vim: false,
         }
     }
@@ -312,6 +320,28 @@ pub struct RunSettings {
 impl Default for RunSettings {
     fn default() -> Self {
         Self { keep: 50 }
+    }
+}
+
+/// Giữ lại bao nhiêu từ những lượt của mỗi monitor.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MonitorSettings {
+    /// Số lần chạy gần nhất còn xem được chi tiết.
+    pub keep_runs: u32,
+    /// Số lần chạy hỏng gần nhất còn xem được chi tiết.
+    pub keep_bad: u32,
+    /// Số ngày giữ kết quả từng lượt.
+    pub keep_days: u32,
+}
+
+impl Default for MonitorSettings {
+    fn default() -> Self {
+        Self {
+            keep_runs: 50,
+            keep_bad: 200,
+            keep_days: 90,
+        }
     }
 }
 

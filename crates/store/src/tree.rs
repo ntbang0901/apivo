@@ -119,6 +119,9 @@ impl Tree {
             Doc::Folder(doc) => {
                 login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
             }
+            Doc::Grpc(doc) => {
+                login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
+            }
             Doc::Dataset(_) => false,
             Doc::WebSocket(doc) => {
                 login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
@@ -159,6 +162,7 @@ impl Tree {
                 Doc::Folder(doc) => renew_login(doc.auth.as_mut()),
                 Doc::Dataset(_) => {}
                 Doc::WebSocket(doc) => renew_login(doc.auth.as_mut()),
+                Doc::Grpc(doc) => renew_login(doc.auth.as_mut()),
                 Doc::Mock(doc) => {
                     doc.collection.iter_mut().for_each(renew);
                     doc.environment.iter_mut().for_each(renew);

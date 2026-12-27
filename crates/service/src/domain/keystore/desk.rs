@@ -5,7 +5,12 @@ use std::sync::Arc;
 use s1post_keystore::{Call, Credentials, Session, Sessions, Settings, Store};
 use s1post_local::{Key, StoreSecret, VaultStore};
 
-use crate::{ApiError, App, ErrorCode, ctx::Ctx, domain::console::ConsoleBody, space::Space};
+use crate::{
+    ApiError, App, ErrorCode,
+    ctx::Ctx,
+    domain::{console::ConsoleBody, monitor::OfMonitor},
+    space::Space,
+};
 
 pub(super) fn saved(row: &VaultStore) -> Result<Settings, ApiError> {
     serde_json::from_str(&row.config).map_err(|_| {
@@ -49,6 +54,7 @@ pub(crate) struct Desk {
     app: App,
     key: Key,
     space: Option<Arc<Space>>,
+    monitor: Option<Arc<OfMonitor>>,
     /// Nhóm dòng console: mã của lần gửi hay lần chạy.
     send: String,
     /// Mục trong két đang cần, khi có.
@@ -61,6 +67,7 @@ impl Desk {
             app: ctx.app.clone(),
             key,
             space: ctx.space.clone(),
+            monitor: ctx.monitor.clone(),
             send: "keystore".into(),
             item: None,
         }
@@ -104,6 +111,7 @@ impl Sessions for Desk {
         let ctx = Ctx {
             app: self.app.clone(),
             space: self.space.clone(),
+            monitor: self.monitor.clone(),
         };
         let body = ConsoleBody::Keystore {
             store: call.store.clone(),

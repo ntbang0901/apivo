@@ -10,8 +10,8 @@ const CLAIM =
   /^ (to (?:not )?(?:be|have|equal|deeply|loosely|strictly|include|contain|match|exist|throw|satisfy|respond|increase|decrease|change|start|end)\b)/;
 const RESULT = /^,? but (?:got|found) /;
 
-/** Câu đầu liệt kê các lỗi chứ không so hai vế, câu sau của phần ruột đặt ngược hai con số. */
-const UNCLEAR = /^(?:data to satisfy schema|response size to equal)/;
+/** Câu này liệt kê các lỗi chứ không so hai vế. */
+const UNCLEAR = /^data to satisfy schema/;
 
 /** Tách câu báo của một phép so sánh thành hai vế. `null` khi không chắc đọc đúng. */
 export function readAssertion(message: string): Assertion | null {

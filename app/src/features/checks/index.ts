@@ -2,17 +2,18 @@ import { ListChecks } from 'lucide-react';
 import { checksFromResponse } from '@/features/parts/checks';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
-import { useDocs } from '@/state/docs';
+import { docOf, useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { activeItem } from '@/state/tabs';
 import { GroupChecks, RequestChecks } from './ChecksSection';
 import { english } from './english';
 import { useCheckMark } from './results';
 
-/** Request đang mở mà đã có response để dựng bảng. */
+/** Request đang mở mà đã có response để dựng bảng. Lời gọi gRPC cũng có response, nhưng không có bảng. */
 function answered(): string | null {
   const id = activeItem();
-  return id && useSends.getState().reports[id]?.response ? id : null;
+  if (!id || docOf(id)?.doc.kind !== 'request') return null;
+  return useSends.getState().reports[id]?.response ? id : null;
 }
 
 const useCount = (id: string) =>

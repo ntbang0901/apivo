@@ -1,7 +1,7 @@
 use std::{collections::HashSet, ops::Range, sync::Arc};
 
 use s1post_core::Auth;
-use s1post_model::{Collection, Event, Folder, Item, Listen, Node, RequestDef, Settings};
+use s1post_model::{CallDef, Collection, Event, Folder, Item, Listen, Node, RequestDef, Settings};
 use s1post_script::Phase;
 
 /// Chạy những request nào, theo thứ tự nào.
@@ -42,6 +42,8 @@ pub struct ItemInfo {
 pub(crate) struct Step {
     pub info: Arc<ItemInfo>,
     pub request: RequestDef,
+    /// Có khi mục không phải HTTP; `request` lúc đó mang địa chỉ, header và xác thực của nó.
+    pub call: Option<Arc<CallDef>>,
     /// Chỉ dùng khi request không tự có auth.
     pub inherited_auth: Option<Auth>,
     /// Vị trí trong cây của nơi khai báo `inherited_auth`.
@@ -173,6 +175,7 @@ impl Level {
                 index,
             }),
             request: item.request.clone(),
+            call: item.call.clone().map(Arc::new),
             inherited_auth: self.auth.clone(),
             auth_owner: self.auth_owner.clone(),
             settings: item.settings.over(&self.settings),

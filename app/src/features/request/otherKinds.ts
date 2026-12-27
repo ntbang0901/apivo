@@ -50,13 +50,27 @@ function change(id: string, from: From, name: string): void {
     const now = docOf(id);
     if (!now) return;
     // Địa chỉ, header… gõ thêm sau khi đổi vẫn được giữ.
-    const { url, params, pathParams, headers, auth, description, tags } = now.doc as CommonDoc;
-    const typed = { name: now.doc.name, url, params, pathParams, headers, auth, description, tags };
+    const current = now.doc as Partial<CommonDoc> & { metadata?: CommonDoc['headers'] };
+    const { url, params, pathParams, auth, description, tags, metadata } = current;
+    const headers = current.headers ?? metadata;
+    const typed = Object.fromEntries(
+      Object.entries({
+        name: now.doc.name,
+        url,
+        params,
+        pathParams,
+        headers,
+        auth,
+        description,
+        tags,
+        // Loại kia không có phần nào thì giữ phần đó của request cũ.
+      }).filter(([, value]) => value !== undefined),
+    );
     const { blank: _, ...rest } = now;
     rewrite({
       ...rest,
       ...(open.blank && { blank: open.blank }),
-      doc: { ...before, ...typed },
+      doc: { ...before, ...typed } as Doc,
     });
   });
 }

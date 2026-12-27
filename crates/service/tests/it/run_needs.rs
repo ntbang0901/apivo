@@ -298,6 +298,32 @@ async fn questions_are_asked_once_before_a_run_and_answered_for_every_round() {
     assert_not_on_disk(bench.dir(), "kin-nhu-bung");
 }
 
+/// Chạy cả bộ bỏ qua mục gRPC, nên hỏi câu của nó là hỏi thừa. Mở riêng nó ra gọi thì phải hỏi.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_grpc_item_is_only_asked_about_when_it_is_called() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench, "A").await;
+    let one = with_header("Một", "http://localhost:1".into(), "{{?Mã}}");
+    bench.add(Some(&shop), one).await;
+    let doc = json!({
+        "kind": "grpc", "name": "Đơn", "url": "localhost:1",
+        "metadata": [{ "name": "x-ma", "value": "{{?Mã đơn}}" }],
+        "messages": [{ "name": "", "text": "{ \"kho\": \"{{?Kho|HN|SG}}\" }" }],
+    });
+    bench.add(Some(&shop), doc.clone()).await;
+    let params = json!({ "targets": [shop], "config": {} });
+    let asked = bench.call("run.questions", params).await;
+    assert_eq!(asked.as_array().unwrap().len(), 1, "{asked}");
+    assert_eq!(asked[0]["name"], "Mã");
+
+    let params = json!({ "doc": doc, "parent": shop });
+    let asked = bench.call("request.questions", params).await;
+    let asked = asked.as_array().unwrap().iter();
+    let mut names: Vec<&str> = asked.map(|one| one["name"].as_str().unwrap()).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["Kho", "Mã đơn"]);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn rounds_share_one_login_from_another_collection() {
     let server = Server::start();

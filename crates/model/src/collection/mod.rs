@@ -12,7 +12,7 @@ use crate::{
 
 pub use event::{Event, Listen};
 use node::Common;
-pub use node::{Folder, Item, Node};
+pub use node::{CallDef, Folder, Item, Node};
 
 const SCHEMA: &str = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json";
 
@@ -28,6 +28,9 @@ pub struct Collection {
     pub settings: Settings,
     pub extra: Extra,
 }
+
+/// Khóa riêng của s1post trong `protocolProfileBehavior`, giữ proxy đã lưu của collection hoặc folder.
+pub const PROXY_KEY: &str = "s1postProxy";
 
 /// `protocolProfileBehavior`: các cài đặt gửi của collection, folder hoặc request.
 #[derive(Clone, Debug, Default, PartialEq)]

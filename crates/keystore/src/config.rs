@@ -60,6 +60,11 @@ impl Config {
     pub fn runs_programs(&self) -> bool {
         matches!(self, Self::OnePassword(_) | Self::Command(_))
     }
+
+    /// Mỗi lượt lấy có thể hiện hộp xin phép của app khác, nên không dùng được khi không có ai.
+    pub fn asks_on_screen(&self) -> bool {
+        matches!(self, Self::OnePassword(one) if one.sign_in == OnePasswordSignIn::App)
+    }
 }
 
 /// HashiCorp Vault, hoặc OpenBao vì cùng giao thức.

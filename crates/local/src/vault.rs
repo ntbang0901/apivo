@@ -3,7 +3,7 @@
 //! Mỗi mục được mã hóa bằng một khóa két riêng. Khóa két lại được bọc bằng khóa của app, hoặc bằng mật
 //! khẩu và mã khôi phục, nên đổi mật khẩu không phải đụng tới từng mục.
 
-mod grants;
+pub(crate) mod grants;
 mod items;
 mod lock;
 mod name;

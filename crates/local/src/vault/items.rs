@@ -1,3 +1,5 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use openssl::rand::rand_bytes;
 use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, params};
 
@@ -181,6 +183,21 @@ impl Db {
         };
         self.add_vault_item(key, &new)?;
         Ok(vec![])
+    }
+
+    /// Dấu nhận ra giá trị đang lưu, đổi mỗi khi nó được ghi lại. Bản chép giữ dấu này để biết mình
+    /// đã cũ.
+    pub fn vault_mark(&self, id: &str) -> Result<Option<String>, DbError> {
+        let sealed: Option<Option<Vec<u8>>> = self
+            .lock()
+            .prepare_cached("SELECT sealed FROM vault_item WHERE id = ?1 AND removed_at IS NULL")?
+            .query_row([id], |row| row.get(0))
+            .optional()?;
+        Ok(sealed.flatten().map(|sealed| {
+            let mut hasher = DefaultHasher::new();
+            sealed.hash(&mut hasher);
+            format!("{:016x}", hasher.finish())
+        }))
     }
 
     /// `None` khi mục còn trống. `NoVaultItem` khi mục đã bị xóa.

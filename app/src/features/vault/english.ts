@@ -136,23 +136,9 @@ export const english: Dictionary = {
   'Ghi chú': 'Note',
   'Lấy ở đâu, của ai, khi nào hết hạn': 'Where it came from, whose it is, when it expires',
   'Cho script dùng két?': 'Let a script use the vault?',
-  'Từ chối': 'Deny',
-  'Luôn cho phép với request này': 'Always allow for this request',
-  'Luôn cho phép với collection này': 'Always allow for this collection',
-  'Cho phép lần này': 'Allow this time',
   'đọc “{name}”': 'read “{name}”',
   'ghi vào “{name}”': 'write to “{name}”',
   'xóa giá trị của “{name}”': 'delete the value of “{name}”',
-  'Request này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.':
-    'This request is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
-  'Collection này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.':
-    'This collection is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
-  'Xem script': 'Show script',
-  'Nội dung script': 'Script',
-  'Script muốn': 'The script wants to',
-  '{place}, phần trước khi gửi': '{place}, before the request',
-  '{place}, phần sau khi nhận': '{place}, after the response',
-  'Đang chạy': 'Running',
   'Cũng nhắc tới': 'Also mentions',
   'Script đọc được giá trị thì có thể gửi nó đi. Danh sách máy của mục vẫn có tác dụng, trừ khi script đã biến đổi giá trị.':
     'A script that can read a value can send it somewhere. The host list still applies, unless the script has transformed the value.',
@@ -301,10 +287,6 @@ export const english: Dictionary = {
   'Trường JSON': 'JSON field',
   'Điền khi lệnh in ra JSON. Để trống là lấy cả chữ in ra.':
     'Fill in when the command prints JSON. Empty takes all of the output.',
-  'Lấy giá trị mới rồi gửi lại': 'Fetch a fresh value and send again',
-  '“{name}” lấy từ kho cách đây {count} phút':
-    '“{name}” was fetched from the store {count} {count:minute|minutes} ago',
-  'Có thể giá trị trong kho đã đổi.': 'The value in the store may have changed.',
   'Cần đăng nhập mới xem được': 'Sign in to see this',
   'Không có tên nào khớp': 'No matching names',
   'Ở đây trống': 'Nothing here',

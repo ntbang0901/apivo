@@ -70,7 +70,7 @@ export function AbsorbDialog({ close }: { close: () => void }) {
   };
   const moves = (part: Part) => !off.includes(part);
   const filled = PARTS.filter(({ count }) => contents !== null && count(contents) > 0);
-  // Khu nháp chỉ có biến toàn cục hay cookie thì vẫn chuyển được, vì chúng luôn đi theo.
+  // Khu nháp chỉ có biến toàn cục, cookie hay mẫu header thì vẫn chuyển được, vì chúng luôn đi theo.
   const hasNone = filled.length > 0 && filled.every(({ id }) => off.includes(id));
   const submit = () => {
     close();
@@ -87,7 +87,7 @@ export function AbsorbDialog({ close }: { close: () => void }) {
     <Dialog
       title={t('Chuyển khu nháp sang workspace có sẵn')}
       description={t(
-        'Biến toàn cục và cookie còn thiếu được thêm vào. Trùng tên thì giữ giá trị của workspace nhận.',
+        'Biến toàn cục, cookie và mẫu header còn thiếu được thêm vào. Biến trùng tên thì giữ giá trị của workspace nhận.',
       )}
       size="md"
       submitLabel={t('Chuyển')}

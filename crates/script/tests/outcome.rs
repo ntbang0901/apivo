@@ -229,6 +229,35 @@ async fn visualizer_takes_a_snapshot() {
 }
 
 #[tokio::test]
+async fn replace_in_applies_functions_like_sending_does() {
+    let source = "pm.variables.set('khóa', 'abc'); pm.variables.set('lồng', '{{khóa}}');
+        pm.variables.set('vòng', '{{vòng | base64}}');
+        console.log(pm.variables.replaceIn('{{khóa | base64}} {{lồng|base64}} {{thiếu | base64}} {{khóa | lạ}} {{?Mã}}'));
+        console.log(typeof pm.variables.replaceIn('{{vòng}}'));";
+    let (outcome, host) = run(source).await;
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(
+        host.printed(),
+        "YWJj YWJj {{thiếu | base64}} {{khóa | lạ}} {{?Mã}}\nstring"
+    );
+}
+
+#[tokio::test]
+async fn a_wrong_response_size_names_the_two_numbers_the_right_way_round() {
+    let mut script = support::script("pm.test('cỡ', () => pm.response.to.have.responseSize(3));");
+    script.context.response = Some(support::response("abcde"));
+    let host = run_with(script, FakeHost::default()).await.1;
+    let message = match &host.tests.lock().unwrap()[0].status {
+        s1post_script::TestStatus::Failed(error) => error.message.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert!(
+        message.starts_with("expected response size to equal 3 but got "),
+        "{message}"
+    );
+}
+
+#[tokio::test]
 async fn dynamic_variables_come_from_the_configuration() {
     let engine = Engine::new(EngineConfig {
         dynamic: Arc::new(|name| (name == "$guid").then(|| "id-1".into())),

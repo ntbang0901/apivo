@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fmt, sync::Arc};
 use async_trait::async_trait;
 use s1post_local::{DbError, Key, VaultItem, vault_name};
 use s1post_model::{Collection, Event, Node};
-use s1post_runner::{MASK, Vault, VaultAsker, VaultSecret};
+use s1post_runner::{MASK, ScriptAsker, Vault, VaultSecret};
 use s1post_script::VaultCall;
 use tokio::sync::Mutex;
 
@@ -16,6 +16,7 @@ use crate::{
     domain::{
         asks::{Answer, AskAbout, Replies, VaultAction, ask},
         keystore::{Outside, fetch, peek, warm},
+        monitor::{OfMonitor, vault},
     },
 };
 
@@ -66,15 +67,27 @@ impl RunVault {
     }
 
     async fn ask(&self, about: AskAbout) -> Answer {
-        let space = self.ctx.space.as_ref().map(|space| space.id.clone());
-        ask(&self.ctx.app, space, &self.replies, about).await
+        ask(&self.ctx, &self.replies, about).await
+    }
+
+    /// Lượt chạy không có người ngồi đó.
+    fn alone(&self) -> Option<&OfMonitor> {
+        self.ctx.monitor.as_deref().filter(|of| of.alone)
+    }
+
+    /// Khóa két nếu không phải hỏi ai. Lượt chạy một mình không giữ két mở mãi.
+    async fn open_key(&self) -> Result<Option<Key>, ApiError> {
+        match self.alone() {
+            Some(_) => self.ctx.app.vault_key_unused().await,
+            None => self.ctx.app.vault_key().await,
+        }
     }
 
     async fn key(&self, name: &str) -> Result<Key, String> {
         // Giữ suốt lúc hỏi, để nhiều nơi cùng cần thì chỉ hiện một câu.
         let mut before = self.replies.vault.said.lock().await;
         loop {
-            if let Some(key) = self.ctx.app.vault_key().await.map_err(said)? {
+            if let Some(key) = self.open_key().await.map_err(said)? {
                 return Ok(key);
             }
             let about = AskAbout::Unlock { name: name.into() };
@@ -89,7 +102,7 @@ impl RunVault {
 
     async fn permit(
         &self,
-        asker: &VaultAsker,
+        asker: &ScriptAsker,
         action: VaultAction,
         name: &str,
     ) -> Result<(), String> {
@@ -173,6 +186,16 @@ impl RunVault {
         Ok(secret)
     }
 
+    /// Bản chép cho monitor này, khi người dùng đã cho và giá trị chưa đổi từ lúc chép. Máy được
+    /// nhận giá trị thì luôn theo mục gốc.
+    fn copy(&self, monitor: &str, item: &VaultItem) -> Result<Option<VaultSecret>, String> {
+        let space = &self.ctx.space().map_err(said)?.id;
+        let value = vault::copied(&self.ctx, space, monitor, item).map_err(said)?;
+        value
+            .map(|value| VaultSecret::new(&item.name, value, &item.domains))
+            .transpose()
+    }
+
     /// Trả về mục vừa đặt, để giá trị đó cũng chỉ tới được những máy mục cho phép.
     fn write(&self, key: &Key, name: &str, value: String) -> Result<VaultSecret, String> {
         let put = self.ctx.db().put_vault_value(key, name, &value);
@@ -188,13 +211,19 @@ impl Vault for RunVault {
         let Some(item) = usable(&self.ctx, name)? else {
             return Ok(None);
         };
+        if let Some(of) = self.alone()
+            && self.open_key().await.map_err(said)?.is_none()
+            && let Some(copy) = self.copy(&of.id, &item)?
+        {
+            return Ok(Some(copy));
+        }
         let key = self.key(&item.name).await?;
         self.read(&key, &item).await
     }
 
     async fn warm(&self, names: &[String]) {
         // Két khóa thì để lượt lấy từng mục hỏi.
-        let Ok(Some(key)) = self.ctx.app.vault_key().await else {
+        let Ok(Some(key)) = self.open_key().await else {
             return;
         };
         let linked = names
@@ -207,7 +236,7 @@ impl Vault for RunVault {
 
     async fn script(
         &self,
-        asker: &VaultAsker,
+        asker: &ScriptAsker,
         call: VaultCall,
     ) -> Result<Option<VaultSecret>, String> {
         let (action, name) = match &call {
@@ -272,7 +301,7 @@ impl Vault for QuietVault {
         }
     }
 
-    async fn script(&self, _: &VaultAsker, _: VaultCall) -> Result<Option<VaultSecret>, String> {
+    async fn script(&self, _: &ScriptAsker, _: VaultCall) -> Result<Option<VaultSecret>, String> {
         Err("đang xem trước nên script không dùng được két".into())
     }
 }
@@ -296,7 +325,8 @@ fn open(ctx: &Ctx, key: &Key, item: &VaultItem) -> Result<Option<VaultSecret>, S
         .transpose()
 }
 
-fn scripts_in(collection: &Collection) -> Vec<String> {
+/// Mọi script có nội dung của collection.
+pub(crate) fn scripts_in(collection: &Collection) -> Vec<String> {
     fn add(events: &[Event], found: &mut Vec<String>) {
         let written = events
             .iter()
