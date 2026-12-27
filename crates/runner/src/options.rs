@@ -6,6 +6,7 @@ use s1post_http::{ClientConfig, Detour, Upgrade};
 use s1post_model::Settings;
 
 use crate::{
+    call::{Caller, Viewer},
     datasets::Datasets,
     files::FileAccess,
     plan::Selection,
@@ -112,6 +113,13 @@ pub struct RunOptions {
     /// Lần gửi của chính request được chọn xin đổi giao thức. Request do script gửi và lần xin token
     /// vẫn là HTTP thường.
     pub upgrade: Option<Upgrade>,
+    /// Người xem và điều khiển lời gọi không phải HTTP của request được chọn.
+    pub viewer: Option<Viewer>,
+    /// Hỏi trước cả những câu nằm trong tài liệu của mục không phải HTTP. Chỉ bật khi người dùng gọi
+    /// tay mục đó, vì lần chạy bỏ qua nó.
+    pub asks_calls: bool,
+    /// Ai gọi được các mục không phải HTTP. Không có thì mục đó bị bỏ qua.
+    pub callers: Vec<Arc<dyn Caller>>,
     /// Địa chỉ gốc được trả lời ở nơi khác, ví dụ mock chạy riêng cho lần chạy này.
     pub detours: Vec<Detour>,
 }

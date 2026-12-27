@@ -1,21 +1,24 @@
-use bytes::BytesMut;
+use bytes::{Bytes, BytesMut};
 use s1post_core::Headers;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use super::{Proxy, bracketed, socks};
 use crate::{HttpError, ProxyKind, ResolveOverride, h1::HeadReader, net::BoxIo};
 
-/// Nhờ proxy nối tới `host:port`. Sau hàm này `io` dùng được như nối thẳng.
+/// Nhờ proxy nối tới `host:port`. Sau hàm này `io` dùng được như nối thẳng, trừ những byte trả về:
+/// chúng đến từ đích, đã bị đọc kèm câu trả lời của proxy, và chỉ có khi đích là bên nói trước.
 pub(crate) async fn open_tunnel(
     io: &mut BoxIo,
     proxy: &Proxy,
     host: &str,
     port: u16,
     overrides: &[ResolveOverride],
-) -> Result<(), HttpError> {
+) -> Result<Bytes, HttpError> {
     let result = match proxy.kind {
         ProxyKind::Http => http_connect(io, proxy, host, port).await,
-        _ => socks::connect(io, proxy, host, port, overrides).await,
+        _ => socks::connect(io, proxy, host, port, overrides)
+            .await
+            .map(|()| Bytes::new()),
     };
     result.map_err(|fail| match fail {
         Fail::Proxy(reason) => HttpError::Proxy {
@@ -37,7 +40,7 @@ impl From<std::io::Error> for Fail {
     }
 }
 
-async fn http_connect(io: &mut BoxIo, proxy: &Proxy, host: &str, port: u16) -> Result<(), Fail> {
+async fn http_connect(io: &mut BoxIo, proxy: &Proxy, host: &str, port: u16) -> Result<Bytes, Fail> {
     let target = bracketed(host, port);
     let mut request = format!("CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n");
     if let Some(value) = proxy.authorization() {
@@ -61,8 +64,7 @@ async fn http_connect(io: &mut BoxIo, proxy: &Proxy, host: &str, port: u16) -> R
         }
     };
     match head.status {
-        200..300 if buf.is_empty() => Ok(()),
-        200..300 => Err(Fail::Proxy("gửi dữ liệu thừa sau khi mở đường hầm".into())),
+        200..300 => Ok(buf.freeze()),
         407 => Err(Fail::Proxy(login_problem(&head.headers, proxy))),
         status => {
             let reason = format!("không mở đường tới {target}: {status} {}", head.reason);

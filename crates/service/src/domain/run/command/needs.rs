@@ -129,6 +129,8 @@ fn scripts_of(doc: &Doc) -> Option<&Scripts> {
         Doc::Collection(doc) => Some(&doc.scripts),
         Doc::Folder(doc) => Some(&doc.scripts),
         Doc::Request(doc) => Some(&doc.scripts),
-        Doc::Environment(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => None,
+        Doc::Environment(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Mock(_) => {
+            None
+        }
     }
 }

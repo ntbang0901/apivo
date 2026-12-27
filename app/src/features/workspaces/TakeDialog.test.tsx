@@ -29,7 +29,7 @@ it('xem được bên trong, chọn nhiều thứ, và hỏng thì không chọn
     'workspace.peek': () => inside,
     'item.copyTo': ({ ids }) => {
       if (ids.length > 1) throw new Error('Ổ đĩa đầy');
-      return { ids, created: ids, trash: [], detached: 0, secrets: [] };
+      return { ids, created: ids, trash: [], detached: 0, secrets: [], files: [], kept: [] };
     },
     'workspace.tree': () => ({ collections: [], environments: [], mocks: [], nodes: {} }),
   });

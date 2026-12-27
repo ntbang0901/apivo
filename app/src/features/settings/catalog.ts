@@ -34,6 +34,7 @@ const TITLES = {
   maxResponseMb: () => t('Response lớn nhất'),
   scriptTimeoutMs: () => t('Script chạy lâu nhất'),
   'files.allowOutside': () => t('Cho request gửi file nằm ngoài thư mục workspace'),
+  grpcReflection: () => t('Tự hỏi server danh sách method'),
   'response.jsonFirst': () => t('Nhận dạng response'),
   'response.keepLinkHeaders': () => t('Giữ header khi mở link từ response'),
   'proxy.mode': () => t('Đi qua proxy'),

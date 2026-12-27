@@ -1,6 +1,9 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Tự hỏi server danh sách method': 'Ask servers for their method list',
+  'Gõ xong địa chỉ request gRPC thì hỏi server bật reflection. Tắt thì chỉ hỏi khi bấm Tải lại.':
+    'After you enter a gRPC address, the app asks servers that have reflection. When off, it asks only when you click Reload.',
   'Số bản cũ được giữ cho mỗi phần tử': 'Old versions kept per item',
   'Giữ bản cũ trong': 'Keep old versions for',
   'Lịch sử thay đổi': 'Change history',

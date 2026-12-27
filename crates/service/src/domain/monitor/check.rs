@@ -14,7 +14,7 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum CheckKind {
-    /// Không còn gì để chạy.
+    /// Không còn hay không có gì để chạy.
     Gone,
     /// Môi trường đã chọn không còn.
     Environment,
@@ -110,17 +110,22 @@ pub(super) async fn problems(
     doc: &MonitorDoc,
 ) -> Result<Vec<CheckProblem>, ApiError> {
     let (targets, run) = (doc.targets.clone(), doc.run.clone());
-    let (mut found, has_requests, dataset) = ctx
+    let (mut found, has_requests, is_here, dataset) = ctx
         .files(move |files| {
             let (mut found, has_requests) = in_files(files, &targets, run.environment.as_deref());
             found.extend(run.mocks.iter().filter_map(|one| mock_problem(files, one)));
             let dataset = run.rows.map(|rows| rows.dataset);
             let dataset = dataset.filter(|id| files.get(id).is_ok());
-            Ok((found, has_requests, dataset))
+            let is_here = targets.iter().any(|id| files.get(id).is_ok());
+            Ok((found, has_requests, is_here, dataset))
         })
         .await?;
     if !has_requests {
-        let why = "collection, folder hay request mà monitor chạy không còn nữa";
+        // WebSocket và gRPC nằm trong collection nhưng không chạy cả bộ được.
+        let why = match is_here {
+            true => "không có request HTTP nào để chạy trong những gì đã chọn",
+            false => "collection, folder hay request mà monitor chạy không còn nữa",
+        };
         found.insert(0, blocker(CheckKind::Gone, why));
     }
     if let Some(problem) = data_problem(ctx, doc).await? {

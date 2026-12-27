@@ -1,3 +1,4 @@
+import type { Doc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { readEnvironment } from '@/state/environments';
@@ -18,13 +19,31 @@ async function beforeSend(
   { send }: Extract<Departure, { send: unknown }>,
   asking: Asking,
 ): Promise<Warning | null> {
-  if (send.doc.kind !== 'request') return null;
-  const method = send.doc.method.trim().toUpperCase();
-  if (asking.isConfirmed || !send.environment || SAFE.has(method)) return null;
+  if (asking.isConfirmed || !send.environment || !canChange(send.doc)) return null;
   const environment = await readEnvironment(send.environment);
   if (!environment?.careful || !environment.confirmChanges) return null;
+  return warningOf(send.doc, namedOr(environment.name));
+}
+
+/** gRPC không nói method nào chỉ đọc, nên lời gọi nào cũng tính là có thể đổi dữ liệu. */
+function canChange(doc: Doc): boolean {
+  if (doc.kind === 'grpc') return true;
+  return doc.kind === 'request' && !SAFE.has(doc.method.trim().toUpperCase());
+}
+
+function warningOf(doc: Doc, name: string): Warning | null {
+  if (doc.kind === 'grpc') {
+    const method = doc.method.trim().split('/').at(-1) ?? '';
+    return {
+      title: t('Gọi {method} trong {name}?', { method, name }),
+      message: t('Đây là môi trường thật, và lời gọi này có thể đổi dữ liệu ở server.'),
+      confirmLabel: t('Vẫn gọi'),
+    };
+  }
+  if (doc.kind !== 'request') return null;
+  const method = doc.method.trim().toUpperCase();
   return {
-    title: t('Gửi {method} trong {name}?', { method, name: namedOr(environment.name) }),
+    title: t('Gửi {method} trong {name}?', { method, name }),
     message: t('Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.', { method }),
     confirmLabel: t('Vẫn gửi'),
   };

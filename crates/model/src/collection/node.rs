@@ -39,6 +39,19 @@ pub struct Item {
     /// Các example, giữ nguyên JSON.
     pub responses: Vec<Value>,
     pub extra: Extra,
+    /// Có khi mục không phải HTTP. Mục như vậy không được ghi ra JSON của Postman.
+    pub call: Option<CallDef>,
+}
+
+/// Phần riêng của một mục không phải HTTP, do một `Caller` của engine hiểu.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CallDef {
+    /// Loại giao thức, ví dụ `grpc`.
+    pub kind: String,
+    /// Tài liệu của mục; mọi chuỗi trong này được thay biến trước khi gọi.
+    pub doc: Value,
+    /// Các đoạn chữ được thay biến đúng lúc dùng tới, như nội dung từng tin.
+    pub raw: Vec<String>,
 }
 
 /// Những khóa mà collection, folder và request cùng có.
@@ -157,12 +170,16 @@ impl Node {
                 settings: common.settings,
                 responses,
                 extra: common.extra,
+                call: None,
             }))
         })
     }
 
     pub(super) fn list_to_value(nodes: &[Self]) -> Vec<Value> {
-        nodes.iter().map(Self::to_value).collect()
+        let written = nodes
+            .iter()
+            .filter(|node| !matches!(node, Self::Item(item) if item.call.is_some()));
+        written.map(Self::to_value).collect()
     }
 
     fn to_value(&self) -> Value {

@@ -149,6 +149,26 @@ async fn only_what_holds_requests_can_be_watched() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_collection_with_nothing_a_run_can_send_is_not_called_missing() {
+    let bench = Bench::new().await;
+    let chat = json!({ "kind": "collection", "name": "Trò chuyện" });
+    let chat = bench.add(None, chat).await;
+    for kind in ["websocket", "grpc"] {
+        let doc = json!({ "kind": kind, "name": kind, "url": "localhost:1" });
+        let item = bench.add(Some(&chat), doc).await;
+        let doc = every_minute("Nhầm", &item, &json!({}));
+        bench.fails("monitor.save", json!({ "doc": doc })).await;
+    }
+    let doc = json!({ "doc": every_minute("Trò chuyện", &chat, &json!({})) });
+    let problems = bench.call("monitor.check", doc).await;
+    let text = problems[0]["text"].as_str().unwrap();
+    assert_eq!(
+        (&problems[0]["blocks"], text.contains("HTTP")),
+        (&json!(true), true)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_background_process_leaves_the_open_results_of_the_app_alone() {
     let bench = Bench::new().await;
     fs::write(bench.root().join("khach.csv"), DATA).unwrap();

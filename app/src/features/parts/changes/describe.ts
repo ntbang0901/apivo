@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import type {
   ChangeAction,
+  GrpcDefinition,
+  GrpcOptions,
   HistoryAction,
   MockMatch,
   PartChange,
@@ -34,6 +36,19 @@ const MATCHING: Record<keyof MockMatch, () => string> = {
   loose: () => t('Chấp nhận đường dẫn gõ sai chút ít'),
 };
 
+const DEFINITION: Record<keyof GrpcDefinition, () => string> = {
+  reflection: () => t('Hỏi server (reflection)'),
+  files: () => t('File .proto'),
+  importPaths: () => t('Đường import'),
+};
+
+const CALLING: Record<keyof GrpcOptions, () => string> = {
+  deadlineMs: () => t('Hạn chờ'),
+  serverName: () => t('Tên server trong chứng chỉ'),
+  showDefaults: () => t('Hiện cả trường có giá trị mặc định'),
+  maxMessageMb: () => t('Tin nhận lớn nhất'),
+};
+
 /** Khóa app không biết thì giữ nguyên. */
 const own = (names: Partial<Record<string, () => string>>, name: string): string =>
   names[name]?.() ?? name;
@@ -51,6 +66,11 @@ function nameIn(part: string, name: string): string | null {
       return own(CONNECTION, name);
     case 'match':
       return own(MATCHING, name);
+    case 'definition':
+      return own(DEFINITION, name);
+    case 'options':
+      return own(CALLING, name);
+    case 'grpc':
     case 'link':
     case 'address':
       return null;

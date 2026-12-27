@@ -8,6 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_store::{Doc, Kind, Place, StoreError, Tree, VariableDoc, new_id};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,7 +17,7 @@ use ts_rs::TS;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::item::{Created, ItemTree},
+    domain::{grpc::carry, item::ItemTree},
     route::Route,
 };
 
@@ -67,6 +68,9 @@ struct Template {
     #[serde(default)]
     ask: Vec<String>,
     tree: Branch,
+    /// File định nghĩa gRPC mà mẫu cần: đường dẫn trong workspace và nội dung dạng base64.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    files: BTreeMap<String, String>,
 }
 
 /// Như `Tree` nhưng không có ID, vì mỗi lần dùng mẫu là một collection mới.
@@ -217,7 +221,14 @@ struct UseTemplate {
     language: TemplateLanguage,
 }
 
-async fn apply(ctx: Ctx, params: UseTemplate) -> Result<Created, ApiError> {
+#[derive(Serialize, TS)]
+struct TemplateUsed {
+    id: String,
+    /// File định nghĩa mà workspace đã có với nội dung khác nên được giữ nguyên.
+    kept: Vec<String>,
+}
+
+async fn apply(ctx: Ctx, params: UseTemplate) -> Result<TemplateUsed, ApiError> {
     let mut template = load(&ctx, &params.id, params.language)?;
     let mut secrets = vec![];
     if let Doc::Collection(doc) = &mut template.tree.doc {
@@ -237,13 +248,24 @@ async fn apply(ctx: Ctx, params: UseTemplate) -> Result<Created, ApiError> {
         }
     }
     let tree = template.tree.plant();
+    let root = ctx.space()?.root.clone();
+    let packed = template.files.into_iter().filter_map(|(path, content)| {
+        let content = STANDARD.decode(content).ok()?;
+        Some((path, content))
+    });
+    let carried = carry::unpack(&root, packed.collect())?;
+    let added = carried.files;
     let id = ctx
         .files(move |files| files.insert(&tree, &Place::default()))
-        .await?;
+        .await
+        .inspect_err(|_| carry::discard(&root, &added))?;
     for (name, value) in secrets.iter().filter(|(_, value)| !value.is_empty()) {
         ctx.set_value(&id, name, &value.as_str().into(), true)?;
     }
-    Ok(Created { id })
+    Ok(TemplateUsed {
+        id,
+        kept: carried.kept,
+    })
 }
 
 #[derive(Deserialize, TS)]
@@ -275,6 +297,11 @@ async fn save(ctx: Ctx, params: SaveTemplate) -> Result<SavedTemplate, ApiError>
             )),
         })
         .await?;
+    let root = ctx.space()?.root.clone();
+    let files = carry::pack(&root, &carry::definitions_of(std::slice::from_ref(&tree)))
+        .into_iter()
+        .map(|(path, content)| (path, STANDARD.encode(content)))
+        .collect();
     let mut scrub = scrub::Scrub::new(known_secrets(&ctx, &params.item)?);
     let branch = scrub.tree(&tree);
     let known = variables(&branch.doc).iter();
@@ -283,6 +310,7 @@ async fn save(ctx: Ctx, params: SaveTemplate) -> Result<SavedTemplate, ApiError>
         about: params.about.trim().to_owned(),
         tree: branch,
         name,
+        files,
     };
     let id = new_id();
     write(

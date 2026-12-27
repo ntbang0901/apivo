@@ -18,8 +18,8 @@ use super::{
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE},
 };
 use crate::{
-    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc,
-    WebSocketDoc,
+    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, GrpcDoc, Kind, LinkPart, MockDoc,
+    RequestDoc, WebSocketDoc,
 };
 
 /// File không ghi thứ tự thì đứng sau những file có ghi.
@@ -326,7 +326,7 @@ impl Scan<'_> {
         match kind {
             Kind::Collection | Kind::Folder => self.group(kind, home, parent),
             Kind::Mock => self.file(kind, &home.join(MOCK_FILE), parent),
-            Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket => {
+            Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket | Kind::Grpc => {
                 self.file(kind, home, parent)
             }
         }
@@ -569,6 +569,10 @@ fn empty(kind: Kind, name: String) -> Loaded {
         Kind::WebSocket => Doc::WebSocket(Box::new(WebSocketDoc {
             name,
             ..WebSocketDoc::default()
+        })),
+        Kind::Grpc => Doc::Grpc(Box::new(GrpcDoc {
+            name,
+            ..GrpcDoc::default()
         })),
         Kind::Mock => Doc::Mock(Box::new(MockDoc {
             name,

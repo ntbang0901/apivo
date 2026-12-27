@@ -247,7 +247,7 @@ fn answered(report: &ItemReport, name: &str) -> Result<Answer, String> {
         ItemOutcome::Answered(exchange) => Ok(Answer::of(SystemTime::now(), exchange)),
         ItemOutcome::NotSent(reason) => Err(format!("đã thử gửi {name} trước nhưng {reason}")),
         ItemOutcome::Failed(error) => Err(format!("đã thử gửi {name} trước nhưng {error}")),
-        ItemOutcome::Skipped | ItemOutcome::Preview { .. } => {
+        ItemOutcome::Skipped | ItemOutcome::Called(_) | ItemOutcome::Preview { .. } => {
             Err(format!("script của {name} đã bỏ qua lần gửi đó"))
         }
     }

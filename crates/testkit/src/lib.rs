@@ -3,6 +3,7 @@
 //! Chạy trên luồng riêng, không cần runtime async, nên test được cả tiến trình dòng lệnh.
 
 mod connection;
+pub mod grpc;
 mod reply;
 pub mod socket;
 

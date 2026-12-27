@@ -6,9 +6,11 @@ use std::{
 use s1post_core::{Auth, Scope, Scopes};
 use s1post_dynamic::expression::{Question, Resend};
 use s1post_model::Collection;
+use serde_json::json;
 
 use crate::{
     files::FileAccess,
+    fill::carrier,
     options::RunOptions,
     plan::{self, Plan, PlanError, Selection},
     responses::pick,
@@ -121,10 +123,18 @@ impl Ahead {
         while at < order.len() {
             let step = &plan.steps[order[at]];
             at += 1;
+            // Lần chạy cả bộ bỏ qua mục không phải HTTP, nên nó không cần gì cả.
+            if step.call.is_some() && !options.asks_calls {
+                continue;
+            }
             self.requests.push(step.info.id.clone());
             let mut def = step.request.clone();
             if def.auth.is_none() {
                 def.auth.clone_from(&step.inherited_auth);
+            }
+            if let Some(call) = &step.call {
+                let mut texts = json!([call.doc, call.raw]);
+                def.headers.extend(carrier(&mut texts).headers);
             }
             let variables = Variables {
                 scopes: &scopes,

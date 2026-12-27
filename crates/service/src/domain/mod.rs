@@ -15,6 +15,7 @@ pub(crate) mod export;
 pub(crate) mod facts;
 pub(crate) mod file;
 pub(crate) mod git;
+pub(crate) mod grpc;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod intro;
@@ -62,6 +63,7 @@ pub(crate) fn routes() -> Vec<Route> {
         facts::routes(),
         file::routes(),
         git::routes(),
+        grpc::routes(),
         history::routes(),
         import::routes(),
         intro::routes(),

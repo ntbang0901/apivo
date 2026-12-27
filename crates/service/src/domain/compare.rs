@@ -125,7 +125,7 @@ fn hide_row(row: &mut Map<String, Value>, place: &str, redactor: &Redactor) {
     };
     if let Some(value) = row.get_mut("value") {
         hide(value, |text| match place {
-            "headers" => redactor.field(&name, text),
+            "headers" | "metadata" => redactor.field(&name, text),
             _ => redactor.named(&name, text),
         });
     }

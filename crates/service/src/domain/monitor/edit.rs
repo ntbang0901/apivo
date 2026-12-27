@@ -76,7 +76,11 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
             for target in &targets {
                 match files.get(target)?.kind {
                     Kind::Collection | Kind::Folder | Kind::Request => {}
-                    Kind::Environment | Kind::Dataset | Kind::Mock | Kind::WebSocket => {
+                    Kind::Environment
+                    | Kind::Dataset
+                    | Kind::Mock
+                    | Kind::WebSocket
+                    | Kind::Grpc => {
                         return Err(StoreError::Refused(NOTHING_TO_RUN.into()));
                     }
                 }

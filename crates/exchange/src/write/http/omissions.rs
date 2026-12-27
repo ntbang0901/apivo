@@ -36,7 +36,7 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
             of_request(doc, &mut notes);
             (&doc.auth, &doc.scripts, &doc.checks)
         }
-        Doc::WebSocket(_) => {
+        Doc::WebSocket(_) | Doc::Grpc(_) => {
             return vec![OmissionNote::ItemNotWritten {
                 kind: doc.kind().title().into(),
             }];

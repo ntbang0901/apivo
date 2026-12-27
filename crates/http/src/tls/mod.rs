@@ -44,6 +44,7 @@ pub(crate) struct TlsKey {
     choice: Choice,
     identity: Option<usize>,
     verify: bool,
+    server_name: Option<String>,
     pub alpn: Alpn,
 }
 
@@ -111,6 +112,7 @@ impl Tls {
             choice: Choice::new(&options.disabled_tls, &options.ciphers)?,
             identity: candidates.position(|(patterns, _)| any_matches(patterns, url)),
             verify: options.verify_tls,
+            server_name: options.server_name.clone(),
             alpn,
         })
     }
@@ -121,7 +123,7 @@ impl Tls {
         host: &str,
         key: &TlsKey,
     ) -> Result<(SslStream<BoxIo>, TlsInfo), HttpError> {
-        let name = normalize(host);
+        let name = key.server_name.clone().unwrap_or_else(|| normalize(host));
         let fail = |reason: String| HttpError::Tls {
             host: name.clone(),
             reason,
