@@ -336,4 +336,5 @@ export const english: Dictionary = {
   'Phiên {name}': 'Session {name}',
   'Phiên chung': 'Shared session',
   'Chưa chuyển được thành code': "Couldn't convert to code",
+  'CSV, JSON': 'CSV, JSON',
 };

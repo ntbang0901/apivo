@@ -100,7 +100,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
         options={[
           { value: 'collection', label: t('Collection') },
           { value: 'spec', label: t('Tài liệu API') },
-          { value: 'data', label: t('File dữ liệu') },
+          { value: 'data', label: t('CSV, JSON') },
           { value: 'json', label: t('Dán JSON') },
           { value: 'template', label: t('Mẫu') },
           { value: 'code', label: t('JavaScript') },

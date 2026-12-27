@@ -1,6 +1,6 @@
 .layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 180px minmax(0, 1fr);
   height: 100%;
   min-height: 0;
 }
@@ -33,13 +33,15 @@
   min-width: 0;
   height: 28px;
   padding: 0 8px;
+  border: none;
   border-radius: var(--radius);
+  background: none;
   font-family: var(--font-mono);
   text-align: left;
 }
 
 .file:hover {
-  background: var(--surface-2);
+  background: var(--surface-3);
 }
 
 .file[aria-current] {
@@ -103,15 +105,17 @@
   width: 100%;
   min-height: 28px;
   padding: 0 8px;
+  border: none;
   border-radius: var(--radius);
+  background: none;
   text-align: left;
 }
 
 .choice:hover {
-  background: var(--surface-2);
+  background: var(--surface-3);
 }
 
-@container (max-width: 560px) {
+@container (max-width: 480px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
