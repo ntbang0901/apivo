@@ -16,9 +16,11 @@ pub(crate) mod stream;
 use std::{collections::HashMap, sync::Arc};
 
 use s1post_core::{Request, Scopes};
+use s1post_dataset::ids;
 use s1post_local::now;
-use s1post_model::{Collection, Node, RequestDef, Settings};
+use s1post_model::{Collection, Event, Node, RequestDef, Settings};
 use s1post_runner::{ItemOutcome, Limits, RunOptions, RunOutcome, Selection, Vault};
+use s1post_socket::Handshake;
 use s1post_store::{Doc, RequestDoc, new_id, settings_to_model};
 use serde::{Deserialize, Deserializer, de::Error};
 use serde_json::{Map, Value};
@@ -30,6 +32,7 @@ use crate::{
     domain::{
         asks::Replies,
         cookies::{self, RunCookieGate},
+        dataset::{dataset_names, script_datasets},
         history,
         vault::{self, QuietVault, RunVault},
     },
@@ -199,6 +202,8 @@ impl Plan {
             saved_requests: Some(Arc::new(everywhere)),
             vault: Some(Arc::new(vault)),
             cookie_gate: Some(Arc::new(gate)),
+            datasets: script_datasets(ctx),
+            names: Arc::new(ids(dataset_names(ctx))),
             ..RunOptions::default()
         }
     }
@@ -256,6 +261,7 @@ async fn cancel(ctx: Ctx, params: CancelSend) -> Result<bool, ApiError> {
 async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
     let headers = params.doc.common().map(|common| common.headers.to_vec());
     let headers = headers.unwrap_or_default();
+    let is_socket = matches!(params.doc, Doc::WebSocket(_));
     let mut plan = Plan::of(&ctx, params.doc, &params.place).await?;
     without_scripts(&mut plan.collection);
     let vault = Arc::new(QuietVault(ctx.clone()));
@@ -272,10 +278,8 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
     Ok(match &item.outcome {
         ItemOutcome::Preview {
             request, unsigned, ..
-        } => PreviewView {
-            method: request.method.clone(),
-            url: vaulted.known(&request.url.to_string()).into_owned(),
-            headers: Pair::sent(&request.headers, &redactor)
+        } => {
+            let mut shown: Vec<PreviewHeader> = Pair::sent(&request.headers, &redactor)
                 .into_iter()
                 .map(|pair| {
                     let pair = pair.without(&vaulted);
@@ -286,11 +290,19 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
                         ..PreviewHeader::new(pair, !is_typed || replaces)
                     }
                 })
-                .collect(),
-            body: report::BodyPreview::of(&request.body, report::PREVIEW).without(&vaulted),
-            warnings,
-            error: None,
-        },
+                .collect();
+            if is_socket {
+                add_handshake(&mut shown);
+            }
+            PreviewView {
+                method: request.method.clone(),
+                url: vaulted.known(&request.url.to_string()).into_owned(),
+                headers: shown,
+                body: report::BodyPreview::of(&request.body, report::PREVIEW).without(&vaulted),
+                warnings,
+                error: None,
+            }
+        }
         _ => PreviewView {
             error: item.error().map(|error| hidden(&error)),
             warnings,
@@ -310,6 +322,23 @@ fn is_replaced(name: &str, typed: &RequestDef, sent: &Request) -> bool {
         .collect();
     let mut sent = sent.headers.iter().filter(|header| named(&header.name));
     !typed.is_empty() && !sent.any(|header| typed.contains(&header.value.trim()))
+}
+
+/// Những header app tự đặt khi xin mở WebSocket, thay cho dòng cùng tên người dùng gõ.
+fn add_handshake(headers: &mut Vec<PreviewHeader>) {
+    for (name, value) in Handshake::new(vec![]).headers() {
+        headers.retain(|header| !header.name.eq_ignore_ascii_case(&name));
+        let value = match name.as_str() {
+            "Sec-WebSocket-Key" => "(ngẫu nhiên mỗi lần nối)".into(),
+            _ => value,
+        };
+        let pair = Pair {
+            name,
+            value,
+            secret: false,
+        };
+        headers.push(PreviewHeader::new(pair, true));
+    }
 }
 
 /// Dựng và ký request của `plan` nhưng không gửi. Script trong đó, nếu còn, vẫn chạy. Không đưa két vào
@@ -333,19 +362,24 @@ pub(crate) async fn rehearse(
 }
 
 pub(crate) fn without_scripts(collection: &mut Collection) {
-    fn walk(nodes: &mut [Node]) {
+    keep_scripts(collection, |_| false);
+}
+
+/// Bỏ những script mà `keep` không nhận, ở mọi cấp.
+pub(crate) fn keep_scripts(collection: &mut Collection, keep: impl Fn(&Event) -> bool) {
+    fn walk(nodes: &mut [Node], keep: &impl Fn(&Event) -> bool) {
         for node in nodes {
             match node {
                 Node::Folder(folder) => {
-                    folder.events.clear();
-                    walk(&mut folder.nodes);
+                    folder.events.retain(keep);
+                    walk(&mut folder.nodes, keep);
                 }
-                Node::Item(item) => item.events.clear(),
+                Node::Item(item) => item.events.retain(keep),
             }
         }
     }
-    collection.events.clear();
-    walk(&mut collection.nodes);
+    collection.events.retain(&keep);
+    walk(&mut collection.nodes, &keep);
 }
 
 /// Các layer biến mà một request dùng.

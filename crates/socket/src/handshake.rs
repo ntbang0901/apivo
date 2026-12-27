@@ -15,7 +15,8 @@ pub enum HandshakeError {
     #[error("server trả lời 101 nhưng không có header Connection: Upgrade")]
     Connection,
     #[error(
-        "Sec-WebSocket-Accept của server không khớp, nên đây không phải server WebSocket đúng chuẩn"
+        "câu trả lời không phải của một server WebSocket (Sec-WebSocket-Accept không khớp), \
+         thường là do proxy ở giữa"
     )]
     Accept,
     #[error("server chọn giao thức con {0} mà app không xin")]

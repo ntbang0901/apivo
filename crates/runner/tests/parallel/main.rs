@@ -11,7 +11,7 @@ use std::{
 };
 
 use s1post_core::{Headers, Scope};
-use s1post_model::{Collection, UrlDef};
+use s1post_model::{Collection, Encoding, UrlDef};
 use s1post_runner::{
     Event, Lane, Listener, Ordered, Parallel, Pick, Replay, RunEnd, RunOptions, Runner, Selection,
 };
@@ -131,7 +131,7 @@ async fn laps_side_by_side_do_not_see_each_other() {
     let heard = Arc::new(Heard::default());
     let started = Instant::now();
     let run = RunOptions {
-        data: rows(8),
+        data: rows(8).into(),
         parallel: threads(4),
         ..options(&server)
     };
@@ -175,7 +175,7 @@ async fn an_old_listener_still_hears_laps_in_order() {
     let plain = Arc::new(Plain::default());
     let ordered = Arc::new(Ordered::new(plain.clone(), 0..3));
     let run = RunOptions {
-        data: rows(3),
+        data: rows(3).into(),
         parallel: threads(3),
         ..options(&server)
     };
@@ -322,7 +322,7 @@ async fn threads_limit_what_is_sent_at_once() {
 async fn picks_run_only_those_places_with_their_own_row() {
     let server = Server::start();
     let run = RunOptions {
-        data: rows(3),
+        data: rows(3).into(),
         picks: vec![Pick {
             iteration: 2,
             items: vec!["B".into()],
@@ -354,7 +354,9 @@ async fn tests_run_again_on_the_kept_answer_without_sending() {
     let collection = Collection::from_value(&collection(&items)).unwrap();
     let runner = Runner::new(config()).unwrap();
     let replay = Replay {
-        url: UrlDef::parse("http://cu.vn/a?x=1").to_wire(true).unwrap(),
+        url: UrlDef::parse("http://cu.vn/a?x=1")
+            .to_wire(Encoding::Standard)
+            .unwrap(),
         headers: Headers::from_iter([("X-Da-Gui", "có")]),
         response: ResponseView {
             status: 201,

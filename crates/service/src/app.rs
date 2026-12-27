@@ -17,7 +17,9 @@ use crate::{
         self,
         asks::Asks,
         console::Console,
+        dataset::Datasets,
         import::Imports,
+        mock::Mocks,
         response::Responses,
         run::Runs,
         terminal::{Shell, Terminals},
@@ -77,10 +79,14 @@ struct Inner {
     program: Option<PathBuf>,
     bin_dirs: Vec<PathBuf>,
     terminals: Terminals,
+    mocks: Mocks,
     imports: Imports,
     clones: Clones,
+    /// Giữ trong lúc tạo hoặc dời khu nháp, để hai cửa sổ không tạo hai khu hay dời nó hai lần.
+    scratch: tokio::sync::Mutex<()>,
     vault: Vaults,
     runs: Runs,
+    datasets: Datasets,
     asks: Asks,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
@@ -110,6 +116,7 @@ impl App {
         let db = Db::open_with(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
+        let datasets = Datasets::new(&options.data_dir);
         Ok(Self(Arc::new(Inner {
             db,
             data_dir: options.data_dir,
@@ -128,10 +135,13 @@ impl App {
             program: options.program,
             bin_dirs: options.bin_dirs,
             terminals: Terminals::default(),
+            mocks: Mocks::default(),
             imports: Imports::default(),
             clones: Clones::default(),
+            scratch: tokio::sync::Mutex::default(),
             vault: Vaults::default(),
             runs: Runs::default(),
+            datasets,
             asks: Asks::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
@@ -278,12 +288,20 @@ impl App {
         &self.0.terminals
     }
 
+    pub(crate) fn mocks(&self) -> &Mocks {
+        &self.0.mocks
+    }
+
     pub(crate) fn imports(&self) -> &Imports {
         &self.0.imports
     }
 
     pub(crate) fn clones(&self) -> &Clones {
         &self.0.clones
+    }
+
+    pub(crate) fn scratch(&self) -> &tokio::sync::Mutex<()> {
+        &self.0.scratch
     }
 
     pub(crate) fn asks(&self) -> &Asks {
@@ -296,6 +314,10 @@ impl App {
 
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
+    }
+
+    pub(crate) fn datasets(&self) -> &Datasets {
+        &self.0.datasets
     }
 
     pub(crate) fn trash(&self) -> Option<&PathBuf> {
@@ -365,16 +387,18 @@ impl App {
     /// Một cửa sổ thôi dùng workspace. Cửa sổ khác còn đang mở nó thì nó vẫn mở. Collection đang chạy
     /// cũng giữ nó lại: mở thêm một bản nữa thì hai kho cookie sẽ ghi đè nhau.
     pub(crate) fn leave_space(&self, id: &str) {
-        let is_last = {
+        let left = {
             let mut spaces = self.spaces();
-            let is_last = spaces.get(id).is_some_and(|space| space.leave());
-            if is_last && !self.runs().is_busy(id) {
+            let left = spaces.get(id).filter(|space| space.leave()).cloned();
+            if left.is_some() && !self.runs().is_busy(id) {
                 spaces.remove(id);
             }
-            is_last
+            left
         };
-        if is_last {
+        if let Some(space) = left {
+            space.sockets.close_all();
             self.terminals().close_workspace(id);
+            self.mocks().stop_workspace(id);
         }
     }
 
@@ -390,8 +414,12 @@ impl App {
 
     /// Đóng ở mọi cửa sổ.
     pub(crate) fn close_space(&self, id: &str) {
-        self.spaces().remove(id);
+        let space = self.spaces().remove(id);
+        if let Some(space) = space {
+            space.sockets.close_all();
+        }
         self.terminals().close_workspace(id);
+        self.mocks().stop_workspace(id);
     }
 
     fn spaces(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Space>>> {

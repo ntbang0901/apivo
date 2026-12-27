@@ -1,0 +1,160 @@
+//! Ai quản lý được khóa nào: chỉ thấy khóa của mình hoặc của team mình lo, và khóa thì không bao giờ
+//! sinh ra khóa rộng hơn nó.
+
+use rusqlite::{Connection, OptionalExtension, Row};
+use s1post_access::{Access, Caller, Limits, On, narrower, need};
+use s1post_wire::{KeyInfo, KeyLimits};
+
+use crate::door::{Call, error::Trouble};
+
+/// Người đang quản lý khóa: một phiên, hoặc khóa được bật quyền quản lý khóa của chính mình.
+pub(super) struct Keeper {
+    pub limits: Limits,
+    /// Khóa API gọi thay cho phiên, nên chỉ đụng được khóa hẹp hơn nó.
+    pub is_key: bool,
+    pub expires_at: Option<i64>,
+}
+
+pub(super) fn keeper(call: &Call, who: &Caller) -> Result<Keeper, Trouble> {
+    let badge = call.badge.as_ref().ok_or_else(Trouble::unauthorized)?;
+    let is_key = badge.kind != "session";
+    if is_key && !who.limits.keys {
+        return Err(Trouble::forbidden("khóa này không được quản lý khóa khác"));
+    }
+    Ok(Keeper {
+        limits: who.limits.clone(),
+        is_key,
+        expires_at: badge.expires_at,
+    })
+}
+
+fn limits_of(limits: &KeyLimits) -> Limits {
+    Limits {
+        acts: limits.acts.clone(),
+        workspace: limits.workspace.clone(),
+        root: limits.root.clone(),
+        keys: limits.keys,
+    }
+}
+
+pub(super) fn manages_team(
+    access: &Access,
+    who: &Caller,
+    team: Option<&str>,
+) -> Result<bool, Trouble> {
+    let Some(team) = team else {
+        return Ok(false);
+    };
+    match access.check::<need::Keys>(who, On::Team(team)) {
+        Ok(_) => Ok(true),
+        Err(s1post_access::Denied::Broken(error)) => Err(Trouble::Internal(error)),
+        Err(_) => Ok(false),
+    }
+}
+
+/// Một dòng khóa cùng chủ của nó.
+pub(super) struct Stored {
+    pub info: KeyInfo,
+    pub team: Option<String>,
+    pub service: bool,
+}
+
+pub(super) const COLUMNS: &str =
+    "c.id, c.name, c.account, a.name, c.hint, c.limits, c.created_at, c.used_at,
+    c.used_ip, c.expires_at, c.off_at IS NOT NULL, c.revoked_at, c.team, a.kind = 'service'";
+
+pub(super) fn stored(r: &Row) -> rusqlite::Result<Stored> {
+    let limits: String = r.get(5)?;
+    Ok(Stored {
+        info: KeyInfo {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            account: r.get(2)?,
+            account_name: r.get(3)?,
+            hint: r.get(4)?,
+            limits: serde_json::from_str(&limits).unwrap_or_default(),
+            created_at: r.get(6)?,
+            used_at: r.get(7)?,
+            used_ip: r.get(8)?,
+            expires_at: r.get(9)?,
+            off: r.get(10)?,
+            revoked_at: r.get(11)?,
+        },
+        team: r.get(12)?,
+        service: r.get(13)?,
+    })
+}
+
+/// Khóa người gọi được thấy: của mình, hoặc của team mình quản lý. Còn lại thì như không có.
+pub(super) fn find(
+    db: &Connection,
+    access: &Access,
+    who: &Caller,
+    keeper: &Keeper,
+    id: &str,
+) -> Result<Stored, Trouble> {
+    let found = db
+        .query_row(
+            &format!(
+                "SELECT {COLUMNS} FROM credential c JOIN account a ON a.id = c.account
+                 WHERE c.id = ?1 AND c.kind = 'key'"
+            ),
+            [id],
+            stored,
+        )
+        .optional()?
+        .ok_or_else(Trouble::not_found)?;
+    let own = found.info.account == who.account;
+    if own || (!keeper.is_key && manages_team(access, who, found.team.as_deref())?) {
+        return Ok(found);
+    }
+    Err(Trouble::not_found())
+}
+
+/// Khóa gọi thay phiên chỉ được tạo, xoay hay bật lại khóa không rộng hơn và không lâu hơn nó.
+pub(super) fn within(
+    keeper: &Keeper,
+    child: &KeyLimits,
+    expires_at: Option<i64>,
+) -> Result<(), Trouble> {
+    if !keeper.is_key {
+        return Ok(());
+    }
+    let outlives = match (keeper.expires_at, expires_at) {
+        (Some(parent), Some(child)) => child > parent,
+        (Some(_), None) => true,
+        (None, _) => false,
+    };
+    if child.keys || outlives || !narrower(&limits_of(child), &keeper.limits) {
+        return Err(Trouble::forbidden(
+            "khóa này chỉ quản lý được khóa hẹp hơn, hết hạn không muộn hơn và không quản lý khóa khác",
+        ));
+    }
+    Ok(())
+}
+
+/// Quy định của team về khóa: cấm hẳn, hay hạn dài nhất tính bằng ngày.
+pub(super) fn team_rule(db: &Connection, team: Option<&str>) -> Result<Option<i64>, Trouble> {
+    let Some(team) = team else {
+        return Ok(None);
+    };
+    let text: String = db.query_row("SELECT policy FROM team WHERE id = ?1", [team], |r| {
+        r.get(0)
+    })?;
+    let policy: serde_json::Value = serde_json::from_str(&text)?;
+    if policy["noKeys"].as_bool() == Some(true) {
+        return Err(Trouble::forbidden("team không cho dùng khóa API"));
+    }
+    Ok(policy["keyMaxDays"].as_i64())
+}
+
+pub(super) fn name_of(name: &str) -> Result<&str, Trouble> {
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 200 {
+        return Err(Trouble::invalid_field(
+            "name",
+            "tên khóa dài từ 1 tới 200 ký tự",
+        ));
+    }
+    Ok(name)
+}

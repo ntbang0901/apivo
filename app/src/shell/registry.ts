@@ -124,6 +124,12 @@ export interface ItemKind {
     run: (id: string) => unknown;
   };
   stop: { enabled: (id: string) => boolean; run: (id: string) => unknown };
+  /** Dấu cạnh tên tab, ví dụ đang giữ kết nối. */
+  tabMark?: ComponentType<{ id: string }>;
+  /** Mục chưa lưu vừa được lưu và mang ID mới, còn việc đang chạy của nó thì đi theo. */
+  moved?: (from: string, to: string) => void;
+  /** Câu báo khi `url` gõ ở loại mục khác thật ra là của loại này. `null` khi không phải. */
+  claims?: (url: string) => string | null;
 }
 
 export interface SettingsPage {
@@ -319,6 +325,25 @@ export interface Extra {
   component: ComponentType<{ id: string }>;
 }
 
+/** Phần thêm vào cuối cấu hình của một lần chạy nhiều request. */
+export interface RunOption {
+  id: string;
+  order: number;
+  component: ComponentType<{
+    /** ID của những thứ được chạy. */
+    targets: string[];
+    config: RunConfig;
+    onChange: (change: Partial<RunConfig>) => void;
+  }>;
+}
+
+/** Một phần tự đứng được, không gắn với phần tử nào. */
+export interface Part {
+  id: string;
+  order: number;
+  component: ComponentType;
+}
+
 /** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
 export interface RunWay {
   id: string;
@@ -327,6 +352,20 @@ export interface RunWay {
   /** Các ô cấu hình riêng của cách này. Nhận ID của tab chạy. */
   options: ComponentType<{ id: string }>;
   run: (tab: string, what: { targets: string[]; config: RunConfig }) => unknown;
+}
+
+/** Nơi lấy dòng dữ liệu cho các vòng chạy, ngoài file. */
+export interface RunSource {
+  id: string;
+  title: Text;
+  /** Cấu hình này có đang lấy dữ liệu từ đây không. */
+  uses: (config: RunConfig) => boolean;
+  component: ComponentType<{
+    config: RunConfig;
+    change: (patch: Partial<RunConfig>) => void;
+    /** Số dòng sẽ có, `null` khi chưa biết. */
+    onRows: (rows: number | null) => void;
+  }>;
 }
 
 /** Phần thêm vào bên phải thanh tiêu đề. */
@@ -348,6 +387,8 @@ export interface CommitCheck {
 export interface Feature {
   id: string;
   english?: Dictionary;
+  /** Phần nằm ngay dưới tên app ở màn chào, khi chưa mở workspace nào. */
+  welcome?: Part[];
   commands?: Command[];
   sidebar?: SidebarView[];
   tabs?: TabKind[];
@@ -370,6 +411,8 @@ export interface Feature {
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
   runWays?: RunWay[];
+  runSources?: RunSource[];
+  runOptions?: RunOption[];
   /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
   responseNotices?: ResponsePart[];
   /** Việc làm được khi khung response còn trống. */

@@ -27,7 +27,10 @@ use rquickjs::Ctx;
 
 pub use decode::text as decode_text;
 pub use engine::{Engine, Environment, Hold};
-pub use host::{CookieCall, Host, HostError, LogLevel, RunCall, RunReply, SendReply, VaultCall};
+pub use host::{
+    CookieCall, DatasetAsked, DatasetCall, DatasetQuery, Host, HostError, LogLevel, RunCall,
+    RunReply, SendReply, VaultCall,
+};
 pub use outcome::{NextRequest, Outcome, ScriptError, TestResult, TestStatus, Visualizer};
 pub use script::{Context, CookieView, Phase, ResponseView, Script};
 

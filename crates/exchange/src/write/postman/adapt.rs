@@ -40,6 +40,9 @@ pub(super) fn environment(doc: &EnvironmentDoc) -> EnvironmentDoc {
 
 fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
     let mut doc = (*tree.doc).clone();
+    if let Some(common) = doc.common_mut() {
+        common.settings.url_rules = None;
+    }
     match &mut doc {
         Doc::Collection(doc) => {
             replace_auth(&mut doc.auth);
@@ -47,7 +50,7 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
         }
         Doc::Folder(doc) => replace_auth(&mut doc.auth),
         Doc::Request(doc) => replace_auth(&mut doc.auth),
-        Doc::WebSocket(_) | Doc::Environment(_) => {}
+        Doc::WebSocket(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
     }
     if let Ok(mut value) = serde_json::to_value(&doc) {
         let mut here = BTreeSet::new();

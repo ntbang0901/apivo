@@ -3,6 +3,7 @@ import { adoptPlatform, platform } from '@/platform';
 import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
 import { blankRequest } from './blank';
+import { beforeLeaving } from './farewell';
 import { writeLater } from './later';
 import { saveBeforeLeaving } from './leaving';
 import { sendRequest } from './send';
@@ -48,6 +49,17 @@ test('một lần ghi bị treo không giữ app mở mãi', async () => {
   finish();
 });
 
+test('một server không trả lời lời chào không giữ app mở mãi', async () => {
+  saveBeforeLeaving();
+  const goodbye = vi.fn(() => new Promise(() => {}));
+  beforeLeaving(goodbye);
+  const closed = vi.fn();
+  void close().then(closed);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(goodbye).toHaveBeenCalledOnce();
+  expect(closed).toHaveBeenCalledOnce();
+});
+
 test('trang bị tải lại thì gửi lại lần ghi mà trình duyệt vừa hủy', async () => {
   saveBeforeLeaving();
   const write = vi.fn(() => Promise.reject(new TypeError('Load failed')));
@@ -84,10 +96,16 @@ test('cửa sổ mất đi thì luồng đang nhận dừng lại, giữ phần 
       events: 1,
       done,
     });
+  // Lời chào của tính năng khác có thể treo, nên cửa sổ chỉ đóng sau khi đồng hồ chạy tiếp.
+  const closed = async () => {
+    const done = close();
+    await vi.advanceTimersByTimeAsync(1000);
+    await done;
+  };
   arrive(false);
-  await close();
+  await closed();
   expect(engine.paramsOf('request.stop')).toEqual([{ send }]);
   arrive(true);
-  await close();
+  await closed();
   expect(engine.paramsOf('request.stop')).toHaveLength(1);
 });

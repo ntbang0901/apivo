@@ -9,6 +9,7 @@ mod cookies;
 mod drafts;
 mod env_files;
 mod history;
+mod mocks;
 mod runs;
 mod seal;
 mod secrets;
@@ -34,6 +35,7 @@ pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
     SentAddress, fold,
 };
+pub use mocks::{KEPT_CALLS, MockCallFilter, MockCallRow, MockRunRecord, NewMockRun};
 pub use runs::{INTERRUPTED, NewRun, NewRunItem, RUNNING, RunDetail, RunPart, RunRecord};
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
@@ -43,13 +45,13 @@ pub use vault::{
     NewVaultItem, VaultChange, VaultGrant, VaultItem, VaultKeyState, check_vault_name,
     new_recovery_code, open_with, seal_with, vault_name,
 };
-pub use workspaces::{LocalData, WorkspaceRow};
+pub use workspaces::{Handover, LocalData, WorkspaceRow};
 
 /// Tên file trong thư mục dữ liệu của app.
 pub const DATABASE: &str = "s1post.db";
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 10] = [
+const MIGRATIONS: [&str; 11] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -60,6 +62,7 @@ const MIGRATIONS: [&str; 10] = [
     include_str!("schema/8.sql"),
     include_str!("schema/9.sql"),
     include_str!("schema/10.sql"),
+    include_str!("schema/11.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -98,6 +101,8 @@ impl Db {
         db.purge_history(i64::MAX)?;
         db.purge_runs(i64::MAX)?;
         db.interrupt_runs()?;
+        db.purge_mock_runs()?;
+        db.interrupt_mock_runs()?;
         db.purge_vault()?;
         db.seal_old_values()?;
         Ok(db)

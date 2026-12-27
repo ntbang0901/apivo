@@ -5,6 +5,7 @@ import { setLanguage, t } from '@/i18n';
 import { toast, toastError } from '@/ui/toast';
 import { checkDrafts, fillDrafts } from './docs';
 import { dispatch, onEngine } from './events';
+import { sayGoodbye } from './farewell';
 import { writeNow } from './later';
 import { fillMemory, recall, remember } from './memory';
 import { readOwn, writeOwn } from './own';
@@ -33,6 +34,10 @@ export const useSession = create<{
   opening: null,
   problem: null,
 }));
+
+/** Khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ ghi trong file. */
+export const workspaceTitle = (workspace: WorkspaceInfo | null): string =>
+  workspace?.scratch ? t('Khu nháp') : (workspace?.name ?? '');
 
 let listening = false;
 
@@ -80,18 +85,29 @@ export const openWorkspace = (path: string): Promise<boolean> =>
   inTurn(async () => {
     const { workspace, lost } = useSession.getState();
     if (workspace?.path === path && !lost) return true;
-    useSession.setState({ opening: path });
-    try {
-      await enter(await call('workspace.open', { path }));
-      return true;
-    } catch (error) {
-      if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
-      else await welcome(errorMessage(error));
-      return false;
-    } finally {
-      useSession.setState({ opening: null });
-    }
+    return switchTo(path, () => call('workspace.open', { path }));
   });
+
+/** Chỗ thử ngay không cần chọn thư mục, được tạo ở lần đầu cần tới. */
+export const openScratch = (): Promise<boolean> =>
+  inTurn(async () => {
+    if (useSession.getState().workspace?.scratch) return true;
+    return switchTo(t('Khu nháp'), () => call('workspace.scratch'));
+  });
+
+async function switchTo(shown: string, load: () => Promise<WorkspaceInfo>): Promise<boolean> {
+  useSession.setState({ opening: shown });
+  try {
+    await enter(await load());
+    return true;
+  } catch (error) {
+    if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
+    else await welcome(errorMessage(error));
+    return false;
+  } finally {
+    useSession.setState({ opening: null });
+  }
+}
 
 export const createWorkspace = (path: string, name: string, template?: Template): Promise<void> =>
   inTurn(async () => {
@@ -113,7 +129,10 @@ async function fill(workspace: WorkspaceInfo): Promise<void> {
   // Bỏ cây cũ xuống trước, để không khung nào vẽ dữ liệu của workspace này bằng tab của workspace kia.
   const left = useSession.getState().workspace;
   useSession.setState({ phase: 'starting', workspace: null, lost: false });
-  if (left) await call('workspace.close').catch(() => {});
+  if (left) {
+    await sayGoodbye();
+    await call('workspace.close').catch(() => {});
+  }
   enterWorkspace(workspace.id);
   const [tree, states, drafts] = await Promise.all([
     call('workspace.tree'),
@@ -134,6 +153,7 @@ async function fill(workspace: WorkspaceInfo): Promise<void> {
 export const closeWorkspace = (): Promise<void> =>
   inTurn(async () => {
     await writeNow();
+    await sayGoodbye();
     await call('workspace.close');
     await leave();
   });
@@ -182,8 +202,9 @@ onEngine('workspaceLost', () => useSession.setState({ lost: true }));
 onEngine('workspaceMoved', ({ path }) => {
   const { id } = useSession.getState().workspace ?? {};
   void inTurn(async () => {
-    // Trong lúc đợi tới lượt, người dùng có thể đã sang workspace khác.
-    if (useSession.getState().workspace?.id !== id) return;
+    // Trong lúc đợi tới lượt, người dùng có thể đã sang workspace khác, hoặc đã mở chỗ mới rồi.
+    const now = useSession.getState().workspace;
+    if (now?.id !== id || now?.path === path) return;
     try {
       await enter(await call('workspace.open', { path }));
     } catch (error) {

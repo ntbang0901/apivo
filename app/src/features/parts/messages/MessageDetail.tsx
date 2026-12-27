@@ -86,6 +86,9 @@ export function MessageDetail({ log, row, isGone, onClose }: Props) {
         </div>
         <IconButton label={t('Đóng chi tiết')} icon={X} size="sm" onClick={onClose} />
       </header>
+      <p className={styles.hint}>
+        {t('Shift+bấm một tin khác, hoặc Shift+mũi tên, để xem hai tin cách nhau bao lâu.')}
+      </p>
       {isGone && <Banner kind="warn">{t('Tin này đã bị bỏ để nhường chỗ')}</Banner>}
       {problem && !isGone && <Banner kind="error">{problem}</Banner>}
       {content && (

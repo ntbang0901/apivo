@@ -1,4 +1,5 @@
 use s1post_local::HistoryEntry;
+use s1post_mock::{CallRecord, MockCounts};
 use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
@@ -6,8 +7,10 @@ use ts_rs::TS;
 use crate::domain::{
     asks::Ask,
     console::ConsoleEntry,
+    dataset::DatasetTrouble,
     login::LoginView,
     run::result::{RunCounts, RunEntry, RunRow},
+    socket::{SocketClosed, SocketHeartbeat, SocketRetry, SocketState},
     workspace::CloneStage,
 };
 
@@ -116,6 +119,26 @@ pub enum AppEvent {
     },
     /// Danh sách các lần chạy đã đổi: xóa, đưa lại hoặc nhập vào.
     RunsChanged,
+    /// Một nguồn đang được nạp: đã đọc `done` trên `total` byte của file.
+    DataProgress {
+        job: String,
+        source: String,
+        done: f64,
+        total: f64,
+    },
+    DataReady {
+        dataset: String,
+        source: String,
+    },
+    /// Câu đang chạy đã có thêm dòng. `done` là đã chạy xong, kể cả khi hỏng giữa chừng.
+    QueryProgress {
+        job: String,
+        rows: f64,
+        done: bool,
+        trouble: Option<DatasetTrouble>,
+    },
+    /// File dữ liệu trong `datasets/` vừa đổi.
+    DataFilesChanged,
     /// Kho tin của một phiên đã đổi. Gom lại chừng mỗi 100 ms, không mang nội dung.
     LiveChanged {
         log: String,
@@ -124,6 +147,25 @@ pub enum AppEvent {
         /// Số thứ tự của tin mới nhất, 0 khi đang trống.
         last: u64,
         dropped: u64,
+    },
+    /// Một mock vừa bật, tắt, đổi kịch bản, hoặc lịch sử chạy của mock đã đổi.
+    MocksChanged,
+    /// Những lời gọi mock vừa nhận, gom lại chừng mỗi 100 ms.
+    MockCalls {
+        #[ts(type = "number")]
+        run: i64,
+        /// Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
+        rows: Vec<CallRecord>,
+        counts: MockCounts,
+    },
+    /// Một phiên WebSocket sang trạng thái khác, hoặc server vừa ping.
+    SocketChanged {
+        session: String,
+        state: SocketState,
+        retry: Option<SocketRetry>,
+        closed: Option<SocketClosed>,
+        heartbeat: SocketHeartbeat,
+        step: u64,
     },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,

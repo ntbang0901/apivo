@@ -2,7 +2,7 @@
 
 pub(crate) mod cache;
 pub(crate) mod kind;
-mod listing;
+pub(crate) mod listing;
 mod read;
 mod save;
 mod view;

@@ -20,13 +20,14 @@ pub(super) struct Picked {
     pub export: Export,
     pub title: Title,
     pub paths: HashMap<String, String>,
-    pub unreadable: Vec<Omission>,
+    /// Thứ được chọn mà không vào được file: file hỏng, mock, dataset và mẫu header.
+    pub left_out: Vec<Omission>,
 }
 
 impl Picked {
     pub fn read(files: &Workspace, items: Option<&[String]>) -> Result<Self, StoreError> {
-        let is_whole = items.is_none();
         let every;
+        let is_everything = items.is_none();
         let items = match items {
             Some(items) => items,
             None => {
@@ -59,7 +60,7 @@ impl Picked {
         chosen.dedup();
 
         let mut paths = HashMap::new();
-        let mut unreadable = vec![];
+        let mut left_out = vec![];
         let mut export = Export {
             workspace: files.manifest().name.clone(),
             ..Export::default()
@@ -72,7 +73,7 @@ impl Picked {
                 continue;
             };
             let name = whole.doc.name().to_owned();
-            walk(files, root, "", &wanted, false, &mut paths, &mut unreadable);
+            walk(files, root, "", &wanted, false, &mut paths, &mut left_out);
             if wanted.contains(root.as_str()) {
                 names.push(name);
             } else {
@@ -96,7 +97,7 @@ impl Picked {
                 };
                 paths.insert(id.clone(), doc.name.clone());
                 if let Some(problem) = &entry.problem {
-                    unreadable.push(broken(&id, &entry.path.display(), &problem.message));
+                    left_out.push(broken(&id, &entry.path.display(), &problem.message));
                     break;
                 }
                 next = doc.extends.clone();
@@ -117,18 +118,30 @@ impl Picked {
             paths.insert(GLOBALS.into(), doc.name.clone());
             match &entry.problem {
                 Some(problem) => {
-                    unreadable.push(broken(GLOBALS, &entry.path.display(), &problem.message));
+                    left_out.push(broken(GLOBALS, &entry.path.display(), &problem.message));
                 }
                 None => export.globals = Some(doc.clone()),
             }
         }
         let presets = &files.manifest().header_presets;
-        if is_whole && !presets.is_empty() {
+        if is_everything && !presets.is_empty() {
             let names: Vec<&str> = presets.iter().map(|one| one.name.as_str()).collect();
-            unreadable.push(Omission {
+            left_out.push(Omission {
                 item: String::new(),
                 note: OmissionNote::HeaderPresets {
                     names: names.join(", "),
+                },
+            });
+        }
+        // TODO: bỏ khi định dạng của s1post chứa được mock và dataset.
+        let homeless = files.mocks().iter().chain(files.datasets());
+        for id in homeless.filter(|_| is_everything) {
+            let entry = files.get(id)?;
+            paths.insert(id.clone(), entry.doc.name().to_owned());
+            left_out.push(Omission {
+                item: id.clone(),
+                note: OmissionNote::ItemNotWritten {
+                    kind: entry.kind.title().to_owned(),
                 },
             });
         }
@@ -140,7 +153,7 @@ impl Picked {
             export,
             title: Title { name, layers },
             paths,
-            unreadable,
+            left_out,
         })
     }
 }
@@ -191,7 +204,7 @@ fn walk(
     wanted: &HashSet<&str>,
     is_inside: bool,
     paths: &mut HashMap<String, String>,
-    unreadable: &mut Vec<Omission>,
+    left_out: &mut Vec<Omission>,
 ) {
     let Ok(entry) = files.get(id) else {
         return;
@@ -212,13 +225,13 @@ fn walk(
     if let Some(problem) = &entry.problem {
         if is_inside {
             paths.insert(id.to_owned(), name);
-            unreadable.push(broken(id, &entry.path.display(), &problem.message));
+            left_out.push(broken(id, &entry.path.display(), &problem.message));
         }
         return;
     }
     paths.insert(id.to_owned(), name.clone());
     for child in &entry.children {
-        walk(files, child, &name, wanted, is_inside, paths, unreadable);
+        walk(files, child, &name, wanted, is_inside, paths, left_out);
     }
 }
 

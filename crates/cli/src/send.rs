@@ -23,6 +23,7 @@ use crate::{
     args::SendArgs,
     body::decode,
     broken::answer,
+    dataset,
     ledger::Ledger,
     network,
     output::{self, Access, Place, print},
@@ -83,6 +84,13 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     if !args.json {
         listeners.push(attempts.clone());
     }
+    let scripted = dataset::for_scripts(dataset::ForScripts {
+        files: &args.variables.dataset,
+        near: args.network.working_dir.as_deref(),
+        allow_outside_files: args.network.allow_outside_files,
+        named: setup.named,
+        shelf: &setup.shelf,
+    })?;
     let options = RunOptions {
         environment: before.environment,
         globals: before.globals,
@@ -93,6 +101,8 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         retry: network::retry(&args.network, true),
         preview: args.network.dry_run,
         vault: Some(setup.vault),
+        datasets: Some(scripted.datasets),
+        names: scripted.names,
         answers,
         ..RunOptions::default()
     };
@@ -204,6 +214,7 @@ impl Listener for Attempts {
             Event::Warning { .. }
             | Event::Traffic { .. }
             | Event::Console { .. }
+            | Event::Query { .. }
             | Event::Test { .. } => {
                 let mut events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
                 events.push(event.clone());
@@ -252,7 +263,7 @@ fn show(
         }
     }
     for event in events {
-        if let Event::Console { .. } | Event::Test { .. } = event {
+        if let Event::Console { .. } | Event::Query { .. } | Event::Test { .. } = event {
             screen.on(event);
         }
     }

@@ -10,7 +10,8 @@ use std::{
 use s1post_core::Scope;
 use s1post_model::Collection;
 use s1post_runner::{
-    Event, ItemOutcome, Limits, Listener, PlanError, Retry, RunEnd, RunOptions, Runner, Selection,
+    Beyond, DataRows, Event, ItemOutcome, Limits, Listener, PlanError, Retry, Rows, RunEnd,
+    RunOptions, Runner, Selection,
 };
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
@@ -47,7 +48,7 @@ async fn each_row_is_one_iteration_and_the_last_row_repeats() {
     for (paths, iterations, trail) in cases {
         let server = Server::start();
         let ran = go(&server, &[get("A", "/{{p}}")], |options| {
-            options.data = rows(paths);
+            options.data = rows(paths).into();
             options.iterations = iterations;
         })
         .await;
@@ -57,13 +58,64 @@ async fn each_row_is_one_iteration_and_the_last_row_repeats() {
 }
 
 #[tokio::test]
+async fn extra_iterations_repeat_the_last_row_start_over_or_do_not_run() {
+    let cases = [
+        (Beyond::Last, "/1 /2 /3 /3 /3"),
+        (Beyond::Loop, "/1 /2 /3 /1 /2"),
+        (Beyond::Stop, "/1 /2 /3"),
+    ];
+    for (beyond, trail) in cases {
+        let server = Server::start();
+        let ran = go(&server, &[get("A", "/{{p}}")], |options| {
+            options.data = rows(&["1", "2", "3"]).into();
+            options.beyond = beyond;
+            options.iterations = Some(5);
+        })
+        .await;
+        assert_eq!(server.trail(), trail);
+        assert_eq!(ran.outcome.broken, None);
+    }
+}
+
+/// Hai dòng đầu đọc được, dòng sau thì không.
+#[derive(Debug)]
+struct Torn;
+
+impl DataRows for Torn {
+    fn len(&self) -> u32 {
+        4
+    }
+
+    fn row(&self, at: u32) -> Result<Scope, String> {
+        match at {
+            0 | 1 => Ok(rows(&["1", "2"])[at as usize].clone()),
+            _ => Err("không đọc được dòng 3".into()),
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_row_that_cannot_be_read_ends_the_run_with_the_reason() {
+    let server = Server::start();
+    let ran = go(&server, &[get("A", "/{{p}}")], |options| {
+        options.data = Rows::Read(Arc::new(Torn));
+    })
+    .await;
+    assert_eq!(server.trail(), "/1 /2");
+    assert_eq!(ran.outcome.broken.as_deref(), Some("không đọc được dòng 3"));
+}
+
+#[tokio::test]
 async fn variables_live_on_into_the_next_iteration() {
     let server = Server::start();
     let source = "pm.variables.set('cục bộ', (pm.variables.get('cục bộ') || 0) + 1);
         pm.environment.set('env', (pm.environment.get('env') || 0) + 1);
         console.log(pm.info.iteration, pm.info.iterationCount, pm.iterationData.get('p'));";
     let item = scripted("A", "/{{cục bộ}}/{{env}}", &[before(source)]);
-    let ran = go(&server, &[item], |options| options.data = rows(&["x", "y"])).await;
+    let ran = go(&server, &[item], |options| {
+        options.data = rows(&["x", "y"]).into()
+    })
+    .await;
     assert_eq!(server.trail(), "/1/1 /2/2");
     assert_eq!(ran.console(), ["0 2 x", "1 2 y"]);
     assert_eq!(text(&ran, "environment", "env"), "2");

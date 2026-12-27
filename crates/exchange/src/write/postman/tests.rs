@@ -1,7 +1,7 @@
 use s1post_store::{
     BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleResponse, Field,
     FolderDoc, LinkDoc, ProxyChoice, RequestDoc, RunConfig, SavedBody, Scripts, SendSettings, Tree,
-    VariableDoc,
+    UrlRules, VariableDoc,
 };
 use serde_json::{Value, json};
 
@@ -483,4 +483,26 @@ fn a_websocket_stays_out_of_the_file_and_is_named() {
         }]
     );
     assert!(!Collections.holds(&socket("ws").doc, "/headers/0/value"));
+}
+
+#[test]
+fn the_old_url_processor_is_left_out_and_said_so() {
+    let doc = RequestDoc {
+        name: "Cũ".into(),
+        url: "http://a.vn".into(),
+        settings: SendSettings {
+            url_rules: Some(UrlRules::Old),
+            ..SendSettings::default()
+        },
+        ..RequestDoc::default()
+    };
+    let named = CollectionDoc {
+        name: "C".into(),
+        ..CollectionDoc::default()
+    };
+    let tree = collection("c", named, vec![request("r", doc)]);
+    let output = write(&Collections, &one(tree), json!({}));
+    assert!(!text(&output, "C.postman_collection.json").contains("urlProcessor"));
+    let notes: Vec<_> = output.omissions.iter().map(|one| &one.note).collect();
+    assert_eq!(notes, [&OmissionNote::OldUrlRules]);
 }

@@ -6,7 +6,7 @@ use std::fmt;
 use async_trait::async_trait;
 use s1post_cookies::Cookie;
 use s1post_core::{Scopes, value_in_request};
-use s1post_model::UrlDef;
+use s1post_model::{Encoding, UrlDef};
 
 use crate::ScriptAsker;
 
@@ -36,7 +36,7 @@ pub(crate) fn saved_host(url: &str, scopes: &Scopes) -> Option<String> {
     let mut url = url.to_owned();
     for _ in 0..DEPTH {
         let Some(start) = url.find("{{") else {
-            let wire = UrlDef::parse(&url).to_wire(true).ok()?;
+            let wire = UrlDef::parse(&url).to_wire(Encoding::Standard).ok()?;
             return Some(wire.host);
         };
         let end = start + url[start..].find("}}")?;

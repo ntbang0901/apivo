@@ -14,6 +14,7 @@ test('mục chỉ có WebSocket thì không mời chạy, chọn lẫn với req
   fillTree({
     collections: [],
     environments: [],
+    mocks: [],
     nodes: Object.fromEntries(nodes.map((one) => [one.id, one])),
   });
   const labels = (...ids: string[]) =>

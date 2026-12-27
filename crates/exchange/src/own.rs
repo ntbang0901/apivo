@@ -44,6 +44,11 @@ impl Format for Own {
         let file = File::parse(source.bytes)?;
         bundle.order = Some(file.order);
         match file.doc {
+            Doc::Dataset(_) => {
+                return Err(Unreadable::new(
+                    "dataset không nhập được ở đây, hãy chép file vào thư mục datasets của workspace",
+                ));
+            }
             Doc::Request(doc) => bundle.requests.push(*doc),
             Doc::WebSocket(_) => bundle.others.push(file.doc),
             Doc::Environment(mut doc) => {
@@ -57,6 +62,8 @@ impl Format for Own {
                     bundle.environments.push(doc);
                 }
             }
+            // Mock chỉ có nghĩa trong workspace của nó, nên không nhận diện ở `KINDS`.
+            Doc::Mock(_) => {}
             Doc::Collection(_) | Doc::Folder(_) => {
                 let children = children(&beside.list(), beside, &mut bundle);
                 let doc = match file.doc {
@@ -95,7 +102,11 @@ fn own_proxy(doc: &Doc) -> Option<(&str, &str)> {
     let (name, settings) = match doc {
         Doc::Collection(doc) => (&doc.name, &doc.settings),
         Doc::Folder(doc) => (&doc.name, &doc.settings),
-        Doc::Request(_) | Doc::WebSocket(_) | Doc::Environment(_) => return None,
+        Doc::Request(_)
+        | Doc::WebSocket(_)
+        | Doc::Environment(_)
+        | Doc::Dataset(_)
+        | Doc::Mock(_) => return None,
     };
     let Some(ProxyChoice::Custom { url, .. }) = &settings.proxy else {
         return None;

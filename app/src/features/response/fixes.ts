@@ -1,13 +1,11 @@
 import type { FailureKind, SendReport, SendSettings } from '@/engine/api';
-import { call } from '@/engine/client';
+import { openProxy } from '@/features/parts/openProxy';
 import { t } from '@/i18n';
-import { openPlace } from '@/shell/openPlace';
 import { docOf, editDoc } from '@/state/docs';
 import { writeNow } from '@/state/later';
 import { showSection } from '@/state/sections';
 import { changeSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
-import { nodeOf } from '@/state/tree';
 import { send } from '../request/UrlBar';
 import type { Step } from './advice';
 
@@ -52,15 +50,6 @@ export function fixesFor(id: string, { error }: SendReport): Step[] {
     token: [show(t('Mở Xác thực'), 'auth')],
   };
   return fixes[error.kind] ?? [];
-}
-
-/** Collection hay folder có proxy riêng thì cài đặt của app không dính tới request này. */
-async function openProxy(id: string): Promise<void> {
-  const parent = nodeOf(id)?.parent ?? docOf(id)?.parent;
-  const levels = parent ? await call('item.lineage', { id: parent }) : [];
-  const own = levels.find((level) => level.settings.proxy);
-  if (own?.settings.proxy?.mode !== 'custom') return openSettings('proxy');
-  await openPlace(own.id, { pointer: '/settings/proxy/url', from: 0, to: 0 });
 }
 
 function plainHttp(id: string): Step[] {

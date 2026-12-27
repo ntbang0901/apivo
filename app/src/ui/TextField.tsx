@@ -124,6 +124,9 @@ export function SearchField({ label, value, onChange, className, ...rest }: Sear
   );
 }
 
+/** Phần ruột giữ các con số này trong 32 bit. */
+const MOST = 4_294_967_295;
+
 interface NumberProps extends FieldProps {
   value: number | null;
   onChange: (value: number | null) => void;
@@ -141,7 +144,7 @@ export function NumberField({
   value,
   onChange,
   min = 0,
-  max,
+  max = MOST,
   onDone,
   unit,
   placeholder,
@@ -152,7 +155,7 @@ export function NumberField({
   const [typed, setTyped] = useState<string | null>(null);
   const change = (text: string) => {
     if (!/^\d*$/.test(text)) return;
-    const number = max ? Math.min(Number(text), max) : Number(text);
+    const number = Math.min(Number(text), max);
     setTyped(text && String(number));
     if (text === '') onChange(null);
     else if (number >= min) onChange(number);

@@ -26,6 +26,7 @@ export const opened = (id: string, change: Partial<WorkspaceInfo> = {}): Workspa
   environment: null,
   sharedLook: null,
   ownLook: null,
+  scratch: false,
   ...change,
 });
 

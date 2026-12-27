@@ -4,7 +4,9 @@ import type { GitStatus } from '@/engine/api';
 import { call } from '@/engine/client';
 import { typeInTerminal } from '@/features/parts/typeInTerminal';
 import { t } from '@/i18n';
+import { ScratchOnly } from '@/shell/Scratch';
 import { SidebarFrame } from '@/shell/SidebarFrame';
+import { useSession } from '@/state/session';
 import { Button, IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { Banner, EmptyState } from '@/ui/Notice';
@@ -120,6 +122,16 @@ function Ready({ status }: { status: GitStatus }) {
 
 /** Mục Git trong thanh bên. */
 export function GitView() {
+  const isScratch = useSession((state) => state.workspace?.scratch);
+  if (!isScratch) return <Repository />;
+  return (
+    <SidebarFrame title="Git">
+      <ScratchOnly />
+    </SidebarFrame>
+  );
+}
+
+function Repository() {
   const { status, problem, busy, job } = useGit();
   useEffect(() => void refresh(), []);
   const next = problem && nextStep(problem);

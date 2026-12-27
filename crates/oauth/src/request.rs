@@ -3,7 +3,7 @@
 use base64::{Engine, prelude::BASE64_STANDARD};
 use percent_encoding::percent_decode_str;
 use s1post_core::{Body, Headers, Request, WireUrl};
-use s1post_model::UrlDef;
+use s1post_model::{Encoding, UrlDef};
 
 use crate::{
     ClientAuth, Config, ExtraParam, Grant, OAuthError, Place, Token,
@@ -150,7 +150,7 @@ pub(crate) fn placed(extra: &[ExtraParam], place: Place) -> Pairs {
 }
 
 pub(crate) fn wire(url: &str) -> Result<WireUrl, OAuthError> {
-    let wire = UrlDef::parse(url).to_wire(true);
+    let wire = UrlDef::parse(url).to_wire(Encoding::Standard);
     let wire = wire
         .map_err(|error| OAuthError::Invalid(format!("địa chỉ {url} không dùng được: {error}")))?;
     if !matches!(wire.scheme.as_str(), "http" | "https") {

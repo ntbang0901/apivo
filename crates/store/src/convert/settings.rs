@@ -1,7 +1,7 @@
 use s1post_model::{PROXY_KEY, Settings};
 use serde_json::{Map, Value};
 
-use crate::{HttpChoice, SendSettings};
+use crate::{HttpChoice, SendSettings, UrlRules};
 
 /// Cách gửi ở dạng `protocolProfileBehavior` của Postman, thứ mà engine đọc.
 pub fn to_model(doc: &SendSettings) -> Settings {
@@ -33,6 +33,17 @@ pub fn to_model(doc: &SendSettings) -> Settings {
         doc.keep_authorization.map(Value::Bool),
     );
     put("removeRefererHeaderOnRedirect", not(doc.send_referer));
+    // Khóa riêng của ta: Postman không ghi lựa chọn bộ xử lý URL vào file.
+    put(
+        "urlProcessor",
+        doc.url_rules.map(|rules| {
+            match rules {
+                UrlRules::New => "new",
+                UrlRules::Old => "old",
+            }
+            .into()
+        }),
+    );
     put("disableUrlEncoding", not(doc.encode_url));
     put("disableCookies", not(doc.use_cookies));
     put("disableBodyPruning", doc.always_send_body.map(Value::Bool));
@@ -101,6 +112,14 @@ pub(super) fn from_model(settings: &Settings) -> SendSettings {
     };
     doc.max_redirects = number("maxRedirects");
     doc.timeout_ms = number("requestTimeout");
+    doc.url_rules = match rest.get("urlProcessor").and_then(Value::as_str) {
+        Some("new") => Some(UrlRules::New),
+        Some("old") => Some(UrlRules::Old),
+        _ => None,
+    };
+    if doc.url_rules.is_some() {
+        rest.shift_remove("urlProcessor");
+    }
     let version = match rest.get("protocolVersion").and_then(Value::as_str) {
         Some("http1") => Some(HttpChoice::Http1),
         Some("http2") => Some(HttpChoice::Http2),

@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use s1post_local::Db;
-use s1post_store::{HttpChoice, SendSettings};
+use s1post_store::{HttpChoice, SendSettings, UrlRules};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -18,6 +18,8 @@ pub struct AppSettings {
     /// Cỡ của cả giao diện, tính bằng phần trăm.
     pub zoom: u16,
     pub request_layout: RequestLayout,
+    /// Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+    pub variable_columns: VariableColumns,
     /// Hiện tên method hoặc biểu tượng cạnh tên tab.
     pub tab_icons: bool,
     /// Hết chỗ thì xếp tab thành nhiều hàng thay vì cuộn ngang.
@@ -48,7 +50,9 @@ pub struct AppSettings {
     pub tls_key_log: String,
     pub history: HistorySettings,
     pub runs: RunSettings,
+    pub datasets: DatasetSettings,
     pub changes: ChangeSettings,
+    pub mocks: MockSettings,
     pub vault: VaultSettings,
     /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
     pub trash_days: u32,
@@ -65,6 +69,7 @@ impl Default for AppSettings {
             language: Language::System,
             zoom: 100,
             request_layout: RequestLayout::Rows,
+            variable_columns: VariableColumns::One,
             tab_icons: true,
             wrap_tabs: false,
             preview_tabs: true,
@@ -84,7 +89,9 @@ impl Default for AppSettings {
             tls_key_log: String::new(),
             history: HistorySettings::default(),
             runs: RunSettings::default(),
+            datasets: DatasetSettings::default(),
             changes: ChangeSettings::default(),
+            mocks: MockSettings::default(),
             vault: VaultSettings::default(),
             trash_days: 30,
             shortcuts: BTreeMap::new(),
@@ -104,6 +111,7 @@ fn standard_send() -> SendSettings {
         keep_method: Some(false),
         keep_authorization: Some(false),
         send_referer: Some(true),
+        url_rules: Some(UrlRules::New),
         encode_url: Some(true),
         use_cookies: Some(true),
         always_send_body: Some(false),
@@ -125,6 +133,7 @@ fn complete(send: SendSettings) -> SendSettings {
         keep_method: send.keep_method.or(standard.keep_method),
         keep_authorization: send.keep_authorization.or(standard.keep_authorization),
         send_referer: send.send_referer.or(standard.send_referer),
+        url_rules: send.url_rules.or(standard.url_rules),
         encode_url: send.encode_url.or(standard.encode_url),
         use_cookies: send.use_cookies.or(standard.use_cookies),
         always_send_body: send.always_send_body.or(standard.always_send_body),
@@ -159,6 +168,13 @@ pub enum RequestLayout {
     Rows,
     Columns,
     Auto,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum VariableColumns {
+    One,
+    Two,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -290,6 +306,19 @@ impl Default for RunSettings {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DatasetSettings {
+    /// Tổng cỡ nhiều nhất của các bản đệm file dữ liệu, tính bằng GB.
+    pub cache_gb: u16,
+}
+
+impl Default for DatasetSettings {
+    fn default() -> Self {
+        Self { cache_gb: 10 }
+    }
+}
+
 /// Lịch sử thay đổi mà app tự giữ trên máy.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -306,6 +335,19 @@ impl Default for ChangeSettings {
             keep: 100,
             days: 90,
         }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MockSettings {
+    /// Số lần chạy được giữ lại của mỗi mock.
+    pub keep: u32,
+}
+
+impl Default for MockSettings {
+    fn default() -> Self {
+        Self { keep: 20 }
     }
 }
 
@@ -342,6 +384,7 @@ impl AppSettings {
         self.zoom = self.zoom.clamp(60, 200);
         self.editor.font_size = self.editor.font_size.clamp(6, 40);
         self.editor.indent = self.editor.indent.clamp(1, 8);
+        self.datasets.cache_gb = self.datasets.cache_gb.clamp(1, 200);
         self
     }
 

@@ -13,7 +13,7 @@ interface Props {
 
 /** Đã nối từ đâu tới đâu, bằng gì. */
 export function Connection({ connection, version, brief = false }: Props) {
-  const { local, remote, reused, proxy, tls } = connection;
+  const { local, remote, reused, proxy, tls, mock } = connection;
   const [leaf] = tls?.certificates ?? [];
   const client = tls?.client;
   const own = client?.certificate;
@@ -21,6 +21,12 @@ export function Connection({ connection, version, brief = false }: Props) {
   return (
     <>
       <dl className={`${styles.facts} selectable`}>
+        {mock && (
+          <>
+            <dt>{t('Trả lời bởi')}</dt>
+            <dd>{t('mock «{name}» trên máy này, không tới server thật', { name: mock })}</dd>
+          </>
+        )}
         <dt>{proxy ? t('Địa chỉ proxy') : t('Địa chỉ server')}</dt>
         <dd>
           {remote ?? t('Không rõ')}

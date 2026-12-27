@@ -8,12 +8,14 @@ import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { score } from '@/search/match';
 import { lookOf } from '@/state/look';
-import { useSession } from '@/state/session';
+import { describeScratch, loadScratch, useScratch } from '@/state/scratch';
+import { openScratch, useSession, workspaceTitle } from '@/state/session';
 import { inUse, loadKnown, useKnown } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
 import { ContextMenu } from '@/ui/Menu';
 import { PathText } from './PathText';
 import { runCommand } from './registry';
+import { ScratchStrip } from './Scratch';
 import { WorkspaceMark } from './WorkspaceMark';
 import { WorkspacePreview } from './WorkspacePreview';
 import styles from './WorkspaceSwitcher.module.css';
@@ -27,7 +29,7 @@ export function WorkspaceSwitcher() {
   const workspace = useSession((state) => state.workspace);
   const open = useSwitcher((state) => state.open);
   const input = useRef<HTMLInputElement>(null);
-  const name = workspace?.name ?? '';
+  const name = workspaceTitle(workspace);
   return (
     <Base.Root open={open} onOpenChange={setOpen}>
       <Base.Trigger
@@ -61,11 +63,15 @@ function find(list: KnownWorkspace[], query: string): KnownWorkspace[] {
 function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }) {
   const known = useKnown((state) => state.list);
   const current = useSession((state) => state.workspace?.id);
+  const isScratch = useSession((state) => state.workspace?.scratch);
   const [query, setQuery] = useState('');
   const [pointed, setPointed] = useState<string | null>(null);
   const preview = useRef<HTMLDivElement>(null);
   // Nhánh Git và chỗ của thư mục có thể vừa đổi ở ngoài app.
-  useEffect(() => void loadKnown().catch(() => {}), []);
+  useEffect(() => {
+    void loadKnown().catch(() => {});
+    void loadScratch().catch(() => {});
+  }, []);
   const list = useMemo(() => find(inUse(known), query), [known, query]);
   // Mở hộp rồi Enter ngay là sang workspace khác, không phải mở lại chính cái đang mở.
   const start = query ? 0 : list.findIndex(({ id }) => id !== current);
@@ -93,6 +99,7 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
 
   return (
     <>
+      {isScratch && <ScratchStrip onLeave={() => setOpen(false)} />}
       <div className={styles.search}>
         <Search size={14} aria-hidden />
         <input
@@ -130,7 +137,12 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
               onChoose={(apart) => choose(workspace, apart)}
             />
           ))}
-          {list.length === 0 && <p className={styles.none}>{t('Không có workspace nào khớp')}</p>}
+          {list.length === 0 && (
+            // Khu nháp không nằm trong danh sách, nên máy mới đứng ở đó thì danh sách trống.
+            <p className={styles.none}>
+              {query ? t('Không có workspace nào khớp') : t('Chưa có workspace nào khác')}
+            </p>
+          )}
         </div>
         {chosen && (
           <div ref={preview} className={styles.preview}>
@@ -144,8 +156,26 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
           </div>
         )}
       </div>
+      {!isScratch && <ScratchRow />}
       <Footer />
     </>
+  );
+}
+
+/** Khu nháp đứng riêng dưới các workspace, và chỉ khi trong đó có gì. */
+function ScratchRow() {
+  const contents = useScratch((state) => state.contents);
+  if (!contents?.something) return null;
+  const open = () => {
+    setOpen(false);
+    void openScratch();
+  };
+  return (
+    <button type="button" className={styles.scratch} onClick={open}>
+      <WorkspaceMark name={t('Khu nháp')} look={null} />
+      <span className={styles.name}>{t('Khu nháp')}</span>
+      <span className={styles.path}>{describeScratch(contents)}</span>
+    </button>
   );
 }
 

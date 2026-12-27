@@ -11,14 +11,12 @@ use async_trait::async_trait;
 use s1post_core::Scope;
 use s1post_model::Settings;
 use s1post_runner::{
-    Answer, Errand, Event, ItemReport, Limits, Listener, RunOptions, Runner, SavedRequests,
-    Selection, Source, Vault, plain_name, split_key,
+    Answer, Datasets, Errand, Event, ItemReport, Limits, Listener, RunOptions, Runner,
+    SavedRequests, Selection, Source, Vault, plain_name, split_key,
 };
 use s1post_store::{Workspace, collection_to_model};
 
-use crate::{
-    args::NetworkArgs, load, masks::Masks, network, report::terminal::Terminal, setup::Everyone,
-};
+use crate::{load, masks::Masks, report::terminal::Terminal, setup::Everyone};
 
 /// Dùng chung cho cả lệnh, qua mọi collection sẽ chạy.
 pub struct Shared {
@@ -30,31 +28,10 @@ pub struct Shared {
     pub limits: Limits,
     pub settings: Settings,
     pub ignore_saved_proxy: bool,
+    pub datasets: Arc<dyn Datasets>,
+    pub names: Arc<HashMap<String, String>>,
     /// Response mới nhất của mỗi request đã gửi, theo ID, để khỏi đăng nhập lại ở collection sau.
-    latest: Mutex<HashMap<String, Answer>>,
-}
-
-impl Shared {
-    pub fn new(
-        runner: Arc<Runner>,
-        masks: Masks,
-        screen: Option<Arc<Terminal>>,
-        vault: Arc<dyn Vault>,
-        answers: HashMap<String, String>,
-        network: &NetworkArgs,
-    ) -> Arc<Self> {
-        Arc::new(Self {
-            runner,
-            masks,
-            screen,
-            vault,
-            answers,
-            limits: network::limits(network, None),
-            settings: network::settings(network),
-            ignore_saved_proxy: network::picks_proxy(network),
-            latest: Mutex::default(),
-        })
-    }
+    pub latest: Mutex<HashMap<String, Answer>>,
 }
 
 impl Listener for Shared {
@@ -165,6 +142,8 @@ impl SavedRequests for Neighbours {
             ignore_saved_proxy: shared.ignore_saved_proxy,
             answers: shared.answers.clone(),
             vault: Some(shared.vault.clone()),
+            datasets: Some(shared.datasets.clone()),
+            names: shared.names.clone(),
             saved_requests: Some(Arc::new(self.clone())),
             errand,
             ..RunOptions::default()

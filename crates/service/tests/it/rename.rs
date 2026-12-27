@@ -517,3 +517,33 @@ async fn the_proxy_of_a_folder_follows_the_new_name() {
         "http://{{cong_ra}}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_queries_of_a_dataset_follow_the_new_name() {
+    let bench = Bench::new().await;
+    let variables = json!({ "variables": [{ "name": "tinh", "value": "Huế" }] });
+    let local = environment(&bench, "Thử", variables).await;
+    let dataset = json!({ "kind": "dataset", "name": "tinh", "views": [
+        { "id": "v1", "name": "tinh {{tinh}}", "query": "SELECT * FROM tinh WHERE o = {{tinh}}" }
+    ] });
+    let dataset = bench.add(None, dataset).await;
+    let collection = json!({ "kind": "collection", "name": "A", "variables": [{ "name": "tinh", "value": "x" }] });
+    let collection = bench.add(None, collection).await;
+
+    let plan = ask(&local, "tinh", "noi", json!({}));
+    let found = bench.call("variables.uses", plan.clone()).await;
+    assert!(found.to_string().contains("/views/0/query"), "{found}");
+    bench.call("variables.rename", plan).await;
+    let doc = doc_of(&bench, &dataset).await;
+    assert_eq!(
+        doc["views"][0]["query"],
+        "SELECT * FROM tinh WHERE o = {{noi}}"
+    );
+    assert_eq!(doc["views"][0]["name"], "tinh {{tinh}}");
+    assert_eq!(doc["name"], "tinh");
+
+    // Câu của dataset lấy biến từ lần chạy nào thì không biết, nên biến của một collection không kéo nó theo.
+    let plan = ask(&collection, "tinh", "khac", json!({}));
+    let found = bench.call("variables.uses", plan).await;
+    assert!(!found.to_string().contains("/views/"), "{found}");
+}

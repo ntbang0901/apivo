@@ -1,0 +1,39 @@
+.form {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 12px;
+  min-height: 220px;
+  align-content: start;
+}
+
+.form > * {
+  max-width: 100%;
+}
+
+.label {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.area {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  resize: vertical;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 96px;
+  gap: 8px;
+  align-items: end;
+  width: 100%;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

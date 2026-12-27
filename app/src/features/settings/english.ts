@@ -32,6 +32,9 @@ export const english: Dictionary = {
   'Ngôn ngữ': 'Language',
   'Cỡ giao diện': 'Interface size',
   'Chỗ hiện response': 'Response position',
+  'Bảng biến': 'Variable table',
+  'Một cột giá trị': 'One value column',
+  'Initial và Current': 'Initial and Current',
   'Bên dưới': 'Below',
   'Bên phải': 'Right',
   'Tab và lưu': 'Tabs and saving',
@@ -77,6 +80,9 @@ export const english: Dictionary = {
   'Số lần gửi được giữ': 'Number of sends to keep',
   'Cũ hơn thì tự xóa, trừ những lần đã ghim.': 'Older ones are deleted, except the pinned ones.',
   'Chạy collection': 'Collection runs',
+  'Số lần chạy mock được giữ': 'Mock runs kept',
+  'Tính riêng cho từng mock. Cũ hơn thì xóa cùng log của nó.':
+    'Counted per mock. Older runs are deleted with their logs.',
   'Số lần chạy collection được giữ': 'Number of collection runs to keep',
   'Cũ hơn thì tự xóa. Body của response theo hai mục về body ở trên.':
     'Older ones are deleted. Response bodies follow the two body settings above.',
@@ -138,6 +144,9 @@ export const english: Dictionary = {
   'Chứng chỉ': 'Certificates',
   'Phím tắt': 'Shortcuts',
   'Dữ liệu': 'Data',
+  'Bản đệm của dataset được chiếm nhiều nhất': 'Largest size of the dataset cache',
+  'File dữ liệu được nạp vào đây để hỏi nhanh. Đầy thì bản lâu không dùng bị bỏ.':
+    'Data files are loaded here so queries are fast. When it is full, the least used copies are dropped.',
   'Giới thiệu': 'About',
   'Tìm theo tên lệnh': 'Search by command name',
   'Không có lệnh nào khớp': 'No matching commands',

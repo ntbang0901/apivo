@@ -86,6 +86,14 @@ impl Recorder {
         self
     }
 
+    /// Che thêm những giá trị két mà các lượt trước của cùng một kết nối đã dùng.
+    pub fn seeded(self, vaulted: Redactor) -> Self {
+        Self {
+            vaulted: Mutex::new(vaulted),
+            ..self
+        }
+    }
+
     /// Kết quả của chính request, không tính các request do script gửi.
     pub fn answer(&self) -> Option<Arc<ItemReport>> {
         lock(&self.last).clone()
@@ -160,6 +168,19 @@ impl Recorder {
             }],
             Event::Warning { text, .. } => vec![ConsoleBody::Warning {
                 text: redactor.text(text).into_owned(),
+            }],
+            Event::Query { query, .. } => vec![ConsoleBody::Query {
+                dataset: query.dataset.clone(),
+                source: query.source.clone(),
+                sql: redactor.text(&query.sql).into_owned(),
+                rows: query
+                    .rows
+                    .map(|rows| u32::try_from(rows).unwrap_or(u32::MAX)),
+                elapsed: u32::try_from(query.elapsed.as_millis()).unwrap_or(u32::MAX),
+                error: query
+                    .error
+                    .as_ref()
+                    .map(|error| redactor.text(error).into_owned()),
             }],
             Event::Traffic { source, result, .. } => vec![ConsoleBody::Traffic {
                 source: TrafficSource::from(*source),
@@ -302,7 +323,8 @@ impl Listener for Recorder {
         let item = match event {
             Event::Console { item, .. }
             | Event::Traffic { item, .. }
-            | Event::Test { item, .. } => Some(&**item),
+            | Event::Test { item, .. }
+            | Event::Query { item, .. } => Some(&**item),
             Event::Warning { item, .. } => item.as_deref(),
             Event::ItemFinished(report) => Some(&*report.item),
             _ => None,

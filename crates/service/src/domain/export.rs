@@ -156,7 +156,7 @@ async fn plan(ctx: Ctx, params: Selection) -> Result<ExportPlan, ApiError> {
         _ => None,
     };
     let omissions = gathered
-        .unreadable
+        .left_out
         .iter()
         .chain(&output.omissions)
         .map(|one| {

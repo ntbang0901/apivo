@@ -45,6 +45,8 @@ export const GROUPS = {
   request: () => 'Request',
   container: () => t('Collection và folder'),
   environment: () => t('Môi trường§một cái'),
+  dataset: () => t('Dữ liệu'),
+  mock: () => 'Mock',
   workspace: () => 'Workspace',
   command: () => t('Lệnh'),
   setting: () => t('Cài đặt'),
@@ -55,7 +57,7 @@ const entry = (draft: Draft): Entry => ({ ...draft, text: prepare(draft.title, d
 
 /** Mọi thứ tìm được khi gõ chữ thường, theo thứ tự các nhóm. */
 export function allEntries(): Entry[] {
-  const { nodes, collections } = useTree.getState();
+  const { nodes, collections, datasets } = useTree.getState();
   const inTree = collections.flatMap((id) => under(id, nodes));
   const { workspace } = useSession.getState();
   const others = inUse(useKnown.getState().list).filter(({ id }) => id !== workspace?.id);
@@ -63,6 +65,8 @@ export function allEntries(): Entry[] {
     ...inTree.filter(({ kind }) => isItem(kind)),
     ...inTree.filter(({ kind }) => !isItem(kind)),
     ...everyEnvironment(),
+    ...datasets.flatMap((id) => nodes[id] ?? []),
+    ...everyMock(),
   ]
     .map((node) => itemEntry(node, nodes))
     .concat(others.map(workspaceEntry), commandEntries());
@@ -71,6 +75,11 @@ export function allEntries(): Entry[] {
 function everyEnvironment(): TreeNode[] {
   const { nodes, environments } = useTree.getState();
   return [...new Set([...environments, GLOBALS])].flatMap((id) => nodes[id] ?? []);
+}
+
+function everyMock(): TreeNode[] {
+  const { nodes, mocks } = useTree.getState();
+  return mocks.flatMap((id) => nodes[id] ?? []);
 }
 
 function under(id: string, nodes: Record<string, TreeNode>): TreeNode[] {
@@ -91,6 +100,8 @@ const KINDS = {
   collection: 'container',
   folder: 'container',
   environment: 'environment',
+  dataset: 'dataset',
+  mock: 'mock',
 } as const;
 
 function itemEntry(node: TreeNode, nodes: Record<string, TreeNode>): Entry {

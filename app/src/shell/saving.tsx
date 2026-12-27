@@ -7,13 +7,14 @@ import { itemOf } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
 import { showReport, useSends } from '@/state/send';
 import { allTabs, replaceTab } from '@/state/tabs';
-import { isItem, nodeOf } from '@/state/tree';
+import { isItem, nodeOf, useTree } from '@/state/tree';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
 import { toast, toastError } from '@/ui/toast';
 import { settleConflict } from './conflict';
 import { PlacePicker } from './PlacePicker';
+import { itemKindOf } from './registry';
 
 /** Nơi lưu lần trước, để lần sau khỏi phải chọn lại. */
 export const LAST_PLACE = 'last place';
@@ -58,8 +59,10 @@ export async function saveAs(id: string): Promise<string | null> {
 
 /** Đặt một mục vào cây. Tab và response đang xem của nó, nếu có, đi theo sang bản vừa lưu. */
 export async function placeAt(id: string, place: Spot, name: string): Promise<string> {
+  const kind = itemKindOf(docOf(id)?.doc.kind);
   const placed = await placeDoc(id, place, name);
   carryReport(id, placed);
+  kind?.moved?.(id, placed);
   const isMoved = replaceTab({ type: 'item', id }, { type: 'item', id: placed });
   const isShown = isMoved || allTabs().some((tab) => itemOf(tab) === placed);
   if (!isShown) forgetDoc(placed);
@@ -86,7 +89,8 @@ interface SaveDialogProps {
 function SaveDialog({ title, initial, close }: SaveDialogProps) {
   const [name, setName] = useState(initial.name);
   const [chosen, setChosen] = useState(initial.parent);
-  const parent = nodeOf(chosen) ? chosen : null;
+  // Collection vừa tạo ngay trong hộp thoại phải một lúc mới có trong cây, nên phải theo dõi cây.
+  const parent = useTree(({ nodes }) => (chosen && nodes[chosen] ? chosen : null));
   return (
     <Dialog
       title={title}

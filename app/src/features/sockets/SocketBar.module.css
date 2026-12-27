@@ -1,0 +1,62 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 12px 10px;
+}
+
+.address {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.address:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.kind {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  padding: 0 4px 0 12px;
+}
+
+.url {
+  flex: 1;
+}
+
+.bar > button {
+  height: 34px;
+}
+
+.bar > .more {
+  width: 26px;
+  margin-left: -4px;
+  padding: 0;
+}
+
+.stale {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 0 12px 8px;
+  color: var(--warn);
+  font-size: var(--text-sm);
+}
+
+.again {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}

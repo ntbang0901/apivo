@@ -9,13 +9,15 @@ use std::{
 };
 
 use s1post_local::{ChangeKind, EnvFile, SecretInfo};
-use s1post_store::{
-    Doc, HeaderPreset, Place, Removed, RunConfig, Tree, VariableDoc, Workspace, new_id,
-};
+use s1post_store::{Doc, HeaderPreset, Place, Removed, RunConfig, Tree, VariableDoc, Workspace};
 use serde_json::Value;
 
 use super::env_file::{self, Snapshot};
-use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
+use crate::{
+    ApiError, AppEvent,
+    ctx::Ctx,
+    domain::{presets, trash},
+};
 
 /// Một lần nhập đã xong, đủ để đưa mọi thứ về như trước.
 pub(super) struct Done {
@@ -223,7 +225,11 @@ impl Desk<'_> {
         Ok(match self.files.get(id)?.doc.as_ref() {
             Doc::Environment(doc) => doc.variables.clone(),
             Doc::Collection(doc) => doc.variables.clone(),
-            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => vec![],
+            Doc::Folder(_)
+            | Doc::Request(_)
+            | Doc::Dataset(_)
+            | Doc::WebSocket(_)
+            | Doc::Mock(_) => vec![],
         })
     }
 
@@ -241,39 +247,14 @@ impl Desk<'_> {
         Ok(())
     }
 
-    /// Thêm mẫu header. Mẫu đã có y hệt thì bỏ qua, trùng tên mà khác nội dung thì đánh số. Trả về số
-    /// mẫu đã thêm.
+    /// Trả về số mẫu header đã thêm.
     pub fn add_presets(&mut self, incoming: &[HeaderPreset]) -> Result<usize, ApiError> {
         if incoming.is_empty() {
             return Ok(0);
         }
         self.files.reload_manifest()?;
         let mut manifest = self.files.manifest().clone();
-        let presets = &mut manifest.header_presets;
-        let mut added = vec![];
-        for one in incoming {
-            let same = |old: &HeaderPreset| old.name == one.name && old.headers == one.headers;
-            if presets.iter().any(same) {
-                continue;
-            }
-            let taken = |name: &str| {
-                let name = name.to_lowercase();
-                presets.iter().any(|old| old.name.to_lowercase() == name)
-            };
-            let mut name = one.name.clone();
-            let mut number = 1;
-            while taken(&name) {
-                number += 1;
-                name = format!("{} ({number})", one.name);
-            }
-            let id = new_id();
-            added.push(id.clone());
-            presets.push(HeaderPreset {
-                id,
-                name,
-                headers: one.headers.clone(),
-            });
-        }
+        let added = presets::add_missing(&mut manifest.header_presets, incoming);
         let count = added.len();
         if count > 0 {
             self.files.set_manifest(manifest)?;
@@ -324,7 +305,11 @@ impl Desk<'_> {
         match &mut doc {
             Doc::Environment(doc) => doc.variables = variables,
             Doc::Collection(doc) => doc.variables = variables,
-            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => {}
+            Doc::Folder(_)
+            | Doc::Request(_)
+            | Doc::Dataset(_)
+            | Doc::WebSocket(_)
+            | Doc::Mock(_) => {}
         }
         self.files.save(id, doc, None)?;
         Ok(())

@@ -28,3 +28,10 @@ it('ô số để yên cho gõ, chỉ báo ra những số dùng được', asyn
   await userEvent.tab();
   expect(field).toHaveValue('12');
 });
+
+it('ô số không nhận số lớn hơn mức phần ruột giữ được', async () => {
+  const seen: (number | null)[] = [];
+  render(<NumberField label="Đợi" value={null} onChange={(next) => seen.push(next)} />);
+  await userEvent.type(screen.getByRole('textbox', { name: 'Đợi' }), '99999999999');
+  expect(seen.at(-1)).toBe(4_294_967_295);
+});

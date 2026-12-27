@@ -32,6 +32,14 @@ pub enum ProxyChoice {
     },
 }
 
+/// Bộ xử lý URL của Postman mà request được gửi theo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum UrlRules {
+    New,
+    Old,
+}
+
 /// Cách gửi. Mục nào `null` thì lấy của cấp cha, rồi tới cài đặt chung của app.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -52,6 +60,8 @@ pub struct SendSettings {
     pub keep_authorization: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]
     pub send_referer: Option<bool>,
+    #[serde(skip_serializing_if = "compact::none")]
+    pub url_rules: Option<UrlRules>,
     #[serde(skip_serializing_if = "compact::none")]
     pub encode_url: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]

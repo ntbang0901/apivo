@@ -36,6 +36,17 @@ const sending = (): Snippet => ({
   ].join('\n'),
 });
 
+const asking = (): Snippet => ({
+  title: t('Lấy dòng từ dataset'),
+  code: [
+    "const result = await pm.datasets('name').executeQuery('SELECT * FROM source LIMIT ?', [10]);",
+    'for await (const row of result.rows) {',
+    '  console.log(row);',
+    '}',
+    '',
+  ].join('\n'),
+});
+
 /** Những đoạn mẫu chèn được vào script. */
 export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
   if (phase === 'beforeRequest') {
@@ -60,6 +71,7 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
             ].join('\n'),
           },
           sending(),
+          asking(),
           { title: t('Bỏ qua, không gửi request này'), code: 'pm.execution.skipRequest();\n' },
         ],
       },
@@ -93,6 +105,22 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
           '};',
           'pm.response.to.have.jsonSchema(schema);',
         ),
+        {
+          title: t('Response khớp dữ liệu trong dataset'),
+          code: [
+            `pm.test(${JSON.stringify(t('Response khớp dữ liệu trong dataset'))}, async () => {`,
+            '  const json = pm.response.json();',
+            "  const result = await pm.datasets('name').executeQuery(",
+            "    'SELECT * FROM source WHERE id = ?',",
+            '    [json.id],',
+            '  );',
+            '  const [row] = await result.toArray();',
+            '  pm.expect(row).to.exist;',
+            '  pm.expect(json.name).to.eql(row.name);',
+            '});',
+            '',
+          ].join('\n'),
+        },
       ],
     },
     {
@@ -123,6 +151,7 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
           ].join('\n'),
         },
         sending(),
+        asking(),
       ],
     },
     variables(),

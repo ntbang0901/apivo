@@ -2,7 +2,7 @@
 
 use crate::{
     Doc, Kind, Problem, StoreError,
-    workspace::{item_text, read_item},
+    workspace::{carry, item_text, read_item},
 };
 
 /// Nội dung một file đã đọc được.
@@ -28,6 +28,9 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         ["collections", _, .., _] if name != "collection" && name != "folder" => {
             Some(Kind::Request)
         }
+        // Thư mục con của `datasets/` chỉ chứa file dữ liệu.
+        ["datasets", _] => Some(Kind::Dataset),
+        ["mocks", _, "mock.yaml"] => Some(Kind::Mock),
         _ => None,
     }
 }
@@ -46,6 +49,21 @@ pub fn file_text(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> 
     item_text(id, order, doc)
 }
 
+/// [`file_text`] cho một file thay chỗ những bản `before`. Chú thích người dùng viết tay trong file
+/// dataset được giữ lại.
+pub fn file_text_after(
+    id: &str,
+    order: i64,
+    doc: &Doc,
+    before: &[&str],
+) -> Result<String, StoreError> {
+    let text = file_text(id, order, doc)?;
+    Ok(match doc {
+        Doc::Dataset(_) => before.iter().fold(text, |text, old| carry(old, &text)),
+        _ => text,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -62,6 +80,12 @@ mod tests {
             ("collections/c.yaml", None),
             ("environments/thu.yaml", Some(Kind::Environment)),
             ("globals.yaml", Some(Kind::Environment)),
+            ("datasets/khach.yaml", Some(Kind::Dataset)),
+            ("datasets/files/khach.yaml", None),
+            ("datasets/files/khach.csv", None),
+            ("mocks/don-hang/mock.yaml", Some(Kind::Mock)),
+            ("mocks/don-hang/khac.yaml", None),
+            ("mocks/mock.yaml", None),
             ("s1post.yaml", None),
             ("collections/a/.s1post-1.yaml", None),
             ("collections/a/du-lieu.csv", None),

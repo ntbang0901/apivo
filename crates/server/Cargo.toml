@@ -1,0 +1,47 @@
+[package]
+name = "s1post-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Server tự dựng: một file chạy, một thư mục dữ liệu"
+
+[[bin]]
+name = "s1post-server"
+path = "src/main.rs"
+
+[features]
+# Dựng server trong test của crate khác.
+testing = ["dep:http-body-util", "dep:tempfile", "hyper/client"]
+
+[dependencies]
+axum.workspace = true
+base64.workspace = true
+bytes.workspace = true
+clap.workspace = true
+futures-util.workspace = true
+http-body-util = { workspace = true, optional = true }
+hyper.workspace = true
+hyper-util = { workspace = true, features = ["service"] }
+icu_normalizer.workspace = true
+openssl.workspace = true
+rusqlite.workspace = true
+s1post-access.workspace = true
+s1post-local.workspace = true
+s1post-wire.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde-saphyr.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile = { workspace = true, optional = true }
+tokio = { workspace = true, features = ["signal"] }
+tokio-openssl.workspace = true
+tower.workspace = true
+
+[dev-dependencies]
+s1post-server = { path = ".", features = ["testing"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

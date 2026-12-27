@@ -4,9 +4,9 @@
 use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
-    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field,
-    FolderDoc, HeaderPreset, PartKind, ProxyChoice, RequestDoc, Scripts, SendSettings, VariableDoc,
-    WebSocketDoc,
+    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, DatasetDoc, Doc, EnvironmentDoc,
+    ExampleDoc, Field, FolderDoc, HeaderPreset, MockDoc, PartKind, ProxyChoice, RequestDoc,
+    Scripts, SendSettings, VariableDoc, WebSocketDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -114,7 +114,9 @@ pub(crate) fn parts_of(doc: &Doc) -> &dyn Searchable {
         Doc::Folder(doc) => doc,
         Doc::Request(doc) => doc.as_ref(),
         Doc::Environment(doc) => doc,
+        Doc::Dataset(doc) => doc.as_ref(),
         Doc::WebSocket(doc) => doc.as_ref(),
+        Doc::Mock(doc) => doc.as_ref(),
     }
 }
 
@@ -357,6 +359,13 @@ impl Searchable for CollectionDoc {
     }
 }
 
+impl Searchable for MockDoc {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
+    }
+}
+
 impl Searchable for FolderDoc {
     fn visit(&self, visit: Visit<'_>) {
         at(Place::Name, visit).text(ROOT.key("name"), &self.name);
@@ -367,6 +376,20 @@ impl Searchable for FolderDoc {
         at(Place::Address, visit).proxy(&self.settings);
         at(Place::Scripts, visit).scripts(&self.scripts);
         at(Place::Checks, visit).checks(&self.checks);
+    }
+}
+
+impl Searchable for DatasetDoc {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
+        let views = ROOT.key("views");
+        for (index, view) in self.views.iter().enumerate() {
+            let one = views.index(index);
+            at(Place::Name, visit).text(one.key("name"), &view.name);
+            at(Place::Docs, visit).text(one.key("description"), &view.description);
+            at(Place::Body, visit).named(one.key("query"), &view.name, &view.query);
+        }
     }
 }
 

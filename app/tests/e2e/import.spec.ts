@@ -142,7 +142,7 @@ test('nhập cả bản sao lưu ZIP của Postman từ trang cài đặt', asyn
   );
   const page = await openApp();
   await page.keyboard.press('Meta+,');
-  await page.getByRole('button', { name: 'Dữ liệu', exact: true }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu', exact: true }).click();
   await page.getByRole('button', { name: 'Chuyển…' }).click();
   await page.getByRole('button', { name: 'Chọn file của Postman' }).click();
   await givePath(page, file);

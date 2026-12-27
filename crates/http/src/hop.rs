@@ -5,12 +5,13 @@ use std::time::Duration;
 use s1post_core::{Hop, HttpVersion, Request, SentRequest};
 
 use crate::{
-    ConnectionUse, HttpError, SendOptions, VersionChoice,
+    ConnectionUse, Detour, HttpError, SendOptions, VersionChoice,
     body::{BodyReader, check_files},
     client::Inner,
     failure::{Advice, Failure},
     h1::{Job, head_bytes},
     h2,
+    options::detour_of,
     pool::{Lease, Wire},
     prepare::{Outgoing, has_token, is_idempotent, outgoing},
     route::Route,
@@ -32,6 +33,7 @@ pub(crate) async fn run(
     let cookies = inner.cookies.as_ref().filter(|_| options.use_cookies);
     let cookie = cookies.and_then(|store| store.header_for(&request.url));
     let outgoing = outgoing(request, options, order, cookie);
+    let detour = detour_of(&options.detours, &request.url);
     trace.begin(SentRequest {
         method: request.method.clone(),
         url: request.url.clone(),
@@ -42,7 +44,7 @@ pub(crate) async fn run(
         body_bytes: 0,
     });
     check_files(&request.body).await?;
-    attempts(inner, request, outgoing, options, trace).await?;
+    attempts(inner, request, outgoing, detour, options, trace).await?;
     Ok(trace.finish())
 }
 
@@ -50,6 +52,7 @@ async fn attempts(
     inner: &Inner,
     request: &Request,
     outgoing: Outgoing,
+    detour: Option<(&Detour, String)>,
     options: &SendOptions,
     trace: &Trace,
 ) -> Result<(), HttpError> {
@@ -61,8 +64,12 @@ async fn attempts(
     let mut fresh = false;
     let mut attempt = 1;
     loop {
-        let route =
-            Route::plan(inner, &request.url, &outgoing.headers, options, http1_only).await?;
+        let route = match &detour {
+            Some((detour, target)) => Route::direct(detour, target.clone()),
+            None => {
+                Route::plan(inner, &request.url, &outgoing.headers, options, http1_only).await?
+            }
+        };
         let lease = match &mut pinned {
             Some(pinned) => match pinned.take(&route.key).filter(|_| !fresh) {
                 Some(lease) => lease,
@@ -148,7 +155,12 @@ async fn exchange(
     lease: Lease,
     trace: &Trace,
 ) -> Result<Option<Lease>, (Failure, Broken)> {
-    let Lease { wire, info } = lease;
+    let Lease { wire, mut info } = lease;
+    let mock = route.detour.as_ref().map(|(name, _)| name.clone());
+    if info.mock != mock {
+        info.mock = mock;
+        trace.with(|c| c.connection = Some(info.clone()));
+    }
     let body = BodyReader::new(&request.body);
     let host = request.url.host.as_str();
     let mut outgoing = outgoing.clone();
@@ -157,7 +169,10 @@ async fn exchange(
     }
     match wire {
         Wire::H1(conn) => {
-            let mut target = request.url.target();
+            let mut target = match &route.detour {
+                Some((_, target)) => target.clone(),
+                None => request.url.target(),
+            };
             if let Some(proxy) = route.forwarder() {
                 target = format!("http://{}{target}", request.url.host_header());
                 if let Some(value) = proxy.authorization()

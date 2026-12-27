@@ -1,0 +1,133 @@
+import { Copy, Play, Send, Server, Square } from 'lucide-react';
+import { useRef } from 'react';
+import { call } from '@/engine/client';
+import { EditorHead } from '@/features/parts/EditorHead';
+import { useRefreshed } from '@/features/parts/useLoaded';
+import { t } from '@/i18n';
+import { editDoc, useDoc, useDocs } from '@/state/docs';
+import { Button, IconButton } from '@/ui/Button';
+import { Menu } from '@/ui/Menu';
+import { SectionTabs } from '@/ui/SectionTabs';
+import { Select } from '@/ui/Select';
+import { Log } from '../log/Log';
+import { activeScenario } from '../scenarios';
+import {
+  copyUrl,
+  type MockSection,
+  openRequestTo,
+  showSection,
+  startMock,
+  stopMock,
+  useMocks,
+  useRunningMock,
+  useScenario,
+} from '../state';
+import { useVersion } from '../useVersion';
+import { Addresses } from './Addresses';
+import { Banners } from './Banners';
+import styles from './MockEditor.module.css';
+import { Runs } from './Runs';
+import { Scenarios } from './Scenarios';
+import { Settings } from './Settings';
+
+export function MockEditor({ id }: { id: string }) {
+  const doc = useDoc<'mock'>(id);
+  const revision = useDocs(({ docs }) => docs[id]?.saved?.revision ?? '');
+  const running = useRunningMock(id);
+  const section = useMocks(({ sections }) => sections[id] ?? 'addresses');
+  const version = useVersion('itemsChanged', 'valuesChanged', 'mocksChanged', 'resync');
+  const { value: found } = useRefreshed(`${id} ${revision} ${version}`, () =>
+    call('mock.endpoints', { mock: id }),
+  );
+  const run = useRef<HTMLDivElement>(null);
+  if (!doc) return null;
+  const url = running?.url ?? `http://localhost:${doc.port}`;
+  // Chương trình khác chạy mock thì kịch bản và số đếm nằm ở đó, app không biết.
+  const isElsewhere = running?.run === null;
+  const scenario = activeScenario(doc, running?.scenario)?.name;
+  const choose = (name: string) => {
+    if (running) return void useScenario(id, name);
+    editDoc<'mock'>(id, {
+      scenarios: doc.scenarios.map((one) => ({ ...one, default: one.name === name })),
+    });
+  };
+  // Gửi thử tới chỗ mock trả lời được, ưu tiên GET vì gọi nó không đổi gì.
+  const answered = found?.endpoints.filter((one) => one.examples.length) ?? [];
+  const sample = answered.find((one) => one.method === 'GET') ?? answered[0];
+  const sections: { id: MockSection; label: string; count?: number | undefined }[] = [
+    { id: 'addresses', label: t('Địa chỉ§nhiều'), count: found?.endpoints.length },
+    { id: 'scenarios', label: t('Kịch bản§nhiều'), count: doc.scenarios.length },
+    { id: 'log', label: t('Log'), count: running?.counts.total || undefined },
+    { id: 'runs', label: t('Các lần chạy') },
+    { id: 'settings', label: t('Cài đặt') },
+  ];
+  return (
+    <div className={styles.page} ref={run}>
+      <EditorHead
+        id={id}
+        icon={<Server size={15} aria-hidden />}
+        label={t('Tên mock')}
+        onRename={(name) => editDoc<'mock'>(id, { name })}
+      >
+        {!isElsewhere && scenario !== undefined && doc.scenarios.length > 1 && (
+          <Select
+            size="sm"
+            label={t('Kịch bản đang dùng')}
+            value={scenario}
+            options={doc.scenarios.map((one) => ({ value: one.name, label: one.name }))}
+            onChange={choose}
+          />
+        )}
+        {running ? (
+          <Button size="sm" icon={Square} onClick={() => void stopMock(id)}>
+            {t('Dừng')}
+          </Button>
+        ) : (
+          <Menu
+            items={[
+              { label: t('Chạy trên máy này'), icon: Play, onSelect: () => void startMock(id) },
+              {
+                label: t('Cho máy khác trong mạng gọi'),
+                icon: Play,
+                onSelect: () => void startMock(id, true),
+              },
+            ]}
+          >
+            <Button size="sm" icon={Play} variant="primary">
+              {t('Chạy')}
+            </Button>
+          </Menu>
+        )}
+      </EditorHead>
+      <div className={styles.address}>
+        <span className={running ? styles.live : styles.off}>
+          {running ? t('Đang chạy') : t('Đã dừng')}
+        </span>
+        <code className={`${styles.url} selectable`}>{url}</code>
+        <IconButton label={t('Chép URL')} icon={Copy} size="sm" onClick={() => void copyUrl(url)} />
+        <Button
+          size="sm"
+          icon={Send}
+          disabled={!running}
+          onClick={() => openRequestTo(`${url}${sample?.path ?? '/'}`, sample?.method)}
+        >
+          {t('Gửi thử')}
+        </Button>
+      </div>
+      <Banners id={id} doc={doc} found={found} />
+      <SectionTabs
+        label={t('Mục của mock')}
+        value={section}
+        sections={sections}
+        onChange={(next) => showSection(id, next as MockSection)}
+      />
+      <div className={styles.body}>
+        {section === 'addresses' && <Addresses id={id} doc={doc} url={url} found={found} />}
+        {section === 'scenarios' && <Scenarios id={id} doc={doc} found={found} />}
+        {section === 'log' && <Log mock={id} />}
+        {section === 'runs' && <Runs mock={id} />}
+        {section === 'settings' && <Settings id={id} doc={doc} />}
+      </div>
+    </div>
+  );
+}

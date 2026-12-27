@@ -7,8 +7,9 @@ use std::{collections::BTreeMap, sync::Arc};
 use s1post_model::{Collection, Item, Listen, Node, parse_scope};
 use s1post_store::{
     AuthDoc, BodyKind, CollectionDoc, CompareRules, Doc, ExampleDoc, ExampleResponse, Field,
-    FolderDoc, HttpChoice, Place, RequestDoc, SendSettings, Tree, Workspace, collection_from_model,
-    collection_to_model, environment_from_scope, scope_from_environment,
+    FolderDoc, HttpChoice, Place, RequestDoc, SendSettings, Tree, UrlRules, Workspace,
+    collection_from_model, collection_to_model, environment_from_scope, scope_from_environment,
+    settings_to_model,
 };
 use serde_json::{Value, json};
 
@@ -499,4 +500,25 @@ fn first_difference(before: &Collection, after: &Collection) -> Option<String> {
             format!("request {:?} khác {what}: {urls:?}", old.name)
         })
     })
+}
+
+#[test]
+fn the_url_processor_choice_is_read_and_written_as_our_own_key() {
+    for (rules, key) in [(UrlRules::Old, "old"), (UrlRules::New, "new")] {
+        let settings = SendSettings {
+            url_rules: Some(rules),
+            ..SendSettings::default()
+        };
+        assert_eq!(settings_to_model(&settings).0["urlProcessor"], json!(key));
+        let sent = json!({
+            "info": {"name": "C", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+            "protocolProfileBehavior": {"urlProcessor": key},
+            "item": [],
+        });
+        let tree = collection_from_model(&read(&sent));
+        let Doc::Collection(doc) = tree.doc.as_ref() else {
+            panic!("không phải collection");
+        };
+        assert_eq!(doc.settings, settings);
+    }
 }

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use s1post_core::WireUrl;
 use s1post_http::{ProxyOverride, ProxyRule};
-use s1post_model::{Param, RequestDef, UrlDef};
+use s1post_model::{Encoding, Param, RequestDef, UrlDef};
 
 use super::Work;
 use crate::{fill::Items, settings::RequestSettings};
@@ -88,6 +88,6 @@ fn address(rule: &ProxyRule) -> Result<WireUrl, String> {
         false => rule.host.clone(),
     };
     UrlDef::parse(&format!("http://{host}:{}", rule.port))
-        .to_wire(true)
+        .to_wire(Encoding::Standard)
         .map_err(|error| format!("địa chỉ {WHOSE} không dùng được: {error}"))
 }

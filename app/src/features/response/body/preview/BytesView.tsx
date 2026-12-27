@@ -1,8 +1,8 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { usePages } from '../../../parts/table/pages';
 import styles from './BytesView.module.css';
-import { usePages } from './pages';
 
 const WIDTH = 16;
 const ROW = 20;

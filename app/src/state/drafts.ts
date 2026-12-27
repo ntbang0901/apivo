@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import type { Doc, Kind, RequestDoc, TreeNode } from '@/engine/api';
-import { t } from '@/i18n';
-import { blankRequest, isUnnamed } from './blank';
+import { blankRequest, isUnnamed, newNameOf } from './blank';
 import { docOf, type OpenDoc, useDocs } from './docs';
 import { equal } from './equal';
 
@@ -28,11 +27,12 @@ export const shownName = ({ doc, saved }: OpenDoc): string =>
 
 /** Mục chưa đặt tên thì lấy phần đường dẫn của URL làm tên. */
 export function suggestName({ name, url }: Pick<RequestDoc, 'name' | 'url'>): string {
-  if (!isUnnamed(name)) return name;
+  const unnamed = newNameOf(name);
+  if (!unnamed) return name;
   const address = url.trim().replace(/^[a-z][\w+.-]*:\/\//i, '');
   const slash = address.indexOf('/');
   const path = slash < 0 ? '' : address.slice(slash).replace(/\/+$/, '');
-  return path || address || t('Request mới');
+  return path || address || unnamed();
 }
 
 type Shown = Pick<TreeNode, 'id' | 'name' | 'method' | 'url' | 'tags' | 'examples'> & {

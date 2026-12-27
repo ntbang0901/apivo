@@ -12,12 +12,12 @@ import { EmptyState } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { SearchField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
+import { OpenedValue } from '../../../parts/table/OpenedValue';
+import { usePages } from '../../../parts/table/pages';
 import { leaveAt, takePlace } from '../../live/place';
 import { useReread } from '../../useReread';
 import { LoadFailed } from '../LoadFailed';
 import styles from './EventsView.module.css';
-import { OpenedValue } from './OpenedValue';
-import { usePages } from './pages';
 
 const PAGE = 100;
 const ROW = 28;
@@ -89,11 +89,12 @@ export function EventsView({ view, live }: Props) {
       if (!isGone()) setProblem(errorMessage(error));
     }
   });
-  const pages = usePages(key, PAGE, async (from, count) => {
-    const { page } = await call('response.events', { ...wanted, from, count });
-    return page;
-  });
   const count = info?.found ?? 0;
+  const load = async (from: number, size: number) => {
+    const { page } = await call('response.events', { ...wanted, from, count: size });
+    return page;
+  };
+  const pages = usePages(key, PAGE, load, count);
   const rows = useVirtualizer({
     count,
     getScrollElement: () => box.current,
@@ -104,7 +105,7 @@ export function EventsView({ view, live }: Props) {
   const [firstSeen, lastSeen] = [seen[0]?.index ?? 0, seen.at(-1)?.index ?? 0];
   // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` đổi mỗi lần vẽ
   useEffect(() => {
-    if (count) pages.want(firstSeen, lastSeen, live !== undefined);
+    if (count) pages.want(firstSeen, lastSeen);
   }, [firstSeen, lastSeen, count, key]);
   useEffect(() => {
     if (!count) return;

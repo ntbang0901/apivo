@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { ContentKind, ViewInfo } from '@/engine/api';
 import { fakeEngine } from '../../../../../tests/engine';
+import { hasLongNumber, OpenedValue } from '../../../parts/table/OpenedValue';
 import { EventsView } from './EventsView';
-import { hasLongNumber, OpenedValue } from './OpenedValue';
 import { Preview } from './Preview';
 import { TableView } from './TableView';
 

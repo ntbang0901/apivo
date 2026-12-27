@@ -119,6 +119,8 @@ pub struct Connection {
     /// Địa chỉ proxy, không kèm mật khẩu.
     pub proxy: Option<String>,
     pub tls: Option<TlsInfo>,
+    /// Tên mock đã trả lời thay cho máy chủ trong URL.
+    pub mock: Option<String>,
 }
 
 /// Một lượt gửi và nhận. Mỗi lần redirect thêm một lượt.

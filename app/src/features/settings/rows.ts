@@ -12,7 +12,7 @@ export const ROWS = {
   general: () => [
     ...named('theme', 'language', 'zoom', 'requestLayout'),
     t('Đặt lại bố cục'),
-    ...named('previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
+    ...named('variableColumns', 'previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
   ],
   editor: () =>
     named(
@@ -50,6 +50,7 @@ export const ROWS = {
       'runs.keep',
       'changes.keep',
       'changes.days',
+      'mocks.keep',
     ),
   vault: () => named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.scripts'),
   data: () => [
@@ -58,5 +59,6 @@ export const ROWS = {
     t('Mang sang máy khác'),
     t('Đưa mọi cài đặt về mặc định'),
     titleOf('trashDays'),
+    titleOf('datasets.cacheGb'),
   ],
 };

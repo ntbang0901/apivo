@@ -99,6 +99,61 @@ async fn remove(ctx: Ctx, params: RemovePreset) -> Result<Option<RemovedPreset>,
     .await
 }
 
+/// Thêm mẫu từ nơi khác. Mẫu đã có y hệt thì bỏ qua, trùng tên mà khác nội dung thì đánh số. Trả về ID
+/// của những mẫu đã thêm.
+pub(crate) fn add_missing(
+    presets: &mut Vec<HeaderPreset>,
+    incoming: &[HeaderPreset],
+) -> Vec<String> {
+    let mut added = vec![];
+    for one in incoming {
+        let same = |old: &HeaderPreset| old.name == one.name && old.headers == one.headers;
+        if presets.iter().any(same) {
+            continue;
+        }
+        let taken = |name: &str| {
+            let name = name.to_lowercase();
+            presets.iter().any(|old| old.name.to_lowercase() == name)
+        };
+        let mut name = one.name.clone();
+        let mut number = 1;
+        while taken(&name) {
+            number += 1;
+            name = format!("{} ({number})", one.name);
+        }
+        let id = new_id();
+        added.push(id.clone());
+        presets.push(HeaderPreset {
+            id,
+            name,
+            headers: one.headers.clone(),
+        });
+    }
+    added
+}
+
+/// Mang mọi mẫu của một workspace sang workspace khác.
+pub(crate) async fn carry(from: &Ctx, to: &Ctx) -> Result<Vec<String>, ApiError> {
+    let coming = list(from.clone(), Nothing {}).await?;
+    if coming.is_empty() {
+        return Ok(vec![]);
+    }
+    change(to, move |presets| Ok(add_missing(presets, &coming))).await
+}
+
+/// Bỏ những mẫu mà [`carry`] vừa thêm.
+pub(crate) async fn drop_added(ctx: &Ctx, ids: &[String]) -> Result<(), ApiError> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let ids = ids.to_vec();
+    change(ctx, move |presets| {
+        presets.retain(|preset| !ids.contains(&preset.id));
+        Ok(())
+    })
+    .await
+}
+
 /// Mẫu viết tay trong file có thể thiếu ID, hoặc chép cả ID của mẫu khác. Sửa hay xóa theo ID đó thì trúng
 /// nhầm mẫu, nên đặt cho nó một ID mà lần đọc nào cũng ra như nhau.
 fn name_apart(presets: &mut [HeaderPreset]) {

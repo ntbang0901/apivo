@@ -473,6 +473,34 @@ async fn a_file_embedded_in_the_request_is_saved_as_it_is_sent() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_old_url_processor_reaches_the_send_the_preview_and_the_code() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let change = json!({ "change": { "send": { "urlRules": "old" } } });
+    bench.call("settings.change", change).await;
+    let typed = server.url("/?q=a(b)*c%zz");
+    let encoded = server.url("/?q=a%28b%29%2Ac%25zz");
+    let compose = json!({ "doc": draft(typed.clone(), json!({})) });
+
+    let view = bench.call("request.preview", compose.clone()).await;
+    assert_eq!(view["url"], encoded);
+    let params = json!({ "request": compose, "target": "curl", "resolve": true, "secrets": false });
+    let code = bench.call("snippet.create", params).await;
+    let code = code["code"].as_str().unwrap();
+    assert!(code.contains("a%28b%29%2Ac%25zz"), "{code}");
+    bench.send(compose).await;
+
+    let own = json!({ "settings": { "urlRules": "new" } });
+    bench.send(json!({ "doc": draft(typed, own) })).await;
+    let targets: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|one| one.target().to_owned())
+        .collect();
+    assert_eq!(targets, ["/?q=a%28b%29%2Ac%25zz", "/?q=a(b)*c%zz"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn app_settings_reach_the_next_send() {
     let server = Server::start();
     let bench = Bench::new().await;

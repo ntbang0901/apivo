@@ -19,6 +19,7 @@ const connection = (extra: Partial<ConnectionView> = {}): ConnectionView => ({
   remote: '10.0.0.9:443',
   reused: false,
   proxy: null,
+  mock: null,
   tls: {
     version: 'TLSv1.3',
     cipher: 'TLS_AES_128_GCM_SHA256',

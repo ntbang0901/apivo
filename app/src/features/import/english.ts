@@ -153,7 +153,6 @@ export const english: Dictionary = {
   '{count} folder': '{count} {count:folder|folders}',
   '{count} ví dụ': '{count} {count:example|examples}',
   '{count} biến': '{count} {count:variable|variables}',
-  '{count} mẫu header': '{count} {count:header preset|header presets}',
   'Collection mới phải có tên': 'The new collection needs a name',
   'Môi trường mới phải có tên': 'The new environment needs a name',
   'Môi trường “{name}” vẫn đang giữ giá trị cũ.':

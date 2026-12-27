@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { usePages } from './body/preview/pages';
+import { usePages } from '../parts/table/pages';
 import { useReread } from './useReread';
 
 /** Những lượt đọc đang chờ, trả lời từng lượt một. */
@@ -46,9 +46,12 @@ test('nguồn đổi nhanh hơn lượt đọc thì mỗi lượt vẫn được
 
 test('danh sách dài thêm trong lúc đang đọc trang cuối thì trang đó được đọc lại', async () => {
   const { ask, count, answer } = reads<string[]>();
-  const { result } = renderHook(() => usePages('a', 10, ask));
-  result.current.want(0, 0, true);
-  result.current.want(0, 2, true);
+  const { result, rerender } = renderHook(({ grown }) => usePages('a', 10, ask, grown), {
+    initialProps: { grown: 1 },
+  });
+  result.current.want(0, 0);
+  rerender({ grown: 3 });
+  result.current.want(0, 2);
   expect(count()).toBe(1);
   await answer(0, ['một']);
   expect(result.current.at(0)).toBe('một');

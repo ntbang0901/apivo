@@ -133,6 +133,7 @@ async fn item(ctx: Ctx, params: RunItemId) -> Result<RunItemView, ApiError> {
             mut report,
             lines,
             body_dropped,
+            data,
             ..
         } = serde_json::from_slice(&part.detail)?;
         report.id = new_id();
@@ -151,6 +152,7 @@ async fn item(ctx: Ctx, params: RunItemId) -> Result<RunItemView, ApiError> {
             report,
             lines,
             body_saved: !body_dropped,
+            data,
         })
     })
     .await
