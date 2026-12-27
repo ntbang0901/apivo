@@ -22,6 +22,9 @@ use crate::{
     output::{self, Access, print},
 };
 
+/// Định dạng riêng của app.
+const OWN: &str = "s1post";
+
 const EXPORTABLE: [Kind; 5] = [
     Kind::Collection,
     Kind::Folder,
@@ -271,7 +274,10 @@ fn place(
             stdout: Some(bytes),
         });
     };
-    let targets = if writer.is_archive() || target.zip {
+    let zipped = path.extension().is_some_and(|end| end == "zip");
+    // File YAML của s1post đọc được ngay trong thư mục, nên chỉ gói lại khi người dùng muốn file ZIP.
+    let unpacked = writer.id() == OWN && !zipped;
+    let targets = if target.zip || writer.is_archive() && !unpacked {
         let path = output::inside(path, &format!("{}.zip", file_stem(&gathered.title)));
         vec![(path, archive(&files).map_err(Fail::refused)?)]
     } else if single {
@@ -325,7 +331,7 @@ pub fn written_in(space: &Space, ids: &[String]) -> Result<Vec<PlainSecret>> {
     }
     let picked = Picked::read(&space.files, Some(ids))?;
     let gathered = export::gather(picked, None, Allowed::default(), Redactor::new())?;
-    let mut found = export::plain_secrets(&gathered, writer("s1post")?);
+    let mut found = export::plain_secrets(&gathered, writer(OWN)?);
     // Gom một request thì kèm cả cấp chứa nó, mà cấp chứa không phải thứ vừa được nói tới.
     found.retain(|one| {
         let line = space.files.lineage(&one.item);

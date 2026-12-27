@@ -3,6 +3,8 @@
 mod space;
 mod support;
 
+use std::fs;
+
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -183,4 +185,34 @@ fn a_file_is_converted_without_a_workspace() {
 
     place.file("hỏng.json", "{");
     place.s1post(&["convert", "hỏng.json"]).exits(2);
+}
+
+#[test]
+fn the_own_format_is_a_folder_that_can_be_imported_again() {
+    let place = Place::new();
+    imported(&place);
+    // Đứng ngay trong workspace, nơi tên file sắp ghi đã có sẵn trên đĩa.
+    kept(&place, &["export", "--format", "s1post", "-o", "../ra"]).exits(0);
+    let mut names = vec![];
+    let mut folders = vec![place.path("ra")];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            names.push(path.file_name().unwrap().to_string_lossy().into_owned());
+            if path.is_dir() {
+                folders.push(path);
+            }
+        }
+    }
+    assert!(
+        names.iter().any(|name| name.ends_with(".yaml")),
+        "{names:?}"
+    );
+    assert!(!names.iter().any(|name| name.contains("-2")), "{names:?}");
+    let again = kept(&place, &["import", "../ra", "--dry-run", "--json"]).exits(0);
+    let found = again.json()["files"][0]["collections"][0]["name"].clone();
+    assert_eq!(found, "Cửa hàng 🛒");
+
+    kept(&place, &["export", "--format", "s1post", "-o", "../ra.zip"]).exits(0);
+    assert!(fs::read(place.path("ra.zip")).unwrap().starts_with(b"PK"));
 }

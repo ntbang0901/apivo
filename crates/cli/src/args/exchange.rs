@@ -98,7 +98,8 @@ pub struct ConvertArgs {
 /// Ghi kết quả của `export` và `convert` ra đâu, và thế nào.
 #[derive(Args, Debug)]
 pub struct OutputArgs {
-    /// File sẽ ghi, hoặc thư mục khi có nhiều file. Bỏ trống thì in ra stdout
+    /// File sẽ ghi, hoặc thư mục khi có nhiều file. Với s1post, tên có đuôi .zip là một file ZIP, còn
+    /// lại là thư mục. Bỏ trống thì in ra stdout
     #[arg(short = 'o', long, value_name = "FILE", help_heading = "Ghi ra")]
     pub output: Option<PathBuf>,
     /// Gộp mọi file vào một file ZIP
@@ -116,14 +117,15 @@ pub(super) const EXPORT_EXAMPLES: &str = "\
 Ví dụ:
   s1post export 'Cửa hàng' -o cua-hang.postman_collection.json
   s1post export 'Cửa hàng/Đơn' Staging --format postman -o ra/
-  s1post export --format s1post --zip -o sao-luu.zip";
+  s1post export --format s1post -o sao-luu.zip";
 
 pub(super) const CONVERT_EXAMPLES: &str = "\
 Không cần workspace.
 
 Ví dụ:
   s1post convert openapi.yaml -o api.postman_collection.json
-  s1post convert cu.postman_v1.json --to postman -o moi.json";
+  s1post convert cu.postman_v1.json --to postman -o moi.json
+  s1post convert cua-hang.postman_collection.json --to s1post -o cua-hang/";
 
 pub(super) const IMPORT_EXAMPLES: &str = "\
 Đọc được: Postman (v1, v2, environment, data dump), OpenAPI, Swagger, RAML, WSDL, WADL, cURL, HAR,

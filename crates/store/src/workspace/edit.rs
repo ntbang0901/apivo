@@ -681,7 +681,7 @@ fn write_tree(
             return put(home, &text);
         }
     }
-    let mut taken = taken(home);
+    let mut taken = HashSet::new();
     for (index, child) in tree.children.iter().enumerate() {
         let name = file_name(child.doc.name(), child.doc.kind(), &taken);
         write_tree(child, &home.join(&name), (index as i64 + 1) * STEP, put)?;
