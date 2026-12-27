@@ -1,18 +1,14 @@
 import { openDialog } from '@/ui/dialogs';
-import { checkForUpdate } from './state';
+import { checkForUpdate, isSeen } from './state';
 import { UpdateDialog } from './UpdateDialog';
 
-let isOpen = false;
-
+/** Mở hộp thoại cập nhật. Đang xem khung đó ở trang Giới thiệu thì thôi, không hiện hai lần. */
 export function openUpdate(): void {
-  if (isOpen) return;
-  isOpen = true;
-  void openDialog((close) => <UpdateDialog onClose={() => close()} />).finally(() => {
-    isOpen = false;
-  });
+  if (isSeen()) return;
+  void openDialog((close) => <UpdateDialog onClose={() => close()} />);
 }
 
-/** Người dùng tự bấm, nên kết quả nào cũng được nói ra trong hộp thoại, kể cả khi không có gì mới. */
+/** Người dùng tự bấm, nên kết quả nào cũng được nói ra, kể cả khi không có gì mới. */
 export function askForUpdate(): void {
   openUpdate();
   void checkForUpdate();
