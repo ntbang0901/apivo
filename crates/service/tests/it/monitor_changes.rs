@@ -82,7 +82,7 @@ async fn metrics_still_name_a_request_the_monitor_no_longer_runs() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_missing_variable_is_not_hidden_by_a_longer_name_in_a_script() {
+async fn a_missing_variable_is_only_forgiven_when_a_script_may_set_it() {
     let server = Server::start();
     let bench = Bench::new().await;
     let doc = json!({ "kind": "collection", "name": "Đơn hàng" });
@@ -90,7 +90,7 @@ async fn a_missing_variable_is_not_hidden_by_a_longer_name_in_a_script() {
     let asking = json!({
         "kind": "request", "name": "Tạo đơn", "method": "GET",
         "url": server.url("/don?a={{token}}&b={{ma}}"),
-        "scripts": { "afterResponse": "pm.environment.set('access_token', 1); pm.variables.set('ma', 2);" },
+        "scripts": { "afterResponse": "pm.environment.set('access_token', pm.environment.get( \"token\" )); pm.variables.set('ma', 2);" },
     });
     bench.add(Some(&shop), asking).await;
     let doc = json!({ "name": "Đêm", "targets": [shop] });

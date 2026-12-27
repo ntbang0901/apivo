@@ -142,8 +142,8 @@ pub(super) fn of_run(
     Ok(found)
 }
 
-/// Tên biến mà request dùng nhưng không nơi nào cho giá trị. Script có nhắc tới tên đó thì coi như nó
-/// sẽ đặt, vì báo nhầm khiến người dùng thôi đọc cả danh sách.
+/// Tên biến mà request dùng nhưng không nơi nào cho giá trị. Script có nhắc tới tên đó mà không chỉ để
+/// đọc thì coi như nó sẽ đặt, vì báo nhầm khiến người dùng thôi đọc cả danh sách.
 fn without_value(part: &Planned, scripts: &[String]) -> BTreeSet<String> {
     let value_of = |name: &str| -> Option<String> {
         let Scopes {
@@ -167,7 +167,7 @@ fn without_value(part: &Planned, scripts: &[String]) -> BTreeSet<String> {
     let from_elsewhere = |name: &str| {
         name.starts_with(['$', '?'])
             || name.contains([':', '(', ' '])
-            || scripts.iter().any(|script| mentions(script, name))
+            || scripts.iter().any(|script| may_set(script, name))
     };
     missing
         .into_iter()
@@ -175,13 +175,23 @@ fn without_value(part: &Planned, scripts: &[String]) -> BTreeSet<String> {
         .collect()
 }
 
-/// Tên đứng riêng trong script: `token` không nằm trong `access_token`.
-fn mentions(script: &str, name: &str) -> bool {
+/// Script nhắc tới tên này ở chỗ khác hơn là `get("tên")` hay `has("tên")`. Tên phải đứng riêng:
+/// `token` không nằm trong `access_token`.
+fn may_set(script: &str, name: &str) -> bool {
     let part_of_a_word =
         |next: Option<char>| next.is_some_and(|next| next.is_alphanumeric() || next == '_');
+    let is_read = |before: &str| {
+        let call = before.strip_suffix(['"', '\'', '`']).unwrap_or_default();
+        let call = call.trim_end().strip_suffix('(').unwrap_or_default();
+        [".get", ".has"]
+            .iter()
+            .any(|read| call.trim_end().ends_with(read))
+    };
     script.match_indices(name).any(|(at, _)| {
-        !part_of_a_word(script[..at].chars().next_back())
+        let before = &script[..at];
+        !part_of_a_word(before.chars().next_back())
             && !part_of_a_word(script[at + name.len()..].chars().next())
+            && !is_read(before)
     })
 }
 
