@@ -31,6 +31,7 @@ mod links;
 mod monitor_excuses;
 mod monitor_files;
 mod monitor_runs;
+mod monitor_tls;
 mod monitors;
 mod problems;
 mod rename;
