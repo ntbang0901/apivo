@@ -168,3 +168,41 @@ test('khung Biến: biến thiếu đứng đầu, sửa ngay trên dòng, Esc t
   await page.getByRole('searchbox', { name: 'Tìm biến' }).fill('unu');
   await expect(used).toHaveCount(0);
 });
+
+test('khung Biến: giá trị nhiều dòng sửa xong vẫn đủ các dòng, Enter lưu còn ⇧Enter xuống dòng', async ({
+  openApp,
+  workspace,
+}) => {
+  const collection = await workspace.add({
+    kind: 'collection',
+    ...blankCollection('Kho'),
+    variables: [
+      { name: 'note', value: 'một\nhai\nba', description: '', secret: false, enabled: true },
+    ],
+  });
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Gửi', url: '/x?note={{note}}' }) },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Gửi/ }).click();
+  await page.getByRole('button', { name: 'Biến của request' }).click();
+  const used = page.getByRole('region', { name: 'Request này dùng' });
+  const input = page.getByRole('textbox', { name: 'Giá trị của note' });
+  const edit = async (keys: string[], after: string) => {
+    await used.getByRole('button', { name: /note/ }).click();
+    for (const key of keys) await page.keyboard.press(key);
+    await expect(input).toHaveValue(after);
+    await page.keyboard.press('Enter');
+    await expect(input).toHaveCount(0);
+  };
+  await edit(['Meta+ArrowDown', 'x'], 'một\nhai\nbax');
+  await edit(['Meta+ArrowDown', 'Shift+Enter', 'y'], 'một\nhai\nbax\ny');
+  await expect
+    .poll(async () => {
+      const variables = await workspace.call('variables.visible', { item: collection });
+      return variables.find(({ name }) => name === 'note')?.value;
+    })
+    .toBe('một\nhai\nbax\ny');
+});

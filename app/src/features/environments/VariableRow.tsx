@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Lock } from 'lucide-react';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type ChangeEvent, type FocusEvent, type KeyboardEvent, useRef, useState } from 'react';
 import { shownValue } from '@/editor/template';
 import { likeBefore } from '@/editor/ValueForm';
 import type { VisibleVariable } from '@/engine/api';
@@ -98,6 +98,11 @@ function Value({
   );
 }
 
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+const MOST_ROWS = 6;
+const rowsOf = (text: string) => Math.min(MOST_ROWS, text.split('\n').length);
+
 interface InputProps {
   variable: VisibleVariable;
   /** Xong bằng phím, con trỏ về lại dòng. */
@@ -106,7 +111,7 @@ interface InputProps {
   onLeave: () => void;
 }
 
-/** Sửa ngay trên dòng: Enter hay rời ô là đặt giá trị của máy này, Esc là bỏ. */
+/** Sửa ngay trên dòng: Enter hay rời ô là đặt giá trị của máy này, ⇧Enter xuống dòng, Esc là bỏ. */
 function ValueInput({ variable, onDone, onLeave }: InputProps) {
   const { scope, name, secret, value } = variable;
   const before = secret ? '' : shownValue(variable);
@@ -129,25 +134,26 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    if (event.key === 'Enter' && (event.shiftKey || event.altKey)) return;
     event.preventDefault();
     event.stopPropagation();
     settle(event.key === 'Enter', onDone);
   };
-  return (
-    <input
-      // biome-ignore lint/a11y/noAutofocus: ô vừa hiện ra theo cú bấm của người dùng
-      autoFocus
-      className={styles.input}
-      type={secret ? 'password' : 'text'}
-      aria-label={t('Giá trị của {name}', { name })}
-      value={text}
-      placeholder={secret && !variable.empty ? '••••••' : t('Nhập giá trị')}
-      autoComplete="off"
-      spellCheck={false}
-      onFocus={(event) => event.target.select()}
-      onChange={(event) => setText(event.target.value)}
-      onKeyDown={onKeyDown}
-      onBlur={() => settle(true, onLeave)}
-    />
-  );
+  const field = {
+    className: styles.input,
+    'aria-label': t('Giá trị của {name}', { name }),
+    value: text,
+    placeholder: secret && !variable.empty ? '••••••' : t('Nhập giá trị'),
+    autoComplete: 'off',
+    spellCheck: false,
+    onFocus: ({ target }: FocusEvent<Field>) => target.select(),
+    onChange: ({ target }: ChangeEvent<Field>) => setText(target.value),
+    onKeyDown,
+    onBlur: () => settle(true, onLeave),
+  };
+  // Ô một dòng tự bỏ mọi dấu xuống dòng, nên giá trị nhiều dòng mà sửa trong đó là hỏng.
+  // biome-ignore lint/a11y/noAutofocus: ô vừa hiện ra theo cú bấm của người dùng
+  if (!secret) return <textarea autoFocus rows={rowsOf(text)} {...field} />;
+  // biome-ignore lint/a11y/noAutofocus: như trên
+  return <input autoFocus type="password" {...field} />;
 }
