@@ -19,6 +19,7 @@ export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
   const places = contributions('responsePlaceholders');
   const shown = places.map(({ useShown }) => useShown(id));
   const isCleared = useCleared((cleared) => id in cleared);
+  const isUnknown = !isCleared && shown.includes(null);
   const Instead = isCleared ? null : places.find((_, index) => shown[index])?.component;
   return (
     <>
@@ -40,7 +41,7 @@ export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
           </Safe>
         </>
       ) : (
-        <Suggestions id={id} />
+        !isUnknown && <Suggestions id={id} />
       )}
     </>
   );

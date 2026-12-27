@@ -25,8 +25,14 @@ register({
     { id: 'headers', order: 20, title: () => 'Headers', component: HeadersSection },
   ],
   responsePlaceholders: [
-    { id: 'last', order: 10, useShown: () => true, component: () => 'lần gửi trước' },
+    {
+      id: 'last',
+      order: 10,
+      useShown: (id) => (id === 'chưa biết' ? null : id !== 'mới'),
+      component: () => 'lần gửi trước',
+    },
   ],
+  emptyResponses: [{ id: 'gợi ý', order: 10, component: () => 'gợi ý' }],
 });
 
 test('gửi hỏng khi đang xem mục khác thì vẫn thấy lý do và đường tới chỗ sửa', async () => {
@@ -60,4 +66,11 @@ test('vừa xóa response thì lần gửi trước không hiện lại ngay, c�
   act(() => showReport('c', sendReport({ id: 'lần 4' })));
   act(() => clearReport('c'));
   expect(screen.getByText('lần gửi trước')).toBeVisible();
+});
+
+test('chưa biết có lần gửi trước hay không thì chưa hiện gợi ý', () => {
+  const { rerender } = render(<ResponsePane id="chưa biết" />);
+  expect(screen.queryByText('gợi ý')).toBeNull();
+  rerender(<ResponsePane id="mới" />);
+  expect(screen.getByText('gợi ý')).toBeVisible();
 });

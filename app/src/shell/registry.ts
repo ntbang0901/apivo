@@ -219,7 +219,8 @@ export interface ResponsePart {
 
 /** Chiếm chỗ các gợi ý của khung response còn trống, khi tính năng có thứ đáng xem hơn. */
 export interface ResponsePlaceholder extends ResponsePart {
-  useShown: (id: string) => boolean;
+  /** `null` khi chưa biết: khung để trống một nhịp, kẻo gợi ý nháy lên rồi bị thay. */
+  useShown: (id: string) => boolean | null;
 }
 
 /** Khung sửa riêng cho một phần của phần tử, nằm ở tab khác với phần tử đó. */

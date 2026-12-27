@@ -1,13 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
-import type { PeekedSend } from '@/engine/api';
+import type { HistoryEntry, PeekedSend } from '@/engine/api';
 import { useSends } from '@/state/send';
 import { fakeEngine } from '../../../tests/engine';
 import { entryOf } from '../../../tests/history';
 import { fillWorld } from '../../../tests/world';
 import { useFeeds } from './feeds';
-import { LastSend } from './LastSend';
+import { LastSend, useHasLast } from './LastSend';
 
 const peekOf = (text: string): PeekedSend => ({
   status: 415,
@@ -84,4 +84,33 @@ test('không đọc được thì nói lý do chứ không chờ mãi', async ()
   feed(4);
   render(<LastSend id="a" />);
   expect(await screen.findByText(/đang khóa/i)).toBeVisible();
+});
+
+test('lần gửi hỏng thì nói lý do thành một câu', async () => {
+  const failed = { ...peekOf(''), status: null, error: 'server không nhận kết nối', text: null };
+  fakeEngine({ 'history.peek': () => failed });
+  feed(5);
+  render(<LastSend id="a" />);
+  expect(await screen.findByText('Server không nhận kết nối')).toBeVisible();
+});
+
+test('chưa đọc xong lịch sử thì chưa kết luận là có lần trước hay không', async () => {
+  let answer: (entries: HistoryEntry[]) => void = () => {};
+  fakeEngine({ 'history.list': () => new Promise((done) => (answer = done)) });
+  const Say = () => String(useHasLast('mới'));
+  render(<Say />);
+  expect(screen.getByText('null')).toBeVisible();
+  await act(async () => answer([]));
+  expect(screen.getByText('false')).toBeVisible();
+});
+
+test('không đọc được lịch sử thì không giữ khung trống mãi', async () => {
+  fakeEngine({
+    'history.list': () => {
+      throw new Error('cơ sở dữ liệu đang khóa');
+    },
+  });
+  const Say = () => String(useHasLast('hỏng'));
+  render(<Say />);
+  expect(await screen.findByText('false')).toBeVisible();
 });

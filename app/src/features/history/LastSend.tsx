@@ -2,7 +2,7 @@ import { History, RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { HistoryEntry, PeekedSend } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
@@ -17,12 +17,14 @@ import { showSendOrSay } from './viewing';
 const useLast = (id: string): HistoryEntry | undefined =>
   useFeeds((feeds) => feeds[id]?.entries[0]);
 
-/** Request này đã gửi và lịch sử còn bật, nên có lần trước để hiện lại. */
-export function useHasLast(id: string): boolean {
+/** Request này đã gửi và lịch sử còn bật, nên có lần trước để hiện lại. `null` khi chưa đọc xong. */
+export function useHasLast(id: string): boolean | null {
   const isKept = useSettings((settings) => settings.history.enabled);
   const last = useLast(id);
+  const isReading = useFeeds(({ [id]: feed }) => !feed || (!feed.ready && feed.busy));
   useEffect(() => void openFeed(id, { item: id }), [id]);
-  return isKept && last !== undefined;
+  if (!isKept) return false;
+  return last ? true : isReading ? null : false;
 }
 
 /**
@@ -103,7 +105,7 @@ function Preview({ peek, onOpen }: { peek: PeekedSend; onOpen: () => void }) {
   const { status, error, saved, text, more } = peek;
   const why =
     status === null
-      ? error
+      ? error && sentence(error)
       : !saved
         ? t('Body của lần này không được giữ lại, chỉ còn mã trạng thái và header.')
         : text === null
