@@ -280,6 +280,7 @@ export const english: Dictionary = {
   'Dùng lại response đang hiện, không gửi lại request. Lệnh pm.sendRequest vẫn gửi thật.':
     'Uses the response shown here without sending the request again. pm.sendRequest calls are still sent.',
   'Điền “{name}” trong két': 'Fill in “{name}” in the vault',
+  'Đang chạy script': 'Running scripts',
   'Đang nhận': 'Receiving',
   'Đang nhận {size}': 'Receiving {size}',
   'Nội dung loại này hiện khi đã nhận xong.':

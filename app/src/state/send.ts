@@ -25,6 +25,8 @@ export interface Receiving {
   turn: number;
   bytes: number;
   events: number;
+  /** Đã nhận xong, chỉ còn chờ script sau response. */
+  done: boolean;
 }
 
 interface Sends {
@@ -137,20 +139,20 @@ export async function cancelSend(id: string): Promise<void> {
 }
 
 /**
- * Người dùng bấm dừng. Đã nhận được gì thì giữ lại như một response, chưa thì hủy cả lần gửi.
+ * Người dùng bấm dừng. Đang nhận thì giữ phần đã có như một response, còn lại thì hủy cả lần gửi.
  */
 export async function stopSend(id: string): Promise<void> {
   const current = useSends.getState().receiving[id];
-  if (current) await call('request.stop', { send: current.send });
+  if (current && !current.done) await call('request.stop', { send: current.send });
   else await cancelSend(id);
 }
 
-onEngine('receiving', ({ send, id, turn, bytes, events }) => {
+onEngine('receiving', ({ send, id, turn, bytes, events, done }) => {
   const tab = tabs.get(send);
   if (tab === undefined) return;
   useSends.setState((sends) =>
     sends.sending[tab]?.send === send
-      ? { receiving: { ...sends.receiving, [tab]: { send, id, turn, bytes, events } } }
+      ? { receiving: { ...sends.receiving, [tab]: { send, id, turn, bytes, events, done } } }
       : sends,
   );
 });

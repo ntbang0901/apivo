@@ -80,6 +80,8 @@ struct Incoming {
     vaulted: Redactor,
     /// Đã đổi từ lần báo trước.
     changed: bool,
+    /// Đã nhận xong phần thân.
+    done: bool,
 }
 
 /// Phần đã nhận, tới lúc hỏi.
@@ -88,6 +90,7 @@ pub(crate) struct Progress {
     pub status: u16,
     pub bytes: u64,
     pub events: u64,
+    pub done: bool,
 }
 
 impl Live {
@@ -115,18 +118,14 @@ impl Live {
             status,
             bytes: state.bytes,
             events: state.events.events().len() as u64,
+            done: state.done,
         })
     }
 
     /// Hết nhận: cho ra phần còn giữ lại, trả về lúc về của các sự kiện và vì sao không trọn.
     pub fn end(&self) -> (Vec<u32>, Option<CutView>) {
         let mut state = lock(&self.state);
-        let held = std::mem::take(&mut state.held);
-        state.show(&held);
-        if state.kind == Some(ContentKind::Events) {
-            state.events.finish();
-            state.stamp();
-        }
+        state.finish();
         (std::mem::take(&mut state.arrivals), state.cut.take())
     }
 
@@ -137,6 +136,16 @@ impl Live {
 }
 
 impl Incoming {
+    /// Cho ra phần còn giữ lại. Gọi lại lần nữa cũng không sao.
+    fn finish(&mut self) {
+        let held = std::mem::take(&mut self.held);
+        self.show(&held);
+        if self.kind == Some(ContentKind::Events) {
+            self.events.finish();
+            self.stamp();
+        }
+    }
+
     fn show(&mut self, text: &str) {
         self.shown.push_str(text);
         if self.kind == Some(ContentKind::Events) {
@@ -235,6 +244,12 @@ impl Follower for Live {
             by,
             reason: error.to_string(),
         });
+    }
+
+    fn done(&self) {
+        let mut state = lock(&self.state);
+        state.finish();
+        (state.done, state.changed) = (true, true);
     }
 }
 
@@ -347,6 +362,7 @@ impl Ctx {
                 status: progress.status,
                 bytes: progress.bytes,
                 events: progress.events,
+                done: progress.done,
             });
         }
     }

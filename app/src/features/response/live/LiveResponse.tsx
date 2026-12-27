@@ -25,27 +25,29 @@ export function LiveResponse({ id }: { id: string }) {
   const isEvents = response.language === 'events';
   return (
     <div className={styles.live}>
-      <div className={styles.bar}>
-        <SectionTabs
-          label={t('Các mục của response')}
-          sections={[
-            { id: 'body', label: 'Body' },
-            { id: 'headers', label: 'Headers', count: response.headers.length },
-          ]}
-          value={section}
-          onChange={(value) => setSection(value as 'body' | 'headers')}
-        />
-        <div className={styles.summary}>
-          <span className={styles.receiving}>{t('Đang nhận')}</span>
-          <StatusBadge status={response.status} reason={response.reason} />
-          <span title={t('Chờ tới lúc có header')}>{formatMs(waited)}</span>
-          <span role="status">
-            {isEvents
-              ? t('{count} sự kiện', { count: formatNumber(receiving.events) })
-              : formatBytes(receiving.bytes)}
-          </span>
-        </div>
-      </div>
+      <SectionTabs
+        label={t('Các mục của response')}
+        sections={[
+          { id: 'body', label: 'Body' },
+          { id: 'headers', label: 'Headers', count: response.headers.length },
+        ]}
+        value={section}
+        onChange={(value) => setSection(value as 'body' | 'headers')}
+        trailing={
+          <div className={styles.summary}>
+            <span className={styles.receiving}>
+              {receiving.done ? t('Đang chạy script') : t('Đang nhận')}
+            </span>
+            <StatusBadge status={response.status} reason={response.reason} />
+            <span title={t('Chờ tới lúc có header')}>{formatMs(waited)}</span>
+            <span role="status">
+              {isEvents
+                ? t('{count} sự kiện', { count: formatNumber(receiving.events) })
+                : formatBytes(receiving.bytes)}
+            </span>
+          </div>
+        }
+      />
       {section === 'headers' ? (
         <dl className={styles.headers}>
           {response.headers.map(({ name, value, secret }, index) => (

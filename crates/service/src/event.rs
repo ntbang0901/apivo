@@ -57,6 +57,8 @@ pub enum AppEvent {
         bytes: u64,
         /// Số sự kiện SSE đã trọn.
         events: u64,
+        /// Đã nhận xong, lần gửi chỉ còn chạy script sau response.
+        done: bool,
     },
     CloneProgress {
         job: String,

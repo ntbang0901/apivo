@@ -194,3 +194,24 @@ async fn a_vault_value_split_between_two_pieces_is_masked() {
     bench.call("request.stop", json!({ "send": "gui" })).await;
     running.await.unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_end_of_the_body_is_told_while_the_script_is_still_working() {
+    let mut feed = Feed::start("text/plain");
+    let bench = Bench::new().await;
+    let mut events = bench.app.events();
+    let mut doc = request("Dòng", feed.url.clone());
+    doc["scripts"] = json!({ "afterResponse":
+        "const until = Date.now() + 1500; while (Date.now() < until) {}" });
+    let running = sending(&bench, doc);
+    feed.push("một");
+    feed.close();
+    let ended = |event: &AppEvent| matches!(event, AppEvent::Receiving { done: true, .. });
+    let AppEvent::Receiving { id, .. } = heard(&mut events, ended).await else {
+        unreachable!()
+    };
+    assert!(!running.is_finished());
+    let tail = bench.call("response.tail", next_of(&id)).await;
+    assert_eq!(tail["text"], "một");
+    running.await.unwrap();
+}

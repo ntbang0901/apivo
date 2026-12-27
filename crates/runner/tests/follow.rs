@@ -77,6 +77,10 @@ impl Follower for Watched {
         };
         self.seen.lock().unwrap().push(mark.into());
     }
+
+    fn done(&self) {
+        self.seen.lock().unwrap().push("done".into());
+    }
 }
 
 struct Watching {
@@ -156,7 +160,7 @@ async fn stopping_keeps_the_part_received_and_runs_the_test_script_on_it() {
         ..Watched::default()
     };
     let (seen, events) = watch(&base, "/", follower, config()).await;
-    assert_eq!(seen, ["head 200", "data: một\n\n", "stopped"]);
+    assert_eq!(seen, ["head 200", "data: một\n\n", "stopped", "done"]);
     let (body, tests) = outcome(&events);
     assert_eq!(body, "data: một\n\n");
     assert_eq!(tests, [json!(true)]);
@@ -166,7 +170,7 @@ async fn stopping_keeps_the_part_received_and_runs_the_test_script_on_it() {
 async fn a_broken_connection_keeps_the_part_received() {
     let base = streaming("data: một\n\n", false);
     let (seen, events) = watch(&base, "/", Watched::default(), config()).await;
-    assert_eq!(seen, ["head 200", "data: một\n\n", "closed"]);
+    assert_eq!(seen, ["head 200", "data: một\n\n", "closed", "done"]);
     assert_eq!(outcome(&events).0, "data: một\n\n");
 }
 
@@ -178,7 +182,7 @@ async fn the_size_limit_stops_and_keeps_what_fitted() {
         ..config()
     };
     let (seen, events) = watch(&server.url(""), "/big", Watched::default(), config).await;
-    assert_eq!(seen.last().unwrap(), "too large");
+    assert_eq!(seen[seen.len() - 2..], ["too large", "done"]);
     assert!(outcome(&events).0.len() <= 64);
 }
 
@@ -189,5 +193,5 @@ async fn only_the_final_response_of_a_redirect_is_shown() {
         "/to": {"body": "data: một"},
     }));
     let (seen, _) = watch(&server.url(""), "/from", Watched::default(), config()).await;
-    assert_eq!(seen, ["head 200", "data: một"]);
+    assert_eq!(seen, ["head 200", "data: một", "done"]);
 }

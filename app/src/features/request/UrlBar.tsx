@@ -157,7 +157,7 @@ function Send({ id }: { id: string }) {
 
 function Cancel({ id, startedAt }: { id: string; startedAt: number }) {
   const [now, setNow] = useState(startedAt);
-  const isReceiving = useSends((state) => id in state.receiving);
+  const isReceiving = useSends((state) => state.receiving[id]?.done === false);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);

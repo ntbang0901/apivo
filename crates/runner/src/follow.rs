@@ -31,6 +31,8 @@ pub trait Follower: Send + Sync {
     fn chunk(&self, chunk: Bytes);
     /// Body không trọn: người dùng dừng, đứt kết nối, hết giờ hay chạm giới hạn.
     fn cut(&self, error: &HttpError);
+    /// Không còn gì để nhận, nhưng lần gửi có thể còn chạy script.
+    fn done(&self);
 }
 
 pub(crate) struct Relay {

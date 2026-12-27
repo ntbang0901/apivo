@@ -353,6 +353,9 @@ impl Session {
                 self.warn(item, format!("{text}: {reason}"));
             }
             if !resend {
+                if let Some(follower) = &follower {
+                    follower.done();
+                }
                 return result;
             }
             if let Some(sent) = hops(&result).first() {

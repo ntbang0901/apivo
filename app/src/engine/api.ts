@@ -67,7 +67,11 @@ turn: number, status: number, bytes: number,
 /**
  * Số sự kiện SSE đã trọn.
  */
-events: number, } | { "type": "cloneProgress", job: string, stage: CloneStage, 
+events: number, 
+/**
+ * Đã nhận xong, lần gửi chỉ còn chạy script sau response.
+ */
+done: boolean, } | { "type": "cloneProgress", job: string, stage: CloneStage, 
 /**
  * Phần trăm của chặng này.
  */
