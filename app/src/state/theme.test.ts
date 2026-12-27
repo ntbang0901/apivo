@@ -78,6 +78,22 @@ test('xem thử rồi thôi thì về đúng theme đang chọn, kể cả khi c
   expect(worn()).toBe('vai-cham');
 });
 
+test('chọn đúng theme đang xem thử thì hết xem thử, từ đó cài đặt đổi là đổi theo', () => {
+  applyTheme(appSettings({ theme: 'dark', fixedTheme: 'nord' }));
+  previewTheme('dracula');
+  applyTheme(appSettings({ theme: 'dark', fixedTheme: 'dracula' }));
+  applyTheme(appSettings({ theme: 'dark', fixedTheme: 'vai-cham' }));
+  expect(worn()).toBe('vai-cham');
+});
+
+test('máy đổi sáng tối giữa lúc xem thử thì về theme của phía mới', async () => {
+  const theme = await import('./theme');
+  theme.applyTheme(appSettings({ dayTheme: 'alucard', nightTheme: 'dracula' }));
+  theme.previewTheme('nord');
+  turn(true);
+  expect(worn()).toBe('dracula');
+});
+
 test('mở lại app thì mặc đúng theme ngay, trước khi đọc được cài đặt', async () => {
   const theme = await import('./theme');
   theme.applyTheme(appSettings({ theme: 'dark', fixedTheme: 'dracula' }));

@@ -18,6 +18,8 @@ export function applyTheme(settings: ThemeSettings): void {
   // nếu không `prefers-color-scheme` trả lời theo cửa sổ chứ không theo máy nữa.
   platform.setTheme(settings.theme === 'system' ? 'system' : themeFor(settings, 'light').kind);
   keepForBoot(settings);
+  // Chọn đúng theme đang xem thử là xem xong, nếu không máy hay cửa sổ khác đổi thì app đứng yên.
+  if (themeFor(settings, systemKind()).id === preview) preview = null;
   paint();
 }
 
@@ -54,7 +56,10 @@ const follow = (changed: () => void) => {
   query?.addEventListener('change', changed);
   return () => query?.removeEventListener('change', changed);
 };
-follow(paint);
+follow(() => {
+  preview = null;
+  paint();
+});
 
 /** Sáng hay tối của máy, vẽ lại khi máy đổi. */
 export const useSystemKind = (): ThemeKind => useSyncExternalStore(follow, systemKind);

@@ -93,6 +93,12 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
   };
   const choose = (entry: Entry | undefined, way: Way) => {
     if (!entry?.run) return;
+    // Đang xem thử thì đổi thật trước rồi mới đóng, không thì cái cũ lóe lên một nhịp ở giữa.
+    if (entry.preview) {
+      void follow(entry, way);
+      close();
+      return;
+    }
     close();
     // Lệnh có thể mở một hộp thoại khác, nên đợi hộp này đóng xong.
     setTimeout(() => void follow(entry, way));

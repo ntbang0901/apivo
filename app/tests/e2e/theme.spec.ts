@@ -145,7 +145,7 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   await wears(page, 'suong-som');
 });
 
-test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp, bridge }) => {
+test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp }) => {
   const page = await openApp();
   await openThemes(page);
   await page.getByRole('radio', { name: 'Một theme' }).click();
@@ -163,7 +163,7 @@ test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp
   await expect(card(page, 'Cam Sáng')).not.toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(card(page, 'Cam Sáng')).toBeFocused();
-  expect((await bridge.call('settings.get')).fixedTheme).toBe('cam-sang');
+  await expect(card(page, 'Cam Sáng')).toBeChecked();
 
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Enter');
@@ -212,4 +212,48 @@ test('bật tăng tương phản của hệ điều hành thì viền đậm lê
   expect(await color(page, 'border')).toBe(colors.border);
   await page.emulateMedia({ contrast: 'more' });
   expect(await color(page, 'border')).toBe(moreContrast.border);
+});
+
+test('chọn theme bằng bảng lệnh thì không lóe theme cũ, và con trỏ quay về lưới không đổi theme lại', async ({
+  openApp,
+}) => {
+  const page = await openApp();
+  await openThemes(page);
+  await page.getByRole('radio', { name: 'Một theme' }).click();
+  await card(page, 'Cam Sáng').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(card(page, 'Cam Tối')).toBeChecked();
+
+  await page.keyboard.press('Meta+k');
+  const search = page.getByRole('combobox', { name: 'Tìm request, môi trường, lệnh, cài đặt' });
+  await expect(search).toBeFocused();
+  await search.fill('dracula');
+  await wears(page, 'dracula');
+  const seen = await page.evaluateHandle(() => {
+    const names: (string | undefined)[] = [];
+    new MutationObserver(() => names.push(document.documentElement.dataset.theme)).observe(
+      document.documentElement,
+      { attributes: true, attributeFilter: ['data-theme'] },
+    );
+    return names;
+  });
+  await page.keyboard.press('Enter');
+  await expect(card(page, 'Dracula')).toBeChecked();
+  await expect(card(page, 'Cam Tối')).toBeFocused();
+  await wears(page, 'dracula');
+  expect((await seen.jsonValue()).filter((name) => name !== 'dracula')).toEqual([]);
+});
+
+test('chọn xong bằng phím mà con trỏ còn trên thẻ, máy đổi sáng tối là app vẫn đổi', async ({
+  openApp,
+}) => {
+  const page = await openApp();
+  await openThemes(page);
+  await card(page, 'Cam Sáng').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await wears(page, 'ro-net-sang');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await wears(page, 'cam-toi');
 });

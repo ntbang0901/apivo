@@ -22,6 +22,7 @@ interface Props {
  */
 export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
   useStopPreview();
+  const contrast = t('Tương phản cao');
   const hasSelected = themes.some(({ id }) => id === selected);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -33,6 +34,12 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
     if (next === null) return;
     event.preventDefault();
     cards[next]?.focus();
+    previewTheme(themes[next]?.id ?? null);
+  };
+  // Không xem thử theo `onFocus`: đóng bảng lệnh hay quay lại cửa sổ cũng đưa con trỏ về thẻ cũ.
+  const onKeyUp = ({ key, target, metaKey, ctrlKey, altKey }: KeyboardEvent<HTMLDivElement>) => {
+    if (key !== 'Tab' || metaKey || ctrlKey || altKey) return;
+    previewTheme((target as HTMLElement).dataset.theme ?? null);
   };
   return (
     <div
@@ -40,6 +47,7 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
       aria-label={label}
       className={styles.grid}
       onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
       onPointerLeave={() => previewTheme(null)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) previewTheme(null);
@@ -53,17 +61,19 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
           role="radio"
           aria-checked={theme.id === selected}
           aria-label={themeName(theme)}
-          aria-description={theme.highContrast ? t('Tương phản cao') : undefined}
+          aria-description={theme.highContrast ? contrast : undefined}
           tabIndex={theme.id === selected || (!hasSelected && index === 0) ? 0 : -1}
+          data-theme={theme.id}
           className={styles.card}
           onPointerEnter={() => previewTheme(theme.id)}
-          onFocus={() => previewTheme(theme.id)}
           onClick={() => onChoose(theme)}
         >
           <ThemeSample theme={theme} />
           <span className={styles.foot}>
             <span className={styles.name}>{themeName(theme)}</span>
-            {theme.highContrast && <span className={styles.tag}>{t('Tương phản cao')}</span>}
+            {theme.highContrast && !isNamed(theme, contrast) && (
+              <span className={styles.tag}>{contrast}</span>
+            )}
             {theme.id === selected && <Check size={15} strokeWidth={3} aria-hidden />}
           </span>
         </button>
@@ -71,6 +81,10 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
     </div>
   );
 }
+
+/** Tên tiếng Anh của theme tương phản cao đã nói điều đó, thêm nhãn nữa là chật thẻ. */
+const isNamed = (theme: Theme, tag: string) =>
+  themeName(theme).toLowerCase().includes(tag.toLowerCase());
 
 /** Tab cài đặt bị ẩn hay đóng thì không còn sự kiện chuột nào tới để trả theme về. */
 function useStopPreview(): void {
