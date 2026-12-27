@@ -82,17 +82,23 @@ pub(super) async fn everything(ctx: &Ctx, to: &str) -> Result<Absorbed, ApiError
         history: true,
         drafts: true,
     };
-    absorb(ctx.clone(), params).await
+    move_out(ctx, params).await
 }
 
 pub(super) async fn absorb(ctx: Ctx, params: Absorb) -> Result<Absorbed, ApiError> {
-    let row = scratch::current(&ctx)?.ok_or_else(|| ApiError::not_found("khu nháp đang trống"))?;
+    let _alone = ctx.app.scratch().lock().await;
+    move_out(&ctx, params).await
+}
+
+/// Nơi gọi đã giữ khu nháp cho riêng mình.
+async fn move_out(ctx: &Ctx, params: Absorb) -> Result<Absorbed, ApiError> {
+    let row = scratch::current(ctx)?.ok_or_else(|| ApiError::not_found("khu nháp đang trống"))?;
     let source = ctx.at(Some(row.path.clone())).await?;
     let target = ctx.at(Some(params.to.clone())).await?;
     if source.space()?.id == target.space()?.id {
         return Err(ApiError::invalid("hãy chọn một workspace khác khu nháp"));
     }
-    refuse_running(&ctx, &row.id)?;
+    refuse_running(ctx, &row.id)?;
     let mut receipt = Receipt {
         from: row.path,
         to: target.space()?.root.display().to_string(),
@@ -115,6 +121,7 @@ pub(super) async fn absorb(ctx: Ctx, params: Absorb) -> Result<Absorbed, ApiErro
 
 /// Đưa mọi thứ về khu nháp như trước lần chuyển.
 pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError> {
+    let _alone = ctx.app.scratch().lock().await;
     let receipt = params.receipt;
     let source = ctx.at(Some(receipt.from.clone())).await?;
     let target = ctx.at(Some(receipt.to.clone())).await?;
@@ -136,9 +143,11 @@ pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError>
             .map(|(old, new)| (new.clone(), old.clone()))
             .collect(),
     };
+    // File đứng trước vì dễ hỏng hơn, ví dụ khi thùng rác đã bị dọn: lúc đó lịch sử và nháp vẫn ở
+    // cạnh những request của chúng.
+    put_back(&source, &target, &receipt).await?;
     ctx.db()
         .hand_over(&target.space()?.id, &source.space()?.id, &back)?;
-    put_back(&source, &target, &receipt).await?;
     announce(&source, &target);
     Ok(())
 }
@@ -217,8 +226,8 @@ async fn carry_over(
     let leaving = source
         .files(move |files| Ok(leaving(files, &wanted)))
         .await?;
-    // Collection và environment không nằm chung một chỗ được, mock cũng vậy.
-    for ids in [&leaving.collections, &leaving.mocks, &leaving.environments] {
+    // Environment đi trước, vì collection chỉ giữ những environment mà nơi nhận đã có.
+    for ids in [&leaving.environments, &leaving.collections, &leaving.mocks] {
         if ids.is_empty() {
             continue;
         }

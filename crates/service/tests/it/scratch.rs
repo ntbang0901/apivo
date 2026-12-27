@@ -400,3 +400,108 @@ async fn a_database_failure_while_moving_leaves_both_sides_as_before() {
     failed.expect_err("phải báo lỗi");
     assert_as_before(&bench, &filled, &target).await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_keeps_its_list_of_environments_when_both_move() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let filled = filled(&bench, &server).await;
+    let target = receiving(&bench, &filled).await;
+    let chosen = async |space: &Space| {
+        let params = json!({ "id": filled.collection });
+        let doc = space.call(&bench, "item.read", params).await;
+        doc["doc"]["environments"].clone()
+    };
+    let scratch = &filled.scratch;
+    let params = json!({ "id": filled.collection });
+    let mut doc = scratch.call(&bench, "item.read", params).await["doc"].clone();
+    doc["environments"] = json!([filled.environment]);
+    let save = json!({ "id": filled.collection, "doc": doc });
+    scratch.call(&bench, "item.save", save).await;
+
+    let moved = bench.call("workspace.absorb", everything(&target)).await;
+    assert_eq!(chosen(&target).await, json!([filled.environment]));
+
+    let params = json!({ "receipt": moved["receipt"] });
+    bench.call("workspace.unabsorb", params).await;
+    assert_eq!(chosen(scratch).await, json!([filled.environment]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_windows_asking_at_once_share_one_scratch_space() {
+    let bench = Bench::new().await;
+    let asked = (0..8).map(|_| {
+        let app = bench.app.clone();
+        tokio::spawn(async move { app.call(None, "workspace.scratch", json!({})).await })
+    });
+    let mut ids = std::collections::BTreeSet::new();
+    for one in asked.collect::<Vec<_>>() {
+        let info = one
+            .await
+            .unwrap()
+            .unwrap_or_else(|error| panic!("{}", error.message));
+        ids.insert(info["id"].as_str().unwrap().to_owned());
+    }
+    assert_eq!(ids.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_damaged_scratch_space_is_reported_instead_of_replaced() {
+    let bench = Bench::new().await;
+    let first = scratch(&bench).await;
+    let bench = bench.restart().await;
+    let manifest = PathBuf::from(&first.path).join("s1post.yaml");
+    let whole = fs::read_to_string(&manifest).unwrap();
+    fs::write(&manifest, "<<<<<<< hỏng: [").unwrap();
+    let failed = bench.app.call(None, "workspace.scratch", json!({})).await;
+    let message = failed.expect_err("file hỏng").message;
+    assert!(message.contains("s1post.yaml"), "{message}");
+
+    fs::write(&manifest, whole).unwrap();
+    assert_eq!(scratch(&bench).await.id, first.id);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn work_without_an_address_still_counts_as_something() {
+    let bench = Bench::new().await;
+    let scratch = scratch(&bench).await;
+    let something = async || {
+        let contents = bench.call("workspace.scratchContents", json!({})).await;
+        contents["something"].clone()
+    };
+    assert_eq!(something().await, false);
+    let mut doc = request("Chỉ có body", String::new());
+    doc["body"] = json!({ "kind": "json", "text": "{\"ten\": \"Bằng\"}" });
+    let draft = json!({ "id": "moi", "saved": null, "parent": null, "dirty": true, "doc": doc });
+    scratch
+        .call(&bench, "draft.save", json!({ "id": "moi", "draft": draft }))
+        .await;
+    assert_eq!(something().await, true);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_moves_at_once_do_not_split_the_scratch_space() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let filled = filled(&bench, &server).await;
+    let one = receiving(&bench, &filled).await;
+    let params = json!({ "path": bench.dir().join("nhan-2"), "name": "Nhận 2" });
+    let two = space(&bench, "workspace.create", params).await;
+    let (first, second) = tokio::join!(
+        bench.app.call(None, "workspace.absorb", everything(&one)),
+        bench.app.call(None, "workspace.absorb", everything(&two)),
+    );
+    let results = [first.is_ok(), second.is_ok()];
+    let (mut collections, mut sends) = (vec![], vec![]);
+    for target in [&one, &two] {
+        let tree = target.tree(&bench).await;
+        collections.push(tree["collections"].as_array().unwrap().len());
+        sends.push(target.history(&bench).await);
+    }
+    assert_eq!(
+        collections.iter().sum::<usize>(),
+        1,
+        "{results:?} {collections:?}"
+    );
+    assert_eq!(collections, sends, "{results:?}");
+}

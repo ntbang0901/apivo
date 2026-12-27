@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use s1post_local::WorkspaceRow;
-use s1post_store::{Workspace, new_id};
+use s1post_store::{Doc, Workspace, new_id};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
@@ -14,13 +14,18 @@ use crate::{ApiError, ctx::Ctx, route::Nothing};
 
 /// Tên ghi trong file. Giao diện hiện tên theo ngôn ngữ đang chọn.
 const NAME: &str = "Khu nháp";
+const FOLDER: &str = "scratch";
 
 fn folder(ctx: &Ctx) -> PathBuf {
-    ctx.app.data_dir().join("scratch")
+    ctx.app.data_dir().join(FOLDER)
 }
 
+/// Hỏi đĩa đường dẫn thật có thể rất lâu với ổ mạng, nên chỉ hỏi khi chữ trong đường dẫn còn gợi ra
+/// khu nháp.
 pub(super) fn holds(ctx: &Ctx, path: &Path) -> bool {
-    entry::real(path).starts_with(entry::real(&folder(ctx)))
+    let folder = folder(ctx);
+    let named = path.components().any(|part| part.as_os_str() == FOLDER);
+    path.starts_with(&folder) || named && entry::real(path).starts_with(entry::real(&folder))
 }
 
 pub(super) fn refuse(ctx: &Ctx, path: &str) -> Result<(), ApiError> {
@@ -32,19 +37,21 @@ pub(super) fn refuse(ctx: &Ctx, path: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Khu nháp đang dùng, `None` khi chưa ai cần tới nó.
+/// Khu nháp đang dùng, `None` khi chưa ai cần tới nó. File của nó hỏng thì nó vẫn là khu nháp đang
+/// dùng: mở ra sẽ báo lỗi, chứ tạo cái mới thì mọi thứ bên trong biến mất không lời giải thích.
 pub(super) fn current(ctx: &Ctx) -> Result<Option<WorkspaceRow>, ApiError> {
     let rows = ctx.db().workspaces()?;
     Ok(rows.into_iter().find(|row| {
         let path = Path::new(&row.path);
-        holds(ctx, path) && entry::holds(path, &row.manifest)
+        holds(ctx, path) && !entry::is_gone(path, &row.manifest)
     }))
 }
 
 /// Mở khu nháp, tạo nó ở lần đầu cần tới.
 pub(super) async fn enter(ctx: Ctx, _: Nothing) -> Result<WorkspaceInfo, ApiError> {
+    let _alone = ctx.app.scratch().lock().await;
     if let Some(row) = current(&ctx)? {
-        return open(ctx, OpenWorkspace { path: row.path }).await;
+        return open(ctx.clone(), OpenWorkspace { path: row.path }).await;
     }
     let root = folder(&ctx).join(new_id());
     let files = tokio::task::spawn_blocking(move || Workspace::create(root, NAME)).await??;
@@ -58,7 +65,7 @@ pub(super) struct ScratchContents {
     /// `null` khi chưa có khu nháp.
     path: Option<String>,
     collections: u32,
-    /// Gồm cả những request chưa lưu đã có địa chỉ.
+    /// Gồm cả những request chưa lưu đã có gì đó bên trong.
     requests: u32,
     environments: u32,
     sends: u32,
@@ -76,7 +83,7 @@ pub(super) async fn contents(ctx: Ctx, _: Nothing) -> Result<ScratchContents, Ap
     let drafts = ctx.db().drafts(&row.id)?;
     let unsaved = drafts
         .values()
-        .filter(|draft| is_unsaved_request(draft))
+        .filter(|draft| is_unsaved_work(draft))
         .count();
     let saved: u32 = files
         .collections()
@@ -98,10 +105,18 @@ pub(super) async fn contents(ctx: Ctx, _: Nothing) -> Result<ScratchContents, Ap
     Ok(found)
 }
 
-/// Nháp của một request mới đã gõ địa chỉ.
-fn is_unsaved_request(draft: &Value) -> bool {
-    draft["saved"].is_null()
-        && draft["doc"]["url"]
-            .as_str()
-            .is_some_and(|url| !url.is_empty())
+/// Nháp chưa có chỗ trong cây mà người dùng đã gõ gì đó, không kể tên. Bản chỉ mở lại từ lịch sử thì
+/// vẫn còn trong lịch sử.
+fn is_unsaved_work(draft: &Value) -> bool {
+    if !draft["saved"].is_null() || draft["copied"] == true {
+        return false;
+    }
+    let read = |doc: &Value| serde_json::from_value::<Doc>(doc.clone());
+    let Ok(doc) = read(&draft["doc"]) else {
+        return true;
+    };
+    let blank = read(&draft["blank"]);
+    let mut blank = blank.unwrap_or_else(|_| Doc::Request(Box::default()));
+    blank.set_name(doc.name());
+    doc != blank
 }
