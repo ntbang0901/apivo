@@ -149,7 +149,6 @@ impl Db {
         Ok(vec![])
     }
 
-    /// `None` khi mục còn trống. `NoVaultItem` khi mục đã bị xóa.
     /// Dấu nhận ra giá trị đang lưu, đổi mỗi khi nó được ghi lại. Bản chép giữ dấu này để biết mình
     /// đã cũ.
     pub fn vault_mark(&self, id: &str) -> Result<Option<String>, DbError> {
@@ -165,6 +164,7 @@ impl Db {
         }))
     }
 
+    /// `None` khi mục còn trống. `NoVaultItem` khi mục đã bị xóa.
     pub fn vault_value(&self, key: &Key, id: &str) -> Result<Option<String>, DbError> {
         let sealed: Option<Option<Vec<u8>>> = self
             .lock()
