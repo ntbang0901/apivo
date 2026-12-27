@@ -17,7 +17,7 @@ use crate::{
     ctx::Ctx,
     domain::{
         run::{Planned, StartRun, data_rows, preview},
-        vault::{builds_names, items_named_in},
+        vault::{VaultScripts, builds_names, items_named_in},
     },
     settings::ProxyMode,
 };
@@ -193,6 +193,16 @@ async fn data_problem(ctx: &Ctx, doc: &MonitorDoc) -> Result<Option<CheckProblem
         .map(|error| blocker(CheckKind::Data, error.message)))
 }
 
+fn locked_out(name: String) -> CheckProblem {
+    let text = format!(
+        "két đang khóa nên chưa lấy được \"{name}\". Cho monitor giữ một bản, hoặc bỏ mật khẩu két"
+    );
+    CheckProblem {
+        names: vec![name],
+        ..blocker(CheckKind::VaultLocked, text)
+    }
+}
+
 fn of_run(
     ctx: &Ctx,
     monitor: &str,
@@ -207,6 +217,9 @@ fn of_run(
     let mut logins = BTreeSet::new();
     let mut unset = BTreeSet::new();
     let mut unallowed = BTreeSet::new();
+    let mut scripted = BTreeSet::new();
+    let never = ctx.settings().vault.scripts == VaultScripts::Never;
+    let mut turned_off = false;
     for part in planned {
         let asked = part.ahead.questions.iter();
         questions.extend(
@@ -222,7 +235,9 @@ fn of_run(
             let mut names = BTreeSet::new();
             items_named_in(&Value::String(script.clone()), &mut names);
             let uses_vault = !names.is_empty() || builds_names(script);
-            if uses_vault && !db.allows_vault_script(space, &part.owner, script)? {
+            scripted.extend(names.iter().map(|name| vault_name(name)));
+            turned_off |= uses_vault && never;
+            if uses_vault && !never && !db.allows_vault_script(space, &part.owner, script)? {
                 unallowed.extend(names.iter().map(|name| vault_name(name)));
                 if names.is_empty() {
                     unallowed.insert(String::new());
@@ -239,6 +254,18 @@ fn of_run(
             ..blocker(CheckKind::Question, text)
         });
     }
+    // Script hỏi một mục không có thì nhận "không có", nên chỉ két khóa mới chặn nó.
+    for name in scripted.difference(&vaulted) {
+        let item = db
+            .vault_item(name)?
+            .filter(|item| item.enabled && item.has_value);
+        if let Some(item) = item
+            && locked
+            && vault::copied(ctx, space, monitor, &item)?.is_none()
+        {
+            found.push(locked_out(name.clone()));
+        }
+    }
     for name in vaulted {
         let item = db
             .vault_item(&name)?
@@ -253,14 +280,12 @@ fn of_run(
             continue;
         };
         if locked && vault::copied(ctx, space, monitor, &item)?.is_none() {
-            let text = format!(
-                "két đang khóa nên chưa lấy được \"{name}\". Cho monitor giữ một bản, hoặc bỏ mật khẩu két"
-            );
-            found.push(CheckProblem {
-                names: vec![name],
-                ..blocker(CheckKind::VaultLocked, text)
-            });
+            found.push(locked_out(name));
         }
+    }
+    if turned_off {
+        let text = "có script dùng két, mà script đang bị cấm dùng két trong Cài đặt > Két bí mật";
+        found.push(blocker(CheckKind::Script, text));
     }
     if !unallowed.is_empty() {
         let names: Vec<String> = unallowed
@@ -268,7 +293,10 @@ fn of_run(
             .filter(|name| !name.is_empty())
             .collect();
         let text = "có script dùng két mà chưa được luôn cho phép. Chạy tay một lần rồi chọn Luôn cho phép";
-        found.push(note(CheckKind::Script, text, names));
+        found.push(CheckProblem {
+            names,
+            ..blocker(CheckKind::Script, text)
+        });
     }
     if !logins.is_empty() {
         let names: Vec<String> = logins.into_iter().collect();
@@ -292,7 +320,8 @@ fn of_run(
 /// Mọi script chạy cùng những request được chọn.
 fn scripts_of(collection: &Collection, chosen: &HashSet<String>) -> Vec<String> {
     fn written(events: &[Event], found: &mut Vec<String>) {
-        let sources = events.iter().map(|event| &event.source);
+        let running = events.iter().filter(|event| !event.disabled);
+        let sources = running.map(|event| &event.source);
         found.extend(sources.filter(|source| !source.trim().is_empty()).cloned());
     }
     fn walk(nodes: &[Node], chosen: &HashSet<String>, found: &mut Vec<String>) -> bool {

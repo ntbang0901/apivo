@@ -32,6 +32,7 @@ mod monitor_changes;
 mod monitor_excuses;
 mod monitor_files;
 mod monitor_runs;
+mod monitor_scripts;
 mod monitor_tls;
 mod monitors;
 mod problems;
