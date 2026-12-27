@@ -2,8 +2,10 @@
   border-radius: 3px;
 }
 
+/* Viền bằng bóng: viền thật hay lề ngang sẽ làm chữ lệch khỏi con trỏ. */
 .known {
-  background: var(--accent-soft);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--border);
   color: var(--accent);
 }
 
@@ -23,7 +25,8 @@
 }
 
 .empty {
-  background: var(--accent-soft);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--border);
   color: var(--accent);
 }
 

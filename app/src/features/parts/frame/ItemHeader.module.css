@@ -3,8 +3,17 @@
   flex: none;
   align-items: center;
   gap: 4px;
-  height: 36px;
-  padding: 0 10px 0 14px;
+  height: 43px;
+  padding: 0 13px 3px 17px;
+  container-type: inline-size;
+  font-size: var(--text-sm);
+}
+
+.kind {
+  display: flex;
+  flex: none;
+  margin-right: 4px;
+  color: var(--syntax-attribute);
 }
 
 .path {
@@ -33,14 +42,18 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text-2);
+  color: var(--text-3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .parent:hover {
-  background: var(--surface-3);
+  background: var(--hover);
   color: var(--text);
+}
+
+.parent:active {
+  background: var(--selected);
 }
 
 /* Ô nhập rộng đúng bằng chữ: lớp chữ ẩn phía sau giữ chỗ cho nó. */
@@ -77,10 +90,76 @@
 }
 
 .name input:hover {
-  background: var(--surface-3);
+  background: var(--hover);
 }
 
 .name input:focus {
-  outline: 1px solid var(--focus);
+  outline: 1px solid var(--highlight);
   background: var(--surface);
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  background: var(--border-strong);
+  opacity: 0.5;
+}
+
+.share {
+  display: flex;
+  flex: none;
+  height: 24px;
+  margin-left: 6px;
+  border: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
+  border-radius: var(--radius);
+}
+
+.shareMenu,
+.shareLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.shareMenu {
+  padding: 0 10px;
+  border-radius: 5px 0 0 5px;
+}
+
+.shareLink {
+  width: 26px;
+  border-left: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
+  border-radius: 0 5px 5px 0;
+}
+
+.shareMenu:hover,
+.shareLink:hover {
+  background: var(--hover);
+}
+
+.shareMenu:active,
+.shareLink:active,
+.shareMenu[data-popup-open] {
+  background: var(--selected);
+}
+
+.shareLink[aria-disabled='true'] {
+  color: var(--text-3);
+  background: transparent;
+}
+
+/* Hẹp thì chỉ còn nút chép link. */
+@container (max-width: 560px) {
+  .shareMenu {
+    display: none;
+  }
+
+  .shareLink {
+    border-left: 0;
+    border-radius: 5px;
+  }
 }

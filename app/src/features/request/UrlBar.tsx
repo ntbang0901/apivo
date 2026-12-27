@@ -78,7 +78,9 @@ export function UrlBar({ id }: { id: string }) {
           onEnter={() => void send(id)}
           className={styles.url}
         />
-        <ProgressBar busy={sending !== undefined} />
+        <span className={styles.progress}>
+          <ProgressBar busy={sending !== undefined} />
+        </span>
       </div>
       {sending && isSlow ? <Cancel id={id} startedAt={sending.startedAt} /> : <Send id={id} />}
     </div>
@@ -138,7 +140,6 @@ function Send({ id }: { id: string }) {
     >
       <Button
         variant="primary"
-        icon={SendHorizontal}
         shortcut={keys}
         onClick={() => {
           // Nút Hủy hiện trễ một chút, nên cú bấm thứ hai của bấm đúp rơi vào đây.
@@ -183,7 +184,8 @@ function Cancel({ id, startedAt }: { id: string; startedAt: number }) {
       className={styles.cancel}
     >
       {isReceiving ? t('Dừng nhận') : t('Hủy')}
-      <span className={styles.elapsed}>{formatNumber(seconds, 1)} s</span>
+      {/* Đang nhận thì chữ trên nút đã dài, và khung response đang đếm. */}
+      {!isReceiving && <span className={styles.elapsed}>{formatNumber(seconds, 1)} s</span>}
     </Button>
   );
 }
