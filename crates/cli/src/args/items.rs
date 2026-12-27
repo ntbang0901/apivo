@@ -289,7 +289,7 @@ pub struct RequestChange {
     /// Method
     #[arg(short = 'X', long, value_name = "METHOD", help_heading = "Gửi gì")]
     pub method: Option<String>,
-    /// Đặt header, thay header cùng tên. Dùng được nhiều lần
+    /// Đặt header, thay header cùng tên. Dùng được nhiều lần, một tên ghi hai lần là hai dòng
     #[arg(
         short = 'H',
         long,
@@ -300,7 +300,7 @@ pub struct RequestChange {
     /// Bỏ header. Dùng được nhiều lần
     #[arg(long, value_name = "TÊN", help_heading = "Gửi gì")]
     pub remove_header: Vec<String>,
-    /// Đặt query param. Dùng được nhiều lần
+    /// Đặt query param, thay param cùng tên. Dùng được nhiều lần, một tên ghi hai lần là hai dòng
     #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Gửi gì")]
     pub param: Vec<String>,
     /// Bỏ query param. Dùng được nhiều lần
@@ -430,6 +430,7 @@ pub struct ExampleChange {
         long,
         visible_alias = "status-code",
         value_name = "MÃ",
+        value_parser = clap::value_parser!(u16).range(100..=599),
         help_heading = "Ví dụ"
     )]
     pub status: Option<u16>,

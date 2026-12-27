@@ -50,7 +50,7 @@ pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out
                 name: find::normal(&name),
                 ..CollectionDoc::default()
             });
-            apply_group(&mut doc, &change)?;
+            apply_group(space, &mut doc, &change)?;
             if force {
                 throw_twin(space, out, &doc)?;
             }
@@ -86,7 +86,7 @@ pub async fn folder(command: FolderCommand, space: &mut Space, out: &Out) -> Res
                 name: find::normal(&name),
                 ..FolderDoc::default()
             });
-            apply_group(&mut doc, &change)?;
+            apply_group(space, &mut doc, &change)?;
             create(space, out, doc, Some(parent))?;
         }
         FolderCommand::Update { item, name, change } => {
@@ -118,7 +118,7 @@ pub async fn request(command: RequestCommand, space: &mut Space, out: &Out) -> R
             change,
         } => {
             let parent = id(space, &place, &GROUPS, "collection hay folder")?;
-            let doc = socket::new_item(&name, kind, &change)?;
+            let doc = socket::new_item(&name, kind, &change, &mut Input::new(space.files.root()))?;
             create(space, out, doc, Some(parent))?;
         }
         RequestCommand::Update { item, name, change } => {
@@ -147,7 +147,7 @@ pub fn open(space: &Space, id: &str) -> Result<(Doc, String)> {
     Ok((entry.doc.as_ref().clone(), entry.revision.clone()))
 }
 
-fn apply_group(doc: &mut Doc, change: &SharedChange) -> Result<()> {
+fn apply_group(space: &Space, doc: &mut Doc, change: &SharedChange) -> Result<()> {
     let shared = match doc {
         Doc::Collection(doc) => Shared {
             description: &mut doc.description,
@@ -163,7 +163,7 @@ fn apply_group(doc: &mut Doc, change: &SharedChange) -> Result<()> {
         },
         _ => return Err(anyhow!("đây không phải collection hay folder")),
     };
-    change::shared(shared, change, &mut Input::default())
+    change::shared(shared, change, &mut Input::new(space.files.root()))
 }
 
 fn rename(doc: &mut Doc, name: Option<String>) {
@@ -191,7 +191,7 @@ fn update_group(
     let (mut doc, revision) = open(space, id)?;
     let before = doc.clone();
     rename(&mut doc, name);
-    apply_group(&mut doc, change)?;
+    apply_group(space, &mut doc, change)?;
     save(space, out, id, &before, doc, &revision)
 }
 
@@ -205,9 +205,10 @@ fn edit_request(
     let (mut doc, revision) = open(space, id)?;
     let before = doc.clone();
     rename(&mut doc, name);
+    let mut input = Input::new(space.files.root());
     match &mut doc {
-        Doc::Request(request) => change::request(request, change, &mut Input::default())?,
-        Doc::WebSocket(socket) => socket::change(socket, change)?,
+        Doc::Request(request) => change::request(request, change, &mut input)?,
+        Doc::WebSocket(socket) => socket::change(socket, change, &mut input)?,
         _ => bail!("đây không phải request"),
     }
     save(space, out, id, &before, doc, &revision)

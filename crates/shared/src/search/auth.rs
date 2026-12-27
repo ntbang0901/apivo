@@ -145,6 +145,11 @@ const PARAMS: [(&str, &[&str]); 13] = [
     ),
 ];
 
+/// Các kiểu xác thực mà app soạn và gửi được, trừ "none".
+pub fn kinds() -> impl Iterator<Item = &'static str> {
+    PARAMS.iter().map(|(kind, _)| *kind)
+}
+
 /// Đổi kiểu xác thực thì ô của kiểu trước vẫn nằm lại trong file mà không hiện ra ở đâu nữa. Ô lạ thì
 /// không chắc là của kiểu nào nên vẫn tìm.
 fn is_left_over(kind: &str, name: &str) -> bool {

@@ -18,14 +18,19 @@ use crate::{
     text::clean,
 };
 
-pub fn new_item(name: &str, kind: Option<ItemType>, change: &RequestChange) -> Result<Doc> {
+pub fn new_item(
+    name: &str,
+    kind: Option<ItemType>,
+    change: &RequestChange,
+    input: &mut Input,
+) -> Result<Doc> {
     let name = find::normal(name);
     if kind == Some(ItemType::Websocket) {
         let mut doc = WebSocketDoc {
             name,
             ..WebSocketDoc::default()
         };
-        self::change(&mut doc, change)?;
+        self::change(&mut doc, change, input)?;
         return Ok(Doc::WebSocket(Box::new(doc)));
     }
     let mut doc = RequestDoc {
@@ -37,7 +42,7 @@ pub fn new_item(name: &str, kind: Option<ItemType>, change: &RequestChange) -> R
     if graphql {
         doc.body.kind = BodyKind::GraphQl;
     }
-    change::request(&mut doc, change, &mut Input::default())?;
+    change::request(&mut doc, change, input)?;
     let has_body = change.body.is_some() || !change.form.is_empty();
     if (has_body || graphql) && change.method.is_none() {
         doc.method = "POST".to_owned();
@@ -46,12 +51,14 @@ pub fn new_item(name: &str, kind: Option<ItemType>, change: &RequestChange) -> R
 }
 
 /// Phần địa chỉ, header, xác thực và ghi chú đổi như ở request, nên mượn luôn cách của request.
-pub fn change(doc: &mut WebSocketDoc, change: &RequestChange) -> Result<()> {
+pub fn change(doc: &mut WebSocketDoc, change: &RequestChange, input: &mut Input) -> Result<()> {
     let shared = &change.shared;
     let unfit = change.method.is_some()
         || change.body.is_some()
         || change.body_type.is_some()
         || !change.form.is_empty()
+        || change.variables.is_some()
+        || change.operation_name.is_some()
         || shared.script_before.is_some()
         || shared.script_after.is_some();
     if unfit {
@@ -67,7 +74,7 @@ pub fn change(doc: &mut WebSocketDoc, change: &RequestChange) -> Result<()> {
         auth: doc.auth.clone(),
         ..RequestDoc::default()
     };
-    change::request(&mut as_request, change, &mut Input::default())?;
+    change::request(&mut as_request, change, input)?;
     doc.url = as_request.url;
     doc.params = as_request.params;
     doc.path_params = as_request.path_params;

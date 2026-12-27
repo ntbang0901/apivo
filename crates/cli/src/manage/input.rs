@@ -7,15 +7,37 @@ use std::{
 
 use anyhow::Result;
 
+use s1post_shared::workspace::real;
+
+use super::find::relative_of;
 use crate::{fail::Fail, load};
 
 /// stdin chỉ đọc được một lần, nên chỉ một tùy chọn được dùng `-`.
-#[derive(Default)]
-pub struct Input {
+pub struct Input<'a> {
     used: bool,
+    /// Thư mục workspace, nơi các file đính kèm được tính từ đó.
+    root: &'a Path,
 }
 
-impl Input {
+impl<'a> Input<'a> {
+    pub fn new(root: &'a Path) -> Self {
+        Self { used: false, root }
+    }
+
+    /// Đường dẫn file đính kèm để ghi vào request. Người dùng gõ nó từ chỗ đang đứng, còn lúc gửi nó
+    /// được tính từ thư mục workspace.
+    pub fn attachment(&self, typed: &str) -> Result<String> {
+        let path = Path::new(typed);
+        if path.is_absolute() || typed.contains("{{") || !path.exists() {
+            return Ok(typed.to_owned());
+        }
+        let full = real(path);
+        Ok(match full.strip_prefix(real(self.root)) {
+            Ok(inside) => relative_of(inside),
+            Err(_) => full.display().to_string(),
+        })
+    }
+
     pub fn read(&mut self, typed: &str) -> Result<String> {
         if typed == "-" {
             if self.used {

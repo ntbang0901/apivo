@@ -6,12 +6,10 @@ use s1post_store::{Doc, ExampleDoc, ExampleRequest, ExampleResponse, Kind, Reque
 use serde_json::{Value, json};
 
 use super::{
-    change::{self, header, set_field},
-    find,
+    change, find,
     input::Input,
     items,
     out::{Out, table},
-    safe,
     space::Space,
     view,
 };
@@ -241,8 +239,12 @@ fn request_part(
     Ok(snapshot(&doc))
 }
 
-fn apply(example: &mut ExampleDoc, change: &ExampleChange, saved: &RequestDoc) -> Result<()> {
-    let mut input = Input::default();
+fn apply(
+    example: &mut ExampleDoc,
+    change: &ExampleChange,
+    saved: &RequestDoc,
+    input: &mut Input,
+) -> Result<()> {
     let edits_request = change.url.is_some()
         || change.method.is_some()
         || change.request_body.is_some()
@@ -250,7 +252,7 @@ fn apply(example: &mut ExampleDoc, change: &ExampleChange, saved: &RequestDoc) -
         || !change.request_param.is_empty();
     if edits_request {
         let start = example.request.take().unwrap_or_else(|| snapshot(saved));
-        example.request = Some(request_part(start, change, &mut input)?);
+        example.request = Some(request_part(start, change, input)?);
     }
     if let Some(status) = change.status {
         example.response.status = status;
@@ -262,17 +264,26 @@ fn apply(example: &mut ExampleDoc, change: &ExampleChange, saved: &RequestDoc) -
     if change.clear_request {
         example.request = None;
     }
-    for text in &change.header {
-        let (name, value) = header(text)?;
-        safe::field(&name, &value)?;
-        set_field(&mut example.response.headers, &name, value, true);
-    }
+    change::set_headers(&mut example.response.headers, &change.header)?;
     if let Some(text) = &change.body {
         example.response.body = input.read(text)?;
         example.response.base64 = false;
         example.response.cut = false;
     }
     Ok(())
+}
+
+/// Ví dụ được chỉ bằng tên, nên tên trống hay trùng thì không chỉ tới nó được nữa.
+fn free_name(examples: &[ExampleDoc], name: &str) -> Result<String> {
+    let name = find::normal(name);
+    if name.is_empty() {
+        return Err(Fail::usage("tên không được để trống").into());
+    }
+    if examples.iter().any(|one| find::normal(&one.name) == name) {
+        let message = format!("request này đã có ví dụ tên \"{name}\"");
+        return Err(Fail::new(Code::Conflict, message).into());
+    }
+    Ok(name)
 }
 
 fn create(
@@ -284,18 +295,7 @@ fn create(
 ) -> Result<()> {
     let id = request_id(space, key)?;
     let (mut doc, revision) = request(space, &id)?;
-    let name = find::normal(name);
-    if name.is_empty() {
-        return Err(Fail::usage("tên không được để trống").into());
-    }
-    if doc
-        .examples
-        .iter()
-        .any(|one| find::normal(&one.name) == name)
-    {
-        let message = format!("request này đã có ví dụ tên \"{name}\"");
-        return Err(Fail::new(Code::Conflict, message).into());
-    }
+    let name = free_name(&doc.examples, name)?;
     let mut example = ExampleDoc {
         id: new_id(),
         name,
@@ -306,7 +306,12 @@ fn create(
         },
         ..ExampleDoc::default()
     };
-    apply(&mut example, change, &doc)?;
+    apply(
+        &mut example,
+        change,
+        &doc,
+        &mut Input::new(space.files.root()),
+    )?;
     let made = json!({"id": example.id, "name": example.name, "status": example.response.status});
     let address = format!("{}/{}", find::address(&space.files, &id), example.name);
     doc.examples.push(example);
@@ -326,14 +331,19 @@ fn update(
     let (id, at) = one(space, key)?;
     let (mut doc, revision) = request(space, &id)?;
     let before = doc.examples[at].clone();
-    if let Some(name) = name {
-        doc.examples[at].name = find::normal(&name);
+    if let Some(name) = name.filter(|name| find::normal(name) != find::normal(&before.name)) {
+        doc.examples[at].name = free_name(&doc.examples, &name)?;
     }
     if change.copy_request {
         doc.examples[at].request = Some(snapshot(&doc));
     }
     let mut example = doc.examples[at].clone();
-    apply(&mut example, change, &doc)?;
+    apply(
+        &mut example,
+        change,
+        &doc,
+        &mut Input::new(space.files.root()),
+    )?;
     doc.examples[at] = example;
     let changed = before != doc.examples[at];
     let example = &doc.examples[at];

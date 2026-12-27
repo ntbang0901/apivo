@@ -603,3 +603,173 @@ fn graphql_variables_and_form_parts_are_set_and_shown() {
         "form"
     );
 }
+
+fn new_request(place: &Place, name: &str, more: &[&str]) -> Value {
+    let mut args = vec!["request", "create", "Cửa hàng 🛒", name];
+    args.extend(more);
+    ok(place, &args);
+    ok(place, &["request", "get", name])
+}
+
+fn pairs(rows: &Value) -> Vec<(&str, &str)> {
+    let rows = rows.as_array().unwrap().iter();
+    rows.map(|row| {
+        (
+            row["name"].as_str().unwrap(),
+            row["value"].as_str().unwrap(),
+        )
+    })
+    .collect()
+}
+
+#[test]
+fn a_name_given_twice_in_one_command_is_two_rows() {
+    let place = Place::new();
+    shop(&place);
+    let made = new_request(
+        &place,
+        "Lặp",
+        &[
+            "--param",
+            "id=1",
+            "--param",
+            "loại=a",
+            "--param",
+            "id=2",
+            "-H",
+            "X-A: 1",
+            "-H",
+            "x-a: 2",
+            "-F",
+            "tệp[]=a",
+            "-F",
+            "tệp[]=b",
+        ],
+    );
+    let ids = [("id", "1"), ("id", "2"), ("loại", "a")];
+    assert_eq!(pairs(&made["params"]), ids);
+    assert_eq!(pairs(&made["headers"]), [("X-A", "1"), ("x-a", "2")]);
+    assert_eq!(
+        pairs(&made["body"]["form"]),
+        [("tệp[]", "a"), ("tệp[]", "b")]
+    );
+    // Lệnh sau đặt lại tên đó thì thay mọi dòng cũ.
+    ok(&place, &["request", "update", "Lặp", "--param", "id=3"]);
+    let after = ok(&place, &["request", "get", "Lặp"]);
+    assert_eq!(pairs(&after["params"]), [("id", "3"), ("loại", "a")]);
+
+    let parts = ["--body-type", "multipart", "-F", "x=1", "-F", "x=2"];
+    let parts = new_request(&place, "Nhiều ô", &parts);
+    assert_eq!(pairs(&parts["body"]["parts"]), [("x", "1"), ("x", "2")]);
+}
+
+#[test]
+fn an_address_is_split_like_the_address_bar_of_the_app() {
+    let place = Place::new();
+    shop(&place);
+    let url = "https://a.test/don/:id/dòng/:dong.json?trang=1&trống&q={{a?b}}#cuối";
+    let made = new_request(&place, "Địa chỉ", &["--url", url]);
+    assert_eq!(made["url"], "https://a.test/don/:id/dòng/:dong.json#cuối");
+    assert_eq!(made["params"][0]["value"], "1");
+    assert_eq!(made["params"][1]["value"], Value::Null);
+    assert_eq!(pairs(&made["pathParams"]), [("id", ""), ("dong", "")]);
+
+    let edit = |args: &[&str]| {
+        let mut all = vec!["request", "update", "Địa chỉ"];
+        all.extend(args);
+        ok(&place, &all);
+        ok(&place, &["request", "get", "Địa chỉ"])
+    };
+    edit(&["--path-param", "id=7"]);
+    let moved = edit(&["--url", "{{base}}/don/:id"]);
+    assert_eq!(pairs(&moved["pathParams"]), [("id", "7")]);
+    assert_eq!(moved["params"].as_array().unwrap().len(), 3);
+    let bare = edit(&["--url", "{{base}}/don/:id?"]);
+    assert_eq!(bare["params"], json!([]));
+}
+
+#[test]
+fn an_attached_file_is_found_from_where_the_command_was_typed() {
+    let place = Place::new();
+    shop(&place);
+    std::fs::create_dir(place.path("w/ảnh")).unwrap();
+    place.file("w/ảnh/bìa.png", "x");
+    place.file("ngoài.txt", "y");
+    let create = |name: &str, args: &[&str]| {
+        let mut all = vec!["request", "create", "Cửa hàng 🛒", name, "--json"];
+        all.extend(args);
+        let mut command = place.command(&all);
+        command.current_dir(place.path("w/ảnh"));
+        let made = Ran::from(command.output().unwrap()).exits(0).json();
+        ok(&place, &["request", "get", made["id"].as_str().unwrap()])["body"].clone()
+    };
+    let whole = create("Cả file", &["--body-type", "file", "--body", "@bìa.png"]);
+    assert_eq!(whole["file"], "ảnh/bìa.png");
+    let form = create(
+        "Trong form",
+        &["-F", "a=@bìa.png", "-F", "b=@../../ngoài.txt"],
+    );
+    assert_eq!(form["parts"][0]["files"][0], "ảnh/bìa.png");
+    let outside = std::fs::canonicalize(place.path("ngoài.txt")).unwrap();
+    assert_eq!(form["parts"][1]["files"][0], outside.to_str().unwrap());
+    // File chưa có thì giữ chữ đã gõ.
+    let later = create("Chưa có", &["--body-type", "file", "--body", "sau.png"]);
+    assert_eq!(later["file"], "sau.png");
+}
+
+#[test]
+fn what_an_item_cannot_hold_is_refused_instead_of_dropped() {
+    let place = Place::new();
+    shop(&place);
+    let refused = |args: &[&str]| run(&place, args).exits(2).err;
+    let socket = [
+        "request",
+        "create",
+        "Cửa hàng 🛒",
+        "Giá",
+        "--type",
+        "websocket",
+    ];
+    ok(&place, &socket);
+    for flag in ["--variables", "--operation-name"] {
+        let said = refused(&["request", "update", "Giá", flag, "{}"]);
+        assert!(said.contains("WebSocket không có"), "{said}");
+    }
+    let said = refused(&["request", "update", SEE, "--auth", "bearrer"]);
+    assert!(
+        said.contains("bearrer") && said.contains("oauth2"),
+        "{said}"
+    );
+    let key = [
+        "--auth",
+        "apikey",
+        "--auth-param",
+        "key=X-Api-Key",
+        "--auth-param",
+        "value={{k}}",
+    ];
+    let mut update = vec!["request", "update", SEE];
+    update.extend(key);
+    ok(&place, &update);
+    ok(&place, &["request", "update", SEE, "--auth", "noauth"]);
+    assert_eq!(ok(&place, &["request", "get", SEE])["auth"]["type"], "none");
+
+    for name in ["Đủ", "Thiếu"] {
+        ok(&place, &["example", "create", SEE, name]);
+    }
+    let example = format!("{SEE}/Đủ");
+    refused(&["example", "update", &example, "--rename", " "]);
+    let said = refused(&["example", "update", &example, "--rename", "Thiếu"]);
+    assert!(said.contains("đã có ví dụ"), "{said}");
+    ok(
+        &place,
+        &[
+            "example", "update", &example, "--rename", "Đủ", "--status", "201",
+        ],
+    );
+    let said = refused(&["example", "update", &example, "--status", "99999"]);
+    assert!(
+        said.contains("100 tới 599") && !said.contains(" is not "),
+        "{said}"
+    );
+}

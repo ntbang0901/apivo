@@ -1,12 +1,16 @@
 //! Đặt những thay đổi gõ trên dòng lệnh vào một phần tử.
 
+mod address;
+mod body;
+
 use anyhow::Result;
-use s1post_store::{AuthDoc, BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc, Scripts};
+use s1post_shared::search::auth;
+use s1post_store::{AuthDoc, Field, RequestDoc, Scripts};
 use serde_json::{Map, Value};
 
 use super::{input::Input, safe};
 use crate::{
-    args::{BodyType, RequestChange, SharedChange},
+    args::{RequestChange, SharedChange},
     fail::Fail,
 };
 
@@ -26,7 +30,7 @@ pub fn shared(doc: Shared<'_>, change: &SharedChange, input: &mut Input) -> Resu
         let tags = change.tag.iter().map(|tag| tag.trim().to_owned());
         *doc.tags = tags.filter(|tag| !tag.is_empty()).collect();
     }
-    auth(doc.auth, change)?;
+    set_auth(doc.auth, change)?;
     if let Some(text) = &change.script_before {
         doc.scripts.before_request = input.read(text)?;
     }
@@ -36,7 +40,7 @@ pub fn shared(doc: Shared<'_>, change: &SharedChange, input: &mut Input) -> Resu
     Ok(())
 }
 
-fn auth(auth: &mut Option<AuthDoc>, change: &SharedChange) -> Result<()> {
+fn set_auth(own: &mut Option<AuthDoc>, change: &SharedChange) -> Result<()> {
     let mut given: Vec<(String, String)> = vec![];
     for text in &change.auth_param {
         given.push(pair(text, "--auth-param")?);
@@ -55,27 +59,38 @@ fn auth(auth: &mut Option<AuthDoc>, change: &SharedChange) -> Result<()> {
     for (name, value) in &given {
         safe::auth_param(name, value)?;
     }
+    if kind.as_deref() == Some("noauth") {
+        kind = Some("none".to_owned());
+    }
     match kind.as_deref() {
-        Some("inherit") => *auth = None,
+        Some("inherit") => *own = None,
+        Some(kind) if kind != "none" && !auth::kinds().any(|known| known == kind) => {
+            let known: Vec<_> = auth::kinds().collect();
+            return Err(Fail::usage(format!(
+                "không có kiểu xác thực \"{kind}\", chọn một trong: none, inherit, {}",
+                known.join(", ")
+            ))
+            .into());
+        }
         Some(kind) => {
             // Đổi kiểu thì tham số của kiểu trước không còn nghĩa.
-            let same = auth.as_ref().is_some_and(|auth| auth.kind == kind);
+            let same = own.as_ref().is_some_and(|own| own.kind == kind);
             if !same {
-                *auth = Some(AuthDoc {
+                *own = Some(AuthDoc {
                     kind: kind.to_owned(),
                     params: Map::new(),
                 });
             }
         }
         None if given.is_empty() => {}
-        None if auth.is_none() => {
+        None if own.is_none() => {
             return Err(Fail::usage("chưa có kiểu xác thực, thêm --auth <KIỂU>").into());
         }
         None => {}
     }
-    if let Some(auth) = auth {
+    if let Some(own) = own {
         for (name, value) in given {
-            auth.params.insert(name, Value::from(value));
+            own.params.insert(name, Value::from(value));
         }
     }
     Ok(())
@@ -99,22 +114,52 @@ pub fn header(text: &str) -> Result<(String, String)> {
     }
 }
 
-/// Đặt một dòng, thay mọi dòng cùng tên và giữ chỗ của dòng đầu.
-pub fn set_field(fields: &mut Vec<Field>, name: &str, value: String, any_case: bool) {
-    let same = |one: &Field| match any_case {
-        true => one.name.eq_ignore_ascii_case(name),
-        false => one.name == name,
+/// Các cặp `tên=giá trị` của một cờ dùng được nhiều lần, đã chặn thứ trông như bí mật.
+fn pairs(typed: &[String], flag: &str) -> Result<Vec<(String, String)>> {
+    typed
+        .iter()
+        .map(|text| {
+            let (name, value) = pair(text, flag)?;
+            safe::field(&name, &value)?;
+            Ok((name, value))
+        })
+        .collect()
+}
+
+pub fn set_headers(headers: &mut Vec<Field>, typed: &[String]) -> Result<()> {
+    let mut given = vec![];
+    for text in typed {
+        let (name, value) = header(text)?;
+        safe::field(&name, &value)?;
+        given.push((name, value));
+    }
+    set_fields(headers, &given, true);
+    Ok(())
+}
+
+/// Đặt các dòng: thay mọi dòng cùng tên đang có và giữ chỗ của dòng đầu. Một tên gõ nhiều lần trong
+/// một lệnh là nhiều dòng, như `?id=1&id=2`.
+fn set_fields(fields: &mut Vec<Field>, typed: &[(String, String)], any_case: bool) {
+    let same = |one: &str, other: &str| match any_case {
+        true => one.eq_ignore_ascii_case(other),
+        false => one == other,
     };
-    let at = fields.iter().position(&same);
-    let description = at.map(|at| fields[at].description.clone());
-    fields.retain(|one| !same(one));
-    let field = Field {
-        name: name.to_owned(),
-        value: Some(value),
-        description: description.unwrap_or_default(),
-        enabled: true,
-    };
-    fields.insert(at.unwrap_or(fields.len()), field);
+    for (nth, (name, value)) in typed.iter().enumerate() {
+        let mut field = Field::new(name, value);
+        let again = typed[..nth].iter().any(|(before, _)| same(before, name));
+        let at = if again {
+            let last = fields.iter().rposition(|one| same(&one.name, name));
+            last.map(|at| at + 1)
+        } else {
+            let first = fields.iter().position(|one| same(&one.name, name));
+            if let Some(at) = first {
+                field.description.clone_from(&fields[at].description);
+            }
+            fields.retain(|one| !same(&one.name, name));
+            first
+        };
+        fields.insert(at.unwrap_or(fields.len()), field);
+    }
 }
 
 fn remove_field(fields: &mut Vec<Field>, name: &str, any_case: bool, what: &str) -> Result<()> {
@@ -129,36 +174,10 @@ fn remove_field(fields: &mut Vec<Field>, name: &str, any_case: bool, what: &str)
     Ok(())
 }
 
-/// Phần sau dấu `?` nằm ở bảng param, giữ nguyên chữ như người dùng gõ.
-fn split_url(url: &str) -> (&str, Option<Vec<Field>>) {
-    let Some((address, query)) = url.split_once('?') else {
-        return (url, None);
-    };
-    let fields = query
-        .split('&')
-        .filter(|part| !part.is_empty())
-        .map(|part| {
-            let (name, value) = match part.split_once('=') {
-                Some((name, value)) => (name, Some(value.to_owned())),
-                None => (part, None),
-            };
-            Field {
-                name: name.to_owned(),
-                value,
-                ..Field::default()
-            }
-        });
-    (address, Some(fields.collect()))
-}
-
 pub fn request(doc: &mut RequestDoc, change: &RequestChange, input: &mut Input) -> Result<()> {
     if let Some(url) = &change.url {
         safe::url(url)?;
-        let (address, params) = split_url(url.trim());
-        doc.url = address.to_owned();
-        if let Some(params) = params {
-            doc.params = params;
-        }
+        address::set(doc, url);
     }
     if let Some(method) = &change.method {
         doc.method = method_of(method)?;
@@ -169,26 +188,15 @@ pub fn request(doc: &mut RequestDoc, change: &RequestChange, input: &mut Input) 
     for name in &change.remove_header {
         remove_field(&mut doc.headers, name, true, "header")?;
     }
-    for text in &change.header {
-        let (name, value) = header(text)?;
-        safe::field(&name, &value)?;
-        set_field(&mut doc.headers, &name, value, true);
-    }
+    set_headers(&mut doc.headers, &change.header)?;
     for name in &change.remove_param {
         remove_field(&mut doc.params, name, false, "param")?;
     }
-    for text in &change.param {
-        let (name, value) = pair(text, "--param")?;
-        safe::field(&name, &value)?;
-        set_field(&mut doc.params, &name, value, false);
-    }
-    for text in &change.path_param {
-        let (name, value) = pair(text, "--path-param")?;
-        safe::field(&name, &value)?;
-        set_field(&mut doc.path_params, &name, value, false);
-    }
-    body(&mut doc.body, change, input)?;
-    graphql(&mut doc.body, change, input)?;
+    set_fields(&mut doc.params, &pairs(&change.param, "--param")?, false);
+    let path_params = pairs(&change.path_param, "--path-param")?;
+    set_fields(&mut doc.path_params, &path_params, false);
+    body::set(&mut doc.body, change, input)?;
+    body::graphql(&mut doc.body, change, input)?;
     let shared_doc = Shared {
         description: &mut doc.description,
         tags: &mut doc.tags,
@@ -212,130 +220,4 @@ fn method_of(typed: &str) -> Result<String> {
         .into());
     }
     Ok(typed.to_ascii_uppercase())
-}
-
-fn kind_of(typed: BodyType) -> BodyKind {
-    match typed {
-        BodyType::None => BodyKind::None,
-        BodyType::Json => BodyKind::Json,
-        BodyType::Xml => BodyKind::Xml,
-        BodyType::Html => BodyKind::Html,
-        BodyType::Javascript => BodyKind::JavaScript,
-        BodyType::Text => BodyKind::Text,
-        BodyType::Form => BodyKind::Form,
-        BodyType::Multipart => BodyKind::Multipart,
-        BodyType::File => BodyKind::File,
-        BodyType::Graphql => BodyKind::GraphQl,
-    }
-}
-
-/// Loại đoán theo chữ khi request chưa có body chữ.
-fn guess(text: &str) -> BodyKind {
-    let text = text.trim_start();
-    if text.starts_with(['{', '[']) && !text.starts_with("{{") {
-        BodyKind::Json
-    } else if text.starts_with('<') {
-        BodyKind::Xml
-    } else {
-        BodyKind::Text
-    }
-}
-
-fn body(body: &mut BodyDoc, change: &RequestChange, input: &mut Input) -> Result<()> {
-    if let Some(typed) = change.body_type {
-        body.kind = kind_of(typed);
-    }
-    if !change.form.is_empty() {
-        return form(body, &change.form);
-    }
-    let Some(typed) = &change.body else {
-        return Ok(());
-    };
-    if body.kind == BodyKind::File {
-        body.file = typed.clone();
-        return Ok(());
-    }
-    let text = input.read(typed)?;
-    match body.kind {
-        BodyKind::GraphQl => body.query = text,
-        BodyKind::Json | BodyKind::Xml | BodyKind::Html | BodyKind::JavaScript | BodyKind::Text => {
-            body.text = text
-        }
-        BodyKind::None | BodyKind::Form | BodyKind::Multipart | BodyKind::File => {
-            if matches!(change.body_type, Some(BodyType::Form | BodyType::Multipart)) {
-                return Err(Fail::usage("body dạng form đặt bằng --form tên=giá trị").into());
-            }
-            body.kind = guess(&text);
-            body.text = text;
-        }
-    }
-    Ok(())
-}
-
-fn graphql(body: &mut BodyDoc, change: &RequestChange, input: &mut Input) -> Result<()> {
-    if change.variables.is_none() && change.operation_name.is_none() {
-        return Ok(());
-    }
-    if body.kind == BodyKind::None {
-        body.kind = BodyKind::GraphQl;
-    }
-    if body.kind != BodyKind::GraphQl {
-        return Err(Fail::usage(
-            "--variables và --operation-name chỉ dùng với body GraphQL, thêm --body-type graphql",
-        )
-        .into());
-    }
-    if let Some(typed) = &change.variables {
-        body.variables = input.read(typed)?;
-    }
-    if let Some(name) = &change.operation_name {
-        body.operation_name = name.trim().to_owned();
-    }
-    Ok(())
-}
-
-fn form(body: &mut BodyDoc, cells: &[String]) -> Result<()> {
-    let cells = cells
-        .iter()
-        .map(|cell| pair(cell, "--form"))
-        .collect::<Result<Vec<_>>>()?;
-    let has_file = cells.iter().any(|(_, value)| value.starts_with('@'));
-    if body.kind != BodyKind::Multipart {
-        if has_file && body.kind == BodyKind::Form && !body.form.is_empty() {
-            return Err(
-                Fail::usage("form này không gửi được file, thêm --body-type multipart").into(),
-            );
-        }
-        body.kind = if has_file {
-            BodyKind::Multipart
-        } else {
-            BodyKind::Form
-        };
-    }
-    for (name, value) in cells {
-        if body.kind == BodyKind::Form {
-            safe::field(&name, &value)?;
-            set_field(&mut body.form, &name, value, false);
-            continue;
-        }
-        let mut part = PartDoc {
-            name: name.clone(),
-            ..PartDoc::default()
-        };
-        match value.strip_prefix('@') {
-            Some(path) if !path.starts_with('@') => {
-                part.kind = PartKind::File;
-                part.files = vec![path.to_owned()];
-            }
-            other => {
-                part.value = other.map_or_else(|| value.clone(), str::to_owned);
-                safe::field(&name, &part.value)?;
-            }
-        }
-        match body.parts.iter_mut().find(|one| one.name == name) {
-            Some(old) => *old = part,
-            None => body.parts.push(part),
-        }
-    }
-    Ok(())
 }
