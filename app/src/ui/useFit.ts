@@ -26,7 +26,10 @@ export function useFit(count: number, current: number): Fit {
   };
   const latest = useRef(measure);
   latest.current = measure;
-  useLayoutEffect(() => latest.current());
+  // Chỉ đo lại khi số mục hay mục đang mở đổi. Bề rộng và chữ đổi thì bộ quan sát bên dưới lo, nên
+  // gõ phím không làm hàng này đo lại.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
+  useLayoutEffect(() => latest.current(), [count, current]);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(() => latest.current());
     for (const element of [room.current, ruler.current]) if (element) observer.observe(element);

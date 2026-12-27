@@ -6,6 +6,9 @@ import { recall, remember } from '@/state/memory';
 import { useSettings } from '@/state/settings';
 import { Divider } from '@/ui/Divider';
 
+/** Nửa request thấp nhất: hàng mục, hàng kiểu body, ba dòng soạn và dòng báo lỗi. */
+const LOWEST_REQUEST = 190;
+const LOWEST_RESPONSE = 120;
 /** Rộng từ chừng này thì hai nửa đứng cạnh nhau mà vẫn đọc được. */
 const WIDE = 900;
 /** Kéo cửa sổ quanh mức đó thì bố cục không nhảy qua nhảy lại. */
@@ -69,7 +72,7 @@ function Halves({ across, ...halves }: Props) {
         data-half="request"
         elementRef={top}
         panelRef={request}
-        minSize={across ? 300 : 90}
+        minSize={across ? 300 : LOWEST_REQUEST}
       >
         {halves.request}
       </Panel>
@@ -82,7 +85,7 @@ function Halves({ across, ...halves }: Props) {
         data-half="response"
         elementRef={bottom}
         panelRef={response}
-        minSize={across ? 260 : 90}
+        minSize={across ? 260 : LOWEST_RESPONSE}
       >
         {halves.response}
       </Panel>
