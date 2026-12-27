@@ -46,6 +46,7 @@ async fn create(args: CreateSecretArgs) -> Result<u8> {
         note: args.note.unwrap_or_default(),
         domains: rules.iter().map(HostRule::to_string).collect(),
         enabled: true,
+        link: None,
     };
     let id = db.add_vault_item(&key, &new)?;
     let _ = writeln!(

@@ -93,6 +93,7 @@ async fn add(ctx: Ctx, params: AddVaultItem) -> Result<AddedVaultItem, ApiError>
         note: params.note.unwrap_or_default(),
         domains: clean_domains(&params.domains.unwrap_or_default())?,
         enabled: true,
+        link: None,
     };
     let key = ctx.vault_key().await?;
     let id = ctx.db().add_vault_item(&key, &new)?;

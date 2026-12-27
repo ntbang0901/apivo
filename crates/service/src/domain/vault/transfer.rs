@@ -55,6 +55,8 @@ struct ExportVault {
 #[derive(Serialize, TS)]
 struct ExportedVault {
     count: usize,
+    /// Số mục lấy từ kho ngoài nên không nằm trong file.
+    linked: usize,
 }
 
 async fn export(ctx: Ctx, params: ExportVault) -> Result<ExportedVault, ApiError> {
@@ -66,12 +68,17 @@ async fn export(ctx: Ctx, params: ExportVault) -> Result<ExportedVault, ApiError
     let app = ctx.app.clone();
     tokio::task::spawn_blocking(move || {
         let mut items = vec![];
+        let mut linked = 0;
         for item in app.db().vault_items()? {
             if params
                 .ids
                 .as_ref()
                 .is_some_and(|ids| !ids.contains(&item.id))
             {
+                continue;
+            }
+            if item.link.is_some() {
+                linked += 1;
                 continue;
             }
             items.push(Carried {
@@ -95,7 +102,7 @@ async fn export(ctx: Ctx, params: ExportVault) -> Result<ExportedVault, ApiError
             &params.path,
             &(serde_json::to_string_pretty(&whole)? + "\n"),
         )?;
-        Ok(ExportedVault { count })
+        Ok(ExportedVault { count, linked })
     })
     .await?
 }
@@ -236,6 +243,7 @@ async fn import(ctx: Ctx, params: ImportVault) -> Result<VaultImported, ApiError
                         note: item.note,
                         domains: item.domains,
                         enabled: item.enabled,
+                        link: None,
                     };
                     db.add_vault_item(&key, &new)?;
                     done.added += 1;

@@ -1,5 +1,5 @@
 use openssl::rand::rand_bytes;
-use rusqlite::{ErrorCode, OptionalExtension, Row, params};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, params};
 
 use crate::{Db, DbError, Key, now};
 
@@ -12,9 +12,20 @@ pub struct VaultItem {
     /// Chỉ được gửi tới những máy này. Trống là gửi đi đâu cũng được.
     pub domains: Vec<String>,
     pub enabled: bool,
+    /// Có giá trị cất ở đây, hoặc trỏ tới một chỗ trong kho ngoài.
     pub has_value: bool,
+    /// Trống khi mục tự giữ giá trị.
+    pub link: Option<VaultLink>,
     pub used_at: Option<i64>,
     pub updated_at: i64,
+}
+
+/// Chỗ lấy giá trị trong một kho ngoài.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VaultLink {
+    /// ID của kết nối. Kết nối có thể đã bị xóa.
+    pub store: String,
+    pub place: String,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -24,6 +35,8 @@ pub struct NewVaultItem {
     pub note: String,
     pub domains: Vec<String>,
     pub enabled: bool,
+    /// Có thì `value` bị bỏ qua.
+    pub link: Option<VaultLink>,
 }
 
 /// Phần nào `None` thì giữ nguyên.
@@ -35,7 +48,8 @@ pub struct VaultChange {
     pub enabled: Option<bool>,
 }
 
-const COLUMNS: &str = "id, name, note, domains, enabled, sealed IS NOT NULL, used_at, updated_at";
+const COLUMNS: &str = "id, name, note, domains, enabled, \
+     sealed IS NOT NULL OR store IS NOT NULL, used_at, updated_at, store, place";
 
 fn read(row: &Row<'_>) -> rusqlite::Result<VaultItem> {
     let domains: String = row.get(3)?;
@@ -49,6 +63,10 @@ fn read(row: &Row<'_>) -> rusqlite::Result<VaultItem> {
         has_value: row.get(5)?,
         used_at: row.get(6)?,
         updated_at: row.get(7)?,
+        link: match (row.get(8)?, row.get(9)?) {
+            (Some(store), Some(place)) => Some(VaultLink { store, place }),
+            _ => None,
+        },
     })
 }
 
@@ -76,23 +94,37 @@ impl Db {
     /// Trả về ID của mục mới.
     pub fn add_vault_item(&self, key: &Key, new: &NewVaultItem) -> Result<String, DbError> {
         let id = random_id()?;
-        let sealed = seal(key, &id, new.value.as_deref())?;
-        self.lock()
-            .execute(
-                "INSERT INTO vault_item (id, name, sealed, note, domains, enabled, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![
-                    id,
-                    new.name,
-                    sealed,
-                    new.note,
-                    serde_json::to_string(&new.domains)?,
-                    new.enabled,
-                    now()
-                ],
-            )
-            .map_err(|error| taken(error, &new.name))?;
+        let sealed = match new.link {
+            Some(_) => None,
+            None => seal(key, &id, new.value.as_deref())?,
+        };
+        insert(&self.lock(), &id, sealed, new)?;
         Ok(id)
+    }
+
+    /// Thêm một loạt mục lấy từ kho ngoài: được hết hoặc không gì cả.
+    pub fn add_vault_links(&self, new: &[NewVaultItem]) -> Result<Vec<String>, DbError> {
+        let mut connection = self.lock();
+        let change = connection.transaction()?;
+        let mut ids = vec![];
+        for item in new {
+            let id = random_id()?;
+            insert(&change, &id, None, item)?;
+            ids.push(id);
+        }
+        change.commit()?;
+        Ok(ids)
+    }
+
+    /// Cho mục lấy giá trị từ kho ngoài. Giá trị đang cất ở máy bị xóa.
+    pub fn set_vault_link(&self, id: &str, link: &VaultLink) -> Result<(), DbError> {
+        let found = self.lock().execute(
+            "UPDATE vault_item SET sealed = NULL, store = ?2, place = ?3, updated_at = ?4
+             WHERE id = ?1 AND removed_at IS NULL",
+            params![id, link.store, link.place, now()],
+        )?;
+        exists(found)?;
+        self.flush()
     }
 
     /// Không cần khóa, vì tên và ghi chú không nằm trong bản mã. `NoVaultItem` khi mục đã bị xóa.
@@ -115,11 +147,12 @@ impl Db {
         exists(found)
     }
 
-    /// `None` là bỏ giá trị, mục vẫn còn. `NoVaultItem` khi mục đã bị xóa.
+    /// `None` là bỏ giá trị, mục vẫn còn. Mục đang lấy từ kho ngoài thì thôi lấy từ đó. `NoVaultItem`
+    /// khi mục đã bị xóa.
     pub fn set_vault_value(&self, key: &Key, id: &str, value: Option<&str>) -> Result<(), DbError> {
         let sealed = seal(key, id, value)?;
         let found = self.lock().execute(
-            "UPDATE vault_item SET sealed = ?2, updated_at = ?3
+            "UPDATE vault_item SET sealed = ?2, store = NULL, place = NULL, updated_at = ?3
              WHERE id = ?1 AND removed_at IS NULL",
             params![id, sealed, now()],
         )?;
@@ -134,6 +167,9 @@ impl Db {
         value: &str,
     ) -> Result<Vec<String>, DbError> {
         if let Some(item) = self.vault_item(name)? {
+            if item.link.is_some() {
+                return Err(DbError::Linked(item.name));
+            }
             self.set_vault_value(key, &item.id, Some(value))?;
             return Ok(item.domains);
         }
@@ -203,8 +239,9 @@ impl Db {
 
     /// Xóa hẳn những mục đã bỏ ở lần mở trước.
     pub(crate) fn purge_vault(&self) -> Result<(), DbError> {
-        self.lock()
-            .execute("DELETE FROM vault_item WHERE removed_at IS NOT NULL", [])?;
+        let connection = self.lock();
+        connection.execute("DELETE FROM vault_item WHERE removed_at IS NOT NULL", [])?;
+        connection.execute("DELETE FROM vault_store WHERE removed_at IS NOT NULL", [])?;
         Ok(())
     }
 }
@@ -223,6 +260,41 @@ fn taken(error: rusqlite::Error, name: &str) -> DbError {
     }
 }
 
+fn insert(
+    connection: &Connection,
+    id: &str,
+    sealed: Option<Vec<u8>>,
+    new: &NewVaultItem,
+) -> Result<(), DbError> {
+    let link = new.link.as_ref();
+    connection
+        .execute(
+            "INSERT INTO vault_item
+                 (id, name, sealed, note, domains, enabled, updated_at, store, place)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![
+                id,
+                new.name,
+                sealed,
+                new.note,
+                serde_json::to_string(&new.domains)?,
+                new.enabled,
+                now(),
+                link.map(|link| &link.store),
+                link.map(|link| &link.place),
+            ],
+        )
+        .map_err(|error| taken(error, &new.name))?;
+    Ok(())
+}
+
+pub(super) fn taken_store(error: rusqlite::Error, name: &str) -> DbError {
+    match error.sqlite_error_code() {
+        Some(ErrorCode::ConstraintViolation) => DbError::StoreNameTaken(name.to_owned()),
+        _ => error.into(),
+    }
+}
+
 fn seal(key: &Key, id: &str, value: Option<&str>) -> Result<Option<Vec<u8>>, DbError> {
     value.map(|value| key.seal(&place(id), value)).transpose()
 }
@@ -232,7 +304,7 @@ fn place(id: &str) -> String {
     format!("vault item\n{id}")
 }
 
-fn random_id() -> Result<String, DbError> {
+pub(super) fn random_id() -> Result<String, DbError> {
     let mut bytes = [0; 12];
     rand_bytes(&mut bytes).map_err(|_| DbError::Unsealable)?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())

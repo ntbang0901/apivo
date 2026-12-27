@@ -238,6 +238,7 @@ impl<'a> Move<'a> {
             note: String::new(),
             domains: rules.iter().map(HostRule::to_string).collect(),
             enabled: true,
+            link: None,
         };
         match self.same_entry(key, &new)? {
             Some(id) => self.undo.borrowed = Some(id),
