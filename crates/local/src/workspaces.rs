@@ -36,7 +36,10 @@ pub struct LocalData {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Handover {
     pub history: Vec<i64>,
+    /// Không gồm lần chạy của monitor.
     pub runs: Vec<i64>,
+    /// ID monitor đi theo, cùng kết quả và lần chạy của nó.
+    pub monitors: Vec<String>,
     /// ID nháp đi theo; `Some` thì đặt luôn `parent` của nháp thành giá trị đó.
     pub drafts: Vec<(String, Option<Value>)>,
     /// Token đã đăng nhập, cái nên được dùng trước đứng trước.
@@ -147,19 +150,20 @@ impl Db {
 
     /// Những lần gửi còn trong lịch sử.
     pub fn history_ids(&self, workspace: &str) -> Result<Vec<i64>, DbError> {
-        self.visible_ids("history", workspace)
+        self.visible_ids("history WHERE removed_at IS NULL", workspace)
     }
 
-    /// Những lần chạy còn trong danh sách.
+    /// Những lần chạy còn trong danh sách. Lần chạy của monitor chỉ đi cùng monitor.
     pub fn run_ids(&self, workspace: &str) -> Result<Vec<i64>, DbError> {
-        self.visible_ids("run", workspace)
+        self.visible_ids(
+            "run WHERE monitor IS NULL AND removed_at IS NULL",
+            workspace,
+        )
     }
 
-    fn visible_ids(&self, table: &str, workspace: &str) -> Result<Vec<i64>, DbError> {
+    fn visible_ids(&self, rows: &str, workspace: &str) -> Result<Vec<i64>, DbError> {
         let connection = self.lock();
-        let query = format!(
-            "SELECT id FROM {table} WHERE workspace = ?1 AND removed_at IS NULL ORDER BY id"
-        );
+        let query = format!("SELECT id FROM {rows} AND workspace = ?1 ORDER BY id");
         let mut query = connection.prepare(&query)?;
         let rows = query.query_map([workspace], |row| row.get(0))?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -181,6 +185,14 @@ impl Db {
                 format!("UPDATE {table} SET workspace = ?2 WHERE workspace = ?1 AND id = ?3");
             for id in ids {
                 change.execute(&query, params![from, to, id])?;
+            }
+        }
+        for monitor in &what.monitors {
+            for table in ["monitor", "monitor_point", "run"] {
+                let query = format!(
+                    "UPDATE OR REPLACE {table} SET workspace = ?2 WHERE workspace = ?1 AND monitor = ?3"
+                );
+                change.execute(&query, params![from, to, monitor])?;
             }
         }
         for (id, parent) in &what.drafts {

@@ -15,9 +15,9 @@ use super::{find, locate, say, scopes};
 use crate::{
     args::{GetMockArgs, ListMocksArgs, NetworkArgs, VariableArgs},
     load::Loader,
-    network, problem,
+    machine, network, problem,
     serving::real,
-    vault, workspace,
+    workspace,
 };
 
 /// Việc bị từ chối dù lệnh viết đúng: thoát với mã 1.
@@ -63,7 +63,7 @@ pub fn open(wanted: &str) -> Result<(Workspace, String)> {
 
 /// Những chỗ đang chạy mock này, của app lẫn dòng lệnh.
 pub async fn running_of(root: &Path, mock: &str) -> Result<Vec<Running>> {
-    let data = vault::data_dir()?;
+    let data = machine::data_dir()?;
     let mut all = running::all(&data).await;
     all.retain(|one| one.mock == mock && real(&one.workspace) == real(root));
     Ok(all)

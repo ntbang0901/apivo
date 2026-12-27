@@ -27,6 +27,7 @@ s1post-inspect = { path = "crates/inspect" }
 s1post-local = { path = "crates/local" }
 s1post-mock = { path = "crates/mock" }
 s1post-model = { path = "crates/model" }
+s1post-monitor = { path = "crates/monitor" }
 s1post-oauth = { path = "crates/oauth" }
 s1post-report = { path = "crates/report" }
 s1post-runner = { path = "crates/runner" }
@@ -47,13 +48,17 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "json
 base64 = "0.22"
 bytes = "1"
 calamine = "0.41"
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+chrono-tz = "0.10.4"
 clap = { version = "4", features = ["derive", "wrap_help"] }
+croner = "3.0.1"
 encoding_rs = "0.8"
 flate2 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 http-body-util = "0.1.5"
 hyper = { version = "1.13.1", features = ["server", "http1", "http2"] }
 hyper-util = { version = "0.1.22", features = ["tokio", "server-auto", "server-graceful"] }
+iana-time-zone = "0.1.65"
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2", default-features = false, features = ["compiled_data"] }
 jaq-core = "3.1"
@@ -62,6 +67,8 @@ jaq-std = "3.0"
 jsonpath-rust = "1.0"
 notify = "9.0.0"
 notify-debouncer-full = "0.8"
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSObject", "NSProcessInfo", "NSString"] }
 openssl = { version = "0.10.83", features = ["vendored"] }
 percent-encoding = "2"
 portable-pty = "0.9"

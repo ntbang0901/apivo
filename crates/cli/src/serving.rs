@@ -23,6 +23,7 @@ use crate::{
     args::{MockOutput, VariableArgs},
     interrupt::Interrupts,
     load::Loader,
+    machine,
     mock::{self, loose::Loose, say},
     vault,
 };
@@ -261,7 +262,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     let port = live.port();
     let url = format!("http://localhost:{port}");
     // Ghi vào sổ cả khi máy chưa có app, để `mock list` và `mock stop` thấy được.
-    let data = vault::data_dir().ok();
+    let data = machine::data_dir().ok();
     let _listed = data.as_ref().and_then(|data| {
         let listed = running::Running {
             mock: source.mock.clone(),

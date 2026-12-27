@@ -78,6 +78,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   response: { jsonFirst: false, keepLinkHeaders: false },
   history: { enabled: true, saveResponses: true, maxResponseMb: 5, keep: 1000 },
   runs: { keep: 50 },
+  monitors: { keepRuns: 50, keepBad: 200, keepDays: 90 },
   datasets: { cacheGb: 10 },
   changes: { keep: 100, days: 90 },
   mocks: { keep: 20 },

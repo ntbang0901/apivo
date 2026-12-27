@@ -13,7 +13,10 @@ use super::{LOCKED, VaultScripts, grants::Owner, items::check_name, usage::in_sc
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::asks::{Answer, AskAbout, Replies, VaultAction, ask},
+    domain::{
+        asks::{Answer, AskAbout, Replies, VaultAction, ask},
+        monitor::{OfMonitor, vault},
+    },
 };
 
 pub(crate) struct RunVault {
@@ -59,15 +62,23 @@ impl RunVault {
     }
 
     async fn ask(&self, about: AskAbout) -> Answer {
-        let space = self.ctx.space.as_ref().map(|space| space.id.clone());
-        ask(&self.ctx.app, space, &self.replies, about).await
+        ask(&self.ctx, &self.replies, about).await
+    }
+
+    /// Lượt chạy không có người ngồi đó.
+    fn alone(&self) -> Option<&OfMonitor> {
+        self.ctx.monitor.as_deref().filter(|of| of.alone)
     }
 
     async fn key(&self, name: &str) -> Result<Key, String> {
         // Giữ suốt lúc hỏi, để nhiều nơi cùng cần thì chỉ hiện một câu.
         let mut before = self.replies.vault.0.lock().await;
         loop {
-            if let Some(key) = self.ctx.app.vault_key().await.map_err(said)? {
+            let found = match self.alone() {
+                Some(_) => self.ctx.app.vault_key_unused().await,
+                None => self.ctx.app.vault_key().await,
+            };
+            if let Some(key) = found.map_err(said)? {
                 return Ok(key);
             }
             let about = AskAbout::Unlock { name: name.into() };
@@ -163,6 +174,16 @@ impl RunVault {
         Ok(secret)
     }
 
+    /// Bản chép cho monitor này, khi người dùng đã cho và giá trị chưa đổi từ lúc chép. Máy được
+    /// nhận giá trị thì luôn theo mục gốc.
+    fn copy(&self, monitor: &str, item: &VaultItem) -> Result<Option<VaultSecret>, String> {
+        let space = &self.ctx.space().map_err(said)?.id;
+        let value = vault::copied(&self.ctx, space, monitor, item).map_err(said)?;
+        value
+            .map(|value| VaultSecret::new(&item.name, value, &item.domains))
+            .transpose()
+    }
+
     /// Trả về mục vừa đặt, để giá trị đó cũng chỉ tới được những máy mục cho phép.
     fn write(&self, key: &Key, name: &str, value: String) -> Result<VaultSecret, String> {
         let put = self.ctx.db().put_vault_value(key, name, &value);
@@ -178,6 +199,18 @@ impl Vault for RunVault {
         let Some(item) = usable(&self.ctx, name)? else {
             return Ok(None);
         };
+        if let Some(of) = self.alone()
+            && self
+                .ctx
+                .app
+                .vault_key_unused()
+                .await
+                .map_err(said)?
+                .is_none()
+            && let Some(copy) = self.copy(&of.id, &item)?
+        {
+            return Ok(Some(copy));
+        }
         let key = self.key(&item.name).await?;
         self.read(&key, &item)
     }

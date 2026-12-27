@@ -388,6 +388,7 @@ async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Event
         let ctx = Ctx {
             space: app.space(&workspace),
             app: app.clone(),
+            monitor: None,
         };
         if sync::follows_workspace(&ctx, &mock).await {
             sync::sync(&ctx, &mock, None).await;

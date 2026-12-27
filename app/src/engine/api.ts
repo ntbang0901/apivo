@@ -49,11 +49,44 @@ to: string, };
 
 export type AdoptScratch = { path: string, name: string, };
 
+/**
+ * Báo cho ai khi monitor hỏng.
+ */
+export type AlertDoc = { 
+/**
+ * Thông báo của hệ điều hành.
+ */
+system: boolean, to: Array<string>, 
+/**
+ * Báo sau bao nhiêu lượt hỏng liền nhau.
+ */
+after: number, 
+/**
+ * Nhiều nhất bao nhiêu lần cho một đợt hỏng.
+ */
+most: number, recovered: boolean, 
+/**
+ * Báo trước khi chứng chỉ hết hạn bao nhiêu ngày.
+ */
+certificateDays: number, };
+
 export type AllowHost = { 
 /**
  * Tên mục trong két.
  */
 name: string, host: string, };
+
+export type AllowScripts = { id: string, 
+/**
+ * Đúng chữ những script người dùng vừa đọc.
+ */
+sources: Array<string>, };
+
+export type AllowVault = { id: string, 
+/**
+ * Đúng những mục được chép, thay cho lần cho phép trước.
+ */
+names: Array<string>, };
 
 export type AnswerAsk = { id: number, answer: AskAnswer, };
 
@@ -69,7 +102,7 @@ export type AppEvent = { "type": "itemsChanged", added: Array<string>, changed: 
 /**
  * Thứ tự hoặc chỗ đứng trong cây đã đổi.
  */
-moved: boolean, } | { "type": "trashChanged" } | { "type": "mockStateChanged", id: string, } | { "type": "draftChanged", id: string, 
+moved: boolean, } | { "type": "trashChanged" } | { "type": "mockStateChanged", id: string, } | { "type": "monitorsChanged" } | { "type": "monitorRan", monitor: string, point: MonitorPoint, } | { "type": "draftChanged", id: string, 
 /**
  * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
  */
@@ -205,7 +238,7 @@ tlsKeyLog: string,
 /**
  * Rời ô địa chỉ của request gRPC thì tự hỏi server danh sách method.
  */
-grpcReflection: boolean, history: HistorySettings, runs: RunSettings, datasets: DatasetSettings, changes: ChangeSettings, mocks: MockSettings, vault: VaultSettings, 
+grpcReflection: boolean, history: HistorySettings, runs: RunSettings, monitors: MonitorSettings, datasets: DatasetSettings, changes: ChangeSettings, mocks: MockSettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -300,6 +333,24 @@ needsLogin: boolean,
  * Vì sao profile này không dùng được.
  */
 problem: string | null, };
+
+export type BackgroundStatus = { 
+/**
+ * Hệ điều hành này và bản app này chạy nền được.
+ */
+supported: boolean, on: boolean, 
+/**
+ * Hệ điều hành đã thật sự gọi trong vài phút gần đây.
+ */
+running: boolean, 
+/**
+ * File đã cài.
+ */
+file: string | null, 
+/**
+ * Điều người dùng cần biết hay cần làm thêm.
+ */
+note: string | null, };
 
 /**
  * Một mục trong két bị chặn lại vì máy nhận không có trong danh sách được phép của nó.
@@ -541,6 +592,16 @@ days: number, };
 
 export type ChangeVaultItem = { id: string, name?: string, note?: string, domains?: Array<string>, enabled?: boolean, };
 
+export type ChangedRequest = { id: string, 
+/**
+ * Rỗng khi request đã xóa và không còn trong thùng rác.
+ */
+name: string, method: string, 
+/**
+ * Tên collection, rồi tới các folder.
+ */
+path: Array<string>, };
+
 /**
  * Vì sao chọn bộ mã này.
  */
@@ -575,6 +636,8 @@ name: string, enabled: boolean, };
 
 export type CheckFile = { path: string, text: string, };
 
+export type CheckKind = "gone" | "environment" | "data" | "mock" | "question" | "vaultMissing" | "vaultLocked" | "script" | "login" | "variable" | "careful" | "proxy";
+
 export type CheckLine = { 
 /**
  * Tên test mà dòng này sinh ra.
@@ -589,7 +652,31 @@ problem: string | null,
  */
 key: string, };
 
+export type CheckMonitor = { 
+/**
+ * Monitor đã lưu.
+ */
+id?: string, 
+/**
+ * Hoặc monitor đang soạn, chưa lưu.
+ */
+doc?: MonitorDoc, };
+
 export type CheckParams = { items: Array<ScanItem>, };
+
+export type CheckProblem = { kind: CheckKind, text: string, 
+/**
+ * Tên những thứ được nhắc tới trong `text`.
+ */
+names: Array<string>, 
+/**
+ * ID phần tử cần mở ra để sửa. Thứ không còn nữa thì không có.
+ */
+item: string | null, 
+/**
+ * Lượt chạy theo giờ sẽ không gửi gì.
+ */
+blocks: boolean, };
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
@@ -1215,6 +1302,8 @@ fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap
  * Gợi ý tên biến và hàm khi gõ `{{`.
  */
 variableSuggestions: boolean, vim: boolean, };
+
+export type EnableMonitor = { id: string, on: boolean, };
 
 export type EncodeText = { kind: PayloadKind, text: string, };
 
@@ -2498,6 +2587,39 @@ cut: boolean,
  */
 size: number, };
 
+export type MetricsBin = { 
+/**
+ * Mili giây bắt đầu khoảng này.
+ */
+at: number, numbers: MetricsNumbers, };
+
+/**
+ * Số liệu của những lượt trong một khoảng.
+ */
+export type MetricsNumbers = { 
+/**
+ * Số lượt đã thật sự gửi.
+ */
+runs: number, 
+/**
+ * Số lượt monitor hỏng, kể cả lượt bị chặn.
+ */
+failed: number, 
+/**
+ * Số lượt theo lịch không chạy.
+ */
+missed: number, 
+/**
+ * Mili giây chờ server, tính trên mọi request.
+ */
+average: number | null, p95: number | null, };
+
+export type MetricsParams = { id: string, from: number, to: number, 
+/**
+ * Số khoảng chia đều, tối đa 120.
+ */
+bins: number, };
+
 /**
  * Một lỗi của giao diện mà không nơi nào đón.
  */
@@ -2506,6 +2628,11 @@ export type Mishap = {
  * Phần bị hỏng, ví dụ `tab:item`.
  */
 place: string, name: string, message: string, stack: string, };
+
+/**
+ * Làm gì với những lượt đã lỡ vì máy tắt, ngủ hay app đóng.
+ */
+export type Missed = "once" | "skip";
 
 export type MockAddress = { 
 /**
@@ -2739,6 +2866,124 @@ run?: number, };
 
 export type MockTemplate = "users" | "products" | "orders" | "posts";
 
+/**
+ * Collection đã khác đi thế nào so với lúc người dùng chốt danh sách request.
+ */
+export type MonitorChanges = { 
+/**
+ * Request mới, monitor chưa chạy.
+ */
+added: Array<ChangedRequest>, 
+/**
+ * Request không còn nữa.
+ */
+removed: Array<ChangedRequest>, };
+
+/**
+ * Lịch chạy một collection, một folder hay vài request, nằm ở `monitors/<tên>.yaml`.
+ *
+ * File chỉ nói chạy gì và khi nào. Có chạy trên một máy hay không thì máy đó tự giữ.
+ */
+export type MonitorDoc = { name: string, description: string, 
+/**
+ * ID của collection, folder hay request được chạy.
+ */
+targets: Array<string>, 
+/**
+ * ID của mọi request có mặt lúc người dùng chọn request hay xếp thứ tự. Request ngoài danh sách
+ * này không tự chạy. Trống là luôn chạy đúng những gì collection đang có.
+ */
+known: Array<string>, schedule: Schedule, run: RunConfig, 
+/**
+ * Cách gửi riêng của monitor, đè lên cài đặt chung của app. Cài đặt của request vẫn thắng.
+ */
+send: SendSettings, alert: AlertDoc, };
+
+export type MonitorFile = { summary: MonitorSummary, doc: MonitorDoc, 
+/**
+ * Đưa lại khi lưu, để không đè lên sửa đổi từ bên ngoài.
+ */
+revision: string, 
+/**
+ * Mục trong két monitor được giữ bản chép.
+ */
+vaultCopies: Array<string>, };
+
+export type MonitorHealth = "unknown" | "healthy" | "unhealthy";
+
+export type MonitorId = { id: string, };
+
+export type MonitorMetrics = { total: MetricsNumbers, bins: Array<MetricsBin>, 
+/**
+ * Hỏng nhiều đứng trước, rồi tới chậm nhất.
+ */
+requests: Array<RequestMetrics>, };
+
+export type MonitorPoint = { id: number, 
+/**
+ * Lần chạy còn xem được chi tiết. `null` khi lượt này không gửi gì.
+ */
+run: number | null, at: number, 
+/**
+ * Mốc giờ theo lịch mà lượt này phục vụ.
+ */
+slot: number | null, trigger: RunTrigger, outcome: PointOutcome, 
+/**
+ * Chuyện chính đã xảy ra, rỗng khi mọi thứ đạt.
+ */
+note: string, 
+/**
+ * Mili giây.
+ */
+elapsed: number, requests: number, 
+/**
+ * Số request hỏng.
+ */
+bad: number, tests: number, testsFailed: number, 
+/**
+ * Mili giây trung bình chờ server.
+ */
+average: number | null, items: Array<PointItem>, };
+
+/**
+ * Giữ lại bao nhiêu từ những lượt của mỗi monitor.
+ */
+export type MonitorSettings = { 
+/**
+ * Số lần chạy gần nhất còn xem được chi tiết.
+ */
+keepRuns: number, 
+/**
+ * Số lần chạy hỏng gần nhất còn xem được chi tiết.
+ */
+keepBad: number, 
+/**
+ * Số ngày giữ kết quả từng lượt.
+ */
+keepDays: number, };
+
+export type MonitorSummary = { id: string, name: string, description: string, 
+/**
+ * Đường dẫn file tính từ thư mục workspace. Rỗng khi monitor đã xóa.
+ */
+path: string, targets: Array<string>, environment: string | null, schedule: Schedule, 
+/**
+ * Chạy theo lịch trên máy này.
+ */
+enabled: boolean, health: MonitorHealth, 
+/**
+ * Số lượt hỏng liền nhau tính tới lượt mới nhất.
+ */
+failures: number, last: MonitorPoint | null, 
+/**
+ * Mốc giờ kế tiếp theo lịch, khi đang bật.
+ */
+nextAt: number | null, running: boolean, 
+/**
+ * Vì sao monitor không chạy được theo lịch: file hỏng hay lịch sai.
+ */
+problem: string | null, removedAt: number | null, };
+
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
 export type MoveParams = { 
@@ -2808,6 +3053,12 @@ export type NeedsOf = { ids: Array<string>, from?: string, to?: string,
  * Folder hoặc collection sẽ nhận, khi chuyển trong cùng một workspace.
  */
 into?: string, };
+
+export type NextRuns = { cron: string, 
+/**
+ * Rỗng là múi giờ của máy.
+ */
+timezone: string, };
 
 export type NoParams = Record<symbol, never>;
 
@@ -3049,6 +3300,16 @@ variable: string,
  */
 base?: string, };
 
+/**
+ * ID request, mã trả về, mili giây, kết quả.
+ */
+export type PointItem = [string, number | null, number, PointOutcome];
+
+/**
+ * Một lượt của monitor kết thúc ra sao.
+ */
+export type PointOutcome = "passed" | "failed" | "error" | "timedOut" | "blocked" | "stopped" | "missed" | "offline" | "slept";
+
 export type Pointed = { environment: string, name: string, };
 
 /**
@@ -3213,6 +3474,24 @@ columns?: { [key in string]: ColumnKind }, };
 
 export type ReadPart = { view: ViewOf, index: number, };
 
+export type ReadPoints = { id: string, 
+/**
+ * Mili giây, tính cả mốc này.
+ */
+from?: number, 
+/**
+ * Mili giây, không tính mốc này.
+ */
+to?: number, 
+/**
+ * Chỉ những lượt cũ hơn lượt có ID này.
+ */
+before?: number, limit?: number, outcomes?: Array<PointOutcome>, triggers?: Array<RunTrigger>, 
+/**
+ * Chỉ những lượt có request này.
+ */
+request?: string, };
+
 export type ReadResponse = { id: string, 
 /**
  * Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
@@ -3297,7 +3576,7 @@ export type Receipt = {
 /**
  * Thư mục của khu nháp và của workspace nhận.
  */
-from: string, to: string, items: Array<MovedItems>, 
+from: string, to: string, items: Array<MovedItems>, monitors: Array<string>, 
 /**
  * File dữ liệu của dataset đã chép sang.
  */
@@ -3558,6 +3837,12 @@ savedBodies: Array<SavedBody>, scripts: Scripts, checks: Array<CheckDoc>, settin
  * Response nằm dưới request, nằm bên phải, hay tùy bề ngang còn lại.
  */
 export type RequestLayout = "rows" | "columns" | "auto";
+
+export type RequestMetrics = { id: string, 
+/**
+ * Rỗng khi request không còn trong workspace.
+ */
+name: string, runs: number, failed: number, median: number | null, p95: number | null, };
 
 export type ResizeTerminal = { id: string, cols: number, rows: number, };
 
@@ -3874,7 +4159,15 @@ targets: Array<string>, environment: string | null, environmentName: string, sou
 /**
  * Mili giây.
  */
-elapsed: number, counts: RunCounts, };
+elapsed: number, counts: RunCounts, 
+/**
+ * ID monitor đã chạy lần này, `null` khi người dùng tự chạy.
+ */
+monitor: string | null, 
+/**
+ * Vì sao monitor chạy.
+ */
+trigger: RunTrigger | null, };
 
 export type RunFormat = "json" | "junit" | "html" | "csv" | "har";
 
@@ -4074,6 +4367,11 @@ stoppedBy: string | null, };
  */
 export type RunTimes = { min: number, average: number, median: number, p90: number, p95: number, p99: number, max: number, };
 
+/**
+ * Vì sao một monitor chạy.
+ */
+export type RunTrigger = "schedule" | "manual" | "cli";
+
 export type SameName = { scope: string, name: string, kind: Kind, };
 
 export type SampleField = { name: string, value: string, };
@@ -4150,6 +4448,21 @@ export type SaveLog = { log: string,
  * Trống là mọi tin khớp `filter`.
  */
 seq?: number, filter?: MessageFilter, path: string, };
+
+export type SaveMonitor = { 
+/**
+ * Trống là tạo mới.
+ */
+id?: string, doc: MonitorDoc, revision?: string, 
+/**
+ * Bật trên máy này. Monitor mới mà không nói thì bật.
+ */
+enable?: boolean, 
+/**
+ * `true` là chỉ chạy những request đang có, `false` là luôn theo collection. Không nói thì chỉ
+ * chốt khi người dùng tự xếp thứ tự.
+ */
+pin?: boolean, };
 
 export type SavePattern = { pattern: CustomPattern, };
 
@@ -4387,6 +4700,19 @@ scratch: boolean,
  * Lần quét cả workspace gần nhất.
  */
 at: number | null, items: number, places: number, };
+
+/**
+ * Khi nào thì chạy.
+ */
+export type Schedule = { 
+/**
+ * Năm ô kiểu cron. Trống là chỉ chạy khi được gọi.
+ */
+cron: string, 
+/**
+ * Tên múi giờ như `Asia/Ho_Chi_Minh`. Trống là múi giờ của máy.
+ */
+timezone: string, missed: Missed, };
 
 export type ScopeId = { scope: string, };
 
@@ -5636,6 +5962,24 @@ export type VaultItemView = { id: string, name: string, note: string,
  */
 domains: Array<string>, enabled: boolean, hasValue: boolean, usedAt: number | null, updatedAt: number, };
 
+export type VaultScript = { 
+/**
+ * ID collection, hoặc ID request đứng riêng: quyền được cho theo nơi này.
+ */
+owner: string, owner_name: string, 
+/**
+ * Tên collection, folder hoặc request chứa script.
+ */
+place: string, 
+/**
+ * Những mục két script nhắc tới. Rỗng khi tên được ghép lúc chạy.
+ */
+names: Array<string>, 
+/**
+ * Cả script, để người dùng đọc rồi mới quyết.
+ */
+source: string, allowed: boolean, };
+
 export type VaultScripts = "ask" | "never";
 
 export type VaultSettings = { 
@@ -5909,6 +6253,9 @@ export interface Api {
   'app.report': { params: Mishap; result: null };
   'asks.answer': { params: AnswerAsk; result: null };
   'asks.list': { params: Nothing; result: Array<Ask> };
+  'background.off': { params: Nothing; result: BackgroundStatus };
+  'background.on': { params: Nothing; result: BackgroundStatus };
+  'background.status': { params: Nothing; result: BackgroundStatus };
   'change.activity': { params: Nothing; result: Array<VersionView> };
   'change.list': { params: ItemHistory; result: Array<VersionView> };
   'change.preview': { params: CollectionPoint; result: Array<TreeStep> };
@@ -6079,6 +6426,22 @@ export interface Api {
   'mock.syncPreview': { params: MockId; result: Array<SyncFile> };
   'mock.toCode': { params: MockId; result: ToCode };
   'mock.use': { params: Switch; result: MockRunning };
+  'monitor.allowScripts': { params: AllowScripts; result: null };
+  'monitor.allowVault': { params: AllowVault; result: null };
+  'monitor.changes': { params: MonitorId; result: MonitorChanges };
+  'monitor.check': { params: CheckMonitor; result: Array<CheckProblem> };
+  'monitor.enable': { params: EnableMonitor; result: MonitorSummary };
+  'monitor.forgetVault': { params: MonitorId; result: null };
+  'monitor.list': { params: Nothing; result: Array<MonitorSummary> };
+  'monitor.metrics': { params: MetricsParams; result: MonitorMetrics };
+  'monitor.next': { params: NextRuns; result: Array<number> };
+  'monitor.points': { params: ReadPoints; result: Array<MonitorPoint> };
+  'monitor.read': { params: MonitorId; result: MonitorFile };
+  'monitor.remove': { params: MonitorId; result: null };
+  'monitor.restore': { params: MonitorId; result: MonitorSummary };
+  'monitor.run': { params: MonitorId; result: RunEntry };
+  'monitor.save': { params: SaveMonitor; result: MonitorSummary };
+  'monitor.vaultScripts': { params: MonitorId; result: Array<VaultScript> };
   'presets.list': { params: Nothing; result: Array<HeaderPreset> };
   'presets.remove': { params: RemovePreset; result: RemovedPreset | null };
   'presets.save': { params: SavePreset; result: Array<HeaderPreset> };

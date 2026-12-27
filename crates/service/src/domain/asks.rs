@@ -235,13 +235,14 @@ impl Drop for Pending<'_> {
 }
 
 /// Hỏi các cửa sổ đang mở workspace này. Không có ai nghe, hoặc cửa sổ cuối cùng đã đóng, thì coi
-/// như từ chối.
-pub(crate) async fn ask(
-    app: &App,
-    workspace: Option<String>,
-    replies: &Replies,
-    about: AskAbout,
-) -> Answer {
+/// như từ chối. Monitor chạy một mình thì không hỏi, kể cả khi app đang mở.
+pub(crate) async fn ask(ctx: &Ctx, replies: &Replies, about: AskAbout) -> Answer {
+    let app = &ctx.app;
+    let workspace = ctx.space.as_ref().map(|space| space.id.clone());
+    if let Some(of) = ctx.monitor.as_ref().filter(|of| of.alone) {
+        of.refuse(unanswered(&about));
+        return Answer::Deny;
+    }
     if !app.is_heard() {
         return Answer::Deny;
     }
@@ -265,6 +266,26 @@ pub(crate) async fn ask(
     tokio::select! {
         answer = answered => answer.unwrap_or(Answer::Deny),
         () = asks.abandoned(app, &workspace) => Answer::Deny,
+    }
+}
+
+/// Vì sao lượt chạy không có người ngồi đó bị chặn ở câu này.
+fn unanswered(about: &AskAbout) -> String {
+    match about {
+        AskAbout::Questions { request, questions } => {
+            let names: Vec<&str> = questions.iter().map(|one| one.name.as_str()).collect();
+            format!("{request} hỏi {} lúc gửi", names.join(", "))
+        }
+        AskAbout::Unlock { name } => format!("két đang khóa nên chưa lấy được \"{name}\""),
+        AskAbout::Script { place, names, .. } => format!(
+            "script của \"{place}\" chưa được luôn cho phép dùng \"{}\" trong két",
+            names.first().map(String::as_str).unwrap_or_default()
+        ),
+        AskAbout::Cookies { place, host, .. } => {
+            format!(
+                "script của \"{place}\" chưa được luôn cho phép đọc cookie của {host}. Mở app, gửi request đó rồi chọn Luôn cho phép"
+            )
+        }
     }
 }
 

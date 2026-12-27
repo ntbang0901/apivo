@@ -10,6 +10,7 @@ mod edit;
 mod link;
 mod load;
 mod mock_files;
+mod monitor;
 mod naming;
 
 pub(crate) use disk::parse;
@@ -36,6 +37,7 @@ pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
 pub use mock_files::{carry_mock_files, is_mock_helper, mock_files_at_run, shared_mock_files};
+pub use monitor::{MONITORS, MonitorEntry, parse_monitor, read_monitors};
 
 /// File ở gốc giữ tên và những gì cả workspace dùng chung.
 pub const MANIFEST: &str = "s1post.yaml";
@@ -145,6 +147,8 @@ pub struct Change {
     pub removed: Vec<String>,
     /// Thứ tự hoặc chỗ đứng trong cây đã đổi.
     pub moved: bool,
+    /// Có monitor được thêm, sửa hay xóa.
+    pub monitors: bool,
 }
 
 impl Change {
@@ -157,6 +161,7 @@ impl Change {
         let (replaced, added) = split(&next.added, &self.removed);
         let (never_seen, removed) = split(&next.removed, &self.added);
         self.moved |= next.moved || !replaced.is_empty();
+        self.monitors |= next.monitors;
         for (all, gone) in [
             (&mut self.removed, &replaced),
             (&mut self.added, &never_seen),
@@ -192,6 +197,7 @@ pub struct Workspace {
     entries: HashMap<String, Entry>,
     collections: Vec<String>,
     environments: Vec<String>,
+    monitors: Vec<MonitorEntry>,
     datasets: Vec<String>,
     mocks: Vec<String>,
     /// Khác biệt chưa ai lấy đi.
@@ -244,6 +250,7 @@ impl Workspace {
             Path::new(MANIFEST),
             Path::new(COLLECTIONS),
             Path::new(ENVIRONMENTS),
+            Path::new(MONITORS),
             Path::new(DATASETS),
             Path::new(MOCKS),
             globals.as_path(),

@@ -15,9 +15,10 @@ pub use mock::{
     DeleteMockArgs, GenerateArgs, GenerateMode, GetMockArgs, ListMocksArgs, MockLogArgs,
     StopMockArgs,
 };
-use values::{at_least_one, count, duration, memory, pair, report_target, size};
+pub(crate) use values::{at_least_one, duration};
+use values::{count, memory, pair, report_target, size};
 
-const HELP: &str = "\
+pub(crate) const HELP: &str = "\
 {about}
 
 Cách dùng: {usage}
@@ -120,6 +121,10 @@ pub enum Command {
         #[command(subcommand)]
         command: SecretCommand,
     },
+    /// Chạy lại collection theo lịch và xem kết quả
+    #[cfg(feature = "monitor")]
+    #[command(help_template = HELP, override_usage = "s1post monitor <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    Monitor(Box<crate::monitor::MonitorArgs>),
 }
 
 #[derive(Subcommand, Debug)]

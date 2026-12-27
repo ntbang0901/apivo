@@ -20,7 +20,7 @@ use super::{
     manage::{here, report},
     say,
 };
-use crate::{args::MockLogArgs, interrupt::Interrupts, serving::known_space, vault};
+use crate::{args::MockLogArgs, interrupt::Interrupts, machine, serving::known_space};
 
 /// Lọc theo đường dẫn làm sau khi đọc, nên đọc hết những gì mỗi lần chạy còn giữ.
 const EVERYTHING: u32 = s1post_local::KEPT_CALLS as u32;
@@ -238,7 +238,7 @@ async fn work(args: &MockLogArgs, offset: UtcOffset) -> Result<()> {
         .as_deref()
         .map(|one| find(&space, one))
         .transpose()?;
-    let data = vault::data_dir()?;
+    let data = machine::data_dir()?;
     let db = data.join(DATABASE);
     let known = if db.is_file() {
         let db = Db::open_read_only(&db, Arc::new(FileKey(data.join("key"))))?;

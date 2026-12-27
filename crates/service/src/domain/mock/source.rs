@@ -82,9 +82,14 @@ pub(super) async fn fetch(ctx: &Ctx, from: &MockFrom) -> Result<Fetched, ApiErro
 pub(super) fn datasets(ctx: &Ctx) -> Option<Arc<dyn Datasets>> {
     let workspace = ctx.space.as_ref()?.id.clone();
     let app = ctx.app.downgrade();
+    let monitor = ctx.monitor.clone();
     Some(datasets_through(ctx.app.datasets().results(), move || {
         let app = app.upgrade()?;
         let space = app.space(&workspace);
-        Some(Ctx { app, space })
+        Some(Ctx {
+            app,
+            space,
+            monitor: monitor.clone(),
+        })
     }))
 }

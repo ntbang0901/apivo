@@ -19,13 +19,14 @@ use super::{
 use crate::{
     args::{DeleteMockArgs, StopMockArgs},
     ask::{self, Answer},
+    machine,
     serving::{known_space, real},
     vault,
 };
 
 /// Đợi tới khi mọi mock trong `found` rời sổ.
 async fn gone(found: &[Running], within: Duration) -> Result<bool> {
-    let data = vault::data_dir()?;
+    let data = machine::data_dir()?;
     let started = Instant::now();
     loop {
         let listed = running::listed(&data);
@@ -78,7 +79,7 @@ async fn stop_all(found: &[Running], within: Duration) -> Result<bool> {
     if gone(found, within).await? {
         return Ok(false);
     }
-    let data = vault::data_dir()?;
+    let data = machine::data_dir()?;
     let listed = running::listed(&data);
     for one in found.iter().filter(|one| listed.contains(one)) {
         if !one.command {
@@ -95,7 +96,7 @@ async fn stop_all(found: &[Running], within: Duration) -> Result<bool> {
 pub async fn stop(args: StopMockArgs) -> Result<u8> {
     let done = async {
         let (space, id) = open(&args.mock)?;
-        let data = vault::data_dir()?;
+        let data = machine::data_dir()?;
         running::all(&data).await;
         // Cả mock đang treo, chưa kịp trả lời, cũng phải dừng được.
         let found: Vec<Running> = running::listed(&data)
@@ -138,7 +139,7 @@ fn throw_away(space: &mut Workspace, id: &str) -> Result<bool> {
     let Some(known) = known_space(&db, space.root(), &manifest) else {
         return Ok(false);
     };
-    let folder: PathBuf = vault::data_dir()?.join("trash").join(&known.id);
+    let folder: PathBuf = machine::data_dir()?.join("trash").join(&known.id);
     let removed = space.remove(id, &folder)?;
     // Cùng dạng với những gì app ghi, để app đưa về được.
     let origin = json!({

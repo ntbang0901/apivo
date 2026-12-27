@@ -120,8 +120,9 @@ impl Everywhere {
         let missing = questions.iter().filter(|one| one.default.is_none());
         let missing: Vec<_> = missing.map(|one| one.name.as_str()).collect();
         let missing = missing.join(", ");
-        let app = &self.ctx.app;
-        if !app.is_heard() {
+        // Monitor chạy một mình thì đi tiếp tới `ask`, nơi ghi lại vì sao nó bị chặn.
+        let alone = self.ctx.monitor.as_ref().is_some_and(|of| of.alone);
+        if !alone && !self.ctx.app.is_heard() {
             return Err(ApiError::refused(format!(
                 "{request} hỏi {missing} lúc gửi, nên phải tự mở nó ra gửi một lần"
             )));
@@ -134,12 +135,11 @@ impl Everywhere {
             .map(Asked::from)
             .collect();
         if !new.is_empty() {
-            let space = self.ctx.space.as_ref().map(|space| space.id.clone());
             let about = AskAbout::Questions {
                 request: request.to_owned(),
                 questions: new.clone(),
             };
-            let mut given = match ask(app, space, &self.replies, about).await {
+            let mut given = match ask(&self.ctx, &self.replies, about).await {
                 Answer::Filled(given) => given,
                 _ => HashMap::new(),
             };

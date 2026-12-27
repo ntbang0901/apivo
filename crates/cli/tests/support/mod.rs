@@ -1,6 +1,8 @@
 //! Chạy chương trình thật trong một thư mục trống, nói chuyện với một server thật.
 #![allow(dead_code)]
 
+pub mod monitors;
+
 use std::{
     fs,
     io::Write,

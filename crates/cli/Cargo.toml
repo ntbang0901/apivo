@@ -24,6 +24,7 @@ s1post-report.workspace = true
 s1post-runner.workspace = true
 s1post-scan.workspace = true
 s1post-script.workspace = true
+s1post-service = { workspace = true, optional = true }
 s1post-store.workspace = true
 anyhow = "1"
 async-trait.workspace = true
@@ -37,6 +38,11 @@ thiserror.workspace = true
 time = { version = "0.3", features = ["formatting", "local-offset", "macros", "parsing"] }
 tokio = { workspace = true, features = ["signal"] }
 url.workspace = true
+
+[features]
+default = ["monitor"]
+# Cả phần ruột của app, cho `s1post monitor`.
+monitor = ["dep:s1post-service"]
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
