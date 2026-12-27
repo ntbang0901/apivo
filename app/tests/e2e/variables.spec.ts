@@ -236,6 +236,7 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await page.getByRole('option', { name: /\$response/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Lấy từ response của request khác' });
   await dialog.getByRole('combobox', { name: 'Request' }).click();
+  await expect(page.getByRole('combobox', { name: 'Tìm request' })).toBeFocused();
   await page.keyboard.type('dang nhap');
   await page.keyboard.press('Enter');
   await expect(dialog.getByText('Request này chưa có response nào.')).toBeVisible();
