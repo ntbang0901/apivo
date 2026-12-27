@@ -56,7 +56,7 @@ pub(super) fn unchanged(stamps: &Stamps) -> bool {
 }
 
 /// Mở thư mục thành các file `.proto` bên trong.
-fn expand(disk: &Disk, files: &[String], problems: &mut Vec<Problem>) -> Vec<String> {
+pub(super) fn expand(disk: &Disk, files: &[String], problems: &mut Vec<Problem>) -> Vec<String> {
     let mut found = vec![];
     for file in files.iter().filter(|file| !is_link(file)) {
         let file = file.trim_end_matches('/');

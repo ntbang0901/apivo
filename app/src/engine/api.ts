@@ -3337,7 +3337,15 @@ trash: Array<string>,
 /**
  * Số bản liên kết ở lại, đã được tách ra thành request riêng.
  */
-detached: number, secrets: Array<LeftVariables>, };
+detached: number, secrets: Array<LeftVariables>, 
+/**
+ * File định nghĩa gRPC vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
+ */
+files: Array<string>, 
+/**
+ * File định nghĩa mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
+ */
+kept: Array<string>, };
 
 /**
  * Những gì nằm trong một thứ đã xóa, để xem trước khi đưa về.
@@ -3412,7 +3420,7 @@ collections: Array<string>, environments: Array<string>, nodes: { [key in string
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
-export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, };
+export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, files?: Array<string>, };
 
 /**
  * Bản đang sửa sau khi hoàn tác.
