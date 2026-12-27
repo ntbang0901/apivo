@@ -62,10 +62,7 @@ const sections = async (page: Page, half: Locator, check: (section: string) => P
     if (await list.isVisible()) await list.getByRole('tab', { name }).click();
     else {
       await half.getByRole('button', { name: /^(Mục của response|Response section):/ }).click();
-      await page
-        .getByRole('menuitemcheckbox', { name })
-        .or(page.getByRole('menuitem', { name }))
-        .click();
+      await page.getByRole('menuitem', { name }).click();
     }
     await check(name.source);
   }
