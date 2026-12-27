@@ -23,10 +23,10 @@ pub enum ProxyChoice {
     Direct,
     Custom {
         url: String,
-        #[serde(default, skip_serializing_if = "compact::none")]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         username: Option<String>,
-        #[serde(default, skip_serializing_if = "compact::none")]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         password: Option<String>,
     },
@@ -67,7 +67,7 @@ pub struct SendSettings {
     #[serde(skip_serializing_if = "compact::none")]
     pub timeout_ms: Option<u32>,
     /// `None` là theo cấp trên, rồi tới proxy của app.
-    #[serde(skip_serializing_if = "compact::none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub proxy: Option<ProxyChoice>,
     /// `TLSv1`, `TLSv1_1`, `TLSv1_2`, `TLSv1_3`.
