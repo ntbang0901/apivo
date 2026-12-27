@@ -131,8 +131,11 @@ fn wrong() -> Trouble {
 async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     let app = call.app.clone();
     let login = normal_login(&asked.login);
-    if login.is_empty() || login.len() > 200 || asked.name.len() > 200 {
+    if login.is_empty() || login.len() > 200 {
         return Err(wrong());
+    }
+    if asked.name.chars().count() > 200 {
+        return Err(Trouble::invalid_field("name", "tên máy dài nhất 200 ký tự"));
     }
     app.attempts
         .start(&login, call.ip, app.clock.now())
@@ -303,7 +306,7 @@ async fn reset(call: Call, asked: Reset) -> Result<Done, Trouble> {
             .ok_or_else(|| Trouble::invalid("mã đặt lại mật khẩu sai, đã dùng hoặc hết hạn"))
         };
     let (_, login, _) = app.store.readers.read(code).await?;
-    password::check_policy(&asked.password, &login)?;
+    password::check_policy("password", &asked.password, &login)?;
     let phc = password::hash(asked.password).await?;
     let ip = call.ip.to_string();
     app.store

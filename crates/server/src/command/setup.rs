@@ -69,7 +69,7 @@ pub async fn setup(options: Options) -> Result<Made, Trouble> {
     if login.is_empty() || login.chars().count() > 100 {
         return Err(Trouble::invalid("tên đăng nhập dài từ 1 tới 100 ký tự"));
     }
-    password::check_policy(&options.password, &login)?;
+    password::check_policy("password", &options.password, &login)?;
     let config = config_of(&options)?;
     open::private_dir(&data)?;
     write_config(&options, &data)?;

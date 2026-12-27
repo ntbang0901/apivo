@@ -24,7 +24,7 @@ pub async fn reset_password(
     let wanted = account::normal_login(name);
     let phc = match new {
         Some(new) => {
-            password::check_policy(&new, &wanted)?;
+            password::check_policy("password", &new, &wanted)?;
             Some(password::hash(new).await?)
         }
         None => None,
