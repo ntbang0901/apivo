@@ -16,7 +16,6 @@
   border-radius: var(--radius);
   background: var(--surface);
   container: address / inline-size;
-  transition: border-color var(--quick);
 }
 
 /* Ô method có viền riêng, lúc đó cả hộp không sáng cùng. */

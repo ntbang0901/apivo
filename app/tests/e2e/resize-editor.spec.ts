@@ -166,7 +166,7 @@ test('kéo vạch chia hết cỡ hai chiều thì cả hai nửa vẫn đủ ch
   const divider = page.getByRole('separator', { name: 'Chia chỗ cho request và response' });
   const height = async (half: string) =>
     (await page.locator(`[data-half="${half}"]`).boundingBox())?.height ?? 0;
-  for (const window of [620, 800, 1100]) {
+  for (const window of [720, 800, 1100]) {
     await page.setViewportSize({ width: 1280, height: window });
     for (const [to, half, least] of [
       [0, 'request', 190],

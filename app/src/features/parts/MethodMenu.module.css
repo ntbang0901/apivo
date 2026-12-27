@@ -29,12 +29,11 @@
 }
 
 /* Viền riêng của ô method, vẽ đè lên viền của hộp nên chữ không xê dịch. */
-.trigger:focus-visible,
-.trigger[data-popup-open] {
-  outline: none;
+.trigger:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: -1px;
 }
 
-.trigger:focus-visible::after,
 .trigger[data-popup-open]::after {
   position: absolute;
   inset: -1px;

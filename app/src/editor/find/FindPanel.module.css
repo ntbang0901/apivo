@@ -129,8 +129,6 @@
   cursor: col-resize;
 }
 
-.grip:hover,
-.grip:focus-visible {
-  outline: none;
+.grip:hover {
   background: linear-gradient(var(--highlight), var(--highlight)) center / 2px 100% no-repeat;
 }

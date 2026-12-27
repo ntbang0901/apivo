@@ -76,10 +76,13 @@
 }
 
 .resizer:hover,
-.resizer:active,
-.resizer:focus-visible {
-  outline: none;
+.resizer:active {
   background: linear-gradient(var(--highlight), var(--highlight)) center / 2px 100% no-repeat;
+}
+
+.resizer:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .lead {
