@@ -47,6 +47,8 @@
   /* Quá ba hàng thì cuộn, không thì hàng tab lấn hết chỗ của request. */
   max-height: 96px;
   padding-block: 4px;
+  /* Cuộn tới tab đang xem thì vẫn chừa lề, để các hàng thẳng với thanh công cụ bên cạnh. */
+  scroll-padding-block: 4px;
   overflow: hidden auto;
 }
 
@@ -159,6 +161,16 @@
 /* Biểu tượng của khung bên đứng đầu hàng, nên các con của thanh công cụ phải xếp chung với hàng tab. */
 .toolbar:has(.lead) {
   display: contents;
+}
+
+.wrap .toolbar:has(.lead) > * {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* Lúc này mũi tên đứng cuối hàng: thiếu lề thì số tab chưa lưu lòi ra ngoài và cả khung cuộn ngang. */
+.toolbar:has(.lead) .all {
+  margin-right: 6px;
 }
 
 .lead {

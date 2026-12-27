@@ -46,3 +46,43 @@ test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng
   await page.getByRole('tree').focus();
   await expect.poll(async () => (await ground('Hai')) === (await ground('Một'))).toBe(true);
 });
+
+test('tab xếp nhiều hàng: hàng đang thấy thẳng với các nút, đổi chỗ hai bên vẫn không cuộn ngang', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  await set(workspace, { previewTabs: false, wrapTabs: true });
+  const page = await openApp();
+  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  for (let at = 0; at < 24; at++) {
+    await page.keyboard.press('Meta+t');
+    await expect(address).toBeFocused();
+    await page.keyboard.insertText(`https://b.example/things/number-${at}`);
+  }
+  const check = async () => {
+    const plus = await boxOf(page.getByRole('button', { name: 'Mở tab mới' }).first());
+    const tops = await page
+      .locator('[data-tab-list]')
+      .first()
+      .locator('[data-tab]')
+      .evaluateAll((tabs) => tabs.map((tab) => tab.getBoundingClientRect().top));
+    const middles = tops.map((top) => top + 12 - (plus.y + plus.height / 2));
+    expect(Math.min(...middles.map(Math.abs))).toBeLessThanOrEqual(1);
+  };
+  await check();
+  await page.getByRole('tab', { selected: true }).first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Tách sang phải' }).click();
+  await page.getByRole('button', { name: 'Bố cục', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Đổi chỗ hai thanh bên' }).click();
+  await check();
+  const sideways = await page
+    .locator('[data-tabset]')
+    .evaluateAll(
+      (panes) =>
+        panes.filter(({ parentElement: pane }) => pane && pane.scrollWidth > pane.clientWidth)
+          .length,
+    );
+  expect(sideways).toBe(0);
+});
