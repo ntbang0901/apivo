@@ -2,7 +2,7 @@
 
 use std::{path::PathBuf, time::SystemTime};
 
-use s1post_core::{Scope, Variable};
+use s1post_core::{Scope, Variable, value_to_text};
 use s1post_model::{ScopeFile, scope_to_value};
 
 use crate::{
@@ -123,10 +123,12 @@ impl<'a> Exports<'a> {
     }
 }
 
+/// Lời chỉ tới mục trong két không phải là bí mật nên được giữ.
 fn blank(variables: &mut [Variable]) {
-    let secrets = variables
-        .iter_mut()
-        .filter(|variable| variable.kind.as_deref() == Some("secret"));
+    let secrets = variables.iter_mut().filter(|variable| {
+        let pointer = value_to_text(&variable.value).starts_with("{{vault:");
+        variable.kind.as_deref() == Some("secret") && !pointer
+    });
     for variable in secrets {
         variable.value = "".into();
     }

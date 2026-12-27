@@ -96,7 +96,8 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
         let found = find::lookup(&files, &typed.to_string_lossy(), &[Kind::Environment]);
         match found.as_slice() {
             [only] => chosen.push(only.id.clone()),
-            [] if typed.exists() => outside.push(typed),
+            // File hay link environment của Postman đọc như lúc gửi địa chỉ gõ tay.
+            [] if typed.exists() || typed.to_string_lossy().contains("://") => outside.push(typed),
             _ => {
                 let key = typed.to_string_lossy();
                 let entry = find::item(&files, &key, &[Kind::Environment], "environment")?;
@@ -139,7 +140,9 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
     let careful = chosen
         .iter()
         .filter_map(|id| files.get(id).ok())
-        .find_map(|entry| asks(entry, &method_now));
+        .find_map(|entry| asks(entry, &method_now))
+        // Chỉ dựng request thì không chạm tới server.
+        .filter(|_| !args.network.dry_run);
 
     if args.network.working_dir.is_none() {
         // File của request đã lưu tính từ workspace, còn file vừa gõ tính từ chỗ đang đứng.

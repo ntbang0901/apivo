@@ -6,7 +6,8 @@ mod support;
 use std::sync::Arc;
 
 use s1post_local::{DATABASE, Db, FileKey};
-use serde_json::{Value, json};
+use s1post_store::Workspace;
+use serde_json::json;
 use support::{Place, Ran};
 
 fn token() -> String {
@@ -169,16 +170,11 @@ fn the_environment_chosen_in_the_app_is_used_and_a_careful_one_asks_first() {
     );
     let listed = ok(&place, &["env", "get", "Thật", "--json"]).json();
     let id = listed["id"].as_str().unwrap().to_owned();
+    // Ghi đúng chỗ app cất environment đang chọn. Máy chưa giữ gì khác nên ID là ID trong file.
     let data = place.path("data");
     std::fs::create_dir_all(&data).unwrap();
     let db = Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();
-    let row = db.workspaces().unwrap().first().map(|row| row.id.clone());
-    let manifest: Value = json!(std::fs::read_to_string(place.path("w/s1post.yaml")).unwrap());
-    let workspace = row.unwrap_or_else(|| {
-        let text = manifest.as_str().unwrap();
-        let line = text.lines().find_map(|line| line.strip_prefix("id: "));
-        line.unwrap().trim().to_owned()
-    });
+    let workspace = Workspace::read_manifest(&place.path("w")).unwrap().id;
     db.set_state(&workspace, "environment", Some(&json!(id)))
         .unwrap();
 
@@ -192,6 +188,8 @@ fn the_environment_chosen_in_the_app_is_used_and_a_careful_one_asks_first() {
         "{}",
         refused.err
     );
+    // Chỉ dựng request thì không chạm tới server nên không hỏi.
+    ok(&place, &["send", "DELETE Xem", "--dry-run"]);
     assert_eq!(place.server.requests().len(), 1);
     ok(&place, &["send", "DELETE Xem", "--yes"]);
     assert_eq!(place.server.requests().len(), 2);
@@ -213,6 +211,12 @@ fn a_run_uses_the_stored_secret_and_no_exported_file_holds_it() {
             "collections/cua-hang",
             "-e",
             "Thử",
+            "-r",
+            "cli,json,html",
+            "--report",
+            "json=../r.json",
+            "--report",
+            "html=../r.html",
             "--export-environment",
             "../env.json",
             "--export-collection",
@@ -222,7 +226,8 @@ fn a_run_uses_the_stored_secret_and_no_exported_file_holds_it() {
     let auth = last_header(&place, "Authorization");
     assert_eq!(auth, Some(format!("Bearer {}", token())));
     assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
-    assert!(!place.read("env.json").contains(&token()));
-    assert!(!place.read("col.json").contains(&token()));
+    for file in ["r.json", "r.html", "env.json", "col.json"] {
+        assert!(!place.read(file).contains(&token()), "{file}");
+    }
     assert!(place.read("env.json").contains("token"));
 }
