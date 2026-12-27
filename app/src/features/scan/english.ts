@@ -16,6 +16,7 @@ export const english: Dictionary = {
   'Ô xác thực': 'Auth field',
   'Biến {name}': 'Variable {name}',
   'Ô {name} trong body': 'Body field {name}',
+  'Body đã lưu§một cái': 'Saved body',
   'Bảng kiểm tra': 'Test table',
   'Ví dụ đã lưu': 'Saved example',
   'Tin nhắn': 'Message',
@@ -47,6 +48,8 @@ export const english: Dictionary = {
     'Separate with commas. Leave empty to allow any host.',
   'Lý do được ghi vào file .s1post-scan của workspace, cả nhóm cùng đọc được. File không chứa giá trị.':
     "The reason goes into the workspace's .s1post-scan file, readable by the whole team. The file holds no values.",
+  'Giá trị không còn nằm trong file nào, nên chỉ máy này nhớ là đã bỏ qua nó.':
+    'The value is no longer in any file, so only this machine remembers that it is ignored.',
   'Bỏ qua giá trị này': 'Ignore this value',
   'Lý do (không bắt buộc)': 'Reason (optional)',
   'Bí mật bị lộ': 'Exposed secrets',

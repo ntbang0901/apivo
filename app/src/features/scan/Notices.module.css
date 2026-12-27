@@ -55,3 +55,12 @@
 .list li {
   margin-top: 4px;
 }
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  text-decoration: underline;
+}

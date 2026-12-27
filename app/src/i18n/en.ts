@@ -426,4 +426,6 @@ export const en: Dictionary = {
   'Với chữ đang chọn': 'Selected text',
   'Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.':
     'Not written to the file because a secret is still in plain text. Handle it in the notice in the editor, then save again.',
+  'Phần này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Đổi mức chặn ở trang Bí mật bị lộ':
+    'This holds a secret in plain text, and the workspace blocks writing those to files. Change the level on the Exposed secrets page',
 };

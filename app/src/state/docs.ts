@@ -403,6 +403,13 @@ async function amendFile(
     const old = await call('item.read', { id });
     mustBeHere(isHere);
     const doc = amend(old.doc);
+    if (!(await mayWrite(id, doc, old.doc))) {
+      throw new Error(
+        t(
+          'Phần này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Đổi mức chặn ở trang Bí mật bị lộ',
+        ),
+      );
+    }
     const { revision } = await call('item.save', { id, doc, revision: old.revision });
     const open = docOf(id);
     // File đã khác với lúc mở tab: để yên cho lần so với file báo người dùng.

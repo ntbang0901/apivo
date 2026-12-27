@@ -72,11 +72,15 @@ async function read(): Promise<void> {
 }
 
 /** Ở mức chặn, bản còn bí mật không được ghi vào file. */
-async function allows(id: string, doc: Doc): Promise<boolean> {
+async function allows(id: string, doc: Doc, old?: Doc): Promise<boolean> {
   await reading;
   if (!isBlocking()) return true;
   const { findings } = await call('scan.check', { items: [{ id, doc }] });
   if (!findings.length) return true;
+  if (old) {
+    const before = await call('scan.check', { items: [{ id, doc: old }] });
+    return findings.length <= before.findings.length;
+  }
   bringBack(findings);
   setFound(id, findings);
   return false;

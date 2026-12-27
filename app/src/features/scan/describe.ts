@@ -41,8 +41,9 @@ export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 
       return name ? t('Biến {name}', { name }) : t('Biến');
     case 'url':
       return t('Địa chỉ');
-    case 'body':
     case 'savedBodies':
+      return t('Body đã lưu§một cái');
+    case 'body':
       return name ? t('Ô {name} trong body', { name }) : t('Body');
     case 'scripts':
       return t('Script');

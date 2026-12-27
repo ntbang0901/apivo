@@ -63,3 +63,31 @@ test('ở mức chặn thì không bao giờ commit, và khung Git cho cất nga
     },
   ]);
 });
+
+test('khung Git: mở hết danh sách rồi mới bỏ qua được cả loạt, kể cả file không phải phần tử', async () => {
+  const [one] = found('block').findings;
+  if (!one) throw new Error('thiếu mẫu');
+  const readme = { ...one, item: 'README.md', pointer: '', from: 7, field: '' };
+  const many = [0, 1, 2, 3].map((index) => ({ ...one, pointer: `/headers/${index}/value` }));
+  const findings = [...many, readme];
+  const engine = fakeEngine({
+    'scan.commit': () => ({ ...found('block'), findings, names: { r: 'Sách' } }),
+    'scan.ignore': () => null,
+  });
+  const Check = commitCheck.component;
+  if (!Check) throw new Error('thiếu khung');
+  render(<Check keys={['r', 'README.md']} reads={1} />);
+  expect(
+    await screen.findAllByRole('button', { name: 'Header Authorization trong “Sách”' }),
+  ).toHaveLength(3);
+  expect(screen.queryByRole('button', { name: 'Không phải bí mật' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Còn 2 chỗ nữa.' }));
+  expect(screen.getByText('README.md')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Không phải bí mật' }));
+  expect(engine.paramsOf('scan.ignore')[0]?.places).toHaveLength(5);
+  expect(engine.paramsOf('scan.ignore')[0]?.places.at(-1)).toEqual({
+    item: 'README.md',
+    pointer: '',
+    from: 7,
+  });
+});

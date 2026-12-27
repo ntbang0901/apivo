@@ -47,14 +47,24 @@ export function VaultDialog({ finding, host, close }: VaultProps) {
   );
 }
 
-export function ReasonDialog({ close }: { close: (reason?: string) => void }) {
+interface ReasonProps {
+  /** Giá trị không còn nằm trong file nào nên không ghi được vào workspace. */
+  isGone?: boolean;
+  close: (reason?: string) => void;
+}
+
+export function ReasonDialog({ isGone, close }: ReasonProps) {
   const [reason, setReason] = useState('');
   return (
     <Dialog
       title={t('Không phải bí mật')}
-      description={t(
-        'Lý do được ghi vào file .s1post-scan của workspace, cả nhóm cùng đọc được. File không chứa giá trị.',
-      )}
+      description={
+        isGone
+          ? t('Giá trị không còn nằm trong file nào, nên chỉ máy này nhớ là đã bỏ qua nó.')
+          : t(
+              'Lý do được ghi vào file .s1post-scan của workspace, cả nhóm cùng đọc được. File không chứa giá trị.',
+            )
+      }
       submitLabel={t('Bỏ qua giá trị này')}
       onClose={() => close()}
       onSubmit={() => close(reason)}

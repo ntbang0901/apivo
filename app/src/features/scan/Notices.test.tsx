@@ -4,7 +4,7 @@ import { beforeEach, expect, test } from 'vitest';
 import type { ScanFinding, ScanMode } from '@/engine/api';
 import { settleConflict } from '@/shell/conflict';
 import { blankRequest } from '@/state/blank';
-import { docOf, editDoc, saveDoc } from '@/state/docs';
+import { amendItem, docOf, editDoc, saveDoc } from '@/state/docs';
 import { useSession } from '@/state/session';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
@@ -177,4 +177,31 @@ test('cất vào két một khóa khớp mẫu riêng thì tên gợi ý lấy t
   await userEvent.click(await screen.findByRole('button', { name: 'Cách xử lý khác' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Cất vào két…' }));
   expect(await screen.findByRole('textbox', { name: 'Tên trong két' })).toHaveValue('x-api-key');
+  await userEvent.keyboard('{Escape}');
+});
+
+test('bấm nhầm “Không phải bí mật” thì hoàn tác được', async () => {
+  const found = { now: [finding] };
+  const engine = open('auto', found);
+  await title();
+  await userEvent.click(button('Không phải bí mật'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  expect(engine.paramsOf('scan.ignore').map(({ undo }) => undo)).toEqual([undefined, true]);
+});
+
+test('đang chặn thì phần ghi thẳng vào file, như ví dụ, cũng không được mang thêm khóa', async () => {
+  const more = {
+    'item.read': () => ({ doc: docOf('r')?.saved?.doc, revision: '1' }) as never,
+    'scan.check': ({ items }: { items: { doc?: unknown }[] }) => {
+      const tags = (items[0]?.doc as { tags?: string[] } | undefined)?.tags ?? [];
+      return { findings: tags.map(() => finding), problem: null };
+    },
+  };
+  const engine = open('block', { now: [] }, more);
+  await waitFor(() => expect(useScan.getState().settings?.mode).toBe('block'));
+  const tag = (tags: string[]) => amendItem<'request'>('r', (doc) => ({ ...doc, tags }));
+  await expect(tag(['khóa'])).rejects.toThrow(/đang chặn ghi chúng vào file/);
+  expect(engine.paramsOf('item.save')).toEqual([]);
+  await tag([]);
+  expect(engine.paramsOf('item.save')).toHaveLength(1);
 });

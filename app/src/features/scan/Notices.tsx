@@ -2,13 +2,12 @@ import { EllipsisVertical, KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import type { ScanFinding } from '@/engine/api';
 import { t } from '@/i18n';
-import { openPlace } from '@/shell/openPlace';
-import { docOf, useDocs } from '@/state/docs';
+import { useDocs } from '@/state/docs';
 import { openTab } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
-import { ignore, ignoreWithReason, keepInVariable, keepInVault } from './actions';
+import { ignore, ignoreWithReason, keepInVariable, keepInVault, showSpot } from './actions';
 import { kindOfSecret, placeOfSecret } from './describe';
 import styles from './Notices.module.css';
 import { laterKey, putOff, useScan } from './state';
@@ -78,14 +77,6 @@ function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
       setBusy(null);
     }
   };
-  const goTo = () => {
-    const { item, pointer, from, to } = first;
-    // Body đã lưu không có ô sửa riêng, phải lấy nó ra ở mục Body.
-    const spot = pointer.startsWith('/savedBodies/')
-      ? { pointer: '/body', from: 0, to: 0 }
-      : { pointer, from, to };
-    if (docOf(item)) void openPlace(item, spot);
-  };
   return (
     <Banner kind="warn">
       <div className={styles.layout}>
@@ -135,7 +126,7 @@ function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
           <Button size="sm" variant="ghost" onClick={() => putOff(group)}>
             {t('Để sau')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={goTo}>
+          <Button size="sm" variant="ghost" onClick={() => void showSpot(first)}>
             {t('Tới ô')}
           </Button>
         </div>

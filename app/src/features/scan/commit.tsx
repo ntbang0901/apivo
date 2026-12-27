@@ -1,5 +1,5 @@
 import { KeyRound } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import type { ScanCommit, ScanFinding } from '@/engine/api';
 import { call, whileHere } from '@/engine/client';
@@ -9,9 +9,10 @@ import { t } from '@/i18n';
 import type { CommitCheck } from '@/shell/registry';
 import { onEngine } from '@/state/events';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { toast, toastError } from '@/ui/toast';
-import { ignore } from './actions';
+import { ignore, showSpot } from './actions';
 import { kindOfSecret, placeOfSecret } from './describe';
 import styles from './Notices.module.css';
 
@@ -69,6 +70,7 @@ async function allows(keys: string[], quiet = false): Promise<boolean> {
 function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
   const result = useCommitScan((commit) => commit.result);
   const changed = useCommitScan((commit) => commit.changed);
+  const [isWhole, setWhole] = useState(false);
   const picked = keys.join('\n');
   // biome-ignore lint/correctness/useExhaustiveDependencies: `reads` và `changed` báo file đã đổi
   useEffect(() => {
@@ -81,6 +83,8 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
     if (found) useCommitScan.setState({ seen: found });
   }, [found]);
   if (!result || !findings.length) return null;
+  const shown = isWhole ? findings : findings.slice(0, SHOWN);
+  const hidden = findings.length - shown.length;
   // File không phải phần tử thì app không sửa hộ được.
   const movable = findings.filter(({ pointer }) => pointer !== '');
   const keep = () =>
@@ -95,37 +99,42 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
           : t('Mục sắp commit còn bí mật viết thẳng')}
       </strong>
       <ul className={styles.list}>
-        {findings.slice(0, SHOWN).map((one) => (
+        {shown.map((one) => (
           <li key={`${one.item} ${one.pointer} ${one.from} ${one.masked}`}>
-            <div>
-              {one.pointer
-                ? t('{place} trong “{name}”', {
-                    place: placeOfSecret(one),
-                    name: result.names[one.item] ?? '',
-                  })
-                : (result.names[one.item] ?? one.item)}
-            </div>
+            {one.pointer ? (
+              <button type="button" className={styles.link} onClick={() => void showSpot(one)}>
+                {t('{place} trong “{name}”', {
+                  place: placeOfSecret(one),
+                  name: namedOr(result.names[one.item] ?? ''),
+                })}
+              </button>
+            ) : (
+              <div>{result.names[one.item] || one.item}</div>
+            )}
             <div className={styles.why}>
               {kindOfSecret(one)} <code className={styles.value}>{one.masked}</code>
             </div>
           </li>
         ))}
       </ul>
-      {findings.length > SHOWN && (
-        <div className={styles.why}>
-          {t('Còn {count} chỗ nữa.', { count: findings.length - SHOWN })}
-        </div>
+      {hidden > 0 && (
+        <button type="button" className={styles.link} onClick={() => setWhole(true)}>
+          {t('Còn {count} chỗ nữa.', { count: hidden })}
+        </button>
       )}
-      {movable.length > 0 && (
-        <div className={styles.actions}>
+      <div className={styles.actions}>
+        {movable.length > 0 && (
           <Button size="sm" variant="primary" icon={KeyRound} onClick={() => void keep()}>
             {t('Cất vào biến bí mật')}
           </Button>
-          <Button size="sm" onClick={() => void ignore(movable)}>
+        )}
+        {/* Nút này làm với mọi chỗ, nên phải cho xem hết đã. */}
+        {hidden === 0 && (
+          <Button size="sm" onClick={() => void ignore(findings)}>
             {t('Không phải bí mật')}
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </Banner>
   );
 }
