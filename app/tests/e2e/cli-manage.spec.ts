@@ -17,6 +17,8 @@ function s1post({ folder }: Bridge, { path }: TestWorkspace, args: string[], std
       },
       (error, out, err) => done({ code: error?.code ?? 0, out, err }),
     );
+    // Lệnh không đọc stdin có thể đã thoát trước khi ghi xong, không phải lỗi của nó.
+    child.stdin?.on('error', () => {});
     child.stdin?.end(stdin);
   });
 }
