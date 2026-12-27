@@ -1,4 +1,5 @@
-import { rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { Api, Doc, Spot } from '../../src/engine/api';
@@ -368,6 +369,76 @@ second(
     expect((await an.call('sync.state')).pending).toBe(1);
   },
 );
+
+/** Bao nhiêu file trong thư mục đã mang `text`. */
+async function carrying(folder: string, text: string): Promise<number> {
+  let found = 0;
+  for (const entry of await readdir(folder, { recursive: true })) {
+    if (!entry.endsWith('.yaml')) continue;
+    // File có thể vừa được đổi tên giữa lúc liệt kê và lúc đọc.
+    const body = await readFile(join(folder, entry), 'utf8').catch(() => '');
+    if (body.includes(text)) found += 1;
+  }
+  return found;
+}
+
+test('app bị giết giữa lúc nhận 200 file thì mở lại không hỏi về thứ chẳng ai gõ', async ({
+  bridge,
+  page,
+  workspace,
+  sync,
+}) => {
+  test.setTimeout(120_000);
+  const an = await machine(bridge, page, workspace.path);
+  const server = await signIn(an, sync);
+  const collection = await an.add({ kind: 'collection', name: 'Nhiều' } as Doc);
+  const ids: string[] = [];
+  for (let at = 0; at < 200; at += 1) {
+    ids.push(await an.add(request(`Số ${at}`, 'https://cu.test'), { parent: collection }));
+  }
+  await an.call('sync.connect', { server });
+  const spaces = await an.call('remote.workspaces', { server });
+  const shared = spaces.find(({ name }) => name === 'Cửa hàng sách')?.id ?? '';
+
+  const home = await mkdtemp(join(tmpdir(), 's1post-e2e-'));
+  let binh = await startBridge(home);
+  const peeked = await binh.call('remote.peek', { text: sync.invite });
+  const signed = await binh.call('remote.signIn', {
+    address: peeked.address,
+    pin: peeked.pin,
+    login: sync.login,
+    password: sync.password,
+    stay: true,
+  });
+  const path = join(home, 'tai-ve');
+  const spare = await binh.call('workspace.create', { path: join(home, 'nhap'), name: 'Nháp' });
+  await binh.call('sync.checkout', { server: signed.id, workspace: shared, path }, spare.id);
+  const opened = await binh.call('workspace.open', { path });
+  await binh.call('sync.setMode', { mode: 'manual' }, opened.id);
+
+  for (const id of ids) await change(an, id, { url: 'https://moi.test' });
+  await an.call('sync.now');
+  const receiving = binh.call('sync.now', {}, opened.id).catch(() => null);
+  await expect
+    .poll(() => carrying(path, 'moi.test'), { intervals: [1], timeout: 20_000 })
+    .toBeGreaterThan(0);
+  await binh.kill();
+  await receiving;
+  // Không giết được giữa lúc ghi thì bài này không thử được gì.
+  expect(await carrying(path, 'moi.test')).toBeLessThan(200);
+
+  binh = await startBridge(home);
+  const again = await binh.call('workspace.open', { path });
+  await binh.call('sync.setMode', { mode: 'manual' }, again.id);
+  const state = await binh.call('sync.now', {}, again.id);
+  expect(state.questions).toBe(0);
+  expect(state.pending).toBe(0);
+  expect(await carrying(path, 'moi.test')).toBe(200);
+  await an.call('sync.now');
+  expect((await an.call('sync.state')).questions).toBe(0);
+  await binh.stop();
+  await rm(home, { recursive: true, force: true });
+});
 
 second(
   'cửa sổ hẹp, nền tối, tiếng Anh vẫn dùng được khung và hộp chọn',

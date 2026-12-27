@@ -22,6 +22,8 @@ export interface Bridge {
     workspace?: string,
   ): Promise<Api[M]['result']>;
   stop(): Promise<void>;
+  /** Giết ngang, như máy tắt hay app sập: không kịp ghi nốt gì. */
+  kill(): Promise<void>;
 }
 
 /** Có `kept` thì dùng thư mục đó và để nó lại sau khi tắt. */
@@ -76,6 +78,10 @@ export async function startBridge(kept?: string): Promise<Bridge> {
       const answer = await reply.json();
       if (answer.error) throw new Error(`${method}: ${answer.error.message}`);
       return answer.ok;
+    },
+    async kill() {
+      child.kill('SIGKILL');
+      await ended;
     },
     async stop() {
       child.stdin.end();
