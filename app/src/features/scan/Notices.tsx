@@ -68,6 +68,8 @@ function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
   // Chỉ nút vừa bấm mới quay, để không ai tưởng app đang cất vào biến khi hộp "Cất vào két" mở.
   const [busy, setBusy] = useState<'variable' | 'other' | null>(null);
   const [first] = group;
+  // Dataset chạy bằng SQL, mà SQL không đọc được từ két.
+  const isDataset = useDocs(({ docs }) => docs[first?.item ?? '']?.doc.kind === 'dataset');
   if (!first) return null;
   const run = async (work: () => Promise<unknown>, what: 'variable' | 'other' = 'other') => {
     setBusy(what);
@@ -106,7 +108,10 @@ function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
           </Button>
           <Menu
             items={() => [
-              { label: t('Cất vào két…'), onSelect: () => void run(() => keepInVault(first)) },
+              !isDataset && {
+                label: t('Cất vào két…'),
+                onSelect: () => void run(() => keepInVault(first)),
+              },
               {
                 label: t('Không phải bí mật, ghi lý do…'),
                 onSelect: () => void run(() => ignoreWithReason(group)),

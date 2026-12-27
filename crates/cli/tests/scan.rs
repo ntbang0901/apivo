@@ -173,3 +173,30 @@ fn patterns_written_in_the_app_on_this_machine_are_used_too() {
     let ran = run().exits(1);
     assert!(ran.out.contains("Mã ACME"), "{}", ran.out);
 }
+
+#[test]
+fn a_key_left_in_a_comment_of_a_dataset_is_reported() {
+    let place = Place::new();
+    put(&place, "kho/s1post.yaml", "s1post: 1\nid: w1\nname: Kho\n");
+    let text = format!(
+        "id: d1\nname: Khách\n# khóa cũ {}\nviews:\n  - id: v1\n    name: thử\n    query: |\n      # {} \n      SELECT 1\n",
+        key(),
+        key().replace("q7", "z8"),
+    );
+    put(&place, "kho/datasets/khach.yaml", &text);
+
+    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+
+    assert_hidden(&ran, &key());
+    let found = ran.json()["findings"].clone();
+    let at: Vec<_> = found
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (one["line"].clone(), one["pointer"].clone()))
+        .collect();
+    assert_eq!(
+        at,
+        [(json!(8), json!("/views/0/query")), (json!(3), json!(""))]
+    );
+}

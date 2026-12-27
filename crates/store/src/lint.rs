@@ -14,7 +14,8 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::{
-    Doc, Kind, Manifest, Parsed, Problem, StoreError, id_from, kind_of, new_id, parse_file,
+    Doc, Kind, Manifest, Parsed, Problem, StoreError, Workspace, id_from, kind_of, new_id,
+    parse_file,
     workspace::{is_portable, parse, slug, write_atomically},
 };
 
@@ -70,6 +71,9 @@ pub struct Finding {
 /// Khóa mà app tự ghi vào `s1post.yaml` ngoài những trường của [`Manifest`].
 const MANIFEST_KEYS: [&str; 2] = ["environment", "look"];
 
+/// Nơi chứa file dữ liệu của dataset.
+const DATA_FILES: &str = "datasets/files/";
+
 struct Item {
     path: String,
     text: String,
@@ -95,7 +99,7 @@ pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
             });
         }
     }
-    for name in ["collections", "environments"] {
+    for name in Workspace::ITEM_PATHS {
         walk(root, name, &mut files);
     }
     let mut items = vec![];
@@ -159,6 +163,12 @@ fn inside_item(item: &Item, findings: &mut Vec<Finding>) {
     let extra = item.parsed.doc.extra();
     unknown_keys(&item.path, &item.text, extra, &[], findings);
     variables(item, findings);
+    if let Doc::Dataset(doc) = &item.parsed.doc
+        && let Some(clash) = doc.name_clash()
+    {
+        let message = format!("{clash}. Sửa xong app mới lưu được dataset này");
+        findings.push(finding(&item.path, FindingCode::Broken, message));
+    }
 }
 
 /// Theo đúng thứ tự mà lúc đọc workspace đi qua: file mô tả, các file, rồi tới thư mục con.
@@ -294,7 +304,9 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
     let list = match &item.parsed.doc {
         Doc::Environment(doc) => &doc.variables,
         Doc::Collection(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => return,
+        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+            return;
+        }
     };
     let mut seen = BTreeMap::new();
     for variable in list {
@@ -425,7 +437,10 @@ fn names(files: &[Found], findings: &mut Vec<Finding>) {
                 .chain((2..100).map(|number| format!("{base}-{number}{end}")))
                 .find(|free| !taken.contains(free) && is_portable(free));
             findings.push(Finding {
-                fix: free.map(|to| Fix::Rename { to }),
+                // File dữ liệu được dataset gọi bằng đường dẫn, đổi tên một mình nó là đứt nguồn.
+                fix: free
+                    .filter(|_| !path.starts_with(DATA_FILES))
+                    .map(|to| Fix::Rename { to }),
                 ..finding(&path, FindingCode::BadFileName, message)
             });
         }

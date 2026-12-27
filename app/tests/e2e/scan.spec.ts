@@ -280,3 +280,59 @@ test('khóa đã từng commit thì phải thu hồi, dù file hiện giờ đã
   await expect(row.getByRole('button', { name: 'Trang quản lý khóa' })).toBeVisible();
   expect(await appData(join(bridge.folder, 'data'))).not.toContain(KEY);
 });
+
+test('khóa viết trong câu SQL và trong mock cũng được nhắc, mở đúng ô và cất được', async ({
+  openApp,
+  workspace,
+}) => {
+  execFileSync('git', ['init', '-q'], { cwd: workspace.path });
+  const query = `SELECT '${KEY}' AS khoa`;
+  const view = { id: 'v1', name: 'tra khóa', description: '', query };
+  await workspace.add({
+    kind: 'dataset',
+    name: 'Đối soát',
+    description: '',
+    sources: [],
+    views: [view],
+  });
+  const quiet = { name: 'default', default: true, pins: {}, faults: { only: [] } };
+  const broken = { name: 'hong', default: false, pins: {} };
+  await workspace.add({
+    kind: 'mock',
+    name: 'Cổng giả',
+    description: '',
+    collection: null,
+    environment: null,
+    address: null,
+    port: 4500,
+    cors: true,
+    match: { body: false, headers: [], loose: false },
+    scenarios: [quiet, { ...broken, faults: { status: 500, only: ['/ok', `/goi/${KEY}`] } }],
+  });
+
+  const page = await openApp();
+  await page.getByRole('button', { name: 'Git', exact: true }).click();
+  const commit = page.getByRole('status').filter({ hasText: 'còn bí mật viết thẳng' });
+  await commit.getByRole('button', { name: 'Kịch bản trong “Cổng giả”' }).click();
+  const only = page.getByRole('textbox', { name: /Chỉ áp cho các địa chỉ này/ });
+  await expect(only).toBeFocused();
+  await expect(only).toHaveValue(`/ok\n/goi/${KEY}`);
+
+  await commit.getByRole('button', { name: 'Câu SQL trong “Đối soát”' }).click();
+  const notice = page.getByRole('status').filter({ hasText: 'Câu SQL đang chứa' });
+  await expect(notice).toBeVisible();
+  const sql = page.getByRole('textbox', { name: 'Câu SQL' }).filter({ visible: true });
+  await expect(sql).toContainText(KEY);
+  await notice.getByRole('button', { name: 'Cách xử lý khác' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Mở trang bí mật bị lộ' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Cất vào két…' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await notice.getByRole('button', { name: 'Cất vào biến bí mật' }).click();
+
+  // Địa chỉ trong mock không điền biến, nên chỗ đó phải được nói ra chứ không lặng lẽ thay hỏng.
+  await expect(page.getByText(/Còn 1 chỗ chưa thay được, ví dụ trong “Cổng giả”/)).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(sql).toContainText("'{{github_pat}}'");
+  await page.getByRole('button', { name: 'Chạy', exact: true }).filter({ visible: true }).click();
+  await expect(page.getByRole('gridcell', { name: KEY })).toBeVisible();
+});

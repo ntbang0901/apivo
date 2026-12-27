@@ -156,7 +156,11 @@ function Places({ places }: { places: ScanPlace[] }) {
           <span className={styles.place}>
             <span className={styles.where}>{place.workspaceName}</span>
             <span>{place.name || t('File đang hỏng')}</span>
-            {place.pointer && <span className={styles.where}>{placeOfSecret(place)}</span>}
+            {place.name && (
+              <span className={styles.where}>
+                {place.pointer ? placeOfSecret(place) : t('Chú thích trong file')}
+              </span>
+            )}
             {place.ignored && <span className={styles.where}>{t('đã bỏ qua')}</span>}
           </span>
           <Button

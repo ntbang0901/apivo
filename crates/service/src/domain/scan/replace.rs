@@ -40,8 +40,7 @@ pub(super) fn replace(
         let pointer = piece.pointer;
         let (text, places) = if pointer.starts_with("/scripts/") {
             in_script(piece.text, how)
-        } else if pointer.starts_with("/checks/") {
-            // Bảng kiểm tra so đúng chữ, không điền biến.
+        } else if !is_filled(doc, pointer, how) {
             (piece.text.to_owned(), 0)
         } else if how.value.chars().count() >= SHORT || piece.text == how.value {
             let places = piece.text.matches(&how.value).count();
@@ -62,6 +61,31 @@ pub(super) fn replace(
         *doc = rewrite(doc, texts)?;
     }
     Ok(done)
+}
+
+/// Tên biến viết ở ô này có được thay bằng giá trị không. Mô tả và tên chỉ để đọc nên viết gì cũng được.
+fn is_filled(doc: &Doc, pointer: &str, how: &Replacement) -> bool {
+    let is_words = matches!(pointer, "/name" | "/description");
+    match doc {
+        Doc::Mock(_) => is_words,
+        Doc::Dataset(_) => {
+            let part = pointer
+                .strip_prefix("/views/")
+                .and_then(|rest| rest.split_once('/'));
+            match part {
+                // Như script, SQL không đọc được từ két.
+                Some((_, "query")) => how.script.is_some(),
+                Some((_, "description")) => true,
+                _ => is_words,
+            }
+        }
+        // Bảng kiểm tra so đúng chữ, không điền biến.
+        Doc::Collection(_)
+        | Doc::Folder(_)
+        | Doc::Request(_)
+        | Doc::WebSocket(_)
+        | Doc::Environment(_) => !pointer.starts_with("/checks/"),
+    }
 }
 
 /// Trong script, chuỗi viết trong nháy được thay bằng lời gọi lấy biến.
@@ -109,7 +133,9 @@ pub(super) fn variables(doc: &Doc) -> &[VariableDoc] {
     match doc {
         Doc::Collection(doc) => &doc.variables,
         Doc::Environment(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => &[],
+        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Dataset(_) | Doc::Mock(_) => {
+            &[]
+        }
     }
 }
 
@@ -117,6 +143,8 @@ pub(super) fn variables_mut(doc: &mut Doc) -> Option<&mut Vec<VariableDoc>> {
     match doc {
         Doc::Collection(doc) => Some(&mut doc.variables),
         Doc::Environment(doc) => Some(&mut doc.variables),
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => None,
+        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Dataset(_) | Doc::Mock(_) => {
+            None
+        }
     }
 }

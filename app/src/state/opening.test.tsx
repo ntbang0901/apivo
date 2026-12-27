@@ -16,7 +16,7 @@ function folder(change: Partial<Seen>) {
     'workspace.inspect': ({ path }) => ({ path, ...seen, ...change }),
     'workspace.open': ({ path }) => ({ id: path, path, name: path }) as never,
     'workspace.create': ({ path, name }) => ({ id: path, path, name }) as never,
-    'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
+    'workspace.tree': () => ({ collections: [], environments: [], mocks: [], nodes: {} }),
     'state.all': () => ({ app: {}, workspace: {} }),
     'draft.list': () => ({}),
     'workspace.list': () => [],

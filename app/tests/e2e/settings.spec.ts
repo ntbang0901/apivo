@@ -69,7 +69,7 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
   await page.getByRole('radio', { name: 'Tối' }).click();
-  await page.getByRole('button', { name: 'Dữ liệu' }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu' }).click();
   await page.getByRole('button', { name: 'Xuất cài đặt…' }).click();
   const path = join(bridge.folder, 'cài đặt của tôi.json');
   await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);

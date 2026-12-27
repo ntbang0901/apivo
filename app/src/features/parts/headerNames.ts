@@ -42,6 +42,13 @@ export const HEADER_NAMES = [
   'X-Forwarded-Host',
   'X-Forwarded-Proto',
   'X-HTTP-Method-Override',
+  'x-mock-match-request-body',
+  'x-mock-match-request-headers',
+  'x-mock-response-code',
+  'x-mock-response-delay',
+  'x-mock-response-id',
+  'x-mock-response-name',
+  'x-mock-scenario',
   'X-Request-ID',
   'X-Requested-With',
 ];
@@ -70,6 +77,8 @@ const VALUES: Record<string, string[]> = {
   pragma: ['no-cache'],
   prefer: ['return=minimal', 'return=representation', 'respond-async'],
   'x-requested-with': ['XMLHttpRequest'],
+  'x-mock-match-request-body': ['true'],
+  'x-mock-response-code': ['200', '201', '400', '401', '404', '409', '429', '500', '503'],
 };
 
 export const headerValues = (name: string) => VALUES[name.trim().toLowerCase()];

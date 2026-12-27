@@ -116,3 +116,141 @@ async fn a_websocket_changed_on_both_sides_waits_for_a_choice() {
     kit.bench.call("git.finish", json!({})).await;
     assert_eq!(kit.doc(&id).await["url"], "wss://cua-ho.test");
 }
+
+const CUSTOMERS: &str = "# của nhóm bán hàng
+kind: dataset
+id: d1
+name: Khách
+sources:
+- id: s1
+  name: khach
+  path: datasets/files/khach.csv
+views:
+- id: v1
+  name: giỏi
+  # chỉ người trên 5 điểm
+  query: SELECT * FROM khach WHERE diem > 5
+";
+
+/// Workspace có một dataset đã commit và đẩy lên, kèm bản sao của đồng nghiệp.
+async fn dataset_pair() -> (Kit, std::path::PathBuf) {
+    let (kit, _, other) = pair().await;
+    let root = kit.bench.root();
+    fs::create_dir_all(root.join("datasets/files")).unwrap();
+    fs::write(root.join("datasets/khach.yaml"), CUSTOMERS).unwrap();
+    fs::write(
+        root.join("datasets/files/khach.csv"),
+        "ten,diem\nAn,10\nBình,3\n",
+    )
+    .unwrap();
+    kit.bench.call("workspace.reload", json!({})).await;
+    let status = kit.status().await;
+    let changes = status["changes"].as_array().unwrap();
+    // Thiếu file dữ liệu thì dataset về tới máy đồng nghiệp là hỏng.
+    let own: Vec<_> = changes
+        .iter()
+        .map(|change| (change["name"].as_str().unwrap(), &change["own"]))
+        .collect();
+    assert_eq!(
+        own,
+        [
+            ("Khách", &json!(true)),
+            ("datasets/files/khach.csv", &json!(true))
+        ]
+    );
+    kit.commit("Thêm dataset").await;
+    kit.bench.call("git.push", json!({ "job": "j" })).await;
+    git(&other, &kit.config, &["pull", "-q"]);
+    assert!(other.join("datasets/files/khach.csv").is_file());
+    (kit, other)
+}
+
+fn colleague(kit: &Kit, other: &std::path::Path, from: &str, to: &str) {
+    let file = other.join("datasets/khach.yaml");
+    let text = fs::read_to_string(&file).unwrap();
+    assert!(text.contains(from), "{text}");
+    fs::write(&file, text.replace(from, to)).unwrap();
+    git(other, &kit.config, &["commit", "-qam", "Đồng nghiệp sửa"]);
+    git(other, &kit.config, &["push", "-q"]);
+}
+
+#[tokio::test]
+async fn a_dataset_merged_by_field_keeps_the_comments_of_both_sides() {
+    let (kit, other) = dataset_pair().await;
+    colleague(
+        &kit,
+        &other,
+        "name: Khách\n",
+        "name: Khách\n# đọc kỹ\ndescription: của họ\n",
+    );
+    kit.change("d1", |doc| {
+        doc["sources"][0]["path"] = "datasets/files/khac.csv".into();
+        doc["views"][0]["query"] = "SELECT ten FROM khach WHERE diem > 5".into();
+        let old = doc["name"].take();
+        assert_eq!(old, "Khách");
+        doc["name"] = "Khách quen".into();
+    })
+    .await;
+    kit.commit("Đổi tên").await;
+    let pulled = kit.bench.call("git.pull", json!({ "job": "j" })).await;
+    assert_eq!(pulled["conflicts"], 0, "{pulled}");
+    let doc = kit.doc("d1").await;
+    assert_eq!(
+        (&doc["name"], &doc["description"]),
+        (&json!("Khách quen"), &json!("của họ"))
+    );
+    let text = fs::read_to_string(kit.bench.root().join("datasets/khach-quen.yaml")).unwrap();
+    for note in ["# của nhóm bán hàng", "# chỉ người trên 5 điểm", "# đọc kỹ"] {
+        assert_eq!(text.matches(note).count(), 1, "{note}: {text}");
+    }
+}
+
+#[tokio::test]
+async fn views_of_the_same_name_added_on_both_sides_wait_for_a_choice() {
+    let (kit, other) = dataset_pair().await;
+    let theirs = "views:\n- id: v3\n  name: mới\n  query: SELECT 3\n";
+    colleague(&kit, &other, "views:\n", theirs);
+    kit.change("d1", |doc| {
+        let views = doc["views"].as_array_mut().unwrap();
+        views.insert(0, json!({ "id": "v2", "name": "mới", "query": "SELECT 2" }));
+    })
+    .await;
+    kit.commit("Thêm view").await;
+    let pulled = kit.bench.call("git.pull", json!({ "job": "j" })).await;
+    assert_eq!(pulled["conflicts"], 1, "{pulled}");
+    let found = kit.bench.call("git.conflicts", json!({})).await;
+    let fields = found[0]["fields"].as_array().unwrap();
+    let parts: Vec<_> = fields.iter().map(|field| &field["part"]).collect();
+    assert_eq!(parts, ["views"], "{found}");
+    kit.bench
+        .call(
+            "git.resolve",
+            json!({ "key": "d1", "choices": { "views": "theirs" } }),
+        )
+        .await;
+    kit.bench.call("git.finish", json!({})).await;
+    let doc = kit.doc("d1").await;
+    let ids: Vec<_> = doc["views"].as_array().unwrap().iter().collect();
+    assert_eq!(ids[0]["id"], "v3", "{doc}");
+    assert_eq!(ids.len(), 2);
+}
+
+#[tokio::test]
+async fn a_dataset_brought_back_from_the_history_keeps_its_comments() {
+    let (kit, _) = dataset_pair().await;
+    kit.change("d1", |doc| doc["description"] = "mới".into())
+        .await;
+    let versions = kit.bench.call("change.list", json!({ "id": "d1" })).await;
+    let first = versions
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|version| version["title"] == "Thêm dataset")
+        .unwrap();
+    let back = json!({ "item": "d1", "reference": first["reference"] });
+    kit.bench.call("change.restore", back).await;
+    assert_eq!(kit.doc("d1").await["description"], "");
+    let text = fs::read_to_string(kit.bench.root().join("datasets/khach.yaml")).unwrap();
+    assert!(text.contains("# chỉ người trên 5 điểm"), "{text}");
+    assert!(text.starts_with("# của nhóm bán hàng"), "{text}");
+}

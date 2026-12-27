@@ -1,6 +1,6 @@
 //! Dữ liệu của người dùng: hình dạng của từng phần tử và cách lưu chúng thành file.
 //!
-//! Mỗi request, folder, collection và environment là một file YAML đọc được bằng mắt. Crate này
+//! Mỗi request, folder, collection, environment và mock là một file YAML đọc được bằng mắt. Crate này
 //! không biết gì về mạng hay giao diện, và là nơi duy nhất ghi vào thư mục của người dùng.
 
 mod compact;
@@ -22,13 +22,15 @@ pub use convert::{
 };
 pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
-    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Common, CommonMut, CompareRules, Doc,
-    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
-    Kind, LinkDoc, LinkPart, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig,
-    RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
-    SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
+    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, ColumnKind, Common, CommonMut,
+    CompareRules, CsvOptions, DatasetDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleRequest,
+    ExampleResponse, FaultEnd, Field, FolderDoc, HttpChoice, JsonOptions, Kind, LinkDoc, LinkPart,
+    MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario, PartDoc, PartKind,
+    PayloadKind, ReadOptions, RequestDoc, RunBeyond, RunBodies, RunConfig, RunCookies, RunMock,
+    RunRows, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
+    SocketMessage, SourceDoc, SourceKind, VariableDoc, ViewDoc, WebSocketDoc, picked_by_tags,
 };
-pub use file::{Parsed, file_text, kind_of, parse_file};
+pub use file::{Parsed, file_text, file_text_after, kind_of, parse_file};
 pub use find::SplitKey;
 pub use lint::{Finding, FindingCode, Fix, apply_fix, lint, lint_text};
 pub use merge::{Merged, merge};
@@ -36,5 +38,5 @@ pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml, is_portable, write_atomically,
+    as_yaml, dataset_file, is_portable, write_atomically, write_dataset_file,
 };

@@ -1,7 +1,7 @@
-use std::{sync::Arc, time::Duration};
+use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use bytes::Bytes;
-use s1post_core::{Headers, Request};
+use s1post_core::{Headers, Request, WireUrl};
 
 use crate::Upgrade;
 
@@ -73,6 +73,51 @@ pub struct SendOptions {
     pub guard: Option<Arc<dyn Guard>>,
     /// Xin đổi giao thức trên chính kết nối này, như WebSocket.
     pub upgrade: Option<Upgrade>,
+    /// Những địa chỉ gốc được trả lời ở nơi khác.
+    pub detours: Vec<Detour>,
+}
+
+/// Request có URL dưới một địa chỉ gốc thì đi thẳng tới `to` bằng HTTP thường, không qua proxy. Mọi
+/// thứ khác (chữ ký, cookie, quy tắc bí mật, báo cáo) vẫn theo URL trong request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Detour {
+    pub tls: bool,
+    pub host: String,
+    pub port: u16,
+    /// Phần đầu của đường dẫn thuộc địa chỉ gốc, không có `/` ở cuối. Phần này được bỏ khi gửi đi.
+    pub base: String,
+    pub to: SocketAddr,
+    /// Tên nơi trả lời, ghi vào thông tin kết nối.
+    pub name: String,
+}
+
+impl Detour {
+    /// Đường dẫn còn lại sau địa chỉ gốc, hoặc `None` khi URL không nằm dưới địa chỉ này.
+    fn rest<'a>(&self, url: &'a WireUrl) -> Option<&'a str> {
+        let host = |host: &str| host.trim_end_matches('.').to_ascii_lowercase();
+        if url.is_tls() != self.tls
+            || url.effective_port() != self.port
+            || host(&url.host) != host(&self.host)
+        {
+            return None;
+        }
+        let rest = url.path.strip_prefix(&self.base)?;
+        (rest.is_empty() || rest.starts_with('/')).then_some(rest)
+    }
+}
+
+/// Nơi trả lời thay cho URL này. Địa chỉ gốc dài hơn được chọn trước.
+pub(crate) fn detour_of<'a>(detours: &'a [Detour], url: &WireUrl) -> Option<(&'a Detour, String)> {
+    let found = detours
+        .iter()
+        .filter_map(|detour| Some((detour, detour.rest(url)?)));
+    let (detour, rest) = found.max_by_key(|(detour, _)| detour.base.len())?;
+    let path = if rest.is_empty() { "/" } else { rest };
+    let target = match &url.query {
+        Some(query) => format!("{path}?{query}"),
+        None => path.to_owned(),
+    };
+    Some((detour, target))
 }
 
 impl Default for SendOptions {
@@ -99,6 +144,7 @@ impl Default for SendOptions {
             observer: None,
             guard: None,
             upgrade: None,
+            detours: vec![],
         }
     }
 }

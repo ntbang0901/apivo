@@ -3,7 +3,7 @@
 use std::{collections::BTreeMap, fs};
 
 use s1post_scan::{Confidence, IGNORE_FILE, Ignores, Scanner};
-use s1post_store::Doc;
+use s1post_store::{Doc, Kind, parse_file};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -123,6 +123,22 @@ impl Judge {
         self.findings(path, spots::spots_in_text(&self.scanner, text))
     }
 
+    /// Chú thích viết tay trong file của phần tử, gọi theo đường dẫn vì chúng không thuộc ô nào.
+    fn in_comments(&self, path: &str, text: &str, doc: &Doc) -> Result<Vec<ScanFinding>, ApiError> {
+        let spots = spots::spots_in_comments(&self.scanner, text, doc)?;
+        Ok(self.findings(path, spots))
+    }
+
+    /// Số chỗ còn phải nhắc trong chữ của một file `kind` nằm ở `path`.
+    fn count(&self, kind: Kind, path: &str, text: &str) -> Result<usize, ApiError> {
+        let Ok(parsed) = parse_file(kind, text.as_bytes()) else {
+            return Ok(self.in_text(path, text).len());
+        };
+        let id = parsed.id.unwrap_or_default();
+        let inside = self.in_doc(&id, &parsed.doc)?.len();
+        Ok(inside + self.in_comments(path, text, &parsed.doc)?.len())
+    }
+
     fn findings(&self, item: &str, spots: Vec<Spot>) -> Vec<ScanFinding> {
         let loud = spots.into_iter().filter(|spot| !self.is_muted(item, spot));
         loud.map(|spot| ScanFinding {
@@ -138,6 +154,27 @@ impl Judge {
         })
         .collect()
     }
+}
+
+/// Ở mức chặn, từ chối chữ mới của một file khi nó có thêm bí mật viết thẳng so với chữ cũ.
+pub(crate) async fn refuse_new_secrets(
+    ctx: &Ctx,
+    kind: Kind,
+    path: &str,
+    old: &str,
+    new: &str,
+) -> Result<(), ApiError> {
+    if ctx.scan_settings()?.mode != ScanMode::Block {
+        return Ok(());
+    }
+    let judge = Judge::new(ctx).await?;
+    if judge.count(kind, path, new)? > judge.count(kind, path, old)? {
+        return Err(ApiError::refused(
+            "chữ này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Thay bằng tên \
+             biến, hoặc đổi mức chặn ở trang Bí mật bị lộ",
+        ));
+    }
+    Ok(())
 }
 
 pub(super) async fn check(ctx: Ctx, params: CheckParams) -> Result<ScanCheck, ApiError> {
@@ -162,7 +199,7 @@ pub(super) struct ScanCommitParams {
 pub(super) struct ScanCommit {
     mode: ScanMode,
     findings: Vec<ScanFinding>,
-    /// Tên những phần tử có chỗ bị nhắc.
+    /// Tên những phần tử có chỗ bị nhắc. Chú thích của phần tử thì không có tên, chỉ có đường dẫn.
     names: BTreeMap<String, String>,
 }
 
@@ -190,15 +227,19 @@ pub(super) async fn commit(ctx: Ctx, params: ScanCommitParams) -> Result<ScanCom
     let root = ctx.space()?.root.clone();
     for file in files {
         let doc = docs.iter().find(|(id, _)| Some(id) == file.item.as_ref());
+        let text = || fs::read_to_string(root.join(&file.path)).unwrap_or_default();
         let found = match doc {
-            Some((id, doc)) => judge.in_doc(id, doc)?,
+            Some((id, doc)) => {
+                let mut found = judge.in_doc(id, doc)?;
+                found.extend(judge.in_comments(&file.path, &text(), doc)?);
+                found
+            }
             // Danh sách bỏ qua chỉ có mã băm, mà mã băm trông như khóa.
             None if file.path == IGNORE_FILE => vec![],
-            None => fs::read_to_string(root.join(&file.path))
-                .map(|text| judge.in_text(&file.path, &text))
-                .unwrap_or_default(),
+            None => judge.in_text(&file.path, &text()),
         };
-        if let Some(first) = found.first() {
+        let is_named = |one: &&ScanFinding| doc.is_none() || !one.pointer.is_empty();
+        if let Some(first) = found.iter().find(is_named) {
             done.names.insert(first.item.clone(), file.name);
         }
         done.findings.extend(found);

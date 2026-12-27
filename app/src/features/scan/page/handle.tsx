@@ -46,7 +46,7 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
   useScanPage.setState({ isKeeping: true });
   await attempt(t('Chưa cất được'), async () => {
     const places = await placesOf(values);
-    // File đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.
+    // Chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ ra chỗ.
     const readable = places.filter(({ pointer }) => pointer !== '');
     const work = () => moveAll(readable, target);
     const result = await (target.kind === 'vault' ? withVault(work) : work());
@@ -57,9 +57,12 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
     if (failed.length) toastError(t('Chưa cất được'), failed.join('\n'));
     const broken = places.length - readable.length;
     if (broken) {
-      toast(t('{count} chỗ nằm trong file đang hỏng, hãy sửa tay', { count: broken }), {
-        kind: 'warn',
-      });
+      toast(
+        t('{count} chỗ nằm trong chú thích hoặc file đang hỏng, hãy sửa tay', { count: broken }),
+        {
+          kind: 'warn',
+        },
+      );
     }
   });
   await readReport();

@@ -31,6 +31,7 @@ export function hasPlace(kind: Kind, pointer: string): boolean {
   const [, part = ''] = pointer.split('/');
   return (
     kind === 'environment' ||
+    kind === 'mock' ||
     ALWAYS_SHOWN.includes(part) ||
     partEditorOf(kind, pointer) !== undefined ||
     sectionOf(kind, pointer) !== null

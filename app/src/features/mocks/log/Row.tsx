@@ -1,0 +1,48 @@
+import clsx from 'clsx';
+import type { CallRecord } from '@/engine/api';
+import { formatDate, sentence, t } from '@/i18n';
+import { formatMs } from '@/i18n/units';
+import { namedOr } from '@/ui/ItemName';
+import { MethodLabel, StatusBadge } from '@/ui/Labels';
+import styles from './Log.module.css';
+import { shownPath } from './path';
+
+interface Props {
+  id: string;
+  row: CallRecord;
+  top: number;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+/** Một lời gọi trong log. */
+export function Row({ id, row, top, isSelected, onSelect }: Props) {
+  const used =
+    (row.example ? namedOr(row.example.name) : null) ??
+    (row.note ? sentence(row.note) : null) ??
+    (row.kind === 'system' ? t('Mock tự trả lời') : '');
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nhận ở cả danh sách
+    <div
+      id={id}
+      role="option"
+      aria-selected={isSelected}
+      tabIndex={-1}
+      className={clsx(styles.row, row.kind === 'system' && styles.system)}
+      style={{ transform: `translateY(${top}px)` }}
+      onClick={onSelect}
+    >
+      <span className={styles.time}>{formatDate(row.at, { timeStyle: 'medium' })}</span>
+      <MethodLabel method={row.method} />
+      <span className={clsx(styles.path, 'mono')} title={row.path}>
+        {shownPath(row.path)}
+      </span>
+      {row.status ? <StatusBadge status={row.status} /> : <span>{t('Không trả lời')}</span>}
+      <span className={styles.used} title={used}>
+        {row.fault ? `${row.fault}. ` : ''}
+        {used}
+      </span>
+      <span className={styles.time}>{formatMs(row.elapsedMs)}</span>
+    </div>
+  );
+}

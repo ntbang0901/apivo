@@ -141,6 +141,7 @@ mod tests {
                 total: zero,
             },
             connection: Some(Connection {
+                mock: None,
                 local: None,
                 remote: None,
                 reused: false,

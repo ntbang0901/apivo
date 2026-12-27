@@ -5,6 +5,7 @@ import { checks } from './checks';
 import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
+import { datasets } from './datasets';
 import { environments } from './environments';
 import { examples } from './examples';
 import { exporting } from './export';
@@ -14,6 +15,7 @@ import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
 import { jump } from './jump';
+import { mocks } from './mocks';
 import { oauth } from './oauth';
 import { english } from './parts/english';
 import { problems } from './problems';
@@ -23,6 +25,7 @@ import { scan } from './scan';
 import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
+import { sockets } from './sockets';
 import { templates } from './templates';
 import { terminal } from './terminal';
 import { trash } from './trash';
@@ -38,6 +41,7 @@ const parts: Feature = { id: 'parts', english: { ...english, ...shellEnglish } }
 export const FEATURES: Feature[] = [
   parts,
   request,
+  sockets,
   collections,
   checks,
   visualizer,
@@ -45,8 +49,10 @@ export const FEATURES: Feature[] = [
   templates,
   environments,
   variables,
+  datasets,
   history,
   runner,
+  mocks,
   search,
   cookies,
   oauth,

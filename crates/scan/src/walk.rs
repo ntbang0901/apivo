@@ -48,7 +48,10 @@ fn step<'v>(
         Value::Object(fields) => {
             let pair = pair_of(fields, context);
             for (key, child) in fields {
-                if IDENTIFIERS.contains(&key.as_str()) || is_encoded(fields, key) {
+                if IDENTIFIERS.contains(&key.as_str())
+                    || is_encoded(fields, key)
+                    || is_column_kinds(key, child)
+                {
                     continue;
                 }
                 let context = match pair {
@@ -89,6 +92,16 @@ fn is_encoded(fields: &Map<String, Value>, key: &str) -> bool {
     key == "body" && fields.get("base64").is_some_and(|value| value == true)
 }
 
+/// Kiểu của từng cột trong một nguồn dataset, như `password: text`: tên cột nhạy cảm nhưng giá trị chỉ
+/// là tên kiểu.
+fn is_column_kinds(key: &str, value: &Value) -> bool {
+    key == "columns"
+        && value.as_object().is_some_and(|columns| {
+            let mut kinds = columns.values().map(Value::as_str);
+            kinds.all(|kind| matches!(kind, Some("text" | "number" | "boolean")))
+        })
+}
+
 fn context_of<'a>(key: &'a str, around: Context<'a>) -> Context<'a> {
     match key {
         "url" | "uri" => Context::Url,
@@ -97,6 +110,8 @@ fn context_of<'a>(key: &'a str, around: Context<'a>) -> Context<'a> {
         "raw" if around == Context::Url => Context::Url,
         // `{"script": {"exec": […]}}`: mọi thứ bên trong vẫn là mã.
         _ if around == Context::Code => around,
+        // Câu SQL của một view: `a.token = b.token` so hai cột chứ không viết ra giá trị nào.
+        "query" if around == Context::Field("views") => Context::Code,
         // Chữ người dùng viết tự do, không phải giá trị của một ô mang tên khóa đó.
         "name" | "description" | "checks" | "tags" | "body" | "text" | "query" | "raw" | "path"
         | "value" | "variables" => Context::Text,
@@ -126,6 +141,9 @@ mod tests {
                 {"key": "value", "value": "v"},
             ]},
             "variable": [{"key": "lạ", "type": "secret", "value": "v"}],
+            "sources": [{"columns": {"password": "text", "tuổi": "number"}}],
+            "views": [{"query": "SELECT 1"}],
+            "table": {"columns": {"password": "text", "token": "t"}},
         });
         let mut seen = vec![];
         walk(&value, &mut |piece| {
@@ -141,13 +159,13 @@ mod tests {
             "/folder/auth/value Secret(\"appid\")",
             "/postman/apikey/0/value Field(\"key\")",
             "/postman/apikey/1/value Secret(\"value\")",
+            "/views/0/query Code",
+            "/table/columns/token Field(\"token\")",
         ] {
             assert!(seen.iter().any(|line| line == wanted), "{wanted}: {seen:?}");
         }
-        assert!(
-            !seen
-                .iter()
-                .any(|line| line.contains("base64") || line.starts_with("/id"))
-        );
+        assert!(!seen.iter().any(|line| line.contains("base64")
+            || line.starts_with("/id")
+            || line.starts_with("/sources")));
     }
 }

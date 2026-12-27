@@ -4,6 +4,7 @@
 //! trí trong chữ đã đưa vào và một bản đã che. Nơi gọi giữ chữ gốc nên tự cắt lấy khi cần.
 
 mod benign;
+mod comments;
 mod custom;
 mod fields;
 mod ignore;
@@ -18,6 +19,7 @@ use std::{cmp::Reverse, collections::BTreeMap, ops::Range};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+pub use comments::comments;
 pub use custom::{CustomPattern, PATTERNS_KEY, PatternProblem};
 pub use ignore::{IGNORE_FILE, Ignored, Ignores, SHORT, hash, new_salt};
 pub use mask::mask_match;

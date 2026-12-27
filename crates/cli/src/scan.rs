@@ -13,7 +13,8 @@ use std::{
 use anyhow::{Context as _, Result};
 use s1post_runner::Redactor;
 use s1post_scan::{
-    Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner, walk,
+    Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner,
+    comments, walk,
 };
 use s1post_store::{Parsed, kind_of, parse_file};
 use serde::Serialize;
@@ -125,7 +126,8 @@ fn look(target: &Path) -> Result<Report> {
         for spot in spots {
             // Cách gọi chỗ này trùng với app, để giá trị ngắn đã bỏ qua ở đó cũng được bỏ qua ở đây.
             let line = lines.of(&spot.value);
-            let place = format!("{}{}", item.as_deref().unwrap_or(&inside), spot.pointer);
+            let owner = item.as_deref().filter(|_| !spot.pointer.is_empty());
+            let place = format!("{}{}", owner.unwrap_or(&inside), spot.pointer);
             if ignored[home].covers(&spot.value, &place) {
                 continue;
             }
@@ -164,27 +166,40 @@ fn own_patterns() -> Vec<CustomPattern> {
 /// Phần tử của workspace và file JSON được đọc theo từng ô, file khác đọc như chữ.
 fn spots(scanner: &Scanner, path: &Path, text: &str, parsed: Option<Parsed>) -> Result<Vec<Spot>> {
     let extension = path.extension().and_then(|extension| extension.to_str());
-    let value = match parsed {
-        Some(parsed) => Some(serde_json::to_value(parsed.doc)?),
-        None if extension == Some("json") => serde_json::from_str(text).ok(),
-        None => None,
-    };
-    let mut found = vec![];
-    let mut add = |pointer: &str, text: &str, context: Context<'_>| {
-        let field = context.name();
-        found.extend(scanner.scan(text, context).into_iter().map(|finding| Spot {
+    let read = |pointer: &str, text: &str, context: Context<'_>| {
+        let found = scanner.scan(text, context).into_iter();
+        let spots = found.map(|finding| Spot {
             pointer: pointer.to_owned(),
-            field: field.to_owned(),
+            field: context.name().to_owned(),
             value: text[finding.range.clone()].to_owned(),
             finding,
-        }));
+        });
+        spots.collect::<Vec<_>>()
     };
-    match value {
-        Some(value) => walk(&value, &mut |piece| {
-            add(piece.pointer, piece.text, piece.context)
-        }),
-        None => add("", text, files::context_of(extension)),
+    // Chú thích viết tay mất đi khi đọc file thành phần tử, nhưng vẫn vào Git.
+    let mut aside = vec![];
+    if parsed.is_some() {
+        aside.extend(comments(text).flat_map(|(_, said)| read("", said, Context::Text)));
     }
+    let value = match parsed {
+        Some(parsed) => serde_json::to_value(parsed.doc)?,
+        None => {
+            let json = (extension == Some("json"))
+                .then(|| serde_json::from_str(text).ok())
+                .flatten();
+            match json {
+                Some(value) => value,
+                None => return Ok(read("", text, files::context_of(extension))),
+            }
+        }
+    };
+    let mut found = vec![];
+    walk(&value, &mut |piece| {
+        // Dấu `#` trong mô tả hay trong mã không mở chú thích, và những ô đó được xét ở đây.
+        aside.retain(|spot| !piece.text.contains(&spot.value));
+        found.extend(read(piece.pointer, piece.text, piece.context));
+    });
+    found.append(&mut aside);
     Ok(found)
 }
 

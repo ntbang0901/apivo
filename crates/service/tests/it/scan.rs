@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use crate::support::{Bench, request};
 
 mod corners;
+mod kinds;
 
 /// Khóa giả được ghép lúc chạy, vì bộ quét của máy chặn khóa viết thẳng trong mã nguồn.
 fn key() -> String {

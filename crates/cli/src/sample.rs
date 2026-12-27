@@ -95,6 +95,7 @@ pub fn hop(line: &str, sent: &str, status: u16, body: &str, seconds: u64, millis
         }),
         timings: timings(seconds, millis),
         connection: Some(Connection {
+            mock: None,
             local: None,
             remote: Some("127.0.0.1:80".parse().unwrap()),
             reused: false,

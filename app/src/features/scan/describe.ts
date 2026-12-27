@@ -1,5 +1,6 @@
 import type { ScanFinding } from '@/engine/api';
 import { t } from '@/i18n';
+import { partName } from '@/shell/partNames';
 
 /** Loại bí mật, nói bằng chữ người dùng hiểu. */
 export function kindOfSecret({ rule, label }: Pick<ScanFinding, 'rule' | 'label'>): string {
@@ -27,7 +28,7 @@ export function kindOfSecret({ rule, label }: Pick<ScanFinding, 'rule' | 'label'
 
 /** Ô nào của phần tử, ví dụ `Header Authorization`. */
 export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 'field'>): string {
-  const [, part = ''] = pointer.split('/');
+  const [, part = '', , inner] = pointer.split('/');
   const name = field;
   switch (part) {
     case 'headers':
@@ -54,6 +55,14 @@ export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 
     case 'message':
     case 'messages':
       return t('Tin nhắn');
+    case 'views':
+      return inner === 'query' ? t('Câu SQL') : partName(part);
+    case 'sources':
+    case 'scenarios':
+    case 'match':
+    case 'address':
+    case 'connection':
+      return partName(part);
     case 'description':
       return t('Tài liệu');
     case 'name':

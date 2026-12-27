@@ -7,7 +7,7 @@ use std::{
 
 use s1post_git::{Commit, Git};
 use s1post_local::{ChangeKind, ChangeRow};
-use s1post_store::{Doc, Kind, Parsed, diff, kind_of, parse_file};
+use s1post_store::{Doc, Kind, Parsed, Workspace, diff, kind_of, parse_file};
 
 use super::{HistoryAction, MOST, VersionItem, VersionView};
 use crate::{
@@ -261,11 +261,10 @@ impl<'a> History<'a> {
             return Ok(vec![]);
         };
         let found = match id {
-            None => repo.git.log(
-                &["s1post.yaml", "collections", "environments", "globals.yaml"],
-                COMMITS,
-                false,
-            ),
+            None => {
+                let own = [&["s1post.yaml"], Workspace::ITEM_PATHS.as_slice()].concat();
+                repo.git.log(&own, COMMITS, false)
+            }
             Some(id) => {
                 let Some(now) = self.now.get(id) else {
                     return Ok(vec![]);
@@ -471,20 +470,9 @@ impl<'a> History<'a> {
             .repo
             .as_ref()
             .ok_or_else(|| ApiError::refused("workspace này không còn nằm trong repo Git"))?;
-        let listed = repo.git.run(
-            &[
-                "ls-tree",
-                "-r",
-                "-z",
-                "--name-only",
-                sha,
-                "--",
-                "collections",
-                "environments",
-                "globals.yaml",
-            ],
-            s1post_git::Limit::default(),
-        )?;
+        let mut args = vec!["ls-tree", "-r", "-z", "--name-only", sha, "--"];
+        args.extend(Workspace::ITEM_PATHS);
+        let listed = repo.git.run(&args, s1post_git::Limit::default())?;
         let paths: Vec<String> = String::from_utf8_lossy(&listed)
             .split('\0')
             .filter(|path| kind_of(path).is_some())

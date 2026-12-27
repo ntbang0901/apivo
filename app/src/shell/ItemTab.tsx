@@ -15,7 +15,7 @@ import { openConflict } from './conflict';
 import { ItemIcon, iconNode } from './ItemIcon';
 import styles from './ItemTab.module.css';
 import { NodeName } from './NodeName';
-import { editorFor } from './registry';
+import { editorFor, itemKindOf } from './registry';
 import { keepAsNew } from './saving';
 import { useTwinPlace } from './tabNames';
 
@@ -48,9 +48,11 @@ export function ItemLabel({ tab }: { tab: TabData }) {
   const hasIcon = useSettings(({ tabIcons }) => tabIcons);
   const shown = open && isItem(open.doc.kind) ? iconNode(open) : node;
   const name = open ? shownName(open) : node?.name;
+  const Mark = itemKindOf(shown?.kind)?.tabMark;
   return (
     <>
       {hasIcon && shown && <ItemIcon node={shown} />}
+      {Mark && <Mark id={id} />}
       <span className={styles.name}>
         <NodeName id={id} name={name} />
       </span>

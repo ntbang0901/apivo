@@ -30,6 +30,7 @@ async fn connect(listener: &TcpListener) -> (TcpStream, TcpStream) {
 
 fn put(pool: &Pool, key: &Key, io: impl Io + 'static) {
     let info = Connection {
+        mock: None,
         local: None,
         remote: None,
         reused: false,

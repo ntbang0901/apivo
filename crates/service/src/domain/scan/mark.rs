@@ -71,7 +71,7 @@ async fn relist(ctx: &Ctx, keys: &[String], reason: Option<&str>) -> Result<(), 
                 if !keys.contains(&key) {
                     continue;
                 }
-                let place = spot.place(&item.place);
+                let place = item.place(&spot);
                 match reason {
                     Some(reason) => ignores.add(spot.value(), &place, reason),
                     None => ignores.remove(spot.value(), &place),

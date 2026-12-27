@@ -8,7 +8,7 @@ use std::{
 
 use s1post_git::{Git, Limit};
 use s1post_scan::{IGNORE_FILE, Ignores};
-use s1post_store::write_atomically;
+use s1post_store::{kind_of, parse_file, write_atomically};
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -125,8 +125,13 @@ pub(super) async fn ignore(ctx: Ctx, params: IgnoreParams) -> Result<(), ApiErro
         .collect();
     for path in files {
         let text = text_of(&root, path).unwrap_or_default();
-        let spots = spots::spots_in_text(&scanner, &text).into_iter();
-        found.extend(spots.map(|spot| (path.to_owned(), spot)));
+        let mut spots = spots::spots_in_text(&scanner, &text);
+        // File đọc được thành phần tử thì chỉ chú thích của nó được gọi theo đường dẫn.
+        let parsed = kind_of(path).and_then(|kind| parse_file(kind, text.as_bytes()).ok());
+        if let Some(parsed) = parsed {
+            spots.extend(spots::spots_in_comments(&scanner, &text, &parsed.doc)?);
+        }
+        found.extend(spots.into_iter().map(|spot| (path.to_owned(), spot)));
     }
     let mut ignores = read(&root)?;
     let is_undo = params.undo == Some(true);

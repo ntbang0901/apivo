@@ -17,7 +17,11 @@ import { FEATURES } from '../..';
 import { ItemFrame } from './ItemFrame';
 
 const calls: string[] = [];
-register(...FEATURES, { id: 'fakeSocket', itemKinds: [fakeSocketKind(calls)] });
+// Thử việc chung của một loại mục bằng loại giả, nên để tính năng WebSocket thật ra ngoài.
+register(...FEATURES.filter(({ id }) => id !== 'sockets'), {
+  id: 'fakeSocket',
+  itemKinds: [fakeSocketKind(calls)],
+});
 
 const current = (id: string) => docOf(id)?.doc as unknown as WebSocketDoc & { kind: string };
 

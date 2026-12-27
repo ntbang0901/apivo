@@ -4,6 +4,9 @@ import { english as oauthKinds } from './oauth/english';
 import { english as statuses } from './statuses/english';
 
 export const english: Dictionary = {
+  'Trả lời bởi': 'Answered by',
+  'mock «{name}» trên máy này, không tới server thật':
+    'the “{name}” mock on this computer, not the real server',
   ...headerDocs,
   ...oauthKinds,
   ...statuses,
@@ -35,6 +38,8 @@ export const english: Dictionary = {
   'Sau tin trước {time} giây': '{time} s after the previous message',
   'Đóng chi tiết': 'Close details',
   'Tin này đã bị bỏ để nhường chỗ': 'This message was dropped to make room',
+  'Shift+bấm một tin khác, hoặc Shift+mũi tên, để xem hai tin cách nhau bao lâu.':
+    'Shift+click another message, or use Shift+arrows, to see the time between two messages.',
   'Đã xóa các tin': 'Messages cleared',
   'Không còn đưa lại được các tin đã xóa': "The cleared messages can't be brought back anymore",
   'Chưa xóa được các tin': "Couldn't clear the messages",
@@ -213,6 +218,9 @@ export const english: Dictionary = {
     'Runs once there is a response. Write your tests here.',
   'Lúc chạy script': 'When to run',
   'Chèn mẫu': 'Insert snippet',
+  'Hỏi một dataset bằng SQL': 'Query a dataset with SQL',
+  'Lấy dòng từ dataset': 'Get rows from a dataset',
+  'Response khớp dữ liệu trong dataset': 'Response matches the data in a dataset',
   'Nhận từ cấp trên': 'Inherited',
   'Muốn đổi cho riêng chỗ này, ghi một header trùng tên ở bảng trên.':
     'To change one only here, add a header with the same name to the table above.',

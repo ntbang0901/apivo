@@ -3,7 +3,7 @@
 use s1post_core::value_to_text;
 use s1post_runner::Redactor;
 use s1post_scan::{
-    Context, CustomPattern, Finding, PATTERNS_KEY, SHORT, Scanner, hash, new_salt, walk,
+    Context, CustomPattern, Finding, PATTERNS_KEY, SHORT, Scanner, comments, hash, new_salt, walk,
 };
 use s1post_store::{Doc, Workspace};
 use serde_json::Value;
@@ -72,6 +72,37 @@ pub(super) fn spots_in_text(scanner: &Scanner, text: &str) -> Vec<Spot> {
     read(scanner, text, Context::Text, "")
 }
 
+/// Các chỗ nghi ngờ trong chú thích viết tay của file chứa `doc`. Như khi xét nguyên văn, app không sửa
+/// hộ được những chỗ này.
+pub(super) fn spots_in_comments(
+    scanner: &Scanner,
+    text: &str,
+    doc: &Doc,
+) -> Result<Vec<Spot>, ApiError> {
+    let mut found = vec![];
+    for (at, said) in comments(text) {
+        let inside = read(scanner, said, Context::Text, "");
+        if inside.is_empty() {
+            continue;
+        }
+        let before = units(&text[..at]);
+        found.extend(inside.into_iter().map(|spot| Spot {
+            from: before + spot.from,
+            to: before + spot.to,
+            ..spot
+        }));
+    }
+    if !found.is_empty() {
+        let value = serde_json::to_value(doc)
+            .map_err(|error| ApiError::internal(format!("không đọc được phần tử: {error}")))?;
+        // Dấu `#` trong mô tả hay trong mã không mở chú thích, và những ô đó đã được xét rồi.
+        walk(&value, &mut |piece| {
+            found.retain(|spot| !piece.text.contains(&spot.value))
+        });
+    }
+    Ok(found)
+}
+
 fn read(scanner: &Scanner, text: &str, context: Context<'_>, pointer: &str) -> Vec<Spot> {
     // Một body dài có thể có hàng nghìn chỗ, nên vị trí được cộng dồn chứ không đếm lại từ đầu.
     let (mut at, mut passed) = (0, 0);
@@ -98,7 +129,9 @@ fn unwritten(doc: &Doc) -> Vec<String> {
     let variables = match doc {
         Doc::Collection(doc) => &doc.variables,
         Doc::Environment(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => return vec![],
+        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Dataset(_) | Doc::Mock(_) => {
+            return vec![];
+        }
     };
     let secret = variables.iter().enumerate();
     secret

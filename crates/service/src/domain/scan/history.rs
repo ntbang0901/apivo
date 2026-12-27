@@ -16,7 +16,7 @@ use ts_rs::TS;
 use super::{
     ignore,
     run::{RunParams, confidence_text, roots_of},
-    spots::{spots, spots_in_text},
+    spots::{spots, spots_in_comments, spots_in_text},
 };
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
@@ -127,9 +127,14 @@ fn suspects(
     path: &str,
     content: &[u8],
 ) -> Result<Vec<ScanSeen>, ApiError> {
+    let text = String::from_utf8_lossy(content);
     let found = match kind_of(path).and_then(|kind| parse_file(kind, content).ok()) {
-        Some(parsed) => spots(scanner, &parsed.doc)?,
-        None => spots_in_text(scanner, &String::from_utf8_lossy(content)),
+        Some(parsed) => {
+            let mut found = spots(scanner, &parsed.doc)?;
+            found.extend(spots_in_comments(scanner, &text, &parsed.doc)?);
+            found
+        }
+        None => spots_in_text(scanner, &text),
     };
     // Giá trị ngắn không có mã băm, nên không nối được với giá trị nào đang biết.
     let suspects = found.into_iter().filter(|spot| {

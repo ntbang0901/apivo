@@ -1,0 +1,30 @@
+.part {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 12px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-3);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--text-2);
+}
+
+p.note:only-child {
+  padding: 12px;
+}

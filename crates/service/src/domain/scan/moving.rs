@@ -97,7 +97,11 @@ impl<'a> Move<'a> {
             let wins = match doc {
                 Doc::Environment(_) => source.id != GLOBALS,
                 Doc::Collection(_) => owner == GLOBALS,
-                Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => false,
+                Doc::Folder(_)
+                | Doc::Request(_)
+                | Doc::WebSocket(_)
+                | Doc::Dataset(_)
+                | Doc::Mock(_) => false,
             };
             let mut variables = replace::variables(doc).iter();
             wins && variables.any(|variable| variable.enabled && variable.name == name)

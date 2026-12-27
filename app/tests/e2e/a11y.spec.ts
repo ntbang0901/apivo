@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test';
+import { blankCollection } from '../../src/state/blank';
+import { socket } from '../kinds';
 import { a11yProblems, focusStop } from './a11yRules';
 import { expect, test } from './app';
 import { fillSample } from './sample';
+import { startSocketServer } from './socketServer';
 
 /** Đi qua các màn hình hay dùng, dừng lại ở từng màn hình để xem xét. */
 async function walk(page: Page, check: (screen: string) => Promise<void>) {
@@ -87,6 +90,50 @@ for (const theme of ['light', 'dark'] as const) {
       const problems = await a11yProblems(page);
       if (problems.length) found[screen] = problems;
     });
+    expect(found).toEqual({});
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`màn hình WebSocket có tên đủ, đủ tương phản, nền ${theme}`, async ({
+    openApp,
+    workspace,
+  }) => {
+    const server = await startSocketServer();
+    const message = { type: 'json' as const, text: '{ "giá": 1 }' };
+    await workspace.add(
+      socket({
+        name: 'Vọng lại',
+        url: `${server.url}/echo`,
+        message,
+        messages: [{ id: 'm1', name: 'Xin giá', ...message }],
+      }),
+      { parent: await workspace.add({ kind: 'collection', ...blankCollection('Kết nối') }) },
+    );
+    const settings = await workspace.call('settings.get', {});
+    await workspace.call('settings.set', { settings: { ...settings, theme } });
+    const page = await openApp();
+    const found: Record<string, string[]> = {};
+    const check = async (screen: string) => {
+      await page.waitForTimeout(250);
+      const problems = await a11yProblems(page);
+      if (problems.length) found[screen] = problems;
+    };
+    await page.getByRole('treeitem', { name: /Kết nối/ }).click();
+    await page.getByRole('treeitem', { name: /Vọng lại/ }).dblclick();
+    await check('chưa nối');
+    await page.getByRole('button', { name: 'Nối rồi gửi' }).click();
+    await expect(page.getByRole('listbox', { name: 'Các tin' }).getByRole('option')).toHaveCount(3);
+    await page.getByRole('listbox', { name: 'Các tin' }).getByRole('option').first().click();
+    await check('đã nối, đang xem một tin');
+    await page.getByRole('tab', { name: 'Bắt tay' }).click();
+    await check('bắt tay');
+    await page.getByRole('tab', { name: 'Cài đặt' }).click();
+    await check('cài đặt kết nối');
+    await page.getByRole('button', { name: 'Việc khác với kết nối' }).click();
+    await page.getByRole('menuitem', { name: 'Ngắt với mã…' }).click();
+    await check('hộp ngắt với mã');
+    await server.stop();
     expect(found).toEqual({});
   });
 }

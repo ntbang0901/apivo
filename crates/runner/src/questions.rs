@@ -80,6 +80,7 @@ pub fn ahead(
             environment: options.environment.clone(),
             globals: options.globals.clone(),
             answers: options.answers.clone(),
+            names: options.names.clone(),
             selection: Selection::Only(vec![id]),
             ..RunOptions::default()
         };
@@ -104,7 +105,7 @@ impl Ahead {
             order.retain(|at| picked.contains(&plan.steps[*at].info.id));
         }
         let scopes = Scopes {
-            data: options.data.first().cloned().unwrap_or_default(),
+            data: options.data.at(0, options.beyond).unwrap_or_default(),
             environment: options.environment.clone(),
             globals: options.globals.clone(),
             collection: Scope {
@@ -132,6 +133,7 @@ impl Ahead {
                 answers: &options.answers,
                 responses: &HashMap::new(),
                 vault: Some(&taken),
+                names: &options.names,
                 defaults: false,
                 found: RefCell::default(),
                 depth: Cell::default(),

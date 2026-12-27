@@ -35,7 +35,8 @@ fn home_of(files: &Workspace, id: &str) -> Option<String> {
 /// Mọi phần tử của workspace, cha đứng trước con, kể cả những file đang hỏng.
 pub(super) fn entries(files: &Workspace) -> Result<Vec<(String, &Entry)>, StoreError> {
     let mut waiting: Vec<String> = files.collections().to_vec();
-    waiting.extend(files.environments().iter().cloned());
+    let roots = files.environments().iter().chain(files.datasets());
+    waiting.extend(roots.chain(files.mocks()).cloned());
     if files.get(GLOBALS).is_ok() && !waiting.iter().any(|id| id == GLOBALS) {
         waiting.push(GLOBALS.to_owned());
     }

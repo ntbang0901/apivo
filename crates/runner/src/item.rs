@@ -632,6 +632,7 @@ impl<'a> Work<'a> {
             answers: &self.session.questions,
             responses,
             vault: self.session.vault.as_ref().map(|_| taken),
+            names: &self.session.names,
             defaults: !self.session.preview,
             found: RefCell::default(),
             depth: Cell::default(),

@@ -11,7 +11,7 @@ use ts_rs::TS;
 use super::{
     ignore,
     sources::entries,
-    spots::{Spot, spots, spots_in_text},
+    spots::{Spot, spots, spots_in_comments, spots_in_text},
 };
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
@@ -36,13 +36,14 @@ pub(super) fn machine(ctx: &Ctx) -> Result<Vec<WorkspaceRow>, ApiError> {
 /// Một phần tử cần quét.
 pub(super) struct Item {
     pub id: String,
-    /// Cách gọi phần tử trong danh sách bỏ qua: ID, hoặc đường dẫn khi file hỏng nên không chắc ID.
-    pub place: String,
+    /// Tính từ thư mục workspace.
+    path: String,
     content: Content,
 }
 
 enum Content {
-    Doc(Box<Doc>),
+    /// Phần tử, cùng nguyên văn file của nó để xét chú thích.
+    Doc(Box<Doc>, String),
     /// File hỏng thì quét nguyên văn, vì khóa trong đó vẫn lộ.
     Text(String),
 }
@@ -50,14 +51,24 @@ enum Content {
 impl Item {
     pub fn spots(&self, scanner: &Scanner) -> Result<Vec<Spot>, ApiError> {
         match &self.content {
-            Content::Doc(doc) => spots(scanner, doc),
+            Content::Doc(doc, text) => {
+                let mut found = spots(scanner, doc)?;
+                found.extend(spots_in_comments(scanner, text, doc)?);
+                Ok(found)
+            }
             Content::Text(text) => Ok(spots_in_text(scanner, text)),
         }
     }
 
+    /// Cách gọi một chỗ trong danh sách bỏ qua. Chỗ không thuộc ô nào thì gọi theo file.
+    pub fn place(&self, spot: &Spot) -> String {
+        let is_in_doc = !spot.pointer.is_empty();
+        spot.place(if is_in_doc { &self.id } else { &self.path })
+    }
+
     fn name(&self) -> &str {
         match &self.content {
-            Content::Doc(doc) => doc.name(),
+            Content::Doc(doc, _) => doc.name(),
             Content::Text(_) => "",
         }
     }
@@ -67,20 +78,19 @@ pub(super) fn items(files: &mut Workspace) -> Result<Vec<Item>, StoreError> {
     files.reload()?;
     let root = files.root().to_owned();
     let found = entries(files)?.into_iter().filter_map(|(id, entry)| {
-        if entry.problem.is_none() {
-            return Some(Item {
-                place: id.clone(),
-                id,
-                content: Content::Doc(Box::new(entry.doc.as_ref().clone())),
-            });
-        }
-        let text = fs::read_to_string(&entry.path).ok()?;
+        let text = fs::read_to_string(&entry.path);
+        let content = if entry.problem.is_none() {
+            let text = text.unwrap_or_default();
+            Content::Doc(Box::new(entry.doc.as_ref().clone()), text)
+        } else {
+            Content::Text(text.ok()?)
+        };
         let inside = entry.path.strip_prefix(&root).unwrap_or(&entry.path);
         let parts: Vec<_> = inside.iter().map(|part| part.to_string_lossy()).collect();
         Some(Item {
             id,
-            place: parts.join("/"),
-            content: Content::Text(text),
+            path: parts.join("/"),
+            content,
         })
     });
     Ok(found.collect())
@@ -94,7 +104,7 @@ pub(super) async fn strings(ctx: &Ctx, root: String) -> Result<(String, Vec<Stri
     let mut texts = vec![];
     for item in there.files(items).await? {
         match item.content {
-            Content::Doc(doc) => {
+            Content::Doc(doc, _) => {
                 let value = serde_json::to_value(&doc).unwrap_or_default();
                 walk(&value, &mut |piece| texts.push(piece.text.to_owned()));
             }
@@ -137,7 +147,7 @@ fn scan_items(
                     start: spot.from,
                     stop: spot.to,
                     name: name.clone(),
-                    ignored: ignores.covers(spot.value(), &spot.place(&item.place)),
+                    ignored: ignores.covers(spot.value(), &item.place(&spot)),
                     field: hidden_name(scanner, &spot.field),
                     pointer: spot.pointer,
                 },

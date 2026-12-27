@@ -30,7 +30,14 @@ describe('request nguyên văn', () => {
   });
 
   it('gửi thẳng cho proxy thì dòng đầu có cả địa chỉ, còn https thì đi trong đường hầm', () => {
-    const connection = { local: null, remote: null, reused: false, proxy: 'http://p:1', tls: null };
+    const connection = {
+      local: null,
+      remote: null,
+      reused: false,
+      proxy: 'http://p:1',
+      tls: null,
+      mock: null,
+    };
     expect(rawRequest(hop({ url: 'http://a.vn/x', connection }), false)).toMatch(
       /^GET http:\/\/a.vn\/x HTTP/,
     );

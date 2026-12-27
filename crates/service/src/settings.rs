@@ -48,7 +48,9 @@ pub struct AppSettings {
     pub tls_key_log: String,
     pub history: HistorySettings,
     pub runs: RunSettings,
+    pub datasets: DatasetSettings,
     pub changes: ChangeSettings,
+    pub mocks: MockSettings,
     pub vault: VaultSettings,
     /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
     pub trash_days: u32,
@@ -84,7 +86,9 @@ impl Default for AppSettings {
             tls_key_log: String::new(),
             history: HistorySettings::default(),
             runs: RunSettings::default(),
+            datasets: DatasetSettings::default(),
             changes: ChangeSettings::default(),
+            mocks: MockSettings::default(),
             vault: VaultSettings::default(),
             trash_days: 30,
             shortcuts: BTreeMap::new(),
@@ -287,6 +291,19 @@ impl Default for RunSettings {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DatasetSettings {
+    /// Tổng cỡ nhiều nhất của các bản đệm file dữ liệu, tính bằng GB.
+    pub cache_gb: u16,
+}
+
+impl Default for DatasetSettings {
+    fn default() -> Self {
+        Self { cache_gb: 10 }
+    }
+}
+
 /// Lịch sử thay đổi mà app tự giữ trên máy.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -303,6 +320,19 @@ impl Default for ChangeSettings {
             keep: 100,
             days: 90,
         }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MockSettings {
+    /// Số lần chạy được giữ lại của mỗi mock.
+    pub keep: u32,
+}
+
+impl Default for MockSettings {
+    fn default() -> Self {
+        Self { keep: 20 }
     }
 }
 
@@ -339,6 +369,7 @@ impl AppSettings {
         self.zoom = self.zoom.clamp(60, 200);
         self.editor.font_size = self.editor.font_size.clamp(6, 40);
         self.editor.indent = self.editor.indent.clamp(1, 8);
+        self.datasets.cache_gb = self.datasets.cache_gb.clamp(1, 200);
         self
     }
 

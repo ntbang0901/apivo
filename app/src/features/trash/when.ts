@@ -23,6 +23,8 @@ export function timeLeft({ expiresAt }: TrashItem, now = Date.now()): string {
 export function kindName(kind: Kind): string {
   if (kind === 'collection') return 'Collection';
   if (kind === 'folder') return 'Folder';
+  if (kind === 'dataset') return 'Dataset';
+  if (kind === 'mock') return 'Mock';
   return isItem(kind) ? kindTitle(kind) : t('Môi trường§một cái');
 }
 

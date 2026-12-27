@@ -124,4 +124,14 @@ export const english: Dictionary = {
     'ID of this request, useful in logs and problem reports.',
   'Bộ lọc cũ của trình duyệt, nay không còn tác dụng.':
     'An old browser filter that no longer has any effect.',
+  'Mock chỉ trả ví dụ có body request giống hệt.':
+    'The mock only returns examples whose request body is identical.',
+  'Mock so cả những header có tên liệt kê ở đây.':
+    'The mock also compares the headers listed here.',
+  'Mock chọn ví dụ có status này.': 'The mock picks an example with this status.',
+  'Mock chờ chừng này mili giây rồi mới trả.':
+    'The mock waits this many milliseconds before answering.',
+  'Mock chọn đúng ví dụ mang ID này.': 'The mock picks the example with this ID.',
+  'Mock chọn ví dụ mang tên này.': 'The mock picks the example with this name.',
+  'Mock trả lời theo kịch bản này.': 'The mock answers using this scenario.',
 };

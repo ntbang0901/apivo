@@ -78,8 +78,10 @@ export const english: Dictionary = {
     'Found {count} {count:value|values} that had been committed',
   'Không thấy giá trị nào trong lịch sử Git': 'No secrets found in Git history',
   'Chưa dừng quét được': "Couldn't stop the scan",
-  '{count} chỗ nằm trong file đang hỏng, hãy sửa tay':
-    '{count} {count:place is|places are} in broken files, edit by hand',
+  '{count} chỗ nằm trong chú thích hoặc file đang hỏng, hãy sửa tay':
+    '{count} {count:place is|places are} in comments or broken files, edit by hand',
+  'Chú thích trong file': 'Comment in the file',
+  'Câu SQL': 'SQL query',
   'Chưa đánh dấu được': "Couldn't mark it",
   'Chưa đọc được kết quả quét': "Couldn't read the scan results",
   'Khi lưu workspace này': 'On save in this workspace',

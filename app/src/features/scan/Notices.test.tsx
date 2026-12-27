@@ -205,3 +205,17 @@ test('đang chặn thì phần ghi thẳng vào file, như ví dụ, cũng khôn
   await tag([]);
   expect(engine.paramsOf('item.save')).toHaveLength(1);
 });
+
+test('dataset không mời cất vào két, vì câu SQL không đọc được từ két', async () => {
+  const query = { ...finding, item: 'd', pointer: '/views/0/query', field: 'tra khóa' };
+  open('auto', { now: [] });
+  const view = { id: 'v1', name: 'tra khóa', description: '', query: 'SELECT 1' };
+  const doc = { kind: 'dataset' as const, name: 'Đối soát', description: '' };
+  fillWorld([{ id: 'd', doc: { ...doc, sources: [], views: [view] }, open: true }]);
+  render(<ScanNotices id="d" />);
+  useScan.setState({ found: { d: [query] } });
+  expect(await screen.findByText('Câu SQL đang chứa GitHub token')).toBeInTheDocument();
+  await userEvent.click(button('Cách xử lý khác'));
+  expect(await screen.findByRole('menuitem', { name: /Mở trang bí mật/ })).toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: 'Cất vào két…' })).toBeNull();
+});

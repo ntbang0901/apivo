@@ -77,7 +77,7 @@ fn portable(tree: &Tree, inside: &HashSet<String>, omissions: &mut Vec<Omission>
         Doc::Folder(doc) => &doc.auth,
         Doc::Request(doc) => &doc.auth,
         Doc::WebSocket(doc) => &doc.auth,
-        Doc::Environment(_) => &None,
+        Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => &None,
     };
     if auth
         .as_ref()
