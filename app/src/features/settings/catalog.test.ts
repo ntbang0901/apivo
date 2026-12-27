@@ -62,3 +62,10 @@ it('mọi mục của cài đặt đều được kể khi khác', () => {
   // Header bị ẩn được chọn ở từng request, không có dòng nào trong trang cài đặt.
   expect(missed).toEqual(['send.hiddenHeaders']);
 });
+
+it('theme trong file cài đặt mà bản này không có thì nói rõ, kể cả khi tên trùng hàm có sẵn', () => {
+  for (const fixedTheme of ['cua-ban-sau', 'constructor', '__proto__']) {
+    const [found] = differences(appSettings(), appSettings({ fixedTheme }));
+    expect(found?.after).toBe(`${fixedTheme} (bản app này không có)`);
+  }
+});

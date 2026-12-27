@@ -3,7 +3,7 @@ import { fieldOf } from '@/features/parts/SettingsEditor';
 import { SETTING_GROUPS } from '@/features/parts/sendSettings';
 import { formatNumber, t } from '@/i18n';
 import { equal } from '@/state/equal';
-import { THEMES, themeName } from '@/styles/themes';
+import { themeById, themeName } from '@/styles/themes';
 
 /** Tên của từng cài đặt. Dấu chấm là mục nằm trong một nhóm của `AppSettings`. */
 const TITLES = {
@@ -107,10 +107,12 @@ export function differences(before: AppSettings, after: AppSettings): Difference
   });
 }
 
-const THEME_NAMES: Record<string, () => string> = {
-  '': () => t('Mặc định'),
-  ...Object.fromEntries(THEMES.map((theme) => [theme.id, () => themeName(theme)])),
-};
+/** Tên theme là chữ tự do trong file cài đặt, có thể tới từ một bản app mới hơn. */
+function nameOfTheme(id: string): string {
+  if (!id) return t('Mặc định');
+  const theme = themeById(id);
+  return theme ? themeName(theme) : t('{name} (bản app này không có)', { name: id });
+}
 
 /** Tên hiện trong trang cài đặt của những giá trị mà app gọi bằng một mã ngắn. */
 const NAMES: Partial<Record<string, Record<string, () => string>>> = {
@@ -119,9 +121,6 @@ const NAMES: Partial<Record<string, Record<string, () => string>>> = {
     light: () => t('Một theme sáng'),
     dark: () => t('Một theme tối'),
   },
-  fixedTheme: THEME_NAMES,
-  dayTheme: THEME_NAMES,
-  nightTheme: THEME_NAMES,
   language: { system: () => t('Theo hệ thống'), vi: () => 'Tiếng Việt', en: () => 'English' },
   requestLayout: {
     rows: () => t('Bên dưới'),
@@ -139,6 +138,7 @@ const NAMES: Partial<Record<string, Record<string, () => string>>> = {
 function describe(path: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? t('Bật') : t('Tắt');
   if (typeof value === 'number') return formatNumber(value);
+  if (path.endsWith('Theme')) return nameOfTheme(String(value));
   if (typeof value === 'string') return NAMES[path]?.[value]?.() ?? (value || t('Để trống'));
   if (Array.isArray(value)) return value.map(nameOfEntry).join(', ') || t('Để trống');
   return '';

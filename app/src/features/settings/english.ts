@@ -47,6 +47,7 @@ export const english: Dictionary = {
   'Ban ngày, khi máy ở chế độ sáng': 'Day, when your system is light',
   'Ban đêm, khi máy ở chế độ tối': 'Night, when your system is dark',
   'Tương phản cao': 'High contrast',
+  '{name} (bản app này không có)': '{name} (not in this version)',
   'Nguồn màu và giấy phép': 'Color sources and licenses',
   'Một số theme dùng bảng màu công khai, phát hành theo giấy phép MIT. Màu chữ đã được chỉnh độ sáng so với bản gốc để dễ đọc hơn.':
     'Some themes use public color palettes released under the MIT license. Text colors were made lighter or darker than the originals so they are easier to read.',
