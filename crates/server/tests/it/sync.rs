@@ -314,7 +314,16 @@ async fn calling_too_often_is_answered_with_when_to_come_back() {
 async fn pushes_are_counted_for_the_team_and_rights_are_named_as_the_app_reads_them() {
     let server = TestServer::start().await;
     push(&server, &server.owner, vec![request_op("c1", None, "a")]).await;
-    push(&server, &server.owner, vec![request_op("c2", None, "b")]).await;
+    // Gói gửi lại vì không nghe trả lời thì vẫn là một lượt.
+    let pack = json!({ "id": "gửi lại", "epoch": epoch(&server, &server.owner).await,
+        "ops": [request_op("c2", None, "b")] });
+    for _ in 0..2 {
+        let (status, _) = server
+            .owner
+            .call("POST", "/workspaces/w-1/push", pack.clone())
+            .await;
+        assert_eq!(status, 200);
+    }
     let counted: i64 = server
         .app()
         .store

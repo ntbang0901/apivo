@@ -205,17 +205,17 @@ async fn restore(
 
 async fn send(call: Call, _: Pass<need::See>, pack: Push) -> Result<Answer, Trouble> {
     let workspace = call.spot.workspace.clone();
-    let (answer, team) = call
+    let (received, team) = call
         .write(move |tx, access, who| {
             let pass = access.enter(who, &workspace)?;
-            let answer = push::push(tx, who, &pass, &pack)?;
-            Ok((answer, pass.path.team.clone()))
+            let received = push::push(tx, who, &pass, &pack)?;
+            Ok((received, pass.path.team.clone()))
         })
         .await?;
-    if let Some(team) = team {
+    if let Some(team) = team.filter(|_| !received.again) {
         count(&call, team, "push").await;
     }
-    Ok(answer)
+    Ok(received.answer)
 }
 
 /// Cộng số đếm theo ngày, ở `runs.db`. Đếm hỏng thì việc đã làm vẫn là đã làm.

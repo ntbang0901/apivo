@@ -22,8 +22,19 @@ pub(super) struct Receiving<'a, 'b> {
     pub team: &'a str,
 }
 
+pub struct Received {
+    pub answer: Answer,
+    /// Gói này đã nhận từ trước, đây là câu trả lời cũ.
+    pub again: bool,
+}
+
 /// Cả gói trong một việc của luồng ghi: quyền hỏi trong chính giao dịch này.
-pub fn push(tx: &Tx, who: &Caller, pass: &Pass<need::See>, push: &Push) -> Result<Answer, Trouble> {
+pub fn push(
+    tx: &Tx,
+    who: &Caller,
+    pass: &Pass<need::See>,
+    push: &Push,
+) -> Result<Received, Trouble> {
     let (workspace, team) = space(pass)?;
     let receiving = Receiving {
         tx,
@@ -45,8 +56,11 @@ pub fn push(tx: &Tx, who: &Caller, pass: &Pass<need::See>, push: &Push) -> Resul
             "một gói tối đa 500 phần tử và 500 câu hỏi",
         ));
     }
-    if let Some(old) = receiving.answered(&push.id)? {
-        return Ok(old);
+    if let Some(answer) = receiving.answered(&push.id)? {
+        return Ok(Received {
+            answer,
+            again: true,
+        });
     }
     clean::mark_day(tx)?;
     let before = epoch::seq(tx.db)?;
@@ -110,7 +124,10 @@ pub fn push(tx: &Tx, who: &Caller, pass: &Pass<need::See>, push: &Push) -> Resul
             serde_json::to_string(&answer)?,
             seq
         ])?;
-    Ok(answer)
+    Ok(Received {
+        answer,
+        again: false,
+    })
 }
 
 impl Receiving<'_, '_> {
