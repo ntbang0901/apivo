@@ -55,10 +55,9 @@ pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
     system.run("systemctl", &["--user", "daemon-reload"])?;
     let timer = format!("{NAME}.timer");
     system.run("systemctl", &["--user", "enable", "--now", &timer])?;
-    system.run(
-        "systemctl",
-        &["--user", "start", &format!("{NAME}.service")],
-    )
+    // Không `--no-block` thì lệnh này đứng tới khi lượt đầu chạy xong.
+    let service = format!("{NAME}.service");
+    system.run("systemctl", &["--user", "start", "--no-block", &service])
 }
 
 pub(super) fn uninstall(system: &System) -> Result<(), String> {
@@ -100,6 +99,26 @@ mod tests {
         assert!(
             unit.contains("Environment=\"S1POST_DATA=/home/a \\\"b\\\"\"\n"),
             "{unit}"
+        );
+    }
+
+    /// `start` đợi một service `oneshot` chạy xong, mà một lượt monitor có thể lâu cả giờ.
+    #[test]
+    fn turning_it_on_does_not_wait_for_the_first_run_to_end() {
+        let home = tempfile::tempdir().unwrap();
+        let system = System {
+            home: home.path().to_owned(),
+            record: true,
+        };
+        let call = Call {
+            program: Path::new("/opt/s1post"),
+            data: Path::new("/du-lieu"),
+        };
+        install(&system, &call).unwrap();
+        let ran = std::fs::read_to_string(home.path().join("lenh.txt")).unwrap();
+        assert!(
+            ran.contains("systemctl --user start --no-block s1post-monitor.service"),
+            "{ran}"
         );
     }
 }
