@@ -38,6 +38,7 @@ function Editor({ id, kind }: { id: string; kind: GroupKind }) {
         onChange={choose}
         trailing={<Parts of="groupTools" id={id} />}
       />
+      <Parts of="editorNotices" id={id} />
       <div className={styles.content}>
         <Safe place={`group:${current.id}`}>
           <Current key={current.id} id={id} />

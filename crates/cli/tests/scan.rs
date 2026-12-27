@@ -1,0 +1,202 @@
+//! `s1post scan`: tìm khóa viết thẳng trước khi nó vào Git.
+
+mod support;
+
+use std::{env, fs, process::Command};
+
+use s1post_local::{DATABASE, Db};
+use s1post_scan::Ignores;
+use serde_json::{Value, json};
+use support::{Place, Ran};
+
+/// Ghép lúc chạy để trong mã nguồn không có chuỗi nào giống khóa thật.
+fn key() -> String {
+    format!("ghp_{}", "q7Rm2Kx9Tb4Wn8Lp3Vd6Hs1Fz5Ja0Ec7Ug2X")
+}
+
+fn put(place: &Place, name: &str, text: &str) {
+    let path = place.path(name);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+fn workspace(value: &str) -> Place {
+    let place = Place::new();
+    put(&place, "kho/s1post.yaml", "s1post: 1\nid: w1\nname: Kho\n");
+    put(
+        &place,
+        "kho/collections/shop/collection.yaml",
+        "id: c1\nname: Shop\n",
+    );
+    put(
+        &place,
+        "kho/collections/shop/don.yaml",
+        &format!(
+            "id: r1\nname: Đơn\norder: 1\nmethod: GET\nurl: https://a.test/\nheaders:\n  - name: Authorization\n    value: {value}\n"
+        ),
+    );
+    place
+}
+
+fn assert_hidden(ran: &Ran, secret: &str) {
+    let shown = ran.out.clone() + &ran.err;
+    assert!(!shown.contains(secret), "{shown}");
+}
+
+#[test]
+fn a_key_in_a_workspace_is_reported_masked_with_its_file_and_line() {
+    let place = workspace(&format!("Bearer {}", key()));
+    let ran = place.s1post(&["scan", "kho"]).exits(1);
+    assert_hidden(&ran, &key());
+    for wanted in ["collections/shop/don.yaml:8", "Authorization", "••••"] {
+        assert!(ran.out.contains(wanted), "{wanted}: {}", ran.out);
+    }
+
+    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+    assert_hidden(&ran, &key());
+    let found = &ran.json()["findings"][0];
+    assert_eq!(found["file"], "collections/shop/don.yaml");
+    assert_eq!(found["line"], 8);
+    assert_eq!(found["item"], "r1");
+    assert_eq!(found["pointer"], "/headers/0/value");
+    assert_eq!(found["field"], "Authorization");
+    assert!(found["masked"].as_str().unwrap().contains('•'), "{found}");
+
+    // Gõ thẳng file của một phần tử thì cũng đọc nó như trong workspace.
+    let ran = place.s1post(&["scan", "kho/collections/shop/don.yaml", "--json"]);
+    assert_eq!(ran.exits(1).json()["findings"][0]["item"], "r1");
+}
+
+#[test]
+fn a_clean_workspace_exits_with_zero() {
+    let place = workspace("'{{token}}'");
+    let ran = place.s1post(&["scan", "kho"]).exits(0);
+    assert!(ran.out.contains("Không thấy bí mật"), "{}", ran.out);
+    let ran = place.s1post(&["scan", "kho", "--json"]).exits(0);
+    assert_eq!(ran.json()["findings"], json!([]));
+    assert_eq!(ran.json()["scanned"], 3);
+}
+
+#[test]
+fn values_marked_as_not_secret_in_the_workspace_are_skipped() {
+    let place = workspace(&key());
+    let mut ignores = Ignores::new();
+    ignores.add(&key(), "r1/headers/0/value", "khóa dùng thử công khai");
+    put(&place, "kho/.s1post-scan", &ignores.to_text());
+    place.s1post(&["scan", "kho"]).exits(0);
+
+    // Giá trị ngắn chỉ được bỏ qua đúng ở chỗ đã đánh dấu.
+    let place = workspace("Zq8!x");
+    place.s1post(&["scan", "kho"]).exits(1);
+    let mut ignores = Ignores::new();
+    ignores.add("Zq8!x", "r1/headers/0/value", "");
+    put(&place, "kho/.s1post-scan", &ignores.to_text());
+    place.s1post(&["scan", "kho"]).exits(0);
+
+    put(&place, "kho/.s1post-scan", "hỏng");
+    let ran = place.s1post(&["scan", "kho"]).exits(2);
+    assert!(ran.err.contains(".s1post-scan"), "{}", ran.err);
+}
+
+#[test]
+fn a_postman_file_or_any_text_file_can_be_scanned_on_its_own() {
+    let place = Place::new();
+    let auth = json!({"type": "bearer", "bearer": [{"key": "token", "value": key()}]});
+    let request = json!({"method": "GET", "url": "https://a.test/", "auth": auth});
+    place.file(
+        "shop.postman_collection.json",
+        json!({"info": {"name": "C"}, "item": [{"name": "Đơn", "request": request}]}),
+    );
+    let ran = place.s1post(&["scan", "shop.postman_collection.json", "--json"]);
+    let found: Value = ran.exits(1).json();
+    assert_eq!(found["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(found["findings"][0]["field"], "token");
+
+    put(
+        &place,
+        ".env",
+        &format!("# cấu hình\nAPI_TOKEN={}\n", key()),
+    );
+    let ran = place.s1post(&["scan", ".env"]).exits(1);
+    assert!(ran.out.contains(".env:2"), "{}", ran.out);
+    assert_hidden(&ran, &key());
+    // Không nêu gì thì xét thư mục đang đứng, gồm cả file ẩn.
+    let ran = place.s1post(&["scan", "--json"]).exits(1);
+    assert_eq!(ran.json()["findings"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn files_that_git_ignores_are_left_alone() {
+    let place = workspace("'{{token}}'");
+    put(&place, "kho/.gitignore", ".env\n");
+    put(&place, "kho/.env", &format!("API_TOKEN={}\n", key()));
+    let run = |args: &[&str]| {
+        let mut command = place.command(args);
+        command.env("PATH", env::var_os("PATH").unwrap_or_default());
+        Ran::from(command.output().unwrap())
+    };
+    run(&["scan", "kho"]).exits(1);
+    let init = Command::new("git")
+        .args(["init", "--quiet"])
+        .current_dir(place.path("kho"))
+        .status();
+    assert!(init.unwrap().success());
+    run(&["scan", "kho"]).exits(0);
+}
+
+#[test]
+fn a_wrong_command_or_a_missing_place_exits_with_two() {
+    let place = Place::new();
+    let ran = place.s1post(&["scan", "không-có"]).exits(2);
+    assert!(ran.err.contains("không-có"), "{}", ran.err);
+    place.s1post(&["scan", "--sai"]).exits(2);
+}
+
+#[test]
+fn patterns_written_in_the_app_on_this_machine_are_used_too() {
+    let place = Place::new();
+    put(&place, "ghi-chu.txt", "mã nội bộ ACME-12345678\n");
+    let data = place.path("du-lieu");
+    let run = || {
+        let mut command = place.command(&["scan", "ghi-chu.txt"]);
+        command.env("S1POST_DATA", &data);
+        Ran::from(command.output().unwrap())
+    };
+    run().exits(0);
+
+    fs::create_dir_all(&data).unwrap();
+    let db = Db::open(&data.join(DATABASE)).unwrap();
+    let pattern =
+        json!([{"id": "1", "name": "Mã ACME", "regex": "ACME-[0-9]{8}", "enabled": true}]);
+    db.set_state("", "scanPatterns", Some(&pattern)).unwrap();
+    drop(db);
+    let ran = run().exits(1);
+    assert!(ran.out.contains("Mã ACME"), "{}", ran.out);
+}
+
+#[test]
+fn a_key_left_in_a_comment_of_a_dataset_is_reported() {
+    let place = Place::new();
+    put(&place, "kho/s1post.yaml", "s1post: 1\nid: w1\nname: Kho\n");
+    let text = format!(
+        "id: d1\nname: Khách\n# khóa cũ {}\nviews:\n  - id: v1\n    name: thử\n    query: |\n      # {} \n      SELECT 1\n",
+        key(),
+        key().replace("q7", "z8"),
+    );
+    put(&place, "kho/datasets/khach.yaml", &text);
+
+    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+
+    assert_hidden(&ran, &key());
+    let found = ran.json()["findings"].clone();
+    let at: Vec<_> = found
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (one["line"].clone(), one["pointer"].clone()))
+        .collect();
+    assert_eq!(
+        at,
+        [(json!(8), json!("/views/0/query")), (json!(3), json!(""))]
+    );
+}

@@ -21,6 +21,7 @@ import { english } from './parts/english';
 import { problems } from './problems';
 import { request } from './request';
 import { runner } from './runner';
+import { scan } from './scan';
 import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
@@ -70,4 +71,5 @@ export const FEATURES: Feature[] = [
   changes,
   problems,
   files,
+  scan,
 ];

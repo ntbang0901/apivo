@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Kind } from '@/engine/api';
 import { t } from '@/i18n';
 import { kindTitle } from '@/shell/kinds';
+import { Parts } from '@/shell/Parts';
 import { sectionsFor } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import { useDocs } from '@/state/docs';
@@ -39,6 +40,7 @@ function Sections({ id, kind, under }: Props & { kind: Kind }) {
         onChange={choose}
       />
       {under?.(current.id)}
+      <Parts of="editorNotices" id={id} />
       <div className={styles.content}>
         <Safe place={`${kind}:${current.id}`}>
           <Current key={current.id} id={id} />
