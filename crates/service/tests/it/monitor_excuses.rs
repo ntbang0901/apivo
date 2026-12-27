@@ -121,6 +121,92 @@ async fn a_scheduled_run_waits_for_the_network_to_come_up() {
     assert_eq!(outcomes(&bench, &id).await, ["passed"]);
 }
 
+/// Chạy một lượt tick trong một "tiến trình" riêng rồi tắt ngang nó sau `alive`.
+async fn killed_tick(app: s1post_service::App, at: i64, alive: Duration) {
+    tokio::task::spawn_blocking(move || {
+        let process = tokio::runtime::Runtime::new().unwrap();
+        let cut = process.block_on(async { tokio::time::timeout(alive, app.tick(at)).await });
+        assert!(cut.is_err(), "lượt tick phải còn đang đợi lúc bị tắt");
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slot_is_not_lost_when_the_process_dies_while_waiting_for_the_network() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let fake = machine(
+        &bench,
+        Conditions {
+            network_wait: Duration::from_secs(30),
+            ..Conditions::default()
+        },
+    );
+    fake.offline.store(true, Ordering::SeqCst);
+    let id = scheduled(&bench, &server.url("/don")).await;
+    let slot = next_slot();
+
+    killed_tick(bench.app.clone(), slot, Duration::from_secs(1)).await;
+    let bench = bench.restart().await;
+    machine(&bench, Conditions::default());
+    bench.app.tick(slot + 1000).await.unwrap();
+
+    assert_eq!(outcomes(&bench, &id).await, ["passed"]);
+    assert_eq!(server.requests().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_paused_while_it_waits_for_the_network_does_not_run() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let fake = machine(
+        &bench,
+        Conditions {
+            network_wait: Duration::from_secs(20),
+            ..Conditions::default()
+        },
+    );
+    fake.offline.store(true, Ordering::SeqCst);
+    let id = scheduled(&bench, &server.url("/don")).await;
+    let app = bench.app.clone();
+    let slot = next_slot();
+    let tick = tokio::spawn(async move { app.tick(slot).await });
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    bench
+        .call("monitor.enable", json!({ "id": id, "on": false }))
+        .await;
+    fake.offline.store(false, Ordering::SeqCst);
+    tick.await.unwrap().unwrap();
+
+    assert_eq!(outcomes(&bench, &id).await, Vec::<String>::new());
+    assert_eq!(server.requests().len(), 0);
+}
+
+/// Lượt đang xếp hàng chờ tới phần mình chưa phải là "lượt trước chạy chưa xong".
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_waiting_for_its_turn_does_not_blame_a_later_miss_on_an_unfinished_run() {
+    let server = Server::start();
+    server.reply("/cham", Reply::new(200).delay(Duration::from_secs(1)));
+    let bench = Bench::new().await;
+    let mut ids = vec![];
+    for _ in 0..9 {
+        ids.push(scheduled(&bench, &server.url("/cham")).await);
+    }
+    let slot = next_slot();
+    bench.app.tick(slot).await.unwrap();
+
+    bench.app.tick(slot + 10 * MINUTE).await.unwrap();
+
+    for id in &ids {
+        assert_eq!(outcomes(&bench, id).await, ["passed", "missed", "passed"]);
+        let points = bench.call("monitor.points", json!({ "id": id })).await;
+        let note = points[1]["note"].as_str().unwrap();
+        assert!(note.contains("máy tắt, ngủ"), "{note}");
+    }
+}
+
 /// Tiến trình nền còn sống qua giấc ngủ thì vẫn phải đi theo giờ treo tường: đồng hồ đơn điệu đứng
 /// yên lúc máy ngủ, tin nó là quãng ngủ biến mất mà không ai được biết.
 #[tokio::test(flavor = "multi_thread")]

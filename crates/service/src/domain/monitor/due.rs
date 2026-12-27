@@ -4,21 +4,18 @@ use std::collections::HashMap;
 
 use s1post_local::{MonitorRow, PointFilter};
 use s1post_monitor::Schedule;
-use s1post_store::{Missed, MonitorEntry, Workspace, read_monitors};
+use s1post_store::{MonitorEntry, Workspace, read_monitors};
 use tokio::task::JoinHandle;
 
 use super::{
     after::after,
-    edit::signature,
     locks,
     points::{MonitorPoint, PointOutcome},
     run::close_dead,
     scheduled::run_due,
+    turn::consider,
 };
 use crate::{ApiError, App, domain::trash::DAY, space::lock};
-
-/// Trễ hơn thế này là lượt đã lỡ.
-const LATE: i64 = 3 * 60 * 1000;
 
 #[derive(Default)]
 pub(super) struct Pass {
@@ -78,7 +75,7 @@ pub(super) async fn pass(app: &App, at: i64) -> Result<Pass, ApiError> {
         };
         // File đã mất thì không chạy, nhưng những gì máy đã ghi vẫn còn cho tới khi file trở lại.
         let Some(entry) = entry else { continue };
-        if let Some(due) = one(app, &row, entry, at, &mut pass.next)? {
+        if let Some(due) = consider(app, &row, entry, at, &mut pass.next)? {
             pass.runs.push(tokio::spawn(run_due(app.clone(), due)));
         }
     }
@@ -105,7 +102,12 @@ async fn files_of(app: &App, workspace: &str) -> Result<Vec<MonitorEntry>, Strin
 }
 
 /// Ghi một lượt bị chặn cho mỗi chuỗi lần hỏng cùng lý do, không phải mỗi lần thức dậy.
-fn record_once(app: &App, row: &MonitorRow, at: i64, note: String) -> Result<(), ApiError> {
+pub(super) fn record_once(
+    app: &App,
+    row: &MonitorRow,
+    at: i64,
+    note: String,
+) -> Result<(), ApiError> {
     let newest = PointFilter {
         limit: Some(1),
         ..PointFilter::default()
@@ -140,97 +142,6 @@ fn unreadable(app: &App, row: &MonitorRow, why: &str, at: i64) -> Result<(), Api
         }
         _ => Ok(()),
     }
-}
-
-pub(super) struct Due {
-    pub(super) workspace: String,
-    pub(super) monitor: String,
-    pub(super) slot: i64,
-    pub(super) held: locks::Held,
-}
-
-/// Xét một monitor tại `at`. Trả về lượt phải chạy bây giờ.
-fn one(
-    app: &App,
-    row: &MonitorRow,
-    entry: &MonitorEntry,
-    at: i64,
-    next: &mut Option<i64>,
-) -> Result<Option<Due>, ApiError> {
-    if let Some(problem) = &entry.problem {
-        let note = format!("file của monitor không đọc được: {}", problem.message);
-        record_once(app, row, at, note)?;
-        return Ok(None);
-    }
-    let schedule = &entry.doc.schedule;
-    let db = app.db();
-    let key = (row.workspace.clone(), row.monitor.clone());
-    // Đổi lịch thì tính từ bây giờ, không chạy bù theo lịch mới cho quãng đã qua.
-    if row.enabled && row.schedule != signature(schedule) {
-        db.enable_monitor(&row.workspace, &row.monitor, true, &signature(schedule), at)?;
-        return Ok(None);
-    }
-    let cron = schedule.cron.trim();
-    if cron.is_empty() {
-        return Ok(None);
-    }
-    let cron = match Schedule::parse(cron, &schedule.timezone) {
-        Ok(cron) => cron,
-        Err(error) => {
-            record_once(app, row, at, error.to_string())?;
-            return Ok(None);
-        }
-    };
-    let soonest = cron.next(at, 1).first().copied();
-    *next = [*next, soonest].into_iter().flatten().min();
-    if row.handled > at + DAY {
-        db.rewind_slot(&row.workspace, &row.monitor, at)?;
-        return Ok(None);
-    }
-    let Some(slots) = cron.slots(row.handled.max(row.since), at) else {
-        return Ok(None);
-    };
-    let Some(held) = locks::of_monitor(app, &row.workspace, &row.monitor)? else {
-        lock(&app.clock().waited).insert(key);
-        return Ok(None);
-    };
-    if row.enabled {
-        if !db.claim_slot(&row.workspace, &row.monitor, slots.last)? {
-            return Ok(None);
-        }
-    } else {
-        lock(&app.clock().extra).insert(key.clone(), slots.last);
-    }
-    let waited = lock(&app.clock().waited).remove(&key);
-    if slots.count >= 2 || at - slots.last > LATE {
-        let why = match waited {
-            true => "lượt trước chạy chưa xong",
-            false => "máy tắt, ngủ hoặc app không mở",
-        };
-        let skips = schedule.missed == Missed::Skip;
-        let then = if skips {
-            "không chạy bù"
-        } else {
-            "chạy bù một lần"
-        };
-        let point = MonitorPoint {
-            at,
-            slot: Some(slots.last),
-            outcome: PointOutcome::Missed,
-            note: format!("lỡ {} lượt vì {why}; {then}", slots.count),
-            ..MonitorPoint::default()
-        };
-        after(app, &row.workspace, &row.monitor, point)?;
-        if skips {
-            return Ok(None);
-        }
-    }
-    Ok(Some(Due {
-        workspace: row.workspace.clone(),
-        monitor: row.monitor.clone(),
-        slot: slots.last,
-        held,
-    }))
 }
 
 /// Lần chạy còn ghi "đang chạy" mà khóa của monitor không ai giữ là của một tiến trình đã chết.

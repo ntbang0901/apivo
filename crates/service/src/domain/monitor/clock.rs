@@ -29,6 +29,8 @@ pub(crate) struct Clock {
     pub(super) at_once: Arc<Semaphore>,
     /// Monitor có lượt tới giờ trong lúc lượt trước còn chạy.
     pub(super) waited: Mutex<HashSet<(String, String)>>,
+    /// Mốc giờ đã có lượt đang đợi mạng, đợi tới phần hay đang chạy.
+    pub(super) pending: Mutex<HashMap<(String, String), i64>>,
     /// Chạy theo lịch dù đang tắt trên máy này, kèm mốc giờ cuối đã nhận.
     pub(super) extra: Mutex<HashMap<(String, String), i64>>,
     /// Chỉ chạy monitor của những workspace này. `None` là mọi workspace.
@@ -41,6 +43,7 @@ impl Default for Clock {
             held: Mutex::default(),
             at_once: Arc::new(Semaphore::new(AT_ONCE)),
             waited: Mutex::default(),
+            pending: Mutex::default(),
             extra: Mutex::default(),
             only: Mutex::default(),
         }

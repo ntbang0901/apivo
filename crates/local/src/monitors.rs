@@ -80,11 +80,13 @@ impl Db {
         Ok(())
     }
 
-    /// Nhận mốc giờ `slot`. `false` nghĩa là tiến trình khác hay lượt trước đã nhận nó rồi.
+    /// Nhận mốc giờ `slot`. `false` nghĩa là tiến trình khác hay lượt trước đã nhận nó rồi, hoặc
+    /// monitor đã bị tạm dừng hay xóa trong lúc lượt đó đang đợi.
     pub fn claim_slot(&self, workspace: &str, monitor: &str, slot: i64) -> Result<bool, DbError> {
         Ok(self.lock().execute(
             "UPDATE monitor SET handled = ?3
-             WHERE workspace = ?1 AND monitor = ?2 AND handled < ?3",
+             WHERE workspace = ?1 AND monitor = ?2 AND handled < ?3
+               AND enabled = 1 AND removed_at IS NULL",
             params![workspace, monitor, slot],
         )? == 1)
     }

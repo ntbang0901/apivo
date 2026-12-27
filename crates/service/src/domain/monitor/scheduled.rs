@@ -8,13 +8,17 @@ use s1post_store::Workspace;
 
 use super::{
     after::after,
-    conditions,
-    due::Due,
-    locks,
+    conditions, locks,
     points::{MonitorPoint, PointOutcome},
     run::{Begun, Order, begin_held},
+    turn::Due,
 };
-use crate::{ApiError, App, ctx::Ctx, domain::run::result::RunTrigger, space::Space};
+use crate::{
+    ApiError, App,
+    ctx::Ctx,
+    domain::run::result::RunTrigger,
+    space::{Space, lock},
+};
 
 /// Đang đợi mạng thì hỏi lại sau chừng này.
 const RETRY: Duration = Duration::from_secs(2);
@@ -61,27 +65,43 @@ fn blocked(app: &App, workspace: &str, monitor: &str, slot: i64, error: ApiError
 }
 
 pub(super) async fn run_due(app: App, due: Due) {
+    let key = due.key();
+    run(&app, due).await;
+    lock(&app.clock().pending).remove(&key);
+}
+
+async fn run(app: &App, mut due: Due) {
+    let at_once = app.clock().at_once.clone();
+    let _turn = at_once.acquire_owned().await;
+    // Không có đường ra thì đợi một lúc rồi vẫn chạy, vì đích có thể là máy này.
+    let waiting = tokio::time::Instant::now();
+    let wait = conditions::network_wait(app);
+    while !conditions::has_route(app) && waiting.elapsed() < wait {
+        tokio::time::sleep(RETRY.min(wait / 10)).await;
+    }
+    // Nhận mốc sau khi đợi: tiến trình bị tắt trong lúc đợi thì lượt sau vẫn thấy mốc này.
+    match due.claim(app) {
+        Ok(true) => {}
+        Ok(false) => return,
+        Err(error) => {
+            app.diary().note(&format!("monitor: {}", error.message));
+            return;
+        }
+    }
     let Due {
         workspace,
         monitor,
         slot,
         held,
+        ..
     } = due;
-    let at_once = app.clock().at_once.clone();
-    let _turn = at_once.acquire_owned().await;
-    // Không có đường ra thì đợi một lúc rồi vẫn chạy, vì đích có thể là máy này.
-    let waiting = tokio::time::Instant::now();
-    let wait = conditions::network_wait(&app);
-    while !conditions::has_route(&app) && waiting.elapsed() < wait {
-        tokio::time::sleep(RETRY.min(wait / 10)).await;
-    }
     let _awake = keep_awake();
     let mut held = Some(held);
     // Máy ngủ giữa chừng thì chạy lại đúng một lần.
     for _ in 0..2 {
         let held = match held.take() {
             Some(held) => held,
-            None => match locks::of_monitor(&app, &workspace, &monitor) {
+            None => match locks::of_monitor(app, &workspace, &monitor) {
                 Ok(Some(held)) => held,
                 _ => return,
             },
@@ -93,7 +113,7 @@ pub(super) async fn run_due(app: App, due: Due) {
             timeout_ms: None,
             note: String::new(),
         };
-        let begun = match workspace_of(&app, &workspace).await {
+        let begun = match workspace_of(app, &workspace).await {
             Ok(ctx) => begin_held(&ctx, &monitor, order, held).await,
             Err(error) => Err(error),
         };
@@ -109,7 +129,7 @@ pub(super) async fn run_due(app: App, due: Due) {
             },
             Ok(_) => return,
             Err(error) => {
-                blocked(&app, &workspace, &monitor, slot, error);
+                blocked(app, &workspace, &monitor, slot, error);
                 return;
             }
         }
