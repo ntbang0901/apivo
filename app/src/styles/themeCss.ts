@@ -24,6 +24,8 @@ export const THEME_VARIABLES = [
   // Nền theo trạng thái: đang rê, đang chọn, đang bấm.
   ...['hover', 'selected', 'selected-hover', 'button', 'button-hover', 'accent-fill-active'],
   ...['highlight', 'on-highlight', 'danger-fill', 'on-danger-fill', 'unsaved', 'ok-dot'],
+  // Màu chuỗi và cờ trong khung mã của request.
+  ...['code-string', 'code-flag'],
 ];
 
 interface Source {
