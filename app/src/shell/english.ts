@@ -2,6 +2,18 @@ import type { Dictionary } from '@/i18n';
 
 /** Chữ của tab, bố cục cửa sổ và những hộp thoại khi lưu, khi đóng. */
 export const english: Dictionary = {
+  '{count} tab chưa lưu': '{count} unsaved {count:tab|tabs}',
+  'Chọn ít nhất một tab': 'Pick at least one tab',
+  'Tìm một tab': 'Find a tab',
+  Khác: 'Other',
+  'Lưu {count} tab': 'Save {count} {count:tab|tabs}',
+  'Bỏ {count} tab': 'Discard {count} {count:tab|tabs}',
+  'Đã lưu {count} tab': 'Saved {count} {count:tab|tabs}',
+  'Lưu request chưa lưu vào đâu?': 'Where should the unsaved requests go?',
+  '{count} request chưa nằm trong collection nào sẽ vào chỗ bạn chọn.':
+    '{count} {count:request|requests} without a collection will go where you choose.',
+  'Đã đóng {name}': 'Closed {name}',
+  'Đã bỏ {count} tab': 'Discarded {count} {count:tab|tabs}',
   '{collections} collection, {environments} môi trường':
     '{collections} {collections:collection|collections}, {environments} {environments:environment|environments}',
   'Mục§thanh bên': 'Items',
@@ -77,7 +89,6 @@ export const english: Dictionary = {
   'Tìm theo tên, chỗ nằm hoặc URL': 'Search by name, location or URL',
   'Các tab': 'Tabs',
   'Các tab, khung {number}': 'Tabs, pane {number}',
-  'Đang mở': 'Open',
   'Vừa đóng': 'Recently closed',
   'Chưa mở tab nào': 'No open tabs',
   'Tab vừa xem': 'Recent tabs',

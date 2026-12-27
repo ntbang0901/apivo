@@ -2,6 +2,7 @@ import { type RefObject, useEffect } from 'react';
 import type { KeyboardMoveAnnouncementArgs } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { followFocus, type TabData, useTabs } from '@/state/tabs';
+import { undoLast } from '@/state/undo';
 import { tabName } from './tabNames';
 
 /**
@@ -57,6 +58,19 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
       widths.disconnect();
     };
   }, [area, model]);
+  useEffect(() => {
+    // Trong ô gõ chữ thì phím này là của ô đó, nên chỉ nhận khi đang ở hàng tab hoặc không ở đâu.
+    const undo = (event: KeyboardEvent) => {
+      const { key, metaKey, ctrlKey, shiftKey, altKey, target } = event;
+      if (key.toLowerCase() !== 'z' || !(metaKey || ctrlKey) || shiftKey || altKey) return;
+      const onTabs = (target as Element).closest('[data-tabset-header]') !== null;
+      if ((!onTabs && target !== document.body) || event.defaultPrevented) return;
+      event.preventDefault();
+      void undoLast();
+    };
+    window.addEventListener('keydown', undo);
+    return () => window.removeEventListener('keydown', undo);
+  }, []);
   useEffect(() => {
     const box = area.current;
     if (!box) return;

@@ -167,7 +167,24 @@
 }
 
 .all {
+  position: relative;
+  display: flex;
   margin-left: auto;
+}
+
+/* Số tab chưa lưu, đè góc dưới của mũi tên. */
+.unsaved {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  padding: 0 3px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 11px;
+  pointer-events: none;
 }
 
 .panels {

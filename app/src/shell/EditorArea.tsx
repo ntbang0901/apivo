@@ -37,6 +37,7 @@ import { openTabSearch } from './TabSearch';
 import { describeMove, TabStripCare } from './TabStrip';
 import { TabSwitcher } from './TabSwitcher';
 import { kindOf } from './tabNames';
+import { useUnsavedCount } from './unsavedTabs';
 
 type Props = WorkspaceProps<TabData>;
 
@@ -79,6 +80,7 @@ const renderTabsetToolbar: Props['renderTabsetToolbar'] = ({ id }) => <Toolbar t
 
 function Toolbar({ tabset }: { tabset: string }) {
   const search = useShortcut('tab.search');
+  const unsaved = useUnsavedCount();
   const isCovering = useTabs(({ model }) => model.maximizedTabsetId === tabset);
   return (
     <>
@@ -90,14 +92,21 @@ function Toolbar({ tabset }: { tabset: string }) {
           {t('Hiện lại các khung khác')}
         </Button>
       )}
-      <IconButton
-        label={t('Tìm trong các tab')}
-        icon={ChevronDown}
-        size="sm"
-        shortcut={search}
-        className={styles.all}
-        onClick={() => void openTabSearch()}
-      />
+      <span className={styles.all}>
+        <IconButton
+          label={t('Tìm trong các tab')}
+          icon={ChevronDown}
+          size="sm"
+          shortcut={search}
+          data-tab-search
+          onClick={() => void openTabSearch()}
+        />
+        {unsaved > 0 && (
+          <span className={styles.unsaved} title={t('{count} tab chưa lưu', { count: unsaved })}>
+            {unsaved}
+          </span>
+        )}
+      </span>
       <Corner tabset={tabset} />
     </>
   );
