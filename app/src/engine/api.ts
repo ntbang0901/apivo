@@ -3896,6 +3896,12 @@ export type RequestMetrics = { id: string,
  */
 name: string, runs: number, failed: number, median: number | null, p95: number | null, };
 
+export type RequestPage = { url: string, 
+/**
+ * `false` khi chỉ biết trang của repo, người dùng phải tự bấm tạo yêu cầu gộp ở đó.
+ */
+isForm: boolean, };
+
 export type ResizeTerminal = { id: string, cols: number, rows: number, };
 
 export type ResolveConflict = { key: string, 
@@ -6401,7 +6407,7 @@ export interface Api {
   'git.markResolved': { params: MarkResolved; result: ConflictsLeft };
   'git.pull': { params: GitJob; result: Pulled };
   'git.push': { params: GitJob; result: Pushed };
-  'git.requestPage': { params: Nothing; result: string | null };
+  'git.requestPage': { params: Nothing; result: RequestPage | null };
   'git.resolve': { params: ResolveConflict; result: ConflictsLeft };
   'git.status': { params: Nothing; result: GitStatus };
   'git.stop': { params: GitJob; result: null };

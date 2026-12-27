@@ -1,6 +1,13 @@
 //! Nhập từ một repo Git: chọn nhánh và thư mục. Repo ở đây là một thư mục trần trên máy.
 
-use std::fs;
+use std::{
+    fs,
+    io::{BufRead, BufReader, Read, Write},
+    net::{TcpListener, TcpStream},
+    path::Path,
+    process::{Command, Stdio},
+    thread,
+};
 
 use serde_json::{Value, json};
 
@@ -69,4 +76,91 @@ async fn a_branch_and_a_folder_can_be_chosen_before_reading_a_repository() {
         let plan = bench.call("import.read", params).await;
         assert!(plan.to_string().contains(told), "{branch} {folder}: {plan}");
     }
+}
+
+/// Máy chủ Git tự dựng ở `/nhom/kho`: mở bằng trình duyệt thì thấy một trang, git thì chép được repo.
+fn self_hosted(repos: std::path::PathBuf) -> String {
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = server.local_addr().unwrap();
+    thread::spawn(move || {
+        for socket in server.incoming() {
+            let repos = repos.clone();
+            thread::spawn(move || serve(socket.unwrap(), &repos));
+        }
+    });
+    format!("http://{address}/nhom/kho")
+}
+
+fn serve(mut socket: TcpStream, repos: &Path) {
+    let mut asked = BufReader::new(socket.try_clone().unwrap());
+    let mut head = String::new();
+    while asked.read_line(&mut head).unwrap() > 2 {}
+    let header = |name: &str| {
+        let lines = head.lines().filter_map(|line| line.split_once(": "));
+        let mut found = lines.filter(|(known, _)| known.eq_ignore_ascii_case(name));
+        found.next().map_or("", |(_, value)| value)
+    };
+    let mut body = vec![0; header("Content-Length").parse().unwrap_or(0)];
+    asked.read_exact(&mut body).unwrap();
+    let mut words = head.split(' ');
+    let (method, target) = (words.next().unwrap(), words.next().unwrap());
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    let reply = if path == "/nhom/kho" {
+        b"Content-Type: text/html\r\n\r\n<!DOCTYPE html><meta content=\"GitLab\">Sign in".to_vec()
+    } else {
+        let mut backend = Command::new("git")
+            .arg("http-backend")
+            .env("GIT_PROJECT_ROOT", repos)
+            .env("GIT_HTTP_EXPORT_ALL", "1")
+            .env("REQUEST_METHOD", method)
+            .env("PATH_INFO", path)
+            .env("QUERY_STRING", query)
+            .env("CONTENT_TYPE", header("Content-Type"))
+            .env("CONTENT_LENGTH", body.len().to_string())
+            .env("HTTP_CONTENT_ENCODING", header("Content-Encoding"))
+            .env("GIT_PROTOCOL", header("Git-Protocol"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        backend.stdin.take().unwrap().write_all(&body).unwrap();
+        backend.wait_with_output().unwrap().stdout
+    };
+    socket
+        .write_all(b"HTTP/1.1 200 OK\r\nConnection: close\r\n")
+        .unwrap();
+    socket.write_all(&reply).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_page_of_a_self_hosted_server_is_read_as_its_repository() {
+    let bench = Bench::new().await;
+    shared(&bench);
+    let config = bench.dir().join("gitconfig");
+    let repos = bench.dir().join("may-chu");
+    fs::create_dir_all(repos.join("nhom")).unwrap();
+    let run = |dir: &Path, args: &[&str]| git(dir, &config, args);
+    let source = bench.dir().join("chung");
+    run(&source, &["switch", "--quiet", "tinh-nang/moi"]);
+    run(
+        &bench.dir(),
+        &["clone", "--quiet", "--bare", "chung", "may-chu/nhom/kho"],
+    );
+    let url = self_hosted(repos);
+
+    let sources = json!([{ "type": "text", "text": url }]);
+    let plan = bench
+        .call("import.read", json!({ "id": "lần", "sources": sources }))
+        .await;
+    let names: Vec<&str> = plan["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|file| file["name"].as_str())
+        .collect();
+    assert_eq!(names.len(), 2, "{plan}");
+    assert!(
+        names.iter().any(|name| name.ends_with("đơn hàng.sh")),
+        "{plan}"
+    );
 }

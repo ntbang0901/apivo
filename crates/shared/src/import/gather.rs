@@ -82,14 +82,16 @@ pub async fn gather(
                         Ok(downloader) => from_link(name, &url, downloader, stop.clone()).await,
                         Err(message) => Gathered::Failed { name, message },
                     };
+                    let repo = repo.filter(|_| needs_login(&one)).or_else(|| match &one {
+                        Gathered::Set(set) => web::repo_behind(text.trim(), set.web_page()?),
+                        Gathered::Failed { .. } => None,
+                    });
                     let one = match repo {
-                        Some(repo) if needs_login(&one) => {
-                            match from_repo(chosen(repo, branch, folder), stop).await? {
-                                Gathered::Set(set) => Gathered::Set(set),
-                                Gathered::Failed { .. } => one,
-                            }
-                        }
-                        _ => one,
+                        Some(repo) => match from_repo(chosen(repo, branch, folder), stop).await? {
+                            Gathered::Set(set) => Gathered::Set(set),
+                            Gathered::Failed { .. } => one,
+                        },
+                        None => one,
                     };
                     found.push((index, one));
                 }
@@ -136,7 +138,7 @@ async fn from_repo(repo: web::Repo, stop: &Arc<Stop>) -> Result<Gathered, Error>
 fn needs_login(found: &Gathered) -> bool {
     match found {
         Gathered::Failed { .. } => true,
-        Gathered::Set(set) => set.is_web_page(),
+        Gathered::Set(set) => set.web_page().is_some(),
     }
 }
 

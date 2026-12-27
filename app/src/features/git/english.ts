@@ -78,10 +78,11 @@ export const english: Dictionary = {
   'Đã bỏ thay đổi': 'Changes discarded',
   'Chưa khởi tạo được': 'Could not initialize',
   'Đã khởi tạo Git. Chưa có gì được commit': 'Git is initialized. Nothing is committed yet',
-  'Chưa biết trang tạo pull request của máy chủ này':
-    'The pull request page of this server is unknown',
-  'App hiểu GitHub, GitLab, Bitbucket và Azure DevOps.':
-    'The app knows GitHub, GitLab, Bitbucket and Azure DevOps.',
+  'Remote này không có trang web để tạo pull request':
+    'This remote has no web page to open a pull request on',
+  'Đã mở trang của repo': 'Opened the repository page',
+  'Hãy tạo pull request ở đó. Từ lần push sau, app sẽ mở thẳng trang tạo.':
+    'Create the pull request there. After your next push, the app opens the form directly.',
   'Chưa mở được trình duyệt': "Couldn't open the browser",
   'File khác trong thư mục': 'Other files in the folder',
   'Môi trường': 'Environments',
