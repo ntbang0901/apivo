@@ -72,7 +72,8 @@ interface Props {
 export interface Spot {
   from: number;
   to: number;
-  missing: boolean;
+  /** Đoạn đã có giá trị, đoạn còn thiếu, hoặc đoạn nên đổi thành thứ khác. */
+  tone: 'known' | 'unknown' | 'suggest';
 }
 
 const MOST_ROWS = 8;
@@ -430,7 +431,7 @@ interface Piece {
   text: string;
   from: number;
   name?: string;
-  spot?: 'known' | 'unknown';
+  spot?: Spot['tone'];
   /** Cắt ra từ giữa một đoạn chữ. */
   continued?: boolean;
 }
@@ -450,7 +451,7 @@ function cutAt(text: string, from: number, spots: readonly Spot[]): Piece[] {
   };
   for (const spot of inside) {
     push(spot.from);
-    push(spot.to, spot.missing ? 'unknown' : 'known');
+    push(spot.to, spot.tone);
   }
   push(end);
   return pieces;

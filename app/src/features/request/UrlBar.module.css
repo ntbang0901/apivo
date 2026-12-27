@@ -15,6 +15,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
+  container: address / inline-size;
   transition: border-color var(--quick);
 }
 

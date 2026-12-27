@@ -123,3 +123,36 @@ describe('báo sai JSON', () => {
     expect(screen.queryByRole('button', { name: 'Tới dòng 2' })).toBeNull();
   });
 });
+
+describe('khối JSON nằm trong ô tên', () => {
+  const json = '{\n  "id": {{id}},\n  "tên": "Bưởi 🍊"\n}';
+  const row = (name: string, value = '') => ({ name, value, description: '', enabled: true });
+  const now = () => {
+    const doc = docOf('add')?.doc;
+    return doc?.kind === 'request' ? doc : null;
+  };
+  const offer = () => screen.queryByRole('button', { name: 'Chuyển sang raw JSON' });
+
+  it('chuyển sang raw giữ nguyên từng ký tự, hoàn tác trả lại kiểu và bảng', async () => {
+    open({ type: 'form', form: [row(json)] });
+    await userEvent.click(screen.getByRole('button', { name: 'Chuyển sang raw JSON' }));
+    expect(now()?.body).toMatchObject({ type: 'json', text: json, form: [] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    expect(now()?.body).toMatchObject({ type: 'form', form: [row(json)] });
+  });
+
+  it.each([
+    ['thiếu ngoặc', [row('{"a": 1')]],
+    ['hai dòng', [row(json), row('b', '2')]],
+    ['có giá trị', [row(json, 'x')]],
+  ])('không mời khi %s', (_, form) => {
+    open({ type: 'form', form });
+    expect(offer()).toBeNull();
+  });
+
+  it('bấm × thì không nhắc lại', async () => {
+    open({ type: 'form', form: [row(json)] });
+    await userEvent.click(screen.getByRole('button', { name: 'Đừng nhắc cho request này' }));
+    expect(offer()).toBeNull();
+  });
+});

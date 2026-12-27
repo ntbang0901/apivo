@@ -12,6 +12,7 @@ import { OutsideNotice } from '../../parts/body/OutsideNotice';
 import sections from '../sections/sections.module.css';
 import styles from './BodySection.module.css';
 import { KindRadios } from './KindRadios';
+import { RawOffer } from './RawOffer';
 import { SavedBodies } from './SavedBodies';
 
 export function BodySection({ id }: { id: string }) {
@@ -33,6 +34,7 @@ export function BodySection({ id }: { id: string }) {
       <Dropped id={id} />
       <OutsideNotice body={body} />
       <BodyContent id={id} body={body} change={change} variables={variables} />
+      <RawOffer id={id} />
     </div>
   );
 }

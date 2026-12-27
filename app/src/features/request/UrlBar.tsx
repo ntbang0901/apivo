@@ -1,6 +1,6 @@
 import { ChevronDown, Download, SendHorizontal, Square } from 'lucide-react';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { VariableField } from '@/editor/VariableField';
+import { type Spot, VariableField } from '@/editor/VariableField';
 import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { platform } from '@/platform';
@@ -22,8 +22,10 @@ import { pathSpots, readUrl, showUrl } from '../parts/url';
 import { useAddressOffers } from './addressOffers';
 import { isCurl, isJustOpened, pasteCurl } from './curl';
 import { undoFill } from './fill';
+import { hostVariable } from './hostVariable';
 import { otherKinds } from './otherKinds';
 import { recallPaths } from './pathMemory';
+import { ReplaceHost } from './ReplaceHost';
 import { fileNameFor } from './save';
 import styles from './UrlBar.module.css';
 
@@ -48,13 +50,18 @@ export function UrlBar({ id }: { id: string }) {
     });
   };
   const address = showUrl(doc);
-  const spots = pathSpots(address).map(({ name, from, to }) => {
+  const host = hostVariable(address, variables);
+  const paths = pathSpots(address).map(({ name, from, to }) => {
     const row = doc.pathParams.findIndex((one) => one.name === name);
-    return { from, to, row, missing: !doc.pathParams[row]?.value };
+    const tone: Spot['tone'] = doc.pathParams[row]?.value ? 'known' : 'unknown';
+    return { from, to, row, tone };
   });
+  const spots: Spot[] = host
+    ? [{ from: 0, to: host.value.length, tone: 'suggest' }, ...paths]
+    : paths;
   /** Bấm vào `:tên` trong địa chỉ là tới ô giá trị của nó. */
   const toValue = ({ from }: { from: number }) => {
-    const spot = spots.find((one) => one.from === from);
+    const spot = paths.find((one) => one.from === from);
     if (!spot || spot.row < 0) return;
     const to = doc.pathParams[spot.row]?.value?.length ?? 0;
     void openPlace(id, { pointer: `/pathParams/${spot.row}/value`, from: 0, to });
@@ -97,6 +104,7 @@ export function UrlBar({ id }: { id: string }) {
           onEnter={() => void send(id)}
           className={styles.url}
         />
+        {host && <ReplaceHost id={id} url={address} host={host} busy={sending !== undefined} />}
         <span className={styles.progress}>
           <ProgressBar busy={sending !== undefined} />
         </span>
