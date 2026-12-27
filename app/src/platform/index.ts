@@ -94,6 +94,8 @@ export interface Platform {
   inspectVisualizer?: () => void;
   /** Màn hình đầu tiên đã vẽ xong, giờ mới hiện cửa sổ để người dùng không thấy nó trắng. */
   ready(): void;
+  /** Hiện cửa sổ khi app còn đang mở dở. Thiếu khi cửa sổ là của trình duyệt. */
+  appear?: () => void;
   /** Tên của cửa sổ là tên workspace nó đang mở. */
   setTitle(workspace: string | null): void;
   /** Màu của khung cửa sổ, hộp chọn file và menu chuột phải của hệ điều hành. */

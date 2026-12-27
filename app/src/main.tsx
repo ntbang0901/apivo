@@ -5,11 +5,12 @@ import { createRoot } from 'react-dom/client';
 import { connect } from './engine/client';
 import { httpTransport } from './engine/http';
 import { FEATURES } from './features';
-import { adoptPlatform } from './platform';
+import { adoptPlatform, platform } from './platform';
 import { App } from './shell/App';
 import { shell } from './shell/feature';
 import { register } from './shell/registry';
 import { Safe } from './shell/Safe';
+import { appearIfSlow } from './shell/Starting';
 import { begin } from './state/arrivals';
 import { startAutosave } from './state/autosave';
 import { saveBeforeLeaving } from './state/leaving';
@@ -44,6 +45,7 @@ async function joinEngine(): Promise<void> {
 
 register(shell, ...FEATURES);
 await joinEngine();
+appearIfSlow(() => platform.appear?.());
 watchMishaps();
 saveBeforeLeaving();
 startAutosave();

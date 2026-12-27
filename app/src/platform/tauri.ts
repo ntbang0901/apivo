@@ -73,6 +73,7 @@ export const tauriPlatform: Platform = {
   // Công cụ của WebKit mở cho cả cửa sổ, và xem được từng khung, kể cả khung cách ly.
   inspectVisualizer: () => void invoke('inspect'),
   ready: () => void invoke('ready'),
+  appear: () => void invoke('appear'),
   setTitle: (workspace) => void getCurrentWindow().setTitle(workspace ?? APP_NAME),
   setTheme: (theme) => void getCurrentWindow().setTheme(theme === 'system' ? null : theme),
   setMenuBar: (menus) => {

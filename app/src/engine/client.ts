@@ -55,6 +55,16 @@ export async function call<M extends Method>(
   return (await transport.call(workspace, method, params ?? {})) as Api[M]['result'];
 }
 
+/** Gọi trong một workspace khác với cái đang làm, ví dụ để trả lại một cái mở xong khi không còn cần. */
+export async function callIn<M extends Method>(
+  workspace: string,
+  method: M,
+  ...[params]: Params<M>
+): Promise<Api[M]['result']> {
+  if (!transport) throw new Error(t('Chưa nối với phần ruột của app'));
+  return (await transport.call(workspace, method, params ?? {})) as Api[M]['result'];
+}
+
 export function listen(handler: (envelope: Envelope) => void): () => void {
   if (!transport) throw new Error(t('Chưa nối với phần ruột của app'));
   return transport.listen(handler);

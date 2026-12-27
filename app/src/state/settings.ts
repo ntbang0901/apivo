@@ -69,6 +69,8 @@ onEngine('resync', follow);
 const dark = window.matchMedia?.('(prefers-color-scheme: dark)');
 
 function apply(settings: AppSettings): void {
+  // Cho `public/boot.js` tô đúng nền ở lần mở sau, trước khi đọc được cài đặt.
+  localStorage.setItem('theme', settings.theme);
   setLanguage(settings.language);
   useSettings.setState(settings, true);
   const zoom = settings.zoom / 100;

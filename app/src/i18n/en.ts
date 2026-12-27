@@ -396,6 +396,14 @@ export const en: Dictionary = {
     '{path} is not a workspace yet. The app creates an {manifest} file there.',
   'Chưa mở được workspace': "Couldn't open the workspace",
   'Đang mở {name}…': 'Opening {name}…',
+  'Đang khởi động…': 'Starting…',
+  'Lâu hơn thường lệ. Thư mục có thể nằm ở ổ mạng hay một ổ đang ngủ.':
+    'This is taking longer than usual. The folder may be on a network drive or a sleeping disk.',
+  'Lâu hơn thường lệ. Phần ruột của app chưa trả lời.':
+    'This is taking longer than usual. The app engine has not answered yet.',
+  'Mở workspace khác': 'Open another workspace',
+  'Tải lại': 'Reload',
+  'Thôi mở': 'Stop opening',
   'Đã xóa workspace {name}': 'Deleted the workspace {name}',
   Chàm: 'Indigo',
   'Cam đất': 'Terracotta',
