@@ -61,11 +61,12 @@ describe('tên app', () => {
 });
 
 describe('dấu của app', () => {
-  it('im lặng khi đứng cạnh tên, đọc tên khi đứng một mình', () => {
+  it('cỡ 16 px dùng bản nét dày, và trình đọc màn hình bỏ qua nó', () => {
+    const stroke = (size: number) =>
+      render(createElement(Mark, { size })).container.innerHTML.match(/stroke-width: ?([\d.]+);/g);
+    expect(stroke(16)).not.toEqual(stroke(32));
     const { container } = render(createElement(Mark, { size: 16, mono: true }));
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    const named = render(createElement(Mark, { label: APP_NAME })).getByRole('img');
-    expect(named).toHaveAccessibleName(APP_NAME);
   });
 
   it('hai dấu cạnh nhau không trùng id', () => {

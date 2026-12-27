@@ -24,20 +24,11 @@
 }
 
 .header {
-  margin-bottom: 8px;
-}
-
-.header,
-.problem {
   display: grid;
   gap: 10px;
   justify-items: center;
+  margin-bottom: 8px;
   text-align: center;
-}
-
-.problem {
-  justify-items: stretch;
-  text-align: left;
 }
 
 .about {

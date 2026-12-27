@@ -22,12 +22,12 @@
   animation: boot-show 0s 250ms backwards;
 }
 
-/* Đang mờ đi thì không chắn chuột của app đã hiện bên dưới. */
 /* Giữ sẵn chỗ cho câu sẽ viết vào, để dấu không nhảy lên khi React chạy. */
 #boot-words {
   min-height: 92px;
 }
 
+/* Đang mờ đi thì không chắn chuột của app đã hiện bên dưới. */
 #boot[data-leaving] {
   opacity: 0;
   pointer-events: none;

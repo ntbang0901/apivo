@@ -53,7 +53,7 @@ export function Intro() {
               </div>
             </div>
             <footer className={styles.footer}>
-              <div className={styles.back}>
+              <div>
                 {step > 1 && (
                   <Button variant="ghost" icon={ArrowLeft} onClick={() => goTo(step - 1)}>
                     {t('Lùi')}

@@ -1,4 +1,12 @@
-import { FolderInput, FolderOpen, GraduationCap, Plus, Star, Map as Tour, X } from 'lucide-react';
+import {
+  FolderInput,
+  FolderOpen,
+  GraduationCap,
+  Map as MapIcon,
+  Plus,
+  Star,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Lockup } from '@/brand/Lockup';
 import type { KnownWorkspace } from '@/engine/api';
@@ -74,7 +82,7 @@ export function Welcome() {
           </div>
           <Button
             variant="ghost"
-            icon={Tour}
+            icon={MapIcon}
             className={styles.quiet}
             onClick={() => runCommand('intro.tour')}
           >

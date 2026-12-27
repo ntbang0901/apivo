@@ -163,6 +163,7 @@ async function enter(workspace: WorkspaceInfo, isAbandoned?: Abandoned): Promise
 
 async function fill(workspace: WorkspaceInfo, isAbandoned?: Abandoned): Promise<void> {
   await writeNow();
+  if (isAbandoned?.()) return release(workspace.id);
   // Bỏ cây cũ xuống trước, để không khung nào vẽ dữ liệu của workspace này bằng tab của workspace kia.
   const left = useSession.getState().workspace;
   useSession.setState({ phase: 'starting', workspace: null, lost: false });
@@ -170,6 +171,8 @@ async function fill(workspace: WorkspaceInfo, isAbandoned?: Abandoned): Promise<
     await sayGoodbye();
     await call('workspace.close').catch(() => {});
   }
+  // Lúc này người dùng có thể đã ở màn chào, không được kéo họ sang workspace vừa bỏ.
+  if (isAbandoned?.()) return release(workspace.id);
   enterWorkspace(workspace.id);
   const [tree, states, drafts] = await Promise.all([
     call('workspace.tree'),
