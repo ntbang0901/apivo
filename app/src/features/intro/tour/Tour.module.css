@@ -8,6 +8,8 @@
   align-items: flex-start;
   gap: 8px;
   width: min(300px, calc(100 * var(--vw) - 24px));
+  /* Chữ phóng to thì hai bên chỗ đang chỉ có khi hẹp hơn thẻ, thẻ phải co lại chứ không lòi ra ngoài. */
+  max-width: var(--available-width);
   padding: 12px 14px;
   border: 1px solid var(--accent);
   border-radius: var(--radius-lg);

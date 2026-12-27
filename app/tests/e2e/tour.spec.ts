@@ -76,6 +76,20 @@ test('cửa sổ hẹp mở thanh bên đè lên để chỉ, Esc là thôi dạ
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('cửa sổ nhỏ nhất với cỡ giao diện 150% thì thẻ nào cũng nằm trọn trong cửa sổ', async ({
+  openApp,
+  page,
+}) => {
+  // Phóng 150% trong app thật là trang chỉ còn chừng này.
+  await page.setViewportSize({ width: 587, height: 373 });
+  await openApp();
+  await fromPalette(page);
+  for (const name of ['Thanh bên', 'Địa chỉ và nút Gửi', 'Môi trường', 'Response', 'Bảng lệnh']) {
+    await expect(card(page, name)).toBeInViewport({ ratio: 1 });
+    await next(page).click();
+  }
+});
+
 test.describe('người mới', () => {
   test.use({ firstRun: true });
 
