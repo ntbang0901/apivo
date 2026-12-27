@@ -640,6 +640,7 @@ impl<'a> Work<'a> {
                 .variables(&responses, &taken)
                 .fill(def, |method| sends_body(method, settings));
             if !filled.items.is_empty() {
+                self.session.warm(&filled.items).await;
                 for name in filled.items {
                     let secret = self.session.secret(&name).await?;
                     taken.insert(name, secret);

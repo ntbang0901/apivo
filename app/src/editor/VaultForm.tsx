@@ -1,12 +1,14 @@
-import { type FormEvent, type Ref, useImperativeHandle, useState } from 'react';
+import { type FormEvent, type Ref, useEffect, useImperativeHandle, useState } from 'react';
 import type { VaultItemView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { withVault } from '@/state/vault';
+import { formatAgo } from '@/i18n/ago';
+import { askToSignIn, needsSignIn, useKeystoreList } from '@/state/keystore';
+import { askForVaultItem, readVault, withVault } from '@/state/vault';
 import { openVault } from '@/state/vaultPage';
 import { Button } from '@/ui/Button';
 import { SecretField } from '@/ui/SecretField';
-import { toastError } from '@/ui/toast';
+import { toast, toastError } from '@/ui/toast';
 import type { Keep } from './VariableCard';
 import styles from './VariableCard.module.css';
 
@@ -55,6 +57,8 @@ export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
     event.stopPropagation();
     if (isNew && (await save())) onDone();
   };
+  // Gõ giá trị vào ô này sẽ gỡ liên kết, nên mục lấy từ kho chỉ hiện chỗ lấy.
+  if (item?.store) return <Linked item={item} onDone={onDone} />;
   return (
     <>
       <form className={styles.form} onSubmit={(event) => void submit(event)}>
@@ -87,18 +91,77 @@ export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
             {t('Bật lại')}
           </Button>
         )}
-        {item && (
+        {item ? (
+          <OpenInVault name={name} onDone={onDone} />
+        ) : (
           <button
             type="button"
             className={styles.link}
             onClick={() => {
-              openVault(name);
               onDone();
+              void askForVaultItem({ name, external: true });
             }}
           >
-            {t('Mở trong két')}
+            {t('Lấy từ kho ngoài…')}
           </button>
         )}
+      </div>
+    </>
+  );
+}
+
+function OpenInVault({ name, onDone }: { name: string; onDone: () => void }) {
+  return (
+    <button
+      type="button"
+      className={styles.link}
+      onClick={() => {
+        openVault(name);
+        onDone();
+      }}
+    >
+      {t('Mở trong két')}
+    </button>
+  );
+}
+
+/** Mục lấy từ kho ngoài: lấy từ đâu, giá trị đang giữ cũ chừng nào, và làm mới hay đăng nhập. */
+function Linked({ item, onDone }: { item: VaultItemView; onDone: () => void }) {
+  const { name, place, store, storeName, fetchedAt } = item;
+  const source = useKeystoreList()?.find((one) => one.id === store);
+  // Gửi request không làm két đổi, nên tuổi của giá trị phải đọc lại lúc mở thẻ.
+  useEffect(() => void readVault(), []);
+  const from = storeName === null ? t('Kho đã bị xóa') : `${storeName} · ${place}`;
+  const refresh = async () => {
+    try {
+      await call('keystore.forget', { id: store ?? '' });
+      toast(t('Lần gửi sau lấy giá trị mới từ kho'), { kind: 'ok' });
+    } catch (error) {
+      toastError(t('Chưa làm được'), error);
+    }
+  };
+  return (
+    <>
+      <p className={styles.from} title={from}>
+        {from}
+      </p>
+      {fetchedAt !== null && (
+        <p className={styles.age}>
+          {t('Giá trị đang giữ lấy lúc: {time}', { time: formatAgo(fetchedAt) })}
+        </p>
+      )}
+      <div className={styles.more}>
+        {source && needsSignIn(source) && (
+          <Button size="sm" variant="primary" onClick={() => void askToSignIn(store ?? '')}>
+            {t('Đăng nhập')}
+          </Button>
+        )}
+        {storeName !== null && (
+          <Button size="sm" onClick={() => void refresh()}>
+            {t('Lấy giá trị mới')}
+          </Button>
+        )}
+        <OpenInVault name={name} onDone={onDone} />
       </div>
     </>
   );

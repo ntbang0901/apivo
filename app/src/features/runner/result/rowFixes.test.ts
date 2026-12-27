@@ -14,7 +14,7 @@ register(oauth);
 const failed = (kind: FailureKind) =>
   sendReport({
     response: null,
-    error: { kind, code: 'x', message: 'x', hint: null, barred: null },
+    error: { kind, code: 'x', message: 'x', hint: null, barred: null, keystore: null },
   });
 
 function labels(kind: FailureKind) {

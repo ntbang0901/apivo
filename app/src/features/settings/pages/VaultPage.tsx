@@ -15,6 +15,7 @@ export function VaultPage() {
   const change = (some: Partial<VaultSettings>) =>
     changeSettings({ vault: { ...useSettings.getState().vault, ...some } });
   const minutes = useTypedNumber(vault.lockAfterMin, (lockAfterMin) => change({ lockAfterMin }));
+  const kept = useTypedNumber(vault.storeCacheMin, (storeCacheMin) => change({ storeCacheMin }));
   return (
     <>
       <Group title={t('Khóa két')}>
@@ -31,6 +32,23 @@ export function VaultPage() {
           />
         </Line>
         <FlagLine of="vault.lockOnSleep" hint={t('Mở máy ra thì phải gõ mật khẩu của két lại.')} />
+      </Group>
+      <Group title={t('Kho bí mật ngoài')}>
+        <Line
+          of="vault.storeCacheMin"
+          hint={t(
+            'Giá trị chỉ nằm trong bộ nhớ, tối đa 60 phút. Để 0 là mỗi request lấy lại từ kho.',
+          )}
+        >
+          <NumberField
+            label={titleOf('vault.storeCacheMin')}
+            showLabel={false}
+            unit={t('phút')}
+            max={60}
+            placeholder={String(vault.storeCacheMin)}
+            {...kept}
+          />
+        </Line>
       </Group>
       <Group title={t('Script')}>
         <Line

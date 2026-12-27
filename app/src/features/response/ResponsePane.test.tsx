@@ -16,6 +16,7 @@ const error = {
   message: 'server không nhận kết nối',
   hint: null,
   barred: null,
+  keystore: null,
 };
 
 register({

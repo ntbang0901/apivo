@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Braces, Copy, Eye, EyeOff, PencilLine, Trash2 } from 'lucide-react';
+import { Braces, Copy, Eye, EyeOff, Link2, PencilLine, Trash2, Unplug } from 'lucide-react';
 import type { VaultItemView, VaultUse } from '@/engine/api';
 import { formatDate, t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
@@ -92,9 +92,19 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
   );
 }
 
+/** Phần đầu `kv2:` chỉ cho app biết cách đọc, bỏ đi để còn chỗ cho phần người dùng cần thấy. */
+const shortPlace = (place: string) => place.replace(/^kv[12]:([^:]*):/, '$1/');
+
 function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
   const { value, toggle } = useSeen(item);
-  const { name } = item;
+  const { name, place, storeName } = item;
+  if (place !== null && storeName === null) {
+    return (
+      <Button size="sm" variant="ghost" icon={Unplug} className={styles.fill} onClick={onFill}>
+        {t('Kho đã bị xóa')}
+      </Button>
+    );
+  }
   if (!item.hasValue) {
     return (
       <Button size="sm" variant="ghost" icon={PencilLine} className={styles.fill} onClick={onFill}>
@@ -104,9 +114,19 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
   }
   return (
     <span className={styles.value}>
-      <span className={clsx(styles.cut, 'mono', value !== null && 'selectable')}>
-        {value ?? '••••••••'}
-      </span>
+      {place !== null && value === null ? (
+        <span className={styles.from} title={`${storeName} · ${place}`}>
+          <Link2 size={13} aria-label={t('Lấy từ kho ngoài')} role="img" />
+          <span className={styles.lines}>
+            <span className={clsx(styles.cut, 'mono')}>{shortPlace(place)}</span>
+            <span className={clsx(styles.cut, styles.note)}>{storeName}</span>
+          </span>
+        </span>
+      ) : (
+        <span className={clsx(styles.cut, 'mono', value !== null && 'selectable')}>
+          {value ?? '••••••••'}
+        </span>
+      )}
       <IconButton
         label={value === null ? t('Hiện giá trị của {name}', { name }) : t('Che giá trị')}
         icon={value === null ? Eye : EyeOff}

@@ -24,7 +24,7 @@ static HELD: LazyLock<Mutex<HashMap<u16, Arc<Notify>>>> = LazyLock::new(Mutex::d
 const LETTING_GO: Duration = Duration::from_millis(20);
 const LET_GO_TRIES: usize = 50;
 
-pub(super) struct Door {
+pub(in crate::domain) struct Door {
     pub port: u16,
     pub listeners: Vec<TcpListener>,
     stop: Arc<Notify>,
@@ -44,7 +44,7 @@ impl Drop for Door {
 
 /// `port` trống thì lấy cổng nào còn trống. Chỉ máy này nối tới được. `stop` dừng lần đăng nhập đang xin
 /// cổng: lần sau cần đúng cổng này thì dừng lần trước, vì trang đã tải lại thì không ai hủy nó nữa.
-pub(super) async fn open(
+pub(in crate::domain) async fn open(
     host: &str,
     port: Option<u16>,
     stop: &Arc<Notify>,

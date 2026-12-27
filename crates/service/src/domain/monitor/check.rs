@@ -28,6 +28,8 @@ pub(super) enum CheckKind {
     VaultMissing,
     /// Két khóa và monitor chưa được giữ bản chép.
     VaultLocked,
+    /// Mục lấy từ kho ngoài mà lượt chạy không có người thì không lấy được.
+    Keystore,
     /// Script dùng két mà chưa được luôn cho phép.
     Script,
     /// Phải có người đăng nhập trên trình duyệt.
@@ -151,9 +153,9 @@ pub(super) async fn problems(
         }
     };
     let monitor = monitor.to_owned();
-    let locked = ctx.app.vault_key_unused().await?.is_none();
+    let key = ctx.app.vault_key_unused().await?;
     let mut rest = ctx
-        .blocking(move |ctx| of_run(ctx, &monitor, &planned, locked))
+        .blocking(move |ctx| of_run(ctx, &monitor, &planned, key.as_ref()))
         .await?;
     found.append(&mut rest);
     Ok(found)

@@ -1,7 +1,8 @@
 use std::{path::Path, sync::Arc};
 
 use s1post_local::{
-    Db, DbError, Key, NewVaultItem, VaultChange, new_recovery_code, open_with, seal_with,
+    Db, DbError, Key, NewVaultItem, NewVaultStore, StoreSecret, VaultChange, VaultLink,
+    new_recovery_code, open_with, seal_with,
 };
 use serde_json::json;
 
@@ -274,4 +275,140 @@ fn local_values_of_an_older_app_are_sealed_on_the_first_opening() {
     );
     drop(db);
     assert!(!holds(&on_disk(dir.path()), "giá-trị-mới"));
+}
+
+fn linked(name: &str, store: &str, place: &str) -> NewVaultItem {
+    NewVaultItem {
+        name: name.into(),
+        enabled: true,
+        link: Some(VaultLink {
+            store: store.into(),
+            place: place.into(),
+        }),
+        ..NewVaultItem::default()
+    }
+}
+
+fn store(db: &Db, name: &str) -> String {
+    let new = NewVaultStore {
+        name: name.into(),
+        kind: "hashiCorp".into(),
+        config: r#"{"address":"https://kho.vi-du.vn"}"#.into(),
+    };
+    db.add_vault_store(&new).unwrap()
+}
+
+#[test]
+fn a_linked_item_holds_no_value_and_scripts_cannot_write_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Db::open(&dir.path().join("a.db")).unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    let id = db
+        .add_vault_item(&key, &item("khóa", "gia-tri-se-bi-xoa"))
+        .unwrap();
+    let kho = store(&db, "Kho công ty");
+    let link = VaultLink {
+        store: kho.clone(),
+        place: "secret/app#password".into(),
+    };
+    db.set_vault_link(&id, &link).unwrap();
+
+    let found = db.vault_item("khóa").unwrap().unwrap();
+    assert!(found.has_value);
+    assert_eq!(found.link, Some(link));
+    assert_eq!(db.vault_value(&key, &id).unwrap(), None);
+    assert!(matches!(
+        db.put_vault_value(&key, "khóa", "x"),
+        Err(DbError::Linked(name)) if name == "khóa"
+    ));
+
+    // Gõ giá trị thì thôi lấy từ kho.
+    db.set_vault_value(&key, &id, Some("gõ tay")).unwrap();
+    assert_eq!(db.vault_item("khóa").unwrap().unwrap().link, None);
+    assert_eq!(
+        db.vault_value(&key, &id).unwrap().as_deref(),
+        Some("gõ tay")
+    );
+}
+
+#[test]
+fn a_store_keeps_its_secrets_sealed_and_can_come_back_after_removal() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Db::open(&dir.path().join("a.db")).unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    let id = store(&db, "Kho công ty");
+    db.set_store_secret(&key, &id, StoreSecret::Credentials, Some("khoa-dang-nhap"))
+        .unwrap();
+    db.set_store_secret(&key, &id, StoreSecret::Session, Some("phien-dang-nhap"))
+        .unwrap();
+    assert!(db.vault_store(&id).unwrap().unwrap().has_credentials);
+    let bytes = on_disk(dir.path());
+    assert!(!holds(&bytes, "khoa-dang-nhap") && !holds(&bytes, "phien-dang-nhap"));
+    let read = |which| db.store_secret(&key, &id, which).unwrap();
+    assert_eq!(
+        read(StoreSecret::Credentials).as_deref(),
+        Some("khoa-dang-nhap")
+    );
+    assert_eq!(
+        read(StoreSecret::Session).as_deref(),
+        Some("phien-dang-nhap")
+    );
+
+    db.remove_vault_store(&id).unwrap();
+    assert!(db.vault_stores().unwrap().is_empty());
+    let other = store(&db, "Kho công ty");
+    assert!(matches!(
+        db.restore_vault_store(&id),
+        Err(DbError::StoreNameTaken(_))
+    ));
+    db.remove_vault_store(&other).unwrap();
+    db.restore_vault_store(&id).unwrap();
+    assert_eq!(db.vault_stores().unwrap().len(), 1);
+
+    db.reset_vault().unwrap();
+    let kept = db.vault_store(&id).unwrap().unwrap();
+    assert!(!kept.has_credentials);
+    assert_eq!(kept.name, "Kho công ty");
+}
+
+#[test]
+fn links_added_together_are_all_or_nothing() {
+    let db = Db::in_memory().unwrap();
+    let kho = store(&db, "Kho");
+    let new = [linked("một", &kho, "a#b"), linked("một", &kho, "a#c")];
+    assert!(matches!(
+        db.add_vault_links(&new),
+        Err(DbError::NameTaken(_))
+    ));
+    assert!(db.vault_items().unwrap().is_empty());
+}
+
+#[test]
+fn items_saved_before_external_stores_are_all_still_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.db");
+    let id = {
+        let db = Db::open(&path).unwrap();
+        let key = db.vault_key().unwrap().unwrap();
+        db.add_vault_item(&key, &item("cũ", "giá trị cũ")).unwrap()
+    };
+    // Đưa cơ sở dữ liệu về đúng như bản chưa có kho ngoài.
+    let raw = rusqlite::Connection::open(&path).unwrap();
+    raw.execute_batch(
+        "DROP TABLE vault_store;
+         ALTER TABLE vault_item DROP COLUMN store;
+         ALTER TABLE vault_item DROP COLUMN place;
+         PRAGMA user_version = 15;",
+    )
+    .unwrap();
+    drop(raw);
+
+    let db = Db::open(&path).unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    let kept = db.vault_item("cũ").unwrap().unwrap();
+    assert_eq!((kept.id.as_str(), kept.link), (id.as_str(), None));
+    assert_eq!(
+        db.vault_value(&key, &id).unwrap().as_deref(),
+        Some("giá trị cũ")
+    );
 }

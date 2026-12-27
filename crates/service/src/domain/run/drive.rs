@@ -168,6 +168,7 @@ impl Drive {
             traces: Mutex::default(),
             last: Mutex::default(),
             keeps_last: self.config.keep_variables && in_turn,
+            vault: self.replies.vault.clone(),
         });
         self.replies.overheard.join(live.clone());
         let (state, after) = tokio::select! {

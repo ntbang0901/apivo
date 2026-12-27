@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use s1post_core::{Scopes, value_to_text};
-use s1post_local::vault_name;
+use s1post_local::{Key, VaultItem, vault_name};
 use s1post_runner::{Beyond, items};
 
 use super::{
@@ -14,7 +14,7 @@ use super::{
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{run::Planned, vault::VaultScripts},
+    domain::{keystore::blocks_unattended, run::Planned, vault::VaultScripts},
     settings::ProxyMode,
 };
 
@@ -28,13 +28,33 @@ fn locked_out(name: String) -> CheckProblem {
     }
 }
 
+/// Vì sao lượt chạy không có người không lấy được mục này từ két. `key` là `None` khi két khóa.
+fn out_of_reach(
+    ctx: &Ctx,
+    monitor: &str,
+    key: Option<&Key>,
+    item: &VaultItem,
+) -> Result<Option<CheckProblem>, ApiError> {
+    if let Some(link) = &item.link {
+        let why = blocks_unattended(ctx, key, item, link)?;
+        return Ok(why.map(|why| CheckProblem {
+            names: vec![item.name.clone()],
+            ..blocker(CheckKind::Keystore, why)
+        }));
+    }
+    let is_kept = || vault::copied(ctx, &ctx.space()?.id, monitor, item);
+    Ok(match key.is_some() || is_kept()?.is_some() {
+        true => None,
+        false => Some(locked_out(item.name.clone())),
+    })
+}
+
 pub(super) fn of_run(
     ctx: &Ctx,
     monitor: &str,
     planned: &[Planned],
-    locked: bool,
+    key: Option<&Key>,
 ) -> Result<Vec<CheckProblem>, ApiError> {
-    let space = &ctx.space()?.id;
     let db = ctx.db();
     let mut found = vec![];
     let mut questions = BTreeSet::new();
@@ -84,11 +104,8 @@ pub(super) fn of_run(
         let item = db
             .vault_item(name)?
             .filter(|item| item.enabled && item.has_value);
-        if let Some(item) = item
-            && locked
-            && vault::copied(ctx, space, monitor, &item)?.is_none()
-        {
-            found.push(locked_out(name.clone()));
+        if let Some(item) = item {
+            found.extend(out_of_reach(ctx, monitor, key, &item)?);
         }
     }
     for name in vaulted {
@@ -104,9 +121,7 @@ pub(super) fn of_run(
             });
             continue;
         };
-        if locked && vault::copied(ctx, space, monitor, &item)?.is_none() {
-            found.push(locked_out(name));
-        }
+        found.extend(out_of_reach(ctx, monitor, key, &item)?);
     }
     if turned_off {
         let text = "có script dùng két, mà script đang bị cấm dùng két trong Cài đặt > Két bí mật";

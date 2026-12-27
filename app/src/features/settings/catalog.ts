@@ -63,6 +63,7 @@ const TITLES = {
   'vault.lockAfterMin': () => t('Tự khóa két khi không dùng'),
   'vault.lockOnSleep': () => t('Khóa két khi máy ngủ'),
   'vault.scripts': () => t('Khi script dùng két'),
+  'vault.storeCacheMin': () => t('Giữ giá trị lấy từ kho ngoài'),
   trashDays: () => t('Giữ thứ đã xóa trong thùng rác'),
   shortcuts: () => t('Bộ phím'),
   shortcutsOn: () => t('Dùng phím tắt'),

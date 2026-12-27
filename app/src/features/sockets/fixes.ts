@@ -1,6 +1,7 @@
 import type { FailureKind, SendReport, SendSettings } from '@/engine/api';
 import { openProxy } from '@/features/parts/openProxy';
 import { t } from '@/i18n';
+import { contributions } from '@/shell/registry';
 import { docOf, editDoc } from '@/state/docs';
 import { showSection } from '@/state/sections';
 import { openSettings } from '@/state/settingsPage';
@@ -12,8 +13,10 @@ export interface Fix {
 }
 
 /** Những cách sửa ngay được khi bắt tay hỏng. Cách hay dùng nhất đứng đầu. */
-export function fixesFor(id: string, { error, response }: SendReport): Fix[] {
+export function fixesFor(id: string, report: SendReport): Fix[] {
+  const { error, response } = report;
   if (!error) return [];
+  if (error.keystore) return contributions('sendFixes').flatMap(({ steps }) => steps(id, report));
   const set = (label: string, change: Partial<SendSettings>): Fix => ({
     label,
     run: () => {

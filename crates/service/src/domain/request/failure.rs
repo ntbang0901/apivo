@@ -5,7 +5,7 @@ use s1post_runner::{Delivery, LOGIN_NEEDED, NO_KEYS, NO_TOKEN, Redactor, Source}
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::domain::vault;
+use crate::domain::{keystore, vault};
 
 /// Loại lỗi, để giao diện biết nên đưa ra nút nào.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -46,6 +46,10 @@ pub enum FailureKind {
     VaultHost,
     /// Két đang khóa và người dùng không mở.
     VaultLocked,
+    /// Không lấy được giá trị từ kho ngoài.
+    Keystore,
+    /// Kho ngoài cần đăng nhập.
+    KeystoreSignIn,
     /// Còn câu hỏi dạng `{{?Mã OTP}}` chưa ai trả lời.
     Unanswered,
     #[default]
@@ -62,6 +66,34 @@ pub struct Failure {
     /// Người dùng nên thử gì.
     pub hint: Option<String>,
     pub barred: Option<BarredView>,
+    /// Kho ngoài không đưa được giá trị.
+    pub keystore: Option<KeystoreFailure>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+pub struct KeystoreFailure {
+    /// Tên kết nối.
+    pub store: String,
+    /// Tên mục trong két.
+    pub item: String,
+}
+
+impl KeystoreFailure {
+    /// Đọc từ câu lỗi do `domain::keystore` viết.
+    fn read(reason: &str) -> Option<Self> {
+        let start = [keystore::FETCH_FAILED, keystore::SIGN_IN_NEEDED]
+            .into_iter()
+            .find_map(|prefix| Some(reason.split_once(prefix)?.1))?;
+        let (store, rest) = start.split_once('"')?;
+        let (_, item) = rest.split_once("mục \"")?;
+        let end = [item.find("\": "), item.find("\". ")];
+        let item = &item[..end.into_iter().flatten().min()?];
+        Some(Self {
+            store: store.to_owned(),
+            item: item.to_owned(),
+        })
+    }
 }
 
 /// Một mục trong két bị chặn lại vì máy nhận không có trong danh sách được phép của nó.
@@ -131,6 +163,7 @@ impl Failure {
             message: redactor.text(&error.error.to_string()).into_owned(),
             hint: hint(kind, &error.error).map(str::to_owned),
             barred: BarredView::of(error),
+            keystore: None,
         }
     }
 
@@ -151,6 +184,7 @@ impl Failure {
                 _ => None,
             },
             barred: None,
+            keystore: KeystoreFailure::read(reason),
         }
     }
 
@@ -169,6 +203,7 @@ impl Failure {
             message: reason,
             hint: Some("Sửa lại đường dẫn hoặc mật khẩu của file ở trang Chứng chỉ.".into()),
             barred: None,
+            keystore: None,
         }
     }
 }
@@ -216,6 +251,10 @@ fn kind_of_reason(reason: &str) -> FailureKind {
     // Hỏi trước, vì lý do có thể kèm chữ của nhà cung cấp, và két có thể khóa ở giữa bước đăng nhập.
     if reason.contains(vault::LOCKED) {
         FailureKind::VaultLocked
+    } else if reason.contains(keystore::SIGN_IN_NEEDED) {
+        FailureKind::KeystoreSignIn
+    } else if reason.contains(keystore::FETCH_FAILED) {
+        FailureKind::Keystore
     } else if reason.contains("chưa trả lời: ") {
         FailureKind::Unanswered
     } else if reason.starts_with(LOGIN_NEEDED) {
@@ -347,6 +386,22 @@ mod tests {
             let shown = error.to_string();
             assert_eq!(failure(error).kind, expected, "{shown}");
         }
+    }
+
+    #[test]
+    fn the_store_and_item_are_read_back_from_the_reason() {
+        for reason in [
+            "chưa đăng nhập kho \"Vault\" nên chưa lấy được mục \"khóa \"a\"\". Đăng nhập rồi gửi lại",
+            "chưa lấy được giá trị từ kho \"Vault\" cho mục \"khóa \"a\"\": không có secret",
+        ] {
+            let found = Failure::not_sent(reason).keystore.unwrap();
+            assert_eq!(
+                (&*found.store, &*found.item),
+                ("Vault", "khóa \"a\""),
+                "{reason}"
+            );
+        }
+        assert_eq!(Failure::not_sent("URL trống").keystore, None);
     }
 
     #[test]

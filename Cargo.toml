@@ -24,6 +24,7 @@ s1post-grpc = { path = "crates/grpc" }
 s1post-grpc-call = { path = "crates/grpc-call" }
 s1post-http = { path = "crates/http" }
 s1post-inspect = { path = "crates/inspect" }
+s1post-keystore = { path = "crates/keystore" }
 s1post-local = { path = "crates/local" }
 s1post-mock = { path = "crates/mock" }
 s1post-model = { path = "crates/model" }
@@ -94,7 +95,7 @@ tokio-openssl = "0.6.5"
 tokio-tungstenite = { version = "0.30", default-features = false }
 tungstenite = { version = "0.30", default-features = false }
 ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
-tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
 tower = { version = "0.5.3", default-features = false, features = ["util"] }
 url = "2"
 zip = { version = "9.10", default-features = false, features = ["deflate"] }

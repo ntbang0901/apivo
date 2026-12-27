@@ -9,7 +9,7 @@ use std::{fs, io, path::Path};
 
 use s1post_core::value_to_text;
 use s1post_git::Git;
-use s1post_local::{Db, DbError, Key, ScanValueRow};
+use s1post_local::{Db, DbError, Key, ScanValueRow, VaultItem};
 use s1post_runner::Redactor;
 use s1post_scan::{CustomPattern, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner, new_salt};
 use serde::{Deserialize, Serialize};
@@ -149,15 +149,20 @@ pub fn secret_values(values: Values<'_>, layers: &[Layer]) -> Result<Vec<String>
     Ok(known)
 }
 
+/// Mục lấy từ kho ngoài không có giá trị nào trên máy để so.
+fn is_kept_here(item: &VaultItem) -> bool {
+    item.has_value && item.link.is_none()
+}
+
 /// Két có mục nào giữ giá trị không. Hỏi trước khi lấy khóa két, vì lấy khóa có thể làm hệ điều hành
 /// hiện hộp thoại xin phép.
 pub fn has_vault_values(db: &Db) -> Result<bool, DbError> {
-    Ok(db.vault_items()?.iter().any(|item| item.has_value))
+    Ok(db.vault_items()?.iter().any(is_kept_here))
 }
 
 pub fn vault_values(db: &Db, key: &Key) -> Result<Vec<String>, DbError> {
     let mut known = vec![];
-    for item in db.vault_items()?.iter().filter(|item| item.has_value) {
+    for item in db.vault_items()?.iter().filter(|item| is_kept_here(item)) {
         known.extend(db.vault_value(key, &item.id)?);
     }
     Ok(known)

@@ -9,7 +9,15 @@ import { barredFixes, barredRowFixes } from './fixes';
 const barred = { name: 'Khóa', host: 'a.test:81', redirected: false };
 const report = (extra: object = {}) =>
   sendReport({
-    error: { kind: 'vaultHost', code: 'x', message: 'x', hint: null, barred, ...extra },
+    error: {
+      kind: 'vaultHost',
+      code: 'x',
+      message: 'x',
+      hint: null,
+      barred,
+      keystore: null,
+      ...extra,
+    },
   });
 
 it('cho phép máy đó xong rồi mới gửi lại', async () => {

@@ -1,0 +1,566 @@
+mod support;
+
+use std::{sync::Arc, time::Duration};
+
+use s1post_keystore::{Kind, Place, Status, TroubleKind};
+use s1post_testkit::{Reply, Server};
+use serde_json::{Value, json};
+use support::{Memory, keeper, keeper_at, store, vault};
+
+const HOUR: Duration = Duration::from_secs(3600);
+
+fn place(text: &str) -> Place {
+    Place::read(Kind::HashiCorp, text).unwrap()
+}
+
+fn kv2(fields: Value) -> Reply {
+    Reply::json(&json!({ "data": { "data": fields, "metadata": { "version": 3 } } }))
+}
+
+fn mount(server: &Server, path: &str, kind: &str, version: &str) {
+    server.reply(
+        &format!("/v1/sys/internal/ui/mounts/{path}"),
+        Reply::json(&json!({ "data": {
+            "path": format!("{}/", path.split('/').next().unwrap()), "type": kind,
+            "options": { "version": version },
+        } })),
+    );
+}
+
+fn token() -> Value {
+    json!({ "method": "token" })
+}
+
+fn typed() -> Value {
+    json!({ "token": "hvs-token-thu" })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bare_path_is_looked_up_and_many_readers_cause_one_call() {
+    let server = Server::start();
+    mount(&server, "secret/app/prod", "kv", "2");
+    server.reply(
+        "/v1/secret/data/app/prod",
+        kv2(json!({ "password": "mat-khau-1", "user": "an" })).delay(Duration::from_millis(80)),
+    );
+    let keeper = Arc::new(keeper());
+    let sessions = Arc::new(Memory::default());
+    let store = Arc::new(store(vault(server.url(""), token()), typed()));
+
+    let mut readers = tokio::task::JoinSet::new();
+    for at in 0..20 {
+        let (keeper, sessions, store) = (keeper.clone(), sessions.clone(), store.clone());
+        readers.spawn(async move {
+            let field = if at % 2 == 0 { "password" } else { "user" };
+            let place = place(&format!("secret/app/prod#{field}"));
+            keeper
+                .read(&store, &place, HOUR, &*sessions)
+                .await
+                .unwrap()
+                .value
+        });
+    }
+    let mut got = vec![];
+    while let Some(value) = readers.join_next().await {
+        got.push(value.unwrap());
+    }
+    assert_eq!(
+        got.iter().filter(|value| *value == "mat-khau-1").count(),
+        10
+    );
+    let sent = server.requests();
+    assert_eq!(sent.len(), 2, "{}", server.trail());
+    assert_eq!(sent[1].header("x-vault-token"), Some("hvs-token-thu"));
+    assert_eq!(sent[1].header("x-vault-namespace"), Some("nhom-a"));
+    assert_eq!(sent[1].header("x-vault-request"), Some("true"));
+
+    let password = place("secret/app/prod#password");
+    assert_eq!(
+        keeper.peek("kho-1", &password, HOUR).as_deref(),
+        Some("mat-khau-1")
+    );
+    assert!(keeper.age("kho-1", &password).is_some());
+    keeper.forget(Some("kho-1"));
+    assert_eq!(keeper.peek("kho-1", &password, HOUR), None);
+    keeper
+        .read(&store, &password, HOUR, &*sessions)
+        .await
+        .unwrap();
+    keeper
+        .read(&store, &password, Duration::ZERO, &*sessions)
+        .await
+        .unwrap();
+    assert_eq!(server.requests().len(), 6, "{}", server.trail());
+
+    let full = keeper.resolve(&store, &password, &*sessions).await.unwrap();
+    assert_eq!(full.to_string(), "kv2:secret:app/prod#password");
+    let log = sessions.log();
+    assert!(
+        !log.contains("mat-khau") && !log.contains("hvs-token"),
+        "{log}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn kv1_an_old_version_and_a_pasted_data_path_are_read() {
+    let server = Server::start();
+    server.reply(
+        "/v1/cu/app",
+        Reply::json(&json!({ "data": { "key": 12345 }, "lease_duration": 3600 })),
+    );
+    server.reply(
+        "/v1/secret/data/app?version=2",
+        kv2(json!({ "key": "bản hai" })),
+    );
+    server.reply(
+        "/v1/secret/data/data/app",
+        Reply::new(404).body(r#"{"errors":[]}"#),
+    );
+    server.reply("/v1/secret/data/app", kv2(json!({ "key": "mới nhất" })));
+    server.reply(
+        "/v1/secret/data/xoa",
+        Reply::new(404).body(r#"{"data":{"data":null,"metadata":{"deletion_time":"x"}}}"#),
+    );
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(vault(server.url(""), token()), typed());
+    let read = async |text: &str| {
+        let found = keeper.read(&store, &place(text), HOUR, &sessions).await;
+        found
+            .map(|found| found.value)
+            .map_err(|trouble| trouble.message)
+    };
+    assert_eq!(read("kv1:cu:app").await.unwrap(), "12345");
+    assert_eq!(
+        read("kv2:secret:app?version=2#key").await.unwrap(),
+        "bản hai"
+    );
+    assert_eq!(read("kv2:secret:data/app").await.unwrap(), "mới nhất");
+    let gone = read("kv2:secret:xoa").await.unwrap_err();
+    assert!(
+        gone.contains("đã bị xóa") && gone.contains("secret/data/xoa"),
+        "{gone}"
+    );
+    let wrong = read("kv2:secret:app#thiếu").await.unwrap_err();
+    assert!(wrong.contains("Đang có: key"), "{wrong}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refused_read_tells_an_expired_token_from_a_missing_right() {
+    let server = Server::start();
+    let denied = || Reply::new(403).body(r#"{"errors":["permission denied"]}"#);
+    server.reply("/v1/secret/data/kin", denied());
+    server.reply(
+        "/v1/auth/token/lookup-self",
+        Reply::json(&json!({ "data": {} })),
+    );
+    server.reply("/v1/auth/token/lookup-self", denied());
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(vault(server.url(""), token()), typed());
+    let kin = place("kv2:secret:kin");
+    let right = keeper
+        .read(&store, &kin, HOUR, &sessions)
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(right.kind, TroubleKind::Denied);
+    assert!(right.message.contains("Cần quyền read"), "{right}");
+    let gone = keeper
+        .read(&store, &kin, HOUR, &sessions)
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(gone.kind, TroubleKind::SignIn);
+}
+
+fn auth(token: &str, seconds: u32) -> Reply {
+    Reply::json(&json!({ "auth": {
+        "client_token": token, "lease_duration": seconds, "renewable": true,
+    } }))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn app_role_signs_in_alone_and_renews_before_it_runs_out() {
+    let server = Server::start();
+    server.reply("/v1/auth/approle/login", auth("phien-1", 1));
+    server.reply("/v1/auth/token/renew-self", auth("phien-2", 3600));
+    server.reply("/v1/secret/data/a", kv2(json!({ "k": "v" })));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(
+        vault(
+            server.url(""),
+            json!({ "method": "appRole", "roleId": "vai-tro" }),
+        ),
+        json!({ "secretId": "ma-bi-mat" }),
+    );
+    let at = place("kv2:secret:a");
+    // Phiên một giây coi như hết hạn ngay, nên lượt sau đăng nhập lại.
+    keeper
+        .read(&store, &at, Duration::ZERO, &sessions)
+        .await
+        .unwrap();
+    let login = &server.requests()[0];
+    assert!(
+        login.text().contains(r#""role_id":"vai-tro""#),
+        "{}",
+        login.text()
+    );
+    assert!(login.header("x-vault-token").is_none());
+    keeper
+        .read(&store, &at, Duration::ZERO, &sessions)
+        .await
+        .unwrap();
+    assert_eq!(server.trail().matches("approle/login").count(), 2);
+
+    let mut old = sessions.kept.lock().unwrap()["kho-1"].clone();
+    old.expires_at = Some(old.expires_at.unwrap() + 3_000_000);
+    old.more = json!({ "ttl": 36_000 });
+    sessions.kept.lock().unwrap().insert("kho-1".into(), old);
+    keeper
+        .read(&store, &at, Duration::ZERO, &sessions)
+        .await
+        .unwrap();
+    assert!(server.trail().contains("renew-self"), "{}", server.trail());
+    let last = server.requests().pop().unwrap();
+    assert_eq!(last.header("x-vault-token"), Some("phien-2"));
+    assert!(!sessions.log().contains("ma-bi-mat"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_password_is_typed_once_and_the_session_is_kept() {
+    let server = Server::start();
+    server.reply("/v1/auth/ldap/login/an", auth("phien", 3600));
+    server.reply("/v1/secret/data/a", kv2(json!({ "k": "v" })));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(
+        vault(
+            server.url(""),
+            json!({ "method": "password", "engine": "ldap", "username": "an" }),
+        ),
+        json!({}),
+    );
+    let at = place("kv2:secret:a");
+    assert_eq!(keeper.status(&store, &sessions), Status::SignedOut);
+    let need = keeper
+        .read(&store, &at, HOUR, &sessions)
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(need.kind, TroubleKind::SignIn);
+    keeper
+        .enter(&store, "mat-khau-go-tay", &sessions)
+        .await
+        .unwrap();
+    assert!(matches!(
+        keeper.status(&store, &sessions),
+        Status::Ready { until: Some(_) }
+    ));
+    assert_eq!(
+        keeper
+            .read(&store, &at, HOUR, &sessions)
+            .await
+            .unwrap()
+            .value,
+        "v"
+    );
+    assert!(!format!("{:?}{}", sessions.kept, sessions.log()).contains("mat-khau-go-tay"));
+    keeper.sign_out(&store, &sessions);
+    assert_eq!(keeper.status(&store, &sessions), Status::SignedOut);
+    assert!(keeper.read(&store, &at, HOUR, &sessions).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_browser_login_of_vault_accepts_only_its_own_answer() {
+    let server = Server::start();
+    server.reply(
+        "/v1/auth/oidc/oidc/auth_url",
+        Reply::json(&json!({ "data": {
+            "auth_url": "https://idp.example.com/a?state=st-1&nonce=no-1&client_id=x",
+        } })),
+    );
+    server.reply("/v1/auth/oidc/oidc/callback", auth("phien", 3600));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(
+        vault(server.url(""), json!({ "method": "oidc", "role": "dev" })),
+        json!({}),
+    );
+    let redirect = s1post_keystore::Keeper::redirect(&store).unwrap();
+    assert_eq!(redirect, "http://localhost:8250/oidc/callback");
+    let browser = keeper
+        .begin_browser(&store, redirect, &sessions)
+        .await
+        .unwrap();
+    assert!(browser.url.starts_with("https://idp.example.com/a?"));
+    let asked: Value = serde_json::from_slice(&server.requests()[0].body).unwrap();
+    assert_eq!(asked["role"], "dev");
+    let client_nonce = asked["client_nonce"].as_str().unwrap().to_owned();
+
+    let wrong = keeper
+        .finish_browser(
+            &store,
+            &browser,
+            "/oidc/callback?state=khac&code=c",
+            &sessions,
+        )
+        .await
+        .err()
+        .unwrap();
+    assert!(wrong.message.contains("state không khớp"), "{wrong}");
+    assert!(browser.stray("/oidc/callback?code=c").is_some());
+    assert!(browser.stray("/oidc/callback?state=st-1&error=x").is_none());
+    keeper
+        .finish_browser(
+            &store,
+            &browser,
+            "/oidc/callback?state=st-1&code=ma-doi",
+            &sessions,
+        )
+        .await
+        .unwrap();
+    let back = server.requests().pop().unwrap();
+    for part in [
+        "state=st-1",
+        "nonce=no-1",
+        "code=ma-doi",
+        &format!("client_nonce={client_nonce}"),
+    ] {
+        assert!(back.target().contains(part), "{}", back.target());
+    }
+    assert!(matches!(
+        keeper.status(&store, &sessions),
+        Status::Ready { .. }
+    ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn folders_and_field_names_are_listed_without_values() {
+    let server = Server::start();
+    server.reply(
+        "/v1/sys/internal/ui/mounts",
+        Reply::json(&json!({ "data": { "secret": {
+            "secret/": { "type": "kv", "options": { "version": "2" } },
+            "database/": { "type": "database" },
+        } } })),
+    );
+    server.reply(
+        "/v1/secret/metadata/app?list=true",
+        Reply::json(&json!({ "data": { "keys": ["prod", "cũ/", "a#b"] } })),
+    );
+    server.reply(
+        "/v1/secret/metadata/trong?list=true",
+        Reply::new(404).body(r#"{"errors":[]}"#),
+    );
+    server.reply(
+        "/v1/secret/data/app/prod",
+        kv2(json!({ "user": "an", "password": "kin" })),
+    );
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(vault(server.url(""), token()), typed());
+    let browse = async |at: &str| {
+        let page = keeper
+            .browse(&store, at, None, "", &sessions)
+            .await
+            .unwrap();
+        page.entries
+            .into_iter()
+            .map(|entry| format!("{} {} {}", entry.name, entry.place, entry.folder))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(browse("").await, ["secret/ kv2:secret: true"]);
+    assert_eq!(
+        browse("kv2:secret:app/").await,
+        [
+            "prod kv2:secret:app/prod false",
+            "cũ/ kv2:secret:app/cũ/ true",
+            "a#b kv2:secret:app/a%23b false",
+        ]
+    );
+    assert!(browse("kv2:secret:trong/").await.is_empty());
+    server.reply(
+        "/v1/secret/metadata/50%25%20c%C5%A9%3F?list=true",
+        Reply::json(&json!({ "data": { "keys": ["trong"] } })),
+    );
+    assert_eq!(
+        browse("kv2:secret:50%25 cũ%3F/").await,
+        ["trong kv2:secret:50%25 cũ%3F/trong false"]
+    );
+    server.reply("/v1/secret/metadata/cam?list=true", Reply::new(403));
+    server.reply("/v1/auth/token/lookup-self", Reply::json(&json!({})));
+    let denied = keeper.browse(&store, "kv2:secret:cam/", None, "", &sessions);
+    let denied = denied.await.err().unwrap();
+    assert!(denied.message.contains("quyền list"), "{denied}");
+    assert_eq!(
+        browse("kv2:secret:app/prod").await,
+        [
+            "user kv2:secret:app/prod#user false",
+            "password kv2:secret:app/prod#password false",
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dynamic_secret_gives_its_two_fields_from_one_lease() {
+    let server = Server::start();
+    let account = |name: &str| {
+        Reply::json(&json!({
+            "lease_id": "database/creds/ro/1", "lease_duration": 600,
+            "data": { "username": name, "password": format!("{name}-mk") },
+        }))
+    };
+    server.reply("/v1/database/creds/ro", account("v-1"));
+    server.reply("/v1/database/creds/ro", account("v-2"));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(vault(server.url(""), token()), typed());
+    let read = async |field: &str| {
+        let at = place(&format!("raw:database/creds/ro#{field}"));
+        keeper
+            .read(&store, &at, Duration::ZERO, &sessions)
+            .await
+            .unwrap()
+            .value
+    };
+    assert_eq!(read("username").await, "v-1");
+    assert_eq!(read("password").await, "v-1-mk");
+    assert_eq!(server.requests().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_standby_node_is_followed_once_and_a_sealed_vault_is_named() {
+    let real = Server::start();
+    real.reply("/v1/secret/data/a", kv2(json!({ "k": "từ node chính" })));
+    let standby = Server::start();
+    standby.reply(
+        "/v1/secret/data/a",
+        Reply::new(307).header("Location", real.url("/v1/secret/data/a")),
+    );
+    standby.reply(
+        "/v1/secret/data/khoa",
+        Reply::new(503).body(r#"{"errors":["Vault is sealed"]}"#),
+    );
+    standby.reply("/v1/sys/health", Reply::new(503));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(vault(standby.url(""), token()), typed());
+    let found = keeper
+        .read(&store, &place("kv2:secret:a"), HOUR, &sessions)
+        .await
+        .unwrap();
+    assert_eq!(found.value, "từ node chính");
+    let sealed = keeper
+        .read(&store, &place("kv2:secret:khoa"), HOUR, &sessions)
+        .await;
+    let sealed = sealed.err().unwrap();
+    assert!(sealed.message.contains("niêm phong"), "{sealed}");
+    assert!(keeper.check(&store, &sessions).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_jwt_from_the_company_provider_is_traded_for_a_vault_token() {
+    let server = Server::start();
+    server.reply(
+        "/idp/.well-known/openid-configuration",
+        Reply::json(&json!({
+            "authorization_endpoint": "https://idp.example.com/authorize",
+            "token_endpoint": server.url("/idp/token"),
+        })),
+    );
+    server.reply(
+        "/idp/token",
+        Reply::json(&json!({ "access_token": "truy-cap", "id_token": "the-id-token" })),
+    );
+    server.reply("/v1/auth/jwt/login", auth("phien-jwt", 3600));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(
+        vault(
+            server.url(""),
+            json!({ "method": "jwt", "issuer": server.url("/idp"), "clientId": "ung-dung", "role": "dev" }),
+        ),
+        json!({}),
+    );
+    let redirect = "http://127.0.0.1:9/callback".to_owned();
+    let browser = keeper
+        .begin_browser(&store, redirect, &sessions)
+        .await
+        .unwrap();
+    let page = url::Url::parse(&browser.url).unwrap();
+    let query: std::collections::HashMap<_, _> = page.query_pairs().into_owned().collect();
+    assert_eq!(query["scope"], "openid");
+    assert_eq!(query["code_challenge_method"], "S256");
+    let back = format!("/callback?code=ma-doi&state={}", query["state"]);
+    keeper
+        .finish_browser(&store, &browser, &back, &sessions)
+        .await
+        .unwrap();
+    let login = server.requests().pop().unwrap();
+    let body: Value = serde_json::from_slice(&login.body).unwrap();
+    assert_eq!(body, json!({ "jwt": "the-id-token", "role": "dev" }));
+    assert!(matches!(
+        keeper.status(&store, &sessions),
+        Status::Ready { .. }
+    ));
+    assert!(
+        !sessions.log().contains("the-id-token"),
+        "{}",
+        sessions.log()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_token_file_of_the_vault_command_is_read_and_its_troubles_name_that_command() {
+    let server = Server::start();
+    server.reply("/v1/secret/data/a", kv2(json!({ "k": "v" })));
+    server.reply("/v1/secret/data/b", Reply::new(403));
+    server.reply("/v1/auth/token/lookup-self", Reply::new(403));
+    let home = tempfile::tempdir().unwrap();
+    let keeper = keeper_at(Some(home.path().to_owned()), None, vec![]);
+    let sessions = Memory::default();
+    let auth = json!({ "method": "token", "fromFile": true });
+    let store = store(vault(server.url(""), auth), json!({}));
+    assert_eq!(keeper.step(&store), None, "app không thay được file này");
+    let read = async |at: &str| keeper.read(&store, &place(at), HOUR, &sessions).await;
+    let missing = read("kv2:secret:a").await.err().unwrap();
+    assert!(missing.message.contains("vault login"), "{missing}");
+    assert!(server.requests().is_empty());
+
+    std::fs::write(home.path().join(".vault-token"), "hvs-tu-file\n").unwrap();
+    assert_eq!(read("kv2:secret:a").await.unwrap().value, "v");
+    let last = server.requests().pop().unwrap();
+    assert_eq!(last.header("x-vault-token"), Some("hvs-tu-file"));
+    let expired = read("kv2:secret:b").await.err().unwrap();
+    assert_eq!(expired.kind, TroubleKind::Denied);
+    assert!(expired.message.contains("vault login"), "{expired}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn checking_with_a_dead_typed_token_is_a_failure_and_with_none_is_not_signed_in() {
+    let server = Server::start();
+    server.reply("/v1/sys/health", Reply::new(200));
+    server.reply("/v1/auth/token/lookup-self", Reply::new(403));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let dead = store(vault(server.url(""), token()), typed());
+    let error = keeper.check(&dead, &sessions).await.err().unwrap();
+    assert!(error.message.contains("hết hạn"), "{error}");
+    let empty = store(vault(server.url(""), token()), json!({}));
+    let reach = keeper.check(&empty, &sessions).await.unwrap();
+    assert!(!reach.signed_in, "{}", reach.detail);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_old_version_is_not_pretended_on_kv1() {
+    let server = Server::start();
+    server.reply("/v1/kv/a", Reply::json(&json!({ "data": { "k": "v" } })));
+    let keeper = keeper();
+    let store = store(vault(server.url(""), token()), typed());
+    let old = place("kv1:kv:a?version=2");
+    let error = keeper.read(&store, &old, HOUR, &Memory::default()).await;
+    assert!(error.err().unwrap().message.contains("KV 1"));
+    assert!(server.requests().is_empty());
+}

@@ -4459,6 +4459,7 @@ dependencies = [
  "s1post-git",
  "s1post-http",
  "s1post-inspect",
+ "s1post-keystore",
  "s1post-local",
  "s1post-mock",
  "s1post-model",
@@ -4662,6 +4663,28 @@ dependencies = [
  "similar",
  "thiserror 2.0.24",
  "ts-rs",
+]
+
+[[package]]
+name = "s1post-keystore"
+version = "0.2.2"
+dependencies = [
+ "base64 0.22.1",
+ "percent-encoding",
+ "quick-xml 0.42.0",
+ "s1post-auth",
+ "s1post-core",
+ "s1post-http",
+ "s1post-model",
+ "s1post-oauth",
+ "s1post-runner",
+ "s1post-testkit",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "ts-rs",
+ "url",
 ]
 
 [[package]]
@@ -4883,6 +4906,7 @@ dependencies = [
  "s1post-grpc-call",
  "s1post-http",
  "s1post-inspect",
+ "s1post-keystore",
  "s1post-local",
  "s1post-mock",
  "s1post-model",

@@ -1,16 +1,21 @@
 //! Két bí mật của máy, dùng chung với app.
 
-use std::{env, fs, sync::Arc};
+use std::{collections::HashMap, env, fs, sync::Arc};
 
 use anyhow::{Context, Result, anyhow, bail};
 use async_trait::async_trait;
-use s1post_local::{DATABASE, Db, FileKey, Key, VaultItem, check_vault_name, vault_name};
+use s1post_http::ClientConfig;
+use s1post_keystore::Keeper;
+use s1post_local::{
+    DATABASE, Db, DbError, FileKey, Key, VaultItem, VaultLink, check_vault_name, vault_name,
+};
 use s1post_runner::{ScriptAsker, Vault, VaultSecret};
 use s1post_script::VaultCall;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, OnceCell};
 
 use crate::{
     ask::{Answer, hidden},
+    keystore::{self, Desk},
     machine::data_dir,
     problem,
 };
@@ -77,7 +82,10 @@ async fn check(db: &Arc<Db>, password: String) -> Result<Option<Key>> {
 #[derive(Default)]
 pub struct MachineVault {
     allows_scripts: bool,
+    /// Proxy và chứng chỉ của lần chạy, dùng cả khi gọi kho ngoài.
+    network: ClientConfig,
     opened: Mutex<Opened>,
+    keeper: OnceCell<Keeper>,
 }
 
 #[derive(Default)]
@@ -86,6 +94,8 @@ struct Opened {
     key: Option<Key>,
     /// Vì sao không mở được. Có rồi thì không hỏi lại ở từng request.
     refused: Option<String>,
+    /// Theo kết nối và chỗ: kho ngoài đã hỏng thì request sau không chờ lại.
+    failed: HashMap<(String, String), String>,
 }
 
 fn said(error: impl Into<anyhow::Error>) -> String {
@@ -93,11 +103,40 @@ fn said(error: impl Into<anyhow::Error>) -> String {
 }
 
 impl MachineVault {
-    pub fn new(allows_scripts: bool) -> Self {
+    pub fn new(allows_scripts: bool, network: ClientConfig) -> Self {
         Self {
             allows_scripts,
+            network,
             ..Self::default()
         }
+    }
+
+    /// Các request chạy song song cùng cần một mục thì xếp hàng ở đây, nên một lỗi chỉ phải chờ một lần.
+    async fn linked(
+        &self,
+        db: &Arc<Db>,
+        key: Key,
+        item: &VaultItem,
+        link: &VaultLink,
+    ) -> Result<String, String> {
+        let keeper = self
+            .keeper
+            .get_or_try_init(|| async { keystore::keeper(self.network.clone()) })
+            .await?;
+        let desk = Desk {
+            db: db.clone(),
+            key,
+        };
+        let place = (link.store.clone(), link.place.clone());
+        let mut opened = self.opened.lock().await;
+        if let Some(why) = opened.failed.get(&place) {
+            return Err(why.clone());
+        }
+        let found = keystore::fetch(keeper, &desk, item, link).await;
+        if let Err(why) = &found {
+            opened.failed.insert(place, why.clone());
+        }
+        found
     }
 
     async fn key(&self, db: &Arc<Db>, name: &str) -> Result<Key, String> {
@@ -135,7 +174,11 @@ impl MachineVault {
 
     async fn read(&self, db: &Arc<Db>, item: &VaultItem) -> Result<Option<VaultSecret>, String> {
         let key = self.key(db, &item.name).await?;
-        let Some(value) = db.vault_value(&key, &item.id).map_err(said)? else {
+        let value = match &item.link {
+            Some(link) => Some(self.linked(db, key, item, link).await?),
+            None => db.vault_value(&key, &item.id).map_err(said)?,
+        };
+        let Some(value) = value else {
             return Ok(None);
         };
         db.touch_vault_item(&item.id).map_err(said)?;
@@ -183,6 +226,9 @@ impl Vault for MachineVault {
                 if let Some(db) = self.db(false).await?
                     && let Some(item) = db.vault_item(&name).map_err(said)?
                 {
+                    if item.link.is_some() {
+                        return Err(said(DbError::Linked(item.name)));
+                    }
                     self.key(&db, &name).await?;
                     db.remove_vault_items(&[item.id]).map_err(said)?;
                 }

@@ -8,6 +8,7 @@ use crate::domain::{
     asks::Ask,
     console::ConsoleEntry,
     dataset::DatasetTrouble,
+    keystore::KeystoreSignInView,
     login::LoginView,
     monitor::MonitorPoint,
     run::result::{RunCounts, RunEntry, RunRow},
@@ -67,6 +68,12 @@ pub enum AppEvent {
         /// `máy:cổng` đang mở kết nối tới. `null` là đã nối được và đợi server trả lời.
         connecting: Option<String>,
     },
+    /// Một lần gửi bắt đầu hoặc thôi đợi giá trị từ kho bí mật ngoài. Nhiều kho có thể cùng được đợi.
+    ReadingStore {
+        send: String,
+        store: String,
+        done: bool,
+    },
     /// Response của một lần gửi đang về và vừa có thêm. Đọc bằng `response.incoming`.
     Receiving {
         send: String,
@@ -108,8 +115,12 @@ pub enum AppEvent {
     Console {
         entries: Vec<ConsoleEntry>,
     },
-    /// Mục, khóa hoặc quyền dùng két đã đổi.
+    /// Mục, khóa, kho ngoài hoặc quyền dùng két đã đổi.
     VaultChanged,
+    /// Một lần đăng nhập kho ngoài sang bước khác.
+    KeystoreSignIn {
+        view: KeystoreSignInView,
+    },
     /// Một lần gửi hay một lần chạy đang đứng đợi người dùng. Trả lời bằng `asks.answer`, hoặc
     /// `vault.unlock` khi nó đợi két mở.
     Asked {

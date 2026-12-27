@@ -26,16 +26,22 @@ use super::{
 use crate::{
     ApiError, App, ErrorCode,
     ctx::Ctx,
-    domain::request::{
-        Failure,
-        recorder::Recorder,
-        report::{HopView, SendReport, SendState},
+    domain::{
+        asks::Replies,
+        request::{
+            Failure,
+            recorder::Recorder,
+            report::{HopView, SendReport, SendState},
+        },
     },
     space::lock,
 };
 
 /// Đầu gửi lệnh vào các lời gọi đang mở, theo workspace và tên lần gửi.
 static OPEN: LazyLock<Mutex<Senders>> = LazyLock::new(Mutex::default);
+
+/// `PERMISSION_DENIED` và `UNAUTHENTICATED`, như 403 và 401 của HTTP.
+const REFUSED: [u32; 2] = [7, 16];
 
 type Senders = HashMap<(String, String), UnboundedSender<Say>>;
 
@@ -157,7 +163,9 @@ pub(super) async fn call(ctx: Ctx, params: Params) -> Result<SendReport, ApiErro
         workspace: space.id.clone(),
         files,
     };
-    let mut options = plan.options(&ctx);
+    let replies = Replies::of_send(&params.send);
+    replies.overheard.join(recorder.clone());
+    let mut options = plan.options_among(&ctx, &replies);
     options.callers = vec![Arc::new(GrpcCaller::new(Arc::new(definitions)))];
     options.viewer = Some(viewer);
     let outcome = runner
@@ -176,6 +184,10 @@ pub(super) async fn call(ctx: Ctx, params: Params) -> Result<SendReport, ApiErro
             let vaulted = recorder.vaulted();
             report.hops = vec![HopView::called(answer, &recorder.redactor()).without(&vaulted)];
             answered(&ctx, &mut report, answer, &vaulted);
+            let code = report.grpc.as_ref().map(|outcome| outcome.code);
+            if code.is_some_and(|code| REFUSED.contains(&code)) {
+                report.stale = replies.vault.outside.drop_stale(&ctx.app);
+            }
             note(
                 &ctx,
                 &params.send,

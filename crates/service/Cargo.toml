@@ -26,6 +26,7 @@ s1post-grpc-call.workspace = true
 openssl.workspace = true
 s1post-http.workspace = true
 s1post-inspect.workspace = true
+s1post-keystore.workspace = true
 s1post-local.workspace = true
 s1post-mock.workspace = true
 s1post-monitor.workspace = true

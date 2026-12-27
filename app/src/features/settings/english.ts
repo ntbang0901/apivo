@@ -329,6 +329,9 @@ export const english: Dictionary = {
   'Tự khóa két khi không dùng': 'Lock the vault when idle',
   'Khóa két khi máy ngủ': 'Lock the vault when the computer sleeps',
   'Khi script dùng két': 'When a script uses the vault',
+  'Giữ giá trị lấy từ kho ngoài': 'Keep values from external stores',
+  'Giá trị chỉ nằm trong bộ nhớ, tối đa 60 phút. Để 0 là mỗi request lấy lại từ kho.':
+    'Values stay in memory only, for up to 60 minutes. 0 fetches them again for every request.',
   'Hỏi trước': 'Ask first',
   'Luôn từ chối': 'Always deny',
   'Khóa két': 'Locking the vault',
@@ -340,4 +343,5 @@ export const english: Dictionary = {
     'When asked, you can allow once, always allow a collection, or deny.',
   phút: 'min',
   Script: 'Scripts',
+  'Kho bí mật ngoài': 'External secret stores',
 };

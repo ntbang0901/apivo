@@ -312,7 +312,14 @@ describe('gọi', () => {
         sendReport({
           state: 'notSent',
           response: null,
-          error: { kind: 'other', code: '', message: 'chưa chọn method', hint: null, barred: null },
+          error: {
+            kind: 'other',
+            code: '',
+            message: 'chưa chọn method',
+            hint: null,
+            barred: null,
+            keystore: null,
+          },
         }),
       ),
     );
@@ -338,6 +345,7 @@ describe('gọi', () => {
             message: 'server không bật reflection',
             hint: null,
             barred: null,
+            keystore: null,
           },
         }),
       ),
@@ -347,6 +355,19 @@ describe('gọi', () => {
       'aria-selected',
       'true',
     );
+  });
+
+  it('server từ chối giá trị giữ từ lâu thì mời lấy giá trị mới rồi gọi lại', async () => {
+    show({ method: 'shop.v1.Orders/Create' });
+    await screen.findByText('một-một');
+    await userEvent.click(button('Gọi'));
+    const refused = grpcResult({ code: 16, name: 'UNAUTHENTICATED' });
+    const stale = [{ name: 'Khóa prod', age: 180_000 }];
+    await act(async () => answer(sendReport({ grpc: refused, stale })));
+    expect(screen.getByText(/“Khóa prod” lấy từ kho cách đây 3 phút/)).toBeVisible();
+    await userEvent.click(button('Lấy giá trị mới rồi gửi lại'));
+    await waitFor(() => expect(engine.paramsOf('grpc.call')).toHaveLength(2));
+    expect(engine.paramsOf('request.send')).toEqual([]);
   });
 
   it('một-một đang chạy chỉ có nút Hủy', async () => {
@@ -390,7 +411,14 @@ it('gọi hỏng vì proxy riêng của collection thì mở đúng cài đặt 
       { id: 'settings', title: () => 'x', order: 1, component: () => null, holds: ['settings'] },
     ],
   });
-  const error = { kind: 'proxy', code: '', message: 'hỏng', hint: null, barred: null } as const;
+  const error = {
+    kind: 'proxy',
+    code: '',
+    message: 'hỏng',
+    hint: null,
+    barred: null,
+    keystore: null,
+  } as const;
   const shown = renderHook(() => useSection('group', 'kho', 'overview'));
   render(<Failed id="a" report={sendReport({ state: 'failed', response: null, error })} />);
   await userEvent.click(button('Mở cài đặt proxy'));

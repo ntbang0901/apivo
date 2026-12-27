@@ -14,6 +14,7 @@ import { useSession } from '@/state/session';
 import { useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
+import { sendReport } from '../../../tests/report';
 import { fillWorld } from '../../../tests/world';
 import { FEATURES } from '..';
 import { blankSocket } from './doc';
@@ -152,6 +153,7 @@ it('server từ chối thì mở thẳng phần Bắt tay có lời server', asy
     warnings: [],
     missingVariables: [],
     barred: [],
+    stale: [],
     elapsed: 12,
   } as unknown as SocketView['report'];
   engine({ state: 'closed', report, since: null });
@@ -422,6 +424,30 @@ it('nối hỏng vì proxy riêng của collection thì mở đúng cài đặt 
   const shown = renderHook(() => useSection('group', 'kho', 'overview'));
   fixesFor('a', { error, response: null } as SendReport)[0]?.run();
   await waitFor(() => expect(shown.result.current[0]).toBe('settings'));
+});
+
+it('chưa đăng nhập kho ngoài thì chỗ báo lỗi bắt tay mời đăng nhập', () => {
+  const keystore = { store: 'Vault công ty', item: 'Khóa prod' };
+  fillWorld([{ id: 'chat', doc: socket(), open: true }]);
+  const report = sendReport({
+    state: 'notSent',
+    response: null,
+    error: { kind: 'keystoreSignIn', code: '', message: 'x', hint: null, barred: null, keystore },
+  });
+  const labels = fixesFor('chat', report).map(({ label }) => label);
+  expect(labels).toEqual(['Đăng nhập rồi gửi lại', 'Mở kho']);
+});
+
+it('bị từ chối vì giá trị giữ từ lâu thì lấy giá trị mới rồi nối lại', async () => {
+  const report = sendReport({ stale: [{ name: 'Khóa prod', age: 180_000 }], hops: [] });
+  const refused = { ...report, response: { ...report.response, status: 401, reason: 'No' } };
+  const fake = engine({ state: 'closed', since: null, report: refused as SocketView['report'] });
+  open();
+  await click('Nối');
+  expect(await screen.findByText(/“Khóa prod” lấy từ kho cách đây 3 phút/)).toBeInTheDocument();
+  await click('Lấy giá trị mới rồi gửi lại');
+  await waitFor(() => expect(fake.paramsOf('socket.connect')).toHaveLength(2));
+  expect(fake.paramsOf('request.send')).toEqual([]);
 });
 
 it('lệnh Tạo WebSocket mở một nháp trống', () => {

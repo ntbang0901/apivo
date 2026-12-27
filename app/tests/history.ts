@@ -34,6 +34,7 @@ export const reportOf = (id: string, history: number | null): SendReport => ({
   visualizer: null,
   barred: [],
   lockedScript: false,
+  stale: [],
   elapsed: 12,
 });
 

@@ -21,6 +21,7 @@ use ts_rs::TS;
 use crate::{ApiError, App, AppEvent, ctx::Ctx, domain::monitor, route::Route};
 pub(crate) use access::{QuietVault, RunVault, VaultReplies, scripts_in};
 pub(crate) use grants::{Owner, edited_scripts, follow_edit};
+pub(crate) use items::{VaultItemView, check_name, clean_domains};
 use lock::Open;
 pub(crate) use usage::{builds_names, collect as items_named_in};
 
@@ -83,6 +84,8 @@ pub struct VaultSettings {
     pub lock_after_min: u32,
     pub lock_on_sleep: bool,
     pub scripts: VaultScripts,
+    /// Số phút giữ giá trị lấy từ kho ngoài trong bộ nhớ, tối đa 60. 0 là mỗi request lấy lại.
+    pub store_cache_min: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -99,6 +102,7 @@ impl Default for VaultSettings {
             lock_after_min: 15,
             lock_on_sleep: true,
             scripts: VaultScripts::Ask,
+            store_cache_min: 60,
         }
     }
 }

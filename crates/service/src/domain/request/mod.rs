@@ -136,7 +136,7 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     cookies::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
     let live = Arc::new(Live::new(new_id(), params.send.clone()));
     let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan).following(live.clone()));
-    let replies = Replies::default();
+    let replies = Replies::of_send(&params.send);
     replies.overheard.join(recorder.clone());
     let options = plan.options_among(&ctx, &replies);
     let stop = space.begin(&params.send);
@@ -170,6 +170,11 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
         space.save_cookies(&ctx.app)?;
     }
     history::remember(&ctx, &compose, &plan, &mut report, &recorder).await?;
+    // Chỉ cho lần vừa gửi, không ghi vào lịch sử.
+    let refused = report.response.as_ref();
+    if refused.is_some_and(|response| matches!(response.status, 401 | 403)) {
+        report.stale = replies.vault.outside.drop_stale(&ctx.app);
+    }
     Ok(report)
 }
 
@@ -187,7 +192,7 @@ impl Plan {
     }
 
     /// `replies` là những gì người dùng đã trả lời ở phần khác của cùng lần gửi hay lần chạy.
-    fn options_among(&self, ctx: &Ctx, replies: &Replies) -> RunOptions {
+    pub(crate) fn options_among(&self, ctx: &Ctx, replies: &Replies) -> RunOptions {
         let settings = ctx.settings();
         let answers = self.answers.clone();
         let everywhere = Everywhere::new(ctx, self.chosen.clone(), answers, replies.clone());
