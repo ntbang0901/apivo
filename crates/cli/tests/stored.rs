@@ -128,6 +128,9 @@ fn what_cannot_be_told_apart_or_found_is_said_and_a_url_still_works() {
 
     ok(&place, &["send", &place.server.url("/don")]);
     assert_eq!(place.server.requests().len(), 1);
+    std::fs::write(place.path("w/s1post.yaml"), "<<<<<<< ta\n").unwrap();
+    ok(&place, &["send", &format!("{}/don", place.server.host())]);
+    assert_eq!(place.server.requests().len(), 2);
 }
 
 #[test]

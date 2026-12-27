@@ -181,7 +181,16 @@ fn lookup(args: &SendArgs) -> Result<Option<(Option<String>, String, Workspace)>
             return Ok(None);
         }
     }
-    let files = space::open(chosen, Some(&key))?.files;
+    // Workspace đang hỏng không được chặn việc gửi một địa chỉ gõ tay.
+    let is_host = key
+        .split('/')
+        .next()
+        .is_some_and(|host| host.contains(['.', ':']));
+    let files = match space::open(chosen, Some(&key)) {
+        Ok(space) => space.files,
+        Err(_) if chosen.is_none() && !is_file && is_host => return Ok(None),
+        Err(error) => return Err(error),
+    };
     let exists = |key: &str| !find::lookup(&files, key, &SENDABLE).is_empty();
     if exists(&key) {
         return Ok(Some((method, key, files)));
