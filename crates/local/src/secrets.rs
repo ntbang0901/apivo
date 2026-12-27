@@ -99,6 +99,6 @@ impl Db {
     }
 }
 
-fn place(owner: &str, name: &str) -> String {
+pub(crate) fn place(owner: &str, name: &str) -> String {
     format!("{owner}\n{name}")
 }

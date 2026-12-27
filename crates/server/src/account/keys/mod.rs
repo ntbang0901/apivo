@@ -1,0 +1,204 @@
+//! Khóa API. Quyền thật của một khóa luôn là phần chung của quyền người tạo lúc gọi và giới hạn của
+//! khóa, nên người tạo mất quyền thì khóa cũng mất.
+
+use axum::http::Method;
+use rusqlite::params;
+use s1post_access::Caller;
+use s1post_wire::KeyInfo;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::json;
+
+mod issue;
+mod revoke;
+mod rules;
+
+use issue::{create, rotate};
+use revoke::{revoke_many, revoke_one};
+use rules::{COLUMNS, Stored, find, keeper, manages_team, name_of, stored, within};
+
+use super::me::Nothing;
+use crate::{
+    audit,
+    data::Tx,
+    door::{Call, Endpoint, error::Trouble},
+};
+
+pub(super) const LONGEST_DAYS: i64 = 100 * 365;
+
+#[derive(Deserialize, JsonSchema)]
+pub struct Filter {
+    /// `mine` (mặc định) hoặc `team`.
+    #[serde(default)]
+    scope: Option<String>,
+    #[serde(default)]
+    q: Option<String>,
+    /// `active`, `off`, `expired` hoặc `revoked`.
+    #[serde(default)]
+    state: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Patch {
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    off: Option<bool>,
+}
+
+pub fn endpoints() -> Vec<Endpoint> {
+    vec![
+        Endpoint::session(Method::POST, "/api/v1/keys", "Tạo khóa API", create),
+        Endpoint::session(Method::GET, "/api/v1/keys", "Liệt kê khóa API", list),
+        Endpoint::session(
+            Method::POST,
+            "/api/v1/keys/revoke",
+            "Thu nhiều khóa",
+            revoke_many,
+        ),
+        Endpoint::session(Method::GET, "/api/v1/keys/{id}", "Xem một khóa", read_one),
+        Endpoint::session(
+            Method::PATCH,
+            "/api/v1/keys/{id}",
+            "Đổi tên, tắt bật khóa",
+            patch,
+        ),
+        Endpoint::session(
+            Method::POST,
+            "/api/v1/keys/{id}/rotate",
+            "Đổi token của khóa",
+            rotate,
+        ),
+        Endpoint::session(
+            Method::DELETE,
+            "/api/v1/keys/{id}",
+            "Thu một khóa",
+            revoke_one,
+        ),
+    ]
+}
+
+const STATES: [&str; 4] = ["active", "off", "expired", "revoked"];
+
+fn state_of(key: &KeyInfo, now: i64) -> &'static str {
+    if key.revoked_at.is_some() {
+        "revoked"
+    } else if key.expires_at.is_some_and(|until| until <= now) {
+        "expired"
+    } else if key.off {
+        "off"
+    } else {
+        "active"
+    }
+}
+
+fn note(
+    tx: &Tx,
+    who: &Caller,
+    ip: &str,
+    act: &str,
+    key: &KeyInfo,
+    team: Option<&str>,
+) -> Result<(), Trouble> {
+    audit::write(
+        tx.db,
+        tx.now,
+        &audit::Entry {
+            team,
+            actor: Some(&who.account),
+            credential: Some(&who.credential),
+            ip: Some(ip),
+            act,
+            place: &format!("key:{}", key.id),
+            detail: json!({ "name": key.name, "account": key.account_name, "limits": key.limits }),
+            ..audit::Entry::default()
+        },
+    )
+}
+
+async fn list(call: Call, who: Caller, asked: Filter) -> Result<Vec<KeyInfo>, Trouble> {
+    let keeper = keeper(&call, &who)?;
+    call.read(move |db, access, who| {
+        let team = super::team_of(db, &who.account)?;
+        let whole = match asked.scope.as_deref() {
+            None | Some("mine") => false,
+            Some("team") => {
+                if keeper.is_key || !manages_team(access, who, team.as_deref())? {
+                    return Err(Trouble::forbidden("bạn không quản lý khóa của team"));
+                }
+                true
+            }
+            Some(_) => return Err(Trouble::invalid_field("scope", "scope là mine hoặc team")),
+        };
+        let sql = format!(
+            "SELECT {COLUMNS} FROM credential c JOIN account a ON a.id = c.account
+             WHERE c.kind = 'key' AND CASE WHEN ?1 THEN c.team = ?2 ELSE c.account = ?3 END
+             ORDER BY c.created_at DESC, c.id"
+        );
+        let rows: Vec<Stored> = db
+            .prepare(&sql)?
+            .query_map(params![whole, team, who.account], stored)?
+            .collect::<rusqlite::Result<_>>()?;
+        let state = asked.state.as_deref();
+        if state.is_some_and(|state| !STATES.contains(&state)) {
+            return Err(Trouble::invalid_field(
+                "state",
+                "state là active, off, expired hoặc revoked",
+            ));
+        }
+        let wanted = asked.q.as_deref().unwrap_or_default().to_lowercase();
+        let keys = rows.into_iter().map(|row| row.info).filter(|key| {
+            state.is_none_or(|state| state == state_of(key, access.now))
+                && (key.name.to_lowercase().contains(&wanted)
+                    || key.account_name.to_lowercase().contains(&wanted))
+        });
+        Ok(keys.collect())
+    })
+    .await
+}
+
+async fn read_one(call: Call, who: Caller, _: Nothing) -> Result<KeyInfo, Trouble> {
+    let keeper = keeper(&call, &who)?;
+    let id = call.spot.item.clone();
+    call.read(move |db, access, who| Ok(find(db, access, who, &keeper, &id)?.info))
+        .await
+}
+
+async fn patch(call: Call, who: Caller, asked: Patch) -> Result<KeyInfo, Trouble> {
+    let keeper = keeper(&call, &who)?;
+    let (id, ip) = (call.spot.item.clone(), call.ip.to_string());
+    let confirmed = call.confirmed().is_ok();
+    call.write(move |tx, access, who| {
+        let found = find(tx.db, access, who, &keeper, &id)?;
+        // Đụng khóa của người khác là việc nặng.
+        if found.info.account != who.account && !confirmed {
+            return Err(Trouble::confirm("password"));
+        }
+        if asked.off == Some(false) {
+            if ["expired", "revoked"].contains(&state_of(&found.info, tx.now)) {
+                return Err(Trouble::conflict(
+                    "khóa đã thu hay hết hạn thì không bật lại được, tạo khóa mới",
+                ));
+            }
+            within(&keeper, &found.info.limits, found.info.expires_at)?;
+        }
+        let name = asked.name.as_deref().map(name_of).transpose()?;
+        tx.db.execute(
+            "UPDATE credential SET name = coalesce(?2, name),
+                 off_at = CASE ?3 WHEN 1 THEN ?4 WHEN 0 THEN NULL ELSE off_at END
+             WHERE id = ?1",
+            params![id, name, asked.off, tx.now],
+        )?;
+        if asked.off == Some(true) {
+            let id = id.clone();
+            tx.changed(|c| {
+                c.credentials.insert(id);
+            });
+        }
+        let key = find(tx.db, access, who, &keeper, &id)?.info;
+        note(tx, who, &ip, "key.change", &key, found.team.as_deref())?;
+        Ok(key)
+    })
+    .await
+}

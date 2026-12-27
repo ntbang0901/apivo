@@ -29,6 +29,7 @@ import { NetworkSection } from '../response/sections/NetworkSection';
 import { TestsSection, useTestMark } from '../response/sections/TestsSection';
 import { BodySection } from './body/BodySection';
 import { english } from './english';
+import { QuickTry } from './QuickTry';
 import { RequestEditor } from './RequestEditor';
 import { HeadersSection } from './sections/HeadersSection';
 import {
@@ -60,6 +61,7 @@ const enabled = (rows: { enabled: boolean }[] = []) => rows.filter((row) => row.
 export const request: Feature = {
   id: 'request',
   english: { ...english, ...responseEnglish },
+  welcome: [{ id: 'quick-try', order: 10, component: QuickTry }],
   commands: [
     {
       id: 'request.new',

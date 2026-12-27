@@ -1,7 +1,7 @@
 //! Những mock chạy riêng cho một lần chạy collection.
 
 use s1post_core::{Scopes, value_in_request};
-use s1post_model::{UrlDef, substitute};
+use s1post_model::{Encoding, UrlDef, substitute};
 use s1post_runner::Detour;
 use s1post_store::RunMock;
 
@@ -74,9 +74,11 @@ fn detour(up: &Up, scopes: &Scopes) -> Result<Detour, ApiError> {
             up.url
         )));
     }
-    let url = UrlDef::parse(&text).to_wire(true).map_err(|error| {
-        ApiError::refused(format!("địa chỉ \"{}\" không đọc được: {error}", up.url))
-    })?;
+    let url = UrlDef::parse(&text)
+        .to_wire(Encoding::Standard)
+        .map_err(|error| {
+            ApiError::refused(format!("địa chỉ \"{}\" không đọc được: {error}", up.url))
+        })?;
     let port = up.mock.live.port();
     Ok(Detour {
         tls: url.is_tls(),

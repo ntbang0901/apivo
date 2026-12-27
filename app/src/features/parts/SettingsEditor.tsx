@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { RotateCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { HttpChoice, ParentLevel, SendSettings } from '@/engine/api';
+import type { HttpChoice, ParentLevel, SendSettings, UrlRules } from '@/engine/api';
 import { t } from '@/i18n';
 import { equal } from '@/state/equal';
 import { inheritedSetting, useAppSend } from '@/state/inherited';
@@ -12,7 +12,13 @@ import { NumberField, TextField } from '@/ui/TextField';
 import { Checkbox, Switch } from '@/ui/Toggle';
 import { ResetMark } from './ResetMark';
 import styles from './SettingsEditor.module.css';
-import { HTTP_VERSIONS, SETTING_GROUPS, type SettingRow, TLS_VERSIONS } from './sendSettings';
+import {
+  HTTP_VERSIONS,
+  SETTING_GROUPS,
+  type SettingRow,
+  TLS_VERSIONS,
+  URL_RULES,
+} from './sendSettings';
 import { SettingSearch, useFitsSearch } from './settingSearch';
 
 interface Props {
@@ -67,11 +73,21 @@ function Row({ row, settings, change, levels }: RowProps) {
   const label = row.title();
   const field = fieldOf(row);
   const from = levels && inheritedSetting(levels, app, field);
+  // Bộ xử lý URL cũ luôn mã hóa, nên công tắc tự mã hóa không còn tác dụng.
+  const rules = settings.urlRules ?? (levels && inheritedSetting(levels, app, 'urlRules').value);
+  const locked = field === 'encodeUrl' && rules === 'old';
+  const hint = locked ? t('Cách cũ luôn mã hóa') : row.hint?.();
   const own = settings[field];
   const standard = useDefaultSettings()?.send[field];
-  const fits = useFitsSearch(label, row.hint?.());
+  const fits = useFitsSearch(label, hint);
   const isOwn = levels !== undefined && own !== null && !equal(own, []);
-  const props = { label, own, inherited: from?.value ?? null, canInherit: levels !== undefined };
+  const props = {
+    label,
+    own: locked ? true : own,
+    inherited: from?.value ?? null,
+    canInherit: levels !== undefined,
+    disabled: locked,
+  };
   if (!fits) return null;
   const mark = !levels && standard !== undefined && !equal(own, standard) && (
     <ResetMark name={label} onReset={() => change({ [field]: standard })} />
@@ -82,8 +98,9 @@ function Row({ row, settings, change, levels }: RowProps) {
         {mark}
         <Switch
           label={label}
-          hint={row.hint?.()}
-          checked={own === true}
+          hint={hint}
+          checked={locked || own === true}
+          disabled={locked}
           onChange={(value) => change({ [field]: value })}
         />
       </div>
@@ -92,7 +109,7 @@ function Row({ row, settings, change, levels }: RowProps) {
   return (
     <Line
       label={label}
-      hint={row.hint?.()}
+      hint={hint}
       mark={mark}
       from={isOwn ? null : (from?.from?.name ?? null)}
       reset={isOwn ? () => change({ [field]: Array.isArray(own) ? [] : null }) : null}
@@ -112,6 +129,13 @@ function Row({ row, settings, change, levels }: RowProps) {
           {...props}
           options={[{ value: 'auto', label: t('Tự chọn') }, ...HTTP_VERSIONS]}
           onChange={(value) => change({ httpVersion: value as HttpChoice | null })}
+        />
+      )}
+      {row.kind === 'urlRules' && (
+        <Choice
+          {...props}
+          options={URL_RULES.map(({ value, label }) => ({ value, label: label() }))}
+          onChange={(value) => change({ urlRules: value as UrlRules | null })}
         />
       )}
       {row.kind === 'number' && (
@@ -146,6 +170,7 @@ function Row({ row, settings, change, levels }: RowProps) {
 
 export function fieldOf(row: SettingRow): keyof SendSettings {
   if (row.kind === 'http') return 'httpVersion';
+  if (row.kind === 'urlRules') return 'urlRules';
   if (row.kind === 'tls') return 'disabledTls';
   if (row.kind === 'ciphers') return 'ciphers';
   return row.key;
@@ -193,15 +218,17 @@ interface ChoiceProps {
   own: unknown;
   inherited: unknown;
   canInherit: boolean;
+  disabled: boolean;
   options: { value: string | boolean; label: string }[];
   onChange: (value: string | boolean | null) => void;
 }
 
-function Choice({ label, own, inherited, canInherit, options, onChange }: ChoiceProps) {
+function Choice({ label, own, inherited, canInherit, disabled, options, onChange }: ChoiceProps) {
   const now = options.find(({ value }) => value === inherited)?.label ?? '';
   return (
     <Select<string | boolean | null>
       label={label}
+      disabled={disabled}
       value={own as string | boolean | null}
       options={[
         ...(canInherit ? [{ value: null, label: t('Mặc định: {value}', { value: now }) }] : []),

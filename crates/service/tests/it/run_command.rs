@@ -309,3 +309,22 @@ async fn a_value_only_this_machine_has_does_not_answer_for_the_other() {
         "{command}"
     );
 }
+
+#[tokio::test]
+async fn the_old_url_processor_of_the_app_goes_into_the_command() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    bench
+        .add(Some(&shop), request("Xem", "http://a.vn/xem"))
+        .await;
+    let params = json!({ "targets": [shop], "config": {} });
+    let (command, _) = gaps_of(&bench, params.clone()).await;
+    assert!(!command.contains("--url-rules"), "{command}");
+
+    let change = json!({ "change": { "send": { "urlRules": "old" } } });
+    bench.call("settings.change", change).await;
+    let (command, _) = gaps_of(&bench, params).await;
+    assert!(command.contains("--url-rules old"), "{command}");
+}

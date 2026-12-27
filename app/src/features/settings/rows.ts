@@ -13,7 +13,7 @@ export const ROWS = {
   general: () => [
     ...named('language', 'zoom', 'requestLayout'),
     t('Đặt lại bố cục'),
-    ...named('previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
+    ...named('variableColumns', 'previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
   ],
   // Kiểu dùng quyết định trang đang có lưới nào, mà bảng lệnh chỉ kể những dòng mở ra là thấy.
   theme: () => [

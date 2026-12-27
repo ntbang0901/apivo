@@ -2,7 +2,7 @@ import type { Spot } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt, describeItems } from '@/features/parts/items';
 import { t } from '@/i18n';
-import { useSession } from '@/state/session';
+import { useSession, workspaceTitle } from '@/state/session';
 import { isGroup, isItem, nodeOf, outermost, useTree } from '@/state/tree';
 import { copyInto, linkInto, move } from './actions';
 import { askBeforePaste, mustAsk } from './transfer/PasteDialog';
@@ -90,7 +90,7 @@ async function pasteFromElsewhere(found: Clipboard, place: Spot): Promise<void> 
   if (!needs) return;
   const environments = mustAsk(needs) ? await askBeforePaste(needs) : [];
   if (!environments) return;
-  const here = useSession.getState().workspace?.name ?? '';
+  const here = workspaceTitle(useSession.getState().workspace);
   const pasted = await transfer({ ids, name, from, place, environments, isMove: isCut }, here);
   if (!pasted) return;
   if (isCut) clipboard = null;

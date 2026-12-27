@@ -358,6 +358,7 @@ export const en: Dictionary = {
   'Tìm theo tên hoặc thư mục': 'Search by name or folder',
   'Workspace§nhiều cái': 'Workspaces',
   'Không có workspace nào khớp': 'No matching workspace',
+  'Chưa có workspace nào khác': 'No other workspace yet',
   'Cài đặt workspace này': 'Workspace settings',
   'đang mở': 'open',
   'Không thấy thư mục': 'Folder is missing',
@@ -429,4 +430,7 @@ export const en: Dictionary = {
   'Bật lại': 'Turn on again',
   'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
   'Với chữ đang chọn': 'Selected text',
+  'Khu nháp': 'Scratch space',
+  '{count} lần gửi': '{count} {count:send|sends}',
+  '{count} dataset': '{count} {count:dataset|datasets}',
 };

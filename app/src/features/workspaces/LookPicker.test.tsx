@@ -71,4 +71,10 @@ describe('chọn màu riêng', () => {
     await click('button', 'Dùng màu chung');
     expect((await saved()).at(-1)).toMatchObject({ look: null, shared: false });
   });
+
+  it('hai mẫu của khu nháp mang tên khu nháp, không phải tên ghi trong file', () => {
+    show({ name: 'scratch', scratch: true, ownLook: BLUE });
+    expect(screen.getAllByText('Khu nháp')).toHaveLength(2);
+    expect(screen.queryByText('scratch')).not.toBeInTheDocument();
+  });
 });

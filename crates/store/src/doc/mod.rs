@@ -33,7 +33,7 @@ pub use run::{
     RunBeyond, RunBodies, RunConfig, RunCookies, RunMock, RunRows, RunStop, picked_by_tags,
 };
 pub use s1post_inspect::payload::PayloadKind;
-pub use settings::{HttpChoice, SendSettings};
+pub use settings::{HttpChoice, SendSettings, UrlRules};
 pub use socket::{SavedMessage, SocketConnection, SocketMessage, WebSocketDoc};
 
 /// Một phần tử của workspace.

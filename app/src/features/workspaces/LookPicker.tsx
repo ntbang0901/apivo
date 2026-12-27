@@ -3,7 +3,7 @@ import type { Look, WorkspaceInfo } from '@/engine/api';
 import { t } from '@/i18n';
 import { writeLater } from '@/state/later';
 import { lookOf } from '@/state/look';
-import { paintWorkspace } from '@/state/session';
+import { paintWorkspace, workspaceTitle } from '@/state/session';
 import { useSettings } from '@/state/settings';
 import { colorsFor, looksLikeDanger, wearLook } from '@/styles/look';
 import { otherKind, type Theme, themeFor, themeOr } from '@/styles/themes';
@@ -73,7 +73,12 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
           </div>
           <div className={styles.samples}>
             {themes.map((theme) => (
-              <LookSample key={theme.id} look={look} theme={theme} name={workspace.name} />
+              <LookSample
+                key={theme.id}
+                look={look}
+                theme={theme}
+                name={workspaceTitle(workspace)}
+              />
             ))}
           </div>
           <div className={styles.line}>

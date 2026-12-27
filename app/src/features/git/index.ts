@@ -10,6 +10,7 @@ import {
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import type { Command, Feature } from '@/shell/registry';
+import { useSession } from '@/state/session';
 import {
   commit,
   fetchRemote,
@@ -116,7 +117,7 @@ export const git: Feature = {
       run: () => openConflicts(),
     }),
     command('git.init', () => t('Khởi tạo Git cho workspace'), {
-      enabled: () => status()?.state === 'none',
+      enabled: () => status()?.state === 'none' && !useSession.getState().workspace?.scratch,
       run: () => init(),
     }),
   ],

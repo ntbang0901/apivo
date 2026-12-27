@@ -16,6 +16,7 @@ async fn every_way_of_sending_has_a_stated_default() {
             "keepMethod": false,
             "keepAuthorization": false,
             "sendReferer": true,
+            "urlRules": "new",
             "encodeUrl": true,
             "useCookies": true,
             "alwaysSendBody": false,

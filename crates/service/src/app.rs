@@ -82,6 +82,8 @@ struct Inner {
     mocks: Mocks,
     imports: Imports,
     clones: Clones,
+    /// Giữ trong lúc tạo hoặc dời khu nháp, để hai cửa sổ không tạo hai khu hay dời nó hai lần.
+    scratch: tokio::sync::Mutex<()>,
     vault: Vaults,
     runs: Runs,
     datasets: Datasets,
@@ -136,6 +138,7 @@ impl App {
             mocks: Mocks::default(),
             imports: Imports::default(),
             clones: Clones::default(),
+            scratch: tokio::sync::Mutex::default(),
             vault: Vaults::default(),
             runs: Runs::default(),
             datasets,
@@ -295,6 +298,10 @@ impl App {
 
     pub(crate) fn clones(&self) -> &Clones {
         &self.0.clones
+    }
+
+    pub(crate) fn scratch(&self) -> &tokio::sync::Mutex<()> {
+        &self.0.scratch
     }
 
     pub(crate) fn asks(&self) -> &Asks {

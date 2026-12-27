@@ -1,5 +1,17 @@
 // Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
 
+export type Absorb = { 
+/**
+ * Thư mục của workspace nhận.
+ */
+to: string, collections: boolean, environments: boolean, datasets: boolean, history: boolean, drafts: boolean, };
+
+export type Absorbed = { receipt: Receipt, 
+/**
+ * Biến toàn cục trùng tên khác giá trị: workspace nhận giữ giá trị của nó.
+ */
+keptGlobals: Array<string>, };
+
 export type AddRemote = { url: string, };
 
 export type AddVaultItem = { name: string, 
@@ -30,6 +42,8 @@ from: string,
  * ID của request vừa lưu.
  */
 to: string, };
+
+export type AdoptScratch = { path: string, name: string, };
 
 export type AllowHost = { 
 /**
@@ -112,6 +126,10 @@ fixedTheme: string, dayTheme: string, nightTheme: string, language: Language,
  * Cỡ của cả giao diện, tính bằng phần trăm.
  */
 zoom: number, requestLayout: RequestLayout, 
+/**
+ * Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+ */
+variableColumns: VariableColumns, 
 /**
  * Hiện tên method hoặc biểu tượng cạnh tên tab.
  */
@@ -912,6 +930,15 @@ export type CurlNote = {
 place: string, text: string, };
 
 export type CurrentPassword = { current: string, };
+
+/**
+ * Một file dữ liệu đã chép sang workspace nhận. Bản gốc ở lại khu nháp, như khi xóa một dataset.
+ */
+export type DataCopy = { from: string, 
+/**
+ * Tính từ thư mục của workspace nhận.
+ */
+to: string, };
 
 export type DataFileKind = "csv" | "json" | "sheet";
 
@@ -2220,6 +2247,11 @@ export type Moved = {
  */
 undo: Array<Placed>, brought: Brought | null, };
 
+/**
+ * Một lần chuyển phần tử, đủ để đưa về.
+ */
+export type MovedItems = { created: Array<string>, trash: Array<string>, };
+
 export type NameForFolder = { name: string, };
 
 /**
@@ -2264,7 +2296,7 @@ export type NodesParams = { ids: Array<string>, };
  */
 export type Nothing = Record<symbol, never>;
 
-export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
+export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "oldUrlRules" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
 
 export type OnTaken = "keep" | "replace";
 
@@ -2328,6 +2360,15 @@ export type OutlineNode = { kind: Kind, name: string,
  * Chỉ có ở request.
  */
 method: string | null, children: Array<OutlineNode>, };
+
+/**
+ * Giá trị riêng của một biến không bí mật.
+ */
+export type OwnValue = { name: string, value: JsonValue, 
+/**
+ * Trạng thái "script đã xóa biến"; `value` khi đó không được dùng.
+ */
+removed: boolean, };
 
 /**
  * Màu của app đang dùng, để trang không lạc lõng.
@@ -2699,6 +2740,31 @@ column: number, };
 export type ReadVaultFile = { path: string, password?: string, };
 
 export type ReadView = { view: ViewOf, };
+
+/**
+ * Những gì đã chuyển. Giao diện giữ lại để hoàn tác.
+ */
+export type Receipt = { 
+/**
+ * Thư mục của khu nháp và của workspace nhận.
+ */
+from: string, to: string, items: Array<MovedItems>, 
+/**
+ * File dữ liệu của dataset đã chép sang.
+ */
+data: Array<DataCopy>, history: Array<number>, runs: Array<number>, drafts: Array<string>, tokens: Array<string>, 
+/**
+ * Nháp mất collection định lưu vào vì collection ở lại: ID nháp và ID collection.
+ */
+orphaned: Array<[string, string]>, environments: Array<string>, 
+/**
+ * Tên chủ của giá trị bí mật trước và sau khi chuyển.
+ */
+owners: Array<[string, string]>, 
+/**
+ * Biến toàn cục đã thêm vào workspace nhận.
+ */
+globals: Array<string>, cookies: Array<CookieSlot>, };
 
 export type Reconcile = { id: string, 
 /**
@@ -3535,6 +3601,27 @@ blanked: Array<string>, };
 
 export type ScopeId = { scope: string, };
 
+/**
+ * Những gì sẽ đi theo nếu tạo workspace từ khu nháp.
+ */
+export type ScratchContents = { 
+/**
+ * `null` khi chưa có khu nháp.
+ */
+path: string | null, collections: number, 
+/**
+ * Gồm cả những request chưa lưu đã có gì đó bên trong.
+ */
+requests: number, environments: number, datasets: number, sends: number, 
+/**
+ * Request chưa lưu và chữ sửa dở.
+ */
+drafts: number, 
+/**
+ * Có thứ người dùng tự tạo ra, đáng để giữ.
+ */
+something: boolean, };
+
 export type ScriptPhase = "beforeRequest" | "afterResponse";
 
 export type ScriptProblem = { phase: ScriptPhase, owner: string, ownerId: string | null, line: number | null, name: string, message: string, stack: string | null, };
@@ -3711,7 +3798,7 @@ keepMethod: boolean | null,
 /**
  * Vẫn gửi `Authorization` khi được chuyển sang máy chủ khác.
  */
-keepAuthorization: boolean | null, sendReferer: boolean | null, encodeUrl: boolean | null, useCookies: boolean | null, 
+keepAuthorization: boolean | null, sendReferer: boolean | null, urlRules: UrlRules | null, encodeUrl: boolean | null, useCookies: boolean | null, 
 /**
  * Gửi body cả với GET, HEAD và các method thường không có body.
  */
@@ -3800,6 +3887,8 @@ value?: JsonValue,
 app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
+
+export type SetValues = { scope: string, values: Array<OwnValue>, };
 
 export type SetVaultValue = { id: string, value: string, };
 
@@ -4455,6 +4544,8 @@ export type TroubleKind = "missing" | "file" | "sql" | "refused" | "connect" | "
 
 export type TrustDataFile = { path: string, };
 
+export type Unabsorb = { receipt: Receipt, };
+
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
 export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, };
@@ -4491,6 +4582,11 @@ id: string, name: string, offset: number,
  * Nội dung mẩu này, dạng base64.
  */
 data: string, };
+
+/**
+ * Bộ xử lý URL của Postman mà request được gửi theo.
+ */
+export type UrlRules = "new" | "old";
 
 /**
  * Nơi lấy ra cả request khi người dùng chọn.
@@ -4533,6 +4629,8 @@ export type ValuePlace = {
  */
 path: Array<PathPart> | null, };
 
+export type VariableColumns = "one" | "two";
+
 export type VariableDoc = { name: string, 
 /**
  * Giá trị chung, nằm trong file. Giá trị riêng của máy này để ở nơi khác.
@@ -4553,6 +4651,8 @@ export type VariableFunction = { name: string,
 args: string, about: string, };
 
 export type VariableName = { scope: string, name: string, };
+
+export type VariableNames = { scope: string, names: Array<string>, };
 
 /**
  * Một chỗ dùng biến, đủ để hiện cho người dùng nhận ra.
@@ -4861,7 +4961,11 @@ sharedLook: Look | null,
 /**
  * Màu chỉ dùng trên máy này, thắng màu chung.
  */
-ownLook: Look | null, };
+ownLook: Look | null, 
+/**
+ * Khu nháp: giao diện tự đặt tên theo ngôn ngữ và mời chuyển sang một workspace thật.
+ */
+scratch: boolean, };
 
 export type WriteExport = { 
 /**
@@ -5142,12 +5246,14 @@ export interface Api {
   'trash.restore': { params: RestoreItem; result: Restored };
   'variables.dynamic': { params: Nothing; result: Array<DynamicVariable> };
   'variables.forget': { params: VariableName; result: null };
+  'variables.forgetAll': { params: VariableNames; result: null };
   'variables.functions': { params: Nothing; result: Array<VariableFunction> };
   'variables.keep': { params: SetValue; result: null };
   'variables.local': { params: ScopeId; result: Array<LocalValue> };
   'variables.rename': { params: RenameVariable; result: Renamed };
   'variables.reveal': { params: VariableName; result: string | null };
   'variables.set': { params: SetValue; result: null };
+  'variables.setAll': { params: SetValues; result: null };
   'variables.undoRename': { params: UndoRename; result: Array<UndoneItem> };
   'variables.uses': { params: RenameVariable; result: VariableUses };
   'variables.visible': { params: VisibleParams; result: Array<VisibleVariable> };
@@ -5177,6 +5283,8 @@ export interface Api {
   'visualizer.page': { params: VisualizerParams; result: BuiltPage };
   'visualizer.sample': { params: SampleTable; result: string };
   'visualizer.save': { params: SaveVisualizer; result: null };
+  'workspace.absorb': { params: Absorb; result: Absorbed };
+  'workspace.adopt': { params: AdoptScratch; result: WorkspaceInfo };
   'workspace.archive': { params: ArchiveWorkspace; result: null };
   'workspace.clone': { params: CloneWorkspace; result: Cloned };
   'workspace.close': { params: Nothing; result: null };
@@ -5194,10 +5302,13 @@ export interface Api {
   'workspace.reload': { params: Nothing; result: null };
   'workspace.removal': { params: WorkspaceId; result: RemovalPlan };
   'workspace.remove': { params: RemoveWorkspace; result: null };
+  'workspace.scratch': { params: Nothing; result: WorkspaceInfo };
+  'workspace.scratchContents': { params: Nothing; result: ScratchContents };
   'workspace.setLook': { params: SetLook; result: WorkspaceInfo };
   'workspace.star': { params: StarWorkspace; result: null };
   'workspace.stopClone': { params: CloneJob; result: null };
   'workspace.suggest': { params: NameForFolder; result: string };
   'workspace.tree': { params: Nothing; result: TreeView };
+  'workspace.unabsorb': { params: Unabsorb; result: null };
   'workspace.update': { params: UpdateWorkspace; result: WorkspaceInfo };
 }

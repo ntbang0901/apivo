@@ -2,7 +2,9 @@
 
 use s1post_core::Auth;
 use s1post_oauth::missing_in_postman;
-use s1post_store::{AuthDoc, Doc, EnvironmentDoc, GLOBALS, RequestDoc, Tree, VariableDoc};
+use s1post_store::{
+    AuthDoc, Doc, EnvironmentDoc, GLOBALS, RequestDoc, Tree, UrlRules, VariableDoc,
+};
 use serde_json::{Map, Value};
 
 use super::adapt::vault_names;
@@ -115,6 +117,12 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
         });
     }
     notes.extend(auth.as_ref().and_then(auth_note));
+    if doc
+        .common()
+        .is_some_and(|common| common.settings.url_rules == Some(UrlRules::Old))
+    {
+        notes.push(OmissionNote::OldUrlRules);
+    }
     let value = serde_json::to_value(doc).unwrap_or_default();
     notes.extend(syntax_note(&value));
     if let Doc::Collection(doc) = doc {
