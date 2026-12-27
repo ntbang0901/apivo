@@ -1,0 +1,289 @@
+//! Khóa API và nhật ký.
+
+use std::time::Duration;
+
+use s1post_server::testing::{Person, TestServer};
+use serde_json::{Value, json};
+
+use crate::support::{confirmed, key, push, request_op};
+
+const DAY: Duration = Duration::from_secs(24 * 60 * 60);
+
+async fn make(who: &Person, body: Value) -> (u16, Value) {
+    who.call("POST", "/keys", body).await
+}
+
+fn token(who: &Person, body: &Value) -> Person {
+    who.with(body["token"].as_str().unwrap())
+}
+
+#[tokio::test]
+async fn a_key_is_shown_once_and_lasts_ninety_days_unless_told_otherwise() {
+    let server = TestServer::start().await;
+    let linh = server.person("linh", Some("editor")).await;
+    let (status, body) = make(&linh, json!({ "name": "CI của Linh" })).await;
+    assert_eq!(
+        (status, body["error"]["detail"]["need"].as_str()),
+        (403, Some("password"))
+    );
+    confirmed(&linh).await;
+    let (status, made) = make(&linh, json!({ "name": "CI của Linh" })).await;
+    assert_eq!(status, 200, "{made}");
+    let secret = made["token"].as_str().unwrap().to_owned();
+    assert!(secret.starts_with("s1k_"));
+    assert!(secret.ends_with(made["key"]["hint"].as_str().unwrap()));
+    let lasts =
+        made["key"]["expiresAt"].as_i64().unwrap() - made["key"]["createdAt"].as_i64().unwrap();
+    assert_eq!(lasts, 90 * DAY.as_millis() as i64);
+    let (_, list) = linh.get("/keys").await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    assert!(
+        !list.to_string().contains(&secret),
+        "token chỉ hiện lúc tạo"
+    );
+
+    let (_, forever) = make(&linh, json!({ "name": "mãi", "days": null })).await;
+    assert!(forever["key"]["expiresAt"].is_null(), "{forever}");
+    server.clock.advance(91 * DAY);
+    let used = token(&linh, &made);
+    assert_eq!(used.get("/me").await.0, 401);
+    assert_eq!(token(&linh, &forever).get("/me").await.0, 200);
+    let (_, expired) = linh.get("/keys?state=expired").await;
+    assert_eq!(expired[0]["name"], "CI của Linh");
+    // Xác nhận chỉ có hiệu lực 10 phút.
+    assert_eq!(make(&linh, json!({ "name": "muộn" })).await.0, 403);
+}
+
+#[tokio::test]
+async fn the_team_sets_the_longest_life_and_may_forbid_keys() {
+    let server = TestServer::start().await;
+    let linh = server.person("linh", Some("editor")).await;
+    confirmed(&linh).await;
+    let rule = |text: &'static str| {
+        server.write(move |tx| {
+            tx.db.execute("UPDATE team SET policy = ?1", [text])?;
+            Ok(())
+        })
+    };
+    rule(r#"{"keyMaxDays": 30}"#).await;
+    let (status, body) = make(&linh, json!({ "name": "dài quá", "days": 31 })).await;
+    assert_eq!(
+        (status, body["error"]["detail"]["field"].as_str()),
+        (400, Some("days"))
+    );
+    assert_eq!(
+        make(&linh, json!({ "name": "mãi", "days": null })).await.0,
+        400
+    );
+    let (status, made) = make(&linh, json!({ "name": "vừa" })).await;
+    assert_eq!(status, 200, "{made}");
+    rule(r#"{"noKeys": true}"#).await;
+    assert_eq!(make(&linh, json!({ "name": "cấm" })).await.0, 403);
+    let (status, body) = make(&linh, json!({ "name": "lạ", "limits": { "moi": 1 } })).await;
+    assert_eq!(status, 400, "{body}");
+}
+
+#[tokio::test]
+async fn a_key_is_never_more_than_its_maker_right_now() {
+    let server = TestServer::start().await;
+    let linh = server.person("linh", Some("editor")).await;
+    let (ci, _) = key(&linh, json!({ "acts": "write" })).await;
+    let (status, body) = push(&server, &ci, vec![request_op("c1", None, "Đơn hàng")]).await;
+    assert_eq!(
+        (status, body["ops"][0]["done"].is_object()),
+        (200, true),
+        "{body}"
+    );
+    let account = linh.account.clone();
+    server
+        .write(move |tx| {
+            tx.db
+                .execute("DELETE FROM role_grant WHERE holder = ?1", [&account])?;
+            Ok(())
+        })
+        .await;
+    assert_eq!(ci.get("/workspaces/w-1").await.0, 404);
+}
+
+#[tokio::test]
+async fn keys_can_be_renamed_switched_off_rotated_and_revoked() {
+    let server = TestServer::start().await;
+    let linh = server.person("linh", Some("editor")).await;
+    let (ci, id) = key(&linh, json!({ "acts": "read" })).await;
+    let path = format!("/keys/{id}");
+    let patch = |body: Value| linh.call("PATCH", &path, body);
+    let (status, body) = patch(json!({ "name": "Pipeline đêm", "off": true })).await;
+    assert_eq!(
+        (status, body["name"].as_str(), body["off"].as_bool()),
+        (200, Some("Pipeline đêm"), Some(true))
+    );
+    assert_eq!(ci.get("/me").await.0, 401);
+    assert_eq!(patch(json!({ "off": false })).await.0, 200);
+    assert_eq!(ci.get("/me").await.0, 200);
+
+    let (status, rotated) = linh
+        .call(
+            "POST",
+            &format!("/keys/{id}/rotate"),
+            json!({ "graceHours": 2 }),
+        )
+        .await;
+    assert_eq!(status, 200, "{rotated}");
+    assert_eq!(rotated["key"]["limits"]["acts"], "read");
+    let fresh = token(&linh, &rotated);
+    assert_eq!(
+        (ci.get("/me").await.0, fresh.get("/me").await.0),
+        (200, 200)
+    );
+    server.clock.advance(Duration::from_secs(2 * 60 * 60 + 1));
+    assert_eq!(
+        (ci.get("/me").await.0, fresh.get("/me").await.0),
+        (401, 200)
+    );
+
+    confirmed(&linh).await;
+    let new_id = rotated["key"]["id"].as_str().unwrap();
+    let (status, again) = linh
+        .call("POST", &format!("/keys/{new_id}/rotate"), json!({}))
+        .await;
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(fresh.get("/me").await.0, 401);
+    let last = again["key"]["id"].as_str().unwrap();
+    assert_eq!(
+        linh.call("DELETE", &format!("/keys/{last}"), Value::Null)
+            .await
+            .0,
+        200
+    );
+    assert_eq!(token(&linh, &again).get("/me").await.0, 401);
+}
+
+#[tokio::test]
+async fn a_key_that_manages_keys_only_makes_narrower_ones() {
+    let server = TestServer::start().await;
+    let linh = server.person("linh", Some("editor")).await;
+    let (boss, boss_id) = key(&linh, json!({ "acts": "write", "keys": true })).await;
+    let (plain, _) = key(&linh, json!({ "acts": "read" })).await;
+    assert_eq!(plain.get("/keys").await.0, 403);
+
+    let child = |limits: Value| json!({ "name": "con", "limits": limits });
+    let (status, made) = make(&boss, child(json!({ "acts": "read" }))).await;
+    assert_eq!(status, 200, "{made}");
+    for limits in [json!({}), json!({ "acts": "write", "keys": true })] {
+        assert_eq!(make(&boss, child(limits.clone())).await.0, 403, "{limits}");
+    }
+    let (status, _) = make(
+        &boss,
+        json!({ "name": "lâu", "limits": { "acts": "read" }, "days": 365 }),
+    )
+    .await;
+    assert_eq!(status, 403);
+    // Khóa của chính nó rộng bằng nó nên không tự xoay được, nhưng tự thu được.
+    let rotate = format!("/keys/{boss_id}/rotate");
+    assert_eq!(boss.call("POST", &rotate, json!({})).await.0, 403);
+    let (status, body) = boss
+        .call(
+            "POST",
+            "/keys/revoke",
+            json!({ "all": true, "confirm": "revoke" }),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["revoked"], 3);
+    assert_eq!(boss.get("/me").await.0, 401);
+}
+
+#[tokio::test]
+async fn an_admin_sees_and_revokes_the_keys_of_the_team() {
+    let server = TestServer::start().await;
+    let linh = server.person("linh", Some("editor")).await;
+    let an = server.owner.clone();
+    let (ci, id) = key(&linh, json!({})).await;
+    key(&an, json!({})).await;
+
+    // Người thường không thấy khóa của người khác, và ID đó với họ như không có.
+    let other = server.person("khac", Some("editor")).await;
+    assert_eq!(other.get("/keys?scope=team").await.0, 403);
+    assert_eq!(other.get(&format!("/keys/{id}")).await.0, 404);
+    let (status, _) = other
+        .call("POST", "/keys/revoke", json!({ "ids": [id] }))
+        .await;
+    assert_eq!(status, 404);
+
+    let (status, all) = an.get("/keys?scope=team&q=LINH").await;
+    assert_eq!(status, 200, "{all}");
+    assert_eq!(all.as_array().unwrap().len(), 1);
+    assert_eq!(all[0]["accountName"], "linh");
+    // Đổi token của người khác là cầm được khóa mang tên họ.
+    confirmed(&an).await;
+    let (status, _) = an
+        .call("POST", &format!("/keys/{id}/rotate"), json!({}))
+        .await;
+    assert_eq!(status, 403);
+
+    server.clock.advance(Duration::from_secs(11 * 60));
+    let (status, body) = an.call("DELETE", &format!("/keys/{id}"), Value::Null).await;
+    assert_eq!(
+        (status, body["error"]["detail"]["need"].as_str()),
+        (403, Some("password"))
+    );
+    let all = json!({ "all": true });
+    assert_eq!(an.call("POST", "/keys/revoke", all).await.0, 400);
+    confirmed(&an).await;
+    let all = json!({ "all": true, "confirm": "revoke" });
+    let (status, body) = an.call("POST", "/keys/revoke", all).await;
+    assert_eq!((status, body["revoked"].as_i64()), (200, Some(2)), "{body}");
+    assert_eq!(ci.get("/me").await.0, 401);
+}
+
+#[tokio::test]
+async fn the_audit_log_tells_who_did_what_and_groups_what_was_refused() {
+    let server = TestServer::start().await;
+    let linh = server.person("=linh", Some("viewer")).await;
+    let an = server.owner.clone();
+    let (ci, _) = key(&linh, json!({})).await;
+    for _ in 0..50 {
+        let (status, _) = ci.call("DELETE", "/workspaces/w-1", Value::Null).await;
+        assert_eq!(status, 403);
+    }
+    // Lượt bị từ chối gom theo phút, ghi khi phút đó đã qua.
+    server.clock.advance(Duration::from_secs(120));
+    let app = server.app();
+    app.denials
+        .flush(&app.store.writer, app.clock.now())
+        .await
+        .unwrap();
+
+    // Không có vai trò nào ở team thì nhật ký của team như không có.
+    assert_eq!(linh.get("/audit").await.0, 404);
+    let (status, lines) = an.get("/audit").await;
+    assert_eq!(status, 200, "{lines}");
+    let lines = lines.as_array().unwrap();
+    let denied: Vec<&Value> = lines
+        .iter()
+        .filter(|line| line["allowed"] == false)
+        .collect();
+    let refused = denied
+        .iter()
+        .find(|line| line["act"] == "denied /api/v1/workspaces/{ws}")
+        .unwrap_or_else(|| panic!("{denied:?}"));
+    assert_eq!(refused["times"], 50);
+    assert_eq!(refused["actorName"], "=linh");
+    assert!(lines.iter().any(|line| line["act"] == "key.create"));
+    assert!(lines.iter().any(|line| line["act"] == "workspace.create"));
+
+    let (_, only) = an.get("/audit?act=key.create&limit=1").await;
+    assert_eq!(only.as_array().unwrap().len(), 1);
+    let reply = an.send("GET", "/api/v1/audit?format=csv", vec![]).await;
+    assert_eq!(reply.status, 200);
+    assert_eq!(reply.headers["content-type"], "text/csv; charset=utf-8");
+    let csv = String::from_utf8(reply.body).unwrap();
+    assert!(csv.starts_with("seq,at,team,actor,actorName"), "{csv}");
+    assert!(
+        csv.contains("\"'=linh\""),
+        "tên mở đầu bằng = không được thành công thức"
+    );
+    for secret in [&ci.token, &linh.token, &linh.password] {
+        assert!(!csv.contains(secret.as_str()));
+    }
+}
