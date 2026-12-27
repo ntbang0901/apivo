@@ -8,26 +8,37 @@
   overflow: auto;
 }
 
+/* Hẹp quá thì bảng cuộn ngang trong khung viền của nó. */
+.frame {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
+  font-size: var(--text-sm);
 }
 
 .table th {
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-3);
-  font-size: var(--text-sm);
+  height: 26px;
+  padding: 0 9px;
+  color: var(--text-2);
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
 }
 
 .table td {
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--border);
+  padding: 4px 9px;
+  border-top: 1px solid var(--border);
   vertical-align: top;
   white-space: nowrap;
+}
+
+.table :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--border);
 }
 
 /* Hẹp quá thì bảng cuộn ngang, chứ giá trị không vỡ thành từng chữ cái. */
@@ -42,8 +53,8 @@
   min-width: 240px;
 }
 
-.table tr:hover td {
-  background: var(--surface-2);
+.table tbody tr:hover td {
+  background: color-mix(in srgb, var(--hover) 33%, var(--surface));
 }
 
 .refused {

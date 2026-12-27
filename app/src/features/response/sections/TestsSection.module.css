@@ -30,29 +30,41 @@
 
 .row {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: minmax(48px, auto) minmax(0, 1fr) auto;
+  gap: 10px;
   padding: 5px 12px;
 }
 
 .row:hover {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--hover) 33%, var(--surface));
 }
 
-.icon {
-  margin-top: 2px;
+/* Đạt hay hỏng đọc được bằng chữ, màu chỉ giúp quét nhanh. */
+.state {
+  align-self: start;
+  justify-self: stretch;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .passed {
+  background: var(--ok-soft);
   color: var(--ok);
 }
 
 .failed {
-  color: var(--error);
+  background: var(--error-soft);
+  color: var(--method-delete);
 }
 
 .skipped {
-  color: var(--text-3);
+  background: var(--surface-3);
+  color: var(--text-2);
 }
 
 .message {
