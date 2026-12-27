@@ -96,7 +96,9 @@ test('mở lại app không lóe theme khác, kể cả khi phần ruột trả 
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 34, 44)');
   release();
   await page.getByRole('contentinfo').waitFor();
-  const seen = await page.evaluate(() => (window as unknown as { seenThemes: string[] }).seenThemes);
+  const seen = await page.evaluate(
+    () => (window as unknown as { seenThemes: string[] }).seenThemes,
+  );
   expect(new Set(seen)).toEqual(new Set(['dracula']));
 });
 
@@ -131,9 +133,7 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   await search.fill('suong som');
   await page.keyboard.press('Enter');
   await wears(page, 'suong-som');
-  await expect
-    .poll(async () => (await bridge.call('settings.get')).dayTheme)
-    .toBe('suong-som');
+  await expect.poll(async () => (await bridge.call('settings.get')).dayTheme).toBe('suong-som');
 
   // Theme tối trong lúc máy đang sáng: dùng ngay được, và nói rõ là đã thôi theo máy.
   await page.keyboard.press('Meta+k');
