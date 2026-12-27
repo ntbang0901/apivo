@@ -444,3 +444,55 @@ async fn a_standby_node_is_followed_once_and_a_sealed_vault_is_named() {
     assert!(sealed.message.contains("niêm phong"), "{sealed}");
     assert!(keeper.check(&store, &sessions).await.is_err());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_jwt_from_the_company_provider_is_traded_for_a_vault_token() {
+    let server = Server::start();
+    server.reply(
+        "/idp/.well-known/openid-configuration",
+        Reply::json(&json!({
+            "authorization_endpoint": "https://idp.example.com/authorize",
+            "token_endpoint": server.url("/idp/token"),
+        })),
+    );
+    server.reply(
+        "/idp/token",
+        Reply::json(&json!({ "access_token": "truy-cap", "id_token": "the-id-token" })),
+    );
+    server.reply("/v1/auth/jwt/login", auth("phien-jwt", 3600));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let store = store(
+        vault(
+            server.url(""),
+            json!({ "method": "jwt", "issuer": server.url("/idp"), "clientId": "ung-dung", "role": "dev" }),
+        ),
+        json!({}),
+    );
+    let redirect = "http://127.0.0.1:9/callback".to_owned();
+    let browser = keeper
+        .begin_browser(&store, redirect, &sessions)
+        .await
+        .unwrap();
+    let page = url::Url::parse(&browser.url).unwrap();
+    let query: std::collections::HashMap<_, _> = page.query_pairs().into_owned().collect();
+    assert_eq!(query["scope"], "openid");
+    assert_eq!(query["code_challenge_method"], "S256");
+    let back = format!("/callback?code=ma-doi&state={}", query["state"]);
+    keeper
+        .finish_browser(&store, &browser, &back, &sessions)
+        .await
+        .unwrap();
+    let login = server.requests().pop().unwrap();
+    let body: Value = serde_json::from_slice(&login.body).unwrap();
+    assert_eq!(body, json!({ "jwt": "the-id-token", "role": "dev" }));
+    assert!(matches!(
+        keeper.status(&store, &sessions),
+        Status::Ready { .. }
+    ));
+    assert!(
+        !sessions.log().contains("the-id-token"),
+        "{}",
+        sessions.log()
+    );
+}

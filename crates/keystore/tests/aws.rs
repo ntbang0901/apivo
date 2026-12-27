@@ -191,3 +191,87 @@ async fn a_profile_gives_the_keys_at_the_time_they_are_needed() {
         "{signed}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_sso_profile_signs_in_with_a_device_code_then_reads() {
+    let server = Server::start();
+    let dir = tempfile::tempdir().unwrap();
+    let config = format!(
+        "[profile cong-ty]\nsso_start_url = https://d-1.awsapps.com/start\nsso_region = us-east-1\n\
+         sso_account_id = 123\nsso_role_name = doc\nregion = eu-west-1\nendpoint_url = {}\n",
+        server.url("")
+    );
+    fs::write(dir.path().join("config"), config).unwrap();
+    server.reply(
+        "/client/register",
+        Reply::json(&json!({ "clientId": "may", "clientSecret": "bi-mat-may" })),
+    );
+    server.reply(
+        "/device_authorization",
+        Reply::json(&json!({
+            "deviceCode": "ma-an", "userCode": "ABCD-EFGH", "verificationUri": "https://d.example/",
+            "verificationUriComplete": "https://d.example/?user_code=ABCD-EFGH",
+            "expiresIn": 600, "interval": 1,
+        })),
+    );
+    server.reply(
+        "/token",
+        Reply::new(400).body(r#"{"error":"authorization_pending"}"#),
+    );
+    server.reply(
+        "/token",
+        Reply::json(
+            &json!({ "accessToken": "phien-sso", "refreshToken": "lam-moi", "expiresIn": 3600 }),
+        ),
+    );
+    server.reply(
+        "/federation/credentials",
+        Reply::json(&json!({ "roleCredentials": {
+            "accessKeyId": "ASIASSO", "secretAccessKey": "khoa-tam", "sessionToken": "tok-tam",
+            "expiration": 4_000_000_000_000_i64,
+        } })),
+    );
+    server.reply("/", secret("gia-tri-sso"));
+    let keeper = keeper_at(None, Some(dir.path().to_owned()), vec![]);
+    let sessions = Memory::default();
+    let config = json!({
+        "kind": "aws", "endpoint": server.url("/"),
+        "keys": { "source": "profile", "profile": "cong-ty" },
+    });
+    let store = store(config, json!({}));
+    assert_eq!(keeper.step(&store), Some(Step::Device));
+    let need = keeper
+        .read(&store, &place("a"), HOUR, &sessions)
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(need.kind, TroubleKind::SignIn);
+
+    let device = keeper.begin_device(&store, &sessions).await.unwrap();
+    assert_eq!(device.code, "ABCD-EFGH");
+    assert_eq!(
+        keeper
+            .poll_device(&store, &device, &sessions)
+            .await
+            .unwrap(),
+        Some(1)
+    );
+    assert_eq!(
+        keeper
+            .poll_device(&store, &device, &sessions)
+            .await
+            .unwrap(),
+        None
+    );
+    let found = keeper
+        .read(&store, &place("a"), HOUR, &sessions)
+        .await
+        .unwrap();
+    assert_eq!(found.value, "gia-tri-sso");
+    let last = server.requests().pop().unwrap();
+    assert_eq!(last.header("x-amz-security-token"), Some("tok-tam"));
+    let log = sessions.log();
+    for secret in ["phien-sso", "bi-mat-may", "ma-an", "khoa-tam"] {
+        assert!(!log.contains(secret), "{log}");
+    }
+}
