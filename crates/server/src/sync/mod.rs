@@ -2,8 +2,10 @@
 
 pub mod ask;
 pub mod at;
+mod attach;
 pub mod pull;
 pub mod push;
+mod routes;
 pub mod versions;
 pub mod workspaces;
 
@@ -14,6 +16,13 @@ use s1post_access::{Access, Caller, On, Pass, need};
 use s1post_wire::{Content, Place, Remote, Row};
 
 use crate::{data::Blobs, door::error::Trouble};
+
+pub fn endpoints() -> Vec<crate::door::Endpoint> {
+    [routes::endpoints(), attach::endpoints()]
+        .into_iter()
+        .flatten()
+        .collect()
+}
 
 /// ID workspace và team của một lời gọi đã qua cửa.
 pub fn space<N: s1post_access::Need>(pass: &Pass<N>) -> Result<(&str, &str), Trouble> {
