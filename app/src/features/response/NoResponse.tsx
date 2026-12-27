@@ -2,7 +2,8 @@ import { BookmarkPlus, Download, ListChecks, type LucideIcon } from 'lucide-reac
 import { useEffect, useState } from 'react';
 import { formatNumber, t } from '@/i18n';
 import { Parts } from '@/shell/Parts';
-import { findCommand, runCommand } from '@/shell/registry';
+import { contributions, findCommand, runCommand } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
 import { sendRequest, useSends } from '@/state/send';
 import { activeItem } from '@/state/tabs';
 import { Button } from '@/ui/Button';
@@ -13,6 +14,9 @@ import styles from './NoResponse.module.css';
 
 /** Khung response khi request này chưa có kết quả nào đang hiện. */
 export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
+  const places = contributions('responsePlaceholders');
+  const shown = places.map(({ useShown }) => useShown(id));
+  const Instead = places.find((_, index) => shown[index])?.component;
   return (
     <>
       <ProgressBar busy={isSlow} at="top" />
@@ -21,7 +25,20 @@ export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
         <Parts of="responseTools" id={id} side="left" />
       </div>
       <Parts of="responseNotices" id={id} />
-      {isSlow ? <Waiting id={id} /> : <Suggestions id={id} />}
+      {isSlow ? (
+        <Waiting id={id} />
+      ) : Instead ? (
+        <>
+          <div className={styles.also}>
+            <Parts of="emptyResponses" id={id} />
+          </div>
+          <Safe place="responsePlaceholder" of={id}>
+            <Instead key={id} id={id} />
+          </Safe>
+        </>
+      ) : (
+        <Suggestions id={id} />
+      )}
     </>
   );
 }

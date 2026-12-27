@@ -11,6 +11,7 @@ import { clearHistory } from '../parts/history';
 import { targets } from './actions';
 import { english } from './english';
 import { HistoryView } from './HistoryView';
+import { LastSend, useHasLast } from './LastSend';
 import { worksFor } from './menu';
 import { useResending } from './resend';
 import { PANEL, responseEntries, SendsButton, togglePanel } from './SendsButton';
@@ -54,6 +55,7 @@ export const history: Feature = {
     },
   ],
   responseNotices: [{ id: 'viewing', order: 10, component: ViewingNotice }],
+  responsePlaceholders: [{ id: 'last', order: 10, useShown: useHasLast, component: LastSend }],
   responseTools: [{ id: 'sends', order: 10, side: 'left', component: SendsButton }],
   responseMenus: [{ id: 'history', order: 90, entries: responseEntries }],
   commands: [

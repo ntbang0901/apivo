@@ -1,0 +1,130 @@
+import { History, RotateCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { HistoryEntry, PeekedSend } from '@/engine/api';
+import { call } from '@/engine/client';
+import { t } from '@/i18n';
+import { formatBytes, formatMs } from '@/i18n/units';
+import { useSettings } from '@/state/settings';
+import { Button } from '@/ui/Button';
+import { Skeleton } from '@/ui/Skeleton';
+import { momentOf, useToday } from '../parts/days';
+import { httpTone, pillClass } from '../parts/responseHeader/StatusPill';
+import { openFeed, useFeeds } from './feeds';
+import styles from './LastSend.module.css';
+import { resend, useResending } from './resend';
+import { showSendOrSay } from './viewing';
+
+const useLast = (id: string): HistoryEntry | undefined =>
+  useFeeds((feeds) => feeds[id]?.entries[0]);
+
+/** Request này đã gửi và lịch sử còn bật, nên có lần trước để hiện lại. */
+export function useHasLast(id: string): boolean {
+  const isKept = useSettings((settings) => settings.history.enabled);
+  const last = useLast(id);
+  useEffect(() => void openFeed(id, { item: id }), [id]);
+  return isKept && last !== undefined;
+}
+
+/**
+ * Kết quả của lần gửi gần nhất, chỉ để đọc lướt: màu xám, không phải response đang xem, nên script,
+ * test và mốc so không đụng tới nó.
+ */
+export function LastSend({ id }: { id: string }) {
+  const last = useLast(id);
+  const now = useToday();
+  const isResending = useResending((state) => state.now !== null);
+  const peek = usePeek(last?.id);
+  if (!last) return null;
+  const open = () => void showSendOrSay(id, last.id);
+  return (
+    <div className={styles.last}>
+      <div className={styles.line}>
+        <span>{t('Lần gửi gần nhất, {moment}', { moment: momentOf(last.at, now) })}</span>
+        {peek && <Facts peek={peek} />}
+        <span className={styles.actions}>
+          <Button size="sm" variant="ghost" icon={History} onClick={open}>
+            {t('Xem lại')}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={RotateCw}
+            disabled={isResending}
+            onClick={() => void resend([last.id])}
+          >
+            {t('Gửi lại lần này')}
+          </Button>
+        </span>
+      </div>
+      {peek ? <Preview peek={peek} onOpen={open} /> : <Skeleton shape="lines" />}
+    </div>
+  );
+}
+
+/** Đọc phần đầu của lần gửi. Câu trả lời của lần khác thì không hiện. */
+function usePeek(entry: number | undefined): PeekedSend | null {
+  const [read, setRead] = useState<{ entry: number; peek: PeekedSend } | null>(null);
+  useEffect(() => {
+    if (entry === undefined) return;
+    let stale = false;
+    call('history.peek', { id: entry }).then(
+      (peek) => !stale && setRead({ entry, peek }),
+      // Lần gửi vừa bị xóa thì danh sách sắp được đọc lại.
+      () => {},
+    );
+    return () => {
+      stale = true;
+    };
+  }, [entry]);
+  return read && read.entry === entry ? read.peek : null;
+}
+
+function Facts({ peek: { status, reason, elapsed, received } }: { peek: PeekedSend }) {
+  if (status === null) return <span className={pillClass('error')}>{t('Không có response')}</span>;
+  return (
+    <>
+      <span className={pillClass(httpTone(status))}>
+        {status} {reason}
+      </span>
+      <span className={styles.number}>{formatMs(elapsed)}</span>
+      <span className={styles.number}>{formatBytes(received)}</span>
+    </>
+  );
+}
+
+function Preview({ peek, onOpen }: { peek: PeekedSend; onOpen: () => void }) {
+  const { status, error, saved, text, more } = peek;
+  const why =
+    status === null
+      ? error
+      : !saved
+        ? t('Body của lần này không được giữ lại, chỉ còn mã trạng thái và header.')
+        : text === null
+          ? t('Body không phải là chữ. Bấm Xem lại để xem.')
+          : text === ''
+            ? t('Response không có body')
+            : null;
+  if (why !== null) return <p className={styles.why}>{why}</p>;
+  return (
+    <section
+      className={styles.preview}
+      aria-label={t('Body của lần gửi gần nhất')}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: cần con trỏ ở đây để cuộn và để mở bằng Enter
+      tabIndex={0}
+      onClick={() => {
+        // Đang bôi chữ để chép thì không mở.
+        if (!window.getSelection()?.toString()) onOpen();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') onOpen();
+      }}
+    >
+      <pre>
+        {(text ?? '').split('\n').map((line, index) => (
+          <span key={index}>{line}</span>
+        ))}
+      </pre>
+      {more && <p className={styles.more}>{t('Còn nữa. Bấm để mở cả response.')}</p>}
+    </section>
+  );
+}

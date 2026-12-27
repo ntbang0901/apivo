@@ -217,6 +217,11 @@ export interface ResponsePart {
   side?: 'left' | 'right';
 }
 
+/** Chiếm chỗ các gợi ý của khung response còn trống, khi tính năng có thứ đáng xem hơn. */
+export interface ResponsePlaceholder extends ResponsePart {
+  useShown: (id: string) => boolean;
+}
+
 /** Khung sửa riêng cho một phần của phần tử, nằm ở tab khác với phần tử đó. */
 export interface PartEditor {
   id: string;
@@ -448,6 +453,7 @@ export interface Feature {
   responseNotices?: ResponsePart[];
   /** Việc làm được khi khung response còn trống. */
   emptyResponses?: ResponsePart[];
+  responsePlaceholders?: ResponsePlaceholder[];
   /** Nút nằm cạnh trạng thái của response. */
   responseTools?: ResponsePart[];
   sendFixes?: SendFix[];

@@ -37,3 +37,14 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+
+.also {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.also:empty {
+  display: none;
+}
