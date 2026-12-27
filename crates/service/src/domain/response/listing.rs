@@ -10,9 +10,9 @@ use super::view::{View, ViewOf};
 use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
 
 /// Ô hay sự kiện dài hơn thế thì chỉ gửi phần đầu; phần còn lại xin riêng.
-const LONGEST_CELL: usize = 200;
+pub(crate) const LONGEST_CELL: usize = 200;
 const LONGEST_EVENT: usize = 2000;
-const MOST_ROWS: usize = 1000;
+pub(crate) const MOST_ROWS: usize = 1000;
 
 pub(super) fn routes() -> Vec<Route> {
     vec![
@@ -49,23 +49,23 @@ struct TablePage {
 }
 
 #[derive(Serialize, TS)]
-struct TableRow {
+pub(crate) struct TableRow {
     /// Dòng thứ mấy trong bản gốc, tính từ 0.
-    index: usize,
-    cells: Vec<TableCell>,
+    pub index: usize,
+    pub cells: Vec<TableCell>,
 }
 
 #[derive(Serialize, TS)]
-struct TableCell {
-    kind: TableCellKind,
-    text: String,
+pub(crate) struct TableCell {
+    pub kind: TableCellKind,
+    pub text: String,
     /// `text` chỉ là phần đầu.
-    cut: bool,
+    pub cut: bool,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "lowercase")]
-enum TableCellKind {
+pub(crate) enum TableCellKind {
     /// Dòng này không có trường đó.
     Missing,
     /// Số, `true`, `false`, `null`.
@@ -137,7 +137,7 @@ fn table_row(table: &Table, index: usize) -> TableRow {
 }
 
 /// Phần đầu của chữ, và chữ có dài hơn thế không.
-fn head(text: &str, limit: usize) -> (String, bool) {
+pub(crate) fn head(text: &str, limit: usize) -> (String, bool) {
     match text.char_indices().nth(limit) {
         Some((end, _)) => (text[..end].to_owned(), true),
         None => (text.to_owned(), false),

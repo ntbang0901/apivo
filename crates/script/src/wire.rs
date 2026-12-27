@@ -128,6 +128,27 @@ pub(crate) struct RunPayload {
 
 #[derive(Deserialize)]
 #[serde(tag = "command", rename_all = "camelCase")]
+pub(crate) enum DatasetPayload {
+    Open(Box<OpenPayload>),
+    Next { cursor: u32 },
+    Close { cursor: u32 },
+}
+
+#[derive(Deserialize)]
+pub(crate) struct OpenPayload {
+    pub dataset: String,
+    pub view: Option<String>,
+    #[serde(default)]
+    pub sql: String,
+    pub source: Option<String>,
+    #[serde(default)]
+    pub params: Vec<Value>,
+    #[serde(default)]
+    pub scopes: ChangedScopes,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "command", rename_all = "camelCase")]
 pub(crate) enum CookiePayload {
     Get { url: String, name: String },
     GetAll { url: String },

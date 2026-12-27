@@ -16,7 +16,9 @@ import { moveTo } from './transfer/TransferDialog';
 import { revealItem, setOpen } from './view';
 
 const activeNode = () => nodeOf(activeItem());
-const canMove = (node: TreeNode | undefined) => node !== undefined && node.id !== GLOBALS;
+// Chuyển dataset thì chỉ file YAML đi, file dữ liệu ở lại, nên sang nơi mới nó hỏng.
+const canMove = (node: TreeNode | undefined) =>
+  node !== undefined && node.id !== GLOBALS && node.kind !== 'dataset';
 
 /** Có cho mọi loại phần tử, nên cả môi trường cũng dùng. */
 function shareMenu(nodes: TreeNode[]): MenuEntry[] {

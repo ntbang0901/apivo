@@ -107,7 +107,7 @@ async fn replace_in_gives_exactly_the_text_that_is_sent() {
             "environment" => options.environment.values.extend(parsed.values),
             "globals" => options.globals = parsed,
             "collection" => all["variable"] = variables.clone(),
-            _ => options.data = vec![parsed],
+            _ => options.data = vec![parsed].into(),
         }
         let ran = support::run_with(support::config(), all, options).await;
         assert_eq!(ran.script_errors(), [""; 0], "{scope}");

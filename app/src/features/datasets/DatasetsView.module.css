@@ -1,0 +1,108 @@
+.list,
+.parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  padding: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.row[data-active='true'] {
+  background: var(--surface-3);
+}
+
+.row button,
+.parts button {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 28px;
+  padding: 0;
+}
+
+.fold svg {
+  transition: transform 0.1s;
+}
+
+.fold[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.name,
+.parts button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  text-align: left;
+}
+
+.name svg,
+.parts button svg {
+  flex: none;
+}
+
+.name span,
+.parts button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.warn {
+  flex: none;
+  color: var(--error);
+}
+
+.more {
+  opacity: 0;
+}
+
+.row:hover .more,
+.row:focus-within .more,
+.more[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.parts button {
+  width: 100%;
+  padding-left: 30px;
+  border-radius: var(--radius-sm);
+}
+
+.parts button:hover {
+  background: var(--surface-2);
+}
+
+.parts button[aria-current='true'] {
+  background: var(--surface-3);
+}
+
+.none {
+  padding: 4px 8px 4px 30px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}

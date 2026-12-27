@@ -372,3 +372,70 @@ fn a_mock_is_checked_like_any_other_file() {
         ]
     );
 }
+
+#[test]
+fn a_dataset_is_checked_like_any_other_file() {
+    let dir = workspace();
+    let root = dir.path();
+    put(root, "datasets/files/khach.csv", "ma,ten\n1,An\n");
+    // File dữ liệu dạng YAML không phải là một phần tử.
+    put(root, "datasets/files/ghi-chu.yaml", "- 1\n");
+    put(
+        root,
+        "datasets/khach.yaml",
+        "kind: dataset\nid: d1\nname: Khách\nsources:\n- id: s1\n  name: khach\n  path: datasets/files/khach.csv\nviews:\n- id: v1\n  name: tất cả\n  query: SELECT * FROM khach\n",
+    );
+    put(
+        root,
+        "collections/a/collection.yaml",
+        "kind: collection\nid: c1\nname: A\nruns:\n- name: Đêm\n  rows:\n    dataset: d1\n    view: v1\n",
+    );
+    assert_eq!(lint(root, Some(&[])), []);
+
+    put(
+        root,
+        "datasets/hong.yaml",
+        "kind: dataset\nid: d2\nname: Hỏng\nsai: 1\nsources:\n- id: s1\n  name: khach\n  path: datasets/files/mat.csv\nviews:\n- id: v1\n  name: tất cả\n  query: SELECT 1\n  source: di\n",
+    );
+    put(
+        root,
+        "datasets/trung.yaml",
+        "kind: dataset\nid: d3\nname: Trùng\nsources:\n- id: s1\n  name: khach\n- id: s2\n  name: Khach\n",
+    );
+    put(
+        root,
+        "collections/a/collection.yaml",
+        "kind: collection\nid: c1\nname: A\nruns:\n- name: Đêm\n  rows:\n    dataset: d9\n    view: v1\n",
+    );
+    let found = lint(root, None);
+    assert_eq!(
+        told(&found),
+        [
+            (
+                "collections/a/collection.yaml",
+                FindingCode::MissingReference,
+                Some(7)
+            ),
+            ("datasets/hong.yaml", FindingCode::UnknownKey, Some(4)),
+            ("datasets/hong.yaml", FindingCode::MissingReference, Some(8)),
+            (
+                "datasets/hong.yaml",
+                FindingCode::MissingReference,
+                Some(13)
+            ),
+            ("datasets/trung.yaml", FindingCode::Broken, None),
+        ]
+    );
+}
+
+#[test]
+fn a_data_file_is_never_renamed_behind_the_back_of_its_dataset() {
+    let dir = workspace();
+    put(dir.path(), "datasets/files/aux.csv", "a\n1\n");
+    let found = lint(dir.path(), None);
+    assert_eq!(
+        told(&found),
+        [("datasets/files/aux.csv", FindingCode::BadFileName, None)]
+    );
+    assert_eq!(found[0].fix, None);
+}

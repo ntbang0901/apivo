@@ -5,6 +5,8 @@ export function usePages<T>(
   key: string,
   size: number,
   load: (from: number, count: number) => Promise<T[]>,
+  /** Đổi khi danh sách vừa dài thêm: trang chưa đầy phải đọc lại. */
+  grown = 0,
 ): { at: (index: number) => T | undefined; want: (from: number, to: number) => void } {
   const pages = useRef(new Map<number, T[] | 'loading'>());
   const latest = useRef(load);
@@ -22,6 +24,13 @@ export function usePages<T>(
       mounted.current = false;
     };
   }, []);
+  const longer = useRef(grown);
+  if (longer.current !== grown) {
+    longer.current = grown;
+    for (const [page, items] of pages.current) {
+      if (items !== 'loading' && items.length < size) pages.current.delete(page);
+    }
+  }
   const want = (from: number, to: number) => {
     const all = pages.current;
     for (let page = Math.floor(from / size); page <= Math.floor(to / size); page++) {

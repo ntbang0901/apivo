@@ -48,6 +48,8 @@ const PARTS: Record<Part, () => string> = {
   sessions: () => t('State riêng theo phiên'),
   from: () => t('Nguồn sinh code'),
   helpers: () => t('File dùng chung'),
+  sources: () => t('Các nguồn'),
+  views: () => 'View',
   order: () => t('Thứ tự§phần'),
 };
 

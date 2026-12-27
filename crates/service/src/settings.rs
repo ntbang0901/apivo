@@ -48,6 +48,7 @@ pub struct AppSettings {
     pub tls_key_log: String,
     pub history: HistorySettings,
     pub runs: RunSettings,
+    pub datasets: DatasetSettings,
     pub changes: ChangeSettings,
     pub mocks: MockSettings,
     pub vault: VaultSettings,
@@ -85,6 +86,7 @@ impl Default for AppSettings {
             tls_key_log: String::new(),
             history: HistorySettings::default(),
             runs: RunSettings::default(),
+            datasets: DatasetSettings::default(),
             changes: ChangeSettings::default(),
             mocks: MockSettings::default(),
             vault: VaultSettings::default(),
@@ -289,6 +291,19 @@ impl Default for RunSettings {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DatasetSettings {
+    /// Tổng cỡ nhiều nhất của các bản đệm file dữ liệu, tính bằng GB.
+    pub cache_gb: u16,
+}
+
+impl Default for DatasetSettings {
+    fn default() -> Self {
+        Self { cache_gb: 10 }
+    }
+}
+
 /// Lịch sử thay đổi mà app tự giữ trên máy.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -354,6 +369,7 @@ impl AppSettings {
         self.zoom = self.zoom.clamp(60, 200);
         self.editor.font_size = self.editor.font_size.clamp(6, 40);
         self.editor.indent = self.editor.indent.clamp(1, 8);
+        self.datasets.cache_gb = self.datasets.cache_gb.clamp(1, 200);
         self
     }
 

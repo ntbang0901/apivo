@@ -1,5 +1,5 @@
 import { FileSpreadsheet, RefreshCw, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { JsonValue, RunData } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -10,21 +10,21 @@ import { useSession } from '@/state/session';
 import { Button, IconButton } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
-import { NumberField } from '@/ui/TextField';
 import { changeConfig, useRunTab } from '../tab';
 import styles from './DataFile.module.css';
 
 /** Đủ để nhận ra file, xem hết thì mở bảng riêng. */
 const PREVIEW = 3;
 
-/** File CSV hay JSON, mỗi dòng cho một vòng, và số vòng sẽ chạy. */
-export function DataFile({ tab }: { tab: string }) {
-  const { config } = useRunTab(tab);
-  const { data: path, iterations } = config;
+/** File CSV hay JSON, mỗi dòng cho một vòng. */
+export function DataFile({ tab, onRows }: { tab: string; onRows: (rows: number | null) => void }) {
+  const { data: path } = useRunTab(tab).config;
   const [reads, setReads] = useState(0);
   const { value, problem } = useLoaded(path ? `${reads} ${path}` : null, () =>
     call('run.data', { path }),
   );
+  const total = value?.total ?? null;
+  useEffect(() => onRows(total), [total, onRows]);
   const choose = () =>
     attempt(t('Không dùng được file này'), async () => {
       const [picked] = await platform.pickFiles({
@@ -38,77 +38,47 @@ export function DataFile({ tab }: { tab: string }) {
       changeConfig(tab, { data: data.path });
     });
   return (
-    <>
-      <div className={styles.file}>
-        <span className={styles.label}>{t('File dữ liệu')}</span>
-        {path ? (
-          <div className={styles.chosen}>
-            <FileSpreadsheet size={14} aria-hidden className={styles.icon} />
-            <button
-              type="button"
-              className={styles.path}
-              title={path}
-              onClick={() => void choose()}
-            >
-              {path}
-            </button>
-            <IconButton
-              label={t('Đọc lại file')}
-              icon={RefreshCw}
-              size="sm"
-              onClick={() => setReads(reads + 1)}
-            />
-            <IconButton
-              label={t('Bỏ file dữ liệu')}
-              icon={X}
-              size="sm"
-              onClick={() => changeConfig(tab, { data: '' })}
-            />
-          </div>
-        ) : (
-          <Button icon={FileSpreadsheet} onClick={() => void choose()}>
-            {t('Chọn file CSV hoặc JSON…')}
-          </Button>
-        )}
-        {problem && (
-          <p role="alert" className={styles.problem}>
-            {sentence(problem)}
-          </p>
-        )}
-        {value?.uneven && (
-          <p role="status" className={styles.warning}>
-            {t(
-              '{count} dòng có số ô khác số cột, đầu tiên là dòng {first}. Ô thừa bị bỏ, ô thiếu thì không có biến.',
-              value.uneven,
-            )}
-          </p>
-        )}
-        {value && <Preview data={value} />}
-      </div>
-      <NumberField
-        label={t('Số vòng')}
-        value={iterations}
-        min={1}
-        max={1_000_000}
-        placeholder={String(value?.total ?? 1)}
-        hint={value ? lapsHint(value.total, iterations) : undefined}
-        onChange={(count) => changeConfig(tab, { iterations: count })}
-      />
-    </>
+    <div className={styles.file}>
+      {path ? (
+        <div className={styles.chosen}>
+          <FileSpreadsheet size={14} aria-hidden className={styles.icon} />
+          <button type="button" className={styles.path} title={path} onClick={() => void choose()}>
+            {path}
+          </button>
+          <IconButton
+            label={t('Đọc lại file')}
+            icon={RefreshCw}
+            size="sm"
+            onClick={() => setReads(reads + 1)}
+          />
+          <IconButton
+            label={t('Bỏ file dữ liệu')}
+            icon={X}
+            size="sm"
+            onClick={() => changeConfig(tab, { data: '' })}
+          />
+        </div>
+      ) : (
+        <Button icon={FileSpreadsheet} onClick={() => void choose()}>
+          {t('Chọn file CSV hoặc JSON…')}
+        </Button>
+      )}
+      {problem && (
+        <p role="alert" className={styles.problem}>
+          {sentence(problem)}
+        </p>
+      )}
+      {value?.uneven && (
+        <p role="status" className={styles.warning}>
+          {t(
+            '{count} dòng có số ô khác số cột, đầu tiên là dòng {first}. Ô thừa bị bỏ, ô thiếu thì không có biến.',
+            value.uneven,
+          )}
+        </p>
+      )}
+      {value && <Preview data={value} />}
+    </div>
   );
-}
-
-/** Nói rõ số vòng sẽ chạy, vì nó đến từ cả ô này lẫn file. */
-export function lapsHint(rows: number, iterations: number | null): string {
-  if (iterations === null || iterations === rows) {
-    return t('Chạy {count} vòng, mỗi vòng một dòng của file.', { count: rows });
-  }
-  return iterations < rows
-    ? t('Chỉ dùng {count} dòng đầu trong {total} dòng của file.', {
-        count: iterations,
-        total: rows,
-      })
-    : t('File có {total} dòng, các vòng sau đó dùng lại dòng cuối.', { total: rows });
 }
 
 function Preview({ data }: { data: RunData }) {

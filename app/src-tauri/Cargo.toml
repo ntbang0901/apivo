@@ -2,7 +2,7 @@
 name = "s1post-app"
 version.workspace = true
 edition.workspace = true
-rust-version = "1.94"
+rust-version.workspace = true
 publish.workspace = true
 description = "Cửa sổ của s1post"
 

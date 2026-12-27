@@ -22,15 +22,16 @@ pub use convert::{
 };
 pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
-    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Common, CommonMut, CompareRules, Doc,
-    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, FaultEnd, Field, FolderDoc,
-    HttpChoice, Kind, LinkDoc, LinkPart, MOCK_PORT, MockAddress, MockAnswers, MockDoc, MockFaults,
-    MockFrom, MockHelper, MockMatch, MockMode, MockScenario, MockSourceKind, PartDoc, PartKind,
-    PayloadKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunMock, RunStop, SavedBody,
-    SavedMessage, Scripts, SendSettings, SocketConnection, SocketMessage, VariableDoc,
-    WebSocketDoc, picked_by_tags,
+    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, ColumnKind, Common, CommonMut,
+    CompareRules, CsvOptions, DatasetDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleRequest,
+    ExampleResponse, FaultEnd, Field, FolderDoc, HttpChoice, JsonOptions, Kind, LinkDoc, LinkPart,
+    MOCK_PORT, MockAddress, MockAnswers, MockDoc, MockFaults, MockFrom, MockHelper, MockMatch,
+    MockMode, MockScenario, MockSourceKind, PartDoc, PartKind, PayloadKind, ReadOptions,
+    RequestDoc, RunBeyond, RunBodies, RunConfig, RunCookies, RunMock, RunRows, RunStop, SavedBody,
+    SavedMessage, Scripts, SendSettings, SocketConnection, SocketMessage, SourceDoc, SourceKind,
+    VariableDoc, ViewDoc, WebSocketDoc, picked_by_tags,
 };
-pub use file::{Parsed, file_text, kind_of, parse_file};
+pub use file::{Parsed, file_text, file_text_after, kind_of, parse_file};
 pub use find::SplitKey;
 pub use lint::{Finding, FindingCode, Fix, apply_fix, lint, lint_text};
 pub use merge::{Merged, merge};
@@ -38,5 +39,5 @@ pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml, is_portable, write_atomically,
+    as_yaml, dataset_file, is_portable, write_atomically, write_dataset_file,
 };

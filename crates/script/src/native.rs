@@ -204,6 +204,10 @@ fn install_work<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::R
         own.timers.borrow_mut().unref(id);
     })?;
     let own = Rc::clone(session);
+    set(native, "named", move |name: Coerced<String>| {
+        own.host.named(&name.0)
+    })?;
+    let own = Rc::clone(session);
     set(native, "skipRequest", move || own.control.skip())?;
     let own = Rc::clone(session);
     set(

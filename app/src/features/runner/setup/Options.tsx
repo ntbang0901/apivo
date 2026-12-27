@@ -9,8 +9,8 @@ import { Field, NumberField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { LONGEST_WAIT, MOST_THREADS } from '../config';
 import { changeConfig, useRunTab } from '../tab';
-import { DataFile } from './DataFile';
 import styles from './Options.module.css';
+import { RunData } from './RunData';
 
 /** Giá trị trong ô chọn cho "theo môi trường đang bật", vì `null` và chuỗi trống đã có nghĩa khác. */
 const FOLLOW = 'follow';
@@ -24,7 +24,7 @@ export function Options({ id: tab }: { id: string }) {
     <>
       <Group title={t('Dữ liệu')}>
         <Environment tab={tab} />
-        <DataFile tab={tab} />
+        <RunData tab={tab} />
       </Group>
       <Group title={t('Khi có request hỏng')}>
         <Choice
