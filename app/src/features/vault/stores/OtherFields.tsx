@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
-import { type Draft, TEMPLATES } from './draft';
+import { type Draft, sendsPlain, TEMPLATES } from './draft';
 import { Advanced, Choice, type FieldsProps, Secret } from './fields';
 
 type Props = FieldsProps & { tools: KeystoreTools | null };
@@ -86,6 +86,11 @@ export function AwsFields({ tools, ...props }: Props) {
           t('Địa chỉ riêng'),
           'http://localhost:4566',
           t('LocalStack, VPC endpoint.'),
+        )}
+        {sendsPlain(draft.endpoint) && (
+          <Banner kind="warn">
+            {t('Địa chỉ http:// ngoài máy này: khóa đi qua mạng không mã hóa.')}
+          </Banner>
         )}
       </Advanced>
     </>

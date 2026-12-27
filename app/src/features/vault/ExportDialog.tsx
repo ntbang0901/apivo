@@ -35,11 +35,15 @@ export async function exportVault(items?: VaultItemView[]): Promise<void> {
     const ids = items ? { ids: items.map(({ id }) => id) } : {};
     const done = await withVault(() => call('vault.export', { path, ...how, ...ids }));
     if (!done) return;
+    const advice = choice.password
+      ? t('Nhớ mật khẩu của file. Mất mật khẩu thì không mở lại được file này.')
+      : t('File này chứa giá trị thật. Dùng xong hãy xóa nó.');
+    const skipped = done.linked
+      ? t('{count} mục lấy từ kho ngoài không nằm trong file.', { count: done.linked })
+      : '';
     toast(t('Đã xuất {count} mục', { count: done.count }), {
-      kind: choice.password ? 'ok' : 'warn',
-      description: choice.password
-        ? t('Nhớ mật khẩu của file. Mất mật khẩu thì không mở lại được file này.')
-        : t('File này chứa giá trị thật. Dùng xong hãy xóa nó.'),
+      kind: choice.password && !done.linked ? 'ok' : 'warn',
+      description: [skipped, advice].filter(Boolean).join(' '),
       action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
     });
   });

@@ -51,6 +51,17 @@ pub(crate) fn split(line: &str) -> Result<Vec<String>, Trouble> {
     }
 }
 
+/// Dòng lệnh đã tách được và có chỗ `{name}`.
+pub fn check_line(line: &str) -> Result<Vec<String>, Trouble> {
+    let words = split(line)?;
+    if !words.iter().skip(1).any(|word| word.contains(NAME)) {
+        return Err(Trouble::other(
+            "dòng lệnh chưa có chỗ {name} để đặt chỗ lấy vào",
+        ));
+    }
+    Ok(words)
+}
+
 pub(crate) async fn read(
     keeper: &Keeper,
     store: &Store,
@@ -63,15 +74,10 @@ pub(crate) async fn read(
     if name.starts_with('-') {
         return Err(Trouble::other("chỗ lấy không được bắt đầu bằng dấu -"));
     }
-    let words = split(&config.line)?;
+    let words = check_line(&config.line)?;
     let Some((program, args)) = words.split_first() else {
         return Err(Trouble::other("chưa gõ dòng lệnh"));
     };
-    if !args.iter().any(|arg| arg.contains(NAME)) {
-        return Err(Trouble::other(
-            "dòng lệnh chưa có chỗ {name} để đặt chỗ lấy vào",
-        ));
-    }
     let args: Vec<String> = args.iter().map(|arg| arg.replace(NAME, name)).collect();
     let run = Run {
         program,

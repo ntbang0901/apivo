@@ -105,7 +105,9 @@ fn refused(store: &str, item: &str, trouble: &Trouble) -> String {
                 true => String::new(),
                 false => format!(": {}", trouble.message),
             };
-            format!("{SIGN_IN_NEEDED}{store}\" nên chưa lấy được mục \"{item}\"{why}. Đăng nhập rồi gửi lại")
+            format!(
+                "{SIGN_IN_NEEDED}{store}\" nên chưa lấy được mục \"{item}\"{why}. Đăng nhập rồi gửi lại"
+            )
         }
         _ => format!(
             "{FETCH_FAILED}{store}\" cho mục \"{item}\": {}",
@@ -139,7 +141,7 @@ pub(crate) async fn fetch(
     replies: Option<&Replies>,
 ) -> Result<VaultSecret, String> {
     let app = &ctx.app;
-    let (store, place) = linked(app, key, &item.name, link)?;
+    let (mut store, place) = linked(app, key, &item.name, link)?;
     let keeper = app.keeper().map_err(|error| error.message)?;
     let outside = replies.map(|replies| replies.vault.outside.clone());
     let send = outside.as_ref().and_then(|outside| outside.send.get());
@@ -181,7 +183,9 @@ pub(crate) async fn fetch(
         {
             let gate = outside.asked(&store.id);
             let mut was_refused = gate.lock().await;
-            // Nơi khác có thể vừa đăng nhập xong trong lúc chờ tới lượt.
+            // Nơi khác có thể vừa đăng nhập xong trong lúc chờ tới lượt. Đọc lại kết nối, vì token vừa
+            // dán nằm trong khóa đăng nhập.
+            store = linked(app, key, &item.name, link)?.0;
             if keeper.read(&store, &place, max_age, &desk).await.is_ok() {
                 continue;
             }
@@ -195,16 +199,22 @@ pub(crate) async fn fetch(
                 let space = ctx.space.as_ref().map(|space| space.id.clone());
                 let asked = ask(app, space, replies, about);
                 match tokio::time::timeout(PATIENCE, asked).await {
-                    Ok(Answer::Once | Answer::Always) => continue,
+                    Ok(Answer::Once | Answer::Always) => {
+                        store = linked(app, key, &item.name, link)?.0;
+                        continue;
+                    }
                     _ => *was_refused = true,
                 }
             }
             // Từ chối thì nhớ theo kết nối, còn tài liệu này để lần sau thử lại.
             return Err(refused(&store.name, &item.name, &trouble));
         }
-        app.keystores().note(&store.id, Some(&trouble.message));
-        if !needs_person && let Some(seen) = &mut seen {
-            **seen = Some(trouble.clone());
+        // Đã lấy được tài liệu thì lỗi là của riêng trường này, mục khác của secret vẫn dùng được.
+        if keeper.age(&store.id, &place).is_none() {
+            app.keystores().note(&store.id, Some(&trouble.message));
+            if !needs_person && let Some(seen) = &mut seen {
+                **seen = Some(trouble.clone());
+            }
         }
         return Err(refused(&store.name, &item.name, &trouble));
     }
@@ -277,7 +287,7 @@ async fn prefetch(
     if let Err(trouble) = keeper.read(store, place, max_age, &desk).await
         && !matches!(trouble.kind, TroubleKind::SignIn | TroubleKind::Code)
         // Thiếu trường là lỗi của riêng mục này, tài liệu thì đã lấy được.
-        && trouble.kind != TroubleKind::Missing
+        && keeper.age(&store.id, place).is_none()
     {
         ctx.app.keystores().note(&store.id, Some(&trouble.message));
         *seen = Some(trouble);

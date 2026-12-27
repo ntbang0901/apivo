@@ -589,3 +589,65 @@ async fn refusing_to_sign_in_is_remembered_for_the_whole_run() {
     assert_eq!(asked, 1);
     assert!(server.requests().is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_pasted_while_the_request_waits_is_used_at_once() {
+    let store_server = vault_server(&[VALUE]);
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let params = json!({
+        "name": "Vault công ty",
+        "config": { "kind": "hashiCorp", "address": store_server.url(""), "auth": { "method": "token" } },
+    });
+    let added = bench.call("keystore.add", params).await;
+    let store = added["id"].as_str().unwrap().to_owned();
+    let place = json!({ "place": "kv2:secret:app/prod#password" });
+    link(&bench, &store, "Khóa prod", place).await;
+
+    let mut events = bench.app.events();
+    let sending = tokio::spawn({
+        let app = bench.app.clone();
+        let workspace = bench.workspace.clone();
+        let params = json!({ "send": "gui", "request": draft(server.url("/a")) });
+        async move { app.call(Some(&workspace), "request.send", params).await }
+    });
+    let asked = heard(&mut events, |event| matches!(event, AppEvent::Asked { .. })).await;
+    assert_eq!(
+        serde_json::to_value(asked).unwrap()["ask"]["about"]["step"],
+        "token"
+    );
+    let answer = json!({ "id": store, "value": "hvs-token-vua-dan" });
+    bench.call("keystore.answer", answer).await;
+    let report = tokio::time::timeout(Duration::from_secs(10), sending)
+        .await
+        .expect("request phải đi tiếp, không hỏi lại")
+        .unwrap()
+        .unwrap();
+    assert_eq!(report["state"], "answered", "{report}");
+    let last = store_server.requests().pop().unwrap();
+    assert_eq!(last.header("x-vault-token"), Some("hvs-token-vua-dan"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wrong_field_does_not_spoil_the_other_items_of_the_same_secret() {
+    let store_server = vault_server(&[VALUE]);
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let store = connect(&bench, &store_server.url(""), json!({ "method": "token" })).await;
+    let wrong = json!({ "place": "kv2:secret:app/prod#khong-co" });
+    link(&bench, &store, "Sai", wrong).await;
+    let right = json!({ "place": "kv2:secret:app/prod#password" });
+    link(&bench, &store, "Khóa prod", right).await;
+    let collection = bench
+        .add(None, json!({ "kind": "collection", "name": "Hai" }))
+        .await;
+    for name in ["Sai", "Khóa prod"] {
+        let mut doc = request(name, server.url("/a"));
+        doc["headers"] = json!([{ "name": "X-Khoa", "value": format!("{{{{vault:{name}}}}}") }]);
+        bench.add(Some(&collection), doc).await;
+    }
+    run(&bench, &collection).await;
+    let sent = server.requests();
+    assert_eq!(sent.len(), 1, "chỉ request dùng mục đúng được gửi");
+    assert_eq!(sent[0].header("x-khoa"), Some(VALUE));
+}

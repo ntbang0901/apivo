@@ -192,7 +192,8 @@ pub(crate) fn describe_links(ctx: &Ctx, items: &mut [VaultItemView]) -> Result<(
         return Ok(());
     }
     let stores = ctx.db().vault_stores()?;
-    let keeper = ctx.app.keeper()?;
+    // Cài đặt mạng hỏng (file chứng chỉ mất) thì danh sách vẫn phải đọc được.
+    let keeper = ctx.app.keeper().ok();
     for item in items {
         let (Some(id), Some(place)) = (&item.store, &item.place) else {
             continue;
@@ -204,7 +205,7 @@ pub(crate) fn describe_links(ctx: &Ctx, items: &mut [VaultItemView]) -> Result<(
         let kind = desk::saved(store)?.config.kind();
         item.fetched_at = Place::read(kind, place)
             .ok()
-            .and_then(|place| keeper.age(id, &place))
+            .and_then(|place| keeper.as_ref()?.age(id, &place))
             .map(|age| now() - i64::try_from(age.as_millis()).unwrap_or(0));
     }
     Ok(())

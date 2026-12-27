@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use s1post_keystore::{Config, Credentials, Settings, Status, Step, locate};
+use s1post_keystore::{Config, Credentials, Settings, Status, Step, check_line, locate};
 use s1post_local::{NewVaultStore, StoreSecret, VaultStore};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -159,10 +159,13 @@ fn check_config(ctx: &Ctx, config: &Config) -> Result<(), ApiError> {
         Config::Command(command) => command.line.trim().is_empty().then_some("dòng lệnh"),
         Config::Aws(_) | Config::OnePassword(_) => None,
     };
-    match missing {
-        Some(what) => Err(ApiError::invalid(format!("chưa điền {what} của kho"))),
-        None => Ok(()),
+    if let Some(what) = missing {
+        return Err(ApiError::invalid(format!("chưa điền {what} của kho")));
     }
+    if let Config::Command(command) = config {
+        check_line(&command.line).map_err(|trouble| ApiError::invalid(trouble.message))?;
+    }
+    Ok(())
 }
 
 #[derive(Deserialize, TS)]

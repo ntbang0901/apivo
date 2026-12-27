@@ -9,6 +9,7 @@ import { Banner } from '@/ui/Notice';
 import { SecretField } from '@/ui/SecretField';
 import { Field, TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
+import { toast } from '@/ui/toast';
 import { tellKept } from '../parts/keepInVault';
 import { readValue } from '../parts/vaultValue';
 import styles from './dialogs.module.css';
@@ -35,6 +36,19 @@ type Source = 'here' | 'store';
 /** `uses` là số chỗ trong workspace đang viết tên của mục này. */
 export async function editItem(item: VaultItemView, uses: number): Promise<void> {
   await openDialog<string>((close) => <ItemDialog item={item} uses={uses} close={close} />);
+}
+
+/** Không hỏi đăng nhập: mục đã lưu, đây chỉ là lời nhắc. */
+async function tryNow(name: string, store: string, place: string): Promise<void> {
+  try {
+    await call('vault.tryPlace', { store, place });
+  } catch (error) {
+    toast(t('Đã lưu “{name}” nhưng chưa lấy thử được', { name }), {
+      kind: 'warn',
+      description: errorMessage(error),
+      timeout: 20_000,
+    });
+  }
 }
 
 interface Props {
@@ -108,6 +122,8 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
     try {
       const saved = await withStore(save);
       if (saved === undefined) return;
+      // Thử lấy ngay, để chỗ viết sai lộ ra bây giờ chứ không phải lúc gửi.
+      if (isLinked && store) void tryNow(saved, store, place);
       // Thêm từ một ô nhập thì ô đó tự có chỗ lấy, không cần chỉ cách viết nữa.
       if (!item && !draft.name && draft.value === undefined) {
         tellKept(saved);

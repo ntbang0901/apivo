@@ -1,6 +1,11 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Địa chỉ http:// ngoài máy này: khóa đi qua mạng không mã hóa.':
+    'An http:// address outside this machine: the keys cross the network unencrypted.',
+  '{count} mục lấy từ kho ngoài không nằm trong file.':
+    '{count} {count:item|items} from external stores are not in the file.',
+  'Đã lưu “{name}” nhưng chưa lấy thử được': "Saved “{name}”, but couldn't fetch it yet",
   'Kho ngoài§phần': 'External stores',
   'Tài khoản§một': 'Account',
   'Kiểm tra§kho': 'Check',

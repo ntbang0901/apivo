@@ -394,7 +394,11 @@ mod tests {
             "chưa lấy được giá trị từ kho \"Vault\" cho mục \"khóa \"a\"\": không có secret",
         ] {
             let found = Failure::not_sent(reason).keystore.unwrap();
-            assert_eq!((&*found.store, &*found.item), ("Vault", "khóa \"a\""), "{reason}");
+            assert_eq!(
+                (&*found.store, &*found.item),
+                ("Vault", "khóa \"a\""),
+                "{reason}"
+            );
         }
         assert_eq!(Failure::not_sent("URL trống").keystore, None);
     }

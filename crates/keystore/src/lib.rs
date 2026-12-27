@@ -18,6 +18,7 @@ use std::{collections::BTreeMap, fmt, time::Duration};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use command::check_line;
 pub use config::{
     AwsKeySource, AwsStore, CommandStore, Config, HashiCorp, Kind, OnePassword, OnePasswordSignIn,
     PasswordKind, VaultAuth,
