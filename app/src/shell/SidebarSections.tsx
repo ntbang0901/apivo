@@ -42,7 +42,6 @@ export function SidebarSections({ views }: { views: SidebarView[] }) {
     views.map(({ id }) => id),
     height,
   );
-  const sizes = useSectionSizes(views.filter(({ id }) => shown.has(id)).map(({ id }) => id));
   useLayoutEffect(() => {
     const element = stack.current;
     if (!element) return;
@@ -50,14 +49,19 @@ export function SidebarSections({ views }: { views: SidebarView[] }) {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const first = views.find(({ id }) => shown.has(id))?.id;
+  const opened = views.filter(({ id }) => shown.has(id)).map(({ id }) => id);
+  const sizes = useSectionSizes(opened);
   return (
     <div ref={stack} className={styles.stack}>
       {views.map((view) => {
         const isOpen = shown.has(view.id);
+        const above = opened[opened.indexOf(view.id) - 1];
+        const share = above ? sizes(above) / (sizes(above) + sizes(view.id)) : 0;
         return (
           <Fragment key={view.id}>
-            {isOpen && view.id !== first && <SectionDivider id={view.id} stack={stack} />}
+            {isOpen && above && (
+              <SectionDivider id={view.id} stack={stack} share={Math.round(share * 100)} />
+            )}
             <Section view={view} open={isOpen} size={sizes(view.id)} />
           </Fragment>
         );

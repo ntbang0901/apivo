@@ -35,10 +35,12 @@ const heights = (stack: HTMLElement) =>
 interface Props {
   id: string;
   stack: RefObject<HTMLDivElement | null>;
+  /** Phần trăm chỗ của mục ngay trên, trong hai mục mà vạch này chia. */
+  share: number;
 }
 
 /** Vạch kéo được giữa hai mục đang mở. */
-export function SectionDivider({ id, stack }: Props) {
+export function SectionDivider({ id, stack, share }: Props) {
   const drag = (event: PointerEvent<HTMLElement>) => {
     const box = stack.current;
     if (!box || event.button) return;
@@ -87,7 +89,7 @@ export function SectionDivider({ id, stack }: Props) {
       tabIndex={0}
       aria-label={t('Chiều cao mục thanh bên')}
       aria-orientation="horizontal"
-      aria-valuenow={0}
+      aria-valuenow={share}
       className={styles.divider}
       onPointerDown={drag}
       onDoubleClick={reset}

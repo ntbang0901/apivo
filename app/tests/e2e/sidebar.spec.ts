@@ -57,6 +57,8 @@ test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang 
   await openSection(page, 'Môi trường');
   await expect(sidebar(page).getByRole('button', { name: 'Dùng Production' })).toBeVisible();
   await expect(page.getByRole('tree')).toBeVisible();
+  const line = page.getByRole('separator', { name: 'Chiều cao mục thanh bên' });
+  await expect(line).toHaveAttribute('aria-valuenow', '50');
 
   page = await openApp();
   await expect(head(page, 'Môi trường')).toHaveAttribute('aria-expanded', 'true');
