@@ -335,7 +335,11 @@ pub async fn serve(serving: Serving) -> Result<u8> {
                     Some(examples) => format!("{} ví dụ", examples.len()),
                     None => format!("{}:{}", word("file"), one["line"]),
                 };
-                say(&format!("  {:7} {}  ({from})", word("method"), word("path")));
+                say(&format!(
+                    "  {:7} {}  ({from})",
+                    word("method"),
+                    word("path")
+                ));
             }
             if endpoints.len() > SHOWN {
                 say(&format!("  và {} địa chỉ nữa", endpoints.len() - SHOWN));
@@ -377,7 +381,11 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         MockOutput::Ndjson => say(&json!({ "type": "summary", "counts": counts }).to_string()),
         MockOutput::Auto => {
             // Code tự quyết 404, có khi vì không có bản ghi đó chứ không phải thiếu địa chỉ.
-            let missed = if is_code { "trả 404" } else { "không khớp ví dụ nào" };
+            let missed = if is_code {
+                "trả 404"
+            } else {
+                "không khớp ví dụ nào"
+            };
             say(&format!(
                 "Đã dừng. {} lời gọi, {} {missed}.",
                 counts.total, counts.unmatched
