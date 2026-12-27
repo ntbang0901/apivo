@@ -154,7 +154,7 @@
 }
 
 .word {
-  color: var(--syntax-number);
+  color: var(--syntax-atom);
 }
 
 .nested {
