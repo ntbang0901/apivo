@@ -49,6 +49,13 @@ function RowNote({ row, onChange }: { row: Field; onChange: (row: Field) => void
       </p>
     );
   }
+  if (isOdd(name)) {
+    return (
+      <p className={styles.note}>
+        {t('Tên {name} chỉ được gồm chữ không dấu, số và - _ . nên chưa gọi được.', { name })}
+      </p>
+    );
+  }
   const binary = isBinary(name);
   if (binary ? isBase64(value) : !hasUnicode(value)) return null;
   const encoded = { ...row, name: binary ? name : `${name}-bin`, value: toBase64(value) };
@@ -72,6 +79,9 @@ const RESERVED =
 
 const isReserved = (name: string) => RESERVED.test(name.trim());
 
+/** Phần ruột chỉ gửi tên gồm chữ không dấu, số và ba dấu này. */
+const isOdd = (name: string) => !name.includes('{{') && !/^[a-z0-9._-]*$/i.test(name.trim());
+
 const isBinary = (name: string) => name.endsWith('-bin');
 
 const hasUnicode = (value: string) => !value.includes('{{') && /[^\x20-\x7e]/.test(value);
@@ -85,11 +95,16 @@ function flawsOf({ name, value: given }: Field): RowFlaws {
   const value = given ?? '';
   const mark = (text: string, of: string) => ({ from: 0, to: of.length, text, fixed: null });
   const unsent = isReserved(name);
+  const odd = !unsent && isOdd(name);
   return {
     unsent,
-    name: unsent ? mark(t('Tên này do gRPC đặt, dòng này không được gửi.'), name) : null,
+    name: unsent
+      ? mark(t('Tên này do gRPC đặt, dòng này không được gửi.'), name)
+      : odd
+        ? mark(t('Tên metadata chỉ được gồm chữ không dấu, số và - _ .'), name)
+        : null,
     value:
-      !unsent && !isBinary(name) && hasUnicode(value)
+      !unsent && !odd && !isBinary(name) && hasUnicode(value)
         ? mark(t('Metadata chỉ nhận chữ không dấu. Dữ liệu khác thì đặt tên tận cùng -bin.'), value)
         : null,
   };

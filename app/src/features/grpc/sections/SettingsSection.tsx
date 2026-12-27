@@ -5,6 +5,9 @@ import { NumberField, TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './Sections.module.css';
 
+/** Số lớn nhất phần ruột đọc được cho hai ô này. */
+const MOST = 4_294_967_295;
+
 /** TLS, hạn chờ và cỡ tin của một lời gọi gRPC. */
 export function SettingsSection({ id }: { id: string }) {
   const doc = useDoc<'grpc'>(id);
@@ -52,6 +55,7 @@ export function SettingsSection({ id }: { id: string }) {
           label={t('Hạn chờ')}
           showLabel={false}
           unit="ms"
+          max={MOST}
           value={options.deadlineMs}
           placeholder={t('Không giới hạn')}
           onChange={(deadlineMs) => change({ deadlineMs: deadlineMs || null })}
@@ -66,6 +70,7 @@ export function SettingsSection({ id }: { id: string }) {
           label={t('Tin nhận lớn nhất')}
           showLabel={false}
           unit="MB"
+          max={MOST}
           value={options.maxMessageMb}
           placeholder="64"
           onChange={(maxMessageMb) => change({ maxMessageMb })}

@@ -24,6 +24,7 @@ import { grpc } from './index';
 import { ComposedList } from './message/ComposedList';
 import { fillSample } from './message/sample';
 import { MetadataSection } from './sections/MetadataSection';
+import { SettingsSection } from './sections/SettingsSection';
 
 register(grpc);
 
@@ -108,6 +109,36 @@ describe('bảng metadata', () => {
       screen.getByRole('button', { name: 'Đổi thành x-ghi-chu-bin dạng base64' }),
     );
     expect(now(id).metadata[1]).toMatchObject({ name: 'x-ghi-chu-bin', value: 'xJHGoW4=' });
+  });
+
+  it('tên có dấu thì nói tên sai, không mời đổi sang một tên vẫn sai', () => {
+    const id = newDraft(blankGrpc({ metadata: [row('x-người-dùng', 'Lan có dấu')] }));
+    render(<Metadata id={id} />);
+    expect(
+      screen.getByText(
+        'Tên x-người-dùng chỉ được gồm chữ không dấu, số và - _ . nên chưa gọi được.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /base64/ })).toBeNull();
+    expect(screen.getByTitle(/Tên metadata chỉ được gồm/)).toBeInTheDocument();
+  });
+});
+
+function Settings({ id }: { id: string }) {
+  return useDoc(id) ? <SettingsSection id={id} /> : null;
+}
+
+describe('cài đặt', () => {
+  it('số quá lớn dừng ở mức phần ruột đọc được', async () => {
+    const id = newDraft(blankGrpc());
+    render(<Settings id={id} />);
+    for (const name of ['Hạn chờ', 'Tin nhận lớn nhất']) {
+      await userEvent.type(screen.getByRole('textbox', { name }), '99999999999999999999');
+    }
+    expect(now(id).options).toMatchObject({
+      deadlineMs: 4_294_967_295,
+      maxMessageMb: 4_294_967_295,
+    });
   });
 });
 

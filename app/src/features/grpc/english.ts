@@ -169,4 +169,8 @@ export const english: Dictionary = {
   'Hiện cả trường có giá trị mặc định': 'Show fields with default values',
   'Trường server không gửi vẫn hiện với số 0, chuỗi trống, false.':
     'Fields the server did not send still show as 0, empty string, false.',
+  'Tên {name} chỉ được gồm chữ không dấu, số và - _ . nên chưa gọi được.':
+    "Name {name} can only use unaccented letters, digits and - _ . so the call can't be made yet.",
+  'Tên metadata chỉ được gồm chữ không dấu, số và - _ .':
+    'Metadata names can only use unaccented letters, digits and - _ .',
 };
