@@ -15,7 +15,7 @@ test('cửa sổ thật nối được với phần ruột, và tắt mà không
   expect(report.editorDisplay).toBe('flex');
   expect(report.webMenu).toBe('bị chặn');
   expect(report.menu.map(({ title }) => title)).toEqual([
-    's1post',
+    'apivo',
     'Tệp',
     'Sửa',
     'Request',
@@ -23,7 +23,7 @@ test('cửa sổ thật nối được với phần ruột, và tắt mà không
     'Cửa sổ',
     'Trợ giúp',
   ]);
-  expect(report.menu[0]?.items).toContain('Thoát s1post');
+  expect(report.menu[0]?.items).toContain('Thoát apivo');
   expect(report.menu[1]?.items).toContain('Request mới');
 
   const bridge = await data.openBridge();
