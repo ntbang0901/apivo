@@ -181,7 +181,7 @@ fn kind_of(kind: Kind) -> Option<SearchKind> {
         Kind::Collection => Some(SearchKind::Collection),
         Kind::Folder => Some(SearchKind::Folder),
         Kind::Environment => Some(SearchKind::Environment),
-        Kind::Mock => None,
+        Kind::Mock => Some(SearchKind::Mock),
     }
 }
 
@@ -197,7 +197,7 @@ fn values(files: &Workspace, entry: &Entry, field: &str) -> Vec<String> {
         ("name", _) => vec![doc.name().to_owned()],
         ("path", _) => vec![trail.join("/")],
         ("collection", _) => match entry.kind {
-            Kind::Environment => vec![],
+            Kind::Environment | Kind::Mock => vec![],
             _ => trail.into_iter().take(1).collect(),
         },
         ("method", Doc::Request(doc)) => vec![doc.method.clone()],

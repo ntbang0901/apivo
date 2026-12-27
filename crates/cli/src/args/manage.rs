@@ -105,7 +105,7 @@ pub enum ManageCommand {
     /// Kiểm tra file của workspace trước khi commit hay gộp
     #[command(help_template = HELP, override_usage = "s1post lint [CHỖ] [TÙY CHỌN]", after_help = LINT_EXAMPLES)]
     Lint(Box<LintArgs>),
-    /// Tìm request, collection, folder, environment, spec và workspace
+    /// Tìm request, collection, folder, environment, mock, spec và workspace
     #[command(help_template = HELP, override_usage = "s1post search [CHỮ] [TÙY CHỌN]", after_help = SEARCH_EXAMPLES)]
     Search(Box<SearchArgs>),
 }
@@ -132,8 +132,8 @@ pub struct SearchArgs {
     /// Chữ cần tìm ở mọi chỗ, không phân biệt hoa thường và dấu
     #[arg(value_name = "CHỮ", help_heading = "Đối số")]
     pub text: Option<String>,
-    /// Chỉ tìm loại này: request, collection, folder, environment, workspace, spec. Dùng được nhiều
-    /// lần
+    /// Chỉ tìm loại này: request, collection, folder, environment, mock, workspace, spec. Dùng được
+    /// nhiều lần
     #[arg(
         long,
         value_name = "LOẠI",
@@ -181,6 +181,7 @@ pub enum SearchKind {
     Collection,
     Folder,
     Environment,
+    Mock,
     Workspace,
     Spec,
 }

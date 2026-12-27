@@ -3,7 +3,7 @@
 mod space;
 mod support;
 
-use s1post_store::VariableDoc;
+use s1post_store::{Doc, MockDoc, VariableDoc};
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -178,4 +178,19 @@ fn workspaces_the_app_knows_can_be_searched_together() {
     assert_eq!(spaces["results"][0]["name"], "Cửa hàng 🛒");
     let all = search(&["search", "gấp", "--all-workspaces", "--json"]);
     assert_eq!(all["total"], 1);
+}
+
+#[test]
+fn a_mock_is_found_by_its_name() {
+    let place = Place::new();
+    let mut files = space::workspace(&place);
+    let doc = MockDoc {
+        name: "Server đơn giả".to_owned(),
+        ..MockDoc::default()
+    };
+    files.add(Doc::Mock(Box::new(doc)), &space::TOP).unwrap();
+    assert_eq!(
+        found(&place, &["don gia", "--kind", "mock"]),
+        ["Server đơn giả"]
+    );
 }
