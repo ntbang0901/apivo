@@ -3,7 +3,8 @@ import { CompareView, type Side } from '@/editor/CompareView';
 import type { Compared, Doc, Reconciled } from '@/engine/api';
 import { call, currentWorkspace } from '@/engine/client';
 import { t } from '@/i18n';
-import { docOf, editDoc, saveDoc, settleDoc } from '@/state/docs';
+import { blockedSave, docOf, editDoc, saveDoc, settleDoc } from '@/state/docs';
+import { mayWrite } from '@/state/saveGuards';
 import { openItem } from '@/state/tabs';
 import { isItem, nameOf, nodeOf } from '@/state/tree';
 import { Button } from '@/ui/Button';
@@ -40,9 +41,11 @@ export async function settleConflict(id: string): Promise<boolean> {
   const { doc: mine } = found;
   if (answer === 'mine') {
     settleDoc(id, mine, saved);
-    return (await saveDoc(id)) === 'saved';
+    const result = await saveDoc(id);
+    if (result === 'blocked') toast(blockedSave(), { kind: 'warn' });
+    return result === 'saved';
   }
-  if (answer === 'both') await saveBeside(id, mine);
+  if (answer === 'both' && !(await saveBeside(id, mine))) return false;
   settleDoc(id, found.theirs, saved);
   if (answer === 'theirs') {
     toast(t('Đã lấy bản trong file'), {
@@ -64,13 +67,21 @@ export function openConflict(id: string): void {
   settleConflict(id).catch((error) => toastError(t('Chưa lưu được'), error));
 }
 
-/** Bản của người dùng thành một mục riêng, đứng ngay sau mục gốc. */
-async function saveBeside(id: string, mine: Doc): Promise<void> {
+/**
+ * Bản của người dùng thành một mục riêng, đứng ngay sau mục gốc. `false` khi bản đó chưa được ghi
+ * vào file.
+ */
+async function saveBeside(id: string, mine: Doc): Promise<boolean> {
   const parent = nodeOf(id)?.parent;
   const place = parent ? { parent, index: (nodeOf(parent)?.children.indexOf(id) ?? 0) + 1 } : {};
   const doc: Doc = { ...mine, name: t('{name} (bản của tôi)', { name: mine.name }).trim() };
+  if (!(await mayWrite(id, doc))) {
+    toast(blockedSave(), { kind: 'warn' });
+    return false;
+  }
   const created = await call('item.create', { doc, place });
   openItem(created.id);
+  return true;
 }
 
 interface Props {

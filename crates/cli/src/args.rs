@@ -58,6 +58,17 @@ Mã thoát:
   1  Server trả lời mã khác, không gửi được, có test hỏng hoặc script lỗi
   2  Lệnh sai, hoặc có file không đọc hay ghi được";
 
+const SCAN_EXIT_CODES: &str = "\
+Mã thoát:
+  0  Không thấy bí mật nào
+  1  Có chỗ nghi là bí mật
+  2  Lệnh sai, hoặc có file không đọc được
+
+Mẫu riêng viết trong app trên máy này cũng được dùng.
+
+Dùng làm pre-commit: ghi dòng `s1post scan` vào .git/hooks/pre-commit. Lệnh xét file đang có trong
+thư mục, không xét riêng phần đã `git add`.";
+
 const VAULT_NOTES: &str = "\
 Biến môi trường:
   S1POST_VAULT_PASSWORD  Mật khẩu của két, để khỏi bị hỏi khi chạy trong CI
@@ -131,6 +142,9 @@ pub enum Command {
     /// Gửi một request
     #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL|REQUEST> [TÙY CHỌN]", after_help = SEND_NOTES)]
     Send(Box<SendArgs>),
+    /// Tìm mật khẩu, token và khóa viết thẳng trước khi chúng vào Git
+    #[command(help_template = HELP, override_usage = "s1post scan [THƯ MỤC|FILE] [TÙY CHỌN]", after_help = SCAN_EXIT_CODES)]
+    Scan(ScanArgs),
     /// Mở app, kèm thư mục của workspace hoặc link s1post:// nếu có
     #[command(help_template = HELP, override_usage = "s1post open [THƯ MỤC|LINK]...", after_help = OPEN_EXIT_CODES)]
     Open(OpenArgs),
@@ -221,6 +235,21 @@ pub struct MockRunArgs {
 pub enum MockOutput {
     Auto,
     Ndjson,
+}
+
+#[derive(Args, Debug)]
+pub struct ScanArgs {
+    /// Thư mục của workspace, collection của Postman hoặc một file. Bỏ trống là thư mục đang đứng
+    #[arg(
+        value_name = "THƯ MỤC|FILE",
+        default_value = ".",
+        hide_default_value = true,
+        help_heading = "Đối số"
+    )]
+    pub target: PathBuf,
+    /// In kết quả dạng JSON
+    #[arg(long, help_heading = "Tùy chọn")]
+    pub json: bool,
 }
 
 #[derive(Args, Debug)]

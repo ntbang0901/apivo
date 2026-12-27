@@ -1,9 +1,11 @@
 import { Copy, Play, Send, Server, Square } from 'lucide-react';
 import { useRef } from 'react';
+import { useRevealWithin } from '@/editor/place';
 import { call } from '@/engine/client';
 import { EditorHead } from '@/features/parts/EditorHead';
 import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
+import { Parts } from '@/shell/Parts';
 import { editDoc, useDoc, useDocs } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
@@ -40,6 +42,7 @@ export function MockEditor({ id }: { id: string }) {
     call('mock.endpoints', { mock: id }),
   );
   const run = useRef<HTMLDivElement>(null);
+  useRevealWithin('/scenarios', () => showSection(id, 'scenarios'));
   if (!doc) return null;
   const url = running?.url ?? `http://localhost:${doc.port}`;
   // Chương trình khác chạy mock thì kịch bản và số đếm nằm ở đó, app không biết.
@@ -114,6 +117,7 @@ export function MockEditor({ id }: { id: string }) {
           {t('Gửi thử')}
         </Button>
       </div>
+      <Parts of="editorNotices" id={id} />
       <Banners id={id} doc={doc} found={found} />
       <SectionTabs
         label={t('Mục của mock')}

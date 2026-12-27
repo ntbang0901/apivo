@@ -89,6 +89,11 @@ async fn details_count_what_is_inside_and_what_git_has_not_committed() {
         .call("workspace.details", json!({ "id": bench.workspace }))
         .await;
     assert_eq!(details["changes"], 5, "chỉ đếm file của workspace");
+    fs::write(bench.root().join(".s1post-scan"), "").unwrap();
+    let details = bench
+        .call("workspace.details", json!({ "id": bench.workspace }))
+        .await;
+    assert_eq!(details["changes"], 6, "danh sách bỏ qua cũng vào Git");
     let row = known(&bench, &bench.workspace).await;
     assert_eq!(row["branch"], "nhánh/thử");
 }
@@ -324,12 +329,14 @@ async fn only_the_apps_files_are_removed_from_a_code_repo() {
     fs::create_dir_all(root.join(".git")).unwrap();
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(root.join("src/main.rs"), "fn main() {}").unwrap();
+    fs::write(root.join(".s1post-scan"), "").unwrap();
     bench
         .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
         .await;
     let ask = json!({ "id": bench.workspace });
     let plan = bench.call("workspace.removal", ask).await;
-    assert_eq!(plan["entries"], json!(["s1post.yaml", "collections"]));
+    let own = json!(["s1post.yaml", "collections", ".s1post-scan"]);
+    assert_eq!(plan["entries"], own);
     assert_eq!(plan["others"], json!(["src"]));
     let whole = json!({ "id": bench.workspace, "whole": true });
     let error = bench.fails("workspace.remove", whole).await;
@@ -340,6 +347,7 @@ async fn only_the_apps_files_are_removed_from_a_code_repo() {
     bench.call("workspace.remove", part).await;
     assert!(root.join("src/main.rs").exists() && root.join(".git").exists());
     assert!(!root.join("s1post.yaml").exists() && !root.join("collections").exists());
+    assert!(!root.join(".s1post-scan").exists());
 }
 
 #[tokio::test(flavor = "multi_thread")]

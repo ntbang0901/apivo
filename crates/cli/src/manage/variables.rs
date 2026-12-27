@@ -9,7 +9,7 @@ use s1post_shared::values::secret_owner;
 use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Kind, Place, VariableDoc};
 use serde_json::json;
 
-use super::{find, out::Out, space::Space, trash};
+use super::{find, guard, out::Out, space::Space, trash};
 use crate::{
     args::{EnvCommand, GlobalsCommand, SetArgs},
     ask::{Answer, hidden},
@@ -102,10 +102,12 @@ fn read(space: &Space, id: &str) -> Result<(EnvironmentDoc, String)> {
     }
 }
 
+/// `--plain` là đã nói rõ đây không phải bí mật, nên không cần nhắc lại sau khi ghi. Workspace đang
+/// chặn thì vẫn từ chối.
 fn save(space: &mut Space, id: &str, doc: EnvironmentDoc, revision: &str) -> Result<()> {
-    space
-        .files
-        .save(id, Doc::Environment(doc), Some(revision))?;
+    let doc = Doc::Environment(doc);
+    guard::check(space, id, &doc)?;
+    space.files.save(id, doc, Some(revision))?;
     Ok(())
 }
 
@@ -184,10 +186,9 @@ fn create(
                 parent: None,
                 index: None,
             };
-            (
-                space.files.add(Doc::Environment(doc.clone()), &place)?,
-                "tạo",
-            )
+            let doc = Doc::Environment(doc.clone());
+            guard::check(space, "", &doc)?;
+            (space.files.add(doc, &place)?, "tạo")
         }
     };
     let entry = space.files.get(&id)?;

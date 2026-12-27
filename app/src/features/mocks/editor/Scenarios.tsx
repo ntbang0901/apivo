@@ -1,5 +1,6 @@
 import { Play, Plus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useRevealWithin } from '@/editor/place';
 import type { MockDoc, MockEndpoints, MockScenario } from '@/engine/api';
 import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
@@ -26,6 +27,9 @@ export function Scenarios({ id, doc, found }: Props) {
   const inUse = activeScenario(doc, running?.scenario);
   const [wanted, choose] = useState<string | null>(null);
   const shown = doc.scenarios.find((one) => one.name === wanted) ?? inUse;
+  useRevealWithin('/scenarios', (rest) =>
+    choose(doc.scenarios[Number.parseInt(rest, 10)]?.name ?? null),
+  );
   const setAll = (scenarios: MockScenario[]) => editDoc<'mock'>(id, { scenarios });
   const change = (some: Partial<MockScenario>) =>
     setAll(doc.scenarios.map((one) => (one.name === shown?.name ? { ...one, ...some } : one)));
@@ -101,7 +105,11 @@ export function Scenarios({ id, doc, found }: Props) {
               />
             )}
           </div>
-          <Faults faults={shown.faults} onChange={(faults) => change({ faults })} />
+          <Faults
+            place={`/scenarios/${doc.scenarios.indexOf(shown)}/faults`}
+            faults={shown.faults}
+            onChange={(faults) => change({ faults })}
+          />
           <Pins scenario={shown} found={found} onChange={(pins) => change({ pins })} />
         </div>
       )}

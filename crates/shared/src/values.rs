@@ -49,6 +49,13 @@ impl Layer {
         Self::read(files, GLOBALS).unwrap_or_default()
     }
 
+    /// Mọi nơi khai báo biến trong workspace.
+    pub fn all(files: &Workspace) -> Vec<Self> {
+        let ids = files.environments().iter().chain(files.collections());
+        let layers = ids.filter_map(|id| Self::read(files, id));
+        layers.chain([Self::globals(files)]).collect()
+    }
+
     /// Environment và những environment mà nó lấy biến từ đó, cái gốc đứng đầu.
     pub fn environments(files: &Workspace, id: &str) -> Vec<Self> {
         let mut chain = vec![];

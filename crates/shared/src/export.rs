@@ -66,9 +66,7 @@ pub struct Allowed {
 
 /// Biết mọi giá trị bí mật máy này giữ, để nhận ra khi chúng bị viết thẳng ở chỗ khác.
 pub fn learn_secrets(files: &Workspace, store: Values, known: &mut Redactor) -> Result<(), Error> {
-    let ids = files.environments().iter().chain(files.collections());
-    let layers = ids.filter_map(|id| Layer::read(files, id));
-    for layer in layers.chain([Layer::globals(files)]) {
+    for layer in Layer::all(files) {
         for variable in &store.merge(&layer)?.scope.values {
             known.learn_variable(variable);
         }

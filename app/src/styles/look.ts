@@ -1,22 +1,8 @@
 import type { Look, Tint } from '@/engine/api';
 import { contrast, type Lch, readable, recolor, toHex, toLch } from './color';
-import source from './tokens.css?raw';
+import { type Theme, type ThemeKind, themeOr } from './themes';
 
-export type Theme = 'light' | 'dark';
 type Tokens = Record<string, string>;
-
-/** Màu gốc của app, đọc từ chính `tokens.css` để hai nơi không thể lệch nhau. */
-export const BASE: Record<Theme, Tokens> = {
-  light: readTokens(':root {'),
-  dark: readTokens(":root[data-theme='dark'] {"),
-};
-
-function readTokens(start: string): Tokens {
-  const from = source.indexOf(start);
-  const block = source.slice(from, source.indexOf('\n}', from));
-  const found = [...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/g)];
-  return Object.fromEntries(found.map(([, name = '', color = '']) => [name, color]));
-}
 
 const FRAME = ['bg', 'surface-3', 'border', 'border-strong'];
 const PAGE = ['surface', 'surface-2'];
@@ -24,7 +10,7 @@ const PAGE = ['surface', 'surface-2'];
 export const BACKGROUNDS = ['surface', 'surface-2', 'surface-3', 'bg'];
 
 /** Độ rực của nền: khung cửa sổ, rồi tới khung soạn. */
-const STRENGTH: Record<Theme, Record<Tint, [frame: number, page: number]>> = {
+const STRENGTH: Record<ThemeKind, Record<Tint, [frame: number, page: number]>> = {
   light: { none: [0, 0], soft: [0.02, 0], strong: [0.035, 0.008] },
   dark: { none: [0, 0], soft: [0.022, 0.014], strong: [0.045, 0.03] },
 };
@@ -36,33 +22,50 @@ const VIVID = 0.06;
  * Những màu phải đổi khi workspace có màu riêng. Các màu báo trạng thái giữ nguyên sắc, để đỏ vẫn là
  * hỏng ở mọi workspace; chúng chỉ đậm lên khi nền mới làm chúng khó đọc.
  */
-export function colorsFor({ accent, tint }: Look, theme: Theme): Tokens {
-  const base = BASE[theme];
+export function colorsFor({ accent, tint }: Look, theme: Theme, isMoreContrast = false): Tokens {
+  const { kind, highContrast } = theme;
+  const base = isMoreContrast ? { ...theme.colors, ...theme.moreContrast } : theme.colors;
+  const clear = highContrast ? 7 : 4.5;
   const own = toLch(accent);
   const share = Math.min(1, own.chroma / VIVID);
   const token = (name: string) => base[name] ?? '#000000';
   const tinted = (name: string, chroma: number) => recolor(token(name), own.hue, chroma * share);
 
   const colors: Tokens = {};
-  const [frame, page] = STRENGTH[theme][tint];
+  const [frame, page] = STRENGTH[kind][tint];
   if (frame) for (const name of FRAME) colors[name] = tinted(name, frame);
   if (page) for (const name of PAGE) colors[name] = tinted(name, page);
-  colors['accent-soft'] = tinted('accent-soft', theme === 'light' ? 0.028 : 0.06);
-  colors.selection = tinted('selection', theme === 'light' ? 0.055 : 0.09);
+  colors['accent-soft'] = tinted('accent-soft', kind === 'light' ? 0.028 : 0.06);
+  colors.selection = tinted('selection', kind === 'light' ? 0.055 : 0.09);
 
-  const toward = theme === 'light' ? 'dark' : 'light';
+  const toward = kind === 'light' ? 'dark' : 'light';
   const backgrounds = BACKGROUNDS.map((name) => colors[name] ?? token(name));
-  const strong = readable(accent, [...backgrounds, colors['accent-soft']], toward);
-  colors.accent = strong;
-  colors.focus = strong;
-  colors['accent-hover'] = shifted(strong, theme === 'light' ? -0.04 : 0.04);
-  colors['on-accent'] = clearest(strong, ['#ffffff', token('on-accent'), '#101010']);
+  const strong = readable(accent, [...backgrounds, colors['accent-soft']], toward, clear);
+  const step = kind === 'light' ? -0.04 : 0.04;
+  const hover = shifted(strong, step);
+  // Theme tương phản cao cần đen thật, `#101010` không đủ 7:1 trên vài màu.
+  const inks = highContrast ? ['#ffffff', '#000000'] : ['#ffffff', token('on-accent'), '#101010'];
+  const onAccent = clearest(strong, inks);
+  Object.assign(colors, {
+    accent: strong,
+    focus: strong,
+    'accent-hover': hover,
+    'on-accent': onAccent,
+    'accent-fill': strong,
+    'accent-fill-hover': hover,
+    'accent-fill-active': shifted(strong, step * 2),
+    'on-accent-fill': onAccent,
+    highlight: strong,
+    'on-highlight': onAccent,
+  });
+  // Ở theme Cam, chấm chưa lưu giữ màu cam của app; theme khác lấy màu nhấn làm chấm.
+  if (base.unsaved === base.accent) colors.unsaved = strong;
 
   for (const [name, color] of Object.entries(base)) {
     if (!isInk(name)) continue;
     // Màu gốc rõ tới đâu thì trên nền mới cũng phải rõ tới đó, nhưng không cần hơn mức dễ đọc.
     const before = BACKGROUNDS.map((back) => contrast(color, token(back)));
-    const least = Math.min(4.5, ...before);
+    const least = Math.min(clear, ...before);
     const fixed = readable(color, backgrounds, toward, least);
     if (fixed !== color) colors[name] = fixed;
   }
@@ -84,17 +87,50 @@ const clearest = (back: string, inks: string[]) =>
 /** Màu chữ rõ nhất khi nằm thẳng trên màu của một workspace. */
 export const inkOn = (accent: string): string => clearest(accent, ['#ffffff', '#101010']);
 
+/** Cố định, không lấy theo theme: câu "màu này dễ nhầm với đỏ" không đổi khi đổi theme. */
+const DANGER = '#c01f4a';
+
 /** Đỏ là màu của môi trường chạy thật và của lỗi; workspace mang màu đỏ làm hai thứ đó bớt nổi. */
 export function looksLikeDanger(accent: string): boolean {
   const { chroma, hue } = toLch(accent);
-  const gap = Math.abs(hue - toLch(BASE.light.error ?? accent).hue);
+  const gap = Math.abs(hue - toLch(DANGER).hue);
   return chroma > 0.1 && Math.min(gap, 2 * Math.PI - gap) < 0.3;
 }
 
 const ID = 'workspace-look';
+let theme = themeOr('', 'light');
+let look: Look | null = null;
 
-/** Khoác màu của workspace lên cả cửa sổ. `null` là về màu của app. */
-export function wearLook(look: Look | null): void {
+type Follower = (isPreview: boolean) => void;
+const followers = new Set<Follower>();
+
+/** Gọi `follower` mỗi khi màu của cửa sổ đổi, cho những thứ tự vẽ bằng màu đọc từ trang. */
+export function onRepaint(follower: Follower): () => void {
+  followers.add(follower);
+  return () => followers.delete(follower);
+}
+
+export const wornTheme = (): Theme => theme;
+
+/** `isPreview` là đang xem thử, rồi sẽ trả lại theme cũ. */
+export function wearTheme(next: Theme, isPreview = false): void {
+  theme = next;
+  document.documentElement.dataset.theme = next.id;
+  repaint(isPreview);
+}
+
+/** Khoác màu của workspace lên cả cửa sổ. `null` là về màu của theme. */
+export function wearLook(next: Look | null): void {
+  look = next;
+  repaint(false);
+}
+
+function repaint(isPreview: boolean): void {
+  writeLook();
+  for (const follower of followers) follower(isPreview);
+}
+
+function writeLook(): void {
   const known = document.getElementById(ID);
   if (!look?.accent) {
     known?.remove();
@@ -102,21 +138,20 @@ export function wearLook(look: Look | null): void {
   }
   const style = known ?? document.head.appendChild(document.createElement('style'));
   style.id = ID;
-  // Chọn đích danh hai lần để thắng `tokens.css` dù file nào được nạp sau.
+  // Ba lần `:root` để thắng màu của theme và cả bộ chọn `:root:not([data-theme])`.
+  const rule = (colors: Tokens) =>
+    `:root:root:root {${Object.entries(colors)
+      .map(([name, color]) => `--${name}:${color}`)
+      .join(';')}}`;
   style.textContent = [
-    block(':root:root', colorsFor(look, 'light')),
-    block(":root:root[data-theme='dark']", {
-      ...onlyKeys(BASE.dark, colorsFor(look, 'light')),
-      ...colorsFor(look, 'dark'),
-    }),
+    rule(colorsFor(look, theme)),
+    // Luật trên đè cả phần tăng tương phản của theme, nên phần đó phải được nói lại đủ ở đây.
+    `@media (prefers-contrast: more) {${rule({
+      ...theme.moreContrast,
+      ...colorsFor(look, theme, true),
+    })}}`,
   ].join('\n');
 }
 
-/** Màu chỉ phải sửa ở nền sáng thì ở nền tối phải trả về màu gốc của nền tối. */
-const onlyKeys = (from: Tokens, like: Tokens): Tokens =>
-  Object.fromEntries(Object.entries(from).filter(([name]) => name in like));
-
-const block = (selector: string, colors: Tokens) =>
-  `${selector} {${Object.entries(colors)
-    .map(([name, color]) => `--${name}:${color}`)
-    .join(';')}}`;
+// Công tắc tăng tương phản đổi màu ngay trong CSS, còn những thứ tự vẽ thì phải được báo.
+window.matchMedia?.('(prefers-contrast: more)')?.addEventListener('change', () => repaint(false));

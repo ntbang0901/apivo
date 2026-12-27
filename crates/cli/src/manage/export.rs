@@ -1,6 +1,10 @@
 //! `s1post export` và `s1post convert`: ghi ra file cho app khác, không bao giờ kèm giá trị bí mật.
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use anyhow::Result;
 use s1post_exchange::{
@@ -11,15 +15,23 @@ use s1post_runner::Redactor;
 use s1post_shared::{
     export::{self, Allowed, Gathered, Picked, PlainPart, PlainSecret},
     import::plan::Plan,
+    scan::{Judge, ScanMode},
+    workspace::real,
 };
 use s1post_store::{CollectionDoc, Doc, GLOBALS, Kind, Tree, new_id};
 use serde_json::{Map, Value, json};
 
-use super::{find, import, out::Out, space::Space};
+use super::{
+    find, guard, import,
+    out::Out,
+    space::{self, Space},
+};
 use crate::{
     args::{ConvertArgs, ExportArgs, OutputArgs},
     fail::{Code, Fail},
     output::{self, Access, print},
+    vault,
+    workspace::root_of,
 };
 
 /// Định dạng riêng của app.
@@ -58,7 +70,50 @@ pub fn run(args: &ExportArgs, space: &Space, out: &Out) -> Result<u8> {
             .globals
             .take_if(|globals| globals.variables.is_empty());
     }
-    write(writer, &gathered, &args.out, out)
+    let watch = Watch {
+        judge: space.judge()?,
+        blocks: space.scan_mode()? == ScanMode::Block,
+    };
+    write(writer, &gathered, &watch, &args.out, out)
+}
+
+/// Cách xét bí mật viết thẳng trong thứ sắp ghi ra.
+struct Watch {
+    judge: Judge,
+    /// Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+    blocks: bool,
+}
+
+impl Watch {
+    /// Nguồn là file của một workspace thì theo mức chặn và danh sách bỏ qua của workspace đó.
+    fn over(sources: &[String]) -> Result<Self> {
+        let mut found: Option<Self> = None;
+        let roots: BTreeSet<_> = sources
+            .iter()
+            .filter(|source| Path::new(source).exists())
+            .filter_map(|source| root_of(&real(Path::new(source))).map(Path::to_owned))
+            .collect();
+        for root in roots {
+            let space = space::open(Some(&root.to_string_lossy()), None)?;
+            let blocks = space.scan_mode()? == ScanMode::Block;
+            match &mut found {
+                Some(found) => found.blocks |= blocks,
+                None => {
+                    found = Some(Self {
+                        judge: space.judge()?,
+                        blocks,
+                    });
+                }
+            }
+        }
+        match found {
+            Some(found) => Ok(found),
+            None => Ok(Self {
+                judge: Judge::new(vault::open()?.as_ref(), "", None, vec![])?,
+                blocks: false,
+            }),
+        }
+    }
 }
 
 pub async fn convert(args: &ConvertArgs, out: &Out) -> Result<u8> {
@@ -78,7 +133,13 @@ pub async fn convert(args: &ConvertArgs, out: &Out) -> Result<u8> {
             note.text
         ));
     }
-    write(writer, &gathered, &args.out, out)
+    write(
+        writer,
+        &gathered,
+        &Watch::over(&args.sources)?,
+        &args.out,
+        out,
+    )
 }
 
 fn writer(id: &str) -> Result<&'static dyn Writer> {
@@ -172,6 +233,7 @@ fn bundled(plan: &Plan) -> Result<(Picked, Redactor)> {
 fn write(
     writer: &'static dyn Writer,
     gathered: &Gathered,
+    watch: &Watch,
     target: &OutputArgs,
     out: &Out,
 ) -> Result<u8> {
@@ -182,7 +244,19 @@ fn write(
     if output.files.is_empty() {
         return Err(Fail::new(Code::Failed, "không có gì để xuất").into());
     }
-    let plain = export::plain_secrets(gathered, writer);
+    let plain = export::plain_secrets(gathered, &watch.judge, writer)?;
+    if let Some(problem) = &watch.judge.problem {
+        out.note(problem);
+    }
+    let held: Vec<_> = plain.iter().filter(|one| one.is_scanned()).collect();
+    if watch.blocks && !held.is_empty() {
+        return Err(Fail::refused(format!(
+            "workspace này đang chặn bí mật viết thẳng nên chưa xuất gì:\n{}\n{}",
+            guard::lines(held.into_iter().map(spot)),
+            guard::HOW
+        ))
+        .into());
+    }
     let omissions: Vec<(String, String)> = gathered
         .left_out
         .iter()
@@ -331,7 +405,7 @@ pub fn written_in(space: &Space, ids: &[String]) -> Result<Vec<PlainSecret>> {
     }
     let picked = Picked::read(&space.files, Some(ids))?;
     let gathered = export::gather(picked, None, Allowed::default(), Redactor::new())?;
-    let mut found = export::plain_secrets(&gathered, writer(OWN)?);
+    let mut found = export::plain_secrets(&gathered, &space.judge()?, writer(OWN)?)?;
     // Gom một request thì kèm cả cấp chứa nó, mà cấp chứa không phải thứ vừa được nói tới.
     found.retain(|one| {
         let line = space.files.lineage(&one.item);
@@ -355,6 +429,7 @@ pub fn spot(secret: &PlainSecret) -> String {
         PlainPart::Example => "ví dụ",
         PlainPart::Variable => "biến",
         PlainPart::Message => "tin nhắn",
+        PlainPart::Text => "tên hoặc mô tả",
     };
     let field = match secret.field.as_str() {
         "" => String::new(),

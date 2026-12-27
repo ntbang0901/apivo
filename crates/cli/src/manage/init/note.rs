@@ -77,7 +77,7 @@ Request, environment và test API nằm trong {place} (workspace của s1post, f
 - `s1post describe --json` liệt kê mọi lệnh. `s1post describe <chỗ>` tả một collection hay request.
 - `s1post search <chữ> --json` tìm, `s1post request update <chỗ> …` sửa.
 - `s1post send <chỗ> -e <environment>` gửi một request đã lưu, `s1post run <collection>` chạy test.
-- Sửa xong chạy `s1post lint`.
+- Sửa xong chạy `s1post lint`, trước khi commit chạy `s1post scan`.
 - Không ghi mật khẩu hay token vào file. Dùng `s1post env set <environment> <biến> --secret`.
 {END}
 "

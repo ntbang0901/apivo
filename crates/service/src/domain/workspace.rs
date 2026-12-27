@@ -9,7 +9,7 @@ mod known;
 mod look;
 mod place;
 mod removal;
-mod scratch;
+pub(crate) mod scratch;
 mod template;
 
 use std::{

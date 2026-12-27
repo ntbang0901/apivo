@@ -17,6 +17,7 @@ use ts_rs::TS;
 use crate::{
     ApiError,
     ctx::Ctx,
+    domain::scan,
     route::{Nothing, Route},
 };
 use gather::{Selected, gather};
@@ -95,6 +96,8 @@ struct ExportPlan {
     local_values: u32,
     /// Mật khẩu và token viết thẳng, sẽ nằm trong file.
     plain: Vec<PlainSecret>,
+    /// Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+    blocked: bool,
     omissions: Vec<ExportNote>,
     /// Tên những phần tử còn chữ chưa lưu. File xuất lấy bản đã lưu.
     unsaved: Vec<String>,
@@ -125,6 +128,21 @@ async fn build(ctx: &Ctx, selection: Selection) -> Result<Built, ApiError> {
         })
     })
     .await
+}
+
+/// Chỉ những chỗ bộ quét cũng nhận ra mới chặn, vì chỗ khác không cất hay bỏ qua được.
+fn is_blocked(ctx: &Ctx, plain: &[PlainSecret]) -> Result<bool, ApiError> {
+    Ok(plain.iter().any(PlainSecret::is_scanned) && scan::blocks(ctx)?)
+}
+
+fn refuse_blocked(ctx: &Ctx, built: &Built) -> Result<(), ApiError> {
+    if is_blocked(ctx, &built.selected.plain)? {
+        return Err(ApiError::refused(
+            "còn bí mật viết thẳng mà workspace này đang chặn. Hãy cất vào biến bí mật hoặc nói đó \
+             không phải bí mật rồi xuất lại",
+        ));
+    }
+    Ok(())
 }
 
 async fn plan(ctx: Ctx, params: Selection) -> Result<ExportPlan, ApiError> {
@@ -165,6 +183,7 @@ async fn plan(ctx: Ctx, params: Selection) -> Result<ExportPlan, ApiError> {
         })
         .collect();
     Ok(ExportPlan {
+        blocked: is_blocked(&ctx, &plain)?,
         is_text: single.is_some(),
         file_name: single.unwrap_or_else(|| zip_name.clone()),
         zip_name,
@@ -201,6 +220,7 @@ struct Written {
 async fn write(ctx: Ctx, params: WriteExport) -> Result<Written, ApiError> {
     let with_secrets = params.selection.secrets == Some(true);
     let built = build(&ctx, params.selection).await?;
+    refuse_blocked(&ctx, &built)?;
     let has_secrets = with_secrets && !built.selected.gathered.secrets.is_empty();
     let workspace = ctx.space()?.root.clone();
     let (path, as_zip) = (params.path, params.as_zip == Some(true));
@@ -235,6 +255,7 @@ async fn write(ctx: Ctx, params: WriteExport) -> Result<Written, ApiError> {
 
 async fn text(ctx: Ctx, params: Selection) -> Result<String, ApiError> {
     let built = build(&ctx, params).await?;
+    refuse_blocked(&ctx, &built)?;
     match <[_; 1]>::try_from(built.output.files) {
         Ok([file]) if !built.is_archive => String::from_utf8(file.bytes)
             .map_err(|_| ApiError::internal("file xuất không phải là chữ")),

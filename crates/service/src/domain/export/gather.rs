@@ -5,7 +5,7 @@ use s1post_runner::Redactor;
 use s1post_shared::export::{self, Allowed, Gathered, Picked, PlainSecret};
 
 use super::Selection;
-use crate::{ApiError, ctx::Ctx};
+use crate::{ApiError, ctx::Ctx, domain::scan};
 
 pub(super) struct Selected {
     pub gathered: Gathered,
@@ -32,6 +32,7 @@ pub(super) async fn gather(
     // được thì chỉ mất phần dò này, không chặn việc xuất.
     let mut known = Redactor::new();
     let _ = ctx.learn_every_secret(&mut known).await;
+    let judge = scan::judge(ctx).await?;
     ctx.blocking(move |ctx| {
         let mut gathered = export::gather(picked, Some(ctx.values()?), allowed, known)?;
         // Người dùng không gọi tên biến toàn cục, nên không có biến nào thì đừng thêm một file trống.
@@ -49,7 +50,7 @@ pub(super) async fn gather(
             .collect();
         unsaved.sort();
         Ok(Selected {
-            plain: export::plain_secrets(&gathered, writer),
+            plain: export::plain_secrets(&gathered, &judge, writer)?,
             gathered,
             unsaved,
         })

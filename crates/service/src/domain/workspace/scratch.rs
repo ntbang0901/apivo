@@ -21,7 +21,7 @@ fn folder(ctx: &Ctx) -> PathBuf {
     ctx.app.data_dir().join(FOLDER)
 }
 
-pub(super) fn holds(ctx: &Ctx, path: &Path) -> bool {
+pub(crate) fn holds(ctx: &Ctx, path: &Path) -> bool {
     is_scratch(ctx.app.data_dir(), path)
 }
 

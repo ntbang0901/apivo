@@ -4060,6 +4060,7 @@ dependencies = [
  "s1post-model",
  "s1post-report",
  "s1post-runner",
+ "s1post-scan",
  "s1post-script",
  "s1post-shared",
  "s1post-spec",
@@ -4323,6 +4324,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-scan"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "openssl",
+ "s1post-inspect",
+ "s1post-runner",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
 name = "s1post-script"
 version = "0.1.0"
 dependencies = [
@@ -4404,6 +4418,7 @@ dependencies = [
  "s1post-oauth",
  "s1post-report",
  "s1post-runner",
+ "s1post-scan",
  "s1post-script",
  "s1post-shared",
  "s1post-socket",
@@ -4433,6 +4448,7 @@ dependencies = [
  "s1post-local",
  "s1post-model",
  "s1post-runner",
+ "s1post-scan",
  "s1post-spec",
  "s1post-store",
  "s1post-testkit",

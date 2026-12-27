@@ -6,7 +6,7 @@ use serde_json::json;
 
 use super::{
     change::{self, Shared},
-    find,
+    find, guard,
     input::Input,
     out::Out,
     score,
@@ -52,6 +52,8 @@ pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out
             });
             apply_group(space, &mut doc, &change)?;
             if force {
+                // Bản cũ chỉ được bỏ khi bản mới chắc chắn ghi được.
+                guard::check(space, "", &doc)?;
                 throw_twin(space, out, &doc)?;
             }
             create(space, out, doc, None)?;
@@ -228,7 +230,9 @@ pub fn save(
     }
     let changed = *before != after;
     if changed {
+        let said = guard::check(space, id, &after)?;
         space.files.save(id, after, Some(revision))?;
+        guard::remind(out, said);
     }
     let entry = space.files.get(id)?;
     let mut all = find::view(&space.files, entry);
@@ -291,7 +295,9 @@ pub fn create(space: &mut Space, out: &Out, doc: Doc, parent: Option<String>) ->
         parent,
         index: None,
     };
+    let said = guard::check(space, "", &doc)?;
     let id = space.files.add(doc, &place)?;
+    guard::remind(out, said);
     let entry = space.files.get(&id)?;
     let address = find::address(&space.files, &id);
     if twin {

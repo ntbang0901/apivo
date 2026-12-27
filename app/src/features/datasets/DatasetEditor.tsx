@@ -2,6 +2,7 @@ import { Database, FilePlus2 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { DatasetDoc } from '@/engine/api';
 import { t } from '@/i18n';
+import { Parts } from '@/shell/Parts';
 import { useDoc } from '@/state/docs';
 import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
@@ -37,6 +38,7 @@ export function DatasetEditor({ id }: { id: string }) {
           {t('Sửa dạng YAML')}
         </Button>
       </EditorHead>
+      <Parts of="editorNotices" id={id} />
       <div className={styles.body}>
         <PartList id={id} doc={doc} part={part} />
         <div className={styles.main}>

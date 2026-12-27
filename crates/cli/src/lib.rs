@@ -30,6 +30,7 @@ mod run;
 #[cfg(test)]
 mod sample;
 mod saved;
+mod scan;
 mod secret;
 mod send;
 mod serving;
@@ -130,6 +131,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::FromNewman { command, json } => translate::run(&command, json),
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
+            Command::Scan(args) => scan::scan(&args),
             Command::Dataset { command, json } => Ok(dataset::command(command, json).await),
             Command::Mock {
                 command: MockCommand::Run(args),

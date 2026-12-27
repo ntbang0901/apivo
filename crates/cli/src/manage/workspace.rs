@@ -12,7 +12,7 @@ use anyhow::{Context, Result};
 use s1post_local::{Db, WorkspaceRow};
 use s1post_shared::{
     trash,
-    workspace::{holds_home, is_scratch, local_id, real},
+    workspace::{holds_home, is_scratch, local_id, own_paths, real},
 };
 use s1post_store::{Doc, GLOBALS, Kind, Workspace};
 use serde_json::{Value, json};
@@ -301,7 +301,7 @@ async fn delete(space: &Space, out: &Out) -> Result<()> {
     if bin.is_none() && !trash::has_system_bin() {
         return Err(Fail::refused("máy này không có thùng rác dùng được, nên chưa xóa gì").into());
     }
-    trash::throw_away(&Workspace::own_paths(&root), bin.as_deref())?;
+    trash::throw_away(&own_paths(&root), bin.as_deref())?;
     if let Some(db) = space.db()? {
         let id = space.local_id(db)?;
         db.erase_workspace(id)?;

@@ -1,0 +1,67 @@
+import type { ScanMoved, ScanSpotRef } from '@/engine/api';
+import { call } from '@/engine/client';
+import { t } from '@/i18n';
+import { changeTogether } from '@/state/docs';
+import { toast } from '@/ui/toast';
+import { attempt } from './items';
+import { undoable } from './undo';
+
+/** Cất vào két thì phải nói tên mục và những máy được nhận giá trị. */
+export type MoveTarget = { kind: 'variable' } | { kind: 'vault'; name: string; domains: string[] };
+
+/** Một lần cất ở một workspace. `root` thiếu là workspace đang mở. */
+export interface Done {
+  root?: string | undefined;
+  moved: ScanMoved;
+}
+
+/** Cất các chỗ đã chỉ. Ở workspace đang mở thì cả bản đang sửa cũng được đổi theo. */
+export async function move(
+  spots: ScanSpotRef[],
+  target: MoveTarget,
+  root?: string,
+): Promise<ScanMoved> {
+  const chosen = spots.map(({ item, pointer, from }) => ({ item, pointer, from }));
+  if (root) return call('scan.move', { root, drafts: [], places: chosen, target });
+  return changeTogether(async (drafts) => {
+    const result = await call('scan.move', { drafts, places: chosen, target });
+    return { result, items: result.items };
+  });
+}
+
+async function undoOne({ root, moved: { undo: token } }: Done): Promise<number> {
+  if (root) return (await call('scan.undo', { root, token, drafts: [] })).changed.length;
+  return changeTogether(async (drafts) => {
+    const result = await call('scan.undo', { token, drafts });
+    return { result: result.changed.length, items: result.items };
+  });
+}
+
+async function takeBack(done: Done[]): Promise<void> {
+  await attempt(t('Chưa hoàn tác được'), async () => {
+    let changed = 0;
+    for (const one of done.toReversed()) changed += await undoOne(one);
+    if (changed) {
+      toast(t('{count} mục đã được sửa tiếp nên để nguyên', { count: changed }), {
+        kind: 'warn',
+      });
+    }
+  });
+}
+
+export function announce(done: Done[]): void {
+  const moved = done.flatMap((one) => one.moved.moved);
+  const left = done.flatMap((one) => one.moved.left);
+  const count = moved.reduce((sum, one) => sum + one.places, 0);
+  const names = [...new Set(moved.map((one) => one.name))].join(', ');
+  const title = t('Đã cất vào {name}, thay {count} chỗ', { name: names, count });
+  const [first] = left;
+  undoable(title, () => takeBack(done), {
+    description: first
+      ? t('Còn {count} chỗ chưa thay được, ví dụ trong “{name}”. Hãy sửa tay.', {
+          count: left.length,
+          name: first.name,
+        })
+      : undefined,
+  });
+}

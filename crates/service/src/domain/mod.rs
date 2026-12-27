@@ -27,6 +27,7 @@ pub(crate) mod rename;
 pub(crate) mod request;
 pub(crate) mod response;
 pub(crate) mod run;
+pub(crate) mod scan;
 pub(crate) mod search;
 pub(crate) mod snippet;
 pub(crate) mod socket;
@@ -71,6 +72,7 @@ pub(crate) fn routes() -> Vec<Route> {
         request::routes(),
         response::routes(),
         run::routes(),
+        scan::routes(),
         search::routes(),
         snippet::routes(),
         socket::routes(),

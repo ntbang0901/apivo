@@ -4,8 +4,10 @@ use s1post_git::Git;
 use std::{fs, path::PathBuf};
 
 use s1post_local::LocalData;
-use s1post_shared::trash::{has_system_bin, throw_away};
-use s1post_store::Workspace;
+use s1post_shared::{
+    trash::{has_system_bin, throw_away},
+    workspace::own_paths,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -49,7 +51,7 @@ pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan
     scratch::refuse(&ctx, &row.path)?;
     let root = PathBuf::from(&row.path);
     require(&root, &row.manifest)?;
-    let own = names(&Workspace::own_paths(&root));
+    let own = names(&own_paths(&root));
     let mut rest: Vec<String> = fs::read_dir(&root)
         .into_iter()
         .flatten()
@@ -113,7 +115,7 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
     let targets = if params.whole {
         vec![real(&root)]
     } else {
-        Workspace::own_paths(&root)
+        own_paths(&root)
     };
     let space = ctx.app.space(&params.id);
     let trash = ctx.app.trash().cloned();

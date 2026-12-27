@@ -6,6 +6,7 @@ use std::{
 };
 
 use s1post_local::{Db, DbError, WorkspaceRow};
+use s1post_scan::IGNORE_FILE;
 use s1post_store::{Workspace, id_from};
 
 pub fn real(path: &Path) -> PathBuf {
@@ -21,6 +22,14 @@ pub fn is_scratch(data_dir: &Path, path: &Path) -> bool {
     let folder = data_dir.join(SCRATCH);
     let named = path.components().any(|part| part.as_os_str() == SCRATCH);
     path.starts_with(&folder) || named && real(path).starts_with(real(&folder))
+}
+
+/// Những thứ ở gốc workspace do app tạo ra, kèm danh sách bỏ qua của phần quét bí mật, thứ mà
+/// `store` không biết tới.
+pub fn own_paths(root: &Path) -> Vec<PathBuf> {
+    let mut own = Workspace::own_paths(root);
+    own.extend(Some(root.join(IGNORE_FILE)).filter(|path| path.exists()));
+    own
 }
 
 /// Thư mục này chứa cả thư mục riêng của người dùng, nên không được biến nó thành workspace hay xóa

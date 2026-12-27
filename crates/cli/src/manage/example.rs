@@ -6,7 +6,7 @@ use s1post_store::{Doc, ExampleDoc, ExampleRequest, ExampleResponse, Kind, Reque
 use serde_json::{Value, json};
 
 use super::{
-    change, find,
+    change, find, guard,
     input::Input,
     items,
     out::{Out, table},
@@ -200,6 +200,14 @@ fn get(space: &Space, out: &Out, key: &str, show: bool) -> Result<()> {
     })
 }
 
+fn save(space: &mut Space, out: &Out, id: &str, doc: RequestDoc, revision: &str) -> Result<()> {
+    let doc = Doc::Request(Box::new(doc));
+    let said = guard::check(space, id, &doc)?;
+    space.files.save(id, doc, Some(revision))?;
+    guard::remind(out, said);
+    Ok(())
+}
+
 /// Request như đang lưu, để ví dụ còn nói được response này trả cho cái gì.
 fn snapshot(doc: &RequestDoc) -> ExampleRequest {
     ExampleRequest {
@@ -315,9 +323,7 @@ fn create(
     let made = json!({"id": example.id, "name": example.name, "status": example.response.status});
     let address = format!("{}/{}", find::address(&space.files, &id), example.name);
     doc.examples.push(example);
-    space
-        .files
-        .save(&id, Doc::Request(Box::new(doc)), Some(&revision))?;
+    save(space, out, &id, doc, &revision)?;
     out.emit(&made, || format!("Đã thêm ví dụ {address}"))
 }
 
@@ -350,9 +356,7 @@ fn update(
     let all = json!({"id": example.id, "name": example.name, "changed": changed});
     let address = format!("{}/{}", find::address(&space.files, &id), example.name);
     if changed {
-        space
-            .files
-            .save(&id, Doc::Request(Box::new(doc)), Some(&revision))?;
+        save(space, out, &id, doc, &revision)?;
     }
     out.emit(&all, || match changed {
         true => format!("Đã sửa ví dụ {address}"),

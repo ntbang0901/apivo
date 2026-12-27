@@ -26,6 +26,7 @@ s1post-mock.workspace = true
 s1post-model.workspace = true
 s1post-report.workspace = true
 s1post-runner.workspace = true
+s1post-scan.workspace = true
 s1post-script.workspace = true
 s1post-store.workspace = true
 anyhow = "1"
