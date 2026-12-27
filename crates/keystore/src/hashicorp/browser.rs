@@ -3,7 +3,9 @@
 use std::collections::HashMap;
 
 use s1post_core::Auth;
-use s1post_oauth::{Answer, Authorization, Config as OAuth, Provider, Token, random_text};
+use s1post_oauth::{
+    Answer, Authorization, Config as OAuth, OAuthError, Provider, Token, random_text,
+};
 use serde_json::{Value, json};
 
 use super::{Vault, body_of};
@@ -27,10 +29,30 @@ pub(crate) enum Pending {
     },
 }
 
+impl Pending {
+    pub fn stray(&self, returned: &str) -> Option<String> {
+        match self {
+            Self::Oidc { state, .. } => {
+                (query_of(returned).get("state") != Some(state)).then(|| {
+                    "từ chối câu trả lời vì state không khớp: nó thuộc về một lần đăng nhập khác"
+                        .into()
+                })
+            }
+            Self::Jwt { authorization, .. } => match authorization.answer(returned, now()) {
+                Ok(_) | Err(OAuthError::Provider(_)) => None,
+                Err(error) => Some(error.to_string()),
+            },
+        }
+    }
+}
+
+/// `url` có thể chỉ là đường dẫn: trình duyệt đưa về địa chỉ không có tên máy.
 fn query_of(url: &str) -> HashMap<String, String> {
-    url::Url::parse(url)
-        .map(|url| url.query_pairs().into_owned().collect())
-        .unwrap_or_default()
+    let query = url.split_once('?').map_or("", |(_, query)| query);
+    let query = query.split('#').next().unwrap_or_default();
+    url::form_urlencoded::parse(query.as_bytes())
+        .into_owned()
+        .collect()
 }
 
 fn failed(error: impl std::fmt::Display) -> Trouble {
@@ -68,6 +90,11 @@ impl Vault<'_> {
                 }
                 let query = query_of(url);
                 let get = |name: &str| query.get(name).cloned().unwrap_or_default();
+                if get("state").is_empty() {
+                    return Err(Trouble::other(
+                        "trang đăng nhập Vault đưa ra thiếu state nên app không nhận được câu trả lời",
+                    ));
+                }
                 Ok(Browser {
                     url: url.to_owned(),
                     pending: Pending::Oidc {
@@ -152,18 +179,8 @@ impl Vault<'_> {
                 nonce,
                 client_nonce,
             } => {
-                let mut query = query_of(returned);
-                if query.is_empty() {
-                    // Trình duyệt đưa về đường dẫn không có tên máy.
-                    query = query_of(&format!("http://localhost{returned}"));
-                }
+                let query = query_of(returned);
                 let got = |name: &str| query.get(name).map(String::as_str).unwrap_or_default();
-                // Kiểm trước mọi thứ khác: trang lạ cũng gọi được địa chỉ này.
-                if got("state") != state {
-                    return Err(Trouble::other(
-                        "từ chối câu trả lời vì state không khớp: nó thuộc về một lần đăng nhập khác",
-                    ));
-                }
                 if !got("error").is_empty() {
                     return Err(Trouble::other(format!(
                         "nhà cung cấp không cho đăng nhập: {} {}",

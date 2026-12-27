@@ -1,7 +1,6 @@
 //! Danh sách kết nối, kèm trạng thái biết được mà không gọi mạng.
 
 use s1post_keystore::{Config, Settings, Status, Step};
-use s1post_local::StoreSecret;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -58,18 +57,28 @@ struct KeystoreView {
     items: u32,
 }
 
-async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<KeystoreView>, ApiError> {
+#[derive(Default, Serialize, TS)]
+struct KeystoreList {
+    stores: Vec<KeystoreView>,
+    /// Tên những kho do một bản app mới hơn tạo ra, bản này không đọc được.
+    unreadable: Vec<String>,
+}
+
+async fn list(ctx: Ctx, _: Nothing) -> Result<KeystoreList, ApiError> {
     let rows = ctx.db().vault_stores()?;
     if rows.is_empty() {
-        return Ok(vec![]);
+        return Ok(KeystoreList::default());
     }
     let key = ctx.app.vault_key().await?;
     let items = ctx.db().vault_items()?;
     let keeper = ctx.app.keeper()?;
     ctx.blocking(move |ctx| {
-        let mut all = vec![];
+        let mut all = KeystoreList::default();
         for row in rows {
-            let Settings { remember, config } = desk::saved(&row)?;
+            let Ok(Settings { remember, config }) = desk::saved(&row) else {
+                all.unreadable.push(row.name);
+                continue;
+            };
             let used = items
                 .iter()
                 .filter(|item| item.link.as_ref().is_some_and(|link| link.store == row.id))
@@ -90,10 +99,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<KeystoreView>, ApiError> {
                 let desk = Desk::new(ctx, key.clone());
                 view.filled = store.credentials.0.keys().cloned().collect();
                 view.step = keeper.step(&store);
-                view.signed_in = ctx
-                    .db()
-                    .store_secret(key, &row.id, StoreSecret::Session)?
-                    .is_some();
+                view.signed_in = keeper.has_session(&store, &desk);
                 let stores = ctx.app.keystores();
                 view.state = if stores.flows.is_running(&row.id) {
                     KeystoreState::SigningIn
@@ -107,7 +113,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<KeystoreView>, ApiError> {
                     }
                 };
             }
-            all.push(view);
+            all.stores.push(view);
         }
         Ok(all)
     })

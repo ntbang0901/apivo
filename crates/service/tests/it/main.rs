@@ -30,6 +30,7 @@ mod intro;
 mod item_kinds;
 mod items;
 mod keystore;
+mod keystore_signin;
 mod known_workspaces;
 mod links;
 mod mock;

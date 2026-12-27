@@ -59,7 +59,7 @@ export type AnswerAsk = { id: number, answer: AskAnswer, };
 
 export type AnswerKeystore = { id: string, 
 /**
- * Mã MFA, mật khẩu hoặc token mới.
+ * Mã MFA, mật khẩu, token hoặc Secret ID mới.
  */
 value: string, };
 
@@ -1978,6 +1978,12 @@ item: string, };
 
 export type KeystoreId = { id: string, };
 
+export type KeystoreList = { stores: Array<KeystoreView>, 
+/**
+ * Tên những kho do một bản app mới hơn tạo ra, bản này không đọc được.
+ */
+unreadable: Array<string>, };
+
 export type KeystorePage = { entries: Array<KeystoreEntry>, next: string | null, };
 
 export type KeystoreReach = { signedIn: boolean, detail: string, };
@@ -2190,6 +2196,12 @@ export type LookAtFile = {
  * Tuyệt đối, hoặc tính từ thư mục workspace.
  */
 path: string, options?: ReadOptions, };
+
+export type LookForTools = { 
+/**
+ * Hỏi lại shell, vì người dùng có thể vừa cài thêm. Hỏi shell có khi mất vài giây.
+ */
+again?: boolean, };
 
 export type MadeExample = { 
 /**
@@ -4643,7 +4655,7 @@ workspace: { [key in string]: JsonValue }, };
 /**
  * Người dùng phải làm gì để đăng nhập một kết nối.
  */
-export type Step = "browser" | "device" | "code" | "password" | "token";
+export type Step = "browser" | "device" | "code" | "password" | "token" | "secretId";
 
 export type StopParams = { job: string, };
 
@@ -5726,12 +5738,12 @@ export interface Api {
   'keystore.change': { params: ChangeKeystore; result: ChangedKeystore };
   'keystore.check': { params: KeystoreId; result: KeystoreReach };
   'keystore.forget': { params: ForgetValues; result: null };
-  'keystore.list': { params: Nothing; result: Array<KeystoreView> };
+  'keystore.list': { params: Nothing; result: KeystoreList };
   'keystore.remove': { params: KeystoreId; result: null };
   'keystore.restore': { params: KeystoreId; result: null };
   'keystore.signIn': { params: KeystoreId; result: KeystoreSignInView };
   'keystore.signOut': { params: KeystoreId; result: null };
-  'keystore.tools': { params: Nothing; result: KeystoreTools };
+  'keystore.tools': { params: LookForTools; result: KeystoreTools };
   'live.clear': { params: LogName; result: null };
   'live.message': { params: ReadMessage; result: MessageText };
   'live.page': { params: ReadLog; result: MessagePage };

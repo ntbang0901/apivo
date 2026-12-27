@@ -7,21 +7,28 @@ import { onEngine } from './events';
 interface Keystores {
   /** `null` khi chưa đọc lần nào. */
   list: KeystoreView[] | null;
+  /** Tên những kết nối do bản app mới hơn tạo ra, bản này không đọc được. */
+  unreadable: string[];
   problem: string | null;
   /** Bước mới nhất của lần đăng nhập mỗi kết nối, theo ID. */
   signIns: Record<string, KeystoreSignInView>;
 }
 
 /** Các kết nối tới kho ngoài. Không khóa đăng nhập hay giá trị nào nằm ở đây. */
-export const useKeystores = create<Keystores>(() => ({ list: null, problem: null, signIns: {} }));
+export const useKeystores = create<Keystores>(() => ({
+  list: null,
+  unreadable: [],
+  problem: null,
+  signIns: {},
+}));
 
 let run = 0;
 
 export async function readKeystores(): Promise<void> {
   const mine = ++run;
   try {
-    const list = await call('keystore.list');
-    if (mine === run) useKeystores.setState({ list, problem: null });
+    const { stores, unreadable } = await call('keystore.list');
+    if (mine === run) useKeystores.setState({ list: stores, unreadable, problem: null });
   } catch (error) {
     if (mine === run) useKeystores.setState({ problem: errorMessage(error) });
   }
@@ -33,6 +40,8 @@ const follow = () => {
 onEngine('vaultChanged', follow);
 onEngine('resync', follow);
 onEngine('keystoreSignIn', ({ view }) => {
+  // Bị dừng thì kho thôi hiện là đang đăng nhập, mà két không đổi gì nên không có tin nào khác.
+  if (view.state === 'cancelled') follow();
   useKeystores.setState(({ signIns }) => ({ signIns: { ...signIns, [view.store]: view } }));
 });
 
@@ -43,6 +52,15 @@ export function useKeystoreList(): KeystoreView[] | null {
     if (isUnread) void readKeystores();
   }, [isUnread]);
   return list;
+}
+
+/**
+ * Có việc cho người đăng nhập làm. Kho dùng token hay Secret ID gõ sẵn thì chỉ khi còn thiếu: lỗi khác
+ * thì đăng nhập không giúp gì.
+ */
+export function needsSignIn({ state, step }: KeystoreView): boolean {
+  if (step === 'token' || step === 'secretId') return state.type === 'noCredentials';
+  return step !== null && ['signedOut', 'signingIn', 'failed'].includes(state.type);
 }
 
 /** Hộp đăng nhập nằm ở tính năng két, còn nơi cần tới nó là cả ô nhập. */

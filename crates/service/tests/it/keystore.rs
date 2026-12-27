@@ -12,16 +12,16 @@ use crate::support::{
     request,
 };
 
-const VALUE: &str = "gia-tri+rat/kin 7c1e";
+pub(crate) const VALUE: &str = "gia-tri+rat/kin 7c1e";
 /// Trường khác của cùng secret: app không biết để che, nên không được ghi nó ở đâu.
 const OTHER: &str = "truong-khac-b81f";
 
-fn kv2(value: &str) -> Reply {
+pub(crate) fn kv2(value: &str) -> Reply {
     Reply::json(&json!({ "data": { "data": { "password": value, "note": OTHER } } }))
 }
 
 /// Vault giả có một secret KV 2 ở `secret/app/prod`, mỗi lượt đọc trả giá trị kế tiếp.
-fn vault_server(values: &[&str]) -> Server {
+pub(crate) fn vault_server(values: &[&str]) -> Server {
     let server = Server::start();
     server.reply(
         "/v1/sys/internal/ui/mounts/secret/app/prod",
@@ -35,7 +35,7 @@ fn vault_server(values: &[&str]) -> Server {
     server
 }
 
-async fn connect(bench: &Bench, address: &str, auth: Value) -> String {
+pub(crate) async fn connect(bench: &Bench, address: &str, auth: Value) -> String {
     let params = json!({
         "name": "Vault công ty",
         "config": { "kind": "hashiCorp", "address": address, "auth": auth },
@@ -45,7 +45,7 @@ async fn connect(bench: &Bench, address: &str, auth: Value) -> String {
     added["id"].as_str().unwrap().into()
 }
 
-async fn link(bench: &Bench, store: &str, name: &str, extra: Value) -> String {
+pub(crate) async fn link(bench: &Bench, store: &str, name: &str, extra: Value) -> String {
     let mut params = json!({ "name": name, "store": store, "place": "secret/app/prod#password" });
     let fields = extra.as_object().unwrap().clone();
     params.as_object_mut().unwrap().extend(fields);
@@ -53,20 +53,20 @@ async fn link(bench: &Bench, store: &str, name: &str, extra: Value) -> String {
     added["id"].as_str().unwrap().into()
 }
 
-async fn linked_vault(bench: &Bench, server: &Server) -> String {
+pub(crate) async fn linked_vault(bench: &Bench, server: &Server) -> String {
     let store = connect(bench, &server.url(""), json!({ "method": "token" })).await;
     link(bench, &store, "Khóa prod", json!({})).await;
     store
 }
 
-fn draft(url: impl Into<String>) -> Value {
+pub(crate) fn draft(url: impl Into<String>) -> Value {
     json!({ "doc": {
         "name": "Nháp", "method": "GET", "url": url.into(),
         "headers": [{ "name": "X-Khoa", "value": "{{vault:Khóa prod}}" }],
     } })
 }
 
-fn reads(server: &Server) -> usize {
+pub(crate) fn reads(server: &Server) -> usize {
     let requests = server.requests();
     let data = requests
         .iter()
@@ -273,60 +273,6 @@ async fn a_run_reads_a_shared_secret_once() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn sending_asks_to_sign_in_and_goes_on_by_itself() {
-    let store_server = vault_server(&[VALUE]);
-    store_server.reply(
-        "/v1/auth/userpass/login/an",
-        Reply::json(&json!({ "auth": { "client_token": "phien-9", "lease_duration": 3600 } })),
-    );
-    let server = Server::start();
-    let bench = Bench::new().await;
-    let auth = json!({ "method": "password", "engine": "userpass", "username": "an" });
-    let params = json!({
-        "name": "Vault công ty",
-        "config": { "kind": "hashiCorp", "address": store_server.url(""), "auth": auth },
-    });
-    let added = bench.call("keystore.add", params).await;
-    let store = added["id"].as_str().unwrap().to_owned();
-    let place = json!({ "place": "kv2:secret:app/prod#password" });
-    link(&bench, &store, "Khóa prod", place).await;
-
-    let mut events = bench.app.events();
-    let sending = tokio::spawn({
-        let app = bench.app.clone();
-        let workspace = bench.workspace.clone();
-        let params = json!({ "send": "gui", "request": draft(server.url("/a")) });
-        async move { app.call(Some(&workspace), "request.send", params).await }
-    });
-    let asked = heard(&mut events, |event| matches!(event, AppEvent::Asked { .. })).await;
-    let asked = serde_json::to_value(asked).unwrap();
-    assert_eq!(asked["ask"]["about"]["type"], "signIn", "{asked}");
-    assert_eq!(asked["ask"]["about"]["step"], "password");
-    assert_eq!(asked["ask"]["about"]["storeName"], "Vault công ty");
-
-    let step = bench.call("keystore.signIn", json!({ "id": store })).await;
-    assert_eq!(step["step"], "password");
-    let answer = json!({ "id": store, "value": "mat-khau-nguoi-go" });
-    bench.call("keystore.answer", answer).await;
-    let report = sending.await.unwrap().unwrap();
-    assert_eq!(report["state"], "answered", "{report}");
-    assert_eq!(server.requests()[0].header("x-khoa"), Some(VALUE));
-    assert_not_on_disk(bench.dir(), "mat-khau-nguoi-go");
-    assert_not_on_disk(bench.dir(), "phien-9");
-
-    // Mở lại app thì phiên còn đó.
-    let bench = bench.restart().await;
-    bench.send(draft(server.url("/b"))).await;
-    assert_eq!(server.requests()[1].header("x-khoa"), Some(VALUE));
-    let listed = bench.call("keystore.list", json!({})).await;
-    assert_eq!(listed[0]["state"]["type"], "ready", "{listed}");
-    assert_eq!(listed[0]["signedIn"], true);
-    bench.call("keystore.signOut", json!({ "id": store })).await;
-    let report = bench.send(draft(server.url("/c"))).await;
-    assert_eq!(report["error"]["kind"], "keystoreSignIn", "{report}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_locked_vault_reaches_no_store_and_scripts_cannot_write_links() {
     let store_server = vault_server(&[VALUE]);
     let server = Server::start();
@@ -407,14 +353,14 @@ async fn a_removed_store_can_come_back_and_a_moved_one_asks_for_keys_again() {
     assert_eq!(report["state"], "answered", "{report}");
 
     let listed = bench.call("keystore.list", json!({})).await;
-    assert_eq!(listed[0]["filled"], json!(["token"]));
-    assert_eq!(listed[0]["items"], 1);
+    assert_eq!(listed["stores"][0]["filled"], json!(["token"]));
+    assert_eq!(listed["stores"][0]["items"], 1);
     assert_nowhere(
         listed.to_string().as_bytes(),
         "hvs-token-thu",
         "danh sách kho",
     );
-    let mut config = listed[0]["config"].clone();
+    let mut config = listed["stores"][0]["config"].clone();
     config["address"] = json!("https://noi-khac.vi-du.vn");
     let changed = bench
         .call("keystore.change", json!({ "id": store, "config": config }))
@@ -422,7 +368,7 @@ async fn a_removed_store_can_come_back_and_a_moved_one_asks_for_keys_again() {
     assert_eq!(changed["cleared"], true);
     let listed = bench.call("keystore.list", json!({})).await;
     assert_eq!(
-        listed[0]["filled"],
+        listed["stores"][0]["filled"],
         json!([]),
         "không gửi khóa cũ sang máy khác"
     );
@@ -473,161 +419,6 @@ async fn places_are_tried_browsed_and_linked_in_bulk() {
     assert_eq!(reach["signedIn"], true, "{reach}");
 }
 
-/// Đóng vai trình duyệt được đưa về địa chỉ callback.
-fn visit(address: &str) -> String {
-    use std::io::{Read, Write};
-
-    let (host, target) = address
-        .strip_prefix("http://")
-        .and_then(|rest| rest.split_once('/'))
-        .unwrap();
-    let mut stream = std::net::TcpStream::connect(host).unwrap();
-    write!(stream, "GET /{target} HTTP/1.1\r\nHost: {host}\r\n\r\n").unwrap();
-    let mut page = String::new();
-    stream.read_to_string(&mut page).unwrap();
-    page
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn signing_in_on_the_browser_lets_the_waiting_request_go() {
-    let store_server = vault_server(&[VALUE]);
-    store_server.reply(
-        "/v1/auth/oidc/oidc/auth_url",
-        Reply::json(&json!({ "data": {
-            "auth_url": "https://idp.example.com/dang-nhap?state=st-7&nonce=no-7",
-        } })),
-    );
-    store_server.reply(
-        "/v1/auth/oidc/oidc/callback",
-        Reply::json(&json!({ "auth": { "client_token": "phien-oidc", "lease_duration": 3600 } })),
-    );
-    let server = Server::start();
-    let bench = Bench::new().await;
-    // Không ghi cổng thì app tự chọn, để các bộ test chạy cùng lúc không giành cổng 8250.
-    let auth = json!({ "method": "oidc", "redirect": "http://127.0.0.1/oidc/callback" });
-    let params = json!({
-        "name": "Vault công ty",
-        "config": { "kind": "hashiCorp", "address": store_server.url(""), "auth": auth },
-    });
-    let added = bench.call("keystore.add", params).await;
-    let store = added["id"].as_str().unwrap().to_owned();
-    let place = json!({ "place": "kv2:secret:app/prod#password" });
-    link(&bench, &store, "Khóa prod", place).await;
-
-    let mut events = bench.app.events();
-    let sending = tokio::spawn({
-        let app = bench.app.clone();
-        let workspace = bench.workspace.clone();
-        let params = json!({ "send": "gui", "request": draft(server.url("/a")) });
-        async move { app.call(Some(&workspace), "request.send", params).await }
-    });
-    let asked = heard(&mut events, |event| matches!(event, AppEvent::Asked { .. })).await;
-    let asked = serde_json::to_value(asked).unwrap();
-    assert_eq!(asked["ask"]["about"]["step"], "browser", "{asked}");
-
-    let step = bench.call("keystore.signIn", json!({ "id": store })).await;
-    assert_eq!(
-        step["url"],
-        "https://idp.example.com/dang-nhap?state=st-7&nonce=no-7"
-    );
-    let begun = store_server.requests();
-    let begun = begun
-        .iter()
-        .find(|one| one.target() == "/v1/auth/oidc/oidc/auth_url")
-        .unwrap();
-    let begun: Value = serde_json::from_slice(&begun.body).unwrap();
-    let callback = begun["redirect_uri"].as_str().unwrap().to_owned();
-    let page =
-        tokio::task::spawn_blocking(move || visit(&format!("{callback}?state=st-7&code=c1")))
-            .await
-            .unwrap();
-    assert!(page.contains("200 OK"), "{page}");
-    let report = sending.await.unwrap().unwrap();
-    assert_eq!(report["state"], "answered", "{report}");
-    assert_eq!(server.requests()[0].header("x-khoa"), Some(VALUE));
-    assert_not_on_disk(bench.dir(), "phien-oidc");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn refusing_to_sign_in_is_remembered_for_the_whole_run() {
-    let store_server = vault_server(&[VALUE]);
-    let server = Server::start();
-    let bench = Bench::new().await;
-    let auth = json!({ "method": "password", "engine": "userpass", "username": "an" });
-    let params = json!({
-        "name": "Vault công ty",
-        "config": { "kind": "hashiCorp", "address": store_server.url(""), "auth": auth },
-    });
-    let added = bench.call("keystore.add", params).await;
-    let store = added["id"].as_str().unwrap().to_owned();
-    let place = json!({ "place": "kv2:secret:app/prod#password" });
-    link(&bench, &store, "Khóa prod", place).await;
-    let collection = bench
-        .add(None, json!({ "kind": "collection", "name": "Ba" }))
-        .await;
-    for at in 0..3 {
-        let mut doc = request(&format!("Số {at}"), server.url("/a"));
-        doc["headers"] = json!([{ "name": "X-Khoa", "value": "{{vault:Khóa prod}}" }]);
-        bench.add(Some(&collection), doc).await;
-    }
-    let mut events = bench.app.events();
-    let params = json!({ "targets": [collection], "config": {} });
-    bench.call("run.start", params).await;
-    let mut asked = 0;
-    loop {
-        let envelope = events.next().await.unwrap();
-        match envelope.event {
-            AppEvent::Asked { ask } => {
-                asked += 1;
-                let answer = json!({ "id": ask.id, "answer": "deny" });
-                bench.call("asks.answer", answer).await;
-            }
-            AppEvent::RunEnded { .. } => break,
-            _ => {}
-        }
-    }
-    assert_eq!(asked, 1);
-    assert!(server.requests().is_empty());
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_token_pasted_while_the_request_waits_is_used_at_once() {
-    let store_server = vault_server(&[VALUE]);
-    let server = Server::start();
-    let bench = Bench::new().await;
-    let params = json!({
-        "name": "Vault công ty",
-        "config": { "kind": "hashiCorp", "address": store_server.url(""), "auth": { "method": "token" } },
-    });
-    let added = bench.call("keystore.add", params).await;
-    let store = added["id"].as_str().unwrap().to_owned();
-    let place = json!({ "place": "kv2:secret:app/prod#password" });
-    link(&bench, &store, "Khóa prod", place).await;
-
-    let mut events = bench.app.events();
-    let sending = tokio::spawn({
-        let app = bench.app.clone();
-        let workspace = bench.workspace.clone();
-        let params = json!({ "send": "gui", "request": draft(server.url("/a")) });
-        async move { app.call(Some(&workspace), "request.send", params).await }
-    });
-    let asked = heard(&mut events, |event| matches!(event, AppEvent::Asked { .. })).await;
-    assert_eq!(
-        serde_json::to_value(asked).unwrap()["ask"]["about"]["step"],
-        "token"
-    );
-    let answer = json!({ "id": store, "value": "hvs-token-vua-dan" });
-    bench.call("keystore.answer", answer).await;
-    let report = tokio::time::timeout(Duration::from_secs(10), sending)
-        .await
-        .expect("request phải đi tiếp, không hỏi lại")
-        .unwrap()
-        .unwrap();
-    assert_eq!(report["state"], "answered", "{report}");
-    let last = store_server.requests().pop().unwrap();
-    assert_eq!(last.header("x-vault-token"), Some("hvs-token-vua-dan"));
-}
-
 #[tokio::test(flavor = "multi_thread")]
 async fn a_wrong_field_does_not_spoil_the_other_items_of_the_same_secret() {
     let store_server = vault_server(&[VALUE]);
@@ -650,4 +441,68 @@ async fn a_wrong_field_does_not_spoil_the_other_items_of_the_same_secret() {
     let sent = server.requests();
     assert_eq!(sent.len(), 1, "chỉ request dùng mục đúng được gửi");
     assert_eq!(sent[0].header("x-khoa"), Some(VALUE));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_store_from_a_newer_version_does_not_hide_the_others() {
+    let store_server = vault_server(&[VALUE]);
+    let bench = Bench::new().await;
+    linked_vault(&bench, &store_server).await;
+    let database = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    database
+        .execute(
+            "INSERT INTO vault_store (id, name, kind, config, updated_at)
+             VALUES ('x', 'Kho mới', 'azure', '{\"remember\":true,\"kind\":\"azure\"}', 1)",
+            [],
+        )
+        .unwrap();
+    database
+        .execute(
+            "INSERT INTO vault_item (id, name, note, domains, enabled, updated_at, store, place)
+             VALUES ('y', 'Từ kho mới', '', '[]', 1, 1, 'x', 'a')",
+            [],
+        )
+        .unwrap();
+    let listed = bench.call("keystore.list", json!({})).await;
+    assert_eq!(listed["stores"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["unreadable"], json!(["Kho mới"]));
+    let items = bench.call("vault.list", json!({})).await;
+    assert_eq!(items.as_array().unwrap().len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_does_not_drop_a_value_it_has_just_fetched_again() {
+    let store_server = vault_server(&["mat-khau-cu-3333", "mat-khau-moi-4444"]);
+    let server = Server::start();
+    server.reply("/a", Reply::new(401));
+    let bench = Bench::new().await;
+    // Lượt đầu dùng giá trị lấy từ trước lần chạy; những lượt sau dùng giá trị vừa lấy lại.
+    bench.app.use_stale_after(Duration::from_millis(400));
+    linked_vault(&bench, &store_server).await;
+    bench.send(draft(server.url("/truoc"))).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let collection = bench
+        .add(None, json!({ "kind": "collection", "name": "Bốn" }))
+        .await;
+    for at in 0..4 {
+        let mut doc = request(&format!("Số {at}"), server.url("/a"));
+        doc["headers"] = json!([{ "name": "X-Khoa", "value": "{{vault:Khóa prod}}" }]);
+        bench.add(Some(&collection), doc).await;
+    }
+    run(&bench, &collection).await;
+    assert_eq!(server.requests().len(), 5);
+    assert_eq!(reads(&store_server), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn trying_a_place_reads_the_store_once_even_when_nothing_is_kept() {
+    let store_server = vault_server(&[VALUE]);
+    let bench = Bench::new().await;
+    let store = connect(&bench, &store_server.url(""), json!({ "method": "token" })).await;
+    let change = json!({ "change": { "vault": { "storeCacheMin": 0 } } });
+    bench.call("settings.change", change).await;
+    let tried = json!({ "store": store, "place": "kv2:secret:app/prod#password" });
+    let tried = bench.call("vault.tryPlace", tried).await;
+    assert_eq!(tried["fields"], json!(["password", "note"]));
+    assert_eq!(reads(&store_server), 1);
 }

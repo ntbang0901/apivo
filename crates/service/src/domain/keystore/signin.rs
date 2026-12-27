@@ -6,7 +6,9 @@ use std::{
     time::Duration,
 };
 
-use s1post_keystore::{Keeper, Step, Store, TOKEN, Trouble, TroubleKind};
+use s1post_keystore::{
+    Browser, Keeper, PASSWORD, SECRET_ID, Step, Store, TOKEN, Trouble, TroubleKind,
+};
 use s1post_local::{Key, StoreSecret, now};
 use s1post_oauth::Redirect;
 use serde::{Deserialize, Serialize};
@@ -21,7 +23,10 @@ use super::{Desk, desk, manage::KeystoreId};
 use crate::{
     ApiError, AppEvent, ErrorCode,
     ctx::Ctx,
-    domain::login::{Refusal, Returned, listen, port},
+    domain::login::{
+        Refusal, Returned, listen,
+        port::{self, Door},
+    },
     route::Route,
     space::lock,
 };
@@ -71,6 +76,12 @@ impl SignInFlows {
 
     pub fn stop(&self, store: &str) {
         if let Some(stop) = lock(&self.0).remove(store) {
+            stop.notify_one();
+        }
+    }
+
+    pub fn stop_all(&self) {
+        for (_, stop) in lock(&self.0).drain() {
             stop.notify_one();
         }
     }
@@ -196,20 +207,19 @@ impl Attempt {
             ));
         };
         let stop = self.ctx.app.keystores().flows.begin(&self.store.id);
-        let door = port::open(host, *port, &stop).await?;
-        let uri = redirect.uri(door.port);
-        let desk = self.desk();
-        let browser = self
-            .keeper
-            .begin_browser(&self.store, uri, &desk)
-            .await
-            .map_err(|trouble| failed(&self.store.id, trouble))?;
-        let web = browser.url.starts_with("https://") || browser.url.starts_with("http://");
-        if !web {
-            return Err(ApiError::refused(
-                "kho đưa một trang đăng nhập không phải địa chỉ web nên app không mở",
-            ));
-        }
+        let opened = async {
+            let door = port::open(host, *port, &stop).await?;
+            let browser = self.page(redirect.uri(door.port)).await?;
+            Ok::<_, ApiError>((door, browser))
+        };
+        let (door, browser): (Door, Browser) = match opened.await {
+            Ok(opened) => opened,
+            // Không còn ai chờ, đừng để kho hiện "Đang đăng nhập" mãi.
+            Err(error) => {
+                self.ctx.app.keystores().flows.end(&self.store.id, &stop);
+                return Err(error);
+            }
+        };
         let view = KeystoreSignInView {
             url: Some(browser.url.clone()),
             until: Some(now() + PATIENCE.as_millis() as i64),
@@ -220,8 +230,17 @@ impl Attempt {
         let path = path.clone();
         tokio::spawn(async move {
             let hear = async {
-                let Some(Returned { address, reply }) = returned.recv().await else {
-                    return Err("app không nghe được câu trả lời nữa".to_owned());
+                let (address, reply) = loop {
+                    let Some(Returned { address, reply }) = returned.recv().await else {
+                        return Err("app không nghe được câu trả lời nữa".to_owned());
+                    };
+                    let Some(reason) = browser.stray(&address) else {
+                        break (address, reply);
+                    };
+                    let _ = reply.send(Err(Refusal {
+                        reason,
+                        still_waiting: true,
+                    }));
                 };
                 let desk = self.desk();
                 let done = self
@@ -250,6 +269,32 @@ impl Attempt {
             }
         });
         Ok(view)
+    }
+
+    /// Trang đăng nhập phải mở.
+    async fn page(&self, redirect_uri: String) -> Result<Browser, ApiError> {
+        let begun = self
+            .keeper
+            .begin_browser(&self.store, redirect_uri, &self.desk())
+            .await;
+        let browser = begun.map_err(|trouble| failed(&self.store.id, trouble))?;
+        if !(browser.url.starts_with("https://") || browser.url.starts_with("http://")) {
+            return Err(ApiError::refused(
+                "kho đưa một trang đăng nhập không phải địa chỉ web nên app không mở",
+            ));
+        }
+        Ok(browser)
+    }
+
+    /// Thay một khóa đăng nhập đang cất.
+    fn keep(&mut self, name: &str, value: &str) -> Result<(), ApiError> {
+        let credentials = &mut self.store.credentials;
+        credentials.0.insert(name.to_owned(), value.to_owned());
+        let text = serde_json::to_string(credentials)?;
+        let secret = StoreSecret::Credentials;
+        let db = self.ctx.db();
+        db.set_store_secret(&self.key, &self.store.id, secret, Some(&text))?;
+        Ok(())
     }
 
     async fn device(self) -> Result<KeystoreSignInView, ApiError> {
@@ -298,18 +343,23 @@ impl Attempt {
 
 /// Bắt đầu đăng nhập. Bước gõ tay thì chỉ trả về bước, chờ `keystore.answer`.
 async fn sign_in(ctx: Ctx, params: KeystoreId) -> Result<KeystoreSignInView, ApiError> {
-    let attempt = Attempt::new(ctx, &params.id).await?;
-    match attempt.step {
-        Step::Browser => attempt.browser().await,
-        Step::Device => attempt.device().await,
-        Step::Code | Step::Password | Step::Token => Ok(attempt.view(KeystoreSignInState::Waiting)),
-    }
+    let attempt = Attempt::new(ctx.clone(), &params.id).await?;
+    let view = match attempt.step {
+        Step::Browser => attempt.browser().await?,
+        Step::Device => attempt.device().await?,
+        Step::Code | Step::Password | Step::Token | Step::SecretId => {
+            return Ok(attempt.view(KeystoreSignInState::Waiting));
+        }
+    };
+    // Danh sách kho ở mọi cửa sổ hiện là đang đăng nhập.
+    ctx.app.vault_changed();
+    Ok(view)
 }
 
 #[derive(Deserialize, TS)]
 struct AnswerKeystore {
     id: String,
-    /// Mã MFA, mật khẩu hoặc token mới.
+    /// Mã MFA, mật khẩu, token hoặc Secret ID mới.
     value: String,
 }
 
@@ -326,18 +376,17 @@ async fn answer(ctx: Ctx, params: AnswerKeystore) -> Result<(), ApiError> {
                 .enter(&attempt.store, &params.value, &desk)
                 .await
                 .map_err(|trouble| ApiError::refused(trouble.message))?;
+            // Đang cất một mật khẩu thì mật khẩu vừa dùng được là bản mới của nó.
+            if attempt.step == Step::Password && attempt.store.credentials.get(PASSWORD).is_some() {
+                attempt.keep(PASSWORD, &params.value)?;
+            }
         }
-        Step::Token => {
-            let value = params.value.trim().to_owned();
-            attempt.store.credentials.0.insert(TOKEN.to_owned(), value);
-            let text = serde_json::to_string(&attempt.store.credentials)?;
-            let db = attempt.ctx.db();
-            db.set_store_secret(
-                &attempt.key,
-                &attempt.store.id,
-                StoreSecret::Credentials,
-                Some(&text),
-            )?;
+        Step::Token | Step::SecretId => {
+            let name = match attempt.step {
+                Step::Token => TOKEN,
+                _ => SECRET_ID,
+            };
+            attempt.keep(name, params.value.trim())?;
             attempt.keeper.sign_out(&attempt.store, &desk);
         }
         Step::Browser | Step::Device => {

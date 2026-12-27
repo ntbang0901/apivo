@@ -17,6 +17,8 @@ pub enum Step {
     Password,
     /// Dán token mới.
     Token,
+    /// Dán Secret ID mới của AppRole.
+    SecretId,
 }
 
 /// Một lần đăng nhập trên trình duyệt đang chờ.
@@ -25,6 +27,14 @@ pub struct Browser {
     pub url: String,
     pub redirect_uri: String,
     pub(crate) pending: hashicorp::Pending,
+}
+
+impl Browser {
+    /// Vì sao địa chỉ trình duyệt đưa về không thuộc lần đăng nhập này. Trang lạ cũng gọi được địa chỉ
+    /// callback, nên câu trả lời như vậy bị bỏ qua chứ không làm hỏng lần đang chờ.
+    pub fn stray(&self, returned: &str) -> Option<String> {
+        self.pending.stray(returned)
+    }
 }
 
 /// Một lần đăng nhập bằng mã thiết bị đang chờ.
@@ -43,11 +53,14 @@ impl Keeper {
     /// Đăng nhập kết nối này bằng cách nào. `None` khi không có gì để đăng nhập.
     pub fn step(&self, store: &Store) -> Option<Step> {
         match &store.config {
-            Config::HashiCorp(vault) => Some(match vault.auth {
-                VaultAuth::Oidc { .. } | VaultAuth::Jwt { .. } => Step::Browser,
-                VaultAuth::Password { .. } => Step::Password,
-                VaultAuth::Token { .. } | VaultAuth::AppRole { .. } => Step::Token,
-            }),
+            Config::HashiCorp(vault) => match vault.auth {
+                VaultAuth::Oidc { .. } | VaultAuth::Jwt { .. } => Some(Step::Browser),
+                VaultAuth::Password { .. } => Some(Step::Password),
+                VaultAuth::AppRole { .. } => Some(Step::SecretId),
+                VaultAuth::Token { from_file: false } => Some(Step::Token),
+                // Token của lệnh `vault` thì chỉ lệnh đó thay được.
+                VaultAuth::Token { from_file: true } => None,
+            },
             Config::Aws(config) => {
                 if !config.mfa_serial.trim().is_empty() {
                     return Some(Step::Code);
@@ -106,6 +119,9 @@ impl Keeper {
         let Config::HashiCorp(config) = &store.config else {
             return Err(Trouble::other("kho này không đăng nhập bằng trình duyệt"));
         };
+        if let Some(reason) = browser.stray(returned) {
+            return Err(Trouble::other(reason));
+        }
         let vault = hashicorp::Vault::new(self, store, config, sessions)?;
         vault.finish_browser(browser, returned).await?;
         self.forget(Some(&store.id));

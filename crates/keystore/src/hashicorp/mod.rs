@@ -230,6 +230,11 @@ impl<'a> Vault<'a> {
 
     pub async fn read(&self, place: &Place) -> Result<Fetched, Trouble> {
         let at = self.locate(&place.path).await?;
+        if at.engine == Engine::Kv1 && place.version.is_some() {
+            return Err(Trouble::other(
+                "kho KV 1 không giữ bản cũ. Bỏ phần ?version= khỏi chỗ lấy",
+            ));
+        }
         let version = place.version.as_deref().map(|version| ("version", version));
         let query: Vec<(&str, &str)> = version.into_iter().collect();
         let mut path = at.api();
@@ -321,8 +326,9 @@ impl<'a> Vault<'a> {
                 )));
             }
         }
-        let looked = self.authed("GET", "auth/token/lookup-self", &[]).await;
-        Ok(match looked {
+        // Token gõ sẵn mà hỏng thì là lỗi, không phải "chưa đăng nhập": chỗ khác vẫn thấy đủ khóa nên sẽ
+        // hiện là sẵn sàng.
+        match self.authed("GET", "auth/token/lookup-self", &[]).await {
             Ok(answer) if answer.status == 200 => {
                 let body: Value = serde_json::from_slice(&answer.body).unwrap_or_default();
                 let name = body["data"]["display_name"].as_str().unwrap_or_default();
@@ -330,27 +336,26 @@ impl<'a> Vault<'a> {
                     "" => "Liên lạc được và đã đăng nhập".to_owned(),
                     name => format!("Liên lạc được, đang đăng nhập là {name}"),
                 };
-                crate::Reach {
+                Ok(crate::Reach {
                     signed_in: true,
                     detail,
-                }
+                })
             }
-            Ok(answer) => crate::Reach {
-                signed_in: false,
-                detail: format!(
-                    "Liên lạc được, nhưng không kiểm được đăng nhập (mã {})",
-                    answer.status
-                ),
-            },
-            Err(trouble) if trouble.kind == TroubleKind::SignIn => crate::Reach {
-                signed_in: false,
-                detail: "Liên lạc được, chưa đăng nhập".into(),
-            },
-            Err(trouble) => crate::Reach {
-                signed_in: false,
-                detail: format!("Liên lạc được, nhưng {}", trouble.message),
-            },
-        })
+            Ok(answer) => Err(Trouble::other(format!(
+                "liên lạc được, nhưng Vault trả mã {} khi hỏi về phiên đăng nhập",
+                answer.status
+            ))),
+            Err(trouble)
+                if trouble.kind == TroubleKind::SignIn
+                    && !matches!(self.static_token(), Some(Ok(_))) =>
+            {
+                Ok(crate::Reach {
+                    signed_in: false,
+                    detail: "Liên lạc được, chưa đăng nhập".into(),
+                })
+            }
+            Err(trouble) => Err(trouble),
+        }
     }
 }
 

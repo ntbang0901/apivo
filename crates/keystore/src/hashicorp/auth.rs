@@ -36,15 +36,31 @@ fn mount<'a>(own: &'a str, usual: &'a str) -> &'a str {
 
 impl Vault<'_> {
     /// Token nằm ngoài phiên đăng nhập: gõ tay hoặc đọc từ file của lệnh `vault`.
-    fn static_token(&self) -> Option<Result<String, Trouble>> {
+    pub(super) fn static_token(&self) -> Option<Result<String, Trouble>> {
         let VaultAuth::Token { from_file } = self.config.auth else {
             return None;
         };
-        let found = match from_file {
-            false => self.store.credentials.get(TOKEN).map(str::to_owned),
-            true => token_file(self.keeper),
-        };
-        Some(found.ok_or_else(Trouble::sign_in))
+        Some(match from_file {
+            false => {
+                let typed = self.store.credentials.get(TOKEN).map(str::to_owned);
+                typed.ok_or_else(Trouble::sign_in)
+            }
+            true => token_file(self.keeper).ok_or_else(|| {
+                Trouble::missing(
+                    "chưa có token trong ~/.vault-token. Chạy \"vault login\" ở terminal rồi thử lại",
+                )
+            }),
+        })
+    }
+
+    /// Bỏ phiên đã chết, trừ khi nơi khác vừa đăng nhập lại và thay bằng phiên mới.
+    async fn drop_session(&self, dead: &str) {
+        let gate = self.keeper.login_lock(&self.store.id);
+        let _gate = gate.lock().await;
+        let kept = self.keeper.session(self.store, self.sessions);
+        if kept.is_some_and(|session| session.token == dead) {
+            self.keeper.keep_session(self.store, None, self.sessions);
+        }
     }
 
     /// Token để gọi. Đăng nhập lại được mà không cần người thì tự làm.
@@ -209,7 +225,13 @@ impl Vault<'_> {
                 break;
             }
             // Phiên đã hết hạn hay bị thu hồi: bỏ đi rồi thử đăng nhập lại.
-            self.keeper.keep_session(self.store, None, self.sessions);
+            self.drop_session(&token).await;
+        }
+        if let VaultAuth::Token { from_file: true } = self.config.auth {
+            return Err(Trouble::new(
+                TroubleKind::Denied,
+                "token trong ~/.vault-token đã hết hạn. Chạy \"vault login\" ở terminal rồi thử lại",
+            ));
         }
         Err(Trouble::new(
             TroubleKind::SignIn,

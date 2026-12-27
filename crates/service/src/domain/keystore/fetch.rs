@@ -78,7 +78,8 @@ impl Outside {
     /// Server đích từ chối: bỏ những giá trị đã cũ mà request này dùng, lần sau lấy lại.
     pub fn drop_stale(&self, app: &App) -> Vec<StaleSecret> {
         let limit = app.keystores().stale_after.get().copied().unwrap_or(STALE);
-        let used = lock(&self.used);
+        // Lấy hẳn ra: trong một lần chạy, lượt bị từ chối sau không được bỏ lại giá trị vừa lấy mới.
+        let used = std::mem::take(&mut *lock(&self.used));
         let old = used.iter().filter(|used| used.age >= limit);
         let mut found: Vec<StaleSecret> = vec![];
         for used in old {

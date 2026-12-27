@@ -270,6 +270,11 @@ impl Keeper {
         }
     }
 
+    /// Đang giữ một phiên đăng nhập, kể cả phiên chỉ nằm trong bộ nhớ.
+    pub fn has_session(&self, store: &Store, sessions: &dyn Sessions) -> bool {
+        self.session(store, sessions).is_some()
+    }
+
     pub(crate) fn keep_session(
         &self,
         store: &Store,

@@ -1,5 +1,7 @@
 //! Cho một mục trong két lấy giá trị từ kho ngoài.
 
+use std::time::Duration;
+
 use s1post_keystore::{Place, Store, Trouble, TroubleKind};
 use s1post_local::{NewVaultItem, VaultChange, VaultLink, now, vault_name};
 use serde::{Deserialize, Serialize};
@@ -153,6 +155,9 @@ struct TriedPlace {
     place: String,
 }
 
+/// Giá trị và tên các trường lấy từ cùng một lượt đọc, kể cả khi người dùng đặt không giữ gì.
+const JUST_READ: Duration = Duration::from_secs(5);
+
 async fn try_place(ctx: Ctx, params: TryPlace) -> Result<TriedPlace, ApiError> {
     let key = ctx.vault_key().await?;
     let store = desk::open_store(&ctx.app, &key, &params.store)?;
@@ -163,12 +168,11 @@ async fn try_place(ctx: Ctx, params: TryPlace) -> Result<TriedPlace, ApiError> {
     let place = keeper.resolve(&store, &typed, &desk).await.map_err(fail)?;
     // Người dùng vừa bấm thử, nên lấy mới.
     keeper.forget_place(&store.id, &place);
-    let max_age = ctx.app.keystore_max_age();
-    let found = keeper.read(&store, &place, max_age, &desk).await;
+    let found = keeper.read(&store, &place, JUST_READ, &desk).await;
     let fields = match store.config.kind().takes_whole_line() {
         true => vec![],
         false => keeper
-            .fields(&store, &place, max_age, &desk)
+            .fields(&store, &place, JUST_READ, &desk)
             .await
             .unwrap_or_default(),
     };
@@ -202,9 +206,10 @@ pub(crate) fn describe_links(ctx: &Ctx, items: &mut [VaultItemView]) -> Result<(
             continue;
         };
         item.store_name = Some(store.name.clone());
-        let kind = desk::saved(store)?.config.kind();
-        item.fetched_at = Place::read(kind, place)
+        // Một kho do bản app mới hơn tạo ra không được làm cả két không đọc được.
+        item.fetched_at = desk::saved(store)
             .ok()
+            .and_then(|saved| Place::read(saved.config.kind(), place).ok())
             .and_then(|place| keeper.as_ref()?.age(id, &place))
             .map(|age| now() - i64::try_from(age.as_millis()).unwrap_or(0));
     }

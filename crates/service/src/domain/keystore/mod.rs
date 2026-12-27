@@ -18,7 +18,9 @@ use std::{
 use s1post_http::Client;
 use s1post_keystore::{Environment, Keeper};
 
-use crate::{ApiError, App, network, route::Route, space::lock};
+use crate::{
+    ApiError, App, Shell, domain::command_line::search_path, network, route::Route, space::lock,
+};
 
 pub(crate) use desk::Desk;
 pub use fetch::StaleSecret;
@@ -45,13 +47,30 @@ pub(crate) fn routes() -> Vec<Route> {
 #[derive(Default)]
 pub(crate) struct Keystores {
     keeper: OnceLock<Arc<Keeper>>,
-    /// Đường tìm lệnh đã hỏi shell một lần.
-    path: Arc<Mutex<Option<Vec<PathBuf>>>>,
+    path: Arc<ProgramPath>,
     pub(crate) flows: SignInFlows,
     /// Lượt gần nhất bị lỗi của từng kết nối, và lúc nào.
     failed: Mutex<HashMap<String, (String, i64)>>,
     /// Tuổi thay cho [`fetch::STALE`] khi thử app.
     stale_after: OnceLock<Duration>,
+}
+
+/// Đường tìm lệnh đã hỏi shell một lần.
+#[derive(Default)]
+struct ProgramPath(Mutex<Option<Vec<PathBuf>>>);
+
+impl ProgramPath {
+    fn get(&self, shell: &Shell, again: bool) -> Vec<PathBuf> {
+        let mut found = lock(&self.0);
+        match &*found {
+            Some(path) if !again => path.clone(),
+            _ => {
+                let path = search_path(shell);
+                *found = Some(path.clone());
+                path
+            }
+        }
+    }
 }
 
 impl Keystores {
@@ -113,26 +132,21 @@ impl App {
         }
         let shell = self.shell().clone();
         let found = stores.path.clone();
-        let processes = !matches!(shell, crate::Shell::Off);
+        let processes = !matches!(shell, Shell::Off);
         let environment = Environment {
             client: self.keystore_client()?,
             home: self.home().map(|(home, _)| home),
             aws: self.aws(),
-            search_path: Arc::new(move |again| {
-                let mut found = lock(&found);
-                match &*found {
-                    Some(path) if !again => path.clone(),
-                    _ => {
-                        let path = crate::domain::command_line::search_path(&shell);
-                        *found = Some(path.clone());
-                        path
-                    }
-                }
-            }),
+            search_path: Arc::new(move |again| found.get(&shell, again)),
             processes,
         };
         let keeper = Arc::new(Keeper::new(environment));
         Ok(stores.keeper.get_or_init(|| keeper).clone())
+    }
+
+    /// Các thư mục để tìm chương trình trên máy.
+    fn program_path(&self, again: bool) -> Vec<PathBuf> {
+        self.keystores().path.get(self.shell(), again)
     }
 
     /// Giá trị lấy về được giữ lâu nhất chừng này.

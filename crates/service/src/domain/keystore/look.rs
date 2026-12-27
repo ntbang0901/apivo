@@ -5,12 +5,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{Desk, desk, manage::KeystoreId, signin::failed};
-use crate::{
-    ApiError,
-    ctx::Ctx,
-    domain::command_line::search_path,
-    route::{Nothing, Route},
-};
+use crate::{ApiError, ctx::Ctx, route::Route};
 
 pub(super) fn routes() -> Vec<Route> {
     vec![
@@ -83,6 +78,8 @@ async fn browse(ctx: Ctx, params: BrowseKeystore) -> Result<KeystorePage, ApiErr
         .await
         .map_err(|trouble| failed(&store.id, trouble))?;
     let items = ctx.db().vault_items()?;
+    // Secret chỉ có một trường thì mục có thể trỏ tới cả secret, không ghi tên trường.
+    let is_only_field = page.entries.len() == 1 && page.next.is_none() && query.trim().is_empty();
     let linked = |place: &str| {
         items
             .iter()
@@ -98,7 +95,8 @@ async fn browse(ctx: Ctx, params: BrowseKeystore) -> Result<KeystorePage, ApiErr
             .entries
             .into_iter()
             .map(|entry| KeystoreEntry {
-                linked: linked(&entry.place),
+                linked: linked(&entry.place)
+                    .or_else(|| is_only_field.then(|| linked(&params.at)).flatten()),
                 name: entry.name,
                 place: entry.place,
                 folder: entry.folder,
@@ -148,11 +146,18 @@ struct KeystoreAwsProfile {
 
 const TOOLS: [&str; 6] = ["op", "security", "pass", "doppler", "infisical", "bws"];
 
-async fn tools(ctx: Ctx, _: Nothing) -> Result<KeystoreTools, ApiError> {
-    ctx.blocking(|ctx| {
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+struct LookForTools {
+    /// Hỏi lại shell, vì người dùng có thể vừa cài thêm. Hỏi shell có khi mất vài giây.
+    again: Option<bool>,
+}
+
+async fn tools(ctx: Ctx, params: LookForTools) -> Result<KeystoreTools, ApiError> {
+    ctx.blocking(move |ctx| {
         let programs = !matches!(ctx.app.shell(), crate::Shell::Off);
         let path = match programs {
-            true => search_path(ctx.app.shell()),
+            true => ctx.app.program_path(params.again.unwrap_or(false)),
             false => vec![],
         };
         let found = TOOLS.iter().filter(|name| locate(name, &path).is_some());

@@ -301,6 +301,8 @@ async fn save_code(ctx: Ctx, params: SaveRecoveryCode) -> Result<(), ApiError> {
 async fn reset(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     ctx.vault_work(|app| Ok(app.db().reset_vault()?)).await?;
     *lock(&ctx.app.vault().open) = None;
+    // Lần đăng nhập dở sẽ cất phiên bằng khóa đã bỏ.
+    ctx.app.keystores().flows.stop_all();
     ctx.app.keystores().lock_up();
     ctx.app.vault_changed();
     // Két mới không có mật khẩu nên request đang chờ mở khóa đi tiếp được, và sẽ báo mục còn trống.

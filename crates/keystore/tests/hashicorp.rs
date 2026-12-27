@@ -5,7 +5,7 @@ use std::{sync::Arc, time::Duration};
 use s1post_keystore::{Kind, Place, Status, TroubleKind};
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
-use support::{Memory, keeper, store, vault};
+use support::{Memory, keeper, keeper_at, store, vault};
 
 const HOUR: Duration = Duration::from_secs(3600);
 
@@ -310,6 +310,8 @@ async fn the_browser_login_of_vault_accepts_only_its_own_answer() {
         .err()
         .unwrap();
     assert!(wrong.message.contains("state không khớp"), "{wrong}");
+    assert!(browser.stray("/oidc/callback?code=c").is_some());
+    assert!(browser.stray("/oidc/callback?state=st-1&error=x").is_none());
     keeper
         .finish_browser(
             &store,
@@ -379,6 +381,19 @@ async fn folders_and_field_names_are_listed_without_values() {
         ]
     );
     assert!(browse("kv2:secret:trong/").await.is_empty());
+    server.reply(
+        "/v1/secret/metadata/50%25%20c%C5%A9%3F?list=true",
+        Reply::json(&json!({ "data": { "keys": ["trong"] } })),
+    );
+    assert_eq!(
+        browse("kv2:secret:50%25 cũ%3F/").await,
+        ["trong kv2:secret:50%25 cũ%3F/trong false"]
+    );
+    server.reply("/v1/secret/metadata/cam?list=true", Reply::new(403));
+    server.reply("/v1/auth/token/lookup-self", Reply::json(&json!({})));
+    let denied = keeper.browse(&store, "kv2:secret:cam/", None, "", &sessions);
+    let denied = denied.await.err().unwrap();
+    assert!(denied.message.contains("quyền list"), "{denied}");
     assert_eq!(
         browse("kv2:secret:app/prod").await,
         [
@@ -495,4 +510,57 @@ async fn a_jwt_from_the_company_provider_is_traded_for_a_vault_token() {
         "{}",
         sessions.log()
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_token_file_of_the_vault_command_is_read_and_its_troubles_name_that_command() {
+    let server = Server::start();
+    server.reply("/v1/secret/data/a", kv2(json!({ "k": "v" })));
+    server.reply("/v1/secret/data/b", Reply::new(403));
+    server.reply("/v1/auth/token/lookup-self", Reply::new(403));
+    let home = tempfile::tempdir().unwrap();
+    let keeper = keeper_at(Some(home.path().to_owned()), None, vec![]);
+    let sessions = Memory::default();
+    let auth = json!({ "method": "token", "fromFile": true });
+    let store = store(vault(server.url(""), auth), json!({}));
+    assert_eq!(keeper.step(&store), None, "app không thay được file này");
+    let read = async |at: &str| keeper.read(&store, &place(at), HOUR, &sessions).await;
+    let missing = read("kv2:secret:a").await.err().unwrap();
+    assert!(missing.message.contains("vault login"), "{missing}");
+    assert!(server.requests().is_empty());
+
+    std::fs::write(home.path().join(".vault-token"), "hvs-tu-file\n").unwrap();
+    assert_eq!(read("kv2:secret:a").await.unwrap().value, "v");
+    let last = server.requests().pop().unwrap();
+    assert_eq!(last.header("x-vault-token"), Some("hvs-tu-file"));
+    let expired = read("kv2:secret:b").await.err().unwrap();
+    assert_eq!(expired.kind, TroubleKind::Denied);
+    assert!(expired.message.contains("vault login"), "{expired}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn checking_with_a_dead_typed_token_is_a_failure_and_with_none_is_not_signed_in() {
+    let server = Server::start();
+    server.reply("/v1/sys/health", Reply::new(200));
+    server.reply("/v1/auth/token/lookup-self", Reply::new(403));
+    let keeper = keeper();
+    let sessions = Memory::default();
+    let dead = store(vault(server.url(""), token()), typed());
+    let error = keeper.check(&dead, &sessions).await.err().unwrap();
+    assert!(error.message.contains("hết hạn"), "{error}");
+    let empty = store(vault(server.url(""), token()), json!({}));
+    let reach = keeper.check(&empty, &sessions).await.unwrap();
+    assert!(!reach.signed_in, "{}", reach.detail);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_old_version_is_not_pretended_on_kv1() {
+    let server = Server::start();
+    server.reply("/v1/kv/a", Reply::json(&json!({ "data": { "k": "v" } })));
+    let keeper = keeper();
+    let store = store(vault(server.url(""), token()), typed());
+    let old = place("kv1:kv:a?version=2");
+    let error = keeper.read(&store, &old, HOUR, &Memory::default()).await;
+    assert!(error.err().unwrap().message.contains("KV 1"));
+    assert!(server.requests().is_empty());
 }
