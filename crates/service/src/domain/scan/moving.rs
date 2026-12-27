@@ -130,6 +130,7 @@ impl<'a> Move<'a> {
                 Doc::Folder(_)
                 | Doc::Request(_)
                 | Doc::WebSocket(_)
+                | Doc::Grpc(_)
                 | Doc::Dataset(_)
                 | Doc::Mock(_) => false,
             };

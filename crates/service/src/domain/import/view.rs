@@ -248,7 +248,7 @@ fn count(bundle: &Bundle) -> ImportCounts {
             Doc::Folder(_) => folders += 1,
             Doc::Collection(doc) => variables += doc.variables.len(),
             Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
-            Doc::WebSocket(_) => others += 1,
+            Doc::WebSocket(_) | Doc::Grpc(_) => others += 1,
         });
     }
     counts.requests += others;

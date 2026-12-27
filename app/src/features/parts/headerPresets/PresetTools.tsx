@@ -11,10 +11,12 @@ interface Props {
   rows: Field[];
   onChange: (rows: Field[]) => void;
   variables: VisibleVariable[];
+  /** Tên như bảng này viết, ví dụ metadata chỉ nhận chữ thường. */
+  nameAs?: (name: string) => string;
 }
 
 /** Chèn một mẫu header vào bảng, hoặc lưu bảng đang có thành mẫu. */
-export function PresetTools({ rows, onChange, variables }: Props) {
+export function PresetTools({ rows, onChange, variables, nameAs }: Props) {
   // Lời báo còn đó sau khi người dùng sửa tiếp, nên hoàn tác phải làm trên bảng mới nhất.
   const latest = useRef(rows);
   latest.current = rows;
@@ -22,7 +24,15 @@ export function PresetTools({ rows, onChange, variables }: Props) {
   useEffect(() => () => hide.current?.(), []);
 
   const insert = ({ name, headers }: HeaderPreset) => {
-    const { rows: next, added, changed, undo } = insertPreset(latest.current, headers);
+    const {
+      rows: next,
+      added,
+      changed,
+      undo,
+    } = insertPreset(
+      latest.current,
+      nameAs ? headers.map((row) => ({ ...row, name: nameAs(row.name) })) : headers,
+    );
     if (!added.length && !changed.length) {
       toast(t('Bảng đã có sẵn mọi header của mẫu “{name}”', { name }));
       return;

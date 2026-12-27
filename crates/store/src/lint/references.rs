@@ -44,6 +44,7 @@ pub(super) fn check(
         let mut lost = vec![];
         pointers(&item.parsed.doc, &known, &mut lost);
         files(root, &item.parsed.doc, &mut lost);
+        definition(root, &item.parsed.doc, &mut lost);
         examples(&item.parsed.doc, &mut lost);
         let text = &item.text;
         for wanted in calls(text, "$response(") {
@@ -146,6 +147,7 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
             return;
         }
         Doc::WebSocket(doc) => &doc.auth,
+        Doc::Grpc(doc) => &doc.auth,
         Doc::Mock(doc) => {
             if let Some(id) = &doc.collection
                 && !known.is(id, Kind::Collection)
@@ -202,6 +204,33 @@ fn body_files(body: &BodyDoc) -> Vec<&str> {
             .flat_map(|part| part.files.iter().map(String::as_str))
             .collect(),
         _ => vec![],
+    }
+}
+
+fn definition(root: &Path, doc: &Doc, lost: &mut Vec<Lost>) {
+    let found = match doc {
+        Doc::Grpc(doc) => &doc.definition,
+        Doc::Collection(doc) => &doc.grpc.definition,
+        Doc::Folder(doc) => &doc.grpc.definition,
+        _ => return,
+    };
+    // Đang hỏi thẳng server thì danh sách file không được dùng tới.
+    let Some(used) = found.as_ref().filter(|found| !found.reflection) else {
+        return;
+    };
+    let files = used.files.iter().map(|path| ("file định nghĩa gRPC", path));
+    let folders = used.import_paths.iter();
+    let folders = folders.map(|path| ("thư mục import gRPC", path));
+    for (what, path) in files.chain(folders) {
+        let is_elsewhere = path.contains("://") || path.contains("{{");
+        // `files` nhận cả thư mục nên chỉ hỏi có hay không.
+        if !path.is_empty() && !is_elsewhere && !root.join(path).exists() {
+            lost.push(Lost {
+                message: format!("{what} \"{path}\" không còn"),
+                before: "",
+                name: path.clone(),
+            });
+        }
     }
 }
 

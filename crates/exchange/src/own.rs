@@ -51,7 +51,7 @@ impl Format for Own {
                 ));
             }
             Doc::Request(doc) => bundle.requests.push(*doc),
-            Doc::WebSocket(_) => bundle.others.push(file.doc),
+            Doc::WebSocket(_) | Doc::Grpc(_) => bundle.others.push(file.doc),
             Doc::Environment(mut doc) => {
                 for variable in doc.variables.iter().filter(|one| lacks_value(one)) {
                     bundle.note(variable.name.clone(), NO_VALUE);
@@ -105,6 +105,7 @@ fn own_proxy(doc: &Doc) -> Option<(&str, &str)> {
         Doc::Folder(doc) => (&doc.name, &doc.settings),
         Doc::Request(_)
         | Doc::WebSocket(_)
+        | Doc::Grpc(_)
         | Doc::Environment(_)
         | Doc::Dataset(_)
         | Doc::Mock(_) => return None,
@@ -235,6 +236,7 @@ fn outermost(folder: FolderDoc) -> CollectionDoc {
         scripts,
         checks,
         settings,
+        grpc,
         extra,
     } = folder;
     CollectionDoc {
@@ -246,6 +248,7 @@ fn outermost(folder: FolderDoc) -> CollectionDoc {
         scripts,
         checks,
         settings,
+        grpc,
         extra,
         ..CollectionDoc::default()
     }

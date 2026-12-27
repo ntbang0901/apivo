@@ -145,6 +145,7 @@ const OWN_KEYS = {
 /** Tên của một khóa trong `settings`, như ở khung soạn. */
 export function settingTitle(key: string): string | undefined {
   if (key === 'hiddenHeaders') return t('Header tự thêm đã tắt');
+  if (key === 'proxy') return t('Proxy');
   const rows = SETTING_GROUPS.flatMap((group) => group.rows);
   return rows.find((row) => ('key' in row ? row.key : OWN_KEYS[row.kind]) === key)?.title();
 }

@@ -87,7 +87,6 @@ export const english: Dictionary = {
   'Chép “{name}”': 'Copy “{name}”',
   'Chép {count} mục': 'Copy {count} {count:item|items}',
   'Tạo từ mẫu…': 'Create from a template…',
-  Proxy: 'Proxy',
   'Proxy cho request bên trong': 'Proxy for requests inside',
   'Theo cài đặt của app': 'Use the app setting',
   'Không dùng proxy': 'No proxy',

@@ -229,6 +229,7 @@ impl Desk<'_> {
             | Doc::Request(_)
             | Doc::Dataset(_)
             | Doc::WebSocket(_)
+            | Doc::Grpc(_)
             | Doc::Mock(_) => vec![],
         })
     }
@@ -309,6 +310,7 @@ impl Desk<'_> {
             | Doc::Request(_)
             | Doc::Dataset(_)
             | Doc::WebSocket(_)
+            | Doc::Grpc(_)
             | Doc::Mock(_) => {}
         }
         self.files.save(id, doc, None)?;

@@ -1,17 +1,11 @@
--- Nơi nào có script được đọc cookie của máy khác, và được phép đọc máy nào.
-CREATE TABLE cookie_grant (
+-- Định nghĩa protobuf đã hỏi server hay tải từ link, để mở lại request vẫn có danh sách method.
+CREATE TABLE grpc_schema (
     workspace TEXT NOT NULL,
-    owner TEXT NOT NULL,
-    host TEXT NOT NULL,
-    name TEXT NOT NULL,
-    at INTEGER NOT NULL,
-    PRIMARY KEY (workspace, owner, host)
-);
--- Những script đã có lúc đồng ý cho máy đó. Script mới hay bị sửa ở ngoài app thì phải hỏi lại.
-CREATE TABLE cookie_grant_script (
-    workspace TEXT NOT NULL,
-    owner TEXT NOT NULL,
-    host TEXT NOT NULL,
-    script TEXT NOT NULL,
-    PRIMARY KEY (workspace, owner, host, script)
-);
+    -- SHA-256 của địa chỉ server hay của link, nên không token nào nằm ở đây.
+    key TEXT NOT NULL,
+    -- `FileDescriptorSet` nén gzip.
+    descriptor BLOB NOT NULL,
+    fetched_at INTEGER NOT NULL,
+    opened_at INTEGER NOT NULL,
+    PRIMARY KEY (workspace, key)
+) STRICT, WITHOUT ROWID;

@@ -118,5 +118,7 @@ pub(super) fn from_stack(stack: &ErrorStack) -> String {
 pub(crate) fn read_failure(error: &io::Error) -> Option<String> {
     let inner = error.get_ref()?.downcast_ref::<Error>()?;
     let stack = inner.ssl_error()?;
-    (!stack.errors().is_empty()).then(|| from_stack(stack))
+    // Ghi vào ống đã đứt cũng để lại một mục không có câu nào; giữ chỗ cho cảnh báo thật của server.
+    let told = stack.errors().iter().any(|error| error.reason().is_some());
+    told.then(|| from_stack(stack))
 }

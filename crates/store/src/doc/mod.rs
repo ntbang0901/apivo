@@ -5,6 +5,7 @@ mod dataset;
 mod environment;
 mod example;
 mod group;
+mod grpc;
 mod link;
 mod mock;
 mod preset;
@@ -27,6 +28,7 @@ pub use dataset::{
 pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
+pub use grpc::{GroupGrpc, GrpcDefinition, GrpcDoc, GrpcMessage, GrpcOptions};
 pub use link::{LinkDoc, LinkPart};
 pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario};
 pub use preset::HeaderPreset;
@@ -49,6 +51,7 @@ pub enum Doc {
     Dataset(Box<DatasetDoc>),
     #[serde(rename = "websocket")]
     WebSocket(Box<WebSocketDoc>),
+    Grpc(Box<GrpcDoc>),
     Mock(Box<MockDoc>),
 }
 
@@ -62,6 +65,7 @@ pub enum Kind {
     Dataset,
     #[serde(rename = "websocket")]
     WebSocket,
+    Grpc,
     Mock,
 }
 
@@ -70,7 +74,7 @@ impl Kind {
     pub fn is_item(self) -> bool {
         match self {
             Self::Request => true,
-            Self::WebSocket => true,
+            Self::WebSocket | Self::Grpc => true,
             Self::Collection | Self::Folder | Self::Environment | Self::Dataset | Self::Mock => {
                 false
             }
@@ -86,7 +90,9 @@ impl Kind {
     pub fn has_directory(self) -> bool {
         match self {
             Self::Collection | Self::Folder | Self::Mock => true,
-            Self::Request | Self::Environment | Self::Dataset | Self::WebSocket => false,
+            Self::Request | Self::Environment | Self::Dataset | Self::WebSocket | Self::Grpc => {
+                false
+            }
         }
     }
 
@@ -99,6 +105,7 @@ impl Kind {
             Self::Environment => "environment",
             Self::Dataset => "dataset",
             Self::WebSocket => "WebSocket",
+            Self::Grpc => "gRPC",
             Self::Mock => "mock",
         }
     }
@@ -121,8 +128,9 @@ pub struct Common<'a> {
 #[derive(Debug)]
 pub struct CommonMut<'a> {
     pub url: &'a mut String,
-    pub params: &'a mut Vec<Field>,
-    pub path_params: &'a mut Vec<Field>,
+    /// `None` với loại mục không có bảng tham số.
+    pub params: Option<&'a mut Vec<Field>>,
+    pub path_params: Option<&'a mut Vec<Field>>,
     pub headers: &'a mut Vec<Field>,
     pub auth: &'a mut Option<AuthDoc>,
     pub settings: &'a mut SendSettings,
@@ -139,6 +147,7 @@ impl Doc {
             Self::Environment(_) => Kind::Environment,
             Self::Dataset(_) => Kind::Dataset,
             Self::WebSocket(_) => Kind::WebSocket,
+            Self::Grpc(_) => Kind::Grpc,
             Self::Mock(_) => Kind::Mock,
         }
     }
@@ -162,6 +171,16 @@ impl Doc {
         match self {
             Self::Request(doc) => Some(common!(doc)),
             Self::WebSocket(doc) => Some(common!(doc)),
+            Self::Grpc(doc) => Some(Common {
+                url: &doc.url,
+                params: &[],
+                path_params: &[],
+                headers: &doc.metadata,
+                auth: doc.auth.as_ref(),
+                settings: &doc.settings,
+                tags: &doc.tags,
+                description: &doc.description,
+            }),
             Self::Collection(_)
             | Self::Folder(_)
             | Self::Environment(_)
@@ -175,8 +194,8 @@ impl Doc {
             ($doc:ident) => {
                 CommonMut {
                     url: &mut $doc.url,
-                    params: &mut $doc.params,
-                    path_params: &mut $doc.path_params,
+                    params: Some(&mut $doc.params),
+                    path_params: Some(&mut $doc.path_params),
                     headers: &mut $doc.headers,
                     auth: &mut $doc.auth,
                     settings: &mut $doc.settings,
@@ -188,6 +207,16 @@ impl Doc {
         match self {
             Self::Request(doc) => Some(common!(doc)),
             Self::WebSocket(doc) => Some(common!(doc)),
+            Self::Grpc(doc) => Some(CommonMut {
+                url: &mut doc.url,
+                params: None,
+                path_params: None,
+                headers: &mut doc.metadata,
+                auth: &mut doc.auth,
+                settings: &mut doc.settings,
+                tags: &mut doc.tags,
+                description: &mut doc.description,
+            }),
             Self::Collection(_)
             | Self::Folder(_)
             | Self::Environment(_)
@@ -235,6 +264,7 @@ impl Doc {
             Self::Request(doc) => &doc.tags,
             Self::Environment(_) | Self::Dataset(_) | Self::Mock(_) => &[],
             Self::WebSocket(doc) => &doc.tags,
+            Self::Grpc(doc) => &doc.tags,
         }
     }
 
@@ -246,6 +276,7 @@ impl Doc {
             Self::Environment(doc) => &doc.name,
             Self::Dataset(doc) => &doc.name,
             Self::WebSocket(doc) => &doc.name,
+            Self::Grpc(doc) => &doc.name,
             Self::Mock(doc) => &doc.name,
         }
     }
@@ -258,6 +289,7 @@ impl Doc {
             Self::Environment(doc) => &mut doc.name,
             Self::Dataset(doc) => &mut doc.name,
             Self::WebSocket(doc) => &mut doc.name,
+            Self::Grpc(doc) => &mut doc.name,
             Self::Mock(doc) => &mut doc.name,
         } = name.into();
     }
@@ -269,6 +301,7 @@ impl Doc {
             Self::Request(doc) => &doc.extra,
             Self::Environment(doc) => &doc.extra,
             Self::WebSocket(doc) => &doc.extra,
+            Self::Grpc(doc) => &doc.extra,
             Self::Mock(doc) => &doc.extra,
             Self::Dataset(doc) => &doc.extra,
         }
@@ -282,6 +315,7 @@ impl Doc {
             Self::Environment(doc) => &mut doc.extra,
             Self::Dataset(doc) => &mut doc.extra,
             Self::WebSocket(doc) => &mut doc.extra,
+            Self::Grpc(doc) => &mut doc.extra,
             Self::Mock(doc) => &mut doc.extra,
         }
     }

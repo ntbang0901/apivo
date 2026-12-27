@@ -17,6 +17,7 @@ use s1post_script::{Engine, Environment};
 
 use crate::{
     CookieGate,
+    call::{Caller, Viewer},
     datasets::Datasets,
     draft::{Draft, Identity},
     event::{Delivery, Event, ItemReport, Lane, Listener, Reveal, Source, hops},
@@ -126,6 +127,9 @@ pub(crate) struct Session {
     pub names: Arc<HashMap<String, String>>,
     /// Chỉ request ở lượt ngoài cùng mang theo, xem [`crate::RunOptions::upgrade`].
     pub upgrade: Option<Upgrade>,
+    /// Như `upgrade`, chỉ request ở lượt ngoài cùng dùng.
+    pub viewer: Option<Viewer>,
+    pub callers: Vec<Arc<dyn Caller>>,
     pub released: Arc<Released>,
     pub listener: Arc<dyn Listener>,
     pub reminders: Arc<Reminders>,
@@ -201,6 +205,8 @@ impl Session {
             datasets: self.datasets.clone(),
             names: self.names.clone(),
             upgrade: None,
+            viewer: None,
+            callers: vec![],
             released: self.released.clone(),
             listener: self.listener.clone(),
             reminders: self.reminders.clone(),

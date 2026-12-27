@@ -12,7 +12,7 @@ use crate::{
 
 pub use event::{Event, Listen};
 use node::Common;
-pub use node::{Folder, Item, Node};
+pub use node::{CallDef, Folder, Item, Node};
 
 const SCHEMA: &str = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json";
 

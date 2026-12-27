@@ -9,7 +9,7 @@ use crate::{
     client::Inner,
     h1::H1,
     h2::H2,
-    net::{BoxIo, dial, normalize},
+    net::{BoxIo, Prefixed, dial, normalize},
     pool::{Key, Lease, Wire},
     proxy::{Proxy, open_tunnel},
     tls::Alpn,
@@ -121,9 +121,20 @@ impl Route {
         let mut io: BoxIo = Box::new(stream);
         if let (Some(proxy), Some((host, port))) = (&self.key.proxy, &self.key.origin) {
             let started = Instant::now();
-            open_tunnel(&mut io, proxy, host, *port, resolve).await?;
+            let early = open_tunnel(&mut io, proxy, host, *port, resolve).await?;
             trace.with(|c| c.tcp = Some(c.tcp.unwrap_or_default() + started.elapsed()));
             trace.touch();
+            if !early.is_empty() {
+                // HTTP/2 không TLS thì server gửi SETTINGS ngay khi có kết nối. Còn lại client nói
+                // trước, nên byte tới sớm là của proxy tự thêm.
+                if !self.key.cleartext_h2 {
+                    return Err(HttpError::Proxy {
+                        proxy: proxy.label(),
+                        reason: "gửi dữ liệu thừa sau khi mở đường hầm".into(),
+                    });
+                }
+                io = Box::new(Prefixed::new(early, io));
+            }
         }
         let host = self
             .key

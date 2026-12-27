@@ -34,6 +34,7 @@ use crate::{
     view,
 };
 
+mod called;
 mod proxy;
 
 /// Request này đang chạy ở vòng nào, lần thử thứ mấy.
@@ -276,6 +277,10 @@ impl<'a> Work<'a> {
     }
 
     async fn go(&mut self) -> ItemOutcome {
+        let step = self.step;
+        if let Some(call) = &step.call {
+            return Box::pin(self.call(call)).await;
+        }
         let original = self.request.clone();
         if self
             .step

@@ -262,7 +262,6 @@ export const english: Dictionary = {
   'Đã sao chép, giá trị bí mật vẫn được che': 'Copied, with secret values still hidden',
   'Có cookie cùng tên không được nhận: {why}': 'A cookie with this name was rejected: {why}',
   'Mong đợi': 'Expected',
-  'Xem cách sửa': 'See how to fix it',
   'Request không có header nào': 'The request has no headers',
   'lỗi script': 'script error',
   'Thực tế': 'Actual',

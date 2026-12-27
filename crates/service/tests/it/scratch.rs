@@ -760,3 +760,82 @@ async fn a_failure_while_moving_a_dataset_leaves_no_data_behind() {
             .exists()
     );
 }
+
+/// Khu nháp có một collection dùng `proto/shop.proto` và một mục chưa lưu dùng file khác.
+async fn with_protos(bench: &Bench) -> (Space, PathBuf) {
+    let scratch = scratch(bench).await;
+    let folder = PathBuf::from(&scratch.path).join("proto");
+    fs::create_dir_all(&folder).unwrap();
+    for name in ["shop", "chung", "nhap"] {
+        fs::write(folder.join(format!("{name}.proto")), proto("nhap")).unwrap();
+    }
+    let definition = json!({ "files": ["proto/shop.proto", "proto/chung.proto"] });
+    let shop = json!({ "kind": "collection", "name": "Kho", "grpc": { "definition": definition } });
+    scratch.add(bench, None, shop).await;
+    let unsaved = json!({
+        "id": "moi", "saved": null, "parent": null, "dirty": true,
+        "doc": {
+            "kind": "grpc", "name": "Đơn", "url": "localhost:1",
+            "definition": { "files": ["proto/nhap.proto"] },
+        },
+    });
+    let params = json!({ "id": "moi", "draft": unsaved });
+    scratch.call(bench, "draft.save", params).await;
+    (scratch, folder)
+}
+
+fn proto(package: &str) -> String {
+    format!("syntax = \"proto3\";\npackage {package};\n")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn proto_files_go_with_the_scratch_space_and_come_back() {
+    let bench = Bench::new().await;
+    let (_, folder) = with_protos(&bench).await;
+    let path = bench.dir().join("nhan");
+    let params = json!({ "path": path, "name": "Nhận" });
+    let target = space(&bench, "workspace.create", params).await;
+    let theirs = path.join("proto");
+    fs::create_dir_all(&theirs).unwrap();
+    fs::write(theirs.join("chung.proto"), proto("ho")).unwrap();
+
+    let moved = bench.call("workspace.absorb", everything(&target)).await;
+    assert_eq!(moved["keptFiles"], json!(["proto/chung.proto"]), "{moved}");
+    for name in ["shop.proto", "nhap.proto"] {
+        let text = fs::read_to_string(theirs.join(name)).unwrap();
+        assert_eq!(text, proto("nhap"), "{name}");
+    }
+
+    let params = json!({ "receipt": moved["receipt"] });
+    bench.call("workspace.unabsorb", params).await;
+    let left: Vec<String> = fs::read_dir(&theirs)
+        .unwrap()
+        .map(|one| one.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(left, ["chung.proto"]);
+    assert_eq!(
+        fs::read_to_string(theirs.join("chung.proto")).unwrap(),
+        proto("ho")
+    );
+    assert!(folder.join("shop.proto").is_file());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failure_while_moving_leaves_no_proto_file_behind() {
+    let bench = Bench::new().await;
+    with_protos(&bench).await;
+    let path = bench.dir().join("nhan");
+    let params = json!({ "path": path, "name": "Nhận" });
+    let target = space(&bench, "workspace.create", params).await;
+    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER hong BEFORE UPDATE OF workspace ON draft
+         BEGIN SELECT RAISE(ABORT, 'ổ đĩa hỏng'); END",
+    )
+    .unwrap();
+    let moving = bench
+        .app
+        .call(None, "workspace.absorb", everything(&target));
+    moving.await.expect_err("phải báo lỗi");
+    assert!(!path.join("proto").exists());
+}

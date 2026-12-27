@@ -358,6 +358,7 @@ impl Session {
             ItemOutcome::Skipped | ItemOutcome::Preview { .. } => {
                 Err(because("script của nó đã bỏ qua lần gửi".into()))
             }
+            ItemOutcome::Called(_) => Err(because("đây không phải một request HTTP".into())),
         }
     }
 

@@ -149,4 +149,6 @@ export const english: Dictionary = {
   'dòng kiểm tra': 'check',
   'ví dụ “{field}”': 'example “{field}”',
   'biến {field}': 'variable {field}',
+  'file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}':
+    'gRPC definition files are not in the exported file, copy them yourself: {names}',
 };

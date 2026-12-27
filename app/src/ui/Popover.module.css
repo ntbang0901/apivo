@@ -25,6 +25,10 @@
   overflow: hidden;
 }
 
+.wide {
+  width: auto;
+}
+
 .title {
   margin-bottom: 12px;
   font-weight: 600;

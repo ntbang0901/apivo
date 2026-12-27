@@ -82,7 +82,9 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
         Doc::Collection(doc) => doc.settings.proxy.is_some(),
         Doc::Folder(doc) => doc.settings.proxy.is_some(),
         Doc::Request(doc) => doc.settings.proxy.is_some(),
-        Doc::WebSocket(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => false,
+        Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {
+            false
+        }
     };
     if own_proxy {
         notes.push(OmissionNote::OwnProxy);
@@ -110,7 +112,7 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
             of_request(doc, &mut notes);
             (&[][..], &doc.tags, &doc.auth, &doc.extra)
         }
-        Doc::WebSocket(_) => {
+        Doc::WebSocket(_) | Doc::Grpc(_) => {
             return vec![OmissionNote::ItemNotWritten {
                 kind: doc.kind().title().into(),
             }];

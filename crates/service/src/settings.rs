@@ -54,6 +54,8 @@ pub struct AppSettings {
     pub ca_files: Vec<String>,
     /// Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
     pub tls_key_log: String,
+    /// Rời ô địa chỉ của request gRPC thì tự hỏi server danh sách method.
+    pub grpc_reflection: bool,
     pub history: HistorySettings,
     pub runs: RunSettings,
     pub datasets: DatasetSettings,
@@ -97,6 +99,7 @@ impl Default for AppSettings {
             certificates: vec![],
             ca_files: vec![],
             tls_key_log: String::new(),
+            grpc_reflection: true,
             history: HistorySettings::default(),
             runs: RunSettings::default(),
             datasets: DatasetSettings::default(),

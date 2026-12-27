@@ -6,12 +6,15 @@ use std::{
 use s1post_core::{Auth, Scope, Scopes};
 use s1post_dynamic::expression::{Question, Resend};
 use s1post_model::Collection;
+use serde_json::json;
 
 use crate::{
     files::FileAccess,
+    fill::carrier,
     options::RunOptions,
     plan::{self, Plan, PlanError, Selection},
     responses::pick,
+    settings::SavedProxy,
     tokens::{LOGIN_REQUEST, aws_profile_of, needs_person},
     variables::Variables,
     vault::Taken,
@@ -82,6 +85,7 @@ pub fn ahead(
             answers: options.answers.clone(),
             names: options.names.clone(),
             selection: Selection::Only(vec![id]),
+            ignore_saved_proxy: options.ignore_saved_proxy,
             ..RunOptions::default()
         };
         elsewhere.extend(found.read(&collection, &options, outside)?);
@@ -114,6 +118,7 @@ impl Ahead {
             },
             ..Scopes::default()
         };
+        let ignores_proxy = options.ignore_saved_proxy;
         let nothing = HashMap::new();
         let taken = Taken::default();
         let mut elsewhere = vec![];
@@ -121,10 +126,22 @@ impl Ahead {
         while at < order.len() {
             let step = &plan.steps[order[at]];
             at += 1;
+            // Lần chạy cả bộ bỏ qua mục không phải HTTP, nên nó không cần gì cả.
+            if step.call.is_some() && !options.asks_calls {
+                continue;
+            }
             self.requests.push(step.info.id.clone());
             let mut def = step.request.clone();
             if def.auth.is_none() {
                 def.auth.clone_from(&step.inherited_auth);
+            }
+            if let Some(call) = &step.call {
+                let mut texts = json!([call.doc, call.raw]);
+                def.headers.extend(carrier(&mut texts).headers);
+            }
+            // Mọi request, kể cả lần xin token, đi qua proxy riêng nên câu hỏi ở đó cũng phải hỏi trước.
+            if let Some(proxy) = SavedProxy::read(&step.settings).filter(|_| !ignores_proxy) {
+                def.headers.extend(proxy.fields());
             }
             let variables = Variables {
                 scopes: &scopes,

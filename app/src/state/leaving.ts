@@ -13,19 +13,17 @@ export function beforeLeaving(task: () => Promise<unknown>): void {
   tidying.push(task);
 }
 
+const tidy = () => Promise.all([stopReceiving(), ...tidying.map((task) => task().catch(() => {}))]);
+
 const saveAll = () =>
   Promise.race([
-    Promise.all([
-      writeNow(),
-      stopReceiving(),
-      ...tidying.map((task) => task().catch(() => {})),
-    ]).then(() => {}),
+    Promise.all([writeNow(), tidy()]).then(() => {}),
     new Promise<void>((done) => setTimeout(done, LIMIT)),
   ]);
 
 function hurry(): void {
   writeAgain();
-  void stopReceiving();
+  void tidy();
 }
 
 /** Vẽ lại từ đầu mà không mất gì: tab, bố cục và chữ chưa lưu đều được ghi trước. */

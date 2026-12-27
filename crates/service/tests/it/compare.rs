@@ -83,3 +83,33 @@ async fn secrets_typed_into_a_request_stay_covered_until_asked_for() {
     assert!(open["mine"].as_str().unwrap().contains("mat-khau-1"));
     assert_eq!(open["theirs"], covered["theirs"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn secrets_typed_into_a_grpc_item_stay_covered_too() {
+    let bench = Bench::new().await;
+    let mine = json!({
+        "kind": "grpc", "name": "Đơn", "url": "localhost:1",
+        "auth": { "type": "bearer", "token": "the-rat-dai-1" },
+        "metadata": [
+            { "name": "authorization", "value": "Bearer the-rat-dai-2" },
+            { "name": "cookie", "value": "phien=the-rat-dai-3" },
+            { "name": "x-nguon", "value": "s1post" },
+        ],
+        "messages": [{ "name": "Vào", "text": "{\"password\": \"mat-khau-2\"}" }],
+    });
+    let theirs = json!({ "kind": "grpc", "name": "Đơn", "url": "localhost:1" });
+    let params = json!({ "mine": mine, "theirs": theirs, "reveal": false });
+    let covered = bench.call("item.compare", params).await;
+    let text = covered["mine"].as_str().unwrap();
+    for secret in [
+        "the-rat-dai-1",
+        "the-rat-dai-2",
+        "the-rat-dai-3",
+        "mat-khau-2",
+    ] {
+        assert!(!text.contains(secret), "{text}");
+    }
+    for shown in ["s1post", "Vào", "Bearer ****"] {
+        assert!(text.contains(shown), "{text}");
+    }
+}

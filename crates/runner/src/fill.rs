@@ -29,6 +29,10 @@ pub struct FilledDoc {
 pub struct Items(pub(crate) Vec<VaultSecret>);
 
 impl Items {
+    pub(crate) fn new(items: Vec<VaultSecret>) -> Self {
+        Self(items)
+    }
+
     pub fn check(&self, url: &WireUrl) -> Result<(), Barred> {
         match self.0.iter().find(|secret| !allows(&secret.hosts, url)) {
             Some(secret) => Err(Barred {
@@ -77,7 +81,7 @@ impl Runner {
 
 /// Một request giả mang mọi chuỗi của `doc`, mỗi chuỗi là một header, để bước thay biến không phải
 /// biết thêm kiểu dữ liệu nào.
-fn carrier(doc: &mut Value) -> RequestDef {
+pub(crate) fn carrier(doc: &mut Value) -> RequestDef {
     let mut headers = vec![];
     each_text(doc, &mut |text| {
         headers.push(Param {
@@ -95,7 +99,7 @@ fn carrier(doc: &mut Value) -> RequestDef {
 }
 
 /// Đặt các chuỗi đã thay về đúng chỗ, theo đúng thứ tự đã lấy ra.
-fn put_back(doc: &mut Value, filled: RequestDef) {
+pub(crate) fn put_back(doc: &mut Value, filled: RequestDef) {
     let mut texts = filled.headers.into_iter().filter_map(|header| header.value);
     each_text(doc, &mut |text| {
         if let Some(filled) = texts.next() {

@@ -51,6 +51,8 @@ interface Props {
   flaw?: Flaw | null | undefined;
   readOnly?: boolean;
   dim?: boolean;
+  /** Gạch ngang chữ: ô thuộc một dòng không được gửi đi. */
+  struck?: boolean | undefined;
   /** Che như ô mật khẩu, trừ tên các `{{biến}}`. */
   masked?: boolean;
   /** Nhận con trỏ ngay khi hiện ra. Chỉ dùng khi người dùng vừa bấm một thứ để tới đây gõ. */
@@ -87,6 +89,7 @@ export function VariableField({
   flaw: given,
   readOnly = false,
   dim = false,
+  struck = false,
   masked = false,
   autoFocus = false,
   onEnter,
@@ -230,6 +233,7 @@ export function VariableField({
         size === 'lg' && styles.lg,
         plain && styles.plain,
         dim && styles.dim,
+        struck && styles.struck,
         className,
       )}
       onMouseLeave={leave}

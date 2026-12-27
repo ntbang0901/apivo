@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use s1post_core::WireUrl;
 use s1post_http::{ProxyOverride, ProxyRule};
-use s1post_model::{Encoding, Param, RequestDef, UrlDef};
+use s1post_model::{Encoding, RequestDef, UrlDef};
 
 use super::Work;
 use crate::{fill::Items, settings::RequestSettings};
@@ -27,15 +27,9 @@ impl Work<'_> {
         let Some(saved) = &settings.saved_proxy else {
             return Ok(settings.send.proxy.clone());
         };
-        let typed = [&saved.url, &saved.username, &saved.password];
-        let headers = typed.map(|text| Param {
-            key: "x".into(),
-            value: Some(text.clone()),
-            ..Param::default()
-        });
         let def = RequestDef {
             method: "GET".into(),
-            headers: headers.into(),
+            headers: saved.fields().into(),
             ..RequestDef::default()
         };
         let resolved = Box::pin(self.resolve(&def, settings)).await?;

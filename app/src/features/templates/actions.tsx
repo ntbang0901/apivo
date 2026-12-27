@@ -1,6 +1,7 @@
 import type { ItemTree } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
+import { leftBehind } from '@/features/parts/leftBehind';
 import { saveFirst } from '@/features/parts/saveFirst';
 import { currentLanguage, t } from '@/i18n';
 import { goTo } from '@/state/links';
@@ -51,12 +52,15 @@ export async function createFrom(
   values: Record<string, string>,
 ): Promise<boolean> {
   const done = await attempt(t('Chưa tạo được'), async () => {
-    const { id } = await call('template.use', {
+    const { id, kept } = await call('template.use', {
       id: template,
       name,
       values,
       language: currentLanguage(),
     });
+    const left = leftBehind([], 0, kept);
+    // Người dùng phải đọc hết hai đường dẫn rồi mới biết kiểm cái gì.
+    if (left) toast(left, { kind: 'warn', timeout: 12_000 });
     const tree = await call('item.tree', { id });
     await reloadTree();
     const workspace = useSession.getState().workspace?.id ?? '';

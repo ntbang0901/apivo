@@ -45,7 +45,17 @@ const change = keepApart(useSends.getState, (sends) => useSends.setState(sends))
 const tabs = new Map<string, { id: string; workspace: string | null }>();
 export const tabOfSend = (send: string): string | undefined => tabs.get(send)?.id;
 
-/** Việc không đi qua `sendRequest` mà vẫn ghi ra console, ví dụ một phiên nối. */
+type Carried = (from: string, to: string) => void;
+const carried = new Set<Carried>();
+/** Tính năng giữ thêm thứ gì theo tab thì nghe ở đây để chuyển theo khi nháp được lưu. */
+export const onCarry = (move: Carried): void => {
+  carried.add(move);
+};
+export const carry = (from: string, to: string): void => {
+  for (const move of carried) move(from, to);
+};
+
+/** Việc không đi qua `sendRequest` mà vẫn ghi ra console, ví dụ một phiên nối hay một lời gọi gRPC. */
 export const noteSend = (send: string, tab: string): void => {
   tabs.set(send, { id: tab, workspace: currentWorkspace() });
 };
