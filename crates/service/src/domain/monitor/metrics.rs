@@ -67,11 +67,19 @@ struct Tally {
     times: Vec<u32>,
 }
 
+/// Lượt bị dừng hay hỏng vì chính máy này thì không nói gì về server.
+fn says_nothing(outcome: PointOutcome) -> bool {
+    matches!(
+        outcome,
+        PointOutcome::Stopped | PointOutcome::Offline | PointOutcome::Slept
+    )
+}
+
 impl Tally {
     fn add(&mut self, point: &MonitorPoint) {
         match point.outcome {
             PointOutcome::Missed => self.numbers.missed += 1,
-            PointOutcome::Stopped | PointOutcome::Offline | PointOutcome::Slept => {}
+            outcome if says_nothing(outcome) => {}
             outcome => {
                 self.numbers.runs += u32::from(point.run.is_some());
                 self.numbers.failed += u32::from(outcome.is_failure());
@@ -138,6 +146,9 @@ pub(super) async fn metrics(ctx: Ctx, params: MetricsParams) -> Result<MonitorMe
             let span = usize::try_from((point.at - from) / width).unwrap_or_default();
             if let Some(span) = spans.get_mut(span.min(bins as usize - 1)) {
                 span.add(&point);
+            }
+            if says_nothing(point.outcome) {
+                continue;
             }
             for PointItem(request, status, elapsed, outcome) in point.items {
                 let found = requests.entry(request).or_default();

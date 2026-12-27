@@ -60,6 +60,11 @@ async fn a_run_that_fails_because_there_is_no_network_is_not_counted_against_the
 
     assert_eq!(outcomes(&bench, &id).await, ["offline"]);
     assert_eq!(health(&bench).await, (json!("unknown"), json!(0)));
+    // Số liệu cũng không đổ lỗi đó cho request.
+    let span = json!({ "id": id, "from": 0, "to": next_slot() + MINUTE, "bins": 1 });
+    let metrics = bench.call("monitor.metrics", span).await;
+    assert_eq!(metrics["total"]["failed"], 0);
+    assert_eq!(metrics["requests"], json!([]));
 
     // Có mạng lại mà vẫn không gửi được thì đó là lỗi thật.
     fake.offline.store(false, Ordering::SeqCst);
