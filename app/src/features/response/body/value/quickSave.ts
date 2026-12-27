@@ -1,0 +1,51 @@
+import type { LocalValue, VisibleVariable } from '@/engine/api';
+import { call } from '@/engine/client';
+import { saveToVariable } from '@/features/parts/SaveValue';
+import { looksSecret, soundsSecret } from '@/features/parts/secrets';
+import { undoable } from '@/features/parts/undo';
+import { t } from '@/i18n';
+import { declareVariable } from '@/state/keepVariable';
+import { toastError } from '@/ui/toast';
+
+/**
+ * Lưu thẳng vào một biến đã có, hoàn tác được. Giá trị trông như bí mật mà biến không phải bí mật thì
+ * để hộp thoại hỏi, kẻo token nằm thành chữ đọc được.
+ */
+export async function keepInto(
+  item: string,
+  { scope, name, secret }: VisibleVariable,
+  value: string,
+): Promise<void> {
+  if (!secret && (soundsSecret(name) || looksSecret(value))) {
+    await saveToVariable({ id: item, name, value });
+    return;
+  }
+  try {
+    const before = (await call('variables.local', { scope })).find((one) => one.name === name);
+    const hidden = before?.secret ? await call('variables.reveal', { scope, name }) : null;
+    await declareVariable({ scope, name, value, secret });
+    undoable(t('Đã lưu vào {{{name}}}', { name }), () => putBack(scope, name, before, hidden));
+  } catch (error) {
+    toastError(t('Chưa lưu được vào biến'), error);
+  }
+}
+
+/** Giá trị riêng của máy này trở lại như trước. Chưa có thì bỏ, để dùng lại giá trị trong file. */
+async function putBack(
+  scope: string,
+  name: string,
+  before: LocalValue | undefined,
+  hidden: string | null,
+): Promise<void> {
+  try {
+    if (before?.removed) {
+      const values = [{ name, value: null, removed: true }];
+      await call('variables.setAll', { scope, values });
+    } else if (before && (!before.secret || hidden !== null)) {
+      const value = before.secret ? hidden : before.value;
+      await call('variables.set', { scope, name, value, secret: before.secret });
+    } else await call('variables.forget', { scope, name });
+  } catch (error) {
+    toastError(t('Chưa hoàn tác được'), error);
+  }
+}

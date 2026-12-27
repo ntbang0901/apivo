@@ -3,11 +3,14 @@ import { useEffect, useState } from 'react';
 import { call } from '@/engine/client';
 import { jsonPath } from '@/features/parts/jsonPath';
 import { formatNumber, t } from '@/i18n';
+import { requestOf } from '@/state/send';
+import { useActiveEnvironment, useVariables } from '@/state/variables';
 import { IconButton } from '@/ui/Button';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import type { Place } from '../text/TextPane';
 import { valueWork } from '../text/textMenu';
 import type { Body } from '../useBody';
+import { keepInto } from './quickSave';
 import styles from './value.module.css';
 
 interface Props {
@@ -18,6 +21,38 @@ interface Props {
   /** Những việc làm được ở chỗ con trỏ, cho người không dùng chuột. */
   menu: (() => MenuEntry[]) | null;
   lines: number | null;
+}
+
+/** Có biến của môi trường thì chọn ngay một cái, không thì hỏi tên trong hộp thoại. */
+function SaveButton({ id, work }: { id: string; work: ReturnType<typeof valueWork> }) {
+  const item = requestOf(id);
+  const environment = useActiveEnvironment();
+  const known = useVariables(item).filter(
+    ({ origin, shadowed }) => origin === 'environment' && !shadowed,
+  );
+  const button = (
+    <button
+      type="button"
+      className={styles.act}
+      onClick={known.length && environment ? undefined : work.saveToVariable}
+    >
+      {t('Lưu vào biến')}
+    </button>
+  );
+  if (!known.length || !environment) return button;
+  const items: MenuEntry[] = [
+    ...known.map((variable) => ({
+      label: variable.name,
+      onSelect: work.withValue(({ text }) => keepInto(item, variable, text)),
+    })),
+    '-',
+    { label: t('Biến khác…'), onSelect: work.saveToVariable },
+  ];
+  return (
+    <Menu side="top" align="end" items={items}>
+      {button}
+    </Menu>
+  );
 }
 
 /** Giữ phím mũi tên thì chỉ hỏi chỗ dừng lại. */
@@ -54,9 +89,7 @@ export function ValueFoot({ id, body, place, menu, lines }: Props) {
           <button type="button" className={styles.act} onClick={work.copyValue}>
             {t('Chép giá trị')}
           </button>
-          <button type="button" className={styles.act} onClick={work.saveToVariable}>
-            {t('Lưu vào biến')}
-          </button>
+          <SaveButton id={id} work={work} />
         </>
       )}
       {menu && (

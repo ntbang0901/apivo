@@ -166,6 +166,7 @@ export const english: Dictionary = {
   'Body này quá lớn để lọc bằng XPath': 'This body is too large to filter with XPath',
   'Đã lưu vào {{{name}}}': 'Saved to {{{name}}}',
   'Chưa lưu được vào biến': "Couldn't save to the variable",
+  'Biến khác…': 'Another variable…',
   'Lưu vào biến': 'Save to variable',
   'Biến này đã có, giá trị cũ sẽ được thay': 'This variable exists; its value will be replaced',
   'Lưu ở': 'Save in',
