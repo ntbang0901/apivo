@@ -345,6 +345,12 @@ async fn a_key_is_accepted_under_the_name_the_source_gives_it() {
     let live = run(&made).await;
     assert_eq!(call(&live, "GET /a", &[], "").await.0, 401);
     assert_eq!(call(&live, "GET /a?khac=1", &[], "").await.0, 401);
+    // Trông giống đăng nhập mà không phải.
+    assert_eq!(call(&live, "GET /a?author=An", &[], "").await.0, 401);
+    let own = [("Postman-Token", "1")];
+    assert_eq!(call(&live, "GET /a", &own, "").await.0, 401);
+    let bearer = [("Authorization", "Bearer 1")];
+    assert_eq!(call(&live, "GET /a", &bearer, "").await.0, 200);
     assert_eq!(call(&live, "GET /a", &[("x-khoa", "1")], "").await.0, 200);
     assert_eq!(call(&live, "GET /a?k=1", &[], "").await.0, 200);
     live.live.stop().await;
@@ -466,6 +472,25 @@ async fn tables_and_the_cart_sample_run() {
         "{}",
         made.main
     );
+    let count = async |line: &str| {
+        call(&live, line, &JSON, "")
+            .await
+            .1
+            .as_array()
+            .unwrap()
+            .len()
+    };
+    let base = "GET /s%E1%BA%A3n-ph%E1%BA%A9m";
+    for (query, wanted) in [
+        ("limit=-1", 2),
+        ("limit=x", 2),
+        ("limit=1", 1),
+        ("page=-3", 2),
+        ("offset=1", 1),
+        ("page=9", 0),
+    ] {
+        assert_eq!(count(&format!("{base}?{query}")).await, wanted, "{query}");
+    }
     let created = call(&live, "POST /users", &JSON, r#"{"name":"Bình"}"#).await;
     assert_eq!(created.1, json!({ "id": 2, "name": "Bình" }));
     assert_eq!(call(&live, "POST /users", &JSON, "[1]").await.0, 400);

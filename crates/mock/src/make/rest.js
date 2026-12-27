@@ -55,7 +55,8 @@ function router(routes) {
   };
 }
 
-const CREDENTIAL = /auth|token|api[-_]?key/i;
+// `author` và header máy khách tự gắn như `Postman-Token` không phải là đăng nhập.
+const CREDENTIAL = /^(?!postman-token$).*(?:auth(?!ors?(?![a-z]))|token|api[-_]?key)/i;
 
 // Có gửi kèm thông tin xác thực gì cũng được chấp nhận, thiếu hẳn thì trả 401.
 function secured(handle, keys = []) {
@@ -119,7 +120,7 @@ function paged(items, query) {
     ([name]) => !PAGING.includes(name) && items.some((item) => isObject(item) && Object.hasOwn(item, name)),
   );
   const found = items.filter((item) => filters.every(([name, value]) => [value].flat().includes(String(item[name]))));
-  const asked = Number(query.limit ?? query.per_page ?? query.pageSize) || (query.page === undefined ? 0 : 10);
+  const asked = Math.max(Number(query.limit ?? query.per_page ?? query.pageSize), 0) || (query.page === undefined ? 0 : 10);
   const page = Math.max(Number(query.page) || 1, 1);
   const offset = Math.max(Number(query.offset) || (page - 1) * asked, 0);
   const shown = found.slice(offset, asked ? offset + asked : undefined);
