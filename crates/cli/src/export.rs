@@ -2,6 +2,7 @@
 
 use std::{path::PathBuf, time::SystemTime};
 
+use s1post_core::{Scope, Variable, value_to_text};
 use s1post_model::{ScopeFile, scope_to_value};
 
 use crate::{
@@ -9,6 +10,7 @@ use crate::{
     output::{self, Access, Place, Written},
     report::RunRecord,
     setup::Setup,
+    workspace,
 };
 
 #[derive(Clone, Copy)]
@@ -19,7 +21,12 @@ enum Kind {
     CookieJar,
 }
 
-pub struct Exports<'a>(Vec<(Kind, Place<'a>)>);
+pub struct Exports<'a> {
+    places: Vec<(Kind, Place<'a>)>,
+    /// Environment, globals hay collection lấy từ workspace, nên giá trị bí mật của chúng đến từ kho
+    /// của máy và không được ra file.
+    kept: [bool; 3],
+}
 
 impl<'a> Exports<'a> {
     /// `stem` là đầu tên file, dùng khi người dùng chỉ nói thư mục.
@@ -58,26 +65,45 @@ impl<'a> Exports<'a> {
             };
             Some((kind, place))
         });
-        Self(chosen.collect())
+        let inside = |paths: &[PathBuf]| paths.iter().any(|path| workspace::is_inside(path));
+        Self {
+            places: chosen.collect(),
+            kept: [
+                inside(&args.variables.environment),
+                inside(globals),
+                inside(&args.collections),
+            ],
+        }
     }
 
     pub fn places(&self) -> impl Iterator<Item = Place<'a>> {
-        self.0.iter().map(|(_, place)| place.clone())
+        self.places.iter().map(|(_, place)| place.clone())
     }
 
     pub fn write(&self, setup: &Setup, runs: &[RunRecord]) -> Written {
         let now = SystemTime::now();
         let mut written = Written::default();
-        for (kind, place) in &self.0 {
+        let [environment, globals, collections] = self.kept;
+        let shown = |scope: &Scope, kept: bool| {
+            let mut scope = scope.clone();
+            if kept {
+                blank(&mut scope.values);
+            }
+            scope
+        };
+        for (kind, place) in &self.places {
             let value = match (kind, runs) {
                 (Kind::Environment, _) => {
-                    scope_to_value(&setup.environment, ScopeFile::Environment, now)
+                    let scope = shown(&setup.environment, environment);
+                    scope_to_value(&scope, ScopeFile::Environment, now)
                 }
-                (Kind::Globals, _) => scope_to_value(&setup.globals, ScopeFile::Globals, now),
+                (Kind::Globals, _) => {
+                    scope_to_value(&shown(&setup.globals, globals), ScopeFile::Globals, now)
+                }
                 (Kind::CookieJar, _) => setup.jar.to_json(),
                 (Kind::Collection, [run]) => {
                     let mut collection = run.collection.clone();
-                    collection.variables = run.scopes.collection.values.clone();
+                    collection.variables = shown(&run.scopes.collection, collections).values;
                     collection.to_value()
                 }
                 // Lệnh đã bị từ chối từ đầu khi có nhiều collection.
@@ -94,5 +120,16 @@ impl<'a> Exports<'a> {
             });
         }
         written
+    }
+}
+
+/// Lời chỉ tới mục trong két không phải là bí mật nên được giữ.
+fn blank(variables: &mut [Variable]) {
+    let secrets = variables.iter_mut().filter(|variable| {
+        let pointer = value_to_text(&variable.value).starts_with("{{vault:");
+        variable.kind.as_deref() == Some("secret") && !pointer
+    });
+    for variable in secrets {
+        variable.value = "".into();
     }
 }

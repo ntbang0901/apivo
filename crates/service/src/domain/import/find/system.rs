@@ -3,7 +3,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use super::{super::files::read_up_to, LARGEST, OtherApp};
+use s1post_shared::import::files::read_up_to;
+
+use super::{LARGEST, OtherApp};
 
 const EDITORS: [&str; 4] = ["Code", "Code - Insiders", "VSCodium", "Cursor"];
 pub(super) const THUNDER: &str = "User/globalStorage/rangav.vscode-thunder-client";

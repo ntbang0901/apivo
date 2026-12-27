@@ -16,6 +16,10 @@ use crate::{
     route::{Nothing, Route},
 };
 
+use s1post_shared::trash as shared;
+use s1post_shared::trash::Origin;
+pub(crate) use s1post_shared::trash::{Thrown, throw};
+
 pub(crate) use restore::bring_back;
 
 pub(crate) const DAY: i64 = 24 * 60 * 60 * 1000;
@@ -31,94 +35,9 @@ pub(crate) fn routes() -> Vec<Route> {
     routes
 }
 
-/// Những gì cần để đưa một phần tử về chỗ cũ, và để nói cho người dùng biết nó từng ở đâu.
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Origin {
-    item: String,
-    kind: Kind,
-    parent: Option<String>,
-    index: Option<usize>,
-    path: PathBuf,
-    /// Chỉ có ở request.
-    #[serde(default)]
-    method: Option<String>,
-    #[serde(default)]
-    trail: Vec<String>,
-    #[serde(default)]
-    inside: usize,
-    #[serde(default)]
-    workspace_name: String,
-    #[serde(default)]
-    workspace_path: Option<PathBuf>,
-}
-
-/// Một phần tử vừa rời khỏi cây mà thùng rác chưa ghi nhận.
-pub(crate) struct Thrown {
-    pub removed: Removed,
-    origin: Origin,
-}
-
-/// Chuyển các phần tử vào `folder`. Hỏng giữa chừng thì trả về cả những gì đã chuyển lẫn lỗi.
-pub(crate) fn throw(
-    files: &mut Workspace,
-    ids: &[String],
-    folder: &std::path::Path,
-) -> (Vec<Thrown>, Option<StoreError>) {
-    let mut thrown = vec![];
-    for id in ids {
-        let trail = trail(files, id);
-        let inside = count(files, id);
-        let method = match files.get(id).map(|entry| entry.doc.as_ref()) {
-            Ok(Doc::Request(doc)) => Some(doc.method.clone()),
-            _ => None,
-        };
-        match files.remove(id, folder) {
-            Ok(removed) => thrown.push(Thrown {
-                origin: Origin {
-                    item: removed.id.clone(),
-                    kind: removed.kind,
-                    parent: removed.place.parent.clone(),
-                    index: removed.place.index,
-                    path: removed.path.clone(),
-                    method,
-                    trail,
-                    inside,
-                    workspace_name: files.manifest().name.clone(),
-                    workspace_path: Some(files.root().to_owned()),
-                },
-                removed,
-            }),
-            // Phần tử nằm trong một folder vừa bị xóa thì đã đi cùng folder đó.
-            Err(StoreError::NotFound(_)) if !thrown.is_empty() => {}
-            Err(error) => return (thrown, Some(error)),
-        }
-    }
-    (thrown, None)
-}
-
-/// Tên các cấp chứa phần tử, collection đứng đầu.
-fn trail(files: &Workspace, id: &str) -> Vec<String> {
-    let line = files.lineage(id);
-    let above = line.iter().skip(1).rev();
-    above.map(|entry| entry.doc.name().to_owned()).collect()
-}
-
-fn count(files: &Workspace, id: &str) -> usize {
-    let mut waiting = vec![id];
-    let mut count = 0;
-    while let Some(id) = waiting.pop() {
-        if let Ok(entry) = files.get(id) {
-            count += entry.children.len();
-            waiting.extend(entry.children.iter().map(String::as_str));
-        }
-    }
-    count
-}
-
-/// Thùng rác nằm ngoài workspace, để thứ đã xóa không bị commit lên Git.
+/// Chỗ để file đã xóa của workspace đang làm việc.
 pub(crate) fn folder(ctx: &Ctx) -> Result<PathBuf, ApiError> {
-    Ok(ctx.app.data_dir().join("trash").join(&ctx.space()?.id))
+    Ok(shared::folder(ctx.app.data_dir(), &ctx.space()?.id))
 }
 
 /// Ghi nhận những phần tử vừa xóa. Trả về ID của chúng trong thùng rác.
@@ -130,21 +49,7 @@ pub(crate) fn remember(ctx: &Ctx, thrown: &[Thrown]) -> Result<Vec<String>, ApiE
 
 /// Như [`remember`], nhưng người gọi còn xóa tiếp và tự báo cho các cửa sổ khi xong.
 pub(crate) fn record(ctx: &Ctx, thrown: &[Thrown]) -> Result<Vec<String>, ApiError> {
-    let mut ids = vec![];
-    for one in thrown {
-        let id = s1post_store::new_id();
-        let kind = serde_json::to_value(one.origin.kind)?;
-        ctx.db().add_trash(&TrashEntry {
-            id: id.clone(),
-            workspace: ctx.space()?.id.clone(),
-            removed_at: now(),
-            kind: kind.as_str().unwrap_or_default().to_owned(),
-            name: one.removed.name.clone(),
-            origin: serde_json::to_value(&one.origin)?,
-        })?;
-        ids.push(id);
-    }
-    Ok(ids)
+    Ok(shared::record(ctx.db(), &ctx.space()?.id, thrown)?)
 }
 
 /// Thùng rác là chung, nên mọi cửa sổ đều phải biết.

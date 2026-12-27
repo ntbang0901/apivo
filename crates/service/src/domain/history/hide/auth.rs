@@ -1,9 +1,9 @@
 use s1post_core::Auth;
 use s1post_model::{Collection, Node};
-use s1post_runner::{MASK, Redactor};
-use serde_json::{Map, Value};
+use s1post_runner::MASK;
+use s1post_shared::secrets::{is_secret_param, is_template, row_name};
+use serde_json::Value;
 
-use super::is_template;
 use crate::domain::request::plan::Plan;
 
 /// Xác thực của request và của mọi cấp chứa nó.
@@ -42,33 +42,6 @@ pub fn every_auth(collection: &Collection) -> Vec<&Auth> {
     let mut found = collection.auth.iter().collect();
     gather(&collection.nodes, &mut found);
     found
-}
-
-fn is_secret_param(kind: &str, name: &str) -> bool {
-    kind == "apikey" && name == "value" || Redactor::new().named(name, "x") == MASK
-}
-
-/// Tên của ô trong bảng `[{ name, value }]`, ví dụ tham số gửi kèm khi xin token OAuth.
-fn row_name(row: &Map<String, Value>) -> Option<&str> {
-    row.get("value")?;
-    row.get("name").or_else(|| row.get("key"))?.as_str()
-}
-
-pub fn each_secret(kind: &str, name: &str, value: &Value, tell: &mut impl FnMut(&str)) {
-    match value {
-        Value::String(text) if is_secret_param(kind, name) && !is_template(text) => tell(text),
-        Value::Array(rows) => rows
-            .iter()
-            .for_each(|row| each_secret(kind, name, row, tell)),
-        Value::Object(row) => {
-            let own = row_name(row);
-            for (key, value) in row {
-                let name = own.filter(|_| key == "value").unwrap_or(key);
-                each_secret(kind, name, value, tell);
-            }
-        }
-        _ => {}
-    }
 }
 
 pub fn hide_param(kind: &str, name: &str, value: &mut Value) {

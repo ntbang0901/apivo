@@ -40,6 +40,15 @@ pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<S
             notes.push(format!("bỏ qua {flag}, vì s1post không có tùy chọn này"));
         } else if matches!(flag.as_str(), "-r" | "--reporters") {
             let given = value().unwrap_or_default();
+            // "html=bao-cao.html" là gõ nhầm cờ chứ không phải báo cáo lạ, bỏ qua thì mất báo cáo.
+            let targets = |kind: &str| {
+                kind.split_once('=')
+                    .is_some_and(|(kind, _)| is_reporter(kind))
+            };
+            if given.split(',').any(|kind| targets(kind.trim())) {
+                kept.extend([flag.into(), given.into()]);
+                continue;
+            }
             let (known, unknown): (Vec<&str>, Vec<&str>) = given
                 .split(',')
                 .map(str::trim)
@@ -99,6 +108,11 @@ mod tests {
         for (typed, kept, notes) in [
             ("s1post run c -r cli,json", "s1post run c -r cli,json", 0),
             ("s1post run c -r cli,htmlextra", "s1post run c -r cli", 1),
+            (
+                "s1post run c -r html=a.html",
+                "s1post run c -r html=a.html",
+                0,
+            ),
             (
                 "s1post run c --reporters=htmlextra -k",
                 "s1post run c -k",

@@ -10,6 +10,7 @@ mod frame;
 mod menu;
 #[cfg(feature = "selftest")]
 mod selftest;
+mod updates;
 mod windows;
 
 use std::{env, ffi::OsStr, path::Path, process::ExitCode, time::Duration};
@@ -22,6 +23,7 @@ use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, Url, Window, WindowEvent, Wry,
     plugin::TauriPlugin, webview::PageLoadEvent,
 };
+use updates::Updates;
 use windows::Windows;
 
 /// Quá lâu mà giao diện chưa báo đã vẽ xong thì vẫn hiện cửa sổ, để người dùng còn thấy có gì hỏng.
@@ -146,6 +148,9 @@ fn open_app() {
             frame::take_arrivals,
             frame::set_menu_bar,
             frame::inspect,
+            updates::check_update,
+            updates::install_update,
+            updates::restart_to_update,
         ]);
     #[cfg(feature = "selftest")]
     let builder = builder
@@ -158,6 +163,9 @@ fn open_app() {
             frame::take_arrivals,
             frame::set_menu_bar,
             frame::inspect,
+            updates::check_update,
+            updates::install_update,
+            updates::restart_to_update,
             selftest::press_menu,
             selftest::arrive,
             selftest::list_windows,
@@ -169,10 +177,12 @@ fn open_app() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(stay_home())
         .manage(Engine::default())
         .manage(Windows::default())
         .manage(MenuBar::default())
+        .manage(Updates::default())
         .register_asynchronous_uri_scheme_protocol(blob::SCHEME, |context, request, responder| {
             let app = context.app_handle().state::<Engine>().opened();
             // Body có thể nặng hàng trăm MB, đừng chép nó trên luồng vẽ cửa sổ.
@@ -224,7 +234,10 @@ fn open_app() {
         #[cfg(target_os = "macos")]
         RunEvent::Opened { urls } => arrivals::receive(handle, arrivals::from_urls(&urls)),
         // Thiếu dòng này trong nhật ký nghĩa là lần đó app bị tắt ngang.
-        RunEvent::Exit => note(handle, "tắt app"),
+        RunEvent::Exit => {
+            note(handle, "tắt app");
+            updates::finish(handle);
+        }
         _ => {}
     });
 }

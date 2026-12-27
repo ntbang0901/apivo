@@ -1,15 +1,13 @@
 //! Xóa workspace: thư mục vào thùng rác của hệ điều hành, dữ liệu trên máy này bị xóa hẳn.
 
 use s1post_git::Git;
-use std::{
-    fs,
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
-};
+use std::{fs, path::PathBuf};
 
 use s1post_local::LocalData;
-use s1post_scan::IGNORE_FILE;
-use s1post_store::Workspace;
+use s1post_shared::{
+    trash::{has_system_bin, throw_away},
+    workspace::own_paths,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -26,10 +24,6 @@ use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
 const COMPANIONS: [&str; 4] = [".gitattributes", ".gitignore", "LICENSE", "README.md"];
 /// `.git` được nói tới riêng, còn file kia do Finder tự tạo.
 const HIDDEN: [&str; 2] = [".git", ".DS_Store"];
-#[cfg(target_os = "macos")]
-const TRASH: (&str, &[&str]) = ("/usr/bin/trash", &["-s"]);
-#[cfg(not(target_os = "macos"))]
-const TRASH: (&str, &[&str]) = ("/usr/bin/gio", &["trash"]);
 
 #[derive(Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -88,15 +82,8 @@ pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan
         has_history: repo.is_some_and(|repo| repo == root),
         changes,
         data: ctx.db().local_data(&row.id)?,
-        can_trash: ctx.app.trash().is_some() || Path::new(TRASH.0).exists(),
+        can_trash: ctx.app.trash().is_some() || has_system_bin(),
     })
-}
-
-/// Kèm danh sách bỏ qua của phần quét bí mật, thứ mà `store` không biết tới.
-fn own_paths(root: &Path) -> Vec<PathBuf> {
-    let mut own = Workspace::own_paths(root);
-    own.extend(Some(root.join(IGNORE_FILE)).filter(|path| path.exists()));
-    own
 }
 
 fn names(paths: &[PathBuf]) -> Vec<String> {
@@ -133,7 +120,7 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
     let space = ctx.app.space(&params.id);
     let trash = ctx.app.trash().cloned();
     tokio::task::spawn_blocking(move || {
-        let work = || throw_away(&targets, trash.as_deref());
+        let work = || throw_away(&targets, trash.as_deref()).map_err(ApiError::from);
         space.map_or_else(work, |space| space.hold(work))
     })
     .await??;
@@ -145,32 +132,4 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
     trash::announce(&ctx.app);
     Ok(())
-}
-
-fn throw_away(paths: &[PathBuf], trash: Option<&Path>) -> Result<(), ApiError> {
-    let failed =
-        |why: String| ApiError::refused(format!("không đưa được vào thùng rác của máy: {why}"));
-    if let Some(trash) = trash {
-        let bin = trash.join(s1post_store::new_id());
-        fs::create_dir_all(&bin).map_err(|error| failed(error.to_string()))?;
-        return paths.iter().try_for_each(|path| {
-            let name = path.file_name().unwrap_or_default();
-            fs::rename(path, bin.join(name)).map_err(|error| failed(error.to_string()))
-        });
-    }
-    let (program, options) = TRASH;
-    let done = Command::new(program)
-        .args(options)
-        .args(paths)
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|error| failed(error.to_string()))?;
-    // Lệnh báo xong mà file còn đó thì không được coi là đã xóa.
-    match paths.iter().find(|path| path.exists()) {
-        None if done.status.success() => Ok(()),
-        _ => {
-            let why = String::from_utf8_lossy(&done.stderr);
-            Err(failed(why.trim().to_owned()))
-        }
-    }
 }

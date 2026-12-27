@@ -69,6 +69,8 @@ pub struct AppSettings {
     pub shortcuts: BTreeMap<String, String>,
     /// Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
     pub shortcuts_on: bool,
+    /// Tự hỏi nơi phát hành xem có bản mới không. Chỉ hỏi, không tự tải.
+    pub check_updates: bool,
     pub intro: IntroSettings,
 }
 
@@ -111,6 +113,7 @@ impl Default for AppSettings {
             trash_days: 30,
             shortcuts: BTreeMap::new(),
             shortcuts_on: true,
+            check_updates: true,
             intro: IntroSettings::default(),
         }
     }

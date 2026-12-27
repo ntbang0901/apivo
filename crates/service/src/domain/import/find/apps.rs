@@ -9,7 +9,9 @@ use std::{
 
 use serde_json::Value;
 
-use super::{super::files::read_up_to, FoundPlace, LARGEST, system::System};
+use s1post_shared::import::files::read_up_to;
+
+use super::{FoundPlace, LARGEST, system::System};
 
 /// Đủ để đếm một collection lớn mà không đi lạc vào cả ổ đĩa.
 const MOST_FILES: usize = 10_000;
