@@ -141,6 +141,20 @@
   color: var(--text-2);
 }
 
+/* Nền này đậm nhất, nên chữ phải đậm thêm một bậc nữa. */
+.row.chosen:hover .time,
+.row.chosen:hover .size {
+  color: var(--text);
+}
+
+.row.chosen:hover .received {
+  color: color-mix(in srgb, var(--ok) 70%, var(--text));
+}
+
+.row.chosen:hover .sent {
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
+}
+
 .side {
   display: flex;
   flex: none;
