@@ -350,7 +350,7 @@ async fn an_export_holds_every_line_and_not_just_one_page() {
                 tx.db.execute(
                     "INSERT INTO audit (at, team, act, place, allowed, detail)
                      VALUES (?1, ?2, 'thu', '', 1, 'null')",
-                    rusqlite::params![n, team],
+                    rusqlite::params![tx.now + n, team],
                 )?;
             }
             Ok(())

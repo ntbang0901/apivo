@@ -230,7 +230,8 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
             .to_owned();
         let waiting =
             tokio::spawn(async move { an.get(&format!("/changes?tag={tag}&wait=25")).await.0 });
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        // Không nhìn được vào tiến trình kia, nên cho câu hỏi đủ lâu để tới nơi.
+        tokio::time::sleep(Duration::from_secs(1)).await;
         let started = Instant::now();
         assert!(
             Command::new("kill")
