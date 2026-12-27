@@ -1,0 +1,223 @@
+//! `s1post send <chỗ>` và `s1post run` dùng những gì máy này giữ cho workspace.
+
+mod space;
+mod support;
+
+use std::sync::Arc;
+
+use s1post_local::{DATABASE, Db, FileKey};
+use serde_json::{Value, json};
+use support::{Place, Ran};
+
+fn token() -> String {
+    ["s3cr3t", "-token-", "8f2a91"].concat()
+}
+
+/// Lệnh chạy trong workspace, trên máy có chỗ cất dữ liệu của app.
+fn kept(place: &Place, args: &[&str], stdin: &str) -> Ran {
+    let mut command = place.command(args);
+    command
+        .env("S1POST_DATA", place.path("data"))
+        .current_dir(place.path("w"));
+    support::feed(command, stdin.as_bytes())
+}
+
+fn ok(place: &Place, args: &[&str]) -> Ran {
+    kept(place, args, "").exits(0)
+}
+
+/// Server đăng nhập bằng cookie, và workspace có request `Cửa hàng/Đơn 🛒/Xem`.
+fn shop() -> Place {
+    let place = Place::with(json!({
+        "/login": {"status": 200, "headers": [["Set-Cookie", "phien=abc123; Path=/"]], "body": "{\"ma\": \"m-42\"}"},
+        "/don": {"status": 200, "body": "[]"}
+    }));
+    space::workspace(&place);
+    ok(
+        &place,
+        &["collection", "create", "Cửa hàng", "--bearer", "{{token}}"],
+    );
+    ok(&place, &["folder", "create", "Cửa hàng", "Đơn 🛒"]);
+    let url = "{{base}}/don";
+    ok(
+        &place,
+        &["request", "create", "Cửa hàng/Đơn 🛒", "Xem", "--url", url],
+    );
+    let base = format!("base={}", place.server.url(""));
+    ok(&place, &["env", "create", "Thử", &base]);
+    place
+}
+
+fn last_header(place: &Place, name: &str) -> Option<String> {
+    let all = place.server.requests();
+    all.last()
+        .and_then(|one| one.header(name))
+        .map(str::to_owned)
+}
+
+#[test]
+fn a_saved_request_is_sent_with_its_collection_auth_and_a_stored_secret() {
+    let place = shop();
+    kept(
+        &place,
+        &["env", "set", "Thử", "token", "--secret"],
+        &token(),
+    )
+    .exits(0);
+    let before = space::everything(&place);
+
+    let ran = ok(
+        &place,
+        &["send", "Cửa hàng/Đơn 🛒/Xem", "-e", "Thử", "-H", "X-Thu: 1"],
+    );
+    let auth = last_header(&place, "Authorization");
+    assert_eq!(auth, Some(format!("Bearer {}", token())));
+    assert_eq!(last_header(&place, "X-Thu").as_deref(), Some("1"));
+    assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
+    // Cờ chỉ đè cho lần này.
+    assert_eq!(space::everything(&place), before);
+
+    // Đường dẫn file, tên ngắn, method gõ trước và --json đều tới cùng request.
+    let file = "collections/cua-hang/don-shopping-cart/xem.yaml";
+    ok(&place, &["send", file, "-e", "Thử"]);
+    let ran = ok(&place, &["send", "DELETE Xem", "-e", "Thử", "--json"]);
+    assert_eq!(place.server.requests().last().unwrap().method(), "DELETE");
+    assert!(!ran.out.contains(&token()), "{}", ran.out);
+
+    // Từ ngoài workspace.
+    let mut outside = place.command(&["send", "Xem", "--workspace", "w", "-e", "Thử"]);
+    outside.env("S1POST_DATA", place.path("data"));
+    support::feed(outside, b"").exits(0);
+    assert_eq!(place.server.requests().len(), 4);
+}
+
+#[test]
+fn what_cannot_be_told_apart_or_found_is_said_and_a_url_still_works() {
+    let place = shop();
+    ok(
+        &place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "Xem",
+            "--url",
+            "{{base}}/don",
+        ],
+    );
+    let twice = kept(&place, &["send", "Xem", "--json"], "").exits(2);
+    assert_eq!(twice.json()["error"]["code"], "ambiguous");
+    assert_eq!(
+        twice.json()["error"]["matches"].as_array().unwrap().len(),
+        2
+    );
+
+    let missing = kept(&place, &["send", "Xem đơn hàng"], "").exits(2);
+    assert!(
+        missing.err.contains("không có request nào"),
+        "{}",
+        missing.err
+    );
+    let environment = kept(&place, &["send", "Cửa hàng/Xem", "-e", "Không có"], "").exits(2);
+    assert!(
+        environment.err.contains("environment"),
+        "{}",
+        environment.err
+    );
+
+    ok(&place, &["send", &place.server.url("/don")]);
+    assert_eq!(place.server.requests().len(), 1);
+}
+
+#[test]
+fn a_script_value_and_a_login_cookie_are_there_for_the_next_send() {
+    let place = shop();
+    let script = "pm.environment.set('ma', pm.response.json().ma);";
+    ok(
+        &place,
+        &[
+            "request",
+            "create",
+            "Cửa hàng",
+            "Đăng nhập",
+            "--url",
+            "{{base}}/login",
+            "--auth",
+            "none",
+            "--script-after",
+            script,
+        ],
+    );
+    ok(&place, &["send", "Đăng nhập", "-e", "Thử"]);
+    ok(&place, &["send", "Xem", "-e", "Thử", "-H", "X-Ma: {{ma}}"]);
+    assert_eq!(last_header(&place, "X-Ma").as_deref(), Some("m-42"));
+    assert_eq!(
+        last_header(&place, "Cookie").as_deref(),
+        Some("phien=abc123")
+    );
+    // Giá trị script đặt nằm trên máy, không vào file.
+    assert!(!space::everything(&place).contains("m-42"));
+}
+
+#[test]
+fn the_environment_chosen_in_the_app_is_used_and_a_careful_one_asks_first() {
+    let place = shop();
+    let base = format!("base={}", place.server.url(""));
+    ok(
+        &place,
+        &["env", "create", "Thật", &base, "--confirm-changes"],
+    );
+    let listed = ok(&place, &["env", "get", "Thật", "--json"]).json();
+    let id = listed["id"].as_str().unwrap().to_owned();
+    let data = place.path("data");
+    std::fs::create_dir_all(&data).unwrap();
+    let db = Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();
+    let row = db.workspaces().unwrap().first().map(|row| row.id.clone());
+    let manifest: Value = json!(std::fs::read_to_string(place.path("w/s1post.yaml")).unwrap());
+    let workspace = row.unwrap_or_else(|| {
+        let text = manifest.as_str().unwrap();
+        let line = text.lines().find_map(|line| line.strip_prefix("id: "));
+        line.unwrap().trim().to_owned()
+    });
+    db.set_state(&workspace, "environment", Some(&json!(id)))
+        .unwrap();
+
+    let ran = ok(&place, &["send", "Xem"]);
+    assert!(ran.err.contains("Thật"), "{}", ran.err);
+    // GET không đổi gì ở server nên không hỏi, còn DELETE thì phải đồng ý trước.
+    let refused = kept(&place, &["send", "DELETE Xem"], "").exits(2);
+    assert!(refused.err.contains("--yes"), "{}", refused.err);
+    assert_eq!(place.server.requests().len(), 1);
+    ok(&place, &["send", "DELETE Xem", "--yes"]);
+    assert_eq!(place.server.requests().len(), 2);
+}
+
+#[test]
+fn a_run_uses_the_stored_secret_and_no_exported_file_holds_it() {
+    let place = shop();
+    kept(
+        &place,
+        &["env", "set", "Thử", "token", "--secret"],
+        &token(),
+    )
+    .exits(0);
+    let ran = ok(
+        &place,
+        &[
+            "run",
+            "collections/cua-hang",
+            "-e",
+            "Thử",
+            "--export-environment",
+            "../env.json",
+            "--export-collection",
+            "../col.json",
+        ],
+    );
+    let auth = last_header(&place, "Authorization");
+    assert_eq!(auth, Some(format!("Bearer {}", token())));
+    assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
+    assert!(!place.read("env.json").contains(&token()));
+    assert!(!place.read("col.json").contains(&token()));
+    assert!(place.read("env.json").contains("token"));
+}

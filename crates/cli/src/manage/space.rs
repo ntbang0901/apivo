@@ -28,6 +28,12 @@ pub struct Space {
     id: OnceCell<String>,
 }
 
+/// Máy chưa có kho của app thì chỉ tạo khi người dùng đang ngồi đó, hoặc đã nói chỗ đặt nó.
+pub fn may_create_store() -> bool {
+    let asked = env::var_os("S1POST_DATA").is_some_and(|dir| !dir.is_empty());
+    asked || io::stdin().is_terminal()
+}
+
 /// Workspace mà lệnh nói tới: `--workspace`, nếu không thì workspace chứa thư mục hiện tại, hoặc
 /// chứa đường dẫn vừa gõ.
 pub fn open(chosen: Option<&str>, typed: Option<&str>) -> Result<Space> {
@@ -123,8 +129,7 @@ impl Space {
         if let Some(db) = self.db()? {
             return Ok(db);
         }
-        let asked = env::var_os("S1POST_DATA").is_some_and(|dir| !dir.is_empty());
-        if !asked && !io::stdin().is_terminal() {
+        if !may_create_store() {
             return Err(Fail::refused(
                 "máy này chưa có kho bí mật của app nên không cất được giá trị. Lúc chạy, đưa giá trị vào bằng --env-var TÊN=\"$BIẾN\", hoặc đặt S1POST_DATA để tạo kho",
             )

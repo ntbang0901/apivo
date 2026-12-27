@@ -37,6 +37,7 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
             description,
             color,
             careful,
+            confirm_changes,
         } => {
             let extends = match extends {
                 Some(key) => Some(environment(space, &key)?),
@@ -46,7 +47,8 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
                 name: find::normal(&name),
                 description: description.unwrap_or_default(),
                 color: color.unwrap_or_default(),
-                careful,
+                careful: careful || confirm_changes,
+                confirm_changes,
                 extends,
                 ..EnvironmentDoc::default()
             };

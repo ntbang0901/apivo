@@ -6,14 +6,16 @@ use anyhow::{Context, Result, bail};
 use s1post_core::Scope;
 use s1post_model::Collection;
 use s1post_runner::{Selection, items, places};
+use s1post_shared::values::Layer;
 use s1post_store::{
-    Doc, Entry, GLOBALS, RunConfig, RunStop, Tree, Workspace, collection_to_model, passed_over,
-    picks, scope_from_environment,
+    Doc, Entry, GLOBALS, Kind, RunConfig, RunStop, Tree, Workspace, collection_to_model,
+    passed_over, picks, scope_from_environment,
 };
 
 use crate::{
     args::{Bail, RunArgs},
-    load,
+    load, local,
+    manage::find,
 };
 
 /// Một collection cùng phần của nó sẽ chạy.
@@ -51,6 +53,7 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
         fill(args, &config, space)?;
     }
     for (space, _) in found.iter().flatten() {
+        named_environments(args, space)?;
         args.network
             .working_dir
             .get_or_insert_with(|| space.root().to_owned());
@@ -191,7 +194,7 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
 }
 
 fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> Result<Course> {
-    let collection = collection_to_model(tree);
+    let collection = with_local_values(&space, tree)?;
     let named = |names: &[String], selection: Selection| -> Result<Vec<String>> {
         if names.is_empty() {
             return Ok(vec![]);
@@ -237,6 +240,37 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
     })
 }
 
+/// Collection để chạy, biến của nó đã gồm giá trị riêng của máy này.
+pub fn with_local_values(space: &Workspace, tree: &Tree) -> Result<Collection> {
+    let mut collection = collection_to_model(tree);
+    let own = Layer::read(space, &tree.id);
+    if let Some(own) = own
+        && let Some(scope) = local::stacked(space, &[own])?
+    {
+        collection.variables = scope.values;
+    }
+    Ok(collection)
+}
+
+/// File xuất ra từ file của workspace thì không mang giá trị bí mật, vì file gốc cũng không mang.
+pub fn is_inside(path: &Path) -> bool {
+    let place = path.canonicalize().unwrap_or_else(|_| path.to_owned());
+    root_of(&place).is_some()
+}
+
+/// `-e` và `-g` ghi tên hay ID thay cho đường dẫn thì đổi thành file trong workspace của collection.
+fn named_environments(args: &mut RunArgs, space: &Workspace) -> Result<()> {
+    for typed in &mut args.variables.environment {
+        if typed.exists() || typed.to_string_lossy().contains("://") {
+            continue;
+        }
+        let key = typed.to_string_lossy();
+        let entry = find::item(space, &key, &[Kind::Environment], "environment")?;
+        typed.clone_from(&entry.path);
+    }
+    Ok(())
+}
+
 /// Biến của một environment hay của `globals.yaml`, gồm cả biến lấy từ environment khác. `None` là
 /// file này không phải của app.
 pub fn scope(path: &Path) -> Result<Option<Scope>> {
@@ -255,6 +289,13 @@ pub fn scope(path: &Path) -> Result<Option<Scope>> {
         .with_context(missing)?;
     if let Some(problem) = &own.problem {
         bail!("{}: {}", path.display(), problem.message);
+    }
+    let layers = match own.id == GLOBALS {
+        true => vec![Layer::globals(&space)],
+        false => Layer::environments(&space, &own.id),
+    };
+    if let Some(scope) = local::stacked(&space, &layers)? {
+        return Ok(Some(scope));
     }
     let mut chain: Vec<&Entry> = vec![];
     let mut next = Some(own);

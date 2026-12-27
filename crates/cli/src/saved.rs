@@ -14,9 +14,9 @@ use s1post_runner::{
     Answer, Errand, Event, ItemReport, Limits, Listener, RunOptions, Runner, SavedRequests,
     Selection, Source, Vault, plain_name, split_key,
 };
-use s1post_store::{Workspace, collection_to_model};
+use s1post_store::Workspace;
 
-use crate::{load, masks::Masks, report::terminal::Terminal, setup::Everyone};
+use crate::{load, masks::Masks, report::terminal::Terminal, setup::Everyone, workspace};
 
 /// Dùng chung cho cả lệnh, qua mọi collection sẽ chạy.
 pub struct Shared {
@@ -146,7 +146,8 @@ impl SavedRequests for Neighbours {
             .space
             .tree(&top.id)
             .map_err(|error| error.to_string())?;
-        let collection = collection_to_model(&tree);
+        let collection = workspace::with_local_values(&self.space, &tree)
+            .map_err(|error| format!("{error:#}"))?;
         let shared = &self.shared;
         if let Some(screen) = &shared.screen {
             screen.along(own.doc.name());

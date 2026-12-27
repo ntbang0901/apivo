@@ -4,6 +4,7 @@
 
 mod auth;
 mod request;
+mod saved;
 
 use std::{
     io::{self, IsTerminal},
@@ -15,8 +16,10 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_core::{Exchange, Response, Scopes};
-use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, RunOptions, Source};
+use s1post_core::{Exchange, Response, Scope, Scopes};
+use s1post_runner::{
+    Event, ItemOutcome, ItemReport, Listener, RunOptions, SavedRequests, Selection, Source,
+};
 
 use crate::{
     answers,
@@ -24,24 +27,51 @@ use crate::{
     body::decode,
     broken::answer,
     ledger::Ledger,
-    network,
+    load, network,
     output::{self, Access, Place, print},
     pretty,
     report::{RunRecord, files, har, record, terminal::Terminal},
+    saved::{Neighbours, Shared},
     setup::{Everyone, Setup},
     text::{Style, clean, size},
 };
 
 /// Trả về mã thoát. Mã HTTP ngoài 2xx, 3xx là hỏng, như lệnh `postman request`.
-pub async fn send(args: SendArgs) -> Result<u8> {
-    let setup = Setup::new(
+pub async fn send(mut args: SendArgs) -> Result<u8> {
+    let saved = saved::find(&mut args)?;
+    let uses_app_cookies = args.network.cookie_jar.is_none() && !args.network.no_cookies;
+    let kept_cookies = match &saved {
+        Some(saved) => {
+            saved.confirm(args.yes).await?;
+            match uses_app_cookies {
+                true => saved.cookies()?,
+                false => None,
+            }
+        }
+        None => None,
+    };
+    let keeps_cookies = kept_cookies.is_some();
+    let mut setup = Setup::new(
         &args.variables,
         &args.network,
         args.display.show_secrets,
         request::files(&args).map(Path::to_owned).collect(),
+        kept_cookies,
     )
     .await?;
-    let collection = request::build(&args, io::stdin().lock())?;
+    let (collection, selection) = match &saved {
+        Some(saved) => {
+            let id = saved.environment.id.clone();
+            let typed = mem::take(&mut setup.environment);
+            setup.environment = load::merge([saved.environment.clone(), typed]);
+            setup.environment.id = id;
+            let typed = mem::take(&mut setup.globals);
+            setup.globals = load::merge([saved.globals.clone(), typed]);
+            let collection = saved.collection(&args, io::stdin().lock())?;
+            (collection, Selection::Only(vec![saved.target.clone()]))
+        }
+        None => (request::build(&args, io::stdin().lock())?, Selection::All),
+    };
     let mut inputs = args.inputs();
     inputs.extend(request::files(&args));
     output::check(&places(&args), &inputs)?;
@@ -49,6 +79,11 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     let before = Scopes {
         environment: setup.environment,
         globals: setup.globals,
+        collection: Scope {
+            id: saved.is_some().then(|| collection.id.clone()).flatten(),
+            values: collection.variables.clone(),
+            ..Scope::default()
+        },
         ..Scopes::default()
     };
     let masks = setup.masks;
@@ -57,6 +92,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     let asked = RunOptions {
         environment: before.environment.clone(),
         globals: before.globals.clone(),
+        selection: selection.clone(),
         ..RunOptions::default()
     };
     let questions = s1post_runner::questions(&collection, &asked, &setup.files)?;
@@ -78,14 +114,42 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         let text = format!("--answer {name}: không request nào hỏi câu này");
         attempts.screen.warning(&text);
     }
+    if let Some(name) = saved.as_ref().and_then(|saved| saved.implied.as_ref()) {
+        attempts
+            .screen
+            .warning(&format!("dùng environment \"{name}\" đang chọn trong app"));
+    }
+    // Request đã lưu gửi được request khác, như lúc chạy trong app.
+    let neighbours = saved.as_ref().map(|saved| {
+        let shared = Shared::new(
+            setup.runner.clone(),
+            masks.clone(),
+            None,
+            setup.vault.clone(),
+            answers.clone(),
+            network::limits(&args.network, None),
+            network::settings(&args.network),
+        );
+        let variables = (before.environment.clone(), before.globals.clone());
+        (
+            Neighbours::new(shared.clone(), saved.space.clone(), variables),
+            shared,
+        )
+    });
     let ledger = Arc::new(Ledger::new(true));
     let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(masks.clone()), ledger.clone()];
+    if let Some((_, shared)) = &neighbours {
+        listeners.push(shared.clone());
+    }
     if !args.json {
         listeners.push(attempts.clone());
     }
     let options = RunOptions {
-        environment: before.environment,
-        globals: before.globals,
+        environment: before.environment.clone(),
+        globals: before.globals.clone(),
+        selection,
+        saved_requests: neighbours
+            .map(|(neighbours, _)| Arc::new(neighbours) as Arc<dyn SavedRequests>),
         limits: network::limits(&args.network, None),
         settings: network::settings(&args.network),
         require_variables: args.variables.require_variables,
@@ -99,6 +163,17 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     let timer = Instant::now();
     let listener = Arc::new(Everyone(listeners));
     let outcome = setup.runner.run(&collection, options, listener).await?;
+    if let Some(saved) = &saved
+        && !args.network.dry_run
+    {
+        let mut after = outcome.scopes.clone();
+        // Globals lấy từ file gõ sau -g thì không ghi ngược vào workspace.
+        if args.variables.globals.is_some() {
+            after.globals = before.globals.clone();
+        }
+        let jar = keeps_cookies.then_some(&*setup.jar);
+        saved.keep(&before, &after, jar)?;
+    }
     let run = RunRecord {
         collection,
         scopes: outcome.scopes,

@@ -36,7 +36,15 @@ Mã thoát:
   0  App đã được gọi
   2  Không có thư mục đó, link sai, hoặc không tìm thấy app";
 
-const SEND_EXIT_CODES: &str = "\
+const SEND_NOTES: &str = "\
+Request đã lưu dùng đúng biến, xác thực, cookie, script và két như app, lấy environment đang chọn
+trong app khi không có -e. Các cờ chỉ đè cho lần gửi này, không đổi file.
+
+Ví dụ:
+  s1post send https://api.example.com/users
+  s1post send 'Cửa hàng/Đơn/Xem' -e Staging
+  s1post send collections/cua-hang/don/xem.request.yaml -H 'X-Debug: 1'
+
 Mã thoát:
   0  Server trả lời 2xx hoặc 3xx và mọi test đều đạt
   1  Server trả lời mã khác, không gửi được, có test hỏng hoặc script lỗi
@@ -80,7 +88,7 @@ pub enum Command {
     #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),
     /// Gửi một request
-    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL> [TÙY CHỌN]", after_help = SEND_EXIT_CODES)]
+    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL|REQUEST> [TÙY CHỌN]", after_help = SEND_NOTES)]
     Send(Box<SendArgs>),
     /// Mở app, kèm thư mục của workspace hoặc link s1post:// nếu có
     #[command(help_template = HELP, override_usage = "s1post open [THƯ MỤC|LINK]...", after_help = OPEN_EXIT_CODES)]
@@ -327,9 +335,17 @@ pub struct NewmanReportArgs {
 
 #[derive(Args, Debug)]
 pub struct SendArgs {
-    /// Địa chỉ. ":3000/users" là http://localhost:3000/users. Ghi method ở trước nếu cần: "POST URL"
-    #[arg(required = true, num_args = 1..=2, value_name = "URL", help_heading = "Đối số")]
+    /// Địa chỉ, hoặc request đã lưu: đường dẫn file, đường dẫn tên như "Cửa hàng/Đơn/Xem", hay ID.
+    /// ":3000/users" là http://localhost:3000/users. Ghi method ở trước nếu cần: "POST URL"
+    #[arg(required = true, num_args = 1..=2, value_name = "URL|REQUEST", help_heading = "Đối số")]
     pub target: Vec<String>,
+
+    /// Workspace của request đã lưu: thư mục hoặc tên. Bỏ trống là workspace chứa thư mục hiện tại
+    #[arg(long, value_name = "THƯ MỤC|TÊN", help_heading = "Request đã lưu")]
+    pub workspace: Option<String>,
+    /// Đồng ý trước khi gửi vào môi trường được đánh dấu là thật
+    #[arg(short = 'y', long, help_heading = "Request đã lưu")]
+    pub yes: bool,
 
     /// Method. Mặc định là GET, có body thì POST
     #[arg(short = 'X', long, value_name = "METHOD", help_heading = "Request")]
@@ -421,7 +437,7 @@ pub struct SendArgs {
 #[derive(Args, Debug, Clone)]
 #[command(next_help_heading = "Biến")]
 pub struct VariableArgs {
-    /// File environment. Dùng nhiều lần thì file sau đè file trước
+    /// File environment, hoặc tên environment của workspace. Dùng nhiều lần thì cái sau đè cái trước
     #[arg(short = 'e', long, value_name = "FILE")]
     pub environment: Vec<PathBuf>,
     /// File globals

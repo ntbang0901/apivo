@@ -256,6 +256,9 @@ pub enum EnvCommand {
         /// Đánh dấu là môi trường thật, app nhắc khi gửi
         #[arg(long, help_heading = "Environment")]
         careful: bool,
+        /// Môi trường thật, hỏi lại trước khi gửi request có thể đổi dữ liệu
+        #[arg(long, help_heading = "Environment")]
+        confirm_changes: bool,
     },
     /// Đặt giá trị biến, thêm biến nếu chưa có
     #[command(help_template = HELP, override_usage = "s1post env set <ENV> <BIẾN=GIÁ TRỊ>... [TÙY CHỌN]")]

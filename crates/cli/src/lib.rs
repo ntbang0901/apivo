@@ -12,6 +12,7 @@ mod fail;
 mod interrupt;
 mod ledger;
 mod load;
+mod local;
 mod manage;
 mod masks;
 mod mock;
