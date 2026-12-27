@@ -144,12 +144,26 @@ fn system(app: &App) -> Option<(System, Option<Duration>)> {
     }
 }
 
+/// File đã cài. Trên Linux xét cả hai cách, vì cách được chọn tùy phiên đã bật.
 fn installed(system: &System, kind: Kind) -> Option<String> {
+    let timer = || file_at(systemd::timer(system));
+    let line = || cron::installed(system).then(|| "crontab".to_owned());
     match kind {
         Kind::Launchd => file_at(launchd::path(system)),
-        Kind::Systemd => file_at(systemd::timer(system)),
-        Kind::Cron => cron::installed(system).then(|| "crontab".to_owned()),
+        Kind::Systemd => timer().or_else(line),
+        Kind::Cron => line().or_else(timer),
         Kind::None => None,
+    }
+}
+
+fn remove(system: &System, kind: Kind) -> Result<(), String> {
+    match kind {
+        Kind::Launchd => launchd::uninstall(system),
+        Kind::Systemd | Kind::Cron => {
+            cron::uninstall(system)?;
+            systemd::uninstall(system)
+        }
+        Kind::None => Ok(()),
     }
 }
 
@@ -172,15 +186,14 @@ fn read(app: &App) -> BackgroundStatus {
     }
     let file = installed(&system, kind);
     let on = file.is_some();
+    // Chỉ timer mới dừng khi người dùng đăng xuất; crontab thì không.
+    let is_timer = file.as_deref().is_some_and(|file| file.ends_with(".timer"));
     BackgroundStatus {
         supported: true,
         on,
         running: on && last_call(app).is_some_and(|at| now() - at < STALE),
         file,
-        note: match kind {
-            Kind::Systemd if on => Some(systemd::LINGER.to_owned()),
-            _ => None,
-        },
+        note: is_timer.then(|| systemd::LINGER.to_owned()),
     }
 }
 
@@ -203,14 +216,18 @@ fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
     let started = now();
     match kind {
         Kind::Launchd => launchd::install(&system, &call),
-        Kind::Systemd => systemd::install(&system, &call),
+        Kind::Systemd => cron::uninstall(&system).and_then(|()| systemd::install(&system, &call)),
         Kind::Cron => cron::install(&system, &call),
         Kind::None => Err("hệ điều hành này chưa chạy nền được".to_owned()),
     }
     .map_err(ApiError::refused)?;
     let mut status = read(app);
-    // Cron chỉ gọi vào đầu phút sau nên không đợi được.
-    let Some(wait) = confirm.filter(|_| !matches!(kind, Kind::Cron)) else {
+    // Cron chỉ gọi vào đầu phút sau nên không đợi được, và lần gọi còn ghi từ trước không phải của nó.
+    if matches!(kind, Kind::Cron) {
+        status.running = last_call(app).is_some_and(|at| at >= started);
+        return Ok(status);
+    }
+    let Some(wait) = confirm else {
         return Ok(status);
     };
     let waiting = Instant::now();
@@ -232,14 +249,7 @@ fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
 
 fn uninstall(app: &App) -> Result<BackgroundStatus, ApiError> {
     if let Some((system, _)) = system(app) {
-        let kind = kind(&system);
-        match kind {
-            Kind::Launchd => launchd::uninstall(&system),
-            Kind::Systemd => systemd::uninstall(&system),
-            Kind::Cron => cron::uninstall(&system),
-            Kind::None => Ok(()),
-        }
-        .map_err(ApiError::refused)?;
+        remove(&system, kind(&system)).map_err(ApiError::refused)?;
     }
     Ok(read(app))
 }
@@ -258,8 +268,9 @@ pub(super) fn repoint(app: &App) {
     };
     let stale = match kind(&system) {
         Kind::Launchd => launchd::is_stale(&system, &call),
-        Kind::Systemd => systemd::is_stale(&system, &call),
-        Kind::Cron => cron::is_stale(&system, &call),
+        Kind::Systemd | Kind::Cron => {
+            systemd::is_stale(&system, &call) || cron::is_stale(&system, &call)
+        }
         Kind::None => false,
     };
     if stale && let Err(error) = install(app) {
@@ -284,4 +295,36 @@ pub(super) async fn on(ctx: Ctx, _: Nothing) -> Result<BackgroundStatus, ApiErro
 
 pub(super) async fn off(ctx: Ctx, _: Nothing) -> Result<BackgroundStatus, ApiError> {
     blocking(ctx, uninstall).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Bật từ một phiên không nói chuyện được với systemd thì ra crontab. Phiên khác phải thấy và
+    /// tắt được nó, không thì app báo đã tắt trong khi monitor vẫn chạy.
+    #[test]
+    fn a_schedule_made_the_other_way_is_still_seen_and_removed() {
+        let home = tempfile::tempdir().unwrap();
+        let system = System {
+            home: home.path().to_owned(),
+            record: true,
+        };
+        let call = Call {
+            program: Path::new("/opt/s1post"),
+            data: Path::new("/du-lieu"),
+        };
+        cron::install(&system, &call).unwrap();
+        assert_eq!(
+            installed(&system, Kind::Systemd).as_deref(),
+            Some("crontab")
+        );
+        remove(&system, Kind::Systemd).unwrap();
+        assert_eq!(installed(&system, Kind::Systemd), None);
+
+        systemd::install(&system, &call).unwrap();
+        assert!(installed(&system, Kind::Cron).is_some());
+        remove(&system, Kind::Cron).unwrap();
+        assert_eq!(installed(&system, Kind::Cron), None);
+    }
 }
