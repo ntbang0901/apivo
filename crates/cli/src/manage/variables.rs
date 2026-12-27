@@ -197,7 +197,11 @@ impl Seen {
             });
         }
         if self.local {
-            notes.push("riêng máy này");
+            notes.push(if self.has_value {
+                "riêng máy này"
+            } else {
+                "script đã xóa ở máy này"
+            });
         }
         if !self.enabled {
             notes.push("đang tắt");
@@ -239,9 +243,11 @@ fn seen(space: &Space, scope: &str, variables: &[VariableDoc]) -> Result<Vec<See
             // Chỉ lời chỉ đường tới két là được in, mọi giá trị khác của biến bí mật thì không.
             seen.value = variable.vault_item().and(variable.value.clone());
             seen.has_value = kept || seen.value.is_some();
-        } else if let Some(Some(value)) = local.get(&variable.name) {
-            seen.value = Some(value.clone());
-            seen.local = Some(value) != variable.value.as_ref();
+        } else if let Some(value) = local.get(&variable.name) {
+            // `None` là script đã xóa biến này trên máy này.
+            seen.value.clone_from(value);
+            seen.has_value = value.is_some();
+            seen.local = *value != variable.value;
         }
         all.push(seen);
     }
@@ -393,13 +399,13 @@ fn create(
     })
 }
 
-/// Biến không còn thì giá trị máy này giữ cho nó cũng bỏ, như `env unset`.
+/// Bản mới thay hết bản cũ, nên giá trị riêng và bí mật máy này giữ cho bản cũ cũng bỏ. Để lại thì
+/// chúng vẫn thắng giá trị vừa ghi.
 fn replace(space: &mut Space, id: &str, doc: EnvironmentDoc) -> Result<()> {
     let (old, revision) = read(space, id)?;
     let gone: Vec<String> = seen(space, id, &old.variables)?
         .into_iter()
         .map(|one| one.name)
-        .filter(|name| current(&doc.variables, name).is_none())
         .collect();
     save(space, id, doc, &revision)?;
     forget(space, id, &gone)
@@ -511,7 +517,11 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
         && let Some(db) = space.db()?
     {
         let workspace = space.local_id(db)?;
-        for (name, _) in &wanted {
+        for (name, value) in &wanted {
+            // Giá trị trong kho thắng lời chỉ tới két, nên để lại thì két không được dùng.
+            if pointer.is_some() || value.as_deref().is_some_and(is_vault_pointer) {
+                db.remove_secret(&secret_owner(workspace, id), name)?;
+            }
             if change.forget_local {
                 db.forget_local_value(workspace, id, name)?;
             } else if pointer.is_none() && db.local_value(workspace, id, name)?.is_some() {

@@ -298,3 +298,26 @@ fn creating_again_with_force_replaces_the_old_one() {
     // Bản cũ lấy lại được.
     assert!(made.err.contains("thùng rác"), "{}", made.err);
 }
+
+#[test]
+fn a_vault_item_is_used_instead_of_the_value_kept_before() {
+    let place = Place::new();
+    space::workspace(&place);
+    let keep = |args: &[&str], stdin: &str| keeping(&place, args, stdin).exits(0);
+    keep(&["env", "create", "Prod"], "");
+    let has_value = || keep(&["env", "get", "Prod", "pw", "--json"], "").json();
+    for args in [
+        &["env", "set", "Prod", "pw", "--vault", "mục"][..],
+        &["env", "set", "Prod", "pw={{vault:mục}}"],
+    ] {
+        keep(&["env", "set", "Prod", "pw", "--secret"], &secret());
+        assert_eq!(has_value()["value"], json!(null));
+        keep(args, "");
+        assert_eq!(has_value()["value"], "{{vault:mục}}");
+        let db = s1post_local::Db::open(&place.path("data").join(s1post_local::DATABASE)).unwrap();
+        let workspace = &db.workspaces().unwrap()[0].id;
+        let env = keep(&["env", "get", "Prod", "--json"], "").json()["id"].clone();
+        let owner = format!("values/{workspace}/{}", env.as_str().unwrap());
+        assert!(!db.has_secret(&owner, "pw").unwrap());
+    }
+}

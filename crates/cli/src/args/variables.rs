@@ -64,7 +64,8 @@ pub enum EnvCommand {
         /// Vẫn ghi vào file giá trị trông như bí mật, khi biết chắc nó không phải
         #[arg(long, help_heading = "Environment")]
         plain: bool,
-        /// Đã có environment cùng tên thì thay nội dung của nó, giữ nguyên ID
+        /// Đã có environment cùng tên thì thay nội dung của nó, giữ nguyên ID. Giá trị riêng và bí mật
+        /// máy này giữ cho bản cũ cũng bỏ
         #[arg(long, help_heading = "Environment")]
         force: bool,
     },
