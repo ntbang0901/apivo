@@ -1,17 +1,17 @@
-//! File JUnit XML cho Jenkins, GitLab và các công cụ CI khác.
+//! JUnit XML file for Jenkins, GitLab and other CI tools.
 
 use std::{fmt::Write, time::Duration};
 
-/// Tên của dòng nói về chính việc gửi request.
-pub const SEND: &str = "Gửi request";
+/// Name of the test case that stands for sending the request itself.
+pub const SEND: &str = "Send request";
 
-/// Một request trong một vòng lặp.
+/// One request in one iteration.
 pub struct Suite {
     pub name: String,
-    /// Công cụ CI nhận ra cùng một test qua các lần chạy nhờ tên này cộng với tên test.
+    /// CI tools match a test across runs by this name together with the test name.
     pub class: String,
     pub timestamp: String,
-    /// Giây.
+    /// Seconds.
     pub time: f64,
     pub cases: Vec<Case>,
     pub warnings: Vec<String>,
@@ -23,7 +23,7 @@ pub struct Case {
 }
 
 pub struct Problem {
-    /// `failure` là điều kiện không đạt, `error` là không kiểm tra được, `skipped` là bỏ qua.
+    /// `failure` is an assertion that did not hold, `error` is one that could not be checked.
     pub tag: &'static str,
     pub kind: String,
     pub message: String,
@@ -76,7 +76,7 @@ impl Suite {
             self.time,
         );
         for (index, case) in self.cases.iter().enumerate() {
-            // Thời gian là của cả request nên chỉ ghi một lần, nếu không CI cộng lại sẽ ra gấp nhiều lần.
+            // The time belongs to the whole request, so it is written once. CI tools would otherwise add it up.
             let time = if index == 0 { self.time } else { 0.0 };
             let _ = write!(
                 xml,
@@ -109,7 +109,7 @@ impl Suite {
     }
 }
 
-/// XML 1.0 cấm hầu hết ký tự điều khiển, kể cả khi đã mã hóa.
+/// XML 1.0 forbids most control characters, even when encoded.
 fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {

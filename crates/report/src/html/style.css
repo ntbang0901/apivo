@@ -37,7 +37,7 @@
   }
 }
 * { box-sizing: border-box; }
-/* Kiểu display đặt cho từng phần đè lên thuộc tính hidden của trình duyệt. */
+/* The display value set on each part overrides the browser's `hidden` attribute. */
 [hidden] { display: none !important; }
 body {
   margin: 0 auto;

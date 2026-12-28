@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Khuôn của các báo cáo mà app và dòng lệnh cùng ghi ra"
+description = "Report templates written by both the app and the command line"
 
 [dependencies]
 s1post-core.workspace = true

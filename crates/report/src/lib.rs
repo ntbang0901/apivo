@@ -1,5 +1,5 @@
-//! Khuôn của các báo cáo. App và dòng lệnh giữ kết quả theo hai cách khác nhau, nhưng file ghi ra
-//! phải giống nhau, nên cả hai cùng đổ dữ liệu vào đây.
+//! Report templates. The app and the command line keep results in different shapes, but the files
+//! they write must be identical, so both feed their data into these.
 
 mod html;
 pub mod junit;
@@ -15,7 +15,7 @@ pub use html::page;
 const ISO: &[BorrowedFormatItem<'_>] =
     format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z");
 
-/// Giờ UTC dạng `2025-01-02T03:04:05.678Z`.
+/// UTC time as `2025-01-02T03:04:05.678Z`.
 pub fn iso(at: SystemTime) -> String {
     let at = OffsetDateTime::from(at).to_offset(UtcOffset::UTC);
     at.format(ISO).unwrap_or_default()
