@@ -364,7 +364,7 @@ async fn a_blank_aws_key_comes_from_the_profile() {
     let ran = run_with(own, collection(&items[..1]), options(&server)).await;
     match &ran.reports()[0].outcome {
         ItemOutcome::NotSent(reason) => assert!(
-            reason.starts_with("không lấy được khóa AWS: không có profile AWS \"gõ sai\""),
+            reason.starts_with("could not get AWS keys: there is no AWS profile \"gõ sai\""),
             "{reason}"
         ),
         other => panic!("{other:?}"),

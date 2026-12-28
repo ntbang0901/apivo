@@ -176,7 +176,10 @@ async fn without_a_live_session_it_asks_for_a_login() {
     )
     .await;
     let why = reason(&ran);
-    assert!(why.contains("không cho dùng role này: No access"), "{why}");
+    assert!(
+        why.contains("does not allow using this role: No access"),
+        "{why}"
+    );
 }
 
 #[tokio::test]

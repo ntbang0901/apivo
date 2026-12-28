@@ -102,8 +102,8 @@ async fn functions_work_in_every_part_of_a_request() {
 async fn a_broken_expression_stops_the_request_and_says_why() {
     let server = Server::start();
     for (text, reason) in [
-        ("{{tên | sha265}}", "không có hàm tên sha265"),
-        ("{{tên | unbase64}}", "không phải Base64"),
+        ("{{tên | sha265}}", "there is no function named sha265"),
+        ("{{tên | unbase64}}", "is not Base64"),
         ("{{$file('./không-có.txt')}}", "no such file"),
         ("{{$file('/etc/hosts')}}", "/etc/hosts"),
         ("{{vòng | hex}}", "refers back to itself"),

@@ -112,7 +112,9 @@ async fn an_error_from_the_provider_stops_the_request_and_says_why() {
     .await;
     let reason = reason(&ran);
     assert!(
-        reason.starts_with("không lấy được token: nhà cung cấp trả lỗi invalid_client: Sai khóa"),
+        reason.starts_with(
+            "could not get a token: the provider returned the error invalid_client: Sai khóa"
+        ),
         "{reason}"
     );
     assert_eq!(server.trail(), "/token");
