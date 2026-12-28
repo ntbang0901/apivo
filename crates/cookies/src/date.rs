@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use time::{Date, Month};
 
 /// Cuối năm 9999, tính bằng mili giây. Xa hơn thì không ghi được thành ngày bốn chữ số trong file.
 const LAST: i64 = 253_402_300_799_000;
@@ -54,9 +54,12 @@ pub(crate) fn parse(text: &str) -> Option<i64> {
     if year < 1601 {
         return None;
     }
-    NaiveDate::from_ymd_opt(year as i32, month?, day?)?
-        .and_hms_opt(hour, minute, second)
-        .map(|at| at.and_utc().timestamp())
+    let month = Month::try_from(month?).ok()?;
+    Date::from_calendar_date(year as i32, month, u8::try_from(day?).ok()?)
+        .ok()?
+        .with_hms(hour, minute, second)
+        .ok()
+        .map(|at| at.assume_utc().unix_timestamp())
 }
 
 fn is_delimiter(c: char) -> bool {
@@ -73,32 +76,37 @@ fn leading_number(token: &str, min: usize, max: usize) -> Option<u32> {
     }
 }
 
-fn month_of(token: &str) -> Option<u32> {
-    let head = token.get(..3)?.to_ascii_lowercase();
-    let at = MONTHS.iter().position(|m| *m == head)?;
-    Some(at as u32 + 1)
+fn two_digits(token: &str) -> Option<u8> {
+    u8::try_from(leading_number(token, 1, 2)?).ok()
 }
 
-fn time_of(token: &str) -> Option<(u32, u32, u32)> {
+fn month_of(token: &str) -> Option<u8> {
+    let head = token.get(..3)?.to_ascii_lowercase();
+    let at = MONTHS.iter().position(|m| *m == head)?;
+    u8::try_from(at + 1).ok()
+}
+
+fn time_of(token: &str) -> Option<(u8, u8, u8)> {
     let mut fields = token.splitn(3, ':');
     let whole = |field: &str| {
-        let number = leading_number(field, 1, 2)?;
+        let number = two_digits(field)?;
         field.bytes().all(|b| b.is_ascii_digit()).then_some(number)
     };
     let hour = whole(fields.next()?)?;
     let minute = whole(fields.next()?)?;
-    let second = leading_number(fields.next()?, 1, 2)?;
+    let second = two_digits(fields.next()?)?;
     (hour < 24 && minute < 60 && second < 60).then_some((hour, minute, second))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::DateTime;
+    use time::{OffsetDateTime, macros::format_description};
 
     fn iso(text: &str) -> Option<String> {
-        let at = DateTime::from_timestamp(parse(text)?, 0).unwrap();
-        Some(at.format("%Y-%m-%dT%H:%M:%S").to_string())
+        let at = OffsetDateTime::from_unix_timestamp(parse(text)?).unwrap();
+        let layout = format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]");
+        Some(at.format(layout).unwrap())
     }
 
     /// Kết quả mong đợi lấy từ `parseDate` của `@postman/tough-cookie`.
@@ -123,6 +131,7 @@ mod tests {
             ("9 junk 2021 0:0:0", "2021-06-09T00:00:00"),
             ("2021 9 Jun 10:18:14 99", "2021-06-09T10:18:14"),
             ("21 Jun 09 10:18:14", "2009-06-21T10:18:14"),
+            ("Fri, 31 Dec 9999 23:59:59 GMT", "9999-12-31T23:59:59"),
         ] {
             assert_eq!(iso(text).as_deref(), Some(want), "{text}");
         }

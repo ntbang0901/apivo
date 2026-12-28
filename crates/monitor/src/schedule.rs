@@ -3,11 +3,14 @@
 //! Thư viện cron tính sai quanh lúc đổi giờ mùa khi đưa múi giờ thẳng cho nó, nên nó chỉ thấy giờ
 //! treo tường (coi như UTC), còn mỗi mốc được đổi sang giờ thật ở đây.
 
-use chrono::{DateTime, Duration, LocalResult, NaiveDateTime, TimeZone, Timelike, Utc};
-use chrono_tz::Tz;
 use croner::{
     Cron,
     parser::{CronParser, Seconds, Year},
+};
+use jiff::{
+    SignedDuration, Timestamp,
+    civil::DateTime,
+    tz::{AmbiguousOffset, Offset, TimeZone},
 };
 
 use crate::fields;
@@ -53,7 +56,7 @@ pub struct Slots {
 #[derive(Debug)]
 pub struct Schedule {
     cron: Cron,
-    zone: Tz,
+    zone: TimeZone,
     /// Ô giờ có `*`: giờ bị lặp khi đổi giờ mùa thì chạy cả hai lần.
     often: bool,
 }
@@ -82,6 +85,8 @@ impl Schedule {
         let parser = CronParser::builder()
             .seconds(Seconds::Disallowed)
             .year(Year::Disallowed)
+            // `2/3` là từ 2 trở đi, cách 3. Nhiều người đã lưu lịch viết như vậy.
+            .sloppy_ranges(true)
             .build();
         let cron = parser
             .parse(&parts.join(" "))
@@ -90,7 +95,7 @@ impl Schedule {
             "" => local_timezone(),
             name => name.to_owned(),
         };
-        let zone = zone.parse().map_err(|_| ScheduleError::Zone(zone))?;
+        let zone = TimeZone::get(&zone).map_err(|_| ScheduleError::Zone(zone))?;
         Ok(Self {
             cron,
             zone,
@@ -112,7 +117,7 @@ impl Schedule {
         }
         if slots.count == MOST_SLOTS && found.next().is_some() {
             // Mốc muộn nhất nằm đâu đó ngay trước `to`, nên tìm từ đó thay vì đi qua hết.
-            let mut back = Duration::days(1).num_milliseconds();
+            let mut back = 24 * 60 * 60 * 1000;
             while back < to - after {
                 if let Some(last) = self.between(to - back, to).max() {
                     slots.last = last;
@@ -137,43 +142,50 @@ impl Schedule {
 
     fn between(&self, after: i64, to: i64) -> impl Iterator<Item = i64> {
         // Đủ cho mọi độ lệch khi đổi giờ.
-        let pad = Duration::hours(3);
+        let pad = SignedDuration::from_hours(3);
         let wall = |at: i64| {
-            let at = DateTime::from_timestamp_millis(at).unwrap_or(DateTime::<Utc>::MAX_UTC);
-            at.with_timezone(&self.zone).naive_local().and_utc()
+            let at = Timestamp::from_millisecond(at).unwrap_or(Timestamp::MAX);
+            self.zone.to_datetime(at)
         };
-        let start = wall(after).checked_sub_signed(pad);
+        let start = wall(after).checked_sub(pad).ok();
         let end = match to {
             i64::MAX => None,
-            to => wall(to).checked_add_signed(pad),
+            to => wall(to).checked_add(pad).ok(),
         };
         start
             .into_iter()
             .flat_map(|start| self.cron.iter_after(start))
             // Thư viện giữ nguyên phần lẻ của giây lúc bắt đầu dò, mà mốc theo lịch thì tròn giây.
-            .map(|found| found.with_nanosecond(0).unwrap_or(found))
+            .map(|found| found.with().subsec_nanosecond(0).build().unwrap_or(found))
             .take_while(move |found| end.is_none_or(|end| *found <= end))
-            .flat_map(|found| self.real(found.naive_utc()))
+            .flat_map(|found| self.real(found))
             .filter(move |slot| *slot > after && *slot <= to)
     }
 
     /// Những lúc thật sự ứng với giờ treo tường `wall`: thường là một, khi đổi giờ mùa thì không, một
     /// hoặc hai.
-    fn real(&self, wall: NaiveDateTime) -> impl Iterator<Item = i64> {
-        let at = |time: DateTime<Tz>| time.timestamp_millis();
-        let (first, second) = match self.zone.from_local_datetime(&wall) {
-            LocalResult::Single(time) => (Some(at(time)), None),
-            LocalResult::Ambiguous(early, late) => {
-                (Some(at(early)), Some(at(late)).filter(|_| self.often))
+    fn real(&self, wall: DateTime) -> impl Iterator<Item = i64> {
+        let at = |wall: DateTime, offset: Offset| {
+            offset
+                .to_timestamp(wall)
+                .ok()
+                .map(Timestamp::as_millisecond)
+        };
+        let shift = |wall| self.zone.to_ambiguous_timestamp(wall).offset();
+        let (first, second) = match shift(wall) {
+            AmbiguousOffset::Unambiguous { offset } => (at(wall, offset), None),
+            AmbiguousOffset::Fold { before, after } => {
+                (at(wall, before), at(wall, after).filter(|_| self.often))
             }
-            LocalResult::None if self.often => (None, None),
+            AmbiguousOffset::Gap { .. } if self.often => (None, None),
             // Giờ cố định rơi vào giờ không tồn tại thì chạy ngay khi đồng hồ nhảy qua.
-            LocalResult::None => {
-                let after = (1..=180).find_map(|minutes| {
-                    let later = wall + Duration::minutes(minutes);
-                    self.zone.from_local_datetime(&later).earliest()
+            AmbiguousOffset::Gap { after, .. } => {
+                let found = (1..=180).find_map(|minutes| {
+                    let later = wall.checked_add(SignedDuration::from_mins(minutes)).ok()?;
+                    let exists = !matches!(shift(later), AmbiguousOffset::Gap { .. });
+                    exists.then_some(later)
                 });
-                (after.map(at), None)
+                (found.and_then(|wall| at(wall, after)), None)
             }
         };
         first.into_iter().chain(second)

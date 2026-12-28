@@ -3,8 +3,7 @@
 use std::rc::Rc;
 
 use bytes::Bytes;
-use chrono::{DateTime, Offset};
-use chrono_tz::{OffsetName, Tz};
+use jiff::{Timestamp, tz::TimeZone};
 use rquickjs::{
     ArrayBuffer, Coerced, Ctx, Exception, Function, Object,
     context::EvalOptions,
@@ -101,24 +100,29 @@ fn install_mock<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::R
 
 /// Số giây múi giờ đi trước UTC ở thời điểm đó. `None` khi không có múi giờ này.
 fn zone_offset(zone: &str, time_ms: f64) -> Option<i32> {
-    Some(at(zone, time_ms)?.offset().fix().local_minus_utc())
+    let zone = TimeZone::get(zone).ok()?;
+    Some(zone.to_offset(at(time_ms)).seconds())
 }
 
 /// Tên viết tắt như `EST`, hay `+07` khi múi giờ không có tên, rồi tên đầy đủ bằng tiếng Anh.
 fn zone_names(zone: &str, time_ms: f64) -> Option<Vec<String>> {
-    let time = at(zone, time_ms)?;
-    let minutes = time.offset().fix().local_minus_utc() / 60;
+    let found = TimeZone::get(zone).ok()?;
+    let info = found.to_offset_info(at(time_ms));
     Some(vec![
-        time.offset().abbreviation().unwrap_or_default().to_owned(),
-        s1post_dynamic::zone_name(zone, minutes),
+        info.abbreviation().to_owned(),
+        s1post_dynamic::zone_name(zone, info.offset().seconds() / 60),
     ])
 }
 
-fn at(zone: &str, time_ms: f64) -> Option<DateTime<Tz>> {
-    let zone: Tz = zone.parse().ok()?;
+/// `Date` của JavaScript đi xa hơn năm 9999. Độ lệch từ đó trở đi không đổi nữa.
+fn at(time_ms: f64) -> Timestamp {
+    let far = if time_ms < 0.0 {
+        Timestamp::MIN
+    } else {
+        Timestamp::MAX
+    };
     #[allow(clippy::cast_possible_truncation)]
-    let time = DateTime::from_timestamp_millis(time_ms as i64)?;
-    Some(time.with_timezone(&zone))
+    Timestamp::from_millisecond(time_ms as i64).unwrap_or(far)
 }
 
 fn set<'js, P>(

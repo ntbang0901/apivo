@@ -1,4 +1,4 @@
-use chrono::{DateTime, Local, Offset, SecondsFormat, TimeDelta, TimeZone, Utc};
+use jiff::{SignedDuration, Timestamp, ZonedDateTime, tz::TimeZone};
 
 use crate::dice::Dice;
 
@@ -14,11 +14,13 @@ const ZONES: &str = include_str!("zones.txt");
 
 /// Giây, làm tròn như Postman.
 pub fn timestamp() -> String {
-    ((Utc::now().timestamp_millis() + 500) / 1000).to_string()
+    ((Timestamp::now().as_millisecond() + 500) / 1000).to_string()
 }
 
 pub fn iso_timestamp() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
+    Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%S.%3fZ")
+        .to_string()
 }
 
 pub fn past(dice: &mut Dice) -> String {
@@ -35,8 +37,9 @@ pub fn recent(dice: &mut Dice) -> String {
 }
 
 fn local(seconds: i64) -> String {
-    let at = Local::now() + TimeDelta::seconds(seconds);
-    javascript(&at, &local_zone())
+    let at = Timestamp::now().saturating_add(SignedDuration::from_secs(seconds));
+    let at = at.unwrap_or(Timestamp::MAX);
+    javascript(&at.to_zoned_datetime(TimeZone::system()), &local_zone())
 }
 
 /// Tên múi giờ của máy, như `Asia/Ho_Chi_Minh`. Chuỗi rỗng khi không biết.
@@ -50,12 +53,9 @@ pub fn local_zone() -> String {
 }
 
 /// Giống `Date.prototype.toString()`, dạng mà Postman trả về cho các biến ngày.
-fn javascript<Z: TimeZone>(at: &DateTime<Z>, zone: &str) -> String
-where
-    Z::Offset: std::fmt::Display,
-{
-    let name = zone_name(zone, at.offset().fix().local_minus_utc() / 60);
-    at.format("%a %b %d %Y %H:%M:%S GMT%z").to_string() + &format!(" ({name})")
+fn javascript(at: &ZonedDateTime, zone: &str) -> String {
+    let name = zone_name(zone, at.offset().seconds() / 60);
+    format!("{} ({name})", at.strftime("%a %b %d %Y %H:%M:%S GMT%z"))
 }
 
 /// Tên tiếng Anh của múi giờ. Múi giờ không có trong bảng thì ghi độ lệch, như `GMT+06:00`;
@@ -85,7 +85,7 @@ pub fn zone_name(zone: &str, offset: i32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::FixedOffset;
+    use jiff::tz::Offset;
 
     /// Mong đợi lấy từ `new Date(…).toString()` của Node với biến môi trường TZ tương ứng.
     #[test]
@@ -134,8 +134,9 @@ mod tests {
                 "Thu Jan 01 2026 00:00:00 GMT+0000 (Coordinated Universal Time)",
             ),
         ] {
-            let offset = FixedOffset::east_opt(minutes * 60).unwrap();
-            let at = offset.timestamp_opt(epoch, 0).unwrap();
+            let offset = Offset::from_seconds(minutes * 60).unwrap();
+            let at = Timestamp::from_second(epoch).unwrap();
+            let at = at.to_zoned_datetime(offset.to_time_zone());
             assert_eq!(javascript(&at, zone), want);
         }
     }
