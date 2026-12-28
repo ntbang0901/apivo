@@ -43,8 +43,6 @@ async function measureAll(): Promise<Map<number, Footprint>> {
   return found;
 }
 
-const BALLOON = 300;
-
 export interface Gauge {
   /** Số trước khi có ai dọn rác, tức là số người dùng thấy. */
   now(): Promise<number>;
@@ -53,19 +51,26 @@ export interface Gauge {
   peak(): Promise<number>;
 }
 
-/** Những tiến trình phình ra khi `page` giữ tạm một khối lớn. */
+/**
+ * Những tiến trình phình ra khi `page` giữ tạm một khối lớn. Mỗi lần một cỡ khác, để hai bài đo chạy cùng
+ * lúc không nhận nhầm tiến trình của nhau.
+ */
 async function swollen(page: Page): Promise<{ grew: number[]; before: Map<number, Footprint> }> {
+  const balloon = 200 + Math.random() * 300;
   const before = await measureAll();
   await page.evaluate((size) => {
     const block = new Uint8Array(size * 1048576);
     for (let at = 0; at < block.length; at += 4096) block[at] = 1;
     Object.assign(window, { balloon_: block });
-  }, BALLOON);
+  }, balloon);
   const after = await measureAll();
   await page.evaluate(() => Object.assign(window, { balloon_: null }));
   await collect(page);
   const grew = [...after]
-    .filter(([pid, { all }]) => all - (before.get(pid)?.all ?? all) > BALLOON * 0.8)
+    .filter(([pid, { all }]) => {
+      const more = all - (before.get(pid)?.all ?? all);
+      return more > balloon * 0.9 && more < balloon * 1.2;
+    })
     .map(([pid]) => pid);
   return { grew, before };
 }
@@ -78,7 +83,7 @@ export async function gaugeOf(page: Page): Promise<Gauge & { first: number }> {
   await silenceInspector(page);
   let { grew, before } = await swollen(page);
   const first = before;
-  for (let tries = 0; grew.length !== 1 && tries < 3; tries++) {
+  for (let tries = 0; grew.length !== 1 && tries < 6; tries++) {
     const again = (await swollen(page)).grew;
     grew = grew.length ? grew.filter((pid) => again.includes(pid)) : again;
   }
