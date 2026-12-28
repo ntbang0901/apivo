@@ -21,7 +21,7 @@ pub struct ClientConfig {
 pub struct ClientCert {
     /// URL pattern such as `https://*.example.com:443/*`. Empty means every URL.
     ///
-    /// A pattern with a scheme and no port only matches the default port of that scheme, as in Postman.
+    /// A pattern with a scheme and no port only matches the default port of that scheme.
     /// Write `:*` for any port.
     pub matches: Vec<String>,
     pub source: CertSource,

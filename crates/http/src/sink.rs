@@ -82,7 +82,7 @@ impl BodySink {
     /// End of body: check that the compressed data is complete.
     ///
     /// Some servers push the data out and never write the trailer. The text decompressed so far is still
-    /// right, so it is kept, as browsers and Postman do.
+    /// right, so it is kept, as browsers do.
     pub fn end(&mut self) -> Result<(), HttpError> {
         match self.decoder.take().map(|decoder| decoder.finish()) {
             Some(Err(reason)) if self.body.is_empty() || is_text(&self.raw) => {

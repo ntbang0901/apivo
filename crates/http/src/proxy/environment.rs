@@ -23,7 +23,7 @@ struct Setting {
 
 impl Environment {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
-        // Uppercase first, and https falls back to HTTP_PROXY, both as in Postman. Postman does not read
+        // Uppercase first, and https falls back to HTTP_PROXY, both for compatibility. The reference does not read
         // ALL_PROXY, so it is only used when none of the above is set.
         let any = |names: &[&str]| {
             let mut all = names

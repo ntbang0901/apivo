@@ -63,7 +63,7 @@ impl Chooser {
         Ok(None)
     }
 
-    /// When a rule matches but the host is on its bypass list, the next rule is tried, as in Postman.
+    /// When a rule matches but the host is on its bypass list, the next rule is tried.
     fn by_rule(&self, url: &WireUrl) -> Option<Proxy> {
         let (_, rule) = self.rules.iter().find(|(patterns, rule)| {
             any_matches(patterns, url) && !bypasses(&rule.bypass, url, Style::Exact)

@@ -49,7 +49,7 @@ pub(crate) fn outgoing(
         }
     }
     let body_len = request.body.len();
-    // Exactly where Postman puts the cookies from the jar.
+    // Cookies from the jar go exactly here, for compatibility.
     if (is_form(&headers) || body_len == 0)
         && let Some(stored) = cookie.take()
     {
@@ -133,7 +133,7 @@ fn arrange(headers: &Headers, order: &[String]) -> Headers {
 
 /// Every cookie of the request in one header: the ones typed, then the ones from the jar.
 ///
-/// A jar cookie with the same name as a typed one is dropped. Postman sends both, but typing a cookie
+/// A jar cookie with the same name as a typed one is dropped. Some clients send both, but typing a cookie
 /// again is usually meant to replace it.
 fn cookies(headers: &Headers, stored: Option<String>) -> Option<String> {
     let name = |cookie: &str| Some(cookie.split_once('=')?.0.trim().to_owned());
@@ -178,7 +178,7 @@ pub(crate) fn is_idempotent(method: &str) -> bool {
     )
 }
 
-/// The methods for which Postman sends no `Content-Length: 0` when there is no body.
+/// The methods for which the reference sends no `Content-Length: 0` when there is no body.
 fn is_bodyless(method: &str) -> bool {
     matches!(
         method,

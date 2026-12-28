@@ -1,4 +1,4 @@
-//! Joins the `Location` header with the current URL (RFC 3986 section 5.2), encoding as Postman does.
+//! Joins the `Location` header with the current URL (RFC 3986 section 5.2), with compatible encoding.
 
 use s1post_core::WireUrl;
 
@@ -13,7 +13,7 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, HttpErr
     let text = location.trim();
     let (text, fragment) = cut(text, '#');
     let (text, query) = cut(text, '?');
-    // Browsers and Postman both treat \ in a path as /.
+    // Browsers treat \ in a path as /.
     let text = text.replace('\\', "/");
 
     let (scheme, rest) = match scheme_of(&text) {
@@ -114,7 +114,7 @@ fn scheme_of(text: &str) -> Option<usize> {
 }
 
 /// Characters to encode in each position, besides spaces, control characters and non-ASCII. Taken
-/// from Postman, because a server may compare the path byte for byte or verify a signature of the URL.
+/// from the reference, because a server may compare the path byte for byte or verify a signature of the URL.
 const IN_PATH: &[u8] = b"\"<>`{}";
 const IN_QUERY: &[u8] = b"\"<>'";
 const IN_LOGIN: &[u8] = b"\"'<>\\^`{|}";
@@ -192,7 +192,7 @@ mod tests {
         resolve(&base(), location).map_or_else(|e| e.to_string(), |url| url.to_string())
     }
 
-    /// The same as Postman except in two places. Postman reads headers as Latin-1, so non-ASCII text is
+    /// The same as the reference except in two places. It reads headers as Latin-1, so non-ASCII text is
     /// encoded twice and goes to the wrong place. It also sends `./` and `../` as is; here they are
     /// resolved per RFC 3986.
     #[test]

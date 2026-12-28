@@ -1,4 +1,4 @@
-//! Redirects, checked against results from running real Postman.
+//! Redirects, checked against recorded reference results.
 
 mod common;
 
@@ -13,7 +13,7 @@ use s1post_http::{Client, ClientConfig, HttpError, Observer, Progress, SendOptio
 use serde::Deserialize;
 
 /// One cell of the status × method × origin × option matrix. `second` is the second request the server
-/// got from Postman, without the headers Postman adds to every request.
+/// got from the reference, without the headers it adds to every request.
 #[derive(Deserialize)]
 struct Case {
     code: u16,
@@ -398,7 +398,7 @@ async fn cookies_count_as_soon_as_the_head_arrives() {
     }
 }
 
-/// The same host over https or back over http is still another place, as in Postman.
+/// The same host over https or back over http is still another place.
 #[tokio::test]
 async fn secrets_stay_home_when_the_scheme_changes() {
     let identity = issue(Spec::default(), None);

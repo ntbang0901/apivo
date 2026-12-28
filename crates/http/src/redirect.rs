@@ -6,7 +6,7 @@ use crate::{HttpError, SendOptions, location, prepare::is_form, upgrade};
 
 pub(crate) struct Next {
     pub request: Request,
-    /// Header order, kept from the previous hop as Postman does.
+    /// Header order, kept from the previous hop.
     pub order: Vec<String>,
     /// What the user typed that is not sent on.
     pub warning: Option<String>,
@@ -86,7 +86,7 @@ pub(crate) fn next(
             next.headers.remove(name);
         }
     }
-    // Postman recomputes Host on every redirect, even on the same server.
+    // Host is recomputed on every redirect, even on the same server.
     let mut recomputed = vec!["Host"];
     let form = is_form(&next.headers)
         .then(|| next.headers.get("Content-Type").map(str::to_owned))

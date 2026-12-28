@@ -8,7 +8,7 @@ use tokio::sync::oneshot;
 
 use crate::{HttpError, ResolveOverride};
 
-/// Dev servers often listen on IPv4 only. Postman waits this long for ::1 too.
+/// Dev servers often listen on IPv4 only. The wait for ::1 matches the reference.
 const LOCALHOST_V6: Duration = Duration::from_millis(500);
 
 pub(crate) struct Found {

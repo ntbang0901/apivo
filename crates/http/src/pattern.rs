@@ -1,4 +1,4 @@
-//! URL patterns for client certificates and proxies, in Postman's syntax (`https://*.example.com:443/*`)
+//! URL patterns for client certificates and proxies, in the usual syntax (`https://*.example.com:443/*`)
 //! but more lenient: the scheme, port and path are all optional.
 
 use s1post_core::WireUrl;
@@ -109,7 +109,7 @@ pub(crate) fn split_port(authority: &str) -> (&str, Option<&str>) {
     }
 }
 
-/// `*.example.com` also matches `example.com`, as in Postman.
+/// `*.example.com` also matches `example.com`.
 pub(crate) fn host_matches(pattern: &str, host: &str) -> bool {
     let host = normalize(host);
     glob(pattern, &host)
@@ -157,7 +157,7 @@ mod tests {
         }
     }
 
-    /// The result column comes from Postman (`UrlMatchPattern.test`).
+    /// The result column comes from the reference (`UrlMatchPattern.test`).
     #[test]
     fn agrees_with_postman_on_its_own_patterns() {
         let urls = [
