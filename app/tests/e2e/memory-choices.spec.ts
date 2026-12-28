@@ -118,3 +118,28 @@ test('chọn mục ở một tab thì tab khác đang mở vẫn ở mục của
   await tabs.nth(1).click();
   await expect(answer(/^Mạng/)).toHaveAttribute('aria-selected', 'true');
 });
+
+test('đổi sang tab khác rồi quay lại thì bảng dài vẫn ở chỗ đang xem', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  const params = Array.from({ length: 50 }, (_, at) => blankField({ name: `p${at}`, value: '1' }));
+  const request = blankRequest({ name: 'Nhiều params', url: `${server.url}/books`, params });
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Cửa hàng') });
+  await workspace.add({ kind: 'request', ...request }, { parent });
+  await workspace.add({ kind: 'request', ...blankRequest({ name: 'Khác' }) }, { parent });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: 'Cửa hàng' }).click();
+  await page.getByRole('treeitem', { name: 'Nhiều params' }).dblclick();
+  await seen(page, 'tab', /^Params/).click();
+  const last = page.getByRole('combobox', { name: 'Tên, dòng 41' }).filter({ visible: true });
+  await last.scrollIntoViewIfNeeded();
+  await expect.poll(() => scrolls(page)).toHaveLength(1);
+  const before = await scrolls(page);
+  await page.getByRole('treeitem', { name: 'Khác' }).dblclick();
+  await expect(last).toHaveCount(0);
+  await seen(page, 'tab', /Nhiều params/).click();
+  await expect(last).toBeInViewport();
+  expect(await scrolls(page)).toEqual(before);
+});
