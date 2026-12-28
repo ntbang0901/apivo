@@ -207,7 +207,7 @@ fn says_what_is_wrong() {
         "the function base64 takes nothing in parentheses"
     );
     assert!(error("$file(a)").contains("in quotes"));
-    assert!(error("$file('a)").contains("closing"));
+    assert!(error("$file('a)").contains("closing quote"));
     assert!(error("$response('A', 'b', 'mai')").contains("mai"));
     assert!(error("$response()").contains("$response('Request name'"));
     assert!(failure("tên | hmacSha256(trống)").contains("the key is empty"));
