@@ -14,7 +14,7 @@ pub struct EnvironmentDoc {
     /// Color to recognize the environment in use, for example red for production.
     #[serde(skip_serializing_if = "compact::blank")]
     pub color: String,
-    /// A real environment where data is easy to damage: the app shows its color around the Send
+    /// A production environment where data is easy to damage: the app shows its color around the Send
     /// button.
     #[serde(skip_serializing_if = "compact::off")]
     pub careful: bool,

@@ -133,7 +133,7 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
             for run in &doc.runs {
                 for id in run.clone().targets() {
                     if !known.exists(id) {
-                        gone("a saved run setup points to an item that is gone", id);
+                        gone("a run configuration points to an item that is gone", id);
                     }
                 }
             }

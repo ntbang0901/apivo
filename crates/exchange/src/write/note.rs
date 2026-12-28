@@ -105,12 +105,12 @@ impl OmissionNote {
             Self::InheritsFrom { base } => format!(
                 "takes variables from “{base}”: the file holds all of them, but later changes to “{base}” do not reach it"
             ),
-            Self::EnvironmentLook => "the color and the real environment marks stay behind".into(),
-            Self::EnvironmentDescription => "the environment description stays behind".into(),
-            Self::Status { status } => format!("the status “{status}” stays behind"),
-            Self::SavedRuns { names } => format!("saved run setups stay behind: {names}"),
+            Self::EnvironmentLook => "the color and the production environment mark are not exported".into(),
+            Self::EnvironmentDescription => "the environment description is not exported".into(),
+            Self::Status { status } => format!("the status “{status}” is not exported"),
+            Self::SavedRuns { names } => format!("run configurations are not exported: {names}"),
             Self::AttachedEnvironments => {
-                "the list of linked environments stays behind, so pick the environment yourself in the other app"
+                "the list of linked environments is not exported, so pick the environment yourself in the other app"
                     .into()
             }
             Self::SharedHeaders => {
@@ -118,10 +118,10 @@ impl OmissionNote {
                 Postman has no shared place for them"
                     .into()
             }
-            Self::OwnProxy => "its own proxy stays behind, so set it again in the other app".into(),
-            Self::HeaderPresets { names } => format!("header presets stay behind: {names}"),
-            Self::Tags { names } => format!("tags stay behind: {names}"),
-            Self::UnknownKeys { names } => format!("keys you added to the file by hand stay behind: {names}"),
+            Self::OwnProxy => "its own proxy is not exported, so set it again in the other app".into(),
+            Self::HeaderPresets { names } => format!("header presets are not exported: {names}"),
+            Self::Tags { names } => format!("tags are not exported: {names}"),
+            Self::UnknownKeys { names } => format!("keys you added to the file by hand are not exported: {names}"),
             Self::OwnSyntax { names } => {
                 format!("only {APP_NAME} understands {names}; other apps send it as written")
             }
@@ -137,10 +137,10 @@ impl OmissionNote {
                 "loginRequest" => format!("{reason}. The file says there is no auth"),
                 _ => reason.clone(),
             },
-            Self::Link => "the link to the original request stays behind; the file holds the full \
+            Self::Link => "the link to the original request is not exported; the file holds the full \
                            request".into(),
             Self::LinkOutside => {
-                "the link stays behind because the original request is not in the file; the file holds the full request"
+                "the link is not exported because the original request is not in the file; the file holds the full request"
                     .into()
             }
             Self::SavedBodies { count } => {

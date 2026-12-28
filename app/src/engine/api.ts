@@ -1568,7 +1568,7 @@ export type EnvironmentDoc = { name: string, description: string,
  */
 color: string, 
 /**
- * A real environment where data is easy to damage: the app shows its color around the Send
+ * A production environment where data is easy to damage: the app shows its color around the Send
  * button.
  */
 careful: boolean, 

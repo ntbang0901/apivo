@@ -178,7 +178,7 @@ fn environments_are_merged_with_what_they_inherit_and_globals_have_their_own_fil
     let said: Vec<String> = output.omissions.iter().map(|one| one.note.text()).collect();
     assert_eq!(output.omissions[0].item, "e-thu");
     assert!(said[0].contains("“Gốc”"), "{said:?}");
-    assert!(said[1].contains("real environment marks"), "{said:?}");
+    assert!(said[1].contains("production environment mark"), "{said:?}");
 }
 
 fn says(output: &Output, item: &str, part: &str) {

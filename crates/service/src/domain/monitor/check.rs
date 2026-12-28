@@ -183,7 +183,7 @@ fn in_files(
             {
                 let name = environment.name.clone();
                 let text = format!(
-                    "\"{name}\" is marked as a real environment, and a monitor would send requests there on its own"
+                    "\"{name}\" is marked as a production environment, and a monitor would send requests there on its own"
                 );
                 found.push(note(CheckKind::Careful, text, vec![name]));
             }
