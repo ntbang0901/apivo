@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: the engine's format strings
 /**
  * The engine's common messages and their Vietnamese, each written as the engine formats it: `{}`,
  * `{0}` and `{name}` stand for what it fills in.
