@@ -93,10 +93,10 @@ async fn a_view_that_cannot_give_rows_stops_the_run_before_anything_is_sent() {
     };
 
     let none = start(json!({ "rows": from_view(&id, "100") })).await;
-    assert_eq!(none.message, "view “giỏi” không trả về dòng nào");
+    assert_eq!(none.message, "view “giỏi” returned no rows");
     let both = start(json!({ "rows": from_view(&id, "5"), "data": "a.csv" })).await;
     assert!(
-        both.message.contains("file hoặc dataset"),
+        both.message.contains("a file or a dataset"),
         "{}",
         both.message
     );

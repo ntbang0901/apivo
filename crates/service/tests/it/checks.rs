@@ -54,19 +54,19 @@ async fn rows_of_the_folder_and_the_request_are_reported_as_checks() {
     assert_eq!(
         seen,
         [
-            ("Mã trạng thái bằng 200", "passed", true),
+            ("Status code equals 200", "passed", true),
             ("tự viết", "failed", false),
-            ("$.total bằng 3", "failed", true),
+            ("$.total equals 3", "failed", true),
         ]
     );
     assert_eq!(tests[0]["ownerId"], json!(folder));
-    assert_eq!(tests[2]["message"], "nhận được 2");
+    assert_eq!(tests[2]["message"], "got 2");
     assert_eq!(tests[2]["line"], Value::Null);
     assert_ne!(tests[1]["line"], Value::Null);
 
     let params = json!({ "report": report, "request": { "doc": doc, "item": id } });
     let again = bench.call("request.retest", params).await;
-    assert_eq!(again["tests"][2]["message"], "nhận được 2");
+    assert_eq!(again["tests"][2]["message"], "got 2");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -188,12 +188,12 @@ async fn a_collection_run_checks_the_rows_of_every_level() {
         seen,
         [
             (
-                json!("Mã trạng thái bằng 200"),
+                json!("Status code equals 200"),
                 json!("passed"),
                 json!(true)
             ),
             (json!("tự viết"), json!("failed"), json!(false)),
-            (json!("$.total bằng 3"), json!("failed"), json!(true)),
+            (json!("$.total equals 3"), json!("failed"), json!(true)),
         ],
         "{view}"
     );
@@ -263,11 +263,11 @@ async fn a_response_offers_paths_and_a_ready_table() {
     assert_eq!(
         titles,
         [
-            "Mã trạng thái bằng 200",
-            "Thời gian dưới 500 ms",
-            "Header Content-Type chứa application/json",
-            "$.total là số nguyên",
-            "$.items là mảng",
+            "Status code equals 200",
+            "Time is under 500 ms",
+            "Header Content-Type contains application/json",
+            "$.total has type integer",
+            "$.items has type array",
         ]
     );
     let script = bench
@@ -275,7 +275,7 @@ async fn a_response_offers_paths_and_a_ready_table() {
         .await;
     let script = script.as_str().unwrap();
     assert!(
-        script.contains("pm.test(\"Mã trạng thái bằng 200\""),
+        script.contains("pm.test(\"Status code equals 200\""),
         "{script}"
     );
     assert!(!script.contains("s1post:checks"));

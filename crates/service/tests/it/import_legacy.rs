@@ -402,7 +402,7 @@ async fn saved_runs_follow_a_project_imported_into_a_collection() {
         .call("import.apply", json!({ "id": "sau", "choices": [choice] }))
         .await;
     let runs = saved().await;
-    assert_eq!(runs[1]["name"], "Chỉ test suite (P)", "{runs:#}");
+    assert_eq!(runs[1]["name"], "Test suites only (P)", "{runs:#}");
     for config in runs.as_array().unwrap() {
         let before = server.requests().len();
         run(

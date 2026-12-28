@@ -20,7 +20,7 @@ async fn text_that_cannot_be_laid_out_says_where() {
     let params = json!({ "text": "{\n  \"a\" 1\n}", "kind": "json", "indent": "  " });
     let error = bench.fails("text.format", params).await;
     assert_eq!(error.code, ErrorCode::Refused);
-    assert_eq!(error.message, "dòng 2, cột 7: thiếu dấu hai chấm");
+    assert_eq!(error.message, "line 2, column 7: missing colon");
     assert_eq!(error.detail, Some(json!({ "line": 2, "column": 7 })));
 
     let params = json!({ "text": "x", "kind": "image", "indent": "  " });
@@ -35,7 +35,7 @@ async fn a_message_being_typed_says_how_many_bytes_it_will_be() {
     assert_eq!(bench.call("text.encode", params).await, 2);
     let params = json!({ "kind": "base64", "text": "aGk\n!" });
     let error = bench.fails("text.encode", params).await;
-    assert!(error.message.starts_with("dòng 2:"), "{}", error.message);
+    assert!(error.message.starts_with("line 2:"), "{}", error.message);
 }
 
 #[tokio::test(flavor = "multi_thread")]

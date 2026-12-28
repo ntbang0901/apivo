@@ -432,7 +432,7 @@ async fn a_view_cannot_read_the_environment_of_this_machine() {
         )
         .await;
 
-    assert_eq!(error.message, "không có biến nào tên env:PATH");
+    assert_eq!(error.message, "no variable named env:PATH");
 }
 
 #[tokio::test]

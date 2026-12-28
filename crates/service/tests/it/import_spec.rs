@@ -142,14 +142,20 @@ async fn a_file_on_its_own_says_how_to_bring_the_others() {
     let notes = |plan: Value| plan["files"][0]["notes"].to_string();
     let pasted = read(&bench, json!({ "type": "text", "text": MAIN })).await;
     let pasted = notes(pasted);
-    assert!(pasted.contains("Kéo cả thư mục"), "{pasted}");
+    assert!(
+        pasted.contains("Drop the whole folder that contains it"),
+        "{pasted}"
+    );
     let path = write_spec(&bench).join("api/riêng/a.yaml");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     let text = "openapi: 3.0.3\npaths: { /a: { $ref: ../paths/items.yaml }, /b: { get: {} } }\n";
     fs::write(&path, text).unwrap();
     let picked = read(&bench, json!({ "type": "path", "path": path })).await;
     let picked = notes(picked);
-    assert!(picked.contains("Chọn thư mục chứa cả hai"), "{picked}");
+    assert!(
+        picked.contains("Pick the folder that holds both"),
+        "{picked}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -168,7 +174,7 @@ async fn a_token_only_waits_for_what_the_spec_cannot_know() {
     let xem = item(&bench, &tree, "Xem").await;
     let request = json!({ "doc": xem["doc"], "item": xem["id"], "parent": kho["id"] });
     let status = || bench.call("token.status", json!({ "request": request }));
-    assert_eq!(status().await["problem"], "chưa điền Client ID");
+    assert_eq!(status().await["problem"], "missing Client ID");
     let id = json!({ "scope": kho["id"], "name": "clientId", "value": "app-1", "secret": false });
     bench.call("variables.set", id).await;
     let status = status().await;

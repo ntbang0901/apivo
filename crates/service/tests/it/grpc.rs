@@ -95,7 +95,7 @@ async fn definition_is_asked_from_the_server_once_and_survives_a_restart() {
     assert_eq!(unasked["services"], json!([]));
     assert_eq!(
         unasked["address"]["reading"]["reason"],
-        "Không TLS, theo địa chỉ"
+        "No TLS, from the address"
     );
 
     let asked = definition(&bench, &request, json!({ "ask": true, "auto": true })).await;
@@ -149,7 +149,7 @@ async fn refusals_of_the_server_are_told_in_one_sentence() {
     let found = definition(&bench, &echo(&server, "{}"), json!({ "ask": true })).await;
     assert_eq!(
         found["error"],
-        "server không bật reflection. Chọn file .proto để có danh sách method"
+        "the server does not have reflection turned on. Choose a .proto file to get the method list"
     );
     let report = call(&bench, echo(&server, "{}")).await;
     let choose_files = json!({ "kind": "definition" });

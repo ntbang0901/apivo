@@ -345,7 +345,7 @@ async fn wrong_patterns_point_at_the_mistake() {
         json!({ "search": "x", "scope": scope("a(", json!({ "query": { "regex": true } })) });
     let error = bench.fails("search.find", params).await;
     assert_eq!(error.code, ErrorCode::Invalid);
-    assert_eq!(error.message, "dấu ( này chưa được đóng");
+    assert_eq!(error.message, "this ( is never closed");
     assert_eq!(error.detail, Some(json!({ "at": 1 })));
 }
 

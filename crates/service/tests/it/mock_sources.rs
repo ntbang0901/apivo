@@ -133,7 +133,7 @@ async fn a_mock_from_someone_else_cannot_copy_a_private_file_into_its_code() {
         state["message"]
             .as_str()
             .unwrap()
-            .contains("nằm ngoài workspace"),
+            .contains("outside the workspace"),
         "{state}"
     );
     start(&bench, &mock).await;
@@ -165,6 +165,6 @@ async fn a_deleted_dataset_is_reported_without_its_id() {
         .await;
     let state = bench.call("mock.sync", json!({ "mock": mock })).await;
     let message = state["message"].as_str().unwrap();
-    assert!(message.contains("dataset nguồn"), "{state}");
+    assert!(message.contains("source dataset"), "{state}");
     assert!(!message.contains(&dataset), "{state}");
 }

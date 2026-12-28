@@ -84,7 +84,7 @@ async fn a_blocked_workspace_takes_no_new_secret_in_a_preset() {
     let error = bench
         .fails("presets.save", preset("Mới", "X-Api-Key", PASSWORD))
         .await;
-    assert!(error.message.contains("Bí mật bị lộ"), "{error:?}");
+    assert!(error.message.contains("Exposed secrets"), "{error:?}");
     bench
         .call("presets.save", preset("Mới", "X-Api-Key", "{{khóa}}"))
         .await;

@@ -170,7 +170,7 @@ async fn the_address_can_be_pasted_when_the_callback_is_elsewhere() {
     let paste = |address: String| json!({ "login": "l1", "address": address });
     let error = bench.fails("login.answer", paste("linh tinh".into())).await;
     assert!(
-        error.message.contains("không có mã đăng nhập"),
+        error.message.contains("no authorization code"),
         "{}",
         error.message
     );
@@ -550,7 +550,7 @@ async fn status_names_what_is_missing_and_never_asks_the_provider() {
     let status = bench
         .call("token.status", json!({ "request": empty }))
         .await;
-    assert_eq!(status["problem"], "chưa điền địa chỉ đăng nhập");
+    assert_eq!(status["problem"], "missing Auth URL");
     bench.call("request.preview", draft).await;
     assert_eq!(server.trail(), "");
 }
