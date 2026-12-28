@@ -15,11 +15,18 @@
   height: 1px;
 }
 
-/* Vùng bấm rộng hơn nét kẻ. */
+/* Vùng bấm rộng hơn nét kẻ. Hai đầu thì không: thò ra là cả khung cuộn được vài điểm ảnh. */
 .divider::after {
   position: absolute;
-  inset: -3px;
   content: '';
+}
+
+.divider[aria-orientation='vertical']::after {
+  inset: 0 -3px;
+}
+
+.divider[aria-orientation='horizontal']::after {
+  inset: -3px 0;
 }
 
 .divider[data-separator='hover'],
