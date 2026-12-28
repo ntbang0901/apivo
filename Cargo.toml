@@ -9,6 +9,7 @@ version = "0.2.2"
 edition = "2024"
 rust-version = "1.96"
 publish = false
+license = "Apache-2.0"
 
 [workspace.dependencies]
 s1post-auth = { path = "crates/auth" }

@@ -25,6 +25,8 @@ export function AboutPage() {
           <dd>{shownVersion(app.version)}</dd>
           <dt>{t('Hệ điều hành')}</dt>
           <dd>{SYSTEMS[app.platform] ?? app.platform}</dd>
+          <dt>{t('Giấy phép')}</dt>
+          <dd>Apache License 2.0</dd>
         </dl>
       </Block>
       <UpdateLines />

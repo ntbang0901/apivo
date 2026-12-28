@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "Lấy giá trị từ kho bí mật ngoài: HashiCorp Vault, AWS, 1Password, lệnh ngoài. Không biết gì về app"
 
 [dependencies]
