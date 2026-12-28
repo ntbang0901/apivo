@@ -115,6 +115,7 @@ export function end(): void {
 function forget(): void {
   latest += 1;
   stops += 1;
+  asking = null;
 }
 
 /** Phần ruột không trả lời thì nó cũng không còn giữ bản kế hoạch nào. */
@@ -139,20 +140,32 @@ export function startOver(): void {
   discard(id);
 }
 
+/** The question to git whose answer is still wanted. Anything the user does next replaces it. */
+let asking: symbol | null = null;
+
+/** Takes what the user is typing. */
+export function changeText(text: string): void {
+  // The answer about the old address no longer matters, and nothing else would end the waiting line.
+  if (asking) set({ reading: false });
+  asking = null;
+  set({ text, picked: {}, probed: null, problem: null });
+}
+
 /** Reads pasted or submitted text. A repository address stops first, to choose a branch and folder. */
 export async function takeText(text: string): Promise<void> {
   const { id, page } = get();
   if (page !== 'preview') set({ text, picked: {}, probed: null, page: 'input', problem: null });
   if (page !== 'preview' && isAddress(text)) {
     const address = text.trim();
-    const isLeft = () => get().id !== id || get().text !== text;
     const repo = await call('import.address', { text: address }).catch(() => null);
-    if (repo || isLeft()) return;
+    if (repo || get().id !== id || get().text !== text) return;
     // A self-hosted Git server does not show in its address, so git has to be asked.
+    const mine = Symbol();
+    asking = mine;
     set({ reading: true });
     const found = await call('import.probe', { text: address }).catch(() => null);
-    // The user stopped the reading while git was being asked.
-    if (isLeft() || !get().reading) return;
+    if (asking !== mine) return;
+    asking = null;
     set({ reading: false, probed: found ? address : null });
     if (found) return;
   }
@@ -170,6 +183,7 @@ export function readRepo(): Promise<void> {
 export async function addSources(added: ImportSource[]): Promise<void> {
   const { id, applying } = get();
   if (!id || !added.length || applying) return;
+  asking = null;
   const sources = [...before(added), ...added];
   const turn = ++latest;
   set({ reading: true, pending: sources, problem: null });
@@ -200,6 +214,7 @@ export async function addFiles(data: DataTransfer): Promise<void> {
   const known = pending ?? (page === 'preview' ? sources : []);
   const opening = sourcesFrom(data, foldersOf(known));
   const since = stops;
+  asking = null;
   // Mở vài nghìn file mất vài giây, không báo gì thì tưởng là thả trượt.
   set({ reading: true, problem: null });
   const added = await attempt(t('Chưa đọc được'), () => opening);

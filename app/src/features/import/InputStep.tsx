@@ -11,7 +11,7 @@ import { Problem } from './Problem';
 import { Reading } from './Reading';
 import { RepoFields } from './RepoFields';
 import { isAddress, isPath } from './sources';
-import { addSources, readRepo, takeText, useImport } from './state';
+import { addSources, changeText, readRepo, takeText, useImport } from './state';
 
 /** Chờ người dùng ngừng gõ rồi mới đọc. Dán thì đọc ngay. */
 const TYPING_DELAY = 600;
@@ -50,7 +50,7 @@ export function InputStep() {
   const type = (event: ChangeEvent<HTMLTextAreaElement>) => {
     const { value } = event.target;
     const { inputType } = event.nativeEvent as InputEvent;
-    useImport.setState({ text: value, picked: {}, probed: null, problem: null });
+    changeText(value);
     clearTimeout(timer.current);
     if (inputType === 'insertFromPaste' || inputType === 'insertFromDrop') {
       if (value.trim()) void takeText(value);

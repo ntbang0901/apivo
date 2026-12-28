@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { InputStep } from './InputStep';
-import { begin, end, takeText, useImport } from './state';
+import { addSources, begin, end, takeText, useImport } from './state';
 
 const REPO = 'git@github.com:nhom/kho.git';
 
@@ -63,5 +63,47 @@ it('a self-hosted Git server of any name still offers its branches', async () =>
     expect.objectContaining({
       sources: [{ type: 'text', text: address, branch: '', folder: '' }],
     }),
+  ]);
+});
+
+it('an address changed while git is being asked no longer waits for the old answer', async () => {
+  const answers: ((found: null) => void)[] = [];
+  const engine = fakeEngine({
+    'import.formats': () => [],
+    'import.address': () => null,
+    'import.probe': () => new Promise<null>((answer) => answers.push(answer)),
+    'import.read': () => ({ files: [], ignored: [], ignoredCount: 0 }),
+  });
+  fillWorld([]);
+  begin();
+  render(<InputStep />);
+  const box = screen.getByRole('textbox');
+  await userEvent.type(box, 'https://slow.test/a{Enter}');
+  expect(await screen.findByRole('button', { name: 'Dừng' })).toBeVisible();
+  await userEvent.type(box, 'b');
+  expect(screen.queryByRole('button', { name: 'Dừng' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Tải về' })).toBeVisible();
+  answers[0]?.(null);
+  await Promise.resolve();
+  expect(engine.paramsOf('import.read')).toEqual([]);
+});
+
+it('a file dropped while git is being asked is not replaced by the address', async () => {
+  const answers: ((found: null) => void)[] = [];
+  const engine = fakeEngine({
+    'import.formats': () => [],
+    'import.address': () => null,
+    'import.probe': () => new Promise<null>((answer) => answers.push(answer)),
+    'import.read': () => new Promise(() => {}),
+  });
+  fillWorld([]);
+  begin();
+  const asked = takeText('https://slow.test/a');
+  await vi.waitFor(() => expect(answers).toHaveLength(1));
+  void addSources([{ type: 'path', path: '/tmp/a.json' }]);
+  answers[0]?.(null);
+  await asked;
+  expect(engine.paramsOf('import.read')).toEqual([
+    expect.objectContaining({ sources: [{ type: 'path', path: '/tmp/a.json' }] }),
   ]);
 });
