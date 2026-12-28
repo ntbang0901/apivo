@@ -31,22 +31,22 @@ test.describe('máy mới', () => {
       .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
       .toBe('ember-dark');
     await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
-    await page.getByRole('button', { name: 'Next', exact: true }).focus();
+    await page.getByRole('button', { name: 'Tiếp', exact: true }).focus();
     await page.keyboard.press('Enter');
 
-    await expect(intro(page, 'What do you use today?')).toBeVisible();
+    await expect(intro(page, 'Bạn đang dùng gì?')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Postman/ })).toBeFocused();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: /^Start fresh/ })).toBeFocused();
+    await expect(page.getByRole('button', { name: /^Bắt đầu mới/ })).toBeFocused();
     await page.keyboard.press('Enter');
 
-    const address = intro(page, 'Send your first request').getByRole('textbox');
+    const address = intro(page, 'Gửi request đầu tiên').getByRole('textbox');
     await expect(address).toHaveValue(/^http:\/\/127\.0\.0\.1:\d+\/xin-chao$/);
     await expect(address).toBeFocused();
     await page.keyboard.press('Enter');
 
-    await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
+    await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Khu nháp');
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByText('Đây là response đầu tiên của bạn').first()).toBeVisible();
     await expect(opened(page)).toHaveCount(0);

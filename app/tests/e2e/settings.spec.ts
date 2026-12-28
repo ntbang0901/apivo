@@ -26,7 +26,7 @@ test.describe('máy dùng tiếng Việt', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await page.keyboard.press('Meta+Comma');
     await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
-    await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Chung', exact: true })).toBeVisible();
   });
 });
 
@@ -34,7 +34,7 @@ test('tìm cài đặt, thấy mục đã đổi, đưa về mặc định', asy
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
   const search = page.getByRole('searchbox', { name: 'Search settings' });
-  await search.fill('dau nhay');
+  await search.fill('quotes');
   await page.getByRole('switch', { name: 'Close quotes automatically' }).click();
   await expect(page.getByRole('region', { name: 'General' })).toBeHidden();
   await expect(page.getByRole('region', { name: 'Editor' })).toBeVisible();

@@ -24,7 +24,7 @@ test('console cho thấy script in gì, hỏng ở đâu và request đi thế n
   );
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Try/ }).click();
-  await page.getByRole('treeitem', { name: /A script also picks requests/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Có script/ }).dblclick();
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
 

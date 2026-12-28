@@ -42,7 +42,7 @@ test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở
   );
 
   await page.getByRole('searchbox', { name: 'Filter rows' }).fill('DH99999');
-  await expect(page.getByText('1 of 100.000 rows')).toBeVisible();
+  await expect(page.getByText('1 of 100,000 rows')).toBeVisible();
   await page.getByRole('searchbox', { name: 'Filter rows' }).fill('');
   await expect(page.getByText('100,000 rows', { exact: true })).toBeVisible();
   await table.getByRole('button', { name: 'tiền' }).click();

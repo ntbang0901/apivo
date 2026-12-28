@@ -135,7 +135,7 @@ test('đổi lệnh cURL chép từ nơi khác sang mã, rồi mở lệnh đó 
   await expect(code(page)).toContainText('{{y}}');
 
   await command.fill("curl 'https://a.test");
-  await expect(dialog.getByRole('alert')).toContainText('dấu nháy');
+  await expect(dialog.getByRole('alert')).toContainText('quote is opened');
   const make = dialog.getByRole('button', { name: 'Create a request from the cURL command' });
   await expect(make).toBeDisabled();
   await command.fill(line);

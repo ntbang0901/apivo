@@ -190,7 +190,7 @@ test('môi trường thật: thôi ở hộp xác nhận thì server không nh�
   await button(page, 'Run 1 request').click();
   const ask = dialog(page, 'Run in Thật?');
   await expect(ask).toContainText('About to send 2 requests, iterations: 2.');
-  await expect(ask.getByRole('textbox', { name: 'Code', exact: true })).toBeFocused();
+  await expect(ask.getByRole('textbox', { name: 'Mã' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.waitForTimeout(300);

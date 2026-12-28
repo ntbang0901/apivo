@@ -259,7 +259,7 @@ second(
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue('https://binh.test/1');
     await status(page)
-      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
+      .getByRole('button', { name: /conflict/i })
       .click();
     await questionDialog(page).getByRole('button', { name: 'Keep current' }).click();
     await an.call('sync.now');
@@ -269,7 +269,7 @@ second(
 
     await clash(an, binh, first, 2);
     await status(page)
-      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
+      .getByRole('button', { name: /conflict/i })
       .click();
     await questionDialog(page).getByRole('button', { name: 'Merge manually' }).click();
     const editor = questionDialog(page).getByRole('textbox', { name: 'Merged version' });
@@ -282,7 +282,7 @@ second(
 
     await clash(an, binh, first, 3);
     await status(page)
-      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
+      .getByRole('button', { name: /conflict/i })
       .click();
     await questionDialog(page).getByRole('button', { name: 'Keep both' }).click();
     await expect(tree(page, /Danh sách sách \(.*copy\)/)).toBeVisible();
@@ -307,7 +307,7 @@ second(
     await change(binh, other, { url: 'https://binh.test/don' });
     await clash(an, binh, first, 1);
     await status(page)
-      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
+      .getByRole('button', { name: /conflict/i })
       .click();
     const dialog = questionDialog(page);
     const keep = dialog.getByRole('button', { name: 'Keep current' });
@@ -345,7 +345,7 @@ second(
     await an.call('sync.now');
 
     await status(page)
-      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
+      .getByRole('button', { name: /conflict/i })
       .click();
     const dialog = questionDialog(page);
     const place = (name: string) => dialog.getByRole('radiogroup', { name });

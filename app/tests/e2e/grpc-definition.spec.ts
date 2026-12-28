@@ -57,7 +57,7 @@ test('dùng thư mục tại chỗ, rồi đặt cho cả collection và hoàn t
   await code(page, '0 OK');
 
   await tab(page, /^Definition/).click();
-  await definition(page).getByRole('button', { name: 'Clear' }).first().waitFor();
+  await definition(page).getByRole('button', { name: 'Remove' }).first().waitFor();
   await page.getByRole('button', { name: 'Use for the whole collection' }).click();
   await expect(definition(page)).toContainText('Use the files of Cửa hàng');
   await page.getByRole('button', { name: 'Undo' }).click();
