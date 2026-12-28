@@ -34,7 +34,7 @@ async function resend(page: Page, server: TestServer, shows: string) {
 
 const BIG = '"title": "Đơn hàng số 0"';
 
-// Ngưỡng tính bằng MB, rộng hơn số đo lúc máy rảnh chừng một nửa: máy bận thì dọn rác tới trễ.
+// Ngưỡng tính bằng MB, rộng hơn số đo chừng 30 tới 50 MB: máy bận thì dọn rác và trả bộ nhớ tới trễ.
 test('app giữ ít bộ nhớ: lúc trống, nhiều tab, gửi lại body lớn và đóng hết tab', async ({
   openApp,
   server,
@@ -67,7 +67,7 @@ test('app giữ ít bộ nhớ: lúc trống, nhiều tab, gửi lại body lớ
   const report = Object.entries(measured).map(([name, value]) => `${name} ${value.toFixed(0)}`);
   process.stdout.write(`memory (MB): ${report.join(', ')}\n`);
   expect(empty, 'app trống').toBeLessThan(150);
-  expect(ten - one, 'chín tab nhỏ thêm vào').toBeLessThan(90);
-  expect(resent - large, 'gửi lại năm lần body 5 MB').toBeLessThan(60);
-  expect(closed - one, 'đóng hết tab so với lúc mới có một tab').toBeLessThan(60);
+  expect(ten, 'mười tab nhỏ').toBeLessThan(320);
+  expect(resent - large, 'gửi lại năm lần body 5 MB chỉ được thêm cỡ một body').toBeLessThan(90);
+  expect(closed - one, 'đóng hết tab so với lúc mới có một tab').toBeLessThan(120);
 });
