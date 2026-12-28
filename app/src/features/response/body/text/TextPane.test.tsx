@@ -127,3 +127,17 @@ test('chữ rất dài thì hiện phần đầu ngay rồi đổ tiếp, xong m
   await waitFor(() => expect(second.ready).toHaveBeenCalled());
   expect(second.editor().state.selection.main.head).toBe(length);
 });
+
+test('người dùng đã đặt con trỏ trong lúc chữ còn đang về thì không bị kéo lại chỗ cũ', async () => {
+  const { made } = served('đang đọc dở');
+  const first = show(made());
+  await waitFor(() => expect(first.ready).toHaveBeenCalled());
+  first.editor().dispatch({ selection: { anchor: 9 } });
+  first.unmount();
+
+  const second = show(made());
+  await waitFor(() => expect(second.editor().state.doc.length).toBeGreaterThan(0));
+  second.editor().dispatch({ selection: { anchor: 2 } });
+  await waitFor(() => expect(second.ready).toHaveBeenCalled());
+  expect(second.editor().state.selection.main.head).toBe(2);
+});

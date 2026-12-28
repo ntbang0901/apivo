@@ -119,7 +119,7 @@ export function TextPane(props: Props) {
       const old = pending.current;
       if (!old || !view.current || poured.current < old.poured) return;
       pending.current = null;
-      goBack(view.current, old);
+      if (!isTouched(view.current)) goBack(view.current, old);
     };
     const pour = async () => {
       settle();
@@ -218,6 +218,10 @@ function textAt(text: BodyText, count: number): string | null {
   }
   return parts.join('');
 }
+
+/** Người dùng đã cuộn hay đặt con trỏ trong lúc chữ còn đang đổ vào thì không kéo họ đi chỗ khác. */
+const isTouched = ({ scrollDOM, state }: EditorView): boolean =>
+  scrollDOM.scrollTop > 0 || !state.selection.main.empty || state.selection.main.head > 0;
 
 function goBack(view: EditorView, { head, folds, scroll }: Saved): void {
   const found: StateEffect<unknown>[] = [scroll];
