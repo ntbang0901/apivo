@@ -1,4 +1,4 @@
-//! Mục nào trong két đang được dùng ở đâu.
+//! Where each vault item is used.
 
 use std::collections::BTreeSet;
 
@@ -20,17 +20,17 @@ pub(super) fn routes() -> Vec<Route> {
 
 #[derive(Clone, Debug, Serialize, TS)]
 struct VaultUse {
-    /// Tên mục trong két.
+    /// Vault item name.
     name: String,
     item: String,
     kind: Kind,
-    /// Tên collection, folder, request hoặc environment.
+    /// Name of the collection, folder, request or environment.
     label: String,
-    /// Trường chứa nó, ví dụ `headers`.
+    /// The field holding it, such as `headers`.
     place: String,
 }
 
-/// Trong workspace đang mở, tính theo bản đã lưu.
+/// In the open workspace, as saved.
 async fn uses(ctx: Ctx, _: Nothing) -> Result<Vec<VaultUse>, ApiError> {
     ctx.files(|files| {
         let mut found = vec![];
@@ -59,7 +59,7 @@ fn in_entry(entry: &Entry) -> Result<Vec<VaultUse>, StoreError> {
     else {
         return Ok(vec![]);
     };
-    // Mẫu là bản chép của lần gửi cũ, không được gửi đi.
+    // Examples are copies of past sends and are not sent.
     fields.remove("examples");
     let mut found = vec![];
     for (place, value) in &fields {
@@ -89,7 +89,7 @@ pub(crate) fn collect(value: &Value, names: &mut BTreeSet<String>) {
     }
 }
 
-/// Tên trong các `{{vault:tên}}`.
+/// Names inside `{{vault:name}}`.
 fn references(text: &str) -> Vec<String> {
     let mut found = vec![];
     for part in text.split("{{vault:").skip(1) {
@@ -102,17 +102,17 @@ fn references(text: &str) -> Vec<String> {
     found
 }
 
-/// Tên viết thẳng trong các lời gọi `pm.vault`. Tên ghép từ biến thì không biết trước được.
+/// Literal names in `pm.vault` calls. Names built from variables cannot be known ahead.
 pub(super) fn in_script(script: &str) -> Vec<String> {
     asked_names(script).flatten().collect()
 }
 
-/// Script có lời gọi `pm.vault` mà tên mục chỉ biết được lúc chạy.
+/// A script calls `pm.vault` with a name only known at run time.
 pub(crate) fn builds_names(script: &str) -> bool {
     asked_names(script).any(|name| name.is_none())
 }
 
-/// Mỗi lời gọi một phần tử, `None` khi tên không phải một chuỗi viết thẳng.
+/// One entry per call, `None` when the name is not a string literal.
 fn asked_names(script: &str) -> impl Iterator<Item = Option<String>> {
     script.split(".vault.").skip(1).filter_map(|call| {
         let (method, rest) = call.split_once('(')?;
@@ -120,7 +120,7 @@ fn asked_names(script: &str) -> impl Iterator<Item = Option<String>> {
     })
 }
 
-/// Tham số đầu của lời gọi, khi nó đúng là một chuỗi và không ghép thêm gì.
+/// The call's first argument, when it is exactly one string with nothing concatenated.
 fn literal(arguments: &str) -> Option<String> {
     let quote = arguments.chars().next().filter(|c| "'\"`".contains(*c))?;
     let (name, after) = arguments[1..].split_once(quote)?;

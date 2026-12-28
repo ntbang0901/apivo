@@ -17,7 +17,7 @@ use crate::domain::{
     workspace::CloneStage,
 };
 
-/// Tin báo cho mọi cửa sổ khi có gì đổi mà không phải do chính cửa sổ đó vừa làm.
+/// Told to every window when something changes not caused by that window.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(
     tag = "type",
@@ -25,88 +25,89 @@ use crate::domain::{
     rename_all_fields = "camelCase"
 )]
 pub enum AppEvent {
-    /// Phần tử được thêm, sửa hay xóa, kể cả khi file bị sửa từ bên ngoài.
+    /// Items added, edited or deleted, outside edits included.
     ItemsChanged {
         added: Vec<String>,
         changed: Vec<String>,
         removed: Vec<String>,
-        /// Thứ tự hoặc chỗ đứng trong cây đã đổi.
+        /// Order or position in the tree changed.
         moved: bool,
     },
     TrashChanged,
-    /// `pm.state` của một mock code vừa đổi.
+    /// A code mock's `pm.state` changed.
     MockStateChanged {
         id: String,
     },
-    /// Monitor của workspace được thêm, sửa, xóa, bật, tắt, hoặc tiến trình khác vừa chạy chúng.
+    /// Workspace monitors were added, edited, deleted, toggled, or another process ran them.
     MonitorsChanged,
-    /// Một monitor vừa xong một lượt.
+    /// A monitor finished a run.
     MonitorRan {
         monitor: String,
         point: MonitorPoint,
     },
-    /// Nháp được ghi hoặc bỏ. Mọi cửa sổ cùng mở một workspace dùng chung nháp.
+    /// A draft was written or dropped. Windows on one workspace share drafts.
     DraftChanged {
         id: String,
-        /// Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
+        /// The window that wrote it, so it need not hear itself.
         window: Option<String>,
     },
-    /// Tên, mô tả, màu hoặc môi trường mặc định của workspace đang mở đã đổi.
+    /// The open workspace's name, description, colour or default environment changed.
     WorkspaceChanged,
-    /// Danh sách workspace trên máy này đã đổi.
+    /// The list of workspaces on this machine changed.
     WorkspacesChanged,
-    /// Thư mục đã sang chỗ khác. Cửa sổ phải mở lại ở chỗ mới.
+    /// The directory moved. Windows must reopen at the new place.
     WorkspaceMoved {
         path: String,
     },
-    /// Không còn thấy thư mục của workspace đang mở.
+    /// The open workspace's directory is gone.
     WorkspaceLost,
-    /// Workspace đang mở vừa bị xóa.
+    /// The open workspace was just deleted.
     WorkspaceRemoved,
-    /// Một lần gửi vừa sang bước khác, trước khi có response.
+    /// A send moved to another step before any response.
     Sending {
         send: String,
-        /// `máy:cổng` đang mở kết nối tới. `null` là đã nối được và đợi server trả lời.
+        /// `host:port` being connected to. `null` once connected and waiting for the server.
         connecting: Option<String>,
     },
-    /// Một lần gửi bắt đầu hoặc thôi đợi giá trị từ kho bí mật ngoài. Nhiều kho có thể cùng được đợi.
+    /// A send started or stopped waiting for a value from an external secret store. Several may be
+    /// awaited.
     ReadingStore {
         send: String,
         store: String,
         done: bool,
     },
-    /// Response của một lần gửi đang về và vừa có thêm. Đọc bằng `response.incoming`.
+    /// A send's response is arriving and grew. Read it with `response.incoming`.
     Receiving {
         send: String,
-        /// Tên của response trong bộ nhớ.
+        /// Name of the response in memory.
         id: String,
-        /// Tăng khi server được hỏi lại, ví dụ Digest: phần đã đọc trước đó bỏ đi.
+        /// Increases when the server is asked again, such as Digest: drop what was read.
         turn: u32,
         status: u16,
         bytes: u64,
-        /// Số sự kiện SSE đã trọn.
+        /// Complete SSE events.
         events: u64,
-        /// Đã nhận xong, lần gửi chỉ còn chạy script sau response.
+        /// Fully received; the send only runs post-response scripts now.
         done: bool,
     },
     CloneProgress {
         job: String,
         stage: CloneStage,
-        /// Phần trăm của chặng này.
+        /// Percentage of this phase.
         percent: u8,
     },
-    /// Giá trị riêng của biến trong các scope này đã đổi, thường là do script.
+    /// Local variable values in these scopes changed, usually by scripts.
     ValuesChanged {
         scopes: Vec<String>,
     },
     CookiesChanged,
-    /// Có token vừa được lấy, làm mới, chọn hay xóa.
+    /// A token was fetched, refreshed, chosen or deleted.
     TokensChanged,
-    /// Một lần đăng nhập đang chờ vừa sang bước khác.
+    /// A pending sign-in moved to another step.
     LoginChanged {
         login: LoginView,
     },
-    /// Một file `.env` đang theo dõi vừa đổi, hoặc danh sách file theo dõi đã khác.
+    /// A followed `.env` file changed, or the followed list did.
     EnvFilesChanged,
     SettingsChanged,
     HistoryAdded {
@@ -116,40 +117,40 @@ pub enum AppEvent {
     Console {
         entries: Vec<ConsoleEntry>,
     },
-    /// Mục, khóa, kho ngoài hoặc quyền dùng két đã đổi.
+    /// Items, lock, external stores or vault permissions changed.
     VaultChanged,
-    /// Một lần đăng nhập kho ngoài sang bước khác.
+    /// An external store sign-in moved to another step.
     KeystoreSignIn {
         view: KeystoreSignInView,
     },
-    /// Một lần gửi hay một lần chạy đang đứng đợi người dùng. Trả lời bằng `asks.answer`, hoặc
-    /// `vault.unlock` khi nó đợi két mở.
+    /// A send or run is waiting for the user. Answer with `asks.answer`, or `vault.unlock` when it
+    /// waits for the vault.
     Asked {
         ask: Ask,
     },
-    /// Câu hỏi này đã có trả lời, hoặc lần gửi đã bị hủy.
+    /// This question was answered, or the send canceled.
     AskClosed {
         id: u64,
     },
     RunStarted {
         entry: RunEntry,
     },
-    /// Những request vừa xong, gom lại chừng mỗi 100 ms.
+    /// Requests just finished, batched about every 100 ms.
     RunProgress {
         run: i64,
         rows: Vec<RunRow>,
         counts: RunCounts,
-        /// Mili giây từ lúc bắt đầu.
+        /// Milliseconds since start.
         elapsed: f64,
-        /// Request đang chạy, là vị trí trong danh sách request của lần chạy.
+        /// The running request, by position in the run's request list.
         now: Option<u32>,
     },
     RunEnded {
         entry: RunEntry,
     },
-    /// Danh sách các lần chạy đã đổi: xóa, đưa lại hoặc nhập vào.
+    /// The list of runs changed: deleted, restored or imported.
     RunsChanged,
-    /// Một nguồn đang được nạp: đã đọc `done` trên `total` byte của file.
+    /// A source is loading: `done` of `total` file bytes read.
     DataProgress {
         job: String,
         source: String,
@@ -160,36 +161,36 @@ pub enum AppEvent {
         dataset: String,
         source: String,
     },
-    /// Câu đang chạy đã có thêm dòng. `done` là đã chạy xong, kể cả khi hỏng giữa chừng.
+    /// The running query got more rows. `done` means finished, even by failure.
     QueryProgress {
         job: String,
         rows: f64,
         done: bool,
         trouble: Option<DatasetTrouble>,
     },
-    /// File dữ liệu trong `datasets/` vừa đổi.
+    /// Data files in `datasets/` changed.
     DataFilesChanged,
-    /// Kho tin của một phiên đã đổi. Gom lại chừng mỗi 100 ms, không mang nội dung.
+    /// A session's message log changed. Batched about every 100 ms, without content.
     LiveChanged {
         log: String,
-        /// Số tin đã vào từ lần xóa gần nhất, kể cả những tin đã bị bỏ.
+        /// Messages received since the last clear, dropped ones included.
         total: u64,
-        /// Số thứ tự của tin mới nhất, 0 khi đang trống.
+        /// Sequence number of the latest message, 0 when empty.
         last: u64,
         dropped: u64,
     },
-    /// Mức xử lý, danh sách bỏ qua, mẫu riêng hay kết quả quét bí mật đã đổi.
+    /// Handling level, ignore list, custom patterns or secret scan results changed.
     ScanChanged,
-    /// Đang quét bí mật.
+    /// Scanning for secrets.
     ScanProgress {
         job: String,
-        /// Số workspace đã quét xong.
+        /// Workspaces scanned.
         done: u32,
         total: u32,
-        /// ID của workspace đang quét.
+        /// ID of the workspace being scanned.
         workspace: String,
     },
-    /// Một mock vừa bật, tắt, đổi kịch bản, hoặc lịch sử chạy của mock đã đổi.
+    /// A mock started, stopped, switched scenario, or its run history changed.
     MocksChanged,
     /// Whoever remembers a scenario by name, such as run settings not saved yet, has to follow.
     ScenarioRenamed {
@@ -197,15 +198,15 @@ pub enum AppEvent {
         from: String,
         to: String,
     },
-    /// Những lời gọi mock vừa nhận, gom lại chừng mỗi 100 ms.
+    /// Calls a mock just received, batched about every 100 ms.
     MockCalls {
         #[ts(type = "number")]
         run: i64,
-        /// Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
+        /// Empty when too many at once: the UI rereads from the log.
         rows: Vec<CallRecord>,
         counts: MockCounts,
     },
-    /// Một phiên WebSocket sang trạng thái khác, hoặc server vừa ping.
+    /// A WebSocket session changed state, or the server pinged.
     SocketChanged {
         session: String,
         state: SocketState,
@@ -214,30 +215,30 @@ pub enum AppEvent {
         heartbeat: SocketHeartbeat,
         step: u64,
     },
-    /// Server đã thêm, bỏ, đăng nhập hay đăng xuất.
+    /// A server was added, removed, signed in or out.
     RemotesChanged,
-    /// Trạng thái đồng bộ của workspace đang mở đã đổi.
+    /// The open workspace's sync state changed.
     SyncChanged {
         state: LinkState,
     },
-    /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
+    /// Events were lost because a listener was too slow. The UI must reread everything.
     Resync,
 }
 
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Envelope {
-    /// `null` là chuyện của cả app.
+    /// `null` means app-wide.
     pub workspace: Option<String>,
     pub event: AppEvent,
 }
 
-/// Dòng tin tới một cửa sổ.
+/// The event stream to one window.
 pub struct Events(pub(crate) Receiver<Envelope>);
 
 impl Events {
-    /// Tin kế tiếp, hoặc `None` khi app đã đóng. Nghe quá chậm thì nhận [`AppEvent::Resync`] thay
-    /// cho những tin đã rơi.
+    /// The next event, or `None` when the app closed. A too slow listener gets [`AppEvent::Resync`]
+    /// instead of the lost ones.
     pub async fn next(&mut self) -> Option<Envelope> {
         match self.0.recv().await {
             Ok(envelope) => Some(envelope),

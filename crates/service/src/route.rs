@@ -18,14 +18,14 @@ use crate::{
 
 type Reply = Pin<Box<dyn Future<Output = Result<Value, ApiError>> + Send>>;
 
-/// Một phương thức giao diện gọi được: tên, việc phải làm, và kiểu của tham số và kết quả.
+/// A method the UI can call: its name, work, and parameter and result types.
 pub(crate) struct Route {
     pub method: &'static str,
     handler: Box<dyn Fn(Ctx, Value) -> Reply + Send + Sync>,
     pub describe: fn(&mut Types) -> Signature,
 }
 
-/// Tham số của phương thức không cần tham số.
+/// Parameters of a method that needs none.
 #[derive(Debug, Deserialize, TS)]
 pub(crate) struct Nothing {}
 
@@ -61,8 +61,8 @@ impl Route {
     }
 }
 
-/// Việc nào panic thì chỉ việc đó hỏng. Để panic đi tiếp thì nơi gọi đợi mãi một câu trả lời không bao
-/// giờ tới.
+/// A panicking job only fails itself. Letting the panic go on would leave the caller waiting
+/// forever.
 async fn survive(mut work: Reply) -> Result<Value, ApiError> {
     poll_fn(|context| {
         let step = AssertUnwindSafe(|| work.as_mut().poll(context));

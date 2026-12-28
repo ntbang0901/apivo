@@ -1,4 +1,4 @@
-//! Thư mục của workspace: xem trước, gợi ý chỗ, tìm lại và chuyển đi.
+//! The workspace directory: preview, suggest, locate again and move.
 
 use std::{
     env, fs, io,
@@ -18,10 +18,10 @@ use super::{
 };
 use crate::{ApiError, AppEvent, ctx::Ctx, space::Space};
 
-/// Người dùng hay chọn nhầm thư mục mẹ, nên tìm thêm chừng này cấp bên trong.
+/// Users often pick the parent, so look this many levels inside.
 const DEPTH: usize = 2;
 
-/// Đường dẫn người dùng gõ. `~` là thư mục riêng của họ.
+/// The path the user typed. `~` is their home directory.
 pub(crate) fn expand(text: &str) -> Result<PathBuf, ApiError> {
     let text = text.trim();
     let path = match text.strip_prefix('~') {
@@ -53,13 +53,13 @@ pub(crate) struct FolderPath {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct FolderInfo {
-    /// Đường dẫn đầy đủ của thứ vừa hỏi.
+    /// The full path of what was asked.
     path: String,
     exists: bool,
     is_workspace: bool,
-    /// Có file khác bên trong. Vẫn tạo workspace được, ví dụ trong một repo code.
+    /// Other files are inside. A workspace can still be created, for example in a code repository.
     has_files: bool,
-    /// Workspace gần nhất chứa thư mục này.
+    /// The nearest workspace containing this directory.
     inside: Option<String>,
 }
 
@@ -79,7 +79,7 @@ pub(super) async fn inspect(_: Ctx, params: FolderPath) -> Result<FolderInfo, Ap
     .await?)
 }
 
-/// Workspace đặt thẳng ở thư mục riêng của người dùng sẽ ôm luôn mọi thư mục khác bên trong.
+/// A workspace right in the home directory would swallow every other directory in it.
 pub(crate) fn refuse_home(root: &Path) -> Result<(), ApiError> {
     if holds_home(root) {
         return Err(ApiError::refused(
@@ -89,7 +89,7 @@ pub(crate) fn refuse_home(root: &Path) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Thư mục chưa có cũng coi là trống.
+/// A directory that does not exist counts as empty.
 pub(super) fn is_empty(path: &Path) -> bool {
     path.read_dir()
         .map_or(!path.exists(), |mut entries| entries.next().is_none())
@@ -100,7 +100,7 @@ pub(crate) struct NameForFolder {
     name: String,
 }
 
-/// Một thư mục còn trống trong `~/s1post`, đặt theo tên workspace.
+/// An empty directory in `~/s1post`, named after the workspace.
 pub(super) async fn suggest(_: Ctx, params: NameForFolder) -> Result<String, ApiError> {
     let base = home()?.join("s1post");
     let name = Workspace::folder_name(&params.name);
@@ -119,7 +119,7 @@ pub(crate) struct PlaceWorkspace {
     path: String,
 }
 
-/// Người dùng đã tự dời thư mục và chỉ cho app chỗ mới.
+/// The user moved the directory and points the app at the new place.
 pub(super) async fn locate(ctx: Ctx, params: PlaceWorkspace) -> Result<String, ApiError> {
     let row = row(&ctx, &params.id)?;
     let chosen = expand(&params.path)?;
@@ -165,7 +165,7 @@ pub(super) fn children(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// Ghi chỗ mới và cho những cửa sổ đang mở workspace này sang đó.
+/// Records the new place and moves windows with this workspace open to it.
 pub(super) async fn settle_at(ctx: &Ctx, id: &str, root: PathBuf) -> Result<String, ApiError> {
     let path = root.display().to_string();
     if ctx.app.space(id).is_some() {
@@ -177,7 +177,7 @@ pub(super) async fn settle_at(ctx: &Ctx, id: &str, root: PathBuf) -> Result<Stri
     Ok(path)
 }
 
-/// Chuyển cả thư mục sang chỗ mới.
+/// Moves the whole directory.
 pub(super) async fn relocate(ctx: Ctx, params: PlaceWorkspace) -> Result<String, ApiError> {
     let row = known::row(&ctx, &params.id)?;
     scratch::refuse(&ctx, &row.path)?;
@@ -200,7 +200,7 @@ fn carry(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> Result<(), ApiEr
             to.display()
         )));
     }
-    // Kiểm trước khi tạo thư mục mẹ, để không để lại thư mục thừa bên trong chính workspace.
+    // Check before creating parents, so no stray directory is left inside the workspace itself.
     let parent = to.parent().unwrap_or(to);
     let ancestor = parent.ancestors().find(|dir| dir.exists());
     if ancestor.is_some_and(|dir| real(dir).starts_with(real(from))) {
@@ -209,7 +209,7 @@ fn carry(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> Result<(), ApiEr
     move_folder(space, from, to).map_err(|error| not_moved(&error))
 }
 
-/// Đổi tên thư mục sang một chỗ còn trống hoặc chưa có.
+/// Renames the directory to an empty or missing place.
 pub(super) fn move_folder(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> io::Result<()> {
     fs::create_dir_all(to.parent().unwrap_or(to))?;
     if to.exists() {
@@ -233,7 +233,7 @@ pub(super) fn not_moved(error: &io::Error) -> ApiError {
     })
 }
 
-/// Vì sao không được đụng tới cả thư mục này: nó còn chứa thứ khác quan trọng của người dùng.
+/// Why the whole directory must not be touched: it holds other important things of the user.
 pub(super) fn precious(ctx: &Ctx, root: &Path) -> Result<Option<String>, ApiError> {
     let root = real(root);
     let holds = |path: &Path| real(path).starts_with(&root);

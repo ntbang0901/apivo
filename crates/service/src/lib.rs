@@ -1,7 +1,7 @@
-//! Mọi việc giao diện nhờ làm, gọi qua một cửa duy nhất: [`App::call`].
+//! Everything the UI asks for goes through one door: [`App::call`].
 //!
-//! Crate này không biết giao diện chạy ở đâu. Cửa sổ Tauri, trình duyệt lúc phát triển và server tự
-//! dựng đều gọi cùng các phương thức và nghe cùng các sự kiện.
+//! This crate does not know where the UI runs. The Tauri window, the development browser and the
+//! self-hosted server all call the same methods and hear the same events.
 
 mod app;
 mod bindings;

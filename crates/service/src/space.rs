@@ -1,4 +1,4 @@
-//! Một workspace đang mở.
+//! An open workspace.
 
 use std::{
     collections::HashMap,
@@ -34,7 +34,7 @@ use crate::{
     network,
 };
 
-/// Git và trình soạn thảo ghi nhiều file liền nhau, nên đợi yên một lúc rồi mới đọc lại một lần.
+/// Git and editors write many files at once, so wait for quiet and reread once.
 pub(crate) const SETTLE: Duration = Duration::from_millis(200);
 
 pub(crate) type Watcher = Debouncer<RecommendedWatcher, RecommendedCache>;
@@ -43,35 +43,37 @@ pub(crate) struct Space {
     pub id: String,
     pub root: PathBuf,
     jar: Arc<Jar>,
-    /// Sống lâu hơn `runner`, để hai lần gửi quanh lúc đổi cài đặt vẫn chờ nhau khi làm mới token.
+    /// Outlives `runner`, so two sends around a settings change still wait for each other when
+    /// refreshing a token.
     tokens: Arc<Tokens>,
     pub logins: Logins,
     pub sockets: Sessions,
-    /// Tin của các kết nối đang mở.
+    /// Messages of open connections.
     pub logs: Logs,
     pub latest: Latest,
     pub renames: Renames,
-    /// Chữ trong kho của máy ở lần đọc hay ghi cuối: mốc để biết ai đã đổi gì từ đó. Giữ khóa cả
-    /// trong lúc chép xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên bản mới.
+    /// The text in the machine store at the last read or write: the reference for who changed what
+    /// since. Locked while writing to disk too, so two jobs finishing together do not write old
+    /// over new.
     kept_cookies: Mutex<String>,
     files: Mutex<Workspace>,
-    /// Bản gần nhất của từng phần tử, để ghi lịch sử thay đổi.
+    /// The latest version of each item, to record change history.
     shadow: Mutex<Shadow>,
-    /// Giữ lại giữa các lần gửi để dùng lại kết nối.
+    /// Kept between sends to reuse connections.
     runner: Mutex<Option<Runner>>,
-    /// Các lần gửi đang chạy, để hủy được.
+    /// Sends in progress, so they can be canceled.
     active: Mutex<HashMap<String, Arc<Notify>>>,
     watcher: Mutex<Option<Watcher>>,
-    /// Nghe các file `.env` mà environment lấy giá trị từ đó. Chúng thường nằm ngoài workspace.
+    /// Watches `.env` files environments take values from. They are often outside the workspace.
     env_files: Mutex<Option<Watcher>>,
-    /// Số lần đã mở. Tải lại trang tính thêm một lần, nên số này có thể nhiều hơn số cửa sổ thật.
+    /// Times opened. Reloading a page counts again, so this may exceed the real windows.
     users: AtomicUsize,
-    /// Thư mục không còn ở chỗ cũ.
+    /// The directory is no longer where it was.
     lost: AtomicBool,
 }
 
 impl Space {
-    /// `id` là khóa của dữ liệu trên máy này, có thể khác ID trong file.
+    /// `id` is the data key on this machine, which may differ from the ID in the file.
     pub fn open(app: &App, id: String, files: Workspace) -> Result<Arc<Self>, ApiError> {
         let space = Self::quiet(app, id, files)?;
         space.watch(app);
@@ -79,7 +81,7 @@ impl Space {
         Ok(space)
     }
 
-    /// Như [`Space::open`] nhưng không nghe những gì đổi từ bên ngoài, dành cho một việc rồi bỏ.
+    /// Like [`Space::open`] but not watching outside changes, for one job and then dropped.
     pub fn quiet(app: &App, id: String, files: Workspace) -> Result<Arc<Self>, ApiError> {
         let kept = app.db().cookies(&id)?.unwrap_or_default();
         let jar = read_jar(&kept);
@@ -106,7 +108,7 @@ impl Space {
         }))
     }
 
-    /// Làm việc với file rồi báo những gì đã đổi, kể cả khi việc đó hỏng giữa chừng.
+    /// Works with files and reports what changed, also when the work fails midway.
     pub fn edit<T>(
         &self,
         app: &App,
@@ -115,7 +117,7 @@ impl Space {
         self.edit_as(app, None, work)
     }
 
-    /// Như [`Space::edit`], và ghi vào lịch sử rằng những thay đổi này là do `reason`.
+    /// Like [`Space::edit`], and records in history that these changes are due to `reason`.
     pub fn edit_as<T>(
         &self,
         app: &App,
@@ -127,8 +129,8 @@ impl Space {
             drop(files);
             return now.edit_as(app, reason, work);
         }
-        // Thư mục đã dời đi mà vẫn đọc thì cây thành trống, còn ghi thì dựng lại một thư mục ma ở
-        // chỗ cũ.
+        // Reading a moved directory empties the tree, and writing would recreate a ghost directory
+        // at the old place.
         let was_lost = self.lost.load(Ordering::Relaxed);
         if !self.is_here(app) {
             return Err(StoreError::Refused(format!(
@@ -143,7 +145,7 @@ impl Space {
         };
         let change = files.take_change();
         if !change.is_empty() {
-            // Còn giữ `files` nên các bản được ghi đúng thứ tự đã xảy ra.
+            // `files` is still held so versions are recorded in the order they happened.
             let versions = lock(&self.shadow).follow(&files, &change, reason);
             record::save(app, &self.id, &versions);
         }
@@ -152,12 +154,12 @@ impl Space {
         result
     }
 
-    /// Chỗ mới của workspace này, khi thư mục đã được chuyển đi trong lúc một lần gửi còn đang chạy.
+    /// The new place of this workspace, when the directory moved while a send was running.
     fn replacement(&self, app: &App) -> Option<Arc<Self>> {
         app.space(&self.id).filter(|now| now.root != self.root)
     }
 
-    /// Mất hay thấy lại thì báo cho các cửa sổ đúng một lần.
+    /// Tells windows exactly once when it is lost or found again.
     fn is_here(&self, app: &App) -> bool {
         let here = Workspace::is_workspace(&self.root);
         if self.lost.swap(!here, Ordering::Relaxed) == here {
@@ -171,14 +173,14 @@ impl Space {
         here
     }
 
-    /// Giữ yên file trong lúc làm việc với cả thư mục, ví dụ chuyển nó đi.
+    /// Keeps files still while working with the whole directory, such as moving it.
     pub fn hold<T>(&self, work: impl FnOnce() -> T) -> T {
         let _files = lock(&self.files);
         work()
     }
 
-    /// Như [`Space::hold`], cho việc dời thư mục đi. Bộ theo dõi file có thể nghe thấy trước khi chỗ
-    /// mới được mở, và lúc đó báo mất thư mục là báo nhầm.
+    /// Like [`Space::hold`], for moving the directory. The file watcher may notice before the new
+    /// place opens, and reporting it missing then would be wrong.
     pub fn move_away(&self, work: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
         self.hold(|| {
             work()?;
@@ -191,7 +193,7 @@ impl Space {
         self.users.fetch_add(1, Ordering::Relaxed);
     }
 
-    /// `true` khi không còn ai dùng.
+    /// `true` when nobody uses it any more.
     pub fn leave(&self) -> bool {
         let one_less = |users: usize| Some(users.saturating_sub(1));
         let relaxed = Ordering::Relaxed;
@@ -204,7 +206,7 @@ impl Space {
         self.users.load(Ordering::Relaxed) == 0
     }
 
-    /// Thay chỗ cho workspace cũ, vốn đang mở ở chừng đó cửa sổ.
+    /// Replaces the old workspace, open in that many windows.
     pub fn take_over(&self, old: &Self) {
         let users = old.users.load(Ordering::Relaxed);
         self.users.store(users, Ordering::Relaxed);
@@ -232,8 +234,8 @@ impl Space {
         app.sync().changed(&self.id);
     }
 
-    /// Theo dõi thư mục để thấy ngay những gì sửa từ bên ngoài. Không theo dõi được thì workspace
-    /// vẫn dùng bình thường; người dùng tự bấm tải lại.
+    /// Watches the directory to see outside changes at once. If watching fails the workspace still
+    /// works; the user reloads by hand.
     fn watch(self: &Arc<Self>, app: &App) {
         let space: Weak<Self> = Arc::downgrade(self);
         let app = app.downgrade();
@@ -243,7 +245,7 @@ impl Space {
                 return;
             };
             let ours = |path: &PathBuf| !is_hidden(path, &space.root);
-            // File dữ liệu của dataset không nằm trong cây, nên phải báo riêng.
+            // Dataset data files are not in the tree, so report them separately.
             let is_data = |path: &PathBuf| {
                 let inside = path.strip_prefix(&space.root).ok();
                 inside.is_some_and(|path| {
@@ -254,7 +256,7 @@ impl Space {
             if changed().flat_map(|event| &event.paths).any(is_data) {
                 app.emit(Some(space.id.clone()), AppEvent::DataFilesChanged);
             }
-            // File dùng chung cũng không nằm trong cây, mà đồng bộ vẫn phải gửi nó đi.
+            // Shared files are not in the tree either, but sync must still send them.
             let is_shared = |path: &PathBuf| {
                 let inside = path.strip_prefix(&space.root).ok();
                 inside.is_some_and(|path| {
@@ -283,7 +285,7 @@ impl Space {
         }
     }
 
-    /// Có đang nghe thư mục để đọc lại khi nó đổi từ bên ngoài không.
+    /// Whether the directory is watched to reload on outside changes.
     pub fn is_watched(&self) -> bool {
         lock(&self.watcher).is_some()
     }
@@ -303,7 +305,7 @@ impl Space {
         Ok(runner)
     }
 
-    /// Dùng kho cookie này thay cho kho của workspace.
+    /// Use this cookie jar instead of the workspace's.
     pub fn runner_with(&self, app: &App, jar: Arc<Jar>) -> Result<Runner, ApiError> {
         let settings = app.settings();
         let mut files = FileAccess::new(&self.root);
@@ -325,12 +327,12 @@ impl Space {
         Ok(Runner::new(config)?)
     }
 
-    /// Lần gửi sau dựng lại theo cài đặt mới. Những lần đang gửi không bị ảnh hưởng.
+    /// The next send rebuilds with the new settings. Sends in progress are unaffected.
     pub fn forget_runner(&self) {
         *lock(&self.runner) = None;
     }
 
-    /// Đăng ký một việc hủy được. Việc xong thì phải gọi [`Space::finish`].
+    /// Registers a cancellable job. When done it must call [`Space::finish`].
     pub fn begin(&self, id: &str) -> Arc<Notify> {
         let stop = Arc::new(Notify::new());
         lock(&self.active).insert(id.to_owned(), stop.clone());
@@ -341,13 +343,13 @@ impl Space {
         lock(&self.active).remove(id);
     }
 
-    /// `false` khi việc đó đã xong từ trước.
+    /// `false` when the job had already finished.
     pub fn cancel(&self, id: &str) -> bool {
         let stop = lock(&self.active).remove(id);
         stop.inspect(|stop| stop.notify_one()).is_some()
     }
 
-    /// Kho cookie, đã gồm cả những gì chương trình khác (`s1post send`) ghi vào từ lần trước.
+    /// The cookie jar, including what other programs (`s1post send`) wrote since last time.
     pub fn cookies(&self, app: &App) -> Result<&Arc<Jar>, ApiError> {
         self.take_in(app, &mut lock(&self.kept_cookies))?;
         Ok(&self.jar)
@@ -374,12 +376,12 @@ impl Space {
     }
 }
 
-/// Kho cookie hỏng thì bắt đầu lại với kho trống, còn hơn không mở được workspace.
+/// A broken cookie jar starts over empty, which beats not opening the workspace.
 fn read_jar(kept: &str) -> Jar {
     Jar::from_json(kept).unwrap_or_default()
 }
 
-/// File trong `.git` đổi liên tục mà không liên quan tới workspace.
+/// Files in `.git` change constantly and are unrelated to the workspace.
 fn is_hidden(path: &Path, root: &Path) -> bool {
     path.strip_prefix(root)
         .unwrap_or(path)

@@ -1,4 +1,4 @@
-//! File dữ liệu đi theo dataset khi khu nháp chuyển sang workspace khác.
+//! Data files going with datasets when the scratch space moves to another workspace.
 
 use std::{
     cell::Cell,
@@ -14,15 +14,16 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx};
 
-/// Một file dữ liệu đã chép sang workspace nhận. Bản gốc ở lại khu nháp, như khi xóa một dataset.
+/// A data file copied to the receiving workspace. The original stays in the scratch space, as when
+/// a dataset is deleted.
 #[derive(Clone, Serialize, Deserialize, TS)]
 pub(super) struct DataCopy {
     from: PathBuf,
-    /// Tính từ thư mục của workspace nhận.
+    /// Relative to the receiving workspace directory.
     to: String,
 }
 
-/// Đường dẫn các nguồn của một dataset, theo thứ tự trong file.
+/// Source paths of a dataset, in file order.
 type Paths = Vec<String>;
 
 fn paths_of(files: &Workspace, id: &str) -> Paths {
@@ -32,8 +33,8 @@ fn paths_of(files: &Workspace, id: &str) -> Paths {
     }
 }
 
-/// Chép file của những dataset này sang nơi nhận. Trả về đường dẫn mới của từng nguồn. File đã chép
-/// được ghi vào `copies` ngay, để hỏng giữa chừng vẫn dọn được.
+/// Copies these datasets' files to the destination. Returns each source's new path. Copied files go
+/// into `copies` at once, so a failure midway can still clean up.
 pub(super) async fn copy_files(
     source: &Ctx,
     target: &Ctx,
@@ -63,9 +64,9 @@ pub(super) async fn copy_files(
     moved
 }
 
-/// Chỉ file nằm hẳn trong khu nháp mới được chép: một liên kết dẫn ra ngoài mà cũng chép thì
-/// workspace nhận đọc được file chưa ai cho phép. File khác được ghi bằng đường dẫn đầy đủ, vì đường
-/// dẫn tính từ khu nháp sẽ trúng một file khác ở nơi nhận.
+/// Only files really inside the scratch space are copied: copying a link leading outside would let
+/// the receiving workspace read a file nobody allowed. Other files are written as full paths, since
+/// paths relative to the scratch space would hit another file there.
 fn bring(from: &Path, to: &Path, path: &str, made: &mut Vec<DataCopy>) -> Result<String, ApiError> {
     if path.is_empty() {
         return Ok(String::new());
@@ -100,7 +101,7 @@ fn bring(from: &Path, to: &Path, path: &str, made: &mut Vec<DataCopy>) -> Result
     Ok(kept)
 }
 
-/// Trỏ các dataset vừa sang nơi nhận tới file của chúng ở đó.
+/// Points the datasets just moved at their files there.
 pub(super) async fn point_to(
     target: &Ctx,
     datasets: Vec<String>,
@@ -124,8 +125,8 @@ pub(super) async fn point_to(
     target.files(point).await
 }
 
-/// Bỏ những file đã chép sang, trừ file đã bị sửa, file không còn bản gốc và file mà dataset khác ở
-/// đó đang dùng.
+/// Removes copied files, except edited ones, ones without an original and ones another dataset
+/// there uses.
 pub(super) async fn drop_copies(target: &Ctx, copies: &[DataCopy]) -> Result<(), ApiError> {
     if copies.is_empty() {
         return Ok(());

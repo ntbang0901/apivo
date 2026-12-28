@@ -1,4 +1,4 @@
-//! Workspace: tạo, mở, cài đặt, và cây đang hiện trong sidebar.
+//! Workspaces: create, open, settings, and the tree shown in the sidebar.
 
 mod absorb;
 mod adopt;
@@ -70,24 +70,24 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Khóa trong `s1post.yaml` giữ ID môi trường được chọn sẵn cho người mới mở.
+/// The `s1post.yaml` key holding the environment preselected for newcomers.
 const ENVIRONMENT: &str = "environment";
 
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WorkspaceInfo {
-    /// Khóa trên máy này. Hai bản chép của một thư mục có khóa khác nhau.
+    /// Key on this machine. Two copies of a directory have different keys.
     id: String,
     name: String,
     path: String,
     description: String,
-    /// Môi trường được chọn sẵn, nằm trong `s1post.yaml`.
+    /// The preselected environment, in `s1post.yaml`.
     environment: Option<String>,
-    /// Màu nằm trong `s1post.yaml`, ai mở workspace cũng thấy.
+    /// The colour in `s1post.yaml`, seen by everyone.
     shared_look: Option<Look>,
-    /// Màu chỉ dùng trên máy này, thắng màu chung.
+    /// The colour used only on this machine, over the shared one.
     own_look: Option<Look>,
-    /// Khu nháp: giao diện tự đặt tên theo ngôn ngữ và mời chuyển sang một workspace thật.
+    /// Scratch space: the UI names it by language and offers to move to a real workspace.
     scratch: bool,
 }
 
@@ -107,7 +107,7 @@ impl WorkspaceInfo {
         }
     }
 
-    /// Những gì chỉ máy này biết về workspace.
+    /// What only this machine knows about the workspace.
     fn on_this_machine(mut self, ctx: &Ctx) -> Result<Self, ApiError> {
         let row = ctx.db().workspace(&self.id)?;
         self.own_look = row.and_then(|row| Look::read(row.look.as_ref()?));
@@ -121,7 +121,7 @@ impl WorkspaceInfo {
 struct CreateWorkspace {
     path: String,
     name: String,
-    /// Bỏ trống là workspace trống.
+    /// Empty gives an empty workspace.
     template: Option<template::Template>,
 }
 
@@ -153,7 +153,7 @@ async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError
         app: ctx.app.clone(),
         monitor: None,
     };
-    // Dọn không được thì vẫn phải mở được workspace.
+    // The workspace must open even if cleanup fails.
     if let Err(error) = mock::forget_stale(&opened).await {
         let note = format!(
             "could not remove an old mock address: {}",
@@ -164,13 +164,13 @@ async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError
     Ok(info)
 }
 
-/// Cây của một workspace khác, để chọn những gì muốn lấy từ đó.
+/// Another workspace's tree, to choose what to take from it.
 async fn peek(_: Ctx, params: place::FolderPath) -> Result<TreeView, ApiError> {
     let files = read(place::expand(&params.path)?).await?;
     Ok(TreeView::of(&files)?)
 }
 
-/// Đọc cả một workspace, đang mở hay không.
+/// Reads a whole workspace, open or not.
 async fn read(root: PathBuf) -> Result<Workspace, ApiError> {
     tokio::task::spawn_blocking(move || {
         if Workspace::is_workspace(&root) {
@@ -186,7 +186,7 @@ async fn read(root: PathBuf) -> Result<Workspace, ApiError> {
     .await?
 }
 
-/// Cửa sổ này thôi dùng workspace.
+/// This window stops using the workspace.
 async fn close(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     ctx.app.leave_space(&ctx.space()?.id);
     Ok(())
@@ -201,11 +201,11 @@ async fn info(ctx: Ctx, _: Nothing) -> Result<WorkspaceInfo, ApiError> {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct UpdateWorkspace {
-    /// Bỏ trống là workspace đang mở.
+    /// Empty means the open workspace.
     id: Option<String>,
     name: Option<String>,
     description: Option<String>,
-    /// Chuỗi trống là không chọn sẵn môi trường nào.
+    /// An empty string preselects no environment.
     environment: Option<String>,
 }
 
@@ -237,7 +237,7 @@ async fn update(ctx: Ctx, params: UpdateWorkspace) -> Result<WorkspaceInfo, ApiE
     .await
 }
 
-/// Sửa `s1post.yaml` của một workspace đã biết rồi báo cho mọi cửa sổ.
+/// Edits `s1post.yaml` of a known workspace and tells every window.
 async fn change_manifest(
     ctx: &Ctx,
     id: &str,
@@ -246,7 +246,7 @@ async fn change_manifest(
     let row = known::row(ctx, id)?;
     let key = row.id.clone();
     let work = move |files: &mut Workspace| {
-        // Giữ những gì vừa được sửa bằng tay hoặc do Git kéo về.
+        // Keeps what was just edited by hand or pulled by Git.
         files.reload_manifest()?;
         let mut manifest = files.manifest().clone();
         change(&mut manifest);
@@ -272,7 +272,7 @@ async fn change_manifest(
     info.on_this_machine(ctx)
 }
 
-/// Một phần tử trong cây, chỉ gồm những gì sidebar cần hiện.
+/// A tree item, only what the sidebar needs.
 #[derive(Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TreeNode {
@@ -282,33 +282,33 @@ pub(crate) struct TreeNode {
     pub parent: Option<String>,
     pub children: Vec<String>,
     pub revision: String,
-    /// Chỉ có ở request.
+    /// Requests only.
     pub method: Option<String>,
     pub url: Option<String>,
     pub tags: Vec<String>,
     pub status: Option<String>,
     pub color: Option<String>,
     pub examples: Vec<ExampleNode>,
-    /// Bản gốc mà request này theo.
+    /// The original this request follows.
     #[ts(optional = nullable)]
     pub link: Option<LinkNode>,
-    /// Chỉ có ở collection: ID những environment được ghim vào nó, cái đầu là mặc định.
+    /// Collections only: IDs of environments pinned to it, the first is the default.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub environments: Vec<String>,
-    /// Chỉ có ở environment: ID environment mà nó lấy thêm biến.
+    /// Environments only: ID of the environment it takes more variables from.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub extends: Option<String>,
-    /// Chỉ có ở dataset: nguồn và view, để gợi ý và ô chọn khỏi phải hỏi thêm.
+    /// Datasets only: sources and views, so suggestions and pickers need not ask again.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<DatasetPart>>", optional)]
     pub parts: Vec<DatasetPart>,
-    /// Chỉ có ở mock.
+    /// Mocks only.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub mock: Option<MockNode>,
-    /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
+    /// Why the file cannot be read. Broken items still show for the user to fix.
     pub problem: Option<FileProblem>,
 }
 
@@ -336,7 +336,7 @@ pub(crate) struct MockNode {
 #[derive(Clone, Serialize, TS)]
 pub(crate) struct LinkNode {
     to: String,
-    /// Không còn thấy bản gốc trong workspace.
+    /// The original is no longer in the workspace.
     lost: bool,
 }
 
@@ -346,7 +346,7 @@ pub(crate) struct ExampleNode {
     id: String,
     name: String,
     status: u16,
-    /// Được so với response sau mỗi lần gửi.
+    /// Compared with the response after each send.
     baseline: bool,
 }
 
@@ -449,7 +449,7 @@ impl TreeNode {
 
 #[derive(Serialize, TS)]
 pub(crate) struct TreeView {
-    /// ID theo thứ tự hiện trong sidebar.
+    /// IDs in sidebar order.
     collections: Vec<String>,
     environments: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -495,7 +495,8 @@ struct NodesParams {
     ids: Vec<String>,
 }
 
-/// Chỉ đọc vài phần tử, dùng sau khi lưu để khỏi tải lại cả cây. ID không còn thì bị bỏ qua.
+/// Reads only a few items, used after saving so the whole tree is not reloaded. Missing IDs are
+/// skipped.
 async fn nodes(ctx: Ctx, params: NodesParams) -> Result<Vec<TreeNode>, ApiError> {
     ctx.files(move |files| {
         let found = params.ids.iter().filter_map(|id| files.get(id).ok());
@@ -504,7 +505,7 @@ async fn nodes(ctx: Ctx, params: NodesParams) -> Result<Vec<TreeNode>, ApiError>
     .await
 }
 
-/// Đọc lại thư mục, dùng khi hệ điều hành không báo được thay đổi, ví dụ trên ổ mạng.
+/// Rereads the directory, for when the OS cannot report changes, such as on network drives.
 async fn reload(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     ctx.files(|files| files.reload().map(drop)).await
 }

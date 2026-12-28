@@ -1,11 +1,12 @@
-//! Monitor đi theo collection của nó, cùng lịch đang bật, kết quả và giá trị chép từ két.
+//! Monitors go with their collection, with the enabled schedule, results and values copied from the
+//! vault.
 
 use s1post_store::StoreError;
 
 use super::Receipt;
 use crate::{ApiError, ctx::Ctx, domain::monitor};
 
-/// Monitor mà workspace nhận đã có, vì từng được chép tay sang, thì ở lại.
+/// A monitor the receiving workspace already has, from a manual copy, stays.
 pub(super) async fn carry(
     source: &Ctx,
     target: &Ctx,
@@ -24,7 +25,7 @@ pub(super) async fn carry(
     Ok(())
 }
 
-/// Trả file về khu nháp, kèm những gì người dùng đã sửa ở nơi nhận.
+/// Returns the file to the scratch space, with the user's edits at the destination.
 pub(super) async fn put_back(source: &Ctx, target: &Ctx, ids: &[String]) -> Result<(), ApiError> {
     for id in ids {
         shift(target, source, id).await?;
@@ -37,7 +38,8 @@ async fn ids(ctx: &Ctx) -> Result<Vec<String>, ApiError> {
         .await
 }
 
-/// Lấy file ra khỏi workspace này rồi đặt vào workspace kia. `false` khi không có gì để chuyển.
+/// Takes the file out of this workspace and puts it in the other. `false` when there is nothing to
+/// move.
 async fn shift(from: &Ctx, to: &Ctx, id: &str) -> Result<bool, ApiError> {
     let wanted = id.to_owned();
     if to

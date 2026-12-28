@@ -1,4 +1,4 @@
-//! Mẫu đi kèm app để bắt đầu nhanh. Mỗi mẫu là một thư mục trong `templates/`.
+//! Built-in starter templates. Each is a directory in `templates/`.
 
 use std::{
     fs,
@@ -59,11 +59,11 @@ const PLAYGROUND: &[(&str, &str)] = files!(
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Template {
-    /// Ba môi trường và một bộ request mẫu cho server của người dùng.
+    /// Three environments and sample requests for the user's server.
     Project,
-    /// Collection có kiểm tra và file dữ liệu CSV.
+    /// A collection with tests and a CSV data file.
     Testing,
-    /// Bài học nhỏ, gọi tới vài server công khai.
+    /// Small lessons calling a few public servers.
     Playground,
 }
 
@@ -76,7 +76,7 @@ impl Template {
         }
     }
 
-    /// ID môi trường được chọn sẵn.
+    /// ID of the preselected environment.
     fn environment(self) -> Option<&'static str> {
         match self {
             Self::Project => Some("dev"),
@@ -103,7 +103,7 @@ impl Template {
         result
     }
 
-    /// `s1post.yaml` được ghi sau cùng, nên hỏng giữa chừng thì chưa có workspace nào.
+    /// `s1post.yaml` is written last, so a failure midway leaves no workspace.
     fn fill(
         self,
         root: &Path,

@@ -190,7 +190,7 @@ async fn messages_are_filtered_by_direction_label_and_words() {
     );
     let hidden = json!({ "hiddenLabels": ["nhịp", ""], "side": "received" });
     assert_eq!(found(hidden.clone()).await, "ĐƠN HÀNG 1");
-    // Bộ lọc đã hỏi chỉ xét thêm tin mới, kể cả sau khi đã hỏi nhiều bộ lọc khác.
+    // An asked filter only examines new messages, even after many other filters.
     log.push(labelled(Side::Received, "giá", "giá mới"));
     assert_eq!(found(hidden).await, "ĐƠN HÀNG 1|giá mới");
     assert_eq!(found(json!({ "text": "" })).await.split('|').count(), 5);
@@ -333,7 +333,7 @@ async fn cleared_messages_come_back_until_the_next_clear() {
     let name = json!({ "log": "phiên" });
     bench.call("live.clear", name.clone()).await;
     assert_eq!(all().await, "");
-    // Lời xác nhận tới sau khi đã xóa vẫn được ghi.
+    // A confirmation arriving after clearing is still recorded.
     log.mark(first, "đã nhận");
     let second = log.push(received("hai"));
     assert_eq!(second, first + 1);
@@ -346,7 +346,7 @@ async fn cleared_messages_come_back_until_the_next_clear() {
     assert_eq!(bench.call("live.restore", name.clone()).await, false);
 
     bench.call("live.clear", name.clone()).await;
-    // Xóa lần nữa khi đang trống thì không mất những tin đã xóa trước.
+    // Clearing again while empty loses none of the earlier cleared messages.
     bench.call("live.clear", name.clone()).await;
     assert_eq!(bench.call("live.restore", name).await, true);
     assert_eq!(all().await, "một|hai");

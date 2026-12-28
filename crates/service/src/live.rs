@@ -1,4 +1,4 @@
-//! Kho tin của các kết nối đang mở: nằm trong bộ nhớ, giao diện xin từng trang.
+//! Message logs of open connections: in memory, paged to the UI.
 
 mod read;
 
@@ -24,11 +24,11 @@ use crate::{ApiError, AppEvent, ctx::Ctx, space::lock};
 
 pub(crate) use read::{Filter, MessagePage, MessageText};
 
-/// Vượt một trong hai trần thì tin cũ nhất bị bỏ. Tin mới nhất luôn được giữ.
+/// Beyond either limit the oldest messages are dropped. The latest is always kept.
 pub(crate) const MAX_MESSAGES: usize = 100_000;
 pub(crate) const MAX_BYTES: usize = 50 * 1024 * 1024;
 
-/// Tin tới dồn dập thì cửa sổ chỉ cần biết chừng này một lần.
+/// With a flood of messages the window only needs to know this often.
 const TICK: Duration = Duration::from_millis(100);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -37,23 +37,23 @@ const TICK: Duration = Duration::from_millis(100);
 pub(crate) enum Side {
     Received,
     Sent,
-    /// Việc của kết nối, không phải tin đi hay tới.
+    /// Events of the connection, not messages sent or received.
     Other,
 }
 
-/// Một tin sắp vào kho.
+/// A message about to enter the log.
 pub(crate) struct NewMessage {
     pub side: Side,
-    /// Tên sự kiện, topic hay loại tin. Được để trống.
+    /// Event name, topic or message kind. May be empty.
     pub label: String,
     pub tags: Vec<(String, String)>,
     pub kind: PayloadKind,
     pub data: Bytes,
-    /// Chữ ngắn đổi được về sau bằng [`Log::mark`].
+    /// A short note changeable later with [`Log::mark`].
     pub state: String,
-    /// Số thứ tự của tin đi đôi.
+    /// Sequence number of the paired message.
     pub pair: Option<u64>,
-    /// Mili giây từ 1970. `None` là bây giờ.
+    /// Unix milliseconds. `None` means now.
     pub at: Option<i64>,
 }
 
@@ -72,7 +72,7 @@ impl NewMessage {
     }
 }
 
-/// Tên và nhãn cũng do server đặt, nên cũng phải tính vào trần.
+/// Names and tags are set by the server too, so they count toward the limit.
 fn weight(label: &str, tags: &[(String, String)], data: &[u8]) -> usize {
     let tags = tags.iter().map(|(name, value)| name.len() + value.len());
     label.len() + tags.sum::<usize>() + data.len()
@@ -80,7 +80,7 @@ fn weight(label: &str, tags: &[(String, String)], data: &[u8]) -> usize {
 
 #[derive(Clone, Debug)]
 struct Message {
-    /// Tăng dần từ 1, không dùng lại kể cả sau khi xóa.
+    /// Increases from 1, never reused even after clearing.
     seq: u64,
     at: i64,
     side: Side,
@@ -92,17 +92,17 @@ struct Message {
     pair: Option<u64>,
 }
 
-/// Các tin đang giữ, số thứ tự liền nhau.
+/// Held messages, with consecutive numbers.
 #[derive(Default)]
 struct Held {
     messages: VecDeque<Message>,
     bytes: usize,
-    /// Số tin đã bỏ để nhường chỗ.
+    /// Messages dropped to make room.
     dropped: u64,
 }
 
 impl Held {
-    /// Vị trí của tin mang số thứ tự này, hoặc 0 khi nó đã bị bỏ.
+    /// Position of the message with this number, or 0 when it was dropped.
     fn index(&self, seq: u64) -> usize {
         let first = self.messages.front().map_or(seq, |message| message.seq);
         usize::try_from(seq.saturating_sub(first)).unwrap_or(usize::MAX)
@@ -126,11 +126,11 @@ impl Held {
 #[derive(Default)]
 struct Inner {
     held: Held,
-    /// Những tin vừa xóa, còn đưa lại được.
+    /// Just cleared messages, still restorable.
     cleared: Option<Held>,
-    /// Số thứ tự của tin vào sau cùng.
+    /// Number of the last message that came in.
     newest: u64,
-    /// Những bộ lọc hỏi gần đây, mới dùng nhất ở cuối.
+    /// Recently asked filters, most recently used last.
     filters: Vec<read::Matched>,
 }
 
@@ -155,25 +155,25 @@ impl Inner {
 struct Shared {
     name: String,
     inner: Mutex<Inner>,
-    /// Chỉ những giá trị lấy từ két, che lúc đọc và lúc lưu.
+    /// Only vault values, masked on read and save.
     vaulted: Mutex<Redactor>,
-    /// Đã hẹn báo cho các cửa sổ mà chưa tới giờ.
+    /// A notification to windows is scheduled but not due.
     pending: AtomicBool,
     tell: Box<dyn Fn(AppEvent) + Send + Sync>,
     runtime: Handle,
 }
 
-/// Tin của một phiên. Bản sao dùng chung một kho.
+/// A session's messages. Clones share one log.
 #[derive(Clone)]
 pub(crate) struct Log(Arc<Shared>);
 
 impl Log {
-    /// Thay bộ che bằng bản mới nhất của `Recorder::vaulted`, vốn cộng dồn theo thời gian.
+    /// Replaces the masker with the latest of `Recorder::vaulted`, which accumulates over time.
     pub fn protect(&self, vaulted: Redactor) {
         *lock(&self.0.vaulted) = vaulted;
     }
 
-    /// Trả về số thứ tự của tin.
+    /// Returns the message's sequence number.
     pub fn push(&self, message: NewMessage) -> u64 {
         let mut inner = lock(&self.0.inner);
         inner.newest += 1;
@@ -214,7 +214,7 @@ impl Log {
 
     pub fn clear(&self) {
         let mut inner = lock(&self.0.inner);
-        // Đang trống mà thay chỗ thì mất những tin đã xóa trước.
+        // Replacing while empty would lose the earlier cleared messages.
         if inner.held.messages.is_empty() {
             return;
         }
@@ -224,10 +224,10 @@ impl Log {
         self.changed();
     }
 
-    /// Đưa lại những tin đã xóa. `false` khi không còn gì để đưa lại.
+    /// Restores cleared messages. `false` when there is nothing to restore.
     pub fn restore(&self) -> bool {
         let mut inner = lock(&self.0.inner);
-        // Sau khi xóa mà đã đầy tới mức phải bỏ tin, thì những tin đã xóa còn cũ hơn.
+        // If since clearing it filled enough to drop messages, the cleared ones are older still.
         if inner.held.dropped > 0 {
             return false;
         }
@@ -254,7 +254,8 @@ impl Log {
             let Some(shared) = shared.upgrade() else {
                 return;
             };
-            // Hạ cờ trước khi đọc, để tin vào ngay lúc này được hẹn báo lần nữa.
+            // Lower the flag before reading, so a message arriving now schedules another
+            // notification.
             shared.pending.store(false, Ordering::SeqCst);
             let inner = lock(&shared.inner);
             let held = &inner.held;
@@ -270,12 +271,12 @@ impl Log {
     }
 }
 
-/// Kho tin của mọi phiên trong một workspace, tra theo tên phiên.
+/// Message logs of every session of a workspace, by session name.
 #[derive(Default)]
 pub(crate) struct Logs(Mutex<HashMap<String, Log>>);
 
 impl Logs {
-    /// Kho tin của phiên `name`, tạo mới khi chưa có. Phải gọi trong tokio.
+    /// The log of session `name`, created when missing. Must be called inside tokio.
     pub fn open(&self, ctx: &Ctx, name: &str) -> Result<Log, ApiError> {
         let space = Some(ctx.space()?.id.clone());
         let app = ctx.app.downgrade();

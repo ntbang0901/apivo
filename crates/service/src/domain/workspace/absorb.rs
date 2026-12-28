@@ -1,4 +1,4 @@
-//! Chuyển mọi thứ trong khu nháp vào một workspace có sẵn, và trả về được.
+//! Moves everything in the scratch space into an existing workspace, and can move it back.
 
 mod data;
 mod monitors;
@@ -27,7 +27,7 @@ use crate::{
 
 #[derive(Deserialize, TS)]
 pub(super) struct Absorb {
-    /// Thư mục của workspace nhận.
+    /// Directory of the receiving workspace.
     to: String,
     collections: bool,
     environments: bool,
@@ -36,40 +36,40 @@ pub(super) struct Absorb {
     drafts: bool,
 }
 
-/// Một lần chuyển phần tử, đủ để đưa về.
+/// One item move, enough to revert.
 #[derive(Clone, Serialize, Deserialize, TS)]
 struct MovedItems {
     created: Vec<String>,
     trash: Vec<String>,
 }
 
-/// Những gì đã chuyển. Giao diện giữ lại để hoàn tác.
+/// What was moved. The UI keeps it to undo.
 #[derive(Clone, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Receipt {
-    /// Thư mục của khu nháp và của workspace nhận.
+    /// Directories of the scratch space and the receiving workspace.
     from: String,
     to: String,
     items: Vec<MovedItems>,
     monitors: Vec<String>,
-    /// File dữ liệu của dataset đã chép sang.
+    /// Dataset data files copied over.
     data: Vec<DataCopy>,
-    /// File định nghĩa gRPC và code dùng chung của mock đã chép sang.
+    /// gRPC definitions and shared mock code copied over.
     files: Vec<String>,
     history: Vec<i64>,
     runs: Vec<i64>,
     drafts: Vec<String>,
     tokens: Vec<String>,
-    /// Nháp mất collection định lưu vào vì collection ở lại: ID nháp và ID collection.
+    /// Drafts that lost their target collection because it stayed: draft ID and collection ID.
     orphaned: Vec<(String, String)>,
     environments: Vec<String>,
-    /// Tên chủ của giá trị bí mật trước và sau khi chuyển.
+    /// Secret value owner names before and after the move.
     owners: Vec<(String, String)>,
-    /// ID của những mock trước và sau khi chuyển.
+    /// Mock IDs before and after the move.
     mocks: Vec<(String, String)>,
-    /// Biến toàn cục đã thêm vào workspace nhận.
+    /// Globals added to the receiving workspace.
     globals: Vec<String>,
-    /// Mẫu header đã thêm vào workspace nhận.
+    /// Header presets added to the receiving workspace.
     presets: Vec<String>,
     cookies: Vec<CookieSlot>,
 }
@@ -78,13 +78,13 @@ pub(super) struct Receipt {
 #[serde(rename_all = "camelCase")]
 pub(super) struct Absorbed {
     receipt: Receipt,
-    /// Biến toàn cục trùng tên khác giá trị: workspace nhận giữ giá trị của nó.
+    /// Globals with the same name and another value: the receiving workspace keeps its own.
     kept_globals: Vec<String>,
-    /// File như vậy cùng chỗ khác nội dung: workspace nhận giữ bản của nó.
+    /// Such files with other content in the same place: the receiving workspace keeps its copy.
     kept_files: BTreeSet<String>,
 }
 
-/// Những gì trùng mà khác nên theo bản của workspace nhận.
+/// What clashed and therefore follows the receiving workspace.
 #[derive(Default)]
 struct Kept {
     globals: Vec<String>,
@@ -117,7 +117,7 @@ pub(super) async fn absorb(ctx: Ctx, params: Absorb) -> Result<Absorbed, ApiErro
     move_out(&ctx, params).await
 }
 
-/// Nơi gọi đã giữ khu nháp cho riêng mình.
+/// The caller already holds the scratch space for itself.
 async fn move_out(ctx: &Ctx, params: Absorb) -> Result<Absorbed, ApiError> {
     let row =
         scratch::current(ctx)?.ok_or_else(|| ApiError::not_found("the scratch space is empty"))?;
@@ -150,7 +150,7 @@ async fn move_out(ctx: &Ctx, params: Absorb) -> Result<Absorbed, ApiError> {
     }
 }
 
-/// Đưa mọi thứ về khu nháp như trước lần chuyển.
+/// Returns everything to the scratch space as before the move.
 pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError> {
     let _alone = ctx.app.scratch().lock().await;
     let receipt = params.receipt;
@@ -179,8 +179,8 @@ pub(super) async fn unabsorb(ctx: Ctx, params: Unabsorb) -> Result<(), ApiError>
         owners: turned(&receipt.owners),
         mocks: turned(&receipt.mocks),
     };
-    // File đứng trước vì dễ hỏng hơn, ví dụ khi thùng rác đã bị dọn: lúc đó lịch sử và nháp vẫn ở
-    // cạnh những request của chúng.
+    // Files first since they are more fragile, for example when the trash was emptied: history and
+    // drafts then stay with their requests.
     put_back(&source, &target, &receipt).await?;
     ctx.db()
         .hand_over(&target.space()?.id, &source.space()?.id, &back)?;
@@ -193,8 +193,8 @@ pub(super) struct Unabsorb {
     receipt: Receipt,
 }
 
-/// Bỏ khỏi workspace nhận những gì đã thêm, trừ phần nằm trong cơ sở dữ liệu vì phần đó đổi trong
-/// một giao dịch.
+/// Removes what was added to the receiving workspace, except database parts, which change in one
+/// transaction.
 async fn put_back(source: &Ctx, target: &Ctx, receipt: &Receipt) -> Result<(), ApiError> {
     let space = target.space()?;
     if !receipt.cookies.is_empty() {
@@ -223,13 +223,13 @@ fn announce(source: &Ctx, target: &Ctx) {
     });
 }
 
-/// Những phần tử sắp chuyển, đọc trước khi chúng rời khu nháp.
+/// Items about to move, read before they leave the scratch space.
 struct Leaving {
     collections: Vec<String>,
     mocks: Vec<String>,
     environments: Vec<String>,
     datasets: Vec<String>,
-    /// Gồm cả mọi thứ nằm bên trong.
+    /// Includes everything inside.
     all: BTreeSet<String>,
 }
 
@@ -261,7 +261,7 @@ fn leaving(files: &Workspace, params: &Absorb) -> Leaving {
     found
 }
 
-/// Ghi vào `receipt` từng việc đã làm, để hỏng ở bước nào cũng đưa về được.
+/// Records each step in `receipt`, so failure at any step can be reverted.
 async fn carry_over(
     source: &Ctx,
     target: &Ctx,
@@ -276,11 +276,11 @@ async fn carry_over(
     let leaving = source
         .files(move |files| Ok(leaving(files, &wanted)))
         .await?;
-    // Environment đi trước, vì collection chỉ giữ những environment mà nơi nhận đã có.
+    // Environments go first, since collections keep only environments the destination has.
     for ids in [&leaving.environments, &leaving.collections] {
         carry_items(source, target, ids, receipt, &mut kept.files).await?;
     }
-    // Dừng trước thì `pm.state` được ghi nốt rồi mới đổi chủ.
+    // Stop first so `pm.state` is fully written before changing owner.
     mock::stop_here(source, &leaving.mocks).await?;
     let mocks = carry_items(source, target, &leaving.mocks, receipt, &mut kept.files).await?;
     receipt.mocks = leaving.mocks.iter().cloned().zip(mocks).collect();
@@ -336,7 +336,7 @@ async fn carry_over(
             }
             handover.drafts.push((id, lost.map(|_| Value::Null)));
         }
-        // Nháp chưa lưu không nằm trong những phần tử vừa chuyển nên file của nó phải chép riêng.
+        // Unsaved drafts are not among the moved items, so their files are copied separately.
         let roots = (source.space()?.root.clone(), space.root.clone());
         let carried = carry::carry(roots.0, roots.1, definitions, vec![]).await?;
         receipt.files.extend(carried.files);
@@ -351,7 +351,7 @@ async fn carry_over(
     Ok(kept)
 }
 
-/// Trả về ID ở nơi nhận.
+/// Returns the ID at the destination.
 async fn carry_items(
     source: &Ctx,
     target: &Ctx,
@@ -377,7 +377,7 @@ async fn carry_items(
     Ok(moved.ids)
 }
 
-/// Các dòng khai báo biến toàn cục trong file.
+/// Global variable declaration rows in files.
 fn declared(files: &Workspace) -> Vec<VariableDoc> {
     Layer::globals(files).variables
 }
@@ -391,7 +391,7 @@ fn declare(files: &mut Workspace, variables: Vec<VariableDoc>) -> Result<(), Sto
     Ok(())
 }
 
-/// Tên mọi biến toàn cục của một workspace, kể cả biến chỉ có giá trị trên máy này.
+/// Names of every global of a workspace, including those with only local values.
 fn global_names(ctx: &Ctx, declared: &[VariableDoc]) -> Result<BTreeSet<String>, ApiError> {
     let local = ctx.db().local_values(&ctx.space()?.id, GLOBALS)?;
     let secrets = ctx.db().secrets(&ctx.secret_owner(GLOBALS)?)?;
@@ -404,7 +404,7 @@ fn global_names(ctx: &Ctx, declared: &[VariableDoc]) -> Result<BTreeSet<String>,
         .collect())
 }
 
-/// Giá trị đang được dùng của từng biến toàn cục.
+/// The value in use of each global.
 fn global_values(ctx: &Ctx, files: Vec<VariableDoc>) -> Result<BTreeMap<String, Value>, ApiError> {
     let layer = Layer {
         id: GLOBALS.to_owned(),
@@ -416,8 +416,8 @@ fn global_values(ctx: &Ctx, files: Vec<VariableDoc>) -> Result<BTreeMap<String, 
     Ok(on.map(|variable| (variable.key, variable.value)).collect())
 }
 
-/// Thêm vào workspace nhận những biến toàn cục nó chưa có. Trả về tên những biến trùng mà khác giá
-/// trị, nơi nhận giữ nguyên của nó.
+/// Adds globals the receiving workspace lacks. Returns names that clash with another value; it
+/// keeps its own.
 async fn add_globals(
     source: &Ctx,
     target: &Ctx,

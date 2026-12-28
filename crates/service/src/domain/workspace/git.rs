@@ -1,4 +1,4 @@
-//! Vài điều hỏi nhanh về repo chứa một workspace.
+//! A few quick questions about the repository holding a workspace.
 
 use std::{path::Path, time::Duration};
 
@@ -7,7 +7,7 @@ use s1post_store::{MONITORS, Workspace};
 
 const PATIENCE: Duration = Duration::from_secs(5);
 
-/// Số file của workspace chưa commit.
+/// Uncommitted files of the workspace.
 pub(super) fn changes(root: &Path) -> Option<u32> {
     Git::repo_of(root)?;
     let limit = Limit {

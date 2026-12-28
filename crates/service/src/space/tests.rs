@@ -6,7 +6,7 @@ use s1post_store::Workspace;
 use super::*;
 use crate::{Options, Shell};
 
-/// Giữa lúc thư mục rời chỗ cũ và lúc chỗ mới được mở, bộ theo dõi file vẫn có thể gọi vào đây.
+/// Between the directory leaving and the new place opening, the file watcher may still call here.
 #[tokio::test]
 async fn a_folder_the_app_itself_is_moving_is_not_told_as_lost() {
     let dir = tempfile::tempdir().unwrap();
@@ -35,7 +35,7 @@ async fn a_folder_the_app_itself_is_moving_is_not_told_as_lost() {
     assert!(space.edit(&app, Workspace::reload).is_err());
     assert!(!lost_said().await);
 
-    // Người dùng tự dời thư mục đi thì vẫn phải báo.
+    // A directory the user moved themselves must still be reported.
     fs::rename(&new, &old).unwrap();
     space.edit(&app, Workspace::reload).unwrap();
     fs::rename(&old, &new).unwrap();

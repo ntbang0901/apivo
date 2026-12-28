@@ -1,4 +1,4 @@
-//! Đọc kho tin: lọc, lấy một trang, đọc một tin, ghi ra file. Giá trị lấy từ két được che ở đây.
+//! Reads message logs: filter, page, read one message, save to file. Vault values are masked here.
 
 use std::{
     borrow::Cow,
@@ -17,14 +17,14 @@ use ts_rs::TS;
 use super::{Held, Log, Message, Side};
 use crate::space::lock;
 
-/// Số chữ đầu của nội dung trên một dòng.
+/// Leading characters of content on one row.
 const PREVIEW: usize = 400;
-/// Che cả đoạn này rồi mới cắt, để giá trị nằm vắt qua chỗ cắt không lộ nửa đầu.
+/// Mask this much before cutting, so a value across the cut does not show its first half.
 const WINDOW: usize = 16 * 1024;
 const PAGE: u64 = 1000;
 const REMEMBERED: usize = 4;
 const GONE: &str = "this message was dropped to make room";
-/// Byte không đọc thành chữ thì không che từng đoạn được.
+/// Non-text bytes cannot be masked piece by piece.
 const COVERED: &str = "**** this binary message holds a value from the vault and is not shown";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, TS)]
@@ -32,10 +32,10 @@ const COVERED: &str = "**** this binary message holds a value from the vault and
 #[ts(rename = "MessageFilter", optional_fields)]
 pub(crate) struct Filter {
     pub side: Option<Side>,
-    /// Chỉ những nhãn này.
+    /// Only these labels.
     pub labels: Option<Vec<String>>,
     pub hidden_labels: Option<Vec<String>>,
-    /// Tìm trong nhãn, thẻ và nội dung, không phân biệt hoa thường.
+    /// Search labels, tags and content, ignoring case.
     pub text: Option<String>,
 }
 
@@ -47,7 +47,7 @@ impl Filter {
             && self.text.as_deref().is_none_or(str::is_empty)
     }
 
-    /// `needle` là `text` đã viết thường.
+    /// `needle` is `text` lowercased.
     fn accepts(&self, message: &Message, needle: &str) -> bool {
         let listed = |labels: &[String]| labels.contains(&message.label);
         let found = |text: &str| text.to_lowercase().contains(needle);
@@ -64,13 +64,13 @@ impl Filter {
     }
 }
 
-/// Các tin khớp một bộ lọc, chỉ xét thêm những tin mới từ lần hỏi trước.
+/// Messages matching a filter, only examining those new since last asked.
 pub(super) struct Matched {
     filter: Filter,
     seqs: VecDeque<u64>,
-    /// Số tin khớp đã bị bỏ để nhường chỗ.
+    /// Matching messages dropped to make room.
     base: u64,
-    /// Đã xét tới tin này.
+    /// Examined up to this message.
     seen: u64,
 }
 
@@ -103,33 +103,33 @@ impl Matched {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MessageRow {
     pub seq: u64,
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     pub at: i64,
     pub side: Side,
     pub label: String,
     pub tags: Vec<(String, String)>,
     pub kind: PayloadKind,
     pub preview: String,
-    /// Số byte của cả nội dung.
+    /// Bytes of the whole content.
     pub size: u64,
     pub state: String,
     pub pair: Option<u64>,
 }
 
-/// Vị trí đếm từ tin khớp đầu tiên của phiên, tin cũ nhất là 0. Nhờ vậy vị trí của một tin không đổi
-/// khi có tin mới hay tin cũ bị bỏ.
+/// Positions count from the session's first matching message, the oldest being 0, so a message's
+/// position does not change as messages arrive or are dropped.
 #[derive(Debug, Default, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MessagePage {
-    /// Những tin còn giữ trong đoạn vị trí đã xin, theo thứ tự vị trí.
+    /// Held messages within the asked positions, in position order.
     pub rows: Vec<MessageRow>,
-    /// Vị trí ngay sau tin khớp mới nhất.
+    /// The position right after the newest match.
     pub total: u64,
-    /// Số tin khớp đã bị bỏ, cũng là vị trí của tin khớp cũ nhất còn giữ.
+    /// Matches dropped, which is also the position of the oldest held match.
     pub base: u64,
-    /// Số tin của phiên đã bị bỏ, khớp hay không.
+    /// Messages of the session dropped, matching or not.
     pub dropped: u64,
-    /// Số thứ tự của tin cũ nhất còn giữ.
+    /// Sequence number of the oldest held message.
     pub oldest: Option<u64>,
 }
 
@@ -139,7 +139,7 @@ pub(crate) struct MessageText {
     #[serde(flatten)]
     #[ts(flatten)]
     pub content: Shown,
-    /// Mili giây từ tin ngay trước đó trong phiên.
+    /// Milliseconds since the previous message of the session.
     pub since_previous: Option<i64>,
 }
 
@@ -190,7 +190,7 @@ impl Log {
         }
     }
 
-    /// Một tin, tối đa `limit` byte đầu.
+    /// One message, at most its first `limit` bytes.
     pub fn get(&self, seq: u64, limit: usize) -> Result<MessageText, &'static str> {
         let vaulted = lock(&self.0.vaulted).clone();
         let inner = lock(&self.0.inner);
@@ -217,7 +217,7 @@ impl Log {
         })
     }
 
-    /// Nội dung file khi lưu: đúng byte của một tin, hoặc mỗi tin khớp một dòng JSON.
+    /// File content when saving: one message byte for byte, or one JSON line per match.
     pub fn export(&self, seq: Option<u64>, filter: &Filter) -> Result<Vec<u8>, &'static str> {
         let vaulted = lock(&self.0.vaulted).clone();
         let inner = lock(&self.0.inner);
@@ -250,7 +250,7 @@ fn masked_tags(vaulted: &Redactor, tags: &[(String, String)]) -> Vec<(String, St
     tags.iter().map(shown).collect()
 }
 
-/// Nội dung đã che. `None` khi là byte không đọc thành chữ mà lại chứa giá trị trong két.
+/// Masked content. `None` for non-text bytes holding a vault value.
 fn covered(vaulted: &Redactor, data: &Bytes) -> Option<Bytes> {
     match std::str::from_utf8(data) {
         Ok(text) => Some(match vaulted.known(text) {

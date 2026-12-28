@@ -1,7 +1,7 @@
-//! Giá trị thật sự được dùng của các biến.
+//! The values variables really take.
 //!
-//! File của workspace giữ giá trị chung. Giá trị riêng của máy này nằm ngoài file và thắng giá trị
-//! chung; script chỉ sửa giá trị riêng, nên chạy request không làm bẩn Git.
+//! Workspace files hold shared values. This machine's local values live outside the files and win;
+//! scripts only change local values, so running requests never dirties Git.
 
 use s1post_core::Scope;
 use s1post_shared::values::Values;
@@ -18,7 +18,7 @@ impl Ctx {
         })
     }
 
-    /// Nơi giữ giá trị bí mật của một layer.
+    /// Where the secret values of a layer are kept.
     pub(crate) fn secret_owner(&self, layer: &str) -> Result<String, ApiError> {
         Ok(secret_owner(&self.space()?.id, layer))
     }
@@ -27,7 +27,7 @@ impl Ctx {
         Ok(self.values()?.merge(layer)?)
     }
 
-    /// Ghép nhiều layer thành một; layer đứng sau thắng.
+    /// Merges layers; later ones win.
     pub(crate) fn stack(&self, layers: &[Layer]) -> Result<Scope, ApiError> {
         Ok(self.values()?.stack(layers)?)
     }

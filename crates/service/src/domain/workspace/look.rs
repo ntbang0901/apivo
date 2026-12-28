@@ -1,4 +1,4 @@
-//! Màu riêng của workspace.
+//! The workspace's own colour.
 
 use s1post_store::Manifest;
 use serde::{Deserialize, Serialize};
@@ -10,7 +10,7 @@ use crate::{ApiError, AppEvent, ctx::Ctx};
 
 const LOOK: &str = "look";
 
-/// Nền ngả theo màu nhấn tới mức nào.
+/// How much the background leans to the accent colour.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Tint {
@@ -22,13 +22,13 @@ pub(crate) enum Tint {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub(crate) struct Look {
-    /// Dạng `#rrggbb`. Trống là dùng màu của app.
+    /// `#rrggbb`. Empty uses the app's colour.
     accent: String,
     tint: Tint,
 }
 
 impl Look {
-    /// Phần người dùng gõ sai trong file thì bỏ qua, còn hơn không mở được workspace.
+    /// Wrongly typed parts in the file are skipped, which beats not opening the workspace.
     pub fn read(value: &Value) -> Option<Self> {
         let value = value.as_object()?;
         let tint = value.get("tint").cloned().unwrap_or_default();
@@ -62,10 +62,10 @@ fn hex(text: &str) -> Option<String> {
 
 #[derive(Deserialize, TS)]
 pub(crate) struct SetLook {
-    /// `null` là thôi đặt màu ở nơi đó.
+    /// `null` unsets the colour there.
     look: Option<Look>,
-    /// Ghi vào `s1post.yaml` cho mọi người cùng dùng. Màu riêng của máy này được bỏ đi để thấy ngay
-    /// màu chung.
+    /// Writes to `s1post.yaml` for everyone. This machine's own colour is dropped so the shared one
+    /// shows at once.
     shared: bool,
 }
 

@@ -113,7 +113,8 @@ pub(super) fn write_private(path: &Path, text: &str) -> Result<(), ApiError> {
         ApiError::refused(format!("could not write {}: {error}", path.display()))
     };
     let dir = path.parent().filter(|dir| !dir.as_os_str().is_empty());
-    // File tạm của thư viện này chỉ chủ của nó đọc được, và giữ quyền đó sau khi đổi tên.
+    // This library's temporary files are readable only by the owner and keep that permission after
+    // renaming.
     let mut draft =
         tempfile::NamedTempFile::new_in(dir.unwrap_or(Path::new("."))).map_err(failed)?;
     draft.write_all(text.as_bytes()).map_err(failed)?;
@@ -132,10 +133,10 @@ struct ReadVaultFile {
 #[derive(Default, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct VaultImport {
-    /// File đã mã hóa, phải có mật khẩu mới xem được bên trong.
+    /// The file is encrypted; a password is needed to see inside.
     needs_password: bool,
     items: Vec<ImportedSecret>,
-    /// Những dòng không nhận được, kèm lý do.
+    /// Lines that were not accepted, with why.
     skipped: Vec<SkippedSecret>,
 }
 
@@ -145,7 +146,7 @@ struct ImportedSecret {
     name: String,
     has_value: bool,
     domains: Vec<String>,
-    /// Trong két đã có mục cùng tên.
+    /// The vault already has an item of this name.
     taken: bool,
 }
 
@@ -160,7 +161,7 @@ struct Found {
     skipped: Vec<SkippedSecret>,
 }
 
-/// Xem trước, chưa nhập gì.
+/// Preview; nothing imported yet.
 async fn read_import(ctx: Ctx, params: ReadVaultFile) -> Result<VaultImport, ApiError> {
     let Some(found) = tokio::task::spawn_blocking(move || read(&params)).await?? else {
         return Ok(VaultImport {
@@ -186,9 +187,9 @@ async fn read_import(ctx: Ctx, params: ReadVaultFile) -> Result<VaultImport, Api
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum OnTaken {
-    /// Giữ mục đang có trong két.
+    /// Keep the item already in the vault.
     Keep,
-    /// Lấy mọi thứ từ file.
+    /// Take everything from the file.
     Replace,
 }
 
@@ -245,7 +246,7 @@ async fn import(ctx: Ctx, params: ImportVault) -> Result<VaultImported, ApiError
     })
 }
 
-/// `None` khi còn thiếu mật khẩu.
+/// `None` while the password is missing.
 fn read(from: &ReadVaultFile) -> Result<Option<Found>, ApiError> {
     let whole = parse(&from.path)?;
     if whole["format"] != FORMAT {
@@ -294,7 +295,7 @@ fn parse(path: &Path) -> Result<Value, ApiError> {
         .map_err(|_| ApiError::refused("this file is not JSON, or is damaged"))
 }
 
-/// Bỏ những dòng két không chứa được. Trùng tên trong cùng file thì dòng sau thắng.
+/// Drops lines the vault cannot hold. With duplicate names in one file the later line wins.
 fn clean(items: Vec<Carried>) -> Found {
     let mut skipped = vec![];
     let mut found: BTreeMap<String, Carried> = BTreeMap::new();

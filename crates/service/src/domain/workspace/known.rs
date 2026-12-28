@@ -1,4 +1,4 @@
-//! Những workspace máy này đã biết.
+//! Workspaces this machine knows.
 
 use s1post_git::Git;
 use std::{fs, path::Path, path::PathBuf, time::Duration};
@@ -11,18 +11,18 @@ use ts_rs::TS;
 use super::{entry, git, look::Look, read, scratch};
 use crate::{ApiError, AppEvent, ctx::Ctx, route::Nothing};
 
-/// Ổ mạng ngủ quên không được làm cả danh sách phải chờ.
+/// A sleeping network drive must not make the whole list wait.
 const PATIENCE: Duration = Duration::from_millis(700);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum Presence {
     Ready,
-    /// Thư mục đã bị dời đi, đổi tên hoặc xóa.
+    /// The directory was moved, renamed or deleted.
     Missing,
-    /// Thư mục còn đó nhưng không đọc được `s1post.yaml`.
+    /// The directory is there but `s1post.yaml` cannot be read.
     Broken,
-    /// Ổ đĩa chưa trả lời kịp nên chưa biết.
+    /// The disk has not answered yet, so unknown.
     Slow,
 }
 
@@ -36,9 +36,9 @@ pub(crate) struct KnownWorkspace {
     starred: bool,
     archived_at: Option<i64>,
     presence: Presence,
-    /// Vì sao không đọc được `s1post.yaml`.
+    /// Why `s1post.yaml` cannot be read.
     problem: Option<String>,
-    /// Nhánh Git đang đứng, hoặc mã commit rút gọn khi không đứng ở nhánh nào.
+    /// The current Git branch, or short commit hash when on none.
     branch: Option<String>,
     look: Option<Look>,
 }
@@ -81,7 +81,7 @@ impl KnownWorkspace {
     }
 }
 
-/// Mới mở đứng trước, kể cả những cái đã lưu trữ.
+/// Last opened first, archived ones included.
 pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<KnownWorkspace>, ApiError> {
     let looks: Vec<_> = ctx
         .db()
@@ -121,9 +121,9 @@ pub(crate) struct WorkspaceDetails {
     collections: u32,
     environments: u32,
     requests: u32,
-    /// Số file chưa commit. `null` khi không nằm trong Git hoặc không hỏi được Git.
+    /// Uncommitted files. `null` when not in Git or Git cannot be asked.
     changes: Option<u32>,
-    /// Số byte của những file do app tạo ra.
+    /// Bytes of the files the app created.
     size: u64,
 }
 
@@ -195,7 +195,7 @@ pub(super) async fn archive(ctx: Ctx, params: ArchiveWorkspace) -> Result<(), Ap
 #[derive(Deserialize, TS)]
 pub(crate) struct ForgetWorkspace {
     id: String,
-    /// `false` là đưa lại vào danh sách.
+    /// `false` lists it again.
     forgotten: bool,
 }
 

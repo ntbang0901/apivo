@@ -1,4 +1,4 @@
-//! Lấy workspace từ một địa chỉ Git, bằng chính Git và tài khoản Git của người dùng.
+//! Gets a workspace from a Git address, with the user's own Git and Git account.
 
 use std::{
     collections::HashMap,
@@ -23,15 +23,15 @@ use super::place;
 use crate::{ApiError, App, AppEvent, ctx::Ctx, space::lock};
 
 const TICK: Duration = Duration::from_millis(40);
-/// Workspace có thể nằm sâu trong repo code, ví dụ `services/pay/api`.
+/// The workspace may sit deep in a code repository, such as `services/pay/api`.
 const DEPTH: usize = 3;
 
-/// Các lần lấy về, pull và push đang chạy. Giá trị thành `true` là phải dừng.
+/// Clones, pulls and pushes in progress. A value of `true` means stop.
 #[derive(Default)]
 pub(crate) struct Clones(Mutex<HashMap<String, Arc<AtomicBool>>>);
 
 impl Clones {
-    /// Đăng ký một việc dừng được. Việc xong thì phải gọi [`Clones::finish`].
+    /// Registers a stoppable job. When done it must call [`Clones::finish`].
     pub fn begin(&self, job: &str) -> Arc<AtomicBool> {
         let stop = Arc::new(AtomicBool::new(false));
         lock(&self.0).insert(job.to_owned(), stop.clone());
@@ -60,14 +60,14 @@ pub enum CloneStage {
 pub(crate) struct CloneWorkspace {
     url: String,
     path: String,
-    /// Tên do nơi gọi đặt, để nhận tiến độ và để dừng.
+    /// A name set by the caller, to receive progress and to stop.
     job: String,
 }
 
 #[derive(Debug, Serialize, TS)]
 pub(crate) struct Cloned {
     path: String,
-    /// Đường dẫn các workspace tìm thấy bên trong. Trống là repo chưa có workspace nào.
+    /// Paths of workspaces found inside. Empty means the repository has none.
     workspaces: Vec<String>,
 }
 
@@ -113,7 +113,8 @@ fn fetch(
     };
     let parent = path.parent().unwrap_or(path);
     fs::create_dir_all(parent).map_err(failed)?;
-    // Lấy về một chỗ tạm cạnh đó, để dừng giữa chừng không để lại một repo dở ở chỗ người dùng chọn.
+    // Clone into a temporary place beside, so stopping midway leaves no half repository where the
+    // user chose.
     let draft = Draft(parent.join(format!(".s1post-clone-{}", s1post_store::new_id())));
     run(app, job, url, &draft.0, stop)?;
     if path.exists() {
@@ -128,12 +129,12 @@ fn fetch(
     })
 }
 
-/// Chỗ tạm, tự dọn khi không dùng tới nữa.
+/// The temporary place, cleaned up when no longer used.
 struct Draft(PathBuf);
 
 impl Drop for Draft {
     fn drop(&mut self) {
-        // Tiến trình con của Git có thể còn ghi thêm một nhịp sau khi Git bị dừng.
+        // Git child processes may still write for a moment after Git is stopped.
         for _ in 0..20 {
             match fs::remove_dir_all(&self.0) {
                 Err(error) if error.kind() != std::io::ErrorKind::NotFound => thread::sleep(TICK),
@@ -178,7 +179,7 @@ fn run(app: &App, job: &str, url: &str, to: &Path, stop: &AtomicBool) -> Result<
     Err(ApiError::refused(explain(&said.unwrap_or_default())))
 }
 
-/// Báo tiến độ và giữ lại những dòng khác để biết vì sao hỏng.
+/// Reports progress and keeps other lines to explain a failure.
 fn follow(app: &App, job: &str, mut output: ChildStderr) -> String {
     let mut kept = String::new();
     let mut line = vec![];

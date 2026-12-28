@@ -1,4 +1,4 @@
-//! Vào một workspace: thư mục này ứng với dữ liệu nào trên máy.
+//! Entering a workspace: which local data this directory corresponds to.
 
 use std::path::Path;
 
@@ -9,7 +9,7 @@ use s1post_store::{Manifest, StoreError, Workspace};
 use super::{WorkspaceInfo, place, read};
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash, space::Space};
 
-/// Đường dẫn thật, để hai cách viết cùng một thư mục không bị coi là hai nơi.
+/// The real path, so two spellings of one directory are not two places.
 pub(super) fn enter(ctx: &Ctx, files: Workspace) -> Result<WorkspaceInfo, ApiError> {
     let id = local_id(ctx.db(), &files)?;
     let info = WorkspaceInfo::of(&id, &files);
@@ -24,8 +24,8 @@ pub(super) fn enter(ctx: &Ctx, files: Workspace) -> Result<WorkspaceInfo, ApiErr
     info.on_this_machine(ctx)
 }
 
-/// Để làm một việc với workspace ở thư mục khác. Nó đang mở thì dùng chung, chưa mở thì chỉ mở cho
-/// việc này.
+/// To do work with a workspace in another directory. If open, share it, otherwise open just for
+/// this.
 pub(crate) async fn visit(ctx: &Ctx, path: &str) -> Result<Ctx, ApiError> {
     let root = place::expand(path)?;
     let space = match ctx.app.space_at(&root) {
@@ -42,8 +42,8 @@ pub(crate) async fn visit(ctx: &Ctx, path: &str) -> Result<Ctx, ApiError> {
     })
 }
 
-/// Chỗ dùng chung của mọi cửa sổ mở thư mục này. Thư mục vừa sang chỗ khác thì các cửa sổ đang mở
-/// chỗ cũ được báo để mở lại.
+/// The place shared by every window opening this directory. When the directory moved, windows on
+/// the old place are told to reopen.
 pub(super) fn settle(
     ctx: &Ctx,
     id: String,
@@ -68,8 +68,8 @@ pub(super) fn settle(
     Ok(space)
 }
 
-/// Phần đầu của workspace mang ID đó ở thư mục này. `None` khi nó không còn ở đây; lỗi là file còn
-/// đó mà không đọc được, ví dụ sau khi Git gộp bị xung đột.
+/// The head of the workspace with that ID in this directory. `None` when no longer here; an error
+/// means the file is there but unreadable, for example after a Git merge conflict.
 pub(super) fn manifest_at(root: &Path, id: &str) -> Result<Option<Manifest>, StoreError> {
     if !Workspace::is_workspace(root) {
         return Ok(None);
@@ -86,7 +86,7 @@ pub(super) fn is_gone(root: &Path, id: &str) -> bool {
     matches!(manifest_at(root, id), Ok(None))
 }
 
-/// Chỉ đụng tới cả thư mục khi biết chắc nó đúng là workspace này.
+/// Only touches the whole directory when certain it is this workspace.
 pub(super) fn require(root: &Path, id: &str) -> Result<(), ApiError> {
     match manifest_at(root, id)? {
         Some(_) => Ok(()),

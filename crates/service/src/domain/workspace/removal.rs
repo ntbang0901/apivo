@@ -1,4 +1,4 @@
-//! Xóa workspace: thư mục vào thùng rác của hệ điều hành, dữ liệu trên máy này bị xóa hẳn.
+//! Deleting a workspace: the directory goes to the OS trash, local data is deleted for good.
 
 use s1post_git::Git;
 use std::{fs, path::PathBuf};
@@ -20,29 +20,29 @@ use super::{
 };
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
 
-/// Những file thường đi kèm một workspace đứng riêng, không phải là việc khác của người dùng.
+/// Files that usually come with a standalone workspace, not the user's other work.
 const COMPANIONS: [&str; 4] = [".gitattributes", ".gitignore", "LICENSE", "README.md"];
-/// `.git` được nói tới riêng, còn file kia do Finder tự tạo.
+/// `.git` is mentioned separately; the other file is made by Finder.
 const HIDDEN: [&str; 2] = [".git", ".DS_Store"];
 
 #[derive(Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RemovalPlan {
     path: String,
-    /// Những thứ ở gốc do app tạo ra.
+    /// Root entries the app creates.
     entries: Vec<String>,
-    /// File kèm theo, chỉ đi cùng khi xóa cả thư mục.
+    /// Attached files, only removed when the whole directory is.
     companions: Vec<String>,
-    /// Những thứ khác ở gốc. Có thì mặc định phải giữ lại.
+    /// Other root entries. Present means they are kept by default.
     others: Vec<String>,
-    /// Vì sao không được xóa cả thư mục, chỉ được xóa `entries`.
+    /// Why the whole directory cannot be deleted, only `entries`.
     only_entries: Option<String>,
-    /// Chính thư mục này là một repo Git, nên lịch sử commit cũng đi theo nó.
+    /// This directory is itself a Git repository, so commit history goes with it.
     has_history: bool,
-    /// Số file chưa commit.
+    /// Uncommitted files.
     changes: Option<u32>,
     data: LocalData,
-    /// Máy này có thùng rác mà app dùng được.
+    /// This machine has a trash the app can use.
     can_trash: bool,
 }
 
@@ -96,12 +96,12 @@ fn names(paths: &[PathBuf]) -> Vec<String> {
 #[derive(Deserialize, TS)]
 pub(crate) struct RemoveWorkspace {
     id: String,
-    /// Xóa cả thư mục, hay chỉ những thứ do app tạo ra.
+    /// Delete the whole directory, or only what the app created.
     whole: bool,
 }
 
 pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiError> {
-    // Xem lại lần nữa, vì thư mục có thể đã khác lúc người dùng đọc lời hỏi.
+    // Check again, since the directory may differ from when the user read the question.
     let id = WorkspaceId {
         id: params.id.clone(),
     };
@@ -124,7 +124,8 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
         space.map_or_else(work, |space| space.hold(work))
     })
     .await??;
-    // Thư mục đã nằm yên trong thùng rác rồi mới xóa phần trên máy, vì phần này không lấy lại được.
+    // The directory is safely in the trash before local data is deleted, since that cannot be
+    // recovered.
     ctx.app.close_space(&params.id);
     ctx.db().erase_workspace(&params.id)?;
     let _ = fs::remove_dir_all(ctx.app.data_dir().join("trash").join(&params.id));

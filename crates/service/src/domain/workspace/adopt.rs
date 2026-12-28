@@ -1,4 +1,4 @@
-//! Biến khu nháp thành một workspace thật.
+//! Turns the scratch space into a real workspace.
 
 use std::{io, path::PathBuf};
 
@@ -15,8 +15,9 @@ pub(super) struct AdoptScratch {
     name: String,
 }
 
-/// Thư mục đích còn trống thì dời nguyên thư mục khu nháp sang đó, nên mọi thứ máy này giữ cho nó
-/// đi theo. Đã có file, hoặc nằm ở ổ đĩa khác, thì tạo workspace mới ở đó rồi chuyển mọi thứ vào.
+/// If the target directory is empty, move the whole scratch directory there, so everything this
+/// machine keeps for it follows. If it has files or is on another drive, create a new workspace
+/// there and move everything in.
 pub(super) async fn adopt(ctx: Ctx, params: AdoptScratch) -> Result<WorkspaceInfo, ApiError> {
     let _alone = ctx.app.scratch().lock().await;
     let name = params.name.trim().to_owned();
@@ -42,7 +43,8 @@ pub(super) async fn adopt(ctx: Ctx, params: AdoptScratch) -> Result<WorkspaceInf
                 .await?;
         match moved {
             Ok(()) => {
-                // Cửa sổ được báo mở lại chỗ mới ngay trong `settle_at`, lúc đó tên phải có trong file.
+                // The window is told to reopen at the new place inside `settle_at`, so the name
+                // must be in the file by then.
                 write_name(to.clone(), name.clone()).await?;
                 place::settle_at(&ctx, &row.id, to).await?;
                 return change_manifest(&ctx, &row.id, |manifest| manifest.name = name).await;

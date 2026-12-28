@@ -1,7 +1,8 @@
-//! Trang hiển thị do script dựng bằng `pm.visualizer`.
+//! The display page a script builds with `pm.visualizer`.
 //!
-//! Trang chạy JavaScript lạ nên được phục vụ qua cửa blob với luật riêng: một nguồn riêng không đụng
-//! được tới app, không gọi mạng được, chỉ tải script, CSS, ảnh và font qua `https:`.
+//! The page runs foreign JavaScript, so it is served through the blob door with its own rules: a
+//! separate origin that cannot touch the app or make network calls, loading only scripts, CSS,
+//! images and fonts over `https:`.
 
 use std::{collections::VecDeque, path::PathBuf, sync::Mutex};
 
@@ -17,24 +18,24 @@ const HANDLEBARS: &str = include_str!("visualizer/handlebars.min.js");
 const SCRIPT: &str = include_str!("visualizer/page.js");
 const STYLE: &str = include_str!("visualizer/page.css");
 
-/// Áp cho cả trang trong app lẫn file đã lưu.
+/// Applies to the page in the app and the saved file.
 const RULES: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https:; \
     style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; \
     media-src https: data: blob:; base-uri 'none'; form-action 'none'";
 
-/// Luật gửi kèm khi phục vụ trong app. `sandbox` không đặt được bằng thẻ `meta`.
+/// The policy sent when served in the app. `sandbox` cannot be set with a `meta` tag.
 pub(crate) const POLICY: &str = "sandbox allow-scripts; default-src 'none'; \
     script-src 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; \
     img-src https: data: blob:; font-src https: data:; media-src https: data: blob:; \
     base-uri 'none'; form-action 'none'";
 
-/// Trang cũ hơn thì bỏ; giao diện xin dựng lại khi cần.
+/// Older pages are dropped; the UI asks to build again when needed.
 const KEPT: usize = 32;
-/// Dữ liệu của trang có thể rất lớn. Hai trang mới nhất luôn được giữ, vì khung và tab riêng xin cùng
-/// lúc.
+/// Page data can be very large. The two latest pages are always kept, since the pane and its own
+/// tab ask at once.
 const BUDGET: usize = 128 * 1024 * 1024;
 
-/// Các trang đã dựng, tên là chuỗi ngẫu nhiên nên không đoán được.
+/// Built pages, named by random strings so they cannot be guessed.
 #[derive(Default)]
 pub(crate) struct Pages(Mutex<VecDeque<(String, Bytes)>>);
 
@@ -74,7 +75,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Màu của app đang dùng, để trang không lạc lõng.
+/// The app's current colours, so the page does not look out of place.
 #[derive(Deserialize, TS)]
 struct PageTheme {
     dark: bool,
@@ -85,7 +86,7 @@ struct PageTheme {
     accent: String,
 }
 
-/// Chữ của trang theo ngôn ngữ app đang dùng.
+/// The page text follows the app language.
 #[derive(Deserialize, Serialize, TS)]
 struct PageWords {
     title: String,
@@ -95,7 +96,7 @@ struct PageWords {
     #[ts(rename = "blockedWhy")]
     blocked_why: String,
     broken: String,
-    /// Đứng trước số dòng của mẫu bị lỗi.
+    /// Precedes the line number of a template error.
     line: String,
 }
 
@@ -105,14 +106,14 @@ struct VisualizerParams {
     data: Value,
     options: Value,
     theme: PageTheme,
-    /// Để viết số và ngày.
+    /// For formatting numbers and dates.
     language: String,
     words: PageWords,
 }
 
 #[derive(Serialize, TS)]
 struct BuiltPage {
-    /// Tên để xin qua cửa blob.
+    /// The name to ask for through the blob door.
     name: String,
 }
 
@@ -124,7 +125,7 @@ async fn page(ctx: Ctx, params: VisualizerParams) -> Result<BuiltPage, ApiError>
 
 fn html(params: &VisualizerParams) -> String {
     let theme = &params.theme;
-    // Màu đi thẳng vào CSS nên chỉ nhận những gì viết được một màu.
+    // Colours go straight into CSS, so only accept what can be a colour.
     let color = |value: &str| {
         let plain = |c: char| c.is_ascii_alphanumeric() || " #(),.%/-".contains(c);
         match value.len() <= 64 && value.chars().all(plain) {
@@ -142,7 +143,7 @@ fn html(params: &VisualizerParams) -> String {
         color(&theme.border),
         color(&theme.accent),
     );
-    // Dữ liệu nằm trong thẻ script, nên không được có chữ nào đóng được thẻ đó.
+    // Data sits in a script tag, so nothing in it may close the tag.
     let view = json!({
         "template": params.template,
         "data": params.data,
@@ -171,7 +172,7 @@ struct SaveVisualizer {
     path: PathBuf,
 }
 
-/// Ghi trang thành một file HTML mở được bằng trình duyệt.
+/// Writes the page as an HTML file a browser opens.
 async fn save(ctx: Ctx, params: SaveVisualizer) -> Result<(), ApiError> {
     let page =
         ctx.app.pages().get(&params.name).ok_or_else(|| {
@@ -190,12 +191,13 @@ async fn save(ctx: Ctx, params: SaveVisualizer) -> Result<(), ApiError> {
 struct SampleTable {
     /// `SendReport.id`.
     id: String,
-    /// Tiêu đề hai cột khi body không phải danh sách.
+    /// The two column headers when the body is not a list.
     name: String,
     value: String,
 }
 
-/// Script dựng một bảng chạy được ngay từ body JSON của response, để người dùng sửa tiếp.
+/// A script building a table that runs right away from the JSON response body, for the user to
+/// edit.
 async fn sample(ctx: Ctx, params: SampleTable) -> Result<String, ApiError> {
     let body = ctx.response(&params.id)?.body.clone();
     let body = body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&body);
@@ -214,7 +216,7 @@ async fn sample(ctx: Ctx, params: SampleTable) -> Result<String, ApiError> {
     Ok(table_of(&body, [&params.name, &params.value]))
 }
 
-/// Bảng nhiều cột hơn thế này thì đọc không nổi, người dùng tự thêm cột cần.
+/// A table with more columns is unreadable; the user adds the columns needed.
 const COLUMNS: usize = 8;
 
 fn table_of(body: &Value, headers: [&str; 2]) -> String {
@@ -240,7 +242,7 @@ fn table_of(body: &Value, headers: [&str; 2]) -> String {
     for item in items {
         for (name, value) in item.as_object().into_iter().flatten() {
             nested |= value.is_object() || value.is_array();
-            // Ngoặc nhọn ở tiêu đề cột sẽ bị Handlebars đọc như một chỗ điền.
+            // Braces in a column header would be read by Handlebars as a placeholder.
             let is_writable = !name.contains([']', '`', '\n', '$', '\\', '{', '}']);
             if is_writable && !columns.contains(&name.as_str()) && columns.len() < COLUMNS {
                 columns.push(name);
@@ -269,7 +271,7 @@ fn table_of(body: &Value, headers: [&str; 2]) -> String {
     script(&head, &cells, &rows)
 }
 
-/// Body không phải danh sách: bảng tên và giá trị.
+/// A body that is not a list: a name and value table.
 fn pairs([name, value]: [&str; 2]) -> String {
     let rows = "const rows = Object.entries(pm.response.json()).map(([name, value]) => ({\n  name,\n  \
                 value: typeof value === 'object' ? JSON.stringify(value) : value,\n}));";
@@ -294,7 +296,7 @@ fn escaped(text: &str) -> String {
         .replace('>', "&gt;")
 }
 
-/// Tên có khoảng trắng hay dấu câu thì Handlebars cần ngoặc vuông.
+/// Names with spaces or punctuation need square brackets in Handlebars.
 fn segment(name: &str) -> String {
     let plain = !name.is_empty()
         && name
@@ -388,7 +390,7 @@ mod tests {
             "{script}"
         );
         assert!(table_of(&json!([{ "a": 1 }])).contains("const rows = pm.response.json();"));
-        // Ngoặc nhọn trong tên cột sẽ bị Handlebars đọc như một chỗ điền.
+        // Braces in a column name would be read by Handlebars as a placeholder.
         let braces = table_of(&json!([{ "{{a}}": 1, "b": 2 }]));
         assert!(!braces.contains("{{a}}"), "{braces}");
         assert!(table_of(&json!({ "a": 1 })).contains("Object.entries(pm.response.json())"));

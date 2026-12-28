@@ -1,4 +1,4 @@
-//! Đổi cài đặt của app thành cấu hình mạng của engine.
+//! Turns app settings into the engine's network configuration.
 
 use std::{path::Path, time::Duration};
 
@@ -10,7 +10,7 @@ use crate::{
     settings::{AppSettings, ClientCertificate, ProxyMode, ProxySettings},
 };
 
-/// Nơi giữ mật khẩu proxy và mật khẩu của các file chứng chỉ.
+/// Where proxy and certificate file passwords are kept.
 pub(crate) const SECRETS: &str = "settings";
 pub(crate) const PROXY_PASSWORD: &str = "proxy";
 
@@ -92,7 +92,7 @@ fn proxy(app: &App, settings: &ProxySettings) -> Result<ProxyConfig, ApiError> {
     Ok(config)
 }
 
-/// Chỉ hỏi khóa mã hóa khi có mật khẩu đã lưu.
+/// Ask for the encryption key only when there is a saved password.
 fn secret(app: &App, name: &str) -> Result<Option<String>, ApiError> {
     let saved = app.db().secrets(SECRETS)?;
     if !saved.iter().any(|row| row.name == name) {

@@ -30,52 +30,52 @@ pub(crate) fn merge(into: &mut Map<String, Value>, change: Map<String, Value>) {
     }
 }
 
-/// Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
+/// App-wide settings. Entries missing from the saved copy take defaults.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AppSettings {
-    /// Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
+    /// Following the system uses `day_theme` and `night_theme`, otherwise always `fixed_theme`.
     pub theme: ThemeChoice,
-    /// ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
-    /// theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+    /// Theme used when not following the system. Empty or unknown to this build, the UI takes the
+    /// default matching `theme`'s light or dark, and keeps the text here.
     pub fixed_theme: String,
     pub day_theme: String,
     pub night_theme: String,
     pub language: Language,
-    /// Cỡ của cả giao diện, tính bằng phần trăm.
+    /// Zoom of the whole UI, in percent.
     pub zoom: u16,
     pub request_layout: RequestLayout,
-    /// Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+    /// The variables table shows one value column, or Initial and Current.
     pub variable_columns: VariableColumns,
-    /// Hiện tên method hoặc biểu tượng cạnh tên tab.
+    /// Show the method name or icon beside tab names.
     pub tab_icons: bool,
-    /// Hết chỗ thì xếp tab thành nhiều hàng thay vì cuộn ngang.
+    /// When out of room wrap tabs onto rows instead of scrolling.
     pub wrap_tabs: bool,
-    /// Bấm một lần vào request chỉ mở tạm; tab đó bị thay khi mở request khác mà chưa sửa gì.
+    /// A single click opens a request temporarily; the tab is replaced by another if unchanged.
     pub preview_tabs: bool,
-    /// Hỏi khi đóng tab còn thay đổi chưa lưu. Tắt thì giữ thay đổi đó làm bản nháp.
+    /// Ask when closing a tab with unsaved changes. Off keeps them as a draft.
     pub confirm_close: bool,
     pub auto_save: bool,
     pub editor: EditorSettings,
-    /// Cách gửi mặc định. Collection, folder và request đặt khác đi được.
+    /// Default sending options. Collections, folders and requests can override.
     pub send: SendSettings,
-    /// Mili giây, 0 là không giới hạn.
+    /// Milliseconds, 0 means no limit.
     pub script_timeout_ms: u32,
-    /// MB, 0 là không giới hạn.
+    /// MB, 0 means no limit.
     pub max_response_mb: u32,
-    /// Tự thêm header `Cache-Control: no-cache`.
+    /// Add a `Cache-Control: no-cache` header.
     pub send_no_cache: bool,
     pub response: ResponseSettings,
-    /// Tên header mang mã riêng của mỗi lần gửi. Trống là không gửi.
+    /// Name of the header carrying a unique ID per send. Empty sends none.
     pub request_id_header: String,
     pub files: FileSettings,
     pub proxy: ProxySettings,
     pub certificates: Vec<ClientCertificate>,
-    /// File PEM chứa CA tin thêm.
+    /// PEM file with extra trusted CAs.
     pub ca_files: Vec<String>,
-    /// Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
+    /// Write TLS session keys to this file for Wireshark.
     pub tls_key_log: String,
-    /// Rời ô địa chỉ của request gRPC thì tự hỏi server danh sách method.
+    /// Leaving a gRPC request's address field asks the server for its methods.
     pub grpc_reflection: bool,
     pub history: HistorySettings,
     pub runs: RunSettings,
@@ -84,15 +84,15 @@ pub struct AppSettings {
     pub changes: ChangeSettings,
     pub mocks: MockSettings,
     pub vault: VaultSettings,
-    /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
+    /// Days to keep deleted things in the trash, 0 forever.
     pub trash_days: u32,
-    /// Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
+    /// Shortcuts the user changed: command name to keys. An empty string disables it.
     pub shortcuts: BTreeMap<String, String>,
-    /// Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
+    /// Disable all app shortcuts. Menus and the command palette still work.
     pub shortcuts_on: bool,
-    /// Cách nghe tin từ server đồng bộ.
+    /// How to listen to the sync server.
     pub sync_listen: SyncListen,
-    /// Tự hỏi nơi phát hành xem có bản mới không. Chỉ hỏi, không tự tải.
+    /// Check the release site for a new version. Only asks, never downloads.
     pub check_updates: bool,
     pub intro: IntroSettings,
 }
@@ -143,8 +143,8 @@ impl Default for AppSettings {
     }
 }
 
-/// Ghi rõ từng mục thay vì để trống, để giao diện nói được mặc định đang là gì. Các giá trị này
-/// trùng với cách gửi của engine khi không đặt gì.
+/// Each entry is written out rather than left empty, so the UI can show the current default. They
+/// match what the engine does when nothing is set.
 fn standard_send() -> SendSettings {
     SendSettings {
         http_version: Some(HttpChoice::Http1),
@@ -165,7 +165,7 @@ fn standard_send() -> SendSettings {
     }
 }
 
-/// Mục để trống nhận lại giá trị mặc định.
+/// Empty entries take their defaults again.
 fn complete(send: SendSettings) -> SendSettings {
     let standard = standard_send();
     SendSettings {
@@ -190,7 +190,7 @@ fn complete(send: SendSettings) -> SendSettings {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ThemeChoice {
-    /// Sáng tối theo máy.
+    /// Light or dark follows the system.
     System,
     Light,
     Dark,
@@ -199,13 +199,13 @@ pub enum ThemeChoice {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Language {
-    /// Theo ngôn ngữ của hệ điều hành.
+    /// Follows the operating system language.
     System,
     Vi,
     En,
 }
 
-/// Response nằm dưới request, nằm bên phải, hay tùy bề ngang còn lại.
+/// Response below the request, to the right, or by the remaining width.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum RequestLayout {
@@ -224,7 +224,7 @@ pub enum VariableColumns {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct EditorSettings {
-    /// Trống là font chữ đều nét đi kèm app.
+    /// Empty uses the bundled monospace font.
     pub font_family: String,
     pub font_size: u16,
     pub indent: u16,
@@ -233,7 +233,7 @@ pub struct EditorSettings {
     pub line_numbers: bool,
     pub close_brackets: bool,
     pub close_quotes: bool,
-    /// Gợi ý tên biến và hàm khi gõ `{{`.
+    /// Suggest variable and function names when typing `{{`.
     pub variable_suggestions: bool,
     pub vim: bool,
 }
@@ -258,24 +258,24 @@ impl Default for EditorSettings {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct FileSettings {
-    /// Cho request gửi cả file nằm ngoài thư mục workspace. Tắt theo mặc định, vì collection của
-    /// người khác có thể gửi file riêng của bạn đi.
+    /// Lets requests send files outside the workspace. Off by default, since someone else's
+    /// collection could send your private files.
     pub allow_outside: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum SyncListen {
-    /// Treo một câu hỏi để server báo ngay khi có gì mới.
+    /// Hold a request open so the server reports news at once.
     Auto,
-    /// Chỉ hỏi ngắn mỗi 30 giây, cho mạng cắt kết nối dài.
+    /// Only poll every 30 seconds, for networks cutting long connections.
     Poll,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ProxyMode {
-    /// Proxy của hệ điều hành và các biến `HTTP_PROXY`, `HTTPS_PROXY`.
+    /// The operating system proxy and the `HTTP_PROXY`, `HTTPS_PROXY` variables.
     System,
     Custom,
     Off,
@@ -285,15 +285,15 @@ pub enum ProxyMode {
 #[serde(rename_all = "camelCase", default)]
 pub struct ProxySettings {
     pub mode: ProxyMode,
-    /// `http`, `socks4`, `socks4a`, `socks5` hoặc `socks5h`.
+    /// `http`, `socks4`, `socks4a`, `socks5` or `socks5h`.
     pub kind: String,
     pub host: String,
     pub port: u16,
-    /// Mật khẩu không nằm ở đây: nó được mã hóa và đặt bằng `settings.setSecret`.
+    /// The password is not here: it is encrypted and set with `settings.setSecret`.
     pub username: String,
-    /// Địa chỉ đi thẳng, không qua proxy.
+    /// Addresses that bypass the proxy.
     pub bypass: Vec<String>,
-    /// Đi qua đường hầm `CONNECT` cả với `http://`.
+    /// Tunnel with `CONNECT` even for `http://`.
     pub tunnel: bool,
 }
 
@@ -311,15 +311,15 @@ impl Default for ProxySettings {
     }
 }
 
-/// Chứng chỉ client cho những địa chỉ khớp mẫu.
+/// Client certificates for addresses matching a pattern.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ClientCertificate {
     pub id: String,
-    /// Ví dụ `https://*.example.com`.
+    /// For example `https://*.example.com`.
     pub host: String,
     pub cert: String,
-    /// Trống khi khóa nằm chung file với chứng chỉ, hoặc khi dùng file PFX.
+    /// Empty when the key is in the certificate file, or for PFX.
     pub key: String,
     pub enabled: bool,
 }
@@ -329,9 +329,9 @@ pub struct ClientCertificate {
 pub struct HistorySettings {
     pub enabled: bool,
     pub save_responses: bool,
-    /// Response lớn hơn mức này (MB) thì chỉ lưu mã trạng thái và header. 0 là không giới hạn.
+    /// Responses larger than this (MB) keep only status and headers. 0 means no limit.
     pub max_response_mb: u32,
-    /// Số lần gửi được giữ, chưa tính những lần đã ghim.
+    /// Sends kept, pinned ones not counted.
     pub keep: u32,
 }
 
@@ -349,7 +349,7 @@ impl Default for HistorySettings {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RunSettings {
-    /// Số lần chạy collection được giữ lại.
+    /// Collection runs kept.
     pub keep: u32,
 }
 
@@ -359,15 +359,15 @@ impl Default for RunSettings {
     }
 }
 
-/// Giữ lại bao nhiêu từ những lượt của mỗi monitor.
+/// How much of each monitor's runs to keep.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MonitorSettings {
-    /// Số lần chạy gần nhất còn xem được chi tiết.
+    /// Recent runs whose details stay viewable.
     pub keep_runs: u32,
-    /// Số lần chạy hỏng gần nhất còn xem được chi tiết.
+    /// Recent failed runs whose details stay viewable.
     pub keep_bad: u32,
-    /// Số ngày giữ kết quả từng lượt.
+    /// Days to keep run results.
     pub keep_days: u32,
 }
 
@@ -384,7 +384,7 @@ impl Default for MonitorSettings {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct DatasetSettings {
-    /// Tổng cỡ nhiều nhất của các bản đệm file dữ liệu, tính bằng GB.
+    /// Largest total size of data file caches, in GB.
     pub cache_gb: u16,
 }
 
@@ -394,13 +394,13 @@ impl Default for DatasetSettings {
     }
 }
 
-/// Lịch sử thay đổi mà app tự giữ trên máy.
+/// Change history the app keeps locally.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ChangeSettings {
-    /// Số bản giữ cho mỗi phần tử, 0 là không giới hạn.
+    /// Versions kept per item, 0 means no limit.
     pub keep: u32,
-    /// Số ngày giữ, 0 là giữ mãi.
+    /// Days kept, 0 forever.
     pub days: u32,
 }
 
@@ -416,7 +416,7 @@ impl Default for ChangeSettings {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MockSettings {
-    /// Số lần chạy được giữ lại của mỗi mock.
+    /// Runs kept per mock.
     pub keep: u32,
 }
 
@@ -429,27 +429,27 @@ impl Default for MockSettings {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ResponseSettings {
-    /// Thử đọc body như JSON trước, bất kể server khai loại gì.
+    /// Try reading bodies as JSON first, whatever the server declares.
     pub json_first: bool,
-    /// Link mở từ response mang theo header của request, chỉ khi cùng máy chủ.
+    /// Links opened from a response carry the request's headers, only to the same host.
     pub keep_link_headers: bool,
 }
 
-/// Phần giới thiệu cho người mở app lần đầu. Đây là việc app nhớ chứ không phải thứ người dùng chỉnh, nên
-/// không theo file cài đặt sang máy khác.
+/// The introduction for first-time users. It is something the app remembers, not a user setting, so
+/// it does not travel in the settings file.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct IntroSettings {
-    /// Bước đang đứng, để tắt giữa chừng thì lần sau vào lại đúng đó. 0 là chưa từng hiện.
+    /// The current step, to resume there after quitting midway. 0 means never shown.
     pub step: u8,
-    /// Đã đi hết, đã bỏ qua, hoặc máy này đã dùng app từ trước.
+    /// Finished, skipped, or this machine used the app before.
     pub done: bool,
-    /// Còn nợ một lời mời dạo một vòng, đưa ra sau response đầu tiên.
+    /// A tour is still owed, offered after the first response.
     pub tour_due: bool,
 }
 
 impl HistorySettings {
-    /// Có lưu body dài chừng này không.
+    /// Whether bodies of this length are stored.
     pub(crate) fn saves(&self, bytes: usize) -> bool {
         let limit = self.max_response_mb as usize * 1024 * 1024;
         self.save_responses && (limit == 0 || bytes <= limit)
@@ -459,7 +459,8 @@ impl HistorySettings {
 impl AppSettings {
     pub(crate) fn load(db: &Db) -> Result<Self, ApiError> {
         let saved = db.state("", KEY)?;
-        // Bản cũ có mục không còn đọc được thì quay về mặc định, còn hơn không mở được app.
+        // An entry an old version wrote that cannot be read falls back to default, which beats not
+        // opening.
         let settings: Self = saved
             .and_then(|value| serde_json::from_value(value).ok())
             .unwrap_or_default();
@@ -468,7 +469,7 @@ impl AppSettings {
 
     pub(crate) fn complete(mut self) -> Self {
         self.send = complete(self.send);
-        // File cài đặt sửa tay có thể mang số làm chữ bé tới mức không ai bấm lại được.
+        // A hand-edited settings file could make text so small nobody could click it back.
         self.zoom = self.zoom.clamp(60, 200);
         self.editor.font_size = self.editor.font_size.clamp(6, 40);
         self.editor.indent = self.editor.indent.clamp(1, 8);

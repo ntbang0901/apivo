@@ -1,7 +1,7 @@
-//! File két của app khác, chưa mã hóa.
+//! Vault files of other apps, unencrypted.
 //!
-//! Không có tài liệu nào nói đúng tên từng ô, nên nhận mọi tên hợp lý: một danh sách, hoặc một object có
-//! danh sách bên trong, mỗi dòng có tên và giá trị.
+//! No documentation states the field names, so accept every reasonable one: a list, or an object
+//! holding a list, each row with a name and value.
 
 use serde_json::{Map, Value};
 
@@ -81,8 +81,8 @@ fn item(row: &Map<String, Value>) -> Option<Carried> {
     })
 }
 
-/// Dòng không đọc được phải thành một dòng sai chứ không được mất đi, vì danh sách trống là gửi đi đâu
-/// cũng được.
+/// An unreadable line must become a wrong line rather than vanish, since an empty list means send
+/// anywhere.
 fn domain(value: &Value) -> String {
     let text = value.as_str().or_else(|| {
         ["domain", "host", "value"]

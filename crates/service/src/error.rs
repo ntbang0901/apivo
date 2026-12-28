@@ -9,25 +9,25 @@ use ts_rs::TS;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ErrorCode {
-    /// Thứ được nhắc tới không còn nữa.
+    /// The thing mentioned no longer exists.
     NotFound,
-    /// File đã bị sửa từ bên ngoài. `detail.id` là phần tử bị đụng.
+    /// The file was changed outside. `detail.id` is the affected item.
     Conflict,
-    /// Nơi gọi đưa tham số sai.
+    /// The caller passed a wrong parameter.
     Invalid,
-    /// Việc này không làm được lúc này. `message` nói vì sao và phải làm gì.
+    /// This cannot be done now. `message` says why and what to do.
     Refused,
     NoWorkspace,
-    /// Chưa mở được phần giữ giá trị bí mật.
+    /// Secret storage could not be opened.
     Locked,
-    /// Két bí mật đang chờ mật khẩu.
+    /// The vault is waiting for its password.
     VaultLocked,
-    /// Kho ngoài cần người đăng nhập. `detail.store` là ID của kết nối.
+    /// An external store needs someone to sign in. `detail.store` is the connection ID.
     KeystoreSignIn,
     Internal,
 }
 
-/// Lỗi hiện thẳng cho người dùng.
+/// Errors shown directly to the user.
 #[derive(Clone, Debug, Serialize, TS, thiserror::Error)]
 #[error("{message}")]
 #[serde(rename_all = "camelCase")]
@@ -62,7 +62,7 @@ impl ApiError {
         Self::new(ErrorCode::Internal, message.to_string())
     }
 
-    /// Một phần của app bị panic. Chỗ hỏng đã được ghi lại ngay lúc đó.
+    /// Part of the app panicked. The failure was recorded right then.
     pub(crate) fn broken() -> Self {
         Self::internal("the app hit an internal error; the details are in the app log")
     }
@@ -114,7 +114,7 @@ impl From<DbError> for ApiError {
     }
 }
 
-/// `detail.trouble` cho giao diện biết nên đưa nút làm tiếp nào.
+/// `detail.trouble` tells the UI which recovery button to offer.
 impl From<GitError> for ApiError {
     fn from(error: GitError) -> Self {
         Self {
