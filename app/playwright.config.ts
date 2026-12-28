@@ -13,6 +13,8 @@ export default defineConfig({
     deviceScaleFactor: 1,
     // Ngôn ngữ của app mặc định theo máy, mà các test đọc chữ tiếng Việt.
     locale: 'vi-VN',
-    trace: 'retain-on-failure',
+    // Screenshots in a trace make WebKit capture its window many times a second for the whole run, and
+    // on macOS that has crashed WindowServer and logged the user out.
+    trace: { mode: 'retain-on-failure', screenshots: false },
   },
 });
