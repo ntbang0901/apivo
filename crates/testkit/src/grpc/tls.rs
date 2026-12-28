@@ -42,15 +42,15 @@ impl GrpcCertificates {
     }
 
     pub fn ca_pem(&self) -> Vec<u8> {
-        self.ca.to_pem().expect("ghi PEM")
+        self.ca.to_pem().expect("write PEM")
     }
 
     pub fn client_pem(&self) -> Vec<u8> {
-        self.client.0.to_pem().expect("ghi PEM")
+        self.client.0.to_pem().expect("write PEM")
     }
 
     pub fn client_key_pem(&self) -> Vec<u8> {
-        self.client.1.private_key_to_pem_pkcs8().expect("ghi PEM")
+        self.client.1.private_key_to_pem_pkcs8().expect("write PEM")
     }
 
     pub(super) fn acceptor(&self, client_certificate: bool) -> SslAcceptor {

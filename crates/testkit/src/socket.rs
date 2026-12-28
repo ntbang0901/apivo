@@ -132,7 +132,7 @@ fn talk(
 ) -> io::Result<()> {
     let key = request.header("Sec-WebSocket-Key").unwrap_or_default();
     let accept = match path {
-        "/wrong-accept" => "sai".to_owned(),
+        "/wrong-accept" => "wrong".to_owned(),
         _ => STANDARD.encode(sha1(format!("{key}{GUID}").as_bytes())),
     };
     let mut head = format!(
