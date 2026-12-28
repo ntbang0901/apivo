@@ -21,6 +21,8 @@ export function ValueBox({ masked, onEnter, onKeyDown, className, value, ...rest
     <textarea
       autoComplete="off"
       spellCheck={false}
+      // Dòng dài thì cuộn ngang: tự xuống dòng là không đủ chỗ cho số dòng thật của giá trị.
+      wrap="off"
       {...rest}
       value={value}
       rows={Math.min(MOST_ROWS, value.split('\n').length)}

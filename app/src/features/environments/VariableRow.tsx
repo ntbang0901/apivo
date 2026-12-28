@@ -169,6 +169,8 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
       <ValueBox
         autoFocus
         className={styles.input}
+        // Giá trị thường, như địa chỉ dài, đọc dễ hơn khi tự xuống dòng.
+        wrap={secret ? 'off' : 'soft'}
         aria-label={t('Giá trị của {name}', { name })}
         masked={!seen}
         value={text}
