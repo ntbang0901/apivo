@@ -147,7 +147,7 @@ fn hawk_api_document() {
     );
 }
 
-/// "Create a signed AWS API request" trong AWS IAM User Guide (IAM ListUsers, 2015-08-30).
+/// "Create a signed AWS API request" in the AWS IAM User Guide (IAM ListUsers, 2015-08-30).
 #[test]
 fn aws_list_users() {
     let mut original = request(

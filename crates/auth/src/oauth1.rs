@@ -31,7 +31,7 @@ enum Scheme {
     Plain,
 }
 
-/// OAuth 1.0a theo RFC 5849.
+/// OAuth 1.0a per RFC 5849.
 pub fn sign(
     auth: &Auth,
     request: &mut Request,

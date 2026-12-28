@@ -12,7 +12,7 @@ use crate::{
 
 const DEFAULT_MAX_BODY: u64 = 131_072;
 
-/// Akamai EdgeGrid, theo https://techdocs.akamai.com/developer/docs/edgegrid
+/// Akamai EdgeGrid, per https://techdocs.akamai.com/developer/docs/edgegrid
 pub fn sign(
     auth: &Auth,
     request: &mut Request,
