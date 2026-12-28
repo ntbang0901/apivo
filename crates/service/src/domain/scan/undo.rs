@@ -39,7 +39,7 @@ impl ScanState {
         self.jobs().remove(job);
     }
 
-    /// `false` khi không còn lần chạy đó.
+    /// `false` when that run is gone.
     pub(super) fn stop(&self, job: &str) -> bool {
         let flag = self.jobs().get(job).cloned();
         flag.is_some_and(|flag| {
@@ -77,23 +77,23 @@ impl ScanState {
 
 pub(super) struct Undo {
     workspace: String,
-    /// ID, nội dung cũ và bản vừa ghi của từng file đã đổi.
+    /// ID, old content and written version of each changed file.
     pub files: Vec<(String, Doc, String)>,
-    /// ID, bản đang sửa trước và sau.
+    /// ID and edited version before and after.
     pub drafts: Vec<(String, Doc, Doc)>,
-    /// Những giá trị bí mật mới được tạo, theo chủ và tên.
+    /// Newly created secret values, by owner and name.
     pub secrets: Vec<(String, String)>,
-    /// Giá trị riêng dạng chữ thường đã chuyển sang kho mã hóa: nơi giữ, tên, giá trị.
+    /// Plain local values moved to the encrypted store: owner, name, value.
     pub locals: Vec<(String, String, Value)>,
-    /// Những nơi giữ biến có giá trị đổi.
+    /// Owners of variables whose values changed.
     pub scopes: BTreeSet<String>,
-    /// ID mục mới thêm vào két.
+    /// IDs of items newly added to the vault.
     pub vault: Option<String>,
-    /// ID mục đã có sẵn trong két mà lần cất này dùng lại.
+    /// IDs of existing vault items this move reused.
     pub borrowed: Option<String>,
-    /// Cách gọi những giá trị vừa cất trong kết quả quét.
+    /// What the moved values are called in scan results.
     pub keys: Vec<String>,
-    /// Những chỗ vừa bỏ khỏi kết quả quét.
+    /// Places just removed from scan results.
     pub places: Vec<(String, ScanPlaceRow)>,
 }
 
@@ -120,7 +120,7 @@ pub(super) struct ScanSavedDoc {
     revision: String,
 }
 
-/// Một phần tử vừa được đổi, để giao diện đưa vào tab đang mở.
+/// A changed item, for the UI to update the open tab.
 #[derive(Serialize, TS)]
 pub(super) struct ScanChange {
     pub id: String,
@@ -140,22 +140,23 @@ impl ScanChange {
 
 #[derive(Deserialize, TS)]
 pub(super) struct UndoParams {
-    /// Thư mục của workspace đã cất, thiếu là workspace đang mở.
+    /// Directory of the workspace moved from; missing means the open one.
     #[ts(optional)]
     root: Option<String>,
     token: String,
-    /// Bản đang sửa của mọi phần tử khác với file.
+    /// Edited versions of every item that differ from the file.
     drafts: Vec<ScanItem>,
 }
 
 #[derive(Serialize, TS)]
 pub(super) struct ScanUndone {
     items: Vec<ScanChange>,
-    /// ID những phần tử đã được sửa tiếp nên để nguyên.
+    /// IDs of items edited since and left alone.
     changed: Vec<String>,
 }
 
-/// Đưa về những phần tử chưa ai sửa thêm. Còn phần tử nào dùng tên biến thì giá trị đã cất được giữ.
+/// Restores items nobody edited since. While any item still uses a variable name, the moved value
+/// is kept.
 pub(super) async fn undo(ctx: Ctx, params: UndoParams) -> Result<ScanUndone, ApiError> {
     let ctx = ctx.at(params.root).await?;
     let gone = || ApiError::refused("this move can no longer be undone");

@@ -1,4 +1,4 @@
-//! Đồng bộ workspace với server tự dựng: nối, chạy nền, câu hỏi khi đụng nhau.
+//! Syncs workspaces with a self-hosted server: connect, run in the background, ask on conflicts.
 
 mod asking;
 mod connect;
@@ -38,15 +38,16 @@ pub(crate) fn routes() -> Vec<Route> {
     routes.into_iter().flatten().collect()
 }
 
-/// Những tác vụ nền đang chạy của app.
+/// Background tasks of the app.
 #[derive(Default)]
 pub(crate) struct Hub {
     clients: Clients,
     sessions: Mutex<HashMap<String, Arc<Session>>>,
     watches: Mutex<HashMap<String, watch::Sender<u64>>>,
-    /// Theo workspace, ID của những gì đã bị xóa hẳn khỏi thùng rác từ lúc mở app.
+    /// Per workspace, IDs of what was purged from the trash since launch.
     purged: Mutex<HashMap<String, HashSet<String>>>,
-    /// Bấm nối hai lần liền thì lần sau phải thấy workspace đã nối, không tạo thêm một cái trên server.
+    /// Two quick Connect clicks: the second must see the workspace connected, not create another on
+    /// the server.
     joining: tokio::sync::Mutex<()>,
 }
 
@@ -55,8 +56,8 @@ impl Hub {
         self.clients.get(app)
     }
 
-    /// Workspace đã nối thì có tác vụ đồng bộ chạy cùng nó. Call it once a window has joined: the task
-    /// ends at once for a workspace nobody uses.
+    /// A connected workspace has a sync task running with it. Call it once a window has joined: the
+    /// task ends at once for a workspace nobody uses.
     pub fn opened(&self, app: &App, space: &Space) {
         if !space.is_unused() && matches!(app.db().sync_link(&space.id), Ok(Some(_))) {
             self.session(app, &space.id);
@@ -92,14 +93,14 @@ impl Hub {
             .is_some_and(|ids| ids.contains(id))
     }
 
-    /// File trong workspace vừa đổi.
+    /// A file in the workspace changed.
     pub fn changed(&self, workspace: &str) {
         if let Some(session) = lock(&self.sessions).get(workspace) {
             session.local.notify_one();
         }
     }
 
-    /// Cửa sổ vừa đóng workspace: tác vụ tự dừng khi thấy không còn ai dùng.
+    /// A window closed the workspace: the task stops when it sees nobody uses it.
     pub fn left(&self, workspace: &str) {
         if let Some(session) = lock(&self.sessions).get(workspace) {
             session.wake.notify_one();
@@ -127,7 +128,7 @@ impl Hub {
         heard
     }
 
-    /// Đăng nhập hay đăng xuất xong: mọi workspace của server đó thử lại.
+    /// Signed in or out: every workspace of that server retries.
     pub fn server_changed(&self, app: &App, remote: &str) {
         let sessions: Vec<Arc<Session>> = lock(&self.sessions).values().cloned().collect();
         for session in sessions {
@@ -145,11 +146,11 @@ impl Hub {
         }
     }
 
-    /// Bỏ nối: không đụng file nào.
+    /// Disconnects: touches no file.
     pub async fn unlink(&self, app: &App, workspace: &str) -> Result<(), ApiError> {
         let session = lock(&self.sessions).remove(workspace);
         if let Some(session) = session {
-            // Có thể phải đợi một lượt ghi file xong.
+            // May have to wait for a file write to finish.
             tokio::task::spawn_blocking(move || session.close()).await?;
         }
         app.db().disconnect_sync(workspace)?;

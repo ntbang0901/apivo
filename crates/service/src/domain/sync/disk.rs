@@ -1,4 +1,4 @@
-//! Đĩa của một workspace đang mở, như máy đồng bộ nhìn thấy. Dựng ra cho đúng một lần giữ khóa file.
+//! The disk of an open workspace as sync sees it. Built for one holding of the file lock.
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -18,16 +18,16 @@ use crate::{
     domain::trash::{self, TrashReason},
 };
 
-/// Những gì nhớ được giữa các lần giữ khóa.
+/// What is remembered between lock holdings.
 #[derive(Default)]
 pub(crate) struct Memory {
     pub tracked: Tracked,
-    /// Những phần tử có bản nền, và đường dẫn đã cất cho chúng.
+    /// Items with a base version, and the paths stored for them.
     paths: HashMap<String, Option<PathBuf>>,
 }
 
-/// Monitor đồng bộ cất đi nằm cùng chỗ với monitor người dùng xóa, nên khôi phục được như nhau.
-/// File định nghĩa thì giữ bản cuối ở thư mục dữ liệu của app, cho `sync.restoreFile`.
+/// Monitors removed by sync sit with those users delete, so they restore the same way. Definition
+/// files keep their last copy in the app data directory, for `sync.restoreFile`.
 fn put_away(ctx: &Ctx, files: &mut Workspace, id: &str, beside: &Beside) -> Result<(), Trouble> {
     let workspace = ctx.space().map_err(trouble)?.id.clone();
     match beside {
@@ -54,7 +54,7 @@ pub(crate) struct AppDisk<'a> {
     ctx: &'a Ctx,
     files: &'a mut Workspace,
     memory: &'a mut Memory,
-    /// ID, có phải vì hết quyền xem, người xóa.
+    /// ID, whether for losing view access, and who deleted.
     leaving: Vec<(String, bool, String)>,
     written: Vec<PathBuf>,
 }
@@ -81,7 +81,7 @@ impl<'a> AppDisk<'a> {
         }
     }
 
-    /// Cất một phần tử như người dùng tự xóa, ví dụ bản chép vừa hoàn tác.
+    /// Removes an item as if the user deleted it, such as a just undone copy.
     pub fn throw_own(&mut self, id: &str) -> Result<(), Trouble> {
         let own = self.memory.tracked.store_id(id).to_owned();
         let folder = trash::folder(self.ctx).map_err(trouble)?;
@@ -90,7 +90,7 @@ impl<'a> AppDisk<'a> {
         error.map_or(Ok(()), |error| Err(store_trouble(error)))
     }
 
-    /// Lúc file của phần tử được ghi lần cuối, mili giây.
+    /// When the item's file was last written, milliseconds.
     pub fn changed_at(&self, id: &str) -> Option<i64> {
         let entry = self.files.get(self.memory.tracked.store_id(id)).ok()?;
         let written = fs::metadata(&entry.path).ok()?.modified().ok()?;
@@ -102,7 +102,8 @@ impl<'a> AppDisk<'a> {
         Ok(self.ctx.space().map_err(trouble)?.id.clone())
     }
 
-    /// Cất những thứ phải rời đi. Chỉ cất phần tử ngoài cùng của mỗi nhánh, để lấy lại được cả nhánh.
+    /// Removes what must leave. Only the outermost item of each branch, so the branch can be
+    /// recovered.
     fn clear_out(&mut self) -> Result<(), Trouble> {
         let leaving = std::mem::take(&mut self.leaving);
         let tracked = &mut self.memory.tracked;
@@ -175,7 +176,7 @@ impl Disk for AppDisk<'_> {
     fn settle(&mut self) -> Result<(), Trouble> {
         self.clear_out()?;
         settle_files(&std::mem::take(&mut self.written)).map_err(store_trouble)?;
-        // Các bản liên kết ghép lại phần của bản gốc vừa nhận về.
+        // Linked copies take in the original's parts just received.
         self.files.reload().map(drop).map_err(store_trouble)
     }
 

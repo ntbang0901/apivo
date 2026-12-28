@@ -1,4 +1,4 @@
-//! Nội dung mới của từng phần tử sau khi thay.
+//! The new content of each item after replacing.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -26,11 +26,11 @@ pub(super) struct Change {
     pub unsaved: bool,
     pub revision: Option<String>,
     pub hits: usize,
-    /// Tên cũ và tên mới của những biến bị đổi tên ở nơi khai báo.
+    /// Old and new names of variables renamed where declared.
     pub renamed: Vec<(String, String)>,
 }
 
-/// Tài liệu trước và sau khi thay, chỉ những phần tử thật sự có chỗ được thay.
+/// Documents before and after, only items where something is really replaced.
 pub(super) fn changes(
     params: &ReplaceParams,
     finder: &Finder,
@@ -99,7 +99,7 @@ struct Work<'a> {
     hits: usize,
     renamed: Vec<(String, String)>,
     too_hard: bool,
-    /// Chữ mới của từng ô.
+    /// The new text of each field.
     texts: Vec<(String, String)>,
 }
 
@@ -111,7 +111,7 @@ impl Work<'_> {
         }
         let text: &str = &piece.text;
         let Ok(found) = self.finder.find(text) else {
-            // Dừng đúng chỗ lần tìm đã dừng, để không thay những chỗ người dùng chưa được xem.
+            // Stop exactly where the search stopped, so nothing unseen is replaced.
             self.too_hard = true;
             return;
         };
@@ -153,7 +153,7 @@ impl Work<'_> {
     }
 }
 
-/// Tài liệu với chữ mới ở từng ô, mỗi ô được chỉ bằng JSON pointer.
+/// The document with new text in each field, each addressed by JSON pointer.
 pub(crate) fn rewrite(doc: &Doc, texts: Vec<(String, String)>) -> Result<Doc, ApiError> {
     let broken = |error| ApiError::internal(format!("could not rebuild the item: {error}"));
     let mut value = serde_json::to_value(doc).map_err(broken)?;
@@ -177,7 +177,7 @@ pub(crate) fn rewrite(doc: &Doc, texts: Vec<(String, String)>) -> Result<Doc, Ap
     Ok(after)
 }
 
-/// Số vẫn là số nếu chữ mới còn đọc được thành số.
+/// A number stays a number if the new text still reads as one.
 fn retyped(old: &Value, text: String) -> Value {
     match old {
         Value::String(_) => Value::String(text),

@@ -1,4 +1,4 @@
-//! Kết nối giữ lâu: mở bằng đúng đường gửi của request, rồi gửi và nhận tin trên đó.
+//! Long-lived connections: opened the same way a request is sent, then used to send and receive.
 
 mod life;
 pub(crate) mod open;
@@ -32,29 +32,29 @@ pub enum SocketState {
     #[default]
     Connecting,
     Open,
-    /// Đứt rồi, đang đợi tới lúc nối lại.
+    /// Dropped, waiting to reconnect.
     Waiting,
     Closed,
 }
 
-/// Lần nối lại đang đợi.
+/// The pending reconnect.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 pub struct SocketRetry {
     pub attempt: u32,
     pub of: u32,
-    /// Lúc sẽ nối, mili giây từ 1970.
+    /// When it will connect, Unix milliseconds.
     pub at: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum SocketEnd {
-    /// Người dùng, hay chính app, ngắt.
+    /// The user, or the app, disconnected.
     App,
     Server,
-    /// Mạng đứt.
+    /// The network dropped.
     Lost,
-    /// Server gửi thứ sai chuẩn.
+    /// The server sent something invalid.
     Fault,
     TooBig,
 }
@@ -66,47 +66,48 @@ pub struct SocketClosed {
     pub by: SocketEnd,
 }
 
-/// Ping server gửi tới. Chúng không thành dòng tin.
+/// Pings from the server. They are not message rows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
 pub struct SocketHeartbeat {
     pub pings: u64,
-    /// Lần gần nhất, mili giây từ 1970.
+    /// The latest one, Unix milliseconds.
     pub last: Option<i64>,
 }
 
-/// Một phiên như giao diện thấy.
+/// A session as the UI sees it.
 #[derive(Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SocketView {
     pub session: String,
-    /// Tài liệu đã dùng để nối.
+    /// The document used to connect.
     pub doc: WebSocketDoc,
     pub state: SocketState,
-    /// Subprotocol server chọn.
+    /// The subprotocol the server chose.
     pub protocol: Option<String>,
-    /// Lúc nối được, mili giây từ 1970.
+    /// When connected, Unix milliseconds.
     pub since: Option<i64>,
-    /// Địa chỉ đang nối, đã che bí mật lấy từ két.
+    /// The address being connected to, with vault secrets masked.
     pub url: Option<String>,
-    /// Lần bắt tay gần nhất.
+    /// The latest handshake.
     pub report: Option<SendReport>,
     pub retry: Option<SocketRetry>,
     pub closed: Option<SocketClosed>,
     pub heartbeat: SocketHeartbeat,
-    /// Tăng dần theo mỗi lần báo. Câu trả lời và sự kiện đi hai đường nên có thể tới lệch thứ tự: bản
-    /// mang số nhỏ hơn là bản cũ.
+    /// Increases with each report. Answers and events travel separately and may arrive out of
+    /// order: a lower number is older.
     pub step: u64,
 }
 
 #[derive(Deserialize, TS)]
 struct ConnectSocket {
-    /// Tên do giao diện đặt.
+    /// A name the UI gives.
     session: String,
     doc: Doc,
     place: Place,
 }
 
-/// Trả về khi đã nối được hoặc bị từ chối. Đang nối phiên này thì ngắt trước, tin cũ còn nguyên.
+/// Returns once connected or rejected. An existing connection of this session is closed first,
+/// keeping old messages.
 async fn connect(ctx: Ctx, params: ConnectSocket) -> Result<SocketView, ApiError> {
     let Doc::WebSocket(doc) = params.doc else {
         return Err(ApiError::invalid("this document is not a WebSocket"));
@@ -127,14 +128,14 @@ async fn ping(ctx: Ctx, params: SocketName) -> Result<(), ApiError> {
 #[ts(optional_fields)]
 struct DisconnectSocket {
     session: String,
-    /// Mã đóng, mặc định 1000.
+    /// Close code, 1000 by default.
     code: Option<u16>,
     reason: Option<String>,
-    /// Bỏ luôn phiên và các tin của nó.
+    /// Also drop the session and its messages.
     forget: Option<bool>,
 }
 
-/// Đang nối dở hay đang đợi nối lại thì thôi nối.
+/// Stops connecting when connecting or waiting to reconnect.
 async fn disconnect(ctx: Ctx, params: DisconnectSocket) -> Result<(), ApiError> {
     let space = ctx.space()?;
     let forget = params.forget.unwrap_or_default();
@@ -148,13 +149,13 @@ async fn disconnect(ctx: Ctx, params: DisconnectSocket) -> Result<(), ApiError> 
     if forget {
         space.sockets.forget(&session);
         space.logs.remove(&params.session);
-        // App đang tắt thì phải đợi lời chào ra tới mạng.
+        // On app shutdown wait for the goodbye to reach the network.
         session.stopped().await;
     }
     Ok(())
 }
 
-/// Đang đợi thì nối lại ngay.
+/// If waiting, reconnect now.
 async fn retry(ctx: Ctx, params: SocketName) -> Result<(), ApiError> {
     if let Some(session) = ctx.space()?.sockets.get(&params.session) {
         session.retry_now();
@@ -165,7 +166,7 @@ async fn retry(ctx: Ctx, params: SocketName) -> Result<(), ApiError> {
 #[derive(Deserialize, TS)]
 struct NoParams {}
 
-/// Mọi phiên, để cửa sổ vừa tải lại thấy lại những gì đang mở.
+/// Every session, so a reloaded window sees what is open.
 async fn sessions(ctx: Ctx, _: NoParams) -> Result<Vec<SocketView>, ApiError> {
     Ok(ctx.space()?.sockets.views())
 }

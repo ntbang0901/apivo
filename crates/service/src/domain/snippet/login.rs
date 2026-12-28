@@ -8,7 +8,7 @@ use s1post_runner::{LOGIN_REQUEST, MASK, aws_profile_of};
 
 use super::{SnippetNote, marks::Marks};
 
-/// Những tham số mà lộ ra là người khác đăng nhập được.
+/// Parameters whose leak lets someone else sign in.
 const SECRETS: [&str; 16] = [
     "password",
     "value",
@@ -28,7 +28,7 @@ const SECRETS: [&str; 16] = [
     "clientToken",
 ];
 
-/// Những kiểu engine tự tính được header từ bí mật, kèm chữ đứng đầu header đó.
+/// Types whose header the engine computes from secrets, with the header's prefix.
 const COMPUTED: [(&str, &str); 7] = [
     ("basic", "Basic"),
     ("hawk", "Hawk"),
@@ -39,7 +39,7 @@ const COMPUTED: [(&str, &str); 7] = [
     ("edgegrid", "EG1-HMAC-SHA256"),
 ];
 
-/// Che các tham số bí mật gõ thẳng, và thêm vào `names` tên các biến nằm trong tham số bí mật.
+/// Masks typed secret parameters, and adds variables inside secret parameters to `names`.
 pub(super) fn hide(auth: &mut Auth, marks: &mut Marks, names: &mut HashSet<String>) {
     for (name, value) in &mut auth.params {
         if !SECRETS.contains(&name.as_str()) {
@@ -53,7 +53,7 @@ pub(super) fn hide(auth: &mut Auth, marks: &mut Marks, names: &mut HashSet<Strin
     }
 }
 
-/// Phần chữ nằm ngoài các `{{biến}}` thì che, trừ khi chỉ toàn dấu câu.
+/// Mask text outside `{{variables}}`, unless it is only punctuation.
 fn hide_words(text: &str, marks: &mut Marks) -> String {
     let mut out = String::new();
     let mut hide = |words: &str| {
@@ -68,7 +68,7 @@ fn hide_words(text: &str, marks: &mut Marks) -> String {
         let Some(len) = rest[start..].find("}}") else {
             break;
         };
-        // Biến lồng nhau có nhiều dấu đóng liền nhau.
+        // Nested variables have several closers in a row.
         let mut end = start + len + 2;
         while rest[start..end].matches("{{").count() > rest[start..end].matches("}}").count() {
             let Some(more) = rest[end..].find("}}") else {
@@ -84,8 +84,8 @@ fn hide_words(text: &str, marks: &mut Marks) -> String {
     out
 }
 
-/// Quyết định ai lo phần xác thực: chính thư viện, engine, hay không ai cả vì bí mật đang bị giấu.
-/// Trong trường hợp cuối, `def` nhận một header có hình dạng đúng nhưng giá trị bị che.
+/// Decides who handles auth: the library, the engine, or nobody because secrets are hidden. In the
+/// last case `def` gets a header of the right shape with the value masked.
 pub(super) fn settle(
     def: &mut RequestDef,
     target: &Target,
@@ -120,13 +120,13 @@ pub(super) fn settle(
     };
     let kind = login.kind.clone();
     if is_from_profile {
-        // Khóa nằm trên máy này, không nằm trong request, nên không mã nào ký được.
+        // The key is on this machine, not in the request, so no code can sign.
         stand_in(def, &login, "AWS4-HMAC-SHA256");
         return (None, Some(SnippetNote::LoginFetched { login: kind }));
     }
     if target.logs_in(&login) {
         def.auth = None;
-        // Engine cũng để phần xác thực thắng header tự gõ.
+        // The engine also lets auth win over a typed header.
         def.headers.retain(|header| !is_authorization(header));
         return (Some(login), None);
     }
@@ -155,7 +155,7 @@ pub(super) fn settle(
     (None, Some(note))
 }
 
-/// Tên và mật khẩu viết trong URL cũng là xác thực kiểu Basic, trừ khi đã có cách khác.
+/// User and password in the URL are Basic auth too, unless another method exists.
 fn from_url(def: &mut RequestDef, marks: &mut Marks, hides: bool) {
     let Some(pair) = def.url.auth.take().filter(|pair| !pair.is_empty()) else {
         return;
@@ -185,14 +185,14 @@ fn param(key: &str, value: String) -> Param {
     }
 }
 
-/// Token sẽ nằm ở đâu trong request.
+/// Where the token will go in the request.
 enum TokenPlace {
-    /// Tên header và chữ đứng trước token.
+    /// Header name and the text before the token.
     Header(String, String),
     Query(String),
 }
 
-/// `None` khi kiểu này không phải đi lấy token, hoặc token đã dán sẵn.
+/// `None` when this type fetches no token, or one is pasted.
 fn token_place(auth: &Auth) -> Option<TokenPlace> {
     let text = |name: &str| auth.text(name).filter(|text| !text.trim().is_empty());
     let or = |name: &str, usual: &str| text(name).unwrap_or_else(|| usual.to_owned());

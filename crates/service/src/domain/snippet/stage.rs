@@ -19,22 +19,22 @@ use crate::{
     domain::request::{Compose, plan::Plan, rehearse},
 };
 
-/// Biến lồng nhau lộ ra thêm một lớp sau mỗi lượt; quá ngần này thì để nguyên phần còn lại.
+/// Nested variables reveal one layer per pass; beyond this the rest is left as is.
 const PASSES: usize = 6;
 
-/// Request đứng một mình, đã nhận xác thực và cài đặt từ các cấp cha, cùng các biến nó dùng.
+/// A standalone request with auth and settings from its parents, and the variables it uses.
 pub(super) struct Stage {
     pub plan: Plan,
-    /// Đã gộp các cấp, chưa gộp cài đặt chung của app.
+    /// Levels merged, app settings not yet.
     pub settings: Settings,
-    /// Có script chạy trước khi gửi.
+    /// Has a pre-request script.
     pub scripted: bool,
     def: RequestDef,
-    /// Lý do của những biến không có giá trị nào.
+    /// Why variables have no value.
     unfilled: Why,
 }
 
-/// Những gì cấp cha truyền xuống.
+/// What parents pass down.
 #[derive(Clone, Default)]
 struct Inherited {
     auth: Option<Auth>,
@@ -70,7 +70,7 @@ impl Stage {
         })
     }
 
-    /// Thay mọi giá trị bí mật bằng mã tạm.
+    /// Replaces every secret value with a placeholder.
     pub fn hide_secrets(&mut self, marks: &mut Marks) {
         let mut names = HashSet::new();
         redact::sensitive_variables(&self.def, &mut names);
@@ -96,8 +96,8 @@ impl Stage {
         self.hide_expressions(&names, marks);
     }
 
-    /// Hàm tính trên một mã tạm sẽ ra chữ vô nghĩa, và file hay response thường chính là khóa, nên để
-    /// nguyên cả biểu thức.
+    /// A function over a placeholder gives nonsense, and files or responses are often keys, so keep
+    /// the whole expression.
     fn hide_expressions(&mut self, names: &HashSet<String>, marks: &mut Marks) {
         let Plan {
             environment,
@@ -140,7 +140,7 @@ impl Stage {
         }
     }
 
-    /// Giữ nguyên mọi `{{biến}}`, kể cả biến động.
+    /// Keeps every `{{variable}}`, dynamic ones included.
     pub fn keep_variables(&mut self, marks: &mut Marks) {
         self.unfilled = Why::Kept;
         self.plan.environment = Scope::default();
@@ -149,7 +149,7 @@ impl Stage {
         self.mark_unfilled(&self.def.clone(), marks);
     }
 
-    /// Request đã thay hết biến; chỗ không có giá trị thì mang mã tạm.
+    /// The request with all variables replaced; missing values carry placeholders.
     pub async fn fill(&mut self, ctx: &Ctx, marks: &mut Marks) -> Result<RequestDef, ApiError> {
         self.mark_method(marks);
         let mut left = PASSES;
@@ -157,7 +157,7 @@ impl Stage {
             let item = self.run(ctx, self.def.clone()).await?;
             let def = match &item.outcome {
                 ItemOutcome::Preview { unsigned, .. } => unsigned.as_ref().clone(),
-                // Không dựng được thì engine để lại bản vừa thay biến.
+                // If it cannot be built the engine leaves the substituted copy.
                 _ => RequestDef::from_value(&item.request).map_err(ApiError::internal)?,
             };
             left -= 1;
@@ -167,7 +167,8 @@ impl Stage {
         }
     }
 
-    /// Engine viết hoa method kể cả tên biến còn sót trong đó, nên phải đánh dấu biến trước khi dựng.
+    /// The engine uppercases the method, variable names left in it included, so mark variables
+    /// before building.
     fn mark_method(&mut self, marks: &mut Marks) {
         let mut names = vec![];
         substitute(&self.def.method, &|_: &str| None, &mut names);
@@ -184,10 +185,10 @@ impl Stage {
         }
     }
 
-    /// Dựng `def` bằng engine, không gửi đi đâu.
+    /// Builds `def` with the engine without sending.
     pub async fn run(&mut self, ctx: &Ctx, def: RequestDef) -> Result<Arc<ItemReport>, ApiError> {
         self.plan.collection = self.collection(def);
-        // Giá trị trong két không bao giờ nằm trong code, nên ở đây không có két.
+        // Vault values are never in code, so there is no vault here.
         rehearse(ctx, &self.plan, None).await?.rehearsed()
     }
 
@@ -210,7 +211,7 @@ impl Stage {
         why(name, self.unfilled)
     }
 
-    /// `false` khi `def` không còn biến nào.
+    /// `false` when `def` has no variable left.
     fn mark_unfilled(&mut self, def: &RequestDef, marks: &mut Marks) -> bool {
         let names = variables_in(def);
         for name in &names {
@@ -221,7 +222,7 @@ impl Stage {
     }
 }
 
-/// Mục trong két không có trong các biến, nhưng nó là bí mật chứ không phải biến bị thiếu.
+/// A vault item is not among variables, but it is a secret rather than a missing variable.
 fn why(name: &str, unfilled: Why) -> Why {
     match unfilled {
         Why::Missing if reads_vault(name) => Why::Secret,
@@ -269,8 +270,8 @@ fn has_script(events: &[s1post_model::Event]) -> bool {
     })
 }
 
-/// Biến thường nhưng cả giá trị là một bí mật, theo cách nhận biết chung của app. Địa chỉ có kèm khóa thì
-/// không tính: phần khóa trong đó được che riêng, còn địa chỉ thì người dùng vẫn cần đọc được.
+/// An ordinary variable whose whole value is a secret, by the app's usual rule. An address with a
+/// key does not count: the key part is masked separately and the address must stay readable.
 fn looks_secret(name: &str, value: &Value) -> bool {
     let mut redactor = Redactor::new();
     let one = std::iter::once((name, value.clone()));

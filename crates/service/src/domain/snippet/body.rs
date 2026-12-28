@@ -5,10 +5,10 @@ use s1post_exchange::snippet::{PartContent, SnippetBody, SnippetPart};
 use s1post_model::{BodyDef, BodyMode, FileSource, FormContent, FormPart, Param, RequestDef};
 use s1post_runner::content_type;
 
-/// Chỗ để người đọc tự điền, khi ô file trong request còn trống.
+/// A placeholder for the reader, when a file field of the request is empty.
 const NOT_CHOSEN: &str = "/path/to/file";
 
-/// Lấy dạng gốc của body từ `def`, vì `sent` là body engine đã ghép thành byte.
+/// The body's original form from `def`, since `sent` is the engine's assembled bytes.
 pub(super) fn of(def: &RequestDef, sent: &Body) -> SnippetBody {
     let Some(def) = def.body.as_ref().filter(|body| !body.disabled) else {
         return SnippetBody::None;
@@ -26,7 +26,7 @@ pub(super) fn of(def: &RequestDef, sent: &Body) -> SnippetBody {
     }
 }
 
-/// Tên các file mà nội dung nằm ngay trong form, nên trên máy chưa có.
+/// Names of files whose content is in the form, so not yet on disk.
 pub(super) fn embedded(def: &RequestDef) -> Vec<String> {
     let parts = def.body.iter().flat_map(|body| &body.formdata);
     parts
@@ -35,7 +35,8 @@ pub(super) fn embedded(def: &RequestDef) -> Vec<String> {
         .collect()
 }
 
-/// Tên các ô chưa chọn file, trống khi chính body là file chưa chọn. `None` là không thiếu file nào.
+/// Names of fields with no file chosen; empty when the body itself is an unchosen file. `None`
+/// means nothing is missing.
 pub(super) fn unchosen(def: &RequestDef) -> Option<Vec<String>> {
     let body = def.body.as_ref().filter(|body| !body.disabled)?;
     if body.mode == Some(BodyMode::File) {
@@ -47,10 +48,10 @@ pub(super) fn unchosen(def: &RequestDef) -> Option<Vec<String>> {
     (body.mode == Some(BodyMode::FormData) && !names.is_empty()).then_some(names)
 }
 
-/// Ô chưa chọn file thì engine gửi file trống và nhắc như vậy, còn code lại ghi đường dẫn tạm. Đưa
-/// sẵn một file cho engine để lời nhắc đó không lẫn vào ghi chú của code.
+/// For a field with no file the engine sends an empty one and notes it, while the code writes a
+/// placeholder path. Give the engine a file so that note does not leak into the code's notes.
 pub(super) fn stand_in_files(body: &mut BodyDef) {
-    // Không để trống, vì engine coi body trống như không có body.
+    // Not left empty, since the engine treats an empty body as none.
     let content = "AA==".to_owned();
     if lacks_file(body.file.as_ref()) {
         body.file = Some(FileSource::Content(content.clone()));
@@ -70,7 +71,7 @@ fn lacks_files(content: &FormContent) -> bool {
     matches!(content, FormContent::Files(paths) if paths.iter().all(String::is_empty))
 }
 
-/// Đường dẫn mở đầu bằng biến thì chưa biết là loại nào.
+/// A path starting with a variable has no known type yet.
 pub(super) fn has_relative_file(body: &SnippetBody) -> bool {
     let is_relative = |path: &str| Path::new(path).is_relative() && !path.starts_with("{{");
     match body {
@@ -84,7 +85,7 @@ pub(super) fn has_relative_file(body: &SnippetBody) -> bool {
 }
 
 fn text(body: &Body) -> SnippetBody {
-    // Body dạng chữ không có file bên trong nên đọc không thể lỗi.
+    // A text body holds no file, so reading cannot fail.
     let bytes = body.read_all().unwrap_or_default();
     SnippetBody::Text(String::from_utf8_lossy(&bytes).into_owned())
 }
@@ -104,7 +105,7 @@ fn parts(parts: &[FormPart], sent: &Body) -> Vec<SnippetPart> {
         .collect()
 }
 
-/// Một ô của form thành một hay nhiều phần. `kinds` là kiểu của các file còn lại.
+/// One form field becomes one or more parts. `kinds` are the types of the remaining files.
 fn contents(part: &FormPart, kinds: &mut impl Iterator<Item = String>) -> Vec<SnippetPart> {
     let own = |text: &Option<String>| text.clone().filter(|text| !text.is_empty());
     let (own_kind, own_name) = (own(&part.content_type), own(&part.file_name));
@@ -155,7 +156,7 @@ fn embedded_name(part: &FormPart) -> String {
     name.unwrap_or("file").to_owned()
 }
 
-/// Kiểu nội dung engine gắn cho từng file, theo thứ tự trong body.
+/// The content type the engine gives each file, in body order.
 fn file_kinds(body: &Body) -> Vec<String> {
     let mut kinds = vec![];
     let mut head = String::new();

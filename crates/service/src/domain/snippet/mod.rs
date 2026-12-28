@@ -1,8 +1,8 @@
-//! Viết request đang soạn thành code của một ngôn ngữ.
+//! Writes the composed request as code in a language.
 //!
-//! Request được dựng bằng chính engine nên code gửi đúng thứ app gửi. Bí mật thì không vào tới đó:
-//! trước khi dựng, giá trị của nó được đổi thành một mã tạm, dựng xong mã mới đổi lại thành chữ
-//! `{{tên}}`. Che sau khi dựng thì không đủ, vì base64 hay chữ ký đã làm bí mật đổi dạng.
+//! The engine itself builds the request, so the code sends exactly what the app sends. Secrets
+//! never get there: before building, each value becomes a placeholder, turned into `{{name}}`
+//! afterwards. Masking after building is not enough, since base64 or signatures transform secrets.
 
 mod body;
 mod build;
@@ -37,13 +37,13 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Một ngôn ngữ cùng thư viện của nó.
+/// A language with its library.
 #[derive(Serialize, TS)]
 struct SnippetTarget {
     id: &'static str,
     language: &'static str,
     library: &'static str,
-    /// Tên bộ tô màu của khung soạn.
+    /// The editor's highlighter name.
     highlight: &'static str,
     options: &'static [OptionSpec],
 }
@@ -65,9 +65,9 @@ struct SnippetParams {
     request: Compose,
     target: String,
     options: Option<Map<String, Value>>,
-    /// Thay biến bằng giá trị. Tắt thì mọi `{{biến}}` để nguyên.
+    /// Replace variables with values. Off leaves every `{{variable}}`.
     resolve: bool,
-    /// Cho giá trị bí mật vào code.
+    /// Allow secret values in the code.
     secrets: bool,
 }
 
@@ -75,63 +75,64 @@ struct SnippetParams {
 struct SnippetView {
     code: String,
     notes: Vec<SnippetNote>,
-    /// Request chưa có địa chỉ nên `code` trống.
+    /// The request has no address so `code` is empty.
     blank: bool,
 }
 
-/// Chỗ code khác với request, hoặc còn thiếu gì đó mới chạy được.
+/// Where the code differs from the request, or still lacks something to run.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum SnippetNote {
-    /// Một phần của request sai, code chỉ có phần còn lại.
+    /// Part of the request is wrong, and the code has only the rest.
     Problem {
         text: String,
     },
-    /// Các biến chưa có giá trị.
+    /// Variables without a value.
     Missing {
         names: Vec<String>,
     },
-    /// Các biến bí mật còn để tên.
+    /// Secret variables left as names.
     Secrets {
         names: Vec<String>,
     },
-    /// Giá trị nhạy cảm gõ thẳng trong request, đã đổi thành `****`.
+    /// Sensitive values typed in the request, replaced with `****`.
     Masked,
-    /// Phần xác thực tính từ bí mật nên bị che.
+    /// Auth computed from a secret, so masked.
     LoginMasked {
         login: String,
     },
-    /// Phần xác thực chưa tính được vì còn biến chưa có giá trị.
+    /// Auth that cannot be computed while variables lack values.
     LoginUnfilled {
         login: String,
     },
-    /// Thư viện không làm được kiểu xác thực này.
+    /// The library cannot do this auth type.
     LoginUnsupported {
         login: String,
     },
-    /// Token chỉ có lúc gửi, nên code để `****` ở chỗ của nó.
+    /// The token exists only at send time, so the code has `****` in its place.
     LoginFetched {
         login: String,
     },
-    /// Chữ ký chỉ dùng được một lúc.
+    /// The signature is valid only briefly.
     LoginExpires {
         login: String,
     },
-    /// Script chạy trước khi gửi không có trong code.
+    /// Pre-request scripts are not in the code.
     Scripts,
-    /// Cookie app tự gửi kèm từ kho cookie, không có trong code.
+    /// Cookies the app sends from the jar, not in the code.
     Cookies {
         names: Vec<String>,
     },
-    /// Các file nằm ngay trong request, phải lưu ra máy trước.
+    /// Files stored in the request that must be saved to disk first.
     Embedded {
         names: Vec<String>,
     },
-    /// Các ô chưa chọn file nên code ghi một đường dẫn tạm. Trống khi đó là cả body.
+    /// Fields with no file, where the code writes a placeholder path. Empty then means the whole
+    /// body.
     Unchosen {
         names: Vec<String>,
     },
-    /// Đường dẫn file trong code tính từ thư mục này.
+    /// File paths in the code are relative to this directory.
     Files {
         folder: String,
     },
@@ -152,7 +153,7 @@ async fn create(ctx: Ctx, params: SnippetParams) -> Result<SnippetView, ApiError
     let hides = !params.secrets;
     let mut marks = Marks::new();
     let mut stage = Stage::new(&ctx, &params.request).await?;
-    // Lấy trước khi che, vì che xong thì không còn giá trị nào để nhận ra.
+    // Taken before masking, since afterwards no value is left to recognise.
     let redactor = stage.plan.redactor();
     if hides {
         stage.hide_secrets(&mut marks);
@@ -181,7 +182,7 @@ async fn create(ctx: Ctx, params: SnippetParams) -> Result<SnippetView, ApiError
         names.map(|name| cleaner.text(name)).collect::<Vec<_>>()
     });
     let snippet = target.write(&request, &params.options.unwrap_or_default());
-    // Trang web hay lệnh không gửi được file thì trong code cũng không có đường dẫn nào.
+    // A web page or command that cannot send files has no paths in its code either.
     let has_paths = !snippet
         .gaps
         .iter()

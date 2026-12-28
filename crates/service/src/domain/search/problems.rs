@@ -1,4 +1,4 @@
-//! Những gì sẽ hỏng sau khi thay, để hỏi lại người dùng trước khi làm.
+//! What would break after replacing, to ask the user first.
 
 use std::collections::HashSet;
 
@@ -9,16 +9,16 @@ use ts_rs::TS;
 
 use super::change::Change;
 
-/// Điều sẽ hỏng sau khi thay.
+/// What would break after replacing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum ReplaceProblem {
-    /// JSON đang đúng sẽ thành sai cú pháp.
+    /// Valid JSON would become invalid.
     BrokenJson,
     EmptyName,
     EmptyAddress,
     EmptyVariable,
-    /// Hai biến trong cùng một chỗ sẽ trùng tên.
+    /// Two variables in one place would share a name.
     SameVariable,
 }
 
@@ -81,7 +81,7 @@ pub(super) fn problems(change: &Change) -> Vec<ReplaceProblem> {
     problems
 }
 
-/// Mỗi chỗ phải là JSON trong phần tử, kèm việc nó đang sai cú pháp hay không.
+/// Each place must be JSON within the item, with whether it is currently invalid.
 fn broken_json(doc: &Doc) -> Vec<bool> {
     match doc {
         Doc::Request(doc) => {
@@ -120,7 +120,7 @@ fn is_broken_body(body: &BodyDoc) -> bool {
     }
 }
 
-/// JSON sai cú pháp. `{{biến}}` và ghi chú trong đó không tính là sai.
+/// Invalid JSON. `{{variables}}` and comments in it do not count.
 fn is_broken(text: &str) -> bool {
     !text.trim().is_empty() && json::pretty(text, "").is_err()
 }

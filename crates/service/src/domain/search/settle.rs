@@ -1,9 +1,9 @@
-//! Những phần của tài liệu phải đổi theo sau khi thay chữ, như khi người dùng tự gõ trong khung soạn.
+//! Parts of a document that must follow a text replace, as when the user types in the editor.
 
 use s1post_model::UrlDef;
 use s1post_store::{CommonMut, Doc, Field};
 
-/// Bỏ nhãn trống và nhãn trùng.
+/// Drops empty and duplicate tags.
 pub(super) fn tags(doc: &mut Doc) {
     let tags = match doc {
         Doc::Collection(doc) => &mut doc.tags,
@@ -23,7 +23,8 @@ pub(super) fn tags(doc: &mut Doc) {
     *tags = kept;
 }
 
-/// `before` là URL trước khi thay. Phần sau dấu `?` về bảng param, giá trị của đoạn `:ten` đi theo tên mới.
+/// `before` is the URL before replacing. What follows `?` goes back to the params table, and
+/// `:name` segment values follow the new name.
 pub(super) fn url(before: &str, doc: CommonMut<'_>) {
     let (before, mut after) = (UrlDef::parse(before), UrlDef::parse(doc.url));
     if before.query.is_empty()

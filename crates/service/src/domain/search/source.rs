@@ -1,4 +1,4 @@
-//! Những phần tử sẽ được tìm: bản đang sửa nếu có, không thì bản trong file.
+//! Items to search: the edited version if any, otherwise the file's.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -15,12 +15,12 @@ use super::{
 pub(super) struct Source {
     pub id: String,
     pub doc: Arc<Doc>,
-    /// Tên các cấp chứa phần tử, collection đứng đầu.
+    /// Names of the containing levels, collection first.
     pub path: Vec<Arc<str>>,
     pub unsaved: bool,
-    /// Bản trên đĩa. `None` khi chưa có file.
+    /// The version on disk. `None` when there is no file yet.
     pub revision: Option<String>,
-    /// Bản gốc của request này cũng được tìm, nên chữ lấy từ đó chỉ kể một lần, ở bản gốc.
+    /// This request's original is searched too, so text taken from it counts once, on the original.
     follows: bool,
 }
 
@@ -31,7 +31,7 @@ impl Source {
             _ => None,
         };
         parts_of(&self.doc).visit(&mut |piece| {
-            // Tên của biến toàn cục do app đặt, người dùng không thấy cũng không đổi được.
+            // Names of global variables the app sets; users cannot see or rename them.
             let is_fixed = self.id == GLOBALS && piece.place == Place::Name;
             let is_elsewhere = copy.is_some_and(|doc| !doc.owns(piece.at.field()));
             if !is_fixed && !is_elsewhere {
@@ -50,9 +50,9 @@ impl Source {
 
 #[derive(Default)]
 pub(super) struct Sources {
-    /// Những phần tử qua được bộ lọc, theo thứ tự trong cây.
+    /// Items passing the filter, in tree order.
     pub list: Vec<Source>,
-    /// ID những phần tử có file hỏng, nên không biết bên trong có gì.
+    /// IDs of items with broken files, whose contents are unknown.
     pub unread: Vec<String>,
 }
 
@@ -70,7 +70,7 @@ pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Sources,
             if inside {
                 found.unread.push(id.to_owned());
             }
-            // Folder hỏng vẫn có thể chứa các phần tử đọc được.
+            // A broken folder may still hold readable items.
             return Some(entry.doc.name().into());
         }
         let draft = drafts.get(id);

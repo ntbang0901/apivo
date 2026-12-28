@@ -7,11 +7,11 @@ use s1post_runner::{MASK, Redactor};
 
 use super::marks::Marks;
 
-/// Giá trị thử, đủ dài để không bị coi là ô trống.
+/// A trial value long enough not to count as an empty field.
 const PROBE: &str = "chu thu";
 
-/// Tên các biến nằm trong những ô mà tên ô cho thấy đó là bí mật, như header `Authorization` hay tham số
-/// `api_key`. Giữ tên của chúng thì người đọc còn biết điền gì vào.
+/// Variables in fields whose name shows a secret, such as the `Authorization` header or `api_key`
+/// param. Keeping their names tells the reader what to fill in.
 pub(super) fn sensitive_variables(def: &RequestDef, names: &mut HashSet<String>) {
     let rules = Redactor::new();
     let mut found = vec![];
@@ -43,12 +43,13 @@ pub(super) fn sensitive_variables(def: &RequestDef, names: &mut HashSet<String>)
     names.extend(found);
 }
 
-/// Giá trị gõ vào ô tên này sẽ bị che.
+/// Whether a value typed in a field of this name would be masked.
 fn is_sensitive(rules: &Redactor, name: &str) -> bool {
     rules.field(name, PROBE).contains(MASK)
 }
 
-/// Đặt vào mỗi biến một dãy số riêng rồi che thử: dãy nào mất bớt thì biến đó nằm trong ô bí mật.
+/// Gives each variable its own digit sequence and masks: if a sequence loses part, that variable
+/// sits in a secret field.
 fn sensitive_in_text(text: &str, rules: &Redactor, found: &mut Vec<String>) {
     let mut names = vec![];
     substitute(text, &|_: &str| None, &mut names);
@@ -61,12 +62,13 @@ fn sensitive_in_text(text: &str, rules: &Redactor, found: &mut Vec<String>) {
     found.extend(hidden.map(|at| names[at].clone()));
 }
 
-/// Bước cuối trước khi viết code: đổi mã tạm thành `{{tên}}`, và che những giá trị nhạy cảm gõ thẳng.
+/// The last step before writing code: placeholders become `{{name}}`, and typed sensitive values
+/// are masked.
 pub(super) struct Cleaner<'a> {
     pub marks: &'a mut Marks,
     pub redactor: &'a Redactor,
     pub hides: bool,
-    /// Đã che ít nhất một giá trị gõ thẳng.
+    /// At least one typed value was masked.
     pub masked: bool,
 }
 
@@ -121,7 +123,7 @@ impl Cleaner<'_> {
         }
     }
 
-    /// Lưới cuối: giá trị bí mật mà người dùng gõ lại ở chỗ khác cũng bị che.
+    /// A final net: secret values the user retyped elsewhere are masked too.
     pub fn text(&mut self, text: &str) -> String {
         if !self.hides {
             return self.marks.restore(text);
@@ -131,7 +133,7 @@ impl Cleaner<'_> {
         self.marks.restore(&known)
     }
 
-    /// Câu của engine, có thể kéo theo một đoạn của request.
+    /// The engine's sentence may drag along part of the request.
     pub fn problem(&mut self, text: &str) -> String {
         self.with_rule(text, |rules, text| rules.text(text).into_owned())
     }
@@ -141,8 +143,8 @@ impl Cleaner<'_> {
         if !self.hides {
             return text;
         }
-        // Chỉ dùng luật theo tên ô. Các giá trị bí mật đã che xong ở trên, che lại nữa thì tên biến
-        // trùng với giá trị bí mật cũng bị xóa.
+        // Only field-name rules. Secret values were masked above; masking again would also erase
+        // variable names equal to secret values.
         let cleaned = rule(&Redactor::new(), &text);
         self.masked |= cleaned != text;
         cleaned
@@ -156,7 +158,7 @@ impl Cleaner<'_> {
         if !self.marks.is_in(value) {
             return self.field(name, value);
         }
-        // Còn thấy được tên biến thì giữ, chỉ che phần chữ khó đoán gõ kèm.
+        // Keeps visible variable names and masks only hard-to-guess text typed alongside.
         self.with_rule(value, |rules, value| {
             if is_sensitive(rules, name) {
                 hide_literals(value)
@@ -167,7 +169,8 @@ impl Cleaner<'_> {
     }
 }
 
-/// Che các từ dài có chữ số nằm ngoài `{{biến}}`, trừ từ đầu tiên vốn là tên kiểu xác thực.
+/// Masks long words with digits outside `{{variables}}`, except the first, which is the auth
+/// scheme.
 fn hide_literals(value: &str) -> String {
     let first = value.find(' ').unwrap_or(0);
     let mut out = value[..first].to_owned();

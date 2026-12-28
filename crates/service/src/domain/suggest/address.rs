@@ -1,4 +1,4 @@
-//! Đọc và viết lại địa chỉ để tìm và để hiện.
+//! Reads and rewrites addresses for searching and showing.
 
 use percent_encoding::percent_decode;
 use s1post_runner::MASK;
@@ -32,8 +32,8 @@ pub(super) fn without_scheme(url: &str) -> &str {
         .unwrap_or(url)
 }
 
-/// Địa chỉ đã gửi được mã hóa hết. Đổi `%E1%BA%BF` về lại chữ có dấu và `%20` về dấu cách để người
-/// dùng đọc được; những mã khác như `%2F` thì giữ, vì bỏ đi là thành địa chỉ khác.
+/// Sent addresses are fully encoded. Turn `%E1%BA%BF` back into letters and `%20` into spaces for
+/// reading; keep codes like `%2F`, since removing them changes the address.
 pub(super) fn readable(url: &str) -> String {
     let mut out = String::with_capacity(url.len());
     let mut rest = url;
@@ -68,7 +68,7 @@ fn code(byte: u8) -> String {
     format!("%{byte:02X}")
 }
 
-/// Che tên và mật khẩu viết ngay trong địa chỉ. Còn nguyên `{{biến}}` thì chưa phải giá trị thật.
+/// Masks user and password written in the address. A `{{variable}}` is not yet a real value.
 pub(super) fn without_login(url: &str) -> String {
     let start = url.find("://").map_or(0, |at| at + 3);
     let host = &url[start..];
@@ -81,7 +81,7 @@ pub(super) fn without_login(url: &str) -> String {
     }
 }
 
-/// `url` có thể là `template` sau khi thay các `{{biến}}` không.
+/// Whether `url` could be `template` after replacing `{{variables}}`.
 pub(super) fn fills(template: &str, url: &str) -> bool {
     let mut literals = template.split("{{").enumerate().map(|(at, part)| match at {
         0 => part,
@@ -97,7 +97,7 @@ pub(super) fn fills(template: &str, url: &str) -> bool {
             return false;
         };
         rest = &rest[at + literal.len()..];
-        // Biến đứng cuối nhận hết phần còn lại.
+        // A trailing variable takes everything left.
         ended = rest.is_empty() || literal.is_empty();
     }
     ended

@@ -1,4 +1,4 @@
-//! Một chỗ khớp dưới dạng giao diện cần để hiện và để mở.
+//! One match in the form the UI needs to show and open it.
 
 use s1post_inspect::find::{Finder, Found};
 use serde::Serialize;
@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 use super::places::{Piece, Place};
 
-/// Đoạn chữ quanh chỗ khớp, tính theo ký tự.
+/// Text around the match, in characters.
 const BEFORE: usize = 40;
 const AFTER: usize = 120;
 const LONGEST: usize = 200;
@@ -15,26 +15,26 @@ const CUT: char = '…';
 #[derive(Clone, Serialize, TS)]
 pub(super) struct SearchHit {
     pub place: Place,
-    /// JSON pointer của ô trong tài liệu, ví dụ `/headers/0/value`.
+    /// JSON pointer of the field in the document, such as `/headers/0/value`.
     pub pointer: String,
-    /// Tên của những thứ chứa ô này, ví dụ tên của ví dụ đã lưu rồi tên header.
+    /// Names of what contains the field, such as the saved example then the header.
     pub names: Vec<String>,
-    /// Dòng trong ô, tính từ 1. `null` khi ô chỉ có một dòng.
+    /// Line in the field, from 1. `null` when the field has one line.
     pub line: Option<u32>,
-    /// Vị trí trong ô, tính theo đơn vị UTF-16 như chuỗi của JavaScript.
+    /// Position in the field, in UTF-16 units like JavaScript strings.
     pub from: u32,
     pub to: u32,
     pub before: String,
     pub text: String,
     pub after: String,
-    /// Chữ sẽ nằm ở đây sau khi thay.
+    /// The text here after replacing.
     pub next: Option<String>,
-    /// Nằm trong ô bí mật: chỉ nói là có khớp, các đoạn chữ và vị trí đều trống.
+    /// In a secret field: only says it matched; text parts and positions are empty.
     pub secret: bool,
 }
 
-/// Bộ đếm UTF-16 và dòng đi dần theo các chỗ khớp, để chữ dài có nhiều chỗ khớp không bị đếm lại
-/// từ đầu.
+/// UTF-16 and line counters advance with the matches, so long text with many matches is not
+/// recounted from the start.
 #[derive(Default)]
 pub(super) struct Ruler {
     byte: usize,
@@ -43,7 +43,7 @@ pub(super) struct Ruler {
 }
 
 impl Ruler {
-    /// `byte` không được nhỏ hơn lần trước.
+    /// `byte` must not be smaller than last time.
     pub fn units(&mut self, text: &str, byte: usize) -> u32 {
         let passed = &text[self.byte..byte];
         self.units += passed.chars().map(char::len_utf16).sum::<usize>();
@@ -113,7 +113,7 @@ impl SearchHit {
     }
 }
 
-/// Phần đầu của dòng đầu tiên.
+/// The head of the first line.
 fn first(text: &str, longest: usize) -> String {
     let line = text.split(['\n', '\r']).next().unwrap_or(text);
     match line.char_indices().nth(longest) {
@@ -123,7 +123,7 @@ fn first(text: &str, longest: usize) -> String {
     }
 }
 
-/// Phần cuối, vì chỗ khớp đứng ngay sau nó.
+/// The tail, since the match stands right after it.
 fn last(text: &str) -> String {
     match text.char_indices().rev().nth(BEFORE) {
         Some((start, c)) => format!("{CUT}{}", &text[start + c.len_utf8()..]),

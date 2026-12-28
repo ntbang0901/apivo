@@ -1,13 +1,13 @@
 use s1post_store::new_id;
 
-/// Vì sao một chỗ trong code không có giá trị thật.
+/// Why a place in the code has no real value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Why {
     Secret,
-    /// Người dùng muốn giữ nguyên biến.
+    /// The user wants the variable kept.
     Kept,
     Missing,
-    /// Giá trị nhạy cảm gõ thẳng, không có tên để hiện.
+    /// A typed sensitive value with no name to show.
     Masked,
 }
 
@@ -18,9 +18,9 @@ struct Mark {
     used: bool,
 }
 
-/// Mã tạm đứng thay cho giá trị trong lúc engine dựng request.
+/// Placeholders standing for values while the engine builds the request.
 ///
-/// Mã chỉ có chữ thường, nên đi qua URL, tên máy chủ, JSON hay form đều không đổi.
+/// They are lowercase letters only, so they survive URLs, host names, JSON and forms unchanged.
 pub(super) struct Marks {
     prefix: String,
     list: Vec<Mark>,
@@ -40,7 +40,7 @@ impl Marks {
         }
     }
 
-    /// Mã của biến `name`. Gọi lại với cùng tên thì vẫn là mã cũ.
+    /// The placeholder of variable `name`. The same name gets the same one.
     pub fn variable(&mut self, name: &str, why: Why) -> String {
         self.add(format!("{{{{{name}}}}}"), why)
     }
@@ -68,17 +68,17 @@ impl Marks {
         text.contains(&self.prefix)
     }
 
-    /// Có giá trị bị giấu trong `text`, chứ không phải chỉ thiếu.
+    /// A value in `text` is hidden, not merely missing.
     pub fn hides_in(&self, text: &str) -> bool {
         let hidden = |mark: &&Mark| matches!(mark.why, Why::Secret | Why::Masked);
         let mut hidden = self.list.iter().filter(hidden);
         hidden.any(|mark| text.contains(&mark.code))
     }
 
-    /// Đổi mã thành chữ hiện cho người dùng, và nhớ lại là chỗ đó có dùng.
+    /// Turns placeholders into shown text, remembering the place used it.
     pub fn restore(&mut self, text: &str) -> String {
         let mut text = text.to_owned();
-        // Tên của biến lồng nhau chứa mã của biến bên trong, và biến bên trong được đánh dấu trước.
+        // A nested variable's name holds the inner placeholder, and the inner is marked first.
         for mark in self.list.iter_mut().rev() {
             if text.contains(&mark.code) {
                 mark.used = true;
@@ -92,7 +92,7 @@ impl Marks {
         self.list.iter().any(|mark| mark.used && mark.why == why)
     }
 
-    /// Tên các biến có trong code vì lý do `why`.
+    /// Names of variables in the code for reason `why`.
     pub fn used(&self, why: Why) -> Vec<String> {
         let used = self.list.iter().filter(|mark| mark.used && mark.why == why);
         used.map(|mark| {
@@ -114,7 +114,7 @@ impl Marks {
     }
 }
 
-/// Bốn chữ cho mỗi số, để không mã nào là phần đầu của mã khác.
+/// Four letters per number, so no placeholder prefixes another.
 fn letters(mut number: usize) -> String {
     let mut out = String::new();
     for _ in 0..4 {

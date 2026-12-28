@@ -1,4 +1,4 @@
-//! Các phiên đang giữ của một workspace.
+//! Sessions held for a workspace.
 
 use std::{
     collections::HashMap,
@@ -26,16 +26,16 @@ use crate::{
     space::lock,
 };
 
-/// Số phiên nối cùng lúc trong một workspace.
+/// Sessions connected at once in one workspace.
 const MOST: usize = 20;
-/// Đã xin ngắt mà phiên chưa dừng trong chừng này thì thôi đợi.
+/// Asked to disconnect and not stopped within this, stop waiting.
 const STOPPING: Duration = Duration::from_secs(6);
-/// Server ping dồn thì cửa sổ chỉ cần biết chừng này một lần.
+/// With a ping flood the window only needs to know this often.
 const HEARD: Duration = Duration::from_secs(1);
-/// Chung cho mọi phiên, vì phiên nối lại thay chỗ phiên cũ dưới cùng một tên.
+/// Shared by every session, since a reconnect replaces the old session under one name.
 static STEP: AtomicU64 = AtomicU64::new(0);
 
-/// Kết nối đang mở của một phiên.
+/// A session's open connection.
 #[derive(Clone)]
 pub(crate) struct Link {
     pub handle: Handle,
@@ -45,17 +45,17 @@ pub(crate) struct Link {
 pub(crate) struct State {
     pub view: SocketView,
     pub link: Option<Link>,
-    /// Giá trị lấy từ két mà phiên đã dùng, để còn che sau khi nối lại.
+    /// Vault values the session used, to keep masking after reconnecting.
     pub vaulted: Redactor,
-    /// Người dùng đã xin ngắt, với mã và lý do này.
+    /// The user asked to disconnect, with this code and reason.
     pub goodbye: Option<(u16, String)>,
-    /// Ping đã gửi mà chưa được đáp: nội dung của nó, số dòng tin và lúc gửi.
+    /// A sent ping not yet answered: content, message row and send time.
     pings: HashMap<u64, (u64, Instant)>,
     pinged: u64,
-    /// Lần cuối báo cho cửa sổ vì server ping.
+    /// Last time the window was told about server pings.
     told: Option<Instant>,
     pub task: Option<JoinHandle<()>>,
-    /// Đã bị bỏ, không báo gì cho cửa sổ nữa.
+    /// Dropped; tells no window anything more.
     forgotten: bool,
 }
 
@@ -63,9 +63,9 @@ pub(crate) struct Session {
     pub(super) name: String,
     pub(super) log: Log,
     pub(super) state: Mutex<State>,
-    /// Gửi từng tin một, để tin ra đúng thứ tự và bộ che không bị ghi đè.
+    /// One message at a time, so they go out in order and the masker is not overwritten.
     pub(super) sending: tokio::sync::Mutex<()>,
-    /// Đánh thức lúc đang nối hay đang đợi mà người dùng thôi.
+    /// Wakes a connect or wait the user abandoned.
     pub(super) given_up: Notify,
     pub(super) retry: Notify,
     runtime: runtime::Handle,
@@ -122,7 +122,7 @@ impl Session {
         }
     }
 
-    /// Phiên này bị thay hay bị bỏ: từ giờ không báo gì cho cửa sổ nữa.
+    /// This session is replaced or dropped: tell no window anything from now.
     pub fn silence(&self) {
         lock(&self.state).forgotten = true;
     }
@@ -144,7 +144,7 @@ impl Session {
         lock(&self.state).vaulted.clone()
     }
 
-    /// Che thêm những giá trị này ở mọi tin của phiên.
+    /// Also masks these values in every message of the session.
     pub fn protect(&self, vaulted: Redactor) {
         self.log.protect(vaulted.clone());
         lock(&self.state).vaulted = vaulted;
@@ -166,7 +166,7 @@ impl Session {
         });
     }
 
-    /// Dòng nói về chính kết nối.
+    /// A row about the connection itself.
     pub fn note(&self, text: impl Into<String>) {
         let data = Bytes::from(text.into());
         self.log
@@ -207,7 +207,7 @@ impl Session {
         sent.map_err(|_| not_connected())
     }
 
-    /// `false` khi pong này không đáp ping nào của app.
+    /// `false` when this pong answers no ping of the app's.
     pub fn answered(&self, data: &[u8]) -> bool {
         let Ok(number) = data.try_into().map(u64::from_be_bytes) else {
             return false;
@@ -221,7 +221,7 @@ impl Session {
         true
     }
 
-    /// Kết nối đã đứt thì ping còn chờ sẽ không bao giờ được đáp.
+    /// A dropped connection will never answer pending pings.
     pub fn drop_pings(&self) {
         let pings = mem::take(&mut lock(&self.state).pings);
         for (seq, _) in pings.into_values() {
@@ -229,7 +229,7 @@ impl Session {
         }
     }
 
-    /// Ngắt kết nối đang mở, hoặc thôi nối.
+    /// Closes the open connection, or stops connecting.
     pub async fn stop(&self, code: u16, reason: String) -> Result<(), ApiError> {
         let link = {
             let mut state = lock(&self.state);
@@ -258,13 +258,13 @@ impl Session {
         }
     }
 
-    /// Ngắt rồi đợi phiên dừng hẳn.
+    /// Disconnects and waits for the session to stop.
     pub async fn end(&self) {
         let _ = self.stop(1000, String::new()).await;
         self.stopped().await;
     }
 
-    /// Đợi phiên đã xin ngắt dừng hẳn.
+    /// Waits for a session asked to disconnect to stop.
     pub async fn stopped(&self) {
         let task = lock(&self.state).task.take();
         if let Some(task) = task {
@@ -277,7 +277,7 @@ pub(super) fn not_connected() -> ApiError {
     ApiError::refused("not connected")
 }
 
-/// Mọi phiên của một workspace, tra theo tên.
+/// Every session of a workspace, by name.
 #[derive(Default)]
 pub(crate) struct Sessions(Mutex<HashMap<String, Arc<Session>>>);
 
@@ -290,7 +290,7 @@ impl Sessions {
         self.get(name).ok_or_else(not_connected)
     }
 
-    /// Đặt phiên mới vào chỗ `name`, trả về cả phiên cũ ở đó, lúc này đã thôi báo tin.
+    /// Puts a new session at `name` and returns the old one, which has stopped reporting.
     pub(super) fn claim(
         &self,
         name: &str,
@@ -328,7 +328,7 @@ impl Sessions {
             .collect()
     }
 
-    /// Workspace đóng: chào mọi server rằng app đi đây.
+    /// The workspace closes: say goodbye to every server.
     pub fn close_all(&self) {
         const GOING_AWAY: u16 = 1001;
         let sessions: Vec<_> = lock(&self.0).drain().map(|(_, session)| session).collect();

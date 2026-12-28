@@ -1,4 +1,4 @@
-//! Gộp và xếp hạng các địa chỉ tìm được.
+//! Merges and ranks found addresses.
 
 use std::{
     cmp::Reverse,
@@ -25,7 +25,7 @@ pub(super) struct Candidates<'a> {
     wanted: &'a str,
     redactor: Redactor,
     known: HashMap<(String, String), Candidate>,
-    /// Khóa của request đã lưu trong `known`, theo ID.
+    /// Key of the saved request in `known`, by ID.
     by_item: HashMap<String, (String, String)>,
 }
 
@@ -39,8 +39,8 @@ impl<'a> Candidates<'a> {
         }
     }
 
-    /// Địa chỉ để hiện. `None` khi chỗ khớp nằm trong phần bị che, vì hiện ra thì không ai hiểu vì
-    /// sao có dòng đó.
+    /// The address shown. `None` when the match is in a masked part, since showing it would explain
+    /// nothing.
     fn shown(&self, url: &str) -> Option<String> {
         let shown = readable(&without_login(&self.redactor.url(url)));
         fold(&shown).contains(self.wanted).then_some(shown)
@@ -70,7 +70,7 @@ impl<'a> Candidates<'a> {
         let saved = sent.item.as_ref().and_then(|id| self.by_item.get(id));
         if let Some(candidate) = saved.and_then(|key| self.known.get_mut(key)) {
             candidate.used(&sent);
-            // Cùng một request, chỉ khác là biến đã được thay, thì hiện một dòng là đủ.
+            // The same request with variables replaced only needs one row.
             if fills(
                 &candidate.suggestion.url,
                 &readable(&without_login(&sent.url)),
@@ -100,7 +100,7 @@ impl<'a> Candidates<'a> {
         }
     }
 
-    /// Khớp từ đầu tên máy, rồi mới dùng, rồi dùng nhiều.
+    /// Host name prefix matches first, then recency, then frequency.
     pub(super) fn best(self, limit: usize) -> Vec<UrlSuggestion> {
         let now = now();
         let mut all: Vec<_> = self.known.into_values().collect();

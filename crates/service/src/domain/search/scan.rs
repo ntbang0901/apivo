@@ -1,4 +1,4 @@
-//! Đi qua mọi phần tử, chia cho nhiều luồng.
+//! Walks every item across several threads.
 
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
@@ -16,11 +16,11 @@ use super::{
     source::{Source, Sources},
 };
 
-/// Số phần tử mỗi luồng nhận một lượt. Có request rất nặng nên không chia đều từ đầu.
+/// Items each thread takes at once. Some requests are very heavy, so do not split evenly up front.
 const BATCH: usize = 32;
 const MOST_WORKERS: usize = 8;
 
-/// Kết quả ở một phần tử.
+/// The result for one item.
 #[derive(Default)]
 pub(super) struct Matches {
     pub hits: Vec<SearchHit>,
@@ -35,12 +35,12 @@ pub(super) struct Scan<'a> {
     pub places: &'a [Place],
     pub with: Option<&'a str>,
     pub stopped: &'a AtomicBool,
-    /// Mỗi luồng ngừng dựng `hits` khi đã đủ số này, chỉ đếm tiếp.
+    /// Each thread stops building `hits` at this many and only counts.
     pub limit: usize,
 }
 
 impl Scan<'_> {
-    /// Mỗi phần tử một kết quả, đúng thứ tự của `sources`.
+    /// One result per item, in the order of `sources`.
     pub fn run(&self, sources: &[Source]) -> Vec<Matches> {
         let next = AtomicUsize::new(0);
         let workers = thread::available_parallelism()
@@ -82,7 +82,7 @@ impl Scan<'_> {
         let mut matches = Matches::default();
         source.visit(&mut |piece| {
             let is_wanted = self.places.is_empty() || self.places.contains(&piece.place);
-            // Mẫu đã quá nặng với một ô thì với các ô sau cũng vậy.
+            // A pattern too heavy for one field is too heavy for the rest.
             if is_wanted && !matches.too_hard && !self.stopped.load(Ordering::Relaxed) {
                 self.piece(&piece, &mut matches, built);
             }
@@ -99,7 +99,7 @@ impl Scan<'_> {
             return;
         }
         if piece.secret {
-            // Số chỗ khớp cũng nói lên phần nào giá trị bí mật.
+            // The match count also reveals something about secret values.
             found.truncate(1);
             matches.secret += 1;
         }
@@ -123,7 +123,7 @@ impl Scan<'_> {
     }
 }
 
-/// Dấu của những gì đã tìm thấy: phần tử nào, ô nào, chữ gì.
+/// Mark of what was found: which item, field and text.
 pub(super) fn stamp(sources: &[Source], matches: &[Matches]) -> String {
     let mut stamp = DefaultHasher::new();
     for (source, matches) in sources.iter().zip(matches) {

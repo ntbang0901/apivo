@@ -1,4 +1,4 @@
-//! Chọn một bản cho chỗ hai máy sửa cùng một thứ, và hoàn tác lần chọn.
+//! Picks a version where two machines edited the same thing, and undoes the pick.
 
 use std::collections::VecDeque;
 
@@ -18,7 +18,7 @@ use super::{
 };
 use crate::{ApiError, ctx::Ctx, domain::remote::CLIENT, route::Route};
 
-/// Số lần chọn còn hoàn tác được.
+/// Picks still undoable.
 const UNDOS: usize = 20;
 
 pub(super) fn routes() -> Vec<Route> {
@@ -28,30 +28,30 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Đủ để trả lại như trước lần chọn.
+/// Enough to restore the state before the pick.
 pub(crate) struct Undo {
     id: String,
     item: String,
     before: Content,
-    /// Nội dung mà lần chọn đó để lại trong file.
+    /// What that pick left in the file.
     after: Content,
     asking: Asking,
-    /// Phần tử đã tạo ra khi giữ cả hai.
+    /// The item created when keeping both.
     added: Option<String>,
 }
 
 #[derive(Clone, Copy, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum AnswerWith {
-    /// Giữ bản đang dùng.
+    /// Keep the version in use.
     Mine,
-    /// Lấy bản kia cho những phần đụng nhau.
+    /// Take the other for conflicting parts.
     Theirs,
-    /// Lấy bản kia cho riêng những chỗ trong `other`.
+    /// Take the other only for places in `other`.
     Picked,
-    /// Bản người dùng tự ghép.
+    /// The user's own merge.
     Merged,
-    /// Giữ bản đang dùng, lưu bản kia thành phần tử mới.
+    /// Keep the version in use and save the other as a new item.
     Both,
 }
 
@@ -60,9 +60,9 @@ enum AnswerWith {
 struct Answering {
     question: String,
     take: AnswerWith,
-    /// Khóa của những chỗ lấy của bản kia, khi `take` là `picked`.
+    /// Keys of places taken from the other, when `take` is `picked`.
     other: Option<Vec<String>>,
-    /// YAML người dùng tự ghép, khi `take` là `merged`.
+    /// YAML the user merged, when `take` is `merged`.
     text: Option<String>,
     /// Chữ mà người dùng bắt đầu ghép từ đó. File đổi thêm trong lúc họ ghép thì phần đổi được giữ.
     from: Option<String>,

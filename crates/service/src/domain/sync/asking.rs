@@ -1,4 +1,4 @@
-//! Chỗ hai máy sửa cùng một thứ: hai bản, và từng chỗ khác nhau giữa chúng.
+//! Where two machines edited the same thing: both versions and each difference.
 
 use s1post_store::content_yaml;
 use s1post_sync::{Disk, Node, Trouble};
@@ -23,7 +23,7 @@ pub(super) fn routes() -> Vec<Route> {
 
 #[derive(Deserialize, TS)]
 struct Shown {
-    /// Hiện cả giá trị bí mật gõ thẳng vào.
+    /// Also shows typed secrets.
     reveal: bool,
 }
 
@@ -34,30 +34,31 @@ struct QuestionView {
     item: String,
     kind: String,
     name: String,
-    /// Những phần hai bên sửa khác nhau.
+    /// Parts both sides edited differently.
     fields: Vec<String>,
-    /// Người ở phía bên kia chỗ đụng. Trống khi không biết.
+    /// Who is on the other side of the conflict. Empty when unknown.
     by: String,
-    /// Ai viết bản đang dùng và ai viết bản kia, theo những gì máy này biết.
+    /// Who wrote the version in use and the other, as far as this machine knows.
     current_by: Who,
     other_by: Who,
-    /// Lúc file của bản đang dùng được ghi lần cuối ở máy này, mili giây.
+    /// When the file in use was last written on this machine, milliseconds.
     #[ts(type = "number | null")]
     current_at: Option<i64>,
-    /// Lúc máy này nghe tới chỗ đụng.
+    /// When this machine heard of the conflict.
     #[ts(type = "number")]
     at: i64,
-    /// Bản đang nằm trong file, dạng YAML.
+    /// The version in the file, as YAML.
     current: String,
-    /// Bản đang dùng với những phần đụng nhau thay bằng của bên kia.
+    /// The version in use with conflicting parts replaced by the other side's.
     other: String,
-    /// Có giá trị bị che nếu không xin hiện. Đang hiện thì vẫn đúng, để còn che lại được.
+    /// Values are masked unless asked to reveal. Stays right while revealing, so they can be masked
+    /// again.
     hidden: bool,
-    /// Từng chỗ hai bản khác nhau, theo thứ tự trong file.
+    /// Each place the versions differ, in file order.
     spots: Vec<SpotView>,
 }
 
-/// Nội dung đã che những giá trị trông như bí mật gõ thẳng vào.
+/// Content with typed secret-looking values masked.
 fn covered(content: &Content) -> Content {
     let mut value = Value::Object(content.clone());
     cover_value(&mut value);
@@ -86,7 +87,7 @@ async fn questions(ctx: Ctx, params: Shown) -> Result<Vec<QuestionView>, ApiErro
             let mut list = vec![];
             for asking in open {
                 let question = &asking.question;
-                // Phần tử đang hỏng hay đã rời máy này thì chưa chọn được gì.
+                // A broken item, or one that left this machine, cannot be chosen yet.
                 let Some(node) = local.get(&question.item).filter(|node| !node.broken) else {
                     continue;
                 };
@@ -130,19 +131,19 @@ async fn questions(ctx: Ctx, params: Shown) -> Result<Vec<QuestionView>, ApiErro
 #[derive(Deserialize, TS)]
 struct Mixing {
     question: String,
-    /// Khóa của những chỗ lấy của bản kia.
+    /// Keys of places taken from the other version.
     other: Vec<String>,
-    /// Hiện cả giá trị bí mật gõ thẳng vào.
+    /// Also shows typed secrets.
     reveal: bool,
 }
 
 #[derive(Serialize, TS)]
 struct Mixed {
-    /// Phần tử sẽ thành như thế này, dạng YAML.
+    /// What the item will become, as YAML.
     text: String,
 }
 
-/// Bản sẽ có khi chọn như vậy, để xem trước. Không ghi gì.
+/// The result of that choice, for preview. Writes nothing.
 async fn preview(ctx: Ctx, params: Mixing) -> Result<Mixed, ApiError> {
     let (space, session) = linked(&ctx)?;
     session
@@ -173,7 +174,7 @@ pub(super) fn gone() -> Trouble {
     )
 }
 
-/// Bản đang dùng với những chỗ trong `taken` lấy của bản kia.
+/// The version in use with the places in `taken` from the other.
 pub(super) fn mixture(
     node: &Node,
     question: &Question,

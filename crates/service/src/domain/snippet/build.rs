@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::{body, marks::Marks, stage::Stage};
 use crate::{ApiError, ctx::Ctx, domain::request::defaults};
 
-/// Header mà thư viện nào cũng tự tính, gõ tay vào chỉ làm hỏng request.
+/// Headers every library computes itself; typing them only breaks the request.
 const COUNTED: [&str; 4] = [
     "content-length",
     "connection",
@@ -15,19 +15,19 @@ const COUNTED: [&str; 4] = [
     "transfer-encoding",
 ];
 
-/// Header engine tự thêm. Người dùng tự gõ thì mới giữ.
+/// Headers the engine adds itself. Kept only when the user typed them.
 const ADDED: [&str; 4] = ["user-agent", "accept", "cache-control", "host"];
 
-/// Dùng khi URL sai, để vẫn dựng được header và body.
+/// Used when the URL is wrong, so headers and body can still be built.
 const STAND_IN_URL: &str = "http://localhost/";
 
 pub(super) struct Built {
     pub request: SnippetRequest,
-    /// Những chỗ engine không dựng được, và lời nhắc của nó.
+    /// What the engine could not build, and its notes.
     pub problems: Vec<String>,
-    /// Tên các cookie app tự gửi kèm từ kho cookie.
+    /// Names of cookies the app sends from the jar.
     pub cookies: Vec<String>,
-    /// Tên các file nằm ngay trong request.
+    /// Names of files stored in the request.
     pub embedded: Vec<String>,
     /// Xem `body::unchosen`.
     pub unchosen: Option<Vec<String>>,
@@ -35,7 +35,7 @@ pub(super) struct Built {
 
 struct Drawn {
     request: Request,
-    /// `false` khi phần đó sai nên phải dựng thiếu nó.
+    /// `false` when that part is wrong so it had to be left out.
     has_body: bool,
     has_url: bool,
 }
@@ -47,7 +47,8 @@ pub(super) async fn build(
     login: Option<Login>,
     marks: &Marks,
 ) -> Result<Built, ApiError> {
-    // Cổng phải là số và giao thức phải là một trong vài tên, nên mã tạm không đi qua engine được.
+    // The port must be a number and the scheme one of a few names, so placeholders cannot go
+    // through the engine.
     let protocol = def.url.protocol.take_if(|name| marks.is_in(name));
     let port = def.url.port.take_if(|port| marks.is_in(port));
     let (drawn, problems) = draw(ctx, stage, &def).await?;
@@ -57,7 +58,7 @@ pub(super) async fn build(
         if let Some(protocol) = protocol {
             origin.replace_range(..url.scheme.len(), &protocol);
         } else if def.url.protocol.is_none() && marks.is_in(&url.host) {
-            // Giao thức nằm sẵn trong biến.
+            // The scheme is inside the variable.
             origin.replace_range(..url.scheme.len() + 3, "");
         }
         if let Some(port) = port {
@@ -71,7 +72,7 @@ pub(super) async fn build(
         def.url.hash = None;
         def.url.text()
     };
-    // Engine bỏ body của GET và vài method khác.
+    // The engine drops the body of GET and a few other methods.
     let body = if drawn.has_body && drawn.request.body.parts().is_empty() {
         SnippetBody::None
     } else {
@@ -108,7 +109,8 @@ pub(super) async fn build(
     })
 }
 
-/// Dựng cả request. Hỏng thì bỏ bớt body hoặc URL cho tới khi dựng được, vì phần còn lại vẫn có ích.
+/// Builds the whole request. On failure drops the body or URL until it builds, since the rest is
+/// still useful.
 async fn draw(
     ctx: &Ctx,
     stage: &mut Stage,
@@ -146,7 +148,7 @@ async fn draw(
     Err(ApiError::internal(problems.join("; ")))
 }
 
-/// Engine viết hoa method, còn mã tạm chỉ nhận ra được khi là chữ thường.
+/// The engine uppercases methods, while placeholders are only recognised in lowercase.
 fn method(sent: &str, marks: &Marks) -> String {
     let lower = sent.to_ascii_lowercase();
     if marks.is_in(&lower) {
@@ -172,7 +174,7 @@ fn headers(
         ADDED.into_iter().any(known) || known(&request_id)
     };
     let is_counted = |name: &str| COUNTED.iter().any(|own| own.eq_ignore_ascii_case(name));
-    // Kiểu của multipart mang theo boundary mà chỉ thư viện mới biết.
+    // A multipart type carries a boundary only the library knows.
     let is_multipart = matches!(body, SnippetBody::Multipart(_));
     let headers = request.headers.iter();
     headers

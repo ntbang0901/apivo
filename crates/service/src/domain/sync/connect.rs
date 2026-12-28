@@ -1,4 +1,4 @@
-//! Nối một workspace với server, hoặc tải một workspace trên server về.
+//! Connects a workspace to a server, or downloads one from it.
 
 use std::{collections::BTreeMap, fs, sync::Arc};
 
@@ -35,7 +35,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Mọi phần tử đang sống của một workspace trên server.
+/// Every live item of a workspace on the server.
 async fn fetch(remote: &Remote, workspace: &str) -> Result<BTreeMap<String, Item>, ApiError> {
     let unexpected = || ApiError::refused("the server gave an unexpected answer, try again");
     let gone = || {
@@ -85,19 +85,19 @@ async fn fetch(remote: &Remote, workspace: &str) -> Result<BTreeMap<String, Item
 #[ts(optional_fields)]
 struct Preview {
     server: String,
-    /// Workspace có sẵn trên server. Bỏ trống là tạo mới.
+    /// An existing server workspace. Empty creates one.
     workspace: Option<String>,
 }
 
-/// Nối rồi thì sẽ ra sao.
+/// What connecting would do.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct Comparison {
     here: u32,
     there: u32,
-    /// Có ở cả hai bên và giống hệt.
+    /// On both sides and identical.
     same: u32,
-    /// Có ở cả hai bên mà khác: nối xong sẽ được hỏi.
+    /// On both sides but different: asked after connecting.
     differ: u32,
 }
 
@@ -114,7 +114,7 @@ async fn preview(ctx: Ctx, params: Preview) -> Result<Comparison, ApiError> {
         None => BTreeMap::new(),
     };
     let local = ctx.files(|files| Tracked::default().look(files)).await?;
-    // Tên workspace không phải thứ người dùng đếm.
+    // The workspace name is not something users count.
     let items =
         |ids: &mut dyn Iterator<Item = &String>| count(ids.filter(|id| *id != MANIFEST).count());
     let shared = (local.iter())
@@ -178,7 +178,8 @@ async fn join(ctx: Ctx, params: Join) -> Result<LinkState, ApiError> {
             remote.create_workspace(&name).await.map_err(failure)?.id
         }
     };
-    // Đổi nhánh Git đổi hàng trăm file, tự gửi là đẩy nhầm cho cả nhóm.
+    // Switching Git branches changes hundreds of files; sending on its own would push mistakes to
+    // the team.
     let mode = if Git::repo_of(&space.root).is_some() {
         "manual"
     } else {
@@ -189,7 +190,7 @@ async fn join(ctx: Ctx, params: Join) -> Result<LinkState, ApiError> {
     ctx.app.emit(None, crate::AppEvent::RemotesChanged);
     match done {
         Ok(state) => Ok(state),
-        // Đã nối rồi thì trạng thái đồng bộ nói chỗ hỏng.
+        // Already connected, so the sync status says what is wrong.
         Err(_) => current(&ctx),
     }
 }
@@ -198,14 +199,14 @@ async fn join(ctx: Ctx, params: Join) -> Result<LinkState, ApiError> {
 struct Checkout {
     server: String,
     workspace: String,
-    /// Thư mục mới để tải về.
+    /// A new directory to download into.
     path: String,
 }
 
 #[derive(Serialize, TS)]
 struct CheckedOut {
     path: String,
-    /// Đã về đủ. Mạng đứt giữa chừng thì phần còn lại về khi workspace được mở.
+    /// All arrived. If the network drops midway the rest arrives when the workspace is opened.
     complete: bool,
 }
 
@@ -234,7 +235,8 @@ async fn checkout(ctx: Ctx, params: Checkout) -> Result<CheckedOut, ApiError> {
     let made = root.clone();
     tokio::task::spawn_blocking(move || {
         let mut files = Workspace::create(made, &name)?;
-        // Tên và mô tả lấy của server ngay, kẻo lượt ghép đầu hỏi về thứ người dùng chưa từng gõ.
+        // Take name and description from the server at once, or the first merge asks about what the
+        // user never typed.
         if let Some(node) = manifest {
             Tracked::default().put(&mut files, MANIFEST, &node)?;
         }

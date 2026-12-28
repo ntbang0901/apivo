@@ -1,5 +1,5 @@
-//! Bắt tay để mở một kết nối WebSocket. Lời xin đi đúng đường gửi của một request, nên biến, xác thực,
-//! cookie, proxy, chứng chỉ và chuyển hướng đều như nhau.
+//! The handshake opening a WebSocket. It goes the way a request is sent, so variables, auth,
+//! cookies, proxy, certificates and redirects work the same.
 
 use std::sync::Arc;
 
@@ -27,14 +27,14 @@ use crate::{
 
 pub(crate) struct Opened {
     pub io: Upgraded,
-    /// Địa chỉ của lượt cuối, để biết mục nào trong két được đi tới đó.
+    /// Address of the last hop, to know which vault items went there.
     pub url: WireUrl,
-    /// Giao thức con server chọn.
+    /// The subprotocol the server chose.
     pub protocol: Option<String>,
     pub report: SendReport,
 }
 
-/// Kết quả của lần bắt tay không đi được tới đâu.
+/// The result of a handshake that got nowhere.
 pub(super) fn not_sent(at: i64, error: ApiError) -> SendReport {
     SendReport {
         id: new_id(),
@@ -48,7 +48,7 @@ pub(super) fn not_sent(at: i64, error: ApiError) -> SendReport {
     }
 }
 
-/// Không mở được thì trả về kết quả của lần bắt tay, như của một lần gửi.
+/// On failure returns the handshake result, like a send's.
 #[allow(clippy::result_large_err, clippy::too_many_arguments)]
 pub(crate) async fn open(
     ctx: &Ctx,
@@ -149,7 +149,7 @@ fn broken(message: String) -> Failure {
     }
 }
 
-/// Vì sao server không chịu đổi sang WebSocket, và nên xem chỗ nào.
+/// Why the server would not switch to WebSocket, and where to look.
 fn refusal(response: &ResponseView, typed_origin: bool, redactor: &Redactor) -> String {
     let status = response.status;
     let header = |name: &str| {

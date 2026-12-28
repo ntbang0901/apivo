@@ -1,4 +1,4 @@
-//! Mẫu header cũng tìm được, dù chúng không phải phần tử của cây. Thay hàng loạt không sửa chúng.
+//! Header presets are searchable although not tree items. Bulk replace does not edit them.
 
 use s1post_inspect::find::Finder;
 use s1post_shared::search::places::Searchable;
@@ -22,7 +22,7 @@ pub(super) fn find(
     filter: &SearchFilter,
     finder: &Finder,
 ) -> Vec<PresetHit> {
-    // Mẫu không có method, tag, và không nằm trong collection nào.
+    // Presets have no method or tag and are in no collection.
     if !filter.methods.is_empty() || !filter.tags.is_empty() || filter.within.is_some() {
         return vec![];
     }

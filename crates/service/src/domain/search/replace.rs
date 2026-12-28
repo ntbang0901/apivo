@@ -1,4 +1,4 @@
-//! Thay chữ: xem trước, làm, rồi hoàn tác. Mỗi lần thay là một việc, hoặc xong hết hoặc không đổi gì.
+//! Replace: preview, apply, undo. Each replace is one action: all or nothing.
 
 use s1post_inspect::find::Finder;
 use s1post_store::{Doc, Save, StoreError, Workspace};
@@ -17,9 +17,9 @@ use crate::{ApiError, ctx::Ctx};
 pub(super) struct ReplaceParams {
     pub scope: SearchScope,
     pub with: String,
-    /// Dấu của kết quả người dùng đã xem.
+    /// Mark of the results the user saw.
     pub stamp: String,
-    /// Những chỗ người dùng đã bỏ chọn.
+    /// Places the user unchecked.
     pub skip: Vec<SkippedItem>,
 }
 
@@ -27,7 +27,7 @@ pub(super) struct ReplaceParams {
 #[ts(optional_fields)]
 pub(super) struct SkippedItem {
     pub id: String,
-    /// Không có là bỏ qua cả phần tử.
+    /// Missing skips the whole item.
     pub hits: Option<Vec<HitPlace>>,
 }
 
@@ -48,12 +48,12 @@ struct ReplaceWarning {
 #[serde(rename_all = "camelCase")]
 pub(super) struct ReplacePlan {
     hits: usize,
-    /// Số phần tử sẽ ghi thẳng ra file.
+    /// Items written straight to files.
     saved: usize,
-    /// Số phần tử đang có thay đổi chưa lưu, chỉ đổi trong bản đang sửa.
+    /// Items with unsaved changes, changed only in the edited version.
     unsaved: usize,
     warnings: Vec<ReplaceWarning>,
-    /// Những biến sẽ đổi tên ở nơi khai báo. Những nơi đang dùng chúng không đổi theo.
+    /// Variables renamed where declared. Places using them do not change along.
     renamed: Vec<RenamedVariable>,
 }
 
@@ -70,7 +70,7 @@ struct ReplacedItem {
     doc: Doc,
 }
 
-/// Nội dung trước khi thay, kèm bản vừa ghi để biết sau đó có ai sửa tiếp không.
+/// Content before replacing, with the written version to know whether someone edited since.
 #[derive(Clone, Serialize, Deserialize, TS)]
 struct ReplaceUndo {
     id: String,
@@ -81,7 +81,7 @@ struct ReplaceUndo {
 #[derive(Serialize, TS)]
 pub(super) struct Replaced {
     hits: usize,
-    /// Bản đang sửa sau khi thay, để giao diện đưa vào tab đang mở.
+    /// The edited version after replacing, for the UI to update the open tab.
     drafts: Vec<ReplacedItem>,
     undo: Vec<ReplaceUndo>,
 }
@@ -161,20 +161,20 @@ pub(super) async fn replace(ctx: Ctx, params: ReplaceParams) -> Result<Replaced,
 #[serde(rename_all = "camelCase")]
 pub(super) struct RestoreParams {
     items: Vec<ReplaceUndo>,
-    /// Vẫn đưa về phần còn lại khi có phần tử đã được sửa tiếp.
+    /// Still restores the rest when some items were edited since.
     skip_changed: bool,
 }
 
 #[derive(Serialize, TS)]
 pub(super) struct Reverted {
-    /// Số phần tử đã về như cũ.
+    /// Items restored.
     restored: usize,
-    /// ID những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
+    /// IDs of items edited or deleted after replacing, left alone.
     changed: Vec<String>,
 }
 
-/// Đưa các phần tử về nội dung trước khi thay. Có phần tử đã được sửa tiếp thì không làm gì mà chỉ
-/// kể ra, trừ khi người gọi bảo bỏ qua.
+/// Restores items to before replacing. If any were edited since, does nothing and lists them,
+/// unless told to skip.
 pub(super) async fn restore(ctx: Ctx, params: RestoreParams) -> Result<Reverted, ApiError> {
     ctx.files(move |files| {
         files.reload()?;

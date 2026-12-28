@@ -1,4 +1,4 @@
-//! Tìm và thay chữ trong cả workspace, trên bản người dùng đang sửa.
+//! Find and replace across the whole workspace, on the versions the user is editing.
 
 pub(crate) mod change;
 mod hit;
@@ -37,22 +37,22 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Danh sách dài hơn thì người dùng nên lọc bớt chứ không ai đọc hết.
+/// With a longer list the user should narrow it rather than read it all.
 const MOST_SHOWN: usize = 2000;
 
 #[derive(Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct SearchQuery {
     text: String,
-    /// Phân biệt hoa thường.
+    /// Match case.
     case: bool,
-    /// Phân biệt dấu tiếng Việt.
+    /// Match accents.
     marks: bool,
     word: bool,
     regex: bool,
 }
 
-/// Danh sách trống là không lọc.
+/// An empty list filters nothing.
 #[derive(Clone, Default, Deserialize, TS)]
 #[serde(default)]
 #[ts(optional_fields)]
@@ -60,17 +60,17 @@ struct SearchFilter {
     places: Vec<Place>,
     methods: Vec<String>,
     tags: Vec<String>,
-    /// Chỉ tìm trong collection hoặc folder này.
+    /// Search only this collection or folder.
     within: Option<String>,
 }
 
-/// Bản đang sửa của một phần tử, dùng thay cho bản trong file.
+/// An item's edited version, used instead of the file's.
 #[derive(Clone, Deserialize, TS)]
 #[ts(optional_fields)]
 struct SearchDraft {
     id: String,
     doc: Doc,
-    /// Chỗ sẽ lưu, khi phần tử chưa có file.
+    /// Where it will be saved, when it has no file yet.
     parent: Option<String>,
 }
 
@@ -84,10 +84,10 @@ struct SearchScope {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct SearchParams {
-    /// Để hủy bằng `search.cancel` khi người dùng gõ tiếp.
+    /// To cancel with `search.cancel` when the user keeps typing.
     search: String,
     scope: SearchScope,
-    /// Có thì mỗi chỗ khớp kèm chữ sau khi thay.
+    /// When set, each match comes with the text after replacing.
     with: Option<String>,
 }
 
@@ -97,13 +97,13 @@ struct SearchItem {
     id: String,
     kind: Kind,
     name: String,
-    /// Tên các cấp chứa phần tử, collection đứng đầu.
+    /// Names of the containing levels, collection first.
     path: Vec<String>,
     method: Option<String>,
-    /// Có thay đổi chưa lưu, nên thay chữ sẽ không ghi vào file.
+    /// There are unsaved changes, so replacing does not write the file.
     unsaved: bool,
     hits: Vec<SearchHit>,
-    /// Số chỗ khớp, kể cả những chỗ không nằm trong `hits`.
+    /// Matches, including those not in `hits`.
     total: usize,
 }
 
@@ -113,15 +113,15 @@ struct SearchResult {
     items: Vec<SearchItem>,
     total: usize,
     total_items: usize,
-    /// Số chỗ thay được. Ô bí mật chỉ báo là có khớp chứ không thay.
+    /// Replaceable matches. Secret fields only report a match and are not replaced.
     replaceable: usize,
-    /// ID những phần tử có đoạn chữ mà biểu thức chính quy phải thử quá lâu nên bị bỏ qua.
+    /// IDs of items with text the regular expression took too long on, so skipped.
     skipped: Vec<String>,
-    /// ID những phần tử có file hỏng nên không tìm được.
+    /// IDs of items with broken files that could not be searched.
     unread: Vec<String>,
-    /// Không tính vào các con số ở trên.
+    /// Not included in the numbers above.
     presets: Vec<presets::PresetHit>,
-    /// Gửi lại khi thay, để chắc rằng đang thay đúng những gì người dùng đã xem.
+    /// Send back when replacing, to be sure it replaces exactly what the user saw.
     stamp: String,
 }
 

@@ -1,4 +1,4 @@
-//! Gửi một tin trên kết nối đang mở.
+//! Sends a message on an open connection.
 
 use std::sync::Arc;
 
@@ -32,15 +32,15 @@ pub(super) struct SendSocket {
 
 #[derive(Debug, Default, Serialize, TS)]
 pub(super) struct SentMessage {
-    /// Dòng của tin trong danh sách. Trống khi tin bị giữ lại.
+    /// The message's row in the list. Empty when the message was held back.
     pub seq: Option<u64>,
-    /// Biến không thay được, đã gửi nguyên `{{tên}}`.
+    /// Variables that could not be replaced, sent as `{{name}}`.
     pub missing: Vec<String>,
-    /// Mục trong két không được tới máy này, nên tin không được gửi.
+    /// A vault item may not go to this host, so the message was not sent.
     pub barred: Option<BarredView>,
 }
 
-/// Biến được thay theo giá trị lúc gửi.
+/// Variables are replaced with values at send time.
 pub(super) async fn send(ctx: Ctx, params: SendSocket) -> Result<SentMessage, ApiError> {
     let session = ctx.space()?.sockets.open(&params.session)?;
     let _one_at_a_time = session.sending.lock().await;
@@ -70,7 +70,7 @@ pub(super) async fn send(ctx: Ctx, params: SendSocket) -> Result<SentMessage, Ap
         )));
     }
     let binary = matches!(message.kind, PayloadKind::Base64 | PayloadKind::Hex);
-    // Ghi vào danh sách trước khi ghi ra mạng, để câu trả lời không đứng trên câu hỏi.
+    // Listed before writing to the network, so an answer never sits above its question.
     let row = NewMessage::new(Side::Sent, message.kind, data.clone());
     let seq = session.log.push(row);
     let sent = match binary {

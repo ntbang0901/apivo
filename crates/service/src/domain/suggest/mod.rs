@@ -1,4 +1,4 @@
-//! Gợi ý địa chỉ đã dùng khi người dùng gõ vào ô địa chỉ.
+//! Suggests used addresses as the user types in the address field.
 
 mod address;
 mod candidates;
@@ -21,7 +21,7 @@ pub(crate) fn routes() -> Vec<Route> {
 }
 
 const MOST: usize = 50;
-/// Số địa chỉ mới gửi được xem xét, để gõ hai chữ khớp cả lịch sử dài cũng không phải chờ.
+/// Recently sent addresses considered, so two characters matching a long history do not wait.
 const LOOKED_AT: u32 = 500;
 
 #[derive(Deserialize, TS)]
@@ -29,22 +29,23 @@ const LOOKED_AT: u32 = 500;
 struct SuggestUrls {
     text: String,
     limit: usize,
-    /// Loại của mục đang mở: địa chỉ HTTP không dùng được cho WebSocket. Trống là request HTTP.
+    /// Type of the open item: HTTP addresses do not work for WebSocket. Empty means an HTTP
+    /// request.
     kind: Option<Kind>,
-    /// ID của mục đang mở, để không gợi ý chính nó.
+    /// ID of the open item, so it is not suggested to itself.
     except: Option<String>,
 }
 
 #[derive(Debug, Serialize, TS)]
 struct UrlSuggestion {
-    /// Trống khi mục không có method.
+    /// Empty when the item has no method.
     method: String,
-    /// Địa chỉ để hiện, đã che những giá trị giống bí mật.
+    /// The address shown, with secret-looking values masked.
     url: String,
     source: UrlSource,
 }
 
-/// Nơi lấy ra cả request khi người dùng chọn.
+/// Where to take the whole request from when chosen.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum UrlSource {
@@ -54,7 +55,7 @@ enum UrlSource {
     },
     Item {
         id: String,
-        /// Tên từ collection xuống tới request.
+        /// Names from the collection down to the request.
         path: Vec<String>,
     },
 }
@@ -70,7 +71,7 @@ async fn urls(ctx: Ctx, params: SuggestUrls) -> Result<Vec<UrlSuggestion>, ApiEr
     let space = ctx.space()?.id.clone();
     let text = wanted.clone();
     let sent = tokio::task::spawn_blocking(move || {
-        // Lịch sử chỉ có những lần gửi HTTP.
+        // History only has HTTP sends.
         if kind != Kind::Request {
             return Ok(vec![]);
         }
@@ -81,7 +82,7 @@ async fn urls(ctx: Ctx, params: SuggestUrls) -> Result<Vec<UrlSuggestion>, ApiEr
     let (sent, saved) = tokio::try_join!(async { Ok::<_, ApiError>(sent.await??) }, saved)?;
 
     let mut found = Candidates::new(&wanted);
-    // Mục trong workspace đứng trước: có tên để nhận ra, và lần gửi của nó được cộng vào sau.
+    // Workspace items first: they have names, and their sends are added afterwards.
     for saved in saved {
         found.add_saved(saved);
     }
@@ -143,9 +144,9 @@ struct TakeSuggestion {
 
 #[derive(Serialize, TS)]
 struct SuggestedRequest {
-    /// Còn nguyên `{{biến}}`, kể cả khi gợi ý đến từ lịch sử.
+    /// Still has `{{variables}}`, even when the suggestion comes from history.
     doc: RequestDoc,
-    /// Nơi request đó lấy biến và xác thực. `null` khi nó đứng riêng hoặc nơi đó không còn.
+    /// Where that request takes variables and auth. `null` when standalone or that place is gone.
     parent: Option<String>,
 }
 
@@ -165,7 +166,7 @@ async fn request(ctx: Ctx, params: TakeSuggestion) -> Result<SuggestedRequest, A
     };
     ctx.files(move |files| {
         let home = |id: &String| files.get(id).ok()?.parent.clone();
-        // Request gốc có thể đã chuyển chỗ sau lần gửi đó, hoặc đã bị xóa.
+        // The original request may have moved or been deleted since that send.
         let parent = sent.entry.item.as_ref().and_then(home).or(sent.parent);
         Ok(SuggestedRequest {
             doc: sent.doc,

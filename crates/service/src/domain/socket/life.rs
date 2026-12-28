@@ -1,4 +1,4 @@
-//! Đời của một phiên: nối, nhận tin, đứt thì nối lại.
+//! A session's life: connect, receive, reconnect when dropped.
 
 use std::{
     sync::Arc,
@@ -36,12 +36,12 @@ use crate::{
     space::lock,
 };
 
-/// Nối được lâu chừng này thì lần đứt sau được thử lại đủ số lần từ đầu.
+/// Connected this long, the next drop gets the full number of retries again.
 const STEADY: Duration = Duration::from_secs(30);
 const INTERVAL_MS: u32 = 5000;
 const MAX_MB: u32 = 64;
 
-/// Cỡ tin lớn nhất của kết nối, tính bằng MB. 0 là mọi cỡ.
+/// The connection's largest message size, in MB. 0 means any.
 pub(super) fn max_mb(doc: &WebSocketDoc) -> u32 {
     doc.connection.max_message_mb.unwrap_or(MAX_MB)
 }
@@ -50,7 +50,7 @@ pub(super) fn bytes_of(megabytes: u32) -> usize {
     megabytes as usize * 1024 * 1024
 }
 
-/// Làm tròn lên, để tin lớn hơn mức một chút không được nói là bằng mức.
+/// Rounded up, so a message slightly over is not reported as equal.
 pub(super) fn megabytes(bytes: usize) -> usize {
     bytes.div_ceil(1024 * 1024)
 }
@@ -75,7 +75,7 @@ pub(super) async fn connect(
     let (first, answered) = oneshot::channel();
     let task = tokio::spawn(live(ctx, session.clone(), place, first));
     lock(&session.state).task = Some(task);
-    // Phiên trả lời lời gọi này đúng một lần: nối được, bị từ chối, hoặc bị thôi.
+    // The session answers this call exactly once: connected, rejected or abandoned.
     let _ = answered.await;
     Ok(session.view())
 }
@@ -110,7 +110,8 @@ async fn live(ctx: Ctx, session: Arc<Session>, place: Place, first: oneshot::Sen
             }
             Err(report) => {
                 let again = attempt > 0 && worth_retrying(&report);
-                // Người dùng thôi giữa lúc nối lại thì giữ câu trả lời của lần nối được.
+                // If the user gives up while reconnecting, keep the answer from the successful
+                // connection.
                 if !(was_open && report.state == SendState::Cancelled) {
                     if let Some(error) = &report.error
                         && !session.log.is_empty()
@@ -119,7 +120,7 @@ async fn live(ctx: Ctx, session: Arc<Session>, place: Place, first: oneshot::Sen
                     }
                     update(&session, |view| {
                         view.report = Some(report);
-                        // Lần đứt trước không còn là lý do phiên này dừng.
+                        // The previous drop is no longer why this session stops.
                         view.closed = None;
                     });
                 }
@@ -186,7 +187,7 @@ async fn dial(ctx: &Ctx, session: &Session, place: &Place) -> Result<Dialed, Sen
     let at = now();
     let plan = Plan::of(ctx, Doc::WebSocket(Box::new(doc)), place).await;
     let mut plan = plan.map_err(|error| not_sent(at, error))?;
-    // Script sau response không có chỗ để chạy: kết nối không có "response" theo nghĩa đó.
+    // A post-response script has nowhere to run: a connection has no "response" in that sense.
     keep_scripts(&mut plan.collection, |event| {
         event.listen == Listen::PreRequest
     });
@@ -209,13 +210,13 @@ async fn dial(ctx: &Ctx, session: &Session, place: &Place) -> Result<Dialed, Sen
     opened.map(|opened| Dialed { opened, redactor })
 }
 
-/// Chỉ thử lại khi không tới được server hay server đang lỗi, không phải khi nó đã từ chối.
+/// Retry only when the server is unreachable or failing, not when it refused.
 fn worth_retrying(report: &SendReport) -> bool {
     let status = report.response.as_ref().map(|response| response.status);
     report.state == SendState::Failed && status.is_none_or(|status| status >= 500)
 }
 
-/// Giữ kết nối tới khi nó đóng. `true` khi nên nối lại.
+/// Holds the connection until it closes. `true` when it should reconnect.
 async fn relay(
     ctx: &Ctx,
     session: &Session,
@@ -228,7 +229,7 @@ async fn relay(
     let (handle, mut notices) = s1post_socket::run(stream);
     let mut url = opened.url.clone();
     url.scheme = url.scheme.replace("http", "ws");
-    // Token hay nằm ngay trong địa chỉ, vì trình duyệt không cho đặt header khi mở WebSocket.
+    // Tokens often sit in the address, since browsers cannot set headers on WebSocket.
     let shown = redactor.url(&session.vaulted().known(&url.to_string()));
     {
         let mut state = lock(&session.state);
@@ -247,7 +248,7 @@ async fn relay(
     let row = format!("Connected to {shown}");
     session.note(row.clone());
     say(ctx, session, &redactor, &row);
-    // Người dùng thôi đúng lúc vừa nối xong.
+    // The user gave up right as it connected.
     if let Some((code, reason)) = session.goodbye() {
         let _ = handle.close(code, reason).await;
     }
@@ -289,7 +290,7 @@ async fn relay(
     again
 }
 
-/// Một dòng console về chính kết nối. Nội dung tin không bao giờ vào đây.
+/// A console line about the connection itself. Message content never goes here.
 fn say(ctx: &Ctx, session: &Session, redactor: &Redactor, text: &str) {
     let body = ConsoleBody::Log {
         level: Level::Info,
@@ -299,7 +300,7 @@ fn say(ctx: &Ctx, session: &Session, redactor: &Redactor, text: &str) {
     ctx.app.console().write(ctx, &session.name, None, body);
 }
 
-/// Cách kết nối kết thúc, và dòng kể lại điều đó.
+/// How the connection ended, and the line telling it.
 fn ended(last: Option<Notice>) -> (SocketClosed, String) {
     let said = |code: Option<u16>, reason: &str| match code {
         None => String::new(),
