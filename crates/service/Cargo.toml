@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Mọi việc giao diện nhờ làm: workspace, soạn, gửi, lịch sử, biến"
+description = "Everything the UI asks for: workspaces, composing, sending, history, variables"
 
 [dependencies]
 async-trait.workspace = true
