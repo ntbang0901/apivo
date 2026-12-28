@@ -16,6 +16,13 @@ mod variables;
 /// `app/src/brand/name.ts` and `tauri.conf.json`; a UI test enforces this.
 pub const APP_NAME: &str = "apivo";
 
+/// "1 request", "2 requests", for nouns whose plural only adds an "s".
+pub fn plural(count: impl std::fmt::Display, noun: &str) -> String {
+    let count = count.to_string();
+    let ending = if count == "1" { "" } else { "s" };
+    format!("{count} {noun}{ending}")
+}
+
 pub use auth::Auth;
 pub use body::{Body, Part};
 pub use cookie::{CookieStore, RefusedCookie};
