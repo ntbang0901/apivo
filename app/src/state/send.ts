@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Compose, Outgoing, SendReport } from '@/engine/api';
 import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { keepApart } from './apart';
-import { docOf } from './docs';
+import { docOf, useDocs } from './docs';
 import { onEngine } from './events';
 import { passGates } from './gates';
 import type { TabData } from './tabs';
@@ -81,6 +81,11 @@ export const noteSend = (send: string, tab: string): void => {
 
 /** Request như lúc gửi của kết quả gần nhất ở từng tab, vì người dùng có thể đã sửa tiếp. */
 const sent = new Map<string, { report: string; request: Compose }>();
+
+// Request có thể mang body hàng chục MB. Mở lại tab thì đã có lịch sử nói lúc đó gửi gì.
+useDocs.subscribe(({ docs }) => {
+  for (const id of sent.keys()) if (!docs[id]) sent.delete(id);
+});
 
 /** `null` khi kết quả đang hiện không phải do tab này vừa gửi, ví dụ mở lại từ lịch sử. */
 export function sentRequest(id: string, report: SendReport): Compose | null {
@@ -181,7 +186,7 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   }));
   try {
     const report = await call('request.send', { send, request });
-    sent.set(at(), { report: report.id, request });
+    if (docOf(at())) sent.set(at(), { report: report.id, request });
     await prepare(at(), report);
     change(workspace, (sends) =>
       sends.sending[at()]?.send === send
