@@ -1,4 +1,4 @@
-# Ghim phiên bản để máy nào build cũng ra cùng một kết quả. Đổi ở đây thì đổi cả rust-version trong Cargo.toml.
+# Pinned so every machine builds the same result. When changing it, change rust-version in Cargo.toml too.
 [toolchain]
 channel = "1.96"
 components = ["clippy", "rustfmt"]

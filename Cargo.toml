@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "app/src-tauri"]
-# Cửa sổ cần giao diện đã build sẵn và nhiều thư viện nặng, nên chỉ build khi gọi đích danh.
+# The window needs a built UI and many heavy libraries, so it is only built when named.
 default-members = ["crates/*"]
 
 [workspace.package]
@@ -114,35 +114,35 @@ todo = "warn"
 [profile.dev]
 debug = "line-tables-only"
 
-# macOS 27 không nạp thư viện mà Rust đã strip ("mis-aligned LINKEDIT string pool"), kể cả proc macro
-# trong lúc build.
+# macOS 27 does not load libraries stripped by Rust ("mis-aligned LINKEDIT string pool"), including proc
+# macros during a build.
 [profile.release]
 strip = "none"
 
-# QuickJS build không tối ưu chạy chậm hơn nhiều lần, làm test script mất thời gian vô ích.
+# QuickJS built without optimization is many times slower, which drags out the script tests.
 [profile.dev.package.rquickjs-sys]
 opt-level = 3
 
-# Nạp file vài trăm nghìn dòng không tối ưu mất hàng chục giây.
+# Loading a file of a few hundred thousand rows takes tens of seconds unoptimized.
 [profile.dev.package.s1post-dataset]
 opt-level = 3
 
-# Đọc response vài chục MB không tối ưu mất nhiều giây, làm test giao diện chờ và số đo vô nghĩa.
+# Reading a response of tens of MB takes many seconds unoptimized, so UI tests wait and timings mean nothing.
 [profile.dev.package.s1post-inspect]
 opt-level = 3
 
-# Bài mô phỏng đồng bộ chạy hàng nghìn chuỗi.
+# The sync simulation runs thousands of sequences.
 [profile.dev.package.s1post-sync]
 opt-level = 3
 
-# Không tối ưu thì tách khung của một luồng tin dày chậm hơn nhiều lần.
+# Splitting frames of a dense message stream is many times slower unoptimized.
 [profile.dev.package.tungstenite]
 opt-level = 3
 
 [profile.dev.package.tokio-tungstenite]
 opt-level = 3
 
-# Đọc, mã hóa và in một tin gRPC vài MB không tối ưu mất cả giây.
+# Reading, encoding and printing a gRPC message of a few MB takes about a second unoptimized.
 [profile.dev.package.prost]
 opt-level = 3
 
@@ -152,16 +152,17 @@ opt-level = 3
 [profile.dev.package.s1post-grpc]
 opt-level = 3
 
-# Nhập một file HAR vài chục MB không tối ưu mất cả nửa phút.
+# Importing a HAR file of tens of MB takes half a minute unoptimized.
 [profile.dev.package.s1post-exchange]
 opt-level = 2
 
-# Mỗi lần lưu đều tìm bí mật, và trang quét đọc cả workspace: không tối ưu thì chậm thấy rõ.
+# Every save looks for secrets and the scan page reads the whole workspace, which is noticeably slow
+# unoptimized.
 [profile.dev.package.s1post-scan]
 opt-level = 2
 
-# Che bí mật giải mã cả body nhận về. Hai crate này không tối ưu thì response nhị phân vài MB mất
-# nhiều giây mới hiện.
+# Masking secrets decodes the whole received body. With these two crates unoptimized, a binary response
+# of a few MB takes many seconds to show.
 [profile.dev.package.encoding_rs]
 opt-level = 3
 
