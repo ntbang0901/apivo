@@ -74,6 +74,7 @@ impl<D: Desk> Writer<'_, D> {
                             place: old.clone(),
                             text,
                             item: Some(root.clone()),
+                            variable: Some(new.clone()),
                         });
                     }
                 }

@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { variableTools } from '@/editor/tools';
 import type { DoneNote } from '@/engine/api';
 import { sentence, t } from '@/i18n';
 import { toast } from '@/ui/toast';
@@ -16,9 +17,11 @@ interface Props {
 /** Những chỗ không chuyển được trọn vẹn. Bấm một dòng để tới đúng phần tử đó. */
 export function DoneStep({ notes, unlisted, onLeave }: Props) {
   const files = [...new Set(notes.map(({ file }) => file))];
-  const go = (id: string) => {
+  const go = (id: string, variable: string | null) => {
     onLeave();
-    reveal(id);
+    // A collection opens on its overview, which says nothing about its variables.
+    if (variable) void variableTools().open?.(id, variable);
+    else reveal(id);
     toast(t('Còn {count} chỗ cần xem lại', { count: notes.length + unlisted }), {
       action: { label: t('Mở lại danh sách'), run: openReview },
     });
@@ -43,8 +46,14 @@ export function DoneStep({ notes, unlisted, onLeave }: Props) {
   );
 }
 
-function Line({ note, onOpen }: { note: DoneNote; onOpen: (id: string) => void }) {
-  const { place, text, item } = note;
+function Line({
+  note,
+  onOpen,
+}: {
+  note: DoneNote;
+  onOpen: (id: string, variable: string | null) => void;
+}) {
+  const { place, text, item, variable } = note;
   const words = (
     <span className={styles.words}>
       {place && <strong>{place}</strong>}
@@ -53,7 +62,7 @@ function Line({ note, onOpen }: { note: DoneNote; onOpen: (id: string) => void }
   );
   if (!item) return <div className={styles.line}>{words}</div>;
   return (
-    <button type="button" className={styles.line} onClick={() => onOpen(item)}>
+    <button type="button" className={styles.line} onClick={() => onOpen(item, variable)}>
       {words}
       <ArrowRight size={14} aria-hidden />
     </button>

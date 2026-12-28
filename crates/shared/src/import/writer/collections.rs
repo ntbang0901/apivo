@@ -95,6 +95,7 @@ impl<D: Desk> Writer<'_, D> {
         for one in taken {
             self.done.notes.push(DoneNote {
                 file: file.to_owned(),
+                variable: Some(one.name.clone()),
                 place: one.name,
                 text: "collection chứa nó đã có biến này nên giá trị đang có được giữ nguyên"
                     .into(),

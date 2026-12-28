@@ -685,6 +685,10 @@ async fn a_variable_of_another_value_gets_its_own_name_inside_another_collection
     let plan = read_text(&bench, file).await;
     let choice = json!([{ "file": plan["files"][0]["id"], "collections": ["add"], "place": root }]);
     let done = apply(&bench, choice).await;
+    // The note opens the variable under its new name, in the collection that now holds it.
+    assert_eq!(done["notes"][0]["place"], "host");
+    assert_eq!(done["notes"][0]["item"], root);
+    assert_eq!(done["notes"][0]["variable"], "host 2");
 
     let folder = done["items"][0]["id"].as_str().unwrap();
     let request = child_of(&bench, folder).await;

@@ -152,6 +152,8 @@ pub struct DoneNote {
     pub text: String,
     /// Phần tử được nhắc tới, khi biết chắc là cái nào.
     pub item: Option<String>,
+    /// The variable of `item` this is about, under the name it has now.
+    pub variable: Option<String>,
 }
 
 /// Những mục đứng một mình trong nguồn, chưa nằm trong collection nào.
@@ -296,6 +298,7 @@ impl<'d, D: Desk> Writer<'d, D> {
                     place: one.path.clone(),
                     text: format!("workspace đã có file cùng tên nên dữ liệu được ghi vào {name}"),
                     item: None,
+                    variable: None,
                 });
                 self.renamed.insert(one.path.clone(), name);
             }
@@ -349,6 +352,7 @@ impl<'d, D: Desk> Writer<'d, D> {
                 item: places
                     .find(&note.place)
                     .or_else(|| only.filter(|_| !note.place.is_empty()).cloned()),
+                variable: None,
             }
         }));
     }

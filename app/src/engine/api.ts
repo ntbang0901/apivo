@@ -1396,7 +1396,11 @@ export type DoneNote = { file: string, place: string, text: string,
 /**
  * Phần tử được nhắc tới, khi biết chắc là cái nào.
  */
-item: string | null, };
+item: string | null, 
+/**
+ * The variable of `item` this is about, under the name it has now.
+ */
+variable: string | null, };
 
 /**
  * File `.env` sau khi người dùng đã xem và sửa.

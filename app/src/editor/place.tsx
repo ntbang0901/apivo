@@ -97,11 +97,24 @@ export function useRevealText(
     const field = input.current;
     if (!field) return;
     if (focus) field.focus();
+    led.set(field, `${from} ${to}`);
     field.setSelectionRange(from, to);
     field.scrollIntoView({ block: 'nearest' });
     scrollToLetter(field, from);
     flash(field);
   });
+}
+
+const led = new WeakMap<TextInput, string>();
+
+/**
+ * `true` once when the app, not the user, made the selection now in `field`: being led to a word is
+ * no reason to offer things to do with it.
+ */
+export function isLed(field: TextInput): boolean {
+  const isSame = led.get(field) === `${field.selectionStart} ${field.selectionEnd}`;
+  led.delete(field);
+  return isSame;
 }
 
 /** WebKit không tự cuộn tới đoạn vừa chọn. Các ô này không tự ngắt dòng nên tính theo tỉ lệ là đủ. */

@@ -15,7 +15,7 @@ import { useSettings } from '@/state/settings';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
 import { type FocusedText, fieldBefore, focusText } from './focused';
-import { ItemContext, useRevealText } from './place';
+import { ItemContext, isLed, useRevealText } from './place';
 import { replaceText } from './replaceText';
 import { useSelectionBar } from './SelectionBar';
 import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
@@ -318,7 +318,9 @@ export function VariableField({
           const text = read();
           if (text) focusText(text);
         }}
-        onSelect={look}
+        onSelect={({ currentTarget }) => {
+          if (!isLed(currentTarget)) look();
+        }}
         onBlur={({ relatedTarget, currentTarget }) => {
           setFocused(false);
           currentTarget.scrollTop = 0;

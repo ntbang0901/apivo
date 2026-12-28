@@ -1,11 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VisibleVariable } from '@/engine/api';
+import { reveal } from '@/state/reveal';
 import { useSettings } from '@/state/settings';
 import { fakeEngine } from '../../tests/engine';
+import { ItemContext } from './place';
 import type { Offer } from './Suggestions';
+import { addTextActions, SETTLE } from './textActions';
 import { VariableField } from './VariableField';
 
 const run = vi.fn();
@@ -230,4 +234,21 @@ describe('biến đi tới được bằng phím', () => {
     );
     expect(screen.queryByRole('button', { name: 'Mở thẻ biến host' })).toBeNull();
   });
+});
+
+it('being led to a word does not offer what to do with it, selecting it does', async () => {
+  addTextActions([{ id: 'x', order: 1, title: () => 'Cất', icon: Plus, run: vi.fn() }]);
+  const field = (
+    <VariableField label="Tên" place="/name" value="host 2" variables={[]} onChange={vi.fn()} />
+  );
+  render(<ItemContext value="shop">{field}</ItemContext>);
+  const input = screen.getByRole<HTMLTextAreaElement>('combobox', { name: 'Tên' });
+  act(() => reveal({ id: 'shop', pointer: '/name', from: 0, to: 6, focus: true }));
+  await vi.waitFor(() => expect(input.selectionEnd).toBe(6));
+  fireEvent.select(input);
+  await act(() => new Promise((done) => setTimeout(done, SETTLE + 50)));
+  expect(screen.queryByRole('toolbar', { hidden })).toBeNull();
+  input.setSelectionRange(0, 4);
+  fireEvent.select(input);
+  expect(await screen.findByRole('toolbar', { hidden })).toBeInTheDocument();
 });
