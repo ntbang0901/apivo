@@ -15,6 +15,8 @@ use serde_json::{Value, json};
 pub struct Memory {
     pub kept: Mutex<HashMap<String, Session>>,
     pub calls: Mutex<Vec<Call>>,
+    /// What a user would be told: `false` when a wait starts, `true` when it is over.
+    pub waits: Mutex<Vec<bool>>,
 }
 
 impl Memory {
@@ -39,6 +41,10 @@ impl Sessions for Memory {
             Some(session) => kept.insert(store.into(), session.clone()),
             None => kept.remove(store),
         };
+    }
+
+    fn reading(&self, _: &Store, done: bool) {
+        self.waits.lock().unwrap().push(done);
     }
 
     fn called(&self, call: &Call) {

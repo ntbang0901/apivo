@@ -182,7 +182,16 @@ impl Keeper {
         self.allowed(store)?;
         let slot = self.slot(&store.id, place);
         // Nơi đang lấy bị hủy thì khóa nhả ra và nơi chờ kế tiếp lấy tiếp.
-        let mut held = slot.lock().await;
+        let mut held = match slot.try_lock() {
+            Ok(held) => held,
+            Err(_) => {
+                // Another send is reading it. This one waits for the store just the same.
+                sessions.reading(store, false);
+                let held = slot.lock().await;
+                sessions.reading(store, true);
+                held
+            }
+        };
         if let Some(held) = held.as_ref().filter(|held| held.is_fresh(max_age)) {
             return Ok((held.value.clone(), held.age()));
         }

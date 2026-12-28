@@ -404,6 +404,34 @@ async fn folders_and_field_names_are_listed_without_values() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn waiting_for_a_value_someone_else_is_reading_is_told_too() {
+    let server = Server::start();
+    let slow = kv2(json!({ "k": "v" })).delay(Duration::from_millis(400));
+    server.reply("/v1/secret/data/a", slow);
+    let keeper = keeper();
+    let store = store(vault(server.url(""), token()), typed());
+    let at = place("kv2:secret:a#k");
+    let (first, second) = (Memory::default(), Memory::default());
+    let (one, two) = tokio::join!(keeper.read(&store, &at, HOUR, &first), async {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        keeper.read(&store, &at, HOUR, &second).await
+    });
+    assert_eq!(
+        (one.unwrap().value, two.unwrap().value),
+        ("v".into(), "v".into())
+    );
+    assert_eq!(*first.waits.lock().unwrap(), [false, true]);
+    assert_eq!(*second.waits.lock().unwrap(), [false, true]);
+
+    keeper.read(&store, &at, HOUR, &second).await.unwrap();
+    assert_eq!(
+        second.waits.lock().unwrap().len(),
+        2,
+        "a kept value has no wait"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_dynamic_secret_gives_its_two_fields_from_one_lease() {
     let server = Server::start();
     let account = |name: &str| {
