@@ -214,7 +214,7 @@ async fn what_one_machine_changes_the_other_receives() {
 }
 
 /// Hai máy cùng sửa địa chỉ của request "Một".
-async fn clash(an: &Bench, binh: &Bench, round: u32) -> String {
+pub(crate) async fn clash(an: &Bench, binh: &Bench, round: u32) -> String {
     let one = find(an, "Một").await;
     set(
         an,

@@ -116,6 +116,11 @@ impl Tracked {
         ws.reload()?;
         ws.reload_manifest()?;
         ws.write_missing_ids()?;
+        self.look(ws)
+    }
+
+    /// Như [`Tracked::snapshot`] trên cây đang có, và không ghi gì vào file nào.
+    pub fn look(&mut self, ws: &Workspace) -> Result<Snapshot, StoreError> {
         self.aliases.clear();
         self.seen.clear();
         self.unsure = false;

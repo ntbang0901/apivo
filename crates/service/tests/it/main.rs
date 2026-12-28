@@ -78,6 +78,7 @@ mod support;
 mod sync;
 mod sync_beside;
 mod sync_files;
+mod sync_races;
 mod template;
 mod terminal;
 mod text;

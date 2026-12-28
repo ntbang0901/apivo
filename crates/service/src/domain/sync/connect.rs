@@ -113,9 +113,7 @@ async fn preview(ctx: Ctx, params: Preview) -> Result<Comparison, ApiError> {
         }
         None => BTreeMap::new(),
     };
-    let local = ctx
-        .files(|files| Tracked::default().snapshot(files))
-        .await?;
+    let local = ctx.files(|files| Tracked::default().look(files)).await?;
     // Tên workspace không phải thứ người dùng đếm.
     let items =
         |ids: &mut dyn Iterator<Item = &String>| count(ids.filter(|id| *id != MANIFEST).count());
