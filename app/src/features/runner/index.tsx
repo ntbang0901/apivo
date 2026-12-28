@@ -7,6 +7,7 @@ import {
   Play,
   RotateCw,
   Square,
+  Zap,
 } from 'lucide-react';
 import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
@@ -65,7 +66,7 @@ function runEntries(nodes: TreeNode[]): MenuEntry[] {
   const ids = outermost(nodes.map(({ id }) => id));
   return [
     { label: t('Chạy…'), icon: Play, onSelect: () => openSetup(ids) },
-    { label: t('Chạy ngay'), onSelect: () => void runNow(ids) },
+    { label: t('Chạy ngay'), icon: Zap, onSelect: () => void runNow(ids) },
   ];
 }
 
@@ -177,7 +178,7 @@ export const runner: Feature = {
       id: 'run.now',
       title: () => t('Chạy ngay theo cấu hình lần trước'),
       once: true,
-      icon: Play,
+      icon: Zap,
       menu: ['request', 301],
       enabled: () => wantedTargets().length > 0,
       run: () => {

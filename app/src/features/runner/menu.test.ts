@@ -24,4 +24,9 @@ test('mục chỉ có WebSocket thì không mời chạy, chọn lẫn với req
   expect(labels('gia')).toEqual([]);
   expect(labels('gia', 'xem')).toEqual(['Chạy…', 'Chạy ngay']);
   expect(labels('xem', 'thu')).toEqual([]);
+  // Mục nào cạnh nhau cũng có hình, để mắt bám đúng cột chữ.
+  const run = itemMenu([node('xem', 'request')]).filter(
+    (entry) => entry && typeof entry === 'object' && 'label' in entry,
+  );
+  expect(run.every((entry) => entry && typeof entry === 'object' && 'icon' in entry)).toBe(true);
 });
