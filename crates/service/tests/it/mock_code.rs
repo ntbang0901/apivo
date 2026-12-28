@@ -440,3 +440,43 @@ async fn a_renamed_scenario_takes_its_file_and_every_mention_with_it() {
     assert_eq!(running[0]["scenario"], "cham");
     until(port, "/ping", "slow one").await;
 }
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_rename_that_cannot_reach_every_mention_changes_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let shop = Shop::new().await;
+    let bench = &shop.bench;
+    let mock = make(bench, from_collection(&shop, "static")).await;
+    save(bench, &mock, |doc| {
+        doc["scenarios"][0]["name"] = "slow".into();
+    })
+    .await;
+    let mocks = json!([{ "url": "{{baseUrl}}", "mock": mock, "scenario": "slow" }]);
+    save(bench, &shop.collection, |doc| {
+        doc["runs"] = json!([{ "name": "Nightly", "mocks": mocks }]);
+    })
+    .await;
+    let watch = json!({ "name": "Watch", "targets": [shop.collection], "run": { "mocks": mocks } });
+    let saved = bench.call("monitor.save", json!({ "doc": watch })).await;
+    let collections = fs::read_dir(bench.root().join("collections")).unwrap();
+    let collection_folder = collections.flatten().next().unwrap().path();
+    let set_mode = |path: &std::path::Path, mode| {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    };
+
+    let params = json!({ "mock": mock, "from": "slow", "to": "cham" });
+    for locked in [collection_folder, bench.root().join("monitors")] {
+        set_mode(&locked, 0o555);
+        bench.fails("mock.renameScenario", params.clone()).await;
+        set_mode(&locked, 0o755);
+        assert_eq!(doc(bench, &mock).await["scenarios"][0]["name"], "slow");
+        let collection = doc(bench, &shop.collection).await;
+        assert_eq!(collection["runs"][0]["mocks"][0]["scenario"], "slow");
+        let read = json!({ "id": saved["id"] });
+        let monitor = bench.call("monitor.read", read).await;
+        assert_eq!(monitor["doc"]["run"]["mocks"][0]["scenario"], "slow");
+    }
+    bench.call("mock.renameScenario", params).await;
+}
