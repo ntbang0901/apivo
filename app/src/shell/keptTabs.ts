@@ -10,6 +10,8 @@ import { useSlack } from '@/state/slack';
 import { allTabs, type TabData, tabKey, tabsets, useTabs } from '@/state/tabs';
 
 const MOST = 12;
+/** Lúc rảnh còn chừng này. Dựng lại một tab nhỏ chỉ chậm hơn một hai khung hình. */
+const IDLE_MOST = 4;
 /** Cỡ body tính bằng byte. Nặng hơn mức này thì một tab đáng kể hơn cả chục tab nhỏ. */
 const HEAVY = 1024 * 1024;
 /** Mọi tab nặng đang khuất cộng lại không quá mức này. */
@@ -27,10 +29,13 @@ interface Tabs {
   weigh: (key: string) => number;
   /** Số mili giây từ lúc tab thôi hiện. */
   awayFor: (key: string) => number;
+  /** Gỡ tab này không làm mất gì người dùng đang nhập. */
+  canRest: (key: string) => boolean;
   idle: boolean;
 }
 
-export function keptTabs({ recent, mounted, visible, weigh, awayFor, idle }: Tabs): string[] {
+export function keptTabs(tabs: Tabs): string[] {
+  const { recent, mounted, visible, weigh, awayFor, canRest, idle } = tabs;
   const kept: string[] = [];
   let heavy = 0;
   for (const [at, key] of recent.entries()) {
@@ -42,7 +47,8 @@ export function keptTabs({ recent, mounted, visible, weigh, awayFor, idle }: Tab
     // Đi qua đi lại giữa hai tab phải tức thì, dù chúng nặng.
     const isNeeded = isShown || (!idle && at < 2);
     const isStale = idle || awayFor(key) >= LINGER || heavy + weight > BUDGET;
-    if (!isNeeded && (kept.length >= MOST || (isHeavy && isStale))) continue;
+    const most = idle && canRest(key) ? IDLE_MOST : MOST;
+    if (!isNeeded && (kept.length >= most || (isHeavy && isStale))) continue;
     if (isHeavy) heavy += weight;
     kept.push(key);
   }
@@ -85,9 +91,13 @@ export function useKeptTabs() {
   );
   const awayFor = useAway(visible);
   const weigh = (key: string) => weighTab(tabs.get(key));
-  const kept = new Set(
-    keptTabs({ recent, mounted: mounted.current, visible, weigh, awayFor, idle }),
-  );
+  // Mọi thứ người dùng nhập ở tab request nằm trong tài liệu; tab loại khác có thể đang giữ riêng.
+  const canRest = (key: string) => {
+    const id = tabs.get(key)?.id ?? '';
+    return useDocs.getState().docs[id]?.doc.kind === 'request';
+  };
+  const shape = { recent, mounted: mounted.current, visible, weigh, awayFor, canRest, idle };
+  const kept = new Set(keptTabs(shape));
   mounted.current = kept;
   const names = [...kept].join('\n');
   // Khung tab chỉ hỏi lại khi hàm này đổi.

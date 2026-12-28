@@ -9,13 +9,15 @@ interface Case {
   idle?: boolean;
   /** Tab đã khuất bao lâu. Không ghi là vừa mới. */
   away?: Record<string, number>;
+  /** Những tab không phải request. */
+  holding?: string;
 }
 
 /** `recent` đứng đầu là tab đang xem. Tab nào không ghi cỡ thì nhẹ. */
 function kept(
   recent: string,
   sizes: Record<string, number> = {},
-  { mounted = recent, visible = recent[0] ?? '', idle = false, away = {} }: Case = {},
+  { mounted = recent, visible = recent[0] ?? '', idle = false, away = {}, holding = '' }: Case = {},
 ): string {
   return keptTabs({
     recent: [...recent],
@@ -23,6 +25,7 @@ function kept(
     visible: new Set(visible),
     weigh: (key) => sizes[key] ?? 1000,
     awayFor: (key) => away[key] ?? 0,
+    canRest: (key) => !holding.includes(key),
     idle,
   }).join('');
 }
@@ -60,4 +63,8 @@ test('tab chưa từng vẽ thì không vẽ sẵn ở chỗ khuất', () => {
 
 test('lúc rảnh chỉ bỏ tab nặng đang khuất, tab nhẹ còn nguyên', () => {
   expect(kept('abc', { b: 5 * MB }, { idle: true })).toBe('ac');
+});
+
+test('lúc rảnh chỉ còn vài tab request vừa xem, tab loại khác giữ nguyên vì có thứ chỉ nằm trong nó', () => {
+  expect(kept('abcdefghij', {}, { idle: true, holding: 'gi' })).toBe('abcdgi');
 });
