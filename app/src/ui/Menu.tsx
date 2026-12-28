@@ -212,8 +212,19 @@ function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
   const wanted = query.trim();
   const shown = wanted ? matching(items, wanted) : items;
   const isSettled = useRef(false);
+  const isEscaping = useRef(false);
   const settle = () => {
     isSettled.current = true;
+    isEscaping.current = false;
+  };
+  // Phím tắt mở menu bằng cách bấm hộ nút, nên thư viện tưởng chỗ cũ là nút đó.
+  const [before] = useState(() => document.activeElement);
+  const returnTo = () => {
+    const now = document.activeElement;
+    const hadPlace = before instanceof HTMLElement && before !== document.body;
+    if (isEscaping.current && hadPlace && before.isConnected) return before;
+    // Mục vừa chọn đã đưa con trỏ tới chỗ mới thì để yên ở đó.
+    return !now || now === document.body || now.closest('[role=menu]') !== null;
   };
   // Mở bằng phím thì thư viện đưa con trỏ tới mục đầu, sau khi ô tìm đã nhận nó.
   const keepInBox = (event: FocusEvent) => {
@@ -222,6 +233,7 @@ function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
   const keys = (event: KeyboardEvent<HTMLElement>) => {
     settle();
     const { key, nativeEvent } = event;
+    isEscaping.current = key === 'Escape';
     const isText = key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
     if (event.target !== box.current) {
       // Menu hiểu chữ gõ là nhảy tới mục bắt đầu bằng chữ đó; ở đây gõ là tìm tiếp.
@@ -247,6 +259,7 @@ function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
       onKeyDownCapture={keys}
       onFocusCapture={keepInBox}
       onPointerMoveCapture={settle}
+      finalFocus={returnTo}
     >
       <input
         ref={box}

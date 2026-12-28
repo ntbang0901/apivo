@@ -74,3 +74,36 @@ test('rê chuột qua mục rồi gõ vẫn là tìm, thanh bên đang cất v�
   await page.mouse.click(700, 600);
   await expect(page.getByRole('menu')).toHaveCount(0);
 });
+
+test('đóng menu tạo mới bằng Esc thì con trỏ về đúng chỗ đang gõ', async ({ openApp }) => {
+  const page = await openApp();
+  const box = page.getByRole('menu').first().getByRole('textbox');
+  await page.keyboard.press('Meta+t');
+  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  await expect(address).toBeFocused();
+  await page.keyboard.type('https://');
+  const peek = async () => {
+    await page.keyboard.press('Meta+n');
+    await expect(box).toBeFocused();
+    await page.keyboard.type('mock');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(address).toBeFocused();
+  };
+  await peek();
+  await page.keyboard.press('Meta+\\');
+  await expect(page.getByRole('button', { name: 'Tạo mới' })).toBeHidden();
+  await address.click();
+  await peek();
+  await page.keyboard.type('a.test');
+  await expect(address).toHaveValue('https://a.test');
+
+  // Chọn một mục thì con trỏ sang tab mới, không quay về chỗ cũ.
+  await page.keyboard.press('Meta+n');
+  await page.keyboard.type('websocket');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-tab]')).toHaveCount(2);
+  await expect(address).toHaveValue('');
+  await expect(address).toBeFocused();
+});
