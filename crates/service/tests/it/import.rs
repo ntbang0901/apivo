@@ -1340,3 +1340,28 @@ async fn header_presets_of_a_data_dump_are_added_and_undone() {
     let list = bench.call("presets.list", json!({})).await;
     assert_eq!(names(list), ["JSON"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn formats_are_listed_the_way_people_look_for_them() {
+    let bench = Bench::new().await;
+    let listed = bench.call("import.formats", json!({})).await;
+    let ids: Vec<&str> = listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids.first(), Some(&"postman"), "{ids:?}");
+    let last_of_postman = ids
+        .iter()
+        .rposition(|id| id.starts_with("postman"))
+        .unwrap();
+    assert_eq!(
+        last_of_postman + 1,
+        ids.iter().filter(|id| id.starts_with("postman")).count()
+    );
+    assert_eq!(
+        ids[ids.len() - 5..],
+        ["openapi", "swagger", "raml", "wsdl", "wadl"]
+    );
+}

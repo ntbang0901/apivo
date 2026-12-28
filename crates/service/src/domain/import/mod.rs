@@ -213,7 +213,21 @@ async fn list_formats(_: Ctx, _: Nothing) -> Result<Vec<FormatInfo>, ApiError> {
         name: format.name(),
         options: format.options(),
     };
-    Ok(formats().map(info).collect())
+    let mut listed: Vec<FormatInfo> = formats().map(info).collect();
+    listed.sort_by_key(|one| reading_rank(one.id));
+    Ok(listed)
+}
+
+/// Thứ tự cho người đọc: Postman, rồi các app khác, rồi tài liệu đặc tả. Thứ tự nhận dạng là của
+/// `formats`, cái cụ thể đứng trước, nên không đổi ở đó.
+fn reading_rank(id: &str) -> u8 {
+    let is_spec = s1post_spec::formats().iter().any(|one| one.id() == id);
+    match id {
+        "postman" => 0,
+        _ if id.starts_with("postman") => 1,
+        _ if is_spec => 3,
+        _ => 2,
+    }
 }
 
 #[derive(Deserialize, TS)]
