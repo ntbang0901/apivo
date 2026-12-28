@@ -57,6 +57,13 @@ export const english: Dictionary = {
   'Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.':
     'This is a real environment, and {method} may change data on the server.',
   'Vẫn gửi': 'Send anyway',
+  'Đây là môi trường thật.': 'This is a real environment.',
+  'App còn tự gửi kèm {list}, có thể đổi dữ liệu ở server.':
+    'The app also sends {list} along with it, which may change data on the server.',
+  'Gửi trong {name}?': 'Send in {name}?',
+  'Gửi tin trong {name}?': 'Send a message in {name}?',
+  'Đây là môi trường thật, và tin gửi đi có thể đổi dữ liệu ở server. Chỉ hỏi một lần cho mỗi lần nối.':
+    'This is a real environment, and messages may change data on the server. Asked once per connection.',
   'Gọi {method} trong {name}?': 'Call {method} in {name}?',
   'Đây là môi trường thật, và lời gọi này có thể đổi dữ liệu ở server.':
     'This is a real environment, and this call can change data on the server.',

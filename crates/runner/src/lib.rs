@@ -59,6 +59,7 @@ pub use redact::{MASK, Redactor};
 pub use responses::{Answer, plain_name, split_key};
 pub use rows::{Beyond, DataRows, Rows};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use s1post_dynamic::expression::Resend;
 pub use s1post_http::Detour;
 pub use s1post_script::{DatasetAsked, DatasetQuery};
 pub use saved::{Errand, SavedRequests};

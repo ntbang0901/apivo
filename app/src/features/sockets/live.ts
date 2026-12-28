@@ -48,15 +48,21 @@ const blank = (session: string, doc: WebSocketDoc, step: number): SocketView => 
 async function ready(
   id: string,
   message: SocketMessage,
-  answers: Record<string, string> = {},
-): Promise<Outgoing | null> {
+  isMessage = false,
+): Promise<(Outgoing & { isConfirmed: boolean }) | null> {
   const outgoing = outgoingOf(id);
   if (outgoing?.doc.kind !== 'websocket') return null;
   const isHere = whileHere();
-  const asking = { ...newAsking(), answers: { ...answers } };
+  // Tin gửi trên kết nối đang mở không hỏi lại điều đã hỏi trong lần nối này.
+  const live = isMessage ? liveOf(id) : undefined;
+  const asking = {
+    ...newAsking(),
+    answers: { ...live?.answers },
+    isConfirmed: live?.isConfirmed ?? false,
+  };
   const send = { ...outgoing, doc: { ...outgoing.doc, message } };
-  const passed = await passGates({ send }, asking);
-  return passed && isHere() ? { ...send, ...passed } : null;
+  const passed = await passGates({ send, isMessage }, asking);
+  return passed && isHere() ? { ...send, ...passed, isConfirmed: asking.isConfirmed } : null;
 }
 
 /** Lần nối đang chạy của từng tab, kể cả lúc còn đang hỏi người dùng. */
@@ -90,7 +96,7 @@ async function dial(id: string, isLatest: () => boolean): Promise<void> {
   const passed = await ready(id, { type: 'text', text: '' }).finally(() => asking.delete(id));
   const doc = socketOf(id);
   if (!passed || !doc) return;
-  const { doc: _, ...place } = passed;
+  const { doc: _, isConfirmed: __, ...place } = passed;
   const before = liveOf(id);
   const session = before?.session ?? crypto.randomUUID();
   const workspace = currentWorkspace();
@@ -143,10 +149,11 @@ export async function send(id: string, message: SocketMessage): Promise<void> {
 async function deliver(id: string, message: SocketMessage): Promise<void> {
   if (!isOpen(liveOf(id))) await connectOnce(id);
   if (!isOpen(liveOf(id))) return;
-  const passed = await ready(id, message, liveOf(id)?.answers);
+  const passed = await ready(id, message, true);
   const live = liveOf(id);
   if (!passed || !live) return;
-  const { doc: _, ...place } = passed;
+  const { doc: _, isConfirmed, ...place } = passed;
+  if (isConfirmed) put(id, { ...live, isConfirmed });
   const workspace = currentWorkspace();
   const sent = await call('socket.send', { session: live.session, message, place });
   const now = liveOf(id);

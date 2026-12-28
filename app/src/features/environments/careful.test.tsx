@@ -19,13 +19,19 @@ const run: Api['run.start']['params'] = {
 };
 const otp: Asked = { name: 'Mã OTP', default: null, options: [], masked: false };
 
-function start(isCareful: boolean, questions: Asked[] = [], confirmChanges = false) {
+function start(
+  isCareful: boolean,
+  questions: Asked[] = [],
+  confirmChanges = false,
+  along: Api['request.sentAlong']['result'] = [],
+) {
   const real = { ...blankEnvironment('Thật'), careful: isCareful, confirmChanges };
   const doc = { kind: 'environment' as const, ...real };
   const engine = fakeEngine({
     'item.read': () => ({ id: 'that', doc, revision: '1' }) as never,
     'run.size': () => ({ requests: 1200, iterations: 3 }),
     'run.questions': () => questions,
+    'request.sentAlong': () => along,
   });
   fillWorld([{ id: 'that', doc }]);
   render(<DialogHost />);
@@ -64,7 +70,7 @@ it('môi trường thường thì chỉ hỏi câu hỏi, với nút ghi đúng 
 });
 
 it('nối WebSocket ở môi trường thật thì không hỏi', async () => {
-  start(true);
+  start(true, [], true);
   const doc = { ...blankSocket(), url: 'wss://a.test' };
   expect(await passGates({ send: { doc, environment: 'that' } })).toEqual({});
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -85,5 +91,50 @@ it('gọi gRPC vào môi trường thật thì luôn hỏi, vì không biết me
   const dialog = await screen.findByRole('dialog', { name: 'Gọi Get trong Thật?' });
   expect(dialog).toHaveTextContent('lời gọi này có thể đổi dữ liệu');
   await userEvent.click(screen.getByRole('button', { name: 'Vẫn gọi' }));
+  expect(await passed).toEqual({});
+});
+
+const getRequest = () => ({
+  kind: 'request' as const,
+  ...blankRequest({ url: 'https://a.test' }),
+});
+
+it('request chỉ đọc mà app gửi kèm một request đổi dữ liệu thì vẫn hỏi, và kể tên nó', async () => {
+  start(true, [], true, [
+    { name: 'Sign in', method: 'POST' },
+    { name: 'List', method: 'GET' },
+  ]);
+  const passed = passGates({ send: { doc: getRequest(), environment: 'that' } });
+  const dialog = await screen.findByRole('dialog', { name: 'Gửi GET trong Thật?' });
+  expect(dialog).toHaveTextContent('tự gửi kèm POST Sign in, có thể đổi dữ liệu');
+  expect(dialog).not.toHaveTextContent('List');
+  await userEvent.click(screen.getByRole('button', { name: 'Vẫn gửi' }));
+  expect(await passed).toEqual({});
+});
+
+it('request đổi dữ liệu thì câu hỏi kể cả request gửi kèm cũng đổi dữ liệu', async () => {
+  start(true, [], true, [{ name: 'Chi tiết', method: null }]);
+  const doc = { ...getRequest(), method: 'DELETE' };
+  const passed = passGates({ send: { doc, environment: 'that' } });
+  const dialog = await screen.findByRole('dialog', { name: 'Gửi DELETE trong Thật?' });
+  expect(dialog).toHaveTextContent('DELETE có thể đổi dữ liệu ở server.');
+  expect(dialog).toHaveTextContent('tự gửi kèm gRPC Chi tiết');
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  expect(await passed).toBeNull();
+});
+
+it('request gửi kèm chỉ đọc thì không hỏi', async () => {
+  start(true, [], true, [{ name: 'List', method: 'GET' }]);
+  expect(await passGates({ send: { doc: getRequest(), environment: 'that' } })).toEqual({});
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('gửi tin WebSocket vào môi trường thật thì hỏi', async () => {
+  start(true, [], true);
+  const doc = { ...blankSocket(), url: 'wss://a.test' };
+  const passed = passGates({ send: { doc, environment: 'that' }, isMessage: true });
+  const dialog = await screen.findByRole('dialog', { name: 'Gửi tin trong Thật?' });
+  expect(dialog).toHaveTextContent('Chỉ hỏi một lần cho mỗi lần nối.');
+  await userEvent.click(screen.getByRole('button', { name: 'Vẫn gửi' }));
   expect(await passed).toEqual({});
 });

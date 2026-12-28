@@ -52,6 +52,7 @@ impl Needs {
             files: &FileAccess::new(files.root()),
             is_logged_in: &|_| false,
             find: &|key| files.request_at_home(key, split_key),
+            has_answer: &|_, _| false,
         };
         let found = ahead(&collection_to_model(&leg.tree), &options, &outside)
             .map_err(|error| StoreError::Refused(error.to_string()))?;

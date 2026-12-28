@@ -10,8 +10,12 @@ export interface Asking {
 
 export const newAsking = (): Asking => ({ answers: {}, isConfirmed: false });
 
-/** Thứ sắp đi: một mục đang soạn, hoặc cả một lần chạy. */
-export type Departure = { send: Outgoing } | { run: Api['run.start']['params'] };
+/**
+ * Thứ sắp đi: một mục đang soạn, hoặc cả một lần chạy. `isMessage` là một tin trên kết nối đang mở,
+ * khác với lúc nối.
+ */
+export type Departure =
+  { send: Outgoing; isMessage?: boolean } | { run: Api['run.start']['params'] };
 
 /** Điều người dùng phải đồng ý trước khi đi. */
 export interface Warning {

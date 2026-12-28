@@ -67,6 +67,7 @@ mod scan;
 mod scratch;
 mod search;
 mod send;
+mod sent_along;
 mod settings;
 mod snippet;
 mod snippet_leaks;

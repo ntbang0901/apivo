@@ -85,17 +85,27 @@ pub(crate) fn beforehand(
     options: RunOptions,
 ) -> Result<Ahead, ApiError> {
     let space = ctx.space()?;
-    let tokens = SpaceTokens::new(&ctx.app, &space.id);
-    let is_logged_in = |auth: &Auth| {
-        let info = TokenInfo::of_login(auth, "", &options.environment);
-        // Đọc không được thì coi như chưa có: hỏi thừa một câu còn hơn hỏng giữa chừng.
-        let token = info.ok().and_then(|info| tokens.load(&info.key).ok()?);
-        token.is_some_and(|token| token.is_fresh(false, now()))
-    };
+    let is_logged_in = logged_in(ctx, &options)?;
     let outside = Outside {
         files: &FileAccess::new(&space.root),
         is_logged_in: &is_logged_in,
         find: &|_| None,
+        has_answer: &|_, _| false,
     };
     Ok(ahead(collection, &options, &outside)?)
+}
+
+/// Đã có token dùng được cho xác thực này chưa, nên không phải gửi request đăng nhập của nó.
+pub(super) fn logged_in(
+    ctx: &Ctx,
+    options: &RunOptions,
+) -> Result<impl Fn(&Auth) -> bool + Send + 'static, ApiError> {
+    let tokens = SpaceTokens::new(&ctx.app, &ctx.space()?.id);
+    let environment = options.environment.clone();
+    Ok(move |auth: &Auth| {
+        let info = TokenInfo::of_login(auth, "", &environment);
+        // Đọc không được thì coi như chưa có: hỏi thừa một câu còn hơn hỏng giữa chừng.
+        let token = info.ok().and_then(|info| tokens.load(&info.key).ok()?);
+        token.is_some_and(|token| token.is_fresh(false, now()))
+    })
 }

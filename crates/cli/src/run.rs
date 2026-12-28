@@ -346,6 +346,7 @@ fn questions(jobs: &[Job], rows: &Rows, setup: &Setup) -> Result<Vec<Question>> 
             files: &setup.files,
             is_logged_in: &|_| false,
             find: &|key| course.space.as_ref()?.request_at_home(key, split_key),
+            has_answer: &|_, _| false,
         };
         for question in ahead(&course.collection, &options, &outside)?.questions {
             if all.iter().all(|known| known.name != question.name) {

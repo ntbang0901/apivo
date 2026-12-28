@@ -44,6 +44,9 @@ pub struct Outside<'a> {
     /// Collection chứa request này và ID của nó, từ ID, tên, hoặc `tên #đầu-của-ID`. `None` thì bỏ qua:
     /// lúc gửi sẽ báo lỗi đúng chỗ.
     pub find: &'a dyn Fn(&str) -> Option<(Collection, String)>,
+    /// Request này, theo ID hay theo chữ người dùng đã ghi, đã có response đủ mới cho `$response` nên
+    /// không phải gửi nữa.
+    pub has_answer: &'a dyn Fn(&str, Resend) -> bool,
 }
 
 /// Những câu phải hỏi trước khi chạy một collection đứng một mình.
@@ -56,6 +59,7 @@ pub fn questions(
         files,
         is_logged_in: &|_| false,
         find: &|_| None,
+        has_answer: &|_, _| false,
     };
     Ok(ahead(collection, options, &outside)?.questions)
 }
@@ -162,8 +166,18 @@ impl Ahead {
                     continue;
                 }
                 match pick(&wanted.request, plan.steps.iter().map(|step| &*step.info)) {
-                    Ok(Some(target)) if !order.contains(&target) => order.push(target),
-                    Ok(None) => elsewhere.push(wanted.request),
+                    Ok(Some(target))
+                        if !order.contains(&target)
+                            && !(outside.has_answer)(
+                                &plan.steps[target].info.id,
+                                wanted.resend,
+                            ) =>
+                    {
+                        order.push(target);
+                    }
+                    Ok(None) if !(outside.has_answer)(&wanted.request, wanted.resend) => {
+                        elsewhere.push(wanted.request);
+                    }
                     _ => {}
                 }
             }

@@ -1,5 +1,6 @@
 //! Gửi một request đang soạn, kể cả khi chưa lưu.
 
+mod along;
 pub(crate) mod certificate;
 mod embedded;
 pub(crate) mod failure;
@@ -56,6 +57,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("request.cancel", cancel),
         Route::new("request.preview", preview),
         Route::new("request.questions", questions::questions),
+        Route::new("request.sentAlong", along::sent_along),
     ];
     own.into_iter()
         .chain(embedded::routes())
