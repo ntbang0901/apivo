@@ -32,13 +32,27 @@ apivo is a desktop app for building, sending and testing API requests. The engin
 
 ## Download
 
-Installers for macOS, Windows and Linux are on the [releases page](https://github.com/ntbang0901/apivo/releases). apivo is in beta, so file formats may still change.
+macOS 14 or later, and Linux:
 
-The beta is not signed with a paid certificate, so the first launch needs one extra step:
+```sh
+curl -fsSL https://ntbang0901.github.io/apivo/install.sh | sh
+```
+
+Windows 10 and 11, in PowerShell:
+
+```powershell
+irm https://ntbang0901.github.io/apivo/install.ps1 | iex
+```
+
+The scripts download the latest release, check it against the published checksum and install it. apivo is in beta, so file formats may still change.
+
+You can also take an installer from the [releases page](https://github.com/ntbang0901/apivo/releases). The beta is not signed with a paid certificate, so a file downloaded in a browser needs one extra step on first launch:
 
 - **macOS 14 or later**: open the app once, then go to System Settings, Privacy & Security, and choose Open Anyway.
 - **Windows 10 and 11**: if SmartScreen appears, choose More info, then Run anyway.
 - **Linux**: install the `.deb`, or make the `.AppImage` executable and run it.
+
+To uninstall, move `apivo.app` to the Trash on macOS, use Settings, Apps on Windows, or run `sudo apt remove apivo` on Debian and Ubuntu. For the AppImage, delete `~/.local/bin/apivo.AppImage` and `~/.local/share/applications/apivo.desktop`. Your workspaces are left in place.
 
 ## Building from source
 
@@ -77,3 +91,18 @@ pnpm lint
 | `crates/cli` | Command line |
 | `crates/shared` | Workspace logic shared by the app and the command line |
 | `crates/server`, `access`, `wire` | Self-hosted sync server |
+
+## Privacy
+
+apivo has no account and no telemetry. It connects to the addresses in the requests you send, and to the Git, sync, mock and secret services you set up yourself. Apart from that, it asks this project's website whether a new version is available. You can turn that off in Settings, About.
+
+## Code signing policy
+
+Releases are built from this repository by GitHub Actions or by the maintainer, and every update is signed with the project's own key. The Windows installer does not carry a code signing certificate yet. The project is applying for free code signing by [SignPath.io](https://signpath.io) with a certificate from the [SignPath Foundation](https://signpath.org).
+
+- Author and reviewer: [ntbang0901](https://github.com/ntbang0901)
+- Approver of each signed release: [ntbang0901](https://github.com/ntbang0901)
+
+## License
+
+apivo is available under the [Apache License 2.0](LICENSE). Every release lists the licenses of the libraries it includes in `THIRD-PARTY-NOTICES.txt`.

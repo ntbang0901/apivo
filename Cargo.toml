@@ -9,6 +9,7 @@ version = "0.2.2"
 edition = "2024"
 rust-version = "1.96"
 publish = false
+license = "Apache-2.0"
 
 [workspace.dependencies]
 s1post-auth = { path = "crates/auth" }
@@ -52,10 +53,8 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "json
 base64 = "0.22"
 bytes = "1"
 calamine = "0.41"
-chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
-chrono-tz = "0.10.4"
 clap = { version = "4", features = ["derive", "wrap_help"] }
-croner = "3.0.1"
+croner = { version = "5.0.2", default-features = false, features = ["jiff", "std"] }
 encoding_rs = "0.8"
 flate2 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
@@ -63,6 +62,7 @@ http-body-util = "0.1.5"
 hyper = { version = "1.13.1", features = ["server", "http1", "http2"] }
 hyper-util = { version = "0.1.22", features = ["tokio", "server-auto", "server-graceful"] }
 iana-time-zone = "0.1.65"
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2", default-features = false, features = ["compiled_data"] }
 jaq-core = "3.1"

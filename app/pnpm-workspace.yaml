@@ -1,2 +1,10 @@
 # Gói mới ra dưới 7 ngày thì chưa dùng, để tránh gói bị cài mã độc rồi bị gỡ ngay sau đó.
 minimumReleaseAge: 10080
+
+# js-beautify only needs these for its command line, which the app never runs.
+overrides:
+  js-beautify>config-chain: '-'
+  js-beautify>editorconfig: '-'
+  js-beautify>glob: '-'
+  js-beautify>js-cookie: '-'
+  js-beautify>nopt: '-'
