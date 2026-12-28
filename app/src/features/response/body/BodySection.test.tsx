@@ -105,7 +105,7 @@ test('phần ruột đã bỏ response này thì mời gửi lại, không mời
   const id = openNewRequest({ url: 'http://a.test' });
   showReport(id, sendReport({ id: 'đã bỏ' }));
   const { unmount } = render(<ResponsePane id={id} />);
-  expect(await screen.findByText('Response này không còn')).toBeVisible();
+  expect(await screen.findByText(/^App đã bỏ nội dung này/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Gửi lại' }));
   await waitFor(() => expect(paramsOf('request.send')).toHaveLength(1));
@@ -113,6 +113,6 @@ test('phần ruột đã bỏ response này thì mời gửi lại, không mời
 
   showReportOf('run 2', id, sendReport({ id: 'đã bỏ của lần chạy' }));
   render(<BodySection id="run 2" />);
-  expect(await screen.findByText('Response này không còn')).toBeVisible();
+  expect(await screen.findByText(/^App đã bỏ nội dung này/)).toBeVisible();
   expect(screen.queryByRole('button', { name: /lại/ })).toBeNull();
 });

@@ -139,7 +139,8 @@ function Shown({ id, report, response }: Props) {
     });
   };
   const clearFilter = () => changeTools(id, { filter: null });
-  const filterProblem = filter ? problem : null;
+  // Response đã bị bỏ thì không phải lỗi của biểu thức lọc.
+  const filterProblem = filter && !problem?.isGone ? problem : null;
   return (
     <div ref={pane} className={styles.body} data-response-body>
       <BodyBar
@@ -192,9 +193,9 @@ function Shown({ id, report, response }: Props) {
         />
       )}
       {response.decodeError && <Banner kind="warn">{response.decodeError}</Banner>}
-      {problem && !filter && (
+      {problem && !filterProblem && (
         <LoadFailed
-          message={problem.message}
+          message={problem.isGone ? t('App đã bỏ nội dung này để đỡ tốn bộ nhớ.') : problem.message}
           isLoading={isLoading}
           onRetry={problem.isGone ? undefined : retry}
           // Kết quả của một lần chạy collection thì không gửi lại riêng được.
