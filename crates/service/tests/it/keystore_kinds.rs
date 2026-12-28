@@ -62,7 +62,7 @@ async fn a_grpc_call_sends_the_value_and_drops_it_once_refused() {
     assert_eq!(refused["stale"][0]["name"], "Khóa prod", "{refused}");
     call(false).await;
     assert_eq!(sent(), NEW);
-    assert_nowhere(answered.to_string().as_bytes(), OLD, "kết quả");
+    assert_nowhere(answered.to_string().as_bytes(), OLD, "report");
     assert_grouped(&bench, "goi").await;
 }
 

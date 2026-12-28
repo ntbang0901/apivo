@@ -49,7 +49,7 @@ async fn a_value_reaches_the_server_and_nothing_else() {
         }),
     );
     let preview = bench.call("request.preview", request.clone()).await;
-    assert_nowhere(preview.to_string().as_bytes(), VALUE, "xem trước");
+    assert_nowhere(preview.to_string().as_bytes(), VALUE, "preview");
 
     let report = bench.send(request).await;
     let sent = &server.requests()[0];
@@ -64,7 +64,7 @@ async fn a_value_reaches_the_server_and_nothing_else() {
     let opened = bench
         .call("history.open", json!({ "id": report["history"] }))
         .await;
-    assert_nowhere(opened.to_string().as_bytes(), VALUE, "lịch sử");
+    assert_nowhere(opened.to_string().as_bytes(), VALUE, "history");
     let body = bench
         .call("response.text", json!({ "id": opened["report"]["id"] }))
         .await;
@@ -135,7 +135,7 @@ async fn a_secret_variable_can_point_into_the_vault() {
     let report = bench.send(request.clone()).await;
     let expected = format!("Bearer {VALUE}");
     assert_eq!(server.requests()[0].header("x-khoa"), Some(&*expected));
-    assert_nowhere(report.to_string().as_bytes(), VALUE, "kết quả");
+    assert_nowhere(report.to_string().as_bytes(), VALUE, "report");
 
     let visible = bench
         .call("variables.visible", json!({ "environment": env }))
@@ -403,8 +403,8 @@ async fn an_encrypted_file_brings_the_vault_to_another_machine() {
     let done = bench.call("vault.export", params).await;
     assert_eq!(done["count"], 2);
     let text = fs::read(&sealed).unwrap();
-    assert_nowhere(&text, VALUE, "file mã hóa");
-    assert_nowhere(&text, "khóa", "file mã hóa");
+    assert_nowhere(&text, VALUE, "encrypted file");
+    assert_nowhere(&text, "khóa", "encrypted file");
     let params = json!({ "path": plain, "plain": true });
     bench.call("vault.export", params).await;
     assert!(fs::read_to_string(&plain).unwrap().contains(VALUE));
@@ -427,7 +427,7 @@ async fn an_encrypted_file_brings_the_vault_to_another_machine() {
     let look = other.call("vault.readImport", right).await;
     assert_eq!(look["items"][0]["name"], "chung");
     assert_eq!(look["items"][0]["taken"], true);
-    assert_nowhere(look.to_string().as_bytes(), VALUE, "xem trước khi nhập");
+    assert_nowhere(look.to_string().as_bytes(), VALUE, "import preview");
 
     let import = |on_taken: &str| json!({ "path": sealed, "password": "mật khẩu file", "onTaken": on_taken });
     let done = other.call("vault.import", import("keep")).await;
@@ -519,7 +519,7 @@ async fn hiding_in_the_console_can_be_turned_off_until_the_app_restarts() {
     let report = bench.send(request).await;
     let console = bench.call("console.list", json!({})).await;
     assert!(console.to_string().contains(VALUE));
-    assert_nowhere(report.to_string().as_bytes(), VALUE, "kết quả");
+    assert_nowhere(report.to_string().as_bytes(), VALUE, "report");
     let bench = bench.restart().await;
     let state = bench.call("vault.state", json!({})).await;
     assert_eq!(state["inConsole"], false);

@@ -121,7 +121,7 @@ async fn a_vault_value_reaches_the_server_and_no_result() {
     let seen = everything(&bench, &opened).await;
     assert!(seen.contains("nhận **** của ****"), "{seen}");
     for value in [VALUE, quiet] {
-        assert_nowhere(seen.as_bytes(), value, "kết quả");
+        assert_nowhere(seen.as_bytes(), value, "report");
         assert_not_on_disk(bench.dir(), value);
     }
 }
@@ -294,7 +294,7 @@ async fn questions_are_asked_once_before_a_run_and_answered_for_every_round() {
     let (one, two) = ("918273 a-1 kin-nhu-bung", "918273 an SG");
     assert_eq!(sent(&server), [one, one, two, "3", two, "3"]);
     let seen = everything(&bench, &opened).await;
-    assert_nowhere(seen.as_bytes(), "kin-nhu-bung", "kết quả");
+    assert_nowhere(seen.as_bytes(), "kin-nhu-bung", "report");
     assert_not_on_disk(bench.dir(), "kin-nhu-bung");
 }
 
@@ -345,7 +345,7 @@ async fn rounds_share_one_login_from_another_collection() {
     let expected = format!("Bearer {token}");
     assert_eq!(sent(&server), [&*expected; 3]);
     let seen = everything(&bench, &opened).await;
-    assert_nowhere(seen.as_bytes(), token, "kết quả");
+    assert_nowhere(seen.as_bytes(), token, "report");
 }
 
 #[tokio::test(flavor = "multi_thread")]

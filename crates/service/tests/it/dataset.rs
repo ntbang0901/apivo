@@ -326,7 +326,7 @@ async fn datasets_with_a_lost_or_blocked_file_are_listed_without_opening_them() 
         .collect();
     assert_eq!(told.len(), 2, "{told:?}");
     let said = |id: &str| told.iter().find(|one| one.0 == id).unwrap().1;
-    assert!(said(&lost).contains("cannot find the file datasets/files/khong-co.csv"));
+    assert!(said(&lost).contains("file datasets/files/khong-co.csv not found"));
     assert!(said(&blocked).contains("has not been allowed"));
 }
 

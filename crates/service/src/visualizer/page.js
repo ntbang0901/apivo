@@ -1,4 +1,4 @@
-// Chạy trong khung cách ly của trang hiển thị: dựng mẫu Handlebars như Postman, thêm vài hàm hay thiếu.
+// Runs in the visualizer's sandboxed frame: renders the Handlebars template and adds a few helpers people expect.
 (() => {
   const view = JSON.parse(document.getElementById('s1post-view').textContent);
   const words = view.words;
@@ -23,9 +23,9 @@
     report(words.blocked, `${event.blockedURI || event.violatedDirective}: ${words.blockedWhy}`),
   );
 
-  // Trong app thì link mở bằng trình duyệt ngoài; file đã lưu thì link chạy như thường. Lời xin mở đi
-  // qua một kênh riêng, lập trước khi script của mẫu chạy, và chỉ được gửi từ một cú bấm thật: script
-  // của mẫu không tự mở được trang nào.
+  // In the app, links open in the external browser; in a saved file they work as usual. The request to
+  // open goes over a private channel set up before the template's scripts run, and is only sent from a
+  // real click, so those scripts cannot open pages on their own.
   if (parent !== window) {
     const addressOf = (text) => {
       try {
@@ -42,7 +42,7 @@
       (event) => {
         const link = event.target.closest?.('a[href], area[href]');
         if (!link || link.getAttribute('href').startsWith('#')) return;
-        // Link trong SVG để địa chỉ ở chỗ khác và không có `protocol`.
+        // SVG links keep the address elsewhere and have no `protocol`.
         const address = addressOf(link.href.baseVal ?? link.href);
         if (!['http:', 'https:', 'mailto:'].includes(address?.protocol)) return;
         event.preventDefault();
@@ -84,13 +84,13 @@
     length: (value) => (value && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : (value?.length ?? 0)),
   };
 
-  // Dữ liệu có trường trùng tên một hàm, ví dụ `{{date}}`, thì viết không tham số vẫn là đọc trường đó.
+  // When a data field shares a helper's name, such as `{{date}}`, writing it without arguments still reads the field.
   const register = (name, run) =>
     Handlebars.registerHelper(name, function (...args) {
       const options = args.pop();
       if (args.length) {
         const result = run.apply(this, args);
-        // `{{#eq a b}}…{{else}}…{{/eq}}` cũng phải chạy, không chỉ `{{#if (eq a b)}}`.
+        // `{{#eq a b}}…{{else}}…{{/eq}}` must work too, not only `{{#if (eq a b)}}`.
         if (!options.fn || typeof result !== 'boolean') return result;
         return result ? options.fn(this) : options.inverse(this);
       }

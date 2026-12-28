@@ -397,5 +397,5 @@ async fn functions_are_listed_for_suggestions() {
         .iter()
         .find(|one| one["name"] == "hmacSha256")
         .unwrap();
-    assert_eq!(hmac["args"], "khóa");
+    assert_eq!(hmac["args"], "key");
 }

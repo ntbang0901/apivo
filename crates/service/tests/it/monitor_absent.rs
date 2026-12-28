@@ -149,7 +149,7 @@ async fn a_schedule_that_never_comes_is_said_so() {
     let never = alive.text.replace("* * * * *", "0 0 31 2 *");
     assert_ne!(never, alive.text);
     fs::write(&alive.file, never).unwrap();
-    let why = "this schedule never comes due";
+    let why = "this schedule never runs";
     assert_eq!(alive.listed().await["problem"], why);
     for minute in 0..3 {
         alive.tick(soon() + minute * MINUTE).await;

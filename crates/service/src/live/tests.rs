@@ -381,7 +381,10 @@ async fn changes_are_told_in_batches_without_content() {
         ("phiên".to_owned(), 50, 50, 0)
     );
     let quiet = tokio::time::timeout(Duration::from_millis(400), bench.events.next()).await;
-    assert!(quiet.is_err(), "không còn gì đổi thì không báo nữa");
+    assert!(
+        quiet.is_err(),
+        "nothing changed, so nothing more is announced"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

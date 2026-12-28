@@ -83,6 +83,6 @@ async fn an_environment_is_not_something_a_monitor_can_run() {
         .await;
     let doc = json!({ "name": "Đêm", "targets": [real] });
     let refused = bench.fails("monitor.save", json!({ "doc": doc })).await;
-    assert!(refused.message.contains("collection, folder hay request"));
+    assert!(refused.message.contains("collection, folder or request"));
     assert_eq!(bench.call("monitor.list", json!({})).await, json!([]));
 }

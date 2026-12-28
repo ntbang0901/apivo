@@ -145,7 +145,7 @@ async fn only_the_broken_places_run_again() {
     });
     let error = bench.fails("run.start", params).await;
     assert!(
-        error.message.contains("no longer exists"),
+        error.message.contains("no longer exist"),
         "{}",
         error.message
     );
@@ -412,7 +412,7 @@ async fn a_bad_data_file_is_refused_before_anything_is_sent() {
         .add(Some(&shop), request("Một", server.url("/")))
         .await;
     for (name, text, reason) in [
-        ("a.json", "[{\"a\": 1}, 2]", "phần tử thứ 2"),
+        ("a.json", "[{\"a\": 1}, 2]", "element 2"),
         ("b.csv", "a,b\n1,\"2", "line 2"),
         ("c.csv", "a,b\n", "no data rows"),
     ] {

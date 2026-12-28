@@ -2,6 +2,7 @@
 
 use std::{path::PathBuf, sync::Arc};
 
+use s1post_core::plural;
 use s1post_dataset::{Arranged, Cell, Column, Format, Order, RowReader, Sink, Trouble, export};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -62,7 +63,7 @@ pub(super) fn cells_of(index: u64, columns: &[Column], cells: &[Cell]) -> TableR
             Cell::Bool(_) | Cell::Int(_) | Cell::Real(_) => (TableCellKind::Word, value.to_text()),
             Cell::Text(text) if columns[at].kind == "json" => (TableCellKind::Nested, text.clone()),
             Cell::Text(text) => (TableCellKind::Text, text.clone()),
-            Cell::Bytes(bytes) => (TableCellKind::Word, format!("{} byte", bytes.len())),
+            Cell::Bytes(bytes) => (TableCellKind::Word, plural(bytes.len(), "byte")),
         };
         let (text, cut) = head(&text, LONGEST_CELL);
         TableCell { kind, text, cut }

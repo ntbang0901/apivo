@@ -93,7 +93,7 @@ async fn a_linked_item_sends_the_value_of_the_store_and_keeps_it_nowhere() {
     let preview = bench
         .call("request.preview", draft(server.url("/lap-lai")))
         .await;
-    assert_nowhere(preview.to_string().as_bytes(), VALUE, "xem trước");
+    assert_nowhere(preview.to_string().as_bytes(), VALUE, "preview");
     assert_eq!(reads(&store_server), 0, "a preview must not call the store");
 
     let report = bench.send(draft(server.url("/lap-lai"))).await;

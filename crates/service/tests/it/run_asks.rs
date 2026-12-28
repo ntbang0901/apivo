@@ -81,7 +81,7 @@ async fn a_login_sent_along_asks_its_question_once_for_the_whole_run() {
     let round = ["kin-nhu-bung", bearer];
     assert_eq!(sent(&server), [round, round, round].concat());
     let seen = everything(&bench, &opened).await;
-    assert_nowhere(seen.as_bytes(), "kin-nhu-bung", "kết quả");
+    assert_nowhere(seen.as_bytes(), "kin-nhu-bung", "report");
     assert_not_on_disk(bench.dir(), "kin-nhu-bung");
 }
 
@@ -243,7 +243,7 @@ async fn a_masked_answer_the_server_repeats_in_a_run_is_still_hidden() {
     let (opened, _) = run_and_reply(&bench, &orders, reply).await;
     let seen = everything(&bench, &opened).await;
     assert!(seen.contains("mã của bạn là"), "{seen}");
-    assert_nowhere(seen.as_bytes(), "kin-nhu-bung", "kết quả");
+    assert_nowhere(seen.as_bytes(), "kin-nhu-bung", "report");
     assert_not_on_disk(bench.dir(), "kin-nhu-bung");
 }
 

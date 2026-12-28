@@ -1117,7 +1117,7 @@ async fn signing_out_keeps_everything_and_nothing_secret_is_written() {
         token.as_str(),
     ] {
         assert!(!contains(&db, secret), "s1post.db");
-        assert!(!diary.contains(secret), "nhật ký");
+        assert!(!diary.contains(secret), "diary");
         assert!(!contains(&server_db, secret), "server.db");
     }
     // Events go to every window; errors show on screen.
@@ -1130,13 +1130,13 @@ async fn signing_out_keeps_everything_and_nothing_secret_is_written() {
     while let Ok(Some(event)) = tokio::time::timeout(quiet, events.next()).await {
         told.push_str(&serde_json::to_string(&event).unwrap());
     }
-    assert!(told.contains("syncChanged"), "không nghe được sự kiện nào");
+    assert!(told.contains("syncChanged"), "no event was heard");
     for secret in [
         server.owner.password.as_str(),
         "go-tay-bi-mat-77",
         token.as_str(),
     ] {
-        assert!(!told.contains(secret), "sự kiện hoặc câu lỗi");
+        assert!(!told.contains(secret), "event or error message");
     }
 }
 

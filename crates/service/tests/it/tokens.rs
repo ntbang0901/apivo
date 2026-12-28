@@ -209,7 +209,7 @@ async fn an_error_from_the_provider_is_told_in_its_own_words() {
     let last = finished(&mut events).await;
     let error = last["error"].as_str().unwrap();
     assert!(
-        error.contains("invalid_client: Sai khóa rồi") && error.contains("client secret sai"),
+        error.contains("invalid_client: Sai khóa rồi") && error.contains("client secret is wrong"),
         "{error}"
     );
     assert!(

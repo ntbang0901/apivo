@@ -435,12 +435,12 @@ mod tests {
             source: io::ErrorKind::ConnectionRefused.into(),
         });
         assert!(
-            shown.message.contains("listening on this port"),
+            shown.message.contains("listening on that port"),
             "{}",
             shown.message
         );
         let hint = shown.hint.unwrap();
-        assert!(!hint.contains("listening on this port"), "{hint}");
+        assert!(!hint.contains("listening on that port"), "{hint}");
     }
 
     #[test]

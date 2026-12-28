@@ -441,8 +441,8 @@ async fn sample(ctx: Ctx, _: Nothing) -> Result<DatasetSampled, ApiError> {
                 .collect();
             let name = (1..)
                 .map(|number| match number {
-                    1 => "Sample customer".to_owned(),
-                    _ => format!("Sample customer {number}"),
+                    1 => "Sample customers".to_owned(),
+                    _ => format!("Sample customers {number}"),
                 })
                 .find(|name| !taken.contains(&name.as_str()))
                 .unwrap_or_default();

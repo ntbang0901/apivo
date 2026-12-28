@@ -785,7 +785,13 @@ async fn export_points_at_leaks_and_stops_when_the_workspace_blocks_them() {
         .await;
     assert_eq!(plan["blocked"], true);
     let error = bench.fails("export.write", params.clone()).await;
-    assert!(error.message.contains("bí mật"), "{}", error.message);
+    assert!(
+        error
+            .message
+            .contains("a secret written in plain text is blocked"),
+        "{}",
+        error.message
+    );
     bench
         .fails("export.text", json!({ "format": "postman" }))
         .await;

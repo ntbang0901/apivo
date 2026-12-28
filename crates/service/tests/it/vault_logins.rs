@@ -166,7 +166,9 @@ async fn a_token_from_a_changed_secret_says_why_it_cannot_be_refreshed_alone() {
     let refresh = json!({ "id": listed["id"] });
     let error = bench.fails("token.refresh", refresh).await;
     assert!(
-        error.message.contains("from the vault"),
+        error
+            .message
+            .contains("a vault secret went through a function"),
         "{}",
         error.message
     );

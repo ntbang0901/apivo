@@ -207,7 +207,7 @@ async fn broken_code_is_reported_while_the_old_one_keeps_answering() {
     let bench = Bench::new().await;
     let mock = make(&bench, json!({ "from": { "type": "blank" } })).await;
     let (port, _) = start(&bench, &mock).await;
-    until(port, "/hello", "Xin chào").await;
+    until(port, "/hello", "Hello").await;
     let home = bench.root().join("mocks/mock-javascript");
     let good = fs::read_to_string(home.join("default.js")).unwrap();
     // Edited with an external editor.
@@ -225,12 +225,8 @@ async fn broken_code_is_reported_while_the_old_one_keeps_answering() {
         problem["at"].as_str().unwrap().starts_with("default.js:"),
         "{problem}"
     );
-    until(port, "/hello", "Xin chào").await;
-    fs::write(
-        home.join("default.js"),
-        good.replace("Xin chào", "Chào bạn"),
-    )
-    .unwrap();
+    until(port, "/hello", "Hello").await;
+    fs::write(home.join("default.js"), good.replace("Hello", "Chào bạn")).unwrap();
     until(port, "/hello", "Chào bạn").await;
 }
 

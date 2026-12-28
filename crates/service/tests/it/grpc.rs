@@ -198,7 +198,9 @@ async fn metadata_that_cannot_be_sent_stops_the_call_but_not_the_method_list() {
     );
     let report = call(&bench, request).await;
     assert!(
-        report.to_string().contains("x-ghi-chu has non-ASCII text"),
+        report
+            .to_string()
+            .contains("x-ghi-chu has non-ASCII characters"),
         "{report}"
     );
 }
@@ -268,7 +270,7 @@ async fn call_reports_status_body_message_log_and_console() {
     let lines = lines(&bench).await;
     let texts: Vec<&str> = lines.iter().map(|(_, text)| text.as_str()).collect();
     assert_eq!(texts[0], "Connected, HTTP/2, no TLS");
-    assert_eq!(*texts.last().unwrap(), "The server closed: 0 OK");
+    assert_eq!(*texts.last().unwrap(), "Server closed: 0 OK");
     assert_eq!(lines.iter().filter(|(side, _)| side == "sent").count(), 1);
     assert_eq!(
         lines.iter().filter(|(side, _)| side == "received").count(),
@@ -579,7 +581,7 @@ async fn vault_value_for_another_host_is_not_sent() {
     let calls = server.calls();
     assert!(calls.iter().all(|call| !call.path.starts_with("/shop.")));
     assert!(calls.iter().all(|call| call.header("x-khoa").is_none()));
-    assert_nowhere(report.to_string().as_bytes(), VALUE, "kết quả");
+    assert_nowhere(report.to_string().as_bytes(), VALUE, "report");
 }
 
 #[tokio::test(flavor = "multi_thread")]

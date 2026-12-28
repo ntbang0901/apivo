@@ -198,7 +198,7 @@ async fn what_a_check_row_expects_of_a_secret_is_not_readable_on_disk() {
     assert!(!holds(&bytes, "phien-rat-kin-7c1d9e"));
     assert!(!holds(&bytes, "48213377"));
     assert!(holds(&bytes, "ai-cung-xem"));
-    assert!(holds(&bytes, "$.token là chuỗi"));
+    assert!(holds(&bytes, "$.token has type string"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -175,7 +175,7 @@ async fn notes_and_errors_say_which_command() {
     let text = "curl a.vn/1\ncurl a.vn/2 -x may:80";
     let parsed = bench.call("curl.parse", json!({ "text": text })).await;
     assert_eq!(parsed["requests"].as_array().unwrap().len(), 2);
-    assert_eq!(parsed["notes"][0]["place"], "lệnh 2");
+    assert_eq!(parsed["notes"][0]["place"], "command 2");
 
     let error = bench
         .fails("curl.parse", json!({ "text": "curl a.vn -H 'x" }))

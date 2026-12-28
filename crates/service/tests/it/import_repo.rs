@@ -68,9 +68,9 @@ async fn a_branch_and_a_folder_can_be_chosen_before_reading_a_repository() {
     );
 
     for (branch, folder, told) in [
-        ("không-có", "", "không có nhánh này"),
-        ("tinh-nang/moi", "../x", "không hợp lệ"),
-        ("tinh-nang/moi", "không-có", "không có thư mục"),
+        ("không-có", "", "no such branch"),
+        ("tinh-nang/moi", "../x", "is not valid"),
+        ("tinh-nang/moi", "không-có", "has no folder"),
     ] {
         let source = json!({ "type": "text", "text": url, "branch": branch, "folder": folder });
         let params = json!({ "id": "hỏng", "sources": [source] });

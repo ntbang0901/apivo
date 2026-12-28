@@ -264,7 +264,7 @@ async fn moving_keeps_private_data_and_refuses_unsafe_places() {
     );
     let inside = bench.root().join("trong/nua");
     let error = bench.fails("workspace.move", to(&inside)).await;
-    assert!(error.message.contains("inside"), "{}", error.message);
+    assert!(error.message.contains("into itself"), "{}", error.message);
     assert!(!bench.root().join("trong").exists());
 
     let mut events = bench.app.events();

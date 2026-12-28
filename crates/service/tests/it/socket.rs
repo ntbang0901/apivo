@@ -253,7 +253,10 @@ async fn a_dropped_connection_is_retried_as_often_as_asked() {
     assert_eq!(done["closed"]["by"], "lost", "{done}");
     assert_eq!(server.requests().len(), 3);
     let lines = lines(&bench, "a").await;
-    let again = lines.iter().filter(|line| *line == "other Nối lại").count();
+    let again = lines
+        .iter()
+        .filter(|line| *line == "other Reconnected")
+        .count();
     assert_eq!(again, 2, "{lines:?}");
     assert!(
         lines
