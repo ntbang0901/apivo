@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// App chạy trong WebKit của macOS, nên chỉ cần thử trên WebKit.
+// The app runs in WebKit on macOS and Linux, so the tests use WebKit. They do not cover WebView2 on Windows.
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -11,7 +11,7 @@ export default defineConfig({
     ...devices['Desktop Safari'],
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
-    // Ngôn ngữ của app mặc định theo máy, mà các test đọc chữ tiếng Việt.
+    // The app follows the language of the machine by default, and these tests read Vietnamese text.
     locale: 'vi-VN',
     // Screenshots in a trace make WebKit capture its window many times a second for the whole run, and
     // on macOS that has crashed WindowServer and logged the user out.
