@@ -10,12 +10,13 @@
 }
 
 /*
- * A dialog keeps its buttons at the bottom right, its title at the top left and what is being worked on
- * in between, so while one is open notices use the corner it leaves free.
+ * Đang có hộp thoại thì lên góc trên bên trái: đáy là hàng nút của hộp, góc trên bên phải là nút
+ * đóng của nó, và cửa sổ hẹp thì lời báo đứng chỗ nào trong hai chỗ đó cũng che mất nút.
  */
 :global(body:has([data-dialog])) .viewport {
+  top: 8px;
   right: auto;
-  bottom: 8px;
+  bottom: auto;
   left: 8px;
 }
 
