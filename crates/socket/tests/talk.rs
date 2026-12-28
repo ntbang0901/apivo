@@ -19,7 +19,7 @@ async fn open(server: &SocketServer, path: &str, max: usize) -> (Handle, Receive
     io.write_all(format!("{head}\r\n").as_bytes())
         .await
         .unwrap();
-    // Đọc từng byte, để những khung đi liền sau câu trả lời còn nguyên.
+    // Read byte by byte, so frames right after the answer stay intact.
     let mut answer = vec![];
     while !answer.ends_with(b"\r\n\r\n") {
         answer.push(io.read_u8().await.unwrap());
@@ -29,7 +29,9 @@ async fn open(server: &SocketServer, path: &str, max: usize) -> (Handle, Receive
 
 async fn next(notices: &mut Receiver<Notice>) -> Notice {
     let wait = tokio::time::timeout(Duration::from_secs(10), notices.recv());
-    wait.await.expect("phải có tin").expect("kênh còn mở")
+    wait.await
+        .expect("a message must arrive")
+        .expect("the channel is still open")
 }
 
 fn message(binary: bool, data: impl Into<Bytes>) -> Notice {
@@ -83,9 +85,9 @@ async fn a_dropped_connection_and_a_message_too_big_say_why() {
     let (_handle, mut notices) = open(&server, "/cut", 0).await;
     assert_eq!(next(&mut notices).await, message(false, "một"));
     let Notice::Lost(why) = next(&mut notices).await else {
-        panic!("phải báo đứt");
+        panic!("a drop must be reported");
     };
-    assert!(why.contains("không nói lý do"), "{why}");
+    assert!(why.contains("gave no reason"), "{why}");
 
     let (_handle, mut notices) = open(&server, "/flood?n=1&size=200", 100).await;
     let too_big = Notice::TooBig {
@@ -96,11 +98,11 @@ async fn a_dropped_connection_and_a_message_too_big_say_why() {
 
     let (_handle, mut notices) = open(&server, "/broken", 0).await;
     let Notice::Broken(why) = next(&mut notices).await else {
-        panic!("phải báo sai chuẩn");
+        panic!("an invalid frame must be reported");
     };
     assert!(why.contains("UTF-8"), "{why}");
 
-    // Server biết mã vì sao app bỏ kết nối: tin quá lớn, chữ hỏng.
+    // The server learns why the app dropped the connection: message too large, broken text.
     for _ in 0..500 {
         if server.closes().len() == 2 {
             break;
@@ -115,7 +117,7 @@ async fn a_slow_reader_loses_nothing() {
     let server = SocketServer::start();
     let (handle, mut notices) = open(&server, "/flood?n=5000&size=100", 0).await;
     tokio::time::sleep(Duration::from_millis(100)).await;
-    // Hàng đợi đầy vẫn gửi đi được.
+    // Sending still works with a full queue.
     handle.text("vẫn gửi được".into()).await.unwrap();
     let mut count = 0;
     loop {
@@ -139,7 +141,7 @@ fn closed(code: u16, reason: &str, by: ClosedBy) -> Notice {
     }
 }
 
-/// Kết nối trong bộ nhớ, để đầu kia cư xử được cả những kiểu server thật ít khi làm.
+/// An in-memory connection, so the other end can behave in ways real servers rarely do.
 async fn wired() -> (Handle, Receiver<Notice>, DuplexStream) {
     let (ours, theirs) = duplex(1024);
     let (handle, notices) = run(stream(ours, 0).await);

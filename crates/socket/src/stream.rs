@@ -4,8 +4,8 @@ use tokio_tungstenite::{
     tungstenite::protocol::{Role, WebSocketConfig},
 };
 
-/// Đọc và ghi khung trên một kết nối đã đổi giao thức. `max_message` là cỡ tin lớn nhất chịu nhận,
-/// 0 là mọi cỡ.
+/// Reads and writes frames on a switched connection. `max_message` is the largest message accepted,
+/// 0 means any size.
 pub async fn stream<S>(io: S, max_message: usize) -> WebSocketStream<S>
 where
     S: AsyncRead + AsyncWrite + Unpin,

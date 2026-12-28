@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "WebSocket trên một kết nối đã đổi giao thức: bắt tay, gửi và nhận tin"
+description = "WebSocket over a switched connection: handshake, sending and receiving messages"
 
 [dependencies]
 base64.workspace = true

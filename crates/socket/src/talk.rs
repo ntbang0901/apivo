@@ -1,4 +1,4 @@
-//! Vòng gửi nhận của một kết nối. Đọc và ghi chạy riêng, để gửi được cả khi tin đang về dồn dập.
+//! The send and receive loop of one connection. Reading and writing run apart, so sending works while messages pour in.
 
 use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
@@ -24,13 +24,13 @@ use tokio_tungstenite::{
     },
 };
 
-/// Số tin nằm chờ người đọc. Đầy thì ngừng đọc từ mạng, không bỏ tin nào.
+/// Messages waiting for the reader. When full, reading from the network stops; no message is dropped.
 const QUEUE: usize = 1024;
-/// Đã chào đóng mà server không đáp lại trong chừng này thì bỏ kết nối.
+/// A close was sent and the server did not reply within this time: drop the connection.
 const FAREWELL: Duration = Duration::from_secs(5);
-/// Hai bên đã chào xong mà server chưa ngắt TCP thì chờ thêm chừng này.
+/// Both sides said goodbye but the server has not cut TCP: wait this much longer.
 const PARTING: Duration = Duration::from_secs(1);
-/// RFC 6455 mục 5.5: khung điều khiển mang nhiều nhất 125 byte, khung đóng mất 2 byte cho mã.
+/// RFC 6455 section 5.5: a control frame carries at most 125 bytes, and a close frame spends 2 on the code.
 const MOST_PING: usize = 125;
 const MOST_REASON: usize = MOST_PING - 2;
 
@@ -48,38 +48,38 @@ pub enum Notice {
     },
     Ping(Bytes),
     Pong(Bytes),
-    /// Kết nối đóng có lời chào. `code` là `None` khi bên đóng không nói mã.
+    /// Closed with a goodbye. `code` is `None` when the closing side gave none.
     Closed {
         code: Option<u16>,
         reason: String,
         by: ClosedBy,
     },
-    /// Mạng đứt ngang, kèm lý do.
+    /// The network dropped, with the reason.
     Lost(String),
-    /// Server gửi thứ sai chuẩn nên app bỏ kết nối.
+    /// The server sent something invalid, so the connection was dropped.
     Broken(String),
-    /// Server gửi một tin lớn hơn mức chịu nhận, tính bằng byte.
+    /// The server sent a message larger than accepted, in bytes.
     TooBig {
         size: usize,
         max: usize,
     },
 }
 
-/// Kết nối đã đóng nên không gửi được nữa.
+/// The connection is closed, so nothing more can be sent.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
-#[error("kết nối đã đóng")]
+#[error("the connection is closed")]
 pub struct Gone;
 
-/// Vì sao một khung điều khiển không gửi đi được.
+/// Why a control frame could not be sent.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Refused {
     #[error(transparent)]
     Gone(#[from] Gone),
-    #[error("ping chỉ mang được {MOST_PING} byte, nội dung này dài {0} byte")]
+    #[error("a ping carries at most {MOST_PING} bytes, and this one has {0}")]
     PingTooLong(usize),
-    #[error("lý do đóng chỉ dài được {MOST_REASON} byte, lý do này dài {0} byte")]
+    #[error("a close reason can be at most {MOST_REASON} bytes, and this one has {0}")]
     ReasonTooLong(usize),
-    #[error("không gửi được mã đóng {0}: dùng 1000 hoặc một mã từ 3000 tới 4999")]
+    #[error("close code {0} cannot be sent; use 1000 or a code from 3000 to 4999")]
     Code(u16),
 }
 
@@ -106,7 +106,7 @@ impl Handle {
         Ok(self.send(Message::Ping(data)).await?)
     }
 
-    /// Chào đóng sau những tin đang chờ; kết thúc khi server chào lại hoặc đã chờ đủ lâu.
+    /// Says goodbye after the queued messages; ends when the server replies or enough time has passed.
     pub async fn close(&self, number: u16, reason: String) -> Result<(), Refused> {
         let code = CloseCode::from(number);
         if !code.is_allowed() {
@@ -122,7 +122,7 @@ impl Handle {
             }
             *said = Some((Some(number), reason.clone()));
         }
-        // Đếm từ lúc này chứ không từ lúc ghi xong: server ngừng đọc thì lời chào không bao giờ
+        // Counted from now, not from when it is written: if the server stops reading, the goodbye never
         // ghi xong.
         let cut = Arc::clone(&self.cut);
         tokio::spawn(async move {
@@ -137,7 +137,7 @@ impl Handle {
         Ok(sent.map_err(|_| Gone)?)
     }
 
-    /// Bỏ kết nối ngay, không chào.
+    /// Drops the connection at once, without a goodbye.
     pub fn cut(&self) {
         give_up(&self.farewell);
         self.cut.notify_one();
@@ -151,7 +151,7 @@ impl Handle {
     }
 }
 
-/// Mã và lý do đóng của app, để biết bên nào đóng trước.
+/// The app's close code and reason, to know which side closed first.
 type Goodbye = (Option<u16>, String);
 type Farewell = Arc<Mutex<Option<Goodbye>>>;
 
@@ -159,12 +159,12 @@ fn lock(farewell: &Farewell) -> MutexGuard<'_, Option<Goodbye>> {
     farewell.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// App tự bỏ kết nối mà không gửi mã.
+/// The app dropped the connection without sending a code.
 fn give_up(farewell: &Farewell) {
     lock(farewell).get_or_insert_default();
 }
 
-/// Chạy kết nối trên task riêng. Kênh trả về kết thúc bằng đúng một `Closed`, `Lost`, `Broken` hoặc
+/// Runs the connection on its own task. The returned channel ends with exactly one `Closed`, `Lost`, `Broken` or
 /// `TooBig`.
 pub fn run<S>(stream: WebSocketStream<S>) -> (Handle, mpsc::Receiver<Notice>)
 where
@@ -203,12 +203,12 @@ async fn write<S>(
 {
     while let Some(message) = waiting.recv().await {
         let closing = message.is_close();
-        // Ghi hỏng thì phía đọc cũng thấy kết nối đứt và nói lý do.
+        // When writing fails, the reading side sees the connection drop too and gives the reason.
         if sink.send(message).await.is_err() || closing {
             return;
         }
     }
-    // Không còn ai giữ kết nối này.
+    // Nobody holds this connection anymore.
     give_up(&farewell);
     cut.notify_one();
 }
@@ -226,7 +226,7 @@ async fn read<S>(
     let mut theirs = None;
     let listening = async {
         loop {
-            // Lần đọc sau lời chào của server cũng là lúc lời đáp của app được ghi ra.
+            // The read after the server's goodbye is also when the app's reply gets written.
             let heard = match &theirs {
                 None => source.next().await,
                 Some(_) => match tokio::time::timeout(PARTING, source.next()).await {
@@ -271,7 +271,7 @@ async fn read<S>(
         failed = listening => failed,
         () = cut.notified() => None,
     };
-    // RFC 6455 mục 7.1.7: bỏ kết nối vì bên kia sai thì nên nói mã, để server ghi lại được vì sao.
+    // RFC 6455 section 7.1.7: when dropping because the other side is wrong, send a code so the server can log why.
     if theirs.is_none()
         && let Some(code) = failed.as_ref().and_then(complaint)
         && let Some(commands) = commands.upgrade()
@@ -288,7 +288,7 @@ async fn read<S>(
     }
     writer.abort();
     let failed = failed.as_ref().map(why);
-    // Đã chào thì đứt ngang sau đó cũng là đóng xong.
+    // Once goodbye was said, a drop afterwards still counts as closed.
     let last = theirs
         .or_else(|| {
             lock(&farewell)
@@ -303,7 +303,7 @@ async fn read<S>(
     let _ = notices.send(last).await;
 }
 
-/// Mã nói với server rằng nó gửi sai. `None` khi kết nối đã đứt.
+/// The code telling the server what it sent wrong. `None` when the connection is already gone.
 fn complaint(error: &Error) -> Option<CloseCode> {
     match error {
         Error::Capacity(CapacityError::MessageTooLong { .. }) => Some(CloseCode::Size),
@@ -314,7 +314,7 @@ fn complaint(error: &Error) -> Option<CloseCode> {
     }
 }
 
-const DROPPED: &str = "server không nói lý do";
+const DROPPED: &str = "the server gave no reason";
 
 fn why(error: &Error) -> Notice {
     match error {
@@ -325,10 +325,10 @@ fn why(error: &Error) -> Notice {
         Error::Protocol(ProtocolError::ResetWithoutClosingHandshake) => {
             Notice::Lost(DROPPED.into())
         }
-        Error::Utf8(_) => Notice::Broken("server gửi một tin chữ không phải UTF-8".into()),
-        Error::Protocol(reason) => {
-            Notice::Broken(format!("server gửi khung sai chuẩn WebSocket: {reason}"))
-        }
-        other => Notice::Lost(format!("kết nối bị đứt: {other}")),
+        Error::Utf8(_) => Notice::Broken("the server sent a text message that is not UTF-8".into()),
+        Error::Protocol(reason) => Notice::Broken(format!(
+            "the server sent an invalid WebSocket frame: {reason}"
+        )),
+        other => Notice::Lost(format!("the connection was lost: {other}")),
     }
 }

@@ -1,5 +1,5 @@
-//! WebSocket trên một kết nối đã đổi giao thức. Mở kết nối là việc của HTTP client; ở đây chỉ có lời
-//! bắt tay, cách đọc khung và vòng gửi nhận.
+//! WebSocket over a connection that already switched protocols. Opening it is the HTTP client's job; here
+//! are only the handshake, frame reading and the send and receive loop.
 
 mod handshake;
 mod stream;

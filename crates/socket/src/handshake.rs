@@ -1,42 +1,42 @@
-//! Lời bắt tay của RFC 6455: những header xin đổi giao thức, và cách kiểm câu trả lời.
+//! The opening handshake of RFC 6455: the headers that ask to switch protocols, and how to check the answer.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use openssl::{rand::rand_bytes, sha::sha1};
 
-/// Chuỗi cố định mà RFC 6455 bắt server nối vào khóa trước khi băm.
+/// The fixed string RFC 6455 requires the server to append to the key before hashing.
 const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum HandshakeError {
-    #[error("server trả lời {0} thay vì 101, nên không mở được WebSocket")]
+    #[error("the server answered {0} instead of 101, so the WebSocket did not open")]
     Status(u16),
-    #[error("server trả lời 101 nhưng không có header Upgrade: websocket")]
+    #[error("the server answered 101 without the Upgrade: websocket header")]
     Upgrade,
-    #[error("server trả lời 101 nhưng không có header Connection: Upgrade")]
+    #[error("the server answered 101 without the Connection: Upgrade header")]
     Connection,
     #[error(
-        "câu trả lời không phải của một server WebSocket (Sec-WebSocket-Accept không khớp), \
-         thường là do proxy ở giữa"
+        "the answer is not from a WebSocket server (Sec-WebSocket-Accept does not match), \
+         usually because of a proxy in between"
     )]
     Accept,
-    #[error("server chọn giao thức con {0} mà app không xin")]
+    #[error("the server picked the subprotocol {0}, which was not requested")]
     Protocol(String),
-    #[error("server bật phần mở rộng {0} mà app chưa hỗ trợ")]
+    #[error("the server turned on the extension {0}, which is not supported")]
     Extension(String),
 }
 
-/// Một lần bắt tay, với khóa riêng của nó.
+/// One handshake, with its own key.
 pub struct Handshake {
     key: String,
     protocols: Vec<String>,
 }
 
 impl Handshake {
-    /// `protocols` trống thì không xin giao thức con nào.
+    /// An empty `protocols` asks for no subprotocol.
     pub fn new(protocols: Vec<String>) -> Self {
         let mut nonce = [0; 16];
-        // Bộ sinh số của OpenSSL chỉ hỏng khi hệ điều hành không cho số ngẫu nhiên. Khóa này không
-        // giữ bí mật nào, nó chỉ để proxy không trả lại câu trả lời cũ.
+        // OpenSSL's generator only fails when the operating system gives no random numbers. This key holds
+        // no secret, it only stops a proxy from replaying an old answer.
         let _ = rand_bytes(&mut nonce);
         Self {
             key: STANDARD.encode(nonce),
@@ -44,7 +44,7 @@ impl Handshake {
         }
     }
 
-    /// Những header app tự đặt khi xin đổi giao thức.
+    /// The headers added when asking to switch protocols.
     pub fn headers(&self) -> Vec<(String, String)> {
         let mut headers = vec![
             ("Connection", "Upgrade".to_owned()),
@@ -59,7 +59,7 @@ impl Handshake {
         headers.into_iter().map(owned).collect()
     }
 
-    /// Câu trả lời của server có đúng là đã đổi sang WebSocket. Trả về giao thức con server chọn.
+    /// Whether the server's answer really switched to WebSocket. Returns the subprotocol it picked.
     pub fn check<'a>(
         &self,
         status: u16,
@@ -97,7 +97,7 @@ impl Handshake {
         if accept != Some(expected.as_str()) {
             return Err(HandshakeError::Accept);
         }
-        // Không xin gì mà server vẫn chọn thì là lời đáp cho header người dùng tự gõ.
+        // Picked without being asked: it answers a header the user typed.
         if let Some(chosen) = &protocol
             && !self.protocols.is_empty()
             && !self.protocols.contains(chosen)
@@ -137,7 +137,7 @@ mod tests {
 
     #[test]
     fn only_a_proper_switch_is_accepted() {
-        // Khóa và câu trả lời mẫu của RFC 6455.
+        // The sample key and answer from RFC 6455.
         let handshake = Handshake {
             key: "dGhlIHNhbXBsZSBub25jZQ==".into(),
             protocols: vec!["gia.v2".into()],
