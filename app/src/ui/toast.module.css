@@ -18,6 +18,21 @@
   right: auto;
   bottom: auto;
   left: 8px;
+  width: min(580px, calc(100 * var(--vw) - 16px));
+}
+
+/* The box is wide there, so the button goes beside the words and the notice stays above the title of
+ * most dialogs. */
+:global(body:has([data-dialog])) .words:has(.below) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+:global(body:has([data-dialog])) .below {
+  grid-area: 1 / 2 / span 2;
+  margin-top: 0;
 }
 
 .toast {
