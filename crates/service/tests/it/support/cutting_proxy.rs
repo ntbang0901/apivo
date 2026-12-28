@@ -11,6 +11,7 @@ use std::{
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
+    sync::watch,
 };
 
 #[derive(Clone, Copy)]
@@ -26,20 +27,24 @@ pub enum Way {
 struct Budget {
     left: Arc<[AtomicUsize; 2]>,
     cuts: Arc<AtomicUsize>,
+    held: watch::Receiver<bool>,
 }
 
 pub struct CuttingProxy {
     pub address: SocketAddr,
     budget: Budget,
+    hold: watch::Sender<bool>,
 }
 
 impl CuttingProxy {
     pub async fn start(server: SocketAddr) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
+        let (hold, held) = watch::channel(false);
         let budget = Budget {
             left: Arc::new([usize::MAX.into(), usize::MAX.into()]),
             cuts: Arc::default(),
+            held,
         };
         let shared = budget.clone();
         tokio::spawn(async move {
@@ -59,12 +64,21 @@ impl CuttingProxy {
                 });
             }
         });
-        Self { address, budget }
+        Self {
+            address,
+            budget,
+            hold,
+        }
     }
 
     /// Chiều `way` chỉ còn cho qua `bytes` byte nữa, tính chung mọi kết nối.
     pub fn cut_after(&self, way: Way, bytes: usize) {
         self.budget.left[way as usize].store(bytes, Ordering::SeqCst);
+    }
+
+    /// Giữ câu trả lời của server lại trên đường tới khi thả ra.
+    pub fn hold_answers(&self, held: bool) {
+        self.hold.send_replace(held);
     }
 
     pub fn heal(&self) {
@@ -83,13 +97,16 @@ async fn carry(
     mut from: impl AsyncReadExt + Unpin,
     mut to: impl AsyncWriteExt + Unpin,
     way: Way,
-    budget: Budget,
+    mut budget: Budget,
 ) {
     let mut buffer = [0; 512];
     loop {
         let Ok(read @ 1..) = from.read(&mut buffer).await else {
             return;
         };
+        if matches!(way, Way::Down) && budget.held.wait_for(|held| !held).await.is_err() {
+            return;
+        }
         let left = &budget.left[way as usize];
         let before = left
             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| {

@@ -163,6 +163,8 @@ async fn join(ctx: Ctx, params: Join) -> Result<LinkState, ApiError> {
             "the scratch space cannot be connected. Create a workspace from it first",
         ));
     }
+    let hub = ctx.app.sync();
+    let _one = hub.joining.lock().await;
     if ctx.db().sync_link(&space.id)?.is_some() {
         return Err(ApiError::refused(
             "this workspace is already connected to a server. Disconnect it first",

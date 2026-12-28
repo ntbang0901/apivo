@@ -265,7 +265,7 @@ async fn forget(ctx: Ctx, params: ServerId) -> Result<(), ApiError> {
     .await?;
     for link in ctx.db().sync_links()? {
         if link.remote == params.server {
-            ctx.app.sync().unlink(&ctx.app, &link.workspace)?;
+            ctx.app.sync().unlink(&ctx.app, &link.workspace).await?;
         }
     }
     ctx.db().remove_remote(&params.server)?;

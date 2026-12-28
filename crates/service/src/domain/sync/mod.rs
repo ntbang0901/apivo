@@ -43,6 +43,8 @@ pub(crate) struct Hub {
     watches: Mutex<HashMap<String, watch::Sender<u64>>>,
     /// Theo workspace, ID của những gì đã bị xóa hẳn khỏi thùng rác từ lúc mở app.
     purged: Mutex<HashMap<String, HashSet<String>>>,
+    /// Bấm nối hai lần liền thì lần sau phải thấy workspace đã nối, không tạo thêm một cái trên server.
+    joining: tokio::sync::Mutex<()>,
 }
 
 impl Hub {
@@ -140,9 +142,11 @@ impl Hub {
     }
 
     /// Bỏ nối: không đụng file nào.
-    pub fn unlink(&self, app: &App, workspace: &str) -> Result<(), ApiError> {
-        if let Some(session) = lock(&self.sessions).remove(workspace) {
-            session.close();
+    pub async fn unlink(&self, app: &App, workspace: &str) -> Result<(), ApiError> {
+        let session = lock(&self.sessions).remove(workspace);
+        if let Some(session) = session {
+            // Có thể phải đợi một lượt ghi file xong.
+            tokio::task::spawn_blocking(move || session.close()).await?;
         }
         app.db().disconnect_sync(workspace)?;
         app.emit(

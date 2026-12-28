@@ -8,7 +8,7 @@ use s1post_remote::RemoteError;
 use s1post_sync::{ChangeKind, Disk, Heard, Report, Step, Why};
 
 use super::{
-    session::Session,
+    session::{Session, not_connected},
     state::{Removal, StopReason},
 };
 use crate::{ApiError, App, domain::remote::connect, space::Space};
@@ -46,8 +46,7 @@ pub(crate) async fn run(
 
 async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<Outcome, ApiError> {
     let link = app.db().sync_link(&session.workspace)?;
-    let link =
-        link.ok_or_else(|| ApiError::refused("this workspace is not connected to a server"))?;
+    let link = link.ok_or_else(not_connected)?;
     let (remote, _) = match connect(app, &link.remote) {
         Ok(found) => found,
         Err(error) => {
@@ -57,6 +56,9 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
     };
     let mut interrupted = 0;
     for _ in 0..MOST_CALLS {
+        if session.is_closed() {
+            return Err(not_connected());
+        }
         // Chưa mở thì mở trong lúc giữ khóa file, vì mở có thể phải nhận lại file đang ghi dở.
         let step = match session.with_open(|engine| engine.next_step()) {
             Some(step) => step,

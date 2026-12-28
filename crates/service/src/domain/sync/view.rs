@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use super::{
     round,
-    session::Session,
+    session::{Session, not_connected},
     state::{LinkState, StopReason, of, publish},
 };
 use crate::{
@@ -36,9 +36,7 @@ pub(super) fn routes() -> Vec<Route> {
 pub(super) fn linked(ctx: &Ctx) -> Result<(Arc<Space>, Arc<Session>), ApiError> {
     let space = ctx.space()?.clone();
     if ctx.db().sync_link(&space.id)?.is_none() {
-        return Err(ApiError::refused(
-            "this workspace is not connected to a server",
-        ));
+        return Err(not_connected());
     }
     let session = ctx.app.sync().session(&ctx.app, &space.id);
     Ok((space, session))
@@ -78,6 +76,10 @@ pub(super) async fn run_now(ctx: &Ctx) -> Result<LinkState, ApiError> {
     session.set_status(|status| status.working = false);
     let counted = session.count_pending(&ctx.app, &space).await;
     publish(&ctx.app, &session);
+    // Bỏ nối trong lúc lượt này còn chạy: không phải lỗi, chỉ là không còn gì để làm.
+    if session.is_closed() {
+        return current(ctx);
+    }
     session.wake.notify_one();
     done?;
     counted?;
@@ -122,7 +124,7 @@ async fn set_mode(ctx: Ctx, params: SetMode) -> Result<LinkState, ApiError> {
 
 async fn disconnect(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     let id = ctx.space()?.id.clone();
-    ctx.app.sync().unlink(&ctx.app, &id)
+    ctx.app.sync().unlink(&ctx.app, &id).await
 }
 
 #[derive(Clone, Copy, Serialize, TS)]

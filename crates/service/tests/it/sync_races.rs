@@ -14,6 +14,82 @@ async fn url(bench: &Bench, id: &str) -> Value {
     item(bench, id).await["doc"]["url"].clone()
 }
 
+/// Máy đi qua một đường mà bài thử giữ câu trả lời lại được.
+async fn behind(proxy: &CuttingProxy, server: &TestServer) -> (Bench, String) {
+    let bench = Bench::new().await;
+    let peeked = bench
+        .call("remote.peek", json!({ "text": link(server) }))
+        .await;
+    let signed = bench
+        .call(
+            "remote.signIn",
+            json!({ "address": format!("https://{}", proxy.address), "pin": peeked["pin"],
+                    "login": server.owner.login, "password": server.owner.password, "stay": true }),
+        )
+        .await;
+    let id = signed["id"].as_str().unwrap().to_owned();
+    (bench, id)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_that_arrives_after_disconnecting_changes_nothing() {
+    let server = TestServer::start().await;
+    let proxy = CuttingProxy::start(server.address).await;
+    let (an, _, id) = pair(&server).await;
+    let spaces = an.call("remote.workspaces", json!({ "server": id })).await;
+    let shared = spaces.as_array().unwrap().iter();
+    let shared = shared.clone().find(|one| one["name"] == "Kho").unwrap()["id"].clone();
+    let (binh, id) = behind(&proxy, &server).await;
+    let to = json!({ "server": id, "workspace": shared });
+    binh.call("sync.connect", to.clone()).await;
+    by_hand(&binh).await;
+
+    let shop = find(&an, "Cửa hàng 📚").await;
+    an.add(Some(&shop), request("Về muộn", "https://a.test"))
+        .await;
+    sync(&an).await;
+    proxy.hold_answers(true);
+    let (app, workspace) = (binh.app.clone(), binh.workspace.clone());
+    let round = tokio::spawn(async move {
+        let _ = app.call(Some(&workspace), "sync.now", json!({})).await;
+    });
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    binh.call("sync.disconnect", json!({})).await;
+    proxy.hold_answers(false);
+    round.await.unwrap();
+    let tree = binh.call("workspace.tree", json!({})).await;
+    assert!(!tree.to_string().contains("Về muộn"), "{tree}");
+    assert_eq!(binh.call("sync.state", json!({})).await["phase"], "off");
+
+    // Nối lại vẫn chạy bình thường, không dính gì của lượt cũ.
+    let state = binh.call("sync.connect", to).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    find(&binh, "Về muộn").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connecting_twice_at_once_makes_one_workspace() {
+    let server = TestServer::start().await;
+    let an = Bench::new().await;
+    let id = crate::sync::sign_in(&an, &server, &server.owner).await;
+    shop(&an).await;
+    let join = || {
+        an.app
+            .call(Some(&an.workspace), "sync.connect", json!({ "server": id }))
+    };
+    let (first, second) = tokio::join!(join(), join());
+    assert!(first.is_ok() != second.is_ok(), "{first:?} {second:?}");
+    let spaces = an.call("remote.workspaces", json!({ "server": id })).await;
+    let ours = spaces.as_array().unwrap().iter();
+    assert_eq!(
+        ours.filter(|one| one["name"] == "Kho").count(),
+        1,
+        "{spaces}"
+    );
+    let state = sync(&an).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn odd_names_and_text_look_the_same_on_both_machines() {
     let server = TestServer::start().await;

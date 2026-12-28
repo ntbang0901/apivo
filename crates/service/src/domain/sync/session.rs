@@ -64,6 +64,10 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+pub(super) fn not_connected() -> ApiError {
+    ApiError::refused("this workspace is not connected to a server")
+}
+
 fn failed(trouble: Trouble) -> ApiError {
     match trouble {
         Trouble::Changed => ApiError::refused("a file changed while syncing, try again"),
@@ -95,9 +99,11 @@ impl Session {
         change(&mut lock(&self.status));
     }
 
+    /// Thôi đồng bộ hẳn. Về tới nơi thì không còn lượt ghi nào đang chạy hay sắp chạy.
     pub fn close(&self) {
         self.closed.store(true, Ordering::Relaxed);
         self.wake.notify_one();
+        drop(lock(&self.core));
     }
 
     pub fn is_closed(&self) -> bool {
@@ -124,6 +130,11 @@ impl Session {
                 monitor: None,
             };
             let mut core = lock(&session.core);
+            // Câu trả lời về sau lúc bỏ nối thì không được ghi gì nữa: workspace có khi đã nối với một
+            // nơi khác.
+            if session.is_closed() {
+                return Err(not_connected());
+            }
             let Core { engine, memory } = &mut *core;
             let done = space.edit_as(&app, Some(ChangeKind::Synced), |files| {
                 let mut disk = AppDisk::new(&ctx, files, memory);
