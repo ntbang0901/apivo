@@ -185,7 +185,7 @@ pub enum Fetched {
     },
 }
 
-/// Sinh code theo `from`.
+/// Generates code from `from`.
 pub fn from_source(
     files: &Workspace,
     from: &MockFrom,
