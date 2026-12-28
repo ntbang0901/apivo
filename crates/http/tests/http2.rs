@@ -379,6 +379,9 @@ async fn burst_stays_within_the_stream_limit() {
                 }
                 tokio::spawn(echo(request, respond));
             }
+            // Đóng socket khi client còn đang ghi là hệ điều hành gửi RST, lời tạm biệt chưa đọc mất
+            // theo, và request trên kết nối mới mở không được phép tự gửi lại.
+            tokio::time::sleep(Duration::from_millis(500)).await;
         })
         .await;
         let client = client();
@@ -400,8 +403,14 @@ async fn burst_stays_within_the_stream_limit() {
         for handle in sends {
             handle.await.unwrap();
         }
-        let connections = 1 + usize::from(says_goodbye);
-        assert_eq!(server.accepted(), connections, "{limit} {says_goodbye}");
+        // Cho 100 stream thì cả 50 request có thể đã nằm trên kết nối đầu trước khi server chào.
+        let most = 1 + usize::from(says_goodbye);
+        let least = if limit < 50 { most } else { 1 };
+        let found = server.accepted();
+        assert!(
+            (least..=most).contains(&found),
+            "{limit} {says_goodbye}: {found}"
+        );
     }
 }
 
