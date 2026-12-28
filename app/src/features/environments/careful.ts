@@ -23,11 +23,15 @@ async function beforeSend(
   const environment = await readEnvironment(send.environment);
   if (!environment?.careful || !environment.confirmChanges) return null;
   // Không biết được thì lần gửi cũng sẽ hỏng và nói vì sao.
-  const along = await call('request.sentAlong', send).catch(() => []);
-  const changing = along.filter(mayChange);
+  const along = await call('request.sentAlong', send).catch(() => null);
+  const changing = along?.requests.filter(mayChange) ?? [];
   const list = changing.map((one) => `${one.method ?? 'gRPC'} ${namedOr(one.name)}`).join(', ');
-  const also =
-    list && t('Lần gửi này có thể còn gửi kèm {list}, làm đổi dữ liệu ở server.', { list });
+  const also = join(
+    list && t('Lần gửi này có thể còn gửi kèm {list}, làm đổi dữ liệu ở server.', { list }),
+    along?.chosenLater
+      ? t('Có script chọn request lúc đang chạy, nên còn có thể gửi thêm và làm đổi dữ liệu.')
+      : '',
+  );
   const name = namedOr(environment.name);
   return isMessage ? messageWarning(name, also) : warningOf(send.doc, also, name);
 }

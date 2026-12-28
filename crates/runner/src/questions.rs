@@ -9,7 +9,7 @@ use s1post_model::Collection;
 use serde_json::json;
 
 use crate::{
-    called::called_by,
+    called::{called_by, chooses_while_running},
     files::FileAccess,
     fill::carrier,
     options::RunOptions,
@@ -35,6 +35,8 @@ pub struct Ahead {
     pub logins: Vec<String>,
     /// Profile trong `~/.aws` mà chúng lấy khóa.
     pub aws_profiles: BTreeSet<String>,
+    /// A script picks a request while it runs, so `requests` may not list everything.
+    pub chooses_later: bool,
 }
 
 /// Những gì bên ngoài collection mà việc tính trước cần tới.
@@ -137,6 +139,8 @@ impl Ahead {
                 continue;
             }
             self.requests.push(step.info.id.clone());
+            let mut scripts = step.scripts.iter();
+            self.chooses_later |= scripts.any(|one| chooses_while_running(&one.source));
             // Request mà script gọi theo tên chạy ngay giữa script, lúc đó không dừng lại hỏi được.
             let called = step.scripts.iter().flat_map(|one| called_by(&one.source));
             for name in called {

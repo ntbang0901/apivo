@@ -23,7 +23,8 @@ function start(
   isCareful: boolean,
   questions: Asked[] = [],
   confirmChanges = false,
-  along: Api['request.sentAlong']['result'] = [],
+  along: Api['request.sentAlong']['result']['requests'] = [],
+  chosenLater = false,
 ) {
   const real = { ...blankEnvironment('Thật'), careful: isCareful, confirmChanges };
   const doc = { kind: 'environment' as const, ...real };
@@ -31,7 +32,7 @@ function start(
     'item.read': () => ({ id: 'that', doc, revision: '1' }) as never,
     'run.size': () => ({ requests: 1200, iterations: 3 }),
     'run.questions': () => questions,
-    'request.sentAlong': () => along,
+    'request.sentAlong': () => ({ requests: along, chosenLater }),
   });
   fillWorld([{ id: 'that', doc }]);
   render(<DialogHost />);
@@ -127,6 +128,15 @@ it('request gửi kèm chỉ đọc thì không hỏi', async () => {
   start(true, [], true, [{ name: 'List', method: 'GET' }]);
   expect(await passGates({ send: { doc: getRequest(), environment: 'that' } })).toEqual({});
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('asks before a read-only request when a script picks more requests while it runs', async () => {
+  start(true, [], true, [], true);
+  const passed = passGates({ send: { doc: getRequest(), environment: 'that' } });
+  const dialog = await screen.findByRole('dialog', { name: 'Gửi GET trong Thật?' });
+  expect(dialog).toHaveTextContent('Có script chọn request lúc đang chạy');
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  expect(await passed).toBeNull();
 });
 
 it('gửi tin WebSocket vào môi trường thật thì hỏi', async () => {

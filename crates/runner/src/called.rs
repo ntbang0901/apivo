@@ -1,14 +1,24 @@
-//! Những request mà script gọi bằng `pm.execution.runRequest` với tên viết sẵn. Tên chỉ biết lúc chạy
-//! thì không đoán.
+//! The requests a script runs with `pm.execution.runRequest`. A name that is only known while the
+//! script runs is not guessed.
 
 const CALL: &str = "pm.execution.runRequest";
 
-/// ID hay tên ghi trong từng lời gọi, theo thứ tự gặp. Lời gọi nằm trong chú thích hay trong chuỗi
-/// không tính.
+/// The ID or name written in each call, in the order they appear. A call inside a comment or a string
+/// does not count.
 pub(crate) fn called_by(script: &str) -> Vec<&str> {
+    calls(script).0
+}
+
+/// Whether some call only picks its request while the script runs, so nothing can name it beforehand.
+pub(crate) fn chooses_while_running(script: &str) -> bool {
+    calls(script).1
+}
+
+fn calls(script: &str) -> (Vec<&str>, bool) {
     let mut found = vec![];
+    let mut is_chosen_later = false;
     let mut at = 0;
-    // Ký tự trước có thuộc về một tên không, để `xpm.execution` không bị nhận nhầm.
+    // Whether the previous character belongs to a name, so `xpm.execution` is not taken for a call.
     let mut in_word = false;
     while let Some(next) = script[at..].chars().next() {
         let rest = &script[at..];
@@ -19,22 +29,31 @@ pub(crate) fn called_by(script: &str) -> Vec<&str> {
         } else if let Some((_, length)) = literal(rest) {
             length
         } else if !in_word && rest.starts_with(CALL) {
-            let after = rest[CALL.len()..].trim_start();
-            let argument = after.strip_prefix('(').map(str::trim_start);
-            let name = argument.and_then(literal).map(|(name, _)| name);
-            found.extend(name.filter(|name| !name.contains("${")));
+            let after = &rest[CALL.len()..];
+            if !after.starts_with(is_in_word) {
+                let argument = after.trim_start().strip_prefix('(').map(str::trim_start);
+                let name = argument.and_then(literal).map(|(name, _)| name);
+                match name.filter(|name| !name.contains("${")) {
+                    Some(name) => found.push(name),
+                    None => is_chosen_later = true,
+                }
+            }
             CALL.len()
         } else {
             next.len_utf8()
         };
-        in_word = skipped == next.len_utf8() && (next.is_alphanumeric() || "_$.".contains(next));
+        in_word = skipped == next.len_utf8() && (is_in_word(next) || next == '.');
         at += skipped;
     }
-    found
+    (found, is_chosen_later)
 }
 
-/// Chuỗi trong nháy đứng ở đầu `text` và số byte nó chiếm. Chuỗi nháy đơn, nháy kép không đóng thì
-/// hết ở cuối dòng, để một dấu nháy lạc trong biểu thức chính quy không che cả phần còn lại.
+fn is_in_word(letter: char) -> bool {
+    letter.is_alphanumeric() || "_$".contains(letter)
+}
+
+/// The quoted string at the start of `text` and the bytes it takes. An unclosed single or double quote
+/// ends with its line, so a stray quote in a regular expression does not hide the rest.
 fn literal(text: &str) -> Option<(&str, usize)> {
     let quote = text
         .chars()
@@ -55,7 +74,7 @@ fn literal(text: &str) -> Option<(&str, usize)> {
 
 #[cfg(test)]
 mod tests {
-    use super::called_by;
+    use super::{called_by, chooses_while_running};
 
     #[test]
     fn literal_names_and_ids_are_found() {
@@ -78,6 +97,26 @@ mod tests {
             "pm.execution.runRequest(",
         ] {
             assert!(called_by(script).is_empty(), "{script}");
+        }
+    }
+
+    #[test]
+    fn a_call_whose_name_is_not_written_down_is_noticed() {
+        for script in [
+            "pm.execution.runRequest(name)",
+            "pm.execution.runRequest(`Sign ${in}`)",
+            "const run = pm.execution.runRequest; run('a')",
+        ] {
+            assert!(chooses_while_running(script), "{script}");
+        }
+        for script in [
+            "pm.execution.runRequest('a')",
+            "// pm.execution.runRequest(name)",
+            "log('pm.execution.runRequest(name)')",
+            "xpm.execution.runRequest(name)",
+            "pm.execution.runRequestLater(name)",
+        ] {
+            assert!(!chooses_while_running(script), "{script}");
         }
     }
 

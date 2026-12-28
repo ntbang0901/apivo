@@ -7,7 +7,7 @@ use crate::support::{Bench, request};
 
 async fn along(bench: &Bench, doc: &Value, parent: &str) -> Value {
     let params = json!({ "doc": doc, "parent": parent });
-    bench.call("request.sentAlong", params).await
+    bench.call("request.sentAlong", params).await["requests"].clone()
 }
 
 fn with_header(mut doc: Value, value: &str) -> Value {
@@ -109,6 +109,22 @@ async fn a_call_that_is_commented_out_or_only_quoted_sends_nothing_along() {
         console.log(\"pm.execution.runRequest('Sign in')\");";
     let (shop, look) = calling_script(&bench, &server, script).await;
     assert_eq!(along(&bench, &look, &shop).await, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_script_that_chooses_a_request_while_it_runs_is_reported() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let script = "const name = 'Sign in';\nawait pm.execution.runRequest(name);";
+    let (shop, look) = calling_script(&bench, &server, script).await;
+    let params = json!({ "doc": look, "parent": shop });
+    let found = bench.call("request.sentAlong", params).await;
+    assert_eq!(found, json!({ "requests": [], "chosenLater": true }));
+
+    let written = with_header(request("Look", server.url("/look")), "x");
+    let params = json!({ "doc": written, "parent": shop });
+    let found = bench.call("request.sentAlong", params).await;
+    assert_eq!(found, json!({ "requests": [], "chosenLater": false }));
 }
 
 fn socket(header: &str, message: &str) -> Value {

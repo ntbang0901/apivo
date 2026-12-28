@@ -917,6 +917,12 @@ id: string,
  */
 items: number, };
 
+export type Companion = { name: string, 
+/**
+ * Viết hoa. `None` với request gRPC, vì không biết method nào chỉ đọc.
+ */
+method: string | null, };
+
 export type Compare = { mine: Doc, theirs: Doc, 
 /**
  * Hiện cả giá trị bí mật gõ thẳng vào request.
@@ -5271,11 +5277,11 @@ export type SendSocket = { session: string, message: SocketMessage, place: Place
 
 export type SendState = "answered" | "failed" | "notSent" | "skipped" | "cancelled";
 
-export type SentAlong = { name: string, 
+export type SentAlong = { requests: Array<Companion>, 
 /**
- * Viết hoa. `None` với request gRPC, vì không biết method nào chỉ đọc.
+ * A script also picks requests while it runs, which `requests` cannot list.
  */
-method: string | null, };
+chosenLater: boolean, };
 
 export type SentMessage = { 
 /**
@@ -6870,7 +6876,7 @@ export interface Api {
   'request.retest': { params: RetestParams; result: SendReport };
   'request.saveFile': { params: SaveEmbedded; result: null };
   'request.send': { params: SendParams; result: SendReport };
-  'request.sentAlong': { params: Outgoing; result: Array<SentAlong> };
+  'request.sentAlong': { params: Outgoing; result: SentAlong };
   'request.stop': { params: Stop; result: boolean };
   'response.at': { params: ReadValue; result: ValuePlace | null };
   'response.bytes': { params: ReadBytes; result: string };
