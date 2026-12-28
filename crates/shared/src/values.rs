@@ -1,7 +1,7 @@
-//! Giá trị thật sự được dùng của các biến.
+//! The values of variables that are actually used.
 //!
-//! File của workspace giữ giá trị chung. Giá trị riêng của máy này nằm ngoài file và thắng giá trị
-//! chung; script chỉ sửa giá trị riêng, nên chạy request không làm bẩn Git.
+//! Workspace files hold the shared value. This machine's private value lives outside the file and
+//! beats the shared one; scripts only change private values, so running requests never dirties Git.
 
 use std::collections::BTreeSet;
 
@@ -10,7 +10,7 @@ use s1post_local::{Db, DbError, SecretInfo};
 use s1post_store::{Doc, GLOBALS, VariableDoc, Workspace};
 use serde_json::Value;
 
-/// Các biến khai báo ở một nơi: environment, collection hoặc biến toàn cục.
+/// Variables declared in one place: an environment, a collection or the globals.
 #[derive(Clone, Debug, Default)]
 pub struct Layer {
     pub id: String,
@@ -18,11 +18,11 @@ pub struct Layer {
     pub variables: Vec<VariableDoc>,
 }
 
-/// Biến của một layer sau khi ghép giá trị riêng của máy này.
+/// The variables of a layer after this machine's private values are merged in.
 #[derive(Clone, Debug, Default)]
 pub struct Merged {
     pub scope: Scope,
-    /// Tên các biến mà script đã xóa trên máy này.
+    /// Names of variables a script deleted on this machine.
     pub gone: BTreeSet<String>,
 }
 
@@ -50,19 +50,19 @@ impl Layer {
         Self::read(files, GLOBALS).unwrap_or_default()
     }
 
-    /// Mọi nơi khai báo biến trong workspace.
+    /// Every place in the workspace that declares variables.
     pub fn all(files: &Workspace) -> Vec<Self> {
         let ids = files.environments().iter().chain(files.collections());
         let layers = ids.filter_map(|id| Self::read(files, id));
         layers.chain([Self::globals(files)]).collect()
     }
 
-    /// Environment và những environment mà nó lấy biến từ đó, cái gốc đứng đầu.
+    /// An environment and the environments it takes variables from, the root one first.
     pub fn environments(files: &Workspace, id: &str) -> Vec<Self> {
         let mut chain = vec![];
         let mut next = Some(id.to_owned());
         while let Some(id) = next {
-            // Hai environment trỏ vào nhau thì dừng ở vòng đầu.
+            // Two environments pointing at each other stop at the first loop.
             if chain.iter().any(|layer: &Self| layer.id == id) {
                 break;
             }
@@ -80,16 +80,16 @@ impl Layer {
     }
 }
 
-/// Tên chủ của những giá trị bí mật thuộc một layer trong kho của máy.
+/// Owner name of the secret values of a layer in this machine's store.
 pub fn secret_owner(workspace: &str, layer: &str) -> String {
     format!("values/{workspace}/{layer}")
 }
 
-/// Giá trị riêng của máy này cho các biến của một workspace.
+/// This machine's private values for the variables of a workspace.
 #[derive(Clone, Copy)]
 pub struct Values<'a> {
     pub db: &'a Db,
-    /// ID của workspace trên máy này.
+    /// ID of the workspace on this machine.
     pub workspace: &'a str,
 }
 
@@ -111,7 +111,7 @@ impl Values<'_> {
             }
             let value = if variable.secret {
                 let own = self.secret(&layer.id, &variable.name)?.map(Value::from);
-                // Không có giá trị riêng thì dùng mục trong két mà file chỉ tới.
+                // Without a private value, use the vault item the file points to.
                 own.or_else(|| variable.vault_item().and(variable.value.clone()))
             } else {
                 own.flatten().or_else(|| variable.value.clone())
@@ -127,7 +127,8 @@ impl Values<'_> {
                 local.remove(&variable.name);
             }
         }
-        // Còn lại là biến script tạo ra, chưa có trong file, và biến script đã xóa.
+        // What remains are variables a script created that are not in the file yet, and variables a
+        // script deleted.
         for (name, value) in local {
             match value {
                 Some(value) => merged.scope.values.push(Variable::new(name, value)),
@@ -139,7 +140,7 @@ impl Values<'_> {
         Ok(merged)
     }
 
-    /// Ghép nhiều layer thành một; layer đứng sau thắng.
+    /// Merges several layers into one; a later layer wins.
     pub fn stack(&self, layers: &[Layer]) -> Result<Scope, DbError> {
         let mut result = Scope::default();
         for layer in layers {
@@ -180,7 +181,7 @@ impl Values<'_> {
         }
     }
 
-    /// Ghi lại những gì script đã đổi. Trả về có gì đổi không.
+    /// Records what scripts changed. Returns whether anything changed.
     pub fn absorb(&self, layer: &str, before: &Scope, after: &Scope) -> Result<bool, DbError> {
         let names: BTreeSet<&String> = before
             .values
@@ -210,8 +211,9 @@ impl Values<'_> {
         Ok(changed)
     }
 
-    /// Giữ những gì script đã đổi trong biến của environment, biến toàn cục và collection.
-    /// `before` là biến lúc đầu, còn đủ ID của từng nơi. Trả về ID những nơi đã đổi.
+    /// Keeps what scripts changed in environment, global and collection variables. `before` is the
+    /// variables at the start, still carrying each place's ID. Returns the IDs of the places that
+    /// changed.
     pub fn keep(&self, before: &Scopes, after: &Scopes) -> Result<Vec<String>, DbError> {
         let mut changed = vec![];
         if let Some(id) = &before.environment.id

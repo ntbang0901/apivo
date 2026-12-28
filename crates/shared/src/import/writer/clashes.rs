@@ -50,7 +50,7 @@ impl<D: Desk> Writer<'_, D> {
                 let known = self.known_values(&root)?;
                 roots.insert(root.clone(), known);
             }
-            let known = roots.get_mut(&root).expect("vừa thêm ở trên");
+            let known = roots.get_mut(&root).expect("just added above");
             for (at, take) in choice.collections.iter().enumerate() {
                 if *take == Take::Skip || at >= bundle.collections.len() {
                     continue;

@@ -1,11 +1,12 @@
-//! Mỗi phần tử đổi thành những bản nào trong lịch sử trên máy, giống nhau dù app hay dòng lệnh ghi.
+//! Which versions each item turns into in the on-machine history, the same whether the app or the
+//! command line writes them.
 
 use std::{collections::HashMap, sync::Arc};
 
 use s1post_local::{ChangeKind, ItemVersion};
 use s1post_store::{Change, Doc, Entry, Kind, Workspace, file_text};
 
-/// Bản gần nhất đã thấy của từng phần tử, để có được bản trước khi nó đổi.
+/// The last seen version of each item, so there is a previous version when it changes.
 #[derive(Default)]
 pub struct Shadow(HashMap<String, Seen>);
 
@@ -37,7 +38,8 @@ impl Seen {
             name: self.name.clone(),
             parent: self.parent.clone(),
             action,
-            // File chưa từng ghi thứ tự thì đứng cuối; khi đưa về nó vẫn đứng cuối.
+            // A file that never recorded an order sorts last, and it still sorts last when put
+            // back.
             text: file_text(id, self.order.min(1 << 52), &self.written).ok()?,
         })
     }
@@ -53,8 +55,8 @@ impl Shadow {
         )
     }
 
-    /// Các bản cần ghi cho những gì vừa đổi. `reason` là việc người dùng đang làm, khi nó không chỉ
-    /// là sửa.
+    /// The versions to record for what just changed. `reason` is what the user was doing, when it
+    /// is more than an edit.
     pub fn follow(
         &mut self,
         files: &Workspace,
@@ -64,7 +66,7 @@ impl Shadow {
         let mut found = vec![];
         let mut ids: Vec<&String> = change.added.iter().chain(&change.changed).collect();
         if change.moved {
-            // Chuyển chỗ mà nội dung không đổi thì không nằm trong hai danh sách kia.
+            // A move that leaves the content alone is in neither of those two lists.
             let strayed = self
                 .0
                 .iter()
@@ -81,7 +83,7 @@ impl Shadow {
         ids.dedup();
         for id in ids {
             let Ok(entry) = files.get(id) else { continue };
-            // File đang hỏng dở: giữ bản đọc được cuối cùng để so khi nó lành lại.
+            // A half-broken file: keep the last readable version to compare with once it recovers.
             if entry.problem.is_some() {
                 continue;
             }
@@ -91,8 +93,9 @@ impl Shadow {
                 Some(old) => {
                     let moved = old.parent != next.parent;
                     if old.written == next.written && !moved {
-                        // Chỉ đổi thứ tự trong danh sách thì không đáng một dòng lịch sử. Giữ bản cũ
-                        // để lần sửa sau vẫn nhận ra nó đã nằm trong lịch sử.
+                        // Only the order in the list changed, which is not worth a history entry.
+                        // Keep the old version so the next edit still sees it is already in the
+                        // history.
                         continue;
                     }
                     found.extend(old.version(id, ChangeKind::Baseline));
@@ -116,7 +119,8 @@ impl Shadow {
         found
     }
 
-    /// Như [`Shadow::follow`] cho nơi tự ghi file và không theo dõi thư mục: tự tìm xem gì đã đổi.
+    /// Like [`Shadow::follow`], for callers that write files themselves and do not watch the
+    /// folder: works out what changed on its own.
     pub fn catch_up(&mut self, files: &Workspace, reason: Option<ChangeKind>) -> Vec<ItemVersion> {
         let readable = || files.entries().filter(|entry| entry.problem.is_none());
         let added = readable().filter(|entry| !self.0.contains_key(&entry.id));
@@ -127,7 +131,7 @@ impl Shadow {
             changed: changed.map(|entry| entry.id.clone()).collect(),
             removed: gone.cloned().collect(),
             moved: true,
-            // Monitor không nằm trong lịch sử thay đổi của workspace.
+            // Monitors are not part of the workspace change history.
             monitors: false,
         };
         self.follow(files, &change, reason)

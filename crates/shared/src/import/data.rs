@@ -1,4 +1,4 @@
-//! File dữ liệu của bộ test cũ, nằm trong thư mục `data/` của workspace.
+//! Data files of an old test suite, kept in the workspace's `data/` folder.
 
 use std::{
     fs,
@@ -6,8 +6,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-/// Ghi `text` vào `root/path` mà không đè file nào: tên đã có nội dung khác thì thêm số. Trả về đường
-/// dẫn đã dùng, và chỗ của file nếu nó vừa được tạo.
+/// Writes `text` to `root/path` without overwriting any file: when the name already holds different
+/// content, a number is added. Returns the path used, and where the file is if it was just created.
 pub fn add(root: &Path, path: &str, text: &str) -> io::Result<(String, Option<PathBuf>)> {
     let mut parts = Path::new(path).components();
     if !parts.all(|part| matches!(part, Component::Normal(_))) {
@@ -18,7 +18,7 @@ pub fn add(root: &Path, path: &str, text: &str) -> io::Result<(String, Option<Pa
     for name in std::iter::once(path.to_owned()).chain(numbered) {
         let place = root.join(&name);
         match fs::read(&place) {
-            // Cùng nội dung thì là file của lần nhập trước, dùng lại.
+            // Same content means it is the file of an earlier import, so reuse it.
             Ok(old) if old == text.as_bytes() => return Ok((name, None)),
             Ok(_) => {}
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
@@ -42,12 +42,12 @@ fn create(place: &Path, text: &str) -> io::Result<()> {
     written
 }
 
-/// Bỏ file đã tạo, trừ khi người dùng đã sửa nó.
+/// Removes a created file, unless the user has edited it.
 pub fn remove(place: &Path, text: &str) -> io::Result<()> {
     match fs::read(place) {
         Ok(now) if now == text.as_bytes() => {
             fs::remove_file(place)?;
-            // Thư mục còn file khác thì lệnh này không làm gì.
+            // This does nothing when the folder still has other files.
             if let Some(folder) = place.parent() {
                 let _ = fs::remove_dir(folder);
             }

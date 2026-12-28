@@ -1,5 +1,5 @@
-//! Nhận ra mật khẩu, token và khóa viết thẳng trong phần tử của workspace, theo đúng mức xử lý và
-//! danh sách bỏ qua mà người dùng đã đặt trong app.
+//! Recognizes passwords, tokens and keys typed directly into workspace items, following the
+//! handling level and dismiss list the user set in the app.
 
 mod code;
 mod judge;
@@ -26,18 +26,18 @@ use crate::{
 };
 
 pub const MODE_KEY: &str = "scanMode";
-/// Muối của máy này, để mã băm trong kết quả quét không đối chiếu được giữa hai máy.
+/// This machine's salt, so hashes in scan results cannot be matched between two machines.
 const SALT_KEY: &str = "scanSalt";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ScanMode {
-    /// Chỉ nhắc, và chỉ khi workspace nằm trong Git.
+    /// Only remind, and only when the workspace is in Git.
     #[default]
     Auto,
-    /// Chỉ nhắc, ở mọi lần lưu.
+    /// Only remind, on every save.
     Warn,
-    /// Chưa xử lý thì không ghi vào file.
+    /// Do not write to file until it is dealt with.
     Block,
     Off,
 }
@@ -50,7 +50,7 @@ impl ScanMode {
             .unwrap_or_default())
     }
 
-    /// Có xét mỗi khi lưu không.
+    /// Whether to check on every save.
     pub fn is_active(self, root: &Path) -> bool {
         match self {
             Self::Auto => Git::repo_of(root).is_some(),
@@ -60,18 +60,18 @@ impl ScanMode {
     }
 }
 
-/// Người dùng đã làm gì với một giá trị.
+/// What the user did about a value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ScanStatus {
     New,
-    /// Đã cất vào biến bí mật hoặc két.
+    /// Moved into a secret variable or the vault.
     Stored,
-    /// Đã thu hồi khóa ở nơi cấp.
+    /// The key was revoked where it was issued.
     Revoked,
-    /// Không phải bí mật.
+    /// Not a secret.
     Ignored,
-    /// Biết và chấp nhận để vậy.
+    /// Known, and accepted as is.
     Accepted,
 }
 
@@ -87,8 +87,8 @@ impl ScanStatus {
     }
 
     pub fn of(row: &ScanValueRow) -> Self {
-        // Còn nằm trong file thì danh sách bỏ qua của workspace quyết định. Giá trị chỉ còn trong lịch
-        // sử Git thì không workspace nào nhớ hộ.
+        // While it is still in a file, the workspace's dismiss list decides. No workspace remembers
+        // a value that only lives on in Git history.
         if row.ignored == row.places && (row.places > 0 || row.status == "ignored") {
             return Self::Ignored;
         }
@@ -101,14 +101,14 @@ impl ScanStatus {
     }
 }
 
-/// Danh sách bỏ qua của workspace. Chưa có file thì là danh sách trống với muối mới.
+/// The workspace's dismiss list. Without the file it is an empty list with a new salt.
 pub fn read_ignores(root: &Path) -> Result<Ignores, Error> {
     match fs::read_to_string(root.join(IGNORE_FILE)) {
         Ok(text) => Ignores::parse(&text)
-            .map_err(|why| Error::refused(format!("{why}. Sửa hoặc xóa file rồi làm lại"))),
+            .map_err(|why| Error::refused(format!("{why}. Fix or delete the file, then retry"))),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Ignores::new()),
         Err(error) => Err(Error::refused(format!(
-            "không đọc được file {IGNORE_FILE}: {error}"
+            "could not read the file {IGNORE_FILE}: {error}"
         ))),
     }
 }
@@ -122,8 +122,8 @@ pub fn salt(db: &Db) -> Result<String, DbError> {
     Ok(salt)
 }
 
-/// Mẫu người dùng tự viết trên máy này. Danh sách do bản khác ghi mà bản này không đọc được thì coi
-/// như trống.
+/// Patterns the user wrote on this machine. A list written by another version that this one cannot
+/// read counts as empty.
 pub fn custom_patterns(db: &Db) -> Result<Vec<CustomPattern>, DbError> {
     let saved = db.state("", PATTERNS_KEY)?;
     Ok(saved
@@ -131,14 +131,14 @@ pub fn custom_patterns(db: &Db) -> Result<Vec<CustomPattern>, DbError> {
         .unwrap_or_default())
 }
 
-/// Bộ tìm dùng cùng danh sách tên nhạy cảm với bộ che.
+/// The finder uses the same list of sensitive names as the redactor.
 pub fn scanner(known: Vec<String>, patterns: &[CustomPattern]) -> Scanner {
     let names = Redactor::new();
     let scanner = Scanner::new(move |name| names.field(name, "?") != "?");
     scanner.known(known).custom(patterns)
 }
 
-/// Giá trị của mọi biến bí mật trong những layer này.
+/// Values of every secret variable in these layers.
 pub fn secret_values(values: Values<'_>, layers: &[Layer]) -> Result<Vec<String>, DbError> {
     let mut known = vec![];
     for layer in layers {
@@ -149,13 +149,13 @@ pub fn secret_values(values: Values<'_>, layers: &[Layer]) -> Result<Vec<String>
     Ok(known)
 }
 
-/// Mục lấy từ kho ngoài không có giá trị nào trên máy để so.
+/// Items taken from external stores have no value on this machine to compare with.
 fn is_kept_here(item: &VaultItem) -> bool {
     item.has_value && item.link.is_none()
 }
 
-/// Két có mục nào giữ giá trị không. Hỏi trước khi lấy khóa két, vì lấy khóa có thể làm hệ điều hành
-/// hiện hộp thoại xin phép.
+/// Whether any vault item holds a value. Asked before fetching the vault key, because fetching it
+/// may make the operating system show a permission prompt.
 pub fn has_vault_values(db: &Db) -> Result<bool, DbError> {
     Ok(db.vault_items()?.iter().any(is_kept_here))
 }

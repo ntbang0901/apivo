@@ -1,4 +1,5 @@
-//! Lấy nội dung từ mọi nơi người dùng đưa vào: đường dẫn, chữ dán, file kéo thả, địa chỉ web, repo Git.
+//! Collects content from everything the user can hand over: paths, pasted text, dropped files, web
+//! addresses, Git repositories.
 
 use std::{
     collections::BTreeMap,
@@ -23,33 +24,35 @@ use crate::Error;
 #[derive(Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ImportSource {
-    /// File hoặc thư mục trên máy này.
+    /// A file or folder on this machine.
     Path { path: String },
-    /// Chữ dán vào: nội dung file, lệnh cURL, địa chỉ web, địa chỉ repo hoặc đường dẫn.
+    /// Pasted text: file content, a cURL command, a web address, a repository address or a path.
     Text {
         text: String,
-        /// Nhánh và thư mục người dùng chọn cho địa chỉ repo, thay cho phần ghi trong địa chỉ.
+        /// The branch and folder the user chose for a repository address, replacing what the
+        /// address says.
         #[ts(optional)]
         branch: Option<String>,
         #[ts(optional)]
         folder: Option<String>,
     },
-    /// File kéo thả. `name` có cả thư mục khi thả cả thư mục, `content` là base64.
+    /// A dropped file. `name` includes folders when a whole folder was dropped; `content` is
+    /// base64.
     File { name: String, content: String },
 }
 
-/// Thứ lấy được, kèm số thứ tự của nguồn. Thêm nguồn vào sau không làm đổi số của nguồn cũ, nên một
-/// file giữ nguyên ID qua các lần đọc.
+/// What was collected, with the index of its source. Adding a source later does not renumber the
+/// earlier ones, so a file keeps its ID across reads.
 pub type Found = (usize, Gathered);
 
-/// Một nơi hỏng không được làm hỏng những nơi khác, nên lỗi cũng là một kết quả.
+/// One broken place must not break the others, so an error is a result too.
 pub enum Gathered {
     Set(FileSet),
     Failed { name: String, message: String },
 }
 
-/// Tạo kết nối để tải file từ địa chỉ web, theo cài đặt mạng của nơi gọi. Lỗi trong là cài đặt chưa
-/// dùng được.
+/// Builds the client that downloads from web addresses, following the caller's network settings.
+/// The inner error means the settings cannot be used yet.
 pub type Connect<'a> = dyn Fn() -> Result<Result<Downloader, String>, Error> + Send + Sync + 'a;
 
 pub async fn gather(
@@ -65,7 +68,7 @@ pub async fn gather(
             ImportSource::Path { path } => paths.push((index, home_path(&path))),
             ImportSource::File { name, content } => match STANDARD.decode(content) {
                 Ok(bytes) => dropped.push((index, name.trim_start_matches('/').to_owned(), bytes)),
-                Err(_) => return Err(Error::invalid("nội dung file gửi lên bị hỏng")),
+                Err(_) => return Err(Error::invalid("the uploaded file content is damaged")),
             },
             ImportSource::Text {
                 text,
@@ -103,7 +106,7 @@ pub async fn gather(
                     found.push((index, one));
                 }
                 (None, None) if is_path(&text) => {
-                    let message = "không có file hay thư mục nào ở đường dẫn này".into();
+                    let message = "there is no file or folder at this path".into();
                     let name = text.trim().to_owned();
                     found.push((index, Gathered::Failed { name, message }));
                 }
@@ -126,7 +129,7 @@ pub async fn gather(
 
 fn chosen(repo: web::Repo, branch: Option<String>, folder: Option<String>) -> web::Repo {
     let typed = |text: Option<String>| text.map(|text| text.trim().to_owned());
-    // Chữ trống cũng là một lựa chọn: nhánh mặc định, hay cả repo.
+    // Empty text is a choice too: the default branch, or the whole repository.
     web::Repo {
         branch: typed(branch).unwrap_or(repo.branch),
         inside: typed(folder).unwrap_or(repo.inside),
@@ -141,7 +144,7 @@ async fn from_repo(repo: web::Repo, stop: &Arc<Stop>) -> Result<Gathered, Error>
     Ok(cloned.map_or_else(|message| Gathered::Failed { name, message }, Gathered::Set))
 }
 
-/// Không tải được, hay tải về chỉ được trang đăng nhập.
+/// Could not download, or only a sign-in page came back.
 fn needs_login(found: &Gathered) -> bool {
     match found {
         Gathered::Failed { .. } => true,
@@ -149,14 +152,14 @@ fn needs_login(found: &Gathered) -> bool {
     }
 }
 
-/// Người dùng hay dán đường dẫn thay vì mở hộp chọn file.
+/// People often paste a path instead of using the file picker.
 fn typed_path(text: &str) -> Option<PathBuf> {
     let line = text.trim().trim_matches(['"', '\'']);
     if line.contains('\n') {
         return None;
     }
     if line.starts_with("file://") {
-        // Trình duyệt chép đường dẫn thành dạng này. Repo thì vẫn để git đọc.
+        // Browsers copy paths in this form. A repository is still left to git.
         let path = Url::parse(line).ok()?.to_file_path().ok()?;
         let is_repo = ["HEAD", ".git"].iter().any(|name| path.join(name).exists());
         return (path.exists() && !is_repo).then_some(path);
@@ -165,7 +168,7 @@ fn typed_path(text: &str) -> Option<PathBuf> {
     (path.is_absolute() && path.exists()).then_some(path)
 }
 
-/// Một dòng trông như đường dẫn, dù ở đó có gì hay không.
+/// A line that looks like a path, whether or not anything is there.
 fn is_path(text: &str) -> bool {
     let line = text.trim().trim_matches(['"', '\'']);
     let is_comment = line.starts_with("//") || line.starts_with("/*");
@@ -181,7 +184,7 @@ fn home_path(text: &str) -> PathBuf {
 
 fn from_paths(paths: Vec<(usize, PathBuf)>, stop: &Stop) -> Vec<Found> {
     let mut found = vec![];
-    // Các file cùng thư mục được đọc chung, để file này nhắc tới file kia được.
+    // Files of the same folder are read together, so one can refer to another.
     let mut together: Vec<(usize, PathBuf, Vec<String>)> = vec![];
     for (index, path) in paths {
         let name = path
@@ -231,7 +234,7 @@ fn starts_like_zip(path: &Path) -> std::io::Result<bool> {
     Ok(is_whole && archive::is_zip(&name, &head))
 }
 
-/// File trong thư mục được thả có tên thư mục đứng trước, file thả lẻ thì không.
+/// Files inside a dropped folder are prefixed with its name, single dropped files are not.
 fn from_dropped(files: Vec<(usize, String, Vec<u8>)>) -> Vec<Found> {
     let mut found = vec![];
     let mut sets: [Option<(usize, Files)>; 2] = [None, None];
@@ -254,7 +257,8 @@ fn from_dropped(files: Vec<(usize, String, Vec<u8>)>) -> Vec<Found> {
     found
 }
 
-/// Hai file khác nhau thả từ hai chỗ có thể cùng tên. Cùng cả nội dung thì là thả nhầm hai lần.
+/// Two different files dropped from two places can share a name. Identical content too means the
+/// same file was dropped twice.
 fn add_beside(files: &mut Files, name: String, bytes: Vec<u8>) {
     let start = name.rfind('/').map_or(0, |at| at + 1);
     let dot = name[start..].rfind('.').filter(|at| *at > 0);
@@ -271,7 +275,8 @@ fn add_beside(files: &mut Files, name: String, bytes: Vec<u8>) {
     files.insert(free, bytes);
 }
 
-/// File tải về có thể nhắc tới những file nằm cạnh nó, nên giữ lại cách tải để đọc tiếp khi cần.
+/// A downloaded file may refer to files next to it, so keep the way to download for reading them
+/// later.
 async fn from_link(name: String, link: &str, from: Downloader, stop: Arc<Stop>) -> Gathered {
     let (bytes, landed) = match from.get(link).await {
         Ok(found) => found,
@@ -287,11 +292,11 @@ async fn from_link(name: String, link: &str, from: Downloader, stop: Arc<Stop>) 
         let _ = url.set_username(pasted.username());
         let _ = url.set_password(pasted.password());
     }
-    // Định dạng đọc file ở luồng dành cho việc chặn, nên chờ mạng ở đó được.
+    // Formats read files on a blocking thread, so waiting for the network there is fine.
     let runtime = tokio::runtime::Handle::current();
     let fetch = move |url: &Url| {
         if stop.is_stopped() {
-            return Err("đã hủy".to_owned());
+            return Err("cancelled".to_owned());
         }
         let found = runtime.block_on(from.get(url.as_str()));
         found.map(|(bytes, _)| bytes)
@@ -301,7 +306,7 @@ async fn from_link(name: String, link: &str, from: Downloader, stop: Arc<Stop>) 
 
 fn from_bytes(name: String, bytes: Vec<u8>) -> Gathered {
     if bytes.len() as u64 > TOO_BIG {
-        let message = format!("file lớn hơn {} MB", TOO_BIG / 1024 / 1024);
+        let message = format!("the file is larger than {} MB", TOO_BIG / 1024 / 1024);
         return Gathered::Failed { name, message };
     }
     if archive::is_zip(&name, &bytes) {
@@ -320,10 +325,10 @@ fn from_bytes(name: String, bytes: Vec<u8>) -> Gathered {
 pub fn explain(error: &std::io::Error) -> String {
     match error.kind() {
         std::io::ErrorKind::NotFound => {
-            "không còn file này. Có thể nó vừa bị xóa hoặc đổi tên".into()
+            "the file is gone. It may have just been deleted or renamed".into()
         }
-        std::io::ErrorKind::PermissionDenied => "app chưa được phép đọc file này".into(),
-        _ => format!("không đọc được: {error}"),
+        std::io::ErrorKind::PermissionDenied => "the app is not allowed to read this file".into(),
+        _ => format!("could not read: {error}"),
     }
 }
 

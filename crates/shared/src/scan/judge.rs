@@ -10,30 +10,30 @@ use super::{
 };
 use crate::Error;
 
-/// Một chỗ trong phần tử, và có còn phải nhắc về nó không.
+/// One place in an item, and whether it still has to be reported.
 pub struct Mark {
     pub pointer: String,
     pub field: String,
     pub from: u32,
-    /// Đã được nói là không phải bí mật, đã chấp nhận hay đã thu hồi.
+    /// Already marked as not a secret, accepted or revoked.
     pub muted: bool,
 }
 
-/// Những gì cần để quyết định một chỗ nghi ngờ có còn phải nhắc không.
+/// What is needed to decide whether a suspect place still has to be reported.
 pub struct Judge {
     scanner: Scanner,
     ignores: Ignores,
-    /// Vì sao danh sách bỏ qua của workspace không đọc được.
+    /// Why the workspace's dismiss list could not be read.
     pub problem: Option<String>,
-    /// Những giá trị đã chấp nhận hay đã thu hồi, thôi nhắc khi đang làm việc.
+    /// Values accepted or revoked, no longer reported while working.
     handled: Vec<String>,
     salt: String,
     workspace: String,
 }
 
 impl Judge {
-    /// `db` thiếu khi máy chưa có dữ liệu của app, `root` thiếu khi thứ cần xét không thuộc workspace
-    /// nào. `known` là những giá trị bí mật máy này đang giữ.
+    /// `db` is missing when the machine has no app data yet, `root` when what is checked belongs to
+    /// no workspace. `known` is the secret values this machine holds.
     pub fn new(
         db: Option<&Db>,
         workspace: &str,
@@ -71,7 +71,7 @@ impl Judge {
         spots
     }
 
-    /// Mọi chỗ trong một phần tử, kể cả những chỗ đã thôi nhắc.
+    /// Every place in an item, including those no longer reported.
     pub fn marks(&self, item: &str, doc: &Doc) -> Result<Vec<Mark>, Error> {
         let spots = spots(&self.scanner, doc)?.into_iter();
         Ok(spots
@@ -84,27 +84,29 @@ impl Judge {
             .collect())
     }
 
-    /// Những chỗ còn phải nhắc trong một phần tử.
+    /// The places in an item that still have to be reported.
     pub fn in_doc(&self, item: &str, doc: &Doc) -> Result<Vec<Spot>, Error> {
         Ok(self.loud(item, spots(&self.scanner, doc)?))
     }
 
-    /// File không đọc được thành phần tử thì xét nguyên văn, và app không sửa hộ được.
+    /// A file that cannot be read as an item is checked as raw text, and the app cannot fix it for
+    /// the user.
     pub fn in_text(&self, path: &str, text: &str) -> Vec<Spot> {
         self.loud(path, spots_in_text(&self.scanner, path, text))
     }
 
-    /// Chú thích viết tay trong file của phần tử, gọi theo đường dẫn vì chúng không thuộc ô nào.
+    /// Hand-written comments in an item's file, referred to by path because they belong to no
+    /// field.
     pub fn in_comments(&self, path: &str, text: &str, doc: &Doc) -> Result<Vec<Spot>, Error> {
         Ok(self.loud(path, spots_in_comments(&self.scanner, text, doc)?))
     }
 
-    /// Những header của một mẫu, thứ nằm trong `s1post.yaml`.
+    /// The headers of a preset, which lives in `s1post.yaml`.
     pub fn in_headers(&self, headers: &[Field]) -> Vec<Spot> {
         self.loud(MANIFEST, spots_in_headers(&self.scanner, headers))
     }
 
-    /// Số chỗ còn phải nhắc trong chữ của một file `kind` nằm ở `path`.
+    /// Number of places still to report in the text of a `kind` file at `path`.
     pub fn count(&self, kind: Kind, path: &str, text: &str) -> Result<usize, Error> {
         let Ok(parsed) = parse_file(kind, text.as_bytes()) else {
             return Ok(self.in_text(path, text).len());

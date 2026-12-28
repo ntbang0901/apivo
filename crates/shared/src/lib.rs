@@ -1,5 +1,5 @@
-//! Việc app và dòng lệnh cùng làm trên một workspace. Để chung một chỗ thì hai bên không thể xử lý
-//! khác nhau, nhất là với giá trị bí mật.
+//! Work that the app and the command line both do on a workspace. Keeping it in one place means the
+//! two cannot handle things differently, secret values above all.
 
 pub mod changes;
 pub mod export;
@@ -16,7 +16,7 @@ pub mod workspace;
 use s1post_local::DbError;
 use s1post_store::StoreError;
 
-/// Lỗi của những việc dùng chung. Câu báo viết cho người dùng.
+/// Errors of the shared work. The messages are written for the user.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error(transparent)]
@@ -25,10 +25,10 @@ pub enum Error {
     Db(#[from] DbError),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
-    /// Nơi gọi đưa sai, ví dụ thiếu tên.
+    /// The caller passed something wrong, for example a missing name.
     #[error("{0}")]
     Invalid(String),
-    /// Việc này không làm được lúc này.
+    /// This cannot be done right now.
     #[error("{0}")]
     Refused(String),
     #[error("{0}")]

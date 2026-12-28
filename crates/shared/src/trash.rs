@@ -1,4 +1,4 @@
-//! Xóa phần tử khỏi workspace mà vẫn lấy lại được.
+//! Removing items from the workspace in a way that can be undone.
 
 use std::{
     fs,
@@ -18,15 +18,14 @@ const SYSTEM: (&str, &[&str]) = ("/usr/bin/trash", &["-s"]);
 #[cfg(not(target_os = "macos"))]
 const SYSTEM: (&str, &[&str]) = ("/usr/bin/gio", &["trash"]);
 
-/// Máy này có thùng rác mà ta gọi được.
+/// This machine has a trash we can use.
 pub fn has_system_bin() -> bool {
     Path::new(SYSTEM.0).exists()
 }
 
-/// Chuyển vào thùng rác của hệ điều hành. Có `folder` thì chuyển vào đó thay thế, cho test.
+/// Moves to the operating system's trash. With `folder`, moves there instead, for tests.
 pub fn throw_away(paths: &[PathBuf], folder: Option<&Path>) -> Result<(), Error> {
-    let failed =
-        |why: String| Error::refused(format!("không đưa được vào thùng rác của máy: {why}"));
+    let failed = |why: String| Error::refused(format!("could not move to the system trash: {why}"));
     if let Some(folder) = folder {
         let bin = folder.join(new_id());
         fs::create_dir_all(&bin).map_err(|error| failed(error.to_string()))?;
@@ -42,7 +41,7 @@ pub fn throw_away(paths: &[PathBuf], folder: Option<&Path>) -> Result<(), Error>
         .stdin(Stdio::null())
         .output()
         .map_err(|error| failed(error.to_string()))?;
-    // Lệnh báo xong mà file còn đó thì không được coi là đã xóa.
+    // If the command reports success but the file is still there, it does not count as deleted.
     match paths.iter().find(|path| path.exists()) {
         None if done.status.success() => Ok(()),
         _ => {
@@ -52,12 +51,12 @@ pub fn throw_away(paths: &[PathBuf], folder: Option<&Path>) -> Result<(), Error>
     }
 }
 
-/// Thùng rác nằm ngoài workspace, để thứ đã xóa không bị commit lên Git.
+/// The trash is outside the workspace, so deleted things are not committed to Git.
 pub fn folder(data_dir: &Path, workspace: &str) -> PathBuf {
     data_dir.join("trash").join(workspace)
 }
 
-/// Ghi nhận những phần tử vừa xóa. Trả về ID của chúng trong thùng rác.
+/// Records the items just deleted. Returns their IDs in the trash.
 pub fn record(db: &Db, workspace: &str, thrown: &[Thrown]) -> Result<Vec<String>, Error> {
     let mut ids = vec![];
     for one in thrown {
@@ -76,7 +75,7 @@ pub fn record(db: &Db, workspace: &str, thrown: &[Thrown]) -> Result<Vec<String>
     Ok(ids)
 }
 
-/// Những gì cần để đưa một phần tử về chỗ cũ, và để nói cho người dùng biết nó từng ở đâu.
+/// What is needed to put an item back, and to tell the user where it used to be.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Origin {
@@ -85,7 +84,7 @@ pub struct Origin {
     pub parent: Option<String>,
     pub index: Option<usize>,
     pub path: PathBuf,
-    /// Chỉ có ở request.
+    /// Only requests have it.
     #[serde(default)]
     pub method: Option<String>,
     #[serde(default)]
@@ -96,28 +95,28 @@ pub struct Origin {
     pub workspace_name: String,
     #[serde(default)]
     pub workspace_path: Option<PathBuf>,
-    /// Trống là người dùng tự xóa ở máy này.
+    /// Empty means the user deleted it on this machine.
     #[serde(default)]
     pub reason: Option<TrashReason>,
 }
 
-/// Vì sao đồng bộ cất một thứ đi.
+/// Why sync put something away.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "why", rename_all = "camelCase")]
 pub enum TrashReason {
-    /// Đã bị xóa trên server. `by` trống khi không biết ai.
+    /// Deleted on the server. `by` is empty when who is unknown.
     Remote { by: String },
-    /// Không còn quyền xem.
+    /// No longer allowed to view it.
     Unseen,
 }
 
-/// Một phần tử vừa rời khỏi cây mà thùng rác chưa ghi nhận.
+/// An item that just left the tree and is not recorded in the trash yet.
 pub struct Thrown {
     pub removed: Removed,
     pub origin: Origin,
 }
 
-/// Chuyển các phần tử vào `folder`. Hỏng giữa chừng thì trả về cả những gì đã chuyển lẫn lỗi.
+/// Moves the items into `folder`. On a failure partway, returns both what was moved and the error.
 pub fn throw(
     files: &mut Workspace,
     ids: &[String],
@@ -148,7 +147,7 @@ pub fn throw(
                 },
                 removed,
             }),
-            // Phần tử nằm trong một folder vừa bị xóa thì đã đi cùng folder đó.
+            // An item inside a folder that was just deleted already went with that folder.
             Err(StoreError::NotFound(_)) if !thrown.is_empty() => {}
             Err(error) => return (thrown, Some(error)),
         }
@@ -156,7 +155,7 @@ pub fn throw(
     (thrown, None)
 }
 
-/// Tên các cấp chứa phần tử, collection đứng đầu.
+/// Names of the containing levels, collection first.
 fn trail(files: &Workspace, id: &str) -> Vec<String> {
     let line = files.lineage(id);
     let above = line.iter().skip(1).rev();

@@ -1,4 +1,4 @@
-//! Collection, folder và request của một lần nhập.
+//! The collections, folders and requests of an import.
 
 use std::{collections::HashSet, slice, sync::Arc};
 
@@ -25,7 +25,7 @@ impl<D: Desk> Writer<'_, D> {
         let name = tree.doc.name();
         let mut tree = tree.clone();
         let Doc::Collection(doc) = doc_mut(&mut tree) else {
-            return Err(Error::internal("bản nhập không phải collection").into());
+            return Err(Error::internal("the imported item is not a collection").into());
         };
         let secrets = take_secrets(&mut doc.variables);
         for run in &mut doc.runs {
@@ -59,8 +59,8 @@ impl<D: Desk> Writer<'_, D> {
         self.imported(&id, name)
     }
 
-    /// Cả một collection thành một folder trong `place`. Folder không có biến, nên biến của nó chuyển
-    /// lên collection ngoài cùng.
+    /// A whole collection becomes a folder in `place`. A folder has no variables, so its variables
+    /// move up to the outermost collection.
     fn folder(
         &mut self,
         tree: &Tree,
@@ -74,11 +74,17 @@ impl<D: Desk> Writer<'_, D> {
             .lineage(place)
             .last()
             .map(|entry| entry.id.clone());
-        let root = root.ok_or_else(|| Error::not_found("nơi đã chọn không còn trong workspace"))?;
-        // Cách chạy chuyển lên collection ngoài cùng, nên phải trỏ đúng những phần tử sắp thêm.
+        let root = root.ok_or_else(|| {
+            Error::not_found(
+                "the chosen place is no longer in the \
+            workspace",
+            )
+        })?;
+        // Run setups move to the outermost collection, so they have to point at the items about to
+        // be added.
         let mut tree = Tree::with_new_ids(slice::from_ref(tree)).remove(0);
         let Doc::Collection(doc) = doc_mut(&mut tree).clone() else {
-            return Err(Error::internal("bản nhập không phải collection").into());
+            return Err(Error::internal("the imported item is not a collection").into());
         };
         let mut variables = self.desk.variables(&root)?;
         let known: HashSet<String> = variables.iter().map(|one| one.name.clone()).collect();
@@ -97,7 +103,8 @@ impl<D: Desk> Writer<'_, D> {
                 file: file.to_owned(),
                 variable: Some(one.name.clone()),
                 place: one.name,
-                text: "collection chứa nó đã có biến này nên giá trị đang có được giữ nguyên"
+                text: "the collection above already has this variable, so its current value was \
+                    kept"
                     .into(),
                 item: Some(root.clone()),
             });
@@ -107,7 +114,8 @@ impl<D: Desk> Writer<'_, D> {
             description: doc.description,
             tags: doc.tags,
             headers: doc.headers,
-            // Ở collection, không ghi gì là không xác thực; ở folder thì lại là lấy của cấp trên.
+            // On a collection, writing nothing means no authorization; on a folder it means
+            // inheriting from the parent.
             auth: doc.auth.or_else(|| {
                 Some(AuthDoc {
                     kind: "none".into(),
@@ -124,7 +132,7 @@ impl<D: Desk> Writer<'_, D> {
         let id = self.desk.insert(&tree, &inside(place))?;
         let mut runs = doc.runs;
         for run in &mut runs {
-            // Không kê phần tử nào nghĩa là cả collection, mà collection giờ là folder này.
+            // Listing no items means the whole collection, and the collection is now this folder.
             if run.items.is_empty() {
                 run.items.push(id.clone());
             }
@@ -144,7 +152,7 @@ impl<D: Desk> Writer<'_, D> {
 
     pub(super) fn group(&mut self, name: &str, items: Vec<Doc>) -> Result<(), D::Error> {
         if name.is_empty() {
-            return Err(Error::invalid("collection mới phải có tên").into());
+            return Err(Error::invalid("a new collection needs a name").into());
         }
         let tree = Tree {
             children: items.into_iter().map(Tree::leaf).collect(),

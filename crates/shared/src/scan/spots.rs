@@ -1,4 +1,4 @@
-//! Chỗ nghi là bí mật trong một tài liệu.
+//! Suspected secrets in one document.
 
 use s1post_scan::{Context, Finding, NamedField, SHORT, Scanner, comments, hash, walk};
 use s1post_store::{Doc, Field, MANIFEST, Manifest};
@@ -6,16 +6,16 @@ use s1post_store::{Doc, Field, MANIFEST, Manifest};
 use crate::Error;
 
 pub struct Spot {
-    /// JSON pointer tới ô, trống khi xét nguyên văn cả file.
+    /// JSON pointer to the field, empty when the whole file is checked as raw text.
     pub pointer: String,
-    /// Tên header, tham số hay biến của ô, trống khi ô không có tên.
+    /// Name of the field's header, parameter or variable, empty when the field has none.
     pub field: String,
-    /// Tên mẫu header chứa ô, trống ở mọi chỗ khác.
+    /// Name of the header preset holding the field, empty everywhere else.
     pub preset: String,
     pub finding: Finding,
-    /// Không bao giờ ra khỏi phía Rust.
+    /// Never leaves the Rust side.
     value: String,
-    /// Vị trí trong ô, tính theo đơn vị UTF-16.
+    /// Position in the field, in UTF-16 units.
     pub from: u32,
     pub to: u32,
 }
@@ -25,13 +25,14 @@ impl Spot {
         &self.value
     }
 
-    /// Chỗ đứng dùng để nhớ những giá trị quá ngắn để nhớ bằng mã băm. `item` là ID của phần tử,
-    /// hoặc đường dẫn khi xét nguyên văn cả file.
+    /// The place used to remember values too short to remember by hash. `item` is the item ID, or
+    /// the path when the whole file is checked as raw text.
     pub fn place(&self, item: &str) -> String {
         format!("{item}{}", self.pointer)
     }
 
-    /// Cách gọi giá trị này trong kết quả quét của máy. Giá trị ngắn thì mỗi chỗ là một giá trị.
+    /// How this value is referred to in this machine's scan results. For short values, each place
+    /// is its own value.
     pub fn key(&self, salt: &str, workspace: &str, item: &str) -> String {
         if self.value.chars().count() >= SHORT {
             hash(salt, &self.value)
@@ -41,15 +42,15 @@ impl Spot {
     }
 }
 
-/// Độ dài tính theo đơn vị UTF-16 như chuỗi của JavaScript.
+/// Length in UTF-16 units, like a JavaScript string.
 pub fn units(text: &str) -> u32 {
     u32::try_from(text.encode_utf16().count()).unwrap_or(u32::MAX)
 }
 
-/// Các chỗ nghi ngờ trong những gì tài liệu này sẽ ghi ra file.
+/// Suspect places in what this document would write to file.
 pub fn spots(scanner: &Scanner, doc: &Doc) -> Result<Vec<Spot>, Error> {
     let value = serde_json::to_value(doc)
-        .map_err(|error| Error::internal(format!("không đọc được phần tử: {error}")))?;
+        .map_err(|error| Error::internal(format!("could not read the item: {error}")))?;
     let unwritten = unwritten(doc);
     let mut found = vec![];
     walk(&value, &mut |piece| {
@@ -61,8 +62,8 @@ pub fn spots(scanner: &Scanner, doc: &Doc) -> Result<Vec<Spot>, Error> {
     Ok(found)
 }
 
-/// Các chỗ nghi ngờ khi đọc nguyên văn file `path`, vì nó không phải phần tử hay đang hỏng. Các mẫu
-/// header trong `s1post.yaml` thì tên header cho biết ô nào giữ bí mật.
+/// Suspect places when the file at `path` is read as raw text, because it is not an item or is
+/// broken. For header presets in `s1post.yaml`, the header name says which field holds a secret.
 pub fn spots_in_text(scanner: &Scanner, path: &str, text: &str) -> Vec<Spot> {
     let manifest = (path == MANIFEST).then(|| Manifest::parse(text)).flatten();
     let Some(manifest) = manifest else {
@@ -96,7 +97,7 @@ pub fn spots_in_text(scanner: &Scanner, path: &str, text: &str) -> Vec<Spot> {
         .collect()
 }
 
-/// Các chỗ nghi ngờ trong những header của một mẫu.
+/// Suspect places in the headers of one preset.
 pub fn spots_in_headers(scanner: &Scanner, headers: &[Field]) -> Vec<Spot> {
     let written = headers.iter().flat_map(|header| {
         let value = header.value.as_deref().unwrap_or_default();
@@ -105,8 +106,8 @@ pub fn spots_in_headers(scanner: &Scanner, headers: &[Field]) -> Vec<Spot> {
     written.collect()
 }
 
-/// Các chỗ nghi ngờ trong chú thích viết tay của file chứa `doc`. Như khi xét nguyên văn, app không sửa
-/// hộ được những chỗ này.
+/// Suspect places in the hand-written comments of the file holding `doc`. As with raw text, the app
+/// cannot fix these for the user.
 pub fn spots_in_comments(scanner: &Scanner, text: &str, doc: &Doc) -> Result<Vec<Spot>, Error> {
     let mut found = vec![];
     for (at, said) in comments(text) {
@@ -123,8 +124,9 @@ pub fn spots_in_comments(scanner: &Scanner, text: &str, doc: &Doc) -> Result<Vec
     }
     if !found.is_empty() {
         let value = serde_json::to_value(doc)
-            .map_err(|error| Error::internal(format!("không đọc được phần tử: {error}")))?;
-        // Dấu `#` trong mô tả hay trong mã không mở chú thích, và những ô đó đã được xét rồi.
+            .map_err(|error| Error::internal(format!("could not read the item: {error}")))?;
+        // A `#` in a description or in code does not start a comment, and those fields were already
+        // checked.
         walk(&value, &mut |piece| {
             found.retain(|spot| !piece.text.contains(&spot.value))
         });
@@ -133,7 +135,8 @@ pub fn spots_in_comments(scanner: &Scanner, text: &str, doc: &Doc) -> Result<Vec
 }
 
 fn read(scanner: &Scanner, text: &str, context: Context<'_>, pointer: &str) -> Vec<Spot> {
-    // Một body dài có thể có hàng nghìn chỗ, nên vị trí được cộng dồn chứ không đếm lại từ đầu.
+    // A long body can have thousands of places, so the position is accumulated instead of counted
+    // from the start each time.
     let (mut at, mut passed) = (0, 0);
     let mut until = |end: usize| {
         passed += units(&text[at..end]);
@@ -154,7 +157,8 @@ fn read(scanner: &Scanner, text: &str, context: Context<'_>, pointer: &str) -> V
         .collect()
 }
 
-/// Bản đang sửa có thể còn giá trị của biến bí mật, nhưng giá trị đó không được ghi ra file.
+/// The copy being edited may still hold the value of a secret variable, but that value must not be
+/// written to file.
 fn unwritten(doc: &Doc) -> Vec<String> {
     let variables = match doc {
         Doc::Collection(doc) => &doc.variables,

@@ -1,9 +1,9 @@
-//! Mẫu header lấy từ nơi khác vào workspace.
+//! Brings header presets from elsewhere into the workspace.
 
 use s1post_store::{HeaderPreset, new_id};
 
-/// Thêm mẫu từ nơi khác. Mẫu đã có y hệt thì bỏ qua, trùng tên mà khác nội dung thì đánh số. Trả về ID
-/// của những mẫu đã thêm.
+/// Adds presets from elsewhere. An identical preset is skipped; the same name with different
+/// content gets a number. Returns the IDs of the added presets.
 pub fn add_missing(presets: &mut Vec<HeaderPreset>, incoming: &[HeaderPreset]) -> Vec<String> {
     let mut added = vec![];
     for one in incoming {

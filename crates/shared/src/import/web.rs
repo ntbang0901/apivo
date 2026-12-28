@@ -1,4 +1,4 @@
-//! Tải một file từ địa chỉ web, và nhận ra địa chỉ nào thật ra là một repo Git.
+//! Downloading a file from a web address, and telling which addresses are really Git repositories.
 
 use std::time::Duration;
 
@@ -15,7 +15,8 @@ pub enum Address {
     File {
         url: String,
         name: String,
-        /// Trang xem file của một repo riêng thì không tải thẳng được, lúc đó chép repo về.
+        /// The file page of a private repository cannot be downloaded directly, so copy the
+        /// repository then.
         repo: Option<Repo>,
     },
     Repo(Repo),
@@ -25,13 +26,13 @@ pub enum Address {
 pub struct Repo {
     pub url: String,
     pub name: String,
-    /// Trống là nhánh mặc định.
+    /// Empty means the default branch.
     pub branch: String,
-    /// Thư mục trong repo mà địa chỉ trỏ tới.
+    /// The folder inside the repository that the address points to.
     pub inside: String,
 }
 
-/// `None` khi chữ này không phải một địa chỉ.
+/// `None` when this text is not an address.
 pub fn address(text: &str) -> Option<Address> {
     if text.contains(char::is_whitespace) {
         return None;
@@ -89,7 +90,7 @@ pub fn address(text: &str) -> Option<Address> {
         ("bitbucket.org", [owner, name, "src", rest @ ..]) => {
             let project = at(&format!("{owner}/{name}"));
             let path = rest.join("/");
-            // Địa chỉ của thư mục kết thúc bằng dấu gạch chéo.
+            // A folder address ends with a slash.
             if url.path().ends_with('/') {
                 let (branch, inside) = path.split_once('/').unwrap_or((&path, ""));
                 return Some(folder(&project, branch, inside));
@@ -136,8 +137,9 @@ pub fn repo_at(url: &str) -> Option<Repo> {
     }
 }
 
-/// Repo mà `link` trỏ tới, khi nơi đó đã trả về một trang web thay vì một file. Tên của máy chủ tự
-/// dựng không nói nó có phải nơi chứa repo không, còn trang của nó, kể cả trang đăng nhập, thì có.
+/// The repository `link` points to, when the place returned a web page instead of a file. The host
+/// name of a self-hosted server does not say whether it holds repositories; its pages, the sign-in
+/// page included, do.
 pub fn repo_behind(link: &str, page: &[u8]) -> Option<Repo> {
     let page = String::from_utf8_lossy(page).to_lowercase();
     let is_from = |names: &[&str]| names.iter().any(|name| page.contains(name));
@@ -174,7 +176,7 @@ pub fn repo_behind(link: &str, page: &[u8]) -> Option<Repo> {
     }
 }
 
-/// `rest` là phần `nhánh/đường/dẫn` của một trang xem file.
+/// `rest` is the `branch/path/to` part of a file page.
 fn shown_file(raw: String, project: &str, rest: &str) -> Address {
     let (branch, inside) = rest.split_once('/').unwrap_or((rest, ""));
     let fallback = match folder(project, branch, inside) {
@@ -191,8 +193,8 @@ fn shown_file(raw: String, project: &str, rest: &str) -> Address {
     }
 }
 
-/// Azure DevOps ghi nhánh và đường dẫn trong phần sau dấu `?`, và file nào cũng phải đăng nhập,
-/// nên lúc nào cũng chép repo.
+/// Azure DevOps puts the branch and path after the `?`, and every file needs a sign-in, so the
+/// repository is always copied.
 fn azure(url: &Url, parts: &[&str], at: &impl Fn(&str) -> String) -> Option<Address> {
     let marker = parts.iter().position(|part| *part == "_git")?;
     let project = parts.get(..marker + 2)?.join("/");
@@ -201,7 +203,7 @@ fn azure(url: &Url, parts: &[&str], at: &impl Fn(&str) -> String) -> Option<Addr
             .find(|(key, _)| key == name)
             .map(|(_, value)| value.into_owned())
     };
-    // `version` là `GB<nhánh>` hoặc `GT<tag>`.
+    // `version` is `GB<branch>` or `GT<tag>`.
     let version = query("version").unwrap_or_default();
     let branch = version
         .strip_prefix("GB")
@@ -217,7 +219,7 @@ fn decoded(text: &str) -> String {
         .into_owned()
 }
 
-/// Nhánh và thư mục lấy từ thanh địa chỉ, nơi chữ có dấu và khoảng trắng đã bị mã hóa.
+/// Branch and folder taken from the address bar, where accented letters and spaces arrive encoded.
 fn folder(url: &str, branch: &str, inside: &str) -> Address {
     repo(url, &decoded(branch), &decoded(inside))
 }
@@ -236,7 +238,7 @@ fn repo(url: &str, branch: &str, inside: &str) -> Address {
     })
 }
 
-/// Tên lấy từ đường dẫn, không kèm phần sau dấu `?` vì ở đó hay có token.
+/// A name taken from the path, without the part after `?`, which often holds a token.
 fn file_at(url: String) -> Address {
     let parsed = Url::parse(&url).ok();
     let last = parsed
@@ -258,15 +260,15 @@ fn file_at(url: String) -> Address {
     }
 }
 
-/// Tải nhiều file bằng cùng một kết nối. Câu lỗi là cho người dùng.
+/// Downloads many files over one connection. The message is for the user.
 pub struct Downloader {
     client: Client,
     options: SendOptions,
 }
 
 impl Downloader {
-    /// Lỗi ngoài là app hỏng, lỗi trong là cài đặt mạng của người dùng chưa dùng được.
-    /// Lỗi là cài đặt mạng chưa dùng được.
+    /// The outer error means the app is broken; the inner one means the user's network settings
+    /// cannot be used yet.
     pub fn new(config: ClientConfig, verify_tls: bool) -> Result<Self, String> {
         let options = SendOptions {
             timeout: Some(LIMIT),
@@ -278,7 +280,7 @@ impl Downloader {
         Ok(Self { client, options })
     }
 
-    /// Nội dung, kèm địa chỉ mà nó thật sự nằm sau khi đã đi theo các lần chuyển hướng.
+    /// The content, with the address it really lives at after following redirects.
     pub async fn get(&self, url: &str) -> Result<(Vec<u8>, String), String> {
         let url = UrlDef::parse(url).to_wire(Encoding::Standard);
         let mut headers = Headers::new();
@@ -299,10 +301,10 @@ impl Downloader {
                 exchange.last().request.url.to_string(),
             )),
             status @ (401 | 403 | 404) => Err(format!(
-                "địa chỉ này trả về mã {status}. Nếu phải đăng nhập mới xem được thì hãy tải file về máy \
-                 rồi chọn file"
+                "this address returned status {status}. If it needs a sign-in to view, download \
+                    the file and then pick it"
             )),
-            status => Err(format!("địa chỉ này trả về mã {status}")),
+            status => Err(format!("this address returned status {status}")),
         }
     }
 }
@@ -337,8 +339,8 @@ mod tests {
             "đơn.json"
         );
         assert_eq!(
-            file("https://git.cong-ty.vn/n/a/b/-/blob/main/x.yaml?ref_type=heads").0,
-            "https://git.cong-ty.vn/n/a/b/-/raw/main/x.yaml"
+            file("https://git.company.test/n/a/b/-/blob/main/x.yaml?ref_type=heads").0,
+            "https://git.company.test/n/a/b/-/raw/main/x.yaml"
         );
         assert_eq!(
             file("https://bitbucket.org/a/b/src/main/x.json").0,
@@ -363,8 +365,8 @@ mod tests {
             whole("https://github.com/a/b")
         );
         assert_eq!(
-            cloned("https://git.cong-ty.vn/n/a.git"),
-            whole("https://git.cong-ty.vn/n/a.git")
+            cloned("https://git.company.test/n/a.git"),
+            whole("https://git.company.test/n/a.git")
         );
         assert_eq!(
             cloned("git@github.com:a/b.git"),
@@ -428,18 +430,16 @@ mod tests {
         let part = |url: &str| {
             (
                 url.to_owned(),
-                "tinh-nang/moi".to_owned(),
+                "feature/new".to_owned(),
                 "api/v1".to_owned(),
             )
         };
         assert_eq!(
-            cloned("https://dev.azure.com/o/p/_git/r?path=/api/v1&version=GBtinh-nang/moi"),
+            cloned("https://dev.azure.com/o/p/_git/r?path=/api/v1&version=GBfeature/new"),
             part("https://dev.azure.com/o/p/_git/r")
         );
         assert_eq!(
-            cloned(
-                "https://o.visualstudio.com/p/_git/r?version=GBtinh-nang%2Fmoi&path=%2Fapi%2Fv1"
-            ),
+            cloned("https://o.visualstudio.com/p/_git/r?version=GBfeature%2Fnew&path=%2Fapi%2Fv1"),
             part("https://o.visualstudio.com/p/_git/r")
         );
         assert_eq!(

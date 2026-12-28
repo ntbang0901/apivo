@@ -1,4 +1,4 @@
-//! Môi trường, biến toàn cục và file `.env` của một lần nhập.
+//! The environments, global variables and `.env` files of an import.
 
 use std::collections::{HashMap, HashSet};
 
@@ -19,14 +19,14 @@ struct Planned<'p> {
     id: String,
     old: Option<String>,
     doc: &'p EnvironmentDoc,
-    /// Tên trong workspace, có thể khác tên trong file.
+    /// Name in the workspace, which may differ from the name in the file.
     name: &'p str,
     take: Take,
     job: usize,
 }
 
 impl<D: Desk> Writer<'_, D> {
-    /// `names` là tên của các môi trường theo ID từng dòng.
+    /// `names` are the environment names by row ID.
     pub(super) fn environments(
         &mut self,
         jobs: &[Job],
@@ -105,7 +105,8 @@ impl<D: Desk> Writer<'_, D> {
             .map(|entry| entry.doc.clone());
         let id = match (plan.take, old, known.as_deref()) {
             (Take::Replace, Some(old), Some(Doc::Environment(known))) => {
-                // App khác không có những thứ này, nên thiếu trong file không có nghĩa là muốn bỏ.
+                // Other apps do not have these, so their absence from a file does not mean they
+                // should be removed.
                 let kept =
                     |new: String, old: &str| if new.is_empty() { old.to_owned() } else { new };
                 doc.color = kept(doc.color, &known.color);
@@ -142,7 +143,8 @@ impl<D: Desk> Writer<'_, D> {
         for one in incoming {
             match known.iter_mut().find(|known| known.name == one.name) {
                 Some(known) => {
-                    // Giá trị riêng thắng giá trị trong file, nên để lại thì giá trị mới không được dùng.
+                    // A private value beats the value in the file, so leaving it would keep the new
+                    // value from being used.
                     self.desk.forget_value(GLOBALS, &one.name)?;
                     *known = one;
                 }
@@ -164,7 +166,7 @@ impl<D: Desk> Writer<'_, D> {
             None => {
                 let name = choice.name.trim();
                 if name.is_empty() {
-                    return Err(Error::invalid("môi trường phải có tên").into());
+                    return Err(Error::invalid("an environment needs a name").into());
                 }
                 let doc = EnvironmentDoc {
                     name: name.to_owned(),
@@ -177,14 +179,19 @@ impl<D: Desk> Writer<'_, D> {
         fill(self.desk, &id, &choice.variables)?;
         if choice.watch {
             let path = row.disk_path();
-            let path =
-                path.ok_or_else(|| Error::refused("chỉ theo dõi được file chọn từ máy này"))?;
+            let path = path.ok_or_else(|| {
+                Error::refused(
+                    "only a file picked from this machine can be \
+                    watched",
+                )
+            })?;
             let seen = bundle.environments.first();
             self.desk.watch(
                 EnvFile {
                     environment: id.clone(),
                     path: path.display().to_string(),
-                    // File có thể đã đổi từ lúc xem trước. Để trống thì lần xem đầu tiên sẽ so nội dung.
+                    // The file may have changed since the preview. Left empty so the first check
+                    // compares the content.
                     stamp: String::new(),
                 },
                 seen.map_or(&[], |one| &one.variables),
@@ -201,7 +208,7 @@ fn with_id(id: &str, doc: Doc) -> Tree {
     }
 }
 
-/// Một biến lấy từ file `.env`, giá trị ở lại trên máy này.
+/// A variable taken from a `.env` file; its value stays on this machine.
 #[derive(Clone, Deserialize, TS)]
 pub struct EnvValue {
     pub name: String,
@@ -209,7 +216,8 @@ pub struct EnvValue {
     pub secret: bool,
 }
 
-/// Đặt giá trị cho các biến của một environment. File của workspace chỉ ghi rằng biến có mặt.
+/// Sets values for the variables of an environment. The workspace file only records that a variable
+/// exists.
 pub fn fill<D: Desk>(desk: &mut D, environment: &str, values: &[EnvValue]) -> Result<(), D::Error> {
     let mut variables = desk.variables(environment)?;
     let mut secrets = vec![];

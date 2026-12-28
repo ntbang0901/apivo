@@ -1,4 +1,4 @@
-//! Đọc từ file đúng những phần tử được chọn, cùng những gì cần đi theo chúng.
+//! Reads exactly the selected items from the files, together with what has to go with them.
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -10,22 +10,23 @@ use s1post_store::{Doc, GLOBALS, Kind, StoreError, Tree, Workspace, id_from};
 
 pub struct Title {
     pub name: String,
-    /// ID gốc của các collection, theo thứ tự trong `Export`. Giá trị biến được cất theo ID này, còn
-    /// collection chỉ xuất một phần thì mang ID khác.
+    /// Original IDs of the collections, in the order of `Export`. Variable values are stored under
+    /// this ID, while a partially exported collection gets another one.
     pub layers: Vec<String>,
 }
 
-/// Những gì đọc từ file, trước khi ghép giá trị của máy này.
+/// What was read from the files, before this machine's values are merged in.
 pub struct Picked {
     pub export: Export,
     pub(super) title: Title,
     pub paths: HashMap<String, String>,
-    /// Thứ được chọn mà không vào được file: file hỏng, mock, dataset, monitor và mẫu header.
+    /// Selected things that cannot go into a file: broken files, mocks, datasets, monitors and
+    /// header presets.
     pub left_out: Vec<Omission>,
 }
 
 impl Picked {
-    /// Cây đọc thẳng từ file của app khác, chưa nằm trong workspace nào.
+    /// A tree read straight from another app's file, not in any workspace yet.
     pub fn loose(export: Export, title: String) -> Self {
         let collections = export.collections.iter();
         let collections = collections.map(|tree| (tree.id.clone(), tree.doc.name().to_owned()));
@@ -57,7 +58,7 @@ impl Picked {
             }
         };
         let mut wanted: HashSet<&str> = HashSet::new();
-        // Theo thứ tự trong cây chứ không theo thứ tự bấm chọn, để xuất lại ra y như cũ.
+        // In tree order rather than selection order, so exporting again gives the same output.
         let mut roots = BTreeMap::new();
         let mut chosen = vec![];
         let mut wants_globals = false;
@@ -153,7 +154,7 @@ impl Picked {
                 },
             });
         }
-        // TODO: bỏ khi định dạng của s1post chứa được mock, dataset và monitor.
+        // TODO: remove once the s1post format can hold mocks, datasets and monitors.
         let homeless = files.mocks().iter().chain(files.datasets());
         for id in homeless.filter(|_| is_everything) {
             let entry = files.get(id)?;
@@ -187,8 +188,8 @@ impl Picked {
     }
 }
 
-/// Giữ những phần tử được chọn cùng đường đi tới chúng, vì biến, xác thực và script nằm trên đường
-/// đó.
+/// Keeps the selected items and the path to them, because variables, authorization and scripts sit
+/// on that path.
 fn prune(tree: &Tree, wanted: &HashSet<&str>) -> Option<Tree> {
     if wanted.contains(tree.id.as_str()) {
         return Some(tree.clone());
@@ -205,8 +206,8 @@ fn prune(tree: &Tree, wanted: &HashSet<&str>) -> Option<Tree> {
     })
 }
 
-/// Collection chỉ xuất một phần thì mang ID riêng, để nhập lại không đè lên bản đầy đủ. Trả về tên
-/// của nó.
+/// A partially exported collection gets its own ID, so importing it does not overwrite the full
+/// one. Returns its name.
 fn narrow(tree: &mut Tree, files: &Workspace, wanted: &HashSet<&str>) -> String {
     let mut inside: Vec<&str> = wanted
         .iter()
@@ -225,7 +226,7 @@ fn narrow(tree: &mut Tree, files: &Workspace, wanted: &HashSet<&str>) -> String 
     name
 }
 
-/// Ghi đường đi tới từng phần tử được xuất, và nêu những file hỏng nằm trong đó.
+/// Records the path to each exported item, and names the broken files inside them.
 fn walk(
     files: &Workspace,
     id: &str,
@@ -247,7 +248,8 @@ fn walk(
         || wanted
             .iter()
             .any(|one| files.lineage(one).iter().any(|line| line.id == id));
-    // File hỏng không đọc được tên nên chỉ biết là nằm trong phần tử đang xuất.
+    // The name of a broken file cannot be read, so all that is known is that it sits inside the
+    // item being exported.
     if !is_taken && entry.problem.is_none() {
         return;
     }

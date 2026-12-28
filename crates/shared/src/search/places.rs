@@ -1,5 +1,5 @@
-//! Mỗi loại phần tử tự khai những chỗ có chữ tìm được của mình. Thêm một loại phần tử thì viết
-//! `Searchable` cho nó rồi thêm một dòng vào `parts_of`.
+//! Each kind of item declares its own searchable places. To add a kind, write `Searchable` for it
+//! and add one line to `parts_of`.
 
 use std::{borrow::Cow, fmt::Write};
 
@@ -14,7 +14,7 @@ use ts_rs::TS;
 
 use super::auth;
 
-/// Loại chỗ, cũng là thứ người dùng lọc theo.
+/// Kind of place, which is also what the user filters by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "SearchPlace")]
@@ -33,7 +33,7 @@ pub enum Place {
     Checks,
 }
 
-/// Đường tới một ô trong tài liệu, viết ra thành JSON pointer.
+/// The path to a field in the document, written out as a JSON pointer.
 #[derive(Clone, Copy)]
 pub struct At<'a> {
     parent: Option<&'a At<'a>>,
@@ -67,7 +67,7 @@ impl<'a> At<'a> {
         }
     }
 
-    /// Tên trường ngoài cùng, ví dụ `headers` với một ô nằm trong bảng header.
+    /// Name of the outermost field, for example `headers` for a field in the header table.
     pub fn field(&self) -> &str {
         match (self.parent, self.key) {
             (Some(At { parent: None, .. }), Key::Name(name)) => name,
@@ -81,7 +81,7 @@ impl<'a> At<'a> {
             return String::new();
         };
         let mut pointer = parent.pointer();
-        // Ghi vào String thì không bao giờ hỏng.
+        // Writing into a String never fails.
         let _ = match self.key {
             Key::Name(name) => write!(pointer, "/{}", name.replace('~', "~0").replace('/', "~1")),
             Key::Index(index) => write!(pointer, "/{index}"),
@@ -90,15 +90,15 @@ impl<'a> At<'a> {
     }
 }
 
-/// Một đoạn chữ tìm được.
+/// One piece of text found.
 pub struct Piece<'a> {
     pub place: Place,
     pub at: At<'a>,
-    /// Tên của những thứ chứa đoạn chữ này: ví dụ hay body đã lưu, rồi tới dòng trong bảng. Trống
-    /// là không có.
+    /// Names of what holds this text: the example or saved body, then the table row. Empty means
+    /// none.
     pub names: [&'a str; 2],
     pub text: Cow<'a, str>,
-    /// Chỉ được nói là có khớp, không được in ra.
+    /// Only report that it matches, never print it.
     pub secret: bool,
 }
 
@@ -121,10 +121,10 @@ pub fn parts_of(doc: &Doc) -> &dyn Searchable {
     }
 }
 
-/// Đi qua các ô của một loại chỗ.
+/// Walks the fields of one kind of place.
 struct Walk<'a, 'v> {
     place: Place,
-    /// Ví dụ hay body đã lưu đang đi qua.
+    /// The example or saved body being walked.
     owner: &'a str,
     visit: Visit<'v>,
 }
@@ -160,7 +160,7 @@ impl Walk<'_, '_> {
         }
     }
 
-    /// Chỉ những ô của kiểu body đang chọn. Các ô khác còn giữ chữ cũ nhưng không hiện ra.
+    /// Only the fields of the selected body type. The others keep old text but are not shown.
     fn body(&mut self, at: At<'_>, body: &BodyDoc) {
         match body.kind {
             BodyKind::None => {}
@@ -183,7 +183,8 @@ impl Walk<'_, '_> {
                     self.named(at.key("name"), &part.name, &part.name);
                     self.named(at.key("description"), &part.name, &part.description);
                     self.named(at.key("contentType"), &part.name, &part.content_type);
-                    // Đổi qua lại giữa chữ và file thì phần kia vẫn nằm trong file mà không hiện ra.
+                    // Switching between text and file leaves the other part in the file without
+                    // showing it.
                     if part.kind == PartKind::Text {
                         self.named(at.key("value"), &part.name, &part.value);
                         continue;
@@ -209,7 +210,7 @@ impl Walk<'_, '_> {
         };
         let parent = ROOT.key("settings");
         let at = parent.key("proxy");
-        // Địa chỉ có `@` thì có thể mang mật khẩu gõ liền.
+        // An address with `@` may carry a password typed into it.
         self.give(at.key("url"), "", Cow::Borrowed(url), url.contains('@'));
         self.text(at.key("username"), username.as_deref().unwrap_or_default());
         let password = password.as_deref().unwrap_or_default();
@@ -252,7 +253,8 @@ impl Walk<'_, '_> {
         }
     }
 
-    /// Tham số thêm khi lấy token. Tên do người dùng đặt nên ô nào cần che phải xem từng dòng.
+    /// Extra parameters for fetching a token. The user names them, so each row is checked for
+    /// whether to mask it.
     fn extra_params(&mut self, at: At<'_>, rows: &[Value]) {
         for (index, row) in rows.iter().enumerate() {
             let at = at.index(index);
@@ -290,7 +292,7 @@ impl Walk<'_, '_> {
         for (index, variable) in variables.iter().enumerate() {
             let at = at.index(index);
             self.named(at.key("name"), &variable.name, &variable.name);
-            // Giá trị của biến bí mật không nằm ở đây, nhưng bản nháp có thể còn sót.
+            // The value of a secret variable is not here, but a draft may still have it.
             if let (Some(value), false) = (&variable.value, variable.secret) {
                 self.give(at.key("value"), &variable.name, value_text(value), false);
             }
@@ -300,7 +302,7 @@ impl Walk<'_, '_> {
     }
 }
 
-/// Giá trị dưới dạng chữ, như người dùng thấy trong ô nhập.
+/// The value as text, as the user sees it in the input.
 pub fn value_text(value: &Value) -> Cow<'_, str> {
     match value {
         Value::Null => Cow::Borrowed(""),
@@ -309,7 +311,7 @@ pub fn value_text(value: &Value) -> Cow<'_, str> {
     }
 }
 
-/// Chỉ gồm `{{biến}}`, nên không lộ gì khi hiện ra.
+/// Made of `{{variable}}` only, so showing it reveals nothing.
 fn is_template(text: &str) -> bool {
     let mut rest = text;
     while let Some((before, after)) = rest.split_once("{{") {

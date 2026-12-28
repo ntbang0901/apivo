@@ -1,4 +1,4 @@
-//! Chỗ nào trong một phần tử là mật khẩu hay token người dùng gõ thẳng vào.
+//! Which places in an item are passwords or tokens the user typed directly.
 
 use s1post_runner::{MASK, Redactor};
 use s1post_store::CheckDoc;
@@ -8,7 +8,8 @@ pub fn is_secret_param(kind: &str, name: &str) -> bool {
     kind == "apikey" && name == "value" || Redactor::new().named(name, "x") == MASK
 }
 
-/// Tên của ô trong bảng `[{ name, value }]`, ví dụ tham số gửi kèm khi xin token OAuth.
+/// Name of a field in a `[{ name, value }]` table, for example parameters sent when requesting an
+/// OAuth token.
 pub fn row_name(row: &Map<String, Value>) -> Option<&str> {
     row.get("value")?;
     row.get("name").or_else(|| row.get("key"))?.as_str()
@@ -31,9 +32,9 @@ pub fn each_secret(kind: &str, name: &str, value: &Value, tell: &mut impl FnMut(
     }
 }
 
-/// Giá trị mong đợi sau khi che, khi tên nào đó trên đường dẫn nghe như của một bí mật.
+/// The expected value after masking, when a name along the path sounds like a secret.
 pub fn hidden_expectation(check: &CheckDoc, strict: &Redactor) -> Option<String> {
-    // Kiểu và độ dài không nói ra giá trị.
+    // Type and length do not give the value away.
     if matches!(check.op.as_str(), "type" | "length") {
         return None;
     }

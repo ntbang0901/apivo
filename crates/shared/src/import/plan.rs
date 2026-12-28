@@ -1,4 +1,4 @@
-//! Bản kế hoạch: từng file đã đọc được gì, chưa động tới workspace.
+//! The plan: what was read from each file, with the workspace not touched yet.
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -21,25 +21,26 @@ use crate::Error;
 pub struct Plan {
     pub space: String,
     pub rows: Vec<Arc<Row>>,
-    /// File trong thư mục mà không định dạng nào nhận.
+    /// Files in a folder that no format accepts.
     pub ignored: Vec<String>,
-    /// Tên biến của mọi môi trường đang có trong workspace.
+    /// Variable names of every environment in the workspace.
     environment_variables: BTreeSet<String>,
 }
 
-/// Một dòng trong danh sách nhập.
+/// One row of the import list.
 pub struct Row {
     pub id: String,
     pub name: String,
     pub format: Option<&'static dyn Format>,
     pub options: Map<String, Value>,
     pub outcome: Result<Bundle, Unreadable>,
-    /// File `.env` mà collection cạnh nó đã giữ mọi biến: tên collection đó.
+    /// A `.env` file whose variables the collection next to it already holds: that collection's
+    /// name.
     pub covered_by: Option<String>,
     origin: Option<Origin>,
 }
 
-/// Đọc theo định dạng nào, với những lựa chọn nào.
+/// Which format to read as, with which options.
 type ReadAs = (&'static dyn Format, Map<String, Value>);
 
 #[derive(Clone)]
@@ -68,7 +69,7 @@ impl Row {
         variables.map(|one| &*one.name)
     }
 
-    /// Collection có một biến bí mật mang tên như vậy.
+    /// The collection has a secret variable with such a name.
     fn hides_under(&self, is_taken: impl Fn(&str) -> bool) -> bool {
         let is_known = |one: &VariableDoc| one.secret && is_taken(&one.name);
         let bundle = self.outcome.as_ref().ok();
@@ -79,7 +80,7 @@ impl Row {
         })
     }
 
-    /// Collection đi cùng các môi trường, không có thì thư mục chứa file.
+    /// The collection the environments go with; without one, the folder holding the file.
     fn owner(&self) -> &str {
         let bundle = self.outcome.as_ref().ok();
         let collection = bundle.and_then(|bundle| bundle.collections.first());
@@ -91,8 +92,9 @@ impl Row {
 }
 
 impl Plan {
-    /// `before` là bản cũ của cùng lần nhập. File nào vẫn còn thì giữ cách đọc đã chọn.
-    /// `environment_variables` là tên các biến môi trường workspace đang có.
+    /// `before` is the previous version of the same import; files still present keep the chosen way
+    /// of reading. `environment_variables` are the environment variable names the workspace
+    /// currently has.
     pub fn read(
         space: String,
         environment_variables: BTreeSet<String>,
@@ -124,10 +126,11 @@ impl Plan {
         Ok(plan)
     }
 
-    /// Môi trường có thể nằm ở file khác của cùng lần nhập, nên đọc hết mới biết đủ tên. Dòng nào lỡ đặt tên
-    /// cho bí mật trùng với một biến môi trường thì đọc lại, kẻo giá trị của môi trường được gửi thay nó.
+    /// Environments may be in other files of the same import, so all names are only known after
+    /// reading everything. A row that happened to give a secret the same name as an environment
+    /// variable is read again, or the environment's value would be sent in its place.
     fn avoid_environments(&mut self, stop: &Stop) -> Result<(), Error> {
-        // Mỗi tên biến môi trường nằm ở bao nhiêu dòng.
+        // How many rows each environment variable name appears in.
         let mut holders: HashMap<String, usize> = HashMap::new();
         for row in &self.rows {
             for name in row.environment_variables().collect::<HashSet<_>>() {
@@ -136,7 +139,7 @@ impl Plan {
         }
         for index in 0..self.rows.len() {
             if stop.is_stopped() {
-                return Err(Error::refused("đã hủy"));
+                return Err(Error::refused("cancelled"));
             }
             let row = &self.rows[index];
             let own: HashSet<&str> = row.environment_variables().collect();
@@ -161,8 +164,9 @@ impl Plan {
         Ok(())
     }
 
-    /// Tên các biến môi trường có thể đè lên biến của dòng `id`: của workspace và của những dòng khác.
-    /// Môi trường nằm cùng file thì bộ đọc file đó tự biết, vì có loại file cố ý để môi trường đè lên.
+    /// Environment variable names that can override the variables of row `id`: those of the
+    /// workspace and of the other rows. The file's own reader knows about environments in the same
+    /// file, because some file types mean the environment to override.
     fn names_around(&self, id: &str) -> BTreeSet<String> {
         let others = self.rows.iter().filter(|row| row.id != id);
         let names = others.flat_map(|row| row.environment_variables());
@@ -184,14 +188,15 @@ impl Plan {
                 .count()
         };
         let mut paths = set.picked.clone();
-        // File mô tả cả một thư mục nằm ở cấp ngoài, nên đọc trước để biết file nào thuộc về nó.
+        // A file that describes a whole folder sits one level up, so read it first to know which
+        // files belong to it.
         paths.sort_by_key(|path| depth(path));
         let mut found: Vec<(String, Row)> = vec![];
         let mut used: BTreeSet<String> = BTreeSet::new();
         let mut ignored = set.skipped.clone();
         for path in paths {
             if stop.is_stopped() {
-                return Err(Error::refused("đã hủy"));
+                return Err(Error::refused("cancelled"));
             }
             if used.contains(&path) {
                 continue;
@@ -216,9 +221,10 @@ impl Plan {
             found.push((path.clone(), row));
             used.extend(taken.into_iter().filter(|other| *other != path));
         }
-        // Một file đứng trước có thể thuộc về file đứng sau, ví dụ request nằm cạnh file mô tả collection.
+        // An earlier file may belong to a later one, for example a request next to the file
+        // describing the collection.
         found.retain(|(path, _)| !used.contains(path));
-        // Thư mục xếp theo tên file, còn người dùng nhớ thứ tự trong cây.
+        // The folder is sorted by file name, while the user remembers the order of the tree.
         found.sort_by_key(|(_, row)| {
             let bundle = row.outcome.as_ref().ok();
             bundle.and_then(|bundle| bundle.order).unwrap_or(i64::MAX)
@@ -231,8 +237,8 @@ impl Plan {
         Ok(())
     }
 
-    /// Tên các môi trường của từng dòng. Hai collection mỗi bên một môi trường `Local` thì nhìn tên phải
-    /// biết của bên nào.
+    /// Environment names of each row. When two collections each have a `Local` environment, the
+    /// name has to say which is which.
     pub fn environment_names(&self) -> HashMap<&str, Vec<String>> {
         let mut sources: HashMap<&str, usize> = HashMap::new();
         for row in self.rows.iter().filter(|row| !row.is_dotenv()) {
@@ -242,7 +248,7 @@ impl Plan {
             }
         }
         let name = |row: &Row, doc: &EnvironmentDoc| {
-            // File `.env` thì người dùng tự đặt tên trước khi nhập.
+            // The user names a `.env` file before importing it.
             match !row.is_dotenv() && sources[&*doc.name] > 1 {
                 true => format!("{} ({})", doc.name, row.owner()),
                 false => doc.name.clone(),
@@ -268,14 +274,14 @@ impl Plan {
         (!old.options.is_empty()).then(|| (format, old.options.clone()))
     }
 
-    /// Đọc lại một file theo lựa chọn mới.
+    /// Reads a file again with a new option.
     pub fn reread(&self, file: &str, options: Map<String, Value>) -> Result<Row, Error> {
         let old = self.rows.iter().find(|row| row.id == file);
         let format = old.and_then(|row| row.format).ok_or_else(gone)?;
         self.reread_as(file, format, options)
     }
 
-    /// Đọc lại một file theo một định dạng chỉ định, kể cả file chưa nhận ra.
+    /// Reads a file again as a given format, including a file not recognized yet.
     pub fn reread_as(
         &self,
         file: &str,
@@ -290,7 +296,7 @@ impl Plan {
         row.map(|(row, _)| row).ok_or_else(gone)
     }
 
-    /// Bản kế hoạch với một dòng được thay.
+    /// The plan with one row replaced.
     pub fn with_row(&self, row: Row) -> Result<Self, Error> {
         let at = self.rows.iter().position(|old| old.id == row.id);
         let mut rows = self.rows.clone();
@@ -304,8 +310,9 @@ impl Plan {
     }
 }
 
-/// Bruno và file `.http` chép giá trị trong `.env` vào biến của collection, nên nhập thêm chính file đó
-/// thành môi trường là có hai bản của cùng một bí mật. File còn biến nào khác thì không đánh dấu.
+/// Bruno and `.http` files copy `.env` values into collection variables, so importing that file as
+/// an environment too would keep two copies of the same secret. A file with any other variable is
+/// not marked.
 fn mark_covered(found: &mut [(String, Row)]) {
     for index in 0..found.len() {
         let (path, row) = &found[index];
@@ -339,17 +346,17 @@ fn mark_covered(found: &mut [(String, Row)]) {
 }
 
 fn gone() -> Error {
-    Error::not_found("file này không còn trong lần nhập")
+    Error::not_found("this file is no longer part of the import")
 }
 
-/// Mục lục trong bản sao lưu của Postman và file gốc của một workspace: không có gì để nhập, mà báo
-/// "bỏ qua" thì người dùng lại tưởng mất dữ liệu.
+/// The index of a Postman backup and the root file of a workspace: there is nothing to import, and
+/// reporting "skipped" would make the user think data was lost.
 fn is_known_leftover(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     ["archive.json", "s1post.yaml"].contains(&name)
 }
 
-/// `None` khi không nhận ra một file nằm trong thư mục. File được chỉ đích danh thì luôn có một dòng.
+/// `None` when a file inside a folder is not recognized. A file named directly always has a row.
 fn read_file(
     id: String,
     origin: Origin,
@@ -416,7 +423,7 @@ fn read_file(
     Some((row(Some(format), options, outcome, Some(origin)), used))
 }
 
-/// Dự án nào cũng có file tên `.env`, nên lấy tên thư mục để phân biệt.
+/// Every project has a file called `.env`, so use the folder name to tell them apart.
 fn name_after_folder(bundle: &mut Bundle, folder: &str) {
     if let Some(environment) = bundle
         .environments
@@ -427,10 +434,10 @@ fn name_after_folder(bundle: &mut Bundle, folder: &str) {
     }
 }
 
-/// Collection và môi trường không tên thì hiện ra thành một dòng trống, không biết là gì.
+/// A collection or environment without a name would show as a blank row, with no clue what it is.
 fn name_unnamed(bundle: &mut Bundle, file: &str) {
     let stem = file.split('.').find(|part| !part.is_empty());
-    let name = stem.unwrap_or("Chưa đặt tên");
+    let name = stem.unwrap_or("Untitled");
     for tree in &mut bundle.collections {
         if tree.doc.name().trim().is_empty() {
             doc_mut(tree).set_name(name.to_owned());
@@ -442,7 +449,7 @@ fn name_unnamed(bundle: &mut Bundle, file: &str) {
     }
 }
 
-/// Đủ để bỏ qua ảnh và file chương trình trong thư mục mà không phải thử từng định dạng.
+/// Enough to skip images and program files in a folder without trying every format.
 fn is_binary(bytes: &[u8]) -> bool {
     let is_utf16 = bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]);
     !is_utf16 && bytes[..bytes.len().min(1024)].contains(&0)

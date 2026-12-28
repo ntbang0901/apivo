@@ -1,4 +1,4 @@
-//! Đặt những gì đã đọc vào workspace theo lựa chọn của người dùng.
+//! Puts what was read into the workspace according to the user's choices.
 
 mod clashes;
 mod collections;
@@ -23,21 +23,21 @@ use super::{
 };
 use crate::{Error, names::copy_name};
 
-/// Nơi các thay đổi của một lần nhập đi qua. App ghi nhớ từng bước để hoàn tác được, dòng lệnh thì
-/// ghi thẳng.
+/// Where the changes of one import go through. The app remembers each step so it can be undone; the
+/// command line writes directly.
 pub trait Desk {
     type Error: From<Error> + From<StoreError>;
 
     fn files(&self) -> &Workspace;
     fn insert(&mut self, tree: &Tree, place: &Place) -> Result<String, Self::Error>;
-    /// Thay một phần tử bằng bản mới. Bản mới giữ ID và chỗ đứng của bản cũ.
+    /// Replaces an item with a new version that keeps the old one's ID and position.
     fn replace(&mut self, id: &str, tree: &Tree) -> Result<String, Self::Error>;
     fn set_variables(&mut self, id: &str, after: Vec<VariableDoc>) -> Result<(), Self::Error>;
-    /// Thêm cách chạy vào một collection có sẵn. Tên đã có thì ghi thêm `from`.
+    /// Adds run setups to an existing collection. When a name is taken, `from` is added to it.
     fn add_runs(&mut self, id: &str, added: Vec<RunConfig>, from: &str) -> Result<(), Self::Error>;
-    /// Trả về số mẫu header đã thêm.
+    /// Returns the number of header presets added.
     fn add_presets(&mut self, incoming: &[HeaderPreset]) -> Result<usize, Self::Error>;
-    /// Giá trị riêng của máy này. Biến bí mật thì vào kho mã hóa.
+    /// Values that belong to this machine only. Secret variables go to the encrypted store.
     fn set_value(
         &mut self,
         scope: &str,
@@ -53,13 +53,13 @@ pub trait Desk {
         name: &str,
         secret: bool,
     ) -> Result<Option<Option<Value>>, Self::Error>;
-    /// Thêm một file dữ liệu vào workspace. Trả về đường dẫn tính từ gốc workspace, có thể khác
-    /// `path`.
+    /// Adds a data file to the workspace. Returns its path from the workspace root, which may
+    /// differ from `path`.
     fn add_file(&mut self, path: &str, text: &str) -> Result<String, Self::Error>;
-    /// Theo dõi file `.env` mà environment này lấy giá trị từ đó.
+    /// Watches the `.env` file this environment takes its values from.
     fn watch(&mut self, file: EnvFile, seen: &[VariableDoc]) -> Result<(), Self::Error>;
 
-    /// Biến khai báo trong một environment hoặc collection.
+    /// Variables declared in an environment or a collection.
     fn variables(&self, id: &str) -> Result<Vec<VariableDoc>, Self::Error> {
         Ok(match self.files().get(id)?.doc.as_ref() {
             Doc::Environment(doc) => doc.variables.clone(),
@@ -74,21 +74,22 @@ pub trait Desk {
     }
 }
 
-/// Nhập gì từ một file, và đặt vào đâu. File không có mặt trong danh sách thì không được nhập.
+/// What to import from one file and where to put it. A file missing from the list is not imported.
 #[derive(Deserialize, TS)]
 #[serde(default)]
 #[ts(optional_fields)]
 #[derive(Default)]
 pub struct FileChoice {
     pub file: String,
-    /// Theo thứ tự collection trong bản kế hoạch.
+    /// In the order of the collections in the plan.
     pub collections: Vec<Take>,
     pub environments: Vec<Take>,
     pub requests: bool,
     pub globals: TakeGlobals,
-    /// Collection hay folder chứa những gì được nhập. Collection đặt vào đây thành một folder.
+    /// The collection or folder that holds what is imported. A collection placed here becomes a
+    /// folder.
     pub place: Option<String>,
-    /// Tên collection mới để chứa request lẻ, khi không chọn chỗ có sẵn.
+    /// Name of the new collection that holds loose requests, when no existing place is chosen.
     pub group: Option<String>,
     pub dotenv: Option<DotenvChoice>,
 }
@@ -98,7 +99,7 @@ pub struct FileChoice {
 pub enum Take {
     #[default]
     Skip,
-    /// Đặt cạnh bản đang có, nếu có.
+    /// Put next to the existing version, if there is one.
     Add,
     Replace,
 }
@@ -108,16 +109,16 @@ pub enum Take {
 pub enum TakeGlobals {
     #[default]
     Skip,
-    /// Chỉ thêm biến chưa có.
+    /// Only add variables that are not there yet.
     Missing,
     Overwrite,
 }
 
-/// File `.env` sau khi người dùng đã xem và sửa.
+/// A `.env` file after the user has looked at it and edited it.
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub struct DotenvChoice {
-    /// Tên environment mới, dùng khi không có `into`.
+    /// Name of the new environment, used when there is no `into`.
     pub name: String,
     pub into: Option<String>,
     pub variables: Vec<EnvValue>,
@@ -127,14 +128,14 @@ pub struct DotenvChoice {
 #[derive(Default, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportDone {
-    /// Những gì vừa thêm hay thay, theo thứ tự trong bản kế hoạch.
+    /// What was just added or replaced, in the order of the plan.
     pub items: Vec<ImportedItem>,
-    /// Số biến toàn cục đã thêm hoặc sửa.
+    /// Number of global variables added or changed.
     pub globals: usize,
-    /// Số mẫu header đã thêm.
+    /// Number of header presets added.
     pub header_presets: usize,
     pub notes: Vec<DoneNote>,
-    /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
+    /// Number of notes left out of `notes` because there were too many.
     pub unlisted: usize,
 }
 
@@ -150,20 +151,20 @@ pub struct DoneNote {
     pub file: String,
     pub place: String,
     pub text: String,
-    /// Phần tử được nhắc tới, khi biết chắc là cái nào.
+    /// The item mentioned, when it is certain which one it is.
     pub item: Option<String>,
     /// The variable of `item` this is about, under the name it has now.
     pub variable: Option<String>,
 }
 
-/// Những mục đứng một mình trong nguồn, chưa nằm trong collection nào.
+/// Entries standing alone in the source, not in any collection.
 fn lone(bundle: &Bundle) -> Vec<Doc> {
     let requests = bundle.requests.iter().cloned().map(Box::new);
     let requests = requests.map(Doc::Request);
     requests.chain(bundle.others.iter().cloned()).collect()
 }
 
-/// Lần nhập này có cất giá trị bí mật không, tức có cần khóa mã hóa không.
+/// Whether this import stores any secret value, which means an encryption key is needed.
 pub fn needs_key(plan: &Plan, choices: &[FileChoice]) -> bool {
     choices.iter().any(|choice| {
         let asked = choice
@@ -193,16 +194,17 @@ fn has_secrets(bundle: &Bundle) -> bool {
 pub struct Writer<'d, D: Desk> {
     desk: &'d mut D,
     pub done: ImportDone,
-    /// ID mới của các environment vừa nhập, theo ID cũ và theo tên trong từng file.
+    /// New IDs of the environments just imported, by old ID and by name within each file.
     environments: HashMap<String, String>,
     landed: Vec<Landed>,
-    /// File đang được nhập, `None` khi là collection gom request của nhiều file.
+    /// The file being imported, `None` for a collection gathering requests from several files.
     job: Option<usize>,
-    /// File dữ liệu của file đang nhập phải ghi dưới tên khác: tên trong bản đọc, tên trên đĩa.
+    /// Data files of the current file that had to be written under another name: name as read, name
+    /// on disk.
     renamed: HashMap<String, String>,
 }
 
-/// Một phần tử đã nằm trong workspace, và tên của nó lúc còn trong file.
+/// An item that is now in the workspace, and the name it had in the file.
 struct Landed {
     id: String,
     name: String,
@@ -227,7 +229,8 @@ impl<'d, D: Desk> Writer<'d, D> {
         let mut jobs: Vec<Job> = vec![];
         for choice in choices {
             let row = plan.rows.iter().find(|row| row.id == choice.file);
-            let row = row.ok_or_else(|| Error::invalid("file này không còn trong lần nhập"))?;
+            let row =
+                row.ok_or_else(|| Error::invalid("this file is no longer part of the import"))?;
             let bundle = row.outcome.as_ref();
             let bundle =
                 bundle.map_err(|error| Error::refused(format!("{}: {error}", row.name)))?;
@@ -239,7 +242,8 @@ impl<'d, D: Desk> Writer<'d, D> {
             .zip(&bundles)
             .map(|((row, _, choice), bundle)| (row, &**bundle, choice))
             .collect();
-        // Collection nhắc tới environment, kể cả environment nằm ở file khác, nên environment vào trước.
+        // Collections refer to environments, including ones in other files, so environments go in
+        // first.
         self.environments(&jobs, &plan.environment_names())?;
         let mut groups: BTreeMap<&str, Vec<Doc>> = BTreeMap::new();
         for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
@@ -257,7 +261,7 @@ impl<'d, D: Desk> Writer<'d, D> {
                         groups.entry(name.trim()).or_default().extend(lone(bundle));
                     }
                     (None, None) => {
-                        return Err(Error::invalid("chưa chọn nơi chứa các request").into());
+                        return Err(Error::invalid("choose where to put the requests").into());
                     }
                 }
             }
@@ -278,7 +282,7 @@ impl<'d, D: Desk> Writer<'d, D> {
         Ok(())
     }
 
-    /// Bản sao cùng tên với bản đang có thì thêm "(bản sao)" để còn phân biệt được.
+    /// A copy with the same name as the existing one gets "(copy)" so they can be told apart.
     fn name_copy(&self, name: &mut String, old: Option<&str>) -> Result<(), D::Error> {
         if let Some(old) = old
             && self.desk.files().get(old)?.doc.name() == name
@@ -296,7 +300,10 @@ impl<'d, D: Desk> Writer<'d, D> {
                 self.done.notes.push(DoneNote {
                     file: file.to_owned(),
                     place: one.path.clone(),
-                    text: format!("workspace đã có file cùng tên nên dữ liệu được ghi vào {name}"),
+                    text: format!(
+                        "the workspace already has a file with that name, so the data \
+                        was written to {name}"
+                    ),
                     item: None,
                     variable: None,
                 });
@@ -313,7 +320,7 @@ impl<'d, D: Desk> Writer<'d, D> {
         Ok(())
     }
 
-    /// `name` là tên trong file, có thể khác tên trong workspace khi là bản sao.
+    /// `name` is the name in the file, which may differ from the workspace name for a copy.
     fn imported(&mut self, id: &str, name: &str) -> Result<(), D::Error> {
         let entry = self.desk.files().get(id)?;
         self.landed.push(Landed {
@@ -339,7 +346,7 @@ impl<'d, D: Desk> Writer<'d, D> {
         for one in &landed {
             places.add(&one.id, &one.name, self.desk.files());
         }
-        // Lời chú có thể nói về một biến, thứ chỉ thấy được khi mở phần tử chứa nó.
+        // A note may be about a variable, which is only visible when the item holding it is opened.
         let only = match landed[..] {
             [one] => Some(&one.id),
             _ => None,
@@ -358,8 +365,8 @@ impl<'d, D: Desk> Writer<'d, D> {
     }
 }
 
-/// Lấy giá trị bí mật ra khỏi biến trước khi biến được ghi vào file. Giá trị trống nghĩa là app cũ
-/// không xuất nó ra, nên không được đè lên giá trị đang có.
+/// Takes secret values out of variables before the variables are written to file. An empty value
+/// means the old app did not export it, so it must not overwrite the existing one.
 fn take_secrets(variables: &mut [VariableDoc]) -> Vec<(String, Value)> {
     let secrets = variables.iter_mut().filter(|variable| variable.secret);
     let mut found: Vec<(bool, String, Value)> = secrets
@@ -372,7 +379,7 @@ fn take_secrets(variables: &mut [VariableDoc]) -> Vec<(String, Value)> {
         })
         .filter(|(_, _, value)| !value.is_null() && value != "")
         .collect();
-    // Hai biến cùng tên thì biến đang bật mới là giá trị được dùng.
+    // With two variables of the same name, the enabled one provides the value.
     found.sort_by_key(|(enabled, _, _)| *enabled);
     found
         .into_iter()

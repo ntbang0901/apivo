@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Việc app và dòng lệnh cùng làm trên một workspace, để hai bên làm giống hệt nhau"
+description = "Work that the app and the command line both do on a workspace, so the two behave exactly alike"
 
 [dependencies]
 base64.workspace = true

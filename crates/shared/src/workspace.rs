@@ -1,4 +1,4 @@
-//! Workspace được nhận ra thế nào trên máy này.
+//! How a workspace is recognized on this machine.
 
 use std::{
     env, fs,
@@ -13,36 +13,37 @@ pub fn real(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
 }
 
-/// Thư mục con của thư mục dữ liệu chứa khu nháp của app.
+/// Subfolder of the data folder that holds the app's scratch area.
 const SCRATCH: &str = "scratch";
 
-/// Khu nháp là của riêng app: không nằm trong danh sách, không đổi tên, chuyển hay xóa. Hỏi đĩa đường
-/// dẫn thật có thể rất lâu với ổ mạng, nên chỉ hỏi khi chữ trong đường dẫn còn gợi ra khu nháp.
+/// The scratch area belongs to the app: it is not listed, and cannot be renamed, moved or deleted.
+/// Asking the disk for the real path can take very long on a network drive, so only ask when the
+/// text of the path still suggests the scratch area.
 pub fn is_scratch(data_dir: &Path, path: &Path) -> bool {
     let folder = data_dir.join(SCRATCH);
     let named = path.components().any(|part| part.as_os_str() == SCRATCH);
     path.starts_with(&folder) || named && real(path).starts_with(real(&folder))
 }
 
-/// Những thứ ở gốc workspace do app tạo ra, kèm danh sách bỏ qua của phần quét bí mật, thứ mà
-/// `store` không biết tới.
+/// What the app creates at the workspace root, plus the dismiss list of the secret scan, which
+/// `store` does not know about.
 pub fn own_paths(root: &Path) -> Vec<PathBuf> {
     let mut own = Workspace::own_paths(root);
     own.extend(Some(root.join(IGNORE_FILE)).filter(|path| path.exists()));
     own
 }
 
-/// Thư mục này chứa cả thư mục riêng của người dùng, nên không được biến nó thành workspace hay xóa
-/// cả nó.
+/// This folder contains the user's home folder, so it must not be turned into a workspace or
+/// deleted as a whole.
 pub fn holds_home(root: &Path) -> bool {
     let home = env::home_dir().filter(|home| home.is_absolute());
     home.is_some_and(|home| real(&home).starts_with(real(root)))
 }
 
-/// ID mà nháp, lịch sử, giá trị riêng và bí mật của workspace này được cất theo.
+/// The ID under which this workspace's drafts, history, private values and secrets are stored.
 ///
-/// Thường là ID trong file. Bản chép tay hay một worktree khác của cùng repo mang cùng ID đó, nhưng
-/// phải có nháp, lịch sử và giá trị bí mật riêng.
+/// Usually the ID in the file. A hand-made copy or another worktree of the same repository carries
+/// the same ID, but needs its own drafts, history and secret values.
 pub fn local_id(db: &Db, files: &Workspace) -> Result<String, DbError> {
     let manifest = &files.manifest().id;
     let root = real(files.root());
@@ -65,7 +66,8 @@ pub fn local_id(db: &Db, files: &Workspace) -> Result<String, DbError> {
     Ok(if taken { from_path() } else { manifest.clone() })
 }
 
-/// Thư mục đó không còn là workspace mang ID này. File còn đó mà không đọc được thì chưa chắc.
+/// That folder is no longer the workspace with this ID. A file that is there but unreadable does
+/// not settle it.
 fn is_gone(root: &Path, id: &str) -> bool {
     if !Workspace::is_workspace(root) {
         return true;

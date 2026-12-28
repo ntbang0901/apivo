@@ -1,4 +1,4 @@
-//! Một nhóm file được chọn cùng nhau, và cách một định dạng đọc các file nằm cạnh nguồn của nó.
+//! A group of files picked together, and how a format reads the files next to its source.
 
 use std::{
     cell::RefCell,
@@ -12,28 +12,29 @@ use tempfile::TempDir;
 
 use super::{Stop, page::Page};
 
-/// File lớn hơn mức này trong một thư mục hầu như không phải thứ người dùng muốn nhập.
+/// A file larger than this inside a folder is rarely something the user meant to import.
 const BIG: u64 = 64 * 1024 * 1024;
-/// File do chính người dùng chọn thì được lớn hơn, miễn là còn đọc nổi vào bộ nhớ.
+/// A file the user picked directly may be larger, as long as it still fits in memory.
 pub const TOO_BIG: u64 = 512 * 1024 * 1024;
 const MOST_FILES: usize = 50_000;
 const SKIPPED_DIRS: [&str; 4] = [".git", "node_modules", "target", "dist"];
-/// Thư mục ẩn duy nhất được đọc: collection YAML của Postman để mô tả và ví dụ ở đây.
+/// The only hidden folder that is read: Postman's YAML collections keep descriptions and examples
+/// there.
 const RESOURCES: &str = ".resources";
 
-/// Nội dung các file theo đường dẫn.
+/// File contents by path.
 pub type Files = BTreeMap<String, Vec<u8>>;
 
 pub struct FileSet {
     place: Place,
-    /// Đường dẫn các file có thể thành một dòng trong danh sách nhập.
+    /// Paths of the files that can become a row in the import list.
     pub picked: Vec<String>,
-    /// Người dùng chỉ đích danh từng file, nên file nào không đọc được cũng phải nói rõ.
+    /// The user named each file, so an unreadable one has to be reported too.
     pub is_exact: bool,
-    /// Tên thư mục hoặc file nén, đứng trước tên file khi hiện ra.
+    /// Folder or archive name, shown before the file name.
     pub label: String,
     pub skipped: Vec<String>,
-    /// Bản chép tạm của một repo, tự xóa khi không ai cần nữa.
+    /// A temporary copy of a repository, removed once nobody needs it.
     keep: Option<TempDir>,
 }
 
@@ -44,7 +45,7 @@ enum Place {
 }
 
 impl FileSet {
-    /// Vài file cùng nằm trong `root`.
+    /// A few files that all live in `root`.
     pub fn exact(root: PathBuf, names: Vec<String>) -> Self {
         Self {
             place: Place::Disk(root),
@@ -71,7 +72,7 @@ impl FileSet {
     pub fn clone_of(label: String, dir: TempDir, inside: &str, stop: &Stop) -> io::Result<Self> {
         let root = dir.path().join(inside);
         let set = match (root.parent(), root.file_name()) {
-            // Địa chỉ trỏ thẳng tới một file trong repo.
+            // The address points straight at a file in the repository.
             (Some(parent), Some(name)) if root.is_file() => {
                 Self::exact(parent.to_owned(), vec![name.to_string_lossy().into_owned()])
             }
@@ -100,7 +101,7 @@ impl FileSet {
         }
     }
 
-    /// Một file từ địa chỉ web.
+    /// One file from a web address.
     pub fn page(page: Page) -> Self {
         Self {
             picked: vec![page.name().to_owned()],
@@ -112,7 +113,7 @@ impl FileSet {
         }
     }
 
-    /// Nội dung của trang web mà địa chỉ trả về, trong khi người dùng đưa địa chỉ của một file.
+    /// A web page came back, although the user gave the address of a file.
     pub fn web_page(&self) -> Option<&[u8]> {
         let Place::Web(page) = &self.place else {
             return None;
@@ -127,7 +128,7 @@ impl FileSet {
         is_page.then(|| page.bytes())
     }
 
-    /// Đường dẫn thật trên đĩa, để theo dõi được file. Bản chép tạm thì không có.
+    /// Real path on disk, so the file can be watched. Temporary copies have none.
     pub fn disk_path(&self, path: &str) -> Option<PathBuf> {
         match &self.place {
             Place::Disk(root) if self.keep.is_none() => Some(root.join(path)),
@@ -135,7 +136,7 @@ impl FileSet {
         }
     }
 
-    /// Tên thư mục chứa file, trống khi không biết.
+    /// Name of the folder holding the file, empty when unknown.
     pub fn folder_of(&self, path: &str) -> String {
         match (path.rsplit_once('/'), &self.place) {
             (Some((dir, _)), _) => dir.rsplit('/').next().unwrap_or_default().to_owned(),
@@ -149,19 +150,20 @@ impl FileSet {
             Place::Web(page) => Ok(page.bytes().to_vec()),
             Place::Memory(files) => {
                 let missing = || {
-                    // File kéo thả lẻ hay chữ dán thì app không biết thư mục của nó ở đâu.
+                    // For a single dropped file or pasted text the app does not know which folder
+                    // it is in.
                     let hint = match self.is_exact {
-                        true => ". Kéo cả thư mục chứa nó vào thì app đọc được",
+                        true => ". Drop the whole folder that contains it so it can be read",
                         false => "",
                     };
-                    let message = format!("không có file {path}{hint}");
+                    let message = format!("no file {path}{hint}");
                     io::Error::new(io::ErrorKind::NotFound, message)
                 };
                 files.get(path).cloned().ok_or_else(missing)
             }
             Place::Disk(root) => {
                 let full = root.join(path);
-                // Symlink có thể dẫn ra ngoài chỗ người dùng đã chọn.
+                // A symlink can lead outside what the user picked.
                 if !fs::canonicalize(&full)?.starts_with(fs::canonicalize(root)?) {
                     return Err(outside(path));
                 }
@@ -170,7 +172,7 @@ impl FileSet {
         }
     }
 
-    /// Mọi file nằm trong thư mục con `base`, đường dẫn tính từ `base`.
+    /// Every file under the `base` subfolder, with paths relative to `base`.
     fn list(&self, base: &str) -> Vec<String> {
         match &self.place {
             Place::Web(_) => vec![],
@@ -188,16 +190,16 @@ impl FileSet {
     }
 }
 
-/// Xem cỡ trước, để một file khổng lồ không chiếm hết bộ nhớ rồi mới bị từ chối.
+/// Check the size first, so a huge file does not fill memory before being refused.
 pub fn read_up_to(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
     if fs::metadata(path)?.len() > limit {
-        let message = format!("file lớn hơn {} MB", limit / 1024 / 1024);
+        let message = format!("the file is larger than {} MB", limit / 1024 / 1024);
         return Err(io::Error::new(io::ErrorKind::FileTooLarge, message));
     }
     fs::read(path)
 }
 
-/// Các file nằm cạnh một nguồn, và nhớ lại những file nào đã được đọc.
+/// The files next to a source, remembering which of them were read.
 pub struct Near<'a> {
     set: &'a FileSet,
     base: String,
@@ -225,7 +227,7 @@ impl<'a> Near<'a> {
     }
 }
 
-/// Thư mục của một nguồn. `X/.resources/definition.yaml` mô tả cả thư mục `X`.
+/// The folder of a source. `X/.resources/definition.yaml` describes the whole folder `X`.
 pub fn base_of(path: &str) -> &str {
     let dir = path.rsplit_once('/').map_or("", |(dir, _)| dir);
     match dir.strip_suffix(RESOURCES) {
@@ -245,7 +247,7 @@ impl Beside for Near<'_> {
         Ok(bytes)
     }
 
-    /// Không đánh dấu là đã dùng: file `.env` vẫn nhập được thành môi trường như trước.
+    /// Not marked as used: a `.env` file can still be imported as an environment as before.
     fn dotenv(&self) -> io::Result<Vec<u8>> {
         match (&self.set.place, self.base.as_str()) {
             (Place::Web(_), _) => Err(io::ErrorKind::NotFound.into()),
@@ -277,12 +279,12 @@ fn resolve(base: &str, reference: &str) -> io::Result<String> {
             "" | "." => {}
             ".." => {
                 parts.pop().ok_or_else(|| {
-                    let hint = "Chọn thư mục chứa cả hai thì app đọc được";
-                    let message = format!("{reference} nằm ngoài thư mục đã chọn. {hint}");
+                    let hint = "Pick the folder that holds both so it can be read";
+                    let message = format!("{reference} is outside the folder you picked. {hint}");
                     io::Error::new(io::ErrorKind::PermissionDenied, message)
                 })?;
             }
-            // Tài liệu của người lạ không được kéo file ẩn, như `.env`, vào workspace.
+            // A stranger's document must not pull hidden files, such as `.env`, into the workspace.
             part if part.starts_with('.') && part != RESOURCES => return Err(outside(reference)),
             part => parts.push(part),
         }
@@ -291,7 +293,7 @@ fn resolve(base: &str, reference: &str) -> io::Result<String> {
 }
 
 fn outside(path: &str) -> io::Error {
-    let message = format!("{path} nằm ngoài chỗ đã chọn");
+    let message = format!("{path} is outside what you picked");
     io::Error::new(io::ErrorKind::PermissionDenied, message)
 }
 
@@ -316,7 +318,7 @@ fn walk_up_to(root: &Path, stop: &Stop, most: usize) -> io::Result<Walk> {
         }
         let entries = match fs::read_dir(&dir) {
             Ok(entries) => entries,
-            // Thiếu quyền đọc một thư mục con thì vẫn đọc được phần còn lại.
+            // A subfolder that may not be read still leaves the rest readable.
             Err(_) if !prefix.is_empty() => {
                 walk.skipped.push(prefix);
                 continue;
@@ -325,7 +327,10 @@ fn walk_up_to(root: &Path, stop: &Stop, most: usize) -> io::Result<Walk> {
         };
         for entry in entries {
             if walk.files.len() >= most {
-                let message = format!("ở đây có hơn {most} file; hãy chọn thư mục nhỏ hơn");
+                let message = format!(
+                    "there are more than {most} files here; pick a smaller \
+                    folder"
+                );
                 return Err(io::Error::other(message));
             }
             let entry = entry?;
@@ -408,7 +413,7 @@ mod tests {
     fn folders_of_tools_and_links_are_not_followed() {
         let home = tempfile::tempdir().unwrap();
         let write = |path: &str| {
-            let path = home.path().join("kho").join(path);
+            let path = home.path().join("picked").join(path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, "x").unwrap();
         };
@@ -426,13 +431,13 @@ mod tests {
         ] {
             write(path);
         }
-        fs::write(home.path().join("ngoài.json"), "mật").unwrap();
+        fs::write(home.path().join("ngoài.json"), "secret").unwrap();
         std::os::unix::fs::symlink(
             home.path().join("ngoài.json"),
-            home.path().join("kho/link.json"),
+            home.path().join("picked/link.json"),
         )
         .unwrap();
-        let set = FileSet::folder(home.path().join("kho"), &Stop::default()).unwrap();
+        let set = FileSet::folder(home.path().join("picked"), &Stop::default()).unwrap();
         assert_eq!(
             set.picked,
             [
@@ -455,6 +460,6 @@ mod tests {
         }
         let walk = |most| walk_up_to(home.path(), &Stop::default(), most);
         assert_eq!(walk(3).unwrap().files.len(), 3);
-        assert!(walk(2).err().unwrap().to_string().contains("nhỏ hơn"));
+        assert!(walk(2).err().unwrap().to_string().contains("smaller"));
     }
 }

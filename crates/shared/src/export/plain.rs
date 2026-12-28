@@ -1,5 +1,5 @@
-//! Mật khẩu và token viết thẳng trong phần tử: chúng nằm sẵn trong file nên sẽ đi theo. Chỉ nêu chỗ,
-//! không bao giờ trả giá trị ra.
+//! Passwords and tokens typed directly into items: they are already in the files, so they go along.
+//! Only the places are named; values are never returned.
 
 use std::collections::HashSet;
 
@@ -23,21 +23,23 @@ use crate::{
 #[derive(Debug, Serialize, TS)]
 pub struct PlainSecret {
     pub item: String,
-    /// Đường đi tới phần tử.
+    /// Path to the item.
     pub name: String,
-    /// JSON pointer của ô trong phần tử.
+    /// JSON pointer of the field in the item.
     pub pointer: String,
     pub part: PlainPart,
-    /// Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
+    /// Name of the header, parameter, variable, example or saved body; empty when the kind of field
+    /// says enough.
     pub field: String,
-    /// Chỗ bí mật bắt đầu trong ô, để cất được bằng `scan.move`. Thiếu khi chỉ nhận ra theo tên ô.
+    /// Where the secret starts in the field, so it can be moved with `scan.move`. Absent when it is
+    /// only recognized by the field name.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub from: Option<u32>,
 }
 
 impl PlainSecret {
-    /// Chỗ bộ quét thấy trong phần tử `item` đi tới bằng `name`.
+    /// A place the scanner found in the item `item`, reached by `name`.
     pub fn at(item: &str, name: &str, spot: &Spot) -> Self {
         Self {
             item: item.to_owned(),
@@ -65,13 +67,13 @@ pub enum PlainPart {
     FormField,
     ScriptBefore,
     ScriptAfter,
-    /// Giá trị mong đợi trong bảng kiểm tra.
+    /// Expected values in the assertion table.
     Check,
     Example,
     Variable,
     Message,
     Proxy,
-    /// Tên, mô tả và những chữ tự do khác.
+    /// Names, descriptions and other free text.
     Text,
 }
 
@@ -169,8 +171,8 @@ impl Finder<'_> {
         }
     }
 
-    /// Ghép với bộ quét: chỗ đã được bỏ qua thì thôi nêu, chỗ chỉ bộ quét nhận ra thì thêm vào, và
-    /// chỗ nào cũng kèm vị trí để cất được.
+    /// Merges with the scanner: a dismissed place is no longer reported, a place only the scanner
+    /// recognizes is added, and every place gets a position so it can be moved.
     fn weigh(&mut self, before: usize, doc: &Doc, judge: &Judge) -> Result<(), Error> {
         let marks = judge.marks(&self.item, doc)?;
         let mine = self.found.split_off(before).into_iter();
@@ -265,7 +267,7 @@ impl Finder<'_> {
         }
     }
 
-    /// Mọi chỗ trong một ví dụ đều được gọi theo tên ví dụ.
+    /// Every place inside an example goes by the example's name.
     fn example(&mut self, at: &str, example: &ExampleDoc) {
         let (part, name) = (PlainPart::Example, example.name.as_str());
         if let Some(request) = &example.request {
@@ -303,7 +305,8 @@ impl Finder<'_> {
         self.known.field(&field.name, value) != value
     }
 
-    /// `owner` là tên thứ chứa các ô này, khi tên của từng ô chưa đủ để tìm ra chúng.
+    /// `owner` is the name of the thing holding these fields, when the field names alone are not
+    /// enough to find them.
     fn fields(&mut self, at: &str, part: PlainPart, fields: &[Field], owner: Option<&str>) {
         for (index, field) in fields.iter().enumerate() {
             if self.is_hidden(field) {
@@ -318,7 +321,7 @@ impl Finder<'_> {
             return;
         };
         for (name, value) in &auth.params {
-            // `key` của API key là tên header hay tham số, không phải khóa.
+            // The `key` of an API key is the name of a header or parameter, not a secret key.
             let is_label = auth.kind == "apikey" && name == "key";
             let mut has_typed = false;
             if !is_label {
@@ -356,7 +359,7 @@ impl Finder<'_> {
         }
     }
 
-    /// Mã nguồn chỉ dò giá trị đã biết, vì `token = layToken()` không phải là bí mật.
+    /// Source code is only checked for known values, because `token = getToken()` is not a secret.
     fn scripts(&mut self, scripts: &Scripts) {
         for (pointer, source, part) in [
             (
@@ -386,7 +389,7 @@ impl Finder<'_> {
         }
     }
 
-    /// Biến không đánh dấu bí mật mà tên hay giá trị cho thấy là bí mật.
+    /// Variables not marked secret whose name or value shows they are one.
     fn variables(&mut self, variables: &[VariableDoc]) {
         for (index, variable) in variables.iter().enumerate() {
             let Some(Value::String(value)) = &variable.value else {

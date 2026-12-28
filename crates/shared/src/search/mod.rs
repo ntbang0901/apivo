@@ -1,4 +1,4 @@
-//! Chữ tìm được trong từng phần tử, và ô nào phải che.
+//! The searchable text of each item, and which fields must be masked.
 
 pub mod auth;
 pub mod places;

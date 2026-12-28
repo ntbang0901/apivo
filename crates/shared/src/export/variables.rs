@@ -1,4 +1,4 @@
-//! Giá trị của biến khi ra file: mặc định là giá trị chung trong file, không kèm bí mật.
+//! Variable values on the way out: by default the shared value in the file, without secrets.
 
 use s1post_runner::Redactor;
 use s1post_store::VariableDoc;
@@ -11,14 +11,14 @@ use crate::{
 };
 
 pub(super) struct Variables<'a> {
-    /// `None` khi máy này chưa giữ gì cho workspace.
+    /// `None` when this machine holds nothing for the workspace yet.
     store: Option<values::Values<'a>>,
     with_secrets: bool,
     with_local: bool,
-    /// Các biến bí mật có giá trị trên máy này.
+    /// Secret variables that have a value on this machine.
     pub secrets: Vec<SecretsOf>,
     pub local_values: u32,
-    /// Biết các giá trị bí mật, để nhận ra khi chúng bị viết thẳng ở chỗ khác.
+    /// Knows the secret values, to recognize them when they are typed directly somewhere else.
     pub known: Redactor,
 }
 
@@ -39,7 +39,7 @@ impl<'a> Variables<'a> {
         }
     }
 
-    /// `layer` là nơi giá trị riêng của những biến này được cất.
+    /// `layer` is where the private values of these variables are stored.
     pub fn apply(&mut self, layer: &str, variables: &mut Vec<VariableDoc>) -> Result<(), Error> {
         let mut local = match self.store {
             Some(store) => store.db.local_values(store.workspace, layer)?,
@@ -59,7 +59,7 @@ impl<'a> Variables<'a> {
                         variable.value = Some(value);
                     }
                 }
-                // Script đã xóa biến trên máy này.
+                // A script deleted the variable on this machine.
                 Some(None) => {
                     self.local_values += 1;
                     if self.with_local {
@@ -72,7 +72,7 @@ impl<'a> Variables<'a> {
         for index in removed.into_iter().rev() {
             variables.remove(index);
         }
-        // Còn lại là biến script tạo ra, chưa có trong file.
+        // What remains are variables a script created that are not in the file yet.
         for (name, value) in local {
             let Some(value) = value else {
                 continue;
@@ -86,14 +86,15 @@ impl<'a> Variables<'a> {
     }
 
     fn secret(&mut self, layer: &str, variable: &mut VariableDoc) -> Result<(), Error> {
-        // Lời chỉ tới mục trong két không phải là bí mật.
+        // A pointer to a vault item is not a secret.
         let pointer = variable.vault_item().is_some();
         let typed = variable.value.take().filter(|value| *value != "");
         if pointer {
             variable.value = typed.clone();
         }
         let Some(store) = self.store else {
-            // File đọc thẳng từ app khác mang sẵn giá trị, và vừa bị bỏ ở trên.
+            // A file read straight from another app carries its values, and they were just dropped
+            // above.
             if typed.is_some() && !pointer {
                 self.note(layer, &variable.name);
             }
@@ -108,7 +109,8 @@ impl<'a> Variables<'a> {
         if self.with_secrets {
             variable.value = value?.map(Value::from);
         } else if let Ok(Some(value)) = value {
-            // Biến đang tắt không nằm trong giá trị gộp, nên vẫn học riêng ở đây.
+            // A disabled variable is not among the merged values, so it is still learned separately
+            // here.
             self.known.hide(&value);
         }
         Ok(())

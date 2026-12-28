@@ -1,4 +1,5 @@
-//! Gom những phần tử được chọn thành thứ để ghi ra, với đúng những giá trị được phép ra file.
+//! Gathers the selected items into what gets written out, with exactly the values that are allowed
+//! into a file.
 
 mod pick;
 mod plain;
@@ -21,7 +22,7 @@ use crate::{
     values::{Layer, Values},
 };
 
-/// Các biến bí mật của một collection, một môi trường hay của biến toàn cục.
+/// Secret variables of one collection, one environment or the globals.
 #[derive(Debug, Serialize, TS)]
 pub struct SecretsOf {
     pub item: String,
@@ -31,15 +32,15 @@ pub struct SecretsOf {
 
 pub struct Gathered {
     pub export: Export,
-    /// Tên của thứ đang xuất, để đặt tên file.
+    /// Name of what is being exported, used to name the file.
     pub title: String,
     pub secrets: Vec<SecretsOf>,
     pub local_values: u32,
-    /// Thứ được chọn mà không vào được file.
+    /// Selected things that cannot go into a file.
     pub left_out: Vec<Omission>,
-    /// ID của những phần tử được xuất, kèm đường đi tới chúng.
+    /// IDs of the exported items, with the path leading to them.
     pub paths: HashMap<String, String>,
-    /// Collection chỉ xuất một phần: ID trong file, rồi ID thật trong cây.
+    /// A partially exported collection: the ID in the file, then the real ID in the tree.
     renamed: HashMap<String, String>,
     known: Redactor,
 }
@@ -49,22 +50,23 @@ impl Gathered {
         self.paths.get(id).cloned().unwrap_or_default()
     }
 
-    /// ID trong cây của một phần tử trong file.
+    /// The tree ID of an item in the file.
     pub fn original<'a>(&'a self, id: &'a str) -> &'a str {
         self.renamed.get(id).map_or(id, String::as_str)
     }
 }
 
-/// Giá trị nào của máy này được ghi vào file.
+/// Which of this machine's values are written to the file.
 #[derive(Clone, Copy, Default)]
 pub struct Allowed {
-    /// Giá trị của biến bí mật.
+    /// Values of secret variables.
     pub secrets: bool,
-    /// Giá trị riêng thay cho giá trị chung.
+    /// Private values in place of the shared ones.
     pub local_values: bool,
 }
 
-/// Biết mọi giá trị bí mật máy này giữ, để nhận ra khi chúng bị viết thẳng ở chỗ khác.
+/// Knows every secret value this machine holds, to recognize them when they are typed directly
+/// somewhere else.
 pub fn learn_secrets(files: &Workspace, store: Values, known: &mut Redactor) -> Result<(), Error> {
     for layer in Layer::all(files) {
         for variable in &store.merge(&layer)?.scope.values {

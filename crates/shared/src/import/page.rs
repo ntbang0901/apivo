@@ -1,4 +1,4 @@
-//! Một file tải từ địa chỉ web, cùng những file mà nó nhắc tới.
+//! A file downloaded from a web address, together with the files it refers to.
 
 use std::{collections::HashMap, io, sync::Mutex};
 
@@ -6,7 +6,7 @@ use url::Url;
 
 use super::lock;
 
-/// Mỗi file là một lần gọi mạng. Đặc tả thật chia nhỏ tới đâu cũng chưa tới mức này.
+/// Each file is one network call. Even finely split real specifications stay well below this.
 const MOST_PAGES: usize = 500;
 
 type Fetch = Box<dyn Fn(&Url) -> Result<Vec<u8>, String> + Send + Sync>;
@@ -14,10 +14,10 @@ type Fetch = Box<dyn Fn(&Url) -> Result<Vec<u8>, String> + Send + Sync>;
 pub struct Page {
     name: String,
     bytes: Vec<u8>,
-    /// Còn nguyên tên đăng nhập và token nếu người dùng đã dán, nên không đưa ra ngoài.
+    /// Still carries the user name and token if the user pasted them, so it never leaves here.
     url: Url,
     fetch: Fetch,
-    /// Đổi lựa chọn là đọc lại từ đầu, không tải lại lần nữa.
+    /// Changing an option reads again from the start without downloading again.
     known: Mutex<HashMap<String, Result<Vec<u8>, String>>>,
 }
 
@@ -45,10 +45,10 @@ impl Page {
         &self.bytes
     }
 
-    /// Địa chỉ không kèm thứ gì bí mật, để ghép với những địa chỉ tương đối.
+    /// The address without anything secret, for joining with relative addresses.
     pub fn address(&self) -> String {
         let mut url = self.url.clone();
-        // Chỉ hỏng khi địa chỉ không có máy chủ, mà địa chỉ web thì luôn có.
+        // Only fails when the address has no host, which a web address always has.
         let _ = url.set_username("");
         let _ = url.set_password(None);
         url.set_query(None);
@@ -56,13 +56,16 @@ impl Page {
         url.into()
     }
 
-    /// Tải một file được nhắc tới. Chỉ tải từ chính máy chủ người dùng đã đưa: file của người lạ không
-    /// được sai app gọi vào mạng nội bộ của người dùng.
+    /// Downloads a referenced file. Only from the host the user gave: a stranger's file must not
+    /// make the app call into the user's internal network.
     pub fn open(&self, reference: &str) -> io::Result<Vec<u8>> {
         let joined = self.url.join(reference);
         let mut url = joined.map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
         if url.origin() != self.url.origin() {
-            let message = format!("{reference} nằm ở máy chủ khác nên app không tự tải");
+            let message = format!(
+                "{reference} is on a different host, so the app does not \
+                download it by itself"
+            );
             return Err(io::Error::new(io::ErrorKind::PermissionDenied, message));
         }
         let _ = url.set_username(self.url.username());
@@ -73,7 +76,7 @@ impl Page {
             return known.clone().map_err(io::Error::other);
         }
         if lock(&self.known).len() >= MOST_PAGES {
-            let message = format!("file này nhắc tới hơn {MOST_PAGES} file khác");
+            let message = format!("this file refers to more than {MOST_PAGES} other files");
             return Err(io::Error::other(message));
         }
         let found = (self.fetch)(&url);
@@ -103,32 +106,32 @@ mod tests {
     #[test]
     fn files_are_only_taken_from_the_same_server_and_once() {
         let count = Arc::new(AtomicUsize::new(0));
-        let page = page("https://ai:mat@a.vn:8443/x/y.yaml?token=kin", &count);
+        let page = page("https://who:pw@a.test:8443/x/y.yaml?token=hidden", &count);
         let open = |reference: &str| {
             page.open(reference)
                 .map(|bytes| String::from_utf8(bytes).unwrap())
         };
         assert_eq!(
             open("b/c.yaml").unwrap(),
-            "https://ai:mat@a.vn:8443/x/b/c.yaml"
+            "https://who:pw@a.test:8443/x/b/c.yaml"
         );
         assert_eq!(
             open("/c.yaml#/a").unwrap(),
-            "https://ai:mat@a.vn:8443/c.yaml"
+            "https://who:pw@a.test:8443/c.yaml"
         );
         assert_eq!(
-            open("https://a.vn:8443/c.yaml").unwrap(),
-            "https://ai:mat@a.vn:8443/c.yaml"
+            open("https://a.test:8443/c.yaml").unwrap(),
+            "https://who:pw@a.test:8443/c.yaml"
         );
         assert_eq!(count.load(Ordering::Relaxed), 2);
         for other in [
-            "http://a.vn:8443/c.yaml",
-            "https://a.vn/c.yaml",
+            "http://a.test:8443/c.yaml",
+            "https://a.test/c.yaml",
             "//10.0.0.1/x",
             "file:///etc/passwd",
         ] {
             assert!(open(other).is_err(), "{other}");
         }
-        assert_eq!(page.address(), "https://a.vn:8443/x/y.yaml");
+        assert_eq!(page.address(), "https://a.test:8443/x/y.yaml");
     }
 }

@@ -7,8 +7,8 @@ use zip::ZipArchive;
 
 use super::files::Files;
 
-/// File nén độc hại có thể bung ra hàng trăm GB, nên đếm số byte thật sự đọc được chứ không tin con số
-/// ghi trong file.
+/// A hostile archive can unpack to hundreds of GB, so count the bytes actually read instead of
+/// trusting the declared size.
 const MOST_BYTES: u64 = 1024 * 1024 * 1024;
 const MOST_FILES: usize = 20_000;
 
@@ -16,34 +16,40 @@ pub fn is_zip(name: &str, bytes: &[u8]) -> bool {
     bytes.starts_with(b"PK\x03\x04") && !name.to_ascii_lowercase().ends_with(".xlsx")
 }
 
-/// Bung file nén trong bộ nhớ. Câu lỗi là cho người dùng.
+/// Unpacks an archive in memory. The message is for the user.
 pub fn unpack(bytes: &[u8]) -> Result<Files, String> {
     unpack_up_to(bytes, MOST_BYTES)
 }
 
 fn unpack_up_to(bytes: &[u8], limit: u64) -> Result<Files, String> {
-    let broken = |_| "file nén bị hỏng hoặc tải chưa xong. Hãy tải lại rồi thử lần nữa".to_owned();
+    let broken = |_| {
+        "the archive is damaged or only partly downloaded. Download it again, then \
+        retry"
+            .to_owned()
+    };
     let mut archive = ZipArchive::new(Cursor::new(bytes)).map_err(broken)?;
     if archive.len() > MOST_FILES {
         return Err(format!(
-            "file nén có hơn {MOST_FILES} file; hãy giải nén rồi chọn đúng thư mục cần nhập"
+            "the archive holds more than {MOST_FILES} files. Unzip it, then pick just the folder \
+                to import"
         ));
     }
     let mut files = BTreeMap::new();
     let mut left = limit;
     for index in 0..archive.len() {
         let file = archive.by_index(index).map_err(broken)?;
-        // Tên đi ngược ra ngoài hoặc tuyệt đối không có trong file nén do app nào xuất ra.
+        // No app exports an archive with names that climb out of it or are absolute.
         let Some(path) = file.enclosed_name().filter(|_| file.is_file()) else {
             continue;
         };
         let path = path.to_string_lossy().replace('\\', "/");
         let mut content = vec![];
         let read = file.take(left + 1).read_to_end(&mut content);
-        read.map_err(|_| format!("không giải nén được {path}"))?;
+        read.map_err(|_| format!("could not unzip {path}"))?;
         left = left.checked_sub(content.len() as u64).ok_or_else(|| {
             format!(
-                "file nén bung ra lớn hơn {} MB; hãy giải nén rồi chọn đúng thư mục cần nhập",
+                "the archive unpacks to more than {} MB. Unzip it, then pick just the folder to \
+                    import",
                 limit / 1024 / 1024
             )
         })?;

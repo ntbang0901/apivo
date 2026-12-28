@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use s1post_store::{Tree, Workspace};
 
-/// Tra chỗ được nhắc trong một lời chú ra ID của phần tử vừa nhập.
+/// Resolves a place mentioned in a note to the ID of the item just imported.
 #[derive(Default)]
 pub struct Places {
     paths: HashMap<String, Option<String>>,
@@ -10,7 +10,7 @@ pub struct Places {
 }
 
 impl Places {
-    /// `name` là tên của phần tử lúc còn trong file, vì lời chú gọi nó bằng tên đó.
+    /// `name` is the item's name as it was in the file, because notes call it by that name.
     pub fn add(&mut self, id: &str, name: &str, files: &Workspace) {
         if let Ok(tree) = files.tree(id) {
             self.node(&tree, name, &mut vec![]);
@@ -19,7 +19,7 @@ impl Places {
 
     fn node(&mut self, tree: &Tree, name: &str, path: &mut Vec<String>) {
         path.push(name.to_owned());
-        // Nơi viết lời chú có khi kể tên collection ở đầu, có khi không.
+        // Some notes start with the collection name and some do not.
         for from in 0..path.len().min(2) {
             note(&mut self.paths, path[from..].join(" / "), &tree.id);
         }
@@ -38,7 +38,7 @@ impl Places {
     }
 }
 
-/// Hai phần tử trùng tên thì không đoán: dẫn tới nhầm chỗ còn tệ hơn không dẫn.
+/// When two items share a name, do not guess: linking to the wrong place is worse than no link.
 fn note(map: &mut HashMap<String, Option<String>>, key: String, id: &str) {
     map.entry(key)
         .and_modify(|known| {
@@ -58,7 +58,7 @@ mod tests {
     #[test]
     fn a_place_is_found_by_its_path_or_by_a_name_nobody_else_has() {
         let dir = tempfile::tempdir().unwrap();
-        let mut files = Workspace::create(dir.path().join("kho"), "Kho").unwrap();
+        let mut files = Workspace::create(dir.path().join("shop"), "Shop").unwrap();
         let request = |name: &str| {
             Tree::leaf(Doc::Request(Box::new(RequestDoc {
                 name: name.into(),
@@ -74,17 +74,17 @@ mod tests {
         };
         let shop = Tree {
             children: vec![
-                folder("Đơn", vec![request("Xem"), request("Hủy")]),
-                folder("Khách", vec![request("Xem")]),
+                folder("Orders", vec![request("View"), request("Cancel")]),
+                folder("Customers", vec![request("View")]),
             ],
             ..Tree::leaf(Doc::Collection(CollectionDoc {
-                name: "Cửa hàng".into(),
+                name: "Shop".into(),
                 ..CollectionDoc::default()
             }))
         };
         let id = files.insert(&shop, &Place::default()).unwrap();
         let mut places = Places::default();
-        places.add(&id, "Cửa hàng", &files);
+        places.add(&id, "Shop", &files);
         let name = |place: &str| {
             let entry = files.get(&places.find(place)?).ok()?;
             let parent = entry
@@ -93,13 +93,16 @@ mod tests {
                 .map(|id| files.get(id).unwrap().doc.name().to_owned());
             Some((entry.doc.name().to_owned(), parent.unwrap_or_default()))
         };
-        assert_eq!(name("Cửa hàng"), Some(("Cửa hàng".into(), String::new())));
-        assert_eq!(name("Khách / Xem"), Some(("Xem".into(), "Khách".into())));
+        assert_eq!(name("Shop"), Some(("Shop".into(), String::new())));
         assert_eq!(
-            name("Cửa hàng / Đơn / Xem"),
-            Some(("Xem".into(), "Đơn".into()))
+            name("Customers / View"),
+            Some(("View".into(), "Customers".into()))
         );
-        assert_eq!(name("Hủy"), Some(("Hủy".into(), "Đơn".into())));
+        assert_eq!(
+            name("Shop / Orders / View"),
+            Some(("View".into(), "Orders".into()))
+        );
+        assert_eq!(name("Cancel"), Some(("Cancel".into(), "Orders".into())));
         assert_eq!(name("Xem"), None);
         assert_eq!(name(""), None);
     }

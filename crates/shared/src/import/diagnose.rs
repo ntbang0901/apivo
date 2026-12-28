@@ -3,27 +3,27 @@ use s1post_exchange::{Unreadable, xml};
 
 use super::formats;
 
-/// Vì sao không định dạng nào nhận nội dung này, và người dùng nên làm gì.
+/// Why no format accepts this content, and what the user should do.
 pub fn unknown(bytes: &[u8]) -> Unreadable {
     let text = String::from_utf8_lossy(bytes);
     let start = text.trim_start_matches('\u{feff}').trim_start();
     if start.is_empty() {
-        return Unreadable::new("không có nội dung nào ở đây");
+        return Unreadable::new("there is nothing in it");
     }
     if start.starts_with(['{', '['])
         && let Err(error) = serde_json::from_str::<serde::de::IgnoredAny>(start)
     {
         let skipped = text[..text.len() - start.len()].matches('\n').count();
         return Unreadable {
-            message: "file không phải JSON hợp lệ, có thể nó bị cắt cụt hoặc sửa tay sai".into(),
+            message: "the file is not valid JSON; it may be truncated or edited by hand".into(),
             at: Some((error.line() + skipped, error.column())),
         };
     }
     let head: String = start.chars().take(200).collect::<String>().to_lowercase();
     if head.starts_with("<!doctype html") || head.starts_with("<html") {
         return Unreadable::new(
-            "đây là một trang web chứ không phải file dữ liệu. Hãy lấy địa chỉ tải thẳng của file. Nếu là \
-             trang của một repo thì thêm .git vào cuối địa chỉ",
+            "this is a web page, not a data file. Use the direct download address of the file. If \
+                it is a repository page, add .git to the end of the address",
         );
     }
     let is_part = xml::root(bytes).is_some_and(|(space, name)| {
@@ -31,8 +31,8 @@ pub fn unknown(bytes: &[u8]) -> Unreadable {
     });
     if is_part {
         return Unreadable::new(
-            "đây là một phần của project SoapUI hoặc ReadyAPI lưu dạng thư mục (composite). Hãy chọn \
-             cả thư mục của project",
+            "this is part of a SoapUI or ReadyAPI project saved as folders (composite). Pick the \
+                whole project folder",
         );
     }
     let mut names: Vec<&str> = vec![];
@@ -42,7 +42,7 @@ pub fn unknown(bytes: &[u8]) -> Unreadable {
         }
     }
     Unreadable::new(format!(
-        "không nhận ra định dạng. {APP_NAME} đọc được: {}",
+        "unrecognized format. {APP_NAME} can read: {}",
         names.join(", ")
     ))
 }
@@ -60,7 +60,7 @@ mod tests {
     #[test]
     fn a_part_of_a_split_soapui_project_asks_for_the_folder() {
         let part = br#"<?xml version="1.0"?><con:testCase name="c" xmlns:con="http://eviware.com/soapui/config"/>"#;
-        assert!(unknown(part).message.contains("cả thư mục"));
+        assert!(unknown(part).message.contains("whole project folder"));
     }
 
     #[test]
@@ -68,9 +68,9 @@ mod tests {
         assert!(
             unknown(b" <!DOCTYPE html><html>")
                 .message
-                .contains("trang web")
+                .contains("web page")
         );
-        assert!(unknown(b" \n").message.contains("không có nội dung"));
-        assert!(unknown("xin chào".as_bytes()).message.contains("Postman"));
+        assert!(unknown(b" \n").message.contains("nothing in it"));
+        assert!(unknown("hello".as_bytes()).message.contains("Postman"));
     }
 }

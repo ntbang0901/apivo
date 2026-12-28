@@ -10,27 +10,28 @@ use s1post_git::{Git, Limit, RemoteRefs};
 use super::{Stop, files::FileSet, web::Repo};
 
 const LIMIT: Duration = Duration::from_secs(120);
-/// Địa chỉ SSH là do app đoán. Máy chủ không mở cổng SSH thì đừng để người dùng đợi lâu.
+/// The SSH address is the app's guess. When the host has no open SSH port, do not keep the user
+/// waiting.
 const SSH_LIMIT: Duration = Duration::from_secs(15);
 const PROBE_LIMIT: Duration = Duration::from_secs(10);
 const LOOK_AGAIN: Duration = Duration::from_millis(50);
 
-/// Chép commit mới nhất của một repo về thư mục tạm, bằng git và khóa đăng nhập sẵn có của người dùng.
-/// Câu lỗi là cho người dùng.
+/// Copies the latest commit of a repository into a temporary folder, using git and the user's
+/// existing credentials. The message is for the user.
 pub fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
     if repo.inside.split(['/', '\\']).any(|part| part == "..") {
-        return Err("đường dẫn trong repo không hợp lệ".into());
+        return Err("the path inside the repository is not valid".into());
     }
     let mut url = repo.url.clone();
     let mut branch = repo.branch.clone();
-    // Đường dẫn bắt đầu bằng `/` sẽ trỏ ra ngoài thư mục vừa chép.
+    // A path starting with `/` would point outside the folder just copied.
     let mut inside = repo.inside.trim_matches('/').to_owned();
     let mut cloned = clone(&url, &branch, stop);
     if let Err(Failure::NoAccess) = cloned
         && let Some(ssh) = ssh_form(&url)
         && ssh_refs(&ssh, stop).is_ok()
     {
-        // Nhiều người chỉ cài khóa SSH, còn địa chỉ chép từ trình duyệt là https.
+        // Many people only set up SSH keys, while the address copied from a browser is https.
         url = ssh;
         cloned = clone(&url, &branch, stop).map_err(|_| Failure::NoAccess);
     }
@@ -42,12 +43,12 @@ pub fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
     }
     let dir = cloned.map_err(|failure| failure.to_string())?;
     FileSet::clone_of(repo.name.clone(), dir, &inside, stop).map_err(|error| match error.kind() {
-        std::io::ErrorKind::NotFound => format!("repo không có thư mục {inside}"),
-        _ => format!("không chép được repo về máy: {error}"),
+        std::io::ErrorKind::NotFound => format!("the repository has no folder {inside}"),
+        _ => format!("could not copy the repository: {error}"),
     })
 }
 
-/// Những nhánh của repo, để người dùng chọn trước khi chép.
+/// The branches of a repository, so the user can choose before copying.
 pub fn branches(url: &str, stop: &Stop) -> Result<RemoteRefs, String> {
     let limit = Limit {
         timeout: LIMIT,
@@ -84,7 +85,8 @@ fn ssh_refs(url: &str, stop: &Stop) -> Result<RemoteRefs, s1post_git::Error> {
     Git::new(std::env::temp_dir()).remote_refs(url, limit)
 }
 
-/// Địa chỉ `…/tree/a/b/c` không cho biết tên nhánh dài tới đâu khi nhánh có dấu gạch chéo.
+/// An `…/tree/a/b/c` address does not say where the branch name ends when the branch contains
+/// slashes.
 fn split_again(url: &str, branch: &str, inside: &str) -> Option<(String, String)> {
     let whole = format!("{branch}/{inside}");
     let known = branches(url, &Stop::default()).ok()?;
@@ -108,7 +110,8 @@ fn ssh_form(url: &str) -> Option<String> {
             };
             Some(format!("git@ssh.dev.azure.com:v3/{org}/{project}/{name}"))
         }
-        // Máy chủ tự dựng cũng theo dạng này. Cổng SSH riêng thì nằm trong cấu hình SSH của người dùng.
+        // Self-hosted servers use this form too. A custom SSH port lives in the user's SSH
+        // configuration.
         host if path.contains('/') && !host.ends_with(".visualstudio.com") => {
             Some(format!("git@{host}:{path}.git"))
         }
@@ -119,11 +122,11 @@ fn ssh_form(url: &str) -> Option<String> {
 #[derive(Debug, thiserror::Error)]
 enum Failure {
     #[error(
-        "không có repo ở địa chỉ này, hoặc git trên máy chưa đăng nhập được vào đó. Thử chạy git \
-         clone trong Terminal, rồi chọn thư mục vừa chép về"
+        "there is no repository at this address, or git on this machine is not signed in to it. \
+            Try git clone in a terminal, then pick the folder it created"
     )]
     NoAccess,
-    #[error("repo không có nhánh này")]
+    #[error("the repository has no such branch")]
     NoBranch,
     #[error("{0}")]
     Other(String),
@@ -131,11 +134,13 @@ enum Failure {
 
 fn clone(url: &str, branch: &str, stop: &Stop) -> Result<tempfile::TempDir, Failure> {
     let failed =
-        |error: std::io::Error| Failure::Other(format!("không chép được repo về máy: {error}"));
+        |error: std::io::Error| Failure::Other(format!("could not copy the repository: {error}"));
     let dir = tempfile::tempdir().map_err(failed)?;
     let mut child = spawn(url, branch, dir.path()).map_err(|error| match error.kind() {
         std::io::ErrorKind::NotFound => Failure::Other(
-            "máy này chưa có git. Hãy cài git, hoặc tải repo về rồi chọn thư mục".into(),
+            "git is not installed on this machine. Install git, or download the repository and \
+                pick its folder"
+                .into(),
         ),
         _ => failed(error),
     })?;
@@ -148,7 +153,7 @@ fn clone(url: &str, branch: &str, stop: &Stop) -> Result<tempfile::TempDir, Fail
             let _ = child.kill();
             let _ = child.wait();
             return Err(Failure::Other(format!(
-                "quá {} giây mà repo chưa chép xong",
+                "the repository was still not copied after {} seconds",
                 LIMIT.as_secs()
             )));
         }
@@ -167,7 +172,7 @@ fn clone(url: &str, branch: &str, stop: &Stop) -> Result<tempfile::TempDir, Fail
 fn spawn(url: &str, branch: &str, into: &Path) -> std::io::Result<std::process::Child> {
     let mut command = s1post_git::command();
     command
-        // Repo của người lạ không được đặt link trỏ ra ngoài, cũng không được gọi trình hỏi mật khẩu.
+        // A stranger's repository must not add links that point outside, or call a password prompt.
         .args(["-c", "core.symlinks=false", "-c", "core.askPass="])
         .args([
             "clone",
@@ -182,7 +187,7 @@ fn spawn(url: &str, branch: &str, into: &Path) -> std::io::Result<std::process::
         command.arg(format!("--branch={branch}"));
     }
     command
-        // Từ đây trở đi không còn là tùy chọn, dù địa chỉ có bắt đầu bằng dấu gạch.
+        // From here on nothing is an option, even if the address starts with a dash.
         .arg("--")
         .arg(url)
         .arg(into)
@@ -196,7 +201,7 @@ fn spawn(url: &str, branch: &str, into: &Path) -> std::io::Result<std::process::
         .spawn()
 }
 
-/// Lời của git có thể nhắc lại địa chỉ kèm mật khẩu, nên chỉ dùng nó để chọn câu trả lời.
+/// What git says may repeat the address with its password, so only use it to pick an answer.
 fn explain(reason: &str) -> Failure {
     let says = |words: &[&str]| words.iter().any(|word| reason.contains(word));
     if says(&["Remote branch"]) {
@@ -211,9 +216,9 @@ fn explain(reason: &str) -> Failure {
     ]) {
         Failure::NoAccess
     } else if says(&["Could not resolve host", "unable to access", "Connection"]) {
-        Failure::Other("không kết nối được tới máy chủ của repo".into())
+        Failure::Other("could not connect to the repository host".into())
     } else {
-        Failure::Other("git không chép được repo này".into())
+        Failure::Other("git could not copy this repository".into())
     }
 }
 
@@ -239,22 +244,22 @@ mod tests {
             assert!(ran.status.success(), "git {args:?}");
         };
         git(&["init", "--quiet", "--initial-branch=main"]);
-        git(&["commit", "--quiet", "--allow-empty", "-m", "một"]);
-        git(&["switch", "--quiet", "--create", "tinh-nang/moi"]);
+        git(&["commit", "--quiet", "--allow-empty", "-m", "one"]);
+        git(&["switch", "--quiet", "--create", "feature/new"]);
         fs::create_dir(dir.path().join("api")).unwrap();
-        fs::write(dir.path().join("api/goi.txt"), "x").unwrap();
+        fs::write(dir.path().join("api/pack.txt"), "x").unwrap();
         git(&["add", "api"]);
-        git(&["commit", "--quiet", "-m", "hai"]);
+        git(&["commit", "--quiet", "-m", "two"]);
         git(&["switch", "--quiet", "main"]);
-        // Trang web cắt nhánh ở dấu gạch chéo đầu tiên.
+        // A web page cuts the branch name at the first slash.
         let repo = Repo {
             url: format!("file://{}", dir.path().display()),
-            name: "kho".into(),
-            branch: "tinh-nang".into(),
-            inside: "moi/api".into(),
+            name: "repo".into(),
+            branch: "feature".into(),
+            inside: "new/api".into(),
         };
         let set = fetch(&repo, &Stop::default()).unwrap();
-        assert_eq!(set.read("goi.txt").unwrap(), b"x");
+        assert_eq!(set.read("pack.txt").unwrap(), b"x");
     }
 
     #[test]

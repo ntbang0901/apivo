@@ -1,4 +1,4 @@
-//! Giá trị trong két mà bộ dò đem ra so.
+//! Vault values that the scanner compares against.
 
 use s1post_local::{Db, NewVaultItem, NewVaultStore, VaultLink};
 use s1post_shared::scan::{has_vault_values, vault_values};
@@ -17,7 +17,7 @@ fn an_item_read_from_an_external_store_does_not_ask_for_the_vault_key() {
         .unwrap();
     let place = "kv2:secret:app/prod#password".into();
     let linked = NewVaultItem {
-        name: "từ kho".into(),
+        name: "from a store".into(),
         enabled: true,
         link: Some(VaultLink { store, place }),
         ..NewVaultItem::default()
@@ -26,7 +26,7 @@ fn an_item_read_from_an_external_store_does_not_ask_for_the_vault_key() {
     assert!(!has_vault_values(&db).unwrap());
 
     let kept = NewVaultItem {
-        name: "gõ tay".into(),
+        name: "typed".into(),
         value: Some("abc-123".into()),
         enabled: true,
         ..NewVaultItem::default()

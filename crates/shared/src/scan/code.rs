@@ -1,17 +1,18 @@
-//! Code của mock nằm ở file `.js` riêng, nhưng app gọi nó theo ô của mock để còn mở đúng chỗ.
+//! Mock code lives in its own `.js` file, but the app refers to it by the mock's field so it still
+//! opens at the right place.
 
 use std::{collections::HashMap, sync::Arc};
 
 use s1post_store::{Doc, StoreError, Workspace};
 
-/// Ô của một mock chứa nội dung một file `.js`.
+/// The mock field holding the content of a `.js` file.
 pub struct MockCode {
     pub mock: String,
     pub doc: Arc<Doc>,
     pub pointer: String,
 }
 
-/// Các file code của mọi mock, theo đường dẫn tính từ thư mục workspace.
+/// The code files of every mock, by path from the workspace folder.
 pub fn mock_codes(files: &Workspace) -> Result<HashMap<String, MockCode>, StoreError> {
     let mut found = HashMap::new();
     for id in files.mocks() {
