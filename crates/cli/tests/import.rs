@@ -446,3 +446,20 @@ fn a_source_without_an_id_replaces_the_collection_of_the_same_name() {
     assert!(refused.out.contains("2 collection") || refused.err.contains("2 collection"));
     assert_eq!(space::everything(&place), before);
 }
+
+#[test]
+fn a_broken_source_fails_the_command_while_the_others_still_go_in() {
+    let place = Place::new();
+    space::workspace(&place);
+    postman(&place);
+    place.file("broken.json", "{ \"info\": ");
+    let args = ["import", "../shop.json", "../broken.json"];
+    let mut seen = args.to_vec();
+    seen.push("--dry-run");
+    let ran = kept(&place, &seen, "").exits(1);
+    assert!(ran.out.contains("broken.json"), "{}", ran.out);
+    let ran = kept(&place, &args, "").exits(1);
+    assert!(ran.out.contains("broken.json"), "{}", ran.out);
+    let listed = kept(&place, &["collection", "list"], "").exits(0);
+    assert!(listed.out.contains("Cửa hàng 🛒"), "{}", listed.out);
+}

@@ -130,8 +130,8 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
         "ignored": plan.ignored,
     });
     out.emit(&json, || lines.join("\n"))?;
-    let clean = noted == 0 && errors.is_empty() && plan.ignored.is_empty();
-    Ok(u8::from(args.strict && !clean))
+    let clean = noted == 0 && plan.ignored.is_empty();
+    Ok(exit_code(&errors, args.strict && !clean))
 }
 
 fn trouble(errors: &[Value], ignored: &[String], lines: &mut Vec<String>) {
@@ -270,10 +270,14 @@ pub fn done(
     out.emit(&json, || lines.join("\n"))?;
     let clean = done.notes.is_empty()
         && done.unlisted == 0
-        && errors.is_empty()
         && plan.ignored.is_empty()
         && skipped.is_empty()
         && plain.is_empty()
         && scripts.is_empty();
-    Ok(u8::from(args.strict && !clean))
+    Ok(exit_code(&errors, args.strict && !clean))
+}
+
+/// Nguồn nào đọc hỏng cũng là lệnh hỏng, dù những nguồn kia đã vào: CI không được tưởng là đủ.
+fn exit_code(errors: &[Value], strict_failed: bool) -> u8 {
+    u8::from(!errors.is_empty() || strict_failed)
 }
