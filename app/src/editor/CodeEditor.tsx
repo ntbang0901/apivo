@@ -60,6 +60,7 @@ import { type FocusedText, fieldBefore, focusText } from './focused';
 import { indentGuides } from './guides';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
+import { lastScroll } from './lastScroll';
 import { phrases } from './phrases';
 import { ItemContext, useReveal } from './place';
 import { readInstead } from './scriptValue';
@@ -172,9 +173,11 @@ export function CodeEditor(props: Props) {
     const { stateKey: own } = latest.current;
     const stateKey = own && `${currentWorkspace()} ${own}`;
     const old = stateKey ? savedState(stateKey) : undefined;
+    const scrolled = lastScroll(old?.scroll);
     const next = new EditorView({
       parent: box.current,
       state: restore(old, value, [
+        scrolled.extension,
         modal.of([]),
         base(latest),
         // Mở và đóng ô tìm xảy ra trong lúc khung soạn đang cập nhật, nên để React vẽ ở lượt sau.
@@ -189,7 +192,7 @@ export function CodeEditor(props: Props) {
     });
     view.current = next;
     return () => {
-      if (stateKey) keep(stateKey, next);
+      if (stateKey) keep(stateKey, next, scrolled.of(next));
       next.destroy();
       view.current = null;
     };
@@ -398,14 +401,14 @@ function restore(old: Saved | undefined, doc: string, extensions: Extension): Ed
   return EditorState.create({ doc, extensions });
 }
 
-function keep(key: string, view: EditorView): void {
+function keep(key: string, view: EditorView, scroll: Saved['scroll']): void {
   const { doc, selection } = view.state;
   saveState(key, {
     doc,
     selection,
     history: view.state.field(historyField),
     folds: view.state.field(foldState),
-    scroll: view.scrollSnapshot(),
+    scroll,
   });
 }
 

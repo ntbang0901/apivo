@@ -3,6 +3,7 @@ import { EditorSelection, EditorState, type StateEffect } from '@codemirror/stat
 import { type DecorationSet, EditorView } from '@codemirror/view';
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { type CodeLanguage, loadLanguage, readyLanguage } from '@/editor/languages';
+import { lastScroll } from '@/editor/lastScroll';
 import { t } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { toastError } from '@/ui/toast';
@@ -44,7 +45,7 @@ interface Saved {
   poured: number;
   head: number;
   folds: ReturnType<EditorState['field']>;
-  scroll: ReturnType<EditorView['scrollSnapshot']>;
+  scroll: StateEffect<unknown>;
 }
 
 /** Chỗ đang đọc, để đổi mục rồi quay lại không phải tìm lại từ đầu. */
@@ -78,7 +79,9 @@ export function TextPane(props: Props) {
     const first = whole ?? (text.parts ? text.part(0) : '');
     poured.current = back?.poured ?? (typeof first === 'string' && text.parts ? 1 : 0);
     pending.current = back ? null : (old ?? null);
+    const scrolled = lastScroll(old?.scroll);
     const extensions = [
+      scrolled.extension,
       // Bật xuống dòng sau khi đã dựng xong thì một dòng vài MB phải xếp lại từ đầu.
       viewerExtensions(label, reading(wrap, lineNumbers)),
       back ? foldState.init(() => back.folds as never) : [],
@@ -97,7 +100,7 @@ export function TextPane(props: Props) {
     view.current = next;
     return () => {
       // Chưa kịp về chỗ cũ thì chỗ đang đứng không đáng nhớ.
-      if (!pending.current) keep(text.key, next, poured.current);
+      if (!pending.current) keep(text.key, next, poured.current, scrolled.of(next));
       next.destroy();
       view.current = null;
     };
@@ -219,14 +222,14 @@ function goBack(view: EditorView, { head, folds, scroll }: Saved): void {
   view.dispatch({ selection: EditorSelection.cursor(head), effects: found });
 }
 
-function keep(key: string, view: EditorView, poured: number): void {
+function keep(key: string, view: EditorView, poured: number, scroll: Saved['scroll']): void {
   const { selection } = view.state;
   saved.delete(key);
   saved.set(key, {
     poured,
     head: selection.main.head,
     folds: view.state.field(foldState, false),
-    scroll: view.scrollSnapshot(),
+    scroll,
   });
   const [oldest] = saved.keys();
   if (saved.size > KEPT && oldest !== undefined) saved.delete(oldest);

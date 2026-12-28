@@ -2,8 +2,8 @@
  * Chỗ đang đọc và lịch sử hoàn tác của những khung soạn đã gỡ khỏi trang. Mỗi mục giữ cả chữ của khung,
  * nên đếm cả dung lượng chứ không chỉ số mục.
  */
-import type { EditorSelection, Text } from '@codemirror/state';
-import type { DecorationSet, EditorView } from '@codemirror/view';
+import type { EditorSelection, StateEffect, Text } from '@codemirror/state';
+import type { DecorationSet } from '@codemirror/view';
 import { allTabs, useTabs } from '@/state/tabs';
 
 export interface Saved {
@@ -12,7 +12,7 @@ export interface Saved {
   /** Giữ nguyên giá trị chứ không qua JSON: JSON bỏ mất những bước không đổi chữ. */
   history: unknown;
   folds: DecorationSet;
-  scroll: ReturnType<EditorView['scrollSnapshot']>;
+  scroll: StateEffect<unknown>;
 }
 
 const KEPT = 60;
