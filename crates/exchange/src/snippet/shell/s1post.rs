@@ -45,11 +45,11 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     }
     match &request.body {
         SnippetBody::None => {}
-        // Viết liền bằng dấu bằng, vì body bắt đầu bằng "-" sẽ bị hiểu là một cờ khác.
+        // Joined with an equals sign, since a body starting with "-" would be read as another flag.
         SnippetBody::Text(text) if text.starts_with('-') => s1post.joined("--body", text),
         SnippetBody::Text(text) => s1post.option("--body", "-d", &literal(text)),
         SnippetBody::File(path) => s1post.option("--body", "-d", &format!("@{path}")),
-        // Tên trống hay có dấu bằng thì --form không nhận.
+        // --form rejects an empty name or one containing an equals sign.
         SnippetBody::Form(fields)
             if fields
                 .iter()
@@ -91,8 +91,8 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     s1post.write(chosen, code);
 }
 
-/// Những tham số mà `--auth-param` nhận. Tên lạ làm lệnh báo lỗi, mà file collection hay kèm vài khóa
-/// chỉ app dùng.
+/// Params `--auth-param` accepts. An unknown name fails the command, and collection files often carry some keys
+/// only the app uses.
 fn accepted(kind: &str) -> &'static [&'static str] {
     match kind {
         "digest" => &[
@@ -179,7 +179,7 @@ fn accepted(kind: &str) -> &'static [&'static str] {
     }
 }
 
-/// Chữ bắt đầu bằng "@" được hiểu là tên file, viết đôi thì mới là chữ.
+/// Text starting with "@" is read as a file name; doubling it makes it text.
 fn literal(text: &str) -> String {
     if text.starts_with('@') {
         format!("@{text}")

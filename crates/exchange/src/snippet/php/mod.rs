@@ -10,7 +10,7 @@ use super::{
     request::SnippetRequest,
 };
 
-/// Cặp `'tên' => 'giá trị'`.
+/// A `'name' => 'value'` pair.
 fn pair(name: &str, value: &str) -> String {
     format!("{} => {}", text(name), text(value))
 }
@@ -24,7 +24,7 @@ fn read(path: &str) -> String {
     format!("file_get_contents({})", text(path))
 }
 
-/// Các đoạn của form, nối nhau thành một chuỗi.
+/// The segments of a form, concatenated into one string.
 fn joined(form: &Multipart, code: &Code) -> String {
     let mut pieces = vec![];
     for segment in &form.segments {

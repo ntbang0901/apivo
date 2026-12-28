@@ -1,4 +1,4 @@
-//! Gộp biến, cách chạy gợi ý và ghi chú thành kết quả nhập.
+//! Merge variables, suggested runs and notes into the import result.
 
 use std::sync::Arc;
 
@@ -23,7 +23,7 @@ impl Converter<'_> {
         for run in &mut self.runs {
             run.items.retain(|item| *item != id);
         }
-        // Cách chạy gợi ý dùng file dữ liệu của chính nhóm đó, hoặc file đặt ở Test Plan.
+        // The suggested run uses the data file of its own group, or the one set on the Test Plan.
         let data: Vec<(Vec<String>, String)> = self
             .runs
             .iter()
@@ -61,10 +61,7 @@ impl Converter<'_> {
         };
         avoid_environments(&mut bundle, &mut self.variables, self.beside);
         if self.disabled > 0 {
-            bundle.note(
-                "",
-                format!("{} phần tử đang tắt được bỏ qua", self.disabled),
-            );
+            bundle.note("", format!("disabled elements skipped: {}", self.disabled));
         }
         for (place, text) in self.notes {
             bundle.note(place, text);

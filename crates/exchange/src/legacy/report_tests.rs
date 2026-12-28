@@ -59,7 +59,7 @@ fn a_plan_with_many_tokens_gets_a_note_short_enough_to_read() {
     let bundle = project(&steps);
     let note = bundle.notes.iter().find(|note| note.place.is_empty());
     let text = &note.unwrap().text;
-    assert!(text.contains("{{token_10}} và 30 tên khác"), "{text}");
+    assert!(text.contains("{{token_10}} and 30 more"), "{text}");
     assert!(!text.contains("{{token_11}}"), "{text}");
 }
 

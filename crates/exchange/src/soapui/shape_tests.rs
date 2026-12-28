@@ -1,4 +1,4 @@
-//! Project viết theo những cách SoapUI vẫn chạy được mà dễ chuyển sai.
+//! Projects written in ways SoapUI still runs but that are easy to convert wrongly.
 
 use s1post_store::{Doc, RequestDoc, Tree};
 use s1post_testkit::{Reply, Server};
@@ -40,7 +40,7 @@ fn check(kind: &str, configuration: &str) -> String {
     )
 }
 
-/// SoapUI tìm bằng biểu thức của Java với dấu chấm khớp cả xuống dòng, và hay có cờ viết ở đầu.
+/// SoapUI searches with a Java expression whose dot also matches line breaks, often with flags at the start.
 #[tokio::test]
 async fn java_patterns_keep_their_meaning() {
     let regex = |kind: &str, token: &str| {
@@ -126,7 +126,7 @@ async fn templates_inside_a_segment_and_matrix_parameters_reach_the_server() {
     }
 }
 
-/// Nhiều phần tử trùng tên vẫn là nhiều phần tử, mỗi cái một ID.
+/// Several items with the same name are still several items, each with its own ID.
 #[test]
 fn repeated_names_do_not_share_an_id() {
     fn ids(tree: &Tree, into: &mut Vec<String>) {
@@ -146,7 +146,7 @@ fn repeated_names_do_not_share_an_id() {
     assert_eq!(requests(&bundle.collections[0]).len(), 6);
 }
 
-/// Tài khoản viết trong địa chỉ thành xác thực của request.
+/// Credentials written in the address become the request's auth.
 #[test]
 fn a_login_inside_the_address_becomes_basic_auth() {
     let steps = r#"<con:testStep type="httprequest" name="A"><con:config method="GET">

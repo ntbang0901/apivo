@@ -1,4 +1,4 @@
-//! Assertion của SoapUI thành `pm.test`.
+//! SoapUI assertions into `pm.test`.
 
 use crate::{
     legacy::{
@@ -12,18 +12,18 @@ use crate::{
 mod by_path;
 mod late;
 
-/// Phần một request nhận từ các assertion của nó.
+/// What a request gets from its assertions.
 pub struct Checks<'s> {
     pub script: &'s mut Script,
-    /// Đổi `${…}` thành biến.
+    /// Turns `${…}` into variables.
     pub expand: &'s mut dyn FnMut(&str) -> String,
     pub notes: Vec<String>,
-    /// Code không chuyển được, để giữ trong mô tả của request: tên và code.
+    /// Code that could not be converted, kept in the request description: name and code.
     pub kept: Vec<(String, String)>,
 }
 
 const BODY: &str = "pm.response.text()";
-/// Thẻ `Fault` với tiền tố nào cũng được.
+/// A `Fault` element with any prefix.
 const FAULT: &str = "/<([\\w.-]+:)?Fault[\\s\\/>]/";
 
 impl Checks<'_> {
@@ -57,13 +57,13 @@ impl Checks<'_> {
                 }
                 let not = if kind.ends_with("NotContains") { "not." } else { "" };
                 let title = format!(
-                    "{} chữ \"{}\"",
-                    if not.is_empty() { "Có" } else { "Không có" },
+                    "{} text \"{}\"",
+                    if not.is_empty() { "Has" } else { "No" },
                     short(&token)
                 );
                 let ignores_case = field("ignoreCase") == "true";
                 let check = if field("useRegEx") == "true" {
-                    // Dấu chấm của SoapUI khớp cả chỗ xuống dòng.
+                    // SoapUI's dot also matches line breaks.
                     let flags = if ignores_case { "si" } else { "s" };
                     format!(
                         "pm.expect({BODY}).to.{not}match({});",
@@ -92,31 +92,31 @@ impl Checks<'_> {
                     Err(_) if limit.contains("{{") => format!("Number({})", literal(&limit)),
                     Err(_) => {
                         self.notes
-                            .push(format!("Response SLA \"{limit}\" không phải số nên bị bỏ"));
+                            .push(format!("Response SLA \"{limit}\" is not a number, so it was skipped"));
                         return;
                     }
                 };
                 self.script.test(
-                    &name(format!("Trả lời dưới {limit} ms")),
+                    &name(format!("Responds in under {limit} ms")),
                     &format!("pm.expect(pm.response.responseTime).to.be.below({number});"),
                 );
             }
             "SOAP Response" => self.script.test(
-                &name("Response là phong bì SOAP".into()),
+                &name("Response is a SOAP envelope".into()),
                 &format!("pm.expect({BODY}).to.match(/<([\\w.-]+:)?Envelope[\\s>]/);"),
             ),
             "SOAP Fault Assertion" => self.script.test(
-                &name("Response là SOAP Fault".into()),
+                &name("Response is a SOAP Fault".into()),
                 &format!("pm.expect({BODY}).to.match({FAULT});"),
             ),
             "Not SOAP Fault Assertion" => self.script.test(
-                &name("Không có SOAP Fault".into()),
+                &name("No SOAP Fault".into()),
                 &format!("pm.expect({BODY}).to.not.match({FAULT});"),
             ),
             "HTTP Header Exists" => {
                 let header = field("headerName");
                 self.script.test(
-                    &name(format!("Có header {header}")),
+                    &name(format!("Has header {header}")),
                     &format!("pm.response.to.have.header({});", literal(&header)),
                 );
             }
@@ -126,18 +126,18 @@ impl Checks<'_> {
                 if !code.trim().is_empty() {
                     let title = name("Script Assertion".into());
                     self.notes.push(format!(
-                        "assertion Groovy \"{title}\" không chuyển được, code nằm trong mô tả"
+                        "the Groovy assertion \"{title}\" could not be converted, the code is in the description"
                     ));
                     self.kept.push((title, code));
                 }
             }
             "Schema Compliance" | "WSDL Schema Compliance" => self.notes.push(
-                "assertion kiểm theo schema chưa chuyển được. Có thể tự viết pm.response.to.have.jsonSchema"
+                "schema assertions cannot be converted yet. You can write pm.response.to.have.jsonSchema yourself"
                     .into(),
             ),
             kind => self
                 .notes
-                .push(format!("assertion loại \"{kind}\" chưa chuyển được")),
+                .push(format!("assertion of type \"{kind}\" could not be converted")),
         }
     }
 
@@ -154,8 +154,8 @@ impl Checks<'_> {
             (codes.join(", "), format!("[{}]", codes.join(", ")))
         };
         let (title, not) = match wanted {
-            true => (format!("Mã trạng thái là {list}"), ""),
-            false => (format!("Mã trạng thái không phải {list}"), "not."),
+            true => (format!("Status code is {list}"), ""),
+            false => (format!("Status code is not {list}"), "not."),
         };
         self.script.test(
             &name(title),
@@ -188,7 +188,7 @@ impl Checks<'_> {
         } else {
             format!("pm.expect({value}).to.eql({});", literal(&expected))
         };
-        let title = format!("Header {header} là {}", short(&expected));
+        let title = format!("Header {header} is {}", short(&expected));
         self.script.test(&name(title), &check);
     }
 }

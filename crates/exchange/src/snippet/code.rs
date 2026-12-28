@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-/// Gom các dòng code, tự thụt vào theo cấp.
+/// Gathers lines of code, indenting by level.
 pub(super) struct Code {
     text: String,
     unit: String,
@@ -16,8 +16,8 @@ impl Code {
         }
     }
 
-    /// Thêm một dòng ở cấp hiện tại. Chuỗi nhiều dòng nằm trong `line` giữ nguyên, vì thụt vào là
-    /// làm đổi nội dung của nó.
+    /// Add a line at the current level. A multi-line string inside `line` is kept as is, since indenting would
+    /// change its content.
     pub fn line(&mut self, line: impl Display) {
         let line = line.to_string();
         if !line.is_empty() {
@@ -33,7 +33,7 @@ impl Code {
         }
     }
 
-    /// Viết trước một phần mà phần đứng trên nó còn chưa biết, ví dụ code nằm dưới các dòng import.
+    /// Write ahead a part whose preceding part is not known yet, such as code below the import lines.
     pub fn child(&self) -> Self {
         Self {
             text: String::new(),
@@ -56,7 +56,7 @@ impl Code {
         self.depth -= 1;
     }
 
-    /// Biểu thức nhiều dòng sẽ đặt ở cấp sâu hơn một bậc.
+    /// A multi-line expression to be placed one level deeper.
     pub fn nested<T>(&mut self, inside: impl FnOnce(&Self) -> T) -> T {
         self.depth += 1;
         let value = inside(self);
@@ -68,7 +68,7 @@ impl Code {
         self.text.is_empty()
     }
 
-    /// Để biết đoạn code đã viết có dùng tới một tên hay không, rồi mới import tên đó.
+    /// Tells whether the written code uses a name, so it is only imported then.
     pub fn mentions(&self, name: &str) -> bool {
         self.text.contains(name)
     }
@@ -84,7 +84,7 @@ impl Code {
         self.line(close);
     }
 
-    /// Bọc `inside` trong khung chương trình khi người dùng muốn có khung.
+    /// Wrap `inside` in a program frame when the user wants one.
     pub fn framed(
         &mut self,
         framed: bool,
@@ -99,13 +99,13 @@ impl Code {
         }
     }
 
-    /// Các đoạn nối nhau, mỗi đoạn một dòng thụt thêm một cấp.
+    /// Chained segments, each on its own line one level deeper.
     pub fn hang(&self, pieces: &[String], between: &str) -> String {
         let indent = self.unit.repeat(self.depth + 1);
         pieces.join(&format!("{between}\n{indent}"))
     }
 
-    /// Khối `mở … đóng` mỗi mục một dòng, để đặt vào giữa một dòng. Trống thì viết liền.
+    /// An `open … close` block with one entry per line, to place inside a line. Written compactly when empty.
     pub fn list(&self, open: &str, items: &[String], close: &str) -> String {
         self.rows(open, items, ",", close)
     }
@@ -119,7 +119,7 @@ impl Code {
         format!("{open}\n{outer}{}{rows}\n{outer}{close}", self.unit)
     }
 
-    /// Bỏ các dòng trống ở cuối.
+    /// Drop trailing blank lines.
     pub fn finish(self) -> String {
         self.text.trim_end_matches('\n').to_owned()
     }

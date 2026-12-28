@@ -1,4 +1,4 @@
-//! Những chỗ mà file `.http` trông đúng nhưng gửi đi sai.
+//! Places where a `.http` file looks right but sends the wrong thing.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_store::AuthDoc;
@@ -52,7 +52,7 @@ fn two_collections_keep_their_own_value_of_one_name() {
     assert!(text(&output, "Bán/http-client.private.env.json").contains("cua-ban"));
     assert!(text(&output, "Kho/http-client.private.env.json").contains("cua-kho"));
 
-    // Môi trường có sẵn biến ấy thì cả hai cùng dùng giá trị của môi trường.
+    // With the variable in the environment, both use the environment's value.
     export.environments = vec![Environment {
         id: "e".into(),
         doc: EnvironmentDoc {

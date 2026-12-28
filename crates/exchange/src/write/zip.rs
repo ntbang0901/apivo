@@ -4,10 +4,10 @@ use zip::{DateTime, ZipWriter, write::SimpleFileOptions};
 
 use super::OutFile;
 
-/// Gói các file thành một file ZIP. Cùng nội dung thì ra cùng từng byte, nên ngày giờ trong file nén
-/// được giữ cố định.
+/// Pack files into a ZIP. The same content gives the same bytes, so the dates inside the archive
+/// are fixed.
 pub fn archive(files: &[OutFile]) -> Result<Vec<u8>, String> {
-    let failed = |error: &dyn std::fmt::Display| format!("không nén được: {error}");
+    let failed = |error: &dyn std::fmt::Display| format!("could not compress: {error}");
     let options = SimpleFileOptions::default().last_modified_time(DateTime::default());
     let mut writer = ZipWriter::new(Cursor::new(vec![]));
     for file in files {

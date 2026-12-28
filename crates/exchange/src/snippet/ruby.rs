@@ -60,7 +60,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
 
 fn message(request: &SnippetRequest) -> String {
     if request.needs(Gap::Method) {
-        // Hai giá trị true: request có thể mang body, response có thể có body.
+        // Two true values: the request may have a body, the response may have a body.
         let method = text(&request.method);
         return format!("Net::HTTPGenericRequest.new({method}, true, true, uri)");
     }

@@ -1,4 +1,4 @@
-//! Collection v2.1, môi trường và biến toàn cục theo đúng dạng Postman xuất ra.
+//! Collection v2.1, environments and globals exactly in the shape Postman exports.
 
 mod adapt;
 mod dump;
@@ -54,9 +54,9 @@ impl Writer for Collections {
     }
 }
 
-/// Postman giữ cả chữ của những kiểu body không chọn, trừ GraphQL.
+/// Postman keeps the text of unselected body types too, except GraphQL.
 fn holds(doc: &Doc, pointer: &str) -> bool {
-    // Proxy riêng không được ghi ra.
+    // Own proxies are not written.
     if pointer.starts_with("/settings/proxy/") {
         return false;
     }
@@ -75,7 +75,7 @@ struct Part {
     value: Value,
 }
 
-/// Mọi thứ đã đổi sang hình dạng của Postman, chưa chia thành file.
+/// Everything converted to Postman's shape, not yet split into files.
 struct Converted {
     collections: Vec<Part>,
     environments: Vec<Part>,
@@ -129,14 +129,14 @@ fn scope(id: Option<&str>, doc: &EnvironmentDoc, kind: ScopeFile) -> Value {
         scope.name = Some("Globals".into());
     }
     let mut value = scope_to_value(&scope, kind, SystemTime::UNIX_EPOCH);
-    // Giờ xuất làm hai lần xuất cùng dữ liệu ra hai file khác nhau.
+    // The export time would make two exports of the same data differ.
     if let Some(map) = value.as_object_mut() {
         map.shift_remove("_postman_exported_at");
     }
     value
 }
 
-/// Thụt bằng tab như Postman, để file đã nằm trong Git chỉ khác ở chỗ thật sự đổi.
+/// Indented with tabs like Postman, so a file already in Git only differs where something really changed.
 fn pretty(value: &Value) -> Result<Vec<u8>, String> {
     let mut bytes = vec![];
     let tab = PrettyFormatter::with_indent(b"\t");

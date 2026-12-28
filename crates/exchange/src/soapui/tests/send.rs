@@ -1,4 +1,4 @@
-//! Những gì SoapUI làm lúc gửi hay lúc kiểm, chạy thật trong runner tới server thử.
+//! What SoapUI does when sending or checking, run for real in the runner against a test server.
 
 use s1post_testkit::{Reply, Server};
 
@@ -7,7 +7,7 @@ use crate::{Bundle, legacy::run_tests::run, testing};
 #[path = "../../../tests/fixtures/sha1.rs"]
 mod hash;
 
-/// Project một test case, `extra` là phần nằm ngay dưới project.
+/// A project with one test case; `extra` goes directly under the project.
 fn project(extra: &str, steps: &str) -> Bundle {
     let text = format!(
         r#"<con:soapui-project name="P" xmlns:con="http://eviware.com/soapui/config">{extra}
@@ -83,7 +83,11 @@ async fn checks_written_for_readyapi_pass_on_a_json_answer() {
         ),
     ];
     let bundle = project("", &steps.concat());
-    assert!(!notes(&bundle).contains("chưa"), "{}", notes(&bundle));
+    assert!(
+        !notes(&bundle).contains("could not") && !notes(&bundle).contains("cannot"),
+        "{}",
+        notes(&bundle)
+    );
     let server = Server::start();
     let body = r#"{"user":{"name":"An","id":7},"items":[1,2]}"#;
     server.reply("/a", Reply::new(200).header("X-Kho", "Hà Nội").body(body));
@@ -114,7 +118,7 @@ fn a_value_of_a_data_source_is_moved_into_a_request() {
 <con:request>{"id":0}</con:request></con:config></con:testStep>"#;
     let bundle = project("", steps);
     assert!(
-        !notes(&bundle).contains("chưa lấy được"),
+        !notes(&bundle).contains("could not read"),
         "{}",
         notes(&bundle)
     );
@@ -146,7 +150,7 @@ async fn a_called_test_case_runs_in_place_with_what_it_is_given() {
     );
     let bundle = testing::read("p-soapui-project.xml", text.as_bytes()).unwrap();
     assert!(
-        notes(&bundle).contains("không tìm thấy test case"),
+        notes(&bundle).contains("test case this step calls was not found"),
         "{}",
         notes(&bundle)
     );
@@ -171,7 +175,7 @@ fn a_test_case_calling_itself_stops_with_a_note() {
     );
     let bundle = testing::read("p-soapui-project.xml", text.as_bytes()).unwrap();
     assert!(
-        notes(&bundle).contains("gọi lại chính nó"),
+        notes(&bundle).contains("calls itself"),
         "{}",
         notes(&bundle)
     );
@@ -234,7 +238,7 @@ async fn a_json_path_kept_in_a_property_is_read_when_the_test_runs() {
     let extra = format!("<con:properties>{}</con:properties>", properties.concat());
     let bundle = project(&extra, &get("Đọc", "/a", &checks.concat()));
     assert!(
-        !notes(&bundle).contains("chưa chuyển được"),
+        !notes(&bundle).contains("could not be converted"),
         "{}",
         notes(&bundle)
     );
@@ -246,7 +250,7 @@ async fn a_json_path_kept_in_a_property_is_read_when_the_test_runs() {
     let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
     assert_eq!(ran.errors, Vec::<String>::new());
     let failed: Vec<&String> = ran.tests.iter().filter(|t| t.starts_with('-')).collect();
-    // Đường dẫn trả nhiều chỗ thì app không đọc được, phải đỏ chứ không được coi là đạt.
+    // A path returning several places cannot be read by the app, so it must fail rather than pass.
     assert_eq!((ran.tests.len(), failed.len()), (3, 1), "{:?}", ran.tests);
     assert!(failed[0].contains("[*]"), "{failed:?}");
 }
@@ -276,7 +280,7 @@ async fn a_star_means_anything_only_when_the_assertion_allows_wildcards() {
     assert_eq!(ran.errors, Vec::<String>::new());
     let failed: Vec<&String> = ran.tests.iter().filter(|t| t.starts_with('-')).collect();
     assert_eq!((ran.tests.len(), failed.len()), (4, 1), "{:?}", ran.tests);
-    assert!(failed[0].contains("là *"), "{failed:?}");
+    assert!(failed[0].contains("is *"), "{failed:?}");
 }
 
 #[test]
@@ -292,7 +296,7 @@ fn a_result_the_app_cannot_compute_becomes_a_variable_to_fill_in() {
     let bundle = project("", &steps.concat());
     let notes = notes(&bundle);
     assert!(notes.contains("{{Sinh mã_result}}"), "{notes}");
-    assert!(!notes.contains("chưa lấy được"), "{notes}");
+    assert!(!notes.contains("could not read"), "{notes}");
     let written = format!("{:?}", bundle.collections);
     assert!(written.contains("name: \"Sinh mã_result\""), "{written}");
     assert!(
@@ -398,7 +402,7 @@ async fn a_groovy_step_that_only_makes_a_value_is_computed_before_sending() {
     let notes = notes(&bundle);
     assert!(!notes.contains("Groovy"), "{notes}");
     assert!(
-        !notes.contains("để điền") && !notes.contains("điền biến"),
+        !notes.contains("to fill in") && !notes.contains("fill in variable"),
         "{notes}"
     );
     let server = Server::start();
@@ -429,7 +433,7 @@ fn soap_step(attributes: &str, inside: &str) -> String {
     )
 }
 
-/// Chữ giữa thẻ mở và thẻ đóng mang tên này.
+/// The text between the opening and closing tags of this name.
 fn between<'a>(text: &'a str, name: &str) -> &'a str {
     let start = text.find(name).unwrap();
     let rest = &text[start..];

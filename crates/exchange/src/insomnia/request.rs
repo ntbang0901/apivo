@@ -33,7 +33,9 @@ pub(super) fn read(request: &Value, at: &str, bundle: &mut Bundle) -> RequestDoc
     if flag_of(request, "renderRequestBody") == Some(false) && doc.body.text.contains("{{") {
         bundle.note(
             at,
-            format!("Insomnia không thay biến trong body của request này, còn {APP_NAME} có thay"),
+            format!(
+                "Insomnia does not replace variables in this request's body, but {APP_NAME} does"
+            ),
         );
     }
     doc.examples = list_of(request, "examples").iter().map(example).collect();
@@ -44,7 +46,7 @@ pub(super) fn headers(value: &Value) -> Vec<Field> {
     rows(value, "headers")
 }
 
-/// Bảng `[{name, value, disabled, description}]` của Insomnia.
+/// Insomnia's `[{name, value, disabled, description}]` table.
 fn rows(value: &Value, key: &str) -> Vec<Field> {
     list_of(value, key)
         .iter()
@@ -93,7 +95,7 @@ fn body(body: &Value, headers: &mut Vec<Field>) -> BodyDoc {
         doc.kind = foreign::text_kind(&mime);
         doc.text = text;
     }
-    // Ranh giới multipart do app đặt lúc gửi.
+    // The app sets the multipart boundary when sending.
     if matches!(doc.kind, BodyKind::Multipart) {
         headers.retain(|header| !header.name.eq_ignore_ascii_case("content-type"));
     }
@@ -137,7 +139,7 @@ fn settings(request: &Value, doc: &mut RequestDoc) {
     }
 }
 
-/// Ví dụ lưu kèm request ở file v5.
+/// Examples saved with a request in v5 files.
 fn example(example: &Value) -> ExampleDoc {
     let request = &example["request"];
     let response = &example["response"];

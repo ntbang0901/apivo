@@ -1,4 +1,4 @@
-//! Những gì một file `.http` không làm được.
+//! What a `.http` file cannot do.
 
 use s1post_store::{BodyKind, Doc, EnvironmentDoc, PartKind, RequestDoc, Scripts, Tree};
 use serde_json::Value;
@@ -9,11 +9,11 @@ use crate::{
     write::{Omission, OmissionNote, attached},
 };
 
-/// Kiểu xác thực viết được thành header mà ít nhất một trình đọc hiểu.
+/// Auth types that can be written as a header at least one reader understands.
 const WRITTEN: [&str; 7] = [
     "none", "bearer", "basic", "digest", "apikey", "awsv4", "oauth2",
 ];
-/// Biến có sẵn mà trình đọc `.http` cũng có.
+/// Built-in variables that `.http` readers also have.
 const SHARED: [&str; 3] = ["$timestamp", "$randomInt", "$uuid"];
 
 pub(super) fn of_tree(tree: &Tree, found: &mut Vec<Omission>) {
@@ -68,7 +68,7 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
     notes
 }
 
-/// Môi trường và biến toàn cục đi vào file env, nên cũng có thể chứa thứ trình đọc không hiểu.
+/// Environments and globals go into the env file, so they may also hold things the reader does not understand.
 pub(super) fn of_scope(item: &str, doc: &EnvironmentDoc, found: &mut Vec<Omission>) {
     let value = serde_json::to_value(doc).unwrap_or_default();
     found.extend(strange_note(&value).map(|note| Omission {
@@ -83,7 +83,7 @@ fn strange_note(value: &Value) -> Option<OmissionNote> {
         .map(|name| format!("{{{{{name}}}}}"))
         .collect();
     let text = value.to_string();
-    // Mục trong két và biến có sẵn không phải biểu thức nên `own_syntax` không kể ra.
+    // Vault entries and built-in variables are not expressions, so `own_syntax` does not list them.
     let ours = s1post_model::variable_names(&text)
         .filter(|name| {
             name.starts_with("vault:") || name.starts_with('$') && !SHARED.contains(name)

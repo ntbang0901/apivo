@@ -1,4 +1,4 @@
-//! Một lời gọi của SoapUI thành request: phần chung và SOAP.
+//! One SoapUI call into a request: the common part and SOAP.
 
 use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc};
 
@@ -30,7 +30,7 @@ impl<'a> Converter<'a> {
         })
     }
 
-    /// `call` là thẻ `<request>` của một operation SOAP.
+    /// `call` is the `<request>` element of a SOAP operation.
     pub fn soap(
         &mut self,
         call: &'a Element,
@@ -54,7 +54,7 @@ impl<'a> Converter<'a> {
         if !is_new {
             headers.push(Field::new("SOAPAction", format!("\"{action}\"")));
         }
-        // Header người dùng viết thêm thắng header app tự dựng.
+        // Headers the user added beat those the app builds.
         for field in std::mem::take(&mut doc.headers) {
             let same = headers
                 .iter_mut()
@@ -77,7 +77,7 @@ impl<'a> Converter<'a> {
         doc
     }
 
-    /// Phần giống nhau của mọi lời gọi: địa chỉ, header, xác thực.
+    /// What every call shares: address, headers, auth.
     pub(super) fn start(
         &mut self,
         call: &'a Element,
@@ -127,13 +127,13 @@ impl<'a> Converter<'a> {
                 .or(doc.auth);
         }
         if call.children_named("attachment").next().is_some() {
-            self.note_here("có file đính kèm (attachment) chưa chuyển được");
+            self.note_here("there are attachments that could not be converted");
         }
         doc
     }
 }
 
-/// Giá trị của một mục trong `<settings>`, trống khi không đặt.
+/// The value of an entry in `<settings>`, empty when not set.
 pub(super) fn setting(call: &Element, id: &str) -> String {
     call.child("settings")
         .into_iter()
@@ -143,7 +143,7 @@ pub(super) fn setting(call: &Element, id: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Header viết thêm được cất thành một đoạn XML nằm trong chuỗi.
+/// Added headers are stored as an XML fragment inside a string.
 fn headers_of(call: &Element) -> Vec<(String, String)> {
     let text = setting(call, "@request-headers");
     if text.is_empty() {

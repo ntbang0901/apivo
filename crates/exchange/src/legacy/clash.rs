@@ -1,5 +1,5 @@
-//! Môi trường đè lên collection. Bí mật đọc từ file mà nằm trong biến trùng tên với một biến môi trường
-//! của workspace thì app gửi giá trị của người dùng tới server ghi trong file lạ.
+//! Environments override collections. If a secret read from a file sits in a variable named like an environment variable
+//! of the workspace, the app would send the user's value to the server written in a stranger's file.
 
 use std::{collections::HashSet, sync::Arc};
 
@@ -12,11 +12,11 @@ use crate::{
     uses::{Scopes, Use, in_script, in_template, renamed},
 };
 
-/// Tên cũ và tên mới của một biến.
+/// Old and new name of a variable.
 type Rename = (String, String);
 
-/// Biến bí mật trùng tên với biến môi trường của nơi nhập vào thì mang tên khác, ở mọi chỗ gọi nó.
-/// Gọi trước khi viết các lời chú nêu tên biến.
+/// A secret variable named like an environment variable of the target gets another name, everywhere it is used.
+/// Call before writing the notes that mention variable names.
 pub fn avoid_environments(bundle: &mut Bundle, variables: &mut Variables, beside: &dyn Beside) {
     let taken: HashSet<String> = beside.environment_variables().into_iter().collect();
     let mut told: Vec<String> = vec![];
@@ -34,18 +34,14 @@ pub fn avoid_environments(bundle: &mut Bundle, variables: &mut Variables, beside
         for (_, name) in &mut variables.secrets {
             rename(name, &renames);
         }
-        told.extend(
-            renames
-                .iter()
-                .map(|(old, new)| format!("{old} thành {new}")),
-        );
+        told.extend(renames.iter().map(|(old, new)| format!("{old} to {new}")));
     }
     if !told.is_empty() {
         bundle.note(
             "",
             format!(
-                "Workspace đã có biến môi trường trùng tên với biến bí mật trong file này. Môi trường đè \
-                 lên collection, nên app đổi tên biến của file để không gửi nhầm giá trị: {}",
+                "The workspace already has environment variables named like secret variables in this file. Environments override \
+                collections, so the app renamed the file's variables to avoid sending the wrong values: {}",
                 listed(&told)
             ),
         );
@@ -222,7 +218,7 @@ mod tests {
         );
 
         let Doc::Collection(collection) = bundle.collections[0].doc.as_ref() else {
-            panic!("phải là collection");
+            panic!("expected a collection");
         };
         let named: Vec<(&str, &str)> = collection
             .variables
@@ -240,7 +236,7 @@ mod tests {
             ]
         );
         let Doc::Request(doc) = bundle.collections[0].children[0].doc.as_ref() else {
-            panic!("phải là request");
+            panic!("expected a request");
         };
         assert_eq!(doc.url, "{{host}}/a?k={{token_4}}");
         assert_eq!(
@@ -255,7 +251,7 @@ mod tests {
         );
         let example = doc.examples[0].request.as_ref().unwrap();
         assert_eq!(example.url, "{{host}}/b?k={{token_4}}");
-        // Môi trường đi cùng file được làm ra để đè lên chính biến đó.
+        // The environment coming with the file is made to override that very variable.
         let own = &bundle.environments[0].variables;
         assert_eq!(own[0].name, "token_4");
         assert_eq!(own[1].value, Some("{{token_4}}".into()));
@@ -264,7 +260,7 @@ mod tests {
             [("kín".to_owned(), "token_4".to_owned())]
         );
         assert_eq!(bundle.notes.len(), 1);
-        assert!(bundle.notes[0].text.contains("token thành token_4"));
+        assert!(bundle.notes[0].text.contains("token to token_4"));
     }
 
     #[test]

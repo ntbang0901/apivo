@@ -2,8 +2,8 @@ use s1post_dynamic::expression::is_extended;
 use s1post_model::variable_names;
 use serde_json::Value;
 
-/// Những đoạn `{{…}}` chỉ app này hiểu, như `{{khóa | sha256}}` hay `{{?Mã OTP}}`, mỗi đoạn một lần. Dành
-/// cho nơi xuất sang app khác: ở đó chúng sẽ được gửi đi nguyên chữ.
+/// The `{{…}}` segments only this app understands, such as `{{key | sha256}}` or `{{?OTP code}}`, each once. For
+/// exporters to other apps, where they would be sent as is.
 pub fn own_syntax(doc: &Value) -> Vec<String> {
     let mut found = vec![];
     gather(doc, &mut found);

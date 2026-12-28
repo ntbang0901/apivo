@@ -1,7 +1,7 @@
-//! Ghi dữ liệu của workspace ra file cho app khác đọc, hoặc để sao lưu.
+//! Write workspace data to files for other apps to read, or as a backup.
 //!
-//! Nơi gọi đã quyết định giá trị nào được ghi: biến bí mật không được phép ra file thì đã bỏ giá trị
-//! trước khi tới đây.
+//! The caller has decided which values are written: secret variables not allowed into files already had their values
+//! removed before they get here.
 
 mod environments;
 mod http;
@@ -21,10 +21,10 @@ pub use names::file_stem;
 pub use note::OmissionNote;
 pub use zip::archive;
 
-/// Những gì người dùng chọn xuất.
+/// What the user chose to export.
 #[derive(Clone, Debug, Default)]
 pub struct Export {
-    /// Tên workspace, đặt cho những file không thuộc riêng phần tử nào.
+    /// Workspace name, given to files belonging to no particular item.
     pub workspace: String,
     pub collections: Vec<Tree>,
     pub environments: Vec<Environment>,
@@ -35,21 +35,21 @@ pub struct Export {
 pub struct Environment {
     pub id: String,
     pub doc: EnvironmentDoc,
-    /// `false` khi chỉ đi kèm vì một môi trường được chọn lấy biến từ nó.
+    /// `false` when included only because a chosen environment takes variables from it.
     pub chosen: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OutFile {
-    /// Đường dẫn tương đối, ngăn bằng `/`.
+    /// Relative path, separated by `/`.
     pub path: String,
     pub bytes: Vec<u8>,
 }
 
-/// Một thứ mà định dạng đích không chứa được, hoặc chứa theo cách khác.
+/// Something the target format cannot hold, or holds differently.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Omission {
-    /// ID của phần tử.
+    /// ID of the item.
     pub item: String,
     pub note: OmissionNote,
 }
@@ -60,30 +60,30 @@ pub struct Output {
     pub omissions: Vec<Omission>,
 }
 
-/// Một định dạng ghi ra được.
+/// A writable format.
 pub trait Writer: Send + Sync {
-    /// Tên ngắn không đổi, ví dụ `postman`.
+    /// Stable short name, such as `postman`.
     fn id(&self) -> &'static str;
 
     fn options(&self) -> &'static [OptionSpec] {
         &[]
     }
 
-    /// Định dạng này luôn là một file ZIP gồm nhiều file.
+    /// This format is always a ZIP of several files.
     fn is_archive(&self) -> bool {
         false
     }
 
-    /// Ô ở `pointer` của phần tử này có đi vào file không, để khỏi cảnh báo về thứ ở lại máy.
+    /// Whether the field at `pointer` of this item goes into the file, to avoid warning about what stays on this machine.
     fn holds(&self, _doc: &Doc, _pointer: &str) -> bool {
         true
     }
 
-    /// Lỗi là câu nói cho người dùng.
+    /// The error is a message for the user.
     fn write(&self, export: &Export, options: &Chosen) -> Result<Output, String>;
 }
 
-/// Cái đứng đầu là mặc định.
+/// The first is the default.
 pub fn writers() -> &'static [&'static dyn Writer] {
     &[
         &postman::Collections,
@@ -93,7 +93,7 @@ pub fn writers() -> &'static [&'static dyn Writer] {
     ]
 }
 
-/// Đường dẫn những file trên máy mà body sẽ gửi.
+/// Paths of the files on this machine that bodies will send.
 fn attached(body: &BodyDoc) -> Vec<&str> {
     let mut paths = vec![];
     match body.kind {

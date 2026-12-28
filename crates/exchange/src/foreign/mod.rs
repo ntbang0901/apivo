@@ -1,4 +1,4 @@
-//! Phần chung khi đọc dữ liệu của app khác: dựng cây, đổi cách viết biến, giấu bí mật.
+//! Shared parts for reading other apps' data: build trees, rewrite variable syntax, hide secrets.
 
 mod braces;
 mod scoped;
@@ -22,7 +22,7 @@ pub(crate) use secrets::{hide_secrets, mask_address};
 pub(crate) use socket::{Sample, socket};
 pub(crate) use walk::{each_doc, each_script, each_text};
 
-/// Dấu nối các cấp trong `Note::place`.
+/// Separator between the levels in `Note::place`.
 pub(crate) const INSIDE: &str = " / ";
 
 pub(crate) fn place(parent: &str, name: &str) -> String {
@@ -49,14 +49,14 @@ pub(crate) fn folder(doc: FolderDoc, children: Vec<Tree>) -> Tree {
 }
 
 pub(crate) fn request(mut doc: RequestDoc) -> Tree {
-    // Dòng trống trong cây thì người dùng không biết đó là gì.
+    // The user cannot tell what a blank row in the tree is.
     if doc.name.trim().is_empty() {
-        "Chưa đặt tên".clone_into(&mut doc.name);
+        "Untitled".clone_into(&mut doc.name);
     }
     node(Doc::Request(Box::new(doc)), vec![])
 }
 
-/// Tách phần sau dấu `?` ra bảng tham số, giữ nguyên chữ như app cũ ghi.
+/// Move what follows `?` into the params table, keeping the text as the old app wrote it.
 pub(crate) fn split_url(url: &str) -> (String, Vec<Field>) {
     let mut def = UrlDef::parse(url.trim());
     let params = std::mem::take(&mut def.query);
@@ -69,7 +69,7 @@ pub(crate) fn split_url(url: &str) -> (String, Vec<Field>) {
     (def.text(), fields.collect())
 }
 
-/// Request với method, địa chỉ và tham số đã tách. Tham số app cũ ghi riêng đứng sau.
+/// A request with method, address and params split. Params the old app stored separately come after.
 pub(crate) fn request_to(name: &str, method: &str, url: &str) -> RequestDoc {
     let (url, params) = split_url(url);
     let method = method.trim();
@@ -85,7 +85,7 @@ pub(crate) fn request_to(name: &str, method: &str, url: &str) -> RequestDoc {
     }
 }
 
-/// Các cặp `tên=giá trị` của body form đã mã hóa kiểu URL, giải mã ra chữ thường.
+/// The `name=value` pairs of a URL-encoded form body, decoded to plain text.
 pub(crate) fn form_pairs(text: &str) -> Vec<Field> {
     let plain = |part: &str| {
         let spaced = part.replace('+', " ");
@@ -101,7 +101,7 @@ pub(crate) fn form_pairs(text: &str) -> Vec<Field> {
         .collect()
 }
 
-/// Biến thường, hoặc biến bí mật khi tên hay giá trị cho thấy vậy.
+/// A plain variable, or a secret one when the name or value shows it.
 pub(crate) fn variable(name: &str, value: impl Into<Value>) -> VariableDoc {
     let value = value.into();
     VariableDoc {
@@ -110,7 +110,7 @@ pub(crate) fn variable(name: &str, value: impl Into<Value>) -> VariableDoc {
     }
 }
 
-/// Thêm biến vào danh sách nếu chưa có tên đó.
+/// Add a variable to the list unless that name exists.
 pub(crate) fn add_variable(variables: &mut Vec<VariableDoc>, variable: VariableDoc) -> bool {
     let is_new = variables.iter().all(|known| known.name != variable.name);
     if is_new {
@@ -134,7 +134,7 @@ pub(crate) fn no_auth() -> Option<AuthDoc> {
     Some(auth("none", []))
 }
 
-/// Kiểu body ứng với một `Content-Type` của body dạng chữ.
+/// The body type matching the `Content-Type` of a text body.
 pub(crate) fn text_kind(mime: &str) -> BodyKind {
     let mime = mime.split(';').next().unwrap_or_default().trim();
     let mime = mime.to_ascii_lowercase();
@@ -151,7 +151,7 @@ pub(crate) fn text_kind(mime: &str) -> BodyKind {
     }
 }
 
-/// Chữ của một ô: chuỗi giữ nguyên, số và cờ viết như JSON, còn lại là trống.
+/// The text of a field: strings unchanged, numbers and flags as JSON, anything else empty.
 pub(crate) fn text_of(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -181,7 +181,8 @@ pub(crate) fn json(bytes: &[u8]) -> Result<Value, Unreadable> {
 
 pub(crate) fn broken_json(error: &serde_json::Error) -> Unreadable {
     Unreadable {
-        message: "file không phải JSON hợp lệ, có thể nó bị cắt cụt hoặc sửa tay sai".into(),
+        message: "the file is not valid JSON, it may be truncated or edited by hand incorrectly"
+            .into(),
         at: Some((error.line(), error.column())),
     }
 }
@@ -195,8 +196,8 @@ impl From<ModelError> for Unreadable {
     }
 }
 
-/// `{{$response('Tên #đầu-của-ID', đường dẫn, lúc gửi lại)}}`, viết như bộ chọn trong app. `None` khi
-/// tên hay đường dẫn có ký tự không đặt được vào trong `{{ }}`.
+/// `{{$response('Name #start-of-ID', path, when to resend)}}`, written like the picker in the app. `None` when
+/// the name or path has characters that cannot go inside `{{ }}`.
 pub(crate) fn response_ref(name: &str, id: &str, path: &str, resend: &str) -> Option<String> {
     let name: String = name.chars().filter(|c| !"{}\n\r".contains(*c)).collect();
     let short: String = id.chars().take(8).collect();
@@ -213,8 +214,8 @@ pub(crate) fn response_ref(name: &str, id: &str, path: &str, resend: &str) -> Op
     (!text.contains(['{', '}', '\n'])).then(|| format!("{{{{{text}}}}}"))
 }
 
-/// Một chữ thành tham số có dấu nháy của hàm, như `quoteArgument` ở giao diện. Cũng là một chuỗi
-/// JavaScript đúng, kể cả khi chữ dài nhiều dòng.
+/// Text into a quoted function argument, like `quoteArgument` in the UI. It is also a valid JavaScript
+/// string, even when the text spans several lines.
 pub(crate) fn quote(text: &str) -> String {
     let quote = if text.contains('\'') && !text.contains('"') {
         '"'
@@ -229,7 +230,7 @@ pub(crate) fn quote(text: &str) -> String {
     format!("{quote}{escaped}{quote}")
 }
 
-/// Nói mỗi điều một lần: một biến lạ dùng ở mười ô của một request chỉ cần một lời.
+/// Say each thing once: an unknown variable used in ten fields of a request needs only one note.
 pub(crate) fn unique_notes(bundle: &mut Bundle) {
     let mut seen = std::collections::HashSet::new();
     bundle

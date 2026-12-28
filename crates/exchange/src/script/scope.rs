@@ -1,4 +1,4 @@
-//! Tên mà chính script khai báo thì là của người dùng, không được đổi trong phạm vi của nó.
+//! Names the script declares itself belong to the user and are not renamed within their scope.
 
 use std::{collections::HashMap, ops::Range};
 
@@ -7,7 +7,7 @@ use super::lexer::{Kind, Token};
 pub(super) struct Code<'a> {
     pub source: &'a str,
     pub tokens: Vec<Token>,
-    /// Vị trí ngoặc đóng của mỗi ngoặc mở, và ngược lại.
+    /// The closing position of each opening bracket, and the reverse.
     pairs: HashMap<usize, usize>,
 }
 
@@ -34,7 +34,7 @@ impl<'a> Code<'a> {
         code
     }
 
-    /// Trống khi `at` nằm ngoài.
+    /// Empty when `at` is outside.
     pub fn text(&self, at: usize) -> &'a str {
         let token = self.tokens.get(at);
         token.map_or("", |token| &self.source[token.at.clone()])
@@ -46,12 +46,12 @@ impl<'a> Code<'a> {
             .is_some_and(|one| one.kind == Kind::Name)
     }
 
-    /// Ngoặc khớp với ngoặc ở `at`, hoặc cuối script khi thiếu.
+    /// The bracket matching the one at `at`, or the end of the script when missing.
     pub fn pair(&self, at: usize) -> usize {
         self.pairs.get(&at).copied().unwrap_or(self.tokens.len())
     }
 
-    /// Mọi tên được khai báo, kèm khoảng mảnh mà nó che.
+    /// Every declared name, with the range of pieces it shadows.
     pub fn declared(&self) -> Vec<(&'a str, Range<usize>)> {
         let mut found = vec![];
         for at in 0..self.tokens.len() {
@@ -85,7 +85,7 @@ impl<'a> Code<'a> {
         found
     }
 
-    /// Khối `{ }` gần nhất bao quanh `at`, hoặc cả script.
+    /// The nearest `{ }` block around `at`, or the whole script.
     fn block_around(&self, at: usize) -> Range<usize> {
         let mut depth = 0;
         for start in (0..at).rev() {
@@ -121,7 +121,7 @@ impl<'a> Code<'a> {
             } else {
                 return;
             }
-            // Bỏ qua phần gán, tới dấu phẩy của cùng câu lệnh.
+            // Skip the assigned value, up to the comma of the same statement.
             loop {
                 match self.text(at) {
                     "," => break,
@@ -144,7 +144,7 @@ impl<'a> Code<'a> {
         }
     }
 
-    /// Các tên trong một mẫu tách như `{ a, b: c, ...d }`.
+    /// Names in a destructuring pattern such as `{ a, b: c, ...d }`.
     fn pattern(
         &self,
         inside: Range<usize>,
@@ -169,7 +169,7 @@ impl<'a> Code<'a> {
         );
     }
 
-    /// Thân của hàm mũi tên bắt đầu ở `at`.
+    /// The body of an arrow function starting at `at`.
     fn arrow_body(&self, at: usize) -> Range<usize> {
         if self.text(at) == "{" {
             return at..self.pair(at);

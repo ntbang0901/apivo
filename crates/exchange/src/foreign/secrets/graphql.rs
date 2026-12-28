@@ -1,4 +1,4 @@
-//! Tham số viết thẳng trong câu GraphQL, như `login(password: "…")`.
+//! Arguments written directly in a GraphQL query, such as `login(password: "…")`.
 
 use std::ops::Range;
 
@@ -17,7 +17,7 @@ pub(super) fn hide(query: &mut String, vault: &mut Vault) {
         let before = |by: usize| index.checked_sub(by).map_or("", |one| text(&found[one]));
         let name = match before(1) {
             ":" => before(2),
-            // `$password: String! = "…"`: tên đứng sau dấu `$` gần nhất.
+            // `$password: String! = "…"`: the name follows the nearest `$`.
             "=" => found[..index]
                 .iter()
                 .rposition(|one| text(one) == "$")
@@ -38,7 +38,7 @@ pub(super) fn hide(query: &mut String, vault: &mut Vault) {
     }
 }
 
-/// Tên, chuỗi và từng dấu; bỏ khoảng trắng và chú thích. Chuỗi không đóng thì dừng ở đó.
+/// Names, strings and punctuation; whitespace and comments dropped. An unclosed string stops there.
 fn tokens(query: &str) -> Vec<Range<usize>> {
     let bytes = query.as_bytes();
     let is_name = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';

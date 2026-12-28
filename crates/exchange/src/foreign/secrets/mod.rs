@@ -1,5 +1,5 @@
-//! File của workspace có thể lên Git, còn traffic bắt được hay lệnh viết tay thì hay mang token thật.
-//! Giá trị bí mật chuyển thành biến bí mật của collection, chỗ cũ chỉ còn tên biến.
+//! Workspace files may go to Git, while captured traffic or hand-written commands often carry real tokens.
+//! Secret values become secret variables of the collection, leaving only the variable name behind.
 
 mod address;
 mod graphql;
@@ -21,16 +21,16 @@ use self::vault::Vault;
 use super::{each_doc, each_script, each_text};
 use crate::{Beside, Bundle, looks_secret};
 
-/// Đứng thay một bí mật chỉ thấy trong response đã lưu, thứ không cần biến nào.
-const HIDDEN: &str = "[đã giấu]";
+/// Stands in for a secret seen only in a saved response, which needs no variable.
+const HIDDEN: &str = "[hidden]";
 
-/// Lời chú chỉ kể từng này tên biến.
+/// The note lists at most this many variable names.
 const NAMED_IN_NOTE: usize = 8;
 
-/// Cách ghi đứng trước phần bí mật của `Authorization`.
+/// Schemes that precede the secret part of `Authorization`.
 const SCHEMES: [&str; 5] = ["Bearer", "Basic", "Token", "ApiKey", "Digest"];
 
-/// Tham số xác thực chứa mật khẩu hay khóa.
+/// Auth params holding a password or key.
 const SECRET_PARAMS: [&str; 12] = [
     "password",
     "token",
@@ -46,8 +46,8 @@ const SECRET_PARAMS: [&str; 12] = [
     "authKey",
 ];
 
-/// Giấu mọi bí mật của một collection. `environments` là những môi trường đọc cùng nguồn: giá trị bí
-/// mật của chúng cũng không được chép lại trong request.
+/// Hide every secret of a collection. `environments` are those read from the same source: their secret
+/// values must not be copied into requests either.
 pub(crate) fn hide_secrets(tree: &mut Tree, beside: &dyn Beside, bundle: &mut Bundle) {
     let mut vault = Vault::default();
     for name in beside.environment_variables() {
@@ -92,7 +92,7 @@ pub(crate) fn hide_secrets(tree: &mut Tree, beside: &dyn Beside, bundle: &mut Bu
         if !own_variables {
             each_text(doc, &mut |text| vault.scrub(text));
         }
-        // Script gặp lại sau khi đã biết mọi bí mật, kể cả những giá trị thấy ở phần tử đứng sau.
+        // Scripts are revisited once every secret is known, including values found in later items.
         each_script(doc, &mut |source| script::hide(source, &mut vault));
         match doc {
             Doc::Collection(doc) => vault.scrub(&mut doc.description),
@@ -117,17 +117,17 @@ fn add_to_collection(tree: &mut Tree, bundle: &mut Bundle, vault: Vault) {
         return;
     }
     let names: Vec<&str> = added.iter().map(|(name, _)| name.as_str()).collect();
-    // Bản ghi của trình duyệt có thể có cả nghìn cookie khác nhau.
+    // A browser capture may hold a thousand different cookies.
     let shown = names[..names.len().min(NAMED_IN_NOTE)].join(", ");
     let more = match names.len().saturating_sub(NAMED_IN_NOTE) {
         0 => String::new(),
-        more => format!(" và {more} biến nữa"),
+        more => format!(" and {more} more"),
     };
     bundle.note(
         tree.doc.name(),
         format!(
-            "{} giá trị bí mật viết thẳng (token, cookie, mật khẩu) đã chuyển vào biến bí mật của \
-             collection: {shown}{more}. File của workspace không chứa chúng",
+            "Secret values moved into secret variables of the collection ({}): {shown}{more}. These tokens, cookies \
+            and passwords were written directly; workspace files do not contain them",
             names.len()
         ),
     );
@@ -167,7 +167,7 @@ fn request(doc: &mut RequestDoc, vault: &mut Vault) {
     }
 }
 
-/// Tin mở đầu hay mang lời đăng nhập, vì trình duyệt không đặt được header lúc nối.
+/// Opening messages often carry the sign-in, since a browser cannot set headers when connecting.
 fn socket(doc: &mut WebSocketDoc, vault: &mut Vault) {
     headers(&mut doc.headers, vault);
     auth(doc.auth.as_mut(), vault);
@@ -193,7 +193,7 @@ fn grpc(doc: &mut GrpcDoc, vault: &mut Vault) {
     }
 }
 
-/// Bí mật nằm trong chữ của body: JSON, XML, hay tham số viết thẳng trong câu GraphQL.
+/// Secrets inside body text: JSON, XML, or arguments written in a GraphQL query.
 fn body_text(body: &mut BodyDoc, vault: &mut Vault) {
     for text in [&mut body.text, &mut body.variables] {
         json::hide(text, &mut |key, value| {
@@ -210,12 +210,12 @@ fn body_text(body: &mut BodyDoc, vault: &mut Vault) {
     }
 }
 
-/// Che token trong một địa chỉ dùng làm tên, chỗ không đặt biến được.
+/// Mask a token in an address used as a name, where a variable cannot go.
 pub(crate) fn mask_address(text: &mut String) {
     address::hide(text, &mut |_, _| Some(HIDDEN.to_owned()));
 }
 
-/// Response là tài liệu để xem lại, nên bí mật trong đó chỉ cần che, không cần thành biến.
+/// A response is a document to look back at, so its secrets only need masking, not variables.
 fn scrub_example(example: &mut ExampleDoc, vault: &Vault) {
     let response = &mut example.response;
     for header in &mut response.headers {
@@ -250,7 +250,7 @@ fn scrub_example(example: &mut ExampleDoc, vault: &Vault) {
     }
 }
 
-/// Giữ tên và thuộc tính của cookie, che giá trị.
+/// Keep the cookie name and attributes, mask the value.
 fn hide_cookie(value: &mut String) {
     let lines: Vec<String> = value
         .lines()
@@ -267,7 +267,7 @@ fn hide_cookie(value: &mut String) {
     *value = lines.join("\n");
 }
 
-/// Tên biến cho giá trị của một header bí mật, `None` khi header không mang bí mật.
+/// Variable name for the value of a secret header, `None` when the header carries no secret.
 fn secret_header(name: &str) -> Option<&'static str> {
     match name.to_ascii_lowercase().as_str() {
         "authorization" | "proxy-authorization" | "x-auth-token" | "x-access-token" => {
@@ -285,13 +285,13 @@ fn headers(headers: &mut [Field], vault: &mut Vault) {
         let Some(value) = &mut header.value else {
             continue;
         };
-        // `Referer` và header tương tự chép lại địa chỉ, kèm token trong đó.
+        // `Referer` and similar headers copy the address, token included.
         if value.contains("://") {
             address::hide(value, &mut |name, secret| {
                 vault.keep(secret, &variable_name(name))
             });
         }
-        // Header tự đặt tên như `token` cũng mang khóa thật.
+        // Custom headers such as `token` carry real keys too.
         let named = secret_header(&header.name).map(str::to_owned);
         let Some(name) = named
             .or_else(|| looks_secret(&header.name, value).then(|| variable_name(&header.name)))
@@ -299,7 +299,7 @@ fn headers(headers: &mut [Field], vault: &mut Vault) {
             continue;
         };
         let name = name.as_str();
-        // `Bearer abc` thì chỉ `abc` là bí mật, giữ chữ đứng trước để request còn đọc được.
+        // In `Bearer abc` only `abc` is secret; keep the word in front so the request stays readable.
         let split = value
             .split_once(' ')
             .filter(|(scheme, _)| SCHEMES.iter().any(|one| one.eq_ignore_ascii_case(scheme)));
@@ -328,7 +328,7 @@ fn auth(auth: Option<&mut AuthDoc>, vault: &mut Vault) {
     let Some(auth) = auth else { return };
     let is_api_key = auth.kind == "apikey";
     for (name, value) in &mut auth.params {
-        // Tham số thêm cho lời xin token, mỗi dòng một cặp `key`, `value`.
+        // Extra params for the token request, one `key`, `value` pair per line.
         if let Value::Array(rows) = value {
             extras(rows, vault);
             continue;
@@ -336,7 +336,7 @@ fn auth(auth: Option<&mut AuthDoc>, vault: &mut Vault) {
         let Value::String(value) = value else {
             continue;
         };
-        // Với API key, `key` là tên header còn `value` mới là khóa.
+        // With an API key, `key` is the header name and `value` is the actual key.
         if SECRET_PARAMS.contains(&name.as_str()) || is_api_key && name == "value" {
             let wanted = match name.as_str() {
                 "accessToken" => "token",
@@ -375,7 +375,7 @@ fn url_password(url: &mut String, vault: &mut Vault) {
     }
 }
 
-/// `client_secret` thành `client_secret`, `X-Api Key` thành `X_Api_Key`.
+/// `client_secret` stays `client_secret`, `X-Api Key` becomes `X_Api_Key`.
 fn variable_name(name: &str) -> String {
     let keep = |c: char| {
         if c.is_alphanumeric() || c == '_' {

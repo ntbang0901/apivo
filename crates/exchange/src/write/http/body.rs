@@ -1,4 +1,4 @@
-//! Body của request viết thành chữ.
+//! The request body written as text.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
@@ -9,16 +9,16 @@ use serde_json::Value;
 use super::one_line;
 
 const BOUNDARY: &str = "s1post-boundary";
-/// Tên cho file nằm sẵn trong collection mà không mang tên.
+/// Name for a file kept inside the collection that has no name.
 pub(super) const UNNAMED: &str = "file";
-/// Những ký tự viết thẳng được trong body của form.
+/// Characters that can be written directly in a form body.
 const FORM: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'.')
     .remove(b'_')
     .remove(b'~');
 
-/// Ô ở `place` của body có được viết ra không: chỉ body đang chọn và những dòng đang bật mới có mặt.
+/// Whether the field at `place` of the body is written: only the selected body and enabled rows are present.
 pub(super) fn writes(body: &BodyDoc, place: &str) -> bool {
     let mut parts = place.split('/');
     let part = parts.next().unwrap_or_default();
@@ -40,13 +40,13 @@ pub(super) fn writes(body: &BodyDoc, place: &str) -> bool {
     }
 }
 
-/// Nội dung của file nằm sẵn trong collection dưới dạng base64, khi nó là chữ. File `.http` không chứa
-/// được byte lạ.
+/// Content of a file kept in the collection as base64, when it is text. A `.http` file cannot hold
+/// arbitrary bytes.
 pub(super) fn readable(content: &str) -> Option<String> {
     String::from_utf8(STANDARD.decode(content.trim()).ok()?).ok()
 }
 
-/// Kiểu nội dung cần khai, và chữ của body. `None` khi không có gì để gửi.
+/// The content type to declare, and the body text. `None` when there is nothing to send.
 pub(super) fn body(body: &BodyDef) -> Option<(Option<String>, String)> {
     if body.disabled {
         return None;
@@ -91,7 +91,7 @@ pub(super) fn body(body: &BodyDef) -> Option<(Option<String>, String)> {
     Some(found)
 }
 
-/// Mã hóa phần trăm, giữ nguyên `{{biến}}` để trình đọc còn thay.
+/// Percent-encode, keeping `{{variables}}` so the reader can still replace them.
 pub(super) fn encode(text: &str, set: &'static AsciiSet) -> String {
     let mut out = String::new();
     let mut rest = text;
@@ -144,13 +144,13 @@ fn multipart(body: &BodyDef) -> String {
     lines.join("\n")
 }
 
-/// Gửi GraphQL như một body JSON, cách mà trình đọc nào cũng hiểu.
+/// Send GraphQL as a JSON body, which every reader understands.
 fn graphql(body: &BodyDef) -> Option<String> {
     let graphql = body.graphql.as_ref()?;
     let quoted = |text: &str| Value::from(text).to_string();
     let mut fields = vec![format!("  \"query\": {}", quoted(&graphql.query))];
     let variables = match &graphql.variables {
-        // Chữ người dùng gõ có thể còn `{{biến}}` nên chưa chắc đã là JSON, ghép nguyên văn.
+        // Typed text may still hold `{{variables}}` and so may not be JSON yet, concatenate it verbatim.
         Some(Value::String(text)) => text.trim().to_owned(),
         Some(Value::Null) | None => String::new(),
         Some(value) => value.to_string(),

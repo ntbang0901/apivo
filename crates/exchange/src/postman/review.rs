@@ -1,4 +1,4 @@
-//! Tìm những chỗ của collection mà s1post hiểu khác hoặc chưa làm được.
+//! Find the parts of a collection that s1post reads differently or cannot do yet.
 
 use s1post_core::APP_NAME;
 use s1post_model::{BodyMode, Collection, Event, Listen, Node};
@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::{Bundle, looks_secret};
 
-/// Dấu nối các cấp trong `Note::place`.
+/// Separator between the levels in `Note::place`.
 const INSIDE: &str = " / ";
 
 pub(super) fn review(collection: &Collection, bundle: &mut Bundle) {
@@ -30,8 +30,8 @@ pub(super) fn review(collection: &Collection, bundle: &mut Bundle) {
         bundle.note(
             first,
             format!(
-                "{count} chỗ ghi thẳng mật khẩu hoặc token trong phần xác thực, nên nó sẽ nằm trong \
-                 file của workspace. Hãy đổi thành biến bí mật nếu workspace được đưa lên Git"
+                "passwords or tokens written directly in auth settings: {count}. They will sit in workspace files, \
+                turn them into secret variables if the workspace goes to Git"
             ),
         );
     }
@@ -49,15 +49,15 @@ pub(super) fn review(collection: &Collection, bundle: &mut Bundle) {
         bundle.note(
             collection.name.clone(),
             format!(
-                "biến {} có vẻ là bí mật nhưng Postman để như biến thường, nên giá trị sẽ nằm trong \
-                 file của workspace. Bấm ổ khóa ở bảng biến để giữ kín",
+                "variable {} looks secret but is stored as a plain variable, so its value will sit in workspace \
+                files. Click the lock in the variables table to keep it private",
                 plain.join(", ")
             ),
         );
     }
 }
 
-/// Tham số xác thực chứa mật khẩu hay khóa. Tên khác, như `addTokenTo`, chỉ nói cách gửi.
+/// Auth params holding a password or key. Other names, such as `addTokenTo`, only say how to send.
 const SECRET_PARAMS: [&str; 10] = [
     "password",
     "token",
@@ -74,7 +74,7 @@ const SECRET_PARAMS: [&str; 10] = [
 #[derive(Default)]
 struct Found {
     notes: Vec<(String, String)>,
-    /// Những chỗ có mật khẩu viết thẳng.
+    /// Places with a password written directly.
     credentials: Vec<String>,
 }
 
@@ -106,7 +106,7 @@ impl Found {
                 {
                     self.note(
                         &place,
-                        "biến đặt ở folder chưa dùng được. Hãy chuyển chúng lên collection",
+                        "variables set on a folder are not supported yet. Move them to the collection",
                     );
                 }
                 for node in &folder.nodes {
@@ -126,7 +126,9 @@ impl Found {
                 {
                     self.note(
                         &place,
-                        format!("chưa có kiểu body “{mode}”, nên request này không có body"),
+                        format!(
+                            "body type “{mode}” is not supported yet, so this request has no body"
+                        ),
                     );
                 }
             }
@@ -146,13 +148,13 @@ impl Found {
                 Listen::Other(name) => {
                     self.note(
                         place,
-                        format!("script chạy ở lúc “{name}” chưa có trong {APP_NAME} nên bị bỏ"),
+                        format!("scripts that run at “{name}” are not supported by {APP_NAME}, so it was skipped"),
                     );
                 }
                 _ if event.disabled => {
                     self.note(
                         place,
-                        "script đang tắt trong Postman nên không được mang sang",
+                        "this script is disabled in the source, so it was not carried over",
                     );
                 }
                 _ => {}
@@ -163,7 +165,7 @@ impl Found {
     fn auth(&mut self, place: &str, auth: Option<(&str, &serde_json::Map<String, Value>)>) {
         let Some((kind, params)) = auth else { return };
         let written = params.iter().any(|(name, value)| {
-            // Với API key, `key` là tên header còn `value` mới là khóa.
+            // With an API key, `key` is the header name and `value` is the actual key.
             let holds_secret =
                 SECRET_PARAMS.contains(&name.as_str()) || (kind == "apikey" && name == "value");
             holds_secret && value.as_str().is_some_and(is_literal)
@@ -174,7 +176,7 @@ impl Found {
     }
 }
 
-/// Chữ thật, không phải ô trống hay `{{biến}}`.
+/// Real text, not an empty field or a `{{variable}}`.
 fn is_literal(text: &str) -> bool {
     !text.trim().is_empty() && !text.contains("{{")
 }

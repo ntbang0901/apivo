@@ -1,13 +1,13 @@
-//! Hàm sinh giá trị mà biến động của app không nhận tham số: số ngẫu nhiên trong khoảng của JetBrains và
-//! REST Client, thời điểm cộng trừ hay viết theo mẫu. Script trước khi gửi tính chúng rồi đặt vào biến.
+//! Value generators that the app's dynamic variables do not parameterise: the random ranges of JetBrains and
+//! REST Client, and offset or formatted times. A pre-request script computes them into variables.
 
-/// Chữ thay cho `{{$…}}`, và lệnh phải chạy trước khi gửi.
+/// Text replacing `{{$…}}`, and the statement to run before sending.
 pub(super) struct Generated {
     pub text: String,
     pub setup: String,
 }
 
-/// `index` làm tên biến không trùng trong một request.
+/// `index` keeps variable names unique within a request.
 pub(super) fn generate(system: &str, index: usize) -> Option<Generated> {
     let (stem, value) = if let Some(call) = system.strip_prefix("random.") {
         ("random", random(call)?)
@@ -23,7 +23,7 @@ pub(super) fn generate(system: &str, index: usize) -> Option<Generated> {
     })
 }
 
-/// `{{$randomInt 1 10}}` của REST Client lấy số từ 1 tới 9.
+/// REST Client's `{{$randomInt 1 10}}` picks from 1 to 9.
 fn rest_client_int(range: &str) -> Option<String> {
     let mut bounds = range.split_whitespace().map(str::parse::<i32>);
     let (Some(Ok(low)), Some(Ok(high)), None) = (bounds.next(), bounds.next(), bounds.next())
@@ -37,7 +37,7 @@ fn rest_client_int(range: &str) -> Option<String> {
 /// `integer(1, 10)`, `float(0, 1)`, `alphabetic(8)`…
 fn random(call: &str) -> Option<String> {
     const LETTERS: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    /// Dài hơn nữa thì không còn là một giá trị trong request.
+    /// Anything longer is no longer a value of a request.
     const LONGEST: usize = 10_000;
     let (name, arguments) = call.strip_suffix(')')?.split_once('(')?;
     let arguments: Vec<&str> = arguments.split(',').map(str::trim).collect();
@@ -81,7 +81,7 @@ fn time(system: &str) -> Option<String> {
         "datetime" | "localDatetime" => match rest.chars().next()? {
             quote @ ('"' | '\'') => {
                 let (pattern, offset) = rest[1..].split_once(quote)?;
-                // Mẫu đi vào một chuỗi của script.
+                // The pattern goes into a string of the script.
                 if pattern.is_empty() || pattern.contains(['\'', '\\']) {
                     return None;
                 }

@@ -1,4 +1,4 @@
-//! Mật khẩu và token viết ở những chỗ khó thấy trong file cũ vẫn không được nằm ngoài biến bí mật.
+//! Passwords and tokens written in hard-to-see places of old files must still end up only in secret variables.
 
 use s1post_store::Doc;
 
@@ -37,7 +37,7 @@ fn sampler(path: &str, props: &str, inside: &str) -> String {
     )
 }
 
-/// Mọi chữ sẽ ghi ra file: collection không kể giá trị của biến bí mật, file dữ liệu và lời chú.
+/// All text that will be written to files: the collection without secret values, data files and notes.
 fn written(bundle: &Bundle) -> String {
     let mut collection = bundle.collections[0].clone();
     if let Doc::Collection(doc) = std::sync::Arc::make_mut(&mut collection.doc) {
@@ -61,32 +61,32 @@ fn secrets_in_a_soapui_project_never_stay_in_plain_text() {
     let mut failed = vec![];
     for (what, media, body) in [
         (
-            "JSON có biến không nháy",
+            "JSON with an unquoted variable",
             "application/json",
             r#"{"id": ${ma}, "password": "Kín-1"}"#,
         ),
         (
-            "JSON hỏng",
+            "broken JSON",
             "application/json",
             r#"{"password" : "Kín-1",}"#,
         ),
         (
-            "mảng trong JSON",
+            "array inside JSON",
             "application/json",
             r#"{"x": {"password": ["cũ", "Kín-1"]}, "pin_password": 7}"#,
         ),
         (
-            "form viết liền",
+            "URL-encoded form",
             "application/x-www-form-urlencoded",
             "user=an&password=Kín-1&x=1",
         ),
         (
-            "thuộc tính XML",
+            "XML attribute",
             "text/xml",
             r#"<login user="an" password="Kín-1"/>"#,
         ),
         (
-            "XML chữ có xuống dòng",
+            "XML text across lines",
             "text/xml",
             "<a>\n<password\n type='x'>\nKín-1\n</password></a>",
         ),
@@ -98,18 +98,18 @@ fn secrets_in_a_soapui_project_never_stay_in_plain_text() {
     assert_hidden("CDATA", &soapui(nested), &mut failed);
     let nested = r#"<con:testStep type="httprequest" name="Gọi"><con:config method="POST" mediaType="text/xml">
 <con:endpoint>http://a.test/a</con:endpoint><con:request>&lt;a>&lt;![CDATA[&lt;password>Kín-1&lt;/password>&lt;b/>]]&gt;&lt;/a></con:request></con:config></con:testStep>"#;
-    assert_hidden("XML trong CDATA", &soapui(nested), &mut failed);
+    assert_hidden("XML inside CDATA", &soapui(nested), &mut failed);
     let url = r#"<con:testStep type="httprequest" name="Gọi"><con:config method="GET">
 <con:endpoint>http://a.test/a?api_key=Kín-1&amp;x=1</con:endpoint></con:config></con:testStep>"#;
-    assert_hidden("địa chỉ", &soapui(url), &mut failed);
+    assert_hidden("address", &soapui(url), &mut failed);
     let url = r#"<con:testStep type="httprequest" name="Gọi"><con:config method="GET">
 <con:endpoint>http://an:Kín-1@a.test/a</con:endpoint></con:config></con:testStep>"#;
-    assert_hidden("mật khẩu trong địa chỉ", &soapui(url), &mut failed);
+    assert_hidden("password in the address", &soapui(url), &mut failed);
     let groovy = r#"<con:testStep type="groovy" name="Ký"><con:config><script>def password = "Kín-1"
 def sql = Sql.newInstance(url, [user: 'an', password: 'Kín-1'])
 request.setHeader("Authorization", "Bearer Kín-1")</script></con:config></con:testStep>"#;
     assert_hidden(
-        "code Groovy",
+        "Groovy code",
         &soapui(&(groovy.to_owned() + &post("text/xml", "<a/>"))),
         &mut failed,
     );
@@ -131,16 +131,16 @@ fn secrets_in_a_jmeter_plan_never_stay_in_plain_text() {
 <stringProp name="script">vars.put("token", "Kín-1")</stringProp></JSR223PostProcessor><hashTree/>"#;
     let mut failed = vec![];
     for (what, inside) in [
-        ("tham số GET", sampler("/a", &argument("api_key", SECRET), "")),
-        ("tham số trong đường dẫn", sampler("/a?token=Kín-1", "", "")),
+        ("GET parameter", sampler("/a", &argument("api_key", SECRET), "")),
+        ("parameter in the path", sampler("/a?token=Kín-1", "", "")),
         (
-            "body có biến không nháy",
+            "body with an unquoted variable",
             sampler("/a", &(raw.to_owned() + &argument("", r#"{"id":${x},"password":"Kín-1"}"#)), ""),
         ),
-        ("code Groovy", sampler("/a", "", code)),
-        ("code JavaScript", sampler("/a", "", js)),
+        ("Groovy code", sampler("/a", "", code)),
+        ("JavaScript code", sampler("/a", "", js)),
         (
-            "file dữ liệu",
+            "data file",
             r#"<Arguments testname="Biến"><collectionProp name="Arguments.arguments"><elementProp name="x"><stringProp name="Argument.name">password</stringProp>
 <stringProp name="Argument.value">Kín-1</stringProp></elementProp></collectionProp></Arguments><hashTree/>"#.to_owned()
                 + &sampler("/a", &argument("p", SECRET), ""),

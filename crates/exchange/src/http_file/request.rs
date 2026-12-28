@@ -26,7 +26,7 @@ const METHODS: [&str; 12] = [
     "GRPC",
 ];
 
-/// Method và địa chỉ của dòng đầu. Không ghi method là GET.
+/// Method and address of the first line. No method means GET.
 pub(super) fn request_line(line: &str) -> (&str, &str) {
     let line = match line.rsplit_once(' ') {
         Some((start, version)) if version.starts_with("HTTP/") => start.trim_end(),
@@ -50,7 +50,7 @@ pub(super) fn read(
     let is_graphql = method == "GRAPHQL";
     let method = if is_graphql { "POST" } else { method };
     let mut doc = foreign::request_to(name, method, url);
-    // Đường dẫn kiểu `GET /users` dựa vào header `Host`.
+    // A path such as `GET /users` relies on the `Host` header.
     if doc.url.starts_with('/')
         && let Some((_, host)) = block
             .headers
@@ -92,11 +92,11 @@ pub(super) fn read(
     settings(block, &mut doc, &mut lost);
     if block.saves_response {
         lost.push(format!(
-            "dòng >> ghi response ra file chưa có trong {APP_NAME} nên bị bỏ"
+            "a >> line writing the response to a file is not supported by {APP_NAME} yet, so it was skipped"
         ));
     }
     for text in lost {
-        bundle.note(at, format!("{text} (dòng {})", block.line));
+        bundle.note(at, format!("{text} (line {})", block.line));
     }
     doc
 }
@@ -113,7 +113,7 @@ fn script(codes: &[Code], beside: &dyn Beside, lost: &mut Vec<String>) -> String
                     .map(|bytes| crate::decode(&bytes).into_owned());
                 if text.is_none() {
                     lost.push(format!(
-                        "không đọc được file script {path}. Chọn cả thư mục chứa nó rồi nhập lại"
+                        "could not read script file {path}. Pick the whole folder that holds it and import again"
                     ));
                 }
                 text
@@ -131,17 +131,19 @@ fn settings(block: &Block, doc: &mut RequestDoc, lost: &mut Vec<String>) {
             "no-cookie-jar" => doc.settings.use_cookies = Some(false),
             "timeout" => match milliseconds(value) {
                 Some(timeout) => doc.settings.timeout_ms = Some(timeout),
-                None => lost.push(format!("không hiểu # @timeout {value}")),
+                None => lost.push(format!("could not understand # @timeout {value}")),
             },
             "note" | "no-log" | "connection-timeout" | "use-os-credentials" => {
-                lost.push(format!("dòng # @{name} chưa có thứ tương ứng nên bị bỏ"));
+                lost.push(format!(
+                    "line # @{name} has no equivalent, so it was skipped"
+                ));
             }
             _ => {}
         }
     }
 }
 
-/// Số không kèm đơn vị là giây.
+/// A number without a unit is in seconds.
 fn milliseconds(value: &str) -> Option<u32> {
     let digits = value
         .find(|c: char| !c.is_ascii_digit())
@@ -186,7 +188,7 @@ pub(super) fn messages(
         })
         .collect();
     for text in lost {
-        bundle.note(at, format!("{text} (dòng {})", block.line));
+        bundle.note(at, format!("{text} (line {})", block.line));
     }
     found
 }

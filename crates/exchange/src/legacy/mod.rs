@@ -1,4 +1,4 @@
-//! Phần chung khi đưa bộ test của công cụ khác sang: biến, bí mật và script `pm`.
+//! Shared parts for bringing over test suites of other tools: variables, secrets and `pm` scripts.
 
 pub mod address;
 pub mod check;
@@ -21,7 +21,7 @@ pub mod secrets;
 pub mod table;
 pub mod variables;
 
-/// Một dòng đủ ngắn để làm tên test.
+/// A line short enough to be a test name.
 pub fn short(text: &str) -> String {
     let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if line.chars().count() <= 40 {

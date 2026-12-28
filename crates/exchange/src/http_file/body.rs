@@ -1,10 +1,10 @@
-//! Body viết trong file `.http`, kể cả body đọc từ file khác và body nhiều phần.
+//! Bodies written in `.http` files, including bodies read from other files and multipart bodies.
 
 use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind};
 
 use crate::{Beside, foreign};
 
-/// Body và những điều cần nói cho người dùng. `content_type` là giá trị header cùng tên.
+/// The body and what the user should be told. `content_type` is the value of that header.
 pub(super) fn read(
     lines: &[String],
     content_type: &str,
@@ -47,7 +47,7 @@ pub(super) fn read(
     }
 }
 
-/// GraphQL: câu truy vấn, một dòng trống, rồi biến dạng JSON.
+/// GraphQL: the query, a blank line, then variables as JSON.
 pub(super) fn graphql(lines: &[String]) -> BodyDoc {
     let text = lines.join("\n");
     let (query, variables) = text
@@ -61,11 +61,11 @@ pub(super) fn graphql(lines: &[String]) -> BodyDoc {
     }
 }
 
-/// `< ./x.json`, hoặc `<@ ./x.json` để thay cả biến trong file.
+/// `< ./x.json`, or `<@ ./x.json` to also replace variables inside the file.
 fn file_reference(line: &str) -> Option<&str> {
     let rest = line.trim().strip_prefix('<')?;
     let rest = match rest.strip_prefix('@') {
-        // Sau `@` có thể là tên bảng mã.
+        // An encoding name may follow `@`.
         Some(rest) => rest.split_once(' ').map(|(_, path)| path)?,
         None => rest.strip_prefix(' ')?,
     };
@@ -88,7 +88,7 @@ fn from_file(path: &str, mime: &str, beside: &dyn Beside, lost: &mut Vec<String>
         },
         None => {
             lost.push(format!(
-                "không đọc được nội dung file {path}, hãy kiểm tra lại đường dẫn ở tab Body"
+                "could not read the content of file {path}, check the path on the Body tab"
             ));
             BodyDoc {
                 kind: BodyKind::File,
@@ -101,7 +101,7 @@ fn from_file(path: &str, mime: &str, beside: &dyn Beside, lost: &mut Vec<String>
 
 fn parts(lines: &[String], content_type: &str, lost: &mut Vec<String>) -> Vec<PartDoc> {
     let Some((_, boundary)) = content_type.split_once("boundary=") else {
-        lost.push("header Content-Type của body nhiều phần thiếu boundary".to_owned());
+        lost.push("the Content-Type header of the multipart body has no boundary".to_owned());
         return vec![];
     };
     let boundary = format!(
@@ -164,7 +164,7 @@ fn part(block: &[&str]) -> Option<PartDoc> {
     })
 }
 
-/// Header trùng chỗ với phần mà kiểu body tự đặt.
+/// Headers that collide with what the body type sets itself.
 pub(super) fn drop_boundary_header(body: &BodyDoc, headers: &mut Vec<Field>) {
     if body.kind == BodyKind::Multipart {
         headers.retain(|header| !header.name.eq_ignore_ascii_case("content-type"));

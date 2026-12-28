@@ -6,13 +6,13 @@ use crate::{
     foreign::{auth, field_of, no_auth},
 };
 
-/// `None` là lấy của cấp cha.
+/// `None` inherits from the parent.
 pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthDoc> {
     if value.is_null() || value.as_str() == Some("inherit") {
         return None;
     }
     let kind = field_of(value, "type");
-    // Tài liệu có chỗ ghi các ô nằm trong mục cùng tên với kiểu.
+    // Some documentation puts the fields in a section named after the type.
     let inner = value
         .get(&kind)
         .filter(|one| one.is_object())
@@ -82,7 +82,7 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
             if has_extras(&inner["additionalParameters"]) {
                 bundle.note(
                     at,
-                    "tham số thêm của OAuth 2.0 chưa chuyển được, hãy điền lại ở tab Xác thực",
+                    "extra OAuth 2.0 params were not converted, enter them again on the Authorization tab",
                 );
             }
             oauth2(inner)
@@ -90,7 +90,9 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
         other => {
             bundle.note(
                 at,
-                format!("chưa có kiểu xác thực {other}, hãy chọn lại ở tab Xác thực"),
+                format!(
+                    "auth type {other} is not supported, choose another on the Authorization tab"
+                ),
             );
             return no_auth();
         }
@@ -98,7 +100,7 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
     Some(found)
 }
 
-/// File `.bru` chỉ cho biết có hay không, file YAML và JSON thì liệt kê theo từng lượt gọi.
+/// A `.bru` file only says whether there is one, YAML and JSON files list them per call.
 fn has_extras(value: &Value) -> bool {
     match value {
         Value::Bool(found) => *found,

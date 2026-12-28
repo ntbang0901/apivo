@@ -1,8 +1,8 @@
-//! Một điều kiện khai bằng bảng (của Bruno, Thunder Client) thành lệnh `pm.expect`.
+//! A table condition (from Bruno, Thunder Client) into a `pm.expect` statement.
 
 use crate::foreign::quote;
 
-/// Chữ trong file thành giá trị JavaScript.
+/// Text in the file into a JavaScript value.
 fn literal(value: &str) -> String {
     let value = value.trim();
     if value.contains("{{") {
@@ -21,7 +21,7 @@ fn literal(value: &str) -> String {
     }
 }
 
-/// `None` khi không biết toán tử. `operator` viết theo tên của Bruno.
+/// `None` for an unknown operator. `operator` uses Bruno's names.
 pub(crate) fn check(actual: &str, operator: &str, value: &str) -> Option<String> {
     let expect = |rest: String| Some(format!("pm.expect({actual}).{rest}"));
     let list = || {

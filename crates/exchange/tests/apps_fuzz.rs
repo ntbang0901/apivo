@@ -1,11 +1,11 @@
-//! Dữ liệu cụt hay bị xáo trộn của app khác chỉ được cho ra lời báo lỗi, không bao giờ làm app dừng.
+//! Truncated or scrambled data of other apps may only produce errors, never crash the app.
 
 use std::{collections::BTreeMap, fs, io, path::Path};
 
 use s1post_exchange::{Beside, Chosen, Source, formats};
 use serde_json::Map;
 
-/// Mỗi mục là một thư mục mẫu: các file trong đó đọc được lẫn nhau.
+/// Each entry is a sample folder whose files can read each other.
 const FOLDERS: [&str; 10] = [
     "har",
     "insomnia",
@@ -29,7 +29,7 @@ impl Files {
             .join(folder);
         let mut files = Self::default();
         files.walk(&root, "");
-        assert!(!files.0.is_empty(), "không có file mẫu nào ở {folder}");
+        assert!(!files.0.is_empty(), "no sample files in {folder}");
         files
     }
 
@@ -57,7 +57,7 @@ impl Beside for Files {
     }
 }
 
-/// Dãy số giả ngẫu nhiên có hạt giống cố định, để lần nào hỏng cũng hỏng lại được.
+/// Pseudo-random numbers with a fixed seed, so every failure can be reproduced.
 struct Dice(u64);
 
 impl Dice {
@@ -79,7 +79,7 @@ fn read(path: &str, bytes: &[u8], beside: &Files) {
     }
 }
 
-/// File đứng đầu của thư mục: chính những file mà định dạng của gói này nhận.
+/// The head file of the folder: whichever files this bundle's format accepts.
 fn sources(files: &Files) -> Vec<String> {
     files
         .0

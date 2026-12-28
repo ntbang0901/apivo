@@ -1,10 +1,10 @@
-//! Những chỗ shell sẽ thay bằng giá trị khác: `$biến`, `$(…)` và dấu nháy ngược.
+//! Places the shell would replace with another value: `$variable`, `$(…)` and backticks.
 
 use super::{Cursor, Dialect, Lexer};
 use crate::Unreadable;
 
 impl Lexer {
-    /// `$biến` thành `{{biến}}` của app. Thứ phải chạy mới biết giá trị thì giữ nguyên chữ.
+    /// `$variable` becomes `{{variable}}` of the app. Anything that has to run to be known stays as text.
     pub(super) fn dollar(&mut self, text: &mut String) -> Result<(), Unreadable> {
         let start = self.source.clone();
         self.source.next();
@@ -22,7 +22,7 @@ impl Lexer {
                 self.source.next();
                 let inside = self.source.take_while(|c| c != '}');
                 if !self.source.take("}") {
-                    return Err(start.error("có ${ mà không thấy dấu } đóng lại"));
+                    return Err(start.error("there is a ${ without a closing }"));
                 }
                 let name = inside.strip_prefix("env:").unwrap_or(&inside);
                 if name.is_empty() || !name.chars().all(is_name) {
@@ -38,7 +38,7 @@ impl Lexer {
             }
         };
         self.out.note(format!(
-            "${name} được đổi thành biến {{{{{name}}}}}; hãy đặt giá trị cho biến này trước khi gửi"
+            "${name} became the variable {{{{{name}}}}}; give it a value before sending"
         ));
         text.push_str(&format!("{{{{{name}}}}}"));
         Ok(())
@@ -46,13 +46,13 @@ impl Lexer {
 
     fn keep_for_later(&mut self, text: &mut String, taken: &str) {
         self.out.note(format!(
-            "app không chạy {}; hãy thay bằng giá trị thật",
+            "the app does not run {}; replace it with the real value",
             shortened(taken)
         ));
         text.push_str(taken);
     }
 
-    /// Cả đoạn `( … )`, kể cả các cặp ngoặc lồng bên trong.
+    /// A whole `( … )` block, including nested brackets.
     fn balanced(&mut self, start: &Cursor) -> Result<String, Unreadable> {
         let mut taken = String::new();
         let mut depth = 0;
@@ -73,7 +73,7 @@ impl Lexer {
                 _ => {}
             }
         }
-        Err(start.error("có $( mà không thấy dấu ) đóng lại"))
+        Err(start.error("there is a $( without a closing )"))
     }
 
     pub(super) fn backticks(&mut self, text: &mut String) -> Result<(), Unreadable> {
@@ -81,14 +81,14 @@ impl Lexer {
         self.source.next();
         let inside = self.source.take_while(|c| c != '`');
         if self.source.next().is_none() {
-            return Err(start.error("dấu ` mở ở đây mà không thấy dấu đóng"));
+            return Err(start.error("a ` is opened here but never closed"));
         }
         self.keep_for_later(text, &format!("`{inside}`"));
         Ok(())
     }
 }
 
-/// Lời nhắc chỉ cần đủ để nhận ra chỗ nào.
+/// The message only needs enough to recognise the spot.
 fn shortened(text: &str) -> String {
     const MOST: usize = 40;
     let line = text.lines().next().unwrap_or_default();

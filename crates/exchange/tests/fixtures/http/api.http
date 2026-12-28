@@ -1,4 +1,4 @@
-# Bộ thử của kho
+# Warehouse test set
 @base = {{host}}/api
 @trace = 7
 
@@ -33,7 +33,7 @@ GET {{base}}/orders
 Authorization: Bearer {{login.response.body.$.token}}
 X-Api-Key: khoa-viet-thang-trong-file-23
 X-Saved: {{saved}}
-# chú thích giữa header
+# a comment between headers
 
 <> 2026-01-01.200.json
 

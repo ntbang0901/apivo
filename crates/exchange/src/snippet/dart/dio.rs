@@ -63,7 +63,7 @@ fn options(request: &SnippetRequest, code: &mut Code) -> String {
     });
     if !request.follow_redirects {
         rows.push("followRedirects: false".to_owned());
-        // dio coi mọi mã ngoài 2xx là lỗi, nên câu trả lời chuyển hướng sẽ thành exception.
+        // dio treats every status outside 2xx as an error, so a redirect response would throw.
         rows.push("validateStatus: (_) => true".to_owned());
     }
     if request.timeout_ms > 0 {
@@ -76,7 +76,7 @@ fn options(request: &SnippetRequest, code: &mut Code) -> String {
     code.list("", &rows, "")
 }
 
-/// Viết phần chuẩn bị rồi trả về biểu thức của body.
+/// Write the setup and return the body expression.
 fn data(request: &SnippetRequest, code: &mut Code) -> Option<String> {
     let parts = match &request.body {
         SnippetBody::None => return None,

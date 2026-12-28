@@ -1,4 +1,4 @@
-//! File JSON mà Bruno xuất ra, đổi sang hình dạng OpenCollection.
+//! The JSON file Bruno exports, converted to the shape of OpenCollection.
 
 use serde_json::{Value, json};
 
@@ -91,7 +91,7 @@ fn items(list: &[Value]) -> Vec<Value> {
                 },
                 "auth": auth(&request["auth"]),
             });
-            // Không có bảng tham số thì giữ nguyên địa chỉ để không mất phần sau dấu `?`.
+            // Without a params table keep the address, so what follows `?` is not lost.
             let mut http = http;
             if list_of(request, "params").is_empty() {
                 http["url"] = field_of(request, "url").into();

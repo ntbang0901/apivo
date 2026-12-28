@@ -1,11 +1,11 @@
-//! Đổi cú pháp property `${…}` của SoapUI thành `{{biến}}`.
+//! Turn SoapUI's `${…}` property syntax into `{{variable}}`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::groovy;
 use crate::legacy::variables::{Variables, clean};
 
-/// Nơi một property được khai: project, test suite, test case hay một bước `properties`.
+/// Where a property is declared: project, test suite, test case or a `properties` step.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Owner {
     #[default]
@@ -17,22 +17,22 @@ pub enum Owner {
 
 pub struct Declared {
     pub owner: Owner,
-    /// Tên của chủ, dùng làm tiền tố khi trùng tên.
+    /// Name of the owner, used as a prefix when names clash.
     pub label: String,
     pub name: String,
     pub value: String,
 }
 
-/// Tên biến của từng property.
+/// Variable name of each property.
 #[derive(Default)]
 pub struct Names {
     map: HashMap<(Owner, String), String>,
-    /// Tên property phải thêm tiền tố vì trùng ở nhiều cấp.
+    /// Property names that need a prefix because they exist at several levels.
     pub renamed: BTreeSet<String>,
 }
 
 impl Names {
-    /// Đặt tên biến cho mọi property và thêm chúng vào `variables`.
+    /// Name a variable for every property and add them to `variables`.
     pub fn assign(declared: &[Declared], variables: &mut Variables) -> Self {
         let mut owners: BTreeMap<&str, BTreeSet<&Owner>> = BTreeMap::new();
         for one in declared {
@@ -75,27 +75,27 @@ impl Names {
     }
 }
 
-/// Chỗ đứng của đoạn chữ đang được đổi.
+/// The position of the text being rewritten.
 #[derive(Clone, Default)]
 pub struct Scope {
     pub suite: Option<usize>,
     pub case: Option<(usize, usize)>,
-    /// Tên bước theo loại, trong test case hiện tại.
+    /// Step names by type, in the current test case.
     pub properties: Vec<String>,
     pub sources: Vec<String>,
     pub steps: Vec<String>,
-    /// Bước "Run TestCase": (tên bước, suite, thứ tự của test case được gọi).
+    /// "Run TestCase" steps: (step name, suite, index of the called test case).
     pub calls: Vec<(String, usize, usize)>,
-    /// Bước sinh ra giá trị mà app chưa tính được, như Groovy.
+    /// Steps producing values the app cannot compute yet, such as Groovy.
     pub computing: Vec<String>,
-    /// Biến mà bước sinh dữ liệu tính được.
+    /// Variables the data generator steps compute.
     pub generated: Vec<String>,
     pub case_name: String,
-    /// Đang dựng một request, nên có chỗ đặt code tính trước khi gửi.
+    /// A request is being built, so there is somewhere to put code that runs before sending.
     pub in_request: bool,
 }
 
-/// Request sau cần một phần response của bước trước: `${Đăng nhập#Response#//token}`.
+/// A later request needs part of an earlier step's response: `${Login#Response#//token}`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FromResponse {
     pub step: String,
@@ -106,11 +106,11 @@ pub struct FromResponse {
 #[derive(Default)]
 pub struct Expanded {
     pub from_responses: Vec<FromResponse>,
-    /// Số biến app đã đặt tên, để test case được gọi không đặt trùng.
+    /// Number of variables the app has named, so a called test case does not reuse them.
     pub serial: usize,
-    /// Biến phải tính trước khi gửi request đang dựng: (tên, biểu thức JavaScript).
+    /// Variables to compute before sending the request being built: (name, JavaScript expression).
     pub computed: Vec<(String, String)>,
-    /// Biến thay cho những kết quả app chưa tính được, khai sẵn để người dùng điền.
+    /// Variables standing for results the app cannot compute yet, declared for the user to fill in.
     pub unfilled: BTreeSet<String>,
     pub notes: BTreeSet<String>,
 }
@@ -132,7 +132,7 @@ pub fn expand(text: &str, scope: &Scope, names: &Names, found: &mut Expanded) ->
     out
 }
 
-/// Vị trí của `}` đóng, vì biểu thức Groovy có ngoặc lồng nhau.
+/// Position of the closing `}`, since Groovy expressions have nested braces.
 fn matching(text: &str) -> Option<usize> {
     let mut depth = 0;
     for (at, letter) in text.char_indices() {
@@ -160,8 +160,8 @@ fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -
             _ => {}
         }
         found.notes.insert(
-            "có biểu thức Groovy ${=…}, app không tính được nên giữ nguyên. Hãy thay bằng biến hoặc \
-             biến động như {{$guid}}"
+            "there are Groovy expressions ${=…} the app cannot compute, so they were kept. Replace them with variables or \
+            dynamic variables such as {{$guid}}"
                 .into(),
         );
         return format!("${{{inside}}}");
@@ -174,7 +174,7 @@ fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -
             "TestCase" => scope.case.map(|(suite, case)| Owner::Case(suite, case)),
             "Global" | "System" | "Env" => {
                 found.notes.insert(format!(
-                    "property {level} nằm ngoài project: điền giá trị cho biến cùng tên"
+                    "property {level} is outside the project: give a value to the variable of the same name"
                 ));
                 None
             }
@@ -225,13 +225,13 @@ fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -
         return braced(&variable);
     }
     found.notes.insert(format!(
-        "${{{inside}}} chưa chuyển được nên thành biến {{{{{variable}}}}} để điền"
+        "${{{inside}}} could not be converted, so it became variable {{{{{variable}}}}} for you to fill in"
     ));
     found.unfilled.insert(variable.clone());
     braced(&variable)
 }
 
-/// `${tên}`: property của test case, rồi test suite, rồi project.
+/// `${name}`: a property of the test case, then the test suite, then the project.
 fn plain(name: &str, scope: &Scope, names: &Names) -> String {
     let owners = [
         scope.case.map(|(suite, case)| Owner::Case(suite, case)),

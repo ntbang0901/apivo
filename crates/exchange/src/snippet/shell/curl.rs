@@ -6,7 +6,7 @@ use crate::snippet::{
 };
 
 const SHELL: OptionSpec = choice("shell", "sh", &["sh", "cmd", "powershell"]);
-/// curl mặc định đổi POST thành GET khi theo chuyển hướng 301, 302 và 303.
+/// curl by default turns POST into GET when following a 301, 302 or 303 redirect.
 const KEEP_METHOD: OptionSpec = toggle("keepMethod", false);
 const SILENT: OptionSpec = toggle("silent", false);
 
@@ -39,7 +39,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
         "powershell" => Terminal::PowerShell,
         _ => Terminal::Posix,
     };
-    // Trong PowerShell bản cũ, `curl` là tên khác của một lệnh có sẵn.
+    // In old PowerShell `curl` is an alias of a built-in command.
     let name = match terminal {
         Terminal::PowerShell => "curl.exe",
         _ => "curl",
@@ -57,14 +57,14 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
         }
     }
     method(request, &mut curl);
-    // Không có cờ này curl hiểu ngoặc nhọn và ngoặc vuông là một dãy URL.
+    // Without this flag curl reads braces and brackets as a range of URLs.
     if request.url.contains(['{', '}', '[', ']']) {
         curl.head(curl.flag("--globoff", "-g"));
     }
     curl.head(&curl.quote(&request.url));
     login(request, &mut curl);
     for (name, value) in &request.headers {
-        // Dấu chấm phẩy là cách curl gửi một header trống.
+        // A semicolon is how curl sends an empty header.
         let header = if value.is_empty() {
             format!("{name};")
         } else {
@@ -92,7 +92,7 @@ fn method(request: &SnippetRequest, curl: &mut Command) {
         return;
     }
     if request.is("HEAD") && !request.has_body() {
-        // -X HEAD làm curl đứng đợi một body không bao giờ tới.
+        // -X HEAD makes curl wait for a body that never arrives.
         curl.head(curl.flag("--head", "-I"));
     } else {
         let flag = curl.flag("--request", "-X");
@@ -116,12 +116,12 @@ fn login(request: &SnippetRequest, curl: &mut Command) {
 fn body(request: &SnippetRequest, curl: &mut Command) {
     let is_plain = matches!(request.body, SnippetBody::Text(_) | SnippetBody::File(_));
     if is_plain && request.header("content-type").is_none() {
-        // curl tự đặt kiểu form cho mọi body nếu không bảo nó bỏ đi.
+        // curl sets a form type for every body unless told to drop it.
         curl.option("--header", "-H", "Content-Type:");
     }
     match &request.body {
         SnippetBody::None => {}
-        // -d hiểu "@" ở đầu là tên file.
+        // -d reads a leading "@" as a file name.
         SnippetBody::Text(text) if text.starts_with('@') => {
             curl.option("--data-raw", "--data-raw", text);
         }
@@ -129,7 +129,7 @@ fn body(request: &SnippetRequest, curl: &mut Command) {
         SnippetBody::Form(fields) => {
             for (name, value) in fields {
                 if name.is_empty() {
-                    // --data-urlencode bỏ mất dấu bằng đứng đầu.
+                    // --data-urlencode drops a leading equals sign.
                     curl.option("--data-raw", "-d", &format!("={}", encode(value)));
                     continue;
                 }
@@ -150,7 +150,7 @@ fn part(part: &SnippetPart, curl: &mut Command) {
     let kind = kind.map_or(String::new(), |kind| format!(";type={kind}"));
     match &part.content {
         PartContent::Text(text) if kind.is_empty() => {
-            // --form hiểu "@", "<", dấu nháy và dấu chấm phẩy theo nghĩa riêng.
+            // --form gives "@", "<", quotes and semicolons their own meaning.
             let is_plain = !text.starts_with(['@', '<', '"']) && !text.contains(';');
             let (long, short) = if is_plain {
                 ("--form", "-F")
@@ -179,7 +179,7 @@ fn part(part: &SnippetPart, curl: &mut Command) {
     }
 }
 
-/// Cặp nháy mà chính curl đọc, nằm bên trong cặp nháy của shell.
+/// The quotes curl itself reads, inside the shell's quotes.
 fn inner(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }

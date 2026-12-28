@@ -37,7 +37,7 @@ fn a_collection_keeps_folders_variables_auth_and_bodies() {
         ]
     );
     let Doc::Collection(collection) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection")
+        panic!("expected a collection")
     };
     assert_eq!(
         collection.auth.as_ref().unwrap().params["token"],
@@ -98,8 +98,8 @@ fn a_collection_keeps_folders_variables_auth_and_bodies() {
 
     let notes = notes(&bundle).join("\n");
     for words in [
-        "Không địa chỉ: request không có địa chỉ",
-        "Tải: Hoppscotch không xuất file đính kèm",
+        "Không địa chỉ: a request without an address was skipped",
+        "Tải: Hoppscotch does not export attached files",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }
@@ -129,7 +129,7 @@ fn graphql_collections_and_environments_are_read() {
         ]
     );
     assert_eq!(bundle.environments[1].name, "Đời cũ");
-    assert!(notes(&bundle)[0].contains("Thử: biến bí mật token"));
+    assert!(notes(&bundle)[0].contains("Thử: secret variable token"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -176,7 +176,7 @@ async fn requests_written_by_the_first_releases_are_still_read() {
     assert_eq!(
         notes(&bundle)
             .iter()
-            .filter(|note| note.contains("bỏ qua"))
+            .filter(|note| note.contains("skipped"))
             .count(),
         0
     );
@@ -204,7 +204,7 @@ async fn requests_written_by_the_first_releases_are_still_read() {
     );
 }
 
-/// Tham số thêm cho lời xin token nằm trong một danh sách, mà khóa viết ở đó cũng là khóa thật.
+/// Extra params of the token request sit in a list, and a key written there is a real key too.
 #[test]
 fn a_secret_in_an_extra_token_parameter_is_not_written() {
     let file = json!([{"v": 8, "name": "OAuth", "folders": [], "requests": [{
@@ -226,7 +226,7 @@ fn a_secret_in_an_extra_token_parameter_is_not_written() {
     );
 }
 
-/// Tên ô phải đúng như chỗ lấy token đọc, không thì bấm "Lấy token" báo thiếu địa chỉ.
+/// Field names must be exactly those the token fetch reads, or "Get new token" reports a missing address.
 #[test]
 fn oauth_fields_land_where_the_token_request_reads_them() {
     let request = |name: &str, info: serde_json::Value| {

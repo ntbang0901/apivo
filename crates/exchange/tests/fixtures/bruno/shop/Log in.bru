@@ -1,5 +1,5 @@
 meta {
-  name: Đăng nhập
+  name: Log in
   type: http
   seq: 1
 }
@@ -12,7 +12,7 @@ post {
 
 body:json {
   {
-    "user": "{{?Tên đăng nhập}}",
+    "user": "{{?Username}}",
     "nonce": "{{$randomUUID}}",
     "odd": "{{$randomNothing}}"
   }

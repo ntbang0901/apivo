@@ -1,9 +1,9 @@
-//! Cách viết của `cmd.exe`. Lệnh đi qua hai lớp: `cmd` bỏ dấu `^`, rồi chương trình tự tách tham số
-//! theo luật của thư viện C trên Windows.
+//! The syntax of `cmd.exe`. A command goes through two layers: `cmd` removes `^`, then the program splits arguments
+//! by the rules of the Windows C library.
 
 use super::{Command, Commands};
 
-/// Một ký tự sau lớp thứ nhất. `plain` là ký tự không còn nghĩa đặc biệt với `cmd`.
+/// A character after the first layer. `plain` is one that no longer means anything special to `cmd`.
 type Mark = (char, bool);
 
 pub(super) fn split(text: &str) -> Vec<Command> {
@@ -23,7 +23,7 @@ pub(super) fn split(text: &str) -> Vec<Command> {
                 at += more;
                 let before_quote = marks.get(at).is_some_and(|(c, _)| *c == '"');
                 let word = word.get_or_insert_default();
-                // Chỉ khi đứng ngay trước dấu nháy thì dấu gạch chéo mới có nghĩa đặc biệt.
+                // A backslash is only special right before a quote.
                 word.push_str(&"\\".repeat(if before_quote { count / 2 } else { count }));
                 if before_quote && count % 2 == 1 {
                     word.push('"');
@@ -75,7 +75,7 @@ fn finish_word(out: &mut Commands, word: &mut Option<String>, line: usize) {
     }
 }
 
-/// Tên file đứng sau dấu ghi ra file.
+/// The file name following a redirection mark.
 fn target(marks: &[Mark], at: &mut usize) -> String {
     let mut name = String::new();
     while let Some(&(c, _)) = marks.get(*at) {
@@ -105,8 +105,8 @@ fn without_carets(text: &str) -> Vec<Mark> {
                     .count();
                 let after = chars.clone().nth(blanks);
                 if matches!(after, Some('\n') | None) {
-                    // Nối dòng. Ký tự đầu của dòng sau mất nghĩa đặc biệt, nên hai dấu xuống dòng liền
-                    // nhau là một dấu xuống dòng thật nằm trong giá trị.
+                    // Line continuation. The first character of the next line loses its special meaning, so two consecutive line
+                    // breaks are one real line break inside the value.
                     for _ in 0..=blanks {
                         chars.next();
                     }

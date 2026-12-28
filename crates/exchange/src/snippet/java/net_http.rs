@@ -35,7 +35,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     }
     program(code, chosen.toggle("frame"), &imports, |code| {
         if request.header("host").is_some() {
-            // Java cấm đặt Host trừ khi có dòng này.
+            // Java forbids setting Host without this line.
             code.line("System.setProperty(\"jdk.httpclient.allowRestrictedHeaders\", \"host\");");
         }
         client(request, code);

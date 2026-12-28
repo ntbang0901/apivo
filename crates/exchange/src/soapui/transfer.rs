@@ -1,4 +1,4 @@
-//! Property Transfer: lấy một phần response (hay một property) rồi đặt vào property hay vào request sau.
+//! Property Transfer: take part of a response (or a property) and put it into a property or a later request.
 
 use serde_json::Value;
 
@@ -16,7 +16,7 @@ use crate::{
 pub struct Transfer {
     pub name: String,
     pub source_step: String,
-    /// `Response`, `Request`, hoặc tên một property.
+    /// `Response`, `Request`, or a property name.
     pub source_type: String,
     pub source_path: String,
     pub target_step: String,
@@ -43,7 +43,7 @@ pub fn read(config: &Element) -> Vec<Transfer> {
         .collect()
 }
 
-/// `#TestCase#` và những cấp tương tự.
+/// `#TestCase#` and similar levels.
 pub fn level(step: &str, suite: usize, case: usize) -> Option<Owner> {
     match step {
         "#Project#" => Some(Owner::Project),
@@ -53,7 +53,7 @@ pub fn level(step: &str, suite: usize, case: usize) -> Option<Owner> {
     }
 }
 
-/// Biểu thức lấy giá trị từ response theo đường dẫn JSONPath hoặc XPath, `None` khi chưa hiểu đường dẫn.
+/// The expression taking a value from the response by a JSONPath or XPath, `None` for a path not understood.
 pub fn from_response(script: &mut Script, path: &str) -> Option<String> {
     let path = path.trim();
     if path.is_empty() {
@@ -72,7 +72,7 @@ pub fn from_response(script: &mut Script, path: &str) -> Option<String> {
     })
 }
 
-/// Đặt `{{variable}}` vào chỗ mà `path` trỏ tới trong body. `false` khi không tìm được chỗ đó.
+/// Put `{{variable}}` where `path` points in the body. `false` when the spot is not found.
 pub fn into_body(body: &mut String, path: &str, variable: &str) -> bool {
     let placeholder = format!("{{{{{variable}}}}}");
     if body.trim_start().starts_with('<') {
@@ -101,7 +101,7 @@ pub fn into_body(body: &mut String, path: &str, variable: &str) -> bool {
     true
 }
 
-/// Chỉ đi theo tên thẻ, có số thứ tự nếu ghi.
+/// Follow element names only, with an index when given.
 fn into_xml(body: &mut String, path: &str, placeholder: &str) -> bool {
     let Some(found) = paths::xpath(path) else {
         return false;
@@ -144,7 +144,7 @@ fn into_xml(body: &mut String, path: &str, placeholder: &str) -> bool {
 }
 
 impl Transfer {
-    /// Tên để nói trong lời chú.
+    /// The name used in notes.
     pub fn title(&self) -> String {
         match self.name.as_str() {
             "" => short(&self.source_path),

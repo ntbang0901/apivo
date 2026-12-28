@@ -9,10 +9,10 @@ use crate::{
     foreign::{self, field_of, list_of},
 };
 
-/// File hỏng có folder chứa chính nó thì cũng dừng được.
+/// Stops even on a broken file where a folder contains itself.
 const DEEPEST: usize = 64;
 
-/// Thư mục dữ liệu: danh sách collection và danh sách request riêng.
+/// The data folder: a collection list and a separate request list.
 pub(super) fn of_folder(
     collections: &[&Value],
     requests: &[Value],
@@ -46,7 +46,7 @@ pub(super) fn of_folder(
         bundle.note(
             "Thunder Client",
             format!(
-                "{} request không thuộc collection nào trong danh sách nên được gom vào đây",
+                "requests in no listed collection were gathered here: {}",
                 lost.len()
             ),
         );
@@ -98,7 +98,7 @@ pub(super) fn collection(
     bundle.collections.push(tree);
 }
 
-/// Đổi biến hệ thống và những ID cũ mà script gọi bằng `runRequest`.
+/// Rewrite system variables and the old IDs that scripts pass to `runRequest`.
 fn finish(tree: &mut Tree, ids: &Ids, bundle: &mut Bundle) {
     foreign::each_doc(tree, &mut |at, doc| {
         foreign::each_text(doc, &mut |text| {
@@ -107,7 +107,7 @@ fn finish(tree: &mut Tree, ids: &Ids, bundle: &mut Bundle) {
                 if text.contains("{{#") {
                     bundle.note(
                         at,
-                        "còn biến {{#…}} chưa có thứ tương ứng nên giữ nguyên chữ, hãy sửa tay",
+                        "some {{#…}} variables have no equivalent and were left as text, fix them by hand",
                     );
                 }
             }
@@ -141,7 +141,7 @@ struct Build<'a, 'b> {
 impl Build<'_, '_> {
     fn children(&mut self, container: &str, place: &str, depth: usize) -> Vec<Tree> {
         let is_known = |id: &str| self.folders.iter().any(|one| field_of(one, "_id") == id);
-        // Phần tử mà folder chứa nó đã mất thì đưa ra ngoài cùng thay vì bỏ.
+        // Items whose folder is gone move to the top level rather than being dropped.
         let is_here = |one: &Value| {
             let parent = field_of(one, "containerId");
             parent == container || container.is_empty() && !is_known(&parent)
@@ -179,7 +179,7 @@ impl Build<'_, '_> {
             let at = foreign::place(place, &field_of(raw, "name"));
             let Some(doc) = request::read(raw, &self.base, &self.ids, &at, self.bundle) else {
                 self.bundle
-                    .note(&at, "request không có địa chỉ nên bị bỏ qua");
+                    .note(&at, "a request without an address was skipped");
                 continue;
             };
             let mut tree = foreign::request(doc);

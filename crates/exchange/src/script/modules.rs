@@ -1,8 +1,8 @@
-//! `require` một thư viện mà script của s1post không có thì hỏng lúc chạy, nên phải báo ngay khi nhập.
+//! A `require` of a library s1post scripts lack fails at run time, so report it when importing.
 
 use super::{Kind, scope::Code};
 
-/// Những tên `require` được: thư viện kèm theo, module của Node mà phần ruột làm lại.
+/// Names `require` accepts: bundled libraries and the Node modules the engine reimplements.
 const AVAILABLE: [&str; 26] = [
     "ajv",
     "assert",
@@ -32,7 +32,7 @@ const AVAILABLE: [&str; 26] = [
     "xml2js",
 ];
 
-/// Dòng tính từ 1 và lời gọi `require` không chạy được. Tên ghép lúc chạy thì không biết trước.
+/// Line counted from 1 and the `require` call that cannot run. A name built at run time cannot be known.
 pub(super) fn missing(code: &Code) -> Vec<(usize, String)> {
     let calls = (0..code.tokens.len()).filter(|at| {
         code.text(*at) == "require"

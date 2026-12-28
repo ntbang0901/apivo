@@ -1,10 +1,10 @@
-//! Tìm những chỗ gọi một biến trong chữ và trong script. Không biết gì về workspace.
+//! Find the places that use a variable in text and scripts. Knows nothing about workspaces.
 
 use std::ops::Range;
 
 use s1post_dynamic::expression::uses_of;
 
-/// Script chỉ gọi được biến của một loại nơi chứa bằng những đối tượng này.
+/// Scripts can only reach variables of each kind of holder through these objects.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Scopes {
     pub environment: bool,
@@ -12,7 +12,7 @@ pub struct Scopes {
     pub globals: bool,
 }
 
-/// Một chỗ gọi biến, và cách viết tên mới vào đó.
+/// One use of a variable, and how to write the new name there.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Use {
     pub range: Range<usize>,
@@ -22,9 +22,9 @@ pub struct Use {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Form {
     Plain,
-    /// Bên trong một chuỗi JavaScript dùng dấu nháy này.
+    /// Inside a JavaScript string with this quote.
     Quoted(char),
-    /// `environment.tên`, tính cả dấu chấm.
+    /// `environment.name`, the dot included.
     Member,
 }
 
@@ -49,7 +49,7 @@ impl Use {
     }
 }
 
-/// Mọi `{{tên}}`, kể cả tên nằm trong một biểu thức như `{{tên | base64}}`.
+/// Every `{{name}}`, including names inside an expression such as `{{name | base64}}`.
 pub fn in_template(text: &str, name: &str) -> Vec<Use> {
     let mut found = vec![];
     for token in s1post_model::variable_names(text) {
@@ -62,11 +62,11 @@ pub fn in_template(text: &str, name: &str) -> Vec<Use> {
     found
 }
 
-/// Những gì thấy trong một script.
+/// What was seen in a script.
 #[derive(Debug, Default)]
 pub struct InScript {
     pub uses: Vec<Use>,
-    /// Có chỗ gọi biến bằng tên chỉ biết lúc chạy, như `pm.environment.get(ten)`.
+    /// Some variable is referred to by a name only known at run time, such as `pm.environment.get(name)`.
     pub unsure: bool,
 }
 
@@ -132,7 +132,7 @@ enum Accessed {
     Environment,
     Collection,
     Globals,
-    /// `pm.variables` đọc mọi nơi.
+    /// `pm.variables` reads from everywhere.
     Any,
 }
 
@@ -147,7 +147,7 @@ impl Accessed {
     }
 }
 
-/// `before` kết thúc bằng tên của hàm đọc hay ghi biến không, như `pm.environment.get`.
+/// Whether `before` ends with the name of a function reading or writing variables, such as `pm.environment.get`.
 fn accessor(before: &str) -> Option<Accessed> {
     let (before, method) = last_word(before)?;
     let (before, object) = last_word(before.trim_end().strip_suffix('.')?)?;
@@ -158,7 +158,7 @@ fn accessor(before: &str) -> Option<Accessed> {
             OLD_GLOBALS.contains(&method).then_some(Accessed::Globals)
         };
     }
-    // `replaceIn` nhận cả một câu, và các `{{tên}}` trong đó đã được tìm riêng.
+    // `replaceIn` takes a whole sentence, and the `{{name}}`s in it are found separately.
     if !METHODS.contains(&method) || method == "replaceIn" {
         return None;
     }
@@ -175,7 +175,7 @@ fn accessor(before: &str) -> Option<Accessed> {
     }
 }
 
-/// Biến toàn cục `environment` và `globals` của Postman đời cũ, không phải `pm.environment`.
+/// The global `environment` and `globals` of old Postman scripts, not `pm.environment`.
 fn old_object(before: &str) -> Option<Accessed> {
     let (rest, object) = last_word(before)?;
     if rest.trim_end().ends_with('.') {
@@ -199,7 +199,7 @@ fn last_word(text: &str) -> Option<(&str, &str)> {
     Some((&text[..start], &text[start..]))
 }
 
-/// Chuỗi đứng ngay đầu `text`, với vị trí của phần giữa hai dấu nháy.
+/// The string right at the start of `text`, with the position of what is between the quotes.
 fn literal(text: &str) -> Option<(char, Range<usize>, String)> {
     let skipped = text.len() - text.trim_start().len();
     let quote = text[skipped..].chars().next()?;
@@ -212,7 +212,7 @@ fn literal(text: &str) -> Option<(char, Range<usize>, String)> {
     while let Some((at, letter)) = letters.next() {
         match letter {
             '\\' => value.push(letters.next()?.1),
-            // `${…}` thì phải chạy mới biết.
+            // A `${…}` is only known at run time.
             '$' if quote == '`' => return None,
             _ if letter == quote => return Some((quote, start..start + at, value)),
             _ => value.push(letter),
@@ -229,7 +229,7 @@ fn is_identifier(name: &str) -> bool {
     name.chars().all(is_letter) && !name.starts_with(|c: char| c.is_numeric()) && !name.is_empty()
 }
 
-/// Chữ sau khi viết tên mới vào mọi chỗ gọi.
+/// The text after writing the new name into every use.
 pub fn renamed(text: &str, uses: &[Use], name: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;

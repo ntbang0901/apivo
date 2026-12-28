@@ -1,4 +1,4 @@
-//! Script dịch ra phải chạy được thật trong runner.
+//! Translated scripts must really run in the runner.
 
 use std::sync::{Arc, Mutex};
 
@@ -20,12 +20,12 @@ impl Listener for Recorder {
 }
 
 pub(crate) struct Ran {
-    /// `+tên` là test đạt, `-tên: lý do` là hỏng.
+    /// `+name` is a passed test, `-name: reason` a failed one.
     pub tests: Vec<String>,
     pub errors: Vec<String>,
 }
 
-/// Chạy cả collection, mọi biến `baseUrl…` trỏ vào server thử.
+/// Run the whole collection with every `baseUrl…` variable pointing at the test server.
 pub(crate) async fn run(mut tree: Tree, server: &Server, rows: Vec<Scope>) -> Ran {
     if let Doc::Collection(doc) = Arc::make_mut(&mut tree.doc) {
         for variable in &mut doc.variables {
@@ -89,10 +89,10 @@ async fn a_soapui_suite_passes_from_start_to_end() {
     assert_eq!(
         ran.tests,
         [
-            "+Mã trạng thái là 200",
-            "+Không có SOAP Fault",
-            "+Có chữ \"loginResponse\"",
-            "+$.status là mới"
+            "+Status code is 200",
+            "+No SOAP Fault",
+            "+Has text \"loginResponse\"",
+            "+$.status is mới"
         ]
     );
     let sent = server.requests();

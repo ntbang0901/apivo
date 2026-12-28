@@ -1,4 +1,4 @@
-//! Extractor, assertion và script của JMeter thành script `pm`.
+//! JMeter extractors, assertions and scripts into `pm` scripts.
 
 mod assertions;
 mod extractors;
@@ -16,14 +16,14 @@ pub struct Checks<'s> {
     pub found: &'s mut Found,
     pub variables: &'s mut Variables,
     pub notes: Vec<String>,
-    /// Code không chuyển được, giữ trong mô tả của request.
+    /// Code that could not be converted, kept in the request description.
     pub kept: Vec<String>,
 }
 
 const BODY: &str = "pm.response.text()";
 
-/// Đoạn của người dùng viết. Có `return` thì bọc thành hàm, để nó không cắt ngang những phép kiểm
-/// đứng sau trong cùng script.
+/// Code the user wrote. With a `return` it is wrapped in a function, so it does not cut off the checks
+/// that follow in the same script.
 fn wrapped(code: &str) -> String {
     match code.contains("return") {
         true => format!("(() => {{\n  {}\n}})();", code.replace('\n', "\n  ")),
@@ -31,7 +31,7 @@ fn wrapped(code: &str) -> String {
     }
 }
 
-/// Chữ nhiều dòng trong một khối, để biến tạm của các extractor không đụng nhau.
+/// Multi-line text in a block, so the extractors' temporary variables do not collide.
 fn block(code: &str) -> String {
     format!("{{\n  {}\n}}", code.replace('\n', "\n  "))
 }
@@ -49,7 +49,7 @@ impl Checks<'_> {
         expand(prop(node.element, name).trim(), self.found)
     }
 
-    /// Script JSR223, BeanShell: dịch được thì dịch, không thì giữ lại trong mô tả.
+    /// JSR223 and BeanShell scripts: translated when possible, otherwise kept in the description.
     pub fn code(&mut self, node: &Node, after: bool) {
         let element = node.element;
         let code = [
@@ -66,7 +66,7 @@ impl Checks<'_> {
             let file = prop(element, "filename");
             if !file.trim().is_empty() {
                 self.notes.push(format!(
-                    "script nằm trong file {file} nên không chuyển được"
+                    "the script is in file {file}, so it could not be converted"
                 ));
             }
             return;
@@ -81,7 +81,7 @@ impl Checks<'_> {
         let broken = translated.as_deref().and_then(check::syntax_error);
         if let Some(reason) = &broken {
             self.notes.push(format!(
-                "script \"{}\" có lỗi cú pháp ({reason}) nên không đưa vào, code nằm trong mô tả",
+                "script \"{}\" has a syntax error ({reason}) and was left out, the code is in the description",
                 node.name()
             ));
         }
@@ -103,7 +103,7 @@ impl Checks<'_> {
                 let kind = node.kind();
                 if broken.is_none() {
                     self.notes.push(format!(
-                        "{kind} \"{}\" không chuyển được, code nằm trong mô tả",
+                        "{kind} \"{}\" could not be converted, the code is in the description",
                         node.name()
                     ));
                 }

@@ -1,16 +1,16 @@
 use std::collections::HashSet;
 
-/// Ký tự mà ít nhất một hệ điều hành không cho đặt trong tên file.
+/// Characters that at least one operating system does not allow in file names.
 const BARRED: &[char] = &['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
-/// Windows coi các tên này là thiết bị, dù có đuôi gì.
+/// Windows treats these names as devices, whatever the extension.
 const DEVICES: [&str; 22] = [
     "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
     "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
 ];
-/// Tên file trên đĩa thường chỉ được 255 byte, mà chữ có dấu chiếm vài byte mỗi chữ.
+/// A file name on disk is usually limited to 255 bytes, and non-ASCII letters take several bytes each.
 const LONGEST: usize = 120;
 
-/// Tên của phần tử thành tên file dùng được ở mọi nơi, giữ nguyên dấu tiếng Việt.
+/// An item name into a file name usable everywhere, keeping diacritics.
 pub fn file_stem(name: &str) -> String {
     let mut stem: String = name
         .chars()
@@ -26,7 +26,7 @@ pub fn file_stem(name: &str) -> String {
     stem.truncate(end);
     let stem = stem.trim().trim_matches('.').trim();
     if stem.is_empty() {
-        "khong-ten".into()
+        "untitled".into()
     } else if DEVICES.contains(&stem.to_lowercase().as_str()) {
         format!("{stem}_")
     } else {
@@ -34,12 +34,12 @@ pub fn file_stem(name: &str) -> String {
     }
 }
 
-/// Đặt tên file không trùng nhau. macOS và Windows coi hai tên khác hoa thường là một.
+/// Name files without clashes. macOS and Windows treat names differing only in case as one.
 #[derive(Default)]
 pub(super) struct Names(HashSet<String>);
 
 impl Names {
-    /// `ending` gồm cả dấu chấm, ví dụ `.postman_collection.json`.
+    /// `ending` includes the dot, such as `.postman_collection.json`.
     pub fn free(&mut self, folder: &str, name: &str, ending: &str) -> String {
         let stem = file_stem(name);
         let mut path = format!("{folder}{stem}{ending}");
@@ -61,7 +61,7 @@ mod tests {
         for (name, stem) in [
             ("Đơn hàng 😀", "Đơn hàng 😀"),
             ("a/b\\c: d?", "a-b-c- d-"),
-            ("  ..  ", "khong-ten"),
+            ("  ..  ", "untitled"),
             ("NUL", "NUL_"),
             ("dòng\nhai", "dòng-hai"),
         ] {

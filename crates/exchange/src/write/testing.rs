@@ -1,4 +1,4 @@
-//! Dữ liệu dựng sẵn cho test của các định dạng ghi ra.
+//! Prebuilt data for the tests of the writers.
 
 use std::sync::Arc;
 
@@ -32,7 +32,7 @@ pub fn request(id: &str, doc: RequestDoc) -> Tree {
     tree(id, Doc::Request(Box::new(doc)), vec![])
 }
 
-/// WebSocket dùng một mục trong két ở header.
+/// A WebSocket using a vault entry in a header.
 pub fn socket(id: &str) -> Tree {
     let doc = WebSocketDoc {
         name: "Giá trực tiếp".into(),
@@ -57,7 +57,7 @@ pub fn auth(kind: &str, params: &[(&str, &str)]) -> AuthDoc {
 
 pub fn write(writer: &dyn Writer, export: &Export, options: Value) -> Output {
     let Value::Object(options) = options else {
-        panic!("lựa chọn phải là object")
+        panic!("the option must be an object")
     };
     writer
         .write(export, &Chosen::new(writer.options(), &options))
@@ -67,6 +67,6 @@ pub fn write(writer: &dyn Writer, export: &Export, options: Value) -> Output {
 pub fn text(output: &Output, path: &str) -> String {
     let file = output.files.iter().find(|file| file.path == path);
     let known: Vec<&str> = output.files.iter().map(|file| file.path.as_str()).collect();
-    let file = file.unwrap_or_else(|| panic!("không có {path} trong {known:?}"));
+    let file = file.unwrap_or_else(|| panic!("no {path} in {known:?}"));
     String::from_utf8(file.bytes.clone()).unwrap()
 }

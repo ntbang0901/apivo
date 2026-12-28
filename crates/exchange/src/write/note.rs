@@ -1,5 +1,5 @@
-//! Những câu nói về thứ không đi theo file, hoặc đi theo cách khác. Giao diện dựng câu từ mã và các chỗ
-//! điền để nói được cả tiếng Anh; `text` là câu tiếng Việt cho nơi không có giao diện.
+//! Messages about what does not go into the file, or goes differently. The UI builds its sentence from the code and
+//! placeholders so it can be translated; `text` is the sentence for places without a UI.
 
 use s1post_core::APP_NAME;
 use serde::Serialize;
@@ -8,7 +8,7 @@ use ts_rs::TS;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "code", rename_all = "camelCase")]
 pub enum OmissionNote {
-    /// Cả mục bị bỏ ra, `kind` là tên loại như người dùng đọc.
+    /// A whole item is left out; `kind` is the type name as the user reads it.
     ItemNotWritten {
         kind: String,
     },
@@ -30,7 +30,7 @@ pub enum OmissionNote {
     AttachedEnvironments,
     SharedHeaders,
     OwnProxy,
-    /// Chuyện của cả workspace, không thuộc phần tử nào.
+    /// Concerns the whole workspace, not one item.
     HeaderPresets {
         names: String,
     },
@@ -49,7 +49,7 @@ pub enum OmissionNote {
     VaultPointers {
         names: String,
     },
-    /// Kiểu xác thực mà Postman không chạy được, `reason` là câu tiếng Việt về nó.
+    /// An auth type Postman cannot run; `reason` is a sentence about it.
     PostmanAuth {
         kind: String,
         reason: String,
@@ -60,7 +60,7 @@ pub enum OmissionNote {
         count: u32,
     },
     Baseline,
-    /// Chọn bộ xử lý URL cũ: Postman không ghi lựa chọn này vào file.
+    /// The old URL handling is selected: Postman does not record this choice in its files.
     OldUrlRules,
     Attachment {
         path: String,
@@ -72,7 +72,7 @@ pub enum OmissionNote {
     RestClientSkipsEnvFiles,
     RequestScripts,
     SharedScripts,
-    /// Bảng kiểm tra của request, và của collection hay folder.
+    /// The check table of a request, and of a collection or folder.
     RequestChecks,
     SharedChecks,
     ReaderMayNotKnow {
@@ -80,14 +80,14 @@ pub enum OmissionNote {
     },
     ExamplesNotWritten,
     BodyMarks,
-    /// File nằm sẵn trong collection mà không phải là chữ.
+    /// A file kept inside that is not text.
     BinaryPart {
         name: String,
     },
-    /// Xác thực bằng một request nằm ngoài những gì được xuất.
+    /// Auth through a request outside what is exported.
     LoginOutside,
     EnvironmentsOutside,
-    /// File định nghĩa gRPC nằm trong workspace, không nằm trong file xuất.
+    /// gRPC definition files are in the workspace, not in the exported file.
     ProtoFiles {
         names: String,
     },
@@ -97,105 +97,105 @@ impl OmissionNote {
     pub fn text(&self) -> String {
         match self {
             Self::ItemNotWritten { kind } => {
-                format!("đây là {kind}, định dạng này không chứa được nên bị bỏ ra")
+                format!("this is {kind}, which this format cannot hold, so it is left out")
             }
             Self::Broken { path, why } => {
-                format!("file đang có lỗi nên không nằm trong file xuất: {path} ({why})")
+                format!("a file with errors is left out of the export: {path} ({why})")
             }
             Self::InheritsFrom { base } => format!(
-                "lấy biến từ “{base}”: file đã gộp đủ biến, nhưng sau này sửa “{base}” thì không đổi theo"
+                "takes variables from “{base}”: the file holds all of them, but later changes to “{base}” do not reach it"
             ),
-            Self::EnvironmentLook => "màu và đánh dấu môi trường thật không đi theo".into(),
-            Self::EnvironmentDescription => "mô tả của môi trường không đi theo".into(),
-            Self::Status { status } => format!("trạng thái “{status}” không đi theo"),
-            Self::SavedRuns { names } => format!("cách chạy đã lưu không đi theo: {names}"),
+            Self::EnvironmentLook => "the color and the real environment marks stay behind".into(),
+            Self::EnvironmentDescription => "the environment description stays behind".into(),
+            Self::Status { status } => format!("the status “{status}” stays behind"),
+            Self::SavedRuns { names } => format!("saved run setups stay behind: {names}"),
             Self::AttachedEnvironments => {
-                "danh sách môi trường đi kèm không đi theo, sang app kia phải tự chọn môi trường"
+                "the list of linked environments stays behind, so pick the environment yourself in the other app"
                     .into()
             }
             Self::SharedHeaders => {
-                "header đặt chung ở đây được ghi thẳng vào từng request bên trong, vì \
-                 Postman không có chỗ đặt chung"
+                "headers set here are written into each request inside, because \
+                Postman has no shared place for them"
                     .into()
             }
-            Self::OwnProxy => "proxy riêng không đi theo, sang app kia phải đặt lại".into(),
-            Self::HeaderPresets { names } => format!("mẫu header không đi theo: {names}"),
-            Self::Tags { names } => format!("nhãn không đi theo: {names}"),
-            Self::UnknownKeys { names } => format!("khóa tự ghi trong file không đi theo: {names}"),
+            Self::OwnProxy => "the proxy of its own stays behind, so set it again in the other app".into(),
+            Self::HeaderPresets { names } => format!("header presets stay behind: {names}"),
+            Self::Tags { names } => format!("tags stay behind: {names}"),
+            Self::UnknownKeys { names } => format!("keys you added to the file by hand stay behind: {names}"),
             Self::OwnSyntax { names } => {
-                format!("chỉ {APP_NAME} hiểu {names}, app khác gửi đi nguyên chữ")
+                format!("only {APP_NAME} understands {names}, other apps send it as written")
             }
             Self::VaultInText { names } => format!(
-                "Postman không đọc được két của {APP_NAME}: {names} thành biến bí mật để trống, tên bắt đầu \
-                 bằng “vault-”, hãy điền giá trị"
+                "Postman cannot read the {APP_NAME} vault: {names} become empty secret variables named \
+                “vault-…”, fill in their values"
             ),
             Self::VaultPointers { names } => {
-                format!("biến trỏ vào két của {APP_NAME} được để trống, hãy điền giá trị: {names}")
+                format!("variables that point into the {APP_NAME} vault are left empty, fill in their values: {names}")
             }
             Self::PostmanAuth { kind, reason } => match kind.as_str() {
-                "loginRequest" => format!("{reason}. File ghi là không xác thực"),
+                "loginRequest" => format!("{reason}. The file says there is no auth"),
                 _ => reason.clone(),
             },
-            Self::Link => "liên kết với request gốc không đi theo, file chứa bản đầy đủ".into(),
+            Self::Link => "the link to the original request stays behind, the file holds the full request".into(),
             Self::LinkOutside => {
-                "liên kết không đi theo vì request gốc không nằm trong file; file chứa bản đầy đủ"
+                "the link stays behind because the original request is not in the file; the file holds the full request"
                     .into()
             }
             Self::SavedBodies { count } => {
-                format!("chỉ body đang chọn được xuất, {count} body đã lưu khác không đi theo")
+                format!("only the selected body is exported; other saved bodies left behind: {count}")
             }
             Self::Baseline => {
-                "Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường".into()
+                "Postman has no comparison baseline, so the baseline example becomes an ordinary one".into()
             }
             Self::OldUrlRules => {
-                "file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo \
-                 cách mới"
+                "Postman files cannot record the old URL encoding, so Postman sends the request \
+                the new way"
                     .into()
             }
             Self::Attachment { path } => format!(
-                "file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất"
+                "only the path “{path}” of the attached file is written, its content is not in the export"
             ),
             Self::AuthNotWritten { kind } => format!(
-                "kiểu xác thực “{kind}” không viết được vào file .http, request được ghi không kèm nó"
+                "the “{kind}” auth type cannot be written to a .http file, so the request is written without it"
             ),
-            Self::AwsNeedsVsCode => "chỉ REST Client của VS Code ký được xác thực AWS".into(),
+            Self::AwsNeedsVsCode => "only the VS Code REST Client can sign AWS auth".into(),
             Self::RestClientSkipsEnvFiles => {
-                "REST Client của VS Code không đọc http-client.env.json: \
-                 muốn gửi bằng nó, chép biến ở đây vào cài đặt rest-client.environmentVariables"
+                "VS Code REST Client does not read http-client.env.json: \
+                to send with it, copy the variables from here into the rest-client.environmentVariables setting"
                     .into()
             }
             Self::RequestScripts => {
-                "script không chạy được trong file .http, chỉ được ghi thành chú thích".into()
+                "scripts cannot run in a .http file, they are only written as comments".into()
             }
-            Self::SharedScripts => "script chung ở đây không đi theo vào file .http".into(),
+            Self::SharedScripts => "shared scripts here are not written to the .http file".into(),
             Self::RequestChecks => {
-                "bảng kiểm tra không chạy được trong file .http, chỉ được ghi thành chú thích"
+                "checks cannot run in a .http file, they are only written as comments"
                     .into()
             }
-            Self::SharedChecks => "bảng kiểm tra chung ở đây không đi theo vào file .http".into(),
+            Self::SharedChecks => "shared checks here are not written to the .http file".into(),
             Self::ReaderMayNotKnow { names } => {
-                format!("trình đọc file .http có thể không hiểu {names}")
+                format!("a .http file reader may not understand {names}")
             }
-            Self::ExamplesNotWritten => "ví dụ đã lưu không đi theo vào file .http".into(),
+            Self::ExamplesNotWritten => "saved examples are not written to the .http file".into(),
             Self::BodyMarks => {
-                "body có dòng mở đầu bằng ###, “< ” hoặc “> ”, trình đọc file .http sẽ hiểu khác"
+                "the body has lines starting with ###, “< ” or “> ”, which a .http file reader takes to mean something else"
                     .into()
             }
             Self::BinaryPart { name } => format!(
-                "file “{name}” nằm sẵn trong request không viết được vào file .http, hãy đặt file đó cạnh file .http"
+                "the file “{name}” kept inside the request cannot be written into a .http file, put it next to the .http file"
             ),
             Self::LoginOutside => {
-                "request đăng nhập mà xác thực ở đây dùng không nằm trong file, nhập vào \
-                 workspace khác thì phải chọn lại"
+                "the login request used by the auth here is not in the file, choose one again after \
+                importing into another workspace"
                     .into()
             }
             Self::EnvironmentsOutside => {
-                "môi trường mà collection này nhắc tới không nằm trong file, nhập vào \
-                 workspace khác thì phải chọn lại"
+                "an environment this collection refers to is not in the file, choose one again after \
+                importing into another workspace"
                     .into()
             }
             Self::ProtoFiles { names } => {
-                format!("file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}")
+                format!("gRPC definition files are not in the export, copy them separately: {names}")
             }
         }
     }

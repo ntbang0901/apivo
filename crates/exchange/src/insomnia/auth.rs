@@ -6,7 +6,7 @@ use crate::{
     foreign::{auth, field_of, flag_of, no_auth},
 };
 
-/// `None` là lấy của cấp cha, đúng như Insomnia hiểu một mục trống.
+/// `None` inherits from the parent, which is how Insomnia reads an empty section.
 pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthDoc> {
     let kind = field_of(value, "type");
     if kind.is_empty() {
@@ -15,7 +15,7 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
     if flag_of(value, "disabled") == Some(true) && kind != "none" {
         bundle.note(
             at,
-            format!("xác thực {kind} đang tắt trong Insomnia nên đặt là không xác thực"),
+            format!("{kind} auth is disabled in Insomnia, so it was set to no auth"),
         );
         return no_auth();
     }
@@ -32,7 +32,7 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
         ),
         "bearer" => match get("prefix").as_str() {
             "" | "Bearer" => auth("bearer", [("token", get("token"))]),
-            // Kiểu bearer của app luôn viết chữ `Bearer`.
+            // The app's bearer type always writes the word `Bearer`.
             prefix => auth(
                 "apikey",
                 [
@@ -119,7 +119,9 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
         other => {
             bundle.note(
                 at,
-                format!("chưa có kiểu xác thực {other}, hãy chọn lại ở tab Xác thực"),
+                format!(
+                    "auth type {other} is not supported, choose another on the Authorization tab"
+                ),
             );
             return no_auth();
         }

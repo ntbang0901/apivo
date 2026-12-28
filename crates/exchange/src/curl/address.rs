@@ -4,24 +4,24 @@ use s1post_store::Field;
 
 use crate::Unreadable;
 
-/// Địa chỉ đã tách thành các phần của request.
+/// An address split into the parts of a request.
 pub(super) struct Address {
     pub url: String,
     pub params: Vec<Field>,
     pub path_params: Vec<Field>,
     pub host: String,
-    /// Tên và mật khẩu viết ngay trong địa chỉ.
+    /// Name and password written in the address itself.
     pub login: Option<(String, String)>,
 }
 
-/// `query` là phần các cờ khác thêm vào sau dấu `?`.
+/// `query` is what other flags add after the `?`.
 pub(super) fn read(text: &str, query: &str) -> Result<Address, Unreadable> {
     let text = text.trim();
     let mut def = UrlDef::parse(&with_query(text, query));
     let scheme = def.protocol.as_deref().unwrap_or("http").to_lowercase();
     if !["http", "https"].contains(&scheme.as_str()) && !scheme.contains("{{") {
         return Err(Unreadable::new(format!(
-            "địa chỉ dùng {scheme}://, app chỉ gửi được http và https"
+            "the address uses {scheme}://, the app can only send http and https"
         )));
     }
     let login = def.auth.take().map(|auth| {
@@ -65,13 +65,13 @@ fn with_query(url: &str, query: &str) -> String {
     format!("{front}{mark}{query}{hash}")
 }
 
-/// Chữ này có thể là địa chỉ, dù viết thiếu `http://`.
+/// This text may be an address even without `http://`.
 pub(super) fn looks_like_address(text: &str) -> bool {
     text.contains(['.', ':', '/', '{', '$']) || text.eq_ignore_ascii_case("localhost")
 }
 
-/// curl hiểu `[1-3]` và `{a,b}` là nhiều địa chỉ, nên ai cần chính các dấu đó phải viết `\[`.
-/// Trả về địa chỉ đã bỏ các dấu `\` này, và địa chỉ có phải là một mẫu như vậy không.
+/// curl reads `[1-3]` and `{a,b}` as several addresses, so to mean those characters you write `\[`.
+/// Returns the address with those `\` removed, and whether the address is such a pattern.
 pub(super) fn unglobbed(url: &str) -> (String, bool) {
     let mut text = String::new();
     let mut is_pattern = false;

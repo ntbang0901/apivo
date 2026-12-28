@@ -19,7 +19,7 @@ pub(in crate::snippet) static TARGET: Target = Target {
 };
 
 fn bytes(value: &str, code: &Code) -> String {
-    // Chuỗi có ký tự xuống dòng kiểu Windows phải tách ra, vì file .ps1 có thể đổi dấu xuống dòng.
+    // Strings with Windows line breaks have to be split out, since a .ps1 file may change line endings.
     let pieces = if value.contains('\r') {
         by_line(value, text)
     } else {
@@ -48,7 +48,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
     }
     match &request.body {
         SnippetBody::None => {}
-        // Đưa chuỗi thì PowerShell bản cũ gửi bằng ISO-8859-1, làm hỏng chữ có dấu.
+        // Given a string, old PowerShell sends ISO-8859-1 and breaks non-ASCII text.
         SnippetBody::Text(body) => {
             code.line(format!("$body = {}", bytes(body, code)));
             arguments.push("-Body $body".to_owned());
@@ -114,7 +114,7 @@ fn limits(request: &SnippetRequest, arguments: &mut Vec<String>) {
         arguments.push("-MaximumRedirection 0".to_owned());
     }
     if request.timeout_ms > 0 {
-        // Lệnh này chỉ nhận số giây nguyên.
+        // This command only takes whole seconds.
         arguments.push(format!("-TimeoutSec {}", request.timeout_ms.div_ceil(1000)));
     }
     if !request.verify_tls {

@@ -68,7 +68,7 @@ fn config(request: &SnippetRequest, code: &mut Code) {
     let follow = request.follow_redirects;
     let mut rows = vec![format!("'follow_redirects' => {follow}")];
     if request.timeout_ms > 0 {
-        // Thư viện chỉ nhận số giây nguyên.
+        // The library only takes whole seconds.
         rows.push(format!(
             "'timeout' => {}",
             request.timeout_ms.div_ceil(1000)

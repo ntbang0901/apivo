@@ -1,4 +1,4 @@
-//! Body ghép sẵn cho những thư viện không tự ghép được.
+//! Prebuilt bodies for libraries that cannot build them.
 
 use percent_encoding::{AsciiSet, CONTROLS, NON_ALPHANUMERIC, utf8_percent_encode};
 
@@ -10,7 +10,7 @@ const FIELD: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'_')
     .remove(b'*');
 
-/// Form đã mã hóa. `{{tên}}` để nguyên cho người đọc thấy mà thay.
+/// An encoded form. `{{name}}` stays for the reader to replace.
 pub(super) fn encoded(fields: &[(String, String)]) -> String {
     let field = |(name, value): &(String, String)| format!("{}={}", encode(name), encode(value));
     fields.iter().map(field).collect::<Vec<_>>().join("&")
@@ -31,8 +31,8 @@ pub(super) fn encode(text: &str) -> String {
     out
 }
 
-/// Những thư viện đọc URL chặt theo RFC 3986 báo lỗi khi gặp các ký tự này, còn engine và trình duyệt
-/// thì gửi nguyên. Server đọc ra như nhau.
+/// Libraries that read URLs strictly by RFC 3986 fail on these characters, while the engine and browsers send them
+/// as is. Servers read the same thing.
 const LOOSE: &AsciiSet = &CONTROLS
     .add(b'[')
     .add(b']')
@@ -53,7 +53,7 @@ pub(super) fn strict_url(url: &str) -> String {
     format!("{origin}{}", utf8_percent_encode(rest, LOOSE))
 }
 
-/// Một đoạn của body multipart. Các đoạn chữ liền nhau đã được gộp.
+/// One segment of a multipart body. Adjacent text segments are already merged.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Segment {
     Text(String),
@@ -102,14 +102,14 @@ fn head(part: &SnippetPart) -> String {
     head
 }
 
-/// Dấu nháy và xuống dòng trong tên làm gãy header, nên đổi giống trình duyệt.
+/// Quotes and line breaks in a name would break the header, so escape them as browsers do.
 pub(super) fn quoted(text: &str) -> String {
     text.replace('"', "%22")
         .replace('\r', "%0D")
         .replace('\n', "%0A")
 }
 
-/// Cố định để code không đổi sau mỗi lần xem, và không trùng với nội dung nào của form.
+/// Fixed so the code does not change on every view, and unlikely to appear in the form's content.
 fn boundary(parts: &[SnippetPart]) -> String {
     let taken = |boundary: &str| {
         parts.iter().any(|part| match &part.content {

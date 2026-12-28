@@ -27,7 +27,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
         code.line(format!("{name}: {value}").trim_end());
     }
     let sized = |text: &str, code: &mut Code| {
-        // Chữ còn biến thì độ dài thật chưa biết được.
+        // With variables left in the text the real length is unknown.
         if !text.contains("{{") {
             code.line(format!("Content-Length: {}", text.len()));
         }
@@ -60,7 +60,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
     }
 }
 
-/// Scheme, host kèm cổng, và phần còn lại của URL.
+/// Scheme, host with port, and the rest of the URL.
 pub(super) fn split_url(url: &str) -> (&str, &str, String) {
     let (scheme, rest) = url.split_once("://").unwrap_or(("", url));
     let end = rest.find(['/', '?']).unwrap_or(rest.len());

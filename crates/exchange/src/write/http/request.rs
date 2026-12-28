@@ -10,7 +10,7 @@ use super::{
     one_line,
 };
 
-/// Phải mã hóa trong query. Dấu `%` để nguyên vì người dùng có thể đã mã hóa sẵn, như khi app gửi.
+/// Must be encoded in the query. `%` is left alone since the user may have encoded already, as when the app sends.
 const QUERY: &AsciiSet = &CONTROLS
     .add(b' ')
     .add(b'"')
@@ -21,7 +21,7 @@ const QUERY: &AsciiSet = &CONTROLS
     .add(b'>');
 const QUERY_NAME: &AsciiSet = &QUERY.add(b'=');
 
-/// Những gì request lấy từ collection và folder chứa nó.
+/// What a request takes from the collection and folders holding it.
 #[derive(Clone, Default)]
 pub(super) struct Inherited {
     auth: Option<Auth>,
@@ -44,7 +44,7 @@ impl Inherited {
     }
 }
 
-/// Một request từ dòng `###` tới hết body.
+/// One request from the `###` line to the end of the body.
 pub(super) fn text(item: &Item, inherited: &Inherited) -> String {
     let request = &item.request;
     let mut lines = vec![format!("### {}", one_line(&item.name))];
@@ -54,7 +54,7 @@ pub(super) fn text(item: &Item, inherited: &Inherited) -> String {
         let value = header.value.as_deref().unwrap_or_default();
         match header.disabled {
             true => lines.push(format!(
-                "# Đang tắt: header {}: {}",
+                "# Disabled: header {}: {}",
                 one_line(&header.key),
                 one_line(value)
             )),
@@ -64,7 +64,7 @@ pub(super) fn text(item: &Item, inherited: &Inherited) -> String {
     for param in request.url.query.iter().filter(|param| param.disabled) {
         let value = param.value.as_deref().unwrap_or_default();
         lines.push(format!(
-            "# Đang tắt: param {}={}",
+            "# Disabled: param {}={}",
             one_line(&param.key),
             one_line(value)
         ));
@@ -113,35 +113,35 @@ fn directives(settings: &Settings) -> Vec<String> {
     lines
 }
 
-/// Script viết cho `pm.*` và bảng kiểm tra chỉ giữ làm chú thích. Bảng thì ghi từng điều bằng chữ,
-/// không ghi đoạn code mà nó sinh ra.
+/// Scripts written for `pm.*` and check tables are only kept as comments. A table is written as each check in words,
+/// not the code it generates.
 fn scripts(item: &Item) -> Vec<String> {
     let (scripts, checks) = split_events(&item.events, &item.responses);
     let mut lines = vec![];
     for (when, source) in [
-        ("trước request", scripts.before_request),
-        ("sau response", scripts.after_response),
+        ("Pre-request", scripts.before_request),
+        ("Post-response", scripts.after_response),
     ] {
         if source.is_empty() {
             continue;
         }
         lines.push(format!(
-            "# Script chạy {when} viết cho pm.*, file .http không chạy được:"
+            "# {when} script written for pm.*, which a .http file cannot run:"
         ));
         lines.extend(source.lines().map(|line| format!("#   {line}")));
     }
     if !checks.is_empty() {
-        lines.push("# Kiểm tra sau response, file .http không chạy được:".into());
+        lines.push("# Post-response checks, which a .http file cannot run:".into());
     }
     for row in &checks {
-        let off = if row.enabled { "" } else { "(đang tắt) " };
+        let off = if row.enabled { "" } else { "(disabled) " };
         let title = one_line(&describe_check(row, &[]).title);
         lines.push(format!("#   {off}{title}"));
     }
     lines
 }
 
-/// URL đã thay các đoạn `:ten`, không còn khoảng trắng vì dòng request cắt ở đó.
+/// The URL with `:name` segments replaced, without spaces since the request line breaks there.
 fn address(url: &UrlDef) -> String {
     let mut url = url.clone();
     for segment in url.path.iter_mut().flatten() {
@@ -156,7 +156,7 @@ fn address(url: &UrlDef) -> String {
     encode_spaces(&one_line(&url.text()))
 }
 
-/// Khoảng trắng nằm trong `{{ }}` là một phần của tên biến nên giữ nguyên.
+/// Spaces inside `{{ }}` are part of the variable name and are kept.
 fn encode_spaces(url: &str) -> String {
     let mut encoded = String::new();
     let mut rest = url;
@@ -170,7 +170,7 @@ fn encode_spaces(url: &str) -> String {
     encoded + &rest.replace(' ', "%20")
 }
 
-/// Ô `name` của kiểu xác thực `kind` có được `authorize` ghi ra không.
+/// Whether `authorize` writes field `name` of auth type `kind`.
 pub(super) fn writes(kind: &str, name: &str) -> bool {
     match kind {
         "bearer" | "basic" | "digest" | "apikey" | "awsv4" => true,
@@ -185,7 +185,7 @@ fn authorize(auth: &Auth, headers: &mut Vec<(String, String)>, url: &mut String)
         "bearer" => format!("Bearer {}", text("token")),
         "basic" => {
             let (user, password) = (text("username"), text("password"));
-            // Khoảng trắng làm trình đọc tách sai tên và mật khẩu; biến thì phải để trình đọc tự mã hóa.
+            // A space makes the reader split name and password wrongly; variables must be left for the reader to encode.
             match user.contains("{{") || password.contains("{{") {
                 true => login("Basic", &user, &password),
                 false => format!("Basic {}", STANDARD.encode(format!("{user}:{password}"))),
@@ -231,19 +231,19 @@ fn authorize(auth: &Auth, headers: &mut Vec<(String, String)>, url: &mut String)
     set_header(headers, "Authorization".into(), value);
 }
 
-/// Một từ đứng riêng sau `Basic` được hiểu là chữ đã mã hóa, nên mật khẩu trống phải có dấu hai chấm.
+/// A single word after `Basic` is read as already encoded, so an empty password needs the colon.
 fn login(scheme: &str, user: &str, password: &str) -> String {
     let gap = if password.is_empty() { ":" } else { " " };
     format!("{scheme} {user}{gap}{password}")
 }
 
-/// Xác thực thắng header viết tay cùng tên, như khi app gửi.
+/// Auth beats a hand-written header of the same name, as when the app sends.
 fn set_header(headers: &mut Vec<(String, String)>, name: String, value: String) {
     headers.retain(|(old, _)| !old.eq_ignore_ascii_case(&name));
     headers.push((name, value));
 }
 
-/// Đặt một tham số vào URL, thay cho tham số cùng tên đã có, như khi app gửi.
+/// Put a param into the URL, replacing one of the same name, as when the app sends.
 fn set_param(url: &mut String, name: &str, value: &str) {
     let (rest, hash) = match url.split_once('#') {
         Some((rest, hash)) => (rest, format!("#{hash}")),

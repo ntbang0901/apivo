@@ -1,4 +1,4 @@
-//! JavaScript chạy trong trình duyệt, và những phần Node.js viết giống hệt.
+//! JavaScript running in a browser, and the parts Node.js writes identically.
 
 pub(super) mod fetch;
 pub(super) mod jquery;
@@ -10,7 +10,7 @@ use super::{
     request::{Login, PartContent, SnippetBody, SnippetPart, SnippetRequest},
 };
 
-/// Nơi code chạy quyết định cách đọc file và cách đổi sang base64.
+/// Where the code runs decides how to read files and encode base64.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Place {
     Browser,
@@ -22,8 +22,8 @@ pub(super) fn pairs(fields: &[(String, String)]) -> Vec<String> {
     fields.iter().map(pair).collect()
 }
 
-/// Object header, kèm `Authorization` khi phải tự viết phần đăng nhập Basic. Viết ở vị trí hiện tại
-/// của `code`.
+/// The headers object, with `Authorization` when Basic auth has to be written by hand. Written at the current position
+/// of `code`.
 pub(super) fn headers(request: &SnippetRequest, place: Place) -> Vec<String> {
     let mut rows: Vec<_> = request
         .headers
@@ -44,14 +44,14 @@ fn basic(login: &Login, place: Place) -> String {
     match place {
         Place::Node => format!("Buffer.from({pair}).toString('base64')"),
         Place::Browser if login.pair().is_ascii() => format!("btoa({pair})"),
-        // btoa chỉ nhận chữ Latin-1, chữ có dấu phải đổi sang byte UTF-8 trước.
+        // btoa only takes Latin-1, so non-ASCII text has to become UTF-8 bytes first.
         Place::Browser => {
             format!("btoa(String.fromCharCode(...new TextEncoder().encode({pair})))")
         }
     }
 }
 
-/// Dựng `FormData` có sẵn của trình duyệt và Node.js.
+/// Build the `FormData` built into browsers and Node.js.
 pub(super) fn form_data(parts: &[SnippetPart], place: Place, code: &mut Code) {
     if place == Place::Browser && parts.iter().any(SnippetPart::is_file) {
         pick_files(code);
@@ -87,7 +87,7 @@ pub(super) fn pick_files(code: &mut Code) {
     code.line("const { files } = document.querySelector('input[type=\"file\"]');");
 }
 
-/// Biểu thức của body với những thư viện nhận thẳng kiểu có sẵn của trình duyệt.
+/// The body expression for libraries that take the browser's native types directly.
 pub(super) fn body(request: &SnippetRequest, place: Place, code: &Code) -> Option<String> {
     Some(match &request.body {
         SnippetBody::None => return None,

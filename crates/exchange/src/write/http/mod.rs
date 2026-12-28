@@ -1,4 +1,4 @@
-//! File `.http` cho JetBrains HTTP Client và REST Client của VS Code.
+//! `.http` files for JetBrains HTTP Client and the VS Code REST Client.
 
 mod body;
 mod omissions;
@@ -47,8 +47,8 @@ impl Writer for Http {
     }
 
     fn holds(&self, doc: &Doc, pointer: &str) -> bool {
-        // Ví dụ và proxy riêng không được ghi, script và bảng kiểm tra chung của collection và folder
-        // cũng vậy.
+        // Examples and own proxies are not written, nor are the shared scripts and checks of collections and
+        // folders.
         if pointer.starts_with("/examples/") || pointer.starts_with("/settings/proxy/") {
             return false;
         }
@@ -88,8 +88,8 @@ impl Writer for Http {
         let together = Variables::of(export, &collections, inline);
         let mut filed = vec![];
         if together.clashes() {
-            // Trình đọc lấy file env ở thư mục gần nhất, nên mỗi collection một thư mục thì mỗi bên giữ
-            // được giá trị của mình.
+            // The reader takes the env file of the nearest folder, so with one folder per collection each keeps
+            // its own values.
             for (tree, collection) in export.collections.iter().zip(&collections) {
                 let alone = Export {
                     collections: vec![tree.clone()],
@@ -129,7 +129,7 @@ impl Writer for Http {
     }
 }
 
-/// Xuống dòng trong tên hay giá trị sẽ thành một dòng khác của request.
+/// A line break in a name or value would become another line of the request.
 fn one_line(text: &str) -> String {
     text.split(['\r', '\n'])
         .filter(|part| !part.is_empty())
@@ -137,11 +137,11 @@ fn one_line(text: &str) -> String {
         .join(" ")
 }
 
-/// Những request sẽ nằm chung một file.
+/// The requests that go into one file.
 struct Group<'a> {
     nodes: &'a [Node],
     inherited: Inherited,
-    /// Thư mục chứa file, trống là thư mục gốc.
+    /// Folder holding the file, empty for the root.
     folder: String,
     name: String,
 }
@@ -153,7 +153,7 @@ struct Pages {
 }
 
 impl Pages {
-    /// Trả về ID của những nơi có biến nằm trong file env.
+    /// Returns the IDs of the holders whose variables are in the env file.
     fn put(
         &mut self,
         collections: &[Collection],
@@ -202,7 +202,7 @@ impl Pages {
         }
     }
 
-    /// Chia theo folder thì folder con để lại cho file riêng.
+    // When split by folder, subfolders are left to their own files.
     fn gather<'a>(
         &self,
         nodes: &'a [Node],

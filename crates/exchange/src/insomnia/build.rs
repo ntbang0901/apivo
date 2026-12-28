@@ -1,4 +1,4 @@
-//! Dựng collection, biến và môi trường từ danh sách phần tử kiểu v4.
+//! Build collections, variables and environments from a v4-style list of items.
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -18,9 +18,9 @@ use crate::{
 };
 
 struct Source<'a> {
-    /// Con của mỗi phần tử, đã xếp theo thứ tự trong app.
+    /// Children of each item, in the order of the app.
     children: HashMap<String, Vec<&'a Value>>,
-    /// Tên của từng request, để viết `{{$response(…)}}`.
+    /// Name of each request, to write `{{$response(…)}}`.
     names: HashMap<String, String>,
 }
 
@@ -49,7 +49,7 @@ pub(super) fn build(resources: &[Value], beside: &dyn Beside, bundle: &mut Bundl
         match field_of(workspace, "scope").as_str() {
             "environment" => global_environment(workspace, &source, bundle),
             "mock-server" => {
-                bundle.note(field_of(workspace, "name"), "mock server không được nhập")
+                bundle.note(field_of(workspace, "name"), "mock servers are not imported")
             }
             _ => collection(workspace, &source, beside, bundle),
         }
@@ -110,7 +110,7 @@ fn collection(workspace: &Value, source: &Source, beside: &dyn Beside, bundle: &
     if jar_cookies > 0 {
         bundle.note(
             &name,
-            format!("{jar_cookies} cookie trong cookie jar không được nhập, hãy đăng nhập lại"),
+            format!("cookies in the cookie jar were not imported ({jar_cookies}), sign in again"),
         );
     }
     let doc = CollectionDoc {
@@ -146,7 +146,7 @@ fn collection(workspace: &Value, source: &Source, beside: &dyn Beside, bundle: &
     bundle.collections.push(tree);
 }
 
-/// Tên các phần tử của mảng mà collection dùng: `{{ _.hosts[0] }}` đã thành `{{hosts.0}}`.
+/// Array elements the collection uses: `{{ _.hosts[0] }}` has become `{{hosts.0}}`.
 fn elements_in(tree: &mut Tree) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     foreign::each_doc(tree, &mut |_, doc| {
@@ -164,7 +164,7 @@ fn elements_in(tree: &mut Tree) -> BTreeSet<String> {
     found
 }
 
-/// Biến của s1post không đọc được vào trong một mảng, nên phần tử được dùng có biến của riêng nó.
+/// s1post variables cannot index into an array, so each element used gets its own variable.
 fn add_elements(names: &BTreeSet<String>, variables: &mut Vec<VariableDoc>) {
     for name in names {
         let found = variables.iter().find_map(|one| {
@@ -181,7 +181,7 @@ fn add_elements(names: &BTreeSet<String>, variables: &mut Vec<VariableDoc>) {
     }
 }
 
-/// Những thứ của workspace mà s1post không có chỗ đặt: nói ra, không bỏ lặng.
+/// Things of a workspace that s1post has no place for: say so rather than drop them silently.
 fn left_behind(id: &str, name: &str, source: &Source, bundle: &mut Bundle) {
     let has_spec = source
         .of(id, "api_spec")
@@ -190,10 +190,10 @@ fn left_behind(id: &str, name: &str, source: &Source, bundle: &mut Bundle) {
     if has_spec {
         bundle.note(
             name,
-            "đặc tả API của design document không được nhập, hãy xuất nó ra file rồi nhập riêng",
+            "the API spec of the design document is not imported, export it to a file and import it separately",
         );
     }
-    // Test nằm trong suite, còn file v5 thì treo thẳng vào workspace.
+    // Tests live in suites, while v5 files hang them directly on the workspace.
     let tests: usize = source
         .of(id, "unit_test_suite")
         .iter()
@@ -203,12 +203,12 @@ fn left_behind(id: &str, name: &str, source: &Source, bundle: &mut Bundle) {
     if tests > 0 {
         bundle.note(
             name,
-            format!("{tests} bài test của Insomnia không được nhập, hãy viết lại trong script"),
+            format!("Insomnia tests are not imported ({tests}), rewrite them as scripts"),
         );
     }
 }
 
-/// Môi trường dùng chung của cả project: bản gốc và các bản con đều thành môi trường.
+/// Project-wide shared environment: the base and its sub-environments all become environments.
 fn global_environment(workspace: &Value, source: &Source, bundle: &mut Bundle) {
     let name = field_of(workspace, "name");
     for base in source.of(&field_of(workspace, "_id"), "environment") {
@@ -261,10 +261,10 @@ fn environment_variables(environment: &Value) -> Vec<VariableDoc> {
     found
 }
 
-/// `{"api": {"host": …}}` thành biến `api.host`, đúng như cách viết `{{ _.api.host }}` trỏ tới nó.
+/// `{"api": {"host": …}}` becomes the variable `api.host`, just as `{{ _.api.host }}` refers to it.
 fn flatten(prefix: &str, data: &Map<String, Value>, found: &mut Vec<VariableDoc>) {
     for (key, value) in data {
-        // Kho bí mật của Insomnia được mã hóa bằng khóa của họ nên không đọc được.
+        // Insomnia's secret store is encrypted with their key and cannot be read.
         if prefix.is_empty() && key == "__insomnia_vault" {
             continue;
         }
@@ -283,10 +283,10 @@ struct Walk<'a, 'b> {
     source: &'a Source<'a>,
     bundle: &'b mut Bundle,
     variables: Vec<VariableDoc>,
-    /// Tên các biến có trong môi trường con, thứ sẽ che biến cùng tên của collection.
+    /// Names of the sub-environment variables, which shadow collection variables of the same name.
     elsewhere: HashSet<String>,
     overridden: BTreeSet<String>,
-    /// Chặn file hỏng có phần tử là cha của chính nó.
+    /// Stops a broken file where an item is its own parent.
     seen: HashSet<String>,
 }
 
@@ -312,7 +312,7 @@ impl Walk<'_, '_> {
                     tree.id = id_from(&id);
                     found.push(tree);
                 }
-                "grpc_request" => self.bundle.note(at, "request gRPC chưa nhập được"),
+                "grpc_request" => self.bundle.note(at, "gRPC requests cannot be imported yet"),
                 "websocket_request" => {
                     let doc = request::read(child, &at, self.bundle);
                     let mut tree = foreign::socket(doc, self.payloads(&id));

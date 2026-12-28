@@ -40,7 +40,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
             SnippetBody::Text(_) | SnippetBody::File(_) | SnippetBody::Form(_)
         );
         for (name, value) in &request.headers {
-            // Kiểu nội dung đi cùng body.
+            // The content type travels with the body.
             if is_typed && name.eq_ignore_ascii_case("content-type") {
                 continue;
             }
@@ -57,7 +57,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     });
 }
 
-/// Tên trong enum `Method` của RestSharp.
+/// Names in RestSharp's `Method` enum.
 fn method(method: &str) -> String {
     let mut chars = method.chars();
     let first = chars.next().map(|c| c.to_ascii_uppercase());
@@ -97,7 +97,7 @@ fn client(request: &SnippetRequest, code: &mut Code) {
 
 fn body(request: &SnippetRequest, code: &mut Code) {
     let kind = request.header("content-type");
-    // `AddStringBody` báo lỗi khi kiểu nội dung có tham số như `charset`.
+    // `AddStringBody` fails when the content type has parameters such as `charset`.
     let is_short = kind.is_none_or(|kind| !kind.contains(';'));
     let kind = kind.map_or_else(|| "null".to_owned(), text);
     let mut add = |body: String| {
@@ -130,7 +130,7 @@ fn body(request: &SnippetRequest, code: &mut Code) {
     }
 }
 
-/// `AddParameter` không nhận kiểu nội dung cho ô chữ.
+/// `AddParameter` takes no content type for a text field.
 fn is_simple(part: &SnippetPart) -> bool {
     is_plain(part) && (part.is_file() || part.content_type.is_none())
 }

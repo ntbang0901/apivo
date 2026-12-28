@@ -4,6 +4,7 @@ use serde_json::json;
 
 use crate::testing::*;
 
+// One file keeps a Vietnamese name ("Tải lên") on purpose: people do have collections with such names.
 fn bru_folder() -> Files {
     Files::new(&[
         (
@@ -20,32 +21,32 @@ fn bru_folder() -> Files {
             include_str!("../../tests/fixtures/bruno/shop/environments/Staging.bru"),
         ),
         (
-            "Đơn hàng/folder.bru",
-            include_str!("../../tests/fixtures/bruno/shop/Đơn hàng/folder.bru"),
+            "Orders/folder.bru",
+            include_str!("../../tests/fixtures/bruno/shop/Orders/folder.bru"),
         ),
         (
-            "Đơn hàng/Danh sách.bru",
-            include_str!("../../tests/fixtures/bruno/shop/Đơn hàng/Danh sách.bru"),
+            "Orders/List orders.bru",
+            include_str!("../../tests/fixtures/bruno/shop/Orders/List orders.bru"),
         ),
         (
-            "Đăng nhập.bru",
-            include_str!("../../tests/fixtures/bruno/shop/Đăng nhập.bru"),
+            "Log in.bru",
+            include_str!("../../tests/fixtures/bruno/shop/Log in.bru"),
         ),
         (
-            "Truy vấn.bru",
-            include_str!("../../tests/fixtures/bruno/shop/Truy vấn.bru"),
+            "Stock query.bru",
+            include_str!("../../tests/fixtures/bruno/shop/Stock query.bru"),
         ),
         (
             "Tải lên.bru",
             include_str!("../../tests/fixtures/bruno/shop/Tải lên.bru"),
         ),
         (
-            "Hỏng.bru",
-            include_str!("../../tests/fixtures/bruno/shop/Hỏng.bru"),
+            "Broken.bru",
+            include_str!("../../tests/fixtures/bruno/shop/Broken.bru"),
         ),
         (
-            "Sự kiện.bru",
-            include_str!("../../tests/fixtures/bruno/shop/Sự kiện.bru"),
+            "Events.bru",
+            include_str!("../../tests/fixtures/bruno/shop/Events.bru"),
         ),
     ])
 }
@@ -57,8 +58,8 @@ fn open_folder() -> Files {
             include_str!("../../tests/fixtures/bruno/open/opencollection.yml"),
         ),
         (
-            "environments/Thử.yml",
-            include_str!("../../tests/fixtures/bruno/open/environments/Thử.yml"),
+            "environments/Trial.yml",
+            include_str!("../../tests/fixtures/bruno/open/environments/Trial.yml"),
         ),
         (
             "users/folder.yml",
@@ -77,12 +78,12 @@ fn a_bru_folder_keeps_order_inheritance_and_disabled_lines() {
     assert_eq!(
         places(&bundle),
         [
-            "Kho hàng",
-            "Kho hàng / Đơn hàng",
-            "Kho hàng / Đơn hàng / Danh sách đơn",
-            "Kho hàng / Đăng nhập",
-            "Kho hàng / Truy vấn",
-            "Kho hàng / Tải lên",
+            "Warehouse",
+            "Warehouse / Orders",
+            "Warehouse / Orders / List orders",
+            "Warehouse / Log in",
+            "Warehouse / Stock query",
+            "Warehouse / Tải lên",
         ]
     );
     assert_eq!(
@@ -94,21 +95,21 @@ fn a_bru_folder_keeps_order_inheritance_and_disabled_lines() {
         ]
     );
     let Doc::Collection(collection) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection")
+        panic!("expected a collection")
     };
     assert_eq!(
         collection.auth.as_ref().unwrap().params["token"],
         "{{token}}"
     );
-    assert_eq!(collection.description, "Tài liệu của kho.");
+    assert_eq!(collection.description, "Warehouse docs.");
     assert!(!collection.headers[1].enabled);
     assert_eq!(
         variables(&bundle.environments[0].variables),
-        ["base_url=__BASE__", "cũ=1", "token*="]
+        ["base_url=__BASE__", "old=1", "token*="]
     );
     assert!(!bundle.environments[0].variables[1].enabled);
 
-    let list = request(&bundle, "Danh sách đơn");
+    let list = request(&bundle, "List orders");
     assert_eq!(list.url, "{{base_url}}/orders/:shop");
     assert_eq!(list.path_params[0].value.as_deref(), Some("hn"));
     assert_eq!(list.params.len(), 3);
@@ -128,10 +129,10 @@ fn a_bru_folder_keeps_order_inheritance_and_disabled_lines() {
         "{after}"
     );
 
-    let login = request(&bundle, "Đăng nhập");
+    let login = request(&bundle, "Log in");
     assert_eq!(login.auth.as_ref().unwrap().kind, "none");
-    assert!(login.body.text.contains("\"{{?Tên đăng nhập}}\""));
-    let graphql = request(&bundle, "Truy vấn");
+    assert!(login.body.text.contains("\"{{?Username}}\""));
+    let graphql = request(&bundle, "Stock query");
     assert_eq!(graphql.body.kind, BodyKind::GraphQl);
     assert_eq!(graphql.body.query, "query {\n  stock\n}");
     let upload = request(&bundle, "Tải lên");
@@ -142,10 +143,10 @@ fn a_bru_folder_keeps_order_inheritance_and_disabled_lines() {
 
     let notes = notes(&bundle).join("\n");
     for words in [
-        "Hỏng.bru: file .bru hỏng",
-        "gRPC: chỉ nhập được request HTTP và GraphQL",
-        "chưa có biến động $randomNothing",
-        "Thu: biến bí mật token chưa có giá trị",
+        "Broken.bru: the .bru file is invalid",
+        "gRPC: only HTTP and GraphQL requests are imported",
+        "dynamic variable $randomNothing is not supported",
+        "Thu: secret variable token has no value",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }
@@ -161,7 +162,7 @@ async fn the_imported_tests_and_assertions_pass_against_a_server() {
         Reply::json(&json!({ "items": [{ "id": 7, "name": "Cà phê" }] })),
     );
     let mut bundle = bru_folder().read("bruno.json", "bruno.json").unwrap();
-    // Đăng nhập đứng trước để token có mặt, và chỉ giữ hai request cần cho test.
+    // Signing in comes first so the token exists, and only the two requests the test needs are kept.
     bundle.collections[0].children.truncate(2);
     bundle.collections[0].children.reverse();
     let results = run(&bundle, &server).await;
@@ -184,9 +185,9 @@ fn an_open_collection_folder_is_read_the_same_way() {
     assert_eq!(
         places(&bundle),
         [
-            "Kho mở",
-            "Kho mở / Người dùng",
-            "Kho mở / Người dùng / Danh sách người dùng"
+            "Open warehouse",
+            "Open warehouse / Users",
+            "Open warehouse / Users / List users"
         ]
     );
     assert_eq!(
@@ -198,7 +199,7 @@ fn an_open_collection_folder_is_read_the_same_way() {
         ["base_url=__BASE__", "port=8080", "api_key*="]
     );
     assert_eq!(bundle.environments[0].color, "#00ff00");
-    let users = request(&bundle, "Danh sách người dùng");
+    let users = request(&bundle, "List users");
     assert_eq!(users.method, "POST");
     assert_eq!(users.body.text, r#"{"n": 2}"#);
     assert_eq!(users.saved_bodies.len(), 2);
@@ -285,13 +286,13 @@ async fn running_another_request_by_its_path_still_works() {
     .to_string();
     let mut bundle = read("k.json", export.as_bytes()).unwrap();
     let notes = notes(&bundle).join("\n");
-    // Lời gọi có dùng kết quả thì hình dạng khác nhau, nên để người dùng sửa.
-    assert!(notes.contains("bru.runRequest (dòng 2)"), "{notes}");
-    assert!(!notes.contains("dòng 1"), "{notes}");
+    // The shapes differ when the call's result is used, so leave it for the user to fix.
+    assert!(notes.contains("bru.runRequest (line 2)"), "{notes}");
+    assert!(!notes.contains("line 1"), "{notes}");
     let orders = &mut bundle.collections[0].children;
     orders.sort_by_key(|one| one.doc.name() != "Đơn");
     let Doc::Request(doc) = std::sync::Arc::make_mut(&mut orders[0].doc) else {
-        panic!("không phải request")
+        panic!("not a request")
     };
     let script = &mut doc.scripts.before_request;
     assert!(
@@ -318,7 +319,7 @@ fn single_bru_files_are_recognized() {
     assert!(environment.collections.is_empty());
 }
 
-/// Script đọc biến môi trường thì giá trị lấy từ file `.env`, và thiếu thì phải nói tên biến.
+/// A script reading an environment variable gets the value from the `.env` file, and a missing one must be named.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_script_reading_the_process_environment_finds_the_value() {
     let server = Server::start();
@@ -344,7 +345,7 @@ async fn a_script_reading_the_process_environment_finds_the_value() {
     );
     let notes = notes(&bundle).join("\n");
     assert!(
-        notes.contains("KHONG_CO không có trong file .env"),
+        notes.contains("KHONG_CO is not in the .env file"),
         "{notes}"
     );
 }
@@ -370,9 +371,7 @@ fn oauth_keeps_where_the_token_goes_and_says_what_it_drops() {
         assert_eq!(auth["refreshTokenUrl"], "https://a.test/refresh", "{name}");
         assert_eq!(auth["addTokenTo"], "queryParams", "{name}");
         assert!(
-            notes(&bundle)
-                .join("\n")
-                .contains("tham số thêm của OAuth 2.0"),
+            notes(&bundle).join("\n").contains("extra OAuth 2.0 params"),
             "{name}"
         );
     }
@@ -413,7 +412,7 @@ fn certificates_and_proxy_of_the_collection_are_not_dropped_silently() {
         .unwrap();
     let notes = notes(&bundle).join("\n");
     assert!(
-        notes.contains("chứng chỉ client") && notes.contains("proxy"),
+        notes.contains("client certificates") && notes.contains("proxy"),
         "{notes}"
     );
 }

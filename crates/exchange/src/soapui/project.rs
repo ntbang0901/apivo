@@ -1,4 +1,4 @@
-//! Đọc project từ một file, hoặc ghép từ các file của composite project.
+//! Read a project from one file, or assemble it from the files of a composite project.
 
 use crate::{
     Beside, Source, Unreadable,
@@ -7,9 +7,9 @@ use crate::{
 
 pub struct Files {
     root: Document,
-    /// Các file của composite project, theo đường dẫn tính từ thư mục project.
+    /// Files of a composite project, by path relative to the project folder.
     parts: Vec<(String, Document)>,
-    /// File trong composite project mà không đọc được, kèm lý do.
+    /// Files of a composite project that could not be read, with the reason.
     pub broken: Vec<String>,
 }
 
@@ -17,7 +17,7 @@ pub struct Project<'a> {
     pub root: &'a Element,
     pub interfaces: Vec<&'a Element>,
     pub suites: Vec<Suite<'a>>,
-    /// Phần còn lại của composite project, như load test.
+    /// The rest of a composite project, such as load tests.
     pub loose: Vec<&'a Element>,
     pub broken: &'a [String],
 }
@@ -37,7 +37,7 @@ pub fn load(source: &Source, beside: &dyn Beside) -> Result<Files, Unreadable> {
     let top = &files.root.root;
     if top.child("encryptedContent").is_some() {
         return Err(Unreadable::new(
-            "project này được đặt mật khẩu. Mở nó trong SoapUI, bỏ mật khẩu rồi xuất lại",
+            "this project is password protected. Open it in SoapUI, remove the password and export it again",
         ));
     }
     let is_inline = top.child("interface").is_some() || top.child("testSuite").is_some();
@@ -56,14 +56,14 @@ pub fn load(source: &Source, beside: &dyn Beside) -> Result<Files, Unreadable> {
                 Err(reason) => files.broken.push(format!("{path}: {reason}")),
             }
         }
-        // `element.order` ghi thứ tự của các phần trong từng thư mục.
+        // `element.order` records the order of parts in each folder.
         order(&mut files.parts, beside);
         join_interfaces(&mut files.parts);
     }
     Ok(files)
 }
 
-/// Composite project tách mỗi resource, operation của một interface ra một file riêng.
+/// A composite project splits each resource and operation of an interface into its own file.
 fn join_interfaces(parts: &mut Vec<(String, Document)>) {
     fn folder(path: &str) -> &str {
         path.rsplit_once('/').map_or("", |(dir, _)| dir)
@@ -82,7 +82,7 @@ fn join_interfaces(parts: &mut Vec<(String, Document)>) {
     *parts = rest;
 }
 
-/// Xếp các file theo `element.order` của thư mục chứa nó, file không được kể thì theo tên.
+/// Order files by the `element.order` of their folder, unlisted ones by name.
 fn order(parts: &mut [(String, Document)], beside: &dyn Beside) {
     let rank = |path: &str, name: &str| {
         let (dir, file) = path.rsplit_once('/').unwrap_or(("", path));
@@ -100,7 +100,7 @@ fn order(parts: &mut [(String, Document)], beside: &dyn Beside) {
             .position(|line| line == name || line == stem || line == file)
             .unwrap_or(usize::MAX)
     };
-    // Bộ test (`<thư mục>/settings.xml`) được xếp theo tên thư mục trong danh sách của project.
+    // Test suites (`<folder>/settings.xml`) are ordered by folder name in the project's list.
     parts.sort_by_cached_key(|(path, document)| {
         let name = document.root.value("name").to_owned();
         match path.rsplit_once('/') {
@@ -151,10 +151,10 @@ impl Files {
         }
         if project.interfaces.is_empty() && project.suites.is_empty() {
             let message = if self.parts.is_empty() && root.child("interface").is_none() {
-                "project này không có interface hay test suite nào. Với composite project, hãy chọn \
-                 cả thư mục của project"
+                "this project has no interfaces or test suites. For a composite project, pick \
+                the whole project folder"
             } else {
-                "project này không có interface hay test suite nào"
+                "this project has no interfaces or test suites"
             };
             return Err(Unreadable::new(message));
         }

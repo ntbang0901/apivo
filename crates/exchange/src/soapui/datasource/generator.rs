@@ -1,16 +1,16 @@
-//! Data source tự sinh giá trị: sinh sẵn một lần lúc nhập, ghi vào file dữ liệu.
+//! Data sources that generate values: generated once during import and written to the data file.
 
 use rand::RngExt;
 use s1post_dynamic::generate;
 
 use crate::xml::Element;
 
-/// Chặn một con số gõ nhầm thành file khổng lồ trong workspace.
+/// Stops a mistyped number from creating a huge file in the workspace.
 const MOST_ROWS: usize = 10_000;
 
-/// Cách sinh giá trị của một property.
+/// How the values of one property are generated.
 enum Kind {
-    /// Lặp lần lượt danh sách này.
+    /// Cycle through this list.
     Cycle(Vec<String>),
     OneOf(Vec<String>),
     Between {
@@ -19,7 +19,7 @@ enum Kind {
         steps: i64,
         in_order: bool,
     },
-    /// Một biến động của app.
+    /// A dynamic variable of the app.
     Dynamic(&'static str),
 }
 
@@ -43,13 +43,13 @@ fn kind(configuration: &Element, name: &str) -> Result<Kind, String> {
     let number = (0..1000).find(|at| text(format!("PropertyName{at}")) == name);
     let Some(number) = number else {
         return Err(format!(
-            "data source tự sinh không ghi cách sinh property \"{name}\""
+            "the generating data source does not say how property \"{name}\" is generated"
         ));
     };
     let written = text(format!("GeneratorType{number}"));
     let unknown = || {
         format!(
-            "data source này tự sinh giá trị, app chưa sinh được kiểu {written} của property \"{name}\""
+            "this data source generates values, and the app cannot generate type {written} of property \"{name}\" yet"
         )
     };
     match written.as_str() {
@@ -68,7 +68,7 @@ fn kind(configuration: &Element, name: &str) -> Result<Kind, String> {
                 false => Ok(Kind::OneOf(values)),
             }
         }
-        // Chuỗi có macro `%…` hay biểu thức chính quy thì không chép nguyên được.
+        // Strings with `%…` macros or regular expressions cannot be copied verbatim.
         "CUSTOM" => {
             let format =
                 configuration.child_text(&format!("CustomStringDataGeneratorFormat{name}"));

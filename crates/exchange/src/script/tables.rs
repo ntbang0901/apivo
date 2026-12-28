@@ -1,36 +1,36 @@
-//! Tên nào của app cũ thành tên nào của `pm.*`. Đuôi `(` là chỉ đổi khi đó là lời gọi; dấu `.` đứng đầu
-//! là phương thức nối sau một biểu thức.
+//! Which name of the old app becomes which `pm.*` name. A trailing `(` renames only when it is a call; a leading `.`
+//! is a method chained after an expression.
 
 use super::Dialect;
 
 #[derive(Clone, Copy)]
 pub(super) enum To {
-    /// Đổi tên, phần gọi phía sau giữ nguyên.
+    /// Rename, keeping the call that follows.
     Name(&'static str),
-    /// Thay cả lời gọi. `$1`, `$2` là tham số, `$*` là mọi tham số, `$<1` đổi `<<tên>>` trong tham số
-    /// đầu thành `{{tên}}`.
+    /// Replace the whole call. `$1`, `$2` are arguments, `$*` all of them, `$<1` turns `<<name>>` in the first
+    /// argument into `{{name}}`.
     Call(&'static str),
-    /// `x['k']` và `x.k` thành `keyed` với `$1`, đứng một mình thì thành `whole`.
+    /// `x['k']` and `x.k` become `keyed` with `$1`; standing alone it becomes `whole`.
     Keyed {
         whole: &'static str,
         keyed: &'static str,
     },
-    /// Body của response hay request: còn đọc tiếp bằng `.` hay `[` thì `member`, không thì `bare`.
+    /// A response or request body: `member` when read further with `.` or `[`, else `bare`.
     Body {
         member: &'static str,
         bare: &'static str,
     },
-    /// Nơi ghi biến tùy tham số cuối, như `tc.setVar(tên, giá trị, 'global')`.
+    /// Where to store depends on the last argument, as in `tc.setVar(name, value, 'global')`.
     Scoped(&'static [(&'static str, &'static str)], &'static str),
-    /// Đổi tên lời gọi chỉ khi không ai dùng kết quả, vì hai app trả về hai hình dạng khác nhau.
+    /// Rename the call only when nobody uses the result, since the two apps return different shapes.
     Statement(&'static str),
-    /// Chưa có thứ tương ứng.
+    /// Nothing equivalent yet.
     Missing,
 }
 
 pub(super) type Rules = &'static [(&'static str, To)];
 
-/// Hàm thêm vào đầu script khi bản dịch cần tới.
+/// Functions added at the top of the script when the translation needs them.
 pub(super) const HELPERS: [(&str, &str); 4] = [
     (
         "sentBody",
@@ -78,7 +78,7 @@ const BRUNO: Rules = &[
     ("bru.hasEnvVar(", To::Name("pm.environment.has")),
     ("bru.deleteEnvVar(", To::Name("pm.environment.unset")),
     ("bru.getEnvName(", To::Call("pm.environment.name")),
-    // Biến tạm của Bruno còn nguyên giữa các lần gửi, điều `pm.variables` không làm được.
+    // Bruno's runtime variables survive between sends, which `pm.variables` cannot.
     ("bru.getVar(", To::Name("pm.variables.get")),
     ("bru.getAllVars(", To::Name("pm.variables.toObject")),
     ("bru.getAllEnvVars(", To::Name("pm.environment.toObject")),
@@ -385,7 +385,7 @@ impl Dialect {
         }
     }
 
-    /// Tên gốc chỉ app cũ mới có. Còn sót lại sau khi dịch thì phải nói.
+    /// Root names only the old app has. Any left after translation must be reported.
     pub(super) fn roots(self) -> &'static [&'static str] {
         match self {
             Self::Insomnia => &["insomnia"],

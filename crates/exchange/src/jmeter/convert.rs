@@ -1,5 +1,5 @@
-//! Thread Group và controller thành folder, HTTP Request thành request, với mọi thứ JMeter áp theo
-//! phạm vi của cây.
+//! Thread Groups and controllers into folders, HTTP Requests into requests, with everything JMeter applies by
+//! tree scope.
 
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -34,11 +34,11 @@ pub struct Converter<'a> {
     notes: Vec<(String, String)>,
     disabled: usize,
     values: Values,
-    /// Đường dẫn tên tới chỗ đang chuyển.
+    /// Name path to the place being converted.
     place: String,
 }
 
-/// Những gì một cấp của cây áp cho mọi request bên trong.
+/// What one level of the tree applies to every request inside.
 #[derive(Clone, Default)]
 struct Scope<'t> {
     headers: Vec<(String, String)>,
@@ -79,7 +79,7 @@ pub fn convert(plan: &Node, beside: &dyn Beside) -> Bundle {
     converter.finish(id, name, prop(plan.element, "TestPlan.comments"), children)
 }
 
-/// Setup Thread Group chạy trước mọi thứ, tearDown chạy sau cùng, dù nằm ở đâu trong file.
+/// A setUp Thread Group runs before everything and tearDown after, wherever they are in the file.
 fn turn(kind: &str) -> u8 {
     match kind {
         "SetupThreadGroup" => 0,
@@ -111,7 +111,7 @@ impl<'a> Converter<'a> {
         }
     }
 
-    /// Các con của một phần tử: cấu hình áp cho cả cấp, sampler và controller theo thứ tự.
+    /// The children of an element: config for the whole level, samplers and controllers in order.
     fn level<'t>(&mut self, parent: &'t Node<'t>, outer: &Scope<'t>, owner: &str) -> Vec<Tree> {
         let mut scope = outer.clone();
         for node in &parent.children {
@@ -158,7 +158,7 @@ impl<'a> Converter<'a> {
         found
     }
 
-    /// Phần tử không phải sampler hay controller: áp vào phạm vi.
+    /// An element that is neither sampler nor controller: applied to the scope.
     fn configure<'t>(&mut self, node: &'t Node<'t>, scope: &mut Scope<'t>, owner: &str) {
         let element = node.element;
         match node.kind() {
@@ -180,18 +180,18 @@ impl<'a> Converter<'a> {
             "CSVDataSet" => self.csv(node, owner),
             "UserParameters" | "CounterConfig" | "RandomVariableConfig" => {
                 self.note_here(format!(
-                    "{} \"{}\" chưa chuyển được",
+                    "{} \"{}\" could not be converted",
                     node.kind(),
                     node.name()
                 ));
             }
             "KeystoreConfig" => self.note_here(
-                "test plan dùng chứng chỉ client (Keystore Configuration): thêm chứng chỉ trong Cài đặt \
-                 rồi mới gửi được",
+                "the test plan uses a client certificate (Keystore Configuration): add the certificate in Settings \
+                before sending",
             ),
             "CookieManager" => {
                 if !items(element, "", "CookieManager.cookies").is_empty() {
-                    self.note_here("cookie đặt sẵn trong Cookie Manager không được chuyển");
+                    self.note_here("cookies preset in Cookie Manager are not carried over");
                 }
             }
             kind if kind.ends_with("PreProcessor") || kind.ends_with("Modifier") => {
@@ -204,27 +204,27 @@ impl<'a> Converter<'a> {
             "ConstantTimer" => {
                 let delay = prop(element, "ConstantTimer.delay");
                 self.note_here(format!(
-                    "Constant Timer nghỉ {} ms chưa đặt được vào request. Đặt \"Nghỉ giữa hai request\" khi chạy",
+                    "the {} ms pause of Constant Timer was not set on the request. Set \"Delay between requests\" when running",
                     delay.trim()
                 ));
             }
             kind if kind.ends_with("Timer") => {
-                self.note_here(format!("{kind} \"{}\" chưa chuyển được", node.name()));
+                self.note_here(format!("{kind} \"{}\" could not be converted", node.name()));
             }
             _ => {}
         }
     }
 
-    /// Sampler khác HTTP và những thứ không chạy được.
+    /// Non-HTTP samplers and things that cannot run.
     fn other(&mut self, node: &Node) {
         let kind = node.kind();
         match kind {
             "DebugSampler" => {}
             "JSR223Sampler" | "BeanShellSampler" => {
-                self.note_here(format!("{kind} không phải HTTP nên không chuyển được"));
+                self.note_here(format!("{kind} is not HTTP, so it could not be converted"));
             }
             kind if kind.ends_with("Sampler") || kind == "TestAction" || kind == "SoapSampler" => {
-                self.note_here(format!("{kind} chưa chuyển được"));
+                self.note_here(format!("{kind} could not be converted"));
             }
             _ => {}
         }

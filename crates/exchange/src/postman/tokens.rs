@@ -1,5 +1,5 @@
-//! Token OAuth dán sẵn trong collection. Nó là token sống của một người, nên không được nằm trong file của
-//! workspace: giá trị chuyển sang một biến bí mật, chỗ cũ chỉ còn tên biến.
+//! OAuth tokens pasted into a collection. Each is someone's live token, so it must not sit in workspace files:
+//! the value moves into a secret variable, leaving only the variable name.
 
 use s1post_core::{Auth, Variable};
 use s1post_model::{Collection, Node};
@@ -53,8 +53,8 @@ pub(super) fn hide(model: &mut Collection, beside: &dyn Beside, bundle: &mut Bun
         bundle.note(
             model.name.clone(),
             format!(
-                "token OAuth dán sẵn đã chuyển vào biến bí mật {name}, để nó không nằm trong file của \
-                 workspace"
+                "the pasted OAuth token was moved into the secret variable {name}, so it does not sit in workspace \
+                files",
             ),
         );
         model.variables.push(Variable {

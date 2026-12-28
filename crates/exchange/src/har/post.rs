@@ -1,4 +1,4 @@
-//! Body của request trong HAR.
+//! Request bodies in HAR.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc};
@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::foreign::{self, field_of, list_of};
 
-/// Lời chú khi có phần không giữ được.
+/// A note when something could not be kept.
 pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
     let mime = field_of(data, "mimeType");
     let kind = mime.split(';').next().unwrap_or_default().trim();
@@ -15,7 +15,7 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
         let bytes = STANDARD.decode(text.trim()).ok();
         match bytes.and_then(|bytes| String::from_utf8(bytes).ok()) {
             Some(decoded) => text = decoded,
-            None => return Some("body nhị phân không giữ được, hãy chọn lại file"),
+            None => return Some("a binary body cannot be kept, pick the file again"),
         }
     }
     let params = list_of(data, "params");
@@ -26,8 +26,8 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
     let body = if kind.eq_ignore_ascii_case("application/x-www-form-urlencoded") {
         BodyDoc {
             kind: BodyKind::Form,
-            // Chrome chép nguyên chữ đã mã hóa vào `params`, Firefox thì giải mã rồi, còn `text` luôn là
-            // chữ đã gửi đi.
+            // Chrome copies the encoded text into `params`, Firefox decodes it first, while `text` is always
+            // what was sent.
             form: match text.is_empty() {
                 false => foreign::form_pairs(&text),
                 true => params
@@ -43,7 +43,7 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
             params => params.iter().map(part).collect(),
         };
         if parts.iter().any(|one| one.kind == PartKind::File) {
-            lost = Some("file đính kèm không nằm trong HAR, hãy chọn lại file trước khi gửi");
+            lost = Some("attached files are not in the HAR, pick the file again before sending");
         }
         BodyDoc {
             kind: BodyKind::Multipart,
@@ -59,7 +59,7 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
             ..BodyDoc::default()
         }
     };
-    // Ranh giới của multipart đổi theo mỗi lần gửi, còn hai kiểu form thì app tự đặt header.
+    // The multipart boundary changes on every send, and the app sets the header for both form types itself.
     if matches!(body.kind, BodyKind::Form | BodyKind::Multipart) {
         doc.headers
             .retain(|header| !header.name.eq_ignore_ascii_case("content-type"));
@@ -87,7 +87,7 @@ fn part(param: &Value) -> PartDoc {
     }
 }
 
-/// Trình duyệt chỉ ghi nguyên body multipart, nên phải tự tách theo ranh giới.
+/// The browser only records the raw multipart body, so it has to be split at the boundary.
 fn multipart(mime: &str, text: &str) -> Vec<PartDoc> {
     let Some((_, boundary)) = mime.split_once("boundary=") else {
         return vec![];
@@ -140,7 +140,7 @@ fn multipart(mime: &str, text: &str) -> Vec<PartDoc> {
         .collect()
 }
 
-/// `{"query": "query …", "variables": {…}}` hiện thành body GraphQL thì sửa được từng phần.
+/// `{"query": "query …", "variables": {…}}` shown as a GraphQL body can be edited part by part.
 fn graphql(text: &str) -> Option<BodyDoc> {
     if !text.trim_start().starts_with('{') || !text.contains("\"query\"") {
         return None;

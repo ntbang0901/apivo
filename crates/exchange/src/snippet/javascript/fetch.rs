@@ -24,7 +24,7 @@ pub(in crate::snippet) static TARGET: Target = Target {
     write,
 };
 
-/// Viết bằng `async` và `await`, hoặc bằng `then`.
+/// Written with `async` and `await`, or with `then`.
 pub(in crate::snippet) const ASYNC: OptionSpec = toggle("async", true);
 
 fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
@@ -41,7 +41,7 @@ fn prepare(request: &SnippetRequest, code: &mut Code) {
     code.blank();
 }
 
-/// Lời gọi `fetch`, giống nhau ở trình duyệt và Node.js.
+/// The `fetch` call, the same in browsers and Node.js.
 pub(in crate::snippet) fn call(
     request: &SnippetRequest,
     place: Place,
@@ -68,7 +68,7 @@ pub(in crate::snippet) fn call(
     });
 }
 
-/// Tham số thứ hai của `fetch`, trống khi không có gì khác mặc định.
+/// The second argument of `fetch`, empty when nothing differs from the defaults.
 fn options(request: &SnippetRequest, place: Place, code: &mut Code) -> String {
     let mut rows = vec![];
     if !request.is("GET") {

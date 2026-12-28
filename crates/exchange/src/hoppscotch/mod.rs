@@ -1,4 +1,4 @@
-//! Hoppscotch: file xuất của collection REST, collection GraphQL và môi trường.
+//! Hoppscotch: exported REST collections, GraphQL collections and environments.
 
 mod legacy;
 mod request;
@@ -19,7 +19,7 @@ use crate::{
 
 pub struct Hoppscotch;
 
-/// Phần tử đầu tiên của một mảng, hoặc cả nội dung khi không phải mảng.
+/// The first element of an array, or the whole content when it is not an array.
 fn first_item(text: &str) -> &str {
     let text = text.trim_start();
     let Some(inside) = text.strip_prefix('[').map(str::trim_start) else {
@@ -53,7 +53,7 @@ fn is_collection(keys: &[&str]) -> bool {
 
 fn is_environment(keys: &[&str], text: &str) -> bool {
     let has = |key: &str| keys.contains(&key);
-    // Môi trường đời đầu không có `v`; `client` là của Thunder Client.
+    // First-generation environments have no `v`; `client` belongs to Thunder Client.
     has("name")
         && has("variables")
         && ![
@@ -98,7 +98,7 @@ impl Format for Hoppscotch {
             } else {
                 bundle.note(
                     "",
-                    "một mục không phải collection hay môi trường nên bị bỏ qua",
+                    "an item that is neither a collection nor an environment was skipped",
                 );
             }
         }
@@ -119,7 +119,7 @@ fn environment(value: &Value, bundle: &mut Bundle) {
         bundle.note(
             &name,
             format!(
-                "biến bí mật {} chưa có giá trị vì Hoppscotch không xuất nó ra. Hãy nhập lại",
+                "secret variable {} has no value because Hoppscotch does not export it. Enter it again",
                 empty.join(", ")
             ),
         );
@@ -137,7 +137,7 @@ fn environment(value: &Value, bundle: &mut Bundle) {
     bundle.environments.push(doc);
 }
 
-/// Đời mới ghi `initialValue` và `currentValue`, đời cũ ghi `value`.
+/// New versions write `initialValue` and `currentValue`, old ones `value`.
 fn variables(value: &Value) -> Vec<VariableDoc> {
     list_of(value, "variables")
         .iter()
@@ -158,7 +158,7 @@ fn variables(value: &Value) -> Vec<VariableDoc> {
 struct Collection<'a> {
     bundle: &'a mut Bundle,
     variables: Vec<VariableDoc>,
-    /// Tên các biến mà script của folder đặt đè lên biến của collection.
+    /// Names of the variables that folder scripts set over collection variables.
     overridden: BTreeSet<String>,
 }
 
@@ -230,8 +230,8 @@ impl Collection<'_> {
             foreign::folder_variables(
                 own,
                 &mut self.variables,
-                // Trong Hoppscotch biến của folder luôn thắng biến của môi trường, mà môi trường nằm ở
-                // file khác nên không biết trước tên nào trùng.
+                // In Hoppscotch folder variables always beat environment variables, and environments are in
+                // other files, so which names collide is not known up front.
                 &HashSet::new(),
                 &mut self.overridden,
                 &mut scripts.before_request,
@@ -257,7 +257,7 @@ impl Collection<'_> {
                 Some(doc) => found.push(foreign::request(doc)),
                 None => self
                     .bundle
-                    .note(&at, "request không có địa chỉ nên bị bỏ qua"),
+                    .note(&at, "a request without an address was skipped"),
             }
         }
         found

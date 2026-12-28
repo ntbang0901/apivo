@@ -1,4 +1,4 @@
-//! Đọc lệnh curl dán vào: từ tài liệu, từ DevTools của trình duyệt, từ log.
+//! Read pasted curl commands: from documentation, browser DevTools or logs.
 
 mod address;
 mod auth;
@@ -16,7 +16,7 @@ use s1post_store::RequestDoc;
 use crate::{Beside, Bundle, Chosen, Format, Note, Source, Unreadable};
 use shell::Command;
 
-/// Các request đọc được từ một hay nhiều lệnh curl.
+/// Requests read from one or more curl commands.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CurlRequests {
     pub requests: Vec<RequestDoc>,
@@ -35,7 +35,7 @@ pub fn read_curl(text: &str) -> Result<CurlRequests, Unreadable> {
     for command in &commands {
         let place = |number: usize| match count {
             0 | 1 => String::new(),
-            _ => format!("lệnh {number}"),
+            _ => format!("command {number}"),
         };
         let Some(words) = arguments(command) else {
             found.notes.push(Note {
@@ -60,13 +60,13 @@ pub fn read_curl(text: &str) -> Result<CurlRequests, Unreadable> {
         }));
     }
     if found.requests.is_empty() {
-        let nothing = || Unreadable::new("không thấy lệnh curl nào");
+        let nothing = || Unreadable::new("no curl command found");
         return Err(failures.into_iter().next().unwrap_or_else(nothing));
     }
     Ok(found)
 }
 
-/// Phần đứng sau tên `curl`. `None` khi đây là lệnh khác.
+/// What follows the name `curl`. `None` when this is another command.
 fn arguments(command: &Command) -> Option<&[String]> {
     let is_before = |word: &str| {
         let assigns = word.split_once('=').is_some_and(|(name, _)| {
@@ -79,7 +79,7 @@ fn arguments(command: &Command) -> Option<&[String]> {
     is_curl(&command.words[at]).then(|| &command.words[at + 1..])
 }
 
-/// Tên chương trình, có thể kèm đường dẫn.
+/// Program name, possibly with a path.
 fn is_curl(word: &str) -> bool {
     let name = word.rsplit(['/', '\\']).next().unwrap_or(word);
     name.eq_ignore_ascii_case("curl") || is_curl_exe(name)
@@ -91,15 +91,15 @@ fn is_curl_exe(word: &str) -> bool {
 }
 
 fn left_out(command: &Command) -> String {
-    // Dòng `TOKEN=…` thì phần sau dấu bằng có thể là bí mật, đừng nhắc lại.
+    // In a `TOKEN=…` line what follows the equals sign may be a secret, do not repeat it.
     let name = command.words[0].split('=').next().unwrap_or_default();
     if command.link.is_empty() {
         format!(
-            "bỏ qua dòng {}: {name} không phải là lệnh curl",
+            "skipped line {}: {name} is not a curl command",
             command.line
         )
     } else {
-        format!("không chạy phần sau: {} {name}", command.link)
+        format!("did not run what follows: {} {name}", command.link)
     }
 }
 
@@ -119,14 +119,14 @@ impl Format for Curl {
         let lines = head.lines().map(str::trim);
         let mut words = vec![];
         for line in lines.skip_while(|line| line.is_empty() || line.starts_with('#')) {
-            // Lệnh dài thường xuống dòng ngay sau tên lệnh.
+            // A long command often breaks right after its name.
             let unfinished = line.strip_suffix('\\');
             words.extend(unfinished.unwrap_or(line).split_whitespace());
             if unfinished.is_none() {
                 break;
             }
         }
-        // Trước tên lệnh có thể còn dấu nhắc, ví dụ `PS C:\>`.
+        // A prompt may precede the command name, such as `PS C:\>`.
         let at = words.iter().take(3).position(|word| is_curl(word));
         at.is_some_and(|at| at + 1 < words.len())
     }

@@ -1,14 +1,14 @@
-//! Sửa chữ ở mọi chỗ của một collection: ô nhập, body, ví dụ, mô tả và script.
+//! Edit text everywhere in a collection: input fields, bodies, examples, descriptions and scripts.
 
 use std::sync::Arc;
 
 use s1post_store::{Doc, Tree};
 use serde_json::Value;
 
-/// Bản mới của một đoạn chữ, `None` khi không có gì phải sửa.
+/// The new version of a piece of text, `None` when nothing needs changing.
 pub type Change<'a> = &'a dyn Fn(&str) -> Option<String>;
 
-/// Biến của collection thì để nguyên, vì đó là nơi giữ chính những giá trị đang được thay ở chỗ khác.
+/// Collection variables are left alone, since they hold the very values being replaced elsewhere.
 pub fn rewrite(tree: &mut Tree, text: Change, script: Change) {
     let changed = match tree.doc.as_ref() {
         Doc::Request(doc) => changed(&**doc, text, script).map(|doc| Doc::Request(Box::new(doc))),

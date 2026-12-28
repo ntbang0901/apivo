@@ -1,4 +1,4 @@
-//! Cách viết `{{ _.tên }}` và `{% thẻ … %}` của Insomnia thành cách viết của s1post.
+//! Insomnia's `{{ _.name }}` and `{% tag … %}` syntax into that of s1post.
 
 use std::collections::HashMap;
 
@@ -16,7 +16,7 @@ use crate::{
 };
 
 struct Reader<'a> {
-    /// Tên của từng request theo ID trong Insomnia.
+    /// Name of each request by its ID in Insomnia.
     names: &'a HashMap<String, String>,
     place: &'a str,
     bundle: &'a mut Bundle,
@@ -62,7 +62,7 @@ pub(super) fn variables(
     }
 }
 
-/// Một tham số của thẻ: chữ viết trong nháy, hoặc tên một biến.
+/// One argument of a tag: a quoted literal, or a variable name.
 #[derive(Debug, PartialEq)]
 enum Arg {
     Text(String),
@@ -85,17 +85,17 @@ impl Reader<'_> {
 
     fn keep(&mut self, written: &str) -> Option<String> {
         self.note(format!(
-            "“{}” chưa có thứ tương ứng nên giữ nguyên chữ, hãy sửa tay",
+            "“{}” has no equivalent and was left as text, fix it by hand",
             written.trim()
         ));
         None
     }
 
-    /// Phần giữa `{{ }}`.
+    /// What is between `{{ }}`.
     fn variable(&mut self, inside: &str) -> Option<String> {
         let mut parts = inside.split('|').map(str::trim);
         let head = parts.next().unwrap_or_default();
-        // Đã là cách viết của s1post: `{{$guid}}`, `{{?Mã}}`.
+        // Already s1post syntax: `{{$guid}}`, `{{?Code}}`.
         if head.starts_with(['$', '?']) {
             return None;
         }
@@ -106,8 +106,8 @@ impl Reader<'_> {
         };
         if let Some(item) = name.strip_prefix("vault.") {
             self.note(format!(
-                "giá trị {item} nằm trong vault của Insomnia nên không đọc được. Hãy cất nó vào két với \
-                 đúng tên đó"
+                "value {item} is in Insomnia's vault and cannot be read. Store it in the vault under \
+                the same name"
             ));
             return Some(format!("{{{{vault:{item}}}}}"));
         }
@@ -115,7 +115,7 @@ impl Reader<'_> {
         Some(format!("{{{{{name}{filters}}}}}"))
     }
 
-    /// Phần giữa `{% %}`.
+    /// What is between `{% %}`.
     fn tag(&mut self, inside: &str) -> Option<String> {
         let inside = inside.trim_matches(['-', ' ', '\t', '\n', '\r']);
         let (tag, rest) = inside
@@ -149,7 +149,7 @@ impl Reader<'_> {
         let name = self.names.get(id)?;
         let filter = decoded(text_at(args, 2));
         let path = match text_at(args, 0) {
-            // XPath thì không có thứ tương ứng.
+            // XPath has no equivalent.
             "body" if filter.starts_with('$') => filter,
             "raw" => String::new(),
             "header" if !filter.is_empty() => format!("header:{filter}"),
@@ -165,7 +165,7 @@ impl Reader<'_> {
     }
 }
 
-/// `_.api.host`, `_['tên có cách']`, `tên` thành tên biến. `None` khi là một phép tính.
+/// `_.api.host`, `_['name with spaces']`, `name` into a variable name. `None` for an expression.
 fn name_of(expression: &str) -> Option<String> {
     let expression = expression.strip_prefix('_').map_or(expression, |rest| {
         match rest.starts_with(['.', '[']) {
@@ -247,7 +247,7 @@ fn text_at(args: &[Arg], index: usize) -> &str {
     }
 }
 
-/// Bộ lọc JSONPath được Insomnia bọc thành `b64::…::46b` để không lẫn với cú pháp của thẻ.
+/// Insomnia wraps a JSONPath filter as `b64::…::46b` so it does not clash with tag syntax.
 fn decoded(filter: &str) -> String {
     let inner = filter
         .strip_prefix("b64::")
@@ -262,7 +262,7 @@ fn now(args: &[Arg]) -> Option<String> {
     let format = match text_at(args, 0).to_ascii_lowercase().as_str() {
         "" | "iso-8601" => return Some("{{$isoTimestamp}}".to_owned()),
         "unix" | "seconds" | "s" => return Some("{{$timestamp}}".to_owned()),
-        // Giây rồi tới ba chữ số phần nghìn là số mili giây.
+        // Seconds then three digits of thousandths make milliseconds.
         "millis" | "ms" => "XSSS".to_owned(),
         "custom" => moment_pattern(text_at(args, 1))?,
         _ => return None,
@@ -273,7 +273,7 @@ fn now(args: &[Arg]) -> Option<String> {
     ))
 }
 
-/// Mẫu thời gian kiểu date-fns thành kiểu moment mà hàm `date` nhận.
+/// A date-fns time pattern into the moment pattern that the `date` function takes.
 pub(crate) fn moment_pattern(pattern: &str) -> Option<String> {
     const TOKENS: [(&str, &str); 21] = [
         ("yyyy", "YYYY"),
@@ -321,7 +321,7 @@ pub(crate) fn moment_pattern(pattern: &str) -> Option<String> {
     Some(out)
 }
 
-/// `{% prompt 'Tiêu đề', 'Nhãn', 'Mặc định', 'khóa', che, nhớ %}`
+/// `{% prompt 'Title', 'Label', 'Default', 'key', mask, remember %}`
 fn prompt(args: &[Arg]) -> Option<String> {
     let clean = |text: &str| text.replace(['{', '}', '|', '\n'], " ").trim().to_owned();
     let title = clean(text_at(args, 0)).replace('=', " ");
@@ -332,17 +332,17 @@ fn prompt(args: &[Arg]) -> Option<String> {
         default => format!("={default}"),
     };
     let text = format!("?{masked}{title}{default}");
-    // Thiếu tiêu đề thì không thành câu hỏi.
+    // Without a title it cannot be asked.
     Expression::parse(&text).map(|_| format!("{{{{{text}}}}}"))
 }
 
-/// Giá trị là chữ viết sẵn thì tính luôn, là biến thì để app tính lúc gửi.
+/// A literal value is computed now, a variable is left for the app to compute when sending.
 fn computed(input: &Arg, calls: &[&str]) -> Option<String> {
     let calls: String = calls.iter().map(|one| format!(" | {one}")).collect();
     match input {
         Arg::Variable(name) => Some(format!("{{{{{name}{calls}}}}}")),
         Arg::Text(text) if text.contains("{{") => {
-            // `'{{ _.x }}'`: cả chữ là một biến thì vẫn là biến.
+            // `'{{ _.x }}'`: a literal that is wholly one variable is still a variable.
             let inside = text.trim().strip_prefix("{{")?.strip_suffix("}}")?;
             let name = name_of(inside.trim())?;
             Some(format!("{{{{{name}{calls}}}}}"))
@@ -379,7 +379,7 @@ impl Context for Literal<'_> {
     }
 }
 
-/// `{% base64 'encode', 'normal', giá trị %}`
+/// `{% base64 'encode', 'normal', value %}`
 fn base64(args: &[Arg]) -> Option<String> {
     let input = args.get(2)?;
     let call = match (text_at(args, 0), text_at(args, 1)) {
@@ -400,7 +400,7 @@ fn base64(args: &[Arg]) -> Option<String> {
     computed(input, &[call])
 }
 
-/// `{% hash 'sha256', 'hex', giá trị %}`
+/// `{% hash 'sha256', 'hex', value %}`
 fn hash(args: &[Arg]) -> Option<String> {
     let algorithm = match text_at(args, 0) {
         one @ ("md5" | "sha1" | "sha256" | "sha512") => one,

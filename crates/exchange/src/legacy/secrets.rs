@@ -1,4 +1,4 @@
-//! Mật khẩu và token viết thẳng trong header, body và script của file cũ.
+//! Passwords and tokens written directly in headers, bodies and scripts of old files.
 
 use s1post_store::Field;
 
@@ -12,7 +12,7 @@ pub use body::hide_body;
 pub use literals::{hide_quoted, hide_script};
 pub use sweep::sweep;
 
-/// Header xác thực: giữ lại cách gửi (`Bearer`, `Basic`), chỉ giấu phần bí mật.
+/// Auth headers: keep the scheme (`Bearer`, `Basic`), hide only the secret part.
 pub fn hide_header(variables: &mut Variables, name: &str, value: &str) -> String {
     if value.contains("{{") {
         return value.to_owned();
@@ -34,7 +34,7 @@ pub fn hide_header(variables: &mut Variables, name: &str, value: &str) -> String
             .trim_start()
             .to_owned();
     }
-    // Cookie mang phiên đăng nhập.
+    // Cookies carry the sign-in session.
     if name.eq_ignore_ascii_case("cookie") {
         let variable = variables.secret("cookie", value);
         return format!("{{{{{variable}}}}}");
@@ -42,7 +42,7 @@ pub fn hide_header(variables: &mut Variables, name: &str, value: &str) -> String
     variables.hide(name, value)
 }
 
-/// Tham số viết thẳng trong địa chỉ hay khai ở request.
+/// Params written in the address or declared on the request.
 pub fn hide_params(variables: &mut Variables, params: &mut [Field]) {
     for field in params {
         let value = field.value.take();
@@ -58,8 +58,8 @@ mod tests {
 
     use super::*;
 
-    /// Bộ test hay viết tên trường vào chỗ giá trị (`<token>accessToken</token>`). Thay chữ đó ở
-    /// mọi nơi là làm hỏng script, đường dẫn và khóa JSON.
+    /// Test suites often write the field name where the value goes (`<token>accessToken</token>`). Replacing that text
+    /// everywhere would break scripts, paths and JSON keys.
     #[test]
     fn a_placeholder_word_does_not_rewrite_names_elsewhere() {
         let mut variables = Variables::default();
@@ -84,7 +84,7 @@ mod tests {
         };
         sweep(&mut tree, &mut [], &variables);
         let Doc::Request(doc) = tree.doc.as_ref() else {
-            panic!("phải là request");
+            panic!("expected a request");
         };
         assert_eq!(
             doc.scripts.before_request,

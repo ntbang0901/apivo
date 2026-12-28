@@ -1,5 +1,5 @@
-//! Project thành collection: test suite thành folder, test case thành folder con, mỗi bước một request
-//! theo đúng thứ tự chạy. Interface nằm ở folder riêng.
+//! A project into a collection: test suites into folders, test cases into subfolders, each step a request
+//! in run order. Interfaces go into their own folder.
 
 mod call;
 mod data;
@@ -35,21 +35,21 @@ pub struct Converter<'a> {
     pub variables: Variables,
     pub addresses: Addresses,
     pub names: Names,
-    /// Địa chỉ project được tải về, khi nhập từ web.
+    /// Address the project was downloaded from, when imported from the web.
     pub from: Option<&'a str>,
-    /// Những gì gặp khi đổi `${…}`.
+    /// What was met while rewriting `${…}`.
     pub expanded: Expanded,
     pub files: Vec<DataFile>,
     pub runs: Vec<RunConfig>,
     notes: Vec<(String, String)>,
     ids: HashSet<String>,
-    /// Những thứ bỏ qua, đếm chung cho cả project.
+    /// Things skipped, counted across the whole project.
     skipped: BTreeMap<&'static str, usize>,
-    /// Chỗ đang chuyển, để gắn vào lời chú.
+    /// The place being converted, to attach to notes.
     pub place: String,
-    /// Test case đang chuyển rồi tới những test case nó đang gọi: (suite, thứ tự).
+    /// The test case being converted, then the ones it is calling: (suite, index).
     calls: Vec<(usize, usize)>,
-    /// Service có địa chỉ riêng theo môi trường của ReadyAPI, theo tên interface.
+    /// Services with their own address per ReadyAPI environment, by interface name.
     pub services: BTreeMap<String, Service>,
 }
 
@@ -93,8 +93,8 @@ impl Converter<'_> {
         expand(text, scope, &self.names, &mut self.expanded)
     }
 
-    /// ID suy ra từ tên. SoapUI cho phép nhiều phần tử trùng tên, còn cách chạy đã lưu cần chỉ đúng
-    /// từng phần tử.
+    /// An ID derived from the name. SoapUI allows duplicate names, while saved runs need to point at exactly
+    /// one item.
     fn id(&mut self, text: &str) -> String {
         let mut id = id_from(text);
         let mut number = 2;
@@ -105,7 +105,7 @@ impl Converter<'_> {
         id
     }
 
-    /// Lời chú về chỗ đang chuyển.
+    /// A note about the place being converted.
     pub fn note_here(&mut self, text: impl Into<String>) {
         let note = (self.place.clone(), text.into());
         if !self.notes.contains(&note) {
@@ -121,7 +121,7 @@ impl Converter<'_> {
         *self.skipped.entry(what).or_default() += 1;
     }
 
-    /// Giá trị của property có thể nhắc tới property khác.
+    /// A property value may refer to another property.
     fn expand_values(&mut self) {
         let scope = Scope::default();
         let mut variables = std::mem::take(&mut self.variables.list);
@@ -135,7 +135,7 @@ impl Converter<'_> {
         self.variables.list = variables;
     }
 
-    /// Có cả test suite lẫn interface thì interface vào một folder, để chạy riêng phần test được.
+    /// With both test suites and interfaces, interfaces go into a folder so the tests can run on their own.
     fn arrange(&mut self, id: &str, suites: Vec<Tree>, interfaces: Vec<Tree>) -> Vec<Tree> {
         if suites.is_empty() {
             return interfaces;
@@ -144,13 +144,13 @@ impl Converter<'_> {
             return suites;
         }
         self.runs.push(RunConfig {
-            name: "Chỉ test suite".into(),
+            name: "Test suites only".into(),
             items: suites.iter().map(|one| one.id.clone()).collect(),
             ..RunConfig::default()
         });
         self.note(
-            "Các request mẫu của interface nằm trong folder Interface. Chạy cả collection sẽ gửi cả \
-             chúng; muốn chạy đúng bộ test thì chọn \"Chỉ test suite\" trong \"Cách chạy đã lưu\"",
+            "The sample requests of the interfaces are in the Interface folder. Running the whole collection sends \
+            them too; to run just the tests, choose \"Test suites only\" under \"Saved settings\""
         );
         let mut children = suites;
         children.push(Tree {
@@ -179,7 +179,7 @@ impl Converter<'_> {
                 .filter(|one| one.name == tag)
                 .count();
             if count > 0 {
-                self.note(format!("{count} {what} không được chuyển"));
+                self.note(format!("{what} entries not converted: {count}"));
             }
         }
         let mocks = project
@@ -188,15 +188,15 @@ impl Converter<'_> {
             .count()
             + project.children_named("mockService").count();
         if mocks > 0 {
-            self.note(format!("{mocks} mock service không được chuyển"));
+            self.note(format!("mock services not converted: {mocks}"));
         }
         for (what, count) in std::mem::take(&mut self.skipped) {
-            self.note(format!("{count} {what} đang tắt được bỏ qua"));
+            self.note(format!("disabled {what} entries skipped: {count}"));
         }
         if !self.names.renamed.is_empty() {
             let names: Vec<&str> = self.names.renamed.iter().map(String::as_str).collect();
             self.note(format!(
-                "property {} có ở nhiều cấp nên biến của cấp dưới mang tên cấp đó ở đầu",
+                "property {} exists at several levels, so variables of the lower levels are prefixed with the level name",
                 report::listed(&names)
             ));
         }
@@ -204,7 +204,7 @@ impl Converter<'_> {
             self.note(note);
         }
         for reason in self.project.broken {
-            self.note(format!("Không đọc được {reason}"));
+            self.note(format!("Could not read {reason}"));
         }
         let mut variables = std::mem::take(&mut self.addresses.variables);
         variables.retain(|one| !self.variables.has(&one.name));
@@ -238,7 +238,7 @@ impl Converter<'_> {
     }
 }
 
-/// Mọi property của project, ở đâu cũng kể.
+/// Every property of the project, wherever it is.
 fn declarations(project: &Project) -> Vec<Declared> {
     let mut found = vec![];
     let mut add = |owner: Owner, label: &str, node: &Element| {
@@ -276,7 +276,7 @@ fn declarations(project: &Project) -> Vec<Declared> {
     found
 }
 
-/// Mọi phần tử trong một folder đăng nhập giống nhau thì đặt ở folder cho gọn, sửa một chỗ là đủ.
+/// When every request of a folder signs in the same way, set it on the folder so there is one place to edit.
 fn hoist_auth(tree: &mut Tree) -> Option<AuthDoc> {
     match tree.doc.as_ref() {
         Doc::Request(doc) => return doc.auth.clone(),

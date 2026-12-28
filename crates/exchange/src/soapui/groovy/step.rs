@@ -1,9 +1,9 @@
-//! Script của bước sinh dữ liệu. Chỉ nhận vài đoạn chép đi chép lại trong project thật: chuỗi ngẫu
-//! nhiên, UUID và ngày giờ. Đoạn khác trả về `None` để người dùng điền, không đoán.
+//! Scripts of data generator steps. Only a few snippets copied around in real projects are accepted: random
+//! strings, UUIDs and dates. Others return `None` for the user to fill in, without guessing.
 
 use serde_json::Value;
 
-/// Hàm sinh chuỗi ngẫu nhiên, đúng từng chữ như trên diễn đàn mà ai cũng chép.
+/// The random string function, word for word as copied from forums.
 const RANDOM_TEXT: &str = "def generator = { String alphabet, int n ->
     new Random().with {
         (1..n).collect { alphabet[ nextInt( alphabet.length() ) ] }.join()
@@ -11,7 +11,7 @@ const RANDOM_TEXT: &str = "def generator = { String alphabet, int n ->
 }";
 const LONGEST_TEXT: usize = 1000;
 
-/// Biểu thức JavaScript cho cùng giá trị.
+/// A JavaScript expression giving the same value.
 pub fn value(code: &str) -> Option<String> {
     let lines: Vec<String> = code
         .lines()
@@ -31,14 +31,14 @@ pub fn value(code: &str) -> Option<String> {
         .or_else(|| clock(&code))
 }
 
-/// Giờ hiện tại tính bằng mili giây, viết thẳng hay bọc trong một closure.
+/// Current time in milliseconds, written directly or wrapped in a closure.
 fn clock(code: &str) -> Option<String> {
     let code = code.strip_prefix("return").unwrap_or(code);
     let wrapped = "defgenerator={;longdate=System.currentTimeMillis();};generator()";
     (code == "System.currentTimeMillis()" || code == wrapped).then(|| "Date.now()".to_owned())
 }
 
-/// Bỏ khoảng trắng ngoài chuỗi.
+/// Drop whitespace outside strings.
 fn compact(line: &str) -> String {
     let mut quote = None;
     line.chars()
@@ -53,7 +53,7 @@ fn compact(line: &str) -> String {
         .collect()
 }
 
-/// Chuỗi viết sẵn ở đầu `code`, và phần còn lại. Chuỗi có nội suy hay ký tự thoát thì không nhận.
+/// A literal string at the start of `code`, and the rest. Interpolated or escaped strings are rejected.
 fn literal(code: &str) -> Option<(&str, &str)> {
     let open = code.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
     let (inside, rest) = code[1..].split_once(open)?;
@@ -111,7 +111,7 @@ fn random_text(code: &str) -> Option<String> {
     }
 }
 
-/// `uuid = randomUUID() as String`, có thể đổi hoa thường rồi trả về.
+/// `uuid = randomUUID() as String`, possibly changing case before returning.
 fn uuid(lines: &[String]) -> Option<String> {
     let is_new = |call: &str| {
         let call = call.strip_suffix("asString").unwrap_or(call);
@@ -144,13 +144,13 @@ fn uuid(lines: &[String]) -> Option<String> {
     Some(value)
 }
 
-/// `def f = new SimpleDateFormat("yyyy-MM-dd")` rồi `return f.format(new Date())`.
+/// `def f = new SimpleDateFormat("yyyy-MM-dd")` then `return f.format(new Date())`.
 fn date(mut lines: &[String]) -> Option<String> {
     let variable = |name: &'static str, line: &str| {
         let found = line.strip_suffix(name)?;
         Some(found.strip_prefix("def").unwrap_or(found).to_owned())
     };
-    // Có đoạn giữ giờ hiện tại vào một biến trước khi định dạng.
+    // Some snippets store the current time in a variable before formatting.
     let now = lines.first().and_then(|line| variable("=newDate()", line));
     if now.is_some() {
         lines = &lines[1..];
@@ -184,7 +184,7 @@ fn date(mut lines: &[String]) -> Option<String> {
     Some(value)
 }
 
-/// Mẫu của `SimpleDateFormat`, chỉ các phần bằng số.
+/// `SimpleDateFormat` patterns, numeric parts only.
 fn date_parts(pattern: &str) -> Option<String> {
     let mut parts = vec![];
     let mut text = String::new();

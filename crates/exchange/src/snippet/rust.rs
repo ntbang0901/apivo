@@ -96,7 +96,7 @@ fn send(request: &SnippetRequest, code: &mut Code) {
 fn form(parts: &[SnippetPart], code: &mut Code) {
     code.line("let form = reqwest::multipart::Form::new()");
     code.nest(|code| {
-        // Mặc định reqwest viết tên có dấu thành `name*=utf-8''…`, nhiều server không đọc được.
+        // By default reqwest writes non-ASCII names as `name*=utf-8''…`, which many servers cannot read.
         if parts.iter().any(|part| !part.has_ascii_names()) {
             code.line(".percent_encode_noop()");
         }

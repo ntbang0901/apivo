@@ -1,11 +1,11 @@
-//! Request của các bản Hoppscotch đầu tiên: địa chỉ tách thành `url` và `path`, xác thực và body nằm
-//! thẳng trong request. File xuất hồi đó vẫn còn nằm trong repo của nhiều người.
+//! Requests of the first Hoppscotch versions: the address split into `url` and `path`, auth and body directly
+//! in the request. Files exported back then are still in many people's repos.
 
 use serde_json::{Map, Value, json};
 
 use crate::foreign::{field_of, list_of};
 
-/// Viết lại theo hình dạng của bản mới, hoặc `None` khi không phải request đời đầu.
+/// Rewrite into the new shape, or `None` when this is not a first-generation request.
 pub(super) fn upgrade(raw: &Value) -> Option<Value> {
     if raw.get("endpoint").is_some() {
         return None;
@@ -32,7 +32,7 @@ fn auth(raw: &Value) -> Value {
     }
 }
 
-/// Bản cũ chỉ gửi body với các method này, dù ô nhập còn chữ.
+/// The old version only sends a body with these methods, even if the box still has text.
 fn body(raw: &Value) -> Value {
     let method = field_of(raw, "method");
     let mime = field_of(raw, "contentType");

@@ -1,4 +1,4 @@
-//! Đúng những file YAML mà s1post dùng, gói thành ZIP để nhập lại không mất gì.
+//! Exactly the YAML files s1post uses, zipped so importing them again loses nothing.
 
 use std::{collections::HashSet, path::Path, sync::Arc};
 
@@ -62,7 +62,7 @@ impl Writer for Native {
     }
 }
 
-/// Liên kết tới request không nằm trong file thì bỏ, bản đầy đủ vẫn đi theo.
+/// Drop links to requests outside the file; the full copy still goes along.
 fn portable(tree: &Tree, inside: &HashSet<String>, omissions: &mut Vec<Omission>) -> Tree {
     let mut doc = tree.doc.clone();
     let mut tell = |note: OmissionNote| {
@@ -89,7 +89,7 @@ fn portable(tree: &Tree, inside: &HashSet<String>, omissions: &mut Vec<Omission>
     }
     if let Doc::Collection(doc) = doc.as_ref() {
         let runs = doc.runs.iter().filter_map(|run| run.environment.as_ref());
-        // Chuỗi trống là chạy không cần môi trường.
+        // An empty string means running without an environment.
         let mut named = doc
             .environments
             .iter()

@@ -4,10 +4,10 @@ use serde_json::Value;
 
 use crate::foreign::{field_of, list_of};
 
-/// Body lớn hơn mức này làm file request nặng, mà ví dụ chỉ để nhận ra hình dạng response.
+/// A larger body makes the request file heavy, while an example only needs to show the shape of the response.
 const LIMIT: usize = 1024 * 1024;
 
-/// `None` khi lượt gọi không có response, ví dụ bị hủy giữa chừng.
+/// `None` when the call has no response, for instance when canceled midway.
 pub(super) fn example(response: &Value) -> Option<ExampleDoc> {
     let status = response.get("status")?.as_u64()?;
     let status = u16::try_from(status).ok().filter(|status| *status > 0)?;
@@ -29,7 +29,7 @@ pub(super) fn example(response: &Value) -> Option<ExampleDoc> {
         while !body.is_char_boundary(end) {
             end -= 1;
         }
-        // Base64 cắt giữa một nhóm bốn chữ thì không giải được nữa.
+        // Base64 cut in the middle of a group of four can no longer be decoded.
         if base64 {
             end -= end % 4;
         }

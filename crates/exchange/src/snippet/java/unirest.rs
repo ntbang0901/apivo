@@ -81,7 +81,7 @@ fn body(request: &SnippetRequest, code: &mut Code) {
                 let name = text(&part.name);
                 let kind = |unset| text(part.content_type.as_deref().unwrap_or(unset));
                 code.line(match &part.content {
-                    // Không nói kiểu thì Unirest ghi ô chữ là `application/x-www-form-urlencoded`.
+                    // Without a type Unirest writes text fields as `application/x-www-form-urlencoded`.
                     PartContent::Text(value) => format!(
                         ".field({name}, {}, {})",
                         text(value),

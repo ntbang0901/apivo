@@ -7,8 +7,8 @@ use crate::{
     text::{decode, top_keys},
 };
 
-/// Toàn bộ dữ liệu của một tài khoản trong một file JSON. Bản ZIP chứa từng collection và môi trường
-/// thành file riêng, nên các định dạng kia đọc được luôn.
+/// All the data of one account in a single JSON file. The ZIP form holds each collection and environment
+/// as its own file, so the other formats read it directly.
 pub struct DataDump;
 
 impl Format for DataDump {
@@ -43,12 +43,12 @@ impl Format for DataDump {
                 .to_owned()
         };
         let mut bundle = Bundle::default();
-        // Môi trường đứng trước, để bí mật tìm thấy trong collection không mang tên trùng với biến của nó.
+        // Environments come first, so secrets found in collections do not reuse their variable names.
         for environment in list("environments") {
             if let Err(error) = read_scope(environment, false, &mut bundle) {
                 bundle.note(
                     name(environment),
-                    format!("môi trường này bị bỏ qua: {error}"),
+                    format!("this environment was skipped: {error}"),
                 );
             }
         }
@@ -56,14 +56,14 @@ impl Format for DataDump {
             if let Err(error) = read_collection(collection, beside, &mut bundle) {
                 bundle.note(
                     name(collection),
-                    format!("collection này bị bỏ qua: {error}"),
+                    format!("this collection was skipped: {error}"),
                 );
             }
         }
         if let Some(globals) = dump.get("globals").filter(|value| !value.is_null())
             && let Err(error) = read_scope(globals, true, &mut bundle)
         {
-            bundle.note("", format!("biến toàn cục bị bỏ qua: {error}"));
+            bundle.note("", format!("global variables were skipped: {error}"));
         }
         for preset in list("headerPresets") {
             read_preset(name(preset), preset, &mut bundle);
@@ -90,7 +90,7 @@ fn read_preset(name: String, preset: &Value, bundle: &mut Bundle) {
         .filter(|field| !field.name.trim().is_empty())
         .collect();
     if headers.is_empty() {
-        bundle.note(name, "mẫu header này trống nên không được nhập");
+        bundle.note(name, "this header preset is empty, so it was not imported");
         return;
     }
     let is_written = |field: &Field| {
@@ -103,8 +103,8 @@ fn read_preset(name: String, preset: &Value, bundle: &mut Bundle) {
     if headers.iter().any(is_written) {
         bundle.note(
             name.clone(),
-            "mẫu header này ghi thẳng mật khẩu hoặc token, nên nó sẽ nằm trong file của workspace. \
-             Hãy đổi thành biến bí mật nếu workspace được đưa lên Git",
+            "this header preset has a password or token written directly, so it will sit in workspace files. \
+            Turn it into a secret variable if the workspace goes to Git",
         );
     }
     bundle.header_presets.push(HeaderPreset {

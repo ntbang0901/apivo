@@ -13,7 +13,7 @@ fn read(text: &str) -> Bundle {
 fn find<'a>(tree: &'a Tree, path: &[&str]) -> &'a Tree {
     path.iter().fold(tree, |tree, name| {
         let found = tree.children.iter().find(|child| child.doc.name() == *name);
-        found.unwrap_or_else(|| panic!("không có {name}: {:?}", names(tree)))
+        found.unwrap_or_else(|| panic!("no {name}: {:?}", names(tree)))
     })
 }
 
@@ -39,7 +39,7 @@ fn notes(bundle: &Bundle) -> String {
 
 fn variables(bundle: &Bundle) -> Vec<(String, String, bool)> {
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     doc.variables
         .iter()
@@ -130,9 +130,9 @@ fn a_soap_step_keeps_its_envelope_headers_and_checks() {
     );
     let after = &login.scripts.after_response;
     for expected in [
-        "Mã trạng thái là 200",
-        "Không có SOAP Fault",
-        r#"Có chữ \"loginResponse\""#,
+        "Status code is 200",
+        "No SOAP Fault",
+        r#"Has text \"loginResponse\""#,
         "pm.collectionVariables.set(\"token\"",
     ] {
         assert!(after.contains(expected), "{expected}: {after}");
@@ -169,11 +169,11 @@ fn what_cannot_be_converted_is_said_and_kept() {
     let bundle = read(PROJECT);
     let notes = notes(&bundle);
     for expected in [
-        "1 bước test đang tắt",
-        "bước Groovy không chuyển được",
+        "disabled test step entries skipped: 1",
+        "the Groovy step could not be converted",
         "data source",
-        "1 load test không được chuyển",
-        "Chỉ test suite",
+        "load test entries not converted: 1",
+        "Test suites only",
         "loại \"goto\"",
     ] {
         assert!(notes.contains(expected), "{expected}: {notes}");
@@ -194,7 +194,7 @@ fn a_data_source_becomes_a_file_and_a_way_to_run_it() {
     );
     assert_eq!(file.text, "sku,qty\nA-1,2\n\"B,2\",1\n");
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let run = doc.runs.iter().find(|run| !run.data.is_empty()).unwrap();
     assert_eq!(run.data, file.path);
@@ -203,7 +203,7 @@ fn a_data_source_becomes_a_file_and_a_way_to_run_it() {
     assert!(order.body.text.contains("{{sku}}"), "{}", order.body.text);
 }
 
-/// Một test case chỉ có các bước data source, mỗi bước là một cặp tên và `dataSource` cùng cột.
+/// A test case with only data source steps, each a pair of name and `dataSource` with its columns.
 fn with_sources(sources: &[(&str, &str, &str)], beside: &[(&'static str, &'static str)]) -> Bundle {
     let steps: String = sources
         .iter()
@@ -223,7 +223,7 @@ fn with_sources(sources: &[(&str, &str, &str)], beside: &[(&'static str, &'stati
         .unwrap()
 }
 
-/// `dataSource` loại Grid một cột.
+/// A one-column `dataSource` of type Grid.
 fn grid(cells: &[&str]) -> String {
     let rows: String = cells
         .iter()
@@ -236,7 +236,7 @@ fn grid(cells: &[&str]) -> String {
 
 fn data_runs(bundle: &Bundle) -> usize {
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     doc.runs.iter().filter(|run| !run.data.is_empty()).count()
 }
@@ -262,7 +262,7 @@ fn a_data_source_named_by_an_earlier_one_is_read_for_each_of_its_rows() {
     assert_eq!(data_runs(&bundle), 1);
     let notes = notes(&bundle);
     assert!(
-        notes.contains("bỏ 1 dòng") && notes.contains("thiếu.csv"),
+        notes.contains("left out of the data file: 1") && notes.contains("thiếu.csv"),
         "{notes}"
     );
 }
@@ -273,13 +273,13 @@ fn a_generated_data_source_says_when_its_values_were_made() {
     let bundle = with_sources(&[("Sinh", source, "status")], &[]);
     assert_eq!(bundle.files[0].text, "status\nplaced\nplaced\n");
     assert!(
-        notes(&bundle).contains("sinh sẵn một lần lúc nhập"),
+        notes(&bundle).contains("generated once during import"),
         "{}",
         notes(&bundle)
     );
 }
 
-/// Project SOAP có hai môi trường của ReadyAPI, môi trường đang dùng là `active`.
+/// A SOAP project with two ReadyAPI environments, the active one being `active`.
 fn with_environments(active: &str) -> Bundle {
     let environment = |name: &str, region: &str, password: &str| {
         format!(
@@ -303,7 +303,7 @@ fn with_environments(active: &str) -> Bundle {
 
 fn value<'a>(variables: &'a [s1post_store::VariableDoc], name: &str) -> (&'a str, bool) {
     let found = variables.iter().find(|one| one.name == name);
-    let found = found.unwrap_or_else(|| panic!("không có {name}: {variables:?}"));
+    let found = found.unwrap_or_else(|| panic!("no {name}: {variables:?}"));
     let value = found.value.as_ref().and_then(|value| value.as_str());
     (value.unwrap_or_default(), found.secret)
 }
@@ -318,7 +318,7 @@ fn environments_of_readyapi_become_environments_of_the_app() {
         .collect();
     assert_eq!(names, ["qa", "thật"]);
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     assert_eq!(
         value(&doc.variables, "Kho_hàng_url"),
@@ -342,13 +342,13 @@ fn environments_of_readyapi_become_environments_of_the_app() {
         sent.body.text
     );
     let notes_text = notes(&bundle);
-    // Hai môi trường cùng một tên biến thì chỉ kể một lần.
+    // Two environments with the same variable name are listed once.
     assert!(
         !notes_text.contains("{{clientsecret}}, {{clientsecret}}"),
         "{notes_text}"
     );
     assert!(
-        notes(&bundle).contains("môi trường \"qa\""),
+        notes(&bundle).contains("environment \"qa\""),
         "{}",
         notes(&bundle)
     );
@@ -358,7 +358,7 @@ fn environments_of_readyapi_become_environments_of_the_app() {
 fn without_an_active_environment_requests_keep_their_own_address() {
     let bundle = with_environments("Default environment");
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     assert_eq!(
         value(&doc.variables, "Kho_hàng_url"),
@@ -368,7 +368,7 @@ fn without_an_active_environment_requests_keep_their_own_address() {
     assert_eq!(request(&bundle, &["S", "C", "Gọi"]).url, "{{Kho_hàng_url}}");
 }
 
-/// Bố cục của ReadyAPI: mỗi operation, resource và test case một file riêng.
+/// The ReadyAPI layout: a separate file for each operation, resource and test case.
 #[test]
 fn a_composite_project_is_read_from_its_folder() {
     let space = r#"xmlns:con="http://eviware.com/soapui/config""#;
@@ -419,11 +419,11 @@ fn a_composite_project_is_read_from_its_folder() {
     let call = request(&bundle, &["Bộ", "Một", "Gọi Một"]);
     let action = call.headers[0].value.as_deref().unwrap();
     assert!(action.contains("urn:ping"), "{action}");
-    // Method của bước REST nằm trong file resource.
+    // The method of a REST step is in the resource file.
     let step = request(&bundle, &["Bộ", "Một", "Thêm Một"]);
     assert_eq!(step.method, "POST", "{}", notes(&bundle));
     assert_eq!(step.path_params[0].value.as_deref(), Some("7"));
-    // Request mẫu của interface cũng phải có.
+    // The sample requests of the interfaces must be there too.
     request(&bundle, &["Interface", "I", "ping"]);
     request(&bundle, &["Interface", "R", "Sách", "Thêm"]);
     assert!(notes(&bundle).contains("1 load test"), "{}", notes(&bundle));
@@ -434,10 +434,10 @@ fn broken_and_protected_projects_say_why() {
     let cut = &PROJECT[..PROJECT.len() / 2];
     let error = testing::read("a.xml", cut.as_bytes()).unwrap_err();
     assert!(
-        error.at.is_some() && error.message.contains("chưa được đóng"),
+        error.at.is_some() && error.message.contains("never closed"),
         "{error:?}"
     );
     let locked = r#"<con:soapui-project name="x" xmlns:con="http://eviware.com/soapui/config"><con:encryptedContent>abc</con:encryptedContent></con:soapui-project>"#;
     let error = testing::read("a.xml", locked.as_bytes()).unwrap_err();
-    assert!(error.message.contains("mật khẩu"), "{error:?}");
+    assert!(error.message.contains("password"), "{error:?}");
 }

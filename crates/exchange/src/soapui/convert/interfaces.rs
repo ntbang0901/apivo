@@ -1,4 +1,4 @@
-//! Request mẫu của các interface: mỗi operation hay resource một folder.
+//! Sample requests of the interfaces: one folder per operation or resource.
 
 use std::{collections::HashMap, sync::Arc};
 

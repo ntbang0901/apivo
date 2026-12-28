@@ -1,4 +1,4 @@
-//! Project và test plan cụt hay bị xáo trộn chỉ được cho ra lời báo lỗi, không bao giờ làm app dừng.
+//! Truncated or scrambled projects and test plans may only produce errors, never crash the app.
 
 use serde_json::Map;
 
@@ -9,7 +9,7 @@ const SAMPLES: [&str; 2] = [
     include_str!("../../tests/fixtures/jmeter/shop.jmx"),
 ];
 
-/// Dãy số giả ngẫu nhiên có hạt giống cố định, để lần nào hỏng cũng hỏng lại được.
+/// Pseudo-random numbers with a fixed seed, so every failure can be reproduced.
 struct Dice(u64);
 
 impl Dice {
@@ -56,7 +56,7 @@ fn a_shuffled_file_never_stops_the_app() {
                     0 => lines.swap(at, other),
                     1 => drop(lines.remove(at)),
                     2 => lines[at] = lines[other].clone(),
-                    // Đổi một ký tự thành ký tự hay làm hỏng cú pháp.
+                    // Replace a character with one that tends to break syntax.
                     _ => {
                         let mut line: Vec<char> = lines[at].chars().collect();
                         if !line.is_empty() {

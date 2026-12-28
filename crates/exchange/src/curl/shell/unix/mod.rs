@@ -1,4 +1,4 @@
-//! Cách viết của bash và zsh, và của PowerShell vì hai bên gần giống nhau.
+//! The syntax of bash and zsh, and of PowerShell, which is nearly the same.
 
 mod expansion;
 
@@ -21,11 +21,11 @@ pub(super) struct Lexer {
     pub(super) source: Cursor,
     dialect: Dialect,
     pub(super) out: Commands,
-    /// Các đoạn `<<EOF` đã gặp, nội dung nằm từ dòng sau.
+    /// `<<EOF` blocks seen; their content starts on the next line.
     pub(super) documents: Vec<Document>,
 }
 
-const UNCLOSED: &str = "dấu nháy mở ở đây mà không thấy dấu đóng";
+const UNCLOSED: &str = "a quote is opened here but never closed";
 const SEPARATORS: [char; 5] = ['&', ';', '|', '<', '>'];
 
 impl Lexer {
@@ -81,7 +81,7 @@ impl Lexer {
         Ok(())
     }
 
-    /// Chép từ cửa sổ dòng lệnh thì đầu dòng nối tiếp còn dấu nhắc `>`.
+    /// Text copied from a terminal has a `>` prompt at the start of continuation lines.
     fn skip_second_prompt(&mut self) {
         let mut ahead = self.source.clone();
         ahead.take_while(|c| c == ' ');
@@ -100,7 +100,7 @@ impl Lexer {
         Ok(())
     }
 
-    /// Một từ, và từ đó có hoàn toàn không dùng nháy không.
+    /// A word, and whether it used no quotes at all.
     pub(super) fn word(&mut self) -> Result<(String, bool), Unreadable> {
         let mut word = String::new();
         let mut bare = true;
@@ -114,8 +114,8 @@ impl Lexer {
                     self.source.next();
                     word.push('&');
                     self.out.note(
-                        "địa chỉ không nằm trong dấu nháy nên shell sẽ cắt ở dấu &; \
-                         ở đây lấy cả địa chỉ",
+                        "the address is not quoted, so the shell would cut it at &; \
+                        the whole address is used here",
                     );
                 }
                 '<' if let Some(name) = self.placeholder() => {
@@ -131,7 +131,7 @@ impl Lexer {
                         word += &self.single('\'')?;
                     }
                 }
-                // Trang web và trình soạn văn bản hay tự đổi nháy thẳng thành nháy cong.
+                // Web pages and text editors often turn straight quotes into curly ones.
                 '“' | '‘' if word.is_empty() => {
                     bare = false;
                     word += &self.single(if c == '“' { '”' } else { '’' })?;
@@ -161,13 +161,13 @@ impl Lexer {
             }
         }
         if self.dialect == Dialect::PowerShell {
-            // PowerShell cũ làm mất dấu nháy kép khi gọi chương trình, nên người ta phải viết `\"`.
+            // Old PowerShell loses double quotes when calling programs, so people have to write `\"`.
             word = word.replace("\\\"", "\"");
         }
         Ok((word, bare))
     }
 
-    /// Chỗ phải điền viết trong tài liệu, ví dụ `<id>`.
+    /// A blank to fill in as written in documentation, such as `<id>`.
     fn placeholder(&self) -> Option<String> {
         let mut ahead = self.source.clone();
         let is_open = ahead.take("<");
@@ -180,7 +180,7 @@ impl Lexer {
         word.contains('?') && self.source.ahead(1).is_some_and(goes_on)
     }
 
-    /// Đứng ở dấu mở. Bên trong không có ký tự nào đặc biệt.
+    /// Standing on the opening mark. Nothing inside is special.
     fn single(&mut self, close: char) -> Result<String, Unreadable> {
         let start = self.source.clone();
         self.source.next();
@@ -197,7 +197,7 @@ impl Lexer {
         Err(start.error(UNCLOSED))
     }
 
-    /// Đứng ở dấu nháy kép mở ra.
+    /// Standing on the opening double quote.
     fn quoted(&mut self) -> Result<String, Unreadable> {
         let start = self.source.clone();
         self.source.next();
@@ -214,7 +214,7 @@ impl Lexer {
         }
     }
 
-    /// Đọc tới trước `close`, hoặc tới hết khi `close` trống.
+    /// Read up to `close`, or to the end when `close` is empty.
     pub(super) fn until(&mut self, close: Option<char>) -> Result<String, Unreadable> {
         let mut text = String::new();
         while let Some(c) = self.source.peek().filter(|c| Some(*c) != close) {
@@ -231,7 +231,7 @@ impl Lexer {
         Ok(text)
     }
 
-    /// Ký tự được bảo vệ. Trong đoạn `<<EOF` thì dấu nháy không có gì đặc biệt, nên `\"` giữ nguyên.
+    /// An escaped character. Inside `<<EOF` quotes are not special, so `\"` is kept.
     fn escaped(&mut self, text: &mut String, in_quotes: bool) {
         let mark = self.escape();
         self.source.next();

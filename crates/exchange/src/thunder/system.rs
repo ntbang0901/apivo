@@ -1,4 +1,4 @@
-//! Biến hệ thống `{{#…}}` thành biến động cùng nghĩa.
+//! System variables `{{#…}}` into dynamic variables with the same meaning.
 
 use crate::foreign;
 
@@ -14,7 +14,7 @@ pub(super) fn variables_in(text: &str) -> String {
             ("#email", "") => "$randomEmail".to_owned(),
             ("#bool", "") => "$randomBoolean".to_owned(),
             ("#name", "") => "$randomFullName".to_owned(),
-            // Mặc định của `#date` là số mili giây.
+            // `#date` defaults to milliseconds.
             ("#date", "") => "$isoTimestamp | date('x')".to_owned(),
             ("#date", "'X'" | "\"X\"") => "$timestamp".to_owned(),
             ("#date", format) => format!("$isoTimestamp | date('{}')", pattern(format)?),
@@ -25,7 +25,7 @@ pub(super) fn variables_in(text: &str) -> String {
     })
 }
 
-/// Mẫu ngày trong dấu nháy, chưa kèm độ lệch `{year: 1}`.
+/// The quoted date pattern, without the `{year: 1}` offset.
 fn pattern(argument: &str) -> Option<String> {
     let inside = argument
         .strip_prefix('\'')

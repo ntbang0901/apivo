@@ -1,4 +1,4 @@
-//! `${tên}` và các hàm `${__…}` của JMeter thành biến và biến động.
+//! JMeter's `${name}` and `${__…}` functions into variables and dynamic variables.
 
 use std::collections::BTreeSet;
 
@@ -6,12 +6,12 @@ use crate::legacy::variables::{Variables, clean};
 
 mod time;
 
-/// Những gì gặp khi đổi.
+/// What was met while rewriting.
 #[derive(Default)]
 pub struct Found {
-    /// Code đặt biến phải chạy trước request.
+    /// Variable-setting code that must run before the request.
     pub setup: Vec<String>,
-    /// Giá trị mặc định của `__P`: tên, giá trị.
+    /// Default values of `__P`: name, value.
     pub properties: Vec<(String, String)>,
     pub notes: BTreeSet<String>,
 }
@@ -118,7 +118,7 @@ fn replace(inside: &str, found: &mut Found) -> String {
         }
         "__P" | "__property" if is_plain && !first.is_empty() => {
             let variable = clean(first);
-            // `__P(tên, mặc định)`, còn `__property(tên, biến, mặc định)`.
+            // `__P(name, default)`, and `__property(name, variable, default)`.
             let default = match name {
                 "__P" => arguments.get(1),
                 _ => arguments.get(2),
@@ -126,20 +126,21 @@ fn replace(inside: &str, found: &mut Found) -> String {
             let default = default.copied().unwrap_or("1").to_owned();
             found.properties.push((variable.clone(), default));
             found.notes.insert(
-                "property của JMeter (__P) thành biến của collection, mang giá trị mặc định".into(),
+                "JMeter properties (__P) became collection variables holding their default values"
+                    .into(),
             );
             braced(&variable)
         }
         _ => {
             found.notes.insert(format!(
-                "hàm {name} chưa chuyển được, chữ được giữ nguyên để sửa tay"
+                "function {name} could not be converted, the text was left as is to fix by hand"
             ));
             format!("${{{inside}}}")
         }
     }
 }
 
-/// Biến mà người viết test plan đặt tên thì request sau còn dùng, biến app tự đặt tên thì không.
+/// A variable the test plan author named is used by later requests, one the app names is not.
 fn assign(found: &mut Found, given: &str, own: &str, code: &str) -> String {
     if given.is_empty() {
         let variable = clean(own);
@@ -165,7 +166,7 @@ fn quoted(text: &str) -> String {
     serde_json::Value::String(text.to_owned()).to_string()
 }
 
-/// Thêm biến cho các `__P` đã gặp.
+/// Add variables for the `__P`s met.
 pub fn declare_properties(found: &mut Found, variables: &mut Variables) {
     for (name, value) in std::mem::take(&mut found.properties) {
         if !variables.has(&name) {

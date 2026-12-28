@@ -3,32 +3,32 @@ use s1post_store::{BodyDoc, BodyKind, Field};
 
 use super::multipart;
 
-/// Một mẩu dữ liệu từ các cờ `--data…`.
+/// One piece of data from the `--data…` flags.
 #[derive(Debug)]
 pub(super) enum Piece {
     Raw(String),
-    /// Từ `--data-urlencode`: `value` chưa mã hóa.
+    /// From `--data-urlencode`: `value` is not encoded yet.
     Plain {
         name: Option<String>,
         value: String,
     },
-    /// Từ `--json`: nối thẳng vào phần trước, không có dấu `&`.
+    /// From `--json`: appended directly to what precedes, without `&`.
     Json(String),
     File(String),
 }
 
 pub(super) const FORM: &str = "application/x-www-form-urlencoded";
 
-/// Phải làm gì với header `Content-Type` để request gửi đi đúng như curl.
+/// What to do with the `Content-Type` header so the request is sent exactly as curl would.
 #[derive(Debug, PartialEq)]
 pub(super) enum TypeHeader {
     Keep,
-    /// App tự thêm đúng giá trị này theo kiểu body.
+    /// The app adds exactly this value based on the body type.
     Drop,
     Add(&'static str),
 }
 
-/// `typed` là `Content-Type` ghi trong lệnh; `hidden` là lệnh yêu cầu không gửi header đó.
+/// `typed` is the `Content-Type` written in the command; `hidden` means the command asks not to send that header.
 pub(super) fn from_data(
     pieces: &[Piece],
     typed: Option<&str>,
@@ -46,7 +46,7 @@ pub(super) fn from_data(
     for piece in pieces {
         if let Piece::File(path) = piece {
             notes.push(format!(
-                "chưa ghép được nội dung file {path} với phần dữ liệu còn lại; hãy tự thêm vào body"
+                "could not merge the content of file {path} with the rest of the data; add it to the body yourself"
             ));
         }
     }
@@ -78,8 +78,8 @@ pub(super) fn from_data(
         }
         if guessed == BodyKind::Json && !hidden {
             notes.push(format!(
-                "lệnh không ghi Content-Type nên curl gửi JSON này với kiểu {FORM}; \
-                 nếu server cần JSON thì xóa header Content-Type"
+                "the command has no Content-Type, so curl sends this JSON as {FORM}; \
+                if the server expects JSON, remove the Content-Type header"
             ));
         }
         return (raw(guessed), default_type(None, hidden));
@@ -90,7 +90,7 @@ pub(super) fn from_data(
         .unwrap_or_default()
         .trim()
         .to_lowercase();
-    // Có thêm `charset` hay phần khác thì phải giữ header người dùng ghi.
+    // With a `charset` or other parts, keep the header the user wrote.
     let keep_unless = |usual: &str| match typed.trim().eq_ignore_ascii_case(usual) {
         true => TypeHeader::Drop,
         false => TypeHeader::Keep,
@@ -124,7 +124,7 @@ fn default_type(typed: Option<&str>, hidden: bool) -> TypeHeader {
     }
 }
 
-/// Dữ liệu như curl sẽ gửi.
+/// The data as curl would send it.
 fn joined(pieces: &[Piece]) -> String {
     let mut text = String::new();
     for piece in pieces {
@@ -149,8 +149,8 @@ const UNRESERVED: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'_')
     .remove(b'~');
 
-/// Chỉ mã hóa những dấu làm URL bị hiểu khác đi. Phần còn lại app tự mã hóa lúc gửi, nên người dùng
-/// vẫn đọc được chữ có dấu trong bảng param.
+/// Encode only the characters that would change how the URL is read. The app encodes the rest when sending, so the user
+/// can still read non-ASCII text in the params table.
 fn readable(text: &str) -> String {
     let mut out = String::new();
     for c in text.chars() {
@@ -163,7 +163,7 @@ fn readable(text: &str) -> String {
     out
 }
 
-/// Dữ liệu khi nó nằm sau dấu `?`.
+/// The data when it sits after the `?`.
 pub(super) fn as_query(pieces: &[Piece]) -> String {
     let texts = pieces.iter().filter_map(|piece| match piece {
         Piece::Raw(raw) | Piece::Json(raw) => Some(raw.clone()),
@@ -183,13 +183,13 @@ fn named(name: Option<&str>, value: &str) -> String {
     }
 }
 
-/// `None` khi có chỗ không phải là cặp `tên=giá trị`, lúc đó phải gửi nguyên văn.
+/// `None` when some part is not a `name=value` pair, in which case it must be sent verbatim.
 fn fields(pieces: &[Piece]) -> Option<Vec<Field>> {
     let mut fields = vec![];
     for piece in pieces {
         match piece {
             Piece::Raw(raw) => {
-                // XML hay `cpu,host=a value=1` cũng có dấu bằng, nhưng mã hóa lại thì server không đọc được.
+                // XML or `cpu,host=a value=1` also have equals signs, but re-encoded the server could not read them.
                 let is_odd = |c: char| c.is_whitespace() || "<>\"',;".contains(c);
                 if raw.contains(char::is_control) {
                     return None;

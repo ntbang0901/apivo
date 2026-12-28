@@ -3,10 +3,10 @@ use s1post_store::{EnvironmentDoc, VariableDoc};
 
 use crate::{Beside, Bundle, Chosen, Format, Source, Unreadable, text::decode};
 
-/// `id` của định dạng này, để nơi nhập biết giá trị phải ở lại trên máy.
+/// `id` of this format, so the importer knows the values must stay on this machine.
 pub const DOTENV: &str = "dotenv";
 
-/// File `.env` của một dự án thành một môi trường.
+/// A project's `.env` file into an environment.
 pub struct Dotenv;
 
 impl Format for Dotenv {
@@ -48,8 +48,8 @@ impl Format for Dotenv {
             if text.contains("${") {
                 bundle.note(
                     variable.name.clone(),
-                    "giá trị nhắc tới biến khác bằng ${…} được giữ nguyên như chữ. Muốn lấy giá trị của \
-                     biến kia thì đổi thành {{tên biến}}",
+                    "values that refer to another variable with ${…} are kept as text. To use the other \
+                    variable's value, write {{variable name}} instead",
                 );
             }
         }
@@ -62,7 +62,7 @@ impl Format for Dotenv {
     }
 }
 
-/// Chữ dán vào không có tên file, nên mọi dòng đều phải có dạng `TEN=giá trị` mới được nhận.
+/// Pasted text has no file name, so every line has to look like `NAME=value` to be accepted.
 fn looks_like_dotenv(text: &str) -> bool {
     let mut lines = text
         .lines()
@@ -82,7 +82,7 @@ fn looks_like_dotenv(text: &str) -> bool {
     lines.peek().is_some() && lines.all(is_pair)
 }
 
-/// `.env.staging` và `staging.env` đều là "staging".
+/// `.env.staging` and `staging.env` are both "staging".
 fn environment_name(file: &str) -> String {
     let short = file
         .strip_prefix(".env.")
@@ -94,11 +94,11 @@ fn environment_name(file: &str) -> String {
     }
 }
 
-/// Thông báo gốc ghi số dòng lẫn trong câu; tách ra để giao diện chỉ được đúng dòng.
+/// The original message has the line number inside the sentence; split it out so the UI can point at the line.
 fn unreadable(error: ModelError) -> Unreadable {
     let whole = error.to_string();
     let placed = whole
-        .strip_prefix("file .env, dòng ")
+        .strip_prefix(".env file, line ")
         .and_then(|rest| rest.split_once(": "))
         .and_then(|(line, reason)| Some((line.parse().ok()?, reason)));
     match placed {
@@ -110,7 +110,7 @@ fn unreadable(error: ModelError) -> Unreadable {
     }
 }
 
-/// Đoán một biến có phải bí mật không, theo tên hoặc vì giá trị là địa chỉ có kèm mật khẩu.
+/// Guess whether a variable is secret, by its name or because the value is a URL with a password.
 pub fn looks_secret(name: &str, value: &str) -> bool {
     const WORDS: [&str; 16] = [
         "token",
@@ -133,7 +133,7 @@ pub fn looks_secret(name: &str, value: &str) -> bool {
     let mut words = vec![String::new()];
     let mut after_lower = false;
     for c in name.chars() {
-        // `clientSecret` là hai từ, còn `APIKEY` là một.
+        // `clientSecret` is two words, `APIKEY` is one.
         if !c.is_alphanumeric() || (c.is_uppercase() && after_lower) {
             words.push(String::new());
         }
@@ -144,7 +144,7 @@ pub fn looks_secret(name: &str, value: &str) -> bool {
         }
         after_lower = c.is_lowercase() || c.is_ascii_digit();
     }
-    // Nhiều tên viết liền không phân từ, như `clientsecret`.
+    // Many names are written without word breaks, such as `clientsecret`.
     let joined = |word: &String| {
         let ends = ["secret", "password", "passwd", "token"];
         ends.iter().any(|end| word.ends_with(end))
@@ -222,6 +222,7 @@ mod tests {
         let error = read(".env", "A=1\nMẬT KHẨU=xyz123").unwrap_err();
         assert_eq!(error.at, Some((2, 1)));
         assert!(!error.message.contains("xyz123"), "{}", error.message);
+        assert!(!error.message.contains(".env file"), "{}", error.message);
     }
 
     #[test]
@@ -238,11 +239,11 @@ mod tests {
                 bytes: text.as_bytes(),
             })
         };
-        assert!(accepts("A=1\n# ghi chú\n\nexport B_C='x y'"));
+        assert!(accepts("A=1\n# note\n\nexport B_C='x y'"));
         assert!(!accepts("https://a.b/?x=1"));
         assert!(!accepts("curl https://a.b -d x=1"));
         assert!(!accepts("{\"a\": \"b=c\"}"));
-        assert!(!accepts("# chỉ có ghi chú"));
+        assert!(!accepts("# only a comment"));
         assert!(!accepts(""));
     }
 

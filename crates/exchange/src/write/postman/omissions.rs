@@ -1,4 +1,4 @@
-//! Những gì của s1post mà file của Postman không chứa được.
+//! What s1post has that Postman files cannot hold.
 
 use s1post_core::Auth;
 use s1post_oauth::missing_in_postman;
@@ -50,7 +50,7 @@ fn push(item: &str, notes: Vec<OmissionNote>, found: &mut Vec<Omission>) {
     }));
 }
 
-/// Những gì nằm trong biến của một môi trường hay biến toàn cục.
+/// What sits in the variables of an environment or the globals.
 fn of_scope(doc: &EnvironmentDoc) -> Vec<OmissionNote> {
     let value = serde_json::to_value(doc).unwrap_or_default();
     let mut notes = vec![];
@@ -61,7 +61,7 @@ fn of_scope(doc: &EnvironmentDoc) -> Vec<OmissionNote> {
     notes
 }
 
-/// Biến bí mật trỏ vào két giữ nguyên tên và để trống, khác với `{{vault:…}}` viết giữa chữ.
+/// Secret variables pointing into the vault keep their name and are left empty, unlike `{{vault:…}}` written in text.
 fn pointer_note(variables: &[VariableDoc]) -> Option<OmissionNote> {
     let pointers: Vec<String> = variables
         .iter()
@@ -194,7 +194,7 @@ fn vault_note(doc: &Value) -> Option<OmissionNote> {
     })
 }
 
-/// Khóa người dùng tự ghi vào file YAML. `postman` giữ phần đọc được từ Postman và được ghi lại.
+/// Keys the user added to the YAML file by hand. `postman` holds what was read from Postman and is written back.
 fn unknown_keys(extra: &Map<String, Value>) -> Option<OmissionNote> {
     let keys: Vec<&str> = extra
         .keys()

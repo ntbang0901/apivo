@@ -1,9 +1,9 @@
 use super::cursor::Cursor;
 
-/// Phần trong `$'…'`, sau dấu mở. DevTools dùng dạng này cho chữ có dấu nháy và ký tự điều khiển.
-/// `None` khi không thấy dấu đóng.
+/// What is inside `$'…'`, after the opening mark. DevTools uses this form for text with quotes and control characters.
+/// `None` when no closing mark is found.
 pub(super) fn read(source: &mut Cursor) -> Option<String> {
-    // `\x` là một byte, và nhiều byte mới thành một chữ có dấu.
+    // `\x` is one byte, and several bytes make one non-ASCII character.
     let mut bytes: Vec<u8> = vec![];
     loop {
         let c = match source.next()? {
@@ -37,7 +37,7 @@ pub(super) fn read(source: &mut Cursor) -> Option<String> {
     }
 }
 
-/// DevTools viết emoji thành hai mã `\u` liền nhau.
+/// DevTools writes an emoji as two adjacent `\u` codes.
 fn unicode(source: &mut Cursor) -> char {
     let first = digits(source, 16, 4) as u16;
     let mut units = vec![first];

@@ -11,7 +11,7 @@ use crate::{
     script::{Dialect, translate_scripts},
 };
 
-/// `<<tên>>` thành `{{tên}}`.
+/// `<<name>>` becomes `{{name}}`.
 pub(super) fn variables_in(text: &str) -> String {
     foreign::rewrite(text, "<<", ">>", &mut |name| {
         let name = name.trim();
@@ -19,7 +19,7 @@ pub(super) fn variables_in(text: &str) -> String {
     })
 }
 
-/// `None` khi mục này không phải một request.
+/// `None` when this item is not a request.
 pub(super) fn read(raw: &Value, at: &str, bundle: &mut Bundle) -> Option<RequestDoc> {
     let upgraded = legacy::upgrade(raw);
     let raw = upgraded.as_ref().unwrap_or(raw);
@@ -59,7 +59,7 @@ pub(super) fn read(raw: &Value, at: &str, bundle: &mut Bundle) -> Option<Request
 }
 
 pub(super) fn scripts(value: &Value) -> Scripts {
-    // Bản mới mở đầu script bằng `export {};` để trình soạn hiểu kiểu.
+    // New versions start scripts with `export {};` so the editor understands the types.
     let read = |key: &str| {
         let text = field_of(value, key);
         let rest = text.trim_start();
@@ -72,7 +72,7 @@ pub(super) fn scripts(value: &Value) -> Scripts {
     }
 }
 
-/// Bảng `[{key, value, active, description}]`.
+/// A `[{key, value, active, description}]` table.
 pub(super) fn fields(value: &Value, key: &str) -> Vec<Field> {
     list_of(value, key)
         .iter()
@@ -86,8 +86,8 @@ pub(super) fn fields(value: &Value, key: &str) -> Vec<Field> {
         .collect()
 }
 
-/// Biến của riêng request: chỗ đứng làm một đoạn đường dẫn thì thành tham số đường dẫn, chỗ khác thì
-/// đặt biến ngay trước khi gửi.
+/// Request-level variables: one standing as a path segment becomes a path variable, the rest are
+/// set right before sending.
 fn request_variables(raw: &Value, doc: &mut RequestDoc) {
     let mut lines = vec![];
     for variable in fields(raw, "requestVariables") {
@@ -115,7 +115,7 @@ fn request_variables(raw: &Value, doc: &mut RequestDoc) {
     foreign::prepend(lines, &mut doc.scripts.before_request);
 }
 
-/// `None` là lấy của cấp cha.
+/// `None` inherits from the parent.
 pub(super) fn auth(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthDoc> {
     let kind = field_of(value, "authType");
     if matches!(kind.as_str(), "" | "inherit") {
@@ -213,7 +213,9 @@ pub(super) fn auth(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
         other => {
             bundle.note(
                 at,
-                format!("chưa có kiểu xác thực {other}, hãy chọn lại ở tab Xác thực"),
+                format!(
+                    "auth type {other} is not supported, choose another on the Authorization tab"
+                ),
             );
             return no_auth();
         }
@@ -222,7 +224,7 @@ pub(super) fn auth(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
 }
 
 fn oauth2(value: &Value, place: &str) -> AuthDoc {
-    // Đời đầu ghi các ô ngay trong mục xác thực, đời sau gom vào `grantTypeInfo`.
+    // The first generation writes the fields in the auth section, later ones gather them in `grantTypeInfo`.
     let info = value.get("grantTypeInfo").unwrap_or(value);
     let get = |key: &str| field_of(info, key);
     let first = |keys: [&str; 2]| {
@@ -243,7 +245,7 @@ fn oauth2(value: &Value, place: &str) -> AuthDoc {
         "IN_BODY" => "body",
         _ => "header",
     };
-    // Hai cách không cần người đăng nhập gửi thẳng tới `authEndpoint` để lấy token.
+    // The two grant types without a user sign-in post straight to `authEndpoint` for a token.
     let direct = matches!(grant, "client_credentials" | "password_credentials");
     let (login, token) = match direct {
         true => (String::new(), first(["tokenEndpoint", "authEndpoint"])),
@@ -282,7 +284,7 @@ fn oauth2(value: &Value, place: &str) -> AuthDoc {
     auth
 }
 
-/// Một tham số thêm vào lời xin token.
+/// One extra param of the token request.
 fn extra(row: &Value) -> Option<Value> {
     let key = field_of(row, "key");
     if key.is_empty() {
@@ -313,7 +315,7 @@ fn body(value: &Value, at: &str, bundle: &mut Bundle) -> BodyDoc {
             if parts.iter().any(|one| one.kind == PartKind::File) {
                 bundle.note(
                     at,
-                    "Hoppscotch không xuất file đính kèm, hãy chọn lại file trước khi gửi",
+                    "Hoppscotch does not export attached files, pick the file again before sending",
                 );
             }
             BodyDoc {
@@ -330,7 +332,7 @@ fn body(value: &Value, at: &str, bundle: &mut Bundle) -> BodyDoc {
         "application/octet-stream" => {
             bundle.note(
                 at,
-                "Hoppscotch không xuất file làm body, hãy chọn lại file trước khi gửi",
+                "Hoppscotch does not export the body file, pick it again before sending",
             );
             BodyDoc {
                 kind: BodyKind::File,
@@ -345,7 +347,7 @@ fn body(value: &Value, at: &str, bundle: &mut Bundle) -> BodyDoc {
     }
 }
 
-/// Form được ghi mỗi dòng một cặp `khóa: giá trị`, dòng tắt bắt đầu bằng `#`.
+/// A form is written one `key: value` pair per line, disabled lines start with `#`.
 fn form_lines(text: &str) -> Vec<Field> {
     text.lines()
         .filter(|line| !line.trim().is_empty())

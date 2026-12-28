@@ -1,4 +1,4 @@
-//! Thunder Client: file xuất, thư mục `thunder-tests/` trong repo, và thư mục dữ liệu trong VS Code.
+//! Thunder Client: exported files, the `thunder-tests/` folder in a repo, and the data folder in VS Code.
 
 mod chain;
 mod environment;
@@ -17,7 +17,7 @@ use crate::{
 
 pub struct ThunderClient;
 
-/// Danh sách collection của cả thư mục dữ liệu; request nằm ở file bên cạnh.
+/// The collection list of the whole data folder; requests sit in the file beside it.
 pub(crate) const COLLECTIONS: &str = "thunderCollection.json";
 pub(crate) const REQUESTS: &str = "thunderclient.json";
 pub(crate) const ENVIRONMENTS: &str = "thunderEnvironment.json";
@@ -45,7 +45,7 @@ impl Format for ThunderClient {
     fn read(&self, source: &Source, _: &Chosen, beside: &dyn Beside) -> Result<Bundle, Unreadable> {
         let file = foreign::json(source.bytes)?;
         let mut bundle = Bundle::default();
-        // Đọc theo nội dung, không theo tên: file xuất hay được đổi thành `thunderclient.json`.
+        // Read by content, not by name: exported files are often renamed `thunderclient.json`.
         match &file {
             Value::Array(list) => {
                 let mut requests = vec![];
@@ -75,7 +75,7 @@ impl Format for ThunderClient {
     }
 }
 
-/// Request của thư mục dữ liệu nằm ở file cạnh danh sách collection.
+/// Requests of the data folder are in the file beside the collection list.
 fn requests_beside(beside: &dyn Beside, bundle: &mut Bundle) -> Vec<Value> {
     let Ok(bytes) = beside.read(REQUESTS) else {
         return vec![];
@@ -84,7 +84,7 @@ fn requests_beside(beside: &dyn Beside, bundle: &mut Bundle) -> Vec<Value> {
         Ok(Value::Array(list)) => list,
         Ok(one) => list_of(&one, "requests").to_vec(),
         Err(error) => {
-            bundle.note(REQUESTS, format!("{error}, nên không có request nào"));
+            bundle.note(REQUESTS, format!("{error}, so there are no requests"));
             vec![]
         }
     }

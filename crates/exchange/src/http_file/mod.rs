@@ -1,4 +1,4 @@
-//! File `.http` và `.rest` của JetBrains HTTP Client và VS Code REST Client, kèm file môi trường của chúng.
+//! `.http` and `.rest` files of JetBrains HTTP Client and VS Code REST Client, with their environment files.
 
 mod auth;
 mod body;
@@ -18,7 +18,7 @@ use variables::{Names, id_of};
 
 const PUBLIC: &str = "http-client.env.json";
 const PRIVATE: &str = "http-client.private.env.json";
-/// Biến dùng chung cho mọi môi trường của REST Client.
+/// Variables shared by every REST Client environment.
 const SHARED: &str = "$shared";
 
 pub struct HttpFile;
@@ -55,7 +55,7 @@ impl Format for HttpFile {
     }
 }
 
-/// Chữ dán vào phải mở đầu bằng một dòng request, sau chú thích và biến.
+/// Pasted text must start with a request line, after comments and variables.
 fn looks_like_requests(text: &str) -> bool {
     let first = text.lines().map(str::trim).find(|line| {
         !line.is_empty() && !["#", "//", "@"].iter().any(|start| line.starts_with(start))
@@ -69,7 +69,7 @@ fn looks_like_requests(text: &str) -> bool {
     first.starts_with(method) && schemes.iter().any(|one| url.starts_with(one))
 }
 
-/// Nhiều file `.http` cùng thư mục dùng chung file môi trường, nên chỉ file đứng đầu mang theo nó.
+/// Several `.http` files in a folder share the environment files, so only the first file carries them.
 fn takes_environments(name: &str, beside: &dyn Beside) -> bool {
     let is_request_file = |path: &&String| {
         let lower = path.to_ascii_lowercase();
@@ -92,12 +92,14 @@ fn requests(
     for line in &file.skipped {
         bundle.note(
             "",
-            format!("dòng `{line}` gọi sang request khác, chưa có thứ tương ứng nên bị bỏ"),
+            format!(
+                "line `{line}` calls another request, which has no equivalent, so it was skipped"
+            ),
         );
     }
     if file.blocks.is_empty() {
         return Err(Unreadable::new(
-            "không thấy request nào. Mỗi request mở đầu bằng một dòng như GET https://…",
+            "no request found. Each request starts with a line such as GET https://…",
         ));
     }
     let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
@@ -134,7 +136,7 @@ fn requests(
         let at = foreign::place(collection_name, title);
         let method = block.request_line.split_whitespace().next();
         if method == Some("GRPC") {
-            bundle.note(title, "request gRPC chưa nhập được");
+            bundle.note(title, "gRPC requests cannot be imported yet");
             continue;
         }
         let doc = request::read(block, title, &at, beside, bundle);
@@ -167,7 +169,7 @@ fn requests(
     for lost in std::mem::take(&mut names.lost) {
         bundle.note(
             "",
-            format!("“{lost}” chưa có thứ tương ứng nên giữ nguyên chữ, hãy sửa tay"),
+            format!("“{lost}” has no equivalent and was left as text, fix it by hand"),
         );
     }
     let public = beside.read(PUBLIC).ok();
@@ -196,7 +198,7 @@ fn requests(
     Ok(())
 }
 
-/// Đổi biến trong một request vừa đọc.
+/// Rewrite the variables of a request just read.
 fn convert(tree: &mut Tree, names: &mut Names, block: &parse::Block, bundle: &mut Bundle) {
     let prompts: Vec<(&str, String)> = block
         .directives
@@ -234,7 +236,7 @@ fn convert(tree: &mut Tree, names: &mut Names, block: &parse::Block, bundle: &mu
     for lost in std::mem::take(&mut names.lost) {
         bundle.note(
             &title,
-            format!("“{lost}” chưa có thứ tương ứng nên giữ nguyên chữ, hãy sửa tay"),
+            format!("“{lost}” has no equivalent and was left as text, fix it by hand"),
         );
     }
 }
@@ -246,7 +248,7 @@ fn object(bytes: Option<&[u8]>) -> Result<serde_json::Map<String, Value>, Unread
     match foreign::json(bytes)? {
         Value::Object(map) => Ok(map),
         _ => Err(Unreadable::new(
-            "file môi trường phải là một object, mỗi khóa là tên một môi trường",
+            "an environment file must be an object whose keys are environment names",
         )),
     }
 }
@@ -268,9 +270,9 @@ fn environments(
                 continue;
             };
             for (key, value) in map {
-                // Cấu hình đăng nhập và SSL của HTTP Client không phải biến.
+                // The auth and SSL settings of HTTP Client are not variables.
                 if value.is_object() || value.is_array() {
-                    bundle.note(name, format!("mục {key} không phải biến nên bị bỏ qua"));
+                    bundle.note(name, format!("{key} is not a variable, so it was skipped"));
                     continue;
                 }
                 let mut doc = foreign::variable(key, value.clone());
@@ -306,7 +308,7 @@ fn shared_variables(public: Option<&[u8]>, private: Option<&[u8]>) -> Vec<Variab
     found
 }
 
-/// Biến môi trường của hệ điều hành và của file `.env` thành biến bí mật của collection.
+/// Operating system variables and `.env` variables become secret variables of the collection.
 fn outside_variables(
     names: &[String],
     beside: &dyn Beside,
@@ -336,8 +338,8 @@ fn outside_variables(
         bundle.note(
             place,
             format!(
-                "biến môi trường {} không có trong file .env, hãy điền giá trị ở bảng biến của \
-                 collection",
+                "environment variable {} is not in the .env file, fill in its value in the collection \
+                variables",
                 missing.join(", ")
             ),
         );

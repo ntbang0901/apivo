@@ -1,4 +1,4 @@
-//! Đi hết thư mục của một collection và xếp thành một tài liệu OpenCollection.
+//! Walk the folder of a collection and arrange it into one OpenCollection document.
 
 use std::collections::BTreeMap;
 
@@ -23,7 +23,7 @@ impl Dir {
             })
     }
 
-    /// Folder đứng trước request, mỗi loại theo `seq` rồi tên, đúng như thanh bên của Bruno.
+    /// Folders come before requests, each kind by `seq` then name, just like Bruno's sidebar.
     fn items(self) -> Vec<Value> {
         let order = |a: &Value, b: &Value| {
             let seq = |value: &Value| value["info"]["seq"].as_f64().unwrap_or(f64::MAX);
@@ -42,7 +42,7 @@ impl Dir {
                 folder["items"] = items.into();
                 folder
             })
-            // Thư mục chỉ chứa file đính kèm hay dữ liệu thì không phải folder của collection.
+            // A folder holding only attachments or data is not a folder of the collection.
             .filter(|folder| {
                 !folder["items"].as_array().is_some_and(Vec::is_empty)
                     || folder.get("request").is_some()
@@ -56,7 +56,7 @@ impl Dir {
     }
 }
 
-/// Gán vào một `Value` không phải object thì `serde_json` dừng cả app.
+/// Assigning into a `Value` that is not an object makes `serde_json` crash the whole app.
 fn object(value: Value) -> Value {
     match value {
         Value::Object(_) => value,
@@ -64,7 +64,7 @@ fn object(value: Value) -> Value {
     }
 }
 
-/// Đặt `info.name` cho phần tử chưa có tên.
+/// Set `info.name` on items without a name.
 fn set_missing_name(document: &mut Value, name: String) {
     if field_of(&document["info"], "name").is_empty() {
         document["info"] = object(document["info"].take());
@@ -77,7 +77,7 @@ fn skipped(path: &str) -> bool {
         .any(|part| part == "node_modules" || part.starts_with('.'))
 }
 
-/// Tên file không kèm đuôi, `None` khi đuôi không thuộc `endings`.
+/// File name without extension, `None` when the extension is not in `endings`.
 fn stem<'a>(path: &'a str, endings: &[&str]) -> Option<&'a str> {
     let name = path.rsplit('/').next().unwrap_or(path);
     endings.iter().find_map(|end| name.strip_suffix(end))
@@ -87,13 +87,13 @@ fn read(path: &str, beside: &dyn Beside, bundle: &mut Bundle) -> Option<Vec<u8>>
     match beside.read(path) {
         Ok(bytes) => Some(bytes),
         Err(error) => {
-            bundle.note(path, format!("không đọc được file: {error}"));
+            bundle.note(path, format!("could not read the file: {error}"));
             None
         }
     }
 }
 
-/// Thư mục file `.bru`.
+/// A folder of `.bru` files.
 pub(super) fn bru(name: &str, beside: &dyn Beside, bundle: &mut Bundle) -> Value {
     let mut root = Dir::default();
     let mut top = json!({});
@@ -111,7 +111,7 @@ pub(super) fn bru(name: &str, beside: &dyn Beside, bundle: &mut Bundle) -> Value
                 let line = error.at.map_or(0, |(line, _)| line);
                 bundle.note(
                     &path,
-                    format!("{} (dòng {line}) nên file này bị bỏ qua", error.message),
+                    format!("{} (line {line}), so this file was skipped", error.message),
                 );
                 continue;
             }
@@ -134,7 +134,7 @@ pub(super) fn bru(name: &str, beside: &dyn Beside, bundle: &mut Bundle) -> Value
     top
 }
 
-/// Thư mục OpenCollection: thêm `items` và `environments` vào `opencollection.yml`.
+/// An OpenCollection folder: add `items` and `environments` to `opencollection.yml`.
 pub(super) fn yaml(top: &mut Value, beside: &dyn Beside, bundle: &mut Bundle) {
     let mut root = Dir::default();
     let mut environments = vec![];
@@ -151,7 +151,7 @@ pub(super) fn yaml(top: &mut Value, beside: &dyn Beside, bundle: &mut Bundle) {
                 let line = error.at.map_or(0, |(line, _)| line);
                 bundle.note(
                     &path,
-                    format!("{} (dòng {line}) nên file này bị bỏ qua", error.message),
+                    format!("{} (line {line}), so this file was skipped", error.message),
                 );
                 continue;
             }

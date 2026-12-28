@@ -1,6 +1,6 @@
-//! Insomnia: file xuất v4 (JSON, YAML), v5 (YAML) và thư mục dữ liệu của app trên máy.
+//! Insomnia: v4 export files (JSON, YAML), v5 (YAML) and the app's data folder on this machine.
 //!
-//! Cả ba được đưa về cùng một danh sách phần tử như file v4, rồi dựng thành collection một lần.
+//! All three are turned into one list of items like a v4 file, then built into a collection once.
 
 mod auth;
 mod build;
@@ -54,7 +54,7 @@ impl Format for Insomnia {
         };
         build::build(&resources, beside, &mut bundle);
         if bundle.collections.is_empty() && bundle.environments.is_empty() {
-            bundle.note("", "không có collection hay môi trường nào trong này");
+            bundle.note("", "there are no collections or environments in this");
         }
         foreign::unique_notes(&mut bundle);
         Ok(bundle)
@@ -77,7 +77,7 @@ fn exported(bytes: &[u8]) -> Result<Vec<Value>, Unreadable> {
             resources.extend_from_slice(list_of(document, "resources"));
         } else {
             return Err(Unreadable::new(
-                "file xuất của Insomnia phải có mục resources hoặc type: …insomnia.rest/…",
+                "an Insomnia export must have a resources section or type: …insomnia.rest/…",
             ));
         }
     }

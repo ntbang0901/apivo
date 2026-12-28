@@ -8,7 +8,7 @@ use super::hide_secrets;
 use crate::testing::*;
 use crate::{Alone, Bundle};
 
-/// Chạy được trọn vẹn: server nhận đúng những gì file gốc viết.
+/// Runs all the way: the server receives exactly what the original file writes.
 #[tokio::test(flavor = "multi_thread")]
 async fn secrets_inside_xml_graphql_and_scripts_leave_the_workspace_and_are_still_sent() {
     let server = Server::start();
@@ -96,7 +96,7 @@ fn a_common_word_used_as_a_password_does_not_rewrite_the_code() {
     assert!(!script.contains("della"), "{script}");
 }
 
-/// Giá trị có chữ như `secret`, `pass` vẫn là mật khẩu thật khi nó đứng dưới tên của một mật khẩu.
+/// A value with text such as `secret` or `pass` is still a real password under the name of a password.
 #[test]
 fn a_password_made_of_secret_sounding_words_is_still_hidden() {
     let file = r#"### XML
@@ -120,7 +120,7 @@ GET https://api.test/js
     assert!(written.contains("access_token"), "{written}");
 }
 
-/// Thay token ngắn trước thì phần đuôi của token dài còn nguyên trong file.
+/// Replacing the short token first would leave the tail of the long one in the file.
 #[test]
 fn a_secret_that_starts_another_secret_does_not_leave_its_tail_behind() {
     let file = "GET https://api.test/a\nAuthorization: Bearer khoa-chung-01\n\n###\n\
@@ -135,7 +135,7 @@ fn a_secret_that_starts_another_secret_does_not_leave_its_tail_behind() {
     );
 }
 
-/// Bản ghi của trình duyệt có thể có cả nghìn cookie khác nhau, kể hết tên thì lấp mất phần xem trước.
+/// A browser capture may hold a thousand cookies, and listing every name would bury the preview.
 #[test]
 fn the_note_names_only_a_few_of_many_hidden_secrets() {
     let file: String = (1..=30)
@@ -147,13 +147,13 @@ fn the_note_names_only_a_few_of_many_hidden_secrets() {
     let note = bundle
         .notes
         .iter()
-        .find(|note| note.text.contains("30 giá trị bí mật"));
-    let text = &note.expect("có lời chú").text;
-    assert!(text.contains("cookie8 và 22 biến nữa."), "{text}");
+        .find(|note| note.text.contains("collection (30)"));
+    let text = &note.expect("there is a note").text;
+    assert!(text.contains("cookie8 and 22 more."), "{text}");
     assert!(!text.contains("cookie9"), "{text}");
 }
 
-/// Tin mở đầu của WebSocket thường chính là lời đăng nhập.
+/// The opening message of a WebSocket is often the sign-in.
 #[test]
 fn secrets_of_a_websocket_leave_the_workspace_too() {
     let socket = WebSocketDoc {
@@ -178,7 +178,7 @@ fn secrets_of_a_websocket_leave_the_workspace_too() {
     hide_secrets(&mut tree, &Alone, &mut Bundle::default());
 
     let Doc::WebSocket(socket) = tree.children[0].doc.as_ref() else {
-        panic!("mất WebSocket");
+        panic!("lost the WebSocket");
     };
     let written = serde_json::to_string(socket).unwrap();
     for secret in [
@@ -196,7 +196,7 @@ fn secrets_of_a_websocket_leave_the_workspace_too() {
         "{written}"
     );
     let Doc::Collection(collection) = tree.doc.as_ref() else {
-        panic!("mất collection");
+        panic!("lost the collection");
     };
     assert_eq!(collection.variables.len(), 5, "{:?}", collection.variables);
     assert!(collection.variables.iter().all(|variable| variable.secret));

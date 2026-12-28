@@ -1,6 +1,6 @@
-//! Cắt một file `.http` thành từng request: phần đầu, dòng request, header, body, script.
+//! Cut a `.http` file into requests: preamble, request line, headers, body, script.
 
-/// Một đoạn script viết ngay trong file, hoặc đường dẫn tới file chứa nó.
+/// A script written inline, or the path to the file holding it.
 #[derive(Debug, PartialEq)]
 pub(super) enum Code {
     Inline(String),
@@ -9,28 +9,28 @@ pub(super) enum Code {
 
 #[derive(Debug, Default)]
 pub(super) struct Block {
-    /// Dòng đầu của block, tính từ 1.
+    /// First line of the block, counted from 1.
     pub line: usize,
-    /// Chữ sau `###`.
+    /// Text after `###`.
     pub title: String,
-    /// Các dòng `# @tên giá trị`.
+    /// The `# @name value` lines.
     pub directives: Vec<(String, String)>,
-    /// Trống khi block chỉ khai biến.
+    /// Empty when the block only declares variables.
     pub request_line: String,
     pub headers: Vec<(String, String)>,
     pub body: Vec<String>,
     pub before: Vec<Code>,
     pub after: Vec<Code>,
-    /// Response được dặn ghi ra file.
+    /// The response is asked to be written to a file.
     pub saves_response: bool,
 }
 
 #[derive(Debug, Default)]
 pub(super) struct File {
-    /// Biến `@tên = giá trị`, có hiệu lực cho cả file.
+    /// `@name = value` variables, in effect for the whole file.
     pub variables: Vec<(String, String)>,
     pub blocks: Vec<Block>,
-    /// Dòng `import` và `run` của HTTP Client.
+    /// The `import` and `run` lines of HTTP Client.
     pub skipped: Vec<String>,
 }
 
@@ -89,7 +89,7 @@ pub(super) fn parse(text: &str) -> File {
                     part = Part::Url;
                 }
             }
-            // Địa chỉ xuống dòng thì dòng sau thụt vào, hoặc mở đầu bằng `?`, `&`.
+            // A wrapped address continues on indented lines, or lines starting with `?` or `&`.
             Part::Url
                 if !trimmed.is_empty()
                     && (line.starts_with(char::is_whitespace)
@@ -124,7 +124,7 @@ pub(super) fn parse(text: &str) -> File {
     file
 }
 
-/// `HTTP/1.1` đứng cuối dòng đầu phải được giữ ở cuối khi địa chỉ xuống dòng.
+/// `HTTP/1.1` at the end of the first line has to stay last when the address wraps.
 fn joined(line: &str, more: &str) -> String {
     match line.rsplit_once(' ') {
         Some((start, version)) if version.starts_with("HTTP/") => {
@@ -143,7 +143,7 @@ fn finish(file: &mut File, mut block: Block) {
     }
 }
 
-/// `import ./chung.http`, `run #đăng nhập`, `run ./chung.http`.
+/// `import ./shared.http`, `run #login`, `run ./shared.http`.
 fn is_reference(line: &str) -> bool {
     let target = ["import ", "run "]
         .iter()
@@ -178,7 +178,7 @@ fn variable(line: &str) -> Option<(String, String)> {
     is_name.then(|| (name.to_owned(), value.trim().to_owned()))
 }
 
-/// `{% … %}` có thể dài nhiều dòng, còn lại là đường dẫn file.
+/// `{% … %}` may span lines, otherwise it is a file path.
 fn code<'a>(start: &str, lines: &mut impl Iterator<Item = (usize, &'a str)>) -> Code {
     let Some(first) = start.strip_prefix("{%") else {
         return Code::File(start.to_owned());

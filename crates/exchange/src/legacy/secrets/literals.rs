@@ -1,5 +1,5 @@
-//! Bí mật viết trong chuỗi có nháy: code Groovy và JavaScript, JSON chưa hoàn chỉnh, thuộc tính XML.
-//! Biết được nhờ tên đứng ngay trước chuỗi, nên không cần hiểu cú pháp của từng thứ tiếng.
+//! Secrets written in quoted strings: Groovy and JavaScript code, incomplete JSON, XML attributes.
+//! They are recognised by the name right before the string, so no language's syntax needs understanding.
 
 use std::ops::Range;
 
@@ -8,8 +8,8 @@ use serde_json::Value;
 use super::{Variables, hide_header};
 use crate::looks_secret;
 
-/// Vị trí của mọi chuỗi `'…'` và `"…"`, gồm cả dấu nháy. Chuỗi không qua dòng, nên một dấu nháy lẻ
-/// trong lời chú chỉ làm lệch đúng dòng của nó.
+/// Positions of every `'…'` and `"…"` string, quotes included. Strings do not cross lines, so a stray quote
+/// in a comment only throws off its own line.
 pub(super) fn literals(text: &str) -> Vec<Range<usize>> {
     let bytes = text.as_bytes();
     let mut found = vec![];
@@ -41,7 +41,7 @@ fn inside<'t>(text: &'t str, literal: &Range<usize>) -> &'t str {
     &text[literal.start + 1..literal.end - 1]
 }
 
-/// Tên của giá trị thứ `index`: `tên = "…"`, `"tên": "…"`, `tên: ["…"]` hay `gọi("tên", "…")`.
+/// The name of value number `index`: `name = "…"`, `"name": "…"`, `name: ["…"]` or `call("name", "…")`.
 fn name_of<'t>(text: &'t str, all: &[Range<usize>], index: usize) -> Option<&'t str> {
     let before = text[..all[index].start].trim_end();
     let before = before.strip_suffix('[').unwrap_or(before).trim_end();
@@ -67,12 +67,12 @@ fn name_of<'t>(text: &'t str, all: &[Range<usize>], index: usize) -> Option<&'t 
             .take_while(|c| is_part(*c))
             .map(char::len_utf8)
             .sum::<usize>();
-    // `xmlns:key="…"` là khai báo tiền tố.
+    // `xmlns:key="…"` declares a prefix.
     let is_prefix = named[..start].ends_with("xmlns:");
     (!is_prefix && start < named.len()).then(|| &named[start..])
 }
 
-/// Chữ thay cho `value`, `None` khi nó không phải bí mật.
+/// The text replacing `value`, `None` when it is not a secret.
 fn hidden(variables: &mut Variables, name: Option<&str>, value: &str) -> Option<String> {
     if value.trim().is_empty() || value.contains("{{") || value.contains("${") {
         return None;
@@ -95,7 +95,7 @@ fn hidden(variables: &mut Variables, name: Option<&str>, value: &str) -> Option<
     (changed != value).then_some(changed)
 }
 
-/// Viết lại mọi chuỗi bí mật bằng `write`, nhận chuỗi cũ kèm nháy và chữ đã thay tên biến.
+/// Rewrite every secret string with `write`, which gets the old string with quotes and the text with variable names.
 fn rewrite(
     variables: &mut Variables,
     text: &str,
@@ -105,7 +105,7 @@ fn rewrite(
     let all = literals(text);
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
-    // Các phần tử đứng sau trong cùng một danh sách bí mật.
+    // Later elements of the same secret list.
     let mut list: Option<(usize, &str)> = None;
     for (index, one) in all.iter().enumerate() {
         let follows = list.filter(|(end, _)| text[*end..one.start].trim() == ",");
@@ -129,15 +129,15 @@ fn rewrite(
     out + &text[copied..]
 }
 
-/// Chữ để đọc hay để gửi đi. Biến giữ đúng dạng đã viết, kể cả ký tự thoát, để khi thay lại vào chỗ cũ
-/// vẫn ra chữ như trong file.
+/// The text to read or to send. Variables keep the form as written, escapes included, so putting them back
+/// gives the same text as in the file.
 pub fn hide_quoted(variables: &mut Variables, text: &str) -> String {
     rewrite(variables, text, str::to_owned, |quote, changed| {
         format!("{quote}{changed}{quote}")
     })
 }
 
-/// Script sẽ chạy thật: `{{biến}}` trong chuỗi JavaScript không tự thay, nên bọc thành lời gọi.
+/// The script really runs: `{{variables}}` in a JavaScript string are not replaced, so wrap them in a call.
 pub fn hide_script(variables: &mut Variables, code: &str) -> String {
     let read =
         |raw: &str| serde_json::from_str(&format!("\"{raw}\"")).unwrap_or_else(|_| raw.to_owned());
@@ -148,7 +148,7 @@ pub(super) fn replace_in(text: &str) -> String {
     format!("pm.variables.replaceIn({})", Value::String(text.to_owned()))
 }
 
-/// Mật khẩu JSON viết bằng số: `"password": 12`.
+/// JSON passwords written as numbers: `"password": 12`.
 pub(super) fn hide_numbers(variables: &mut Variables, text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
@@ -184,13 +184,13 @@ mod tests {
         let code = "def pwd = 'a\\'b' // don't\n\
                     map = [user: 'an', \"token\": \"t1\", keys: ['x']]\n\
                     headers.put(\"Authorization\", \"Basic YW46MQ==\"); log(\"password\", x)\n\
-                    if (secret != \"s1\" && name == \"n\") get(\"token\") // ghi \"password\" ở đây";
+                    if (secret != \"s1\" && name == \"n\") get(\"token\") // note \"password\" here";
         assert_eq!(
             hide_quoted(&mut variables, code),
             "def pwd = '{{pwd}}' // don't\n\
              map = [user: 'an', \"token\": \"{{token}}\", keys: ['x']]\n\
              headers.put(\"Authorization\", \"Basic {{basic_auth}}\"); log(\"password\", x)\n\
-             if (secret != \"{{secret}}\" && name == \"n\") get(\"token\") // ghi \"password\" ở đây"
+             if (secret != \"{{secret}}\" && name == \"n\") get(\"token\") // note \"password\" here"
         );
         assert_eq!(variables.list.len(), 4);
         assert_eq!(

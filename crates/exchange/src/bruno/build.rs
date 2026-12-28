@@ -1,4 +1,4 @@
-//! Dựng collection và môi trường từ một tài liệu OpenCollection.
+//! Build collections and environments from an OpenCollection document.
 
 use std::collections::{BTreeSet, HashSet};
 
@@ -16,11 +16,11 @@ use crate::{
 pub(super) struct Build<'a> {
     pub bundle: &'a mut Bundle,
     pub variables: Vec<VariableDoc>,
-    /// Tên các biến có trong môi trường, thứ sẽ che biến cùng tên của collection.
+    /// Names of the environment variables, which shadow collection variables of the same name.
     pub elsewhere: HashSet<String>,
-    /// Tên các biến mà script của folder hay request đặt đè lên biến chung.
+    /// Names of the variables that folder or request scripts set over the shared ones.
     pub overridden: BTreeSet<String>,
-    /// Tên các biến môi trường mà script đọc.
+    /// Names of the environment variables the scripts read.
     pub from_process: Vec<String>,
 }
 
@@ -84,8 +84,8 @@ pub(super) fn environments(list: &[Value], bundle: &mut Bundle) {
             bundle.note(
                 &name,
                 format!(
-                    "biến bí mật {} chưa có giá trị vì Bruno không ghi nó vào file. Hãy nhập lại \
-                     trong môi trường này",
+                    "secret variable {} has no value because Bruno does not write it to the file. Enter it again \
+                    in this environment",
                     empty.join(", ")
                 ),
             );
@@ -102,7 +102,7 @@ pub(super) fn environments(list: &[Value], bundle: &mut Bundle) {
 fn variable(row: &Value) -> VariableDoc {
     let name = field_of(row, "name");
     let value = match &row["value"] {
-        // Nhiều giá trị đặt tên thì lấy giá trị đang chọn.
+        // With several named values, take the selected one.
         Value::Array(variants) => variants
             .iter()
             .find(|one| one["selected"] == Value::Bool(true))
@@ -119,7 +119,7 @@ fn variable(row: &Value) -> VariableDoc {
     doc
 }
 
-/// Giá trị có kiểu được ghi thành `{type, data}`.
+/// A typed value is written as `{type, data}`.
 fn plain(value: &Value) -> Value {
     match value {
         Value::Object(map) => map.get("data").cloned().unwrap_or_default(),
@@ -129,7 +129,7 @@ fn plain(value: &Value) -> Value {
 }
 
 impl Build<'_> {
-    /// Request khác cũng có thể dùng tên này với giá trị chung.
+    /// Another request may use this name with the shared value.
     pub(super) fn is_shared(&self, name: &str) -> bool {
         self.elsewhere.contains(name) || self.variables.iter().any(|one| one.name == name)
     }
@@ -151,7 +151,7 @@ impl Build<'_> {
                 Some(doc) => found.push(foreign::request(doc)),
                 None => self.bundle.note(
                     &at,
-                    "chỉ nhập được request HTTP và GraphQL, mục này bị bỏ qua",
+                    "only HTTP and GraphQL requests are imported, this item was skipped",
                 ),
             }
         }
@@ -195,7 +195,7 @@ impl Build<'_> {
         scripts
     }
 
-    /// Bruno lấy `process.env.TÊN` từ file `.env` cạnh collection, nên đưa giá trị ở đó thành biến.
+    /// Bruno takes `process.env.NAME` from the `.env` file next to the collection, so turn that value into a variable.
     fn process_env(&mut self, tree: &mut Tree, beside: &dyn Beside) {
         let mut used = vec![];
         foreign::each_doc(tree, &mut |_, doc| {
@@ -232,8 +232,8 @@ impl Build<'_> {
             self.bundle.note(
                 tree.doc.name(),
                 format!(
-                    "biến môi trường {} không có trong file .env cạnh collection, hãy điền giá trị ở \
-                     bảng biến của collection",
+                    "environment variable {} is not in the .env file next to the collection, fill in its value in \
+                    the collection variables",
                     missing.join(", ")
                 ),
             );
@@ -241,7 +241,7 @@ impl Build<'_> {
     }
 }
 
-/// Tên trong `bru.getProcessEnv('TÊN')` và `process.env.TÊN` của một script.
+/// Names in `bru.getProcessEnv('NAME')` and `process.env.NAME` of a script.
 fn process_names(code: &str, found: &mut Vec<String>) {
     for (start, _) in code.match_indices("getProcessEnv(") {
         let inside = code[start + "getProcessEnv(".len()..].trim_start();

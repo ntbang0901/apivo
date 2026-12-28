@@ -1,6 +1,6 @@
-//! Code sinh ra cho mọi ngôn ngữ, so với các file mẫu trong `tests/snippets`.
+//! The code generated for every language, compared with the sample files in `tests/snippets`.
 //!
-//! Đổi cách viết có chủ ý thì chạy lại với `S1POST_WRITE_SNIPPETS=1` rồi đọc phần khác nhau trong Git.
+//! After changing the output on purpose, run again with `S1POST_WRITE_SNIPPETS=1` and read the differences in Git.
 
 use std::{fs, path::PathBuf};
 
@@ -157,7 +157,7 @@ fn cases() -> Vec<(&'static str, SnippetRequest)> {
     ]
 }
 
-/// Những kiểu xác thực mà vài thư viện tự làm được.
+/// Auth types that some libraries can do themselves.
 fn logins(kinds: &[&str]) -> Vec<(String, SnippetRequest)> {
     kinds
         .iter()
@@ -180,7 +180,7 @@ fn logins(kinds: &[&str]) -> Vec<(String, SnippetRequest)> {
                     ("username", "an"),
                     ("password", "{{password}}"),
                     ("domain", ""),
-                    // Chỉ app đọc khóa này.
+                    // Only the app reads this key.
                     ("disableRetryRequest", "true"),
                 ],
             };
@@ -218,7 +218,11 @@ fn every_language_writes_the_code_in_its_sample() {
             wrong.push(target.id);
         }
     }
-    assert!(wrong.is_empty(), "khác mẫu: {}", wrong.join(", "));
+    assert!(
+        wrong.is_empty(),
+        "differs from the sample: {}",
+        wrong.join(", ")
+    );
 }
 
 #[test]
@@ -239,7 +243,7 @@ fn every_target_has_its_own_name_and_a_known_highlighter() {
 
 fn curl(request: &SnippetRequest, values: Value) -> String {
     let Value::Object(values) = values else {
-        panic!("phải là object")
+        panic!("expected an object")
     };
     target("curl").unwrap().write(request, &values).code
 }

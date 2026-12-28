@@ -30,7 +30,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
         wget.joined("--user", &login.user());
         wget.joined("--password", login.password());
         if login.is("basic") {
-            // Gửi ngay từ lần đầu, không đợi server từ chối.
+            // Send on the first attempt, without waiting for the server to refuse.
             wget.push("--auth-no-challenge");
         }
     }

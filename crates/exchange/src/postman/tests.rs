@@ -10,7 +10,7 @@ fn read_value(name: &str, value: &Value) -> Bundle {
     read(name, value.to_string().as_bytes()).unwrap()
 }
 
-/// Tên các phần tử theo thứ tự trong cây, folder có dấu `/` ở cuối.
+/// Names of the items in tree order, folders ending with `/`.
 pub(super) fn outline(tree: &Tree) -> Vec<String> {
     let mut names = vec![];
     tree.visit(&mut |tree| {
@@ -30,7 +30,7 @@ fn request<'a>(tree: &'a Tree, name: &str) -> &'a RequestDoc {
             _ => tree.children.iter().find_map(|child| find(child, name)),
         }
     }
-    find(tree, name).unwrap_or_else(|| panic!("không có request {name}"))
+    find(tree, name).unwrap_or_else(|| panic!("no request {name}"))
 }
 
 fn notes(bundle: &Bundle) -> Vec<(&str, &str)> {
@@ -132,11 +132,11 @@ fn things_that_cannot_be_carried_over_are_listed_with_their_place() {
     let places: Vec<&str> = notes(&bundle).iter().map(|(place, _)| *place).collect();
     assert_eq!(places, ["F", "F / R", "F / R", "F / R", "F / R", "C"]);
     let all = format!("{:?}", bundle.notes);
-    assert!(all.contains("1 chỗ ghi thẳng"), "{all}");
-    assert!(all.contains("biến apiKey có vẻ"), "{all}");
+    assert!(all.contains("auth settings: 1"), "{all}");
+    assert!(all.contains("variable apiKey looks"), "{all}");
     assert!(
         !all.contains("abc"),
-        "ghi chú không được nhắc lại giá trị: {all}"
+        "the note must not repeat the value: {all}"
     );
 }
 
@@ -339,7 +339,7 @@ fn a_data_dump_brings_everything_and_reports_the_rest() {
     );
 }
 
-/// Môi trường trong cùng file đè lên biến của collection, nên token dán sẵn không được trùng tên với nó.
+/// An environment in the same file overrides collection variables, so a pasted token must not share a name with it.
 #[test]
 fn a_token_in_a_dump_avoids_the_environments_of_the_dump() {
     let bundle = read_value(
@@ -355,7 +355,7 @@ fn a_token_in_a_dump_avoids_the_environments_of_the_dump() {
         }),
     );
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let names: Vec<&str> = doc.variables.iter().map(|one| &*one.name).collect();
     assert_eq!(names, ["oauth_token_2"]);
@@ -532,5 +532,5 @@ fn broken_globals_do_not_take_the_whole_dump_with_them() {
         &json!({ "collections": [small()], "environments": [], "globals": 1 }),
     );
     assert_eq!(bundle.collections.len(), 1);
-    assert!(notes(&bundle)[0].1.contains("biến toàn cục"));
+    assert!(notes(&bundle)[0].1.contains("global variables"));
 }

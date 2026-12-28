@@ -1,10 +1,10 @@
-//! `Authorization` viết tắt: HTTP Client và REST Client tự mã hóa tên cùng mật khẩu, tự ký AWS lúc gửi.
+//! Shorthand `Authorization`: HTTP Client and REST Client encode the name and password, and sign AWS, when sending.
 
 use s1post_store::AuthDoc;
 
 use crate::foreign;
 
-/// `None` khi giá trị đã là thứ gửi đi được nguyên văn.
+/// `None` when the value can already be sent as is.
 pub(super) fn read(value: &str) -> Option<AuthDoc> {
     let (scheme, rest) = value.trim().split_once(char::is_whitespace)?;
     let words = words(rest);
@@ -51,7 +51,7 @@ fn words(text: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Cắt ở những chữ `is_cut` nằm ngoài `{{ }}`, vì `{{ tên }}` có thể có khoảng trắng.
+/// Split at `is_cut` characters outside `{{ }}`, since `{{ name }}` may contain spaces.
 fn split_outside(text: &str, is_cut: impl Fn(char) -> bool) -> impl Iterator<Item = &str> {
     let mut depth = 0_usize;
     text.split(move |c: char| {

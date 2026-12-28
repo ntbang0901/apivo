@@ -84,7 +84,7 @@ fn send(request: &SnippetRequest, code: &mut Code) {
 fn body(request: &SnippetRequest, code: &mut Code) {
     match &request.body {
         SnippetBody::None => {}
-        // Gán thẳng vào body thì thư viện tự thêm charset vào Content-Type.
+        // Assigning to body directly makes the library add a charset to Content-Type.
         SnippetBody::Text(body) => {
             let body = code.hang(&by_line(body, text), "");
             code.line(format!("request.bodyBytes = utf8.encode({body});"));
@@ -101,7 +101,7 @@ fn body(request: &SnippetRequest, code: &mut Code) {
         }
         SnippetBody::Multipart(parts) => {
             for (index, one) in parts.iter().enumerate() {
-                // fields là một map nên chỉ giữ được một giá trị cho mỗi tên.
+                // fields is a map, so it keeps only one value per name.
                 let is_new = parts[..index].iter().all(|before| before.name != one.name);
                 part(one, is_new, code);
             }

@@ -1,4 +1,4 @@
-//! Thư mục mock của Postman (`config.yaml` cạnh các file `.js`) thành mock của s1post.
+//! A Postman mock folder (`config.yaml` next to `.js` files) into an s1post mock.
 
 use std::{
     fs,
@@ -11,17 +11,17 @@ use serde_json::{Map, Value};
 use crate::{Unreadable, yaml};
 
 const CONFIG: &str = "config.yaml";
-/// Mỗi file chép theo tối đa chừng này, bằng mức `require` đọc được.
+/// Copy at most this much of each file, the size `require` can read.
 const LARGEST: u64 = 16 << 20;
-/// Thư mục mock không lớn hơn chừng này file, kẻo trỏ nhầm vào cả một dự án.
+/// A mock folder holds no more files than this, or it was probably pointed at a whole project.
 const MOST_FILES: usize = 500;
 
 #[derive(Debug)]
 pub struct PostmanMock {
     pub doc: MockDoc,
-    /// File phải chép nguyên theo, đường dẫn tính từ thư mục của mock.
+    /// Files that have to be copied along verbatim, paths relative to the mock folder.
     pub files: Vec<(PathBuf, Vec<u8>)>,
-    /// Những gì không chuyển được.
+    /// What could not be converted.
     pub warnings: Vec<String>,
 }
 
@@ -29,7 +29,7 @@ fn refused(message: impl Into<String>) -> Unreadable {
     Unreadable::new(message)
 }
 
-/// File thường nằm trong `home`, đi qua symlink hay `..` ra ngoài thì coi như không có.
+/// Regular files inside `home`; anything reaching outside through a symlink or `..` counts as absent.
 fn inside(home: &Path, name: &str) -> Option<PathBuf> {
     let relative = Path::new(name);
     let stays = relative
@@ -45,7 +45,7 @@ fn text(home: &Path, name: &str) -> Option<String> {
     small.then(|| fs::read_to_string(path).ok()).flatten()
 }
 
-/// Mọi file thường trong thư mục, đường dẫn tương đối, không đi qua symlink.
+/// Every regular file in the folder, by relative path, not following symlinks.
 fn listed(home: &Path) -> Vec<PathBuf> {
     let mut found = vec![];
     let mut dirs = vec![PathBuf::new()];
@@ -71,7 +71,7 @@ fn listed(home: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// Tên đi được trong header và làm tên file.
+/// A name usable in a header and as a file name.
 fn scenario_name(name: &str) -> String {
     let lower = name.trim().to_lowercase();
     let kept = lower.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'));
@@ -93,7 +93,7 @@ fn one_mock(home: &Path) -> Result<PostmanMock, Unreadable> {
         .to_string_lossy()
         .into_owned();
     let config = text(home, CONFIG)
-        .ok_or_else(|| refused(format!("«{folder}» không có config.yaml đọc được")))?;
+        .ok_or_else(|| refused(format!("“{folder}” has no readable config.yaml")))?;
     let config: Map<String, Value> = yaml::parse(config.as_bytes())?;
     let mut warnings = vec![];
     let mut doc = MockDoc {
@@ -116,11 +116,11 @@ fn one_mock(home: &Path) -> Result<PostmanMock, Unreadable> {
             "port" => match value.as_u64().and_then(|port| u16::try_from(port).ok()) {
                 Some(port) => doc.port = port,
                 None => warnings.push(format!(
-                    "port {value} không phải số cổng nên lấy {}",
+                    "port {value} is not a port number, so {} is used",
                     doc.port
                 )),
             },
-            // Chưa dùng, nhưng giữ để không mất khi lưu.
+            // Not used yet, but kept so it is not lost on save.
             "origin" | "interceptRequests" => {
                 doc.extra.insert(key, value);
             }
@@ -133,7 +133,7 @@ fn one_mock(home: &Path) -> Result<PostmanMock, Unreadable> {
                 };
             }
             "scenarios" => scenarios = value.as_array().cloned().unwrap_or_default(),
-            _ => warnings.push(format!("chưa chuyển được mục `{key}` trong config.yaml")),
+            _ => warnings.push(format!("could not convert `{key}` in config.yaml")),
         }
     }
     if scenarios.is_empty() {
@@ -158,7 +158,7 @@ fn one_mock(home: &Path) -> Result<PostmanMock, Unreadable> {
             number += 1;
         }
         if name != written {
-            warnings.push(format!("kịch bản «{written}» đổi tên thành «{name}»"));
+            warnings.push(format!("scenario “{written}” was renamed to “{name}”"));
         }
         for key in scenario
             .as_object()
@@ -170,7 +170,7 @@ fn one_mock(home: &Path) -> Result<PostmanMock, Unreadable> {
                 key.as_str(),
                 "name" | "implementation" | "src" | "mockSrc" | "default"
             ) {
-                warnings.push(format!("kịch bản «{name}»: chưa chuyển được mục `{key}`"));
+                warnings.push(format!("scenario “{name}”: could not convert `{key}`"));
             }
         }
         let source = ["implementation", "src", "mockSrc"]
@@ -183,7 +183,7 @@ fn one_mock(home: &Path) -> Result<PostmanMock, Unreadable> {
         let code = text(home, &source);
         if code.is_none() {
             warnings.push(format!(
-                "kịch bản «{name}»: không đọc được `{source}` trong thư mục mock"
+                "scenario “{name}”: could not read `{source}` in the mock folder"
             ));
         }
         used.push(PathBuf::from(&source));
@@ -205,8 +205,8 @@ fn one_mock(home: &Path) -> Result<PostmanMock, Unreadable> {
     })
 }
 
-/// File cạnh các kịch bản: `lib/*.js` thành file dùng chung, `.js` có tên hay chỗ nằm khác thường và file dữ
-/// liệu thì chép nguyên.
+/// Files next to the scenarios: `lib/*.js` become shared files, `.js` files with unusual names or places and data
+/// files are copied verbatim.
 fn beside(
     home: &Path,
     used: &[PathBuf],
@@ -237,11 +237,11 @@ fn beside(
                     });
                 }
             }
-            // File `.js` cạnh các kịch bản thành một kịch bản nữa, và `require` nó vẫn chạy.
+            // A `.js` file next to the scenarios becomes one more scenario, and `require`ing it still works.
             "js" if parent == Path::new("") && scenario_name(stem) == stem => {
                 if doc.scenarios.iter().any(|one| one.name == stem) {
                     warnings.push(format!(
-                        "chưa chép được `{shown}` vì trùng tên file của kịch bản «{stem}»"
+                        "did not copy `{shown}` because it has the same file name as scenario “{stem}”"
                     ));
                     continue;
                 }
@@ -255,22 +255,24 @@ fn beside(
             "js" | "json" | "csv" => {
                 match inside(home, &shown).and_then(|path| fs::read(path).ok()) {
                     Some(bytes) if bytes.len() as u64 <= LARGEST => files.push((path, bytes)),
-                    _ => warnings.push(format!("chưa chép được `{shown}` vì lớn hơn 16 MB")),
+                    _ => warnings.push(format!(
+                        "did not copy `{shown}` because it is larger than 16 MB"
+                    )),
                 }
             }
-            _ => warnings.push(format!("chưa chép được `{shown}`")),
+            _ => warnings.push(format!("did not copy `{shown}`")),
         }
     }
     files
 }
 
-/// `dir` là thư mục của một mock, hoặc thư mục chứa nhiều thư mục như vậy (`postman/mocks`).
+/// `dir` is the folder of one mock, or a folder of several such folders (`postman/mocks`).
 pub fn postman_mocks(dir: &Path) -> Result<Vec<PostmanMock>, Unreadable> {
     if dir.join(CONFIG).is_file() {
         return Ok(vec![one_mock(dir)?]);
     }
     let mut homes: Vec<PathBuf> = fs::read_dir(dir)
-        .map_err(|_| refused("không đọc được thư mục này"))?
+        .map_err(|_| refused("could not read this folder"))?
         .filter_map(Result::ok)
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
         .map(|entry| entry.path())
@@ -279,7 +281,7 @@ pub fn postman_mocks(dir: &Path) -> Result<Vec<PostmanMock>, Unreadable> {
     homes.sort();
     if homes.is_empty() {
         return Err(refused(
-            "không thấy mock nào của Postman ở đây: mỗi mock là một thư mục có config.yaml",
+            "no Postman mock found here: each mock is a folder with a config.yaml",
         ));
     }
     homes.iter().map(|home| one_mock(home)).collect()

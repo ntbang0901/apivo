@@ -1,4 +1,4 @@
-//! Test plan `.jmx` của JMeter.
+//! JMeter `.jmx` test plans.
 
 mod checks;
 mod convert;
@@ -42,18 +42,18 @@ impl Format for JMeter {
             .iter()
             .all(|tree| tree.children.is_empty())
         {
-            // Lời chú về vòng lặp hay điều kiện không phải lý do thiếu request.
+            // Notes about loops or conditions are not why there are no requests.
             let reason = bundle.notes.iter().find(|note| {
                 !note.place.is_empty()
-                    && note.text.contains("chuyển được")
-                    && !note.text.contains("trong folder")
+                    && note.text.contains("be converted")
+                    && !note.text.contains("in the folder")
             });
             return Err(Unreadable::new(match reason {
                 Some(note) => format!(
-                    "test plan này không có HTTP Request nào. {}: {}",
+                    "this test plan has no HTTP Request. {}: {}",
                     note.place, note.text
                 ),
-                None => "test plan này không có HTTP Request nào".into(),
+                None => "this test plan has no HTTP Request".into(),
             }));
         }
         Ok(bundle)

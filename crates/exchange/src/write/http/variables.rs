@@ -1,5 +1,5 @@
-//! Biến đi vào dòng `@tên = giá trị` đầu mỗi file hay vào `http-client.env.json`. Bí mật chỉ nằm trong
-//! `http-client.private.env.json`, file mà người ta không đưa lên Git.
+//! Variables go into `@name = value` lines at the top of each file or into `http-client.env.json`. Secrets only go into
+//! `http-client.private.env.json`, the file people keep out of Git.
 
 use std::collections::{HashMap, HashSet};
 
@@ -11,15 +11,15 @@ use serde_json::{Map, Value};
 use super::{PRIVATE, PUBLIC};
 use crate::write::{Export, OutFile, environments::flattened};
 
-/// Môi trường dựng ra khi có biến cần ghi mà người dùng không chọn môi trường nào.
+/// Environment created when there are variables to write and the user picked none.
 const DEFAULT: &str = "default";
 
-/// Dòng `@tên = giá trị` không chứa được tên có khoảng trắng hay dấu `=`, và giá trị nhiều dòng.
+/// An `@name = value` line cannot hold a name with spaces or `=`, nor a multi-line value.
 fn fits_a_line(name: &str, value: &str) -> bool {
     !name.contains(|c: char| c.is_whitespace() || c == '=') && !value.contains(['\r', '\n'])
 }
 
-/// Những biến một collection nhìn thấy: của nó thắng biến toàn cục cùng tên. Kèm ID nơi chứa biến.
+/// The variables a collection sees: its own beat globals of the same name. With the holder's ID.
 fn visible<'a>(
     globals: &'a [Variable],
     id: &'a str,
@@ -39,7 +39,7 @@ fn visible<'a>(
     seen
 }
 
-/// Biến của một môi trường chồng lên các biến chung, chia thành phần công khai và phần bí mật.
+/// An environment's variables layered over the shared ones, split into public and secret.
 fn laid_over(
     shared: &Map<String, Value>,
     secrets: &Map<String, Value>,
@@ -59,13 +59,13 @@ fn laid_over(
 }
 
 pub(super) struct Variables {
-    /// Dòng `@` đầu file của từng collection.
+    /// The `@` lines at the top of each collection's file.
     heads: Vec<String>,
     public: Map<String, Value>,
     private: Map<String, Value>,
-    /// Id của những nơi có giá trị nằm trong file env.
+    /// IDs of the holders whose values are in the env file.
     filed: Vec<String>,
-    /// Hai collection cần hai giá trị khác nhau dưới cùng một tên trong file env.
+    /// Two collections need different values under one name in the env file.
     clashes: bool,
 }
 
@@ -78,7 +78,7 @@ impl Variables {
                 (doc.name, values)
             })
             .collect();
-        // Dòng `@` thắng môi trường, nên biến mà môi trường cũng có thì không được ghi ở đó.
+        // An `@` line beats the environment, so a variable the environment also has must not be written there.
         let taken: HashSet<&str> = environments
             .iter()
             .flat_map(|(_, values)| values)
@@ -100,7 +100,7 @@ impl Variables {
         let mut shared = Map::new();
         let mut secrets = Map::new();
         let mut heads = vec![];
-        // Môi trường nào cũng có biến này thì giá trị của collection không còn vai trò gì.
+        // When every environment has this variable, the collection value no longer matters.
         let is_overridden = |name: &str| {
             let has = |(_, values): &(String, Vec<Variable>)| {
                 let mut enabled = values.iter().filter(|variable| !variable.disabled);
@@ -131,7 +131,7 @@ impl Variables {
                 }
                 filed.push(from.to_owned());
                 let old = owners.insert(name.clone(), (from, value.clone()));
-                // Hai bí mật để trống vẫn là hai giá trị, người nhận sẽ điền khác nhau.
+                // Two secrets left empty are still two values, the recipient fills them differently.
                 clashes |= old.is_some_and(|(owner, old)| {
                     owner != from && (is_secret || old != value) && !is_overridden(&name)
                 });
@@ -190,7 +190,7 @@ impl Variables {
         self.clashes
     }
 
-    /// `folder` là thư mục chứa chúng, trống hoặc có `/` ở cuối.
+    /// `folder` is the folder holding them, empty or ending with `/`.
     pub fn files(&self, folder: &str) -> Result<Vec<OutFile>, String> {
         let mut files = vec![];
         for (path, content) in [(PUBLIC, &self.public), (PRIVATE, &self.private)] {

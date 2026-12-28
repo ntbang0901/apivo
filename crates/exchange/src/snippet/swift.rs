@@ -74,7 +74,7 @@ fn body(request: &SnippetRequest, code: &mut Code) {
             for segment in &form.segments {
                 match segment {
                     Segment::File(path) => code.line(format!("body.append({})", file(path))),
-                    // Mỗi dòng một lệnh, vì một biểu thức nối nhiều chuỗi làm trình biên dịch rất lâu.
+                    // One statement per line, because one expression joining many strings makes the compiler very slow.
                     Segment::Text(value) => {
                         for line in by_line(value, text) {
                             code.line(format!("body.append(Data({line}.utf8))"));

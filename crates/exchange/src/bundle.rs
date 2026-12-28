@@ -1,45 +1,45 @@
 use s1post_store::{Doc, EnvironmentDoc, HeaderPreset, RequestDoc, Tree, VariableDoc};
 
-/// Khóa trong `extra` của môi trường giữ ID cũ của nó. Nơi đặt vào workspace lấy ra để nối lại những
-/// chỗ nhắc tới môi trường, rồi bỏ đi.
+/// Key in an environment's `extra` holding its old ID. Whoever places it into a workspace takes it out to reconnect the
+/// references to the environment, then drops it.
 pub const ENVIRONMENT_ID: &str = "id";
 
-/// Những gì đọc được từ một nguồn, chưa đặt vào workspace nào.
+/// What was read from a source, not yet placed into any workspace.
 ///
-/// Biến có `secret` mang giá trị thật trong `value`. Nơi đặt vào workspace phải cất giá trị đó vào
-/// kho mã hóa, vì file của workspace không được chứa nó.
+/// A `secret` variable carries the real value in `value`. Whoever places it into a workspace must store that value in
+/// the encrypted store, since workspace files must not contain it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Bundle {
     pub collections: Vec<Tree>,
-    /// Request đứng một mình, ví dụ từ một lệnh cURL.
+    /// A standalone request, for example from a cURL command.
     pub requests: Vec<RequestDoc>,
-    /// Mục không phải HTTP đứng một mình, ví dụ một file WebSocket của s1post.
+    /// A standalone non-HTTP item, for example a WebSocket file of s1post.
     pub others: Vec<Doc>,
-    /// `extends` nhắc tới môi trường khác bằng tên, hoặc bằng ID cũ của nó.
+    /// `extends` refers to another environment by name, or by its old ID.
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,
     pub header_presets: Vec<HeaderPreset>,
     pub notes: Vec<Note>,
-    /// Chỗ đứng ghi trong file của s1post, để những file nhập cùng lúc giữ thứ tự cũ.
+    /// The position written in s1post's files, so files imported together keep their old order.
     pub order: Option<i64>,
-    /// Số lời chú không kể ra vì đã quá nhiều.
+    /// Number of notes not listed because there were too many.
     pub unlisted: usize,
-    /// File đi kèm, ví dụ dữ liệu để chạy nhiều vòng.
+    /// Companion files, such as data for running several iterations.
     pub files: Vec<DataFile>,
 }
 
-/// Một file được ghi vào workspace cùng với collection dùng nó.
+/// A file written into the workspace along with the collection that uses it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DataFile {
-    /// Đường dẫn tính từ thư mục workspace, đúng như `RunConfig::data` của collection ghi.
+    /// Path relative to the workspace folder, exactly as the collection's `RunConfig::data` records it.
     pub path: String,
     pub text: String,
 }
 
-/// Điều người dùng nên biết: chỗ không chuyển được, hoặc được hiểu khác với app cũ.
+/// What the user should know: what could not be converted, or is understood differently than in the old app.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Note {
-    /// Chỗ trong nguồn, ví dụ tên request. Trống là nói về cả nguồn.
+    /// The place in the source, such as a request name. Empty means the whole source.
     pub place: String,
     pub text: String,
 }

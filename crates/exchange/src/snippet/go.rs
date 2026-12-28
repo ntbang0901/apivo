@@ -95,7 +95,7 @@ fn client(request: &SnippetRequest, imports: &mut Imports, code: &mut Code) {
     }
     if !request.verify_tls {
         imports.insert("crypto/tls");
-        // Tự đặt cấu hình TLS thì Go thôi dùng HTTP/2, trừ khi bảo nó thử.
+        // Setting a TLS config makes Go stop using HTTP/2 unless told to try it.
         let http2 = if request.http2 {
             ", ForceAttemptHTTP2: true"
         } else {
@@ -116,7 +116,7 @@ fn client(request: &SnippetRequest, imports: &mut Imports, code: &mut Code) {
     });
 }
 
-/// Viết phần chuẩn bị rồi trả về biểu thức của body.
+/// Write the setup and return the body expression.
 fn body(request: &SnippetRequest, imports: &mut Imports, code: &mut Code) -> &'static str {
     match &request.body {
         SnippetBody::None => return "nil",

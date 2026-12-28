@@ -1,4 +1,4 @@
-/// SHA-1 viết lại ở đây để đối chiếu mã băm của script mà không dựa vào chính thư viện nó dùng.
+/// SHA-1 rewritten here to check the hashes of scripts without relying on the library they use.
 pub fn sha1(data: &[u8]) -> Vec<u8> {
     let mut state: [u32; 5] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
     let mut message = data.to_vec();

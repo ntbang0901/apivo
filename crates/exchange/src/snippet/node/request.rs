@@ -74,7 +74,7 @@ fn rows(request: &SnippetRequest, code: &mut Code) -> Vec<String> {
     rows
 }
 
-/// Mỗi tên một mục, các phần trùng tên nằm chung một mảng.
+/// One entry per name, parts sharing a name go into one array.
 fn form_fields(parts: &[SnippetPart], code: &Code) -> Vec<String> {
     let mut fields: Vec<(&str, Vec<String>)> = vec![];
     for part in parts {

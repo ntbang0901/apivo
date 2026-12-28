@@ -1,4 +1,4 @@
-//! Địa chỉ dịch vụ ghi trong file: máy chủ thành biến, để đổi môi trường chỉ phải đổi biến.
+//! Service addresses written in a file: the server becomes a variable, so switching environments only changes it.
 
 use percent_encoding::percent_decode_str;
 use s1post_store::{AuthDoc, Field, VariableDoc};
@@ -6,24 +6,24 @@ use url::Url;
 
 use super::{secrets::hide_params, variables::Variables};
 
-/// Các máy chủ đã gặp, mỗi cái một biến: `baseUrl`, `baseUrl2`…
+/// The servers met, one variable each: `baseUrl`, `baseUrl2`…
 #[derive(Default)]
 pub struct Addresses {
     pub variables: Vec<VariableDoc>,
     known: Vec<(String, String)>,
 }
 
-/// Một địa chỉ đã tách thành phần URL và các tham số sau dấu `?`.
+/// An address split into the URL part and the params after `?`.
 pub struct Endpoint {
     pub url: String,
     pub params: Vec<Field>,
-    /// Máy chủ trong địa chỉ, khi địa chỉ là một địa chỉ web đọc được.
+    /// The server in the address, when it is a readable web address.
     pub origin: Option<String>,
-    /// Tài khoản viết trong địa chỉ.
+    /// Credentials written in the address.
     pub login: Option<AuthDoc>,
 }
 
-/// Tách `tài khoản:mật khẩu@` khỏi địa chỉ thành xác thực Basic, mật khẩu nằm trong biến bí mật.
+/// Move `user:password@` out of the address into Basic auth, the password going into a secret variable.
 pub fn take_login(address: String, variables: &mut Variables) -> (String, Option<AuthDoc>) {
     let Some((scheme, rest)) = address.split_once("://") else {
         return (address, None);
@@ -63,8 +63,8 @@ impl Addresses {
         name
     }
 
-    /// `from` là địa chỉ mà tài liệu được tải về, để hiểu địa chỉ tương đối. Địa chỉ đã bắt đầu bằng
-    /// một biến thì giữ nguyên.
+    /// `from` is the address the document was downloaded from, to resolve relative addresses. An address that already starts with
+    /// a variable is kept as is.
     pub fn of(&mut self, address: &str, from: Option<&str>) -> Endpoint {
         let (address, query) = match address.split_once('?') {
             Some((address, query)) => (address, query),
@@ -108,7 +108,7 @@ impl Addresses {
         };
         let origin = url.origin().ascii_serialization();
         let name = self.variable(&origin);
-        // Lấy đường dẫn đúng như đã viết, để `{{biến}}` trong đó không bị mã hóa.
+        // Take the path exactly as written, so `{{variables}}` in it are not encoded.
         let path = match address.split_once("://") {
             Some((_, rest)) => rest.find('/').map_or("", |at| &rest[at..]),
             None => url.path(),
@@ -121,7 +121,7 @@ impl Addresses {
         }
     }
 
-    /// Như `of`, còn tài khoản và tham số bí mật viết trong địa chỉ thì chuyển vào `variables`.
+    /// Like `of`, but credentials and secret params written in the address move into `variables`.
     pub fn without_secrets(
         &mut self,
         address: &str,

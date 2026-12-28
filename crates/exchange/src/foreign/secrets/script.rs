@@ -1,5 +1,5 @@
-//! Token và mật khẩu viết thẳng trong script. Chuỗi mang bí mật được đổi thành lời đọc biến, vì
-//! `{{tên}}` nằm trong chuỗi JavaScript thì không được thay khi script chạy.
+//! Tokens and passwords written directly in scripts. A string carrying a secret becomes a variable read, because
+//! a `{{name}}` inside a JavaScript string is not replaced when the script runs.
 
 use std::ops::Range;
 
@@ -20,7 +20,7 @@ pub(super) fn hide(source: &mut String, vault: &mut Vault) {
     let mut changes: Vec<(Range<usize>, String)> = vec![];
     let mut covered = 0;
     for (index, token) in found.iter().enumerate() {
-        // Chỗ giữa hai mảnh là chú thích và khoảng trắng.
+        // Between two fragments there are only comments and whitespace.
         comment(source, covered..token.at.start, vault, &mut changes);
         covered = token.at.end;
         if token.kind != Kind::Literal {
@@ -90,10 +90,10 @@ impl<'a> Code<'a> {
         index.checked_sub(by).map_or("", |at| self.text(at))
     }
 
-    /// Lời thay cho chuỗi ở `index`, `None` khi nó không mang gì.
+    /// Replacement for the string at `index`, `None` when it carries nothing.
     fn string(&self, index: usize, vault: &mut Vault) -> Option<String> {
         let value = unquote(self.text(index))?;
-        // Khóa của object mà đổi thành lời gọi thì script hỏng cú pháp.
+        // Turning an object key into a call would break the script's syntax.
         if self.text(index + 1) == ":" && matches!(self.back(index, 1), "{" | ",") {
             return None;
         }
@@ -120,7 +120,7 @@ impl<'a> Code<'a> {
         inside(&value, vault)
     }
 
-    /// Tên đứng cạnh chuỗi: `tên = "…"`, `tên: "…"`, `set('tên', "…")`, `{ key: 'tên', value: "…" }`.
+    /// The name next to a string: `name = "…"`, `name: "…"`, `set('name', "…")`, `{ key: 'name', value: "…" }`.
     fn label(&self, index: usize) -> Option<String> {
         let name_at = |at: usize| {
             let text = self.text(at);
@@ -155,7 +155,7 @@ impl<'a> Code<'a> {
     }
 }
 
-/// Tên biến cho giá trị đứng cạnh `label`, `None` khi tên đó không nghe như bí mật.
+/// Variable name for the value next to `label`, `None` when the name does not sound secret.
 fn wanted_name(label: String) -> Option<String> {
     if let Some(name) = secret_header(&label) {
         return Some(name.to_owned());
@@ -163,7 +163,7 @@ fn wanted_name(label: String) -> Option<String> {
     looks_secret(&label, "").then(|| variable_name(&label))
 }
 
-/// Chuỗi dài hơn mà chép nguyên một bí mật đã biết thì ghép lại từ biến.
+/// A longer string copying a known secret verbatim is rebuilt from the variable.
 fn inside(value: &str, vault: &Vault) -> Option<String> {
     let (secret, name) = vault
         .distinct()
@@ -195,7 +195,7 @@ fn is_jwt(value: &str) -> bool {
         })
 }
 
-/// Giá trị của một chuỗi JavaScript. `None` khi có dấu thoát không đọc được.
+/// The value of a JavaScript string. `None` when it has an unreadable escape.
 fn unquote(text: &str) -> Option<String> {
     let quote = text.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
     let inner = text.strip_prefix(quote)?.strip_suffix(quote)?;

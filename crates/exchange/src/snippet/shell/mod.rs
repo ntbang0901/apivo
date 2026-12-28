@@ -14,7 +14,7 @@ const MULTI_LINE: OptionSpec = toggle("multiLine", true);
 const LONG_FLAGS: OptionSpec = toggle("longFlags", true);
 const QUOTES: OptionSpec = choice("quotes", "single", &["single", "double"]);
 
-/// Cửa sổ lệnh mà lệnh sẽ được dán vào: nó quyết định cả cách đặt nháy lẫn dấu nối dòng.
+/// The shell the command will be pasted into: it decides both quoting and line continuation.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum Terminal {
     #[default]
@@ -33,13 +33,13 @@ impl Terminal {
     }
 }
 
-/// Một lệnh gõ trong terminal. Mỗi mục nằm một dòng khi người dùng chọn viết nhiều dòng.
+/// A terminal command. Each item is on its own line when the user chooses multiple lines.
 struct Command {
     items: Vec<String>,
     long: bool,
     double: bool,
     terminal: Terminal,
-    /// Các dòng nối tiếp đứng sát lề thay vì thụt vào.
+    /// Continuation lines sit flush left instead of indented.
     flush: bool,
 }
 
@@ -67,7 +67,7 @@ impl Command {
         }
     }
 
-    /// Chữ chỉ có ký tự thường thì để trần cho dễ đọc.
+    /// Text of plain characters only is left unquoted for readability.
     fn word(&self, text: &str) -> String {
         let plain = |c: char| c.is_ascii_alphanumeric() || "-_./:".contains(c);
         if !text.is_empty() && text.chars().all(plain) {
@@ -81,7 +81,7 @@ impl Command {
         if self.long { long } else { short }
     }
 
-    /// Nối vào dòng đầu, chỗ của tên lệnh.
+    /// Appended to the first line, next to the command name.
     fn head(&mut self, text: &str) {
         self.items[0].push(' ');
         self.items[0].push_str(text);
@@ -96,7 +96,7 @@ impl Command {
         self.items.push(item);
     }
 
-    /// Cờ viết liền với giá trị bằng dấu bằng.
+    /// Flag and value joined with an equals sign.
     fn joined(&mut self, flag: &str, value: &str) {
         let item = format!("{flag}={}", self.quote(value));
         self.items.push(item);

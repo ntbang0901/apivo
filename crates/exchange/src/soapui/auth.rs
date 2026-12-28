@@ -1,4 +1,4 @@
-//! Thông tin đăng nhập ghi trong request và các hồ sơ OAuth 2.0 của project.
+//! Credentials on requests and the OAuth 2.0 profiles of a project.
 
 use s1post_store::AuthDoc;
 use serde_json::{Map, Value};
@@ -17,7 +17,7 @@ fn auth(kind: &str, params: impl IntoIterator<Item = (&'static str, String)>) ->
     }
 }
 
-/// Giá trị bí mật thành biến bí mật; `{{biến}}` thì giữ nguyên.
+/// Secret values become secret variables; `{{variables}}` stay.
 fn secret(variables: &mut Variables, name: &str, value: &str) -> String {
     if value.is_empty() || value.contains("{{") {
         return value.to_owned();
@@ -25,7 +25,7 @@ fn secret(variables: &mut Variables, name: &str, value: &str) -> String {
     format!("{{{{{}}}}}", variables.secret(name, value))
 }
 
-/// `<credentials>` của một request, `None` khi request không đăng nhập.
+/// The `<credentials>` of a request, `None` when the request does not sign in.
 pub fn credentials(
     node: &Element,
     project: &Element,

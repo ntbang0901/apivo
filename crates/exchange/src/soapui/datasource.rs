@@ -1,4 +1,4 @@
-//! Data Source thành file CSV đi kèm, để chạy mỗi dòng một vòng.
+//! Data Sources into companion CSV files, to run one iteration per row.
 
 mod generator;
 mod xlsx;
@@ -12,7 +12,7 @@ use crate::{
 #[cfg(test)]
 mod tests;
 
-/// `config` của một bước `datasource`. `resolve` thay `${…}` trong tên file, trang và ô.
+/// The `config` of a `datasource` step. `resolve` replaces `${…}` in file names, sheets and cells.
 pub fn read(config: &Element, beside: &dyn Beside, resolve: &dyn Fn(&str) -> String) -> Table {
     let mut columns: Vec<String> = config
         .children_named("property")
@@ -38,35 +38,37 @@ pub fn read(config: &Element, beside: &dyn Beside, resolve: &dyn Fn(&str) -> Str
     Table::new(columns, rows)
 }
 
-/// Giá trị của data source này do app tự sinh.
+/// Values of this data source that the app generated.
 pub fn is_generated(config: &Element) -> bool {
     let source = config.child("dataSource");
     source.is_some_and(|one| one.value("type").eq_ignore_ascii_case("data generator"))
 }
 
-/// Loại dữ liệu chỉ có lúc chạy trong ReadyAPI: nói nó lấy từ đâu để người dùng tự xuất ra.
+/// Kinds whose data only exists while ReadyAPI runs: say where it comes from so the user can export it.
 fn unread(kind: &str, lower: &str, configuration: Option<&Element>) -> String {
     let written = |name: &str| {
         let found = configuration.and_then(|one| one.child(name));
         found.map_or_else(String::new, |one| one.text().trim().to_owned())
     };
     match lower {
-        "" => "data source này không ghi loại".to_owned(),
+        "" => "this data source does not state its type".to_owned(),
         "jdbc" | "data connection" => {
-            "data source này lấy dữ liệu từ cơ sở dữ liệu. Chạy câu truy vấn của nó rồi xuất kết quả"
+            "this data source takes its data from a database. Run its query and export the result"
                 .into()
         }
         "xml" | "json" => match written("sourceStep").as_str() {
-            "" => format!("data source loại {kind} lấy dữ liệu lúc đang chạy, app chưa làm được"),
+            "" => format!(
+                "a data source of type {kind} takes data at run time, which the app cannot do yet"
+            ),
             step => format!(
-                "data source loại {kind} lấy dữ liệu từ response của bước \"{step}\", app chưa làm được"
+                "a data source of type {kind} takes data from the response of step \"{step}\", which the app cannot do yet"
             ),
         },
-        _ => format!("data source loại {kind} chưa đọc được"),
+        _ => format!("data source type {kind} cannot be read yet"),
     }
 }
 
-/// Bảng ghi theo dòng (`<row>`) hoặc theo cột (`<property><value>`).
+/// A table written by rows (`<row>`) or by columns (`<property><value>`).
 fn grid(configuration: &Element, columns: &[String]) -> Result<Vec<Vec<String>>, String> {
     let is_cell = |one: &&Element| matches!(one.name.as_str(), "cell" | "value" | "data");
     let all = configuration.descendants();
@@ -100,7 +102,7 @@ fn grid(configuration: &Element, columns: &[String]) -> Result<Vec<Vec<String>>,
         .collect();
     let count = by_column.iter().map(Vec::len).max().unwrap_or(0);
     if count == 0 {
-        return Err("app không đọc được bảng dữ liệu của data source này".into());
+        return Err("the app cannot read the data table of this data source".into());
     }
     Ok((0..count)
         .map(|row| {
@@ -112,7 +114,7 @@ fn grid(configuration: &Element, columns: &[String]) -> Result<Vec<Vec<String>>,
         .collect())
 }
 
-/// Một dòng của ReadyAPI là chữ XML: các `con:entry`, mỗi ô một cái.
+/// A ReadyAPI row is XML text: `con:entry` elements, one per cell.
 fn entries(row: &str) -> Vec<String> {
     let inside = format!("<row xmlns:con=\"con\">{}</row>", row.trim());
     let Ok(document) = xml::parse(inside.as_bytes()) else {
@@ -131,7 +133,7 @@ fn entries(row: &str) -> Vec<String> {
     }
 }
 
-/// Đường dẫn trong project là của máy người tạo, nên chỉ tìm file cùng tên nằm cạnh project.
+/// Paths in a project belong to the author's machine, so only look for a file of the same name next to the project.
 fn near(written: &str, beside: &dyn Beside) -> Result<(String, Vec<u8>), String> {
     let name = written
         .trim()
@@ -139,22 +141,22 @@ fn near(written: &str, beside: &dyn Beside) -> Result<(String, Vec<u8>), String>
         .next()
         .unwrap_or_default();
     if name.is_empty() {
-        return Err("data source không ghi tên file".into());
+        return Err("the data source does not name a file".into());
     }
     let bytes = beside.read(name).map_err(|_| {
-        format!("không thấy file {name} cạnh project. Đổi nó thành CSV có dòng tiêu đề rồi chọn khi chạy")
+        format!("file {name} not found next to the project. Turn it into a CSV with a header row and pick it when running")
     })?;
     Ok((name.to_owned(), bytes))
 }
 
-/// File chữ ngăn bằng dấu phẩy, không có dòng tiêu đề.
+/// A comma-separated text file with no header row.
 fn file(
     configuration: &Element,
     beside: &dyn Beside,
     resolve: &dyn Fn(&str) -> String,
 ) -> Result<Vec<Vec<String>>, String> {
     let text = |key: &str| configuration.child_text(key).trim().to_owned();
-    // SoapUI bản mở ghi `file`, ReadyAPI ghi `fileName`.
+    // Open-source SoapUI writes `file`, ReadyAPI writes `fileName`.
     let written = match text("fileName") {
         written if written.is_empty() => text("file"),
         written => written,
@@ -181,12 +183,12 @@ fn file(
         })
         .collect();
     match rows.is_empty() {
-        true => Err(format!("file {name} không có dòng dữ liệu nào")),
+        true => Err(format!("file {name} has no data rows")),
         false => Ok(rows),
     }
 }
 
-/// Bảng tính: đọc từ ô đầu tiên được ghi (`A2`), rộng đúng số property.
+/// Spreadsheets: read from the first recorded cell (`A2`), as wide as the number of properties.
 fn excel(
     configuration: &Element,
     width: usize,
@@ -197,16 +199,16 @@ fn excel(
     let written = text("file");
     if written.to_ascii_lowercase().ends_with(".xls") {
         return Err(
-            "data source này đọc file Excel đời cũ (.xls). Lưu nó thành .xlsx cạnh project rồi nhập \
-             lại, hoặc đổi thành CSV"
+            "this data source reads an old Excel file (.xls). Save it as .xlsx next to the project and import \
+            again, or turn it into CSV"
                 .into(),
         );
     }
     let (name, bytes) = near(&written, beside)?;
     let rows = xlsx::read(&bytes, &text("worksheet"), &text("cell"), width)
-        .map_err(|why| format!("không đọc được file {name}: {why}"))?;
+        .map_err(|why| format!("could not read file {name}: {why}"))?;
     match rows.is_empty() {
-        true => Err(format!("file {name} không có dòng dữ liệu nào")),
+        true => Err(format!("file {name} has no data rows")),
         false => Ok(rows),
     }
 }

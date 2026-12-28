@@ -4,20 +4,20 @@ use percent_encoding::percent_decode_str;
 
 pub(super) const FORM: &str = "application/x-www-form-urlencoded";
 
-/// Request ở dạng mà mọi ngôn ngữ đều viết ra được, đã bỏ những header thư viện nào cũng tự lo.
+/// A request in a form every language can write, without the headers every library handles itself.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SnippetRequest {
     pub method: String,
-    /// Đã mã hóa, không kèm tên và mật khẩu.
+    /// Already encoded, without name and password.
     pub url: String,
-    /// Đúng thứ tự gửi, có thể trùng tên. Body kiểu multipart không kèm `Content-Type`, vì phần
-    /// boundary do thư viện đặt.
+    /// In send order, names may repeat. A multipart body carries no `Content-Type`, because the
+    /// library sets the boundary.
     pub headers: Vec<(String, String)>,
     pub body: SnippetBody,
-    /// Chỉ có khi thư viện của đích tự làm được kiểu này.
+    /// Only present when the target's library can do this type itself.
     pub login: Option<Login>,
     pub follow_redirects: bool,
-    /// Mili giây, 0 là không giới hạn.
+    /// Milliseconds, 0 is unlimited.
     pub timeout_ms: u32,
     pub verify_tls: bool,
     pub http2: bool,
@@ -28,10 +28,10 @@ pub enum SnippetBody {
     #[default]
     None,
     Text(String),
-    /// Tên và giá trị chưa mã hóa.
+    /// Names and values not yet encoded.
     Form(Vec<(String, String)>),
     Multipart(Vec<SnippetPart>),
-    /// Đường dẫn của file được gửi nguyên vẹn.
+    /// Path of a file sent as is.
     File(String),
 }
 
@@ -48,12 +48,12 @@ pub enum PartContent {
     File {
         path: String,
         name: String,
-        /// Kiểu nội dung đoán theo đuôi file chứ không phải người dùng đặt.
+        /// Content type guessed from the file extension rather than set by the user.
         guessed: bool,
     },
 }
 
-/// Tên và mật khẩu để thư viện tự xác thực. `params` mang tên giống trong file collection.
+/// Name and password for the library to authenticate with. `params` uses the names of the collection file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Login {
     pub kind: String,
@@ -61,7 +61,7 @@ pub struct Login {
 }
 
 impl Login {
-    /// Đọc phần `tên:mật khẩu` đứng trước `@` của URL, vốn đang mã hóa phần trăm.
+    /// Read the `name:password` part before the `@` of the URL, which is percent-encoded.
     pub fn from_url(auth: &str) -> Self {
         let (user, password) = auth.split_once(':').unwrap_or((auth, ""));
         let decode = |text| percent_decode_str(text).decode_utf8_lossy().into_owned();
@@ -74,7 +74,7 @@ impl Login {
         }
     }
 
-    /// Trống khi không có.
+    /// Empty when there is none.
     pub fn get(&self, name: &str) -> &str {
         let mut params = self.params.iter();
         params
@@ -86,7 +86,7 @@ impl Login {
         self.kind == kind
     }
 
-    /// Dạng `tên:mật khẩu` của curl. Với AWS là access key và secret key.
+    /// curl's `name:password` form. For AWS it is the access key and secret key.
     pub(super) fn pair(&self) -> String {
         match self.kind.as_str() {
             "awsv4" => format!("{}:{}", self.get("accessKey"), self.get("secretKey")),
@@ -94,7 +94,7 @@ impl Login {
         }
     }
 
-    /// Tên người dùng, kèm miền với NTLM.
+    /// User name, with the domain for NTLM.
     pub(super) fn user(&self) -> String {
         match self.get("domain") {
             "" => self.get("username").to_owned(),
@@ -106,7 +106,7 @@ impl Login {
         self.get("password")
     }
 
-    /// Tham số `nhà cung cấp:chủ dịch vụ:vùng:dịch vụ` của curl.
+    /// curl's `provider:service provider:region:service` argument.
     pub(super) fn aws_scope(&self) -> String {
         let or = |name, default: &str| match self.get(name) {
             "" => default.to_owned(),
@@ -134,7 +134,7 @@ impl SnippetPart {
         matches!(self.content, PartContent::File { .. })
     }
 
-    /// Tên ô, và tên file khi có.
+    /// Field name, and file name if any.
     pub(super) fn names(&self) -> impl Iterator<Item = &str> {
         let file = match &self.content {
             PartContent::File { name, .. } => Some(name.as_str()),
@@ -173,7 +173,7 @@ impl SnippetRequest {
             .map(|(_, value)| value.as_str())
     }
 
-    /// Các header trừ `Content-Type`, cho thư viện bắt đặt kiểu nội dung ở chỗ của body.
+    /// Headers except `Content-Type`, for libraries that require the content type next to the body.
     pub(super) fn headers_but_type(&self) -> impl Iterator<Item = &(String, String)> {
         let headers = self.headers.iter();
         headers.filter(|(name, _)| !name.eq_ignore_ascii_case("content-type"))
@@ -194,7 +194,7 @@ impl SnippetRequest {
         matches!(self.body, SnippetBody::File(_)) || self.parts().iter().any(SnippetPart::is_file)
     }
 
-    /// Các thư viện ký được kiểu AWS nhưng không có chỗ riêng cho token tạm, và ký luôn header này.
+    /// Libraries that sign AWS themselves but have no place for a temporary token, and sign this header too.
     pub(super) fn add_session_token(&mut self) {
         let token = self
             .login("awsv4")
@@ -212,8 +212,8 @@ impl SnippetRequest {
         }
     }
 
-    /// Theo RFC 9110 hai header trùng tên có nghĩa như một header nối bằng dấu phẩy. `Cookie` thì nối
-    /// bằng dấu chấm phẩy.
+    /// Under RFC 9110 two headers of one name mean one header joined with commas. `Cookie` is joined
+    /// with semicolons.
     pub(super) fn join_headers(&mut self) {
         let mut joined: Vec<(String, String)> = vec![];
         for (name, value) in std::mem::take(&mut self.headers) {

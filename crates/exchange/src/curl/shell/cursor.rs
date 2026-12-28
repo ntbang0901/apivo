@@ -2,10 +2,10 @@ use std::rc::Rc;
 
 use crate::Unreadable;
 
-/// Vị trí đang đọc trong một đoạn chữ.
+/// The current position in a piece of text.
 #[derive(Clone)]
 pub(super) struct Cursor {
-    /// Dùng chung, vì mỗi dấu nháy đều nhớ lại chỗ mở của nó.
+    /// Shared, because every quote remembers where it was opened.
     chars: Rc<[char]>,
     at: usize,
     line: usize,
@@ -42,7 +42,7 @@ impl Cursor {
         Some(c)
     }
 
-    /// Đi qua `text` nếu nó nằm ngay đây.
+    /// Step over `text` if it is right here.
     pub fn take(&mut self, text: &str) -> bool {
         let here = text
             .chars()
@@ -65,7 +65,7 @@ impl Cursor {
         taken
     }
 
-    /// Đi qua dấu nối dòng `mark`. Chép từ trang web hay dính dấu cách sau dấu này.
+    /// Step over the line continuation `mark`. Text copied from web pages often has a space after it.
     pub fn take_continuation(&mut self, mark: char) -> bool {
         if self.peek() != Some(mark) {
             return false;

@@ -86,7 +86,7 @@ fn rows(request: &SnippetRequest, code: &mut Code) -> Vec<String> {
     rows
 }
 
-/// Với kiểu JSON, axios cắt khoảng trắng hai đầu, và bọc thêm một lớp nháy khi chuỗi không phải JSON.
+/// For a JSON type axios trims the text and wraps the string in another layer of quotes when it is not JSON.
 fn is_rewritten(text: &str, request: &SnippetRequest) -> bool {
     let is_json = |kind: &str| kind.to_lowercase().contains("json");
     request.header("content-type").is_some_and(is_json)

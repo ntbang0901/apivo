@@ -3,7 +3,7 @@ use serde_json::{Map, Value, json};
 
 use crate::Note;
 
-/// Đổi một file request sang `item` của v2.1. `None` khi là loại request mà s1post chưa gửi được.
+/// Turn a request file into a v2.1 `item`. `None` for a kind of request s1post cannot send yet.
 pub(super) fn request(
     name: &str,
     file: &Value,
@@ -28,7 +28,7 @@ pub(super) fn request(
         }),
         other => {
             let kind = other.strip_suffix("-request").unwrap_or(other);
-            let text = format!("chưa có chỗ cho request loại {kind} nên nó bị bỏ qua");
+            let text = format!("requests of kind {kind} are not supported yet, so it was skipped");
             notes.push(Note {
                 place: name.to_owned(),
                 text,
@@ -73,7 +73,7 @@ fn url(file: &Value) -> Value {
     url
 }
 
-/// Danh sách `{key, value}`, hoặc cách viết gọn `tên: giá trị`.
+/// A `{key, value}` list, or the short form `name: value`.
 pub(super) fn rows(value: Option<&Value>) -> Vec<Value> {
     match value {
         Some(Value::Array(rows)) => rows.clone(),
@@ -102,7 +102,7 @@ fn body(body: Option<&Value>) -> Value {
     }
 }
 
-/// `inherit` nghĩa là lấy của cấp cha, thứ mà v2.1 ghi bằng cách bỏ trống.
+/// `inherit` means taking the parent's, which v2.1 writes by leaving it out.
 pub(super) fn auth(file: &Value, place: &str, notes: &mut Vec<Note>) -> Value {
     let auth = match file.get("auth") {
         Some(Value::Array(list)) => {
@@ -110,7 +110,7 @@ pub(super) fn auth(file: &Value, place: &str, notes: &mut Vec<Note>) -> Value {
                 notes.push(Note {
                     place: place.to_owned(),
                     text: format!(
-                        "có nhiều cách xác thực, chọn theo địa chỉ. {APP_NAME} chỉ giữ cách đầu tiên"
+                        "there are several auth methods, chosen by address. {APP_NAME} keeps only the first"
                     ),
                 });
             }
@@ -152,7 +152,9 @@ pub(super) fn events(file: &Value, place: &str, notes: &mut Vec<Note>) -> Vec<Va
             "beforeRequest" | "http:beforeRequest" | "beforeQuery" => "prerequest",
             "afterResponse" | "http:afterResponse" => "test",
             _ => {
-                let text = format!("script chạy ở lúc “{kind}” chưa có trong {APP_NAME} nên bị bỏ");
+                let text = format!(
+                    "scripts that run at “{kind}” are not supported by {APP_NAME}, so it was skipped"
+                );
                 notes.push(Note {
                     place: place.to_owned(),
                     text,

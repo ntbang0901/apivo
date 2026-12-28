@@ -8,8 +8,8 @@ use super::{
     request::{PartContent, SnippetPart},
 };
 
-/// Chuỗi dài viết mỗi dòng một chuỗi con, Python tự nối. Đổi ra byte vì thư viện chuẩn mã hóa chuỗi
-/// bằng Latin-1.
+/// A long string is written one substring per line, which Python joins. Turned into bytes because the standard library
+/// encodes strings as Latin-1.
 fn encoded(value: &str, code: &Code) -> String {
     let lines = by_line(value, text);
     if lines.len() > 1 {
@@ -19,13 +19,13 @@ fn encoded(value: &str, code: &Code) -> String {
     }
 }
 
-/// Thư viện mã hóa header, tên và mật khẩu bằng Latin-1, nên chữ ngoài bảng mã đó phải tự đổi ra byte.
+/// The library encodes headers, name and password as Latin-1, so other characters must be turned into bytes.
 fn latin(value: &str) -> String {
     let encode = if value.is_ascii() { "" } else { ".encode()" };
     format!("{}{encode}", text(value))
 }
 
-/// Tham số `files`. Phần chữ mang tên file là None.
+/// The `files` argument. A text part has None as its file name.
 fn file_rows(parts: &[SnippetPart]) -> Vec<String> {
     let row = |part: &SnippetPart| {
         let kind = part.content_type.as_deref();

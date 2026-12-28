@@ -1,4 +1,4 @@
-//! Extractor của JMeter: lấy một phần response rồi đặt thành biến.
+//! JMeter extractors: take part of a response and store it in a variable.
 
 use super::{BODY, Checks, block, quoted, set};
 use crate::{
@@ -9,7 +9,7 @@ use crate::{
     legacy::{paths, regex, script::literal, variables::clean},
 };
 
-/// Phần của response mà extractor đọc.
+/// The part of the response the extractor reads.
 fn source(field: &str) -> &'static str {
     match field {
         "true" => "pm.response.headers.toString()",
@@ -20,7 +20,7 @@ fn source(field: &str) -> &'static str {
     }
 }
 
-/// `1` là lần khớp đầu, `0` là ngẫu nhiên, số âm là mọi lần.
+/// `1` is the first match, `0` a random one, a negative number every match.
 fn picked(number: i64) -> Option<String> {
     match number {
         0 => Some("found[Math.floor(Math.random() * found.length)]".into()),
@@ -29,7 +29,7 @@ fn picked(number: i64) -> Option<String> {
     }
 }
 
-/// Đặt biến từ danh sách `found`, mỗi phần tử đổi thành chữ bằng `text`.
+/// Set variables from the `found` list, turning each element into text with `text`.
 fn keep(name: &str, number: i64, default: &str, text: &str) -> String {
     match picked(number) {
         Some(one) => set(
@@ -59,7 +59,7 @@ impl Checks<'_> {
             "JSR223PostProcessor" | "BeanShellPostProcessor" => self.code(node, true),
             kind => self
                 .notes
-                .push(format!("post-processor {kind} chưa chuyển được")),
+                .push(format!("post-processor {kind} could not be converted")),
         }
     }
 
@@ -68,7 +68,7 @@ impl Checks<'_> {
             let found = prop(node.element, name);
             found.split(';').map(|one| one.trim().to_owned()).collect()
         };
-        // Bản plugin cũ đặt tên khác.
+        // Old plugin versions use other names.
         let is_plugin = node.kind() == "JSONPathExtractor";
         let (names, paths_list, numbers, defaults) = if is_plugin {
             (list("VAR"), list("JSONPATH"), vec![], list("DEFAULT"))
@@ -85,7 +85,7 @@ impl Checks<'_> {
             let path = expand(written, self.found);
             let Some(steps) = paths::json_path(&path) else {
                 self.notes.push(format!(
-                    "JSONPath \"{written}\" của JSON Extractor chưa chuyển được"
+                    "JSONPath \"{written}\" of JSON Extractor could not be converted"
                 ));
                 continue;
             };
@@ -176,7 +176,7 @@ impl Checks<'_> {
         let default = literal(&self.text(node, "XPathExtractor.default"));
         let Some(path) = paths::xpath(&query) else {
             self.notes.push(format!(
-                "XPath \"{query}\" của XPath Extractor chưa chuyển được"
+                "XPath \"{query}\" of XPath Extractor could not be converted"
             ));
             return;
         };

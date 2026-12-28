@@ -1,5 +1,5 @@
-//! Môi trường của ReadyAPI: mỗi cái có property và địa chỉ từng service riêng, thành environment
-//! của app. Môi trường đang dùng đè lên property và địa chỉ của project.
+//! ReadyAPI environments: each has its own properties and service addresses, and becomes an environment of
+//! the app. The active one overrides the project's properties and addresses.
 
 use std::collections::BTreeMap;
 
@@ -12,16 +12,16 @@ use super::{
 };
 use crate::{looks_secret, xml::Element};
 
-/// Biến giữ địa chỉ của một service có địa chỉ riêng theo môi trường.
+/// The variable holding the address of a service that differs by environment.
 pub struct Service {
     variable: String,
     address: String,
-    /// Môi trường đang dùng có địa chỉ cho service này, nên mọi lời gọi đi tới đó.
+    /// The active environment has an address for this service, so every call goes there.
     always: bool,
 }
 
 impl Service {
-    /// Địa chỉ viết trong request, đổi thành biến khi môi trường quyết định được nó.
+    /// The address written on the request, turned into a variable when the environment can decide it.
     pub fn address(&self, written: String) -> String {
         match self.always || written == self.address {
             true => format!("{{{{{}}}}}", self.variable),
@@ -56,7 +56,7 @@ fn endpoints(environment: &Element) -> impl Iterator<Item = (&str, String)> {
         .filter(|(name, address)| !name.is_empty() && !address.is_empty())
 }
 
-/// Property của môi trường đang dùng đè lên property cùng tên của project.
+/// Properties of the active environment override project properties of the same name.
 pub fn override_with_active(project: &Project, declared: &mut Vec<Declared>) {
     let Some(environment) = active(project) else {
         return;
@@ -78,7 +78,7 @@ pub fn override_with_active(project: &Project, declared: &mut Vec<Declared>) {
 }
 
 impl Converter<'_> {
-    /// Mỗi service mà môi trường nào đó có địa chỉ riêng được một biến.
+    /// Each service that some environment has its own address for gets a variable.
     pub(super) fn services(&mut self) {
         let current = active(self.project);
         let current: BTreeMap<&str, String> = current.into_iter().flat_map(endpoints).collect();
@@ -106,8 +106,8 @@ impl Converter<'_> {
         }
     }
 
-    /// Environment của app cho từng môi trường của ReadyAPI. Giá trị bí mật được ghi nhớ để không
-    /// còn nằm nguyên ở chỗ khác trong collection.
+    /// An app environment for each ReadyAPI environment. Secret values are remembered so they do not
+    /// stay elsewhere in the collection.
     pub(super) fn environments(&mut self) -> Vec<EnvironmentDoc> {
         let mut found = vec![];
         for environment in all(self.project) {
@@ -142,11 +142,11 @@ impl Converter<'_> {
             let count = found.len();
             self.note(match active(self.project) {
                 Some(one) => format!(
-                    "{count} môi trường của ReadyAPI thành environment. Biến của collection lấy giá trị của môi trường \"{}\" đang dùng; chọn environment khác để chạy với môi trường đó",
+                    "ReadyAPI environments turned into environments: {count}. Collection variables take the values of the active environment \"{}\"; choose another environment to run against it",
                     one.value("name")
                 ),
                 None => format!(
-                    "{count} môi trường của ReadyAPI thành environment; chọn một cái trước khi chạy để dùng địa chỉ và property của nó"
+                    "ReadyAPI environments turned into environments: {count}; choose one before running to use its addresses and properties"
                 ),
             });
         }

@@ -1,4 +1,4 @@
-//! Bí mật trong body: JSON, form, XML, kể cả khi body còn biến không nháy nên chưa phải JSON đúng.
+//! Secrets in bodies: JSON, form, XML, even when unquoted variables keep the body from being valid JSON.
 
 use s1post_store::{BodyKind, RequestDoc};
 
@@ -8,7 +8,7 @@ use super::{
 };
 use crate::looks_secret;
 
-/// Giá trị của những khóa như `password` thành biến.
+/// Values of keys such as `password` become variables.
 pub fn hide_body(variables: &mut Variables, request: &mut RequestDoc) {
     let body = &mut request.body;
     match body.kind {
@@ -32,7 +32,7 @@ pub fn hide_body(variables: &mut Variables, request: &mut RequestDoc) {
     }
 }
 
-/// `a=1&b=2` viết sẵn trong body.
+/// `a=1&b=2` written out in the body.
 fn is_form(text: &str) -> bool {
     let is_name = |c: char| c.is_alphanumeric() || "_-.[]%".contains(c);
     text.trim().split('&').all(|pair| {
@@ -52,8 +52,8 @@ fn hide_form(variables: &mut Variables, text: &mut String) {
     *text = pairs.collect::<Vec<_>>().join("&");
 }
 
-/// Chữ nằm ngay trong những thẻ như `<wsse:Password>` và thuộc tính như `password="…"`. Tham số kiểu
-/// chuỗi hay chứa cả một đoạn XML, viết trong CDATA hoặc đã mã hóa.
+/// Text directly inside tags such as `<wsse:Password>` and attributes such as `password="…"`. String-typed params
+/// may hold a whole XML fragment, written in CDATA or escaped.
 fn hide_xml(variables: &mut Variables, text: &mut String) {
     hide_tags(variables, text, "<", ">");
     if text.contains("&lt;") {
@@ -66,7 +66,7 @@ const CDATA: &str = "![CDATA[";
 fn hide_tags(variables: &mut Variables, text: &mut String, open: &str, close: &str) {
     let mut from = 0;
     while let Some(at) = text[from..].find(open).map(|at| from + at + open.len()) {
-        // Bên trong CDATA có thể lại là XML.
+        // Inside CDATA there may be XML again.
         if text[at..].starts_with(CDATA) {
             from = at + CDATA.len();
             continue;
@@ -83,7 +83,7 @@ fn hide_tags(variables: &mut Variables, text: &mut String, open: &str, close: &s
         let name = name.trim_end_matches('/').rsplit(':').next();
         let name = name.unwrap_or_default().to_owned();
         let closed = tag.ends_with('/');
-        // `<add key="tên">`: thuộc tính `key` là tên chứ không phải khóa.
+        // `<add key="name">`: the `key` attribute is a name, not a secret key.
         if tag.contains('=') && !tag.contains(" key=") {
             let changed = hide_quoted(variables, tag);
             from = from + changed.len() - tag.len();
@@ -95,7 +95,7 @@ fn hide_tags(variables: &mut Variables, text: &mut String, open: &str, close: &s
     }
 }
 
-/// Giấu chữ của phần tử có thẻ mở kết thúc ở `start`. Trả về chỗ đọc tiếp.
+/// Hide the text of the element whose start tag ends at `start`. Returns where to resume.
 fn hide_value(
     variables: &mut Variables,
     text: &mut String,
@@ -109,7 +109,7 @@ fn hide_value(
         Some(inside) => (text.len() - inside.len(), inside.find("]]")),
         None => {
             let end = rest.find(open);
-            // Có phần tử con thì chữ ở đây chỉ là khoảng trắng.
+            // With child elements the text here is only whitespace.
             let is_leaf = end.is_some_and(|end| rest[end + open.len()..].starts_with('/'));
             (start, end.filter(|_| is_leaf))
         }
@@ -121,7 +121,7 @@ fn hide_value(
     if value.starts_with(open) {
         return start;
     }
-    // Giữ nguyên dạng đã mã hóa, vì biến được thay thẳng vào XML.
+    // Keep the escaped form, since the variable is substituted straight into the XML.
     let hidden = variables.hide(name, value);
     let written = from + text[from..end].find(value).unwrap_or_default();
     let last = written + value.len();

@@ -3,7 +3,7 @@ use s1post_store::{PartDoc, PartKind};
 use super::shell::Input;
 use crate::Unreadable;
 
-/// Một giá trị của `-F`: `tên=chữ`, `tên=@file`, kèm `;type=…;filename=…`.
+/// One `-F` value: `name=text`, `name=@file`, with `;type=…;filename=…`.
 pub(super) fn part(
     text: &str,
     input: Option<&Input>,
@@ -23,7 +23,7 @@ pub(super) fn part(
                 let file = word(&mut rest, &[',', ';']);
                 if file == "-" {
                     notes.push(format!(
-                        "phần \"{}\" lấy nội dung từ lệnh khác; hãy chọn lại file",
+                        "part \"{}\" takes its content from another command; pick the file again",
                         part.name
                     ));
                 } else {
@@ -39,7 +39,7 @@ pub(super) fn part(
             match (word(&mut rest, &[';']).as_str(), input) {
                 ("-", Some(Input::Text(text))) => part.value = text.clone(),
                 (file, _) => notes.push(format!(
-                    "phần \"{}\" lấy chữ từ file {file}; hãy chép nội dung file vào",
+                    "part \"{}\" takes its text from file {file}; paste the file's content in",
                     part.name
                 )),
             }
@@ -51,7 +51,7 @@ pub(super) fn part(
         if let Some(kind) = rest.strip_prefix("type=") {
             rest = kind;
             part.content_type = word(&mut rest, &[';']);
-            // `type=text/plain;charset=utf-8`: phần sau vẫn thuộc về kiểu.
+            // `type=text/plain;charset=utf-8`: what follows still belongs to the type.
             while let Some(more) = rest.strip_prefix(';').map(str::trim_start) {
                 if ["filename=", "headers=", "encoder="]
                     .iter()
@@ -70,7 +70,7 @@ pub(super) fn part(
             let unknown = word(&mut rest, &[';']);
             let what = unknown.split('=').next().unwrap_or_default();
             notes.push(format!(
-                "phần \"{}\" có mục \"{what}\" chưa chuyển được",
+                "part \"{}\" has \"{what}\", which could not be converted",
                 part.name
             ));
         }
@@ -78,7 +78,7 @@ pub(super) fn part(
     Ok(part)
 }
 
-/// Giá trị của `--form-string`, không có ký tự nào đặc biệt.
+/// The value of `--form-string`, with no special characters.
 pub(super) fn literal(text: &str) -> Result<PartDoc, Unreadable> {
     let (name, value) = named(text)?;
     Ok(PartDoc {
@@ -91,11 +91,11 @@ pub(super) fn literal(text: &str) -> Result<PartDoc, Unreadable> {
 fn named(text: &str) -> Result<(String, &str), Unreadable> {
     let (name, value) = text
         .split_once('=')
-        .ok_or_else(|| Unreadable::new(format!("phần form \"{text}\" thiếu dấu =")))?;
+        .ok_or_else(|| Unreadable::new(format!("form part \"{text}\" is missing =")))?;
     Ok((name.to_owned(), value))
 }
 
-/// Một từ kết thúc ở một trong các dấu `ends`, hoặc cả đoạn trong nháy kép.
+/// A word ending at one of the `ends`, or a whole double-quoted segment.
 fn word(rest: &mut &str, ends: &[char]) -> String {
     let text = *rest;
     let mut chars = text.char_indices();

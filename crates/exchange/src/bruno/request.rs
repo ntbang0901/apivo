@@ -46,7 +46,7 @@ pub(super) fn socket(item: &Value, details: &Value, at: &str, build: &mut Build)
     foreign::socket(doc, samples)
 }
 
-/// `None` khi đây không phải request HTTP hay GraphQL.
+/// `None` when this is not an HTTP or GraphQL request.
 pub(super) fn read(item: &Value, at: &str, build: &mut Build) -> Option<RequestDoc> {
     let (details, is_graphql) = match (item.get("http"), item.get("graphql")) {
         (Some(http), _) => (http, false),
@@ -95,7 +95,7 @@ pub(super) fn read(item: &Value, at: &str, build: &mut Build) -> Option<RequestD
     Some(doc)
 }
 
-/// Mô tả và tài liệu viết dạng chuỗi, hoặc `{content, type}`.
+/// Description and docs written as a string, or `{content, type}`.
 pub(super) fn text(value: &Value) -> String {
     match value {
         Value::Object(map) => map
@@ -132,7 +132,7 @@ pub(super) fn rows(value: &Value, key: &str) -> Vec<Field> {
         .collect()
 }
 
-/// Body có thể là một, hoặc nhiều bản đặt tên để đổi qua lại.
+/// A body may be one, or several named ones to switch between.
 fn bodies(body: &Value, is_graphql: bool, doc: &mut RequestDoc) {
     let read = |body: &Value| match is_graphql {
         true => BodyDoc {
@@ -229,7 +229,7 @@ fn part(entry: &Value) -> PartDoc {
     }
 }
 
-/// Script của Bruno: trước khi gửi, sau khi nhận, và khối test chạy sau cùng.
+/// Bruno scripts: before sending, after receiving, and the tests block that runs last.
 pub(super) fn scripts(value: &Value) -> Scripts {
     let joined = |kinds: &[&str]| {
         let found: Vec<String> = kinds
@@ -242,7 +242,7 @@ pub(super) fn scripts(value: &Value) -> Scripts {
             })
             .filter(|code| !code.trim().is_empty())
             .collect();
-        // Bruno chạy từng khối riêng, nên hai khối khai cùng một tên không được đụng nhau.
+        // Bruno runs each block separately, so two blocks declaring the same name must not collide.
         match &found[..] {
             [only] => only.clone(),
             many => many
@@ -265,7 +265,7 @@ fn line(script: &mut String, text: &str) {
     script.push_str(text);
 }
 
-/// Biến của request được đặt ngay trước khi gửi.
+/// Request variables are set right before sending.
 fn add_variables(value: &Value, scripts: &mut Scripts, build: &mut Build) {
     let mut lines = vec![];
     for row in list_of(value, "variables") {
@@ -284,7 +284,7 @@ fn add_variables(value: &Value, scripts: &mut Scripts, build: &mut Build) {
     foreign::prepend(lines, &mut scripts.before_request);
 }
 
-/// `vars:post-response`: lấy giá trị từ response rồi cất thành biến.
+/// `vars:post-response`: take values from the response and store them as variables.
 pub(super) fn add_actions(value: &Value, scripts: &mut Scripts) {
     let mut after = String::new();
     for action in list_of(value, "actions") {
@@ -304,7 +304,7 @@ pub(super) fn add_actions(value: &Value, scripts: &mut Scripts) {
         );
     }
     if !after.is_empty() {
-        // Đặt trước script của người dùng vì Bruno lấy biến trước khi chạy script.
+        // Placed before the user's script because Bruno reads variables before running scripts.
         let mut joined = with_helpers(&scripts.after_response, after);
         line(&mut joined, &scripts.after_response);
         scripts.after_response = joined.trim_end().to_owned();
@@ -349,7 +349,7 @@ fn example(example: &Value) -> ExampleDoc {
     }
 }
 
-/// Biến động của faker mà app không có thì giữ chữ và nói cho người dùng.
+/// Faker dynamic variables the app lacks keep their text and are reported to the user.
 pub(super) fn check_dynamic(tree: &mut Tree, bundle: &mut Bundle) {
     foreign::each_doc(tree, &mut |at, doc| {
         foreign::each_text(doc, &mut |text| {
@@ -361,7 +361,7 @@ pub(super) fn check_dynamic(tree: &mut Tree, bundle: &mut Bundle) {
                     {
                         bundle.note(
                             at,
-                            format!("chưa có biến động {name} nên giữ nguyên chữ, hãy sửa tay"),
+                            format!("dynamic variable {name} is not supported and was left as text, fix it by hand"),
                         );
                     }
                     None

@@ -2,16 +2,16 @@ use std::io;
 
 use crate::{Bundle, Chosen, OptionSpec};
 
-/// Nội dung người dùng đưa vào: một file, hoặc chữ dán vào.
+/// What the user brought in: a file, or pasted text.
 #[derive(Clone, Copy, Debug)]
 pub struct Source<'a> {
-    /// Tên file, trống khi là chữ dán vào.
+    /// File name, empty for pasted text.
     pub name: &'a str,
     pub bytes: &'a [u8],
 }
 
 impl<'a> Source<'a> {
-    /// Phần đầu của nội dung, đủ để đoán định dạng mà không phải đọc hết một file lớn.
+    /// The head of the content, enough to guess the format without reading a whole large file.
     pub fn head(&self) -> std::borrow::Cow<'a, str> {
         let bytes = self
             .bytes
@@ -23,59 +23,59 @@ impl<'a> Source<'a> {
 
 const HEAD: usize = 4096;
 
-/// Nơi đọc những file đi kèm nguồn, ví dụ `$ref: ./common.yaml`, hoặc cả thư mục collection của Bruno.
-/// File đã đọc qua đây là một phần của nguồn, nên không hiện thành dòng riêng khi nhập.
+/// Reads the companion files of a source, such as `$ref: ./common.yaml`, or a whole Bruno collection folder.
+/// A file read through here is part of the source, so it does not show as its own row when importing.
 pub trait Beside {
-    /// `reference` là đường dẫn tương đối ghi trong nguồn. Chỉ đọc được những gì nằm trong phạm vi
-    /// người dùng đã chọn.
+    /// `reference` is a relative path written in the source. Only what is within the scope the user picked
+    /// can be read.
     fn read(&self, reference: &str) -> io::Result<Vec<u8>>;
 
-    /// File `.env` nằm cạnh nguồn. Tách khỏi `read` vì một tham chiếu viết trong tài liệu của người lạ thì
-    /// không được chỉ tới file ẩn.
+    /// The `.env` file next to the source. Kept apart from `read` because a reference written in a stranger's document must
+    /// not point at hidden files.
     fn dotenv(&self) -> io::Result<Vec<u8>> {
         self.read(".env")
     }
 
-    /// Đường dẫn tương đối của mọi file nằm cùng thư mục với nguồn hoặc sâu hơn, theo thứ tự tên.
+    /// Relative paths of every file in the source's folder or below, ordered by name.
     fn list(&self) -> Vec<String> {
         vec![]
     }
 
-    /// Tên các biến môi trường đang có ở nơi sẽ nhập vào. Môi trường thắng collection, nên biến mà phần nhập
-    /// tự đặt cho một bí mật không được trùng các tên này.
+    /// Names of the environment variables that exist where this will be imported. Environments beat collections, so variables the
+    /// import creates for secrets must not reuse these names.
     fn environment_variables(&self) -> Vec<String> {
         vec![]
     }
 
-    /// Địa chỉ web mà nguồn được tải về từ đó, để hiểu những địa chỉ tương đối ghi bên trong.
+    /// The web address the source was downloaded from, to resolve relative addresses written inside.
     fn address(&self) -> Option<&str> {
         None
     }
 }
 
-/// Nguồn đứng một mình, như chữ dán vào.
+/// A source on its own, such as pasted text.
 pub struct Alone;
 
 impl Beside for Alone {
     fn read(&self, reference: &str) -> io::Result<Vec<u8>> {
-        let message = format!("không có file {reference} đi kèm");
+        let message = format!("companion file {reference} is missing");
         Err(io::Error::new(io::ErrorKind::NotFound, message))
     }
 }
 
-/// Một định dạng nhập được.
+/// An importable format.
 pub trait Format: Send + Sync {
-    /// Tên ngắn không đổi, ví dụ `openapi`.
+    /// Stable short name, such as `openapi`.
     fn id(&self) -> &'static str;
 
-    /// Tên riêng để hiện cho người dùng, ví dụ `OpenAPI`.
+    /// Display name, such as `OpenAPI`.
     fn name(&self) -> &'static str;
 
     fn options(&self) -> &'static [OptionSpec] {
         &[]
     }
 
-    /// Đoán nhanh xem nội dung có thuộc định dạng này không.
+    /// Quick guess whether the content is this format.
     fn recognizes(&self, source: &Source) -> bool;
 
     fn read(
@@ -86,12 +86,12 @@ pub trait Format: Send + Sync {
     ) -> Result<Bundle, Unreadable>;
 }
 
-/// Nội dung không đọc được, kèm lý do cho người dùng.
+/// Content that cannot be read, with the reason for the user.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
 pub struct Unreadable {
     pub message: String,
-    /// Dòng và cột tính từ 1, khi biết chỗ hỏng.
+    /// Line and column counted from 1, when the spot is known.
     pub at: Option<(usize, usize)>,
 }
 

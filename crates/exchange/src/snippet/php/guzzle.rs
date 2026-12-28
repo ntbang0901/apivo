@@ -81,7 +81,7 @@ fn rows(request: &SnippetRequest, code: &mut Code) -> Vec<String> {
     if request.http2 {
         rows.push("'version' => 2.0".to_owned());
     }
-    // Không có dòng này thì response 4xx, 5xx làm chương trình dừng trước khi in được gì.
+    // Without this line a 4xx or 5xx response stops the program before anything is printed.
     rows.push("'http_errors' => false".to_owned());
     rows
 }

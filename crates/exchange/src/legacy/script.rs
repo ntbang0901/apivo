@@ -1,4 +1,4 @@
-//! Viết script `pm` thay cho assertion, property transfer và extractor của công cụ cũ.
+//! Write `pm` scripts in place of the old tool's assertions, property transfers and extractors.
 
 use std::collections::BTreeSet;
 
@@ -6,11 +6,11 @@ use serde_json::Value;
 
 use super::paths::{JsonStep, XPath, XPathResult};
 
-/// Giá trị dạng chữ, như công cụ cũ so sánh.
+/// The value as text, as the old tool compares it.
 const AS_TEXT: &str =
     "const asText = (value) => (typeof value === 'string' ? value : JSON.stringify(value));";
 
-/// Response không phải JSON thì coi như không tìm thấy gì, để phần sau của script vẫn chạy.
+/// A non-JSON response counts as nothing found, so the rest of the script still runs.
 const READ_JSON: &str = "function readJson() {
   try {
     return pm.response.json();
@@ -42,12 +42,12 @@ const JSON_PATH: &str = "function jsonPath(root, steps) {
   return found;
 }";
 
-const XPATH: &str = "// Tìm theo XPath đơn giản, bỏ qua tiền tố không gian tên.
+const XPATH: &str = "// Simple XPath lookup that ignores namespace prefixes.
 function xpathNodes(text, steps) {
   const local = (name) => name.replace(/^[^:]*:/, '');
   let tree;
   if (/^\\s*[\\[{]/.test(text)) {
-    // SoapUI đổi JSON thành XML trước khi tìm: gốc là Response, phần tử của mảng tên e.
+    // SoapUI turns JSON into XML before searching: the root is Response, array elements are named e.
     const asXml = (value) => {
       if (Array.isArray(value)) return { e: value.map(asXml) };
       if (value === null || typeof value !== 'object') return String(value ?? '');
@@ -99,13 +99,13 @@ function xpath(text, steps) {
   );
 }";
 
-/// `*` trong giá trị mong đợi khớp chuỗi ký tự bất kỳ, kể cả xuống dòng.
+/// `*` in an expected value matches any run of characters, line breaks included.
 const WILDCARD: &str = "const wildcard = (pattern) => {
   const parts = String(pattern).split('*').map((part) => part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'));
   return new RegExp(`^${parts.join('[\\\\s\\\\S]*')}$`);
 };";
 
-/// So hai đoạn XML theo thẻ và chữ, không tính tiền tố, thuộc tính hay cách xuống dòng.
+/// Compare two XML fragments by tags and text, ignoring prefixes, attributes and line breaks.
 const SHAPE: &str = "function shape(node) {
   if (typeof node !== 'object' || node === null) return String(node ?? '').trim();
   const parts = Object.entries(node).filter(([key, value]) => key !== '$' && !(key === '_' && value.trim() === ''));
@@ -123,14 +123,14 @@ enum Helper {
     Wildcard,
 }
 
-/// Một script đang viết, cùng những hàm phụ nó cần.
+/// A script being written, with the helper functions it needs.
 #[derive(Default)]
 pub struct Script {
     helpers: BTreeSet<Helper>,
     lines: Vec<String>,
 }
 
-/// Chữ thành một biểu thức JavaScript. Có `{{biến}}` thì thay lúc chạy.
+/// Text into a JavaScript expression. `{{variables}}` are replaced at run time.
 pub fn literal(text: &str) -> String {
     let quoted = Value::String(text.to_owned()).to_string();
     if text.contains("{{") {
@@ -150,7 +150,7 @@ impl Script {
         self.line(format!("pm.test({name}, () => {{\n  {body}\n}});"));
     }
 
-    /// Đặt biến để những request sau dùng, kể cả khi gửi từng request một.
+    /// Set a variable for later requests, even when requests are sent one by one.
     pub fn set(&mut self, name: &str, value: &str) {
         let name = Value::String(name.to_owned()).to_string();
         self.line(format!("pm.collectionVariables.set({name}, {value});"));
@@ -161,7 +161,7 @@ impl Script {
         format!("asText({value})")
     }
 
-    /// Nguồn cho `json_value` và `json_all` khi response có thể không phải JSON.
+    /// The source for `json_value` and `json_all` when the response may not be JSON.
     pub fn read_json(&mut self) -> &'static str {
         self.helpers.insert(Helper::ReadJson);
         "readJson()"
@@ -172,7 +172,7 @@ impl Script {
         format!("wildcard({pattern})")
     }
 
-    /// Giá trị đầu tiên theo đường dẫn trong `source`, `undefined` khi không có.
+    /// The first value at the path in `source`, `undefined` when absent.
     pub fn json_value(&mut self, source: &str, steps: &[JsonStep]) -> String {
         let is_plain = steps
             .iter()
@@ -200,7 +200,7 @@ impl Script {
         format!("jsonPath({source}, {})", Value::Array(steps))
     }
 
-    /// Biểu thức của một XPath trên `source`: chữ của nút đầu tiên, số nút, hay có nút nào không.
+    /// The expression of an XPath over `source`: text of the first node, node count, or whether any exists.
     pub fn xpath(&mut self, source: &str, path: &XPath) -> String {
         self.helpers.insert(Helper::XPath);
         let found = format!("xpath({source}, {})", path.steps);
@@ -218,7 +218,7 @@ impl Script {
         }
     }
 
-    /// Hai biểu thức để so: nút đầu tiên theo đường dẫn, và đoạn XML mong đợi.
+    /// Two expressions to compare: the first node at the path, and the expected XML.
     pub fn xml_shapes(&mut self, source: &str, path: &XPath, expected: &str) -> (String, String) {
         self.helpers.insert(Helper::XPath);
         self.helpers.insert(Helper::Shape);

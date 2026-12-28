@@ -1,4 +1,4 @@
-//! Dựng request từ các cờ đã đọc.
+//! Build a request from the flags read.
 
 mod content;
 mod finish;
@@ -14,7 +14,7 @@ use super::{
 };
 use crate::Unreadable;
 
-/// Một lệnh thành nhiều request khi có nhiều địa chỉ, hoặc có `--next`.
+/// One command becomes several requests with several addresses, or with `--next`.
 pub(super) fn read(
     words: &[String],
     input: Option<&Input>,
@@ -44,7 +44,7 @@ struct Draft {
     head: bool,
     get: bool,
     headers: Vec<Field>,
-    /// Header từ các cờ riêng như `-A`. `-H` cùng tên luôn thắng, dù viết trước hay sau.
+    /// Headers from dedicated flags such as `-A`. A `-H` of the same name always wins, before or after.
     defaults: Vec<Field>,
     data: Vec<Piece>,
     query: Vec<Piece>,
@@ -113,7 +113,7 @@ impl Draft {
             "upload-file" => self.upload = Some(value.to_owned()),
             "cookie" if value.contains('=') => self.cookies.push(value.to_owned()),
             "cookie" => self.notes.push(format!(
-                "không đọc cookie từ file {value}; app dùng kho cookie của workspace"
+                "cookies were not read from file {value}; the app uses the workspace cookie jar"
             )),
             "user-agent" if value.is_empty() => self.hide("user-agent"),
             "user-agent" => self.default_header("User-Agent", value),
@@ -134,13 +134,13 @@ impl Draft {
                 settings.keep_authorization = Some(true);
             }
             "post301" | "post302" | "post303" => settings.keep_method = Some(true),
-            // `-1` là không giới hạn, app không có lựa chọn đó.
+            // `-1` means no limit, which the app does not offer.
             "max-redirs" => settings.max_redirects = value.parse().ok(),
             "max-time" => match value.parse::<f64>() {
                 Ok(seconds) => settings.timeout_ms = Some((seconds * 1000.0).round() as u32),
                 Err(_) => {
                     return Err(Unreadable::new(format!(
-                        "--max-time {value} không phải là số"
+                        "--max-time {value} is not a number"
                     )));
                 }
             },
@@ -167,13 +167,14 @@ impl Draft {
 
     fn header(&mut self, text: &str) {
         if let Some(file) = text.strip_prefix('@') {
-            self.notes
-                .push(format!("không đọc header từ file {file}; hãy tự thêm vào"));
+            self.notes.push(format!(
+                "headers were not read from file {file}; add them yourself"
+            ));
             return;
         }
         match text.split_once(':') {
             Some((name, value)) if value.trim().is_empty() => self.hide(name),
-            // Trình duyệt cũ chép cả `:authority: …` của HTTP/2, thứ không phải header.
+            // Old browsers also copy HTTP/2's `:authority: …`, which is not a header.
             Some(("", _)) => {}
             Some((name, value)) => self.headers.push(Field::new(name.trim(), value.trim())),
             None => {
@@ -184,7 +185,7 @@ impl Draft {
         }
     }
 
-    /// `-H 'Accept:'` là đừng gửi header đó.
+    /// `-H 'Accept:'` means do not send that header.
     fn hide(&mut self, name: &str) {
         self.settings
             .hidden_headers

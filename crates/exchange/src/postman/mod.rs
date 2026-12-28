@@ -1,4 +1,4 @@
-//! Mọi thứ xuất ra từ Postman.
+//! Everything exported in the Postman formats.
 
 mod dump;
 mod folder;
@@ -22,7 +22,7 @@ pub use folder::FolderCollection;
 pub use mock::{PostmanMock, postman_mocks};
 pub use scope::PostmanScope;
 
-/// Collection v2.1, v2.0 và v1, kể cả dạng bọc `{"collection": …}` của Postman API.
+/// Collection v2.1, v2.0 and v1, including the `{"collection": …}` wrapper of the Postman API.
 pub struct PostmanCollection;
 
 impl Format for PostmanCollection {
@@ -51,7 +51,7 @@ impl Format for PostmanCollection {
     }
 }
 
-/// `collection` cũng là một khóa hay gặp ở file của app khác, nên phải nhìn thêm vào trong.
+/// `collection` is also a common key in other apps' files, so look inside as well.
 fn is_wrapped(text: &str) -> bool {
     let keys = top_keys(after_key(text, "collection"));
     keys.contains(&"info") || keys.contains(&"item") || is_v1(&keys)
@@ -62,7 +62,7 @@ fn is_v1(keys: &[&str]) -> bool {
     has("requests") && (has("order") || has("folders") || has("folders_order"))
 }
 
-/// Đọc một collection ở đời nào cũng được và cho vào `bundle`.
+/// Read a collection of any version into `bundle`.
 fn read_collection(
     value: &Value,
     beside: &dyn Beside,
@@ -82,10 +82,10 @@ fn read_collection(
     Ok(())
 }
 
-/// Vài cách ghi hiếm gặp mà bộ đọc chung không hiểu, bỏ qua thì mất dữ liệu hoặc lộ bí mật.
+/// A few rare notations the common reader misses; skipping them would lose data or leak secrets.
 fn settle(model: &mut Collection) {
     for variable in &mut model.variables {
-        // Bản xuất mới đánh dấu biến bí mật bằng khóa này thay vì bằng `type`.
+        // Newer exports mark secret variables with this key instead of `type`.
         if variable.extra.get("secret") == Some(&Value::Bool(true)) {
             variable.kind = Some("secret".into());
         }
@@ -95,7 +95,7 @@ fn settle(model: &mut Collection) {
         match node {
             Node::Folder(folder) => nodes.extend(&mut folder.nodes),
             Node::Item(item) => {
-                // Có công cụ tách URL ở dấu `://` nằm trong query, làm mỗi tham số thành hai.
+                // Some tools split the URL at a `://` inside the query, turning each param into two.
                 let url = &mut item.request.url;
                 if url.protocol.as_ref().is_some_and(|name| name.contains('?')) {
                     url.query.clear();
@@ -129,7 +129,10 @@ fn unreadable(error: ModelError) -> Unreadable {
     };
     Unreadable {
         message: match at {
-            Some(_) => "file không phải JSON hợp lệ, có thể nó bị cắt cụt hoặc sửa tay sai".into(),
+            Some(_) => {
+                "the file is not valid JSON, it may be truncated or edited by hand incorrectly"
+                    .into()
+            }
             None => error.to_string(),
         },
         at,

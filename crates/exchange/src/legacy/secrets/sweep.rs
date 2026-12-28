@@ -1,4 +1,4 @@
-//! Chép lại bí mật đã giấu ở chỗ khác thành tên biến.
+//! Replace copies of secrets hidden elsewhere with variable names.
 
 use std::collections::HashSet;
 
@@ -10,19 +10,19 @@ use crate::{
     legacy::{rewrite::rewrite, variables::Variables},
 };
 
-/// Giá trị đủ riêng để thay ở chỗ khác mà không đụng nhầm chữ thường.
+/// A value distinctive enough to replace elsewhere without hitting ordinary text.
 fn is_distinct(value: &str) -> bool {
     value.len() >= HEAD && !value.chars().all(|letter| letter.is_ascii_lowercase())
 }
 
 const HEAD: usize = 6;
 
-/// Danh sách bí mật của cả project. Project lớn có hàng trăm bí mật và hàng nghìn request, nên mỗi đoạn
-/// chữ được lướt một lần để biết có gì phải thay, trước khi thử từng bí mật.
+/// The secrets of a whole project. A large project has hundreds of secrets and thousands of requests, so each piece of
+/// text is skimmed once to see what needs replacing before trying each secret.
 struct Secrets<'a> {
     list: Vec<Secret<'a>>,
     heads: HashSet<&'a [u8]>,
-    /// Hai byte đầu của mỗi giá trị.
+    /// The first two bytes of each value.
     pairs: Vec<bool>,
 }
 
@@ -39,7 +39,7 @@ impl<'a> Secrets<'a> {
         Self { list, heads, pairs }
     }
 
-    /// Những bí mật có thể nằm trong `text`.
+    /// Secrets that may be present in `text`.
     fn near(&self, text: &str) -> Vec<&Secret<'a>> {
         let found: HashSet<&[u8]> = text
             .as_bytes()
@@ -57,17 +57,17 @@ fn pair(bytes: &[u8]) -> usize {
     usize::from(bytes[0]) << 8 | usize::from(bytes[1])
 }
 
-/// Một giá trị bí mật còn chép ở chỗ khác.
+/// A secret value still copied elsewhere.
 struct Secret<'a> {
     value: &'a str,
     placeholder: String,
-    /// Chỉ gồm chữ cái, có thể trùng một tên trong script hay JSON.
+    /// Letters only, so it may match a name in a script or JSON.
     is_word: bool,
 }
 
 impl Secret<'_> {
-    /// `None` khi không có chỗ nào phải thay. Giá trị chỉ gồm chữ thì chỉ thay chỗ nó đứng làm giá trị:
-    /// không phải một phần của từ, của đường dẫn, hay tên của trường.
+    /// `None` when nothing needs replacing. A letters-only value is only replaced where it stands as a value:
+    /// not part of a word or a path, nor a field name.
     fn replaced(&self, text: &str) -> Option<String> {
         if !text.contains(self.value) {
             return None;
@@ -98,7 +98,7 @@ impl Secret<'_> {
     }
 }
 
-/// Trong script, `{{biến}}` nằm trong chuỗi không tự thay nên chuỗi đó phải thành lời gọi.
+/// In a script `{{variables}}` inside a string are not replaced, so the string has to become a call.
 fn in_script(code: &str, secrets: &Secrets) -> Option<String> {
     let secrets = secrets.near(code);
     if !secrets.iter().any(|secret| code.contains(secret.value)) {
@@ -130,9 +130,9 @@ fn in_script(code: &str, secrets: &Secrets) -> Option<String> {
     (out != code).then_some(out)
 }
 
-/// Bí mật còn chép nguyên ở chỗ khác, như trong script hay mô tả, cũng thành tên biến.
+/// Secrets still copied verbatim elsewhere, such as in scripts or descriptions, become variable names too.
 pub fn sweep(tree: &mut Tree, files: &mut [DataFile], variables: &Variables) {
-    // Chữ trùng tên một biến, như `accessToken`, là tên trường viết vào chỗ giá trị.
+    // Text equal to a variable name, such as `accessToken`, is a field name written where the value goes.
     let is_name = |value: &str| {
         variables.list.iter().any(|one| {
             let before = one.name.strip_suffix(value);

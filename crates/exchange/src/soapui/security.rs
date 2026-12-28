@@ -1,4 +1,4 @@
-//! WS-Security và WS-Addressing mà SoapUI tự thêm vào phong bì lúc gửi, theo cài đặt của request.
+//! WS-Security and WS-Addressing that SoapUI adds to the envelope when sending, per the request's settings.
 
 use s1post_store::RequestDoc;
 
@@ -13,7 +13,7 @@ use crate::{
 };
 
 impl<'a> Converter<'a> {
-    /// Cấu hình ở "Outgoing WSS" của project, hoặc ô "WSS-Password Type" của chính request.
+    /// Configured under the project's "Outgoing WSS", or the request's own "WSS-Password Type".
     pub(super) fn add_security(&mut self, call: &'a Element, doc: &mut RequestDoc, scope: &Scope) {
         let mut security = Security::default();
         let chosen = call.value("outgoingWss");
@@ -24,7 +24,7 @@ impl<'a> Converter<'a> {
             kind if kind.is_empty() => call.value("wssPasswordType").to_owned(),
             kind => kind,
         };
-        // Kiểu này lấy tên và mật khẩu của chính request, nên request thôi gửi Basic.
+        // This type takes the request's own name and password, so the request stops sending Basic.
         let mut taken = None;
         if !kind.is_empty()
             && security.user.is_none()
@@ -57,7 +57,7 @@ impl<'a> Converter<'a> {
             None => {
                 doc.auth = taken;
                 self.note_here(
-                    "WS-Security chưa thêm được vì body không phải phong bì SOAP đọc được",
+                    "WS-Security was not added because the body is not a readable SOAP envelope",
                 );
             }
         }
@@ -73,7 +73,7 @@ impl<'a> Converter<'a> {
             .find(|one| one.child_text("name").trim() == chosen)
         else {
             self.note_here(format!(
-                "request dùng cấu hình WS-Security \"{chosen}\" không có trong project"
+                "the request uses WS-Security configuration \"{chosen}\", which is not in the project"
             ));
             return;
         };
@@ -99,7 +99,7 @@ impl<'a> Converter<'a> {
                     });
                 }
                 kind => self.note_here(format!(
-                    "phần {kind} của WS-Security chưa chuyển được, server có đòi thì phải thêm bằng tay"
+                    "the {kind} part of WS-Security could not be converted; add it by hand if the server requires it"
                 )),
             }
         }
@@ -117,7 +117,7 @@ impl<'a> Converter<'a> {
         }
         let config = call.child("wsaConfig");
         let written = |name: &str| config.map_or("", |one| one.value(name));
-        // Ô "mặc định" không ghi thì coi như đang bật.
+        // An unset "default" box counts as on.
         let or_default = |name: &str, flag: &str, default: &str| match written(name) {
             "" if written(flag) != "false" => default.to_owned(),
             value => value.to_owned(),
@@ -137,7 +137,8 @@ impl<'a> Converter<'a> {
         };
         match insert_header(&doc.body.text, &addressing.build()) {
             Some(text) => doc.body.text = text,
-            None => self.note_here("WS-Addressing chưa thêm được vì body không phải phong bì SOAP"),
+            None => self
+                .note_here("WS-Addressing was not added because the body is not a SOAP envelope"),
         }
     }
 }

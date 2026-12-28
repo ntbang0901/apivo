@@ -1,4 +1,4 @@
-//! Bản ZIP như Postman xuất toàn bộ dữ liệu: mỗi collection và môi trường một file, kèm mục lục.
+//! The ZIP Postman produces when exporting all data: one file per collection and environment, plus an index.
 
 use s1post_store::Doc;
 use serde_json::{Map, Value, json};

@@ -1,4 +1,4 @@
-//! Khối `assert` của Bruno (`biểu thức toán tử giá trị`) thành một test `pm.test`.
+//! Bruno's `assert` block (`expression operator value`) turned into a `pm.test` test.
 
 use s1post_store::Scripts;
 use serde_json::Value;
@@ -9,7 +9,7 @@ use crate::{
     script::{Dialect, check, translate_expression, with_helpers},
 };
 
-/// Toán tử Bruno hiểu. Dòng không bắt đầu bằng một trong số này là so bằng.
+/// Operators Bruno understands. A line not starting with one of them means equality.
 const OPERATORS: [&str; 30] = [
     "eq",
     "neq",
@@ -43,7 +43,7 @@ const OPERATORS: [&str; 30] = [
     "isArray",
 ];
 
-/// `eq 200` thành toán tử và giá trị; `200` đứng một mình nghĩa là `eq 200`.
+/// `eq 200` into operator and value; a bare `200` means `eq 200`.
 pub(super) fn split(written: &str) -> (&str, &str) {
     let written = written.trim();
     let (first, rest) = written
@@ -69,7 +69,7 @@ pub(super) fn add(assertions: &[Value], at: &str, scripts: &mut Scripts, bundle:
         else {
             bundle.note(
                 at,
-                format!("chưa chuyển được dòng assert `{expression}: {operator} {value}`"),
+                format!("could not convert the assert line `{expression}: {operator} {value}`"),
             );
             continue;
         };

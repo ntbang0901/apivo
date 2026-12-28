@@ -1,5 +1,5 @@
-//! Tab Tests của Thunder Client là một bảng, không có code: mỗi dòng thành một `pm.test` hoặc một lệnh
-//! đặt biến.
+//! Thunder Client's Tests tab is a table with no code: each row becomes a `pm.test` or a variable-setting
+//! statement.
 
 use s1post_core::APP_NAME;
 use s1post_store::Scripts;
@@ -29,14 +29,14 @@ pub(super) fn add(rows: &[Value], at: &str, scripts: &mut Scripts, bundle: &mut 
             Some(line) => lines.push(line),
             None => bundle.note(
                 at,
-                format!("chưa chuyển được dòng test `{kind} {custom} {action} {value}`"),
+                format!("could not convert the test row `{kind} {custom} {action} {value}`"),
             ),
         }
     }
     if lines.is_empty() {
         return;
     }
-    // Bảng test chạy trước script sau khi nhận, như trong Thunder Client.
+    // The test table runs before the post-response script, as in Thunder Client.
     if !scripts.after_response.is_empty() {
         lines.push(String::new());
         lines.push(scripts.after_response.clone());
@@ -44,7 +44,7 @@ pub(super) fn add(rows: &[Value], at: &str, scripts: &mut Scripts, bundle: &mut 
     scripts.after_response = lines.join("\n");
 }
 
-/// Giá trị của response mà một dòng nói tới.
+/// The part of the response a row refers to.
 fn actual(kind: &str, custom: &str) -> Option<String> {
     Some(match kind {
         "res-code" => "pm.response.code".to_owned(),
@@ -54,7 +54,7 @@ fn actual(kind: &str, custom: &str) -> Option<String> {
         "content-type" => "pm.response.headers.get('Content-Type')".to_owned(),
         "res-header" => format!("pm.response.headers.get({})", quote(custom)),
         "json-query" => json_path(custom)?,
-        // Chọn một header có sẵn trong danh sách thì tên header đứng ngay ở cột đầu.
+        // Picking a header from the list puts its name straight into the first column.
         header if header.starts_with(|c: char| c.is_ascii_uppercase()) => {
             format!("pm.response.headers.get({})", quote(header))
         }
@@ -62,8 +62,8 @@ fn actual(kind: &str, custom: &str) -> Option<String> {
     })
 }
 
-/// `json.data-id.0` thành `pm.response.json()?.['data-id']?.[0]`. `None` khi không đọc được đường dẫn,
-/// vì viết sai một chỗ là hỏng cả script.
+/// `json.data-id.0` into `pm.response.json()?.['data-id']?.[0]`. `None` when the path cannot be read,
+/// since one mistake would break the whole script.
 fn json_path(custom: &str) -> Option<String> {
     let path = custom.strip_prefix("json").unwrap_or(custom);
     let mut rest = path.strip_suffix('.').unwrap_or(path);
@@ -110,7 +110,7 @@ fn json_path(custom: &str) -> Option<String> {
     Some(out)
 }
 
-/// Dòng "Set Env Variable": cột đầu là nguồn, cột cuối là `{{tên}}` hoặc `{{tên, local}}`.
+/// A "Set Env Variable" row: the first column is the source, the last is `{{name}}` or `{{name, local}}`.
 fn set_variable(custom: &str, value: &str, at: &str, bundle: &mut Bundle) -> Option<String> {
     let is_code = custom.contains(['\n', ';']) || custom.contains("tc.");
     if is_code {
@@ -148,14 +148,14 @@ fn set_variable(custom: &str, value: &str, at: &str, bundle: &mut Bundle) -> Opt
     Some(format!("{scope}.set({name}, {source});"))
 }
 
-/// Ô nguồn chứa cả một đoạn code.
+/// The source cell holds a whole piece of code.
 fn code(source: &str, at: &str, bundle: &mut Bundle) -> String {
     let translated = translate(source, Dialect::Thunder);
     for (_, name) in &translated.left {
         bundle.note(
             at,
             format!(
-                "dòng test dùng {name} mà {APP_NAME} chưa có, hãy sửa trong script sau khi nhận"
+                "the test row uses {name}, which {APP_NAME} does not have yet, fix it in the post-response script"
             ),
         );
     }
@@ -222,7 +222,7 @@ fn compare(actual: &str, action: &str, value: &str) -> Option<String> {
         "exists" => "isDefined",
         _ => return None,
     };
-    // Thunder Client so bằng theo chữ: `200` với `"200"` là giống nhau.
+    // Thunder Client compares as text: `200` and `"200"` are equal.
     match operator {
         "eq" | "neq" if !value.contains("{{") => {
             let not = if operator == "neq" { ".not" } else { "" };

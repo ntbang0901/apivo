@@ -1,4 +1,4 @@
-//! Đo thời gian đọc một file HAR 50 MB. Chạy riêng bằng `--ignored`, vì số đo phụ thuộc máy.
+//! Time reading a 50 MB HAR file. Run separately with `--ignored`, since the figure depends on the machine.
 
 use std::time::Instant;
 
@@ -29,7 +29,7 @@ fn entry(index: usize, body: &str) -> serde_json::Value {
 }
 
 #[test]
-#[ignore = "đo thời gian, chạy tay"]
+#[ignore = "timing measurement, run by hand"]
 fn fifty_megabytes_of_traffic() {
     let row = r#"{"id":9007199254740993,"name":"Cà phê sữa đá","tags":["a","b"],"keyName":"x"},"#;
     let body = format!("{{\"items\":[{}{{}}]}}", row.repeat(300));
@@ -50,7 +50,7 @@ fn fifty_megabytes_of_traffic() {
         .read(&source, &Chosen::new(format.options(), &empty), &Alone)
         .unwrap();
     eprintln!(
-        "{} MB, {count} lượt gọi, đọc trong {:?}",
+        "{} MB, {count} entries, read in {:?}",
         text.len() / 1024 / 1024,
         started.elapsed()
     );

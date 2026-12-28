@@ -74,7 +74,7 @@ fn body(request: &SnippetRequest, code: &Code, rows: &mut Vec<String>) {
         .headers
         .iter()
         .map(|(name, value)| match value.as_str() {
-            // Dấu chấm phẩy là cách curl gửi một header trống.
+            // A semicolon is how curl sends an empty header.
             "" => format!("{name};"),
             value => format!("{name}: {value}"),
         })
@@ -97,7 +97,7 @@ fn body(request: &SnippetRequest, code: &Code, rows: &mut Vec<String>) {
     }
     let is_plain = matches!(request.body, SnippetBody::Text(_) | SnippetBody::File(_));
     if is_plain && request.header("content-type").is_none() {
-        // curl tự đặt kiểu form cho mọi body nếu không bảo nó bỏ đi.
+        // curl sets a form type for every body unless told to drop it.
         headers.push("Content-Type:".to_owned());
     }
     if !headers.is_empty() {
@@ -110,7 +110,7 @@ fn body(request: &SnippetRequest, code: &Code, rows: &mut Vec<String>) {
     rows.extend(fields.map(|fields| format!("CURLOPT_POSTFIELDS => {fields}")));
 }
 
-/// Mảng của PHP chỉ giữ được một giá trị cho mỗi tên, và không đặt được kiểu cho phần chữ.
+/// PHP arrays keep only one value per name, and cannot set the type of a text part.
 fn is_simple(parts: &[SnippetPart]) -> bool {
     parts.iter().enumerate().all(|(index, part)| {
         let is_new = parts[..index].iter().all(|before| before.name != part.name);

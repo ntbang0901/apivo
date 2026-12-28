@@ -1,4 +1,4 @@
-//! Cách viết biến trong file `.http` thành cách viết của s1post.
+//! Variable syntax of `.http` files into that of s1post.
 
 use std::collections::HashMap;
 
@@ -7,17 +7,17 @@ use s1post_store::id_from;
 use super::generators;
 use crate::foreign;
 
-/// Những gì một đoạn `{{ }}` có thể nhắc tới trong file đang đọc.
+/// What a `{{ }}` can refer to in the file being read.
 #[derive(Default)]
 pub(super) struct Names {
-    /// Tên request đặt bằng `# @name`, và ID của nó.
+    /// Request names given with `# @name`, and their IDs.
     pub requests: HashMap<String, String>,
-    /// Biến lấy từ biến môi trường hay file `.env`.
+    /// Variables taken from environment variables or the `.env` file.
     pub outside: Vec<String>,
-    /// Chỗ không chuyển được, chờ ghi thành lời chú.
+    /// What could not be converted, waiting to become notes.
     pub lost: Vec<String>,
-    /// Lệnh đặt biến mà script trước khi gửi của request đang đọc phải chạy. `None` khi chữ đang đổi
-    /// không thuộc request nào, nên không có script để đặt.
+    /// Statements setting variables that the pre-request script of the current request must run. `None` when the text
+    /// being rewritten belongs to no request, so there is no script to set them.
     pub setup: Option<Vec<String>>,
 }
 
@@ -41,7 +41,7 @@ impl Names {
             }
             return found;
         }
-        // `{{%tên}}` là mã hóa để đặt vào URL.
+        // `{{%name}}` is encoded for use in a URL.
         if let Some(name) = inside.strip_prefix('%') {
             return Some(format!("{{{{{name} | url}}}}"));
         }
@@ -54,7 +54,7 @@ impl Names {
         let id = self.requests.get(name)?;
         let found = rest.strip_prefix("response.").and_then(|rest| {
             if let Some(path) = rest.strip_prefix("body.") {
-                // XPath thì không có thứ tương ứng.
+                // XPath has no equivalent.
                 match path {
                     "*" => Some(String::new()),
                     path if path.starts_with('$') => Some(path.to_owned()),
@@ -74,7 +74,7 @@ impl Names {
     }
 
     fn system(&mut self, system: &str) -> Option<String> {
-        // `random.integer(1, 10)` có dấu cách bên trong ngoặc.
+        // `random.integer(1, 10)` has a space inside the parentheses.
         let (name, argument) = match system.contains('(') {
             true => (system, ""),
             false => system.split_once(' ').unwrap_or((system, "")),
@@ -106,7 +106,7 @@ impl Names {
         }
     }
 
-    /// Ngoài request thì không có script nào để tính.
+    /// Outside a request there is no script to compute it.
     fn computed(&mut self, system: &str) -> Option<String> {
         let setup = self.setup.as_mut()?;
         let generated = generators::generate(system, setup.len() + 1)?;

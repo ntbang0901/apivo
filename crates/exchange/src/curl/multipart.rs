@@ -1,12 +1,12 @@
 use s1post_store::{BodyDoc, BodyKind, PartDoc, PartKind};
 
-/// DevTools chép form nhiều phần thành cả đoạn thô. Tách lại thành từng phần để sửa được.
-/// `None` khi đoạn đó không đúng khuôn.
+/// DevTools copies a multipart form as one raw block. Split it back into parts so it can be edited.
+/// `None` when the block does not follow the format.
 pub(super) fn read(text: &str, content_type: &str, notes: &mut Vec<String>) -> Option<BodyDoc> {
     let boundary = content_type.split_once("boundary=")?.1;
     let boundary = boundary.split(';').next()?.trim().trim_matches('"');
     let mark = format!("--{boundary}");
-    // Chép qua cmd thì dấu xuống dòng chỉ còn một ký tự. Xuống dòng bên trong giá trị thì giữ nguyên.
+    // Copied through cmd a line break is only one character. Line breaks inside values are kept.
     let line_end = if text.contains(&format!("{mark}\r\n")) {
         "\r\n"
     } else {
@@ -53,7 +53,7 @@ fn part(text: &str, line_end: &str, notes: &mut Vec<String>) -> Option<PartDoc> 
             part.kind = PartKind::File;
             if !file.is_empty() {
                 notes.push(format!(
-                    "hãy chọn lại file {file} cho phần \"{}\", vì lệnh không mang theo file",
+                    "pick file {file} again for part \"{}\", because the command does not carry the file",
                     part.name
                 ));
             }

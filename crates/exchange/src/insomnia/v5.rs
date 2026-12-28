@@ -1,4 +1,4 @@
-//! File v5: cây lồng nhau trong YAML, đổi về danh sách phần tử kiểu v4.
+//! v5 files: a nested tree in YAML, turned into a v4-style list of items.
 
 use serde_json::{Map, Value, json};
 
@@ -58,7 +58,7 @@ pub(super) fn resources(document: &Value, kind: &str) -> Vec<Value> {
     found
 }
 
-/// File viết tay có thể thiếu `meta.id`, nên tự đặt một ID không trùng.
+/// A hand-written file may lack `meta.id`, so give it a unique ID.
 fn id_of(value: &Value, prefix: &str, index: usize) -> String {
     let id = field_of(&value["meta"], "id");
     match id.as_str() {

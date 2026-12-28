@@ -1,4 +1,4 @@
-//! Tham số và file của một HTTP Request thành body.
+//! Parameters and files of an HTTP Request into a body.
 
 use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc};
 
@@ -89,7 +89,7 @@ impl Converter<'_> {
     }
 }
 
-/// Kiểu của body viết sẵn theo header `Content-Type`, không có thì đoán theo chữ đầu.
+/// Type of a ready-written body from the `Content-Type` header, else guessed from the first characters.
 fn raw_body(text: String, headers: &[Field]) -> BodyDoc {
     let declared = headers
         .iter()

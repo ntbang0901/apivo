@@ -133,11 +133,11 @@ fn what_cannot_be_converted_is_kept_and_named() {
     for words in [
         "Lạ: “{% os 'hostname' %}”",
         "Lạ: “{{ _.a + 1 }}”",
-        "Lạ: giá trị api nằm trong vault",
-        "Lạ: chưa có kiểu xác thực netrc",
-        "gRPC: request gRPC chưa nhập được",
+        "Lạ: value api is in Insomnia's vault",
+        "Lạ: auth type netrc is not supported",
+        "gRPC: gRPC requests cannot be imported yet",
         "1 cookie trong cookie jar",
-        "biến page của folder được chuyển lên collection",
+        "folder variable page was moved up to the collection",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }
@@ -222,7 +222,7 @@ fn the_data_folder_of_the_app_is_read_with_the_latest_line_winning() {
         ]
     );
     assert_eq!(request(&bundle, "Tên mới").url, "{{base_url}}/ping");
-    assert!(notes(&bundle)[0].contains("1 dòng hỏng trong insomnia.Request.db"));
+    assert!(notes(&bundle)[0].contains("broken lines in insomnia.Request.db were skipped: 1"));
 }
 
 #[test]
@@ -246,7 +246,7 @@ authentication:
 "#;
     let bundle = read("x.yaml", file.as_bytes()).unwrap();
     let Doc::Collection(collection) = bundle.collections[0].doc.as_ref() else {
-        panic!("không phải collection")
+        panic!("not a collection")
     };
     assert_eq!(collection.headers[0].value.as_deref(), Some("{{who}}"));
     assert_eq!(
@@ -284,7 +284,7 @@ testSuites:
 "#;
     for (name, file) in [("x.json", v4.as_str()), ("x.yaml", v5)] {
         let notes = notes(&read(name, file.as_bytes()).unwrap()).join("\n");
-        for words in ["đặc tả API", "1 bài test"] {
+        for words in ["API spec", "Insomnia tests are not imported (1)"] {
             assert!(notes.contains(words), "{name} {words}: {notes}");
         }
     }
@@ -306,8 +306,8 @@ fn broken_files_say_where() {
     assert!(error.at.is_some());
 }
 
-/// Hai folder đặt cùng tên biến với giá trị khác nhau, và folder che biến của môi trường: request ở đâu
-/// phải gửi tới địa chỉ của folder đó, request ở ngoài vẫn dùng giá trị chung.
+/// Two folders define one variable name with different values, and a folder shadows an environment variable: a request anywhere
+/// has to go to that folder's address, and requests outside still use the shared value.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_folder_that_overrides_a_variable_keeps_its_own_value() {
     let server = Server::start();

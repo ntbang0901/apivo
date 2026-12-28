@@ -34,10 +34,10 @@ pub(super) const TABS: OptionSpec = choice("indentType", "tab", &["space", "tab"
 pub(super) const INDENT_1: OptionSpec = number("indentCount", 1, 8);
 pub(super) const INDENT_2: OptionSpec = number("indentCount", 2, 8);
 pub(super) const INDENT_4: OptionSpec = number("indentCount", 4, 8);
-/// Theo cách gửi của request, hoặc đặt riêng cho đoạn code này.
+/// Follow the request's setting, or set one for this snippet.
 pub(super) const FOLLOW: OptionSpec =
     choice("followRedirects", "request", &["request", "on", "off"]);
-/// Mili giây, 0 là theo request.
+/// Milliseconds, 0 follows the request.
 pub(super) const TIMEOUT: OptionSpec = number("timeout", 0, 3_600_000);
 pub(super) const TRIM: OptionSpec = toggle("trimBody", false);
 pub(super) const FRAME: OptionSpec = toggle("frame", true);
@@ -46,7 +46,7 @@ fn declared(specs: &[OptionSpec], id: &str) -> bool {
     specs.iter().any(|spec| spec.id == id)
 }
 
-/// Phần thụt vào của mỗi cấp.
+/// The indentation of each level.
 pub(super) fn indent(specs: &[OptionSpec], chosen: &Chosen) -> String {
     if !declared(specs, "indentCount") {
         return "  ".to_owned();
@@ -58,7 +58,7 @@ pub(super) fn indent(specs: &[OptionSpec], chosen: &Chosen) -> String {
     unit.repeat(chosen.number("indentCount") as usize)
 }
 
-/// Áp các lựa chọn chung vào request, để từng đích không phải lo nữa.
+/// Apply the shared options to the request, so each target does not have to.
 pub(super) fn apply(specs: &[OptionSpec], chosen: &Chosen, request: &mut SnippetRequest) {
     if declared(specs, "followRedirects") {
         match chosen.choice("followRedirects") {

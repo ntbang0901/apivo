@@ -1,5 +1,5 @@
-//! `bru.runRequest('Folder/Tên')` chỉ request theo đường dẫn, còn `pm.execution.runRequest` nhận ID hay
-//! tên.
+//! `bru.runRequest('Folder/Name')` refers to a request by path, while `pm.execution.runRequest` takes an ID or
+//! a name.
 
 use s1post_store::{Doc, Tree};
 
@@ -23,7 +23,7 @@ pub(super) fn link(tree: &mut Tree, bundle: &mut Bundle) {
                     Some(id) => script.replace_range(open..open + length, &foreign::quote(id)),
                     None => bundle.note(
                         at,
-                        format!("script chạy request `{path}` mà collection không có, hãy sửa tay"),
+                        format!("a script runs request `{path}`, which is not in the collection, fix it by hand"),
                     ),
                 }
             }
@@ -31,7 +31,7 @@ pub(super) fn link(tree: &mut Tree, bundle: &mut Bundle) {
     });
 }
 
-/// Đường dẫn tên và ID của mọi request.
+/// Name path and ID of every request.
 fn collect(tree: &Tree, at: &str, found: &mut Vec<(String, String)>) {
     for child in &tree.children {
         let name = child.doc.name();
@@ -47,7 +47,7 @@ fn collect(tree: &Tree, at: &str, found: &mut Vec<(String, String)>) {
     }
 }
 
-/// Chuỗi trong nháy đứng ở đầu `text` và số byte nó chiếm.
+/// The quoted string at the start of `text` and the number of bytes it takes.
 fn literal(text: &str) -> Option<(String, usize)> {
     let quote = text.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
     let end = text[1..].find([quote, '\n'])?;
@@ -56,7 +56,7 @@ fn literal(text: &str) -> Option<(String, usize)> {
         .then(|| (text[1..1 + end].to_owned(), end + 2))
 }
 
-/// Tên file có thể khác tên request, nên chịu cả tên cuối đường dẫn khi chỉ một request mang tên đó.
+/// A file name may differ from the request name, so also accept the last path segment when only one request has it.
 fn find<'a>(requests: &'a [(String, String)], path: &str) -> Option<&'a str> {
     let path = path.trim_end_matches(".bru").trim_end_matches(".yml");
     if let Some((_, id)) = requests.iter().find(|(known, _)| known == path) {

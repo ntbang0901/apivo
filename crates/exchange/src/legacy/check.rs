@@ -1,14 +1,14 @@
-//! Kiểm script sau khi dịch.
+//! Check a script after translation.
 
 use rquickjs::{CatchResultExt, Context, Function, Runtime};
 
-/// Chỉ biên dịch, không chạy gì. `None` khi đoạn code đúng cú pháp.
+/// Compile only, run nothing. `None` when the code is syntactically valid.
 pub fn syntax_error(code: &str) -> Option<String> {
     let context = Runtime::new()
         .and_then(|runtime| Context::full(&runtime))
         .ok()?;
     context.with(|ctx| {
-        // Script chạy trong hàm async, nên `await` ở ngoài cùng là đúng.
+        // Scripts run inside an async function, so a top-level `await` is valid.
         let compile: Function = ctx.eval("(async () => {}).constructor").ok()?;
         let compiled = compile.call::<_, Function>((code,)).catch(&ctx);
         compiled.err().map(|error| {

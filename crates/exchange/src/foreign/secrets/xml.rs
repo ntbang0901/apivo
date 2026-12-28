@@ -1,5 +1,5 @@
-//! Mật khẩu và token trong body XML: chữ của phần tử lá và giá trị thuộc tính có tên giống bí mật.
-//! Chỉ đổi đúng đoạn đó, phần còn lại giữ nguyên từng byte.
+//! Passwords and tokens in XML bodies: leaf element text and attribute values whose names look secret.
+//! Only that span changes, the rest is kept byte for byte.
 
 use std::ops::Range;
 
@@ -60,12 +60,12 @@ fn keep(text: &str, name: &str, at: Range<usize>, change: Change, changes: &mut 
     }
 }
 
-/// `wsse:Password` là phần tử `Password`.
+/// `wsse:Password` is the `Password` element.
 fn local(name: &str) -> &str {
     name.rsplit(':').next().unwrap_or(name)
 }
 
-/// Dấu `>` đóng thẻ mở ở `open`, không tính dấu nằm trong giá trị thuộc tính.
+/// The `>` closing the start tag opened at `open`, ignoring those inside attribute values.
 fn tag_end(text: &str, open: usize) -> Option<usize> {
     let mut quote = None;
     for (at, letter) in text[open..].char_indices() {
@@ -79,7 +79,7 @@ fn tag_end(text: &str, open: usize) -> Option<usize> {
     None
 }
 
-/// Tên và chỗ đứng của giá trị từng thuộc tính.
+/// Name and value position of each attribute.
 fn attributes(tag: &str) -> Vec<(&str, Range<usize>)> {
     let mut found = vec![];
     let mut at = 0;
@@ -99,7 +99,7 @@ fn attributes(tag: &str) -> Vec<(&str, Range<usize>)> {
     found
 }
 
-/// Chữ của phần tử chỉ chứa chữ, hoặc phần ruột của `CDATA` duy nhất trong nó.
+/// Text of an element holding only text, or the content of its only `CDATA`.
 fn leaf(text: &str, start: usize, name: &str) -> Option<Range<usize>> {
     let rest = &text[start..];
     let end_tag = format!("</{name}");

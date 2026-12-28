@@ -1,5 +1,5 @@
-//! Đọc JSONPath và XPath của công cụ cũ thành các bước mà script đi theo được. Phần nào không hiểu thì
-//! trả về `None`, để ghi lại cho người dùng thay vì đoán.
+//! Read the old tool's JSONPath and XPath into steps a script can follow. What is not understood returns
+//! `None`, to be reported to the user rather than guessed.
 
 use serde_json::{Value, json};
 
@@ -12,9 +12,9 @@ pub enum JsonStep {
     Key(String),
     Index(i64),
     All,
-    /// Tìm khóa này ở mọi cấp bên dưới.
+    /// Find this key at every level below.
     Deep(String),
-    /// Phần tử có trường này, và nếu có thì so với giá trị.
+    /// Elements with this field, compared with the value if there is one.
     Where(String, Option<(bool, String)>),
 }
 
@@ -67,7 +67,7 @@ fn word(text: &str) -> Option<(String, &str)> {
     is_name.then(|| (name.to_owned(), rest))
 }
 
-/// Vị trí của `]` đóng, bỏ qua chữ trong dấu nháy.
+/// Position of the closing `]`, ignoring text inside quotes.
 fn closing(text: &str) -> Option<usize> {
     let mut quote = None;
     let mut depth = 0;

@@ -1,4 +1,4 @@
-//! Đổi những gì Postman không có sang thứ gần nhất, rồi mới dựng JSON.
+//! Turn what Postman lacks into the closest thing, then build the JSON.
 
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -7,9 +7,9 @@ use s1post_store::{AuthDoc, Doc, EnvironmentDoc, Tree, VariableDoc, collection_t
 use serde_json::{Map, Value};
 
 const VAULT: &str = "{{vault:";
-/// Tên biến thay cho mục trong két. Postman dành `{{vault:…}}` cho két của riêng nó.
+/// Variable name standing in for a vault entry. Postman reserves `{{vault:…}}` for its own vault.
 const VAULT_VARIABLE: &str = "vault-";
-/// Những khóa chứa chữ không bao giờ được thay biến khi gửi, nên `{{vault:…}}` ở đó chỉ là chữ.
+/// Keys holding text that is never substituted when sending, so `{{vault:…}}` there is just text.
 const NEVER_SENT: [&str; 3] = ["scripts", "description", "examples"];
 
 pub(super) fn collection(tree: &Tree) -> Value {
@@ -56,7 +56,7 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
     if let Ok(mut value) = serde_json::to_value(&doc) {
         let mut here = BTreeSet::new();
         rewrite(&mut value, &mut here);
-        // Chỉ dựng lại phần tử khi thật sự có chữ đã đổi.
+        // Only rebuild the item when some text really changed.
         if !here.is_empty()
             && let Ok(changed) = serde_json::from_value(value)
         {
@@ -67,7 +67,7 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
     Tree {
         id: tree.id.clone(),
         doc: Arc::new(doc),
-        // Mục Postman không chứa được thì bỏ ngay ở đây, để biến của két mà riêng nó dùng không nằm lại.
+        // Drop items Postman cannot hold right here, so vault variables only they use do not linger.
         children: tree
             .children
             .iter()
@@ -82,7 +82,7 @@ fn replace_auth(auth: &mut Option<AuthDoc>) {
         return;
     };
     match auth.kind.as_str() {
-        // Để trống thì request lại nhận xác thực của cấp trên, tức là gửi nhầm khóa.
+        // Left empty the request would take the parent's auth again, sending the wrong key.
         "loginRequest" => {
             *auth = AuthDoc {
                 kind: "none".into(),
@@ -96,7 +96,7 @@ fn replace_auth(auth: &mut Option<AuthDoc>) {
     }
 }
 
-/// Biến bí mật trỏ vào két: lời chỉ đường đó vô nghĩa ở app khác.
+/// Secret variables pointing into the vault: that pointer means nothing in another app.
 fn blank_pointers(variables: &mut [VariableDoc]) {
     for variable in variables {
         if variable.secret && variable.vault_item().is_some() {
@@ -122,7 +122,7 @@ fn rewrite(value: &mut Value, vault: &mut BTreeSet<String>) {
     }
 }
 
-/// Tên những mục trong két mà phần tử này dùng khi gửi.
+/// Names of the vault entries this item uses when sending.
 pub(super) fn vault_names(doc: &Value) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     rewrite(&mut doc.clone(), &mut names);
@@ -142,8 +142,8 @@ fn add_vault(variables: &mut Vec<VariableDoc>, vault: BTreeSet<String>) {
     }
 }
 
-/// Vài công cụ hay file v1 để lại `"version": null`, `"variable": null` hay
-/// `"protocolProfileBehavior": []`. Những thứ đó không mang gì và schema không nhận.
+/// Some tools or v1 files leave `"version": null`, `"variable": null` or
+/// `"protocolProfileBehavior": []`. They carry nothing and the schema rejects them.
 fn drop_invalid(value: &mut Value) {
     match value {
         Value::Array(items) => items.iter_mut().for_each(drop_invalid),
@@ -162,7 +162,7 @@ fn drop_invalid(value: &mut Value) {
             if is_empty {
                 map.shift_remove("protocolProfileBehavior");
             }
-            // `"basic": null` cạnh kiểu đang dùng.
+            // `"basic": null` next to the type in use.
             if let Some(Value::Object(auth)) = map.get_mut("auth") {
                 auth.retain(|_, params| !params.is_null());
             }
@@ -172,7 +172,7 @@ fn drop_invalid(value: &mut Value) {
     }
 }
 
-/// Schema bắt header nào cũng có giá trị.
+/// The schema requires every header to have a value.
 fn fill_headers(value: &mut Value) {
     match value {
         Value::Array(items) => items.iter_mut().for_each(fill_headers),
@@ -190,7 +190,7 @@ fn fill_headers(value: &mut Value) {
     }
 }
 
-/// Schema không nhận `"type": "secret"` ở biến của collection, bản Postman mới ghi `secret: true`.
+/// The schema rejects `"type": "secret"` on collection variables; newer Postman writes `secret: true`.
 fn mark_secrets(collection: &mut Value) {
     let variables = collection.get_mut("variable").and_then(Value::as_array_mut);
     for variable in variables.into_iter().flatten() {

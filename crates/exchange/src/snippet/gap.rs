@@ -3,33 +3,33 @@ use ts_rs::TS;
 
 use super::request::{SnippetPart, SnippetRequest};
 
-/// Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
+/// Something the request needs that the library cannot do, so the generated code behaves differently.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Gap {
-    /// Không tự đi theo chuyển hướng.
+    /// Does not follow redirects by itself.
     Redirects,
-    /// Luôn đi theo chuyển hướng.
+    /// Always follows redirects.
     AlwaysRedirects,
     Timeout,
     Insecure,
     Http2,
-    /// Trình duyệt chỉ đọc được file do người dùng chọn.
+    /// A browser can only read files the user picks.
     PickFile,
-    /// Không gửi được file trong form.
+    /// Cannot send files in a form.
     FormFiles,
-    /// Không đặt được tên file và kiểu nội dung của từng phần.
+    /// Cannot set the file name and content type of each part.
     PartDetails,
-    /// Không đặt được kiểu nội dung cho phần chữ.
+    /// Cannot set the content type of a text part.
     TextPartType,
     Method,
-    /// Header chỉ nhận chữ trong bảng ASCII.
+    /// Headers only accept ASCII text.
     HeaderLetters,
-    /// Bỏ mất header không có giá trị.
+    /// Drops headers without a value.
     EmptyHeader,
-    /// Trình duyệt không cho trang web tự đặt vài header, như `Cookie`.
+    /// Browsers do not let a web page set some headers, such as `Cookie`.
     BrowserHeader,
-    /// Bỏ hoặc từ chối body của GET và HEAD.
+    /// Drops or rejects the body of GET and HEAD.
     BodyOfGet,
 }
 
@@ -65,7 +65,7 @@ impl SnippetRequest {
     }
 }
 
-/// Bỏ các `{{tên}}`, vì đó là chỗ người dùng sẽ điền giá trị khác vào.
+/// Remove `{{name}}`s, since the user will put other values there.
 fn outside_names(text: &str) -> String {
     let pieces = text.split("{{").enumerate();
     pieces
@@ -76,7 +76,7 @@ fn outside_names(text: &str) -> String {
         .collect()
 }
 
-/// Các header chuẩn Fetch giữ cho riêng trình duyệt.
+/// Headers the Fetch standard reserves for the browser.
 const KEPT_BY_BROWSERS: [&str; 18] = [
     "accept-charset",
     "accept-encoding",
@@ -98,5 +98,5 @@ const KEPT_BY_BROWSERS: [&str; 18] = [
     "via",
 ];
 
-/// Những method thư viện nào cũng biết.
+/// Methods every library knows.
 const STANDARD: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];

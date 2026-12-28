@@ -1,4 +1,4 @@
-//! HAR 1.2: traffic trình duyệt hay proxy bắt được thành collection.
+//! HAR 1.2: traffic captured by a browser or proxy into a collection.
 
 mod entry;
 mod post;
@@ -66,7 +66,7 @@ impl Format for Har {
     ) -> Result<Bundle, Unreadable> {
         let file = foreign::json(source.bytes)?;
         let log = file.get("log").filter(|log| log.get("entries").is_some());
-        let log = log.ok_or_else(|| Unreadable::new("file HAR phải có mục log.entries"))?;
+        let log = log.ok_or_else(|| Unreadable::new("a HAR file must have log.entries"))?;
         let mut bundle = Bundle::default();
         let groups = gather(log, options, &mut bundle);
         let children = match &groups[..] {
@@ -103,7 +103,7 @@ impl Format for Har {
     }
 }
 
-/// Request xếp theo nhóm, nhóm nào gặp trước đứng trước.
+/// Requests grouped, in the order the groups are first met.
 fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Vec<Tree>)> {
     let pages: Vec<(String, String)> = list_of(log, "pages")
         .iter()
@@ -142,11 +142,11 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
                 let id = field_of(raw, "pageref");
                 let title = pages.iter().find(|(known, _)| *known == id);
                 let mut title = match title.map(|(_, title)| title.as_str()) {
-                    Some("") | None if id.is_empty() => "Ngoài trang".to_owned(),
+                    Some("") | None if id.is_empty() => "No page".to_owned(),
                     Some("") | None => id,
                     Some(title) => title.to_owned(),
                 };
-                // Trình duyệt lấy địa chỉ trang làm tên trang, mà tên folder thành tên file.
+                // Browsers use the page address as the page name, and folder names become file names.
                 foreign::mask_address(&mut title);
                 title
             }
@@ -163,7 +163,7 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
             if example.response.cut {
                 bundle.note(
                     &place,
-                    "body của response lớn hơn 1 MB nên ví dụ chỉ giữ phần đầu",
+                    "the response body is larger than 1 MB, so the example only keeps the beginning",
                 );
             }
             doc.examples.push(example);
@@ -177,17 +177,17 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
     for (count, text) in [
         (
             statics,
-            "tài nguyên tĩnh (ảnh, CSS, font, script) và lượt hỏi trước của trình duyệt được bỏ qua. Tắt “Chỉ lấy lời gọi API” để lấy cả",
+            "static assets (images, CSS, fonts, scripts) and browser preflight calls were skipped, turn off “API calls only” to include them",
         ),
-        (repeated, "lượt gọi giống hệt lượt trước được gộp làm một"),
-        (broken, "mục không có địa chỉ được bỏ qua"),
+        (repeated, "calls identical to an earlier one were merged"),
+        (broken, "entries without an address were skipped"),
         (
             others,
-            "mục không phải HTTP (WebSocket, data:, blob:, địa chỉ của tiện ích) được bỏ qua",
+            "entries that are not HTTP (WebSocket, data:, blob:, extension addresses) were skipped",
         ),
     ] {
         if count > 0 {
-            bundle.note("", format!("{count} {text}"));
+            bundle.note("", format!("{text}: {count}"));
         }
     }
     groups

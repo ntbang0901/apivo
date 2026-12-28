@@ -1,14 +1,14 @@
-//! Bảng dữ liệu đi kèm bộ test, ghi thành CSV có dòng tiêu đề như app đọc.
+//! Data tables coming with a test suite, written as CSV with a header row as the app reads it.
 
 use super::variables::{Variables, clean};
 use crate::{DataFile, looks_secret};
 
 pub struct Table {
     pub columns: Vec<String>,
-    /// Lý do không lấy được dữ liệu, cho người dùng.
+    /// Why the data could not be taken, for the user.
     pub rows: Result<Vec<Vec<String>>, String>,
-    /// Cột mật khẩu hay token, không chép vào file vì file này nằm trong workspace. Bỏ hẳn cột chứ
-    /// không để trống, vì ô trống sẽ đè lên biến cùng tên khi chạy.
+    /// Password or token columns, not copied to the file since it lives in the workspace. The whole column is dropped rather than
+    /// left empty, because an empty cell would override the variable of the same name when running.
     pub hidden: Vec<String>,
 }
 
@@ -36,7 +36,8 @@ impl Table {
             return;
         }
         if !kept.contains(&true) {
-            self.rows = Err("dữ liệu chỉ có cột mật khẩu hay token nên không ghi ra file".into());
+            self.rows =
+                Err("the data only has password or token columns, so no file was written".into());
             return;
         }
         for row in rows {
@@ -54,7 +55,7 @@ impl Table {
         self.hidden = hidden.into_iter().map(|(name, _)| name).collect();
     }
 
-    /// Cột bị bỏ vẫn cần giá trị, nên thành biến bí mật trống để người dùng thấy chỗ điền.
+    /// A dropped column still needs a value, so it becomes an empty secret variable the user can see to fill in.
     pub fn declare_hidden(&self, variables: &mut Variables) {
         for name in &self.hidden {
             if !variables.has(&clean(name)) {
@@ -65,13 +66,13 @@ impl Table {
 
     pub fn hidden_note(&self) -> String {
         format!(
-            "cột {} có vẻ là mật khẩu hay token nên không chép vào file dữ liệu; hãy điền biến bí \
-             mật cùng tên của collection trước khi chạy",
+            "column {} looks like a password or token, so it was not copied to the data file; fill in the collection secret \
+            variable of the same name before running",
             self.hidden.join(", ")
         )
     }
 
-    /// Dòng đầu là tên cột, đúng như app đọc file dữ liệu.
+    /// The first row holds the column names, as the app reads data files.
     pub fn csv(&self) -> Option<String> {
         let rows = self.rows.as_ref().ok()?;
         let line = |cells: &[String]| {
@@ -96,7 +97,7 @@ fn quote(cell: &str) -> String {
     }
 }
 
-/// Tách một dòng CSV, có hiểu dấu nháy kép.
+/// Split one CSV line, understanding double quotes.
 pub fn split(line: &str, separator: char) -> Vec<String> {
     let mut cells = vec![String::new()];
     let mut quoted = false;
@@ -117,7 +118,7 @@ pub fn split(line: &str, separator: char) -> Vec<String> {
     cells
 }
 
-/// Tên file trong thư mục `data/` của workspace, không trùng file đã có.
+/// File name in the workspace `data/` folder, not clashing with existing files.
 pub fn data_path(name: &str, taken: &[DataFile]) -> String {
     let words: Vec<&str> = name
         .split(|c: char| !(c.is_alphanumeric() || c == '-'))
@@ -125,11 +126,7 @@ pub fn data_path(name: &str, taken: &[DataFile]) -> String {
         .filter(|word| !word.is_empty())
         .collect();
     let stem: String = words.join("_").chars().take(80).collect();
-    let stem = if stem.is_empty() {
-        "du_lieu".into()
-    } else {
-        stem
-    };
+    let stem = if stem.is_empty() { "data".into() } else { stem };
     let numbered = (2..).map(|number| format!("data/{stem}-{number}.csv"));
     std::iter::once(format!("data/{stem}.csv"))
         .chain(numbered)

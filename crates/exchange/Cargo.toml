@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Đổi dữ liệu của app khác và của các ngôn ngữ lập trình sang hình dạng của s1post, và ngược lại"
+description = "Convert data of other apps and programming languages into the shape of s1post, and back"
 
 [dependencies]
 base64.workspace = true

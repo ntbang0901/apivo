@@ -1,4 +1,4 @@
-//! Assertion lấy giá trị bằng JSONPath hay XPath.
+//! Assertions that take a value by JSONPath or XPath.
 
 use super::{BODY, Checks};
 use crate::legacy::{
@@ -25,7 +25,7 @@ impl Checks<'_> {
                 return self.json_late(kind, &path, &expected, wildcards);
             }
             self.notes.push(format!(
-                "JSONPath \"{path}\" chưa chuyển được, assertion bị bỏ"
+                "JSONPath \"{path}\" could not be converted, the assertion was skipped"
             ));
             return;
         };
@@ -36,21 +36,14 @@ impl Checks<'_> {
                 let found = self.script.json_all(source, &steps);
                 let not = if expected == "false" { "" } else { "not." };
                 (
-                    format!(
-                        "{} {path}",
-                        if expected == "false" {
-                            "Không có"
-                        } else {
-                            "Có"
-                        }
-                    ),
+                    format!("{} {path}", if expected == "false" { "No" } else { "Has" }),
                     format!("pm.expect({found}).to.{not}be.empty;"),
                 )
             }
             "JsonPath Count" => {
                 let found = self.script.json_all(source, &steps);
                 (
-                    format!("{path} có {expected} phần tử"),
+                    format!("{path} item count is {expected}"),
                     format!(
                         "pm.expect(String({found}.length)).to.eql({});",
                         literal(&expected)
@@ -62,7 +55,7 @@ impl Checks<'_> {
                 let value = self.script.as_text(&value);
                 let pattern = (self.expand)(&field("regEx"));
                 (
-                    format!("{path} khớp {}", short(&pattern)),
+                    format!("{path} matches {}", short(&pattern)),
                     format!(
                         "pm.expect({value}).to.match({});",
                         regex::anywhere(&pattern, "")
@@ -72,14 +65,14 @@ impl Checks<'_> {
             _ => {
                 let value = self.script.json_value(source, &steps);
                 let value = self.script.as_text(&value);
-                // SoapUI so dạng chữ, và viết lại object theo một dòng.
+                // SoapUI compares text, and writes objects on one line.
                 let expected = serde_json::from_str::<serde_json::Value>(&expected)
                     .ok()
                     .filter(|one| one.is_object() || one.is_array())
                     .map_or(expected, |one| one.to_string());
                 let wildcards = field("allowWildcards") == "true";
                 (
-                    format!("{path} là {}", short(&expected)),
+                    format!("{path} is {}", short(&expected)),
                     self.equals(&value, &expected, wildcards),
                 )
             }
@@ -87,7 +80,7 @@ impl Checks<'_> {
         self.script.test(&name(title), &check);
     }
 
-    /// Dòng kiểm chữ `value` bằng `expected`. Với `wildcards`, `*` khớp chuỗi bất kỳ.
+    /// The line checking that text `value` equals `expected`. With `wildcards`, `*` matches any string.
     fn equals(&mut self, value: &str, expected: &str, wildcards: bool) -> String {
         let wanted = literal(expected);
         match wildcards && (expected.contains('*') || expected.contains("{{")) {
@@ -108,7 +101,7 @@ impl Checks<'_> {
     ) {
         let path = (self.expand)(path.trim());
         let expected = (self.expand)(content.trim());
-        // Khai báo không gian tên đứng trước làm tên test dài mà không nói gì thêm.
+        // Namespace declarations in front make the test name long without saying more.
         let mut shown = path.as_str();
         while shown.starts_with("declare ") {
             shown = shown
@@ -121,11 +114,11 @@ impl Checks<'_> {
         }
         let Some(found) = paths::xpath(&path) else {
             self.notes.push(format!(
-                "XPath \"{shown}\" chưa chuyển được, assertion bị bỏ"
+                "XPath \"{shown}\" could not be converted, the assertion was skipped"
             ));
             return;
         };
-        let title = name(format!("{shown} là {}", short(&expected)));
+        let title = name(format!("{shown} is {}", short(&expected)));
         if expected.starts_with('<') && found.result == XPathResult::Values {
             let (value, wanted) = self.script.xml_shapes(BODY, &found, &expected);
             self.script

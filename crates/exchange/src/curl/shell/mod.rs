@@ -1,4 +1,4 @@
-//! Tách chữ dán vào thành từng lệnh, theo cách của shell mà lệnh đó được viết cho.
+//! Split pasted text into commands, following the shell each command was written for.
 
 mod ansi;
 mod cmd;
@@ -9,19 +9,19 @@ mod unix;
 use super::{is_curl, is_curl_exe};
 use crate::Unreadable;
 
-/// Một lệnh đã bỏ hết dấu nháy.
+/// A command with all quotes removed.
 #[derive(Debug, Default, PartialEq)]
 pub(super) struct Command {
     pub words: Vec<String>,
-    /// Dòng bắt đầu, tính từ 1.
+    /// Starting line, counted from 1.
     pub line: usize,
-    /// Dấu nối với lệnh đứng ngay trước, ví dụ `|` hay `&&`. Trống khi lệnh đứng riêng.
+    /// The operator linking it to the previous command, such as `|` or `&&`. Empty when it stands alone.
     pub link: &'static str,
     pub input: Option<Input>,
     pub notes: Vec<String>,
 }
 
-/// Thứ được đưa vào lệnh qua cổng vào chuẩn, nơi `-d @-` đọc.
+/// What is fed to the command through standard input, which `-d @-` reads.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Input {
     Text(String),
@@ -43,11 +43,11 @@ enum Shell {
     Pwsh,
 }
 
-/// Chỉ xem những dòng mở đầu một lệnh, vì các dòng sau có thể là nội dung của body.
+// Only look at lines that start a command, because later lines may be body content.
 fn shell_of(text: &str) -> Shell {
     let starts = |line: &&str| line.split_whitespace().take(3).any(is_curl);
     for line in text.lines().map(str::trim_end).filter(starts) {
-        // DevTools bản Windows bọc mọi giá trị trong `^"`.
+        // DevTools on Windows wraps every value in `^"`.
         if line.ends_with('^') || line.contains(" ^\"") && !line.contains('\'') {
             return Shell::Cmd;
         }
@@ -65,8 +65,8 @@ fn shell_of(text: &str) -> Shell {
     Shell::Bash
 }
 
-/// Chép từ cửa sổ dòng lệnh thì trước tên lệnh còn dấu nhắc, ví dụ `$`, `an@may ~ %`, `PS C:\>`. Thay
-/// bằng dấu cách để số dòng và số cột không đổi.
+/// Text copied from a terminal has a prompt before the command, such as `$`, `an@may ~ %`, `PS C:\>`. Replace it
+/// with spaces so line and column numbers do not change.
 fn without_prompts(text: &str) -> String {
     let clean = |line: &str| {
         let mut names = line.match_indices("curl").take(3).map(|(at, _)| at);
@@ -90,7 +90,7 @@ fn is_prompt(text: &str) -> bool {
         || text.starts_with('➜')
 }
 
-/// Gom các lệnh trong lúc đọc.
+/// Gathers commands while reading.
 #[derive(Default)]
 struct Commands {
     done: Vec<Command>,
@@ -105,7 +105,7 @@ impl Commands {
         self.current.words.push(word);
     }
 
-    /// `link` là dấu nối với lệnh đứng sau.
+    /// `link` is the operator linking to the next command.
     fn end(&mut self, link: &'static str) {
         let next = Command {
             link,
@@ -130,7 +130,7 @@ impl Commands {
             .any(|name| file.eq_ignore_ascii_case(name));
         if !is_nowhere {
             self.note(format!(
-                "không ghi kết quả ra file {file}; gửi xong thì lưu response từ khung kết quả"
+                "output is not written to file {file}; after sending, save the response from the response pane"
             ));
         }
     }

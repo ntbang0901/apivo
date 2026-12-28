@@ -1,5 +1,5 @@
-//! Đổi collection v1 sang hình dạng v2.1, theo schema công khai của v1. Từ đó trở đi hai đời đi chung
-//! một đường.
+//! Convert a v1 collection into the v2.1 shape, following the public v1 schema. From there on both versions share
+//! one path.
 
 use std::collections::{HashMap, HashSet};
 
@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 type Object = Map<String, Value>;
 
-/// Khóa có cùng nghĩa ở cả hai đời, của collection, folder và request.
+/// Keys with the same meaning in both versions, on collections, folders and requests.
 const SHARED: [&str; 4] = ["id", "name", "description", "protocolProfileBehavior"];
 
 pub(super) fn upgrade(collection: &Value) -> Value {
@@ -29,7 +29,7 @@ pub(super) fn upgrade(collection: &Value) -> Value {
     let empty = Object::new();
     let root = collection.as_object().unwrap_or(&empty);
     let mut items = source.children(root);
-    // File cũ có folder và request không nằm trong danh sách thứ tự nào. Chúng vẫn phải có mặt.
+    // Old files have folders and requests in no order list. They still have to appear.
     for folder in list("folders") {
         items.extend(source.folder(folder));
     }
@@ -58,14 +58,14 @@ pub(super) fn upgrade(collection: &Value) -> Value {
 struct V1<'a> {
     folders: HashMap<String, &'a Object>,
     requests: HashMap<String, &'a Object>,
-    /// Request của từng folder theo khóa `folder` của chính request.
+    /// Requests of each folder, by the request's own `folder` key.
     owned: HashMap<&'a str, Vec<&'a Object>>,
-    /// Phần tử đã có chỗ, để file có vòng lặp hay ghi trùng không làm nó xuất hiện hai lần.
+    /// Items already placed, so a file with loops or duplicates does not show them twice.
     placed: HashSet<String>,
 }
 
 impl<'a> V1<'a> {
-    /// Folder đứng trước request, như thứ tự Postman hiện trên màn hình.
+    /// Folders come before requests, the order the source app shows on screen.
     fn children(&mut self, parent: &Object) -> Vec<Value> {
         let mut items = vec![];
         for id in ids(parent, "folders_order") {
@@ -87,7 +87,7 @@ impl<'a> V1<'a> {
             return None;
         }
         let mut items = self.children(folder);
-        // Có file chỉ ghi folder của request ở chính request đó.
+        // Some files only record a request's folder on the request itself.
         let own = self.owned.remove(id.as_str()).unwrap_or_default();
         items.extend(own.into_iter().filter_map(|request| self.request(request)));
         let mut map = shared(folder);
@@ -130,7 +130,7 @@ fn shared(source: &Object) -> Object {
     map
 }
 
-/// `events` là dạng sau của `preRequestScript` và `tests`; có nó thì hai khóa kia chỉ là bản chép.
+/// `events` is the later form of `preRequestScript` and `tests`; when present those two keys are only copies.
 fn events(source: &Object) -> Vec<Value> {
     if let Some(Value::Array(events)) = present(source, "events") {
         return events.clone();
@@ -190,7 +190,7 @@ fn sent(source: &Object) -> Object {
     map
 }
 
-/// `queryParams` có cả những dòng đang tắt, thứ không nằm trong chuỗi `url`.
+/// `queryParams` includes disabled rows, which are not in the `url` string.
 fn url(source: &Object) -> Value {
     let mut url = json!({ "raw": text(source, "url") });
     if let Some(Value::Array(rows)) =
@@ -207,7 +207,7 @@ fn url(source: &Object) -> Value {
     url
 }
 
-/// Đời v1 ghi `enabled`, đời v2 ghi `disabled`.
+/// v1 writes `enabled`, v2 writes `disabled`.
 fn switched(rows: &[Value]) -> Vec<Value> {
     let one = |row: &Value| {
         let mut row = row.as_object()?.clone();
@@ -219,7 +219,7 @@ fn switched(rows: &[Value]) -> Vec<Value> {
     rows.iter().filter_map(one).collect()
 }
 
-/// Dòng bắt đầu bằng `//` là header đang tắt.
+/// A line starting with `//` is a disabled header.
 fn headers(source: &Object) -> Value {
     if let Some(Value::Array(rows)) = present(source, "headerData") {
         return switched(rows).into();
@@ -247,7 +247,7 @@ fn body(source: &Object) -> Option<Value> {
             lines.join("\n")
         }
         Some(Value::String(text)) => text.clone(),
-        // Bản cũ nhất ghi thẳng chữ của body vào `data`.
+        // The oldest versions put the body text directly into `data`.
         _ => text(source, "data"),
     };
     let rows = match present(source, "data") {
@@ -326,7 +326,7 @@ fn response(source: &Object) -> Value {
     put("cookie", source.get("cookies").cloned());
     put("responseTime", source.get("time").cloned());
     put("body", source.get("text").cloned());
-    // Có bản ghi request gốc thành object, có bản ghi thành chuỗi JSON.
+    // Some exports store the original request as an object, others as a JSON string.
     let request = match source.get("request") {
         Some(Value::String(text)) => serde_json::from_str(text).ok(),
         other => other.cloned(),

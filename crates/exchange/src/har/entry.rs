@@ -4,7 +4,7 @@ use serde_json::Value;
 use super::post;
 use crate::foreign::{self, field_of, list_of};
 
-/// Header trình duyệt tự thêm: gửi lại từ app thì sai hoặc thừa.
+/// Headers the browser adds itself: sent again from the app they are wrong or redundant.
 const BROWSER_HEADERS: [&str; 16] = [
     "accept-encoding",
     "accept-language",
@@ -31,7 +31,7 @@ const STATIC_ENDINGS: [&str; 17] = [
     ".woff", ".woff2", ".ttf", ".otf", ".eot", ".map",
 ];
 
-/// Không phải lời gọi API: tài nguyên của trang, và lượt `OPTIONS` trình duyệt tự gửi để hỏi CORS.
+/// Not API calls: page assets, and the `OPTIONS` calls the browser sends for CORS.
 pub(super) fn is_static(entry: &Value, url: &str) -> bool {
     let request = &entry["request"];
     let is_preflight = field_of(request, "method").eq_ignore_ascii_case("OPTIONS")
@@ -63,7 +63,7 @@ pub(super) fn host(url: &str) -> String {
     host.rsplit('@').next().unwrap_or_default().to_owned()
 }
 
-/// Request của một lượt, và lời chú khi có phần không giữ được.
+/// The request of one entry, and a note when something could not be kept.
 pub(super) fn request(request: &Value, url: &str) -> (RequestDoc, Option<&'static str>) {
     let method = field_of(request, "method");
     let url = url.split('#').next().unwrap_or_default();
@@ -87,8 +87,8 @@ pub(super) fn request(request: &Value, url: &str) -> (RequestDoc, Option<&'stati
     (doc, lost)
 }
 
-/// Đường dẫn, đủ ngắn để đọc trong cây. Method đã hiện cạnh tên nên không lặp lại. Mọi câu GraphQL đều
-/// gửi tới một địa chỉ, nên phải kèm tên câu mới phân biệt được.
+/// A path short enough to read in the tree. The method already shows next to the name. All GraphQL queries go
+/// to one address, so the query name is needed to tell them apart.
 fn name(doc: &RequestDoc) -> String {
     let rest = doc.url.split_once("://").map_or("", |(_, rest)| rest);
     let path = rest.find('/').map_or("/", |at| &rest[at..]);
@@ -114,7 +114,7 @@ fn operation(body: &BodyDoc) -> Option<String> {
     (!name.is_empty()).then(|| name.to_owned())
 }
 
-/// Hai lượt giống nhau ở mọi thứ được gửi đi thì là một request.
+/// Two entries identical in everything sent are one request.
 pub(super) fn identity(doc: &RequestDoc) -> String {
     let rows = |fields: &[Field]| {
         fields

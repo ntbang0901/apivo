@@ -19,10 +19,10 @@ const KINDS: [&str; 5] = [
     "websocket",
 ];
 const GROUP_FILES: [&str; 2] = ["collection.yaml", "folder.yaml"];
-/// Phần tử không ghi thứ tự đứng cuối, như khi mở workspace.
+/// Items without a recorded position go last, as when opening a workspace.
 const LAST: i64 = i64::MAX;
 
-/// File của chính app, ví dụ một collection chép từ workspace khác.
+/// The app's own file, for example a collection copied from another workspace.
 pub struct Own;
 
 impl Format for Own {
@@ -47,7 +47,7 @@ impl Format for Own {
         match file.doc {
             Doc::Dataset(_) => {
                 return Err(Unreadable::new(
-                    "dataset không nhập được ở đây, hãy chép file vào thư mục datasets của workspace",
+                    "datasets cannot be imported here, copy the file into the datasets folder of the workspace",
                 ));
             }
             Doc::Request(doc) => bundle.requests.push(*doc),
@@ -63,7 +63,7 @@ impl Format for Own {
                     bundle.environments.push(doc);
                 }
             }
-            // Mock chỉ có nghĩa trong workspace của nó, nên không nhận diện ở `KINDS`.
+            // A mock only means something inside its workspace, so it is not recognised in `KINDS`.
             Doc::Mock(_) => {}
             Doc::Collection(_) | Doc::Folder(_) => {
                 let children = children(&beside.list(), beside, &mut bundle);
@@ -93,12 +93,12 @@ impl Format for Own {
     }
 }
 
-/// File xuất kèm bí mật thì có sẵn giá trị.
+/// A file exported with secrets already has the values.
 fn lacks_value(variable: &VariableDoc) -> bool {
     variable.secret && variable.value.is_none()
 }
 
-/// Tên và máy proxy của collection hay folder có proxy riêng.
+/// Name and proxy host of a collection or folder with its own proxy.
 fn own_proxy(doc: &Doc) -> Option<(&str, &str)> {
     let (name, settings) = match doc {
         Doc::Collection(doc) => (&doc.name, &doc.settings),
@@ -113,21 +113,21 @@ fn own_proxy(doc: &Doc) -> Option<(&str, &str)> {
     let Some(ProxyChoice::Custom { url, .. }) = &settings.proxy else {
         return None;
     };
-    // Bỏ tên và mật khẩu gõ liền trong địa chỉ.
+    // Drop a name and password typed into the address.
     let host = url.rsplit('@').next().unwrap_or_default();
     Some((name, host))
 }
 
-/// File có thể của người khác, mà ai giữ proxy thì thấy được mọi request đi qua nó.
+/// The file may come from someone else, and whoever runs the proxy sees every request through it.
 fn proxy_note(host: &str) -> String {
     format!(
-        "request bên trong đi qua proxy riêng {host}. Không tin máy đó thì đổi ở tab Cài đặt trước \
-         khi gửi"
+        "requests inside go through their own proxy {host}. If you do not trust it, change it in the Settings tab before \
+        sending"
     )
 }
 
 const NO_VALUE: &str =
-    "biến bí mật không có giá trị trong file. Hãy nhập giá trị sau khi thêm vào đây";
+    "secret variables have no value in the file. Enter the values after adding it here";
 
 struct File {
     id: String,
@@ -143,7 +143,9 @@ impl File {
             .and_then(|id| id.as_str().map(str::to_owned));
         let order = map.shift_remove("order").and_then(|order| order.as_i64());
         let doc = serde_json::from_value(map.into()).map_err(|_| {
-            Unreadable::new(format!("file có mục không đúng kiểu mà {APP_NAME} dùng"))
+            Unreadable::new(format!(
+                "the file has a value of a type {APP_NAME} does not use"
+            ))
         })?;
         Ok(Self {
             id: id.filter(|id| !id.trim().is_empty()).unwrap_or_else(new_id),
@@ -153,7 +155,7 @@ impl File {
     }
 }
 
-/// `paths` là mọi file nằm trong thư mục của collection hay folder đang đọc.
+/// `paths` are all the files inside the folder of the collection or folder being read.
 fn children(paths: &[String], beside: &dyn Beside, bundle: &mut Bundle) -> Vec<Tree> {
     let mut found: Vec<(i64, String, Tree)> = vec![];
     let mut folders: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -169,7 +171,10 @@ fn children(paths: &[String], beside: &dyn Beside, bundle: &mut Bundle) -> Vec<T
             if file.doc.kind().is_item() {
                 found.push((file.order, path.clone(), tree(file, vec![])));
             } else {
-                bundle.note(path.clone(), "file này không phải request nên bị bỏ qua");
+                bundle.note(
+                    path.clone(),
+                    "this file is not a request, so it was skipped",
+                );
             }
         }
     }
@@ -179,7 +184,7 @@ fn children(paths: &[String], beside: &dyn Beside, bundle: &mut Bundle) -> Vec<T
             .iter()
             .filter_map(|path| Some(path.strip_prefix(name)?.strip_prefix('/')?.to_owned()))
             .collect();
-        // Thư mục không có file mô tả vẫn là một folder, mang tên của thư mục.
+        // A folder without a description file is still a folder, named after the directory.
         let described = paths.iter().any(|path| path == GROUP_FILES[1]);
         let file = described
             .then(|| open(GROUP_FILES[1], &inside, bundle))
@@ -209,9 +214,9 @@ fn open(path: &str, beside: &dyn Beside, bundle: &mut Bundle) -> Option<File> {
         Err(error) => {
             let line = error
                 .at
-                .map(|(line, _)| format!(" (dòng {line})"))
+                .map(|(line, _)| format!(" (line {line})"))
                 .unwrap_or_default();
-            bundle.note(path, format!("bị bỏ qua: {error}{line}"));
+            bundle.note(path, format!("skipped: {error}{line}"));
             None
         }
     }
@@ -226,7 +231,7 @@ fn tree(file: File, children: Vec<Tree>) -> Tree {
 }
 
 fn outermost(folder: FolderDoc) -> CollectionDoc {
-    // Kể đủ từng trường, để folder có thêm trường mới thì không ai quên chép nó sang.
+    // List every field, so that a new folder field is not forgotten when copying.
     let FolderDoc {
         name,
         description,
@@ -254,7 +259,7 @@ fn outermost(folder: FolderDoc) -> CollectionDoc {
     }
 }
 
-/// File đi kèm nhìn từ một thư mục con.
+/// Companion files seen from a subdirectory.
 struct Within<'a> {
     name: &'a str,
     beside: &'a dyn Beside,
@@ -368,7 +373,7 @@ mod tests {
             panic!("{:?}", bundle.notes);
         };
         assert_eq!(note.place, "Bán lẻ");
-        assert!(note.text.contains("proxy riêng la.test:8080"));
+        assert!(note.text.contains("own proxy la.test:8080"));
         assert!(!note.text.contains("mat-khau"));
     }
 

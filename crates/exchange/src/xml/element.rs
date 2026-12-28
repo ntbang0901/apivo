@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-/// Không gian tên gắn với tiền tố `xml:`, lúc nào cũng có sẵn.
+/// The namespace bound to the `xml:` prefix, always available.
 pub(super) const XML_NAMESPACE: &str = "http://www.w3.org/XML/1998/namespace";
 
-/// Các tiền tố đang dùng được tại một phần tử.
+/// Prefixes in effect at an element.
 #[derive(Debug, Default)]
 pub(super) struct Scope {
     pub own: Vec<(String, Arc<str>)>,
@@ -22,19 +22,19 @@ impl Scope {
 
 #[derive(Debug)]
 pub struct Element {
-    /// Tên như viết trong file, gồm cả tiền tố.
+    /// The name as written in the file, prefix included.
     pub tag: String,
-    /// Tên không kèm tiền tố.
+    /// The name without its prefix.
     pub name: String,
-    /// Trống khi phần tử không thuộc không gian tên nào.
+    /// Empty when the element is in no namespace.
     pub namespace: Arc<str>,
     pub(super) attributes: Vec<Attribute>,
     pub children: Vec<Node>,
-    /// Chỗ bắt đầu thẻ mở, tính bằng byte trong chữ đã giải mã.
+    /// Start of the opening tag, in bytes of the decoded text.
     pub at: usize,
-    /// Chỗ ngay sau thẻ mở.
+    /// Right after the opening tag.
     pub tag_end: usize,
-    /// Đoạn chữ nằm giữa thẻ mở và thẻ đóng, `None` với thẻ tự đóng.
+    /// Text between the opening and closing tags, `None` for a self-closing tag.
     pub inside: Option<(usize, usize)>,
     pub(super) scope: Arc<Scope>,
 }
@@ -52,13 +52,13 @@ pub enum Node {
 }
 
 impl Element {
-    /// Thuộc tính viết đúng tên này, gồm cả tiền tố nếu có.
+    /// The attribute written with exactly this name, prefix included.
     pub fn attribute(&self, tag: &str) -> Option<&str> {
         let found = self.attributes.iter().find(|one| one.tag == tag);
         found.map(|one| one.value.as_str())
     }
 
-    /// Thuộc tính mang tên này ở một không gian tên, tiền tố là gì cũng được.
+    /// The attribute of this name in a namespace, whatever the prefix.
     pub fn attribute_in(&self, namespace: &str, name: &str) -> Option<&str> {
         let found = self.attributes.iter().find(|one| {
             one.tag.split_once(':').is_some_and(|(prefix, local)| {
@@ -72,12 +72,12 @@ impl Element {
         found.map(|one| one.value.as_str())
     }
 
-    /// Giá trị của thuộc tính, trống khi không có.
+    /// The attribute value, empty when absent.
     pub fn value(&self, tag: &str) -> &str {
         self.attribute(tag).unwrap_or_default()
     }
 
-    /// Mọi thuộc tính, trừ những khai báo không gian tên.
+    /// Every attribute except namespace declarations.
     pub fn attributes(&self) -> impl Iterator<Item = (&str, &str)> {
         let real = self
             .attributes
@@ -86,7 +86,7 @@ impl Element {
         real.map(|one| (one.tag.as_str(), one.value.as_str()))
     }
 
-    /// Tiền tố và không gian tên khai ngay tại phần tử này.
+    /// Prefixes and namespaces declared on this element.
     pub fn namespaces(&self) -> impl Iterator<Item = (&str, &str)> {
         self.attributes.iter().filter_map(|one| {
             let prefix = one.tag.strip_prefix("xmlns:")?;
@@ -101,7 +101,7 @@ impl Element {
         })
     }
 
-    /// Phần tử con đầu tiên mang tên này, bỏ qua tiền tố.
+    /// The first child with this name, ignoring prefixes.
     pub fn child(&self, name: &str) -> Option<&Element> {
         self.elements().find(|one| one.name == name)
     }
@@ -110,7 +110,7 @@ impl Element {
         self.elements().filter(move |one| one.name == name)
     }
 
-    /// Chữ nằm trong phần tử, gồm cả chữ của phần tử con.
+    /// Text inside the element, descendants included.
     pub fn text(&self) -> String {
         let mut text = String::new();
         self.collect_text(&mut text);
@@ -126,12 +126,12 @@ impl Element {
         }
     }
 
-    /// Chữ của phần tử con đầu tiên mang tên này, trống khi không có.
+    /// Text of the first child with this name, empty when absent.
     pub fn child_text(&self, name: &str) -> String {
         self.child(name).map(Element::text).unwrap_or_default()
     }
 
-    /// Đổi một tên kiểu `tns:Order` viết trong thuộc tính thành không gian tên và tên.
+    /// Resolve a name like `tns:Order` written in an attribute into namespace and name.
     pub fn resolve(&self, qualified: &str) -> (Arc<str>, String) {
         let qualified = qualified.trim();
         let (prefix, name) = qualified.split_once(':').unwrap_or(("", qualified));
@@ -139,7 +139,7 @@ impl Element {
         (space, name.to_owned())
     }
 
-    /// Tiền tố đang gắn với một không gian tên tại đây.
+    /// The prefix bound to a namespace here.
     pub fn prefix_of(&self, namespace: &str) -> Option<&str> {
         let mut scope = Some(&self.scope);
         while let Some(one) = scope {
@@ -152,7 +152,7 @@ impl Element {
         None
     }
 
-    /// Mọi phần tử bên trong, sâu tới đâu cũng được, theo thứ tự trong file.
+    /// Every descendant, at any depth, in file order.
     pub fn descendants(&self) -> Vec<&Element> {
         let mut found = vec![];
         let mut waiting: Vec<&Element> = self.elements().collect();

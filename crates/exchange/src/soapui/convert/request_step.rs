@@ -1,4 +1,4 @@
-//! Bước gửi request: SOAP, REST hoặc HTTP, cùng các assertion của nó.
+//! A send step: SOAP, REST or HTTP, with its assertions.
 
 use super::{
     Converter,
@@ -44,7 +44,7 @@ impl<'a> Converter<'a> {
                 let (verb, declared) = match found {
                     Some((method, declared)) => (method.value("method"), declared),
                     None => {
-                        self.note_here("không tìm thấy resource của bước này, hãy xem lại method");
+                        self.note_here("the resource of this step was not found, check the method");
                         ("GET", vec![])
                     }
                 };
@@ -81,7 +81,7 @@ impl<'a> Converter<'a> {
             .iter()
             .map(|(title, code)| groovy(&mut self.variables, title, code))
             .collect();
-        // Script của WS-Security chạy trước, transfer đặt biến thì nối vào sau.
+        // The WS-Security script runs first; a transfer setting a variable is appended after it.
         let mut before = Script::default();
         for (variable, script) in self.expanded.computed.drain(..) {
             let variable = serde_json::Value::String(variable);

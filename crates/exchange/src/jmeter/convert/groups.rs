@@ -1,4 +1,4 @@
-//! Những gì một Thread Group hay controller để lại: cấu hình tải, lời chú và cách chạy gợi ý.
+//! What a Thread Group or controller leaves behind: load settings, notes and a suggested run.
 
 use super::Converter;
 use crate::jmeter::{
@@ -16,37 +16,39 @@ impl Converter<'_> {
                     return;
                 }
                 format!(
-                    "Loop Controller lặp {} lần: app chưa lặp riêng một folder",
+                    "Loop Controller with loop count {}: the app cannot repeat a single folder yet",
                     loops.trim()
                 )
             }
             "IfController" => format!(
-                "điều kiện của If Controller chưa chuyển được, request trong folder luôn chạy: {}",
+                "the If Controller condition could not be converted, requests in the folder always run: {}",
                 prop(element, "IfController.condition").trim()
             ),
             "WhileController" => format!(
-                "điều kiện của While Controller chưa chuyển được, request trong folder chạy một lần: {}",
+                "the While Controller condition could not be converted, requests in the folder run once: {}",
                 prop(element, "WhileController.condition").trim()
             ),
             "ForeachController" => {
-                "ForEach Controller chưa chuyển được, request trong folder chạy một lần".into()
+                "ForEach Controller could not be converted, requests in the folder run once".into()
             }
-            "OnceOnlyController" => "Once Only Controller: app chạy folder này ở mọi vòng".into(),
+            "OnceOnlyController" => {
+                "Once Only Controller: the app runs this folder in every iteration".into()
+            }
             "RandomController"
             | "RandomOrderController"
             | "ThroughputController"
             | "InterleaveControl"
             | "SwitchController"
             | "CriticalSectionController" => format!(
-                "{} chọn hoặc đổi thứ tự request; app chạy lần lượt mọi request",
+                "{} picks or reorders requests; the app runs every request in turn",
                 node.kind()
             ),
             "ModuleController" | "IncludeController" => format!(
-                "{} gọi phần test ở chỗ khác, app chưa chuyển được",
+                "{} calls a part of the test elsewhere, which could not be converted",
                 node.kind()
             ),
             "TestFragmentController" => {
-                "Test Fragment: JMeter chỉ chạy nó khi được gọi tới, còn app chạy như một folder"
+                "Test Fragment: JMeter only runs it when called, while the app runs it as a folder"
                     .into()
             }
             _ => return,
@@ -54,34 +56,34 @@ impl Converter<'_> {
         self.note_here(text);
     }
 
-    /// Mô tả folder: lời chú và cấu hình tải.
+    /// Folder description: notes and load settings.
     pub(super) fn about(&mut self, node: &Node) -> String {
         let mut parts = vec![prop(node.element, "TestPlan.comments").trim().to_owned()];
-        // Một người dùng chạy một vòng thì app chạy đúng như vậy, không có gì phải nói.
+        // One user running one iteration is exactly what the app does, so there is nothing to say.
         if let Some(plan) = load_plan(node, &self.values).filter(LoadPlan::is_special) {
-            let text = format!("Cấu hình tải trong JMeter: {}.", plan.describe());
+            let text = format!("Load settings in JMeter: {}.", plan.describe());
             let how = match plan.suggested_run() {
                 Some(run) => format!(
-                    "chọn \"{}\" trong \"Cách chạy đã lưu\" để chạy đủ số vòng; thời gian tăng dần không chuyển được",
+                    "choose \"{}\" under \"Saved settings\" to run all iterations; the ramp-up time cannot be converted",
                     run.name
                 ),
-                None => "khi chạy collection thì đặt số vòng ở phần chạy".into(),
+                None => "set the iteration count when running the collection".into(),
             };
-            self.note_here(format!("{text} App chưa chạy đo tải, {how}"));
+            self.note_here(format!("{text} The app does not run load tests yet, {how}"));
             parts.push(text);
         }
         parts.retain(|part| !part.is_empty());
         parts.join("\n\n")
     }
 
-    /// Cách chạy theo cấu hình tải của một Thread Group.
+    /// The run matching a Thread Group's load settings.
     pub(super) fn suggest_run(&mut self, plan: &Node, group: &Node, id: &str) {
         let Some(mut run) = load_plan(group, &self.values).and_then(|load| load.suggested_run())
         else {
             return;
         };
         run.items = vec![id.to_owned()];
-        // Timer đặt thẳng ở Test Plan hay ở nhóm áp cho mọi request của nhóm.
+        // A timer set on the Test Plan or on a group applies to every request of the group.
         run.delay_ms = [plan, group]
             .iter()
             .flat_map(|level| &level.children)

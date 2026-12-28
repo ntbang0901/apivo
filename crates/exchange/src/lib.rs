@@ -1,8 +1,7 @@
-//! Đổi dữ liệu của app khác sang hình dạng của s1post, và ngược lại.
+//! Convert data of other apps into the shape of s1post, and back.
 //!
-//! Crate này không mở file và không gọi mạng: nơi gọi đưa nội dung vào và tự đặt kết quả vào
-//! workspace.
-
+//! This crate opens no files and makes no network calls: the caller passes the content in and places the result
+//! into the workspace.
 mod bruno;
 mod bundle;
 mod curl;
@@ -48,7 +47,7 @@ pub use own_syntax::own_syntax;
 pub use postman::{PostmanMock, postman_mocks};
 pub use text::{decode, top_keys};
 
-/// Các định dạng đọc được, cái cụ thể đứng trước cái chung chung.
+/// Supported formats, the specific ones before the general ones.
 pub fn formats() -> &'static [&'static dyn Format] {
     &[
         &own::Own,
@@ -64,7 +63,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
         &postman::PostmanScope,
         &soapui::SoapUi,
         &jmeter::JMeter,
-        // Lệnh curl có thể bắt đầu bằng `TOKEN=…` như một file .env.
+        // A curl command may start with `TOKEN=…` like a .env file.
         &curl::Curl,
         &dotenv::Dotenv,
     ]

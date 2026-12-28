@@ -1,6 +1,6 @@
-//! Mẫu ngày giờ của Java (`SimpleDateFormat`) thành mẫu của moment.
+//! Java date patterns (`SimpleDateFormat`) into moment patterns.
 
-/// Tên mẫu mà JMeter đặt sẵn trong `jmeter.properties`.
+/// Pattern names JMeter predefines in `jmeter.properties`.
 fn named(format: &str) -> &str {
     match format {
         "YMD" => "yyyyMMdd",
@@ -10,7 +10,7 @@ fn named(format: &str) -> &str {
     }
 }
 
-/// Một chữ lặp `count` lần của Java. `None` khi moment viết giống hệt.
+/// A Java letter repeated `count` times. `None` when moment writes it the same.
 fn token(letter: char, count: usize) -> Option<String> {
     Some(match (letter, count) {
         ('y' | 'Y', 2) => "YY".into(),
@@ -33,7 +33,7 @@ pub fn moment(java: &str) -> String {
     let mut letters = named(java).chars().peekable();
     while let Some(letter) = letters.next() {
         if letter == '\'' {
-            // Hai dấu nháy liền nhau là một dấu nháy, ở trong hay ngoài đoạn chữ.
+            // Two adjacent quotes are one quote, inside or outside literal text.
             let mut text = String::new();
             while let Some(next) = letters.next() {
                 if next != '\'' {

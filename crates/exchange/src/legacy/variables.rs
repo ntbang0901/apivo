@@ -1,5 +1,5 @@
-//! Biến của collection đang dựng. Giá trị trông như mật khẩu hay token thành biến bí mật, để không
-//! nằm trong file của workspace.
+//! Variables of the collection being built. Values that look like passwords or tokens become secret variables, so they do not
+//! sit in workspace files.
 
 use std::collections::HashMap;
 
@@ -10,13 +10,13 @@ use crate::looks_secret;
 #[derive(Default)]
 pub struct Variables {
     pub list: Vec<VariableDoc>,
-    /// Giá trị bí mật và tên biến giữ nó, để xóa những chỗ khác còn chép nguyên giá trị.
+    /// Secret values and the variables holding them, to remove copies of the values elsewhere.
     pub secrets: Vec<(String, String)>,
-    /// Số lớn nhất đã gắn sau mỗi tên.
+    /// The largest number appended after each name.
     numbers: HashMap<String, usize>,
 }
 
-/// Bỏ những ký tự làm hỏng `{{tên}}`.
+/// Remove characters that break `{{name}}`.
 pub fn clean(name: &str) -> String {
     let name: String = name
         .chars()
@@ -37,13 +37,13 @@ impl Variables {
         self.find(name).is_some()
     }
 
-    /// Thêm một biến. Tên đã có với giá trị khác thì thêm số. Trả về tên đã dùng.
+    /// Add a variable. A name taken by another value gets a number. Returns the name used.
     pub fn add(&mut self, name: &str, value: &str) -> String {
         let secret = looks_secret(name, value);
         self.insert(name, value, secret)
     }
 
-    /// Như `add`, nhưng chắc chắn là biến bí mật.
+    /// Like `add`, but always a secret variable.
     pub fn secret(&mut self, name: &str, value: &str) -> String {
         if !value.is_empty()
             && let Some((_, known)) = self.secrets.iter().find(|(known, _)| known == value)
@@ -70,7 +70,7 @@ impl Variables {
             return same.name.clone();
         }
         let mut free = name.clone();
-        // Đếm tiếp từ số đã dùng: test plan lớn có hàng nghìn giá trị cùng tên.
+        // Keep counting from the numbers used: a large test plan has thousands of values with one name.
         let mut number = self.numbers.get(&name).copied().unwrap_or(1);
         while self.has(&free) {
             number += 1;
@@ -87,7 +87,7 @@ impl Variables {
         free
     }
 
-    /// Giá trị của một trường tên `name`: bí mật viết thẳng thì đổi thành tên biến.
+    /// The value of a field called `name`: a secret written directly is replaced by a variable name.
     pub fn hide(&mut self, name: &str, value: &str) -> String {
         let is_literal = !value.trim().is_empty() && !value.contains("{{");
         if !is_literal || !looks_secret(name, value) {

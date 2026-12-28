@@ -1,4 +1,4 @@
-//! Mọi cờ của curl. Thứ tự không quan trọng.
+//! Every curl flag. Order does not matter.
 
 use super::{
     Flag,
@@ -22,11 +22,11 @@ const fn value(long: &'static str, short: &'static str, role: Role) -> Flag {
     flag(long, short, true, role)
 }
 
-const PROXY: &str = "proxy của app đặt chung trong Cài đặt, không đặt riêng cho từng request";
-const CERTIFICATES: &str = "chứng chỉ đặt trong Cài đặt, mục Chứng chỉ";
-const ADDRESS: &str = "app luôn nối tới đúng máy chủ ghi trong địa chỉ";
-const RETRY: &str = "app gửi mỗi lần bấm đúng một lượt";
-const NOT_HTTP: &str = "chỉ dùng cho giao thức khác HTTP";
+const PROXY: &str = "the app's proxy is set once in Settings, not per request";
+const CERTIFICATES: &str = "certificates are set in Settings, under Certificates";
+const ADDRESS: &str = "the app always connects to the host written in the address";
+const RETRY: &str = "the app sends exactly once per click";
+const NOT_HTTP: &str = "only used for protocols other than HTTP";
 
 pub(super) const FLAGS: &[Flag] = &[
     value("request", "X", Used),
@@ -124,7 +124,7 @@ pub(super) const FLAGS: &[Flag] = &[
     value(
         "connect-timeout",
         "",
-        Missing("app chỉ có giới hạn cho cả lần gửi, đặt ở mục Cài đặt của request"),
+        Missing("the app only has a timeout for the whole send, set it in the request's Settings"),
     ),
     value("resolve", "", Missing(ADDRESS)),
     value("connect-to", "", Missing(ADDRESS)),
@@ -141,9 +141,9 @@ pub(super) const FLAGS: &[Flag] = &[
     value(
         "config",
         "K",
-        Missing("app không đọc file cấu hình của curl, nên thiếu những gì ghi trong đó"),
+        Missing("the app does not read curl config files, so what is written there is missing"),
     ),
-    value("variable", "", Missing("biến của curl không được thay")),
+    value("variable", "", Missing("curl variables are not replaced")),
     value("limit-rate", "", Missing("")),
     value("max-filesize", "", Missing("")),
     value("speed-limit", "Y", Missing("")),
@@ -151,13 +151,13 @@ pub(super) const FLAGS: &[Flag] = &[
     value(
         "time-cond",
         "z",
-        Missing("hãy tự thêm header If-Modified-Since"),
+        Missing("add the If-Modified-Since header yourself"),
     ),
-    value("continue-at", "C", Missing("hãy tự thêm header Range")),
+    value("continue-at", "C", Missing("add the Range header yourself")),
     value(
         "etag-compare",
         "",
-        Missing("hãy tự thêm header If-None-Match"),
+        Missing("add the If-None-Match header yourself"),
     ),
     value("retry", "", Missing(RETRY)),
     value("retry-delay", "", Quiet),
@@ -174,41 +174,51 @@ pub(super) const FLAGS: &[Flag] = &[
     value(
         "netrc-file",
         "",
-        Missing("hãy điền tên và mật khẩu ở mục Xác thực"),
+        Missing("enter the name and password in the Authorization settings"),
     ),
     switch(
         "netrc",
         "n",
-        Missing("hãy điền tên và mật khẩu ở mục Xác thực"),
+        Missing("enter the name and password in the Authorization settings"),
     ),
     switch(
         "netrc-optional",
         "",
-        Missing("hãy điền tên và mật khẩu ở mục Xác thực"),
+        Missing("enter the name and password in the Authorization settings"),
     ),
     switch(
         "negotiate",
         "",
-        Missing("app chưa có kiểu xác thực Kerberos"),
+        Missing("the app has no Kerberos auth type"),
     ),
     switch(
         "ntlm-wb",
         "",
-        Missing("hãy chọn NTLM ở mục Xác thực và điền tên, mật khẩu"),
+        Missing("choose NTLM in the Authorization settings and enter the name and password"),
     ),
     switch(
         "anyauth",
         "",
-        Missing("app không tự dò kiểu xác thực; hãy chọn đúng kiểu ở mục Xác thực"),
+        Missing(
+            "the app does not detect the auth type; choose the right one in the Authorization settings",
+        ),
     ),
-    switch("http0.9", "", Missing("app gửi bằng HTTP/1.1")),
-    switch("http1.0", "0", Missing("app gửi bằng HTTP/1.1")),
-    switch("http3", "", Missing("app dùng HTTP/2 hoặc HTTP/1.1")),
-    switch("http3-only", "", Missing("app dùng HTTP/2 hoặc HTTP/1.1")),
+    switch("http0.9", "", Missing("the app sends with HTTP/1.1")),
+    switch("http1.0", "0", Missing("the app sends with HTTP/1.1")),
+    switch("http3", "", Missing("the app uses HTTP/2 or HTTP/1.1")),
+    switch("http3-only", "", Missing("the app uses HTTP/2 or HTTP/1.1")),
     switch("haproxy-protocol", "", Missing("")),
     value("haproxy-clientip", "", Missing("")),
-    switch("ipv4", "4", Missing("app tự chọn giữa IPv4 và IPv6")),
-    switch("ipv6", "6", Missing("app tự chọn giữa IPv4 và IPv6")),
+    switch(
+        "ipv4",
+        "4",
+        Missing("the app chooses between IPv4 and IPv6 itself"),
+    ),
+    switch(
+        "ipv6",
+        "6",
+        Missing("the app chooses between IPv4 and IPv6 itself"),
+    ),
     switch("crlf", "", Missing("")),
     switch("form-escape", "", Missing("")),
     switch("path-as-is", "", Quiet),
@@ -217,7 +227,7 @@ pub(super) const FLAGS: &[Flag] = &[
     switch("no-keepalive", "", Quiet),
     switch("no-sessionid", "", Quiet),
     switch("cert-status", "", Missing("")),
-    // Chỉ liên quan tới việc in ra hay lưu lại.
+    // Only about printing or saving.
     value("output", "o", Quiet),
     value("output-dir", "", Quiet),
     value("create-file-mode", "", Quiet),
@@ -304,7 +314,7 @@ pub(super) const FLAGS: &[Flag] = &[
     switch("manual", "M", Quiet),
     switch("version", "V", Quiet),
     switch("use-ascii", "B", Quiet),
-    // Thuộc về FTP, SSH, email và các giao thức khác.
+    // Belong to FTP, SSH, email and other protocols.
     value("ftp-account", "", Missing(NOT_HTTP)),
     value("ftp-alternative-to-user", "", Missing(NOT_HTTP)),
     value("ftp-method", "", Missing(NOT_HTTP)),

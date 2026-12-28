@@ -1,7 +1,7 @@
-//! Viết một request thành code của một ngôn ngữ.
+//! Write a request as code of some language.
 //!
-//! Hàm thuần: nơi gọi đưa vào request đã dựng xong, kể cả phần xác thực. Biến còn để nguyên nằm ở dạng
-//! `{{tên}}` trong chữ, và mọi chữ đều đi qua `quote` nên không phá được code.
+//! Pure functions: the caller passes the fully built request, auth included. Variables left in the text stay as
+//! `{{name}}`, and all text goes through `quote` so it cannot break the code.
 
 mod c;
 mod code;
@@ -36,20 +36,20 @@ use code::Code;
 pub use gap::Gap;
 pub use request::{Login, PartContent, SnippetBody, SnippetPart, SnippetRequest};
 
-/// Một ngôn ngữ cùng thư viện của nó.
+/// A language together with its library.
 pub struct Target {
     pub id: &'static str,
     pub language: &'static str,
     pub library: &'static str,
-    /// Tên bộ tô màu của khung soạn.
+    /// Name of the editor's syntax highlighter.
     pub highlight: &'static str,
     pub options: &'static [OptionSpec],
-    /// Những kiểu xác thực mà thư viện tự làm được từ tên và mật khẩu.
+    /// Auth types the library can do itself from a name and password.
     pub logins: &'static [&'static str],
     lacks: &'static [Gap],
-    /// Thư viện tự thêm `Content-Type` khi gửi form.
+    /// The library adds `Content-Type` itself when sending a form.
     types_forms: bool,
-    /// Không gửi được hai header trùng tên, nên phải gộp thành một.
+    /// Two headers of the same name cannot be sent, so they must be merged.
     joins_headers: bool,
     write: fn(&SnippetRequest, &Chosen, &mut Code),
 }
@@ -61,8 +61,8 @@ pub struct Snippet {
 }
 
 impl Target {
-    /// Thư viện tự xác thực được với đúng các tham số này không. Chữ ký AWS nằm trong URL thì chỉ
-    /// `s1post` làm được.
+    /// Whether the library can authenticate with exactly these params. An AWS signature in the URL is only
+    /// possible with `s1post`.
     pub fn logs_in(&self, login: &Login) -> bool {
         let known = self.logins.contains(&login.kind.as_str());
         known && (self.id == shell::s1post::TARGET.id || login.get("addAuthDataToQuery") != "true")
@@ -96,8 +96,8 @@ impl Target {
     }
 }
 
-/// Xếp theo tên ngôn ngữ, thư viện hay dùng nhất của mỗi ngôn ngữ đứng trước. Các lệnh gõ trong
-/// terminal đứng đầu vì ai cũng dùng được.
+/// Ordered by language name, the most used library of each language first. Terminal commands come first
+/// since everyone can use them.
 static TARGETS: &[&Target] = &[
     &shell::curl::TARGET,
     &shell::httpie::TARGET,

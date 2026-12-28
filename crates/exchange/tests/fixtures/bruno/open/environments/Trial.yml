@@ -1,4 +1,4 @@
-name: Thử
+name: Trial
 color: "#00ff00"
 variables:
   - name: base_url

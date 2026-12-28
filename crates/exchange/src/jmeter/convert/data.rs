@@ -1,4 +1,4 @@
-//! CSV Data Set thành file dữ liệu trong workspace và cách chạy đọc file đó.
+//! CSV Data Set into a data file in the workspace and a run that reads it.
 
 use s1post_store::RunConfig;
 
@@ -10,7 +10,7 @@ use crate::{
 };
 
 impl Converter<'_> {
-    /// CSV Data Set: đọc được file cạnh test plan thì chép vào workspace kèm dòng tiêu đề.
+    /// CSV Data Set: a readable file next to the test plan is copied into the workspace with a header row.
     pub(super) fn csv(&mut self, node: &Node, owner: &str) {
         let element = node.element;
         let written = prop(element, "filename");
@@ -30,9 +30,9 @@ impl Converter<'_> {
             text => text.chars().next().unwrap_or(','),
         };
         let columns = if names.is_empty() {
-            "cột ghi ở dòng đầu của file".to_owned()
+            "the columns named in the first line of the file".to_owned()
         } else {
-            format!("các cột {}", names.join(", "))
+            format!("columns {}", names.join(", "))
         };
         let read = (!file.is_empty() && !file.contains("${"))
             .then(|| self.beside.read(&file).ok())
@@ -41,10 +41,10 @@ impl Converter<'_> {
             let header = if names.is_empty() {
                 String::new()
             } else {
-                format!(". File cần có dòng đầu là {}", names.join(","))
+                format!(". The file needs this first line: {}", names.join(","))
             };
             self.note_here(format!(
-                "CSV Data Set đọc file {written}: chọn file này khi chạy collection ({columns}){header}"
+                "CSV Data Set reads file {written}: pick this file when running the collection ({columns}){header}"
             ));
             return;
         };
@@ -66,20 +66,20 @@ impl Converter<'_> {
         let table = Table::new(header, Ok(rows));
         let Some(csv) = table.csv() else {
             let reason = table.rows.err().unwrap_or_default();
-            self.note_here(format!("CSV Data Set đọc file {file}: {reason}"));
+            self.note_here(format!("CSV Data Set reads file {file}: {reason}"));
             return;
         };
         let path = data_path(file.trim_end_matches(".csv"), &self.files);
         self.note_here(format!(
-            "dữ liệu của {file} được chép vào {path}. Để chạy với dữ liệu đó, chọn \"Dữ liệu {file}\" trong \"Cách chạy đã lưu\""
+            "the data of {file} was copied to {path}. To run with it, choose \"Data {file}\" under \"Saved settings\""
         ));
         if !table.hidden.is_empty() {
             table.declare_hidden(&mut self.variables);
             self.note_here(table.hidden_note());
         }
         self.runs.push(RunConfig {
-            name: format!("Dữ liệu {file}"),
-            // Đặt ở cấp Test Plan thì dùng cho cả collection.
+            name: format!("Data {file}"),
+            // Placed at Test Plan level it serves the whole collection.
             items: vec![owner.to_owned()],
             data: path.clone(),
             ..RunConfig::default()
@@ -92,7 +92,7 @@ impl Converter<'_> {
         self.files.push(DataFile { path, text: csv });
     }
 
-    /// Runner dùng lại dòng cuối khi số vòng nhiều hơn số dòng. JMeter thì quay lại từ đầu, hoặc dừng.
+    /// The runner reuses the last row when there are more iterations than rows. JMeter starts over, or stops.
     pub(super) fn fit_runs_to_data(&mut self) {
         let mut notes = vec![];
         for run in &mut self.runs {
@@ -110,11 +110,11 @@ impl Converter<'_> {
             if source.stops {
                 run.iterations = Some(count as u32);
                 notes.push(format!(
-                    "{path} có {count} dòng và JMeter dừng khi hết, nên cách chạy gợi ý chỉ chạy {count} vòng"
+                    "{path} has fewer rows ({count}) than iterations and JMeter stops when they run out, so the suggested run has iterations: {count}"
                 ));
                 continue;
             }
-            // File gốc giữ nguyên cho đợt chạy mỗi dòng một vòng; bản lặp lại là của riêng cách chạy này.
+            // The original file stays for runs of one row per iteration; the repeated copy belongs to this run only.
             let repeated = Table {
                 columns: source.table.columns.clone(),
                 rows: Ok(rows
@@ -128,15 +128,15 @@ impl Converter<'_> {
             match repeated.csv().filter(|_| wanted <= MOST_ROWS) {
                 Some(text) => {
                     let stem = path.trim_start_matches("data/").trim_end_matches(".csv");
-                    let copy = data_path(&format!("{stem}-{wanted}-vong"), &self.files);
+                    let copy = data_path(&format!("{stem}-{wanted}-iterations"), &self.files);
                     notes.push(format!(
-                        "{path} có {count} dòng, ít hơn {wanted} vòng: cách chạy gợi ý đọc {copy}, chép lặp các dòng cho đủ như JMeter quay lại từ đầu"
+                        "{path} has fewer rows ({count}) than iterations ({wanted}): the suggested run reads {copy}, which repeats the rows the way JMeter starts over"
                     ));
                     run.data.clone_from(&copy);
                     self.files.push(DataFile { path: copy, text });
                 }
                 None => notes.push(format!(
-                    "{path} có {count} dòng, ít hơn {wanted} vòng: từ vòng {} app dùng lại dòng cuối, còn JMeter quay lại từ đầu",
+                    "{path} has fewer rows ({count}) than iterations ({wanted}): from iteration {} the app reuses the last row, while JMeter starts over",
                     count + 1
                 )),
             }
@@ -147,13 +147,13 @@ impl Converter<'_> {
     }
 }
 
-/// Nhiều hơn số này thì không chép lặp, để file dữ liệu không phình ra.
+/// Beyond this do not repeat rows, or the data file bloats.
 const MOST_ROWS: u32 = 10_000;
 
-/// Một file dữ liệu đã chép, để khớp với số vòng của cách chạy đọc nó.
+/// A copied data file, to match against the iteration count of the run reading it.
 pub struct Rows {
     path: String,
     table: Table,
-    /// `recycle` tắt: hết dòng thì JMeter không quay lại từ đầu.
+    /// With `recycle` off JMeter does not start over when the rows run out.
     stops: bool,
 }

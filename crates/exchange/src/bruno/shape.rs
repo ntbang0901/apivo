@@ -1,4 +1,4 @@
-//! Đổi khối Bru sang hình dạng OpenCollection, để ba cách lưu của Bruno được dựng cùng một kiểu.
+//! Turn Bru blocks into the OpenCollection shape, so Bruno's three storage formats are built the same way.
 
 use serde_json::{Map, Value, json};
 
@@ -31,7 +31,7 @@ impl<'a> Blocks<'a> {
         entry.map_or("", |entry| entry.value.as_str())
     }
 
-    /// Bảng `[{name, value, disabled, description}]`.
+    /// A `[{name, value, disabled, description}]` table.
     fn rows(&self, block: &str) -> Vec<Value> {
         let row = |entry: &Entry| {
             json!({
@@ -49,7 +49,7 @@ const METHODS: [&str; 10] = [
     "get", "post", "put", "delete", "patch", "options", "head", "connect", "trace", "http",
 ];
 
-/// Một file request.
+/// A request file.
 pub(super) fn request(blocks: &[Block]) -> Value {
     let found = Blocks(blocks);
     let block = METHODS
@@ -72,7 +72,7 @@ pub(super) fn request(blocks: &[Block]) -> Value {
             params.push(row);
         }
     }
-    // Địa chỉ đã gồm các tham số đang bật, nên bỏ phần đó để khỏi gửi hai lần.
+    // The address already contains the enabled params, so drop that part to avoid sending them twice.
     let mut url = found.value(block, "url");
     if params.iter().any(|row| row["type"] == "query") {
         url = url.split('?').next().unwrap_or(url);
@@ -138,7 +138,7 @@ fn socket(found: &Blocks) -> Value {
     })
 }
 
-/// `collection.bru` và `folder.bru`.
+/// `collection.bru` and `folder.bru`.
 pub(super) fn group(blocks: &[Block]) -> Value {
     let found = Blocks(blocks);
     let runtime = runtime(&found);
@@ -241,7 +241,7 @@ fn body(found: &Blocks, mode: &str) -> Value {
     }
 }
 
-/// Tách phần `@contentType(…)` đứng cuối.
+/// Split off a trailing `@contentType(…)`.
 fn annotated(value: &str, key: &str) -> (String, String) {
     match value.split_once(key) {
         Some((value, rest)) => (
@@ -296,7 +296,7 @@ fn auth(found: &Blocks, mode: &str) -> Value {
             for entry in found.entries(&block) {
                 map.insert(entry.name.clone(), entry.value.clone().into());
             }
-            // Tên trong file Bru khác tên trong OpenCollection.
+            // The name in a Bru file differs from the one in OpenCollection.
             for (from, to) in [
                 ("consumer_key", "consumerKey"),
                 ("consumer_secret", "consumerSecret"),

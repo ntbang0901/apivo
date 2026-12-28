@@ -1,4 +1,4 @@
-//! Bruno: thư mục file `.bru`, thư mục OpenCollection YAML, và file JSON đã xuất.
+//! Bruno: a folder of `.bru` files, an OpenCollection YAML folder, and the exported JSON file.
 
 mod assert;
 mod auth;
@@ -21,7 +21,7 @@ use crate::{
 
 pub struct Bruno;
 
-/// File đứng đầu một thư mục collection.
+/// The file that heads a collection folder.
 const BRU_ROOT: &str = "bruno.json";
 
 impl Format for Bruno {
@@ -59,13 +59,13 @@ impl Format for Bruno {
                 let name = field_of(&config, "name");
                 let has_certificates = !list_of(&config["clientCertificates"], "certs").is_empty();
                 for (found, what) in [
-                    (has_certificates, "chứng chỉ client"),
+                    (has_certificates, "client certificates"),
                     (config["proxy"]["enabled"] == Value::Bool(true), "proxy"),
                 ] {
                     if found {
                         bundle.note(
                             &name,
-                            format!("{what} của collection không được nhập, hãy đặt lại trong phần Cài đặt"),
+                            format!("{what} of the collection are not imported, set them up again in Settings"),
                         );
                     }
                 }
@@ -86,7 +86,7 @@ impl Format for Bruno {
                 let mut document: Value = yaml::parse(source.bytes)?;
                 if !document.is_object() {
                     return Err(Unreadable::new(
-                        "file opencollection.yml phải có các mục như info, không phải một giá trị lẻ",
+                        "opencollection.yml must contain sections such as info, not a single value",
                     ));
                 }
                 if document.get("items").is_none() {
@@ -100,7 +100,7 @@ impl Format for Bruno {
     }
 }
 
-/// Một file `.bru` chọn riêng: một request, hoặc một môi trường.
+/// A single `.bru` file picked on its own: a request, or an environment.
 fn single(
     name: &str,
     bytes: &[u8],

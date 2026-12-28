@@ -140,8 +140,8 @@ fn a_collection_becomes_requests_that_http_clients_read() {
 
 ### Danh sách đơn
 # @no-redirect
-# Đang tắt: param debug=1
-# Script chạy sau response viết cho pm.*, file .http không chạy được:
+# Disabled: param debug=1
+# Post-response script written for pm.*, which a .http file cannot run:
 #   pm.test('ổn')
 #   ### không phải request mới
 GET {{base}}/orders/a%20b?page={{trang}}
@@ -220,7 +220,7 @@ fn folders_can_have_their_own_file_and_environments_win_over_collection_variable
             PRIVATE,
         ]
     );
-    // Dòng @ trong file thắng môi trường, nên biến mà môi trường cũng có thì không ghi ở đó.
+    // An `@` line in the file beats the environment, so a variable the environment also has is not written there.
     let root = text(&output, "Cửa hàng.http");
     assert!(root.starts_with("@trang = 1\n"), "{root}");
     let public: Value = serde_json::from_str(&text(&output, PUBLIC)).unwrap();
@@ -245,11 +245,7 @@ fn what_an_http_file_cannot_do_is_named() {
             .omissions
             .iter()
             .any(|one| one.item == item && one.note.text().contains(part));
-        assert!(
-            found,
-            "{item}: thiếu “{part}” trong {:#?}",
-            output.omissions
-        );
+        assert!(found, "{item}: missing “{part}” in {:#?}", output.omissions);
     };
     says("r1", "script");
     says("r3", "./bia.png");
@@ -348,7 +344,7 @@ fn a_name_that_an_at_line_cannot_hold_goes_to_the_environment_file() {
     let output = write(&Http, &export, json!({}));
     let written = text(&output, "C.http");
     assert!(written.starts_with("@thường = 9\n\n###"), "{written}");
-    // Khoảng trắng trong tên biến phải còn nguyên, còn ngoài ngoặc thì mã hóa vì nó cắt dòng request.
+    // Spaces in a variable name must stay, while outside braces they are encoded since they cut the request line.
     assert!(
         written.contains("GET http://a.vn/{{mã khách}}\n"),
         "{written}"
@@ -400,15 +396,15 @@ fn check_rows_become_readable_comments_instead_of_generated_code() {
     };
     let output = write(&Http, &export, json!({}));
     let file = text(&output, &output.files[0].path);
-    let table = "# Kiểm tra sau response, file .http không chạy được:\n\
-                 #   Mã trạng thái bằng 200\n\
-                 #   (đang tắt) Có $.id\n";
+    let table = "# Post-response checks, which a .http file cannot run:\n\
+                 #   Status code equals 200\n\
+                 #   (disabled) $.id exists\n";
     assert!(
         file.contains(&format!("#   pm.test('ổn')\n{table}")),
         "{file}"
     );
     assert_eq!(file.matches(table).count(), 2, "{file}");
-    assert_eq!(file.matches("# Script chạy").count(), 1, "{file}");
+    assert_eq!(file.matches("script written for pm.*").count(), 1, "{file}");
     assert!(!file.contains("s1post:checks"), "{file}");
     let notes: Vec<(&str, &str)> = output
         .omissions

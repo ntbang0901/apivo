@@ -1,4 +1,4 @@
-//! HTTP Request cùng những gì JMeter gộp vào nó từ cấp trên: mặc định, header, đăng nhập.
+//! HTTP Request with what JMeter merges into it from above: defaults, headers, authorization.
 
 use s1post_store::{AuthDoc, Field, RequestDoc};
 use serde_json::{Map, Value};
@@ -15,7 +15,7 @@ use crate::{
 
 mod body;
 
-/// Mặc định của `HTTP Request Defaults` đã gộp từ ngoài vào trong.
+/// `HTTP Request Defaults` merged from the outside in.
 #[derive(Clone, Default)]
 pub struct Defaults {
     protocol: String,
@@ -54,7 +54,7 @@ fn arguments(element: &Element) -> Vec<Argument> {
 }
 
 impl Defaults {
-    /// Phần tử gần request hơn ghi đè những ô nó có điền.
+    /// The element closer to the request overrides the fields it fills.
     pub fn add(&mut self, element: &Element) {
         let take = |slot: &mut String, name: &str| {
             let value = prop(element, name);
@@ -93,7 +93,7 @@ pub fn headers(element: &Element) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Header khai ở cấp trong thay header cùng tên của cấp ngoài.
+/// Headers declared at an inner level replace outer ones of the same name.
 pub fn merge_headers(into: &mut Vec<(String, String)>, more: Vec<(String, String)>) {
     for (name, value) in more {
         into.retain(|(known, _)| !known.eq_ignore_ascii_case(&name));
@@ -101,7 +101,7 @@ pub fn merge_headers(into: &mut Vec<(String, String)>, more: Vec<(String, String
     }
 }
 
-/// Những gì cấp trên đặt cho một request.
+/// What the levels above set for a request.
 pub struct Inherited<'a> {
     pub defaults: &'a Defaults,
     pub headers: &'a [(String, String)],
@@ -148,7 +148,7 @@ impl Converter<'_> {
             auth,
             ..RequestDoc::default()
         };
-        // Ô không ghi là mặc định của JMeter; chỉ khi ghi rõ là tắt cả hai kiểu mới thôi theo.
+        // An unset field takes JMeter's default; only explicitly turning both kinds off stops following.
         let follows = |name: &str| prop(element, name).trim() != "false";
         if !follows("HTTPSampler.follow_redirects") && !flag(element, "HTTPSampler.auto_redirects")
         {
@@ -171,7 +171,7 @@ impl Converter<'_> {
         let origin = address.split_once("://").map_or(address, |(_, rest)| {
             rest.split(['/', '?']).next().unwrap_or_default()
         });
-        // Máy chủ còn biến thì giữ nguyên, không gom được thành `baseUrl`.
+        // A server that still has variables is kept as is, it cannot be gathered into `baseUrl`.
         if origin.contains("{{") {
             let (url, query) = address.split_once('?').unwrap_or((address, ""));
             doc.url = url.to_owned();
@@ -203,7 +203,7 @@ impl Converter<'_> {
         let kind = match login.mechanism.as_str() {
             "DIGEST" => "digest",
             "KERBEROS" => {
-                self.note_here("đăng nhập Kerberos chưa có, request dùng NTLM");
+                self.note_here("Kerberos auth is not supported, the request uses NTLM");
                 "ntlm"
             }
             _ if !login.domain.is_empty() => "ntlm",
@@ -241,7 +241,7 @@ fn address(protocol: &str, domain: &str, port: &str, path: &str) -> String {
         "/"
     };
     match domain {
-        // Không có máy chủ thì người dùng điền vào biến `baseUrl`.
+        // Without a server the user fills in the `baseUrl` variable.
         "" => format!("{{{{host}}}}{slash}{path}"),
         domain => format!("{protocol}://{domain}{port}{slash}{path}"),
     }

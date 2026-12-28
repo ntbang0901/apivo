@@ -3,18 +3,18 @@ use std::collections::{BTreeSet, HashMap};
 use super::address::is_password;
 use crate::looks_secret;
 
-/// Ngắn hơn mức này thì một giá trị dễ trùng với chữ bình thường, nên chỉ thay đúng ô chứa nó.
+/// A shorter value easily matches ordinary text, so only the field holding it is replaced.
 const DISTINCT: usize = 8;
 
 #[derive(Default)]
 pub(super) struct Vault {
-    /// Giá trị và biến giữ nó, dài đứng trước.
+    /// Values and the variables holding them, longest first.
     known: Vec<(String, String)>,
-    /// Những bí mật đủ riêng, xếp theo bốn byte đầu, dài đứng trước. File HAR lớn có hàng nghìn cookie và
-    /// hàng nghìn body, tìm từng cookie trong từng body thì mất nhiều giây.
+    /// Distinctive secrets, grouped by their first four bytes, longest first. A large HAR file has thousands of cookies and
+    /// thousands of bodies; searching every cookie in every body takes seconds.
     starts: HashMap<[u8; 4], Vec<(String, String)>>,
     taken: BTreeSet<String>,
-    /// Số kế tiếp để đặt tên `token2`, `token3`… theo từng gốc.
+    /// Next number for naming `token2`, `token3`… per stem.
     numbers: HashMap<String, usize>,
     added: Vec<(String, String)>,
 }
@@ -25,7 +25,7 @@ impl Vault {
     }
 
     pub(super) fn learn(&mut self, value: &str, name: &str) {
-        // Dài đứng trước: token nằm trong một token dài hơn mà thay trước thì phần đuôi còn lại trong file.
+        // Longest first: replacing a token contained in a longer one first would leave the tail in the file.
         let insert = |list: &mut Vec<(String, String)>| {
             let at = list.partition_point(|(known, _)| known.len() >= value.len());
             list.insert(at, (value.to_owned(), name.to_owned()));
@@ -42,8 +42,8 @@ impl Vault {
         self.added
     }
 
-    /// Tên biến giữ `value`, đặt biến mới theo `wanted` khi chưa có. `None` khi ô trống hoặc đã là
-    /// `{{biến}}`.
+    /// Name of the variable holding `value`, creating one from `wanted` if needed. `None` when the field is empty or
+    /// already a `{{variable}}`.
     pub(super) fn name_for(&mut self, value: &str, wanted: &str) -> Option<String> {
         if value.trim().is_empty() || value.contains("{{") {
             return None;
@@ -60,7 +60,7 @@ impl Vault {
         })
     }
 
-    /// Chữ đứng thay `value`.
+    /// The text that stands in for `value`.
     pub(super) fn keep(&mut self, value: &str, wanted: &str) -> Option<String> {
         self.name_for(value, wanted)
             .map(|name| format!("{{{{{name}}}}}"))
@@ -90,7 +90,7 @@ impl Vault {
             .map(|(value, name)| (value.as_str(), name.as_str()))
     }
 
-    /// Thay mọi chỗ còn lại đang chép nguyên một bí mật đã biết.
+    /// Replace every remaining verbatim copy of a known secret.
     pub(super) fn scrub(&self, text: &mut String) {
         if self.starts.is_empty() {
             return;
@@ -120,19 +120,19 @@ impl Vault {
     }
 }
 
-/// Đủ riêng để thay ở bất cứ đâu gặp lại. Một từ thường như `password` thì không, kẻo thay cả tên ô và
-/// đường dẫn.
+/// Distinctive enough to replace wherever it shows up. A common word such as `password` is not, or field names and
+/// paths would be replaced too.
 fn is_distinct(value: &str) -> bool {
     let is_word = value.len() < 2 * DISTINCT && value.chars().all(|c| c.is_ascii_alphabetic());
     value.len() >= DISTINCT && !is_word
 }
 
-/// Giá trị viết sẵn đứng cạnh một tên nghe như bí mật có đáng giấu không. Mật khẩu thì ngắn vẫn là mật
-/// khẩu; còn `token_type: "Bearer"` thì không phải bí mật.
+/// Whether a literal next to a secret-sounding name is worth hiding. A password is one even when
+/// short; `token_type: "Bearer"` is not a secret.
 pub(super) fn worth_hiding(name: &str, value: &str) -> bool {
     let is_password = is_password(name);
-    // `tokenKey = "access_token"` ghi tên của một chỗ chứa, không phải giá trị. Dưới tên của mật khẩu
-    // thì `my-secret-pass` vẫn là mật khẩu.
+    // `tokenKey = "access_token"` records the name of a container, not a value. Under a password name,
+    // `my-secret-pass` is still a password.
     let names_a_slot =
         !is_password && looks_secret(value, "") && !value.contains(|c: char| c.is_ascii_digit());
     !value.is_empty()

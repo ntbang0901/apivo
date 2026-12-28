@@ -2,8 +2,8 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-/// Một lựa chọn để giao diện vẽ ra mà không cần biết nó dùng làm gì. Tên hiện cho người dùng do giao
-/// diện đặt theo `id`, vì giao diện có nhiều ngôn ngữ.
+/// A choice the UI draws without knowing what it is for. The UI names it for the user
+/// by `id`, because the UI has several languages.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, TS)]
 pub struct OptionSpec {
     pub id: &'static str,
@@ -31,7 +31,7 @@ pub enum OptionKind {
     },
 }
 
-/// Giá trị người dùng đã chọn. Thiếu hoặc sai thì dùng giá trị mặc định.
+/// The values the user chose. Missing or invalid ones use the default.
 #[derive(Clone, Copy, Debug)]
 pub struct Chosen<'a> {
     specs: &'a [OptionSpec],
@@ -91,7 +91,7 @@ impl<'a> Chosen<'a> {
 }
 
 fn mismatch(id: &str) -> ! {
-    panic!("lựa chọn {id} chưa được khai báo đúng kiểu")
+    panic!("option {id} is not declared with the right type")
 }
 
 #[cfg(test)]
@@ -120,7 +120,7 @@ mod tests {
 
     fn read(values: Value) -> (bool, u32, &'static str) {
         let Value::Object(values) = values else {
-            panic!("phải là object")
+            panic!("expected an object")
         };
         let chosen = Chosen::new(SPECS, &values);
         (

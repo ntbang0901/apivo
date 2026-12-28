@@ -1,10 +1,10 @@
-//! Thư mục dữ liệu của app: mỗi loại một file, mỗi dòng một JSON, dòng sau đè dòng trước.
+//! The app's data folder: one file per kind, one JSON per line, later lines replacing earlier ones.
 
 use serde_json::{Map, Value};
 
 use crate::{Beside, Bundle, foreign::field_of, text::decode};
 
-/// File đại diện cho cả thư mục.
+/// The file standing for the whole folder.
 pub(crate) const WORKSPACES: &str = "insomnia.Workspace.db";
 
 const FILES: [(&str, &str); 7] = [
@@ -49,7 +49,7 @@ fn records(bytes: &[u8], kind: &str, table: &str, bundle: &mut Bundle) -> Vec<Va
     }
     if broken > 0 {
         let file = format!("insomnia.{table}.db");
-        bundle.note("", format!("{broken} dòng hỏng trong {file} bị bỏ qua"));
+        bundle.note("", format!("broken lines in {file} were skipped: {broken}"));
     }
     latest
         .into_iter()

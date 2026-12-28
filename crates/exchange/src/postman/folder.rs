@@ -1,6 +1,6 @@
-//! Collection đời mới của Postman: một thư mục, mỗi request một file YAML.
+//! The newer Postman collection format: a folder with one YAML file per request.
 //!
-//! Đổi sang hình dạng v2.1 rồi đọc như file v2.1, để hai đường không hiểu khác nhau.
+//! Converted to the v2.1 shape and read like a v2.1 file, so the two paths cannot disagree.
 
 mod request;
 
@@ -94,12 +94,12 @@ fn request_name(file: &str) -> Option<&str> {
     stem(file)?.strip_suffix(".request")
 }
 
-/// Đường dẫn đầy đủ của các file, xếp theo thư mục.
+/// Full paths of the files, ordered by folder.
 #[derive(Default)]
 struct Dir {
     definition: Option<String>,
     requests: BTreeMap<String, String>,
-    /// Theo tên của request có các ví dụ đó.
+    /// By the name of the request that has those examples.
     examples: BTreeMap<String, Vec<String>>,
     dirs: BTreeMap<String, Dir>,
 }
@@ -155,7 +155,7 @@ impl Dir {
             found.extend(item.map(|item| (order(&file), item)));
         }
         for (name, dir) in &self.dirs {
-            // Thư mục không chứa request nào, ví dụ chỉ có tài liệu, thì không thành folder.
+            // A directory without requests, such as one holding only docs, does not become a folder.
             if dir.is_empty() {
                 continue;
             }
@@ -193,9 +193,9 @@ fn open(path: &str, beside: &dyn Beside, bundle: &mut Bundle) -> Option<Value> {
     file.map_err(|error: Unreadable| {
         let line = error
             .at
-            .map(|(line, _)| format!(" (dòng {line})"))
+            .map(|(line, _)| format!(" (line {line})"))
             .unwrap_or_default();
-        bundle.note(path, format!("bị bỏ qua: {error}{line}"));
+        bundle.note(path, format!("skipped: {error}{line}"));
     })
     .ok()
 }
@@ -206,7 +206,7 @@ fn order(file: &Value) -> f64 {
         .unwrap_or(f64::MAX)
 }
 
-/// Phần chung của collection và folder.
+/// The shared part of collections and folders.
 fn group(file: &Value, bundle: &mut Bundle) -> Map<String, Value> {
     let mut map = Map::new();
     for key in ["id", "name", "description"] {
@@ -239,7 +239,7 @@ fn variables(file: &Value, bundle: &mut Bundle) -> Vec<Value> {
                 .to_owned();
             bundle.note(
                 name,
-                "biến bí mật không có giá trị trong file. Hãy nhập giá trị sau khi thêm vào đây",
+                "secret variables have no value in the file. Enter the values after adding it here",
             );
         }
     }

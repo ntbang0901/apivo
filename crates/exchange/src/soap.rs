@@ -1,4 +1,4 @@
-//! Những phần của phong bì SOAP mà công cụ cũ tự thêm lúc gửi: WS-Security và WS-Addressing.
+//! Parts of the SOAP envelope the old tools add when sending: WS-Security and WS-Addressing.
 
 use quick_xml::escape::escape;
 use s1post_store::VariableDoc;
@@ -13,24 +13,24 @@ const PROFILE: &str =
     "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0";
 const BASE64: &str = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary";
 
-/// Thẻ `wsse:Security` cần đặt vào `Header`.
+/// The `wsse:Security` element to put into `Header`.
 #[derive(Default)]
 pub struct Security {
-    /// Chữ đặt thẳng vào phong bì, có thể là `{{biến}}`, chưa mã hóa XML.
+    /// Text placed straight into the envelope, may be a `{{variable}}`, not XML-escaped yet.
     pub user: Option<UsernameToken>,
-    /// Kèm `wsu:Timestamp`; số là số giây còn hiệu lực, 0 là không ghi hạn.
+    /// Includes `wsu:Timestamp`; the number is the seconds it stays valid, 0 writes no expiry.
     pub timestamp: Option<u32>,
 }
 
 pub struct UsernameToken {
     pub username: String,
     pub password: String,
-    /// `PasswordDigest`: mật khẩu không đi trên dây, chỉ có mã băm tính trước mỗi lần gửi.
+    /// `PasswordDigest`: the password never travels, only a hash computed before each send.
     pub digest: bool,
 }
 
 impl Security {
-    /// Nội dung XML, và đoạn script phải chạy trước mỗi lần gửi (trống khi không cần).
+    /// The XML content, and the script that must run before each send (empty when not needed).
     pub fn build(&self) -> (String, String) {
         let mut inside = String::new();
         let mut script = vec![];
@@ -82,7 +82,7 @@ impl Security {
     }
 }
 
-/// Mỗi thẻ một dòng, lùi vào như phong bì mẫu, để người dùng tìm được chỗ sửa.
+/// One element per line, indented like the sample envelope, so the user can find what to edit.
 fn spread(element: &str) -> String {
     let mut out = String::new();
     let mut depth = 2;
@@ -98,18 +98,18 @@ fn spread(element: &str) -> String {
     out
 }
 
-/// Biến trong `header` mà script đặt trước mỗi lần gửi. Khai sẵn thì ô body không tô chúng là biến
-/// còn thiếu.
+/// Variables in `header` that the script sets before each send. Declared here so the body editor does not flag them
+/// as missing.
 pub fn script_variables(header: &str) -> Vec<VariableDoc> {
     let names = ["wsse_created", "wsse_expires", "wsse_digest", "wsse_nonce"];
     let used = names
         .into_iter()
         .filter(|name| header.contains(&format!("{{{{{name}}}}}")));
-    used.map(|name| VariableDoc::new(name, "(script đặt trước khi gửi)"))
+    used.map(|name| VariableDoc::new(name, "(set by the pre-request script)"))
         .collect()
 }
 
-/// Base64(SHA-1(nonce + created + mật khẩu)), theo hồ sơ UsernameToken của OASIS.
+/// Base64(SHA-1(nonce + created + password)), per the OASIS UsernameToken profile.
 fn digest(password: &str) -> String {
     let password = serde_json::Value::String(password.to_owned());
     format!(
@@ -124,10 +124,10 @@ fn digest(password: &str) -> String {
     )
 }
 
-/// Các thẻ WS-Addressing. Ô trống thì không viết thẻ đó.
+/// WS-Addressing elements. An empty field writes no element.
 #[derive(Default)]
 pub struct Addressing {
-    /// Bản 2004/08 thay vì bản 1.0 của W3C.
+    /// The 2004/08 version instead of W3C 1.0.
     pub is_old: bool,
     pub action: String,
     pub to: String,
@@ -167,8 +167,8 @@ impl Addressing {
     }
 }
 
-/// Chèn `content` vào đầu `Header` của phong bì, thêm `Header` khi chưa có. `None` khi chữ không phải
-/// phong bì SOAP đọc được.
+/// Insert `content` at the start of the envelope's `Header`, adding `Header` if missing. `None` when the text is not
+/// a readable SOAP envelope.
 pub fn insert_header(envelope: &str, content: &str) -> Option<String> {
     let document = xml::parse(envelope.as_bytes()).ok()?;
     match document.root.child("Header") {
@@ -191,7 +191,7 @@ pub fn insert_header(envelope: &str, content: &str) -> Option<String> {
     }
 }
 
-/// Đặt nội dung của một phần tử trong chữ XML. `replace` là thay hết, không thì chèn vào đầu.
+/// Set the content of an element in XML text. `replace` replaces everything, otherwise insert at the start.
 pub(crate) fn set_content(text: &str, element: &Element, content: &str, replace: bool) -> String {
     let mut out = text.to_owned();
     match element.inside {
@@ -199,7 +199,7 @@ pub(crate) fn set_content(text: &str, element: &Element, content: &str, replace:
             let end = if replace { end } else { start };
             out.replace_range(start..end, content);
         }
-        // Thẻ tự đóng được mở ra.
+        // Open up a self-closing tag.
         None => {
             let tag = &element.tag;
             let closing = element.tag_end - "/>".len()..element.tag_end;

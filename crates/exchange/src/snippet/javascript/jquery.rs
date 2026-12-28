@@ -51,7 +51,7 @@ fn rows(request: &SnippetRequest, code: &mut Code) -> Vec<String> {
     let kind = request.header("content-type").map(js);
     let mut plain = request.clone();
     if request.has_body() {
-        // jQuery đặt kiểu nội dung của riêng nó nếu không ghi ở contentType.
+        // jQuery sets its own content type unless contentType says otherwise.
         plain
             .headers
             .retain(|(name, _)| !name.eq_ignore_ascii_case("content-type"));

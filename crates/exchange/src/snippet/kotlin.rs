@@ -83,7 +83,7 @@ fn client(request: &SnippetRequest, code: &mut Code) {
     });
 }
 
-/// OkHttp không cho các method này đi mà không có body.
+/// OkHttp does not let these methods go without a body.
 fn needs_empty_body(request: &SnippetRequest) -> bool {
     let wants = ["POST", "PUT", "PATCH", "PROPPATCH", "REPORT"];
     !request.has_body() && wants.contains(&request.method.as_str())
@@ -95,7 +95,7 @@ fn media(kind: Option<&str>) -> String {
     })
 }
 
-/// Chuyển chữ sang byte trước, vì OkHttp tự thêm charset vào Content-Type khi nhận một chuỗi.
+/// Convert the text to bytes first, since OkHttp adds a charset to Content-Type when given a string.
 fn bytes(value: &str, kind: Option<&str>, code: &Code) -> String {
     let lines = by_line(value, text);
     let value = if lines.len() > 1 {
@@ -174,7 +174,7 @@ fn build(request: &SnippetRequest, body: &str, code: &mut Code) {
         code.line(format!(".url({})", text(&request.url)));
         code.line(format!(".method({}, {body})", text(&request.method)));
         for (name, value) in &request.headers {
-            // Body đã mang kiểu nội dung của nó.
+            // The body already carries its content type.
             if is_plain && name.eq_ignore_ascii_case("content-type") {
                 continue;
             }

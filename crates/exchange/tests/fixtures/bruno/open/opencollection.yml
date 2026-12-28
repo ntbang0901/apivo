@@ -1,6 +1,6 @@
 opencollection: 1.0.0
 info:
-  name: Kho mở
+  name: Open warehouse
 request:
   headers:
     - name: X-Open
@@ -12,5 +12,5 @@ request:
     - name: shop
       value: hn
 docs:
-  content: Tài liệu YAML
+  content: YAML docs
   type: markdown

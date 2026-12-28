@@ -1,4 +1,4 @@
-//! Các bước data source của một test case thành một file dữ liệu và "Cách chạy đã lưu".
+//! Data source steps of a test case into a data file and a "Saved settings" run.
 
 use std::{cell::Cell, collections::BTreeSet};
 
@@ -15,19 +15,19 @@ use crate::{
     xml::Element,
 };
 
-/// Đủ cho một đợt chạy, và chặn các data source lồng nhau nhân thành file khổng lồ.
+/// Enough for one run, and stops nested data sources multiplying into a huge file.
 const MOST_ROWS: usize = 10_000;
 
-/// Một data source đã đọc được của test case.
+/// A data source of the test case that was read.
 pub(super) struct Source<'a> {
     step: String,
     config: &'a Element,
     table: Table,
-    /// Tên file, trang hay ô của nó lấy giá trị từ một data source đứng trước.
+    /// Its file name, sheet or cell takes a value from an earlier data source.
     depends: bool,
 }
 
-/// Bảng gộp: mỗi cột nhớ nó của data source nào.
+/// The merged table: each column remembers which data source it came from.
 #[derive(Default)]
 struct Merged {
     columns: Vec<(String, String)>,
@@ -35,7 +35,7 @@ struct Merged {
 }
 
 impl Merged {
-    /// Ghép ngang: bên ít dòng hơn giữ dòng đầu, như data source không nằm trong vòng lặp.
+    /// Merge side by side: the shorter one keeps its first row, like a data source outside a loop.
     fn beside(&mut self, step: &str, table: &Table) {
         let new = table.rows.as_deref().unwrap_or_default();
         let count = match self.columns.is_empty() {
@@ -62,7 +62,7 @@ impl Merged {
         self.columns.extend(columns);
     }
 
-    /// Tên biến trùng giữa các data source thì giữ cột đứng trước.
+    /// For variable names shared between data sources the earlier column is kept.
     fn into_table(self) -> Table {
         let mut seen = BTreeSet::new();
         let kept: Vec<bool> = self
@@ -107,7 +107,7 @@ impl<'a> Converter<'a> {
         if let Err(reason) = &table.rows {
             let columns = table.columns.join(", ");
             self.note_here(format!(
-                "{reason}. Tạo file CSV có các cột {columns} rồi chọn khi chạy"
+                "{reason}. Create a CSV file with columns {columns} and pick it when running"
             ));
             return;
         }
@@ -119,7 +119,7 @@ impl<'a> Converter<'a> {
         });
     }
 
-    /// App chạy mỗi đợt một file, nên mọi data source của test case nằm chung một file.
+    /// The app runs one file per run, so all data sources of a test case share one file.
     pub(super) fn data_file(
         &mut self,
         sources: Vec<Source<'a>>,
@@ -149,11 +149,11 @@ impl<'a> Converter<'a> {
         let project = self.project.root.value("name");
         let path = data_path(&format!("{project}-{case_name}"), &self.files);
         self.note_here(format!(
-            "dữ liệu của data source nằm trong file {path}. Để chạy test case với dữ liệu đó, chọn \"{case_name} với dữ liệu\" trong \"Cách chạy đã lưu\""
+            "the data source rows are in file {path}. To run the test case with them, choose \"{case_name} with data\" under \"Saved settings\""
         ));
         if generated {
             self.note_here(format!(
-                "giá trị tự sinh trong file {path} được sinh sẵn một lần lúc nhập, không đổi giữa các lần chạy"
+                "generated values in file {path} were generated once during import and do not change between runs"
             ));
         }
         if !table.hidden.is_empty() {
@@ -161,7 +161,7 @@ impl<'a> Converter<'a> {
             self.note_here(table.hidden_note());
         }
         self.runs.push(RunConfig {
-            name: format!("{case_name} với dữ liệu"),
+            name: format!("{case_name} with data"),
             items: vec![case_id.to_owned()],
             data: path.clone(),
             ..RunConfig::default()
@@ -169,7 +169,7 @@ impl<'a> Converter<'a> {
         self.files.push(DataFile { path, text });
     }
 
-    /// Đọc lại data source cho từng dòng đã gộp, như hai vòng lặp lồng nhau.
+    /// Read the data sources again for each merged row, like two nested loops.
     fn nested(&mut self, source: &Source, scope: &Scope, merged: &mut Merged) {
         let mut rows = vec![];
         let mut failed = (0, String::new());
@@ -195,7 +195,7 @@ impl<'a> Converter<'a> {
         }
         if failed.0 > 0 {
             self.note_here(format!(
-                "file dữ liệu bỏ {} dòng không đọc được data source \"{}\": {}",
+                "rows left out of the data file: {}, because data source \"{}\" could not be read: {}",
                 failed.0, source.step, failed.1
             ));
         }
@@ -203,7 +203,7 @@ impl<'a> Converter<'a> {
         merged.add_columns(&source.step, &source.table.columns);
     }
 
-    /// Thay những `${…}` đã biết giá trị ngay lúc nhập. `cell` cho giá trị của `${data source#cột}`.
+    /// Replace the `${…}` whose value is known at import. `cell` gives the value of `${data source#column}`.
     fn known(
         &self,
         text: &str,
@@ -226,7 +226,7 @@ impl<'a> Converter<'a> {
         out + rest
     }
 
-    /// Giá trị của một property không bí mật.
+    /// The value of a property that is not secret.
     fn property(&self, reference: &str, scope: &Scope) -> Option<String> {
         let variable = expand(reference, scope, &self.names, &mut Expanded::default());
         let name = variable.strip_prefix("{{")?.strip_suffix("}}")?;

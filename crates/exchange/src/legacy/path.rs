@@ -1,23 +1,23 @@
-//! Đường dẫn có chỗ trống `{tên}` của SoapUI và WADL thành tham số đường dẫn của request.
+//! SoapUI and WADL paths with `{name}` blanks into request path variables.
 
 use s1post_store::{Field, RequestDoc};
 
-/// Tách một chỗ trống ở đầu `text`: tên và phần đứng sau. `{{biến}}` không phải chỗ trống.
+/// Split off a blank at the start of `text`: its name and what follows. `{{variable}}` is not a blank.
 fn slot(text: &str) -> Option<(&str, &str)> {
     let (name, after) = text.strip_prefix('{')?.split_once('}')?;
     (!name.is_empty() && !name.contains('{')).then_some((name, after))
 }
 
-/// Đường dẫn có chỗ trống tên này không.
+/// Whether the path has a blank of this name.
 pub fn has_slot(url: &str, name: &str) -> bool {
     let wanted = format!("{{{name}}}");
     url.match_indices(&wanted)
         .any(|(at, _)| !url[..at].ends_with('{'))
 }
 
-/// Chỗ trống chiếm trọn đoạn (hoặc chỉ có đuôi như `.json`) thành `:tên`. Chỗ nằm giữa đoạn, như
-/// `{từ}-{đến}`, không viết thành `:tên` được nên `inline` nhận tên cùng giá trị và trả về chữ đặt
-/// vào đó. Giá trị lấy ở `doc.path_params`; tham số không có chỗ trong đường dẫn bị bỏ.
+/// A blank filling a whole segment (or with only a suffix such as `.json`) becomes `:name`. One inside a segment, like
+/// `{from}-{to}`, cannot be written as `:name`, so `inline` gets the name and value and returns the text to put
+/// there. Values come from `doc.path_params`; params with no place in the path are dropped.
 pub fn place_params(doc: &mut RequestDoc, mut inline: impl FnMut(&Field) -> String) {
     let declared = std::mem::take(&mut doc.path_params);
     let of = |name: &str| {
@@ -55,7 +55,7 @@ pub fn place_params(doc: &mut RequestDoc, mut inline: impl FnMut(&Field) -> Stri
     doc.url = segments.join("/");
 }
 
-/// Giá trị đặt thẳng vào đường dẫn không được mở thêm đoạn mới hay cắt sang phần query.
+/// A value put straight into the path must not open a new segment or cut into the query.
 pub fn inside_segment(value: &str) -> String {
     value
         .replace('/', "%2F")
@@ -63,7 +63,7 @@ pub fn inside_segment(value: &str) -> String {
         .replace('#', "%23")
 }
 
-/// Nối tham số kiểu matrix (`;tên=giá trị`) vào cuối đường dẫn.
+/// Append matrix params (`;name=value`) to the end of the path.
 pub fn add_matrix(url: &mut String, name: &str, value: &str) {
     url.push(';');
     url.push_str(&inside_segment(name));

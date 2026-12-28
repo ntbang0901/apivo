@@ -1,4 +1,4 @@
-//! Đọc thư mục `postman/mocks` thành mock của s1post.
+//! Read a `postman/mocks` folder into s1post mocks.
 
 use std::{fs, path::Path};
 
@@ -70,7 +70,7 @@ fn scripts_with_unusual_names_are_copied_as_they_are() {
     for (path, code) in [
         ("config.yaml", "mockSrc: chinh.js\n"),
         ("chinh.js", "require('./lib/gia.tien');"),
-        ("default.js", "// không ai dùng"),
+        ("default.js", "// used by nobody"),
         ("Khác.js", "module.exports = 1;"),
         ("lib/gia.tien.js", "module.exports = 2;"),
         ("lib/sau/x.js", "module.exports = 3;"),
@@ -90,7 +90,7 @@ fn scripts_with_unusual_names_are_copied_as_they_are() {
         .collect();
     assert_eq!(files, ["Khác.js", "lib/gia.tien.js", "lib/sau/x.js"]);
     assert_eq!(found.warnings.len(), 1, "{:?}", found.warnings);
-    assert!(found.warnings[0].contains("`default.js` vì trùng tên"));
+    assert!(found.warnings[0].contains("`default.js` because it has the same file name"));
 }
 
 #[test]

@@ -35,7 +35,7 @@ fn csv(kind: &str, configuration: &str, columns: &[&str], beside: &dyn Beside) -
 
 #[test]
 fn a_grid_keeps_its_cells_as_escaped_xml() {
-    // ReadyAPI ghi mỗi dòng thành chữ XML: một `con:entry`, hoặc nhiều cái trong `xml-fragment`.
+    // ReadyAPI writes each row as XML text: one `con:entry`, or several inside `xml-fragment`.
     let one = "<row>&lt;con:entry xmlns:con=\"http://eviware.com/soapui/config\">Hà Nội&lt;/con:entry></row>";
     let many = "<row><![CDATA[<xml-fragment><con:entry xmlns:con=\"u\">a,b</con:entry><con:entry xmlns:con=\"u\"/></xml-fragment>]]></row>";
     let alone = csv("Grid", one, &["city"], &crate::Alone);
@@ -58,7 +58,7 @@ fn a_file_source_is_read_the_way_it_says() {
     assert_eq!(found, "name,mark\nRené,\"\"\"x\"\"\"\n");
 }
 
-/// Cấu hình một generator như ReadyAPI ghi: loại và tên theo số thứ tự, tham số theo tên property.
+/// Configure a generator as ReadyAPI writes it: type and name by index, params by property name.
 fn generators(count: u32, all: &[(&str, &str, &str)]) -> String {
     let parts: String = (all.iter().enumerate())
         .map(|(at, (kind, name, settings))| {
@@ -221,7 +221,7 @@ fn an_excel_sheet_is_read_from_its_first_cell() {
 fn what_cannot_be_read_says_what_to_do() {
     let reason = |kind: &str, configuration: &str| csv(kind, configuration, &["a"], &crate::Alone);
     let missing = reason("Excel", "<file>x.xlsx</file>");
-    assert!(missing.contains("không thấy file x.xlsx"), "{missing}");
+    assert!(missing.contains("file x.xlsx not found"), "{missing}");
     let old = reason("Excel", "<file>x.xls</file>");
     assert!(old.contains(".xlsx"), "{old}");
     let broken = csv(
@@ -233,7 +233,7 @@ fn what_cannot_be_read_says_what_to_do() {
     assert!(broken.contains("x.xlsx"), "{broken}");
     let database = reason("JDBC", "<query>select a from t</query><pass>kín</pass>");
     assert!(
-        database.contains("cơ sở dữ liệu") && !database.contains("kín"),
+        database.contains("database") && !database.contains("kín"),
         "{database}"
     );
     let response = reason("XML", "<sourceStep>Tìm đơn</sourceStep>");

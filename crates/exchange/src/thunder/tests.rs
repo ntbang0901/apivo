@@ -51,7 +51,7 @@ fn an_exported_collection_keeps_folders_auth_and_bodies() {
             "token*=khoa-phien-thunder-55"
         ]
     );
-    // Địa chỉ gốc của collection đứng trước địa chỉ viết tắt.
+    // The collection's base address comes before the short address.
     assert_eq!(
         request(&bundle, "Đường dẫn ngắn").url,
         "{{base_url}}/health"
@@ -92,9 +92,9 @@ fn an_exported_collection_keeps_folders_auth_and_bodies() {
     let notes = notes(&bundle).join("\n");
     for words in [
         "Đơn / Danh sách: còn biến {{#…}}",
-        "Đơn / Danh sách: chưa chuyển được dòng test `json-schema",
-        "Mất folder: request được chạy trước khi gửi không nằm trong collection này",
-        "Hỏng: request không có địa chỉ",
+        "Đơn / Danh sách: could not convert the test row `json-schema",
+        "Mất folder: the request to run before sending is not in this collection",
+        "Hỏng: a request without an address was skipped",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }
@@ -112,7 +112,7 @@ fn environments_keep_secrets_out_of_the_file() {
             "db_password*=mat-khau-db-thunder-9"
         ]
     );
-    assert!(notes(&bundle)[0].contains("biến token được Thunder Client mã hóa"));
+    assert!(notes(&bundle)[0].contains("variable token is encrypted by Thunder Client"));
 }
 
 #[test]
@@ -131,7 +131,7 @@ fn the_thunder_tests_folder_joins_requests_to_their_collection() {
             "Thunder Client / Lạc"
         ]
     );
-    assert!(notes(&bundle)[0].contains("1 request không thuộc collection nào"));
+    assert!(notes(&bundle)[0].contains("requests in no listed collection were gathered here: 1"));
     let bundle = files
         .read("thunderEnvironment.json", "thunderEnvironment.json")
         .unwrap();
@@ -202,7 +202,7 @@ async fn a_request_run_before_another_one_is_still_run() {
         Reply::json(&json!({ "items": [{ "id": 3, "name": "Cà phê" }] })),
     );
     let mut bundle = read("x.json", COLLECTION.as_bytes()).unwrap();
-    // Folder đứng trước, nên "Danh sách" được gửi khi chưa ai đăng nhập.
+    // The folder comes first, so "Danh sách" is sent before anyone has signed in.
     bundle.collections[0].children.truncate(2);
     bundle.environments = read("e.json", ENVIRONMENT.as_bytes()).unwrap().environments;
     run(&bundle, &server).await;
@@ -227,7 +227,7 @@ async fn the_imported_tests_pass_against_a_server() {
     );
     let mut bundle = read("x.json", COLLECTION.as_bytes()).unwrap();
     bundle.collections[0].children.truncate(2);
-    // Cookie mà một dòng test đọc.
+    // The cookie a test row reads.
     server.reply(
         "/orders",
         Reply::json(&json!({ "items": [{ "id": 3, "name": "Cà phê" }] }))

@@ -20,7 +20,7 @@ fn names(tree: &Tree) -> Vec<&str> {
 fn find<'a>(tree: &'a Tree, path: &[&str]) -> &'a Tree {
     path.iter().fold(tree, |tree, name| {
         let found = tree.children.iter().find(|child| child.doc.name() == *name);
-        found.unwrap_or_else(|| panic!("không có {name}: {:?}", names(tree)))
+        found.unwrap_or_else(|| panic!("no {name}: {:?}", names(tree)))
     })
 }
 
@@ -33,7 +33,7 @@ fn request<'a>(bundle: &'a Bundle, path: &[&str]) -> &'a RequestDoc {
 
 fn variables(bundle: &Bundle) -> Vec<(String, String, bool)> {
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     doc.variables
         .iter()
@@ -148,11 +148,11 @@ fn what_is_left_out_is_said() {
         .collect();
     let notes = notes.join("\n");
     for expected in [
-        "1 phần tử đang tắt",
-        "JDBCSampler chưa chuyển được",
-        "5 người dùng, tăng dần trong 10 giây, mỗi người 3 vòng",
-        "Constant Timer nghỉ 300 ms",
-        "không chuyển được, code nằm trong mô tả",
+        "disabled elements skipped: 1",
+        "JDBCSampler could not be converted",
+        "users: 5, ramp-up: 10 s, iterations per user: 3",
+        "the 300 ms pause of Constant Timer",
+        "could not be converted, the code is in the description",
         "cột token",
     ] {
         assert!(notes.contains(expected), "{expected}: {notes}");
@@ -162,12 +162,12 @@ fn what_is_left_out_is_said() {
 #[test]
 fn the_csv_file_beside_the_plan_comes_with_a_header() {
     let bundle = read();
-    // File thứ hai là bản lặp lại cho đủ 15 vòng của cách chạy gợi ý.
+    // The second file repeats rows to cover the 15 iterations of the suggested run.
     assert_eq!(bundle.files.len(), 2);
     assert_eq!(bundle.files[0].path, "data/khach.csv");
     assert_eq!(bundle.files[0].text, "khach\nbà Tám\nan\n");
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     assert_eq!(doc.runs[0].data, "data/khach.csv");
     assert_eq!(
@@ -180,14 +180,14 @@ fn the_csv_file_beside_the_plan_comes_with_a_header() {
 fn a_thread_group_suggests_how_to_run_it() {
     let bundle = read();
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let names: Vec<&str> = doc.runs.iter().map(|run| run.name.as_str()).collect();
     assert_eq!(
         names,
         [
-            "Dữ liệu khach.csv",
-            "Theo JMeter: Người mua (5 người dùng × 3 vòng)"
+            "Data khach.csv",
+            "From JMeter: Người mua (users: 5, iterations each: 3)"
         ]
     );
     let run = &doc.runs[1];

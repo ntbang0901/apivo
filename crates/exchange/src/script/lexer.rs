@@ -1,12 +1,12 @@
-//! Tách JavaScript thành những mảnh đủ để đổi tên mà không đụng vào chuỗi, chú thích hay biểu thức
-//! chính quy.
+//! Split JavaScript into pieces good enough to rename things without touching strings, comments or regular
+//! expressions.
 
 use std::ops::Range;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Name,
-    /// Chuỗi, số, biểu thức chính quy, và phần chữ của chuỗi mẫu.
+    /// Strings, numbers, regular expressions, and the text parts of template strings.
     Literal,
     Punct,
 }
@@ -15,17 +15,17 @@ pub(crate) enum Kind {
 pub(crate) struct Token {
     pub kind: Kind,
     pub at: Range<usize>,
-    /// Đứng đầu dòng: JavaScript có thể tự hiểu là câu lệnh mới.
+    /// At the start of a line: JavaScript may read it as a new statement.
     pub starts_line: bool,
 }
 
-/// Dấu dài đứng trước để `=>` không bị đọc thành `=` rồi `>`.
+/// Longer operators come first so `=>` is not read as `=` then `>`.
 const LONG: [&str; 20] = [
     ">>>=", "...", "===", "!==", "**=", "<<=", ">>=", "&&=", "||=", "??=", "=>", "==", "!=", "<=",
     ">=", "&&", "||", "??", "?.", "++",
 ];
 
-/// Sau những từ này dấu `/` mở một biểu thức chính quy chứ không phải phép chia.
+/// After these words a `/` opens a regular expression rather than a division.
 const BEFORE_REGEX: [&str; 12] = [
     "return",
     "typeof",
@@ -57,7 +57,7 @@ struct Lexer<'a> {
     source: &'a str,
     at: usize,
     found: Vec<Token>,
-    /// Độ sâu ngoặc nhọn lúc mở mỗi `${`, để biết dấu `}` nào quay về chuỗi mẫu.
+    /// Brace depth at each opening `${`, to know which `}` returns to the template string.
     templates: Vec<usize>,
     braces: usize,
     starts_line: bool,
@@ -136,7 +136,7 @@ impl Lexer<'_> {
         self.at = self.source.len();
     }
 
-    /// Từ dấu `` ` `` hoặc `}` đang đứng tới `` ` `` hoặc `${` kế tiếp.
+    /// From the current `` ` `` or `}` to the next `` ` `` or `${`.
     fn template(&mut self) {
         let mut letters = self.source[self.at + 1..].char_indices().peekable();
         while let Some((at, letter)) = letters.next() {
@@ -166,7 +166,7 @@ impl Lexer<'_> {
         let text = &self.source[last.at.clone()];
         match last.kind {
             Kind::Name => BEFORE_REGEX.contains(&text),
-            // Phần chuỗi mẫu dừng ở `${` thì sau đó là đầu một biểu thức.
+            // A template part stopping at `${` is followed by the start of an expression.
             Kind::Literal => text.ends_with("${"),
             Kind::Punct => !matches!(text, ")" | "]" | "}"),
         }
@@ -192,7 +192,7 @@ impl Lexer<'_> {
                 _ => {}
             }
         }
-        // Không đóng được thì đây là phép chia.
+        // If it cannot be closed, this is a division.
         self.at += 1;
     }
 }

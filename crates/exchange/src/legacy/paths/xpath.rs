@@ -1,4 +1,4 @@
-//! XPath thành các bước đi trong cây XML, kèm phép so sánh ở ngoài cùng.
+//! XPath into steps over an XML tree, with the outermost comparison.
 
 use serde_json::{Value, json};
 
@@ -6,7 +6,7 @@ use super::{closing, quoted};
 
 #[derive(Debug, PartialEq)]
 pub enum XPathResult {
-    /// Chữ của các nút tìm được.
+    /// Text of the nodes found.
     Values,
     Count,
     Exists,
@@ -16,13 +16,13 @@ pub enum XPathResult {
 pub struct XPath {
     pub steps: Value,
     pub result: XPathResult,
-    /// `//total > 10`: cả biểu thức là đúng hay sai. Toán tử viết theo JavaScript.
+    /// `//total > 10`: the whole expression is true or false. The operator is written as in JavaScript.
     pub compare: Option<(&'static str, Value)>,
 }
 
 pub fn xpath(path: &str) -> Option<XPath> {
     let mut path = path.trim();
-    // Khai báo không gian tên chỉ để đặt tiền tố, mà tiền tố bị bỏ qua khi tìm.
+    // A namespace declaration only sets a prefix, and prefixes are ignored when searching.
     while path.starts_with("declare ") {
         let end = path.find(';')?;
         path = path[end + 1..].trim_start();
@@ -56,7 +56,7 @@ pub fn xpath(path: &str) -> Option<XPath> {
 
 type Comparison = Option<(&'static str, Value)>;
 
-/// Tách phép so sánh đứng ngoài cùng của một biểu thức.
+/// Split off the outermost comparison of an expression.
 fn comparison(path: &str) -> Option<(&str, Comparison)> {
     let mut depth = 0;
     let mut quote = None;
@@ -147,9 +147,9 @@ fn location(path: &str) -> Option<Vec<Value>> {
     (!steps.is_empty()).then_some(steps)
 }
 
-/// Tên không kèm tiền tố không gian tên.
+/// A name without its namespace prefix.
 fn plain_name(name: &str) -> Option<&str> {
-    // `trục::tên` là cách đi trong cây mà script không làm theo được.
+    // `axis::name` walks the tree in a way the script cannot follow.
     if name.contains("::") {
         return None;
     }
@@ -168,7 +168,7 @@ fn predicate(inside: &str) -> Option<Value> {
     let left = left.strip_suffix("/text()").unwrap_or(left);
     let name = match left.strip_prefix('@') {
         Some(attribute) => format!("@{}", plain_name(attribute)?),
-        // Chữ của chính nút đang xét.
+        // The text of the current node itself.
         None if left == "text()" || left == "." => ".".to_owned(),
         None => plain_name(left)?.to_owned(),
     };

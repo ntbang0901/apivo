@@ -9,8 +9,8 @@ use crate::{
     yaml,
 };
 
-/// Môi trường và biến toàn cục: bản xuất từ app, dạng bọc của Postman API, mảng trần đời cũ, và file
-/// YAML trong thư mục `postman` của repo.
+/// Environments and globals: exports from the app, the Postman API wrapper, the bare array of old versions, and the
+/// YAML files in a repo's `postman` folder.
 pub struct PostmanScope;
 
 impl Format for PostmanScope {
@@ -32,7 +32,7 @@ impl Format for PostmanScope {
         }
         let keys = top_keys(&text);
         let has = |key: &str| keys.contains(&key);
-        // Tên các khóa này cũng gặp ở file cấu hình của app khác, nên phải nhìn vào danh sách biến.
+        // These key names also appear in other apps' config files, so look at the variable list.
         let has_values = is_variables(after_key(&text, "values"));
         has("_postman_variable_scope")
             || has("values") && !has("item") && has_values
@@ -55,7 +55,7 @@ impl Format for PostmanScope {
     }
 }
 
-/// Chữ này mở đầu một danh sách biến. Danh sách trống cũng được.
+/// This text opens a list of variables. An empty list counts too.
 fn is_variables(text: &str) -> bool {
     let Some(rest) = text.strip_prefix('[') else {
         return false;
@@ -64,7 +64,7 @@ fn is_variables(text: &str) -> bool {
     rest.trim_start().starts_with(']') || keys.contains(&"key")
 }
 
-/// `Some(true)` là biến toàn cục, `Some(false)` là môi trường, `None` là không phải file của Postman.
+/// `Some(true)` is globals, `Some(false)` an environment, `None` not a Postman file.
 fn yaml_scope(name: &str) -> Option<bool> {
     let stem = name
         .strip_suffix(".yaml")

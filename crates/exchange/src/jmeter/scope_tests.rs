@@ -1,4 +1,4 @@
-//! Test plan viết theo những cách ít gặp hơn mà JMeter vẫn chạy được.
+//! Test plans written in less common ways that JMeter still runs.
 
 use s1post_testkit::{Reply, Server};
 
@@ -19,7 +19,7 @@ fn sampler(name: &str, path: &str, inside: &str) -> String {
     )
 }
 
-/// Extractor đặt ở Thread Group áp cho mọi request, kể cả request không trả về JSON.
+/// An extractor placed on the Thread Group applies to every request, including ones that return no JSON.
 #[tokio::test]
 async fn an_extractor_for_the_whole_group_ignores_answers_it_cannot_read() {
     let extractor = r#"<JSONPostProcessor testname="Lấy"><stringProp name="JSONPostProcessor.referenceNames">ma;ds</stringProp>
@@ -47,7 +47,7 @@ async fn an_extractor_for_the_whole_group_ignores_answers_it_cannot_read() {
     assert_eq!(targets, ["/trang", "/ma?truoc=kh%C3%B4ng", "/cuoi/7"]);
 }
 
-/// Mẫu ngày giờ của Java có chữ trong nháy, và `/1000` nghĩa là đổi ra giây.
+/// A Java date pattern with quoted text, and `/1000` which means converting to seconds.
 #[tokio::test]
 async fn times_are_written_the_way_java_formats_them() {
     let inside = sampler(
@@ -79,7 +79,7 @@ async fn times_are_written_the_way_java_formats_them() {
     assert!(day.starts_with(|c: char| c.is_ascii_uppercase()), "{day}");
 }
 
-/// Hàm nhận tên biến thì request sau dùng lại đúng giá trị đó.
+/// A function that takes a variable name lets later requests reuse exactly that value.
 #[tokio::test]
 async fn a_function_result_with_a_name_is_kept_for_later_requests() {
     let inside = sampler(
@@ -98,7 +98,7 @@ async fn a_function_result_with_a_name_is_kept_for_later_requests() {
     assert!(!sent[0].target().contains('{'), "{}", sent[0].target());
 }
 
-/// Số người dùng và số vòng hay nằm trong biến của test plan.
+/// User and iteration counts often sit in variables of the test plan.
 #[test]
 fn load_settings_written_as_variables_are_read() {
     let variable = |name: &str, value: &str| {
@@ -114,16 +114,16 @@ fn load_settings_written_as_variables_are_read() {
     assert_eq!((load.users, load.loops), (20, Some(3)));
     let bundle = testing::read("p.jmx", text.as_bytes()).unwrap();
     let notes = format!("{:?}", bundle.notes);
-    assert!(notes.contains("20 người dùng × 3 vòng"), "{notes}");
+    assert!(notes.contains("users: 20, iterations each: 3"), "{notes}");
 
     let text = plan("", group, &sampler("A", "/a", ""));
     let bundle = testing::read("p.jmx", text.as_bytes()).unwrap();
     let notes = format!("{:?}", bundle.notes);
-    assert!(!notes.contains("1 người dùng"), "{notes}");
+    assert!(!notes.contains("users: 1,"), "{notes}");
     assert!(notes.contains("${so_nguoi}"), "{notes}");
 }
 
-/// Tài khoản viết trong địa chỉ thành xác thực của request.
+/// Credentials written in the address become the request's auth.
 #[test]
 fn a_login_inside_the_address_becomes_basic_auth() {
     let inside = sampler("A", "http://an:Kín-1a2b@b.test/a", "");
@@ -158,7 +158,7 @@ fn groups_run_in_order_even_when_they_share_a_name() {
     assert_eq!(names, ["Chuẩn bị", "Chính", "Dọn"]);
 }
 
-/// Lý do không nhập được là loại sampler, không phải vòng lặp hay điều kiện bọc ngoài nó.
+/// The reason nothing is imported is the sampler type, not a loop or condition around it.
 #[test]
 fn a_plan_without_http_says_which_sampler_it_uses() {
     let inside = r#"<LoopController testname="Lặp"><stringProp name="LoopController.loops">5</stringProp></LoopController>
@@ -167,7 +167,7 @@ fn a_plan_without_http_says_which_sampler_it_uses() {
     assert!(error.message.contains("JDBCSampler"), "{}", error.message);
 }
 
-/// Nhóm mặc định của JMeter không để lại lời chú nào phải đọc.
+/// JMeter's default group leaves no note to read.
 #[test]
 fn a_group_that_runs_once_needs_no_note() {
     let group = r#"<stringProp name="ThreadGroup.num_threads">1</stringProp><stringProp name="ThreadGroup.ramp_time">1</stringProp>

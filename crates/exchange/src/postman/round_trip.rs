@@ -1,4 +1,4 @@
-//! Đọc rồi xuất lại hàng trăm collection thật, để biết có gì rơi mất trên đường đi.
+//! Read and re-export hundreds of real collections, to see what gets lost on the way.
 
 use s1post_model::{Collection, UrlDef};
 use s1post_store::collection_to_model;
@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use super::{PostmanCollection, tests::outline};
 use crate::{Format, Source, testing::read};
 
-/// Chạy với `S1POST_REAL_COLLECTIONS=<thư mục>`, mỗi collection nằm ở `<thư mục>/*/collection.json`.
+/// Run with `S1POST_REAL_COLLECTIONS=<dir>`, each collection at `<dir>/*/collection.json`.
 #[test]
 fn real_collections_survive_the_round_trip() {
     let Ok(folder) = std::env::var("S1POST_REAL_COLLECTIONS") else {
@@ -50,7 +50,7 @@ fn real_collections_survive_the_round_trip() {
         let bundle = match read("collection.json", &bytes) {
             Ok(bundle) => bundle,
             Err(error) => {
-                lose("cả file", format!("{}: {error}", path.display()));
+                lose("whole file", format!("{}: {error}", path.display()));
                 continue;
             }
         };
@@ -60,13 +60,13 @@ fn real_collections_survive_the_round_trip() {
             lose(&place, format!("{}: {place}: {what}", path.display()));
         }
     }
-    println!("đã đọc {count} collection");
+    println!("read {count} collections");
     assert!(count > 0);
     assert!(lost.is_empty(), "{lost:#?}");
 }
 
-/// Bỏ những gì chỉ là cách ghi: khóa trống, kiểu mặc định, cách tách URL, cách chia script thành dòng,
-/// lời giải nghĩa mà Postman tự gắn vào header, và script đang tắt (đã có ghi chú).
+/// Drop what is only a matter of notation: empty keys, default types, how URLs are split, how scripts are split into
+/// lines, the descriptions the source app adds to headers, and disabled scripts (already noted).
 fn essence(value: &Value) -> Value {
     match value {
         Value::Object(map) => {
@@ -148,7 +148,7 @@ fn text(value: &Value) -> String {
 
 fn address(value: &Value) -> Value {
     let mut url = UrlDef::from_value(value);
-    // Vài công cụ tách URL sai, còn chuỗi gốc thì đúng.
+    // Some tools split the URL wrongly while the raw string is right.
     if let Some(raw) = value["raw"].as_str() {
         let whole = UrlDef::parse(raw);
         (url.protocol, url.host, url.port, url.path) =

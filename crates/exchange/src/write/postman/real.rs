@@ -1,5 +1,5 @@
-//! Đọc collection thật, xuất ra, đọc lại: hai lần đọc phải ra cùng một cây, và xuất lại lần nữa phải
-//! ra đúng những byte ấy.
+//! Read real collections, export them and read them again: both reads must give the same tree, and exporting again must
+//! give the same bytes.
 
 use std::collections::BTreeMap;
 
@@ -13,8 +13,8 @@ use crate::{
     write::{Export, OutFile, Writer},
 };
 
-/// Chạy với `S1POST_REAL_COLLECTIONS=<thư mục>`, mỗi collection nằm ở `<thư mục>/*/collection.json`.
-/// Thêm `S1POST_EXPORT_OUT=<thư mục>` thì file xuất được giữ lại để soát bằng công cụ khác.
+/// Run with `S1POST_REAL_COLLECTIONS=<dir>`, each collection at `<dir>/*/collection.json`.
+/// With `S1POST_EXPORT_OUT=<dir>` the exported files are kept for checking with other tools.
 #[test]
 fn real_collections_come_back_the_same_after_export() {
     let Ok(folder) = std::env::var("S1POST_REAL_COLLECTIONS") else {
@@ -28,7 +28,7 @@ fn real_collections_come_back_the_same_after_export() {
         let Ok(bytes) = std::fs::read(folder.join("collection.json")) else {
             continue;
         };
-        // Thư mục tải về còn lẫn vài file không phải collection.
+        // The download folder also holds a few files that are not collections.
         if format_of("collection.json", &bytes).is_none() {
             continue;
         }
@@ -44,21 +44,21 @@ fn real_collections_come_back_the_same_after_export() {
         let second = match read(&written[0].path, &written[0].bytes) {
             Ok(second) => second,
             Err(error) => {
-                wrong.insert(name, format!("không đọc lại được: {error}"));
+                wrong.insert(name, format!("could not read it back: {error}"));
                 continue;
             }
         };
         if let Some(difference) = difference(&first.collections[0], &second.collections[0]) {
             wrong.insert(name, difference);
         } else if export(&second.collections) != written {
-            wrong.insert(name, "xuất lần hai ra file khác".to_owned());
+            wrong.insert(name, "the second export differs".to_owned());
         }
     }
-    println!("đã xuất {count} collection");
+    println!("exported {count} collections");
     assert!(count > 0);
     assert!(
         wrong.is_empty(),
-        "{} collection khác: {wrong:#?}",
+        "{} collections differ: {wrong:#?}",
         wrong.len()
     );
 }
@@ -73,12 +73,12 @@ fn export(collections: &[Tree]) -> Vec<OutFile> {
     Collections.write(&export, &options).unwrap().files
 }
 
-/// Hai chỗ đổi có chủ ý: `{{vault:…}}` thành biến thường vì Postman không đọc được két của s1post,
-/// và URL viết thừa một dấu `/` sau giao thức được viết lại cho đúng.
+/// Two deliberate changes: `{{vault:…}}` becomes a plain variable since Postman cannot read the s1post vault,
+/// and a URL with an extra `/` after the scheme is rewritten correctly.
 fn expected(doc: &Doc) -> Value {
     let mut value = serde_json::to_value(doc).unwrap();
     settle(&mut value, true);
-    // Rác mà schema không nhận thì không được ghi lại, chỗ chứa nó còn rỗng.
+    // Junk the schema rejects must not be written back, and whatever held it must end up empty.
     if let Some(Value::Object(kept)) = value.get_mut("postman") {
         kept.retain(|key, value| match key.as_str() {
             "info" => value
@@ -87,7 +87,7 @@ fn expected(doc: &Doc) -> Value {
             "protocolProfileBehavior" => value.is_object(),
             _ => !value.is_null(),
         });
-        // Xác thực kèm mấy kiểu để `null` được giữ nguyên ở đây, ghi ra rồi thì không cần nữa.
+        // Auth with several types left as `null` is kept as is here, and no longer needed once written.
         if let Some(Value::Object(request)) = kept.get_mut("request") {
             request.remove("auth");
         }
@@ -125,7 +125,7 @@ fn settle(value: &mut Value, sent: bool) {
     }
 }
 
-/// Chỗ khác đầu tiên. ID không tính vì mỗi lần nhập đặt lại.
+/// The first difference. IDs are ignored since every import assigns new ones.
 fn difference(before: &Tree, after: &Tree) -> Option<String> {
     if expected(&before.doc) != expected(&after.doc) {
         let text = |doc: &Doc| expected(doc).to_string();
@@ -144,7 +144,7 @@ fn difference(before: &Tree, after: &Tree) -> Option<String> {
         return Some(format!("{}  ≠  {}", around(&before), around(&after)));
     }
     if before.children.len() != after.children.len() {
-        return Some(format!("số phần tử con trong {}", before.doc.name()));
+        return Some(format!("number of children in {}", before.doc.name()));
     }
     before
         .children

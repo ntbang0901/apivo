@@ -1,6 +1,6 @@
-//! Thay giá trị trong một đoạn JSON mà không viết lại phần còn lại. Đọc theo từng cặp `"khóa": giá trị`
-//! chứ không dựng cả cây, nên body bị cắt cụt, nhiều JSON nối nhau, dòng `data:` của SSE hay JSON nằm
-//! trong HTML vẫn được soi.
+//! Replace values in JSON text without rewriting the rest. Reads `"key": value` pairs one by one instead of
+//! building the tree, so truncated bodies, concatenated JSON, SSE `data:` lines and JSON inside
+//! HTML are still inspected.
 
 use std::{borrow::Cow, ops::Range};
 
@@ -10,7 +10,7 @@ use super::address::{is_password, worth_masking};
 
 type Change<'a> = &'a mut dyn FnMut(&str, &str) -> Option<String>;
 
-/// Thay giá trị của mọi khóa có tên giống bí mật.
+/// Replace the value of every key whose name looks secret.
 pub(super) fn hide(text: &mut String, change: Change) {
     if !may_hold_secrets(text) {
         return;
@@ -19,9 +19,9 @@ pub(super) fn hide(text: &mut String, change: Change) {
         let is_named = may_hold_secrets(key) && worth_masking(key, value.text());
         match value {
             Found::Text(secret) if is_named => change(key, secret),
-            // Số đứng dưới tên khác thường là mã hay thời hạn, không phải khóa.
+            // Numbers under other names are usually codes or lifetimes, not keys.
             Found::Number(secret) if is_named && is_password(key) => change(key, secret),
-            // Có API gói cả một JSON vào một chuỗi.
+            // Some APIs pack a whole JSON document into a string.
             Found::Text(inner) if inner.contains("\":") => {
                 let mut new = inner.to_owned();
                 hide(&mut new, &mut *change);
@@ -32,7 +32,7 @@ pub(super) fn hide(text: &mut String, change: Change) {
     });
 }
 
-/// Cho sửa mọi câu GraphQL viết trong khóa `query`.
+/// Allow editing every GraphQL query written under the `query` key.
 pub(super) fn each_query(text: &mut String, change: &mut dyn FnMut(&mut String)) {
     if !may_hold_secrets(text) {
         return;
@@ -48,8 +48,8 @@ pub(super) fn each_query(text: &mut String, change: &mut dyn FnMut(&mut String))
     });
 }
 
-/// Tên nào mà `looks_secret` nhận cũng chứa một trong những mảnh này. Soi từng khóa của một body lớn chỉ
-/// để thấy không có gì thì quá chậm.
+/// Every name `looks_secret` accepts also contains one of these fragments. Checking every key of a large body just
+/// to find nothing would be too slow.
 fn may_hold_secrets(text: &str) -> bool {
     const PIECES: [&str; 14] = [
         "oken",
@@ -83,7 +83,7 @@ impl<'a> Found<'a> {
     }
 }
 
-/// Đi qua mọi cặp có giá trị là chuỗi hay số, theo thứ tự trong file. `change` nhận giá trị đã giải mã.
+/// Visit every pair whose value is a string or number, in file order. `change` receives the decoded value.
 fn each_value(text: &mut String, change: &mut dyn FnMut(&str, Found) -> Option<String>) {
     let mut changes: Vec<(Range<usize>, String)> = vec![];
     let mut at = 0;
@@ -126,7 +126,7 @@ fn each_value(text: &mut String, change: &mut dyn FnMut(&str, Found) -> Option<S
 }
 
 struct Literal {
-    /// Gồm cả hai dấu nháy.
+    /// Including both quotes.
     at: Range<usize>,
     is_closed: bool,
 }
@@ -137,8 +137,8 @@ impl Literal {
     }
 }
 
-/// Chuỗi mở ở `open`. `None` khi ở đó không phải dấu nháy, hoặc gặp chỗ xuống dòng: đó là dấu nháy lẻ của
-/// một đoạn chữ thường.
+/// The string opened at `open`. `None` when that is not a quote, or a line break is met: then it is a stray quote in
+/// ordinary text.
 fn string_at(text: &str, open: usize) -> Option<Literal> {
     let bytes = text.as_bytes();
     if bytes.get(open) != Some(&b'"') {
@@ -164,7 +164,7 @@ fn string_at(text: &str, open: usize) -> Option<Literal> {
     })
 }
 
-/// Chỗ giá trị bắt đầu khi sau `at` là dấu hai chấm.
+/// Where the value starts when a colon follows `at`.
 fn value_start(text: &str, at: usize) -> Option<usize> {
     let rest = text[at..].trim_start().strip_prefix(':')?.trim_start();
     Some(text.len() - rest.len())
@@ -179,7 +179,7 @@ fn number_length(text: &str) -> Option<usize> {
         .then_some(end)
 }
 
-/// Chữ thật của phần ruột một chuỗi, vì `\/` hay `\u…` làm chữ trong file khác với giá trị.
+/// The real text of a string's content, since `\/` or `\u…` make the file text differ from the value.
 fn decoded(raw: &str) -> Cow<'_, str> {
     if !raw.contains('\\') {
         return raw.into();

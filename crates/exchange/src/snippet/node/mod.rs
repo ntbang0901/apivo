@@ -15,7 +15,7 @@ fn require(name: &str, code: &mut Code) {
     code.line(format!("const {name} = require('{name}');"));
 }
 
-/// Gói `form-data`, dùng cho thư viện không nhận `FormData` có sẵn của Node.js.
+/// The `form-data` package, for libraries that do not take Node.js's native `FormData`.
 fn form_package(parts: &[SnippetPart], code: &mut Code) {
     code.line("const form = new FormData();");
     for part in parts {
@@ -43,12 +43,12 @@ fn form_package(parts: &[SnippetPart], code: &mut Code) {
     }
 }
 
-/// Gói `form-data` bản cũ ghi thẳng tên file vào header, nên dấu nháy trong tên làm tên bị cắt cụt.
+/// Old versions of `form-data` write the file name into the header as is, so a quote in the name cuts it off.
 fn file_name(name: &str) -> String {
     format!("filename: {}", js(&quoted(name)))
 }
 
-/// Tham số `auth` kiểu `user`, `pass` của request và unirest.
+/// The `user`, `pass` style `auth` option of request and unirest.
 fn auth(login: &Login) -> String {
     let mut rows = vec![
         format!("user: {}", js(&login.user())),

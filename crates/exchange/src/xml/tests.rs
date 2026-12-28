@@ -49,12 +49,12 @@ fn the_declared_encoding_is_followed() {
 fn a_cut_off_file_points_at_the_open_tag() {
     let (message, at) = error("<a>\n  <b>\n    <c/>");
     assert!(
-        message.contains("<b>") && message.contains("cắt cụt"),
+        message.contains("<b>") && message.contains("truncated"),
         "{message}"
     );
     assert_eq!(at, Some((2, 3)));
     let (message, at) = error("<a>\n  <b></a>");
-    assert_eq!(message, "cần đóng thẻ b trước, nhưng gặp </a>");
+    assert_eq!(message, "expected </b> first, but found </a>");
     assert_eq!(at.unwrap().0, 2);
     assert_eq!(error("").1, Some((1, 1)));
     assert_eq!(error("<a b=></a>").1.map(|at| at.0), Some(1));
@@ -63,9 +63,9 @@ fn a_cut_off_file_points_at_the_open_tag() {
 #[test]
 fn files_cannot_define_entities_or_reach_outside() {
     let attack = "<!DOCTYPE a [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><a>&x;</a>";
-    assert!(error(attack).0.contains("thực thể"));
+    assert!(error(attack).0.contains("entit"));
     assert!(error("<a>&x;</a>").0.contains("&x;"));
-    assert!(error("<a v='&x;'/>").0.contains("thực thể"));
+    assert!(error("<a v='&x;'/>").0.contains("entit"));
     let external = "<!DOCTYPE a SYSTEM 'http://example.invalid/a.dtd'><a>ok</a>";
     assert_eq!(read(external).root.text(), "ok");
 }
@@ -73,7 +73,7 @@ fn files_cannot_define_entities_or_reach_outside() {
 #[test]
 fn a_very_deep_file_is_refused() {
     let text = "<a>".repeat(100_000);
-    assert!(error(&text).0.contains("sâu"));
+    assert!(error(&text).0.contains("deep"));
 }
 
 #[test]

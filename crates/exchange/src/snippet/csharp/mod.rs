@@ -8,8 +8,8 @@ use super::{
     request::SnippetPart,
 };
 
-/// Các dòng `using` và khung chương trình, chỉ viết khi người dùng muốn. Mỗi `using` đi với một chữ
-/// có trong code khi cần tới nó; những dòng cùng tên đứng cạnh nhau.
+/// The `using` lines and program frame, written only when wanted. Each `using` comes with a word that appears in the
+/// code when it is needed; lines with the same name stay together.
 fn program(code: &mut Code, framed: bool, usings: &[(&str, &str)], inside: impl FnOnce(&mut Code)) {
     if !framed {
         inside(code);
@@ -31,7 +31,7 @@ fn program(code: &mut Code, framed: bool, usings: &[(&str, &str)], inside: impl 
     code.append(program);
 }
 
-/// Khối `{ … }` theo sau một lời khởi tạo, trống khi không đặt gì.
+/// The `{ … }` block after an initializer, empty when nothing is set.
 fn initializer(rows: &[String], code: &mut Code) {
     if rows.is_empty() {
         return;
@@ -43,14 +43,14 @@ fn initializer(rows: &[String], code: &mut Code) {
     });
 }
 
-/// Lớp ghép form của .NET đổi tên có dấu thành dạng `=?utf-8?B?…?=` mà server không hiểu, và báo lỗi
-/// khi tên có dấu nháy.
+/// .NET's form class renames non-ASCII names to `=?utf-8?B?…?=`, which servers do not understand, and fails when a
+/// name has a quote.
 fn is_plain(part: &SnippetPart) -> bool {
     let has_quote = |name: &str| name.contains(['"', '\r', '\n']);
     part.has_ascii_names() && !part.names().any(has_quote)
 }
 
-/// Tự ghép body vào biến `form`, cho những form mà thư viện làm hỏng. Trả về kiểu nội dung.
+/// Build the body into the variable `form` by hand, for forms the library breaks. Returns the content type.
 fn joined(parts: &[SnippetPart], code: &mut Code) -> String {
     let form = form::multipart(parts);
     code.blank();

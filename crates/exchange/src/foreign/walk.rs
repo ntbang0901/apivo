@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::place;
 
-/// Đi qua mọi phần tử, cha trước con, kèm chỗ đứng để ghi vào lời chú.
+/// Visit every item, parents before children, with its location for notes.
 pub(crate) fn each_doc(tree: &mut Tree, look: &mut dyn FnMut(&str, &mut Doc)) {
     fn go(tree: &mut Tree, at: &str, look: &mut dyn FnMut(&str, &mut Doc)) {
         look(at, Arc::make_mut(&mut tree.doc));
@@ -22,7 +22,7 @@ pub(crate) fn each_doc(tree: &mut Tree, look: &mut dyn FnMut(&str, &mut Doc)) {
     }
 }
 
-/// Hai script của một phần tử, nếu loại đó có script.
+/// The two scripts of an item, for kinds that have scripts.
 pub(crate) fn each_script(doc: &mut Doc, change: &mut dyn FnMut(&mut String)) {
     let scripts: &mut Scripts = match doc {
         Doc::Collection(doc) => &mut doc.scripts,
@@ -36,7 +36,7 @@ pub(crate) fn each_script(doc: &mut Doc, change: &mut dyn FnMut(&mut String)) {
     change(&mut scripts.after_response);
 }
 
-/// Mọi ô chữ của một phần tử mà biến có thể đứng trong đó. Không gồm tên, mô tả và script.
+/// Every text field of an item where a variable can appear. Not names, descriptions or scripts.
 pub(crate) fn each_text(doc: &mut Doc, change: &mut dyn FnMut(&mut String)) {
     match doc {
         Doc::Collection(doc) => {

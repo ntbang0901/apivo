@@ -1,5 +1,5 @@
 info:
-  name: Danh sách người dùng
+  name: List users
   type: http
   seq: 2
 http:
@@ -12,11 +12,11 @@ http:
       value: a
       disabled: true
   body:
-    - title: Một
+    - title: One
       body:
         type: json
         data: '{"n": 1}'
-    - title: Hai
+    - title: Two
       selected: true
       body:
         type: json
@@ -28,7 +28,7 @@ runtime:
       code: bru.setVar('x', 1);
     - type: tests
       code: |-
-        test("mã", () => expect(res.status).to.equal(200));
+        test("status", () => expect(res.status).to.equal(200));
   assertions:
     - expression: res.body.n
       operator: eq
@@ -46,7 +46,7 @@ settings:
   timeout: inherit
   followRedirects: false
 examples:
-  - name: Mẫu
+  - name: Sample
     request:
       url: "{{base_url}}/users"
       method: POST

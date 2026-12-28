@@ -24,7 +24,7 @@ pub(super) fn read(value: &Value, bundle: &mut Bundle) {
             let mut text = field_of(row, "value");
             let is_encrypted = row["encrypted"] == Value::Bool(true);
             if is_encrypted {
-                // Giá trị đã mã hóa bằng khóa của Thunder Client thì không đọc lại được.
+                // Values encrypted with Thunder Client's key cannot be read back.
                 text.clear();
                 encrypted.push(name.clone());
             }
@@ -37,7 +37,7 @@ pub(super) fn read(value: &Value, bundle: &mut Bundle) {
         bundle.note(
             &name,
             format!(
-                "biến {} được Thunder Client mã hóa nên không đọc được, hãy nhập lại giá trị",
+                "variable {} is encrypted by Thunder Client and cannot be read, enter its value again",
                 encrypted.join(", ")
             ),
         );
@@ -46,7 +46,9 @@ pub(super) fn read(value: &Value, bundle: &mut Bundle) {
     if !linked.is_empty() {
         bundle.note(
             &name,
-            format!("môi trường này còn lấy biến từ file {linked}, hãy nhập thêm file đó"),
+            format!(
+                "this environment also takes variables from file {linked}, import that file too"
+            ),
         );
     }
     let is_global = value["global"] == Value::Bool(true) || name == "Global Env";

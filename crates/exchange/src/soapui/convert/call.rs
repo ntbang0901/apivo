@@ -1,4 +1,4 @@
-//! Bước "Run TestCase": các request của test case được gọi nằm ngay tại chỗ gọi.
+//! The "Run TestCase" step: the requests of the called test case sit right where it is called.
 
 use super::{Converter, steps::Case};
 use crate::{
@@ -7,11 +7,11 @@ use crate::{
     xml::Element,
 };
 
-/// ReadyAPI cho gọi lồng nhau tùy ý, nhưng quá mức này thì số request nhân lên rất nhanh.
+/// ReadyAPI allows any depth of nesting, but beyond this the request count explodes.
 const DEEPEST: usize = 5;
 
 impl<'a> Converter<'a> {
-    /// Test case mà từng bước "Run TestCase" gọi: (tên bước, suite, thứ tự).
+    /// The test case each "Run TestCase" step calls: (step name, suite, index).
     pub(super) fn called(&self, steps: &[&Element]) -> Vec<(String, usize, usize)> {
         steps
             .iter()
@@ -46,13 +46,15 @@ impl<'a> Converter<'a> {
         case: &mut Case<'a>,
     ) {
         let Some((suite, number, node)) = self.find_case(config) else {
-            return self.note_here("không tìm thấy test case mà bước này gọi");
+            return self.note_here("the test case this step calls was not found");
         };
         if self.calls.contains(&(suite, number)) {
-            return self.note_here("test case gọi lại chính nó, lần gọi này bị bỏ");
+            return self.note_here("the test case calls itself, this call was skipped");
         }
         if self.calls.len() > DEEPEST {
-            return self.note_here(format!("gọi lồng quá {DEEPEST} tầng, lần gọi này bị bỏ"));
+            return self.note_here(format!(
+                "calls nest deeper than {DEEPEST} levels, this call was skipped"
+            ));
         }
         let inputs = self.inputs(config, scope, &Owner::Case(suite, number));
         let call = step.value("name");
@@ -87,7 +89,7 @@ impl<'a> Converter<'a> {
             }));
     }
 
-    /// Giá trị truyền vào ghi đè property cùng tên của test case được gọi.
+    /// Values passed in override the called test case's properties of the same name.
     fn inputs(&mut self, config: &Element, scope: &Scope, owner: &Owner) -> Script {
         let mut script = Script::default();
         let passed = config.child("properties");

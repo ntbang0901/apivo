@@ -1,12 +1,12 @@
-//! Vài biểu thức Groovy `${=…}` hay gặp. Chỉ nhận đúng nguyên dạng, còn lại giữ nguyên để khỏi
-//! đổi sai nghĩa.
+//! A few common Groovy `${=…}` expressions. Only the exact forms are accepted, the rest stay so their meaning is
+//! not changed by mistake.
 
 pub mod step;
 
 pub enum Value {
-    /// Chữ thay thẳng vào chỗ cũ.
+    /// Text that replaces the original spot.
     Text(String),
-    /// Biểu thức JavaScript, phải tính trước mỗi lần gửi.
+    /// A JavaScript expression, computed before each send.
     Script(String),
 }
 

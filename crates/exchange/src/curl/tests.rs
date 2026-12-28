@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use super::{Curl, read_curl};
 use crate::{Alone, Chosen, Format, Source, Unreadable, formats};
 
-/// Những mục có nội dung của request, trừ tên.
+/// The parts of a request that have content, except the name.
 fn one(text: &str) -> Value {
     let found = read_curl(text).unwrap_or_else(|error| panic!("{text}\n{error:?}"));
     assert_eq!(found.requests.len(), 1, "{text}");
@@ -121,7 +121,7 @@ fn what_surrounds_a_command_in_a_terminal_is_skipped() {
         let found = read_curl(text).unwrap_or_else(|error| panic!("{text}: {error}"));
         assert_eq!(found.requests[0].url, "a.vn/1", "{text}");
     }
-    // Chỗ phải điền trong tài liệu, không phải tên file để đọc.
+    // A blank to fill in as written in documentation, not a file to read.
     let found = one("curl https://a.vn/don/<id>/x -u <ten>:<khoa> -o ra.json");
     assert_eq!(found["url"], "https://a.vn/don/<id>/x");
     assert_eq!(found["auth"]["password"], "<khoa>");
@@ -182,7 +182,7 @@ fn a_form_copied_as_raw_text_becomes_editable_parts() {
     );
     assert_eq!(
         notes(text),
-        ["hãy chọn lại file a.png cho phần \"anh\", vì lệnh không mang theo file"]
+        ["pick file a.png again for part \"anh\", because the command does not carry the file"]
     );
 }
 
@@ -215,13 +215,13 @@ fn many_commands_can_be_pasted_at_once() {
     assert_eq!(
         told,
         [
-            "lệnh 1: không chạy phần sau: | jq",
-            "lệnh 2: không chạy phần sau: && echo",
-            "lệnh 2: bỏ qua dòng 5: cd không phải là lệnh curl",
-            "lệnh 3: không ghi kết quả ra file ra.json; gửi xong thì lưu response từ khung kết quả",
+            "command 1: did not run what follows: | jq",
+            "command 2: did not run what follows: && echo",
+            "command 2: skipped line 5: cd is not a curl command",
+            "command 3: output is not written to file ra.json; after sending, save the response from the response pane",
         ]
     );
-    // Một lệnh cũng có thể là nhiều request.
+    // One command can also be several requests.
     let found = read_curl("curl a.vn/1 a.vn/2 -d x=1 --next -u an:1 a.vn/3").unwrap();
     let all: Vec<_> = found.requests.iter().map(brief).collect();
     assert_eq!(all[1]["url"], "a.vn/2");
@@ -242,11 +242,14 @@ fn flags_can_be_joined_shortened_or_written_with_an_equals_sign() {
         })
     );
     let error = fails("curl --data-u x a.vn --re b");
-    assert!(error.message.contains("--re viết tắt chưa đủ"), "{error}");
-    assert_eq!(fails("curl a.vn -H").message, "sau -H phải có giá trị");
+    assert!(error.message.contains("--re is too short"), "{error}");
+    assert_eq!(
+        fails("curl a.vn -H").message,
+        "-H must be followed by a value"
+    );
     assert_eq!(
         notes("curl --la-lam 1 a.vn"),
-        ["không biết cờ --la-lam, đã bỏ qua"]
+        ["unknown flag --la-lam, ignored"]
     );
     assert_eq!(
         one("curl --no-location --no-silent a.vn"),
@@ -270,7 +273,7 @@ fn data_flags_follow_curl() {
         raw["headers"],
         json!([["Content-Type", "application/x-www-form-urlencoded"]])
     );
-    // Có dấu bằng nhưng không phải form: mã hóa lại thì server không đọc được nữa.
+    // It has an equals sign but is not a form: re-encoded the server could not read it.
     for text in [
         "cpu,host=a value=0.64 1434055562",
         "<a x=\"1\">b</a>",
@@ -281,14 +284,14 @@ fn data_flags_follow_curl() {
             json!({ "type": "text", "text": text })
         );
     }
-    // Lệnh quên ghi kiểu: gửi đúng như curl, nhưng nói cho người dùng biết.
+    // The command forgot the type: send exactly as curl does, but tell the user.
     let json = r#"curl a.vn -d '{"a":"b=c"}'"#;
     assert_eq!(
         one(json)["body"],
         json!({ "type": "json", "text": "{\"a\":\"b=c\"}" })
     );
     assert_eq!(one(json)["headers"][0][0], "Content-Type");
-    assert!(notes(json)[0].contains("không ghi Content-Type"));
+    assert!(notes(json)[0].contains("has no Content-Type"));
     assert_eq!(body("-d ''"), Value::Null);
     assert_eq!(one("curl a.vn -d ''")["method"], "POST");
     let file = one("curl a.vn -H 'content-type: application/json' -d @/tmp/a.json");
@@ -321,7 +324,7 @@ fn data_can_go_into_the_url() {
     assert_eq!(found["body"], Value::Null);
     assert_eq!(
         notes("curl -G a.vn -d @loc.txt"),
-        ["không ghép được nội dung file loc.txt vào địa chỉ; hãy tự thêm vào params"]
+        ["could not put the content of file loc.txt into the address; add it to params yourself"]
     );
     let kept = one("curl -X GET a.vn -d a=1");
     assert_eq!(kept["settings"]["alwaysSendBody"], true);
@@ -343,7 +346,7 @@ fn form_parts_keep_their_file_type_and_name() {
     );
     assert_eq!(
         fails("curl a.vn -F abc").message,
-        "phần form \"abc\" thiếu dấu ="
+        "form part \"abc\" is missing ="
     );
 }
 
@@ -360,7 +363,7 @@ fn uploading_a_file() {
     assert_eq!(one("curl -T a.zip https://a.vn/x")["url"], "https://a.vn/x");
     assert_eq!(
         notes("curl -T a.zip https://a.vn/x"),
-        ["file a.zip được tìm trong thư mục workspace; nếu nằm chỗ khác thì chọn lại"]
+        ["file a.zip is looked up in the workspace folder; if it is elsewhere, pick it again"]
     );
 }
 
@@ -390,14 +393,14 @@ fn logins_go_to_the_auth_section() {
         auth("--aws-sigv4 aws:amz:us-1:sqs -u a:b")["service"],
         "sqs"
     );
-    // Kiểu app không có ô riêng thì giữ nguyên header.
+    // A type the app has no fields for keeps the header as is.
     assert_eq!(
         one("curl a.vn -H 'Authorization: Token abc'"),
         json!({ "method": "GET", "url": "a.vn", "headers": [["Authorization", "Token abc"]] })
     );
     assert_eq!(
         notes("curl -u an a.vn"),
-        ["lệnh không ghi mật khẩu; hãy điền ở mục Xác thực"]
+        ["the command has no password; enter it in the Authorization settings"]
     );
 }
 
@@ -406,8 +409,8 @@ fn notes_never_repeat_what_may_be_a_secret() {
     assert_eq!(
         notes("TOKEN=khoa-rieng\ncurl -u khoa-rieng a.vn"),
         [
-            "bỏ qua dòng 1: TOKEN không phải là lệnh curl",
-            "lệnh không ghi mật khẩu; hãy điền ở mục Xác thực"
+            "skipped line 1: TOKEN is not a curl command",
+            "the command has no password; enter it in the Authorization settings"
         ]
     );
 }
@@ -445,9 +448,9 @@ fn shell_values_become_variables_or_stay_as_text() {
     assert_eq!(
         notes(text),
         [
-            "$HOST được đổi thành biến {{HOST}}; hãy đặt giá trị cho biến này trước khi gửi",
-            "app không chạy $(date +'%Y)'); hãy thay bằng giá trị thật",
-            "$TOKEN được đổi thành biến {{TOKEN}}; hãy đặt giá trị cho biến này trước khi gửi",
+            "$HOST became the variable {{HOST}}; give it a value before sending",
+            "the app does not run $(date +'%Y)'); replace it with the real value",
+            "$TOKEN became the variable {{TOKEN}}; give it a value before sending",
         ]
     );
     assert_eq!(
@@ -475,8 +478,8 @@ fn a_body_can_come_from_the_lines_below() {
     assert_eq!(
         notes("cat x | curl a.vn -d @-"),
         [
-            "bỏ qua dòng 1: cat không phải là lệnh curl",
-            "body lấy từ kết quả của lệnh khác; hãy tự điền vào"
+            "skipped line 1: cat is not a curl command",
+            "the body comes from the output of another command; fill it in yourself"
         ]
     );
 }
@@ -491,7 +494,7 @@ fn addresses_written_loosely_are_understood() {
         json!([["id", ""]])
     );
     assert_eq!(one("curl 'http://[::1]:80/x'")["url"], "http://[::1]:80/x");
-    assert!(notes("curl 'a.vn/[1-3]'")[0].contains("mẫu"));
+    assert!(notes("curl 'a.vn/[1-3]'")[0].contains("pattern"));
     assert_eq!(notes("curl -g 'a.vn/[1-3]'"), Vec::<String>::new());
     assert_eq!(notes("curl '{{host}}/x'"), Vec::<String>::new());
     assert_eq!(
@@ -511,21 +514,21 @@ fn addresses_written_loosely_are_understood() {
 fn what_cannot_be_read_says_where() {
     let error = fails("curl a.vn \\\n  -H 'X: 1");
     assert_eq!(error.at, Some((2, 6)));
-    assert!(error.message.contains("dấu nháy"), "{error}");
+    assert!(error.message.contains("quote"), "{error}");
     assert_eq!(fails("curl \"a.vn/$(x\"").at, Some((1, 12)));
-    assert_eq!(fails("wget a.vn").message, "không thấy lệnh curl nào");
-    assert_eq!(fails("curl -s").message, "lệnh curl không có địa chỉ nào");
+    assert_eq!(fails("wget a.vn").message, "no curl command found");
+    assert_eq!(fails("curl -s").message, "the curl command has no address");
     assert!(
         fails("curl là một chương trình")
             .message
-            .contains("không thấy địa chỉ")
+            .contains("no address found")
     );
     assert!(fails("curl ftp://a.vn/x").message.contains("ftp://"));
-    assert_eq!(fails("curl ''").message, "lệnh curl không có địa chỉ nào");
-    // Một lệnh hỏng không làm mất những lệnh khác.
+    assert_eq!(fails("curl ''").message, "the curl command has no address");
+    // One broken command does not lose the others.
     let found = read_curl("curl -s\ncurl a.vn").unwrap();
     assert_eq!(found.requests.len(), 1);
-    assert_eq!(found.notes[0].place, "lệnh 1");
+    assert_eq!(found.notes[0].place, "command 1");
 }
 
 #[test]
@@ -534,7 +537,7 @@ fn missing_features_are_told() {
         "curl a.vn -x http://an:bimat1@p:8080 --cacert ca.pem --resolve a:1:2 --limit-rate 1k -o x -v --compressed",
     );
     assert_eq!(told.len(), 4, "{told:?}");
-    assert!(told[0].starts_with("bỏ qua --proxy"));
+    assert!(told[0].starts_with("ignored --proxy"));
     assert!(!told.concat().contains("bimat1"));
 }
 

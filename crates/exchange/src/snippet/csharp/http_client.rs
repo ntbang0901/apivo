@@ -97,7 +97,7 @@ fn message(request: &SnippetRequest, code: &mut Code) {
     }
 }
 
-/// .NET chỉ nhận những header này ở phần nội dung.
+/// .NET only accepts these headers on the content.
 fn belongs_to_content(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     name.starts_with("content-") || ["allow", "expires", "last-modified"].contains(&name.as_str())

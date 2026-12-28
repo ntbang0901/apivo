@@ -1,4 +1,4 @@
-//! Những gì đi vào và đi ra ngoài một lệnh: `< file`, `> file`, `<<EOF`.
+//! What goes into and out of a command: `< file`, `> file`, `<<EOF`.
 
 use super::{
     Input,
@@ -6,17 +6,17 @@ use super::{
 };
 use crate::Unreadable;
 
-/// Một đoạn `<<EOF` đã gặp, nội dung nằm từ dòng sau.
+/// An `<<EOF` block seen; its content starts on the next line.
 pub(super) struct Document {
     end: String,
-    /// Dấu kết thúc có nháy thì `$biến` bên trong giữ nguyên.
+    /// A quoted end marker keeps `$variable` inside unchanged.
     literal: bool,
-    /// `<<-` bỏ các tab ở đầu dòng.
+    /// `<<-` strips leading tabs.
     indented: bool,
 }
 
 impl Lexer {
-    /// Đứng ở dấu `<` hoặc `>`.
+    /// Standing on `<` or `>`.
     pub(super) fn redirect(&mut self) -> Result<(), Unreadable> {
         if self.source.take("<<<") {
             let text = self.target()?.0;
@@ -56,14 +56,14 @@ impl Lexer {
         self.word()
     }
 
-    /// Đứng ở đầu dòng ngay sau lệnh.
+    /// Standing at the start of the line right after the command.
     pub(super) fn read_documents(&mut self) -> Result<(), Unreadable> {
         for document in std::mem::take(&mut self.documents) {
             let start = self.source.clone();
             let mut text = String::new();
             loop {
                 if self.source.peek().is_none() {
-                    let message = format!("không thấy dòng {} kết thúc đoạn này", document.end);
+                    let message = format!("no line {} found to end this block", document.end);
                     return Err(start.error(message));
                 }
                 let mut line = self.source.take_while(|c| c != '\n');
@@ -85,7 +85,7 @@ impl Lexer {
         Ok(())
     }
 
-    /// Thay `$biến` như trong nháy kép.
+    /// Replace `$variable` as inside double quotes.
     fn filled(&mut self, text: &str) -> Result<String, Unreadable> {
         let mut inner = Lexer::new(text, Dialect::Unix);
         let filled = inner.until(None)?;

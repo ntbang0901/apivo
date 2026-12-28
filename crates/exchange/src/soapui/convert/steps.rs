@@ -1,4 +1,4 @@
-//! Test suite, test case và từng bước theo đúng thứ tự chạy.
+//! Test suites, test cases and steps in run order.
 
 use s1post_store::{RequestDoc, Scripts, Tree};
 
@@ -12,13 +12,13 @@ use crate::{
     xml::Element,
 };
 
-/// Một request đang dựng: script của nó còn nhận thêm từ các bước đứng sau.
+/// A request being built: later steps may still add to its scripts.
 pub(super) struct Draft {
     pub(super) step: String,
     pub(super) doc: RequestDoc,
     pub(super) before: Script,
     pub(super) after: Script,
-    /// Code không chuyển được, giữ lại trong mô tả.
+    /// Code that could not be converted, kept in the description.
     pub(super) kept: Vec<String>,
 }
 
@@ -26,21 +26,21 @@ pub(super) struct Draft {
 pub(super) struct Case<'a> {
     pub(super) drafts: Vec<Draft>,
     pub(super) sources: Vec<Source<'a>>,
-    /// Transfer và số request đã đứng trước nó.
+    /// A transfer and the number of requests before it.
     pub(super) transfers: Vec<(usize, Transfer)>,
-    /// Code đứng trước request đầu tiên.
+    /// Code that comes before the first request.
     pub(super) kept: Vec<String>,
-    /// Giá trị bước sinh dữ liệu chờ đặt trước request kế tiếp: (biến, JavaScript).
+    /// Values from data generator steps waiting to be set before the next request: (variable, JavaScript).
     pub(super) pending: Vec<(String, String)>,
 }
 
-/// Code không chuyển được, giữ lại để đọc nên không được mang theo mật khẩu viết thẳng trong nó.
+/// Code that could not be converted, kept for reading, so it must not carry the passwords written in it.
 pub(super) fn groovy(variables: &mut Variables, title: &str, code: &str) -> String {
     let code = secrets::hide_quoted(variables, code.trim());
     format!("{title}:\n\n```groovy\n{code}\n```")
 }
 
-/// Mô tả, rồi các script chạy trước và sau cả bộ.
+/// The description, then the scripts that run before and after the whole set.
 fn about(variables: &mut Variables, node: &Element) -> (String, bool) {
     let mut parts = vec![node.child_text("description").trim().to_owned()];
     let mut has_code = false;
@@ -82,7 +82,7 @@ impl<'a> Converter<'a> {
             let (description, has_code) = about(&mut self.variables, node);
             if has_code {
                 self.note_here(
-                    "setup/teardown script bằng Groovy không chuyển được, code nằm trong mô tả",
+                    "the Groovy setup/teardown script could not be converted, the code is in the description",
                 );
             }
             found.push(folder(id, name, description, children));
@@ -111,7 +111,7 @@ impl<'a> Converter<'a> {
         let (mut description, has_code) = about(&mut self.variables, node);
         if has_code {
             self.note_here(
-                "setup/teardown script bằng Groovy không chuyển được, code nằm trong mô tả",
+                "the Groovy setup/teardown script could not be converted, the code is in the description",
             );
         }
         for block in case.kept {
@@ -135,8 +135,8 @@ impl<'a> Converter<'a> {
         folder(id.clone(), name, description, children)
     }
 
-    /// Chạy các bước của một test case vào `case`, rồi gắn transfer và phần lấy từ response vào
-    /// request của chính nó.
+    /// Run the steps of a test case into `case`, then attach transfers and response reads to their own
+    /// requests.
     pub(super) fn walk(
         &mut self,
         node: &'a Element,
@@ -180,7 +180,7 @@ impl<'a> Converter<'a> {
             match transfer::from_response(&mut draft.after, &wanted.path) {
                 Some(value) => draft.after.set(&wanted.variable, &value),
                 None => self.note_here(format!(
-                    "chưa lấy được \"{}\" từ response của {}: đặt biến {} bằng tay",
+                    "could not read \"{}\" from the response of {}: set variable {} by hand",
                     wanted.path, wanted.step, wanted.variable
                 )),
             }
@@ -191,9 +191,9 @@ impl<'a> Converter<'a> {
     fn step(&mut self, step: &'a Element, scope: &Scope, case: &mut Case<'a>) {
         let name = step.value("name");
         if step.value("disabled") == "true" {
-            // Test case được gọi đã đếm bước đang tắt ở chỗ của chính nó.
+            // A called test case has already counted its disabled steps where it is.
             if self.calls.len() == 1 {
-                self.skip("bước test");
+                self.skip("test step");
             }
             return;
         }
@@ -220,27 +220,27 @@ impl<'a> Converter<'a> {
                 if code.trim().is_empty() {
                     return;
                 }
-                let title = format!("Bước Groovy \"{name}\"");
+                let title = format!("Groovy step \"{name}\"");
                 let block = groovy(&mut self.variables, &title, &code);
                 match case.drafts.last_mut() {
                     Some(draft) => draft.kept.push(block),
                     None => case.kept.push(block),
                 }
-                self.note_here("bước Groovy không chuyển được, code nằm trong mô tả của request đứng cạnh");
+                self.note_here("the Groovy step could not be converted, the code is in the description of the request next to it");
             }
             "datagen" => self.generate(step, case),
             "datasource" => self.data_source(step, config, scope, &mut case.sources),
             "datasourceloop" => self.note_here(
-                "vòng lặp theo data source: chạy với file dữ liệu thì cả test case lặp mỗi dòng một vòng",
+                "data source loop: running with the data file repeats the whole test case once per row",
             ),
             "delay" => {
                 let wait = config.child_text("delay");
                 self.note_here(format!(
-                    "bước nghỉ {} ms chưa chuyển được. Đặt \"Nghỉ giữa hai request\" khi chạy",
+                    "the {} ms delay step could not be converted. Set \"Delay between requests\" when running",
                     wait.trim()
                 ));
             }
-            kind => self.note_here(format!("bước loại \"{kind}\" chưa chuyển được")),
+            kind => self.note_here(format!("step of type \"{kind}\" could not be converted")),
         }
     }
 }

@@ -1,5 +1,5 @@
-//! Biến chỉ có hiệu lực trong một folder hay một request. s1post không có bảng biến ở hai cấp đó, nên
-//! script trước khi gửi đặt chúng.
+//! Variables that only apply within a folder or a request. s1post has no variable table at those levels, so
+//! a pre-request script sets them.
 
 use std::{
     collections::{BTreeSet, HashSet},
@@ -12,7 +12,7 @@ use serde_json::Value;
 use super::quote;
 use crate::Bundle;
 
-/// Lệnh đặt biến cho riêng lần gửi này.
+/// The statement that sets a variable for this send only.
 pub(crate) fn set_before_send(name: &str, value: &Value) -> String {
     let written = match value {
         Value::String(text) if text.contains("{{") => {
@@ -24,7 +24,7 @@ pub(crate) fn set_before_send(name: &str, value: &Value) -> String {
     format!("pm.variables.set({}, {written});", quote(name))
 }
 
-/// Đặt `lines` lên đầu `script`.
+/// Put `lines` at the top of `script`.
 pub(crate) fn prepend(mut lines: Vec<String>, script: &mut String) {
     if lines.is_empty() {
         return;
@@ -35,8 +35,8 @@ pub(crate) fn prepend(mut lines: Vec<String>, script: &mut String) {
     *script = lines.join("\n");
 }
 
-/// Biến đặt bằng script còn nguyên tới hết lượt chạy collection, nên script của collection xóa `names`
-/// trước mỗi request, kẻo giá trị của folder này dính sang request ở folder khác.
+/// A variable set by a script lasts for the whole collection run, so the collection script removes `names`
+/// before every request, or a value of this folder would leak into requests of another folder.
 pub(crate) fn clear_between_requests(tree: &mut Tree, names: &BTreeSet<String>) {
     if names.is_empty() {
         return;
@@ -44,7 +44,7 @@ pub(crate) fn clear_between_requests(tree: &mut Tree, names: &BTreeSet<String>) 
     let names: Vec<String> = names.iter().map(|name| quote(name)).collect();
     if let Doc::Collection(doc) = Arc::make_mut(&mut tree.doc) {
         let lines = vec![
-            "// Biến riêng của folder hay request không được dính sang request chạy sau."
+            "// Variables of one folder or request must not leak into the requests that run later."
                 .to_owned(),
             format!(
                 "for (const name of [{}]) pm.variables.unset(name);",
@@ -55,9 +55,9 @@ pub(crate) fn clear_between_requests(tree: &mut Tree, names: &BTreeSet<String>) 
     }
 }
 
-/// Tên chưa ai dùng thì thành biến của collection. Tên đã có, ở collection hay ở một môi trường trong
-/// `elsewhere`, thì script của folder đặt nó, để request trong folder vẫn nhận giá trị của folder. Những tên đó được
-/// thêm vào `overridden`.
+/// A name nobody uses yet becomes a collection variable. A name already used, in the collection or in an environment in
+/// `elsewhere`, is set by the folder script, so requests in the folder still get the folder's value. Those names are
+/// added to `overridden`.
 pub(crate) fn folder_variables(
     own: Vec<VariableDoc>,
     collection: &mut Vec<VariableDoc>,
@@ -77,7 +77,7 @@ pub(crate) fn folder_variables(
             collection.push(variable);
             bundle.note(
                 at,
-                format!("biến {name} của folder được chuyển lên collection"),
+                format!("folder variable {name} was moved up to the collection"),
             );
         } else if variable.enabled && (is_elsewhere || !is_same) {
             lines.push(set_before_send(
@@ -87,8 +87,8 @@ pub(crate) fn folder_variables(
             bundle.note(
                 at,
                 format!(
-                    "biến {name} của folder trùng tên một biến khác nên được đặt trong script trước \
-                     khi gửi của folder"
+                    "folder variable {name} has the same name as another variable, so it is set in the folder's \
+                    pre-request script",
                 ),
             );
             overridden.insert(name);

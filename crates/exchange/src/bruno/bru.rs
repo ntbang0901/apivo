@@ -1,4 +1,4 @@
-//! Ngôn ngữ Bru: các khối `tên { … }` hoặc `tên [ … ]`, mở và đóng ở đầu dòng.
+//! The Bru language: `name { … }` or `name [ … ]` blocks, opening and closing at the start of a line.
 
 use crate::Unreadable;
 
@@ -10,9 +10,9 @@ pub(super) struct Block {
 
 #[derive(Debug, PartialEq)]
 pub(super) enum Content {
-    /// Các dòng `khóa: giá trị`.
+    /// The `key: value` lines.
     Entries(Vec<Entry>),
-    /// Body, script, tài liệu: nguyên văn, đã bỏ hai dấu cách thụt đầu dòng.
+    /// Body, script, docs: verbatim, with the two leading spaces of indentation removed.
     Text(String),
     List(Vec<String>),
 }
@@ -21,7 +21,7 @@ pub(super) enum Content {
 pub(super) struct Entry {
     pub name: String,
     pub value: String,
-    /// Dòng bắt đầu bằng `~` là đang tắt.
+    /// A line starting with `~` is disabled.
     pub enabled: bool,
     pub description: String,
 }
@@ -52,13 +52,13 @@ pub(super) fn parse(source: &str) -> Result<Vec<Block>, Unreadable> {
             .map(|name| (name, "}"))
             .or_else(|| line.trim_end().strip_suffix('[').map(|name| (name, "]")));
         let Some((name, close)) = opened.filter(|_| !line.starts_with(char::is_whitespace)) else {
-            return Err(broken(number, "dòng này không thuộc khối nào"));
+            return Err(broken(number, "this line is outside any block"));
         };
         let name = name.trim().to_owned();
         let mut inside = vec![];
         loop {
             let Some((_, line)) = lines.next() else {
-                return Err(broken(number, "khối mở ở đây không có dấu đóng"));
+                return Err(broken(number, "the block opened here is never closed"));
             };
             if line.trim_end() == close {
                 break;
@@ -79,7 +79,7 @@ pub(super) fn parse(source: &str) -> Result<Vec<Block>, Unreadable> {
 
 fn broken(number: usize, why: &str) -> Unreadable {
     Unreadable {
-        message: format!("file .bru hỏng: {why}"),
+        message: format!("the .bru file is invalid: {why}"),
         at: Some((number + 1, 1)),
     }
 }
@@ -121,7 +121,7 @@ fn entries(lines: &[&str]) -> Vec<Entry> {
             None => (true, line),
         };
         let (name, value) = split_entry(line);
-        // `@` đứng trước tên biến chỉ đánh dấu biến cục bộ.
+        // A `@` before a variable name only marks a local variable.
         let name = name.strip_prefix('@').map_or(name.clone(), str::to_owned);
         let mut value = value.trim().to_owned();
         if value == "'''" {
@@ -144,7 +144,7 @@ fn entries(lines: &[&str]) -> Vec<Entry> {
     found
 }
 
-/// Khóa có dấu `:` thì được viết trong nháy kép.
+/// A key containing `:` is written in double quotes.
 fn split_entry(line: &str) -> (String, &str) {
     if let Some(quoted) = line.strip_prefix('"') {
         let mut name = String::new();

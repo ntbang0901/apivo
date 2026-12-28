@@ -1,11 +1,11 @@
-//! Những gì JMeter làm lúc chạy mà request và script chuyển sang phải giữ đúng.
+//! What JMeter does at run time that the converted requests and scripts must keep.
 
 use s1post_store::{Doc, RequestDoc, Tree};
 use s1post_testkit::{Reply, Server};
 
 use crate::{Bundle, legacy::run_tests::run, testing};
 
-/// Test plan một Thread Group, `inside` là các phần tử nằm trong nhóm.
+/// A test plan with one Thread Group; `inside` are the elements in the group.
 fn plan(loops: u32, inside: &str) -> String {
     format!(
         r#"<jmeterTestPlan><hashTree><TestPlan testname="P"/><hashTree>
@@ -65,7 +65,11 @@ async fn a_snippet_that_returns_early_or_is_broken_keeps_the_other_checks() {
     let broken = script("javascript", "var x = ;");
     let inside = early + &broken + &assert_code("200");
     let bundle = read(&plan(1, &sampler("Gọi", "/a", "", &inside)));
-    assert!(notes(&bundle).contains("lỗi cú pháp"), "{}", notes(&bundle));
+    assert!(
+        notes(&bundle).contains("syntax error"),
+        "{}",
+        notes(&bundle)
+    );
     let doc = requests(&bundle.collections[0])[0];
     assert!(doc.description.contains("var x = ;"), "{}", doc.description);
     let server = Server::start();
@@ -107,7 +111,7 @@ fn the_suggested_run_reads_the_data_the_way_jmeter_does() {
     assert_eq!(again.files[0].text, "ma\n1\n2\n");
     assert_eq!(again.files[1].text, "ma\n1\n2\n1\n2\n1\n");
     let Doc::Collection(doc) = again.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let suggested = doc
         .runs
@@ -115,15 +119,11 @@ fn the_suggested_run_reads_the_data_the_way_jmeter_does() {
         .find(|run| run.iterations == Some(5))
         .unwrap();
     assert_eq!(suggested.data, again.files[1].path);
-    assert!(
-        notes(&again).contains("quay lại từ đầu"),
-        "{}",
-        notes(&again)
-    );
+    assert!(notes(&again).contains("starts over"), "{}", notes(&again));
     let once = csv_plan(5, true);
     assert_eq!(once.files[0].text, "ma\n1\n2\n");
     let Doc::Collection(doc) = once.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let iterations: Vec<Option<u32>> = doc.runs.iter().map(|run| run.iterations).collect();
     assert!(
@@ -137,13 +137,13 @@ fn a_client_certificate_setting_is_not_dropped_in_silence() {
     let keys = r#"<KeystoreConfig testclass="KeystoreConfig" testname="Chứng chỉ"/><hashTree/>"#;
     let bundle = read(&plan(1, &(keys.to_owned() + &sampler("Gọi", "/a", "", ""))));
     assert!(
-        notes(&bundle).contains("chứng chỉ client"),
+        notes(&bundle).contains("client certificate"),
         "{}",
         notes(&bundle)
     );
 }
 
-/// Mật khẩu viết thẳng trong script được giấu, nhưng script vẫn đặt đúng giá trị thật.
+/// A password written in a script is hidden, but the script still sets the real value.
 #[tokio::test]
 async fn a_token_written_in_a_script_is_hidden_and_still_sent() {
     let first = script("javascript", "vars.put('token', 'Kín-1a2b');");

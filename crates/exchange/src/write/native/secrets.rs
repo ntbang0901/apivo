@@ -1,5 +1,5 @@
-//! Workspace không bao giờ ghi giá trị bí mật vào file. File xuất kèm bí mật là do người dùng chọn, nên
-//! giá trị được điền lại vào đây.
+//! The workspace never writes secret values to files. An export with secrets is the user's choice, so the
+//! values are filled back in here.
 
 use std::collections::HashMap;
 
@@ -11,7 +11,7 @@ use crate::{
     yaml,
 };
 
-/// Những nơi có biến, theo ID của phần tử.
+/// Places that have variables, by item ID.
 fn scopes(export: &Export) -> impl Iterator<Item = (&str, &[VariableDoc])> {
     let collections = export
         .collections

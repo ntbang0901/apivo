@@ -21,7 +21,7 @@ fn secret(name: &str) -> VariableDoc {
     }
 }
 
-/// `blank` là giá trị của header không có chữ nào.
+/// `blank` is the value of a header with no text.
 fn shop(blank: Option<&str>) -> Tree {
     let doc = CollectionDoc {
         name: "Cửa hàng 😀".into(),
@@ -101,7 +101,7 @@ fn a_collection_is_written_the_way_postman_reads_it() {
     );
     assert_eq!(written["item"][0]["name"], "Đơn");
     assert_eq!(written["item"][1]["name"], "Xem");
-    // Schema v2.1 không nhận kiểu "secret" ở biến của collection, và header phải có giá trị.
+    // The v2.1 schema rejects type "secret" on collection variables, and a header must have a value.
     assert_eq!(
         written["variable"][1],
         json!({ "key": "token", "value": "", "secret": true })
@@ -178,7 +178,7 @@ fn environments_are_merged_with_what_they_inherit_and_globals_have_their_own_fil
     let said: Vec<String> = output.omissions.iter().map(|one| one.note.text()).collect();
     assert_eq!(output.omissions[0].item, "e-thu");
     assert!(said[0].contains("“Gốc”"), "{said:?}");
-    assert!(said[1].contains("môi trường thật"), "{said:?}");
+    assert!(said[1].contains("real environment marks"), "{said:?}");
 }
 
 fn says(output: &Output, item: &str, part: &str) {
@@ -186,11 +186,7 @@ fn says(output: &Output, item: &str, part: &str) {
         .omissions
         .iter()
         .any(|one| one.item == item && one.note.text().contains(part));
-    assert!(
-        found,
-        "{item}: thiếu “{part}” trong {:#?}",
-        output.omissions
-    );
+    assert!(found, "{item}: missing “{part}” in {:#?}", output.omissions);
 }
 
 #[test]
@@ -247,15 +243,15 @@ fn what_postman_cannot_hold_is_named_item_by_item() {
     let output = write(&Collections, &export, json!({}));
     says(&output, "c", "header");
     says(&output, "c", "Chạy đêm");
-    says(&output, "c", "môi trường đi kèm");
+    says(&output, "c", "linked environments");
     says(&output, "c", "nhãn");
     says(&output, "c", "tu_ghi");
     says(&output, "f", "header");
-    says(&output, "r1", "request đăng nhập");
+    says(&output, "r1", "login request");
     says(&output, "r1", "{{?Mã OTP}}");
-    says(&output, "r1", "body đã lưu");
-    says(&output, "r1", "mốc so sánh");
-    says(&output, "r2", "liên kết");
+    says(&output, "r1", "saved bodies");
+    says(&output, "r1", "comparison baseline");
+    says(&output, "r2", "link");
     says(&output, "r2", "profile AWS");
     says(&output, "r2", "Khóa Stripe");
     says(&output, "r2", "./ảnh.png");
@@ -265,7 +261,7 @@ fn what_postman_cannot_hold_is_named_item_by_item() {
     assert_eq!(login["auth"], json!({ "type": "noauth" }));
     let signed = &written["item"][1]["item"][0]["request"];
     assert!(!signed["auth"].to_string().contains("profile"));
-    // Header đặt chung đã nằm trong từng request.
+    // Shared headers are already in each request.
     assert_eq!(signed["header"][0]["key"], "X-Chung");
     assert_eq!(signed["header"][1]["key"], "X-F");
     assert_eq!(signed["header"][2]["value"], "{{vault-Khóa Stripe}}");
@@ -337,7 +333,7 @@ fn headers_of_saved_responses_keep_their_description() {
     let output = write(&Collections, &export, json!({}));
     let back = read_back(&text(&output, "C.postman_collection.json"));
     let Doc::Request(asked) = back.collections[0].children[0].doc.as_ref() else {
-        panic!("mất request");
+        panic!("lost the request");
     };
     assert_eq!(asked.examples[0].response.headers, [header]);
 }
@@ -395,7 +391,7 @@ fn a_saved_proxy_is_neither_written_nor_taken_from_a_file() {
     });
     let read = read_back(&source.to_string());
     let Doc::Collection(doc) = &*read.collections[0].doc else {
-        panic!("đọc lại phải ra collection");
+        panic!("reading back must give a collection");
     };
     assert_eq!(doc.settings, SendSettings::default());
 }
@@ -440,8 +436,8 @@ fn every_request_that_uses_the_same_vault_item_is_rewritten() {
     assert!(!written.contains("{{vault:"), "{written}");
 }
 
-/// Mục bị bỏ ra thì không để lại gì trong file: không tên, không biến của két, không cảnh báo về ô
-/// đã ở lại máy.
+/// A dropped item leaves nothing in the file: no name, no vault variable, no warning about a field
+/// that stayed on this machine.
 #[test]
 fn a_websocket_stays_out_of_the_file_and_is_named() {
     let children = vec![

@@ -1,4 +1,4 @@
-//! Bước sinh dữ liệu (DataGen): script hay gặp thành biến tính lại mỗi lần gửi request đứng sau.
+//! The data generator step (DataGen): common scripts become variables recomputed each time a later request is sent.
 
 use super::{
     Converter,
@@ -10,12 +10,12 @@ use crate::{
     xml::Element,
 };
 
-/// Tên biến của `${bước#property}`.
+/// Variable name of `${step#property}`.
 fn variable(step: &str, property: &str) -> String {
     clean(&format!("{step}_{property}"))
 }
 
-/// Property của một bước: (tên, kiểu, biểu thức JavaScript nếu đổi được).
+/// Properties of a step: (name, type, JavaScript expression when convertible).
 fn properties(step: &Element) -> impl Iterator<Item = (String, &str, Option<String>)> {
     let config = step.child("config");
     config
@@ -31,14 +31,14 @@ fn properties(step: &Element) -> impl Iterator<Item = (String, &str, Option<Stri
         })
 }
 
-/// Kết quả của một bước Groovy chỉ sinh ra giá trị: (biến, JavaScript).
+/// The result of a Groovy step that only produces a value: (variable, JavaScript).
 fn result(step: &Element) -> Option<(String, String)> {
     let code = step.child("config")?.child_text("script");
     let value = groovy::step::value(&code)?;
     Some((variable(step.value("name"), "result"), value))
 }
 
-/// Tên biến của mọi giá trị app tính được trong các bước này.
+/// Variable names of every value the app can compute in these steps.
 pub(super) fn generated(steps: &[&Element]) -> Vec<String> {
     let mut found = vec![];
     for step in steps.iter().filter(|step| step.value("disabled") != "true") {
@@ -56,7 +56,7 @@ pub(super) fn generated(steps: &[&Element]) -> Vec<String> {
 }
 
 impl Case<'_> {
-    /// Thêm một request. Giá trị đang chờ được đặt trước mọi code khác của nó.
+    /// Add a request. Pending values are set before any other code of it.
     pub(super) fn add(&mut self, mut draft: Draft) {
         if !self.pending.is_empty() {
             let mut before = Script::default();
@@ -74,7 +74,7 @@ impl Case<'_> {
 }
 
 impl Converter<'_> {
-    /// `false` khi bước Groovy làm việc khác ngoài sinh một giá trị.
+    /// `false` when the Groovy step does more than produce one value.
     pub(super) fn generate_result(&mut self, step: &Element, case: &mut Case) -> bool {
         let found = result(step);
         let is_computed = found.is_some();
@@ -89,7 +89,7 @@ impl Converter<'_> {
             match value {
                 Some(value) => case.pending.push((variable, value)),
                 None => self.note_here(format!(
-                    "app chưa sinh được property \"{property}\" (kiểu {kind}): điền biến {{{{{variable}}}}}"
+                    "the app cannot generate property \"{property}\" (type {kind}) yet: fill in variable {{{{{variable}}}}}"
                 )),
             }
         }

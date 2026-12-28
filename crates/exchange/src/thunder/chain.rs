@@ -1,4 +1,4 @@
-//! "Chạy request khác trước khi gửi" thành `pm.execution.runRequest` đặt đầu script trước khi gửi.
+//! "Run another request before sending" into `pm.execution.runRequest` at the top of the pre-request script.
 
 use std::collections::HashMap;
 
@@ -9,10 +9,10 @@ use crate::{
     foreign::{field_of, list_of, quote},
 };
 
-/// ID trong file của Thunder Client và ID mới của request tương ứng.
+/// ID in the Thunder Client file and the new ID of the matching request.
 pub(super) type Ids = HashMap<String, String>;
 
-/// `is_shared` là của folder hay collection: script đó chạy cả cho chính request được gọi.
+/// `is_shared` means it belongs to a folder or collection: that script also runs for the called request itself.
 pub(super) fn lines(
     pre: &Value,
     ids: &Ids,
@@ -26,8 +26,8 @@ pub(super) fn lines(
         let Some(id) = ids.get(&field_of(one, "reqId")) else {
             bundle.note(
                 at,
-                "request được chạy trước khi gửi không nằm trong collection này nên chưa nối được, \
-                 hãy thêm pm.execution.runRequest bằng tay",
+                "the request to run before sending is not in this collection, so it was not linked, \
+                add pm.execution.runRequest by hand",
             );
             continue;
         };
@@ -47,8 +47,8 @@ pub(super) fn lines(
                 bundle.note(
                     at,
                     format!(
-                        "điều kiện `{other}` chưa chuyển được nên request chạy trước sẽ được gửi \
-                         mỗi lần, hãy sửa trong script trước khi gửi"
+                        "condition `{other}` could not be converted, so the pre-run request is sent \
+                        every time; adjust the pre-request script"
                     ),
                 );
                 call

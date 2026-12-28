@@ -108,8 +108,8 @@ fn requests_variables_and_environments_come_from_the_files() {
         "localhost:5000: request gRPC",
         "{{$aadToken}}",
         "{{login.response.body.//token}}",
-        "dòng >> ghi response ra file",
-        "dev: mục Security không phải biến",
+        "a >> line writing the response to a file",
+        "dev: Security is not a variable",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }
@@ -151,7 +151,7 @@ fn pasted_requests_and_lone_environment_files_are_recognized() {
         read("x.http", b"@a = 1\n")
             .unwrap_err()
             .message
-            .contains("request nào")
+            .contains("no request found")
     );
 }
 
@@ -246,7 +246,7 @@ async fn every_value_of_a_repeated_header_can_still_be_read() {
     assert_eq!(run(&bundle, &server).await, ["+hai giá trị"]);
 }
 
-/// Cả hai app đều cho viết tên và mật khẩu chưa mã hóa sau `Basic`, gửi nguyên chữ thì server từ chối.
+/// Both apps let an unencoded name and password follow `Basic`; sent as is the server rejects them.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_plainly_written_login_is_sent_encoded_and_kept_out_of_files() {
     let server = Server::start();
@@ -267,7 +267,7 @@ async fn a_plainly_written_login_is_sent_encoded_and_kept_out_of_files() {
     assert_eq!(header(1).as_deref(), Some("Basic bGFuOm1r"));
 }
 
-/// REST Client nhận dòng tham số viết sát lề, đọc thành header thì mất tham số.
+/// REST Client accepts parameter lines written flush left; read as headers they would be lost.
 #[test]
 fn query_lines_may_start_at_the_margin() {
     let text = b"GET https://a.test/list\n?page=2\n&size=10\nX-A: 1\n";

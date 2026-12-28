@@ -1,4 +1,4 @@
-//! Cấu hình tải của các Thread Group, cho phần đo hiệu năng.
+//! Load settings of the Thread Groups, for performance testing.
 
 use std::collections::HashMap;
 
@@ -7,7 +7,7 @@ use s1post_store::RunConfig;
 use super::plan::{self, Node, flag, items, prop};
 use crate::{Unreadable, xml};
 
-/// App không gửi cùng lúc nhiều hơn số này, nên tên cách chạy phải nói đúng như vậy.
+/// The app sends no more than this at once, so the run name has to say so.
 const MOST_TOGETHER: u32 = 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,19 +22,19 @@ pub struct LoadPlan {
     pub name: String,
     pub kind: ThreadGroupKind,
     pub users: u32,
-    /// Chữ viết trong file khi không đọc ra được số người dùng, ví dụ `${users}`.
+    /// The text in the file when the number of users cannot be read from it, such as `${users}`.
     pub users_text: Option<String>,
-    /// Thời gian để tăng từ 0 tới đủ số người dùng.
+    /// Time to ramp from 0 to all users.
     pub ramp_up_secs: u32,
-    /// `None` là lặp tới khi hết thời lượng hoặc tới khi dừng tay.
+    /// `None` loops until the duration ends or it is stopped by hand.
     pub loops: Option<u32>,
-    /// Như `users_text`, cho số vòng.
+    /// Like `users_text`, for the loop count.
     pub loops_text: Option<String>,
     pub duration_secs: Option<u32>,
     pub delay_secs: u32,
 }
 
-/// Cấu hình của mọi Thread Group đang bật trong một file `.jmx`.
+/// Settings of every enabled Thread Group of a `.jmx` file.
 pub fn load_plans(bytes: &[u8]) -> Result<Vec<LoadPlan>, Unreadable> {
     let document = xml::parse(bytes)?;
     let top = plan::tree(&document.root)?;
@@ -47,7 +47,7 @@ pub fn load_plans(bytes: &[u8]) -> Result<Vec<LoadPlan>, Unreadable> {
         .collect())
 }
 
-/// Biến khai ở Test Plan, nơi số người dùng và số vòng hay được đặt.
+/// Variables declared on the Test Plan, where user and loop counts are often set.
 #[derive(Default)]
 pub struct Values(HashMap<String, String>);
 
@@ -70,10 +70,10 @@ impl Values {
         Self(pairs.collect())
     }
 
-    /// Số viết thẳng, giá trị mặc định trong `${__P(tên,10)}`, hoặc giá trị của biến.
+    /// A literal number, the default in `${__P(name,10)}`, or the value of a variable.
     fn number(&self, text: &str) -> Option<i64> {
         let mut text = text.trim();
-        // Biến có thể trỏ sang biến khác, nhưng không quá vài lần.
+        // A variable may point to another, but only a few times.
         for _ in 0..8 {
             if let Ok(number) = text.parse() {
                 return Some(number);
@@ -115,7 +115,7 @@ pub fn load_plan(group: &Node, values: &Values) -> Option<LoadPlan> {
         .unwrap_or_default();
     let loops = controller.and_then(|one| {
         let forever = flag(one, "LoopController.continue_forever");
-        // `-1` hay "tiếp tục mãi" là không giới hạn số vòng.
+        // `-1` or "forever" means an unlimited loop count.
         (!forever && values.number(&count) != Some(-1)).then(|| read(&count).unwrap_or(1))
     });
     let scheduled = flag(element, "ThreadGroup.scheduler");
@@ -135,8 +135,8 @@ pub fn load_plan(group: &Node, values: &Values) -> Option<LoadPlan> {
 }
 
 impl LoadPlan {
-    /// Cách chạy gần nhất mà app làm được: mỗi người dùng một luồng, đủ số vòng. Không có với nhóm
-    /// chuẩn bị, dọn dẹp, nhóm chỉ chạy một lần, và nhóm chưa biết số người dùng hay số vòng.
+    /// The closest run the app can do: one thread per user, with all iterations. None for setUp, tearDown and
+    /// once-only groups, or when the user or loop count is unknown.
     pub fn suggested_run(&self) -> Option<RunConfig> {
         let users = self.users.max(1);
         let loops = self.loops.unwrap_or(1).max(1);
@@ -146,12 +146,12 @@ impl LoadPlan {
         }
         let together = users.min(MOST_TOGETHER);
         let limited = match together < users {
-            true => format!(", cùng lúc {together}"),
+            true => format!(", concurrency: {together}"),
             false => String::new(),
         };
         Some(RunConfig {
             name: format!(
-                "Theo JMeter: {} ({users} người dùng × {loops} vòng{limited})",
+                "From JMeter: {} (users: {users}, iterations each: {loops}{limited})",
                 self.name
             ),
             iterations: Some(users.saturating_mul(loops)),
@@ -160,32 +160,32 @@ impl LoadPlan {
         })
     }
 
-    /// Khác với chạy mỗi request một lần.
+    /// Differs from running each request once.
     pub fn is_special(&self) -> bool {
         let is_known = self.users_text.is_none() && self.loops_text.is_none();
         let is_once = self.users == 1 && self.loops == Some(1);
         !(is_known && is_once) || self.duration_secs.is_some() || self.delay_secs > 0
     }
 
-    /// Một dòng cho người đọc.
+    /// One line for people.
     pub fn describe(&self) -> String {
         let mut parts = vec![match &self.users_text {
-            Some(text) => format!("số người dùng là {text}"),
-            None => format!("{} người dùng", self.users),
+            Some(text) => format!("users: {text}"),
+            None => format!("users: {}", self.users),
         }];
         if self.ramp_up_secs > 0 {
-            parts.push(format!("tăng dần trong {} giây", self.ramp_up_secs));
+            parts.push(format!("ramp-up: {} s", self.ramp_up_secs));
         }
         parts.push(match (&self.loops_text, self.loops) {
-            (Some(text), _) => format!("mỗi người {text} vòng"),
-            (None, Some(loops)) => format!("mỗi người {loops} vòng"),
-            (None, None) => "lặp tới khi dừng".into(),
+            (Some(text), _) => format!("iterations per user: {text}"),
+            (None, Some(loops)) => format!("iterations per user: {loops}"),
+            (None, None) => "loops until stopped".into(),
         });
         if let Some(duration) = self.duration_secs {
-            parts.push(format!("trong {duration} giây"));
+            parts.push(format!("duration: {duration} s"));
         }
         if self.delay_secs > 0 {
-            parts.push(format!("bắt đầu sau {} giây", self.delay_secs));
+            parts.push(format!("start delay: {} s", self.delay_secs));
         }
         parts.join(", ")
     }

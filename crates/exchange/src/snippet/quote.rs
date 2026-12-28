@@ -1,10 +1,10 @@
-//! Viết một chuỗi bất kỳ thành chuỗi của từng ngôn ngữ, sao cho đọc lại ra đúng chuỗi cũ.
+//! Write any string as a string literal of each language, so that reading it back gives the original.
 //!
-//! Đây là chỗ duy nhất quyết định dữ liệu của người dùng có thoát ra thành code được hay không.
+//! This is the only place deciding whether user data can break out into code.
 
 use std::fmt::Write;
 
-/// Thêm gạch chéo trước `special`, và viết ký tự điều khiển bằng `control`.
+/// Backslash before `special`, and write control characters with `control`.
 fn escaped(text: &str, special: &[char], control: impl Fn(u32) -> String) -> String {
     let mut out = String::with_capacity(text.len() + 2);
     for c in text.chars() {
@@ -13,7 +13,7 @@ fn escaped(text: &str, special: &[char], control: impl Fn(u32) -> String) -> Str
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            // U+2028 và U+2029 là dấu xuống dòng trong JavaScript bản cũ và nhiều trình soạn thảo.
+            // U+2028 and U+2029 are line breaks in old JavaScript and many editors.
             c if c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') => {
                 out += &control(c as u32);
             }
@@ -40,18 +40,18 @@ fn bytes(code: u32, show: impl Fn(u8) -> String) -> String {
     text.bytes().map(show).collect()
 }
 
-/// Viết đủ ba chữ số, để chữ số đứng sau không bị đọc lẫn vào.
+/// Write all three digits, so a following digit is not read as part of it.
 fn octal(code: u32) -> String {
     bytes(code, |byte| format!("\\{byte:03o}"))
 }
 
-/// Ký tự điều khiển mà chuỗi viết nguyên văn không giữ được qua lần chép, dán.
+/// Control characters that a verbatim string would not survive copy and paste with.
 fn is_odd(text: &str) -> bool {
     text.chars()
         .any(|c| c.is_control() && !matches!(c, '\n' | '\t'))
 }
 
-/// Mỗi dòng một chuỗi, kèm dấu xuống dòng của nó.
+/// One string per line, with its line break.
 pub(super) fn by_line(text: &str, quote: impl Fn(&str) -> String) -> Vec<String> {
     match text {
         "" => vec![quote("")],
@@ -59,10 +59,10 @@ pub(super) fn by_line(text: &str, quote: impl Fn(&str) -> String) -> Vec<String>
     }
 }
 
-/// Bash và zsh.
+/// Bash and zsh.
 pub(super) fn shell(text: &str) -> String {
     if is_odd(text) {
-        // Tham số của một lệnh không chứa được ký tự NUL.
+        // A command argument cannot hold a NUL character.
         let text = text.replace('\0', "");
         return format!("$'{}'", escaped(&text, &['\''], octal));
     }
@@ -80,7 +80,7 @@ pub(super) fn shell_double(text: &str) -> String {
                 out.push('\\');
                 out.push(c);
             }
-            // Dấu chấm than trong nháy kép gọi lại lệnh cũ, kể cả khi có gạch chéo đứng trước.
+            // `!` inside double quotes recalls history, even after a backslash.
             '!' => out.push_str("\"'!'\""),
             c => out.push(c),
         }
@@ -93,7 +93,7 @@ pub(super) fn js(text: &str) -> String {
     format!("'{}'", escaped(text, &['\''], u4))
 }
 
-/// Chuỗi nhiều dòng của JavaScript viết đúng như người dùng thấy.
+/// A JavaScript multi-line string written exactly as the user sees it.
 pub(super) fn js_text(text: &str) -> String {
     if !text.contains('\n') {
         return js(text);
@@ -105,7 +105,7 @@ pub(super) fn js_text(text: &str) -> String {
     format!("`{}`", lines.join("\n"))
 }
 
-/// Java, C# và Go viết chuỗi một dòng giống nhau.
+/// Java, C# and Go write single-line strings alike.
 pub(super) fn java(text: &str) -> String {
     format!("\"{}\"", escaped(text, &['"'], u4))
 }
@@ -121,9 +121,9 @@ pub(super) fn csharp_text(text: &str) -> String {
     format!("@\"{}\"", text.replace('"', "\"\""))
 }
 
-/// C và phần C của Objective-C.
+/// C and the C parts of Objective-C.
 pub(super) fn c(text: &str) -> String {
-    // Hai dấu hỏi liền nhau có thể thành ký tự khác theo luật trigraph.
+    // Two adjacent question marks may become another character under the trigraph rules.
     format!("\"{}\"", escaped(text, &['"'], octal).replace("??", "?\\?"))
 }
 
@@ -140,7 +140,7 @@ pub(super) fn python(text: &str) -> String {
     format!("'{}'", escaped(text, &['\''], u4))
 }
 
-/// Chuỗi nháy đơn của PHP và Ruby chỉ có hai ký tự phải tránh, xuống dòng viết được nguyên.
+/// PHP and Ruby single-quoted strings have only two characters to escape, line breaks can stay.
 fn literal(text: &str) -> String {
     format!("'{}'", text.replace('\\', "\\\\").replace('\'', "\\'"))
 }
@@ -195,9 +195,9 @@ pub(super) fn ocaml(text: &str) -> String {
     format!("\"{}\"", escaped(text, &['"'], decimal))
 }
 
-/// `cmd.exe` trên Windows. Chuỗi mở bằng `^"` nên cmd không bao giờ coi phần trong là đã nằm trong
-/// nháy, và mọi ký tự nó hiểu riêng đều được che bằng `^`. Chương trình nhận vẫn thấy cặp nháy
-/// thường, đọc theo luật gạch chéo của Windows.
+/// `cmd.exe` on Windows. The string opens with `^"` so cmd never treats the inside as quoted,
+/// and every character it treats specially is escaped with `^`. The receiving program still sees an ordinary
+/// pair of quotes, read by the Windows backslash rules.
 pub(super) fn cmd(text: &str) -> String {
     let text = text.replace('\0', "").replace("\r\n", "\n");
     let mut quoted = String::new();
@@ -205,7 +205,7 @@ pub(super) fn cmd(text: &str) -> String {
     for c in text.chars() {
         match c {
             '\\' => slashes += 1,
-            // Gạch chéo đứng trước dấu nháy phải viết đôi, rồi thêm một để che dấu nháy.
+            // Backslashes before a quote are doubled, then one more escapes the quote.
             '"' => {
                 quoted.extend(std::iter::repeat_n('\\', slashes * 2 + 1));
                 slashes = 0;
@@ -224,7 +224,7 @@ pub(super) fn cmd(text: &str) -> String {
     let mut out = String::from("^\"");
     for c in quoted.chars() {
         match c {
-            // Một dòng trống sau dấu `^` là một lần xuống dòng nằm trong chuỗi.
+            // An empty line after `^` is one line break inside the string.
             '\n' => out.push_str("^\n\n"),
             '&' | '|' | '<' | '>' | '^' | '"' | '(' | ')' | '%' | '!' => {
                 out.push('^');
@@ -237,7 +237,7 @@ pub(super) fn cmd(text: &str) -> String {
     out
 }
 
-/// PowerShell coi các dấu nháy cong cũng là dấu nháy.
+/// PowerShell treats curly quotes as quotes too.
 pub(super) fn powershell(text: &str) -> String {
     let odd = is_odd(text);
     let mut out = String::new();
@@ -259,7 +259,7 @@ pub(super) fn powershell(text: &str) -> String {
     format!("{mark}{out}{mark}")
 }
 
-/// R không viết được ký tự NUL.
+/// R cannot write a NUL character.
 pub(super) fn r(text: &str) -> String {
     let text = text.replace('\0', "");
     let lines: Vec<_> = text
@@ -300,7 +300,7 @@ mod tests {
         );
     }
 
-    /// Đọc lại như cmd rồi như chương trình C trên Windows: bỏ `^`, rồi tách tham số trong nháy.
+    /// Read back as cmd and then as a C program on Windows: drop `^`, then split quoted arguments.
     fn read_by_windows(written: &str) -> String {
         let mut after_cmd = String::new();
         let mut chars = written.chars().peekable();
@@ -310,7 +310,7 @@ mod tests {
                 continue;
             }
             match chars.next() {
-                // Xuống dòng sau `^` bị bỏ, ký tự kế tiếp (dòng trống) được giữ.
+                // A line break after `^` is dropped, the next character (the empty line) is kept.
                 Some('\n') => after_cmd.extend(chars.next()),
                 Some(other) => after_cmd.push(other),
                 None => {}
@@ -323,7 +323,7 @@ mod tests {
             match c {
                 '\\' => slashes += 1,
                 '"' => {
-                    assert_eq!(slashes % 2, 1, "nháy không được che: {written}");
+                    assert_eq!(slashes % 2, 1, "quote not escaped: {written}");
                     out.extend(std::iter::repeat_n('\\', slashes / 2));
                     out.push('"');
                     slashes = 0;
@@ -335,7 +335,11 @@ mod tests {
                 }
             }
         }
-        assert_eq!(slashes % 2, 0, "gạch chéo che mất nháy đóng: {written}");
+        assert_eq!(
+            slashes % 2,
+            0,
+            "a backslash swallows the closing quote: {written}"
+        );
         out.extend(std::iter::repeat_n('\\', slashes / 2));
         out
     }

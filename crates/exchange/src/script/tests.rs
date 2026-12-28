@@ -1,4 +1,4 @@
-//! Mỗi bảng dịch được chạy thật bằng engine, không chỉ so chữ.
+//! Every translation table is run for real with the engine, not only compared as text.
 
 use std::sync::{Arc, Mutex};
 
@@ -22,12 +22,12 @@ impl Listener for Seen {
 
 struct Ran {
     server: Server,
-    /// `+` đạt, `-` hỏng.
+    /// `+` passed, `-` failed.
     tests: Vec<String>,
     errors: Vec<String>,
 }
 
-/// Dịch script của hai request rồi chạy chúng tới một server thật. Request thứ hai gửi `{{token}}`.
+/// Translate the scripts of two requests and run them against a real server. The second request sends `{{token}}`.
 async fn run(dialect: Dialect, before: &str, after: &str, next: &str) -> Ran {
     let server = Server::start();
     server.reply(
@@ -268,7 +268,7 @@ fn strings_comments_and_the_users_own_names_are_left_alone() {
     ] {
         assert_eq!(code(own, Dialect::Bruno), own);
     }
-    // Tên khai trong một khối chỉ che trong khối đó.
+    // A name declared in a block only shadows inside that block.
     assert_eq!(
         code(
             "if (x) { const res = 1; res.status; } res.status;",

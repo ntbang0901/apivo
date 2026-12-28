@@ -1,4 +1,4 @@
-//! Ghép các phần đã gom thành request.
+//! Assemble the gathered parts into a request.
 
 use percent_encoding::percent_decode_str;
 use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc, SendSettings};
@@ -12,7 +12,7 @@ use crate::{
     },
 };
 
-/// App bỏ body của các method này, trừ khi được bảo giữ lại.
+/// The app drops the body for these methods unless told to keep it.
 const USUALLY_WITHOUT_BODY: [&str; 5] = ["GET", "HEAD", "COPY", "PURGE", "UNLOCK"];
 
 impl Draft {
@@ -20,11 +20,11 @@ impl Draft {
         let mut urls = std::mem::take(&mut self.urls);
         urls.retain(|url| !url.trim().is_empty());
         if urls.is_empty() {
-            return Err(Unreadable::new("lệnh curl không có địa chỉ nào"));
+            return Err(Unreadable::new("the curl command has no address"));
         }
-        // Câu văn mở đầu bằng chữ "curl" thì không phải là lệnh.
+        // A sentence starting with the word "curl" is not a command.
         if urls.len() > 1 && !urls.iter().any(|url| address::looks_like_address(url)) {
-            return Err(Unreadable::new("không thấy địa chỉ nào trong lệnh curl"));
+            return Err(Unreadable::new("no address found in the curl command"));
         }
         for field in std::mem::take(&mut self.defaults) {
             if !self.has_header(&field.name) {
@@ -35,7 +35,7 @@ impl Draft {
         if !cookies.is_empty() && !self.has_header("cookie") {
             self.headers.push(Field::new("Cookie", cookies.join("; ")));
         }
-        // Độ dài do app tự tính, giữ số cũ thì sửa body xong là gửi sai.
+        // The app computes the length; keeping the old number would send it wrong after editing the body.
         self.headers
             .retain(|field| !field.name.eq_ignore_ascii_case("content-length"));
         let data = std::mem::take(&mut self.data);
@@ -46,7 +46,7 @@ impl Draft {
             for piece in &data {
                 if let Piece::File(path) = piece {
                     self.notes.push(format!(
-                        "không ghép được nội dung file {path} vào địa chỉ; hãy tự thêm vào params"
+                        "could not put the content of file {path} into the address; add it to params yourself"
                     ));
                 }
             }
@@ -107,7 +107,7 @@ impl Draft {
         {
             self.explain_path(&path);
         }
-        // App tự đặt header này cùng chỗ ngăn cách các phần.
+        // The app sets this header together with the part boundary.
         self.drop_header("content-type");
         body.kind = BodyKind::Multipart;
         body.parts = std::mem::take(&mut self.parts);
@@ -126,7 +126,7 @@ impl Draft {
             url = plain;
             if is_pattern {
                 self.notes.push(
-                    "địa chỉ có mẫu như [1-3] hay {a,b}; curl gửi nhiều lần, ở đây giữ nguyên chữ"
+                    "the address has a pattern such as [1-3] or {a,b}; curl sends several times, here the text is kept as is"
                         .into(),
                 );
             }
@@ -168,7 +168,7 @@ impl Draft {
         })
     }
 
-    /// `-T file`. Trả về địa chỉ, có thêm tên file khi địa chỉ là một thư mục.
+    /// `-T file`. Returns the address, with the file name added when the address is a folder.
     fn upload(
         &mut self,
         file: &str,
@@ -177,14 +177,14 @@ impl Draft {
         settings: &mut SendSettings,
     ) -> String {
         if file == "-" || file == "." {
-            let note = "nội dung gửi lên lấy từ kết quả của lệnh khác; hãy chọn một file";
+            let note = "the uploaded content comes from the output of another command; pick a file";
             self.notes.push(note.into());
             return url;
         }
         self.explain_path(file);
         body.kind = BodyKind::File;
         body.file = file.to_owned();
-        // curl không tự đoán kiểu của file. Địa chỉ tải lên đã ký sẵn từ chối header lạ.
+        // curl does not guess a file's type. A pre-signed upload address rejects unexpected headers.
         if !self.has_header("content-type") && !self.hides("content-type") {
             settings.hidden_headers.push("content-type".into());
         }
@@ -203,7 +203,7 @@ impl Draft {
     }
 }
 
-/// Đường dẫn là phần giúp nhận ra request; địa chỉ không có đường dẫn thì dùng tên máy chủ.
+/// The path is what helps recognise a request; an address without a path uses the host name.
 fn name_for(url: &str, host: &str) -> String {
     let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
     let path = rest

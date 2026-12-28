@@ -1,4 +1,4 @@
-//! Một HTTP Request cùng pre-processor, extractor và assertion áp lên nó.
+//! One HTTP Request with the pre-processors, extractors and assertions applied to it.
 
 use std::sync::Arc;
 
@@ -43,14 +43,14 @@ impl<'a> Converter<'a> {
         for line in std::mem::take(&mut self.found.setup) {
             before.line(line);
         }
-        // JMeter tự coi mã từ 400 là hỏng, trừ khi assertion bảo bỏ qua mã trạng thái.
+        // JMeter treats status 400 and up as failed, unless an assertion says to ignore the status.
         let ignores_status = scope
             .assertions
             .iter()
             .any(|one| prop(one.element, "Assertion.assume_success") == "true");
         if !ignores_status {
             after.test(
-                "Request thành công",
+                "Request succeeded",
                 "pm.expect(pm.response.code).to.be.below(400);",
             );
         }
@@ -67,7 +67,7 @@ impl<'a> Converter<'a> {
                 "JSR223PreProcessor" | "BeanShellPreProcessor" => checks.code(one, false),
                 kind => checks
                     .notes
-                    .push(format!("pre-processor {kind} chưa chuyển được")),
+                    .push(format!("pre-processor {kind} could not be converted")),
             }
         }
         for one in &scope.extractors {
@@ -83,7 +83,7 @@ impl<'a> Converter<'a> {
         for block in kept {
             doc.description = format!("{}\n\n{block}", doc.description).trim().to_owned();
         }
-        // Biến mà hàm `__…` trong assertion cần.
+        // Variables that `__…` functions in assertions need.
         for line in std::mem::take(&mut self.found.setup) {
             before.line(line);
         }

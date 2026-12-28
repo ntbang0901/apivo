@@ -25,7 +25,7 @@ pub(super) fn rewrite(source: &str, dialect: Dialect) -> Translated {
     }
 }
 
-/// Thêm vào đầu `code` những hàm nó gọi. Tên đã có trong `source` thì đó là của người dùng.
+/// Prepend to `code` the functions it calls. A name already in `source` belongs to the user.
 pub(crate) fn with_helpers(source: &str, code: String) -> String {
     let mut out = String::new();
     for (name, helper) in HELPERS {
@@ -45,14 +45,14 @@ struct Writer<'a> {
     left: Vec<(usize, String)>,
 }
 
-/// Một chỗ cần thay: chữ mới, và mảnh đầu tiên sau phần bị thay.
+/// One spot to replace: the new text, and the first piece after what is replaced.
 struct Change {
     text: String,
     next: usize,
 }
 
 impl<'a> Writer<'a> {
-    /// Chữ của đoạn `bytes`, với mọi tên trong các mảnh `tokens` đã đổi.
+    /// The text of `bytes`, with every name in the pieces `tokens` rewritten.
     fn render(&mut self, tokens: Range<usize>, bytes: Range<usize>) -> String {
         let mut out = String::new();
         let mut cursor = bytes.start;
@@ -62,7 +62,7 @@ impl<'a> Writer<'a> {
                 Some(change) => {
                     out.push_str(&self.code.source[cursor..self.code.tokens[at].at.start]);
                     out.push_str(&change.text);
-                    // Thiếu ngoặc đóng thì phần bị thay chạy tới hết script.
+                    // Without a closing parenthesis the replaced part runs to the end of the script.
                     at = change.next.min(self.code.tokens.len());
                     cursor = self.code.tokens[at - 1].at.end;
                 }
@@ -87,7 +87,7 @@ impl<'a> Writer<'a> {
             .rules()
             .iter()
             .filter_map(|(from, to)| Some((self.matches(from, at, is_member)?, *to)))
-            // Đường dẫn dài nhất thắng: `insomnia.baseEnvironment` trước `insomnia`.
+            // The longest path wins: `insomnia.baseEnvironment` before `insomnia`.
             .max_by_key(|(end, _)| *end);
         let Some((end, to)) = rule else {
             if !is_member && self.dialect.roots().contains(&root) {
@@ -98,7 +98,7 @@ impl<'a> Writer<'a> {
         self.apply(at, end, to)
     }
 
-    /// Mảnh đứng sau đường dẫn `from` khi nó bắt đầu ở `at`.
+    /// The piece following path `from` when it starts at `at`.
     fn matches(&self, from: &str, at: usize, is_member: bool) -> Option<usize> {
         let (path, is_call) = match from.strip_suffix('(') {
             Some(path) => (path, true),
@@ -154,7 +154,7 @@ impl<'a> Writer<'a> {
                 self.leave(at);
                 None
             }
-            // `req.url = x` mà đổi thành lời gọi thì script hỏng cú pháp.
+            // Turning `req.url = x` into a call would break the syntax.
             _ if is_assigned => {
                 self.leave(at);
                 None
@@ -189,7 +189,7 @@ impl<'a> Writer<'a> {
                 done(whole, end)
             }
             To::Body { member, bare } => {
-                // `res.getBody()` thì hai dấu ngoặc là của lời gọi.
+                // In `res.getBody()` the parentheses belong to the call.
                 let next = match is_call && self.code.pair(end) == end + 1 {
                     true => end + 2,
                     false => end,
@@ -200,7 +200,7 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Lời gọi từ `at`, mở ngoặc ở `open`, có đứng một mình thành một câu lệnh không.
+    /// Whether the call from `at`, opening at `open`, stands alone as a statement.
     fn is_discarded(&self, at: usize, open: usize) -> bool {
         if matches!(self.code.text(self.code.pair(open) + 1), "." | "?." | "[") {
             return false;
@@ -217,7 +217,7 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Tham số đã dịch của lời gọi mở ở `open`, và mảnh đứng sau dấu đóng.
+    /// Translated arguments of the call opening at `open`, and the piece after the closing mark.
     fn arguments(&mut self, open: usize, is_call: bool) -> (Vec<String>, usize) {
         if !is_call {
             return (vec![], open);
@@ -243,7 +243,7 @@ impl<'a> Writer<'a> {
         (args, (close + 1).min(self.code.tokens.len()))
     }
 
-    /// Chữ đã dịch của một dãy mảnh.
+    /// The translated text of a run of pieces.
     fn inside(&mut self, tokens: Range<usize>) -> String {
         if tokens.is_empty() {
             return String::new();
@@ -258,7 +258,7 @@ impl<'a> Writer<'a> {
             foreign::rewrite(arg, "<<", ">>", &mut |name| Some(format!("{{{{{name}}}}}")))
         };
         let mut text = template.replace("$*", &args.join(", "));
-        // Thay từ số lớn để `$1` không nuốt mất chữ của tham số khác.
+        // Replace from the highest number so `$1` does not eat part of another placeholder.
         for number in (1..=3).rev() {
             let arg = args.get(number - 1).map_or("undefined", String::as_str);
             text = text.replace(&format!("$<{number}"), &angle(arg));
@@ -273,7 +273,7 @@ impl<'a> Writer<'a> {
             .any(|(known, scope)| *known == name && scope.contains(&at))
     }
 
-    /// Script chạy như thân hàm nên `import` là lỗi cú pháp; `import(…)` thì không.
+    /// Scripts run as a function body, so `import` is a syntax error; `import(…)` is not.
     fn leave_imports(&mut self) {
         for (at, token) in self.code.tokens.iter().enumerate() {
             if token.starts_line
@@ -286,7 +286,7 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Ghi một tên của app cũ còn sót, cùng đường dẫn đọc được của nó.
+    /// Record a leftover name of the old app, with its readable path.
     fn leave(&mut self, at: usize) {
         if !matches!(self.code.text(at + 1), "." | "?." | "(" | "[") {
             return;

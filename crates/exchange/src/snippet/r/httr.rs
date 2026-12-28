@@ -60,7 +60,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
         rows.push("config(ssl_verifypeer = 0L, ssl_verifyhost = 0L)".to_owned());
     }
     if request.http2 {
-        // 4 là CURL_HTTP_VERSION_2TLS.
+        // 4 is CURL_HTTP_VERSION_2TLS.
         rows.push("config(http_version = 4)".to_owned());
     }
     code.line(format!("response <- VERB{}", code.list("(", &rows, ")")));

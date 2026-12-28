@@ -36,7 +36,7 @@ fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
             _ => format!("auth=({user}, {password})"),
         });
     }
-    // Hai lựa chọn này của HTTPX mặc định khác các thư viện khác, nên luôn viết ra.
+    // These two HTTPX defaults differ from other libraries, so always write them.
     let follow = if request.follow_redirects {
         "True"
     } else {

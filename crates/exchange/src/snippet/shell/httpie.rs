@@ -20,17 +20,17 @@ pub(in crate::snippet) static TARGET: Target = Target {
     write,
 };
 
-/// Các ký tự HTTPie dùng để tách tên với giá trị.
+/// Characters HTTPie uses to separate a name from a value.
 const SEPARATORS: [char; 4] = [':', '=', '@', ';'];
 
 fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     let mut http = Command::new("http", chosen);
-    // Trường nào HTTPie không viết ra được thì gửi cả form ở dạng đã mã hóa.
+    // If any field cannot be written for HTTPie, send the whole form already encoded.
     let fields = match &request.body {
         SnippetBody::Form(fields) if fields.iter().all(is_expressible) => Some(fields),
         _ => None,
     };
-    // Trong script hay CI, HTTPie coi stdin là body nên lệnh báo lỗi hoặc đứng đợi.
+    // In scripts or CI HTTPie takes stdin as the body, so the command fails or hangs.
     http.head(http.flag("--ignore-stdin", "-I"));
     if request.follow_redirects {
         http.head(http.flag("--follow", "-F"));
@@ -73,7 +73,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     }
     let is_plain = matches!(request.body, SnippetBody::Text(_) | SnippetBody::File(_));
     if is_plain && request.header("content-type").is_none() {
-        // HTTPie coi mọi body là JSON nếu không bảo nó bỏ đi.
+        // HTTPie treats every body as JSON unless told otherwise.
         http.push(http.quote("Content-Type:"));
     }
     match &request.body {
@@ -93,8 +93,8 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     http.write(chosen, code);
 }
 
-/// HTTPie bỏ mất gạch chéo đứng ngay trước một ký tự tách, không có cách nào viết ra được nó. Trường
-/// không tên thì nó báo lỗi.
+/// HTTPie drops a backslash right before a separator character, and there is no way to write one. It rejects a field
+/// without a name.
 fn is_expressible((name, value): &(String, String)) -> bool {
     let loses = |text: &str| SEPARATORS.iter().any(|c| text.contains(&format!("\\{c}")));
     !name.is_empty() && !loses(name) && !loses(value)
@@ -125,7 +125,7 @@ fn escaped_name(name: &str) -> String {
     out
 }
 
-/// Giá trị bắt đầu bằng ký tự tách sẽ dính với ký tự tách đứng trước nó thành nghĩa khác.
+/// A value starting with a separator character would merge with the separator before it into another meaning.
 fn escaped_start(value: &str) -> String {
     if value.starts_with(SEPARATORS) {
         format!("\\{value}")

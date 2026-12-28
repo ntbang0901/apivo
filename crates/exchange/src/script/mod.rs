@@ -1,5 +1,5 @@
-//! Đổi script của app khác sang `pm.*`. Chỉ đổi tên đứng trong code: chuỗi, chú thích và tên người dùng
-//! tự khai báo giữ nguyên. Chỗ nào không đổi được thì script vẫn giữ, kèm lời chú chỉ dòng.
+//! Turn other apps' scripts into `pm.*`. Only names in code are renamed: strings, comments and names the user
+//! declares stay. What cannot be converted is kept in the script, with a note pointing at the line.
 
 mod assert;
 mod lexer;
@@ -27,7 +27,7 @@ pub(crate) enum Dialect {
 #[derive(Debug)]
 pub(crate) struct Translated {
     pub code: String,
-    /// Dòng tính từ 1 và tên còn sót của app cũ.
+    /// Line counted from 1 and the leftover name of the old app.
     pub left: Vec<(usize, String)>,
 }
 
@@ -37,7 +37,7 @@ pub(crate) fn translate(source: &str, dialect: Dialect) -> Translated {
     translated
 }
 
-/// Dịch một biểu thức sẽ được đặt vào giữa script khác, nên chưa kèm hàm trợ giúp.
+/// Translate an expression that will be placed inside another script, so without helper functions.
 pub(crate) fn translate_expression(source: &str, dialect: Dialect) -> Translated {
     let mut translated = rewrite::rewrite(source, dialect);
     translated.code = translated.code.trim_end_matches(';').to_owned();
@@ -47,7 +47,7 @@ pub(crate) fn translate_expression(source: &str, dialect: Dialect) -> Translated
 pub(crate) use assert::check;
 pub(crate) use rewrite::with_helpers;
 
-/// Dịch cả hai script của một phần tử và ghi lại những gì còn sót.
+/// Translate both scripts of an item and record what is left.
 pub(crate) fn translate_scripts(
     scripts: &mut Scripts,
     dialect: Dialect,
@@ -55,8 +55,8 @@ pub(crate) fn translate_scripts(
     bundle: &mut Bundle,
 ) {
     for (when, script) in [
-        ("trước khi gửi", &mut scripts.before_request),
-        ("sau khi nhận", &mut scripts.after_response),
+        ("pre-request", &mut scripts.before_request),
+        ("post-response", &mut scripts.after_response),
     ] {
         if script.trim().is_empty() {
             script.clear();
@@ -68,13 +68,13 @@ pub(crate) fn translate_scripts(
             let left: Vec<String> = translated
                 .left
                 .iter()
-                .map(|(line, name)| format!("{name} (dòng {line})"))
+                .map(|(line, name)| format!("{name} (line {line})"))
                 .collect();
             bundle.note(
                 place,
                 format!(
-                    "script {when} còn dùng {} mà {APP_NAME} chưa có. Script được giữ nguyên chỗ đó, hãy \
-                     sửa tay",
+                    "the {when} script still uses {}, which {APP_NAME} does not have yet. It was left as is, fix it \
+                    by hand",
                     left.join(", ")
                 ),
             );

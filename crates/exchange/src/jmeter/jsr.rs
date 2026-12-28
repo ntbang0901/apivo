@@ -1,7 +1,7 @@
-//! Đoạn JavaScript đơn giản trong JSR223 hay BeanShell thành `pm`. Đoạn nào đụng tới Java thì không
-//! dịch.
+//! Simple JavaScript in JSR223 or BeanShell into `pm`. Code touching Java is not
+//! translated.
 
-/// Chỉ những lời gọi này được đổi; còn thấy đối tượng nào khác của JMeter thì bỏ cả đoạn.
+/// Only these calls are rewritten; with any other JMeter object left, the whole snippet is dropped.
 const REPLACED: [(&str, &str); 6] = [
     ("prev.getResponseDataAsString()", "pm.response.text()"),
     ("prev.getResponseCode()", "String(pm.response.code)"),
@@ -29,7 +29,7 @@ const UNKNOWN: [&str; 16] = [
     "AssertionResult",
 ];
 
-/// `None` khi đoạn code làm thứ `pm` không làm được. `after` là chạy sau khi đã có response.
+/// `None` when the code does something `pm` cannot. `after` means it runs once the response is in.
 pub fn translate(code: &str, after: bool) -> Option<String> {
     let mut code = code.to_owned();
     if !after && (code.contains("prev.")) {
@@ -48,7 +48,7 @@ pub fn translate(code: &str, after: bool) -> Option<String> {
     (!is_unknown).then(|| code.trim().to_owned())
 }
 
-/// Đổi từng lời gọi `name(…)`, tìm đúng ngoặc đóng.
+/// Rewrite each `name(…)` call, finding the matching parenthesis.
 fn replace_calls(code: &str, name: &str, write: impl Fn(&str) -> Option<String>) -> Option<String> {
     let mut out = String::new();
     let mut rest = code;

@@ -155,7 +155,7 @@
         "inlineScripts": [
           {
             "script": [
-              "// chạy sau các dòng test",
+              "// runs after the test rows",
               "tc.test('script', () => tc.response.json.items.length === 1);"
             ]
           },

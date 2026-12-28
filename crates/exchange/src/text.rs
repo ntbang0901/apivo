@@ -1,7 +1,7 @@
 use std::{borrow::Cow, ops::Range};
 
-/// Nội dung file thành chữ: bỏ BOM, nhận cả UTF-16. Byte lạ thành ký tự thay thế, nên chỉ dùng để đoán
-/// định dạng hoặc đọc những file vốn là chữ.
+/// File content into text: strip the BOM and accept UTF-16. Unknown bytes become replacement characters, so only use
+/// this to guess the format or to read files that are text anyway.
 pub fn decode(bytes: &[u8]) -> Cow<'_, str> {
     let utf16 = |bytes: &[u8], unit: fn([u8; 2]) -> u16| {
         let units: Vec<u16> = bytes
@@ -24,8 +24,8 @@ pub fn decode(bytes: &[u8]) -> Cow<'_, str> {
     }
 }
 
-/// Tên các khóa ở cấp ngoài cùng của một object JSON, đọc lướt chứ không dựng cả cây. File cụt hay sai
-/// cú pháp vẫn cho ra những khóa đứng trước chỗ sai, để còn báo được lỗi đúng định dạng.
+/// Names of the top-level keys of a JSON object, skimmed without building the tree. A truncated or invalid file
+/// still yields the keys before the error, so the right format can report it.
 pub fn top_keys(text: &str) -> Vec<&str> {
     let bytes = text.as_bytes();
     let mut keys = vec![];
@@ -53,7 +53,7 @@ pub fn top_keys(text: &str) -> Vec<&str> {
     keys
 }
 
-/// Phần đứng sau `"key":` đầu tiên trong một file JSON, trống khi không có.
+/// What follows the first `"key":` in a JSON file, empty when absent.
 pub(crate) fn after_key<'a>(text: &'a str, key: &str) -> &'a str {
     let rest = text.split_once(&format!("\"{key}\""));
     let rest = rest.and_then(|(_, rest)| rest.trim_start().strip_prefix(':'));

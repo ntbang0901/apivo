@@ -37,7 +37,7 @@ pub(crate) fn socket(request: RequestDoc, samples: Vec<Sample>) -> Tree {
         text: one.text.clone(),
     });
     let name = match request.name.trim() {
-        "" => "Chưa đặt tên".to_owned(),
+        "" => "Untitled".to_owned(),
         _ => request.name,
     };
     let doc = WebSocketDoc {

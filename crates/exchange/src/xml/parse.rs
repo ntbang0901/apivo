@@ -9,7 +9,7 @@ use quick_xml::{
 use super::element::{Attribute, Element, Node, Scope, XML_NAMESPACE};
 use crate::{Unreadable, decode};
 
-/// File thật lồng nhau vài chục cấp. Sâu hơn thế thì có lẽ là file phá, và cây sâu quá làm tràn ngăn xếp.
+/// Real files nest a few dozen levels. Deeper is probably a malicious file, and too deep a tree overflows the stack.
 const DEEPEST: usize = 200;
 const MOST_ELEMENTS: usize = 2_000_000;
 
@@ -19,7 +19,7 @@ pub struct Document {
 }
 
 impl Document {
-    /// Dòng và cột tính từ 1 của một chỗ trong file, để báo lỗi.
+    /// Line and column, from 1, of a spot in the file, for error reports.
     pub fn place(&self, at: usize) -> (usize, usize) {
         line_and_column(&self.text, at)
     }
@@ -32,7 +32,7 @@ fn line_and_column(text: &str, at: usize) -> (usize, usize) {
     (line, before[start..].chars().count() + 1)
 }
 
-/// Không gian tên và tên của phần tử gốc, đủ để biết file thuộc định dạng nào mà không đọc hết nó.
+/// Namespace and name of the root element, enough to tell the format without reading it all.
 pub fn root(bytes: &[u8]) -> Option<(String, String)> {
     let text = readable(bytes);
     let mut reader = Reader::from_str(&text);
@@ -49,7 +49,7 @@ pub fn root(bytes: &[u8]) -> Option<(String, String)> {
     }
 }
 
-/// Chữ của file theo bảng mã nó khai, mặc định là UTF-8 hoặc UTF-16 theo BOM.
+/// The file text in the encoding it declares, by default UTF-8 or UTF-16 by BOM.
 fn readable(bytes: &[u8]) -> std::borrow::Cow<'_, str> {
     let declared = bytes.strip_prefix(b"<?xml").and_then(|rest| {
         let end = rest.iter().position(|byte| *byte == b'>')?;
@@ -95,10 +95,13 @@ fn build(text: &str) -> Result<Element, (String, usize)> {
             Event::Start(ref start) | Event::Empty(ref start) => {
                 count += 1;
                 if open.len() >= DEEPEST {
-                    return Err((format!("XML lồng nhau sâu hơn {DEEPEST} cấp"), from));
+                    return Err((
+                        format!("XML is nested more than {DEEPEST} levels deep"),
+                        from,
+                    ));
                 }
                 if count > MOST_ELEMENTS {
-                    return Err(("file này có quá nhiều phần tử".into(), from));
+                    return Err(("this file has too many elements".into(), from));
                 }
                 let scope = open.last().map_or(&top, |parent| &parent.scope);
                 let mut element = element(start, scope, from).map_err(|error| (error, from))?;
@@ -115,7 +118,7 @@ fn build(text: &str) -> Result<Element, (String, usize)> {
             }
             Event::End(_) => {
                 let Some(mut done) = open.pop() else {
-                    return Err(("thẻ đóng không có thẻ mở".into(), from));
+                    return Err(("a closing tag has no opening tag".into(), from));
                 };
                 if let Some((_, end)) = &mut done.inside {
                     *end = from;
@@ -139,20 +142,20 @@ fn build(text: &str) -> Result<Element, (String, usize)> {
                 push_text(&mut open, &found);
             }
             Event::DocType(declaration) if declaration.contains("<!ENTITY") => {
-                let message = "file tự định nghĩa thực thể XML; app không đọc loại file này vì nó \
-                               có thể sai app đọc file khác trên máy";
+                let message = "the file defines its own XML entities; the app does not read such files because they \
+                can make an app read other files on this machine";
                 return Err((message.into(), from));
             }
             Event::Eof => {
                 return Err(match open.last() {
                     Some(element) => (
                         format!(
-                            "thẻ <{}> chưa được đóng, file có thể bị cắt cụt",
+                            "tag <{}> is never closed, the file may be truncated",
                             element.tag
                         ),
                         element.at,
                     ),
-                    None => ("file không có phần tử XML nào".into(), 0),
+                    None => ("the file has no XML elements".into(), 0),
                 });
             }
             _ => {}
@@ -175,11 +178,12 @@ fn element(start: &BytesStart, outer: &Arc<Scope>, at: usize) -> Result<Element,
     let mut attributes = vec![];
     let mut own = vec![];
     for attribute in start.attributes() {
-        let attribute = attribute.map_err(|_| "thuộc tính của thẻ này viết sai".to_owned())?;
+        let attribute =
+            attribute.map_err(|_| "an attribute of this tag is malformed".to_owned())?;
         let value = attribute
             .normalized_value(XmlVersion::Implicit1_0)
             .map_err(|_| {
-                "thuộc tính của thẻ này dùng thực thể tự định nghĩa hoặc viết sai".to_owned()
+                "an attribute of this tag uses a custom entity or is malformed".to_owned()
             })?;
         let key = attribute.key.0;
         if key == "xmlns" {
@@ -216,20 +220,20 @@ fn element(start: &BytesStart, outer: &Arc<Scope>, at: usize) -> Result<Element,
 }
 
 fn custom_entity(name: &str) -> String {
-    format!("file dùng thực thể &{name}; tự định nghĩa; app không đọc thực thể tự định nghĩa")
+    format!("the file uses the custom entity &{name};, which the app does not read")
 }
 
 fn explain(error: &Error) -> String {
     match error {
         Error::IllFormed(IllFormedError::MismatchedEndTag { expected, found }) => {
-            format!("cần đóng thẻ {expected} trước, nhưng gặp </{found}>")
+            format!("expected </{expected}> first, but found </{found}>")
         }
         Error::IllFormed(IllFormedError::UnmatchedEndTag(name)) => {
-            format!("</{name}> không có thẻ mở")
+            format!("</{name}> has no opening tag")
         }
-        Error::Syntax(SyntaxError::UnclosedCData) => "CDATA này chưa được đóng".into(),
-        Error::Syntax(SyntaxError::UnclosedComment) => "ghi chú này chưa được đóng".into(),
-        Error::Syntax(_) => "thẻ này chưa được đóng".into(),
-        _ => "XML viết sai ở đây".into(),
+        Error::Syntax(SyntaxError::UnclosedCData) => "this CDATA is never closed".into(),
+        Error::Syntax(SyntaxError::UnclosedComment) => "this comment is never closed".into(),
+        Error::Syntax(_) => "this tag is never closed".into(),
+        _ => "the XML is malformed here".into(),
     }
 }

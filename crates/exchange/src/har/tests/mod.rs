@@ -12,7 +12,7 @@ fn shop() -> String {
 
 fn read_with(text: &str, options: Value) -> Bundle {
     let Value::Object(options) = options else {
-        panic!("phải là object")
+        panic!("expected an object")
     };
     let source = Source {
         name: "Cửa hàng.har",
@@ -66,9 +66,9 @@ fn api_calls_come_in_without_browser_noise() {
     assert!(example.body.contains("9007199254740993"));
     let notes = notes(&bundle).join("\n");
     for words in [
-        "3 tài nguyên tĩnh",
-        "1 lượt gọi giống hệt",
-        "2 mục không có địa chỉ",
+        "include them: 3",
+        "were merged: 1",
+        "entries without an address were skipped: 2",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }
@@ -104,7 +104,7 @@ fn secrets_never_stay_in_what_is_written_to_files() {
     let response = &login.examples[0].response;
     assert_eq!(
         response.headers[1].value.as_deref(),
-        Some("sid=[đã giấu]; Path=/; HttpOnly")
+        Some("sid=[hidden]; Path=/; HttpOnly")
     );
     assert!(response.body.contains("{{token}}"), "{}", response.body);
 }
@@ -141,7 +141,7 @@ fn the_options_keep_everything_group_by_page_or_drop_responses() {
         .iter()
         .map(|folder| folder.doc.name().to_owned())
         .collect();
-    assert_eq!(folders, ["Cửa hàng", "page_2", "Ngoài trang"]);
+    assert_eq!(folders, ["Cửa hàng", "page_2", "No page"]);
 }
 
 #[test]
@@ -174,8 +174,8 @@ fn a_file_without_entries_says_why() {
     assert_eq!(error.at.map(|(line, _)| line), Some(2));
 }
 
-/// Response được giữ làm ví dụ cũng nằm trong file, mà token hay về dưới dạng form, XML hay địa chỉ
-/// chuyển hướng chứ không chỉ JSON.
+/// A response kept as an example is in the file too, and tokens often come back as a form, XML or a redirect
+/// address, not just JSON.
 #[test]
 fn saved_responses_hide_secrets_whatever_shape_they_come_in() {
     let entry = |path: &str, mime: &str, body: &str, location: &str| {
@@ -219,16 +219,16 @@ fn saved_responses_hide_secrets_whatever_shape_they_come_in() {
     let form = &request(&bundle, "/form").examples[0].response;
     assert_eq!(
         form.body,
-        "access_token=[đã giấu]&scope=repo+user&token_type=bearer"
+        "access_token=[hidden]&scope=repo+user&token_type=bearer"
     );
     assert_eq!(
         form.headers[1].value.as_deref(),
-        Some("https://shop.test/cb?state=ok&access_token=[đã giấu]")
+        Some("https://shop.test/cb?state=ok&access_token=[hidden]")
     );
     let xml = &request(&bundle, "/xml").examples[0].response;
     assert_eq!(
         xml.body,
-        "<r a=\"1\"><token>[đã giấu]</token><ten>Lan &amp; Ân</ten></r>"
+        "<r a=\"1\"><token>[hidden]</token><ten>Lan &amp; Ân</ten></r>"
     );
     assert_eq!(collection_variables(&bundle), Vec::<String>::new());
 }
@@ -271,7 +271,7 @@ fn one(request: &Value, response: &Value) -> Bundle {
     )
 }
 
-/// Chrome chép nguyên chữ đã mã hóa vào `params`; lấy ở đó thì lúc gửi lại bị mã hóa hai lần.
+/// Chrome copies the encoded text into `params`; taking it from there would encode it twice on sending.
 #[test]
 fn a_form_is_read_from_what_was_sent_not_from_the_encoded_table() {
     let bundle = one(
@@ -294,7 +294,7 @@ fn a_form_is_read_from_what_was_sent_not_from_the_encoded_table() {
     assert_eq!(values, ["an@shop.test", "cà phê"]);
 }
 
-/// Body lớn bị cắt nên không còn là JSON đúng, mà token hay nằm ngay đầu.
+/// A large body is cut so it is no longer valid JSON, while tokens usually sit at the start.
 #[test]
 fn a_response_cut_in_the_middle_still_hides_its_token() {
     let body = json!({ "access_token": "gia-tri-bi-cat-91", "items": "x".repeat(1_200_000) });
@@ -331,8 +331,11 @@ fn what_is_left_out_is_always_said() {
         entry("https://a.test/up", broken),
     ] } });
     let notes = notes(&read_with(&file.to_string(), json!({}))).join("\n");
-    assert!(notes.contains("1 mục không phải HTTP"), "{notes}");
-    assert!(notes.contains("body nhị phân không giữ được"), "{notes}");
+    assert!(
+        notes.contains("blob:, extension addresses) were skipped: 1"),
+        "{notes}"
+    );
+    assert!(notes.contains("a binary body cannot be kept"), "{notes}");
 }
 
 #[test]

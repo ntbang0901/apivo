@@ -1,4 +1,4 @@
-//! Lời gọi REST và HTTP: đường dẫn, tham số khai ở resource và body.
+//! REST and HTTP calls: paths, params declared on the resource, and bodies.
 
 use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, RequestDoc};
 
@@ -8,7 +8,7 @@ use crate::{
     xml::Element,
 };
 
-/// Tham số khai ở resource và method: tên, kiểu (`QUERY`, `TEMPLATE`…), giá trị mặc định.
+/// A param declared on a resource or method: name, kind (`QUERY`, `TEMPLATE`…), default value.
 pub struct Parameter {
     name: String,
     style: String,
@@ -16,7 +16,7 @@ pub struct Parameter {
 }
 
 impl<'a> Converter<'a> {
-    /// `call` là thẻ `<restRequest>` hay `<request>` của một method REST, `path` tính từ endpoint.
+    /// `call` is the `<restRequest>` or `<request>` element of a REST method, `path` relative to the endpoint.
     pub fn rest(
         &mut self,
         call: &'a Element,
@@ -47,7 +47,7 @@ impl<'a> Converter<'a> {
         doc
     }
 
-    /// Giá trị của tham số: cái ghi ở lời gọi, không có thì mặc định khai ở resource.
+    /// A param's value: the one on the call, else the default declared on the resource.
     fn parameters(
         &mut self,
         call: &Element,
@@ -60,7 +60,7 @@ impl<'a> Converter<'a> {
             .into_iter()
             .flat_map(Element::elements)
         {
-            // Request của step HTTP khai cả tên và kiểu; request REST chỉ ghi `key` và `value`.
+            // HTTP step requests declare names and kinds; REST requests only write `key` and `value`.
             let (name, value, style) = match one.name.as_str() {
                 "entry" => (
                     one.value("key").to_owned(),
@@ -91,7 +91,7 @@ impl<'a> Converter<'a> {
             let value = self.variables.hide(&one.name, &value);
             let field = Field::new(&one.name, value);
             match one.style.as_str() {
-                // Bước mất liên kết với resource chỉ còn tên và giá trị, nhưng tên có trong đường dẫn.
+                // A step that lost its link to the resource has only names and values, but the names are in the path.
                 _ if path::has_slot(&doc.url, &one.name) => doc.path_params.push(field),
                 "MATRIX" => matrix.extend(
                     field
@@ -126,7 +126,7 @@ impl<'a> Converter<'a> {
             return;
         }
         let media = call.value("mediaType");
-        // SoapUI bỏ phần chữ của request khi đã chọn gửi tham số trong body.
+        // SoapUI drops the request text when params are set to go in the body.
         if call.value("postQueryString") == "true" {
             let params = std::mem::take(&mut doc.params);
             doc.body = if media.starts_with("multipart/") {
@@ -180,7 +180,7 @@ impl<'a> Converter<'a> {
     }
 }
 
-/// Resource ở đường dẫn `wanted` cùng method tên `method`: thẻ `<method>` và tham số khai tới đó.
+/// The resource at path `wanted` with a method named `method`: its `<method>` element and the params up to there.
 pub fn find_method<'a>(
     interface: &'a Element,
     wanted: &str,
@@ -223,7 +223,7 @@ pub fn join(parent: &str, path: &str) -> String {
     }
 }
 
-/// Tham số khai trên đường đi từ resource ngoài cùng tới method, cái gần method hơn thắng.
+/// Params declared from the outermost resource down to the method; the one nearer the method wins.
 pub fn parameters(chain: &[&Element]) -> Vec<Parameter> {
     let mut found: Vec<Parameter> = vec![];
     let declared = chain

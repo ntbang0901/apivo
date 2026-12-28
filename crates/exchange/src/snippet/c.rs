@@ -62,7 +62,7 @@ fn set(code: &mut Code, option: &str, value: impl std::fmt::Display) {
 }
 
 fn method(request: &SnippetRequest, code: &mut Code) {
-    // Body làm curl tự dùng POST. Ghi CUSTOMREQUEST thì nó giữ nguyên method cả khi bị chuyển hướng.
+    // A body makes curl use POST. With CUSTOMREQUEST the method stays even when redirected.
     let implied = if request.has_body() { "POST" } else { "GET" };
     if request.is("HEAD") && !request.has_body() {
         set(code, "NOBODY", "1L");
@@ -89,14 +89,14 @@ fn headers(request: &SnippetRequest, code: &mut Code) -> bool {
         .headers
         .iter()
         .map(|(name, value)| match value.as_str() {
-            // Dấu chấm phẩy là cách curl gửi một header trống.
+            // A semicolon is how curl sends an empty header.
             "" => format!("{name};"),
             value => format!("{name}: {value}"),
         })
         .collect();
     let is_plain = matches!(request.body, SnippetBody::Text(_) | SnippetBody::File(_));
     if is_plain && request.header("content-type").is_none() {
-        // curl tự đặt kiểu form cho mọi body nếu không bảo nó bỏ đi.
+        // curl sets a form type for every body unless told to drop it.
         lines.push("Content-Type:".to_owned());
     }
     if lines.is_empty() {

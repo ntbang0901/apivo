@@ -1,4 +1,4 @@
-//! Đồ dùng chung cho test của các định dạng.
+//! Shared test helpers of the formats.
 
 use std::{
     collections::BTreeMap,
@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 
 use crate::{Beside, Bundle, Chosen, Format, Source, Unreadable, formats};
 
-/// Mọi phần tử của mọi collection, kèm chỗ đứng kiểu `Collection / Folder / Request`.
+/// Every item of every collection, with its place as `Collection / Folder / Request`.
 pub(crate) fn outline(bundle: &Bundle) -> Vec<(String, &Doc)> {
     fn go<'a>(tree: &'a Tree, at: &str, found: &mut Vec<(String, &'a Doc)>) {
         let at = match at {
@@ -43,7 +43,7 @@ pub(crate) fn request<'a>(bundle: &'a Bundle, name: &str) -> &'a RequestDoc {
         Doc::Request(request) if request.name == name => Some(request.as_ref()),
         _ => None,
     });
-    found.unwrap_or_else(|| panic!("không có request {name}: {:?}", places(bundle)))
+    found.unwrap_or_else(|| panic!("no request {name}: {:?}", places(bundle)))
 }
 
 pub(crate) fn socket<'a>(bundle: &'a Bundle, name: &str) -> &'a WebSocketDoc {
@@ -51,7 +51,7 @@ pub(crate) fn socket<'a>(bundle: &'a Bundle, name: &str) -> &'a WebSocketDoc {
         Doc::WebSocket(socket) if socket.name == name => Some(socket.as_ref()),
         _ => None,
     });
-    found.unwrap_or_else(|| panic!("không có WebSocket {name}: {:?}", places(bundle)))
+    found.unwrap_or_else(|| panic!("no WebSocket {name}: {:?}", places(bundle)))
 }
 
 /// Each saved message, as `name (type): content`.
@@ -62,16 +62,14 @@ pub(crate) fn saved_messages(socket: &WebSocketDoc) -> Vec<String> {
 
 pub(crate) fn request_auth(bundle: &Bundle, name: &str) -> Map<String, Value> {
     let auth = request(bundle, name).auth.as_ref();
-    let params = &auth
-        .unwrap_or_else(|| panic!("{name} không có xác thực"))
-        .params;
+    let params = &auth.unwrap_or_else(|| panic!("{name} has no auth")).params;
     params
         .iter()
         .map(|(key, value)| (key.clone(), value.clone()))
         .collect()
 }
 
-/// Biến của collection đầu tiên, dạng `tên=giá trị`, biến bí mật có thêm `*`.
+/// Variables of the first collection as `name=value`, secret ones with `*`.
 pub(crate) fn variables(variables: &[VariableDoc]) -> Vec<String> {
     let row = |one: &VariableDoc| {
         let value = match &one.value {
@@ -88,11 +86,11 @@ pub(crate) fn variables(variables: &[VariableDoc]) -> Vec<String> {
 pub(crate) fn collection_variables(bundle: &Bundle) -> Vec<String> {
     match bundle.collections[0].doc.as_ref() {
         Doc::Collection(doc) => variables(&doc.variables),
-        _ => panic!("không phải collection"),
+        _ => panic!("not a collection"),
     }
 }
 
-/// Mọi thứ sẽ nằm trong file của workspace: giá trị của biến bí mật đã được cất đi chỗ khác.
+/// Everything that will sit in workspace files: secret variable values have been stored elsewhere.
 pub(crate) fn written(bundle: &Bundle) -> String {
     let hide = |variables: &mut Vec<VariableDoc>| {
         for variable in variables.iter_mut().filter(|one| one.secret) {
@@ -124,12 +122,12 @@ impl Listener for Seen {
     }
 }
 
-/// Chạy collection đã nhập bằng engine, với môi trường đầu tiên và `__BASE__` là địa chỉ server thử.
-/// Trả về tên các test, `+` đạt, `-` hỏng, cùng mọi lỗi của script.
+/// Run the imported collection with the engine, with the first environment and `__BASE__` as the test server address.
+/// Returns test names, `+` passed, `-` failed, and every script error.
 pub(crate) async fn run(bundle: &Bundle, server: &Server) -> Vec<String> {
     let mut tree = bundle.collections[0].clone();
     let Doc::Collection(collection) = Arc::make_mut(&mut tree.doc) else {
-        panic!("không phải collection")
+        panic!("not a collection")
     };
     for environment in bundle.environments.iter().take(1) {
         for variable in environment.variables.iter().filter(|one| one.enabled) {
@@ -170,7 +168,7 @@ pub(crate) fn notes(bundle: &Bundle) -> Vec<String> {
     bundle.notes.iter().map(line).collect()
 }
 
-/// Các file nằm cạnh nhau trong bộ nhớ.
+/// Files sitting next to each other in memory.
 #[derive(Default)]
 pub(crate) struct Files(BTreeMap<&'static str, &'static str>);
 
@@ -179,7 +177,7 @@ impl Files {
         Self(files.iter().copied().collect())
     }
 
-    /// Đọc `path` như người dùng vừa chọn nó, với các file khác nằm bên cạnh.
+    /// Read `path` as if the user had just picked it, with the other files beside it.
     pub fn read(&self, name: &str, path: &str) -> Result<Bundle, Unreadable> {
         read_beside(name, self.0[path].as_bytes(), self)
     }
@@ -213,7 +211,7 @@ pub(crate) fn read_beside(
     let format: &dyn Format = *formats()
         .iter()
         .find(|format| format.recognizes(&source))
-        .unwrap_or_else(|| panic!("không định dạng nào nhận {name:?}"));
+        .unwrap_or_else(|| panic!("no format accepts {name:?}"));
     format.read(&source, &Chosen::new(format.options(), &Map::new()), beside)
 }
 

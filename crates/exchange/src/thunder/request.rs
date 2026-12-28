@@ -11,7 +11,7 @@ use crate::{
     script::{Dialect, translate_scripts},
 };
 
-/// Bảng `[{name, value, isDisabled}]`.
+/// A `[{name, value, isDisabled}]` table.
 pub(super) fn rows(value: &Value, key: &str) -> Vec<Field> {
     list_of(value, key)
         .iter()
@@ -41,7 +41,7 @@ pub(super) fn read(
             .partition(|row| row["isPath"] == Value::Bool(true));
         let table =
             |rows_of: Vec<&Value>| rows(&serde_json::json!({ "params": rows_of }), "params");
-        // Bảng tham số đầy đủ hơn phần sau dấu `?`, vì có cả dòng đang tắt.
+        // The params table is more complete than what follows `?`, since it has the disabled rows too.
         if !query.is_empty() {
             doc.params = table(query);
         }
@@ -56,7 +56,7 @@ pub(super) fn read(
     Some(doc)
 }
 
-/// Địa chỉ viết tắt đứng sau "Base URL" trong cài đặt của collection.
+/// The short address that follows "Base URL" in the collection settings.
 fn under(base: &str, url: &str) -> String {
     let is_full = url.contains("://") || url.starts_with("{{");
     if base.is_empty() || url.is_empty() || is_full {
@@ -81,7 +81,7 @@ pub(super) fn scripts(
         after_response: code(&value["postReq"], at, bundle),
     };
     translate_scripts(&mut scripts, Dialect::Thunder, at, bundle);
-    // Thêm sau khi dịch: các lệnh này đã là của `pm`.
+    // Added after translation: these statements are already `pm`.
     let calls = chain::lines(&value["preReq"], ids, is_shared, at, bundle);
     if !calls.is_empty() {
         let own = std::mem::take(&mut scripts.before_request);
@@ -95,7 +95,7 @@ pub(super) fn scripts(
     scripts
 }
 
-/// Script nằm ở `inlineScripts: [{ "script": ["dòng", …] }]`.
+/// Scripts are in `inlineScripts: [{ "script": ["line", …] }]`.
 fn code(holder: &Value, at: &str, bundle: &mut Bundle) -> String {
     if let Value::String(text) = holder {
         return text.clone();
@@ -112,7 +112,9 @@ fn code(holder: &Value, at: &str, bundle: &mut Bundle) -> String {
                 if !is_empty {
                     bundle.note(
                         at,
-                        format!("phần `{key}` của script chưa chuyển được, hãy chép bằng tay"),
+                        format!(
+                            "the `{key}` part of the script could not be converted, copy it by hand"
+                        ),
                     );
                 }
             }
@@ -121,7 +123,7 @@ fn code(holder: &Value, at: &str, bundle: &mut Bundle) -> String {
     match &blocks[..] {
         [] => String::new(),
         [only] => only.clone(),
-        // Mỗi khối có phạm vi riêng, để hai khối cùng khai một tên không làm hỏng nhau.
+        // Each block has its own scope, so two blocks declaring one name do not break each other.
         many => many
             .iter()
             .map(|block| format!("{{\n{block}\n}}"))
@@ -155,7 +157,7 @@ fn blocks_of(value: &Value) -> Vec<String> {
         .collect()
 }
 
-/// `None` là lấy của cấp cha.
+/// `None` inherits from the parent.
 pub(super) fn auth(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthDoc> {
     let kind = field_of(value, "type");
     let found = match kind.as_str() {
@@ -233,7 +235,9 @@ pub(super) fn auth(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
         other => {
             bundle.note(
                 at,
-                format!("chưa có kiểu xác thực {other}, hãy chọn lại ở tab Xác thực"),
+                format!(
+                    "auth type {other} is not supported, choose another on the Authorization tab"
+                ),
             );
             return no_auth();
         }

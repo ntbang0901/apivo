@@ -1,5 +1,5 @@
 meta {
-  name: Danh sách đơn
+  name: List orders
   type: http
   seq: 2
 }
@@ -41,7 +41,7 @@ assert {
 }
 
 tests {
-  test("có đơn", function () {
+  test("has orders", function () {
     expect(res.getBody().items[0].id).to.equal(7);
     expect(bru.getVar("from_folder")).to.equal("có");
   });

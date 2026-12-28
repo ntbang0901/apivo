@@ -1,4 +1,4 @@
-//! Đọc một trang của file `.xlsx`: một file ZIP gồm các file XML.
+//! Read one sheet of an `.xlsx` file: a ZIP of XML files.
 
 use std::io::{Cursor, Read};
 
@@ -6,20 +6,21 @@ use zip::ZipArchive;
 
 use crate::xml::{self, Document, Element};
 
-/// Mỗi phần sau khi giải nén không quá cỡ này, để một file nén độc hại không ăn hết bộ nhớ.
+/// Each part is at most this large once unpacked, so a malicious archive cannot exhaust memory.
 const MOST: u64 = 16 * 1024 * 1024;
 
 type Book<'a> = ZipArchive<Cursor<&'a [u8]>>;
 
-/// Các dòng từ ô `first` trở xuống, mỗi dòng `width` ô. Dòng trống hoàn toàn thì bỏ. `sheet` trống là
-/// trang đầu tiên.
+/// Rows from cell `first` down, `width` cells each. Fully empty rows are dropped. An empty `sheet` means the
+/// first sheet.
 pub fn read(
     bytes: &[u8],
     sheet: &str,
     first: &str,
     width: usize,
 ) -> Result<Vec<Vec<String>>, String> {
-    let mut book = ZipArchive::new(Cursor::new(bytes)).map_err(|_| "file hỏng".to_owned())?;
+    let mut book =
+        ZipArchive::new(Cursor::new(bytes)).map_err(|_| "the file is corrupted".to_owned())?;
     let shared = shared_strings(&mut book);
     let path = sheet_path(&mut book, sheet)?;
     let page = part(&mut book, &path)?;
@@ -50,19 +51,19 @@ pub fn read(
 fn part(book: &mut Book, path: &str) -> Result<Document, String> {
     let entry = book
         .by_name(path)
-        .map_err(|_| format!("file thiếu phần {path}"))?;
+        .map_err(|_| format!("the file is missing part {path}"))?;
     let mut bytes = vec![];
     entry
         .take(MOST + 1)
         .read_to_end(&mut bytes)
-        .map_err(|_| "file hỏng".to_owned())?;
+        .map_err(|_| "the file is corrupted".to_owned())?;
     if bytes.len() as u64 > MOST {
-        return Err("bảng tính quá lớn".into());
+        return Err("the spreadsheet is too large".into());
     }
-    xml::parse(&bytes).map_err(|_| "file hỏng".to_owned())
+    xml::parse(&bytes).map_err(|_| "the file is corrupted".to_owned())
 }
 
-/// Ô chữ chỉ ghi số thứ tự trong danh sách chung. File không có ô chữ thì không có danh sách.
+/// A text cell only stores an index into the shared list. A file without text cells has no list.
 fn shared_strings(book: &mut Book) -> Vec<String> {
     let Ok(document) = part(book, "xl/sharedStrings.xml") else {
         return vec![];
@@ -70,7 +71,7 @@ fn shared_strings(book: &mut Book) -> Vec<String> {
     document.root.children_named("si").map(written).collect()
 }
 
-/// Chữ của một ô, ghép các đoạn định dạng, bỏ phần phiên âm.
+/// The text of a cell, joining formatted runs and leaving out phonetic guides.
 fn written(node: &Element) -> String {
     node.elements()
         .map(|one| match one.name.as_str() {
@@ -93,7 +94,7 @@ fn sheet_path(book: &mut Book, wanted: &str) -> Result<String, String> {
         "" => sheets.first(),
         wanted => sheets.iter().find(|one| one.value("name") == wanted),
     };
-    let sheet = sheet.ok_or_else(|| format!("không có trang \"{wanted}\""))?;
+    let sheet = sheet.ok_or_else(|| format!("there is no sheet \"{wanted}\""))?;
     let id = sheet
         .attributes()
         .find(|(name, _)| name.ends_with(":id"))
@@ -104,7 +105,7 @@ fn sheet_path(book: &mut Book, wanted: &str) -> Result<String, String> {
         .elements()
         .find(|one| one.value("Id") == id)
         .map(|one| one.value("Target").to_owned())
-        .ok_or("file hỏng")?;
+        .ok_or("the file is corrupted")?;
     Ok(match target.strip_prefix('/') {
         Some(full) => full.to_owned(),
         None => format!("xl/{target}"),
@@ -127,7 +128,7 @@ fn value(cell: &Element, shared: &[String]) -> String {
     }
 }
 
-/// `B3` thành cột 1 (đếm từ 0), dòng 3.
+/// `B3` into column 1 (counted from 0), row 3.
 fn position(cell: &str) -> Option<(usize, usize)> {
     let digits = cell.find(|c: char| c.is_ascii_digit())?;
     let (letters, row) = cell.split_at(digits);

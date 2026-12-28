@@ -4,12 +4,12 @@ use serde_json::Value;
 
 const AUTHORIZATION: &str = "authorization";
 
-/// Các cờ về đăng nhập.
+/// Sign-in flags.
 #[derive(Default)]
 pub(super) struct Login {
     user: Option<String>,
     bearer: Option<String>,
-    /// `nhà cung cấp:nhà cung cấp:vùng:dịch vụ`.
+    /// `provider:provider:region:service`.
     sigv4: Option<String>,
     digest: bool,
     ntlm: bool,
@@ -23,12 +23,12 @@ impl Login {
             "aws-sigv4" => self.sigv4 = Some(value.to_owned()),
             "digest" => self.digest = true,
             "ntlm" => self.ntlm = true,
-            other => unreachable!("cờ --{other} chưa có chỗ xử lý"),
+            other => unreachable!("flag --{other} is not handled"),
         }
     }
 
-    /// Header `Authorization` viết tay thắng mọi cờ, như ở curl. `in_url` là tên và mật khẩu viết
-    /// trong địa chỉ.
+    /// A hand-written `Authorization` header beats every flag, as in curl. `in_url` is the name and password written in the
+    /// address.
     pub fn auth(
         &self,
         headers: &mut Vec<Field>,
@@ -54,8 +54,11 @@ impl Login {
             Some(user) => match user.split_once(':') {
                 Some((user, password)) => (user.to_owned(), password.to_owned()),
                 None => {
-                    // Không nhắc lại tên, vì có nơi dùng chính khóa bí mật làm tên.
-                    notes.push("lệnh không ghi mật khẩu; hãy điền ở mục Xác thực".into());
+                    // Do not repeat the name, since some put the secret key itself there.
+                    notes.push(
+                        "the command has no password; enter it in the Authorization settings"
+                            .into(),
+                    );
                     (user.clone(), String::new())
                 }
             },
@@ -86,7 +89,7 @@ fn doc(kind: &str, params: &[(&str, &str)]) -> AuthDoc {
     }
 }
 
-/// `None` khi header không phải kiểu app có ô riêng để điền, lúc đó giữ nguyên header.
+/// `None` when the header is not a type the app has fields for, in which case the header is kept as is.
 fn from_header(value: &str) -> Option<AuthDoc> {
     let (scheme, rest) = value.split_once(' ')?;
     let rest = rest.trim();
@@ -101,12 +104,12 @@ fn from_header(value: &str) -> Option<AuthDoc> {
     Some(doc("basic", &[("username", user), ("password", password)]))
 }
 
-/// Thiếu vùng hay dịch vụ thì curl lấy từ tên máy chủ: `dịch-vụ.vùng.amazonaws.com`.
+/// Without a region or service curl takes them from the host name: `service.region.amazonaws.com`.
 fn aws(scope: &str, host: &str, user: &str, password: &str, notes: &mut Vec<String>) -> AuthDoc {
     let mut scope = scope.split(':');
     let providers = [scope.next(), scope.next()];
     if providers[0].is_some_and(|name| !name.eq_ignore_ascii_case("aws")) {
-        notes.push("app chỉ ký theo cách của AWS, không ký theo nhà cung cấp khác".into());
+        notes.push("the app only signs the AWS way, not for other providers".into());
     }
     let mut labels = host.split('.');
     let (service, region) = (labels.next(), labels.next());

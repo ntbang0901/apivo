@@ -1,4 +1,4 @@
-/// Thay từng đoạn nằm giữa `open` và `close`. `change` trả `None` thì đoạn đó giữ nguyên.
+/// Replace each segment between `open` and `close`. When `change` returns `None` the segment stays.
 pub(crate) fn rewrite(
     text: &str,
     open: &str,
@@ -12,7 +12,7 @@ pub(crate) fn rewrite(
         let Some(length) = inside.find(close) else {
             break;
         };
-        // `{{ a {{b}}`: cặp trong cùng mới là một biến.
+        // `{{ a {{b}}`: the innermost pair is a variable.
         let start = start + inside[..length].rfind(open).map_or(0, |at| at + open.len());
         let inside = &rest[start + open.len()..];
         let length = inside.find(close).unwrap_or(0);

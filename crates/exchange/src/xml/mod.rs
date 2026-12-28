@@ -1,7 +1,7 @@
-//! Đọc XML thành một cây nhỏ cho các định dạng dựa trên XML: WSDL, XSD, WADL, SoapUI, JMeter.
+//! Read XML into a small tree for the XML-based formats: WSDL, XSD, WADL, SoapUI, JMeter.
 //!
-//! File của người lạ không được sai app đọc file hay gọi mạng: DTD bị bỏ qua, thực thể tự định nghĩa
-//! bị từ chối.
+//! A stranger's file must not make the app read files or call the network: DTDs are ignored and custom entities
+//! are rejected.
 
 mod element;
 mod parse;

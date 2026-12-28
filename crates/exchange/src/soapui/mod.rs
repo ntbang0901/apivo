@@ -1,4 +1,4 @@
-//! Project của SoapUI và ReadyAPI: một file XML, hoặc một thư mục (composite project).
+//! SoapUI and ReadyAPI projects: one XML file, or a folder (composite project).
 
 mod assertions;
 mod auth;
