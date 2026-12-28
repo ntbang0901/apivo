@@ -123,7 +123,7 @@ impl Handle {
             *said = Some((Some(number), reason.clone()));
         }
         // Counted from now, not from when it is written: if the server stops reading, the goodbye never
-        // ghi xong.
+        // finishes writing.
         let cut = Arc::clone(&self.cut);
         tokio::spawn(async move {
             tokio::time::sleep(FAREWELL).await;

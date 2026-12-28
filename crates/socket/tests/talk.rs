@@ -191,7 +191,7 @@ async fn control_frames_the_standard_forbids_are_not_sent() {
     let long = "ộ".repeat(42);
     let refused = handle.close(1000, long).await;
     assert_eq!(refused, Err(Refused::ReasonTooLong(126)));
-    // Bị từ chối thì kết nối còn nguyên.
+    // A refusal leaves the connection intact.
     handle.text("vẫn nối".into()).await.unwrap();
     assert_eq!(next(&mut notices).await, message(false, "vẫn nối"));
 }
