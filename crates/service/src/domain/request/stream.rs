@@ -1,5 +1,5 @@
-//! Response đang về: phần thân được giữ ở phía Rust và che như khi đã nhận xong. Giao diện nhận sự kiện
-//! báo có thêm, rồi đọc phần mới qua `response.tail` và `response.events`.
+//! A response still arriving: the body stays in Rust, masked as when complete. The UI gets events
+//! that there is more and reads new parts with `response.tail` and `response.events`.
 
 use std::{
     sync::{Arc, Mutex},
@@ -16,7 +16,7 @@ use ts_rs::TS;
 use super::report::mime;
 use crate::{domain::response::kind::ContentKind, route::Route, space::lock};
 
-/// Cách nhau ít nhất chừng này giữa hai lần báo, để trang không phải vẽ lại theo từng đoạn.
+/// Minimum gap between two notifications, so the page does not redraw per chunk.
 pub(super) const EVERY: Duration = Duration::from_millis(80);
 
 mod routes;
@@ -25,13 +25,13 @@ pub(super) fn routes() -> Vec<Route> {
     routes::routes()
 }
 
-/// Vì sao phần thân không trọn.
+/// Why the body is incomplete.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum CutBy {
-    /// Người dùng bấm dừng.
+    /// The user pressed stop.
     Stopped,
-    /// Đứt kết nối hoặc server trả sai giữa chừng.
+    /// Connection lost or the server answered wrongly midway.
     Broken,
     Timeout,
     TooLarge,
@@ -44,9 +44,9 @@ pub struct CutView {
 }
 
 pub(crate) struct Live {
-    /// Tên của response trong bộ nhớ, giữ nguyên khi đã nhận xong.
+    /// Name of the response in memory, kept once complete.
     pub id: String,
-    /// Lần gửi đang chạy.
+    /// The running send.
     pub send: String,
     halt: Arc<Halt>,
     state: Mutex<Incoming>,
@@ -54,33 +54,33 @@ pub(crate) struct Live {
 
 #[derive(Default)]
 struct Incoming {
-    /// Tăng mỗi lần có lượt mới, lúc đó phần đã đọc trước phải bỏ.
+    /// Bumped on each new attempt; what was read before must be dropped.
     turn: u32,
-    /// Bước vừa sang mà chưa báo.
+    /// A step moved to but not reported yet.
     step: Option<Step>,
     head: Option<Head>,
     head_at: Option<Instant>,
     kind: Option<ContentKind>,
     bytes: u64,
-    /// Có từ đoạn đầu tiên, vì bộ mã đoán theo cả nội dung.
+    /// Set from the first chunk, since charset detection uses all content.
     reader: Option<charset::Reader>,
-    /// Đuôi chữ có thể là phần đầu của một giá trị phải che, nên chưa cho ra.
+    /// The text tail may start a value to mask, so it is held back.
     held: String,
-    /// Chữ đã che, chỉ dài thêm.
+    /// Masked text, only grows.
     shown: String,
     events: sse::Reader,
-    /// Mỗi sự kiện về sau header bao nhiêu mili giây.
+    /// Milliseconds after headers for each event.
     arrivals: Vec<u32>,
     cut: Option<CutView>,
     redactor: Redactor,
     vaulted: Redactor,
-    /// Đã đổi từ lần báo trước.
+    /// Changed since the last notification.
     changed: bool,
-    /// Đã nhận xong phần thân.
+    /// The body is complete.
     done: bool,
 }
 
-/// Phần đã nhận, tới lúc hỏi.
+/// What has arrived, as of asking.
 pub(crate) struct Progress {
     pub turn: u32,
     pub status: u16,
@@ -99,13 +99,13 @@ impl Live {
         }
     }
 
-    /// Những gì phải che, biết trước khi có response.
+    /// What must be masked, known before the response.
     pub fn veil(&self, redactor: Redactor, vaulted: Redactor) {
         let mut state = lock(&self.state);
         (state.redactor, state.vaulted) = (redactor, vaulted);
     }
 
-    /// Bước vừa sang từ lần hỏi trước, khi còn chưa có header.
+    /// A step moved to since last asked, while no header yet.
     pub fn step(&self) -> Option<Step> {
         let mut state = lock(&self.state);
         let step = state.step.take()?;
@@ -117,7 +117,7 @@ impl Live {
         })
     }
 
-    /// `None` khi chưa có header, hoặc không có gì mới từ lần gọi trước.
+    /// `None` when no header yet, or nothing new since the last call.
     pub fn news(&self) -> Option<Progress> {
         let mut state = lock(&self.state);
         let status = state.head.as_ref()?.status;
@@ -130,7 +130,7 @@ impl Live {
         })
     }
 
-    /// Hết nhận: cho ra phần còn giữ lại, trả về lúc về của các sự kiện và vì sao không trọn.
+    /// Receiving is over: release what is held, return event times and why it was incomplete.
     pub fn end(&self) -> (Vec<u32>, Option<CutView>) {
         let mut state = lock(&self.state);
         state.finish();
@@ -144,7 +144,7 @@ impl Live {
 }
 
 impl Incoming {
-    /// Cho ra phần còn giữ lại. Gọi lại lần nữa cũng không sao.
+    /// Releases what is held. Calling again is harmless.
     fn finish(&mut self) {
         let rest = self.reader.take().map(charset::Reader::finish);
         self.held.push_str(&rest.unwrap_or_default());

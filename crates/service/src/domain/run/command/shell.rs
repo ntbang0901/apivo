@@ -1,9 +1,9 @@
-//! Ghép lệnh cho shell kiểu POSIX, thứ mà các máy CI dùng.
+//! Composes commands for POSIX shells, which CI machines use.
 
-/// Dài hơn thế này thì mỗi cờ xuống một dòng.
+/// Longer than this puts each flag on its own line.
 const WIDTH: usize = 90;
 
-/// Biến mà shell và hệ điều hành đặt sẵn.
+/// Variables the shell and operating system predefine.
 const TAKEN: [&str; 15] = [
     "HOME", "HOST", "HOSTNAME", "LANG", "LOGNAME", "MAIL", "OLDPWD", "PATH", "PWD", "SHELL",
     "TERM", "TMPDIR", "TZ", "UID", "USER",
@@ -31,7 +31,7 @@ impl Line {
     }
 
     pub fn flag(&mut self, name: &str, value: &str) {
-        // Giá trị mở đầu bằng "-" mà đứng riêng thì bị đọc thành một cờ khác.
+        // A value starting with "-" standing alone would be read as another flag.
         let joint = if value.starts_with('-') && name.starts_with("--") {
             "="
         } else {
@@ -40,16 +40,17 @@ impl Line {
         self.parts.push(format!("{name}{joint}{}", quote(value)));
     }
 
-    /// Đặt biến bằng giá trị của biến môi trường `holder`, để bí mật không nằm trong lệnh.
+    /// Sets a variable from environment variable `holder`, so the secret is not in the command.
     pub fn variable(&mut self, name: &str, holder: &str) {
         self.parts
             .push(format!("--env-var {}={}", quote(name), taken_from(holder)));
     }
 
-    /// Câu trả lời cũng nằm trong biến môi trường, không bao giờ nằm trong lệnh.
+    /// Answers also come from environment variables, never written in the command.
     pub fn answer(&mut self, name: &str, holder: &str) {
         self.parts
-            // Viết liền bằng dấu bằng, để tên mở đầu bằng dấu gạch không bị đọc thành một cờ khác.
+            // Joined with an equals sign, so a name starting with a dash is not read as another
+            // flag.
             .push(format!("--answer={}={}", quote(name), taken_from(holder)));
     }
 
@@ -69,12 +70,13 @@ pub(super) fn quote(text: &str) -> String {
     }
 }
 
-/// Quên đặt biến môi trường thì shell báo tên biến rồi dừng, thay vì gửi đi một giá trị trống.
+/// If the environment variable is unset the shell names it and stops, rather than sending an empty
+/// value.
 fn taken_from(holder: &str) -> String {
     format!("\"${{{holder}:?}}\"")
 }
 
-/// Tên biến môi trường cho biến này. Shell chỉ nhận chữ cái ASCII, số và "_".
+/// The environment variable for this variable. Shells accept only ASCII letters, digits and "_".
 pub(super) fn holder(name: &str, taken: &[(String, String)]) -> String {
     let letter = |letter: char| match letter.is_ascii_alphanumeric() {
         true => letter.to_ascii_uppercase(),
@@ -84,7 +86,7 @@ pub(super) fn holder(name: &str, taken: &[(String, String)]) -> String {
     if base.is_empty() || base.starts_with(|first: char| first.is_ascii_digit()) {
         base.insert(0, '_');
     }
-    // Máy nào cũng có sẵn những biến này, nên lệnh sẽ lặng lẽ gửi giá trị của máy.
+    // Every machine has these, so the command would silently send the machine's value.
     if TAKEN.contains(&base.as_str()) {
         base.insert_str(0, "MY_");
     }

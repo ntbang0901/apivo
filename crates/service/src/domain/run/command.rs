@@ -1,4 +1,4 @@
-//! Dựng lệnh `s1post run` cho cùng những lựa chọn trên màn hình, để đưa vào CI.
+//! Builds the `s1post run` command for the same choices as on screen, for CI.
 
 mod needs;
 mod shell;
@@ -28,85 +28,87 @@ pub(super) struct ShowCommand {
     targets: Vec<String>,
     config: RunConfig,
     environment: Option<String>,
-    /// Ghi thêm báo cáo JUnit cho CI đọc.
+    /// Also write a JUnit report for CI.
     #[serde(default)]
     junit: bool,
 }
 
-/// Điều mà lệnh này làm khác với khi chạy trong app.
+/// What this command does differently from running in the app.
 #[derive(Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub(super) enum RunCommandGap {
-    /// Biến bí mật không nằm trong file. Lệnh lấy chúng từ biến môi trường của máy chạy.
+    /// Secret variables are not in the file. The command takes them from environment variables of
+    /// the machine running it.
     Secrets {
         variables: Vec<String>,
     },
-    /// Biến đang có giá trị riêng trên máy này, dòng lệnh chỉ thấy giá trị trong file.
+    /// Variables with local values here; the command line only sees file values.
     LocalValues {
         variables: Vec<String>,
     },
-    /// Câu phải trả lời mà không có sẵn giá trị. Lệnh lấy câu trả lời từ biến môi trường.
+    /// Questions that need an answer and have no default. The command takes it from an environment
+    /// variable.
     Questions {
         names: Vec<String>,
         variables: Vec<String>,
     },
-    /// Câu có sẵn giá trị. Lệnh không kèm `--answer` cho chúng.
+    /// Questions with a default. The command passes no `--answer` for them.
     Presets {
         names: Vec<String>,
     },
-    /// Mục trong két. Máy chạy phải có két chứa đúng những tên này.
+    /// Vault items. The machine needs a vault with exactly these names.
     Vault {
         names: Vec<String>,
-        /// Script còn đọc những mục mà tên chỉ biết được lúc chạy.
+        /// Scripts also read items whose names are only known at run time.
         unlisted: bool,
     },
-    /// Lệnh cho mọi script dùng két.
+    /// The command lets every script use the vault.
     VaultScripts,
-    /// Profile phải có trong `~/.aws` của máy chạy.
+    /// Profiles that must be in `~/.aws` on that machine.
     Aws {
         profiles: Vec<String>,
     },
-    /// Request phải có người đăng nhập trên trình duyệt, máy chạy thì không có ai.
+    /// A request needs browser sign-in, and nobody is there on that machine.
     Logins {
         requests: Vec<String>,
     },
-    /// Chọn chạy cùng lúc theo folder thì chỉ có trong cách chạy đã lưu.
+    /// Running folders concurrently only exists in saved run setups.
     Together,
-    /// Mỗi collection một lệnh, nên biến không truyền sang collection sau.
+    /// One command per collection, so variables do not carry to the next.
     Split,
-    /// Cookie đang có trong app không theo sang.
+    /// Cookies in the app do not carry over.
     Cookies,
     Proxy,
     Certificates,
-    /// File dữ liệu nằm ngoài workspace, máy khác sẽ không có.
+    /// Data files outside the workspace, which other machines will not have.
     DataOutside,
 }
 
 #[derive(Debug, Serialize, TS)]
 pub(super) struct RunCommand {
-    /// Lệnh phải chạy từ thư mục này.
+    /// The command must run from this directory.
     folder: String,
     command: String,
     gaps: Vec<RunCommandGap>,
 }
 
-/// Mọi thứ của lần chạy này nằm trong file của workspace.
+/// Everything of this run is in workspace files.
 struct Found {
     course: Course,
-    /// Thư mục của từng collection.
+    /// The directory of each collection.
     homes: Vec<PathBuf>,
     environment: Option<PathBuf>,
     rows: Option<RowsNamed>,
     needs: Needs,
-    /// Giá trị của từng cờ `--use-mock`.
+    /// The values of each `--use-mock` flag.
     mocks: Vec<String>,
 }
 
-/// Dataset và view của `config.rows`, gọi theo cách dòng lệnh hiểu.
+/// Dataset and view of `config.rows`, as the command line understands them.
 struct RowsNamed {
     dataset: PathBuf,
     view: String,
-    /// Dataset đọc file nằm ngoài workspace.
+    /// The dataset reads files outside the workspace.
     outside: bool,
 }
 
@@ -116,7 +118,7 @@ impl RowsNamed {
         let Doc::Dataset(doc) = entry.doc.as_ref() else {
             return Err(StoreError::NotFound(from.dataset.clone()));
         };
-        // Tên đọc dễ hơn ID, trừ khi nó trùng với ID của một view khác.
+        // Names read better than IDs, unless one equals another view's ID.
         let view = doc
             .view(&from.view)
             .filter(|view| {
@@ -161,7 +163,7 @@ impl Found {
                         .mocks()
                         .iter()
                         .filter(|id| files.get(id).is_ok_and(|entry| entry.doc.name() == name));
-                    // Dòng lệnh không chọn được giữa hai mock trùng tên.
+                    // The command line cannot choose between two same-named mocks.
                     let mock = if same.count() > 1 { &wanted.mock } else { name };
                     let whole = format!("{} {mock} {}", wanted.url.trim(), wanted.scenario.trim());
                     Ok::<_, StoreError>(whole.trim_end().to_owned())
@@ -200,7 +202,8 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
     let saved = saved(legs, params);
     let as_is = config.order.is_empty() && config.skip.is_empty();
     let whole = as_is && legs.iter().all(|leg| targets.contains(&leg.tree.id));
-    // Tên request chỉ có nghĩa trong một collection, nên chọn từng phần thì mỗi collection một lệnh.
+    // Request names only mean something within one collection, so partial selections give one
+    // command per collection.
     let one_line = whole || saved.is_some() || legs.len() == 1;
     let size = if one_line { legs.len() } else { 1 };
     if !one_line {
@@ -244,7 +247,7 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
         if needs.vault_scripts {
             line.switch("--allow-vault-scripts");
         }
-        // Cờ này đè lên profile của mọi request, nên chỉ thêm khi cả lần chạy dùng một profile.
+        // This flag overrides every request's profile, so only add it when the whole run uses one.
         if let Some(profile) = needs.aws.first().filter(|_| needs.aws.len() == 1) {
             line.flag("--aws-profile", profile);
         }
@@ -294,7 +297,7 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
     })
 }
 
-/// Biến bí mật đang dùng, kèm tên biến môi trường sẽ chứa giá trị của nó.
+/// Secret variables in use, with the environment variable that will hold each value.
 fn variables(
     ctx: &Ctx,
     legs: &[Leg],
@@ -312,7 +315,8 @@ fn variables(
             };
             for variable in layer.variables.iter().filter(|variable| variable.enabled) {
                 let name = &variable.name;
-                // Lấy từ két thì file đã ghi sẵn chỗ lấy, máy khác chỉ cần két.
+                // Vault-backed values already name their source in the file; the other machine only
+                // needs the vault.
                 if variable.secret && variable.vault_item().is_some() {
                     continue;
                 }
@@ -335,7 +339,8 @@ fn variables(
     Ok(secrets)
 }
 
-/// Mỗi câu hỏi kèm tên biến môi trường sẽ chứa câu trả lời, không trùng tên nào của biến bí mật.
+/// Each question with the environment variable holding its answer, not clashing with secret
+/// variables.
 fn asked(questions: &[String], secrets: &[(String, String)]) -> Vec<(String, String)> {
     let mut taken = secrets.to_vec();
     for name in questions {
@@ -345,7 +350,7 @@ fn asked(questions: &[String], secrets: &[(String, String)]) -> Vec<(String, Str
     taken.split_off(secrets.len())
 }
 
-/// Tên cách chạy đã lưu mà màn hình đang giữ nguyên.
+/// The saved run setup name, while the screen still matches it.
 fn saved<'a>(legs: &'a [Leg], params: &ShowCommand) -> Option<&'a str> {
     let [leg] = legs else {
         return None;
@@ -386,7 +391,7 @@ fn items(line: &mut Line, leg: &Leg, params: &ShowCommand) {
     }
 }
 
-/// Đường dẫn của một folder hay request, chưa kể tên collection.
+/// A folder or request path without the collection name.
 fn path_to(tree: &Tree, id: &str) -> Option<String> {
     tree.children.iter().find_map(|child| {
         let name = child.doc.name();
@@ -397,7 +402,7 @@ fn path_to(tree: &Tree, id: &str) -> Option<String> {
     })
 }
 
-/// Đường dẫn dễ đọc hơn ID, nhưng chỉ dùng khi nó chỉ đúng một chỗ.
+/// A path reads better than an ID, but is used only when it points at one place.
 fn named(collection: &Collection, id: &str, path: &str) -> String {
     let at = |key: &str| places(collection, &Selection::InOrder(vec![key.to_owned()])).ok();
     match at(path) == at(id) && !path.starts_with('-') {
@@ -453,7 +458,7 @@ fn choices(line: &mut Line, config: &RunConfig) {
     }
 }
 
-/// Những cài đặt chung của app làm đổi cách gửi mà file của workspace không ghi lại.
+/// App-wide settings that change how sends work and are not in workspace files.
 fn network(line: &mut Line, settings: &AppSettings) {
     let send = &settings.send;
     if send.verify_tls == Some(false) {

@@ -100,7 +100,7 @@ pub(crate) struct Outgoing {
     pub place: Place,
 }
 
-/// Tài liệu không ghi loại là request HTTP.
+/// A document with no type is an HTTP request.
 fn request_unless_said<'de, D: Deserializer<'de>>(from: D) -> Result<Doc, D::Error> {
     let mut doc = Map::deserialize(from)?;
     doc.entry("kind").or_insert_with(|| "request".into());
@@ -109,7 +109,7 @@ fn request_unless_said<'de, D: Deserializer<'de>>(from: D) -> Result<Doc, D::Err
 
 #[derive(Deserialize, TS)]
 struct SendParams {
-    /// Tên do giao diện đặt, để hủy được lần gửi này.
+    /// A name the UI gives, to cancel this send.
     send: String,
     request: Compose,
 }
@@ -172,7 +172,7 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
         space.save_cookies(&ctx.app)?;
     }
     history::remember(&ctx, &compose, &plan, &mut report, &recorder).await?;
-    // Chỉ cho lần vừa gửi, không ghi vào lịch sử.
+    // Only for this send; not recorded in history.
     let refused = report.response.as_ref();
     if refused.is_some_and(|response| matches!(response.status, 401 | 403)) {
         report.stale = replies.vault.outside.drop_stale(&ctx.app);
@@ -193,7 +193,7 @@ impl Plan {
         self.options_among(ctx, &Replies::default())
     }
 
-    /// `replies` là những gì người dùng đã trả lời ở phần khác của cùng lần gửi hay lần chạy.
+    /// `replies` is what the user already answered elsewhere in the same send or run.
     pub(crate) fn options_among(&self, ctx: &Ctx, replies: &Replies) -> RunOptions {
         let settings = ctx.settings();
         let answers = self.answers.clone();
@@ -217,13 +217,13 @@ impl Plan {
         }
     }
 
-    /// Script có thể đã đổi biến; giữ lại cho lần sau.
+    /// Scripts may have changed variables; keep them for next time.
     pub(crate) fn absorb(&self, ctx: &Ctx, outcome: &RunOutcome) -> Result<(), ApiError> {
         keep_variables(ctx, &self.scopes(), &outcome.scopes)
     }
 }
 
-/// Giữ những gì script đã đổi trong biến. `before` là biến lúc đầu, còn đủ ID của từng nơi.
+/// Keeps what scripts changed in variables. `before` is the initial variables, with every scope ID.
 pub(crate) fn keep_variables(ctx: &Ctx, before: &Scopes, after: &Scopes) -> Result<(), ApiError> {
     let values = Values {
         db: ctx.db(),
@@ -236,7 +236,7 @@ pub(crate) fn keep_variables(ctx: &Ctx, before: &Scopes, after: &Scopes) -> Resu
     Ok(())
 }
 
-/// Cách gửi mặc định của app, ở dạng engine đọc.
+/// The app's default sending options, as the engine reads them.
 pub(crate) fn defaults(settings: &AppSettings) -> Settings {
     let mut send = settings.send.clone();
     if !settings.send_no_cache {
@@ -250,13 +250,13 @@ struct CancelSend {
     send: String,
 }
 
-/// `false` khi lần gửi đó đã xong từ trước.
+/// `false` when that send had already finished.
 async fn cancel(ctx: Ctx, params: CancelSend) -> Result<bool, ApiError> {
     Ok(ctx.space()?.cancel(&params.send))
 }
 
-/// Request sẽ được gửi đi, sau khi thay biến và thêm các header tự sinh. Không chạy script nào và
-/// không gọi mạng.
+/// The request that would be sent, after substitution and generated headers. Runs no script and
+/// uses no network.
 async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
     let headers = params.doc.common().map(|common| common.headers.to_vec());
     let headers = headers.unwrap_or_default();
@@ -296,7 +296,8 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
             }
             PreviewView {
                 method: request.method.clone(),
-                // Địa chỉ này hiện ngay dưới bảng Params, nên cả biến bí mật cũng phải che.
+                // This address shows right under the Params table, so secret variables are masked
+                // too.
                 url: redactor
                     .known(&vaulted.known(&request.url.to_string()))
                     .into_owned(),
@@ -315,7 +316,8 @@ async fn preview(ctx: Ctx, params: Outgoing) -> Result<PreviewView, ApiError> {
     })
 }
 
-/// Header `name` đã gõ có đi ra dây với giá trị khác, ví dụ vì mục Xác thực đặt đè.
+/// A typed header `name` goes on the wire with another value, for example overridden by the
+/// Authorization section.
 fn is_replaced(name: &str, typed: &RequestDef, sent: &Request) -> bool {
     let named = |other: &str| other.trim().eq_ignore_ascii_case(name);
     let typed: Vec<&str> = typed
@@ -328,7 +330,7 @@ fn is_replaced(name: &str, typed: &RequestDef, sent: &Request) -> bool {
     !typed.is_empty() && !sent.any(|header| typed.contains(&header.value.trim()))
 }
 
-/// Những header app tự đặt khi xin mở WebSocket, thay cho dòng cùng tên người dùng gõ.
+/// Headers the app sets itself when opening a WebSocket, replacing same-named typed rows.
 fn add_handshake(headers: &mut Vec<PreviewHeader>) {
     for (name, value) in Handshake::new(vec![]).headers() {
         headers.retain(|header| !header.name.eq_ignore_ascii_case(&name));
@@ -345,8 +347,8 @@ fn add_handshake(headers: &mut Vec<PreviewHeader>) {
     }
 }
 
-/// Dựng và ký request của `plan` nhưng không gửi. Script trong đó, nếu còn, vẫn chạy. Không đưa két vào
-/// thì `{{vault:tên}}` là một biến như mọi biến khác.
+/// Builds and signs the request of `plan` without sending. Its scripts, if any, still run. Without
+/// the vault `{{vault:name}}` is a variable like any other.
 pub(crate) async fn rehearse(
     ctx: &Ctx,
     plan: &Plan,
@@ -369,7 +371,7 @@ pub(crate) fn without_scripts(collection: &mut Collection) {
     keep_scripts(collection, |_| false);
 }
 
-/// Bỏ những script mà `keep` không nhận, ở mọi cấp.
+/// Drops scripts `keep` rejects, at every level.
 pub(crate) fn keep_scripts(collection: &mut Collection, keep: impl Fn(&Event) -> bool) {
     fn walk(nodes: &mut [Node], keep: &impl Fn(&Event) -> bool) {
         for node in nodes {
@@ -386,7 +388,7 @@ pub(crate) fn keep_scripts(collection: &mut Collection, keep: impl Fn(&Event) ->
     walk(&mut collection.nodes, &keep);
 }
 
-/// Các layer biến mà một request dùng.
+/// The variable layers a request uses.
 pub(crate) struct Layers {
     pub environments: Vec<Layer>,
     pub collection: Option<Layer>,

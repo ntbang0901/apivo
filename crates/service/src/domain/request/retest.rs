@@ -1,4 +1,4 @@
-//! Chạy lại test của một request với response đang có, không gửi lại chính request đó.
+//! Reruns a request's tests against the current response without resending it.
 
 use std::sync::Arc;
 
@@ -24,13 +24,13 @@ pub(super) fn routes() -> Vec<Route> {
 
 #[derive(Deserialize, TS)]
 struct RetestParams {
-    /// Request đang soạn, với script vừa sửa.
+    /// The request being composed, with the edited scripts.
     request: Compose,
-    /// Kết quả của lần gửi có response cần kiểm tra.
+    /// The result of the send whose response is tested.
     report: SendReport,
 }
 
-/// Trả về kết quả cũ, chỉ thay phần do script sau response tạo ra.
+/// Returns the old result with only the post-response script parts replaced.
 async fn retest(ctx: Ctx, params: RetestParams) -> Result<SendReport, ApiError> {
     let RetestParams {
         request,
@@ -48,7 +48,7 @@ async fn retest(ctx: Ctx, params: RetestParams) -> Result<SendReport, ApiError> 
 
     let owners = Owners::of(&plan.collection, &plan.target);
     let redactor = recorder.redactor();
-    // Test chạy trước khi gửi vẫn là của lần gửi đó.
+    // Tests run before sending still belong to that send.
     let before = ScriptPhase::BeforeRequest;
     report.tests.retain(|test| test.phase == before);
     report.script_errors.retain(|one| one.phase == before);
@@ -91,7 +91,7 @@ fn replay(ctx: &Ctx, report: &SendReport) -> Result<Replay, ApiError> {
         headers: headers(hop.map(|hop| &hop.headers[..]).unwrap_or_default()),
         response: ResponseView {
             status: response.status,
-            // HTTP/2 không gửi phần chữ, và script phải thấy đúng như lúc gửi thật.
+            // HTTP/2 sends no reason phrase, and scripts must see exactly what a real send gave.
             reason: match response.version.starts_with("HTTP/1") {
                 true => response.reason.clone(),
                 false => String::new(),

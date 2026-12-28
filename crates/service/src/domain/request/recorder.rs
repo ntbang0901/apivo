@@ -32,32 +32,31 @@ use crate::{
 const TOO_MANY_SECRETS: &str = "A body holds too many tokens, so the app only remembers the first 10,000. \
      Scripts that print the rest will not have them masked.";
 
-/// Nghe một lần gửi: đẩy từng dòng ra console ngay khi có, và giữ lại kết quả cuối.
+/// Listens to one send: pushes each console line at once and keeps the final result.
 pub(crate) struct Recorder {
     ctx: Ctx,
-    /// Trống khi chỉ xem trước, lúc đó không có gì để ghi ra console.
+    /// Empty for previews, which write nothing to the console.
     send: Option<String>,
-    /// Học thêm trong lúc chạy, vì script và server có thể đưa ra bí mật mới, ví dụ token vừa đăng
-    /// nhập được.
+    /// Learns during the run, since scripts and servers may produce new secrets, such as a fresh
+    /// token.
     redactor: Mutex<Redactor>,
-    /// Chỉ những giá trị lấy từ két. Thứ khác thì người dùng bấm để xem được, còn giá trị trong két
-    /// không rời khỏi phía Rust.
+    /// Only vault values. Others the user can click to reveal, while vault values never leave Rust.
     vaulted: Mutex<Redactor>,
-    /// Như `vaulted`, thêm các biến người dùng đánh dấu bí mật. Dành cho trang hiển thị: ở đó không có
-    /// nút bấm để xem, mà trang lại lưu được thành file.
+    /// Like `vaulted`, plus variables the user marked secret. For display pages: they have no
+    /// reveal button and can be saved to a file.
     veiled: Mutex<Redactor>,
-    /// Đã biết thêm bí mật từ lần cuối soát lại các dòng đã ghi.
+    /// A new secret was learnt since lines were last rechecked.
     learned: AtomicBool,
     owners: Owners,
     target: String,
     environment: Option<String>,
     last: Mutex<Option<Arc<ItemReport>>>,
     barred: Mutex<Barred>,
-    /// Những lượt đi ra mạng của chính request.
+    /// Exchanges of the request itself.
     own: Mutex<Vec<Delivery>>,
-    /// Các dòng console đã ghi, kèm sự kiện gốc để che lại khi biết thêm bí mật.
+    /// Console lines written, with their events, to mask again when more secrets are learnt.
     written: Mutex<VecDeque<(u64, Event)>>,
-    /// Nơi response hiện dần, khi có người đang chờ xem.
+    /// Where the response appears progressively, when someone is watching.
     live: Option<Arc<Live>>,
 }
 
@@ -86,7 +85,7 @@ impl Recorder {
         self
     }
 
-    /// Che thêm những giá trị két mà các lượt trước của cùng một kết nối đã dùng.
+    /// Also masks vault values used by earlier sends of the same connection.
     pub fn seeded(self, vaulted: Redactor) -> Self {
         Self {
             vaulted: Mutex::new(vaulted),
@@ -94,7 +93,7 @@ impl Recorder {
         }
     }
 
-    /// Kết quả của chính request, không tính các request do script gửi.
+    /// The request's own result, not script requests.
     pub fn answer(&self) -> Option<Arc<ItemReport>> {
         lock(&self.last).clone()
     }
@@ -108,7 +107,7 @@ impl Recorder {
         lock(&self.vaulted).clone()
     }
 
-    /// Biết cả những bí mật mà script vừa nhận hoặc vừa tính ra.
+    /// Also knows secrets a script just received or computed.
     pub fn redactor(&self) -> Redactor {
         lock(&self.redactor).clone()
     }
@@ -141,7 +140,7 @@ impl Recorder {
         view.without(&lock(&self.veiled))
     }
 
-    /// Request mà script gọi chạy kèm nằm ở chỗ khác trong collection.
+    /// A request a script calls lives elsewhere in the collection.
     fn owners(&self, item: &ItemInfo) -> Owners {
         if item.id == self.target {
             self.owners.clone()
@@ -150,7 +149,7 @@ impl Recorder {
         }
     }
 
-    /// Một sự kiện thành các dòng console, đã che theo những bí mật đang biết.
+    /// Turns an event into console lines, masked with the known secrets.
     fn lines(&self, event: &Event) -> Vec<ConsoleBody> {
         let redactor = &*lock(&self.redactor);
         let vaulted = match self.ctx.app.vault().is_shown_in_console() {
@@ -232,7 +231,8 @@ impl Recorder {
         }
     }
 
-    /// `shown` chứa những giá trị sắp học. Che nó vẫn ra như cũ thì các dòng đã ghi cũng vậy.
+    /// `shown` holds the values about to be learnt. If masking leaves it unchanged, written lines
+    /// are unchanged too.
     fn learn(&self, shown: &str, learn: impl FnOnce(&mut Redactor)) {
         let mut redactor = lock(&self.redactor);
         let before = redactor.text(shown).into_owned();
@@ -242,7 +242,7 @@ impl Recorder {
         }
     }
 
-    /// Trả về `false` khi có quá nhiều bí mật nên không nhớ hết.
+    /// Returns `false` when there are too many secrets to remember all.
     fn learn_traffic(&self, result: &Delivery) -> bool {
         let mut redactor = lock(&self.redactor);
         let mut all = true;
@@ -253,7 +253,8 @@ impl Recorder {
         all
     }
 
-    /// Script có thể đặt bí mật mới sau khi đã in nó ra hay gửi nó đi, nên các dòng cũ phải che lại.
+    /// A script may set a new secret after printing or sending it, so old lines must be masked
+    /// again.
     fn hide_again(&self) {
         if !self.learned.swap(false, Ordering::Relaxed) {
             return;
@@ -332,7 +333,7 @@ impl Listener for Recorder {
         let console = self.ctx.app.console();
         for body in self.lines(event) {
             let id = console.write(&self.ctx, send, item, body);
-            // Kết thúc một request thì đã biết hết bí mật của nó, không phải che lại nữa.
+            // When a request ends all its secrets are known, so no more remasking.
             if !matches!(event, Event::ItemFinished(_)) {
                 let mut written = lock(&self.written);
                 written.extend(id.map(|id| (id, event.clone())));
@@ -362,7 +363,7 @@ fn hide(values: &[Value], redactor: &Redactor) -> Option<Vec<Value>> {
     (masked != values).then_some(masked)
 }
 
-/// Giá trị của mọi biến, mỗi biến một dòng.
+/// Every variable's value, one per line.
 fn texts(scopes: &Scopes) -> String {
     let lines: Vec<String> = variables(scopes)
         .map(|variable| value_to_text(&variable.value))

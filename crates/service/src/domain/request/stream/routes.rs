@@ -1,4 +1,4 @@
-//! Cửa để giao diện đọc phần đang về và bảo ngừng nhận.
+//! Routes for the UI to read the arriving part and to stop receiving.
 
 use s1post_runner::{Step, reason_phrase};
 use serde::{Deserialize, Serialize};
@@ -16,7 +16,7 @@ use crate::{
     space::lock,
 };
 
-/// Mỗi lần đọc trả về nhiều nhất chừng này byte.
+/// Most bytes returned per read.
 const PART: usize = 1024 * 1024;
 
 pub(super) fn routes() -> Vec<Route> {
@@ -32,7 +32,7 @@ struct Stop {
     send: String,
 }
 
-/// Ngừng nhận và giữ phần đã có. `false` khi lần gửi đó đã xong.
+/// Stops receiving and keeps what arrived. `false` when that send is done.
 async fn stop(ctx: Ctx, params: Stop) -> Result<bool, ApiError> {
     let live = ctx.app.responses().sending(&params.send);
     Ok(live.map(|live| live.halt.stop()).is_some())
@@ -46,15 +46,15 @@ struct ReadIncoming {
 #[derive(Serialize, TS)]
 struct IncomingView {
     turn: u32,
-    /// Mili giây từ lúc gửi tới lúc có header.
+    /// Milliseconds from send to headers.
     waited: f64,
     events: u64,
-    /// Phần thân là chữ, đọc được bằng `response.tail`.
+    /// The body is text, readable with `response.tail`.
     textual: bool,
     response: ResponseView,
 }
 
-/// `null` khi đã nhận xong hoặc chưa có header.
+/// `null` when complete or no header yet.
 async fn incoming(ctx: Ctx, params: ReadIncoming) -> Result<Option<IncomingView>, ApiError> {
     let Some(live) = ctx.app.responses().live(&params.id) else {
         return Ok(None);
@@ -91,7 +91,7 @@ async fn incoming(ctx: Ctx, params: ReadIncoming) -> Result<Option<IncomingView>
 #[derive(Deserialize, TS)]
 struct ReadTail {
     id: String,
-    /// Byte đầu tiên muốn đọc, lấy từ `next` của lần trước.
+    /// First byte to read, from the previous `next`.
     from: usize,
 }
 
@@ -100,11 +100,11 @@ struct Tail {
     turn: u32,
     text: String,
     next: usize,
-    /// Còn chữ chưa đọc.
+    /// Unread text remains.
     more: bool,
 }
 
-/// `null` khi đã nhận xong, lúc đó đọc như response thường.
+/// `null` when complete; read it like a normal response.
 async fn tail(ctx: Ctx, params: ReadTail) -> Result<Option<Tail>, ApiError> {
     let Some(live) = ctx.app.responses().live(&params.id) else {
         return Ok(None);
@@ -146,7 +146,7 @@ impl Ctx {
                 events: progress.events,
                 done: progress.done,
             };
-            // Cửa sổ gửi có thể đang mở workspace khác. Nó nhận ra lần gửi của mình nhờ `send`.
+            // The sending window may have another workspace open. It recognises its send by `send`.
             self.app.emit(None, event);
         }
     }

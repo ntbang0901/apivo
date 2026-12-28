@@ -10,27 +10,27 @@ use s1post_store::{
 use super::{Compose, Layers, Place};
 use crate::{ApiError, ctx::Ctx, domain::vault::Owner, values::Layer};
 
-/// Mọi thứ engine cần để gửi một request.
+/// Everything the engine needs to send one request.
 ///
-/// Engine nhận cả collection chứ không riêng request, vì script được gọi các request khác bằng
+/// The engine takes the whole collection, not just the request, since scripts can call others with
 /// `pm.execution.runRequest`.
 pub(crate) struct Plan {
     pub collection: Collection,
-    /// ID của request trong `collection`.
+    /// ID of the request in `collection`.
     pub target: String,
     pub name: String,
     pub environment: Scope,
     pub globals: Scope,
-    /// Biến của collection, `id` trống khi request không nằm trong collection nào.
+    /// Collection variables; `id` is empty when the request is in no collection.
     pub variables: Scope,
-    /// Giới hạn thời gian đặt riêng ở request hoặc cấp cha. `Some(None)` là không giới hạn.
+    /// Time limit set on the request or a parent. `Some(None)` means no limit.
     pub timeout: Option<Option<Duration>>,
     pub answers: HashMap<String, String>,
-    /// ID của environment đang chọn.
+    /// ID of the selected environment.
     pub chosen: Option<String>,
-    /// Nơi script ở đây xin phép dùng két.
+    /// Where scripts here ask to use the vault.
     pub owner: Owner,
-    /// Script của request lúc lưu lần cuối. `None` khi chưa lưu.
+    /// The request's scripts as last saved. `None` when unsaved.
     pub saved_scripts: Option<Scripts>,
 }
 
@@ -48,8 +48,7 @@ impl Plan {
         Self::of(ctx, doc, &compose.place).await
     }
 
-    /// Mục loại nào cũng được, miễn là có địa chỉ: biến, xác thực và giới hạn của cấp cha áp như
-    /// với request.
+    /// Any item with an address: variables, auth and parent limits apply as to a request.
     pub async fn of(ctx: &Ctx, doc: Doc, place: &Place) -> Result<Self, ApiError> {
         let request = doc.as_request().ok_or_else(|| {
             ApiError::invalid("this document has no address to send or connect to")
@@ -57,8 +56,8 @@ impl Plan {
         Self::build(ctx, request, None, place).await
     }
 
-    /// Như [`Plan::of`] nhưng mục trong collection giữ đúng loại của `doc`, cho engine gọi bằng caller
-    /// của loại đó.
+    /// Like [`Plan::of`] but the item in the collection keeps the type of `doc`, so the engine
+    /// calls it with that type's caller.
     pub async fn keeping(ctx: &Ctx, doc: Doc, place: &Place) -> Result<Self, ApiError> {
         let request = doc.as_request().ok_or_else(|| {
             ApiError::invalid("this document has no address to send or connect to")
@@ -120,12 +119,12 @@ impl Plan {
         })
     }
 
-    /// Biết mọi bí mật mà request này dùng, tính tới lúc chưa chạy script.
+    /// Knows every secret this request uses, before any script runs.
     pub fn redactor(&self) -> Redactor {
         redactor(&self.collection, &self.scopes())
     }
 
-    /// Các biến có trước khi chạy script.
+    /// Variables before scripts run.
     pub fn scopes(&self) -> Scopes {
         Scopes {
             environment: self.environment.clone(),
@@ -136,10 +135,10 @@ impl Plan {
     }
 }
 
-/// Biết mọi bí mật có trong collection và các biến này.
+/// Knows every secret in the collection and these variables.
 pub(crate) fn redactor(collection: &Collection, scopes: &Scopes) -> Redactor {
     let mut redactor = Redactor::new();
-    // Phải trước các biến, vì ở đây mới biết biến nào được dùng để đăng nhập.
+    // Must come before the variables, since this tells which variables are used to sign in.
     redactor.learn_collection(collection);
     redactor.learn(scopes);
     redactor
@@ -214,10 +213,10 @@ impl Source {
     }
 }
 
-/// Đặt bản đang sửa vào đúng chỗ của bản đã lưu, hoặc vào cuối `home` khi chưa lưu.
+/// Puts the edited version where the saved one is, or at the end of `home` when unsaved.
 fn put(tree: &mut Tree, home: &str, leaf: Tree) -> bool {
     if tree.id != home {
-        // Chỉ một nhánh chứa `home` nên dừng ngay khi đặt xong.
+        // Only one branch holds `home`, so stop once placed.
         for child in &mut tree.children {
             if contains(child, home) {
                 return put(child, home, leaf);

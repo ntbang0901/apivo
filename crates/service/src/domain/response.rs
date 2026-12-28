@@ -1,4 +1,4 @@
-//! Các response còn giữ trong bộ nhớ, để giao diện đọc body mà không phải chép cả body qua JSON.
+//! Responses held in memory, so the UI reads bodies without copying them through JSON.
 
 pub(crate) mod cache;
 pub(crate) mod kind;
@@ -31,7 +31,7 @@ use super::{
 };
 use crate::{ApiError, Blob, blob::UNTRUSTED, ctx::Ctx, route::Route, space::lock};
 
-/// Tổng dung lượng body được giữ. Vượt quá thì bỏ response cũ nhất.
+/// Total body size kept. Beyond it the oldest responses are dropped.
 const BUDGET: usize = 512 * 1024 * 1024;
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -42,19 +42,19 @@ pub(crate) fn routes() -> Vec<Route> {
     routes
 }
 
-/// Một response đã nhận xong.
+/// A fully received response.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct StoredResponse {
     pub mime: String,
     pub kind: ContentKind,
     pub body: Bytes,
-    /// Mỗi sự kiện SSE về sau header bao nhiêu mili giây. Rỗng khi không biết.
+    /// Milliseconds after headers for each SSE event. Empty when unknown.
     pub arrivals: Arc<[u32]>,
 }
 
 impl StoredResponse {
     fn blob(&self) -> Blob {
-        // Ảnh mà server khai là file chung chung thì trình duyệt không chịu vẽ.
+        // Browsers refuse to draw images the server declares as generic files.
         let real = media(&self.body).filter(|(kind, _)| *kind == self.kind);
         let mime = match real {
             Some((_, mime)) if !self.mime.starts_with("image/") => mime.to_owned(),
@@ -67,7 +67,7 @@ impl StoredResponse {
         }
     }
 
-    /// Trang HTML đã đổi sang UTF-8. Bộ mã người dùng chọn phải thắng lời khai trong trang.
+    /// HTML converted to UTF-8. The charset the user chose must beat the page's declaration.
     fn page(&self, charset: &str) -> Option<Blob> {
         Some(Blob {
             mime: "text/html; charset=utf-8".into(),
@@ -89,14 +89,14 @@ impl StoredResponse {
 pub(crate) struct Responses {
     recent: Mutex<Recent>,
     views: Cache<ViewOf, View>,
-    /// Response còn đang về, theo tên.
+    /// Responses still arriving, by name.
     live: Mutex<HashMap<String, Arc<Live>>>,
 }
 
 #[derive(Default)]
 struct Recent {
     items: HashMap<String, Arc<StoredResponse>>,
-    /// Cũ đứng trước.
+    /// Oldest first.
     order: VecDeque<String>,
     bytes: usize,
 }
@@ -113,8 +113,8 @@ impl Drop for Arriving<'_> {
 }
 
 impl Responses {
-    /// Thả ra là thôi coi response này còn đang về. Bản trọn phải được giữ trước đó, để không lúc nào
-    /// response biến mất.
+    /// Releasing stops treating this response as arriving. The full copy must be stored first, so
+    /// the response never disappears.
     pub fn begin(&self, live: Arc<Live>) -> Arriving<'_> {
         let id = live.id.clone();
         lock(&self.live).insert(id.clone(), live);
@@ -156,7 +156,7 @@ impl Responses {
         recent.bytes += response.body.len();
         recent.items.insert(id.to_owned(), Arc::new(response));
         recent.order.push_back(id.to_owned());
-        // Response vừa nhận luôn được giữ, dù một mình nó đã vượt mức.
+        // The just received response is always kept, even over the limit alone.
         while recent.bytes > BUDGET && recent.order.len() > 1 {
             let oldest = recent.order.pop_front().unwrap_or_default();
             if let Some(old) = recent.items.remove(&oldest) {
@@ -165,7 +165,7 @@ impl Responses {
         }
     }
 
-    /// Nội dung có tên như `response/<id>`, `response/<id>/page/<bộ mã>` hoặc `response/<id>/svg`.
+    /// Content named like `response/<id>`, `response/<id>/page/<charset>` or `response/<id>/svg`.
     pub fn blob(&self, name: &str) -> Option<Blob> {
         let (id, form) = name
             .strip_prefix("response/")
@@ -195,16 +195,16 @@ impl Ctx {
 #[ts(optional_fields)]
 struct ReadResponse {
     id: String,
-    /// Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
+    /// Indent per level. When set, returns the beautified version if the content can be read.
     indent: Option<String>,
 }
 
 #[derive(Serialize, TS)]
 struct ResponseText {
-    /// `null` khi nội dung không phải là chữ.
+    /// `null` when the content is not text.
     text: Option<String>,
     kind: ContentKind,
-    /// `text` là bản đã làm đẹp.
+    /// `text` is the beautified version.
     pretty: bool,
 }
 

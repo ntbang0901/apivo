@@ -1,4 +1,4 @@
-//! Đọc chữ, giá trị và byte của một response theo từng phần.
+//! Reads a response's text, values and bytes in parts.
 
 use s1post_inspect::{
     json::{self, Segment},
@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{ApiError, ctx::Ctx, route::Route};
 
-/// Mỗi lần chỉ gửi chừng này byte thô.
+/// At most this many raw bytes per call.
 const MOST_BYTES: usize = 256 * 1024;
 
 pub(super) fn routes() -> Vec<Route> {
@@ -32,41 +32,41 @@ pub(super) fn routes() -> Vec<Route> {
 #[serde(rename_all = "camelCase")]
 struct ViewInfo {
     kind: ContentKind,
-    /// Loại app tự nhận, dù người dùng có chọn loại khác.
+    /// The type the app detects, whatever the user chose.
     detected: ContentKind,
-    /// Tên chuẩn, ví dụ `windows-1258`.
+    /// Standard name, such as `windows-1258`.
     charset: String,
     charset_source: CharsetSource,
-    /// Chữ là bản đã làm đẹp.
+    /// The text is beautified.
     pretty: bool,
     problem: Option<ViewProblem>,
-    /// Có byte không hợp với bộ mã, đã thay bằng `�`.
+    /// Some bytes did not fit the charset and were replaced with `�`.
     broken: bool,
-    /// Số phần của chữ, xin bằng `response.part`. 0 khi trống hoặc khi nội dung không phải là chữ.
+    /// Number of text parts, asked with `response.part`. 0 when empty or not text.
     parts: usize,
-    /// Số đơn vị UTF-16, tức `length` trong JavaScript.
+    /// UTF-16 units, JavaScript's `length`.
     length: usize,
     lines: usize,
-    /// Số kết quả lọc. `null` khi không lọc.
+    /// Filter results. `null` without a filter.
     results: Option<usize>,
-    /// Hiện được như một ảnh SVG.
+    /// Can be shown as an SVG image.
     svg: bool,
-    /// Giá trị trong chữ này có đường dẫn trong response.
+    /// Values in this text have paths in the response.
     has_paths: bool,
-    /// Phim hoặc tiếng này chỉ là một đoạn, đứng riêng thì không phát được.
+    /// This audio or video is only a segment and cannot play alone.
     piece: Option<MediaPiece>,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum MediaPiece {
-    /// Chỉ có phần giới thiệu, chưa có hình hay tiếng.
+    /// Only the header part, no picture or sound yet.
     Opening,
-    /// Thiếu phần giới thiệu.
+    /// The header part is missing.
     Middle,
 }
 
-/// Chỗ đầu tiên không làm đẹp được.
+/// The first place that could not be beautified.
 #[derive(Serialize, TS)]
 struct ViewProblem {
     message: String,
@@ -133,13 +133,13 @@ async fn part(ctx: Ctx, params: ReadPart) -> Result<String, ApiError> {
     .await
 }
 
-/// Một chỗ trong chữ của cách nhìn, như trong khung soạn thảo.
+/// A position in the view's text, as in the editor.
 #[derive(Deserialize, TS)]
 struct ReadValue {
     view: ViewOf,
-    /// Tính từ 1.
+    /// From 1.
     line: usize,
-    /// Số đơn vị UTF-16 đứng trước trong dòng.
+    /// UTF-16 units before it on the line.
     column: usize,
 }
 
@@ -152,11 +152,12 @@ enum PathPart {
 
 #[derive(Serialize, TS)]
 struct ValuePlace {
-    /// `null` khi giá trị do biểu thức lọc tạo ra, hoặc response gồm nhiều giá trị nối nhau.
+    /// `null` when a filter expression produced the value, or the response is several concatenated
+    /// values.
     path: Option<Vec<PathPart>>,
 }
 
-/// Giá trị JSON ở một chỗ. `null` khi chỗ đó nằm ngoài mọi giá trị.
+/// The JSON value at a position. `null` outside every value.
 async fn at(ctx: Ctx, params: ReadValue) -> Result<Option<ValuePlace>, ApiError> {
     let ReadValue { view, line, column } = params;
     ctx.look(view, move |view| {
@@ -167,7 +168,7 @@ async fn at(ctx: Ctx, params: ReadValue) -> Result<Option<ValuePlace>, ApiError>
     .await
 }
 
-/// Chữ JSON của giá trị ở một chỗ, thụt vào từ đầu dòng nếu cách nhìn đang làm đẹp.
+/// The JSON text of the value at a position, indented from the line start if the view beautifies.
 async fn value(ctx: Ctx, params: ReadValue) -> Result<Option<String>, ApiError> {
     let ReadValue { view, line, column } = params;
     let indent = view.indent.clone();
@@ -188,8 +189,8 @@ fn find(view: &View, line: usize, column: usize) -> Option<(Option<Vec<Segment>>
     view.value_at(end_of_value(&view.text, at).unwrap_or(at))
 }
 
-/// Bấm vào khoảng trống bên phải một dòng là chỉ giá trị kết thúc ở dòng đó, chứ không phải cả phần
-/// bao quanh. Trả về chữ cuối cùng của giá trị ấy.
+/// Clicking the blank space right of a line means the value ending there, not the whole enclosing
+/// one. Returns that value's last character.
 fn end_of_value(text: &str, at: usize) -> Option<usize> {
     let rest = text[at..].split(['\n', '\r']).next()?;
     if !rest.trim_start().trim_start_matches(',').trim().is_empty() {
@@ -201,7 +202,7 @@ fn end_of_value(text: &str, at: usize) -> Option<usize> {
     Some(start + last)
 }
 
-/// Dòng kết thúc bằng `\r\n`, `\n` hoặc `\r`, giống khung soạn thảo.
+/// Lines end with `\r\n`, `\n` or `\r`, like the editor.
 fn byte_at(text: &str, line: usize, column: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     let mut start = 0;
@@ -236,7 +237,7 @@ impl From<Segment> for PathPart {
     }
 }
 
-/// Các khóa có thật của JSON, để gợi ý khi viết biểu thức lọc.
+/// Keys that exist in the JSON, to suggest while writing a filter.
 async fn shape(ctx: Ctx, params: ReadView) -> Result<Shape, ApiError> {
     ctx.look(params.view, |view| {
         Ok(if view.is_json() {
@@ -255,7 +256,7 @@ struct ReadBytes {
     count: usize,
 }
 
-/// Mỗi byte là hai chữ số hệ 16. Trả về ít hơn khi đã tới cuối, hoặc khi xin quá nhiều một lần.
+/// Each byte is two hex digits. Returns less at the end or when too much is asked.
 async fn bytes(ctx: Ctx, params: ReadBytes) -> Result<String, ApiError> {
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let body = &ctx.response(&params.id)?.body;

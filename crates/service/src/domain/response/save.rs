@@ -12,17 +12,17 @@ pub(super) fn routes() -> Vec<Route> {
     vec![Route::new("response.save", save)]
 }
 
-/// Không có `view` và `text` thì ghi đúng từng byte của body.
+/// Without `view` and `text` writes the body byte for byte.
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct SaveResponse {
     id: String,
     path: PathBuf,
-    /// Ghi chữ của cách nhìn này, bằng UTF-8.
+    /// Writes this view's text as UTF-8.
     view: Option<ViewOf>,
-    /// Ghi chữ này thay cho body.
+    /// Writes this text instead of the body.
     text: Option<String>,
-    /// Phần đứng trước body: dòng trạng thái và các header.
+    /// What precedes the body: status line and headers.
     head: Option<String>,
 }
 

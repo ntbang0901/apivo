@@ -1,5 +1,5 @@
-//! Kết quả một lần gửi, ở dạng giao diện hiện được. Body đầy đủ của response không nằm ở đây: nó ở
-//! lại phía Rust và giao diện xin từng phần qua `response.*`.
+//! The result of one send, as the UI shows it. The full response body is not here: it stays in Rust
+//! and the UI asks for parts through `response.*`.
 
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -21,7 +21,7 @@ use super::{
 };
 use crate::domain::{keystore::StaleSecret, response::kind::ContentKind, vault};
 
-/// Phần đầu của body được chép kèm theo mỗi lượt gửi, đủ để xem trong console.
+/// Head of the body copied with each exchange, enough to read in the console.
 pub(crate) const PREVIEW: usize = 32 * 1024;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -29,11 +29,11 @@ pub(crate) const PREVIEW: usize = 32 * 1024;
 pub enum SendState {
     #[default]
     Answered,
-    /// Không nhận được response, xem `error`.
+    /// No response received, see `error`.
     Failed,
-    /// Request còn sai nên chưa gửi gì, xem `error`.
+    /// The request is invalid and nothing was sent, see `error`.
     NotSent,
-    /// Script gọi `pm.execution.skipRequest()`.
+    /// A script called `pm.execution.skipRequest()`.
     Skipped,
     Cancelled,
 }
@@ -41,38 +41,39 @@ pub enum SendState {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SendReport {
-    /// Tên của response trong bộ nhớ, dùng để đọc body.
+    /// Name of the response in memory, to read the body.
     pub id: String,
-    /// Dòng lịch sử của lần gửi này. `null` khi lịch sử đang tắt.
+    /// History entry of this send. `null` when history is off.
     pub history: Option<i64>,
     pub at: i64,
     pub state: SendState,
     pub error: Option<Failure>,
     pub response: Option<ResponseView>,
-    /// Phần riêng của một lời gọi gRPC.
+    /// The part specific to a gRPC call.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub grpc: Option<s1post_grpc_call::Outcome>,
-    /// Mọi lượt đi về, kể cả chuyển hướng và lượt hỏi đường để đăng nhập.
+    /// Every exchange, redirects and sign-in probes included.
     pub hops: Vec<HopView>,
     pub tests: Vec<TestView>,
     pub script_errors: Vec<ScriptProblem>,
     pub warnings: Vec<String>,
-    /// Tên các biến có trong request mà chưa nơi nào khai báo.
+    /// Variables in the request declared nowhere.
     pub missing_variables: Vec<String>,
     pub visualizer: Option<VisualizerView>,
-    /// Những lần giá trị trong két bị giữ lại, kể cả với request do script gửi.
+    /// Times vault values were held back, script requests included.
     pub barred: Vec<BarredView>,
-    /// Script không lấy được mục trong két vì két đang khóa. Request thì vẫn có thể đã gửi xong.
+    /// A script could not read a vault item because the vault was locked. The request may still
+    /// have been sent.
     pub locked_script: bool,
-    /// Giá trị từ kho ngoài đã cũ mà server từ chối, nên đã được bỏ để lần sau lấy lại.
+    /// A stale external store value the server rejected, dropped to fetch again next time.
     pub stale: Vec<StaleSecret>,
-    /// Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
+    /// Milliseconds from send to fully received, scripts excluded.
     pub elapsed: f64,
-    /// Lúc về của từng sự kiện SSE, chỉ để mở lại từ lịch sử vẫn còn.
+    /// Arrival time of each SSE event, so it survives reopening from history.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(skip)]
     pub arrivals: Vec<u32>,
-    /// Environment đang chọn lúc gửi, chỉ ghi trong lịch sử.
+    /// Environment selected at send, recorded only in history.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(skip)]
     pub environment: Option<String>,
@@ -83,20 +84,20 @@ pub struct SendReport {
 pub struct Pair {
     pub name: String,
     pub value: String,
-    /// Giao diện che giá trị này tới khi người dùng bấm xem.
+    /// The UI masks this until the user reveals it.
     pub secret: bool,
 }
 
 impl Pair {
-    /// Các header app gửi đi.
+    /// Headers the app sent.
     pub fn sent(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
         Self::list(headers, |header| {
             redactor.field(&header.name, &header.value) != header.value
         })
     }
 
-    /// Các header server trả về. `Set-Cookie` không tính là bí mật, vì người dùng mở response ra
-    /// chính là để xem nó. Địa chỉ chuyển hướng thì có: OAuth trả token về trong đó.
+    /// Headers the server returned. `Set-Cookie` is not treated as secret, since users open the
+    /// response to see it. Redirect addresses are: OAuth returns tokens in them.
     pub(super) fn received(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
         Self::list(headers, |header| {
             let shown = match header.name.to_ascii_lowercase().as_str() {
@@ -108,7 +109,7 @@ impl Pair {
         })
     }
 
-    /// Bỏ hẳn giá trị lấy từ két. Các hàm cùng tên bên dưới cũng vậy.
+    /// Removes vault values entirely. So do the same-named functions below.
     pub fn without(mut self, vaulted: &Redactor) -> Self {
         self.value = vaulted.known(&self.value).into_owned();
         self
@@ -132,17 +133,17 @@ pub struct ResponseView {
     pub version: String,
     pub headers: Vec<Pair>,
     pub trailers: Vec<Pair>,
-    /// Loại nội dung, viết thường và không kèm tham số.
+    /// Content type, lowercased without parameters.
     pub mime: String,
     pub language: ContentKind,
-    /// Số byte của body sau khi giải nén.
+    /// Body bytes after decompression.
     pub size: u64,
-    /// Số byte thật sự đi qua mạng.
+    /// Bytes that crossed the network.
     pub header_bytes: u64,
     pub body_bytes: u64,
-    /// Vì sao không giải nén được. Lúc đó body là byte thô.
+    /// Why decompression failed. The body is then raw bytes.
     pub decode_error: Option<String>,
-    /// Có khi body không trọn.
+    /// Set when the body is incomplete.
     pub cut: Option<CutView>,
 }
 
@@ -151,15 +152,15 @@ pub struct ResponseView {
 pub struct HopView {
     pub method: String,
     pub url: String,
-    /// `url` sau khi che. `null` khi trong URL không có gì phải che.
+    /// `url` after masking. `null` when the URL had nothing to mask.
     pub masked_url: Option<String>,
     pub version: String,
     pub headers: Vec<Pair>,
     pub header_bytes: u64,
-    /// Số byte của body đã đi qua mạng.
+    /// Body bytes that crossed the network.
     pub body_bytes: u64,
     pub body: BodyPreview,
-    /// `null` khi lỗi xảy ra trước khi có response.
+    /// `null` when the failure came before a response.
     pub response: Option<HopResponse>,
     pub timings: TimingsView,
     pub connection: Option<ConnectionView>,
@@ -181,16 +182,16 @@ pub struct HopResponse {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct BodyPreview {
-    /// `null` khi nội dung không phải là chữ.
+    /// `null` when the content is not text.
     pub text: Option<String>,
-    /// `text` sau khi che. `null` khi không có gì phải che.
+    /// `text` after masking. `null` when there was nothing to mask.
     pub masked: Option<String>,
     pub bytes: u64,
-    /// `text` chỉ là phần đầu.
+    /// `text` is only the head.
     pub truncated: bool,
 }
 
-/// Mili giây của từng chặng. `null` khi chặng đó không xảy ra, ví dụ dùng lại kết nối.
+/// Milliseconds per phase. `null` when a phase did not happen, such as on a reused connection.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TimingsView {
@@ -212,7 +213,7 @@ pub struct ConnectionView {
     pub reused: bool,
     pub proxy: Option<String>,
     pub tls: Option<TlsView>,
-    /// Tên mock đã trả lời thay cho máy chủ trong URL.
+    /// Name of the mock that answered instead of the host in the URL.
     pub mock: Option<String>,
 }
 
@@ -223,15 +224,15 @@ pub struct TlsView {
     pub cipher: String,
     pub alpn: Option<String>,
     pub verify_error: Option<String>,
-    /// Chứng chỉ của server đứng đầu.
+    /// The server's certificate comes first.
     pub certificates: Vec<CertificateView>,
-    /// Có khi server hỏi chứng chỉ client.
+    /// Set when the server asked for a client certificate.
     pub client: Option<ClientAuthView>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct ClientAuthView {
-    /// Chứng chỉ đã gửi. `null` khi app không có cái nào khớp địa chỉ.
+    /// The certificate sent. `null` when none matched the address.
     pub certificate: Option<CertificateView>,
 }
 
@@ -257,16 +258,16 @@ pub struct TestView {
     pub state: TestState,
     pub message: Option<String>,
     pub phase: ScriptPhase,
-    /// Tên collection, folder hoặc request chứa script.
+    /// Name of the collection, folder or request holding the script.
     pub owner: String,
-    /// `null` khi không rõ là nơi nào, ví dụ hai nơi trùng tên.
+    /// `null` when the place is unclear, for example two share a name.
     pub owner_id: Option<String>,
-    /// Dòng làm test hỏng, tính từ 1.
+    /// The line that failed the test, from 1.
     pub line: Option<u32>,
-    /// Do một dòng trong bảng Kiểm tra sinh ra, không phải do người dùng viết.
+    /// Generated by a Tests table row, not written by the user.
     #[serde(default)]
     pub check: bool,
-    /// `CheckLine.key` của dòng đó.
+    /// `CheckLine.key` of that row.
     #[serde(default)]
     pub row: Option<String>,
 }
@@ -299,17 +300,17 @@ pub struct VisualizerView {
     pub options: Value,
 }
 
-/// Request sẽ được gửi, chưa chạy script.
+/// The request that would be sent, before scripts.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, TS)]
 pub struct PreviewView {
     pub method: String,
     pub url: String,
     pub headers: Vec<PreviewHeader>,
-    /// Header app đã tự thêm nếu không có dòng cùng tên mà người dùng gõ.
+    /// Headers the app adds unless the user typed a same-named row.
     pub shadowed: Vec<PreviewHeader>,
     pub body: BodyPreview,
     pub warnings: Vec<String>,
-    /// Vì sao request này chưa gửi được.
+    /// Why this request cannot be sent yet.
     pub error: Option<String>,
 }
 
@@ -318,9 +319,9 @@ pub struct PreviewHeader {
     pub name: String,
     pub value: String,
     pub secret: bool,
-    /// App tự thêm, người dùng không gõ.
+    /// Added by the app, not typed.
     pub auto: bool,
-    /// Đi thay cho dòng cùng tên mà người dùng đã gõ.
+    /// Replaces the same-named row the user typed.
     pub replaces: bool,
 }
 
@@ -379,7 +380,7 @@ impl SendReport {
             }
             ItemOutcome::Failed(error) => {
                 let failure = Failure::of(error, redactor);
-                // Bị giữ lại trước khi ra khỏi máy, khác với bị chặn lúc server chuyển hướng.
+                // Held back before leaving the machine, unlike blocking on a server redirect.
                 let is_held = failure.barred.as_ref().is_some_and(|at| !at.redirected);
                 report.state = if is_held {
                     SendState::NotSent
@@ -399,7 +400,8 @@ impl SendReport {
         report
     }
 
-    /// Ghi lại những gì két đã giữ. Không lấy được token vì lý do đó thì lỗi cũng phải nói vậy.
+    /// Records what the vault held back. When no token could be fetched for that reason, the error
+    /// must say so.
     pub fn bar(&mut self, barred: &Barred) {
         if let Some(error) = &mut self.error
             && error.kind == FailureKind::Token
@@ -410,7 +412,7 @@ impl SendReport {
         self.barred = barred.views();
     }
 
-    /// Các câu chữ trong báo cáo đã được che từ lúc dựng, còn lại là những chỗ mang giá trị thô.
+    /// Text in the report was masked when built; what remains are places with raw values.
     pub fn without(mut self, vaulted: &Redactor) -> Self {
         let clean = |pairs: Vec<Pair>| {
             pairs
@@ -443,13 +445,13 @@ impl VisualizerView {
     }
 }
 
-/// Engine chỉ báo biến thiếu bằng một lời nhắc, nên phải đọc lại tên từ đó.
+/// The engine reports missing variables only as a note, so read the names back from it.
 fn missing_variables(warnings: &[String]) -> Vec<String> {
     let names = |warning: &String| {
         if let Some(list) = warning.strip_prefix("undeclared variables: ") {
             return Some(list.split(", ").map(str::to_owned).collect());
         }
-        // Tên mục trong két có thể có dấu phẩy, nên tách ở đầu của từng chỗ `vault:tên`.
+        // Vault item names may contain commas, so split at the start of each `vault:name`.
         let list = warning.strip_prefix("no usable vault item for: vault:")?;
         let names = list.split(", vault:").map(|name| format!("vault:{name}"));
         Some(names.collect::<Vec<_>>())
@@ -478,7 +480,7 @@ impl ResponseView {
     }
 }
 
-/// HTTP/2 không gửi phần chữ của mã trạng thái, nhưng người dùng vẫn muốn thấy "OK".
+/// HTTP/2 sends no reason phrase, but users still want to see "OK".
 fn reason(response: &Response) -> String {
     match response.reason.as_str() {
         "" => reason_phrase(response.status).to_owned(),
@@ -493,7 +495,7 @@ pub(crate) fn mime(headers: &Headers) -> String {
 }
 
 impl HopView {
-    /// Lượt đi về của một lời gọi gRPC, để mục Mạng xem được như của request.
+    /// The exchange of a gRPC call, so the Network view shows it like a request's.
     pub(crate) fn called(answer: &Answer, redactor: &Redactor) -> Self {
         let url = answer.url.to_string();
         let masked = redactor.url(&url);
@@ -594,7 +596,7 @@ impl BodyPreview {
         for part in body.parts() {
             match part {
                 s1post_core::Part::Bytes(bytes) => start.extend_from_slice(bytes),
-                // Không đọc cả file chỉ để xem trước.
+                // Do not read a whole file just to preview.
                 s1post_core::Part::File { path, .. } => {
                     let name = path.file_name().unwrap_or_default().to_string_lossy();
                     start.extend(format!("<content of file {name}>").into_bytes());
@@ -690,10 +692,10 @@ impl TlsView {
 }
 
 impl TestView {
-    /// Như `of` cho cả một lần chạy, và nói mỗi test của bảng Kiểm tra là do dòng nào.
+    /// Like `of` for a whole run, saying which row produced each Tests table test.
     pub(crate) fn list(tests: &[TestReport], owners: &Owners, redactor: &Redactor) -> Vec<Self> {
         let rows = owners.rows_behind(tests.iter().map(|test| {
-            // Bảng chỉ chạy sau response.
+            // The table only runs after the response.
             (test.phase == Phase::Test).then_some((test.owner.as_str(), test.result.name.as_str()))
         }));
         tests
@@ -704,7 +706,7 @@ impl TestView {
                 let Some(row) = row else { return view };
                 Self {
                     row: Some(row.key().to_owned()),
-                    // Nhiều cấp trùng tên thì tên không nói được là cấp nào, còn dòng thì biết.
+                    // With same-named levels the name cannot tell which, but the row can.
                     owner_id: row.owner_id().map(str::to_owned),
                     ..view
                 }
@@ -737,7 +739,7 @@ impl TestView {
             phase,
             owner: owner.clone(),
             owner_id: owners.id(owner),
-            // Dòng nằm trong đoạn sinh ra thì không có trong script người dùng nhìn thấy.
+            // Lines inside the generated block are not in the script the user sees.
             line: line.filter(|_| !check),
             check,
             row: None,
@@ -754,7 +756,7 @@ impl From<Phase> for ScriptPhase {
     }
 }
 
-/// `AssertionError` chỉ nhắc lại rằng test hỏng, nên bỏ đi cho dễ đọc.
+/// `AssertionError` only repeats that the test failed, so drop it for readability.
 fn message(error: &ScriptError) -> String {
     match error.name.as_str() {
         "AssertionError" => error.message.clone(),

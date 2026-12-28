@@ -7,7 +7,7 @@ use crate::{ApiError, space::lock};
 
 type Slot<T> = Arc<Mutex<Option<Arc<T>>>>;
 
-/// Những thứ vừa tính ra, để cuộn hay đổi tab không phải tính lại.
+/// Recently computed things, so scrolling or switching tabs does not recompute.
 pub(crate) struct Cache<K, T>(Mutex<VecDeque<(K, Slot<T>)>>);
 
 impl<K, T> Default for Cache<K, T> {
@@ -16,12 +16,12 @@ impl<K, T> Default for Cache<K, T> {
     }
 }
 
-/// Tổng dung lượng chữ được giữ. Thứ vừa dùng luôn được giữ, dù một mình nó đã vượt mức.
+/// Total text size kept. The thing just used is always kept, even over the limit alone.
 const BUDGET: usize = 256 * 1024 * 1024;
 const MOST: usize = 64;
 
 impl<K: PartialEq, T> Cache<K, T> {
-    /// Nhiều nơi cùng xin một thứ thì chỉ tính một lần.
+    /// When several places ask for one thing it is computed once.
     pub fn get(
         &self,
         key: K,
@@ -51,7 +51,7 @@ impl<K: PartialEq, T> Cache<K, T> {
 
     fn trim(&self, weigh: fn(&T) -> usize) {
         let mut entries = lock(&self.0);
-        // Chỗ đang tính dở thì chưa có gì để cân, và cũng không được chờ nó.
+        // An entry still computing has nothing to weigh, and must not be waited on.
         let weight = |(_, slot): &(K, Slot<T>)| {
             slot.try_lock()
                 .map_or(0, |value| value.as_deref().map_or(0, weigh))

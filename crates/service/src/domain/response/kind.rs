@@ -1,10 +1,10 @@
-//! Đoán loại của một nội dung từ lời khai của server và từ chính nội dung.
+//! Guesses content type from the server's declaration and the content itself.
 
 use s1post_inspect::charset;
 use serde::{Deserialize, Serialize, de::IgnoredAny};
 use ts_rs::TS;
 
-/// Cách hiện một nội dung.
+/// How to show content.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ContentKind {
@@ -15,7 +15,7 @@ pub enum ContentKind {
     Css,
     Yaml,
     GraphQl,
-    /// Cả TSV.
+    /// TSV too.
     Csv,
     MsgPack,
     /// `text/event-stream`.
@@ -30,7 +30,7 @@ pub enum ContentKind {
 }
 
 impl ContentKind {
-    /// Theo loại nội dung server khai. Khai chung chung hoặc rõ ràng là sai thì nhìn vào nội dung.
+    /// Follows the declared content type. When generic or clearly wrong, look at the content.
     pub fn guess(mime: &str, body: &[u8]) -> Self {
         let Some(declared) = Self::declared(mime) else {
             return Self::sniff(mime, body);
@@ -41,7 +41,7 @@ impl ContentKind {
             (Self::Json, Some(b'<')) => Self::sniff(mime, body),
             (Self::MsgPack | Self::Json, _) => declared,
             (_, Some(b'{' | b'[')) if is_json(body) => Self::Json,
-            // Trang báo lỗi của server hay đi kèm lời khai của file mà người dùng xin.
+            // A server error page often carries the declaration of the file the user asked for.
             (Self::Image | Self::Audio | Self::Video | Self::Pdf, Some(b'<')) if is_page(body) => {
                 Self::Html
             }
@@ -49,7 +49,7 @@ impl ContentKind {
         }
     }
 
-    /// `None` khi lời khai không nói lên điều gì.
+    /// `None` when the declaration says nothing.
     fn declared(mime: &str) -> Option<Self> {
         let (kind, detail) = mime.split_once('/')?;
         let detail = detail.strip_prefix("x-").unwrap_or(detail);
@@ -88,13 +88,13 @@ impl ContentKind {
             Some(b'<') if is_page(head) => Self::Html,
             Some(b'<') => Self::Xml,
             _ if charset != "UTF-8" => Self::Text,
-            // Đã khai là chữ mà không đúng UTF-8 thì là chữ ở bộ mã khác.
+            // Declared text that is not UTF-8 is text in another charset.
             _ if mime.starts_with("text/") || is_utf8(head) => Self::Text,
             _ => Self::Binary,
         }
     }
 
-    /// Có chữ để đọc.
+    /// There is text to read.
     pub fn is_text(self) -> bool {
         !matches!(
             self,
@@ -107,7 +107,7 @@ pub(crate) fn is_json(body: &[u8]) -> bool {
     serde_json::from_slice::<IgnoredAny>(without_mark(body)).is_ok()
 }
 
-/// Bỏ dấu UTF-8 mà nhiều server .NET đặt trước nội dung.
+/// Drops the UTF-8 BOM many .NET servers put first.
 fn without_mark(body: &[u8]) -> &[u8] {
     body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body)
 }
@@ -118,12 +118,12 @@ fn is_page(body: &[u8]) -> bool {
     head.starts_with("<!doctype html") || head.starts_with("<html")
 }
 
-/// Đúng UTF-8, hoặc chỉ sai vì đoạn cắt rơi vào giữa một chữ.
+/// Valid UTF-8, or wrong only because the cut falls mid-character.
 fn is_utf8(head: &[u8]) -> bool {
     std::str::from_utf8(head).map_or_else(|error| error.error_len().is_none(), |_| true)
 }
 
-/// Nhận ra ảnh, tiếng, phim và PDF qua các byte đầu.
+/// Recognises images, audio, video and PDF by leading bytes.
 pub(crate) fn media(body: &[u8]) -> Option<(ContentKind, &'static str)> {
     use ContentKind::{Audio, Image, Pdf, Video};
     const STARTS: [(&[u8], ContentKind, &str); 12] = [
@@ -154,7 +154,7 @@ pub(crate) fn media(body: &[u8]) -> Option<(ContentKind, &'static str)> {
     }
 }
 
-/// Nội dung là một ảnh SVG, kể cả khi server khai là XML thường.
+/// The content is an SVG image, even when declared as plain XML.
 pub(crate) fn is_svg(mime: &str, text: &str) -> bool {
     let mut end = text.len().min(1024);
     while !text.is_char_boundary(end) {

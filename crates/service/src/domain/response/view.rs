@@ -1,5 +1,5 @@
-//! Một cách nhìn vào body: đã đọc theo bộ mã nào, lọc bằng gì, có làm đẹp không. Giao diện nhắc lại
-//! cả cách nhìn trong mỗi lần xin, nên không có thứ gì phải mở rồi đóng.
+//! One view of a body: which charset, which filter, beautified or not. The UI repeats the whole
+//! view on each call, so nothing needs opening and closing.
 
 use std::{
     sync::{Arc, Mutex, OnceLock},
@@ -21,30 +21,30 @@ use ts_rs::TS;
 use super::kind::{ContentKind, is_json};
 use crate::{ApiError, ctx::Ctx, domain::text::pretty};
 
-/// Biểu thức chạy lâu hơn thế này gần như chắc chắn là lặp mãi.
+/// An expression running longer is almost surely an endless loop.
 const PATIENCE: Duration = Duration::from_secs(10);
-/// Mỗi lần gửi chữ sang giao diện chỉ gửi chừng này byte, để giao diện kịp vẽ giữa hai lần.
+/// Text goes to the UI this many bytes at a time, so it can draw in between.
 const PART: usize = 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(optional_fields)]
 pub(crate) struct ViewOf {
-    /// Tên của response trong bộ nhớ.
+    /// Name of the response in memory.
     pub id: String,
-    /// Nguyên giá trị của header `Content-Type`.
+    /// The `Content-Type` header value as is.
     pub content_type: String,
-    /// Loại người dùng chọn. Thiếu thì app tự nhận.
+    /// The type the user chose. Missing lets the app detect.
     pub kind: Option<ContentKind>,
-    /// Bộ mã người dùng chọn. Thiếu thì app tự nhận.
+    /// The charset the user chose. Missing lets the app detect.
     pub charset: Option<String>,
-    /// Phần thụt vào của mỗi cấp. Có thì chữ được làm đẹp nếu app làm được với loại này.
+    /// Indent per level. When set, the text is beautified if the app can for this type.
     pub indent: Option<String>,
     pub filter: Option<Filter>,
-    /// Thử đọc như JSON trước, bất kể server khai loại gì.
+    /// Try reading as JSON first, whatever the server declares.
     #[serde(default)]
     pub json_first: bool,
-    /// Chữ là byte của body viết bằng base64, không đọc theo bộ mã và không làm đẹp.
+    /// The text is the body bytes in base64, neither decoded nor beautified.
     pub base64: Option<bool>,
 }
 
@@ -61,46 +61,46 @@ pub(crate) enum FilterLanguage {
     Jq,
 }
 
-/// Vì sao chọn bộ mã này.
+/// Why this charset was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum CharsetSource {
     Chosen,
     Header,
-    /// Dấu ở đầu nội dung.
+    /// A mark at the start of the content.
     Mark,
-    /// Lời khai nằm trong HTML hoặc XML.
+    /// A declaration inside HTML or XML.
     Content,
     Default,
 }
 
 pub(crate) struct View {
     pub kind: ContentKind,
-    /// Loại app tự nhận, dù người dùng có chọn loại khác.
+    /// The type the app detects, whatever the user chose.
     pub detected: ContentKind,
     pub charset: &'static str,
     pub charset_source: CharsetSource,
-    /// `text` là bản đã làm đẹp.
+    /// `text` is beautified.
     pub pretty: bool,
-    /// Vì sao không làm đẹp được.
+    /// Why it could not be beautified.
     pub problem: Option<Problem>,
-    /// Có byte không hợp với bộ mã.
+    /// Some bytes did not fit the charset.
     pub broken: bool,
     pub text: Arc<str>,
-    /// Chỗ kết thúc của từng phần, tính bằng byte.
+    /// End of each part, in bytes.
     pub parts: Vec<usize>,
     pub results: Option<usize>,
-    /// Bản chưa lọc.
+    /// The unfiltered version.
     source: Arc<str>,
     origins: Option<Origins>,
-    /// Bản gốc là đúng một giá trị JSON.
+    /// The original is exactly one JSON value.
     single: OnceLock<bool>,
     table: OnceLock<Option<Table>>,
     events: OnceLock<Vec<Event>>,
     pub order: Mutex<Option<(Order, Arc<[u32]>)>>,
 }
 
-/// Chữ của phần đầu một body, làm đẹp nếu đó là JSON. `None` khi nội dung không phải là chữ.
+/// Text of the head of a body, beautified if JSON. `None` when not text.
 pub(crate) fn head_text(
     mime: &str,
     content_type: &str,
@@ -121,9 +121,9 @@ pub(crate) fn head_text(
     })
 }
 
-/// Ngắt dòng ở 76 ký tự như MIME, để dài mấy khung chữ vẫn cuộn được.
+/// Wraps at 76 characters like MIME, so any length still scrolls.
 fn base64_lines(body: &[u8]) -> String {
-    // 57 byte thành đúng 76 ký tự.
+    // 57 bytes make exactly 76 characters.
     let lines: Vec<_> = body
         .chunks(57)
         .map(|chunk| STANDARD.encode(chunk))
@@ -131,11 +131,11 @@ fn base64_lines(body: &[u8]) -> String {
     lines.join("\n")
 }
 
-/// Cách xếp và lọc của bảng: cột, xếp giảm dần, chữ phải có.
+/// Table sorting and filtering: column, descending, required text.
 pub(crate) type Order = (Option<(usize, bool)>, String);
 
 impl Ctx {
-    /// Việc đọc body có thể lâu nên chạy ở luồng riêng.
+    /// Reading a body may take long, so run on a separate thread.
     pub(crate) async fn look<T, F>(&self, of: ViewOf, work: F) -> Result<T, ApiError>
     where
         T: Send + 'static,
@@ -236,7 +236,7 @@ impl View {
         self.text.len() + self.source.len()
     }
 
-    /// Chữ của MsgPack đã giải ra chính là JSON.
+    /// Decoded MsgPack text is JSON.
     fn layout(&self) -> ContentKind {
         match self.kind {
             ContentKind::MsgPack => ContentKind::Json,
@@ -252,7 +252,7 @@ impl View {
         &self.source
     }
 
-    /// Kết quả của jq do chương trình tính ra, còn nhiều giá trị nối nhau thì không có gốc chung.
+    /// jq results are computed by the program, and several concatenated values share no root.
     pub fn has_paths(&self) -> bool {
         let is_one = || !json::has_many(&self.source);
         let is_made = self.results.is_some() && self.origins.is_none();
@@ -278,7 +278,7 @@ impl View {
         self.events.get_or_init(|| sse::parse(&self.text))
     }
 
-    /// Giá trị JSON ở byte thứ `at` của `text`, cùng đường dẫn tới nó trong bản chưa lọc nếu có.
+    /// The JSON value at byte `at` of `text`, with its path in the unfiltered version if any.
     pub fn value_at(&self, at: usize) -> Option<(Option<Vec<json::Segment>>, &str)> {
         if !self.is_json() {
             return None;
@@ -337,7 +337,7 @@ fn run(text: &str, kind: ContentKind, filter: &Filter) -> Result<Filtered, ApiEr
     })
 }
 
-/// Không cắt vào giữa một chữ, cũng không tách `\r\n`, vì mỗi nửa sẽ thành một lần xuống dòng.
+/// Never cut inside a character, nor split `\r\n`, since each half would become a line break.
 fn parts(text: &str) -> Vec<usize> {
     let bytes = text.as_bytes();
     let mut ends = vec![];

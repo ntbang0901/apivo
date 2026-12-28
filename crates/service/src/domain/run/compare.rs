@@ -1,4 +1,4 @@
-//! So hai lần chạy cùng một thứ: cái gì mới hỏng, cái gì hết hỏng, cái gì chậm hẳn đi.
+//! Compares two runs of the same thing: newly failing, fixed, and much slower.
 
 use std::collections::HashMap;
 
@@ -11,8 +11,8 @@ use super::{
 };
 use crate::{ApiError, ctx::Ctx};
 
-/// Chậm hơn chừng này lần, và chừng này mili giây, mới đáng nói. Một mình tỉ lệ thì 2 ms thành 4 ms
-/// cũng thành chuyện.
+/// Only worth mentioning when slower by this factor and this many milliseconds. A ratio alone would
+/// flag 2 ms becoming 4 ms.
 const RATIO: f64 = 1.5;
 const GAP: f64 = 100.0;
 
@@ -20,19 +20,19 @@ const GAP: f64 = 100.0;
 #[ts(optional_fields)]
 pub(super) struct CompareRuns {
     run: i64,
-    /// Trống là lần gần nhất trước đó chạy cùng những thứ này.
+    /// Empty means the previous run of the same things.
     other: Option<i64>,
 }
 
 #[derive(Debug, Serialize, TS)]
 pub(super) struct RunComparison {
-    /// Lần chạy được đem ra so.
+    /// The run compared against.
     other: RunEntry,
-    /// Trước đạt, giờ hỏng. Là `seq` trong lần chạy này.
+    /// Passed before, fails now. The `seq` in this run.
     broken: Vec<u32>,
-    /// Trước hỏng, giờ đạt. Là `seq` trong lần chạy này.
+    /// Failed before, passes now. The `seq` in this run.
     fixed: Vec<u32>,
-    /// Chậm đi nhiều nhất đứng đầu.
+    /// Largest slowdown first.
     slower: Vec<SlowerItem>,
 }
 

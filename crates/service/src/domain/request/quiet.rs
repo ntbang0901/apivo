@@ -22,8 +22,8 @@ use crate::{
     },
 };
 
-/// Chạy một request đã lưu vì việc khác cần kết quả của nó: script vẫn chạy, biến vẫn được giữ lại, và
-/// mọi thứ hiện ở console. Không vào lịch sử và không đổi khung response đang mở.
+/// Runs a saved request because something needs its result: scripts run, variables are kept, and
+/// everything shows in the console. No history, and the open response pane is unchanged.
 pub(crate) async fn send_quietly(
     ctx: &Ctx,
     request: &str,
@@ -61,7 +61,7 @@ impl Everywhere {
         };
         let mut plan = Plan::new(ctx, &compose).await?;
         let asked = questions::of(ctx, &plan)?;
-        // Câu nào cũng có sẵn giá trị thì gửi luôn, không làm phiền.
+        // When every question has a default, just send without bothering.
         if asked.iter().any(|question| question.default.is_none()) {
             let _hold = errand.clock.as_ref().map(Clock::hold);
             plan.answers.extend(self.answers_for(&name, asked).await?);
@@ -90,7 +90,7 @@ impl Everywhere {
         });
         let options = RunOptions {
             errand,
-            // Request gửi kèm tầng sau vẫn dùng kho cookie và cách giữ biến của lần này.
+            // Nested requests sent on behalf use this one's cookie jar and variable keeping.
             saved_requests: Some(Arc::new(self.clone())),
             ..plan.options_among(ctx, &self.replies)
         };
@@ -110,26 +110,26 @@ impl Everywhere {
             .ok_or_else(|| ApiError::internal("the request finished without a result"))
     }
 
-    /// Hỏi người dùng ngay lúc cần gửi `request`. Câu đã hỏi trong lần gửi hay lần chạy này thì dùng
-    /// lại câu trả lời.
+    /// Asks the user right when `request` must be sent. Questions already asked in this send or run
+    /// reuse their answers.
     async fn answers_for(
         &self,
         request: &str,
         questions: Vec<Question>,
     ) -> Result<HashMap<String, String>, ApiError> {
         let names: Vec<_> = questions.iter().map(|one| one.name.clone()).collect();
-        // Câu lỗi chỉ kể những câu không có sẵn giá trị, vì đó mới là thứ đang thiếu.
+        // The error lists only questions without a default, since those are what is missing.
         let missing = questions.iter().filter(|one| one.default.is_none());
         let missing: Vec<_> = missing.map(|one| one.name.as_str()).collect();
         let missing = missing.join(", ");
-        // Monitor chạy một mình thì đi tiếp tới `ask`, nơi ghi lại vì sao nó bị chặn.
+        // A monitor running alone goes on to `ask`, which records why it is blocked.
         let alone = self.ctx.monitor.as_ref().is_some_and(|of| of.alone);
         if !alone && !self.ctx.app.is_heard() {
             return Err(ApiError::refused(format!(
                 "{request} asks for {missing} when sending, so open it and send it once yourself"
             )));
         }
-        // Giữ suốt lúc hỏi, để nhiều vòng cùng cần thì chỉ hiện một câu.
+        // Held while asking, so several iterations needing it show one question.
         let mut filled = self.replies.filled.lock().await;
         let new: Vec<Asked> = questions
             .into_iter()
@@ -160,7 +160,7 @@ impl Everywhere {
     }
 }
 
-/// Nghe một request được gửi kèm, và nói lại bí mật của nó cho mọi request đang chờ.
+/// Listens to a request sent on behalf, and repeats its secrets to every waiting request.
 struct Telling {
     recorder: Arc<Recorder>,
     overheard: Overheard,
@@ -174,7 +174,7 @@ impl Listener for Telling {
     fn reveal(&self, found: Reveal<'_>) {
         match found {
             Reveal::Secret(secret) => return self.overheard.tell(secret),
-            // Câu trả lời của ô che tới đây như một biến bí mật.
+            // A masked field's answer arrives here as a secret variable.
             Reveal::Variable(variable) if variable.kind.as_deref() == Some("secret") => {
                 self.overheard.tell(&value_to_text(&variable.value));
             }

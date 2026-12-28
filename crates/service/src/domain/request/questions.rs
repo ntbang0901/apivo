@@ -1,4 +1,4 @@
-//! Câu phải hỏi trước khi gửi, từ những biến dạng `{{?Mã OTP}}`.
+//! Questions to ask before sending, from `{{?One-time code}}` variables.
 
 use s1post_core::Auth;
 use s1post_dynamic::expression::Question;
@@ -15,11 +15,11 @@ use crate::{ApiError, ctx::Ctx, domain::token::SpaceTokens};
 #[derive(Clone, Debug, Serialize, TS)]
 pub struct Asked {
     pub name: String,
-    /// Giá trị điền sẵn.
+    /// Default value.
     default: Option<String>,
-    /// Chỉ chọn một trong số này. Trống là gõ gì cũng được.
+    /// Choose only one of these. Empty allows anything.
     options: Vec<String>,
-    /// Không hiện chữ đang gõ và không nhớ cho lần sau.
+    /// Typing is hidden and not remembered.
     masked: bool,
 }
 
@@ -34,9 +34,9 @@ impl From<Question> for Asked {
     }
 }
 
-/// Với WebSocket thì tin đang gửi cũng được hỏi, như body của request.
+/// For WebSocket the message being sent is asked about too, like a request body.
 pub(super) async fn questions(ctx: Ctx, params: Outgoing) -> Result<Vec<Asked>, ApiError> {
-    // Mục gRPC phải giữ đúng loại thì engine mới thấy câu hỏi nằm trong các tin của nó.
+    // A gRPC item must keep its type for the engine to see questions in its messages.
     let plan = match params.doc {
         doc @ Doc::Grpc(_) => Plan::keeping(&ctx, doc, &params.place).await?,
         doc @ Doc::WebSocket(_) => {
@@ -88,9 +88,9 @@ pub(super) fn of(ctx: &Ctx, plan: &Plan) -> Result<Vec<Question>, ApiError> {
     wanted(ctx, &plan.collection, plan.options(ctx))
 }
 
-/// Câu hỏi của những request sẽ chạy trong `collection` và những request cùng collection mà engine tự gửi
-/// kèm giữa chừng, vì lúc đó nó không dừng lại hỏi được. Đã có token dùng được thì không phải đăng nhập
-/// nên không hỏi. Request ở collection khác thì hỏi lúc gửi.
+/// Questions of requests that will run in `collection` and of same-collection requests the engine
+/// sends on its own midway, since it cannot stop to ask then. With a usable token no sign-in is
+/// needed, so nothing is asked. Requests in other collections are asked at send time.
 pub(crate) fn wanted(
     ctx: &Ctx,
     collection: &Collection,
@@ -99,7 +99,7 @@ pub(crate) fn wanted(
     Ok(beforehand(ctx, collection, options)?.questions)
 }
 
-/// Mọi điều biết được về một lần chạy khi chưa gửi gì.
+/// Everything known about a run before anything is sent.
 pub(crate) fn beforehand(
     ctx: &Ctx,
     collection: &Collection,

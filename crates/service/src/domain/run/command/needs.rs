@@ -1,4 +1,4 @@
-//! Những gì lần chạy cần tới mà máy khác chưa chắc có: câu phải trả lời, mục trong két, profile AWS.
+//! What a run needs that another machine may lack: answers, vault items, AWS profiles.
 
 use std::collections::BTreeSet;
 
@@ -19,12 +19,12 @@ use crate::{
 
 #[derive(Default)]
 pub(super) struct Needs {
-    /// Những câu không có sẵn giá trị.
+    /// Questions without a default.
     pub questions: Vec<String>,
-    /// Những câu có sẵn giá trị.
+    /// Questions with a default.
     presets: BTreeSet<String>,
     vault: BTreeSet<String>,
-    /// Có tên mục chỉ ghép được lúc script chạy, nên `vault` chưa đủ.
+    /// Some item names are built only when a script runs, so `vault` is not complete.
     unlisted: bool,
     pub vault_scripts: bool,
     pub aws: BTreeSet<String>,
@@ -88,7 +88,7 @@ impl Needs {
         }
     }
 
-    /// `answers` là tên câu hỏi kèm biến môi trường của nó.
+    /// `answers` are question names with their environment variables.
     pub fn gaps(&self, answers: Vec<(String, String)>) -> Vec<RunCommandGap> {
         let (names, variables): (Vec<_>, Vec<_>) = answers.into_iter().unzip();
         let found = [
@@ -112,7 +112,7 @@ impl Needs {
     }
 }
 
-/// Biến như ghi trong file. Giá trị riêng của máy này thì máy khác không thấy. Layer đứng sau thắng.
+/// Variables as written in files. Other machines do not see local values. Later layers win.
 fn written(layers: &[Layer]) -> Scope {
     let mut scope = Scope::default();
     for one in layers.iter().flat_map(|layer| &layer.variables) {

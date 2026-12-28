@@ -10,7 +10,7 @@ use super::{
 };
 use crate::ctx::Ctx;
 
-/// Những header app có thể tự thêm mà một dòng người dùng gõ trùng tên sẽ đứng thay.
+/// Headers the app might add that a same-named typed row would replace.
 const AUTOMATIC: [&str; 8] = [
     "accept",
     "accept-encoding",
@@ -22,8 +22,8 @@ const AUTOMATIC: [&str; 8] = [
     "user-agent",
 ];
 
-/// Header app đã tự thêm nếu người dùng không gõ dòng cùng tên, để giao diện nói được dòng nào đang
-/// đè dòng nào. Phải dựng thử lần hai, nên chỉ làm khi có dòng trùng tên.
+/// Headers the app adds unless the user typed a same-named row, so the UI can say which row
+/// overrides which. Needs a second build, so only when a row shares a name.
 pub(super) async fn shadowed(ctx: &Ctx, doc: &Doc, place: &Place) -> Vec<PreviewHeader> {
     let is_typed = |name: &str| {
         let common = doc.common();

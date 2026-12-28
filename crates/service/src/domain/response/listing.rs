@@ -1,4 +1,4 @@
-//! Nội dung hiện thành từng dòng: bảng, và các sự kiện của `text/event-stream`.
+//! Content shown as rows: tables, and the events of `text/event-stream`.
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -12,7 +12,7 @@ use ts_rs::TS;
 use super::view::{View, ViewOf};
 use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
 
-/// Ô hay sự kiện dài hơn thế thì chỉ gửi phần đầu; phần còn lại xin riêng.
+/// Longer cells or events send only their head; the rest is asked separately.
 pub(crate) const LONGEST_CELL: usize = 200;
 const LONGEST_EVENT: usize = 2000;
 pub(crate) const MOST_ROWS: usize = 1000;
@@ -30,11 +30,11 @@ pub(super) fn routes() -> Vec<Route> {
 #[ts(optional_fields)]
 struct ReadTable {
     view: ViewOf,
-    /// Số thứ tự của cột dùng để xếp.
+    /// Index of the sort column.
     sort: Option<usize>,
     #[serde(default)]
     descending: bool,
-    /// Chỉ giữ những dòng có chứa chữ này.
+    /// Only rows containing this text.
     #[serde(default)]
     filter: String,
     from: usize,
@@ -44,16 +44,16 @@ struct ReadTable {
 #[derive(Serialize, TS)]
 struct TablePage {
     columns: Vec<String>,
-    /// Số dòng khi chưa lọc.
+    /// Rows before filtering.
     rows: usize,
-    /// Số dòng còn lại sau khi lọc.
+    /// Rows left after filtering.
     found: usize,
     page: Vec<TableRow>,
 }
 
 #[derive(Serialize, TS)]
 pub(crate) struct TableRow {
-    /// Dòng thứ mấy trong bản gốc, tính từ 0.
+    /// Which row of the original, from 0.
     pub index: usize,
     pub cells: Vec<TableCell>,
 }
@@ -62,23 +62,23 @@ pub(crate) struct TableRow {
 pub(crate) struct TableCell {
     pub kind: TableCellKind,
     pub text: String,
-    /// `text` chỉ là phần đầu.
+    /// `text` is only the head.
     pub cut: bool,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum TableCellKind {
-    /// Dòng này không có trường đó.
+    /// This row lacks that field.
     Missing,
-    /// Số, `true`, `false`, `null`.
+    /// A number, `true`, `false`, `null`.
     Word,
     Text,
-    /// Object hoặc danh sách, viết bằng JSON.
+    /// An object or array, as JSON.
     Nested,
 }
 
-/// `null` khi nội dung không có dạng bảng.
+/// `null` when the content is not tabular.
 async fn table(ctx: Ctx, params: ReadTable) -> Result<Option<TablePage>, ApiError> {
     let ReadTable {
         view,
@@ -106,7 +106,7 @@ async fn table(ctx: Ctx, params: ReadTable) -> Result<Option<TablePage>, ApiErro
     .await
 }
 
-/// Xếp lại cả bảng thì lâu, còn cuộn chỉ cần thứ tự đã có.
+/// Sorting the whole table is slow, while scrolling only needs the existing order.
 fn order(view: &View, table: &Table, sort: Option<(usize, bool)>, filter: String) -> Arc<[u32]> {
     let mut known = lock(&view.order);
     let wanted = (sort, filter);
@@ -139,7 +139,7 @@ fn table_row(table: &Table, index: usize) -> TableRow {
     }
 }
 
-/// Phần đầu của chữ, và chữ có dài hơn thế không.
+/// The head of the text, and whether the text is longer.
 pub(crate) fn head(text: &str, limit: usize) -> (String, bool) {
     match text.char_indices().nth(limit) {
         Some((end, _)) => (text[..end].to_owned(), true),
@@ -153,7 +153,7 @@ struct ReadRow {
     index: usize,
 }
 
-/// Mọi ô của một dòng, nguyên vẹn.
+/// Every cell of one row, intact.
 async fn row(ctx: Ctx, params: ReadRow) -> Result<Vec<String>, ApiError> {
     let ReadRow { view, index } = params;
     ctx.look(view, move |view| {
@@ -172,9 +172,9 @@ async fn row(ctx: Ctx, params: ReadRow) -> Result<Vec<String>, ApiError> {
 #[ts(optional_fields)]
 struct ReadEvents {
     view: ViewOf,
-    /// Chỉ lấy loại này.
+    /// Only this type.
     kind: Option<String>,
-    /// Chỉ lấy sự kiện có chứa chữ này trong loại, id hoặc dữ liệu.
+    /// Only events containing this text in type, id or data.
     #[serde(default)]
     filter: String,
     from: usize,
@@ -183,10 +183,10 @@ struct ReadEvents {
 
 #[derive(Serialize, TS)]
 struct EventPage {
-    /// Các loại có trong response, theo thứ tự xuất hiện.
+    /// Types present in the response, in order of appearance.
     kinds: Vec<EventKind>,
     total: usize,
-    /// Số sự kiện còn lại sau khi lọc.
+    /// Events left after filtering.
     found: usize,
     page: Vec<StreamEvent>,
 }
@@ -199,18 +199,18 @@ struct EventKind {
 
 #[derive(Serialize, TS)]
 struct StreamEvent {
-    /// Thứ mấy trong response, tính từ 0.
+    /// Which one in the response, from 0.
     index: usize,
     kind: String,
     id: String,
     data: String,
-    /// `data` chỉ là phần đầu.
+    /// `data` is only the head.
     cut: bool,
-    /// Mili giây server xin chờ trước khi nối lại.
+    /// Milliseconds the server asked to wait before reconnecting.
     retry: Option<u64>,
-    /// Kết nối đóng khi sự kiện này chưa gửi xong.
+    /// The connection closed before this event was complete.
     unfinished: bool,
-    /// Về sau header bao nhiêu mili giây. `null` khi không biết.
+    /// Milliseconds after headers. `null` when unknown.
     at: Option<u32>,
 }
 
@@ -270,7 +270,7 @@ async fn events(ctx: Ctx, params: ReadEvents) -> Result<EventPage, ApiError> {
 }
 
 impl Ctx {
-    /// Sự kiện của một response, kể cả khi nó còn đang về.
+    /// A response's events, even while it is arriving.
     async fn events_of<T, F>(&self, of: ViewOf, work: F) -> Result<T, ApiError>
     where
         T: Send + 'static,
@@ -285,7 +285,7 @@ impl Ctx {
     }
 }
 
-/// Dữ liệu của một sự kiện, nguyên vẹn.
+/// One event's data, intact.
 async fn event(ctx: Ctx, params: ReadRow) -> Result<String, ApiError> {
     let ReadRow { view, index } = params;
     ctx.events_of(view, move |events, _| {
