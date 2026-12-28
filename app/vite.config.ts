@@ -6,12 +6,11 @@ import { defineConfig } from 'vitest/config';
 import { fillPage } from './src/brand/boot.ts';
 import { themeCss } from './src/styles/themeCss.ts';
 
-// Cổng cố định: nếu bận thì phải tắt bản đang chạy, không được mở thêm bản nữa.
 const bridge = process.env.S1POST_BRIDGE ?? 'http://127.0.0.1:4170';
 
 const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
 
-/** Tên, dấu và màn khởi động của `index.html` lấy từ `src/brand`. */
+/** The name, logo and boot screen of `index.html` come from `src/brand`. */
 const brand: Plugin = {
   name: 'brand',
   transformIndexHtml: {
@@ -20,7 +19,7 @@ const brand: Plugin = {
   },
 };
 
-/** `virtual:themes.css`: biến CSS sinh từ các file JSON của theme. */
+/** `virtual:themes.css`: CSS variables generated from the theme JSON files. */
 function themes(): Plugin {
   const folder = join(import.meta.dirname, 'src/styles/themes');
   const id = 'virtual:themes.css';
@@ -47,12 +46,13 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   build: {
     target: ['safari17', 'chrome120'],
-    // Mọi thứ nằm sẵn trên máy, nên chia nhỏ file không giúp mở app nhanh hơn.
+    // Everything is already on disk, so splitting the bundle would not open the app any faster.
     chunkSizeWarningLimit: 6000,
   },
   server: {
     host: '127.0.0.1',
     port: 4173,
+    // A busy port means a dev server is already running: stop it instead of starting a second one.
     strictPort: true,
     proxy: { '/rpc': bridge, '/events': bridge, '/blob': bridge },
   },
@@ -61,7 +61,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
     restoreMocks: true,
-    // Vitest thay file CSS bằng chuỗi trống, mà có chỗ cần đọc chính chữ trong đó.
+    // Vitest replaces CSS files with an empty string, but some tests read their text.
     css: { include: [/\.css\?raw$/] },
   },
 });

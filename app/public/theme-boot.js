@@ -1,5 +1,5 @@
-// Mặc lại theme của lần mở trước ngay, trong lúc còn đợi phần ruột đọc cài đặt. Chữ do
-// `src/state/theme.ts` ghi. Chưa có gì thì CSS tự chọn theme mặc định theo máy.
+// Puts the last theme back at once, while the engine is still reading the settings. `src/state/theme.ts`
+// writes the stored value; without one, CSS picks the default theme for the system.
 try {
   const worn = JSON.parse(localStorage.getItem('s1post.theme'));
   if (worn) {
@@ -7,5 +7,5 @@ try {
     document.documentElement.dataset.theme = worn.fixed || (night ? worn.night : worn.day);
   }
 } catch {
-  // Không đọc được thì thôi, cài đặt thật tới ngay sau đó.
+  // Unreadable is fine: the real settings arrive right after.
 }

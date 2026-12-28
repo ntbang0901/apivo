@@ -1,4 +1,4 @@
-# Gói mới ra dưới 7 ngày thì chưa dùng, để tránh gói bị cài mã độc rồi bị gỡ ngay sau đó.
+# Skip releases younger than 7 days: a release carrying malware is usually pulled within that time.
 minimumReleaseAge: 10080
 
 # js-beautify only needs these for its command line, which the app never runs.

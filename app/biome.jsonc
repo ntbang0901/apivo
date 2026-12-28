@@ -48,8 +48,8 @@
   },
   "overrides": [
     {
-      // Bảng này là lưới CSS có cột kéo giãn được. Thẻ <table> không dựng được lưới đó, và Safari bỏ mất
-      // ý nghĩa bảng khi đổi display của nó, nên vai trò được ghi rõ bằng role.
+      // This table is a CSS grid with resizable columns. <table> cannot lay that out, and Safari drops its
+      // table semantics once its display changes, so the roles are spelled out.
       "includes": ["src/editor/Table.tsx"],
       "linter": {
         "rules": {
