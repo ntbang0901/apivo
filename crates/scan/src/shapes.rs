@@ -1,4 +1,4 @@
-//! Tìm khóa nhận ra được nhờ chính hình dạng của nó: tiền tố, khuôn cả chuỗi, khối PEM, JWT.
+//! Keys recognised by their own shape: a prefix, a whole-string pattern, a PEM block, a JWT.
 
 use std::ops::Range;
 
@@ -10,7 +10,7 @@ use crate::{
     rules::{RULES, Rule, Set, Verdict},
 };
 
-/// Luật xếp theo byte đầu của tiền tố, để mỗi vị trí trong chữ chỉ phải thử vài luật.
+/// Rules bucketed by the first byte of their prefix, so each position in the text only tries a few.
 pub struct Index {
     by_first: Vec<Vec<(&'static str, &'static Rule)>>,
 }
@@ -54,7 +54,7 @@ impl Index {
     }
 }
 
-/// Đầu chuỗi, hoặc sau một ký tự không phải chữ số. `\n` viết trong chuỗi JSON cũng là chỗ ngắt.
+/// Start of the string, or after a character that is not alphanumeric. A `\n` written in a JSON string is a break too.
 fn starts_word(bytes: &[u8], at: usize) -> bool {
     let Some(before) = at.checked_sub(1).map(|at| bytes[at]) else {
         return true;
@@ -70,7 +70,7 @@ fn run(bytes: &[u8], from: usize, set: Set) -> usize {
 fn read_rule(text: &str, at: usize, prefix: &str, rule: &'static Rule) -> Option<Candidate> {
     let start = at + prefix.len();
     let mut end = run(text.as_bytes(), start, rule.set);
-    // Dấu chấm cuối câu không thuộc về khóa.
+    // A sentence-ending dot is not part of the key.
     while end > start && text.as_bytes()[end - 1] == b'.' {
         end -= 1;
     }
@@ -89,10 +89,10 @@ fn read_rule(text: &str, at: usize, prefix: &str, rule: &'static Rule) -> Option
     Some(one)
 }
 
-/// Mã loại, tên loại và phép thử trên cả chuỗi.
+/// Rule code, name and test on the whole string.
 type Whole = (&'static str, &'static str, fn(&str) -> bool);
 
-/// Loại không có tiền tố cố định: phải xét cả chuỗi liền nhau.
+/// Kinds without a fixed prefix: the whole contiguous string has to be examined.
 const WHOLE: [Whole; 7] = [
     ("telegram-bot", "Telegram bot token", telegram),
     ("discord-bot", "Discord bot token", discord),
@@ -103,7 +103,7 @@ const WHOLE: [Whole; 7] = [
     ("firebase-server", "Firebase server key", firebase),
 ];
 
-/// Tên mọi loại khóa nhận ra được mà không cần mẫu riêng, xếp theo chữ cái.
+/// Names of every key kind recognised without a custom pattern, in alphabetical order.
 pub fn kinds() -> Vec<&'static str> {
     let prefixed = RULES.iter().map(|rule| rule.label);
     let whole = WHOLE.iter().map(|(_, label, _)| *label);
@@ -113,7 +113,7 @@ pub fn kinds() -> Vec<&'static str> {
     kinds
 }
 
-/// Ngắn hơn thế này thì không khuôn nào khớp.
+/// No pattern matches anything shorter than this.
 const SHORTEST_WHOLE: usize = 35;
 
 fn tokens(text: &str, found: &mut Vec<Candidate>) {
@@ -125,7 +125,7 @@ fn tokens(text: &str, found: &mut Vec<Candidate>) {
         let end = at + length;
         if length >= SHORTEST_WHOLE {
             let mut range = at..at + text[at..end].trim_end_matches(['.', ':']).len();
-            // Địa chỉ của Telegram viết `/bot<token>/`.
+            // Telegram's address writes `/bot<token>/`.
             if text[range.clone()].starts_with("bot") {
                 range.start += 3;
             }
@@ -203,7 +203,7 @@ fn firebase(token: &str) -> bool {
 
 const BEGIN: &str = "-----BEGIN ";
 const DASHES: &str = "-----";
-/// Ít ký tự hơn thì là khối viết làm ví dụ.
+/// A block with fewer characters is an example.
 const SHORTEST_KEY: usize = 40;
 
 fn private_keys(text: &str, found: &mut Vec<Candidate>) {
@@ -237,7 +237,7 @@ fn private_keys(text: &str, found: &mut Vec<Candidate>) {
     }
 }
 
-/// Ba đoạn base64 ngăn bằng dấu chấm, đoạn đầu là JSON có `alg`.
+/// Three base64 segments separated by dots, the first being JSON with `alg`.
 fn web_tokens(text: &str, found: &mut Vec<Candidate>) {
     let bytes = text.as_bytes();
     let mut from = 0;

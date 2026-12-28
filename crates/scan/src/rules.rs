@@ -1,18 +1,18 @@
-//! Dạng khóa của từng nhà cung cấp, viết theo tài liệu công khai của họ.
+//! Key formats of each provider, written from their public documentation.
 
-/// Những ký tự được có trong phần thân của một khóa.
+/// Characters allowed in the body of a key.
 #[derive(Clone, Copy)]
 pub enum Set {
     Alnum,
-    /// Chữ, số, `_` và `-`.
+    /// Letters, digits, `_` and `-`.
     Word,
-    /// Như `Word`, thêm dấu chấm.
+    /// Like `Word`, plus the dot.
     Dotted,
     Hex,
-    /// Chữ hoa và số.
+    /// Upper case letters and digits.
     Upper,
     Base64,
-    /// Đường dẫn của một webhook.
+    /// The path of a webhook.
     Path,
 }
 
@@ -30,29 +30,29 @@ impl Set {
     }
 }
 
-/// Kết quả kiểm thêm trên một chỗ đúng tiền tố và độ dài.
+/// Result of the extra check on a spot with the right prefix and length.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
     Sure,
-    /// Dạng đúng nhưng tổng kiểm sai, có thể là khóa giả hay gõ thiếu.
+    /// Right shape but wrong checksum: possibly a fake or mistyped key.
     Likely,
     No,
 }
 
-/// Một loại khóa nhận ra được nhờ tiền tố.
+/// A kind of key recognised by its prefix.
 pub struct Rule {
     pub id: &'static str,
     pub label: &'static str,
-    /// Trang quản lý khóa, nơi thu hồi được. Trống khi mỗi người một địa chỉ.
+    /// The page that manages keys, where they are revoked. Empty when everyone has their own address.
     pub manage: &'static str,
     pub prefixes: &'static [&'static str],
     pub set: Set,
-    /// Độ dài phần sau tiền tố.
+    /// Length of the part after the prefix.
     pub min: usize,
     pub max: usize,
-    /// `false` khi tiền tố chỉ là tên đứng trước, không thuộc về khóa.
+    /// `false` when the prefix is only a name in front, not part of the key.
     pub keeps_prefix: bool,
-    /// Kiểm phần sau tiền tố.
+    /// Check of the part after the prefix.
     pub check: Option<fn(&str) -> Verdict>,
 }
 
@@ -932,7 +932,7 @@ pub const RULES: &[Rule] = &[
     ),
 ];
 
-/// Trang quản lý khóa của loại này.
+/// The key management page for this kind.
 pub fn manage_page(id: &str) -> Option<&'static str> {
     let found = RULES.iter().find(|rule| rule.id == id);
     let page = found.map(|rule| rule.manage).or(match id {
@@ -951,7 +951,7 @@ pub fn manage_page(id: &str) -> Option<&'static str> {
 const BASE62: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const SUM: usize = 6;
 
-/// Token của GitHub và npm kết thúc bằng CRC32 của phần trước, viết hệ 62.
+/// GitHub and npm tokens end with a CRC32 of what precedes it, written in base 62.
 pub fn crc_suffix(body: &str) -> Verdict {
     let Some((random, sum)) = body.split_at_checked(body.len().saturating_sub(SUM)) else {
         return Verdict::Likely;
@@ -994,7 +994,7 @@ fn airtable(body: &str) -> Verdict {
 }
 
 fn braintree(body: &str) -> Verdict {
-    // Phần khóa đứng sau dấu `$` thứ ba, ở đây chỉ kiểm được mã người bán.
+    // The key part follows the third `$`; only the merchant code can be checked here.
     if body.chars().all(|c| c.is_ascii_alphanumeric()) {
         Verdict::Sure
     } else {

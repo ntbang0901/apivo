@@ -1,7 +1,7 @@
-//! Những giá trị người dùng đã nói không phải bí mật, ghi trong workspace để cả nhóm dùng chung.
+//! Values the user has marked as not secret, kept in the workspace so the whole team shares them.
 //!
-//! File chỉ có mã băm kèm muối và lý do. Giá trị ngắn thì dò ngược được từ mã băm, nên chỉ ghi chỗ
-//! nó đứng.
+//! The file holds only a salted hash and the reason. A short value can be recovered from its hash, so
+//! only the place where it stands is recorded.
 
 use std::fmt::Write;
 
@@ -9,13 +9,13 @@ use openssl::{rand::rand_bytes, sha::sha256};
 use serde::{Deserialize, Serialize};
 
 pub const IGNORE_FILE: &str = ".s1post-scan";
-/// Giá trị ít ký tự hơn thì không lưu mã băm.
+/// A value with fewer characters gets no hash stored.
 pub const SHORT: usize = 8;
 const SALT_BYTES: usize = 16;
 
 pub fn new_salt() -> String {
     let mut bytes = [0; SALT_BYTES];
-    // Muối chỉ để hai máy không ra cùng một mã băm; không lấy được số ngẫu nhiên thì vẫn chạy.
+    // The salt only keeps two machines from producing the same hash; without randomness it still works.
     let _ = rand_bytes(&mut bytes);
     hex(&bytes)
 }
@@ -26,18 +26,18 @@ pub fn hash(salt: &str, value: &str) -> String {
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().fold(String::new(), |mut text, byte| {
-        // Ghi vào String thì không bao giờ hỏng.
+        // Writing into a String never fails.
         let _ = write!(text, "{byte:02x}");
         text
     })
 }
 
-/// Một giá trị được bỏ qua.
+/// One ignored value.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ignored {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hash: Option<String>,
-    /// ID của phần tử rồi tới JSON pointer, chỉ cho giá trị ngắn.
+    /// The item ID followed by a JSON pointer, only for short values.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -60,10 +60,10 @@ impl Ignores {
     }
 
     pub fn parse(text: &str) -> Result<Self, String> {
-        serde_json::from_str(text).map_err(|error| format!("file {IGNORE_FILE} hỏng: {error}"))
+        serde_json::from_str(text).map_err(|error| format!("{IGNORE_FILE} is corrupted: {error}"))
     }
 
-    /// Mỗi mục một dòng và xếp theo mã, để hai người cùng thêm thì Git ghép được.
+    /// One entry per line, sorted by hash, so Git can merge additions from two people.
     pub fn to_text(&self) -> String {
         let mut lines: Vec<String> = self
             .ignored
@@ -81,7 +81,7 @@ impl Ignores {
         format!("{{\n  \"salt\": {salt},\n  \"ignored\": [{body}{end}]\n}}\n")
     }
 
-    /// `place` là ID của phần tử rồi tới JSON pointer.
+    /// `place` is the item ID followed by a JSON pointer.
     pub fn covers(&self, value: &str, place: &str) -> bool {
         let key = self.key(value, place);
         self.ignored
@@ -132,7 +132,7 @@ mod tests {
         assert!(!text.contains("một-giá-trị-dài") && !text.contains("1234567"));
         let read = Ignores::parse(&text).unwrap();
         assert!(read.covers("một-giá-trị-dài", "chỗ khác"));
-        // Giá trị ngắn chỉ được bỏ qua ở đúng chỗ đã đánh dấu.
+        // A short value is ignored only at the exact place that was marked.
         assert!(read.covers("1234567", "a/headers/0/value"));
         assert!(!read.covers("1234567", "b/url"));
         assert!(!read.covers("khác hẳn", "a/url"));

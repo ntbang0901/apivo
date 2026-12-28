@@ -1,15 +1,15 @@
 use crate::rule;
 
-/// Từ độ dài này mới để lộ đầu và đuôi, đủ để nhận ra khóa nào mà không đoán được phần còn lại.
+/// From this length the head and tail are shown, enough to tell which key it is without guessing the rest.
 const LONG: usize = 16;
 const HIDDEN: &str = "••••••";
 
-/// Bản che của một chỗ khớp mẫu riêng.
+/// Masked form of a match of a custom pattern.
 pub fn mask_match(value: &str) -> String {
     mask(rule::CUSTOM, value)
 }
 
-/// Bản đã che để hiện ra. Mật khẩu người đặt thì che hết, vì vài ký tự của nó đã là nhiều.
+/// The masked form to display. A password chosen by a person is hidden entirely: a few of its characters are already a lot.
 pub fn mask(rule: &str, value: &str) -> String {
     if rule == rule::PRIVATE_KEY {
         return format!("PRIVATE KEY {HIDDEN}");

@@ -1,4 +1,4 @@
-//! Mẫu riêng của người dùng: một biểu thức chính quy có tên.
+//! The user's own patterns: a named regular expression.
 
 use std::{
     ops::Range,
@@ -11,24 +11,24 @@ use ts_rs::TS;
 
 use crate::{Candidate, Confidence, rule::CUSTOM};
 
-/// Khóa của những mẫu này trong kho trạng thái của máy, app ghi và dòng lệnh đọc.
+/// Key of these patterns in the machine's state store, written by the app and read by the command line.
 pub const PATTERNS_KEY: &str = "scanPatterns";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct CustomPattern {
     pub id: String,
     pub name: String,
-    /// Phần bí mật là nhóm trong ngoặc đầu tiên, không có nhóm thì là cả chỗ khớp.
+    /// The secret is the first capture group, or the whole match without one.
     pub regex: String,
     pub enabled: bool,
 }
 
-/// Vì sao một mẫu không dùng được.
+/// Why a pattern cannot be used.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PatternProblem {
-    /// Lời giải thích và vị trí sai, tính theo ký tự từ 0.
+    /// The explanation and where it went wrong, in characters from 0.
     Syntax(String, usize),
-    /// Khớp cả chữ thường ngày, nên sẽ báo ở khắp nơi.
+    /// Matches everyday text too, so it would be reported everywhere.
     TooBroad,
     Slow,
 }
@@ -36,17 +36,19 @@ pub enum PatternProblem {
 impl std::fmt::Display for PatternProblem {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Syntax(message, at) => write!(f, "{message} (ký tự thứ {})", at + 1),
-            Self::TooBroad => f.write_str("mẫu khớp cả chữ thường ngày nên sẽ báo ở khắp nơi"),
-            Self::Slow => f.write_str("mẫu chạy quá chậm trên đoạn chữ dài"),
+            Self::Syntax(message, at) => write!(f, "{message} (character {})", at + 1),
+            Self::TooBroad => {
+                f.write_str("the pattern matches ordinary text, so it would report everywhere")
+            }
+            Self::Slow => f.write_str("the pattern is too slow on long text"),
         }
     }
 }
 
-/// Chữ bình thường trong một request. Mẫu khớp được ở đây là quá rộng.
+/// Ordinary text of a request. A pattern that matches here is too broad.
 const ORDINARY: &str =
     "GET /users HTTP/1.1\nAccept: application/json\n{\"name\": \"An\", \"age\": 30}";
-/// Đoạn chữ dễ làm biểu thức thử đi thử lại.
+/// Text that easily makes an expression backtrack.
 const HARD: [(&str, &str); 3] = [("a", "!"), ("a1-", "?"), ("ab ", "#")];
 const HARD_LENGTH: usize = 4000;
 const SLOW: Duration = Duration::from_millis(500);
@@ -74,7 +76,7 @@ impl Compiled {
     }
 
     pub fn find(&self, text: &str, found: &mut Vec<Candidate>) {
-        // Đoạn chữ nào làm mẫu phải thử quá lâu thì bỏ qua đoạn đó.
+        // Skip a chunk that makes the pattern backtrack too long.
         let Ok(hits) = self.finder.find(text) else {
             return;
         };
@@ -90,14 +92,14 @@ impl Compiled {
 }
 
 impl CustomPattern {
-    /// Những chỗ mẫu này khớp trong một đoạn chữ, để thử trước khi bật.
+    /// Where this pattern matches in a piece of text, to try it before turning it on.
     pub fn matches(&self, text: &str) -> Result<Vec<Range<usize>>, PatternProblem> {
         let mut found = vec![];
         Compiled::new(self)?.find(text, &mut found);
         Ok(found.into_iter().map(|one| one.range).collect())
     }
 
-    /// Kiểm trước khi lưu: viết đúng, không quá rộng, không quá chậm.
+    /// Checked before saving: valid, not too broad, not too slow.
     pub fn check(&self) -> Result<(), PatternProblem> {
         let compiled = Compiled::new(self)?;
         let matches = |text: &str| compiled.finder.find(text).map(|hits| !hits.is_empty());

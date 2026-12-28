@@ -1,19 +1,19 @@
-//! Đi qua mọi chuỗi trong một tài liệu đã đọc thành JSON: phần tử của workspace, collection hay
-//! environment của Postman, file cấu hình bất kỳ.
+//! Visit every string of a document read as JSON: an item of the workspace, a Postman collection or
+//! environment, any configuration file.
 
 use serde_json::{Map, Value};
 
 use crate::Context;
 
-/// Một chuỗi trong tài liệu.
+/// One string in the document.
 pub struct Piece<'a> {
-    /// JSON pointer tới chuỗi đó.
+    /// JSON pointer to that string.
     pub pointer: &'a str,
     pub text: &'a str,
     pub context: Context<'a>,
 }
 
-/// Tên khóa chỉ để nhận ra phần tử, không bao giờ chứa bí mật.
+/// Keys that only identify an item and never hold a secret.
 const IDENTIFIERS: [&str; 6] = ["id", "_postman_id", "uid", "_exporter_id", "kind", "method"];
 
 pub fn walk(value: &Value, visit: &mut dyn FnMut(Piece<'_>)) {
@@ -67,8 +67,8 @@ fn step<'v>(
     }
 }
 
-/// Cách đọc `value` của một dòng `{"name": …, "value": …}` hay `{"key": …, "value": …}`. Dòng kiểm
-/// tra thì tên của ô được kiểm nằm ở `path`.
+/// How to read the `value` of a `{"name": …, "value": …}` or `{"key": …, "value": …}` row. For a test row
+/// the name of the field under test is in `path`.
 fn pair_of<'v>(fields: &'v Map<String, Value>, around: Context<'v>) -> Option<Context<'v>> {
     fields.get("value")?;
     let text = |key: &str| fields.get(key).and_then(Value::as_str);
@@ -77,9 +77,9 @@ fn pair_of<'v>(fields: &'v Map<String, Value>, around: Context<'v>) -> Option<Co
     }
     let name = text("key").or_else(|| text("name"));
     let is_secret = match text("type") {
-        // Biến bí mật của Postman, và ô xác thực bằng API key trong file của app.
+        // Postman's secret variables, and the API key auth field in the app's files.
         Some("secret" | "apikey") => true,
-        // `{"apikey": [{"key": "value", "value": …}]}` của Postman.
+        // Postman's `{"apikey": [{"key": "value", "value": …}]}`.
         _ => name == Some("value") && around.name() == "apikey",
     };
     if is_secret {
@@ -88,13 +88,13 @@ fn pair_of<'v>(fields: &'v Map<String, Value>, around: Context<'v>) -> Option<Co
     name.map(Context::Field)
 }
 
-/// Body của một ví dụ nhị phân, viết base64.
+/// The body of a binary example, written as base64.
 fn is_encoded(fields: &Map<String, Value>, key: &str) -> bool {
     key == "body" && fields.get("base64").is_some_and(|value| value == true)
 }
 
-/// Kiểu của từng cột trong một nguồn dataset, như `password: text`: tên cột nhạy cảm nhưng giá trị chỉ
-/// là tên kiểu.
+/// Column types of a dataset source, such as `password: text`: the column name is sensitive but the value is only
+/// a type name.
 fn is_column_kinds(key: &str, value: &Value) -> bool {
     key == "columns"
         && value.as_object().is_some_and(|columns| {
@@ -103,7 +103,7 @@ fn is_column_kinds(key: &str, value: &Value) -> bool {
         })
 }
 
-/// Kho cookie mà một cấu hình chạy chọn dùng: chữ này là lựa chọn, không phải cookie.
+/// The cookie jar a run configuration picks: this is a choice, not a cookie.
 fn is_cookie_jar(key: &str, value: &Value) -> bool {
     key == "cookies" && matches!(value.as_str(), Some("own" | "shared"))
 }
@@ -112,15 +112,15 @@ fn context_of<'a>(key: &'a str, around: Context<'a>) -> Context<'a> {
     match key {
         "url" | "uri" => Context::Url,
         "scripts" | "script" | "exec" => Context::Code,
-        // Mock viết bằng JavaScript: mỗi kịch bản và mỗi file dùng chung là một đoạn mã.
+        // A mock written in JavaScript: every scenario and shared file is a piece of code.
         "code" if matches!(around, Context::Field("scenarios" | "helpers")) => Context::Code,
-        // `{"url": {"raw": …}}` của Postman.
+        // Postman's `{"url": {"raw": …}}`.
         "raw" if around == Context::Url => Context::Url,
-        // `{"script": {"exec": […]}}`: mọi thứ bên trong vẫn là mã.
+        // `{"script": {"exec": […]}}`: everything inside is still code.
         _ if around == Context::Code => around,
-        // Câu SQL của một view: `a.token = b.token` so hai cột chứ không viết ra giá trị nào.
+        // The SQL of a view: `a.token = b.token` compares two columns and writes no value.
         "query" if around == Context::Field("views") => Context::Code,
-        // Chữ người dùng viết tự do, không phải giá trị của một ô mang tên khóa đó.
+        // Free text written by the user, not the value of a field with that key.
         "name" | "description" | "checks" | "tags" | "body" | "text" | "query" | "raw" | "path"
         | "value" | "variables" => Context::Text,
         _ => Context::Field(key),

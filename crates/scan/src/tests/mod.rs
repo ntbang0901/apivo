@@ -12,8 +12,8 @@ fn scanner() -> Scanner {
     Scanner::new(move |name| names.field(name, "?") != "?")
 }
 
-/// Chuỗi trông ngẫu nhiên mà lần nào cũng như nhau. Khóa giả chỉ được ghép lúc chạy, vì bộ quét của
-/// máy chặn khóa viết thẳng trong mã nguồn.
+/// A random-looking string that is the same every time. Fake keys are only assembled at run time, because the
+/// scanner on this machine blocks keys written literally in source code.
 fn fill(set: &str, length: usize) -> String {
     let letters: Vec<char> = set.chars().collect();
     let mut state = 0x2545_F491_4F6C_DD1Du64;
@@ -39,7 +39,7 @@ fn letters(set: Set) -> &'static str {
     }
 }
 
-/// Một khóa đúng dạng cho luật này.
+/// A well-formed key for this rule.
 fn sample(rule: &rules::Rule, prefix: &str) -> String {
     let body = match rule.id {
         "sendgrid" => format!("{}.{}", fill(ALNUM, 22), fill(ALNUM, 43)),
@@ -256,7 +256,7 @@ fn cookies_and_random_strings_are_reported() {
         (found[0].rule, found[0].confidence),
         ("random", Confidence::Low)
     );
-    // Trong body thì chuỗi ngẫu nhiên thường là mã của dữ liệu.
+    // In a body a random string is usually the id of some data.
     assert!(rules_in(&random, Context::Text).is_empty());
 }
 
@@ -474,7 +474,7 @@ fn named_fields_tell_what_the_text_of_a_file_does_not() {
         seen,
         [
             (Some("X-Api-Key"), "Ong-Vang_91x"),
-            // Trong file nó có ký tự thoát nên không chỉ ra được đúng đoạn, nhưng vẫn phải nhắc.
+            // The file writes it with escapes, so the exact span cannot be pointed at, but it must still be reported.
             (Some("X-Auth-Token"), quoted),
             (None, "Mua-Dong-88"),
         ]

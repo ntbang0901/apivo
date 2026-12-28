@@ -1,5 +1,5 @@
-//! Bí mật nhận ra nhờ chỗ nó đứng: ô có tên nhạy cảm, cặp tên và giá trị trong chữ tự do, mật
-//! khẩu trong địa chỉ.
+//! Secrets recognised by where they stand: a field with a sensitive name, a name and value pair in free
+//! text, a password in a URL.
 
 use std::ops::Range;
 
@@ -10,12 +10,12 @@ use crate::{
 
 type IsSecret<'a> = &'a dyn Fn(&str) -> bool;
 
-/// Từ đứng trước khóa trong header xác thực.
+/// Words that precede the key in an authentication header.
 const SCHEMES: [&str; 6] = ["basic", "bearer", "token", "apikey", "oauth", "ntlm"];
 const COOKIE_ATTRIBUTES: [&str; 6] = [
     "path", "domain", "expires", "max-age", "samesite", "priority",
 ];
-/// Chuỗi trong dấu nháy dài hơn thì không phải một giá trị điền tay.
+/// A longer quoted string is not a value typed by hand.
 const LONGEST_LITERAL: usize = 4096;
 const SHORTEST_TYPED: usize = 4;
 const SHORTEST_COOKIE: usize = 8;
@@ -30,7 +30,7 @@ pub fn find(text: &str, context: Context<'_>, is_secret: IsSecret<'_>, found: &m
     match context {
         Context::Field(name) => {
             reader.field(name, 0..text.len());
-            // Một biến có thể giữ cả một đoạn JSON hay một chuỗi kết nối.
+            // One variable may hold a whole JSON fragment or a connection string.
             reader.quoted_pairs(false);
             reader.bare_pairs(Bare::Equals);
         }
@@ -50,11 +50,11 @@ pub fn find(text: &str, context: Context<'_>, is_secret: IsSecret<'_>, found: &m
 
 #[derive(Clone, Copy, PartialEq)]
 enum Bare {
-    /// Chỉ `tên=giá trị`.
+    /// Only `name=value`.
     Equals,
-    /// Thêm `Tên: giá trị` ở đầu dòng.
+    /// Also `Name: value` at the start of a line.
     Both,
-    /// Mã nguồn: giá trị phải nằm trong dấu nháy, `token = getToken()` thì không tính.
+    /// Source code: the value has to be quoted, `token = getToken()` does not count.
     Quoted,
 }
 
@@ -65,7 +65,7 @@ struct Reader<'t, 'a> {
 }
 
 impl<'t> Reader<'t, '_> {
-    /// Một ô tên `name` có giá trị nằm ở `at`.
+    /// A field called `name` whose value sits at `at`.
     fn field(&mut self, name: &str, at: Range<usize>) {
         let value = &self.text[at.clone()];
         let lower = name.to_ascii_lowercase();
@@ -85,7 +85,7 @@ impl<'t> Reader<'t, '_> {
         }
     }
 
-    /// Một ô giữ bí mật có giá trị nằm ở `at`.
+    /// A secret field whose value sits at `at`.
     fn secret(&mut self, name: &str, at: Range<usize>) {
         let value = &self.text[at.clone()];
         let part = secret_part(value);
@@ -104,7 +104,7 @@ impl<'t> Reader<'t, '_> {
                 let is_cookie = !COOKIE_ATTRIBUTES
                     .iter()
                     .any(|word| name.trim().eq_ignore_ascii_case(word));
-                // Phần lớn cookie chỉ nhớ lựa chọn, như `theme=dark-mode`.
+                // Most cookies only remember a choice, such as `theme=dark-mode`.
                 let is_login =
                     (self.is_secret)(name) || names_session(name) || random::is_id(value);
                 if is_cookie
@@ -121,7 +121,7 @@ impl<'t> Reader<'t, '_> {
         }
     }
 
-    /// `"tên": "giá trị"`, và trong mã nguồn thêm `set("tên", "giá trị")`.
+    /// `"name": "value"`, and in source code also `set("name", "value")`.
     fn quoted_pairs(&mut self, is_code: bool) {
         let bytes = self.text.as_bytes();
         let mut at = 0;
@@ -149,7 +149,7 @@ impl<'t> Reader<'t, '_> {
         }
     }
 
-    /// `tên=giá trị` trong form, chuỗi kết nối, file cấu hình; `Tên: giá trị` ở đầu dòng.
+    /// `name=value` in a form, connection string or config file; `Name: value` at the start of a line.
     fn bare_pairs(&mut self, bare: Bare) {
         let bytes = self.text.as_bytes();
         let mut done = 0;
@@ -167,7 +167,7 @@ impl<'t> Reader<'t, '_> {
             let Some(name) = name_before(self.text, at) else {
                 continue;
             };
-            // `curl -H 'Authorization: Bearer …'` chép vào tài liệu.
+            // `curl -H 'Authorization: Bearer …'` pasted into documentation.
             let quote = name.start.checked_sub(1).map(|before| bytes[before]);
             let quote = quote.filter(|quote| !is_equals && b"\"'".contains(quote));
             if !is_equals && quote.is_none() && !starts_line(self.text, name.start) {
@@ -188,7 +188,7 @@ impl<'t> Reader<'t, '_> {
         }
     }
 
-    /// `<tên>giá trị</tên>`.
+    /// `<name>value</name>`.
     fn elements(&mut self) {
         let mut from = 0;
         while let Some(open) = self.text[from..].find('<').map(|at| from + at) {
@@ -213,7 +213,7 @@ impl<'t> Reader<'t, '_> {
     }
 }
 
-/// Tên của mã nhận dạng, mã băm hay mã phiên bản: ngẫu nhiên nhưng ai cũng được biết.
+/// Names of identifiers, hashes and versions: random, but meant to be public.
 fn names_identifier(lower: &str) -> bool {
     const MARKS: [&str; 9] = [
         "etag",
@@ -230,7 +230,7 @@ fn names_identifier(lower: &str) -> bool {
     word.ends_with("id") || MARKS.iter().any(|mark| lower.contains(mark))
 }
 
-/// `PHPSESSID`, `laravel_session`, `.AspNetCore.Identity`: tên cookie giữ phiên đăng nhập.
+/// `PHPSESSID`, `laravel_session`, `.AspNetCore.Identity`: names of cookies that hold a sign-in session.
 fn names_session(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     ["sess", "auth", "identity", "remember", "login"]
@@ -238,7 +238,7 @@ fn names_session(name: &str) -> bool {
         .any(|mark| name.contains(mark))
 }
 
-/// Phần của giá trị là khóa: bỏ khoảng trắng và chữ như `Bearer` đứng trước.
+/// The part of a value that is the key: whitespace and a leading word such as `Bearer` removed.
 fn secret_part(value: &str) -> Range<usize> {
     let start = value.len() - value.trim_start().len();
     let trimmed = value.trim();
@@ -253,7 +253,7 @@ fn secret_part(value: &str) -> Range<usize> {
     start + skipped..start + trimmed.len()
 }
 
-/// Một ô có tên nhạy cảm thì chữ viết thẳng nào cũng đáng nhắc, trừ những thứ rõ là không phải khóa.
+/// Any literal in a field with a sensitive name is worth reporting, except what is clearly not a key.
 fn is_typed_secret(name: &str, value: &str) -> bool {
     let is_code = value.chars().all(|c| c.is_ascii_digit()) && value.len() <= 6;
     let name = name.to_lowercase();
@@ -273,7 +273,7 @@ fn is_typed_secret(name: &str, value: &str) -> bool {
     written_out && !(plain_number || is_sentence || is_place || is_scheme)
 }
 
-/// Đoạn bên trong dấu nháy bắt đầu ở `at`, trên cùng một dòng.
+/// The quoted text that starts at `at`, on a single line.
 fn literal(text: &str, at: usize) -> Option<Range<usize>> {
     let bytes = text.as_bytes();
     let quote = *bytes.get(at).filter(|byte| b"\"'`".contains(byte))?;
@@ -296,7 +296,7 @@ fn skip_blank(text: &str, at: usize) -> usize {
     at + rest.len() - rest.trim_start_matches([' ', '\t']).len()
 }
 
-/// Tên đứng ngay trước dấu nối ở `at`.
+/// The name right before the separator at `at`.
 fn name_before(text: &str, at: usize) -> Option<Range<usize>> {
     let head = text[..at].trim_end_matches([' ', '\t']);
     let is_name = |c: char| c.is_alphanumeric() || "_-.[]".contains(c);
@@ -309,13 +309,13 @@ fn starts_line(text: &str, at: usize) -> bool {
     head.is_empty() || head.ends_with('\n')
 }
 
-/// Giá trị không có nháy sau `=`: tới hết từ.
+/// An unquoted value after `=`: up to the end of the word.
 fn bare_length(text: &str) -> usize {
     let ends = |c: char| c.is_whitespace() || "&;,\"'<>)}".contains(c);
     text.find(ends).unwrap_or(text.len())
 }
 
-/// Phần còn lại của dòng sau `Tên:`, tới dấu nháy đóng khi cả cặp nằm trong nháy.
+/// The rest of the line after `Name:`, up to the closing quote when the whole pair is quoted.
 fn line_value(text: &str, start: usize, quote: Option<u8>) -> Range<usize> {
     let rest = &text[start..];
     let ends =
@@ -325,7 +325,7 @@ fn line_value(text: &str, start: usize, quote: Option<u8>) -> Range<usize> {
     start..start + line.len()
 }
 
-/// Giao thức mà mật khẩu trong địa chỉ là mật khẩu của một dịch vụ, không phải của một trang web.
+/// Schemes where a password in the URL belongs to a service, not to a web page.
 const SERVICES: [&str; 16] = [
     "postgres",
     "postgresql",
@@ -344,7 +344,7 @@ const SERVICES: [&str; 16] = [
     "smtp",
     "smtps",
 ];
-/// Mật khẩu mặc định của dịch vụ chạy trên chính máy này.
+/// Default passwords of services that run on this very machine.
 const LOCAL_DEFAULTS: [&str; 5] = ["postgres", "root", "admin", "guest", "123456"];
 
 fn url_passwords(text: &str, found: &mut Vec<Candidate>) {

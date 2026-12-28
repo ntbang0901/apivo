@@ -1,12 +1,12 @@
-//! Chuỗi ngẫu nhiên dài, thường là khóa dù không đúng dạng của ai.
+//! Long random strings, usually keys even when they match nobody's format.
 
 const SHORTEST: usize = 24;
-/// Dài hơn thì thường là dữ liệu mã base64 chứ không phải khóa.
+/// Anything longer is usually base64 data rather than a key.
 const LONGEST: usize = 200;
-/// Số bit ngẫu nhiên trên mỗi ký tự. Chữ tiếng Anh và đường dẫn thường dưới mức này.
+/// Bits of randomness per character. English text and paths usually stay below this.
 const ENTROPY: f64 = 3.6;
 
-/// Phải có cả chữ hoa, chữ thường và số: mã băm hệ 16 và UUID vì thế không bị tính.
+/// Needs upper case, lower case and digits, so hex hashes and UUIDs do not count.
 pub fn is_random(value: &str) -> bool {
     let length = value.len();
     let has = |kind: fn(&u8) -> bool| value.bytes().any(|byte| kind(&byte));
@@ -22,8 +22,8 @@ pub fn is_random(value: &str) -> bool {
         && entropy(value) >= ENTROPY
 }
 
-/// Mã do máy đặt cho một phiên hay một người dùng: chuỗi ngẫu nhiên dài bao nhiêu cũng được, hay mã
-/// hệ 16.
+/// An identifier a machine gave to a session or a user: a random string of any length, or a hex
+/// identifier.
 pub fn is_id(value: &str) -> bool {
     let has = |kind: fn(&u8) -> bool| value.bytes().any(|byte| kind(&byte));
     let is_hex = value.len() >= SHORTEST
@@ -33,8 +33,8 @@ pub fn is_id(value: &str) -> bool {
     is_hex || is_random(value.get(..LONGEST).unwrap_or(value))
 }
 
-/// Số lần đổi giữa chữ hoa, chữ thường và số. Chuỗi ngẫu nhiên đổi ở hơn nửa số chỗ, còn tên ghép
-/// như `GetUserByIdentifierV2` chỉ đổi ở đầu mỗi chữ.
+/// How often upper case, lower case and digits switch. A random string switches at more than half the
+/// positions, a compound name such as `GetUserByIdentifierV2` only where each word starts.
 fn switches(value: &str) -> usize {
     let kind = |byte: u8| match byte {
         b'a'..=b'z' => 0,

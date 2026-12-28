@@ -1,6 +1,6 @@
-//! Những chuỗi trông như bí mật mà không phải: chỗ để điền, giá trị ví dụ, mã định danh.
+//! Strings that look like secrets but are not: placeholders, sample values, identifiers.
 
-/// Đúng nguyên chữ này thì là ví dụ hoặc chỗ trống.
+/// A value that is exactly one of these is a sample or a blank.
 const WORDS: [&str; 23] = [
     "",
     "abc",
@@ -12,7 +12,7 @@ const WORDS: [&str; 23] = [
     "dummy",
     "example",
     "false",
-    // `X-CSRF-Token: fetch` là lời xin một token mới.
+    // `X-CSRF-Token: fetch` asks for a new token.
     "fetch",
     "none",
     "null",
@@ -28,7 +28,7 @@ const WORDS: [&str; 23] = [
     "undefined",
 ];
 
-/// Có một trong những đoạn này ở bất cứ đâu thì không phải giá trị thật.
+/// Any of these anywhere in a value means it is not a real one.
 const MARKS: [&str; 8] = [
     "example",
     "xxxx",
@@ -40,7 +40,7 @@ const MARKS: [&str; 8] = [
     "placeholder",
 ];
 
-/// Chỗ để điền, ví dụ `your_api_key`. Có số thì là mật khẩu ai đó đặt thật, như `my-Dog-2019`.
+/// A placeholder such as `your_api_key`. With digits it is a password someone really set, like `my-Dog-2019`.
 const STARTS: [&str; 5] = ["your", "my-", "my_", "replace", "insert"];
 const INSIDE: [&str; 2] = ["your_", "your-"];
 
@@ -57,7 +57,7 @@ pub fn is_benign(value: &str) -> bool {
         || is_uuid(value)
 }
 
-/// `{{biến}}`, `${VAR}`, `$VAR`, `%VAR%`, `<token>`, `{token}`, `:token`.
+/// `{{variable}}`, `${VAR}`, `$VAR`, `%VAR%`, `<token>`, `{token}`, `:token`.
 fn is_slot(value: &str) -> bool {
     let wrapped = |start: &str, end: &str| value.starts_with(start) && value.ends_with(end);
     let is_shell = value.strip_prefix('$').is_some_and(|name| {
@@ -81,7 +81,7 @@ fn is_slot(value: &str) -> bool {
         || value.strip_prefix(':').is_some_and(is_name)
 }
 
-/// Một ký tự lặp lại, hay chỉ toàn ký tự dùng để che.
+/// One character repeated, or nothing but masking characters.
 fn is_filler(value: &str) -> bool {
     let mut chars = value.chars();
     let Some(first) = chars.next() else {

@@ -1,7 +1,7 @@
-//! Chú thích viết tay trong file YAML. Đọc file thành phần tử thì chúng biến mất, nhưng vẫn vào Git.
+//! Comments written by hand in a YAML file. Reading the file into an item drops them, but Git still gets them.
 
-/// Chữ sau mỗi dấu `#` mở đầu dòng hay đứng sau khoảng trắng, kèm vị trí theo byte trong file. Dấu `#`
-/// trong một chuỗi cũng được tính, nên nơi gọi tự bỏ những gì đã nằm trong phần tử.
+/// The text after every `#` that starts a line or follows whitespace, with its byte position in the file. A `#`
+/// inside a string counts too, so the caller drops what is already part of the item.
 pub fn comments(text: &str) -> impl Iterator<Item = (usize, &str)> {
     let mut start = 0;
     text.split_inclusive('\n').filter_map(move |line| {
