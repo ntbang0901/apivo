@@ -1,15 +1,16 @@
-import { Check, GitBranch, Plus } from 'lucide-react';
+import { Check, GitBranch, Plus, Trash2 } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
 import { call } from '@/engine/client';
 import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
-import { Button } from '@/ui/Button';
+import { Button, IconButton } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { SearchField } from '@/ui/TextField';
 import { toast } from '@/ui/toast';
 import { during } from './actions';
+import { deleteBranch } from './deleteBranch';
 import styles from './git.module.css';
 import { useGit } from './state';
 
@@ -33,8 +34,11 @@ function BranchDialog({ close }: { close: () => void }) {
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const busy = useGit((state) => state.busy !== null);
-  const problem = useGit(({ problem }) => (problem?.step === 'switch' ? problem : null));
-  const branches = useLoaded('branches', () => call('git.branches'));
+  const problem = useGit(({ problem }) =>
+    problem?.step === 'switch' || problem?.step === 'branch' ? problem : null,
+  );
+  const [read, setRead] = useState(0);
+  const branches = useLoaded(`branches ${read}`, () => call('git.branches'));
   const all = branches.value ?? [];
   const name = query.trim();
   // Gõ "main" rồi Enter phải vào đúng "main", dù "domain" đứng trước trong danh sách.
@@ -84,7 +88,7 @@ function BranchDialog({ close }: { close: () => void }) {
       {branches.problem && <p className={styles.error}>{branches.problem}</p>}
       <ul className={styles.branches}>
         {shown.map((branch, index) => (
-          <li key={`${branch.remote} ${branch.name}`}>
+          <li key={`${branch.remote} ${branch.name}`} className={styles.branch}>
             <Button
               variant="ghost"
               icon={branch.current ? Check : GitBranch}
@@ -96,6 +100,17 @@ function BranchDialog({ close }: { close: () => void }) {
               {branch.remote && <span className={styles.tag}>{t('chỉ có ở remote')}</span>}
               {branch.current && <span className={styles.tag}>{t('đang ở đây')}</span>}
             </Button>
+            {!branch.current && !branch.remote && (
+              <IconButton
+                label={t('Xóa nhánh {name}', { name: branch.name })}
+                icon={Trash2}
+                size="sm"
+                disabled={busy}
+                onClick={async () => {
+                  if (await deleteBranch(branch.name)) setRead((one) => one + 1);
+                }}
+              />
+            )}
           </li>
         ))}
         {canCreate && (

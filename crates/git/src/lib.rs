@@ -18,7 +18,7 @@ use std::{
 
 pub use error::{Error, Trouble, hide_passwords};
 pub use history::{Commit, Touched};
-pub use refs::{Branch, Remote, RemoteRefs};
+pub use refs::{Branch, Remote, RemoteRefs, Tracked};
 pub use run::{Limit, command};
 pub use status::{FileStatus, Status};
 pub use web::{gitlab_page, project_page, request_page, request_page_from, request_start};

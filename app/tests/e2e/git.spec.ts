@@ -271,3 +271,36 @@ test('file YAML hỏng hiện ở Vấn đề, sửa ngay trong app là dùng l�
   const { doc } = await workspace.call('item.read', { id: request });
   expect((doc as RequestDoc).url).toBe(`${server.url}/echo`);
 });
+
+test('xóa một nhánh chưa gộp thì hỏi trước, và Hoàn tác tạo lại đúng commit cũ', async ({
+  openApp,
+  workspace: _,
+  server,
+  bridge,
+}) => {
+  const git = await gitIn(bridge);
+  const repo = join(bridge.folder, 'kho');
+  await mkdir(repo);
+  git(repo, 'init', '--quiet');
+  await workspaceAt(bridge, join(repo, 'api'), server.url);
+  git(repo, 'add', 'api');
+  git(repo, 'commit', '--quiet', '-m', 'workspace');
+  git(repo, 'switch', '--quiet', '-c', 'sua-gia');
+  await writeFile(join(repo, 'api', 'note.txt'), 'giá mới\n');
+  git(repo, 'add', '.');
+  git(repo, 'commit', '--quiet', '-m', 'on the branch');
+  const head = git(repo, 'rev-parse', 'sua-gia');
+  git(repo, 'switch', '--quiet', 'main');
+  const page = await openApp();
+  await page.getByRole('button', { name: /^main/ }).first().click();
+  const list = page.getByRole('dialog', { name: 'Chuyển hoặc tạo nhánh' });
+  await list.getByRole('button', { name: 'Xóa nhánh sua-gia' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Xóa nhánh sua-gia?' });
+  await expect(confirm).toContainText('chưa gộp vào đâu cả');
+  await confirm.getByRole('button', { name: 'Xóa nhánh' }).click();
+  await expect(list.getByRole('button', { name: 'Xóa nhánh sua-gia' })).toHaveCount(0);
+  expect(git(repo, 'branch', '--list', 'sua-gia')).toBe('');
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect.poll(() => git(repo, 'branch', '--list', 'sua-gia')).toContain('sua-gia');
+  expect(git(repo, 'rev-parse', 'sua-gia')).toBe(head);
+});

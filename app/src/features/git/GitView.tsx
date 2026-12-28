@@ -29,6 +29,7 @@ const STEPS: Record<Step, () => string> = {
   switch: () => t('Đang chuyển nhánh…'),
   discard: () => t('Đang bỏ thay đổi…'),
   merge: () => t('Đang ghép…'),
+  branch: () => t('Đang xóa hay tạo lại nhánh…'),
 };
 
 const OPERATIONS = {

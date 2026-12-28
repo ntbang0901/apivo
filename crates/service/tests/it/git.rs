@@ -624,3 +624,109 @@ async fn a_self_hosted_server_tells_where_merge_requests_are_opened() {
         "{page}"
     );
 }
+
+/// Một nhánh `sua-gia` có một commit riêng, đang đứng ở `main`.
+async fn side_branch(kit: &Kit, item: &str) {
+    kit.bench
+        .call("git.switch", json!({ "name": "sua-gia", "create": true }))
+        .await;
+    kit.change(item, |doc| doc["url"] = "https://nhanh.test".into())
+        .await;
+    kit.commit("Trên nhánh mới").await;
+    kit.bench
+        .call("git.switch", json!({ "name": "main", "create": false }))
+        .await;
+}
+
+#[tokio::test]
+async fn a_deleted_branch_comes_back_at_the_same_commit() {
+    let kit = Kit::new().await;
+    let (_, item) = kit.committed().await;
+    side_branch(&kit, &item).await;
+    let head = kit.git(&["rev-parse", "sua-gia"]);
+    let loss = kit
+        .bench
+        .call("git.branchLoss", json!({ "name": "sua-gia" }))
+        .await;
+    let expected = json!({ "unmerged": true, "unmergedWithRemote": true, "upstream": null });
+    assert_eq!(loss, expected);
+    for name in ["main", "khong-co", "-f"] {
+        let params = json!({ "name": name, "remote": false, "job": "j" });
+        kit.bench.fails("git.deleteBranch", params).await;
+    }
+    let gone = kit
+        .bench
+        .call(
+            "git.deleteBranch",
+            json!({ "name": "sua-gia", "remote": false, "job": "j" }),
+        )
+        .await;
+    assert_eq!(kit.git(&["branch", "--list", "sua-gia"]), "");
+    let back = json!({ "name": "sua-gia", "head": gone["head"], "upstream": null,
+        "pushed": false, "job": "j" });
+    kit.bench.call("git.restoreBranch", back).await;
+    assert_eq!(kit.git(&["rev-parse", "sua-gia"]), head);
+}
+
+#[tokio::test]
+async fn the_branch_on_the_remote_goes_only_when_asked_and_can_be_pushed_back() {
+    let kit = Kit::new().await;
+    let (_, item) = kit.committed().await;
+    let remote = kit.bench.dir().join("remote.git");
+    kit.git(&["init", "-q", "--bare", remote.to_str().unwrap()]);
+    kit.bench
+        .call("git.addRemote", json!({ "url": remote.to_str().unwrap() }))
+        .await;
+    kit.bench.call("git.push", json!({ "job": "j" })).await;
+    side_branch(&kit, &item).await;
+    kit.git(&["push", "-q", "-u", "origin", "sua-gia"]);
+    let head = kit.git(&["rev-parse", "sua-gia"]);
+    let on_remote = || git(&remote, &kit.config, &["branch", "--list", "sua-gia"]);
+    let loss = kit
+        .bench
+        .call("git.branchLoss", json!({ "name": "sua-gia" }))
+        .await;
+    // Còn bản trên remote thì xóa nhánh ở máy không mất gì.
+    let expected = json!({ "unmerged": false, "unmergedWithRemote": true,
+        "upstream": "origin/sua-gia" });
+    assert_eq!(loss, expected);
+    let gone = kit
+        .bench
+        .call(
+            "git.deleteBranch",
+            json!({ "name": "sua-gia", "remote": true, "job": "j" }),
+        )
+        .await;
+    assert_eq!(gone["upstream"], "origin/sua-gia");
+    assert_eq!(on_remote(), "");
+    let back = json!({ "name": "sua-gia", "head": gone["head"], "upstream": "origin/sua-gia",
+        "pushed": true, "job": "j" });
+    kit.bench.call("git.restoreBranch", back).await;
+    assert_eq!(kit.git(&["rev-parse", "sua-gia"]), head);
+    assert!(on_remote().contains("sua-gia"));
+    assert_eq!(
+        kit.git(&["rev-parse", "--abbrev-ref", "sua-gia@{upstream}"])
+            .trim(),
+        "origin/sua-gia"
+    );
+
+    // Người khác đã đẩy thêm lên nhánh đó thì không xóa mất commit của họ.
+    let clone = kit.bench.dir().join("clone");
+    let url = remote.to_str().unwrap();
+    git(
+        &kit.bench.dir(),
+        &kit.config,
+        &["clone", "-q", "-b", "sua-gia", url, "clone"],
+    );
+    std::fs::write(clone.join("them.txt"), "x").unwrap();
+    git(&clone, &kit.config, &["add", "them.txt"]);
+    git(&clone, &kit.config, &["commit", "-qm", "of someone else"]);
+    git(&clone, &kit.config, &["push", "-q"]);
+    let params = json!({ "name": "sua-gia", "remote": true, "job": "j" });
+    kit.bench.fails("git.deleteBranch", params).await;
+    assert!(on_remote().contains("sua-gia"));
+    assert!(
+        kit.git(&["branch", "--list", "sua-gia"])
+            .contains("sua-gia")
+    );
+}

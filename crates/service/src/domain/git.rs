@@ -3,6 +3,7 @@
 //!
 //! Không bao giờ tự push, pull hay đổi nhánh: mỗi việc đó là một lời gọi riêng do người dùng bấm.
 
+mod branches;
 mod changes;
 mod commit;
 mod company;
@@ -35,6 +36,7 @@ pub(crate) fn routes() -> Vec<Route> {
     routes.extend(sync::routes());
     routes.extend(conflict::routes());
     routes.extend(setup::routes());
+    routes.extend(branches::routes());
     routes
 }
 

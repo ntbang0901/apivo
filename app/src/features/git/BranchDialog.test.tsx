@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { DialogHost } from '@/ui/dialogs';
+import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { chooseBranch } from './BranchDialog';
@@ -23,4 +24,30 @@ it('gõ đúng tên nhánh rồi Enter thì sang đúng nhánh đó', async () =
   expect(screen.queryByText('chuyện khác')).toBeNull();
   await userEvent.keyboard('main{Enter}');
   expect(engine.paramsOf('git.switch')).toEqual([{ name: 'main', create: false }]);
+});
+
+it('xóa nhánh chưa gộp thì hỏi, cho chọn xóa cả trên remote, rồi hoàn tác được', async () => {
+  const engine = fakeEngine({
+    'git.branches': () => [{ name: 'fix', current: false, remote: false }],
+    'git.branchLoss': () => ({ unmerged: true, unmergedWithRemote: true, upstream: 'origin/fix' }),
+    'git.deleteBranch': () => ({ head: 'abc', upstream: 'origin/fix' }),
+  });
+  fillWorld([]);
+  render(
+    <>
+      <DialogHost />
+      <ToastHost />
+    </>,
+  );
+  chooseBranch();
+  await userEvent.click(await screen.findByRole('button', { name: 'Xóa nhánh fix' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Xóa nhánh fix?' });
+  expect(dialog).toHaveTextContent('chưa gộp vào đâu cả');
+  await userEvent.click(screen.getByRole('checkbox', { name: /origin\/fix/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Xóa nhánh' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  expect(engine.paramsOf('git.deleteBranch')).toMatchObject([{ name: 'fix', remote: true }]);
+  expect(engine.paramsOf('git.restoreBranch')).toMatchObject([
+    { name: 'fix', head: 'abc', upstream: 'origin/fix', pushed: true },
+  ]);
 });

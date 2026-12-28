@@ -204,8 +204,20 @@ div > .hint:empty {
   list-style: none;
 }
 
+.branch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .branches button {
   justify-content: flex-start;
+}
+
+.branch > button:first-child,
+.branches > li:not(.branch) button {
+  flex: 1;
+  min-width: 0;
   width: 100%;
 }
 

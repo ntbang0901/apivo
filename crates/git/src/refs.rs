@@ -20,6 +20,22 @@ pub struct Remote {
     pub url: String,
 }
 
+/// Nhánh cùng tên trên remote mà nhánh ở máy đang theo.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tracked {
+    pub remote: String,
+    pub branch: String,
+    /// Commit ở đầu nhánh đó, theo lần lấy về gần nhất.
+    pub head: String,
+}
+
+impl Tracked {
+    /// Như `git branch` hiện: `origin/main`.
+    pub fn name(&self) -> String {
+        format!("{}/{}", self.remote, self.branch)
+    }
+}
+
 /// Những nhánh có ở một repo chưa chép về.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RemoteRefs {
@@ -41,6 +57,84 @@ impl Git {
     pub fn remotes(&self) -> Result<Vec<Remote>, Error> {
         let out = self.text(&["remote", "-v"])?;
         Ok(out.lines().filter_map(remote).collect())
+    }
+
+    /// Commit ở đầu một nhánh trên máy.
+    pub fn head_of(&self, branch: &str) -> Result<String, Error> {
+        let full = format!("refs/heads/{branch}^{{commit}}");
+        let out = self.text(&["rev-parse", "--verify", "--quiet", &full])?;
+        Ok(out.trim().to_owned())
+    }
+
+    /// `None` khi nhánh không theo nhánh nào, hoặc theo một nhánh tên khác như `main`: xóa nhánh đó
+    /// trên remote là xóa thứ người khác đang dùng.
+    pub fn tracked(&self, branch: &str) -> Option<Tracked> {
+        let remote = self.setting(&format!("branch.{branch}.remote"))?;
+        let merge = self.setting(&format!("branch.{branch}.merge"))?;
+        if remote == "." || merge != format!("refs/heads/{branch}") {
+            return None;
+        }
+        let full = format!("refs/remotes/{remote}/{branch}");
+        let head = self
+            .text(&["rev-parse", "--verify", "--quiet", &full])
+            .ok()?;
+        Some(Tracked {
+            remote,
+            branch: branch.to_owned(),
+            head: head.trim().to_owned(),
+        })
+    }
+
+    /// Xóa nhánh này, và cả nhánh `leaving` trên remote, thì commit `head` của nó còn nhánh hay tag
+    /// nào giữ không.
+    pub fn is_held(
+        &self,
+        branch: &str,
+        head: &str,
+        leaving: Option<&Tracked>,
+    ) -> Result<bool, Error> {
+        let holders = self.text(&["for-each-ref", "--contains", head, "--format=%(refname)"])?;
+        let own = format!("refs/heads/{branch}");
+        let remote = leaving.map(|one| format!("refs/remotes/{}", one.name()));
+        Ok(holders
+            .lines()
+            .any(|one| one != own && Some(one) != remote.as_deref()))
+    }
+
+    /// Xóa nhánh trên máy, kể cả khi nó chưa được gộp. Nơi gọi hỏi người dùng trước.
+    pub fn delete_branch(&self, branch: &str) -> Result<(), Error> {
+        self.run(&["branch", "-D", "--", branch], Limit::writing())?;
+        Ok(())
+    }
+
+    /// Xóa nhánh trên remote. Không xóa khi remote đã có commit mà máy này chưa thấy.
+    pub fn delete_remote_branch(&self, tracked: &Tracked, limit: Limit<'_>) -> Result<(), Error> {
+        let full = format!("refs/heads/{}", tracked.branch);
+        let lease = format!("--force-with-lease={full}:{}", tracked.head);
+        let gone = format!(":{full}");
+        self.run(&["push", &lease, "--", &tracked.remote, &gone], limit)?;
+        Ok(())
+    }
+
+    /// Tạo lại một nhánh đã xóa, `head` là commit cũ của nó.
+    pub fn restore_branch(&self, branch: &str, head: &str) -> Result<(), Error> {
+        self.run(&["branch", "--", branch, head], Limit::writing())?;
+        Ok(())
+    }
+
+    /// Đẩy lại một nhánh đã xóa trên remote. Remote đã có nhánh đó thì không ghi đè.
+    pub fn push_back(&self, remote: &str, branch: &str, limit: Limit<'_>) -> Result<(), Error> {
+        let full = format!("refs/heads/{branch}");
+        let both = format!("{full}:{full}");
+        let lease = format!("--force-with-lease={full}:");
+        self.run(&["push", &lease, "--", remote, &both], limit)?;
+        Ok(())
+    }
+
+    pub fn follow(&self, branch: &str, upstream: &str) -> Result<(), Error> {
+        let to = format!("--set-upstream-to={upstream}");
+        self.run(&["branch", &to, "--", branch], Limit::writing())?;
+        Ok(())
     }
 
     /// Hỏi repo ở `url` có những nhánh nào.

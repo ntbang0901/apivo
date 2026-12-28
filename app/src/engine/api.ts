@@ -485,6 +485,25 @@ masked: string | null, bytes: number,
  */
 truncated: boolean, };
 
+/**
+ * Xóa nhánh thì mất những gì.
+ */
+export type BranchLoss = { 
+/**
+ * Có commit không còn nhánh hay tag nào giữ.
+ */
+unmerged: boolean, 
+/**
+ * Như `unmerged` khi xóa cả nhánh trên remote.
+ */
+unmergedWithRemote: boolean, 
+/**
+ * Nhánh cùng tên trên remote, như `origin/fix`.
+ */
+upstream: string | null, };
+
+export type BranchName = { name: string, };
+
 export type BranchView = { name: string, current: boolean, 
 /**
  * Chỉ có ở remote, máy này chưa có nhánh tương ứng.
@@ -1303,6 +1322,18 @@ export type DatasetWhat = { view: string, } | { sql: string,
  * Hỏi thẳng CSDL của nguồn này.
  */
 source?: string, };
+
+export type DeleteBranch = { name: string, 
+/**
+ * Xóa cả nhánh cùng tên trên remote.
+ */
+remote: boolean, 
+/**
+ * Tên do nơi gọi đặt, để dừng được bằng `git.stop`.
+ */
+job: string, };
+
+export type DeletedBranch = { head: string, upstream: string | null, };
 
 /**
  * Đủ để người khác tìm ra lỗi trên máy này, và dán được ở nơi công khai.
@@ -4176,6 +4207,12 @@ decodeError: string | null,
  */
 cut: CutView | null, };
 
+export type RestoreBranch = { name: string, head: string, upstream: string | null, 
+/**
+ * Nhánh trên remote cũng đã bị xóa nên phải đẩy lại.
+ */
+pushed: boolean, job: string, };
+
 export type RestoreCookies = { 
 /**
  * Bỏ những cookie này trước, dùng khi hoàn tác một lần thêm.
@@ -6678,9 +6715,11 @@ export interface Api {
   'git.abort': { params: Nothing; result: null };
   'git.addRemote': { params: AddRemote; result: null };
   'git.author': { params: Nothing; result: GitIdentity };
+  'git.branchLoss': { params: BranchName; result: BranchLoss };
   'git.branches': { params: Nothing; result: Array<BranchView> };
   'git.commit': { params: CommitChanges; result: Committed };
   'git.conflicts': { params: Nothing; result: Array<GitConflict> };
+  'git.deleteBranch': { params: DeleteBranch; result: DeletedBranch };
   'git.diff': { params: ShowChange; result: ShownChange };
   'git.discard': { params: DiscardChanges; result: DiscardedChanges };
   'git.fetch': { params: GitJob; result: null };
@@ -6692,6 +6731,7 @@ export interface Api {
   'git.push': { params: GitJob; result: Pushed };
   'git.requestPage': { params: Nothing; result: RequestPage | null };
   'git.resolve': { params: ResolveConflict; result: ConflictsLeft };
+  'git.restoreBranch': { params: RestoreBranch; result: null };
   'git.status': { params: Nothing; result: GitStatus };
   'git.stop': { params: GitJob; result: null };
   'git.switch': { params: SwitchBranch; result: null };

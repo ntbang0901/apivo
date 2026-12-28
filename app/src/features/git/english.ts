@@ -199,4 +199,15 @@ export const english: Dictionary = {
   'Không có gì đang ghép': 'Nothing is being merged',
   'Hoàn tất ghép': 'Finish merge',
   'Bấm hoàn tất để tạo commit ghép.': 'Press finish to create the merge commit.',
+  'Đang xóa hay tạo lại nhánh…': 'Updating branches…',
+  'Chưa xóa được nhánh': 'Could not delete the branch',
+  'Đã xóa nhánh {name}': 'Deleted branch {name}',
+  'Chưa tạo lại được nhánh': 'Could not restore the branch',
+  'Xóa nhánh {name}?': 'Delete branch {name}?',
+  'Xóa nhánh {name}': 'Delete branch {name}',
+  'Xóa nhánh': 'Delete branch',
+  'Nhánh này có commit chưa gộp vào đâu cả. Xóa xong thì chỉ còn lấy lại được bằng Hoàn tác.':
+    'This branch has commits that are not merged anywhere. After deleting it, only Undo brings them back.',
+  'Commit của nhánh này vẫn còn ở nhánh khác.': 'Its commits are still on another branch.',
+  'Xóa cả {branch} trên remote, với mọi người': 'Also delete {branch} on the remote, for everyone',
 };
