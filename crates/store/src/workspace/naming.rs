@@ -68,7 +68,7 @@ pub(crate) fn slug(name: &str) -> String {
     slug.truncate(LONGEST);
     let slug = slug.trim_end_matches('-');
     if slug.is_empty() {
-        "khong-ten".to_owned()
+        "unnamed".to_owned()
     } else {
         slug.to_owned()
     }
@@ -116,7 +116,7 @@ mod tests {
         assert_eq!(slug("Tạo đơn hàng"), "tao-don-hang");
         assert_eq!(slug("GET /users/:id"), "get-users-id");
         assert_eq!(slug("  Đăng nhập (OTP)  "), "dang-nhap-otp");
-        assert_eq!(slug("???"), "khong-ten");
+        assert_eq!(slug("???"), "unnamed");
         assert!(slug(&"rất dài ".repeat(40)).len() <= LONGEST);
         assert!(!slug(&"a".repeat(200)).ends_with('-'));
     }
