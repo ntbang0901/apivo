@@ -4,10 +4,11 @@ import { indentOf } from '@/editor/indent';
 import type { ResponseView, SendReport, ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { useSends } from '@/state/send';
+import { composeOf, useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Skeleton } from '@/ui/Skeleton';
+import { send } from '../../request/UrlBar';
 import { Failed } from '../Failed';
 import { BodyBar } from './BodyBar';
 import bar from './BodyBar.module.css';
@@ -192,7 +193,13 @@ function Shown({ id, report, response }: Props) {
       )}
       {response.decodeError && <Banner kind="warn">{response.decodeError}</Banner>}
       {problem && !filter && (
-        <LoadFailed message={problem.message} isLoading={isLoading} onRetry={retry} />
+        <LoadFailed
+          message={problem.message}
+          isLoading={isLoading}
+          onRetry={problem.isGone ? undefined : retry}
+          // Kết quả của một lần chạy collection thì không gửi lại riêng được.
+          onResend={problem.isGone && composeOf(id) ? () => void send(id) : undefined}
+        />
       )}
       {body && <Notices body={body} isText={showsText} goTo={goTo} />}
       {!body && !problem && !isBytes && (

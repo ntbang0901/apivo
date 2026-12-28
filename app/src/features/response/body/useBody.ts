@@ -33,6 +33,8 @@ export interface BodyProblem {
   message: string;
   /** Chỗ sai trong biểu thức lọc. */
   at: number | null;
+  /** Phần ruột đã bỏ response này để nhường chỗ cho response mới, nên hỏi lại cũng vô ích. */
+  isGone?: boolean;
 }
 
 export async function loadBody(wanted: Wanted): Promise<Body> {
@@ -129,8 +131,14 @@ export function useBody(wanted: Wanted): Reading & { retry: () => void } {
 }
 
 function problemOf(error: unknown): BodyProblem {
-  if (error instanceof ExpressionError) return { message: error.message, at: error.at };
+  if (error instanceof ExpressionError) {
+    return { message: error.message, at: error.at };
+  }
   const detail = error instanceof EngineError ? error.detail : null;
   const at = (detail as { at?: JsonValue } | null)?.at;
-  return { message: errorMessage(error), at: typeof at === 'number' ? at : null };
+  return {
+    message: errorMessage(error),
+    at: typeof at === 'number' ? at : null,
+    isGone: error instanceof EngineError && error.code === 'notFound',
+  };
 }
