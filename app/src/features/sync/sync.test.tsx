@@ -6,6 +6,7 @@ import type {
   LinkState,
   MonitorSummary,
   QuestionView,
+  SpotSide,
   TrashItem,
   WorkspaceInfo,
 } from '@/engine/api';
@@ -47,6 +48,8 @@ const state = (change: Partial<LinkState> = {}): LinkState => ({
 
 beforeEach(() => useSync.setState({ state: null }));
 
+const noon = new Date().setHours(12, 0, 0, 0);
+
 describe('dòng trạng thái đồng bộ', () => {
   it.each([
     [{ phase: 'offline', pending: 4 }, 'Mất mạng, còn 4 thay đổi chưa gửi'],
@@ -56,6 +59,7 @@ describe('dòng trạng thái đồng bộ', () => {
     [{ phase: 'offline', questions: 2 }, '2 chỗ cần chọn'],
     [{ phase: 'stopped', why: 'gone' }, 'Không còn workspace trên server'],
     [{ phase: 'idle' }, 'Chưa đồng bộ'],
+    [{ phase: 'idle', held: 2, syncedAt: noon }, 'Đã đồng bộ 12:00, 2 mục đang chờ'],
   ] as const)('%o', (change, words) => {
     expect(statusOf(state(change)).text).toBe(words);
   });
@@ -96,6 +100,10 @@ it('chứng chỉ lạ thì bắt so vân tay rồi mới hỏi mật khẩu, sa
   await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Sai tên hoặc mật khẩu');
   expect(screen.getByRole('textbox', { name: 'Tên đăng nhập' })).toHaveValue('an');
+  // Gõ lại là đè lên mật khẩu sai, không phải bấm chuột xóa trước.
+  const secret = screen.getByLabelText<HTMLInputElement>('Mật khẩu');
+  await waitFor(() => expect(secret).toHaveFocus());
+  expect([secret.selectionStart, secret.selectionEnd]).toEqual([0, 3]);
   expect(engine.paramsOf('remote.signIn')).toEqual([
     {
       address: 'https://may-nhom:8443/',
@@ -105,8 +113,13 @@ it('chứng chỉ lạ thì bắt so vân tay rồi mới hỏi mật khẩu, sa
       stay: true,
     },
   ]);
+  // Gõ nhầm địa chỉ thì quay lại được, chữ cũ còn nguyên.
+  await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }));
+  expect(screen.getByRole('textbox', { name: 'Link mời hoặc địa chỉ' })).toHaveValue(invite);
   await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
 });
+
+const side = (text: string): SpotSide => ({ text, syntax: 'text', off: false, more: [] });
 
 const question = (id: string, name: string): QuestionView => ({
   id,
@@ -122,6 +135,16 @@ const question = (id: string, name: string): QuestionView => ({
   current: 'url: https://toi\n',
   other: 'url: https://lan\n',
   hidden: false,
+  spots: [
+    {
+      key: '/url',
+      part: 'url',
+      inner: null,
+      row: null,
+      current: side('https://toi'),
+      other: side('https://lan'),
+    },
+  ],
 });
 
 it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và hoàn tác được', async () => {
@@ -152,9 +175,9 @@ it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và h
   expect(screen.getByRole('dialog', { name: 'Chọn bản cho “Chưa đặt tên”' })).toBeVisible();
   await userEvent.keyboard('{ArrowLeft}');
   expect(screen.getByText('1 trên 2')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Câu sau' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Mục sau' }));
   expect(screen.getByRole('dialog', { name: 'Chọn bản cho “Chưa đặt tên”' })).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Câu trước' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Mục trước' }));
   await userEvent.click(screen.getByRole('button', { name: 'Lấy bản kia' }));
   expect(await screen.findByRole('dialog', { name: 'Chọn bản cho “Chưa đặt tên”' })).toBeVisible();
   expect(engine.paramsOf('sync.answer')).toEqual([{ question: 'a', take: 'theirs' }]);

@@ -320,9 +320,64 @@ second(
     await page.keyboard.press('Enter');
     await expect(dialog).not.toContainText('1 trên 2');
     await expect(keep).toBeFocused();
+    // Đổi ý ngay trong hộp: quay về đúng mục vừa chọn, phím vẫn ở nút chính.
+    await dialog.getByRole('button', { name: 'Hoàn tác' }).click();
+    await expect(dialog).toContainText('1 trên 2');
+    await expect(keep).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).not.toContainText('1 trên 2');
+    await expect(keep).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
     await expect(status(page)).not.toContainText('cần chọn');
+  },
+);
+
+second(
+  'đụng ở địa chỉ và header thì chọn riêng từng chỗ, thấy trước kết quả, cả hai máy ra như nhau',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, first } = await pair({ bridge, page, workspace }, sync, second);
+    const trace = (value: string) => ({ headers: [{ name: 'X-Trace', value }] });
+    await change(an, first, trace('goc'));
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    await byHand(an, binh);
+    await change(an, first, { url: 'https://an.test/1', ...trace('cua-an') });
+    await change(binh, first, { url: 'https://binh.test/1', ...trace('cua-binh') });
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    await an.call('sync.now');
+
+    await status(page)
+      .getByRole('button', { name: /cần chọn/ })
+      .click();
+    const dialog = questionDialog(page);
+    const place = (name: string) => dialog.getByRole('radiogroup', { name });
+    // Bản đang dùng là của máy kia, vì nó gửi sau.
+    await expect(place('URL').getByRole('radio').first()).toBeChecked();
+    const result = dialog.getByRole('region', { name: 'Kết quả ghép' });
+    await expect(result).toContainText('0 trên 2 chỗ');
+
+    // Chỉ dùng phím: tới chỗ thứ hai, mũi tên đổi bản, rồi về nút chính.
+    await place('Headers › X-Trace').getByRole('radio').first().focus();
+    const footer = dialog.getByRole('button', { name: 'Dùng kết quả ghép' });
+    const before = await footer.boundingBox();
+    await page.keyboard.press('ArrowRight');
+    await expect(place('Headers › X-Trace').getByRole('radio').last()).toBeChecked();
+    await expect(result).toContainText('cua-an');
+    await expect(result).toContainText('1 trên 2 chỗ');
+    expect(await footer.boundingBox()).toEqual(before);
+    await footer.press('Enter');
+    await expect(dialog).toBeHidden();
+
+    await an.call('sync.now');
+    await binh.call('sync.now');
+    for (const who of [an, binh]) {
+      const doc = (await read(who, first)) as { url: string; headers: { value: string }[] };
+      expect(doc.url).toBe('https://binh.test/1');
+      expect(doc.headers.map(({ value }) => value)).toEqual(['cua-an']);
+      expect((await who.call('sync.state')).questions).toBe(0);
+    }
   },
 );
 
@@ -494,9 +549,9 @@ second(
     await page.reload();
     await page
       .getByRole('contentinfo')
-      .getByRole('button', { name: /to choose/ })
+      .getByRole('button', { name: /conflict/ })
       .click();
-    const dialog = page.getByRole('dialog', { name: /Choose a version of/ });
+    const dialog = page.getByRole('dialog', { name: /Resolve conflict in/ });
     await dialog.getByRole('button', { name: 'Keep current' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('contentinfo')).toContainText('unsent');

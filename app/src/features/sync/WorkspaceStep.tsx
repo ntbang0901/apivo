@@ -126,11 +126,11 @@ export function WorkspaceStep({ server, done, close }: Props) {
       }
       submitDisabled={(needsSpace && !space) || (choice === 'checkout' && !folder.trim())}
       busy={busy}
+      waiting={busy}
       onClose={close}
       onSubmit={() => void submit()}
     >
-      <div className={styles.form}>
-        {failure && <Banner kind="error">{failure}</Banner>}
+      <div className={styles.form} data-step="workspace">
         {choices.length > 1 && (
           <Segmented<Choice>
             size="md"
@@ -201,6 +201,7 @@ export function WorkspaceStep({ server, done, close }: Props) {
             )}
           </Banner>
         )}
+        {failure && <Banner kind="error">{failure}</Banner>}
       </div>
     </Dialog>
   );

@@ -1,8 +1,9 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { LINK_SCHEME } from '@/brand/name';
 import type { MovedServer, Peeked, ServerView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
+import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
@@ -59,6 +60,7 @@ function Connect({ invite, known, close }: Props) {
   const [stay, setStay] = useState(true);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const secret = useRef<HTMLInputElement>(null);
 
   // Bước nào hỏng thì ở lại bước đó, chữ đã gõ còn nguyên.
   const attempt = async (work: () => Promise<void>) => {
@@ -68,6 +70,9 @@ function Connect({ invite, known, close }: Props) {
       await work();
     } catch (error) {
       setFailure(errorMessage(error));
+      // Đăng nhập hỏng thường là gõ sai mật khẩu: bôi đen sẵn để gõ lại là xong.
+      secret.current?.select();
+      secret.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -105,6 +110,7 @@ function Connect({ invite, known, close }: Props) {
     submitLabel: string;
     disabled: boolean;
     onSubmit: () => void;
+    extra?: ReactNode;
     children: ReactNode;
   }) => (
     <Dialog
@@ -114,12 +120,14 @@ function Connect({ invite, known, close }: Props) {
       submitLabel={props.submitLabel}
       submitDisabled={props.disabled}
       busy={busy}
+      waiting={busy}
+      extra={props.extra}
       onClose={close}
       onSubmit={props.onSubmit}
     >
-      <div className={styles.form}>
-        {banner}
+      <div className={styles.form} data-step={step.at}>
         {props.children}
+        {banner}
       </div>
     </Dialog>
   );
@@ -167,6 +175,17 @@ function Connect({ invite, known, close }: Props) {
     submitLabel: t('Đăng nhập'),
     disabled: !login.trim() || !password,
     onSubmit: signIn,
+    extra: !known && (
+      <Button
+        disabled={busy}
+        onClick={() => {
+          setFailure(null);
+          setStep({ at: 'server' });
+        }}
+      >
+        {t('Quay lại')}
+      </Button>
+    ),
     children: (
       <>
         <span className={styles.address}>{step.server.address}</span>
@@ -195,6 +214,7 @@ function Connect({ invite, known, close }: Props) {
         <TextField
           label={t('Mật khẩu')}
           type="password"
+          ref={secret}
           value={password}
           data-first-focus={login ? true : undefined}
           onChange={setPassword}

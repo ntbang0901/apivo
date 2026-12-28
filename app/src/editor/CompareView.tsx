@@ -44,6 +44,8 @@ interface Props {
   language?: CodeLanguage;
   /** Không khung viền, cho nơi mà khung chứa đã có viền. */
   bare?: boolean;
+  /** Nơi chứa đã tự ghi tên hai bản ở trên. */
+  untitled?: boolean;
   ref?: Ref<CompareHandle | null>;
 }
 
@@ -120,7 +122,7 @@ export function CompareView(props: Props) {
       data-layout={layout}
       style={look}
     >
-      {layout === 'columns' && (
+      {layout === 'columns' && !props.untitled && (
         <div className={styles.titles} aria-hidden>
           <span title={left.title}>{left.title}</span>
           <span title={right.title}>{right.title}</span>

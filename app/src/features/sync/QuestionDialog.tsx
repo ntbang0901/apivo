@@ -1,23 +1,27 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { type KeyboardEvent, useCallback, useEffect, useState } from 'react';
+import { type KeyboardEvent, useEffect, useMemo, useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { CompareView } from '@/editor/CompareView';
-import type { AnswerWith, QuestionView } from '@/engine/api';
+import type { AnswerWith } from '@/engine/api';
 import { call, currentWorkspace, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
-import { formatAgo } from '@/i18n/ago';
 import { openItem } from '@/state/tabs';
 import { isItem, nodeOf } from '@/state/tree';
-import { Button, IconButton } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
-import { isDialogOpen, openDialog } from '@/ui/dialogs';
+import { confirm, isDialogOpen, openDialog } from '@/ui/dialogs';
 import { namedOr } from '@/ui/ItemName';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import { Checkbox } from '@/ui/Toggle';
 import { toast, toastError } from '@/ui/toast';
-import { useSync } from './state';
-import styles from './sync.module.css';
+import { AnswerButtons } from './questions/AnswerButtons';
+import { type Answered, type Look, QuestionBar } from './questions/QuestionBar';
+import { groupsOf, QuestionList } from './questions/QuestionList';
+import styles from './questions/questions.module.css';
+import { ResultPane } from './questions/ResultPane';
+import { SpotList } from './questions/SpotList';
+import { useQuestions } from './questions/useQuestions';
+import { DONE, mySide, theirSide } from './questions/words';
 import { fieldName } from './words';
 
 /** Mở hộp chọn, bắt đầu từ mục `item` khi có. */
@@ -26,130 +30,162 @@ export async function openQuestions(item?: string): Promise<void> {
   await openDialog((close) => <Questions start={item ?? null} close={close} />);
 }
 
-const DONE: Record<AnswerWith, () => string> = {
-  mine: () => t('Đã giữ bản đang dùng'),
-  theirs: () => t('Đã lấy bản kia'),
-  merged: () => t('Đã ghép theo bản bạn sửa'),
-  both: () => t('Đã giữ cả hai bản'),
-};
-
-function ownerOf(who: QuestionView['currentBy']): string | null {
-  if (who.who === 'you') return t('của bạn');
-  return who.who === 'person' ? t('của {name}', { name: who.name }) : null;
-}
-
-const mySide = ({ currentBy, currentAt }: QuestionView) =>
-  [t('Bản đang dùng'), ownerOf(currentBy), currentAt === null ? null : formatAgo(currentAt)]
-    .filter(Boolean)
-    .join(' · ');
-
-function otherName(who: QuestionView['otherBy']): string {
-  if (who.who === 'you') return t('Bản của bạn');
-  if (who.who === 'person') return t('Bản của {name}', { name: who.name });
-  return who.who === 'had' ? t('Bản máy này từng có') : t('Bản kia');
-}
-
-const theirSide = ({ otherBy, at }: QuestionView) => `${otherName(otherBy)} · ${formatAgo(at)}`;
-
-/** Đọc lại mỗi khi số chỗ cần chọn đổi, ví dụ máy khác vừa chọn xong. */
-function useQuestions(reveal: boolean) {
-  const count = useSync(({ state }) => state?.questions ?? 0);
-  const [found, setFound] = useState<QuestionView[] | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `count` và `round` chỉ để đọc lại
-  useEffect(() => {
-    let stale = false;
-    call('sync.questions', { reveal })
-      .then((list) => {
-        if (stale) return;
-        setFound(list);
-        setProblem(null);
-      })
-      .catch((error) => !stale && setProblem(errorMessage(error)));
-    return () => {
-      stale = true;
-    };
-  }, [reveal, count, round]);
-  return { list: found, problem, reload: useCallback(() => setRound((now) => now + 1), []) };
-}
-
-async function undo(id: string): Promise<void> {
+async function undo(id: string): Promise<boolean> {
   try {
     await call('sync.undoAnswer', { undo: id });
+    return true;
   } catch (error) {
     toastError(t('Chưa hoàn tác được'), error);
+    return false;
   }
+}
+
+/** Bản đang ghép tay. `from` là bản trong file lúc bắt đầu, `start` là chữ đặt sẵn vào khung. */
+interface Merging {
+  from: string;
+  start: string;
+  text: string;
 }
 
 function Questions({ start, close }: { start: string | null; close: () => void }) {
   const [reveal, setReveal] = useState(false);
   const [at, setAt] = useState<string | null>(null);
-  /** Bản đang ghép tay, và chữ mà nó bắt đầu từ đó. */
-  const [merging, setMerging] = useState<{ from: string; text: string } | null>(null);
+  const [look, setLook] = useState<Look>('spots');
+  /** Theo từng mục, để đi qua lại mà không mất những chỗ đã chọn. */
+  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  const [merging, setMerging] = useState<Merging | null>(null);
+  const [answered, setAnswered] = useState<Answered | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [workspace] = useState(currentWorkspace);
-  const { list, problem, reload } = useQuestions(reveal);
-  const found = list?.findIndex(({ id, item }) => (at ? id === at : item === start)) ?? -1;
-  const index = Math.max(found, 0);
-  const question = list?.[index];
+  const { list, problem, reload, drop } = useQuestions(reveal);
 
-  const go = (by: number) => {
-    const next = list?.[(index + by + list.length) % list.length];
-    if (!next) return;
-    setAt(next.id);
+  const groups = useMemo(() => groupsOf(list ?? []), [list]);
+  const ordered = groups.flatMap(({ questions }) => questions);
+  const found = ordered.findIndex(({ id, item }) => (at ? id === at : item === start));
+  const index = Math.max(found, 0);
+  const question = ordered[index];
+  const spots = question?.spots ?? [];
+  const picks = (question && picked[question.id])?.filter((key) =>
+    spots.some((spot) => spot.key === key),
+  );
+  const canPick = spots.length > 1;
+  // Đã có danh sách thì giữ nó tới khi đóng hộp, để cột bên phải không đổi bề ngang giữa chừng.
+  const [hasList, setHasList] = useState(false);
+  if (ordered.length > 1 && !hasList) setHasList(true);
+  // Danh sách tới sau, mục đang xem là mục đầu: ghim lại để lượt đọc sau không nhảy sang mục khác.
+  const shown = question?.id;
+  useEffect(() => {
+    if (shown && !at) setAt(shown);
+  }, [shown, at]);
+
+  const open = (id: string) => {
+    setAt(id);
     setMerging(null);
     setFailure(null);
   };
-  const answer = async (take: AnswerWith) => {
+  const go = (by: number) => {
+    const next = ordered[(index + by + ordered.length) % ordered.length];
+    if (next) open(next.id);
+  };
+  const setPicks = (keys: string[]) => {
+    if (question) setPicked({ ...picked, [question.id]: keys });
+    setFailure(null);
+  };
+  const answer = async (take: AnswerWith, more: { other?: string[] } = {}) => {
     if (!question || busy || currentWorkspace() !== workspace) return;
     setBusy(true);
     try {
-      const text = take === 'merged' && merging ? merging : {};
-      const done = await call('sync.answer', { question: question.id, take, ...text });
-      toast(DONE[take](), {
-        kind: 'ok',
-        description: namedOr(question.name),
-        action: { label: t('Hoàn tác'), run: () => void undo(done.undo) },
-      });
+      const text = take === 'merged' && merging ? { text: merging.text, from: merging.from } : {};
+      const done = await call('sync.answer', { question: question.id, take, ...more, ...text });
+      const name = namedOr(question.name);
       setMerging(null);
       setFailure(null);
-      const rest = list?.filter(({ id }) => id !== question.id) ?? [];
+      const rest = ordered.filter(({ id }) => id !== question.id);
       const next = rest[Math.min(index, rest.length - 1)];
-      if (!next) return close();
+      if (!next) {
+        toast(DONE[take](), {
+          kind: 'ok',
+          description: name,
+          action: { label: t('Hoàn tác'), run: () => void undo(done.undo) },
+        });
+        return close();
+      }
+      setAnswered({ id: question.id, name, take, undo: done.undo });
       setAt(next.id);
-      reload();
+      drop(question.id);
     } catch (error) {
       setFailure(errorMessage(error));
     } finally {
       setBusy(false);
     }
   };
+  const apply = () => {
+    if (!picks?.length) return void answer('mine');
+    if (picks.length === spots.length) return void answer('theirs');
+    void answer('picked', { other: picks });
+  };
+  const undoLast = async () => {
+    if (!answered || busy) return;
+    setBusy(true);
+    const isBack = await undo(answered.undo);
+    setAnswered(null);
+    if (isBack) open(answered.id);
+    reload();
+    setBusy(false);
+  };
   // Ghép tay phải sửa trên chữ thật, không phải trên chữ đã che.
   const merge = async () => {
-    if (!question) return;
+    if (!question || busy) return;
+    setBusy(true);
     try {
-      const open = await call('sync.questions', { reveal: true });
-      const now = open.find(({ id }) => id === question.id);
+      const all = await call('sync.questions', { reveal: true });
+      const now = all.find(({ id }) => id === question.id);
       // Máy khác vừa chọn xong câu này.
       if (!now) return reload();
-      setMerging({ from: now.current, text: now.current });
+      const mixed = picks?.length
+        ? await call('sync.mixed', { question: now.id, other: picks, reveal: true })
+        : { text: now.current };
+      setMerging({ from: now.current, start: mixed.text, text: mixed.text });
       setAt(question.id);
       setFailure(null);
     } catch (error) {
       setFailure(errorMessage(error));
+    } finally {
+      setBusy(false);
     }
   };
+  /** Chữ đang ghép tay chưa nằm ở đâu cả, nên bỏ nó phải hỏi. */
+  const leaveMerge = async (then: () => void) => {
+    if (merging && merging.text !== merging.start) {
+      const agreed = await confirm({
+        title: t('Bỏ bản đang ghép?'),
+        message: t('Những gì bạn vừa sửa trong khung ghép sẽ mất.'),
+        confirmLabel: t('Bỏ bản ghép'),
+        danger: true,
+      });
+      if (!agreed) return;
+    }
+    then();
+  };
   const press = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing || merging || !list || list.length < 2) return;
-    const inText = (event.target as Element).closest('.cm-editor, input, textarea');
-    if (inText) return;
+    if (event.nativeEvent.isComposing || merging || ordered.length < 2) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = event.target as Element;
+    if (target.closest('.cm-editor, input, textarea, [role="radiogroup"]')) return;
     if (event.key === 'ArrowLeft') go(-1);
     if (event.key === 'ArrowRight') go(1);
   };
 
-  const copyable = question && (isItem(question.kind as never) || question.kind === 'environment');
+  const canCopy = isItem(question?.kind as never) || question?.kind === 'environment';
+  const left = useMemo(
+    () => question && { title: mySide(question), text: question.current },
+    [question],
+  );
+  const right = useMemo(
+    () => question && { title: theirSide(question), text: question.other },
+    [question],
+  );
   return (
     <Dialog
       title={
@@ -161,34 +197,22 @@ function Questions({ start, close }: { start: string | null; close: () => void }
           parts: question.fields.map(fieldName).join(', '),
         })
       }
-      size="full"
-      onClose={close}
+      size="lg"
+      tall
+      onClose={() => void leaveMerge(close)}
       onKeyDown={press}
       steady={merging !== null}
       waiting={!question || busy}
       extra={
         question && !merging ? (
-          <>
-            <Button
-              variant="primary"
-              busy={busy}
-              data-first-focus
-              onClick={() => void answer('mine')}
-            >
-              {t('Giữ bản đang dùng')}
-            </Button>
-            <Button disabled={busy} onClick={() => void answer('theirs')}>
-              {t('Lấy bản kia')}
-            </Button>
-            <Button disabled={busy} onClick={() => void merge()}>
-              {t('Ghép tay')}
-            </Button>
-            {copyable && (
-              <Button disabled={busy} onClick={() => void answer('both')}>
-                {t('Giữ cả hai')}
-              </Button>
-            )}
-          </>
+          <AnswerButtons
+            canPick={canPick}
+            canCopy={canCopy}
+            busy={busy}
+            onAnswer={(take) => void answer(take)}
+            onApply={apply}
+            onMerge={() => void merge()}
+          />
         ) : question ? (
           <>
             <Button variant="primary" busy={busy} onClick={() => void answer('merged')}>
@@ -196,11 +220,13 @@ function Questions({ start, close }: { start: string | null; close: () => void }
             </Button>
             <Button
               disabled={busy}
-              onClick={() => {
-                setMerging(null);
-                setFailure(null);
-                reload();
-              }}
+              onClick={() =>
+                void leaveMerge(() => {
+                  setMerging(null);
+                  setFailure(null);
+                  reload();
+                })
+              }
             >
               {t('Quay lại so hai bản')}
             </Button>
@@ -221,61 +247,73 @@ function Questions({ start, close }: { start: string | null; close: () => void }
             {t('Có thể một máy khác vừa chọn xong.')}
           </EmptyState>
         )}
-        {question && (
-          <>
-            <div className={styles.questionBar}>
-              {list && list.length > 1 && (
-                <>
-                  <IconButton
-                    label={t('Câu trước')}
-                    icon={ChevronLeft}
-                    size="sm"
-                    onClick={() => go(-1)}
-                  />
-                  <span role="status">
-                    {t('{at} trên {count}', { at: index + 1, count: list.length })}
-                  </span>
-                  <IconButton
-                    label={t('Câu sau')}
-                    icon={ChevronRight}
-                    size="sm"
-                    onClick={() => go(1)}
-                  />
-                </>
-              )}
-              <span className={styles.spacer} />
-              {nodeOf(question.item) && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    openItem(question.item);
-                    close();
-                  }}
-                >
-                  {t('Mở mục này')}
-                </Button>
-              )}
-            </div>
-            <div className={styles.compare}>
-              {!merging ? (
-                <CompareView
-                  left={{ title: mySide(question), text: question.current }}
-                  right={{ title: theirSide(question), text: question.other }}
-                />
-              ) : (
-                <CodeEditor
-                  label={t('Bản đang ghép')}
-                  language="yaml"
-                  value={merging.text}
-                  onChange={(text) => setMerging({ ...merging, text })}
-                />
-              )}
-            </div>
-            {question.hidden && !merging && (
-              <Checkbox label={t('Hiện cả giá trị bí mật')} checked={reveal} onChange={setReveal} />
+        {question && left && right && (
+          <div className={styles.columns}>
+            {hasList && !merging && (
+              <QuestionList groups={groups} open={question.id} onOpen={open} />
             )}
-          </>
+            <div className={styles.main}>
+              {!merging && (
+                <QuestionBar
+                  at={index + 1}
+                  count={ordered.length}
+                  answered={answered}
+                  look={look}
+                  onGo={go}
+                  onUndo={() => void undoLast()}
+                  onLook={setLook}
+                  onOpen={
+                    nodeOf(question.item)
+                      ? () => {
+                          openItem(question.item);
+                          close();
+                        }
+                      : null
+                  }
+                />
+              )}
+              {merging ? (
+                <div className={styles.compare}>
+                  <CodeEditor
+                    label={t('Bản đang ghép')}
+                    language="yaml"
+                    value={merging.text}
+                    onChange={(text) => setMerging({ ...merging, text })}
+                  />
+                </div>
+              ) : look === 'yaml' ? (
+                <div className={styles.compare}>
+                  <CompareView key={question.id} bare left={left} right={right} />
+                </div>
+              ) : (
+                <SpotList
+                  key={question.id}
+                  question={question}
+                  picks={picks ?? []}
+                  onPick={(key, isOther) => {
+                    const others = (picks ?? []).filter((one) => one !== key);
+                    setPicks(isOther ? [...others, key] : others);
+                  }}
+                />
+              )}
+              {canPick && !merging && (
+                <ResultPane
+                  key={`${question.id} result`}
+                  question={question}
+                  picks={picks ?? []}
+                  reveal={reveal}
+                  onReset={() => setPicks([])}
+                />
+              )}
+              {question.hidden && !merging && (
+                <Checkbox
+                  label={t('Hiện cả giá trị bí mật')}
+                  checked={reveal}
+                  onChange={setReveal}
+                />
+              )}
+            </div>
+          </div>
         )}
       </div>
     </Dialog>

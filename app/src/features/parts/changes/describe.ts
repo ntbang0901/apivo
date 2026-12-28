@@ -55,7 +55,7 @@ const own = (names: Partial<Record<string, () => string>>, name: string): string
   names[name]?.() ?? name;
 
 /** Tên của một mục con như người dùng thấy, hoặc `null` khi nói ra cũng không thêm được gì. */
-function nameIn(part: string, name: string): string | null {
+export function nameIn(part: string, name: string): string | null {
   switch (part) {
     case 'settings':
       return settingTitle(name) ?? name;

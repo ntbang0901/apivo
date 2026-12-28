@@ -37,9 +37,24 @@
   overflow-wrap: anywhere;
 }
 
+/* Lời báo lỗi và nội dung tới sau có sẵn chỗ, nên hàng nút không chạy khỏi chuột lúc sắp bấm. */
 .form {
   display: grid;
+  align-content: start;
   gap: 12px;
+  min-height: 104px;
+}
+
+.form[data-step='login'] {
+  min-height: 218px;
+}
+
+.form[data-step='workspace'] {
+  min-height: 176px;
+}
+
+.form > [role='radiogroup'] {
+  justify-self: start;
 }
 
 .fingerprint {
@@ -88,6 +103,7 @@
 }
 
 .heading {
+  margin: 0;
   color: var(--text-2);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -97,7 +113,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   /* Chữ của dòng thẳng với tên mục ở trên, nền khi rê chuột thì rộng hơn chữ. */
-  margin-inline: -8px;
+  margin: 0 -8px;
   padding: 0;
   list-style: none;
 }
@@ -127,7 +143,17 @@
 }
 
 button.row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
+}
+
+button.row:active {
+  background: var(--selected);
+}
+
+/* Chữ của nút thẳng với tên mục ở trên, như các dòng của danh sách. */
+.more {
+  justify-self: start;
+  margin-inline-start: -8px;
 }
 
 .name {
@@ -142,37 +168,10 @@ button.row:hover {
   overflow-wrap: anywhere;
 }
 
-.question {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: calc(var(--vh) * 62);
-  min-height: 240px;
-}
-
-.questionBar {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  min-height: 28px;
-}
-
-.spacer {
-  flex: 1;
-}
-
-.compare {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
 .names {
   display: grid;
   max-height: calc(var(--vh) * 40);
+  margin: 0;
   overflow: auto;
   padding: 0;
   list-style: none;
@@ -182,8 +181,17 @@ button.row:hover {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 0;
+  /* Chừa bên phải cho thanh cuộn, nó nằm đè lên chữ. */
+  padding: 4px 12px 4px 0;
   border-bottom: 1px solid var(--border);
+}
+
+.names li span:last-child {
+  flex: none;
+}
+
+.names li:last-child {
+  border-bottom: 0;
 }
 
 .page {
@@ -195,6 +203,7 @@ button.row:hover {
 .servers {
   display: grid;
   justify-self: stretch;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -213,5 +222,6 @@ button.row:hover {
   .server,
   .setting {
     grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
   }
 }

@@ -146,7 +146,12 @@ export function Activity({ state }: { state: LinkState }) {
         ))}
       </ul>
       {hasTrash && (
-        <Button size="sm" variant="ghost" onClick={() => runCommand('trash.open')}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className={styles.more}
+          onClick={() => runCommand('trash.open')}
+        >
           {t('Xem thứ đã xóa trong thùng rác')}
         </Button>
       )}

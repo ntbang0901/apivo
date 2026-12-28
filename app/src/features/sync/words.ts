@@ -50,7 +50,7 @@ const time = (at: number) => {
   const today = new Date(at).toDateString() === new Date().toDateString();
   return formatDate(
     at,
-    today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' },
+    today ? { hour: 'numeric', minute: '2-digit' } : { day: '2-digit', month: '2-digit' },
   );
 };
 
@@ -58,7 +58,7 @@ const unsent = (count: number) => t('còn {count} thay đổi chưa gửi', { co
 
 /** Một dòng nói đang đồng bộ tới đâu, cho thanh dưới và đầu mục Đồng bộ. */
 export function statusOf(state: LinkState): StatusWords {
-  const { phase, pending, questions, why, syncedAt } = state;
+  const { phase, pending, questions, why, held, syncedAt } = state;
   if (phase === 'stopped' && why === 'removals') {
     const count = state.removals.length;
     return { icon: TriangleAlert, text: t('{count} mục biến mất', { count }), alert: true };
@@ -87,6 +87,11 @@ export function statusOf(state: LinkState): StatusWords {
   }
   if (pending > 0)
     return { icon: CircleDashed, text: unsent(pending).replace(/^./, (c) => c.toUpperCase()) };
+  // Còn thứ chưa ghép hay chưa gửi được thì không nói "đã đồng bộ" trống không.
+  if (syncedAt && held > 0) {
+    const values = { time: time(syncedAt), count: held };
+    return { icon: CircleDashed, text: t('Đã đồng bộ {time}, {count} mục đang chờ', values) };
+  }
   const text = syncedAt ? t('Đã đồng bộ {time}', { time: time(syncedAt) }) : t('Chưa đồng bộ');
   return { icon: syncedAt ? CircleCheck : CircleDashed, text };
 }

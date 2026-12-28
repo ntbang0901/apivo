@@ -1,0 +1,390 @@
+.question {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.items {
+  grid-column: 1;
+  width: 220px;
+  margin-inline-end: 16px;
+  padding-inline-end: 8px;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--border);
+}
+
+.items section + section {
+  margin-top: 12px;
+}
+
+.group {
+  margin: 0;
+  padding: 4px 8px;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: var(--row-lg);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  text-align: start;
+}
+
+.item:hover {
+  background: var(--hover);
+}
+
+.item[aria-current] {
+  background: var(--selected);
+}
+
+.item[aria-current]:hover {
+  background: var(--selected-hover);
+}
+
+/* Danh sách cắt phần tràn, nên vòng sáng phải nằm trong dòng. */
+.item:focus-visible {
+  outline-offset: -2px;
+}
+
+.item svg {
+  flex: none;
+}
+
+.itemName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  position: relative;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: var(--button);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.main {
+  display: flex;
+  grid-column: 2;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+}
+
+.steps {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.answered {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.answered svg {
+  flex: none;
+  color: var(--ok);
+}
+
+.answered span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answered button {
+  flex: none;
+}
+
+.compare,
+.spots {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.compare {
+  display: grid;
+}
+
+/* Ít chỗ thì khung kết quả ở dưới được phần còn lại, nhiều chỗ thì hai khung chia nhau. */
+.spots:has(+ .result) {
+  flex: 0 1 auto;
+}
+
+.compare + .result {
+  flex: 0 0 40%;
+}
+
+.heads {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.heads span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spot {
+  padding: 10px 12px 12px;
+}
+
+.spot + .spot {
+  border-top: 1px solid var(--border);
+}
+
+.spotTitle {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+}
+
+.choice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  transition:
+    background var(--quick),
+    border-color var(--quick);
+}
+
+.choice:hover {
+  background: var(--hover);
+}
+
+.choice:active {
+  background: var(--selected);
+}
+
+.choice[aria-checked='true'] {
+  border-color: var(--highlight);
+  background: var(--selected);
+}
+
+.choice[aria-checked='true']:hover {
+  background: var(--selected-hover);
+}
+
+.dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1px solid var(--line-input);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.choice:hover .dot {
+  border-color: var(--border-strong);
+}
+
+.choice[aria-checked='true'] .dot {
+  border: 4.5px solid var(--highlight);
+  background: var(--on-highlight);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Hai cột đã có tên ở đầu bảng, nên tên của từng ô chỉ dành cho trình đọc màn hình. */
+.whose {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Chữ dài nằm trong khung so ở dưới, ô ở trên chỉ còn để chọn thì phải có tên. */
+.above .whose {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+
+.value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.text {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.text mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: inherit;
+}
+
+.detail {
+  flex-basis: 100%;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.absent {
+  color: var(--text-3);
+}
+
+.long {
+  display: grid;
+  max-height: 320px;
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.result {
+  display: flex;
+  flex: 1 0 36%;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.resultHead {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px 4px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.same {
+  margin: 0;
+  padding: 12px;
+  color: var(--text-2);
+}
+
+@container (max-width: 720px) {
+  .items {
+    display: none;
+  }
+}
+
+@container (max-width: 460px) {
+  .heads {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .whose {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    color: var(--text-2);
+    font-size: var(--text-sm);
+    clip-path: none;
+  }
+}

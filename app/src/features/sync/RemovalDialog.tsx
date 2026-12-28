@@ -37,6 +37,7 @@ function Removals({ close }: { close: () => void }) {
         'App không xóa chúng. Có thể do đổi nhánh Git, rút ổ đĩa hay xóa nhầm thư mục. Server chưa bị đụng tới.',
       )}
       size="md"
+      waiting={busy !== null}
       onClose={close}
       extra={
         <>
@@ -60,7 +61,6 @@ function Removals({ close }: { close: () => void }) {
         </>
       }
     >
-      {failure && <Banner kind="error">{failure}</Banner>}
       <ul className={styles.names}>
         {removals.map(({ id, name, kind }) => (
           <li key={id}>
@@ -69,6 +69,7 @@ function Removals({ close }: { close: () => void }) {
           </li>
         ))}
       </ul>
+      {failure && <Banner kind="error">{failure}</Banner>}
     </Dialog>
   );
 }
