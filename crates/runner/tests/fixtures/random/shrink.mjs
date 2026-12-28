@@ -58,7 +58,7 @@ async function differences(cases) {
   const [command, ...args] = built ? [built, 'cases_from', '--ignored'] : ['cargo', 'test', '-p', 's1post-runner', '--test', 'postman', 'cases_from', '--', '--ignored'];
   const { stdout } = spawnSync(command, args, { env: { ...process.env, S1POST_CASES: file }, maxBuffer: 2 ** 30, encoding: 'utf8' });
   rmSync(folder, { recursive: true });
-  if (!/^test result: ok|chỗ khác Postman/m.test(stdout)) {
+  if (!/^test result: ok|differences from Postman/m.test(stdout)) {
     // One case crashing the comparison loses the results of the whole batch, so find which one.
     if (cases.length === 1) return [[{ path: 'sập', text: stdout }]];
     const alone = [];
