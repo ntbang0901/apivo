@@ -26,6 +26,9 @@ export async function pickFolder(): Promise<void> {
   if (path) await addSources([{ type: 'path', path }]);
 }
 
+/** Repo nhận ra bằng cách hỏi git thì địa chỉ không ghi sẵn nhánh hay thư mục nào. */
+const ANY_BRANCH = { branch: '', folder: '' };
+
 export function InputStep() {
   const { text, reading, problem, formats, place } = useImport();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -36,7 +39,9 @@ export function InputStep() {
   const waits = isAddress(text) || isPath(text);
   const takesCurl = formats.some(({ id }) => id === 'curl');
   const address = isAddress(text) ? text.trim() : null;
-  const repo = useLoaded(address, () => call('import.address', { text: address ?? '' }));
+  const written = useLoaded(address, () => call('import.address', { text: address ?? '' }));
+  const probed = useImport((state) => state.probed);
+  const repo = written.value ?? (address && probed === address ? ANY_BRANCH : null);
 
   const read = (value: string) => {
     clearTimeout(timer.current);
@@ -45,7 +50,7 @@ export function InputStep() {
   const type = (event: ChangeEvent<HTMLTextAreaElement>) => {
     const { value } = event.target;
     const { inputType } = event.nativeEvent as InputEvent;
-    useImport.setState({ text: value, picked: {}, problem: null });
+    useImport.setState({ text: value, picked: {}, probed: null, problem: null });
     clearTimeout(timer.current);
     if (inputType === 'insertFromPaste' || inputType === 'insertFromDrop') {
       if (value.trim()) void takeText(value);
@@ -94,24 +99,29 @@ export function InputStep() {
             const wants = event.metaKey || event.ctrlKey || waits;
             if (!wants || event.shiftKey) return;
             event.preventDefault();
-            if (repo.value) void readRepo();
+            if (repo) void readRepo();
+            else if (address) void takeText(text);
             else read(text);
           }}
         />
       </label>
-      {repo.value && !reading && <RepoFields address={address ?? ''} found={repo.value} />}
+      {repo && !reading && <RepoFields address={address ?? ''} found={repo} />}
       {reading ? (
         <Reading />
       ) : problem ? (
         <Problem problem={problem} />
-      ) : repo.value ? null : waits ? (
+      ) : repo ? null : waits ? (
         <div className={styles.address}>
           <span>
             {isPath(text)
               ? t('Đây là một đường dẫn trên máy này. App sẽ đọc những gì ở đó để xem trước.')
               : t('Đây là một địa chỉ. App sẽ tải nội dung ở đó về để xem trước.')}
           </span>
-          <Button size="sm" shortcut="Enter" onClick={() => read(text)}>
+          <Button
+            size="sm"
+            shortcut="Enter"
+            onClick={() => (address ? void takeText(text) : read(text))}
+          >
             {isPath(text) ? t('Đọc') : t('Tải về')}
           </Button>
         </div>

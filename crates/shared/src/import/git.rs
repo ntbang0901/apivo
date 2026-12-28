@@ -12,6 +12,7 @@ use super::{Stop, files::FileSet, web::Repo};
 const LIMIT: Duration = Duration::from_secs(120);
 /// Địa chỉ SSH là do app đoán. Máy chủ không mở cổng SSH thì đừng để người dùng đợi lâu.
 const SSH_LIMIT: Duration = Duration::from_secs(15);
+const PROBE_LIMIT: Duration = Duration::from_secs(10);
 const LOOK_AGAIN: Duration = Duration::from_millis(50);
 
 /// Chép commit mới nhất của một repo về thư mục tạm, bằng git và khóa đăng nhập sẵn có của người dùng.
@@ -59,6 +60,20 @@ pub fn branches(url: &str, stop: &Stop) -> Result<RemoteRefs, String> {
             None => Err(error),
         })
         .map_err(|error| error.to_string())
+}
+
+/// Hỏi nhanh qua đúng địa chỉ đã cho xem có phải repo không. Không thử SSH: phần lớn địa chỉ được hỏi
+/// là file, và một máy chủ không mở cổng SSH thì đợi rất lâu.
+pub fn probe(url: &str, stop: &Stop) -> Option<RemoteRefs> {
+    let limit = Limit {
+        timeout: PROBE_LIMIT,
+        stop: Some(&stop.flag),
+    };
+    let found = Git::new(std::env::temp_dir())
+        .remote_refs(url, limit)
+        .ok()?;
+    // Trang trả lời bừa cũng được git coi là repo trống, mà repo trống thì không có gì để chọn.
+    (!found.branches.is_empty()).then_some(found)
 }
 
 fn ssh_refs(url: &str, stop: &Stop) -> Result<RemoteRefs, s1post_git::Error> {

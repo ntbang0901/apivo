@@ -43,3 +43,25 @@ describe('nhập từ repo Git', () => {
     expect(useImport.getState().text).toBe('https://a.test/don.json');
   });
 });
+
+it('máy chủ Git tự dựng, tên gì cũng được, vẫn chọn được nhánh', async () => {
+  const address = 'https://code.cong-ty.test/nhom/kho';
+  const engine = fakeEngine({
+    'import.formats': () => [],
+    'import.address': () => null,
+    'import.probe': () => ({ default: 'main', branches: ['main', 'dev'] }),
+    'import.branches': () => ({ default: 'main', branches: ['main', 'dev'] }),
+    'import.read': () => ({ files: [], ignored: [], ignoredCount: 0 }),
+  });
+  fillWorld([]);
+  begin();
+  await takeText(address);
+  expect(engine.paramsOf('import.read')).toEqual([]);
+  render(<InputStep />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Tải về' }));
+  expect(engine.paramsOf('import.read')).toEqual([
+    expect.objectContaining({
+      sources: [{ type: 'text', text: address, branch: '', folder: '' }],
+    }),
+  ]);
+});

@@ -77,6 +77,13 @@ pub async fn gather(
                     let repo = chosen(repo, branch, folder);
                     found.push((index, from_repo(repo, stop).await?));
                 }
+                // Người dùng đã chọn nhánh hay thư mục thì địa chỉ này là một repo, dù chữ không nói.
+                (None, Some(Address::File { .. })) if branch.is_some() || folder.is_some() => {
+                    let repo = web::repo_at(text.trim())
+                        .ok_or_else(|| Error::invalid("địa chỉ này không phải một repo Git"))?;
+                    let repo = chosen(repo, branch, folder);
+                    found.push((index, from_repo(repo, stop).await?));
+                }
                 (None, Some(Address::File { url, name, repo })) => {
                     let one = match connect()? {
                         Ok(downloader) => from_link(name, &url, downloader, stop.clone()).await,

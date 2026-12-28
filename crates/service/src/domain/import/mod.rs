@@ -49,6 +49,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("import.find", find::find),
         Route::new("import.address", address),
         Route::new("import.branches", branches),
+        Route::new("import.probe", probe),
     ];
     routes.extend(env_file::routes());
     routes
@@ -96,6 +97,19 @@ async fn branches(_: Ctx, params: AddressText) -> Result<RepoBranches, ApiError>
         default: found.default,
         branches: found.branches,
     })
+}
+
+/// Nhánh của địa chỉ mà chữ không nói là repo, ví dụ máy chủ Git tự dựng. `null` khi không phải.
+async fn probe(_: Ctx, params: AddressText) -> Result<Option<RepoBranches>, ApiError> {
+    let Some(repo) = web::may_be_repo(params.text.trim()) else {
+        return Ok(None);
+    };
+    let found =
+        tokio::task::spawn_blocking(move || git::probe(&repo.url, &Stop::default())).await?;
+    Ok(found.map(|found| RepoBranches {
+        default: found.default,
+        branches: found.branches,
+    }))
 }
 
 /// Các lần nhập đang mở và những lần vừa xong còn hoàn tác được.

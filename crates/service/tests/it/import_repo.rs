@@ -105,7 +105,9 @@ fn serve(mut socket: TcpStream, repos: &Path) {
     let mut words = head.split(' ');
     let (method, target) = (words.next().unwrap(), words.next().unwrap());
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    let reply = if path == "/nhom/kho" {
+    let reply = if path == "/nhom/tron" {
+        b"Content-Type: text/html\r\n\r\n<!DOCTYPE html><title>Code</title>".to_vec()
+    } else if path == "/nhom/kho" {
         b"Content-Type: text/html\r\n\r\n<!DOCTYPE html><meta content=\"GitLab\">Sign in".to_vec()
     } else {
         let mut backend = Command::new("git")
@@ -163,4 +165,48 @@ async fn a_project_page_of_a_self_hosted_server_is_read_as_its_repository() {
         names.iter().any(|name| name.ends_with("đơn hàng.sh")),
         "{plan}"
     );
+}
+
+/// Máy chủ tự dựng tên gì cũng được, nên muốn chọn nhánh thì app phải hỏi nó bằng git.
+#[tokio::test(flavor = "multi_thread")]
+async fn any_git_server_lists_its_branches_and_gives_the_chosen_one() {
+    let bench = Bench::new().await;
+    shared(&bench);
+    let config = bench.dir().join("gitconfig");
+    let repos = bench.dir().join("may-chu");
+    fs::create_dir_all(repos.join("nhom")).unwrap();
+    git(
+        &bench.dir(),
+        &config,
+        &["clone", "--quiet", "--bare", "chung", "may-chu/nhom/tron"],
+    );
+    let url = self_hosted(repos).replace("/nhom/kho", "/nhom/tron");
+
+    assert_eq!(address(&bench, &url).await, Value::Null);
+    let found = bench.call("import.probe", json!({ "text": url })).await;
+    assert_eq!(
+        found["branches"],
+        json!(["main", "tinh-nang/moi"]),
+        "{found}"
+    );
+    for not_a_repo in [
+        url.replace("tron", "khong-co"),
+        format!("{url}?ref=main"),
+        format!("{url}/openapi.json"),
+        "curl https://a.test".into(),
+    ] {
+        let found = bench
+            .call("import.probe", json!({ "text": not_a_repo }))
+            .await;
+        assert_eq!(found, Value::Null, "{not_a_repo}");
+    }
+
+    let source = json!({ "type": "text", "text": url, "branch": "tinh-nang/moi", "folder": "api" });
+    let plan = bench
+        .call("import.read", json!({ "id": "lần", "sources": [source] }))
+        .await;
+    let files = plan["files"].as_array().unwrap();
+    assert_eq!(files.len(), 1, "{plan}");
+    let name = files[0]["name"].as_str().unwrap();
+    assert!(name.ends_with("đơn hàng.sh"), "{plan}");
 }

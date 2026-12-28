@@ -6759,6 +6759,7 @@ export interface Api {
   'import.find': { params: FindData; result: FoundData };
   'import.formats': { params: Nothing; result: Array<FormatInfo> };
   'import.options': { params: ChooseOptions; result: ImportFile };
+  'import.probe': { params: AddressText; result: RepoBranches | null };
   'import.read': { params: ReadSources; result: ImportPlan };
   'import.undo': { params: ImportId; result: null };
   'intro.sample': { params: SampleParams; result: SampleServer };
