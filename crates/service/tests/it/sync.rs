@@ -71,7 +71,9 @@ pub(crate) async fn pair_with(server: &TestServer, other: &Person) -> (Bench, Se
     let id = sign_in(&first, server, &server.owner).await;
     shop(&first).await;
     let state = first.call("sync.connect", json!({ "server": id })).await;
-    assert_eq!(state["phase"], "idle", "{state}");
+    // The background task may be in a round of its own by now.
+    let is_well = ["idle", "working"].contains(&state["phase"].as_str().unwrap());
+    assert!(is_well, "{state}");
     let shared = kho(&first, &id).await;
     if other.account != server.owner.account {
         let (account, place) = (other.account.clone(), shared.as_str().unwrap().to_owned());

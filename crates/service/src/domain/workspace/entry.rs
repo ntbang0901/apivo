@@ -16,6 +16,7 @@ pub(super) fn enter(ctx: &Ctx, files: Workspace) -> Result<WorkspaceInfo, ApiErr
     let manifest = files.manifest().id.clone();
     let space = settle(ctx, id, files)?;
     space.join();
+    ctx.app.sync().opened(&ctx.app, &space);
     ctx.db()
         .remember_workspace(&info.id, &manifest, &info.path, &info.name)?;
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
@@ -61,7 +62,6 @@ pub(super) fn settle(
         old.sockets.close_all();
     }
     ctx.app.add_space(space.clone());
-    ctx.app.sync().opened(&ctx.app, &id);
     if old.is_some() {
         ctx.app.emit(Some(id), AppEvent::WorkspaceMoved { path });
     }

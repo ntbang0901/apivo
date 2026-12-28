@@ -25,7 +25,7 @@ pub(crate) use state::LinkState;
 
 use session::{Session, lock};
 
-use crate::{ApiError, App, domain::remote::Clients, route::Route};
+use crate::{ApiError, App, domain::remote::Clients, route::Route, space::Space};
 
 pub(crate) fn routes() -> Vec<Route> {
     let routes = [
@@ -55,10 +55,11 @@ impl Hub {
         self.clients.get(app)
     }
 
-    /// Workspace đã nối thì có tác vụ đồng bộ chạy cùng nó.
-    pub fn opened(&self, app: &App, workspace: &str) {
-        if matches!(app.db().sync_link(workspace), Ok(Some(_))) {
-            self.session(app, workspace);
+    /// Workspace đã nối thì có tác vụ đồng bộ chạy cùng nó. Call it once a window has joined: the task
+    /// ends at once for a workspace nobody uses.
+    pub fn opened(&self, app: &App, space: &Space) {
+        if !space.is_unused() && matches!(app.db().sync_link(&space.id), Ok(Some(_))) {
+            self.session(app, &space.id);
         }
     }
 

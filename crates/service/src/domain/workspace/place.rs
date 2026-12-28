@@ -167,7 +167,8 @@ pub(super) fn children(dir: &Path) -> Vec<PathBuf> {
 pub(super) async fn settle_at(ctx: &Ctx, id: &str, root: PathBuf) -> Result<String, ApiError> {
     let path = root.display().to_string();
     if ctx.app.space(id).is_some() {
-        settle(ctx, id.to_owned(), read(root).await?)?;
+        let space = settle(ctx, id.to_owned(), read(root).await?)?;
+        ctx.app.sync().opened(&ctx.app, &space);
     }
     ctx.db().place_workspace(id, &path)?;
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
