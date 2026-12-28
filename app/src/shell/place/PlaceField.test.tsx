@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import type { Places } from '@/engine/api';
 import { blankCollection } from '@/state/blank';
+import { TooltipProvider } from '@/ui/Tooltip';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld, type Item } from '../../../tests/world';
 import { PlaceField, TO_BE_MADE } from './PlaceField';
@@ -68,12 +69,14 @@ it('says why no folder can be made in another workspace instead of hiding the bu
   fillWorld([]);
   const places = { collections: [], nodes: {} } as unknown as Places;
   render(
-    <PlaceField
-      label="Nơi đặt"
-      value={TO_BE_MADE}
-      onChange={() => {}}
-      elsewhere={{ places, made: 'Fresh', onMake: () => {} }}
-    />,
+    <TooltipProvider>
+      <PlaceField
+        label="Nơi đặt"
+        value={TO_BE_MADE}
+        onChange={() => {}}
+        elsewhere={{ places, made: 'Fresh', onMake: () => {} }}
+      />
+    </TooltipProvider>,
   );
   const button = screen.getByRole('button', { name: 'Folder mới' });
   expect(button).toHaveAttribute('aria-disabled', 'true');
