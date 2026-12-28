@@ -7,6 +7,9 @@ import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
 import { ItemTab } from './ItemTab';
+import { register } from './registry';
+
+register({ id: 'test', editors: { request: () => <button type="button">Gửi</button> } });
 
 it('a broken file shows the message and the place of the mistake on separate lines', async () => {
   fakeEngine({
@@ -51,5 +54,5 @@ it('reading a broken file again says it is still broken, then hands the keyboard
   isBroken = false;
   await userEvent.click(again);
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Đọc lại' })).toBeNull());
-  expect(document.body).not.toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi' })).toHaveFocus());
 });

@@ -31,9 +31,12 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
   useEffect(() => void openDoc(id), [id]);
   const box = useRef<HTMLDivElement>(null);
   const wasBroken = useRef(false);
-  // The button that read the file again leaves with the message, so the item takes the keyboard.
+  // The button that read the file again leaves with the message, so the item takes the keyboard. Its
+  // first button does, as a focusable frame would swallow the focus of every click inside it.
   useEffect(() => {
-    if (wasBroken.current && open && document.activeElement === document.body) box.current?.focus();
+    if (wasBroken.current && open && document.activeElement === document.body) {
+      box.current?.querySelector<HTMLElement>('button:enabled, input:enabled')?.focus();
+    }
     wasBroken.current = problem !== undefined;
   }, [problem, open]);
   if (problem) return <Broken id={id} problem={problem} />;
@@ -41,7 +44,7 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
   if (!open) return null;
   const Editor = editorFor(open.doc.kind);
   return (
-    <div ref={box} tabIndex={-1} className={styles.item}>
+    <div ref={box} className={styles.item}>
       <OutsideNotice id={id} />
       {Editor && (
         <ItemContext value={id}>
