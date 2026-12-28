@@ -111,7 +111,7 @@ export type AnswerKeystore = { id: string,
  */
 value: string, };
 
-export type AnswerWith = "mine" | "theirs" | "merged" | "both";
+export type AnswerWith = "mine" | "theirs" | "picked" | "merged" | "both";
 
 export type Answered = { 
 /**
@@ -124,6 +124,10 @@ undo: string,
 added: string | null, };
 
 export type Answering = { question: string, take: AnswerWith, 
+/**
+ * Khóa của những chỗ lấy của bản kia, khi `take` là `picked`.
+ */
+other?: Array<string>, 
 /**
  * YAML người dùng tự ghép, khi `take` là `merged`.
  */
@@ -2971,6 +2975,22 @@ place: string, name: string, message: string, stack: string, };
  */
 export type Missed = "once" | "skip";
 
+export type Mixed = { 
+/**
+ * Phần tử sẽ thành như thế này, dạng YAML.
+ */
+text: string, };
+
+export type Mixing = { question: string, 
+/**
+ * Khóa của những chỗ lấy của bản kia.
+ */
+other: Array<string>, 
+/**
+ * Hiện cả giá trị bí mật gõ thẳng vào.
+ */
+reveal: boolean, };
+
 export type MockAddress = { 
 /**
  * ID môi trường chứa biến.
@@ -3871,7 +3891,11 @@ other: string,
 /**
  * Có giá trị đang bị che.
  */
-hidden: boolean, };
+hidden: boolean, 
+/**
+ * Từng chỗ hai bản khác nhau, theo thứ tự trong file.
+ */
+spots: Array<SpotView>, };
 
 export type ReadBytes = { id: string, from: number, count: number, };
 
@@ -5764,6 +5788,42 @@ export type SourceStatus = "ready" | "notLoaded" | "missing" | "broken" | "untru
  */
 export type Spot = { parent?: string, index?: number, };
 
+export type SpotDetail = { key: string, text: string, };
+
+export type SpotSide = { text: string, syntax: SpotSyntax, 
+/**
+ * Dòng đang bị tắt.
+ */
+off: boolean, 
+/**
+ * Những ô khác của dòng đó, khi hai bản khác nhau ở đó.
+ */
+more: Array<SpotDetail>, };
+
+export type SpotSyntax = "text" | "json" | "xml" | "html" | "javascript" | "graphql" | "yaml";
+
+export type SpotView = { 
+/**
+ * Đưa lại cho `sync.answer` và `sync.mixed`.
+ */
+key: string, 
+/**
+ * Phần của tài liệu, như `headers` hay `body`.
+ */
+part: string, 
+/**
+ * Mục con của phần đó, như `beforeRequest` của `scripts`.
+ */
+inner: string | null, 
+/**
+ * Dòng của danh sách, theo tên người dùng đặt.
+ */
+row: string | null, 
+/**
+ * `null` là bản đó không có chỗ này.
+ */
+current: SpotSide | null, other: SpotSide | null, };
+
 /**
  * Một giá trị đã bỏ khỏi bộ đệm vì server từ chối request mang nó.
  */
@@ -7171,6 +7231,7 @@ export interface Api {
   'sync.disconnect': { params: Nothing; result: null };
   'sync.held': { params: Nothing; result: Array<HeldItem> };
   'sync.log': { params: LogPage; result: Array<LogEntry> };
+  'sync.mixed': { params: Mixing; result: Mixed };
   'sync.now': { params: Nothing; result: LinkState };
   'sync.pause': { params: Nothing; result: LinkState };
   'sync.preview': { params: Preview; result: Comparison };

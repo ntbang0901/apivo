@@ -1,5 +1,6 @@
 //! Đồng bộ workspace với server tự dựng: nối, chạy nền, câu hỏi khi đụng nhau.
 
+mod asking;
 mod connect;
 mod disk;
 mod questions;
@@ -8,6 +9,7 @@ mod round;
 mod rows;
 mod session;
 mod sides;
+mod spots;
 mod state;
 mod view;
 mod worker;
@@ -29,6 +31,7 @@ pub(crate) fn routes() -> Vec<Route> {
     let routes = [
         view::routes(),
         connect::routes(),
+        asking::routes(),
         questions::routes(),
         removed::routes(),
     ];

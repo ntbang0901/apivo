@@ -1,8 +1,8 @@
-//! Chỗ hai máy sửa cùng một thứ: xem hai bản, chọn, và hoàn tác lần chọn.
+//! Chọn một bản cho chỗ hai máy sửa cùng một thứ, và hoàn tác lần chọn.
 
 use std::collections::VecDeque;
 
-use s1post_store::{Kind, content_from_yaml, content_yaml, merge_content, new_id};
+use s1post_store::{Kind, content_from_yaml, merge_content, new_id};
 use s1post_sync::{Asking, Disk, Node, Snapshot, Trouble};
 use s1post_wire::Content;
 use serde::{Deserialize, Serialize};
@@ -10,24 +10,19 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::{
+    asking::{failed, gone, mixture, name_of},
     session::lock,
-    sides::{Side, Who, has, other_of, other_side, writer},
+    sides::{Who, other_of, other_side, writer},
     state::publish,
     view::{current, linked},
 };
-use crate::{
-    ApiError,
-    ctx::Ctx,
-    domain::{compare::cover_value, remote::CLIENT},
-    route::Route,
-};
+use crate::{ApiError, ctx::Ctx, domain::remote::CLIENT, route::Route};
 
 /// Số lần chọn còn hoàn tác được.
 const UNDOS: usize = 20;
 
 pub(super) fn routes() -> Vec<Route> {
     vec![
-        Route::new("sync.questions", questions),
         Route::new("sync.answer", answer),
         Route::new("sync.undoAnswer", undo_answer),
     ]
@@ -45,114 +40,6 @@ pub(crate) struct Undo {
     added: Option<String>,
 }
 
-#[derive(Deserialize, TS)]
-struct Shown {
-    /// Hiện cả giá trị bí mật gõ thẳng vào.
-    reveal: bool,
-}
-
-#[derive(Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-struct QuestionView {
-    id: String,
-    item: String,
-    kind: String,
-    name: String,
-    /// Những phần hai bên sửa khác nhau.
-    fields: Vec<String>,
-    /// Người ở phía bên kia chỗ đụng. Trống khi không biết.
-    by: String,
-    /// Ai viết bản đang dùng và ai viết bản kia, theo những gì máy này biết.
-    current_by: Who,
-    other_by: Who,
-    /// Lúc file của bản đang dùng được ghi lần cuối ở máy này, mili giây.
-    #[ts(type = "number | null")]
-    current_at: Option<i64>,
-    /// Lúc máy này nghe tới chỗ đụng.
-    #[ts(type = "number")]
-    at: i64,
-    /// Bản đang nằm trong file, dạng YAML.
-    current: String,
-    /// Bản đang dùng với những phần đụng nhau thay bằng của bên kia.
-    other: String,
-    /// Có giá trị đang bị che.
-    hidden: bool,
-}
-
-/// Nội dung đã che những giá trị trông như bí mật gõ thẳng vào.
-fn covered(content: &Content) -> Content {
-    let mut value = Value::Object(content.clone());
-    cover_value(&mut value);
-    match value {
-        Value::Object(map) => map,
-        _ => content.clone(),
-    }
-}
-
-fn name_of(content: &Content) -> String {
-    let name = content.get("name").and_then(Value::as_str);
-    name.unwrap_or_default().to_owned()
-}
-
-async fn questions(ctx: Ctx, params: Shown) -> Result<Vec<QuestionView>, ApiError> {
-    let (space, session) = linked(&ctx)?;
-    let reveal = params.reveal;
-    session
-        .with_engine(&ctx.app, &space, move |engine, disk| {
-            let local = disk.snapshot()?;
-            let open = engine
-                .state()
-                .questions
-                .values()
-                .filter(|asking| !asking.question.settled);
-            let mut list = vec![];
-            for asking in open {
-                let question = &asking.question;
-                // Phần tử đang hỏng hay đã rời máy này thì chưa chọn được gì.
-                let Some(node) = local.get(&question.item).filter(|node| !node.broken) else {
-                    continue;
-                };
-                let other = other_of(&node.content, question);
-                let (shown, shown_other) = if reveal {
-                    (node.content.clone(), other.clone())
-                } else {
-                    (covered(&node.content), covered(&other))
-                };
-                let yaml = |content: &Content| content_yaml(content).map_err(failed);
-                let side = other_side(&node.content, question);
-                let current_by = [Side::Mine, Side::Theirs]
-                    .into_iter()
-                    .find(|side| has(&node.content, question, *side))
-                    .map_or(Who::Unknown, |side| writer(asking, side));
-                list.push(QuestionView {
-                    current_by,
-                    other_by: writer(asking, side),
-                    current_at: disk.changed_at(&question.item),
-                    id: question.id.clone(),
-                    item: question.item.clone(),
-                    kind: node.kind.clone(),
-                    name: name_of(&node.content),
-                    fields: question.fields.clone(),
-                    by: asking.by.clone(),
-                    at: asking.at,
-                    hidden: shown != node.content || shown_other != other,
-                    current: yaml(&shown)?,
-                    other: yaml(&shown_other)?,
-                });
-            }
-            list.sort_by(|a, b| (a.at, &a.id).cmp(&(b.at, &b.id)));
-            Ok(list)
-        })
-        .await
-}
-
-fn failed(error: s1post_store::StoreError) -> Trouble {
-    match error {
-        s1post_store::StoreError::Conflict { .. } => Trouble::Changed,
-        error => Trouble::Failed(error.to_string()),
-    }
-}
-
 #[derive(Clone, Copy, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum AnswerWith {
@@ -160,6 +47,8 @@ enum AnswerWith {
     Mine,
     /// Lấy bản kia cho những phần đụng nhau.
     Theirs,
+    /// Lấy bản kia cho riêng những chỗ trong `other`.
+    Picked,
     /// Bản người dùng tự ghép.
     Merged,
     /// Giữ bản đang dùng, lưu bản kia thành phần tử mới.
@@ -171,6 +60,8 @@ enum AnswerWith {
 struct Answering {
     question: String,
     take: AnswerWith,
+    /// Khóa của những chỗ lấy của bản kia, khi `take` là `picked`.
+    other: Option<Vec<String>>,
     /// YAML người dùng tự ghép, khi `take` là `merged`.
     text: Option<String>,
     /// Chữ mà người dùng bắt đầu ghép từ đó. File đổi thêm trong lúc họ ghép thì phần đổi được giữ.
@@ -185,10 +76,6 @@ struct Answered {
     added: Option<String>,
 }
 
-fn gone() -> Trouble {
-    Trouble::Failed("this choice is gone, another computer may have just made it".into())
-}
-
 /// `wanted` viết ra từ `from`, mà nội dung bây giờ là `now`: ghép để không đè lên phần vừa đổi thêm.
 fn carry_over(from: &Content, now: &Content, wanted: Content) -> Result<Content, Trouble> {
     if from == now {
@@ -200,7 +87,7 @@ fn carry_over(from: &Content, now: &Content, wanted: Content) -> Result<Content,
     }
     Err(Trouble::Failed(
         "the same part of this item changed again in the meantime, so nothing was overwritten. \
-         Open the comparison again to see the latest version"
+         Review the conflict again to see the latest version"
             .into(),
     ))
 }
@@ -237,6 +124,7 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
     let Answering {
         question,
         take,
+        other: taken,
         text,
         from,
     } = params;
@@ -257,6 +145,10 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
             let chosen = match take {
                 AnswerWith::Mine | AnswerWith::Both => None,
                 AnswerWith::Theirs => Some(other.clone()),
+                AnswerWith::Picked => {
+                    let taken = taken.unwrap_or_default();
+                    Some(mixture(node, &asking.question, &taken)?)
+                }
                 AnswerWith::Merged => {
                     let read = |text: &str| content_from_yaml(&node.kind, text).map_err(failed);
                     let merged = read(&text.unwrap_or_default())?;
