@@ -123,7 +123,7 @@ mod tests {
             data: Path::new("/du-lieu"),
         };
         install(&system, &call).unwrap();
-        let ran = std::fs::read_to_string(home.path().join("lenh.txt")).unwrap();
+        let ran = std::fs::read_to_string(home.path().join("commands.txt")).unwrap();
         assert!(
             ran.contains("systemctl --user start --no-block s1post-monitor.service"),
             "{ran}"

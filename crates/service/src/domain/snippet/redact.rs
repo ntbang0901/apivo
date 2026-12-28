@@ -8,7 +8,7 @@ use s1post_runner::{MASK, Redactor};
 use super::marks::Marks;
 
 /// A trial value long enough not to count as an empty field.
-const PROBE: &str = "chu thu";
+const PROBE: &str = "trial text";
 
 /// Variables in fields whose name shows a secret, such as the `Authorization` header or `api_key`
 /// param. Keeping their names tells the reader what to fill in.
