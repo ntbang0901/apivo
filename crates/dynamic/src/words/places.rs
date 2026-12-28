@@ -1,4 +1,4 @@
-//! Địa danh, mã nước và mã ngôn ngữ.
+//! Places, country codes and language codes.
 
 pub const CITIES: &str = "\
     Accra|Adelaide|Almaty|Amsterdam|Antalya|Asheville|Auckland|Austin|Bandung|Barcelona|\

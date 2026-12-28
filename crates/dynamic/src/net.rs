@@ -3,7 +3,7 @@ use crate::words;
 
 pub const PASSWORD: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
 
-/// Dịch vụ placeimg.com đã đóng cửa, nhưng Postman vẫn trả địa chỉ này.
+/// The placeimg.com service is gone, but this address is still returned for compatibility.
 pub fn image(kind: &str) -> String {
     format!("http://placeimg.com/640/480{kind}")
 }
@@ -12,8 +12,8 @@ pub fn user_name(dice: &mut Dice) -> String {
     let first = dice.choose(words::FIRST_NAMES);
     let last = dice.choose(words::LAST_NAMES).replace('\'', "");
     let separator = if dice.coin() { "." } else { "_" };
-    // Dạng dài được chọn nhiều nhất: danh sách tên ở đây ngắn hơn của Postman, mà người dùng cần
-    // tên không trùng khi tạo nhiều tài khoản.
+    // The long form is picked most: the name lists here are short, and people need names that do not
+    // collide when creating many accounts.
     match dice.int(0, 9) {
         0 => format!("{first}{}", dice.int(0, 99)),
         1 => format!("{first}{separator}{last}"),
@@ -29,7 +29,7 @@ pub fn email(dice: &mut Dice) -> String {
     )
 }
 
-/// Các tên miền `example.*` được RFC 2606 giữ riêng, thư gửi tới đó không đến tay ai.
+/// The `example.*` domains are reserved by RFC 2606; mail sent there reaches nobody.
 pub fn example_email(dice: &mut Dice) -> String {
     format!("{}@example.{}", user_name(dice), dice.choose("com|net|org"))
 }
@@ -67,7 +67,7 @@ pub fn avatar(dice: &mut Dice) -> String {
     )
 }
 
-/// Ảnh SVG xám 640x480 nằm gọn trong URI.
+/// A grey 640x480 SVG image contained in the URI.
 pub fn image_data_uri() -> String {
     let svg = concat!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="640" height="480">"#,

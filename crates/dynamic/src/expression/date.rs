@@ -5,11 +5,11 @@ use jiff::{
     tz::{AmbiguousOffset, Offset, TimeZone},
 };
 
-/// Số từ mức này trở lên là mili giây; tính bằng giây thì đã là năm 5138.
+/// Numbers from here up are milliseconds; as seconds they would be the year 5138.
 const MILLIS_FROM: i64 = 100_000_000_000;
 
-/// Các mẫu theo cách viết của moment, dài đứng trước để `MM` không bị đọc thành hai `M`.
-/// Những mẫu cần tính thêm nằm ở [`write`].
+/// The tokens in moment's notation, longest first so that `MM` is not read as two `M`.
+/// Tokens that need computation are in [`write`].
 const TOKENS: &[(&str, &str)] = &[
     ("YYYY", "%Y"),
     ("SSS", "%3f"),
@@ -31,10 +31,10 @@ const TOKENS: &[(&str, &str)] = &[
 
 const EPOCH: DateTime = DateTime::constant(1970, 1, 1, 0, 0, 0, 0);
 
-/// `zone` là `UTC`, một độ lệch như `+07:00`, hoặc trống cho giờ của máy này.
+/// `zone` is `UTC`, an offset such as `+07:00`, or empty for this machine's time.
 pub(super) fn format(text: &str, pattern: &str, zone: &str) -> Result<String, String> {
     let unreadable = || {
-        "giá trị không phải một thời điểm. Dùng số giây, số mili giây hoặc dạng 2026-01-31T08:00:00Z"
+        "the value is not a time. Use seconds, milliseconds or the form 2026-01-31T08:00:00Z"
             .to_owned()
     };
     let utc = read(text.trim(), &TimeZone::system()).ok_or_else(unreadable)?;
@@ -44,14 +44,14 @@ pub(super) fn format(text: &str, pattern: &str, zone: &str) -> Result<String, St
         zone => DateTimeParser::new()
             .parse_time_zone(zone)
             .and_then(|zone| zone.to_fixed_offset())
-            .map_err(|_| format!("không hiểu múi giờ {zone}, dùng UTC hoặc +07:00"))?,
+            .map_err(|_| format!("unknown time zone {zone}; use UTC or +07:00"))?,
     };
     let local = utc.checked_add(seconds(offset)).map_err(|_| unreadable())?;
     Ok(write(local, utc, offset, pattern))
 }
 
-/// Giờ UTC của `text`. Giữ ở dạng ngày giờ vì `Timestamp` dừng trước 9999-12-31, ngày hay được dùng với nghĩa
-/// "không bao giờ".
+/// The UTC time of `text`. Kept as a date and time because `Timestamp` stops before 9999-12-31, a date often used to
+/// mean "never".
 fn read(text: &str, here: &TimeZone) -> Option<DateTime> {
     if let Ok(number) = text.parse::<i64>() {
         let since = if number.abs() >= MILLIS_FROM {
@@ -68,7 +68,7 @@ fn read(text: &str, here: &TimeZone) -> Option<DateTime> {
                 .to_datetime(pieces.time().unwrap_or(Time::MIN)),
             pieces.to_numeric_offset(),
         ),
-        // Tháng, ngày, giờ chỉ có một chữ số.
+        // Single-digit month, day or hour.
         Err(_) => {
             let text = text.replacen(' ', "T", 1);
             let read = |layout| DateTime::strptime(layout, &text).ok();
@@ -78,7 +78,7 @@ fn read(text: &str, here: &TimeZone) -> Option<DateTime> {
     };
     let offset = offset.unwrap_or_else(|| match here.to_ambiguous_timestamp(written).offset() {
         AmbiguousOffset::Unambiguous { offset } => offset,
-        // Giờ lặp lại lấy lần đầu. Giờ bị nhảy qua thì đi tiếp như đồng hồ chưa nhảy, giống `new Date()`.
+        // A repeated hour takes the first one. A skipped hour carries on as if the clock had not jumped, like `new Date()`.
         AmbiguousOffset::Gap { before, .. } | AmbiguousOffset::Fold { before, .. } => before,
     });
     written.checked_sub(seconds(offset)).ok()
@@ -88,7 +88,7 @@ fn seconds(offset: Offset) -> SignedDuration {
     SignedDuration::from_secs(offset.seconds().into())
 }
 
-/// Chỉ để hỏi độ lệch của múi giờ, nên mốc quá xa được kéo về mốc xa nhất.
+/// Only used to ask for the zone offset, so instants too far away are pulled back to the furthest one.
 fn instant(utc: DateTime) -> Timestamp {
     let far = if utc < EPOCH {
         Timestamp::MIN

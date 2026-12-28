@@ -1,6 +1,6 @@
-//! Chữ giữ chỗ.
+//! Placeholder text.
 
-/// Các từ trong đoạn "Lorem ipsum" cổ điển.
+/// The words of the classic "Lorem ipsum" passage.
 pub const LOREM: &str = "\
     ad|adipiscing|aliqua|aliquip|amet|anim|aute|cillum|commodo|consectetur|consequat|\
     culpa|cupidatat|deserunt|do|dolor|dolore|duis|ea|eiusmod|elit|enim|esse|est|et|eu|ex|\

@@ -1,4 +1,4 @@
-//! Danh sách từ. Mỗi danh sách là một chuỗi, các mục ngăn nhau bằng `|`.
+//! Word lists. Each list is one string with entries separated by `|`.
 
 mod business;
 mod files;
@@ -16,7 +16,7 @@ pub use people::*;
 pub use places::*;
 pub use tech::*;
 
-/// Nguồn cho `$randomWord` và tên file.
+/// The source for `$randomWord` and file names.
 pub const EVERYDAY: &[&str] = &[
     ABBREVIATIONS,
     ADJECTIVES,

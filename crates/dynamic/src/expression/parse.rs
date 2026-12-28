@@ -11,11 +11,11 @@ pub(super) fn expression(text: &str) -> Option<Result<Expression, String>> {
     let source = match source(first.trim()) {
         Some(Ok(source)) => source,
         Some(Err(reason)) => return Some(Err(reason)),
-        // Không có hàm nào và cũng không phải nguồn đặc biệt thì là tên biến như của Postman.
+        // With no function and no special source, it is an ordinary variable name.
         None if functions.is_empty() || first.trim().is_empty() => return None,
         None => Source::Variable(first.trim().to_owned()),
     };
-    // Tên biến có dấu `|` rồi tới chữ bất kỳ là chuyện của người đặt tên, không phải gọi hàm sai.
+    // A variable name with `|` followed by any text is the author's naming, not a wrong function call.
     if !functions.iter().all(|part| looks_like_call(part)) {
         return None;
     }
@@ -23,7 +23,7 @@ pub(super) fn expression(text: &str) -> Option<Result<Expression, String>> {
     Some(Result::map(calls, |calls| Expression { source, calls }))
 }
 
-/// Chỗ đứng của mọi tên biến `name` trong một biểu thức đã biết là đúng.
+/// Where every variable `name` sits in an expression already known to be valid.
 pub(super) fn names(text: &str, name: &str) -> Vec<Range<usize>> {
     let place = |part: &str| {
         let part = part.trim();
@@ -46,8 +46,8 @@ pub(super) fn names(text: &str, name: &str) -> Vec<Range<usize>> {
     found
 }
 
-/// Lựa chọn và hàm cùng dùng dấu `|`. Chỉ những đoạn cuối trùng tên một hàm có thật, đứng sau dấu
-/// cách, mới là hàm: `{{?Kho|HN|SG}}` là ba phần, `{{?Mật khẩu | sha256}}` là câu hỏi rồi băm.
+/// Choices and functions share the `|`. Only trailing parts that name a real function, after a space, are
+/// functions: `{{?Depot|HN|SG}}` is three parts, `{{?Password | sha256}}` is a prompt then a hash.
 fn question(text: &str) -> Option<Expression> {
     let mut rest = text;
     let mut calls = vec![];
@@ -80,14 +80,14 @@ fn source(text: &str) -> Option<Result<Source, String>> {
     if let Some(args) = make("$file") {
         return Some(args.and_then(|args| match &args[..] {
             [Argument::Text(path)] if !path.trim().is_empty() => Ok(Source::File(path.clone())),
-            _ => Err("viết đường dẫn trong dấu nháy: $file('./ten-file')".to_owned()),
+            _ => Err("write the path in quotes: $file('./file-name')".to_owned()),
         }));
     }
     make("$response").map(|args| args.and_then(|args| response(&args)))
 }
 
 fn response(args: &[Argument]) -> Result<Source, String> {
-    const USAGE: &str = "viết theo mẫu $response('Tên request', '$.token')";
+    const USAGE: &str = "write it as $response('Request name', '$.token')";
     let mut texts = vec![];
     for arg in args {
         match arg {
@@ -108,7 +108,7 @@ fn response(args: &[Argument]) -> Result<Source, String> {
         request: request.to_owned(),
         path: path.to_owned(),
         resend: resend(when).ok_or_else(|| {
-            format!("không hiểu \"{when}\", dùng auto, always, hoặc một khoảng như 15m")
+            format!("unknown option \"{when}\"; use auto, always, or a duration such as 15m")
         })?,
     }))
 }
@@ -131,7 +131,7 @@ fn resend(text: &str) -> Option<Resend> {
     count.checked_mul(unit).map(Resend::Older)
 }
 
-/// Dạng `tên` hoặc `tên(…)`, dù có hàm tên đó hay không.
+/// The form `name` or `name(…)`, whether or not a function of that name exists.
 fn looks_like_call(text: &str) -> bool {
     let text = text.trim();
     let name = text.split('(').next().unwrap_or_default().trim_end();
@@ -147,22 +147,23 @@ fn call(text: &str) -> Result<Call, String> {
         Some(at) => (text[..at].trim_end(), arguments(&text[at..])?),
         None => (text, vec![]),
     };
-    let function = Function::named(name).ok_or_else(|| format!("không có hàm tên {name}"))?;
+    let function =
+        Function::named(name).ok_or_else(|| format!("there is no function named {name}"))?;
     if !function.takes(args.len()) {
         return Err(match function.args {
-            "" => format!("hàm {name} không nhận gì trong ngoặc"),
-            args => format!("hàm {name} viết là {name}({args})"),
+            "" => format!("the function {name} takes nothing in parentheses"),
+            args => format!("write the function {name} as {name}({args})"),
         });
     }
     Ok(Call { function, args })
 }
 
-/// Đọc `('chữ', "chữ", tên biến)`.
+/// Reads `('text', "text", variable name)`.
 fn arguments(text: &str) -> Result<Vec<Argument>, String> {
     let inside = text
         .strip_prefix('(')
         .and_then(|text| text.strip_suffix(')'))
-        .ok_or("thiếu dấu ngoặc đóng")?;
+        .ok_or("missing closing parenthesis")?;
     if inside.trim().is_empty() {
         return Ok(vec![]);
     }
@@ -173,7 +174,7 @@ fn argument(text: &str) -> Result<Argument, String> {
     let text = text.trim();
     let Some(quote @ ('\'' | '"')) = text.chars().next() else {
         return match text {
-            "" => Err("có dấu phẩy thừa trong ngoặc".to_owned()),
+            "" => Err("there is an extra comma in the parentheses".to_owned()),
             name => Ok(Argument::Variable(name.to_owned())),
         };
     };
@@ -183,7 +184,7 @@ fn argument(text: &str) -> Result<Argument, String> {
         if letter == quote {
             return match letters.as_str() {
                 "" => Ok(Argument::Text(value)),
-                more => Err(format!("thừa chữ sau dấu nháy đóng: {more}")),
+                more => Err(format!("unexpected text after the closing quote: {more}")),
             };
         }
         match (letter, letters.clone().next()) {
@@ -194,18 +195,18 @@ fn argument(text: &str) -> Result<Argument, String> {
             _ => value.push(letter),
         }
     }
-    Err("thiếu dấu nháy đóng".to_owned())
+    Err("missing closing quote".to_owned())
 }
 
-/// Cắt ở mọi `separator` nằm ngoài dấu nháy và ngoài ngoặc. Dấu nháy chỉ có nghĩa ở trong ngoặc, vì
-/// tên biến và câu hỏi được phép có nó: `{{?Today's code}}`.
+/// Splits at every `separator` outside quotes and parentheses. Quotes only mean something inside parentheses,
+/// because variable names and prompts may contain them: `{{?Today's code}}`.
 fn split(text: &str, separator: char) -> Vec<&str> {
     let mut parts = vec![];
     let mut start = 0;
     let mut depth = 0_u32;
     let mut quote = None;
     let mut escaped = false;
-    // Phần ruột của một cặp ngoặc thì mở đầu đã ở trong ngoặc rồi.
+    // The inside of a pair of parentheses starts out already in parentheses.
     let quotes_everywhere = separator == ',';
     for (at, letter) in text.char_indices() {
         if let Some(open) = quote {

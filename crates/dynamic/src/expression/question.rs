@@ -1,17 +1,17 @@
-/// Câu hỏi phải trả lời trước khi gửi: `{{?Mã OTP}}`, `{{?Kho|HN|SG}}`, `{{?*Mật khẩu}}`.
+/// Prompts to answer before sending: `{{?OTP code}}`, `{{?Depot|HN|SG}}`, `{{?*Password}}`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Question {
     pub name: String,
-    /// Giá trị điền sẵn, viết sau dấu `=`.
+    /// The prefilled value, written after `=`.
     pub default: Option<String>,
-    /// Chỉ được chọn một trong những giá trị này. Trống là gõ gì cũng được.
+    /// Only one of these values may be picked. Empty means anything can be typed.
     pub options: Vec<String>,
-    /// Không hiện chữ đang gõ, không nhớ, và che ở mọi nơi.
+    /// The typed text is not shown or remembered, and is masked everywhere.
     pub masked: bool,
 }
 
 impl Question {
-    /// `text` là phần đứng sau dấu `?`, chưa gồm hàm nào. `None` khi không có tên.
+    /// `text` is what follows `?`, without any function. `None` when there is no name.
     pub(super) fn parse(text: &str) -> Option<Self> {
         let (masked, text) = match text.trim_start().strip_prefix('*') {
             Some(rest) => (true, rest),

@@ -1,4 +1,4 @@
-//! Từ dùng cho hàng hóa và công ty.
+//! Words for goods and companies.
 
 pub const COLORS: &str = "\
     amber|beige|black|blue|bronze|brown|coral|crimson|cyan|emerald|gold|gray|green|\

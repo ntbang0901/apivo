@@ -1,4 +1,4 @@
-//! Từ kỹ thuật, cơ sở dữ liệu và mạng.
+//! Technical, database and network words.
 
 pub const ABBREVIATIONS: &str = "\
     API|CPU|CSS|CSV|DNS|DOM|FTP|GPU|GPS|HTML|HTTP|IP|JSON|JWT|LAN|LED|NFC|PDF|PNG|RAM|\

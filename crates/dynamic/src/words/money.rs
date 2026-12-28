@@ -1,4 +1,4 @@
-//! Tiền tệ và ngân hàng.
+//! Currencies and banking.
 
 pub const ACCOUNT_NAMES: &str = "\
     Business Account|Checking Account|Credit Card Account|Home Loan Account|\
@@ -8,7 +8,7 @@ pub const ACCOUNT_NAMES: &str = "\
 pub const TRANSACTION_TYPES: &str = "\
     deposit|withdrawal|payment|invoice";
 
-/// Mỗi mục là mã, tên và ký hiệu.
+/// Each entry is a code, a name and a symbol.
 pub const CURRENCIES: &str = "\
     AED;UAE Dirham;AED|ARS;Argentine Peso;$|AUD;Australian Dollar;A$|BDT;Taka;৳|\
     BGN;Bulgarian Lev;лв|BRL;Brazilian Real;R$|CAD;Canadian Dollar;C$|\
@@ -25,8 +25,8 @@ pub const CURRENCIES: &str = "\
     TRY;Turkish Lira;₺|TWD;New Taiwan Dollar;NT$|UAH;Hryvnia;₴|USD;US Dollar;$|\
     UYU;Peso Uruguayo;$U|VND;Dong;₫|ZAR;Rand;R";
 
-/// Hai chữ đầu là mã nước, sau đó `0` là chữ số, `A` là chữ cái, `X` là chữ cái hoặc chữ số.
-/// Hai chữ số kiểm tra được chèn vào sau mã nước khi sinh.
+/// The first two letters are the country code; then `0` is a digit, `A` a letter, `X` a letter or digit.
+/// The two check digits are inserted after the country code when generating.
 pub const IBAN_LAYOUTS: &str = "\
     AD00000000XXXXXXXXXXXX|AT0000000000000000|BE000000000000|CH00000XXXXXXXXXXXX|\
     CZ00000000000000000000|DE000000000000000000|DK00000000000000|EE0000000000000000|\

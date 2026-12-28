@@ -9,10 +9,10 @@ pub const MONTHS: &str = "January|February|March|April|May|June|July|August|Sept
     November|December";
 pub const WEEKDAYS: &str = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday";
 
-/// Mỗi dòng: độ lệch giờ chuẩn (phút), tên giờ chuẩn, tên giờ mùa hè, các múi giờ dùng tên đó.
+/// Each row: standard offset (minutes), standard time name, daylight time name, the zones using that name.
 const ZONES: &str = include_str!("zones.txt");
 
-/// Giây, làm tròn như Postman.
+/// Seconds, rounded.
 pub fn timestamp() -> String {
     ((Timestamp::now().as_millisecond() + 500) / 1000).to_string()
 }
@@ -28,7 +28,7 @@ pub fn past(dice: &mut Dice) -> String {
 }
 
 pub fn future(dice: &mut Dice) -> String {
-    // Chừa vài giây để giá trị vẫn nằm trong tương lai khi request được gửi đi.
+    // Leave a few seconds so the value is still in the future when the request is sent.
     local(dice.int(60, YEAR) as i64)
 }
 
@@ -42,7 +42,7 @@ fn local(seconds: i64) -> String {
     javascript(&at.to_zoned_datetime(TimeZone::system()), &local_zone())
 }
 
-/// Tên múi giờ của máy, như `Asia/Ho_Chi_Minh`. Chuỗi rỗng khi không biết.
+/// The machine's time zone name, such as `Asia/Ho_Chi_Minh`. Empty when unknown.
 pub fn local_zone() -> String {
     let zone = std::env::var("TZ")
         .ok()
@@ -52,14 +52,14 @@ pub fn local_zone() -> String {
     zone.trim_start_matches(':').to_owned()
 }
 
-/// Giống `Date.prototype.toString()`, dạng mà Postman trả về cho các biến ngày.
+/// Like `Date.prototype.toString()`, the form date variables are returned in.
 fn javascript(at: &ZonedDateTime, zone: &str) -> String {
     let name = zone_name(zone, at.offset().seconds() / 60);
     format!("{} ({name})", at.strftime("%a %b %d %Y %H:%M:%S GMT%z"))
 }
 
-/// Tên tiếng Anh của múi giờ. Múi giờ không có trong bảng thì ghi độ lệch, như `GMT+06:00`;
-/// phần trong ngoặc chỉ để đọc, `new Date()` bỏ qua nó. `offset` tính bằng phút.
+/// The English name of the time zone. A zone not in the table is written as an offset, such as `GMT+06:00`;
+/// the part in parentheses is only for reading, `new Date()` ignores it. `offset` is in minutes.
 pub fn zone_name(zone: &str, offset: i32) -> String {
     let found = ZONES.lines().find_map(|line| {
         let mut fields = line.splitn(4, ';');
@@ -87,7 +87,7 @@ mod tests {
     use super::*;
     use jiff::tz::Offset;
 
-    /// Mong đợi lấy từ `new Date(…).toString()` của Node với biến môi trường TZ tương ứng.
+    /// Expected values come from `new Date(…).toString()` in Node with the matching TZ environment variable.
     #[test]
     fn dates_print_like_javascript() {
         for (zone, minutes, epoch, want) in [

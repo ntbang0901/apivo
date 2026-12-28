@@ -1,7 +1,7 @@
-//! Phần nằm giữa hai cặp ngoặc nhọn mà Postman không có: `{{khóa | sha256 | hex}}`, `{{?Mã OTP}}`,
-//! `{{$file('./khoa.txt')}}`, `{{$response('Đăng nhập', '$.token')}}`.
+//! What goes between double braces beyond a plain name: `{{key | sha256 | hex}}`, `{{?OTP code}}`,
+//! `{{$file('./key.txt')}}`, `{{$response('Sign in', '$.token')}}`.
 //!
-//! Ở đây chỉ đọc và tính, không mở file, không gửi gì: việc đó đi qua [`Context`].
+//! This only reads and computes; it opens no file and sends nothing. That goes through [`Context`].
 
 mod date;
 mod functions;
@@ -13,7 +13,7 @@ use std::ops::Range;
 pub use functions::{FUNCTIONS, Function};
 pub use question::Question;
 
-/// Một biểu thức đã đọc được: lấy giá trị ở đâu rồi đưa qua những hàm nào.
+/// A parsed expression: where to get the value and which functions to pass it through.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Expression {
     pub source: Source,
@@ -22,32 +22,32 @@ pub struct Expression {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Source {
-    /// Tên một biến khác, kể cả `$guid` và `env:TÊN`.
+    /// The name of another variable, including `$guid` and `env:NAME`.
     Variable(String),
     Question(Question),
-    /// Đường dẫn của file.
+    /// The path of a file.
     File(String),
     Response(ResponseRef),
 }
 
-/// Chỉ tới một phần trong response của một request khác.
+/// Points at a part of another request's response.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ResponseRef {
-    /// Tên hoặc ID của request. Bộ chọn trong app ghi `Tên #đầu-của-ID`.
+    /// The name or ID of the request. The picker in the app writes `Name #start-of-ID`.
     pub request: String,
-    /// JSONPath, `header:Tên`, hoặc trống để lấy cả body.
+    /// A JSONPath, `header:Name`, or empty for the whole body.
     pub path: String,
     pub resend: Resend,
 }
 
-/// Khi nào thì tự gửi request kia để có response.
+/// When to send that request by itself to get a response.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Resend {
     #[default]
     Never,
-    /// Khi chưa có response nào.
+    /// When there is no response yet.
     Missing,
-    /// Khi chưa có, hoặc cái đang có đã cũ hơn ngần này giây.
+    /// When there is none, or the existing one is older than this many seconds.
     Older(u64),
     Always,
 }
@@ -61,30 +61,30 @@ pub struct Call {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Argument {
     Text(String),
-    /// Tên một biến.
+    /// The name of a variable.
     Variable(String),
 }
 
-/// Nơi biểu thức lấy giá trị.
+/// Where an expression gets values.
 pub trait Context {
-    /// Giá trị của một biến sau khi đã thay hết biến lồng bên trong. `None` khi thiếu.
+    /// The value of a variable after all nested variables are replaced. `None` when missing.
     fn variable(&self, name: &str) -> Option<String>;
     fn answer(&self, question: &Question) -> Option<String>;
     fn file(&self, path: &str) -> Result<Vec<u8>, String>;
-    /// `Ok(None)` khi response còn đang được lấy về.
+    /// `Ok(None)` while the response is still being fetched.
     fn response(&self, wanted: &ResponseRef) -> Result<Option<String>, String>;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Value(String),
-    /// Thiếu một biến hoặc một câu trả lời, nên chưa tính được gì.
+    /// A variable or a response is missing, so nothing can be computed yet.
     Missing,
     Failed(String),
 }
 
 impl Expression {
-    /// `None` khi đây là một tên biến bình thường. `Err` khi rõ ràng là biểu thức nhưng viết sai.
+    /// `None` when this is an ordinary variable name. `Err` when it is clearly an expression but written wrong.
     pub fn parse(text: &str) -> Option<Result<Self, String>> {
         parse::expression(text)
     }
@@ -119,13 +119,13 @@ impl Expression {
                 }
             }
             value = (call.function.run)(value, &args).map_err(|reason| {
-                format!("hàm {} không dùng được: {reason}", call.function.name)
+                format!("the function {} failed: {reason}", call.function.name)
             })?;
         }
         value.into_text().map(Some)
     }
 
-    /// Tên các biến mà biểu thức đọc.
+    /// The names of the variables the expression reads.
     pub fn variables(&self) -> impl Iterator<Item = &str> {
         let source = match &self.source {
             Source::Variable(name) => Some(name.as_str()),
@@ -139,8 +139,8 @@ impl Expression {
     }
 }
 
-/// Những chỗ trong phần giữa hai cặp ngoặc đang gọi biến `name`, tính bằng byte: cả đoạn khi đó là tên
-/// thường, hoặc từng tên bên trong một biểu thức.
+/// The places between the double braces that refer to the variable `name`, in bytes: the whole text when it is a
+/// plain name, or each name inside an expression.
 pub fn uses_of(text: &str, name: &str) -> Vec<Range<usize>> {
     if text == name {
         let whole = 0..text.len();
@@ -154,16 +154,16 @@ pub fn uses_of(text: &str, name: &str) -> Vec<Range<usize>> {
     }
 }
 
-/// Phần giữa hai cặp ngoặc có dùng cú pháp chỉ app này hiểu không.
+/// Whether the text between the double braces uses syntax only this app understands.
 pub fn is_extended(name: &str) -> bool {
     matches!(Expression::parse(name), Some(Ok(_)))
 }
 
-/// Giá trị đi qua các hàm. Băm ra byte thô, để `| hex` và `| base64` cho đúng kết quả quen thuộc.
+/// The value passing through the functions. Hashes produce raw bytes, so `| hex` and `| base64` give the familiar result.
 #[derive(Clone, Debug)]
 pub struct Data {
     bytes: Vec<u8>,
-    /// Là kết quả băm: hiện ra dạng hex khi không có hàm nào đổi nó thành chữ.
+    /// A hash result: shown as hex when no function turns it into text.
     digest: bool,
 }
 
@@ -190,8 +190,7 @@ impl Data {
         if self.digest {
             return Ok(functions::hex(&self.bytes));
         }
-        String::from_utf8(self.bytes).map_err(|_| {
-            "dữ liệu không phải là chữ, thêm | base64 hoặc | hex để viết nó ra được".to_owned()
-        })
+        String::from_utf8(self.bytes)
+            .map_err(|_| "the data is not text; add | base64 or | hex to write it out".to_owned())
     }
 }

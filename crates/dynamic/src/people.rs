@@ -1,4 +1,4 @@
-//! Người, công ty, địa chỉ.
+//! People, companies, addresses.
 
 use crate::dice::Dice;
 use crate::words;
@@ -95,7 +95,7 @@ pub fn street_address(dice: &mut Dice) -> String {
     format!("{} {}", dice.chars("0123456789", digits), street_name(dice))
 }
 
-/// Độ, bốn chữ số thập phân, từ `-limit` đến `limit`.
+/// Degrees with four decimals, from `-limit` to `limit`.
 pub fn coordinate(dice: &mut Dice, limit: u64) -> String {
     let steps = dice.int(0, 2 * limit * 10_000);
     format!("{:.4}", steps as f64 / 10_000.0 - limit as f64)

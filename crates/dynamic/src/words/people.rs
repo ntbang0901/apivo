@@ -1,4 +1,4 @@
-//! Tên người và chức danh.
+//! People names and job titles.
 
 pub const FIRST_NAMES: &str = "\
     Abel|Ada|Adrian|Agnes|Aisha|Akira|Alan|Alice|Alina|Alma|Amara|Amina|Amir|Andre|Anh|\

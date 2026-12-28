@@ -1,12 +1,12 @@
 use rand::RngExt;
 use rand::rngs::ThreadRng;
 
-/// Nguồn ngẫu nhiên. Mỗi luồng có bộ sinh riêng, nên gọi cùng lúc từ nhiều luồng không cần khóa.
+/// Source of randomness. Each thread has its own generator, so concurrent calls need no lock.
 pub struct Dice(Source);
 
 enum Source {
     Thread(ThreadRng),
-    /// SplitMix64: cùng hạt giống thì ra cùng dãy số, trên mọi máy và mọi bản app.
+    /// SplitMix64: the same seed gives the same sequence on every machine and every app version.
     Seeded(u64),
 }
 
@@ -38,7 +38,7 @@ impl Dice {
         }
     }
 
-    /// Gồm cả hai đầu.
+    /// Both ends included.
     pub fn int(&mut self, low: u64, high: u64) -> u64 {
         if let Source::Thread(rng) = &mut self.0 {
             return rng.random_range(low..=high);
@@ -51,7 +51,7 @@ impl Dice {
         self.bits() & 1 == 1
     }
 
-    /// Một mục trong danh sách của module `words`.
+    /// One entry of a list in module `words`.
     pub fn choose(&mut self, list: &'static str) -> &'static str {
         let count = list.split('|').count() as u64;
         let at = self.int(0, count - 1) as usize;
@@ -69,8 +69,8 @@ impl Dice {
             .collect()
     }
 
-    /// Thay `0` bằng chữ số, `2` bằng chữ số từ 2 đến 9, `h` bằng chữ số hệ 16, `A` bằng chữ
-    /// cái hoa, `X` bằng chữ cái hoa hoặc chữ số. Ký tự khác giữ nguyên.
+    /// Replaces `0` with a digit, `2` with a digit from 2 to 9, `h` with a hex digit, `A` with an uppercase
+    /// letter and `X` with an uppercase letter or digit. Other characters stay.
     pub fn fill(&mut self, pattern: &str) -> String {
         pattern
             .chars()
@@ -91,7 +91,7 @@ impl Dice {
 
     pub fn uuid(&mut self) -> String {
         let bits = u128::from(self.bits()) << 64 | u128::from(self.bits());
-        // Bốn bit phiên bản (4) và hai bit biến thể (10) có vị trí cố định trong RFC 9562.
+        // The four version bits (4) and two variant bits (10) have fixed positions in RFC 9562.
         let bits = bits & !(0xf << 76) & !(0b11 << 62) | (4 << 76) | (0b10 << 62);
         let hex = format!("{bits:032x}");
         let part = |from, to| &hex[from..to];

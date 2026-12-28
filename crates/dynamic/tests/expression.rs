@@ -1,4 +1,4 @@
-//! Biểu thức trong `{{…}}` cho đúng kết quả mà các công cụ khác tính ra.
+//! Expressions in `{{…}}` give the same results as other tools compute.
 
 use std::collections::HashMap;
 
@@ -22,7 +22,7 @@ impl Context for Values {
         match path {
             "./a.txt" => Ok(b"abc".to_vec()),
             "./a.bin" => Ok(vec![0xff, 0x00]),
-            _ => Err("không có file này".to_owned()),
+            _ => Err("there is no such file".to_owned()),
         }
     }
 
@@ -122,7 +122,7 @@ fn dates_follow_the_pattern_and_the_zone() {
         value("mili | date('X x SSS', 'UTC')"),
         "1767225600 1767225600123 123"
     );
-    assert!(failure("tên | date('YYYY')").contains("không phải một thời điểm"));
+    assert!(failure("tên | date('YYYY')").contains("is not a time"));
     assert!(failure("lúc | date('YYYY', 'Sao Hỏa')").contains("Sao Hỏa"));
 }
 
@@ -130,8 +130,8 @@ fn dates_follow_the_pattern_and_the_zone() {
 fn files_are_read_as_bytes() {
     assert_eq!(value("$file('./a.txt')"), "abc");
     assert_eq!(value("$file(\"./a.bin\") | base64"), "/wA=");
-    assert!(failure("$file('./a.bin')").contains("không phải là chữ"));
-    assert_eq!(failure("$file('./b.txt')"), "không có file này");
+    assert!(failure("$file('./a.bin')").contains("is not text"));
+    assert_eq!(failure("$file('./b.txt')"), "there is no such file");
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn a_question_carries_its_choices() {
     );
     let (question, calls) = ask("?Kho|HN|SG");
     assert_eq!((question.options.join(","), calls), ("HN,SG".to_owned(), 0));
-    // Lựa chọn trùng tên hàm vẫn là lựa chọn khi viết liền.
+    // A choice named like a function stays a choice when written without spaces.
     let (question, calls) = ask("?Kiểu băm|md5|sha1");
     assert_eq!(
         (question.options.join(","), calls),
@@ -197,21 +197,21 @@ fn ordinary_names_are_left_alone() {
 #[test]
 fn says_what_is_wrong() {
     let error = |text: &str| Expression::parse(text).unwrap().unwrap_err();
-    assert_eq!(error("a | sha265"), "không có hàm tên sha265");
+    assert_eq!(error("a | sha265"), "there is no function named sha265");
     assert_eq!(
         error("a | hmacSha256"),
-        "hàm hmacSha256 viết là hmacSha256(khóa)"
+        "write the function hmacSha256 as hmacSha256(key)"
     );
     assert_eq!(
         error("a | base64(x)"),
-        "hàm base64 không nhận gì trong ngoặc"
+        "the function base64 takes nothing in parentheses"
     );
-    assert!(error("$file(a)").contains("dấu nháy"));
-    assert!(error("$file('a)").contains("dấu nháy"));
+    assert!(error("$file(a)").contains("in quotes"));
+    assert!(error("$file('a)").contains("closing"));
     assert!(error("$response('A', 'b', 'mai')").contains("mai"));
-    assert!(error("$response()").contains("$response('Tên request'"));
-    assert!(failure("tên | hmacSha256(trống)").contains("khóa đang trống"));
-    assert!(failure("dấu | unbase64").contains("không phải Base64"));
+    assert!(error("$response()").contains("$response('Request name'"));
+    assert!(failure("tên | hmacSha256(trống)").contains("the key is empty"));
+    assert!(failure("dấu | unbase64").contains("is not Base64"));
 }
 
 #[test]

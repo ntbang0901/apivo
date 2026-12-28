@@ -9,16 +9,16 @@ use serde_json::{Map, Value};
 const DRAWS: usize = 300;
 
 fn new(name: &str) -> String {
-    generate(name).unwrap_or_else(|| panic!("{name} không có"))
+    generate(name).unwrap_or_else(|| panic!("{name} does not exist"))
 }
 
 fn draws(name: &str) -> Vec<String> {
     (0..DRAWS).map(|_| new(name)).collect()
 }
 
-/// Tên biến => [biểu thức chính quy, số giá trị khác nhau ít nhất trong `DRAWS` lần].
-/// Các biểu thức này đã được thử với giá trị thật của `postman-collection`. Chúng cố ý không nhận
-/// vài lỗi của nó: tên file có `_` thừa ở đầu hoặc cuối, User-Agent thiếu dấu `)`.
+/// Variable name => [regular expression, minimum number of distinct values in `DRAWS` draws].
+/// These expressions were tried against real values from `postman-collection`. They deliberately reject
+/// a few of its bugs: file names with a stray `_` at either end, a User-Agent missing `)`.
 fn shapes() -> Map<String, Value> {
     serde_json::from_str(include_str!("shapes.json")).unwrap()
 }
@@ -30,11 +30,11 @@ fn every_value_has_the_shape_postman_gives() {
         let pattern = Regex::new(&format!("^(?:{})$", shape[0].as_str().unwrap())).unwrap();
         let values = draws(&name);
         if let Some(bad) = values.iter().find(|v| !pattern.is_match(v)) {
-            wrong.push(format!("{name}: {bad:?} không khớp"));
+            wrong.push(format!("{name}: {bad:?} does not match"));
         }
         let distinct = values.iter().collect::<HashSet<_>>().len();
         if distinct < shape[1].as_u64().unwrap() as usize {
-            wrong.push(format!("{name}: chỉ có {distinct} giá trị khác nhau"));
+            wrong.push(format!("{name}: only {distinct} distinct values"));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -90,7 +90,7 @@ fn timestamp_is_whole_seconds_now() {
     };
     let before = now();
     let value: u64 = new("$timestamp").parse().unwrap();
-    // Làm tròn nên có thể lớn hơn phần nguyên một đơn vị.
+    // Rounding may make it one unit more than the integer part.
     assert!((before..=now() + 1).contains(&value));
 }
 
@@ -152,14 +152,14 @@ fn coordinates_and_prices_stay_in_range() {
     ] {
         let values: Vec<f64> = draws(name).iter().map(|v| v.parse().unwrap()).collect();
         assert!(values.iter().all(|v| (low..=high).contains(v)), "{name}");
-        // Phải trải gần hết khoảng, không chỉ nằm trong khoảng.
+        // It has to spread over nearly the whole range, not merely stay within it.
         let spread = values.iter().copied().fold(f64::MIN, f64::max)
             - values.iter().copied().fold(f64::MAX, f64::min);
         assert!(spread > (high - low) * 0.8, "{name}: {spread}");
     }
 }
 
-/// ISO 13616: chuyển bốn ký tự đầu ra sau, chữ thành số, chia 97 dư 1.
+/// ISO 13616: move the first four characters to the end, turn letters into numbers, mod 97 gives 1.
 #[test]
 fn iban_check_digits_are_valid() {
     for iban in draws("$randomBankAccountIban") {
@@ -175,7 +175,7 @@ fn iban_check_digits_are_valid() {
     }
 }
 
-/// Người dùng hay đặt `"name": "{{$randomFullName}}"` trong body JSON.
+/// Users often put `"name": "{{$randomFullName}}"` in a JSON body.
 #[test]
 fn values_do_not_break_a_json_string() {
     for Dynamic { name, .. } in all() {
@@ -207,13 +207,13 @@ fn threads_never_share_a_random_sequence() {
     assert_eq!(distinct.len(), 16_000);
 }
 
-/// Người dùng tạo tài khoản bằng `{{$randomEmail}}` trong vòng lặp; trùng là server báo lỗi.
-/// Trong 20.000 lần, Postman trùng khoảng 20 email và 70 tên đăng nhập.
+/// Users create accounts with `{{$randomEmail}}` in a loop; a repeat makes the server fail.
+/// In 20,000 draws the reference repeats about 20 emails and 70 usernames.
 #[test]
 fn accounts_rarely_collide() {
     for (name, most) in [("$randomEmail", 120), ("$randomUserName", 300)] {
         let distinct: HashSet<String> = (0..20_000).map(|_| new(name)).collect();
         let repeated = 20_000 - distinct.len();
-        assert!(repeated <= most, "{name}: trùng {repeated} lần");
+        assert!(repeated <= most, "{name}: repeated {repeated} times");
     }
 }

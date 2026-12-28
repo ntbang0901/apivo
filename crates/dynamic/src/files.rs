@@ -12,7 +12,7 @@ pub fn path(dice: &mut Dice) -> String {
     format!("{directory}/{}", name(dice, words::EXTENSIONS))
 }
 
-/// Chỉ giữ chữ và số; mỗi dãy ký tự khác thành một dấu `_`.
+/// Keeps only letters and digits; every run of other characters becomes one `_`.
 fn slug(word: &str) -> String {
     word.split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|part| !part.is_empty())

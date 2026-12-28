@@ -1,7 +1,7 @@
 use crate::dice::Dice;
 use crate::words;
 
-/// Một từ không có dấu cách.
+/// One word without spaces.
 pub fn word(dice: &mut Dice) -> String {
     let list = words::EVERYDAY[dice.int(0, words::EVERYDAY.len() as u64 - 1) as usize];
     let entry: Vec<&str> = dice.choose(list).split(' ').collect();
@@ -47,7 +47,7 @@ pub fn sentences(dice: &mut Dice, low: u64, high: u64, separator: &str) -> Strin
     join(count, separator, || sentence(dice))
 }
 
-/// Dấu ngăn đoạn là `\n \r`, trông như gõ nhầm nhưng Postman trả đúng như vậy.
+/// Paragraphs are separated by `\n \r`, which looks like a typo but is kept for compatibility.
 pub fn paragraphs(dice: &mut Dice) -> String {
     join(3, "\n \r", || sentences(dice, 3, 6, " "))
 }

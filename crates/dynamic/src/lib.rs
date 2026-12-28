@@ -1,4 +1,4 @@
-//! Biến động dựng sẵn: `{{$guid}}`, `{{$timestamp}}`, `{{$randomEmail}}`…
+//! Built-in dynamic variables: `{{$guid}}`, `{{$timestamp}}`, `{{$randomEmail}}`…
 
 mod dice;
 pub mod expression;
@@ -15,16 +15,16 @@ pub use dice::Dice;
 pub use table::{generate, generate_with};
 pub use time::{iso_timestamp, local_zone, zone_name};
 
-/// Một biến động, dùng cho gợi ý khi gõ.
+/// One dynamic variable, for suggestions while typing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Dynamic {
-    /// Gồm cả dấu `$`.
+    /// Includes the `$`.
     pub name: &'static str,
-    /// Mô tả tiếng Việt, một câu ngắn.
+    /// A short English description.
     pub about: &'static str,
 }
 
-/// Mọi biến động, xếp theo nhóm.
+/// Every dynamic variable, in groups.
 pub fn all() -> &'static [Dynamic] {
     table::ALL
 }

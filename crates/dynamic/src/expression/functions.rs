@@ -14,104 +14,101 @@ use super::{Data, date};
 
 type Run = fn(Data, &[String]) -> Result<Data, String>;
 
-/// Một hàm dùng sau dấu `|`.
+/// A function used after `|`.
 pub struct Function {
     pub name: &'static str,
-    /// Những gì viết trong ngoặc, trống khi không nhận gì. Phần sau dấu `?` không bắt buộc.
+    /// What goes in the parentheses, empty when it takes nothing. A part after `?` is optional.
     pub args: &'static str,
-    /// Mô tả tiếng Việt, một câu ngắn.
+    /// A short English description.
     pub about: &'static str,
     pub(super) run: Run,
 }
 
-/// Mọi hàm, theo thứ tự hiện trong gợi ý.
+/// Every function, in the order shown in suggestions.
 pub static FUNCTIONS: &[Function] = &[
-    function("base64", "", "Mã hóa Base64", |data, _| {
+    function("base64", "", "Encode as Base64", |data, _| {
         Ok(Data::text(STANDARD.encode(data.bytes)))
     }),
     function(
         "base64Url",
         "",
-        "Mã hóa Base64 dạng dùng trong URL, không có dấu =",
+        "Encode as URL-safe Base64, without =",
         |data, _| Ok(Data::text(URL_SAFE_NO_PAD.encode(data.bytes))),
     ),
-    function("unbase64", "", "Giải mã Base64", |data, _| {
+    function("unbase64", "", "Decode Base64", |data, _| {
         decode_base64(&data.into_text()?).map(Data::bytes)
     }),
-    function("hex", "", "Viết dạng hex", |data, _| {
+    function("hex", "", "Write as hex", |data, _| {
         Ok(Data::text(hex(&data.bytes)))
     }),
-    function("md5", "", "Băm MD5", |data, _| {
+    function("md5", "", "MD5 hash", |data, _| {
         digest(MessageDigest::md5(), &data)
     }),
-    function("sha1", "", "Băm SHA-1", |data, _| {
+    function("sha1", "", "SHA-1 hash", |data, _| {
         digest(MessageDigest::sha1(), &data)
     }),
-    function("sha256", "", "Băm SHA-256", |data, _| {
+    function("sha256", "", "SHA-256 hash", |data, _| {
         digest(MessageDigest::sha256(), &data)
     }),
-    function("sha512", "", "Băm SHA-512", |data, _| {
+    function("sha512", "", "SHA-512 hash", |data, _| {
         digest(MessageDigest::sha512(), &data)
     }),
     function(
         "hmacMd5",
-        "khóa",
-        "Ký HMAC-MD5 bằng một khóa",
+        "key",
+        "Sign with HMAC-MD5 and a key",
         |data, args| hmac(MessageDigest::md5(), &data, args),
     ),
     function(
         "hmacSha1",
-        "khóa",
-        "Ký HMAC-SHA1 bằng một khóa",
+        "key",
+        "Sign with HMAC-SHA1 and a key",
         |data, args| hmac(MessageDigest::sha1(), &data, args),
     ),
     function(
         "hmacSha256",
-        "khóa",
-        "Ký HMAC-SHA256 bằng một khóa",
+        "key",
+        "Sign with HMAC-SHA256 and a key",
         |data, args| hmac(MessageDigest::sha256(), &data, args),
     ),
     function(
         "hmacSha512",
-        "khóa",
-        "Ký HMAC-SHA512 bằng một khóa",
+        "key",
+        "Sign with HMAC-SHA512 and a key",
         |data, args| hmac(MessageDigest::sha512(), &data, args),
     ),
-    function("url", "", "Mã hóa để đặt vào URL", |data, _| {
+    function("url", "", "Encode for use in a URL", |data, _| {
         let text = data.into_text()?;
         Ok(Data::text(
             utf8_percent_encode(&text, COMPONENT).to_string(),
         ))
     }),
-    function("unurl", "", "Giải mã chữ lấy từ URL", |data, _| {
+    function("unurl", "", "Decode text taken from a URL", |data, _| {
         let text = data.into_text()?;
         Ok(Data::bytes(percent_decode(text.as_bytes()).collect()))
     }),
     function(
         "json",
         "",
-        "Viết thành một chuỗi JSON, có cả dấu ngoặc kép",
+        "Write as a JSON string, with the double quotes",
         |data, _| {
             let text = data.into_text()?;
             Ok(Data::text(serde_json::Value::from(text).to_string()))
         },
     ),
-    function("upper", "", "Đổi thành chữ hoa", |data, _| {
+    function("upper", "", "Convert to uppercase", |data, _| {
         Ok(Data::text(data.into_text()?.to_uppercase()))
     }),
-    function("lower", "", "Đổi thành chữ thường", |data, _| {
+    function("lower", "", "Convert to lowercase", |data, _| {
         Ok(Data::text(data.into_text()?.to_lowercase()))
     }),
-    function(
-        "trim",
-        "",
-        "Bỏ khoảng trắng ở hai đầu",
-        |data, _| Ok(Data::text(data.into_text()?.trim().to_owned())),
-    ),
+    function("trim", "", "Trim whitespace at both ends", |data, _| {
+        Ok(Data::text(data.into_text()?.trim().to_owned()))
+    }),
     function(
         "date",
         "'YYYY-MM-DD', 'UTC'?",
-        "Viết thời điểm theo mẫu",
+        "Format a time with a pattern",
         |data, args| {
             let zone = args.get(1).map_or("", |zone| zone);
             date::format(&data.into_text()?, &args[0], zone).map(Data::text)
@@ -119,7 +116,7 @@ pub static FUNCTIONS: &[Function] = &[
     ),
 ];
 
-/// Những ký tự `encodeURIComponent` để nguyên.
+/// The characters `encodeURIComponent` leaves alone.
 const COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'_')
@@ -191,14 +188,14 @@ fn hmac(kind: MessageDigest, data: &Data, args: &[String]) -> Result<Data, Strin
         signer.sign_oneshot_to_vec(&data.bytes)
     };
     if args[0].is_empty() {
-        return Err("khóa đang trống".to_owned());
+        return Err("the key is empty".to_owned());
     }
     sign()
         .map(|found| Data::digest(&found))
         .map_err(|error: openssl::error::ErrorStack| error.to_string())
 }
 
-/// Nhận cả bảng chữ dùng cho URL, có hay không có dấu `=`, và bỏ khoảng trắng.
+/// Also accepts the URL alphabet, with or without `=`, and ignores whitespace.
 fn decode_base64(text: &str) -> Result<Vec<u8>, String> {
     const LENIENT: GeneralPurposeConfig = GeneralPurposeConfig::new()
         .with_decode_allow_trailing_bits(true)
@@ -214,5 +211,5 @@ fn decode_base64(text: &str) -> Result<Vec<u8>, String> {
         .collect();
     GeneralPurpose::new(&alphabet::STANDARD, LENIENT)
         .decode(plain.trim_end_matches('='))
-        .map_err(|_| "giá trị không phải Base64".to_owned())
+        .map_err(|_| "the value is not Base64".to_owned())
 }

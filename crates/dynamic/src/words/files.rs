@@ -1,4 +1,4 @@
-//! Thư mục, phần mở rộng và kiểu file.
+//! Folders, extensions and file types.
 
 pub const DIRECTORIES: &str = "\
     /Applications|/Library|/System|/Users|/bin|/boot|/dev|/etc|/etc/defaults|/etc/ssl|\
