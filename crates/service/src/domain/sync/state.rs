@@ -151,7 +151,9 @@ pub(crate) fn of(
         message: status.message,
         pending: status.pending,
         questions: status.questions,
-        held: status.held,
+        held: status
+            .held
+            .saturating_add(u32::try_from(status.broken.len()).unwrap_or(u32::MAX)),
         synced_at: link.synced_at,
         server: row.map(|row| ServerRef {
             id: row.id,

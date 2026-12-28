@@ -303,3 +303,42 @@ async fn a_place_claiming_to_be_a_known_server_is_pointed_out() {
         "{other}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_that_cannot_be_read_is_not_called_synced() {
+    let server = TestServer::start().await;
+    let (an, _binh, _) = pair(&server).await;
+    by_hand(&an).await;
+    let place = an
+        .add(None, json!({ "kind": "environment", "name": "Nhà" }))
+        .await;
+    sync(&an).await;
+    let path = an.root().join("environments/nha.yaml");
+    let good = fs::read_to_string(&path).unwrap();
+    fs::write(&path, "{{{ hỏng").unwrap();
+    // File đổi từ bên ngoài, app thấy sau một lúc.
+    let mut state = json!(null);
+    for _ in 0..50 {
+        state = sync(&an).await;
+        if state["held"] == 1 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(state["held"], 1, "{state}");
+    let held = an.call("sync.held", json!({})).await;
+    assert_eq!(
+        held,
+        json!([{ "id": place, "name": "Nhà", "reason": "broken" }])
+    );
+
+    fs::write(&path, good).unwrap();
+    for _ in 0..50 {
+        state = sync(&an).await;
+        if state["held"] == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(state["held"], 0, "{state}");
+}

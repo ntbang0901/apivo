@@ -36,6 +36,8 @@ pub(crate) struct Status {
     pub pending: u32,
     pub questions: u32,
     pub held: u32,
+    /// Phần tử có file đang hỏng ở máy này, nên thay đổi trong đó chưa gửi được.
+    pub broken: Vec<String>,
     pub removals: Vec<Removal>,
     /// Phần tử đang có câu hỏi mở.
     pub asking: Vec<String>,
@@ -197,13 +199,13 @@ impl Session {
         Ok(())
     }
 
-    /// Đếm những thay đổi server chưa nhận.
+    /// Đếm những thay đổi server chưa nhận, và những file không đọc được nên không biết đã đổi gì.
     pub async fn count_pending(
         self: &std::sync::Arc<Self>,
         app: &App,
         space: &std::sync::Arc<Space>,
     ) -> Result<(), ApiError> {
-        let pending = self
+        let (pending, broken) = self
             .with_engine(app, space, |engine, disk| {
                 use s1post_sync::Disk;
                 let local = disk.snapshot()?;
@@ -213,10 +215,19 @@ impl Session {
                     .values()
                     .filter(|asking| asking.unsent)
                     .count();
-                Ok(operations(state, &local).len() + unsent)
+                let is_listed = |id: &String| state.held.contains_key(id);
+                let broken: Vec<String> = local
+                    .iter()
+                    .filter(|(id, node)| node.broken && !is_listed(id))
+                    .map(|(id, _)| id.clone())
+                    .collect();
+                Ok((operations(state, &local).len() + unsent, broken))
             })
             .await?;
-        self.set_status(|status| status.pending = u32::try_from(pending).unwrap_or(u32::MAX));
+        self.set_status(|status| {
+            status.pending = u32::try_from(pending).unwrap_or(u32::MAX);
+            status.broken = broken;
+        });
         Ok(())
     }
 }

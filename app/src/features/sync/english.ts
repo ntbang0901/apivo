@@ -115,7 +115,7 @@ export const english: Dictionary = {
   'Workspace là repo Git nên app không tự gửi.':
     'This workspace is a Git repository, so changes are only sent when you sync.',
   'Cần chọn': 'Conflicts',
-  'File đang hỏng, sửa xong sẽ ghép': 'File is invalid. It will be merged once fixed',
+  'File đang hỏng, sửa xong sẽ tự đồng bộ': 'Invalid file. It syncs once fixed',
   'Cần cập nhật app để thấy': 'Update the app to see this',
   'Không có chỗ đặt trong workspace': 'No place for it in this workspace',
   'Bạn không có quyền sửa nên thay đổi ở lại máy này':

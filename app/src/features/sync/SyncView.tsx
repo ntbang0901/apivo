@@ -235,7 +235,7 @@ function Questions({ state }: { state: LinkState }) {
 }
 
 const REASONS: Record<HeldItem['reason'], () => string> = {
-  broken: () => t('File đang hỏng, sửa xong sẽ ghép'),
+  broken: () => t('File đang hỏng, sửa xong sẽ tự đồng bộ'),
   newer: () => t('Cần cập nhật app để thấy'),
   notTaken: () => t('Không có chỗ đặt trong workspace'),
   denied: () => t('Bạn không có quyền sửa nên thay đổi ở lại máy này'),

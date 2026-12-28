@@ -156,9 +156,20 @@ fn name_in(content: &s1post_wire::Content) -> String {
 
 async fn held(ctx: Ctx, _: Nothing) -> Result<Vec<HeldItem>, ApiError> {
     let (space, session) = linked(&ctx)?;
+    let broken = session.status().broken;
     session
-        .with_engine(&ctx.app, &space, |engine, _| {
+        .with_engine(&ctx.app, &space, move |engine, _| {
             let state = engine.state();
+            // File hỏng không cho biết tên, nên gọi bằng tên lần cuối đọc được.
+            let broken = broken.into_iter().map(|id| HeldItem {
+                name: state
+                    .base
+                    .get(&id)
+                    .map(|base| name_in(&base.content))
+                    .unwrap_or_default(),
+                id,
+                reason: HeldReason::Broken,
+            });
             let waiting = state.held.iter().map(|(id, held)| HeldItem {
                 id: id.clone(),
                 name: name_in(&held.remote.content),
@@ -176,7 +187,7 @@ async fn held(ctx: Ctx, _: Nothing) -> Result<Vec<HeldItem>, ApiError> {
                     Refusal::Invalid => HeldReason::Invalid,
                 },
             });
-            Ok(waiting.chain(refused).collect())
+            Ok(waiting.chain(refused).chain(broken).collect())
         })
         .await
 }
