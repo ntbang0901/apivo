@@ -244,13 +244,16 @@ fn describe(report: &Report) -> String {
     lines.push(match report.findings.len() {
         0 => format!("No secrets found. Scanned {}.", plural(scanned, "file")),
         count => format!(
-            "Found {count} possible secrets in {scanned} files scanned.\nMove them into secret variables in the app, or mark them as not secret so the app writes them to {IGNORE_FILE}."
+            "Found {} in {}.\nMove them into secret variables in the app, or mark them as not secret so the app writes them to {IGNORE_FILE}.",
+            plural(count, "possible secret"),
+            plural(scanned, "file")
         ),
     });
     if report.skipped > 0 {
         let skipped = report.skipped;
         lines.push(format!(
-            "Skipped {skipped} files that are not text or are larger than 10 MB."
+            "Skipped {}: not text, or larger than 10 MB.",
+            plural(skipped, "file")
         ));
     }
     lines.join("\n") + "\n"

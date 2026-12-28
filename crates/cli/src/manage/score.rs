@@ -181,8 +181,7 @@ pub fn run(
     })?;
     if others > 0 {
         out.note(&format!(
-            "Skipped {} that are not HTTP requests",
-            plural(others, "item")
+            "Skipped items that are not HTTP requests: {others}"
         ));
     }
     Ok(u8::from(min.is_some_and(|min| score < min)))

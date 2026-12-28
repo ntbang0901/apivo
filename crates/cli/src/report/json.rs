@@ -226,7 +226,7 @@ impl View<'_> {
             let assertions = report.tests.iter().map(assertion).collect();
             results.insert("assertions".to_owned(), assertions);
         }
-        // Newman has no such field. Without it only the person at the screen would know.
+        // The format has no such field. Without it only the person at the screen would know.
         if !report.warnings.is_empty() {
             results.insert("warnings".to_owned(), report.warnings.clone().into());
         }
@@ -308,7 +308,7 @@ impl View<'_> {
             Broken::Send(failure) => (send_error(failure), "request".to_owned()),
             Broken::Request(_) => (request_error(report).into(), "request".to_owned()),
         };
-        // Newman copies the whole collection into every failure. Only the parent name is written here, to keep the file small.
+        // The format repeats the whole collection into every failure. Only the parent name is written here, to keep the file small.
         let parent = json!({"name": report.item.parents.last()});
         broken(report)
             .into_iter()

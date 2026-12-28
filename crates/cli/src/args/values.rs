@@ -13,7 +13,7 @@ fn split_unit(text: &str) -> (&str, &str) {
     text.split_at(at)
 }
 
-/// A bare number is milliseconds, as in Newman.
+/// A bare number is milliseconds.
 pub fn duration(text: &str) -> Result<Duration, String> {
     let (number, unit) = split_unit(text);
     let seconds = match unit {

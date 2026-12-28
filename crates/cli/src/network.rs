@@ -125,7 +125,7 @@ pub fn settings(args: &NetworkArgs) -> Settings {
     Settings(settings)
 }
 
-/// 0 means no limit, as in Newman.
+/// 0 means no limit.
 pub fn limits(args: &NetworkArgs, total: Option<Duration>) -> Limits {
     let some = |limit: Option<Duration>| limit.filter(|limit| !limit.is_zero());
     Limits {

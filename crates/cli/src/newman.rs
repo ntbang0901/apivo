@@ -24,7 +24,7 @@ pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<S
             Some((flag, value)) => (flag.to_owned(), Some(value.to_owned())),
             None => (text, None),
         };
-        // As in Newman, the next word is the flag's value, unless it is a flag too.
+        // The next word is the flag's value, unless it is a flag too.
         let mut value = || {
             let is_value = |next: &OsString| !next.to_string_lossy().starts_with('-');
             value.take().or_else(|| {

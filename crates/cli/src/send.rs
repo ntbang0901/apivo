@@ -37,7 +37,7 @@ use crate::{
     text::{Style, clean, size},
 };
 
-/// Returns the exit code. An HTTP status outside 2xx and 3xx fails, as with `postman request`.
+/// Returns the exit code. An HTTP status outside 2xx and 3xx fails.
 pub async fn send(mut args: SendArgs) -> Result<u8> {
     let saved = saved::find(&mut args)?;
     let uses_app_cookies = args.network.cookie_jar.is_none() && !args.network.no_cookies;

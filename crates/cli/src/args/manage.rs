@@ -109,7 +109,7 @@ pub enum ManageCommand {
     /// Import files, folders, links or pasted text from other apps into a workspace
     #[command(help_template = HELP, override_usage = "s1post import <SOURCE>... [OPTIONS]", after_help = IMPORT_EXAMPLES)]
     Import(Box<ImportArgs>),
-    /// Export collections and environments to files for Postman or other apps
+    /// Export collections and environments to Postman files or another format
     #[command(help_template = HELP, override_usage = "s1post export [ITEM]... [OPTIONS]", after_help = EXPORT_EXAMPLES)]
     Export(Box<ExportArgs>),
     /// Convert another app's file to a different format, without a workspace

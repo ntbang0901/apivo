@@ -41,7 +41,7 @@ impl Typed {
     }
 }
 
-/// A collection run drops the body of a GET, as Postman does. Here the user typed that body on purpose.
+/// A collection run drops the body of a GET. Here the user typed that body on purpose.
 fn keep_body(settings: &mut Settings) {
     settings
         .0
@@ -346,7 +346,7 @@ mod tests {
         }
     }
 
-    /// The request as v2.1 JSON, the form every Postman user can read.
+    /// The request as v2.1 collection JSON.
     fn request(typed: &[&str]) -> Value {
         item(typed, "").unwrap().request.to_value()
     }

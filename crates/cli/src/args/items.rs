@@ -288,7 +288,7 @@ pub struct SharedChange {
     /// Authorization type such as bearer, basic or apikey. "none" is no authorization, "inherit" uses the parent's
     #[arg(long, value_name = "TYPE", help_heading = "Authorization")]
     pub auth: Option<String>,
-    /// Parameter of the authorization type, named as in Postman. Repeatable
+    /// Parameter of the authorization type, named as in a collection file. Repeatable
     #[arg(long, value_name = "NAME=VALUE", help_heading = "Authorization")]
     pub auth_param: Vec<String>,
     /// Basic: user name, and password as {{variable}}
