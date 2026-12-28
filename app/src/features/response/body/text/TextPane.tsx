@@ -54,6 +54,9 @@ const KEPT = 50;
 /** Chữ ngắn hơn thế này thì dựng lại một lượt. Dài hơn mà làm vậy là giao diện đứng hẳn một nhịp. */
 const AT_ONCE = 12 * 1024 * 1024;
 
+/** Số phần đã hiện lúc rời khung, 0 khi chưa đọc chữ này bao giờ. */
+export const pouredOf = (key: string): number => saved.get(key)?.poured ?? 0;
+
 const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
 
 /** Chữ của body, đổ vào từng phần để giao diện không đứng lại. Mỗi `text` cần một `key` riêng. */
@@ -97,6 +100,8 @@ export function TextPane(props: Props) {
       ...(back ? { scrollTo: back.scroll } : {}),
     });
     next.dispatch({ effects: callbacks.reconfigure(listeners(latest)) });
+    // Đặt lại đúng con trỏ cũ, chỉ để nơi nghe biết nó đang ở đâu.
+    if (back) next.dispatch({ selection: next.state.selection });
     view.current = next;
     return () => {
       // Chưa kịp về chỗ cũ thì chỗ đang đứng không đáng nhớ.

@@ -8,13 +8,13 @@ import { useSettings } from '@/state/settings';
 import { fakeEngine } from '../../../../../tests/engine';
 import { appSettings } from '../../../../../tests/world';
 import { BodyText } from '../bodyText';
-import { TextPane } from './TextPane';
+import { type Place, pouredOf, TextPane } from './TextPane';
 
 beforeEach(() => useSettings.setState(appSettings()));
 
 const view = { id: 'a', contentType: '', jsonFirst: false };
 
-function show(text: BodyText) {
+function show(text: BodyText, onPlace: (place: Place) => void = () => {}) {
   const ref = createRef<EditorView | null>();
   const ready = vi.fn();
   const shown = render(
@@ -24,7 +24,7 @@ function show(text: BodyText) {
       shown={64}
       language="json"
       wrap={false}
-      onPlace={() => {}}
+      onPlace={onPlace}
       onLink={() => {}}
       onReady={ready}
       ref={ref}
@@ -68,7 +68,10 @@ test('gắn lại thì chữ, con trỏ và đoạn gập có ngay, không đọ
     .dispatch({ selection: { anchor: 9 }, effects: foldEffect.of({ from: 10, to: 22 }) });
   first.unmount();
 
-  const second = show(text);
+  const onPlace = vi.fn();
+  const second = show(text, onPlace);
+  // Dòng chân khung nói đang đứng ở giá trị nào, nên phải được báo lại chỗ con trỏ.
+  expect(onPlace).toHaveBeenCalledWith({ line: 2, column: 7 });
   expect(second.editor().state.doc.toString()).toBe(whole);
   expect(second.editor().state.selection.main.head).toBe(9);
   expect(folds(second.editor())).toEqual([[10, 22]]);
@@ -84,6 +87,9 @@ test('chữ đã bỏ khỏi bộ nhớ thì đọc lại rồi vẫn về đún
     .dispatch({ selection: { anchor: 9 }, effects: foldEffect.of({ from: 10, to: 22 }) });
   first.unmount();
 
+  // Khung dựng lại phải đổ đủ chừng này phần, kể cả phần người dùng bấm mới hiện.
+  expect(pouredOf('đọc lại')).toBe(2);
+  expect(pouredOf('chưa từng thấy')).toBe(0);
   const second = show(made());
   await waitFor(() => expect(second.ready).toHaveBeenCalled());
   expect(second.editor().state.doc.toString()).toBe(whole);
