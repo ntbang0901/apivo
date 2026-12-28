@@ -199,7 +199,9 @@ impl Desk {
             let tokens = desk.tokens.clone();
             let enough = |token: &Token| is_enough(&config, &want, token);
             tokens
-                .once(&info, enough, |saved| desk.renew(&config, &want, saved))
+                .once(&info, &[], enough, |saved| {
+                    desk.renew(&config, &want, saved)
+                })
                 .await
         })
         .await

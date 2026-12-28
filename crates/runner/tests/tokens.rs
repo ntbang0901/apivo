@@ -71,6 +71,11 @@ fn reason(ran: &Ran) -> String {
     }
 }
 
+fn with_header(mut item: Value, value: &str) -> Value {
+    item["request"]["header"] = json!([{"key": "X-Token", "value": value}]);
+    item
+}
+
 #[tokio::test]
 async fn a_missing_token_is_fetched_once_for_the_whole_run() {
     let server = Server::start();
@@ -603,6 +608,51 @@ async fn logins_in_a_circle_do_not_block_requests_side_by_side() {
         }
     }
     assert_eq!(server.trail(), "");
+}
+
+/// Request đăng nhập mà dùng `$response` cũng khép được một vòng, và vòng đó chỉ lộ ra lúc chạy.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn circles_through_a_response_do_not_block_requests_side_by_side() {
+    let needs = |id: &str| auth("loginRequest", &json!({ "request": id, "path": "$.t" }));
+    let uses = |item: Value, name: &str| {
+        let value = format!("{{{{$response('{name}', '$.t', 'auto')}}}}");
+        with_header(item, &value)
+    };
+    let mut two_logins = collection(&[
+        with(get("A", "/a"), needs("l1")),
+        with(get("B", "/b"), needs("l2")),
+        uses(get("L1", "/l1"), "B"),
+        uses(get("L2", "/l2"), "A"),
+    ]);
+    two_logins["item"][2]["id"] = "l1".into();
+    two_logins["item"][3]["id"] = "l2".into();
+    // B đăng nhập bằng A, mà A lại cần response của B.
+    let mut one_login = collection(&[uses(get("A", "/a"), "B"), with(get("B", "/b"), needs("a"))]);
+    one_login["item"][0]["id"] = "a".into();
+    for all in [two_logins, one_login] {
+        let server = Server::start();
+        for _ in 0..50 {
+            let run = RunOptions {
+                parallel: Parallel {
+                    threads: 2,
+                    together: vec!["A".into(), "B".into()],
+                    ..Parallel::default()
+                },
+                ..only(&["A", "B"], &server)
+            };
+            let run = run_with(config(), all.clone(), run);
+            let ran = tokio::time::timeout(Duration::from_secs(3), run).await;
+            let ran = ran.expect("hai luồng chờ nhau mãi");
+            for report in ran.reports() {
+                let why = report.error().unwrap();
+                assert!(
+                    why.contains("chính request đang chờ nó") || why.contains("lại cần chính nó"),
+                    "{why}"
+                );
+            }
+        }
+        assert_eq!(server.trail(), "");
+    }
 }
 
 #[tokio::test]

@@ -139,7 +139,7 @@ impl Desk {
             let renew = |saved: Option<Token>| async {
                 desk.aws_refresh(&portal, &saved.unwrap_or_default()).await
             };
-            tokens.once(&info, is_enough, renew).await
+            tokens.once(&info, &[], is_enough, renew).await
         });
         renewing
             .await

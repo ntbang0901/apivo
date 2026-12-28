@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex, PoisonError},
     time::{Duration, Instant},
 };
@@ -74,6 +74,8 @@ impl TokenInfo {
 pub struct Tokens {
     store: Box<dyn TokenStore>,
     gates: Mutex<HashMap<String, Arc<Gate<Latest>>>>,
+    /// Chuỗi đang giữ khóa bên trái thì đang chờ khóa bên phải.
+    waits: Mutex<Vec<(String, String)>>,
     /// Khóa tạm của AWS chỉ sống vài giờ nên không cất đi đâu cả.
     roles: Mutex<HashMap<String, Role>>,
 }
@@ -89,6 +91,7 @@ impl Tokens {
         Self {
             store: Box::new(store),
             gates: Mutex::default(),
+            waits: Mutex::default(),
             roles: Mutex::default(),
         }
     }
@@ -103,9 +106,12 @@ impl Tokens {
 
     /// Lấy token cho một khóa, mỗi lúc chỉ một nơi. Ai phải chờ thì nhận luôn kết quả của nơi đi trước, kể
     /// cả khi hỏng để 20 request không thử sai mật khẩu 20 lần, và cả khi token đó sắp hết hạn.
+    ///
+    /// `held` là những khóa mà chuỗi gọi này đang giữ.
     pub(crate) async fn once<F>(
         &self,
         info: &TokenInfo,
+        held: &[String],
         is_enough: impl Fn(&Token) -> bool,
         make: impl FnOnce(Option<Token>) -> F,
     ) -> Result<Token, TokenError>
@@ -114,9 +120,17 @@ impl Tokens {
     {
         let asked = Instant::now();
         let gate = self.gate(&info.key);
-        let mut latest = timeout(PATIENCE, gate.lock())
-            .await
-            .map_err(|_| TokenError::failed("chờ lần lấy token khác quá lâu"))?;
+        let Some(queued) = self.queue(&info.key, held) else {
+            // Chờ ở đây là hai bên chờ nhau. Đi tiếp thì chuỗi gọi tự gặp lại request đang chờ nó và
+            // báo như khi chỉ có một luồng.
+            let token = make(self.load(&info.key)?).await?;
+            self.save(info, &token)?;
+            return Ok(token);
+        };
+        let latest = timeout(PATIENCE, gate.lock()).await;
+        drop(queued);
+        let mut latest =
+            latest.map_err(|_| TokenError::failed("chờ lần lấy token khác quá lâu"))?;
         let saved = self.load(&info.key)?;
         if let Some(token) = saved.as_ref().filter(|token| is_enough(token)) {
             return Ok(token.clone());
@@ -134,6 +148,32 @@ impl Tokens {
         result
     }
 
+    /// Ghi rằng chuỗi giữ `held` sắp chờ `wanted`. `None` khi nơi giữ `wanted`, đi theo những gì nó
+    /// đang chờ, lại cần một khóa trong `held`.
+    fn queue(&self, wanted: &str, held: &[String]) -> Option<Queued<'_>> {
+        let mut waits = self.waits.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut next = vec![wanted];
+        let mut seen = HashSet::new();
+        while let Some(key) = next.pop() {
+            if held.iter().any(|one| one == key) {
+                return None;
+            }
+            if seen.insert(key) {
+                let further = waits.iter().filter(|(holder, _)| holder == key);
+                next.extend(further.map(|(_, wanted)| wanted.as_str()));
+            }
+        }
+        let added: Vec<_> = held
+            .iter()
+            .map(|one| (one.clone(), wanted.to_owned()))
+            .collect();
+        waits.extend(added.iter().cloned());
+        Some(Queued {
+            waits: &self.waits,
+            added,
+        })
+    }
+
     pub(super) fn role(&self, key: &str) -> Role {
         let mut roles = self.roles.lock().unwrap_or_else(PoisonError::into_inner);
         roles.entry(key.to_owned()).or_default().clone()
@@ -142,6 +182,23 @@ impl Tokens {
     fn gate(&self, key: &str) -> Arc<Gate<Latest>> {
         let mut gates = self.gates.lock().unwrap_or_else(PoisonError::into_inner);
         gates.entry(key.to_owned()).or_default().clone()
+    }
+}
+
+/// Một lượt đang chờ khóa, rút ra khi chờ xong hay bỏ ngang.
+struct Queued<'a> {
+    waits: &'a Mutex<Vec<(String, String)>>,
+    added: Vec<(String, String)>,
+}
+
+impl Drop for Queued<'_> {
+    fn drop(&mut self) {
+        let mut waits = self.waits.lock().unwrap_or_else(PoisonError::into_inner);
+        for one in &self.added {
+            if let Some(at) = waits.iter().position(|other| other == one) {
+                waits.swap_remove(at);
+            }
+        }
     }
 }
 

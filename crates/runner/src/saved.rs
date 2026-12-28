@@ -27,6 +27,8 @@ pub struct Errand {
     pub waiting: Vec<String>,
     /// Để lấy token, không phải để xem response.
     pub for_token: bool,
+    /// Khóa của những token mà chuỗi này đang đi đăng nhập để lấy.
+    pub(crate) logins: Vec<String>,
 }
 
 impl Errand {

@@ -266,9 +266,11 @@ impl Session {
         let token = match ready {
             Some(token) => token,
             None => {
+                let mut errand = caller.turn.errand.clone();
+                errand.logins.push(info.key.clone());
                 tokens
-                    .once(&info, is_enough, |_| {
-                        self.log_in(step, login, name, caller, scopes)
+                    .once(&info, &caller.turn.errand.logins, is_enough, |_| {
+                        self.log_in(step, login, name, errand, caller, scopes)
                     })
                     .await?
             }
@@ -316,6 +318,7 @@ impl Session {
         step: Option<&Step>,
         login: &LoginRequest,
         name: &str,
+        errand: Errand,
         caller: &Caller<'_>,
         scopes: &mut Scopes,
     ) -> Result<Token, TokenError> {
@@ -328,7 +331,10 @@ impl Session {
         let outcome = match step {
             Some(step) => {
                 let mut turn = caller.turn.inside(&step.info);
-                turn.errand.for_token = true;
+                turn.errand = Errand {
+                    for_token: true,
+                    ..errand.with(&step.info.id)
+                };
                 let finished = self.perform_boxed(step, turn, scopes.clone()).await;
                 // Script của request đăng nhập hay cất thêm biến, nên giữ lại như khi gửi nó bằng tay.
                 let local = std::mem::take(&mut scopes.local);
@@ -345,7 +351,7 @@ impl Session {
                 })?;
                 let errand = Errand {
                     for_token: true,
-                    ..caller.turn.errand.clone()
+                    ..errand
                 };
                 let sent = saved.send(&login.request, errand).await;
                 sent.map_err(because)?.outcome.clone()
