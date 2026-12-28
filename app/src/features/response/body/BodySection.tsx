@@ -111,6 +111,8 @@ function Shown({ id, report, response }: Props) {
   const table = body && withoutIndent(body.wanted.view);
   const isBytes = mode === 'hex' || (mode === 'raw' && (kind === 'msgpack' || !isText(kind)));
   const isUnread = body !== null && isText(kind) && !body.text.parts && body.info.problem !== null;
+  // Đang đọc thì các nút đã đứng sẵn chỗ của chúng, để không cái nào chạy đi ngay dưới chuột.
+  const isReadingText = body === null && !problem && mode !== 'preview' && !isBytes;
   const showsText = body !== null && mode !== 'preview' && !isBytes && !isUnread;
   const canFilter = (isJson(kind) || isMarkup) && !isEncoded(mode);
   // Trước khi vẽ, để phím tắt bấm ngay lúc response vừa hiện không rơi vào khoảng trống.
@@ -149,8 +151,13 @@ function Shown({ id, report, response }: Props) {
         modes={modes}
         look={look}
         onLook={setLook}
-        canFind={showsText}
-        canCopy={body !== null && (isText(kind) || mode === 'base64') && !isBytes && !isUnread}
+        canFind={showsText || isReadingText}
+        canCopy={
+          (body !== null || !problem) &&
+          (isText(kind) || mode === 'base64') &&
+          !isBytes &&
+          !isUnread
+        }
         canFilter={canFilter}
         isFiltering={filter !== null}
         view={view}
@@ -188,7 +195,7 @@ function Shown({ id, report, response }: Props) {
         <LoadFailed message={problem.message} isLoading={isLoading} onRetry={retry} />
       )}
       {body && <Notices body={body} isText={showsText} goTo={goTo} />}
-      {!body && !problem && (
+      {!body && !problem && !isBytes && (
         <div className={styles.waiting}>{isLoading && <Skeleton shape="lines" />}</div>
       )}
       {body && showsText && <TextView key={body.text.key} id={id} body={body} view={view} />}
