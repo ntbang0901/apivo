@@ -8,6 +8,9 @@ import { namedOr } from '@/ui/ItemName';
 /** Những method mà theo chuẩn HTTP không đổi gì ở server. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 
+/** More than this and a sentence naming them all is no longer read. */
+const FEW = 2;
+
 /** Hỏi lại trước khi chạm vào môi trường được đánh dấu là thật. */
 addGate('careful', async (departure, asking) => {
   const warning =
@@ -25,15 +28,24 @@ async function beforeSend(
   // When this cannot be worked out, the send fails too and says why.
   const along = await call('request.sentAlong', send).catch(() => null);
   const changing = along?.requests.filter(mayChange) ?? [];
-  const list = changing.map((one) => `${one.method ?? 'gRPC'} ${namedOr(one.name)}`).join(', ');
-  const also = join(
-    list && t('Lần gửi này có thể còn gửi kèm {list}, làm đổi dữ liệu ở server.', { list }),
-    along?.chosenLater
-      ? t('Có script chọn request lúc đang chạy, nên còn có thể gửi thêm và làm đổi dữ liệu.')
-      : '',
-  );
+  const others = changing.map((one) => ({ method: one.method ?? 'gRPC', name: namedOr(one.name) }));
+  const list = others.length > FEW ? others : undefined;
+  const later = along?.chosenLater
+    ? t('Có script chọn request lúc đang chạy, nên còn có thể gửi thêm và làm đổi dữ liệu.')
+    : '';
+  const sent = list
+    ? t('Lần gửi này có thể còn gửi kèm {count} request, làm đổi dữ liệu ở server:', {
+        count: list.length,
+      })
+    : others.length > 0 &&
+      t('Lần gửi này có thể còn gửi kèm {list}, làm đổi dữ liệu ở server.', {
+        list: others.map(({ method, name }) => `${method} ${name}`).join(', '),
+      });
+  // The list stands below the message, so what announces it comes last.
+  const also = list ? join(later, sent) : join(sent, later);
   const name = namedOr(environment.name);
-  return isMessage ? messageWarning(name, also) : warningOf(send.doc, also, name);
+  const warning = isMessage ? messageWarning(name, also) : warningOf(send.doc, also, name);
+  return warning && { ...warning, list };
 }
 
 /** gRPC không nói method nào chỉ đọc, nên lời gọi nào cũng tính là có thể đổi dữ liệu. */
@@ -77,7 +89,7 @@ function warningOf(doc: Doc, also: string, name: string): Warning | null {
   };
 }
 
-const join = (...sentences: string[]): string => sentences.filter(Boolean).join(' ');
+const join = (...sentences: (string | false)[]): string => sentences.filter(Boolean).join(' ');
 
 /** Một lần chạy là rất nhiều request, nên hỏi dù chúng chỉ đọc. */
 async function beforeRun(

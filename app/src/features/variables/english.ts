@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Các request gửi kèm': 'Requests sent along',
   'Xem và sửa biến ở con trỏ': 'View and edit the variable at the cursor',
   'Giá trị thử': 'Trial value',
   'Giá trị thử nằm trong bộ nhớ, tắt app là mất.':

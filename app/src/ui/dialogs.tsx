@@ -59,12 +59,14 @@ export function DialogHost({ onBroken }: HostProps) {
 interface ConfirmOptions {
   title: string;
   message?: ReactNode;
+  /** Below the message, for what is not running text. */
+  details?: ReactNode;
   confirmLabel: string;
   danger?: boolean;
 }
 
 export async function confirm(options: ConfirmOptions): Promise<boolean> {
-  const { title, message, confirmLabel, danger = false } = options;
+  const { title, message, details, confirmLabel, danger = false } = options;
   const answer = await openDialog<boolean>((close) => (
     <Dialog
       title={title}
@@ -73,7 +75,9 @@ export async function confirm(options: ConfirmOptions): Promise<boolean> {
       danger={danger}
       onClose={() => close(false)}
       onSubmit={() => close(true)}
-    />
+    >
+      {details}
+    </Dialog>
   ));
   return answer ?? false;
 }

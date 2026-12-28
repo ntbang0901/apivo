@@ -42,9 +42,16 @@ const askedByRun = ({ run }: Extract<Departure, { run: unknown }>) => call('run.
 setGatePrompt(async (departure, questions, warnings) => {
   const [warning] = warnings;
   const message = warnings.map((one) => one.message).join(' ');
+  const list = warnings.flatMap((one) => one.list ?? []);
   if (warning && !questions.length) {
     const { title, confirmLabel } = warning;
-    const isAgreed = await confirm({ title, message, confirmLabel, danger: true });
+    const isAgreed = await confirm({
+      title,
+      message,
+      details: list.length > 0 && <SentAlong list={list} />,
+      confirmLabel,
+      danger: true,
+    });
     return isAgreed ? {} : null;
   }
   const words =
@@ -57,6 +64,7 @@ setGatePrompt(async (departure, questions, warnings) => {
       title={warning?.title ?? words.title}
       submitLabel={warning?.confirmLabel ?? words.submit}
       warning={warning && message}
+      list={list}
       close={close}
     />
   ));
@@ -74,6 +82,22 @@ function sendOnEnter(event: KeyboardEvent<HTMLElement>): void {
   field.closest('form')?.requestSubmit();
 }
 
+type Sent = NonNullable<Warning['list']>[number];
+
+function SentAlong({ list }: { list: Sent[] }) {
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a box that scrolls must be reachable by keyboard
+    <ul className={styles.sent} tabIndex={0} aria-label={t('Các request gửi kèm')}>
+      {list.map(({ method, name }, index) => (
+        <li key={index} title={name}>
+          <span className={styles.method}>{method}</span>
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 interface Props {
   questions: Asked[];
   title: string;
@@ -81,13 +105,14 @@ interface Props {
   description?: string;
   /** Vì sao phải nghĩ kỹ trước khi bấm nút chính. */
   warning?: Warning['message'] | undefined;
+  list?: Sent[];
   /** Cất câu hỏi đi để xem cái khác, chỉ khi có chỗ mở lại. */
   later?: (() => void) | undefined;
   close: (answers?: Answers) => void;
 }
 
 export function Questions(props: Props) {
-  const { questions, title, description, submitLabel, warning, later, close } = props;
+  const { questions, title, description, submitLabel, warning, list = [], later, close } = props;
   const [answers, setAnswers] = useState<Answers>(() =>
     Object.fromEntries(questions.map((one) => [one.name, initial(one)])),
   );
@@ -112,7 +137,12 @@ export function Questions(props: Props) {
       onSubmit={() => close(answers)}
     >
       <div className={styles.list} onKeyDownCapture={sendOnEnter}>
-        {warning && <Banner kind="warn">{warning}</Banner>}
+        {warning && (
+          <Banner kind="warn">
+            {warning}
+            {list.length > 0 && <SentAlong list={list} />}
+          </Banner>
+        )}
         {questions.map(({ name, options, masked }, index) =>
           options.length ? (
             <Field key={name} id={`ask-${name}`} label={name}>

@@ -2,3 +2,35 @@
   display: grid;
   gap: 14px;
 }
+
+.sent {
+  max-height: calc(var(--vh) * 30);
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  list-style: none;
+}
+
+.sent:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.sent li {
+  padding: 3px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.method {
+  display: inline-block;
+  min-width: 52px;
+  margin-right: 8px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

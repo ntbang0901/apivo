@@ -21,6 +21,8 @@ export type Departure =
 export interface Warning {
   title: string;
   message: string;
+  /** What the message ends by announcing, when there is too much of it for a sentence. */
+  list?: { method: string; name: string }[] | undefined;
   confirmLabel: string;
 }
 

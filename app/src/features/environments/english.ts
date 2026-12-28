@@ -58,6 +58,8 @@ export const english: Dictionary = {
     'This is a real environment, and {method} may change data on the server.',
   'Vẫn gửi': 'Send anyway',
   'Đây là môi trường thật.': 'This is a real environment.',
+  'Lần gửi này có thể còn gửi kèm {count} request, làm đổi dữ liệu ở server:':
+    'It may also send {count} requests that change data on the server:',
   'Lần gửi này có thể còn gửi kèm {list}, làm đổi dữ liệu ở server.':
     'This send can also send {list}, which may change data on the server.',
   'Có script chọn request lúc đang chạy, nên còn có thể gửi thêm và làm đổi dữ liệu.':

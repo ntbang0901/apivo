@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import type { Api, Asked } from '@/engine/api';
@@ -111,6 +111,22 @@ it('asks and names it when a read-only request sends along one that changes data
   expect(dialog).not.toHaveTextContent('List');
   await userEvent.click(screen.getByRole('button', { name: 'Vẫn gửi' }));
   expect(await passed).toEqual({});
+});
+
+it('lists what is sent along one by one when there is a lot of it', async () => {
+  const steps = ['One', 'Two', 'Three'].map((name) => ({ name, method: 'POST' }));
+  start(true, [], true, steps);
+  void passGates({ send: { doc: getRequest(), environment: 'that' } });
+  const dialog = await screen.findByRole('dialog', { name: 'Gửi GET trong Thật?' });
+  expect(dialog).toHaveTextContent('gửi kèm 3 request, làm đổi dữ liệu ở server:');
+  const rows = within(screen.getByRole('list', { name: 'Các request gửi kèm' }));
+  expect(rows.getAllByRole('listitem').map((one) => one.textContent)).toEqual([
+    'POSTOne',
+    'POSTTwo',
+    'POSTThree',
+  ]);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Hủy' })).toHaveFocus());
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
 });
 
 it('the question for a changing request also lists what it sends along that changes data', async () => {
