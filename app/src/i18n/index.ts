@@ -1,5 +1,6 @@
 import { APP_NAME, COMMAND, MANIFEST, SCAN_LIST } from '@/brand/name';
 import type { Language } from '@/engine/api';
+import { translateEngine } from './engine';
 import { vietnamese as shared } from './vi';
 
 /** The English sentence is the key, so the code shows the text on screen. Values are Vietnamese. */
@@ -74,11 +75,19 @@ export function isSaying(text: string, say: () => string): boolean {
 }
 
 /**
+ * The engine writes English. In Vietnamese a message it sends often is translated, and any other stays
+ * as it is.
+ */
+export const fromEngine = (text: string): string =>
+  language === 'vi' ? (translateEngine(text) ?? text) : text;
+
+/**
  * The engine writes messages in lower case so they can follow other words. Standing alone they need a
  * capital, unless they open with something machine-made such as a path or a field name.
  */
 export function sentence(text: string): string {
-  return /^\p{Ll}+[\s,]/u.test(text) ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+  const own = fromEngine(text);
+  return /^\p{Ll}+[\s,]/u.test(own) ? own.charAt(0).toUpperCase() + own.slice(1) : own;
 }
 
 /** `least` fraction digits always show, for numbers that keep changing and must not make text jump. */

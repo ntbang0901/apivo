@@ -1,4 +1,4 @@
-import { sentence, t } from '@/i18n';
+import { fromEngine, sentence, t } from '@/i18n';
 import type { Api, ApiError, Envelope, ErrorCode, JsonValue, Nothing } from './api';
 
 /** Đường nối tới phần ruột viết bằng Rust: cửa sổ Tauri, hoặc HTTP khi chạy trong trình duyệt. */
@@ -14,7 +14,7 @@ export class EngineError extends Error {
   readonly detail: JsonValue | null;
 
   constructor({ code, message, detail }: ApiError) {
-    super(message);
+    super(fromEngine(message));
     this.name = 'EngineError';
     this.code = code;
     this.detail = detail;

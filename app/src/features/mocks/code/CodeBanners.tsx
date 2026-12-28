@@ -1,7 +1,7 @@
 import type { MockDoc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
-import { t } from '@/i18n';
+import { fromEngine, t } from '@/i18n';
 import { save } from '@/shell/saving';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
@@ -40,10 +40,10 @@ export function CodeBanners({ id, doc }: { id: string; doc: MockDoc }) {
         >
           {problem.stale
             ? t('The new code is broken, so the mock still runs the previous version. {problem}', {
-                problem: [problem.message, problem.at].filter(Boolean).join(' · '),
+                problem: [fromEngine(problem.message), problem.at].filter(Boolean).join(' · '),
               })
             : t('The code is broken. {problem}', {
-                problem: [problem.message, problem.at].filter(Boolean).join(' · '),
+                problem: [fromEngine(problem.message), problem.at].filter(Boolean).join(' · '),
               })}
         </Banner>
       )}
