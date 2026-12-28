@@ -180,6 +180,7 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
             "\nNo proxy is declared, so the server sees everyone at one address: when one person mistypes a password many times, \
                  the whole team has to wait. Have the proxy set the X-Forwarded-For header, then add this line to server.yaml\n\
                  trustedProxies: [{}]\n",
+            made.listen.ip()
         );
     } else if made.listen.ip().is_loopback() && made.fingerprint.is_some() {
         text += &format!(

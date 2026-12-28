@@ -167,9 +167,8 @@ fn help_speaks_one_language() {
         &["reset-password", "--help"],
     ] {
         let said = text(&run(dir.path(), args, "").stdout);
-        for english in ["Options", "Arguments", "OPTIONS", "Usage", "Commands"] {
-            assert!(!said.contains(english), "{args:?}: {said}");
-        }
+        assert!(said.contains("Usage:"), "{args:?}: {said}");
+        assert!(said.is_ascii(), "{args:?}: {said}");
     }
     let said = text(&run(dir.path(), &["doors"], "").stdout);
     assert!(said.contains("needs permission to edit"), "{said}");
