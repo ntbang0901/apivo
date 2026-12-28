@@ -148,7 +148,7 @@ impl Found {
                 Listen::Other(name) => {
                     self.note(
                         place,
-                        format!("scripts that run at “{name}” are not supported by {APP_NAME}, so it was skipped"),
+                        format!("scripts that run at “{name}” are not supported by {APP_NAME}, so they were skipped"),
                     );
                 }
                 _ if event.disabled => {

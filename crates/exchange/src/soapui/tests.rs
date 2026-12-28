@@ -174,7 +174,7 @@ fn what_cannot_be_converted_is_said_and_kept() {
         "data source",
         "load test entries not converted: 1",
         "Test suites only",
-        "loại \"goto\"",
+        "step of type \"goto\"",
     ] {
         assert!(notes.contains(expected), "{expected}: {notes}");
     }
@@ -426,7 +426,11 @@ fn a_composite_project_is_read_from_its_folder() {
     // The sample requests of the interfaces must be there too.
     request(&bundle, &["Interface", "I", "ping"]);
     request(&bundle, &["Interface", "R", "Sách", "Thêm"]);
-    assert!(notes(&bundle).contains("1 load test"), "{}", notes(&bundle));
+    assert!(
+        notes(&bundle).contains("load test entries not converted: 1"),
+        "{}",
+        notes(&bundle)
+    );
 }
 
 #[test]

@@ -214,7 +214,7 @@ fn an_open_collection_folder_is_read_the_same_way() {
     for words in [
         "pm.environment.set('last', readBody());",
         "const readBody",
-        "pm.test(\"mã\"",
+        "pm.test(\"status\"",
         "pm.test('res.body.n eq 2'",
     ] {
         assert!(after.contains(words), "{words}: {after}");

@@ -28,7 +28,8 @@ pub(super) fn request(
         }),
         other => {
             let kind = other.strip_suffix("-request").unwrap_or(other);
-            let text = format!("requests of kind {kind} are not supported yet, so it was skipped");
+            let text =
+                format!("requests of kind {kind} are not supported yet, so this one was skipped");
             notes.push(Note {
                 place: name.to_owned(),
                 text,
@@ -153,7 +154,7 @@ pub(super) fn events(file: &Value, place: &str, notes: &mut Vec<Note>) -> Vec<Va
             "afterResponse" | "http:afterResponse" => "test",
             _ => {
                 let text = format!(
-                    "scripts that run at “{kind}” are not supported by {APP_NAME}, so it was skipped"
+                    "scripts that run at “{kind}” are not supported by {APP_NAME}, so they were skipped"
                 );
                 notes.push(Note {
                     place: place.to_owned(),

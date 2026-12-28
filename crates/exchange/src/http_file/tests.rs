@@ -105,7 +105,7 @@ fn requests_variables_and_environments_come_from_the_files() {
 
     let notes = notes(&bundle).join("\n");
     for words in [
-        "localhost:5000: request gRPC",
+        "localhost:5000: gRPC requests cannot be imported yet",
         "{{$aadToken}}",
         "{{login.response.body.//token}}",
         "a >> line writing the response to a file",

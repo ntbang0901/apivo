@@ -91,7 +91,7 @@ fn an_exported_collection_keeps_folders_auth_and_bodies() {
     assert_eq!(upload.body.parts[1].files, ["/tmp/x.png"]);
     let notes = notes(&bundle).join("\n");
     for words in [
-        "Đơn / Danh sách: còn biến {{#…}}",
+        "Đơn / Danh sách: some {{#…}} variables have no equivalent",
         "Đơn / Danh sách: could not convert the test row `json-schema",
         "Mất folder: the request to run before sending is not in this collection",
         "Hỏng: a request without an address was skipped",

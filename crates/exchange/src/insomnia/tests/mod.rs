@@ -21,7 +21,7 @@ fn a_v4_export_keeps_folders_order_variables_and_auth() {
             "Cửa hàng 🛒 / Đơn hàng / Tải ảnh",
             "Cửa hàng 🛒 / GraphQL",
             "Cửa hàng 🛒 / Lạ",
-            "Cửa hàng 🛒 / Chưa đặt tên",
+            "Cửa hàng 🛒 / Untitled",
         ]
     );
     assert_eq!(
@@ -136,7 +136,7 @@ fn what_cannot_be_converted_is_kept_and_named() {
         "Lạ: value api is in Insomnia's vault",
         "Lạ: auth type netrc is not supported",
         "gRPC: gRPC requests cannot be imported yet",
-        "1 cookie trong cookie jar",
+        "cookies in the cookie jar were not imported (1)",
         "folder variable page was moved up to the collection",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");

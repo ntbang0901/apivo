@@ -244,7 +244,7 @@ fn what_postman_cannot_hold_is_named_item_by_item() {
     says(&output, "c", "header");
     says(&output, "c", "Chạy đêm");
     says(&output, "c", "linked environments");
-    says(&output, "c", "nhãn");
+    says(&output, "c", "khói");
     says(&output, "c", "tu_ghi");
     says(&output, "f", "header");
     says(&output, "r1", "login request");
@@ -252,7 +252,7 @@ fn what_postman_cannot_hold_is_named_item_by_item() {
     says(&output, "r1", "saved bodies");
     says(&output, "r1", "comparison baseline");
     says(&output, "r2", "link");
-    says(&output, "r2", "profile AWS");
+    says(&output, "r2", "AWS profile");
     says(&output, "r2", "Khóa Stripe");
     says(&output, "r2", "./ảnh.png");
 

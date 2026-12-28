@@ -153,7 +153,7 @@ fn what_is_left_out_is_said() {
         "users: 5, ramp-up: 10 s, iterations per user: 3",
         "the 300 ms pause of Constant Timer",
         "could not be converted, the code is in the description",
-        "cột token",
+        "column token looks like a password or token",
     ] {
         assert!(notes.contains(expected), "{expected}: {notes}");
     }
