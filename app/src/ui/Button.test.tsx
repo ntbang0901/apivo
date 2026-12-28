@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { X } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button } from './Button';
+import { Button, IconButton } from './Button';
 import { TooltipProvider } from './Tooltip';
 
 describe('Button', () => {
@@ -13,6 +14,21 @@ describe('Button', () => {
     );
     await userEvent.hover(screen.getByRole('button', { name: 'Lưu' }));
     expect(await screen.findByText('Ctrl+S')).toBeVisible();
+  });
+
+  it('sang nút khác thì lời nhắc đổi theo nút đó, không để lại phím của nút trước', async () => {
+    render(
+      <TooltipProvider delay={0}>
+        <IconButton label="Lưu" icon={X} shortcut="Mod+S" />
+        <IconButton label="Xóa 🗑" icon={X} />
+      </TooltipProvider>,
+    );
+    await userEvent.hover(screen.getByRole('button', { name: 'Lưu' }));
+    expect(await screen.findByText('Ctrl+S')).toBeVisible();
+    await userEvent.hover(screen.getByRole('button', { name: 'Xóa 🗑' }));
+    expect(await screen.findByText('Xóa 🗑')).toBeVisible();
+    expect(screen.queryByText('Ctrl+S')).toBeNull();
+    expect(screen.queryByText('Lưu')).toBeNull();
   });
 });
 

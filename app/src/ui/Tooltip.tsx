@@ -1,39 +1,54 @@
 import { Tooltip as Base } from '@base-ui/react/tooltip';
-import type { ReactElement, ReactNode } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { Kbd } from './Kbd';
 import styles from './Tooltip.module.css';
 
-interface Props {
+interface Shown {
   content: ReactNode;
   shortcut?: string | undefined;
-  side?: 'top' | 'bottom' | 'left' | 'right';
-  /** Chỉ hiện khi rê chuột, cho nơi mà con trỏ bàn phím tới rồi thì người dùng nhìn sang chỗ khác. */
-  hoverOnly?: boolean;
+  side?: 'top' | 'bottom' | 'left' | 'right' | undefined;
+}
+
+interface Props extends Shown {
   children: ReactElement;
 }
 
-export const TooltipProvider = Base.Provider;
+/** Mỗi lúc chỉ có một lời nhắc, nên cả app dùng chung một khung: mỗi nút một khung thì tốn bộ nhớ. */
+const shared = Base.createHandle<Shown>();
+
+export function TooltipProvider({ children, ...delays }: ComponentProps<typeof Base.Provider>) {
+  return (
+    <Base.Provider {...delays}>
+      {children}
+      {/* Nhãn mở ra khi nút nhận tiêu điểm, có thể đè lên nút bên dưới: phải để cú bấm đi xuyên qua. */}
+      <Base.Root handle={shared} disableHoverablePopup>
+        {({ payload }) => (
+          <Base.Portal>
+            <Base.Positioner
+              side={payload?.side ?? 'bottom'}
+              sideOffset={6}
+              className={styles.positioner}
+            >
+              <Base.Popup className={styles.popup}>
+                {payload?.content}
+                {payload?.shortcut && <Kbd keys={payload.shortcut} />}
+              </Base.Popup>
+            </Base.Positioner>
+          </Base.Portal>
+        )}
+      </Base.Root>
+    </Base.Provider>
+  );
+}
 
 /** Gắn vào chính phần tử con, không thêm thẻ bọc. */
-export function Tooltip({ content, shortcut, side = 'bottom', hoverOnly, children }: Props) {
+export function Tooltip({ content, shortcut, side, children }: Props) {
   if (!content) return children;
   return (
-    // Nhãn mở ra khi nút nhận tiêu điểm, có thể đè lên nút bên dưới: phải để cú bấm đi xuyên qua.
-    <Base.Root
-      disableHoverablePopup
-      onOpenChange={(_, details) => {
-        if (hoverOnly && details.reason === 'trigger-focus') details.cancel();
-      }}
-    >
-      <Base.Trigger render={children as ReactElement<Record<string, unknown>>} />
-      <Base.Portal>
-        <Base.Positioner side={side} sideOffset={6} className={styles.positioner}>
-          <Base.Popup className={styles.popup}>
-            {content}
-            {shortcut && <Kbd keys={shortcut} />}
-          </Base.Popup>
-        </Base.Positioner>
-      </Base.Portal>
-    </Base.Root>
+    <Base.Trigger
+      handle={shared}
+      payload={{ content, shortcut, side }}
+      render={children as ReactElement<Record<string, unknown>>}
+    />
   );
 }
