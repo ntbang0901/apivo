@@ -1,4 +1,5 @@
-.reading {
+/* Holds its row before it says anything, or the dialog would shrink and grow back. */
+.reading.reading {
   min-height: 28px;
   color: var(--text-2);
 }

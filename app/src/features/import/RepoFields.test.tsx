@@ -107,3 +107,27 @@ it('a file dropped while git is being asked is not replaced by the address', asy
     expect.objectContaining({ sources: [{ type: 'path', path: '/tmp/a.json' }] }),
   ]);
 });
+
+it('asking for the branches again after a failure works, and the list takes the keyboard', async () => {
+  let isDown = true;
+  fakeEngine({
+    'import.formats': () => [],
+    'import.address': () => ({ branch: '', folder: '' }),
+    'import.branches': () => {
+      if (isDown) throw new Error('Mất mạng');
+      return { default: 'main', branches: ['main', 'dev'] };
+    },
+  });
+  fillWorld([]);
+  begin();
+  await takeText(REPO);
+  render(<InputStep />);
+  const ask = await screen.findByRole('button', { name: 'Xem các nhánh' });
+  await userEvent.click(ask);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mất mạng');
+  expect(ask).toHaveFocus();
+  isDown = false;
+  await userEvent.keyboard('{Enter}');
+  await vi.waitFor(() => expect(screen.getByRole('combobox', { name: 'Nhánh' })).toHaveFocus());
+  expect(screen.queryByRole('alert')).toBeNull();
+});
