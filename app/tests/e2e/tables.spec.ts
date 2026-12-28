@@ -37,7 +37,7 @@ test('form-data có cả chữ lẫn file soạn được dưới dạng chữ r
   server,
 }) => {
   await writeFile(join(workspace.path, 'bia.txt'), 'ruột file');
-  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Thử') });
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Try') });
   await workspace.add(
     {
       kind: 'request',
@@ -51,13 +51,13 @@ test('form-data có cả chữ lẫn file soạn được dưới dạng chữ r
     { parent },
   );
   const page = await openApp();
-  await page.getByRole('treeitem', { name: /Thử/ }).click();
+  await page.getByRole('treeitem', { name: /Try/ }).click();
   await page.getByRole('treeitem', { name: /Gửi bìa/ }).dblclick();
   await page.getByRole('tab', { name: /Body/ }).first().click();
   await page.getByRole('button', { name: 'Bulk edit' }).click();
   await asText(page, 'form-data').click();
   await page.keyboard.type('title: Số đỏ\ncover: @bia.txt\nhandle: \\@an');
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
 
   const { body } = server.received.at(-1) ?? { body: '' };

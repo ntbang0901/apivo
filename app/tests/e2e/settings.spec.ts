@@ -38,9 +38,7 @@ test('tìm cài đặt, thấy mục đã đổi, đưa về mặc định', asy
   await page.getByRole('switch', { name: 'Close quotes automatically' }).click();
   await expect(page.getByRole('region', { name: 'General' })).toBeHidden();
   await expect(page.getByRole('region', { name: 'Editor' })).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Changed. Reset to default: Close quotes automatically' })
-    .click();
+  await page.getByRole('button', { name: 'Changed. Reset to default: Tự đóng dấu nháy' }).click();
   await expect(page.getByRole('switch', { name: 'Close quotes automatically' })).toBeChecked();
 
   await search.fill('khôngcógìnhưvậy');
@@ -113,7 +111,7 @@ test('bộ phím sẵn có tác dụng ngay, tắt phím tắt thì chuột vẫ
   await page.getByRole('button', { name: 'Shortcuts' }).click();
   await page.getByRole('combobox', { name: 'Keyboard layout' }).click();
   await page.getByRole('option', { name: 'Like VS Code' }).click();
-  const filter = page.getByRole('searchbox', { name: /^Lọc theo tên/ });
+  const filter = page.getByRole('searchbox', { name: /^Filter by name/ });
   await expect(filter).toBeVisible();
   await page.keyboard.press('Meta+b');
   await expect(filter).toHaveCount(0);

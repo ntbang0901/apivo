@@ -11,7 +11,7 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
     ...blankCollection('Cửa hàng'),
     variables: [{ name: 'shop', value: server.url, description: '', secret: false, enabled: true }],
   });
-  await workspace.add({ kind: 'environment', ...blankEnvironment('Thử') });
+  await workspace.add({ kind: 'environment', ...blankEnvironment('Try') });
   await workspace.add(
     { kind: 'request', ...blankRequest({ name: 'Xem sách', url: `${server.url}/books` }) },
     { parent: shop },
@@ -50,7 +50,7 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   await expect(page.getByTitle(`${server.url}/books/42?lang=vi`)).toBeVisible();
 
   // Máy chủ viết cứng đổi thành biến, hoàn tác giữ chữ gõ thêm sau đó.
-  const offer = page.getByRole('button', { name: 'Thay máy chủ bằng {{shop}}' });
+  const offer = page.getByRole('button', { name: 'Replace host with {{shop}}' });
   await offer.click();
   await expect(address).toHaveValue('{{shop}}/books/:bookId?lang=vi');
   await expect(offer).toHaveCount(0);
@@ -64,7 +64,7 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   await sections.getByRole('tab', { name: /^Headers/ }).click();
   await page.getByRole('button', { name: /auto-generated/ }).click();
   const added = page.getByRole('region', { name: 'Added by the app when sending' });
-  await added.getByRole('checkbox', { name: 'Tắt Accept-Encoding' }).click();
+  await added.getByRole('checkbox', { name: 'Turn off Accept-Encoding' }).click();
   await added.getByRole('button', { name: 'Override User-Agent' }).click();
   const headers = page.getByRole('table', { name: 'Headers' });
   await expect(headers.getByRole('combobox', { name: 'Value, row 1' })).toBeFocused();

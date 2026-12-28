@@ -60,7 +60,7 @@ test('dán địa chỉ, chọn method, soạn bằng gợi ý, gọi, lưu rồ
 
   await page.keyboard.press('Meta+s');
   const dialog = page.getByRole('dialog', { name: 'Save item' });
-  await dialog.getByRole('textbox', { name: 'Tên' }).fill('Đặt đơn');
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Đặt đơn');
   await dialog.getByText('Cửa hàng').click();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -272,7 +272,7 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   await tab(page, /^Settings/).click();
   await expect(
     page.getByRole('combobox', { name: "Verify the server's certificate" }),
-  ).toContainText('Off');
+  ).toContainText('Tắt');
 
   await address(page).fill(`grpc://${secure.host}`);
   await invoke(page);
@@ -311,7 +311,7 @@ test('trước khi gọi: một hộp thoại vừa hỏi câu nằm trong tin v
   await page.getByRole('button', { name: /^Environment:/ }).click();
   await page
     .getByRole('dialog', { name: 'Choose environment' })
-    .getByRole('button', { name: /Running thật/ })
+    .getByRole('button', { name: /Đang chạy thật/ })
     .first()
     .click();
 
@@ -333,7 +333,7 @@ test('trước khi gọi: một hộp thoại vừa hỏi câu nằm trong tin v
   await answered.getByText('"customer_name"').click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Copy value' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Save to variable…' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: /kiểm tra|Chép biến lấy/ })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: /Test|Copy a variable/ })).toHaveCount(0);
   server.stop();
 });
 
@@ -346,7 +346,7 @@ test('collection chỉ có request gRPC thì trang chạy không nói là trốn
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Chỉ gRPC/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Run…' }).click();
-  await shows(page, "Skipping 1 gRPC request item: collection runs can't run them yet.");
+  await shows(page, "Skipping 1 Request gRPC item: collection runs can't run them yet.");
   await shows(page, 'Nothing here can be run yet');
   await expect(page.getByText('No requests')).toHaveCount(0);
 });

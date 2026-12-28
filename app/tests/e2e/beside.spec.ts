@@ -7,8 +7,8 @@ test('hai request đặt cạnh nhau, sửa và gửi từng bên', async ({ ope
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: 'Sách' }).click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
-  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
-  await page.getByRole('tab', { name: /Sign in/ }).click({ button: 'right' });
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
+  await page.getByRole('tab', { name: /Đăng nhập/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Split right' }).click();
 
   const pane = (index: number) => page.locator('[data-tabset]').nth(index);

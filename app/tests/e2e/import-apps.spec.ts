@@ -118,9 +118,9 @@ const CASES: Case[] = [
   {
     app: 'Insomnia',
     files: ['insomnia/export-v4.json'],
-    environment: 'Thử',
-    login: [/Cửa hàng/, /Sign in/],
-    request: [/Cửa hàng/, /Orders/, /Danh sách/],
+    environment: 'Try',
+    login: [/Cửa hàng/, /Đăng nhập/],
+    request: [/Cửa hàng/, /Đơn hàng/, /Danh sách/],
     replies: { '/login': { session: 's-1' }, '/v1/orders': { items: [] } },
     passed: 2,
     headers: { authorization: 'Bearer tok-moi-truong-thu-92x', 'x-folder': 'thử' },
@@ -129,8 +129,8 @@ const CASES: Case[] = [
   {
     app: 'Hoppscotch',
     files: ['hoppscotch/collection.json', 'hoppscotch/environments.json'],
-    environment: 'Thử',
-    login: [/Cửa hàng Hopp/, /Sign in/],
+    environment: 'Try',
+    login: [/Cửa hàng Hopp/, /Đăng nhập/],
     request: [/Cửa hàng Hopp/, /^Đơn/, /Details/],
     replies: { '/login': { token: 'phien-hopp' }, '/orders/42': { name: 'Lan' } },
     passed: 2,
@@ -140,8 +140,8 @@ const CASES: Case[] = [
   {
     app: 'Thunder Client',
     files: ['thunder/thunder-collection_shop.json', 'thunder/thunder-environment_staging.json'],
-    environment: 'Thử',
-    login: [/Kho Thunder/, /Sign in/],
+    environment: 'Try',
+    login: [/Kho Thunder/, /Đăng nhập/],
     request: [/Kho Thunder/, /^Đơn/, /Danh sách/],
     replies: {
       '/login': { token: 'phien-thunder' },
@@ -250,7 +250,7 @@ test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, brid
   await page.getByRole('button', { name: /^Preview of .*Insomnia$/ }).click();
   await page.getByRole('button', { name: /^Import \\d/ }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.getByRole('treeitem', { name: /Trên máy/ })).toBeVisible();
+  await expect(page.getByRole('treeitem', { name: /On this machine/ })).toBeVisible();
 });
 
 test('cửa sổ thấp vẫn đọc được trọn lý do một file bị hỏng', async ({ openApp, bridge }) => {

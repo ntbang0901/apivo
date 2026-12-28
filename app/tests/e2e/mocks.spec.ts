@@ -88,20 +88,20 @@ test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì m
   const body = page.getByRole('textbox', { name: 'Response body of the example' }).filter(shown);
   await body.fill('{"trangThai":"giao trong ngày"}');
   // Sửa mà chưa lưu thì mock chưa đổi, trang mock phải nói ra.
-  await tabOf(page, /Orders/)
+  await tabOf(page, /Đơn hàng/)
     .last()
     .click();
-  const unsaved = page.getByText(/^"Xem đơn" có thay đổi chưa lưu/);
+  const unsaved = page.getByText(/^Unsaved changes in .*Xem đơn/);
   await expect(unsaved).toBeVisible();
   expect(await (await request.get(`${url}/orders/1`)).json()).toEqual({ trangThai: 'còn hàng' });
   await button(page, 'Save').last().click();
   await expect(unsaved).toBeHidden();
   await expect
     .poll(async () => (await request.get(`${url}/orders/1`)).json())
-    .toEqual({ trangThai: 'giao trong ngày' });
+    .toEqual({ trangThai: 'giao in ngày' });
 
   expect(await statusOf(request, `${url}/orders/1/items`)).toBe(404);
-  await tabOf(page, /Orders/)
+  await tabOf(page, /Đơn hàng/)
     .last()
     .click();
   await page.getByRole('tab', { name: /^Log/ }).click();
@@ -151,7 +151,7 @@ test('kịch bản ghim ví dụ, đổi khi đang chạy, và chỉ lỗi vài 
   await expect(button(page, 'Stop')).toBeVisible();
   // Đếm lại từ đầu với lần chạy mới.
   await button(page, 'Stop').click();
-  await button(page, 'Chạy').click();
+  await button(page, 'Run').click();
   await page.getByRole('menuitem', { name: 'Run on this machine' }).click();
   await expect(button(page, 'Stop')).toBeVisible();
   // Cổng của lần chạy mới có thể khác khi cổng cũ đang bận.
@@ -209,7 +209,7 @@ test('chạy collection với mock thì server thật không bị gọi, dòng l
   await tree(page, 'Đơn hàng').first().click({ button: 'right' });
   await page.getByRole('menuitem', { name: /^Run/ }).first().click();
   await page.getByRole('combobox', { name: '{{baseUrl}}' }).click();
-  await page.getByRole('option', { name: 'Mock Orders' }).click();
+  await page.getByRole('option', { name: 'Mock Đơn hàng' }).click();
   await button(page, /^Run 1 request/).click();
   await page
     .getByRole('option', { name: /Xem đơn/ })
@@ -332,7 +332,7 @@ test('biến bí mật không lọt ra, và đóng app mở lại vẫn còn log
 
   page = await openApp();
   await page
-    .getByRole('tab', { name: /Sign in/ })
+    .getByRole('tab', { name: /Đăng nhập/ })
     .filter(shown)
     .last()
     .click();

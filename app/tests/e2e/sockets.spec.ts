@@ -46,7 +46,7 @@ async function fill(workspace: TestWorkspace, list: Record<string, Partial<WebSo
 }
 
 async function openSocket(page: Page, name: string) {
-  const collection = page.getByRole('treeitem', { name: /^Connection/ });
+  const collection = page.getByRole('treeitem', { name: /^Kết nối/ });
   if ((await collection.getAttribute('aria-expanded')) !== 'true') await collection.click();
   await page.getByRole('treeitem', { name }).dblclick();
   await expect(
@@ -92,14 +92,14 @@ test('dán địa chỉ, nối, gửi tin có biến, lưu, mở lại app vẫn
   await dialog.getByRole('button', { name: 'New collection' }).click();
   await page.keyboard.type('Kênh mới');
   await page.keyboard.press('Enter');
-  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('treeitem', { name: /Kênh mới/ })).toBeVisible();
   // Lưu xong thì tab mang ID của file, phiên đang nối phải đi theo.
   await expect(status(page)).toContainText('Connected');
   await expect(messages(page).getByRole('option')).toHaveCount(3);
   await shown(page, 'Disconnect').click();
-  await expect(shown(page, 'Connect')).toBeVisible();
+  await expect(shown(page, 'Nối')).toBeVisible();
 
   const again = await openApp();
   await expect(address(again)).toContainText('/echo');
@@ -155,7 +155,7 @@ test('bắt tay mang token thừa hưởng, header đã gõ, cookie và subproto
     .filter({ visible: true })
     .click();
   await expect(page.getByText('so this row is not sent')).toBeVisible();
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('Subprotocol: gia.v2');
   const [visit] = sockets.visits;
   expect(visit?.headers).toMatchObject({
@@ -188,7 +188,7 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
   const said = (text: string) => page.getByText(text).filter({ visible: true });
 
   await openSocket(page, 'Bị cấm');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('server trả 403');
   await expect(
     said('The server refused the connection (403). Check the Authorization tab'),
@@ -200,11 +200,11 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
   ).toHaveAttribute('aria-selected', 'true');
 
   await openSocket(page, 'Im lặng');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(said('The server sent nothing for more than 700 ms')).toBeVisible();
 
   await openSocket(page, 'Chờ mãi');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('Connecting…');
   await page.waitForTimeout(1500);
   await expect(status(page)).toContainText('Connecting…');
@@ -212,11 +212,11 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
   await expect(status(page)).toContainText('Stopped connecting');
 
   await openSocket(page, 'Chuyển hướng');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('Connected');
 
   await openSocket(page, 'Không theo');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(said('Server trả 302 chuyển sang /echo')).toBeVisible();
 });
 
@@ -243,21 +243,21 @@ test('đứt thì nối lại đúng số lần, bấm Thôi là dừng, đóng 
   const visits = (path: string) => sockets.visits.filter((one) => one.path === path).length;
 
   await openSocket(page, 'Hay đứt');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect.poll(() => visits('/cut'), { timeout: 10_000 }).toBe(3);
   await expect(status(page)).toContainText('Mất kết nối');
   await page.waitForTimeout(700);
   expect(visits('/cut')).toBe(3);
 
   await openSocket(page, 'Đợi lâu');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('lần 1 in 2');
   await status(page).getByRole('button', { name: 'Stop' }).click();
   await expect(status(page)).toContainText('Disconnected');
   expect(visits('/cut')).toBe(4);
 
   await openSocket(page, 'Chào rồi đi');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('The server closed the connection: 1000, xong việc');
   await expect(status(page)).toContainText('Normal close');
   await page.waitForTimeout(700);
@@ -272,7 +272,7 @@ test('tin nhị phân, tin rỗng, tin 5 MB và chữ sai UTF-8', async ({
   await fill(workspace, { 'Đủ kiểu': { url: `${sockets.url}/odd` } });
   const page = await openApp();
   await openSocket(page, 'Đủ kiểu');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('UTF-8', { timeout: 20_000 });
   const rows = messages(page).getByRole('option');
   await expect(rows.filter({ hasText: '6 B' })).toHaveCount(1);
@@ -281,7 +281,7 @@ test('tin nhị phân, tin rỗng, tin 5 MB và chữ sai UTF-8', async ({
   await expect(detail).toContainText('ff');
   await rows.filter({ hasText: /4,77 MB/ }).click();
   await expect(detail).toContainText('"dài"');
-  await expect(shown(page, 'Connect')).toBeVisible();
+  await expect(shown(page, 'Nối')).toBeVisible();
 });
 
 test('đóng tab thì ngắt; tải lại trang thì phiên còn nguyên', async ({
@@ -292,7 +292,7 @@ test('đóng tab thì ngắt; tải lại trang thì phiên còn nguyên', async
   await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo` } });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('Connected');
   await expect(page.getByRole('img', { name: 'Connected' })).toBeVisible();
 
@@ -319,12 +319,12 @@ test('sang workspace khác thì ngắt, dù cửa sổ khác còn mở workspace
   await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo` } });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('Connected');
   await switchTo(page, 'Cửa hàng sách', 'Khác');
   await expect.poll(() => sockets.visits[0]?.closedWith).toBe(1001);
   await switchTo(page, 'Khác', 'Cửa hàng sách');
-  await expect(shown(page, 'Connect')).toBeVisible();
+  await expect(shown(page, 'Nối')).toBeVisible();
   await expect(status(page)).toHaveCount(0);
 });
 
@@ -342,7 +342,7 @@ test('token đăng nhập hết hạn lúc nối lại thì nói server từ ch�
   await fill(workspace, { 'Hết hạn': { url: `${sockets.url}/expired`, connection } });
   const page = await openApp();
   await openSocket(page, 'Hết hạn');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText("Couldn't connect, the server replied 401");
   await expect(messages(page)).toContainText(
     'Could not connect yet: the server refused the connection (401)',
@@ -381,7 +381,7 @@ test('file bị sửa ở ngoài khi đang nối: ghép được thì ghép, tr�
   const { path } = await workspace.call('item.read', { id });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('Connected');
   await composer(page).click();
   await page.keyboard.press('Meta+ArrowRight');
@@ -439,7 +439,7 @@ test('chứng chỉ tự ký thì nói rõ, và cho bỏ kiểm tra rồi nối 
   await fill(workspace, { 'Vọng lại': { url: `${secure.url.replace('https', 'wss')}/echo` } });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText("Couldn't connect");
   expect(sockets.visits).toHaveLength(0);
   await shown(page, 'Skip certificate verification for this connection and reconnect').click();
@@ -459,7 +459,7 @@ test('server không chào lại thì nói đang ngắt, rồi vẫn ngắt', asy
   await fill(workspace, { Lì: { url: `${sockets.url}/stubborn` } });
   const page = await openApp();
   await openSocket(page, 'Lì');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('Connected');
   await shown(page, 'Disconnect').click();
   await expect(status(page)).toContainText('Disconnecting…');
@@ -479,7 +479,7 @@ test('câu hỏi trong địa chỉ chỉ hỏi lúc nối, tin gửi sau dùng 
   await page.getByRole('dialog').getByRole('textbox').fill('12');
   await page.keyboard.press('Enter');
   await expect(messages(page).getByRole('option').first()).toContainText('mã 12');
-  await shown(page, 'Gửi').click();
+  await shown(page, 'Send').click();
   await expect(messages(page).getByRole('option')).toHaveCount(5);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -501,7 +501,7 @@ test('biến bí mật trong địa chỉ được che ở mọi chỗ hiện đ
   });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('/echo?token=****');
   await expect(messages(page)).toContainText('/echo?token=****');
   await page.getByRole('tab', { name: 'Handshake' }).click();
@@ -555,7 +555,7 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
   };
   const before = memory();
   const start = Date.now();
-  await shown(page, 'Connect').click();
+  await shown(page, 'Nối').click();
 
   // Đang dồn tin mà đổi mục vẫn phải ăn ngay.
   const worst: number[] = [];
@@ -664,7 +664,7 @@ test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng
   await expect(name).toHaveValue('một');
   await page.keyboard.type('Chào');
   await page.keyboard.press('Enter');
-  const saved = page.getByRole('button', { name: /^Chào/ });
+  const saved = page.getByRole('button', { name: /^Welcome/ });
   await saved.focus();
   await page.keyboard.press('F2');
   await page.keyboard.type('Chào hỏi');

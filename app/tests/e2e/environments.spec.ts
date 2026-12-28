@@ -28,7 +28,7 @@ test('biến bí mật dùng được khi gửi nhưng không nằm trong file n
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
   await page
     .getByRole('tab', { name: /^Headers/ })
     .first()
@@ -72,7 +72,7 @@ test('chuyển sang collection có môi trường riêng thì tự đổi, và q
   const page = await openApp();
   const picker = page.getByRole('button', { name: /^Environment: / });
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
   await expect(picker).toHaveText('Máy tôi');
 
   await page.getByRole('treeitem', { name: /Kho vận/ }).click();
@@ -111,9 +111,7 @@ test('bộ chọn môi trường: tìm, ghim vào collection đang mở, đặt 
   };
   await pin('Production');
   await expect(picker.getByRole('region', { name: 'Pin to API cửa hàng' })).toBeVisible();
-  await expect(
-    picker.getByText('Production › Máy tôi › API cửa hàng › Biến toàn cục'),
-  ).toBeVisible();
+  await expect(picker.getByText('Production › Máy tôi › API cửa hàng › Globals')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(picker).toBeHidden();
   await pin('Máy tôi');

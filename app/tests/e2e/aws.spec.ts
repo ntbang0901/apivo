@@ -49,7 +49,7 @@ test('chọn profile AWS SSO, đăng nhập ngay chỗ báo lỗi rồi request 
   const signature = String(portal.received.at(-1)?.headers.authorization);
   expect(signature).toContain('Credential=ASIACUATHU/');
   expect(signature).toContain('/ap-southeast-1/execute-api/');
-  await expect(page.getByText('công ty', { exact: true }).filter(visible)).toBeVisible();
+  await expect(page.getByText('company', { exact: true }).filter(visible)).toBeVisible();
 
   await page.keyboard.press('Meta+s');
   await expect.poll(async () => (await everything(workspace.path)).includes('kho hàng')).toBe(true);

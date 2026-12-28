@@ -34,7 +34,7 @@ test('biến còn thiếu khai báo được ngay rồi gửi lại', async ({ o
   const page = await openApp();
   await sendNew(page, `${server.url}/echo?ten={{ten_sach}}`);
   await button(page, 'Set ten_sach').click();
-  await expect(page.getByRole('textbox', { name: /^Giá trị trong/ })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: /^Value in the vault/ })).toBeFocused();
   await page.keyboard.insertText('Số đỏ');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Send again' }).click();
@@ -107,7 +107,7 @@ test('phép kiểm tra hỏng dẫn tới đúng dòng script, header tìm đư�
   await expect(page.getByText('content-type')).toHaveCount(0);
 
   await response.getByRole('tab', { name: /Test results/ }).click();
-  await page.getByRole('radio', { name: 'Hỏng 1' }).click();
+  await page.getByRole('radio', { name: 'Failed 1' }).click();
   await expect(page.getByText('Có ít nhất một cuốn')).toHaveCount(0);
   await expect(page.getByText('45000')).toBeVisible();
   await button(page, 'Danh sách sách, line 5').click();
@@ -186,7 +186,7 @@ test('chọn một phần JSON rồi làm đẹp đúng phần đó, hoàn tác 
   const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   const text = '{\n  "a":[1,2],\n  "b":{"tên":"Bưởi"}\n}';
   const body = { ...blankBody(), type: 'json' as const, text };
-  const request = blankRequest({ name: 'Thêm', method: 'POST', url: server.url, body });
+  const request = blankRequest({ name: 'Add', method: 'POST', url: server.url, body });
   await workspace.add({ kind: 'request', ...request }, { parent });
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho/ }).click();
@@ -217,7 +217,7 @@ test('chọn một phần JSON rồi làm đẹp đúng phần đó, hoàn tác 
 test('body XML làm đẹp được', async ({ openApp, workspace, server }) => {
   const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   const body = { ...blankBody(), type: 'xml' as const, text: '<kho><sách tên="Bưởi"/></kho>' };
-  const request = blankRequest({ name: 'Thêm', method: 'POST', url: server.url, body });
+  const request = blankRequest({ name: 'Add', method: 'POST', url: server.url, body });
   await workspace.add({ kind: 'request', ...request }, { parent });
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho/ }).click();
@@ -260,7 +260,7 @@ test('lưu giá trị vào biến của môi trường rồi xóa response, phí
   await page.getByRole('menuitem', { name: 'Clear this response' }).click();
   await expect(pane.getByRole('button', { name: /^200/ })).toHaveCount(0);
   // Lần gửi trước hiện ra ngay thì nội dung vừa xóa vẫn còn trên màn hình.
-  await expect(pane.getByRole('button', { name: /^Gửi \+ / })).toHaveCount(3);
+  await expect(pane.getByRole('button', { name: /^Send \+ / })).toHaveCount(3);
   await expect(pane.getByText('Số đỏ')).toHaveCount(0);
   await page.keyboard.press('Meta+z');
   await expect(pane.getByRole('button', { name: /^200/ })).toBeVisible();
@@ -323,7 +323,7 @@ test('đi qua nhiều lượt với địa chỉ dài thì thẻ nào cũng nằ
   await workspace.add({ kind: 'request', ...request }, { parent: collection });
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho/ }).click();
-  await page.getByRole('treeitem', { name: /Iteration/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Vòng/ }).dblclick();
   await page.keyboard.press('Meta+Enter');
   const pane = page.locator('[data-half="response"]');
   await expect(pane.getByRole('button', { name: /^200/ })).toBeVisible();

@@ -31,7 +31,7 @@ const frames = (page: Page) =>
 
 const address = (page: Page) => page.getByRole('combobox', { name: 'URL' });
 const tab = (page: Page, name: RegExp) =>
-  page.getByRole('tablist', { name: 'Các mục của response' }).getByRole('tab', { name });
+  page.getByRole('tablist', { name: 'Response sections' }).getByRole('tab', { name });
 
 test('gửi lại thì hàng mục đứng yên, body không lúc nào trống, và vạch chạy hiện dù server trả lời ngay', async ({
   openApp,
@@ -63,7 +63,7 @@ test('đang nhận thì vẫn đủ các mục ở đúng chỗ cũ, mục chưa
   await page.keyboard.press('Meta+Enter');
   await expect(tab(page, /^Cookies/)).toBeEnabled();
   const names = await page
-    .getByRole('tablist', { name: 'Các mục của response' })
+    .getByRole('tablist', { name: 'Response sections' })
     .getByRole('tab')
     .evaluateAll((all) => all.map((one) => one.firstChild?.textContent));
 
@@ -82,7 +82,7 @@ test('đang nhận thì vẫn đủ các mục ở đúng chỗ cũ, mục chưa
   await expect(tab(page, /^Headers/)).toHaveAttribute('aria-selected', 'true');
   expect(
     await page
-      .getByRole('tablist', { name: 'Các mục của response' })
+      .getByRole('tablist', { name: 'Response sections' })
       .getByRole('tab')
       .evaluateAll((all) => all.map((one) => one.firstChild?.textContent)),
   ).toEqual(names);

@@ -55,7 +55,7 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   await expect(sent(page, /./)).toHaveCount(4);
   await page.getByRole('searchbox', { name: 'Search by name or URL' }).fill('dang NHAP');
   await expect(sent(page, /./)).toHaveCount(1);
-  await expect(sent(page, /Sign in/)).toBeVisible();
+  await expect(sent(page, /Đăng nhập/)).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search by name or URL' }).fill('ma=42');
   await expect(sent(page, /./)).toHaveCount(1);
   await sent(page, /echo/).click();
@@ -91,7 +91,7 @@ test('lướt qua các lần gửi chưa lưu không để lại nháp, sửa r�
   }
   await expect(tabs).toHaveCount(1);
   const drafts = page.getByRole('treeitem', { name: /Drafts/ });
-  const showTree = () => page.getByRole('button', { name: 'Mục', exact: true }).click();
+  const showTree = () => page.getByRole('button', { name: 'Items', exact: true }).click();
   await showTree();
   await expect(page.getByText('No collections yet', { exact: true })).toBeVisible();
   await expect(drafts).toHaveCount(0);
@@ -187,7 +187,7 @@ test('mở lại app vẫn xem được kết quả lần trước; xóa một l
   // Tab và khung đang mở được ghi trễ một chút.
   await page.waitForTimeout(600);
   await page.reload();
-  await expect(page.getByText(/Lần gửi gần nhất,/)).toBeVisible();
+  await expect(page.getByText(/Last send,/)).toBeVisible();
   // Chỉ để đọc lướt: chữ của body đã thấy, mà chưa có response nào đang xem.
   const last = page.getByRole('region', { name: 'Body of the last send' });
   await expect(last).toContainText('"token": "abc123"');
@@ -197,11 +197,11 @@ test('mở lại app vẫn xem được kết quả lần trước; xóa một l
   await expect(page.getByText('abc123')).toBeVisible();
 
   await page.keyboard.press('Meta+Shift+y');
-  await sent(page, /Sign in/).click();
+  await sent(page, /Đăng nhập/).click();
   await page.keyboard.press('Meta+Backspace');
   await expect(page.getByText('Nothing sent yet')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(sent(page, /Sign in/)).toBeVisible();
+  await expect(sent(page, /Đăng nhập/)).toBeVisible();
 });
 
 test('kéo một lần gửi qua biểu tượng Collections rồi thả vào folder', async ({
@@ -217,9 +217,9 @@ test('kéo một lần gửi qua biểu tượng Collections rồi thả vào fo
   await sent(page, /login/).hover();
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Main sections' });
-  await rail.getByRole('button', { name: 'Mục', exact: true }).hover();
+  await rail.getByRole('button', { name: 'Items', exact: true }).hover();
   await rail
-    .getByRole('button', { name: 'Mục', exact: true })
+    .getByRole('button', { name: 'Items', exact: true })
     .hover({ position: { x: 12, y: 12 } });
   const folder = page.getByRole('treeitem', { name: 'Sách' });
   await expect(folder).toBeVisible();
@@ -243,7 +243,7 @@ test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó khô
   await sent(page, /login/).hover();
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Main sections' });
-  const icon = await rail.getByRole('button', { name: 'Mục', exact: true }).boundingBox();
+  const icon = await rail.getByRole('button', { name: 'Items', exact: true }).boundingBox();
   if (!icon) throw new Error('không thấy biểu tượng Mục');
   const middle = icon.y + icon.height / 2;
   await page.mouse.move(icon.x + 2, middle);

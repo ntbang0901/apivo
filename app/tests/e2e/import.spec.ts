@@ -223,7 +223,7 @@ test('nhập vào trong một collection đang có thì thành folder ở đó',
   const page = await openApp();
   await tree(page, /API cửa hàng/).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Import here…' }).click();
-  await expect(page.getByText('để nhập vào “API cửa hàng”')).toBeVisible();
+  await expect(page.getByText('to import into “API cửa hàng”')).toBeVisible();
   await page
     .getByRole('textbox', { name: /Or paste/ })
     .fill(JSON.stringify(shopCollection(server.url)));

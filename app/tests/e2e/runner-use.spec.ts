@@ -106,7 +106,7 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
   const id = await shop(workspace);
   await put(workspace, id, 'A', `${server.url}/{{noi}}`);
   for (const [name, value] of [
-    ['Thử', 'thu'],
+    ['Try', 'thu'],
     ['Thật', 'that'],
   ] as const) {
     const scope = await workspace.add({ kind: 'environment', ...blankEnvironment(name) });
@@ -119,7 +119,7 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
     await picker.getByRole('button', { name, exact: true }).click();
     await expect(button(page, `Môi trường: ${name}`)).toBeVisible();
   };
-  await use('Thử');
+  await use('Try');
   await openSetup(page);
   await button(page, 'Run 1 request').click();
   await expect(again(page)).toBeVisible();
@@ -224,7 +224,7 @@ test('tên rất dài không đẩy số liệu ra ngoài', async ({ openApp, wo
   await expect(again(page)).toBeVisible();
   const wide = await summary(page).evaluate((box) => box.scrollWidth - box.clientWidth);
   expect(wide).toBe(0);
-  const icon = page.getByRole('tab', { name: /^(Không có gì để chấm|Đạt hết)?\s*Chạy Kho/ });
+  const icon = page.getByRole('tab', { name: /^(No tests|All passed)?\s*Run Kho/ });
   expect((await icon.locator('svg').first().boundingBox())?.width).toBe(14);
 });
 

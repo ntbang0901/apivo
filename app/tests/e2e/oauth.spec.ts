@@ -135,9 +135,7 @@ test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lú
   expect(sent.map(({ response }) => response?.status)).toEqual(Array(20).fill(200));
   expect(provider.grants()).toEqual(['authorization_code', 'refresh_token']);
   await expect(
-    page
-      .getByText(/^5\d minutes left$|^60 minutes left$|^59 minutes left$/)
-      .filter({ visible: true }),
+    page.getByText(/^Còn 5\d phút$|^Còn 60 phút$/).filter({ visible: true }),
   ).toBeVisible();
 });
 
@@ -195,7 +193,7 @@ test('callback ở nơi khác: dán địa chỉ, sai state thì bị từ chố
   await openRequest(page);
   await button(page, 'Get token').click();
   const dialog = page.getByRole('dialog', { name: 'Sign in to get a token' });
-  await expect(dialog.getByText(/Callback URL này không ở máy bạn/)).toBeVisible();
+  await expect(dialog.getByText(/This callback URL isn't on your machine/)).toBeVisible();
   await expect.poll(() => provider.received.some(({ path }) => path === '/authorize')).toBe(true);
   const asked = provider.received.find(({ path }) => path === '/authorize')?.query;
   if (!asked) throw new Error('trang đăng nhập chưa được mở');

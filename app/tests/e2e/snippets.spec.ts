@@ -40,7 +40,9 @@ test('xem mã của request bằng nhiều ngôn ngữ mà không lộ bí mật
 
   await pickLanguage(page, 'HTTP', 'HTTP/1.1');
   await expect(code(page)).toContainText('Authorization: Basic ****');
-  await expect(page.getByText(/Basic Auth được tính từ bí mật/)).toBeVisible();
+  await expect(
+    page.getByText(/Basic Auth is computed from secrets|part is computed from secrets/),
+  ).toBeVisible();
 
   await page.getByRole('combobox', { name: 'URL' }).click();
   await page.keyboard.press('End');
@@ -72,7 +74,7 @@ test('gửi xong mà server đặt cookie thì khung Mã nhắc rằng mã khôn
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
   await expect(page.getByRole('combobox', { name: 'URL' })).toBeVisible();
   await page.keyboard.press('Meta+Alt+C');
   await expect(code(page)).toContainText(`${server.url}/login`);
@@ -97,7 +99,7 @@ test('chép lệnh cURL ngay từ cây, chưa cần mở request', async ({
     navigator.clipboard.writeText = async (text) => void copied.push(text);
   });
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).click({ button: 'right' });
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Copy as cURL' }).click();
   await expect(page.getByText('cURL command copied')).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);
@@ -151,7 +153,7 @@ test('ngôn ngữ nào của phần ruột cũng viết được mã và có mà
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: /Sách/ }).click();
-  await page.getByRole('treeitem', { name: /Add a sách/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Thêm sách/ }).dblclick();
   await expect(page.getByRole('combobox', { name: 'URL' })).toBeVisible();
   await page.keyboard.press('Meta+Alt+C');
   const targets = await workspace.call('snippet.targets');

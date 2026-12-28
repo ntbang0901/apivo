@@ -6,7 +6,7 @@ test('console cho thấy script in gì, hỏng ở đâu và request đi thế n
   workspace,
   server,
 }) => {
-  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Thử') });
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Try') });
   await workspace.add(
     {
       kind: 'request',
@@ -23,7 +23,7 @@ test('console cho thấy script in gì, hỏng ở đâu và request đi thế n
     { parent },
   );
   const page = await openApp();
-  await page.getByRole('treeitem', { name: /Thử/ }).click();
+  await page.getByRole('treeitem', { name: /Try/ }).click();
   await page.getByRole('treeitem', { name: /A script also picks requests/ }).dblclick();
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();

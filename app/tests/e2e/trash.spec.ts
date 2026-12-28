@@ -65,14 +65,14 @@ test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở work
   await bin.getByRole('option', { name: /Danh sách sách/ }).click();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText(/không còn nữa/)).toBeVisible();
+  await expect(dialog.getByText(/no longer exists/)).toBeVisible();
   await dialog.getByText('API cửa hàng').click();
   await dialog.getByRole('button', { name: 'Restore' }).click();
   await expect(page.getByText('Restored “Danh sách sách”')).toBeVisible();
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[list]?.parent).toBe(collection);
 
-  await bin.getByRole('option', { name: /Add a sách/ }).click({ button: 'right' });
+  await bin.getByRole('option', { name: /Thêm sách/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Restore elsewhere…' }).click();
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
   await page.getByRole('option', { name: /Kho hàng/ }).click();
@@ -83,7 +83,7 @@ test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở work
   await expect(page.getByText('Restored “Thêm sách” to “Kho hàng”')).toBeVisible();
   const there = await bridge.call('workspace.tree', {}, other.id);
   expect(Object.values(there.nodes).map((node) => node?.name)).toEqual(
-    expect.arrayContaining(['Lấy lại', 'Add a sách']),
+    expect.arrayContaining(['Lấy lại', 'Thêm sách']),
   );
 });
 test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openApp, workspace, server }) => {
@@ -101,7 +101,7 @@ test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openA
   await expect(page.getByRole('menu')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Restored “Sign in”')).toBeVisible();
+  await expect(page.getByText('Restored “Đăng nhập”')).toBeVisible();
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[login]).toBeDefined();
   expect(nodes[books]).toBeUndefined();

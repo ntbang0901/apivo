@@ -55,7 +55,7 @@ test('xóa một cookie, xóa cả kho, rồi hoàn tác', async ({ openApp, ser
   const page = await openApp();
   await sendNew(page, `${server.url}/login`);
   await openTool(page, 'Cookie jar');
-  await page.getByRole('button', { name: 'Xóa theme' }).click();
+  await page.getByRole('button', { name: 'Delete theme' }).click();
   await expect(value(page, 'theme')).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(value(page, 'theme')).toHaveValue('dark');
@@ -79,7 +79,7 @@ test('chuyển workspace thì không còn nút hoàn tác việc của workspace
   const page = await openApp();
   await sendNew(page, `${server.url}/login`);
   await openTool(page, 'Cookie jar');
-  await page.getByRole('button', { name: 'Xóa theme' }).click();
+  await page.getByRole('button', { name: 'Delete theme' }).click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
   const switcher = page.getByRole('button', { name: /^Switch workspace, / });
   await switcher.click();

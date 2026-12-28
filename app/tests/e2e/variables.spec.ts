@@ -23,7 +23,7 @@ test('gõ giá trị thử cho biến chưa khai báo, gửi được, rồi th�
   const { local } = await fillSample(workspace, server.url);
   await workspace.call('state.set', { key: 'environment', value: local });
   const page = await openApp();
-  await openRequest(page, /Sign in/);
+  await openRequest(page, /Đăng nhập/);
   await address(page).click();
   await page.keyboard.press('End');
   await page.keyboard.type('?don={{mã đơn}}');
@@ -65,7 +65,7 @@ test('gõ giá trị trong thẻ biến rồi bấm Gửi luôn thì giá trị 
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  await openRequest(page, /Sign in/);
+  await openRequest(page, /Đăng nhập/);
   await address(page).fill('{{host}}/login?a={{lạ}}');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Alt+Enter');
@@ -96,7 +96,7 @@ test('cất token chọn trong response vào biến bí mật rồi dùng ở re
   const { local } = await fillSample(workspace, server.url);
   await workspace.call('state.set', { key: 'environment', value: local });
   const page = await openApp();
-  await openRequest(page, /Sign in/);
+  await openRequest(page, /Đăng nhập/);
   await send(page).click();
   const token = page
     .getByRole('region', { name: 'Response body' })
@@ -133,7 +133,7 @@ test('chữ đang chọn: mã hóa URL, và tạo biến thay cả những chỗ
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  await openRequest(page, /Sign in/);
+  await openRequest(page, /Đăng nhập/);
   await address(page).click();
   await page.keyboard.press('End');
   await page.keyboard.type('?a=x&b=Giày da');
@@ -162,7 +162,7 @@ test('request có câu hỏi thì hỏi rồi mới gửi, và gửi lại từ 
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  await openRequest(page, /Sign in/);
+  await openRequest(page, /Đăng nhập/);
   await address(page).fill('{{host}}/login?otp={{?Mã OTP}}&kho={{?Kho|HN|SG}}');
   await address(page).press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Fill in before sending' });
@@ -208,7 +208,7 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
     .click();
   await page.keyboard.press('Meta+s');
 
-  await openRequest(page, /Add a sách/);
+  await openRequest(page, /Thêm sách/);
   await expect(page.getByTitle('Using a production environment: Production')).toBeVisible();
   await send(page).click();
   const dialog = page.getByRole('dialog', { name: 'Send POST in Production?' });
@@ -253,7 +253,7 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await address(page).fill("{{host}}/books?t={{$response('Thêm sách', '$.id')}}");
   await page.keyboard.press('Enter');
   await expect(page.getByText("The request wasn't sent")).toBeVisible();
-  await expect(page.getByText(/Add a sách.*chưa/)).toBeVisible();
+  await expect(page.getByText(/Thêm sách.*chưa/)).toBeVisible();
   await address(page).fill('{{host}}/books?h={{page | sha');
   await page.keyboard.press('End');
   await page.keyboard.type('256');
@@ -290,7 +290,7 @@ test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa 
     { parent: collection },
   );
   const page = await openApp();
-  await openRequest(page, /Use nhiều chỗ/);
+  await openRequest(page, /Dùng nhiều chỗ/);
   await address(page).click();
   await page.keyboard.press('End');
   await page.keyboard.type('&thêm=1');
@@ -308,15 +308,15 @@ test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa 
   const uses = dialog.getByRole('region', { name: 'Dùng nhiều chỗ' }).getByRole('listitem');
   await expect(uses).toHaveCount(5);
   await page.keyboard.type('page');
-  await expect(dialog.getByText('đã có biến tên này')).toBeVisible();
+  await expect(dialog.getByText('already has a variable with this name')).toBeVisible();
   await dialog.getByRole('textbox', { name: 'New name' }).fill('máy chủ');
   await page.keyboard.press('Enter');
-  await expect(dialog.getByRole('button', { name: /^Đổi tên ở/ })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: /^Rename in/ })).toBeEnabled();
   await page.keyboard.press('Enter');
   await expect(page.getByText('Renamed host to máy chủ')).toBeVisible();
   await expect(name).toHaveValue('máy chủ');
 
-  await page.getByRole('tab', { name: /Use nhiều chỗ/ }).click();
+  await page.getByRole('tab', { name: /Dùng nhiều chỗ/ }).click();
   await expect(address(page)).toHaveValue(/^\{\{máy chủ\}\}\/echo.*&thêm=1$/);
   const check = async (count: number) => {
     await send(page).click();
@@ -362,11 +362,11 @@ test('sửa thẳng tên biến bí mật trong bảng rồi đổi theo ở nơ
   await follow.click();
   const dialog = page.getByRole('dialog', { name: 'Rename variable token' });
   await expect(dialog.getByRole('textbox', { name: 'New name' })).toHaveValue('khóa');
-  await dialog.getByRole('button', { name: /^Đổi tên ở/ }).click();
+  await dialog.getByRole('button', { name: /^Rename in/ }).click();
   await expect(page.getByText('Renamed token to khóa')).toBeVisible();
   expect(await kept()).toEqual(['khóa']);
 
-  await openRequest(page, /Sign in/);
+  await openRequest(page, /Đăng nhập/);
   await send(page).click();
   await expect.poll(() => server.received.length).toBe(1);
   expect(server.received[0]?.headers.authorization).toBe('Bearer bi-mat-2');
@@ -379,7 +379,7 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
 }) => {
   const { local } = await fillSample(workspace, server.url);
   const page = await openApp();
-  await openRequest(page, /Sign in/);
+  await openRequest(page, /Đăng nhập/);
   await address(page).fill('{{host}}/login?a={{mã | base64}}&b={{?Mã OTP}}');
   if (!(await page.getByRole('combobox', { name: 'Active environment' }).isVisible())) {
     await page.getByRole('button', { name: 'Variables', exact: true }).last().click();

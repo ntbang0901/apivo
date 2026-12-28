@@ -76,7 +76,7 @@ test('chuyển tab hay đổi cỡ cửa sổ thì vẫn chỉ đúng chỗ, đ�
   await fromPalette(page);
   await next(page).click();
   const address = card(page, 'Địa chỉ và nút Gửi');
-  const shownAddress = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const shownAddress = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await expect(address).toBeVisible();
 
   await page.keyboard.press('Meta+t');
@@ -129,7 +129,7 @@ test.describe('người mới', () => {
     await page.goto(bridge.url);
     await page.getByRole('button', { name: 'Skipped' }).click();
     await page.getByRole('textbox', { name: 'Paste a URL or a cURL command' }).press('Enter');
-    const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+    const address = page.getByRole('combobox', { name: 'URL' });
     const sample = await bridge.call('intro.sample');
     await address.fill(`${sample.url}/xin-chao`);
     await expect(page.getByRole('button', { name: 'Dạo một vòng' })).toHaveCount(0);
@@ -146,7 +146,7 @@ test.describe('người mới', () => {
     await page.keyboard.press('Escape');
 
     await page.reload();
-    await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dạo một vòng' })).toHaveCount(0);
   });
@@ -161,7 +161,7 @@ test.describe('người mới', () => {
     await page.getByRole('button', { name: 'Dạo một vòng' }).click();
     await expect(card(page, 'Thanh bên')).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.getByRole('combobox', { name: 'Địa chỉ' }).fill(`${server.url}/books`);
+    await page.getByRole('combobox', { name: 'URL' }).fill(`${server.url}/books`);
     await page.keyboard.press('Meta+Enter');
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dạo một vòng' })).toHaveCount(0);

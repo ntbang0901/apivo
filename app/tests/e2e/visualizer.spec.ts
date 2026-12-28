@@ -34,7 +34,7 @@ async function open(
   await page.getByRole('treeitem', { name: /Kho/ }).click();
   await page.keyboard.press('ArrowRight');
   await page.getByRole('treeitem', { name: /Sách/ }).dblclick();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   return page;
 }
 
@@ -92,7 +92,7 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
     const opened: string[] = [];
     Object.assign(window, { opened, open: (url: string) => void opened.push(url) });
   });
-  await inside(page).getByRole('link', { name: 'Xem thêm' }).click();
+  await inside(page).getByRole('link', { name: 'Show more' }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
     .toEqual(['https://example.com/sach']);
@@ -120,7 +120,7 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   const notices = page.getByRole('region', { name: 'Notifications' });
   await expect(notices.getByRole('button', { name: 'Close' })).toHaveCount(0, { timeout: 10_000 });
   await page.getByRole('button', { name: 'Open in its own tab' }).click();
-  await expect(page.getByRole('tab', { name: 'Hiển thị · Sách', selected: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Visualize · Sách', selected: true })).toBeVisible();
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
 });
 
@@ -147,10 +147,10 @@ test('chạy lại test thì trang đang mở đổi theo script mới', async (
   await page.keyboard.press('Meta+Shift+P');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.insertText('Chạy lại test với response');
-  await page.getByRole('option', { name: /Run lại test với response/ }).click();
+  await page.getByRole('option', { name: /Chạy lại test với response/ }).click();
 
   await expect(inside(page).getByRole('heading')).toHaveText('hai');
-  await tabs.getByRole('tab', { name: /Hiển thị · Sách/ }).click();
+  await tabs.getByRole('tab', { name: /Visualize · Sách/ }).click();
   await expect(inside(page).getByRole('heading')).toHaveText('hai');
   expect(server.received).toHaveLength(1);
 });
@@ -321,14 +321,14 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   await page.keyboard.press('Backspace');
   await page.getByRole('combobox', { name: 'Insert snippet' }).click();
   await page.getByRole('option', { name: 'Render the response as a table' }).click();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await visualize(page);
   await expect(inside(page).getByRole('rowheader', { name: 'items' })).toBeVisible();
 
   await editor.click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.insertText("pm.visualizer.set('<p>\\n{{#each items}}', { items: [] });");
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(inside(page).getByRole('alert')).toContainText(
     'The Handlebars template has an error',
   );

@@ -16,7 +16,7 @@ const layoutMenu = async (page: Page, item: string) => {
 
 async function openList(page: Page) {
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
   await expect(response(page)).toBeVisible();
 }
 
@@ -218,7 +218,7 @@ test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lê
   await page.getByRole('button', { name: 'Sidebar', exact: true }).click();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   expect((await box(page, '#center')).width).toBeCloseTo(center.width, 0);
-  await page.getByRole('treeitem', { name: /Sign in/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
   await expect(page.getByRole('tree')).toHaveCount(0);
   const address = page.getByRole('combobox', { name: 'URL' });
   await expect(address).toBeInViewport({ ratio: 1 });

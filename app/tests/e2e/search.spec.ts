@@ -81,10 +81,10 @@ test('tìm một đoạn địa chỉ ở mọi nơi, mở đúng dòng, thay h�
   const list = page.getByRole('tree', { name: 'Results' });
   await expect(page.getByText('6 matches in 2 items')).toBeVisible();
   await expect(list.getByText('URL', { exact: true })).toHaveCount(2);
-  await expect(list.getByText('Body · dòng 2')).toBeVisible();
-  await expect(list.getByText('Ví dụ · Đã tạo · Địa chỉ')).toBeVisible();
+  await expect(list.getByText('Body · line 2')).toBeVisible();
+  await expect(list.getByText('Example · Created · URL')).toBeVisible();
 
-  await list.getByText('Script sau response · dòng 4').click();
+  await list.getByText('Post-response script · line 4').click();
   const editor = page.locator('.cm-editor.cm-focused');
   await expect(editor).toBeVisible();
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('/v1/');

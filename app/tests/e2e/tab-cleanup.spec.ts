@@ -125,7 +125,7 @@ test('request mới chưa có chỗ thì hỏi chỗ một lần cho cả nhóm'
   await page.keyboard.press('Enter');
   await ask.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved 2 tabs')).toBeVisible();
-  await expect(page.getByTitle(/tab chưa lưu/)).toHaveCount(0);
+  await expect(page.getByTitle(/unsaved tabs?/)).toHaveCount(0);
 });
 
 test('file đổi trên đĩa trong lúc tab đã đóng thì hoàn tác không ghi đè bản mới', async ({

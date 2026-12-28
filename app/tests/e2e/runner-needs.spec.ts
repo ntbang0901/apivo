@@ -101,7 +101,7 @@ test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, c
   const ask = dialog(page, 'Điền trước khi chạy');
   await ask.getByRole('textbox', { name: 'Mã OTP' }).fill('482913');
   expect(server.received).toHaveLength(0);
-  await ask.getByRole('button', { name: 'Chạy' }).click();
+  await ask.getByRole('button', { name: 'Run' }).click();
   await unlock(page);
   await ended(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -113,7 +113,7 @@ test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, c
 
   await button(page, 'Rerun 1 failed').click();
   await expect(ask.getByRole('textbox', { name: 'Mã OTP' })).toHaveValue('482913');
-  await ask.getByRole('button', { name: 'Chạy' }).click();
+  await ask.getByRole('button', { name: 'Run' }).click();
   await expect(page.getByText('1/1 request')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(server.received).toHaveLength(4);
@@ -149,7 +149,7 @@ test('request đăng nhập ở collection khác có câu hỏi: ba vòng hỏi 
   });
   const shop = await collection(workspace, 'Kho');
   await put(workspace, shop, {
-    name: 'View',
+    name: 'Xem',
     url: `${server.url}/books`,
     auth: { type: 'loginRequest', request: login, path: '$.token' },
   });
@@ -182,7 +182,7 @@ test('môi trường thật: thôi ở hộp xác nhận thì server không nh�
     careful: true,
   });
   const shop = await collection(workspace, 'Kho');
-  await put(workspace, shop, { name: 'View', url: `${server.url}/books?ma={{?Mã}}` });
+  await put(workspace, shop, { name: 'Xem', url: `${server.url}/books?ma={{?Mã}}` });
   await prepare(workspace, shop, { environment: live, iterations: 2 });
   const page = await openApp();
   await openSetup(page, 'Kho');
@@ -190,7 +190,7 @@ test('môi trường thật: thôi ở hộp xác nhận thì server không nh�
   await button(page, 'Run 1 request').click();
   const ask = dialog(page, 'Chạy trong Thật?');
   await expect(ask).toContainText('About to send 2 requests, iterations: 2.');
-  await expect(ask.getByRole('textbox', { name: 'Mã' })).toBeFocused();
+  await expect(ask.getByRole('textbox', { name: 'Code' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.waitForTimeout(300);
@@ -207,7 +207,7 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
   await bridge.call('vault.add', { name: 'Khóa', value: VALUE, domains: ['api.example.com'] });
   const shop = await collection(workspace, 'Kho');
   await put(workspace, shop, {
-    name: 'View',
+    name: 'Xem',
     url: `${server.url}/books`,
     headers: [blankField({ name: 'X-Khoa', value: '{{vault:Khóa}}' })],
     scripts: {
@@ -246,7 +246,7 @@ test('script gặp két khóa: cất câu hỏi bằng Escape, không mở thì 
   const shop = await collection(workspace, 'Kho');
   const code = "pm.test('có khóa', async () => pm.expect(await pm.vault.get('Khóa')).to.be.ok);";
   await put(workspace, shop, {
-    name: 'View',
+    name: 'Xem',
     url: `${server.url}/books`,
     scripts: { beforeRequest: '', afterResponse: code },
   });
@@ -335,7 +335,7 @@ test('script viết sai thì mở dòng đó là thấy ngay lỗi của script'
 }) => {
   const shop = await collection(workspace, 'Kho');
   await put(workspace, shop, {
-    name: 'View',
+    name: 'Xem',
     url: `${server.url}/books`,
     scripts: { beforeRequest: 'throw new Error("chưa có mã đơn")', afterResponse: '' },
   });
@@ -356,7 +356,7 @@ test('chứng chỉ sắp hết hạn của server có trong trang tổng kết'
   const secure = await startSelfSigned(bridge.folder);
   try {
     const shop = await collection(workspace, 'Kho');
-    await put(workspace, shop, { name: 'View', url: secure.url });
+    await put(workspace, shop, { name: 'Xem', url: secure.url });
     const settings = await workspace.call('settings.get');
     const send = { ...settings.send, verifyTls: false };
     await workspace.call('settings.set', { settings: { ...settings, send } });

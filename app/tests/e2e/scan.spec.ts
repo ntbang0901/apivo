@@ -169,7 +169,7 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
     (await bridge.call('item.create', { doc, place }, id)).id;
   const books = await workspace.add({ kind: 'collection', ...blankCollection('Kho sách') });
   await addKeys(workspace.add, books, [KEY, OTHER]);
-  const films = await inSecond({ kind: 'collection', ...blankCollection('Video') });
+  const films = await inSecond({ kind: 'collection', ...blankCollection('Phim') });
   await addKeys(inSecond, films, [KEY]);
 
   const page = await openApp();
@@ -182,17 +182,17 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
   const rows = page.getByRole('list', { name: 'Exposed secrets' }).getByRole('listitem');
   await expect(rows).toHaveCount(2);
   await expect(page.getByText(/trong 2 workspace/)).toBeVisible();
-  await expect(rows.filter({ hasText: '2 chỗ' })).toContainText('Cửa hàng sách, Kho hai');
+  await expect(rows.filter({ hasText: '2 places' })).toContainText('Cửa hàng sách, Kho hai');
   await expect(page.locator('body')).not.toContainText(KEY);
   const data = await appData(join(bridge.folder, 'data'));
   expect(data).not.toContain(KEY);
   expect(data).not.toContain(OTHER);
 
   await rows
-    .filter({ hasText: '2 chỗ' })
+    .filter({ hasText: '2 places' })
     .getByRole('button', { name: 'GitHub personal access token' })
     .click();
-  await expect(rows.filter({ hasText: '2 chỗ' })).toContainText('Header Authorization');
+  await expect(rows.filter({ hasText: '2 places' })).toContainText('Header Authorization');
   await page.getByRole('checkbox', { name: 'Select all' }).click();
   await page.getByRole('button', { name: 'Move to a secret variable' }).first().click();
 
@@ -237,7 +237,7 @@ test('mục sắp commit còn khóa thì khung Git nói trước, cất xong com
   await warning.getByRole('button', { name: 'Move to a secret variable' }).click();
   await expect(warning).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Commit message' }).fill('Add a đơn');
-  await page.getByRole('button', { name: /^Commit \\d\+ items$/ }).click();
+  await page.getByRole('button', { name: /^Commit \d+ items?$/ }).click();
   await expect(page.getByText('No changes')).toBeVisible();
   expect(git('log', '-p', '--all')).toContain('{{github_pat}}');
   expect(git('log', '-p', '--all')).not.toContain(KEY);
@@ -315,12 +315,12 @@ test('khóa viết trong câu SQL và trong mock cũng được nhắc, mở đ�
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
   const commit = page.getByRole('status').filter({ hasText: 'plain-text secrets' });
-  await commit.getByRole('button', { name: 'Scenario in “Cổng giả”' }).click();
+  await commit.getByRole('button', { name: 'Kịch bản in “Cổng giả”' }).click();
   const only = page.getByRole('textbox', { name: /Only apply to these endpoints/ });
   await expect(only).toBeFocused();
   await expect(only).toHaveValue(`/ok\n/goi/${KEY}`);
 
-  await commit.getByRole('button', { name: 'SQL query in “Đối soát”' }).click();
+  await commit.getByRole('button', { name: 'Câu SQL in “Đối soát”' }).click();
   const notice = page.getByRole('status').filter({ hasText: 'Câu SQL đang chứa' });
   await expect(notice).toBeVisible();
   const sql = page.getByRole('textbox', { name: 'SQL query' }).filter({ visible: true });

@@ -43,7 +43,7 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
   // Chưa bấm gì thì chưa ghi khóa mới.
   expect((await workspace.call('state.all')).workspace).not.toHaveProperty(['open sections']);
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
 
   // Đang chọn Môi trường thì tab Mục sáng, mục đó mở cùng Collections.
   const rail = page.getByRole('navigation', { name: 'Main sections' });

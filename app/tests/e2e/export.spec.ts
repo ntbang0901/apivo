@@ -73,7 +73,7 @@ test('xuất collection sau hai lần bấm, không kèm bí mật, nhập lại
   await expect(dialog.getByText('1 giá trị bí mật không nằm in file: khoa.')).toBeVisible();
   await expect(dialog.getByText('Cửa hàng 😀.postman_collection.json')).toBeVisible();
   const file = target(bridge, 'cua-hang.json');
-  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Export', exact: true }).click();
   await givePath(page, file);
   await expect(page.getByText('Exported')).toBeVisible();
   await expect(dialog).toBeHidden();
@@ -122,7 +122,7 @@ test('xuất toàn bộ dữ liệu từ Cài đặt rồi nhập vào workspace
   await fillShop(workspace, server.url);
   await workspace.add({
     kind: 'environment',
-    name: 'Thử',
+    name: 'Try',
     description: '',
     color: '',
     careful: false,
@@ -140,7 +140,7 @@ test('xuất toàn bộ dữ liệu từ Cài đặt rồi nhập vào workspace
   ] as const) {
     await page.getByRole('button', { name: button, exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Export all data' });
-    await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Export', exact: true }).click();
     await givePath(page, target(bridge, name));
     await expect(dialog).toBeHidden();
     await expectSameCounts(bridge, target(bridge, name), name);
@@ -158,7 +158,7 @@ test('xuất file .http rồi nhập lại, gửi được', async ({ openApp, w
   await page.getByRole('option', { name: 'File .http' }).click();
   await dialog.getByRole('radio', { name: 'Files in a folder' }).click();
   const folder = target(bridge, 'http');
-  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Export', exact: true }).click();
   await givePath(page, folder);
   await expect(dialog).toBeHidden();
 
@@ -197,10 +197,10 @@ test('xuất được mà không chạm chuột', async ({ openApp, workspace, b
   const page = await openApp();
   await tree(page, /Cửa hàng/).dblclick();
   await page.keyboard.press('ControlOrMeta+Shift+P');
-  await page.getByRole('dialog', { name: 'Quick search' }).getByRole('combobox').fill('> Xuất…');
+  await page.getByRole('dialog', { name: 'Quick search' }).getByRole('combobox').fill('> Export…');
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Export “Cửa hàng 😀”' });
-  await expect(dialog.getByRole('button', { name: 'Xuất', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Export', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   const file = target(bridge, 'ban-phim.json');
   await givePath(page, file);
@@ -303,7 +303,7 @@ test('xuất một môi trường từ menu của nó, giá trị bí mật ở 
   const dialog = page.getByRole('dialog', { name: 'Export “Máy thật”' });
   await expect(dialog.getByText('Máy thật.postman_environment.json')).toBeVisible();
   const file = target(bridge, 'moi-truong.json');
-  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Export', exact: true }).click();
   await givePath(page, file);
   await expect(dialog).toBeHidden();
   const written = JSON.parse(await readFile(file, 'utf8'));
@@ -337,10 +337,10 @@ test('xuất biến toàn cục từ menu rồi kéo file vào workspace khác �
     button: 'right',
   });
   await page.getByRole('menuitem', { name: 'Xuất…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Export “Globals”' });
+  const dialog = page.getByRole('dialog', { name: 'Export “Biến toàn cục”' });
   await expect(dialog.getByText('Cửa hàng sách.postman_globals.json')).toBeVisible();
   const file = target(bridge, 'toan-cuc.json');
-  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Export', exact: true }).click();
   await givePath(page, file);
   await expect(dialog).toBeHidden();
   const written = await readFile(file, 'utf8');

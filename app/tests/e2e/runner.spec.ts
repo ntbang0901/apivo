@@ -131,7 +131,7 @@ test('dừng giữa chừng thì phần đã chạy vẫn xem được, đóng m
   page = await openApp();
   await page.getByRole('treeitem', { name: 'Chậm' }).dblclick();
   await page.getByRole('tab', { name: 'Runs' }).click();
-  await page.getByRole('option', { name: /Chậm, Đã dừng/ }).click();
+  await page.getByRole('option', { name: /Stopped/ }).click();
   await expect(row(page, /Đạt, Nhanh/)).toBeVisible();
 });
 
@@ -187,7 +187,7 @@ test('lưu cách chạy vào collection, lệnh cho CI chạy ra cùng kết qu�
   await openSetup(page, 'Kho sách');
   await button(page, 'Saved configurations').click();
   await page.getByRole('menuitem', { name: 'Save as new…' }).click();
-  await page.getByRole('dialog').getByRole('textbox', { name: 'Tên' }).fill('Mỗi đêm');
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill('Mỗi đêm');
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(button(page, 'Mỗi đêm')).toBeVisible();
   const saved = await workspace.call('item.read', { id: shop });

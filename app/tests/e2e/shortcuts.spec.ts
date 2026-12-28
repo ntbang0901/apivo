@@ -36,7 +36,7 @@ test('đóng ngay không hỏi, mở lại vẫn còn chữ chưa lưu', async (
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
   const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await address.click();
   await page.keyboard.press('End');
@@ -44,7 +44,7 @@ test('đóng ngay không hỏi, mở lại vẫn còn chữ chưa lưu', async (
   await page.keyboard.press('Meta+Alt+KeyW');
   await expect(address).toHaveCount(0);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  await page.getByRole('treeitem', { name: /Sign in/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
   await expect(address).toContainText('/dang-sua');
 });
 
@@ -57,7 +57,7 @@ test('chép cURL và mở bảng phím tắt chỉ bằng phím', async ({ openA
     navigator.clipboard.writeText = async (text) => void copied.push(text);
   });
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
   await page.keyboard.press('Meta+Shift+KeyC');
   await expect(page.getByText('cURL command copied')).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);

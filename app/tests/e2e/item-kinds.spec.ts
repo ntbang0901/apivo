@@ -35,7 +35,7 @@ test('file WebSocket mở được, kéo thả, nhân đôi, xóa rồi lấy l�
   await row(page, /API cửa hàng/).click();
   await row(page, NAME).click();
   await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('/gia');
-  await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nối', exact: true })).toBeVisible();
 
   await row(page, NAME).dragTo(page.getByRole('treeitem', { name: /^Sách/ }));
   await expect.poll(() => parentOf(workspace, id)).toBe(books);
@@ -78,7 +78,7 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
   await page.keyboard.type('/gia');
   await page.getByRole('button', { name: 'Show the replace field' }).click();
   await page.getByRole('textbox', { name: 'Replace with' }).fill('/bang-gia');
-  await page.getByRole('button', { name: /^Replace \\d\+ matches/ }).click();
+  await page.getByRole('button', { name: /^Replace \d+/ }).click();
   await expect.poll(() => readFile(path, 'utf8')).toContain('{{host}}/bang-gia');
 
   const uses = await workspace.call('workspace.tree', {});
@@ -161,7 +161,7 @@ test('request HTTP cũ mở ra rồi lưu lại thì file không đổi một by
   const before = await readFile(path, 'utf8');
   const page = await openApp();
   await row(page, /API cửa hàng/).click();
-  await row(page, /Sign in/).click();
+  await row(page, /Đăng nhập/).click();
   const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await address.click();
   await page.keyboard.press('Meta+ArrowRight');

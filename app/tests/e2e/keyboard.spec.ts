@@ -28,14 +28,14 @@ async function jumpTo(
 test('từ lúc mở app tới lúc gửi xong chỉ dùng bàn phím và nhãn', async ({ openApp, server }) => {
   const page = await openApp();
   await jumpTo(page, 'button', /^Send a request/);
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  const address = page.getByRole('combobox', { name: 'URL' });
   await expect(address).toBeVisible();
   await jumpTo(page, 'tab', 'Headers');
   await expect(page.getByRole('tab', { name: 'Headers' }).first()).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  await jumpTo(page, 'combobox', 'Địa chỉ');
+  await jumpTo(page, 'combobox', 'URL');
   await expect(address).toBeFocused();
   await page.keyboard.type(`${server.url}/books`);
   await jumpTo(page, 'button', /^Send$/);
@@ -51,9 +51,9 @@ test('nhãn theo đúng chỗ khi chữ to, phím khác thì thôi và trả con
   const page = await openApp();
   for (let i = 0; i < 5; i++) await page.keyboard.press('Meta+Equal');
   await jumpTo(page, 'treeitem', /API cửa hàng/);
-  await jumpTo(page, 'treeitem', /Sign in/);
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
-  await jumpTo(page, 'combobox', 'Địa chỉ');
+  await jumpTo(page, 'treeitem', /Đăng nhập/);
+  const address = page.getByRole('combobox', { name: 'URL' });
+  await jumpTo(page, 'combobox', 'URL');
   await expect(address).toBeFocused();
   await page.keyboard.press('Meta+Semicolon');
   await page.keyboard.press('Escape');
@@ -68,7 +68,7 @@ test('nhãn theo đúng chỗ khi chữ to, phím khác thì thôi và trả con
 test('hộp thoại đang mở thì nhãn chỉ nằm trong hộp đó', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'URL' })).toBeFocused();
   await page.keyboard.type('https://a.test/x');
   await page.keyboard.press('Meta+s');
   const dialog = page.getByRole('dialog');

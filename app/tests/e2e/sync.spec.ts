@@ -149,11 +149,11 @@ second(
     const login = page.getByRole('dialog', { name: 'Sign in to the server' });
     await login.getByRole('textbox', { name: 'Username' }).fill('an');
     await login.getByLabel('Password').fill('sai-roi-nhe-ban');
-    await login.getByRole('button', { name: 'Sign in' }).click();
+    await login.getByRole('button', { name: 'Đăng nhập' }).click();
     await expect(login.getByRole('alert')).toBeVisible();
     await expect(login.getByRole('textbox', { name: 'Username' })).toHaveValue('an');
     await login.getByLabel('Password').fill(sync.password);
-    await login.getByRole('button', { name: 'Sign in' }).click();
+    await login.getByRole('button', { name: 'Đăng nhập' }).click();
     const choose = page.getByRole('dialog', { name: 'Choose a workspace' });
     await expect(choose.getByText('đưa 3 mục lên')).toBeVisible();
     await choose.getByRole('button', { name: 'Upload' }).click();
@@ -171,7 +171,7 @@ second(
     await second.page.getByRole('button', { name: 'Next' }).click();
     await second.page.getByRole('textbox', { name: 'Username' }).fill('an');
     await second.page.getByLabel('Password').fill(sync.password);
-    await second.page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await second.page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     const download = second.page.getByRole('dialog', { name: 'Choose a workspace' });
     await download.getByRole('radio', { name: 'Download' }).click();
     await download.getByRole('combobox', { name: 'Workspace on server' }).click();
@@ -259,7 +259,7 @@ second(
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue('https://binh.test/1');
     await status(page)
-      .getByRole('button', { name: /cần chọn/ })
+      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
       .click();
     await questionDialog(page).getByRole('button', { name: 'Keep current' }).click();
     await an.call('sync.now');
@@ -269,7 +269,7 @@ second(
 
     await clash(an, binh, first, 2);
     await status(page)
-      .getByRole('button', { name: /cần chọn/ })
+      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
       .click();
     await questionDialog(page).getByRole('button', { name: 'Merge manually' }).click();
     const editor = questionDialog(page).getByRole('textbox', { name: 'Merged version' });
@@ -282,7 +282,7 @@ second(
 
     await clash(an, binh, first, 3);
     await status(page)
-      .getByRole('button', { name: /cần chọn/ })
+      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
       .click();
     await questionDialog(page).getByRole('button', { name: 'Keep both' }).click();
     await expect(tree(page, /Danh sách sách \(.*copy\)/)).toBeVisible();
@@ -307,7 +307,7 @@ second(
     await change(binh, other, { url: 'https://binh.test/don' });
     await clash(an, binh, first, 1);
     await status(page)
-      .getByRole('button', { name: /cần chọn/ })
+      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
       .click();
     const dialog = questionDialog(page);
     const keep = dialog.getByRole('button', { name: 'Keep current' });
@@ -345,7 +345,7 @@ second(
     await an.call('sync.now');
 
     await status(page)
-      .getByRole('button', { name: /cần chọn/ })
+      .getByRole('button', { name: /Conflicts|Resolve conflicts/ })
       .click();
     const dialog = questionDialog(page);
     const place = (name: string) => dialog.getByRole('radiogroup', { name });

@@ -13,25 +13,25 @@ test('bấm một lần mở tab tạm, sửa rồi thì tab được giữ, đ�
   const tabs = page.getByRole('tablist').first();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: 'Sách' }).click();
-  await page.getByRole('treeitem', { name: /Add a sách/ }).click();
+  await page.getByRole('treeitem', { name: /Thêm sách/ }).click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).click();
   await expect(tabs.getByRole('tab')).toHaveText([/Danh sách sách/]);
 
   await page.getByRole('combobox', { name: 'URL' }).click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('&sort=price');
-  await page.getByRole('treeitem', { name: /Add a sách/ }).click();
-  await expect(tabs.getByRole('tab')).toHaveText([/Danh sách sách/, /Add a sách/]);
+  await page.getByRole('treeitem', { name: /Thêm sách/ }).click();
+  await expect(tabs.getByRole('tab')).toHaveText([/Danh sách sách/, /Thêm sách/]);
 
   await tabs.getByRole('tab', { name: /Danh sách sách/ }).click();
   await page.keyboard.press('Meta+w');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Danh sách sách');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(tabs.getByRole('tab')).toHaveText([/Add a sách/]);
+  await expect(tabs.getByRole('tab')).toHaveText([/Thêm sách/]);
 
   await page.keyboard.press('Meta+Shift+t');
-  await expect(tabs.getByRole('tab')).toHaveText([/Add a sách/, /Danh sách sách/]);
+  await expect(tabs.getByRole('tab')).toHaveText([/Thêm sách/, /Danh sách sách/]);
   await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toHaveText(
     '{{host}}/books?page={{page}}&size=20&sort=price',
   );
@@ -121,23 +121,23 @@ test('hai tab trùng tên thì mang thêm tên folder; bản nhân đôi đóng 
   const collection = await add({ kind: 'collection', ...blankCollection('Kho') });
   for (const name of ['Cũ', 'Mới']) {
     const parent = await add({ kind: 'folder', ...blankFolder(name) }, { parent: collection });
-    await add({ kind: 'request', ...blankRequest({ name: 'View' }) }, { parent });
+    await add({ kind: 'request', ...blankRequest({ name: 'Xem' }) }, { parent });
   }
   const page = await openApp();
   await row(page, 'Kho').click();
   await row(page, 'Cũ').click();
   await row(page, 'Mới').click();
-  await row(page, 'View').first().dblclick();
+  await row(page, 'Xem').first().dblclick();
   await expect(tabs(page)).toHaveText(['GETXem']);
-  await row(page, 'View').last().dblclick();
+  await row(page, 'Xem').last().dblclick();
   await expect(tabs(page)).toHaveText(['GETXemCũ', 'GETXemMới']);
 
   await selected(page).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Duplicate tab' }).click();
-  await expect(selected(page)).toHaveText(/View \(copy\)/);
+  await expect(selected(page)).toHaveText(/Xem \(copy\)/);
   await page.keyboard.press('Meta+w');
   await expect(tabs(page)).toHaveText(['GETXemCũ', 'GETXemMới']);
-  await expect(row(page, 'View (copy)')).toBeVisible();
+  await expect(row(page, 'Xem (copy)')).toBeVisible();
 });
 
 test('không hỏi khi đóng thì giữ bản nháp, mở lại tab là thấy tiếp', async ({

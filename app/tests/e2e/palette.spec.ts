@@ -21,7 +21,7 @@ test('gõ không dấu ra đúng request, gửi luôn hoặc mở cạnh bên', 
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('dang nhap');
-  await expect(chosen).toContainText('Sign in');
+  await expect(chosen).toContainText('Đăng nhập');
   await page.keyboard.press('Alt+Enter');
   await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toHaveCount(
     2,

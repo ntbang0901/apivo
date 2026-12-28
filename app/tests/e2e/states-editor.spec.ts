@@ -49,7 +49,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
       {
         kind: 'request',
         ...blankRequest({
-          name: 'Thử',
+          name: 'Try',
           url: `${server.url}/a`,
           params: [
             blankField({ name: 'a', value: '1' }),
@@ -63,7 +63,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     const page = await openApp();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
-    await page.getByRole('treeitem', { name: /Thử/ }).dblclick();
+    await page.getByRole('treeitem', { name: /Try/ }).dblclick();
     await expect(page.locator(':root')).toHaveAttribute('data-theme', theme);
     const color = (value: string) => themed(page, value);
     const bar = page.getByRole('tablist', { name: 'Request sections' });
@@ -150,7 +150,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     await expect(remove).toHaveCSS('opacity', '1');
 
     // Vạch chia cột đi được bằng phím, có vòng, và nháy đúp về cỡ gốc.
-    const resizer = table.getByRole('separator', { name: 'Width of column Name' });
+    const resizer = table.getByRole('separator', { name: 'Width of column Tên' });
     const column = table.getByRole('columnheader', { name: /^Name/ });
     const width = async () => (await column.boundingBox())?.width ?? 0;
     const start = await width();
@@ -175,13 +175,13 @@ test('biến trong ô địa chỉ: rê thì mờ rồi mở thẻ, thiếu giá
     ],
   });
   await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Thử', url: '{{host}}/{{thieu}}/sach' }) },
+    { kind: 'request', ...blankRequest({ name: 'Try', url: '{{host}}/{{thieu}}/sach' }) },
     { parent: shop },
   );
   const page = await openApp();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Thử/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Try/ }).dblclick();
   const box = page.locator('[data-address]');
   const known = box.locator('[data-variable="host"]');
   const missing = box.locator('[data-variable="thieu"]');

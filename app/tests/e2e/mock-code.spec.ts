@@ -135,7 +135,7 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
     `${url}/orders/:id`,
   );
   await page
-    .getByRole('tab', { name: /Orders/ })
+    .getByRole('tab', { name: /Đơn hàng/ })
     .filter(shown)
     .last()
     .click();
@@ -184,7 +184,7 @@ test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy 
   await expect(page.getByText(/^The new code is broken/)).toBeVisible();
   expect(await text(request, `${url}/hello`)).toContain('Chào bạn');
   await section(page, /^URL/).click();
-  await button(page, /^Go to line \\d\+/).click();
+  await button(page, /^Tới dòng \d+/).click();
   await expect(editor(page)).toBeFocused();
 
   // Sửa bằng editor bên ngoài.
@@ -350,7 +350,7 @@ test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, wo
 
   page = await openApp();
   await page
-    .getByRole('tab', { name: /Orders/ })
+    .getByRole('tab', { name: /Đơn hàng/ })
     .filter(shown)
     .last()
     .click();

@@ -76,7 +76,7 @@ test('nhập đặc tả từ địa chỉ web, điền token rồi gửi đư�
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 
   await tree(page, /Sách/).last().click();
-  await tree(page, /Add a sách/).dblclick();
+  await tree(page, /Thêm sách/).dblclick();
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('201 Created')).toBeVisible();
   const sent = server.received.at(-1);

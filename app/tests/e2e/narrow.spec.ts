@@ -51,9 +51,9 @@ test('khung hẹp: nút lọc còn trong tầm với, câu hỏi và method đ�
   await page.keyboard.type('mo thung rac');
   await page.keyboard.press('Enter');
   const trash = page.getByRole('listbox', { name: 'Trash' });
-  await trash.getByRole('option', { name: /Sign in/ }).click();
+  await trash.getByRole('option', { name: /Đăng nhập/ }).click();
   expect.soft(await overflow(trash)).toBeLessThanOrEqual(0);
-  expect.soft(await overflow(trash.getByText('Sign in', { exact: true }))).toBeLessThanOrEqual(0);
+  expect.soft(await overflow(trash.getByText('Đăng nhập', { exact: true }))).toBeLessThanOrEqual(0);
   const methods = page.getByText('GET', { exact: true }).filter({ visible: true });
   for (const method of await methods.all()) expect.soft(await lines(method)).toBe(1);
 });

@@ -41,7 +41,7 @@ test('cây 5.000 request vẫn lọc, cuộn và mở hết trong chớp mắt',
     tree.getByRole('treeitem', { name: 'Lấy đơn hàng 0-0', exact: false }).first(),
   ).toBeVisible();
 
-  const filter = page.getByRole('searchbox', { name: /Lọc theo tên/ });
+  const filter = page.getByRole('searchbox', { name: /Filter by name/ });
   await filter.click();
   // Đo ngay trong trang, từ lúc phím tới tới khung hình kế tiếp, tức là lúc mắt thấy kết quả.
   await filter.evaluate((input) => {

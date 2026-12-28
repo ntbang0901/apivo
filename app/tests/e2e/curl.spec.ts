@@ -77,22 +77,22 @@ test('dán lệnh cURL vào request đang có nội dung thì mở tab mới, re
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: 'Sign in' }).dblclick();
+  await page.getByRole('treeitem', { name: 'Đăng nhập' }).dblclick();
   await page.getByRole('treeitem', { name: 'Sách' }).click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
-  await tabs(page).filter({ hasText: 'Sign in' }).click();
+  await tabs(page).filter({ hasText: 'Đăng nhập' }).click();
   await paste(address(page), `curl ${server.url}/echo -d 'tên=Bưởi'`);
-  await expect(tabs(page)).toHaveText([/Sign in/, /echo/, /Danh sách sách/]);
+  await expect(tabs(page)).toHaveText([/Đăng nhập/, /echo/, /Danh sách sách/]);
   await expect(address(page)).toHaveValue(`${server.url}/echo`);
   await page.keyboard.press('Enter');
   await expect.poll(() => server.received.at(-1)?.body).toBe('t%C3%AAn=B%C6%B0%E1%BB%9Fi');
   // Collection có token, nhưng lệnh không có thì app không tự thêm vào.
   await expect(page.getByText(/Not using the auth of API cửa hàng/)).toBeVisible();
 
-  await tabs(page).filter({ hasText: 'Sign in' }).click();
+  await tabs(page).filter({ hasText: 'Đăng nhập' }).click();
   await expect(address(page)).toHaveValue('{{host}}/login');
   await page.getByRole('button', { name: 'Put into the open request' }).click();
-  await expect(tabs(page)).toHaveText([/Sign in/, /Danh sách sách/]);
+  await expect(tabs(page)).toHaveText([/Đăng nhập/, /Danh sách sách/]);
   await expect(address(page)).toHaveValue(`${server.url}/echo`);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(address(page)).toHaveValue('{{host}}/login');

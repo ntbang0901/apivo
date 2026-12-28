@@ -143,7 +143,7 @@ test('lưu một giá trị vào biến bí mật rồi dùng ở request khác'
   await expect(dialog).toBeHidden();
 
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Use token/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Dùng token/ }).dblclick();
   await page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).click();
   await expect
     .poll(() => server.received.at(-1)?.headers['x-token'], { message: 'server nhận được token' })
@@ -261,7 +261,7 @@ test('chữ ở bộ mã Windows-1258 đọc đúng tiếng Việt, đổi bộ 
   const page = await openApp();
   await get(page, `${server.url}/legacy`);
   await expect(body(page)).toHaveText('Tiếng Việt: Số đỏ');
-  await page.getByRole('button', { name: /Chữ thường · windows-1258/ }).click();
+  await page.getByRole('button', { name: /Plain text · windows-1258/ }).click();
   await menuItem(page, 'Character encoding').click();
   await page.getByRole('menuitem', { name: 'windows-1252' }).click();
   await expect(body(page)).toHaveText('TiêìngViêòt: Sôì ðoÒ'.replace('ng', 'ng '));

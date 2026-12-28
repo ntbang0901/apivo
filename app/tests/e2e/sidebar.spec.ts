@@ -138,7 +138,7 @@ test('khung Biến: biến thiếu đứng đầu, sửa ngay trên dòng, Esc t
     variables: [variable('cartUrl', server.url), variable('coupon', ''), variable('unused', 'x')],
   });
   await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Thêm', url: '{{cartUrl}}/add?c={{coupon}}' }) },
+    { kind: 'request', ...blankRequest({ name: 'Add', url: '{{cartUrl}}/add?c={{coupon}}' }) },
     { parent: collection },
   );
   const page = await openApp();
@@ -181,7 +181,7 @@ test('khung Biến: giá trị nhiều dòng sửa xong vẫn đủ các dòng, 
     ],
   });
   await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Gửi', url: '/x?note={{note}}' }) },
+    { kind: 'request', ...blankRequest({ name: 'Send', url: '/x?note={{note}}' }) },
     { parent: collection },
   );
   const page = await openApp();
@@ -213,7 +213,7 @@ test('khung Biến: số biến cần giá trị đếm cả mục trong két ch
 }) => {
   const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Gửi', url: '/x?a={{vault:Chưa có}}&b={{la}}' }) },
+    { kind: 'request', ...blankRequest({ name: 'Send', url: '/x?a={{vault:Chưa có}}&b={{la}}' }) },
     { parent: collection },
   );
   const page = await openApp();

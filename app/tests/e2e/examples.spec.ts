@@ -109,7 +109,7 @@ test('token và cookie trong response không vào file của workspace', async (
   const page = await openApp();
   await send(page, 'Đăng nhập');
   await button(page, 'Save as example').click();
-  await expect(page.getByText(/Secret values: Đã che \\d\+ chỗ có/)).toBeVisible();
+  await expect(page.getByText(/Masked \d+ secret values?/)).toBeVisible();
   const { doc } = await workspace.call('item.read', { id: request });
   expect(doc.kind === 'request' && doc.examples).toHaveLength(1);
   const files = await filesOf(workspace.path);
@@ -141,9 +141,9 @@ test('viết ví dụ bằng tay, xem nó ở khung response mà không gửi g�
   await expect(button(page, 'Save')).toBeDisabled();
 
   await tree(page, /Sách mới/).click();
-  await button(page, 'View example “New example”').click();
+  await button(page, 'View example “Ví dụ mới”').click();
   await expect(
-    page.getByText('This is the example “New example”. The request has not been sent'),
+    page.getByText('This is the example “Ví dụ mới”. The request has not been sent'),
   ).toBeVisible();
   await expect(page.getByText('404 Not Found', { exact: true }).filter(shown)).toBeVisible();
   await expect(page.getByText('Hết sách').filter(shown)).toBeVisible();

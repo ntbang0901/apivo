@@ -10,12 +10,12 @@ async function open(
 ) {
   const shop = await workspace.add({ kind: 'collection', ...blankCollection('Cửa hàng') });
   await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Thử', ...request }) },
+    { kind: 'request', ...blankRequest({ name: 'Try', ...request }) },
     { parent: shop },
   );
   return async () => {
     await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
-    await page.getByRole('treeitem', { name: /Thử/ }).dblclick();
+    await page.getByRole('treeitem', { name: /Try/ }).dblclick();
   };
 }
 
@@ -36,9 +36,9 @@ test('tắt rồi bật header tự thêm bằng phím cách: dòng đứng yên
   const names = () => added.getByText(/^(User-Agent|Accept|Host)$/).allTextContents();
   await expect.poll(names).toEqual(['User-Agent', 'Accept', 'Host']);
 
-  await added.getByRole('checkbox', { name: 'Tắt User-Agent' }).focus();
+  await added.getByRole('checkbox', { name: 'Turn off User-Agent' }).focus();
   await page.keyboard.press('Space');
-  const off = added.getByRole('checkbox', { name: 'Bật User-Agent' });
+  const off = added.getByRole('checkbox', { name: 'Turn on User-Agent' });
   await expect(off).toBeFocused();
   await expect(section(page, /^Headers/)).toHaveText('Headers5');
   await expect(off).toBeFocused();
@@ -46,7 +46,7 @@ test('tắt rồi bật header tự thêm bằng phím cách: dòng đứng yên
 
   await page.keyboard.press('Space');
   await expect(section(page, /^Headers/)).toHaveText('Headers6');
-  await expect(added.getByRole('checkbox', { name: 'Tắt User-Agent' })).toBeFocused();
+  await expect(added.getByRole('checkbox', { name: 'Turn off User-Agent' })).toBeFocused();
 });
 
 test('sửa hộ, thay máy chủ, xóa dòng, chuyển sang raw JSON: con trỏ sang đúng chỗ kế tiếp', async ({
@@ -76,12 +76,12 @@ test('sửa hộ, thay máy chủ, xóa dòng, chuyển sang raw JSON: con trỏ
   await expect(name).toBeFocused();
   await expect(name).toHaveValue('Content-Type');
 
-  await headers.getByRole('button', { name: 'Xóa Content-Type' }).focus();
+  await headers.getByRole('button', { name: 'Delete Content-Type' }).focus();
   await page.keyboard.press('Enter');
   await expect(name).toBeFocused();
   await expect(name).toHaveValue('X-A');
 
-  await page.getByRole('button', { name: 'Thay máy chủ bằng {{shop}}' }).focus();
+  await page.getByRole('button', { name: 'Replace host with {{shop}}' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('combobox', { name: 'URL' })).toBeFocused();
   await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue('{{shop}}/x');

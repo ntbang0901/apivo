@@ -269,13 +269,13 @@ test('script sau response hỏi dataset bằng giá trị của response, cả k
   await page.getByRole('treeitem', { name: 'Kho' }).click();
   await page.keyboard.press('ArrowRight');
   await page.getByRole('treeitem', { name: /Hỏi khách/ }).click();
-  await button(page, 'Gửi').click();
+  await button(page, 'Send').click();
   await page
     .getByRole('tab', { name: /^Test results/ })
     .filter({ visible: true })
     .click();
   await expect(
-    page.getByRole('tab', { name: 'Kết quả test 2/2' }).filter({ visible: true }),
+    page.getByRole('tab', { name: 'Test results 2/2' }).filter({ visible: true }),
   ).toBeVisible();
   await expect(page.getByText('view và câu khớp nhau')).toBeVisible();
   await expect(page.getByText('dừng sớm')).toBeVisible();
@@ -411,7 +411,7 @@ test('file 200.000 dòng hiện ngay, cuộn được tới dòng cuối, và h�
     () => openDataset(page, 'Lớn'),
     early.or(cell('Khách 1')).first(),
   );
-  await expect(page.getByText('200.000 dòng', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('200.000 rows', { exact: true })).toBeVisible({ timeout: 30_000 });
   await cell('Khách 1').click();
   await timed('tới dòng cuối', () => page.keyboard.press('End'), cell('Khách 200000'));
   await button(page, 'Write SQL').click();
@@ -486,7 +486,7 @@ test('dòng lệnh làm được như app, và lệnh cho CI ra đúng kết qu�
 
   const shop = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Gửi', url: `${server.url}/echo?ma={{ma}}` }) },
+    { kind: 'request', ...blankRequest({ name: 'Send', url: `${server.url}/echo?ma={{ma}}` }) },
     { parent: shop },
   );
   const sent = () => server.received.map((one) => one.path);

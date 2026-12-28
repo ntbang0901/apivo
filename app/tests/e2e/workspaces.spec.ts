@@ -234,7 +234,7 @@ test('xóa workspace trong repo code chỉ lấy đi file của app', async ({
   await expect(dialog).toContainText('{s1post.yaml, collections}');
   await expect(dialog).toContainText('Left alone: main.rs');
   await dialog.getByRole('button', { name: 'Move to Trash' }).click();
-  await expect(page.getByText('Gửi request, viết test')).toBeVisible();
+  await expect(page.getByText('Send requests, write tests')).toBeVisible();
   expect(await readFile(join(workspace.path, 'main.rs'), 'utf8')).toBe('fn main() {}');
   await expect(stat(join(workspace.path, 's1post.yaml'))).rejects.toThrow();
   expect(await bridge.call('workspace.list')).toEqual([]);

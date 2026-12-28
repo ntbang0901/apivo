@@ -24,7 +24,7 @@ test('request và folder tên rỗng thấy được và mở được ở cây,
   const tree = page.getByRole('tree');
   await page.getByRole('treeitem', { name: /Kho/ }).click();
   await tree.getByRole('treeitem', { name: /Untitled/ }).click();
-  await tree.getByRole('treeitem', { name: /GET.*Chưa đặt tên/ }).dblclick();
+  await tree.getByRole('treeitem', { name: /GET.*Untitled/ }).dblclick();
   const tab = page.getByRole('tablist', { name: 'Tabs' }).getByRole('tab', {
     name: /Untitled/,
   });
@@ -67,7 +67,7 @@ test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạ
   await tree.getByRole('treeitem').nth(1).click();
   await tree.getByRole('treeitem').nth(2).dblclick();
   await page.getByRole('tab', { name: 'Authorization' }).click();
-  const from = page.getByRole('paragraph').filter({ hasText: 'đặt ở' }).getByRole('button');
+  const from = page.getByRole('paragraph').filter({ hasText: 'Using' }).getByRole('button');
   await expect(from).toHaveText('Untitled');
 
   await tree.getByRole('treeitem').first().click({ button: 'right' });
@@ -80,7 +80,7 @@ test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạ
 
   await page.keyboard.press('Meta+Shift+f');
   await page.keyboard.type('books');
-  await expect(page.getByTitle('Chưa đặt tên › Chưa đặt tên › Chưa đặt tên')).toBeVisible();
+  await expect(page.getByTitle('Untitled › Untitled › Untitled')).toBeVisible();
 });
 
 test('môi trường tên rỗng vẫn thấy được ở bộ chọn và thanh bên', async ({ openApp, workspace }) => {
@@ -89,7 +89,7 @@ test('môi trường tên rỗng vẫn thấy được ở bộ chọn và thanh
   await page.getByRole('button', { name: /^Environment:/ }).click();
   const choice = page.getByRole('dialog').getByRole('button', { name: 'Untitled', exact: true });
   await choice.click();
-  await expect(page.getByRole('button', { name: 'Environment: Untitled' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Environment: Chưa đặt tên' })).toBeVisible();
   await page.getByRole('button', { name: 'Environments', exact: true }).first().click();
   await expect(
     page
@@ -116,14 +116,14 @@ test('câu hỏi về thứ tên rỗng vẫn nói rõ đó là thứ chưa đ�
   await page.getByRole('button', { name: /^Environment:/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Untitled', exact: true }).click();
   await page.keyboard.press('Meta+Enter');
-  await expect(page.getByRole('dialog', { name: 'Send DELETE in Untitled?' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Send DELETE in Chưa đặt tên?' })).toBeVisible();
   await page.keyboard.press('Escape');
 
   const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await address.press('Meta+ArrowRight');
   await page.keyboard.type('?a=1');
   await page.keyboard.press('Meta+w');
-  const leaving = page.getByRole('dialog', { name: 'Save “Untitled” before closing?' });
+  const leaving = page.getByRole('dialog', { name: 'Save “Chưa đặt tên” before closing?' });
   await expect(leaving).toBeVisible();
 });
 

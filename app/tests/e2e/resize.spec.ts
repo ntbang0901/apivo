@@ -81,8 +81,8 @@ const PANEL = { vi: 'Khung phải', en: 'Right panel' };
 
 for (const language of ['vi', 'en'] as const) {
   for (const [kind, request] of [
-    ['đầy', /Add a sách/],
-    ['trống', /Empty/],
+    ['đầy', /Thêm sách/],
+    ['trống', /Trống/],
   ] as const) {
     test(`mọi bề rộng, ${language}, request ${kind}: không gì tràn, đè hay cụt`, async ({
       openApp,
@@ -136,7 +136,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   server,
 }) => {
   await fill(workspace, server.url);
-  const page = await open(workspace, openApp, 'vi', /Add a sách/);
+  const page = await open(workspace, openApp, 'vi', /Thêm sách/);
   await show(page, 'Khung phải', true);
 
   await drag(page, 'Cỡ của thanh bên', 1500, 0);
@@ -209,7 +209,7 @@ test('chia đôi khung, đổi chỗ hai bên, chế độ tập trung, chữ 15
   server,
 }) => {
   await fill(workspace, server.url);
-  const page = await open(workspace, openApp, 'en', /Add a sách/);
+  const page = await open(workspace, openApp, 'en', /Thêm sách/);
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
   const check = async (state: string) => {
     await settle(page);

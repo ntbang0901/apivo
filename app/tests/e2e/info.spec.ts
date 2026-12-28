@@ -18,13 +18,13 @@ test('khung thông tin: file ở đâu, ai sửa, nhận gì từ trên và đi 
 
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
   await page.keyboard.press('Meta+i');
   const panel = page.getByRole('complementary', { name: 'Info' });
   await expect(panel.getByText('Dựng collection đầu tiên')).toBeVisible();
   await expect(panel.getByRole('region', { name: 'File' })).toContainText('.yaml');
 
-  await panel.getByRole('button', { name: /Xác thực.*từ API cửa hàng/ }).click();
+  await panel.getByRole('button', { name: /Authorization.*from API cửa hàng/ }).click();
   await expect(page.getByRole('tab', { name: 'Authorization' })).toHaveAttribute(
     'aria-selected',
     'true',

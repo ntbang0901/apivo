@@ -167,7 +167,7 @@ test.describe('thông báo dài ở cửa sổ thấp', () => {
     await dialog.getByLabel('Domain', { exact: true }).fill('api.example.com');
     await dialog.getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByRole('button', { name: 'Add cookie' }).click();
-    await expect(page.getByText(/^Đã thêm cookie/)).toBeVisible();
+    await expect(page.getByText(/^Added cookie/)).toBeVisible();
     await dialog.getByRole('button', { name: 'Close', exact: true }).click({ timeout: 1000 });
     await expect(dialog).toHaveCount(0);
   });
@@ -185,7 +185,7 @@ test('mật khẩu gõ thẳng ở khung xác thực bị che, bấm mắt mới
   );
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
   await page.getByRole('tab', { name: 'Authorization' }).click();
   const field = page.getByRole('combobox', { name: 'Password', exact: true });
   await field.fill('mo-khoa-{{ma}}');
@@ -293,12 +293,12 @@ test('sửa một request chưa lưu rồi nhân bản: bản sao gửi đúng c
 }) => {
   const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'View', url: `${server.url}/books` }) },
+    { kind: 'request', ...blankRequest({ name: 'Xem', url: `${server.url}/books` }) },
     { parent: collection },
   );
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho/ }).click();
-  const original = page.getByRole('treeitem', { name: /View/ });
+  const original = page.getByRole('treeitem', { name: /Xem/ });
   await original.dblclick();
   const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await address.press('Meta+ArrowRight');

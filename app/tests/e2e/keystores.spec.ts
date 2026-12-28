@@ -134,13 +134,13 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   await section(page, 'Kho ngoài');
   await page.getByRole('button', { name: 'Connect a store' }).first().click();
   await page.getByRole('button', { name: /HashiCorp Vault/ }).click();
-  const form = page.getByRole('dialog', { name: 'Nối HashiCorp Vault' });
+  const form = page.getByRole('dialog', { name: 'Connect HashiCorp Vault' });
   await expect(form.getByRole('textbox', { name: 'Store name' })).toHaveValue('Vault');
   await form.getByRole('textbox', { name: 'URL' }).fill(vault.url);
   await form.getByRole('combobox', { name: 'Sign-in method' }).click();
   await page.getByRole('option', { name: 'Paste a token' }).click();
   await form.getByLabel('Token', { exact: true }).fill(TOKEN);
-  await form.getByRole('button', { name: 'Connect', exact: true }).click();
+  await form.getByRole('button', { name: 'Nối', exact: true }).click();
   await expect(page.getByText('Store “Vault” is ready')).toBeVisible();
   const row = page.getByRole('listitem').filter({ hasText: 'No item uses it yet' });
   await expect(row).toContainText('Ready');
@@ -187,7 +187,7 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   await send(page);
   await expect(status(page, '401 Unauthorized')).toBeVisible();
   await expect(
-    page.getByText(/“Khóa prod” was fetched from the store \\d\+ minutes ago/),
+    page.getByText(/“Khóa prod” was fetched from the store \d+ minutes ago/),
   ).toBeVisible();
   expect(target.received).toHaveLength(3);
   await page.getByRole('button', { name: 'Fetch a fresh value and send again' }).click();
@@ -254,7 +254,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   await requestTab(page).click();
   await send(page);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByText(/chưa đăng nhập kho "Kho công ty"/i).first()).toBeVisible();
+  await expect(page.getByText(/not signed in to the store "Kho công ty"/i).first()).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Sign in and send again' }).filter({ visible: true }),
   ).toBeVisible();
@@ -453,7 +453,7 @@ test('token hỏng thì kho nói rõ và thay được ngay ở dòng đó', asy
   await openVaultTab(page);
   await section(page, 'Kho ngoài');
   const row = page.getByRole('listitem').filter({ hasText: 'Kho công ty' });
-  await row.getByRole('button', { name: 'Tests' }).click();
+  await row.getByRole('button', { name: 'Checks' }).click();
   await expect(row).toContainText('The token has expired or no longer works');
   await row.getByRole('button', { name: 'Replace token…' }).click();
   await page.getByLabel('New token').fill(TOKEN);
@@ -480,12 +480,12 @@ test('lần đăng nhập bị dừng ở nơi khác thì hộp nói rõ, và đ
   await openVaultTab(page);
   await section(page, 'Kho ngoài');
   const row = page.locator('[data-store="Kho công ty"]');
-  await row.getByRole('button', { name: 'Sign in' }).click();
+  await row.getByRole('button', { name: 'Đăng nhập' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign in to “Kho công ty”' });
   await expect(dialog.getByRole('button', { name: 'Open the page again' })).toBeVisible();
   await expect(row).toContainText('Signing in');
   await workspace.call('keystore.cancel', { id });
-  await expect(dialog.getByRole('alert')).toContainText('đã bị dừng');
+  await expect(dialog.getByRole('alert')).toContainText('was stopped');
   await dialog.getByRole('button', { name: 'Try again' }).click();
   await expect(dialog.getByRole('button', { name: 'Open the page again' })).toBeVisible();
   await expect(dialog.getByRole('alert')).toHaveCount(0);

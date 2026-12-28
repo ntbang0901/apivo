@@ -161,7 +161,7 @@ withShop(
     await confirmImport(page);
 
     await unfold(page, /Cửa hàng 🛒/, /Bộ đặt hàng/, /Đặt một món/);
-    await send(page, /Sign in/);
+    await send(page, /Đăng nhập/);
     await expectAllPassed(page, 3);
     await send(page, /Tạo đơn/);
     await expectAllPassed(page, 1);
@@ -189,9 +189,9 @@ withShop(
     await confirmImport(page);
 
     await unfold(page, /Kho hàng 📦/, /Người mua/);
-    await send(page, /Sign in/);
+    await send(page, /Đăng nhập/);
     await expectAllPassed(page, 2);
-    await unfold(page, /Orders/);
+    await unfold(page, /Đơn hàng/);
     await send(page, /Tạo đơn/);
     await expectAllPassed(page, 3);
     expect(shop.calls.at(-1)?.headers).toMatchObject({ authorization: 'Bearer phien-9' });

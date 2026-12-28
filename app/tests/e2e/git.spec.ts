@@ -46,7 +46,7 @@ async function workspaceAt(bridge: Bridge, path: string, server: string) {
 
 async function commitAll(page: Page, message: string) {
   await page.getByRole('textbox', { name: 'Commit message' }).fill(message);
-  await page.getByRole('button', { name: /^Commit \\d\+ items$/ }).click();
+  await page.getByRole('button', { name: /^Commit \d+ items?$/ }).click();
   await expect(page.getByText('No changes')).toBeVisible();
 }
 
@@ -73,7 +73,7 @@ test('workspace nằm trong repo code: xem đổi theo mục, commit chỉ lấy
 
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
-  await expect(page.getByText(/Repo còn 2 file đã đổi ở ngoài workspace/)).toBeVisible();
+  await expect(page.getByText(/2 changed files outside the workspace/)).toBeVisible();
   await expect(page.getByText(/1 file in đó đã stage sẵn/)).toBeVisible();
   await page
     .getByRole('list', { name: 'Changes' })
@@ -212,11 +212,11 @@ test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ ch�
   git(workspace.path, 'init', '--quiet');
   const page = await openApp();
   await page.keyboard.press('Meta+Shift+G');
-  await expect(page.getByRole('button', { name: /^Commit \\d\+ items$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Commit \d+ items?$/ })).toBeVisible();
   await page.keyboard.press('Meta+Shift+P');
   await page.keyboard.type('Sửa file khác');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('searchbox', { name: /Tìm file/ })).toBeFocused();
+  await expect(page.getByRole('searchbox', { name: /Find a file/ })).toBeFocused();
   await page.keyboard.type('du-lieu/khách hàng.csv');
   await page.keyboard.press('Enter');
   const editor = page.getByRole('textbox', { name: 'du-lieu/khách hàng.csv' });
@@ -257,7 +257,7 @@ test('file YAML hỏng hiện ở Vấn đề, sửa ngay trong app là dùng l�
   const page = await openApp();
   await page.getByRole('button', { name: '1 problem' }).click();
   await expect(page.getByText('Broken file')).toBeVisible();
-  await page.getByRole('button', { name: 'Sửa file' }).click();
+  await page.getByRole('button', { name: 'Edit file' }).click();
   const editor = page.getByRole('textbox', { name: path });
   await expect(editor).toContainText('{{host}}/echo');
   await editor.click();

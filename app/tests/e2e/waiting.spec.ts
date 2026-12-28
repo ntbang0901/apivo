@@ -27,7 +27,7 @@ test('chưa nối được thì nói là đang kết nối tới đâu, không n
   const status = page.getByRole('status').filter({ visible: true });
   await expect(status.getByText(`Đang kết nối tới 127.0.0.1:${machine.port}…`)).toBeVisible();
   await expect(page.getByText('Sent. Waiting for the server…')).toHaveCount(0);
-  await expect(page.getByText(/hãy kiểm tra VPN và tường lửa/)).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText(/check your VPN and firewall/i)).toBeVisible({ timeout: 8000 });
   await cancel(page).click();
   await expect(page.getByText('This send was canceled')).toBeVisible();
   machine.stop();

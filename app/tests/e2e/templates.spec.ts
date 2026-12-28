@@ -16,7 +16,7 @@ test('tạo collection từ mẫu, điền địa chỉ là gửi được ngay'
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(dialog.getByText('{{base}}/{{resource}}')).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Collection name' }).fill('API sách');
-  await dialog.getByRole('textbox', { name: /Địa chỉ API/ }).fill(server.url);
+  await dialog.getByRole('textbox', { name: /API URL/ }).fill(server.url);
   await dialog.getByRole('textbox', { name: /Tên loại dữ liệu/ }).fill('books');
   await dialog.getByRole('button', { name: 'Create collection' }).click();
 

@@ -119,7 +119,7 @@ for (const theme of ['light', 'dark'] as const) {
       const problems = await a11yProblems(page);
       if (problems.length) found[screen] = problems;
     };
-    await page.getByRole('treeitem', { name: /Connection/ }).click();
+    await page.getByRole('treeitem', { name: /Kết nối/ }).click();
     await page.getByRole('treeitem', { name: /Vọng lại/ }).dblclick();
     await check('chưa nối');
     await page.getByRole('button', { name: 'Connect and send' }).click();
@@ -148,7 +148,7 @@ test('Tab đi hết màn hình soạn request, chỗ nào cũng thấy vòng sá
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Sign in/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
   // Đi từ đầu trang, chứ không từ dòng vừa bấm trong cây.
   await page.evaluate(() => {
     document.body.tabIndex = -1;

@@ -19,13 +19,13 @@ test('máy mới: gửi thử ngay, rồi tạo workspace mang theo mọi thứ 
   await page.keyboard.press('Enter');
   await expect.poll(() => server.received.at(-1)?.path).toBe('/books');
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
-  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
+  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Khu nháp is open');
 
   await page.keyboard.press('Meta+s');
   const save = page.getByRole('dialog', { name: 'Save request' });
   await save.getByRole('textbox', { name: 'Name', exact: true }).fill('Danh sách sách');
   await save.getByRole('button', { name: 'New collection' }).click();
-  await save.getByRole('textbox', { name: 'New collection name' }).fill('Thử');
+  await save.getByRole('textbox', { name: 'New collection name' }).fill('Try');
   await page.keyboard.press('Enter');
   await save.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(save).toBeHidden();
@@ -56,7 +56,7 @@ test('máy mới: gửi thử ngay, rồi tạo workspace mang theo mọi thứ 
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
 
   await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Dự án mới is open');
-  await expect(tree(page).getByRole('treeitem', { name: 'Thử' })).toBeVisible();
+  await expect(tree(page).getByRole('treeitem', { name: 'Try' })).toBeVisible();
   await expect(page.getByRole('tab', { name: /chua-luu/ })).toBeVisible();
   await expect(page.getByRole('tab', { name: /Danh sách sách/ })).toBeVisible();
   const made = await bridge.call('workspace.open', { path: folder });
@@ -95,7 +95,7 @@ test('dán lệnh curl ở màn chào thì server nhận đúng, lệnh hỏng t
   expect(server.received[0]?.method).toBe('POST');
   expect(server.received[0]?.headers['x-thu']).toBe('mot');
   expect(server.received[0]?.body).toBe('{"a":1}');
-  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
+  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Khu nháp is open');
 });
 
 test('khu nháp còn dở thì màn chào có lối quay lại', async ({ bridge, page }) => {
@@ -152,7 +152,7 @@ test('chuyển khu nháp sang workspace có sẵn, rồi hoàn tác', async ({
   await expect(page.getByText(/“Cửa hàng sách” keeps its own value for: chung/)).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
 
-  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
+  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Khu nháp is open');
   await expect(tree(page).getByRole('treeitem', { name: 'Thử nhanh' })).toBeVisible();
   const books = await bridge.call('workspace.tree', {}, workspace.id);
   expect(books.collections).toEqual([]);
@@ -229,7 +229,7 @@ test('dataset trong khu nháp sang workspace có sẵn cùng file dữ liệu v�
   const page = await openApp();
   await switcher(page).click();
   await page.getByRole('button', { name: /^Scratch space/ }).click();
-  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
+  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Khu nháp is open');
   await page.getByRole('button', { name: 'Data', exact: true }).first().click();
   await page.getByRole('button', { name: 'Sample customers', exact: true }).first().click();
   await page
@@ -256,7 +256,7 @@ test('dataset trong khu nháp sang workspace có sẵn cùng file dữ liệu v�
   expect(await readdir(files)).toHaveLength(1);
 
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
+  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Khu nháp is open');
   await expect(sql).toContainText('SELECT count(*) AS tong FROM customers');
   const back = await bridge.call('dataset.shape', { id }, scratch.id);
   expect(back.sources[0]).toMatchObject({ status: 'ready', rows: 100 });

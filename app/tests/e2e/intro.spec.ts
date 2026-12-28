@@ -46,7 +46,7 @@ test.describe('máy mới', () => {
     await expect(address).toBeFocused();
     await page.keyboard.press('Enter');
 
-    await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
+    await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Khu nháp is open');
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByText('Đây là response đầu tiên của bạn').first()).toBeVisible();
     await expect(opened(page)).toHaveCount(0);
@@ -75,7 +75,7 @@ test.describe('máy mới', () => {
 
       app = await startBridge(folder);
       await page.goto(app.url);
-      await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
       await expect(answered).toBeVisible();
     } finally {
       await app.stop();
@@ -115,8 +115,8 @@ test.describe('máy mới', () => {
     await expect(create).toHaveCount(0);
     await expect(intro(page, 'What do you use today?')).toBeVisible();
 
-    await page.getByRole('button', { name: /^App khác/ }).click();
-    await create.getByRole('textbox', { name: 'Name' }).fill('Dữ liệu cũ 📦');
+    await page.getByRole('button', { name: /^Another app/ }).click();
+    await create.getByRole('textbox', { name: 'Name' }).fill('Old data 📦');
     await create.getByRole('textbox', { name: 'Folder' }).fill(join(bridge.folder, 'cu'));
     await create.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Import', exact: true })).toBeVisible();
@@ -136,7 +136,7 @@ test.describe('máy mới', () => {
     await last.getByRole('textbox').fill(`${server.url}/books`);
     await page.route('**/rpc', (route) => route.abort());
     await page.keyboard.press('Enter');
-    await expect(last.getByRole('alert')).toContainText('Không liên lạc được với phần ruột');
+    await expect(last.getByRole('alert')).toContainText("Can't reach the app's engine");
     await expect(last.getByRole('textbox')).toHaveValue(`${server.url}/books`);
     await page.unroute('**/rpc');
     await last.getByRole('textbox').press('Enter');
@@ -156,7 +156,7 @@ test.describe('máy mới', () => {
     await page.getByRole('button', { name: 'Try a call' }).click();
     await expect(opened(page)).toHaveCount(0);
     await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue(/khong-co-ai$/);
-    await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
     await expect(page.getByText(/refused|could not connect/i).first()).toBeVisible();
   });
 });

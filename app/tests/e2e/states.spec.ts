@@ -164,7 +164,7 @@ for (const theme of THEMES) {
       await open(page, openApp);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
-      const send = page.getByRole('button', { name: 'Gửi', exact: true });
+      const send = page.getByRole('button', { name: 'Send', exact: true });
       const primary = {
         nghỉ: await look(send),
         rê: await hovered(page, send),

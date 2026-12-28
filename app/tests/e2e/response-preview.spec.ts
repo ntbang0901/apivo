@@ -17,7 +17,7 @@ async function get(page: Page, url: string, arrives = 5000) {
 /** Chọn cách đọc body trong menu ở viên đầu hàng thứ hai. */
 async function readAs(page: Page, name: string) {
   await page
-    .getByRole('button', { name: /^(JSON|XML|HTML|Server-Sent Events|Chữ thường)/ })
+    .getByRole('button', { name: /^(JSON|XML|HTML|Server-Sent Events|Plain text)/ })
     .click();
   await page.getByRole('menuitem', { name, exact: true }).click();
 }
