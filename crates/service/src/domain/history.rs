@@ -1,6 +1,9 @@
 pub(crate) mod hide;
 
-use std::time::{Duration, SystemTime};
+use std::{
+    borrow::Cow,
+    time::{Duration, SystemTime},
+};
 
 use bytes::Bytes;
 use s1post_core::{Headers, charset};
@@ -96,9 +99,9 @@ pub(crate) async fn remember(
         name: hider.name(&plan.name),
         method: hider.name(&doc.method.to_ascii_uppercase()),
         // Địa chỉ đã thay biến mới giúp người dùng nhận ra lần gửi nào.
-        url: hider.url(match report.hops.first() {
-            Some(hop) => &hop.url,
-            None => &doc.url,
+        url: hider.url(&match report.hops.first() {
+            Some(hop) => Cow::Borrowed(hop.url.as_str()),
+            None => typed_address(&doc),
         }),
         status: response.map(|response| response.status),
         elapsed: Some(report.elapsed),
@@ -129,6 +132,23 @@ pub(crate) async fn remember(
         ctx.emit(AppEvent::HistoryAdded { entry });
     }
     Ok(())
+}
+
+/// The address as typed, for a send that never left: the file keeps the query apart from it.
+fn typed_address(doc: &RequestDoc) -> Cow<'_, str> {
+    let query: Vec<String> = doc
+        .params
+        .iter()
+        .filter(|one| one.enabled)
+        .map(|one| match &one.value {
+            None => one.name.clone(),
+            Some(value) => format!("{}={value}", one.name),
+        })
+        .collect();
+    match query.is_empty() {
+        true => Cow::Borrowed(&doc.url),
+        false => Cow::Owned(format!("{}?{}", doc.url, query.join("&"))),
+    }
 }
 
 /// Response mới nhất còn trong lịch sử của một request khi dùng environment đó. `None` khi chưa có, hoặc

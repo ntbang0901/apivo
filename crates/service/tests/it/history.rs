@@ -282,6 +282,24 @@ async fn without_the_key_the_hidden_parts_are_said_to_be_missing() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_send_that_never_left_is_listed_with_its_query() {
+    let bench = Bench::new().await;
+    let params = json!([
+        { "name": "page", "value": "2" },
+        { "name": "off", "value": "1", "enabled": false },
+        { "name": "debug" },
+        { "name": "api_key", "value": "typed-by-hand-1" },
+    ]);
+    let doc = draft("http://127.0.0.1:1/x", json!({ "params": params }));
+    bench.send(json!({ "doc": doc })).await;
+    let list = bench.call("history.list", json!({})).await;
+    let url = list[0]["url"].as_str().unwrap();
+    assert!(url.starts_with("http://127.0.0.1:1/x?page=2&debug&api_key="), "{url}");
+    assert!(!url.contains("typed-by-hand-1"));
+    assert!(!holds(&on_disk(&bench), "typed-by-hand-1"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_failed_send_is_kept_without_the_password_in_its_address() {
     let bench = Bench::new().await;
     let doc = draft("http://an:mat-khau-1@127.0.0.1:1/x", json!({}));
