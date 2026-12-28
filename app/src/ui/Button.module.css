@@ -33,6 +33,33 @@
   color: var(--off);
 }
 
+/* The words stay for screen readers and for the width. */
+.button.covered:is(:disabled, [aria-disabled='true']) {
+  position: relative;
+  color: transparent;
+  transition: none;
+}
+
+.covered > :not(.cover) {
+  opacity: 0;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
+.primary > .cover {
+  color: var(--on-accent-fill);
+}
+
+.danger > .cover {
+  color: var(--on-danger-fill);
+}
+
 .sm {
   height: var(--control-sm);
   padding: 0 8px;

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from './Button';
@@ -56,4 +56,15 @@ it('a busy button keeps the keyboard and does nothing when pressed again', async
   await userEvent.click(button);
   expect(press).not.toHaveBeenCalled();
   expect(submit).not.toHaveBeenCalled();
+});
+
+it('a busy button without an icon keeps its words, so its width stays the same', () => {
+  vi.useFakeTimers();
+  const { rerender } = render(<Button>Mở file</Button>);
+  rerender(<Button busy>Mở file</Button>);
+  act(() => vi.advanceTimersByTime(250));
+  const button = screen.getByRole('button', { name: 'Mở file' });
+  expect(button.querySelector('[data-waiting]')).not.toBeNull();
+  expect(button.firstChild).toHaveTextContent('Mở file');
+  vi.useRealTimers();
 });

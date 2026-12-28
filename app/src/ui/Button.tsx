@@ -44,22 +44,33 @@ export function Button({
   // `disabled` would drop the keyboard on the page the moment the work starts, so a busy button only
   // refuses to be pressed.
   const isLocked = busy || Boolean(unavailable);
+  // Without an icon to replace, the spinner covers the words, so the button keeps its width and the
+  // ones beside it stay put.
+  const isCovered = spins && !Icon;
   const button = (
     <button
       type="button"
-      className={clsx(styles.button, styles[variant], size === 'sm' && styles.sm, className)}
+      className={clsx(
+        styles.button,
+        styles[variant],
+        size === 'sm' && styles.sm,
+        isCovered && styles.covered,
+        className,
+      )}
       disabled={disabled}
       aria-disabled={isLocked || undefined}
       data-primary={variant === 'primary' || undefined}
       {...rest}
       onClick={isLocked ? (event) => event.preventDefault() : onClick}
     >
-      {spins ? (
-        <Spinner size={pixels} instant />
-      ) : (
-        Icon && <Icon size={pixels} {...THIN} aria-hidden />
-      )}
+      {Icon &&
+        (spins ? <Spinner size={pixels} instant /> : <Icon size={pixels} {...THIN} aria-hidden />)}
       {children}
+      {isCovered && (
+        <span className={styles.cover}>
+          <Spinner size={pixels} instant />
+        </span>
+      )}
     </button>
   );
   if (!shortcut && !unavailable) return button;
