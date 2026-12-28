@@ -12,7 +12,7 @@ use std::{
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 
-use super::{Problem, StoreError};
+use super::{Problem, StoreError, yaml_errors};
 use crate::{
     CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, GrpcDoc, Kind, LinkPart, MockDoc,
     RequestDoc, WebSocketDoc, compact,
@@ -114,7 +114,9 @@ pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
             .split_once(", set DuplicateKeyPolicy")
             .map_or(reason, |(reason, _)| reason);
         Problem {
-            message: hint(text, place.map(|at| at.line())).unwrap_or_else(|| reason.to_owned()),
+            message: hint(text, place.map(|at| at.line())).unwrap_or_else(|| {
+                yaml_errors::explain(reason, place.map(|at| (at.line(), at.column())))
+            }),
             line: place.map(|at| at.line()),
             column: place.map(|at| at.column()),
         }

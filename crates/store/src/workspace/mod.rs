@@ -12,6 +12,7 @@ mod load;
 mod mock_files;
 mod monitor;
 mod naming;
+mod yaml_errors;
 
 pub(crate) use disk::parse;
 pub use disk::write as write_atomically;
