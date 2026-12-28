@@ -70,7 +70,7 @@ pub fn safe_name(name: &str) -> String {
     let name = name.replace(barred, "-");
     let name = name.trim_start_matches('.').trim_end_matches(['.', ' ']);
     if name.is_empty() {
-        return "du-lieu.csv".to_owned();
+        return "data.csv".to_owned();
     }
     let stem = name.split('.').next().unwrap_or_default();
     // Windows reserves these names for devices, with or without an extension.

@@ -729,7 +729,7 @@ fn a_copied_file_gets_a_name_every_system_can_check_out() {
     );
     assert_eq!(s1post_dataset::safe_name("bảng điểm . "), "bảng điểm");
     assert_eq!(s1post_dataset::safe_name("Con.csv"), "_Con.csv");
-    assert_eq!(s1post_dataset::safe_name(".."), "du-lieu.csv");
+    assert_eq!(s1post_dataset::safe_name(".."), "data.csv");
 }
 #[test]
 fn a_number_and_a_text_that_look_the_same_match_whatever_the_column_holds() {
