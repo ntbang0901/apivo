@@ -1,4 +1,4 @@
-//! Header của một lời gọi: metadata của người dùng, xác thực, rồi phần gRPC đòi.
+//! The headers of a call: the user's metadata, authentication, then what gRPC requires.
 
 use std::time::{Duration, SystemTime};
 
@@ -8,7 +8,7 @@ use s1post_grpc::json::decode_base64;
 
 const USER_AGENT: &str = concat!("s1post/", env!("CARGO_PKG_VERSION"), " grpc");
 
-/// Tên do app hay HTTP/2 đặt, nên hàng cùng tên của người dùng không được gửi.
+/// Names set by the app or HTTP/2, so user rows of the same name are not sent.
 pub fn is_reserved(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     name.starts_with(':')
@@ -46,7 +46,9 @@ pub fn build(
             continue;
         }
         if is_reserved(&name) {
-            notes.push(format!("không gửi metadata {name} vì tên này do app đặt"));
+            notes.push(format!(
+                "metadata {name} was not sent because the app sets this name"
+            ));
             continue;
         }
         push(&mut headers, name, value)?;
@@ -66,8 +68,8 @@ pub fn build(
     Ok(Head { headers, notes })
 }
 
-/// Các hàng gửi được. Dùng khi hỏi danh sách method: một hàng gõ sai chỉ nên chặn lời gọi thật,
-/// là nơi câu lỗi về nó được báo.
+/// The rows that can be sent. Used when asking for the method list: one mistyped row should only block the real
+/// call, which is where its error is reported.
 pub fn sendable(metadata: &[(String, String)]) -> Vec<(String, String)> {
     let mut rows = metadata.to_vec();
     rows.retain(|(name, value)| {
@@ -77,23 +79,23 @@ pub fn sendable(metadata: &[(String, String)]) -> Vec<(String, String)> {
     rows
 }
 
-/// Câu lỗi không bao giờ nhắc lại giá trị, vì nó có thể là bí mật.
+/// The error message never repeats the value, because it may be a secret.
 fn push(headers: &mut Headers, name: String, value: &str) -> Result<(), String> {
     let allowed = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "-_.".contains(c);
     if !name.chars().all(allowed) {
         return Err(format!(
-            "tên metadata {name:?} chỉ được gồm chữ không dấu, số và - _ ."
+            "the metadata name {name:?} may only contain unaccented letters, digits and - _ ."
         ));
     }
     if name.ends_with("-bin") {
         if decode_base64(value.trim()).is_none() {
             return Err(format!(
-                "metadata {name} phải là base64 vì tên kết thúc bằng -bin"
+                "metadata {name} must be base64 because its name ends with -bin"
             ));
         }
     } else if !value.chars().all(|c| (' '..='~').contains(&c)) {
         return Err(format!(
-            "metadata {name} có chữ ngoài ASCII; đổi tên thành {name}-bin và đưa giá trị dạng base64"
+            "metadata {name} has non-ASCII characters; rename it to {name}-bin and give the value in base64"
         ));
     }
     headers.push(name, value.trim());
@@ -112,7 +114,7 @@ fn authorize(
             let name = auth.text("key").unwrap_or_default().to_ascii_lowercase();
             let value = auth.text("value").unwrap_or_default();
             notes.push(format!(
-                "gRPC không có tham số URL nên API key {name} được gửi trong metadata"
+                "gRPC has no URL parameters, so the API key {name} is sent as metadata"
             ));
             headers.remove(&name);
             return push(headers, name, &value);
@@ -120,7 +122,7 @@ fn authorize(
         "apikey" | "basic" | "bearer" | "oauth2" | "jwt" | "asap" => {}
         other => {
             return Err(format!(
-                "kiểu {} không dùng được với gRPC, chọn kiểu khác ở mục Xác thực",
+                "the {} auth type does not work with gRPC; pick another on the Authorization tab",
                 title(other)
             ));
         }
@@ -137,7 +139,7 @@ fn authorize(
     };
     Signer::new(auth)
         .and_then(|mut signer| signer.sign(&mut request, &context))
-        .map_err(|error| format!("không ký được lời gọi: {error}"))?;
+        .map_err(|error| format!("could not sign the call: {error}"))?;
     for header in request.headers.iter() {
         let name = header.name.to_ascii_lowercase();
         headers.remove(&name);
@@ -160,7 +162,7 @@ fn title(kind: &str) -> &str {
 
 fn random(length: usize) -> String {
     let mut bytes = vec![0; length];
-    // Máy không cho số ngẫu nhiên thì chữ ký vẫn đúng, chỉ là nonce lặp lại.
+    // Without random numbers from the system the signature is still valid, only the nonce repeats.
     let _ = getrandom::fill(&mut bytes);
     let letters = b"0123456789abcdefghijklmnopqrstuvwxyz";
     bytes
@@ -169,7 +171,7 @@ fn random(length: usize) -> String {
         .collect()
 }
 
-/// `grpc-timeout` nhận nhiều nhất 8 chữ số.
+/// `grpc-timeout` takes at most 8 digits.
 fn timeout(limit: Duration) -> String {
     let millis = limit.as_millis();
     if millis <= 99_999_999 {

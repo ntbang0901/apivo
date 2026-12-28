@@ -1,5 +1,5 @@
-//! Gọi gRPC thật trên kết nối HTTP/2 của app. Phần giao thức thuần ở `s1post-grpc`; biến, két và
-//! xác thực do engine lo rồi đưa vào qua [`Caller`].
+//! Makes real gRPC calls over the app's HTTP/2 connection. The pure protocol part is in `s1post-grpc`; variables,
+//! the vault and authentication are handled by the engine and passed in through [`Caller`].
 
 mod address;
 mod answer;
@@ -24,11 +24,11 @@ pub use reflect::{NO_REFLECTION, ReflectFailure, reflect};
 pub use view::{ClosedBy, Detail, Hint, Outcome};
 pub use wire::{ConnectError, NEEDS_TLS, NOT_TLS, WEB_PAGE};
 
-/// Các file hỏi được thành một `FileDescriptorSet`, giữ cả file mà app chưa đọc được.
+/// The fetched files as one `FileDescriptorSet`, keeping the files the app cannot read yet.
 pub fn descriptor_set(files: &[Vec<u8>]) -> Vec<u8> {
     let mut set = vec![];
     for file in files {
-        // Trường 1 của `FileDescriptorSet`, kiểu chuỗi byte.
+        // Field 1 of `FileDescriptorSet`, of type bytes.
         set.push(0x0a);
         let mut length = file.len();
         while length >= 0x80 {
@@ -41,12 +41,12 @@ pub fn descriptor_set(files: &[Vec<u8>]) -> Vec<u8> {
     set
 }
 
-/// Định nghĩa của một request, do nơi gọi giữ: file `.proto` của người dùng hay bản đã hỏi server.
+/// The definitions of a request, kept by the caller: the user's `.proto` files or what was asked from the server.
 pub trait Schemas: Send + Sync {
-    /// `None` thì lời gọi tự hỏi server ở `origin`. Lỗi là câu cho người dùng đọc.
+    /// `None` makes the call ask the server at `origin` itself. The error is a message for the user.
     fn find(&self, origin: &str) -> Result<Option<Arc<Schema>>, String>;
 
-    /// Cất mô tả vừa hỏi được từ server ở `origin`.
+    /// Stores the description just fetched from the server at `origin`.
     fn keep(&self, origin: &str, files: &[Vec<u8>]);
 }
 

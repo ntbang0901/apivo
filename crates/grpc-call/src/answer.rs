@@ -1,4 +1,4 @@
-//! Gói những gì đã qua stream thành kết quả của lời gọi.
+//! Turns what went over the stream into the result of the call.
 
 use std::time::Duration;
 
@@ -12,40 +12,43 @@ use crate::{
     wire,
 };
 
-/// Dòng cuối của luồng.
+/// The last line of the stream.
 pub fn closing(ended: &End, deadline: Option<Duration>) -> String {
     match ended.by {
-        ClosedBy::Server => format!("Server đóng: {} {}", ended.code, status::name(ended.code)),
-        ClosedBy::You => "Bạn đã hủy".into(),
+        ClosedBy::Server => format!("Server closed: {} {}", ended.code, status::name(ended.code)),
+        ClosedBy::You => "You cancelled".into(),
         ClosedBy::Deadline => {
             let millis = deadline.unwrap_or_default().as_millis();
-            format!("Hết hạn {millis} ms, app đóng luồng")
+            format!("Deadline of {millis} ms passed, the stream was closed")
         }
-        ClosedBy::Network => format!("Mất kết nối: {}", ended.message),
-        ClosedBy::App => format!("App đóng luồng: {}", ended.message),
+        ClosedBy::Network => format!("Connection lost: {}", ended.message),
+        ClosedBy::App => format!("The app closed the stream: {}", ended.message),
     }
 }
 
-/// Những điều người dùng nên biết về các tin đã nhận.
+/// What the user should know about the received messages.
 pub fn notes(record: &Record) -> Vec<String> {
     let mut notes = vec![];
     if !record.unknown.is_empty() {
         let numbers: Vec<_> = record.unknown.iter().map(u32::to_string).collect();
         notes.push(format!(
-            "server gửi field số {} mà định nghĩa không có; thử tải lại định nghĩa",
+            "the server sent data that is not in the definitions (field number: {}); try reloading the definitions",
             numbers.join(", ")
         ));
     }
     if record.undecoded > 0 {
+        let what = match record.undecoded {
+            1 => "1 message does not match the definitions and is".to_owned(),
+            count => format!("{count} messages do not match the definitions and are"),
+        };
         notes.push(format!(
-            "{} tin không đọc được theo định nghĩa nên hiện byte thô; thử tải lại định nghĩa",
-            record.undecoded
+            "{what} shown as raw bytes; try reloading the definitions"
         ));
     }
     notes
 }
 
-/// Server trả một tin thì body là tin đó; trả luồng thì body là mảng các tin còn giữ.
+/// When the server returns one message the body is that message; for a stream the body is an array of the kept messages.
 pub fn body(kind: MethodKind, record: &Record) -> Bytes {
     if !kind.server_streams() {
         return record.kept.back().cloned().unwrap_or_default().into();

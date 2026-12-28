@@ -1,4 +1,4 @@
-//! Xác thực thành metadata của lời gọi.
+//! Authentication turned into call metadata.
 
 use s1post_core::Auth;
 use s1post_grpc_call::{Head, build_head};
@@ -56,7 +56,7 @@ fn api_key_for_the_url_goes_as_metadata_and_says_so() {
     .unwrap();
     assert_eq!(head.headers.get("x-key"), Some("v"));
     assert!(
-        head.notes[0].contains("không có tham số URL"),
+        head.notes[0].contains("no URL parameters"),
         "{:?}",
         head.notes
     );
@@ -65,5 +65,5 @@ fn api_key_for_the_url_goes_as_metadata_and_says_so() {
 #[test]
 fn auth_that_signs_an_http_request_is_refused() {
     let error = head("digest", json!({})).unwrap_err();
-    assert!(error.contains("không dùng được với gRPC"), "{error}");
+    assert!(error.contains("does not work with gRPC"), "{error}");
 }

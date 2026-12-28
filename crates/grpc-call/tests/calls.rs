@@ -1,4 +1,4 @@
-//! Lời gọi gRPC đi qua engine tới một server thật.
+//! gRPC calls through the engine to a real server.
 
 mod support;
 
@@ -27,7 +27,7 @@ fn echo(server: &GrpcServer, message: &str) -> Value {
 
 fn not_sent(outcome: &ItemOutcome) -> &str {
     let ItemOutcome::NotSent(reason) = outcome else {
-        panic!("phải là chưa gửi: {outcome:?}");
+        panic!("it must be not sent: {outcome:?}");
     };
     reason
 }
@@ -88,11 +88,11 @@ async fn reflection_falls_back_to_the_old_version_and_explains_a_refusal() {
 
     let off = server(Reflect::Off);
     let outcome = go(config(), Arc::new(Shop::empty()), echo(&off, "{}")).await;
-    assert!(not_sent(&outcome).starts_with("server không bật reflection"));
+    assert!(not_sent(&outcome).starts_with("the server does not have reflection turned on"));
 
     let locked = server(Reflect::NeedsLogin);
     let outcome = go(config(), Arc::new(Shop::empty()), echo(&locked, "{}")).await;
-    assert!(not_sent(&outcome).starts_with("server đòi đăng nhập"));
+    assert!(not_sent(&outcome).starts_with("the server requires authentication"));
     let mut call = echo(&locked, "{}");
     call["auth"] = json!({"type": "bearer", "token": "t"});
     let outcome = go(config(), Arc::new(Shop::empty()), call).await;
@@ -139,17 +139,22 @@ async fn open_stream_takes_messages_one_by_one_until_told_to_finish() {
     open.say(Say::Message(r#"{"customerName":"{{who}}"}"#.into()));
     open.wait_for("in {").await;
     open.say(Say::Message("{oops".into()));
-    open.wait_for("notice không gửi tin: tin nhắn sai ở dòng 1")
+    open.wait_for("notice message not sent: the message is wrong at line 1")
         .await;
     open.say(Say::Finish);
     let outcome = open.outcome().await;
     let seen = open.seen();
     assert!(
-        seen.iter().any(|line| line == "notice Bạn kết thúc gửi"),
+        seen.iter()
+            .any(|line| line == "notice You finished sending"),
         "{seen:?}"
     );
-    assert_eq!(seen.last().unwrap(), "notice Server đóng: 0 OK");
-    assert_eq!(view(&outcome)["sent"], 1, "tin soạn sẵn không tự đi");
+    assert_eq!(seen.last().unwrap(), "notice Server closed: 0 OK");
+    assert_eq!(
+        view(&outcome)["sent"],
+        1,
+        "prepared messages are not sent on their own"
+    );
     assert_eq!(body(&outcome), json!([{"customer_name": "an"}]));
 }
 
@@ -169,7 +174,7 @@ async fn cancelling_resets_the_stream_on_the_server() {
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    panic!("server không thấy lời gọi bị hủy");
+    panic!("the server did not see the call cancelled");
 }
 
 #[tokio::test]
@@ -180,7 +185,10 @@ async fn deadline_closes_a_silent_stream() {
     let outcome = go(config(), Arc::new(Shop::ready()), call).await;
     assert_eq!(view(&outcome)["code"], 4);
     assert_eq!(view(&outcome)["closedBy"], "deadline");
-    assert_eq!(view(&outcome)["message"], "hết hạn ở phía app");
+    assert_eq!(
+        view(&outcome)["message"],
+        "the deadline passed on the app side"
+    );
     assert_eq!(server.calls()[0].header("grpc-timeout"), Some("300m"));
 }
 
@@ -219,7 +227,7 @@ async fn wrong_message_is_reported_with_its_place_and_nothing_is_sent() {
     let call = echo(&server, "{\n  \"nope\": 1\n}");
     let outcome = go(config(), Arc::new(Shop::ready()), call).await;
     assert!(
-        not_sent(&outcome).starts_with("tin nhắn sai ở dòng 2"),
+        not_sent(&outcome).starts_with("the message is wrong at line 2"),
         "{outcome:?}"
     );
     assert!(server.calls().is_empty());
@@ -233,7 +241,7 @@ async fn self_signed_server_is_refused_until_verification_is_off() {
     });
     let outcome = go(config(), Arc::new(Shop::ready()), echo(&server, "{}")).await;
     let ItemOutcome::Failed(error) = &outcome else {
-        panic!("phải hỏng: {outcome:?}");
+        panic!("it must fail: {outcome:?}");
     };
     assert!(matches!(error.error, HttpError::Tls { .. }), "{error}");
     let mut call = echo(&server, "{}");
@@ -261,9 +269,9 @@ async fn server_name_and_client_certificate_reach_the_handshake() {
     trusting.client.extra_ca = vec![ca];
     let outcome = go(trusting.clone(), Arc::new(Shop::ready()), call.clone()).await;
     let ItemOutcome::Failed(error) = &outcome else {
-        panic!("phải hỏng: {outcome:?}");
+        panic!("it must fail: {outcome:?}");
     };
-    assert!(error.to_string().contains("chứng chỉ client"), "{error}");
+    assert!(error.to_string().contains("client certificate"), "{error}");
 
     trusting.client.client_certs = vec![ClientCert {
         matches: vec![],
@@ -279,7 +287,7 @@ async fn server_name_and_client_certificate_reach_the_handshake() {
     call["options"] = json!({"serverName": "other.test"});
     let outcome = go(trusting, Arc::new(Shop::ready()), call).await;
     let ItemOutcome::Failed(error) = &outcome else {
-        panic!("phải hỏng: {outcome:?}");
+        panic!("it must fail: {outcome:?}");
     };
     assert!(error.to_string().contains("shop.test"), "{error}");
 }
@@ -320,7 +328,7 @@ async fn address_of_a_web_server_is_named_as_such() {
     assert_eq!(not_sent(&outcome), WEB_PAGE);
 }
 
-/// Cấu hình đi qua proxy HTTP ở cổng này.
+/// Settings for going through an HTTP proxy on this port.
 fn proxied(port: u16) -> RunnerConfig {
     let mut config = config();
     config.client.proxy = ProxyConfig {

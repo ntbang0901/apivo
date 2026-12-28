@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Gọi gRPC thật: địa chỉ, metadata, ký, reflection và một lời gọi đi qua engine"
+description = "Real gRPC calls: address, metadata, signing, reflection and one call through the engine"
 
 [dependencies]
 s1post-auth.workspace = true

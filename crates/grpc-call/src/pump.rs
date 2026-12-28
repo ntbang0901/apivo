@@ -1,4 +1,4 @@
-//! Một stream đang mở: chiều gửi và chiều nhận chạy song song, cùng ghi vào một sổ.
+//! An open stream: sending and receiving run in parallel and both write into one record.
 
 use std::{
     sync::{Mutex, MutexGuard, PoisonError},
@@ -22,10 +22,10 @@ use crate::{
     wire,
 };
 
-/// Tin lớn hơn thế này được đổi sang JSON ở luồng riêng để không nghẽn việc khác.
+/// Messages larger than this are converted to JSON on their own thread so other work is not stalled.
 const BIG: usize = 1 << 20;
 
-/// Vì sao một tin không gửi được.
+/// Why a message could not be sent.
 #[derive(Debug)]
 pub enum Refusal {
     Text(String),
@@ -41,7 +41,7 @@ impl std::fmt::Display for Refusal {
     }
 }
 
-/// Một tin đã thay biến và đã đổi sang protobuf.
+/// A message with variables substituted and converted to protobuf.
 pub struct Ready {
     pub text: String,
     pub data: Vec<u8>,
@@ -73,7 +73,7 @@ impl Talk<'_> {
         self.tell(Signal::Notice(text));
     }
 
-    /// Thay biến, xét két rồi đổi chữ của một tin sang protobuf. Ô trống là tin rỗng.
+    /// Substitutes variables, checks the vault, then converts the text of a message to protobuf. An empty field is an empty message.
     pub async fn prepare(&self, raw: &str) -> Result<Ready, Refusal> {
         let filled = self.fill.text(raw).await.map_err(Refusal::Text)?;
         filled.items.check(self.url).map_err(Refusal::Barred)?;
@@ -84,7 +84,7 @@ impl Talk<'_> {
         };
         let data = json::read(&self.input, &text).map_err(|error| {
             Refusal::Text(format!(
-                "tin nhắn sai ở dòng {}, cột {}: {}",
+                "the message is wrong at line {}, column {}: {}",
                 error.line, error.column, error.text
             ))
         })?;
@@ -109,7 +109,7 @@ impl Talk<'_> {
         true
     }
 
-    /// Gửi các tin soạn sẵn, rồi nhận lệnh từ `inbox`; không có `inbox` thì báo gửi xong luôn.
+    /// Sends the prepared messages, then takes commands from `inbox`; without `inbox` it reports the end of sending at once.
     pub async fn outgoing(
         &self,
         upload: &mut Upload,
@@ -130,13 +130,13 @@ impl Talk<'_> {
                             return;
                         }
                     }
-                    Err(refusal) => self.notice(&format!("không gửi tin: {refusal}")),
+                    Err(refusal) => self.notice(&format!("message not sent: {refusal}")),
                 }
             }
         }
         upload.finish();
         if streams {
-            self.notice("Bạn kết thúc gửi");
+            self.notice("You finished sending");
         }
     }
 
@@ -147,7 +147,7 @@ impl Talk<'_> {
         };
         self.record().first_byte = Some(self.started.elapsed());
         if wire::reported(&headers).is_some() {
-            // Server từ chối ngay: mọi thứ nằm trong một bộ header.
+            // The server refused right away: everything is in one set of headers.
             let (trailers, metadata) = split(&headers);
             self.record().headers = metadata;
             return end(trailers);
@@ -188,7 +188,7 @@ impl Talk<'_> {
             return End::new(
                 ClosedBy::Server,
                 status::INTERNAL,
-                "tin cuối bị cắt giữa chừng",
+                "the last message was cut off",
             );
         }
         ended
@@ -205,8 +205,8 @@ impl Talk<'_> {
         end
     }
 
-    /// Tin không đúng định nghĩa không phải lý do đóng luồng: định nghĩa trên máy có thể đã cũ, và
-    /// người dùng vẫn cần thấy server gửi gì.
+    /// A message that does not match the definitions is no reason to close the stream: the local definitions may be
+    /// old, and the user still needs to see what the server sends.
     async fn took(&self, data: Bytes) -> Result<(), String> {
         let size = data.len() as u64;
         let options = json::Options {

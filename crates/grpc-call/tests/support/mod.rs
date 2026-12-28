@@ -1,4 +1,4 @@
-//! Chạy một mục gRPC qua `Runner` và nghe những gì xảy ra.
+//! Runs one gRPC item through `Runner` and listens to what happens.
 #![allow(dead_code)]
 
 use std::{
@@ -27,7 +27,7 @@ pub struct Shop {
 }
 
 impl Shop {
-    /// Chưa có định nghĩa nên lời gọi phải hỏi server.
+    /// No definitions yet, so the call has to ask the server.
     pub fn empty() -> Self {
         Self {
             ready: None,
@@ -42,7 +42,7 @@ impl Shop {
         }
     }
 
-    /// Định nghĩa của người dùng, có thể không khớp với server.
+    /// The user's definitions, which may not match the server.
     pub fn with(schema: Schema) -> Self {
         Self {
             ready: Some(Arc::new(schema)),
@@ -69,7 +69,7 @@ pub fn config() -> RunnerConfig {
     RunnerConfig::new(FileAccess::new(std::env::temp_dir()))
 }
 
-/// Mô tả một lời gọi. Test sửa thêm `headers`, `auth`, `options`, `verifyTls`.
+/// Describes one call. Tests add `headers`, `auth`, `options`, `verifyTls`.
 pub fn grpc(url: &str, method: &str, messages: &[&str]) -> Value {
     json!({"url": url, "method": method, "messages": messages})
 }
@@ -95,7 +95,7 @@ fn collection(call: &Value) -> Collection {
     let root = json!({"info": {"name": "C"}, "item": [item]});
     let mut collection = Collection::from_value(&root).unwrap();
     let Node::Item(item) = &mut collection.nodes[0] else {
-        panic!("phải là một request");
+        panic!("it must be a request");
     };
     let raw = call["messages"].as_array().unwrap();
     item.call = Some(CallDef {
@@ -143,7 +143,7 @@ pub struct Open {
     stop: Arc<Notify>,
     say: UnboundedSender<Say>,
     running: Option<JoinHandle<()>>,
-    /// Giữ kết nối sống sau lời gọi như app thật, để server thấy đúng những gì client gửi.
+    /// Keeps the connection alive after the call like the real app, so the server sees exactly what the client sent.
     _runner: Arc<Runner>,
 }
 
@@ -159,7 +159,7 @@ impl Open {
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
-        panic!("không thấy {start:?} trong {:?}", self.seen());
+        panic!("did not see {start:?} in {:?}", self.seen());
     }
 
     pub fn say(&self, say: Say) {
@@ -174,7 +174,7 @@ impl Open {
         let running = self.running.take().unwrap();
         tokio::time::timeout(Duration::from_secs(20), running)
             .await
-            .expect("lời gọi phải kết thúc")
+            .expect("the call must finish")
             .unwrap();
         self.ears.outcome.lock().unwrap().clone().unwrap()
     }
@@ -208,19 +208,19 @@ fn launch(config: RunnerConfig, shop: Arc<Shop>, call: Value, watched: bool) -> 
     }
 }
 
-/// Gọi như khi có người đang xem.
+/// Calls as when someone is watching.
 pub fn start(config: RunnerConfig, shop: Arc<Shop>, call: Value) -> Open {
     launch(config, shop, call, true)
 }
 
-/// Gọi mà không ai xem, rồi đợi kết quả.
+/// Calls without a viewer, then waits for the result.
 pub async fn go(config: RunnerConfig, shop: Arc<Shop>, call: Value) -> ItemOutcome {
     launch(config, shop, call, false).outcome().await
 }
 
 pub fn answer(outcome: &ItemOutcome) -> &Answer {
     let ItemOutcome::Called(answer) = outcome else {
-        panic!("phải gọi được: {outcome:?}");
+        panic!("the call must work: {outcome:?}");
     };
     answer
 }
@@ -229,7 +229,7 @@ pub fn view(outcome: &ItemOutcome) -> &Value {
     &answer(outcome).view
 }
 
-/// Thư mục tạm, tự xóa.
+/// A temporary folder, deleted by itself.
 pub struct Gone(pub PathBuf);
 
 impl Gone {
@@ -246,13 +246,13 @@ impl Drop for Gone {
     }
 }
 
-/// Proxy chỉ biết `CONNECT`. Trả về cổng và các đích đã được mở đường hầm.
+/// A proxy that only knows `CONNECT`. Returns the port and the targets tunnelled.
 pub fn proxy() -> (u16, Arc<Mutex<Vec<String>>>) {
     listening(false)
 }
 
-/// Proxy gửi câu trả lời `CONNECT` liền một mạch với những byte đầu của server, như khi hai thứ
-/// tình cờ tới cùng một gói. Server HTTP/2 nói trước ngay khi có kết nối.
+/// The proxy sends the `CONNECT` answer together with the server's first bytes, as when both happen to arrive in
+/// one packet. An HTTP/2 server speaks first as soon as the connection is up.
 pub fn eager_proxy() -> (u16, Arc<Mutex<Vec<String>>>) {
     listening(true)
 }

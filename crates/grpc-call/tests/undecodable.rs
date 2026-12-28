@@ -1,4 +1,4 @@
-//! Định nghĩa trên máy đã cũ so với server: tin không đọc được vẫn hiện, luồng vẫn chạy.
+//! Local definitions older than the server's: unreadable messages still show and the stream keeps running.
 
 mod support;
 
@@ -10,7 +10,7 @@ use s1post_testkit::grpc::GrpcServer;
 use serde_json::{Value, json};
 use support::{Shop, answer, config, grpc, start, view};
 
-/// Cùng tên method, nhưng trường 2 của tin trả về là số trong khi server gửi chuỗi.
+/// The same method name, but field 2 of the reply is a number while the server sends a string.
 struct Outdated;
 
 impl Sources for Outdated {
@@ -39,7 +39,7 @@ async fn a_message_that_does_not_fit_the_definition_is_shown_raw_and_the_stream_
     assert_eq!(view(&outcome)["code"], 0, "{:?}", view(&outcome));
     assert_eq!(view(&outcome)["received"], 2);
     let body: Value = serde_json::from_slice(&answer(&outcome).body).unwrap();
-    // `12 01 61` là trường 2, chuỗi "a".
+    // `12 01 61` is field 2, the string "a".
     assert_eq!(body[0]["@bytes"], json!("EgFh"), "{body}");
     let reason = body[0]["@error"].as_str().unwrap();
     assert!(reason.contains("shop.v1.Back"), "{reason}");
@@ -47,7 +47,7 @@ async fn a_message_that_does_not_fit_the_definition_is_shown_raw_and_the_stream_
     assert!(
         notes
             .iter()
-            .any(|note| note.starts_with("2 tin không đọc được")),
+            .any(|note| note.starts_with("2 messages do not match")),
         "{notes:?}"
     );
 }

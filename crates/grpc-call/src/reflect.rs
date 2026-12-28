@@ -1,4 +1,4 @@
-//! Hỏi server danh sách service và file định nghĩa của chúng.
+//! Asks the server for its service list and definition files.
 
 use s1post_core::{Body, Headers, Request, WireUrl};
 use s1post_grpc::{
@@ -10,21 +10,21 @@ use s1post_http::{Client, Download, HttpError, SendOptions};
 
 use crate::wire::{self, ConnectError};
 
-/// Câu trả lời reflection lớn hơn thế này là server đang trả lời linh tinh.
+/// A reflection answer larger than this means the server is answering nonsense.
 const MAX_ANSWER: u64 = 16 << 20;
 
 pub const NO_REFLECTION: &str =
-    "server không bật reflection. Chọn file .proto để có danh sách method";
+    "the server does not have reflection turned on. Choose a .proto file to get the method list";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ReflectFailure {
     #[error("{NO_REFLECTION}")]
     Off,
-    #[error("server đòi đăng nhập mới cho xem danh sách method")]
+    #[error("the server requires authentication to list the methods")]
     Denied,
     #[error("{0}")]
     NotGrpc(String),
-    #[error("server từ chối cho xem danh sách method: {name} {message}")]
+    #[error("the server refused to list the methods: {name} {message}")]
     Refused { name: &'static str, message: String },
     #[error(transparent)]
     Answer(#[from] ReflectError),
@@ -32,11 +32,11 @@ pub enum ReflectFailure {
     Connect(#[from] ConnectError),
     #[error(transparent)]
     Http(#[from] HttpError),
-    #[error("server không trả lời kịp khi được hỏi danh sách method")]
+    #[error("the server did not answer in time when asked for the method list")]
     Slow,
 }
 
-/// Các `FileDescriptorProto` của mọi service. Hỏi bản v1 trước, server cũ thì hỏi v1alpha.
+/// The `FileDescriptorProto`s of every service. Asks v1 first, then v1alpha for old servers.
 pub async fn reflect(
     client: &Client,
     options: &SendOptions,

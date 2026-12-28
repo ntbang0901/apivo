@@ -1,4 +1,4 @@
-//! Đọc địa chỉ gRPC người dùng gõ: có scheme thì theo scheme, không thì đoán TLS theo cổng và máy.
+//! Reads the gRPC address the user typed: with a scheme follow it, otherwise guess TLS from the port and host.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
@@ -8,18 +8,18 @@ use ts_rs::TS;
 
 #[derive(Debug)]
 pub struct Address {
-    /// Scheme là `https` khi dùng TLS, `http` khi không. `path` là phần đứng trước tên service.
+    /// The scheme is `https` with TLS and `http` without. `path` is what precedes the service name.
     pub url: WireUrl,
     pub reading: Reading,
 }
 
-/// App hiểu địa chỉ ra sao, để hiện ở nút khóa cạnh ô địa chỉ.
+/// How the app reads the address, shown on the lock button next to the address field.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "GrpcReading")]
 pub struct Reading {
     pub tls: bool,
-    /// Địa chỉ ghi scheme, không phải đoán.
+    /// The address states a scheme, so nothing is guessed.
     pub written: bool,
     pub reason: String,
 }
@@ -35,35 +35,41 @@ pub fn read(text: &str) -> Result<Address, String> {
         Some("grpcs" | "https") => Some(true),
         Some("grpc" | "http") => Some(false),
         Some(_) => {
-            return Err("địa chỉ gRPC dùng grpcs://, grpc://, https:// hoặc http://".into());
+            return Err("a gRPC address uses grpcs://, grpc://, https:// or http://".into());
         }
     };
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (authority, tail) = rest.split_at(end);
     if authority.contains('@') {
-        return Err("địa chỉ gRPC không nhận tên và mật khẩu, đặt chúng ở mục Xác thực".into());
+        return Err(
+            "a gRPC address takes no username or password; set them on the Authorization tab"
+                .into(),
+        );
     }
     if authority.is_empty() {
-        return Err("chưa nhập địa chỉ server".into());
+        return Err("enter the server address".into());
     }
     let (host, port) = split_port(authority)?;
     let parsed = url::Url::parse(&format!("http://{host}/"))
-        .map_err(|_| format!("không đọc được tên máy {host}"))?;
+        .map_err(|_| format!("could not read the host name {host}"))?;
     let host = parsed.host_str().unwrap_or_default();
     let host = host
         .trim_start_matches('[')
         .trim_end_matches(']')
         .to_owned();
     let (tls, reason) = match (written, port) {
-        (Some(true), _) => (true, "TLS, theo địa chỉ".to_owned()),
-        (Some(false), _) => (false, "Không TLS, theo địa chỉ".to_owned()),
-        (None, Some(443)) => (true, "TLS, đoán theo cổng 443".to_owned()),
-        (None, Some(port)) => (false, format!("Không TLS, đoán theo cổng {port}")),
+        (Some(true), _) => (true, "TLS, from the address".to_owned()),
+        (Some(false), _) => (false, "No TLS, from the address".to_owned()),
+        (None, Some(443)) => (true, "TLS, guessed from port 443".to_owned()),
+        (None, Some(port)) => (false, format!("No TLS, guessed from port {port}")),
         (None, None) if is_local(&host) => (
             false,
-            "Không TLS, đoán vì là máy trong mạng riêng".to_owned(),
+            "No TLS, guessed because the host is on a private network".to_owned(),
         ),
-        (None, None) => (true, "TLS, đoán vì địa chỉ không ghi cổng".to_owned()),
+        (None, None) => (
+            true,
+            "TLS, guessed because the address has no port".to_owned(),
+        ),
     };
     let path = tail.split(['?', '#']).next().unwrap_or_default();
     Ok(Address {
@@ -86,7 +92,7 @@ pub fn read(text: &str) -> Result<Address, String> {
 }
 
 fn split_port(authority: &str) -> Result<(&str, Option<u16>), String> {
-    // IPv6 có dấu `:` bên trong ngoặc vuông nên chỉ tìm cổng sau dấu `]`.
+    // IPv6 has `:` inside the square brackets, so the port is only searched after `]`.
     let after = authority.rfind(']').map_or(0, |at| at + 1);
     let Some(at) = authority[after..].rfind(':').map(|at| after + at) else {
         return Ok((authority, None));
@@ -94,7 +100,7 @@ fn split_port(authority: &str) -> Result<(&str, Option<u16>), String> {
     let port = &authority[at + 1..];
     let port = port
         .parse()
-        .map_err(|_| format!("cổng {port} không phải số từ 0 tới 65535"))?;
+        .map_err(|_| format!("the port {port} is not a number from 0 to 65535"))?;
     Ok((&authority[..at], Some(port)))
 }
 

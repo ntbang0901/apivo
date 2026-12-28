@@ -1,4 +1,4 @@
-//! Sổ của một stream: những gì đã qua, và lời gọi kết thúc ra sao.
+//! The record of one stream: what went through it and how the call ended.
 
 use std::collections::{BTreeSet, VecDeque};
 
@@ -8,11 +8,11 @@ use s1post_http::HttpError;
 
 use crate::{view::ClosedBy, wire};
 
-/// Body của kết quả giữ nhiều nhất chừng này tin và chừng này byte, bỏ tin cũ nhất.
+/// The result body keeps at most this many messages and bytes, dropping the oldest.
 const KEPT_MESSAGES: usize = 1000;
 const KEPT_BYTES: usize = 50 << 20;
 
-/// Những gì đã qua stream tới lúc này. Đọc được cả khi lời gọi bị hủy giữa chừng.
+/// What has gone through the stream so far. Readable even when the call is cancelled midway.
 #[derive(Default)]
 pub struct Record {
     pub sent: u32,
@@ -22,16 +22,16 @@ pub struct Record {
     pub kept: VecDeque<String>,
     kept_bytes: usize,
     pub dropped: u32,
-    /// Số field server gửi mà định nghĩa không có.
+    /// Field numbers the server sent that the definitions do not have.
     pub unknown: BTreeSet<u32>,
-    /// Số tin nhận không đọc được theo định nghĩa.
+    /// Number of received messages that did not match the definitions.
     pub undecoded: u32,
     pub headers: Headers,
     pub first_byte: Option<std::time::Duration>,
 }
 
 impl Record {
-    /// Ghi một tin vừa nhận, `size` là số byte của nó trên dây.
+    /// Records one received message; `size` is its number of bytes on the wire.
     pub fn keep(&mut self, written: json::Written, size: u64) {
         self.received += 1;
         self.received_bytes += size;
@@ -48,14 +48,14 @@ impl Record {
     }
 }
 
-/// Lời gọi kết thúc ra sao.
+/// How the call ended.
 pub struct End {
     pub code: u32,
     pub message: String,
     pub details: Vec<u8>,
     pub trailers: Headers,
     pub by: ClosedBy,
-    /// Kết nối hỏng ở tầng TLS: lời gọi coi như không tới được server.
+    /// The connection failed at the TLS layer: the call counts as not reaching the server.
     pub failed: Option<HttpError>,
 }
 
@@ -72,7 +72,7 @@ impl End {
     }
 }
 
-/// Tách phần trạng thái khỏi metadata khi server gửi chung một bộ header.
+/// Splits the status from the metadata when the server sends them in one set of headers.
 pub fn split(headers: &Headers) -> (Headers, Headers) {
     let mut trailers = Headers::new();
     let mut metadata = Headers::new();
@@ -92,7 +92,7 @@ pub fn end(trailers: Headers) -> End {
         let mut end = End::new(
             ClosedBy::Server,
             status::UNKNOWN,
-            "server kết thúc mà không gửi trạng thái",
+            "the server finished without sending a status",
         );
         end.trailers = trailers;
         return end;

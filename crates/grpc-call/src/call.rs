@@ -1,4 +1,4 @@
-//! Một lời gọi từ đầu tới cuối.
+//! One call from start to end.
 
 use std::{
     convert::Infallible,
@@ -21,15 +21,15 @@ use crate::{
     wire::{self, ConnectError},
 };
 
-/// Đầu câu lỗi, theo sau là tên method.
-pub const NO_METHOD: &str = "định nghĩa không có method";
+/// The start of the error message, followed by the method name.
+pub const NO_METHOD: &str = "the definitions have no method";
 const DEFAULT_MAX_MB: u32 = 64;
 
 pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError> {
     let doc: GrpcDoc = serde_json::from_value(call.doc.clone())
-        .map_err(|error| CallError::NotSent(format!("không đọc được request gRPC: {error}")))?;
+        .map_err(|error| CallError::NotSent(format!("could not read the gRPC request: {error}")))?;
     if doc.method.trim().is_empty() {
-        return Err(CallError::NotSent("chưa chọn method".into()));
+        return Err(CallError::NotSent("no method selected".into()));
     }
     let address = address::read(&call.url).map_err(CallError::NotSent)?;
     call.gate.check(&address.url).map_err(HttpError::Barred)?;
@@ -101,7 +101,7 @@ pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError>
     };
     let duplex = tokio::select! {
         opened = wire::open(&call.client, request, &options) => opened.map_err(connecting)?,
-        () = stopped(viewer) => return Err(CallError::NotSent("đã hủy khi đang nối".into())),
+        () = stopped(viewer) => return Err(CallError::NotSent("cancelled while connecting".into())),
         () = until(expires) => return Err(late().into()),
     };
     let Duplex {
@@ -131,11 +131,11 @@ pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError>
         tokio::select! {
             ended = talk.incoming(&mut download, max) => ended,
             never = sending => match never {},
-            () = stopped(viewer) => End::new(ClosedBy::You, status::CANCELLED, "bạn đã hủy"),
+            () = stopped(viewer) => End::new(ClosedBy::You, status::CANCELLED, "you cancelled"),
             () = until(expires) => End::new(
                 ClosedBy::Deadline,
                 status::DEADLINE_EXCEEDED,
-                "hết hạn ở phía app",
+                "the deadline passed on the app side",
             ),
         }
     };
@@ -179,7 +179,7 @@ fn options(base: &SendOptions, own: &GrpcOptions) -> SendOptions {
         server_name: Some(own.server_name.trim())
             .filter(|name| !name.is_empty())
             .map(str::to_owned),
-        // Luồng được im lặng bao lâu cũng được; chỉ deadline của request giới hạn lời gọi.
+        // A stream may stay silent as long as it likes; only the request deadline limits the call.
         timeout: None,
         ..base.clone()
     }
@@ -200,14 +200,14 @@ async fn schema(
     let files = tokio::select! {
         files = asking => files.map_err(unasked)?,
         () = stopped(call.viewer.as_ref()) => {
-            return Err(CallError::NotSent("đã hủy khi đang hỏi server".into()));
+            return Err(CallError::NotSent("cancelled while asking the server".into()));
         }
     };
     schemas.keep(&origin, &files);
     Ok(Arc::new(Schema::from_files(&files)))
 }
 
-/// Lỗi mạng giữ nguyên loại để app chỉ đúng cách sửa, như với chứng chỉ không được tin.
+/// Network errors keep their kind, so the app can point at the right fix, as with an untrusted certificate.
 fn unasked(failure: ReflectFailure) -> CallError {
     match failure {
         ReflectFailure::Http(error) => CallError::Failed(error),
