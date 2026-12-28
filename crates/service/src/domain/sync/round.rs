@@ -89,10 +89,10 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
                     .with_engine(app, space, move |engine, disk| engine.hear(disk, heard))
                     .await;
                 if let Some((outcome, message, signed_out)) = ended {
-                    session.set_status(|status| {
-                        status.offline = outcome == Outcome::Offline;
                     // Có thể chỉ là đường truyền chậm không kịp tải một trang đầy.
                     session.with_open(|engine| engine.page = (engine.page / 2).max(LEAST_PAGE));
+                    session.set_status(|status| {
+                        status.offline = outcome == Outcome::Offline;
                         status.signed_out = signed_out;
                         status.stopped = (outcome == Outcome::Stopped && !signed_out)
                             .then_some(StopReason::Failed);
@@ -100,6 +100,7 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
                     });
                     return Ok(outcome);
                 }
+                session.set_status(|status| status.offline = false);
                 // Có người sửa file ngay lúc đang ghi: chụp lại và làm lượt nữa.
                 if let Err(error) = heard {
                     interrupted += 1;
@@ -110,10 +111,10 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
             }
             Step::Done(report) => {
                 log(app, session, &report)?;
+                session.with_open(|engine| engine.page = MOST_PAGE);
                 let branch = Git::branch_of(&space.root);
                 app.db().synced(&session.workspace, branch.as_deref())?;
                 session.set_status(|status| {
-                session.with_open(|engine| engine.page = MOST_PAGE);
                     status.offline = false;
                     status.signed_out = false;
                     status.stopped = None;

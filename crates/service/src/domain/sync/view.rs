@@ -67,6 +67,7 @@ pub(super) async fn run_now(ctx: &Ctx) -> Result<LinkState, ApiError> {
     });
     session.set_status(|status| {
         status.signed_out = false;
+        status.offline = false;
         if status.stopped != Some(StopReason::Removals) {
             status.stopped = None;
         }
@@ -75,12 +76,12 @@ pub(super) async fn run_now(ctx: &Ctx) -> Result<LinkState, ApiError> {
     publish(&ctx.app, &session);
     let done = round::run(&ctx.app, &space, &session).await;
     session.set_status(|status| status.working = false);
-    let counted = session.count_pending(&ctx.app, &space).await;
-    publish(&ctx.app, &session);
     // Bỏ nối trong lúc lượt này còn chạy: không phải lỗi, chỉ là không còn gì để làm.
     if session.is_closed() {
         return current(ctx);
     }
+    let counted = session.count_pending(&ctx.app, &space).await;
+    publish(&ctx.app, &session);
     session.wake.notify_one();
     done?;
     counted?;

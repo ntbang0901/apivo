@@ -126,10 +126,11 @@ pub(crate) fn of(
         Phase::SignedOut
     } else if status.stopped.is_some() {
         Phase::Stopped
+    } else if status.offline {
+        // Đang thử lại ngầm vẫn là mất mạng, tới khi server trả lời.
+        Phase::Offline
     } else if status.working {
         Phase::Working
-    } else if status.offline {
-        Phase::Offline
     } else {
         Phase::Idle
     };
