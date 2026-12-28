@@ -1,6 +1,6 @@
 import type { Places } from '@/engine/api';
 import { t } from '@/i18n';
-import { PlacePicker, TO_BE_MADE } from '@/shell/PlacePicker';
+import { PlaceField, TO_BE_MADE } from '@/shell/place/PlaceField';
 import { useSession, workspaceTitle } from '@/state/session';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
@@ -52,7 +52,7 @@ export function DestinationFields({
   const others = useOtherWorkspaces();
   const { path, parent, made } = value;
   const isHere = path === workspace?.path;
-  const choose = (parent: string) => onChange({ ...value, parent });
+  const choose = (parent: string | null) => onChange({ ...value, parent });
   if (hideHere && !others.length) {
     return (
       <Banner>
@@ -82,19 +82,23 @@ export function DestinationFields({
         />
       </Field>
       {problem && <Banner kind="error">{problem}</Banner>}
-      {!isRoot && isHere && (
-        <PlacePicker label={t('Nơi đặt')} value={parent} onChange={choose} without={without} />
-      )}
-      {!isRoot && !isHere && places && (
-        <PlacePicker
+      {!isRoot && (isHere || places) && (
+        <PlaceField
+          // Đổi workspace thì chữ đang tìm và tên đang gõ dở không còn nghĩa.
+          key={path}
           label={t('Nơi đặt')}
           value={parent}
           onChange={choose}
-          elsewhere={{
-            places,
-            made,
-            onMake: (made) => onChange({ ...value, made, parent: TO_BE_MADE }),
-          }}
+          without={isHere ? without : []}
+          elsewhere={
+            isHere || !places
+              ? undefined
+              : {
+                  places,
+                  made,
+                  onMake: (made) => onChange({ ...value, made, parent: TO_BE_MADE }),
+                }
+          }
         />
       )}
       {!isRoot && !isHere && !places && !problem && (

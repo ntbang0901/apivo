@@ -122,7 +122,8 @@ test('chọn ba lần gửi rồi lưu vào collection, theo đúng thứ tự �
     .getByRole('button', { name: 'Lưu vào collection…' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Lưu 3 request vào collection' });
-  await dialog.getByText('Sách', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'API cửa hàng' }).click();
+  await dialog.getByRole('button', { name: 'Sách' }).click();
   await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu 3 request vào “Sách”')).toBeVisible();
   const added = async () => {

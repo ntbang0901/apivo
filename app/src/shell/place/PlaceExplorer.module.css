@@ -169,3 +169,17 @@ button.row:is(:hover, :focus-visible) .forward {
   color: var(--text-2);
   text-align: center;
 }
+
+/* Trong hộp thoại còn ô khác thì khung chọn có chiều cao riêng, không đẩy hộp dài ra khi vào sâu. */
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.field .explorer {
+  align-self: stretch;
+  flex: none;
+  height: min(280px, 36 * var(--vh));
+}

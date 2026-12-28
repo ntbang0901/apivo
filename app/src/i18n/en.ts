@@ -155,8 +155,6 @@ export const en: Dictionary = {
   'Chưa tạo được': "Couldn't create it",
   'Lưu vào': 'Save to',
   'Tìm collection hoặc folder': 'Find a collection or folder',
-  'Chưa có collection nào. Tạo một cái để lưu request vào.':
-    'No collections yet. Create one to save this request in.',
   'Collection mới': 'New collection',
   'Folder mới': 'New folder',
   'Tên collection mới': 'New collection name',
@@ -501,7 +499,7 @@ export const en: Dictionary = {
   'Tạo collection': 'Create collection',
   'Collection gom các request liên quan lại một chỗ, để dễ tìm và chạy cùng nhau.':
     'Collections group related requests, so they are easier to find and run together.',
-  'Chưa có gì ở đây. Bấm Lưu để đặt vào đây.': 'Nothing here yet. Press Save to put it here.',
+  'Chưa có gì ở đây, sẽ đặt thẳng vào đây.': 'Nothing here yet. It goes right here.',
   'Thêm mô tả': 'Add description',
   'Viết được Markdown': 'Markdown is supported',
 };

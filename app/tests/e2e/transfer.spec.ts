@@ -112,7 +112,9 @@ test('request sang được workspace chưa có collection nào', async ({
   await dialog.getByRole('button', { name: 'Collection mới' }).click();
   await page.keyboard.type('Đồ chép về');
   await page.keyboard.press('Enter');
-  await expect(dialog.getByRole('radio', { name: /Đồ chép về/ })).toBeChecked();
+  await expect(dialog.getByRole('navigation').locator('[aria-current]')).toContainText(
+    'Đồ chép về',
+  );
   await dialog.getByRole('button', { name: 'Chép', exact: true }).click();
   await expect(page.getByText('Đã chép “Đăng nhập” sang “Trống”')).toBeVisible();
   const { nodes } = await bridge.call('workspace.tree', {}, id);

@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { ChevronRight, Library, ListFilter } from 'lucide-react';
 import { Fragment, type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
-import type { TreeNode } from '@/engine/api';
+import type { Places, TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
@@ -10,7 +10,7 @@ import { EmptyState } from '@/ui/Notice';
 import { SearchField } from '@/ui/TextField';
 import { ItemIcon } from '../ItemIcon';
 import styles from './PlaceExplorer.module.css';
-import { canHold, findPlaces, pathTo } from './places';
+import { canHold, findPlaces, pathTo, withoutNodes } from './places';
 
 interface Props {
   /** Collection hoặc folder đang ở trong, cũng là nơi sẽ lưu vào. `null` là danh sách collection. */
@@ -20,11 +20,23 @@ interface Props {
   onStart: () => void;
   /** Chuỗi rỗng là thôi không tạo nữa. */
   onCreate: (name: string) => void;
+  /** Câu đứng đầu đường dẫn, mặc định là "Lưu vào". */
+  label?: string | undefined;
+  /** Chọn trong một workspace khác workspace đang mở. */
+  places?: Places | undefined;
+  /** Những phần tử không chọn được làm chỗ đặt, kể cả mọi thứ bên trong. */
+  without?: string[] | undefined;
 }
 
 /** Đi vào từng collection, folder để chọn nơi lưu, và thấy ở đó đã có gì. */
-export function PlaceExplorer({ at, onGo, creating, onStart, onCreate }: Props) {
-  const { nodes, collections } = useTree();
+export function PlaceExplorer(props: Props) {
+  const { at, onGo, creating, onStart, onCreate, places, without = [] } = props;
+  const label = props.label ?? t('Lưu vào');
+  const here = useTree();
+  const tree = places ?? (here as Places);
+  const { collections, nodes } = without.length
+    ? withoutNodes(tree.collections, tree.nodes as Record<string, TreeNode>, without)
+    : (tree as { collections: string[]; nodes: Record<string, TreeNode> });
   const [query, setQuery] = useState('');
   const list = useRef<HTMLDivElement>(null);
   const path = pathTo(at, nodes);
@@ -66,8 +78,8 @@ export function PlaceExplorer({ at, onGo, creating, onStart, onCreate }: Props) 
 
   return (
     <div className={styles.explorer}>
-      <nav className={styles.path} aria-label={t('Lưu vào')}>
-        <span className={styles.lead}>{t('Lưu vào')}</span>
+      <nav className={styles.path} aria-label={label}>
+        <span className={styles.lead}>{label}</span>
         {path.length === 0 && (
           <span className={styles.unset}>{t('Chọn một collection hoặc folder')}</span>
         )}
@@ -143,7 +155,7 @@ export function PlaceExplorer({ at, onGo, creating, onStart, onCreate }: Props) 
               <p className={styles.empty}>
                 {wanted
                   ? t('Không tìm thấy gì khớp')
-                  : t('Chưa có gì ở đây. Bấm Lưu để đặt vào đây.')}
+                  : t('Chưa có gì ở đây, sẽ đặt thẳng vào đây.')}
               </p>
             )}
           </div>

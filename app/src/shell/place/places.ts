@@ -26,3 +26,13 @@ export function findPlaces(query: string, collections: string[], nodes: Nodes): 
   };
   return collections.flatMap(inside);
 }
+
+/** Cây không còn những phần tử `gone` cùng mọi thứ bên trong chúng. */
+export function withoutNodes(collections: string[], nodes: Nodes, gone: string[]) {
+  const hidden = new Set(gone);
+  const kept = (ids: string[]) => ids.filter((id) => !hidden.has(id));
+  const trimmed = Object.fromEntries(
+    Object.entries(nodes).map(([id, node]) => [id, { ...node, children: kept(node.children) }]),
+  );
+  return { collections: kept(collections), nodes: trimmed };
+}

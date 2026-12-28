@@ -1,9 +1,7 @@
-import { useState } from 'react';
 import { t } from '@/i18n';
-import { PlacePicker } from '@/shell/PlacePicker';
+import { PlaceDialog } from '@/shell/place/PlaceDialog';
 import { nodeOf, pathTo } from '@/state/tree';
 import { Button } from '@/ui/Button';
-import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
@@ -29,7 +27,14 @@ export function PlaceChoice({ choice, hasCollections, hasRequests, onChange }: P
   const place = nodeOf(choice.place)?.id;
   const pick = async () => {
     const picked = await openDialog<string>((close) => (
-      <PlaceDialog initial={place ?? null} close={close} />
+      <PlaceDialog
+        title={t('Đặt vào đâu')}
+        label={t('Đặt vào')}
+        submitLabel={t('Chọn chỗ này')}
+        initial={place ?? null}
+        onClose={() => close()}
+        onSubmit={close}
+      />
     ));
     if (picked) onChange({ place: picked });
   };
@@ -63,21 +68,5 @@ export function PlaceChoice({ choice, hasCollections, hasRequests, onChange }: P
         />
       )}
     </section>
-  );
-}
-
-function PlaceDialog({ initial, close }: { initial: string | null; close: (id?: string) => void }) {
-  const [chosen, setChosen] = useState(initial);
-  return (
-    <Dialog
-      title={t('Đặt vào đâu')}
-      size="md"
-      submitLabel={t('Chọn chỗ này')}
-      submitDisabled={!nodeOf(chosen)}
-      onClose={() => close()}
-      onSubmit={() => chosen && close(chosen)}
-    >
-      <PlacePicker value={chosen} onChange={setChosen} />
-    </Dialog>
   );
 }

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { PlacePicker } from '@/shell/PlacePicker';
+import { PlaceDialog } from '@/shell/place/PlaceDialog';
 import { LAST_PLACE } from '@/shell/saving';
 import { suggestName } from '@/state/drafts';
 import { recall, remember } from '@/state/memory';
 import { nodeOf } from '@/state/tree';
-import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
 import { saveSends } from '../parts/history';
@@ -48,21 +47,17 @@ interface Props {
 
 function SaveDialog({ count, initial, close }: Props) {
   const [name, setName] = useState(initial.name);
-  const [chosen, setChosen] = useState(initial.parent);
-  const parent = nodeOf(chosen) ? chosen : null;
   return (
-    <Dialog
+    <PlaceDialog
       title={name === null ? t('Lưu {count} request vào collection', { count }) : t('Lưu request')}
-      size="md"
-      submitLabel={t('Lưu')}
-      submitDisabled={!parent || name?.trim() === ''}
+      initial={initial.parent}
+      disabled={name?.trim() === ''}
       onClose={() => close()}
-      onSubmit={() => parent && close({ parent, name: name?.trim() ?? null })}
+      onSubmit={(parent) => close({ parent, name: name?.trim() ?? null })}
     >
       {name !== null && (
         <TextField label={t('Tên')} value={name} onChange={setName} autoFocus selectOnFocus />
       )}
-      <PlacePicker value={parent} onChange={setChosen} />
-    </Dialog>
+    </PlaceDialog>
   );
 }

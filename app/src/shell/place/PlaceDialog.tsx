@@ -13,6 +13,9 @@ interface Props {
   initial: string | null;
   /** Còn thiếu gì khác thì chưa cho lưu, dù đã chọn chỗ. */
   disabled?: boolean;
+  submitLabel?: string;
+  /** Câu đứng đầu đường dẫn, mặc định là "Lưu vào". */
+  label?: string;
   onClose: () => void;
   onSubmit: (parent: string) => void;
   children?: ReactNode;
@@ -21,6 +24,7 @@ interface Props {
 /** Hộp hỏi lưu vào collection hay folder nào. */
 export function PlaceDialog(props: Props) {
   const { title, description, initial, disabled, onClose, onSubmit, children } = props;
+  const { submitLabel = t('Lưu'), label } = props;
   const [chosen, setChosen] = useState(initial);
   const [creating, setCreating] = useState(false);
   // Nơi đang mở có thể bị xóa trong lúc hộp còn đó, nên phải theo dõi cây.
@@ -40,7 +44,7 @@ export function PlaceDialog(props: Props) {
       description={description}
       size="md"
       tall
-      submitLabel={t('Lưu')}
+      submitLabel={submitLabel}
       submitDisabled={disabled || !at}
       onClose={onClose}
       onSubmit={() => at && onSubmit(at)}
@@ -57,6 +61,7 @@ export function PlaceDialog(props: Props) {
         creating={creating}
         onStart={() => setCreating(true)}
         onCreate={(name) => void create(name)}
+        label={label}
       />
     </Dialog>
   );
