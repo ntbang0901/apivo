@@ -1,23 +1,23 @@
-// Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
+// Generated from crates/service. Do not edit: run `pnpm bindings`.
 
 export type Absorb = { 
 /**
- * Thư mục của workspace nhận.
+ * Directory of the receiving workspace.
  */
 to: string, collections: boolean, environments: boolean, datasets: boolean, history: boolean, drafts: boolean, };
 
 export type Absorbed = { receipt: Receipt, 
 /**
- * Biến toàn cục trùng tên khác giá trị: workspace nhận giữ giá trị của nó.
+ * Globals with the same name and another value: the receiving workspace keeps its own.
  */
 keptGlobals: Array<string>, 
 /**
- * File như vậy cùng chỗ khác nội dung: workspace nhận giữ bản của nó.
+ * Such files with other content in the same place: the receiving workspace keeps its copy.
  */
 keptFiles: Array<string>, };
 
 /**
- * Người đang đăng nhập vào một server.
+ * Who is signed in to a server.
  */
 export type Account = { id: string, login: string, name: string, };
 
@@ -27,16 +27,16 @@ export type AddRemote = { url: string, };
 
 export type AddVaultItem = { name: string, 
 /**
- * Thiếu là để trống, điền sau.
+ * Missing leaves it empty, to fill later.
  */
 value?: string, note?: string, domains?: Array<string>, };
 
 /**
- * Kết quả của một lần thêm nhiều cookie, đủ để hoàn tác.
+ * Result of adding several cookies, enough to undo.
  */
 export type AddedCookies = { added: Array<CookieSlot>, 
 /**
- * Bản cũ của những cookie bị ghi đè.
+ * Old versions of overwritten cookies.
  */
 replaced: Array<CookieView>, skipped: Array<SkippedLine>, };
 
@@ -48,58 +48,58 @@ export type AddressText = { text: string, };
 
 export type AdoptHistory = { 
 /**
- * ID của bản nháp.
+ * ID of the draft.
  */
 from: string, 
 /**
- * ID của request vừa lưu.
+ * ID of the request just saved.
  */
 to: string, };
 
 export type AdoptScratch = { path: string, name: string, };
 
 /**
- * Báo cho ai khi monitor hỏng.
+ * Who to tell when the monitor fails.
  */
 export type AlertDoc = { 
 /**
- * Thông báo của hệ điều hành.
+ * An operating system notification.
  */
 system: boolean, to: Array<string>, 
 /**
- * Báo sau bao nhiêu lượt hỏng liền nhau.
+ * Notify after how many failed runs in a row.
  */
 after: number, 
 /**
- * Nhiều nhất bao nhiêu lần cho một đợt hỏng.
+ * How many times at most per failure streak.
  */
 most: number, recovered: boolean, 
 /**
- * Báo trước khi chứng chỉ hết hạn bao nhiêu ngày.
+ * Notify how many days before a certificate expires.
  */
 certificateDays: number, };
 
 export type AllowHost = { 
 /**
- * Tên mục trong két.
+ * Vault item name.
  */
 name: string, host: string, };
 
 export type AllowRemoval = { 
 /**
- * `true` là đúng đã xóa, xóa cả trên server. `false` là lấy lại.
+ * `true` confirms deletion, on the server too. `false` brings it back.
  */
 allow: boolean, };
 
 export type AllowScripts = { id: string, 
 /**
- * Đúng chữ những script người dùng vừa đọc.
+ * Exactly the script text the user just read.
  */
 sources: Array<string>, };
 
 export type AllowVault = { id: string, 
 /**
- * Đúng những mục được chép, thay cho lần cho phép trước.
+ * Exactly the items copied, replacing the earlier permission.
  */
 names: Array<string>, };
 
@@ -107,7 +107,7 @@ export type AnswerAsk = { id: number, answer: AskAnswer, };
 
 export type AnswerKeystore = { id: string, 
 /**
- * Mã MFA, mật khẩu, token hoặc Secret ID mới.
+ * An MFA code, password, token or new Secret ID.
  */
 value: string, };
 
@@ -115,199 +115,199 @@ export type AnswerWith = "mine" | "theirs" | "picked" | "merged" | "both";
 
 export type Answered = { 
 /**
- * Đưa lại cho `sync.undoAnswer`.
+ * Pass back to `sync.undoAnswer`.
  */
 undo: string, 
 /**
- * Phần tử vừa tạo khi giữ cả hai.
+ * The item just created when keeping both.
  */
 added: string | null, };
 
 export type Answering = { question: string, take: AnswerWith, 
 /**
- * Khóa của những chỗ lấy của bản kia, khi `take` là `picked`.
+ * Keys of places taken from the other, when `take` is `picked`.
  */
 other?: Array<string>, 
 /**
- * YAML người dùng tự ghép, khi `take` là `merged`.
+ * YAML the user merged, when `take` is `merged`.
  */
 text?: string, 
 /**
- * Chữ mà người dùng bắt đầu ghép từ đó. File đổi thêm trong lúc họ ghép thì phần đổi được giữ.
+ * The text the user started merging from. Changes to the file while they merged are kept.
  */
 from?: string, };
 
 /**
- * Lỗi hiện thẳng cho người dùng.
+ * Errors shown directly to the user.
  */
 export type ApiError = { code: ErrorCode, message: string, detail: JsonValue | null, };
 
 /**
- * Tin báo cho mọi cửa sổ khi có gì đổi mà không phải do chính cửa sổ đó vừa làm.
+ * Told to every window when something changes not caused by that window.
  */
 export type AppEvent = { "type": "itemsChanged", added: Array<string>, changed: Array<string>, removed: Array<string>, 
 /**
- * Thứ tự hoặc chỗ đứng trong cây đã đổi.
+ * Order or position in the tree changed.
  */
 moved: boolean, } | { "type": "trashChanged" } | { "type": "mockStateChanged", id: string, } | { "type": "monitorsChanged" } | { "type": "monitorRan", monitor: string, point: MonitorPoint, } | { "type": "draftChanged", id: string, 
 /**
- * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
+ * The window that wrote it, so it need not hear itself.
  */
 window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "sending", send: string, 
 /**
- * `máy:cổng` đang mở kết nối tới. `null` là đã nối được và đợi server trả lời.
+ * `host:port` being connected to. `null` once connected and waiting for the server.
  */
 connecting: string | null, } | { "type": "readingStore", send: string, store: string, done: boolean, } | { "type": "receiving", send: string, 
 /**
- * Tên của response trong bộ nhớ.
+ * Name of the response in memory.
  */
 id: string, 
 /**
- * Tăng khi server được hỏi lại, ví dụ Digest: phần đã đọc trước đó bỏ đi.
+ * Increases when the server is asked again, such as Digest: drop what was read.
  */
 turn: number, status: number, bytes: number, 
 /**
- * Số sự kiện SSE đã trọn.
+ * Complete SSE events.
  */
 events: number, 
 /**
- * Đã nhận xong, lần gửi chỉ còn chạy script sau response.
+ * Fully received; the send only runs post-response scripts now.
  */
 done: boolean, } | { "type": "cloneProgress", job: string, stage: CloneStage, 
 /**
- * Phần trăm của chặng này.
+ * Percentage of this phase.
  */
 percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "keystoreSignIn", view: KeystoreSignInView, } | { "type": "asked", ask: Ask, } | { "type": "askClosed", id: number, } | { "type": "runStarted", entry: RunEntry, } | { "type": "runProgress", run: number, rows: Array<RunRow>, counts: RunCounts, 
 /**
- * Mili giây từ lúc bắt đầu.
+ * Milliseconds since start.
  */
 elapsed: number, 
 /**
- * Request đang chạy, là vị trí trong danh sách request của lần chạy.
+ * The running request, by position in the run's request list.
  */
 now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "dataProgress", job: string, source: string, done: number, total: number, } | { "type": "dataReady", dataset: string, source: string, } | { "type": "queryProgress", job: string, rows: number, done: boolean, trouble: DatasetTrouble | null, } | { "type": "dataFilesChanged" } | { "type": "liveChanged", log: string, 
 /**
- * Số tin đã vào từ lần xóa gần nhất, kể cả những tin đã bị bỏ.
+ * Messages received since the last clear, dropped ones included.
  */
 total: number, 
 /**
- * Số thứ tự của tin mới nhất, 0 khi đang trống.
+ * Sequence number of the latest message, 0 when empty.
  */
 last: number, dropped: number, } | { "type": "scanChanged" } | { "type": "scanProgress", job: string, 
 /**
- * Số workspace đã quét xong.
+ * Workspaces scanned.
  */
 done: number, total: number, 
 /**
- * ID của workspace đang quét.
+ * ID of the workspace being scanned.
  */
 workspace: string, } | { "type": "mocksChanged" } | { "type": "scenarioRenamed", mock: string, from: string, to: string, } | { "type": "mockCalls", run: number, 
 /**
- * Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
+ * Empty when too many at once: the UI rereads from the log.
  */
 rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "remotesChanged" } | { "type": "syncChanged", state: LinkState, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
- * `macos`, `windows` hoặc `linux`.
+ * `macos`, `windows` or `linux`.
  */
 platform: string, dataDir: string, 
 /**
- * Thư mục gợi ý để tạo workspace mới.
+ * Suggested directory for new workspaces.
  */
 workspacesDir: string, 
 /**
- * Nơi app ghi lại những lần nó hỏng.
+ * Where the app records its failures.
  */
 logFile: string, };
 
 /**
- * Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
+ * App-wide settings. Entries missing from the saved copy take defaults.
  */
 export type AppSettings = { 
 /**
- * Theo máy thì dùng `day_theme` và `night_theme`, còn lại luôn dùng `fixed_theme`.
+ * Following the system uses `day_theme` and `night_theme`, otherwise always `fixed_theme`.
  */
 theme: ThemeChoice, 
 /**
- * ID theme dùng khi không theo máy. Trống hay không có trong bản đang chạy thì giao diện lấy
- * theme mặc định cùng sáng tối với `theme`, và giữ nguyên chữ ở đây.
+ * Theme used when not following the system. Empty or unknown to this build, the UI takes the
+ * default matching `theme`'s light or dark, and keeps the text here.
  */
 fixedTheme: string, dayTheme: string, nightTheme: string, language: Language, 
 /**
- * Cỡ của cả giao diện, tính bằng phần trăm.
+ * Zoom of the whole UI, in percent.
  */
 zoom: number, requestLayout: RequestLayout, 
 /**
- * Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+ * The variables table shows one value column, or Initial and Current.
  */
 variableColumns: VariableColumns, 
 /**
- * Hiện tên method hoặc biểu tượng cạnh tên tab.
+ * Show the method name or icon beside tab names.
  */
 tabIcons: boolean, 
 /**
- * Hết chỗ thì xếp tab thành nhiều hàng thay vì cuộn ngang.
+ * When out of room wrap tabs onto rows instead of scrolling.
  */
 wrapTabs: boolean, 
 /**
- * Bấm một lần vào request chỉ mở tạm; tab đó bị thay khi mở request khác mà chưa sửa gì.
+ * A single click opens a request temporarily; the tab is replaced by another if unchanged.
  */
 previewTabs: boolean, 
 /**
- * Hỏi khi đóng tab còn thay đổi chưa lưu. Tắt thì giữ thay đổi đó làm bản nháp.
+ * Ask when closing a tab with unsaved changes. Off keeps them as a draft.
  */
 confirmClose: boolean, autoSave: boolean, editor: EditorSettings, 
 /**
- * Cách gửi mặc định. Collection, folder và request đặt khác đi được.
+ * Default sending options. Collections, folders and requests can override.
  */
 send: SendSettings, 
 /**
- * Mili giây, 0 là không giới hạn.
+ * Milliseconds, 0 means no limit.
  */
 scriptTimeoutMs: number, 
 /**
- * MB, 0 là không giới hạn.
+ * MB, 0 means no limit.
  */
 maxResponseMb: number, 
 /**
- * Tự thêm header `Cache-Control: no-cache`.
+ * Add a `Cache-Control: no-cache` header.
  */
 sendNoCache: boolean, response: ResponseSettings, 
 /**
- * Tên header mang mã riêng của mỗi lần gửi. Trống là không gửi.
+ * Name of the header carrying a unique ID per send. Empty sends none.
  */
 requestIdHeader: string, files: FileSettings, proxy: ProxySettings, certificates: Array<ClientCertificate>, 
 /**
- * File PEM chứa CA tin thêm.
+ * PEM file with extra trusted CAs.
  */
 caFiles: Array<string>, 
 /**
- * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
+ * Write TLS session keys to this file for Wireshark.
  */
 tlsKeyLog: string, 
 /**
- * Rời ô địa chỉ của request gRPC thì tự hỏi server danh sách method.
+ * Leaving a gRPC request's address field asks the server for its methods.
  */
 grpcReflection: boolean, history: HistorySettings, runs: RunSettings, monitors: MonitorSettings, datasets: DatasetSettings, changes: ChangeSettings, mocks: MockSettings, vault: VaultSettings, 
 /**
- * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
+ * Days to keep deleted things in the trash, 0 forever.
  */
 trashDays: number, 
 /**
- * Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
+ * Shortcuts the user changed: command name to keys. An empty string disables it.
  */
 shortcuts: { [key in string]: string }, 
 /**
- * Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
+ * Disable all app shortcuts. Menus and the command palette still work.
  */
 shortcutsOn: boolean, 
 /**
- * Cách nghe tin từ server đồng bộ.
+ * How to listen to the sync server.
  */
 syncListen: SyncListen, 
 /**
- * Tự hỏi nơi phát hành xem có bản mới không. Chỉ hỏi, không tự tải.
+ * Check the release site for a new version. Only asks, never downloads.
  */
 checkUpdates: boolean, intro: IntroSettings, };
 
@@ -317,49 +317,49 @@ export type ArchiveWorkspace = { id: string, archived: boolean, };
 
 export type Ask = { id: number, 
 /**
- * Lần chạy collection đang đứng đợi. `null` khi là một lần gửi.
+ * The collection run that is waiting. `null` for a send.
  */
 run: number | null, about: AskAbout, };
 
 export type AskAbout = { "type": "questions", request: string, questions: Array<Asked>, } | { "type": "signIn", 
 /**
- * ID của kết nối.
+ * Connection ID.
  */
 store: string, storeName: string, 
 /**
- * Mục đang cần.
+ * The item needed.
  */
 item: string, step: Step, } | { "type": "unlock", 
 /**
- * Mục đang cần.
+ * The item needed.
  */
 name: string, } | { "type": "script", 
 /**
- * Tên collection, hoặc tên request khi nó không nằm trong collection nào.
+ * Collection name, or request name when it is in no collection.
  */
 owner: string, 
 /**
- * Request không nằm trong collection nào.
+ * The request is in no collection.
  */
 single: boolean, 
 /**
- * Tên collection, folder hoặc request chứa script.
+ * Name of the collection, folder or request holding the script.
  */
 place: string, 
 /**
- * Cả script, để người dùng đọc rồi mới quyết.
+ * The whole script, for the user to read before deciding.
  */
 source: string, phase: ScriptPhase, 
 /**
- * Request đang chạy.
+ * The running request.
  */
 request: string, action: VaultAction, 
 /**
- * Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
+ * The item needed comes first, then others the script mentions.
  */
 names: Array<string>, 
 /**
- * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
+ * The place was already always allowed, but not with this script.
  */
 changed: boolean, } | { "type": "cookies", owner: string, single: boolean, place: string, source: string, phase: ScriptPhase, request: string, host: string, changed: boolean, };
 
@@ -367,146 +367,147 @@ export type AskAnswer = "once" | "always" | "deny" | { "filled": { [key in strin
 
 export type Asked = { name: string, 
 /**
- * Giá trị điền sẵn.
+ * Default value.
  */
 default: string | null, 
 /**
- * Chỉ chọn một trong số này. Trống là gõ gì cũng được.
+ * Choose only one of these. Empty allows anything.
  */
 options: Array<string>, 
 /**
- * Không hiện chữ đang gõ và không nhớ cho lần sau.
+ * Typing is hidden and not remembered.
  */
 masked: boolean, };
 
 /**
- * Kiểu xác thực và các tham số của kiểu đó, đặt tên như Postman.
+ * Authorization type and its parameters, named as in the collection format.
  */
 export type AuthDoc = { 
 /**
- * `none` là cố ý không xác thực. Muốn lấy của cấp cha thì để cả mục này trống.
+ * `none` means deliberately no authorization. To use the parent's, leave this whole entry
+ * empty.
  */
 type: string, } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });
 
 /**
- * Khóa AWS lấy từ đâu.
+ * Where AWS keys come from.
  */
 export type AwsKeySource = { "source": "profile", profile: string, } | { "source": "typed", accessKeyId: string, };
 
 /**
- * Không kèm khóa nào.
+ * Without any keys.
  */
 export type AwsProfileView = { name: string, region: string | null, 
 /**
- * Phải đăng nhập trên trình duyệt mới có khóa.
+ * Keys only after signing in through the browser.
  */
 needsLogin: boolean, 
 /**
- * Vì sao profile này không dùng được.
+ * Why this profile cannot be used.
  */
 problem: string | null, };
 
 /**
- * AWS Secrets Manager và Parameter Store.
+ * AWS Secrets Manager and Parameter Store.
  */
 export type AwsStore = { region: string, keys: AwsKeySource, 
 /**
- * ARN hoặc số sê-ri của thiết bị MFA.
+ * ARN or serial number of the MFA device.
  */
 mfaSerial: string, roleArn: string, 
 /**
- * Thay cho địa chỉ của AWS, ví dụ LocalStack hay VPC endpoint.
+ * Replaces the AWS endpoint, for example LocalStack or a VPC endpoint.
  */
 endpoint: string, };
 
 export type BackgroundStatus = { 
 /**
- * Hệ điều hành này và bản app này chạy nền được.
+ * This operating system and build can run in the background.
  */
 supported: boolean, on: boolean, 
 /**
- * Hệ điều hành đã thật sự gọi trong vài phút gần đây.
+ * The system really called in the last few minutes.
  */
 running: boolean, 
 /**
- * File đã cài.
+ * Installed files.
  */
 file: string | null, 
 /**
- * Điều người dùng cần biết hay cần làm thêm.
+ * What the user needs to know or still do.
  */
 note: string | null, };
 
 /**
- * Một mục trong két bị chặn lại vì máy nhận không có trong danh sách được phép của nó.
+ * A vault item held back because the receiving host is not in its allowed list.
  */
 export type BarredView = { 
 /**
- * Tên mục trong két.
+ * Vault item name.
  */
 name: string, 
 /**
- * Kèm cổng khi khác cổng mặc định.
+ * With the port when not the default.
  */
 host: string, 
 /**
- * Server chuyển hướng sang máy đó, chứ không phải request được gửi thẳng tới.
+ * The server redirected there, rather than the request being sent straight to it.
  */
 redirected: boolean, };
 
 export type BaseAddress = { 
 /**
- * Địa chỉ, hoặc tên biến ở đầu địa chỉ.
+ * The address, or the variable name starting it.
  */
 name: string, count: number, };
 
 export type BeginLogin = { 
 /**
- * Tên do giao diện đặt, để theo dõi và hủy.
+ * A name the UI gives, to follow and cancel.
  */
 login: string, 
 /**
- * Request cần token. Chỉ phần xác thực, chỗ đứng và môi trường của nó được dùng.
+ * The request needing the token. Only its auth, location and environment are used.
  */
 request: Compose, 
 /**
- * Ngôn ngữ của trang hiện trên trình duyệt sau khi đăng nhập.
+ * Language of the page shown in the browser after sign-in.
  */
 language?: string, };
 
 /**
- * Một chỗ người dùng điền trước khi tạo collection.
+ * A blank the user fills before creating the collection.
  */
 export type Blank = { name: string, label: string, value: string, secret: boolean, };
 
 /**
- * Một chỗ khác nhau trong body.
+ * One difference in the body.
  */
 export type BodyDifference = { kind: DifferenceKind, 
 /**
- * JSONPath. Trống khi so theo dòng.
+ * JSONPath. Empty when comparing by line.
  */
 path: string, 
 /**
- * Cùng chỗ đó ở mọi phần tử của mảng.
+ * The same place in every array element.
  */
 pattern: string, left: string | null, right: string | null, 
 /**
- * Dòng trong hai bản chữ, tính từ 1.
+ * Line in the two texts, from 1.
  */
 leftLine: number | null, rightLine: number | null, };
 
 /**
- * Body của request. Chỉ phần ứng với `type` được gửi đi; các phần khác được giữ để người dùng
- * đổi kiểu qua lại mà không mất chữ đã gõ.
+ * The request body. Only the part matching `type` is sent; the others are kept so the user can
+ * switch types without losing what they typed.
  */
 export type BodyDoc = { type: BodyKind, text: string, form: Array<Field>, parts: Array<PartDoc>, 
 /**
- * Đường dẫn, tính từ thư mục của workspace nếu là đường dẫn tương đối.
+ * A path, relative to the workspace folder when it is relative.
  */
 file: string, query: string, 
 /**
- * JSON người dùng gõ, có thể còn `{{biến}}`.
+ * JSON as typed, possibly with `{{variable}}`.
  */
 variables: string, operationName: string, };
 
@@ -514,15 +515,15 @@ export type BodyKind = "none" | "json" | "xml" | "html" | "javascript" | "text" 
 
 export type BodyPreview = { 
 /**
- * `null` khi nội dung không phải là chữ.
+ * `null` when the content is not text.
  */
 text: string | null, 
 /**
- * `text` sau khi che. `null` khi không có gì phải che.
+ * `text` after masking. `null` when there was nothing to mask.
  */
 masked: string | null, bytes: number, 
 /**
- * `text` chỉ là phần đầu.
+ * `text` is only the head.
  */
 truncated: boolean, };
 
@@ -546,30 +547,30 @@ upstream: string | null, };
 export type BranchName = { name: string, };
 
 /**
- * Workspace đang ở nhánh Git khác lần đồng bộ trước.
+ * The workspace is on another Git branch than at the last sync.
  */
 export type BranchNote = { current: string, previous: string, };
 
 export type BranchView = { name: string, current: boolean, 
 /**
- * Chỉ có ở remote, máy này chưa có nhánh tương ứng.
+ * Only on the remote; this machine has no matching branch.
  */
 remote: boolean, };
 
 /**
- * Những biến đã chép sang collection mới, để hoàn tác thì bỏ lại đúng chúng.
+ * Variables copied to the new collection, so undo drops exactly those.
  */
 export type Brought = { scope: string, names: Array<string>, };
 
 export type BrowseKeystore = { id: string, 
 /**
- * Chỗ đang xem, trống là gốc.
+ * The place being viewed, empty for the root.
  */
 at: string, after?: string, query?: string, };
 
 export type BuiltPage = { 
 /**
- * Tên để xin qua cửa blob.
+ * The name to ask for through the blob door.
  */
 name: string, };
 
@@ -577,19 +578,19 @@ export type CallDetail = { request: Message, response: Message, candidates: Arra
 
 export type CallFilter = { 
 /**
- * Một đoạn chữ trong đường dẫn.
+ * A piece of the path.
  */
 path?: string, method?: string, 
 /**
- * `call` hoặc `system`.
+ * `call` or `system`.
  */
 kind?: string, 
 /**
- * Chữ số đầu của status, ví dụ 4 là mọi status 4xx, 0 là không trả lời.
+ * First digit of the status, e.g. 4 for any 4xx, 0 for no answer.
  */
 status?: number, since: number | null, until: number | null, 
 /**
- * Tên một header của request, và đoạn chữ trong giá trị của nó.
+ * A request header name and a piece of its value.
  */
 header?: string, headerValue?: string, };
 
@@ -597,57 +598,57 @@ export type CallKind = "call" | "system" | "script" | "state";
 
 export type CallPage = { 
 /**
- * Mới nhất đứng trước, không kèm phần chi tiết.
+ * Newest first, without details.
  */
 rows: Array<CallRecord>, 
 /**
- * Còn dòng cũ hơn.
+ * There are older lines.
  */
 more: boolean, };
 
 export type CallRecord = { seq: number, 
 /**
- * Mili giây từ 1970.
+ * Milliseconds since 1970.
  */
 at: number, kind: CallKind, method: string, 
 /**
- * Kèm phần sau dấu `?`.
+ * Includes the part after `?`.
  */
 path: string, 
 /**
- * 0 khi không trả lời.
+ * 0 when there was no answer.
  */
 status: number, elapsedMs: number, example: ExampleRef | null, scenario: string, 
 /**
- * Lỗi giả đã áp.
+ * The fault applied.
  */
 fault: string | null, 
 /**
- * Một câu nói vì sao kết quả như vậy.
+ * One sentence on why the result is what it is.
  */
 note: string | null, score: number | null, 
 /**
- * Bỏ trống khi lời gọi tới dồn dập quá mức ghi kịp.
+ * Left empty when calls arrive faster than they can be recorded.
  */
 detail: CallDetail | null, 
 /**
- * Số thứ tự của lời gọi mà dòng `script` hay `state` này thuộc về.
+ * The number of the call this `script` or `state` line belongs to.
  */
 call: number | null, };
 
 export type CallView = { call: CallRecord, 
 /**
- * Có giá trị bị che, và mock còn chạy nên vẫn xem được.
+ * Values are masked and the mock still runs, so they can be viewed.
  */
 hides: boolean, 
 /**
- * Lời gọi dựng lại thành request để gửi từ app. Header bị che đã được bỏ.
+ * The call rebuilt as a request to send from the app. Masked headers are dropped.
  */
 request: RequestDoc, mock: string, };
 
 export type Calls = { run: number, filter: CallFilter, 
 /**
- * Chỉ các lời gọi cũ hơn số này.
+ * Only calls older than this number.
  */
 before: number | null, limit?: number, };
 
@@ -658,23 +659,23 @@ export type CancelSearch = { search: string, };
 export type CancelSend = { send: string, };
 
 /**
- * Ví dụ đã được xét cho một lời gọi.
+ * An example considered for a call.
  */
 export type Candidate = { request: string, example: string, 
 /**
- * Tên request và tên ví dụ.
+ * Request name and example name.
  */
 name: string, 
 /**
- * Bỏ trống ở nhật ký ghi từ trước.
+ * Left empty in logs recorded earlier.
  */
 method: string, path: string, 
 /**
- * `null` khi bị loại.
+ * `null` when ruled out.
  */
 score: number | null, 
 /**
- * Vì sao bị loại hoặc khác lời gọi ở đâu.
+ * Why it was ruled out or where it differs from the call.
  */
 why: Array<string>, };
 
@@ -682,11 +683,11 @@ export type CertificateProblem = "selfSigned" | "expired" | "notYetValid" | "exp
 
 export type CertificateView = { subject: string, issuer: string, serial: string, 
 /**
- * Mili giây từ 1970.
+ * Unix milliseconds.
  */
 validFrom: number, validTo: number, altNames: Array<string>, sha256: string, 
 /**
- * Tính theo lúc nhận response.
+ * As of receiving the response.
  */
 problems: Array<CertificateProblem>, };
 
@@ -694,20 +695,20 @@ export type ChangeAction = "added" | "changed" | "removed" | "moved" | "conflict
 
 export type ChangeKeystore = { id: string, name?: string, config?: Config, 
 /**
- * Chỉ những khóa được thay. Chữ trống là bỏ khóa đó.
+ * Only keys being replaced. Empty text removes that key.
  */
 credentials?: { [key in string]: string }, remember?: boolean, };
 
 /**
- * Lịch sử thay đổi mà app tự giữ trên máy.
+ * Change history the app keeps locally.
  */
 export type ChangeSettings = { 
 /**
- * Số bản giữ cho mỗi phần tử, 0 là không giới hạn.
+ * Versions kept per item, 0 means no limit.
  */
 keep: number, 
 /**
- * Số ngày giữ, 0 là giữ mãi.
+ * Days kept, 0 forever.
  */
 days: number, };
 
@@ -715,49 +716,49 @@ export type ChangeVaultItem = { id: string, name?: string, note?: string, domain
 
 export type ChangedKeystore = { 
 /**
- * Khóa đăng nhập cũ đã bị bỏ vì kết nối trỏ sang nơi khác.
+ * The old sign-in key was dropped because the connection points elsewhere.
  */
 cleared: boolean, };
 
 export type ChangedRequest = { id: string, 
 /**
- * Rỗng khi request đã xóa và không còn trong thùng rác.
+ * Empty when the request was deleted and is no longer in the trash.
  */
 name: string, method: string, 
 /**
- * Tên collection, rồi tới các folder.
+ * Collection name, then folders.
  */
 path: Array<string>, };
 
 /**
- * Vì sao chọn bộ mã này.
+ * Why this charset was chosen.
  */
 export type CharsetSource = "chosen" | "header" | "mark" | "content" | "default";
 
 export type CheckDatasetSql = { id: string, doc?: DatasetDoc, sql: string, environment?: string, };
 
 /**
- * Một dòng của bảng kiểm tra: xem gì, so thế nào, mong đợi gì.
+ * One row of the check table: what to look at, how to compare, what to expect.
  *
- * `check` và `is` là chữ chứ không phải enum, nên dòng do bản app mới hơn ghi vẫn đọc được và được
- * giữ nguyên.
+ * `check` and `is` are text rather than enums, so a row written by a newer app can still be read
+ * and is kept.
  */
 export type CheckDoc = { 
 /**
  * `status`, `time`, `size`, `header`, `cookie`, `body`, `json`, `xpath`, `css`, `schema`
- * hoặc `example`.
+ * or `example`.
  */
 check: string, 
 /**
- * Tên header hay cookie, JSONPath, XPath, bộ chọn CSS, hoặc tên ví dụ.
+ * Header or cookie name, JSONPath, XPath, CSS selector, or example name.
  */
 path: string, is: string, 
 /**
- * Giá trị mong đợi, nhận `{{biến}}`. Khoảng viết `200..299`.
+ * Expected value, accepts `{{variable}}`. A range is written `200..299`.
  */
 value: JsonValue | null, 
 /**
- * Tên test do người dùng đặt. Trống thì app tự đặt.
+ * Test name set by the user. Empty lets the app name it.
  */
 name: string, enabled: boolean, };
 
@@ -767,25 +768,25 @@ export type CheckKind = "gone" | "environment" | "data" | "mock" | "question" | 
 
 export type CheckLine = { 
 /**
- * Tên test mà dòng này sinh ra.
+ * Name of the test this row produces.
  */
 title: string, 
 /**
- * Vì sao dòng này chưa chạy được.
+ * Why this row cannot run yet.
  */
 problem: string | null, 
 /**
- * Bằng `TestView.row` của kết quả mà dòng này cho ra.
+ * Equals `TestView.row` of the result this row produces.
  */
 key: string, };
 
 export type CheckMonitor = { 
 /**
- * Monitor đã lưu.
+ * A saved monitor.
  */
 id?: string, 
 /**
- * Hoặc monitor đang soạn, chưa lưu.
+ * Or one being edited, not saved.
  */
 doc?: MonitorDoc, };
 
@@ -793,34 +794,34 @@ export type CheckParams = { items: Array<ScanItem>, };
 
 export type CheckProblem = { kind: CheckKind, text: string, 
 /**
- * Tên những thứ được nhắc tới trong `text`.
+ * Names of the things mentioned in `text`.
  */
 names: Array<string>, 
 /**
- * ID phần tử cần mở ra để sửa. Thứ không còn nữa thì không có.
+ * ID of the item to open for fixing. Gone things have none.
  */
 item: string | null, 
 /**
- * Lượt chạy theo giờ sẽ không gửi gì.
+ * The scheduled run would send nothing.
  */
 blocks: boolean, };
 
 export type CheckedOut = { path: string, 
 /**
- * Đã về đủ. Mạng đứt giữa chừng thì phần còn lại về khi workspace được mở.
+ * All arrived. If the network drops midway the rest arrives when the workspace is opened.
  */
 complete: boolean, };
 
 export type Checkout = { server: string, workspace: string, 
 /**
- * Thư mục mới để tải về.
+ * A new directory to download into.
  */
 path: string, };
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
 /**
- * Phần tử đang có trong workspace mà bản nhập có thể thay.
+ * An existing item in the workspace the import could replace.
  */
 export type Clash = { id: string, name: string, };
 
@@ -828,20 +829,20 @@ export type ClearMockState = { mock: string, };
 
 export type ClientAuthView = { 
 /**
- * Chứng chỉ đã gửi. `null` khi app không có cái nào khớp địa chỉ.
+ * The certificate sent. `null` when none matched the address.
  */
 certificate: CertificateView | null, };
 
 /**
- * Chứng chỉ client cho những địa chỉ khớp mẫu.
+ * Client certificates for addresses matching a pattern.
  */
 export type ClientCertificate = { id: string, 
 /**
- * Ví dụ `https://*.example.com`.
+ * For example `https://*.example.com`.
  */
 host: string, cert: string, 
 /**
- * Trống khi khóa nằm chung file với chứng chỉ, hoặc khi dùng file PFX.
+ * Empty when the key is in the certificate file, or for PFX.
  */
 key: string, enabled: boolean, };
 
@@ -851,13 +852,13 @@ export type CloneStage = "receiving" | "unpacking";
 
 export type CloneWorkspace = { url: string, path: string, 
 /**
- * Tên do nơi gọi đặt, để nhận tiến độ và để dừng.
+ * A name set by the caller, to receive progress and to stop.
  */
 job: string, };
 
 export type Cloned = { path: string, 
 /**
- * Đường dẫn các workspace tìm thấy bên trong. Trống là repo chưa có workspace nào.
+ * Paths of workspaces found inside. Empty means the repository has none.
  */
 workspaces: Array<string>, };
 
@@ -865,34 +866,34 @@ export type CloseDataset = { result: string, };
 
 export type CloseTerminal = { id: string, 
 /**
- * Đóng cả khi có lệnh đang chạy.
+ * Close even with a command running.
  */
 force?: boolean, };
 
 /**
- * Địa chỉ khai bằng dòng `// @endpoint`.
+ * Addresses declared with `// @endpoint` lines.
  */
 export type CodeEndpoint = { 
 /**
- * Đường dẫn tính từ thư mục của mock.
+ * A path relative to the mock folder.
  */
 file: string, line: number, method: string, path: string, };
 
 /**
- * Chỗ code đang hỏng.
+ * Where the code is failing.
  */
 export type CodeProblem = { scenario: string, message: string, 
 /**
- * `file:dòng:cột`, đường dẫn tính từ thư mục của mock.
+ * `file:line:column`, the path relative to the mock folder.
  */
 at: string | null, 
 /**
- * Bản chạy được trước đó vẫn đang trả lời.
+ * The previous working version is still answering.
  */
 stale: boolean, };
 
 /**
- * Phần của collection không nằm trong các file con.
+ * The part of a collection that is not in its child files.
  */
 export type CollectionDoc = { name: string, 
 /**
@@ -900,29 +901,30 @@ export type CollectionDoc = { name: string,
  */
 description: string, tags: Array<string>, 
 /**
- * Trạng thái vòng đời do người dùng tự đặt, ví dụ "Đang làm".
+ * Lifecycle state set by the user, for example "In progress".
  */
 status: string, 
 /**
- * Mọi request bên trong đều gửi các header này, trừ khi request tự ghi header trùng tên.
+ * Every request inside sends these headers, unless it sets a header of the same name itself.
  */
 headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, 
 /**
- * Áp cho mọi request bên trong.
+ * Applies to every request inside.
  */
 checks: Array<CheckDoc>, variables: Array<VariableDoc>, settings: SendSettings, 
 /**
- * ID các environment nên dùng với collection này. Cái đầu tiên tự bật khi mở collection.
+ * IDs of the environments to use with this collection. The first is turned on when the
+ * collection opens.
  */
 environments: Array<string>, 
 /**
- * Các cách chạy đã đặt tên, để cả đội và dòng lệnh dùng lại.
+ * Named run setups, reused by the team and the command line.
  */
 runs: Array<RunConfig>, grpc: GroupGrpc, };
 
 export type CollectionPoint = { 
 /**
- * Collection hoặc folder.
+ * Collection or folder.
  */
 id: string, reference: string, };
 
@@ -930,36 +932,36 @@ export type ColumnKind = "text" | "number" | "boolean";
 
 export type CommandLineInfo = { state: CommandState, 
 /**
- * Nơi lệnh đang nằm, hoặc sẽ được đặt vào.
+ * Where the command is, or will be put.
  */
 path: string, 
 /**
- * Lối tắt đang trỏ tới đâu, khi nó không trỏ tới bản app này.
+ * Where the link points, when not at this app.
  */
 target: string | null, 
 /**
- * Terminal có tìm lệnh ở chỗ này.
+ * The terminal searches this place.
  */
 reachable: boolean, 
 /**
- * Lệnh cần chạy một lần để terminal tìm lệnh ở chỗ này.
+ * A command to run once so the terminal searches this place.
  */
 fix: string | null, };
 
 export type CommandState = "absent" | "ready" | "stale" | "foreign";
 
 /**
- * Một lệnh do người dùng gõ, có chỗ `{name}`.
+ * A command typed by the user, with a `{name}` placeholder.
  */
 export type CommandStore = { line: string, 
 /**
- * Lệnh in JSON thì lấy trường này. Trống là lấy cả chữ in ra.
+ * Take this field when the command prints JSON. Empty takes everything printed.
  */
 field: string, };
 
 export type Commit = { id: string, 
 /**
- * Mili giây từ 1970.
+ * Unix milliseconds.
  */
 at: number, author: string, title: string, };
 
@@ -967,11 +969,11 @@ export type CommitChanges = { message: string, keys: Array<string>, };
 
 export type Committed = { 
 /**
- * Mã commit rút gọn.
+ * Short commit hash.
  */
 id: string, 
 /**
- * Số mục đã vào commit, kể cả những mục phải đi cùng mục được chọn.
+ * Entries committed, including those that had to go along.
  */
 items: number, };
 
@@ -983,89 +985,89 @@ method: string | null, };
 
 export type Compare = { mine: Doc, theirs: Doc, 
 /**
- * Hiện cả giá trị bí mật gõ thẳng vào request.
+ * Also shows secrets typed directly into the request.
  */
 reveal: boolean, };
 
 export type CompareAnswers = { left: CompareSide, right: CompareSide, rules?: CompareRules, 
 /**
- * Trả về cả hai bản chữ để đặt cạnh nhau.
+ * Returns both texts to show side by side.
  */
 texts?: boolean, };
 
 /**
- * So một response với ví dụ lỏng hay chặt tới đâu.
+ * How loosely or strictly a response is compared with an example.
  */
 export type CompareRules = { 
 /**
- * Những chỗ không so: `$.items[*].id` trong body, `header:X-Plan`, hoặc `status`.
+ * Places not to compare: `$.items[*].id` in the body, `header:X-Plan`, or `status`.
  */
 ignored: Array<string>, 
 /**
- * Mảng đổi thứ tự thì vẫn là giống nhau.
+ * Arrays in another order still count as equal.
  */
 anyOrder: boolean, 
 /**
- * Phần tử của mảng được ghép theo trường này. Trống thì ghép theo độ giống nhau.
+ * Array items are matched by this field. Empty matches by similarity.
  */
 key: string, 
 /**
- * Khóa của object đổi thứ tự cũng là khác nhau.
+ * Object keys in another order also count as a difference.
  */
 keyOrder: boolean, };
 
 export type CompareRuns = { run: number, 
 /**
- * Trống là lần gần nhất trước đó chạy cùng những thứ này.
+ * Empty means the previous run of the same things.
  */
 other?: number, };
 
 /**
- * Một trong hai bên đem đi so.
+ * One side of a comparison.
  */
 export type CompareSide = { "type": "report", id: string, response: ResponseView, } | { "type": "history", id: number, } | { "type": "example", example: ExampleDoc, };
 
 export type Compared = { 
 /**
- * Dạng YAML như trong file.
+ * YAML as in the file.
  */
 mine: string, theirs: string, 
 /**
- * Có giá trị đang bị che.
+ * Some values are masked.
  */
 hidden: boolean, };
 
 export type ComparedAnswers = { 
 /**
- * Tổng số chỗ khác nhau, trừ những chỗ bỏ qua.
+ * Total differences, ignored ones excluded.
  */
 count: number, 
 /**
- * `[trái, phải]` khi hai mã trạng thái khác nhau.
+ * `[left, right]` when the status codes differ.
  */
 status: [number, number] | null, headers: Array<HeaderDifference>, form: ComparedForm, 
 /**
- * Số chỗ khác trong body. `changes` chỉ giữ một phần khi có quá nhiều.
+ * Differences in the body. `changes` holds only some when there are too many.
  */
 bodyCount: number, changes: Array<BodyDifference>, 
 /**
- * `null` khi không xin, không phải chữ, hoặc quá dài để hiện.
+ * `null` when not requested, not text, or too long to show.
  */
 texts: ComparedTexts | null, 
 /**
- * Số byte của hai body.
+ * Bytes of the two bodies.
  */
 sizes: [number, number], 
 /**
- * Có chỗ bị che nên không biết có khác hay không.
+ * Something is masked, so whether it differs is unknown.
  */
 masked: boolean, 
 /**
- * Những dòng bỏ qua mà không hiểu được.
+ * Ignore lines that could not be understood.
  */
 unread: Array<string>, 
 /**
- * Vì sao phải so theo dòng dù cả hai là JSON.
+ * Why lines are compared although both are JSON.
  */
 problem: string | null, };
 
@@ -1073,49 +1075,49 @@ export type ComparedForm = "json" | "text" | "bytes" | "missing" | "cut";
 
 export type ComparedTexts = { left: string, right: string, 
 /**
- * Những đoạn dòng không so, tính cả hai đầu.
+ * Line ranges not compared, ends included.
  */
 leftSkipped: Array<[number, number]>, rightSkipped: Array<[number, number]>, 
 /**
- * Khóa hay phần tử của bản phải đã xếp lại theo bản trái.
+ * Keys or elements of the right side were reordered to match the left.
  */
 rearranged: boolean, };
 
 /**
- * Nối rồi thì sẽ ra sao.
+ * What connecting would do.
  */
 export type Comparison = { here: number, there: number, 
 /**
- * Có ở cả hai bên và giống hệt.
+ * On both sides and identical.
  */
 same: number, 
 /**
- * Có ở cả hai bên mà khác: nối xong sẽ được hỏi.
+ * On both sides but different: asked after connecting.
  */
 differ: number, };
 
 /**
- * Request HTTP đang soạn.
+ * The HTTP request being composed.
  */
 export type Compose = { doc: RequestDoc, 
 /**
- * Mục đã lưu mà tài liệu là bản đang sửa.
+ * A saved item whose document is being edited.
  */
 item?: string, 
 /**
- * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ * Folder or collection holding the unsaved item.
  */
 parent?: string, environment?: string, 
 /**
- * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ * Draft ID of an unsaved item, so history knows which sends share a tab.
  */
 draft?: string, 
 /**
- * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ * Trial values for undeclared variables. For this send only; not saved.
  */
 trials?: { [key in string]: string }, 
 /**
- * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ * Answers for `{{?One-time code}}` variables. Not saved.
  */
 answers?: { [key in string]: string }, };
 
@@ -1123,7 +1125,7 @@ export type Config = { "kind": "hashiCorp" } & HashiCorp | { "kind": "aws" } & A
 
 export type ConflictField = { 
 /**
- * Khóa trong file, như `url` hay `headers`.
+ * Key in the file, such as `url` or `headers`.
  */
 part: string, base: string, mine: string, theirs: string, };
 
@@ -1131,111 +1133,111 @@ export type ConflictSide = "mine" | "theirs";
 
 export type ConflictsLeft = { 
 /**
- * Số chỗ còn chờ giải quyết.
+ * Places still to resolve.
  */
 left: number, };
 
 export type ConnectSocket = { 
 /**
- * Tên do giao diện đặt.
+ * A name the UI gives.
  */
 session: string, doc: Doc, place: Place, };
 
 export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, 
 /**
- * Tên mock đã trả lời thay cho máy chủ trong URL.
+ * Name of the mock that answered instead of the host in the URL.
  */
 mock: string | null, };
 
 export type ConsoleBody = { "type": "log", level: Level, values: Array<JsonValue>, 
 /**
- * `values` sau khi che bí mật. `null` khi không có gì phải che.
+ * `values` with secrets masked. `null` when nothing needed masking.
  */
 masked: Array<JsonValue> | null, } | { "type": "warning", text: string, } | { "type": "query", dataset: string, source: string | null, sql: string, 
 /**
- * `null` khi câu hỏng.
+ * `null` when the query failed.
  */
 rows: number | null, 
 /**
- * Mili giây.
+ * Milliseconds.
  */
 elapsed: number, error: string | null, } | { "type": "keystore", 
 /**
- * Tên kết nối.
+ * Connection name.
  */
 store: string, 
 /**
- * Mục trong két đang cần.
+ * The vault item needed.
  */
 item: string | null, what: string, status: number | null, 
 /**
- * Mili giây.
+ * Milliseconds.
  */
 elapsed: number, error: string | null, } | { "type": "scriptError", problem: ScriptProblem, } | { "type": "testFailed", test: TestView, } | { "type": "traffic", source: TrafficSource, hops: Array<HopView>, error: Failure | null, };
 
 export type ConsoleEntry = { id: number, at: number, 
 /**
- * Lần gửi hoặc lần chạy sinh ra dòng này.
+ * The send or run that produced this line.
  */
 send: string, item: string | null, name: string | null, body: ConsoleBody, };
 
 /**
- * Cách hiện một nội dung.
+ * How to show content.
  */
 export type ContentKind = "json" | "xml" | "html" | "javascript" | "css" | "yaml" | "graphql" | "csv" | "msgpack" | "events" | "text" | "image" | "audio" | "video" | "pdf" | "binary";
 
 export type CookieDraft = { name: string, value: string, 
 /**
- * Không có dấu chấm ở đầu.
+ * No leading dot.
  */
 domain: string, 
 /**
- * Chỉ gửi cho đúng tên miền này, không gửi cho tên miền con.
+ * Sent only to this domain, not to subdomains.
  */
 hostOnly: boolean, path: string, 
 /**
- * Mili giây từ 1970. `null` là cookie của phiên.
+ * Unix milliseconds. `null` is a session cookie.
  */
 expires: number | null, secure: boolean, httpOnly: boolean, 
 /**
- * `strict`, `lax` hoặc `none`.
+ * `strict`, `lax` or `none`.
  */
 sameSite: string | null, };
 
 /**
- * Ô mà lỗi nằm trong đó.
+ * The field the error belongs to.
  */
 export type CookieField = "name" | "value" | "domain" | "path" | "expires" | "text";
 
 export type CookieFile = { path: string, };
 
 /**
- * Một máy mà script của một nơi được đọc cookie không cần hỏi.
+ * A host whose cookies one place's scripts may read without asking.
  */
 export type CookieGrantView = { owner: string, name: string, host: string, at: number, };
 
 export type CookieProblem = { field: CookieField, message: string, };
 
 /**
- * Kho cookie phân biệt các cookie bằng đúng ba thứ này.
+ * The jar tells cookies apart by exactly these three.
  */
 export type CookieSlot = { name: string, domain: string, path: string, };
 
 export type CookieView = { created: number, name: string, value: string, 
 /**
- * Không có dấu chấm ở đầu.
+ * No leading dot.
  */
 domain: string, 
 /**
- * Chỉ gửi cho đúng tên miền này, không gửi cho tên miền con.
+ * Sent only to this domain, not to subdomains.
  */
 hostOnly: boolean, path: string, 
 /**
- * Mili giây từ 1970. `null` là cookie của phiên.
+ * Unix milliseconds. `null` is a session cookie.
  */
 expires: number | null, secure: boolean, httpOnly: boolean, 
 /**
- * `strict`, `lax` hoặc `none`.
+ * `strict`, `lax` or `none`.
  */
 sameSite: string | null, };
 
@@ -1243,7 +1245,7 @@ export type CreateItem = { doc: Doc, place: Spot, };
 
 export type CreateWorkspace = { path: string, name: string, 
 /**
- * Bỏ trống là workspace trống.
+ * Empty gives an empty workspace.
  */
 template?: Template, };
 
@@ -1253,20 +1255,20 @@ export type CreatedItems = { ids: Array<string>, };
 
 export type CsvOptions = { 
 /**
- * Một ký tự, hoặc `\t`.
+ * One character, or `\t`.
  */
 delimiter?: string, encoding?: string, 
 /**
- * `false` khi dòng đầu đã là dữ liệu.
+ * `false` when the first row is already data.
  */
 header?: boolean, };
 
 /**
- * Chỗ không chuyển được, hoặc người dùng phải tự làm nốt.
+ * What could not be converted, or the user has to finish by hand.
  */
 export type CurlNote = { 
 /**
- * Ví dụ `lệnh 2`. Trống khi chỉ có một lệnh.
+ * For example `command 2`. Empty when there is one command.
  */
 place: string, text: string, };
 
@@ -1274,23 +1276,24 @@ export type CurrentPassword = { current: string, };
 
 export type CustomPattern = { id: string, name: string, 
 /**
- * Phần bí mật là nhóm trong ngoặc đầu tiên, không có nhóm thì là cả chỗ khớp.
+ * The secret is the first capture group, or the whole match without one.
  */
 regex: string, enabled: boolean, };
 
 /**
- * Vì sao phần thân không trọn.
+ * Why the body is incomplete.
  */
 export type CutBy = "stopped" | "broken" | "timeout" | "tooLarge";
 
 export type CutView = { by: CutBy, reason: string, };
 
 /**
- * Một file dữ liệu đã chép sang workspace nhận. Bản gốc ở lại khu nháp, như khi xóa một dataset.
+ * A data file copied to the receiving workspace. The original stays in the scratch space, as when
+ * a dataset is deleted.
  */
 export type DataCopy = { from: string, 
 /**
- * Tính từ thư mục của workspace nhận.
+ * Relative to the receiving workspace directory.
  */
 to: string, };
 
@@ -1298,24 +1301,24 @@ export type DataFileKind = "csv" | "json" | "sheet";
 
 export type DatasetAnswer = { result: string, columns: Array<DatasetColumn>, 
 /**
- * Số dòng đã có.
+ * Rows so far.
  */
 rows: number, done: boolean, page: Array<TableRow>, elapsedMs: number, };
 
 export type DatasetBroken = { id: string, 
 /**
- * Vì sao nguồn đầu tiên bị hỏng không đọc được.
+ * Why the first broken source cannot be read.
  */
 message: string, };
 
 export type DatasetColumn = { name: string, 
 /**
- * Để hiện: `integer`, `number`, `text`, `boolean`, `json`, hoặc kiểu của CSDL.
+ * For display: `integer`, `number`, `text`, `boolean`, `json`, or the database type.
  */
 kind: string, };
 
 /**
- * Bộ dữ liệu truy vấn được bằng SQL: nguồn là bảng, view là câu hỏi đã lưu.
+ * Data that can be queried with SQL: sources are tables, views are saved questions.
  */
 export type DatasetDoc = { name: string, description: string, sources: Array<SourceDoc>, views: Array<ViewDoc>, };
 
@@ -1325,31 +1328,31 @@ export type DatasetFormat = "csv" | "json" | "ndjson" | "sql";
 
 export type DatasetGenerated = { name: string, 
 /**
- * Chữ, `{{$randomFullName}}` và các biến động khác, `{{$row}}` là số thứ tự dòng.
+ * Text, `{{$randomFullName}}` and the other dynamic variables; `{{$row}}` is the row number.
  */
 value: string, };
 
 /**
- * Phần đầu của file và cách đọc đoán được, để người dùng xem và sửa trước khi thêm.
+ * The head of a file and the guessed read options, for the user to check and fix before adding it.
  */
 export type DatasetLook = { kind: DataFileKind, 
 /**
- * Đủ cả những gì app tự đoán.
+ * Including everything the app guessed.
  */
 options: ReadOptions, sheets: Array<string>, columns: Array<DatasetColumn>, rows: unknown[][], 
 /**
- * Số dòng lệch ô trong phần đã xem.
+ * Rows with a different field count within the part seen.
  */
 ragged: number, size: number, };
 
 export type DatasetPart = { id: string, name: string, kind: PartOf, };
 
 /**
- * Cùng hình dạng với `response.table`, thêm kiểu cột và việc kết quả bị cắt.
+ * The shape of `response.table`, plus column types and whether the result was cut.
  */
 export type DatasetRowPage = { columns: Array<string>, kinds: Array<string>, rows: number, found: number, page: Array<TableRow>, 
 /**
- * Câu còn dòng nữa nhưng màn hình chỉ giữ `rows` dòng.
+ * The query has more rows but the screen keeps only `rows`.
  */
 truncated: boolean, };
 
@@ -1357,7 +1360,7 @@ export type DatasetSampled = { id: string, };
 
 export type DatasetSettings = { 
 /**
- * Tổng cỡ nhiều nhất của các bản đệm file dữ liệu, tính bằng GB.
+ * Largest total size of data file caches, in GB.
  */
 cacheGb: number, };
 
@@ -1367,7 +1370,7 @@ export type DatasetSql = { sql: string, };
 
 export type DatasetTaken = { 
 /**
- * Đường dẫn để ghi vào dataset.
+ * The path to write into the dataset.
  */
 path: string, };
 
@@ -1376,27 +1379,27 @@ export type DatasetText = { text: string, revision: string, };
 export type DatasetTextSaved = { revision: string, };
 
 /**
- * Vì sao một câu hay một nguồn không dùng được, kèm chỗ sai trong câu.
+ * Why a query or source cannot be used, with the position in the query.
  */
 export type DatasetTrouble = { kind: TroubleKind, message: string, 
 /**
- * Số ký tự từ đầu câu.
+ * Characters from the start of the query.
  */
 at?: number, };
 
 export type DatasetUsage = { 
 /**
- * Tên các view đang đọc nguồn này.
+ * Names of views reading this source.
  */
 views: Array<string>, 
 /**
- * Các cách chạy đã lưu lấy dữ liệu từ đúng phần này, dạng `collection / cách chạy`.
+ * Saved run setups taking data from this part, as `collection / setup`.
  */
 runs: Array<string>, };
 
 export type DatasetWhat = { view: string, } | { sql: string, 
 /**
- * Hỏi thẳng CSDL của nguồn này.
+ * Queries this source's database directly.
  */
 source?: string, };
 
@@ -1424,11 +1427,11 @@ upstream: string | null,
 remoteHead: string | null, };
 
 /**
- * Đủ để người khác tìm ra lỗi trên máy này, và dán được ở nơi công khai.
+ * Enough for someone else to diagnose this machine, and safe to post publicly.
  */
 export type Diagnostics = { version: string, system: string, 
 /**
- * Chỉ có trên Linux.
+ * Linux only.
  */
 desktop: string | null, log: string, };
 
@@ -1438,34 +1441,34 @@ export type DiscardChanges = { keys: Array<string>, };
 
 export type DiscardedChanges = { 
 /**
- * Số bản đã vào thùng rác.
+ * Versions moved to the trash.
  */
 trashed: number, };
 
 export type DisconnectSocket = { session: string, 
 /**
- * Mã đóng, mặc định 1000.
+ * Close code, 1000 by default.
  */
 code?: number, reason?: string, 
 /**
- * Bỏ luôn phiên và các tin của nó.
+ * Also drop the session and its messages.
  */
 forget?: boolean, };
 
 export type Discover = { request: Compose, 
 /**
- * Địa chỉ gốc của nhà cung cấp, hoặc cả địa chỉ `.well-known`. Được chứa biến.
+ * The provider's base address, or its full `.well-known` address. May hold variables.
  */
 address: string, };
 
 /**
- * Một phần tử của workspace.
+ * One item of a workspace.
  */
 export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "dataset" } & DatasetDoc | { "kind": "websocket" } & WebSocketDoc | { "kind": "grpc" } & GrpcDoc | { "kind": "mock" } & MockDoc;
 
 export type DoneNote = { file: string, place: string, text: string, 
 /**
- * Phần tử được nhắc tới, khi biết chắc là cái nào.
+ * The item mentioned, when it is certain which one it is.
  */
 item: string | null, 
 /**
@@ -1474,11 +1477,11 @@ item: string | null,
 variable: string | null, };
 
 /**
- * File `.env` sau khi người dùng đã xem và sửa.
+ * A `.env` file after the user has looked at it and edited it.
  */
 export type DotenvChoice = { 
 /**
- * Tên environment mới, dùng khi không có `into`.
+ * Name of the new environment, used when there is no `into`.
  */
 name: string, into?: string, variables: Array<EnvValue>, watch: boolean, };
 
@@ -1486,37 +1489,37 @@ export type DraftId = { id: string, };
 
 export type DuplicateItem = { id: string, name?: string, 
 /**
- * Những bản đang sửa: bản sao lấy đúng chữ người dùng đang thấy thay cho chữ trong file.
+ * Versions being edited: the copy takes the text the user sees rather than the file's.
  */
 drafts?: Array<EditedDoc>, };
 
 export type Duplicated = { id: string, 
 /**
- * Những bí mật mà bản sao chưa có giá trị.
+ * Secrets the copy has no value for.
  */
 secrets: Array<LeftVariables>, };
 
 /**
- * Biến có sẵn, mỗi lần dùng là một giá trị mới, ví dụ `$guid`.
+ * A built-in variable with a new value on each use, such as `$guid`.
  */
 export type DynamicVariable = { name: string, about: string, };
 
 /**
- * Bản đang sửa của một phần tử, dùng thay cho bản trong file.
+ * The version being edited, used instead of the file's.
  */
 export type EditedDoc = { id: string, doc: Doc, 
 /**
- * Chỗ sẽ lưu, khi phần tử chưa có file.
+ * Where it will be saved, when the item has no file yet.
  */
 parent?: string, };
 
 export type EditorSettings = { 
 /**
- * Trống là font chữ đều nét đi kèm app.
+ * Empty uses the bundled monospace font.
  */
 fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, 
 /**
- * Gợi ý tên biến và hàm khi gõ `{{`.
+ * Suggest variable and function names when typing `{{`.
  */
 variableSuggestions: boolean, vim: boolean, };
 
@@ -1525,16 +1528,16 @@ export type EnableMonitor = { id: string, on: boolean, };
 export type EncodeText = { kind: PayloadKind, text: string, };
 
 /**
- * Một địa chỉ mà mock trả lời được, hoặc sẽ trả lời được khi có ví dụ.
+ * An address the mock can answer, or will once it has an example.
  */
 export type EndpointView = { request: string, name: string, method: string, path: string, examples: Array<ExampleView>, };
 
 /**
- * Một dòng khác giữa lần đọc trước và file bây giờ.
+ * One line differing between the last read and the file now.
  */
 export type EnvChange = { name: string, kind: EnvChangeKind, secret: boolean, 
 /**
- * `null` khi là bí mật, hoặc khi không có giá trị ở phía đó.
+ * `null` for a secret, or when that side has no value.
  */
 before: string | null, after: string | null, };
 
@@ -1544,36 +1547,37 @@ export type EnvFileState = "same" | "changed" | "missing";
 
 export type EnvFileUpdated = { 
 /**
- * Dùng với `import.undo`.
+ * Use with `import.undo`.
  */
 id: string, changes: number, };
 
 /**
- * Một biến lấy từ file `.env`, giá trị ở lại trên máy này.
+ * A variable taken from a `.env` file; its value stays on this machine.
  */
 export type EnvValue = { name: string, value: string, secret: boolean, };
 
 export type Envelope = { 
 /**
- * `null` là chuyện của cả app.
+ * `null` means app-wide.
  */
 workspace: string | null, event: AppEvent, };
 
 export type EnvironmentDoc = { name: string, description: string, 
 /**
- * Màu để nhận ra môi trường đang dùng, ví dụ đỏ cho production.
+ * Color to recognize the environment in use, for example red for production.
  */
 color: string, 
 /**
- * Môi trường thật, dễ làm hỏng dữ liệu: app nhắc bằng màu ở quanh nút Gửi.
+ * A real environment where data is easy to damage: the app shows its color around the Send
+ * button.
  */
 careful: boolean, 
 /**
- * Hỏi lại trước khi gửi request có thể đổi dữ liệu.
+ * Ask before sending a request that can change data.
  */
 confirmChanges: boolean, 
 /**
- * ID environment mà environment này lấy biến từ đó trước khi thêm biến của mình.
+ * ID of the environment this one takes variables from before adding its own.
  */
 extends: string | null, variables: Array<VariableDoc>, };
 
@@ -1585,31 +1589,32 @@ export type EventKind = { name: string, count: number, };
 
 export type EventPage = { 
 /**
- * Các loại có trong response, theo thứ tự xuất hiện.
+ * Types present in the response, in order of appearance.
  */
 kinds: Array<EventKind>, total: number, 
 /**
- * Số sự kiện còn lại sau khi lọc.
+ * Events left after filtering.
  */
 found: number, page: Array<StreamEvent>, };
 
 /**
- * Một cặp request và response đã lưu làm ví dụ.
+ * A request and response pair saved as an example.
  */
 export type ExampleDoc = { id: string, name: string, request: ExampleRequest | null, response: ExampleResponse, 
 /**
- * Mỗi lần gửi lại thì so với ví dụ này. Một request chỉ có một mốc, có dư thì tính cái đứng trước.
+ * Every resend is compared with this example. A request has only one baseline; with more, the
+ * first counts.
  */
 baseline: boolean, rules: CompareRules, };
 
 export type ExampleNode = { id: string, name: string, status: number, 
 /**
- * Được so với response sau mỗi lần gửi.
+ * Compared with the response after each send.
  */
 baseline: boolean, };
 
 /**
- * Ví dụ đã được dùng để trả lời.
+ * The example used to answer.
  */
 export type ExampleRef = { request: string, example: string, name: string, };
 
@@ -1617,19 +1622,19 @@ export type ExampleRequest = { method: string, url: string, params: Array<Field>
 
 export type ExampleResponse = { 
 /**
- * 0 khi người dùng chưa ghi mã trạng thái.
+ * 0 when the user has not set a status code.
  */
 status: number, reason: string, headers: Array<Field>, body: string, 
 /**
- * `body` là base64 vì nội dung không phải là chữ.
+ * `body` is base64 because the content is not text.
  */
 base64: boolean, 
 /**
- * Chỉ giữ phần đầu của body vì quá dài.
+ * Only the start of the body is kept because it is too long.
  */
 cut: boolean, 
 /**
- * `json`, `xml`, `html`, `text`. Trống là tự đoán theo header.
+ * `json`, `xml`, `html`, `text`. Empty guesses from the headers.
  */
 language: string, };
 
@@ -1637,7 +1642,7 @@ export type ExampleView = { id: string, name: string, status: number, };
 
 export type ExportCookies = { path: string, 
 /**
- * Trống là mọi tên miền.
+ * Empty means every domain.
  */
 domain?: string, };
 
@@ -1646,50 +1651,50 @@ export type ExportDataset = { result: string, path: string, format: DatasetForma
 export type ExportFile = { name: string, size: number, };
 
 /**
- * Một định dạng ghi ra được, và những gì người dùng chọn được khi ghi.
+ * A writable format and the options the user has when writing.
  */
 export type ExportFormat = { id: string, options: Array<OptionSpec>, };
 
 /**
- * Một thứ không đi theo file, hoặc đi theo cách khác.
+ * Something left out of the file, or written another way.
  */
 export type ExportNote = { item: string, 
 /**
- * Đường đi tới phần tử, ví dụ `Cửa hàng / Đơn / Tạo đơn`.
+ * Path to the item, such as `Cửa hàng / Đơn / Tạo đơn`.
  */
 name: string, note: OmissionNote, };
 
 export type ExportPlan = { files: Array<ExportFile>, 
 /**
- * Tên gợi ý cho file sẽ lưu: chính file đó, hoặc file ZIP chứa mọi file.
+ * Suggested file name: the file itself, or a ZIP of all files.
  */
 fileName: string, zipName: string, 
 /**
- * Luôn là một file ZIP, không ghi ra thư mục được.
+ * Always a ZIP, never a directory.
  */
 archive: boolean, 
 /**
- * Chỉ có một file chữ, nên sao chép được.
+ * A single text file, so it can be copied.
  */
 isText: boolean, 
 /**
- * Các biến bí mật có giá trị trên máy này, theo nơi chứa chúng.
+ * Secret variables with a value on this machine, by where they live.
  */
 secrets: Array<SecretsOf>, 
 /**
- * Số biến có giá trị riêng khác giá trị chung.
+ * Variables whose local value differs from the shared one.
  */
 localValues: number, 
 /**
- * Mật khẩu và token viết thẳng, sẽ nằm trong file.
+ * Passwords and tokens written directly, which would be in the file.
  */
 plain: Array<PlainSecret>, 
 /**
- * Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+ * The workspace blocks: nothing is exported while secrets are written directly.
  */
 blocked: boolean, omissions: Array<ExportNote>, 
 /**
- * Tên những phần tử còn chữ chưa lưu. File xuất lấy bản đã lưu.
+ * Names of items with unsaved text. The export takes the saved version.
  */
 unsaved: Array<string>, };
 
@@ -1697,96 +1702,97 @@ export type ExportRun = { run: number, format: RunFormat, path: string, };
 
 export type ExportVault = { path: string, 
 /**
- * Thiếu là ghi ra file đọc được, chỉ khi `plain`.
+ * Missing writes a readable file, only with `plain`.
  */
 password?: string, plain?: boolean, 
 /**
- * Thiếu là mọi mục.
+ * Missing means every item.
  */
 ids?: Array<string>, };
 
 export type ExportedVault = { count: number, 
 /**
- * Số mục lấy từ kho ngoài nên không nằm trong file.
+ * Items from external stores, so not in the file.
  */
 linked: number, };
 
 export type Failure = { kind: FailureKind, 
 /**
- * Mã kiểu Node, ví dụ `ECONNREFUSED`.
+ * Node-style code, such as `ECONNREFUSED`.
  */
 code: string, message: string, 
 /**
- * Người dùng nên thử gì.
+ * What the user should try.
  */
 hint: string | null, barred: BarredView | null, 
 /**
- * Kho ngoài không đưa được giá trị.
+ * The external store could not give the value.
  */
 keystore: KeystoreFailure | null, };
 
 /**
- * Loại lỗi, để giao diện biết nên đưa ra nút nào.
+ * Error kind, for the UI to offer the right button.
  */
 export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "keystore" | "keystoreSignIn" | "unanswered" | "other";
 
 /**
- * Cách kết thúc kết nối thay vì trả lời đủ.
+ * How to end the connection instead of answering fully.
  */
 export type FaultEnd = "close" | "hang" | "cut";
 
 /**
- * Một dòng trong bảng: param, header hoặc trường của form.
+ * One row of a table: a param, a header or a form field.
  */
 export type Field = { name: string, 
 /**
- * `null` là chỉ có tên, như `?debug` không có dấu `=`.
+ * `null` means a name only, like `?debug` without `=`.
  */
 value: string | null, description: string, enabled: boolean, };
 
 /**
- * Một thứ đã đổi: phần tử của workspace, hoặc một file khác trong thư mục của nó.
+ * A change: a workspace item, or another file in its directory.
  */
 export type FileChange = { 
 /**
- * ID của phần tử, hoặc đường dẫn với file không phải phần tử.
+ * Item ID, or the path for a file that is not an item.
  */
 key: string, item: string | null, kind: Kind | null, name: string, method: string | null, 
 /**
- * Tên collection và folder chứa nó.
+ * Names of the containing collection and folders.
  */
 trail: Array<string>, action: ChangeAction, 
 /**
- * File do app ghi ra, được chọn sẵn để commit.
+ * A file the app wrote, preselected for commit.
  */
 own: boolean, 
 /**
- * Tính từ thư mục workspace. Nhiều hơn một khi đổi tên hay chuyển chỗ.
+ * Relative to the workspace directory. More than one when renamed or moved.
  */
 paths: Array<string>, parts: Array<PartChange>, 
 /**
- * Một trong hai bản hỏng nên không so theo nghĩa được.
+ * One version is broken, so no semantic comparison.
  */
 broken: boolean, 
 /**
- * Bản đang có hỏng, commit nó là đưa file hỏng cho cả nhóm.
+ * The current version is broken; committing it hands a broken file to the team.
  */
 unreadable: boolean, };
 
 /**
- * Nhập gì từ một file, và đặt vào đâu. File không có mặt trong danh sách thì không được nhập.
+ * What to import from one file and where to put it. A file missing from the list is not imported.
  */
 export type FileChoice = { file: string, 
 /**
- * Theo thứ tự collection trong bản kế hoạch.
+ * In the order of the collections in the plan.
  */
 collections: Array<Take>, environments: Array<Take>, requests: boolean, globals: TakeGlobals, 
 /**
- * Collection hay folder chứa những gì được nhập. Collection đặt vào đây thành một folder.
+ * The collection or folder that holds what is imported. A collection placed here becomes a
+ * folder.
  */
 place?: string, 
 /**
- * Tên collection mới để chứa request lẻ, khi không chọn chỗ có sẵn.
+ * Name of the new collection that holds loose requests, when no existing place is chosen.
  */
 group?: string, dotenv?: DotenvChoice, };
 
@@ -1798,14 +1804,14 @@ export type FileProblem = { message: string, line: number | null, column: number
 
 export type FileSettings = { 
 /**
- * Cho request gửi cả file nằm ngoài thư mục workspace. Tắt theo mặc định, vì collection của
- * người khác có thể gửi file riêng của bạn đi.
+ * Lets requests send files outside the workspace. Off by default, since someone else's
+ * collection could send your private files.
  */
 allowOutside: boolean, };
 
 export type FileText = { path: string, text: string, 
 /**
- * Đưa lại khi lưu, để không ghi đè lên bản mà chỗ khác vừa sửa.
+ * Passed back on save, so a change made elsewhere is not overwritten.
  */
 revision: string, };
 
@@ -1815,24 +1821,24 @@ export type FilterLanguage = "jsonpath" | "jq";
 
 export type FindData = { app: OtherApp, 
 /**
- * `false` chỉ hỏi sẽ đọc những đâu, chưa đọc gì.
+ * `false` only asks where it would look, without reading.
  */
 look: boolean, };
 
 export type Finding = { 
 /**
- * Tính từ thư mục workspace, dùng `/`.
+ * Relative to the workspace folder, with `/`.
  */
 path: string, line: number | null, column: number | null, code: FindingCode, 
 /**
- * Câu cho người dùng.
+ * A message for the user.
  */
 message: string, fix: Fix | null, };
 
 export type FindingCode = "broken" | "conflictMarkers" | "unknownKey" | "duplicateId" | "missingReference" | "badFileName" | "duplicateVariable" | "syncCopy" | "secretInFile";
 
 /**
- * Cách app tự sửa được.
+ * A fix the app can make itself.
  */
 export type Fix = { "type": "newId" } | { "type": "rename", to: string, } | { "type": "dropKey", key: string, };
 
@@ -1840,21 +1846,21 @@ export type FixProblem = { path: string, fix: Fix, };
 
 export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, 
 /**
- * Như `CollectionDoc::checks`.
+ * Like `CollectionDoc::checks`.
  */
 checks: Array<CheckDoc>, settings: SendSettings, grpc: GroupGrpc, };
 
 export type FolderInfo = { 
 /**
- * Đường dẫn đầy đủ của thứ vừa hỏi.
+ * The full path of what was asked.
  */
 path: string, exists: boolean, isWorkspace: boolean, 
 /**
- * Có file khác bên trong. Vẫn tạo workspace được, ví dụ trong một repo code.
+ * Other files are inside. A workspace can still be created, for example in a code repository.
  */
 hasFiles: boolean, 
 /**
- * Workspace gần nhất chứa thư mục này.
+ * The nearest workspace containing this directory.
  */
 inside: string | null, };
 
@@ -1864,36 +1870,36 @@ export type ForRequest = { request: string, };
 
 export type ForgetValues = { 
 /**
- * Thiếu là mọi kho.
+ * Missing means every store.
  */
 id?: string, };
 
 export type ForgetWorkspace = { id: string, 
 /**
- * `false` là đưa lại vào danh sách.
+ * `false` lists it again.
  */
 forgotten: boolean, };
 
 /**
- * Một định dạng nhập được, và những gì người dùng chọn được khi nhập nó.
+ * An importable format and the options the user has.
  */
 export type FormatInfo = { id: string, name: string, options: Array<OptionSpec>, };
 
 export type FormatText = { text: string, kind: ContentKind, 
 /**
- * Phần thụt vào của mỗi cấp, ví dụ hai dấu cách.
+ * Indent per level, for example two spaces.
  */
 indent: string, };
 
 export type FoundCollection = { name: string, clash: Clash | null, outline: Array<OutlineNode>, 
 /**
- * Số phần tử không gửi kèm vì collection quá lớn.
+ * Items not sent because the collection is too large.
  */
 more: number, };
 
 export type FoundData = { 
 /**
- * Những nơi được tìm, viết gọn bằng `~` để người dùng đọc.
+ * Places searched, shortened with `~` for the user to read.
  */
 searched: Array<string>, places: Array<FoundPlace>, };
 
@@ -1901,23 +1907,23 @@ export type FoundEnvironment = { name: string, clash: Clash | null, variables: A
 
 export type FoundGlobal = { name: string, 
 /**
- * Workspace đã có biến toàn cục cùng tên.
+ * The workspace already has a global of this name.
  */
 exists: boolean, };
 
 export type FoundPlace = { 
 /**
- * Đường dẫn để nhập: một thư mục, hoặc file đại diện cho thư mục đó.
+ * The path to import: a directory, or a file standing for it.
  */
 path: string, shown: string, requests: number | null, 
 /**
- * Mili giây từ 1970.
+ * Unix milliseconds.
  */
 modified: number | null, };
 
 export type FoundVariable = { name: string, 
 /**
- * Chỉ có ở file `.env`, vì chỉ ở đó người dùng sửa được giá trị trước khi nhập.
+ * `.env` files only, the only place values can be edited before importing.
  */
 value: string | null, secret: boolean, };
 
@@ -1925,55 +1931,56 @@ export type FromCall = { run: number, seq: number, };
 
 export type FromResponse = { id: string, status: number, 
 /**
- * Mili giây lần gửi đó mất.
+ * Milliseconds that send took.
  */
 elapsed: number, 
 /**
- * Header `Content-Type` của response, trống khi không có.
+ * The response `Content-Type`, empty when absent.
  */
 contentType: string, };
 
 /**
- * Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
+ * Something the request needs that the library cannot do, so the generated code behaves differently.
  */
 export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "emptyHeader" | "browserHeader" | "bodyOfGet";
 
 export type GenerateData = { columns: Array<DatasetGenerated>, rows: number, 
 /**
- * Cùng số này thì ra cùng dữ liệu; bỏ trống thì mỗi lần một khác.
+ * The same seed gives the same data; empty differs each time.
  */
 seed?: number, 
 /**
- * Tên file ghi vào `datasets/files`, không ghi đè file đang có. Đuôi file chọn dạng.
+ * File name written into `datasets/files`, never over an existing file. The extension picks
+ * the format.
  */
 name?: string, 
 /**
- * Đường dẫn đầy đủ của file ghi ra ngoài workspace, thay cho `name`. Thiếu cả hai là chỉ xem
- * trước.
+ * Full path of a file written outside the workspace, instead of `name`. With neither, preview
+ * only.
  */
 to?: string, 
 /**
- * ID để hủy giữa chừng bằng `dataset.cancel`.
+ * ID to cancel midway with `dataset.cancel`.
  */
 job?: string, };
 
 export type GeneratedData = { seed: number, rows: number, 
 /**
- * Vài dòng đầu.
+ * The first rows.
  */
 preview: unknown[][], path: string | null, };
 
 export type GitConflict = { key: string, path: string, name: string, kind: Kind | null, 
 /**
- * Những trường hai bên sửa khác nhau.
+ * Fields both sides changed differently.
  */
 fields: Array<ConflictField>, 
 /**
- * Bên đã xóa, khi bên kia còn sửa.
+ * The side that deleted, when the other edited.
  */
 deleted: ConflictSide | null, 
 /**
- * Không so theo trường được: phải chọn cả bản hoặc sửa tay.
+ * Cannot compare by field: take a whole side or edit by hand.
  */
 whole: boolean, hidden: boolean, };
 
@@ -1983,7 +1990,7 @@ export type GitIdentity = { name: string, email: string, };
 
 export type GitJob = { 
 /**
- * Tên do nơi gọi đặt, để dừng được bằng `git.stop`.
+ * A name set by the caller, to stop with `git.stop`.
  */
 job: string, };
 
@@ -1993,177 +2000,179 @@ export type GitState = "missing" | "none" | "ready";
 
 export type GitStatus = { state: GitState, 
 /**
- * `null` khi đang đứng ở một commit, không ở nhánh nào.
+ * `null` when on a commit rather than a branch.
  */
 branch: string | null, 
 /**
- * Commit đang đứng, rút gọn. `null` khi repo chưa có commit.
+ * Current commit, short. `null` when there is none.
  */
 head: string | null, upstream: string | null, ahead: number, behind: number, 
 /**
- * Ghép hay rebase đang dở.
+ * A merge or rebase in progress.
  */
 operation: GitOperation | null, changes: Array<FileChange>, 
 /**
- * Số file đang đổi ở ngoài thư mục workspace. Không bao giờ nằm trong commit của app.
+ * Changed files outside the workspace directory. Never part of the app's commits.
  */
 outside: number, 
 /**
- * Trong số đó, những file đã được stage sẵn.
+ * Those among them already staged.
  */
 stagedOutside: number, conflictsOutside: number, remotes: Array<RemoteView>, };
 
 /**
- * Phần gRPC đặt chung cho mọi request trong một collection hay folder.
+ * The gRPC part set for every request in a collection or folder.
  */
 export type GroupGrpc = { definition: GrpcDefinition | null, };
 
 export type GrpcAddParams = { 
 /**
- * Những file được kéo thả vào, kèm nội dung.
+ * Dropped files, with content.
  */
 files?: Array<GrpcNewFile>, 
 /**
- * File hoặc thư mục được chọn bằng hộp thoại.
+ * Files or directories chosen in a dialog.
  */
 paths?: Array<string>, 
 /**
- * Các file đang thiếu khi biên dịch: chỉ chép phần thư mục chứa chúng và thành đường import.
+ * Files missing at compile time: only copy the part of the directory holding them, and make it
+ * an import path.
  */
 missing?: Array<string>, 
 /**
- * Người dùng đã đồng ý ghi đè.
+ * The user agreed to overwrite.
  */
 overwrite?: boolean, };
 
 export type GrpcAdded = { 
 /**
- * Có mục nào ở đây thì chưa file nào được chép.
+ * With anything here no file has been copied.
  */
 conflicts: Array<GrpcConflict>, 
 /**
- * Thêm vào `definition.files`.
+ * Added to `definition.files`.
  */
 files: Array<string>, 
 /**
- * Thêm vào `definition.importPaths`.
+ * Added to `definition.importPaths`.
  */
 importPaths: Array<string>, 
 /**
- * Những file thiếu mà nơi vừa chọn không có.
+ * Missing files that the chosen place does not have.
  */
 missed: Array<string>, };
 
 export type GrpcAddress = { reading: GrpcReading | null, 
 /**
- * Scheme đến từ biến này nên nút khóa không đổi được.
+ * The scheme comes from this variable, so the lock button cannot change it.
  */
 variable: string | null, missing: Array<string>, error: string | null, };
 
 export type GrpcCallParams = { 
 /**
- * Tên do giao diện đặt, để gửi thêm tin và hủy.
+ * A name the UI gives, to send more messages and cancel.
  */
 send: string, 
 /**
- * Tên kho tin của tab này. Mỗi lời gọi bắt đầu với một kho trống.
+ * Name of this tab's message log. Each call starts with an empty one.
  */
 log: string, request: GrpcCompose, };
 
 export type GrpcClosedBy = "server" | "you" | "deadline" | "network" | "app";
 
 /**
- * Request gRPC đang soạn.
+ * The gRPC request being composed.
  */
 export type GrpcCompose = { doc: GrpcDoc, 
 /**
- * Mục đã lưu mà tài liệu là bản đang sửa.
+ * A saved item whose document is being edited.
  */
 item?: string, 
 /**
- * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ * Folder or collection holding the unsaved item.
  */
 parent?: string, environment?: string, 
 /**
- * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ * Draft ID of an unsaved item, so history knows which sends share a tab.
  */
 draft?: string, 
 /**
- * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ * Trial values for undeclared variables. For this send only; not saved.
  */
 trials?: { [key in string]: string }, 
 /**
- * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ * Answers for `{{?One-time code}}` variables. Not saved.
  */
 answers?: { [key in string]: string }, };
 
 export type GrpcConflict = { path: string, before: string, after: string, };
 
 /**
- * Lấy định nghĩa protobuf ở đâu.
+ * Where to get the protobuf definition.
  */
 export type GrpcDefinition = { 
 /**
- * Hỏi server dù cấp cha có file.
+ * Ask the server even when a parent has a file.
  */
 reflection: boolean, 
 /**
- * File `.proto`, thư mục, file `.protoset` hoặc link https. Đường dẫn tính từ gốc workspace.
+ * A `.proto` file, a folder, a `.protoset` file or an https link. Paths are relative to the
+ * workspace root.
  */
 files: Array<string>, importPaths: Array<string>, };
 
 export type GrpcDefinitionParams = { request: GrpcCompose, 
 /**
- * Bỏ bản đã giữ, đọc hoặc hỏi lại.
+ * Drops the stored one and reads or asks again.
  */
 refresh?: boolean, 
 /**
- * Chưa giữ bản nào thì hỏi server.
+ * Asks the server when nothing is stored.
  */
 ask?: boolean, 
 /**
- * App tự hỏi lúc rời ô địa chỉ, không phải người dùng bấm.
+ * The app asks on leaving the address field; the user did not click.
  */
 auto?: boolean, };
 
 export type GrpcDefinitionView = { address: GrpcAddress, source: GrpcSource, 
 /**
- * Collection hay folder đặt định nghĩa.
+ * The collection or folder setting the definition.
  */
 from?: string, 
 /**
- * `None` khi chưa có định nghĩa.
+ * `None` without a definition.
  */
 key?: string, services: Array<GrpcService>, problems: Array<GrpcProblem>, files: Array<string>, fetchedAt: number, 
 /**
- * Vì sao chưa có danh sách method.
+ * Why there is no method list yet.
  */
 error?: string, hint?: GrpcHint, };
 
 export type GrpcDetail = { kind: string, json: string, };
 
 /**
- * Một lời gọi gRPC như người dùng soạn, còn nguyên `{{biến}}`.
+ * A gRPC call as the user wrote it, with `{{variable}}` still in place.
  */
 export type GrpcDoc = { name: string, description: string, tags: Array<string>, 
 /**
- * `grpcs://`, `grpc://` hoặc chỉ có máy và cổng.
+ * `grpcs://`, `grpc://` or just host and port.
  */
 url: string, 
 /**
- * `gói.Service/Method`.
+ * `package.Service/Method`.
  */
 method: string, 
 /**
- * Trống là theo folder, collection, rồi tới reflection.
+ * Empty follows the folder, then the collection, then reflection.
  */
 definition: GrpcDefinition | null, 
 /**
- * Tin đầu là tin của lời gọi một-một; các tin sau dùng cho luồng.
+ * The first message is that of a unary call; the rest are for streams.
  */
 messages: Array<GrpcMessage>, metadata: Array<Field>, auth: AuthDoc | null, options: GrpcOptions, 
 /**
- * Chỉ `verifyTls`, `disabledTls`, `ciphers` có tác dụng.
+ * Only `verifyTls`, `disabledTls` and `ciphers` have an effect.
  */
 settings: SendSettings, };
 
@@ -2173,18 +2182,18 @@ export type GrpcEnumValue = { name: string, number: number, comment: string, dep
 
 export type GrpcFieldShape = { name: string, jsonName: string, number: number, 
 /**
- * Kiểu của giá trị; với map là kiểu của giá trị trong map.
+ * The type of the value; for a map, the type of the map value.
  */
 value: GrpcValueShape, repeated: boolean, 
 /**
- * Kiểu của khóa khi trường là map.
+ * The key type when the field is a map.
  */
 mapKey: string | null, oneof: string | null, comment: string, deprecated: boolean, };
 
 export type GrpcFinishParams = { send: string, };
 
 /**
- * Việc app gợi ý làm ngay khi lời gọi hỏng.
+ * What the app suggests doing right away when a call fails.
  */
 export type GrpcHint = { "kind": "useTls" } | { "kind": "usePlain" } | { "kind": "definition" } | { "kind": "serverName", "name": string };
 
@@ -2198,7 +2207,7 @@ export type GrpcMessageShape = { name: string, comment: string, fields: Array<Gr
 
 export type GrpcMethod = { 
 /**
- * `gói.Service/Method`, đúng như đi trên dây và như ghi trong file request.
+ * `package.Service/Method`, exactly as on the wire and as written in the request file.
  */
 path: string, comment: string, kind: GrpcMethodKind, input: string, output: string, deprecated: boolean, };
 
@@ -2206,61 +2215,62 @@ export type GrpcMethodKind = "unary" | "serverStream" | "clientStream" | "bidi";
 
 export type GrpcNewFile = { 
 /**
- * Tính từ nơi người dùng chọn, ví dụ `api/shop.proto` khi chọn cả thư mục `api`.
+ * Relative to where the user chose, such as `api/shop.proto` when the whole `api` directory
+ * was chosen.
  */
 path: string, 
 /**
- * Base64, vì `.protoset` là byte.
+ * Base64, since `.protoset` is binary.
  */
 content: string, };
 
 export type GrpcOptions = { 
 /**
- * Trống là không giới hạn.
+ * Empty means no limit.
  */
 deadlineMs: number | null, 
 /**
- * Tên dùng cho SNI và để kiểm chứng chỉ, khi khác máy ghi ở địa chỉ.
+ * Name used for SNI and certificate checks when it differs from the host in the address.
  */
 serverName: string, showDefaults: boolean, 
 /**
- * Cỡ tin nhận tối đa. Trống là 64 MB, 0 là không giới hạn.
+ * Largest message to receive. Empty is 64 MB, 0 is no limit.
  */
 maxMessageMb: number | null, };
 
 /**
- * Một chỗ sai trong định nghĩa.
+ * One mistake in the definitions.
  */
 export type GrpcProblem = { 
 /**
- * Trống khi không quy được về file nào.
+ * Empty when it cannot be tied to a file.
  */
 file: string, line: number | null, column: number | null, text: string, 
 /**
- * Tên file được import mà không tìm thấy.
+ * The name of an imported file that was not found.
  */
 missing: string | null, };
 
 /**
- * App hiểu địa chỉ ra sao, để hiện ở nút khóa cạnh ô địa chỉ.
+ * How the app reads the address, shown on the lock button next to the address field.
  */
 export type GrpcReading = { tls: boolean, 
 /**
- * Địa chỉ ghi scheme, không phải đoán.
+ * The address states a scheme, so nothing is guessed.
  */
 written: boolean, reason: string, };
 
 export type GrpcResult = { kind?: GrpcMethodKind, code: number, name: string, 
 /**
- * Nghĩa của mã, bằng tiếng Việt.
+ * The meaning of the code, in English.
  */
 explain: string, 
 /**
- * Câu server gửi kèm mã, hoặc câu của app khi app đóng luồng.
+ * The message the server sent with the code, or the app's message when the app closed the stream.
  */
 message: string, details: Array<GrpcDetail>, metadata: Array<[string, string]>, trailers: Array<[string, string]>, sent: number, received: number, sentBytes: number, receivedBytes: number, 
 /**
- * Số tin đầu bị bỏ khỏi body vì vượt chỗ giữ.
+ * Number of first messages dropped from the body because they did not fit.
  */
 dropped: number, closedBy: GrpcClosedBy, hint?: GrpcHint, };
 
@@ -2269,7 +2279,7 @@ export type GrpcSayParams = { send: string, text: string, };
 export type GrpcService = { name: string, comment: string, methods: Array<GrpcMethod>, };
 
 /**
- * Mọi kiểu đi tới được từ `root`.
+ * Every type reachable from `root`.
  */
 export type GrpcShape = { root: string, messages: Array<GrpcMessageShape>, enums: Array<GrpcEnumShape>, };
 
@@ -2280,27 +2290,28 @@ export type GrpcTypeParams = { key: string, type: string, };
 export type GrpcValueShape = { "kind": "scalar", "type": string } | { "kind": "message", "type": string } | { "kind": "enum", "type": string };
 
 /**
- * HashiCorp Vault, hoặc OpenBao vì cùng giao thức.
+ * HashiCorp Vault, or OpenBao since it speaks the same protocol.
  */
 export type HashiCorp = { address: string, namespace: string, skipVerify: boolean, auth: VaultAuth, };
 
 export type HeaderDifference = { name: string, kind: DifferenceKind, left: string | null, right: string | null, 
 /**
- * Khác nhưng không tính, vì đổi theo từng lần gửi hoặc người dùng đã bỏ qua.
+ * Different but not counted, because it changes per send or the user ignored it.
  */
 ignored: boolean, 
 /**
- * Giao diện che giá trị tới khi người dùng bấm xem.
+ * The UI masks values until the user reveals them.
  */
 secret: boolean, };
 
 /**
- * Một nhóm header hay dùng, chèn được vào request bất kỳ. Nằm trong `s1post.yaml` để cả nhóm dùng chung.
+ * A group of frequently used headers that can be inserted into any request. Stored in
+ * `s1post.yaml` so the team shares them.
  */
 export type HeaderPreset = { id: string, name: string, headers: Array<Field>, };
 
 /**
- * Một phần tử đang chờ: chưa nhận về được, hoặc chưa gửi đi được.
+ * A waiting item: not yet received, or not yet sent.
  */
 export type HeldItem = { id: string, name: string, reason: HeldReason, };
 
@@ -2309,41 +2320,41 @@ export type HeldReason = "broken" | "newer" | "notTaken" | "denied" | "invalid";
 export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported" | "synced";
 
 /**
- * Một lần gửi, đủ để hiện một dòng trong lịch sử.
+ * One send, enough for one history row.
  */
 export type HistoryEntry = { id: number, at: number, 
 /**
- * ID của request đã lưu, hoặc của bản nháp khi gửi từ tab chưa lưu.
+ * ID of the saved request, or of the draft for a send from an unsaved tab.
  */
 item: string | null, name: string, method: string, url: string, status: number | null, 
 /**
- * Mili giây.
+ * Milliseconds.
  */
 elapsed: number | null, 
 /**
- * Số byte của body sau khi giải nén.
+ * Body bytes after decompression.
  */
 size: number | null, error: string | null, 
 /**
- * `send` khi người dùng bấm gửi, `run` khi chạy cả collection.
+ * `send` when the user sent it, `run` for a collection run.
  */
 source: string, 
 /**
- * Người dùng đã ghim, nên không bị dọn theo thời gian.
+ * Pinned by the user, so age cleanup keeps it.
  */
 kept: boolean, };
 
 export type HistoryFilter = { 
 /**
- * Các từ phải có trong tên hoặc URL, không phân biệt hoa thường và dấu tiếng Việt.
+ * Words that must appear in the name or URL, ignoring case and accents.
  */
 text?: string, method?: string, outcome?: HistoryOutcome, kept?: boolean, item?: string, 
 /**
- * ID của collection hoặc folder: chỉ lấy request nằm trong đó.
+ * Collection or folder ID: only requests inside it.
  */
 within?: string, 
 /**
- * Chỉ lấy những dòng cũ hơn dòng này, để tải dần khi cuộn.
+ * Only rows older than this one, for loading more while scrolling.
  */
 before?: number, limit?: number, };
 
@@ -2355,16 +2366,16 @@ export type HistoryOutcome = "success" | "clientError" | "serverError" | "noResp
 
 export type HistorySettings = { enabled: boolean, saveResponses: boolean, 
 /**
- * Response lớn hơn mức này (MB) thì chỉ lưu mã trạng thái và header. 0 là không giới hạn.
+ * Responses larger than this (MB) keep only status and headers. 0 means no limit.
  */
 maxResponseMb: number, 
 /**
- * Số lần gửi được giữ, chưa tính những lần đã ghim.
+ * Sends kept, pinned ones not counted.
  */
 keep: number, };
 
 /**
- * Lịch sử đang chiếm bao nhiêu chỗ trên đĩa.
+ * Disk space history takes.
  */
 export type HistoryUsage = { count: number, kept: number, bytes: number, };
 
@@ -2374,15 +2385,15 @@ export type HopResponse = { status: number, reason: string, version: string, hea
 
 export type HopView = { method: string, url: string, 
 /**
- * `url` sau khi che. `null` khi trong URL không có gì phải che.
+ * `url` after masking. `null` when the URL had nothing to mask.
  */
 maskedUrl: string | null, version: string, headers: Array<Pair>, headerBytes: number, 
 /**
- * Số byte của body đã đi qua mạng.
+ * Body bytes that crossed the network.
  */
 bodyBytes: number, body: BodyPreview, 
 /**
- * `null` khi lỗi xảy ra trước khi có response.
+ * `null` when the failure came before a response.
  */
 response: HopResponse | null, timings: TimingsView, connection: ConnectionView | null, refusedCookies: Array<RefusedCookieView>, };
 
@@ -2390,7 +2401,7 @@ export type HttpChoice = "1.1" | "2" | "auto";
 
 export type IgnoreParams = { items: Array<ScanItem>, places: Array<ScanSpotRef>, reason?: string, 
 /**
- * Bỏ chúng ra khỏi danh sách, để hoàn tác.
+ * Removes them from the list, to undo.
  */
 undo?: boolean, };
 
@@ -2398,19 +2409,19 @@ export type ImportCounts = { collections: number, folders: number, requests: num
 
 export type ImportDone = { 
 /**
- * Những gì vừa thêm hay thay, theo thứ tự trong bản kế hoạch.
+ * What was just added or replaced, in the order of the plan.
  */
 items: Array<ImportedItem>, 
 /**
- * Số biến toàn cục đã thêm hoặc sửa.
+ * Number of global variables added or changed.
  */
 globals: number, 
 /**
- * Số mẫu header đã thêm.
+ * Number of header presets added.
  */
 headerPresets: number, notes: Array<DoneNote>, 
 /**
- * Số lời chú không nằm trong `notes` vì đã quá nhiều.
+ * Number of notes left out of `notes` because there were too many.
  */
 unlisted: number, };
 
@@ -2418,19 +2429,19 @@ export type ImportError = { message: string, line: number | null, column: number
 
 export type ImportFile = { id: string, 
 /**
- * Trống khi là chữ dán vào.
+ * Empty for pasted text.
  */
 name: string, 
 /**
- * Đường dẫn trên máy này. Có thì mới theo dõi được file.
+ * Path on this machine. Only with it can the file be followed.
  */
 path: string | null, format: string | null, formatName: string | null, error: ImportError | null, 
 /**
- * Tên collection đã giữ mọi biến của file `.env` này.
+ * Name of the collection already holding every variable of this `.env` file.
  */
 coveredBy: string | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, 
 /**
- * Số lời chú không nằm trong `notes` vì đã quá nhiều.
+ * Notes not in `notes` because there were too many.
  */
 unlisted: number, };
 
@@ -2438,25 +2449,26 @@ export type ImportId = { id: string, };
 
 export type ImportNote = { 
 /**
- * Tên phần tử mà lời này nói tới, trống khi nói về cả file.
+ * Name of the item the note is about, empty for the whole file.
  */
 place: string, text: string, };
 
 export type ImportPlan = { files: Array<ImportFile>, 
 /**
- * File không nhận ra trong thư mục hay file nén. Chỉ gồm những tên đầu tiên.
+ * Unrecognised files in a directory or archive. Only the first names.
  */
 ignored: Array<string>, ignoredCount: number, };
 
 export type ImportRun = { path?: string, 
 /**
- * Nội dung file, khi người dùng kéo nó vào cửa sổ: lúc đó app không biết đường dẫn.
+ * File content, when dragged onto the window: the app then has no path.
  */
 text?: string, };
 
 export type ImportSource = { "type": "path", path: string, } | { "type": "text", text: string, 
 /**
- * Nhánh và thư mục người dùng chọn cho địa chỉ repo, thay cho phần ghi trong địa chỉ.
+ * The branch and folder the user chose for a repository address, replacing what the
+ * address says.
  */
 branch?: string, folder?: string, } | { "type": "file", name: string, content: string, };
 
@@ -2466,43 +2478,43 @@ export type ImportedItem = { id: string, kind: Kind, name: string, };
 
 export type ImportedSecret = { name: string, hasValue: boolean, domains: Array<string>, 
 /**
- * Trong két đã có mục cùng tên.
+ * The vault already has an item of this name.
  */
 taken: boolean, };
 
 export type IncomingView = { turn: number, 
 /**
- * Mili giây từ lúc gửi tới lúc có header.
+ * Milliseconds from send to headers.
  */
 waited: number, events: number, 
 /**
- * Phần thân là chữ, đọc được bằng `response.tail`.
+ * The body is text, readable with `response.tail`.
  */
 textual: boolean, response: ResponseView, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
 /**
- * Phần giới thiệu cho người mở app lần đầu. Đây là việc app nhớ chứ không phải thứ người dùng chỉnh, nên
- * không theo file cài đặt sang máy khác.
+ * The introduction for first-time users. It is something the app remembers, not a user setting, so
+ * it does not travel in the settings file.
  */
 export type IntroSettings = { 
 /**
- * Bước đang đứng, để tắt giữa chừng thì lần sau vào lại đúng đó. 0 là chưa từng hiện.
+ * The current step, to resume there after quitting midway. 0 means never shown.
  */
 step: number, 
 /**
- * Đã đi hết, đã bỏ qua, hoặc máy này đã dùng app từ trước.
+ * Finished, skipped, or this machine used the app before.
  */
 done: boolean, 
 /**
- * Còn nợ một lời mời dạo một vòng, đưa ra sau response đầu tiên.
+ * A tour is still owed, offered after the first response.
  */
 tourDue: boolean, };
 
 export type ItemFacts = { path: string, 
 /**
- * Tính từ thư mục của workspace.
+ * Relative to the workspace directory.
  */
 inside: string, 
 /**
@@ -2510,7 +2522,7 @@ inside: string,
  */
 size: number, 
 /**
- * Mili giây từ 1970. Ổ đĩa không ghi ngày tạo thì trống.
+ * Unix milliseconds. Empty when the disk records no creation time.
  */
 created: number | null, modified: number | null, git: GitFacts, };
 
@@ -2519,17 +2531,17 @@ export type ItemHistory = { id: string, };
 export type ItemId = { id: string, };
 
 /**
- * Một phần tử cùng mọi thứ bên trong.
+ * An item with everything inside.
  */
 export type ItemTree = { id: string, doc: Doc, children: Array<ItemTree>, };
 
 export type ItemView = { id: string, kind: Kind, doc: Doc, 
 /**
- * Gửi lại khi lưu, để biết file có bị sửa từ bên ngoài không.
+ * Sent back on save, to detect outside edits.
  */
 revision: string, path: string, 
 /**
- * ID các cấp chứa phần tử, collection đứng đầu.
+ * IDs of the containing levels, collection first.
  */
 ancestors: Array<string>, };
 
@@ -2537,13 +2549,13 @@ export type Join = { server: string, workspace?: string, };
 
 export type JsonOptions = { 
 /**
- * JSONPath tới mảng chứa các dòng. Trống là mảng object đầu tiên gặp.
+ * JSONPath to the array holding the rows. Empty means the first array of objects found.
  */
 rows?: string, };
 
 export type JsonPlace = { path: string, 
 /**
- * `string`, `number`, `integer`, `boolean`, `object`, `array` hoặc `null`.
+ * `string`, `number`, `integer`, `boolean`, `object`, `array` or `null`.
  */
 kind: string, };
 
@@ -2559,17 +2571,17 @@ export type KeystoreAwsProfile = { name: string, needsLogin: boolean, problem: s
 
 export type KeystoreEntry = { name: string, place: string, folder: boolean, 
 /**
- * Tên mục trong két đã lấy từ đúng chỗ này.
+ * Name of the vault item taken from exactly this place.
  */
 linked: string | null, };
 
 export type KeystoreFailure = { 
 /**
- * Tên kết nối.
+ * Connection name.
  */
 store: string, 
 /**
- * Tên mục trong két.
+ * Vault item name.
  */
 item: string, };
 
@@ -2577,7 +2589,7 @@ export type KeystoreId = { id: string, };
 
 export type KeystoreList = { stores: Array<KeystoreView>, 
 /**
- * Tên những kho do một bản app mới hơn tạo ra, bản này không đọc được.
+ * Names of stores created by a newer app that this one cannot read.
  */
 unreadable: Array<string>, };
 
@@ -2589,53 +2601,53 @@ export type KeystoreSignInState = "waiting" | "done" | "failed" | "cancelled";
 
 export type KeystoreSignInView = { 
 /**
- * ID của kết nối.
+ * Connection ID.
  */
 store: string, step: Step, state: KeystoreSignInState, 
 /**
- * Trang phải mở.
+ * The page to open.
  */
 url: string | null, 
 /**
- * Mã phải xác nhận trên trang đó.
+ * The code to confirm on that page.
  */
 code: string | null, until: number | null, error: string | null, };
 
 export type KeystoreState = { "type": "ready", 
 /**
- * Hạn của phiên, mili giây từ 1970.
+ * Session expiry, Unix milliseconds.
  */
 until: number | null, } | { "type": "signedOut" } | { "type": "noCredentials" } | { "type": "signingIn" } | { "type": "failed", reason: string, at: number, } | { "type": "locked" };
 
 export type KeystoreTools = { 
 /**
- * Những chương trình tìm thấy trên máy.
+ * Programs found on the machine.
  */
 found: Array<string>, 
 /**
- * Có `~/.vault-token` của lệnh `vault`.
+ * There is the `~/.vault-token` of the `vault` command.
  */
 vaultTokenFile: boolean, awsProfiles: Array<KeystoreAwsProfile>, 
 /**
- * `false` khi bản này không được chạy chương trình.
+ * `false` when this build may not run programs.
  */
 programs: boolean, };
 
 export type KeystoreView = { id: string, name: string, config: Config, remember: boolean, 
 /**
- * Tên những khóa đăng nhập đã điền. Giá trị của chúng không bao giờ rời phía Rust.
+ * Names of the sign-in keys filled in. Their values never leave Rust.
  */
 filled: Array<string>, state: KeystoreState, 
 /**
- * Cách đăng nhập, khi có gì để đăng nhập.
+ * How to sign in, when there is something to sign in to.
  */
 step: Step | null, 
 /**
- * Đang giữ một phiên đăng nhập, nên đăng xuất được.
+ * Holds a session, so can sign out.
  */
 signedIn: boolean, 
 /**
- * Số mục trong két lấy từ kho này.
+ * Vault items taken from this store.
  */
 items: number, };
 
@@ -2643,11 +2655,11 @@ export type Kind = "collection" | "folder" | "request" | "environment" | "datase
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
- * Vì sao không đọc được `s1post.yaml`.
+ * Why `s1post.yaml` cannot be read.
  */
 problem: string | null, 
 /**
- * Nhánh Git đang đứng, hoặc mã commit rút gọn khi không đứng ở nhánh nào.
+ * The current Git branch, or short commit hash when on none.
  */
 branch: string | null, look: Look | null, };
 
@@ -2655,85 +2667,85 @@ export type Language = "system" | "vi" | "en";
 
 export type LargeBody = { size: number, 
 /**
- * Số byte còn lại nếu chỉ giữ phần đầu.
+ * Bytes left when keeping only the head.
  */
 head: number, binary: boolean, };
 
 /**
- * Các biến không đi theo, hoặc đi theo mà không có giá trị.
+ * Variables that do not travel, or travel without values.
  */
 export type LeftVariables = { 
 /**
- * Tên collection hoặc environment chứa chúng.
+ * Name of the collection or environment holding them.
  */
 name: string, variables: Array<string>, };
 
 export type Level = "log" | "info" | "warn" | "error" | "debug";
 
 /**
- * Cho biết request này lấy nội dung từ một request khác.
+ * Says that this request takes its content from another request.
  */
 export type LinkDoc = { 
 /**
- * ID của bản gốc.
+ * ID of the original.
  */
 to: string, 
 /**
- * Những phần viết riêng. Phần không có ở đây thì đọc từ bản gốc, và không nằm trong file này.
+ * The parts written here. A part not listed is read from the original and is not in this file.
  */
 own: Array<LinkPart>, };
 
 export type LinkMany = { store: string, items: Array<NewLink>, 
 /**
- * Chung cho mọi mục.
+ * Shared by every item.
  */
 domains?: Array<string>, };
 
 export type LinkNode = { to: string, 
 /**
- * Không còn thấy bản gốc trong workspace.
+ * The original is no longer in the workspace.
  */
 lost: boolean, };
 
 /**
- * Một phần của request theo bản gốc hoặc viết riêng được. Mỗi phần ứng với một mục người dùng
- * thấy trong khung soạn.
+ * A part of a request that can follow the original or be written separately. Each part
+ * matches one section the user sees in the editor.
  */
 export type LinkPart = "name" | "address" | "params" | "auth" | "headers" | "body" | "scripts" | "settings" | "docs" | "examples";
 
 export type LinkState = { mode: SyncMode, phase: Phase, why: StopReason | null, 
 /**
- * Câu nói vì sao đang dừng hay mất mạng.
+ * A sentence saying why it stopped or is offline.
  */
 message: string | null, 
 /**
- * Số thay đổi server chưa nhận.
+ * Changes the server has not received.
  */
 pending: number, 
 /**
- * Số chỗ đụng nhau đang chờ chọn.
+ * Conflicts waiting for a choice.
  */
 questions: number, 
 /**
- * Số thứ đang chờ: file hỏng, cần app mới hơn, không được sửa.
+ * Things waiting: broken files, needing a newer app, not editable.
  */
 held: number, syncedAt: number | null, server: ServerRef | null, 
 /**
- * Tên đăng nhập đang dùng với server đó.
+ * User name in use on that server.
  */
 account: string | null, removals: Array<Removal>, branch: BranchNote | null, 
 /**
- * ID những phần tử đang có câu hỏi.
+ * IDs of items with open conflicts.
  */
 asking: Array<string>, 
 /**
- * Workspace nằm trong một repo Git.
+ * The workspace is in a Git repository.
  */
 git: boolean, };
 
 export type LinkVaultItem = { 
 /**
- * Thiếu là thêm mục mới.
+ * Missing adds a new item.
  */
 id?: string, name: string, store: string, place: string, domains?: Array<string>, note?: string, };
 
@@ -2743,21 +2755,21 @@ export type ListTemplates = { language: TemplateLanguage, };
 
 export type LoadDatasetSource = { id: string, doc?: DatasetDoc, source: string, 
 /**
- * Đọc lại file dù đã có bản đệm.
+ * Reads the file again even with a cache.
  */
 fresh?: boolean, job: string, };
 
 /**
- * Những gì máy này giữ cho một workspace mà thư mục của nó không có.
+ * What this machine keeps for a workspace that its directory does not.
  */
 export type LocalData = { secrets: number, drafts: number, history: number, trash: number, };
 
 /**
- * Giá trị riêng của máy này cho một biến.
+ * This machine's own value of a variable.
  */
 export type LocalValue = { name: string, 
 /**
- * `null` khi là bí mật, hoặc khi script đã xóa biến.
+ * `null` when secret, or deleted by a script.
  */
 value: JsonValue | null, secret: boolean, removed: boolean, };
 
@@ -2767,7 +2779,7 @@ export type LocatedFile = { path: string, };
 
 export type LogEntry = { id: number, at: number, what: string, item: string, kind: string, 
 /**
- * Tên phần tử, hoặc số đếm với dòng kể tổng.
+ * The item name, or a count for summary rows.
  */
 name: string, by: string, };
 
@@ -2775,13 +2787,13 @@ export type LogName = { log: string, };
 
 export type LogPage = { 
 /**
- * Chỉ lấy những dòng cũ hơn dòng này.
+ * Only rows older than this one.
  */
 before?: number, };
 
 export type LoginAnswer = { login: string, 
 /**
- * Cả địa chỉ trên thanh trình duyệt sau khi đăng nhập xong.
+ * The whole browser address after signing in.
  */
 address: string, };
 
@@ -2790,69 +2802,71 @@ export type LoginOf = { login: string, };
 export type LoginState = "waiting" | "exchanging" | "done" | "failed" | "cancelled";
 
 /**
- * Việc người dùng phải làm.
+ * What the user has to do.
  */
 export type LoginStep = { "type": "browser", 
 /**
- * Trang đăng nhập phải mở.
+ * The sign-in page to open.
  */
 url: string, 
 /**
- * Nơi trình duyệt quay về.
+ * Where the browser returns.
  */
 callback: string, 
 /**
- * App tự nhận được câu trả lời. Không thì phải bắt ở cửa sổ đăng nhập, hoặc dán tay.
+ * The app receives the answer itself. Otherwise catch it in the sign-in window or paste
+ * it.
  */
 listens: boolean, } | { "type": "device", code: string, page: string, 
 /**
- * Trang đã điền sẵn mã.
+ * The page with the code filled in.
  */
 filledPage: string | null, };
 
 export type LoginView = { 
 /**
- * Tên do giao diện đặt.
+ * A name the UI gives.
  */
 id: string, state: LoginState, step: LoginStep | null, 
 /**
- * Lúc app thôi chờ, mili giây từ 1970.
+ * When the app stops waiting, Unix milliseconds.
  */
 until: number | null, 
 /**
- * Có câu trả lời bị từ chối nhưng app vẫn chờ.
+ * An answer was rejected but the app is still waiting.
  */
 notice: string | null, error: string | null, token: TokenView | null, };
 
 export type Look = { 
 /**
- * Dạng `#rrggbb`. Trống là dùng màu của app.
+ * `#rrggbb`. Empty uses the app's colour.
  */
 accent: string, tint: Tint, };
 
 export type LookAtFile = { 
 /**
- * Tuyệt đối, hoặc tính từ thư mục workspace.
+ * Absolute, or relative to the workspace directory.
  */
 path: string, options?: ReadOptions, };
 
 export type LookForTools = { 
 /**
- * Hỏi lại shell, vì người dùng có thể vừa cài thêm. Hỏi shell có khi mất vài giây.
+ * Ask the shell again, since the user may have just installed something. Asking can take
+ * seconds.
  */
 again?: boolean, };
 
 export type MadeExample = { 
 /**
- * `null` khi body quá lớn và phải hỏi trước, xem `large`.
+ * `null` when the body is too large and must be confirmed, see `large`.
  */
 example: ExampleDoc | null, 
 /**
- * Số chỗ đã che vì là bí mật.
+ * Places masked as secret.
  */
 masked: number, 
 /**
- * Body nhị phân có chứa bí mật nên không được giữ.
+ * The binary body holds a secret so it was not kept.
  */
 bodyDropped: boolean, large: LargeBody | null, };
 
@@ -2860,29 +2874,29 @@ export type MadeFromCall = { item: string, example: string, };
 
 export type MadeMock = { mock: string, 
 /**
- * Collection mà mock dùng, khi có.
+ * The collection the mock uses, if any.
  */
 collection: string | null, 
 /**
- * `true` khi collection vừa được tạo cùng mock.
+ * `true` when the collection was just created with the mock.
  */
 created: boolean, 
 /**
- * Những gì không chuyển được.
+ * What could not be converted.
  */
 warnings: Array<string>, };
 
 export type MakeExample = { 
 /**
- * `SendReport::id` của response còn trong bộ nhớ.
+ * `SendReport::id` of the response still in memory.
  */
 report: string, response: ResponseView, 
 /**
- * Request như lúc gửi.
+ * The request as sent.
  */
 request: Compose, name: string, 
 /**
- * Câu trả lời khi body quá lớn.
+ * The answer when the body is too large.
  */
 keep?: KeepBody, };
 
@@ -2890,15 +2904,15 @@ export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec",
 
 export type MakeMock = { from: MakeFrom, 
 /**
- * Môi trường cung cấp biến cho mẫu trả lời.
+ * The environment providing variables for response templates.
  */
 environment?: string, 
 /**
- * Trả lời bằng code. Chỉ dùng cho collection và tài liệu API; bỏ trống là trả lời bằng ví dụ.
+ * Answer with code. Only for collections and API documents; empty answers with examples.
  */
 code?: MockMode, 
 /**
- * Code tự sinh lại khi nguồn đổi mà chưa ai sửa tay.
+ * Code regenerates when the source changes and nobody has edited it.
  */
 sync?: boolean, };
 
@@ -2910,57 +2924,57 @@ export type MediaPiece = "opening" | "middle";
 
 export type Message = { headers: Array<[string, string]>, body: string, 
 /**
- * `body` là base64 vì không phải chữ.
+ * `body` is base64 because it is not text.
  */
 base64: boolean, 
 /**
- * Chỉ giữ phần đầu.
+ * Only the start is kept.
  */
 cut: boolean, };
 
 export type MessageFilter = { side?: MessageSide, 
 /**
- * Chỉ những nhãn này.
+ * Only these labels.
  */
 labels?: Array<string>, hiddenLabels?: Array<string>, 
 /**
- * Tìm trong nhãn, thẻ và nội dung, không phân biệt hoa thường.
+ * Search labels, tags and content, ignoring case.
  */
 text?: string, };
 
 /**
- * Vị trí đếm từ tin khớp đầu tiên của phiên, tin cũ nhất là 0. Nhờ vậy vị trí của một tin không đổi
- * khi có tin mới hay tin cũ bị bỏ.
+ * Positions count from the session's first matching message, the oldest being 0, so a message's
+ * position does not change as messages arrive or are dropped.
  */
 export type MessagePage = { 
 /**
- * Những tin còn giữ trong đoạn vị trí đã xin, theo thứ tự vị trí.
+ * Held messages within the asked positions, in position order.
  */
 rows: Array<MessageRow>, 
 /**
- * Vị trí ngay sau tin khớp mới nhất.
+ * The position right after the newest match.
  */
 total: number, 
 /**
- * Số tin khớp đã bị bỏ, cũng là vị trí của tin khớp cũ nhất còn giữ.
+ * Matches dropped, which is also the position of the oldest held match.
  */
 base: number, 
 /**
- * Số tin của phiên đã bị bỏ, khớp hay không.
+ * Messages of the session dropped, matching or not.
  */
 dropped: number, 
 /**
- * Số thứ tự của tin cũ nhất còn giữ.
+ * Sequence number of the oldest held message.
  */
 oldest: number | null, };
 
 export type MessageRow = { seq: number, 
 /**
- * Mili giây từ 1970.
+ * Unix milliseconds.
  */
 at: number, side: MessageSide, label: string, tags: Array<[string, string]>, kind: PayloadKind, preview: string, 
 /**
- * Số byte của cả nội dung.
+ * Bytes of the whole content.
  */
 size: number, state: string, pair: number | null, };
 
@@ -2968,232 +2982,233 @@ export type MessageSide = "received" | "sent" | "other";
 
 export type MessageText = { 
 /**
- * Mili giây từ tin ngay trước đó trong phiên.
+ * Milliseconds since the previous message of the session.
  */
 sincePrevious: number | null, kind: PayloadKind, text: string, 
 /**
- * Chữ chỉ là phần đầu của nội dung.
+ * The text is only the start of the content.
  */
 cut: boolean, 
 /**
- * Số byte của cả nội dung.
+ * Number of bytes of the whole content.
  */
 size: number, };
 
 export type MetricsBin = { 
 /**
- * Mili giây bắt đầu khoảng này.
+ * Start of this bucket, in milliseconds.
  */
 at: number, numbers: MetricsNumbers, };
 
 /**
- * Số liệu của những lượt trong một khoảng.
+ * Statistics of the runs in one bucket.
  */
 export type MetricsNumbers = { 
 /**
- * Số lượt đã thật sự gửi.
+ * Runs that really sent.
  */
 runs: number, 
 /**
- * Số lượt monitor hỏng, kể cả lượt bị chặn.
+ * Failed runs, blocked ones included.
  */
 failed: number, 
 /**
- * Số lượt theo lịch không chạy.
+ * Scheduled runs that did not happen.
  */
 missed: number, 
 /**
- * Mili giây chờ server, tính trên mọi request.
+ * Milliseconds waiting on servers, over all requests.
  */
 average: number | null, p95: number | null, };
 
 export type MetricsParams = { id: string, from: number, to: number, 
 /**
- * Số khoảng chia đều, tối đa 120.
+ * Number of equal buckets, at most 120.
  */
 bins: number, };
 
 /**
- * Một lỗi của giao diện mà không nơi nào đón.
+ * A UI error nothing caught.
  */
 export type Mishap = { 
 /**
- * Phần bị hỏng, ví dụ `tab:item`.
+ * The broken part, such as `tab:item`.
  */
 place: string, name: string, message: string, stack: string, };
 
 /**
- * Làm gì với những lượt đã lỡ vì máy tắt, ngủ hay app đóng.
+ * What to do with runs missed because the machine was off, asleep or the app closed.
  */
 export type Missed = "once" | "skip";
 
 export type Mixed = { 
 /**
- * Phần tử sẽ thành như thế này, dạng YAML.
+ * What the item will become, as YAML.
  */
 text: string, };
 
 export type Mixing = { question: string, 
 /**
- * Khóa của những chỗ lấy của bản kia.
+ * Keys of places taken from the other version.
  */
 other: Array<string>, 
 /**
- * Hiện cả giá trị bí mật gõ thẳng vào.
+ * Also shows typed secrets.
  */
 reveal: boolean, };
 
 export type MockAddress = { 
 /**
- * ID môi trường chứa biến.
+ * ID of the environment holding the variables.
  */
 environment: string, name: string, };
 
 /**
- * Mock trả lời bằng gì.
+ * What the mock answers with.
  */
 export type MockAnswers = "examples" | "code";
 
 /**
- * Đếm nhanh các lời gọi của một lần chạy.
+ * Quick counts of the calls of one run.
  */
 export type MockCounts = { total: number, matched: number, unmatched: number, faulted: number, 
 /**
- * Số lời gọi không ghi kịp.
+ * Number of calls not recorded in time.
  */
 dropped: number, 
 /**
- * Số lần gọi của từng request.
+ * Number of calls of each request.
  */
 requests: { [key in string]: number }, };
 
 export type MockDoc = { name: string, description: string, 
 /**
- * ID collection cung cấp ví dụ.
+ * ID of the collection that provides the examples.
  */
 collection: string | null, 
 /**
- * ID môi trường cung cấp giá trị biến cho mẫu trả lời.
+ * ID of the environment that provides variable values for response templates.
  */
 environment: string | null, port: number, 
 /**
- * Trả các header cho phép trình duyệt gọi từ trang khác.
+ * Send the headers that let a browser call from another page.
  */
 cors: boolean, match: MockMatch, 
 /**
- * Biến địa chỉ gốc mà app trỏ vào mock này.
+ * The base URL variable the app points at this mock.
  */
 address: MockAddress | null, answers?: MockAnswers, 
 /**
- * Body lớn hơn mức này thì code không nhận sẵn trong `req.body`, ví dụ `5mb` hay `unlimited`.
+ * A body larger than this is not preloaded into `req.body` for code, for example `5mb` or
+ * `unlimited`.
  */
 maxBody?: string, 
 /**
- * Mỗi phiên gọi giữ state riêng.
+ * Each session keeps its own state.
  */
 sessions?: boolean, 
 /**
- * Nguồn mà code được sinh ra từ đó.
+ * The source the code was generated from.
  */
 from?: MockFrom, scenarios: Array<MockScenario>, 
 /**
- * Các file trong `lib/`. Chỉ có ở bản đọc từ thư mục của mock; bản đọc riêng từ YAML để
- * `null`, và ghi bản đó không đụng tới file nào.
+ * The files in `lib/`. Present only when read from the mock's folder; a copy read from the
+ * YAML alone has `null`, and writing it touches no files.
  */
 helpers?: Array<MockHelper>, };
 
 export type MockEndpoints = { endpoints: Array<EndpointView>, 
 /**
- * Địa chỉ khai bằng `// @endpoint` trong code.
+ * The address declared by `// @endpoint` in code.
  */
 code: Array<CodeEndpoint>, warnings: Array<string>, 
 /**
- * Vì sao mock chưa chạy được.
+ * Why the mock cannot run yet.
  */
 problem: string | null, };
 
 /**
- * Những điều cố ý làm sai để thử app.
+ * Things done wrong on purpose to test an app.
  */
 export type MockFaults = { 
 /**
- * Mili giây chờ trước khi trả lời.
+ * Milliseconds to wait before answering.
  */
 delayMs?: number, 
 /**
- * Có thì độ chờ là ngẫu nhiên từ `delay_ms` tới số này.
+ * When set, the delay is random between `delay_ms` and this number.
  */
 delayMaxMs?: number, 
 /**
- * Quá số lần gọi này trong một phút thì trả 429.
+ * Beyond this many calls in one minute, answer 429.
  */
 perMinute?: number, 
 /**
- * Chừng này lần gọi đầu của mỗi địa chỉ thì lỗi.
+ * This many first calls to each address fail.
  */
 failFirst?: number, 
 /**
- * Status khi lỗi. Không có `fail_first` thì mọi lần gọi đều trả status này.
+ * Status for failures. Without `fail_first`, every call returns it.
  */
 status?: number, 
 /**
- * Phần trăm lần gọi trả lỗi 5xx ngẫu nhiên.
+ * Percentage of calls that return a random 5xx error.
  */
 chaosPercent?: number, end?: FaultEnd, 
 /**
- * Chỉ áp cho các địa chỉ này, ví dụ `POST /orders/*`. Trống là mọi địa chỉ.
+ * Apply only to these addresses, for example `POST /orders/*`. Empty means every address.
  */
 only: Array<string>, };
 
 export type MockFile = { 
 /**
- * Như `require` trong code viết: `data/…` hoặc `../_lib/…`.
+ * As the code's `require` writes it: `data/…` or `../_lib/…`.
  */
 name: string, path: string, size: number, 
 /**
- * `null` khi không phải chữ.
+ * `null` when not text.
  */
 text: string | null, };
 
 export type MockFrom = { kind: MockSourceKind, 
 /**
- * ID collection, đường dẫn hay link. Nhiều file dữ liệu thì mỗi dòng một đường dẫn.
+ * Collection ID, path or link. Several data files are one path per line.
  */
 ref: string, mode: MockMode, 
 /**
- * Băm của các file đã sinh lần gần nhất.
+ * Hash of the files from the last generation.
  */
 hash: string, 
 /**
- * Nguồn đổi mà code chưa bị sửa tay thì sinh lại luôn.
+ * Regenerate right away when the source changes and the code has not been edited by hand.
  */
 sync: boolean, };
 
 /**
- * Một file dùng chung trong `lib/`.
+ * A shared file in `lib/`.
  */
 export type MockHelper = { 
 /**
- * Tên file không kèm `.js`.
+ * File name without `.js`.
  */
 name: string, code: string, };
 
 export type MockId = { mock: string, };
 
 /**
- * Cách chọn ví dụ ngoài method và đường dẫn.
+ * How to pick an example beyond method and path.
  */
 export type MockMatch = { 
 /**
- * Body của request gửi tới phải bằng body của ví dụ.
+ * The incoming request body must equal the example's body.
  */
 body: boolean, 
 /**
- * Tên các header phải bằng header của ví dụ.
+ * Headers with these names must equal the example's headers.
  */
 headers: Array<string>, 
 /**
- * Chấp nhận một đoạn đường dẫn gõ sai chút ít.
+ * Accept a path segment with a small typo.
  */
 loose: boolean, };
 
@@ -3207,55 +3222,56 @@ export type MockRunIds = { ids: number[], };
 
 export type MockRunView = { id: number, mock: string, name: string, 
 /**
- * `app`, `cli` hoặc `run`.
+ * `app`, `cli` or `run`.
  */
 source: string, at: number, endedAt: number | null, 
 /**
- * `running`, `stopped` hoặc `interrupted`.
+ * `running`, `stopped` or `interrupted`.
  */
 state: string, port: number, counts: MockCounts, };
 
 export type MockRunning = { mock: string, 
 /**
- * `null` khi một chương trình khác trên máy đang chạy mock này, ví dụ lệnh `s1post mock run`.
+ * `null` when another program on the machine runs this mock, such as `s1post mock run`.
  */
 run: number | null, port: number, url: string, 
 /**
- * Địa chỉ cho máy khác trong mạng, khi lần chạy này cho phép.
+ * Address for other machines on the network, when this run allows it.
  */
 lanUrl: string | null, scenario: string, 
 /**
- * Lỗi giả chỉnh riêng cho lần chạy này.
+ * Faults set for this run only.
  */
 faults: MockFaults | null, busy: PortBusy | null, counts: MockCounts, 
 /**
- * Chỗ code đang hỏng; bản chạy được gần nhất vẫn trả lời.
+ * Where the code is broken; the last working version still answers.
  */
 problem: CodeProblem | null, };
 
 export type MockRuns = { 
 /**
- * Bỏ trống là của mọi mock.
+ * Empty means every mock.
  */
 mock?: string, };
 
 export type MockScenario = { 
 /**
- * Chữ thường, số, `-` và `_`, vì tên đi được trong header.
+ * Lowercase letters, digits, `-` and `_`, because the name travels in a header.
  */
 name: string, default: boolean, 
 /**
- * ID request tới ID ví dụ luôn trả về cho request đó.
+ * Request ID to the ID of the example always returned for that request.
  */
 pins: { [key in string]: string }, faults: MockFaults, 
 /**
- * Nội dung file `<tên>.js`. `null` khi chưa đọc từ thư mục, hoặc kịch bản không có code.
+ * Content of the `<name>.js` file. `null` when not read from the folder, or the scenario has
+ * no code.
  */
 code?: string, };
 
 export type MockSettings = { 
 /**
- * Số lần chạy được giữ lại của mỗi mock.
+ * Runs kept per mock.
  */
 keep: number, };
 
@@ -3263,58 +3279,60 @@ export type MockSourceKind = "collection" | "spec" | "rows" | "sample" | "datase
 
 export type MockStateView = { 
 /**
- * Phiên đang có dữ liệu. Phiên trống là phiên chung.
+ * Sessions holding data. The empty session is the shared one.
  */
 sessions: Array<string>, session: string, values: Record<string, unknown>, };
 
 export type MockStates = { mock: string, session?: string, 
 /**
- * Xem state lúc một lần chạy đã qua kết thúc.
+ * The state when a past run ended.
  */
 run?: number, };
 
 export type MockTemplate = "users" | "products" | "orders" | "posts";
 
 /**
- * Collection đã khác đi thế nào so với lúc người dùng chốt danh sách request.
+ * How a collection differs from when the user fixed the request list.
  */
 export type MonitorChanges = { 
 /**
- * Request mới, monitor chưa chạy.
+ * New requests the monitor has not run.
  */
 added: Array<ChangedRequest>, 
 /**
- * Request không còn nữa.
+ * Requests that are gone.
  */
 removed: Array<ChangedRequest>, };
 
 /**
- * Lịch chạy một collection, một folder hay vài request, nằm ở `monitors/<tên>.yaml`.
+ * The schedule for running a collection, a folder or a few requests, in `monitors/<name>.yaml`.
  *
- * File chỉ nói chạy gì và khi nào. Có chạy trên một máy hay không thì máy đó tự giữ.
+ * The file only says what to run and when. Whether it runs on a given machine is that machine's
+ * own choice.
  */
 export type MonitorDoc = { name: string, description: string, 
 /**
- * ID của collection, folder hay request được chạy.
+ * ID of the collection, folder or request to run.
  */
 targets: Array<string>, 
 /**
- * ID của mọi request có mặt lúc người dùng chọn request hay xếp thứ tự. Request ngoài danh sách
- * này không tự chạy. Trống là luôn chạy đúng những gì collection đang có.
+ * IDs of every request present when the user picked requests or ordered them. Requests outside
+ * this list do not run on their own. Empty always runs exactly what the collection has.
  */
 known: Array<string>, schedule: Schedule, run: RunConfig, 
 /**
- * Cách gửi riêng của monitor, đè lên cài đặt chung của app. Cài đặt của request vẫn thắng.
+ * Send settings of the monitor, overriding the app's general settings. Request settings still
+ * win.
  */
 send: SendSettings, alert: AlertDoc, };
 
 export type MonitorFile = { summary: MonitorSummary, doc: MonitorDoc, 
 /**
- * Đưa lại khi lưu, để không đè lên sửa đổi từ bên ngoài.
+ * Passed back on save, so an outside change is not overwritten.
  */
 revision: string, 
 /**
- * Mục trong két monitor được giữ bản chép.
+ * Vault items the monitor may copy.
  */
 vaultCopies: Array<string>, };
 
@@ -3324,72 +3342,72 @@ export type MonitorId = { id: string, };
 
 export type MonitorMetrics = { total: MetricsNumbers, bins: Array<MetricsBin>, 
 /**
- * Hỏng nhiều đứng trước, rồi tới chậm nhất.
+ * Most failures first, then slowest.
  */
 requests: Array<RequestMetrics>, };
 
 export type MonitorPoint = { id: number, 
 /**
- * Lần chạy còn xem được chi tiết. `null` khi lượt này không gửi gì.
+ * The run whose details can be viewed. `null` when this one sent nothing.
  */
 run: number | null, at: number, 
 /**
- * Mốc giờ theo lịch mà lượt này phục vụ.
+ * The scheduled time this run serves.
  */
 slot: number | null, trigger: RunTrigger, outcome: PointOutcome, 
 /**
- * Chuyện chính đã xảy ra, rỗng khi mọi thứ đạt.
+ * The main thing that happened, empty when everything passed.
  */
 note: string, 
 /**
- * Mili giây.
+ * Milliseconds.
  */
 elapsed: number, requests: number, 
 /**
- * Số request hỏng.
+ * Failed requests.
  */
 bad: number, tests: number, testsFailed: number, 
 /**
- * Mili giây trung bình chờ server.
+ * Average milliseconds waiting on the server.
  */
 average: number | null, items: Array<PointItem>, };
 
 /**
- * Giữ lại bao nhiêu từ những lượt của mỗi monitor.
+ * How much of each monitor's runs to keep.
  */
 export type MonitorSettings = { 
 /**
- * Số lần chạy gần nhất còn xem được chi tiết.
+ * Recent runs whose details stay viewable.
  */
 keepRuns: number, 
 /**
- * Số lần chạy hỏng gần nhất còn xem được chi tiết.
+ * Recent failed runs whose details stay viewable.
  */
 keepBad: number, 
 /**
- * Số ngày giữ kết quả từng lượt.
+ * Days to keep run results.
  */
 keepDays: number, };
 
 export type MonitorSummary = { id: string, name: string, description: string, 
 /**
- * Đường dẫn file tính từ thư mục workspace. Rỗng khi monitor đã xóa.
+ * File path relative to the workspace. Empty when the monitor was deleted.
  */
 path: string, targets: Array<string>, environment: string | null, schedule: Schedule, 
 /**
- * Chạy theo lịch trên máy này.
+ * Runs on schedule on this machine.
  */
 enabled: boolean, health: MonitorHealth, 
 /**
- * Số lượt hỏng liền nhau tính tới lượt mới nhất.
+ * Consecutive failures up to the latest run.
  */
 failures: number, last: MonitorPoint | null, 
 /**
- * Mốc giờ kế tiếp theo lịch, khi đang bật.
+ * Next scheduled time, when on.
  */
 nextAt: number | null, running: boolean, 
 /**
- * Vì sao monitor không chạy được theo lịch: file hỏng hay lịch sai.
+ * Why the monitor cannot run on schedule: broken file or bad schedule.
  */
 problem: string | null, removedAt: number | null, };
 
@@ -3397,11 +3415,11 @@ export type MoveItems = { ids: Array<string>, place: Spot, };
 
 export type MoveParams = { 
 /**
- * Thư mục của workspace cần làm, thiếu là workspace đang mở.
+ * Directory of the workspace to fix; missing means the open one.
  */
 root?: string, 
 /**
- * Bản đang sửa của mọi phần tử khác với file.
+ * Edited versions of every item that differ from the file.
  */
 drafts: Array<ScanItem>, places: Array<ScanSpotRef>, target: MoveTarget, };
 
@@ -3409,66 +3427,66 @@ export type MoveTarget = { "kind": "variable" } | { "kind": "vault", name: strin
 
 export type Moved = { 
 /**
- * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
+ * Old places of every moved item, to undo with `item.putBack`.
  */
 undo: Array<Placed>, brought: Brought | null, };
 
 /**
- * Một lần chuyển phần tử, đủ để đưa về.
+ * One item move, enough to revert.
  */
 export type MovedItems = { created: Array<string>, trash: Array<string>, };
 
 export type MovedSecret = { 
 /**
- * Tên biến hoặc tên mục trong két đang giữ giá trị.
+ * Name of the variable or vault item holding the value.
  */
 name: string, 
 /**
- * Số chỗ đã thay.
+ * Places replaced.
  */
 places: number, };
 
 /**
- * Đăng nhập là những workspace đang nối với server cũ chuyển sang nói chuyện với địa chỉ này.
+ * Signing in moves workspaces connected to the old server to this address.
  */
 export type MovedServer = { 
 /**
- * Địa chỉ đang nhớ của server đó.
+ * The remembered address of that server.
  */
 from: string, workspaces: Array<string>, };
 
 export type NameForFolder = { name: string, };
 
 /**
- * Một environment có biến mà các phần tử sắp chuyển đang dùng.
+ * An environment with variables the moving items use.
  */
 export type NeededEnvironment = { id: string, name: string, color: string, 
 /**
- * Tên các biến được dùng tới.
+ * Names of the used variables.
  */
 uses: Array<string>, 
 /**
- * Tên các biến bí mật có giá trị trên máy này. Giá trị của chúng sẽ không đi theo.
+ * Names of secret variables with a value on this machine. Their values do not travel.
  */
 secrets: Array<string>, 
 /**
- * Nơi nhận đã có environment này.
+ * The destination already has this environment.
  */
 exists: boolean, };
 
 export type Needs = { environments: Array<NeededEnvironment>, secrets: Array<LeftVariables>, 
 /**
- * Các biến được dùng tới nhưng nằm ở collection không chuyển theo.
+ * Used variables living in collections that do not move.
  */
 variables: Array<LeftVariables>, 
 /**
- * Tên những phần tử còn chữ chưa lưu. Chữ đó không nằm trong file nên không đi theo.
+ * Names of items with unsaved text. That text is not in the file and does not travel.
  */
 unsaved: Array<string>, };
 
 export type NeedsOf = { ids: Array<string>, from?: string, to?: string, 
 /**
- * Folder hoặc collection sẽ nhận, khi chuyển trong cùng một workspace.
+ * The receiving folder or collection, for moves within one workspace.
  */
 into?: string, };
 
@@ -3476,7 +3494,7 @@ export type NewLink = { name: string, place: string, };
 
 export type NextRuns = { cron: string, 
 /**
- * Rỗng là múi giờ của máy.
+ * Empty means the machine's time zone.
  */
 timezone: string, };
 
@@ -3485,7 +3503,7 @@ export type NoParams = Record<symbol, never>;
 export type NodesParams = { ids: Array<string>, };
 
 /**
- * Tham số của phương thức không cần tham số.
+ * Parameters of a method that needs none.
  */
 export type Nothing = Record<symbol, never>;
 
@@ -3495,13 +3513,13 @@ export type OnTaken = "keep" | "replace";
 
 export type OneCall = { run: number, seq: number, 
 /**
- * Người dùng vừa bấm xem giá trị đã che.
+ * The user just asked to reveal masked values.
  */
 open?: boolean, };
 
 export type OnePassword = { signIn: OnePasswordSignIn, 
 /**
- * Địa chỉ hoặc ID tài khoản, khi máy có nhiều tài khoản.
+ * Account URL or ID, when the machine has several accounts.
  */
 account: string, };
 
@@ -3511,19 +3529,19 @@ export type OpenWorkspace = { path: string, };
 
 export type OpenedHistory = { request: SentRequest, 
 /**
- * `false` khi body của response không được lưu, do cài đặt hoặc do quá lớn.
+ * `false` when the response body was not stored, by setting or size.
  */
 bodySaved: boolean, report: SendReport, };
 
 export type OpenedRun = { entry: RunEntry, setup: RunSetup, items: Array<RunItemInfo>, 
 /**
- * `null` khi còn đang chạy.
+ * `null` while running.
  */
 summary: RunSummary | null, };
 
 /**
- * Một lựa chọn để giao diện vẽ ra mà không cần biết nó dùng làm gì. Tên hiện cho người dùng do giao
- * diện đặt theo `id`, vì giao diện có nhiều ngôn ngữ.
+ * A choice the UI draws without knowing what it is for. The UI names it for the user
+ * by `id`, because the UI has several languages.
  */
 export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean, } | { "type": "number", default: number, max: number, } | { "type": "choice", default: string, values: Array<string>, } | { "type": "text", default: string, });
 
@@ -3532,67 +3550,67 @@ export type Origin = "environment" | "collection" | "globals" | "vault" | "datas
 export type OtherApp = "insomnia" | "thunderClient" | "bruno";
 
 /**
- * Một mục đang soạn, loại nào cũng được, cho những việc làm trước khi gửi hay nối.
+ * An item being composed, of any type, for work done before sending or connecting.
  */
 export type Outgoing = { doc: Doc, 
 /**
- * Mục đã lưu mà tài liệu là bản đang sửa.
+ * A saved item whose document is being edited.
  */
 item?: string, 
 /**
- * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ * Folder or collection holding the unsaved item.
  */
 parent?: string, environment?: string, 
 /**
- * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ * Draft ID of an unsaved item, so history knows which sends share a tab.
  */
 draft?: string, 
 /**
- * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ * Trial values for undeclared variables. For this send only; not saved.
  */
 trials?: { [key in string]: string }, 
 /**
- * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ * Answers for `{{?One-time code}}` variables. Not saved.
  */
 answers?: { [key in string]: string }, };
 
 export type OutlineNode = { kind: Kind, name: string, 
 /**
- * Chỉ có ở request.
+ * Requests only.
  */
 method: string | null, children: Array<OutlineNode>, };
 
 /**
- * Giá trị riêng của một biến không bí mật.
+ * The local value of a non-secret variable.
  */
 export type OwnValue = { name: string, value: JsonValue, 
 /**
- * Trạng thái "script đã xóa biến"; `value` khi đó không được dùng.
+ * The "script deleted this variable" state; `value` is then unused.
  */
 removed: boolean, };
 
 /**
- * Màu của app đang dùng, để trang không lạc lõng.
+ * The app's current colours, so the page does not look out of place.
  */
 export type PageTheme = { dark: boolean, background: string, surface: string, text: string, border: string, accent: string, };
 
 /**
- * Chữ của trang theo ngôn ngữ app đang dùng.
+ * The page text follows the app language.
  */
 export type PageWords = { title: string, error: string, blocked: string, blockedWhy: string, broken: string, 
 /**
- * Đứng trước số dòng của mẫu bị lỗi.
+ * Precedes the line number of a template error.
  */
 line: string, };
 
 export type Pair = { name: string, value: string, 
 /**
- * Giao diện che giá trị này tới khi người dùng bấm xem.
+ * The UI masks this until the user reveals it.
  */
 secret: boolean, };
 
 /**
- * Một cấp chứa request, và những gì request được hưởng từ cấp đó.
+ * A level containing a request, and what the request inherits from it.
  */
 export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, checks: Array<CheckDoc>, settings: SendSettings, };
 
@@ -3602,27 +3620,27 @@ export type ParsedCurl = { requests: Array<RequestDoc>, notes: Array<CurlNote>, 
 
 export type PartChange = { 
 /**
- * Khóa trong file, như `headers` hay `body`.
+ * Key in the file, such as `headers` or `body`.
  */
 part: string, kind: PartChangeKind, 
 /**
- * Dòng hay mục con bị đổi: tên header, biến, ví dụ, khóa cài đặt.
+ * The row or entry that changed: a header, variable or example name, a settings key.
  */
 name: string | null, 
 /**
- * Số dòng chữ khác nhau, với những mục là chữ nhiều dòng.
+ * Number of differing lines, for entries that are multi-line text.
  */
 lines: number | null, };
 
 export type PartChangeKind = "added" | "removed" | "changed";
 
 /**
- * Một phần của body `multipart/form-data`.
+ * One part of a `multipart/form-data` body.
  */
 export type PartDoc = { name: string, type: PartKind, value: string, files: Array<string>, 
 /**
- * Nội dung file ở dạng base64, khi collection mang sẵn nội dung thay vì đường dẫn.
- * Đã chọn file trên máy thì bỏ qua.
+ * File content as base64, when the collection carries the content instead of a path. Ignored
+ * once a file on this machine is chosen.
  */
 content: string, contentType: string, fileName: string, description: string, enabled: boolean, };
 
@@ -3634,17 +3652,17 @@ export type PasswordKind = "userpass" | "ldap" | "okta";
 
 export type PasteCookies = { 
 /**
- * Nội dung header `Cookie`, hoặc một hay nhiều dòng `Set-Cookie`.
+ * A `Cookie` header value, or one or more `Set-Cookie` lines.
  */
 text: string, 
 /**
- * Dùng cho những cookie không tự ghi tên miền.
+ * For cookies that name no domain.
  */
 domain: string, };
 
 export type PastedCookies = { 
 /**
- * Có chỗ sai thì chưa thêm gì cả.
+ * With any fault nothing is added.
  */
 problem: CookieProblem | null, done: AddedCookies | null, };
 
@@ -3655,106 +3673,106 @@ export type PatternId = { id: string, };
 export type PatternTrial = { matches: Array<SampleMatch>, workspaces: Array<TriedWorkspace>, };
 
 /**
- * Cách viết nội dung thành chữ.
+ * How the content is written as text.
  */
 export type PayloadKind = "text" | "json" | "xml" | "html" | "base64" | "hex";
 
 export type Peek = { 
 /**
- * Link mời hoặc địa chỉ gõ tay.
+ * Invite link or a typed address.
  */
 text: string, };
 
 /**
- * Địa chỉ này là server nào, trước khi gõ mật khẩu vào.
+ * Which server this address is, before typing a password into it.
  */
 export type Peeked = { address: string, 
 /**
- * Vân tay để ghim, dạng hex. `null` khi chứng chỉ được hệ điều hành tin.
+ * Fingerprint to pin, as hex. `null` when the operating system trusts the certificate.
  */
 pin: string | null, 
 /**
- * Vân tay vừa thấy mà không link mời nào xác nhận: người dùng phải tự so.
+ * A fingerprint just seen that no invite link confirms: the user must compare.
  */
 unconfirmed: boolean, 
 /**
- * Tên server này đã được thêm từ trước.
+ * This server name was added before.
  */
 known: string | null, 
 /**
- * Có khi nơi này tự xưng là một server đã biết mà không có gì chứng minh.
+ * Set when this place claims to be a known server without any proof.
  */
 moved: MovedServer | null, };
 
 /**
- * Phần đầu của một lần gửi cũ, đủ để đọc lướt mà không nạp nó vào khung response.
+ * The head of an old send, enough to skim without loading it into the response pane.
  */
 export type PeekedSend = { 
 /**
- * `null` khi không nhận được response.
+ * `null` when no response was received.
  */
 status: number | null, reason: string, 
 /**
- * Vì sao không nhận được response.
+ * Why no response was received.
  */
 error: string | null, elapsed: number, 
 /**
- * Header cộng body như đã đi qua mạng.
+ * Headers plus body as they crossed the network.
  */
 received: number, 
 /**
- * `false` khi body không được lưu, do cài đặt hoặc do quá lớn.
+ * `false` when the body was not stored, by setting or size.
  */
 saved: boolean, 
 /**
- * Những dòng đầu của body. `null` khi body không phải là chữ hoặc không được lưu.
+ * First lines of the body. `null` when not text or not stored.
  */
 text: string | null, 
 /**
- * Body còn nữa sau `text`.
+ * The body continues after `text`.
  */
 more: boolean, };
 
 export type Phase = "off" | "idle" | "working" | "offline" | "signedOut" | "paused" | "stopped";
 
 /**
- * Nơi mục đang soạn lấy biến, xác thực, script.
+ * Where the composed item takes variables, auth and scripts.
  */
 export type Place = { 
 /**
- * Mục đã lưu mà tài liệu là bản đang sửa.
+ * A saved item whose document is being edited.
  */
 item?: string, 
 /**
- * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ * Folder or collection holding the unsaved item.
  */
 parent?: string, environment?: string, 
 /**
- * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ * Draft ID of an unsaved item, so history knows which sends share a tab.
  */
 draft?: string, 
 /**
- * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ * Trial values for undeclared variables. For this send only; not saved.
  */
 trials?: { [key in string]: string }, 
 /**
- * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ * Answers for `{{?One-time code}}` variables. Not saved.
  */
 answers?: { [key in string]: string }, };
 
 export type PlaceWorkspace = { id: string, path: string, };
 
 /**
- * Chỗ đứng cũ của một phần tử, để hoàn tác một lần chuyển hay sắp xếp.
+ * Where an item used to be, to undo a move or reorder.
  */
 export type Placed = { id: string, parent: string | null, 
 /**
- * `null` khi file không ghi thứ tự, nên phần tử đứng cuối.
+ * `null` when the file records no order, so the item sits last.
  */
 order: number | null, };
 
 /**
- * Những chỗ đặt được phần tử trong một workspace: collection và folder.
+ * Places in a workspace that can hold items: collections and folders.
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
@@ -3762,50 +3780,52 @@ export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formFiel
 
 export type PlainSecret = { item: string, 
 /**
- * Đường đi tới phần tử.
+ * Path to the item.
  */
 name: string, 
 /**
- * JSON pointer của ô trong phần tử.
+ * JSON pointer of the field in the item.
  */
 pointer: string, part: PlainPart, 
 /**
- * Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
+ * Name of the header, parameter, variable, example or saved body; empty when the kind of field
+ * says enough.
  */
 field: string, 
 /**
- * Chỗ bí mật bắt đầu trong ô, để cất được bằng `scan.move`. Thiếu khi chỉ nhận ra theo tên ô.
+ * Where the secret starts in the field, so it can be moved with `scan.move`. Absent when it is
+ * only recognized by the field name.
  */
 from?: number, };
 
 export type Point = { mock: string, 
 /**
- * Biến địa chỉ gốc mà request dùng.
+ * The base address variable requests use.
  */
 variable: string, 
 /**
- * Môi trường đang dùng, để môi trường mới vẫn có các biến khác của nó.
+ * The current environment, so a new one still has its other variables.
  */
 base?: string, };
 
 /**
- * ID request, mã trả về, mili giây, kết quả.
+ * Request ID, status, milliseconds, outcome.
  */
 export type PointItem = [string, number | null, number, PointOutcome];
 
 /**
- * Một lượt của monitor kết thúc ra sao.
+ * How a monitor run ended.
  */
 export type PointOutcome = "passed" | "failed" | "error" | "timedOut" | "blocked" | "stopped" | "missed" | "offline" | "slept";
 
 export type Pointed = { environment: string, name: string, };
 
 /**
- * Cổng muốn dùng đang bị chương trình khác giữ.
+ * The wanted port is held by another program.
  */
 export type PortBusy = { port: number, 
 /**
- * `null` khi không biết chương trình nào.
+ * `null` when the program is unknown.
  */
 holder: string | null, };
 
@@ -3815,53 +3835,53 @@ export type PresetHit = { preset: HeaderPreset, hits: Array<SearchHit>, };
 
 export type Preview = { server: string, 
 /**
- * Workspace có sẵn trên server. Bỏ trống là tạo mới.
+ * An existing server workspace. Empty creates one.
  */
 workspace?: string, };
 
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
- * App tự thêm, người dùng không gõ.
+ * Added by the app, not typed.
  */
 auto: boolean, 
 /**
- * Đi thay cho dòng cùng tên mà người dùng đã gõ.
+ * Replaces the same-named row the user typed.
  */
 replaces: boolean, };
 
 export type PreviewRunRows = { from: RunRows, 
 /**
- * Bản đang sửa của dataset. Thiếu thì đọc file.
+ * The unsaved version of the dataset. Without it the file is read.
  */
 doc?: DatasetDoc, environment?: string, };
 
 /**
- * Request sẽ được gửi, chưa chạy script.
+ * The request that would be sent, before scripts.
  */
 export type PreviewView = { method: string, url: string, headers: Array<PreviewHeader>, 
 /**
- * Header app đã tự thêm nếu không có dòng cùng tên mà người dùng gõ.
+ * Headers the app adds unless the user typed a same-named row.
  */
 shadowed: Array<PreviewHeader>, body: BodyPreview, warnings: Array<string>, 
 /**
- * Vì sao request này chưa gửi được.
+ * Why this request cannot be sent yet.
  */
 error: string | null, };
 
 export type ProfileStatus = { 
 /**
- * Khóa phải đổi từ một phiên đăng nhập, chứ không ghi sẵn trong file.
+ * Keys are exchanged from a sign-in session, not written in the file.
  */
 needsLogin: boolean, region: string | null, 
 /**
- * Phiên AWS CLI đã đăng nhập sẵn sống tới lúc nào.
+ * How long the existing AWS CLI session lasts.
  */
 cliUntil: number | null, };
 
 export type ProviderView = { authUrl: string | null, tokenUrl: string | null, deviceUrl: string | null, scopes: Array<string>, wantsClientInBody: boolean, };
 
 /**
- * Proxy riêng của một collection hoặc folder. Tên đăng nhập và mật khẩu nên là `{{biến}}`.
+ * A proxy for one collection or folder. User name and password should be `{{variable}}`.
  */
 export type ProxyChoice = { "mode": "direct" } | { "mode": "custom", url: string, username?: string, password?: string, };
 
@@ -3869,33 +3889,33 @@ export type ProxyMode = "system" | "custom" | "off";
 
 export type ProxySettings = { mode: ProxyMode, 
 /**
- * `http`, `socks4`, `socks4a`, `socks5` hoặc `socks5h`.
+ * `http`, `socks4`, `socks4a`, `socks5` or `socks5h`.
  */
 kind: string, host: string, port: number, 
 /**
- * Mật khẩu không nằm ở đây: nó được mã hóa và đặt bằng `settings.setSecret`.
+ * The password is not here: it is encrypted and set with `settings.setSecret`.
  */
 username: string, 
 /**
- * Địa chỉ đi thẳng, không qua proxy.
+ * Addresses that bypass the proxy.
  */
 bypass: Array<string>, 
 /**
- * Đi qua đường hầm `CONNECT` cả với `http://`.
+ * Tunnel with `CONNECT` even for `http://`.
  */
 tunnel: boolean, };
 
 export type Pulled = { 
 /**
- * Số commit mới.
+ * New commits.
  */
 commits: number, 
 /**
- * Số phần tử hai bên cùng sửa mà app đã tự ghép.
+ * Items both sides edited that the app merged itself.
  */
 merged: number, 
 /**
- * Số chỗ còn chờ người dùng chọn.
+ * Places still waiting for the user.
  */
 conflicts: number, };
 
@@ -3907,45 +3927,46 @@ export type PutBack = { places: Array<Placed>, brought?: Brought, };
 
 export type PutCookie = { cookie: CookieDraft, 
 /**
- * Cookie đang được sửa. Trống là thêm mới.
+ * The cookie being edited. Empty adds a new one.
  */
 replaces?: CookieSlot, };
 
 export type QuestionView = { id: string, item: string, kind: string, name: string, 
 /**
- * Những phần hai bên sửa khác nhau.
+ * Parts both sides edited differently.
  */
 fields: Array<string>, 
 /**
- * Người ở phía bên kia chỗ đụng. Trống khi không biết.
+ * Who is on the other side of the conflict. Empty when unknown.
  */
 by: string, 
 /**
- * Ai viết bản đang dùng và ai viết bản kia, theo những gì máy này biết.
+ * Who wrote the version in use and the other, as far as this machine knows.
  */
 currentBy: Who, otherBy: Who, 
 /**
- * Lúc file của bản đang dùng được ghi lần cuối ở máy này, mili giây.
+ * When the file in use was last written on this machine, milliseconds.
  */
 currentAt: number | null, 
 /**
- * Lúc máy này nghe tới chỗ đụng.
+ * When this machine heard of the conflict.
  */
 at: number, 
 /**
- * Bản đang nằm trong file, dạng YAML.
+ * The version in the file, as YAML.
  */
 current: string, 
 /**
- * Bản đang dùng với những phần đụng nhau thay bằng của bên kia.
+ * The version in use with conflicting parts replaced by the other side's.
  */
 other: string, 
 /**
- * Có giá trị bị che nếu không xin hiện. Đang hiện thì vẫn đúng, để còn che lại được.
+ * Values are masked unless asked to reveal. Stays right while revealing, so they can be masked
+ * again.
  */
 hidden: boolean, 
 /**
- * Từng chỗ hai bản khác nhau, theo thứ tự trong file.
+ * Each place the versions differ, in file order.
  */
 spots: Array<SpotView>, };
 
@@ -3953,7 +3974,7 @@ export type ReadBytes = { id: string, from: number, count: number, };
 
 export type ReadData = { 
 /**
- * Tuyệt đối, hoặc tính từ thư mục workspace.
+ * Absolute, or relative to the workspace.
  */
 path: string, };
 
@@ -3961,11 +3982,11 @@ export type ReadDatasetRow = { result: string, index: number, };
 
 export type ReadDatasetRows = { result: string, 
 /**
- * Số thứ tự của cột dùng để xếp.
+ * Index of the sort column.
  */
 sort?: number, descending: boolean, 
 /**
- * Chỉ giữ những dòng có chứa chữ này.
+ * Only rows containing this text.
  */
 filter: string, from: number, count: number, };
 
@@ -3975,17 +3996,17 @@ export type ReadDatasetText = { id: string, };
 
 export type ReadDatasetUsage = { id: string, doc?: DatasetDoc, 
 /**
- * ID của một nguồn hoặc một view; bỏ trống là cả dataset.
+ * ID of a source or view; empty means the whole dataset.
  */
 part?: string, };
 
 export type ReadEvents = { view: ViewOf, 
 /**
- * Chỉ lấy loại này.
+ * Only this type.
  */
 kind?: string, 
 /**
- * Chỉ lấy sự kiện có chứa chữ này trong loại, id hoặc dữ liệu.
+ * Only events containing this text in type, id or data.
  */
 filter: string, from: number, count: number, };
 
@@ -3996,15 +4017,15 @@ export type ReadLog = { log: string, filter?: MessageFilter, from: number, count
 export type ReadMessage = { log: string, seq: number, limit?: number, };
 
 /**
- * Cách đọc file, chỉ ghi những gì khác với cái app tự đoán.
+ * How to read the file; only what differs from what the app guesses on its own is recorded.
  */
 export type ReadOptions = { csv?: CsvOptions, json?: JsonOptions, sheet?: string, 
 /**
- * Số dòng đầu sheet bỏ qua trước dòng tên cột.
+ * Number of rows at the top of the sheet to skip before the column names.
  */
 skip?: number, 
 /**
- * Ép kiểu của cột thay cho kiểu đoán được.
+ * Column types that override the guessed ones.
  */
 columns?: { [key in string]: ColumnKind }, };
 
@@ -4012,25 +4033,25 @@ export type ReadPart = { view: ViewOf, index: number, };
 
 export type ReadPoints = { id: string, 
 /**
- * Mili giây, tính cả mốc này.
+ * Milliseconds, this moment included.
  */
 from?: number, 
 /**
- * Mili giây, không tính mốc này.
+ * Milliseconds, this moment excluded.
  */
 to?: number, 
 /**
- * Chỉ những lượt cũ hơn lượt có ID này.
+ * Only runs older than the one with this ID.
  */
 before?: number, limit?: number, outcomes?: Array<PointOutcome>, triggers?: Array<RunTrigger>, 
 /**
- * Chỉ những lượt có request này.
+ * Only runs that had this request.
  */
 request?: string, };
 
 export type ReadResponse = { id: string, 
 /**
- * Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
+ * Indent per level. When set, returns the beautified version if the content can be read.
  */
 indent?: string, };
 
@@ -4038,39 +4059,39 @@ export type ReadRow = { view: ViewOf, index: number, };
 
 export type ReadRows = { run: number, 
 /**
- * Bắt đầu từ `seq` này.
+ * Starting from this `seq`.
  */
 from: number, limit: number, };
 
 export type ReadSettings = { 
 /**
- * Cài đặt đang dùng, thay bằng những mục có trong file. Chưa có gì được lưu.
+ * Current settings, with the entries in the file replaced. Nothing is saved yet.
  */
 settings: AppSettings, 
 /**
- * Những mục có trong file mà bản app này không hiểu.
+ * Entries in the file this app version does not understand.
  */
 skipped: Array<string>, };
 
 export type ReadSources = { 
 /**
- * Do giao diện đặt, để hủy được trong lúc còn đang đọc.
+ * Set by the UI, to cancel while still reading.
  */
 id: string, sources: Array<ImportSource>, };
 
 export type ReadTable = { view: ViewOf, 
 /**
- * Số thứ tự của cột dùng để xếp.
+ * Index of the sort column.
  */
 sort?: number, descending: boolean, 
 /**
- * Chỉ giữ những dòng có chứa chữ này.
+ * Only rows containing this text.
  */
 filter: string, from: number, count: number, };
 
 export type ReadTail = { id: string, 
 /**
- * Byte đầu tiên muốn đọc, lấy từ `next` của lần trước.
+ * First byte to read, from the previous `next`.
  */
 from: number, };
 
@@ -4078,26 +4099,26 @@ export type ReadTemplate = { id: string, language: TemplateLanguage, };
 
 export type ReadTerminals = { 
 /**
- * Số `next` nhận được lần trước của từng terminal. Terminal không có ở đây được gửi lại từ đầu.
+ * The `next` last received per terminal. Terminals not listed are sent from the start.
  */
 seen: { [key in string]: number }, };
 
 export type ReadTrash = { id: string, 
 /**
- * Phần tử nằm trong đó.
+ * An item inside it.
  */
 item: string, };
 
 /**
- * Một chỗ trong chữ của cách nhìn, như trong khung soạn thảo.
+ * A position in the view's text, as in the editor.
  */
 export type ReadValue = { view: ViewOf, 
 /**
- * Tính từ 1.
+ * From 1.
  */
 line: number, 
 /**
- * Số đơn vị UTF-16 đứng trước trong dòng.
+ * UTF-16 units before it on the line.
  */
 column: number, };
 
@@ -4106,65 +4127,65 @@ export type ReadVaultFile = { path: string, password?: string, };
 export type ReadView = { view: ViewOf, };
 
 /**
- * Những gì đã chuyển. Giao diện giữ lại để hoàn tác.
+ * What was moved. The UI keeps it to undo.
  */
 export type Receipt = { 
 /**
- * Thư mục của khu nháp và của workspace nhận.
+ * Directories of the scratch space and the receiving workspace.
  */
 from: string, to: string, items: Array<MovedItems>, monitors: Array<string>, 
 /**
- * File dữ liệu của dataset đã chép sang.
+ * Dataset data files copied over.
  */
 data: Array<DataCopy>, 
 /**
- * File định nghĩa gRPC và code dùng chung của mock đã chép sang.
+ * gRPC definitions and shared mock code copied over.
  */
 files: Array<string>, history: Array<number>, runs: Array<number>, drafts: Array<string>, tokens: Array<string>, 
 /**
- * Nháp mất collection định lưu vào vì collection ở lại: ID nháp và ID collection.
+ * Drafts that lost their target collection because it stayed: draft ID and collection ID.
  */
 orphaned: Array<[string, string]>, environments: Array<string>, 
 /**
- * Tên chủ của giá trị bí mật trước và sau khi chuyển.
+ * Secret value owner names before and after the move.
  */
 owners: Array<[string, string]>, 
 /**
- * ID của những mock trước và sau khi chuyển.
+ * Mock IDs before and after the move.
  */
 mocks: Array<[string, string]>, 
 /**
- * Biến toàn cục đã thêm vào workspace nhận.
+ * Globals added to the receiving workspace.
  */
 globals: Array<string>, 
 /**
- * Mẫu header đã thêm vào workspace nhận.
+ * Header presets added to the receiving workspace.
  */
 presets: Array<string>, cookies: Array<CookieSlot>, };
 
 export type Reconcile = { id: string, 
 /**
- * Bản trong file lúc người dùng bắt đầu sửa.
+ * The file as it was when the user started editing.
  */
 base: Doc, mine: Doc, };
 
 export type Reconciled = { 
 /**
- * Đã ghép mọi thay đổi không đụng nhau. Chỗ đụng nhau thì giữ bản của người dùng.
+ * All non-conflicting changes merged. Conflicts keep the user's side.
  */
 doc: Doc, 
 /**
- * Tên những phần hai bên sửa khác nhau. Trống là ghép xong, không phải hỏi ai.
+ * Parts both sides changed differently. Empty means merged with nothing to ask.
  */
 conflicts: Array<string>, 
 /**
- * Bản đang nằm trong file.
+ * The version in the file.
  */
 theirs: Doc, revision: string, };
 
 export type RecoveryCode = { 
 /**
- * Chỉ hiện ra đúng lần này, app không giữ lại.
+ * Shown only this once; the app keeps no copy.
  */
 code: string, };
 
@@ -4172,63 +4193,63 @@ export type RefusedCookieView = { name: string, reason: string, };
 
 export type Relink = { id: string, 
 /**
- * Request sẽ làm bản gốc.
+ * The request that becomes the original.
  */
 to: string, };
 
 export type Relocate = { ids: Array<string>, place: Spot, 
 /**
- * Chép theo những biến của collection cũ mà chỗ mới chưa có.
+ * Copies along variables of the old collection the new place lacks.
  */
 bring?: boolean, };
 
 /**
- * Một workspace trên server.
+ * A workspace on the server.
  */
 export type RemoteSpace = { id: string, 
 /**
- * `null` khi chỉ được xem vài phần tử trong đó.
+ * `null` when only some items in it can be seen.
  */
 name: string | null, items: number, canEdit: boolean, };
 
 export type RemoteView = { name: string, url: string, };
 
 /**
- * Một phần tử đã biến mất khỏi máy, đang chờ người dùng trả lời.
+ * An item gone from this machine, waiting for the user's answer.
  */
 export type Removal = { id: string, 
 /**
- * Loại phần tử trong cây, hoặc `monitor`, `file`.
+ * Tree item type, or `monitor`, `file`.
  */
 kind: string, name: string, };
 
 export type RemovalPlan = { path: string, 
 /**
- * Những thứ ở gốc do app tạo ra.
+ * Root entries the app creates.
  */
 entries: Array<string>, 
 /**
- * File kèm theo, chỉ đi cùng khi xóa cả thư mục.
+ * Attached files, only removed when the whole directory is.
  */
 companions: Array<string>, 
 /**
- * Những thứ khác ở gốc. Có thì mặc định phải giữ lại.
+ * Other root entries. Present means they are kept by default.
  */
 others: Array<string>, 
 /**
- * Vì sao không được xóa cả thư mục, chỉ được xóa `entries`.
+ * Why the whole directory cannot be deleted, only `entries`.
  */
 onlyEntries: string | null, 
 /**
- * Chính thư mục này là một repo Git, nên lịch sử commit cũng đi theo nó.
+ * This directory is itself a Git repository, so commit history goes with it.
  */
 hasHistory: boolean, 
 /**
- * Số file chưa commit.
+ * Uncommitted files.
  */
 changes: number | null, data: LocalData, 
 /**
- * Máy này có thùng rác mà app dùng được.
+ * This machine has a trash the app can use.
  */
 canTrash: boolean, };
 
@@ -4244,17 +4265,17 @@ export type RemoveTokens = { ids: Array<string>, };
 
 export type RemoveWorkspace = { id: string, 
 /**
- * Xóa cả thư mục, hay chỉ những thứ do app tạo ra.
+ * Delete the whole directory, or only what the app created.
  */
 whole: boolean, };
 
 export type RemovedItems = { 
 /**
- * ID trong thùng rác, để hoàn tác.
+ * IDs in the trash, to undo.
  */
 trash: Array<string>, 
 /**
- * Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
+ * Linked copies elsewhere that became standalone requests.
  */
 detached: number, };
 
@@ -4268,38 +4289,38 @@ export type RenameScenario = { mock: string, from: string, to: string, };
 
 export type RenameVariable = { 
 /**
- * Nơi khai báo biến: environment, collection hoặc `globals`.
+ * Where the variable is declared: environment, collection or `globals`.
  */
 scope: string, name: string, 
 /**
- * Tên mới. Chưa có thì chỉ tìm nơi dùng.
+ * The new name. Without it only finds uses.
  */
 to?: string, 
 /**
- * Những nơi khác cũng có biến cùng tên mà người dùng chọn đổi luôn.
+ * Other places with a same-named variable the user chose to rename too.
  */
 others: Array<string>, drafts: Array<EditedDoc>, };
 
 export type Renamed = { items: Array<RenamedItem>, 
 /**
- * Số chỗ đã đổi, không tính nơi khai báo.
+ * Places changed, not counting declarations.
  */
 total: number, 
 /**
- * Gửi lại bằng `variables.undoRename` để hoàn tác.
+ * Send back with `variables.undoRename` to undo.
  */
 undo: string, };
 
 /**
- * Một phần tử vừa đổi, để giao diện đưa vào tab đang mở.
+ * A renamed item, for the UI to update the open tab.
  */
 export type RenamedItem = { id: string, 
 /**
- * Bản đang sửa sau khi đổi. `null` khi phần tử không có gì chưa lưu.
+ * The edited version after renaming. `null` when the item has nothing unsaved.
  */
 draft: Doc | null, 
 /**
- * Bản vừa ghi ra file. `null` khi phần tử chưa có file.
+ * The version written to the file. `null` when the item has no file.
  */
 saved: SavedCopy | null, };
 
@@ -4307,35 +4328,35 @@ export type RenamedVariable = { scope: string, from: string, to: string, };
 
 export type ReplaceParams = { scope: SearchScope, with: string, 
 /**
- * Dấu của kết quả người dùng đã xem.
+ * Mark of the results the user saw.
  */
 stamp: string, 
 /**
- * Những chỗ người dùng đã bỏ chọn.
+ * Places the user unchecked.
  */
 skip: Array<SkippedItem>, };
 
 export type ReplacePlan = { hits: number, 
 /**
- * Số phần tử sẽ ghi thẳng ra file.
+ * Items written straight to files.
  */
 saved: number, 
 /**
- * Số phần tử đang có thay đổi chưa lưu, chỉ đổi trong bản đang sửa.
+ * Items with unsaved changes, changed only in the edited version.
  */
 unsaved: number, warnings: Array<ReplaceWarning>, 
 /**
- * Những biến sẽ đổi tên ở nơi khai báo. Những nơi đang dùng chúng không đổi theo.
+ * Variables renamed where declared. Places using them do not change along.
  */
 renamed: Array<RenamedVariable>, };
 
 /**
- * Điều sẽ hỏng sau khi thay.
+ * What would break after replacing.
  */
 export type ReplaceProblem = "brokenJson" | "emptyName" | "emptyAddress" | "emptyVariable" | "sameVariable";
 
 /**
- * Nội dung trước khi thay, kèm bản vừa ghi để biết sau đó có ai sửa tiếp không.
+ * Content before replacing, with the written version to know whether someone edited since.
  */
 export type ReplaceUndo = { id: string, doc: Doc, revision: string, };
 
@@ -4343,29 +4364,29 @@ export type ReplaceWarning = { id: string, name: string, problem: ReplaceProblem
 
 export type Replaced = { hits: number, 
 /**
- * Bản đang sửa sau khi thay, để giao diện đưa vào tab đang mở.
+ * The edited version after replacing, for the UI to update the open tab.
  */
 drafts: Array<ReplacedItem>, undo: Array<ReplaceUndo>, };
 
 export type ReplacedItem = { id: string, doc: Doc, };
 
 /**
- * Phần của một địa chỉ repo mà người dùng được đổi trước khi chép.
+ * The part of a repository address the user may change before cloning.
  */
 export type RepoAddress = { branch: string, folder: string, };
 
 export type RepoBranches = { 
 /**
- * Nhánh được chép khi không chọn gì.
+ * The branch cloned when none is chosen.
  */
 default: string | null, branches: Array<string>, };
 
 /**
- * Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
+ * An HTTP request as the user wrote it, with `{{variable}}` still in place.
  */
 export type RequestDoc = { name: string, 
 /**
- * Có thì nội dung ở đây đã được ghép từ bản gốc.
+ * When set, the content here has already been assembled from the original.
  */
 link?: LinkDoc | null, 
 /**
@@ -4373,36 +4394,37 @@ link?: LinkDoc | null,
  */
 description: string, tags: Array<string>, method: string, 
 /**
- * Không gồm phần sau dấu `?`: phần đó nằm ở `params`.
+ * Without the part after `?`: that lives in `params`.
  */
 url: string, params: Array<Field>, 
 /**
- * Giá trị cho các đoạn `:ten` trong URL.
+ * Values for the `:name` segments in the URL.
  */
 pathParams: Array<Field>, headers: Array<Field>, 
 /**
- * `null` là lấy của folder hoặc collection chứa request.
+ * `null` takes that of the folder or collection holding the request.
  */
 auth: AuthDoc | null, body: BodyDoc, 
 /**
- * Các body khác đã đặt tên, để đổi qua lại khi thử nhiều trường hợp.
+ * Other named bodies, to switch between when trying several cases.
  */
 savedBodies: Array<SavedBody>, scripts: Scripts, checks: Array<CheckDoc>, settings: SendSettings, examples: Array<ExampleDoc>, };
 
 /**
- * Response nằm dưới request, nằm bên phải, hay tùy bề ngang còn lại.
+ * Response below the request, to the right, or by the remaining width.
  */
 export type RequestLayout = "rows" | "columns" | "auto";
 
 export type RequestMetrics = { id: string, 
 /**
- * Rỗng khi request không còn trong workspace.
+ * Empty when the request is no longer in the workspace.
  */
 name: string, runs: number, failed: number, median: number | null, p95: number | null, };
 
 export type RequestPage = { url: string, 
 /**
- * `false` khi chỉ biết trang của repo, người dùng phải tự bấm tạo yêu cầu gộp ở đó.
+ * `false` when only the repository page is known and the user must open the merge request
+ * there.
  */
 isForm: boolean, };
 
@@ -4410,11 +4432,11 @@ export type ResizeTerminal = { id: string, cols: number, rows: number, };
 
 export type ResolveConflict = { key: string, 
 /**
- * Bên được chọn cho từng trường đụng nhau.
+ * The side chosen for each clashing field.
  */
 choices: { [key in string]: ConflictSide }, 
 /**
- * Lấy cả bản của một bên, kể cả khi bên đó là đã xóa.
+ * Takes a whole side, even when that side deleted.
  */
 side?: ConflictSide, };
 
@@ -4426,43 +4448,43 @@ id: string, };
 
 export type ResponseSettings = { 
 /**
- * Thử đọc body như JSON trước, bất kể server khai loại gì.
+ * Try reading bodies as JSON first, whatever the server declares.
  */
 jsonFirst: boolean, 
 /**
- * Link mở từ response mang theo header của request, chỉ khi cùng máy chủ.
+ * Links opened from a response carry the request's headers, only to the same host.
  */
 keepLinkHeaders: boolean, };
 
 export type ResponseText = { 
 /**
- * `null` khi nội dung không phải là chữ.
+ * `null` when the content is not text.
  */
 text: string | null, kind: ContentKind, 
 /**
- * `text` là bản đã làm đẹp.
+ * `text` is the beautified version.
  */
 pretty: boolean, };
 
 export type ResponseView = { status: number, reason: string, version: string, headers: Array<Pair>, trailers: Array<Pair>, 
 /**
- * Loại nội dung, viết thường và không kèm tham số.
+ * Content type, lowercased without parameters.
  */
 mime: string, language: ContentKind, 
 /**
- * Số byte của body sau khi giải nén.
+ * Body bytes after decompression.
  */
 size: number, 
 /**
- * Số byte thật sự đi qua mạng.
+ * Bytes that crossed the network.
  */
 headerBytes: number, bodyBytes: number, 
 /**
- * Vì sao không giải nén được. Lúc đó body là byte thô.
+ * Why decompression failed. The body is then raw bytes.
  */
 decodeError: string | null, 
 /**
- * Có khi body không trọn.
+ * Set when the body is incomplete.
  */
 cut: CutView | null, };
 
@@ -4474,53 +4496,53 @@ remoteHead: string | null, job: string, };
 
 export type RestoreCookies = { 
 /**
- * Bỏ những cookie này trước, dùng khi hoàn tác một lần thêm.
+ * Removes these first, used to undo an add.
  */
 remove: Array<CookieSlot>, cookies: Array<CookieView>, };
 
 export type RestoreFile = { 
 /**
- * Đường dẫn tính từ gốc workspace.
+ * Path from the workspace root.
  */
 path: string, };
 
 export type RestoreItem = { id: string, 
 /**
- * Bỏ trống là về chỗ cũ.
+ * Empty means the old place.
  */
 place?: Spot, 
 /**
- * Tạo một collection tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+ * Create a collection of this name at the destination and put it in, instead of `place`.
  */
 newCollection?: string, 
 /**
- * Thư mục của workspace nhận. Bỏ trống là workspace cũ.
+ * Directory of the receiving workspace. Empty means the old one.
  */
 workspace?: string, };
 
 export type RestoreParams = { items: Array<ReplaceUndo>, 
 /**
- * Vẫn đưa về phần còn lại khi có phần tử đã được sửa tiếp.
+ * Still restores the rest when some items were edited since.
  */
 skipChanged: boolean, };
 
 export type RestoreVersion = { item: string, reference: string, 
 /**
- * Chỉ đưa về những phần này, ví dụ `body`. Bỏ trống là cả phần tử.
+ * Restore only these parts, such as `body`. Empty means the whole item.
  */
 parts?: Array<string>, };
 
 export type Restored = { id: string, 
 /**
- * ID của cấp trực tiếp chứa nó.
+ * ID of the direct parent.
  */
 parent: string | null, 
 /**
- * ID của workspace đang chứa nó.
+ * ID of the workspace holding it.
  */
 workspace: string, 
 /**
- * Tên các biến bí mật có giá trị không đi theo sang workspace khác.
+ * Names of secret variables whose values do not go to another workspace.
  */
 left: Array<string>, };
 
@@ -4528,21 +4550,21 @@ export type RestoredCollection = { changed: number, };
 
 export type RetestParams = { 
 /**
- * Request đang soạn, với script vừa sửa.
+ * The request being composed, with the edited scripts.
  */
 request: Compose, 
 /**
- * Kết quả của lần gửi có response cần kiểm tra.
+ * The result of the send whose response is tested.
  */
 report: SendReport, };
 
 export type Reverted = { 
 /**
- * Số phần tử đã về như cũ.
+ * Items restored.
  */
 restored: number, 
 /**
- * ID những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
+ * IDs of items edited or deleted after replacing, left alone.
  */
 changed: Array<string>, };
 
@@ -4554,137 +4576,138 @@ export type RowOutcome = "passed" | "failed" | "error" | "skipped";
 
 export type Rows = { rows: Array<CheckDoc>, 
 /**
- * Ví dụ của request, cho dòng "giống ví dụ đã lưu".
+ * The request's examples, for the "matches a saved example" row.
  */
 examples: Array<ExampleDoc>, };
 
 /**
- * Số vòng nhiều hơn số dòng thì các vòng sau lấy gì.
+ * What later iterations use when there are more iterations than rows.
  */
 export type RunBeyond = "last" | "loop" | "stop";
 
 /**
- * Body của response nào được giữ lại để xem.
+ * Which response bodies are kept for viewing.
  */
 export type RunBodies = "all" | "failed" | "none";
 
 export type RunCertificate = { host: string, subject: string, 
 /**
- * Mili giây từ 1970.
+ * Unix milliseconds.
  */
 validTo: number, expired: boolean, };
 
 export type RunCommand = { 
 /**
- * Lệnh phải chạy từ thư mục này.
+ * The command must run from this directory.
  */
 folder: string, command: string, gaps: Array<RunCommandGap>, };
 
 /**
- * Điều mà lệnh này làm khác với khi chạy trong app.
+ * What this command does differently from running in the app.
  */
 export type RunCommandGap = { "kind": "secrets", variables: Array<string>, } | { "kind": "localValues", variables: Array<string>, } | { "kind": "questions", names: Array<string>, variables: Array<string>, } | { "kind": "presets", names: Array<string>, } | { "kind": "vault", names: Array<string>, 
 /**
- * Script còn đọc những mục mà tên chỉ biết được lúc chạy.
+ * Scripts also read items whose names are only known at run time.
  */
 unlisted: boolean, } | { "kind": "vaultScripts" } | { "kind": "aws", profiles: Array<string>, } | { "kind": "logins", requests: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
 
 export type RunComparison = { 
 /**
- * Lần chạy được đem ra so.
+ * The run compared against.
  */
 other: RunEntry, 
 /**
- * Trước đạt, giờ hỏng. Là `seq` trong lần chạy này.
+ * Passed before, fails now. The `seq` in this run.
  */
 broken: Array<number>, 
 /**
- * Trước hỏng, giờ đạt. Là `seq` trong lần chạy này.
+ * Failed before, passes now. The `seq` in this run.
  */
 fixed: Array<number>, 
 /**
- * Chậm đi nhiều nhất đứng đầu.
+ * Largest slowdown first.
  */
 slower: Array<SlowerItem>, };
 
 /**
- * Cách chạy một collection, một folder hay vài request.
+ * How to run a collection, a folder or a few requests.
  */
 export type RunConfig = { name: string, 
 /**
- * ID của folder và request được chạy. Trống là cả collection.
+ * IDs of the folders and requests to run. Empty means the whole collection.
  */
 items: Array<string>, 
 /**
- * ID của những request bị bỏ dấu chọn.
+ * IDs of the requests that were unchecked.
  */
 skip: Array<string>, 
 /**
- * ID của các request theo thứ tự chạy. Trống là theo thứ tự trong cây.
+ * Request IDs in run order. Empty follows the order in the tree.
  */
 order: Array<string>, 
 /**
- * Chỉ chạy request mang một trong các nhãn này, hoặc nằm trong folder mang nhãn đó.
+ * Only run requests carrying one of these tags, or inside a folder that does.
  */
 tags: Array<string>, 
 /**
- * Bỏ qua request mang một trong các nhãn này.
+ * Skip requests carrying one of these tags.
  */
 skipTags: Array<string>, 
 /**
- * `null` là theo môi trường đang bật, chuỗi trống là không dùng môi trường nào.
+ * `null` follows the active environment; an empty string uses none.
  */
 environment: string | null, 
 /**
- * `null` là theo số dòng của file dữ liệu.
+ * `null` follows the number of rows in the data file.
  */
 iterations: number | null, 
 /**
- * File CSV hoặc JSON. Nằm trong workspace thì là đường dẫn tính từ thư mục workspace.
+ * A CSV or JSON file. Inside the workspace it is a path relative to the workspace folder.
  */
 data: string, 
 /**
- * Thay cho `data`: mỗi vòng một dòng của view.
+ * Instead of `data`: one row of the view per iteration.
  */
 rows: RunRows | null, beyond: RunBeyond, 
 /**
- * Nghỉ giữa hai request.
+ * Pause between two requests.
  */
 delayMs: number, stop: RunStop, 
 /**
- * Số lần gửi lại một request bị hỏng.
+ * How many times a failed request is resent.
  */
 retryTimes: number, retryWaitMs: number, 
 /**
- * Mã 400 trở lên cũng tính là hỏng và phải gửi lại.
+ * Status 400 and above also counts as failed and is resent.
  */
 retryOnErrorStatus: boolean, 
 /**
- * Giới hạn cho cả lần chạy, 0 là không giới hạn.
+ * Limit for the whole run, 0 is no limit.
  */
 timeoutMs: number, 
 /**
- * Số vòng chạy cùng lúc.
+ * Number of iterations running at the same time.
  */
 threads: number, 
 /**
- * ID của những folder và request không phụ thuộc nhau, nên chạy cùng lúc được trong một vòng.
+ * IDs of folders and requests that do not depend on each other, so they can run at the same
+ * time within an iteration.
  */
 together: Array<string>, 
 /**
- * Như `together` nhưng chọn bằng nhãn.
+ * Like `together`, chosen by tag.
  */
 togetherTags: Array<string>, cookies: RunCookies, 
 /**
- * Các vòng chạy cùng lúc dùng chung một kho cookie.
+ * Iterations running at the same time share one cookie jar.
  */
 threadsShareCookies: boolean, 
 /**
- * Giữ những gì script đổi trong biến sau khi chạy xong.
+ * Keep what scripts changed in variables after the run.
  */
 keepVariables: boolean, bodies: RunBodies, 
 /**
- * Địa chỉ gốc nào được mock trả lời thay trong lần chạy.
+ * Which base URLs a mock answers instead during the run.
  */
 mocks: Array<RunMock>, };
 
@@ -4692,29 +4715,30 @@ export type RunCookies = "shared" | "own";
 
 export type RunCounts = { 
 /**
- * Số request định chạy, tính cả các vòng. Script đổi đường đi thì số đã xong có thể khác.
+ * Requests planned across all iterations. Scripts changing the path may make the done count
+ * differ.
  */
 planned: number, done: number, passed: number, failed: number, 
 /**
- * Không nhận được response.
+ * No response received.
  */
 errors: number, skipped: number, 
 /**
- * Số request có lời nhắc của engine.
+ * Requests with engine notes.
  */
 warned: number, tests: number, testsFailed: number, };
 
 export type RunData = { 
 /**
- * Đường dẫn nên ghi nhớ: tính từ thư mục workspace khi file nằm trong đó.
+ * The path to remember: relative to the workspace when the file is inside it.
  */
 path: string, columns: Array<string>, 
 /**
- * Những dòng đầu, mỗi ô một giá trị theo `columns`. `null` là dòng đó không có ô này.
+ * First rows, one value per column of `columns`. `null` means this row lacks the cell.
  */
 rows: Array<Array<JsonValue | null>>, total: number, 
 /**
- * Dòng CSV đầu tiên có số ô khác số cột, và có bao nhiêu dòng như vậy.
+ * The first CSV row whose cell count differs, and how many such rows.
  */
 uneven: UnevenLines | null, };
 
@@ -4723,23 +4747,23 @@ export type RunDatasetQuery = { id: string, doc?: DatasetDoc, what: DatasetWhat,
 export type RunDatum = { name: string, value: string, };
 
 /**
- * Một lần chạy trong danh sách.
+ * One run in the list.
  */
 export type RunEntry = { id: number, at: number, name: string, 
 /**
- * ID của collection, folder và request được chọn để chạy.
+ * IDs of the collections, folders and requests chosen.
  */
 targets: Array<string>, environment: string | null, environmentName: string, source: RunSource, state: RunState, 
 /**
- * Mili giây.
+ * Milliseconds.
  */
 elapsed: number, counts: RunCounts, 
 /**
- * ID monitor đã chạy lần này, `null` khi người dùng tự chạy.
+ * ID of the monitor that ran it, `null` when the user did.
  */
 monitor: string | null, 
 /**
- * Vì sao monitor chạy.
+ * Why the monitor ran.
  */
 trigger: RunTrigger | null, };
 
@@ -4752,118 +4776,118 @@ export type RunIds = { runs: Array<number>, };
 export type RunItemId = { run: number, seq: number, };
 
 /**
- * Một request trong danh sách của lần chạy.
+ * One request in the run's list.
  */
 export type RunItemInfo = { 
 /**
- * `null` khi file nhập vào không cho biết.
+ * `null` when the imported file does not say.
  */
 id: string | null, name: string, method: string, 
 /**
- * Tên collection, rồi tới các folder từ ngoài vào trong.
+ * Collection name, then folders from the outside in.
  */
 path: Array<string>, };
 
 export type RunItemView = { report: SendReport, lines: Array<RunLine>, 
 /**
- * `false` khi response có body mà không được giữ, do cách chạy hoặc do quá lớn.
+ * `false` when the response had a body that was not kept, by configuration or size.
  */
 bodySaved: boolean, 
 /**
- * Dòng dữ liệu của vòng, đã che. Trống khi lần chạy không có dữ liệu.
+ * The iteration's data row, masked. Empty when the run had no data.
  */
 data: Array<RunDatum>, };
 
 /**
- * Một dòng console của một request trong lần chạy.
+ * A console line of a request in the run.
  */
 export type RunLine = { "type": "log", level: Level, values: Array<JsonValue>, } | { "type": "warning", text: string, } | { "type": "sent", source: TrafficSource, method: string, url: string, status: number | null, elapsed: number, error: string | null, } | { "type": "retried", attempt: number, problem: string, } | { "type": "more", count: number, };
 
 /**
- * Một địa chỉ gốc được trỏ vào mock.
+ * A base URL redirected to a mock.
  */
 export type RunMock = { 
 /**
- * Địa chỉ gốc như ghi trong request, ví dụ `{{baseUrl}}`.
+ * The base URL as written in requests, for example `{{baseUrl}}`.
  */
 url: string, 
 /**
- * ID của mock.
+ * ID of the mock.
  */
 mock: string, 
 /**
- * Trống là kịch bản mặc định của mock.
+ * Empty means the mock's default scenario.
  */
 scenario: string, };
 
 export type RunParams = { 
 /**
- * Để dừng bằng `scan.stop` và nhận ra tin báo tiến độ.
+ * To stop with `scan.stop` and recognise progress messages.
  */
 job: string, 
 /**
- * Thư mục những workspace cần quét. Thiếu là mọi workspace trên máy.
+ * Directories of workspaces to scan. Missing means all on this machine.
  */
 roots?: Array<string>, };
 
 /**
- * Một chỗ cần chạy: request nào, ở vòng nào.
+ * One place to run: which request, in which iteration.
  */
 export type RunPick = { item: string, iteration: number, };
 
 export type RunProblem = { text: string, count: number, 
 /**
- * `seq` của dòng gặp lỗi này đầu tiên.
+ * `seq` of the first row with this error.
  */
 first: number, };
 
 /**
- * Một request đã chạy xong trong một vòng, đủ để vẽ một dòng.
+ * A request finished in one iteration, enough to draw a row.
  */
 export type RunRow = { 
 /**
- * Thứ tự chạy xong, bắt đầu từ 0 và không bỏ số nào.
+ * Completion order, from 0 without gaps.
  */
 seq: number, 
 /**
- * Bắt đầu từ 0.
+ * From 0.
  */
 iteration: number, 
 /**
- * Vị trí trong danh sách request của lần chạy.
+ * Position in the run's request list.
  */
 item: number, outcome: RowOutcome, status: number | null, 
 /**
- * Mili giây chờ server, không tính script.
+ * Milliseconds waiting for the server, scripts excluded.
  */
 elapsed: number, size: number, 
 /**
- * Số test đạt. Test bị bỏ qua không tính vào đây và cả vào `tests`.
+ * Passed tests. Skipped tests count neither here nor in `tests`.
  */
 passed: number, tests: number, 
 /**
- * Lớn hơn 1 khi đã phải gửi lại.
+ * Above 1 when it had to be retried.
  */
 attempt: number, warnings: number, 
 /**
- * Lý do hỏng đầu tiên.
+ * The first failure reason.
  */
 problem: string | null, };
 
 /**
- * Dòng dữ liệu lấy từ một view của dataset trong workspace.
+ * Data rows taken from a view of a dataset in the workspace.
  */
 export type RunRows = { 
 /**
- * ID của dataset.
+ * ID of the dataset.
  */
 dataset: string, 
 /**
- * ID hoặc tên view; của nguồn thì là mọi dòng của nguồn.
+ * ID or name of the view; for a source it is every row of the source.
  */
 view: string, 
 /**
- * Giá trị cho các `?` trong view, được có biến.
+ * Values for the `?` in the view, variables allowed.
  */
 params: Array<string>, };
 
@@ -4871,78 +4895,78 @@ export type RunRowsPreview = { columns: Array<string>, rows: Array<Array<string>
 
 export type RunSettings = { 
 /**
- * Số lần chạy collection được giữ lại.
+ * Collection runs kept.
  */
 keep: number, };
 
 /**
- * Cách một lần chạy đã được chạy, đủ để chạy lại y như cũ.
+ * How a run was run, enough to repeat it exactly.
  */
 export type RunSetup = { config: RunConfig, 
 /**
- * Chỉ chạy những chỗ này. Trống là chạy hết.
+ * Run only these. Empty runs everything.
  */
 only: Array<RunPick>, iterations: number, };
 
 export type RunSize = { 
 /**
- * Số lượt gửi dự tính.
+ * Expected number of sends.
  */
 requests: number, iterations: number, };
 
 /**
- * Lần chạy này từ đâu ra.
+ * Where this run came from.
  */
 export type RunSource = "app" | "cli" | "newman" | "postman";
 
 export type RunState = "running" | "completed" | "stopped" | "stoppedOnFailure" | "timedOut" | "interrupted";
 
 /**
- * Khi nào thì thôi chạy tiếp.
+ * When to stop running further.
  */
 export type RunStop = "never" | "onFailure" | "onError";
 
 export type RunSummary = { 
 /**
- * `null` khi không có request nào nhận được response.
+ * `null` when no request got a response.
  */
 times: RunTimes | null, buckets: Array<TimeBucket>, 
 /**
- * `seq` của những dòng chậm nhất, chậm nhất đứng đầu.
+ * `seq` of the slowest rows, slowest first.
  */
 slowest: Array<number>, 
 /**
- * Lỗi giống nhau gom làm một, nhiều nhất đứng đầu.
+ * Identical errors grouped, most frequent first.
  */
 problems: Array<RunProblem>, 
 /**
- * Chứng chỉ của server đã hết hạn hoặc sắp hết.
+ * Server certificates expired or expiring soon.
  */
 certificates: Array<RunCertificate>, 
 /**
- * Tổng số byte body đã nhận.
+ * Total body bytes received.
  */
 received: number, 
 /**
- * Số body không giữ lại vì quá lớn hoặc đã giữ quá nhiều.
+ * Bodies not kept for being too large or too many already kept.
  */
 bodiesDropped: number, 
 /**
- * Vì sao một phần kết quả không ghi được xuống đĩa.
+ * Why part of the results could not be written to disk.
  */
 writeError: string | null, 
 /**
- * Vì sao lần chạy phải dừng giữa chừng.
+ * Why the run stopped midway.
  */
 stoppedBy: string | null, };
 
 /**
- * Mili giây.
+ * Milliseconds.
  */
 export type RunTimes = { min: number, average: number, median: number, p90: number, p95: number, p99: number, max: number, };
 
 /**
- * Vì sao một monitor chạy.
+ * Why a monitor ran.
  */
 export type RunTrigger = "schedule" | "manual" | "cli";
 
@@ -4952,7 +4976,7 @@ export type SampleField = { name: string, value: string, };
 
 export type SampleMatch = { 
 /**
- * Vị trí tính theo đơn vị UTF-16.
+ * Position in UTF-16 units.
  */
 from: number, to: number, };
 
@@ -4960,13 +4984,13 @@ export type SampleOf = { request: string, environment?: string, };
 
 export type SampleParams = { 
 /**
- * Cổng của lần trước. Còn trống thì dùng lại, để request đã lưu vẫn nối được.
+ * The previous port. Reused when free, so saved requests still connect.
  */
 port?: number, };
 
 export type SampleServer = { 
 /**
- * Ví dụ `http://127.0.0.1:52011`. Thêm `/hello` thì câu trả lời bằng tiếng Anh.
+ * For example `http://127.0.0.1:52011`. `/hello` answers in English.
  */
 url: string, };
 
@@ -4976,26 +5000,26 @@ export type SampleTable = {
  */
 id: string, 
 /**
- * Tiêu đề hai cột khi body không phải danh sách.
+ * The two column headers when the body is not a list.
  */
 name: string, value: string, };
 
 /**
- * Mọi giá trị trông như bí mật đã được che, vì chọn chỗ thì chỉ cần tên.
+ * Secret-looking values are masked, since choosing needs only names.
  */
 export type SampleView = { 
 /**
- * `null` khi không nhận được response, xem `error`.
+ * `null` when there was no response, see `error`.
  */
 status: number | null, error: string | null, 
 /**
- * `null` khi body không phải JSON hoặc quá lớn.
+ * `null` when the body is not JSON or too large.
  */
 body: JsonValue | null, headers: Array<SampleField>, cookies: Array<SampleField>, };
 
 export type SaveConsole = { path: string, 
 /**
- * Các dòng đang hiện, ở dạng chữ.
+ * Shown lines, as text.
  */
 text: string, };
 
@@ -5005,7 +5029,7 @@ export type SaveDraft = { id: string, draft: JsonValue, window?: string, };
 
 export type SaveEmbedded = { path: string, 
 /**
- * Dạng base64. Không phải base64 thì ghi nguyên chữ, vì lúc gửi cũng vậy.
+ * Base64. Non-base64 is written as is, since sending does the same.
  */
 content: string, };
 
@@ -5013,28 +5037,28 @@ export type SaveFile = { path: string, text: string, revision: string, };
 
 export type SaveItem = { id: string, doc: Doc, 
 /**
- * Bản đang sửa. Bỏ trống là ghi đè dù file đã đổi.
+ * The version being edited. Empty overwrites even if the file changed.
  */
 revision?: string, };
 
 export type SaveLog = { log: string, 
 /**
- * Trống là mọi tin khớp `filter`.
+ * Empty means every message matching `filter`.
  */
 seq?: number, filter?: MessageFilter, path: string, };
 
 export type SaveMonitor = { 
 /**
- * Trống là tạo mới.
+ * Empty creates.
  */
 id?: string, doc: MonitorDoc, revision?: string, 
 /**
- * Bật trên máy này. Monitor mới mà không nói thì bật.
+ * Enable on this machine. A new monitor is enabled unless said otherwise.
  */
 enable?: boolean, 
 /**
- * `true` là chỉ chạy những request đang có, `false` là luôn theo collection. Không nói thì chỉ
- * chốt khi người dùng tự xếp thứ tự.
+ * `true` runs only the current requests, `false` always follows the collection. Unsaid fixes
+ * the list only when the user ordered it.
  */
 pin?: boolean, };
 
@@ -5042,40 +5066,40 @@ export type SavePattern = { pattern: CustomPattern, };
 
 export type SavePreset = { 
 /**
- * ID trống là mẫu mới.
+ * An empty ID is a new preset.
  */
 preset: HeaderPreset, 
 /**
- * Chỗ đứng của mẫu mới, để đưa lại mẫu vừa xóa vào đúng chỗ cũ.
+ * Position of a new preset, to put a just deleted one back where it was.
  */
 at?: number, };
 
 export type SaveRecoveryCode = { path: string, 
 /**
- * Cả nội dung file, để lời dặn trong đó theo đúng ngôn ngữ đang dùng.
+ * The whole file content, so its note is in the current language.
  */
 text: string, };
 
 /**
- * Không có `view` và `text` thì ghi đúng từng byte của body.
+ * Without `view` and `text` writes the body byte for byte.
  */
 export type SaveResponse = { id: string, path: string, 
 /**
- * Ghi chữ của cách nhìn này, bằng UTF-8.
+ * Writes this view's text as UTF-8.
  */
 view?: ViewOf, 
 /**
- * Ghi chữ này thay cho body.
+ * Writes this text instead of the body.
  */
 text?: string, 
 /**
- * Phần đứng trước body: dòng trạng thái và các header.
+ * What precedes the body: status line and headers.
  */
 head?: string, };
 
 export type SaveTemplate = { 
 /**
- * Collection sẽ thành mẫu.
+ * The collection becoming the template.
  */
 item: string, name: string, about: string, };
 
@@ -5093,93 +5117,93 @@ export type SavedMessage = { id: string, name: string, type: PayloadKind, text: 
 
 export type SavedTemplate = { id: string, 
 /**
- * Tên những chỗ đã được bỏ trống vì trông như bí mật.
+ * Names of places blanked because they looked secret.
  */
 blanked: Array<string>, };
 
 /**
- * Một phần tử vừa được đổi, để giao diện đưa vào tab đang mở.
+ * A changed item, for the UI to update the open tab.
  */
 export type ScanChange = { id: string, draft: Doc | null, saved: ScanSavedDoc | null, };
 
 export type ScanCheck = { findings: Array<ScanFinding>, 
 /**
- * Vì sao danh sách bỏ qua của workspace không đọc được.
+ * Why the workspace's ignore list cannot be read.
  */
 problem: string | null, };
 
 export type ScanCommit = { mode: ScanMode, findings: Array<ScanFinding>, 
 /**
- * Tên những phần tử có chỗ bị nhắc. Chú thích của phần tử thì không có tên, chỉ có đường dẫn.
+ * Names of items with flagged places. Item comments have no name, only a path.
  */
 names: { [key in string]: string }, };
 
 export type ScanCommitParams = { 
 /**
- * Những mục sắp commit, như ở `git.commit`.
+ * Entries about to be committed, as for `git.commit`.
  */
 keys: Array<string>, };
 
 /**
- * Độ chắc đây là bí mật, chắc nhất đứng cuối.
+ * How sure it is that this is a secret, the surest last.
  */
 export type ScanConfidence = "low" | "medium" | "high" | "certain";
 
 export type ScanExample = { name: string, pointer: string, field: string, };
 
 /**
- * Một chỗ nghi là bí mật, không kèm giá trị.
+ * A suspected secret, without its value.
  */
 export type ScanFinding = { 
 /**
- * ID của phần tử, hoặc đường dẫn của file được xét nguyên văn.
+ * Item ID, or the path of a file examined as text.
  */
 item: string, 
 /**
- * Trống khi file được xét nguyên văn, lúc đó app không sửa hộ được.
+ * Empty when the file is examined as text, and then the app cannot fix it.
  */
 pointer: string, 
 /**
- * Vị trí trong ô, tính theo đơn vị UTF-16.
+ * Position in the field, in UTF-16 units.
  */
 from: number, to: number, 
 /**
- * Mã loại, như `github-pat` hay `field`.
+ * Type code, such as `github-pat` or `field`.
  */
 rule: string, 
 /**
- * Tên nhà cung cấp hoặc tên mẫu riêng, trống ở các loại chung.
+ * Provider or custom pattern name, empty for generic types.
  */
 label: string, confidence: ScanConfidence, masked: string, 
 /**
- * Tên header, tham số hay biến của ô.
+ * Header, param or variable name of the field.
  */
 field: string, };
 
 export type ScanHistory = { 
 /**
- * Số workspace nằm trong Git đã xem.
+ * Workspaces in Git examined.
  */
 workspaces: number, 
 /**
- * Số giá trị khác nhau thấy trong lịch sử.
+ * Distinct values seen in history.
  */
 found: number, 
 /**
- * Những workspace không xem được, kèm lý do.
+ * Workspaces that could not be examined, with why.
  */
 failed: Array<string>, stopped: boolean, };
 
 /**
- * Một phần tử cần xét.
+ * One item to examine.
  */
 export type ScanItem = { id: string, 
 /**
- * Bản đang sửa, dùng thay cho bản trong file.
+ * The version being edited, used instead of the file's.
  */
 doc?: Doc, 
 /**
- * Chỗ sẽ lưu, khi phần tử chưa có file.
+ * Where it will be saved, when the item has no file yet.
  */
 parent?: string, };
 
@@ -5189,17 +5213,17 @@ export type ScanMode = "auto" | "warn" | "block" | "off";
 
 export type ScanMoved = { moved: Array<MovedSecret>, items: Array<ScanChange>, 
 /**
- * Những chỗ còn giữ giá trị, người dùng phải tự sửa.
+ * Places still holding the value, for the user to fix by hand.
  */
 left: Array<ScanLeft>, 
 /**
- * Đưa lại bằng `scan.undo`.
+ * Restore with `scan.undo`.
  */
 undo: string, };
 
 export type ScanPlace = { workspace: string, 
 /**
- * Thư mục của workspace, để mở hoặc làm việc với nó.
+ * The workspace directory, to open or work with it.
  */
 root: string, workspaceName: string, item: string, name: string, pointer: string, from: number, to: number, field: string, ignored: boolean, };
 
@@ -5209,105 +5233,105 @@ export type ScanSavedDoc = { doc: Doc, revision: string, };
 
 export type ScanSettings = { mode: ScanMode, inGit: boolean, 
 /**
- * Có xét mỗi khi lưu không.
+ * Whether to check on every save.
  */
 active: boolean, };
 
 /**
- * Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
+ * Points at one finding without repeating the value.
  */
 export type ScanSpotRef = { item: string, pointer: string, from: number, };
 
 /**
- * Người dùng đã làm gì với một giá trị.
+ * What the user did about a value.
  */
 export type ScanStatus = "new" | "stored" | "revoked" | "ignored" | "accepted";
 
 export type ScanSummary = { 
 /**
- * Số workspace đã quét.
+ * Workspaces scanned.
  */
 workspaces: number, 
 /**
- * Số phần tử đã quét.
+ * Items scanned.
  */
 items: number, 
 /**
- * Số chỗ nghi ngờ, không tính những chỗ đã được bỏ qua.
+ * Suspect places, ignored ones excluded.
  */
 places: number, 
 /**
- * Những workspace quét không được trọn vẹn, kèm lý do.
+ * Workspaces that could not be fully scanned, with why.
  */
 failed: Array<string>, stopped: boolean, };
 
 export type ScanUndone = { items: Array<ScanChange>, 
 /**
- * ID những phần tử đã được sửa tiếp nên để nguyên.
+ * IDs of items edited since and left alone.
  */
 changed: Array<string>, };
 
 export type ScanValue = { key: string, status: ScanStatus, reason: string, rule: string, label: string, confidence: ScanConfidence, masked: string, 
 /**
- * Từng được commit, nên còn phải thu hồi khóa.
+ * Once committed, so the key must still be revoked.
  */
 committed: boolean, 
 /**
- * Trang quản lý khóa của nhà cung cấp.
+ * The provider's key management page.
  */
 manage: string | null, firstSeen: number, lastSeen: number, places: number, 
 /**
- * ID những workspace đang có giá trị này.
+ * IDs of workspaces holding this value.
  */
 workspaces: Array<string>, 
 /**
- * Một trong những chỗ đó. Giá trị che hết thì chỉ nhờ chỗ mới phân biệt được.
+ * One of those places. Fully masked values are only told apart by place.
  */
 example: ScanExample | null, };
 
 export type ScanWorkspace = { id: string, root: string, name: string, 
 /**
- * Khu nháp: giao diện tự đặt tên theo ngôn ngữ.
+ * Scratch space: the UI names it by language.
  */
 scratch: boolean, 
 /**
- * Lần quét cả workspace gần nhất.
+ * Last scan of the whole workspace.
  */
 at: number | null, items: number, places: number, };
 
 /**
- * Khi nào thì chạy.
+ * When to run.
  */
 export type Schedule = { 
 /**
- * Năm ô kiểu cron. Trống là chỉ chạy khi được gọi.
+ * Five cron-style fields. Empty runs only when called.
  */
 cron: string, 
 /**
- * Tên múi giờ như `Asia/Ho_Chi_Minh`. Trống là múi giờ của máy.
+ * Time zone name like `Asia/Ho_Chi_Minh`. Empty means the machine's time zone.
  */
 timezone: string, missed: Missed, };
 
 export type ScopeId = { scope: string, };
 
 /**
- * Những gì sẽ đi theo nếu tạo workspace từ khu nháp.
+ * What would go along when creating a workspace from the scratch space.
  */
 export type ScratchContents = { 
 /**
- * `null` khi chưa có khu nháp.
+ * `null` when there is no scratch space.
  */
 path: string | null, collections: number, mocks: number, 
 /**
- * Gồm cả những request chưa lưu đã có gì đó bên trong.
+ * Including unsaved requests with something in them.
  */
 requests: number, environments: number, datasets: number, headerPresets: number, sends: number, 
 /**
- * Request chưa lưu và chữ sửa dở.
+ * Unsaved requests and unfinished text.
  */
 drafts: number, 
 /**
- * Có thứ người dùng tự tạo ra, đáng để giữ.
+ * Something the user made, worth keeping.
  */
 something: boolean, };
 
@@ -5318,198 +5342,199 @@ export type ScriptProblem = { phase: ScriptPhase, owner: string, ownerId: string
 export type Scripts = { beforeRequest: string, afterResponse: string, };
 
 /**
- * Bản đang sửa của một phần tử, dùng thay cho bản trong file.
+ * An item's edited version, used instead of the file's.
  */
 export type SearchDraft = { id: string, doc: Doc, 
 /**
- * Chỗ sẽ lưu, khi phần tử chưa có file.
+ * Where it will be saved, when it has no file yet.
  */
 parent?: string, };
 
 /**
- * Danh sách trống là không lọc.
+ * An empty list filters nothing.
  */
 export type SearchFilter = { places: Array<SearchPlace>, methods: Array<string>, tags: Array<string>, 
 /**
- * Chỉ tìm trong collection hoặc folder này.
+ * Search only this collection or folder.
  */
 within?: string, };
 
 export type SearchHit = { place: SearchPlace, 
 /**
- * JSON pointer của ô trong tài liệu, ví dụ `/headers/0/value`.
+ * JSON pointer of the field in the document, such as `/headers/0/value`.
  */
 pointer: string, 
 /**
- * Tên của những thứ chứa ô này, ví dụ tên của ví dụ đã lưu rồi tên header.
+ * Names of what contains the field, such as the saved example then the header.
  */
 names: Array<string>, 
 /**
- * Dòng trong ô, tính từ 1. `null` khi ô chỉ có một dòng.
+ * Line in the field, from 1. `null` when the field has one line.
  */
 line: number | null, 
 /**
- * Vị trí trong ô, tính theo đơn vị UTF-16 như chuỗi của JavaScript.
+ * Position in the field, in UTF-16 units like JavaScript strings.
  */
 from: number, to: number, before: string, text: string, after: string, 
 /**
- * Chữ sẽ nằm ở đây sau khi thay.
+ * The text here after replacing.
  */
 next: string | null, 
 /**
- * Nằm trong ô bí mật: chỉ nói là có khớp, các đoạn chữ và vị trí đều trống.
+ * In a secret field: only says it matched; text parts and positions are empty.
  */
 secret: boolean, };
 
 export type SearchItem = { id: string, kind: Kind, name: string, 
 /**
- * Tên các cấp chứa phần tử, collection đứng đầu.
+ * Names of the containing levels, collection first.
  */
 path: Array<string>, method: string | null, 
 /**
- * Có thay đổi chưa lưu, nên thay chữ sẽ không ghi vào file.
+ * There are unsaved changes, so replacing does not write the file.
  */
 unsaved: boolean, hits: Array<SearchHit>, 
 /**
- * Số chỗ khớp, kể cả những chỗ không nằm trong `hits`.
+ * Matches, including those not in `hits`.
  */
 total: number, };
 
 export type SearchParams = { 
 /**
- * Để hủy bằng `search.cancel` khi người dùng gõ tiếp.
+ * To cancel with `search.cancel` when the user keeps typing.
  */
 search: string, scope: SearchScope, 
 /**
- * Có thì mỗi chỗ khớp kèm chữ sau khi thay.
+ * When set, each match comes with the text after replacing.
  */
 with?: string, };
 
 /**
- * Loại chỗ, cũng là thứ người dùng lọc theo.
+ * Kind of place, which is also what the user filters by.
  */
 export type SearchPlace = "name" | "address" | "params" | "headers" | "body" | "scripts" | "docs" | "tags" | "examples" | "auth" | "variables" | "checks";
 
 export type SearchQuery = { text: string, 
 /**
- * Phân biệt hoa thường.
+ * Match case.
  */
 case: boolean, 
 /**
- * Phân biệt dấu tiếng Việt.
+ * Match accents.
  */
 marks: boolean, word: boolean, regex: boolean, };
 
 export type SearchResult = { items: Array<SearchItem>, total: number, totalItems: number, 
 /**
- * Số chỗ thay được. Ô bí mật chỉ báo là có khớp chứ không thay.
+ * Replaceable matches. Secret fields only report a match and are not replaced.
  */
 replaceable: number, 
 /**
- * ID những phần tử có đoạn chữ mà biểu thức chính quy phải thử quá lâu nên bị bỏ qua.
+ * IDs of items with text the regular expression took too long on, so skipped.
  */
 skipped: Array<string>, 
 /**
- * ID những phần tử có file hỏng nên không tìm được.
+ * IDs of items with broken files that could not be searched.
  */
 unread: Array<string>, 
 /**
- * Không tính vào các con số ở trên.
+ * Not included in the numbers above.
  */
 presets: Array<PresetHit>, 
 /**
- * Gửi lại khi thay, để chắc rằng đang thay đúng những gì người dùng đã xem.
+ * Send back when replacing, to be sure it replaces exactly what the user saw.
  */
 stamp: string, };
 
 export type SearchScope = { query: SearchQuery, filter: SearchFilter, drafts: Array<SearchDraft>, };
 
 /**
- * Các biến bí mật của một collection, một môi trường hay của biến toàn cục.
+ * Secret variables of one collection, one environment or the globals.
  */
 export type SecretsOf = { item: string, name: string, variables: Array<string>, };
 
 export type Selection = { 
 /**
- * ID của collection, folder, request và môi trường (`globals` là biến toàn cục). Bỏ trống là cả
- * workspace.
+ * IDs of collections, folders, requests and environments (`globals` is the global variables).
+ * Empty means the whole workspace.
  */
 items?: Array<string>, format: string, options?: Record<string, JsonValue>, 
 /**
- * Ghi cả giá trị của biến bí mật.
+ * Also writes secret variable values.
  */
 secrets?: boolean, 
 /**
- * Ghi giá trị riêng của máy này thay cho giá trị chung.
+ * Writes this machine's local values instead of the shared ones.
  */
 localValues?: boolean, };
 
 export type SendParams = { 
 /**
- * Tên do giao diện đặt, để hủy được lần gửi này.
+ * A name the UI gives, to cancel this send.
  */
 send: string, request: Compose, };
 
 export type SendReport = { 
 /**
- * Tên của response trong bộ nhớ, dùng để đọc body.
+ * Name of the response in memory, to read the body.
  */
 id: string, 
 /**
- * Dòng lịch sử của lần gửi này. `null` khi lịch sử đang tắt.
+ * History entry of this send. `null` when history is off.
  */
 history: number | null, at: number, state: SendState, error: Failure | null, response: ResponseView | null, 
 /**
- * Phần riêng của một lời gọi gRPC.
+ * The part specific to a gRPC call.
  */
 grpc: GrpcResult | null, 
 /**
- * Mọi lượt đi về, kể cả chuyển hướng và lượt hỏi đường để đăng nhập.
+ * Every exchange, redirects and sign-in probes included.
  */
 hops: Array<HopView>, tests: Array<TestView>, scriptErrors: Array<ScriptProblem>, warnings: Array<string>, 
 /**
- * Tên các biến có trong request mà chưa nơi nào khai báo.
+ * Variables in the request declared nowhere.
  */
 missingVariables: Array<string>, visualizer: VisualizerView | null, 
 /**
- * Những lần giá trị trong két bị giữ lại, kể cả với request do script gửi.
+ * Times vault values were held back, script requests included.
  */
 barred: Array<BarredView>, 
 /**
- * Script không lấy được mục trong két vì két đang khóa. Request thì vẫn có thể đã gửi xong.
+ * A script could not read a vault item because the vault was locked. The request may still
+ * have been sent.
  */
 lockedScript: boolean, 
 /**
- * Giá trị từ kho ngoài đã cũ mà server từ chối, nên đã được bỏ để lần sau lấy lại.
+ * A stale external store value the server rejected, dropped to fetch again next time.
  */
 stale: Array<StaleSecret>, 
 /**
- * Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
+ * Milliseconds from send to fully received, scripts excluded.
  */
 elapsed: number, };
 
 /**
- * Cách gửi. Mục nào `null` thì lấy của cấp cha, rồi tới cài đặt chung của app.
+ * How to send. An entry that is `null` takes the parent's, then the app's general settings.
  */
 export type SendSettings = { httpVersion: HttpChoice | null, verifyTls: boolean | null, followRedirects: boolean | null, maxRedirects: number | null, 
 /**
- * Giữ method cũ thay vì đổi thành GET khi được chuyển hướng.
+ * Keep the original method instead of switching to GET on a redirect.
  */
 keepMethod: boolean | null, 
 /**
- * Vẫn gửi `Authorization` khi được chuyển sang máy chủ khác.
+ * Still send `Authorization` when redirected to another host.
  */
 keepAuthorization: boolean | null, sendReferer: boolean | null, urlRules: UrlRules | null, encodeUrl: boolean | null, useCookies: boolean | null, 
 /**
- * Gửi body cả với GET, HEAD và các method thường không có body.
+ * Send the body even with GET, HEAD and methods that usually have none.
  */
 alwaysSendBody: boolean | null, 
 /**
- * Chấp nhận response viết sai chuẩn HTTP.
+ * Accept responses that break the HTTP standard.
  */
 lenientParsing: boolean | null, serverCipherOrder: boolean | null, timeoutMs: number | null, 
 /**
- * `None` là theo cấp trên, rồi tới proxy của app.
+ * `None` follows the level above, then the app's proxy.
  */
 proxy?: ProxyChoice, 
 /**
@@ -5517,7 +5542,7 @@ proxy?: ProxyChoice,
  */
 disabledTls: Array<string>, ciphers: Array<string>, 
 /**
- * Tên viết thường của các header app không được tự thêm.
+ * Lowercase names of headers the app must not add on its own.
  */
 hiddenHeaders: Array<string>, };
 
@@ -5533,32 +5558,33 @@ chosenLater: boolean, };
 
 export type SentMessage = { 
 /**
- * Dòng của tin trong danh sách. Trống khi tin bị giữ lại.
+ * The message's row in the list. Empty when the message was held back.
  */
 seq: number | null, 
 /**
- * Biến không thay được, đã gửi nguyên `{{tên}}`.
+ * Variables that could not be replaced, sent as `{{name}}`.
  */
 missing: Array<string>, 
 /**
- * Mục trong két không được tới máy này, nên tin không được gửi.
+ * A vault item may not go to this host, so the message was not sent.
  */
 barred: BarredView | null, };
 
 /**
- * Request của một lần gửi, đủ để gửi lại hay lưu vào collection.
+ * The request of one send, enough to resend or save into a collection.
  */
 export type SentRequest = { entry: HistoryEntry, 
 /**
- * Như lúc bấm gửi, còn nguyên `{{biến}}`.
+ * As when sent, with `{{variables}}`.
  */
 doc: RequestDoc, 
 /**
- * Folder hoặc collection chứa request lúc gửi.
+ * The folder or collection holding the request when sent.
  */
 parent: string | null, 
 /**
- * `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
+ * `false` when the encrypted part could not be opened, so passwords typed in `doc` are only
+ * `****`.
  */
 exact: boolean, };
 
@@ -5568,32 +5594,32 @@ export type ServerRef = { id: string, name: string, address: string, };
 
 export type ServerView = { id: string, name: string, address: string, 
 /**
- * Vân tay chứng chỉ đang ghim, dạng hex, để đăng nhập lại không cần link mời.
+ * The pinned certificate fingerprint as hex, to sign in again without an invite link.
  */
 pin: string | null, 
 /**
- * `null` khi đã đăng xuất.
+ * `null` when signed out.
  */
 account: Account | null, 
 /**
- * Tên những workspace trên máy này đang nối với server.
+ * Names of workspaces on this machine connected to the server.
  */
 workspaces: Array<string>, };
 
 export type SetLook = { 
 /**
- * `null` là thôi đặt màu ở nơi đó.
+ * `null` unsets the colour there.
  */
 look: Look | null, 
 /**
- * Ghi vào `s1post.yaml` cho mọi người cùng dùng. Màu riêng của máy này được bỏ đi để thấy ngay
- * màu chung.
+ * Writes to `s1post.yaml` for everyone. This machine's own colour is dropped so the shared one
+ * shows at once.
  */
 shared: boolean, };
 
 export type SetMockState = { mock: string, session: string, key: string, 
 /**
- * Bỏ trống là xóa khóa này.
+ * Empty deletes this key.
  */
 value?: unknown, };
 
@@ -5601,7 +5627,7 @@ export type SetMode = { mode: SyncMode, };
 
 export type SetPassword = { password: string, 
 /**
- * Mật khẩu đang dùng hoặc mã khôi phục, khi két đã có mật khẩu.
+ * The current password or recovery code, when the vault has a password.
  */
 current?: string, };
 
@@ -5609,7 +5635,7 @@ export type SetScanMode = { mode: ScanMode, };
 
 export type SetSecret = { name: string, 
 /**
- * `null` là xóa.
+ * `null` deletes.
  */
 value: string | null, };
 
@@ -5617,11 +5643,11 @@ export type SetSettings = { settings: AppSettings, };
 
 export type SetState = { key: string, 
 /**
- * Bỏ trống là xóa.
+ * Omitting it deletes.
  */
 value?: JsonValue, 
 /**
- * Trạng thái của cả app thay vì của workspace đang mở.
+ * App-wide state instead of the open workspace's.
  */
 app?: boolean, };
 
@@ -5633,7 +5659,7 @@ export type SetVaultValue = { id: string, value: string, };
 
 export type SettingsChange = { 
 /**
- * Chỉ những mục người dùng vừa đổi, để không đè lên mục mà cửa sổ khác vừa đổi.
+ * Only what the user just changed, so changes from another window are not overwritten.
  */
 change: Partial<AppSettings>, };
 
@@ -5641,13 +5667,13 @@ export type SettingsPath = { path: string, };
 
 export type ShowChange = { key: string, 
 /**
- * Hiện cả giá trị bí mật gõ thẳng vào request.
+ * Also shows secrets typed directly into the request.
  */
 reveal: boolean, };
 
 export type ShowCommand = { targets: Array<string>, config: RunConfig, environment?: string, 
 /**
- * Ghi thêm báo cáo JUnit cho CI đọc.
+ * Also write a JUnit report for CI.
  */
 junit: boolean, };
 
@@ -5657,45 +5683,45 @@ export type ShowInConsole = { on: boolean, };
 
 export type ShowVersion = { item: string, reference: string, 
 /**
- * Hiện cả giá trị bí mật gõ thẳng vào request.
+ * Also shows secrets typed directly into the request.
  */
 reveal: boolean, };
 
 export type Shown = { 
 /**
- * Hiện cả giá trị bí mật gõ thẳng vào.
+ * Also shows typed secrets.
  */
 reveal: boolean, };
 
 export type ShownChange = { change: FileChange, old: string, new: string, yaml: boolean, hidden: boolean, };
 
 /**
- * Một bản của phần tử, cạnh bản ngay trước nó và bản đang có.
+ * One version of an item, next to the previous one and the current one.
  */
 export type ShownVersion = { 
 /**
- * Dạng YAML. `null` khi lúc đó chưa có, hoặc đã bị xóa.
+ * As YAML. `null` when it did not exist then, or was deleted.
  */
 before: string | null, after: string | null, current: string | null, 
 /**
- * Khác gì giữa bản này và bản đang có.
+ * Difference between this version and the current one.
  */
 since: Array<PartChange>, hidden: boolean, };
 
 export type SignIn = { address: string, pin: string | null, login: string, password: string, 
 /**
- * Giữ đăng nhập trên máy này.
+ * Keeps the sign-in on this machine.
  */
 stay: boolean, };
 
 export type SkippedItem = { id: string, 
 /**
- * Không có là bỏ qua cả phần tử.
+ * Missing skips the whole item.
  */
 hits?: Array<HitPlace>, };
 
 /**
- * Một dòng không dùng được.
+ * An unusable line.
  */
 export type SkippedLine = { line: number, reason: string, };
 
@@ -5703,60 +5729,60 @@ export type SkippedSecret = { name: string, reason: string, };
 
 export type SlowerItem = { 
 /**
- * Vị trí trong danh sách request của lần chạy này.
+ * Position in this run's request list.
  */
 item: number, 
 /**
- * Trung bình, tính bằng mili giây.
+ * Average, in milliseconds.
  */
 before: number, now: number, };
 
 /**
- * Chỗ code khác với request, hoặc còn thiếu gì đó mới chạy được.
+ * Where the code differs from the request, or still lacks something to run.
  */
 export type SnippetNote = { "kind": "problem", text: string, } | { "kind": "missing", names: Array<string>, } | { "kind": "secrets", names: Array<string>, } | { "kind": "masked" } | { "kind": "loginMasked", login: string, } | { "kind": "loginUnfilled", login: string, } | { "kind": "loginUnsupported", login: string, } | { "kind": "loginFetched", login: string, } | { "kind": "loginExpires", login: string, } | { "kind": "scripts" } | { "kind": "cookies", names: Array<string>, } | { "kind": "embedded", names: Array<string>, } | { "kind": "unchosen", names: Array<string>, } | { "kind": "files", folder: string, } | { "kind": "gap", gap: Gap, };
 
 export type SnippetParams = { request: Compose, target: string, options?: { [key in string]: JsonValue }, 
 /**
- * Thay biến bằng giá trị. Tắt thì mọi `{{biến}}` để nguyên.
+ * Replace variables with values. Off leaves every `{{variable}}`.
  */
 resolve: boolean, 
 /**
- * Cho giá trị bí mật vào code.
+ * Allow secret values in the code.
  */
 secrets: boolean, };
 
 /**
- * Một ngôn ngữ cùng thư viện của nó.
+ * A language with its library.
  */
 export type SnippetTarget = { id: string, language: string, library: string, 
 /**
- * Tên bộ tô màu của khung soạn.
+ * The editor's highlighter name.
  */
 highlight: string, options: Array<OptionSpec>, };
 
 export type SnippetView = { code: string, notes: Array<SnippetNote>, 
 /**
- * Request chưa có địa chỉ nên `code` trống.
+ * The request has no address so `code` is empty.
  */
 blank: boolean, };
 
 export type SocketClosed = { code: number | null, reason: string, by: SocketEnd, };
 
 /**
- * Cách giữ kết nối. Mục nào trống thì app dùng mặc định: không có subprotocol, không nối lại, mỗi
- * lần nối lại cách nhau 5 giây và một tin lớn nhất 64 MB.
+ * How to keep the connection. Empty entries use the app's defaults: no subprotocol, no reconnect,
+ * 5 seconds between reconnects and a largest message of 64 MB.
  */
 export type SocketConnection = { protocols: Array<string>, reconnectAttempts: number | null, reconnectIntervalMs: number | null, maxMessageMb: number | null, };
 
 export type SocketEnd = "app" | "server" | "lost" | "fault" | "tooBig";
 
 /**
- * Ping server gửi tới. Chúng không thành dòng tin.
+ * Pings from the server. They are not message rows.
  */
 export type SocketHeartbeat = { pings: number, 
 /**
- * Lần gần nhất, mili giây từ 1970.
+ * The latest one, Unix milliseconds.
  */
 last: number | null, };
 
@@ -5765,61 +5791,61 @@ export type SocketMessage = { type: PayloadKind, text: string, };
 export type SocketName = { session: string, };
 
 /**
- * Lần nối lại đang đợi.
+ * The pending reconnect.
  */
 export type SocketRetry = { attempt: number, of: number, 
 /**
- * Lúc sẽ nối, mili giây từ 1970.
+ * When it will connect, Unix milliseconds.
  */
 at: number, };
 
 export type SocketState = "connecting" | "open" | "waiting" | "closed";
 
 /**
- * Một phiên như giao diện thấy.
+ * A session as the UI sees it.
  */
 export type SocketView = { session: string, 
 /**
- * Tài liệu đã dùng để nối.
+ * The document used to connect.
  */
 doc: WebSocketDoc, state: SocketState, 
 /**
- * Subprotocol server chọn.
+ * The subprotocol the server chose.
  */
 protocol: string | null, 
 /**
- * Lúc nối được, mili giây từ 1970.
+ * When connected, Unix milliseconds.
  */
 since: number | null, 
 /**
- * Địa chỉ đang nối, đã che bí mật lấy từ két.
+ * The address being connected to, with vault secrets masked.
  */
 url: string | null, 
 /**
- * Lần bắt tay gần nhất.
+ * The latest handshake.
  */
 report: SendReport | null, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, 
 /**
- * Tăng dần theo mỗi lần báo. Câu trả lời và sự kiện đi hai đường nên có thể tới lệch thứ tự: bản
- * mang số nhỏ hơn là bản cũ.
+ * Increases with each report. Answers and events travel separately and may arrive out of
+ * order: a lower number is older.
  */
 step: number, };
 
 export type SourceDoc = { id: string, 
 /**
- * Tên bảng trong SQL.
+ * Table name in SQL.
  */
 name: string, kind: SourceKind, 
 /**
- * Tính từ thư mục workspace; file nằm ngoài workspace thì là đường dẫn đầy đủ.
+ * Relative to the workspace folder; a file outside the workspace has its full path.
  */
 path: string, csv?: CsvOptions, json?: JsonOptions, sheet?: string, 
 /**
- * Số dòng đầu sheet bỏ qua trước dòng tên cột.
+ * Number of rows at the top of the sheet to skip before the column names.
  */
 skip?: number, 
 /**
- * Ép kiểu của cột thay cho kiểu đoán được.
+ * Column types that override the guessed ones.
  */
 columns?: { [key in string]: ColumnKind }, };
 
@@ -5827,30 +5853,30 @@ export type SourceKind = "file";
 
 export type SourceShape = { id: string, status: SourceStatus, message: string | null, columns: Array<DatasetColumn>, 
 /**
- * `null` khi chưa nạp.
+ * `null` when not loaded.
  */
 rows: number | null, 
 /**
- * Số dòng lệch ô.
+ * Rows with a mismatched cell count.
  */
 ragged: number, size: number, 
 /**
- * File nằm trong workspace, nên máy khác cũng có.
+ * The file is inside the workspace, so other machines have it too.
  */
 inside: boolean, 
 /**
- * Đường dẫn đầy đủ trên máy này.
+ * Full path on this machine.
  */
 file: string, 
 /**
- * Lúc nạp, tính bằng mili giây từ 1970.
+ * When loaded, in Unix milliseconds.
  */
 loadedAt: number | null, };
 
 export type SourceStatus = "ready" | "notLoaded" | "missing" | "broken" | "untrusted";
 
 /**
- * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
+ * Where to put the item. Without `index` at the end, without `parent` at the top level.
  */
 export type Spot = { parent?: string, index?: number, };
 
@@ -5858,11 +5884,11 @@ export type SpotDetail = { key: string, text: string, };
 
 export type SpotSide = { text: string, syntax: SpotSyntax, 
 /**
- * Dòng đang bị tắt.
+ * The row is disabled.
  */
 off: boolean, 
 /**
- * Những ô khác của dòng đó, khi hai bản khác nhau ở đó.
+ * Other cells of the row where the versions differ.
  */
 more: Array<SpotDetail>, };
 
@@ -5870,36 +5896,36 @@ export type SpotSyntax = "text" | "json" | "xml" | "html" | "javascript" | "grap
 
 export type SpotView = { 
 /**
- * Đưa lại cho `sync.answer` và `sync.mixed`.
+ * Pass back to `sync.answer` and `sync.mixed`.
  */
 key: string, 
 /**
- * Phần của tài liệu, như `headers` hay `body`.
+ * Part of the document, such as `headers` or `body`.
  */
 part: string, 
 /**
- * Mục con của phần đó, như `beforeRequest` của `scripts`.
+ * Sub-part, such as `beforeRequest` of `scripts`.
  */
 inner: string | null, 
 /**
- * Dòng của danh sách, theo tên người dùng đặt.
+ * The list row, by the name the user gave.
  */
 row: string | null, 
 /**
- * `null` là bản đó không có chỗ này.
+ * `null` means that version lacks this place.
  */
 current: SpotSide | null, other: SpotSide | null, };
 
 /**
- * Một giá trị đã bỏ khỏi bộ đệm vì server từ chối request mang nó.
+ * A value dropped from the cache because the server rejected the request carrying it.
  */
 export type StaleSecret = { 
 /**
- * Tên mục trong két.
+ * Vault item name.
  */
 name: string, 
 /**
- * Đã giữ bao lâu, mili giây.
+ * How long it was kept, in milliseconds.
  */
 age: number, };
 
@@ -5907,25 +5933,25 @@ export type StarWorkspace = { id: string, starred: boolean, };
 
 export type Start = { mock: string, 
 /**
- * Cho máy khác trong mạng gọi, chỉ cho lần chạy này.
+ * Lets other machines on the network call, for this run only.
  */
 lan?: boolean, };
 
 export type StartRun = { 
 /**
- * ID của collection, folder và request sẽ chạy.
+ * IDs of the collections, folders and requests to run.
  */
 targets: Array<string>, config: RunConfig, 
 /**
- * Môi trường đang bật, dùng khi `config` không chọn môi trường riêng.
+ * The active environment, used when `config` chooses none.
  */
 environment?: string, 
 /**
- * Chỉ chạy những chỗ này, ví dụ những chỗ hỏng của lần trước.
+ * Run only these, such as the previous run's failures.
  */
 only?: Array<RunPick>, 
 /**
- * Câu trả lời cho các câu của `run.questions`. Không ghi lại.
+ * Answers to the questions of `run.questions`. Not saved.
  */
 answers?: { [key in string]: string }, };
 
@@ -5933,12 +5959,12 @@ export type StartTerminal = { cols: number, rows: number, };
 
 export type States = { app: { [key in string]: JsonValue }, 
 /**
- * Trống khi chưa mở workspace nào.
+ * Empty when no workspace is open.
  */
 workspace: { [key in string]: JsonValue }, };
 
 /**
- * Người dùng phải làm gì để đăng nhập một kết nối.
+ * What the user has to do to sign a connection in.
  */
 export type Step = "browser" | "device" | "code" | "password" | "token" | "secretId";
 
@@ -5952,66 +5978,67 @@ export type StopRun = { run: number, };
 
 export type StreamEvent = { 
 /**
- * Thứ mấy trong response, tính từ 0.
+ * Which one in the response, from 0.
  */
 index: number, kind: string, id: string, data: string, 
 /**
- * `data` chỉ là phần đầu.
+ * `data` is only the head.
  */
 cut: boolean, 
 /**
- * Mili giây server xin chờ trước khi nối lại.
+ * Milliseconds the server asked to wait before reconnecting.
  */
 retry: number | null, 
 /**
- * Kết nối đóng khi sự kiện này chưa gửi xong.
+ * The connection closed before this event was complete.
  */
 unfinished: boolean, 
 /**
- * Về sau header bao nhiêu mili giây. `null` khi không biết.
+ * Milliseconds after headers. `null` when unknown.
  */
 at: number | null, };
 
 export type SuggestUrls = { text: string, limit: number, 
 /**
- * Loại của mục đang mở: địa chỉ HTTP không dùng được cho WebSocket. Trống là request HTTP.
+ * Type of the open item: HTTP addresses do not work for WebSocket. Empty means an HTTP
+ * request.
  */
 kind?: Kind, 
 /**
- * ID của mục đang mở, để không gợi ý chính nó.
+ * ID of the open item, so it is not suggested to itself.
  */
 except?: string, };
 
 export type SuggestedRequest = { 
 /**
- * Còn nguyên `{{biến}}`, kể cả khi gợi ý đến từ lịch sử.
+ * Still has `{{variables}}`, even when the suggestion comes from history.
  */
 doc: RequestDoc, 
 /**
- * Nơi request đó lấy biến và xác thực. `null` khi nó đứng riêng hoặc nơi đó không còn.
+ * Where that request takes variables and auth. `null` when standalone or that place is gone.
  */
 parent: string | null, };
 
 export type Switch = { mock: string, scenario: string, 
 /**
- * Chỉ cho lần chạy này, không ghi vào file.
+ * For this run only; not written to the file.
  */
 faults?: MockFaults, };
 
 export type SwitchBranch = { name: string, 
 /**
- * Tạo nhánh mới từ chỗ đang đứng.
+ * Creates a branch from the current point.
  */
 create: boolean, };
 
 export type SyncChoice = { "type": "keep" } | { "type": "take", main: string, rest: string, };
 
 /**
- * Một file sinh ra khác bản đang có.
+ * A generated file that differs from the current one.
  */
 export type SyncFile = { 
 /**
- * Đường dẫn tính từ thư mục của mock.
+ * Path relative to the mock directory.
  */
 name: string, current: string, generated: string, };
 
@@ -6019,20 +6046,20 @@ export type SyncListen = "auto" | "poll";
 
 export type SyncMock = { mock: string, 
 /**
- * Bỏ trống là tự sinh lại khi được phép.
+ * Empty regenerates on its own when allowed.
  */
 how?: SyncChoice, };
 
 export type SyncMode = "auto" | "manual";
 
 /**
- * Code của mock so với nguồn.
+ * Mock code compared with its source.
  */
 export type SyncState = { "state": "current" } | { "state": "updated" } | { "state": "edited" } | { "state": "failed", message: string, };
 
 export type TableCell = { kind: TableCellKind, text: string, 
 /**
- * `text` chỉ là phần đầu.
+ * `text` is only the head.
  */
 cut: boolean, };
 
@@ -6040,23 +6067,23 @@ export type TableCellKind = "missing" | "word" | "text" | "nested";
 
 export type TablePage = { columns: Array<string>, 
 /**
- * Số dòng khi chưa lọc.
+ * Rows before filtering.
  */
 rows: number, 
 /**
- * Số dòng còn lại sau khi lọc.
+ * Rows left after filtering.
  */
 found: number, page: Array<TableRow>, };
 
 export type TableRow = { 
 /**
- * Dòng thứ mấy trong bản gốc, tính từ 0.
+ * Which row of the original, from 0.
  */
 index: number, cells: Array<TableCell>, };
 
 export type Tail = { turn: number, text: string, next: number, 
 /**
- * Còn chữ chưa đọc.
+ * Unread text remains.
  */
 more: boolean, };
 
@@ -6064,7 +6091,7 @@ export type Take = "skip" | "add" | "replace";
 
 export type TakeDataFile = { path: string, 
 /**
- * Tên file trong workspace, mặc định là tên đang có.
+ * File name in the workspace, the current one by default.
  */
 name?: string, };
 
@@ -6080,27 +6107,27 @@ export type TemplateId = { id: string, };
 
 export type TemplateInfo = { id: string, name: string, about: string, 
 /**
- * Do người dùng lưu, nên xóa được.
+ * Saved by the user, so deletable.
  */
 mine: boolean, 
 /**
- * Số request bên trong.
+ * Requests inside.
  */
 requests: number, 
 /**
- * Vì sao không dùng được mẫu này.
+ * Why this template cannot be used.
  */
 problem: string | null, };
 
 /**
- * Thứ tiếng của mẫu có sẵn. Chỉ giao diện biết nó đang hiện tiếng nào, vì người dùng có thể chọn theo
- * hệ điều hành.
+ * Language of a built-in template. Only the UI knows which it shows, since users may follow the
+ * operating system.
  */
 export type TemplateLanguage = "vi" | "en";
 
 export type TemplateUsed = { id: string, 
 /**
- * File định nghĩa mà workspace đã có với nội dung khác nên được giữ nguyên.
+ * Definition files the workspace already had with other content, so kept.
  */
 kept: Array<string>, };
 
@@ -6108,31 +6135,31 @@ export type TemplateView = { name: string, about: string, ask: Array<Blank>, tre
 
 export type TerminalInfo = { id: string, 
 /**
- * Tên shell, kèm số khi mở nhiều cái giống nhau.
+ * Shell name, numbered when several are alike.
  */
 name: string, 
 /**
- * Có lệnh đang chạy, nên chữ gõ vào là gõ cho lệnh đó.
+ * A command is running, so typing goes to it.
  */
 busy: boolean, };
 
 export type TerminalNews = { parts: Array<TerminalPart>, 
 /**
- * Các terminal trong `seen` không còn nữa.
+ * Terminals in `seen` that are gone.
  */
 gone: Array<string>, };
 
 export type TerminalPart = { id: string, name: string, 
 /**
- * Base64, vì một phần có thể dừng giữa một chữ có dấu.
+ * Base64, since a part may end inside a multibyte character.
  */
 data: string, next: number, 
 /**
- * Đã mất một đoạn ở trước, phải xóa màn hình rồi mới vẽ tiếp.
+ * A piece before was lost; clear the screen before drawing on.
  */
 lost: boolean, 
 /**
- * Mã thoát khi shell đã xong.
+ * Exit code once the shell ended.
  */
 exit: number | null, };
 
@@ -6140,23 +6167,23 @@ export type TestState = "passed" | "failed" | "skipped";
 
 export type TestView = { name: string, state: TestState, message: string | null, phase: ScriptPhase, 
 /**
- * Tên collection, folder hoặc request chứa script.
+ * Name of the collection, folder or request holding the script.
  */
 owner: string, 
 /**
- * `null` khi không rõ là nơi nào, ví dụ hai nơi trùng tên.
+ * `null` when the place is unclear, for example two share a name.
  */
 ownerId: string | null, 
 /**
- * Dòng làm test hỏng, tính từ 1.
+ * The line that failed the test, from 1.
  */
 line: number | null, 
 /**
- * Do một dòng trong bảng Kiểm tra sinh ra, không phải do người dùng viết.
+ * Generated by a Tests table row, not written by the user.
  */
 check: boolean, 
 /**
- * `CheckLine.key` của dòng đó.
+ * `CheckLine.key` of that row.
  */
 row: string | null, };
 
@@ -6164,255 +6191,255 @@ export type ThemeChoice = "system" | "light" | "dark";
 
 export type TimeBucket = { 
 /**
- * Chậm nhất trong cột này, tính cả nó. `null` là không có giới hạn.
+ * Slowest in this column, inclusive. `null` means no limit.
  */
 to: number | null, count: number, };
 
 /**
- * Mili giây của từng chặng. `null` khi chặng đó không xảy ra, ví dụ dùng lại kết nối.
+ * Milliseconds per phase. `null` when a phase did not happen, such as on a reused connection.
  */
 export type TimingsView = { startedAt: number, dns: number | null, tcp: number | null, tls: number | null, send: number, wait: number, download: number, total: number, };
 
 /**
- * Nền ngả theo màu nhấn tới mức nào.
+ * How much the background leans to the accent colour.
  */
 export type Tint = "none" | "soft" | "strong";
 
 export type TlsView = { version: string, cipher: string, alpn: string | null, verifyError: string | null, 
 /**
- * Chứng chỉ của server đứng đầu.
+ * The server's certificate comes first.
  */
 certificates: Array<CertificateView>, 
 /**
- * Có khi server hỏi chứng chỉ client.
+ * Set when the server asked for a client certificate.
  */
 client: ClientAuthView | null, };
 
 export type ToCode = { 
 /**
- * Những gì code không làm như mock cũ.
+ * What the code does differently from the old mock.
  */
 warnings: Array<string>, };
 
 export type TokenDetails = { token: TokenView, 
 /**
- * Phần đọc được khi token là JWT.
+ * The readable part when the token is a JWT.
  */
 access: JwtView | null, idToken: JwtView | null, };
 
 export type TokenFor = { 
 /**
- * Chỉ phần xác thực, chỗ đứng và môi trường của nó được dùng.
+ * Only its auth, location and environment are used.
  */
 request: Compose, };
 
 export type TokenFrom = { "type": "provider", 
 /**
- * Tên cách lấy như trong file.
+ * The method name as in the file.
  */
 grant: string, host: string, } | { "type": "request", request: string, } | { "type": "aws", host: string, } | { "type": "unknown" };
 
 export type TokenOf = { id: string, };
 
 /**
- * Request này có token để gửi chưa. Không gọi mạng.
+ * Whether this request has a token to send. No network.
  */
 export type TokenStatus = { 
 /**
- * Cùng cách lấy, cái đang dùng có `active`.
+ * Same method; the one in use has `active`.
  */
 tokens: Array<TokenView>, 
 /**
- * Vì sao chưa lấy token được.
+ * Why a token cannot be fetched yet.
  */
 problem: string | null, 
 /**
- * Các biến chưa có giá trị.
+ * Variables without a value.
  */
 missing: Array<string>, 
 /**
- * App tự nghe được câu trả lời ở địa chỉ callback đang điền.
+ * The app can receive the answer at the callback address entered.
  */
 listens: boolean, 
 /**
- * Có khi khóa AWS lấy từ một profile trên máy.
+ * Set when AWS keys come from a local profile.
  */
 profile: ProfileStatus | null, };
 
 /**
- * Giá trị thật, chỉ xin khi người dùng bấm hiện hoặc sao chép.
+ * The real value, asked only when the user reveals or copies.
  */
 export type TokenValues = { access: string, idToken: string | null, refresh: string | null, };
 
 /**
- * Một token trong danh sách. Không kèm giá trị.
+ * One token in the list, without its value.
  */
 export type TokenView = { id: string, 
 /**
- * Đang được dùng cho mọi request có cùng cách lấy token.
+ * Used for every request obtained the same way.
  */
 active: boolean, name: string, from: TokenFrom, 
 /**
- * Token của ai, khi trong token có ghi.
+ * Whose token, when the token says.
  */
 account: string | null, scope: string | null, 
 /**
- * Mili giây từ 1970.
+ * Unix milliseconds.
  */
 obtainedAt: number, 
 /**
- * `null` là không rõ.
+ * `null` when unknown.
  */
 expiresAt: number | null, 
 /**
- * Lấy được cái mới mà không cần ai đăng nhập.
+ * A new one can be fetched without anyone signing in.
  */
 canRefresh: boolean, hasIdToken: boolean, hasRefreshToken: boolean, };
 
 /**
- * Ai gây ra lượt gửi.
+ * What caused the exchange.
  */
 export type TrafficSource = "request" | "login" | "script" | "nested" | "token";
 
 export type Transfer = { ids: Array<string>, 
 /**
- * Thư mục của workspace đang chứa chúng. Bỏ trống là workspace đang mở.
+ * Directory of the workspace holding them. Empty means the open one.
  */
 from?: string, 
 /**
- * Thư mục của workspace nhận. Bỏ trống là workspace đang mở.
+ * Directory of the receiving workspace. Empty means the open one.
  */
 to?: string, place: Spot, 
 /**
- * Tạo collection mang tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+ * Create a collection of this name at the destination and put them in it, instead of `place`.
  */
 newCollection?: string, 
 /**
- * Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận. Bỏ trống là
- * những environment mà các environment trong `ids` lấy biến từ đó.
+ * Environments to copy. Ones the destination has stay as they are there. Empty means those the
+ * environments in `ids` take variables from.
  */
 environments?: Array<string>, 
 /**
- * Những bản đang sửa ở workspace đang mở: bản chép lấy đúng chữ người dùng đang thấy. Chuyển
- * thì không dùng, vì giao diện đã hỏi lưu trước.
+ * Versions being edited in the open workspace: the copy takes what the user sees. Not used for
+ * moves, since the UI asks to save first.
  */
 drafts?: Array<EditedDoc>, };
 
 export type Transferred = { 
 /**
- * ID ở nơi nhận, cùng thứ tự với `ids` đã gửi.
+ * IDs at the destination, in the order of the `ids` sent.
  */
 ids: Array<string>, 
 /**
- * Mọi thứ đã thêm vào nơi nhận, gồm cả environment.
+ * Everything added to the destination, environments included.
  */
 created: Array<string>, 
 /**
- * ID trong thùng rác của những gì đã rời workspace cũ.
+ * Trash IDs of what left the old workspace.
  */
 trash: Array<string>, 
 /**
- * Số bản liên kết ở lại, đã được tách ra thành request riêng.
+ * Linked copies that stayed and became standalone requests.
  */
 detached: number, secrets: Array<LeftVariables>, 
 /**
- * File định nghĩa gRPC và code dùng chung của mock vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
+ * gRPC definitions and shared mock code just copied, so undo drops exactly them.
  */
 files: Array<string>, 
 /**
- * Những file như vậy mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
+ * Such files the destination already had with other content, so its copy is kept.
  */
 kept: Array<string>, };
 
 /**
- * Những gì nằm trong một thứ đã xóa, để xem trước khi đưa về.
+ * What is inside a deleted thing, to preview before restoring.
  */
 export type TrashContent = { 
 /**
- * ID của phần tử ngoài cùng.
+ * ID of the outermost item.
  */
 root: string, nodes: Array<TreeNode>, };
 
 export type TrashId = { id: string, };
 
 /**
- * Một thứ đã xóa.
+ * One deleted thing.
  */
 export type TrashItem = { id: string, 
 /**
- * ID của phần tử lúc còn trong cây.
+ * The item's ID when in the tree.
  */
 item: string, kind: Kind, name: string, 
 /**
- * Chỉ có ở request.
+ * Requests only.
  */
 method: string | null, removedAt: number, 
 /**
- * Lúc tự xóa hẳn. `null` khi được giữ mãi.
+ * When it is purged. `null` when kept forever.
  */
 expiresAt: number | null, 
 /**
- * Số phần tử nằm bên trong.
+ * Items inside.
  */
 inside: number, 
 /**
- * Tên các cấp từng chứa nó, collection đứng đầu.
+ * Names of the levels that held it, collection first.
  */
 trail: Array<string>, 
 /**
- * ID của cấp trực tiếp chứa nó.
+ * ID of its direct parent.
  */
 parent: string | null, workspace: string, workspaceName: string, 
 /**
- * `null` khi không còn thấy thư mục của workspace đó.
+ * `null` when the workspace directory is gone.
  */
 workspacePath: string | null, 
 /**
- * `null` khi người dùng tự xóa ở máy này.
+ * `null` when the user deleted it on this machine.
  */
 reason: TrashReason | null, };
 
 /**
- * Vì sao đồng bộ cất một thứ đi.
+ * Why sync put something away.
  */
 export type TrashReason = { "why": "remote", by: string, } | { "why": "unseen" };
 
 /**
- * Một phần tử trong cây, chỉ gồm những gì sidebar cần hiện.
+ * A tree item, only what the sidebar needs.
  */
 export type TreeNode = { id: string, kind: Kind, name: string, parent: string | null, children: Array<string>, revision: string, 
 /**
- * Chỉ có ở request.
+ * Requests only.
  */
 method: string | null, url: string | null, tags: Array<string>, status: string | null, color: string | null, examples: Array<ExampleNode>, 
 /**
- * Bản gốc mà request này theo.
+ * The original this request follows.
  */
 link?: LinkNode | null, 
 /**
- * Chỉ có ở collection: ID những environment được ghim vào nó, cái đầu là mặc định.
+ * Collections only: IDs of environments pinned to it, the first is the default.
  */
 environments?: Array<string>, 
 /**
- * Chỉ có ở environment: ID environment mà nó lấy thêm biến.
+ * Environments only: ID of the environment it takes more variables from.
  */
 extends?: string, 
 /**
- * Chỉ có ở dataset: nguồn và view, để gợi ý và ô chọn khỏi phải hỏi thêm.
+ * Datasets only: sources and views, so suggestions and pickers need not ask again.
  */
 parts?: Array<DatasetPart>, 
 /**
- * Chỉ có ở mock.
+ * Mocks only.
  */
 mock?: MockNode, 
 /**
- * Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
+ * Why the file cannot be read. Broken items still show for the user to fix.
  */
 problem: FileProblem | null, };
 
 export type TreeStep = { item: string, name: string, kind: Kind, method: string | null, step: TreeStepKind, 
 /**
- * Những phần sẽ đổi ở thứ được đưa về bản cũ.
+ * Parts that will change in what is restored.
  */
 parts: Array<PartChange>, };
 
@@ -6420,35 +6447,35 @@ export type TreeStepKind = "bringBack" | "revert" | "remove";
 
 export type TreeView = { 
 /**
- * ID theo thứ tự hiện trong sidebar.
+ * IDs in sidebar order.
  */
 collections: Array<string>, environments: Array<string>, datasets?: Array<string>, mocks: Array<string>, nodes: { [key in string]: TreeNode }, };
 
 export type TriedPlace = { 
 /**
- * Số ký tự của giá trị. Giá trị thì không trả về. `null` khi còn phải chọn một trường.
+ * Length of the value; the value is not returned. `null` while a field still has to be chosen.
  */
 length: number | null, 
 /**
- * Tên các trường của tài liệu ở chỗ này.
+ * Field names of the document here.
  */
 fields: Array<string>, 
 /**
- * Chỗ viết dạng đủ.
+ * The location in full form.
  */
 place: string, };
 
 export type TriedWorkspace = { name: string, 
 /**
- * Số chỗ khớp.
+ * Number of matches.
  */
 count: number, 
 /**
- * Vài chỗ khớp, đã che.
+ * Some matches, masked.
  */
 examples: Array<string>, 
 /**
- * Vì sao không quét thử được.
+ * Why it could not be tried.
  */
 problem: string | null, };
 
@@ -6458,11 +6485,11 @@ export type TrustDataFile = { path: string, };
 
 export type TryPattern = { pattern: CustomPattern, 
 /**
- * Đoạn chữ người dùng dán vào để thử.
+ * Text the user pasted to try.
  */
 sample?: string, 
 /**
- * Thư mục của những workspace cần quét thử.
+ * Directories of workspaces to try scanning.
  */
 roots?: Array<string>, };
 
@@ -6474,11 +6501,11 @@ export type UndoId = { undo: string, };
 
 export type UndoParams = { 
 /**
- * Thư mục của workspace đã cất, thiếu là workspace đang mở.
+ * Directory of the workspace moved from; missing means the open one.
  */
 root?: string, token: string, 
 /**
- * Bản đang sửa của mọi phần tử khác với file.
+ * Edited versions of every item that differ from the file.
  */
 drafts: Array<ScanItem>, };
 
@@ -6487,7 +6514,7 @@ export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, files?: Array<string>, };
 
 /**
- * Bản đang sửa sau khi hoàn tác.
+ * The edited version after undoing.
  */
 export type UndoneItem = { id: string, draft: Doc | null, doc: Doc | null, revision: string | null, };
 
@@ -6495,67 +6522,67 @@ export type UnevenLines = { first: number, count: number, };
 
 export type UnlockVault = { 
 /**
- * Mật khẩu, hoặc mã khôi phục khi `recovery`.
+ * The password, or the recovery code when `recovery`.
  */
 words: string, recovery: boolean, };
 
 export type UpdateWorkspace = { 
 /**
- * Bỏ trống là workspace đang mở.
+ * Empty means the open workspace.
  */
 id?: string, name?: string, description?: string, 
 /**
- * Chuỗi trống là không chọn sẵn môi trường nào.
+ * An empty string preselects no environment.
  */
 environment?: string, };
 
 export type UploadDataFile = { 
 /**
- * Cùng ID cho mọi mẩu của một file.
+ * The same ID for every piece of one file.
  */
 id: string, name: string, offset: number, 
 /**
- * Nội dung mẩu này, dạng base64.
+ * The content of this piece, as base64.
  */
 data: string, };
 
 /**
- * Bộ xử lý URL của Postman mà request được gửi theo.
+ * Which URL handling the request is sent with.
  */
 export type UrlRules = "new" | "old";
 
 /**
- * Nơi lấy ra cả request khi người dùng chọn.
+ * Where to take the whole request from when chosen.
  */
 export type UrlSource = { "type": "history", id: number, at: number, } | { "type": "item", id: string, 
 /**
- * Tên từ collection xuống tới request.
+ * Names from the collection down to the request.
  */
 path: Array<string>, };
 
 export type UrlSuggestion = { 
 /**
- * Trống khi mục không có method.
+ * Empty when the item has no method.
  */
 method: string, 
 /**
- * Địa chỉ để hiện, đã che những giá trị giống bí mật.
+ * The address shown, with secret-looking values masked.
  */
 url: string, source: UrlSource, };
 
 export type UseTemplate = { id: string, 
 /**
- * Tên của collection mới.
+ * Name of the new collection.
  */
 name: string, 
 /**
- * Giá trị cho các biến mà mẫu hỏi.
+ * Values for the variables the template asks.
  */
 values: { [key in string]: string }, language: TemplateLanguage, };
 
 export type UsedItem = { id: string, kind: Kind, name: string, path: Array<string>, method: string | null, 
 /**
- * Có thay đổi chưa lưu; bản đang sửa cũng được đổi theo.
+ * There are unsaved changes; the edited version is renamed too.
  */
 unsaved: boolean, uses: Array<VariableUse>, };
 
@@ -6563,7 +6590,8 @@ export type ValueKey = { key: string, };
 
 export type ValuePlace = { 
 /**
- * `null` khi giá trị do biểu thức lọc tạo ra, hoặc response gồm nhiều giá trị nối nhau.
+ * `null` when a filter expression produced the value, or the response is several concatenated
+ * values.
  */
 path: Array<PathPart> | null, };
 
@@ -6571,20 +6599,20 @@ export type VariableColumns = "one" | "two";
 
 export type VariableDoc = { name: string, 
 /**
- * Giá trị chung, nằm trong file. Giá trị riêng của máy này để ở nơi khác.
+ * Shared value, stored in the file. This machine's private value lives elsewhere.
  */
 value: JsonValue | null, description: string, 
 /**
- * Giá trị của biến bí mật không bao giờ được ghi vào file.
+ * The value of a secret variable is never written to file.
  */
 secret: boolean, enabled: boolean, };
 
 /**
- * Hàm dùng sau dấu `|` trong `{{tên | base64}}`.
+ * A function used after `|` in `{{name | base64}}`.
  */
 export type VariableFunction = { name: string, 
 /**
- * Những gì viết trong ngoặc, trống khi không nhận gì. Phần có dấu `?` ở cuối không bắt buộc.
+ * What goes in the parentheses, empty when it takes nothing. The part with `?` is optional.
  */
 args: string, about: string, };
 
@@ -6593,72 +6621,72 @@ export type VariableName = { scope: string, name: string, };
 export type VariableNames = { scope: string, names: Array<string>, };
 
 /**
- * Một chỗ dùng biến, đủ để hiện cho người dùng nhận ra.
+ * One use of a variable, enough for the user to recognise it.
  */
 export type VariableUse = { place: SearchPlace, 
 /**
- * JSON pointer của ô trong tài liệu, ví dụ `/headers/0/value`.
+ * JSON pointer of the field in the document, such as `/headers/0/value`.
  */
 pointer: string, 
 /**
- * Vị trí của tên trong ô, tính theo đơn vị UTF-16. Trống khi ô là bí mật.
+ * Position of the name in the field, in UTF-16 units. Empty when the field is secret.
  */
 from: number, to: number, 
 /**
- * Tên dòng chứa nó, như tên header hoặc tên ví dụ.
+ * Name of the row holding it, such as a header or example name.
  */
 names: Array<string>, 
 /**
- * Dòng trong ô, tính từ 1. `null` khi ô chỉ có một dòng.
+ * Line in the field, from 1. `null` when the field has one line.
  */
 line: number | null, before: string, after: string, };
 
 export type VariableUses = { items: Array<UsedItem>, total: number, 
 /**
- * Số giá trị trên máy này nhắc tới biến. Chúng không nằm trong file.
+ * Local values mentioning the variable. They are not in files.
  */
 local: number, 
 /**
- * Những nơi khác có biến cùng tên và có chung chỗ dùng. Chúng không tự đổi theo.
+ * Other places with a same-named variable sharing uses. They do not rename on their own.
  */
 others: Array<SameName>, 
 /**
- * Tên những nơi đang đổi mà đã có biến mang tên mới. Có thì không đổi được.
+ * Names of places being renamed that already have the new name. Then it cannot be renamed.
  */
 taken: Array<string>, 
 /**
- * Tên những nơi khác đã có biến mang tên mới.
+ * Names of other places that already have the new name.
  */
 clashes: Array<string>, 
 /**
- * Tên những phần tử có script gọi biến bằng tên chỉ biết lúc chạy.
+ * Names of items with scripts naming variables only at run time.
  */
 unsure: Array<string>, 
 /**
- * Tên những phần tử có file hỏng nên không tìm được.
+ * Names of items with broken files that could not be searched.
  */
 unread: Array<string>, };
 
 export type VaultAction = "read" | "write" | "remove";
 
 /**
- * Ô để trống là dùng mặc định của Vault.
+ * An empty box means Vault's default.
  */
 export type VaultAuth = { "method": "oidc", mount: string, role: string, redirect: string, } | { "method": "token", fromFile: boolean, } | { "method": "appRole", mount: string, roleId: string, } | { "method": "password", engine: PasswordKind, mount: string, username: string, } | { "method": "jwt", issuer: string, clientId: string, scope: string, mount: string, role: string, redirect: string, };
 
 export type VaultGrantView = { workspace: string, 
 /**
- * `null` khi app không còn nhớ workspace đó.
+ * `null` when the app no longer knows that workspace.
  */
 workspaceName: string | null, owner: string, name: string, at: number, };
 
 export type VaultImport = { 
 /**
- * File đã mã hóa, phải có mật khẩu mới xem được bên trong.
+ * The file is encrypted; a password is needed to see inside.
  */
 needsPassword: boolean, items: Array<ImportedSecret>, 
 /**
- * Những dòng không nhận được, kèm lý do.
+ * Lines that were not accepted, with why.
  */
 skipped: Array<SkippedSecret>, };
 
@@ -6670,41 +6698,41 @@ export type VaultItemIds = { ids: Array<string>, };
 
 export type VaultItemView = { id: string, name: string, note: string, 
 /**
- * Trống là gửi tới máy nào cũng được.
+ * Empty means any host.
  */
 domains: Array<string>, enabled: boolean, hasValue: boolean, usedAt: number | null, updatedAt: number, 
 /**
- * ID của kho ngoài mà mục lấy giá trị. `null` khi mục tự giữ giá trị.
+ * ID of the external store the item takes its value from. `null` when it holds its own.
  */
 store: string | null, 
 /**
- * Chỗ lấy trong kho đó.
+ * Where in that store.
  */
 place: string | null, 
 /**
- * `null` khi kho đã bị xóa.
+ * `null` when the store was deleted.
  */
 storeName: string | null, 
 /**
- * Lúc lấy giá trị đang giữ trong bộ nhớ, mili giây từ 1970.
+ * When the value held in memory was fetched, Unix milliseconds.
  */
 fetchedAt: number | null, };
 
 export type VaultScript = { 
 /**
- * ID collection, hoặc ID request đứng riêng: quyền được cho theo nơi này.
+ * Collection ID, or a standalone request ID: permission is granted per this place.
  */
 owner: string, owner_name: string, 
 /**
- * Tên collection, folder hoặc request chứa script.
+ * Name of the collection, folder or request holding the script.
  */
 place: string, 
 /**
- * Những mục két script nhắc tới. Rỗng khi tên được ghép lúc chạy.
+ * Vault items the script mentions. Empty when names are built at run time.
  */
 names: Array<string>, 
 /**
- * Cả script, để người dùng đọc rồi mới quyết.
+ * The whole script, for the user to read before deciding.
  */
 source: string, allowed: boolean, };
 
@@ -6712,182 +6740,182 @@ export type VaultScripts = "ask" | "never";
 
 export type VaultSettings = { 
 /**
- * Số phút không dùng tới thì tự khóa, 0 là không tự khóa. Chỉ có nghĩa khi két có mật khẩu.
+ * Minutes of no use before auto-lock, 0 never. Only meaningful with a password.
  */
 lockAfterMin: number, lockOnSleep: boolean, scripts: VaultScripts, 
 /**
- * Số phút giữ giá trị lấy từ kho ngoài trong bộ nhớ, tối đa 60. 0 là mỗi request lấy lại.
+ * Minutes to keep external store values in memory, at most 60. 0 fetches per request.
  */
 storeCacheMin: number, };
 
 export type VaultState = { 
 /**
- * Phải gõ mật khẩu mới mở được.
+ * A password is needed to unlock.
  */
 password: boolean, 
 /**
- * Có mã khôi phục để dùng khi quên mật khẩu.
+ * There is a recovery code for a forgotten password.
  */
 recovery: boolean, locked: boolean, inConsole: boolean, };
 
 export type VaultUse = { 
 /**
- * Tên mục trong két.
+ * Vault item name.
  */
 name: string, item: string, kind: Kind, 
 /**
- * Tên collection, folder, request hoặc environment.
+ * Name of the collection, folder, request or environment.
  */
 label: string, 
 /**
- * Trường chứa nó, ví dụ `headers`.
+ * The field holding it, such as `headers`.
  */
 place: string, };
 
 export type VersionItem = { item: string, name: string, kind: Kind | null, action: HistoryAction, 
 /**
- * Khác gì so với bản ngay trước.
+ * Difference from the previous version.
  */
 parts: Array<PartChange>, };
 
 /**
- * Một lần lưu của app, hoặc một commit.
+ * One save by the app, or one commit.
  */
 export type VersionView = { 
 /**
- * Để mở hay đưa về bản này: `local:<số>` hoặc `git:<mã commit>`.
+ * To open or restore this version: `local:<number>` or `git:<commit hash>`.
  */
 reference: string, 
 /**
- * Mili giây từ 1970.
+ * Unix milliseconds.
  */
 at: number, 
 /**
- * Người commit. `null` là thay đổi trên máy này.
+ * The committer. `null` for changes made on this machine.
  */
 author: string | null, 
 /**
- * Lời nhắn của commit.
+ * The commit message.
  */
 title: string | null, items: Array<VersionItem>, };
 
 export type ViewDoc = { id: string, name: string, description: string, query: string, 
 /**
- * ID của nguồn CSDL khi câu này là SQL gốc của CSDL đó.
+ * ID of the database source when this is that database's native SQL.
  */
 source?: string, };
 
 export type ViewInfo = { kind: ContentKind, 
 /**
- * Loại app tự nhận, dù người dùng có chọn loại khác.
+ * The type the app detects, whatever the user chose.
  */
 detected: ContentKind, 
 /**
- * Tên chuẩn, ví dụ `windows-1258`.
+ * Standard name, such as `windows-1258`.
  */
 charset: string, charsetSource: CharsetSource, 
 /**
- * Chữ là bản đã làm đẹp.
+ * The text is beautified.
  */
 pretty: boolean, problem: ViewProblem | null, 
 /**
- * Có byte không hợp với bộ mã, đã thay bằng `�`.
+ * Some bytes did not fit the charset and were replaced with `�`.
  */
 broken: boolean, 
 /**
- * Số phần của chữ, xin bằng `response.part`. 0 khi trống hoặc khi nội dung không phải là chữ.
+ * Number of text parts, asked with `response.part`. 0 when empty or not text.
  */
 parts: number, 
 /**
- * Số đơn vị UTF-16, tức `length` trong JavaScript.
+ * UTF-16 units, JavaScript's `length`.
  */
 length: number, lines: number, 
 /**
- * Số kết quả lọc. `null` khi không lọc.
+ * Filter results. `null` without a filter.
  */
 results: number | null, 
 /**
- * Hiện được như một ảnh SVG.
+ * Can be shown as an SVG image.
  */
 svg: boolean, 
 /**
- * Giá trị trong chữ này có đường dẫn trong response.
+ * Values in this text have paths in the response.
  */
 hasPaths: boolean, 
 /**
- * Phim hoặc tiếng này chỉ là một đoạn, đứng riêng thì không phát được.
+ * This audio or video is only a segment and cannot play alone.
  */
 piece: MediaPiece | null, };
 
 export type ViewOf = { 
 /**
- * Tên của response trong bộ nhớ.
+ * Name of the response in memory.
  */
 id: string, 
 /**
- * Nguyên giá trị của header `Content-Type`.
+ * The `Content-Type` header value as is.
  */
 contentType: string, 
 /**
- * Loại người dùng chọn. Thiếu thì app tự nhận.
+ * The type the user chose. Missing lets the app detect.
  */
 kind?: ContentKind, 
 /**
- * Bộ mã người dùng chọn. Thiếu thì app tự nhận.
+ * The charset the user chose. Missing lets the app detect.
  */
 charset?: string, 
 /**
- * Phần thụt vào của mỗi cấp. Có thì chữ được làm đẹp nếu app làm được với loại này.
+ * Indent per level. When set, the text is beautified if the app can for this type.
  */
 indent?: string, filter?: Filter, 
 /**
- * Thử đọc như JSON trước, bất kể server khai loại gì.
+ * Try reading as JSON first, whatever the server declares.
  */
 jsonFirst: boolean, 
 /**
- * Chữ là byte của body viết bằng base64, không đọc theo bộ mã và không làm đẹp.
+ * The text is the body bytes in base64, neither decoded nor beautified.
  */
 base64?: boolean, };
 
 /**
- * Chỗ đầu tiên không làm đẹp được.
+ * The first place that could not be beautified.
  */
 export type ViewProblem = { message: string, line: number, column: number, };
 
 export type VisibleParams = { 
 /**
- * Request, folder hoặc collection đang soạn.
+ * The request, folder or collection being composed.
  */
 item?: string, environment?: string, };
 
 /**
- * Một biến dùng được ở chỗ đang soạn.
+ * A variable usable where you are composing.
  */
 export type VisibleVariable = { name: string, 
 /**
- * `null` khi là biến bí mật.
+ * `null` for a secret variable.
  */
 value: JsonValue | null, secret: boolean, origin: Origin, 
 /**
- * Scope chứa biến, và tên để hiện cho người dùng.
+ * The scope holding the variable, and its display name.
  */
 scope: string, scopeName: string, 
 /**
- * Tên mục trong két mà biến bí mật này lấy giá trị từ đó.
+ * Name of the vault item this secret variable takes its value from.
  */
 fromVault: string | null, 
 /**
- * Có biến cùng tên ở nơi được ưu tiên hơn, nên biến này không được dùng.
+ * A higher-priority place has the same name, so this one is unused.
  */
 shadowed: boolean, 
 /**
- * Chưa có giá trị trên máy này, ví dụ biến bí mật của một workspace vừa tải về.
+ * No value on this machine, for example a secret of a just downloaded workspace.
  */
 empty: boolean, };
 
 export type VisualizerParams = { template: string, data: JsonValue, options: JsonValue, theme: PageTheme, 
 /**
- * Để viết số và ngày.
+ * For formatting numbers and dates.
  */
 language: string, words: PageWords, };
 
@@ -6896,23 +6924,23 @@ export type VisualizerView = { template: string, data: JsonValue, options: JsonV
 export type WatchedEnvFile = { environment: string, path: string, state: EnvFileState, };
 
 /**
- * Một kết nối WebSocket như người dùng soạn, còn nguyên `{{biến}}`.
+ * A WebSocket connection as the user wrote it, with `{{variable}}` still in place.
  */
 export type WebSocketDoc = { name: string, description: string, tags: Array<string>, 
 /**
- * Như `RequestDoc::url`.
+ * Like `RequestDoc::url`.
  */
 url: string, params: Array<Field>, pathParams: Array<Field>, headers: Array<Field>, auth: AuthDoc | null, 
 /**
- * Tin đang soạn.
+ * The message being written.
  */
 message: SocketMessage, 
 /**
- * Các tin đã đặt tên để gửi lại.
+ * Named messages to send again.
  */
 messages: Array<SavedMessage>, 
 /**
- * `timeoutMs` là hạn cho lúc bắt tay.
+ * `timeoutMs` is the limit for the handshake.
  */
 settings: SendSettings, connection: SocketConnection, };
 
@@ -6920,17 +6948,17 @@ export type Who = { "who": "you" } | { "who": "person", name: string, } | { "who
 
 export type WorkspaceAt = { 
 /**
- * Thư mục của workspace.
+ * The workspace directory.
  */
 path: string, };
 
 export type WorkspaceDetails = { collections: number, environments: number, requests: number, 
 /**
- * Số file chưa commit. `null` khi không nằm trong Git hoặc không hỏi được Git.
+ * Uncommitted files. `null` when not in Git or Git cannot be asked.
  */
 changes: number | null, 
 /**
- * Số byte của những file do app tạo ra.
+ * Bytes of the files the app created.
  */
 size: number, };
 
@@ -6938,46 +6966,46 @@ export type WorkspaceId = { id: string, };
 
 export type WorkspaceInfo = { 
 /**
- * Khóa trên máy này. Hai bản chép của một thư mục có khóa khác nhau.
+ * Key on this machine. Two copies of a directory have different keys.
  */
 id: string, name: string, path: string, description: string, 
 /**
- * Môi trường được chọn sẵn, nằm trong `s1post.yaml`.
+ * The preselected environment, in `s1post.yaml`.
  */
 environment: string | null, 
 /**
- * Màu nằm trong `s1post.yaml`, ai mở workspace cũng thấy.
+ * The colour in `s1post.yaml`, seen by everyone.
  */
 sharedLook: Look | null, 
 /**
- * Màu chỉ dùng trên máy này, thắng màu chung.
+ * The colour used only on this machine, over the shared one.
  */
 ownLook: Look | null, 
 /**
- * Khu nháp: giao diện tự đặt tên theo ngôn ngữ và mời chuyển sang một workspace thật.
+ * Scratch space: the UI names it by language and offers to move to a real workspace.
  */
 scratch: boolean, };
 
 export type WriteExport = { 
 /**
- * File sẽ ghi. Có nhiều file mà không nén thì đây là thư mục chứa chúng.
+ * The file to write. For several uncompressed files, the directory holding them.
  */
 path: string, asZip?: boolean, 
 /**
- * Người dùng đã đồng ý thay những file đang có.
+ * The user agreed to replace existing files.
  */
 overwrite?: boolean, 
 /**
- * ID của collection, folder, request và môi trường (`globals` là biến toàn cục). Bỏ trống là cả
- * workspace.
+ * IDs of collections, folders, requests and environments (`globals` is the global variables).
+ * Empty means the whole workspace.
  */
 items?: Array<string>, format: string, options?: Record<string, JsonValue>, 
 /**
- * Ghi cả giá trị của biến bí mật.
+ * Also writes secret variable values.
  */
 secrets?: boolean, 
 /**
- * Ghi giá trị riêng của máy này thay cho giá trị chung.
+ * Writes this machine's local values instead of the shared ones.
  */
 localValues?: boolean, };
 
@@ -6985,11 +7013,11 @@ export type WriteTerminal = { id: string, data: string, };
 
 export type Written = { 
 /**
- * Những file đang có sẽ bị thay. Khác rỗng thì chưa ghi gì.
+ * Existing files that would be replaced. Nothing is written while non-empty.
  */
 clashes: Array<string>, };
 
-/** Tham số và kết quả của từng phương thức. */
+/** Parameters and result of each method. */
 export interface Api {
   'app.diagnostics': { params: Nothing; result: Diagnostics };
   'app.info': { params: Nothing; result: AppInfo };
