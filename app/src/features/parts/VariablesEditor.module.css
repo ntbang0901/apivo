@@ -27,9 +27,15 @@
   margin-left: auto;
 }
 
+/* A flex item is never narrower than its content: a field would push its button under the next cell. */
+.pair,
+.single {
+  flex: 1;
+  min-width: 0;
+}
+
 .pair {
   display: grid;
-  flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
 }

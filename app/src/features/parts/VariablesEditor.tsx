@@ -293,7 +293,7 @@ function Values({
   children: ReactNode;
 }) {
   return (
-    <div className={two ? styles.pair : undefined}>
+    <div className={two ? styles.pair : styles.single}>
       {two ? <div>{initial}</div> : initial}
       {children}
     </div>
