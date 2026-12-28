@@ -422,7 +422,11 @@ mod tests {
             address: "127.0.0.1:9".into(),
             source: io::ErrorKind::ConnectionRefused.into(),
         });
-        assert!(shown.message.contains("nghe ở cổng này"), "{}", shown.message);
+        assert!(
+            shown.message.contains("nghe ở cổng này"),
+            "{}",
+            shown.message
+        );
         let hint = shown.hint.unwrap();
         assert!(!hint.contains("nghe ở cổng này"), "{hint}");
     }
