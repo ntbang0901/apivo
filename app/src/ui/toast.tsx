@@ -105,7 +105,7 @@ function List() {
         <div className={styles.words}>
           <div className={styles.head}>
             <Toast.Title className={styles.title} />
-            {count > 1 && <span className={styles.count}>×{count}</span>}
+            {count > 1 && <span className={styles.count}>{`\u00d7${count}`}</span>}
           </div>
           <Toast.Description className={styles.description} />
           {toast.description && button && <div className={styles.below}>{button}</div>}
