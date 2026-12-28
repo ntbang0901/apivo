@@ -294,7 +294,10 @@ async fn a_send_that_never_left_is_listed_with_its_query() {
     bench.send(json!({ "doc": doc })).await;
     let list = bench.call("history.list", json!({})).await;
     let url = list[0]["url"].as_str().unwrap();
-    assert!(url.starts_with("http://127.0.0.1:1/x?page=2&debug&api_key="), "{url}");
+    assert!(
+        url.starts_with("http://127.0.0.1:1/x?page=2&debug&api_key="),
+        "{url}"
+    );
     assert!(!url.contains("typed-by-hand-1"));
     assert!(!holds(&on_disk(&bench), "typed-by-hand-1"));
 }
