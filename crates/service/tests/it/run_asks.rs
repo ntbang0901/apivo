@@ -244,3 +244,37 @@ async fn a_masked_answer_the_server_repeats_in_a_run_is_still_hidden() {
     assert_nowhere(seen.as_bytes(), "kin-nhu-bung", "kết quả");
     assert_not_on_disk(bench.dir(), "kin-nhu-bung");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn answering_a_question_does_not_use_up_the_time_of_the_script_that_waits() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let orders = shop(&bench, &server, "{{?*Mã OTP}}", "always").await;
+    let children = bench.node(&orders).await["children"].clone();
+    let view = children[0].as_str().unwrap();
+    let limit = json!({ "change": { "scriptTimeoutMs": 1500 } });
+    bench.call("settings.change", limit).await;
+    let mut outer = request("Gọi", server.url("/goi"));
+    let script = format!(
+        "const reply = await pm.execution.runRequest('{view}');\n\
+         pm.variables.set('seen', String(reply.code));"
+    );
+    outer["scripts"] = json!({ "beforeRequest": script, "afterResponse": "" });
+    outer["headers"] = json!([{ "name": "X", "value": "xong-{{seen}}" }]);
+    let outer = bench.add(Some(&orders), outer).await;
+
+    let mut events = bench.app.events();
+    let doc = bench.call("item.read", json!({ "id": outer })).await["doc"].clone();
+    let params = json!({ "send": "gui", "request": { "doc": doc, "item": outer } });
+    let answering = async {
+        let ask = asked(&mut events).await;
+        tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+        let reply = json!({ "filled": { "Mã OTP": "123456" } });
+        let answer = json!({ "id": ask["id"], "answer": reply });
+        bench.call("asks.answer", answer).await;
+    };
+    let (report, ()) = tokio::join!(bench.call("request.send", params), answering);
+    assert_eq!(report["state"], "answered", "{report}");
+    assert_eq!(report["scriptErrors"], json!([]), "{report}");
+    assert_eq!(sent(&server).last().unwrap(), "xong-200");
+}

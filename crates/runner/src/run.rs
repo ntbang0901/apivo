@@ -135,7 +135,10 @@ impl Runner {
         }
         let session = Session {
             tools: self.tools.clone(),
-            scripts: self.tools.engine.environment(),
+            scripts: self
+                .tools
+                .engine
+                .environment_on(options.errand.clock.as_ref()),
             steps: Arc::new(steps),
             limits: options.limits,
             settings: options.settings.clone(),

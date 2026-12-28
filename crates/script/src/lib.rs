@@ -26,7 +26,7 @@ use std::sync::Arc;
 use rquickjs::Ctx;
 
 pub use decode::text as decode_text;
-pub use engine::{Engine, Environment, Hold};
+pub use engine::{Clock, Engine, Environment, Hold};
 pub use host::{
     CookieCall, DatasetAsked, DatasetCall, DatasetQuery, Host, HostError, LogLevel, RunCall,
     RunReply, SendReply, VaultCall,

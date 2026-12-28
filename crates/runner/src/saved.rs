@@ -1,6 +1,7 @@
 use std::{fmt, sync::Arc};
 
 use async_trait::async_trait;
+use s1post_script::Clock;
 
 use crate::{event::ItemReport, responses::Answer};
 
@@ -29,6 +30,8 @@ pub struct Errand {
     pub for_token: bool,
     /// Khóa của những token mà chuỗi này đang đi đăng nhập để lấy.
     pub(crate) logins: Vec<String>,
+    /// Đồng hồ của script đang chờ lần gửi này. Hỏi người dùng thì dừng nó.
+    pub clock: Option<Clock>,
 }
 
 impl Errand {

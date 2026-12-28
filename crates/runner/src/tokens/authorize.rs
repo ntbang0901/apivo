@@ -189,6 +189,8 @@ impl Session {
             });
         }
         self.listener.reveal(crate::event::Reveal::Login(&auth));
+        // Đăng nhập trong trình duyệt là chờ người dùng.
+        let _hold = config.grant.needs_person().then(|| self.scripts.hold());
         let token = self
             .desk(caller)
             .obtain(config, want)
@@ -351,6 +353,7 @@ impl Session {
                 })?;
                 let errand = Errand {
                     for_token: true,
+                    clock: Some(self.scripts.clock()),
                     ..errand
                 };
                 let sent = saved.send(&login.request, errand).await;

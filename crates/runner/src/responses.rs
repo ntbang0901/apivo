@@ -235,6 +235,7 @@ impl Session {
         };
         let errand = Errand {
             for_token: false,
+            clock: Some(self.scripts.clock()),
             ..turn.errand.clone()
         };
         answered(&*saved.send(key, errand).await?, name)

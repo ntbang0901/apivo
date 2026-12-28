@@ -1,5 +1,5 @@
 use std::{
-    io,
+    fmt, io,
     pin::pin,
     sync::{
         Arc, Mutex, PoisonError,
@@ -65,6 +65,16 @@ impl Engine {
         self
     }
 
+    /// Môi trường cho một lần chạy: script sau thấy những gì script trước để lại. Có `clock` thì thời
+    /// gian chờ người dùng ở đây cũng không tính cho script của môi trường đã đưa nó ra.
+    pub fn environment_on(&self, clock: Option<&Clock>) -> Environment {
+        let mut environment = self.environment();
+        if let Some(clock) = clock {
+            environment.rest = Arc::clone(&clock.0);
+        }
+        environment
+    }
+
     /// Môi trường cho một lần chạy: script sau thấy những gì script trước để lại.
     pub fn environment(&self) -> Environment {
         Environment {
@@ -92,6 +102,23 @@ pub struct Environment {
     worker: Mutex<Option<Worker>>,
     rest: Arc<Rest>,
     is_closed: AtomicBool,
+}
+
+/// Đồng hồ tính hạn chạy của một môi trường, để nơi khác đang hỏi người dùng thay nó dừng được.
+#[derive(Clone)]
+pub struct Clock(Arc<Rest>);
+
+impl Clock {
+    pub fn hold(&self) -> Hold {
+        self.0.begin();
+        Hold(Arc::clone(&self.0))
+    }
+}
+
+impl fmt::Debug for Clock {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str("Clock")
+    }
 }
 
 /// Còn giữ thì thời hạn của mọi script trong môi trường đứng yên. Xem [`Environment::hold`].
@@ -122,8 +149,11 @@ impl Environment {
 
     /// Script đang chờ người dùng trả lời, nên thời gian đó không tính là script chạy lâu.
     pub fn hold(&self) -> Hold {
-        self.rest.begin();
-        Hold(Arc::clone(&self.rest))
+        self.clock().hold()
+    }
+
+    pub fn clock(&self) -> Clock {
+        Clock(Arc::clone(&self.rest))
     }
 
     /// Trả lại luồng và bộ nhớ của môi trường. Sau đó script nào cũng báo lỗi.

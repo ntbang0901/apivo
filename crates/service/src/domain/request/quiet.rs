@@ -3,6 +3,7 @@ use std::{collections::HashMap, sync::Arc};
 use s1post_core::value_to_text;
 use s1post_dynamic::expression::Question;
 use s1post_runner::{Errand, Event, ItemInfo, ItemReport, Listener, Reveal, RunOptions};
+use s1post_script::Clock;
 use s1post_store::{Doc, new_id};
 
 use super::{
@@ -62,6 +63,7 @@ impl Everywhere {
         let asked = questions::of(ctx, &plan)?;
         // Câu nào cũng có sẵn giá trị thì gửi luôn, không làm phiền.
         if asked.iter().any(|question| question.default.is_none()) {
+            let _hold = errand.clock.as_ref().map(Clock::hold);
             plan.answers.extend(self.answers_for(&name, asked).await?);
         }
         let space = ctx.space()?;
