@@ -1,12 +1,17 @@
 import {
   ChevronRight,
+  CopyPlus,
   Database,
+  FileCode,
   FilePlus2,
+  FolderOpen,
   MoreHorizontal,
+  PencilLine,
   Plus,
   Sparkles,
   Table2,
   Terminal,
+  Trash2,
   TriangleAlert,
   Wand2,
 } from 'lucide-react';
@@ -122,16 +127,16 @@ function Row({ id }: { id: string }) {
     if (docOf(id)) await addFile(id);
   };
   const menu = (): MenuEntry[] => [
-    { label: t('Mở'), onSelect: () => openDataset(id) },
-    !problem && { label: t('Thêm nguồn từ file…'), onSelect: () => void add() },
-    { label: t('Sửa dạng YAML'), onSelect: () => void openYaml(id) },
+    { label: t('Mở'), icon: Database, onSelect: () => openDataset(id) },
+    !problem && { label: t('Thêm nguồn từ file…'), icon: FilePlus2, onSelect: () => void add() },
+    { label: t('Sửa dạng YAML'), icon: FileCode, onSelect: () => void openYaml(id) },
     '-',
-    !problem && { label: t('Đổi tên…'), onSelect: () => void ask() },
-    !problem && { label: t('Nhân bản'), onSelect: () => void duplicateItems([id]) },
-    { label: t('Hiện file'), onSelect: () => void revealFile(id) },
+    !problem && { label: t('Đổi tên…'), icon: PencilLine, onSelect: () => void ask() },
+    !problem && { label: t('Nhân bản'), icon: CopyPlus, onSelect: () => void duplicateItems([id]) },
+    { label: t('Hiện file'), icon: FolderOpen, onSelect: () => void revealFile(id) },
     ...datasetMenu(node),
     '-',
-    { label: t('Xóa'), danger: true, onSelect: () => void removeDataset(id) },
+    { label: t('Xóa'), icon: Trash2, danger: true, onSelect: () => void removeDataset(id) },
   ];
   return (
     <li>
