@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "Luật đồng bộ một workspace với server, không tự gọi mạng hay mở file"
 
 [features]

@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "Nói chuyện với một server s1post: đăng nhập, đẩy kéo, chờ tin, ghim vân tay"
 
 [dependencies]
