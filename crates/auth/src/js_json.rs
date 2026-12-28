@@ -1,10 +1,10 @@
 use s1post_core::number_to_js;
 use serde_json::{Map, Value};
 
-/// Ghi JSON giống hệt `JSON.stringify`.
+/// Writes JSON exactly like `JSON.stringify`.
 ///
-/// Chữ ký JWT tính trên từng byte này, nên số `1.0` phải thành `1` và khóa dạng số phải đứng
-/// trước như JavaScript, thì token mới giống Postman.
+/// The JWT signature is over these bytes, so `1.0` has to become `1` and numeric keys have to come first as in
+/// JavaScript for the token to match.
 pub fn stringify(object: &Map<String, Value>) -> String {
     let mut out = String::new();
     write_object(object, &mut out);
@@ -44,7 +44,7 @@ fn write_object(object: &Map<String, Value>, out: &mut String) {
     out.push('}');
 }
 
-/// Khóa mà JavaScript coi là chỉ số mảng và xếp lên đầu theo thứ tự tăng dần.
+/// Keys JavaScript treats as array indexes and puts first in ascending order.
 fn array_index(key: &str) -> Option<u32> {
     let index: u32 = key.parse().ok()?;
     (index != u32::MAX && index.to_string() == key).then_some(index)

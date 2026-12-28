@@ -1,14 +1,14 @@
 use s1post_core::Response;
 
-/// Một lời đòi xác thực trong `WWW-Authenticate`.
+/// One authentication challenge in `WWW-Authenticate`.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Challenge {
-    /// Viết thường.
+    /// Lowercase.
     pub scheme: String,
-    /// Dữ liệu base64 đứng ngay sau tên, như của NTLM.
+    /// Base64 data right after the scheme name, as in NTLM.
     pub token: Option<String>,
-    /// Tên viết thường. Giá trị trong nháy kép giữ nguyên dấu `\` vì Digest băm và gửi lại đúng
-    /// những chữ server đã gửi.
+    /// Lowercase names. A quoted value keeps its `\`, because Digest hashes and sends back exactly the
+    /// characters the server sent.
     params: Vec<(String, String)>,
 }
 
@@ -19,7 +19,7 @@ impl Challenge {
     }
 }
 
-/// Mọi challenge theo thứ tự server gửi, dù nằm trên một hay nhiều dòng header.
+/// Every challenge in the order the server sent them, whether on one header line or several.
 pub fn challenges(response: &Response) -> Vec<Challenge> {
     let mut found = vec![];
     for header in response.headers.get_all("WWW-Authenticate") {
@@ -28,7 +28,7 @@ pub fn challenges(response: &Response) -> Vec<Challenge> {
     found
 }
 
-/// Đọc khoan dung: chỗ nào sai cú pháp thì bỏ qua và đọc tiếp.
+/// Reads leniently: skips whatever has bad syntax and reads on.
 fn parse(header: &str, found: &mut Vec<Challenge>) {
     let first = found.len();
     let mut rest = header;
@@ -75,7 +75,7 @@ fn read_value(text: &str) -> (&str, &str) {
     (quoted, "")
 }
 
-/// Dữ liệu base64 chỉ được nhận khi sau nó là hết challenge, để không nhầm với `tên=giá trị`.
+/// Base64 data is only accepted when the challenge ends right after it, so it is not mistaken for `name=value`.
 fn read_token(text: &str) -> (Option<&str>, &str) {
     let is_letter = |c: char| c.is_ascii_alphanumeric() || "-._~+/".contains(c);
     let letters = text.find(|c| !is_letter(c)).unwrap_or(text.len());

@@ -1,4 +1,4 @@
-//! Khóa dùng trong test. Tạo mới ở mỗi lần chạy nên trong repo không có khóa riêng nào.
+//! Keys used in tests. Generated on each run, so the repository holds no private key.
 
 use std::sync::LazyLock;
 
@@ -23,14 +23,14 @@ fn ec(curve: Nid) -> EcKey<Private> {
     EcKey::generate(&EcGroup::from_curve_name(curve).unwrap()).unwrap()
 }
 
-/// Khóa theo tên. Phần sau dấu gạch là dạng PEM nên không ảnh hưởng ở đây.
+/// A key by name. The part after the dash is the PEM form, so it does not matter here.
 pub fn private(name: &str) -> PKey<Private> {
     match name.split('-').next().unwrap() {
         "rsa" => PKey::from_rsa(RSA.clone()),
         "ec256" => PKey::from_ec_key(EC256.clone()),
         "ec384" => PKey::from_ec_key(EC384.clone()),
         "ec521" => PKey::from_ec_key(EC521.clone()),
-        other => panic!("không có khóa {other}"),
+        other => panic!("there is no key {other}"),
     }
     .unwrap()
 }
@@ -47,7 +47,7 @@ pub fn pem(name: &str) -> String {
     String::from_utf8(bytes.unwrap()).unwrap()
 }
 
-/// Kiểm chữ ký của JWT bằng chính OpenSSL, độc lập với code của crate này.
+/// Verifies the JWT signature with OpenSSL itself, independently of this crate's code.
 pub fn verifies(algorithm: &str, key: &PKey<Private>, input: &str, signature: &[u8]) -> bool {
     let digest = match &algorithm[2..] {
         "256" => MessageDigest::sha256(),
@@ -64,7 +64,7 @@ pub fn verifies(algorithm: &str, key: &PKey<Private>, input: &str, signature: &[
     let mut verifier = Verifier::new(digest, key).unwrap();
     if algorithm.starts_with("PS") {
         verifier.set_rsa_padding(Padding::PKCS1_PSS).unwrap();
-        // RFC 7518 mục 3.5: muối dài bằng kết quả băm.
+        // RFC 7518 section 3.5: the salt is as long as the hash.
         verifier
             .set_rsa_pss_saltlen(RsaPssSaltlen::DIGEST_LENGTH)
             .unwrap();
@@ -74,7 +74,7 @@ pub fn verifies(algorithm: &str, key: &PKey<Private>, input: &str, signature: &[
         .unwrap()
 }
 
-/// Mở chữ ký RSA kiểu PKCS#1 v1.5: kết quả là mã băm của chuỗi được ký.
+/// Opens a PKCS#1 v1.5 RSA signature: the result is the hash of the signed string.
 pub fn open_rsa(signature: &[u8]) -> Vec<u8> {
     let mut opened = vec![0; RSA.size() as usize];
     let length = RSA

@@ -11,7 +11,7 @@ use crate::{
     simple::set_authorization,
 };
 
-/// Ba lượt gửi của NTLM trên cùng một kết nối: gửi trần, xin challenge, rồi trả lời.
+/// The three NTLM sends on one connection: send bare, ask for a challenge, then answer it.
 #[derive(Default)]
 pub enum Handshake {
     #[default]
@@ -29,7 +29,7 @@ impl Handshake {
     ) -> Result<(), AuthError> {
         let identity = identity(auth)?;
         let message = match self {
-            // Header Authorization người dùng tự đặt sẽ làm server không đưa challenge.
+            // An Authorization header set by the user would stop the server from sending a challenge.
             Self::Start => {
                 request.headers.remove("Authorization");
                 return Ok(());
@@ -60,14 +60,14 @@ impl Handshake {
             (Self::Negotiate, Some(token)) => {
                 Self::Authenticate(ServerChallenge::parse(&base64_lenient(token))?)
             }
-            // Bị từ chối sau khi đã trả lời là sai tên hoặc mật khẩu.
+            // Rejected after answering means a wrong username or password.
             _ => return Ok(Verdict::Done),
         };
         Ok(Verdict::Resend)
     }
 }
 
-/// Khi ô domain trống, domain lấy từ `DOMAIN\user` hoặc `user@domain`.
+/// When the domain field is empty, the domain is taken from `DOMAIN\user` or `user@domain`.
 fn identity(auth: &Auth) -> Result<Identity, AuthError> {
     let mut username = required(auth, "username", "username")?;
     let mut domain = filled(auth, "domain").unwrap_or_default();
@@ -86,7 +86,7 @@ fn identity(auth: &Auth) -> Result<Identity, AuthError> {
     })
 }
 
-/// Số khoảng 100 nano giây từ năm 1601, cách Windows ghi thời gian.
+/// Number of 100 nanosecond intervals since 1601, how Windows records time.
 fn file_time(now: SystemTime) -> u64 {
     const FROM_1601_TO_1970: u64 = 116_444_736_000_000_000;
     let since = now.duration_since(UNIX_EPOCH).unwrap_or_default();

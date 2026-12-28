@@ -13,7 +13,7 @@ use crate::{
 
 const S3_PRESIGN_SECONDS: &str = "86400";
 
-/// Header mà proxy hay thư viện HTTP có thể sửa giữa đường, nên không đưa vào chữ ký.
+/// Headers that proxies or HTTP libraries may change on the way, so they are left out of the signature.
 const UNSIGNED: [&str; 6] = [
     "authorization",
     "connection",
@@ -23,7 +23,7 @@ const UNSIGNED: [&str; 6] = [
     "x-amzn-trace-id",
 ];
 
-/// Tham số của một chữ ký cũ nằm sẵn trong URL.
+/// Parameters of an old signature already in the URL.
 const OLD_SIGNATURE: [&str; 5] = [
     "X-Amz-Date",
     "X-Amz-Algorithm",
@@ -32,7 +32,7 @@ const OLD_SIGNATURE: [&str; 5] = [
     "X-Amz-Signature",
 ];
 
-/// AWS Signature Version 4, đặt vào header hoặc vào URL.
+/// AWS Signature Version 4, placed in headers or in the URL.
 pub fn sign(
     auth: &Auth,
     request: &mut Request,
@@ -48,7 +48,7 @@ pub fn sign(
     let token = filled(auth, "sessionToken");
     let credential = format!("{access_key}/{}", scope.path());
 
-    // Ký trên bản sao để lỗi giữa chừng không để lại request ký dở.
+    // Sign a copy so that a failure midway does not leave a half-signed request.
     let mut signed = request.clone();
     signed.headers.remove("Authorization");
     signed.headers.remove("X-Amz-Date");
@@ -145,7 +145,7 @@ fn payload_hash(body: &Body) -> Result<String, AuthError> {
     Ok(hex(&hash))
 }
 
-/// Header được ký, xếp theo tên. Header trùng tên gộp thành một dòng.
+/// Signed headers, sorted by name. Repeated names are merged into one line.
 fn signed_headers(request: &Request) -> Vec<(String, String)> {
     let mut headers: Vec<(String, String)> = vec![];
     for header in &request.headers {

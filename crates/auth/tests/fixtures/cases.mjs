@@ -1,4 +1,4 @@
-// Danh sách case để so với Postman. Xem generate.mjs.
+// The list of cases to compare with the reference. See generate.mjs.
 import { fileURLToPath } from 'node:url';
 import { base64, key, oneLine } from './keys.mjs';
 

@@ -1,4 +1,4 @@
-//! MD4 theo RFC 1320. NTLM bắt buộc dùng nó, còn OpenSSL đã dời sang provider "legacy".
+//! MD4 as in RFC 1320. NTLM requires it, and OpenSSL has moved it to the "legacy" provider.
 
 pub fn md4(data: &[u8]) -> [u8; 16] {
     let mut message = data.to_vec();

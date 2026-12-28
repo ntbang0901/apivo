@@ -1,4 +1,4 @@
-//! Đọc hai file `credentials` và `config` trong một thư mục kiểu `~/.aws`.
+//! Reads the `credentials` and `config` files in a folder like `~/.aws`.
 
 use std::path::Path;
 
@@ -6,7 +6,7 @@ use crate::AuthError;
 
 pub(crate) struct Section {
     pub name: String,
-    /// Tên viết thường.
+    /// Lowercase name.
     values: Vec<(String, String)>,
 }
 
@@ -20,9 +20,9 @@ impl Section {
 }
 
 pub(crate) struct AwsFiles {
-    /// `credentials` đứng trước `config`. Một profile có thể nằm ở cả hai.
+    /// `credentials` comes before `config`. A profile may be in both.
     pub profiles: Vec<Section>,
-    /// Các mục `[sso-session tên]`.
+    /// The `[sso-session name]` sections.
     pub sessions: Vec<Section>,
 }
 
@@ -31,12 +31,12 @@ impl AwsFiles {
         let credentials = read(directory, "credentials", |name| Some(name.to_string()))?;
         let config = read(directory, "config", |name| {
             named(name, "profile")
-                // Trong file config chỉ `default` được viết không có chữ `profile`.
+                // In the config file only `default` is written without the word `profile`.
                 .or_else(|| (name == "default").then(|| name.to_string()))
         })?;
         if credentials.is_none() && config.is_none() {
             return Err(AuthError::Invalid(format!(
-                "không có file credentials hay config trong {}",
+                "there is no credentials or config file in {}",
                 directory.display()
             )));
         }
@@ -59,13 +59,13 @@ impl AwsFiles {
     }
 }
 
-/// `profile "công ty"` thành `công ty`.
+/// `profile "company"` becomes `company`.
 fn named(section: &str, kind: &str) -> Option<String> {
     let (first, name) = section.split_once(char::is_whitespace)?;
     (first == kind).then(|| name.trim().trim_matches(['"', '\'']).to_string())
 }
 
-/// `None` khi không có file. `name` đổi tên trong ngoặc vuông thành tên profile, `None` thì bỏ qua.
+/// `None` when there is no file. `name` turns the bracketed name into a profile name; `None` skips it.
 fn read(
     directory: &Path,
     file: &str,
@@ -77,7 +77,7 @@ fn read(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
             return Err(AuthError::Invalid(format!(
-                "không đọc được {}: {error}",
+                "could not read {}: {error}",
                 path.display()
             )));
         }
@@ -111,7 +111,7 @@ fn parse(text: &str, name: impl Fn(&str) -> Option<String>) -> Vec<Section> {
         else {
             continue;
         };
-        // Dòng thụt vào sau `s3 =` là cài đặt con của s3, không phải của profile.
+        // Indented lines after `s3 =` are sub-settings of s3, not of the profile.
         if nested && line.starts_with([' ', '\t']) {
             continue;
         }
@@ -122,7 +122,7 @@ fn parse(text: &str, name: impl Fn(&str) -> Option<String>) -> Vec<Section> {
     sections
 }
 
-/// Chú thích cuối dòng phải có khoảng trắng đứng trước, vì secret key có thể chứa `#`.
+/// A trailing comment needs whitespace before it, because a secret key may contain `#`.
 fn without_comment(value: &str) -> &str {
     let mut after_space = false;
     for (at, letter) in value.char_indices() {

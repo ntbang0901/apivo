@@ -1,8 +1,8 @@
-//! So với kết quả thật của postman-runtime 7.57.0. Cách sinh dữ liệu: tests/fixtures/generate.mjs.
+//! Compared with real results from postman-runtime 7.57.0. How the data is made: tests/fixtures/generate.mjs.
 //!
-//! Khóa riêng không được lưu cùng dữ liệu, nên khóa của test khác khóa mà Postman đã dùng. JWT vì
-//! vậy được so từng byte ở header và payload; chữ ký HMAC cũng so từng byte, còn chữ ký RSA và EC
-//! thì kiểm bằng khóa công khai. Chữ ký RSA của OAuth 1 được mở ra để so mã băm của chuỗi ký.
+//! Private keys are not stored with the data, so the test keys differ from the ones the reference used. JWT is
+//! therefore compared byte for byte in header and payload; HMAC signatures byte for byte too, while RSA and EC
+//! signatures are verified with the public key. The RSA signature of OAuth 1 is opened to compare the hash of the base string.
 
 #[allow(dead_code)]
 mod common;
@@ -13,45 +13,45 @@ use s1post_auth::{SignContext, Signer, Verdict};
 use s1post_core::{Auth, Body, Request, WireUrl};
 use serde_json::Value;
 
-/// Thời điểm bị đóng băng lúc sinh dữ liệu.
+/// The time frozen while the data was generated.
 const NOW: u64 = 1_700_000_000;
 
-/// Những chỗ cố ý khác Postman. Mỗi chỗ có test riêng ở file của kiểu đó.
+/// Deliberate differences from the reference. Each has its own test in the file of its type.
 const DIFFERENT: &[(&str, &str, &str)] = &[
     (
         "digest",
         "challenge_bare_qop",
-        "Postman bỏ qua qop không có nháy kép",
+        "the reference ignores a qop without quotes",
     ),
     (
         "digest",
         "challenge_empty_opaque",
-        "Postman bỏ qua qop không có nháy kép",
+        "the reference ignores a qop without quotes",
     ),
     (
         "digest",
         "params_no_password",
-        "Postman băm chữ \"undefined\" thay cho mật khẩu trống",
+        "the reference hashes the text \"undefined\" instead of an empty password",
     ),
     (
         "oauth1",
         "minimal",
-        "Postman ký oauth_signature_method mặc định nhưng không gửi nó",
+        "the reference signs a default oauth_signature_method but does not send it",
     ),
     (
         "oauth1",
         "no_method",
-        "Postman ký oauth_signature_method mặc định nhưng không gửi nó",
+        "the reference signs a default oauth_signature_method but does not send it",
     ),
     (
         "oauth1",
         "url_port_other",
-        "Postman bỏ cổng 80 cả khi dùng https, trái RFC 5849 mục 3.4.1.2",
+        "the reference drops port 80 even with https, against RFC 5849 section 3.4.1.2",
     ),
     (
         "oauth1",
         "url_port_other_query",
-        "Postman bỏ cổng 80 cả khi dùng https, trái RFC 5849 mục 3.4.1.2",
+        "the reference drops port 80 even with https, against RFC 5849 section 3.4.1.2",
     ),
 ];
 
@@ -85,10 +85,10 @@ fn original(case: &Value) -> Request {
     }
 }
 
-/// Header, payload và chữ ký HMAC của một JWT.
+/// Header, payload and HMAC signature of a JWT.
 type Token = (String, String, Option<String>);
 
-/// Lấy JWT ra khỏi một đoạn chữ, để lại nhãn như trong dữ liệu mẫu.
+/// Takes the JWT out of a piece of text, leaving a label as in the sample data.
 fn take_token(text: &mut String) -> Option<Token> {
     let start = text.find("eyJ")?;
     let end = text[start..]
@@ -113,11 +113,11 @@ fn take_token(text: &mut String) -> Option<Token> {
         _ => "rsa",
     };
     let valid = keys::verifies(algorithm, &keys::private(key), input, &decode(signature));
-    assert!(valid, "chữ ký {algorithm} không khớp với khóa");
+    assert!(valid, "the {algorithm} signature does not match the key");
     Some((header, payload, None))
 }
 
-/// Thay chữ ký RSA của OAuth 1 bằng mã băm bên trong nó.
+/// Replaces the RSA signature of OAuth 1 with the hash inside it.
 fn open_oauth_signature(text: &mut String) {
     const NAME: &str = "oauth_signature=\"";
     let start = text.find(NAME).unwrap() + NAME.len();
@@ -152,7 +152,7 @@ fn seen(request: &Request, kind: &str) -> Seen {
     }
     match kind {
         "awsv4" => headers.sort(),
-        // Lúc sinh dữ liệu, Postman thêm Content-Type sau khi ký nên nó nằm cuối.
+        // When the data was generated, Content-Type was added after signing, so it is last.
         "oauth1" => headers.sort_by_key(|(name, _)| name.eq_ignore_ascii_case("content-type")),
         _ => {}
     }
@@ -184,7 +184,7 @@ fn expected(sent: &Value, original: &Request, kind: &str) -> Seen {
     expected
 }
 
-/// Chạy hết vòng ký, gửi, ký lại của một case. Trả về chỗ khác đầu tiên.
+/// Runs the whole sign, send, sign again loop of one case. Returns the first difference.
 fn mismatch(case: &Value) -> Option<String> {
     let kind = case["auth"]["kind"].as_str().unwrap();
     let auth = Auth {
@@ -206,13 +206,13 @@ fn mismatch(case: &Value) -> Option<String> {
             assert_eq!(
                 seen(&request, kind),
                 seen(&original, kind),
-                "ký hỏng mà request vẫn bị sửa"
+                "signing failed but the request was still changed"
             );
         }
         let (ours, theirs) = (seen(&request, kind), expected(one, &original, kind));
         if ours != theirs {
             return Some(format!(
-                "lượt {turn}: {result:?}\n    ta      {ours:?}\n    Postman {theirs:?}"
+                "turn {turn}: {result:?}\n    ours      {ours:?}\n    reference {theirs:?}"
             ));
         }
         let reply =
@@ -235,7 +235,7 @@ fn mismatch(case: &Value) -> Option<String> {
             Verdict::Done
         };
         if verdict != wanted {
-            return Some(format!("lượt {turn}: {verdict:?} thay vì {wanted:?}"));
+            return Some(format!("turn {turn}: {verdict:?} instead of {wanted:?}"));
         }
     }
     None
@@ -264,7 +264,9 @@ fn check(kind: &str) {
         let known = DIFFERENT.iter().any(|(k, i, _)| *k == kind && *i == id);
         match mismatch(case) {
             Some(why) if !known => wrong.push(format!("{id}: {why}")),
-            None if known => wrong.push(format!("{id}: đã giống Postman, bỏ khỏi DIFFERENT")),
+            None if known => wrong.push(format!(
+                "{id}: now matches the reference, remove it from DIFFERENT"
+            )),
             _ => {}
         }
     }
@@ -274,7 +276,7 @@ fn check(kind: &str) {
         .collect();
     assert!(
         wrong.is_empty(),
-        "{} / {} case khác Postman:\n{}",
+        "{} / {} cases differ from the reference:\n{}",
         wrong.len(),
         cases.len(),
         shown.join("\n")

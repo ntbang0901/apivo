@@ -18,9 +18,9 @@ pub fn sign(
     request: &mut Request,
     context: &SignContext<'_>,
 ) -> Result<(), AuthError> {
-    let access_token = required(auth, "accessToken", "access token của EdgeGrid")?;
-    let client_token = required(auth, "clientToken", "client token của EdgeGrid")?;
-    let secret = required(auth, "clientSecret", "client secret của EdgeGrid")?;
+    let access_token = required(auth, "accessToken", "EdgeGrid access token")?;
+    let client_token = required(auth, "clientToken", "EdgeGrid client token")?;
+    let secret = required(auth, "clientSecret", "EdgeGrid client secret")?;
     let timestamp = filled(auth, "timestamp").unwrap_or_else(|| time::with_colons(context.now));
     let nonce = match filled(auth, "nonce") {
         Some(nonce) => nonce,
@@ -28,7 +28,7 @@ pub fn sign(
     };
     let method = request.method.to_uppercase();
 
-    // Akamai chỉ ký body của POST.
+    // Akamai only signs the body of a POST.
     let content = if method == "POST" && !request.body.is_empty() {
         let limit = filled(auth, "maxBodySize").and_then(|text| text.trim().parse().ok());
         let limit = Some(limit.unwrap_or(DEFAULT_MAX_BODY));
@@ -63,7 +63,7 @@ pub fn sign(
     Ok(())
 }
 
-/// Host dùng để ký. `baseURL` thay cho host của request khi request đi qua proxy.
+/// The host used for signing. `baseURL` replaces the request host when going through a proxy.
 fn signed_host(auth: &Auth, request: &Request) -> String {
     let Some(base) = filled(auth, "baseURL") else {
         return request.url.host_header();
@@ -75,7 +75,7 @@ fn signed_host(auth: &Auth, request: &Request) -> String {
     host.to_lowercase()
 }
 
-/// Header được chọn, theo thứ tự người dùng ghi, khoảng trắng liền nhau gộp làm một, bỏ header rỗng.
+/// The chosen headers, in the order the user listed them, runs of whitespace collapsed, empty ones dropped.
 fn signed_headers(auth: &Auth, request: &Request) -> String {
     let names = match auth.params.get("headersToSign") {
         Some(Value::Array(names)) => {

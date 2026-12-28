@@ -6,7 +6,7 @@ use crate::{
     aws_sso::AwsSso,
 };
 
-/// Khóa AWS lấy từ một thư mục kiểu `~/.aws`.
+/// AWS keys taken from a folder like `~/.aws`.
 #[derive(Clone, PartialEq, Eq)]
 pub struct AwsProfile {
     pub access_key: String,
@@ -15,7 +15,7 @@ pub struct AwsProfile {
     pub region: Option<String>,
 }
 
-/// Che secret key và session token. Access key không phải bí mật và giúp biết đang dùng khóa nào.
+/// Masks the secret key and session token. The access key is not secret and tells which key is in use.
 impl fmt::Debug for AwsProfile {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("AwsProfile")
@@ -27,26 +27,26 @@ impl fmt::Debug for AwsProfile {
     }
 }
 
-/// Một profile có khóa bằng cách nào.
+/// How a profile gets its keys.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AwsLogin {
-    /// Khóa ghi sẵn trong file.
+    /// Keys written in the file.
     Keys(AwsProfile),
-    /// Phải đăng nhập AWS IAM Identity Center rồi đổi lấy khóa tạm.
+    /// Requires signing in to AWS IAM Identity Center and exchanging that for temporary keys.
     Sso(AwsSso),
 }
 
-/// Một dòng để chọn profile. Không kèm khóa nào.
+/// One row for picking a profile. Carries no key.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AwsProfileInfo {
     pub name: String,
     pub region: Option<String>,
     pub needs_login: bool,
-    /// Vì sao profile này không dùng được.
+    /// Why this profile cannot be used.
     pub problem: Option<String>,
 }
 
-/// Cách lấy khóa phải chạy lệnh ngoài hoặc gọi dịch vụ khác.
+/// Ways of getting keys that need an external command or another service.
 const UNSUPPORTED: [&str; 3] = [
     "credential_process",
     "web_identity_token_file",
@@ -79,24 +79,24 @@ fn login(files: &AwsFiles, profile: &str) -> Result<AwsLogin, AuthError> {
     let sections = files.profile(profile);
     if sections.is_empty() {
         return Err(AuthError::Invalid(format!(
-            "không có profile AWS \"{profile}\"; đang có: {}",
+            "there is no AWS profile \"{profile}\"; available: {}",
             files.names().join(", ")
         )));
     }
     let unsupported = |key: &str| {
         AuthError::Invalid(format!(
-            "profile AWS \"{profile}\" lấy khóa bằng {key}, cách này chưa hỗ trợ"
+            "the AWS profile \"{profile}\" gets its keys through {key}, which is not supported yet"
         ))
     };
-    // AWS CLI ưu tiên role hơn khóa ghi sẵn, nên dùng khóa đó sẽ sai quyền mà không báo gì.
+    // The AWS CLI prefers a role over static keys, so using those keys would silently have the wrong permissions.
     if get(&sections, "role_arn").is_some() {
         return Err(unsupported("role_arn"));
     }
-    // AWS CLI cũng để SSO thắng khóa ghi sẵn.
+    // The AWS CLI lets SSO win over static keys too.
     if let Some(sso) = AwsSso::read(files, profile, &sections)? {
         return Ok(AwsLogin::Sso(sso));
     }
-    // Hai khóa phải lấy từ cùng một nơi, nếu không sẽ ghép khóa của hai tài khoản.
+    // Both keys must come from the same place, or keys of two accounts get mixed.
     let keys = sections.iter().find_map(|section| {
         let access_key = section.get("aws_access_key_id")?.to_string();
         let secret_key = section.get("aws_secret_access_key")?.to_string();
@@ -107,7 +107,7 @@ fn login(files: &AwsFiles, profile: &str) -> Result<AwsLogin, AuthError> {
         return Err(match UNSUPPORTED.into_iter().find(known) {
             Some(key) => unsupported(key),
             None => AuthError::Invalid(format!(
-                "profile AWS \"{profile}\" không có đủ aws_access_key_id và aws_secret_access_key"
+                "the AWS profile \"{profile}\" is missing aws_access_key_id or aws_secret_access_key"
             )),
         });
     };

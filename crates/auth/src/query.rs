@@ -8,7 +8,7 @@ fn escape(byte: u8, out: &mut String) {
     out.push(HEX[usize::from(byte & 15)].into());
 }
 
-/// Mã hóa theo RFC 3986: chỉ chữ, số và `-._~` được giữ nguyên.
+/// RFC 3986 encoding: only letters, digits and `-._~` are kept.
 pub fn strict(bytes: impl AsRef<[u8]>) -> String {
     let mut out = String::new();
     for &byte in bytes.as_ref() {
@@ -21,8 +21,8 @@ pub fn strict(bytes: impl AsRef<[u8]>) -> String {
     out
 }
 
-/// Mã hóa một khóa hoặc giá trị query người dùng gõ, cùng quy tắc với query gõ trong URL. Dấu `%` để
-/// nguyên vì không phân biệt được người dùng đã mã hóa sẵn hay chưa.
+/// Encodes a query key or value the user typed, by the same rules as a query typed in the URL. `%` is left
+/// alone because there is no telling whether the user already encoded it.
 fn typed(text: &str, is_key: bool) -> String {
     let mut out = String::new();
     for byte in text.bytes() {
@@ -36,7 +36,7 @@ fn typed(text: &str, is_key: bool) -> String {
     out
 }
 
-/// Giải mã `%XX`. Dấu `%` không kèm hai chữ số hex được giữ nguyên.
+/// Decodes `%XX`. A `%` without two hex digits is kept.
 pub fn decode(text: &str, plus_is_space: bool) -> Vec<u8> {
     let bytes = text.as_bytes();
     let digit = |at: usize| bytes.get(at).and_then(|b| (*b as char).to_digit(16));
@@ -57,7 +57,7 @@ pub fn decode(text: &str, plus_is_space: bool) -> Vec<u8> {
     out
 }
 
-/// Tách query hoặc body urlencoded thành từng cặp còn nguyên dạng mã hóa, bỏ đoạn rỗng.
+/// Splits a query or urlencoded body into pairs still encoded, skipping empty pieces.
 pub fn segments(query: &str) -> impl Iterator<Item = (&str, Option<&str>)> {
     query
         .split('&')
@@ -68,7 +68,7 @@ pub fn segments(query: &str) -> impl Iterator<Item = (&str, Option<&str>)> {
         })
 }
 
-/// Nối thêm vào cuối query. URL kết thúc bằng `?` cho ra `?&k=v`, giống Postman.
+/// Appends to the end of the query. A URL ending with `?` gives `?&k=v`.
 pub fn append(url: &mut WireUrl, pair: &str) {
     url.query = Some(match url.query.take() {
         Some(query) => format!("{query}&{pair}"),
@@ -76,7 +76,7 @@ pub fn append(url: &mut WireUrl, pair: &str) {
     });
 }
 
-/// Xóa mọi tham số có tên thỏa điều kiện. Không còn tham số nào thì bỏ luôn dấu `?`.
+/// Removes every parameter whose name matches. With none left, the `?` goes too.
 pub fn remove(url: &mut WireUrl, unwanted: impl Fn(&[u8]) -> bool) {
     let Some(query) = &url.query else { return };
     let matches = |segment: &&str| {
@@ -93,7 +93,7 @@ pub fn remove(url: &mut WireUrl, unwanted: impl Fn(&[u8]) -> bool) {
     url.query = (!kept.is_empty()).then(|| kept.join("&"));
 }
 
-/// Thay mọi tham số trùng tên bằng một tham số ở cuối. Không có giá trị thì chỉ ghi khóa.
+/// Replaces every parameter of the same name with one at the end. Without a value only the key is written.
 pub fn replace(url: &mut WireUrl, key: &str, value: Option<&str>) {
     remove(url, |name| name == key.as_bytes());
     let key = typed(key, true);

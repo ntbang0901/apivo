@@ -61,7 +61,7 @@ pub fn auth(kind: &str, params: Value) -> Auth {
     }
 }
 
-/// Ký một lần với thời gian và nonce cố định.
+/// Signs once with a fixed time and nonce.
 pub fn sign(
     auth: &Auth,
     request: &mut Request,

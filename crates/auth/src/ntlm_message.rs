@@ -1,11 +1,11 @@
-//! Ba thông điệp của NTLM theo MS-NLMP, chỉ dùng NTLMv2.
+//! The three NTLM messages of MS-NLMP, NTLMv2 only.
 
 use openssl::hash::MessageDigest;
 
 use crate::{AuthError, crypto::hmac, md4::md4};
 
 const SIGNATURE: &[u8; 8] = b"NTLMSSP\0";
-/// Phiên bản Windows khai báo với server. Lấy đúng giá trị Postman gửi vì đã chạy được với IIS.
+/// The Windows version declared to the server. A value known to work with IIS.
 const VERSION: [u8; 8] = [5, 1, 0x28, 0x0a, 0, 0, 0, 0x0f];
 const NEGOTIATE_FLAGS: u32 = 0xa208_a207;
 const AUTHENTICATE_FLAGS: u32 = 0xa288_8204;
@@ -15,13 +15,13 @@ const FLAG_DOMAIN_SUPPLIED: u32 = 0x0000_1000;
 pub struct Identity {
     pub username: String,
     pub password: String,
-    /// Viết hoa.
+    /// Uppercased.
     pub domain: String,
-    /// Viết hoa.
+    /// Uppercased.
     pub workstation: String,
 }
 
-/// Phần cần dùng trong thông điệp thứ hai, do server gửi.
+/// The part needed from the second message, sent by the server.
 #[derive(Debug, PartialEq, Eq)]
 pub struct ServerChallenge {
     nonce: [u8; 8],
@@ -29,7 +29,7 @@ pub struct ServerChallenge {
     target_info: Vec<u8>,
 }
 
-/// Viết hoa từng chữ một như Windows. `str::to_uppercase` đổi `ß` thành `SS` làm sai khóa.
+/// Uppercases character by character as Windows does. `str::to_uppercase` turns `ß` into `SS`, which breaks the key.
 pub fn upper(text: &str) -> String {
     text.chars()
         .map(|letter| {
@@ -46,7 +46,7 @@ fn utf16(text: &str) -> Vec<u8> {
     text.encode_utf16().flat_map(u16::to_le_bytes).collect()
 }
 
-/// Độ dài hai lần rồi tới vị trí của một trường.
+/// The length twice, then the offset of a field.
 fn field(message: &mut Vec<u8>, data: &[u8], offset: usize) {
     let length = (data.len() as u16).to_le_bytes();
     message.extend(length);
@@ -56,7 +56,7 @@ fn field(message: &mut Vec<u8>, data: &[u8], offset: usize) {
 
 pub fn negotiate(identity: &Identity) -> Vec<u8> {
     const HEADER: usize = 40;
-    // Thông điệp này chỉ chở được bảng mã cũ, nên tên có dấu để dành cho thông điệp thứ ba.
+    // This message can only carry the old code page, so accented names are left for the third message.
     let ascii = |text: &str| {
         if text.is_ascii() {
             text.as_bytes().to_vec()
@@ -84,7 +84,7 @@ pub fn negotiate(identity: &Identity) -> Vec<u8> {
 impl ServerChallenge {
     pub fn parse(message: &[u8]) -> Result<Self, AuthError> {
         Self::read(message)
-            .ok_or_else(|| AuthError::Invalid("server gửi thông điệp NTLM không đọc được".into()))
+            .ok_or_else(|| AuthError::Invalid("the server sent an unreadable NTLM message".into()))
     }
 
     fn read(message: &[u8]) -> Option<Self> {
@@ -96,7 +96,7 @@ impl ServerChallenge {
         if !message.starts_with(SIGNATURE) || number(8)? != 2 {
             return None;
         }
-        // Server đời cũ dừng ngay sau nonce, không có target info.
+        // Old servers stop right after the nonce, without target info.
         let target_info = match (number(40), number(44)) {
             (Some(lengths), Some(offset)) => {
                 let (length, offset) = (lengths as u16 as usize, offset as usize);
@@ -112,14 +112,14 @@ impl ServerChallenge {
     }
 }
 
-/// `NTOWFv2`: khóa sinh từ mật khẩu, username viết hoa và domain (MS-NLMP 3.3.2).
+/// `NTOWFv2`: the key derived from the password, the uppercased username and the domain (MS-NLMP 3.3.2).
 fn response_key(identity: &Identity) -> Result<Vec<u8>, AuthError> {
     let owner = format!("{}{}", upper(&identity.username), identity.domain);
     let password = md4(&utf16(&identity.password));
     hmac(MessageDigest::md5(), &password, &utf16(&owner))
 }
 
-/// Hai câu trả lời LMv2 và NTLMv2. `file_time` tính bằng 100 nano giây từ năm 1601.
+/// The LMv2 and NTLMv2 responses. `file_time` is in 100 nanosecond units since 1601.
 fn responses(
     key: &[u8],
     challenge: &ServerChallenge,
@@ -167,7 +167,7 @@ pub fn authenticate(
         field(&mut message, name, offset);
         offset += name.len();
     }
-    // Không dùng khóa phiên.
+    // No session key.
     field(&mut message, &[], names_end + lm.len() + nt.len());
     let unicode = if challenge.unicode { FLAG_UNICODE } else { 0 };
     message.extend((AUTHENTICATE_FLAGS | unicode).to_le_bytes());
@@ -190,7 +190,7 @@ mod tests {
             .collect()
     }
 
-    /// Dữ liệu chung ở MS-NLMP 4.2.1 và 4.2.4.
+    /// The common data of MS-NLMP 4.2.1 and 4.2.4.
     fn example() -> (Identity, ServerChallenge) {
         let sample = include_str!("../tests/fixtures/ms-nlmp-4.2.json");
         let sample: serde_json::Value = serde_json::from_str(sample).unwrap();
@@ -226,7 +226,7 @@ mod tests {
         );
     }
 
-    /// Thông điệp thứ hai in ở MS-NLMP 4.2.4.3.
+    /// The second message as printed in MS-NLMP 4.2.4.3.
     #[test]
     fn ms_nlmp_4_2_4_reads_server_challenge() {
         let message = bytes(

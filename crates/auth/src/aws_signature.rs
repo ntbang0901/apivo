@@ -1,4 +1,4 @@
-//! Chuỗi ký và khóa ký của AWS Signature Version 4.
+//! The string to sign and signing key of AWS Signature Version 4.
 
 use openssl::hash::MessageDigest;
 use s1post_core::Request;
@@ -71,8 +71,8 @@ impl Scope {
         Ok(hex(&hmac(sha256, &key, text.as_bytes())?))
     }
 
-    /// S3 giải mã đường dẫn rồi mã hóa lại, `%2F` cũng thành `/`. Dịch vụ khác rút gọn `.` và
-    /// `..` rồi mã hóa chồng lên đường dẫn đã mã hóa.
+    /// S3 decodes the path and encodes it again, so `%2F` becomes `/` too. Other services resolve `.` and
+    /// `..` and then encode on top of the already encoded path.
     fn canonical_path(&self, path: &str) -> String {
         if self.is_s3() {
             let path = decode(path, true);
@@ -93,7 +93,7 @@ impl Scope {
         format!("/{}{}", kept.join("/"), if folder { "/" } else { "" })
     }
 
-    /// AWS đọc `+` trong query là dấu cách. S3 chỉ xét giá trị đầu của tham số lặp lại.
+    /// AWS reads `+` in a query as a space. S3 only looks at the first value of a repeated parameter.
     fn canonical_query(&self, query: &str) -> String {
         let mut pairs: Vec<(String, String)> = vec![];
         for (name, value) in segments(query).filter(|(name, _)| !name.is_empty()) {
@@ -124,8 +124,8 @@ mod tests {
         }
     }
 
-    /// "Example: GET Object" trong S3 API Reference. Ví dụ này ký cả `Range`, còn `awsv4::sign`
-    /// thì không (giống Postman), nên phải thử ở đây.
+    /// "Example: GET Object" in the S3 API Reference. This example also signs `Range`, while `awsv4::sign`
+    /// does not, so it has to be tested here.
     #[test]
     fn s3_get_object_with_range() {
         let empty = hex(&hash(MessageDigest::sha256(), b"").unwrap());

@@ -62,16 +62,16 @@ impl Algorithm {
                 family,
                 digest,
             })
-            .ok_or_else(|| AuthError::Invalid(format!("thuật toán JWT không hỗ trợ: {wanted}")))
+            .ok_or_else(|| AuthError::Invalid(format!("unsupported JWT algorithm: {wanted}")))
     }
 }
 
 pub fn sign(auth: &Auth, request: &mut Request, _: &SignContext<'_>) -> Result<(), AuthError> {
-    let algorithm = Algorithm::find(&required(auth, "algorithm", "thuật toán JWT")?)?;
-    let header = object(auth, "header", "header của JWT")?;
-    let payload = object(auth, "payload", "payload của JWT")?;
+    let algorithm = Algorithm::find(&required(auth, "algorithm", "JWT algorithm")?)?;
+    let header = object(auth, "header", "JWT header")?;
+    let payload = object(auth, "payload", "JWT payload")?;
     let token = if algorithm.family == Family::Hmac {
-        let secret = required(auth, "secret", "secret của JWT")?;
+        let secret = required(auth, "secret", "JWT secret")?;
         let secret = if auth.flag("isSecretBase64Encoded") {
             base64_lenient(&secret)
         } else {
@@ -81,7 +81,7 @@ pub fn sign(auth: &Auth, request: &mut Request, _: &SignContext<'_>) -> Result<(
             hmac((algorithm.digest)(), &secret, input)
         })?
     } else {
-        let key = keys::load(&required(auth, "privateKey", "khóa riêng của JWT")?)?;
+        let key = keys::load(&required(auth, "privateKey", "JWT private key")?)?;
         encode_with_key(algorithm, header, &payload, &key)?
     };
     match filled(auth, "addTokenTo").as_deref() {
@@ -135,19 +135,20 @@ fn sign_with_key(
     input: &[u8],
 ) -> Result<Vec<u8>, AuthError> {
     let digest = (algorithm.digest)();
-    let wrong_key =
-        |needed: &str| AuthError::Invalid(format!("{} cần khóa riêng {needed}", algorithm.name));
+    let wrong_key = |needed: &str| {
+        AuthError::Invalid(format!("{} needs a private {needed} key", algorithm.name))
+    };
     if algorithm.family == Family::Ecdsa {
         let (curve, name, size) = match algorithm.name {
-            "ES256" => (Nid::X9_62_PRIME256V1, "EC đường cong P-256", 32),
-            "ES384" => (Nid::SECP384R1, "EC đường cong P-384", 48),
-            _ => (Nid::SECP521R1, "EC đường cong P-521", 66),
+            "ES256" => (Nid::X9_62_PRIME256V1, "EC P-256 curve", 32),
+            "ES384" => (Nid::SECP384R1, "EC P-384 curve", 48),
+            _ => (Nid::SECP521R1, "EC P-521 curve", 66),
         };
         let key = key.ec_key().map_err(|_| wrong_key(name))?;
         if key.group().curve_name() != Some(curve) {
             return Err(wrong_key(name));
         }
-        // JWT ghép thẳng r và s có độ dài cố định, còn OpenSSL trả về DER (RFC 7518 mục 3.4).
+        // JWT concatenates r and s at fixed length, while OpenSSL returns DER (RFC 7518 section 3.4).
         let signature = EcdsaSig::sign(&hash(digest, input)?, &key)?;
         return Ok([
             signature.r().to_vec_padded(size)?,

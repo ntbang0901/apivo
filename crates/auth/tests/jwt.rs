@@ -25,7 +25,7 @@ fn decode(part: &str) -> Vec<u8> {
     BASE64_URL_SAFE_NO_PAD.decode(part).unwrap()
 }
 
-/// Header, payload, phần được ký và chữ ký.
+/// Header, payload, the signed part and the signature.
 fn split(token: &str) -> (Value, Value, &str, Vec<u8>) {
     let (input, signature) = token.rsplit_once('.').unwrap();
     let (header, payload) = input.split_once('.').unwrap();
@@ -33,7 +33,7 @@ fn split(token: &str) -> (Value, Value, &str, Vec<u8>) {
     (json(header), json(payload), input, decode(signature))
 }
 
-/// Ô base64 toàn ký tự lạ thì giải mã ra khóa rỗng. Postman vẫn ký bằng khóa rỗng đó.
+/// A base64 field full of odd characters decodes to an empty key. It is still signed with that empty key.
 #[test]
 fn secret_that_decodes_to_nothing_still_signs() {
     let params = json!({
@@ -68,7 +68,7 @@ fn ecdsa_signatures_have_fixed_length_and_verify() {
         ("ES512", "ec521", 66),
     ] {
         let key = private(name);
-        // r hoặc s có byte đầu bằng 0 trong khoảng 1/128 lần ký, nên ký nhiều lần để gặp.
+        // r or s starts with a zero byte in about 1 in 128 signatures, so sign many times to hit it.
         for _ in 0..300 {
             let params = json!({"algorithm": algorithm, "privateKey": pem(name), "payload": {}});
             let request = try_sign("jwt", params).unwrap();
@@ -79,7 +79,7 @@ fn ecdsa_signatures_have_fixed_length_and_verify() {
     }
 }
 
-/// Khóa hay bị hỏng xuống dòng khi dán vào ô nhập hoặc lưu trong biến môi trường.
+/// Keys often lose their line breaks when pasted into a field or stored in an environment variable.
 #[test]
 fn accepts_private_keys_in_common_shapes() {
     let sign_with = |key: String| {
@@ -109,21 +109,21 @@ fn accepts_private_keys_in_common_shapes() {
 #[test]
 fn explains_wrong_keys_without_showing_them() {
     for (algorithm, key, expected) in [
-        ("RS256", pem("ec256"), "RS256 cần khóa riêng RSA"),
+        ("RS256", pem("ec256"), "RS256 needs a private RSA key"),
         (
             "ES256",
             pem("rsa-pkcs8"),
-            "ES256 cần khóa riêng EC đường cong P-256",
+            "ES256 needs a private EC P-256 curve key",
         ),
         (
             "ES256",
             pem("ec384"),
-            "ES256 cần khóa riêng EC đường cong P-256",
+            "ES256 needs a private EC P-256 curve key",
         ),
-        ("RS256", pem("rsa-public"), "cần khóa riêng"),
-        ("RS256", pem("rsa-encrypted"), "có mật khẩu"),
-        ("RS256", "c2VjcmV0LWtleQ".into(), "không đọc được"),
-        ("RS256", String::new(), "thiếu khóa riêng"),
+        ("RS256", pem("rsa-public"), "a private key is needed"),
+        ("RS256", pem("rsa-encrypted"), "has a passphrase"),
+        ("RS256", "c2VjcmV0LWtleQ".into(), "could not read"),
+        ("RS256", String::new(), "missing JWT private key"),
         ("HS255", "x".into(), "HS255"),
     ] {
         let error =
@@ -138,7 +138,7 @@ fn bad_json_is_reported_with_its_place() {
     let params = |payload: &str| json!({"algorithm": "HS256", "secret": "s", "payload": payload});
     let error = try_sign("jwt", params("{\"password\": hunter2}")).unwrap_err();
     assert!(
-        error.contains("payload của JWT") && error.contains("cột"),
+        error.contains("JWT payload") && error.contains("column"),
         "{error}"
     );
     assert!(!error.contains("hunter2"));
@@ -163,7 +163,7 @@ fn payload_keeps_order_and_number_forms_of_javascript() {
     );
 }
 
-/// Đặc tả ASAP: https://s2sauth.bitbucket.io/spec/
+/// The ASAP specification: https://s2sauth.bitbucket.io/spec/
 #[test]
 fn asap_token_carries_the_required_claims() {
     let params = json!({

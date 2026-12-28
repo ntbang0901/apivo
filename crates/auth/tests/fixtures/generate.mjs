@@ -1,15 +1,15 @@
-// Sinh lại postman/*.json, là kết quả thật của postman-runtime 7.57.0 cho từng case trong cases.mjs:
-//   ORACLE=<thư mục có node_modules chứa postman-runtime> node generate.mjs [tên kiểu...]
+// Regenerates postman/*.json, the real results of postman-runtime 7.57.0 for each case in cases.mjs:
+//   ORACLE=<folder with node_modules containing postman-runtime> node generate.mjs [type names...]
 //
-// Mỗi case có: request trước khi ký (lấy từ lần gửi với noauth), tham số xác thực, và những gì
-// Postman thật sự gửi. Header do Postman tự thêm (Host, User-Agent...) đã được bỏ ra.
+// Each case has: the request before signing (taken from a send with noauth), the auth parameters, and what
+// was really sent. Headers added automatically (Host, User-Agent...) are taken out.
 import { writeFileSync } from 'node:fs';
 import { cases } from './cases.mjs';
 import { hideKeys, openRsa } from './keys.mjs';
 import { send } from './postman.mjs';
 
 const AUTO = /^(host|user-agent|accept|cache-control|postman-token|accept-encoding|connection|content-length)$/i;
-// cnonce xét trước vì Digest còn có nonce của server.
+// cnonce is checked first because Digest also has the server's nonce.
 const NONCES = [/cnonce="([^"]+)"/, /nonce="([^"]+)"/, /oauth_nonce=(?:"|%22)?(\w+)/];
 
 function wireUrl(typed, target) {
@@ -23,7 +23,7 @@ function wireUrl(typed, target) {
   };
 }
 
-/** JWT được lưu ở dạng đã giải mã để đọc được khi so sánh. Chỉ giữ chữ ký HMAC, vì chữ ký RSA và EC đổi theo khóa. */
+/** JWTs are stored decoded so they can be read when comparing. Only HMAC signatures are kept, because RSA and EC signatures vary with the key. */
 function readable(sent, params) {
   const text = JSON.stringify([sent.target, sent.headers]);
   const token = /eyJ[\w-]*\.[\w-]*\.[\w-]*/.exec(text)?.[0];
@@ -49,8 +49,8 @@ for (const [kind, list] of Object.entries(cases)) {
     const typed = (request.header ?? []).map(h => h.key.toLowerCase());
     const signedHeaders = plain.headers.filter(([k]) => typed.includes(k.toLowerCase()));
     const type = plain.headers.find(([k]) => k.toLowerCase() === 'content-type');
-    // Postman đặt Content-Type cho body JSON trước khi ký, còn các loại khác thì sau khi ký.
-    // Riêng oauth1 cần biết body có phải urlencoded không nên luôn đưa vào.
+    // Content-Type for a JSON body is set before signing, for other kinds after signing.
+    // Only oauth1 needs to know whether the body is urlencoded, so it is always included.
     const early = request.body?.options?.raw?.language === 'json' || kind === 'oauth1';
     if (type && early && !typed.includes('content-type')) signedHeaders.push(type);
     const auto = type && !early && !typed.includes('content-type');

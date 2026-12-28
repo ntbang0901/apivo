@@ -1,4 +1,4 @@
-//! Cả ba lượt của NTLM với response giả. Phép tính NTLMv2 được đối chiếu với MS-NLMP trong
+//! All three NTLM sends with fake responses. The NTLMv2 computation is checked against MS-NLMP in
 //! src/ntlm_message.rs.
 
 #[allow(dead_code)]
@@ -50,7 +50,7 @@ fn send(signer: &mut Signer) -> Vec<u8> {
     }
 }
 
-/// Một trường của thông điệp, tìm theo độ dài và vị trí ghi ở đầu.
+/// One field of a message, found through the length and offset written at the start.
 fn field(message: &[u8], at: usize) -> &[u8] {
     let length = u16::from_le_bytes([message[at], message[at + 1]]) as usize;
     let offset = u32::from_le_bytes(message[at + 4..at + 8].try_into().unwrap()) as usize;
@@ -65,7 +65,7 @@ fn wide(text: &[u8]) -> String {
     String::from_utf16(&units).unwrap()
 }
 
-/// Đi hết ba lượt, trả về thông điệp thứ nhất và thứ ba.
+/// Goes through all three sends and returns the first and third messages.
 fn handshake(params: Value) -> (Vec<u8>, Vec<u8>) {
     let mut signer = Signer::new(&auth("ntlm", params)).unwrap();
     assert!(signer.needs_pinned_connection());
@@ -78,7 +78,7 @@ fn handshake(params: Value) -> (Vec<u8>, Vec<u8>) {
         .unwrap();
     assert_eq!(second, Verdict::Resend);
     let authenticate = send(&mut signer);
-    // Sai mật khẩu: server lại đòi NTLM, và không được thử tiếp.
+    // Wrong password: the server asks for NTLM again, and there must be no further attempt.
     let third = signer.review(&original(), &unauthorized("NTLM")).unwrap();
     assert_eq!(third, Verdict::Done);
     (negotiate, authenticate)
@@ -99,7 +99,7 @@ fn three_steps_carry_domain_user_and_workstation() {
     assert_eq!(wide(field(&authenticate, 44)), "PC1");
     let (lm, nt) = (field(&authenticate, 12), field(&authenticate, 20));
     assert_eq!(&lm[16..], b"abcdefgh");
-    // 2023-11-14 22:13:20 UTC tính bằng 100 nano giây từ năm 1601.
+    // 2023-11-14 22:13:20 UTC in 100 nanosecond units since 1601.
     assert_eq!(&nt[24..32], 133_444_736_000_000_000_u64.to_le_bytes());
     assert_eq!(&nt[32..40], b"abcdefgh");
     assert_eq!(&nt[44..64], TARGET_INFO);
@@ -133,7 +133,7 @@ fn domain_written_inside_username() {
         let (negotiate, authenticate) = handshake(params);
         assert_eq!(wide(field(&authenticate, 28)), domain);
         assert_eq!(wide(field(&authenticate, 36)), user);
-        // Thông điệp đầu chỉ chở được ASCII, nên tên có dấu bị bỏ khỏi đó.
+        // The first message only carries ASCII, so accented names are left out of it.
         let plain = if domain.is_ascii() { domain } else { "" };
         assert_eq!(field(&negotiate, 16), plain.as_bytes());
     }

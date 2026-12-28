@@ -40,7 +40,7 @@ impl Session {
         self.signer.review(&self.original, reply).unwrap()
     }
 
-    /// Nhận challenge rồi trả lời.
+    /// Takes a challenge and then answers it.
     fn answer(&mut self, challenge: &str) -> String {
         self.send();
         assert_eq!(
@@ -68,7 +68,7 @@ const RFC: &str = r#"realm="http-auth@example.org", qop="auth, auth-int", nonce=
 const MD5_ANSWER: &str = "8ca523f5e9506fed4657c9700eebdbec";
 const SHA256_ANSWER: &str = "753927fa0e85d155564e2e272a28d1802ca10daf4496794697cf8db5856cb6c1";
 
-/// RFC 7616 mục 3.9.1. Server đưa hai challenge, mỗi cái một dòng, ưu tiên SHA-256.
+/// RFC 7616 section 3.9.1. The server gives two challenges, one per line, preferring SHA-256.
 #[test]
 fn rfc_7616_two_challenges() {
     let sha256 = format!("Digest {RFC}, algorithm=SHA-256");
@@ -88,7 +88,7 @@ fn rfc_7616_two_challenges() {
         )
     );
 
-    // Người dùng chọn MD5 thì theo người dùng.
+    // When the user picks MD5, follow the user.
     let mut session = Session::new(
         json!({"username": "Mufasa", "password": "Circle of Life", "algorithm": "MD5"}),
     );
@@ -100,7 +100,7 @@ fn rfc_7616_two_challenges() {
     );
 }
 
-/// RFC 7616 mục 3.9.2, số liệu theo bản sửa https://www.rfc-editor.org/errata/eid4897.
+/// RFC 7616 section 3.9.2, with the figures of the erratum https://www.rfc-editor.org/errata/eid4897.
 #[test]
 fn rfc_7616_sha_512_256_with_accents() {
     let params = json!({
@@ -119,7 +119,7 @@ fn rfc_7616_sha_512_256_with_accents() {
     );
 }
 
-/// RFC 2617 mục 3.5, và cách tính khi server không gửi `qop` (mục 3.2.2.1).
+/// RFC 2617 section 3.5, and the computation when the server sends no `qop` (section 3.2.2.1).
 #[test]
 fn rfc_2617_with_and_without_qop() {
     let params = json!({
@@ -133,7 +133,7 @@ fn rfc_2617_with_and_without_qop() {
         field(&with_qop, "response"),
         Some("6629fae49393a05397450978507c4ef1")
     );
-    // md5(md5(user:realm:pass):nonce:md5(GET:uri)), tính lại bằng node:crypto.
+    // md5(md5(user:realm:pass):nonce:md5(GET:uri)), recomputed with node:crypto.
     let without_qop = Session::new(params).answer(challenge);
     assert_eq!(
         field(&without_qop, "response"),
@@ -149,7 +149,7 @@ fn session_algorithm_and_auth_int_cover_nonce_and_body() {
     session.original.body = Body::from("hello");
     let header =
         session.answer(r#"Digest realm="r", nonce="n", qop="auth-int", algorithm=MD5-sess"#);
-    // Đối chiếu với kết quả tính bằng node:crypto theo công thức RFC 7616 mục 3.4.
+    // Checked against a result computed with node:crypto by the formula of RFC 7616 section 3.4.
     assert_eq!(
         field(&header, "response"),
         Some("bfaca04874ce8fbda5fdf8db08503e33")
@@ -162,7 +162,7 @@ fn session_algorithm_and_auth_int_cover_nonce_and_body() {
         field(&header, "response"),
         Some("063db2ff00d328dcc3a9036f199883fbfea57017bf1f01bc12b22b5e9b9ee93a")
     );
-    // Server cần cnonce để tính lại khóa phiên, dù không có qop.
+    // The server needs cnonce to recompute the session key, even without qop.
     assert_eq!(field(&header, "cnonce"), Some(CNONCE));
 }
 
@@ -294,13 +294,13 @@ fn the_next_request_signs_at_once_with_the_known_nonce() {
     let mut second = next(user.clone());
     assert_eq!(shown(&second.send()), "n1 00000002");
 
-    // Nonce cũ bị từ chối thì trả lời challenge mới đúng một lần.
+    // A stale nonce is answered with the new challenge exactly once.
     let fresh = refusal(r#"Digest realm="r", nonce="n2", qop="auth""#);
     assert_eq!(second.receive(&fresh), Verdict::Resend);
     assert_eq!(shown(&second.send()), "n2 00000001");
     assert_eq!(second.receive(&fresh), Verdict::Done);
 
-    // Bị từ chối hẳn thì request sau làm lại từ đầu.
+    // After a final rejection, the next request starts over.
     let mut third = next(user);
     assert_eq!(authorization(&third.send()), "");
     assert_eq!(third.receive(&fresh), Verdict::Resend);
@@ -317,7 +317,7 @@ fn preset_realm_and_nonce_sign_the_first_request() {
     assert_eq!(field(authorization(&first), "response"), Some(MD5_ANSWER));
     assert_eq!(field(authorization(&first), "nc"), Some("00000001"));
 
-    // Nonce đặt sẵn bị từ chối thì dùng giá trị mới của server.
+    // When the preset nonce is rejected, use the server's new value.
     let fresh = refusal(r#"Digest realm="other", nonce="fresh", qop="auth""#);
     assert_eq!(session.receive(&fresh), Verdict::Resend);
     let second = session.send();

@@ -5,7 +5,7 @@ use std::{
 
 use s1post_auth::{AwsLogin, AwsProfile, AwsSso, list_aws_profiles, load_aws_profile};
 
-/// Thư mục kiểu `~/.aws`, tự xóa khi xong.
+/// A folder like `~/.aws`, deleted when done.
 struct Home(PathBuf);
 
 impl Home {
@@ -104,12 +104,15 @@ fn explains_what_is_wrong() {
         ),
     );
     for (profile, expected) in [
-        ("only-region", "không có đủ aws_access_key_id"),
-        ("half", "không có đủ aws_access_key_id"),
-        ("role", "role_arn, cách này chưa hỗ trợ"),
-        ("sso", "không có mục [sso-session corp]"),
-        ("tool", "credential_process, cách này chưa hỗ trợ"),
-        ("nope", "đang có: base, half, only-region, role, sso, tool"),
+        ("only-region", "is missing aws_access_key_id"),
+        ("half", "is missing aws_access_key_id"),
+        ("role", "role_arn, which is not supported yet"),
+        ("sso", "has no [sso-session corp] section"),
+        ("tool", "credential_process, which is not supported yet"),
+        (
+            "nope",
+            "available: base, half, only-region, role, sso, tool",
+        ),
     ] {
         let error = home.load(profile).unwrap_err();
         assert!(
@@ -146,7 +149,7 @@ fn an_sso_profile_says_where_to_log_in() {
         (None, Some("http://localhost:4566"))
     );
     let error = home.load("thiếu").unwrap_err();
-    assert!(error.contains("thiếu sso_role_name"), "{error}");
+    assert!(error.contains("has no sso_role_name"), "{error}");
 }
 
 #[test]
@@ -157,7 +160,7 @@ fn a_session_of_the_aws_cli_is_shared() {
     assert_eq!(sso.cli_session(&home.0), None);
     let cache = home.0.join("sso/cache");
     fs::create_dir_all(&cache).unwrap();
-    // SHA-1 của start URL, tính bằng `shasum`.
+    // SHA-1 of the start URL, computed with `shasum`.
     let file = cache.join("1d47cd59199f5382ea3263cd651594c6f924286d.json");
     let save = |text: &str| fs::write(&file, text).unwrap();
     save(

@@ -1,5 +1,5 @@
-// Khóa chỉ sống trong một lần sinh dữ liệu. Trong file kết quả, chỗ của khóa là một nhãn như
-// {{rsa-pkcs8}}, và test thay nhãn đó bằng khóa nó tự tạo. Nhờ vậy repo không có khóa riêng nào.
+// Keys live only for one data generation. In the result files a key is replaced by a label such as
+// {{rsa-pkcs8}}, and the test replaces that label with a key it makes itself. So the repository holds no private key.
 import { constants, generateKeyPairSync, publicDecrypt } from 'node:crypto';
 
 const pkcs8 = { type: 'pkcs8', format: 'pem' };
@@ -23,10 +23,10 @@ const labels = Object.keys(keys).flatMap(name => [
   [base64(name), '{{' + name + ':base64}}'],
 ]);
 
-/** Tham số xác thực với mọi khóa đã thay bằng nhãn. */
+/** Auth parameters with every key replaced by its label. */
 export const hideKeys = params => Object.fromEntries(Object.entries(params).map(([name, value]) =>
   [name, typeof value === 'string' ? labels.reduce((text, [secret, label]) => text.replace(secret, label), value) : value]));
 
-/** Chữ ký RSA mở bằng khóa công khai: chính là mã băm của chuỗi được ký, không phụ thuộc khóa nào. */
+/** An RSA signature opened with the public key: the hash of the signed string, independent of the key. */
 export const openRsa = signature =>
   publicDecrypt({ key: rsaPublic, padding: constants.RSA_PKCS1_PADDING }, Buffer.from(signature, 'base64')).toString('hex');

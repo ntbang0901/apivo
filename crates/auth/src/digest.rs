@@ -11,16 +11,16 @@ use crate::{
     simple::set_authorization,
 };
 
-/// Lần gửi gần nhất đã ký bằng gì.
+/// What the last send was signed with.
 #[derive(Default, PartialEq, Eq)]
 enum Sent {
     #[default]
     Unsigned,
-    /// Ký bằng realm và nonce người dùng đặt sẵn.
+    /// Signed with the realm and nonce the user set in advance.
     Preset,
-    /// Ký bằng nonce mà một request trước đã nhận được.
+    /// Signed with the nonce an earlier request received.
     Remembered,
-    /// Ký bằng challenge của server.
+    /// Signed with the server's challenge.
     Answered,
 }
 
@@ -33,17 +33,17 @@ struct Offer {
     opaque: Option<String>,
 }
 
-/// Lần đăng nhập Digest dùng chung cho nhiều request, để request sau khỏi phải bị server hỏi lại.
+/// A Digest login shared by several requests, so later ones need not be challenged again.
 #[derive(Clone, Default)]
 pub struct DigestMemory(Arc<Mutex<Known>>);
 
 #[derive(Default)]
 struct Known {
-    /// Challenge nhận được gần nhất.
+    /// The latest challenge received.
     offer: Option<Offer>,
-    /// Bộ realm và nonce đặt sẵn đã bị từ chối thì chỉ còn tin challenge của server.
+    /// Once the preset realm and nonce are rejected, only the server's challenge is trusted.
     preset_failed: bool,
-    /// Nonce ký gần nhất và số đếm `nc` của nó.
+    /// The last nonce signed with and its `nc` counter.
     used: Option<(String, u32)>,
 }
 
@@ -53,12 +53,12 @@ impl DigestMemory {
     }
 }
 
-/// Việc đăng nhập của một request. Những gì chỉ đúng với request này phải nằm ngoài `memory`: các request gửi cùng
-/// lúc dùng chung nó.
+/// The login of one request. Anything true only for this request must stay outside `memory`: requests sent at
+/// the same time share it.
 #[derive(Default)]
 pub struct Session {
     pub memory: DigestMemory,
-    /// Challenge mà chính request này nhận được.
+    /// The challenge this very request received.
     offer: Option<Offer>,
     sent: Sent,
 }
@@ -89,14 +89,14 @@ impl Session {
         };
         let (Some(realm), Some(nonce)) = (pick("realm", &offer.realm), pick("nonce", &offer.nonce))
         else {
-            // Chưa có gì để ký: gửi trần để server đưa challenge.
+            // Nothing to sign yet: send bare so the server gives a challenge.
             return Ok(());
         };
         let algorithm = filled(auth, "algorithm")
             .or(offer.algorithm.clone())
             .unwrap_or("MD5".into());
         let (digest, session) = algorithm_digest(&algorithm).ok_or_else(|| {
-            AuthError::Invalid(format!("thuật toán Digest không hỗ trợ: {algorithm}"))
+            AuthError::Invalid(format!("unsupported Digest algorithm: {algorithm}"))
         })?;
         let qop = filled(auth, "qop").or(offer.qop.clone());
         let qop = qop.as_deref().and_then(choose_qop);
@@ -160,7 +160,7 @@ impl Session {
         }
         let own = filled(auth, "algorithm");
         let name = |challenge: &Challenge| challenge.get("algorithm").unwrap_or("MD5").to_string();
-        // Server xếp theo thứ tự ưa thích (RFC 7616 mục 3.7).
+        // Servers list them in order of preference (RFC 7616 section 3.7).
         let best = found
             .iter()
             .find(|c| {
@@ -170,18 +170,18 @@ impl Session {
             .or(found.iter().find(|c| algorithm_digest(&name(c)).is_some()));
         let Some(best) = best else {
             return Err(AuthError::Invalid(format!(
-                "server đòi thuật toán Digest chưa hỗ trợ: {}",
+                "the server requires an unsupported Digest algorithm: {}",
                 name(&found[0])
             )));
         };
-        // Đã trả lời đúng challenge mà vẫn bị từ chối là sai mật khẩu, trừ khi server báo nonce
-        // vừa hết hạn.
+        // Having answered the challenge correctly and still being rejected means a wrong password, unless the
+        // server says the nonce just expired.
         let stale = best
             .get("stale")
             .is_some_and(|text| text.eq_ignore_ascii_case("true"));
         let mut known = self.memory.lock();
         if self.sent == Sent::Answered && !stale {
-            // Request sau làm lại từ đầu.
+            // The next request starts over.
             *known = Known::default();
             return Ok(Verdict::Done);
         }
@@ -200,7 +200,7 @@ impl Session {
     }
 }
 
-/// Hàm băm, và có phải bản `-sess` không.
+/// The hash function, and whether it is the `-sess` variant.
 fn algorithm_digest(name: &str) -> Option<(MessageDigest, bool)> {
     let name = name.to_ascii_uppercase();
     let (plain, session) = match name.strip_suffix("-SESS") {
@@ -216,7 +216,7 @@ fn algorithm_digest(name: &str) -> Option<(MessageDigest, bool)> {
     Some((digest, session))
 }
 
-/// Server đưa nhiều lựa chọn thì lấy `auth`, vì `auth-int` hay bị cài sai.
+/// When the server offers several, take `auth`, because `auth-int` is often implemented wrong.
 fn choose_qop(offered: &str) -> Option<&'static str> {
     let has = |wanted: &str| {
         offered

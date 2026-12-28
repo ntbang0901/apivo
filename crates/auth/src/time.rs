@@ -1,18 +1,18 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// Số giây từ 1970. Đồng hồ đặt trước 1970 thì tính là 0.
+/// Seconds since 1970. A clock set before 1970 counts as 0.
 pub fn seconds(now: SystemTime) -> u64 {
     now.duration_since(UNIX_EPOCH)
         .map_or(0, |past| past.as_secs())
 }
 
-/// `20130524T000000Z`, giờ UTC.
+/// `20130524T000000Z`, in UTC.
 pub fn compact(now: SystemTime) -> String {
     let (date, [hour, minute, second]) = split(now);
     format!("{date}T{hour:02}{minute:02}{second:02}Z")
 }
 
-/// `20140321T19:34:21+0000`, giờ UTC.
+/// `20140321T19:34:21+0000`, in UTC.
 pub fn with_colons(now: SystemTime) -> String {
     let (date, [hour, minute, second]) = split(now);
     format!("{date}T{hour:02}:{minute:02}:{second:02}+0000")
@@ -25,9 +25,9 @@ fn split(now: SystemTime) -> (String, [u64; 3]) {
     (format!("{year:04}{month:02}{day:02}"), time)
 }
 
-/// Đổi số ngày từ 1970 sang ngày dương lịch.
+/// Turns a day count since 1970 into a calendar date.
 ///
-/// Năm được tính bắt đầu từ tháng 3, nhờ đó ngày nhuận nằm ở cuối năm và không phải xét riêng.
+/// The year is counted from March, which puts the leap day at the end of the year with no special case.
 fn civil(days: u64) -> (u64, u64, u64) {
     const DAYS_IN_400_YEARS: u64 = 146_097;
     let days = days + 719_468;
@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn formats_known_moments() {
-        // Kết quả mong đợi lấy từ `date -u -r <giây>`.
+        // Expected results come from `date -u -r <seconds>`.
         for (seconds, expected) in [
             (0, "19700101T000000Z"),
             (951_782_399, "20000228T235959Z"),

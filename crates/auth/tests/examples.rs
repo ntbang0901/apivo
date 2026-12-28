@@ -1,4 +1,4 @@
-//! Ví dụ gốc trong tài liệu của từng kiểu. Nguồn ghi ở mỗi test.
+//! The original examples from the documents of each type. Each test names its source.
 
 #[allow(dead_code)]
 mod common;
@@ -14,7 +14,7 @@ fn signed(request: Request, kind: &str, params: serde_json::Value, seconds: u64)
     request
 }
 
-/// RFC 7617 mục 2 và 2.1.
+/// RFC 7617 sections 2 and 2.1.
 #[test]
 fn basic_rfc_7617() {
     for (username, password, expected) in [
@@ -31,7 +31,7 @@ fn basic_rfc_7617() {
     }
 }
 
-/// RFC 6750 mục 2.1.
+/// RFC 6750 section 2.1.
 #[test]
 fn bearer_rfc_6750() {
     let request = signed(
@@ -43,7 +43,7 @@ fn bearer_rfc_6750() {
     assert_eq!(authorization(&request), "Bearer mF_9.B5f-4.1JqM");
 }
 
-/// Ba lượt gọi trong RFC 5849 mục 1.2.
+/// The three calls of RFC 5849 section 1.2.
 #[test]
 fn oauth1_rfc_5849_whole_flow() {
     let common = json!({
@@ -89,8 +89,8 @@ fn oauth1_rfc_5849_whole_flow() {
     }
 }
 
-/// Chuỗi ký trong RFC 5849 mục 3.4.1.1. Chữ ký in trong RFC ở mục này không khớp với chính chuỗi
-/// đó, nên ở đây tính lại từ chuỗi.
+/// The base string of RFC 5849 section 3.4.1.1. The signature printed in that section of the RFC does not match
+/// that very string, so it is recomputed here from the string.
 #[test]
 fn oauth1_rfc_5849_base_string() {
     let base = "POST&http%3A%2F%2Fexample.com%2Frequest&a2%3Dr%2520b%26a3%3D2%2520q\
@@ -122,7 +122,7 @@ fn oauth1_rfc_5849_base_string() {
     assert_eq!(&request.body.read_all().unwrap()[..], b"c2&a3=2+q");
 }
 
-/// https://github.com/mozilla/hawk/blob/main/API.md, "Protocol Example" và "Payload Validation".
+/// https://github.com/mozilla/hawk/blob/main/API.md, "Protocol Example" and "Payload Validation".
 #[test]
 fn hawk_api_document() {
     let params = json!({
@@ -172,8 +172,8 @@ fn aws_list_users() {
     assert_eq!(request.headers.get("X-Amz-Date"), Some("20150830T123600Z"));
 }
 
-/// Các ví dụ GET trong "Authenticating Requests: Using the Authorization Header", S3 API Reference.
-/// Access key không nằm trong chuỗi được ký nên ở đây dùng một tên khác với tài liệu.
+/// The GET examples in "Authenticating Requests: Using the Authorization Header", S3 API Reference.
+/// The access key is not part of the signed string, so a name other than the document's is used.
 #[test]
 fn aws_s3_get_examples() {
     let params = json!({
@@ -202,8 +202,8 @@ fn aws_s3_get_examples() {
     }
 }
 
-/// https://github.com/awslabs/aws-c-auth, tests/aws-signing-test-suite/v4: get-vanilla và
-/// get-vanilla-query-order-key-case, mỗi ví dụ ký một lần vào header và một lần vào URL.
+/// https://github.com/awslabs/aws-c-auth, tests/aws-signing-test-suite/v4: get-vanilla and
+/// get-vanilla-query-order-key-case, each signed once into a header and once into the URL.
 #[test]
 fn aws_signing_test_suite() {
     let params = |in_url: bool| {
@@ -363,7 +363,7 @@ fn edgegrid_akamai_test_cases() {
             "nonce": "nonce-xx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
             "headersToSign": "X-Test1,X-Test2,X-Test3", "maxBodySize": 2048,
         });
-        // Thời điểm 20140321T19:34:21+0000 do đồng hồ cung cấp.
+        // The time 20140321T19:34:21+0000 comes from the clock.
         let request = signed(original, "edgegrid", params, 1_395_430_461);
         assert_eq!(
             authorization(&request),
@@ -378,7 +378,7 @@ fn edgegrid_akamai_test_cases() {
     }
 }
 
-/// Ví dụ mặc định của https://jwt.io, dùng cấu trúc JWS của RFC 7515.
+/// The default example of https://jwt.io, using the JWS structure of RFC 7515.
 #[test]
 fn jwt_hs256_from_jwt_io() {
     let params = json!({

@@ -1,4 +1,4 @@
-//! Những chỗ cố ý làm khác Postman vì cách của Postman cho ra chữ ký mà server từ chối.
+//! Deliberate differences from the reference, whose way produces signatures that servers reject.
 
 #[allow(dead_code)]
 mod common;
@@ -22,7 +22,7 @@ fn signature(request: &Request) -> String {
     signature.to_string()
 }
 
-/// Postman luôn ký như body rỗng khi đặt chữ ký vào URL.
+/// The reference always signs as if the body were empty when the signature goes into the URL.
 #[test]
 fn aws_url_signature_covers_the_body_except_for_s3() {
     let sign_url = |service: &str, body: &str| {
@@ -33,11 +33,11 @@ fn aws_url_signature_covers_the_body_except_for_s3() {
         signature(&request)
     };
     assert_ne!(sign_url("svc", "a"), sign_url("svc", "b"));
-    // S3 ghi UNSIGNED-PAYLOAD trong chuỗi ký nên URL dùng được với mọi body.
+    // S3 writes UNSIGNED-PAYLOAD in the string to sign, so the URL works with any body.
     assert_eq!(sign_url("s3", "a"), sign_url("s3", "b"));
 }
 
-/// Postman lấy header `Date` của người dùng làm giờ ký, nên giờ cũ bị AWS từ chối.
+/// The reference takes the user's `Date` header as the signing time, so an old time is rejected by AWS.
 #[test]
 fn aws_uses_the_clock_not_the_date_header() {
     let mut request = request("GET", "https://a.amazonaws.com/");
@@ -51,7 +51,7 @@ fn aws_uses_the_clock_not_the_date_header() {
     assert!(authorization(&request).contains("SignedHeaders=date;host;x-amz-date,"));
 }
 
-/// Dán một URL đã ký sẵn: Postman ký lại bằng giờ cũ trong URL đó nên chữ ký mới cũng hết hạn.
+/// Pasting an already signed URL: the reference signs again with the old time in that URL, so the new signature has expired too.
 #[test]
 fn aws_replaces_a_signature_already_in_the_url() {
     let signed = |in_url: bool| {
@@ -94,7 +94,7 @@ fn oauth1(url: &str, extra: Value) -> Request {
     request
 }
 
-/// Server chỉ kiểm được chữ ký khi biết cách ký.
+/// A server can only verify the signature when it knows the signature method.
 #[test]
 fn oauth1_sends_the_default_signature_method() {
     let blank = oauth1("http://a/", json!({"signatureMethod": ""}));
@@ -107,7 +107,7 @@ fn oauth1_sends_the_default_signature_method() {
     );
 }
 
-/// RFC 5849 mục 3.4.1.2: chỉ bỏ cổng mặc định của đúng scheme.
+/// RFC 5849 section 3.4.1.2: only the default port of the matching scheme is dropped.
 #[test]
 fn oauth1_signs_a_port_that_is_not_the_default() {
     let header =
@@ -117,7 +117,7 @@ fn oauth1_signs_a_port_that_is_not_the_default() {
     assert_eq!(header("http://A:80/"), header("http://a/"));
 }
 
-/// Body gõ tay cũng là tham số khi `Content-Type` là urlencoded (RFC 5849 mục 3.4.1.3.1).
+/// A hand-written body counts as parameters when `Content-Type` is urlencoded (RFC 5849 section 3.4.1.3.1).
 #[test]
 fn oauth1_signs_typed_form_bodies() {
     let sign_body = |body: &str| {
@@ -140,7 +140,7 @@ fn oauth1_signs_typed_form_bodies() {
     );
 }
 
-/// Chưa chọn thuật toán thì Postman gửi header rỗng.
+/// With no algorithm chosen, the reference sends an empty header.
 #[test]
 fn hawk_defaults_to_sha256() {
     let header = |algorithm: &str| {

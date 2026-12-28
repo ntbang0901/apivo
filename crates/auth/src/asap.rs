@@ -13,7 +13,7 @@ use crate::{
 
 const DEFAULT_LIFETIME: i64 = 3600;
 
-/// ASAP của Atlassian: một JWT ký bằng khóa riêng, claim lấy từ các ô nhập và từ `claims`.
+/// Atlassian ASAP: a JWT signed with a private key, claims taken from the input fields and from `claims`.
 pub fn sign(
     auth: &Auth,
     request: &mut Request,
@@ -22,12 +22,12 @@ pub fn sign(
     let algorithm = Algorithm::find(&filled(auth, "alg").unwrap_or("RS256".into()))?;
     if algorithm.family == Family::Hmac {
         return Err(AuthError::Invalid(
-            "ASAP chỉ nhận thuật toán RS, PS hoặc ES".into(),
+            "ASAP only accepts RS, PS or ES algorithms".into(),
         ));
     }
     let kid = required(auth, "kid", "key ID (kid)")?;
-    let private_key = required(auth, "privateKey", "khóa riêng của ASAP")?;
-    let mut claims = object(auth, "claims", "claims của ASAP")?;
+    let private_key = required(auth, "privateKey", "ASAP private key")?;
+    let mut claims = object(auth, "claims", "ASAP claims")?;
 
     let now = seconds(context.now) as i64;
     add(&mut claims, "iat", || Ok(now.into()))?;
@@ -53,7 +53,7 @@ pub fn sign(
     Ok(())
 }
 
-/// Claim đã có trong `claims` thì thắng ô nhập.
+/// A claim already in `claims` wins over the input field.
 fn add(
     claims: &mut Map<String, Value>,
     name: &str,
@@ -65,13 +65,13 @@ fn add(
     Ok(())
 }
 
-/// Giữ nguyên kiểu người dùng đặt: `aud` có thể là một danh sách.
+/// Keeps the type the user set: `aud` may be a list.
 fn field(auth: &Auth, key: &str, name: &'static str) -> Result<Value, AuthError> {
     required(auth, key, name)?;
     Ok(auth.params[key].clone())
 }
 
-/// Đọc số ở đầu chuỗi như `parseInt`. `0` tính là chưa đặt.
+/// Reads the number at the start of a string like `parseInt`. `0` counts as not set.
 fn leading_integer(text: &str) -> Option<i64> {
     let text = text.trim_start();
     let digits = text.strip_prefix(['-', '+']).unwrap_or(text);

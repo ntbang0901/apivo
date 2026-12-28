@@ -3,7 +3,7 @@ use serde_json::{Map, Value};
 
 use crate::AuthError;
 
-/// Tham số có nội dung. Postman coi `null`, chuỗi rỗng, `0` và `false` đều là chưa điền.
+/// A parameter with content. `null`, an empty string, `0` and `false` all count as not filled in.
 pub fn filled(auth: &Auth, key: &str) -> Option<String> {
     match auth.params.get(key)? {
         Value::Null | Value::Bool(false) => None,
@@ -16,14 +16,14 @@ pub fn required(auth: &Auth, key: &str, name: &'static str) -> Result<String, Au
     filled(auth, key).ok_or(AuthError::Missing(name))
 }
 
-/// Tham số là một object JSON, viết dạng chuỗi hoặc object. Chưa điền thì là object rỗng.
+/// A parameter that is a JSON object, written as a string or an object. Not filled in means an empty object.
 pub fn object(auth: &Auth, key: &str, name: &str) -> Result<Map<String, Value>, AuthError> {
     let value = match auth.params.get(key) {
         Some(Value::String(text)) if !text.trim().is_empty() => serde_json::from_str(text)
-            // Không kèm lỗi gốc: nó có thể trích lại nội dung người dùng gõ.
+            // The original error is left out: it may quote what the user typed.
             .map_err(|error| {
                 AuthError::Invalid(format!(
-                    "{name} không phải JSON hợp lệ (dòng {}, cột {})",
+                    "{name} is not valid JSON (line {}, column {})",
                     error.line(),
                     error.column()
                 ))
@@ -33,8 +33,6 @@ pub fn object(auth: &Auth, key: &str, name: &str) -> Result<Map<String, Value>, 
     };
     match value {
         Value::Object(object) => Ok(object),
-        _ => Err(AuthError::Invalid(format!(
-            "{name} phải là một object JSON"
-        ))),
+        _ => Err(AuthError::Invalid(format!("{name} must be a JSON object"))),
     }
 }

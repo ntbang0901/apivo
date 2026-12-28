@@ -1,9 +1,9 @@
-// Gửi từng request qua postman-runtime như một hộp đen, với mọi host đều trỏ về server ghi lại
-// ở 127.0.0.1. Nhờ vậy ký được cho tên miền và cổng tùy ý mà không gọi Internet.
+// Sends each request through postman-runtime as a black box, with every host pointing at a recording server
+// on 127.0.0.1. That way any domain and port can be signed without calling the Internet.
 //
-// Đồng hồ bị đóng băng, crypto.randomBytes trả về byte cố định và Math.random chạy từ một số cố định, để
-// chạy lại thì ra đúng các file cũ.
-// Biến môi trường ORACLE là thư mục có node_modules chứa postman-runtime 7.57.0.
+// The clock is frozen, crypto.randomBytes returns fixed bytes and Math.random runs from a fixed number, so that
+// running again gives the same old files.
+// The ORACLE environment variable is a folder with node_modules containing postman-runtime 7.57.0.
 import net from 'node:net';
 import tls from 'node:tls';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -78,7 +78,7 @@ export async function send(request, auth, replies, behavior) {
   const console_ = [];
   const collection = new sdk.Collection({ item: [{ name: 'x', request: { ...request, auth: auth ? { type: auth.type, [auth.type]: auth.raw ?? kv(auth.params) } : { type: 'noauth' } }, protocolProfileBehavior: { strictSSL: false, ...behavior } }] });
   let error = null;
-  // App và Newman đều bật useWhatWGUrlParser. Thiếu nó thì ký tự đặc biệt trong URL được mã hóa theo cách khác.
+  // The app enables useWhatWGUrlParser. Without it, special characters in URLs are encoded differently.
   await new Promise((res, rej) => new runtime.Runner().run(collection, { timeout: { global: 20000, request: 8000 }, fileResolver: require('fs'), requester: { useWhatWGUrlParser: true } }, (e, run) => {
     if (e) return rej(e);
     run.start({ request: (e) => { if (e) error = String(e.message ?? e); }, console: (c, level, ...m) => console_.push([level, ...m.map(x => x?.message ?? x)]), exception: (c, e) => console_.push(['exception', e?.message]), done: () => res() });

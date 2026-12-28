@@ -13,7 +13,7 @@ use crate::{AuthError, SignContext};
 
 impl From<ErrorStack> for AuthError {
     fn from(error: ErrorStack) -> Self {
-        AuthError::Invalid(format!("OpenSSL báo lỗi khi ký: {error}"))
+        AuthError::Invalid(format!("OpenSSL failed to sign: {error}"))
     }
 }
 
@@ -21,7 +21,7 @@ pub fn hash(kind: MessageDigest, data: &[u8]) -> Result<Vec<u8>, AuthError> {
     Ok(digest(kind, data)?.to_vec())
 }
 
-/// Băm `before`, tối đa `limit` byte của body, rồi `after`. File được đọc từng đoạn.
+/// Hashes `before`, at most `limit` bytes of the body, then `after`. Files are read in chunks.
 pub fn hash_body(
     kind: MessageDigest,
     body: &Body,
@@ -58,7 +58,7 @@ pub fn hash_body(
 }
 
 pub fn hmac(kind: MessageDigest, key: &[u8], data: &[u8]) -> Result<Vec<u8>, AuthError> {
-    // OpenSSL không nhận khóa rỗng. HMAC đệm khóa bằng số 0 nên một byte 0 cho cùng kết quả.
+    // OpenSSL rejects an empty key. HMAC pads the key with zeros, so one zero byte gives the same result.
     let key = PKey::hmac(if key.is_empty() { &[0] } else { key })?;
     Ok(Signer::new(kind, &key)?.sign_oneshot_to_vec(data)?)
 }
@@ -71,7 +71,7 @@ pub fn base64(bytes: impl AsRef<[u8]>) -> String {
     BASE64_STANDARD.encode(bytes)
 }
 
-/// Đọc base64 như Node: nhận cả dạng dùng cho URL, bỏ ký tự lạ, dừng ở dấu `=` đầu tiên.
+/// Reads base64 as Node does: accepts the URL form, drops odd characters, stops at the first `=`.
 pub fn base64_lenient(text: &str) -> Vec<u8> {
     let mut bytes = vec![];
     let (mut bits, mut count) = (0u32, 0);
@@ -94,7 +94,7 @@ pub fn base64_lenient(text: &str) -> Vec<u8> {
     bytes
 }
 
-/// UUID v4 lấy từ nguồn ngẫu nhiên của người gọi.
+/// A UUID v4 from the caller's random source.
 pub fn uuid(context: &SignContext<'_>) -> Result<String, AuthError> {
     let mut bytes = hash(MessageDigest::sha256(), (context.nonce)(32).as_bytes())?;
     bytes.truncate(16);

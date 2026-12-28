@@ -10,7 +10,7 @@ use crate::{
     time::seconds,
 };
 
-/// Tham số do chữ ký đặt ra. Có sẵn trong URL hay body thì bị thay, không ký chồng lên.
+/// Parameters the signature sets itself. Ones already in the URL or body are replaced, not signed on top.
 const OWN: [&str; 10] = [
     "oauth_consumer_key",
     "oauth_token",
@@ -56,7 +56,7 @@ pub fn sign(
         ),
         ("oauth_version", filled(auth, "version").unwrap_or_default()),
     ];
-    // Body dạng form đã nằm trong chuỗi ký nên không băm thêm. PLAINTEXT không có hàm băm.
+    // A form body is already in the base string, so it is not hashed too. PLAINTEXT has no hash function.
     if auth.flag("includeBodyHash") && !form && scheme != Scheme::Plain {
         let hash = hash_body(digest, &request.body, None, b"", b"")?;
         own.push(("oauth_body_hash", base64(hash)));
@@ -141,7 +141,7 @@ fn signature_method(name: &str) -> Result<(Scheme, MessageDigest), AuthError> {
         "PLAINTEXT" => (Scheme::Plain, MessageDigest::sha1()),
         other => {
             return Err(AuthError::Invalid(format!(
-                "cách ký OAuth 1.0 không hỗ trợ: {other}"
+                "unsupported OAuth 1.0 signature method: {other}"
             )));
         }
     })
@@ -154,9 +154,11 @@ fn signature(
     base: &str,
 ) -> Result<String, AuthError> {
     if scheme == Scheme::Rsa {
-        let key = keys::load(&required(auth, "privateKey", "khóa riêng của OAuth 1.0")?)?;
+        let key = keys::load(&required(auth, "privateKey", "OAuth 1.0 private key")?)?;
         if key.id() != Id::RSA {
-            return Err(AuthError::Invalid("cách ký này cần khóa riêng RSA".into()));
+            return Err(AuthError::Invalid(
+                "this signature method needs an RSA private key".into(),
+            ));
         }
         let mut signer = Signer::new(digest, &key)?;
         return Ok(base64(signer.sign_oneshot_to_vec(base.as_bytes())?));
@@ -202,7 +204,7 @@ fn decoded(text: &str) -> impl Iterator<Item = (Vec<u8>, Option<Vec<u8>>)> {
     })
 }
 
-/// URL sẽ gửi đi. Query được viết lại đúng dạng đã ký, vì vậy `+` thành `%20`.
+/// The URL that will be sent. The query is rewritten exactly as signed, so `+` becomes `%20`.
 fn without_own_params(url: &WireUrl) -> WireUrl {
     let mut url = url.clone();
     if let Some(query) = url.query.take() {

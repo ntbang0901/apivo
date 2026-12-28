@@ -2,10 +2,10 @@ use openssl::pkey::{PKey, Private};
 
 use crate::{AuthError, crypto::base64_lenient, query::decode};
 
-/// Đọc khóa riêng: PEM (PKCS#8, PKCS#1, SEC1), base64 của DER, hoặc `data:` URI của ASAP.
+/// Reads a private key: PEM (PKCS#8, PKCS#1, SEC1), base64 DER, or the `data:` URI of ASAP.
 ///
-/// PEM được tự tách thay vì giao cho OpenSSL, vì khóa dán vào ô nhập hay lưu trong biến thường
-/// mất xuống dòng, hoặc xuống dòng thành hai chữ `\n`.
+/// PEM is split here instead of by OpenSSL, because keys pasted into a field or stored in a variable often
+/// lose their line breaks, or turn them into the two characters `\n`.
 pub fn load(text: &str) -> Result<PKey<Private>, AuthError> {
     let text = text.replace("\\r", "").replace("\\n", "\n");
     let encoded = if let Some((_, data)) = data_uri(&text) {
@@ -18,7 +18,7 @@ pub fn load(text: &str) -> Result<PKey<Private>, AuthError> {
     PKey::private_key_from_der(&base64_lenient(encoded)).map_err(|_| broken())
 }
 
-/// Tên khóa ghi trong `data:application/pkcs8;kid=...;base64,`, và phần dữ liệu.
+/// The key name in `data:application/pkcs8;kid=...;base64,`, and the data.
 fn data_uri(text: &str) -> Option<(Option<String>, &str)> {
     let (head, data) = text.trim().strip_prefix("data:")?.split_once(',')?;
     let kid = head
@@ -28,11 +28,11 @@ fn data_uri(text: &str) -> Option<(Option<String>, &str)> {
     Some((kid, data))
 }
 
-/// Khóa dạng `data:` mang sẵn tên, và tên đó phải trùng `kid` sẽ gửi đi.
+/// A `data:` key carries its name, which must match the `kid` that will be sent.
 pub fn check_kid(text: &str, kid: &str) -> Result<(), AuthError> {
     match data_uri(text) {
         Some((Some(own), _)) if own != kid => Err(AuthError::Invalid(
-            "kid đã nhập khác kid ghi trong khóa riêng".into(),
+            "the kid entered differs from the kid in the private key".into(),
         )),
         _ => Ok(()),
     }
@@ -47,7 +47,8 @@ fn pem_body(text: &str) -> Result<&str, AuthError> {
         let body = rest.split("-----END").next().unwrap_or(rest);
         if label.starts_with("ENCRYPTED") || body.contains("ENCRYPTED") {
             return Err(AuthError::Invalid(
-                "khóa riêng có mật khẩu, chưa hỗ trợ; hãy đổi sang khóa không mật khẩu".into(),
+                "the private key has a passphrase, which is not supported; use a key without one"
+                    .into(),
             ));
         }
         if label.ends_with("PRIVATE KEY") {
@@ -56,12 +57,12 @@ fn pem_body(text: &str) -> Result<&str, AuthError> {
         found_other = true;
     }
     Err(if found_other {
-        AuthError::Invalid("đây là khóa công khai hoặc chứng chỉ, cần khóa riêng".into())
+        AuthError::Invalid("this is a public key or certificate; a private key is needed".into())
     } else {
         broken()
     })
 }
 
 fn broken() -> AuthError {
-    AuthError::Invalid("khóa riêng không đọc được, cần PEM dạng PKCS#8".into())
+    AuthError::Invalid("could not read the private key; a PKCS#8 PEM is expected".into())
 }

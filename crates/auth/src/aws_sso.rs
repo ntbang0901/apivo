@@ -1,4 +1,4 @@
-//! Profile đăng nhập qua AWS IAM Identity Center (tên cũ là AWS SSO).
+//! Profiles that sign in through AWS IAM Identity Center (formerly AWS SSO).
 
 use std::{fmt::Write, fs, path::Path};
 
@@ -14,21 +14,21 @@ use crate::{
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AwsSso {
     pub profile: String,
-    /// Tên mục `sso-session`. `None` khi profile viết theo kiểu cũ.
+    /// Name of the `sso-session` section. `None` for a profile written the old way.
     pub session: Option<String>,
     pub start_url: String,
-    /// Vùng của cổng đăng nhập, có thể khác vùng gửi request.
+    /// Region of the sign-in portal, which may differ from the region requests are sent to.
     pub sso_region: String,
     pub account: String,
     pub role: String,
-    /// Vùng gửi request.
+    /// Region requests are sent to.
     pub region: Option<String>,
-    /// Địa chỉ thay cho AWS thật, ô `endpoint_url`.
+    /// Address used instead of real AWS, the `endpoint_url` setting.
     pub endpoint: Option<String>,
 }
 
 impl AwsSso {
-    /// `None` khi profile không dùng SSO.
+    /// `None` when the profile does not use SSO.
     pub(crate) fn read(
         files: &AwsFiles,
         profile: &str,
@@ -44,7 +44,7 @@ impl AwsSso {
                 let found = files.sessions.iter().find(|section| section.name == *name);
                 Some(found.ok_or_else(|| {
                     AuthError::Invalid(format!(
-                        "profile AWS \"{profile}\" dùng sso_session \"{name}\" nhưng file config không có mục [sso-session {name}]"
+                        "the AWS profile \"{profile}\" uses sso_session \"{name}\", but the config file has no [sso-session {name}] section"
                     ))
                 })?)
             }
@@ -56,7 +56,7 @@ impl AwsSso {
                 .map(str::to_owned);
             value.or_else(|| own(key)).ok_or_else(|| {
                 AuthError::Invalid(format!(
-                    "profile AWS \"{profile}\" dùng SSO nhưng thiếu {key}"
+                    "the AWS profile \"{profile}\" uses SSO but has no {key}"
                 ))
             })
         };
@@ -72,8 +72,8 @@ impl AwsSso {
         }))
     }
 
-    /// Phiên mà AWS CLI đã đăng nhập, gồm token và hạn dùng dạng ISO. App chỉ đọc: đổi refresh token của
-    /// CLI thì phiên của CLI hỏng.
+    /// The session the AWS CLI signed in to: the token and its ISO expiry. Read only: rotating the CLI's refresh
+    /// token would break the CLI's session.
     pub fn cli_session(&self, directory: &Path) -> Option<(String, String)> {
         let name = self.session.as_deref().unwrap_or(&self.start_url);
         let mut file = String::new();

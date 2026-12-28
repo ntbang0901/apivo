@@ -8,7 +8,7 @@ use crate::{
     query,
 };
 
-/// Bỏ header người dùng tự đặt rồi thêm vào cuối, đúng vị trí Postman đặt.
+/// Drops the header the user set and adds it at the end.
 pub fn set_authorization(request: &mut Request, value: String) {
     request.headers.remove("Authorization");
     request.headers.push("Authorization", value);
@@ -34,9 +34,9 @@ pub fn apikey(auth: &Auth, request: &mut Request, _: &SignContext<'_>) -> Result
         query::replace(&mut request.url, &key, auth.text("value").as_deref());
         return Ok(());
     }
-    let key = required(auth, "key", "tên của API key")?;
+    let key = required(auth, "key", "API key name")?;
     let value = match auth.params.get("value") {
-        // Postman gửi đúng chữ này khi giá trị là null.
+        // This exact text is sent when the value is null.
         Some(Value::Null) => "null".to_string(),
         _ => auth.text("value").unwrap_or_default(),
     };
@@ -45,11 +45,11 @@ pub fn apikey(auth: &Auth, request: &mut Request, _: &SignContext<'_>) -> Result
     Ok(())
 }
 
-/// Chỉ gắn token có sẵn. Lấy và làm mới token là việc của nơi khác.
+/// Only attaches an existing token. Getting and refreshing tokens is done elsewhere.
 pub fn oauth2(auth: &Auth, request: &mut Request, _: &SignContext<'_>) -> Result<(), AuthError> {
     let token = required(auth, "accessToken", "access token")?;
     if filled(auth, "tokenType").is_some_and(|kind| kind.eq_ignore_ascii_case("mac")) {
-        return Err(AuthError::Unsupported("oauth2 với token kiểu MAC".into()));
+        return Err(AuthError::Unsupported("oauth2 with a MAC token".into()));
     }
     match filled(auth, "addTokenTo").as_deref() {
         None | Some("header") => {
@@ -70,5 +70,5 @@ pub fn oauth2(auth: &Auth, request: &mut Request, _: &SignContext<'_>) -> Result
 }
 
 pub fn unknown_place() -> AuthError {
-    AuthError::Invalid("nơi đặt token (addTokenTo) không hợp lệ".into())
+    AuthError::Invalid("the place to put the token (addTokenTo) is not valid".into())
 }

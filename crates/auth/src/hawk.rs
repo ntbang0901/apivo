@@ -21,7 +21,7 @@ pub fn sign(
         Some("sha1") => MessageDigest::sha1(),
         Some(other) => {
             return Err(AuthError::Invalid(format!(
-                "Hawk chỉ có thuật toán sha1 và sha256, không có {other}"
+                "Hawk only supports sha1 and sha256, not {other}"
             )));
         }
     };
@@ -73,7 +73,7 @@ pub fn sign(
     Ok(())
 }
 
-/// `Content-Type` không kèm tham số, viết thường, theo cách Hawk băm body.
+/// `Content-Type` without parameters, lowercased, the way Hawk hashes the body.
 fn media_type(request: &Request) -> String {
     let full = request.headers.get("Content-Type").unwrap_or("");
     full.split(';').next().unwrap_or("").trim().to_lowercase()

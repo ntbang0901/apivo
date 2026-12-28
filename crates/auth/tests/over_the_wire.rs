@@ -1,4 +1,4 @@
-//! Digest và NTLM đi thật qua s1post-http tới server tự kiểm tra chữ ký.
+//! Digest and NTLM sent for real through s1post-http to a server that verifies the signature itself.
 
 #[allow(dead_code)]
 mod common;
@@ -30,7 +30,7 @@ use tokio::{
 
 const USER: &str = "Nguyễn";
 const PASSWORD: &str = "mật khẩu \"é\"";
-/// MD4 của mật khẩu trên ở dạng UTF-16LE, tính bằng `openssl dgst -md4`.
+/// MD4 of the password above in UTF-16LE, computed with `openssl dgst -md4`.
 const PASSWORD_MD4: &str = "1b22a9a974c3f195a52b138101eca160";
 
 struct Received {
@@ -121,13 +121,13 @@ where
     }
 }
 
-/// Gửi như app sẽ làm: ký một bản sao, gửi, xem response, tới khi xong. Trả về mã trạng thái
-/// cuối và số lần đã gửi.
+/// Sends as the app would: sign a copy, send, look at the response, until done. Returns the final status
+/// code and the number of sends.
 async fn run(client: &Client, auth: &Auth, original: &Request, pin: u64) -> (u16, usize) {
     run_pausing(client, auth, original, pin, Duration::ZERO).await
 }
 
-/// Nghỉ `pause` trước mỗi lần gửi tiếp theo.
+/// Waits `pause` before each following send.
 async fn run_pausing(
     client: &Client,
     auth: &Auth,
@@ -163,7 +163,7 @@ async fn run_pausing(
         }
         tokio::time::sleep(pause).await;
     }
-    panic!("ký lại mãi không dừng");
+    panic!("signing again never stops");
 }
 
 fn client() -> Client {
@@ -181,7 +181,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// Giá trị một ô trong header Digest.
+/// The value of one field in the Digest header.
 fn field<'a>(header: &'a str, name: &str) -> &'a str {
     let start = header.find(&format!("{name}=")).unwrap() + name.len() + 1;
     let rest = &header[start..];
@@ -191,7 +191,7 @@ fn field<'a>(header: &'a str, name: &str) -> &'a str {
     }
 }
 
-/// Mật khẩu đúng với nonce này không (RFC 7616 mục 3.4.1, SHA-256 và auth-int).
+/// Whether the password matches for this nonce (RFC 7616 section 3.4.1, SHA-256 and auth-int).
 fn digest_is_right(request: &Received, nonce: &str) -> bool {
     let header = request.authorization.as_deref().unwrap();
     let h = |data: &[u8]| hex(&hash(MessageDigest::sha256(), data).unwrap());
@@ -252,7 +252,7 @@ fn ntlm_challenge(nonce: u64) -> String {
     format!("WWW-Authenticate: NTLM {}\r\n", base64_text(&message))
 }
 
-/// Mật khẩu đúng với nonce này không (NTLMv2, MS-NLMP 3.3.2).
+/// Whether the password matches for this nonce (NTLMv2, MS-NLMP 3.3.2).
 fn ntlm_is_right(message: &[u8], nonce: u64) -> bool {
     let part = |at: usize| {
         let length = u16::from_le_bytes([message[at], message[at + 1]]) as usize;
@@ -276,17 +276,17 @@ fn ntlm_is_right(message: &[u8], nonce: u64) -> bool {
         && part(36) == wide(USER)
 }
 
-/// Server đóng kết nối ở chỗ nào trong lúc bắt tay.
+/// Where the server closes the connection during the handshake.
 #[derive(Clone, Copy, PartialEq)]
 enum Drops {
     Never,
-    /// Sau lời từ chối đầu tiên, khi chưa có gì để mất.
+    /// After the first rejection, when there is nothing to lose yet.
     AfterRefusal,
-    /// Ngay sau khi đưa challenge: câu trả lời sẽ tới một kết nối không biết challenge đó.
+    /// Right after giving the challenge: the answer arrives on a connection that does not know that challenge.
     AfterChallenge,
 }
 
-/// Challenge chỉ có giá trị trên đúng kết nối đã nhận nó, như IIS.
+/// A challenge is only valid on the very connection that received it, as in IIS.
 async fn ntlm_server(drops: Drops) -> Server {
     static NEXT: AtomicU64 = AtomicU64::new(0x0123_4567_89ab_cdef);
     server(move |mut conn| async move {
@@ -333,7 +333,7 @@ async fn ntlm_handshake_stays_on_its_own_connection() {
     let server = ntlm_server(Drops::Never).await;
     let original = ntlm_request(&server);
     let client = client();
-    // Nhiều lần bắt tay cùng lúc: lẫn kết nối thì server không nhận ra challenge của ai.
+    // Many handshakes at once: if connections got mixed, the server would recognise nobody's challenge.
     let mut running = JoinSet::new();
     for pin in 0..10 {
         let (client, original) = (client.clone(), original.clone());
@@ -357,8 +357,8 @@ async fn ntlm_ends_cleanly_when_the_server_hangs_up() {
     ] {
         let server = ntlm_server(drops).await;
         let original = ntlm_request(&server);
-        // Gói báo đóng kết nối đi sau câu trả lời. Gửi tiếp trước khi nó tới thì hệ điều hành trả
-        // RST, và một POST bị RST thì không được gửi lại: đúng, nhưng không phải điều đang thử.
+        // The close notice goes after the answer. Sending on before it arrives makes the system answer with an
+        // RST, and a POST that got an RST must not be resent: correct, but not what is being tested.
         let pause = Duration::from_millis(100);
         let auth = login("ntlm", PASSWORD);
         let result = run_pausing(&client(), &auth, &original, 0, pause).await;

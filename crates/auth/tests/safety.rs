@@ -1,4 +1,4 @@
-//! Không lộ bí mật, và ký hỏng thì request còn nguyên.
+//! No secret leaks, and a failed signature leaves the request intact.
 
 #[allow(dead_code)]
 mod common;
@@ -64,14 +64,14 @@ fn debug_and_errors_never_show_secrets() {
 fn missing_credentials_are_named_and_leave_the_request_alone() {
     for (kind, missing) in [
         ("bearer", "token"),
-        ("apikey", "tên của API key"),
+        ("apikey", "API key name"),
         ("oauth2", "access token"),
-        ("jwt", "thuật toán JWT"),
+        ("jwt", "JWT algorithm"),
         ("asap", "key ID (kid)"),
         ("hawk", "Hawk Auth ID"),
         ("oauth1", "consumer key"),
         ("awsv4", "AWS access key"),
-        ("edgegrid", "access token của EdgeGrid"),
+        ("edgegrid", "EdgeGrid access token"),
         ("digest", "username"),
         ("ntlm", "username"),
     ] {
@@ -79,7 +79,7 @@ fn missing_credentials_are_named_and_leave_the_request_alone() {
         request.headers.push("Authorization", "Mine");
         let error = sign(&auth(kind, json!({})), &mut request, 0, "n").unwrap_err();
         assert!(matches!(error, AuthError::Missing(_)), "{kind}: {error:?}");
-        assert_eq!(error.to_string(), format!("thiếu {missing}"));
+        assert_eq!(error.to_string(), format!("missing {missing}"));
         assert_eq!(authorization(&request), "Mine");
         assert_eq!(request.url.target(), "/?x=1");
     }
@@ -143,7 +143,7 @@ fn no_auth_does_nothing_and_unknown_kinds_are_refused() {
     assert!(matches!(error, AuthError::Unsupported(kind) if kind == "kerberos"));
 }
 
-/// Tham số sai kiểu và challenge vỡ nát chỉ được cho ra lỗi, không được làm sập app.
+/// Parameters of the wrong type and shattered challenges may only give errors, never crash the app.
 #[test]
 fn random_settings_and_challenges_never_panic() {
     const KEYS: &str = "username password domain workstation realm nonce algorithm qop opaque \

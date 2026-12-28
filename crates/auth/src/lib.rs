@@ -1,6 +1,6 @@
-//! Ký request theo từng kiểu xác thực.
+//! Signs requests for each kind of authentication.
 //!
-//! Crate này không gửi gì cả. Người gọi ký, gửi, rồi hỏi lại xem có phải ký và gửi lần nữa không.
+//! This crate sends nothing. The caller signs, sends, then asks whether to sign and send again.
 
 mod asap;
 mod aws_files;
@@ -35,32 +35,32 @@ pub use digest::DigestMemory;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AuthError {
-    #[error("kiểu xác thực không hỗ trợ: {0}")]
+    #[error("unsupported auth type: {0}")]
     Unsupported(String),
-    #[error("thiếu {0}")]
+    #[error("missing {0}")]
     Missing(&'static str),
     #[error("{0}")]
     Invalid(String),
-    #[error("không đọc được body để ký: {0}")]
+    #[error("could not read the body to sign it: {0}")]
     Body(#[from] std::io::Error),
 }
 
-/// Nguồn thời gian và số ngẫu nhiên. Test truyền giá trị cố định để so chữ ký với tài liệu.
+/// Source of time and random numbers. Tests pass fixed values to compare signatures with the documents.
 pub struct SignContext<'a> {
     pub now: SystemTime,
-    /// Trả về chuỗi chữ và số có độ dài yêu cầu.
+    /// Returns a string of letters and digits of the requested length.
     pub nonce: &'a (dyn Fn(usize) -> String + Sync),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Verdict {
-    /// Response này là kết quả cuối.
+    /// This response is the final result.
     Done,
-    /// Ký lại từ request gốc rồi gửi lần nữa.
+    /// Sign the original request again and send once more.
     Resend,
 }
 
-/// Giữ trạng thái của một lần xác thực, ví dụ challenge của Digest và NTLM.
+/// Holds the state of one authentication, such as the challenge of Digest and NTLM.
 pub struct Signer {
     auth: Auth,
     method: Method,
@@ -68,14 +68,14 @@ pub struct Signer {
 
 enum Method {
     None,
-    /// Kiểu không cần nhớ gì giữa các lần gửi.
+    /// Types that remember nothing between sends.
     Once(fn(&Auth, &mut Request, &SignContext<'_>) -> Result<(), AuthError>),
     Digest(digest::Session),
     Ntlm(ntlm::Handshake),
 }
 
 impl Signer {
-    /// `noauth` và kiểu rỗng cho ra signer không làm gì.
+    /// `noauth` and an empty type give a signer that does nothing.
     pub fn new(auth: &Auth) -> Result<Self, AuthError> {
         let method = match auth.kind.as_str() {
             "" | "noauth" => Method::None,
@@ -99,8 +99,8 @@ impl Signer {
         })
     }
 
-    /// Ký tiếp bằng nonce mà các request khác dùng chung `memory` đã nhận được. Kiểu khác Digest thì
-    /// không có gì để nhớ.
+    /// Signs on with the nonce received by other requests sharing `memory`. Types other than Digest have
+    /// nothing to remember.
     pub fn sharing(mut self, memory: &DigestMemory) -> Self {
         if let Method::Digest(session) = &mut self.method {
             session.memory = memory.clone();
@@ -108,15 +108,15 @@ impl Signer {
         self
     }
 
-    /// Từ đây không đọc và không ghi phần dùng chung với các request khác nữa.
+    /// From here on, the part shared with other requests is neither read nor written.
     pub fn stop_sharing(&mut self) {
         if let Method::Digest(session) = &mut self.method {
             session.memory = DigestMemory::default();
         }
     }
 
-    /// Lần gửi gần nhất đã mang chữ ký làm từ một challenge. Lượt đó được nhận rồi mà trang đích của redirect vẫn trả
-    /// 401 thì ký lại không giúp gì.
+    /// The last send carried a signature made from a challenge. If that hop was accepted and the redirect target
+    /// still answers 401, signing again does not help.
     pub fn has_answered(&self) -> bool {
         match &self.method {
             Method::None | Method::Once(_) => false,
@@ -125,9 +125,9 @@ impl Signer {
         }
     }
 
-    /// Thêm chữ ký vào request. Mỗi lần gửi lại phải gọi trên một bản sao mới của request gốc.
+    /// Adds the signature to the request. Each resend must call it on a fresh copy of the original.
     ///
-    /// Khi trả lỗi, request còn nguyên như lúc đưa vào nên vẫn gửi đi được.
+    /// On error the request stays as it was, so it can still be sent.
     pub fn sign(
         &mut self,
         request: &mut Request,
@@ -141,13 +141,13 @@ impl Signer {
         }
     }
 
-    /// Xem response để biết có phải ký lại không. Người gọi tự giới hạn số lần gửi lại.
+    /// Looks at the response to know whether to sign again. The caller limits the number of resends.
     pub fn review(
         &mut self,
         _request: &Request,
         response: &Response,
     ) -> Result<Verdict, AuthError> {
-        // Postman xem 403 như 401 vì có server trả 403 kèm challenge.
+        // 403 is treated like 401 because some servers send 403 with a challenge.
         if !matches!(response.status, 401 | 403) || self.auth.flag("disableRetryRequest") {
             return Ok(Verdict::Done);
         }
@@ -158,13 +158,13 @@ impl Signer {
         }
     }
 
-    /// Các lần gửi của signer này phải đi trên cùng một kết nối (NTLM).
+    /// Sends of this signer must go over the same connection (NTLM).
     pub fn needs_pinned_connection(&self) -> bool {
         matches!(self.method, Method::Ntlm(_))
     }
 }
 
-/// Chỉ in tên kiểu, vì tham số chứa mật khẩu và khóa.
+/// Prints only the type name, because the parameters hold passwords and keys.
 impl fmt::Debug for Signer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Signer")
